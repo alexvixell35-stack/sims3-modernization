@@ -263,8 +263,8 @@ namespace Ts3Fixes
         }
 
         // stage:<Waiter Full Name>: on the active household's home lot, the door nearest the waiter with a lane whose ends lie in
-        // two rooms; an instantiated adult NPC (not of the active household) on its far lane end, the waiter up to 2 m before the
-        // near end, the goal up to 2 m past the far end.
+        // two rooms; an instantiated adult NPC (not of the active household) within 0.4 m of a lane end where EA lets a caller
+        // stay, the waiter up to 2 m before the near end, the goal up to 2 m past the far end.
         static string LpcStage(string waiterName)
         {
             Sim w = LpcFind(waiterName);
@@ -304,15 +304,41 @@ namespace Ts3Fixes
             if (npc == null) return "stage: no instantiated adult NPC";
             npc.InteractionQueue.CancelAllInteractions();
             w.InteractionQueue.CancelAllInteractions();
-            npc.SetPosition(far);
-            npc.SetForward(near - far);
             w.SetPosition(wAt);
+            // laneplanclip1211 VOID (2026-12-11): on the lane end itself EA's Call.MoveToSafePositionBeforeCall (a cell phone's
+            // ShouldSimMoveBeforeUsing) and DoChat's loop walk the caller off at once, because Call.CanStayInCurrentLocation
+            // (Route.IsOkToIdleAtCurrentLocation, 0.5 m) says no. The holder is set on the first spot within the door's 0.4 m
+            // of a lane end (the far end first, then the near end) where EA's own test lets a caller stay, as in the player's
+            // log (a caller EA left standing there); none: staged false (the repro is HOLLOW).
+            Vector3 end = Vector3.Invalid, at = Vector3.Invalid;
+            float[] radii = { 0f, 0.15f, 0.25f, 0.35f, 0.4f };
+            for (int k = 0; k < 2 && at == Vector3.Invalid; k++)
+            {
+                Vector3 e = k == 0 ? far : near;
+                for (int ri = 0; ri < radii.Length && at == Vector3.Invalid; ri++)
+                    for (int dir = 0; dir < (radii[ri] > 0f ? 8 : 1); dir++)
+                    {
+                        double a = dir * Math.PI / 4.0;
+                        Vector3 p = new Vector3(e.x + (float)Math.Cos(a) * radii[ri], e.y, e.z + (float)Math.Sin(a) * radii[ri]);
+                        if (!probe.IsPointRoutable(p) || LinNear(p, wAt) < 1f) continue;
+                        npc.SetPosition(p);
+                        if (!Phone.Call.CanStayInCurrentLocation(npc)) continue;
+                        end = e; at = p;
+                        break;
+                    }
+            }
             sLpcStHolder = npc.ObjectId.Value;
             sLpcStWaiter = w.ObjectId.Value;
-            sLpcStEnd = far;
+            sLpcStEnd = end;
             sLpcStGoal = goal;
-            return "staged true: holder " + npc.FullName + " on the far lane end " + V(far) + " of " + best.GetType().Name + " 0x" + best.ObjectId.Value.ToString("X")
-                + ", waiter " + w.FullName + " at " + V(wAt) + ", goal " + V(goal);
+            if (at == Vector3.Invalid)
+            {
+                npc.SetPosition(far);
+                return "staged false: no spot within 0.4 m of a lane end of " + best.GetType().Name + " where EA lets a caller stay (Call.CanStayInCurrentLocation)";
+            }
+            npc.SetForward((end == far ? near : far) - end);
+            return "staged true: holder " + npc.FullName + " at " + V(at) + ", " + LinNear(at, end).ToString("0.00") + " m from the " + (end == far ? "far" : "near") + " lane end "
+                + V(end) + " of " + best.GetType().Name + " 0x" + best.ObjectId.Value.ToString("X") + ", waiter " + w.FullName + " at " + V(wAt) + ", goal " + V(goal);
         }
 
         // call: EA's Phone.CallChat (CreateDirectCall) to a Sim it may call, as the staged holder's own (autonomous) pick, on

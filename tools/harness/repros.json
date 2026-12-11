@@ -231608,7 +231608,7 @@
       "laneidlenudge",
       "laneidlenudgehh"
     ],
-    "note": "UNVERIFIED (2026-12-11, written from code, not yet run). Case check (ilspycmd, docs/704 §2): while the NPC stands on the lane end in Phone.CallChat (DoChat's loop: WaitForExitReason, no LoopIdle; it wanders only when Call.CanStayInCurrentLocation says no, gated below), the waiter's Go Here plan fails 18 in the goal step (lane-end cell test, docs/686 §7a); no stand-and-wait runs (the route never starts), Door.DoAdditionalLaneChecks runs only after a plan that succeeded, PushSimsStatic is never asked and would refuse (CallChat is no IBePushedCanCancel), standwaitfix/standwaitlaneclip act only in a stand-and-wait; Terrain.GoHere has no other door. So off: the order fails. Setup gates: the waiter on its tile, the stage (a door whose lane ends lie in two rooms, an instantiated adult NPC), the call queued and the NPC still on the lane end in CallChat 8 s later, else HOLLOW. Arms: off (compare mode, laneidlenudge off), clip (laneplanclip + hh on, laneidlenudge off: only the clip can let him through), nudge (laneidlenudge + hh on, laneplanclip off: EA's push out of the call). Package built --on kLanePlanClip,kLanePlanClipHousehold,kLaneIdleNudge,kLaneIdleNudgeHousehold (both read at load).",
+    "note": "UNVERIFIED (2026-12-11, written from code, not yet run). Case check (ilspycmd, docs/704 §2): while the NPC stands on the lane end in Phone.CallChat (DoChat's loop: WaitForExitReason, no LoopIdle; it wanders when Call.CanStayInCurrentLocation says no, and after 5-15 sim-min of chat; the stage takes a spot within 0.4 m of the lane end where EA lets a caller stay, as the player's caller was left, and the order comes 4 s after the call; laneplanclip1211 VOID 2026-12-11: on the lane end itself MoveToSafePositionBeforeCall walked the caller 4.2 m off), the waiter's Go Here plan fails 18 in the goal step (lane-end cell test, docs/686 §7a); no stand-and-wait runs (the route never starts), Door.DoAdditionalLaneChecks runs only after a plan that succeeded, PushSimsStatic is never asked and would refuse (CallChat is no IBePushedCanCancel), standwaitfix/standwaitlaneclip act only in a stand-and-wait; Terrain.GoHere has no other door. So off: the order fails. Setup gates: the waiter on its tile, the stage (a door whose lane ends lie in two rooms, an instantiated adult NPC), the call queued and the NPC still within 0.5 m of the lane end in CallChat 4 s later; the off arm must show the 18 (would clip), else HOLLOW. Arms: off (compare mode, laneidlenudge off), clip (laneplanclip + hh on, laneidlenudge off: only the clip can let him through), nudge (laneidlenudge + hh on, laneplanclip off: EA's push out of the call). Package built --on kLanePlanClip,kLanePlanClipHousehold,kLaneIdleNudge,kLaneIdleNudgeHousehold (both read at load).",
     "expect": "off: 'laneplanclip: off: would clip: Ben Lanechat (household, player's order, GoHere ...) ... holders <NPC> (npc, CallChat ...)', would >= 1, the waiter not at the goal. clip: 'laneplanclip: clip walk past 1 holder(s) ... (the player's goal kept)' then 'arrived', clip walks >= 1, player's orders >= 1, reached=True. nudge: 'laneidlenudge: pushed (EA's door push, interaction on an inventory object)', pushed >= 1. errors 0 in all arms.",
     "regexCases": {},
     "cleanup": [
@@ -231845,8 +231845,8 @@
         "waitS": 1,
         "mustMatch": "staged true",
         "setup": true,
-        "hollow": "no door or no NPC to stage: the case cannot be shown",
-        "note": "off: an NPC on the far lane end of the map door, the waiter 2 m before the near end, the goal 2 m past the far end (LanePlanClipCheck stage, TEST-ONLY)"
+        "hollow": "no door, no NPC, or no spot within 0.4 m of a lane end where EA lets a caller stay: the case cannot be shown",
+        "note": "off: an NPC within 0.4 m of a lane end of the map door on a spot where EA's Call.CanStayInCurrentLocation lets a caller stay (on the lane end itself EA's MoveToSafePositionBeforeCall walks him off: laneplanclip1211 VOID), the waiter 2 m before the near end, the goal 2 m past the far end (LanePlanClipCheck stage, TEST-ONLY)"
       },
       {
         "cmd": "reflect_call",
@@ -231857,11 +231857,11 @@
           ]
         },
         "max": 1500,
-        "waitS": 8,
+        "waitS": 4,
         "mustMatch": "call: CallChat queued",
         "setup": true,
         "hollow": "the NPC's phone call was not queued",
-        "note": "off: EA's Phone.CallChat as the NPC's own (autonomous) pick, on the phone in its inventory"
+        "note": "off: EA's Phone.CallChat as the NPC's own (autonomous) pick, on the phone in its inventory; 4 s: the dial is done and DoChat's first wander (5-15 sim-min after the chat starts) not yet due"
       },
       {
         "cmd": "reflect_call",
@@ -231875,7 +231875,7 @@
         "waitS": 0,
         "mustMatch": "holder .* CallChat on_end=True",
         "setup": true,
-        "hollow": "the NPC is not on the lane end in its call (EA's MoveToSafePositionBeforeCall wandered it): the case is not shown",
+        "hollow": "the NPC is not within 0.5 m of the lane end in CallChat (EA walked it off): the case is not shown",
         "note": "off: setup gate: the NPC on the phone on the lane end"
       },
       {
@@ -231914,7 +231914,8 @@
         "max": 4000,
         "waitS": 1,
         "mustMatch": "off: would clip [1-9]",
-        "note": "off: compare mode counted the case"
+        "note": "off: compare mode counted the case",
+        "hollow": "no portal-locked plan with a lane holder in the off arm: the holder's spot does not close the door, the case is not shown"
       },
       {
         "cmd": "reflect_call",
@@ -231927,7 +231928,8 @@
         "max": 1500,
         "waitS": 0,
         "mustMatch": "reached=False",
-        "note": "off: the order failed (the bug)"
+        "note": "off: the order failed (the bug)",
+        "hollow": "the NPC is not within 0.5 m of the lane end in CallChat (EA walked it off): the case is not shown"
       },
       {
         "cmd": "patches",
@@ -231986,8 +231988,8 @@
         "waitS": 1,
         "mustMatch": "staged true",
         "setup": true,
-        "hollow": "no door or no NPC to stage: the case cannot be shown",
-        "note": "clip: an NPC on the far lane end of the map door, the waiter 2 m before the near end, the goal 2 m past the far end (LanePlanClipCheck stage, TEST-ONLY)"
+        "hollow": "no door, no NPC, or no spot within 0.4 m of a lane end where EA lets a caller stay: the case cannot be shown",
+        "note": "clip: an NPC within 0.4 m of a lane end of the map door on a spot where EA's Call.CanStayInCurrentLocation lets a caller stay (on the lane end itself EA's MoveToSafePositionBeforeCall walks him off: laneplanclip1211 VOID), the waiter 2 m before the near end, the goal 2 m past the far end (LanePlanClipCheck stage, TEST-ONLY)"
       },
       {
         "cmd": "reflect_call",
@@ -231998,11 +232000,11 @@
           ]
         },
         "max": 1500,
-        "waitS": 8,
+        "waitS": 4,
         "mustMatch": "call: CallChat queued",
         "setup": true,
         "hollow": "the NPC's phone call was not queued",
-        "note": "clip: EA's Phone.CallChat as the NPC's own (autonomous) pick, on the phone in its inventory"
+        "note": "clip: EA's Phone.CallChat as the NPC's own (autonomous) pick, on the phone in its inventory; 4 s: the dial is done and DoChat's first wander (5-15 sim-min after the chat starts) not yet due"
       },
       {
         "cmd": "reflect_call",
@@ -232016,7 +232018,7 @@
         "waitS": 0,
         "mustMatch": "holder .* CallChat on_end=True",
         "setup": true,
-        "hollow": "the NPC is not on the lane end in its call (EA's MoveToSafePositionBeforeCall wandered it): the case is not shown",
+        "hollow": "the NPC is not within 0.5 m of the lane end in CallChat (EA walked it off): the case is not shown",
         "note": "clip: setup gate: the NPC on the phone on the lane end"
       },
       {
@@ -232068,7 +232070,8 @@
         "max": 1500,
         "waitS": 0,
         "mustMatch": "reached=True",
-        "note": "clip: the waiter at its own goal"
+        "note": "clip: the waiter at its own goal",
+        "hollow": "the NPC is not within 0.5 m of the lane end in CallChat (EA walked it off): the case is not shown"
       },
       {
         "cmd": "patches",
@@ -232127,8 +232130,8 @@
         "waitS": 1,
         "mustMatch": "staged true",
         "setup": true,
-        "hollow": "no door or no NPC to stage: the case cannot be shown",
-        "note": "nudge: an NPC on the far lane end of the map door, the waiter 2 m before the near end, the goal 2 m past the far end (LanePlanClipCheck stage, TEST-ONLY)"
+        "hollow": "no door, no NPC, or no spot within 0.4 m of a lane end where EA lets a caller stay: the case cannot be shown",
+        "note": "nudge: an NPC within 0.4 m of a lane end of the map door on a spot where EA's Call.CanStayInCurrentLocation lets a caller stay (on the lane end itself EA's MoveToSafePositionBeforeCall walks him off: laneplanclip1211 VOID), the waiter 2 m before the near end, the goal 2 m past the far end (LanePlanClipCheck stage, TEST-ONLY)"
       },
       {
         "cmd": "reflect_call",
@@ -232139,11 +232142,11 @@
           ]
         },
         "max": 1500,
-        "waitS": 8,
+        "waitS": 4,
         "mustMatch": "call: CallChat queued",
         "setup": true,
         "hollow": "the NPC's phone call was not queued",
-        "note": "nudge: EA's Phone.CallChat as the NPC's own (autonomous) pick, on the phone in its inventory"
+        "note": "nudge: EA's Phone.CallChat as the NPC's own (autonomous) pick, on the phone in its inventory; 4 s: the dial is done and DoChat's first wander (5-15 sim-min after the chat starts) not yet due"
       },
       {
         "cmd": "reflect_call",
@@ -232157,7 +232160,7 @@
         "waitS": 0,
         "mustMatch": "holder .* CallChat on_end=True",
         "setup": true,
-        "hollow": "the NPC is not on the lane end in its call (EA's MoveToSafePositionBeforeCall wandered it): the case is not shown",
+        "hollow": "the NPC is not within 0.5 m of the lane end in CallChat (EA walked it off): the case is not shown",
         "note": "nudge: setup gate: the NPC on the phone on the lane end"
       },
       {
