@@ -2427,7 +2427,7 @@ namespace Ts3Fixes
                 case "standwaitlockway": return Instantiator.kStandWaitLockWay;  // StandWaitLocked.cs + RouteCausePortal.cs (docs/686 7a): privacy locks on the way, default off
                 case "standwaitlockwayhh": return Instantiator.kStandWaitLockWayHousehold;  // standwaitlockway for household and selected Sims too, default off
                 case "standwaitlane": return Instantiator.kStandWaitLane;  // StandWaitLane.cs (docs/686 7c): Sims on the lane ends of a door a stand-and-wait reads locked with no lock answering are pushed, default off
-                case "standwaitlanehh": return Instantiator.kStandWaitLaneHousehold && Instantiator.kStandWaitLane;  // standwaitlane for household and selected Sims too (acts only with standwaitlane), default off
+                case "standwaitlanehh": return Instantiator.kStandWaitLaneHousehold;  // standwaitlane for household and selected Sims too (acts only with standwaitlane: StandWaitLane.cs reads it only after the base), default off
                 case "standwaitdead": return Instantiator.kStandWaitDead;  // StandWaitDead.cs (docs/686 7b): waits on an answer no waiting can change end, default off
                 case "standwaitdeadhh": return Instantiator.kStandWaitDeadHousehold;  // standwaitdead for household and selected Sims too, default off
                 case "standwaitfixhh": return Instantiator.kStandWaitFixHousehold;  // StandWait.cs (docs/686): standwaitfix for household and selected Sims too, off
