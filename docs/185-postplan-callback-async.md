@@ -165,7 +165,9 @@ call is idempotent). Closed venue is checked on the current lot only, as EA. `Pr
 use (`Follower`, `Target`, `SimDescription`, `LotCurrent`, world lot, invalid / origin goal). No cap, skip, throttle or
 teleport: the switch restores EA's own door rules for every Sim, household included, so no household exemption is needed.
 Mutants: `DoorBan` 12 of 12 killed by `tools/selftest/preplancb`. Gap found and fixed: `kPrePlanCallbackGreet` was missing from build-fixes.ts TUNING_XML (no `--on` proof
-package could be built; 988 of 997 tunables are listed there), now listed False.
+package could be built; 988 of 997 tunables are listed there), now listed False. `selftest-all` found two more CI
+failures in this branch, fixed: the `ungreeted-frontdoor` repro sat after the `sweep-*` block in repros.json
+(interaction-sweep-report), and agent command `ungreeted_go_in` had no row in docs/data/gameplay-preconditions.csv (realism).
 
 ## 6. Repro `route-aboutplan-order`
 

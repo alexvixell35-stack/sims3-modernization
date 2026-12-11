@@ -185703,6 +185703,137 @@
     ]
   },
   {
+    "id": "ungreeted-frontdoor",
+    "bug": "docs/185 §5.2 (player report 0.36.310: paparazzi entering Sims' houses): with asyncroute the own-task START goes out before Route.AboutToPlanCallback, so the job never sees the front doors SimRoutingComponent.AboutToPlanRouteCallback forbids to a Sim not greeted on a residential lot it does not own; the NPC walks in through the front door and Sim.RoomChanged greets it",
+    "fix": "ts3fixes preplancbgreet (RouteBackoff.cs GreetDoorsHere, tuning kPrePlanCallbackGreet, default off): EA's callback before the START only for plans that meet a door ban (not greeted on a residential lot, closed venue, tomb lot); preplancb (every async plan) covers it too",
+    "save": "any world with an active household on a home lot (a new Sunset Valley game does)",
+    "note": "UNVERIFIED (built 2026-12-10 from code, not run). Agent step ungreeted_go_in picks a new ungreeted adult NPC per arm (never one picked before), stands it on outdoor ground of the active household's home, and orders it into a household Sim's room (a household Sim indoors at home, else the selected Sim stood on an indoor floor spot). The push step sets every locked home door to Anybody first (mode restore puts the locks back), so only EA's not-greeted ban keeps the NPC out; with no instantiated candidate (a new game) it instantiates an adult of another household at the outdoor spot. No native_set: [RouteAsync] Mode=1 comes from the job's ts3native.ini. Arm off: inside (the bug); arms preplancbgreet and preplancb: outside (plan fails at the forbidden door). A hollow off arm (outside) means the plan did not run as an async job: check /native asyncCollected.",
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "preplancb": false,
+          "preplancbgreet": false
+        },
+        "waitS": 1,
+        "note": "arm off ([RouteAsync] Mode=1 in the job ini: own-task plans run as async jobs)"
+      },
+      {
+        "cmd": "ungreeted_go_in",
+        "args": {
+          "mode": "push"
+        },
+        "waitS": 45,
+        "tally": "push_off",
+        "note": "an ungreeted NPC on the home lot's outdoor ground is ordered (Go Here, own task) to a FindGoodLocation spot in the room of a household Sim, the plan RolePaparazzi.FollowCelebrity.RouteCloseToSim makes"
+      },
+      {
+        "cmd": "ungreeted_go_in",
+        "args": {
+          "mode": "check"
+        },
+        "waitS": 1,
+        "tally": "check_off",
+        "mustMatch": "\"inside\":true",
+        "hollow": "the off arm NPC stayed outside: the plan was not an async job (bug not shown)",
+        "note": "arm off: expect inside, greeted"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "preplancbgreet": true
+        },
+        "waitS": 1,
+        "note": "arm preplancbgreet"
+      },
+      {
+        "cmd": "ungreeted_go_in",
+        "args": {
+          "mode": "push"
+        },
+        "waitS": 45,
+        "tally": "push_greet",
+        "note": "an ungreeted NPC on the home lot's outdoor ground is ordered (Go Here, own task) to a FindGoodLocation spot in the room of a household Sim, the plan RolePaparazzi.FollowCelebrity.RouteCloseToSim makes"
+      },
+      {
+        "cmd": "ungreeted_go_in",
+        "args": {
+          "mode": "check"
+        },
+        "waitS": 1,
+        "tally": "check_greet",
+        "mustMatch": "\"outside\":true",
+        "note": "arm greet: expect outside, not greeted"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "preplancbgreet": false,
+          "preplancb": true
+        },
+        "waitS": 1,
+        "note": "arm preplancb"
+      },
+      {
+        "cmd": "ungreeted_go_in",
+        "args": {
+          "mode": "push"
+        },
+        "waitS": 45,
+        "tally": "push_cb",
+        "note": "an ungreeted NPC on the home lot's outdoor ground is ordered (Go Here, own task) to a FindGoodLocation spot in the room of a household Sim, the plan RolePaparazzi.FollowCelebrity.RouteCloseToSim makes"
+      },
+      {
+        "cmd": "ungreeted_go_in",
+        "args": {
+          "mode": "check"
+        },
+        "waitS": 1,
+        "tally": "check_cb",
+        "mustMatch": "\"outside\":true",
+        "note": "arm cb: expect outside, not greeted"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "preplancb": false
+        },
+        "waitS": 1,
+        "note": "defaults back"
+      },
+      {
+        "cmd": "ungreeted_go_in",
+        "args": {
+          "mode": "restore"
+        },
+        "waitS": 1,
+        "optional": true,
+        "note": "door locks the push steps opened go back"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "preplancb": false,
+          "preplancbgreet": false
+        }
+      },
+      {
+        "cmd": "ungreeted_go_in",
+        "args": {
+          "mode": "restore"
+        }
+      }
+    ],
+    "expect": "no crash; check_off inside=true (and greeted); check_greet and check_cb outside=true, greeted=false; preplancb_precalls grows in the two on arms",
+    "switches": [
+      "preplancbgreet",
+      "preplancb"
+    ],
+    "stepsRequire": "push_off.queued>=1,push_greet.queued>=1,push_cb.queued>=1,check_off.inside>=1,check_greet.outside>=1,check_cb.outside>=1"
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
@@ -188887,136 +189018,5 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
-  },
-  {
-    "id": "ungreeted-frontdoor",
-    "bug": "docs/185 §5.2 (player report 0.36.310: paparazzi entering Sims' houses): with asyncroute the own-task START goes out before Route.AboutToPlanCallback, so the job never sees the front doors SimRoutingComponent.AboutToPlanRouteCallback forbids to a Sim not greeted on a residential lot it does not own; the NPC walks in through the front door and Sim.RoomChanged greets it",
-    "fix": "ts3fixes preplancbgreet (RouteBackoff.cs GreetDoorsHere, tuning kPrePlanCallbackGreet, default off): EA's callback before the START only for plans that meet a door ban (not greeted on a residential lot, closed venue, tomb lot); preplancb (every async plan) covers it too",
-    "save": "any world with an active household on a home lot (a new Sunset Valley game does)",
-    "note": "UNVERIFIED (built 2026-12-10 from code, not run). Agent step ungreeted_go_in picks a new ungreeted adult NPC per arm (never one picked before), stands it on outdoor ground of the active household's home, and orders it into a household Sim's room (a household Sim indoors at home, else the selected Sim stood on an indoor floor spot). The push step sets every locked home door to Anybody first (mode restore puts the locks back), so only EA's not-greeted ban keeps the NPC out; with no instantiated candidate (a new game) it instantiates an adult of another household at the outdoor spot. No native_set: [RouteAsync] Mode=1 comes from the job's ts3native.ini. Arm off: inside (the bug); arms preplancbgreet and preplancb: outside (plan fails at the forbidden door). A hollow off arm (outside) means the plan did not run as an async job: check /native asyncCollected.",
-    "steps": [
-      {
-        "cmd": "patches",
-        "args": {
-          "preplancb": false,
-          "preplancbgreet": false
-        },
-        "waitS": 1,
-        "note": "arm off ([RouteAsync] Mode=1 in the job ini: own-task plans run as async jobs)"
-      },
-      {
-        "cmd": "ungreeted_go_in",
-        "args": {
-          "mode": "push"
-        },
-        "waitS": 45,
-        "tally": "push_off",
-        "note": "an ungreeted NPC on the home lot's outdoor ground is ordered (Go Here, own task) to a FindGoodLocation spot in the room of a household Sim, the plan RolePaparazzi.FollowCelebrity.RouteCloseToSim makes"
-      },
-      {
-        "cmd": "ungreeted_go_in",
-        "args": {
-          "mode": "check"
-        },
-        "waitS": 1,
-        "tally": "check_off",
-        "mustMatch": "\"inside\":true",
-        "hollow": "the off arm NPC stayed outside: the plan was not an async job (bug not shown)",
-        "note": "arm off: expect inside, greeted"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "preplancbgreet": true
-        },
-        "waitS": 1,
-        "note": "arm preplancbgreet"
-      },
-      {
-        "cmd": "ungreeted_go_in",
-        "args": {
-          "mode": "push"
-        },
-        "waitS": 45,
-        "tally": "push_greet",
-        "note": "an ungreeted NPC on the home lot's outdoor ground is ordered (Go Here, own task) to a FindGoodLocation spot in the room of a household Sim, the plan RolePaparazzi.FollowCelebrity.RouteCloseToSim makes"
-      },
-      {
-        "cmd": "ungreeted_go_in",
-        "args": {
-          "mode": "check"
-        },
-        "waitS": 1,
-        "tally": "check_greet",
-        "mustMatch": "\"outside\":true",
-        "note": "arm greet: expect outside, not greeted"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "preplancbgreet": false,
-          "preplancb": true
-        },
-        "waitS": 1,
-        "note": "arm preplancb"
-      },
-      {
-        "cmd": "ungreeted_go_in",
-        "args": {
-          "mode": "push"
-        },
-        "waitS": 45,
-        "tally": "push_cb",
-        "note": "an ungreeted NPC on the home lot's outdoor ground is ordered (Go Here, own task) to a FindGoodLocation spot in the room of a household Sim, the plan RolePaparazzi.FollowCelebrity.RouteCloseToSim makes"
-      },
-      {
-        "cmd": "ungreeted_go_in",
-        "args": {
-          "mode": "check"
-        },
-        "waitS": 1,
-        "tally": "check_cb",
-        "mustMatch": "\"outside\":true",
-        "note": "arm cb: expect outside, not greeted"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "preplancb": false
-        },
-        "waitS": 1,
-        "note": "defaults back"
-      },
-      {
-        "cmd": "ungreeted_go_in",
-        "args": {
-          "mode": "restore"
-        },
-        "waitS": 1,
-        "optional": true,
-        "note": "door locks the push steps opened go back"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "preplancb": false,
-          "preplancbgreet": false
-        }
-      },
-      {
-        "cmd": "ungreeted_go_in",
-        "args": {
-          "mode": "restore"
-        }
-      }
-    ],
-    "expect": "no crash; check_off inside=true (and greeted); check_greet and check_cb outside=true, greeted=false; preplancb_precalls grows in the two on arms",
-    "switches": [
-      "preplancbgreet",
-      "preplancb"
-    ],
-    "stepsRequire": "push_off.queued>=1,push_greet.queued>=1,push_cb.queued>=1,check_off.inside>=1,check_greet.outside>=1,check_cb.outside>=1"
   }
 ]
