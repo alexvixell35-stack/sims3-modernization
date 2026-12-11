@@ -181,6 +181,9 @@ empty list frees; nine rooms or a commit for another lot hold the lot; slot reus
 clears). DoorMemoXHh: off = live and counted exempt, on = answered and counted, a player command and unknown scope live.
 Managed (`tools/selftest/doorshare`): `RoomHeld`, `RoomsSame`.
 
+CI (fork run 48772391426, commit 76d1b9832) builds the three targets with `/W4 /WX` and `selftest.exe` passes.
+`ts3native.asi` sha256 `cb09ad1f...dd32ac`, 0.36.338-doorask1211.
+
 ## 8. Test (held, not run)
 
 Isla Paradiso 38-min natural soak, one load per arm, the same packages on every arm (ts3fixes of this branch with
