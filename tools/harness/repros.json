@@ -174734,6 +174734,415 @@
     ]
   },
   {
+    "id": "bunkmakebed-force",
+    "bug": "Upper bunk Make Bed can never route: BedMakeBed.Route plans to the upper bunk object's own RoutingSlot_0/1 (at the upper bunk's height) instead of the part's RouteTarget, the BunkBedContainer, whose RoutingSlot_0/1 are on the floor (player logs 1211c §2.3; docs/723)",
+    "fix": "ts3fixes BunkMakeBed.cs: bunkmakebed (NPCs) + bunkmakebedhh (household), default off, hook only when one is on at load (proof package built --on bunkmakebed --on bunkmakebedhh), docs/723",
+    "save": "any world with a vacant empty lot of 16 x 16 tiles (Sunset Valley new game; the household is made by the repro)",
+    "note": "UNVERIFIED (built 2026-12-11 from code, not run). Case trace: EA's Route has no fallback (one RouteToSlotList on Target, then FailedToStart / false), GetOutOfBed and autonomy only push Make Bed again; bed_setup flags both upper parts unmade, the setup gate (BunkMakeBedCheck lot) needs own=False and via=True before the order. Off arm: the walk fails, the upper bunk stays unmade, 'would' counts. On arm: the Sim walks to the container's floor slot, the make clip plays (height read during the clip: 'on its slot' within 0.5 m; 'lifted' means EA's clip frame puts the Sim at the upper bunk's height and the fix must not ship), both upper parts made.",
+    "expect": "setup gate own=False via=True each arm; off: upper bunk made=false, would >= 1; on: 'on its slot' during BedMakeBed, upper bunk made=true twice (both parts), routed >= 1, errors 0",
+    "switches": [
+      "bunkmakebed",
+      "bunkmakebedhh"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Bunkside",
+          "empty_lot": true,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Bea",
+              "last": "Bunkside",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Bo",
+              "last": "Bunkside",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "waitS": 5,
+        "note": "Edit Town: two-Sim household on a vacant empty lot"
+      },
+      {
+        "cmd": "switch_household",
+        "args": {
+          "household": "Bunkside"
+        },
+        "waitS": 30,
+        "note": "Edit Town: Change Active Household"
+      },
+      {
+        "cmd": "clock_hour",
+        "setup": true,
+        "args": {
+          "hour": 11
+        },
+        "waitS": 1,
+        "note": "daylight"
+      },
+      {
+        "cmd": "autonomy",
+        "setup": true,
+        "args": {
+          "sim": "household",
+          "enabled": false
+        },
+        "waitS": 1,
+        "note": "nothing but the orders moves the Sims"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "speed x1 before the build: its Go Here to X needs a running clock (the Deck runner's idle phase is paused)"
+      },
+      {
+        "cmd": "build_layout",
+        "args": {
+          "map": [
+            "E E E E E E E",
+            "E E E E E E E",
+            "E E E B E E E",
+            "E E E E E E E",
+            "E E E E E E E",
+            "E X E E E E E"
+          ],
+          "house": true,
+          "origin": [
+            6,
+            6
+          ],
+          "roof": false,
+          "lights": 0,
+          "legend": {
+            "B": {
+              "name": "bunk",
+              "class": "BunkBed",
+              "facing": "E",
+              "loose": true
+            }
+          },
+          "sim_timeout_s": 120
+        },
+        "waitS": 3,
+        "until": {
+          "cmd": "build_layout",
+          "args": {
+            "result": true
+          },
+          "all": [
+            {
+              "path": "passed",
+              "equals": true
+            }
+          ],
+          "failOn": "error",
+          "everyS": 3,
+          "maxS": 300
+        },
+        "note": "room 7x6: a bunk bed in the middle (both long sides open)"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "speed x1"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "bunkmakebed": false,
+          "bunkmakebedhh": false
+        },
+        "waitS": 1,
+        "note": "arm off: bunkmakebed + bunkmakebedhh off"
+      },
+      {
+        "cmd": "mem_mark",
+        "args": {
+          "tag": "bunkmakebed-off"
+        },
+        "note": "log marker bunkmakebed-off"
+      },
+      {
+        "cmd": "setup_sims",
+        "args": {
+          "sims": [
+            "active"
+          ],
+          "teleport": false,
+          "autonomy": false,
+          "near": "@type:Door"
+        },
+        "note": "off queue cancelled, autonomy off",
+        "max": 400,
+        "waitS": 4,
+        "optional": true
+      },
+      {
+        "cmd": "bed_setup",
+        "args": {
+          "target": "@type:BunkBedUpper",
+          "unmake": "all"
+        },
+        "note": "off: both upper bunk parts flagged unmade (flags only); parts report via BunkBedContainer and the floor slots",
+        "max": 1500,
+        "waitS": 2
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BunkMakeBedCheck",
+          "args": [
+            "lot"
+          ]
+        },
+        "note": "off setup gate: the upper bunk's own slots cannot be reached and the container's can (the case); else the off arm cannot show the bug",
+        "mustMatch": "BunkBedUpper[^|]*unmade via BunkBed\\w* plan own=False via=True",
+        "hollow": "the upper bunk's own slots are reachable or the container's are not: the case is not built",
+        "max": 4000,
+        "waitS": 2
+      },
+      {
+        "cmd": "do_interaction",
+        "args": {
+          "target": "@type:BunkBedUpper",
+          "interaction": "make bed"
+        },
+        "note": "off order: Make Bed on the upper bunk",
+        "waitS": 30
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BunkMakeBedCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "note": "off at ~30 s: would line (switch off for this Sim), no walk to the container",
+        "mustMatch": "would [1-9]",
+        "max": 1500,
+        "waitS": 2
+      },
+      {
+        "cmd": "bed_setup",
+        "args": {
+          "target": "@type:BunkBedUpper"
+        },
+        "note": "off at ~45 s: made flags of the upper bunk",
+        "mustMatch": "\"made\":false",
+        "hollow": "the off arm made the upper bunk: EA's walk worked, the bug is not shown",
+        "max": 1500,
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BunkMakeBedCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "note": "off: counters and the last line",
+        "max": 1500,
+        "waitS": 2
+      },
+      {
+        "cmd": "go_here",
+        "args": {
+          "target": "@type:Door"
+        },
+        "note": "off walk away",
+        "max": 300,
+        "waitS": 8,
+        "optional": true
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "bunkmakebed": true,
+          "bunkmakebedhh": true
+        },
+        "waitS": 1,
+        "note": "arm on: bunkmakebed + bunkmakebedhh on"
+      },
+      {
+        "cmd": "mem_mark",
+        "args": {
+          "tag": "bunkmakebed-on"
+        },
+        "note": "log marker bunkmakebed-on"
+      },
+      {
+        "cmd": "setup_sims",
+        "args": {
+          "sims": [
+            "active"
+          ],
+          "teleport": false,
+          "autonomy": false,
+          "near": "@type:Door"
+        },
+        "note": "on queue cancelled, autonomy off",
+        "max": 400,
+        "waitS": 4,
+        "optional": true
+      },
+      {
+        "cmd": "bed_setup",
+        "args": {
+          "target": "@type:BunkBedUpper",
+          "unmake": "all"
+        },
+        "note": "on: both upper bunk parts flagged unmade (flags only); parts report via BunkBedContainer and the floor slots",
+        "max": 1500,
+        "waitS": 2
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BunkMakeBedCheck",
+          "args": [
+            "lot"
+          ]
+        },
+        "note": "on setup gate: the upper bunk's own slots cannot be reached and the container's can (the case); else the off arm cannot show the bug",
+        "mustMatch": "BunkBedUpper[^|]*unmade via BunkBed\\w* plan own=False via=True",
+        "hollow": "the upper bunk's own slots are reachable or the container's are not: the case is not built",
+        "max": 4000,
+        "waitS": 2
+      },
+      {
+        "cmd": "do_interaction",
+        "args": {
+          "target": "@type:BunkBedUpper",
+          "interaction": "make bed"
+        },
+        "note": "on order: Make Bed on the upper bunk",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BunkMakeBedCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "note": "on: wait for the make clip on the upper bunk (the Sim walked to the container's slot)",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.BunkMakeBedCheck",
+            "args": [
+              "result"
+            ]
+          },
+          "all": [
+            {
+              "path": "",
+              "matches": "during BedMakeBed"
+            }
+          ],
+          "everyS": 1,
+          "maxS": 40,
+          "hollow": "the on arm never reached the make clip on the upper bunk (walk failed or no route)"
+        },
+        "max": 1500
+      },
+      {
+        "cmd": "ping",
+        "note": "on: 3 s into the make clip (Enter_MakeBed, then the MakeBed loop of 5 sim-minutes)",
+        "waitS": 3
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BunkMakeBedCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "note": "on: during the make clip, the Sim's height over its floor slot (lifted = EA's clip frame moved it to the upper bunk: visual FAIL, the fix must not ship)",
+        "mustMatch": "on its slot \\(-?0\\.[0-4]\\d m\\) during BedMakeBed",
+        "max": 1500,
+        "waitS": 25
+      },
+      {
+        "cmd": "bed_setup",
+        "args": {
+          "target": "@type:BunkBedUpper"
+        },
+        "note": "on at ~45 s: made flags of the upper bunk",
+        "mustMatch": "\"made\":true[^\\]]*\"made\":true",
+        "max": 1500,
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BunkMakeBedCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "note": "on: counters and the last line",
+        "max": 1500,
+        "waitS": 2
+      },
+      {
+        "cmd": "go_here",
+        "args": {
+          "target": "@type:Door"
+        },
+        "note": "on walk away",
+        "max": 300,
+        "waitS": 8,
+        "optional": true
+      },
+      {
+        "cmd": "camera",
+        "args": {
+          "lot": "home"
+        },
+        "note": "camera on the lot for the runner's screenshots (SHOTS=1)",
+        "waitS": 10,
+        "optional": true
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "bunkmakebed": false,
+          "bunkmakebedhh": false
+        },
+        "note": "default off again",
+        "waitS": 1
+      }
+    ]
+  },
+  {
     "id": "showershare-force",
     "bug": "A Sim ordered to shower while its partner is in the shower waits outside until the partner is out (Shower.TakeShower: line, then 'in use'), also at the all-in-one bathroom; a Sim whose bladder fails on a lot with no toilet wets itself although a shower is free (docs/686 §15)",
     "fix": "ts3fixes ShowerShare.cs: showertogether + showertogetherhh, showerpee + showerpeehh (default off), showersharelog, docs/686 §15",
@@ -229690,6 +230099,141 @@
       "preplancb"
     ],
     "stepsRequire": "push_off.queued>=1,push_greet.queued>=1,push_cb.queued>=1,check_off.inside>=1,check_greet.outside>=1,check_cb.outside>=1"
+  },
+  {
+    "id": "ungreeted-celebrity",
+    "bug": "docs/185 §5.2, player logs 1211b (paparazzi entering homes on v0.3.4): with asyncroute the own-task START of an ungreeted NPC's plan into a celebrity's room goes out before Route.AboutToPlanCallback, so the job never sees the front doors SimRoutingComponent.AboutToPlanRouteCallback forbids; the NPC walks in and Sim.RoomChanged greets it",
+    "fix": "ts3fixes preplancbgreet (RouteBackoff.cs GreetDoorsHere, tuning kPrePlanCallbackGreet, default off, upstream PR #1039 + guard c6556895b, in test/combo-1211)",
+    "save": "any world with an active household on a home lot (a new Sunset Valley game does); needs EP3 for the celebrity level",
+    "note": "UNVERIFIED (2026-12-11). Successor of ungreeted-frontdoor (s2870 PASS, 2026-12-10): adds the celebrity host, a setup gate on the push (queued, goal indoors on the home, NPC not greeted, host a celebrity: else HOLLOW), and on the on arm greeted=false plus precalls_delta >= 1, so an NPC that simply left the lot cannot pass. A real FollowCelebrity needs a RolePaparazzi on the NPC (Definition.Test: AssignedRole is RolePaparazzi, run at InteractionQueue.Add), which the agent cannot assign without RoleData; the Go Here makes the same plan (FindGoodLocation with RequiredRoomID = the host's room, then a kind-0 own plan). Doors: every home door set to Anybody (restore puts locks back), so only EA's not-greeted ban keeps the NPC out.",
+    "expect": "no crash; off: push gate ok, check inside=true (greeted); on: push gate ok, check inside=false, greeted=false, precalls_delta >= 1 (home_outdoors normally true)",
+    "switches": [
+      "preplancbgreet",
+      "preplancb"
+    ],
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "preplancb": false,
+          "preplancbgreet": false
+        },
+        "waitS": 1,
+        "note": "arm off: preplancbgreet off (preplancb off; [RouteAsync] Mode=1 from the job ini: own-task plans run as async jobs)"
+      },
+      {
+        "cmd": "mem_mark",
+        "args": {
+          "tag": "ungreeted-celebrity-off"
+        },
+        "note": "log marker"
+      },
+      {
+        "cmd": "ungreeted_go_in",
+        "args": {
+          "mode": "push",
+          "celebrity": true
+        },
+        "waitS": 40,
+        "tally": "push_off",
+        "mustMatch": "^(?=.*\"queued\":true)(?=.*\"goal_indoor\":true)(?=.*\"greeted\":false)(?=.*\"celebrity\":true)",
+        "hollow": "no ungreeted NPC was ordered into a room of the celebrity's home (setup)",
+        "note": "off: the host (a household Sim indoors at home) is made a celebrity; a new ungreeted adult NPC on the home's outdoor ground is ordered (Go Here, own task) to a FindGoodLocation spot in the host's room, the plan RolePaparazzi.FollowCelebrity.RouteCloseToSim makes; every home door unlocked to Anybody"
+      },
+      {
+        "cmd": "ungreeted_go_in",
+        "args": {
+          "mode": "check"
+        },
+        "waitS": 1,
+        "tally": "check_off",
+        "mustMatch": "\"inside\":true",
+        "hollow": "the off arm NPC stayed outside: its plan was not an async job (bug not shown; check /native asyncCollected)",
+        "note": "off: inside the house and greeted (the bug)"
+      },
+      {
+        "cmd": "patches",
+        "waitS": 1,
+        "note": "off: counters (preplancb_precalls, preplancb_doors_restored)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "preplancb": false,
+          "preplancbgreet": true
+        },
+        "waitS": 1,
+        "note": "arm on: preplancbgreet on (preplancb off; [RouteAsync] Mode=1 from the job ini: own-task plans run as async jobs)"
+      },
+      {
+        "cmd": "mem_mark",
+        "args": {
+          "tag": "ungreeted-celebrity-on"
+        },
+        "note": "log marker"
+      },
+      {
+        "cmd": "ungreeted_go_in",
+        "args": {
+          "mode": "push",
+          "celebrity": true
+        },
+        "waitS": 40,
+        "tally": "push_on",
+        "mustMatch": "^(?=.*\"queued\":true)(?=.*\"goal_indoor\":true)(?=.*\"greeted\":false)(?=.*\"celebrity\":true)",
+        "hollow": "no ungreeted NPC was ordered into a room of the celebrity's home (setup)",
+        "note": "on: the host (a household Sim indoors at home) is made a celebrity; a new ungreeted adult NPC on the home's outdoor ground is ordered (Go Here, own task) to a FindGoodLocation spot in the host's room, the plan RolePaparazzi.FollowCelebrity.RouteCloseToSim makes; every home door unlocked to Anybody"
+      },
+      {
+        "cmd": "ungreeted_go_in",
+        "args": {
+          "mode": "check"
+        },
+        "waitS": 1,
+        "tally": "check_on",
+        "mustMatch": "^(?=.*\"inside\":false)(?=.*\"greeted\":false)(?=.*\"precalls_delta\":[1-9])",
+        "note": "on: outside, not greeted, and EA's callback ran before the job (precalls_delta >= 1); home_outdoors tells 'stopped at the door' from 'went away'"
+      },
+      {
+        "cmd": "patches",
+        "waitS": 1,
+        "note": "on: counters (preplancb_precalls, preplancb_doors_restored)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "preplancb": false,
+          "preplancbgreet": false
+        },
+        "waitS": 1,
+        "note": "defaults back"
+      },
+      {
+        "cmd": "ungreeted_go_in",
+        "args": {
+          "mode": "restore"
+        },
+        "waitS": 1,
+        "optional": true,
+        "note": "door locks and the host's celebrity level go back"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "preplancb": false,
+          "preplancbgreet": false
+        }
+      },
+      {
+        "cmd": "ungreeted_go_in",
+        "args": {
+          "mode": "restore"
+        }
+      }
+    ],
+    "stepsRequire": "push_off.queued>=1,push_on.queued>=1,check_off.inside>=1,check_on.outside>=1"
   },
   {
     "id": "strandrefail-box",

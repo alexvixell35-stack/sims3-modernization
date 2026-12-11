@@ -18,11 +18,19 @@ namespace Ts3Agent
     //   {mode: "push"} (default): picks an instantiated adult human NPC outside the active household, not greeted on the home
     //   and not picked before by this step; stands it on outdoor ground of the home lot (setup), then queues the Go Here.
     //   Error when the active Sim is not indoors at home or no NPC / spot is found.
+    //   celebrity: true (push): the host is made a celebrity first (CelebrityManager.ForceSetLevel, the paparazzi case of
+    //   player logs 1211b; mode restore puts the old level back). The push answer names the goal's room and lot (goal_indoor:
+    //   in a room of the home that is not outside) and whether the host is a celebrity.
     //   {mode: "check"}: the last pushed NPC: inside (on the home lot, in a room that is not outside), outside (= !inside),
-    //   greeted (EA greets a Sim that ends up inside, Sim.RoomChanged), room.
+    //   greeted (EA greets a Sim that ends up inside, Sim.RoomChanged), room, on_home / home_outdoors (still on the home lot,
+    //   outdoors: stopped at the door rather than gone), precalls_delta (ts3fixes counter [295], preplancb / preplancbgreet
+    //   pre-calls since the push).
     public static partial class Handlers
     {
         static ulong sUgNpc;
+        static int sUgPre;  // counter [295] at the last push
+        static readonly Dictionary<ulong, uint> sUgCeleb = new Dictionary<ulong, uint>();  // host SimDescriptionId -> level before the push
+        static int UgPreCalls() { int[] c = AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[]; return c != null && c.Length > 295 ? c[295] : -1; }
         static readonly Dictionary<ulong, bool> sUgPicked = new Dictionary<ulong, bool>();
 
         static object UngreetedGoIn(Args a)
@@ -40,6 +48,14 @@ namespace Ts3Agent
             foreach (CommonDoor d in home.GetObjects<CommonDoor>())
                 if (d is Sims3.Gameplay.Interfaces.IElectronicGate) gates++;
             Sim host = UgHost(hh, home);
+            bool celeb = false;
+            if (a.Has("celebrity") && a.Bool("celebrity", false) && host.SimDescription.CelebrityManager != null)
+            {
+                Sims3.Gameplay.CelebritySystem.CelebrityManager cm = host.SimDescription.CelebrityManager;
+                if (!sUgCeleb.ContainsKey(host.SimDescription.SimDescriptionId)) sUgCeleb[host.SimDescription.SimDescriptionId] = cm.Level;
+                if (cm.Level < 3) cm.ForceSetLevel(3);
+            }
+            celeb = host.SimDescription.IsCelebrity;
             Sim npc = null;
             float best = float.MaxValue;
             foreach (Sim s in LotManager.Actors)
@@ -72,6 +88,7 @@ namespace Ts3Agent
 
             sUgPicked[npc.SimDescription.SimDescriptionId] = true;
             sUgNpc = npc.SimDescription.SimDescriptionId;
+            sUgPre = UgPreCalls();
             npc.InteractionQueue.CancelAllInteractions();
             npc.SetPosition(stand);
             if (npc.Posture != npc.Standing) npc.Posture = npc.Standing;
@@ -87,6 +104,8 @@ namespace Ts3Agent
             r["room"] = (long)host.RoomId;
             r["goal"] = Math.Round(goal.x, 1) + "," + Math.Round(goal.y, 1) + "," + Math.Round(goal.z, 1);
             r["greeted"] = npc.IsGreetedOnLot(home);
+            r["goal_indoor"] = LotManager.GetLotAtPoint(goal) == home && !LotManager.RoomIdIsOutside(World.GetRoomId(goal));
+            r["celebrity"] = celeb;
             r["instantiated"] = made;
             r["unlocked"] = (long)unlocked;
             r["gates"] = (long)gates;
@@ -117,8 +136,16 @@ namespace Ts3Agent
                 if (d != null) { d.SetLockType(e.Value); n++; }
             }
             sUgLocks.Clear();
+            int celebs = 0;
+            foreach (KeyValuePair<ulong, uint> e in sUgCeleb)
+            {
+                SimDescription d = SimDescription.Find(e.Key);
+                if (d != null && d.CelebrityManager != null) { d.CelebrityManager.ForceSetLevel(e.Value); celebs++; }
+            }
+            sUgCeleb.Clear();
             Dictionary<string, object> r = Util.Obj();
             r["restored"] = (long)n;
+            r["celebrity_restored"] = (long)celebs;
             return r;
         }
 
@@ -172,6 +199,10 @@ namespace Ts3Agent
             r["greeted"] = s.IsGreetedOnLot(home);
             r["room"] = (long)s.RoomId;
             r["lot"] = s.LotCurrent != null ? s.LotCurrent.Name : null;
+            r["on_home"] = s.LotCurrent == home;
+            r["home_outdoors"] = s.LotCurrent == home && !inside;
+            int pre = UgPreCalls();
+            r["precalls_delta"] = (long)(pre >= 0 && sUgPre >= 0 ? pre - sUgPre : -1);
             return r;
         }
     }

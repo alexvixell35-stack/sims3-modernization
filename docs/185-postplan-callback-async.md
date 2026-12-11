@@ -120,7 +120,7 @@ of EA's door bans (`PrePlanCbCore.DoorBan`): the follower is not greeted on a re
 or the goal point's lot), it stands on a closed venue (`!IsResidentialLot && !IsOpenVenue()`), or the current or goal lot has
 tomb rooms (`TombRoomManager.AboutToPlanRouteCallback`). EA's own callbacks decide the rest. Counter [295] counts these
 pre-calls too. Selftest: `tools/selftest/preplancb` (DoorBan cases). Repro `ungreeted-frontdoor` (agent step
-`ungreeted_go_in`): arms off / preplancbgreet / preplancb.
+`ungreeted_go_in`): arms off / preplancbgreet / preplancb. Successor repro `ungreeted-celebrity` (2026-12-11, player logs 1211b): the host is made a celebrity, the push is a setup gate (queued, goal indoors on the home, NPC not greeted, else HOLLOW), and the on arm also needs greeted=false and `precalls_delta` >= 1, so an NPC that just left the lot cannot pass (s2870's on-arm NPC was on another lot at the check).
 
 **Scope.** The gap is per follower, not per role: every Sim's own async plan misses the ban, so townies, walk-by visitors,
 party guests and any NPC ordered or pushed to an indoor goal of a home it is not greeted on can walk in; paparazzi are the
