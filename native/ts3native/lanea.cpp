@@ -124,7 +124,7 @@ static void LaSpDoorEmpty(SpDoorLot& l) {  // buffers stay with the slot (reused
 }
 static LONG LaDoorHeld() {
     LONG n = 0;
-    for (int i = 0; i < 32; i++) n += g_dmxHold[i] != 0;
+    for (int i = 0; i < kDmxHoldMax; i++) n += g_dmxHold[i] != 0;
     return n;
 }
 static LONG LaRdLive() {
@@ -428,7 +428,7 @@ static void LaHub(int kind, const u8* lot, LONG gen, void*) {
         r[LA_SPDOOR].clears++, LaSee(LA_SPDOOR, LaSpDoorLive());
     }
     if (r[LA_DOORHOLD].on && kind == LH_WORLD_QUIT) {
-        for (int i = 0; i < 32; i++) g_dmxHold[i] = 0;
+        for (int i = 0; i < kDmxHoldMax; i++) g_dmxHold[i] = 0;
         InterlockedExchange(&g_dmxHoldAll, 0);
         InterlockedIncrement(&ts3native_doorgen.gen);  // memo rows kept before are another generation (dead)
         r[LA_DOORHOLD].clears++, LaSee(LA_DOORHOLD, LaDoorHeld());

@@ -141,10 +141,80 @@ static void TestStartPark(u8* out) {
     WaitAsyncDone(SW_OTHER);
     assert(!g_stpHold); assert(!StpHolds());
 
+    // 7. docs/718 DrainGap: the rule; then the real worker, a record half overdue queued while kH1's job runs and kH2 waits
+    {
+        DgIn d = {};
+        d.mode = 1, d.asyncOn = true, d.npc = true, d.count = 1, d.ageMs = 125, d.minAgeMs = 125;
+        assert(DgWants(d));
+        DgIn e = d;
+        e.mode = 0;
+        assert(!DgWants(e));
+        e = d, e.asyncOn = false;
+        assert(!DgWants(e));
+        e = d, e.count = 0;
+        assert(!DgWants(e));
+        e = d, e.ageMs = 124;
+        assert(!DgWants(e));  // young: no gap
+        e = d, e.npc = false;
+        assert(!DgWants(e));  // a household or unknown-scope job starts at once ...
+        e.hh = 1;
+        assert(DgWants(e));   // ... unless DrainGapHh=1
+    }
+    assert(!g_dgHold && !DgHolds() && !WkHeld() && !g_discCount);
+    g_stpMode = g_stpHh = 0;  // StartPark off for this case: a READY poll with an overdue record waits at disc, as shipped
+    // off: the worker goes from kH1's job straight to kH2's, no gap
+    JyJob();
+    g_kdScopeH = kH2, g_kdScope = 2;
+    assert(StpStart(kH2) == 1);
+    assert(JobFor(kH2)->kdScope == 2);
+    StpPushOverdue();  // after the STARTs: no poll runs until the gap
+    while (JobFor(kH2)->state == J_QUEUED) Sleep(0);
+    assert(g_dgGaps == 0 && !g_dgHold);
+    StpCollect(out);  // kH1's READY poll waits at disc for kH2's job
+    assert(g_discCount == 0);
+    // on, an unseen route's job: one gap; the poll in it drains with no job running and ends it
+    g_dgMode = 1;
+    {
+        const LONG ds0 = k.discForced;
+        JyJob();
+        g_kdScopeH = kH2, g_kdScope = 2;
+        assert(StpStart(kH2) == 1);
+        StpPushOverdue();
+        while (!g_dgGaps) Sleep(0);
+        assert(g_dgGaps == 1);
+        if (DgHolds() && g_async.state != A_RUNNING) {  // the usual case: we are inside the gap (it lapses after kDgHoldMs)
+            DiscPoll(DS_READY);
+            StpDrained();
+            if (k.discForced == ds0) assert(g_discCount == 0 && !g_dgHold);  // drained in the gap, the hold dropped
+        }
+        StpCollect(out);
+        assert(g_discCount == 0 && !DgHolds() && g_dgGaps == 1);
+    }
+    // on, a household job (scope 1): no gap without DrainGapHh
+    JyJob();
+    g_kdScopeH = kH2, g_kdScope = 1;
+    assert(StpStart(kH2) == 1);
+    StpPushOverdue();
+    while (JobFor(kH2)->state == J_QUEUED) Sleep(0);
+    assert(g_dgGaps == 1 && g_dgHhSkips == 1 && !g_dgHold);
+    StpCollect(out);
+    // the hold lapses on its own and a sim wait for the worker drops it
+    InterlockedExchange(&g_dgHoldTick, (LONG)(GetTickCount() - kDgHoldMs));
+    InterlockedExchange(&g_dgHold, 1);
+    assert(!DgHolds() && !WkHeld());
+    InterlockedExchange(&g_dgHoldTick, (LONG)GetTickCount());
+    assert(DgHolds() && WkHeld());
+    WaitAsyncDone(SW_OTHER);
+    assert(!g_dgHold && !WkHeld());
+    g_dgMode = g_dgHh = 0;
+    InterlockedExchange(&g_dgGaps, 0), InterlockedExchange(&g_dgReleased, 0), InterlockedExchange(&g_dgHhSkips, 0);
+
     g_stpMode = g_stpHh = 0;
     g_stpSkips[0] = g_stpSkips[1] = g_stpParked = g_stpDrained = g_stpTicksMax = 0;
     InterlockedExchange(&g_stpWorkerHeld, 0);
     printf("StartPark (docs/717): rule and hold; off = the START waits at disc; on = an unseen route's START parks with no wait, "
            "READY not yet, drained by the first poll after the job, queued by its own READY; household waits / parks with "
            "StartParkHh; a refused START drains with its records kept; the hold lapses and a sim wait drops it\n");
+    printf("DrainGap (docs/718): rule; off = no gap; on = one gap before an unseen route's job with a record 125 ms old, a poll "
+           "in it drains and ends it; a household job starts at once; the hold lapses and a sim wait drops it\n");
 }

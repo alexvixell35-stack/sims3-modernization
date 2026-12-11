@@ -349,6 +349,13 @@ static void TestAskLent() {
     for (DWORD l = 1; l <= 33; l++) DmxHoldSet(0x9000 + l, true);  // overflow: every lot held
     assert(DmxHeld(700) && DmxHeld(0));
     assert(DmxScriptOp(1, 0) == 1 && !DmxHeld(700) && !DmxHeld(0x9001));  // arm clears
+    g_dmxHoldCap = 64;  // docs/718 [RouteSnap] DoorHoldSlots: 33 held lots fit, only they are held; the 65th overflows as before
+    for (DWORD l = 1; l <= 33; l++) DmxHoldSet(0x9000 + l, true);
+    assert(!g_dmxHoldAll && DmxHeld(0x9021) && !DmxHeld(700));
+    for (DWORD l = 34; l <= 65; l++) DmxHoldSet(0x9000 + l, true);
+    assert(g_dmxHoldAll && DmxHeld(700));
+    assert(DmxScriptOp(1, 0) == 1 && !DmxHeld(700) && !DmxHeld(0x9021));
+    g_dmxHoldCap = 32;
     // docs/585 §9 (Becca Bijou, the bouncer of The Prosper Room, at a single-gender door whose answer follows the venue's
     // opening hours): an "unlocked" answer is kept only with the ask's own sub 3 note. Not vouched for (sub 4), no note, or a
     // note for another ask: live, not kept, so the next job asks live too and a later "locked" answer meets no stale row

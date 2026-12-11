@@ -254,7 +254,7 @@ static void ReadKindDeadlines(const wchar_t* ini) {
     g_kdIni = Clamp(GetPrivateProfileIntW(L"RouteAsync", L"KindDeadlines", 0, ini), 0, 1);
     k.kdExMode = Clamp(GetPrivateProfileIntW(L"RouteAsync", L"KdExemptSeen", 1, ini), 0, 1);
     k.kdCeilUs = Clamp(GetPrivateProfileIntW(L"RouteAsync", L"KdSeenCeilMs", 10000, ini), 1000, 60000) * 1000;
-    k.kdNpcCeilUs = Clamp(GetPrivateProfileIntW(L"RouteAsync", L"KdSeenNpcCeilMs", 2000, ini), 1000, 60000) * 1000;
+    k.kdNpcCeilUs = Clamp(GetPrivateProfileIntW(L"RouteAsync", L"KdSeenNpcCeilMs", 2000, ini), 250, 60000) * 1000;
     k.kdCamMode = Clamp(GetPrivateProfileIntW(L"RouteAsync", L"KdCutCamRecheck", 0, ini), 0, 2);
     g_pfMode = Clamp(GetPrivateProfileIntW(L"RouteAsync", L"PlayerFirst", 0, ini), 0, 2);  // docs/631
     if (g_pfMode) Log("route async: PlayerFirst=%ld: queued jobs of player-ordered routes (ts3fixes playerfirst) run first (docs/631)%s", g_pfMode,
@@ -622,6 +622,10 @@ static void ReadPlanDeadline(const wchar_t* ini) {
     g_stpHh = GetPrivateProfileIntW(L"RouteAsync", L"StartParkHh", 0, ini) ? 1 : 0;            // docs/717: every Sim's START, not only unseen routes
     if (g_stpMode) Log("route async: StartPark=1 StartParkHh=%d: a START / READY poll leaves an overdue footprint drain behind a running job "
                        "(the START parks; %s)", g_stpHh, g_stpHh ? "every Sim" : "unseen routes only");
+    g_dgMode = GetPrivateProfileIntW(L"RouteAsync", L"DrainGap", 0, ini) ? 1 : 0;              // docs/718 (draingap.cpp)
+    g_dgHh = g_dgMode && GetPrivateProfileIntW(L"RouteAsync", L"DrainGapHh", 0, ini) ? 1 : 0;  // docs/718: every Sim's job, not only unseen / seen-NPC
+    if (g_dgMode) Log("route async: DrainGap=1 DrainGapHh=%d: the worker leaves a gap of up to %lu ms before a job while a deferred footprint "
+                      "record is %lu ms old (%s)", g_dgHh, kDgHoldMs, kDgAgeMs, g_dgHh ? "every Sim's job" : "unseen and seen-NPC jobs only");
     ts3native_readydrain.mode = GetPrivateProfileIntW(L"RouteAsync", L"ReadyDrain", 0, ini) ? 1 : 0;  // ts3native.cpp ReadyDrain
     ts3native_readydrain.budgetUs = Clamp((LONG)GetPrivateProfileIntW(L"RouteAsync", L"ReadyDrainUs", 2000, ini), 100, 10000);
     ts3native_readydrain.frameUs = Clamp((LONG)GetPrivateProfileIntW(L"RouteAsync", L"ReadyDrainFrameUs", 3000, ini), 0, 20000);

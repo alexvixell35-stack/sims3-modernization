@@ -18,7 +18,7 @@
 #ifdef TS3N_RFTEST
 #define TS3NATIVE_VERSION "0.36.189-rftest1"  // docs/89 §18: repro ops 30-34, never a release
 #else
-#define TS3NATIVE_VERSION "0.36.338-asyncstart1211"  // fix/asyncstart-1211: [RouteAsync] StartPark (docs/717), CI test build, never a release; was "0.36.338-rc1211b": v0.3.4 RC set rc-v034-1211b: rc-v034-1210 + [DirWatchGuard] log path scrubbed (docs/890); rc1210 = (release/v034-rc: dev/master 26516094d + contributor PRs with in-game evidence, probe-out/pr-review-1210/RC-ON-LIST.md; clouding off)
+#define TS3NATIVE_VERSION "0.36.338-routeworker1211"  // fix/routeworker-1211: [RouteAsync] DrainGap, [RouteSnap] DoorHoldSlots (docs/718) on fix/asyncstart-1211 ([RouteAsync] StartPark, docs/717), CI test build, never a release; was "0.36.338-rc1211b": v0.3.4 RC set rc-v034-1211b: rc-v034-1210 + [DirWatchGuard] log path scrubbed (docs/890); rc1210 = (release/v034-rc: dev/master 26516094d + contributor PRs with in-game evidence, probe-out/pr-review-1210/RC-ON-LIST.md; clouding off)
 // was "0.36.312-c1205b"  // clouded integ set c1205b (gaps/clouded-integ-1205b: 11 clouded lanes merged, docs/handoff/clouded-integ-1205b.md)
 // was "0.36.311-m1203m"  // master set m1203m: v0.3.3 (m1203d) + public PR waves 1+2 (integration/prs-1203) + rewind-census + chain console fixes; counters v229, 6902 int32
 // was "0.36.309-m1203"  // master set m1203 (stable v0.3.3 gate set: m1201 + yieldrefuse.cpp fix; counters v229, 6902 int32)
@@ -3709,6 +3709,7 @@ static void PccLogCounters();  // plancand.cpp (docs/644)
 
 static void DiscRfLog();  // discourage.cpp (docs/89 §18)
 static void StpLog();     // startpark.cpp (docs/717)
+static void DgLog();      // draingap.cpp (docs/718)
 // docs/183 §7 (jobyield.cpp): [RouteAsync] JobYieldFollowed and the minute line's counts (the sim thread writes them)
 static LONG g_jyFollowed;
 static LONG g_jyParkedN, g_jyBackN, g_jyDropN, g_jyLostN, g_jyActiveN;  // records parked / put back / dropped / expired or no slot; asks on a followed route
@@ -3740,6 +3741,7 @@ static void MaybeLogCounters(ULONGLONG now) {
             c.fp2Dup, c.fp2Pass, c.fp2Forced, c.fp2FullPass, c.fp2AgeMaxMs, c.fp2ApplyInJob);
     DiscRfLog();  // docs/89 §18
     StpLog();     // docs/717
+    DgLog();      // docs/718
     PfLog();      // docs/631 §5
     if (c.pfReady)  // docs/89 §14 private footprint remove
         Log("private footprint defer: mode %ld calls %ld inJob %ld deferred %ld applied %ld swept %ld dropped %ld dup %ld pass %ld addFlush %ld fullPass %ld applyInJob %ld",
@@ -4316,8 +4318,23 @@ static int g_stpMode, g_stpHh;  // [RouteAsync] StartPark / StartParkHh (read at
 static volatile LONG g_stpHold, g_stpHoldTick, g_stpWorkerHeld;
 static const DWORD kStpHoldMs = 250;  // = kDiscMaxAgeMs (discourage.cpp): the hold is no older than the deferral it stands for
 static bool StpHolds() { return StpHoldLive(g_stpHold, GetTickCount(), (DWORD)g_stpHoldTick, kStpHoldMs); }
+// docs/718 [RouteAsync] DrainGap (draingap.cpp): the worker's own hold before a job while a deferred record is kDgAgeMs old,
+// so the sim's next poll drains in the gap. Advisory like StartPark's: it lapses after kDgHoldMs and every sim drain or wait
+// for the worker drops it (StpRelease).
+#include "draingap-core.h"
+static int g_dgMode, g_dgHh;  // [RouteAsync] DrainGap / DrainGapHh (read at startup, plandeadline.cpp)
+static volatile LONG g_dgHold, g_dgHoldTick, g_dgGaps, g_dgReleased, g_dgHhSkips;
+static const DWORD kDgAgeMs = 125;  // half of kDiscMaxAgeMs (discourage.cpp): the gap comes before the forced wait is due
+static const DWORD kDgHoldMs = 50;  // about a frame and a half: one poll of a task that sleeps tick by tick
+static void DgArm(const AsyncJob* j);  // draingap.cpp, worker
+static bool DgHolds() { return StpHoldLive(g_dgHold, GetTickCount(), (DWORD)g_dgHoldTick, kDgHoldMs); }
+static bool WkHeld() { return StpHolds() || DgHolds(); }  // the worker starts no job
 static void StpRelease() {
-    if (InterlockedExchange(&g_stpHold, 0)) RwWake();
+    const LONG stp = InterlockedExchange(&g_stpHold, 0);
+    const bool dgLive = DgHolds();
+    const LONG dg = InterlockedExchange(&g_dgHold, 0);
+    if (dg && dgLive) InterlockedIncrement(&g_dgReleased);
+    if (stp || dg) RwWake();
 }
 static void RgOffSimDrop() {
     if (InterlockedDecrement(&g_rgOffSimOpen) == 0) RwWake();
@@ -4739,7 +4756,7 @@ static const LONG kRwSpinUs = 50;
 static DWORD g_rwTimeoutMs = 1;  // the selftest raises it: a lost wake-up then shows as a timeout
 static void RwStartWait(G0wHold& h) {
     Ts3nCounters& k = ts3native_counters;
-    if (!g_rgOffSimOpen && !G0wHolds(h) && !StpHolds()) return;
+    if (!g_rgOffSimOpen && !G0wHolds(h) && !WkHeld()) return;
     if (StpHolds()) InterlockedIncrement(&g_stpWorkerHeld);
     InterlockedIncrement(&k.rwBlocked);
     LARGE_INTEGER t0;
@@ -4751,7 +4768,7 @@ static void RwStartWait(G0wHold& h) {
             Sleep(0), sleeps++;
         } else {
             InterlockedExchange(&g_rwParked, 1);  // publish, then read the blockers again (Dekker with RgOffSimDrop / RwWake)
-            if (g_rgOffSimOpen || G0wHolds(h) || StpHolds()) {
+            if (g_rgOffSimOpen || G0wHolds(h) || WkHeld()) {
                 waited = true;
                 InterlockedIncrement(&k.rwWaits);
                 if (WaitForSingleObject(g_rwWakeEv, g_rwTimeoutMs) == WAIT_OBJECT_0) InterlockedIncrement(&k.rwWakes);
@@ -4759,7 +4776,7 @@ static void RwStartWait(G0wHold& h) {
             }
             InterlockedExchange(&g_rwParked, 0);
         }
-        if (!g_rgOffSimOpen && !G0wHolds(h) && !StpHolds()) break;
+        if (!g_rgOffSimOpen && !G0wHolds(h) && !WkHeld()) break;
     }
     if (k.rwMode == 1 && !waited) InterlockedIncrement(&k.rwSpinExits);
     const LONG us = UsSince(t0);
@@ -4973,6 +4990,7 @@ static void ServeAsync() {
         if (g_jobOwn) g_lastOwnSc = j->sc, g_lastOwnH = j->handle;
         G0wHold h = {};  // H2: the sim's locomotion window holds the start too (locowin.cpp)
         bool inPass = false, late = false;
+        DgArm(j);  // docs/718 DrainGap: one bounded gap before this job when a deferred footprint record is getting old
         for (;;) {
             RwStartWait(h);  // docs/203 S5: Sleep(0) loop, or [RouteAsync] WorkerWait=1 spin + event
             LockAcquireHook(j->lock, NULL, &kInfinite);
@@ -4986,7 +5004,7 @@ static void ServeAsync() {
             // g_rgOffSimOpen frame; so the world is read again after A_RUNNING (Dekker), or a drain that ran in the gap above
             // (H2 hold, P5PreLock, the acquire) would let this job run beside the teardown. Saves keep their frame (above)
             late = j->lock != g_rgLock || k.rtClosing;
-            if (late || (!g_rgOffSimOpen && !G0wHolds(h) && !StpHolds())) break;
+            if (late || (!g_rgOffSimOpen && !G0wHolds(h) && !WkHeld())) break;
             InterlockedExchange(&g_async.state, A_IDLE);
             LockReleaseHook(j->lock, NULL);
             SetEvent(g_asyncDone);  // an owner that saw A_RUNNING meanwhile waits in WaitAsyncDone: wake it now, not at its 2 s timeout
@@ -7061,6 +7079,7 @@ static void RewindPoolParkInit(const wchar_t* ini) {
 #include "unseenfb.cpp"      // docs/202: [UnseenFallback] (after plandeadline.cpp: PdSess, the exits)
 #include "jobyield.cpp"      // docs/183 §7: JOBBUSY and the records of a sleeping plan (after plandeadline.cpp: g_kdScope*; unseenfb.cpp)
 #include "startpark.cpp"     // docs/717: [RouteAsync] StartPark (after jobyield.cpp: JySlots; discourage.cpp: g_disc*)
+#include "draingap.cpp"      // docs/718: [RouteAsync] DrainGap (after discourage.cpp: g_disc*)
 #include "unseenfbc.cpp"     // docs/202 §3.4: [UnseenFallback] Sites C1-C4 (after unseen.cpp, rtoro.cpp, fgro.cpp)
 #include "ghost.cpp"         // docs/202 §3.9.5: [UnseenGhost] (after unseenfbc.cpp: agent site, 0x833560 layers)
 #include "unseenanim.cpp"    // docs/144 §3.4: [UnseenAnim] U-A1 (after unseen.cpp: classifier, household table)
