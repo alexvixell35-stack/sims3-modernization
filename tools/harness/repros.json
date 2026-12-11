@@ -185708,7 +185708,7 @@
     "fix": "ts3fixes TendSkip.cs: tendskip (Sims the player does not control), tendskiphh (household and selected Sims, only with tendskip), default off, docs/895 §1",
     "save": "any world with a vacant lot (an empty lot is bought by make_household)",
     "note": "UNVERIFIED (2026-12-09, built from code, never run). The hook is installed only when kTendSkip is on at load: run with a package built by build-fixes.ts --on kTendSkip,kTendSkipHh (patches then flips the runtime switches per arm). Case check (docs/895 §1): EA's plant route (Plant.DoPlantRoute) is one radial plan to the soil inside the plant's own room with no fallback; plant0 sits in a 2x2 room closed by four walls (no door), so every chore's plan fails with no path, and our DoRoute rules cannot clip through walls (blockeduse snaps only to routing slots, reachuse needs no wall between). plant0 gets weeds and dry soil, so Tend Garden has two chores on it (weed, water); plant1 stands outside, reachable. The Sim is ordered to Tend Garden on plant0 (the player's pick stays the target and is tried first in both arms). Setup gate: garden_plant must report plant0 in a room other than plant1's. s2699 (2026-12-10): would=0 because a freshly planted plant's soil is Wet, so WaterTest failed and weed was plant0's only chore; TendGarden<T>.Run plans every chore whose test passes (IsChainingPermitted lets RouteFailed through), so the repro now sets plant0.WaterLevel 40 (soil Neutral) for a second chore.",
-    "expect": "off arm: TendSkipCheck result 'would=' >= 1 (the second chore on plant0 would have been skipped) and 'skipped=0'; on arm: 'skipped=' >= 1, 'errors=0'; in both arms the run goes on to plant1 (EA's chain). TendSkipCheck run: 'controls ok=True'; off 'verdict: BROKEN', on 'verdict: FIXED'.",
+    "expect": "off arm: TendSkipCheck result 'would=' >= 1 (the second chore on plant0 would have been skipped) and 'skipped=0'; hh-off phase (tendskip on, tendskiphh off, the selected Sim): 'exempt=' >= 1 and 'skipped=0'; on arm: 'skipped=' >= 1, 'errors=0'; in both arms the run goes on to plant1 (EA's chain). TendSkipCheck run: 'controls ok=True'; off 'verdict: BROKEN', on 'verdict: FIXED'.",
     "steps": [
       {
         "cmd": "make_household",
@@ -185892,6 +185892,42 @@
         "args": {},
         "waitS": 3,
         "note": "end the off run"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "tendskip": true,
+          "tendskiphh": false
+        },
+        "waitS": 1,
+        "note": "hh-off phase: tendskip on, tendskiphh off; the ordered Sim is the selected household Sim, so the skip must stay EA's (exempt)"
+      },
+      {
+        "cmd": "do_interaction",
+        "args": {
+          "target": "@plant0",
+          "interaction": "tend garden"
+        },
+        "waitS": 60,
+        "note": "the same order; plant0 still has weeds and dry soil (nobody reached it)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TendSkipCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "max": 1500,
+        "waitS": 1,
+        "note": "hh-off: exempt >= 1, skipped still 0"
+      },
+      {
+        "cmd": "cancel_interactions",
+        "args": {},
+        "waitS": 3,
+        "note": "end the hh-off run"
       },
       {
         "cmd": "patches",
