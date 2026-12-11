@@ -54,6 +54,10 @@ namespace Ts3Fixes
         // there and not moved farther than slack from where the goal was read. Else the case is kept.
         public static bool GraceStale(bool simOk, bool targetOk, float targetMoved, float slack) { return !simOk || !targetOk || targetMoved > slack; }
 
+        // A walk of ours that stopped with no exit reason on the Sim failed on the way (a moving blocker): the case cools
+        // down, or every autonomy pass would try it again, grace and all. A cancelled walk (exit reason) sets none.
+        public static bool StoppedCools(bool walked, bool simGone, bool exitReason) { return !walked && !simGone && !exitReason; }
+
         // Where a snap may end (every fix that puts a Sim somewhere without a walk): the Sim's own room and level, at most
         // kSnapCap metres away, not a room the player locked against it or one with a privacy situation that holds for it,
         // no Sim and no crib there. A room that cannot be read is refused. Order: the reasons a longer snap of another

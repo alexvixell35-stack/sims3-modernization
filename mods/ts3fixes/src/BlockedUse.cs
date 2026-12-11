@@ -526,7 +526,11 @@ namespace Ts3Fixes
                         BuLine(BuWho(sim) + " " + sim.FullName + ": the clip walk ended on a Sim, the game's answer");
                     }
                     else if (walked) { if (!k.GraceWalk) BuRemember(sim, k, false); }  // a grace walk ended on an open slot: nothing to snap out of
-                    else PatchCounters()[kBuClipStopped]++;
+                    else
+                    {
+                        PatchCounters()[kBuClipStopped]++;
+                        if (HhSharedCore.StoppedCools(false, sim.HasBeenDestroyed, !sim.HasBeenDestroyed && sim.HasExitReason())) BuCoolSet(sim, k.Obj);  // review 1211 r2-clip #10
+                    }
                 }
                 catch (ResetException) { throw; }
                 catch (Exception e) { BuError(4, e); }

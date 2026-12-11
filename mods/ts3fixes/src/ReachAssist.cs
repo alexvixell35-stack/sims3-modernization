@@ -324,7 +324,12 @@ namespace Ts3Fixes
                 RaLine(res.Head + ": " + res.Why + (fade ? ", faded" : ", unseen"));
                 return true;
             }
-            if (!walked) { c[kRaStopped]++; return false; }
+            if (!walked)
+            {
+                c[kRaStopped]++;
+                if (HhSharedCore.StoppedCools(false, false, sim.HasExitReason())) RaCoolSet(sim, res.Goal);  // review 1211 r2-clip #10
+                return false;
+            }
             // A Sim that came to the end during the walk is stood on: the route gets its failed plan back and the game answers
             // (its route-fail step leads the Sim away). The grace walk is the game's own plan with its own test.
             if (ReachAssistCore.EndOnSim(res.Step, BuSimAt(sim.Position, sim, sim.LotCurrent)))
