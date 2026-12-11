@@ -221,6 +221,7 @@ const LOCAL_ONLY: Record<string, { why: string; needs?: string }> = {
   'tools/selftest/compatresolve/run.ts': CSC,
   'tools/selftest/typecache/run.ts': CSC,
   'tools/selftest/unseen/run.ts': CSC,
+  'tools/selftest/unseenparkidle/run.ts': CSC,
   'tools/selftest/unseenfb/run.ts': CSC,
   'tools/selftest/unseentraffic/run.ts': CSC,
   'tools/selftest/venuememo/run.ts': CSC,

@@ -185,6 +185,8 @@ namespace Ts3Fixes
             static int sParkBurstN;
             public static void AddHook(Autonomy a)
             {
+                // unseenparkidle (UnseenParkIdle.cs, docs/897) decides first when it was armed at load: 1 held, 0 through, -1 switch off
+                if (sUpiArmed) { int g = UpiGate(a); if (g > 0) return; if (g == 0) { AddOrig(a); return; } }
                 // IsRunningLocalAutonomy picks the high-LOD queue in Enqueue; DoInteraction has just refreshed it
                 if (a.IsRunningLocalAutonomy || !ShortcutOn("unseenpark")) { AddOrig(a); return; }
                 Sim s = a.Actor;
