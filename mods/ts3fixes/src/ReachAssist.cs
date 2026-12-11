@@ -150,7 +150,7 @@ namespace Ts3Fixes
         // The grace: the Sim stands HhGraceMs, then r is planned again as the game planned it. True = it succeeded.
         static bool RaGraceWait(Sim sim, Route r, RoutePlanResult saved)
         {
-            int t0 = System.Environment.TickCount, ms = HhGraceMs();
+            int t0 = System.Environment.TickCount, ms = HhGraceMs(sim);
             for (int i = 0; i < 2000 && System.Environment.TickCount - t0 < ms; i++)
             {
                 Simulator.Sleep(10);

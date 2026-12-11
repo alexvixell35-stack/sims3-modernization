@@ -16,6 +16,17 @@ namespace Ts3Fixes
 
         public static float GraceMin(float tunable) { return tunable >= 0f ? tunable : 0f; }  // NaN and negatives: no grace (as ClipWaitCore.Due)
 
+        // npcclipgrace (docs/893 §3, default off): the grace of a Sim the player does not control. Household, selected and
+        // unknown-scope Sims (npc false) always get the shared grace, so does everyone with the switch off. The NPC value
+        // can only shorten the wait: one above the shared grace, a negative one or NaN answers the shared grace.
+        public const float kNpcGraceMin = 1f;
+        public static float GraceFor(float tunable, float npcTunable, bool npcOn, bool npc)
+        {
+            float g = GraceMin(tunable);
+            if (!npcOn || !npc || !(npcTunable >= 0f)) return g;
+            return npcTunable < g ? npcTunable : g;
+        }
+
         // real ms of the grace at normal speed (1 sim-min = 1 s)
         public static int GraceMs(float graceMin) { return (int)(GraceMin(graceMin) * 1000f + 0.5f); }
 

@@ -89,7 +89,7 @@ namespace Ts3Fixes
         // The grace, counted from FailedAtMs: false when the Sim is gone or has an exit reason.
         static bool FrGrace(Sim actor, int t0)
         {
-            int grace = HhGraceMs();
+            int grace = HhGraceMs(actor);
             for (int i = 0; i < 2000 && FireClipCore.GraceLeftMs(System.Environment.TickCount - t0, grace) > 0; i++)
             {
                 Simulator.Sleep(10);

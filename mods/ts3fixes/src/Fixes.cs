@@ -654,6 +654,7 @@ namespace Ts3Fixes
             ApplyReachUse();           // docs/686 §12 (ReachUse.cs): reachuse / reachusehh, off by default (counts either way); the DoRoute hook is ApplyBlockedUse's
             ApplyReachUse2();          // docs/626 (ReachUse2.cs): reachuse2 / reachuse2hh / reachuse2log, off by default (counts either way in ApplyBlockedUse's DoRoute hook); swaps Fridge.RouteToOpen and FutureFoodSynthesizer.RouteToOpen only with reachuse2 on at load
             ApplyFireClip();           // docs/629 (FireClip.cs): fireclip / firecliphh, off by default (counts either way); after ApplyReachUse: its fire plan hook hands fireclip's plan over
+            ApplyUnseenSkipWalk();     // docs/893 §2 (UnseenSkipWalk.cs): unseenskipwalk, off by default; no swap, arms its pass in Route.Plan's hook only when the tuning is on at load
             ApplyObjShare();           // docs/686 §14 (ObjShare.cs): rhshare / servingshare and their household switches, linewaitlog, off by default (counts either way); the line hook is ApplyShareLanes's
             ApplyShowerShare();        // docs/686 §15 (ShowerShare.cs): showertogether / showerpee and their household switches, off by default (counts either way); the line hook is ApplyShareLanes's
             ApplySmcSetActor();        // SmcSetActor.cs: StateMachineClient.SetActor for servingshare (docs/686 §14), a one-int test while nothing is armed
@@ -2005,6 +2006,10 @@ namespace Ts3Fixes
         // 7093-7099 spare. [7100-7102] medalarmnull (docs/979): cleared / would / errors; 7103-7119 spare (block 7080-7119 given to branch post/career2-1204).
         // [7000-7006] showstagerelease (ShowStageRelease.cs, docs/973 2): stages released npc / household / would (off) / household left / used kill refs cleared / owed deaths / errors.
         // [7010-7017] npcshowautonomy (ShowtimeLogic.cs, docs/973 3): remembered / released / would (off) / EA released / household left / gone / not identified / errors.
+        // [6966-6977] unseenskipwalk (UnseenSkipWalk.cs, docs/893 §2): failed lot trip plans of NPCs judged / placed on the lot / plan from the
+        // spot succeeded / failed / kept: Sim seen or not standing / lot or spot in view / lot kind, on the lot or goal elsewhere / followers,
+        // pet, child carried / loop guard / no spot / spot refused (room, pool, hidden, a Sim there) / errors. [6978] npcclipgrace
+        // (HhShared.cs, docs/893 §3): NPC answers with the shorter grace. [6979-6981] spare.
         // [6666-6671] boxstallwait (BoxStallWait.cs, docs/987 §5): waits seen / capped / horse gone / NRE caught / household left waiting / errors.
         // [6660-6665] portalask (PortalAsk.cs, docs/987 §2): spiral refused asks / locked / bookcase refused asks / locked / household left vanilla / errors.
         // [7240-7248] ladderkeep / spiralkeep (LadderKeep.cs, docs/992; block 7240-7279): ladder kept / would (off) / exempt / too far / spiral kept /
@@ -3182,6 +3187,8 @@ namespace Ts3Fixes
                 case "spotcheck": return Instantiator.kSpotCheck;
                 case "houseboatlegmemo": return Instantiator.kHouseboatLegMemo;              // off (HouseboatLegMemo.cs, docs/853 §2)
                 case "houseboatgangwayrescue": return Instantiator.kHouseboatGangwayRescue;  // off (HouseboatGangwayRescue.cs, docs/853 §3)
+                case "unseenskipwalk": return Instantiator.kUnseenSkipWalk;                  // off (UnseenSkipWalk.cs, docs/893 §2): an unseen NPC's failed lot trip plan ends on the lot
+                case "npcclipgrace": return Instantiator.kNpcClipGrace;                      // off (HhShared.cs, docs/893 §3): NPCs' shared clip grace is kNpcClipGraceMinutes
                 case "boatroamcap": return Instantiator.kBoatRoamCap;                        // off (BoatRoamCap.cs, docs/853 §4)
                 case "safespotdedupe": return Instantiator.kSafeSpotDedupe;
                 case "safespotradius": return Instantiator.kSafeSpotRadiusOn;  // ON in the v0.3.4 RC Fixes.cs SafeSpotParams (docs/960 �4.5): SafeSpot's searches bounded to kSafeSpotRadius m
