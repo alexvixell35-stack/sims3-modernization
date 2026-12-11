@@ -146,11 +146,19 @@ there), [9403] out of scope (household Sim, hh off), [9404] errors, [9405] passe
 ## 6. Forced repro (held)
 
 Repro `inventory-buff-sweep` (tools/harness/repros.json), job `invbuff1211` in spool-hold (package built with
-`--on kInventoryBuffSweep,kInventoryBuffSweepHh` so the alarm is armed; the repro flips the switches per arm). An NPC gets
-a cut Tiberium through `Inventory.TryToAdd` (EA's add event). The live arms cut the pending timer to 0.01 sim-min so
+`--on kInventoryBuffSweep,kInventoryBuffSweepHh` so the alarm is armed; the repro flips both switches per arm). A
+selectable household Sim (the player's case) gets a cut Tiberium through `Inventory.TryToAdd` (EA's add event). The live arms cut the pending timer to 0.01 sim-min so
 EA's own `UpdateBuffs` brings the buff up paused; the Tiberium then leaves the stacks the way `RemoveDeadItems` drops a
 dead entry (no remove event) and is destroyed. Case check: after the missed event EA has no other path that unpauses
 or removes TiberiumNausea (`git grep` of the decompiled code: only Tiberium.cs touches it), so the off arm must read
 STUCK. Arms: off live -> STUCK; on keep (Tiberium stays) -> KEPT; on pending -> DROPPED; on live -> RELEASED, then after
 240 s ENDED (120 sim-min timeout; at normal speed this may still read RELEASED, which is not a failure).
-UNVERIFIED: written from code, not yet run.
+Setup gate: each setup step has `mustMatch` + `hollow` ("pending add True, removed without the event True" / "Tiberium
+stays True"); a setup that does not produce the case ends the job HOLLOW, not FAIL.
+
+First run (2026-12-11, invbuff1211): HOLLOW in fact, scored FAIL. The check picked an NPC, and EA's
+`Inventory.AddInternal` destroys any object `TryToAdd` puts in an NPC's inventory (`testPurge`, `Owner is Sim { IsNPC }`,
+`IsNPC = !IsSelectable`) [verified, decompiled]: no Tiberium stayed, no buff was added (setup "pending add False,
+removed without the event False"). So NPCs hold Tiberium only through paths without the purge (`TryToAddTemporary`,
+travel import); the base switch matters little for this buff, the hh switch is the one for the report. Rerun with
+the household Sim: not yet run.
