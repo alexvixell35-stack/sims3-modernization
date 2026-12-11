@@ -11,10 +11,11 @@ namespace Ts3Fixes
 
         // After EA's route of GoToVirtualHomeInternal.Run (RouteInsideShell / RouteToLot) returned false; EA's next line is
         // FadeOut(destroyObject). ctx: the failed route belongs to this run's own Sim; offLot: the Sim is not on the trip's
-        // target lot; seen: UfWhy says someone may see it.
-        public static int Decide(bool on, bool ctx, bool household, bool offLot, bool seen)
+        // target lot; standing: in the world and not parented (driving a boat, in a car, carried: never routed on foot,
+        // the same test as ServiceDecide); seen: UfWhy says someone may see it.
+        public static int Decide(bool on, bool ctx, bool household, bool offLot, bool standing, bool seen)
         {
-            if (!ctx || household || !offLot) return kExempt;
+            if (!ctx || household || !offLot || !standing) return kExempt;
             if (!seen) return kUnseen;
             return on ? kWalk : kWould;
         }
