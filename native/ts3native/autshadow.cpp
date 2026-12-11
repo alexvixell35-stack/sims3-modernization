@@ -1136,21 +1136,76 @@ static int AsInsert(int idx, const DWORD* key, int n, int flags) {
     return m.n++;
 }
 
+static volatile LONG g_asWorkOver;     // docs/731 §5: cuts whose work set refused an add (refreshed in full)
+static volatile LONG g_asDirtyFullEv;  // event bits of the object events the dirty set refused
+static AsU64 g_asDirtyFullId;          // the last such object
 // ---- change tracking ----
+// docs/731 §5 (log only): CAP_ASSET is one counter for every AsSet. Which set refused, how often and over how many cuts:
+// the minute line "autshadow asSet full:" (ts3native.cpp MaybeLogCounters). Rows are claimed once, any thread.
+enum { AS_SETFULL_ROWS = 8 };
+struct AsSetFullRow { const AsSet* volatile s; volatile LONG n, cuts, cutLast; };
+static AsSetFullRow g_asSetFull[AS_SETFULL_ROWS];
+static volatile LONG g_asSetFullOther, g_asSetFullSeen;
+static void AsSetFullNote(const AsSet& s) {
+    for (int i = 0; i < AS_SETFULL_ROWS; i++) {
+        AsSetFullRow& r = g_asSetFull[i];
+        const AsSet* cur = r.s;
+        if (!cur) {
+            cur = (const AsSet*)InterlockedCompareExchangePointer((void* volatile*)&r.s, (void*)&s, NULL);
+            if (!cur) cur = &s, InterlockedExchange(&r.cutLast, -1);
+        }
+        if (cur != &s) continue;
+        const LONG cut = g_asCut;
+        if (InterlockedExchange(&r.cutLast, cut) != cut) InterlockedIncrement(&r.cuts);  // refusals in a new cut window
+        InterlockedIncrement(&r.n);
+        return;
+    }
+    InterlockedIncrement(&g_asSetFullOther);
+}
+static const char* AsSetName(const AsSet* s) {
+    if (!g_as) return "?";
+#define AS_SET_NAME(m) if (s == &g_as->m) return #m;
+    AS_SET_NAME(dirty) AS_SET_NAME(always) AS_SET_NAME(work) AS_SET_NAME(sims) AS_SET_NAME(learnSims) AS_SET_NAME(t2skip) AS_SET_NAME(t2ref)
+    AS_SET_NAME(lotDirty) AS_SET_NAME(lotRoom) AS_SET_NAME(t1Lots) AS_SET_NAME(lotDirtySim) AS_SET_NAME(lotRoomSim) AS_SET_NAME(simIds)
+    AS_SET_NAME(kids) AS_SET_NAME(listLots) AS_SET_NAME(simPtrs) AS_SET_NAME(seeded) AS_SET_NAME(suspectW) AS_SET_NAME(suspect)
+    AS_SET_NAME(readCold) AS_SET_NAME(evDirty) AS_SET_NAME(simFree) AS_SET_NAME(newIds) AS_SET_NAME(simSeat) AS_SET_NAME(par0) AS_SET_NAME(reqLots)
+#undef AS_SET_NAME
+    return "other";  // a set outside AsMem (AsSeedLots' need list)
+}
+static int AsSetFullFmt(char* b, size_t n) {  // "dirty 12 (1 cuts), work 8256 (1 cuts)"; returns the refusals in all
+    int at = 0;
+    LONG all = g_asSetFullOther;
+    b[0] = 0;
+    for (int i = 0; i < AS_SETFULL_ROWS && g_asSetFull[i].s && (size_t)at < n; i++) {
+        at += sprintf_s(b + at, n - at, "%s%s %ld (%ld cuts)", i ? ", " : "", AsSetName(g_asSetFull[i].s), g_asSetFull[i].n, g_asSetFull[i].cuts);
+        all += g_asSetFull[i].n;
+    }
+    return (int)all;
+}
 static bool AsSetAdd(AsSet& s, AsU64 id) {
     if (!id) return true;
     for (DWORD h = (DWORD)(id ^ id >> 29) * 0x9E3779B1u, i = 0; i < 4096; i++) {
         AsU64& v = s.k[(h + i) & 4095];
         if (v == id) return true;
         if (!v) {
-            if (s.n >= 3072) { CapFull(CAP_ASSET); return false; }
+            if (s.n >= 3072) { CapFull(CAP_ASSET); AsSetFullNote(s); return false; }
             v = id, s.at[s.n++] = (WORD)((h + i) & 4095);
             CapSee(CAP_ASSET, s.n, 3072);  // docs/321 lane 0: the fullest of all sets
             return true;
         }
     }
     CapFull(CAP_ASSET);
+    AsSetFullNote(s);
     return false;
+}
+// the minute line; nothing until a set refused, then only when the count moved
+static void AsSetFullLog() {
+    char b[512];
+    const LONG all = AsSetFullFmt(b, sizeof(b));
+    if (!all || all == g_asSetFullSeen) return;
+    g_asSetFullSeen = all;
+    Log("autshadow asSet full: %ld adds refused by set: %s%s; work-set overflows promoted to a full cut %ld; dirty overflow events 0x%lX, last object 0x%016llX",
+        all, b, g_asSetFullOther ? ", more sets" : "", g_asWorkOver, g_asDirtyFullEv, (unsigned long long)g_asDirtyFullId);
 }
 static void LaAsApply();  // lanea.cpp (included later)
 static void AsSetClear(AsSet& s) {
@@ -1351,7 +1406,11 @@ static void AsDirtyObj(const void* obj, bool gone, WORD ev) {
     }
     AsObjNote(obj, gone, ev, hcN, hcM);
     InterlockedExchange(&g_asDirtyLock, 0);
-    if (!ok) { ts3native_autshadow.dirtyOverflow++; AsEpochBump(); }
+    if (!ok) {
+        ts3native_autshadow.dirtyOverflow++;
+        AsEpochBump();
+        InterlockedOr(&g_asDirtyFullEv, (LONG)ev), g_asDirtyFullId = id;  // docs/731 §5 (log only)
+    }
 }
 // unseen.cpp AsTierOf: a Sim found for classification gets its lot placed at the next cut (tier-1 lots, docs/122 §14.17)
 static void AsObjSeen(const void* obj) {
@@ -2966,7 +3025,7 @@ LONG AsCut() {
     // what changed: the epoch (or no tracking) refreshes everything; else dirty objects, their children, list generation
     LaAsApply();  // docs/321 §10 [LaneA] (lanea.cpp): lot / world events since the last cut clear or drop rows here, at the cut
     const LONG epoch = g_asEpoch;
-    const bool full = epoch != g_asEpochSeen || !g_asTracked;
+    bool full = epoch != g_asEpochSeen || !g_asTracked;  // also set below when the work set overflows (docs/731 §5)
     const bool newEpoch = epoch != g_asEpochSeen;
     if (epoch != g_asEpochSeen) {
         k.epochs++;
@@ -2988,14 +3047,17 @@ LONG AsCut() {
     while (InterlockedExchange(&g_asDirtyLock, 1)) YieldProcessor();
     AsSetClear(g_as->work);  // set walks by the used-slot list (docs/122 §14.18), not 4,096 slots or 32 KB copies
     AsSetClear(g_as->evDirty);
+    // docs/731 §5: an owner the full work set refuses would count as unchanged and keep its old rows, so such a cut
+    // refreshes everything, as the dirty set's own overflow does through the epoch
+    bool workOver = false;
     for (LONG i = 0; i < g_as->dirty.n; i++) {
-        AsSetAdd(g_as->work, g_as->dirty.k[g_as->dirty.at[i]]);
+        workOver |= !AsSetAdd(g_as->work, g_as->dirty.k[g_as->dirty.at[i]]);
         if (g_asSimEv > 0) AsSetAdd(g_as->evDirty, g_as->dirty.k[g_as->dirty.at[i]]);
     }
     AsSetClear(g_as->dirty);
     InterlockedExchange(&g_asDirtyLock, 0);
-    for (LONG i = 0; i < g_as->always.n; i++) AsSetAdd(g_as->work, g_as->always.k[g_as->always.at[i]]);
-    for (LONG i = 0; i < g_as->learnSims.n; i++) AsSetAdd(g_as->work, g_as->learnSims.k[g_as->learnSims.at[i]]);
+    for (LONG i = 0; i < g_as->always.n; i++) workOver |= !AsSetAdd(g_as->work, g_as->always.k[g_as->always.at[i]]);
+    for (LONG i = 0; i < g_as->learnSims.n; i++) workOver |= !AsSetAdd(g_as->work, g_as->learnSims.k[g_as->learnSims.at[i]]);
     // parent rows in a compact array (docs/122 §14.16), filled by the previous cut's refresh loop (docs/122 §14.19: a
     // separate scan of the ~600 KB table cost tens of us). Rows added since are fresh (parent 0, skipped below as before);
     // rows dropped since stay one cut longer, which only refreshes a child more or marks a Sim's lots for both kinds.
@@ -3004,7 +3066,15 @@ LONG AsCut() {
     for (int pass = 0, added = 1; added && pass < 64; pass++) {  // children and grandchildren via our parent entries (docs/79)
         added = 0;
         for (int j = 0; j < nPar; j++)
-            if (AsSetHas(g_as->work, s_par[j].parent) && !AsSetHas(g_as->work, s_par[j].owner)) { AsSetAdd(g_as->work, s_par[j].owner); added = 1; }
+            if (AsSetHas(g_as->work, s_par[j].parent) && !AsSetHas(g_as->work, s_par[j].owner)) {
+                // a refused add is no progress: before, a full set re-ran all 64 passes over the same refused children
+                if (AsSetAdd(g_as->work, s_par[j].owner)) added = 1;
+                else workOver = true;
+            }
+    }
+    if (workOver) {
+        InterlockedIncrement(&g_asWorkOver);
+        full = true;
     }
     // docs/122 §14.15: what a Sim is parented to (seat, bed, vehicle, carrier) gets object rows before the worker asks; the
     // previous cut's parent answers pick them (only which rows exist, never an answer: new rows are refreshed below)
