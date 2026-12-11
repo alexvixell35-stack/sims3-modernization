@@ -75,6 +75,7 @@ namespace Ts3Fixes
             public GameObject Obj; public BuRec Rec; public Route Near; public Vector3 Origin, Goal;
             public RoutePlanResult Saved; public bool OptObjects, OptOverride, OptChecks;
             public bool Seat;  // seatreach (DoorSeat.cs, docs/686 §39): a seat case; grace replan first, snap only with seatsnap, faded on screen
+            public bool Cancelled;  // the Sim was cancelled or destroyed during the grace: the answer is false, nothing else runs
             public bool GraceWalk;  // the walk is the plan the grace found (a normal walk): the Sim is not remembered for a snap out
             public ReachPolicy Assist;  // reachuse2 (ReachAssist.cs, docs/626): a kitchen, food or carry case; the shared grace first, snap 2 m at most
         }
@@ -338,6 +339,13 @@ namespace Ts3Fixes
                 BuLine(head + ": the slot opened during the grace, walks");
                 return BlockedUseCore.kClip;
             }
+            // a cancel during the grace (seat's or the shared one) stops here, whatever the policy; no cooldown (review 1211 r2-clip #5, #11)
+            if (HhSharedCore.GraceCancelled(sim.HasBeenDestroyed, !sim.HasBeenDestroyed && sim.HasExitReason()))
+            {
+                k.Cancelled = true;
+                r.PlanResult = k.Saved;
+                return BlockedUseCore.kKeep;
+            }
             if (here)
             {
                 r.SetOption(Route.RouteOption.PassThroughObjects, true);
@@ -488,6 +496,7 @@ namespace Ts3Fixes
                     BuError(1, e);
                     try { BuRestoreOptions(r, k); r.PlanResult = k.Saved; } catch (Exception) { }
                 }
+                if (k.Cancelled) return kStNo;  // cancelled in the grace: false at once, no unstuck look, no route-fail balloon
                 if (step == BlockedUseCore.kSnap) return kStYes;
                 if (step != BlockedUseCore.kClip) return kStStuck;
                 bool walked;
@@ -562,6 +571,7 @@ namespace Ts3Fixes
                 catch (Exception e) { RaError(4, e); }
                 if (p == null) return kStNext;
                 ReachResult res = ReachAssist.TryResolve(sim, r, sim.CurrentInteraction, sim.CurrentInteraction != null ? sim.CurrentInteraction.Target : null, Vector3.Invalid, p);
+                if (res.Cancelled) return kStNo;
                 if (res.Step == ReachAssistCore.kKeep) return res.Tried ? kStStuck : kStNext;  // kept: unstuck's look, then the game; not tried: the next rule
                 bool walked = true;
                 if (res.Walk != null)

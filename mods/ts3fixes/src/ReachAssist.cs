@@ -52,6 +52,7 @@ namespace Ts3Fixes
             public Route Walk;
             public Vector3 At = Vector3.Invalid;
             public string Why = "";
+            public bool Cancelled;  // the Sim was cancelled or destroyed during the grace: answer false, run no other rule, no cooldown
             public bool Tried;  // the case was in scope and the steps ran (kKeep with Tried: the game's answer, and it cools down)
             internal Vector3 Goal; internal ulong LotId; internal ReachPolicy Policy; internal string Head = "";
             internal bool OptSet, OptObjects, OptOverride, OptChecks, OptNear;
@@ -234,7 +235,18 @@ namespace Ts3Fixes
             res.LotId = lot.LotId;
 
             // 1. the grace
-            if (p.Grace && RaGraceWait(sim, failed, saved)) return RaGo(res, ReachAssistCore.kGrace, failed, c);
+            if (p.Grace)
+            {
+                if (RaGraceWait(sim, failed, saved)) return RaGo(res, ReachAssistCore.kGrace, failed, c);
+                // a cancel during the grace stops every policy; no cooldown: the player's next order is a fresh case (review 1211 r2-clip #5, #11)
+                if (HhSharedCore.GraceCancelled(sim.HasBeenDestroyed, !sim.HasBeenDestroyed && sim.HasExitReason()))
+                {
+                    res.Step = ReachAssistCore.kKeep; res.Walk = null; res.Cancelled = true; res.Why = "cancelled during the grace";
+                    c[kRaStopped]++;
+                    RaLine(res.Head + ": kept, " + res.Why);
+                    return res;
+                }
+            }
             // 2. the goal repair: slot obstruction and footprints near the goal ignored, a normal walk
             RaSaveOptions(failed, res);
             failed.SetOption(Route.RouteOption.UserOverrideSlotObstruction, true);

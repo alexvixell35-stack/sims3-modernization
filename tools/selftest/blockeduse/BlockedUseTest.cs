@@ -98,6 +98,9 @@ static class BlockedUseTest
         Check(!BlockedUseCore.ClipArrived(true, true), "a Sim came to the slot during the clip walk: not an arrival");
         Check(!BlockedUseCore.ClipArrived(false, false), "a stopped walk");
 
+        // a cancel during the grace stops blockeduse's clip and snap as well (#5)
+        Check(HhSharedCore.GraceCancelled(false, true) && HhSharedCore.GraceCancelled(true, false) && !HhSharedCore.GraceCancelled(false, false), "cancelled during the grace");
+
         // out again
         Check(BlockedUseCore.ExitLook(true, false, 0.1f, 0.75f, 10, 1000) == BlockedUseCore.kExitWait, "the interaction still runs");
         Check(BlockedUseCore.ExitLook(false, true, 0.1f, 0.75f, 10, 1000) == BlockedUseCore.kExitWait, "lying in the bed");

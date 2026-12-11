@@ -90,6 +90,12 @@ static class ReachAssistTest
         Check(ReachAssistCore.EndOnSim(ReachAssistCore.kClip, true) && ReachAssistCore.EndOnSim(ReachAssistCore.kNear, true), "so did the clip or near walk");
         Check(!ReachAssistCore.EndOnSim(ReachAssistCore.kClip, false) && !ReachAssistCore.EndOnSim(ReachAssistCore.kGrace, true), "nobody there; the grace walk has the game's own test");
 
+        // a cancel during the grace (review 1211 r2-clip #5, #11). Hand mutant "return simGone" (exit reason ignored, as the
+        // non-strict policies did) fails the first.
+        Check(HhSharedCore.GraceCancelled(false, true), "an exit reason during the grace stops the fix, any policy");
+        Check(HhSharedCore.GraceCancelled(true, false), "a destroyed Sim too");
+        Check(!HhSharedCore.GraceCancelled(false, false), "still blocked, not cancelled: the steps go on");
+
         // scope (the household switch needs the base switch)
         Check(ReachAssistCore.Scope(true, false, true, false) == HhSharedCore.kGo, "NPC with the base switch");
         Check(ReachAssistCore.Scope(true, true, true, true) == HhSharedCore.kGo, "household with both");
