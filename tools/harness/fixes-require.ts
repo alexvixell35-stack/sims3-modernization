@@ -137,6 +137,18 @@ export function mustMatchFail(s: { cmd: string; mustMatch?: string; hollow?: str
   return new RegExp(s.mustMatch).test(text) ? null : `${s.hollow ? `hollow repro: ${s.hollow}; ` : ''}repro step ${s.cmd} answer does not match /${s.mustMatch}/: ${String(text).slice(0, 300)}`;
 }
 
+// "expect" verdicts: an answer that names its switch state ("check (switch off)") and a verdict must give the verdict the
+// repro's expect text names for that state ("off: 'verdict: BROKEN'. on: 'verdict: FIXED'."). 2026-12-09: five docs/623
+// checks PASSed on "steps done" while their verdicts were cut from the 160-char log line and never tested.
+export function verdictFail(expect: string | undefined, r: { ok?: boolean; result?: unknown }): string | null {
+  if (!expect || !r?.ok) return null;
+  const text = typeof r.result === 'string' ? r.result : JSON.stringify(r.result);
+  const st = /\(switch (off|on)\)/.exec(text)?.[1];
+  const want = st ? new RegExp(`\\b${st}: 'verdict: ([A-Z][A-Z ]*?)'`).exec(expect)?.[1] : undefined;
+  const got = /verdict: ([A-Z][A-Z ]*[A-Z])/.exec(text)?.[1];
+  return want && got !== want ? `switch ${st} verdict is ${got ?? 'missing'}, expect says ${want}` : null;
+}
+
 // repros.json regex lint (2026-11-24 bp-dmx2s-venueclock-1 FAILed twice on an unescaped mustMatch /"adopted":[{/): every
 // mustMatch (any depth, loop steps too) must compile; an entry's optional regexCases { "<mustMatch>": { match, noMatch } }
 // (real answer lines, as queue regexCases) must name one of its mustMatch regexes and hold
@@ -235,6 +247,14 @@ if (import.meta.url === `file:///${process.argv[1]?.replace(/\\/g, '/').replace(
   assert.match((await nativeWindowStep({ cmd: 'native_check', args: { name: 'live', require: '@ufwHeldNow>=2', untilS: 0.01 } }, async () => hs[1], hm, 1)).error ?? '',
     /@ufwHeldNow=0 \(want >=2\) \(not met in 0\.01 s\)/);
   // mustMatch on the real 2026-11-15 answers: the hollow ones fail, the wanted ones pass
+  const ex = "off: 'verdict: BROKEN'. on: 'verdict: FIXED'.";
+  assert.equal(verdictFail(ex, { ok: true, result: 'x check (switch off): a=False; verdict: BROKEN' }), null);
+  assert.equal(verdictFail(ex, { ok: true, result: 'x check (switch on): a=True; verdict: FIXED (2 of 2)' }), null);
+  assert.equal(verdictFail(ex, { ok: true, result: 'x check (switch on): verdict: BROKEN' }), 'switch on verdict is BROKEN, expect says FIXED');
+  assert.equal(verdictFail(ex, { ok: true, result: 'x check (switch off): verdict: NO CASE' }), 'switch off verdict is NO CASE, expect says BROKEN');
+  assert.equal(verdictFail(ex, { ok: true, result: 'x check (switch on): no verdict' }), 'switch on verdict is missing, expect says FIXED');
+  assert.equal(verdictFail(ex, { ok: true, result: 'x: counters 1=0' }), null);
+  assert.equal(verdictFail("live check ok; X off 'verdict: BROKEN'", { ok: true, result: 'x check (switch off): verdict: FIXED' }), null);
   const mm = (re: string, result: unknown) => mustMatchFail({ cmd: 'reflect_call', mustMatch: re }, { ok: true, result });
   assert.match(mm('\\(in the room\\) hidden=True exit=closed', 'trap: N/A (lot Air Spray - 2br, 2ba has no hidden room; lots ...') ?? '', /does not match/);
   assert.equal(mm('\\(in the room\\) hidden=True exit=closed', 'trap: X -> hidden room 26 level 0 on F; now room 26 lot F (in the room) hidden=True exit=closed'), null);
