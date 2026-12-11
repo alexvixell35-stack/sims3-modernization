@@ -92,7 +92,7 @@ namespace Ts3Fixes
         // The grace: the Sim stands HhGraceMs (real time). False = cancelled, reset or destroyed meanwhile.
         static bool CcGrace(Sim sim)
         {
-            int t0 = System.Environment.TickCount, ms = HhGraceMs();
+            int t0 = System.Environment.TickCount, ms = HhGraceMs(sim);  // npcclipgrace: the waiter's own grace
             for (int i = 0; i < 2000 && System.Environment.TickCount - t0 < ms; i++)
             {
                 Simulator.Sleep(10);

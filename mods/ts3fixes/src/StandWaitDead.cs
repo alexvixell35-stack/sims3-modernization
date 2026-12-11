@@ -133,7 +133,7 @@ namespace Ts3Fixes
             bool hasGoal = goal != Vector3.Invalid && goal != Vector3.Origin;
             bool unseen = LaneSnapUnseen(sim) && !(hasGoal && HhSnapSeen(sim, goal));
             bool order = ia != null && !ia.Autonomous;
-            if (!StandWaitDeadCore.Clip(true, unseen, order, hasGoal, SimClock.ElapsedTime(TimeUnit.Minutes, st.Start), Instantiator.kClipGraceMinutes, false, false, false)) return false;
+            if (!StandWaitDeadCore.Clip(true, unseen, order, hasGoal, SimClock.ElapsedTime(TimeUnit.Minutes, st.Start), HhGraceMin(sim), false, false, false)) return false;
             bool onSim = false, crib = false;
             foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>(goal, kSwfSelfRadius)) if (s != sim) onSim = true;
             crib = SwfCribNear(goal);
@@ -141,7 +141,7 @@ namespace Ts3Fixes
             LotLocation loc = LotLocation.Invalid;
             Lot lot = LotManager.GetLot(World.GetLotLocation(goal, ref loc));
             if (lot != null && loc != LotLocation.Invalid) locked = HhDoorLockedAgainst(sim, lot, loc.mRoom);
-            if (!StandWaitDeadCore.Clip(true, unseen, order, hasGoal, SimClock.ElapsedTime(TimeUnit.Minutes, st.Start), Instantiator.kClipGraceMinutes, onSim, crib, locked))
+            if (!StandWaitDeadCore.Clip(true, unseen, order, hasGoal, SimClock.ElapsedTime(TimeUnit.Minutes, st.Start), HhGraceMin(sim), onSim, crib, locked))
             {
                 st.DeadBy += onSim ? ", goal taken by a Sim" : crib ? ", crib at the goal" : ", goal behind a player's door lock";
                 return false;

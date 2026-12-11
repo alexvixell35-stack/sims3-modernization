@@ -46,10 +46,18 @@ if (!hh.includes('if (who == null || !ShortcutOn("npcclipgrace")) return HhGrace
 // every waiter's grace passes its Sim: only self-checks and log lines may read the plain shared value
 const bare = /HhGrace(Min|Ms)\(\)/;
 const allow: Record<string, number> = { 'HhShared.cs': 4, 'ClipWait.cs': 1, 'FireClip.cs': 1, 'PetRelax.cs': 1, 'ShareLanes.cs': 1, 'UnseenSkipWalk.cs': 1 };
-for (const f of ['ClipWait.cs', 'FridgeShare.cs', 'FireReach.cs', 'FireClip.cs', 'PetRelax.cs', 'ReachAssist.cs', 'SeatClash.cs', 'ShareLanes.cs', 'HhShared.cs', 'UnseenSkipWalk.cs']) {
+// combo-1211: the fork's clip sites too: ClipEngine.cs (tendclip and the other ClipEngine users), BlockedUse.cs / ReachAssist.cs (reachuse),
+// StandWaitDead.cs (the lane family's unseen clip; standwaitlaneclip itself counts cycles and reads no grace), TendSkip.cs, StandWaitLane.cs
+for (const f of ['ClipWait.cs', 'FridgeShare.cs', 'FireReach.cs', 'FireClip.cs', 'PetRelax.cs', 'ReachAssist.cs', 'SeatClash.cs', 'ShareLanes.cs', 'HhShared.cs', 'UnseenSkipWalk.cs',
+  'ClipEngine.cs', 'BlockedUse.cs', 'StandWaitDead.cs', 'TendSkip.cs', 'StandWaitLane.cs']) {
   const n = rd(f).split('\n').filter(l => bare.test(l) && !/^\s*\/\//.test(l)).length;
   if (n !== (allow[f] ?? 0)) fail(`${f}: ${n} plain HhGraceMin()/HhGraceMs() uses, expected ${allow[f] ?? 0} (a waiter's grace must pass its Sim)`);
 }
+const raw = /Instantiator\.kClipGraceMinutes/;
+for (const f of ['ClipEngine.cs', 'StandWaitDead.cs', 'TendSkip.cs', 'StandWaitLane.cs', 'ReachAssist.cs', 'BlockedUse.cs'])
+  if (rd(f).split('\n').some(l => raw.test(l) && !/^\s*\/\//.test(l))) fail(`${f}: reads kClipGraceMinutes itself (a clip site's grace goes through HhGraceMin(sim) / HhGraceMs(sim))`);
+if (!rd('ClipEngine.cs').includes('ms = HhGraceMs(sim);') || !rd('ReachAssist.cs').includes('ms = HhGraceMs(sim);') || rd('StandWaitDead.cs').split('HhGraceMin(sim)').length !== 3)
+  fail('ClipEngine / ReachAssist / StandWaitDead: the grace must be the waiting Sim\'s (npcclipgrace)');
 
 // the shipped tuning XML (tools/setup/build-fixes.ts): both switches False, the NPC grace 1, the shared grace 2.5
 const xmlProblem = (t: string): string | null =>
