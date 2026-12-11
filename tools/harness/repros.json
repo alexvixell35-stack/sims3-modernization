@@ -185710,7 +185710,7 @@
     "switches": [
       "strandrefail"
     ],
-    "note": "Forced: Wogan Hemlock (townie, unseen on East Tradewinds Shipping Co.) boxed by strand_box's 16 counters (pocket 3), autonomy off, then 4 Go Here orders 12 m out. Case check (ilspycmd): Terrain.GoHere.RouteActorToDestination calls mRoute.Plan() then Actor.DoRoute (no fallback plan; a failed plan plays the route failure); UfPlanBody marks it (why 0: unseen NPC, off the active and camera lots), UfPre refuses it (caller not a RoutingComponent follower, 336; the goal on his own lot, 333) so the plan runs and fails NoPath out of the box, then SrfPlan notes it. The plan is not cut (an 8-tile region fails at once). EA's own answer (LotManager.RunStuckCheckHelper) runs only at the nightly lot update, so nothing else moves him at 10:00 with watchdogidle and unseenfbstuck off. Arms off and on with unseenfbghost off (plain teleport recovery); a third arm with ghost on (shipped defaults) re-strands him and is information only. Counters read from the patches output (slot8840-8849). 2026-12-10 (s2851: save Baseline-BP is missing on the Deck and overrode the job's Bridgeport new game): save any, world Bridgeport, the townie picked at run time (pick_sims) instead of Wogan Hemlock. 2026-12-10 seen arm: a fourth arm (on-seen) re-boxes him and keeps the camera on him for 4 more orders: the seen arm's verdict line, no move. 2026-12-11 (strandr1210d/e VOID: slot8841 0, slot8846 21 of 33 noted): [verified, decompiled] every failed Go Here is followed by EA's route-failure behaviour (SimRoutingComponent.DoRouteFailureBehavior: the same route planned again to a 1-3 m ring round the planner's blocker, GetRouteFailPathNearObject, else 1 m round its location, else CreateRouteTurnToFace, a plan to his own spot) and that plan succeeds inside the box (the walk left him 1.5 m off the centre), so the rule as first built (any success cleared the streak, 0.5 m) could never see 3 no-path goals in a row, in this box or in the game. No Go Here goal avoids it (the follow-up goes to the blocker or his own spot, not to the order's goal), so StrandRefailCore now ignores successes to goals under 8 m from the streak's start and steps up to 3 m (kMoveM, EA's ring). Trace per order now: Go Here 12 m out fails NoPath (goal 1, 12 m out), the follow-up to the blocker ring fails NoPath (goal 2, the counter, under 3 m from him) or succeeds inside the box (kept), the turn in place succeeds (kept); the second order's goal (12 m the other way, >= 17 m from the first) is goal 3 after the 3 s grace: verdict on a real order. The on-ghost and on-seen arms reuse the first sealed box (sim_strand hold), no new strand_box sequence; reachmemo-puddle-force runs in its own job (a fresh load for its box).",
+    "note": "Forced: Wogan Hemlock (townie, unseen on East Tradewinds Shipping Co.) boxed by strand_box's 16 counters (pocket 3), autonomy off, then 4 Go Here orders 12 m out. Case check (ilspycmd): Terrain.GoHere.RouteActorToDestination calls mRoute.Plan() then Actor.DoRoute (no fallback plan; a failed plan plays the route failure); UfPlanBody marks it (why 0: unseen NPC, off the active and camera lots), UfPre refuses it (caller not a RoutingComponent follower, 336; the goal on his own lot, 333) so the plan runs and fails NoPath out of the box, then SrfPlan notes it. The plan is not cut (an 8-tile region fails at once). EA's own answer (LotManager.RunStuckCheckHelper) runs only at the nightly lot update, so nothing else moves him at 10:00 with watchdogidle and unseenfbstuck off. Arms off and on with unseenfbghost off (plain teleport recovery); a third arm with ghost on (shipped defaults) re-strands him and is information only. Counters read from the patches output (slot8840-8849). 2026-12-10 (s2851: save Baseline-BP is missing on the Deck and overrode the job's Bridgeport new game): save any, world Bridgeport, the townie picked at run time (pick_sims) instead of Wogan Hemlock. 2026-12-10 seen arm: a fourth arm (on-seen) re-boxes him and keeps the camera on him for 4 more orders: the seen arm's verdict line, no move. 2026-12-11 (strandr1210d/e VOID: slot8841 0, slot8846 21 of 33 noted): [verified, decompiled] every failed Go Here is followed by EA's route-failure behaviour (SimRoutingComponent.DoRouteFailureBehavior: the same route planned again to a 1-3 m ring round the planner's blocker, GetRouteFailPathNearObject, else 1 m round its location, else CreateRouteTurnToFace, a plan to his own spot) and that plan succeeds inside the box (the walk left him 1.5 m off the centre), so the rule as first built (any success cleared the streak, 0.5 m) could never see 3 no-path goals in a row, in this box or in the game. No Go Here goal avoids it (the follow-up goes to the blocker or his own spot, not to the order's goal), so StrandRefailCore now ignores successes to goals under 8 m from the streak's start and steps up to 3 m (kMoveM, EA's ring). Trace per order now: Go Here 12 m out fails NoPath (goal 1, 12 m out), the follow-up to the blocker ring fails NoPath (goal 2, the counter, under 3 m from him) or succeeds inside the box (kept), the turn in place succeeds (kept); the second order's goal (12 m the other way, >= 17 m from the first) is goal 3 after the 3 s grace: verdict on a real order. The on-ghost and on-seen arms reuse the first sealed box (sim_strand hold), no new strand_box sequence; reachmemo-puddle-force runs in its own job (a fresh load for its box). 2026-12-11 (strandr1211c FAIL: off arm 'would recover', every on-arm verdict 'recovery refused', no seen line): the on-arm verdicts fell on EA's route-failure follow-up (two NoPath plans 1 ms apart per order, the second to the box counter next to her), so UfTeleport got a goal 2 m away it may not take; StrandRefailCore now counts no failure to a goal under 8 m from her, so the verdict is a real order's 12 m goal. The seen arm saw only 2 distinct goals: go_at forward/right follow her facing, which her turns in place change, so 4 orders landed 3.6 and 7.9 m from each other; go_at world: true now puts the 4 goals 12 m along the world axes (17-24 m apart).",
     "expect": "setup: sim_where within 1 m after each strand. off: 'strandrefail: <picked townie>, no path to 3 goals from ..., would recover (switch off)', slot8841 >= 1, slot8842 >= 1, slot8843 0, he is still within 2.2 m of the box centre (in the 3x3 pocket). on: a second strandrefail line '... recovered, plan from the new spot Succeeded', slot8841 >= 2, slot8843 >= 1, sim_where shows him out of the box at the third goal; unseenfb '<picked townie> => route goal (unseenfb, cut plan)'. on-ghost: slot8843 or slot8844 one higher (a refusal line 'ufghost: cut refused, <picked townie>, colour not proven' means ghost-on cannot move a boxed Sim). on-seen: a line 'strandrefail: <picked townie> seen (why 4|5|6), no path to 3 goals from ..., room N, doors locked to him 0, way out ..., EA's stuck check ...' (on this world lot 'does not look at him here'), slot6027 >= 1, slot6029 + slot6031 >= 1, slot6034 0, sim_where within 2.2 m of the box centre Every arm: slot8846 may rise (successes 8 m or more out only), slot8848 0.",
     "area": [
       389.4,
@@ -185885,7 +185885,8 @@
           "sim": "picked:1",
           "forward": 12,
           "right": 0,
-          "exact": false
+          "exact": false,
+          "world": true
         },
         "waitS": 6,
         "max": 400,
@@ -185898,7 +185899,8 @@
           "sim": "picked:1",
           "forward": -12,
           "right": 0,
-          "exact": false
+          "exact": false,
+          "world": true
         },
         "waitS": 6,
         "max": 400,
@@ -185911,7 +185913,8 @@
           "sim": "picked:1",
           "forward": 0,
           "right": 12,
-          "exact": false
+          "exact": false,
+          "world": true
         },
         "waitS": 6,
         "max": 400,
@@ -185924,7 +185927,8 @@
           "sim": "picked:1",
           "forward": 0,
           "right": -12,
-          "exact": false
+          "exact": false,
+          "world": true
         },
         "waitS": 6,
         "max": 400,
@@ -185967,7 +185971,8 @@
           "sim": "picked:1",
           "forward": 12,
           "right": 0,
-          "exact": false
+          "exact": false,
+          "world": true
         },
         "waitS": 6,
         "max": 400,
@@ -185980,7 +185985,8 @@
           "sim": "picked:1",
           "forward": -12,
           "right": 0,
-          "exact": false
+          "exact": false,
+          "world": true
         },
         "waitS": 6,
         "max": 400,
@@ -185993,7 +185999,8 @@
           "sim": "picked:1",
           "forward": 0,
           "right": 12,
-          "exact": false
+          "exact": false,
+          "world": true
         },
         "waitS": 6,
         "max": 400,
@@ -186006,7 +186013,8 @@
           "sim": "picked:1",
           "forward": 0,
           "right": -12,
-          "exact": false
+          "exact": false,
+          "world": true
         },
         "waitS": 6,
         "max": 400,
@@ -186097,7 +186105,8 @@
           "sim": "picked:1",
           "forward": 12,
           "right": 0,
-          "exact": false
+          "exact": false,
+          "world": true
         },
         "waitS": 6,
         "max": 400,
@@ -186110,7 +186119,8 @@
           "sim": "picked:1",
           "forward": -12,
           "right": 0,
-          "exact": false
+          "exact": false,
+          "world": true
         },
         "waitS": 6,
         "max": 400,
@@ -186123,7 +186133,8 @@
           "sim": "picked:1",
           "forward": 0,
           "right": 12,
-          "exact": false
+          "exact": false,
+          "world": true
         },
         "waitS": 6,
         "max": 400,
@@ -186136,7 +186147,8 @@
           "sim": "picked:1",
           "forward": 0,
           "right": -12,
-          "exact": false
+          "exact": false,
+          "world": true
         },
         "waitS": 6,
         "max": 400,
@@ -186240,7 +186252,8 @@
           "sim": "picked:1",
           "forward": 12,
           "right": 0,
-          "exact": false
+          "exact": false,
+          "world": true
         },
         "waitS": 6,
         "max": 400,
@@ -186253,7 +186266,8 @@
           "sim": "picked:1",
           "forward": -12,
           "right": 0,
-          "exact": false
+          "exact": false,
+          "world": true
         },
         "waitS": 6,
         "max": 400,
@@ -186266,7 +186280,8 @@
           "sim": "picked:1",
           "forward": 0,
           "right": 12,
-          "exact": false
+          "exact": false,
+          "world": true
         },
         "waitS": 6,
         "max": 400,
@@ -186279,7 +186294,8 @@
           "sim": "picked:1",
           "forward": 0,
           "right": -12,
-          "exact": false
+          "exact": false,
+          "world": true
         },
         "waitS": 6,
         "max": 400,
@@ -189514,11 +189530,11 @@
     "id": "reachmemo-puddle-force",
     "bug": "Sim.AutonomousSplashInPuddle's Test only asks whether the lot has a valid rain puddle; Run then plans the 3 nearest and fails on every pick when none can be reached (IP soaks: 82+ NoDestinationSpecified routefails per run)",
     "fix": "ts3fixes reachmemopuddle / reachmemopuddlehh (ReachMemoPuddle.cs, default off): Run's failed puddle plans are remembered per (lot, puddle, Sim, level, start room group); the autonomy Test answers false while all of Run's picks are remembered",
-    "save": "any world: a new Bridgeport game (Bridgeport.world; East Tradewinds Shipping Co. is a world lot)",
+    "save": "any world: a new Bridgeport game (Bridgeport.world); the box lot is the one where the forced rain made puddles",
     "switches": [
       "reachmemopuddle"
     ],
-    "note": "Forced (s2794 soak: 18 stored, 0 refused, the natural case never repeated a pick from the same spot with the same 3 nearest). Wogan Hemlock (townie) boxed by strand_box, heavy rain forced until his lot has >= 3 valid rain puddles (rain_puddle rain; s2839: the TEST-ONLY RainPuddle floor feature never reached GetRainPuddles, valid 0), then Run queued once and the autonomy Test asked from the same spot. Case check (ilspycmd): Test = isAutonomous && World.HasAnyValidRainPuddlesOnLot; Run = valid outdoor puddles sorted by distance, PlanToPoint to the nearest 3, no other fallback; PicksRemembered needs every puddle at or below the 3rd smallest distance remembered, so the 3 nearest at distinct distances (rain_puddle answers 'nearest'; the rain keeps falling through both arms, a new nearer puddle between Run and Test makes the off arm VOID, not a fail of the fix). Package built --on kReachMemoPuddle (hooks only when on at load); agent with rain_puddle / splash_puddle. 2026-12-10 (s2851: save Baseline-BP is missing on the Deck and overrode the job's Bridgeport new game): save any, world Bridgeport, the townie picked at run time (pick_sims) instead of Wogan Hemlock. 2026-12-10 (strandr1210b): the boxed strand worked, but after rain_puddle's rain request the weather stayed Sunny with 0 puddles for 300 s. EA's ForceRequestWeather does replace a forced weather and stop the running event [verified, decompiled WeatherManager.ForceRequestWeather / UpdateCurrentWeather], so why the rain never started is not known from the log; the repro now pins sunny for 1 h only, asks the rain through test_env with a gate on weather Rain (150 s), and rain_puddle only reads. strand_box polls its deferred ring.",
+    "note": "Forced (s2794 soak: 18 stored, 0 refused, the natural case never repeated a pick from the same spot with the same 3 nearest). Wogan Hemlock (townie) boxed by strand_box, heavy rain forced until his lot has >= 3 valid rain puddles (rain_puddle rain; s2839: the TEST-ONLY RainPuddle floor feature never reached GetRainPuddles, valid 0), then Run queued once and the autonomy Test asked from the same spot. Case check (ilspycmd): Test = isAutonomous && World.HasAnyValidRainPuddlesOnLot; Run = valid outdoor puddles sorted by distance, PlanToPoint to the nearest 3, no other fallback; PicksRemembered needs every puddle at or below the 3rd smallest distance remembered, so the 3 nearest at distinct distances (rain_puddle answers 'nearest'; the rain keeps falling through both arms, a new nearer puddle between Run and Test makes the off arm VOID, not a fail of the fix). Package built --on kReachMemoPuddle (hooks only when on at load); agent with rain_puddle / splash_puddle. 2026-12-10 (s2851: save Baseline-BP is missing on the Deck and overrode the job's Bridgeport new game): save any, world Bridgeport, the townie picked at run time (pick_sims) instead of Wogan Hemlock. 2026-12-10 (strandr1210b): the boxed strand worked, but after rain_puddle's rain request the weather stayed Sunny with 0 puddles for 300 s. EA's ForceRequestWeather does replace a forced weather and stop the running event [verified, decompiled WeatherManager.ForceRequestWeather / UpdateCurrentWeather], so why the rain never started is not known from the log; the repro now pins sunny for 1 h only, asks the rain through test_env with a gate on weather Rain (150 s), and rain_puddle only reads. strand_box polls its deferred ring. 2026-12-11 (rmpuddle1211b HOLLOW, 0 puddles on East Tradewinds Shipping Co. in 300 s of rain): rain first, then rain_puddle scan until a lot strand_box may use has >= 6 valid puddles, then the box on that lot (strand_box lot \"rain\").",
     "expect": "setup: sim_where in the box, weather Rain within 150 s, rain_puddle valid >= 3 and nearest >= 2.2 m within 300 s of rain, splash_puddle queued true. off: ReachMemoPuddleCheck result 'answers remembered' >= 3, 'would' >= 1, test Pass, tests refused npc 0. on: test not Pass, 'tests refused npc' >= 1, errors 0.",
     "area": [
       389.4,
@@ -189568,16 +189584,6 @@
         "note": "a townie chosen at run time (picked:1 in every later step): a new Bridgeport game does not promise Wogan Hemlock, Baseline-BP's townie (s2851: the save is missing on the Deck). settled (s2873): no assigned role and a home lot; the picked Brigid Steele had no home lot and left the world (GoToVirtualHome packs such Sims) before strand_box, and strandrefail-box's bouncer was moved to his venue by his role"
       },
       {
-        "cmd": "place_sim",
-        "args": {
-          "sim": "picked:1",
-          "x": 389.4,
-          "z": 1360.1
-        },
-        "waitS": 2,
-        "note": "East Tradewinds Shipping Co. (bp-idle-unroutable's strand lot)"
-      },
-      {
         "cmd": "autonomy",
         "args": {
           "sim": "picked:1",
@@ -189585,6 +189591,65 @@
         },
         "waitS": 1,
         "note": "only the repro's pushes run"
+      },
+      {
+        "cmd": "weather",
+        "args": {
+          "set": "heavyrain",
+          "hours": 8
+        },
+        "waitS": 2,
+        "note": "heavy rain for 8 h through the agent's weather step (SeasonsManager.ForceRequestRainWithIntensity, the weather cheat's call; no ForceRequestSeason first, which restarts the season and resets the weather queue as test_env fixed does). EA: WeatherManager.ForceRequestWeather sets mForcedWeather and RequestStop on the running event; a Sunny event stops on the next SeasonsManager.Simulate pass (no slow stop) and UpdateCurrentWeather starts the forced Rain [verified, decompiled SeasonsManager]. The gate polls weather get, whose 'forced' field shows a request still waiting (forced Rain, weather Sunny: the Seasons update never ran) apart from a request that was dropped (forced None, weather Sunny). strandr1210b/c never saw rain: b's rain went through rain_puddle and stayed Sunny 300 s, c stopped at strand_box before the rain.",
+        "until": {
+          "cmd": "weather",
+          "args": {
+            "get": true
+          },
+          "all": [
+            {
+              "path": "weather",
+              "equals": "Rain"
+            }
+          ],
+          "everyS": 3,
+          "maxS": 150,
+          "hollow": "the forced heavy rain never started (weather still not Rain after 150 s; see the gate's forced field)"
+        }
+      },
+      {
+        "cmd": "rain_puddle",
+        "args": {
+          "scan": true
+        },
+        "waitS": 2,
+        "max": 2000,
+        "timeoutS": 30,
+        "note": "rmpuddle1211b HOLLOW: 300 s of heavy rain made 0 puddles on East Tradewinds Shipping Co. [verified, Ghidra 0xD6DEF0] the engine's puddle test samples the weather manager's world puddle grid at the point times the wetness (after an outdoor-tile test and, on some lots, a sea-level test), so a lot can stay dry in any rain; the scan lists every lot strand_box may use (not a world lot, not the active home) by valid rain puddles and the best one is lot \"rain\" for the box",
+        "until": {
+          "cmd": "rain_puddle",
+          "args": {
+            "scan": true
+          },
+          "all": [
+            {
+              "path": "best_valid",
+              "atLeast": 6
+            }
+          ],
+          "everyS": 10,
+          "maxS": 300,
+          "hollow": "no lot strand_box may use had 6 valid rain puddles after 300 s of rain (rain_puddle scan answer names the top lots)"
+        }
+      },
+      {
+        "cmd": "place_sim",
+        "args": {
+          "sim": "picked:1",
+          "x": 389.4,
+          "z": 1360.1
+        },
+        "waitS": 2,
+        "note": "any spot: strand_box moves him onto the rain lot's ring centre"
       },
       {
         "cmd": "cancel_interactions",
@@ -189597,7 +189662,7 @@
         "cmd": "strand_box",
         "args": {
           "sim": "picked:1",
-          "lot": "East Tradewinds Shipping Co.",
+          "lot": "rain",
           "tries": 200,
           "rings": 60,
           "pocket": 3,
@@ -189605,12 +189670,12 @@
           "face": "alt"
         },
         "timeoutS": 60,
-        "note": "TEST-ONLY: 16 EA counters round him: no puddle outside the ring can be reached; a ring not sealed at once is judged on the next poll (strandr1210b) pocket 3 (strandr1210c VOID): 16 counters round a 3x3 open square; in the old 1 m pocket a sealed ring let the off arm's 4 Go Here orders move him 2.6 m (sim_where max 1) and the next repro's 60 rings all read still_safe ([inferred] a 1 m pocket is no legal standing spot once the counters are in, so the planner starts from the nearest free point, outside the ring). hold 8 (strandr1210d: the load's first box sealed after 44 s, the next sequences read still_safe on 57 rings at one poll each): a ring is judged on 8 polls before the next is placed; 240 s. face alt, hold 2, site rules (strandr1211 / rmpuddle1211 HOLLOW: 19 of 19 rings still_safe with live_first 0/16 at hold 8, 240 s; about 1 ring in 70 sealed over strandr1210b-e and s2873): strand_box now takes only a flat site with an open 1-tile margin round the ring, 3 tiles inside every lot edge, and alternates the counters' facing (odd rings backs to the pocket, [inferred] a counter's routing footprint is the back of its tile, so fronts in leave a gap at each corner); the answer names the sealed ring's face, and the refusals carry still_safe_out and safe_leak (EA's own check replayed: where its path leaves the ring). hold 2: the deferral stays (one poll after frames), the rings per second go up 4x; 300 s.",
+        "note": "TEST-ONLY: on lot \"rain\" (the scan's best lot) TEST-ONLY: 16 EA counters round him: no puddle outside the ring can be reached; a ring not sealed at once is judged on the next poll (strandr1210b) pocket 3 (strandr1210c VOID): 16 counters round a 3x3 open square; in the old 1 m pocket a sealed ring let the off arm's 4 Go Here orders move him 2.6 m (sim_where max 1) and the next repro's 60 rings all read still_safe ([inferred] a 1 m pocket is no legal standing spot once the counters are in, so the planner starts from the nearest free point, outside the ring). hold 8 (strandr1210d: the load's first box sealed after 44 s, the next sequences read still_safe on 57 rings at one poll each): a ring is judged on 8 polls before the next is placed; 240 s. face alt, hold 2, site rules (strandr1211 / rmpuddle1211 HOLLOW: 19 of 19 rings still_safe with live_first 0/16 at hold 8, 240 s; about 1 ring in 70 sealed over strandr1210b-e and s2873): strand_box now takes only a flat site with an open 1-tile margin round the ring, 3 tiles inside every lot edge, and alternates the counters' facing (odd rings backs to the pocket, [inferred] a counter's routing footprint is the back of its tile, so fronts in leave a gap at each corner); the answer names the sealed ring's face, and the refusals carry still_safe_out and safe_leak (EA's own check replayed: where its path leaves the ring). hold 2: the deferral stays (one poll after frames), the rings per second go up 4x; 300 s.",
         "until": {
           "cmd": "strand_box",
           "args": {
             "sim": "picked:1",
-            "lot": "East Tradewinds Shipping Co.",
+            "lot": "rain",
             "tries": 200,
             "rings": 60,
             "poll": true,
@@ -189672,37 +189737,13 @@
         "note": "setup gate: in the box"
       },
       {
-        "cmd": "weather",
-        "args": {
-          "set": "heavyrain",
-          "hours": 8
-        },
-        "waitS": 2,
-        "note": "heavy rain for 8 h through the agent's weather step (SeasonsManager.ForceRequestRainWithIntensity, the weather cheat's call; no ForceRequestSeason first, which restarts the season and resets the weather queue as test_env fixed does). EA: WeatherManager.ForceRequestWeather sets mForcedWeather and RequestStop on the running event; a Sunny event stops on the next SeasonsManager.Simulate pass (no slow stop) and UpdateCurrentWeather starts the forced Rain [verified, decompiled SeasonsManager]. The gate polls weather get, whose 'forced' field shows a request still waiting (forced Rain, weather Sunny: the Seasons update never ran) apart from a request that was dropped (forced None, weather Sunny). strandr1210b/c never saw rain: b's rain went through rain_puddle and stayed Sunny 300 s, c stopped at strand_box before the rain.",
-        "until": {
-          "cmd": "weather",
-          "args": {
-            "get": true
-          },
-          "all": [
-            {
-              "path": "weather",
-              "equals": "Rain"
-            }
-          ],
-          "everyS": 3,
-          "maxS": 150,
-          "hollow": "the forced heavy rain never started (weather still not Rain after 150 s; see the gate's forced field)"
-        }
-      },
-      {
         "cmd": "rain_puddle",
         "args": {
           "near": "picked:1"
         },
         "waitS": 2,
         "max": 400,
-        "note": "the lot's rain puddles (no new rain request: asking again stops the running rain event); every outdoor puddle of the lot lies outside the counter ring, so Run's three nearest picks all fail With pocket 3 a puddle could fall inside the open square: the gate also needs the nearest valid puddle >= 2.2 m out (the pocket's corners end 2.12 m from the centre).",
+        "note": "his lot's rain puddles after the box (no new rain request: asking again stops the running rain event); every outdoor puddle of the lot lies outside the counter ring, so Run's three nearest picks all fail With pocket 3 a puddle could fall inside the open square: the gate also needs the nearest valid puddle >= 2.2 m out (the pocket's corners end 2.12 m from the centre).",
         "until": {
           "cmd": "rain_puddle",
           "args": {
@@ -189719,8 +189760,8 @@
             }
           ],
           "everyS": 5,
-          "maxS": 300,
-          "hollow": "fewer than 3 valid rain puddles on his lot after 300 s of rain, or the nearest one inside the 3x3 pocket or under its ring (nearest < 2.2 m)"
+          "maxS": 120,
+          "hollow": "fewer than 3 valid rain puddles on his (rain) lot, or the nearest one inside the 3x3 pocket or under its ring (nearest < 2.2 m)"
         }
       },
       {

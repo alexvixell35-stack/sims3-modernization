@@ -1092,6 +1092,12 @@ namespace Ts3Agent
                 if (isl == null) throw new McpException("no community lot over the sea in this world");
                 return isl;
             }
+            if (string.Equals(name, "rain", StringComparison.OrdinalIgnoreCase))  // the lot rain_puddle {scan: true} found with the most valid rain puddles
+            {
+                Lot rl = RainScanLot();
+                if (rl == null) throw new McpException("lot \"rain\": no rain_puddle scan found a lot with valid rain puddles");
+                return rl;
+            }
             if (string.Equals(name, "far2", StringComparison.OrdinalIgnoreCase))  // docs/202 §3.5 D repros: the community lot farthest from both the active Sim and "far"
             {
                 Sim me = Util.ActiveSim();

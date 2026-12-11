@@ -4,6 +4,7 @@ using System.Reflection;
 using Sims3.Gameplay.Abstracts;
 using Sims3.Gameplay.Actors;
 using Sims3.Gameplay.Autonomy;
+using Sims3.Gameplay.CAS;
 using Sims3.Gameplay.Core;
 using Sims3.Gameplay.Interactions;
 using Sims3.SimIFace;
@@ -20,15 +21,53 @@ namespace Ts3Agent
             Dispatcher.Register("splash_puddle", SplashPuddle);
         }
 
-        // rain_puddle {near, rain?: hours}: the lot's rain puddles, as Splash in Puddle sees them. Rain puddles are made only by the
+        // rain_puddle {near, rain?: hours} | {scan: true} (below): the lot's rain puddles, as Splash in Puddle sees them. Rain puddles are made only by the
         // weather (native: the weather manager's puddle owner, refreshed with the weather, docs/126 row 6); the RainPuddle floor
         // feature set from script does not reach World.GetRainPuddles (s2839: 3 tiles set, 0 puddles), so rain makes them:
         // rain: SeasonsManager.ForceRequestRainWithIntensity(Heavy, hours), the call the weather cheat uses (EP8). Answers the
         // lot's rain puddles, how many Run's own filter accepts (Terrain.SplashInPuddle.IsPuddleValid, outdoors only), and the
         // three nearest valid ones' distances from near (Run plans those three; distinct distances keep its picks stable).
+        // scan: true (rmpuddle1211b: 300 s of rain made 0 puddles on East Tradewinds Shipping Co.): every lot strand_box may use
+        // (not a world lot, not the active household's home) with its valid rain puddles, best first; the best one is what
+        // lot "rain" names in later steps. [verified, Ghidra 0xD6DEF0] the engine's puddle test samples the weather manager's
+        // world puddle grid (+0xB08) at the point times the wetness, after an outdoor-tile test and, on some lots, a sea-level
+        // test; [inferred] so where puddles form is set by that grid, not by the lot type: the scan finds where they did.
+        static ulong sRainLotId;
+        static Lot RainScanLot()
+        {
+            if (sRainLotId == 0) return null;
+            foreach (Lot l in LotManager.AllLots) if (l != null && l.LotId == sRainLotId) return l;
+            return null;
+        }
+
+        static object RainScan(Args a)
+        {
+            Household hh = Household.ActiveHousehold;
+            List<KeyValuePair<int, Lot>> found = new List<KeyValuePair<int, Lot>>();
+            foreach (Lot l in LotManager.AllLots)
+            {
+                if (l == null || l.IsWorldLot || (hh != null && l == hh.LotHome)) continue;
+                int n = 0;
+                foreach (Vector3 p in World.GetRainPuddles(l.LotId)) if (Terrain.SplashInPuddle.IsPuddleValid(p, false, true)) n++;
+                if (n > 0) found.Add(new KeyValuePair<int, Lot>(n, l));
+            }
+            found.Sort(delegate(KeyValuePair<int, Lot> x, KeyValuePair<int, Lot> y) { return y.Key.CompareTo(x.Key); });
+            List<object> top = new List<object>();
+            for (int i = 0; i < found.Count && i < 8; i++) top.Add(found[i].Value.Name + " " + found[i].Key);
+            Dictionary<string, object> r = Util.Obj();
+            r["best_valid"] = found.Count > 0 ? found[0].Key : 0;  // first: the until line prints the start only
+            r["best"] = found.Count > 0 ? found[0].Value.Name : null;
+            r["lots_with_puddles"] = found.Count;
+            r["top"] = top;
+            r["weather"] = Sims3.Gameplay.Seasons.SeasonsManager.CurrentWeather.ToString();
+            sRainLotId = found.Count > 0 ? found[0].Value.LotId : 0;
+            return r;
+        }
+
         static object RainPuddle(Args a)
         {
             RequireLive();
+            if (a.Bool("scan", false)) return RainScan(a);
             GameObject t = FindTarget(a, "near");
             Dictionary<string, object> r = Util.Obj();
             if (a.Has("rain"))

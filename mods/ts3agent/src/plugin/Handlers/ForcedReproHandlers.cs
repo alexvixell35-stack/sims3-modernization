@@ -35,11 +35,14 @@ namespace Ts3Agent
             Dispatcher.Register("slot_close", SlotClose);
         }
 
-        // The place `forward` metres along the target's facing (negative = behind) and `right` metres to its right.
+        // The place `forward` metres along the target's facing (negative = behind) and `right` metres to its right (world: true =
+        // along the world axes instead).
         static Vector3 PlaceNear(Args a)
         {
             GameObject t = FindTarget(a, "near");
-            Vector3 f = t.ForwardVector;
+            // world: true = forward is world +z, right world -x, whatever the target faces (strandr1211c: a Sim's own turns between
+            // orders put 4 facing-relative goals in 2 places)
+            Vector3 f = a.Bool("world", false) ? new Vector3(0f, 0f, 1f) : t.ForwardVector;
             f.y = 0f;
             float len = f.Length();
             if (len < 0.001f) throw new McpException("the target has no facing");
@@ -99,7 +102,7 @@ namespace Ts3Agent
             throw new McpException("the active household has no pet in the world");
         }
 
-        // go_at {near: target, forward?, right?, sim?: as order_at, exact?: true}: go_here to the place given from a target
+        // go_at {near: target, forward?, right?, world?: false, sim?: as order_at, exact?: true}: go_here to the place given from a target
         //   (the door of a built layout), the same Go Here order.
         static object GoAt(Args a)
         {
