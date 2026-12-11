@@ -174,8 +174,8 @@ Slots 6923-6932 are held for `post/career-1204`: carpoolmisshh 6920-6928 and sur
 
 **A/B soak (held, not run).** `spool-hold/nle1211off.job.json` / `nle1211on.job.json`: Isla Paradiso,
 60 min, the lnsoak format. Packages `pkg/npcloopexit-1211/` (run folder):
-- `ts3fixes-nle1211off.package`: `--on kNpcStallEndLog`. npcstallend ON as shipped, npcloopexit off.
-- `ts3fixes-nle1211on.package`: `--on kNpcStallEndLog,kNpcLoopExit`. The UpdateLoop hook installs only when on at load.
+- `ts3fixes-on-stallendlog-nle1211off.package`: `--on kNpcStallEndLog`. npcstallend ON as shipped, npcloopexit off.
+- `ts3fixes-on-stallendlog-loopexit-nle1211on.package`: `--on kNpcStallEndLog,kNpcLoopExit`. The UpdateLoop hook installs only when on at load.
 
 Read with `nle1211-sum.py` (in ts3-runs) for both arms:
 - npcstallend stalls of 3 h or more per kind;
