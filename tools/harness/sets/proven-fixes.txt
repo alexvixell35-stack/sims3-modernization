@@ -253,6 +253,10 @@
 #   strandrefail
 # readyowndone (docs/664), default off; A/B soaks s2864/s2865 and s2868/s2869 (Isla Paradiso):
 #   readyowndone
+# dancejigfail (docs/385 §2), built from code 2026-12-11, not yet run in game, default off until proven:
+#   dancejigfail dancejigfailhh
+# papaoutside (docs/385 §3), built from code 2026-12-11, not yet run in game, default off until proven:
+#   papaoutside
 # workoutexit (WorkoutExit.cs), built from code 2026-12-11, not yet run in game, default off until proven:
 #   workoutexit workoutexithh
 # tendskip (docs/895 §1), built from code 2026-12-09, not yet run in game, default off until proven:

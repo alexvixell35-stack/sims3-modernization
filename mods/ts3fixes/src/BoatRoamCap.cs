@@ -191,7 +191,12 @@ namespace Ts3Fixes
                     catch (Exception ex) { PatchCounters()[1396]++; BrcLog("error " + ex.GetType().Name); }
                     if (capped) return true;  // no roam; the pushed ReturnToShore runs next
                 }
-                return RunOrig();
+                // boatroutenull (BoatRouteNull.cs): a disposed boat gets EA's failed-plan answer instead of the null route's NRE
+                Boat.BoatAround ba = (object)this as Boat.BoatAround;
+                if (ba == null) return RunOrig();
+                if (BrnAroundEntry(ba.Target, ba.Actor)) return false;
+                try { return RunOrig(); }
+                catch (NullReferenceException) { if (BrnAroundThrew(ba.Target, ba.Actor)) return false; throw; }
             }
             public bool RunOrig() { return false; } // receives Boat+BoatAround.Run's original body
         }

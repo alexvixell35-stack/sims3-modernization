@@ -68,7 +68,7 @@ namespace Ts3Fixes
                 case "boatgetoutguard": return EpLive(typeof(BoatGetOutDiagHook), 1);
                 case "boatlandstuck": return EpLive(typeof(BoatLandStuckHook), 1);
                 case "boatroamcap": return EpJoin(EpLive(typeof(BrcRunHook), 1), EpLive(typeof(BrcShoreHook), 1));
-                case "boatroutenull": return EpLive(typeof(BoatRouteNullHook), 1);
+                case "boatroutenull": return EpJoin(EpLive(typeof(BoatRouteNullHook), 1), EpLive(typeof(BrnSkiHook), 0));
                 case "boatstaleswimmer": return EpLive(typeof(BBsHook), 1, "sBsWater", sBsWater, null);
                 case "boattaximemo": return EpLive(typeof(RouteBackoffHook), 4);
                 case "boattrip": return EpLive(typeof(RouteBackoffHook), 4);
@@ -157,6 +157,8 @@ namespace Ts3Fixes
                 case "courselistener": return EpJoin(EpLive(typeof(ClHook), 0), EpLive(typeof(ClSpecHook), 0));
                 case "dancefloorlistdiag": return EpLive(typeof(DanceFloorDiagHook), 1);
                 case "dancefloorlistguard": return EpLive(typeof(DanceFloorDiagHook), 1);
+                case "dancejigfail": return EpLive(typeof(DjHook), 0);
+                case "dancejigfailhh": return EpLive(typeof(DjHook), 0);
                 case "datadiscputback": return EpJoin(EpLive(typeof(DdpAddHook), 1), EpLive(typeof(DdpDumpHook), 1));
                 case "datingprofile": return EpLive(typeof(DatingProfileHook), 1, "sDatingProfile", sDatingProfile, null);
                 case "daycareliking": return EpLive(typeof(B12DlHook), 1);
@@ -440,6 +442,7 @@ namespace Ts3Fixes
                 case "outfitwaitpoll": return EpJoin(EpLive(typeof(OutfitWaitHook), 1, "sSohSim", sSohSim, null, "sSohDisposed", sSohDisposed, typeof(bool), "sSohStarted", sSohStarted, typeof(bool), "sSohNoChange", sSohNoChange, typeof(bool), "sSohReady", sSohReady, typeof(bool), "sSohAborted", sSohAborted, null), EpLive(typeof(SwapCbHook), 1));
                 case "overwatchresetgone": return EpLive(typeof(OverwatchResetGoneHook), 1);
                 case "owresettime": return EpJoin(EpLive(typeof(HcInstHook), 0), EpLive(typeof(HcTailHook), 0));
+                case "papaoutside": return EpLive(typeof(PoGreetHook), 0);
                 case "paparazzicooldown": return EpLive(typeof(PpcHook), 2);
                 case "paparazziradius": return EpLive(typeof(PrHook), 1, "sPrJig", sPrJig, null);
                 case "partycleanupnull": return EpLive(typeof(BPcHapHook), 1, "sPcMotives", sPcMotives, null);

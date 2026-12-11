@@ -25,6 +25,9 @@ const MONO ='Mono offload, parked: no Mono game runs allowed now (memory mono-pa
 const DEADSIM = 'opt-in, Dalexlol leak stress (#40, al342-al358)';
 // Switches with no repro on purpose. Dead ends: "dead end: <evidence>"; diagnostics; parked work.
 export const EXEMPT: Record<string, string> = {
+  dancejigfail: 'docs/385 §2: acts when FindGoodLocationInSameRoom picks a jig spot the dancer cannot plan to (an island of the room behind furniture); a forced layout must make every spot the search can pick unreachable, not done yet; judged by soaks (counters 9463-9468: 285 household jig plan failures in the route logs, docs/882 §7); offline self-check tools/selftest/dancejigfail (hand mutants)',
+  dancejigfailhh: 'docs/385 §2: household arm of dancejigfail (the same rule and counters)',
+  papaoutside: 'docs/385 §3: needs a celebrity with paparazzi following into a house reached through an arch; a short load cannot spawn the role and its follow reliably; judged by celebrity soaks (counters 9469-9474, papaoutside: lines); offline self-check tools/selftest/papaoutside (hand mutants)',
   workoutexit: 'WorkoutExit.cs: acts only when bench animation switches are asked for faster than real time plays them (hours of workout at high game speed), which a forced repro cannot show in one short load; judged by soaks (counters 9340-9344 and npcstallend \'cancel did not take\' lines with WorkOut Strength heads); offline self-check tools/selftest/workoutexit',
   workoutexithh: 'WorkoutExit.cs: household arm of workoutexit (the same rule and counters)',
   groupwaitbound: 'docs/602: the stuck states need a follower or leader deleted or reset inside a group walk, or EA\'s situation timeout failing (which case is in the logs is not known), so no forced repro; judged by a soak pair on a world with group visits (group npcstallend lines, counters 9320-9331)',

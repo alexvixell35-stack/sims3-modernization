@@ -21,6 +21,7 @@ namespace Ts3Fixes
     // EA's own no-spot path (wander, idle, or end the follow). The body below is EA's step order with that one field added.
     // Paparazzi are NPCs; a household or selected actor (unknown scope counts as household) keeps EA's search.
     // Counts (no counter slots left in 5720-5739): HotCallCheck("fixes") reads sPrSearches / sPrNone / sPrErrors.
+    // The hook also carries papaoutside's step before the search (PapaOutside.cs, docs/385 §3).
     public static partial class Fixes
     {
         static readonly FieldInfo sPrJig = typeof(RolePaparazzi.FollowCelebrity).GetField("mJig", BindingFlags.Instance | BindingFlags.NonPublic);
@@ -43,6 +44,7 @@ namespace Ts3Fixes
             public bool RouteHook()
             {
                 RolePaparazzi.FollowCelebrity fc = (RolePaparazzi.FollowCelebrity)(object)this;
+                if (PoFollowAnswered(fc.Actor, fc.Target)) return false;  // papaoutside (PapaOutside.cs): a closed house, EA's failed-walk branch
                 if (!ShortcutOn("paparazziradius") || fc.Actor == null || fc.Target == null || HouseholdExempt(fc.Actor)) return RouteOrig();
                 SocialJigOnePerson jig = sPrJig.GetValue(fc) as SocialJigOnePerson;
                 if (jig == null) return RouteOrig();

@@ -158,6 +158,13 @@ namespace Ts3Fixes
             return doorLockedForSim || privacyLocking > 0 ? kLocked : kLaneEnd;
         }
 
+        // The room whose privacy situations count for a walk to a place in placeRoom of the lot read (LanePlanClipCore.PrivacyRoom,
+        // docs/704 §7). [verified, decompiled] PrivacySituation.OnPortalPathPlan locks only a portal into its owner's room
+        // (args.RoomTo); the plant route's valid rooms are the plant's room only (TcPlantRoute), so only that room's privacy can
+        // be the 18's lock. A bathroom in use on the way is answered by the replan, which still asks EA's handler at every
+        // portal (portals are never ignored). Room unknown: every room (the safe side, as before).
+        public static int PrivacyRoom(int placeRoom) { return LanePlanClipCore.PrivacyRoom(placeRoom >= 0, true, placeRoom); }
+
         // Did the plan that ended with resultType fail in the native goal step, before any search? Then the lane-end
         // answers it cached are still in the routing world's search scratch (docs/895 §2b): the lane cell test keeps a
         // cell's class keyed only by its query flags, not by the route's ignore list, and only a search clears it. A plan

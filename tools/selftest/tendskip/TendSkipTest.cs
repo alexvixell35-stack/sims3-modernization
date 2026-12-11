@@ -7,6 +7,19 @@ static class TendSkipTest
     static int sFails;
     static void Check(bool ok, string what) { if (!ok) { sFails++; if (sFails < 20) Console.WriteLine("FAIL " + what); } }
 
+    // docs/895 §2c: only the plant room's privacy counts for tendclip's 18 (EA's handler locks a portal into its owner's
+    // room only); a bath in another room of the lot used to keep every plant route of the lot.
+    static int PrivacyChecks(Func<int, int> pr, bool loud)
+    {
+        int f = 0;
+        Action<bool, string> ck = (ok, w) => { if (!ok) { f++; if (loud) Console.WriteLine("FAIL " + w); } };
+        ck(!LanePlanClipCore.ReadsPrivacy(pr(4), 6), "a bath in room 6 does not lock a plant route into room 4");
+        ck(LanePlanClipCore.ReadsPrivacy(pr(4), 4), "privacy in the plant's own room still locks it");
+        ck(LanePlanClipCore.ReadsPrivacy(pr(0), 0) && !LanePlanClipCore.ReadsPrivacy(pr(0), 6), "room 0 (outside) is a room");
+        ck(LanePlanClipCore.ReadsPrivacy(pr(-1), 6) && LanePlanClipCore.ReadsPrivacy(pr(-1), 0), "plant room unknown: every room counts (as before)");
+        return f;
+    }
+
     static void Main()
     {
         // scope: hh gated by the base switch
@@ -68,6 +81,17 @@ static class TendSkipTest
         Check(TendClipCore.PortalLock(18, true, 0) == TendClipCore.kLocked && TendClipCore.PortalLock(18, false, 1) == TendClipCore.kLocked
             && TendClipCore.PortalLock(18, true, 2) == TendClipCore.kLocked, "a door rule (player lock, hidden room) or a privacy lock keeps the 18");
 
+        Check(PrivacyChecks(TendClipCore.PrivacyRoom, true) == 0, "PrivacyRoom");
+        Func<int, int>[] mp = {
+            r => LanePlanClipCore.kAnyRoom,                                   // the old lot-wide read
+            r => r,                                                           // room unknown read as no room
+            r => r <= 0 ? LanePlanClipCore.kAnyRoom : r,                      // room 0 dropped
+            r => r < 0 ? LanePlanClipCore.kNoRoom : r,                        // room unknown: nothing counts
+        };
+        int caught = 0;
+        for (int i = 0; i < mp.Length; i++) if (PrivacyChecks(mp[i], false) > 0) caught++; else Console.WriteLine("FAIL privacy mutant " + i + " not caught");
+        Check(caught == mp.Length, "privacy mutants caught " + caught + "/" + mp.Length);
+
         TendSkipCore b = new TendSkipCore();
         for (ulong s = 1; s <= TendSkipCore.kMaxRecs + 5; s++) b.Failed(s, 3, 4);
         Check(b.Count <= TendSkipCore.kMaxRecs, "bounded table");
@@ -87,6 +111,6 @@ static class TendSkipTest
         GC.KeepAlive(i1); GC.KeepAlive(i2);
 
         if (sFails > 0) { Console.WriteLine("tendskip selftest: " + sFails + " FAIL"); Environment.Exit(1); }
-        Console.WriteLine("tendskip selftest: ok");
+        Console.WriteLine("tendskip selftest: ok (privacy mutants " + caught + "/" + mp.Length + ")");
     }
 }
