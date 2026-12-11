@@ -684,6 +684,9 @@ namespace Ts3Fixes
                 if (look == BlockedUseCore.kExitWait) return r;
                 if (look == BlockedUseCore.kExitGone || r.Succeeded()) { sBuExits.Remove(id); c[kBuWalkedOut]++; return r; }
                 if (kind > 1) return r;  // a plan from a point the caller named says nothing about where the Sim stands
+                // Only on the Sim's own task: the snap out fades (a yield inside Plan) and moves the Sim. A plan made for it from
+                // another task leaves the entry for the Sim's own next plan (review 1211 r2-clip #8).
+                if (!HhSharedCore.OwnTask(Simulator.CurrentTask.Value, id)) return r;
                 sBuBusy = true;
                 try
                 {

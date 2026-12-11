@@ -62,6 +62,10 @@ namespace Ts3Fixes
             return flat > (cap < kSnapCap ? cap : kSnapCap) ? kEndFar : kEndOk;
         }
 
+        // A Sim is moved or faded only from its own task (the fade yields; Route.Plan is called from test functions,
+        // autonomy probes and other Sims' tasks too).
+        public static bool OwnTask(ulong currentTask, ulong simId) { return simId != 0 && currentTask == simId; }
+
         // The snap back out (blockeduse's BuAfterPlan): the same end rules. Another owner's way out (woohoosnap, pairsnap:
         // their own snap in is longer by design) may be farther or in another room; the Sim, crib, lock, privacy, level
         // and unknown-room tests hold for every owner.
