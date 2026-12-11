@@ -207,10 +207,10 @@ namespace Ts3Fixes
                 if (pr.Succeeded()) return TcAnswer(sim, plantObj, sim.DoRoute(r));  // EA's own walk
                 saved = pr;
                 c[kTcCases]++;
-                // an 18: a door or privacy lock for him keeps EA's failed route at once; an occupied lane end clips (CcPortalLock)
+                // an 18: a door or privacy lock for him (privacy of the plant's room only: docs/895 §2c) keeps EA's failed route at once; an occupied lane end clips (CcPortalLock)
                 List<GameObject> doors;
                 string lockWhy;
-                int k18 = CcPortalLock(sim, pr, plant.LotCurrent, plant.RoomId, out doors, out lockWhy);
+                int k18 = CcPortalLock(sim, pr, plant.LotCurrent, plant.RoomId, TendClipCore.PrivacyRoom(plant.RoomId), out doors, out lockWhy);
                 string head = BuWho(sim) + " " + sim.FullName + " -> " + plant.GetType().Name + " 0x" + plant.ObjectId.Value.ToString("X") + " (" + pr.mType
                     + (k18 == TendClipCore.kNotPortal ? "" : (k18 == TendClipCore.kLaneEnd ? " lane end: " : " locked: ") + lockWhy) + ", blocker 0x" + pr.mBlockerObjectId.ToString("X") + ")";
                 if (k18 == TendClipCore.kLocked)

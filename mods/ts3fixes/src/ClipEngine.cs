@@ -172,16 +172,11 @@ namespace Ts3Fixes
 
         // A plan that failed 18 read for the engine (TendClipCore.PortalLock): kLocked when a door into the place's room
         // refuses this Sim (CommonDoor.IsAllowedThrough: player-set lock, hidden room, one-way), when the plan's own door
-        // rule refused a door (SimRoutingComponent.LockedDoorsDuringPlan) or when a privacy situation behind any door of
-        // the lot holds for him (StandWaitLocked's rule); else kLaneEnd. doors = the doors into the place's room (any result:
-        // the engine's last candidates, or its first for a lane end).
-        static int CcPortalLock(Sim sim, RoutePlanResult pr, Lot lot, int room, out List<GameObject> doors, out string why)
-        {
-            return CcPortalLock(sim, pr, lot, room, LanePlanClipCore.kAnyRoom, out doors, out why);
-        }
-
-        // privacyRoom: the one room of lot whose privacy situations are read (EA's PrivacySituation.OnPortalPathPlan locks
-        // only a portal into its owner's room), LanePlanClipCore.kAnyRoom = every room of the lot (tendclip), kNoRoom = none.
+        // rule refused a door (SimRoutingComponent.LockedDoorsDuringPlan) or when a privacy situation of privacyRoom holds
+        // for him (StandWaitLocked's rule); else kLaneEnd. doors = the doors into the place's room (any result: the engine's
+        // last candidates, or its first for a lane end). privacyRoom: the one room of lot whose privacy situations are read
+        // (EA's PrivacySituation.OnPortalPathPlan locks only a portal into its owner's room; TendClipCore.PrivacyRoom,
+        // LanePlanClipCore.PrivacyRoom), LanePlanClipCore.kAnyRoom = every room of the lot, kNoRoom = none.
         static int CcPortalLock(Sim sim, RoutePlanResult pr, Lot lot, int room, int privacyRoom, out List<GameObject> doors, out string why)
         {
             doors = new List<GameObject>();

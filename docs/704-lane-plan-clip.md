@@ -142,5 +142,5 @@ not read (native).
 **Rest of the jam.** 13 of 24 Collins standwaits at that door were MopPuddle Sims behind a MopPuddle holder, all on the same
 puddle. That is mopclaim's case (docs/686 §43). The all arms run `mopclaim` but not `mopclaimhh`, so household moppers
 pile up. In combo1211f the puddles were downstairs, so only 3 mop routes touched this door.
-Lead: tendclip has the same lot-wide privacy read (`CcPortalLock` without a room), not changed because it is proven in game.
+tendclip had the same lot-wide privacy read; fixed 12-11 with the same helper (docs/895 §2c).
 

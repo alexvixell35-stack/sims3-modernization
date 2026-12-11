@@ -151,6 +151,29 @@ and a locked door costs `1e6` through `Portal_IsLocked` whatever the cache holds
   footprints ignored after the entry plan failed; if that failure was an 18 at the rabbit hole's lane end it reads the
   same stale class (lead, not changed).
 
+### 2c. Privacy of the plant's room only (2026-12-11)
+
+**Bug (ours):** the 18 rule of §2a read the privacy situations of every room of the lot that a door touches
+(`CcPortalLock`, `kAnyRoom`). [verified, decompiled] `PrivacySituation.OnPortalPathPlan` returns at once unless
+`args.RoomTo` is its owner's room on its lot, so a bath in another room never locks a portal into the plant's room. A Sim
+bathing anywhere on the lot made every 18 of a plant route read as "kept, a lock holds for him" and skipped the clip. Same
+shape as laneplanclip's (docs/704 §7, mopjam `b9992e1d2`).
+
+**Fix** (inside `tendclip` / `tendcliphh`, no new switch): `TendClipCore.PrivacyRoom(plant.RoomId)` =
+`LanePlanClipCore.PrivacyRoom(goalKnown, sameLot, goalRoom)`, the one shared helper; only the plant's room is read (the plant
+route's valid rooms are that room only, `TcPlantRoute`). Room unknown: every room, as before. A bathroom in use on the way
+is answered by the replan itself: the planner asks EA's handler at every portal and portals are never ignored, so a way
+through it fails again and the route is kept. The 4-argument `CcPortalLock` overload (lot-wide) is gone; every caller
+names its room. Siblings checked: `SwlLockKind` (goal room, then the target Sim's room), `SwdClip` (goal room),
+`StandWaitLane` (the far room of the door), `HhPrivacyAgainst` (one named room), `SwlLot` (report only): all already one
+room. Self-check: `tools/selftest/tendskip` (`PrivacyChecks`, 4 hand mutants: lot-wide read, unknown as none, room 0
+dropped, unknown read nothing).
+
+Pre-mortem: a privacy room on the way that the replan does not see (a mod's handler that locks other portals): the replan
+still runs EA's whole handler list, so it fails and the route is kept; a few extra plans per case (at most 3 ignores, as
+§2b). Built from code, not run in game; forced repro not added (needs a bath in another room while a plant is boxed in:
+`clipr1210a` plus a bath job; listed as a lead for the next tendclip run).
+
 ## 3. Pre-mortem
 
 - The clip walk goes through an object the player placed on purpose to fence a plant off: possible by design (a fence of
