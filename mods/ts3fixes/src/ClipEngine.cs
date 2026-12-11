@@ -179,13 +179,6 @@ namespace Ts3Fixes
         // LanePlanClipCore.PrivacyRoom), LanePlanClipCore.kAnyRoom = every room of the lot, kNoRoom = none.
         static int CcPortalLock(Sim sim, RoutePlanResult pr, Lot lot, int room, int privacyRoom, out List<GameObject> doors, out string why)
         {
-            return CcPortalLock(sim, pr, lot, room, LanePlanClipCore.kAnyRoom, out doors, out why);
-        }
-
-        // privacyRoom: the one room of lot whose privacy situations are read (EA's PrivacySituation.OnPortalPathPlan locks
-        // only a portal into its owner's room), LanePlanClipCore.kAnyRoom = every room of the lot (tendclip), kNoRoom = none.
-        static int CcPortalLock(Sim sim, RoutePlanResult pr, Lot lot, int room, int privacyRoom, out List<GameObject> doors, out string why)
-        {
             doors = new List<GameObject>();
             why = "";
             if ((int)pr.mType != TendClipCore.kPortalLocked)
