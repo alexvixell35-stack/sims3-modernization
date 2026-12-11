@@ -37,12 +37,18 @@ namespace Ts3Fixes
 
         public partial class RouteBackoffHook
         {
-            // the leg's goal for the memo key: a radial-range leg that found no path has no original destination (Invalid):
-            // then the key is router + start alone (the leg always aims at the router's own houseboat slot)
+            // the leg's goal for the memo key: a leg with no original destination (Invalid) reads Origin here and is never
+            // recorded or answered (HouseboatLegMemoCore.GoalKnown)
             Vector3 HlmGoal()
             {
                 Vector3 g = GetApproximateOriginalDestination();
                 return g == Vector3.Invalid || float.IsNaN(g.x) || float.IsInfinity(g.x) ? Vector3.Origin : g;
+            }
+
+            // the planning mode of a leg HlmLegRoute took: part of the memo key
+            int HlmKind()
+            {
+                return GetOption2(Sims3.SimIFace.Route.RouteOption2.EnablePlanningAsBoat) ? HouseboatLegMemoCore.kBoatLeg : HouseboatLegMemoCore.kGangwayLeg;
             }
 
             // EnterHouseboatThroughBoat's leg options (the only EA PlanFromPoint that sets all three), or
@@ -101,7 +107,8 @@ namespace Ts3Fixes
                     if (!memo) return false;
                     Vector3 g = HlmGoal();
                     HouseboatLegMemoCore.Entry e;
-                    if (!sHlm.Hit(id, start.x, start.y, start.z, g.x, g.y, g.z, SimClock.CurrentTicks, out e)) return false;
+                    if (!HouseboatLegMemoCore.GoalKnown(g.x, g.y, g.z)) return false;  // HlmPost does not record it either
+                    if (!sHlm.Hit(id, start.x, start.y, start.z, g.x, g.y, g.z, SimClock.CurrentTicks, HlmKind(), out e)) return false;
                     c[1379]++;
                     c[1380] += e.Ms;
                     if (e.Cut)
@@ -185,9 +192,10 @@ namespace Ts3Fixes
                 try
                 {
                     Vector3 g = HlmGoal();
+                    if (!HouseboatLegMemoCore.GoalKnown(g.x, g.y, g.z)) { HlmLog("skip record " + ms + " ms, the leg has no goal"); return; }
                     long life = SimClock.ConvertToTicks(Instantiator.kHouseboatLegMemoHours, TimeUnit.Hours);
                     bool rc = d == HouseboatLegMemoCore.kRecordCut;
-                    sHlm.Record(leg, start.x, start.y, start.z, g.x, g.y, g.z, SimClock.CurrentTicks, life, ms, rc);
+                    sHlm.Record(leg, start.x, start.y, start.z, g.x, g.y, g.z, SimClock.CurrentTicks, life, ms, rc, HlmKind());
                     c[1378]++;
                     if (rc) c[6941]++;
                     Sim ls = HgrLegSim();
