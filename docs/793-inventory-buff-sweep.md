@@ -1,7 +1,7 @@
 # 793. Buffs EA holds paused for an inventory item: `inventorybuffsweep`
 
-2026-12-11, branch `fix/invbuff-1211` off `test/combo-1211`. Decompiled code (ilspycmd) + one player report. Built from
-code, default off, NOT RUN in game. Ledger §958. Counters 9400-9407 (`kCounterSlots` 9420).
+2026-12-11, branch `post/inventorybuffsweep-1211` off upstream/main (built on `fix/invbuff-1211`). Decompiled code (ilspycmd)
++ one player report. Default off; forced repro `invbuff1211` PASSED in game (§6). Ledger §958. Counters 9400-9407 (`kCounterSlots` 9420).
 
 ## 1. Report
 
@@ -143,7 +143,7 @@ there), [9403] out of scope (household Sim, hh off), [9404] errors, [9405] passe
   item stays), 22 hand mutants (4 for the Seeing Aces row), all killed.
 - Harness check `InvBuffSweepCheck` and repro `inventory-buff-sweep` (§6).
 
-## 6. Forced repro (held)
+## 6. Forced repro
 
 Repro `inventory-buff-sweep` (tools/harness/repros.json), job `invbuff1211` in spool-hold (package built with
 `--on kInventoryBuffSweep,kInventoryBuffSweepHh` so the alarm is armed; the repro flips both switches per arm). A
@@ -161,4 +161,7 @@ First run (2026-12-11, invbuff1211): HOLLOW in fact, scored FAIL. The check pick
 `IsNPC = !IsSelectable`) [verified, decompiled]: no Tiberium stayed, no buff was added (setup "pending add False,
 removed without the event False"). So NPCs hold Tiberium only through paths without the purge (`TryToAddTemporary`,
 travel import); the base switch matters little for this buff, the hh switch is the one for the report. Rerun with
-the household Sim: not yet run.
+the household Sim: PASS (2026-12-11, invbuff1211): off live arm STUCK (EA leaves the buff paused); on keep arm KEPT
+(nothing released while the Tiberium stays); on pending arm DROPPED; on live arm RELEASED (EA's `UnpauseBuff`; the later
+read still said RELEASED, which the repro allows at normal speed); errors 0. One earlier attempt was VOID (the game load
+ended before idle), not counted.

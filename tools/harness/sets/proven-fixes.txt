@@ -283,7 +283,7 @@
 #   objfailmemohh
 # flagwait / flagwaithh (docs/939 §5), default off, built from code, not yet run in game (hook check flagwait-check; self-check tools/selftest/kids):
 #   flagwaithh
-# inventorybuffsweep / inventorybuffsweephh (InvBuffSweep.cs, docs/793, 2026-12-11, fix/invbuff-1211), default off, built from code, not yet run in game: buffs EA holds paused for an inventory item (TiberiumNausea, DryingUp, CozyFire, Disgusted, Eggstatic, HereComesTheSun) and the running Seeing Aces of a store LuckyCoin released with EA's own call when the item is gone (self-check tools/selftest/invbuffsweep; held repro inventory-buff-sweep):
+# inventorybuffsweep / inventorybuffsweephh (InvBuffSweep.cs, docs/793, 2026-12-11, post/inventorybuffsweep-1211), default off, forced repro invbuff1211 PASSED (off STUCK; on KEPT / DROPPED / RELEASED), not yet proven ON for a release: buffs EA holds paused for an inventory item (TiberiumNausea, DryingUp, CozyFire, Disgusted, Eggstatic, HereComesTheSun) and the running Seeing Aces of a store LuckyCoin released with EA's own call when the item is gone (self-check tools/selftest/invbuffsweep; held repro inventory-buff-sweep):
 #   inventorybuffsweep inventorybuffsweephh
 # npcpop (post/npcpop-1204, docs/997), default off, built from code, not yet run in game: no-op DoorGen bumps skipped; SendSimHome null-Sim guard; role / instantiation churn census (log only):
 #   sendhomenullhh npcpopcensus
