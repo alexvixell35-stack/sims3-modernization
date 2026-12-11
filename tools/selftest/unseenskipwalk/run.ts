@@ -51,6 +51,24 @@ for (const f of ['ClipWait.cs', 'FridgeShare.cs', 'FireReach.cs', 'FireClip.cs',
   if (n !== (allow[f] ?? 0)) fail(`${f}: ${n} plain HhGraceMin()/HhGraceMs() uses, expected ${allow[f] ?? 0} (a waiter's grace must pass its Sim)`);
 }
 
+// the shipped tuning XML (tools/setup/build-fixes.ts): both switches False, the NPC grace 1, the shared grace 2.5
+const xmlProblem = (t: string): string | null =>
+  !t.includes('<kUnseenSkipWalk value="False" />') ? 'kUnseenSkipWalk must ship False'
+  : !t.includes('<kNpcClipGrace value="False" />') ? 'kNpcClipGrace must ship False'
+  : !t.includes('<kNpcClipGraceMinutes value="1" />') ? 'kNpcClipGraceMinutes must ship 1'
+  : !t.includes('<kClipGraceMinutes value="2.5" />') ? 'kClipGraceMinutes must stay 2.5' : null;
+const bf = readFileSync(join(ROOT, 'tools', 'setup', 'build-fixes.ts'), 'utf8');
+if (xmlProblem(bf)) fail('build-fixes.ts: ' + xmlProblem(bf));
+const xmlMutants: [string, string][] = [
+  ['<kUnseenSkipWalk value="False" />', '<kUnseenSkipWalk value="True" />'],
+  ['<kNpcClipGrace value="False" />', '<kNpcClipGrace value="True" />'],
+  ['<kNpcClipGraceMinutes value="1" />', '<kNpcClipGraceMinutes value="2.5" />'],
+  ['<kClipGraceMinutes value="2.5" />', '<kClipGraceMinutes value="1" />'],
+  ['    <kUnseenSkipWalk value="False" />\n', ''],
+];
+for (const [from, to] of xmlMutants) if (!bf.includes(from) || !xmlProblem(bf.replace(from, to))) fail('tuning XML mutant survived: ' + from + ' -> ' + to);
+console.log(`tuning XML mutations killed ${xmlMutants.length}/${xmlMutants.length}`);
+
 // hand mutants: each must turn the selftest red
 const texts: Record<string, string> = {}; for (const c of cores) texts[c] = rd(c);
 const mutants: [string, string, string, string][] = [
