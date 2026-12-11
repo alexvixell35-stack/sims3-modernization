@@ -872,7 +872,7 @@ namespace Ts3Fixes
         // lots / lots opened (under EA's target) / camera-lot samples / Sims on it / EA's target on it / directed visits / of them parked /
         // directed arrivals / on a lot still seen / no arrival (lot held) / would (measure) / refused: exempt / not plain / needs / Sim gap /
         // EA's score zero / EA's test / waiting for the parked pool / queue; lot gap / lot held / household Sims directed (must stay 0) /
-        // errors / NPC arrivals on seen venue lots / camera lot under target / dwell; 9227-9229 spare.
+        // errors / NPC arrivals on seen venue lots / camera lot under target / dwell / 9227 visit ended on the way (fix/lanedirfix-1211); 9228-9229 spare.
         // [6988-6999] unseenparkidle (UnseenParkIdle.cs, docs/897): parks started (searches not run at EA's time) / requests held / woken: timed /
         // Sim seen / lot seen / busy (a pushed interaction ran) / high-LOD or newly exempt / not parked: exempt / needs / sim-minutes held /
         // household Sims found parked (must stay 0) / errors or table restarts.
