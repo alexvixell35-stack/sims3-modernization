@@ -164,7 +164,8 @@ call is idempotent). Closed venue is checked on the current lot only, as EA. `Pr
 `preplancbgreet` is off; with it on, the destination is computed once and passed to the callback. Null checks come before
 use (`Follower`, `Target`, `SimDescription`, `LotCurrent`, world lot, invalid / origin goal). No cap, skip, throttle or
 teleport: the switch restores EA's own door rules for every Sim, household included, so no household exemption is needed.
-Mutants: `DoorBan` 12 of 12 killed by `tools/selftest/preplancb`.
+Mutants: `DoorBan` 12 of 12 killed by `tools/selftest/preplancb`. Gap found and fixed: `kPrePlanCallbackGreet` was missing from build-fixes.ts TUNING_XML (no `--on` proof
+package could be built; 988 of 997 tunables are listed there), now listed False.
 
 ## 6. Repro `route-aboutplan-order`
 
