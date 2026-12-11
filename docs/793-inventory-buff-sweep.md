@@ -1,7 +1,7 @@
 # 793. Buffs EA holds paused for an inventory item: `inventorybuffsweep`
 
 2026-12-11, branch `fix/invbuff-1211` off `test/combo-1211`. Decompiled code (ilspycmd) + one player report. Built from
-code, default off, NOT RUN in game. Ledger §958. Counters 9400-9406 (`kCounterSlots` 9420).
+code, default off, NOT RUN in game. Ledger §958. Counters 9400-9407 (`kCounterSlots` 9420).
 
 ## 1. Report
 
@@ -43,6 +43,52 @@ covered; `mods/` has no hit):
 The ref-counted rows (CozyFire, Disgusted) stay paused as long as one stale inventory source is in the buff's
 `mBuffCountList`; travel gives imported objects new ids, so an old id can outlive its item.
 
+## 2b. Wider sweep: any state set on an inventory add and undone only by the remove (2026-12-11)
+
+Four more rules, run over all of `game-copy/decompiled` (ast-grep, `--no-ignore vcs --no-ignore parent`) and `mods/`:
+
+- `tools/static/inventory-held-state-add.astgrep.yml` (shape A): Sim state set from an inventory-add, pick-up, carry or
+  hold path: plain and paused buffs, traits, motive / decay / skill modifiers, walk styles, solo interactions,
+  conversation topics, alarms, broadcasters, VFX, situations, listeners, map tags; plus every field assigned in an add
+  handler (`held-flag-set-on-add`). Decompiled: 67 hits (8 calls, 0 broadcasters, 59 fields); `mods/`: 1 (a method named
+  `OwNoticeHold`, not an inventory path).
+- `tools/static/inventory-held-state-undo.astgrep.yml` (shape B): the matching undo inside a remove / put-down / drop
+  handler. Decompiled: 18; `mods/`: 9 (our own cleanup methods named `Drop*` / `*Unparent*`, not inventory paths).
+- `tools/static/inventory-containstype-release.astgrep.yml` (shape C): a remove handler that decides with
+  `ContainsType(typeof(T))`, and a remove override that undoes Sim state only when `!bFromDispose`. Decompiled: 5 + 1.
+- `tools/static/inventory-silent-drop.astgrep.yml` (shape D): where `Inventory` drops a stack entry without
+  `RemoveInternal` (no `UpdateBuffCounters(-1)`, no remove event). Decompiled: 6; only `RemoveDeadItems` drops live
+  entries silently (dead objects and, on every load, any `AttractionGift`, which has no add handler state). The others
+  (`DestroyItems`, `ValidateInventory`, `AddInternal`'s NPC purge) destroy the object, whose `Dispose` fires the event.
+
+Every hit was read (decompiled). Carried in hands (`CarrySystem`) and travel: no Sim state is set on pick-up / put-down
+outside an interaction (postures and walk styles are undone by the interaction's own cleanup), and travel strips no
+item from the inventory; both matter only through the rows already in the table (the sweep looks in the hands, and
+per-source rows survive new object ids).
+
+| Site (decompiled) | State | Reachable | Player-visible | Saved | Covered / why not |
+|---|---|---|---|---|---|
+| `Tiberium.OnAddToIventory` | TiberiumNausea, paused | yes (§2) | moodlet | yes | row TiberiumNausea |
+| `Inventory.UpdateBuffCounters` | DryingUp, CozyFire, Disgusted (TrashPile, food) | yes | moodlet | yes | rows DryingUp, CozyFire, Disgusted/* |
+| `ChickenCoopClassic.GoldenEgg`, `PvZSunFlower.PvZSun` add events | Eggstatic, HereComesTheSun, paused | yes (store) | moodlet | yes | rows Eggstatic, HereComesTheSun |
+| `WishingWell.LuckyCoin.OnAddToInventoryEvent` (store) | Seeing Aces (`kGuidSeeingAcesStore` ...518), plain `AddElement`, RUNNING; only `OnRemoveFromInventoryEvent` removes it (no coin left) | yes: the well's wealth wish gives the coin (`GiveLuckyCoin`); same missed paths as Tiberium (`RemoveDeadItems`, travel) | moodlet | yes (buffs persist) | **new row SeeingAces** (`kModeHeldRemove`): EA's `RemoveElement(guid)` when no coin is carried, live (paused or not) or pending. Only the coin uses that guid (no other writer in the decompiled code), so no other origin can be hit. Its timeout is in store tuning we do not have; with a finite one EA would end it anyway, so the row only matters when it does not |
+| `SketchBook.OnAddToInventory` | conversation topic "SketchBook" (`ActiveTopic.AddToSim`); the remove override undoes it only when `!bFromDispose` and no sketchbook is left | yes, also without a missed event: destroying a sketchbook inside the inventory (dispose path) skips the undo | no: the sketchbook socials test the inventory for an `ISketchBook` (`SocialTest` / `SocialCallback`), so a stale topic offers nothing | yes (`SocialComponent` persists its topics) | not covered: no visible effect; EA's `RemoveTopicFromSim` would be safe, a lead if a topic ever shows |
+| `MapToTheStars` add / remove | celebrity map tags (`MapTagManager.mCelebrityMapTags`), cleared on remove | only through `RemoveDeadItems` (load fix-up, before any tag exists); `Dispose` also clears them | yes (map view) | no (`[Persistable(false)]`) | not covered: not reachable as a lasting state |
+| `Megaphone.LocalOnAddToInventoryEvent` | solo interaction `MegaphoneInteractionProxy` added, never removed (by EA either) | yes | no: its tests require `ContainsType(IMegaphone)` | not checked | not covered: gated, not a stuck state |
+| `Camera` / `PhoneSmart` add / remove -> `OpportunityManager.CameraAdded/RemovedFromInventory` | opportunity callback on the camera's own inventory | only for a dead camera | no | no (delegate) | not covered: the object holding it is gone |
+| `Camera`, `PhoneSmart`, `HoloDisc`, `ArcadeClawMachine`, `SeedSpawnerRarity` | skill added (`SkillManager.AddElement`) | yes | yes | yes | not the shape: a learned skill is meant to stay |
+| `UniqueObject`, `SleepingBag`, `RelicItemComponent`, key fragments, fairy dust, festival tickets, loot, candy, soda | claim / ownership, relic stats, `EventTracker.SendEvent` | yes | yes | yes | not the shape: permanent by design (ownership, collections, wish / opportunity progress) |
+| `VoodooDoll` remove | queued interactions of the owner and bound Sim removed | yes | briefly | no (queues) | not covered: not saved, a reset clears it |
+| `Cane`, `Jetpack`, `Backpack`, `Hoverboard` | `Using*` flag on the object | - | - | - | not the shape: cleared on add and on remove |
+| `HauntedGnome`, `GenericPerformanceObject`, `MagicGnomeElvis`, `SculptureWithEffects`, `FairyGold`, Life / Vampire fruit, kelp, potions, salt lick, `Widget`, `TimePortal` | object alarm / broadcaster / music / VFX that runs while the object is OUT of an inventory | missed remove only for a dead object | - | - | not the shape (object state, inverse direction) |
+| `CollectionHelperItemComponent` | HUD search type of the selected Sim | yes | HUD highlight | no | not covered: UI state, reset on reselect / load |
+| `MinorPet` / `Terrarium` / fish item components | `CatHuntingComponent.IsUnconscious` of the item | - | - | - | not the shape (object state) |
+| `VomitPile` clean-up, `AncientCoinPile` | Disgusted from cleaning (timed); an alarm that removes the coin itself | - | - | - | not the shape (matched by method name) |
+| `ItemComponent.AddInteractionsToCommodityInteractionMap` | the inventory's own commodity map | - | no | no (new map each load) | not covered |
+
+ContainsType (shape C): Tiberium (the add test is narrower than the type: covered by the row's cut-only predicate, §2
+case 4); GoldenEgg, LuckyCoin, PvZSun and SketchBook test the same type they add for, so no mismatch there.
+
 ## 3. Fix `inventorybuffsweep` / `inventorybuffsweephh`
 
 `InvBuffSweep.cs` (rules in `InvBuffSweepCore.cs`). No swap. When `inventorybuffsweep` is on at load (`ApplyTuned`), each
@@ -59,12 +105,15 @@ Each pass, for each instantiated Sim (`LotManager.Actors`) and each table row:
   is released with EA's call (`RemoveElement(guid, id, true)` / `UnpauseBuff(guid, id, true)`), unless an item of the
   row's type is carried under an id that is not among the buff's sources (it may hold the same source after travel).
   EA's own code then re-adds the buff from the remaining sources.
+- Held-running row (Seeing Aces, §2b): EA adds it running, so the buff counts whether its timeout is paused or not; with
+  no `WishingWell.LuckyCoin` carried the pass calls `RemoveElement(guid)` (live or pending), as the coin's remove handler
+  does.
 - Scope: `inventorybuffsweep` acts on NPCs; household and selected Sims (`IsPlayerSim`) only with `inventorybuffsweephh`,
   which does nothing without the base. The player-reported case is a household Sim: it needs both.
 
 Counters: [9400] unpaused, [9401] dropped (pending add dropped, buff or source removed), [9402] kept (item still
-there), [9403] out of scope (household Sim, hh off), [9404] errors, [9405] passes, [9406] log lines (50 a session).
-9407-9419 spare. Log `inventorybuffsweep: ...` (no names).
+there), [9403] out of scope (household Sim, hh off), [9404] errors, [9405] passes, [9406] log lines (50 a session),
+[9407] removed a live running buff held by an item (Seeing Aces; its pending add counts in 9401). 9408-9419 spare. Log `inventorybuffsweep: ...` (no names).
 
 ## 4. Pre-mortem
 
@@ -89,9 +138,9 @@ there), [9403] out of scope (household Sim, hh off), [9404] errors, [9405] passe
 
 ## 5. Checks
 
-- `tools/selftest/invbuffsweep` (`node tools/selftest/invbuffsweep/run.ts`): 32 checks, including an hourly model of a
-  missed remove event (EA keeps it for 200 h, the sweep ends it within hours, never while the item stays), 18 hand
-  mutants, all killed.
+- `tools/selftest/invbuffsweep` (`node tools/selftest/invbuffsweep/run.ts`): 42 checks, including hourly models of a
+  missed remove event (Tiberium and Seeing Aces: EA keeps it for 200 h, the sweep ends it within hours, never while the
+  item stays), 22 hand mutants (4 for the Seeing Aces row), all killed.
 - Harness check `InvBuffSweepCheck` and repro `inventory-buff-sweep` (§6).
 
 ## 6. Forced repro (held)

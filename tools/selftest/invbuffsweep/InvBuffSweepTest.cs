@@ -8,7 +8,7 @@ static class InvBuffSweepTest
     static int sFails, sChecks;
     static void Check(bool ok, string what) { sChecks++; if (!ok) { sFails++; Console.WriteLine("FAIL " + what); } }
     const int L = InvBuffSweepCore.kModeLatch, U = InvBuffSweepCore.kModeUnpause, R = InvBuffSweepCore.kModeRemove,
-              SU = InvBuffSweepCore.kModeSrcUnpause, SR = InvBuffSweepCore.kModeSrcRemove;
+              SU = InvBuffSweepCore.kModeSrcUnpause, SR = InvBuffSweepCore.kModeSrcRemove, H = InvBuffSweepCore.kModeHeldRemove;
     const int N = InvBuffSweepCore.kNone, UP = InvBuffSweepCore.kUnpause, DR = InvBuffSweepCore.kDrop, K = InvBuffSweepCore.kKeep;
 
     // Model of a Tiberium-held buff over sim hours: added paused at hour 0, item leaves at hour 2 with or without EA's
@@ -27,6 +27,19 @@ static class InvBuffSweepTest
                 if (d == DR) live = false;
             }
             if (live && !paused && --left < 0) return h;
+            if (!live) return h;
+        }
+        return -1;
+    }
+
+    // Seeing Aces model: added running at hour 0 (no timeout in this model), the coin leaves at hour 3 without EA's event.
+    static int SeeingAces(bool coinStays, bool sweep)
+    {
+        bool live = true;
+        for (int h = 0; h < 200; h++)
+        {
+            bool present = h < 3 || coinStays;
+            if (sweep && InvBuffSweepCore.Decide(H, live, live, false, false, present, false) == DR) live = false;
             if (!live) return h;
         }
         return -1;
@@ -55,6 +68,20 @@ static class InvBuffSweepTest
         Check(InvBuffSweepCore.Decide(R, true, true, true, false, false, true) == K, "remove row: a near sunflower keeps it");
         Check(InvBuffSweepCore.Decide(R, true, true, true, false, true, false) == K, "remove row: item there keeps it");
         Check(InvBuffSweepCore.Decide(SU, true, true, true, false, false, false) == N, "per-source mode not decided whole");
+
+        // Seeing Aces (store LuckyCoin): EA adds it RUNNING on the add event; its remove event takes it off when no coin is left.
+        Check(InvBuffSweepCore.Decide(H, true, true, false, false, false, false) == DR, "held-running row live, no coin: RemoveElement");
+        Check(InvBuffSweepCore.Decide(H, true, true, true, false, false, false) == DR, "held-running row live paused, no coin: RemoveElement");
+        Check(InvBuffSweepCore.Decide(H, false, false, false, true, false, false) == DR, "held-running row pending, no coin: RemoveElement");
+        Check(InvBuffSweepCore.Decide(H, true, true, false, false, true, false) == K, "held-running row, coin there: keep");
+        Check(InvBuffSweepCore.Decide(H, false, false, false, true, true, false) == K, "held-running row pending, coin there: keep");
+        Check(InvBuffSweepCore.Decide(H, true, false, false, false, false, false) == N, "held-running row other origin: nothing");
+        Check(InvBuffSweepCore.Decide(H, false, false, false, false, false, false) == N, "held-running row no buff: nothing");
+        Check(InvBuffSweepCore.HoldsLive(H, false) && !InvBuffSweepCore.HoldsLive(L, false) && !InvBuffSweepCore.HoldsLive(R, false)
+            && InvBuffSweepCore.HoldsLive(R, true), "HoldsLive: running buffs only for the held-running row");
+        Check(InvBuffSweepCore.DecideSource(H, true, true, false, false) == N, "held-running mode not decided per source");
+        Check(SeeingAces(false, false) == -1 && SeeingAces(false, true) >= 3 && SeeingAces(false, true) < 6 && SeeingAces(true, true) == -1,
+            "model: a missed coin remove keeps Seeing Aces for good; the sweep ends it within hours, never while a coin stays");
 
         Check(InvBuffSweepCore.DecideSource(SU, true, true, false, false) == UP, "source gone: UnpauseBuff(id)");
         Check(InvBuffSweepCore.DecideSource(SR, true, true, false, false) == DR, "CozyFire source gone: RemoveElement(id)");
