@@ -141,20 +141,28 @@ namespace Ts3Fixes
         }
 
         // docs/686 §7a: a DestinationPortalLocked that no script callback answered comes [verified bytes] from the goal step's
-        // portal edge cost, whose lane endpoint cell test (0x6338A0) queries the quadtree cell class with an empty ignore list
-        // and no routing Sim: [inferred] a Sim standing on a lane end, the routing Sim itself included, closes that portal.
-        // Names the nearest portal within 2 m of p and, for each lane end (up to 4 lanes), the Sims within 0.5 m of it.
-        static void RclLaneEnds(StringBuilder b, Sim sim, Vector3 p)
+        // portal edge cost, whose lane endpoint cell test (0x6338A0) fails on another Sim's (or a dynamic object's) footprint on a
+        // lane end; the routing Sim's own footprint is skipped [verified bytes, second recheck]. The nearest portal within 2 m of p.
+        static GameObject RclNearestPortal(Vector3 p, out float dist)
         {
-            if (p == Vector3.Invalid) { b.Append(" none"); return; }
             GameObject best = null;
-            float bestD = float.MaxValue;
+            dist = float.MaxValue;
+            if (p == Vector3.Invalid) return null;
             foreach (GameObject o in Sims3.Gameplay.Queries.GetObjects<GameObject>(p, 2f))
             {
                 if (o == null || o is Sim || o.HasBeenDestroyed || o.PortalComponent == null) continue;
                 float d = (o.Position - p).Length();
-                if (d < bestD) { bestD = d; best = o; }
+                if (d < dist) { dist = d; best = o; }
             }
+            return best;
+        }
+
+        // Names that portal and, for each lane end (up to 4 lanes), the Sims within 0.5 m of it ("self" = the routing Sim).
+        static void RclLaneEnds(StringBuilder b, Sim sim, Vector3 p)
+        {
+            if (p == Vector3.Invalid) { b.Append(" none"); return; }
+            float bestD;
+            GameObject best = RclNearestPortal(p, out bestD);
             if (best == null) { b.Append(" none within 2 m"); return; }
             PortalComponent pc = best.PortalComponent;
             b.Append(' ').Append(best.GetType().Name).Append(" 0x").Append(best.ObjectId.Value.ToString("X")).Append(' ').Append(bestD.ToString("0.0")).Append(" m:");
@@ -164,6 +172,30 @@ namespace Ts3Fixes
                 Slot[] ss = pc.GetSlotsForLaneIndex(i);
                 if (ss == null || ss.Length == 0) continue;
                 b.Append(" L").Append(i).Append('=').Append(RclSimsAt(best, ss[0], sim)).Append('/').Append(RclSimsAt(best, ss[ss.Length - 1], sim));
+            }
+        }
+
+        // The other Sims (full names, routing Sim left out) standing within 0.5 m of a lane end of the nearest portal to the
+        // Sim and of the nearest portal to the goal: the live holders of a lock no callback answered. Adds to names (no repeats);
+        // portal = the first portal that has one.
+        static void RclLaneOthers(Sim sim, Vector3 p, List<string> names, ref string portal)
+        {
+            float d;
+            GameObject best = RclNearestPortal(p, out d);
+            if (best == null) return;
+            PortalComponent pc = best.PortalComponent;
+            uint lanes = pc.GetNumLanes();
+            for (uint i = 0; i < lanes && i < 4; i++)
+            {
+                Slot[] ss = pc.GetSlotsForLaneIndex(i);
+                if (ss == null || ss.Length == 0) continue;
+                for (int e = 0; e < 2; e++)
+                    foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>(best.GetPositionOfSlot(ss[e == 0 ? 0 : ss.Length - 1]), 0.5f))
+                    {
+                        if (s == null || s == sim || s.HasBeenDestroyed || names.Contains(s.FullName)) continue;
+                        names.Add(s.FullName);
+                        if (portal == null) portal = best.GetType().Name + " 0x" + best.ObjectId.Value.ToString("X");
+                    }
             }
         }
 

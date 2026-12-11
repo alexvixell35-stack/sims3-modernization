@@ -133,6 +133,14 @@ namespace Ts3Fixes
         }
         const int kRcpWaitLeadMs = 2000;
 
+        // Pure: no script callback answered "locked" for this Sim since its wait began (no record, or the record's last locked
+        // answer is older than the wait). The planner's DestinationPortalLocked then came from its own portal edge cost (docs/686
+        // §7a: a lane end that fails the cell test), not from a door rule, a privacy situation or a mod's handler.
+        internal static bool RcpNoAnswerInWait(RcpLast r, int waitStart)
+        {
+            return r == null || r.Bits == -1 || unchecked(r.Last - waitStart) < 0;
+        }
+
         // each handler of the lot alone, on fresh args: kRcpPrivacy when a privacy situation locks, kRcpOther for any other
         // handler or the engine's initial lock. who = the first privacy situation that locks. b (may be null) gets the answers.
         static int RcpClassify(Lot lot, Sim sim, GameObject portal, int roomFrom, int roomTo, bool initialLocked, StringBuilder b, out string who)
