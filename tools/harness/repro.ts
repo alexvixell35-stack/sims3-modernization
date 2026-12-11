@@ -16,8 +16,7 @@ import { mayBeStuck } from './stuck-rule.ts';
 import { logTail, stallGuard, watchGame } from './game-alive.ts';
 import { BIN, GAME_EXE } from './game-exe.ts';
 import { cloudedSweep, type Deps as SweepDeps } from './clouded-sweep.ts';
-import { recloudAll } from './recloud-all.ts';
-import { COMBASE_KEPT, rewindExeState, rewindReady, rewindSession, SETTLE_S, stepRange } from './queue-rewind.ts';
+import { COMBASE_KEPT, rewindExeState, rewindReady, rewindSession, SETTLE_S } from './queue-rewind.ts';
 import { pidOf } from './rewind-smoke.ts';
 import { readSwitches } from './session-reuse.ts';
 import { mustMatchFail } from './fixes-require.ts';
@@ -171,12 +170,8 @@ const bad = async (s: any, i: number, msg: string): Promise<boolean> => { // tru
   console.log(`${stamp()} SOFT FAIL step ${i} ${s.cmd}: ${msg.slice(0, 900)}`);
   return true;
 };
-// --steps a:b (docs/270 §42): only steps a..b-1; queue.ts menu-prefix rewind groups run 0:cut (the shared prefix, then the snapshot)
-// and cut: (the job's own steps, after the prefix or a rewind). A rewound game's agent forgot later dialog_expect calls: replay them
-const [stepFrom, stepTo] = stepRange(process.argv.includes('--steps') ? process.argv[process.argv.indexOf('--steps') + 1] : undefined, (r.steps ?? []).length);
-for (const s of stepFrom ? (r.steps as any[]).slice(0, stepFrom).filter(x => x.cmd === 'dialog_expect') : []) { const x = await ag(s.cmd, s.args); console.log(`${stamp()} replay ${s.cmd}: ${x.ok ? 'ok' : 'ERROR ' + x.error}`); }
-let prev: any = null, stepNo = stepFrom - 1;
-for (const s of (r.steps ?? []).slice(stepFrom, stepTo)) {
+let prev: any = null, stepNo = -1;
+for (const s of r.steps ?? []) {
   stepNo++;
   // "probe": "<ts3probe path?query>" instead of cmd: one probe call (e.g. squeeze?targetMB=300, Atlas docs/040 §8); an error reply fails
   if (s.probe) {
@@ -194,8 +189,6 @@ for (const s of (r.steps ?? []).slice(stepFrom, stepTo)) {
   const res0 = s.cmd === 'clouded_sweep'
     ? await cloudedSweep({ ...(args ?? {}), resume: process.argv.includes('--sweep-resume') || args?.resume }, { ...sweepDeps(args ?? {}), ag, out: l => console.log(`${stamp()} ${l}`), sleep, now: Date.now, logSince: from => logTail(1 << 22, from),
       logEnd: () => { try { return statSync(join(BIN, 'ts3native.log')).size; } catch { return 0; } } })
-    : s.cmd === 'recloud_all' // docs/270 §43: re-cloud every eligible lot (snapshot S2), one managed op at a time
-    ? await recloudAll(args ?? {}, { ag, sleep, now: Date.now, out: l => console.log(`${stamp()} ${l}`) })
     : s.cmd === 'delete_scratch'
     ? (() => { try { return { ok: true, result: deleteScratch(process.env.TS3_USER ?? join(homedir(), 'Documents', 'Electronic Arts', 'The Sims 3'), args ?? {}) }; } catch (e) { return { ok: false, error: String(e) }; } })()
     : await ag(s.cmd, args);
@@ -246,12 +239,6 @@ for (const s of (r.steps ?? []).slice(stepFrom, stepTo)) {
   await mem(`after ${s.cmd}`);
 }
 
-if (stepTo < (r.steps ?? []).length) { // a prefix run: no watch, no verdict line; soft failures fail it (the snapshot needs a clean prefix)
-  await alive.check();
-  if (softFails.length) await fail(`${stamp()} FAIL: prefix steps ${stepFrom}-${stepTo - 1}: soft failures: ${softFails.join(' | ').slice(0, 1500)}`);
-  console.log(`${stamp()} ${r.id}: prefix steps ${stepFrom}-${stepTo - 1} done`);
-  process.exit(0);
-}
 const w = r.watch ?? { kind: 'none' }, t0 = Date.now(); // no watch: a steps-only repro (e.g. making a base save)
 let verdict = w.kind === 'none' ? 'PASS: steps done (no watch)' : '';
 if (w.kind === 'counter') {

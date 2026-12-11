@@ -6,12 +6,6 @@
         "hooks": [
           { "type": "command", "command": "node \"$(git -C \"$CLAUDE_PROJECT_DIR\" rev-parse --path-format=absolute --git-common-dir)/../.claude/hooks/orchestrator-guard.ts\"", "timeout": 10 }
         ]
-      },
-      {
-        "matcher": "AskUserQuestion",
-        "hooks": [
-          { "type": "command", "command": "node \"$(git -C \"$CLAUDE_PROJECT_DIR\" rev-parse --path-format=absolute --git-common-dir)/../.claude/hooks/night-ask-guard.ts\"", "timeout": 30 }
-        ]
       }
     ]
   }

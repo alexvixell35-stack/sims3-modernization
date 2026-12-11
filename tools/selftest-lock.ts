@@ -23,7 +23,7 @@ export function sharedDir(root: string): string {
 
 const readLock = (f: string): LockInfo | undefined => { try { return JSON.parse(readFileSync(f, 'utf8')); } catch { return undefined; } };
 
-export type AcquireOpts = { file: string; worktree: string; timeoutMs: number; pollMs?: number; notifyMs?: number; maxAgeMs?: number; alive?: (pid: number) => boolean; log?: (s: string) => void; pid?: number };
+export type AcquireOpts = { file: string; worktree: string; timeoutMs: number; pollMs?: number; notifyMs?: number; alive?: (pid: number) => boolean; log?: (s: string) => void; pid?: number };
 // Returns a release function; throws on timeout.
 export async function acquireLock(o: AcquireOpts): Promise<() => void> {
   const alive = o.alive ?? pidAlive, log = o.log ?? console.log, poll = o.pollMs ?? 1000, notify = o.notifyMs ?? 60_000, pid = o.pid ?? process.pid;
@@ -37,17 +37,15 @@ export async function acquireLock(o: AcquireOpts): Promise<() => void> {
     } catch (e: any) { if (e.code !== 'EEXIST') throw e; }
     const h = readLock(o.file);
     // unreadable lock = another process mid-write: treat as held for now, unless the file is old
-    // a live pid older than maxAge (default 2 h; a full run is ~15 min) is a recycled pid or a hung holder: not a real run
-    const age = h ? Date.now() - Date.parse(h.start) : 0;
-    const stale = h ? (!alive(h.pid) || age > (o.maxAgeMs ?? 7_200_000)) : (existsSync(o.file) && Date.now() - statSync(o.file).mtimeMs > 10_000);
+    const stale = h ? !alive(h.pid) : (existsSync(o.file) && Date.now() - statSync(o.file).mtimeMs > 10_000);
     if (stale) {
       // rename is atomic: of several takeovers only one moves the stale file
       const side = `${o.file}.stale.${pid}.${Date.now()}`;
-      try { if (JSON.stringify(readLock(o.file)) === JSON.stringify(h)) { renameSync(o.file, side); rmSync(side, { force: true }); log(`selftest lock: took over stale lock of pid ${h?.pid} (${h?.worktree}, started ${h?.start})`); } } catch { /* lost the race */ }
+      try { if (JSON.stringify(readLock(o.file)) === JSON.stringify(h)) { renameSync(o.file, side); rmSync(side, { force: true }); log(`selftest lock: took over stale lock of pid ${h?.pid} (${h?.worktree})`); } } catch { /* lost the race */ }
       continue;
     }
     if (Date.now() - t0 >= o.timeoutMs) throw new Error(`selftest lock timeout after ${Math.round(o.timeoutMs / 1000)} s (held by ${h?.worktree} pid ${h?.pid} since ${h?.start})`);
-    if (Date.now() - lastNote >= notify) { log(`waiting for selftest lock held by ${h?.worktree ?? '?'} since ${h?.start ?? '?'} (pid ${h?.pid ?? '?'})`); lastNote = Date.now(); }
+    if (Date.now() - lastNote >= notify) { log(`waiting for selftest lock held by ${h?.worktree ?? '?'} since ${h?.start ?? '?'}`); lastNote = Date.now(); }
     await sleep(poll);
   }
 }
@@ -105,12 +103,6 @@ function selfCheck() {
     // release of a lock we no longer own does nothing
     const relC = rel2; rmSync(f); writeFileSync(f, JSON.stringify({ pid: 5, worktree: 'x', start: 't' })); relC();
     ok(readLock(f)?.pid === 5, 'release only own lock');
-    // live pid but lock older than maxAge: taken over (recycled pid)
-    writeFileSync(f, JSON.stringify({ pid: 7, worktree: 'old', start: new Date(Date.now() - 3 * 3600_000).toISOString() }));
-    const logs0: string[] = [];
-    const relOld = await acquireLock({ file: f, worktree: 'g', timeoutMs: 1000, pollMs: 20, pid: 999994, alive: () => true, log: s => logs0.push(s) });
-    ok(readLock(f)?.pid === 999994 && /took over stale lock of pid 7/.test(logs0[0]), 'old live-pid lock taken over');
-    relOld(); writeFileSync(f, JSON.stringify({ pid: 5, worktree: 'x', start: new Date().toISOString() }));
     // stale takeover (dead pid), and unreadable fresh file is not stale
     const logs: string[] = [];
     const rel3 = await acquireLock({ file: f, worktree: 'd', timeoutMs: 1000, pollMs: 20, pid: 999993, alive: pid => pid !== 5, log: s => logs.push(s) });

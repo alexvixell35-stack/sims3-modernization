@@ -1,321 +1,5 @@
 [
   {
-    "id": "rewind-s1-smoke-sv",
-    "bug": "docs/270 §43 two-level snapshots: S1 = Sunset Valley first-visit load after Play (no skip list, born clouds no lot)",
-    "fix": "harness only (queue.ts rewindAt S1)",
-    "save": "menu",
-    "note": "S1 smoke: the SV prefix of every clouded repro (steps 0-3 equal to clouded-born-sv), then the first-visit read-back (left 0 = born clouded no lot) before and after 10 s of play",
-    "expect": "status left 0 marks > 0 twice",
-    "steps": [
-      {
-        "cmd": "game_state",
-        "until": {
-          "cmd": "auto_dialog",
-          "args": {
-            "accept": true
-          },
-          "all": [
-            {
-              "path": "title"
-            }
-          ],
-          "everyS": 2,
-          "maxS": 330
-        },
-        "note": "accept Mod Scripts Found at the main menu"
-      },
-      {
-        "cmd": "dialog_expect",
-        "args": {
-          "seconds": 1800,
-          "accept_all": true,
-          "all_seconds": 1800
-        },
-        "note": "the autopilot accepts new-game dialogs"
-      },
-      {
-        "cmd": "load_world",
-        "timeoutS": 900,
-        "args": {
-          "file": "Sunset Valley.world",
-          "state": "PlayFlow"
-        },
-        "waitS": 10,
-        "until": {
-          "cmd": "picker_state",
-          "all": [
-            {
-              "path": "controller",
-              "equals": true
-            },
-            {
-              "path": "model_ready",
-              "equals": true
-            }
-          ],
-          "everyS": 10,
-          "maxS": 900
-        },
-        "note": "new game 1 (first visit): every lot loads, cloudedborn writes the skip list (mark)"
-      },
-      {
-        "cmd": "picker_play",
-        "args": {},
-        "until": {
-          "cmd": "picker_state",
-          "all": [
-            {
-              "path": "live",
-              "equals": true
-            },
-            {
-              "path": "target_active",
-              "equals": true
-            }
-          ],
-          "everyS": 5,
-          "maxS": 300
-        },
-        "note": "Play on the first family (the player new-game path: family picker, not live mode without a household)"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.CloudedBornCheck",
-          "args": [
-            "status"
-          ]
-        },
-        "note": "S1 read-back: first visit, born clouded no lot (left 0), the mark wrote rows",
-        "mustMatch": "cloudedborn: status left 0 marks [1-9]"
-      },
-      {
-        "cmd": "set_speed",
-        "args": {
-          "speed": "normal"
-        },
-        "waitS": 10
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.CloudedBornCheck",
-          "args": [
-            "status"
-          ]
-        },
-        "note": "still left 0 after play (the rewind put the same state back)",
-        "mustMatch": "cloudedborn: status left 0 marks [1-9]"
-      }
-    ]
-  },
-  {
-    "id": "rewind-s2-smoke-sv",
-    "regexCases": {
-      "^recloud_all: out [1-9][0-9]* lots": {
-        "match": [
-          "recloud_all: out 14 lots, refused 0, stop: recloud: REFUSED no lot RecloudDecide accepts"
-        ],
-        "noMatch": [
-          "recloud_all: out 0 lots, refused 0, stop: recloud: REFUSED no lot RecloudDecide accepts"
-        ]
-      },
-      "recloud: in asked [1-9][0-9]* started [1-9]": {
-        "match": [
-          "recloud: in asked 14 started 14 "
-        ],
-        "noMatch": [
-          "recloud: in asked 0 started 0 "
-        ]
-      }
-    },
-    "bug": "docs/270 §43 two-level snapshots: S2 = S1 + every eligible lot re-clouded at runtime",
-    "fix": "harness only (queue.ts rewindAt S2, repro step recloud_all)",
-    "save": "menu",
-    "note": "S2 smoke: SV prefix (S1), then re-cloud every lot RecloudDecide accepts (recloud_all), the S2 point; own steps page the re-clouded lots back in (uncloud from a clouded state)",
-    "expect": "recloud_all out > 0 lots; recloud-in started > 0; nothing pending",
-    "steps": [
-      {
-        "cmd": "game_state",
-        "until": {
-          "cmd": "auto_dialog",
-          "args": {
-            "accept": true
-          },
-          "all": [
-            {
-              "path": "title"
-            }
-          ],
-          "everyS": 2,
-          "maxS": 330
-        },
-        "note": "accept Mod Scripts Found at the main menu"
-      },
-      {
-        "cmd": "dialog_expect",
-        "args": {
-          "seconds": 1800,
-          "accept_all": true,
-          "all_seconds": 1800
-        },
-        "note": "the autopilot accepts new-game dialogs"
-      },
-      {
-        "cmd": "load_world",
-        "timeoutS": 900,
-        "args": {
-          "file": "Sunset Valley.world",
-          "state": "PlayFlow"
-        },
-        "waitS": 10,
-        "until": {
-          "cmd": "picker_state",
-          "all": [
-            {
-              "path": "controller",
-              "equals": true
-            },
-            {
-              "path": "model_ready",
-              "equals": true
-            }
-          ],
-          "everyS": 10,
-          "maxS": 900
-        },
-        "note": "new game 1 (first visit): every lot loads, cloudedborn writes the skip list (mark)"
-      },
-      {
-        "cmd": "picker_play",
-        "args": {},
-        "until": {
-          "cmd": "picker_state",
-          "all": [
-            {
-              "path": "live",
-              "equals": true
-            },
-            {
-              "path": "target_active",
-              "equals": true
-            }
-          ],
-          "everyS": 5,
-          "maxS": 300
-        },
-        "note": "Play on the first family (the player new-game path: family picker, not live mode without a household)"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.CloudedBornCheck",
-          "args": [
-            "status"
-          ]
-        },
-        "note": "S1 read-back (left 0)",
-        "mustMatch": "cloudedborn: status left 0 marks [1-9]"
-      },
-      {
-        "cmd": "set_speed",
-        "args": {
-          "speed": "normal"
-        },
-        "waitS": 10
-      },
-      {
-        "cmd": "recloud_all",
-        "args": {
-          "max": 400,
-          "lotS": 90
-        },
-        "mustMatch": "^recloud_all: out [1-9][0-9]* lots",
-        "note": "one recloud op per lot until RecloudDecide accepts none"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.RecloudPending"
-        },
-        "until": {
-          "cmd": "reflect_call",
-          "args": {
-            "path": "Ts3Fixes.Fixes.RecloudPending"
-          },
-          "all": [
-            {
-              "path": "",
-              "equals": 0
-            }
-          ],
-          "everyS": 5,
-          "maxS": 600
-        }
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.CloudedBornCheck",
-          "args": [
-            "status"
-          ]
-        },
-        "mustMatch": "cloudedborn: status left [0-9]+ marks [1-9]",
-        "snapshot": "S2",
-        "note": "S2 = S1 + every eligible lot re-clouded at runtime (queue.ts snapshots after this step)"
-      },
-      {
-        "cmd": "set_speed",
-        "args": {
-          "speed": "normal"
-        },
-        "waitS": 10
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.CloudedBornCheck",
-          "args": [
-            "recloud-in"
-          ]
-        },
-        "mustMatch": "recloud: in asked [1-9][0-9]* started [1-9]",
-        "note": "page every re-clouded lot back in (from the S2 state)"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.RecloudPending"
-        },
-        "until": {
-          "cmd": "reflect_call",
-          "args": {
-            "path": "Ts3Fixes.Fixes.RecloudPending"
-          },
-          "all": [
-            {
-              "path": "",
-              "equals": 0
-            }
-          ],
-          "everyS": 5,
-          "maxS": 900
-        }
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.CloudedBornCheck",
-          "args": [
-            "status"
-          ]
-        },
-        "mustMatch": "cloudedborn: status left [0-9]+ marks [1-9]"
-      }
-    ]
-  },
-  {
     "id": "speedlock-modeswitch",
     "bug": "v0.3.0 speedlockowner (default on): Buy -> Build (or Build -> Buy) then back to live leaves the game speed locked on Pause; every time control is dead until a restart (docs/609 §5)",
     "fix": "ts3fixes GameSpeed78.cs BbOwns: a mode switch (build/buy already on) keeps the ownership its first enter took",
@@ -1285,6 +969,98 @@
       "minutes": 1
     },
     "expect": "cas_state cast_bench rows (CAS twice, Buy once): open / category steps with fill_ms, frames and tiles; the same tiles per category on and off. On: frames well under tiles (several tiles per frame), fill_ms well under the off run's; patches castfill_fills > 0, castfill_names_skipped = castfill_tiles minus saved colours. Pattern and colour steps (applied_ms, done_ms, max_frame_ms) about the same on and off. Check by eye: same tiles, thumbnails and order in the bin, the worn pattern selected after a fill. No script errors."
+  },
+  {
+    "id": "cast-quick",
+    "bug": "Create-a-Style (CAS and Buy/Build design): with castfill on, every pattern-category switch still takes 0.45-0.7 s on a 120-160 pattern category while only ~130-140 ms of it is tile work: castfill's 15 ms per-frame budget and an extra yield after the last tile spread it over 16-23 sim frames. Separately, a finished colour pick on the wheel is applied only after EA's 150 ms drag throttle",
+    "fix": "ts3fixes CastFill.cs: switch castquick (tuning kCastQuick, default off) fills with a 25 ms frame budget and skips the post-tile yield when there are no saved colours; switch castcolornow (tuning kCastColorNow, default off) applies a finished colour pick at once when the design object is idle. Run twice on a new game: switches on, then off",
+    "save": "new game",
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "castfill": true,
+          "castquick": "$on",
+          "castcolornow": "$on"
+        },
+        "waitS": 1
+      },
+      {
+        "cmd": "cas_open",
+        "args": {},
+        "waitS": 30
+      },
+      {
+        "cmd": "cas_category",
+        "args": {
+          "category": "everyday"
+        },
+        "waitS": 10
+      },
+      {
+        "cmd": "cast_bench",
+        "args": {
+          "where": "cas",
+          "cats": 4,
+          "clicks": 4,
+          "colors": 3
+        },
+        "waitS": 120
+      },
+      {
+        "cmd": "cast_bench",
+        "args": {
+          "where": "cas",
+          "cats": 4,
+          "clicks": 4,
+          "colors": 3
+        },
+        "waitS": 120
+      },
+      {
+        "cmd": "cas_close",
+        "waitS": 20
+      },
+      {
+        "cmd": "buy_open",
+        "args": {},
+        "waitS": 15
+      },
+      {
+        "cmd": "cast_bench",
+        "args": {
+          "where": "buy",
+          "cats": 4,
+          "clicks": 4,
+          "colors": 3
+        },
+        "waitS": 120
+      },
+      {
+        "cmd": "cas_state",
+        "waitS": 2
+      },
+      {
+        "cmd": "patches",
+        "waitS": 1,
+        "args": {
+          "castfill": true,
+          "castquick": "$on",
+          "castcolornow": "$on"
+        }
+      },
+      {
+        "cmd": "buy_close",
+        "args": {},
+        "waitS": 10
+      }
+    ],
+    "watch": {
+      "kind": "stuck",
+      "sims": [],
+      "minutes": 1
+    },
+    "expect": "cas_state cast_bench rows: category steps with fill_ms, frames and tiles; the same tiles per category on and off. On: fill_ms and frames about 30-45 % under the off run's; colour steps applied_ms near 0 instead of ~190-200; patches castquick_fills > 0, castcolornow_applied > 0. Pattern clicks apply as off. No script errors."
   },
   {
     "id": "bp-apartment-gohome",
@@ -44304,7 +44080,26 @@
           "file": "MultiGen-BP-aggr.sims3",
           "reload": true
         },
-        "waitS": 10
+        "waitS": 10,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "in_world",
+              "equals": true
+            },
+            {
+              "path": "load_file",
+              "equals": "MultiGen-BP-aggr.sims3"
+            },
+            {
+              "path": "sub_state",
+              "equals": "LiveModeState"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 300
+        }
       },
       {
         "cmd": "reflect_call",
@@ -44412,7 +44207,26 @@
           "file": "MultiGen-BP-rot.sims3",
           "reload": true
         },
-        "waitS": 10
+        "waitS": 10,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "in_world",
+              "equals": true
+            },
+            {
+              "path": "load_file",
+              "equals": "MultiGen-BP-rot.sims3"
+            },
+            {
+              "path": "sub_state",
+              "equals": "LiveModeState"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 300
+        }
       },
       {
         "cmd": "reflect_call",
@@ -82179,6 +81993,363 @@
     ]
   },
   {
+    "id": "whackwatchnull-check",
+    "bug": "WhackASupernatural.Watch.Run tests Target.OwnerSim for null in its loop condition, waits one sim second in DoTimedLoop, then calls Target.OwnerSim.HasExitReason(): when the player left the machine during the wait the watcher's Run throws NullReferenceException and the watcher is reset (docs/993 §2)",
+    "fix": "ts3fixes Stab1205.cs: whackwatchnull (default off), docs/993 §2",
+    "save": "any world (pure check)",
+    "note": "WhackWatchNullCheck 'run' evaluates the fix's decision with controls (read-only); 'result' shows the counters and the hook state.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'.",
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "whackwatchnull": false
+        },
+        "note": "off first",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WhackWatchNullCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "waitS": 2,
+        "note": "off: EA's path"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WhackWatchNullCheck",
+          "args": [
+            "result"
+          ]
+        }
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "whackwatchnull": true
+        },
+        "note": "on",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WhackWatchNullCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "waitS": 2,
+        "note": "on: the fix"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WhackWatchNullCheck",
+          "args": [
+            "result"
+          ]
+        }
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "whackwatchnull": false
+        },
+        "note": "back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "whackwatchnull": false
+        }
+      }
+    ]
+  },
+  {
+    "id": "whackwatchnull-forced",
+    "switches": [
+      "whackwatchnull"
+    ],
+    "bug": "The same bug as whackwatchnull-check, forced in game: the machine's owner is cleared during the watcher's one-second wait",
+    "fix": "ts3fixes Stab1205.cs: whackwatchnull (default off), docs/993 §2",
+    "save": "a Supernatural world with a Whack-a-Supernatural machine on a lot with two or more NPCs (Moonlight Falls arcade or lounge); N/A lines when no such lot is live",
+    "note": "WhackWatchNullCheck prep / clear / result. 'clear' prints whether the watcher was in Watch; when it says 'not watching yet (N/A)' the arm is void.",
+    "expect": "off: 7321 +1 and one NullReferenceException script error for the watcher (WhackASupernatural+Watch:Run). on: 7320 +1, no script error, 'watcher now' is not Watch.",
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "whackwatchnull": false
+        },
+        "note": "off first",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WhackWatchNullCheck",
+          "args": [
+            "prep"
+          ]
+        },
+        "waitS": 90,
+        "note": "a free machine gets an NPC player (owner field only) and another NPC on the lot is told to watch; the wait is the watcher's walk"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WhackWatchNullCheck",
+          "args": [
+            "clear"
+          ]
+        },
+        "waitS": 8,
+        "note": "the owner is cleared while the watcher is in the loop"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WhackWatchNullCheck",
+          "args": [
+            "result"
+          ]
+        }
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "whackwatchnull": true
+        },
+        "note": "on",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WhackWatchNullCheck",
+          "args": [
+            "prep"
+          ]
+        },
+        "waitS": 90,
+        "note": "a free machine gets an NPC player (owner field only) and another NPC on the lot is told to watch; the wait is the watcher's walk"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WhackWatchNullCheck",
+          "args": [
+            "clear"
+          ]
+        },
+        "waitS": 8,
+        "note": "the owner is cleared while the watcher is in the loop"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WhackWatchNullCheck",
+          "args": [
+            "result"
+          ]
+        }
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "whackwatchnull": false
+        },
+        "note": "back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "whackwatchnull": false
+        }
+      }
+    ]
+  },
+  {
+    "id": "horsejumploop-check",
+    "switches": [
+      "horsejumploop",
+      "horsejumploophh"
+    ],
+    "bug": "HorseJump.Jump.Cleanup pushes the next cavaletti Jump when the Sim's exit reason is Finished and no Jump is queued, also for an instance that never ran. When InteractionQueue.RemoveLowerPriorityInteractions removes a queued Jump while a higher-priority interaction is being inserted, each pushed Jump is removed at once and its Cleanup pushes another: unbounded re-entry, StackOverflowException, rider reset (docs/993 §3, ScriptError 52A71621)",
+    "fix": "ts3fixes Stab1205.cs: horsejumploop / horsejumploophh (default off), docs/993 §3",
+    "save": "any world (pure check); natural case: Appaloosa Plains equestrian centre, riders with queued cavaletti jumps",
+    "note": "HorseJumpLoopCheck 'run' evaluates the fix's decision with controls (read-only); 'result' shows the counters and members found. In natural play 7330 counts the skipped continuations.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'.",
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "horsejumploop": false,
+          "horsejumploophh": false
+        },
+        "note": "off first",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HorseJumpLoopCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "waitS": 2,
+        "note": "off: EA's path"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HorseJumpLoopCheck",
+          "args": [
+            "result"
+          ]
+        }
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "horsejumploop": true,
+          "horsejumploophh": true
+        },
+        "note": "on",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HorseJumpLoopCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "waitS": 2,
+        "note": "on: the fix"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HorseJumpLoopCheck",
+          "args": [
+            "result"
+          ]
+        }
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "horsejumploop": false,
+          "horsejumploophh": false
+        },
+        "note": "back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "horsejumploop": false,
+          "horsejumploophh": false
+        }
+      }
+    ]
+  },
+  {
+    "id": "errfirstlog-check",
+    "bug": "On a deep script stack ErrorTrap's report of a script error runs out of interpreter frames and reports that StackOverflowException instead of the error it was given, so the first error is never logged (docs/993 §1, docs/130 §11)",
+    "fix": "ts3fixes Stab1205.cs: errfirstlog (default off, diagnostics only), docs/993 §1",
+    "save": "any world (pure check)",
+    "note": "ErrFirstCheck 'run' sends a throwaway exception through the note and the send (no task, no handler); 'result' shows the counters and every stored line.",
+    "expect": "off: 'verdict: BROKEN' (nothing noted). on: 'verdict: FIXED', 7325 +1, 7326 +1 with ts3native ('errfirst: #n System.InvalidOperationException: errfirstlog check <- System.ArgumentException: inner of the check' in ts3native.log).",
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "errfirstlog": false
+        },
+        "note": "off first",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ErrFirstCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "waitS": 2,
+        "note": "off: EA's path"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ErrFirstCheck",
+          "args": [
+            "result"
+          ]
+        }
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "errfirstlog": true
+        },
+        "note": "on",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ErrFirstCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "waitS": 2,
+        "note": "on: the fix"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ErrFirstCheck",
+          "args": [
+            "result"
+          ]
+        }
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "errfirstlog": false
+        },
+        "note": "back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "errfirstlog": false
+        }
+      }
+    ]
+  },
+  {
     "id": "prankditchempty-check",
     "bug": "Doorbell-ditch prank with nobody left at home ends like EA's null pick instead of throwing (prankster reset) (docs/582 §2)",
     "fix": "ts3fixes Batch582Logic.cs: prankditchempty (default off), docs/582 §2",
@@ -113327,6 +113498,411 @@
         "args": {},
         "waitS": 5,
         "optional": true
+      }
+    ]
+  },
+  {
+    "id": "playpenflags-check",
+    "bug": "A playpen busy mark (pick-up, outside play, toddler sync) stays set after a reset or exception mid-run, so the toddler and later adults wait for good (household-visible) (docs/500)",
+    "fix": "ts3fixes EaBugs500.cs: playpenflags (default off), docs/500",
+    "save": "any world (pure check)",
+    "note": "PlaypenFlagsCheck 'run' evaluates the fix's decision with controls (read-only); 'result' shows the counters and members found.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'.",
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "playpenflags": false
+        },
+        "note": "off first",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PlaypenFlagsCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "waitS": 2,
+        "note": "off: EA's path"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PlaypenFlagsCheck",
+          "args": [
+            "result"
+          ]
+        }
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "playpenflags": true
+        },
+        "note": "on",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PlaypenFlagsCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "waitS": 2,
+        "note": "on: the fix"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PlaypenFlagsCheck",
+          "args": [
+            "result"
+          ]
+        }
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "playpenflags": false
+        },
+        "note": "back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "playpenflags": false
+        }
+      }
+    ]
+  },
+  {
+    "id": "voodoobindwait-check",
+    "bug": "Voodoo Bind on a sleeping Sim waits uncancellably until the Sim wakes (household-visible) (docs/500)",
+    "fix": "ts3fixes EaBugs500.cs: voodoobindwait (default off), docs/500",
+    "save": "any world (pure check)",
+    "note": "VoodooBindWaitCheck 'run' evaluates the fix's decision with controls (read-only); 'result' shows the counters and members found.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'.",
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "voodoobindwait": false
+        },
+        "note": "off first",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.VoodooBindWaitCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "waitS": 2,
+        "note": "off: EA's path"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.VoodooBindWaitCheck",
+          "args": [
+            "result"
+          ]
+        }
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "voodoobindwait": true
+        },
+        "note": "on",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.VoodooBindWaitCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "waitS": 2,
+        "note": "on: the fix"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.VoodooBindWaitCheck",
+          "args": [
+            "result"
+          ]
+        }
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "voodoobindwait": false
+        },
+        "note": "back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "voodoobindwait": false
+        }
+      }
+    ]
+  },
+  {
+    "id": "saunawoohoopreg-check",
+    "bug": "Sauna WooHoo is offered on a visibly pregnant target: EA tests the actor twice (household-visible) (docs/500)",
+    "fix": "ts3fixes EaBugs500.cs: saunawoohoopreg (default off), docs/500",
+    "save": "any world (pure check)",
+    "note": "SaunaWooHooPregCheck 'run' evaluates the fix's decision with controls (read-only); 'result' shows the counters and members found.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'.",
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "saunawoohoopreg": false
+        },
+        "note": "off first",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SaunaWooHooPregCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "waitS": 2,
+        "note": "off: EA's path"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SaunaWooHooPregCheck",
+          "args": [
+            "result"
+          ]
+        }
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "saunawoohoopreg": true
+        },
+        "note": "on",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SaunaWooHooPregCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "waitS": 2,
+        "note": "on: the fix"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SaunaWooHooPregCheck",
+          "args": [
+            "result"
+          ]
+        }
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "saunawoohoopreg": false
+        },
+        "note": "back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "saunawoohoopreg": false
+        }
+      }
+    ]
+  },
+  {
+    "id": "lotentrypet-check",
+    "bug": "A horse's or pet's failed door plan validates Lot.PlanRouteIntoLot's cache, so every later Sim plans to the mailbox (household-visible) (docs/500)",
+    "fix": "ts3fixes EaBugs500.cs: lotentrypet (default off), docs/500",
+    "save": "any world (pure check)",
+    "note": "LotEntryPetCheck 'run' evaluates the fix's decision with controls (read-only); 'result' shows the counters and members found.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'.",
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "lotentrypet": false
+        },
+        "note": "off first",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LotEntryPetCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "waitS": 2,
+        "note": "off: EA's path"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LotEntryPetCheck",
+          "args": [
+            "result"
+          ]
+        }
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "lotentrypet": true
+        },
+        "note": "on",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LotEntryPetCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "waitS": 2,
+        "note": "on: the fix"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LotEntryPetCheck",
+          "args": [
+            "result"
+          ]
+        }
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "lotentrypet": false
+        },
+        "note": "back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "lotentrypet": false
+        }
+      }
+    ]
+  },
+  {
+    "id": "horselotentry-check",
+    "bug": "A horse on the ground plans Lot.PlanRouteIntoLot's door route to a door spot off the ground (foundation house) on every GoHome; the plan always fails (Stairs and doors refuse horses) before EA's mailbox fallback (docs/500 §6)",
+    "fix": "ts3fixes EaBugs500b.cs: horselotentry (default off), docs/500 §6",
+    "save": "any world (pure check)",
+    "note": "HorseLotEntryCheck 'run' evaluates the skip decision with controls (read-only); 'result' shows the counters (4030-4035) and members found. Game repro (not in this entry): Appaloosa Plains, a non-household horse runs GoHome to a foundation house; off: slot 4031 rises, 4032 stays 0; on: slot 4030 rises, the horse still ends at the mailbox.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'.",
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "horselotentry": false
+        },
+        "note": "off first",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HorseLotEntryCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "waitS": 2,
+        "note": "off: EA's path"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HorseLotEntryCheck",
+          "args": [
+            "result"
+          ]
+        }
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "horselotentry": true
+        },
+        "note": "on",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HorseLotEntryCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "waitS": 2,
+        "note": "on: the fix"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HorseLotEntryCheck",
+          "args": [
+            "result"
+          ]
+        }
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "horselotentry": false
+        },
+        "note": "back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "horselotentry": false
+        }
       }
     ]
   },
@@ -165030,6 +165606,25 @@
         },
         "timeoutS": 900,
         "waitS": 10,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "in_world",
+              "equals": true
+            },
+            {
+              "path": "load_file",
+              "equals": "LotsFar-gate1128b.sims3"
+            },
+            {
+              "path": "sub_state",
+              "equals": "LiveModeState"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 300
+        },
         "note": "gate 6b: reload in the same session"
       },
       {
@@ -166201,6 +166796,91 @@
         "cmd": "patches",
         "args": {
           "barcloseorphan": false
+        }
+      }
+    ]
+  },
+  {
+    "id": "frontdoornull-check",
+    "bug": "docs/698: Lot.GetFrontDoor caches every answer in FrontDoorCalculatedValidated except a calculated search that finds no door: FindFrontDoor on such a lot searches again on every visit, GoHome and doorbell (GetObjects<Door>, GetRoomConnections, ValidateRoomForFrontDoor's GetConnectedRooms walk and CountObjects queries)",
+    "fix": "ts3fixes frontdoornull / frontdoornullhh (FrontDoorNull.cs): after EA's call, an uncached null sets EA's own flag, so the next call takes EA's early null exit; gate lots left to EA; 8110 cached, 8111 answered, 8112 would, 8113 gate, 8114 household, 8115 errors",
+    "save": "any world",
+    "note": "Forced live check, no layout: FrontDoorNullCheck run calls FindFrontDoor twice on every non-world lot without an electronic gate and counts the lots whose second call searched again. A world with no such lot gives N/A (the fix then never acts). Household lot needs frontdoornullhh.",
+    "expect": "off: 'verdict: BROKEN' (lots searched again) or N/A. on: 'verdict: FIXED', 'frontdoornull: <lot> ... cached' lines; no new exceptions",
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "frontdoornull": false,
+          "frontdoornullhh": false
+        },
+        "waitS": 1,
+        "note": "off first"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FrontDoorNullCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "waitS": 2,
+        "note": "off: EA's path"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FrontDoorNullCheck",
+          "args": [
+            "result"
+          ]
+        }
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "frontdoornull": true,
+          "frontdoornullhh": true
+        },
+        "waitS": 1,
+        "note": "on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FrontDoorNullCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "waitS": 2,
+        "note": "on: the fix"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FrontDoorNullCheck",
+          "args": [
+            "result"
+          ]
+        }
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "frontdoornull": false,
+          "frontdoornullhh": false
+        },
+        "note": "back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "frontdoornull": false,
+          "frontdoornullhh": false
         }
       }
     ]
@@ -218543,6 +219223,336 @@
     ]
   },
   {
+    "id": "afc-hh-force",
+    "bug": "EA autonomy keeps no per-Sim memory of a failed route (one sim-minute block on the object for every Sim), so a household Sim picks the same failing interaction again: 12-03/12-04 natural logs, failed plans of one household Sim per hour: IP a pet's RunAround 477-570, BP a pet's RunAround 151-180 / DoggyGetInPool 90-92 / DrinkPuddle 71-87 and a Sim's GetInPool 88-94, SV MopBurnt 174-620, TB DoLaundry 15-49 per Sim; NRaas Overwatch's Stuck Check V2 counts the failed plans of a Sim that stays put and resets it (attribution inferred: no reset log line)",
+    "fix": "ts3fixes AutonomyFailCooldown.cs, switch autonomyfailcooldownhh (default off, needs autonomyfailcooldown): the existing cooldown (2 failed routes of one autonomous interaction on one target within 60 sim-minutes refuse that autonomous offer for 120) also records and refuses household, selected and unknown-scope Sims. Counters 5470-5473",
+    "save": "Baseline-SV-Spring",
+    "note": "Forced arm. Needs the active household on its lot with the 80 unreachable burnt tiles (all L2). burnttilefloor and mopunreachable are switched off so EA's own run fails at the first tile (2 plans) each time. Runs 1 and 2 (plan-loops-1204) failed with 0 cooldowns: no failed MopBurnt was ever recorded (EA's Terrain.Mopping.Run returns true after a failed route, and autonomy runs the immediate MopBurntTiles offer outside the queue; AutonomyFailCooldown.cs header, Immediate offers). Run 2: one household Sim failed MopBurnt 3 times in 6 min, about 13 and 22 sim-hours apart at the harness's game speed (about 11.6 sim-minutes a real second), so AfcHhCheck window 2880 widens the failure window and len 2880 the cooldown (120 sim-minutes are about 10 real seconds) for this repro only. Two failed MopBurnt runs of one Sim (pushed or its own picks) start its cooldown; the refusals then come from autonomy's own scoring of the MopBurntTiles offer, not from a push. Six pushes: EA's queue refuses some (the result names EA's test result per refused Sim) and a busy Sim runs its push late. autonomyfailcooldownimm (default off) is switched on too: the NPC side of the same rule, an NPC's failed mop or pet puddle follow-up counts on its offer (1362, 1366). routefailflagfix (default off) is switched on too: EA's route-fail turn no longer drops the watchdog's failed-plan count (its mop part needs mopunreachable, which this arm switches off; natural jobs switch it on with fixesOn).",
+    "expect": "on: one \"routefail autonomyfailcooldown: <Sim>, MopBurntTiles via MopBurnt on Sim 0x...: 2 failed routes within 2880 sim-minutes (last ...), household, autonomous offers refused for 2880 sim-minutes\" line per household Sim that failed twice; result: cooldowns 5472 >= 1, refused 5470 >= 1, errors 1365 0. off (autonomyfailcooldownhh false): no household line, 5470 and 5472 stay 0, household failures 1364 >= 2",
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "autonomyfailcooldownhh": true,
+          "autonomyfailcooldownimm": true,
+          "routefailflagfix": true,
+          "burnttilefloor": false,
+          "mopunreachable": false
+        },
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.AfcHhCheck",
+          "args": [
+            "window 2880"
+          ]
+        },
+        "waitS": 1,
+        "note": "test only: the failure window is 2880 sim-minutes for this repro (one Sim's failed MopBurnt runs came 6.4 to 23.8 sim-hours apart at the harness's game speed, never twice in 60 sim-minutes)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.AfcHhCheck",
+          "args": [
+            "len 2880"
+          ]
+        },
+        "waitS": 1,
+        "note": "test only: the cooldown is 2880 sim-minutes for this repro (120 sim-minutes are about 10 real seconds at the harness's game speed)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.AfcHhCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "note": "counters before"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.AfcHhCheck",
+          "args": [
+            "push"
+          ]
+        },
+        "note": "try 1: MopBurntTiles as an autonomy pick on every household Sim on the lot (EA's queue refused all 13 pushes so far; the result now names EA's test result per refused Sim)",
+        "waitS": 20
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.AfcHhCheck",
+          "args": [
+            "push"
+          ]
+        },
+        "note": "try 2",
+        "waitS": 20
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.AfcHhCheck",
+          "args": [
+            "push"
+          ]
+        },
+        "note": "try 3 (a Sim that was busy during an earlier try)",
+        "waitS": 20
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.AfcHhCheck",
+          "args": [
+            "push"
+          ]
+        },
+        "waitS": 20,
+        "note": "try 4"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.AfcHhCheck",
+          "args": [
+            "push"
+          ]
+        },
+        "waitS": 20,
+        "note": "try 5"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.AfcHhCheck",
+          "args": [
+            "push"
+          ]
+        },
+        "waitS": 40,
+        "note": "try 6"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.AfcHhCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "note": "counters after: cooldowns 5472 >= 1, refused 5470 >= 1, errors 1365 0"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.AfcHhCheck",
+          "args": [
+            "window 0"
+          ]
+        },
+        "note": "the default failure window again"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.AfcHhCheck",
+          "args": [
+            "len 0"
+          ]
+        },
+        "note": "the default cooldown again"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "autonomyfailcooldownhh": false,
+          "autonomyfailcooldownimm": false,
+          "routefailflagfix": false,
+          "burnttilefloor": true,
+          "mopunreachable": true
+        },
+        "note": "back to the defaults"
+      }
+    ]
+  },
+  {
+    "id": "afc-hh-natural",
+    "bug": "EA autonomy keeps no per-Sim memory of a failed route (one sim-minute block on the object for every Sim), so a household Sim picks the same failing interaction again: 12-03/12-04 natural logs, failed plans of one household Sim per hour: IP a pet's RunAround 477-570, BP a pet's RunAround 151-180 / DoggyGetInPool 90-92 / DrinkPuddle 71-87 and a Sim's GetInPool 88-94, SV MopBurnt 174-620, TB DoLaundry 15-49 per Sim; NRaas Overwatch's Stuck Check V2 counts the failed plans of a Sim that stays put and resets it (attribution inferred: no reset log line)",
+    "fix": "ts3fixes AutonomyFailCooldown.cs, switch autonomyfailcooldownhh (default off, needs autonomyfailcooldown): the existing cooldown (2 failed routes of one autonomous interaction on one target within 60 sim-minutes refuse that autonomous offer for 120) also records and refuses household, selected and unknown-scope Sims. Counters 5470-5473",
+    "note": "Natural-play arm, any save: switches autonomyfailcooldownhh on and reads the counters once; no push, the Sims fail on their own. Cleanup only runs on a failed step, so the switch stays on for the natural play. Compare per household Sim and interaction the routefail lines of the job's ts3native.log with the 12-03/12-04 natural runs of the same save, and WishVariety's rebuild lines (Overwatch resets). autonomyfailcooldownimm (default off) is switched on too: the NPC side of the same rule, an NPC's failed mop or pet puddle follow-up counts on its offer (1362, 1366).",
+    "expect": "on: afchh_cooldowns >= 1 where the save has a household loop (SV MopBurntTiles, BP pet pool and puddle, IP pet RunAround, TB laundry), afchh_refused > 0 after it, afchh_errors 0; fewer routefail lines of the cooled interaction per hour than the runs without the switch; fewer household rebuilds",
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "autonomyfailcooldownhh": true,
+          "autonomyfailcooldownimm": true
+        },
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.AfcHhCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "note": "counters at the start"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "autonomyfailcooldownhh": false,
+          "autonomyfailcooldownimm": false
+        },
+        "note": "back to the default (off)"
+      }
+    ]
+  },
+  {
+    "id": "sib3fix1205-check",
+    "bug": "GypsyCaravan.GetRandomItem's fish pick is inclusive (1 in 21 throws); RelicStoreRegister, CrowdMonster and BowlingLane remove their alarms through the wrong alarm manager (docs/926)",
+    "fix": "ts3fixes Sib3Fix1205.cs: gypsyfishpick, relicregalarm, crowdendalarm, bowlcosmicalarm (default off), docs/926",
+    "save": "any world",
+    "note": "Sib3Fix1205Check <switch> run: pure rule with controls over the live fish table; the alarm switches also arm and remove an owner-less Global alarm.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'.",
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "gypsyfishpick": false,
+          "relicregalarm": false,
+          "crowdendalarm": false,
+          "bowlcosmicalarm": false
+        },
+        "note": "off first",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.Sib3Fix1205Check",
+          "args": [
+            "gypsyfishpick",
+            "run"
+          ]
+        },
+        "waitS": 2
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.Sib3Fix1205Check",
+          "args": [
+            "relicregalarm",
+            "run"
+          ]
+        },
+        "waitS": 2
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.Sib3Fix1205Check",
+          "args": [
+            "crowdendalarm",
+            "run"
+          ]
+        },
+        "waitS": 2
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.Sib3Fix1205Check",
+          "args": [
+            "bowlcosmicalarm",
+            "run"
+          ]
+        },
+        "waitS": 2
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "gypsyfishpick": true,
+          "relicregalarm": true,
+          "crowdendalarm": true,
+          "bowlcosmicalarm": true
+        },
+        "note": "on",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.Sib3Fix1205Check",
+          "args": [
+            "gypsyfishpick",
+            "run"
+          ]
+        },
+        "waitS": 2
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.Sib3Fix1205Check",
+          "args": [
+            "relicregalarm",
+            "run"
+          ]
+        },
+        "waitS": 2
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.Sib3Fix1205Check",
+          "args": [
+            "crowdendalarm",
+            "run"
+          ]
+        },
+        "waitS": 2
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.Sib3Fix1205Check",
+          "args": [
+            "bowlcosmicalarm",
+            "run"
+          ]
+        },
+        "waitS": 2
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "gypsyfishpick": false,
+          "relicregalarm": false,
+          "crowdendalarm": false,
+          "bowlcosmicalarm": false
+        },
+        "note": "back to the default",
+        "waitS": 1
+      }
+    ]
+  },
+  {
     "id": "clouded-store-census-as",
     "bug": "docs/375 store-world census (docs/handoff/world-census-store-1205.md): live mark + born census on Aurora Skies",
     "save": "menu",
@@ -221179,6 +222189,3103 @@
         },
         "note": "save round trip gate: every skip-listed lot holds its vanilla first-visit content again (object count + class census), none pending",
         "mustMatch": "cloudedborn: roundtrip listed [1-9][0-9]* equal [1-9][0-9]* differs 0 pending 0"
+      }
+    ]
+  },
+  {
+    "id": "owidlehome-natural",
+    "bug": "NRaas Overwatch's StuckCheck resets NPCs that stand idle at home for a sim-day (EA low-LOD design, docs/659) as 'Stationary': destroy and re-make on the same spot, ~5-10 a night in Bridgeport, 50-85 ms each (docs/903)",
+    "fix": "ts3fixes OwIdleHome.cs: owidlehome (default off), docs/903",
+    "save": "Bridgeport new game, no active household, NRaas Overwatch installed; play past two Overwatch alarm hours (05:00 in Bridgeport)",
+    "note": "natural repro: EARLYFIX owresettime (test package with kHitchCauseHooks) shows each owreset Perform line with its caller and the Sim's state; owidlehome lines name the skipped Sims",
+    "expect": "off: owreset Perform lines from StuckCheck for idle-at-home NPCs, owidlehome 'switch off, Overwatch resets it' lines; on: those Sims skipped (owidlehome_skipped > 0), no owreset Perform line for them",
+    "switches": [
+      "owidlehome"
+    ],
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "owidlehome": true
+        },
+        "note": "on",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.OwIdleHomeCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "waitS": 2,
+        "note": "counters after two nights"
+      }
+    ]
+  },
+  {
+    "id": "balloondepth-depth-limit",
+    "switches": [
+      "balloondepth"
+    ],
+    "bug": "IdleManager.ChooseBalloon (group-talk topic sort: BuildUpSortedTopics -> List.Sort -> ActiveTopic.CompareTo) under a deep idle reaches the interpreter's depth limit; the StackOverflowException (wrapped as 'The comparer threw an exception') ends the Sim's step and the Sim is reset (docs/970 §6, bucket 'InvalidOperationException @ ActiveTopicData:Get < ActiveTopic:get_CheckRecency < ActiveTopic:CompareTo').",
+    "fix": "ts3fixes BalloonDepth.cs: balloondepth (default off), docs/970 §6",
+    "save": "any world with a live Sim",
+    "note": "BUILT from code + log evidence, not yet run in game. BalloonDepthCheck 'run' recurses to the interpreter's depth limit and calls ChooseBalloon (through the swap) at the 24 frames nearest it.",
+    "expect": "off: 'verdict: BROKEN' (seen off > 0, caught 0), 5741 > 0. on: 'verdict: FIXED' (caught > 0), 5740 > 0; calls that still throw on are the frames where the guard had no room (5743).",
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "balloondepth": false
+        },
+        "note": "off first",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BalloonDepthCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "note": "off: EA's body",
+        "max": 600
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "balloondepth": true
+        },
+        "note": "on",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BalloonDepthCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "note": "on: the guard",
+        "max": 600
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BalloonDepthCheck",
+          "args": [
+            "result"
+          ]
+        }
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "balloondepth": false
+        },
+        "note": "back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "balloondepth": false
+        }
+      }
+    ]
+  },
+  {
+    "id": "lineswitch-search-race",
+    "switches": [
+      "lineswitch"
+    ],
+    "bug": "LswFind walked one static candidate list while the async route plan in its loop yielded; another waiter's check refilled it: InvalidOperationException 'Collection was modified' (docs/970 §4, bucket ours-lineswitch-shared-buffer).",
+    "fix": "ts3fixes LineSwitch.cs: a candidate list per call (no switch, our own bug), docs/970 §4",
+    "save": "Sims University new game (a dorm with toilet stalls); any lot with 3 or more toilets",
+    "note": "LineSwitchCheck 'race' starts up to six toilet-line searches (LswFind) on one tick in their own tasks, three rounds each; 'raceresult' a minute later. The search runs whatever the switch says, so the arms differ by build (upstream main vs this fix), not by switch.",
+    "expect": "upstream main build: 'verdict: BROKEN' (errors > 0, Collection was modified). fixed build: 'verdict: FIXED' (overlaps > 0, errors 0).",
+    "steps": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LineSwitchCheck",
+          "args": [
+            "race"
+          ]
+        },
+        "waitS": 60
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LineSwitchCheck",
+          "args": [
+            "raceresult"
+          ]
+        },
+        "max": 600
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LineSwitchCheck",
+          "args": [
+            "race"
+          ]
+        },
+        "waitS": 60
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LineSwitchCheck",
+          "args": [
+            "raceresult"
+          ]
+        },
+        "max": 600
+      }
+    ]
+  },
+  {
+    "id": "sprinkler-basement",
+    "bug": "EA's Sprinkler.PlacePuddleIfSprayable walks levels from the sprayed tile down to 0 (b >= 0), so a sprinkler on a basement level waters no plant, puts out no fire and sets no puddle in its own room (docs/745)",
+    "fix": "ts3fixes SprinklerBasement.cs, sprinklerbasement (default off): a tile below ground gets EA's walk on its own level (down to min(0, level)); counters 8060-8065",
+    "save": "any",
+    "world": "IslaParadiso.world",
+    "note": "Needs a ts3agent with stair_force (post/staircombo-1205) for the basement dig under the Collins house (Colonial Casa); the check sets the switch itself, places a catalog sprinkler and a planted soil 1 tile apart in one room, runs EA's TurnOnSprinkler + ProcessSprinklerCallback, reads the plant's water, removes both. L0 = ground-floor indoor control. The check runs in a task of its own; 'result' reads it. s2431 (2026-12-06): L0 off/on WATERED, L-1 off DRY (would +75), L-1 on WATERED (tiles walked +75, soil +3, puddles +45), errors 0.",
+    "expect": "off L0 WATERED, on L0 WATERED (control), off L-1 DRY (bug, would +n), on L-1 WATERED (tiles walked +n, soil +1)",
+    "steps": [
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2
+      },
+      {
+        "cmd": "setup_sims",
+        "args": {
+          "sims": [
+            "Rosemarie Collins",
+            "Omar Collins",
+            "Cristobel Collins",
+            "Christopher Collins"
+          ],
+          "x": 930,
+          "y": 61,
+          "z": 1202,
+          "teleport": true,
+          "autonomy": false
+        },
+        "waitS": 10
+      },
+      {
+        "cmd": "stair_force",
+        "args": {
+          "op": "find",
+          "near": [
+            929.4,
+            61,
+            1201.5
+          ]
+        }
+      },
+      {
+        "cmd": "stair_force",
+        "args": {
+          "op": "dig",
+          "margin": 3
+        },
+        "waitS": 60
+      },
+      {
+        "cmd": "stair_force",
+        "args": {
+          "op": "result"
+        },
+        "optional": true
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "sprinklerbasement": false
+        },
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SprinklerBasementCheck",
+          "args": [
+            "off L0"
+          ]
+        },
+        "waitS": 10
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SprinklerBasementCheck",
+          "args": [
+            "result"
+          ]
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SprinklerBasementCheck",
+          "args": [
+            "off L-1"
+          ]
+        },
+        "waitS": 10
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SprinklerBasementCheck",
+          "args": [
+            "result"
+          ]
+        }
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "sprinklerbasement": true
+        },
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SprinklerBasementCheck",
+          "args": [
+            "on L0"
+          ]
+        },
+        "waitS": 10
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SprinklerBasementCheck",
+          "args": [
+            "result"
+          ]
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SprinklerBasementCheck",
+          "args": [
+            "on L-1"
+          ]
+        },
+        "waitS": 10
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SprinklerBasementCheck",
+          "args": [
+            "result"
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "id": "basement-sweep",
+    "bug": "EA code that assumes floors are 0 and up (docs/728): Lot.GetRandomPosition with no floor list picks floors 0-4 only, so random inside spots never land in a basement; Sprinkler.TurnOnUpgradedSprinkler skips the auto-water run while snow lies outside even for a sheltered (basement, greenhouse) sprinkler",
+    "fix": "ts3fixes BasementSweep.cs, randposbasement and sprinklersnowshelter (default off); counters 8090-8097",
+    "save": "any",
+    "world": "IslaParadiso.world",
+    "note": "Needs a ts3agent with stair_force (post/staircombo-1205) for the basement dig under the Collins house (Colonial Casa). BasementSweepCheck sets the switch itself: randpos draws 60 points per EA inside call shape and reports levels; snow places an auto-water sprinkler in a basement room and one outdoors, sets deep snow, runs EA's alarm call on both, restores the snow level.",
+    "expect": "randpos off NOBASEMENT, on BASEMENT (no basement point outside a room); snow off basement OFF outdoors OFF, on basement ON outdoors OFF",
+    "steps": [
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2
+      },
+      {
+        "cmd": "setup_sims",
+        "args": {
+          "sims": [
+            "Rosemarie Collins",
+            "Omar Collins",
+            "Cristobel Collins",
+            "Christopher Collins"
+          ],
+          "x": 930,
+          "y": 61,
+          "z": 1202,
+          "teleport": true,
+          "autonomy": false
+        },
+        "max": 400,
+        "waitS": 10
+      },
+      {
+        "cmd": "stair_force",
+        "args": {
+          "op": "find",
+          "near": [
+            929.4,
+            61,
+            1201.5
+          ]
+        },
+        "max": 600
+      },
+      {
+        "cmd": "stair_force",
+        "args": {
+          "op": "dig",
+          "margin": 3
+        },
+        "waitS": 60
+      },
+      {
+        "cmd": "stair_force",
+        "args": {
+          "op": "result"
+        },
+        "optional": true,
+        "max": 2500
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "randposbasement": false
+        },
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BasementSweepCheck",
+          "args": [
+            "randpos off"
+          ]
+        },
+        "waitS": 10
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BasementSweepCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "max": 2500
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "randposbasement": true
+        },
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BasementSweepCheck",
+          "args": [
+            "randpos on"
+          ]
+        },
+        "waitS": 10
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BasementSweepCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "max": 2500
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "sprinklersnowshelter": false
+        },
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BasementSweepCheck",
+          "args": [
+            "snow off"
+          ]
+        },
+        "waitS": 10
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BasementSweepCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "max": 2500
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "sprinklersnowshelter": true
+        },
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BasementSweepCheck",
+          "args": [
+            "snow on"
+          ]
+        },
+        "waitS": 10
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BasementSweepCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "max": 2500
+      }
+    ]
+  },
+  {
+    "id": "stairstop-check",
+    "bug": "Stair stop-and-restart (docs/697): the walk to a stair, spiral stair or ladder lane start is killed by the obstacle wait when Sims stand at the lane (EA turns the destination wait off for that walk but not the obstacle wait); DoPortal answers Continue, the lane is freed, the Sim stands a wait cycle and starts over, repeatedly while the Sim stays",
+    "fix": "ts3fixes StairStop.cs: stairstop (NPCs, default off) and stairstophh (household and selected Sims, default on, acts only with stairstop), docs/697; either way every stair stop is counted by what stopped it",
+    "save": "any lot with stairs; in-game forcing: the stair_force crowd trial (four household Sims up/down one flight), spool job in docs/697 §5",
+    "note": "StairStopCheck 'run' evaluates the rules (read-only); 'result' shows counters 7880-7894: approach obstacle events and their decisions, stair stops by cause.",
+    "expect": "'rules ok' in both arms. No 'stairstop: error' line.",
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "stairstop": false,
+          "stairstophh": false
+        }
+      }
+    ],
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "stairstop": false,
+          "stairstophh": false
+        },
+        "note": "off first",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.StairStopCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "note": "off: rules",
+        "max": 4000,
+        "waitS": 2
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "stairstop": true,
+          "stairstophh": true
+        },
+        "note": "on",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.StairStopCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "note": "on: rules",
+        "max": 4000,
+        "waitS": 2
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.StairStopCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "note": "on: counters",
+        "max": 4000,
+        "waitS": 2
+      }
+    ]
+  },
+  {
+    "id": "reachuse2-force",
+    "bug": "A fridge whose routing slot an object covers: Fridge.RouteToOpen plans the walk to RoutingSlot_0 and answers the failed plan itself (balloon, false) before DoRoute, so no DoRoute rule ever helps; the meal ends with the route-fail balloon (docs/626 §2)",
+    "fix": "ts3fixes ReachAssist.cs: reachuse2 + reachuse2hh (default off), docs/626",
+    "save": "any world with a vacant empty lot of 16 x 16 tiles (Sunset Valley new game; the household is made by the repro)",
+    "note": "UNVERIFIED (2026-12-06, built from code, never run). One firing holds the four arms off, on, on, off (ABBA) on one layout: a 5x4 room, the fridge at the top wall, a toilet moved onto the fridge's front tile with put_in_front (the blockeduse-force trick). The order is FridgeBusyCheck push (EA's Fridge_Have as a player's click). blockeduse and fridgeshare are off for the whole job so only reachuse2 differs.",
+    "expect": "off arms: 'reachassist: cases' unchanged by the fridge (the early answer: no DoRoute), would 0, the routefail line of Fridge_Have. on arms: hand-overs >= 1 per arm, then 'clip walks' or 'snaps faded' up (slot route: blockeduse's steps with reachuse2's grace and 2 m snap), the Sim eats; errors 0.",
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Reachtwo",
+          "empty_lot": true,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Reachtwo",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Reachtwo",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Bookworm",
+                "Loner"
+              ]
+            }
+          ]
+        },
+        "waitS": 5,
+        "note": "Edit Town: two-Sim household (make_household needs 2..8 humans) on a vacant empty lot"
+      },
+      {
+        "cmd": "switch_household",
+        "args": {
+          "household": "Reachtwo"
+        },
+        "waitS": 30,
+        "note": "Edit Town: Change Active Household"
+      },
+      {
+        "cmd": "clock_hour",
+        "setup": true,
+        "args": {
+          "hour": 11
+        },
+        "waitS": 1,
+        "note": "daylight"
+      },
+      {
+        "cmd": "autonomy",
+        "setup": true,
+        "args": {
+          "sim": "household",
+          "enabled": false
+        },
+        "waitS": 1,
+        "note": "nothing but the orders moves the Sim"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "speed x1 before the build"
+      },
+      {
+        "cmd": "build_layout",
+        "args": {
+          "map": [
+            "E E E t E",
+            "E X E E E",
+            "E E E E E",
+            "n E E E E"
+          ],
+          "house": true,
+          "margin_top": 0,
+          "origin": [
+            6,
+            6
+          ],
+          "roof": false,
+          "lights": 0,
+          "legend": {
+            "t": {
+              "name": "toilet",
+              "facing": "S"
+            },
+            "n": {
+              "name": "fridge",
+              "class": "Fridge",
+              "facing": "S",
+              "loose": true
+            }
+          },
+          "sim_timeout_s": 120
+        },
+        "waitS": 3,
+        "until": {
+          "cmd": "build_layout",
+          "args": {
+            "result": true
+          },
+          "all": [
+            {
+              "path": "passed",
+              "equals": true
+            }
+          ],
+          "failOn": "error",
+          "everyS": 3,
+          "maxS": 300
+        },
+        "note": "room 5x4, top row at the top wall: a fridge facing +z and a toilet (the blocker to move)"
+      },
+      {
+        "cmd": "put_in_front",
+        "args": {
+          "target": "@type:Toilet",
+          "of": "@type:Fridge",
+          "forward": 1
+        },
+        "note": "the toilet onto the tile in front of the fridge (its routing slot RoutingSlot_0): objects close the fridge, no wall",
+        "max": 400,
+        "waitS": 2
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "reachuse2log": true,
+          "routefaillog": true,
+          "blockeduse": false,
+          "blockedusehh": false,
+          "fridgeshare": false,
+          "fridgesharehh": false
+        },
+        "note": "log lines on; blockeduse and fridgeshare off so the arms differ only by reachuse2",
+        "waitS": 1
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "speed x1"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ReachUse2Check",
+          "args": [
+            "run"
+          ]
+        },
+        "note": "rules check (switch values read back)",
+        "max": 2500,
+        "waitS": 2
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "reachuse2": false,
+          "reachuse2hh": false
+        },
+        "note": "arm off1",
+        "waitS": 1
+      },
+      {
+        "cmd": "mem_mark",
+        "args": {
+          "tag": "reachuse2-off1"
+        },
+        "note": "log marker"
+      },
+      {
+        "cmd": "setup_sims",
+        "args": {
+          "sims": [
+            "active"
+          ],
+          "teleport": false,
+          "autonomy": false,
+          "near": "@type:Door"
+        },
+        "note": "queue cancelled, autonomy off, the Sim by the door",
+        "max": 400,
+        "waitS": 4,
+        "optional": true
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FridgeBusyCheck",
+          "args": [
+            "push Ada Reachtwo"
+          ]
+        },
+        "note": "order: Fridge_Have (a player's click) on the closed fridge",
+        "max": 600,
+        "waitS": 30
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ReachUse2Check",
+          "args": [
+            "result"
+          ]
+        },
+        "note": "off1 at 30 s: off = cases/would up (and the fridge's early answer); on = hand-overs, then clip walk (or snap) up",
+        "max": 2500,
+        "waitS": 15
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ReachUse2Check",
+          "args": [
+            "result"
+          ]
+        },
+        "note": "off1 at 45 s",
+        "max": 2500,
+        "waitS": 2
+      },
+      {
+        "cmd": "cancel_interactions",
+        "args": {
+          "sim": "active"
+        },
+        "note": "end the meal",
+        "waitS": 3,
+        "optional": true
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "reachuse2": true,
+          "reachuse2hh": true
+        },
+        "note": "arm on1",
+        "waitS": 1
+      },
+      {
+        "cmd": "mem_mark",
+        "args": {
+          "tag": "reachuse2-on1"
+        },
+        "note": "log marker"
+      },
+      {
+        "cmd": "setup_sims",
+        "args": {
+          "sims": [
+            "active"
+          ],
+          "teleport": false,
+          "autonomy": false,
+          "near": "@type:Door"
+        },
+        "note": "queue cancelled, autonomy off, the Sim by the door",
+        "max": 400,
+        "waitS": 4,
+        "optional": true
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FridgeBusyCheck",
+          "args": [
+            "push Ada Reachtwo"
+          ]
+        },
+        "note": "order: Fridge_Have (a player's click) on the closed fridge",
+        "max": 600,
+        "waitS": 30
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ReachUse2Check",
+          "args": [
+            "result"
+          ]
+        },
+        "note": "on1 at 30 s: off = cases/would up (and the fridge's early answer); on = hand-overs, then clip walk (or snap) up",
+        "max": 2500,
+        "waitS": 15
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ReachUse2Check",
+          "args": [
+            "result"
+          ]
+        },
+        "note": "on1 at 45 s",
+        "max": 2500,
+        "waitS": 2
+      },
+      {
+        "cmd": "cancel_interactions",
+        "args": {
+          "sim": "active"
+        },
+        "note": "end the meal",
+        "waitS": 3,
+        "optional": true
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "reachuse2": true,
+          "reachuse2hh": true
+        },
+        "note": "arm on2",
+        "waitS": 1
+      },
+      {
+        "cmd": "mem_mark",
+        "args": {
+          "tag": "reachuse2-on2"
+        },
+        "note": "log marker"
+      },
+      {
+        "cmd": "setup_sims",
+        "args": {
+          "sims": [
+            "active"
+          ],
+          "teleport": false,
+          "autonomy": false,
+          "near": "@type:Door"
+        },
+        "note": "queue cancelled, autonomy off, the Sim by the door",
+        "max": 400,
+        "waitS": 4,
+        "optional": true
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FridgeBusyCheck",
+          "args": [
+            "push Ada Reachtwo"
+          ]
+        },
+        "note": "order: Fridge_Have (a player's click) on the closed fridge",
+        "max": 600,
+        "waitS": 30
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ReachUse2Check",
+          "args": [
+            "result"
+          ]
+        },
+        "note": "on2 at 30 s: off = cases/would up (and the fridge's early answer); on = hand-overs, then clip walk (or snap) up",
+        "max": 2500,
+        "waitS": 15
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ReachUse2Check",
+          "args": [
+            "result"
+          ]
+        },
+        "note": "on2 at 45 s",
+        "max": 2500,
+        "waitS": 2
+      },
+      {
+        "cmd": "cancel_interactions",
+        "args": {
+          "sim": "active"
+        },
+        "note": "end the meal",
+        "waitS": 3,
+        "optional": true
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "reachuse2": false,
+          "reachuse2hh": false
+        },
+        "note": "arm off2",
+        "waitS": 1
+      },
+      {
+        "cmd": "mem_mark",
+        "args": {
+          "tag": "reachuse2-off2"
+        },
+        "note": "log marker"
+      },
+      {
+        "cmd": "setup_sims",
+        "args": {
+          "sims": [
+            "active"
+          ],
+          "teleport": false,
+          "autonomy": false,
+          "near": "@type:Door"
+        },
+        "note": "queue cancelled, autonomy off, the Sim by the door",
+        "max": 400,
+        "waitS": 4,
+        "optional": true
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FridgeBusyCheck",
+          "args": [
+            "push Ada Reachtwo"
+          ]
+        },
+        "note": "order: Fridge_Have (a player's click) on the closed fridge",
+        "max": 600,
+        "waitS": 30
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ReachUse2Check",
+          "args": [
+            "result"
+          ]
+        },
+        "note": "off2 at 30 s: off = cases/would up (and the fridge's early answer); on = hand-overs, then clip walk (or snap) up",
+        "max": 2500,
+        "waitS": 15
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ReachUse2Check",
+          "args": [
+            "result"
+          ]
+        },
+        "note": "off2 at 45 s",
+        "max": 2500,
+        "waitS": 2
+      },
+      {
+        "cmd": "cancel_interactions",
+        "args": {
+          "sim": "active"
+        },
+        "note": "end the meal",
+        "waitS": 3,
+        "optional": true
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "reachuse2": false,
+          "reachuse2hh": false
+        },
+        "note": "default off again",
+        "waitS": 1
+      }
+    ]
+  },
+  {
+    "id": "fire-clip",
+    "bug": "A room full of fire and furniture: Fire.PlanRouteToExtinguish's goals (0.5-2.5 m, the tile's room, footprints checked) are all covered, every plan ends FailedBecauseNoDestinationSpecified, ExtinguishBase.RemoveFire finds no tile and the put-out ends; the fire department stands by its truck and leaves after six 'can't reach', household Sims stand outside (docs/629)",
+    "fix": "ts3fixes FireClip.cs: fireclip / firecliphh (default off), docs/629",
+    "save": "any world with an active household on a home lot with a bedroom",
+    "note": "start_room_fire pick \"fits\" sets every tile of the largest indoor room the 10-fire cap can fill (2..10 tiles) on fire; until-steps fail fast: room not full = hollow, off arm no case in 240 s = hollow, on arm no put-out after a fallback in 240 s and calls the fire department. Package built --on kFireClip,kFireClipHh (the hook goes in from ApplyTuned only then).",
+    "expect": "off: FireClipCheck result 'cases' > 0 with 'would' = cases (no fallback). on: cases > 0, clip walks or normal places > 0, 'put out after' > 0, errors 0, snaps rare.",
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "fireclip": false,
+          "firecliphh": false
+        },
+        "waitS": 1,
+        "note": "off"
+      },
+      {
+        "cmd": "sim_go_home",
+        "args": {
+          "sim": "active"
+        },
+        "waitS": 20,
+        "optional": true
+      },
+      {
+        "cmd": "start_room_fire",
+        "args": {
+          "clear": true
+        },
+        "waitS": 3
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FireClipCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "max": 4000
+      },
+      {
+        "cmd": "start_room_fire",
+        "args": {
+          "max": 10,
+          "radius": 6,
+          "call": true,
+          "force": true,
+          "outside": true,
+          "pick": "fits"
+        },
+        "waitS": 5,
+        "note": "a small room fully on fire (fits the 10-fire cap), fire department called"
+      },
+      {
+        "cmd": "start_room_fire",
+        "args": {
+          "status": true
+        },
+        "waitS": 1,
+        "until": {
+          "cmd": "start_room_fire",
+          "args": {
+            "status": true
+          },
+          "all": [
+            {
+              "path": "room_full",
+              "equals": true
+            }
+          ],
+          "everyS": 3,
+          "maxS": 15,
+          "hollow": "the picked room never burned in full (fire cap or spread refused tiles): no put-out can fail"
+        },
+        "note": "every tile of the room burning"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "fast"
+        },
+        "waitS": 5,
+        "until": {
+          "cmd": "patches",
+          "all": [
+            {
+              "path": "fireclip_cases",
+              "atLeast": 1
+            }
+          ],
+          "everyS": 10,
+          "maxS": 240,
+          "hollow": "no put-out found no plan in the full room (fireclip_cases stayed 0)"
+        }
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2
+      },
+      {
+        "cmd": "start_room_fire",
+        "args": {
+          "status": true
+        },
+        "waitS": 1,
+        "note": "fires left, put out by Sims (firefighter came?)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FireClipCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "max": 4000
+      },
+      {
+        "cmd": "start_room_fire",
+        "args": {
+          "clear": true
+        },
+        "waitS": 5
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "fireclip": true,
+          "firecliphh": true
+        },
+        "waitS": 1,
+        "note": "on"
+      },
+      {
+        "cmd": "sim_go_home",
+        "args": {
+          "sim": "active"
+        },
+        "waitS": 20,
+        "optional": true
+      },
+      {
+        "cmd": "start_room_fire",
+        "args": {
+          "clear": true
+        },
+        "waitS": 3
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FireClipCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "max": 4000
+      },
+      {
+        "cmd": "start_room_fire",
+        "args": {
+          "max": 10,
+          "radius": 6,
+          "call": true,
+          "force": true,
+          "outside": true,
+          "pick": "fits"
+        },
+        "waitS": 5,
+        "note": "a small room fully on fire (fits the 10-fire cap), fire department called"
+      },
+      {
+        "cmd": "start_room_fire",
+        "args": {
+          "status": true
+        },
+        "waitS": 1,
+        "until": {
+          "cmd": "start_room_fire",
+          "args": {
+            "status": true
+          },
+          "all": [
+            {
+              "path": "room_full",
+              "equals": true
+            }
+          ],
+          "everyS": 3,
+          "maxS": 15,
+          "hollow": "the picked room never burned in full (fire cap or spread refused tiles): no put-out can fail"
+        },
+        "note": "every tile of the room burning"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "fast"
+        },
+        "waitS": 5,
+        "until": {
+          "cmd": "patches",
+          "all": [
+            {
+              "path": "fireclip_put_out",
+              "atLeast": 1
+            }
+          ],
+          "everyS": 10,
+          "maxS": 240
+        }
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2
+      },
+      {
+        "cmd": "start_room_fire",
+        "args": {
+          "status": true
+        },
+        "waitS": 1,
+        "note": "fires left, put out by Sims (firefighter came?)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FireClipCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "max": 4000
+      },
+      {
+        "cmd": "start_room_fire",
+        "args": {
+          "clear": true
+        },
+        "waitS": 5
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "fireclip": false,
+          "firecliphh": false
+        }
+      }
+    ]
+  },
+  {
+    "id": "celebrity-wait-stale",
+    "bug": "Celebrity.OnEntered skips a Sim left in mWaitingToReact when its boo / cheer was refused or its paired photo skipped; that Sim never reacts to the celebrity again (docs/701 §2.1)",
+    "fix": "ts3fixes CelebrityFans.cs: celebwaitreact (default off), docs/701",
+    "save": "any world with NPCs on the active lot or nearby (pure check through the live hooks)",
+    "note": "CelebrityFansCheck 'wait' runs EA's real method through our hook, off then on (docs/701).",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED' (8280 +1).",
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "celebwaitreact": false
+        },
+        "note": "off first",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CelebrityFansCheck",
+          "args": [
+            "wait"
+          ]
+        },
+        "waitS": 2,
+        "note": "off: EA's path"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "celebwaitreact": true
+        },
+        "note": "on",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CelebrityFansCheck",
+          "args": [
+            "wait"
+          ]
+        },
+        "waitS": 2,
+        "note": "on: the fix"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "celebwaitreact": false
+        }
+      }
+    ]
+  },
+  {
+    "id": "autograph-fan-test",
+    "bug": "Sim.AskForAutograph+DefinitionIndividual.Test calls SignAutographTest on the fan instead of the autographer, so a fan's individual autograph ask is never queued (docs/701 §2.2)",
+    "fix": "ts3fixes CelebrityFans.cs: autographfan (default off), docs/701",
+    "save": "any world with NPCs on the active lot or nearby (pure check through the live hooks)",
+    "note": "CelebrityFansCheck 'ask' runs EA's real method through our hook, off then on (docs/701).",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. VOID when no NPC of the world can sign.",
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "autographfan": false
+        },
+        "note": "off first",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CelebrityFansCheck",
+          "args": [
+            "ask"
+          ]
+        },
+        "waitS": 2,
+        "note": "off: EA's path"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "autographfan": true
+        },
+        "note": "on",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CelebrityFansCheck",
+          "args": [
+            "ask"
+          ]
+        },
+        "waitS": 2,
+        "note": "on: the fix"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "autographfan": false
+        }
+      }
+    ]
+  },
+  {
+    "id": "celebrity-impress-seated",
+    "bug": "SocialCallback.ImpressCelebrityCallbackBeforeAnimation and UpdateCelebrityImpressProgress cast the celebrity's Posture to Sim.SocializingPosture with no null check; a seated impress social (SeatedSocialInteractionA, which never enters that posture) throws a NullReferenceException before any impress points are added (docs/701 2.3). Scuba / jetpack are the same shape (EnterSocializingPosture skips them) but EA's tests keep them out.",
+    "fix": "ts3fixes CelebrityImpress.cs: celebimpress (default off; celebimpresshh adds household / selected Sims and needs celebimpress), docs/701",
+    "save": "any world with two NPC adults on the active lot or nearby with no relationship between them (pure check through the live hooks)",
+    "note": "CelebrityFansCheck 'impress' calls EA's two real callbacks through our hooks for a standing NPC target (out of SocializingPosture, the seated-social case), off then on. A natural seated repro (player Sim and an NPC celebrity on one sofa, Name Drop) needs a Late Night world and celebimpresshh; not scripted. Off arm side effect: one impress attempt recorded on the NPC target's CelebrityManager.",
+    "expect": "off: 'verdict: BROKEN' (both callbacks NRE). on: 'verdict: FIXED' (no throw, 8289+1 and 8290+1). VOID when no NPC pair qualifies.",
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "celebimpress": false
+        },
+        "note": "off first",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CelebrityFansCheck",
+          "args": [
+            "impress"
+          ]
+        },
+        "waitS": 2,
+        "note": "off: EA's path"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "celebimpress": true
+        },
+        "note": "on",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CelebrityFansCheck",
+          "args": [
+            "impress"
+          ]
+        },
+        "waitS": 2,
+        "note": "on: the fix"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "celebimpress": false
+        }
+      }
+    ]
+  },
+  {
+    "id": "pet-idle-version",
+    "bug": "docs/891 §8: EA's idle tuning tags the seven pet versions of the happy-mood idle (ac_/cc_/ad_/cd_/al_/ah_/ch_idle_stand_perkUpHappy_x) BaseGame; their clips exist only in Pets (group 0x48000000), so a pet that picks one is told the base game (petidletrace, 2026-12-08: 3 of 437 picks; filmed 2026-12-09 with that value: no Sim shape)",
+    "fix": "ts3fixes PetIdleVersion.cs: petidleversion (default off), docs/891 §8: BaseGame-tagged pet idles tagged EP5 at world load; off puts the tags back",
+    "save": "Baseline-BP",
+    "note": "In-load A/B through the check: \"version\" applies the switch at once (on: tag EP5, off: put back) and lists the pet idles still tagged BaseGame. Needs Pets (EP5). The visible part (no Sim pose) shows in play with petidletrace: ac_idle_stand_perkUpHappy_x picks then carry pv=512 and no BAD; tools/pet-idle-clips.ts checks the keys.",
+    "expect": "off: BaseGame >= 1 pet idles incl. ac_idle_stand_perkUpHappy_x (7 on a full install); on: all tagged EP5, BaseGame 0; off again: the same idles back to BaseGame; no script error",
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "petidleversion": false
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PetIdleCheck",
+          "args": [
+            "version"
+          ]
+        },
+        "mustMatch": "^switch False; off: \\d+ pet idles back to BaseGame; pet idles now: BaseGame [1-9]\\d* .*ac_idle_stand_perkUpHappy_x",
+        "max": 600,
+        "note": "off: the BaseGame pet idles as EA parsed them"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "petidleversion": true
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PetIdleCheck",
+          "args": [
+            "version"
+          ]
+        },
+        "mustMatch": "^switch True; on: [1-9]\\d* pet idles tagged BaseGame now EP5 .*ac_idle_stand_perkUpHappy_x.*; pet idles now: BaseGame 0, EP5 [1-9]\\d*$",
+        "max": 600,
+        "note": "on: every pet idle EP5"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "petidleversion": false
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PetIdleCheck",
+          "args": [
+            "version"
+          ]
+        },
+        "mustMatch": "^switch False; off: [1-9]\\d* pet idles back to BaseGame; pet idles now: BaseGame [1-9]\\d* ",
+        "max": 600,
+        "note": "off again: EA's tags back"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "petidleversion": false
+        }
+      }
+    ],
+    "regexCases": {
+      "^switch False; off: \\d+ pet idles back to BaseGame; pet idles now: BaseGame [1-9]\\d* .*ac_idle_stand_perkUpHappy_x": {
+        "match": [
+          "switch False; off: 0 pet idles back to BaseGame; pet idles now: BaseGame 7 ac_idle_stand_perkUpHappy_x cc_idle_stand_perkUpHappy_x ad_idle_stand_perkUpHappy_x al_idle_stand_perkUpHappy_x cd_idle_stand_perkUpHappy_x ah_idle_stand_perkUpHappy_x ch_idle_stand_perkUpHappy_x, EP5 529",
+          "switch False; off: 7 pet idles back to BaseGame; pet idles now: BaseGame 7 ac_idle_stand_perkUpHappy_x cc_idle_stand_perkUpHappy_x ad_idle_stand_perkUpHappy_x al_idle_stand_perkUpHappy_x cd_idle_stand_perkUpHappy_x ah_idle_stand_perkUpHappy_x ch_idle_stand_perkUpHappy_x, EP5 529"
+        ],
+        "noMatch": [
+          "switch True; on: 7 pet idles tagged BaseGame now EP5 (536 pet idles in 1121 idle rows): ac_idle_stand_perkUpHappy_x cc_idle_stand_perkUpHappy_x ad_idle_stand_perkUpHappy_x al_idle_stand_perkUpHappy_x cd_idle_stand_perkUpHappy_x ah_idle_stand_perkUpHappy_x ch_idle_stand_perkUpHappy_x; pet idles now: BaseGame 0, EP5 536"
+        ]
+      },
+      "^switch True; on: [1-9]\\d* pet idles tagged BaseGame now EP5 .*ac_idle_stand_perkUpHappy_x.*; pet idles now: BaseGame 0, EP5 [1-9]\\d*$": {
+        "match": [
+          "switch True; on: 7 pet idles tagged BaseGame now EP5 (536 pet idles in 1121 idle rows): ac_idle_stand_perkUpHappy_x cc_idle_stand_perkUpHappy_x ad_idle_stand_perkUpHappy_x al_idle_stand_perkUpHappy_x cd_idle_stand_perkUpHappy_x ah_idle_stand_perkUpHappy_x ch_idle_stand_perkUpHappy_x; pet idles now: BaseGame 0, EP5 536"
+        ],
+        "noMatch": [
+          "switch False; off: 0 pet idles back to BaseGame; pet idles now: BaseGame 7 ac_idle_stand_perkUpHappy_x cc_idle_stand_perkUpHappy_x ad_idle_stand_perkUpHappy_x al_idle_stand_perkUpHappy_x cd_idle_stand_perkUpHappy_x ah_idle_stand_perkUpHappy_x ch_idle_stand_perkUpHappy_x, EP5 529",
+          "switch False; off: 7 pet idles back to BaseGame; pet idles now: BaseGame 7 ac_idle_stand_perkUpHappy_x cc_idle_stand_perkUpHappy_x ad_idle_stand_perkUpHappy_x al_idle_stand_perkUpHappy_x cd_idle_stand_perkUpHappy_x ah_idle_stand_perkUpHappy_x ch_idle_stand_perkUpHappy_x, EP5 529"
+        ]
+      },
+      "^switch False; off: [1-9]\\d* pet idles back to BaseGame; pet idles now: BaseGame [1-9]\\d* ": {
+        "match": [
+          "switch False; off: 7 pet idles back to BaseGame; pet idles now: BaseGame 7 ac_idle_stand_perkUpHappy_x cc_idle_stand_perkUpHappy_x ad_idle_stand_perkUpHappy_x al_idle_stand_perkUpHappy_x cd_idle_stand_perkUpHappy_x ah_idle_stand_perkUpHappy_x ch_idle_stand_perkUpHappy_x, EP5 529"
+        ],
+        "noMatch": [
+          "switch False; off: 0 pet idles back to BaseGame; pet idles now: BaseGame 7 ac_idle_stand_perkUpHappy_x cc_idle_stand_perkUpHappy_x ad_idle_stand_perkUpHappy_x al_idle_stand_perkUpHappy_x cd_idle_stand_perkUpHappy_x ah_idle_stand_perkUpHappy_x ch_idle_stand_perkUpHappy_x, EP5 529",
+          "switch True; on: 7 pet idles tagged BaseGame now EP5 (536 pet idles in 1121 idle rows): ac_idle_stand_perkUpHappy_x cc_idle_stand_perkUpHappy_x ad_idle_stand_perkUpHappy_x al_idle_stand_perkUpHappy_x cd_idle_stand_perkUpHappy_x ah_idle_stand_perkUpHappy_x ch_idle_stand_perkUpHappy_x; pet idles now: BaseGame 0, EP5 536"
+        ]
+      }
+    }
+  },
+  {
+    "id": "pet-idle-reactions",
+    "bug": "docs/891 §9: EA's reaction tuning names four pet clips no pack has: CheckOut ac_checkOutNewObject_x, PantTonguePet ad_react_stand_ear_perkuplookintensley_x (typo of ad_react_stand_earPerkupLookIntensely_x), and for horses NervousPet ad_react_stand_scaredShiver_x and BlankStarePet ad_react_stand_twistHead_x (dog clips); a pet that plays one asks for a missing clip, the same failure as the perkUpHappy idle (§8)",
+    "fix": "ts3fixes PetReactionClips.cs: petreactionclips (default off), docs/891 §9: at world load those rows point at a clip that exists for every pet they serve (BlankStarePet split: cats keep twistHead, a horses-only copy gets ah_idle_stand_lookAround_x); off puts the rows back",
+    "save": "Baseline-BP",
+    "note": "In-load A/B through the check: \"reactions\" applies the switch at once and lists every reaction row naming one of the four clips or a stand-in, with the pets it serves (IdleInfo.AgeSpeciesRestrictions = the excluded species). Needs Pets (EP5). Stand-in clips checked in the package indexes for every pet they serve (tools/pet-idle-clips.ts keys).",
+    "expect": "off: EA's rows (CheckOut ac_checkOutNewObject_x, NervousPet scaredShiver for horses, PantTonguePet the typo, BlankStarePet twistHead for horses and cats); on: 3 rows renamed and BlankStarePet split (5 changes), none of the four missing names left; off again: EA's rows back; no script error",
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "petreactionclips": false
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PetIdleCheck",
+          "args": [
+            "reactions"
+          ]
+        },
+        "max": 600,
+        "mustMatch": "^switch False; off: \\d+ changes undone; rows now: (?!.*ah_idle_stand_lookAround_x \\(serves AllHorsesMask\\); BlankStarePet).*CheckOut: ac_checkOutNewObject_x .*NervousPet: ad_react_stand_scaredShiver_x \\(serves AllHorsesMask\\); PantTonguePet: ad_react_stand_ear_perkuplookintensley_x .*BlankStarePet: ad_react_stand_twistHead_x \\(serves AllHorsesMask, AllCatsMask\\)",
+        "note": "off: EA's rows"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "petreactionclips": true
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PetIdleCheck",
+          "args": [
+            "reactions"
+          ]
+        },
+        "max": 600,
+        "mustMatch": "^switch True; on: [1-9]\\d* changes: .*; rows now: (?!.*(?:ac_checkOutNewObject_x|ear_perkuplookintensley)).*CheckOut: ac_idle_stand_sniffAround_x .*NervousPet: ah_react_earsBackFlickTail_x \\(serves AllHorsesMask\\); PantTonguePet: ad_react_stand_earPerkupLookIntensely_x .*BlankStarePet: ad_react_stand_twistHead_x \\(serves AllCatsMask\\); BlankStarePet: ah_idle_stand_lookAround_x \\(serves AllHorsesMask\\)",
+        "note": "on: stand-ins, BlankStarePet split"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "petreactionclips": false
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PetIdleCheck",
+          "args": [
+            "reactions"
+          ]
+        },
+        "max": 600,
+        "mustMatch": "^switch False; off: \\d+ changes undone; rows now: (?!.*ah_idle_stand_lookAround_x \\(serves AllHorsesMask\\); BlankStarePet).*CheckOut: ac_checkOutNewObject_x .*NervousPet: ad_react_stand_scaredShiver_x \\(serves AllHorsesMask\\); PantTonguePet: ad_react_stand_ear_perkuplookintensley_x .*BlankStarePet: ad_react_stand_twistHead_x \\(serves AllHorsesMask, AllCatsMask\\)",
+        "note": "off again: EA's rows back"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "petreactionclips": false
+        }
+      }
+    ],
+    "regexCases": {
+      "^switch False; off: \\d+ changes undone; rows now: (?!.*ah_idle_stand_lookAround_x \\(serves AllHorsesMask\\); BlankStarePet).*CheckOut: ac_checkOutNewObject_x .*NervousPet: ad_react_stand_scaredShiver_x \\(serves AllHorsesMask\\); PantTonguePet: ad_react_stand_ear_perkuplookintensley_x .*BlankStarePet: ad_react_stand_twistHead_x \\(serves AllHorsesMask, AllCatsMask\\)": {
+        "match": [
+          "switch False; off: 0 changes undone; rows now: CheckOut: ac_checkOutNewObject_x (serves AllHorsesMask, AllCatsMask, AllDogsMask, AllLittleDogsMask); NegativePet: ad_react_stand_scaredShiver_x (serves AllCatsMask, AllDogsMask, AllLittleDogsMask); NegativePet: ah_react_earsBackFlickTail_x (serves AllHorsesMask); NegativePetAggressive: ah_react_earsBackFlickTail_x (serves AllHorsesMask); NegativePetSkittish: ad_react_stand_scaredShiver_x (serves AllCatsMask, AllDogsMask, AllLittleDogsMask); NegativePetSkittish: ah_react_earsBackFlickTail_x (serves AllHorsesMask); NeutralPet: ad_react_stand_twistHead_x (serves AllCatsMask, AllDogsMask, AllLittleDogsMask); NeutralPet: ad_react_stand_earPerkupLookIntensely_x (serves AllCatsMask, AllDogsMask, AllLittleDogsMask); NeutralPet: ah_idle_stand_lookAround_x (serves AllHorsesMask); NervousPet: ad_react_stand_scaredShiver_x (serves AllHorsesMask); PantTonguePet: ad_react_stand_ear_perkuplookintensley_x (serves AllDogsMask, AllLittleDogsMask); BlankStarePet: ad_react_stand_twistHead_x (serves AllHorsesMask, AllCatsMask); TerrifiedPet: ad_react_stand_scaredShiver_x (serves None);",
+          "switch False; off: 5 changes undone; rows now: CheckOut: ac_checkOutNewObject_x (serves AllHorsesMask, AllCatsMask, AllDogsMask, AllLittleDogsMask); NegativePet: ad_react_stand_scaredShiver_x (serves AllCatsMask, AllDogsMask, AllLittleDogsMask); NegativePet: ah_react_earsBackFlickTail_x (serves AllHorsesMask); NegativePetAggressive: ah_react_earsBackFlickTail_x (serves AllHorsesMask); NegativePetSkittish: ad_react_stand_scaredShiver_x (serves AllCatsMask, AllDogsMask, AllLittleDogsMask); NegativePetSkittish: ah_react_earsBackFlickTail_x (serves AllHorsesMask); NeutralPet: ad_react_stand_twistHead_x (serves AllCatsMask, AllDogsMask, AllLittleDogsMask); NeutralPet: ad_react_stand_earPerkupLookIntensely_x (serves AllCatsMask, AllDogsMask, AllLittleDogsMask); NeutralPet: ah_idle_stand_lookAround_x (serves AllHorsesMask); NervousPet: ad_react_stand_scaredShiver_x (serves AllHorsesMask); PantTonguePet: ad_react_stand_ear_perkuplookintensley_x (serves AllDogsMask, AllLittleDogsMask); BlankStarePet: ad_react_stand_twistHead_x (serves AllHorsesMask, AllCatsMask); TerrifiedPet: ad_react_stand_scaredShiver_x (serves None);"
+        ],
+        "noMatch": [
+          "switch True; on: 5 changes: ac_checkOutNewObject_x -> ac_idle_stand_sniffAround_x (serves AllHorsesMask, AllCatsMask, AllDogsMask, AllLittleDogsMask); ad_react_stand_scaredShiver_x -> ah_react_earsBackFlickTail_x (serves AllHorsesMask); ad_react_stand_ear_perkuplookintensley_x -> ad_react_stand_earPerkupLookIntensely_x (serves AllDogsMask, AllLittleDogsMask); ad_react_stand_twistHead_x split: AllCatsMask keep it, AllHorsesMask -> ah_idle_stand_lookAround_x;; rows now: CheckOut: ac_idle_stand_sniffAround_x (serves AllHorsesMask, AllCatsMask, AllDogsMask, AllLittleDogsMask); NegativePet: ad_react_stand_scaredShiver_x (serves AllCatsMask, AllDogsMask, AllLittleDogsMask); NegativePet: ah_react_earsBackFlickTail_x (serves AllHorsesMask); NegativePetAggressive: ah_react_earsBackFlickTail_x (serves AllHorsesMask); NegativePetSkittish: ad_react_stand_scaredShiver_x (serves AllCatsMask, AllDogsMask, AllLittleDogsMask); NegativePetSkittish: ah_react_earsBackFlickTail_x (serves AllHorsesMask); NeutralPet: ad_react_stand_twistHead_x (serves AllCatsMask, AllDogsMask, AllLittleDogsMask); NeutralPet: ad_react_stand_earPerkupLookIntensely_x (serves AllCatsMask, AllDogsMask, AllLittleDogsMask); NeutralPet: ah_idle_stand_lookAround_x (serves AllHorsesMask); NervousPet: ah_react_earsBackFlickTail_x (serves AllHorsesMask); PantTonguePet: ad_react_stand_earPerkupLookIntensely_x (serves AllDogsMask, AllLittleDogsMask); BlankStarePet: ad_react_stand_twistHead_x (serves AllCatsMask); BlankStarePet: ah_idle_stand_lookAround_x (serves AllHorsesMask); TerrifiedPet: ad_react_stand_scaredShiver_x (serves None);"
+        ]
+      },
+      "^switch True; on: [1-9]\\d* changes: .*; rows now: (?!.*(?:ac_checkOutNewObject_x|ear_perkuplookintensley)).*CheckOut: ac_idle_stand_sniffAround_x .*NervousPet: ah_react_earsBackFlickTail_x \\(serves AllHorsesMask\\); PantTonguePet: ad_react_stand_earPerkupLookIntensely_x .*BlankStarePet: ad_react_stand_twistHead_x \\(serves AllCatsMask\\); BlankStarePet: ah_idle_stand_lookAround_x \\(serves AllHorsesMask\\)": {
+        "match": [
+          "switch True; on: 5 changes: ac_checkOutNewObject_x -> ac_idle_stand_sniffAround_x (serves AllHorsesMask, AllCatsMask, AllDogsMask, AllLittleDogsMask); ad_react_stand_scaredShiver_x -> ah_react_earsBackFlickTail_x (serves AllHorsesMask); ad_react_stand_ear_perkuplookintensley_x -> ad_react_stand_earPerkupLookIntensely_x (serves AllDogsMask, AllLittleDogsMask); ad_react_stand_twistHead_x split: AllCatsMask keep it, AllHorsesMask -> ah_idle_stand_lookAround_x;; rows now: CheckOut: ac_idle_stand_sniffAround_x (serves AllHorsesMask, AllCatsMask, AllDogsMask, AllLittleDogsMask); NegativePet: ad_react_stand_scaredShiver_x (serves AllCatsMask, AllDogsMask, AllLittleDogsMask); NegativePet: ah_react_earsBackFlickTail_x (serves AllHorsesMask); NegativePetAggressive: ah_react_earsBackFlickTail_x (serves AllHorsesMask); NegativePetSkittish: ad_react_stand_scaredShiver_x (serves AllCatsMask, AllDogsMask, AllLittleDogsMask); NegativePetSkittish: ah_react_earsBackFlickTail_x (serves AllHorsesMask); NeutralPet: ad_react_stand_twistHead_x (serves AllCatsMask, AllDogsMask, AllLittleDogsMask); NeutralPet: ad_react_stand_earPerkupLookIntensely_x (serves AllCatsMask, AllDogsMask, AllLittleDogsMask); NeutralPet: ah_idle_stand_lookAround_x (serves AllHorsesMask); NervousPet: ah_react_earsBackFlickTail_x (serves AllHorsesMask); PantTonguePet: ad_react_stand_earPerkupLookIntensely_x (serves AllDogsMask, AllLittleDogsMask); BlankStarePet: ad_react_stand_twistHead_x (serves AllCatsMask); BlankStarePet: ah_idle_stand_lookAround_x (serves AllHorsesMask); TerrifiedPet: ad_react_stand_scaredShiver_x (serves None);"
+        ],
+        "noMatch": [
+          "switch False; off: 0 changes undone; rows now: CheckOut: ac_checkOutNewObject_x (serves AllHorsesMask, AllCatsMask, AllDogsMask, AllLittleDogsMask); NegativePet: ad_react_stand_scaredShiver_x (serves AllCatsMask, AllDogsMask, AllLittleDogsMask); NegativePet: ah_react_earsBackFlickTail_x (serves AllHorsesMask); NegativePetAggressive: ah_react_earsBackFlickTail_x (serves AllHorsesMask); NegativePetSkittish: ad_react_stand_scaredShiver_x (serves AllCatsMask, AllDogsMask, AllLittleDogsMask); NegativePetSkittish: ah_react_earsBackFlickTail_x (serves AllHorsesMask); NeutralPet: ad_react_stand_twistHead_x (serves AllCatsMask, AllDogsMask, AllLittleDogsMask); NeutralPet: ad_react_stand_earPerkupLookIntensely_x (serves AllCatsMask, AllDogsMask, AllLittleDogsMask); NeutralPet: ah_idle_stand_lookAround_x (serves AllHorsesMask); NervousPet: ad_react_stand_scaredShiver_x (serves AllHorsesMask); PantTonguePet: ad_react_stand_ear_perkuplookintensley_x (serves AllDogsMask, AllLittleDogsMask); BlankStarePet: ad_react_stand_twistHead_x (serves AllHorsesMask, AllCatsMask); TerrifiedPet: ad_react_stand_scaredShiver_x (serves None);",
+          "switch False; off: 5 changes undone; rows now: CheckOut: ac_checkOutNewObject_x (serves AllHorsesMask, AllCatsMask, AllDogsMask, AllLittleDogsMask); NegativePet: ad_react_stand_scaredShiver_x (serves AllCatsMask, AllDogsMask, AllLittleDogsMask); NegativePet: ah_react_earsBackFlickTail_x (serves AllHorsesMask); NegativePetAggressive: ah_react_earsBackFlickTail_x (serves AllHorsesMask); NegativePetSkittish: ad_react_stand_scaredShiver_x (serves AllCatsMask, AllDogsMask, AllLittleDogsMask); NegativePetSkittish: ah_react_earsBackFlickTail_x (serves AllHorsesMask); NeutralPet: ad_react_stand_twistHead_x (serves AllCatsMask, AllDogsMask, AllLittleDogsMask); NeutralPet: ad_react_stand_earPerkupLookIntensely_x (serves AllCatsMask, AllDogsMask, AllLittleDogsMask); NeutralPet: ah_idle_stand_lookAround_x (serves AllHorsesMask); NervousPet: ad_react_stand_scaredShiver_x (serves AllHorsesMask); PantTonguePet: ad_react_stand_ear_perkuplookintensley_x (serves AllDogsMask, AllLittleDogsMask); BlankStarePet: ad_react_stand_twistHead_x (serves AllHorsesMask, AllCatsMask); TerrifiedPet: ad_react_stand_scaredShiver_x (serves None);"
+        ]
+      }
+    }
+  },
+  {
+    "id": "npcloopexit-venue",
+    "bug": "EA's 3 sim-hour exit for NPC fun/stress loops (InteractionInstance.UpdateLoop) is skipped while Autonomy.IsRunningLocalAutonomy is true, and that flag is only written when the Sim last chose an action: a townie that started its loop while the player was on the lot keeps it after the player leaves, until npcstallend cuts it at 3 h (docs/719)",
+    "fix": "ts3fixes NpcLoopExit.cs: npcloopexit (default off), docs/719; the npcstallend cut line gets the why (ea3h: ...) in both arms",
+    "save": "Baseline-BP",
+    "switches": [
+      "npcstallend",
+      "npcloopexit"
+    ],
+    "note": "Forced in part: the active Sim stays on a busy venue long enough for its townies to start fun loops while it is there (flag set true), then goes home, and time runs past 3 sim-hours. Off arm: npcstallend lines 'ea3h: ... -> stale local-autonomy flag' and npcstallend_why_stale_flag > 0 show the case. On arm: npcloopexit_let_through > 0 and fewer stale-flag cuts. Natural traffic decides which loops start (Hogan's has arcade / stereo / chat loops on most loads); a run with npcstallend_why_stale_flag 0 in the off arm is HOLLOW, not a pass. Built 2026-12-09, NOT RUN. npcloopexit is set per arm by the job (spool arms set {npcloopexit: false|true}); the steps do not set it (repro.ts sends a top-level \"$on\" literally, which the patches command reads as false).",
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "npcstallend": true
+        },
+        "waitS": 1
+      },
+      {
+        "cmd": "sim_visit_lot",
+        "args": {
+          "lot": "Deep-Fried Diner"
+        },
+        "waitS": 5,
+        "note": "the active Sim's own visit: the venue becomes the active Sim's lot (EA's getter: local autonomy for its townies)"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "ultra"
+        },
+        "waitS": 240,
+        "note": "townies on the venue choose loops while the player is there"
+      },
+      {
+        "cmd": "time",
+        "args": {},
+        "waitS": 1
+      },
+      {
+        "cmd": "sim_visit_lot",
+        "args": {
+          "lot": "home"
+        },
+        "waitS": 5,
+        "note": "the player leaves: the townies' flags stay true (stale)"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "ultra"
+        },
+        "waitS": 900,
+        "note": "past 3 sim-hours of the loops (EA's 3 h; npcstallend's 10-minute passes)"
+      },
+      {
+        "cmd": "time",
+        "args": {},
+        "waitS": 1
+      },
+      {
+        "cmd": "leak_census",
+        "args": {},
+        "note": "fix_counters: npcloopexit_* and npcstallend_why_*"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "npcloopexit": false
+        }
+      }
+    ],
+    "expect": "off: npcstallend_why_stale_flag > 0 (lines '-> stale local-autonomy flag'), npcloopexit_let_through 0. on: npcloopexit_let_through > 0, npcloopexit_errors 0, npcstallend cuts with the stale-flag why fewer than off; no new exceptions, no crash"
+  },
+  {
+    "id": "npcspawn-resident-upper",
+    "bug": "An upper-floor apartment resident (Role.StartRole, firefighter, zombie via SimDescription.Instantiate; FakeMetaAutonomy service via Service.CreateSim) is not placed at its own NPC door: EA tests the door slot with PlumbBob.SelectedActor.IsPointInLotSafelyRoutable, and the selected Sim, not on that lot, may not ride its elevators (ElevatorDoors.IsAllowedThrough -> DoorRestriction -> FailedBecauseDestinationPortalLocked). User log 12-09: 28 such probe failures with residentspawnslot on (docs/783 §1)",
+    "fix": "ts3fixes ResidentSpawnSlot.cs: residentspawnwalk (default off, docs/582 B8 §8); probe and outcome lines (docs/783 §1, logging only)",
+    "save": "Baseline-BP",
+    "note": "NOT RUN (built 2026-12-09, post/npcspawnprobe-1209). Case check [decompiled SimDescription.Instantiate(Lot,ResourceKey), Service.CreateSim, SimRoutingComponent / Sim.OnPortalPathPlan]: EA tries every lane slot of GetAssociatedNPCDoor (selected-Sim plan each), then for Instantiate the routing spot of each elevator on another level (FindGoodLocation + the same selected-Sim plan), then Service.GetPositionNearLotCorners (Sim.ActiveActor); Service.CreateSim falls back to a free level-0 elevator, then GetNPCStartPosition. An elevator refused to the selected Sim is a DoorRestriction that does not fill LockedDoorsDuringPlan, so residentspawnslot (ON) keeps the failure and only residentspawnwalk's room walk accepts the door slot. The selected Sim must stand on another lot (pick checks it). Off arm gate: probe plans tagged and the walk's would-count up, placed not at the door. On arm: placed at the door.",
+    "expect": "off: 'placed elevator' or 'placed other', probe plans tagged +N, walk would +N; residentspawn lines '... -> would accept (residentspawnwalk off)'. on: 'placed door', walk accepted +N. Same for the service arms.",
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "routefaillog": true,
+          "residentspawnslot": true,
+          "residentspawnwalk": false
+        },
+        "note": "lines on, EA's door-slot test with residentspawnslot only",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.NpcSpawnProbeForce",
+          "args": [
+            "pick"
+          ]
+        },
+        "note": "setup gate: an upper-level resident outside the world, selected Sim off its lot",
+        "max": 2500,
+        "waitS": 1,
+        "mustMatch": "picked .* door level [1-9]",
+        "setup": true
+      },
+      {
+        "cmd": "mem_mark",
+        "args": {
+          "tag": "npcspawn-off"
+        },
+        "note": "log marker"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.NpcSpawnProbeForce",
+          "args": [
+            "spawn"
+          ]
+        },
+        "note": "off: EA's Instantiate (Role.StartRole's path): not at the door, the case seen",
+        "max": 2500,
+        "waitS": 3,
+        "mustMatch": "placed (elevator|other).*probe plans tagged \\+[1-9].*walk accepted \\+0 would \\+[1-9]"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.NpcSpawnProbeForce",
+          "args": [
+            "remove"
+          ]
+        },
+        "note": "remove the spawned Sim",
+        "max": 2500,
+        "waitS": 2
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "residentspawnwalk": true
+        },
+        "note": "arm on",
+        "waitS": 1
+      },
+      {
+        "cmd": "mem_mark",
+        "args": {
+          "tag": "npcspawn-on"
+        },
+        "note": "log marker"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.NpcSpawnProbeForce",
+          "args": [
+            "spawn"
+          ]
+        },
+        "note": "on: placed at its own NPC door",
+        "max": 2500,
+        "waitS": 3,
+        "mustMatch": "placed door.*walk accepted \\+[1-9]"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.NpcSpawnProbeForce",
+          "args": [
+            "remove"
+          ]
+        },
+        "note": "remove the spawned Sim",
+        "max": 2500,
+        "waitS": 2
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "residentspawnwalk": false
+        },
+        "note": "service arm off",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.NpcSpawnProbeForce",
+          "args": [
+            "service"
+          ]
+        },
+        "note": "off: EA's Service.CreateSim (FakeMetaAutonomy's path): not at the door",
+        "max": 2500,
+        "waitS": 3,
+        "mustMatch": "placed (elevator|other).*would \\+[1-9]"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.NpcSpawnProbeForce",
+          "args": [
+            "remove"
+          ]
+        },
+        "note": "remove the service Sim",
+        "max": 2500,
+        "waitS": 2
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "residentspawnwalk": true
+        },
+        "note": "service arm on",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.NpcSpawnProbeForce",
+          "args": [
+            "service"
+          ]
+        },
+        "note": "on: the service Sim at its own NPC door",
+        "max": 2500,
+        "waitS": 3,
+        "mustMatch": "placed door.*walk accepted \\+[1-9]"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.NpcSpawnProbeForce",
+          "args": [
+            "remove"
+          ]
+        },
+        "note": "remove the service Sim",
+        "max": 2500,
+        "waitS": 2
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "residentspawnwalk": false
+        },
+        "note": "back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.NpcSpawnProbeForce",
+          "args": [
+            "remove"
+          ]
+        },
+        "note": "remove a Sim left over",
+        "max": 2500,
+        "waitS": 1
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "residentspawnwalk": false
+        }
+      }
+    ]
+  },
+  {
+    "id": "vhomefadewalk-force",
+    "bug": "A townie on screen whose GoToVirtualHomeInternal route fails fades out where it stands (EA's only fallback, Sim.GoToVirtualHome.GoToVirtualHomeInternal.Run). User log 12-09: 14 go-home plans FailedBecauseNoDestinationSpecified, 11 of them for seen Sims (docs/783 §2)",
+    "fix": "ts3fixes VhomeFadeWalk.cs: vhomefadewalk (default off, docs/783 §2)",
+    "save": "Baseline-BP",
+    "note": "NOT RUN (built 2026-12-09, post/npcspawnprobe-1209). Needs a package built with `build-fixes.ts --on vhomefadewalk` (the hooks install only when on at load; the arms flip the switch at runtime). The field cause (why the plan had no destination) is not known yet: the vhomenodest lines record it. This repro forces the failure itself: VhomeFadeWalkForce 'fail on' makes EA's RouteToLot of the test Sim's own run answer false unplanned (test only), so both arms meet EA's fade path exactly as in the log. Case check [decompiled Run]: after RouteToLot / RouteInsideShell fails EA has no other try: FadeOut(yield, destroyObject), Sleep. Set-up: a townie put 3 m in front of the selected Sim with the nearest other shell-less lot as virtual home. Gates: the hooks are in (patched True), the test Sim is seen when queued. Order: fail on and the mem_mark come before setup and setup has no wait, so go follows within one step (rerun1 r1: the borrowed townie got its own go-home during a 3 s gap and go answered 'no test Sim').",
+    "expect": "off: the Sim is gone within 20 s, would 8501 up, moved ~0 m. on: the Sim walks (moved > 3 m after 10 s), walked 8500 up, then it fades off screen; errors 0.",
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "routefaillog": true,
+          "vhomefadewalk": false
+        },
+        "note": "arm off first",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.VhomeFadeWalkForce",
+          "args": [
+            "result"
+          ]
+        },
+        "note": "setup gate: the hooks are in (package built --on vhomefadewalk)",
+        "max": 2500,
+        "waitS": 1,
+        "mustMatch": "patched True",
+        "setup": true
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.VhomeFadeWalkForce",
+          "args": [
+            "fail on"
+          ]
+        },
+        "note": "forced route failure for the test Sim's own run",
+        "max": 2500,
+        "waitS": 1
+      },
+      {
+        "cmd": "mem_mark",
+        "args": {
+          "tag": "vhomefadewalk-off"
+        },
+        "note": "log marker"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.VhomeFadeWalkForce",
+          "args": [
+            "setup"
+          ]
+        },
+        "note": "setup gate: a townie next to the selected Sim, a virtual home on the nearest shell-less lot (right before go: autonomy sends a townie home within seconds, rerun1 12-10)",
+        "max": 2500,
+        "waitS": 0,
+        "mustMatch": "setup: .* m from ",
+        "setup": true
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.VhomeFadeWalkForce",
+          "args": [
+            "go"
+          ]
+        },
+        "note": "off: GoToVirtualHomeInternal queued while seen",
+        "max": 2500,
+        "waitS": 20,
+        "mustMatch": "queued=True.*seen=True"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.VhomeFadeWalkForce",
+          "args": [
+            "state"
+          ]
+        },
+        "note": "off: faded where it stood",
+        "max": 2500,
+        "waitS": 1,
+        "mustMatch": "gone=True.*would 8501=[1-9]"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.VhomeFadeWalkForce",
+          "args": [
+            "restore"
+          ]
+        },
+        "note": "new test Sim for the on arm",
+        "max": 2500,
+        "waitS": 1
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "vhomefadewalk": true
+        },
+        "note": "arm on",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.VhomeFadeWalkForce",
+          "args": [
+            "fail on"
+          ]
+        },
+        "note": "forced route failure for the test Sim's own run",
+        "max": 2500,
+        "waitS": 1
+      },
+      {
+        "cmd": "mem_mark",
+        "args": {
+          "tag": "vhomefadewalk-on"
+        },
+        "note": "log marker"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.VhomeFadeWalkForce",
+          "args": [
+            "setup"
+          ]
+        },
+        "note": "setup gate: a fresh townie next to the selected Sim (right before go: autonomy sends a townie home within seconds, rerun1 12-10)",
+        "max": 2500,
+        "waitS": 0,
+        "mustMatch": "setup: .* m from ",
+        "setup": true
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.VhomeFadeWalkForce",
+          "args": [
+            "go"
+          ]
+        },
+        "note": "on: GoToVirtualHomeInternal queued while seen (1 s, not 10: a 23 m walk plus EA's fade ended inside 11 s on EA earc1210)",
+        "max": 2500,
+        "waitS": 1,
+        "mustMatch": "queued=True.*seen=True"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.VhomeFadeWalkForce",
+          "args": [
+            "state"
+          ]
+        },
+        "note": "on: walking off (an ordinary walk), polled every 1 s while the walk runs",
+        "max": 2500,
+        "waitS": 0,
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.VhomeFadeWalkForce",
+            "args": [
+              "state"
+            ]
+          },
+          "all": [
+            {
+              "path": "",
+              "matches": "gone=False, moved ([3-9]|[1-9][0-9]+)\\."
+            }
+          ],
+          "failOn": "error",
+          "everyS": 1,
+          "maxS": 30
+        },
+        "mustMatch": "^state: "
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.VhomeFadeWalkForce",
+          "args": [
+            "state"
+          ]
+        },
+        "note": "on: the walk ended and EA faded it (off screen); the until runs after this call, so this call only reads state",
+        "max": 2500,
+        "waitS": 1,
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.VhomeFadeWalkForce",
+            "args": [
+              "state"
+            ]
+          },
+          "all": [
+            {
+              "path": "",
+              "matches": "gone=True"
+            }
+          ],
+          "failOn": "error",
+          "everyS": 5,
+          "maxS": 240
+        },
+        "mustMatch": "^state: "
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.VhomeFadeWalkForce",
+          "args": [
+            "result"
+          ]
+        },
+        "note": "on: after the fade, the switch counted the walk",
+        "max": 2500,
+        "waitS": 0,
+        "mustMatch": "walked 8500=[1-9].*errors 8504=0"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "vhomefadewalk": false
+        },
+        "note": "back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.VhomeFadeWalkForce",
+          "args": [
+            "restore"
+          ]
+        },
+        "note": "old virtual home back, the test Sim removed",
+        "max": 2500,
+        "waitS": 1
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "vhomefadewalk": false
+        }
+      }
+    ]
+  },
+  {
+    "id": "inuse-sweep",
+    "bug": "Objects, seats and bed sides stay 'in use' by a live Sim that stopped using them: an AddToUseList on a second object (or without StandardEntry) is released only on the normal path, a part's ContainedSim only by the interaction that set it, so a cancel, exception or reset leaves the hold; other Sims wait for or skip the object for good (docs/961)",
+    "fix": "ts3fixes InUseSweep.cs: inusesweep / inusesweephh / inusesweeplog (default off), docs/961",
+    "save": "any world with the selected Sim on a lot with free objects",
+    "note": "InUseSweepCheck 'run' evaluates the decision table with controls (read-only); 'force' puts the selected Sim on the use list of a free object, marks it orphaned, steps it once and undoes it; 'pass' runs one whole pass (count-only with the fix off).",
+    "expect": "off: run 'verdict: BROKEN', force 'verdict: BROKEN'. on (+hh): run 'verdict: FIXED', force 'verdict: FIXED'; errors 0",
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "inusesweep": false,
+          "inusesweephh": false,
+          "inusesweeplog": true
+        },
+        "note": "off first",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.InUseSweepCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "note": "off: EA's path"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.InUseSweepCheck",
+          "args": [
+            "force"
+          ]
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.InUseSweepCheck",
+          "args": [
+            "pass"
+          ]
+        },
+        "note": "census"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.InUseSweepCheck",
+          "args": [
+            "result"
+          ]
+        }
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "inusesweep": true,
+          "inusesweephh": true,
+          "inusesweeplog": true
+        },
+        "note": "on",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.InUseSweepCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "note": "on: the fix"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.InUseSweepCheck",
+          "args": [
+            "force"
+          ]
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.InUseSweepCheck",
+          "args": [
+            "pass"
+          ]
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.InUseSweepCheck",
+          "args": [
+            "result"
+          ]
+        }
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "inusesweep": false,
+          "inusesweephh": false,
+          "inusesweeplog": false
+        },
+        "note": "back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "inusesweep": false,
+          "inusesweephh": false,
+          "inusesweeplog": false
+        }
+      }
+    ]
+  },
+  {
+    "id": "inuse-direct",
+    "bug": "SitHereForEating.Run leaves the chair in use when its walk to the table is reset; Nap.Run leaves the second sofa seat reserved when it ends early; ReservedTile jigs made around a walk with no try/finally (medical panic, rainbow / nausea vomit, guest teleport) stay on the lot (docs/961 §7)",
+    "fix": "ts3fixes InUseDirect.cs: siteatchair / napseat / tileguard (+hh), resetcleanuplog probe (default off), docs/961 §7",
+    "save": "any world (pure check)",
+    "note": "InUseDirectCheck 'run' evaluates the three release decisions and the probe rule with controls (read-only).",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'; errors 0",
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "siteatchair": false,
+          "siteatchairhh": false,
+          "napseat": false,
+          "napseathh": false,
+          "tileguard": false,
+          "tileguardhh": false,
+          "resetcleanuplog": false
+        },
+        "note": "off first",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.InUseDirectCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "note": "off: EA's path"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.InUseDirectCheck",
+          "args": [
+            "result"
+          ]
+        }
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "siteatchair": true,
+          "siteatchairhh": true,
+          "napseat": true,
+          "napseathh": true,
+          "tileguard": true,
+          "tileguardhh": true,
+          "resetcleanuplog": true
+        },
+        "note": "on",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.InUseDirectCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "note": "on: the fixes"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.InUseDirectCheck",
+          "args": [
+            "result"
+          ]
+        }
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "siteatchair": false,
+          "siteatchairhh": false,
+          "napseat": false,
+          "napseathh": false,
+          "tileguard": false,
+          "tileguardhh": false,
+          "resetcleanuplog": false
+        },
+        "note": "back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "siteatchair": false,
+          "siteatchairhh": false,
+          "napseat": false,
+          "napseathh": false,
+          "tileguard": false,
+          "tileguardhh": false,
+          "resetcleanuplog": false
+        }
+      }
+    ]
+  },
+  {
+    "id": "showstagerelease",
+    "switches": [
+      "showstagerelease",
+      "showstagereleasehh"
+    ],
+    "bug": "A stage show whose Run never ran or was cut short (performer reset, script error, queued show cancelled) leaves ShowStage.mPerformingSim set: the stage reads 'show in progress' for the rest of the save and SetupStage refuses every performer; the kill-after-show reference is never cleared (docs/973 §2).",
+    "fix": "ts3fixes ShowStageRelease.cs: showstagerelease / showstagereleasehh (default off), docs/973 §2",
+    "save": "any world (pure check)",
+    "note": "BUILT from code, not yet run in game. ShowStageReleaseCheck 'run' evaluates the rule with controls; 'stages' lists stages held by a Sim with no show interaction (the leak in the loaded save). The Cleanup hooks are installed only when a switch is True in the package: with the default package 'run' says 'FIXED by rule, hooks not installed'.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED' (the rule; errors +0).",
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "showstagerelease": false,
+          "showstagereleasehh": false
+        },
+        "note": "off first",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ShowStageReleaseCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "note": "off: EA's path"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ShowStageReleaseCheck",
+          "args": [
+            "stages"
+          ]
+        },
+        "note": "what the save holds (read only)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "showstagerelease": true,
+          "showstagereleasehh": true
+        },
+        "note": "on",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ShowStageReleaseCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "note": "on: the fix"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ShowStageReleaseCheck",
+          "args": [
+            "result"
+          ]
+        }
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "showstagerelease": false,
+          "showstagereleasehh": false
+        },
+        "note": "back to the default",
+        "waitS": 1
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "showstagerelease": false,
+          "showstagereleasehh": false
+        }
+      }
+    ]
+  },
+  {
+    "id": "npcshowautonomy",
+    "switches": [
+      "npcshowautonomy",
+      "npcshowautonomyhh"
+    ],
+    "bug": "NPCShowManager.CreateNPCShow switches the booked NPC's autonomy off; the only matching decrement (ForceStartGig's NPC branch) is skipped when the gig is gone or the Sim is away at the start, so the NPC never acts on its own again, in the session and in the save (docs/973 §3, the gap of docs/571 §10).",
+    "fix": "ts3fixes ShowtimeLogic.cs: npcshowautonomy / npcshowautonomyhh (default off), docs/973 §3",
+    "save": "any world (pure check)",
+    "note": "BUILT from code, not yet run in game. NpcShowAutonomyCheck 'run' evaluates the rule with controls (read-only); 'result' shows the counters, whether a Sim is remembered and the show flag.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED' (the rule; errors +0).",
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "npcshowautonomy": false,
+          "npcshowautonomyhh": false
+        },
+        "note": "off first",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.NpcShowAutonomyCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "note": "off: EA's path"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "npcshowautonomy": true,
+          "npcshowautonomyhh": true
+        },
+        "note": "on",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.NpcShowAutonomyCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "note": "on: the fix"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.NpcShowAutonomyCheck",
+          "args": [
+            "result"
+          ]
+        }
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "npcshowautonomy": false,
+          "npcshowautonomyhh": false
+        },
+        "note": "back to the default",
+        "waitS": 1
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "npcshowautonomy": false,
+          "npcshowautonomyhh": false
+        }
+      }
+    ]
+  },
+  {
+    "id": "penwait-check",
+    "bug": "PlaypenClassic / WalkerClassic toddler waits (BeingPickedUp, PlayingWithOutsideSim, PlaySocial slave) sleep on a field another Sim's Run sets and clears only on its own paths; a reset of that Sim leaves the toddler waiting forever and the saved field set (the walker then refuses TakeOut, LearnToWalk and Play); WalkerClassic.TakeOut's route/cancel loop has no yield or exit (docs/939 §2)",
+    "fix": "ts3fixes PenWait.cs: penwait / penwaithh (default off), docs/939 §2",
+    "save": "any world (hook and rule check; no playpen or walker in our saves, Store content)",
+    "note": "PenWaitCheck reports whether the six hooks are live and runs the owner-gone rule; the stuck state itself needs a Store playpen or walker and a reset of the adult mid take-out (docs/939 §2.4 has the manual steps). Built from code, not yet run in game.",
+    "expect": "both arms: 'hooks live True, rule ok'; on arm: 'penwait on' and 'penwaithh on'; no exception",
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "penwait": false,
+          "penwaithh": false
+        },
+        "note": "off first",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PenWaitCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "waitS": 1
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "penwait": true,
+          "penwaithh": true
+        },
+        "note": "on",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PenWaitCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "waitS": 1
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "penwait": false,
+          "penwaithh": false
+        },
+        "note": "back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "penwait": false,
+          "penwaithh": false
+        }
+      }
+    ]
+  },
+  {
+    "id": "objfailmemohh-natural",
+    "bug": "Household autonomy re-picks an object the Sim cannot route to: EA keeps no failure memory, objfailmemo covers NPCs only. Logs: toddlers Alex and Maria Best re-picked Play on one unreachable DollHouse 120 and 106 times in one Baseline-BP run (37-188 ms per failed plan); 220 kid (Sim, object) groups with >= 3 structural failures in 93 runs (docs/939 §3)",
+    "fix": "ts3fixes ObjFailMemo.cs: objfailmemohh (default off; needs no other switch), docs/939 §3",
+    "save": "Baseline-BP",
+    "note": "natural play on the Best household (toddlers): both arms run the same steps, only the patches value differs; read [6860-6864] and [4120-4122] from leak_census fix_counters. Built from code, not yet run in game.",
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "objfailmemohh": "$on"
+        },
+        "waitS": 1
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "ultra"
+        },
+        "waitS": 600,
+        "note": "about 10 min of natural household play"
+      },
+      {
+        "cmd": "leak_census",
+        "args": {},
+        "note": "fix_counters"
+      }
+    ],
+    "expect": "on arm: [6860] and [6863] rise when a household Sim keeps failing one object; [6862] counts toilets/beds/fridges left alone; no player-directed action refused; no new exceptions, stuck Sims or hitches >= 300 ms"
+  },
+  {
+    "id": "flagwait-check",
+    "bug": "Flag waits with no exit when the field's owner stops: ToyOven.Bake (plate wait after the exit animation), BabyBasket.InBabyBasket, PlayPingPong person B, Shower.TakeShower (HavingWooHoo after a WooHoo dropped unstarted), TattooChair.GiveTattoo, DJTurntable.DoPlay (table alarm) (docs/939 §5)",
+    "fix": "ts3fixes FlagWait.cs: flagwait / flagwaithh (default off), docs/939 §5",
+    "save": "any world (hook and rule check); natural arm: Baseline-SV household with kids (shower, toy oven)",
+    "note": "FlagWaitCheck reports whether the six hooks are live, runs the rule and shows the watcher counters; the stuck states need a reset of the partner at the right moment (docs/939 §5.3). Built from code, not yet run in game.",
+    "expect": "both arms: 'hooks live True, rule ok'; on arm: 'flagwait on', 'flagwaithh on'; after natural play the watched count rises with showers and no release is logged where EA's wait ended by itself; no exception",
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "flagwait": false,
+          "flagwaithh": false
+        },
+        "note": "off first",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FlagWaitCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "waitS": 1
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "flagwait": true,
+          "flagwaithh": true
+        },
+        "note": "on",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FlagWaitCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "waitS": 1
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "ultra"
+        },
+        "waitS": 300,
+        "note": "natural play: showers and kids' toys get watched"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FlagWaitCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "waitS": 1
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "flagwait": false,
+          "flagwaithh": false
+        },
+        "note": "back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "flagwait": false,
+          "flagwaithh": false
+        }
+      }
+    ]
+  },
+  {
+    "id": "stairchain-check",
+    "bug": "Chained straight flights (the next flight's lane start right by the previous flight's exit): our stairflow dropped the start animation after flight 1 only when a plain walk followed; the next portal's DoPortal hook replaced the Sim's record before the game read the flag (docs/877). EA keeps stop-and-face between flights at any angle over kStairFlowDeg.",
+    "fix": "ts3fixes StairChain.cs + StairFlow.cs hooks: stairchain (NPCs), stairchainhh (household and selected Sims, acts only with stairchain), default off, docs/877",
+    "save": "any world (pure check); in-game: a lot with chained flights (docs/877 test steps)",
+    "note": "StairChainCheck 'run' evaluates the rules (read-only) and shows the switches; 'result' shows counters 7800-7807 and stairflow's counters.",
+    "expect": "'rules ok' in both arms; with stairtimelog on, chained trips log 'next flight adjacent' / 'chained from the flight before'. No stairchain error counted.",
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "stairchain": false
+        }
+      }
+    ],
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "stairchain": false
+        },
+        "note": "off first",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.StairChainCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "note": "off",
+        "max": 2500,
+        "waitS": 2
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "stairchain": true,
+          "stairchainhh": true
+        },
+        "note": "on",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.StairChainCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "note": "on",
+        "max": 2500,
+        "waitS": 2
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.StairChainCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "note": "on: counters",
+        "max": 2500,
+        "waitS": 2
+      }
+    ]
+  },
+  {
+    "id": "stairnear-check",
+    "bug": "Near stairs (docs/876): plans to objects whose routing slot lies in a stair landing's keep-clear area fail (stairadj); stairs whose every lane end is obstructed by an object fail every route at the foot of the stairs although EA's lane search keeps an obstructed fallback lane (stairobjpass); a stair walk on deleted or hidden stairs never wakes and a reset mid-walk leaves the camera in stair mode (stairreset)",
+    "fix": "ts3fixes StairNear.cs: stairadj, stairobjpass, stairreset (NPCs, default off) with hh variants (household and selected Sims, default on, act only with the base switch), docs/876",
+    "save": "any lot with stairs (the user's own lots for 'lot'); in-game repro: docs/876 test steps (object on a landing, counter by a landing, stairs deleted under a walking Sim)",
+    "note": "StairNearCheck 'run' evaluates the rules (read-only); 'lot' scans the active lot's stairs: lane ends obstructed, objects at each end, objects with a routing slot within 1.5 m of a lane end; 'result' shows counters 7760-7779 and the last stairnear: line.",
+    "expect": "'stairnear rules PASS' in both arms; 'lot' lists every staircase. No 'stairnear: error' line.",
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "stairadj": false,
+          "stairadjhh": false,
+          "stairobjpass": false,
+          "stairobjpasshh": false,
+          "stairreset": false,
+          "stairresethh": false
+        }
+      }
+    ],
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "stairadj": false,
+          "stairadjhh": false,
+          "stairobjpass": false,
+          "stairobjpasshh": false,
+          "stairreset": false,
+          "stairresethh": false
+        },
+        "note": "off first",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.StairNearCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "note": "off: rules",
+        "max": 4000,
+        "waitS": 2
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.StairNearCheck",
+          "args": [
+            "lot"
+          ]
+        },
+        "note": "lot scan (read-only)",
+        "max": 4000,
+        "waitS": 2
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "stairadj": true,
+          "stairadjhh": true,
+          "stairobjpass": true,
+          "stairobjpasshh": true,
+          "stairreset": true,
+          "stairresethh": true
+        },
+        "note": "on",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.StairNearCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "note": "on: rules",
+        "max": 4000,
+        "waitS": 2
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.StairNearCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "note": "on: counters",
+        "max": 4000,
+        "waitS": 2
+      }
+    ]
+  },
+  {
+    "id": "oldsib1205-check",
+    "bug": "GrabAngryGnome / SnoopForClues leave Sim-level walk-style requests; SnoopForClues discards its alarm handle; four Dispose overrides skip their base (docs/986)",
+    "fix": "ts3fixes OldSib1205.cs: gnomegrabwalk, snoopleak, disposebase2 (default off), docs/986",
+    "save": "any world with a selected Sim",
+    "note": "OldSib1205Check <switch> run: pure rule with controls; the walk switches also make and release two Sneak requests on the selected Sim (count must return).",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'.",
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "gnomegrabwalk": false,
+          "snoopleak": false,
+          "disposebase2": false
+        },
+        "note": "off first",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.OldSib1205Check",
+          "args": [
+            "gnomegrabwalk",
+            "run"
+          ]
+        },
+        "waitS": 2
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.OldSib1205Check",
+          "args": [
+            "snoopleak",
+            "run"
+          ]
+        },
+        "waitS": 2
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.OldSib1205Check",
+          "args": [
+            "disposebase2",
+            "run"
+          ]
+        },
+        "waitS": 2
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "gnomegrabwalk": true,
+          "snoopleak": true,
+          "disposebase2": true
+        },
+        "note": "on",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.OldSib1205Check",
+          "args": [
+            "gnomegrabwalk",
+            "run"
+          ]
+        },
+        "waitS": 2
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.OldSib1205Check",
+          "args": [
+            "snoopleak",
+            "run"
+          ]
+        },
+        "waitS": 2
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.OldSib1205Check",
+          "args": [
+            "disposebase2",
+            "run"
+          ]
+        },
+        "waitS": 2
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "gnomegrabwalk": false,
+          "snoopleak": false,
+          "disposebase2": false
+        },
+        "note": "back to the default",
+        "waitS": 1
+      }
+    ]
+  },
+  {
+    "id": "emptypick2-check",
+    "bug": "Random picks EA null-checks right after (Violin serenade, ping-pong, cave woohoo, pet-bed snuggle, drill-hole convict alarm) throw on an empty list instead, resetting the Sim (docs/957)",
+    "fix": "ts3fixes EmptyPick2.cs: emptypick2 (default off), household gate emptypick2hh, docs/957",
+    "save": "any world",
+    "note": "EmptyPick2Check run: pure rule with controls, plus a live probe of the exceptions RandomUtil.GetRandomObjectFromList and an empty array index throw on the game's Mono (they must match the site kinds). No forced in-world repro yet: each site needs its list to empty between Test and Run.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'.",
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "emptypick2": false
+        },
+        "note": "off first",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.EmptyPick2Check",
+          "args": [
+            "run"
+          ]
+        },
+        "waitS": 2
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "emptypick2": true
+        },
+        "note": "on",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.EmptyPick2Check",
+          "args": [
+            "run"
+          ]
+        },
+        "waitS": 2
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "emptypick2": false
+        },
+        "note": "back to the default",
+        "waitS": 1
       }
     ]
   },

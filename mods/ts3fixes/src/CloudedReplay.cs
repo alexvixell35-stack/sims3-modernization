@@ -309,7 +309,7 @@ namespace Ts3Fixes
             {
                 // StereoCommunity.PostWorldInit: timers restarted on the lot's bar hours (else the default hours), then on/off by time
                 Type sc = typeof(StereoCommunity);
-                MethodInfo stop = sc.GetMethod("StopTimers", kCbAny), start = sc.GetMethod("StartTimers", kCbAny),
+                MethodInfo stop = sc.GetMethod("StopTimers", kCbAny), start = sc.GetMethod("StartTimers", kCbAny),   // swapinvoke-ok: the swapped StopTimers is BowlingLane (Sib3Fix1205.cs), sc here is StereoCommunity   // swapinvoke-ok: the swapped StopTimers is BowlingLane (Sib3Fix1205.cs), sc here is StereoCommunity
                     auto = sc.GetMethod("AutoTurnOnOrOffDependingOnStateAndTime", kCbAny);
                 FieldInfo onH = sc.GetField("mOnHour", kCbAny), offH = sc.GetField("mOffHour", kCbAny),
                     dOn = sc.GetField("kCommunityStereoTimeOfDayStart", kCbAny), dOff = sc.GetField("kCommunityStereoTimeOfDayStop", kCbAny);

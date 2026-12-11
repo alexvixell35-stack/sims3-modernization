@@ -63,6 +63,8 @@ probe-out/
 # story census cache (docs/171 §7): Sim names from the player's saves
 tools/harness/stories/census/
 .claude/worktrees/
+# a player's own Bin modules the harness leaves alone (tools/harness/extra-asi.ts localStateAsi)
+tools/harness/local-state-asi.json
 
 # Python bytecode
 __pycache__/

@@ -8395,26 +8395,3 @@ Update 2026-11-29 (Rodney): ErrorTrapSpread is slow by design (a small per-tick 
 |---|---|---|---|---|---|---|---|
 | I-677-1 | 370 §77.2 | A rewind to the snapshot after the born-clouded load puts a swept lot's clouded / paged state back (native lot layer, `CbIndex` skip-list row, ts3fixes statics), so a rewound lot is clouded again and later lots see the snapshot world | rewind restores all writable memory of TS3W (docs/270 §8); lot state lives in process memory | first sweep run with a FAIL lot: `CbIndex` of the rewound lot >= 0, next lot PASS as in a fresh session | CbIndex >= 0 | CbIndex < 0 or the next lot sees the dirt | inferred |
 | I-677-2 | 370 §77.2 | `main_menu` + the repro's born-game load steps in the same session give the same clouded lot set as the job's first load (the mark game's skip lists stay) | the repro already does mark game -> main menu -> born game in one session | `clouded at start` count equal after an in-session reload | equal | differs | inferred |
-
-## 800. Menu-prefix rewind groups (2026-12-06, docs/270 §42; harness only, not run)
-
-| Id | Doc | Claim | Evidence so far | Test | Pass | Fail | Status |
-|---|---|---|---|---|---|---|---|
-| I-800-1 | 270 §42 | A rewind to the snapshot after game 1's Play (cut 4), then `main_menu` and the born-game load, gives the same born lots as a fresh run of the same repro | rewind restores all writable memory (§8); the skip files are put back from the snapshot copy | c13 `sv-smoke-rewind-c1205c13` born status lines vs `sv-smoke-c1205c` | equal born lot count and PASS | differs or the reload after a rewind fails | inferred |
-| I-800-2 | 270 §42 | The rewind tool restores process memory only, so the clouded skip files under the user folder must be copied with the snapshot and put back | the tool snapshots TS3W's writable memory and thread contexts (§8), not files | a group job after a recloud job sees the snapshot's skip files (put-back log line, born count equal) | equal | the later job sees the earlier job's files | inferred |
-
-## 801. Two-level rewind snapshots S1 / S2 / S2b (2026-12-06, docs/270 §43; harness only, not run)
-
-| Id | Doc | Claim | Evidence so far | Test | Pass | Fail | Status |
-|---|---|---|---|---|---|---|---|
-| I-801-1 | 270 §43 | The managed `recloud` op works in the first-visit game (after the mark), so `recloud_all` reaches S2 from S1 | the op needs `CbEnsureTask` and a lot `RecloudDecide` accepts (CloudedRecloud.cs); the mark rows exist after game 1's load | c14 `sv-s2-smoke-c1205c14-a` step 6 | `recloud_all: out [1-9]` | `REFUSED clouded native not live` or out 0 | inferred |
-| I-801-2 | 270 §43 | A re-clouded lot's page file stays on disk after its page-in, so a rewind to S2 can page the same lots in again | the only page delete outside temp files is the prune of rows not kept (clouded.cpp `recloud page pruned`) | c14 `sv-s2-smoke-c1205c14-b` recloud-in | `started [1-9]`, nothing pending | page-in refused or rc < 0 | inferred |
-| I-801-3 | 270 §43 | The S1 state (first-visit load, skip list cleared, Born=1) equals a Born=0 load for the lots | docs/370 §10: no skip list -> every lot kept, the mark only writes the list; status `left 0` | lot census S1 vs a Born=0 load of SV | equal lot/object counts | a lot differs | inferred |
-| I-801-4 | 270 §43 | The rewind tool holds one snapshot per serve process, so S1 and S2 cannot coexist in one session (the bridge server side not read) | rewind-spike.cpp keeps one `Snap S.s` and calls `freeSnap(S.s)` at every snapshot | source read | - | - | verified |
-
-## 802. Clouded test speed: per-world snapshots (2026-12-11, docs/410; harness only, not run)
-
-| Id | Doc | Claim | Evidence so far | Test | Pass | Fail | Status |
-|---|---|---|---|---|---|---|---|
-| I-802-1 | 410 §1 | No rewind snapshot survives a game start (process memory in rewind-spike serve), so per-world snapshots are per queue run | docs/270 design (in-process restore) | a queue run: the first job per world is fresh, later ones rewind | later jobs `start: rewind` | a snapshot reused across launches | inferred |
-| I-802-2 | 410 §1 | Each later job of a world saves ~5-8 min (one or two cold loads, measured §0) minus ~8 s | §0 medians, docs/270 §26 | next clouded chain written by snapshot-worlds.ts | row start rewind, minutes down | refusals / fresh fallbacks | inferred |

@@ -1,0 +1,121 @@
+namespace Ts3Fixes
+{
+    // What one blocked-target fix needs from the shared mechanism (ReachAssist.cs, docs/626). A small table per task.
+    //   Task      per-task counters and log name (ReachAssistCore.kTask*)
+    //   Switch    the switch for Sims the player does not control; HhSwitch for household and selected Sims, which acts
+    //             only with Switch on too (null: no household variant)
+    //   Reach     the near spot lies MinDist..Reach metres (flat) from the goal
+    //   Grace     wait the shared grace and plan again first (false only at portals and showers, where clipping is at once)
+    //   ClipWalk  the walk through objects is allowed (walls and locked doors always count)
+    //   SnapMax   0 = never snapped; otherwise at most kSnapCap metres
+    public sealed class ReachPolicy
+    {
+        public int Task;
+        public string Switch, HhSwitch;
+        public float Reach, MinDist, SnapMax;
+        public bool Grace, ClipWalk;
+    }
+
+    // Game-independent rules of ReachAssist.cs (reachuse2 / reachuse2hh and every fix that calls ReachAssist.TryResolve),
+    // checked offline by tools/selftest/reachassist.
+    //
+    // A task whose spot is closed by objects (not by a Sim, not by a locked door) gets, in this order:
+    //   1. the grace: the Sim stands the shared grace (HhGraceMs) and the game plans again; an open spot is walked normally
+    //   2. the goal repair: a plan whose goal points ignore slot obstruction and footprints near the goal, walked normally
+    //   3. the clip walk: a plan that passes through objects to the real spot, at most kClipMax, no Sim at its end
+    //   4. the near spot: the nearest place MinDist..Reach from the goal, on its level, no wall between
+    //   5. the faded snap: onto the goal, at most SnapMax, same lot and level, no wall between, never into a room the player
+    //      locked against the Sim, no Sim there
+    //   6. otherwise the game's own answer, and the case cools down (no retry loop)
+    public static class ReachAssistCore
+    {
+        public const int kTaskOther = 0, kTaskFire = 1, kTaskFood = 2, kTaskKitchen = 3, kTaskCarry = 4;
+        public const int kKeep = 0, kGrace = 1, kRepair = 2, kClip = 3, kNear = 4, kSnap = 5;
+        public const float kClipMax = 6f, kMaxDy = 1f, kSnapCap = 2f;
+
+        // The table. Fire: the game's own extinguish ring ends at 2.5 m, reachuse reached 4 m. Kitchen, food, carry: the
+        // game's 0.7-1 m use radius plus one tile; slot routes snap 2 m at most (blockeduse's walk up puts the Sim near the
+        // object first), point routes 1.5 m.
+        public static ReachPolicy Policy(int task)
+        {
+            ReachPolicy p = new ReachPolicy();
+            p.Task = task; p.Grace = true; p.ClipWalk = true;
+            switch (task)
+            {
+                case kTaskFire: p.Switch = "fireclip"; p.HhSwitch = "fireclip" + "hh"; p.Reach = 4f; p.MinDist = 0.5f; p.SnapMax = 1.5f; break;
+                case kTaskFood: case kTaskKitchen: case kTaskCarry: p.Switch = "reachuse2"; p.HhSwitch = "reachuse2" + "hh"; p.Reach = 1.5f; p.SnapMax = 1.5f; break;
+                default: p.Reach = 1.5f; p.SnapMax = 0f; break;
+            }
+            return p;
+        }
+
+        // slot routes (blockeduse's steps) may snap a little farther: the Sim walked up to the object's room first
+        public const float kSnapSlot = 2f;
+
+        public static float SnapLimit(float policyMax) { return policyMax <= 0f ? 0f : policyMax > kSnapCap ? kSnapCap : policyMax; }
+
+        static bool Has(string chain, string part) { return chain != null && chain.IndexOf(part) >= 0; }
+
+        static bool HasAny(string chain, string[] parts)
+        {
+            foreach (string p in parts) if (Has(chain, p)) return true;
+            return false;
+        }
+
+        // reachuse2's tasks, by interaction names (class and bases, nested with their owner, between bars), from the
+        // route-failure logs (docs/626).
+        static readonly string[] kFoodActs = { "Fridge_", "GrabAServing", "CookOnStove", "FoodTray_Prepare", "_Prepare|", "Cuttingboard_", "FutureFoodSynthesizer+" };
+        static readonly string[] kKitchenActs = { "Dishwasher", "CleanOutBadFood" };
+        static readonly string[] kCarryActs = { "PutAway", "PutDownHeldObject", "PutBookDown", "Dispose", "EmptyTrash", "TakeOutTrash", "CleanUp", "Recycle", "ThrowAway" };
+        // never through reachuse2: fire (its own policy, fireclip), toys and play
+        static readonly string[] kNever = { "Extinguish", "|Fire|", "Toy", "Play" };
+
+        // reachuse2's task of a running interaction whose route failed. carrying: the Sim holds something; reachKind:
+        // reachuse's kind (ReachUseCore.Kind); atTarget: the route goes to the interaction's own target (spot or own slots).
+        public static int Task(string ia, string target, bool targetIsSim, bool carrying, int reachKind, bool atTarget)
+        {
+            if (ia == null || ia.Length == 0 || targetIsSim) return kTaskOther;
+            if (HasAny(ia, kNever) || HasAny(target, kNever)) return kTaskOther;
+            if (reachKind != ReachUseCore.kNoKind && atTarget) return kTaskOther;  // reachuse's own case
+            if (HasAny(ia, kFoodActs)) return kTaskFood;
+            if (HasAny(ia, kKitchenActs)) return kTaskKitchen;
+            if (carrying && (reachKind != ReachUseCore.kNoKind || HasAny(ia, kCarryActs))) return kTaskCarry;
+            return kTaskOther;
+        }
+
+        // Detect: a failed plan of this kind: no destination, no path, obstructed slots or points; not by a Sim. "Portal
+        // locked", an aborted plan and a missing object keep the game's behaviour. Numbers = RoutePlanResultType.
+        public static bool PlanKind(int resultType, bool blockerIsSim)
+        {
+            if (blockerIsSim) return false;
+            return resultType == 10 || resultType == 14 || resultType == 15 || resultType == 16;
+        }
+
+        // The step, in the order above. repairOk / clipOk: that plan succeeded; nearOk: a near plan passed the stand test.
+        public static int Step(ReachPolicy p, bool graceOk, bool repairOk, bool clipOk, float clipLen, bool simAtClipEnd, bool nearOk, bool snapOk)
+        {
+            if (graceOk) return kGrace;
+            if (repairOk) return kRepair;
+            if (p.ClipWalk && clipOk && clipLen <= kClipMax && !simAtClipEnd) return kClip;
+            if (nearOk && p.Reach > 0f) return kNear;
+            return snapOk && SnapLimit(p.SnapMax) > 0f ? kSnap : kKeep;
+        }
+
+        // The faded snap: same lot and level, within the snap limit (flat), no wall between, not into a locked room, no Sim there.
+        public static bool SnapOk(bool sameLot, float flat, float dy, float snapMax, bool wallBetween, bool lockedRoom, bool simThere)
+        {
+            float h = dy < 0f ? -dy : dy;
+            return sameLot && h <= kMaxDy && flat <= SnapLimit(snapMax) && !wallBetween && !lockedRoom && !simThere;
+        }
+
+        // A plan the game answers before DoRoute (Fridge.RouteToOpen) goes to DoRoute when the Sim is in scope (kGo).
+        public static bool HandOver(bool planFailed, int scope) { return planFailed && scope == HhSharedCore.kGo; }
+
+        // After DoRoute answered false for such a plan and the steps kept it: the game's early answer comes back (no
+        // RouteFailed exit reason the Sim did not have before).
+        public static bool DropExitReason(bool walked, bool planStillFailed, bool hadBefore) { return !walked && planStillFailed && !hadBefore; }
+
+        // Scope, once for every task: the household switch acts only with the base switch on.
+        public static int Scope(bool human, bool player, bool on, bool hhOn) { return HhSharedCore.Scope(true, human, player, on, on && hhOn); }
+    }
+}

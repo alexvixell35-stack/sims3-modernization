@@ -1,0 +1,325 @@
+// Slot spool (docs/906, docs/901 §4.6): agents drop job files into a spool; one runner packs compatible jobs into one game
+// load, so N small repro jobs pay one load, one settle and one quit instead of N, and agents stop queueing on game.lock.
+//   node tools/harness/spool.ts plan [--dry-run]           packing plan of the jobs now in the spool (nothing moves)
+//   node tools/harness/spool.ts take --run sNNNN           pick the next load, move its jobs to spool/taken/sNNNN/, write
+//                                                          plan.json there, print the load settings as shell assignments
+//   node tools/harness/spool.ts drive <plan.json>          in the live game: every job's firings in turn, one result dir each
+//   node tools/harness/spool.ts finish <plan.json> [--void <reason>]  verdict per job, its .done marker, the load timings
+//   node tools/harness/spool.ts --self-check
+// The runner around it is tools/harness/spool-run.sh (game.lock, Bin pair check, install, phasesoakr load, restore).
+// Job file (spool/<id>.job.json; format in docs/906 §2): {id, repros | steps, save?, world?, arms?, earlyfix?, minutes,
+// verdict?, resultDir?, done?, repo?, fixes?, agent?, native?}.
+// Packing rules: same save (or a job with save "any" joins any load), same world for "any" loads, same fixes / agent / native
+// packages, no earlyfix conflict (a switch on in one job and :false in another), no switch shared between one job's arms and
+// another job's arms or earlyfix, repros of different jobs not in the same place (repro.ts run-many rule: numeric areas at least
+// 150 m apart; a named area, e.g. "services", clashes with the same name) and no shared Sims, total minutes within --max-min.
+// Jobs run one after another inside the load (the agent mailbox takes one command at a time); a job with two arms A,B fires
+// A,B,B,A (repro-loop.ts ABBA order) and REPEAT times that cycle.
+import { spawnSync } from 'node:child_process';
+import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, statSync, writeFileSync, appendFileSync } from 'node:fs';
+import { homedir } from 'node:os';
+import { basename, join, resolve } from 'node:path';
+import { parseArgs } from 'node:util';
+
+const ROOT = resolve(import.meta.dirname, '..', '..');
+const RUNS = process.env.TS3_RUNS ?? join(homedir(), 'dev', 'ts3-runs');
+const SPOOL = process.env.SPOOL_DIR ?? join(RUNS, 'spool');
+const DEF = {
+  world: 'Sunset Valley.world',
+  native: process.env.SPOOL_NATIVE ?? join(RUNS, 'native', 'ci-47036744316'),
+  fixes: process.env.SPOOL_FIXES ?? join(RUNS, 'pkg', 'ts3fixes.reach-1204d.package'),
+  agent: process.env.SPOOL_AGENT ?? join(RUNS, 'pkg', 'ts3agent.reach-1204d.package'),
+};
+const ANY = 'any';
+
+type Arm = { name: string; set?: Record<string, boolean> };
+type Verdict = { rule?: 'pass' | 'fix' | 'report'; must?: string[]; mustNot?: string[] };
+type Job = {
+  id: string; repros?: string[]; steps?: any[]; save?: string; world?: string; arms?: Arm[]; repeat?: number;
+  earlyfix?: string[]; minutes: number; verdict?: Verdict; resultDir?: string; done?: string; repo?: string;
+  fixes?: string; agent?: string; native?: string; file?: string; at?: number;
+};
+type Load = { save: string; world: string; fixes: string; agent: string; native: string; earlyfix: string[]; minutes: number; jobs: Job[] };
+
+const home = (p: string) => p.replace(/^~(?=\/|$)/, homedir()).replace(/\$HOME|\$\{HOME\}/g, homedir());
+const libCache = new Map<string, any[]>();
+const lib = (repo: string): any[] => {
+  if (!libCache.has(repo)) libCache.set(repo, JSON.parse(readFileSync(join(repo, 'tools', 'harness', 'repros.json'), 'utf8')));
+  return libCache.get(repo)!;
+};
+
+// a job with its defaults filled in; throws on a bad job (the runner moves it to spool/bad/)
+export function normalize(j: any, libOf: (repo: string) => any[] = lib): Job {
+  const err = (m: string) => { throw new Error(`job ${j?.id ?? '?'}: ${m}`); };
+  if (!j || typeof j.id !== 'string' || !/^[\w.-]+$/.test(j.id)) err('id missing or not [A-Za-z0-9_.-]');
+  if (!!j.repros === !!j.steps) err('give exactly one of repros (repros.json ids) or steps (ts3agent steps)');
+  if (!(j.minutes > 0)) err('minutes (the job\'s share of the load, all firings) missing');
+  const repo = home(j.repo ?? ROOT);
+  let save = j.save ?? ANY;
+  if (j.repros) {
+    if (!Array.isArray(j.repros) || !j.repros.length) err('repros: a list of ids');
+    for (const id of j.repros) {
+      const e = libOf(repo).find(x => x.id === id);
+      if (!e) err(`repro ${id} not in ${repo}/tools/harness/repros.json`);
+      if (e.loop) err(`repro ${id} has a loop: run it solo (profile-world.ts --repro), repro.ts does not run loops`);
+      const s = /pure check|^any world/.test(e.save ?? '') ? ANY : e.save === 'menu' ? err(`repro ${id} needs the main menu`) : e.save;
+      if (s !== ANY && save !== ANY && s !== save) err(`repro ${id} is on save ${s}, the job on ${save}`);
+      if (s !== ANY) save = s;
+    }
+  } else if (!Array.isArray(j.steps) || j.steps.some((s: any) => typeof s?.cmd !== 'string')) err('steps: [{cmd, args?, waitS?, optional?}]');
+  const arms: Arm[] = j.arms?.length ? j.arms : [{ name: 'def' }];
+  if (arms.length > 2) err('arms: at most two (A,B fire as ABBA)');
+  for (const a of arms) if (!a.name || Object.values(a.set ?? {}).some(v => typeof v !== 'boolean')) err('arm: {name, set?: {switch: true|false}}');
+  const rule = j.verdict?.rule ?? 'pass';
+  if (!['pass', 'fix', 'report'].includes(rule)) err('verdict.rule: pass | fix | report');
+  if (rule === 'fix' && arms.length !== 2) err('verdict.rule fix needs two arms (off first, on second)');
+  for (const r of [...(j.verdict?.must ?? []), ...(j.verdict?.mustNot ?? [])]) new RegExp(r);
+  const rd = home(j.resultDir ?? join(RUNS, 'spool-results', j.id));
+  return {
+    ...j, repo, save, arms, repeat: j.repeat ?? 1, earlyfix: j.earlyfix ?? [], verdict: { ...j.verdict, rule },
+    world: j.world ?? DEF.world, fixes: home(j.fixes ?? DEF.fixes), agent: home(j.agent ?? DEF.agent), native: home(j.native ?? DEF.native),
+    resultDir: rd, done: home(j.done ?? join(rd, `${j.id}.done`)),
+  };
+}
+
+// firing order of one job: ABBA per cycle (repro-loop.ts arms convention), `repeat` cycles; one arm = `repeat` firings
+export const firings = (j: Job): Arm[] => {
+  const a = j.arms!, cyc = a.length === 2 ? [a[0], a[1], a[1], a[0]] : [a[0]];
+  return Array.from({ length: j.repeat ?? 1 }, () => cyc).flat();
+};
+
+const simsOf = (e: any) => new Set<string>([...(e.watch?.sims ?? []), ...(e.steps ?? []).map((s: any) => s.args?.sim).filter(Boolean)]);
+const efMap = (l: string[]) => new Map(l.map(x => [x.replace(/:false$/, ''), !x.endsWith(':false')]));
+const armKeys = (j: Job) => new Set(j.arms!.flatMap(a => Object.keys(a.set ?? {})));
+
+// why job b cannot share a load with job a ('' = it can)
+export function clash(a: Job, b: Job, libOf: (repo: string) => any[] = lib): string {
+  if (a.save !== ANY && b.save !== ANY && a.save !== b.save) return `save ${a.save} / ${b.save}`;
+  if (a.save === ANY && b.save === ANY && a.world !== b.world) return `world ${a.world} / ${b.world}`;
+  for (const k of ['fixes', 'agent', 'native'] as const) if (a[k] !== b[k]) return `${k} package differs`;
+  const ea = efMap(a.earlyfix!), eb = efMap(b.earlyfix!);
+  for (const [k, v] of ea) if (eb.has(k) && eb.get(k) !== v) return `earlyfix ${k} on in one, off in the other`;
+  const ka = armKeys(a), kb = armKeys(b);
+  for (const k of ka) if (kb.has(k) || eb.has(k)) return `switch ${k} is an arm switch of ${a.id} and set by ${b.id}`;
+  for (const k of kb) if (ea.has(k)) return `switch ${k} is an arm switch of ${b.id} and set by ${a.id}`;
+  const ra = (a.repros ?? []).map(id => libOf(a.repo!).find(e => e.id === id)), rb = (b.repros ?? []).map(id => libOf(b.repo!).find(e => e.id === id));
+  for (const x of ra) for (const y of rb) {
+    if (!x || !y) continue;
+    const ax = x.area, ay = y.area;
+    if (Array.isArray(ax) && Array.isArray(ay) && Math.hypot(ax[0] - ay[0], ax[1] - ay[1]) < 150) return `${x.id} and ${y.id} under 150 m apart`;
+    if (typeof ax === 'string' && ax === ay) return `${x.id} and ${y.id} both in area ${ax}`;
+    const sx = simsOf(x); for (const n of simsOf(y)) if (sx.has(n)) return `${x.id} and ${y.id} share Sim ${n}`;
+  }
+  return '';
+}
+
+// greedy, oldest first: the oldest job seeds the load, every later compatible job that fits the minutes joins; the rest wait
+export function pack(jobs: Job[], maxMin: number, libOf: (repo: string) => any[] = lib): { loads: Load[]; why: Record<string, string> } {
+  const left = [...jobs].sort((x, y) => (x.at ?? 0) - (y.at ?? 0)), loads: Load[] = [], why: Record<string, string> = {};
+  while (left.length) {
+    const seed = left.shift()!, ld: Job[] = [seed];
+    let min = seed.minutes;
+    for (let i = 0; i < left.length; i++) {
+      const j = left[i];
+      const c = ld.map(x => clash(x, j, libOf)).find(Boolean) || (min + j.minutes > maxMin ? `load full (${min}+${j.minutes} > ${maxMin} min)` : '');
+      if (c) { why[j.id] ??= `not with ${seed.id}: ${c}`; continue; }
+      ld.push(j); min += j.minutes; left.splice(i--, 1); delete why[j.id];
+    }
+    const s = ld.find(j => j.save !== ANY)?.save ?? ANY;
+    loads.push({ save: s, world: seed.world!, fixes: seed.fixes!, agent: seed.agent!, native: seed.native!,
+      earlyfix: [...new Set(ld.flatMap(j => j.earlyfix!))], minutes: min, jobs: ld });
+  }
+  return { loads, why };
+}
+
+// verdict of one job from its firings: [{arm, pass, out}]
+export function judge(j: Job, fired: { arm: string; pass: boolean; out: string }[]): { verdict: string; reason: string } {
+  if (!fired.length) return { verdict: 'VOID', reason: 'no firing ran' };
+  const v = j.verdict!, all = fired.map(f => f.out).join('\n');
+  const miss = (v.must ?? []).filter(r => !new RegExp(r).test(all)), bad = (v.mustNot ?? []).filter(r => new RegExp(r).test(all));
+  const per = j.arms!.map(a => { const f = fired.filter(x => x.arm === a.name); return `${a.name} ${f.filter(x => x.pass).length}/${f.length} pass`; }).join(', ');
+  if (fired.length < firings(j).length) return { verdict: 'VOID', reason: `${fired.length} of ${firings(j).length} firings ran (${per})` };
+  // a repro firing that crashed before printing its verdict line ("<id>: <verdict> (expected: ...)") tested nothing:
+  // VOID, never PASS under the report rule (s1540: ENOENT on probe-out/ before any game step was reported PASS)
+  const unfinished = j.repros?.length ? fired.filter(f => /\$ node \S*repro\.ts run/.test(f.out) && !/\(expected: /.test(f.out)).length : 0;
+  if (unfinished) return { verdict: 'VOID', reason: `${unfinished} firing(s) ended before a repro verdict (${per})` };
+  if (miss.length || bad.length) return { verdict: 'FAIL', reason: `${per}; ${miss.length ? `missing /${miss.join('/, /')}/ ` : ''}${bad.length ? `found /${bad.join('/, /')}/` : ''}`.trim() };
+  if (v.rule === 'report') return { verdict: 'PASS', reason: `report: ${per}` };
+  if (v.rule === 'fix') {
+    const [off, on] = j.arms!.map(a => fired.filter(x => x.arm === a.name));
+    return off.every(x => !x.pass) && on.every(x => x.pass) ? { verdict: 'PASS', reason: `fix shown: ${per}` } : { verdict: 'FAIL', reason: `fix not shown: ${per}` };
+  }
+  return fired.every(f => f.pass) ? { verdict: 'PASS', reason: per } : { verdict: 'FAIL', reason: per };
+}
+
+function readSpool(): { jobs: Job[]; bad: [string, string][] } {
+  const jobs: Job[] = [], bad: [string, string][] = [];
+  if (!existsSync(SPOOL)) return { jobs, bad };
+  for (const f of readdirSync(SPOOL).filter(f => f.endsWith('.job.json')).sort()) {
+    const p = join(SPOOL, f);
+    try { jobs.push({ ...normalize(JSON.parse(readFileSync(p, 'utf8'))), file: p, at: statSync(p).mtimeMs }); } catch (e) { bad.push([f, (e as Error).message]); }
+  }
+  return { jobs, bad };
+}
+
+const printPlan = (loads: Load[], why: Record<string, string>, bad: [string, string][]) => {
+  loads.forEach((l, i) => {
+    console.log(`load ${i + 1}${i ? ' (a later run)' : ' (next run)'}: save ${l.save}${l.save === ANY ? ` world ${l.world}` : ''}, ${l.jobs.length} job(s), ${l.minutes} min of jobs` +
+      `, fixes ${basename(l.fixes)}, agent ${basename(l.agent)}, native ${basename(l.native)}${l.earlyfix.length ? `, earlyfix ${l.earlyfix.join(' ')}` : ''}`);
+    for (const j of l.jobs) console.log(`  ${j.id}: ${j.repros ? `repros ${j.repros.join(',')}` : `${j.steps!.length} steps`}, firings ${firings(j).map(a => a.name).join(',')}, ${j.minutes} min, rule ${j.verdict!.rule} -> ${j.done}`);
+  });
+  for (const [id, w] of Object.entries(why)) console.log(`  (${id}: ${w})`);
+  for (const [f, e] of bad) console.log(`bad job file ${f}: ${e}`);
+  if (loads.length > 1) console.log(`packing saves ${loads.reduce((n, l) => n + l.jobs.length, 0) - loads.length} load(s) against one load per job`);
+};
+
+const sh = (s: string) => `'${s.replace(/'/g, `'\\''`)}'`;
+const sleep = (ms: number) => new Promise(r => setTimeout(r, ms));
+const agent = async (cmd: string, args?: object): Promise<any> => {
+  const q = new URLSearchParams({ cmd, timeout: '10000' }); if (args) q.set('args', JSON.stringify(args));
+  try { return await (await fetch(`http://127.0.0.1:47891/agent?${q}`, { signal: AbortSignal.timeout(30000) })).json(); } catch (e) { return { ok: false, error: String(e) }; }
+};
+
+async function drive(planFile: string) {
+  const plan = JSON.parse(readFileSync(planFile, 'utf8')) as Load & { run: string };
+  const tl = (m: string) => { const l = `[${new Date().toISOString().slice(11, 19)}] ${m}`; console.log(l); appendFileSync(join(planFile, '..', 'drive.log'), l + '\n'); };
+  const t = { driveStart: Date.now(), saveLoaded: 0, jobs: {} as Record<string, number> };
+  if (plan.save !== ANY) {
+    // one save load for the whole pack (repro.ts run would load it once per repro)
+    const r = spawnSync(process.execPath, [join(ROOT, 'tools', 'harness', 'cycle.ts'), '--save', `${plan.save}.sims3`], { encoding: 'utf8', timeout: 1200_000, windowsHide: true });
+    tl(`save ${plan.save} load exit ${r.status}`);
+    if (r.status !== 0) { tl('save load failed: every job VOID'); writeFileSync(join(planFile, '..', 'timing.json'), JSON.stringify(t)); return; }
+    t.saveLoaded = Date.now();
+  }
+  for (const j of plan.jobs) {
+    mkdirSync(j.resultDir!, { recursive: true });
+    const t0 = Date.now(), fs = firings(j), cap = Math.max(120, Math.round(j.minutes * 60 / fs.length * 1.5)), fired: any[] = [];
+    for (const [n, arm] of fs.entries()) {
+      if (Date.now() - t0 > j.minutes * 60_000 * 1.5) { tl(`${j.id}: over its minutes, firings stop`); break; }
+      if (!(await agent('ping')).ok) { tl(`${j.id}: agent not answering, firings stop`); break; }
+      let out = '', pass = true;
+      const set = Object.entries(arm.set ?? {});
+      if (j.repros) {
+        for (const id of j.repros) {
+          const a = ['tools/harness/repro.ts', 'run', id, '--no-load', ...(set.length ? ['--set', set.map(([k, v]) => `${k}=${v}`).join(',')] : [])];
+          const r = spawnSync(process.execPath, a, { cwd: j.repo, encoding: 'utf8', timeout: cap * 1000, windowsHide: true });
+          out += `$ node ${a.join(' ')}\n${r.stdout ?? ''}${r.stderr ?? ''}exit ${r.status ?? 'timeout'}\n`;
+          pass &&= r.status === 0;
+        }
+      } else {
+        if (set.length) { const r = await agent('patches', Object.fromEntries(set)); out += `patches ${JSON.stringify(Object.fromEntries(set))}: ${r.ok ? 'ok' : 'ERROR ' + r.error}\n`; pass &&= !!r.ok; }
+        for (const s of j.steps!) {
+          const r = await agent(s.cmd, s.args);
+          out += `step ${s.cmd} ${JSON.stringify(s.args ?? {})}: ${r.ok ? JSON.stringify(r.result) : 'ERROR ' + r.error}\n`;
+          if (!r.ok && !s.optional) { pass = false; break; }
+          if (s.waitS) await sleep(s.waitS * 1000);
+        }
+      }
+      writeFileSync(join(j.resultDir!, `firing-${n + 1}-${arm.name}.txt`), out);
+      fired.push({ arm: arm.name, pass, out });
+      tl(`${j.id} firing ${n + 1}/${fs.length} arm ${arm.name}: ${pass ? 'pass' : 'fail'}`);
+    }
+    writeFileSync(join(j.resultDir!, 'fired.json'), JSON.stringify(fired.map(f => ({ arm: f.arm, pass: f.pass }))));
+    writeFileSync(join(j.resultDir!, 'fired-out.json'), JSON.stringify(fired));
+    t.jobs[j.id] = (Date.now() - t0) / 60000;
+  }
+  writeFileSync(join(planFile, '..', 'timing.json'), JSON.stringify(t));
+}
+
+function finish(planFile: string, voidWhy?: string) {
+  const dir = join(planFile, '..'), plan = JSON.parse(readFileSync(planFile, 'utf8')) as Load & { run: string };
+  // timings from the runner (epoch seconds): start (phasesoakr launched), idle (live idle phase up), driveEnd, gone (game closed)
+  const tm: Record<string, number> = {};
+  if (existsSync(join(dir, 'times.txt'))) for (const l of readFileSync(join(dir, 'times.txt'), 'utf8').split('\n')) { const [k, v] = l.split(' '); if (k && v) tm[k] = +v; }
+  // a save pack also pays its save load once (drive's cycle.ts), which every solo run would pay again
+  const td = existsSync(join(dir, 'timing.json')) ? JSON.parse(readFileSync(join(dir, 'timing.json'), 'utf8')) : {};
+  const saveLoad = td.saveLoaded ? (td.saveLoaded - td.driveStart) / 1000 : 0;
+  const ov = tm.start && tm.idle && tm.driveEnd && tm.gone ? ((tm.idle - tm.start) + saveLoad + (tm.gone - tm.driveEnd)) / 60 : NaN;
+  const n = plan.jobs.length, saved = Number.isFinite(ov) ? ov * (n - 1) : NaN;
+  const lines: string[] = [];
+  for (const j of plan.jobs) {
+    let r: { verdict: string; reason: string };
+    const f = join(j.resultDir!, 'fired-out.json');
+    if (voidWhy) r = { verdict: 'VOID', reason: voidWhy };
+    else r = judge(j, existsSync(f) ? JSON.parse(readFileSync(f, 'utf8')) : []);
+    mkdirSync(j.resultDir!, { recursive: true });
+    const row = { id: j.id, run: plan.run, ...r, loadJobs: n, loadOverheadMin: +ov.toFixed(1), loadSavedMin: +saved.toFixed(1) };
+    writeFileSync(join(j.resultDir!, 'verdict.json'), JSON.stringify(row, null, 1) + '\n');
+    writeFileSync(j.done!, `${r.verdict} ${j.id} (${plan.run}): ${r.reason}\n`);
+    lines.push(`${j.id}: ${r.verdict}: ${r.reason}`);
+  }
+  const sum = `${plan.run}: ${n} job(s) in one load; load+quit overhead ${ov.toFixed(1)} min; saved about ${saved.toFixed(1)} game minutes against ${n} solo runs\n${lines.join('\n')}\n`;
+  writeFileSync(join(dir, 'summary.txt'), sum); process.stdout.write(sum);
+}
+
+function selfCheck() {
+  const L: any[] = [
+    { id: 'r1', save: 'Baseline-BP', area: [0, 0], steps: [{ cmd: 'x', args: { sim: 'Ann' } }] },
+    { id: 'r2', save: 'Baseline-BP', area: [100, 0], steps: [] },
+    { id: 'r3', save: 'Baseline-BP', area: [400, 0], steps: [{ cmd: 'x', args: { sim: 'Ann' } }] },
+    { id: 'r4', save: 'Baseline-BP', area: [800, 0], steps: [] },
+    { id: 'p1', save: 'any world (pure check)', steps: [] }, { id: 'p2', save: 'any world (pure check)', steps: [] },
+    { id: 's1', save: 'Baseline-SV', steps: [] }, { id: 'n1', save: 'Baseline-BP', area: 'services', steps: [] },
+    { id: 'n2', save: 'Baseline-BP', area: 'services', steps: [] }, { id: 'lp', save: 'Baseline-BP', loop: {} },
+  ];
+  const lo = () => L, mk = (j: any, at: number) => ({ ...normalize({ minutes: 5, ...j }, lo), at });
+  const ids = (l: Load) => l.jobs.map(j => j.id).join(',');
+  let p = pack([mk({ id: 'a', repros: ['r1'] }, 1), mk({ id: 'b', repros: ['r2'] }, 2), mk({ id: 'c', repros: ['r4'] }, 3)], 25, lo);
+  console.assert(ids(p.loads[0]) === 'a,c' && ids(p.loads[1]) === 'b' && /150 m/.test(p.why.b ?? ''), 'area rule', p);
+  p = pack([mk({ id: 'a', repros: ['r1'] }, 1), mk({ id: 'b', repros: ['r3'] }, 2)], 25, lo);
+  console.assert(p.loads.length === 2 && /share Sim Ann/.test(p.why.b), 'shared Sim rule');
+  p = pack([mk({ id: 'a', repros: ['n1'] }, 1), mk({ id: 'b', repros: ['n2'] }, 2)], 25, lo);
+  console.assert(p.loads.length === 2 && /area services/.test(p.why.b), 'named area rule');
+  p = pack([mk({ id: 'a', repros: ['p1'] }, 1), mk({ id: 'b', repros: ['r1'] }, 2), mk({ id: 'c', repros: ['s1'] }, 3), mk({ id: 'd', repros: ['p2'] }, 4)], 25, lo);
+  console.assert(ids(p.loads[0]) === 'a,b,d' && p.loads[0].save === 'Baseline-BP' && ids(p.loads[1]) === 'c', 'any-save joins, other save waits');
+  p = pack([mk({ id: 'a', repros: ['p1'], minutes: 20 }, 1), mk({ id: 'b', repros: ['p2'], minutes: 10 }, 2)], 25, lo);
+  console.assert(p.loads.length === 2 && /load full/.test(p.why.b), 'minutes cap');
+  p = pack([mk({ id: 'a', repros: ['p1'], earlyfix: ['x'] }, 1), mk({ id: 'b', repros: ['p2'], earlyfix: ['x:false'] }, 2)], 25, lo);
+  console.assert(p.loads.length === 2 && /earlyfix x/.test(p.why.b), 'earlyfix conflict');
+  p = pack([mk({ id: 'a', repros: ['p1'], earlyfix: ['y'] }, 1), mk({ id: 'b', repros: ['p2'], arms: [{ name: 'off', set: { y: false } }, { name: 'on', set: { y: true } }] }, 2)], 25, lo);
+  console.assert(p.loads.length === 2 && /switch y/.test(p.why.b), 'arm switch against earlyfix');
+  p = pack([mk({ id: 'a', repros: ['p1'], fixes: '/x.package' }, 1), mk({ id: 'b', repros: ['p2'] }, 2)], 25, lo);
+  console.assert(p.loads.length === 2 && /fixes package/.test(p.why.b), 'package rule');
+  p = pack([mk({ id: 'b', repros: ['p2'] }, 9), mk({ id: 'a', repros: ['p1'], world: 'IslaParadiso.world' }, 1)], 25, lo);
+  console.assert(p.loads[0].jobs[0].id === 'a' && p.loads.length === 2 && /world/.test(p.why.b), 'oldest seeds, any-loads keep their world');
+  const ab = mk({ id: 'f', repros: ['p1'], repeat: 2, arms: [{ name: 'off', set: { z: false } }, { name: 'on', set: { z: true } }], verdict: { rule: 'fix' } }, 1);
+  console.assert(firings(ab).map(a => a.name).join() === 'off,on,on,off,off,on,on,off', 'ABBA order');
+  const F = (arm: string, pass: boolean, out = '') => ({ arm, pass, out });
+  console.assert(judge(ab, [...Array(2)].flatMap(() => [F('off', false), F('on', true), F('on', true), F('off', false)])).verdict === 'PASS', 'fix rule pass');
+  console.assert(judge(ab, [...Array(2)].flatMap(() => [F('off', true), F('on', true), F('on', true), F('off', false)])).verdict === 'FAIL', 'fix rule fail');
+  console.assert(judge(ab, [F('off', false)]).verdict === 'VOID', 'short run is VOID');
+  const one = mk({ id: 'g', repros: ['p1'], verdict: { must: ['verdict: FIXED'], mustNot: ['UNEXPECTED'] } }, 1);
+  console.assert(judge(one, [F('def', true, 'x verdict: FIXED')]).verdict === 'PASS' && judge(one, [F('def', true, 'verdict: BROKEN')]).verdict === 'FAIL'
+    && judge(one, [F('def', true, 'verdict: FIXED UNEXPECTED')]).verdict === 'FAIL' && judge(one, []).verdict === 'VOID', 'must / mustNot');
+  const rj = { ...one, verdict: { rule: 'report' as const } }, rc = '$ node tools/harness/repro.ts run p1 --no-load\n';
+  console.assert(judge(rj, [F('def', false, rc + 'Error: ENOENT\nexit 1')]).verdict === 'VOID'
+    && judge(rj, [F('def', false, rc + 'p1: FAIL: 1 stuck (expected: y)\nexit 1')]).verdict === 'PASS', 'unfinished repro is VOID');
+  const bad = (j: any) => { try { normalize({ minutes: 5, ...j }, lo); return false; } catch { return true; } };
+  console.assert(bad({ id: 'h', repros: ['lp'] }) && bad({ id: 'h', repros: ['nope'] }) && bad({ id: 'h' }) && bad({ id: 'h', repros: ['p1'], steps: [] })
+    && bad({ id: 'h b', repros: ['p1'] }) && bad({ id: 'h', repros: ['r1', 's1'] }) && bad({ id: 'h', repros: ['p1'], verdict: { rule: 'fix' } }) && bad({ id: 'h', repros: ['p1'], minutes: 0 }), 'bad jobs refused');
+  console.assert(normalize({ id: 'k', steps: [{ cmd: 'ping' }], minutes: 1, resultDir: '~/r' }, lo).done === join(homedir(), 'r', 'k.done'), 'default done marker');
+  // the repo's own library loads and every repro there that a job could name has a save
+  console.assert(lib(ROOT).length > 0, 'repros.json readable');
+  console.log('spool self-check done');
+}
+
+const { values, positionals } = parseArgs({ allowPositionals: true, options: { 'self-check': { type: 'boolean' }, 'dry-run': { type: 'boolean' }, run: { type: 'string' }, 'max-min': { type: 'string', default: process.env.SPOOL_MAX_MIN ?? '25' }, void: { type: 'string' } } });
+const maxMin = +values['max-min']!;
+if (values['self-check']) selfCheck();
+else if (positionals[0] === 'plan') { const { jobs, bad } = readSpool(); const p = pack(jobs, maxMin); if (!jobs.length) console.log(`spool ${SPOOL}: no jobs`); printPlan(p.loads, p.why, bad); }
+else if (positionals[0] === 'take') {
+  if (!values.run || !/^[\w.-]+$/.test(values.run)) { console.error('take --run <name>'); process.exit(2); }
+  const { jobs, bad } = readSpool();
+  for (const [f, e] of bad) { mkdirSync(join(SPOOL, 'bad'), { recursive: true }); renameSync(join(SPOOL, f), join(SPOOL, 'bad', f)); writeFileSync(join(SPOOL, 'bad', f + '.why'), e + '\n'); console.error(`bad job ${f} -> spool/bad: ${e}`); }
+  if (!jobs.length) { console.error('spool empty'); process.exit(4); }
+  const { loads } = pack(jobs, maxMin), l = loads[0], dir = join(SPOOL, 'taken', values.run);
+  mkdirSync(dir, { recursive: true });
+  for (const j of l.jobs) { renameSync(j.file!, join(dir, basename(j.file!))); j.file = join(dir, basename(j.file!)); }
+  writeFileSync(join(dir, 'plan.json'), JSON.stringify({ run: values.run, ...l }, null, 1));
+  printPlan([l], {}, []);
+  // shell assignments for spool-run.sh (eval)
+  console.log(`#ENV PLAN=${sh(join(dir, 'plan.json'))} WORLD=${sh(l.save === ANY ? l.world : DEF.world)} NAT=${sh(l.native)} FIXP=${sh(l.fixes)} AGP=${sh(l.agent)} EF=${sh(l.earlyfix.join(' '))} JOBMIN=${Math.ceil(l.minutes)} SAVE=${sh(l.save)}`);
+}
+else if (positionals[0] === 'drive' && positionals[1]) await drive(positionals[1]);
+else if (positionals[0] === 'finish' && positionals[1]) finish(positionals[1], values.void);
+else { console.error('usage: spool.ts plan [--dry-run] | take --run <name> | drive <plan.json> | finish <plan.json> [--void why] | --self-check'); process.exit(2); }

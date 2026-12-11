@@ -155,10 +155,6 @@ export function playerRewindOn(dir = RECORD_DIR): string {
   return 'Bin state player-rewind: rewindMode = True in Bin\\bridge.conf and Bin\\.trex\\bridge.conf (the player\'s bridge pair; both put back at the queue end)';
 }
 
-// ts3probe.py mutes these 8 Options.ini keys before every launch (Rodney accepted it, 2026-12-10): never drift
-const AUDIO_KEYS = /^\s*(voice|soundfx|ambient|music)(level|mute)\s*=/i;
-export const noAudio = (b: Buffer, label: string) => /Options\.ini$/.test(label) ? Buffer.from(b.toString('latin1').split(/(?<=\n)/).filter(l => !AUDIO_KEYS.test(l)).join(''), 'latin1') : b;
-
 // his folder vs the 12-05 snapshot: config bytes + mods-manifest.tsv (size<TAB>date<TAB>./rel); '' lines = equal
 export function check(base = BASELINE_DIR, user = USER, bin = BIN): string[] {
   if (!existsSync(base)) return [`no baseline snapshot at ${base}`];
@@ -166,7 +162,7 @@ export function check(base = BASELINE_DIR, user = USER, bin = BIN): string[] {
   for (const [label, p] of configFiles(user, bin)) {
     const s = join(base, label);
     if (!existsSync(s)) continue;
-    if (!existsSync(p)) out.push(`${label} missing`); else if (!noAudio(readFileSync(p), label).equals(noAudio(readFileSync(s), label))) out.push(`${label} differs from the snapshot`);
+    if (!existsSync(p)) out.push(`${label} missing`); else if (!readFileSync(p).equals(readFileSync(s))) out.push(`${label} differs from the snapshot`);
   }
   const mfst = join(base, 'mods-manifest.tsv');
   if (existsSync(mfst)) {
@@ -280,11 +276,6 @@ function selfCheck() {
     writeFileSync(join(base, 'mods-manifest.tsv'), `2\t2026-12-05\t./Packages/his.package\n5\t2026-12-05\t./Packages/gone.package\n`);
     const c = check(base, user, bin);
     assert.ok(c.includes('Bin/dxvk.conf differs from the snapshot') && c.includes('Mods/Packages/gone.package missing') && c.includes('Mods/Packages/ts3agent.package not in the snapshot manifest') && !c.some(x => /Options|his\.package/.test(x)), c.join('; '));
-    // Options.ini: the 8 audio keys never count as drift, every other key does
-    const ob = join(d, 'obase'), ou = join(d, 'ouser'); put(join(ob, 'top', 'Options.ini'), 'fullscreen = 1\r\nmusiclevel = 255\r\nvoicemute = 0\r\n'); put(join(ou, 'Options.ini'), 'fullscreen = 1\r\nmusiclevel = 0\r\nvoicemute = 1\r\n');
-    assert.deepEqual(check(ob, ou, join(d, 'nobin')).filter(x => /Options/.test(x)), [], 'audio-only change is not drift');
-    put(join(ou, 'Options.ini'), 'fullscreen = 0\r\nmusiclevel = 0\r\nvoicemute = 1\r\n');
-    assert.ok(check(ob, ou, join(d, 'nobin')).includes('top/Options.ini differs from the snapshot'), 'other key still drift');
     // Bin state player-rewind: both confs get rewindMode = True after the record, restore() puts the player's bytes back
     const b2 = join(d, 'bin2'), r2 = join(d, 'rec2'), conf = 'client.targetProcess = TS3W.exe\r\n# rewindMode = True\r\n';
     put(join(b2, 'bridge.conf'), conf); put(join(b2, 'd3d9.dll'), 'MZ..Bridge_Rewind..'); put(join(b2, '.trex', 'NvRemixBridge.exe'), 'MZ..Bridge_Rewind..');

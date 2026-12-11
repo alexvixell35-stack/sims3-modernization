@@ -1,10 +1,8 @@
 // Repin every not-started queue to a registered build set (AGENTS.md "Token discipline" (4): a script, not an agent).
-//   node tools/harness/repin.ts <build-set> [--queues <glob>] [--dry-run] [--include-pinned]
+//   node tools/harness/repin.ts <build-set> [--queues <glob>] [--dry-run]
 //   node tools/harness/repin.ts --self-test
-// A build set is the tag <set> of docs/data/builds.json entries ts3native.asi.<set>, ts3native.ini.<set>, ts3fixes.package.<set>
-// (or a lane's ts3fixes.<set>) and ts3agent.package.<set>; each key is only repinned when its entry exists, at least one must.
-// --include-pinned: a fold takes lane pins over (lane jobs carry a pinReason because their asi is older): every pinReason is
-// dropped and those jobs repinned too (far-rh-l1-1210 12-10: plain repin skipped them, "repinned" by hand).
+// A build set is the tag <set> of docs/data/builds.json entries ts3native.asi.<set> (required), ts3native.ini.<set>,
+// ts3fixes.package.<set> and ts3agent.package.<set> (each key is only repinned when its entry exists).
 // Per job it sets asi / iniBase / fixesPackage / fixesBuild / agentPackage (game-copy/ts3... paths; "tested" stays) and moves the
 // ts3native version read-back: logRequire / logForbid / regexCases keys `^ts3native <ver> ` and their match lines.
 // Skipped: queues with results (jsonl rows or a results md: started), a queue-level "repin": false, and jobs with a "pinReason"
@@ -19,7 +17,7 @@ import { basename, dirname, join } from 'node:path';
 const ROOT = join(import.meta.dirname, '..', '..');
 const mainRoot = (() => { try { return dirname(execFileSync('git', ['rev-parse', '--path-format=absolute', '--git-common-dir'], { windowsHide: true, cwd: ROOT, encoding: 'utf8', timeout: 15000 }).trim()); } catch { return ROOT; } })();
 
-export type Build = { name: string; kind?: string; version?: string; tuning?: Record<string, unknown> };
+export type Build = { name: string; kind?: string; version?: string };
 const KEYS: Record<string, string> = { asi: 'native.asi', iniBase: 'native.ini', fixesPackage: 'fixes.package', fixesBuild: 'fixes.package', agentPackage: 'agent.package' };
 const VAL = /^((?:game-copy\/)?ts3(?:native\.asi|native\.ini|fixes\.package|agent\.package)\.)(.+)$/;
 const reEsc = (v: string) => v.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -30,19 +28,6 @@ const tag = (v: string) => { const m = VAL.exec(v); return m ? m[2] : undefined;
 export const globRe = (g: string) => new RegExp('^' + g.replace(/\.json$/, '').split('*').map(p => p.split('?').map(reEsc).join('.')).join('.*') + '$');
 
 type Plan = { pairs: [string, string][]; oldTags: string[]; notes: string[] };
-// A fixes package is often a tuning variant of its set (<set>-arrive: kCloudedVenues + kCloudedVenueRouteHook off for the lever-off
-// arrive job). Repinning it to the plain <set> silently drops the job's premise (bp-clouded-arrive 1209 ran with the lever on), so the
-// new name is the <set> or <set>-* fixes package whose builds.json tuning differs from the old one in the fewest switches (tie: the
-// shorter name, so the plain <set> first). An old package without a tuning record keeps the plain <set>.
-const tuneDiff = (a: Record<string, unknown>, b: Record<string, unknown>) =>
-  [...new Set([...Object.keys(a), ...Object.keys(b)])].filter(k => JSON.stringify(a[k] ?? false) !== JSON.stringify(b[k] ?? false)).length;
-export function fixesTarget(oldName: string, set: string, byName: Map<string, Build>): string {
-  const base = `ts3fixes.package.${set}`, old = byName.get(oldName)?.tuning;
-  if (!old) return base;
-  const cands = [...byName.values()].filter(b => b.tuning && (b.name === base || b.name.startsWith(base + '-')));
-  return cands.map(b => ({ n: b.name, d: tuneDiff(old, b.tuning!) }))
-    .sort((x, y) => x.d - y.d || x.n.length - y.n.length || x.n.localeCompare(y.n))[0]?.n ?? base;
-}
 // what one unit (job object or the queue's non-job keys) changes: [old, new] string pairs on JSON text fragments
 function unitPairs(u: any, set: string, byName: Map<string, Build>, plan: Plan, skipTags: Set<string>) {
   const walk = (o: any) => {
@@ -52,10 +37,8 @@ function unitPairs(u: any, set: string, byName: Map<string, Build>, plan: Plan, 
         const m = VAL.exec(v);
         if (!m || !v.replace(/^game-copy\//, '').startsWith(`ts3${KEYS[k]}.`)) continue;
         if (!byName.has(`ts3${KEYS[k]}.${set}`)) { plan.notes.push(`${k}: no ts3${KEYS[k]}.${set}`); continue; }
-        const to = KEYS[k] === 'fixes.package' ? fixesTarget(`ts3fixes.package.${m[2]}`, set, byName).slice('ts3fixes.package.'.length) : set;
-        if (m[2] === to) continue;
-        if (to !== set) plan.notes.push(`${k}: variant ${to} (tuning closest to ${m[2]})`);
-        plan.pairs.push([JSON.stringify(v), JSON.stringify(m[1] + to)]);
+        if (m[2] === set) continue;
+        plan.pairs.push([JSON.stringify(v), JSON.stringify(m[1] + set)]);
         if (k === 'asi') { skipTags.add(m[2]); plan.oldTags.push(m[2]); }
       } else if (v && typeof v === 'object') walk(v);
     }
@@ -67,7 +50,6 @@ function versionPairs(oldVers: string[], newVer: string): [string, string][] {
   const out: [string, string][] = [];
   for (const o of oldVers) if (o !== newVer) {
     out.push([jsonFrag(reEsc(o)), jsonFrag(reEsc(newVer))]);
-    out.push([jsonFrag(o.replace(/\./g, '[.]')), jsonFrag(newVer.replace(/\./g, '[.]'))]); // `[.]` form (modplaced queues)
     out.push([`ts3native ${jsonFrag(o)} `, `ts3native ${jsonFrag(newVer)} `]);
   }
   return out;
@@ -79,17 +61,10 @@ const deepMap = (x: any, f: (s: string) => string): any =>
 
 export type Result = { status: 'ok' | 'same' | 'skip' | 'fail'; why: string; text?: string; oldBuild: string };
 // new queue text for build set `set`; pure (no file access)
-export function repinText(text: string, set: string, builds: Build[], includePinned = false): Result {
-  // lane ts3fixes builds are registered as ts3fixes.<tag> for the file game-copy/ts3fixes.package.<tag>
-  const byName = new Map(builds.map(b => /^ts3fixes\.(?!package\.)/.test(b.name) ? { ...b, name: b.name.replace(/^ts3fixes\./, 'ts3fixes.package.') } : b).map(b => [b.name, b]));
+export function repinText(text: string, set: string, builds: Build[]): Result {
+  const byName = new Map(builds.map(b => [b.name, b]));
   const asiNew = byName.get(`ts3native.asi.${set}`);
-  if (!Object.values(KEYS).some(k => byName.has(`ts3${k}.${set}`))) return { status: 'fail', why: `no ts3native.asi / ini / fixes / agent .${set} in builds.json`, oldBuild: '-' };
-  if (includePinned && text.includes('"pinReason"')) {
-    const nl = text.includes('\r\n') ? '\r\n' : '\n', j0 = JSON.parse(text);
-    const fmt = [2, 1, 4, '\t'].find(ind => { const s = JSON.stringify(j0, null, ind).replace(/\n/g, nl); return s === text || s + nl === text; });
-    if (fmt === undefined) return { status: 'skip', why: '--include-pinned needs a JSON.stringify-formatted file: repin by hand', oldBuild: '-' };
-    return repinText(JSON.stringify(j0, (k, v) => k === 'pinReason' ? undefined : v, fmt).replace(/\n/g, nl) + (text.endsWith(nl) ? nl : ''), set, builds);
-  }
+  if (!asiNew) return { status: 'fail', why: `no ts3native.asi.${set} in builds.json`, oldBuild: '-' };
   const json = JSON.parse(text);
   if (json.repin === false) return { status: 'skip', why: 'repin: false', oldBuild: '-' };
   const jobs: any[] = Array.isArray(json) ? json : json.jobs;
@@ -100,7 +75,7 @@ export function repinText(text: string, set: string, builds: Build[], includePin
   for (const u of [...live, rest]) unitPairs(u, set, byName, plan, oldTags);
   if (!live.length && !plan.pairs.length) return { status: 'skip', why: 'all jobs have pinReason', oldBuild: [...new Set(jobs.map(j => tag(j.asi)))].join(',') };
   const oldVers = [...oldTags].map(t => byName.get(`ts3native.asi.${t}`)?.version).filter((v): v is string => !!v);
-  const pairs = [...new Map([...plan.pairs, ...(asiNew?.version ? versionPairs(oldVers, asiNew.version) : [])]).entries()];
+  const pairs = [...new Map([...plan.pairs, ...(asiNew.version ? versionPairs(oldVers, asiNew.version) : [])]).entries()];
   const oldBuild = [...oldTags].join(',') || '-';
   if (!pairs.length) return { status: 'same', why: `already on ${set}${plan.notes.length ? ` (${plan.notes.join('; ')})` : ''}`, oldBuild: set };
   const nested: any[] = [];
@@ -150,11 +125,11 @@ function main(argv: string[]) {
       const st = started(name, [...new Set([ROOT, mainRoot])]);
       if (st) { rows.push([name, '-', '-', `skip: started (${st})`]); continue; }
       let r: Result;
-      try { r = repinText(text, set, builds, argv.includes('--include-pinned')); } catch (e) { r = { status: 'fail', why: `parse: ${(e as Error).message}`, oldBuild: '-' }; }
+      try { r = repinText(text, set, builds); } catch (e) { r = { status: 'fail', why: `parse: ${(e as Error).message}`, oldBuild: '-' }; }
       if (r.status === 'ok') { // queue.ts parse checks (regexCases, version pin, missing files) on a copy first
         const t = join(tmp, f); writeFileSync(t, r.text!);
-        try { execFileSync(process.execPath, [join(ROOT, 'tools', 'harness', 'queue.ts'), t, '--dry-run'], { windowsHide: true, cwd: ROOT, stdio: 'pipe', timeout: 600000 }); }
-        catch (e: any) { r = { status: 'fail', why: `queue.ts --dry-run: ${e.code === 'ETIMEDOUT' ? 'timeout 600 s' : String(e.stderr || e.stdout || e.message).trim().split('\n').map(l => l.trim()).filter(l => l && !/^Node\.js v/.test(l)).slice(-3).join(' | ').slice(0, 400)}`, oldBuild: r.oldBuild }; }
+        try { execFileSync(process.execPath, [join(ROOT, 'tools', 'harness', 'queue.ts'), t, '--dry-run'], { windowsHide: true, cwd: ROOT, stdio: 'pipe', timeout: 120000 }); }
+        catch (e: any) { r = { status: 'fail', why: `queue.ts --dry-run: ${String(e.stderr || e.stdout || e.message).trim().split('\n').filter(Boolean).slice(-1)[0]?.slice(0, 160)}`, oldBuild: r.oldBuild }; }
       }
       if (r.status === 'ok' && !dry) writeFileSync(p, r.text!);
       if (r.status === 'fail') fails++;
@@ -225,30 +200,6 @@ function selfTest() {
     writeFileSync(join(t, 'probe-out/queue/q4-x-2026-11-29.jsonl'), '{"job":"a"}\n');
     assert.ok(started('q1', [t])); assert.equal(started('q2', [t]), undefined); assert.ok(started('q3', [t])); assert.equal(started('q4', [t]), undefined);
   } finally { rmSync(t, { recursive: true, force: true }); }
-  // a tuning variant keeps its variant (bp-clouded-arrive 1209: old1-arrive -> new1-arrive, not new1); a plain package stays plain;
-  // an old package without tuning, or no variant in the new set, gets the plain set
-  const tb: Build[] = [...builds, { name: 'ts3fixes.package.old1', tuning: { kA: true, kV: true, kN: 0 } }, { name: 'ts3fixes.package.old1-arrive', tuning: { kA: true, kV: false, kN: 0 } },
-    { name: 'ts3fixes.package.new1', tuning: { kA: true, kV: true, kN: 0, kNew: true } }, { name: 'ts3fixes.package.new1-arrive', tuning: { kA: true, kV: false, kN: 0, kNew: true } },
-    { name: 'ts3fixes.package.new1-pc', tuning: { kA: true, kV: true, kN: 5, kNew: true } }, { name: 'ts3fixes.package.new12', tuning: { kA: true, kV: false, kN: 0 } },
-    { name: 'ts3fixes.package.new1-copy', tuning: { kA: true, kV: true, kN: 0, kNew: true } }]; // a tie: the plain set wins
-  const tm = new Map(tb.map(b => [b.name, b]));
-  assert.equal(fixesTarget('ts3fixes.package.old1-arrive', 'new1', tm), 'ts3fixes.package.new1-arrive');
-  assert.equal(fixesTarget('ts3fixes.package.old1', 'new1', tm), 'ts3fixes.package.new1');
-  assert.equal(fixesTarget('ts3fixes.package.unknown-x', 'new1', tm), 'ts3fixes.package.new1');
-  assert.equal(fixesTarget('ts3fixes.package.old1-arrive', 'new2', tm), 'ts3fixes.package.new2'); // new12 is another set, not a variant
-  r = repinText(q([job('a', { fixesPackage: 'game-copy/ts3fixes.package.old1-arrive' }), job('b')]), 'new1', tb); j = JSON.parse(r.text!);
-  assert.equal(j.jobs[0].fixesPackage, 'game-copy/ts3fixes.package.new1-arrive'); assert.equal(j.jobs[1].fixesPackage, 'game-copy/ts3fixes.package.new1');
-  assert.match(r.why, /fixesPackage: variant new1-arrive/);
-  // a lane set (fixes only, registered ts3fixes.<tag>): fixes repinned, asi stays; no entry of any kind: fail
-  r = repinText(q([job('a')]), 'lane1', [...builds, { name: 'ts3fixes.lane1' }]); j = JSON.parse(r.text!);
-  assert.equal(j.jobs[0].fixesPackage, 'game-copy/ts3fixes.package.lane1'); assert.equal(j.jobs[0].asi, 'game-copy/ts3native.asi.old1');
-  assert.match(repinText(q([job('a')]), 'none1', builds).why, /no ts3native\.asi \/ ini/);
-  // --include-pinned: lane-pinned jobs (old asi + pinReason) are taken over, pinReason dropped; without it they stay
-  const lane = q([job('a', { pinReason: 'lane x', fixesPackage: 'game-copy/ts3fixes.package.lane1' })]);
-  assert.equal(repinText(lane, 'new1', builds).status, 'skip');
-  r = repinText(lane, 'new1', builds, true); j = JSON.parse(r.text!);
-  assert.equal(r.status, 'ok'); assert.equal(j.jobs[0].pinReason, undefined); assert.equal(j.jobs[0].asi, 'game-copy/ts3native.asi.new1');
-  assert.equal(j.jobs[0].fixesPackage, 'game-copy/ts3fixes.package.new1'); assert.ok(Object.keys(j.jobs[0].logRequire)[0].includes('new1'));
   console.log('repin self-test: ok');
 }
 

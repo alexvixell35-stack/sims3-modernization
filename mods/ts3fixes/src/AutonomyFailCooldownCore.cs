@@ -59,6 +59,30 @@ namespace Ts3Fixes
             return autonomous && !terrainTarget ? kOwn : kNone;
         }
 
+        // does the immediate-offer rule (AutonomyFailCooldown.cs header, "Immediate offers") take this head? Autonomous and not
+        // Hidden; a household, selected or unknown-scope Sim's always (recorded only with autonomyfailcooldownhh), an NPC's
+        // only with autonomyfailcooldownimm (default off).
+        public static bool ImmGate(bool autonomous, bool hidden, bool household, bool npcOn) { return autonomous && !hidden && (household || npcOn); }
+
+        // How the follow-up head of an immediate offer ended. EA's
+        // Terrain.Mopping.Run returns true whatever its routes did (MopTile only adds ExitReason.RouteFailed), so "succeeded"
+        // with that reason set is a route failure, nothing to learn when another exit reason ended the run, a success with
+        // no exit reason. The head's last plan is not asked (2026-12-05, plan-loops-1204b SV: 250 household MopBurntTiles
+        // picks, 247 failed MopBurnt routes, no row): after a failed plan EA's SimRoutingComponent.DoRoute runs
+        // DoRouteFailureBehavior, which plans a turn-to-face route or a walk to the blocker, and that plan succeeds
+        // [verified, decompiled EA], so "the last plan failed" was false for every such head. A blocker on a reached tile
+        // counts too, as it always did for a pet puddle head (its Run returns false there).
+        public const int kEndOk = 0, kEndFail = 1, kEndNeither = 2;
+        public static int FollowUpEnd(bool ok, bool anyExitReason, bool routeFailedReason)
+        {
+            if (!ok || routeFailedReason) return kEndFail;  // CountsAsRouteFailure decides, as for any head
+            return anyExitReason ? kEndNeither : kEndOk;
+        }
+
+        // is this route failure recorded on a row? Not on the shared social row (definition type SocialInteractionA.Definition
+        // itself) of a household, selected or unknown-scope Sim (header, "Household socials"). NPC rows are as before.
+        public static bool Records(bool household, bool sharedSocialRow) { return !(household && sharedSocialRow); }
+
         // may the head's own (definition, target) row change? Autonomous only. A Hidden head was pushed by script code, never
         // picked from a scored offer: no Sims3.Gameplay.Autonomy.Autonomy method sets InteractionInstance.Hidden [verified, EA
         // callgraph; simler90 UPDATE242 inferred the same, fail-safe: a missed cooldown], and SwimmingInPool.SwimAroundCallback
@@ -69,6 +93,21 @@ namespace Ts3Fixes
         // an autonomy scoring call may be refused: the search's flags say autonomous and not user-directed (EA:
         // Autonomy.GetDefaultSearchFlags gives PieMenuChoices UserDirected, every other search Autonomous)
         public static bool AutonomousOffer(bool autonomousFlag, bool userDirectedFlag) { return autonomousFlag && !userDirectedFlag; }
+
+        // What a cooling row does to an offer. household = household, selected or unknown scope: never refused (2026-12-10: a refusal
+        // is a skip of an autonomous pick, so the household rule applies; autonomyfailcooldownhh no longer lifts it, hhOn is ignored).
+        public const int kRefuse = 0, kWould = 1, kRefuseHh = 2, kWouldHh = 3;
+        public static int Verdict(bool on, bool household, bool hhOn)
+        {
+            if (household) return kWouldHh;
+            return on ? kRefuse : kWould;
+        }
+        public static bool Refused(int verdict) { return verdict == kRefuse || verdict == kRefuseHh; }
+        public static int VerdictCounter(int verdict) { return verdict == kRefuse ? 1360 : verdict == kWould ? 1361 : verdict == kRefuseHh ? 5470 : 5471; }
+        public static string VerdictText(int verdict)
+        {
+            return Refused(verdict) ? "refused" : verdict == kWould ? "would be refused (switch off)" : "would be refused (household, switch off)";
+        }
     }
 
     // One row per Sim and interaction definition type (2026-11-18): the distinct targets whose route failed inside the window,

@@ -30,7 +30,7 @@ import { BIN } from './game-exe.ts';
 
 const ROOT = resolve(import.meta.dirname, '..', '..');
 // worktrees have no build output (tools/harness/rewind/out is git-ignored): the main checkout's rewind-spike.exe is used when this
-// checkout has none (2026-11-27: worktree queues got plain apex); differing sources are only noted in `why`
+// checkout has none and every source it is built from has the same sha256 in both (2026-11-27: worktree queues got plain apex)
 export const REWIND_SRCS = ['rewind-spike.cpp', 'rewind-toy.h', 'rewind-selftest.inl'];
 const fsha = (p: string) => existsSync(p) ? createHash('sha256').update(readFileSync(p)).digest('hex') : null;
 export function pickRewindExe(own: string, main: string | null, sha: (p: string) => string | null = fsha, has: (p: string) => boolean = existsSync): { exe: string; from: 'own' | 'main' | 'none'; why: string } {
@@ -39,8 +39,8 @@ export function pickRewindExe(own: string, main: string | null, sha: (p: string)
   if (!main || resolve(main) === resolve(own)) return { exe: exe(own), from: 'none', why: 'not built (tools/harness/rewind/build.cmd)' };
   if (!has(exe(main))) return { exe: exe(own), from: 'none', why: 'not built here nor in the main checkout' };
   const diff = REWIND_SRCS.filter(n => { const a = sha(join(own, n)); return !a || a !== sha(join(main, n)); });
-  // 2026-12-10: borrowed even when sources differ (a lane that did not touch the rewind tool still got "missing"); the drift is only noted
-  return { exe: exe(main), from: 'main', why: `the main checkout's (${diff.length ? `sources differ here: ${diff.join(', ')}` : 'sources sha256 equal'}, exe ${sha(exe(main))?.slice(0, 12)})` };
+  if (diff.length) return { exe: exe(own), from: 'none', why: `the main checkout's exe is built from other sources (${diff.join(', ')} differ)` };
+  return { exe: exe(main), from: 'main', why: `the main checkout's (sources sha256 equal, exe ${sha(exe(main))?.slice(0, 12)})` };
 }
 const mainDir = (() => { try { return join(resolve(execFileSync('git', ['rev-parse', '--path-format=absolute', '--git-common-dir'], { windowsHide: true, cwd: import.meta.dirname, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], timeout: 30000 }).trim(), '..'), 'tools', 'harness', 'rewind'); } catch { return null; } })();
 const DIR = resolve(import.meta.dirname, 'rewind'), PICK = pickRewindExe(DIR, mainDir), EXE = PICK.exe;
@@ -130,10 +130,9 @@ async function selfCheck() {
   assert.equal(pickRewindExe('w', 'm', fk(same), hk(same)).from, 'main');
   assert.equal(pickRewindExe('w', 'm', fk({ ...same, 'w/out/rewind-spike.exe': 'x' }), hk({ ...same, 'w/out/rewind-spike.exe': 'x' })).from, 'own');
   const drift = { ...same, 'w/rewind-spike.cpp': 'z' };
-  assert.equal(pickRewindExe('w', 'm', fk(drift), hk(drift)).from, 'main', 'missing here: borrow even when sources differ');
-  assert.match(pickRewindExe('w', 'm', fk(drift), hk(drift)).why, /sources differ here: rewind-spike.cpp/);
+  assert.match(pickRewindExe('w', 'm', fk(drift), hk(drift)).why, /rewind-spike.cpp differ/);
   const { 'w/rewind-toy.h': _, ...gone } = same;
-  assert.equal(pickRewindExe('w', 'm', fk(gone), hk(gone)).from, 'main');
+  assert.equal(pickRewindExe('w', 'm', fk(gone), hk(gone)).from, 'none', 'a source missing here: no borrow');
   const { 'm/out/rewind-spike.exe': __, ...nomain } = same;
   assert.equal(pickRewindExe('w', 'm', fk(nomain), hk(nomain)).from, 'none');
   assert.equal(pickRewindExe('w', null, fk(same), hk(same)).from, 'none');

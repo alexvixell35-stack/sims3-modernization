@@ -169,7 +169,10 @@ namespace Ts3Fixes
 
             public static bool FglHook(IGameObject obj, World.FindGoodLocationParams fglParams, bool deleteOnFailure)
             {
+                bool census = ShortcutOn("fglcensus");   // FglFamily.cs (docs/931), measurement only
+                uint t0 = census ? SrcNowUs() : 0u;
                 bool r = FglOrig(obj, fglParams, deleteOnFailure);
+                if (census) { FgcNote("PAGL", obj, unchecked(SrcNowUs() - t0), r, 0); FgpStart(fglParams.StartPosition, r); }
                 if (sSpkIn) { sSpkTries++; if (r) sSpkOk++; }
                 return r;
             }
