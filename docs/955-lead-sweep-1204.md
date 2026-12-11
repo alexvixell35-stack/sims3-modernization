@@ -26,7 +26,7 @@ Left to their owners: `blocked by LoveseatDanishModern (PillowFight / SocialInte
 placement), `blocked by BarstoolDive (ServingContainer_CleanUp target Plate)` (a stool on the plate's routing slot: placement /
 object-adjacent), every `DestinationPortalLocked` and `NoPathToDestination` lead (reach), the engine-lock leads (native).
 
-## 2. standwaitnodest / standwaitnodesthh (default off, counters 6220-6224)
+## 2. standwaitnodest / standwaitnodesthh (standwaitnodest on by default since the v0.3.4 RC, standwaitnodesthh default off; counters 6220-6224)
 
 [verified, decompiled] `ObstacleEncounteredRouteInterruptAction.StandAndWaitCycleHandler` replans a failed route each cycle and
 answers "keep waiting" when the replan fails, whatever the failure was. standwaitfix (docs/686, default ON) adds a replan without
