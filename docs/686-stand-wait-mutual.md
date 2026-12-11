@@ -770,11 +770,17 @@ In `DoRoute`, for a failed plan whose route has slot destinations on an object, 
 1. Walk up. Unless the Sim stands in the object's room, on its level, within 3 m of a wanted slot, the game's own
    "near the object" plan (1-3 m, the object's room: the plan of its route-fail behaviour) is walked as a normal
    route. No such plan = the object is out of reach (another level, a closed room): the game's behaviour stays.
-2. Clip. The route is planned again with "pass through objects" and "no slot obstruction test"; walls still count. A
-   plan of at most 6 m whose end no Sim stands on is walked; the options are put back afterwards.
-3. Snap. Otherwise the Sim is put on the nearest wanted slot within 4 m (1 m in height) that no Sim stands on, facing
-   as the slot does, and the route answers "arrived" with that slot's hash and place, which is all the callers read.
-   A slot behind a wall (a bed side at the wall) takes this branch: the way round is longer than 6 m or there is none.
+2. Grace, then clip. The Sim first stands the shared grace (2-3 s; a shower is entered at once, a seat has its own)
+   and the route is planned again as the game planned it: a plan that now succeeds is walked. A cancel during the
+   grace ends the rule (no cooldown); the Sim and the object are read again after it. Else the route is planned with
+   "pass through objects" and "no slot obstruction test"; walls still count. A plan of at most 6 m whose end no Sim
+   stands on is walked; the options are put back afterwards. A walk that ends on a Sim that came meanwhile is not an
+   arrival (the game's answer); a walk that stops with no exit reason cools the case.
+3. Snap. Otherwise the Sim is put on the nearest wanted slot within 2 m (1 m in height) in its own room and on its
+   level that no Sim stands on and no crib covers, facing as the slot does, and the route answers "arrived" with that
+   slot's hash and place, which is all the callers read. A slot in another room (behind a wall, a room locked
+   against the Sim, a room with a privacy situation) is never snapped to (2026-12-11, review r2-clip; before: 4 m,
+   any room that was not locked).
 4. Out. The Sim is remembered with the spot it stood on before step 2 or 3. Later, when it plans a route (`Plan` /
    `Replan`), is done with that interaction, sits or lies in nothing and is still at the slot: a plan that succeeds
    ends the entry (it walks). A plan that fails is followed by one plan to the remembered spot; if that fails too the
@@ -796,7 +802,8 @@ stopped / snap out to a found spot / kept: cooling down. Lines `blockeduse: <who
 
 - "No destination" is taken as "every slot refused by an obstruction" from the logs' shape; a plan that answers it for
   another reason costs one walk up and one extra plan, then keeps the game's behaviour and cools down.
-- A snap is a visible jump of up to 4 m; a clip walks through furniture for up to 6 m. The animation that follows
+- A snap is a visible jump of up to 2 m within the room (the way out too, on the Sim's own task only; a spot that
+  fails the snap's end rules leaves the Sim to the game); a clip walks through furniture for up to 6 m. The animation that follows
   plays where the game would play it; with a wall at the slot the Sim stands in or behind the wall for its length.
 - The way out waits for the Sim's next plan. A Sim with nothing to do stands on the closed slot until autonomy or the
   player gives it a route.
