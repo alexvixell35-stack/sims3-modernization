@@ -200870,6 +200870,28 @@
       {
         "cmd": "set_motive",
         "args": {
+          "sim": "Martina Collins",
+          "motive": "Bladder",
+          "value": 100
+        },
+        "waitS": 1,
+        "max": 300,
+        "note": "the child's other needs full, so the story is its only want"
+      },
+      {
+        "cmd": "set_motive",
+        "args": {
+          "sim": "Martina Collins",
+          "motive": "Hunger",
+          "value": 100
+        },
+        "waitS": 1,
+        "max": 300,
+        "note": "the child's other needs full, so the story is its only want"
+      },
+      {
+        "cmd": "set_motive",
+        "args": {
           "sim": "Rosemarie Collins",
           "motive": "Energy",
           "value": 100
@@ -200964,8 +200986,16 @@
       {
         "cmd": "queues",
         "args": {},
+        "waitS": 5,
+        "max": 20000,
+        "optional": true,
+        "note": "the whole queue list in the log (rlf1211b: the gate's answer was cut before the parent's queue)"
+      },
+      {
+        "cmd": "queues",
+        "args": {},
         "waitS": 2,
-        "max": 2000,
+        "max": 20000,
         "mustMatch": "ReadToSleep",
         "note": "setup gate: the story started (Sim_ReadToSleep_GetBook / Bed_ReadToSleep in the parent's queue, Bed_BeReadToSleep in the child's)"
       },
@@ -201155,6 +201185,28 @@
       {
         "cmd": "set_motive",
         "args": {
+          "sim": "Martina Collins",
+          "motive": "Bladder",
+          "value": 100
+        },
+        "waitS": 1,
+        "max": 300,
+        "note": "the child's other needs full, so the story is its only want"
+      },
+      {
+        "cmd": "set_motive",
+        "args": {
+          "sim": "Martina Collins",
+          "motive": "Hunger",
+          "value": 100
+        },
+        "waitS": 1,
+        "max": 300,
+        "note": "the child's other needs full, so the story is its only want"
+      },
+      {
+        "cmd": "set_motive",
+        "args": {
           "sim": "Rosemarie Collins",
           "motive": "Energy",
           "value": 100
@@ -201249,8 +201301,16 @@
       {
         "cmd": "queues",
         "args": {},
+        "waitS": 5,
+        "max": 20000,
+        "optional": true,
+        "note": "the whole queue list in the log (rlf1211b: the gate's answer was cut before the parent's queue)"
+      },
+      {
+        "cmd": "queues",
+        "args": {},
         "waitS": 2,
-        "max": 2000,
+        "max": 20000,
         "mustMatch": "ReadToSleep",
         "note": "setup gate: the story started (Sim_ReadToSleep_GetBook / Bed_ReadToSleep in the parent's queue, Bed_BeReadToSleep in the child's)"
       },
