@@ -118,6 +118,8 @@
 #   standwaitlane standwaitlanehh
 # docs/686 §7d (2026-12-11, fix/lanedeadlock-1211), default off, built from code, not yet run in game: a lane-end wait whose holders the game's push did not move (a Sim in an interaction or a conversation cannot be pushed) clips the waiter through the door portal to a free spot beyond; household waiters behind standwaitlanecliphh:
 #   standwaitlaneclip standwaitlanecliphh
+# docs/686 §7e (2026-12-11, fix/socialdoor-1211), default off, built from code, not yet run in game: a plain social's starter whose waiting partner holds the lane end of the door to the partner's room is clipped through that door (needs standwaitlaneclip); household starters behind standwaitlanesocialhh:
+#   standwaitlanesocial standwaitlanesocialhh
 # docs/686 §7b (2026-12-10, post/portallocked-1209), default off, built from code, not yet run in game: a stand-and-wait on an answer no waiting can change (no destination, no path without a blocker) ends like the timeout; unseen townies clip after the grace; household behind standwaitdeadhh:
 #   standwaitdead standwaitdeadhh
 # docs/686 §7 (2026-11-21, contributor PR post/standwaitlocked-1123), default off, NOT RUN: a stand-and-wait at a privacy-locked room ends after 2 cycles; household behind standwaitlockedhh:

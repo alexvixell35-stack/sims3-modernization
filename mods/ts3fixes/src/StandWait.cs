@@ -72,7 +72,8 @@ namespace Ts3Fixes
             public string LaneDoor = "", LaneWho = "", LaneGoal = "", LaneClipAt = "";
             public int LaneCycles, LaneWould, LaneRun, LaneRunMax, LaneTaken, LaneNotTaken, LaneClipCycle, LaneClipWould, LaneClipWhy = -1;
             public ulong LaneDoorId;
-            public bool LaneOn, LaneClipPlanned;
+            public bool LaneOn, LaneClipPlanned, LaneSocial;  // LaneSocial: standwaitlanesocial allowed this wait's clip
+            public int LaneSocialWould, LaneSocialWhy = -1;
             // StandWaitDead.cs (docs/686 §7b): dead answers (no destination, no path without a blocker) in all / in a row
             public int Dead, DeadRun, DeadWould, DeadCycle, DeadEnd, FreeDeadCycle;
             public bool DeadConfirmed, DeadProbed, DeadHeld, DeadExempt;

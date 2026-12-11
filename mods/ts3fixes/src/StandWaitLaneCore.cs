@@ -66,6 +66,36 @@ namespace Ts3Fixes
             return kClipOk;
         }
 
+        // standwaitlanesocial (docs/686 §7e). [verified, decompiled SocialInteraction] A plain talk social's starter walks
+        // to a ring round its partner limited to the partner's room (SocialRouteA / RouteSimsToSocial: SetValidRooms with
+        // the partner's RoomId); the partner stands still in its SocialInteractionB until the starter has routed. The game's
+        // only doorway answer is at the partner's setup (SetupTwoPersonSocial: Route.IsOkToIdleAtCurrentLocation ==
+        // InDoorWay -> a two-person jig); when the partner stands on a lane end of the door the ring lies behind, the
+        // starter's plans fail DestinationPortalLocked (18) until the 20 sim-min timeout, and the push never moves the
+        // partner (in an interaction). Passing the door then does bring the starter to its goal: the ring's room is beyond.
+        public const int kSocOk = 0, kSocNotStarter = 1, kSocJig = 2, kSocNotPartner = 3, kSocNotBeyond = 4;
+        public static readonly string[] kSocNames = { "the partner's room is beyond", "not a plain social's starter", "a jig social",
+            "the holder is not its waiting partner", "the partner's room is not beyond the door" };
+
+        // starter: the waiter runs a plain SocialInteractionA; jig: that social has a jig (its slots are no ring in a room);
+        // partner: the lane holder is the social's target and runs its SocialInteractionB toward the waiter;
+        // partnerRoom / nearRoom / farRoom: the partner's room and the rooms of the lane's two ends (-1 unknown).
+        public static int Social(bool starter, bool jig, bool partner, int partnerRoom, int nearRoom, int farRoom)
+        {
+            if (!starter) return kSocNotStarter;
+            if (jig) return kSocJig;
+            if (!partner) return kSocNotPartner;
+            if (partnerRoom < 0 || partnerRoom != farRoom || farRoom == nearRoom) return kSocNotBeyond;
+            return kSocOk;
+        }
+
+        // The clip for that case: the walk-to-holder and goal-side answers are replaced by Social's room test; the player's
+        // lock, a privacy situation beyond, the 2 m reach (no teleport for a walk) and a free spot still hold, in that order.
+        public static int ClipSocial(bool playerLock, bool privacy, float nearDist, bool spot)
+        {
+            return Clip(playerLock, privacy, false, nearDist, 0f, 1f, spot);
+        }
+
         // The spots tried beyond the far lane end, in order: on it, then further in, then to either side a little in.
         // (along, side) in metres on the lane's axis (near end -> far end) and its normal.
         static readonly float[] sAlong = { 0f, 0.6f, 0.3f, 0.3f, 1.0f };

@@ -162,12 +162,80 @@ static class StandWaitLaneTest
         Check(!StandWaitLaneCore.Spot(StandWaitLaneCore.SpotCount, 10f, 20f, 0f, -2f, out x, out z), "no spot past the list");
     }
 
+    // standwaitlanesocial (docs/686 §7e): Omar (room 9, hall) walks to Cristobel in the bathroom doorway (her room 15, the
+    // ring's room, beyond the door).
+    delegate int SocialRule(bool starter, bool jig, bool partner, int partnerRoom, int nearRoom, int farRoom);
+    delegate int ClipSocialRule(bool l, bool p, float nd, bool s);
+
+    static int SocialChecks(SocialRule soc, ClipSocialRule clip, bool verbose)
+    {
+        int fails = 0;
+        Action<bool, string> chk = (ok, what) => { if (!ok) { fails++; if (verbose) Console.WriteLine("FAIL: " + what); } };
+        chk(soc(true, false, true, 15, 9, 15) == StandWaitLaneCore.kSocOk, "Omar: a plain social's starter, its partner on the lane end, her room beyond");
+        chk(soc(false, false, true, 15, 9, 15) == StandWaitLaneCore.kSocNotStarter, "not a plain SocialInteractionA starter (a subclass, the partner side, no social)");
+        chk(soc(true, true, true, 15, 9, 15) == StandWaitLaneCore.kSocJig, "a jig social walks to slots, no ring in a room");
+        chk(soc(true, false, false, 15, 9, 15) == StandWaitLaneCore.kSocNotPartner, "a holder that is not its waiting partner");
+        chk(soc(false, true, false, 15, 9, 15) == StandWaitLaneCore.kSocNotStarter, "starter named first");
+        chk(soc(true, false, true, 9, 9, 15) == StandWaitLaneCore.kSocNotBeyond, "her room on the waiter's side: passing leads away");
+        chk(soc(true, false, true, 12, 9, 15) == StandWaitLaneCore.kSocNotBeyond, "her room neither side of this door");
+        chk(soc(true, false, true, 15, 15, 15) == StandWaitLaneCore.kSocNotBeyond, "both lane ends in one room: no door between");
+        chk(soc(true, false, true, -1, 9, -1) == StandWaitLaneCore.kSocNotBeyond, "unknown rooms: kept");
+        chk(clip(false, false, 0.4f, true) == StandWaitLaneCore.kClipOk, "Omar 0.4 m from the near end, a free spot: clipped");
+        chk(clip(true, false, 0.4f, true) == StandWaitLaneCore.kClipLock, "a player's door lock is never bypassed");
+        chk(clip(false, true, 0.4f, true) == StandWaitLaneCore.kClipPrivacy, "a privacy situation beyond (owner inside) is never entered");
+        chk(clip(true, true, 3f, false) == StandWaitLaneCore.kClipLock, "lock first");
+        chk(clip(false, false, StandWaitLaneCore.kClipReach + 0.5f, true) == StandWaitLaneCore.kClipFar, "Martina 2.5 m from the near end: no teleport for a walk");
+        chk(clip(false, false, StandWaitLaneCore.kClipReach, true) == StandWaitLaneCore.kClipOk, "at 2 m still a portal clip");
+        chk(clip(false, false, 0.4f, false) == StandWaitLaneCore.kClipNoSpot, "no free spot (Sim, crib, not routable): kept");
+        return fails;
+    }
+
+    static void Social()
+    {
+        Check(SocialChecks(StandWaitLaneCore.Social, StandWaitLaneCore.ClipSocial, true) == 0, "standwaitlanesocial rules");
+        Check(StandWaitLaneCore.kSocNames.Length == 5, "a name per social answer");
+        SocialRule[] mSoc = {
+            (st, j, pa, pr, nr, fr) => j ? StandWaitLaneCore.kSocJig : !pa ? StandWaitLaneCore.kSocNotPartner
+                : (pr < 0 || pr != fr || fr == nr) ? StandWaitLaneCore.kSocNotBeyond : StandWaitLaneCore.kSocOk,                       // starter dropped
+            (st, j, pa, pr, nr, fr) => !st ? StandWaitLaneCore.kSocNotStarter : !pa ? StandWaitLaneCore.kSocNotPartner
+                : (pr < 0 || pr != fr || fr == nr) ? StandWaitLaneCore.kSocNotBeyond : StandWaitLaneCore.kSocOk,                       // jig dropped
+            (st, j, pa, pr, nr, fr) => !st ? StandWaitLaneCore.kSocNotStarter : j ? StandWaitLaneCore.kSocJig
+                : (pr < 0 || pr != fr || fr == nr) ? StandWaitLaneCore.kSocNotBeyond : StandWaitLaneCore.kSocOk,                       // partner dropped
+            (st, j, pa, pr, nr, fr) => !st ? StandWaitLaneCore.kSocNotStarter : j ? StandWaitLaneCore.kSocJig : !pa ? StandWaitLaneCore.kSocNotPartner
+                : (pr < 0 || fr == nr) ? StandWaitLaneCore.kSocNotBeyond : StandWaitLaneCore.kSocOk,                                   // any room passes
+            (st, j, pa, pr, nr, fr) => !st ? StandWaitLaneCore.kSocNotStarter : j ? StandWaitLaneCore.kSocJig : !pa ? StandWaitLaneCore.kSocNotPartner
+                : (pr < 0 || pr == nr) ? StandWaitLaneCore.kSocNotBeyond : StandWaitLaneCore.kSocOk,                                   // "not the near room" (third room passes)
+            (st, j, pa, pr, nr, fr) => !st ? StandWaitLaneCore.kSocNotStarter : j ? StandWaitLaneCore.kSocJig : !pa ? StandWaitLaneCore.kSocNotPartner
+                : (pr != fr || fr == nr) ? StandWaitLaneCore.kSocNotBeyond : StandWaitLaneCore.kSocOk,                                 // unknown room passes
+            (st, j, pa, pr, nr, fr) => !st ? StandWaitLaneCore.kSocNotStarter : j ? StandWaitLaneCore.kSocJig : !pa ? StandWaitLaneCore.kSocNotPartner
+                : (pr < 0 || pr != fr) ? StandWaitLaneCore.kSocNotBeyond : StandWaitLaneCore.kSocOk,                                   // one-room lane passes
+            (st, j, pa, pr, nr, fr) => !pa ? StandWaitLaneCore.kSocNotPartner : !st ? StandWaitLaneCore.kSocNotStarter : j ? StandWaitLaneCore.kSocJig
+                : (pr < 0 || pr != fr || fr == nr) ? StandWaitLaneCore.kSocNotBeyond : StandWaitLaneCore.kSocOk,                       // order: partner before starter
+        };
+        ClipSocialRule[] mClip = {
+            (l, p, nd, s) => StandWaitLaneCore.Clip(false, p, false, nd, 0f, 1f, s),             // lock dropped
+            (l, p, nd, s) => StandWaitLaneCore.Clip(l, false, false, nd, 0f, 1f, s),             // privacy dropped
+            (l, p, nd, s) => StandWaitLaneCore.Clip(l, p, false, 0f, 0f, 1f, s),                 // reach dropped (a teleport)
+            (l, p, nd, s) => StandWaitLaneCore.Clip(l, p, false, nd, 0f, 1f, true),              // spot dropped (ends on a Sim)
+            (l, p, nd, s) => StandWaitLaneCore.Clip(l, p, true, nd, 0f, 1f, s),                  // walk-to-holder kept: never clips
+            (l, p, nd, s) => StandWaitLaneCore.Clip(l, p, false, nd, 1.5f, 1.5f, s),             // goal-side test kept: never clips
+        };
+        int caught = 0;
+        for (int i = 0; i < mSoc.Length; i++)
+            if (SocialChecks(mSoc[i], StandWaitLaneCore.ClipSocial, false) > 0) caught++; else Console.WriteLine("FAIL: social mutant " + i + " not caught");
+        for (int i = 0; i < mClip.Length; i++)
+            if (SocialChecks(StandWaitLaneCore.Social, mClip[i], false) > 0) caught++; else Console.WriteLine("FAIL: social clip mutant " + i + " not caught");
+        Check(caught == mSoc.Length + mClip.Length, "all " + (mSoc.Length + mClip.Length) + " standwaitlanesocial hand mutants caught");
+        Console.WriteLine("standwaitlanesocial: " + caught + " of " + (mSoc.Length + mClip.Length) + " hand mutants caught");
+    }
+
     static int Main()
     {
         Shape();
         Holders();
         Collins();
         Clip();
+        Social();
         Console.WriteLine(sFails == 0 ? "standwaitlane self-check: PASS" : "standwaitlane self-check: " + sFails + " FAIL");
         return sFails == 0 ? 0 : 1;
     }
