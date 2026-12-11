@@ -8206,3 +8206,13 @@ Update 2026-11-29 (Rodney): ErrorTrapSpread is slow by design (a small per-tick 
 | V-672-3 | 686 §7d | Martina's 0 pushes: the lane rule read only the door nearest the waiter (a French door) and not the goal's door | routecause `lane ends at the start DoorFrenchArch2x1 ... 0.5 m`, `lock other ... DoorSingleColonialContemporary ...: Rosemarie`; StandWaitLane.cs before this change | - | - | - | verified (log + source) |
 | I-672-4 | 686 §7d | A busy holder on the inner lane end and a waiter whose plan was made while the lane was clear reproduce the wait; pushes are asked and not taken | soak shape | `standwaitlane-force` off and lane arms | lane arm `holder pushes taken 0 of N` (N >= 1) | the wait does not form (gate HOLLOW) or a push is taken | open |
 | I-672-5 | 686 §7d | Clipping the waiter to a free spot beyond the door after the push cycles ends the wait, no Sim ends on a Sim, no lock or privacy bypassed | selftest (12 hand mutants caught) | `standwaitlane-force` clip arm | `end clipped through the door (lane ends held) ... plan ok` | clip refused (`kept (...)`) or plan failed | open |
+
+## 673. A social's starter and its partner on the lane end (2026-12-11, docs/686 §7e; log + static, built from code, NOT RUN)
+
+| Id | Doc | Claim | Evidence so far | Test | Pass | Fail | Status |
+|---|---|---|---|---|---|---|---|
+| V-673-1 | 686 §7e | A plain social's starter walks to a ring round the partner limited to the partner's room (`SocialRouteA` beyond 5 m or another level, else `RouteSimsToSocial` from the partner's setup), never to the person and never to a jig unless the setup judged the partner's spot bad (`InDoorWay`, wall, object) | `SocialInteraction.SocialRouteA`, `SetupTwoPersonSocial`, `RouteSimsToSocial` (ilspycmd) | - | - | - | verified (decompiled) |
+| V-673-2 | 686 §7e | Native plan result 18 = `FailedBecauseDestinationPortalLocked` | `RoutePlanResultType` order | - | - | - | verified (decompiled) |
+| V-673-3 | 686 §7e | Omar's and Martina's 21.1 / 23.7 sim-min waits: the lane holder was the waiter's own social partner, the ring's room behind the held door | routecause `target Sim ... room 15` / `room 14`, goal = partner's position | - | - | - | verified (log) |
+| I-673-4 | 686 §7e | Clipping the starter into the partner's room ends Omar's shape with the social played | selftest (14 hand mutants caught) | held job socialdoor1211 | `standwaitlanesocial: to the partner's room` and 6048 > 0, the social runs after | `kept (...)` on every case, or the replan fails (6047) | open |
+| I-673-5 | 686 §7e | EA's setup doorway test missed Cristobel or ran before she reached the doorway | goal = her exact spot (PlaceSocial ran) | a `socialreachlog`/setup probe | - | - | open (inferred) |
