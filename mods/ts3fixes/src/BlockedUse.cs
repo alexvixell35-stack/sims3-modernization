@@ -29,7 +29,8 @@ namespace Ts3Fixes
     //   1. Walk up: unless the Sim already stands in the object's room within kBuNearMax of a wanted slot, the game's own
     //      "near the object" plan (1-3 m, the object's room, the plan its route-fail behaviour makes) is walked as a
     //      normal route. No such plan = the object is out of reach: the game's behaviour stays.
-    //   2. Clip: the route is planned again with the game's options "pass through objects" and "no slot obstruction
+    //   2. Grace, then clip: the Sim first stands the shared grace (HhGraceMs, 2-3 s; a shower is entered at once) and
+    //      the route is planned again as the game planned it; a plan that now succeeds is walked. Else the route is planned again with the game's options "pass through objects" and "no slot obstruction
     //      test" (walls still count). A plan of at most kBuClipMax metres whose end no Sim stands on is walked.
     //   3. Snap: otherwise the Sim is put on the nearest wanted slot within kBuSnapMax on its level, facing as the slot
     //      does, and the route answers as arrived at that slot. A slot behind a wall is such a slot.
@@ -73,6 +74,7 @@ namespace Ts3Fixes
             public GameObject Obj; public BuRec Rec; public Route Near; public Vector3 Origin, Goal;
             public RoutePlanResult Saved; public bool OptObjects, OptOverride, OptChecks;
             public bool Seat;  // seatreach (DoorSeat.cs, docs/686 §39): a seat case; grace replan first, snap only with seatsnap, faded on screen
+            public bool GraceWalk;  // the walk is the plan the grace found (a normal walk): the Sim is not remembered for a snap out
             public ReachPolicy Assist;  // reachuse2 (ReachAssist.cs, docs/626): a kitchen, food or carry case; the shared grace first, snap 2 m at most
         }
         // a Sim that was let onto a slot
@@ -228,6 +230,9 @@ namespace Ts3Fixes
             return lot != null && !lot.IsWorldLot;
         }
 
+        // a shower is entered at once, as a portal is (the clip rule: a grace everywhere else)
+        static bool BuShower(GameObject o) { return o.GetType().Name.StartsWith("Shower"); }
+
         static ulong BuCoolKey(Sim sim, GameObject o) { return sim.ObjectId.Value ^ (o.ObjectId.Value * 31UL); }
 
         static void BuCoolSet(Sim sim, GameObject o)
@@ -321,8 +326,17 @@ namespace Ts3Fixes
             bool clipOk = false, simAtGoal = false;
             float len = 0f;
             RoutePlanResult pr = k.Saved;
-            if (k.Seat && here && SrGrace(sim, r, k)) return BlockedUseCore.kClip;  // the slot opened during the grace: walked as planned, options unchanged
-            if (k.Assist != null && k.Assist.Grace && here && RaGraceWait(sim, r, k.Saved)) { c[kRaGrace]++; return BlockedUseCore.kClip; }  // reachuse2: the shared grace (HhGraceMs)
+            string head = BuWho(sim) + " " + sim.FullName + " -> " + obj.GetType().Name + " 0x" + obj.ObjectId.Value.ToString("X") + " (" + k.Saved.mType + ", blocker " + k.Saved.mBlockerType + ")";
+            if (k.Seat && here && SrGrace(sim, r, k)) { k.GraceWalk = true; return BlockedUseCore.kClip; }  // the slot opened during the grace: walked as planned, options unchanged
+            // Every other case waits the shared grace (HhGraceMs) before anything clips or snaps, household Sims too: plain
+            // blockeduse and reachuse's slot cases as well as reachuse2's (review 1211 r2-clip #1).
+            if (BlockedUseCore.NeedGrace(here, k.Seat, BuShower(obj)) && RaGraceWait(sim, r, k.Saved))
+            {
+                if (k.Assist != null) c[kRaGrace]++;
+                k.GraceWalk = true;
+                BuLine(head + ": the slot opened during the grace, walks");
+                return BlockedUseCore.kClip;
+            }
             if (here)
             {
                 r.SetOption(Route.RouteOption.PassThroughObjects, true);
@@ -339,7 +353,6 @@ namespace Ts3Fixes
             BuSlots s = BuReadSlots(sim, k.Rec, true);
             int pick = BlockedUseCore.PickSlot(s.Dist, s.Dy, s.Usable, s.N, k.Assist != null ? ReachAssistCore.SnapLimit(k.Assist.SnapMax) : kBuSnapMax, kBuSnapMaxDy);
             int step = BlockedUseCore.Step(here, clipOk, len, kBuClipMax, simAtGoal, pick);
-            string head = BuWho(sim) + " " + sim.FullName + " -> " + obj.GetType().Name + " 0x" + obj.ObjectId.Value.ToString("X") + " (" + k.Saved.mType + ", blocker " + k.Saved.mBlockerType + ")";
             if (step == BlockedUseCore.kClip)
             {
                 k.Goal = pr.mDestination;
@@ -479,7 +492,7 @@ namespace Ts3Fixes
                 finally { BuRestoreOptions(r, k); }
                 try
                 {
-                    if (walked) BuRemember(sim, k, false);
+                    if (walked) { if (!k.GraceWalk) BuRemember(sim, k, false); }  // a grace walk ended on an open slot: nothing to snap out of
                     else PatchCounters()[kBuClipStopped]++;
                 }
                 catch (ResetException) { throw; }

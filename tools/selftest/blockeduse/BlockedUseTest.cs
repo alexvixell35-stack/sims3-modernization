@@ -66,6 +66,13 @@ static class BlockedUseTest
         Check(BlockedUseCore.Step(true, false, 0f, 6f, false, -1) == BlockedUseCore.kKeep, "nothing in range");
         Check(BlockedUseCore.Step(false, true, 1f, 6f, false, 1) == BlockedUseCore.kKeep, "other level or lot");
 
+        // the grace (review 1211 r2-clip #1). Hand mutants: "return sameLotAndLevel && assisted" (the old rule) fails the first,
+        // "return true" the other three.
+        Check(BlockedUseCore.NeedGrace(true, false, false), "a plain case waits the grace, no policy needed");
+        Check(!BlockedUseCore.NeedGrace(false, false, false), "another lot or level: no grace, the case is kept");
+        Check(!BlockedUseCore.NeedGrace(true, true, false), "a seat has its own grace");
+        Check(!BlockedUseCore.NeedGrace(true, false, true), "a shower is entered at once");
+
         // out again
         Check(BlockedUseCore.ExitLook(true, false, 0.1f, 0.75f, 10, 1000) == BlockedUseCore.kExitWait, "the interaction still runs");
         Check(BlockedUseCore.ExitLook(false, true, 0.1f, 0.75f, 10, 1000) == BlockedUseCore.kExitWait, "lying in the bed");
