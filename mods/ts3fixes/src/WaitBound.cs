@@ -82,6 +82,14 @@ namespace Ts3Fixes
         static void WbLog(string s) { int[] c = PatchCounters(); if (c[kWb + 10] < 100) { c[kWb + 10]++; DiagLine("waitbound: " + s); } }
         static long WbTicks(float minutes) { return SimClock.ConvertToTicks(minutes, TimeUnit.Minutes); }
 
+        // every world load (from UfTpCleanupWorldLoad, sim thread): the old world's tasks died without their finally, so its
+        // registrations and watcher flags are dropped here; the generation bump ends a watcher that did survive
+        static void WaitListsWorldLoad()
+        {
+            sWbList.Clear(); sWbRunning = false; sWbGen++;
+            sFwList.Clear(); sFwRunning = false; sFwGen++;
+        }
+
         static bool WbScope(Sim s)
         {
             bool on = ShortcutOn("waitbound");
