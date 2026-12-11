@@ -111,17 +111,34 @@ static class LaneIdleTest
         return bad;
     }
 
-    delegate int AtFn(int step, bool hasInteraction, bool targetIsSim);
+    delegate int AtFn(int step, bool hasInteraction, bool targetIsSim, bool targetInInventory);
+    delegate bool PushFn(int step, bool targetInInventory);
+    static int PushChecks(PushFn f, bool say)
+    {
+        int bad = 0;
+        Action<bool, string> ck = (ok, w) => { if (!ok) { bad++; if (say) Console.WriteLine("FAIL: " + w); } };
+        ck(f(LaneIdleCore.kStep, true), "an NPC on the phone (inventory target) on a lane end gets EA's push");
+        ck(!f(LaneIdleCore.kStep, false), "a Sim at a real object is not pushed out of it");
+        ck(!f(LaneIdleCore.kStepNear, true), "a player's order on the phone: no push (a shift under 0.5 m only)");
+        ck(!f(LaneIdleCore.kExempt, true), "household without laneidlenudgehh: no push");
+        ck(!f(LaneIdleCore.kCooldown, true), "pushed a moment ago: no second push");
+        ck(!f(LaneIdleCore.kPrivacy, true), "privacy: no push");
+        return bad;
+    }
     static int AtObjectChecks(AtFn f, bool say)
     {
         int bad = 0;
-        if (f(LaneIdleCore.kStep, true, false) != LaneIdleCore.kAtObject) { bad++; if (say) Console.WriteLine("FAIL: a Sim using an object is not stepped"); }
-        if (f(LaneIdleCore.kStepNear, true, false) != LaneIdleCore.kAtObject) { bad++; if (say) Console.WriteLine("FAIL: a player's order at an object is not shifted"); }
-        if (f(LaneIdleCore.kStep, false, false) != LaneIdleCore.kStep) { bad++; if (say) Console.WriteLine("FAIL: no interaction: steps"); }
-        if (f(LaneIdleCore.kStep, true, true) != LaneIdleCore.kStep) { bad++; if (say) Console.WriteLine("FAIL: a Sim target: steps"); }
-        if (f(LaneIdleCore.kStepNear, true, true) != LaneIdleCore.kStepNear) { bad++; if (say) Console.WriteLine("FAIL: a Sim target, player's order: near step"); }
-        if (f(LaneIdleCore.kPrivacy, true, false) != LaneIdleCore.kPrivacy) { bad++; if (say) Console.WriteLine("FAIL: other answers pass unchanged"); }
-        if (f(LaneIdleCore.kStale, true, false) != LaneIdleCore.kStale) { bad++; if (say) Console.WriteLine("FAIL: a stale mark stays stale"); }
+        if (f(LaneIdleCore.kStep, true, false, false) != LaneIdleCore.kAtObject) { bad++; if (say) Console.WriteLine("FAIL: a Sim using an object is not stepped"); }
+        if (f(LaneIdleCore.kStepNear, true, false, false) != LaneIdleCore.kAtObject) { bad++; if (say) Console.WriteLine("FAIL: a player's order at an object is not shifted"); }
+        if (f(LaneIdleCore.kStep, false, false, false) != LaneIdleCore.kStep) { bad++; if (say) Console.WriteLine("FAIL: no interaction: steps"); }
+        if (f(LaneIdleCore.kStep, true, true, false) != LaneIdleCore.kStep) { bad++; if (say) Console.WriteLine("FAIL: a Sim target: steps"); }
+        if (f(LaneIdleCore.kStepNear, true, true, false) != LaneIdleCore.kStepNear) { bad++; if (say) Console.WriteLine("FAIL: a Sim target, player's order: near step"); }
+        if (f(LaneIdleCore.kPrivacy, true, false, true) != LaneIdleCore.kPrivacy) { bad++; if (say) Console.WriteLine("FAIL: other answers pass unchanged"); }
+        if (f(LaneIdleCore.kStale, true, false, false) != LaneIdleCore.kStale) { bad++; if (say) Console.WriteLine("FAIL: a stale mark stays stale"); }
+        // docs/704 §3: a phone call (target in an inventory) is not at an object
+        if (f(LaneIdleCore.kStep, true, false, true) != LaneIdleCore.kStep) { bad++; if (say) Console.WriteLine("FAIL: a phone call (inventory target): steps"); }
+        if (f(LaneIdleCore.kStepNear, true, false, true) != LaneIdleCore.kStepNear) { bad++; if (say) Console.WriteLine("FAIL: a phone call on a player's order: near step"); }
+        if (f(LaneIdleCore.kExempt, true, false, true) != LaneIdleCore.kExempt) { bad++; if (say) Console.WriteLine("FAIL: a household phone caller without hh stays exempt"); }
         return bad;
     }
 
@@ -133,6 +150,7 @@ static class LaneIdleTest
         Rings();
         Check(LaneIdleCore.kNames.Length == 11, "a name per Decide answer");
         Check(AtObjectChecks(LaneIdleCore.AtObject, true) == 0, "AtObject");
+        Check(PushChecks(LaneIdleCore.PushDue, true) == 0, "PushDue");
         Check(HoldChecks(LaneIdleCore.HoldClip, true) == 0, "HoldClip");
 
         // hand mutants: each one guard dropped, loosened or reordered; every mutant must fail at least one check
@@ -161,10 +179,11 @@ static class LaneIdleTest
             (l, n) => LaneIdleCore.WalkOk(Math.Abs(l), n),     // no-length plans taken
         };
         AtFn[] ma = {
-            (st, h, t) => st,                                             // review r6 F5 undone: object interactions stepped
-            (st, h, t) => LaneIdleCore.AtObject(st, h, false),            // socials kept too
-            (st, h, t) => LaneIdleCore.AtObject(st, true, t),             // a Sim with no interaction kept
-            (st, h, t) => h && !t ? LaneIdleCore.kAtObject : st,          // other answers overwritten
+            (st, h, t, v) => st,                                             // review r6 F5 undone: object interactions stepped
+            (st, h, t, v) => LaneIdleCore.AtObject(st, h, false, v),            // socials kept too
+            (st, h, t, v) => LaneIdleCore.AtObject(st, true, t, v),             // a Sim with no interaction kept
+            (st, h, t, v) => h && !t && !v ? LaneIdleCore.kAtObject : st,     // other answers overwritten
+            (st, h, t, v) => LaneIdleCore.AtObject(st, h, t, false),            // docs/704 §3 undone: a phone call kept at an object
         };
         HoldFn[] mh = {
             (on, mk, fi, sp) => false,                                        // review r6 F4 undone
@@ -175,7 +194,14 @@ static class LaneIdleTest
             (on, mk, fi, sp) => LaneIdleCore.HoldClip(on, mk, fi, Math.Min(sp, 0.1f)),  // a step holds for ever
             (on, mk, fi, sp) => LaneIdleCore.HoldClip(on, mk, Math.Abs(fi), Math.Abs(sp)),  // clock gone back / never = fresh
         };
-        int caught = 0, total = md.Length + ms.Length + mw.Length + ma.Length + mh.Length;
+        PushFn[] mp = {
+            (st, v) => v,                                          // the step rule ignored (household, player's order, cooldown pushed)
+            (st, v) => st == LaneIdleCore.kStep,                   // any holder pushed (a mirror, a sink: EA's push forced out of them)
+            (st, v) => (st == LaneIdleCore.kStep || st == LaneIdleCore.kStepNear) && v,  // a player's order pushed past 0.5 m
+            (st, v) => false,                                      // never pushed (the phone holder stays for ever)
+        };
+        int caught = 0, total = md.Length + ms.Length + mw.Length + ma.Length + mh.Length + mp.Length;
+        for (int i = 0; i < mp.Length; i++) if (PushChecks(mp[i], false) > 0) caught++; else Console.WriteLine("FAIL: push mutant " + i + " not caught");
         for (int i = 0; i < mh.Length; i++) if (HoldChecks(mh[i], false) > 0) caught++; else Console.WriteLine("FAIL: hold mutant " + i + " not caught");
         for (int i = 0; i < ma.Length; i++) if (AtObjectChecks(ma[i], false) > 0) caught++; else Console.WriteLine("FAIL: at-object mutant " + i + " not caught");
         for (int i = 0; i < md.Length; i++) if (DecideChecks(md[i], false) > 0) caught++; else Console.WriteLine("FAIL: decide mutant " + i + " not caught");

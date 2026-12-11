@@ -33,6 +33,9 @@ namespace Ts3Fixes
     // Sims without laneidlenudgehh. A player's order: only a shift under 0.5 m in its room (0.45 m ring, a walk < 0.5 m).
     // Reported, not moved: a marked Sim that never reaches an idle point (bound to an object slot: a mirror, a sink, a tub,
     // a bed's slot; or a wait loop with no LoopIdle) gets one "no idle point" line naming its interaction after 2 sim-min.
+    // docs/704 §3 (2026-12-11, player log, laneplanclip's companion): an interaction whose target sits in an inventory (a
+    // phone call) is not "at an object"; such a holder never reaches LoopIdle (Phone.Call waits on WaitForExitReason), so at
+    // its mark it gets EA's door push forced out of the interaction at the blocked Sim's priority (LinPushInventory).
     // Off at load: nothing runs (one static test in each of the two existing hooks; no swap of its own). On at load and set
     // off later (an A/B arm): compare mode, "would step" counted, nobody moved.
     // Counters 6958-6965 (docs/registry.md fixes-6958). Check: LaneIdleCheck.
@@ -40,6 +43,7 @@ namespace Ts3Fixes
     {
         const int kLinMarked = 6958, kLinStepped = 6959, kLinWould = 6960, kLinKept = 6961, kLinNoSpot = 6962,
             kLinNoIdle = 6963, kLinExempt = 6964, kLinErrors = 6965;
+        const int kLinInvPushed = 9393, kLinInvRefused = 9394, kLinInvWould = 9395, kLinInvIdle = 9396;  // docs/704 §3: inventory-target holders
         const int kLinMaxMarks = 64, kLinMaxPlans = 4;
 
         sealed class LinMark
@@ -164,6 +168,41 @@ namespace Ts3Fixes
             bool noHold = sLinKeptAt.TryGetValue(id, out kept) && now - kept >= 0f && now - kept < LaneIdleCore.kCooldownMin;
             sLinDue[id] = new LinMark { First = now, Last = now, End = end, Failer = failer.ObjectId.Value, FailerName = failer.FullName, NoHold = noHold };
             c[kLinMarked]++;
+            LinPushInventory(s, failer, now, c);
+        }
+
+        // the interaction's target sits in an inventory (a phone, a handheld): the Sim stands at no object (docs/704 §3)
+        static bool LinInInventory(InteractionInstance ia)
+        {
+            GameObject t = ia != null ? ia.Target as GameObject : null;
+            return t != null && !(t is Sim) && !t.HasBeenDestroyed && t.InInventory;
+        }
+
+        // docs/704 §3, a new mark: a holder whose push-relevant interaction targets an inventory object (Phone.Call never
+        // reaches LoopIdle, so the idle step never runs) gets the door's own push (Door.DoAdditionalLaneChecks' call) forced
+        // out of the interaction, at the blocked Sim's inherited priority (LaneIdleCore.PushDue; EA's queue takes it only for
+        // a higher priority). Same gates as the idle step: NPC (household with laneidlenudgehh), standing, not walking, no
+        // privacy, not a player's order, one per Sim per cooldown. The interaction ends as any interaction EA pushes out.
+        static void LinPushInventory(Sim s, Sim failer, float now, int[] c)
+        {
+            InteractionInstance ia = s.InteractionQueue != null ? RoutingComponent.GetPushRelevantInteractionForSim(s) : null;
+            if (!LinInInventory(ia)) return;
+            Sim sync = s.SynchronizationTarget;
+            bool synced = sync != null && s.SynchronizationLevel >= Sim.SyncLevel.Started && s.SynchronizationLevel < Sim.SyncLevel.Completed;
+            float last;
+            float since = sLinStepAt.TryGetValue(s.ObjectId.Value, out last) ? now - last : -1f;
+            int step = LaneIdleCore.Decide(0f, true, s.IsRouting, SwnInPrivacy(s), IsPlayerSim(s), ShortcutOn("laneidlenudgehh"), synced, synced && sync == failer,
+                s.Posture is Sim.StandingPosture, since, SwnPlayerOrder(s));
+            step = LaneIdleCore.AtObject(step, true, false, true);
+            if (!LaneIdleCore.PushDue(step, true)) return;
+            string who = s.FullName + " (" + ShlWho(s) + ", " + SwfIa(s) + ") on a lane end at " + V(s.Position) + ", blocking " + failer.FullName;
+            if (!ShortcutOn("laneidlenudge")) { c[kLinInvWould]++; LinLine("off: would push (interaction on an inventory object): " + who); return; }
+            sLinStepAt[s.ObjectId.Value] = now;  // the cooldown: one push per Sim per kCooldownMin
+            if (sLinStepAt.Count > 256) sLinStepAt.Clear();
+            bool taken = RoutingComponent.PushSimsStatic(failer, new List<Sim> { s }, SimRoutingComponent.PushSimsAwayDistanceMin, SimRoutingComponent.PushSimsAwayDistanceMax,
+                true, false, failer.InheritedPriority(), true);
+            c[taken ? kLinInvPushed : kLinInvRefused]++;
+            LinLine((taken ? "pushed (EA's door push, interaction on an inventory object): " : "push refused by EA's priority rule: ") + who);
         }
 
         // LoopIdleHook, before the idle, every Sim.LoopIdle. With no mark it is two tests.
@@ -192,7 +231,9 @@ namespace Ts3Fixes
                 step = LaneIdleCore.Decide(now - m.Last, LinNear(p, m.End) < LaneIdleCore.kLaneRadius, me.IsRouting, SwnInPrivacy(me), IsPlayerSim(me), ShortcutOn("laneidlenudgehh"),
                     synced, synced && sync.ObjectId.Value == m.Failer, me.Posture is Sim.StandingPosture, since, SwnPlayerOrder(me));
                 InteractionInstance cur = me.CurrentInteraction;
-                step = LaneIdleCore.AtObject(step, cur != null, cur != null && cur.Target is Sim);
+                bool inv = LinInInventory(cur);
+                step = LaneIdleCore.AtObject(step, cur != null, cur != null && cur.Target is Sim, inv);
+                if (inv && (step == LaneIdleCore.kStep || step == LaneIdleCore.kStepNear)) c[kLinInvIdle]++;
             }
             catch (ResetException) { throw; }
             catch (Exception) { c[kLinErrors]++; return; }
@@ -294,7 +335,8 @@ namespace Ts3Fixes
             string counters = "laneidlenudge (switch " + (ShortcutOn("laneidlenudge") ? "on" : "off") + ", household " + (ShortcutOn("laneidlenudgehh") ? "on" : "off")
                 + ", hooked at load " + (sLinOn ? "yes" : "no") + "): marked " + c[kLinMarked] + ", stepped off " + c[kLinStepped] + ", off: would step " + c[kLinWould]
                 + ", kept " + c[kLinKept] + ", no spot or walk " + c[kLinNoSpot] + ", no idle point (slot-bound) " + c[kLinNoIdle] + ", exempt " + c[kLinExempt]
-                + ", errors " + c[kLinErrors] + ", marks open " + sLinDue.Count;
+                + ", errors " + c[kLinErrors] + ", marks open " + sLinDue.Count + "; inventory-target holders (docs/704 §3): pushed " + c[kLinInvPushed] + ", push refused by EA "
+                + c[kLinInvRefused] + ", off: would push " + c[kLinInvWould] + ", stepped at an idle " + c[kLinInvIdle];
             if (what == "result") return counters + "; last: " + (sLinLast.Length > 0 ? sLinLast : "none");
             if (what != null && what.StartsWith("force-read:", StringComparison.Ordinal)) return LinForceRead(what.Substring(11));
             if (what != "run") return "laneidle <run|result|force-read:Parent Name|Child Name>";
@@ -308,14 +350,16 @@ namespace Ts3Fixes
                 && LaneIdleCore.Decide(0.5f, true, false, false, false, false, false, false, false, -1f, false) == LaneIdleCore.kPosture
                 && LaneIdleCore.Decide(0.5f, true, false, false, false, false, false, false, true, 1f, false) == LaneIdleCore.kCooldown
                 && LaneIdleCore.Decide(0.5f, true, false, false, false, false, false, false, true, -1f, true) == LaneIdleCore.kStepNear
-                && LaneIdleCore.AtObject(LaneIdleCore.kStep, true, false) == LaneIdleCore.kAtObject && LaneIdleCore.AtObject(LaneIdleCore.kStepNear, true, false) == LaneIdleCore.kAtObject
-                && LaneIdleCore.AtObject(LaneIdleCore.kStep, false, false) == LaneIdleCore.kStep && LaneIdleCore.AtObject(LaneIdleCore.kStep, true, true) == LaneIdleCore.kStep
+                && LaneIdleCore.AtObject(LaneIdleCore.kStep, true, false, false) == LaneIdleCore.kAtObject && LaneIdleCore.AtObject(LaneIdleCore.kStepNear, true, false, false) == LaneIdleCore.kAtObject
+                && LaneIdleCore.AtObject(LaneIdleCore.kStep, false, false, false) == LaneIdleCore.kStep && LaneIdleCore.AtObject(LaneIdleCore.kStep, true, true, false) == LaneIdleCore.kStep
+                && LaneIdleCore.AtObject(LaneIdleCore.kStep, true, false, true) == LaneIdleCore.kStep && LaneIdleCore.PushDue(LaneIdleCore.kStep, true)
+                && !LaneIdleCore.PushDue(LaneIdleCore.kStepNear, true) && !LaneIdleCore.PushDue(LaneIdleCore.kExempt, true) && !LaneIdleCore.PushDue(LaneIdleCore.kStep, false)
                 && LaneIdleCore.HoldClip(true, true, 0.5f, -1f) && LaneIdleCore.HoldClip(true, false, -1f, 0.5f) && !LaneIdleCore.HoldClip(false, true, 0.5f, 0.5f)
                 && !LaneIdleCore.HoldClip(true, true, LaneIdleCore.kNoIdleMin, -1f) && !LaneIdleCore.HoldClip(true, false, 0.5f, LaneIdleCore.kNoIdleMin)
                 && !LaneIdleCore.SpotOk(true, 0.5f, false, false, true) && !LaneIdleCore.SpotOk(false, 1f, false, false, true)
                 && !LaneIdleCore.SpotOk(true, 1f, true, false, true) && !LaneIdleCore.SpotOk(true, 1f, false, true, true)
                 && !LaneIdleCore.WalkOk(1.5f, false) && !LaneIdleCore.WalkOk(0.6f, true);
-            return "laneidle check: a marked idle Sim on a lane end steps=" + bug + "; controls (stale, off the end, routing, privacy, household, sync, posture, cooldown, player order near, at an object, lane clip held only for a fresh mark or step, spot: lane end, room, Sim, crib; walk length)="
+            return "laneidle check: a marked idle Sim on a lane end steps=" + bug + "; controls (stale, off the end, routing, privacy, household, sync, posture, cooldown, player order near, at an object (an inventory target is not), inventory push, lane clip held only for a fresh mark or step, spot: lane end, room, Sim, crib; walk length)="
                 + controls + "; " + counters;
         }
     }

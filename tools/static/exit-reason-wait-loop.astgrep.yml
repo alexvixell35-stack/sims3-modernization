@@ -1,0 +1,20 @@
+# laneplanclip (docs/704 §5) sibling inventory: EA loops that stand in place on WaitForExitReason with no LoopIdle in the
+# loop (Phone.Call's DoChat, the player log 2026-12-11 holder). A Sim waiting there on a door lane end never reaches
+# laneidlenudge's idle step and refuses EA's push unless its interaction is IBePushedCanCancel; laneplanclip lets the
+# blocked Sims through instead. Each match is a lead for "holder with no idle point" (laneidlenudge's no idle point line).
+# Run: ast-grep scan --no-ignore vcs --no-ignore parent -r tools/static/exit-reason-wait-loop.astgrep.yml game-copy/decompiled
+id: exit-reason-wait-loop
+language: csharp
+severity: info
+message: a WaitForExitReason loop with no LoopIdle (no laneidlenudge safe point)
+rule:
+  kind: while_statement
+  has:
+    kind: invocation_expression
+    pattern: $A.WaitForExitReason($$$)
+    stopBy: end
+  not:
+    has:
+      kind: invocation_expression
+      pattern: $B.LoopIdle()
+      stopBy: end
