@@ -82,13 +82,18 @@ namespace Ts3Fixes
         static void WbLog(string s) { int[] c = PatchCounters(); if (c[kWb + 10] < 100) { c[kWb + 10]++; DiagLine("waitbound: " + s); } }
         static long WbTicks(float minutes) { return SimClock.ConvertToTicks(minutes, TimeUnit.Minutes); }
 
+        static bool WbScope(Sim s)
+        {
+            bool on = ShortcutOn("waitbound");
+            return HhSharedCore.Scope(true, true, IsPlayerSim(s), on, on && ShortcutOn("waitboundhh")) == HhSharedCore.kGo;
+        }
+
         static WbEntry WbAdd(int site, JamController ctl, Sim waiter, InteractionInstance inst)
         {
             if (!sWbPatched || waiter == null) return null;
             WbEntry e = new WbEntry();
             e.Site = site; e.Ctl = ctl; e.Waiter = waiter; e.Inst = inst;
-            bool on = ShortcutOn("waitbound");
-            e.Act = HhSharedCore.Scope(true, true, IsPlayerSim(waiter), on, on && ShortcutOn("waitboundhh")) == HhSharedCore.kGo;
+            e.Act = WbScope(waiter);
             sWbList.Add(e);
             PatchCounters()[kWb + 8]++;
             long now = SimClock.CurrentTicks;
@@ -206,6 +211,9 @@ namespace Ts3Fixes
             switch (act)
             {
                 case WaitBoundCore.kActDropFirst:
+                    // the entry dropped is another Sim's: a live one must be in scope itself (a household Sim's entry is
+                    // not removed for an NPC's wait without waitboundhh); a dead Sim's entry has no gate
+                    if (WbLive(first.Actor) && !WbScope(first.Actor)) { if (!e.Counted) { e.Counted = true; c[kWb + 6]++; } return true; }
                     WbDrop(e.Ctl, l, first);
                     WbLog("dead first jam entry dropped (" + (e.Site == kWbLeave ? "leave" : "join") + ", " + why + "), listed " + l.Count);
                     break;
