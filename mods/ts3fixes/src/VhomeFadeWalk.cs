@@ -411,6 +411,10 @@ namespace Ts3Fixes
         // farthest distance moved since "go", sampled every 0.25 sim-minute: EA's fade after the walk can come before a later
         // state read (sfwforce1211b: walked 32 m, gone 10 s later)
         static float sVfwMax;
+        // last sampled position: a jump of over 100 m in one 0.25 sim-minute sample is EA's removal moving the Sim out of
+        // sight, not a walk (sfwforce1211c: max moved 1702.6 m on the off arm's fade); tracking ends there
+        static Vector3 sVfwLast;
+        const float kVfwJumpM = 100f;
         static AlarmHandle sVfwTrack = AlarmHandle.kInvalidHandle;
         static bool VfwTestGone() { return sVfwTest == null || sVfwTest.HasBeenDestroyed || !sVfwTest.InWorld; }
         static void VfwStopTrack()
@@ -422,8 +426,12 @@ namespace Ts3Fixes
         {
             try
             {
+                if (sVfwTrack == AlarmHandle.kInvalidHandle) return;
                 if (VfwTestGone()) { VfwStopTrack(); return; }
-                float d = (sVfwTest.Position - sVfwStart).Length();
+                Vector3 at = sVfwTest.Position;
+                if ((at - sVfwLast).Length() > kVfwJumpM) { VfwStopTrack(); return; }
+                sVfwLast = at;
+                float d = (at - sVfwStart).Length();
                 if (d > sVfwMax) sVfwMax = d;
             }
             catch (ResetException) { throw; }
@@ -449,6 +457,7 @@ namespace Ts3Fixes
                             if (sVfwTest == null || sVfwTest.HasBeenDestroyed || sVfwDesc == null) return "error: no test Sim (setup first)";
                             Lot home = sVfwDesc.VirtualLotHome;
                             sVfwStart = sVfwTest.Position;
+                            sVfwLast = sVfwStart;
                             sVfwMax = 0f;
                             VfwStopTrack();
                             sVfwTrack = AlarmManager.Global.AddAlarmRepeating(0.25f, TimeUnit.Minutes, VfwSample, 0.25f, TimeUnit.Minutes,

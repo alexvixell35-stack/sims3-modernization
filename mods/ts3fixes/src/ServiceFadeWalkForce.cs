@@ -28,6 +28,7 @@ namespace Ts3Fixes
         static Vector3 sSfwfStart;
         static bool sSfwfExited, sSfwfSeen;
         static float sSfwfMax;
+        static Vector3 sSfwfLast;  // a jump over kVfwJumpM in one sample is EA's removal, not a walk: tracking ends (VfwSample)
         static AlarmHandle sSfwfTrack = AlarmHandle.kInvalidHandle;
         static string sSfwfState = "none";
         static DateAndTime sSfwfAt;
@@ -73,8 +74,12 @@ namespace Ts3Fixes
         {
             try
             {
+                if (sSfwfTrack == AlarmHandle.kInvalidHandle) return;
                 if (SfwfGone()) { SfwfStopTrack(); return; }
-                float d = (sSfwfWorker.Position - sSfwfStart).Length();
+                Vector3 at = sSfwfWorker.Position;
+                if ((at - sSfwfLast).Length() > kVfwJumpM) { SfwfStopTrack(); return; }
+                sSfwfLast = at;
+                float d = (at - sSfwfStart).Length();
                 if (d > sSfwfMax) sSfwfMax = d;
             }
             catch (ResetException) { throw; }
@@ -93,7 +98,7 @@ namespace Ts3Fixes
                 if (w == null || w.HasBeenDestroyed || !w.InWorld || w.Parent != null || w.LotCurrent != lot) return;
                 if (name != "Fixing" && name != "HangAroundBeforeLeaving") return;
                 SfwfStop();
-                sSfwfWorker = w; sSfwfStart = w.Position; sSfwfState = name;
+                sSfwfWorker = w; sSfwfStart = w.Position; sSfwfLast = sSfwfStart; sSfwfState = name;
                 sSfwfSeen = UfWhy(w) != 0;
                 sSfwfAt = SimClock.CurrentTime();
                 Sims3.Gameplay.Gameflow.SetGameSpeed(Sims3.Gameplay.Gameflow.GameSpeed.Normal, Sims3.Gameplay.Gameflow.SetGameSpeedContext.User);
