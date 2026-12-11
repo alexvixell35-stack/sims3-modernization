@@ -176,3 +176,7 @@
 #   lanewaitspothh
 # cartrip (docs/693), default off at the 2026-12-03 import, not proven: placement proven in game (SV, BP), no CPU gain (docs/693 §5):
 #   cartrip cartriplog
+# tendskip (docs/895 §1), built from code 2026-12-09, not yet run in game, default off until proven:
+#   tendskip tendskiphh
+# tendclip (docs/895 §2), default off: proven in game 2026-12-10 by forced repro tendclip-check (run clipr1210a: off would=1 clip=0, plant kept its weeds; on clip=1 kept=0 errors=0, plant tended; the selected Sim, so tendcliphh); one repro, not moved to the set yet:
+#   tendclip tendcliphh

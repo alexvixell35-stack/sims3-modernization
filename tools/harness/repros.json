@@ -185703,6 +185703,590 @@
     ]
   },
   {
+    "id": "tendskip-check",
+    "bug": "Tend Garden keeps planning to a plant it cannot reach: Plant.TendGarden<T>.Run tries every wrapped chore (harvest, weed, water, fertilize, charge) on its target after the first one's route failed, each with a new plan and the route-fail balloon, before it goes on to the next plant (log 1209c: one boxed-in plant planned 5 times in two runs; docs/895 §1)",
+    "fix": "ts3fixes TendSkip.cs: tendskip (Sims the player does not control), tendskiphh (household and selected Sims, only with tendskip), default off, docs/895 §1",
+    "save": "any world with a vacant lot (an empty lot is bought by make_household)",
+    "note": "UNVERIFIED (2026-12-09, built from code, never run). The hook is installed only when kTendSkip is on at load: run with a package built by build-fixes.ts --on kTendSkip,kTendSkipHh (patches then flips the runtime switches per arm). Case check (docs/895 §1): EA's plant route (Plant.DoPlantRoute) is one radial plan to the soil inside the plant's own room with no fallback; plant0 sits in a 2x2 room closed by four walls (no door), so every chore's plan fails with no path, and our DoRoute rules cannot clip through walls (blockeduse snaps only to routing slots, reachuse needs no wall between). plant0 gets weeds and dry soil, so Tend Garden has two chores on it (weed, water); plant1 stands outside, reachable. The Sim is ordered to Tend Garden on plant0 (the player's pick stays the target and is tried first in both arms). Setup gate: garden_plant must report plant0 in a room other than plant1's. s2699 (2026-12-10): would=0 because a freshly planted plant's soil is Wet, so WaterTest failed and weed was plant0's only chore; TendGarden<T>.Run plans every chore whose test passes (IsChainingPermitted lets RouteFailed through), so the repro now sets plant0.WaterLevel 40 (soil Neutral) for a second chore.",
+    "expect": "off arm: TendSkipCheck result 'would=' >= 1 (the second chore on plant0 would have been skipped) and 'skipped=0'; on arm: 'skipped=' >= 1, 'errors=0'; in both arms the run goes on to plant1 (EA's chain). TendSkipCheck run: 'controls ok=True'; off 'verdict: BROKEN', on 'verdict: FIXED'.",
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Garden",
+          "empty_lot": true,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Gale",
+              "last": "Garden",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": []
+            },
+            {
+              "key": "b",
+              "first": "Bo",
+              "last": "Garden",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": []
+            }
+          ]
+        },
+        "waitS": 5,
+        "note": "Edit Town: two-Sim household on a vacant empty lot (make_household needs 2..8 humans; only the selected Sim is ordered, autonomy off for both)"
+      },
+      {
+        "cmd": "switch_household",
+        "args": {
+          "household": "Garden"
+        },
+        "waitS": 30,
+        "note": "Edit Town: Change Active Household"
+      },
+      {
+        "cmd": "clock_hour",
+        "setup": true,
+        "args": {
+          "hour": 11
+        },
+        "waitS": 1,
+        "note": "daylight"
+      },
+      {
+        "cmd": "autonomy",
+        "setup": true,
+        "args": {
+          "sim": "household",
+          "enabled": false
+        },
+        "waitS": 1,
+        "note": "no free will: only the ordered Tend Garden runs"
+      },
+      {
+        "cmd": "set_motive",
+        "setup": true,
+        "args": {
+          "sim": "household",
+          "motive": "all",
+          "value": 100
+        },
+        "waitS": 1,
+        "note": "full needs: new Sims start in a low mood and EA refuses Tend Garden (s2698: Mood is too low!)"
+      },
+      {
+        "cmd": "build_layout",
+        "args": {
+          "map": [
+            "e e e e e e",
+            "e e w w e e",
+            "e w e e w e",
+            "e w e e w e",
+            "e e w w e e",
+            "X e e e e e"
+          ],
+          "house": false,
+          "origin": [
+            4,
+            4
+          ],
+          "margin_top": 0,
+          "roof": false,
+          "lights": 0,
+          "legend": {}
+        },
+        "waitS": 3,
+        "until": {
+          "cmd": "build_layout",
+          "args": {
+            "result": true
+          },
+          "all": [
+            {
+              "path": "passed",
+              "equals": true
+            }
+          ],
+          "failOn": "error",
+          "everyS": 3,
+          "maxS": 300
+        },
+        "note": "a 2x2 room closed by four walls (game tiles 1..2, lot tiles 5..6 with origin 4,4); X (game tile 0,3) is where the Sim stands. layout-map.ts: size 4x4, runs (1,1)-(1,3) (3,1)-(3,3) (1,1)-(3,1) (1,3)-(3,3), X tile 0,3"
+      },
+      {
+        "cmd": "garden_plant",
+        "setup": true,
+        "args": {
+          "tiles": [
+            [
+              5,
+              5
+            ],
+            [
+              7,
+              7
+            ]
+          ],
+          "seed": "Tomato",
+          "weeds": true,
+          "skill": 3
+        },
+        "waitS": 2,
+        "note": "plant0 inside the closed room, plant1 outside; weeds on both; gardening 3 for the selected Sim (cheat, setup only). Gate: plants[0].room differs from plants[1].room"
+      },
+      {
+        "cmd": "reflect_set",
+        "setup": true,
+        "args": {
+          "path": "@plant0.WaterLevel",
+          "value": 40
+        },
+        "waitS": 1,
+        "note": "soil not wet (Plant.WaterLevel setter -> UpdateSoilDampness: < 80 is not Wet), so WaterTest passes and Tend Garden has a second chore (water) after the weed on plant0. s2699: a new plant's soil was wet, weed was its only chore, EA's loop planned once (would=0): the case needs two chores"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "tendskip": false,
+          "tendskiphh": false
+        },
+        "waitS": 1,
+        "note": "off arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TendSkipCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "max": 1500,
+        "waitS": 1,
+        "note": "off: rule with controls"
+      },
+      {
+        "cmd": "do_interaction",
+        "args": {
+          "target": "@plant0",
+          "interaction": "tend garden"
+        },
+        "waitS": 60,
+        "note": "the player's order on the boxed plant (user-directed)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TendSkipCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "max": 1500,
+        "waitS": 1,
+        "note": "off: would >= 1, skipped 0"
+      },
+      {
+        "cmd": "cancel_interactions",
+        "args": {},
+        "waitS": 3,
+        "note": "end the off run"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "tendskip": true,
+          "tendskiphh": true
+        },
+        "waitS": 1,
+        "note": "on arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TendSkipCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "max": 1500,
+        "waitS": 1,
+        "note": "on: rule with controls"
+      },
+      {
+        "cmd": "do_interaction",
+        "args": {
+          "target": "@plant0",
+          "interaction": "tend garden"
+        },
+        "waitS": 60,
+        "note": "the same order; plant0 still has weeds and dry soil (nobody reached it)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TendSkipCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "max": 1500,
+        "waitS": 1,
+        "note": "on: skipped >= 1, errors 0"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "cancel_interactions",
+        "args": {},
+        "waitS": 1,
+        "note": "stop the run"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "tendskip": false,
+          "tendskiphh": false
+        },
+        "waitS": 1,
+        "note": "default off again"
+      },
+      {
+        "cmd": "autonomy",
+        "args": {
+          "sim": "household",
+          "enabled": true
+        },
+        "waitS": 1,
+        "note": "free will back"
+      }
+    ]
+  },
+  {
+    "id": "tendclip-check",
+    "bug": "A plant boxed in by objects (log 1209c: a fairy floor lamp) cannot be tended: Plant.DoPlantRoute plans one tending ring in the plant's room and fails; blockeduse only handles routing slots and reachuse only walks a normal plan, so the chore ends with the route-fail walk (docs/895 §2)",
+    "fix": "ts3fixes TendSkip.cs: tendclip (Sims the player does not control), tendcliphh (household and selected Sims, only with tendclip), default off, docs/895 §2",
+    "save": "any world with a vacant lot (an empty lot is bought by make_household)",
+    "note": "PROVEN 2026-12-10 (run clipr1210a: off would=1 clip=0, weeds kept; on clip=1 kept=0 errors=0, plant tended). Install: package built by build-fixes.ts --on kTendClip,kTendClipHh (patches then flips the runtime switches per arm). Case check (docs/895 §2): EA's only plan is Plant.DoPlantRoute's ring (from 0.7 m, max radius -1, the plant's room, no outer bound inside it) with no fallback. s2699: the 8-lamp box in the open did not block (the ring reaches past it in the open room), so the plant now stands in a 1x2 closet (walls and a door) whose door's inside front tile holds the lamp (set by put_in_front: the Buy tool refuses a door's front tile); every ring place lies inside the closet, the only way in is closed by the lamp, and tendclip may ignore the lamp, never the walls or door. Gates: build_layout passed, the route gate into the plant's tile fails; off arm would >= 1. s2796: the Buy tool placed nothing inside the walled closet (tile 0,0 too), so the closet is built empty and the lamp is bought outside facing the door, then moved onto the door's outer front tile; targets are placed relative to the lamp. s2803: the lamp's Buy-tool step failed on three lots ('no floor tile': floor picks find nothing on bare ground); the lamp is now made by buy_object and set 1.5 m outside the door facing it (put_in_front outside/face), the same spot and facing. 2026-12-10 (s2848/s2849 hollow: the plan into the closet succeeded on 18 Maywood Lane and 2450 Pinochle Point): the closer stood 1 m out (put_in_front measured 0.5 m from the door's Position, which lies ~0.5 m out from the wall line), so it is now set 0.4 m from the wall line itself (from_wall), back to the door, re-added, as s2842's fridge that gave FailedBecauseDestinationPortalLocked; targets are placed from the wall line too. plant0 at tile 6,6 was already the tile centre (room 1: in s2848 the door's wall line was z 1194.0 and the back wall 1196.0, the plant at 1195.5; the door's Position 1193.5 misled the reading).",
+    "expect": "off arm: TendSkipCheck result 'tendclip: ... would=' >= 1, 'clip=0', @plant0.HasWeeds True; on arm: 'clip=' >= 1 or 'grace=' >= 1, 'errors=0', @plant0.HasWeeds False (tended after the grace). TendSkipCheck run: 'controls ok=True'.",
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Lamp",
+          "empty_lot": true,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Gale",
+              "last": "Lamp",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": []
+            },
+            {
+              "key": "b",
+              "first": "Bo",
+              "last": "Lamp",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": []
+            }
+          ]
+        },
+        "waitS": 5,
+        "note": "Edit Town: two-Sim household on a vacant empty lot (make_household needs 2..8 humans; only the selected Sim is ordered, autonomy off for both)"
+      },
+      {
+        "cmd": "switch_household",
+        "args": {
+          "household": "Lamp"
+        },
+        "waitS": 30,
+        "note": "Edit Town: Change Active Household"
+      },
+      {
+        "cmd": "clock_hour",
+        "setup": true,
+        "args": {
+          "hour": 11
+        },
+        "waitS": 1,
+        "note": "daylight"
+      },
+      {
+        "cmd": "autonomy",
+        "setup": true,
+        "args": {
+          "sim": "household",
+          "enabled": false
+        },
+        "waitS": 1,
+        "note": "no free will: only the ordered Tend Garden runs"
+      },
+      {
+        "cmd": "set_motive",
+        "setup": true,
+        "args": {
+          "sim": "household",
+          "motive": "all",
+          "value": 100
+        },
+        "waitS": 1,
+        "note": "full needs: new Sims start in a low mood and EA refuses Tend Garden (s2698: Mood is too low!)"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "speed x1 before the build"
+      },
+      {
+        "cmd": "build_layout",
+        "args": {
+          "map": [
+            "E",
+            "E"
+          ],
+          "house": true,
+          "margin": 0,
+          "origin": [
+            6,
+            6
+          ],
+          "roof": false,
+          "lights": 0,
+          "legend": {},
+          "sim_timeout_s": 120
+        },
+        "waitS": 3,
+        "until": {
+          "cmd": "build_layout",
+          "args": {
+            "result": true
+          },
+          "all": [
+            {
+              "path": "passed",
+              "equals": true
+            }
+          ],
+          "failOn": "error",
+          "everyS": 3,
+          "maxS": 300
+        },
+        "note": "a 1x2 closet (room tool, Deck floor, walls, the door on its +z wall at lot 6,8) at lot tiles 6,6..6,7; no object inside (s2796: the Buy tool placed nothing inside the closet, on either tile)"
+      },
+      {
+        "cmd": "buy_object",
+        "args": {
+          "type": "Fridge",
+          "near": "@label:layout-door",
+          "free": true,
+          "must_place": true,
+          "label": "closer"
+        },
+        "waitS": 2,
+        "max": 600,
+        "note": "the closer: a fridge (a full-tile footprint; s2841/s2843's floor lamp was the Sim's nearest lamp, a candle or bollard, and @type:Door the Sim's nearest door), made beside the layout's own door"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1
+      },
+      {
+        "cmd": "put_in_front",
+        "setup": true,
+        "args": {
+          "target": "@label:closer",
+          "of": "@label:layout-door",
+          "from_wall": true,
+          "forward": 0.4,
+          "outside": true,
+          "back": true,
+          "readd": true
+        },
+        "waitS": 2,
+        "max": 400,
+        "mustMatch": "\"room\":0,.*\"on_floor\":true",
+        "hollow": "the closer is not flush outside the closet door at floor height",
+        "note": "the fridge's centre 0.4 m out from the door's wall line, its back to the door (footprint flush at the back), re-added so the planner sees it: s2842's placement, which made the plan into the closet fail FailedBecauseDestinationPortalLocked (the door's outer endpoint cell is blocked, docs/686 §7a). s2848/s2849: 0.5 m from the door's Position (itself ~0.5 m out from the wall line) stood 1 m out and closed nothing"
+      },
+      {
+        "cmd": "garden_plant",
+        "setup": true,
+        "args": {
+          "tiles": [
+            [
+              6,
+              6
+            ],
+            [
+              11,
+              11
+            ]
+          ],
+          "seed": "Tomato",
+          "weeds": true,
+          "skill": 3
+        },
+        "waitS": 2,
+        "note": "plant0 on the closet's far tile (lot 6,6, room checked: s2843 put it on the wall line, room 0), plant1 open at 11,11; weeds on both",
+        "mustMatch": "\"room\":[1-9]",
+        "hollow": "plant0 is not inside the closet room"
+      },
+      {
+        "cmd": "sim_route_to",
+        "setup": true,
+        "args": {
+          "sim": "Gale Lamp",
+          "target": "@plant0",
+          "radius": 0.45
+        },
+        "waitS": 1,
+        "mustMatch": "\"plan\":\"Fail",
+        "hollow": "the closet is not closed: a plan into it succeeds",
+        "note": "setup gate: a plan to the target's tile (radius 0.45 m keeps it inside the closet tile) must fail, else the lamp left the doorway open and the job ends FAIL before any arm"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "tendskip": false,
+          "tendskiphh": false,
+          "tendclip": false,
+          "tendcliphh": false
+        },
+        "waitS": 1,
+        "note": "off arm (tendskip off in both arms: only tendclip differs)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TendSkipCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "max": 1500,
+        "waitS": 1,
+        "note": "off: rules with controls"
+      },
+      {
+        "cmd": "do_interaction",
+        "args": {
+          "target": "@plant0",
+          "interaction": "tend garden"
+        },
+        "waitS": 60,
+        "note": "the player's order on the boxed plant"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TendSkipCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "max": 1500,
+        "waitS": 1,
+        "note": "off: tendclip would >= 1 (the plant route failed: the case exists), clip 0"
+      },
+      {
+        "cmd": "reflect_get",
+        "args": {
+          "path": "@plant0.HasWeeds"
+        },
+        "waitS": 1,
+        "note": "off: True (nobody reached plant0)"
+      },
+      {
+        "cmd": "cancel_interactions",
+        "args": {},
+        "waitS": 3,
+        "note": "end the off run"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "tendskip": false,
+          "tendskiphh": false,
+          "tendclip": true,
+          "tendcliphh": true
+        },
+        "waitS": 1,
+        "note": "on arm"
+      },
+      {
+        "cmd": "do_interaction",
+        "args": {
+          "target": "@plant0",
+          "interaction": "tend garden"
+        },
+        "waitS": 90,
+        "note": "the same order; after the grace the Sim walks through the blocking lamp(s) to plant0's ring"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TendSkipCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "max": 1500,
+        "waitS": 1,
+        "note": "on: tendclip clip >= 1 (or grace >= 1), errors 0"
+      },
+      {
+        "cmd": "reflect_get",
+        "args": {
+          "path": "@plant0.HasWeeds"
+        },
+        "waitS": 1,
+        "note": "on: False (plant0 tended)"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "cancel_interactions",
+        "args": {},
+        "waitS": 1,
+        "note": "stop the run"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "tendclip": false,
+          "tendcliphh": false
+        },
+        "waitS": 1,
+        "note": "default off again"
+      },
+      {
+        "cmd": "remove_objects",
+        "args": {},
+        "waitS": 2,
+        "note": "the lamps"
+      },
+      {
+        "cmd": "autonomy",
+        "args": {
+          "sim": "household",
+          "enabled": true
+        },
+        "waitS": 1,
+        "note": "free will back"
+      }
+    ]
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
