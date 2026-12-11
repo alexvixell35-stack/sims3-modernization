@@ -929,6 +929,8 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kGroupWaitBoundGraceMinutes value="2" />
     <kGroupWaitBoundSlackMinutes value="15" />
     <kGroupWaitBoundCapMinutes value="240" />
+    <kWorkoutExit value="False" />
+    <kWorkoutExitHh value="False" />
     <kExitWaitClip value="False" />
     <kExitWaitClipHh value="False" />
     <kExitPushClip value="False" />
