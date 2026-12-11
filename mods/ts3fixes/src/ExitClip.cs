@@ -257,9 +257,9 @@ namespace Ts3Fixes
             return mode;
         }
 
-        // A push site in scope: EA's push was started without its wait (r). 1 = out (cleared in the grace, or the clip's
-        // grant), 0 = r stands (nothing was in the way), -1 = EA's own push with its wait answers.
-        static int ExcPushed(GameObject o, ExcHook hook, uint footprint, Sim s, List<Sim> exceptions, float ext)
+        // A push site in scope, before any push: ExitClipCore.PushStart on what stands there now. kKeep = EA's one push
+        // with its wait; kWait = the push is started without the wait and ExcPushGrace follows.
+        static int ExcPushStart(GameObject o, uint footprint, Sim s, List<Sim> exceptions, float ext)
         {
             int[] c = PatchCounters();
             Slot slot = (Slot)footprint;
@@ -268,13 +268,25 @@ namespace Ts3Fixes
             int small;
             List<Sim> blockers = ExcBlockers(o, footprint, ext, slot, s, exceptions, out small);
             bool clear = !blocked && blockers.Count == 0;
-            if (clear) return 0;
+            if (clear) return ExitClipCore.kKeep;
             bool bySim = (!blocked || st == BlockedStatus.BlockedBySim) && blockers.Count > 0;
             bool other = ExcOtherSideFree(o, footprint, s);
             c[kExc + 10]++;
             if (!bySim) c[kExc + 14]++; else if (small > 0) c[kExc + 15]++; else if (other) c[kExc + 13]++;
-            if (ExitClipCore.PushStart(clear, bySim, small, other) != ExitClipCore.kWait) return -1;
-            // the grace: the leaver's own (npcclipgrace), EA's push made again meanwhile
+            return ExitClipCore.PushStart(clear, bySim, small, other);
+        }
+
+        // The grace of a push site after EA's push was started without its wait: the leaver's own (npcclipgrace), EA's
+        // push made again meanwhile. True = out (cleared in the grace, or the clip's grant); false = EA's own push with
+        // its wait answers (cancelled, or an object / a child arrived).
+        static bool ExcPushGrace(GameObject o, ExcHook hook, uint footprint, Sim s, List<Sim> exceptions, float ext)
+        {
+            int[] c = PatchCounters();
+            Slot slot = (Slot)footprint;
+            BlockedStatus st = BlockedStatus.Unobstructed;
+            int small = 0;
+            List<Sim> blockers = new List<Sim>();
+            bool blocked = false, clear = false;
             int t0 = System.Environment.TickCount, ms = HhGraceMs(s), last = t0;
             bool cancelled = false;
             for (int i = 0; i < 2000 && System.Environment.TickCount - t0 < ms; i++)
@@ -293,17 +305,23 @@ namespace Ts3Fixes
                 if (exceptions != null) foreach (Sim e in exceptions) if (!skip.Contains(e)) skip.Add(e);
                 hook.PushOrig(footprint, s, skip, false, ext, false);
             }
-            bySim = (!blocked || st == BlockedStatus.BlockedBySim) && blockers.Count > 0;
+            if (!cancelled && !clear && blockers.Count == 0)   // a grace of 0 ms (unseen, camsafe): the loop never looked
+            {
+                blocked = o.IsRoutingSlotObstructed(s, slot, null, true, Route.RouteOption.None, CASAgeGenderFlags.None, false, out st);
+                blockers = ExcBlockers(o, footprint, ext, slot, s, exceptions, out small);
+                clear = !blocked && blockers.Count == 0;
+            }
+            bool bySim = (!blocked || st == BlockedStatus.BlockedBySim) && blockers.Count > 0;
             int end = ExitClipCore.PushEnd(cancelled, clear, ExitClipCore.Clippable(bySim, blockers.Count, small, false));
-            if (end == ExitClipCore.kRepush) { c[kExc + 11]++; return 1; }
-            if (end != ExitClipCore.kClip) return -1;
+            if (end == ExitClipCore.kRepush) { c[kExc + 11]++; return true; }
+            if (end != ExitClipCore.kClip) return false;
             if (sExcGrants.Count >= kExcMaxTable) sExcGrants.Clear();
             ExcGrant g = new ExcGrant(); g.Obj = o.ObjectId.Value; g.Slot = slot; g.At = System.Environment.TickCount;
             sExcGrants[s.ObjectId.Value] = g;
             c[kExc + 12]++;
             ExcStepOff(s, blockers[0]);
             ExcLine("exit push ended, " + o.GetType().Name + ", " + blockers.Count + " Sim(s) on the exit slot, grace " + ms + " ms" + (IsPlayerSim(s) ? ", household" : ", npc"));
-            return 1;
+            return true;
         }
 
         // `this` is the game's object.
@@ -333,16 +351,20 @@ namespace Ts3Fixes
                     catch (Exception e) { ExcError(e); }
                 }
                 if (mode == 0) return PushOrig(footprintNameHash, actor, exceptions, waitForPushes, footprintExtension, bGangwayPush);
-                // EA's pushes are started; the wait is the rule's (a wait site: EA's poll that follows; a push site: the grace)
-                bool r = PushOrig(footprintNameHash, actor, exceptions, false, footprintExtension, bGangwayPush);
-                if (mode == 1) return r;
-                int v = -1;
-                try { v = ExcPushed(this, this, footprintNameHash, actor, exceptions, footprintExtension); }
+                // a wait site: EA's pushes are started; EA's poll that follows is the wait (the rule in the slot test)
+                if (mode == 1) return PushOrig(footprintNameHash, actor, exceptions, false, footprintExtension, bGangwayPush);
+                int start = ExitClipCore.kKeep;
+                try { start = ExcPushStart(this, footprintNameHash, actor, exceptions, footprintExtension); }
                 catch (ResetException) { throw; }
                 catch (Exception e) { ExcError(e); }
-                if (v == 1) return true;
-                if (v == 0) return r;
-                return PushOrig(footprintNameHash, actor, exceptions, true, footprintExtension, bGangwayPush);   // EA's own push and wait
+                if (start != ExitClipCore.kWait) return PushOrig(footprintNameHash, actor, exceptions, true, footprintExtension, bGangwayPush);   // EA's one push and its wait
+                // a push site held by Sims: EA's pushes are started, the wait is the grace
+                PushOrig(footprintNameHash, actor, exceptions, false, footprintExtension, bGangwayPush);
+                bool outNow = false;
+                try { outNow = ExcPushGrace(this, this, footprintNameHash, actor, exceptions, footprintExtension); }
+                catch (ResetException) { throw; }
+                catch (Exception e) { ExcError(e); }
+                return outNow || PushOrig(footprintNameHash, actor, exceptions, true, footprintExtension, bGangwayPush);   // else EA's own push and wait
             }
             public bool PushOrig(uint footprintNameHash, Sim actor, List<Sim> exceptions, bool waitForPushes, float footprintExtension, bool bGangwayPush) { return false; }  // receives PushSimsFromFootprint's original body
         }
