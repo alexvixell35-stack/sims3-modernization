@@ -44,7 +44,7 @@ namespace Ts3Fixes
         // DoorShareCbHook, after the game's callback answered PortalLocked
         static void RcpLocked(ulong lotId, ulong routingObjectId, ulong portalObjectId, short roomFrom, short roomTo, bool initialLocked)
         {
-            if ((++sRcpPoll & 63) == 1) { sRcpLog = ShortcutOn("routecauselog"); sRcpWay = ShortcutOn("standwaitlockway"); }
+            if ((++sRcpPoll & 63) == 1) { sRcpLog = ShortcutOn("routecauselog"); sRcpWay = ShortcutOn("standwaitlockway") || ShortcutOn("standwaitlane"); }  // standwaitlane (StandWaitLane.cs) reads the record too
             if (!sRcpLog && !sRcpWay) return;
             try
             {

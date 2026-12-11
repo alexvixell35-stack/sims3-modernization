@@ -26,6 +26,7 @@ namespace Ts3Fixes
             public bool Waiting;      // itself in a run of blocked cycles
             public bool NamedMe;      // ... and the waiter was among the Sims it named in its last blocked cycle
             public bool AtDest;       // within the game's 0.6 m of the waiter's destination point
+            public bool Lane;         // standwaitlane (StandWaitLane.cs): on a lane end of the door the plan calls locked
         }
 
         public struct Decision
@@ -64,7 +65,7 @@ namespace Ts3Fixes
                 if (b[i].AtDest && !b[i].Partner) d.PassAllowed = false;
                 bool mutual = b[i].Waiting && b[i].NamedMe;
                 if (mutual) d.Mutual++;
-                if (b[i].Partner || !b[i].Pushable || !b[i].InScope) continue;
+                if ((b[i].Partner && !b[i].Lane) || !b[i].Pushable || !b[i].InScope) continue;  // the door's lane rule spares no partner
                 if (mutual && Outranks(b[i].Rank, b[i].Id, myRank, myId)) { d.Withheld++; continue; }
                 push[i] = true;
                 d.Pushes++;

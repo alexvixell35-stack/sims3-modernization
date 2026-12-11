@@ -68,6 +68,9 @@ namespace Ts3Fixes
             public string LockText = "";
             public bool ClwCounted;  // ClipWait.cs: this wait is in its counters
             public bool PrxCounted;  // PetRelax.cs: this wait is in its kept / would counters
+            // StandWaitLane.cs (docs/686 §7c): the door whose lane ends hold Sims, who, cycles pushed / would push
+            public string LaneDoor = "", LaneWho = "";
+            public int LaneCycles, LaneWould;
             // StandWaitDead.cs (docs/686 §7b): dead answers (no destination, no path without a blocker) in all / in a row
             public int Dead, DeadRun, DeadWould, DeadCycle, DeadEnd, FreeDeadCycle;
             public bool DeadConfirmed, DeadProbed, DeadHeld, DeadExempt;
@@ -197,7 +200,7 @@ namespace Ts3Fixes
 
         // The Sims that can be what keeps the plan failing: the plan's own blocker, Sims at the destination point, Sims
         // standing in the waiter.
-        static int SwfBlockers(Sim sim, Route path, RoutePlanResult res, bool hhOn)
+        static int SwfBlockers(SwfState st, Sim sim, Route path, RoutePlanResult res, bool hhOn, bool fixOn)
         {
             int n = 0;
             if (res.mBlockerObjectId != 0) n = SwfAdd(sim, GameObject.GetObject(new ObjectGuid(res.mBlockerObjectId)) as Sim, false, n);
@@ -205,6 +208,8 @@ namespace Ts3Fixes
             if (dest != Vector3.Invalid && dest != Vector3.Origin)
                 foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>(dest, kSwfDestRadius)) n = SwfAdd(sim, s, true, n);
             foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>(sim.Position, kSwfSelfRadius)) n = SwfAdd(sim, s, false, n);
+            n = SwnLaneHolders(st, sim, path, res, fixOn, n);  // standwaitlane (docs/686 §7c), off by default: Sims on the door's lane ends
+            bool laneHh = ShortcutOn("standwaitlanehh");
             ulong me = sim.ObjectId.Value;
             for (int i = 0; i < n; i++)
             {
@@ -212,7 +217,7 @@ namespace Ts3Fixes
                 sSwfBlk[i].Id = b.ObjectId.Value;
                 sSwfBlk[i].Rank = SwfRank(b);
                 sSwfBlk[i].Pushable = RoutingComponent.IsSimPushable(sim, b);
-                sSwfBlk[i].InScope = SwfInScope(b, hhOn);
+                sSwfBlk[i].InScope = SwfInScope(b, hhOn) && (!sSwfBlk[i].Lane || laneHh || !IsPlayerSim(b));
                 sSwfBlk[i].Partner = SwfPartner(sim, b);
                 SwfState o;
                 if (sSwf.TryGetValue(sSwfBlk[i].Id, out o) && o.RunBlocked > 0)
@@ -256,7 +261,7 @@ namespace Ts3Fixes
                 else if (SwlCycle(st, sim, path, on && sim.HasExitReason(ExitReason.CancelExternal | ExitReason.MidRoutePushRequested), c))
                     return false;  // not "elected to exit": the game's own end of a wait that ran out (route failed)
 
-                int n = SwfBlockers(sim, path, res, hhOn || !fixOn);  // compare mode counts what both switches would do
+                int n = SwfBlockers(st, sim, path, res, hhOn || !fixOn, fixOn);  // compare mode counts what both switches would do
                 st.NamedN = n;
                 for (int i = 0; i < n && st.Who.Length < 160; i++)
                 {
@@ -387,7 +392,7 @@ namespace Ts3Fixes
                     + ", fix " + (st.On ? "on" : st.Exempt ? "exempt" : "off")
                     + (st.On ? ": yield cycle " + st.YieldCycle + ", pushed " + st.Pushed + " in " + st.PushCycles + " cycles, pass cycle " + st.PassCycle + " (" + st.Probes + " plans)"
                              : ": would yield cycle " + st.WouldYield + ", push " + st.WouldPush + ", pass cycle " + st.WouldPass)
-                    + ", timeout cycles left " + left + SwsEnd(st) + SwlEnd(st, kind, left, c) + SwdEnd(st)
+                    + ", timeout cycles left " + left + SwsEnd(st) + SwlEnd(st, kind, left, c) + SwdEnd(st) + SwnEnd(st)
                     + ", near: " + (st.Who.Length > 0 ? st.Who : "nobody");
                 if (ShortcutOn("standwaitlog") && c[kSwfLines] < Instantiator.kStandWaitLogLines && DiagLine(sSwfLast)) c[kSwfLines]++;
             }

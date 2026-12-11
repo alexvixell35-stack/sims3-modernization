@@ -114,6 +114,8 @@
 #   actdelay
 # docs/686 §7a (2026-12-09, post/portallocked-1209), default off, built from code, not yet run in game as a fix: standwaitlocked also for privacy locks of rooms on the way; household behind standwaitlockwayhh:
 #   standwaitlockway standwaitlockwayhh
+# docs/686 §7c (2026-12-11, fix/lanedeadlock-1211), default off, built from code, not yet run in game: a stand-and-wait whose replan reads a door locked with no lock answering pushes the Sims on the door's lane ends (standwaitfix's push and mutual rule); household behind standwaitlanehh:
+#   standwaitlane standwaitlanehh
 # docs/686 §7b (2026-12-10, post/portallocked-1209), default off, built from code, not yet run in game: a stand-and-wait on an answer no waiting can change (no destination, no path without a blocker) ends like the timeout; unseen townies clip after the grace; household behind standwaitdeadhh:
 #   standwaitdead standwaitdeadhh
 # docs/686 §7 (2026-11-21, contributor PR post/standwaitlocked-1123), default off, NOT RUN: a stand-and-wait at a privacy-locked room ends after 2 cycles; household behind standwaitlockedhh:

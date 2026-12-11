@@ -116,7 +116,7 @@ namespace Ts3Fixes
             string portal = null;
             RclLaneOthers(sim, sim.Position, names, ref portal);
             if (dest != Vector3.Invalid && dest != Vector3.Origin) RclLaneOthers(sim, dest, names, ref portal);
-            bool none = (ShortcutOn("routecauselog") || ShortcutOn("standwaitlockway")) && RcpNoAnswerInWait(r, st.StartTick);
+            bool none = (ShortcutOn("routecauselog") || ShortcutOn("standwaitlockway") || ShortcutOn("standwaitlane")) && RcpNoAnswerInWait(r, st.StartTick);
             if (names.Count == 0) return none ? "no callback lock, no other Sim on a lane end" : "";
             return (none ? "no callback lock; " : "") + "on the lane ends of " + portal + ": " + string.Join("+", names.ToArray());
         }
