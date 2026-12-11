@@ -36,7 +36,7 @@
 //   between: "normal" | "fast": the step's wait (fixed or adaptive) runs at ultra, then this speed is set back; only for steps
 //   whose effect does not depend on wall time (setup between firings), never a firing.
 //   Log line per adaptive step: "firing #n done after X s (signal|cap) [note]" (no arm note: "step <cmd> done after ...").
-//   until: {cmd, args?, all: [{path, equals | atLeast | atMost}], everyS?: 5, maxS?: 300} (repro.ts semantics, also in
+//   until: {cmd, args?, all: [{path, equals | atLeast | atMost | matches}], everyS?: 5, maxS?: 300} (repro.ts semantics, also in
 //   profile-world since 2026-10-25): after the step's wait, poll cmd until every path of its result holds; not met in maxS =
 //   the step throws (fail fast). Before that fix profile-world ignored it: mem-suspects-verify's async loops (catalog_loop,
 //   buy_sell_loop) and load_save reloads ran on into the next step (bp-memsus-reload: 'time' sent into a loading game).
@@ -54,13 +54,29 @@ export type LoopStep = {
   waitUntil?: WaitUntil; minS?: number; maxS?: number; between?: 'normal' | 'fast'; setup?: boolean; until?: Until1;
 };
 // hollow: "<text>": a timed-out poll means the condition under test never happened ("hollow repro: <text>; ..."), not a fix result
-export type Until1 = { cmd: string; args?: unknown; all: { path: string; equals?: unknown; atLeast?: number; atMost?: number }[]; everyS?: number; maxS?: number; failOn?: string; hollow?: string };
+export type UntilCond = { path: string; equals?: unknown; atLeast?: number; atMost?: number; matches?: string };
+// one until condition on the value at its path; matches: a regex on the value (a string as is, else its JSON), e.g. a harness op
+// polled until its answer line has the wanted shape (recloud-sv-move: the move op until it placed an object, rc1e)
+export function condMet(c: UntilCond, v: any): boolean {
+  return c.equals !== undefined ? v === c.equals : c.atLeast !== undefined ? v >= c.atLeast : c.atMost !== undefined ? v <= c.atMost
+    : c.matches !== undefined ? v !== undefined && new RegExp(c.matches).test(typeof v === 'string' ? v : JSON.stringify(v)) : !!v;
+}
+export type Until1 = { cmd: string; args?: unknown; all: UntilCond[]; everyS?: number; maxS?: number; failOn?: string; hollow?: string };
 export const HOLLOW = /^hollow repro: /;
+// "soft": true on a repro step (docs/370 §37): its failure is recorded and the repro goes on, so one run reaches save, reload and the
+// round trip and reports every difference. softGate returns true (recorded) for a soft step, false for a hard one (the caller stops).
+export const softGate = (fails: string[], s: { soft?: boolean; cmd?: string }, i: number, msg: string): boolean => {
+  if (!s.soft) return false;
+  fails.push(`step ${i} ${s.cmd}: ${msg.replace(/^(\S+ )?FAIL: /, '')}`.slice(0, 700));
+  return true;
+};
+// a run with soft failures never ends PASS; a verdict that is already FAIL / UNKNOWN keeps its own text first
+export const softVerdict = (verdict: string, fails: string[]): string =>
+  !fails.length ? verdict : verdict.startsWith('PASS') ? `FAIL: ${fails.length} soft step failure(s): ${fails.map(x => x.slice(0, 160)).join(' | ')}` : `${verdict} (+${fails.length} soft step failure(s))`;
 // one `until` (see top): resolves with the last answer once met, null when the window ended first; throws when not met in maxS
 export async function untilMet(u: Until1, io: Pick<StepIO, 'ag' | 'sleep' | 'now' | 'halted'>): Promise<any> {
-  const t0 = io.now(), get = (o: any, path: string) => path.split('.').reduce((x, k) => x?.[k], o);
-  const ok = (res: any) => res?.ok && u.all.every(c => { const v = get(res.result, c.path);
-    return c.equals !== undefined ? v === c.equals : c.atLeast !== undefined ? v >= c.atLeast : c.atMost !== undefined ? v <= c.atMost : !!v; });
+  const t0 = io.now(), get = (o: any, path: string) => path ? path.split('.').reduce((x, k) => x?.[k], o) : o;  // path "": the whole answer (a bare reflect_call value)
+  const ok = (res: any) => res?.ok && u.all.every(c => condMet(c, get(res.result, c.path)));
   for (;;) {
     const last = await io.ag(u.cmd, u.args ?? {}).catch((e: Error) => ({ ok: false, error: e.message }));
     if (ok(last)) return last;
@@ -473,6 +489,21 @@ if (import.meta.url === `file:///${process.argv[1]?.replace(/\\/g, '/').replace(
     // "hollow": the timeout names the condition under test that never happened (profile-world prints "FAIL: hollow repro: ...")
     await assert.rejects(runStep({ cmd: 'loop', until: { cmd: 'never', all: [{ path: 'done', equals: true }], everyS: 3, maxS: 9, hollow: 'no line formed' } }, io),
       /^Error: hollow repro: no line formed; never until .* not met in 9 s: .*\(step loop\)$/);
+    // path "": the whole answer, for a bare reflect_call value (clouded-p2-rerun10: path "result" on a bare 0 never held)
+    const bare: StepIO = { ...io, ag: async () => ({ ok: true, result: 0 }) };
+    await runStep({ cmd: 'loop', until: { cmd: 'left', all: [{ path: '', equals: 0 }], everyS: 3, maxS: 9 } }, bare);
+    await assert.rejects(runStep({ cmd: 'loop', until: { cmd: 'left', all: [{ path: 'result', equals: 0 }], everyS: 3, maxS: 9 } }, bare), /not met in 9 s: 0/);
+    // matches: a regex on the answer (real recloud-move answers: rc1d placed, rc1e none placed); a later call that places ends the poll
+    const mv = 'recloud: move lot=0x[0-9A-F]{16} class [^ ]+ from .* turned';
+    assert.equal(condMet({ path: '', matches: mv }, 'recloud: move lot=0x0908001F397A8970 class SoilAutoPlantLime from 488.60,933.14 to 489.78,931.45 turned'), true);
+    assert.equal(condMet({ path: '', matches: mv }, 'recloud: move none placed (born baselines 6)'), false);
+    assert.equal(condMet({ path: 'x', matches: mv }, undefined), false);
+    assert.equal(condMet({ path: '', matches: '"left":0' }, { left: 0 }), true);
+    const answers = ['recloud: move none placed (born baselines 6) skips 0908001F397A8970 pending routes',
+      'recloud: move lot=0x0908001F397A8970 class SoilAutoPlantLime from 488.60,933.14 to 489.78,931.45 turned'];
+    const seq: StepIO = { ...io, ag: async () => ({ ok: true, result: answers.shift() }) };
+    await runStep({ cmd: 'loop', until: { cmd: 'mv', all: [{ path: '', matches: mv }], everyS: 3, maxS: 9 } }, seq);
+    assert.equal(answers.length, 0);
   }
   g = game({}); d = await runStep({ cmd: 'strand_many', waitS: 3, between: 'normal' }, g.io);
   assert.deepEqual([d.why, d.secs, g.calls], ['fixed', 3, ['set_speed ultra', 'set_speed normal']]);
@@ -551,6 +582,20 @@ if (import.meta.url === `file:///${process.argv[1]?.replace(/\\/g, '/').replace(
       }
       abJobs++;
     }
+  }
+  { // soft steps (docs/370 §37)
+    const f: string[] = [];
+    assert.equal(softGate(f, { cmd: 'a' }, 3, 'FAIL: x'), false); assert.deepEqual(f, [], 'a hard step is not recorded');
+    assert.equal(softGate(f, { cmd: 'reflect_call', soft: true }, 13, '12:00:00 FAIL: hollow repro: no spawn'), true);
+    assert.equal(softGate(f, { cmd: 'reflect_call', soft: true }, 20, 'FAIL: roundtrip differs 2'), true);
+    assert.deepEqual(f, ['step 13 reflect_call: hollow repro: no spawn', 'step 20 reflect_call: roundtrip differs 2']);
+    assert.match(softVerdict('PASS', f), /^FAIL: 2 soft step failure\(s\): step 13 .*step 20 /);
+    assert.equal(softVerdict('PASS', []), 'PASS');
+    assert.match(softVerdict('FAIL: 1 stuck', f), /^FAIL: 1 stuck \(\+2 soft/);
+    const src = readFileSync(new URL('./repro.ts', import.meta.url), 'utf8'); // repro.ts must route every step failure through the gate
+    for (const t of ["bad(s, stepNo, 'FAIL: ' + mm)", "bad(s, stepNo, 'FAIL: step failed')", 'softVerdict(verdict, softFails)'])
+      assert.ok(src.includes(t), `repro.ts lost soft-step wiring: ${t}`);
+    assert.ok(!/await fail\('FAIL: (step failed|' + mm)/.test(src), 'a hard fail() beside the soft gate');
   }
   console.log(`repro-loop selftest: PASS (${adaptive} adaptive steps in repros.json valid; ${abJobs} A/B queue jobs carry the measurement settings)`);
 }

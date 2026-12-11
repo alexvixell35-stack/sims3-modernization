@@ -1,0 +1,452 @@
+{
+  "note": "docs/370 §54 save-complete (branch gaps/savesafe-a-1205, Rodney 2026-12-05 option A): kCloudedSaveComplete pages every out lot in before a save (mod-off safe), re-clouds them after through RcOut. Born + vacant + recloud + desim stub + savecomplete ON. SV + BP: born lots held out + one re-cloud, save, status out=0 and census=equal per save page-in, re-cloud after (same=1 rows), reload with the mod (manifest lots=0). Correctness only. Mod-off load: manual steps in docs/handoff/savesafe-a-1205.md. NOT ARMED.",
+  "stopQueueOnFail": false,
+  "agentPackage": "game-copy/ts3agent.package.m1203n",
+  "regexCases": {
+    "^ts3fixes: settings on: (.*, )?kCloudedBorn(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kCastFill, kCloudedBorn, kCloudedVacant",
+        "ts3fixes: settings on: kCloudedBorn"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kCloudedBornX"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kCloudedVacant(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kCloudedBorn, kCloudedVacant"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kCloudedVacantX, kCloudedBorn"
+      ]
+    },
+    "^OK   clouded: born version 1 Born=1 ": {
+      "match": [
+        "OK   clouded: born version 1 Born=1 Verbose=0: lot vtable +0x24 slot 0x0106528C 0x00C70320 -> born thunk, read back ok"
+      ],
+      "noMatch": [
+        "SKIP clouded: born version 1 Born=0 Verbose=0: off (Born=0)"
+      ]
+    },
+    "clouded: born mark-written lots=[1-9]": {
+      "match": [
+        "clouded: born mark-written lots=12 lw/clouded/skip/x.txt"
+      ],
+      "noMatch": [
+        "clouded: born mark-written lots=0 x",
+        "clouded: born mark-fail lots=3 x"
+      ]
+    },
+    "clouded: born list .* lots=[1-9]": {
+      "match": [
+        "clouded: born list lw/clouded/skip/x.txt lots=12"
+      ],
+      "noMatch": [
+        "clouded: born list lw/clouded/skip/x.txt lots=0 (no list file)"
+      ]
+    },
+    "clouded: born manifest-written lots=[1-9]": {
+      "match": [
+        "clouded: born manifest-written lots=5 result=0 clock=00000000000a"
+      ],
+      "noMatch": [
+        "clouded: born manifest-fail lots=-1 result=0 clock=0"
+      ]
+    },
+    "cloudedborn: npcpick lot ": {
+      "match": [
+        "[t] cloudedborn: npcpick lot 0x00000000ABCDEF01 forced 2 left 7"
+      ],
+      "noMatch": [
+        "cloudedborn: status left 0"
+      ]
+    },
+    "clouded: native fault": {
+      "match": [
+        "clouded: native fault 0xC0000005 at 0x00000000, step 'x'."
+      ],
+      "noMatch": [
+        "clouded: born list x lots=1"
+      ]
+    },
+    "clouded: fault in": {
+      "match": [
+        "clouded: fault in teardown (0x00AB5130)"
+      ],
+      "noMatch": [
+        "clouded: born list x lots=1"
+      ]
+    },
+    "cloudedborn: .* threw": {
+      "match": [
+        "cloudedborn: step threw NullReferenceException: x"
+      ],
+      "noMatch": [
+        "cloudedborn: status left 0"
+      ]
+    },
+    "clouded: born manifest-fail": {
+      "match": [
+        "clouded: born manifest-fail lots=-1 result=0 clock=0"
+      ],
+      "noMatch": [
+        "clouded: born manifest-written lots=1"
+      ]
+    },
+    "clouded: born mark-fail": {
+      "match": [
+        "clouded: born mark-fail lots=3 x"
+      ],
+      "noMatch": [
+        "clouded: born mark-written lots=3 x"
+      ]
+    },
+    "cloudedborn: roundtrip listed [1-9][0-9]* equal [1-9][0-9]* differs 0 pending 0": {
+      "match": [
+        "[t] cloudedborn: roundtrip listed 31 equal 31 differs 0 pending 0"
+      ],
+      "noMatch": [
+        "cloudedborn: roundtrip listed 0 equal 0 differs 0 pending 0",
+        "cloudedborn: roundtrip listed 31 equal 30 differs 1 pending 0 [0x1 objects 3/4 census 0/0]",
+        "cloudedborn: roundtrip listed 31 equal 29 differs 0 pending 2"
+      ]
+    },
+    "cloudedborn: roundtrip .* differs [1-9]": {
+      "match": [
+        "cloudedborn: roundtrip listed 31 equal 30 differs 1 pending 0 [x]"
+      ],
+      "noMatch": [
+        "cloudedborn: roundtrip listed 31 equal 31 differs 0 pending 0"
+      ]
+    },
+    "clouded: born mark-refused": {
+      "match": [
+        "clouded: born mark-refused lot=0x6C11001BA64BDAF0 found=1 source=0 .world=0 src vt 0x00FFD790 (only a first-visit .world load is marked)"
+      ],
+      "noMatch": [
+        "clouded: born mark-written lots=12 x.txt"
+      ]
+    },
+    "^ts3fixes: cloudedborn: differs lot=": {
+      "match": [
+        "ts3fixes: cloudedborn: differs lot=0x090800218A79BDF0 rc=-21 objects=18/39 census 1a2b3c4d/684e507f worth 4590/4590 classes Bed,Tvx2"
+      ],
+      "noMatch": [
+        "ts3fixes: cloudedborn: pagein lot=0x090800218A79BDF0 why=fill rc=0 ms=3.0 objects=39 vanilla=39 worth=4590 vanilla-worth=4590 census=equal"
+      ]
+    },
+    "^ts3fixes: cloudedborn: pagein lot=0x[0-9A-F]{16} why=.* census=differs": {
+      "match": [
+        "ts3fixes: cloudedborn: pagein lot=0x6C11001A7E037850 why=play flow rc=0 ms=60.8 passes=2 objects=4 vanilla=2 worth=6800 vanilla-worth=6800 census=differs"
+      ],
+      "noMatch": [
+        "ts3fixes: cloudedborn: pagein lot=0x6C11001A7E037850 why=play flow rc=0 ms=60.8 passes=2 objects=2 vanilla=2 worth=6800 vanilla-worth=6800 census=equal"
+      ]
+    },
+    "^ts3fixes: cloudedborn: foreign lot=": {
+      "match": [
+        "ts3fixes: cloudedborn: foreign lot=0x0908001D21C2C960 objects=1 classes LotPond",
+        "ts3fixes: cloudedborn: foreign lot=0x0908001F397A8970 objects=2 classes WeatherStone"
+      ],
+      "noMatch": [
+        "clouded: born foreign-objects lot=0x0908001D21C2C960 objects=1: stays born",
+        "ts3fixes: cloudedborn: kept lot=0x0908001F397A8970 spawns=1 hidden=1 classes WeatherStone"
+      ]
+    },
+    "clouded: born manifest-read .* world file changed": {
+      "match": [
+        "clouded: born manifest-read lots=3 of 3 (not empty 0, not found 0) world file changed: refill from the current file born.0000000000004de6.txt"
+      ],
+      "noMatch": [
+        "clouded: born manifest-read lots=3 of 3 (not empty 0, not found 0) born.0000000000004de6.txt"
+      ]
+    },
+    "cloudedborn: pagein lot=0x[0-9A-F]{16} why=must-load: tomb room or apartment shell": {
+      "match": [
+        "ts3fixes: cloudedborn: pagein lot=0x0908001D21C2C960 why=must-load: tomb room or apartment shell rc=-7 ms=11.2 objects=-1"
+      ],
+      "noMatch": [
+        "ts3fixes: cloudedborn: pagein lot=0x0908001D21C2C960 why=fill rc=-7 ms=10.5 objects=-1"
+      ]
+    },
+    "^ts3fixes: cloudedborn: kept-settle lot=0x[0-9A-F]{16} .* twins=[1-9]": {
+      "match": [
+        "ts3fixes: cloudedborn: kept-settle lot=0xF57B0023FE0B9190 moved=0 stuck=0 twins=1"
+      ],
+      "noMatch": [
+        "ts3fixes: cloudedborn: kept-settle lot=0xF57B0023FE0B9190 moved=1 stuck=0 twins=0"
+      ]
+    },
+    "^ts3fixes: cloudedborn: arch-twins lot=0x[0-9A-F]{16} .* busy=[1-9]": {
+      "match": [
+        "ts3fixes: cloudedborn: arch-twins lot=0x6C11001AF257C5D0 arch=1 layer=1 dropped=0 busy=1"
+      ],
+      "noMatch": [
+        "ts3fixes: cloudedborn: arch-twins lot=0x6C11001AF257C5D0 arch=1 layer=1 dropped=1 busy=0"
+      ]
+    },
+    "^ts3fixes: cloudedborn: household-born lot=0x": {
+      "match": [
+        "ts3fixes: cloudedborn: household-born lot=0x0908001F397A8970 tries=3"
+      ],
+      "noMatch": [
+        "ts3fixes: cloudedborn: pagein lot=0x0908001F397A8970 why=fill rc=0"
+      ]
+    },
+    "hook=H3 rule=PIN pin=(Vehicle|BikeRack|Crib)$": {
+      "match": [
+        "ts3fixes: cloudedhooks: type=Sims3.Gameplay.Objects.Beds.CribModern hook=H3 rule=PIN pin=Crib"
+      ],
+      "noMatch": [
+        "ts3fixes: cloudedhooks: type=Sims3.Gameplay.Objects.Beds.CribModern hook=H3 rule=RP"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kCloudedDesimStub(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kCloudedBorn, kCloudedDesimStub"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kCloudedDesimStubX"
+      ]
+    },
+    "cloudedborn: savedups lot=0x[0-9A-F]{16} .*(twins=[1-9]|wbd=[1-9])": {
+      "match": [
+        "ts3fixes: cloudedborn: savedups lot=0x0908001F397A8970 arch=4 twins=2 wbd=0",
+        "ts3fixes: cloudedborn: savedups lot=0x0908001F397A8970 arch=2 twins=0 wbd=1"
+      ],
+      "noMatch": [
+        "ts3fixes: cloudedborn: savedups lot=0x0908001F397A8970 arch=2 twins=0 wbd=0"
+      ]
+    },
+    "cloudedborn: save flush threw": {
+      "match": [
+        "ts3fixes: cloudedborn: save flush threw NullReferenceException"
+      ],
+      "noMatch": [
+        "ts3fixes: cloudedborn: save-flush game pending=1 frames=7 left=0 forced=0 swept=0"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kCloudedSaveComplete(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kCloudedBorn, kCloudedSaveComplete",
+        "ts3fixes: settings on: kCloudedSaveComplete"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kCloudedSaveCompleteX"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kCloudedRecloud(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kCloudedBorn, kCloudedRecloud, kCloudedVacant"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kCloudedRecloudX"
+      ]
+    },
+    "^ts3fixes: clouded-savecomplete: status on=1 out=0 lots=[1-9]": {
+      "match": [
+        "ts3fixes: clouded-savecomplete: status on=1 out=0 lots=24 queued=24 running=0"
+      ],
+      "noMatch": [
+        "ts3fixes: clouded-savecomplete: status on=1 out=3 lots=24",
+        "ts3fixes: clouded-savecomplete: status on=1 out=0 lots=0"
+      ]
+    },
+    "^ts3fixes: cloudedborn: pagein lot=0x[0-9A-F]{16} why=savecomplete rc=(0|-21) .* census=equal": {
+      "match": [
+        "ts3fixes: cloudedborn: pagein lot=0x0908001D21C2C960 why=savecomplete rc=0 ms=4.0 passes=2 objects=40 census=equal"
+      ],
+      "noMatch": [
+        "ts3fixes: cloudedborn: pagein lot=0x0908001D21C2C960 why=fill rc=0 ms=4.0 census=equal",
+        "ts3fixes: cloudedborn: pagein lot=0x0908001D21C2C960 why=savecomplete rc=0 census=differs"
+      ]
+    },
+    "^ts3fixes: clouded-savecomplete: lots=[1-9][0-9]* pagein-ms=[0-9.]+ recloud-ms=[0-9.]+ save=game:\\d+ left=0 reclouded=[1-9]": {
+      "match": [
+        "ts3fixes: clouded-savecomplete: lots=24 pagein-ms=812.5 recloud-ms=90321.0 save=game:0 left=0 reclouded=23 refused=1"
+      ],
+      "noMatch": [
+        "ts3fixes: clouded-savecomplete: lots=24 pagein-ms=812.5 recloud-ms=off save=game:0 left=0 reclouded=0 refused=0",
+        "ts3fixes: clouded-savecomplete: lots=24 pagein-ms=1.0 recloud-ms=2.0 save=game:0 left=2 reclouded=3 refused=0"
+      ]
+    },
+    "recloud out lot=0x[0-9A-F]{16} objects=\\d+ census=0x[0-9A-F]{8} same=1": {
+      "match": [
+        "ts3fixes: recloud out lot=0x0908001D21C2C960 objects=40 census=0x1A2B3C4D same=1 kept=0"
+      ],
+      "noMatch": [
+        "ts3fixes: recloud out lot=0x0908001D21C2C960 objects=40 census=0x1A2B3C4D same=0"
+      ]
+    },
+    "clouded: born manifest-read lots=0 ": {
+      "match": [
+        "clouded: born manifest-read lots=0 file=born.x.txt"
+      ],
+      "noMatch": [
+        "clouded: born manifest-read lots=12 file=born.x.txt"
+      ]
+    },
+    "cloudedborn: pagein lot=0x[0-9A-F]{16} why=savecomplete .* census=differs": {
+      "match": [
+        "ts3fixes: cloudedborn: pagein lot=0x0908001D21C2C960 why=savecomplete rc=0 ms=1 census=differs"
+      ],
+      "noMatch": [
+        "ts3fixes: cloudedborn: pagein lot=0x0908001D21C2C960 why=savecomplete rc=0 ms=1 census=equal"
+      ]
+    },
+    "clouded-savecomplete: pagein lot=0x[0-9A-F]{16} threw": {
+      "match": [
+        "ts3fixes: clouded-savecomplete: pagein lot=0x0908001D21C2C960 threw NullReferenceException"
+      ],
+      "noMatch": [
+        "ts3fixes: clouded-savecomplete: lots=3 pagein-ms=1.0"
+      ]
+    },
+    "recloud: FAIL": {
+      "match": [
+        "ts3fixes: recloud: FAIL write -20"
+      ],
+      "noMatch": [
+        "ts3fixes: recloud refused lot=0x09: near the selected Sim"
+      ]
+    }
+  },
+  "jobs": [
+    {
+      "id": "sv-clouded-savecomplete",
+      "note": "save-complete SV: held-out born lots + one re-cloud, complete save, re-cloud after, reload",
+      "asi": "game-copy/ts3native.asi.clouded-savecomplete-1205",
+      "iniBase": "game-copy/ts3native.ini.clouded-p2-1204",
+      "fixesPackage": "game-copy/ts3fixes.package.clouded-savecomplete-1205",
+      "pinReason": "docs/370 §54 kCloudedSaveComplete + born + vacant + recloud + desim (build ts3fixes.clouded-savecomplete-1205, native.clouded-savecomplete-1205)",
+      "releaseDefaults": true,
+      "noiseCheck": false,
+      "save": "menu",
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "timeoutMin": 90,
+      "ini": {
+        "Clouded.Born": 1,
+        "Startup.DxDiagCache": 1,
+        "Clouded.Verbose": 0
+      },
+      "run": {
+        "repro": "clouded-savecomplete-sv"
+      },
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kCloudedBorn(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedVacant(, |$)": 1,
+        "^OK   clouded: born version 1 Born=1 ": 1,
+        "clouded: born mark-written lots=[1-9]": 1,
+        "clouded: born list .* lots=[1-9]": 1,
+        "clouded: born manifest-written lots=[1-9]": 1,
+        "cloudedborn: npcpick lot ": 1,
+        "cloudedborn: roundtrip listed [1-9][0-9]* equal [1-9][0-9]* differs 0 pending 0": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedDesimStub(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedSaveComplete(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedRecloud(, |$)": 1,
+        "^ts3fixes: clouded-savecomplete: status on=1 out=0 lots=[1-9]": 1,
+        "^ts3fixes: cloudedborn: pagein lot=0x[0-9A-F]{16} why=savecomplete rc=(0|-21) .* census=equal": 1,
+        "^ts3fixes: clouded-savecomplete: lots=[1-9][0-9]* pagein-ms=[0-9.]+ recloud-ms=[0-9.]+ save=game:\\d+ left=0 reclouded=[1-9]": 1,
+        "recloud out lot=0x[0-9A-F]{16} objects=\\d+ census=0x[0-9A-F]{8} same=1": 1,
+        "clouded: born manifest-read lots=0 ": 1
+      },
+      "logForbid": {
+        "clouded: native fault": 0,
+        "clouded: fault in": 0,
+        "cloudedborn: .* threw": 0,
+        "clouded: born manifest-fail": 0,
+        "clouded: born mark-fail": 0,
+        "[/]Users[/][^<]": 0,
+        "cloudedborn: roundtrip .* differs [1-9]": 0,
+        "clouded: born mark-refused": 0,
+        "^ts3fixes: cloudedborn: differs lot=": 0,
+        "^ts3fixes: cloudedborn: pagein lot=0x[0-9A-F]{16} why=.* census=differs": 0,
+        "^ts3fixes: cloudedborn: foreign lot=": 0,
+        "clouded: born manifest-read .* world file changed": 0,
+        "cloudedborn: pagein lot=0x[0-9A-F]{16} why=must-load: tomb room or apartment shell": 0,
+        "^ts3fixes: cloudedborn: kept-settle lot=0x[0-9A-F]{16} .* twins=[1-9]": 0,
+        "^ts3fixes: cloudedborn: arch-twins lot=0x[0-9A-F]{16} .* busy=[1-9]": 0,
+        "^ts3fixes: cloudedborn: household-born lot=0x": 0,
+        "cloudedborn: save flush threw": 0,
+        "cloudedborn: pagein lot=0x[0-9A-F]{16} why=savecomplete .* census=differs": 0,
+        "clouded-savecomplete: pagein lot=0x[0-9A-F]{16} threw": 0,
+        "recloud: FAIL": 0
+      },
+      "clearUserDirs": [
+        "ts3native/lw/clouded/skip"
+      ]
+    },
+    {
+      "id": "bp-clouded-savecomplete",
+      "note": "save-complete BP: held-out born lots + one re-cloud, complete save, re-cloud after, reload",
+      "asi": "game-copy/ts3native.asi.clouded-savecomplete-1205",
+      "iniBase": "game-copy/ts3native.ini.clouded-p2-1204",
+      "fixesPackage": "game-copy/ts3fixes.package.clouded-savecomplete-1205",
+      "pinReason": "docs/370 §54 kCloudedSaveComplete + born + vacant + recloud + desim (build ts3fixes.clouded-savecomplete-1205, native.clouded-savecomplete-1205)",
+      "releaseDefaults": true,
+      "noiseCheck": false,
+      "save": "menu",
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "timeoutMin": 90,
+      "ini": {
+        "Clouded.Born": 1,
+        "Startup.DxDiagCache": 1,
+        "Clouded.Verbose": 0
+      },
+      "run": {
+        "repro": "clouded-savecomplete-bp"
+      },
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kCloudedBorn(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedVacant(, |$)": 1,
+        "^OK   clouded: born version 1 Born=1 ": 1,
+        "clouded: born mark-written lots=[1-9]": 1,
+        "clouded: born list .* lots=[1-9]": 1,
+        "clouded: born manifest-written lots=[1-9]": 1,
+        "cloudedborn: npcpick lot ": 1,
+        "cloudedborn: roundtrip listed [1-9][0-9]* equal [1-9][0-9]* differs 0 pending 0": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedDesimStub(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedSaveComplete(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedRecloud(, |$)": 1,
+        "^ts3fixes: clouded-savecomplete: status on=1 out=0 lots=[1-9]": 1,
+        "^ts3fixes: cloudedborn: pagein lot=0x[0-9A-F]{16} why=savecomplete rc=(0|-21) .* census=equal": 1,
+        "^ts3fixes: clouded-savecomplete: lots=[1-9][0-9]* pagein-ms=[0-9.]+ recloud-ms=[0-9.]+ save=game:\\d+ left=0 reclouded=[1-9]": 1,
+        "recloud out lot=0x[0-9A-F]{16} objects=\\d+ census=0x[0-9A-F]{8} same=1": 1,
+        "clouded: born manifest-read lots=0 ": 1
+      },
+      "logForbid": {
+        "clouded: native fault": 0,
+        "clouded: fault in": 0,
+        "cloudedborn: .* threw": 0,
+        "clouded: born manifest-fail": 0,
+        "clouded: born mark-fail": 0,
+        "[/]Users[/][^<]": 0,
+        "cloudedborn: roundtrip .* differs [1-9]": 0,
+        "clouded: born mark-refused": 0,
+        "^ts3fixes: cloudedborn: differs lot=": 0,
+        "^ts3fixes: cloudedborn: pagein lot=0x[0-9A-F]{16} why=.* census=differs": 0,
+        "^ts3fixes: cloudedborn: foreign lot=": 0,
+        "clouded: born manifest-read .* world file changed": 0,
+        "cloudedborn: pagein lot=0x[0-9A-F]{16} why=must-load: tomb room or apartment shell": 0,
+        "^ts3fixes: cloudedborn: kept-settle lot=0x[0-9A-F]{16} .* twins=[1-9]": 0,
+        "cloudedborn: replay lot=0x[0-9A-F]{16} step [^ ]+ threw ": 0,
+        "cloudedborn: mark replays world-builder data (unknown|none in world)": 0,
+        "^ts3fixes: cloudedborn: arch-twins lot=0x[0-9A-F]{16} .* busy=[1-9]": 0,
+        "^ts3fixes: cloudedborn: household-born lot=0x": 0,
+        "cloudedborn: save flush threw": 0,
+        "cloudedborn: pagein lot=0x[0-9A-F]{16} why=savecomplete .* census=differs": 0,
+        "clouded-savecomplete: pagein lot=0x[0-9A-F]{16} threw": 0,
+        "recloud: FAIL": 0
+      },
+      "clearUserDirs": [
+        "ts3native/lw/clouded/skip"
+      ]
+    }
+  ]
+}

@@ -190,7 +190,8 @@ namespace Ts3Agent
         static object SetActiveSim(Args a)
         {
             Sim s = Util.FindSim(a, "sim");
-            if (!s.IsSelectable) throw new McpException(s.FullName + " is not selectable (not in your household?)");
+            Util.SelectGuard(s, a);
+            if (!s.IsSelectable && !a.Bool("allow_npc", false)) throw new McpException(s.FullName + " is not selectable (not in your household?)");
             if (!PlumbBob.SelectActor(s)) throw new McpException("the game refused to select " + s.FullName);
             return Util.SimSummary(s.SimDescription);
         }

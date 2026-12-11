@@ -29,6 +29,18 @@ namespace Ts3Agent
 
         public static string Id(ObjectGuid g) { return g.Value.ToString(CultureInfo.InvariantCulture); }
 
+        // Selecting a Sim of another household is not a camera move: EA's PlumbBob.DoSelectActor marks that household
+        // protected and makes it the active one (a repro nearly did that on 2026-12-04). Every handler that selects goes
+        // through here first; allow_npc true says the caller means the switch. play_household is the intended way to
+        // change households. tools/harness/select-guard.ts checks that no select call in this mod skips the guard.
+        public static void SelectGuard(Sim s, Args a)
+        {
+            if (s == null || a.Bool("allow_npc", false)) return;
+            if (s.Household == null || s.Household != Household.ActiveHousehold)
+                throw new McpException("refused: that Sim is not in the active household, and selecting it would make its household the "
+                                       + "active one (EA DoSelectActor). Use play_household to switch, or pass allow_npc true if the switch is meant");
+        }
+
         public static Sim ActiveSim()
         {
             Sim s = PlumbBob.SelectedActor;

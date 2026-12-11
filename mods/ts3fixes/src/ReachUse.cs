@@ -290,15 +290,23 @@ namespace Ts3Fixes
         {
             public Route PlanHook(Sim actor)
             {
+                Route armed = null;
+                try { armed = FcpTakeArmed(this, actor); }  // fireclip (FireClip.cs): the plan it chose for this tile
+                catch (Exception e) { FcpError(e); }
+                if (armed != null) return armed;
                 Route r = PlanOrig(actor);
                 try
                 {
-                    if (r == null || r.PlanResult.Succeeded()) return r;
-                    Route n = RuFirePlan(this, actor, r);
-                    if (n != null) return n;
+                    if (r != null && !r.PlanResult.Succeeded())
+                    {
+                        Route n = RuFirePlan(this, actor, r);
+                        if (n != null) r = n;
+                    }
                 }
                 catch (ResetException) { throw; }
                 catch (Exception e) { RuError(4, e); }
+                try { FcpPlanSeen(actor, r); }  // fireclip counts the answers of one RemoveFire
+                catch (Exception e) { FcpError(e); }
                 return r;
             }
 

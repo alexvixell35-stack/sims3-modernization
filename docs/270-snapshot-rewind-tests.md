@@ -1923,6 +1923,38 @@ vs fresh starts (141 s each)" [measured, probe-out/queue/chain-night-1118-4-z1-m
    thread set stays the general rule. Job key `rewindRequire: "snapshot" | "rewind"` makes a refused snapshot or a
    refused rewind start a FAIL; rewind-ab-smoke-1119 uses it on every job.
 
+## 41. Rewind on the player baseline: Bin state player-rewind (2026-12-05, branch `feature/rewind-player-baseline-1205`, not run in game)
+
+Rodney 12-05: rewind is allowed on his player baseline (Steam 1.67, Apex Radiance 4.3.6 from the Apex Launcher 2.5.5, Modernization
+v0.3.3, S3SS 1.6.3, his mods/CC/settings, windowed 1920x1080; docs/handoff/player-baseline-1205.md), with the patched bridge and a
+patched Apex if needed, as long as his stock Bin comes back after every queue.
+
+- **No patched binary is needed for the bridge** [verified, docs/51 §676]: Apex v4.3.6's `native/remix-bridge` is byte-equal to our
+  fork's rewind pin `bfafc850` (patch 0015 rewind mode is upstream), and the launcher's `d3d9.dll` / `.trex/NvRemixBridge.exe` carry
+  the same rewind strings as our fork pair. Our fork pair (built on v4.1.7) is not used: the player's own pair is the newer build of
+  the same source. Rewind mode is off only because `rewindMode = True` is commented out in both `bridge.conf` copies.
+- **No patched Apex asi for now** [inferred, I-676-4]: `git cherry v4.3.6 bfafc850` lists no fork commit missing upstream. If the
+  smoke's snapshot or rewind is refused on an Apex thread or op, the next step is a fork asi built on v4.3.6, not another version.
+- **Bin state `player-rewind`** = the player Bin + `rewindMode = True` appended to `Bin\bridge.conf` and `Bin\.trex\bridge.conf`.
+  `player-baseline.ts playerRewindOn()` sets it, called by `queue.ts` right after the player record (the queue's own guard, or the
+  record chain.ts made). It refuses (every job starts fresh, the `[Rewind]` ini taken back off the jobs, logged) when there is no
+  record, when the record lacks either conf (an older chain.ts guard: it could not be put back), or when the Bin pair has no rewind
+  mode (`Bridge_Rewind` not in `d3d9.dll` or `.trex/NvRemixBridge.exe`).
+- **Restore guarantee**: `.trex/bridge.conf` joined the guard's Bin configs, so both confs are recorded before the change and put back
+  byte for byte by `restore()` on every existing path: queue end, the queue's exit handler (game closed), `chain.ts` after each
+  queue (also after a stop or crash of the queue child), and the next queue start (a killed record first). With the game still running
+  the record is kept and `node tools/harness/player-baseline.ts restore` puts it back. `turbo-compat.ts restore` also resets both
+  files (MANAGED). `player-baseline.ts check` then shows no `Bin/bridge.conf` difference. Saves, Mods, Options.ini, the Apex / S3SS
+  toml and the windowed 1080p settings are not touched beyond what the job ini already writes.
+- **Default on**: `queue.ts` passes `auto` as the rewind default when the Bin's pair has rewind mode and the conf does not (the
+  player-rewind case); a queue `"rewind": "off"`, `TS3_REWIND`, job `"rewind": false` and every block reason (§30.1) still win, and
+  `REWIND_DEFAULT` (night-plan, the fork states) stays `off`. Fallback to fresh loads is unchanged (§30.1).
+- Dry run: the queue prints `Bin state player-rewind at the start (...)` on its rewind line.
+- **Smoke** `tools/harness/queues/rewind-player-smoke-1205.json` (not armed): two 2-min profile jobs on the staged Baseline-SV with
+  the clouded-integ build of player-baseline-smoke-1205; a has `rewindRequire: snapshot`, b `rewindRequire: rewind` (b FAILs unless
+  `row.start = rewind (N ms)`). Arm (main session, after the branch merges): `node tools/harness/chain.ts start rewind-player-smoke-1205
+  tools/harness/queues/rewind-player-smoke-1205.json`.
+
 ## Spike on the toy process, first version (2026-11-15, history)
 
 The first version (commit 87baa5e7) suspended the threads, copied writable memory and the region map, and on rewind restored

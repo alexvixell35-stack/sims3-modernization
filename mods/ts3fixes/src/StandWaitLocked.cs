@@ -114,6 +114,7 @@ namespace Ts3Fixes
                     case StandWaitLockedCore.kGiveUp:
                         st.GaveUp = true; st.GaveUpCycle = st.Blocked;
                         c[kSwlGaveUp]++;
+                        BtwGiveUp(sim);  // docs/953 (BathTwin.cs): a toilet / sink / shower / bath use walks on to a free twin
                         return true;
                 }
             }

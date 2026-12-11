@@ -1,0 +1,243 @@
+{
+  "note": "release-verify-v034-rerun1-1211 (2026-12-11): rerun of bp-s3ss-release-travel-rc1119 from release-verify-v034-rc1211. FAIL cause: player S3SS.toml has patches.LotStreamingOptimizations enabled=false (baseline 12-05), so S3SS never wrote the stale camera threshold (0 stale lines; v0.3.3 ran 12-03 with it on); the job now forces it on via s3ssToml. Also forbid [Users] ignores the DirWatchGuard (PR #833) line that names the Downloads dir. Same pin rc-v034-1211.",
+  "stopQueueOnFail": false,
+  "agentPackage": "game-copy/ts3agent.package.rc-v034-1211",
+  "jobs": [
+    {
+      "id": "bp-s3ss-release-travel-rc1119",
+      "note": "[release-verify-1112e: copy of release-verify-1111 on rc1111d asi/ini + rc1111e package] [release-verify-1111: copy of release-verify-1110-r3 bp-s3ss-release-travel-r3 on pair rc1111] [est 40 min] Release-config float-5 check (Rodney 2026-11-09, release blocker): Baseline-BP travel to France and back x8 with the rc1110c release ini as is (no detectors, no MemDiag) and S3SS 1.6.3 as installed (default, streamingSettings on). PASS = [S3SSCompat] guard on for S3SS 1.6.3, >= 1 stale maintained write corrected, 8 trips, no crash (float-5 or any other).",
+      "asi": "game-copy/ts3native.asi.rc-v034-1211",
+      "iniBase": "game-copy/ts3native.ini.rc-v034-1211",
+      "s3ssToml": {
+        "patches.LotStreamingOptimizations.enabled": true
+      },
+      "releaseDefaults": true,
+      "save": "Baseline-BP",
+      "noiseCheck": false,
+      "run": {
+        "script": [
+          "save-matrix.ts",
+          "--travel",
+          "--cases",
+          "travel",
+          "--to",
+          "france",
+          "--trips",
+          "8"
+        ]
+      },
+      "timeoutMin": 60,
+      "pinReason": "v0.3.4 contributor RC Steam set rc-v034-1211 (release/v034-rc 3e9737bd9 = source 077dfc7d8 of Lenovo's rc-v034-1210; clouding OFF: [Clouded] Born=0, 37 kClouded* False): asi game-copy/ts3native.asi.rc-v034-1211 (0.36.338-rc1210), ini game-copy/ts3native.ini.rc-v034-1211, ts3fixes game-copy/ts3fixes.package.rc-v034-1211, agent game-copy/ts3agent.package.rc-v034-1211 (builds.json) [previous] stable v0.3.3 gate set m1203 (0.36.309-m1203, master 92a7d3a70): asi 7c55d66e5563, ini d905e47f58a2, ts3fixes 12fd00ced1da, agent 22696c34c103 [previous] master set m1124b (0.36.303-m1124b, merge/m1124b faeb5436e): asi d03869b4f9bf, ini 0a7cccaceef8, ts3fixes 619a552ed189, agent 891a73c45f1a; + Dalexlol #715 lineswitch, #716 reactoverlay [previous] [repinned 2026-11-19 to release candidate rc-1119b (0.36.295-rc1119b): asi/ini/ts3fixes/agent game-copy/*.rc-1119b] [pinned 2026-11-18 to placeholder rc-1119 (v0.3.0 release plan (Sat 11-21), probe-out/release-030-plan.md): asi game-copy/ts3native.asi.m1124 + ini game-copy/ts3native.ini.m1124 + ts3fixes game-copy/ts3fixes.package.m1124; 0.36.295-rc1119b = the rc ts3native version. Thu 11-19 after the build: replace 0.36.295-rc1119b (logRequire, regexCases) with the real version, register the three files in docs/data/builds.json, then --dry-run.]",
+      "logRequire": {
+        "^s3ss compat: stale write guard on \\(S3SS 1\\.6\\.3": 1,
+        "^s3ss compat: stale maintained write 0x[0-9A-F]{8} -> ": 1,
+        "^ts3native 0\\.36\\.338-rc1210 ": 1
+      },
+      "logForbid": {
+        "^FAIL\\b": 0,
+        "^(?!dir watch guard: watcher ).*[\\\\/]Users[\\\\/][^<]": 0
+      },
+      "regexCases": {
+        "^s3ss compat: stale write guard on \\(S3SS 1\\.6\\.3": {
+          "match": [
+            "s3ss compat: stale write guard on (S3SS 1.6.3 sha 69ce87ee, known-buggy): SafeReassert call S3SS+0x28CDB retargeted; stale 4-byte heap target -> live WorldManager+0xEC"
+          ],
+          "noMatch": [
+            "s3ss compat: stale write guard stands aside (S3SS 1a2b3c4d not in the known-buggy list)",
+            "s3ss compat: stale write guard off ([S3SSCompat] StaleWriteGuard=0)"
+          ]
+        },
+        "^s3ss compat: stale maintained write 0x[0-9A-F]{8} -> ": {
+          "match": [
+            "s3ss compat: stale maintained write 0x40AC7F7C -> 0x3A1B20EC (value 0x40A00000, size 4); WorldManager 0x3A1B2000; world load #4; stale 1 (redirected 1, skipped 0), calls 9"
+          ],
+          "noMatch": [
+            "s3ss compat: stale write guard on (S3SS 1.6.3 sha 69ce87ee, known-buggy): SafeReassert call S3SS+0x28CDB retargeted"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL cas trim: WriteTrap=1 needs Detect=1 (the save's inventory pass picks the cells): off",
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "OK   cas trim realm shape sites: 5 call sites",
+            "FAILED to open x",
+            "SKIP uaf check: EA heap Free not as expected"
+          ]
+        },
+        "^(?!dir watch guard: watcher ).*[\\\\/]Users[\\\\/][^<]": {
+          "match": [
+            "cas trim: write trap selftest ok; lines in C:\\Users\\<user>\\AppData\\Local\\Temp\\ts3native-castrim-trap-selftest.log"
+          ],
+          "noMatch": [
+            "dir watch guard: watcher 0x2FFCE860 watches \"C:\\Users\\<user>\\Documents\\Electronic Arts\\The Sims 3\\Downloads\\\" (filter flags 0x5, subtree 1); first batch 1 records, status 0x00000000, bytes 52",
+            "ts3native 0.36.236 2026-11-10 01:30:00",
+            "lptrim: on (docs/541): lot message pool 0x011EB590, 60 s after each world load, keeps 16 completely free cores"
+          ]
+        },
+        "^ts3native 0\\.36\\.338-rc1210 ": {
+          "match": [
+            "ts3native 0.36.338-rc1210 2026-12-11 14:00:00"
+          ],
+          "noMatch": [
+            "ts3native 0.36.309-m1203 2026-12-03 04:30:00",
+            "ts3native 0.36.308-m1201 2026-11-30 16:40:14",
+            "ts3native 0.36.303-m1124b 2026-11-25 00:30:00",
+            "ts3native 0.36.309-m1203b 2026-12-03 04:30:00",
+            "ts3native 0.36.308-jit1129c 2026-11-29 12:00:00",
+            "ts3native 0.36.338-cc1208x 2026-12-10 12:00:00",
+            "ts3native 0.36.339-cc1208x2 2026-12-11 02:00:00"
+          ]
+        }
+      },
+      "fixesPackage": "game-copy/ts3fixes.package.rc-v034-1211"
+    }
+  ],
+  "regexCases": {
+    "^jit: compiled ": {
+      "match": [
+        "jit: compiled System.Single.IsNaN: 6 positions, 5 native, 1 exits, 357 bytes, lazy body"
+      ],
+      "noMatch": [
+        "jit: refusals by reason (first tick): none; code region 36 of 12288 KB, 19 methods, 0 refused \"code region full\" asking 0 KB"
+      ]
+    },
+    "^jit: refusals by reason \\(first tick\\)": {
+      "match": [
+        "jit: refusals by reason (first tick): none; code region 36 of 12288 KB, 19 methods, 0 refused \"code region full\" asking 0 KB",
+        "jit: refusals by reason (first tick): none; code region 47 of 12288 KB, 19 methods, 0 refused \"code region full\" asking 0 KB"
+      ],
+      "noMatch": [
+        "jit: refusals by reason (save): none; code region 36 of 12288 KB, 19 methods, 0 refused \"code region full\" asking 0 KB"
+      ]
+    },
+    "OK   mono jit \\(docs/527\\): Mode=1, .*VtOps=1, .*NewVt=1, ": {
+      "match": [
+        "OK   mono jit (docs/527): Mode=1, 259 templates (Groups=2047), 117 list rows, VerifyEvery=16, code region 12288 KB (CodeKB), 8192 methods (MaxMethods), Direct=2 (docs/537), Trap=0, VtOps=1, CallExit=0, NewVt=1, Count=0, FastCopy=0"
+      ],
+      "noMatch": [
+        "OK   mono jit (docs/527): Mode=1, 259 templates (Groups=2047), 117 list rows, VerifyEvery=16, code region 12288 KB (CodeKB), 8192 methods (MaxMethods), Direct=2 (docs/537), Trap=0, VtOps=0, CallExit=0, NewVt=0, Count=0"
+      ]
+    },
+    "^OK   mono jit yield bodies \\(docs/537 .{1,2}36(, .{1,2}37)?\\): YieldBodies=1, \\d+ rows; region code only": {
+      "match": [
+        "OK   mono jit yield bodies (docs/537 §36): YieldBodies=1, 10 rows; region code only (calls, rets and yield opcodes exit to EA), no clause bodies, never verified",
+        "OK   mono jit yield bodies (docs/537 §36, §37): YieldBodies=1, 16 rows; region code only (calls, rets and yield opcodes exit to EA), YieldBodiesClauses=1 (6 clause rows: handler bodies stay EA's, runs end at clause boundaries), never verified"
+      ],
+      "noMatch": [
+        "OK   mono jit yield bodies (docs/537 §34): YieldBodies=1, 10 rows; region code only (calls, rets and yield opcodes exit to EA), no clause bodies, never verified"
+      ]
+    },
+    "^OK   mono jit i8 templates \\(docs/537 .{1,2}39\\): I8Tmpl=1, 21 templates": {
+      "match": [
+        "OK   mono jit i8 templates (docs/537 §39): I8Tmpl=1, 21 templates (ldc.i8 and the i8 compare-and-branches, short and long)"
+      ],
+      "noMatch": [
+        "OK   mono jit i8 templates (docs/537 §39): I8Tmpl=1, 0 templates (ldc.i8 and the i8 compare-and-branches, short and long)"
+      ]
+    },
+    "^OK   mono jit yield-body inlining \\(docs/537 .{1,2}39\\): YbInline=1, 4 keys": {
+      "match": [
+        "OK   mono jit yield-body inlining (docs/537 §39): YbInline=1, 4 keys (GameUtils.IsInstalled, Lot.UpdateDoorPrivacy guard, SimClock.get_CurrentTicks bound, List`1.get_Count with Inline=2)"
+      ],
+      "noMatch": [
+        "OK   mono jit yield-body inlining (docs/537 §38): YbInline=1, 4 keys (GameUtils.IsInstalled, Lot.UpdateDoorPrivacy guard, SimClock.get_CurrentTicks bound, List`1.get_Count with Inline=2)"
+      ]
+    },
+    "^jit: LazyRetVt=1: ret\\.vt returns natively.*rows in force$": {
+      "match": [
+        "jit: LazyRetVt=1: ret.vt returns natively from lazy bodies (docs/537 §35); 17 get_Current rows in force"
+      ],
+      "noMatch": [
+        "jit: LazyRetVt=1: ret.vt returns natively from lazy bodies (docs/537 §35); 17 get_Current rows off (need Direct=1, NewVt=1 and VtOps=1)"
+      ]
+    },
+    "^jit: lazy ret\\.vt \\S+ \\(\\d+ bytes\\)": {
+      "match": [
+        "jit: lazy ret.vt System.Collections.Generic.List`1.get_Item (28 bytes)"
+      ],
+      "noMatch": [
+        "jit: lazy ret.vt  (28 bytes)"
+      ]
+    },
+    "jit verify MISMATCH": {
+      "match": [
+        "jit verify MISMATCH Sims3.Gameplay.Core.Lot.Simulate at word 12"
+      ],
+      "noMatch": [
+        "jit verify: 1200 checks, 0 mismatches"
+      ]
+    },
+    "jit: fault": {
+      "match": [
+        "jit: fault at 0x12345678 in Sims3.Gameplay.Core.Lot.Simulate, recovered"
+      ],
+      "noMatch": [
+        "jit: compiled System.Single.IsNaN: 6 positions, 5 native, 1 exits, 357 bytes, lazy body"
+      ]
+    },
+    "jit verify: .* off for the session": {
+      "match": [
+        "jit verify: 3 mismatches, off for the session"
+      ],
+      "noMatch": [
+        "jit verify: 1200 checks, 0 mismatches"
+      ]
+    },
+    "^FAIL mono jit": {
+      "match": [
+        "FAIL mono jit clause lazy: bad table"
+      ],
+      "noMatch": [
+        "OK   mono jit (docs/527): Mode=1, 254 templates (Groups=1023), 117 list rows, VerifyEvery=16, code region 12288 KB (CodeKB), 8192 methods (MaxMethods), Direct=2 (docs/537), Trap=0, VtOps=0, CallExit=0, NewVt=0, Count=0, FastCopy=0, Ldsflda=0, BoundCall=0x3, ClauseLazy=1, RetTeardown=0, FaultRecover=1, YRows=0"
+      ]
+    },
+    "^OK   yield refusal diag \\(docs/537 .{1,2}40\\): EA yield refusals logged": {
+      "match": [
+        "OK   yield refusal diag (docs/537 §40): EA yield refusals logged with cause, depth and records (MaxLines 16), logging only"
+      ],
+      "noMatch": [
+        "SKIP yield refusal diag ([YieldRefuseDiag]): bytes at 0x00E593B7 differ"
+      ]
+    },
+    "Attempting to yield in a non-yielding context": {
+      "match": [
+        "System.NotSupportedException: Attempting to yield in a non-yielding context!"
+      ],
+      "noMatch": [
+        "System.NullReferenceException: Object reference not set to an instance of an object."
+      ]
+    },
+    "^yieldrefuse: .*RunBehavior": {
+      "match": [
+        "yieldrefuse: EA yield refused #1 (thread 27128): cause state+0x148 clear (not a yieldable state); depth (state+0x140) 5, state+0x148 0; in Sims3.SimIFace.StateMachineClient.RequestState ip 0xF5B0DA76; records: [0] fin=0 OrderDrink.RunBehavior [1] fin=0 Sims3.Gameplay.ActorSystems.CarrySystem.PickUpWithoutRouting"
+      ],
+      "noMatch": [
+        "yieldrefuse: EA yield refused #1 (thread 1): cause state+0x148 clear (not a yieldable state); depth (state+0x140) 1, state+0x148 0; in Sims3.Gameplay.Services.Services.Simulate ip 0x37; records: [0] fin=0 ScriptCore.ScriptProxy.Simulate"
+      ]
+    },
+    "StackOverflowException: The maximum stack depth for the interpreter has been exceeded": {
+      "match": [
+        "System.StackOverflowException: The maximum stack depth for the interpreter has been exceeded."
+      ],
+      "noMatch": [
+        "System.NotSupportedException: Attempting to yield in a non-yielding context!"
+      ]
+    },
+    "^ts3native 0\\.36\\.338-rc1210 ": {
+      "match": [
+        "ts3native 0.36.338-rc1210 2026-12-11 14:00:00"
+      ],
+      "noMatch": [
+        "ts3native 0.36.309-m1203 2026-12-03 04:30:00",
+        "ts3native 0.36.308-m1201 2026-11-30 16:40:14",
+        "ts3native 0.36.303-m1124b 2026-11-25 00:30:00",
+        "ts3native 0.36.309-m1203b 2026-12-03 04:30:00",
+        "ts3native 0.36.308-jit1129c 2026-11-29 12:00:00",
+        "ts3native 0.36.338-cc1208x 2026-12-10 12:00:00",
+        "ts3native 0.36.339-cc1208x2 2026-12-11 02:00:00"
+      ]
+    }
+  }
+}

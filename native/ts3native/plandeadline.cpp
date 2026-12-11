@@ -618,6 +618,10 @@ static void ReadPlanDeadline(const wchar_t* ini) {
     k.jyMode = GetPrivateProfileIntW(L"RouteAsync", L"JobYield", 0, ini) ? 1 : 0;             // docs/183 (runtime switch)
     g_jyFollowed = GetPrivateProfileIntW(L"RouteAsync", L"JobYieldFollowed", 0, ini) ? 1 : 0; // docs/183 §7: 1 = a followed route's plan steps aside too
     k.rwMode = GetPrivateProfileIntW(L"RouteAsync", L"WorkerWait", 0, ini) ? 1 : 0;           // docs/203 §6 (runtime switch)
+    g_stpMode = GetPrivateProfileIntW(L"RouteAsync", L"StartPark", 0, ini) ? 1 : 0;            // docs/717 (startpark.cpp)
+    g_stpHh = GetPrivateProfileIntW(L"RouteAsync", L"StartParkHh", 0, ini) ? 1 : 0;            // docs/717: every Sim's START, not only unseen routes
+    if (g_stpMode) Log("route async: StartPark=1 StartParkHh=%d: a START / READY poll leaves an overdue footprint drain behind a running job "
+                       "(the START parks; %s)", g_stpHh, g_stpHh ? "every Sim" : "unseen routes only");
     ts3native_readydrain.mode = GetPrivateProfileIntW(L"RouteAsync", L"ReadyDrain", 0, ini) ? 1 : 0;  // ts3native.cpp ReadyDrain
     ts3native_readydrain.budgetUs = Clamp((LONG)GetPrivateProfileIntW(L"RouteAsync", L"ReadyDrainUs", 2000, ini), 100, 10000);
     ts3native_readydrain.frameUs = Clamp((LONG)GetPrivateProfileIntW(L"RouteAsync", L"ReadyDrainFrameUs", 3000, ini), 0, 20000);

@@ -1,0 +1,21 @@
+# docs/960 §8 sibling rule hc-fgl-retry-loop (ast-grep; semgrep's C# parser takes no loop pattern):
+#   ast-grep scan -r tools/static/hotcall-fgl-retry.astgrep.yml mods/ts3fixes/src
+# A FindGoodLocation / FindGoodLocationNearby / PlaceAtGoodLocation call inside a loop: a deterministic native search
+# retried after it failed (the safespotnonestop shape, docs/960 §4.1). Review each hit: the start must change per try.
+id: hc-fgl-retry-loop
+language: csharp
+severity: info
+message: placement search inside a loop (docs/960 §4.1); check the start changes between tries
+rule:
+  any:
+    - pattern: GlobalFunctions.FindGoodLocation($$$)
+    - pattern: GlobalFunctions.FindGoodLocationNearby($$$)
+    - pattern: GlobalFunctions.PlaceAtGoodLocation($$$)
+  inside:
+    any:
+      - kind: for_statement
+      - kind: while_statement
+      - kind: foreach_statement
+      - kind: do_statement
+    stopBy:
+      kind: method_declaration

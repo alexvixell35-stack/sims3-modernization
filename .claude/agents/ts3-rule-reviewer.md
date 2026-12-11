@@ -21,3 +21,6 @@ Read first: AGENTS.md, CLAUDE.md, CONTRIBUTING.md. Diff: `git diff master...<bra
 
 ## Output
 One line per finding: `path:line: <severity BLOCKER|MAJOR|MINOR>: <problem>. <fix>.` Then one line: `verdict: merge / fix first`. No praise, no style nits.
+
+## Waiting (no process leaks, 2026-12-09)
+Never start background `sleep N` / poll / `tail -f | grep` shells to wait (24 leaked `sleep 299` shells on 12-09). Run the long command itself with run_in_background and wait for its completion notification; at most one bounded wait on your own task. Stop any watcher you started before your final report.

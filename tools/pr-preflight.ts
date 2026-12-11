@@ -18,7 +18,7 @@ import { parseArgs } from 'node:util';
 import { CONTRIB, FIX_HEAD, NAT_HEAD, contribFrom, docRanges, fixRow, inRanges, natRow, section } from './registry.ts';
 
 type Kind = 'range' | 'doc' | 'ledger' | 'registry' | 'version' | 'conflict' | 'index' | 'check' | 'note';
-export interface Finding { kind: Kind; problem: boolean; text: string }
+export interface Finding { kind: Kind; problem: boolean; text: string; show?: boolean } // show: printed without --all too (report-only numbers)
 // One side of the comparison: file text at a ref (null = missing) and the docs/ listing.
 export interface Tree { read(path: string): string | null; docs: string[] }
 export interface Input {
@@ -45,7 +45,7 @@ const reservations = (t: string | null): { id: string; kind: string; from: numbe
 };
 
 // Registry rows of one table: [from, to] slot ranges (fixes) or versions (native), keyed by the row's line text.
-function registryRows(t: string | null) {
+export function registryRows(t: string | null) {
   const L = (t ?? '').split(/\r?\n/), fixes = new Map<string, [number, number]>(), native = new Map<string, number>();
   const [fs, fe] = section(L, FIX_HEAD), [ns, ne] = section(L, NAT_HEAD);
   for (let i = fs; i >= 0 && i < fe; i++) { const r = fixRow(L[i]); if (r && !/^\| \*\*/.test(L[i])) fixes.set(L[i].trim(), r as [number, number]); }
@@ -201,7 +201,8 @@ function openClaims(cwd: string, repo: string | undefined, self: number | undefi
   } catch { return null; }
 }
 
-// check-docs-code and the self-checks of changed scripts (selftest-all.ts --only), in dir
+// check-docs-code, the self-checks of changed scripts (selftest-all.ts --only) and the log-sink check of changed queues
+// (harness/log-sinks.ts: a logRequire rule on a line that never reaches ts3native.log; its count over all queues is report only), in dir
 function checks(dir: string, changed: string[]): Finding[] {
   const out: Finding[] = [];
   const node = (args: string[]) => spawnSync(process.execPath, args, { windowsHide: true, cwd: dir, encoding: 'utf8', timeout: 600_000 });
@@ -213,13 +214,18 @@ function checks(dir: string, changed: string[]): Finding[] {
     const fails = (s.stdout + s.stderr).split('\n').filter(l => /\b(FAIL|TIMEOUT|compile error|no self-check)\b/i.test(l));
     out.push({ kind: 'check', problem: s.status !== 0, text: `self-checks of ${scripts.length} changed script(s): ${s.status === 0 ? 'ok' : 'FAILED: ' + (fails.slice(0, 3).join(' | ') || (s.stdout + s.stderr).trim().split('\n').slice(-2).join(' | '))}` });
   }
+  const queues = changed.filter(f => /^tools\/harness\/queues\/[^/]+\.json$/.test(f));
+  const ls = node(['tools/harness/log-sinks.ts', ...queues]), lsOut = (ls.stdout + ls.stderr).trim().split('\n');
+  out.push({ kind: 'check', problem: ls.status !== 0, text: `log sinks of ${queues.length} changed queue(s): ${ls.status === 0 ? 'ok' : 'FAILED: ' + (lsOut.filter(l => l.startsWith('PROBLEM')).slice(0, 3).join(' | ') || lsOut.slice(-2).join(' | '))}` });
+  const allQ = lsOut.filter(l => /all queues/.test(l)).pop();
+  if (allQ) out.push({ kind: 'note', problem: false, show: true, text: allQ });
   return out;
 }
 
 function report(head: string, x: Input | null, f: Finding[], all: boolean) {
   const probs = f.filter(i => i.problem);
   console.log(`pr-preflight: ${head} vs ${x?.baseName ?? '?'}: ${probs.length ? `${probs.length} problem${probs.length > 1 ? 's' : ''}` : 'no problems'}`);
-  for (const i of f) if (i.problem || all) console.log(`  ${i.problem ? '' : 'ok: '}${i.kind}: ${i.text}`);
+  for (const i of f) if (i.problem || all || i.show) console.log(`  ${i.problem ? '' : 'ok: '}${i.kind}: ${i.text}`);
   const kinds = [...new Set(probs.map(i => i.kind))];
   console.log(`needs review: ${probs.length ? `${probs.length} item${probs.length > 1 ? 's' : ''} (${kinds.join(', ')})` : 'none'}`);
 }

@@ -55,6 +55,18 @@ export function flatFails(marks: Record<string, { native?: Record<string, number
   return fails;
 }
 
+// load_save queues EA's load on a OneShotFunctionTask; the agent's async log tells whether it ran. rc1211b EA smoke 12-11: the task
+// queued 103 ms after the main menu answered never ran ("load_save X started" only, game idle at the menu 15 min, no native load
+// line), so the reload wait ran its full 900 s. 'ran' = it returned (ok or error), 'lost' = started but no result while the game
+// answers out of a world, 'busy' = anything else (no answer, in a world: a load in progress)
+export function loadDelivery(asyncLog: string[] | null, label: string, inWorld: boolean | null): { state: 'ran' | 'lost' | 'busy'; line?: string } {
+  if (!asyncLog || inWorld !== false) return { state: 'busy' };
+  const mine = asyncLog.filter(l => l.includes(` ${label} `) || l.endsWith(` ${label}`) || l.includes(` ${label} ->`));
+  const done = mine.filter(l => l.includes(`${label} -> `)).at(-1);
+  if (done) return { state: 'ran', line: done };
+  return mine.some(l => l.endsWith(`${label} started`)) ? { state: 'lost', line: mine.at(-1) } : { state: 'busy' };
+}
+
 function selfCheck() {
   const log = 'ts3native 0.36.118 2026-10-30 01:00:00\nsave: end #1 result 1 after 8123 ms\nx\nsave: end #2 result 0 after 99 ms\n'
     + 'diag: mem #4 mark ev=sr-pre priv=1900 big=600? rc=300? t=60\ndiag: mem #5 mark ev=sr-save priv=1910 big=590 t=90\n'
@@ -78,6 +90,14 @@ function selfCheck() {
   const lrv = { 'sr-reload10': mk({ jitMethods: 6864, jitLazyBodies: 5822 }), 'sr-reload10-2': mk({ jitMethods: 7009, jitLazyBodies: 5958 }) };
   assert.deepEqual(flatFails(lrv, 'jitMethods:256,jitLazyBodies:256'), []);
   assert.equal(flatFails(lrv, 'jitLazyBodies:64')[0], 'native-flat jitLazyBodies: 5822 at sr-reload10 -> 5958 at sr-reload10-2 (+136 > 64)');
+  // the rc1211b lost load (async log as the agent keeps it: "<sim time> load_save <file> started"), a run that went, an error
+  const lb = 'load_save SaveReload-BP-earc1211b.sims3';
+  assert.deepEqual(loadDelivery(['1:00 PM save_game started', `1:02 PM ${lb} started`], lb, false), { state: 'lost', line: `1:02 PM ${lb} started` });
+  assert.equal(loadDelivery([`1:02 PM ${lb} started`, `1:02 PM ${lb} -> ok`], lb, false).state, 'ran');
+  assert.equal(loadDelivery([`1:02 PM ${lb} started`, `1:02 PM ${lb} -> error: x`], lb, false).line, `1:02 PM ${lb} -> error: x`);
+  assert.equal(loadDelivery([`1:02 PM ${lb} started`], lb, true).state, 'busy'); // in a world: the load runs
+  assert.equal(loadDelivery(null, lb, null).state, 'busy'); // no answer: the game is loading
+  assert.equal(loadDelivery(['1:02 PM load_save Other.sims3 started'], lb, false).state, 'busy'); // another file's line is not ours
   console.log('save-reload self-check ok');
 }
 
@@ -268,9 +288,26 @@ try {
       const r1 = await ag('main_menu');
       if (!r1.ok) throw new Error(`main_menu: ${r1.error}`);
       out.phases[`menuMs${sfx}`] = await until('unload to the main menu', 600, async () => (await get('agentstatus'))?.worldLoaded === false && (await ag('game_state')).result?.in_world === false);
-      let tl = Date.now(), lr = await ag('load_save', { file: `${NAME}.sims3` });
-      for (let i = 0; !lr.ok && /already in a world|no reply/.test(lr.error ?? '') && i < 20; i++) { await sleep(3000); lr = await ag('load_save', { file: `${NAME}.sims3` }); }
-      if (!lr.ok) throw new Error(`load_save: ${lr.error}`);
+      let tl = Date.now(), lr: any;
+      // a queued load that never ran (loadDelivery) is sent once more after 60 s; a second loss or an error fails with the agent's lines
+      for (let attempt = 1; ; attempt++) {
+        lr = await ag('load_save', { file: `${NAME}.sims3` });
+        for (let i = 0; !lr.ok && /already in a world|no reply/.test(lr.error ?? '') && i < 20; i++) { await sleep(3000); lr = await ag('load_save', { file: `${NAME}.sims3` }); }
+        if (!lr.ok) throw new Error(`load_save: ${lr.error}`);
+        const label = `load_save ${NAME}.sims3`, t1 = Date.now();
+        let d: ReturnType<typeof loadDelivery> = { state: 'busy' };
+        while (Date.now() - t1 < 60000) {
+          const gs = await ag('game_state'), al = await ag('async_log');
+          d = loadDelivery(al.ok ? al.result : null, label, gs.ok ? gs.result?.in_world ?? null : null);
+          if (d.state !== 'lost') break;
+          await sleep(2000);
+        }
+        if (d.state === 'ran' && / -> error/.test(d.line ?? '')) throw new Error(`load_save: ${d.line}`);
+        if (d.state !== 'lost') break;
+        (out.warnings ??= []).push(`load_save attempt ${attempt}: queued load never ran in 60 s (${d.line}); game at the menu`);
+        log(`WARN load_save attempt ${attempt}: queued load never ran in 60 s (${d.line})`);
+        if (attempt >= 2) throw new Error(`load_save: queued load never ran twice (${d.line})`);
+      }
       out.phases[`menuToLoadMs${sfx}`] = Date.now() - tl;
       tl = Date.now();
       out.phases[`loadMs${sfx}`] = await until('reload', 900, inLive, 1000);

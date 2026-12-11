@@ -18,7 +18,9 @@
 #ifdef TS3N_RFTEST
 #define TS3NATIVE_VERSION "0.36.189-rftest1"  // docs/89 §18: repro ops 30-34, never a release
 #else
-#define TS3NATIVE_VERSION "0.36.311-m1203m"  // master set m1203m: v0.3.3 (m1203d) + public PR waves 1+2 (integration/prs-1203) + rewind-census + chain console fixes; counters v229, 6902 int32
+#define TS3NATIVE_VERSION "0.36.338-asyncstart1211"  // fix/asyncstart-1211: [RouteAsync] StartPark (docs/717), CI test build, never a release; was "0.36.338-rc1211b": v0.3.4 RC set rc-v034-1211b: rc-v034-1210 + [DirWatchGuard] log path scrubbed (docs/890); rc1210 = (release/v034-rc: dev/master 26516094d + contributor PRs with in-game evidence, probe-out/pr-review-1210/RC-ON-LIST.md; clouding off)
+// was "0.36.312-c1205b"  // clouded integ set c1205b (gaps/clouded-integ-1205b: 11 clouded lanes merged, docs/handoff/clouded-integ-1205b.md)
+// was "0.36.311-m1203m"  // master set m1203m: v0.3.3 (m1203d) + public PR waves 1+2 (integration/prs-1203) + rewind-census + chain console fixes; counters v229, 6902 int32
 // was "0.36.309-m1203"  // master set m1203 (stable v0.3.3 gate set: m1201 + yieldrefuse.cpp fix; counters v229, 6902 int32)
 // was "0.36.308-m1201"  // master set m1201 (merge of feature/monojit-lazyretvt-1129 jit1129c: bar service RunBehavior via a delegate, [YieldRefuseDiag]; counters v229, 6902 int32)
 // was "0.36.308-m395"  // master set m395-1129
@@ -3706,6 +3708,7 @@ static void UbLogCounters();   // unseenband.cpp (docs/322)
 static void PccLogCounters();  // plancand.cpp (docs/644)
 
 static void DiscRfLog();  // discourage.cpp (docs/89 §18)
+static void StpLog();     // startpark.cpp (docs/717)
 // docs/183 §7 (jobyield.cpp): [RouteAsync] JobYieldFollowed and the minute line's counts (the sim thread writes them)
 static LONG g_jyFollowed;
 static LONG g_jyParkedN, g_jyBackN, g_jyDropN, g_jyLostN, g_jyActiveN;  // records parked / put back / dropped / expired or no slot; asks on a followed route
@@ -3736,6 +3739,7 @@ static void MaybeLogCounters(ULONGLONG now) {
             c.fp2Mode, c.fp2Deferred[0], c.fp2Deferred[1], c.fp2Applied[0], c.fp2Applied[1], c.fp2Dropped[0], c.fp2Dropped[1],
             c.fp2Dup, c.fp2Pass, c.fp2Forced, c.fp2FullPass, c.fp2AgeMaxMs, c.fp2ApplyInJob);
     DiscRfLog();  // docs/89 §18
+    StpLog();     // docs/717
     PfLog();      // docs/631 §5
     if (c.pfReady)  // docs/89 §14 private footprint remove
         Log("private footprint defer: mode %ld calls %ld inJob %ld deferred %ld applied %ld swept %ld dropped %ld dup %ld pass %ld addFlush %ld fullPass %ld applyInJob %ld",
@@ -4219,6 +4223,7 @@ struct AsyncJob {
     LONGLONG p6T0, p6CutQpc;  // P6 phase split (§24.7): QPC at an armed Route.Plan START and at its cut (0 = none)
     LONG pend;        // docs/134 §2.6: READY ticks this J_PEND slot has waited
     LONG rf;          // docs/89 §18: parked by RemovalFirst, not by M1 (FbRetry)
+    LONG stp;         // docs/717: parked by StartPark (an overdue footprint drain behind a running job); READY ticks waited + 1
     LONG probe;       // docs/163 §10: 1 = a stuck-check probe (PROBE mark on this route right before its own START)
     LONG sc;          // docs/163 §10.1: stuck-check tag of an own START (ScTagText), 0 = no mark
     u64 kdId;         // docs/197: the route's follower (route +0x40/+0x44) read at START with KindDeadlines on, 0 = unknown
@@ -4301,6 +4306,18 @@ static HANDLE g_rwWakeEv;
 static volatile LONG g_rwParked;
 static void RwWake() {
     if (g_rwParked && g_rwWakeEv) InterlockedIncrement(&ts3native_counters.rwSignals), SetEvent(g_rwWakeEv);
+}
+// docs/717 [RouteAsync] StartPark (startpark.cpp): the hold of a poll that left an overdue footprint drain for a later one. While
+// it is fresh the worker starts no job, so the drain gets the gap right after the running job, as the wait it replaces did
+// (DiscDrain's g_rgOffSimOpen frame). Advisory: it lapses kStpHoldMs after the last poll renewed it and every sim wait for
+// the worker drops it, so a lost poller never stalls the worker; the real exclusion stays g_rgOffSimOpen and +0x918.
+#include "startpark-core.h"
+static int g_stpMode, g_stpHh;  // [RouteAsync] StartPark / StartParkHh (read at startup, plandeadline.cpp)
+static volatile LONG g_stpHold, g_stpHoldTick, g_stpWorkerHeld;
+static const DWORD kStpHoldMs = 250;  // = kDiscMaxAgeMs (discourage.cpp): the hold is no older than the deferral it stands for
+static bool StpHolds() { return StpHoldLive(g_stpHold, GetTickCount(), (DWORD)g_stpHoldTick, kStpHoldMs); }
+static void StpRelease() {
+    if (InterlockedExchange(&g_stpHold, 0)) RwWake();
 }
 static void RgOffSimDrop() {
     if (InterlockedDecrement(&g_rgOffSimOpen) == 0) RwWake();
@@ -4722,7 +4739,8 @@ static const LONG kRwSpinUs = 50;
 static DWORD g_rwTimeoutMs = 1;  // the selftest raises it: a lost wake-up then shows as a timeout
 static void RwStartWait(G0wHold& h) {
     Ts3nCounters& k = ts3native_counters;
-    if (!g_rgOffSimOpen && !G0wHolds(h)) return;
+    if (!g_rgOffSimOpen && !G0wHolds(h) && !StpHolds()) return;
+    if (StpHolds()) InterlockedIncrement(&g_stpWorkerHeld);
     InterlockedIncrement(&k.rwBlocked);
     LARGE_INTEGER t0;
     QueryPerformanceCounter(&t0);
@@ -4733,7 +4751,7 @@ static void RwStartWait(G0wHold& h) {
             Sleep(0), sleeps++;
         } else {
             InterlockedExchange(&g_rwParked, 1);  // publish, then read the blockers again (Dekker with RgOffSimDrop / RwWake)
-            if (g_rgOffSimOpen || G0wHolds(h)) {
+            if (g_rgOffSimOpen || G0wHolds(h) || StpHolds()) {
                 waited = true;
                 InterlockedIncrement(&k.rwWaits);
                 if (WaitForSingleObject(g_rwWakeEv, g_rwTimeoutMs) == WAIT_OBJECT_0) InterlockedIncrement(&k.rwWakes);
@@ -4741,7 +4759,7 @@ static void RwStartWait(G0wHold& h) {
             }
             InterlockedExchange(&g_rwParked, 0);
         }
-        if (!g_rgOffSimOpen && !G0wHolds(h)) break;
+        if (!g_rgOffSimOpen && !G0wHolds(h) && !StpHolds()) break;
     }
     if (k.rwMode == 1 && !waited) InterlockedIncrement(&k.rwSpinExits);
     const LONG us = UsSince(t0);
@@ -4968,7 +4986,7 @@ static void ServeAsync() {
             // g_rgOffSimOpen frame; so the world is read again after A_RUNNING (Dekker), or a drain that ran in the gap above
             // (H2 hold, P5PreLock, the acquire) would let this job run beside the teardown. Saves keep their frame (above)
             late = j->lock != g_rgLock || k.rtClosing;
-            if (late || (!g_rgOffSimOpen && !G0wHolds(h))) break;
+            if (late || (!g_rgOffSimOpen && !G0wHolds(h) && !StpHolds())) break;
             InterlockedExchange(&g_async.state, A_IDLE);
             LockReleaseHook(j->lock, NULL);
             SetEvent(g_asyncDone);  // an owner that saw A_RUNNING meanwhile waits in WaitAsyncDone: wake it now, not at its 2 s timeout
@@ -5144,11 +5162,11 @@ static void RewindParkInit(const wchar_t* ini) {
     PathFmt(name, L"Local\\rewind-ts3n-%lu", GetCurrentProcessId());
     HANDLE m = CreateFileMappingW(INVALID_HANDLE_VALUE, NULL, PAGE_READWRITE, 0, sizeof(RwPark), name);
     RwPark* p = m ? (RwPark*)MapViewOfFile(m, FILE_MAP_ALL_ACCESS, 0, 0, sizeof(RwPark)) : NULL;
-    if (!p) { Log("FAIL [Rewind] Park: mapping %ls (err %lu)", name, GetLastError()); return; }
+    if (!p) { Log("FAIL [Rewind] Park: mapping %ls (err %lu)", name, GetLastError()); return; }  // log-path: ok kernel mapping name
     p->version = 1;
     p->magic = 0x4E545752;  // 'RWTN', written last: the tool reads the block only with it
     g_rwPark = p;
-    Log("[Rewind] Park on: the route worker parks in its idle wait when %ls asks", name);
+    Log("[Rewind] Park on: the route worker parks in its idle wait when %ls asks", name);  // log-path: ok kernel mapping name
     if (HANDLE t = CreateThread(NULL, 64 * 1024, RewindKeepAsync, NULL, STACK_SIZE_PARAM_IS_A_RESERVATION, NULL)) CloseHandle(t);
 }
 // [Rewind] Park=1 only (docs/270 §32): keeps mswsock's async thread from ending during a long job. A rewind refuses a
@@ -5546,6 +5564,7 @@ static void JyDrop(DWORD handle);
 
 // Owner side: runs the running job's managed calls until no job runs (2 s watchdog: log and keep waiting, as RunPlan does).
 static void WaitAsyncDone(int site) {
+    StpRelease();  // docs/717: a sim wait for the worker never waits on the StartPark hold (a claimed job must be able to start)
     const bool waits = g_async.state == A_RUNNING;  // docs/183: only a wait that found a job is counted
     RcDrop();  // docs/177 §7: no level kept by the refcount guard while waiting for the job
     const LONG hand = P5cHandBegin();  // P5c: never wait for the job holding the lock it lent out
@@ -5576,6 +5595,7 @@ static void WaitAsyncDone(int site) {
 
 // Owner side: the same for one job (queued jobs ahead of it run first)
 static void WaitJobDone(AsyncJob* j, int site) {
+    StpRelease();  // docs/717, as WaitAsyncDone
     const bool waits = j->state == J_QUEUED || j->state == J_RUNNING;
     // H2: a queued or claimed job may be held by this thread's locomotion window; it must start for this wait to end
     if (waits) G0wDrop(G0W_JOBWAIT, _ReturnAddress());
@@ -6007,15 +6027,17 @@ static bool JobQueue(AsyncJob* j, DWORD handle, int kind, const float* pt, bool 
 static DWORD g_scProbeH;  // docs/163 §10: route handle of the last PROBE mark (sim thread only), taken by its next START
 static DWORD g_scTagH;    // docs/163 §10.1: route handle and tag of the last stuck-check mark (cut or not), same rule
 static LONG g_scTag;
-static u8 AsyncStartBody(DWORD handle, int kind, const float* pt, bool foreign);
-static u8 AsyncStart(DWORD handle, int kind = 0, const float* pt = NULL, bool foreign = false) {
+// stp (docs/717 [RouteAsync] StartPark): this START's poll left an overdue footprint drain behind a running job (StpSkip), so a
+// START that passes every check parks (J_PEND) instead of being queued; FbRetry queues it once a poll has drained
+static u8 AsyncStartBody(DWORD handle, int kind, const float* pt, bool foreign, bool stp);
+static u8 AsyncStart(DWORD handle, int kind = 0, const float* pt = NULL, bool foreign = false, bool stp = false) {
     const bool outer = !g_asInStart;
     g_asInStart = true;
-    const u8 r = AsyncStartBody(handle, kind, pt, foreign);
+    const u8 r = AsyncStartBody(handle, kind, pt, foreign, stp);
     if (outer) g_asInStart = false;
     return r;
 }
-static u8 AsyncStartBody(DWORD handle, int kind, const float* pt, bool foreign) {
+static u8 AsyncStartBody(DWORD handle, int kind, const float* pt, bool foreign, bool stp) {
     g_collect = 0;
     JyDrop(handle);  // docs/183 §7: a new START of a route whose task stepped aside: the parked records are not this plan's
     const LONG probe = handle && g_scProbeH == handle && !kind && !foreign ? 1 : 0;  // a mark is good for one START only
@@ -6040,7 +6062,10 @@ static u8 AsyncStartBody(DWORD handle, int kind, const float* pt, bool foreign) 
     bool park = false;  // docs/134 §2.6 M1Retry: the one +0x918 try met a running job; READY tries again each tick
     if (!RtM1Allows(&lock, &m1)) {
         if (m1 != 3 || k.fbMode != 1) return AsyncRefuse(handle, RFB_M1 + m1, kind);
-        if (FbApplyPending()) {
+        // docs/717: no apply here with the drain still owed (the job may end before the +0x918 try: the pending updates would
+        // then land before D's records); FbRetry applies them after the drain, in the sync plan's order
+        if (stp) park = true;
+        else if (FbApplyPending()) {
             if (!RtM1Allows(&lock, &m1)) return AsyncRefuse(handle, RFB_M1 + m1, kind);
         } else if (k.fbRetryMode == 1) park = true;
         else return AsyncRefuse(handle, RFB_M1 + 3, kind);
@@ -6080,6 +6105,8 @@ static u8 AsyncStartBody(DWORD handle, int kind, const float* pt, bool foreign) 
     j->uf = UfTake(handle) ? 1 : 0;  // docs/202: the MARK is used up by the job it marks (a refused START leaves it to the sync IC)
     j->ufCut = j->ufCutView = 0;
     // docs/89 §18: a route not known unseen (household, unknown scope) does not plan past a queued removal; READY queues it
+    j->stp = stp ? 1 : 0;
+    if (stp) park = true;  // docs/717: every record waits for the drain, so RemovalFirst has nothing to add
     j->rf = !park && j->kdScope != 2 && !j->uf && DiscRfStart();
     if (j->rf) park = true;
     if (park) {  // the slot is this route's; READY (FbRetry) queues it once the pending updates are applied
@@ -6141,11 +6168,22 @@ static bool JobQueue(AsyncJob* j, DWORD handle, int kind, const float* pt, bool 
 // the pending updates, as in the sync plan (START's DiscPoll, then Route_PlanLocked's apply).
 static const LONG kFbRetryTicks = 30;
 static bool DiscPending();  // discourage.cpp
-static bool FbRetry(AsyncJob* j) {
+// docs/717 StartPark: stpSkip = this READY's poll left the overdue drain again (the job still runs): the slot waits, with
+// no tick counted against the kFbRetryTicks cap. Once a poll has drained (or forced the wait as before StartPark) a START
+// parked for it (j->stp) goes on as a RemovalFirst one does: the checks again, then the queue.
+static LONG g_stpTicksMax;
+static bool FbRetry(AsyncJob* j, bool stpSkip = false) {
     Ts3nCounters& k = ts3native_counters;
     const DWORD h = j->handle;
     void* lock = NULL;
     int m1 = 0, why = -1;
+    if (stpSkip) {  // any parked START (RemovalFirst's and M1Retry's too): none is queued while the drain is owed
+        if (j->stp) Max(&g_stpTicksMax, j->stp++);
+        j->doneTick = GetTickCount();
+        return true;
+    }
+    const bool stp = j->stp != 0;
+    j->stp = 0;
     Max(&k.fbRetryTicksMax, ++j->pend);
     j->doneTick = GetTickCount();
     const bool rf = j->rf != 0;
@@ -6153,7 +6191,7 @@ static bool FbRetry(AsyncJob* j) {
         if (DiscRfWait(j->pend, kFbRetryTicks)) return true;
         j->rf = 0;
     }
-    if (!rf && (k.fbMode != 1 || k.fbRetryMode != 1)) why = RFB_M1 + 3;  // switched off while parked
+    if (!rf && !stp && (k.fbMode != 1 || k.fbRetryMode != 1)) why = RFB_M1 + 3;  // switched off while parked
     else if (AsyncLosRoute(h)) why = RFB_LOS;
     else if (!RtM1Allows(&lock, &m1)) {
         if (m1 != 3) why = RFB_M1 + m1;
@@ -6291,6 +6329,49 @@ static bool ArOwnGateOk(DWORD handle) {
     InterlockedIncrement(&k.arScopeRefused);
     return false;
 }
+// The A10-channel START after its poll (GetOptionHook): kinds 1-3 and the foreign kind 0. stp: AsyncStart.
+static u8 ArKindStart(DWORD handle, DWORD optHi, int idx, bool stp) {
+    const bool ptOk = idx == 1 || g_arPtSet == 7;  // kinds 2-3: all three components since the last START
+    g_arPtSet = 0;
+    // docs/134 foreign START (ts3fixes 0.36.7+, kind 0 on this channel; older builds answered 0 here): Route.Plan from a
+    // yielding task that is not the route's Sim. fbMode 0: refused as "Foreign" (the log then splits NoStart)
+    if (!idx) {
+        InterlockedIncrement(&ts3native_counters.fbForeign);
+        if (ts3native_counters.fbMode != 1) { g_collect = 0; return RfbRefuse(handle, RFB_FOREIGN); }
+        return AsyncStart(handle, 0, NULL, true, stp);
+    }
+    // docs/176: foreign kind STARTs need ForeignKinds (afKinds) and afMode 1, else "Foreign" (the sync line names it);
+    // own STARTs need the kind in Kinds (a kind hooked only for ForeignKinds keeps its own-task plans synchronous)
+    const bool fgn = (optHi & kArFgnHi) != 0;
+    if (!ptOk) { g_collect = 0; return ArRf3(idx, fgn, handle, AsyncRefuse(handle, RFB_NOSTART, idx, false)); }
+    // docs/250 §7.1 [RouteAsync] WatchdogKind2: an own PlanFromPoint START whose route carries the watchdog tag (ScProbeMark
+    // bit 10, sent by ts3fixes only for an A1 check, which never picks a household, selected or unknown-scope Sim)
+    const bool wd2 = idx == 2 && !fgn && g_arWdKind2 && g_scTagH == handle && (g_scTag & 0x10400) == 0x10400;
+    // a watchdog tag is good for this START only, refused or not (AsyncStart takes it otherwise)
+    const bool wdTagged = g_scTagH == handle && (g_scTag & 0x400);
+    if (fgn) {
+        InterlockedIncrement(&ts3native_counters.afSeen[idx - 1]);
+        if (ts3native_counters.afMode != 1 || !(ts3native_counters.afKinds >> (idx - 1) & 1)) {
+            g_collect = 0;
+            if (wdTagged) g_scTagH = 0;
+            return ArRf3(idx, fgn, handle, RfbRefuse(handle, RFB_FOREIGN));
+        }
+    } else if (!(g_arOwnKinds >> (idx - 1) & 1) && !wd2) {
+        g_collect = 0;
+        if (wdTagged) g_scTagH = 0;
+        return ArRf3(idx, fgn, handle, AsyncRefuse(handle, RFB_NOSTART, idx, false), kRf3KindsOff);
+    } else if (!wd2 && !ArOwnGateOk(handle)) {  // docs/288 §4: unseen routes only, guards on
+        g_collect = 0;
+        if (wdTagged) g_scTagH = 0;
+        return ArRf3(idx, fgn, handle, AsyncRefuse(handle, RFB_NOSTART, idx, false));
+    }
+    float pt[3];
+    memcpy(pt, g_arPt, sizeof(pt));
+    return ArRf3(idx, fgn, handle, AsyncStart(handle, idx, idx >= 2 ? pt : NULL, fgn, stp));
+}
+// docs/717 [RouteAsync] StartPark (startpark.cpp)
+static bool StpSkip(DWORD handle, int site);
+static u8 StpStartEnd(DWORD handle, bool stp, int site, u8 r);
 static u8 __cdecl GetOptionHook(DWORD handle, DWORD optLo, DWORD optHi, DWORD options2) {
     if ((u8)options2 && optHi == kWouldHi) return ArWould(handle, optLo);
     if ((u8)options2 && optHi == kJobBusyHi && optLo <= 2) return JyBusy(handle, optLo);  // docs/183
@@ -6310,52 +6391,22 @@ static u8 __cdecl GetOptionHook(DWORD handle, DWORD optLo, DWORD optHi, DWORD op
             return 1;
         }
         if (ts3native_counters.asyncMode != 1) DropAllJobs();
-        DiscPoll(DS_A10START);  // a script-IC point, as Route.Plan's START (docs/84 §2.4)
+        // a script-IC point, as Route.Plan's START (docs/84 §2.4); docs/717: an overdue drain behind a running job may be left
+        const bool stp = StpSkip(handle, DS_A10START);
+        if (!stp) DiscPoll(DS_A10START);
         P5cFlush();  // P5c: parked destroy references, when no job runs (docs/88 §5.1 flush points)
-        const bool ptOk = idx == 1 || g_arPtSet == 7;  // kinds 2-3: all three components since the last START
-        g_arPtSet = 0;
-        // docs/134 foreign START (ts3fixes 0.36.7+, kind 0 on this channel; older builds answered 0 here): Route.Plan from a
-        // yielding task that is not the route's Sim. fbMode 0: refused as "Foreign" (the log then splits NoStart)
-        if (!idx) {
-            InterlockedIncrement(&ts3native_counters.fbForeign);
-            if (ts3native_counters.fbMode != 1) { g_collect = 0; return RfbRefuse(handle, RFB_FOREIGN); }
-            return AsyncStart(handle, 0, NULL, true);
-        }
-        // docs/176: foreign kind STARTs need ForeignKinds (afKinds) and afMode 1, else "Foreign" (the sync line names it);
-        // own STARTs need the kind in Kinds (a kind hooked only for ForeignKinds keeps its own-task plans synchronous)
-        const bool fgn = (optHi & kArFgnHi) != 0;
-        if (!idx || !ptOk) { g_collect = 0; return idx ? ArRf3(idx, fgn, handle, AsyncRefuse(handle, RFB_NOSTART, idx, false)) : 0; }
-        // docs/250 §7.1 [RouteAsync] WatchdogKind2: an own PlanFromPoint START whose route carries the watchdog tag (ScProbeMark
-        // bit 10, sent by ts3fixes only for an A1 check, which never picks a household, selected or unknown-scope Sim)
-        const bool wd2 = idx == 2 && !fgn && g_arWdKind2 && g_scTagH == handle && (g_scTag & 0x10400) == 0x10400;
-        // a watchdog tag is good for this START only, refused or not (AsyncStart takes it otherwise)
-        const bool wdTagged = g_scTagH == handle && (g_scTag & 0x400);
-        if (fgn) {
-            InterlockedIncrement(&ts3native_counters.afSeen[idx - 1]);
-            if (ts3native_counters.afMode != 1 || !(ts3native_counters.afKinds >> (idx - 1) & 1)) {
-                g_collect = 0;
-                if (wdTagged) g_scTagH = 0;
-                return ArRf3(idx, fgn, handle, RfbRefuse(handle, RFB_FOREIGN));
-            }
-        } else if (!(g_arOwnKinds >> (idx - 1) & 1) && !wd2) {
-            g_collect = 0;
-            if (wdTagged) g_scTagH = 0;
-            return ArRf3(idx, fgn, handle, AsyncRefuse(handle, RFB_NOSTART, idx, false), kRf3KindsOff);
-        } else if (!wd2 && !ArOwnGateOk(handle)) {  // docs/288 §4: unseen routes only, guards on
-            g_collect = 0;
-            if (wdTagged) g_scTagH = 0;
-            return ArRf3(idx, fgn, handle, AsyncRefuse(handle, RFB_NOSTART, idx, false));
-        }
-        float pt[3];
-        memcpy(pt, g_arPt, sizeof(pt));
-        return ArRf3(idx, fgn, handle, AsyncStart(handle, idx, idx >= 2 ? pt : NULL, fgn));
+        return StpStartEnd(handle, stp, DS_A10START, ArKindStart(handle, optHi, idx, stp));
     }
     if (optLo != 0 || (optHi & ~(kAsyncCancelHi | kNoYieldHi)) != kAsyncOptHi) return g_getOptOrig(handle, optLo, optHi, options2);
     if (optHi & kNoYieldHi) return !CanYield();
     if (ts3native_counters.asyncMode != 1) DropAllJobs();  // switched off mid-job: READY then says "done", Route.Plan plans inline
-    DiscPoll(!(u8)options2 ? DS_START : (optHi & kAsyncCancelHi) ? DS_CANCEL : DS_READY);  // a script-IC point: deferred discourage footprints may be applied here (docs/84 §2.4)
+    // a script-IC point: deferred discourage footprints may be applied here (docs/84 §2.4). docs/717: at START and READY an
+    // overdue drain that would wait for the running job may be left for a later poll (CANCEL keeps the wait)
+    const int site = !(u8)options2 ? DS_START : (optHi & kAsyncCancelHi) ? DS_CANCEL : DS_READY;
+    const bool stp = site != DS_CANCEL && StpSkip(handle, site);
+    if (!stp) DiscPoll(site);
     P5cFlush();
-    if (!(u8)options2) return AsyncStart(handle);
+    if (!(u8)options2) return StpStartEnd(handle, stp, DS_START, AsyncStart(handle, 0, NULL, false, stp));
     AsyncJob* j = GetCurrentThreadId() == g_async.owner ? JobFor(handle) : NULL;
     if (optHi & kAsyncCancelHi) {  // the caller gives up (finally, Sim reset): its job must not outlive it
         g_collect = 0;
@@ -6363,7 +6414,7 @@ static u8 __cdecl GetOptionHook(DWORD handle, DWORD optLo, DWORD optHi, DWORD op
         return 1;
     }
     if (j && j->state == J_PEND) {  // docs/134 §2.6: parked START, one more try this tick
-        if (FbRetry(j)) return 0;
+        if (FbRetry(j, stp)) return 0;
         j = NULL;  // given up: READY says done, the plan runs synchronously with the recorded reason
     }
     if (j && (j->state == J_QUEUED || j->state == J_RUNNING)) {
@@ -7009,11 +7060,13 @@ static void RewindPoolParkInit(const wchar_t* ini) {
 #include "worldpre.cpp"      // docs/676: [WorldPrecompute] (after waterjps.cpp: WjCtx, WJ_CALL; plancand.cpp: PccScopeNow, g_pccSplit)
 #include "unseenfb.cpp"      // docs/202: [UnseenFallback] (after plandeadline.cpp: PdSess, the exits)
 #include "jobyield.cpp"      // docs/183 §7: JOBBUSY and the records of a sleeping plan (after plandeadline.cpp: g_kdScope*; unseenfb.cpp)
+#include "startpark.cpp"     // docs/717: [RouteAsync] StartPark (after jobyield.cpp: JySlots; discourage.cpp: g_disc*)
 #include "unseenfbc.cpp"     // docs/202 §3.4: [UnseenFallback] Sites C1-C4 (after unseen.cpp, rtoro.cpp, fgro.cpp)
 #include "ghost.cpp"         // docs/202 §3.9.5: [UnseenGhost] (after unseenfbc.cpp: agent site, 0x833560 layers)
 #include "unseenanim.cpp"    // docs/144 §3.4: [UnseenAnim] U-A1 (after unseen.cpp: classifier, household table)
 #include "unseenrm.cpp"      // docs/228: [UnseenRootMotion] (after unseenanim.cpp: pass hook, classifier, visible list)
 #include "unseentable.cpp"   // docs/227 §6: [UnseenTable] (after unseen.cpp: classifier; simloop.cpp SimPumpAdd; autshadow-run.cpp g_asAddIc)
+#include "clouded.cpp"  // docs/370 P2: [Clouded] Born (after autshadow-run.cpp g_asAddIc, savewrite.cpp, unseen.cpp viewer code 38)
 
 // the world A* cost-function stubs: [RouteBudget] on, or a deadline feature with [RouteBudget] off (budgetMode then stays 0:
 // no global cap). docs/134 SyncCapMs / FbJobCapMs, docs/164 §7 PlanDeadlineMs, docs/197 KindDeadlines, docs/202 UnseenFallback
@@ -7141,7 +7194,7 @@ static void Run(HMODULE self) {
     // file name only: players send this log (docs/188 privacy); PE timestamp + SizeOfImage name the build (Steam 1.67
     // = 52DEC247 / 0xE5A000, EA app 1.69.47 TS3.exe = 6707155C / 0xEB5000) so a SKIP line from another edition is identifiable
     const IMAGE_NT_HEADERS* hostNt = (const IMAGE_NT_HEADERS*)((const u8*)base + ((const IMAGE_DOS_HEADER*)base)->e_lfanew);
-    Log("host %ls base 0x%p pe %08lX size 0x%lX", name ? name + 1 : exe, base, hostNt->FileHeader.TimeDateStamp, hostNt->OptionalHeader.SizeOfImage);
+    Log("host %ls base 0x%p pe %08lX size 0x%lX", name ? name + 1 : exe, base, hostNt->FileHeader.TimeDateStamp, hostNt->OptionalHeader.SizeOfImage);  // log-path: ok host exe base name (after the last backslash)
     if (wrongBuild) {
         g_otherHost = true;  // nothing installed: no exit work either
         Log("unsupported TS3W.exe build %08lX/%lX: all patches off; retail 1.67 needs ts3native-retail167.asi", hostNt->FileHeader.TimeDateStamp, hostNt->OptionalHeader.SizeOfImage);
@@ -7218,6 +7271,7 @@ static void Run(HMODULE self) {
         InstallPlanDeadline();     // docs/164 §7: after the plan detour, the cost stubs and InstallAsync (SyncIc); before [RouteJobPhases]
         InstallPlanCand(ini);      // docs/644: after InstallPlanDeadline (chains into its water stub); before [RouteJobPhases]
         keepLog = ApplySaveWrite(ini) || keepLog;
+        keepLog = ApplyClouded(ini) || keepLog;  // docs/370 P2: after [SaveWrite] (its save hook writes the born manifest); default off
         ApplySaveFlush(ini);
         ApplySaveSlim(ini);  // after [SaveFlush] (shares its load-copy hook when that is on)
         keepLog = ApplyUserDiag(ini) || keepLog;  // docs/188: after [SaveWrite] (its save phase sites need the save hooks)
