@@ -45,6 +45,11 @@ namespace Ts3Fixes
         public static bool Directed(bool hasAction, bool autonomous) { return hasAction && !autonomous; }
         public static bool PlayerOrder(bool hasAction, bool autonomous, bool playerSim) { return Directed(hasAction, autonomous) && playerSim; }
 
+        // A grace that ended because the Sim went away or got an exit reason (the player cancelled, the interaction was
+        // interrupted): the fix stops there for every policy. No clip, no near spot, no snap, and no cooldown, so the
+        // player's next order to the same goal is a fresh case.
+        public static bool GraceCancelled(bool simGone, bool exitReason) { return simGone || exitReason; }
+
         // Where a snap may end (every fix that puts a Sim somewhere without a walk): the Sim's own room and level, at most
         // kSnapCap metres away, not a room the player locked against it or one with a privacy situation that holds for it,
         // no Sim and no crib there. A room that cannot be read is refused. Order: the reasons a longer snap of another
