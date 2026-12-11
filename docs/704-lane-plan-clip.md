@@ -101,8 +101,12 @@ order keeps its goal: only the way changes. Nothing is cancelled, pushed or tele
 - `node tools/selftest/laneplanclip/run.ts`: Decide / Holder / EndOk / After with controls, 21 hand mutants caught.
 - `node tools/selftest/laneidle/run.ts`: AtObject with inventory targets, PushDue, 34 hand mutants caught.
 - In game: `LanePlanClipCheck run|result`, aids `stage:<waiter>`, `call`, `go`, `where` (TEST-ONLY).
-- Repro `laneplanclip-force` (tools/harness/repros.json): a two-room layout, an instantiated NPC set on the far lane end of
-  the inner door with EA's `Phone.CallChat` queued as his own pick (gate: still on the lane end in CallChat 8 s later),
+- Repro `laneplanclip-force` (tools/harness/repros.json): a two-room layout, an instantiated NPC set within 0.4 m of a lane
+  end of the inner door on a spot where EA's `Call.CanStayInCurrentLocation` lets a caller stay, with EA's `Phone.CallChat`
+  queued as his own pick (gate: still within 0.5 m of the lane end in CallChat 4 s later; the off arm must show the 18).
+  First run laneplanclip1211 (2026-12-11) was VOID by that gate: set on the lane end itself, the caller was walked 4.2 m off
+  by `MoveToSafePositionBeforeCall` (a cell phone's `ShouldSimMoveBeforeUsing`), and DoChat's loop does the same; so EA
+  already moves callers off spots its idle test refuses, and the player's caller stood where that test passed,
   the household waiter's Go Here through the door as the player's order. Arms off (would, not reached), clip (clip walks
   with a player's order, reached), nudge (laneidlenudge's push taken). Package built
   `--on kLanePlanClip,kLanePlanClipHousehold,kLaneIdleNudge,kLaneIdleNudgeHousehold`.
