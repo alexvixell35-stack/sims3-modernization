@@ -71767,8 +71767,8 @@
     "id": "inventory-buff-sweep",
     "bug": "Tiberium.OnAddToIventory adds TiberiumNausea paused (a pending 480 sim-min add) and only its OnRemoveFromInventory drops the add or unpauses the buff; when the Tiberium leaves the inventory without that event (Inventory.RemoveDeadItems drops dead entries silently, a removal while the owner is not a Sim, travel) the moodlet stays paused for good and is saved that way. Same shape for DryingUp / CozyFire (FlameFruit), Disgusted (TrashPile, spoiled food), Eggstatic (GoldenEgg) and HereComesTheSun (PvZSun) (docs/793)",
     "fix": "ts3fixes InvBuffSweep.cs: inventorybuffsweep / inventorybuffsweephh (default off; alarm installed only when on at load), docs/793",
-    "save": "any world with an instantiated NPC Sim (teen or older, not in the active household); World Adventures installed",
-    "note": "InvBuffSweepCheck (InvBuffSweepChecks.cs): setup-* gives an NPC a cut Tiberium through Inventory.TryToAdd (EA's add event) and, for the live / pending arms, takes it out of the inventory the way RemoveDeadItems does (stack entry removed, no remove event) and destroys it; the live arms cut the pending timer to 0.01 sim-min so EA's own UpdateBuffs makes the buff live and paused. sweep runs the hourly pass body once. The package must be built with --on kInventoryBuffSweep (the alarm and the pass are armed only when on at load); the patches steps flip the switch per arm. cleanup removes the buff and a kept Tiberium every time.",
+    "save": "any world with a selectable household Sim teen or older; World Adventures installed (Tiberium)",
+    "note": "InvBuffSweepCheck (InvBuffSweepChecks.cs): setup-* gives a selectable household Sim a cut Tiberium (EA's TryToAdd destroys objects added to an NPC's inventory, so an NPC cannot hold one) through Inventory.TryToAdd (EA's add event) and, for the live / pending arms, takes it out of the inventory the way RemoveDeadItems does (stack entry removed, no remove event) and destroys it; the live arms cut the pending timer to 0.01 sim-min so EA's own UpdateBuffs makes the buff live and paused. sweep runs the hourly pass body once. The package must be built with --on kInventoryBuffSweep (the alarm and the pass are armed only when on at load); the patches steps flip the switch per arm. cleanup removes the buff and a kept Tiberium every time. Each setup step has mustMatch + hollow: a setup that does not produce the pending add and the event-less removal ends the job HOLLOW, not FAIL.",
     "expect": "off: setup 'removed without the event True', result 'verdict: STUCK'. on: keep 'verdict: KEPT' (kept >= 1), pending 'verdict: DROPPED' (dropped >= 1), live 'verdict: RELEASED' (unpaused >= 1), then after the wait 'verdict: ENDED'; errors 0, no script errors.",
     "steps": [
       {
@@ -71789,7 +71789,9 @@
           ]
         },
         "waitS": 15,
-        "note": "off: cut Tiberium added (EA event), dropped without the remove event; EA's UpdateBuffs makes the add live, paused"
+        "note": "off: a household Sim gets a cut Tiberium (EA event), dropped without the remove event; EA's UpdateBuffs makes the add live, paused",
+        "mustMatch": "setup live, pending add True, removed without the event True",
+        "hollow": "the Tiberium never reached the household Sim's inventory with EA's pending TiberiumNausea add, or left it with the event"
       },
       {
         "cmd": "reflect_call",
@@ -71840,7 +71842,9 @@
           ]
         },
         "waitS": 15,
-        "note": "on: the Tiberium stays in the inventory"
+        "note": "on: the Tiberium stays in the inventory",
+        "mustMatch": "setup keep, pending add True, Tiberium stays True",
+        "hollow": "the Tiberium never stayed in the household Sim's inventory with EA's pending TiberiumNausea add"
       },
       {
         "cmd": "reflect_call",
@@ -71881,7 +71885,9 @@
           ]
         },
         "waitS": 3,
-        "note": "on: the add stays pending (480 sim-min delay)"
+        "note": "on: the add stays pending (480 sim-min delay)",
+        "mustMatch": "setup pending, pending add True, removed without the event True",
+        "hollow": "the Tiberium never reached the household Sim's inventory with EA's pending TiberiumNausea add, or left it with the event"
       },
       {
         "cmd": "reflect_call",
@@ -71922,7 +71928,9 @@
           ]
         },
         "waitS": 15,
-        "note": "on: live paused, no item"
+        "note": "on: live paused, no item",
+        "mustMatch": "setup live, pending add True, removed without the event True",
+        "hollow": "the Tiberium never reached the household Sim's inventory with EA's pending TiberiumNausea add, or left it with the event"
       },
       {
         "cmd": "reflect_call",
@@ -71992,7 +72000,33 @@
           "inventorybuffsweephh": false
         }
       }
-    ]
+    ],
+    "regexCases": {
+      "setup live, pending add True, removed without the event True": {
+        "match": [
+          "inventorybuffsweep check: setup live, pending add True, removed without the event True; inventorybuffsweep off, hh off, armed yes; unpaused 0, dropped 0, kept 0, out of scope 0, errors 0, passes 2"
+        ],
+        "noMatch": [
+          "inventorybuffsweep check: setup live, pending add False, removed without the event False; inventorybuffsweep off, hh off, armed yes; unpaused 0, dropped 0, kept 0, out of scope 0, errors 0, passes 2"
+        ]
+      },
+      "setup pending, pending add True, removed without the event True": {
+        "match": [
+          "inventorybuffsweep check: setup pending, pending add True, removed without the event True; inventorybuffsweep off, hh off, armed yes; unpaused 0, dropped 0, kept 0, out of scope 0, errors 0, passes 2"
+        ],
+        "noMatch": [
+          "inventorybuffsweep check: setup pending, pending add False, removed without the event False; inventorybuffsweep off, hh off, armed yes; unpaused 0, dropped 0, kept 0, out of scope 0, errors 0, passes 2"
+        ]
+      },
+      "setup keep, pending add True, Tiberium stays True": {
+        "match": [
+          "inventorybuffsweep check: setup keep, pending add True, Tiberium stays True; inventorybuffsweep off, hh off, armed yes; unpaused 0, dropped 0, kept 0, out of scope 0, errors 0, passes 2"
+        ],
+        "noMatch": [
+          "inventorybuffsweep check: setup keep, pending add False, Tiberium stays False; inventorybuffsweep off, hh off, armed yes; unpaused 0, dropped 0, kept 0, out of scope 0, errors 0, passes 2"
+        ]
+      }
+    }
   },
   {
     "id": "store-world-events",

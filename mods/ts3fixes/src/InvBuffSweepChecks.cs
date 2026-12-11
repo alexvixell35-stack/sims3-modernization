@@ -19,7 +19,7 @@ namespace Ts3Fixes
         static string sIbsCheckArm = "none";
 
         // InvBuffSweepCheck (repro inventory-buff-sweep). Needs World Adventures (Tiberium).
-        //   setup-live <arm>   an NPC Sim (instantiated, not household, no Tiberium, no TiberiumNausea) gets a cut Tiberium
+        //   setup-live <arm>   a selectable household Sim (teen or older, no Tiberium, no TiberiumNausea) gets a cut Tiberium
         //                      through Inventory.TryToAdd (EA's add event: AddElementPaused, a pending 480-minute add); the
         //                      pending timer is cut to 0.01 min so EA's next UpdateBuffs makes it live and paused; then the
         //                      Tiberium leaves the inventory the way Inventory.RemoveDeadItems drops a dead entry (stack entry
@@ -44,18 +44,24 @@ namespace Ts3Fixes
                 if (what == "cleanup") { IbsCheckCleanup(); return "inventorybuffsweep check: cleaned up; " + counters; }
                 if (what != "setup-live" && what != "setup-pending" && what != "setup-keep") return "inventorybuffsweep <setup-live|setup-pending|setup-keep|sweep|result|cleanup>";
                 IbsCheckCleanup();
+                // A selectable Sim, as in the player's report: EA's Inventory.AddInternal destroys any object added through
+                // TryToAdd to an NPC's inventory (testPurge, Owner is Sim { IsNPC }, IsNPC = !IsSelectable), so an NPC never
+                // keeps a Tiberium that way (the 2026-12-11 run picked an NPC: the gem was destroyed, no buff, no case).
+                // The repro flips inventorybuffsweephh with the base.
                 Sim sim = null;
                 foreach (Sim s in LotManager.Actors)
                 {
-                    if (s == null || s.HasBeenDestroyed || IsPlayerSim(s) || s.Inventory == null || s.BuffManager == null || !s.SimDescription.TeenOrAbove) continue;
+                    if (s == null || s.HasBeenDestroyed || !s.IsSelectable || s.Inventory == null || s.BuffManager == null || !s.SimDescription.TeenOrAbove) continue;
                     if (s.BuffManager.GetElement(BuffNames.TiberiumNausea) != null || s.BuffManager.HasDelayedElement(BuffNames.TiberiumNausea, Origin.None)) continue;
                     if (s.Inventory.FindAll<Tiberium>(false).Count > 0) continue;
                     sim = s; break;
                 }
-                if (sim == null) return "inventorybuffsweep check: no free NPC Sim (N/A)";
+                if (sim == null) return "inventorybuffsweep check: no free selectable household Sim (N/A)";
                 Tiberium t = Gem.MakeCutGem(RockGemMetal.Tiberium, "Tiberium", false) as Tiberium;
                 if (t == null) return "inventorybuffsweep check: no Tiberium (World Adventures missing?) (N/A)";
                 if (!sim.Inventory.TryToAdd(t)) { t.Destroy(); return "inventorybuffsweep check: TryToAdd refused (N/A)"; }
+                bool inInv = !t.HasBeenDestroyed && sim.Inventory.Contains(t);  // EA's add event ran only if it is there
+                if (!inInv) return "inventorybuffsweep check: setup " + what.Substring(6) + ", Tiberium not in the inventory after TryToAdd (purged or refused); " + counters;
                 sIbsCheckSim = sim; sIbsCheckArm = what.Substring(6);
                 bool pending = sim.BuffManager.HasDelayedElement(BuffNames.TiberiumNausea, Origin.FromTiberiumInInventory);
                 if (what != "setup-pending")
@@ -65,7 +71,7 @@ namespace Ts3Fixes
                     System.Collections.IEnumerable list = f == null ? null : f.GetValue(sim.BuffManager) as System.Collections.IEnumerable;
                     if (list != null) foreach (object o in list) { BuffTimer bt = o as BuffTimer; if (bt != null && bt.Buff == BuffNames.TiberiumNausea) bt.TimeRemaining = 0.01f; }
                 }
-                if (what == "setup-keep") { sIbsCheckKept = t; return "inventorybuffsweep check: setup keep, pending add " + pending + ", Tiberium stays; " + counters; }
+                if (what == "setup-keep") { sIbsCheckKept = t; return "inventorybuffsweep check: setup keep, pending add " + pending + ", Tiberium stays " + (!t.HasBeenDestroyed && sim.Inventory.Contains(t)) + "; " + counters; }
                 bool gone = IbsCheckDropNoEvent(sim.Inventory, t);
                 t.Destroy();
                 return "inventorybuffsweep check: setup " + sIbsCheckArm + ", pending add " + pending + ", removed without the event " + gone + "; " + counters;
