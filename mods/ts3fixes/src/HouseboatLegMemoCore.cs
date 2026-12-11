@@ -15,6 +15,20 @@ namespace Ts3Fixes
             public float Sx, Sy, Sz, Gx, Gy, Gz;
             public long From, Until;
             public int Ms;
+            public bool Cut;  // houseboatlegcut (docs/702): the plan was cut by the unseen-NPC plan deadline, not searched to the end
+        }
+
+        // docs/702 houseboatlegcut: what HlmPost does with a kind-2 houseboat leg that ran (not answered).
+        public const int kSkip = 0, kRecord = 1, kRecordCut = 2, kSkipCut = 3;
+
+        // noPath = FailedBecauseNoPathToDestination; cut = the unseen-NPC deadline cut it (UfLast.Cut, a cut plan returns no path);
+        // blocked = a Sim or vehicle blocked it (can clear by waiting: never recorded); cutOn = houseboatlegcut is on.
+        // kSkipCut = a cut no-path leg left unrecorded with the switch off (counted, so the off arm shows the bucket).
+        public static int Decide(bool noPath, bool cut, bool blocked, bool cutOn)
+        {
+            if (!noPath || blocked) return kSkip;
+            if (!cut) return kRecord;
+            return cutOn ? kRecordCut : kSkipCut;
         }
 
         readonly Dictionary<ulong, Entry> mMap = new Dictionary<ulong, Entry>();
@@ -40,6 +54,11 @@ namespace Ts3Fixes
         // A full table drops its expired entries first, then everything (bounded, no per-call scan otherwise).
         public void Record(ulong id, float sx, float sy, float sz, float gx, float gy, float gz, long now, long lifeTicks, int ms)
         {
+            Record(id, sx, sy, sz, gx, gy, gz, now, lifeTicks, ms, false);
+        }
+
+        public void Record(ulong id, float sx, float sy, float sz, float gx, float gy, float gz, long now, long lifeTicks, int ms, bool cut)
+        {
             if (lifeTicks <= 0) return;
             if (mMap.Count >= kMax && !mMap.ContainsKey(id))
             {
@@ -51,7 +70,7 @@ namespace Ts3Fixes
             }
             Entry e = new Entry();
             e.Sx = sx; e.Sy = sy; e.Sz = sz; e.Gx = gx; e.Gy = gy; e.Gz = gz;
-            e.From = now; e.Until = now + lifeTicks; e.Ms = ms;
+            e.From = now; e.Until = now + lifeTicks; e.Ms = ms; e.Cut = cut;
             mMap[id] = e;
         }
 

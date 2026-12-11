@@ -3215,6 +3215,7 @@ namespace Ts3Fixes
                 case "coopeggquality": return Instantiator.kCoopEggQuality;
                 case "safespotpool": return Instantiator.kSafeSpotPool;
                 case "spotcheck": return Instantiator.kSpotCheck;
+                case "houseboatlegcut": return Instantiator.kHouseboatLegCut;                // off (HouseboatLegMemo.cs, docs/702): houseboatlegmemo also records a leg the unseen-NPC deadline cut
                 case "houseboatlegmemo": return Instantiator.kHouseboatLegMemo;              // off (HouseboatLegMemo.cs, docs/853 §2)
                 case "houseboatgangwayrescue": return Instantiator.kHouseboatGangwayRescue;  // off (HouseboatGangwayRescue.cs, docs/853 §3)
                 case "boatroamcap": return Instantiator.kBoatRoamCap;                        // off (BoatRoamCap.cs, docs/853 §4)
