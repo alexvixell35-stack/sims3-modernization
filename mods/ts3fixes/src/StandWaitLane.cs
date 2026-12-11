@@ -6,6 +6,7 @@ using Sims3.Gameplay.Actors;
 using Sims3.Gameplay.Core;
 using Sims3.Gameplay.Interactions;
 using Sims3.Gameplay.ObjectComponents;
+using Sims3.Gameplay.Routing;
 using Sims3.Gameplay.Situations;
 using Sims3.SimIFace;
 
@@ -34,18 +35,44 @@ namespace Ts3Fixes
     // asked to step aside, need standwaitlanehh too (acts only with standwaitlane). No hook of its own: it runs in
     // standwaitfix's cycle hook. Off = compare mode: counted and named on the standwait line, nothing pushed.
     // Counters 6040-6043 (docs/registry.md fixes-6040). Check: StandWaitLaneCheck.
+    //
+    // standwaitlaneclip / standwaitlanecliphh (docs/686 §7d, 2026-12-11, default off, built from code, NOT RUN). The IP soak
+    // lnsoak1211 with standwaitlane on: Omar (13 pushes) and Rosemarie (9) still stood 21.1 sim-min, Martina (0 pushes)
+    // 23.7. Per-cycle routecause/routefail lines: the holders (Cristobel, then Martina) never left the bathroom doorway
+    // (932.3-932.4,58.0,1202.5 before, during and after each wait); no replan failed for any other reason. [verified,
+    // decompiled] RoutingComponent.PushSimsStatic, the push standwaitfix asks for, drops a Sim in a conversation and queues
+    // BePushed for a standing Sim only when it runs no interaction (or one of three IBePushedCanCancel objects'); only a
+    // routing Sim gets the mid-route push. Cristobel was Omar's social target; Martina stood in her own social, whose
+    // plans out of the bathroom kept failing. "pushed N" counted asks, none was taken. Martina's 0: the lane rule read only
+    // the door nearest her (a French door, nobody on it) and never the goal's door where Rosemarie stood; both are read now.
+    // Fix: after StandWaitLaneCore.kClipAfterCycles blocked cycles in a row with a holder named (the earlier ones pushed),
+    // the waiter is set on a free spot just beyond the door (the far lane end, else a little further in or to a side; same
+    // room; no Sim within 0.5 m; no crib; routable) and its route is planned again: clipping at a portal is at once. Never:
+    // through a door or into a room the player locked against it, into a room with a privacy situation that holds for it,
+    // when its walk is to a Sim on the lane ends (passing it helps nothing; Omar's social), from more than 2 m, or when its
+    // goal is not beyond the door. Holders are never moved by it, a player's order is never redirected (the waiter goes
+    // on with its own walk). Household and selected waiters need standwaitlanecliphh. Off = compare mode ("would clip").
+    // Counters 6044-6047 (fixes-6044). The standwait line is cut at 470 characters: a "standwaitlane:" line of its own
+    // carries the door, holders (interaction, position), pushes taken and the clip.
     public static partial class Fixes
     {
-        const int kSwnCycles = 6040 /* cycles with lane holders named (on) */, kSwnWould = 6041, kSwnRefused = 6042, kSwnErrors = 6043;
+        const int kSwnCycles = 6040 /* cycles with lane holders named (on) */, kSwnWould = 6041, kSwnRefused = 6042, kSwnErrors = 6043,
+            kSwnClipped = 6044 /* standwaitlaneclip: waiters clipped through */, kSwnClipWould = 6045, kSwnClipRefused = 6046, kSwnClipPlanFailed = 6047;
         const float kSwnLaneRadius = 0.5f;  // Door.DoAdditionalLaneChecks
         static FieldInfo sSwnLotHandlers;
         static bool sSwnLooked;
+        static string sSwnLast = "";
+
+        static bool SwnIsDoor(GameObject o) { return o is Door || o is NonAnimatedDoor; }
 
         // Called by SwfBlockers before it fills the blocker records. Adds the lane holders (Lane = true) when the switch is
-        // on for this waiter; else counts what it would have added. Returns the new count.
+        // on for this waiter; else counts what it would have added. Returns the new count. Both the door nearest the waiter
+        // and the door nearest its goal are read (lnsoak1211: Martina stood 0.5 m from a French door with nobody on its lane
+        // ends while the holder stood on the goal's door, 3 m on; reading only the nearer door named nobody for 23.7 sim-min).
         static int SwnLaneHolders(SwfState st, Sim sim, Route path, RoutePlanResult res, bool fixOn, int n)
         {
-            if (st == null || res.mType != RoutePlanResultType.FailedBecauseDestinationPortalLocked) return n;
+            if (st == null) return n;
+            if (res.mType != RoutePlanResultType.FailedBecauseDestinationPortalLocked) { st.LaneRun = 0; return n; }
             int[] c = PatchCounters();
             try
             {
@@ -57,42 +84,35 @@ namespace Ts3Fixes
                 sRcpLast.TryGetValue(sim.ObjectId.Value, out r);
                 int lockedDoors = sim.SimRoutingComponent != null ? sim.SimRoutingComponent.LockedDoorsDuringPlan.Count : 1;
                 float d;
-                GameObject door = RclNearestPortal(sim.Position, out d);
-                if (!(door is Door || door is NonAnimatedDoor))
-                {
-                    Vector3 dest = path.GetApproximateOriginalDestination();
-                    door = dest != Vector3.Invalid && dest != Vector3.Origin ? RclNearestPortal(dest, out d) : null;
-                }
-                if (!StandWaitLaneCore.Applies(true, lockedDoors, !RcpNoAnswerInWait(r, st.StartTick), door is Door || door is NonAnimatedDoor)) return n;
+                GameObject atSim = RclNearestPortal(sim.Position, out d);
+                Vector3 dest = path.GetApproximateOriginalDestination();
+                bool hasDest = dest != Vector3.Invalid && dest != Vector3.Origin;
+                GameObject atGoal = hasDest ? RclNearestPortal(dest, out d) : null;
+                if (!SwnIsDoor(atSim)) atSim = null;
+                if (!SwnIsDoor(atGoal) || atGoal == atSim) atGoal = null;
+                if (!StandWaitLaneCore.Applies(true, lockedDoors, !RcpNoAnswerInWait(r, st.StartTick), atSim != null || atGoal != null)) { st.LaneRun = 0; return n; }
                 bool on = fixOn && laneSw && SwfInScope(sim, ShortcutOn("standwaitfixhh") && ShortcutOn("standwaitlanehh"));
-                st.LaneDoor = door.GetType().Name + " 0x" + door.ObjectId.Value.ToString("X");
-                PortalComponent pc = door.PortalComponent;
-                uint lanes = pc.GetNumLanes();
+                st.LaneOn = on;
+                if (hasDest) st.LaneGoal = V(dest);
                 int taken = 0;
-                for (uint i = 0; i < lanes && i < 4; i++)
+                GameObject named = null;
+                for (int k = 0; k < 2; k++)
                 {
-                    Slot[] ss = pc.GetSlotsForLaneIndex(i);
-                    if (ss == null || ss.Length == 0) continue;
-                    for (int e = 0; e < 2; e++)
-                        foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>(door.GetPositionOfSlot(ss[e == 0 ? 0 : ss.Length - 1]), kSwnLaneRadius))
-                        {
-                            if (s == null || s.HasBeenDestroyed || s.SimDescription == null) continue;
-                            int k = StandWaitLaneCore.Holder(s == sim, SwnWalking(s), SwnPlayerOrder(s), SwnInPrivacy(s));
-                            if (k == StandWaitLaneCore.kSelf) continue;
-                            if (k != StandWaitLaneCore.kTake)
-                            {
-                                c[kSwnRefused]++;
-                                SwnNote(st, s.FullName + " (" + StandWaitLaneCore.kHolderNames[k] + ")");
-                                continue;
-                            }
-                            SwnNote(st, s.FullName);
-                            taken++;
-                            if (!on) continue;
-                            n = SwfAdd(sim, s, false, n);
-                            for (int b = 0; b < n; b++) if (sSwfCand[b] == s) sSwfBlk[b].Lane = true;
-                        }
+                    GameObject door = k == 0 ? atSim : atGoal;
+                    if (door == null) continue;
+                    int t = SwnScanDoor(st, sim, door, on, c, ref n);
+                    if (t > 0 && named == null) named = door;
+                    taken += t;
                 }
-                if (taken == 0) return n;
+                if (named == null && st.LaneDoorId == 0) named = atSim ?? atGoal;
+                if (named != null)
+                {
+                    st.LaneDoor = named.GetType().Name + " 0x" + named.ObjectId.Value.ToString("X");
+                    st.LaneDoorId = named.ObjectId.Value;
+                }
+                if (taken == 0) { st.LaneRun = 0; return n; }
+                st.LaneRun++;
+                if (st.LaneRun > st.LaneRunMax) st.LaneRunMax = st.LaneRun;
                 if (on) { c[kSwnCycles]++; st.LaneCycles++; }
                 else { c[kSwnWould]++; st.LaneWould++; }
             }
@@ -101,9 +121,44 @@ namespace Ts3Fixes
             return n;
         }
 
-        static void SwnNote(SwfState st, string w)
+        // The Sims within the door's 0.5 m of each lane end; returns how many were taken (added as blockers when on).
+        static int SwnScanDoor(SwfState st, Sim sim, GameObject door, bool on, int[] c, ref int n)
         {
-            if (st.LaneWho.Length < 120 && st.LaneWho.IndexOf(w, StringComparison.Ordinal) < 0) st.LaneWho += (st.LaneWho.Length > 0 ? "; " : "") + w;
+            PortalComponent pc = door.PortalComponent;
+            if (pc == null) return 0;
+            uint lanes = pc.GetNumLanes();
+            int taken = 0;
+            for (uint i = 0; i < lanes && i < 4; i++)
+            {
+                Slot[] ss = pc.GetSlotsForLaneIndex(i);
+                if (ss == null || ss.Length == 0) continue;
+                for (int e = 0; e < 2; e++)
+                    foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>(door.GetPositionOfSlot(ss[e == 0 ? 0 : ss.Length - 1]), kSwnLaneRadius))
+                    {
+                        if (s == null || s.HasBeenDestroyed || s.SimDescription == null) continue;
+                        int k = StandWaitLaneCore.Holder(s == sim, SwnWalking(s), SwnPlayerOrder(s), SwnInPrivacy(s));
+                        if (k == StandWaitLaneCore.kSelf) continue;
+                        if (k != StandWaitLaneCore.kTake)
+                        {
+                            c[kSwnRefused]++;
+                            SwnNote(st, s, StandWaitLaneCore.kHolderNames[k]);
+                            continue;
+                        }
+                        SwnNote(st, s, null);
+                        taken++;
+                        if (!on) continue;
+                        n = SwfAdd(sim, s, false, n);
+                        for (int b = 0; b < n; b++) if (sSwfCand[b] == s) sSwfBlk[b].Lane = true;
+                    }
+            }
+            return taken;
+        }
+
+        // Once per holder and wait: name, what it does and where it stands (the evidence a soak line needs).
+        static void SwnNote(SwfState st, Sim s, string refused)
+        {
+            if (st.LaneWho.Length >= 200 || st.LaneWho.IndexOf(s.FullName, StringComparison.Ordinal) >= 0) return;
+            st.LaneWho += (st.LaneWho.Length > 0 ? "; " : "") + s.FullName + " (" + (refused ?? SwfIa(s)) + " at " + V(s.Position) + ")";
         }
 
         // routing and not itself in a blocked stand-and-wait: it is passing through (the door's own rule skips routing Sims)
@@ -142,6 +197,138 @@ namespace Ts3Fixes
             return false;
         }
 
+        // After standwaitfix pushed: whether each lane holder took the push (a BePushed queued or a mid-route push running).
+        static void SwnPushed(SwfState st, bool lane, bool taken)
+        {
+            if (!lane) return;
+            if (taken) st.LaneTaken++;
+            else st.LaneNotTaken++;
+        }
+
+        // The lane of the door whose near end is closest to p: near and far end positions.
+        static bool SwnLaneOf(GameObject door, Vector3 p, out Vector3 near, out Vector3 far)
+        {
+            near = far = Vector3.Invalid;
+            PortalComponent pc = door.PortalComponent;
+            if (pc == null) return false;
+            float best = float.MaxValue;
+            uint lanes = pc.GetNumLanes();
+            for (uint i = 0; i < lanes && i < 4; i++)
+            {
+                Slot[] ss = pc.GetSlotsForLaneIndex(i);
+                if (ss == null || ss.Length == 0) continue;
+                Vector3 a = door.GetPositionOfSlot(ss[0]), b = door.GetPositionOfSlot(ss[ss.Length - 1]);
+                float da = (a - p).Length(), db = (b - p).Length();
+                if (Math.Min(da, db) >= best) continue;
+                best = Math.Min(da, db);
+                near = da <= db ? a : b;
+                far = da <= db ? b : a;
+            }
+            return best < float.MaxValue;
+        }
+
+        // The waiter's interaction is a walk to a Sim that stands on a lane end of the door (Omar's social with Cristobel in
+        // the doorway, lnsoak1211): clipping past that Sim does not bring the waiter to it.
+        static bool SwnWalkToHolder(Sim sim, GameObject door)
+        {
+            InteractionInstance ia = sim.CurrentInteraction;
+            Sim t = ia != null ? ia.Target as Sim : null;
+            if (t == null || t.HasBeenDestroyed) return false;
+            PortalComponent pc = door.PortalComponent;
+            uint lanes = pc.GetNumLanes();
+            for (uint i = 0; i < lanes && i < 4; i++)
+            {
+                Slot[] ss = pc.GetSlotsForLaneIndex(i);
+                if (ss == null || ss.Length == 0) continue;
+                if ((door.GetPositionOfSlot(ss[0]) - t.Position).Length() < kSwnLaneRadius
+                    || (door.GetPositionOfSlot(ss[ss.Length - 1]) - t.Position).Length() < kSwnLaneRadius) return true;
+            }
+            return false;
+        }
+
+        // A free spot beyond the far lane end: same lot and room as that end, no Sim within kClipFree, no crib, routable.
+        static bool SwnSpot(Sim sim, Lot lot, int room, Vector3 near, Vector3 far, out Vector3 spot)
+        {
+            spot = Vector3.Invalid;
+            Route probe = null;
+            for (int i = 0; i < StandWaitLaneCore.SpotCount; i++)
+            {
+                float x, z;
+                if (!StandWaitLaneCore.Spot(i, far.x, far.z, far.x - near.x, far.z - near.z, out x, out z)) return false;
+                Vector3 p = new Vector3(x, far.y, z);
+                LotLocation loc = LotLocation.Invalid;
+                if (LotManager.GetLot(World.GetLotLocation(p, ref loc)) != lot || loc == LotLocation.Invalid || loc.mRoom != room) continue;
+                bool onSim = false;
+                foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>(p, StandWaitLaneCore.kClipFree))
+                    if (s != null && s != sim && !s.HasBeenDestroyed) { onSim = true; break; }
+                if (onSim || SwfCribNear(p)) continue;
+                if (probe == null) probe = sim.CreateRoute();
+                if (!probe.IsPointRoutable(p)) continue;
+                spot = p;
+                return true;
+            }
+            return false;
+        }
+
+        // standwaitlaneclip (docs/686 §7d), off by default. A blocked cycle after standwaitfix's yield and pass and
+        // standwaitdead had their turn, before the push: once the lane holders outlasted kClipAfterCycles cycles in a row
+        // (each one pushed first), the waiter is set on a free spot beyond the door and its route planned again. True = the
+        // handler's exit with "follow the path".
+        static bool SwnClip(SwfState st, object action, Sim sim, Route path, int[] c)
+        {
+            if (!StandWaitLaneCore.ClipDue(st.LaneRun, st.LaneClipCycle > 0) || st.LaneDoorId == 0) return false;
+            GameObject door = GameObject.GetObject(new ObjectGuid(st.LaneDoorId)) as GameObject;
+            Vector3 near, far;
+            if (door == null || door.HasBeenDestroyed || !SwnIsDoor(door) || !SwnLaneOf(door, sim.Position, out near, out far)) return false;
+            Vector3 goal = path.GetApproximateOriginalDestination();
+            bool hasGoal = goal != Vector3.Invalid && goal != Vector3.Origin;
+            CommonDoor cd = door as CommonDoor;
+            bool locked = cd != null && cd.LockType != CommonDoor.tLock.Anybody && !cd.IsAllowedThrough(sim);
+            LotLocation loc = LotLocation.Invalid;
+            Lot lot = LotManager.GetLot(World.GetLotLocation(far, ref loc));
+            int room = loc != LotLocation.Invalid ? loc.mRoom : -1;
+            int all = 0, locking = 0;
+            string who = "";
+            if (lot != null && room >= 0)
+            {
+                locked = locked || HhDoorLockedAgainst(sim, lot, room);
+                SwlRoom(sim, lot, room, true, ref all, ref locking, ref who);
+            }
+            float nearDist = (sim.Position - near).Length();
+            float farToGoal = hasGoal ? (goal - far).Length() : float.MaxValue, nearToGoal = hasGoal ? (goal - near).Length() : 0f;
+            bool toHolder = SwnWalkToHolder(sim, door);
+            int why = StandWaitLaneCore.Clip(locked, locking > 0, toHolder, nearDist, farToGoal, nearToGoal, true);
+            Vector3 spot = Vector3.Invalid;
+            if (why == StandWaitLaneCore.kClipOk && (lot == null || room < 0 || !SwnSpot(sim, lot, room, near, far, out spot)))
+                why = StandWaitLaneCore.kClipNoSpot;
+            if (why != StandWaitLaneCore.kClipOk)
+            {
+                if (st.LaneClipWhy < 0) c[kSwnClipRefused]++;
+                st.LaneClipWhy = why;
+                return false;
+            }
+            st.LaneClipWhy = -1;
+            bool on = ShortcutOn("standwaitlaneclip") && st.LaneOn && (!IsPlayerSim(sim) || ShortcutOn("standwaitlanecliphh"));
+            if (!on)
+            {
+                if (st.LaneClipWould == 0) { st.LaneClipWould = st.Blocked; c[kSwnClipWould]++; }
+                return false;
+            }
+            Vector3 fwd = far - near;
+            fwd.y = 0f;
+            bool face = fwd.Length() > 0.01f;
+            if (face) fwd.Normalize();
+            HhSnap(sim, spot, fwd, face, false);  // a portal: the clip is at once, as at stairs and ladders
+            st.LaneClipCycle = st.Blocked;
+            st.LaneClipAt = V(spot);
+            c[kSwnClipped]++;
+            if (!path.Replan().Succeeded()) { c[kSwnClipPlanFailed]++; return false; }  // beyond the door now; the game's wait goes on from there
+            st.LaneClipPlanned = true;
+            sSwfReturn.SetValue(action, RouteAction.ActionResult.ContinueAndFollowPath);
+            sSwfElected.SetValue(action, true);
+            return true;
+        }
+
         // standwait line part
         static string SwnEnd(SwfState st)
         {
@@ -150,14 +337,31 @@ namespace Ts3Fixes
                 : st.LaneWould > 0 ? ", standwaitlane off: would push in " + st.LaneWould + " cycles" : ", none taken");
         }
 
-        // StandWaitLaneCheck run: the rules with controls (read-only). result: the counters.
+        // The standwait line is cut at the diag channel's 470 characters, which lost the lane part in every lnsoak1211 line:
+        // a short line of its own, written with it (standwaitlog).
+        static string SwnLine(SwfState st, Sim sim, string scope, string end, float elapsed)
+        {
+            string clip = st.LaneClipCycle > 0 ? "clipped cycle " + st.LaneClipCycle + " to " + st.LaneClipAt + (st.LaneClipPlanned ? ", plan ok" : ", plan failed")
+                : st.LaneClipWould > 0 ? "off: would clip cycle " + st.LaneClipWould
+                : st.LaneClipWhy >= 0 ? "kept (" + StandWaitLaneCore.kClipNames[st.LaneClipWhy] + ")"
+                : "not due";
+            return "standwaitlane: " + sim.FullName + scope + ", " + SwfIa(sim) + ": at " + V(sim.Position) + ", goal " + (st.LaneGoal.Length > 0 ? st.LaneGoal : "none")
+                + ", end " + end + ", " + elapsed.ToString("0.0") + " sim-min, door " + st.LaneDoor + ", lane cycles " + (st.LaneCycles + st.LaneWould) + " (run " + st.LaneRunMax
+                + "), holder pushes taken " + st.LaneTaken + " of " + (st.LaneTaken + st.LaneNotTaken) + ", clip " + clip + "; holders " + st.LaneWho;
+        }
+
+        // StandWaitLaneCheck run: the rules with controls (read-only). result: the counters and the last lane line.
+        // ends:<first last>: the lane ends of the door nearest that Sim and who stands on them (a repro's setup gate).
         public static object StandWaitLaneCheck(string what)
         {
             int[] c = PatchCounters();
             string counters = "standwaitlane (switch " + (ShortcutOn("standwaitlane") ? "on" : "off") + ", household " + (ShortcutOn("standwaitlanehh") ? "on" : "off")
-                + "): cycles with lane holders named (standwaitfix decides the push) " + c[kSwnCycles] + ", would " + c[kSwnWould] + ", holders refused " + c[kSwnRefused] + ", errors " + c[kSwnErrors];
-            if (what == "result") return counters;
-            if (what != "run") return "standwaitlane <run|result>";
+                + "): cycles with lane holders named (standwaitfix decides the push) " + c[kSwnCycles] + ", would " + c[kSwnWould] + ", holders refused " + c[kSwnRefused] + ", errors " + c[kSwnErrors]
+                + "; standwaitlaneclip (switch " + (ShortcutOn("standwaitlaneclip") ? "on" : "off") + ", household " + (ShortcutOn("standwaitlanecliphh") ? "on" : "off")
+                + "): clipped " + c[kSwnClipped] + " (plan failed after " + c[kSwnClipPlanFailed] + "), would clip " + c[kSwnClipWould] + ", kept " + c[kSwnClipRefused];
+            if (what == "result") return counters + "; last: " + (sSwnLast.Length > 0 ? sSwnLast : "none");
+            if (what != null && what.StartsWith("ends:", StringComparison.Ordinal)) return SwnEndsOf(what.Substring(5).Trim());
+            if (what != "run") return "standwaitlane <run|result|ends:<Sim name>>";
             // bug case: the Collins shape, two waiters each on the other's lane end, equal rank: exactly one is pushed
             StandWaitCore.Blocker[] b = new StandWaitCore.Blocker[1];
             bool[] push = new bool[1];
@@ -175,9 +379,36 @@ namespace Ts3Fixes
                 && StandWaitLaneCore.Holder(false, false, false, false) == StandWaitLaneCore.kTake;
             b[0] = new StandWaitCore.Blocker { Id = 2, Rank = rank, Pushable = true, InScope = true, Partner = true };
             bool ctlPartner = StandWaitCore.Decide(false, false, rank, 1, b, 1, push).Pushes == 0;  // not a lane holder: partner spared as before
-            bool controls = ctlShape && ctlHolder && ctlPartner;
-            return "standwaitlane check: two waiters on each other's lane end, one pushed=" + bug + "; controls: shape (door lock, callback answer, not a door)="
-                + ctlShape + ", holders (privacy, player order, walking)=" + ctlHolder + ", partner off the lane spared=" + ctlPartner + "; controls ok=" + controls + "; " + counters;
+            // standwaitlaneclip: the soak case (1 m from the door, goal beyond, a free spot) clips; locks, privacy, a walk to
+            // the holder, distance, the wrong side and no spot keep the wait; the clip is due only after the push cycles
+            bool clip = StandWaitLaneCore.Clip(false, false, false, 1f, 1f, 2f, true) == StandWaitLaneCore.kClipOk
+                && StandWaitLaneCore.ClipDue(StandWaitLaneCore.kClipAfterCycles, false);
+            bool ctlClip = StandWaitLaneCore.Clip(true, false, false, 1f, 1f, 2f, true) == StandWaitLaneCore.kClipLock
+                && StandWaitLaneCore.Clip(false, true, false, 1f, 1f, 2f, true) == StandWaitLaneCore.kClipPrivacy
+                && StandWaitLaneCore.Clip(false, false, true, 1f, 1f, 2f, true) == StandWaitLaneCore.kClipToHolder
+                && StandWaitLaneCore.Clip(false, false, false, 3f, 1f, 2f, true) == StandWaitLaneCore.kClipFar
+                && StandWaitLaneCore.Clip(false, false, false, 1f, 2f, 1f, true) == StandWaitLaneCore.kClipSide
+                && StandWaitLaneCore.Clip(false, false, false, 1f, 1f, 2f, false) == StandWaitLaneCore.kClipNoSpot
+                && !StandWaitLaneCore.ClipDue(StandWaitLaneCore.kClipAfterCycles - 1, false) && !StandWaitLaneCore.ClipDue(9, true);
+            bool controls = ctlShape && ctlHolder && ctlPartner && ctlClip;
+            return "standwaitlane check: two waiters on each other's lane end, one pushed=" + bug + ", held lane clipped=" + clip + "; controls: shape (door lock, callback answer, not a door)="
+                + ctlShape + ", holders (privacy, player order, walking)=" + ctlHolder + ", partner off the lane spared=" + ctlPartner
+                + ", no clip (lock, privacy, to holder, far, side, no spot, early, twice)=" + ctlClip + "; controls ok=" + controls + "; " + counters;
+        }
+
+        static string SwnEndsOf(string name)
+        {
+            foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())
+            {
+                if (s == null || s.HasBeenDestroyed || s.FullName != name) continue;
+                float d;
+                GameObject door = RclNearestPortal(s.Position, out d);
+                if (!SwnIsDoor(door)) return "ends: " + name + " at " + V(s.Position) + ", no door within 2 m";
+                System.Text.StringBuilder b = new System.Text.StringBuilder("ends: " + name + " (" + SwfIa(s) + ") at " + V(s.Position) + ", door");
+                RclLaneEnds(b, null, s.Position);
+                return b.ToString();
+            }
+            return "ends: no Sim " + name;
         }
     }
 }

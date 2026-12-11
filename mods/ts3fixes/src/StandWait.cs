@@ -69,8 +69,10 @@ namespace Ts3Fixes
             public bool ClwCounted;  // ClipWait.cs: this wait is in its counters
             public bool PrxCounted;  // PetRelax.cs: this wait is in its kept / would counters
             // StandWaitLane.cs (docs/686 §7c): the door whose lane ends hold Sims, who, cycles pushed / would push
-            public string LaneDoor = "", LaneWho = "";
-            public int LaneCycles, LaneWould;
+            public string LaneDoor = "", LaneWho = "", LaneGoal = "", LaneClipAt = "";
+            public int LaneCycles, LaneWould, LaneRun, LaneRunMax, LaneTaken, LaneNotTaken, LaneClipCycle, LaneClipWould, LaneClipWhy = -1;
+            public ulong LaneDoorId;
+            public bool LaneOn, LaneClipPlanned;
             // StandWaitDead.cs (docs/686 §7b): dead answers (no destination, no path without a blocker) in all / in a row
             public int Dead, DeadRun, DeadWould, DeadCycle, DeadEnd, FreeDeadCycle;
             public bool DeadConfirmed, DeadProbed, DeadHeld, DeadExempt;
@@ -243,7 +245,7 @@ namespace Ts3Fixes
                 if (!keep || !failedBefore || res.Succeeded())
                 {
                     if (st.LockRun > 0 && res.Succeeded()) SwlCleared(st, c);  // the lock ended while the Sim waited
-                    st.RunBlocked = 0; st.NamedN = 0; st.LockRun = 0;
+                    st.RunBlocked = 0; st.NamedN = 0; st.LockRun = 0; st.LaneRun = 0;
                     return keep;
                 }
                 st.Blocked++; st.RunBlocked++;
@@ -338,6 +340,9 @@ namespace Ts3Fixes
                     case 2: return false;  // clipped and planned: the handler's exit with "follow the path"
                 }
 
+                // standwaitlaneclip (StandWaitLane.cs, docs/686 §7d), off by default: lane holders the pushes did not move are clipped past
+                if (SwnClip(st, action, sim, path, c)) return false;  // clipped and planned: the handler's exit with "follow the path"
+
                 st.PushAcceptedLast = false;
                 if (d.Pushes > 0)
                 {
@@ -347,16 +352,35 @@ namespace Ts3Fixes
                     c[kSwfPushCycles]++; c[kSwfPushed] += list.Count;
                     st.PushCycles++; st.Pushed += list.Count; st.LastPushCycle = st.Blocked;
                     sim.RoutingComponent.PushSims(list, false);  // the game's call in this handler: no wait for the pushed Sims
-                    foreach (Sim b in list)
-                        if (!b.HasBeenDestroyed && ((b.SimRoutingComponent != null && b.SimRoutingComponent.IsInvolvedInPush)
-                            || (b.InteractionQueue != null && b.InteractionQueue.HasInteractionOfType(SimRoutingComponent.BePushed.Singleton))))
-                            st.PushAcceptedLast = true;
+                    // the game drops a Sim in a conversation and a standing Sim whose interaction takes no push (PushSimsStatic):
+                    // "pushed" counts the asks, the lane line how many were taken
+                    for (int i = 0; i < n; i++)
+                    {
+                        if (!sSwfPush[i]) continue;
+                        bool taken = SwfPushTaken(sSwfCand[i]);
+                        if (taken) st.PushAcceptedLast = true;
+                        SwnPushed(st, sSwfBlk[i].Lane, taken);
+                    }
                 }
             }
             catch (ResetException) { throw; }
             catch (Exception) { c[kSwfErrors]++; }
             finally { for (int i = 0; i < kSwfMaxBlockers; i++) sSwfCand[i] = null; }
             return keep;
+        }
+
+        static bool SwfPushTaken(Sim b)
+        {
+            return !b.HasBeenDestroyed && ((b.SimRoutingComponent != null && b.SimRoutingComponent.IsInvolvedInPush)
+                || (b.InteractionQueue != null && b.InteractionQueue.HasInteractionOfType(SimRoutingComponent.BePushed.Singleton)));
+        }
+
+        // A crib within 1 m of p (no clip ends in a crib)
+        static bool SwfCribNear(Vector3 p)
+        {
+            foreach (GameObject o in Sims3.Gameplay.Queries.GetObjects<GameObject>(p, 1f))
+                if (o != null && o.GetType().Name.IndexOf("Crib", StringComparison.Ordinal) >= 0) return true;
+            return false;
         }
 
         // The Sim's running interaction; in a posture transition there is none, then the transition and what it is for.
@@ -386,15 +410,23 @@ namespace Ts3Fixes
                 int left = StandWaitCore.TimeoutCyclesLeft(st.Cycles, elapsed, duration);
                 if (kind == StandWaitCore.kEndTimeout) c[kSwfTimeouts]++;
                 if (kind == StandWaitCore.kEndYield || kind == StandWaitCore.kEndPass || kind == StandWaitCore.kEndPush) { c[kSwfResolved]++; c[kSwfCyclesLeft] += left; }
-                sSwfLast = "standwait: " + sim.FullName + (sim == PlumbBob.SelectedActor ? " selected" : sim.IsInActiveHousehold ? " household" : " npc")
+                string scope = sim == PlumbBob.SelectedActor ? " selected" : sim.IsInActiveHousehold ? " household" : " npc";
+                string end = st.LaneClipCycle > 0 ? "clipped through the door (lane ends held)"
+                    : st.DeadEnd > 0 ? StandWaitDeadCore.kEndNames[st.DeadEnd] : StandWaitCore.kEndNames[kind];
+                sSwfLast = "standwait: " + sim.FullName + scope
                     + ", " + SwfIa(sim) + ": blocked " + st.Blocked + " of " + st.Cycles + " cycles, " + elapsed.ToString("0.0") + " sim-min, at " + V(sim.Position)
-                    + ", plan " + st.Plan + (st.Mutual.Length > 0 ? ", mutual with " + st.Mutual : "") + ", end " + (st.DeadEnd > 0 ? StandWaitDeadCore.kEndNames[st.DeadEnd] : StandWaitCore.kEndNames[kind])
+                    + ", plan " + st.Plan + (st.Mutual.Length > 0 ? ", mutual with " + st.Mutual : "") + ", end " + end
                     + ", fix " + (st.On ? "on" : st.Exempt ? "exempt" : "off")
                     + (st.On ? ": yield cycle " + st.YieldCycle + ", pushed " + st.Pushed + " in " + st.PushCycles + " cycles, pass cycle " + st.PassCycle + " (" + st.Probes + " plans)"
                              : ": would yield cycle " + st.WouldYield + ", push " + st.WouldPush + ", pass cycle " + st.WouldPass)
                     + ", timeout cycles left " + left + SwsEnd(st) + SwlEnd(st, kind, left, c) + SwdEnd(st) + SwnEnd(st)
                     + ", near: " + (st.Who.Length > 0 ? st.Who : "nobody");
                 if (ShortcutOn("standwaitlog") && c[kSwfLines] < Instantiator.kStandWaitLogLines && DiagLine(sSwfLast)) c[kSwfLines]++;
+                if (st.LaneWho.Length > 0)
+                {
+                    sSwnLast = SwnLine(st, sim, scope, end, elapsed);
+                    if (ShortcutOn("standwaitlog") && c[kSwfLines] < Instantiator.kStandWaitLogLines && DiagLine(sSwnLast)) c[kSwfLines]++;
+                }
             }
             catch (ResetException) { throw; }
             catch (Exception) { PatchCounters()[kSwfErrors]++; }

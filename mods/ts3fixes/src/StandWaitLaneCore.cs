@@ -33,5 +33,55 @@ namespace Ts3Fixes
             if (walking) return kWalking;
             return kTake;
         }
+
+        // standwaitlaneclip (docs/686 §7d). The game's push (RoutingComponent.PushSimsStatic, the call standwaitfix makes)
+        // drops a Sim in a conversation and a standing Sim whose running interaction does not take a push (all but a few);
+        // only an idle or routing Sim steps aside. A holder busy on a lane end (a social, a mirror, a plan that keeps failing)
+        // so stays where it is, and the waiter stands the game's whole 20 sim-min. After kClipAfterCycles blocked cycles in a
+        // row with a holder named (each cycle pushed it first), the waiter is clipped through the door: portals clip at once.
+        public const int kClipAfterCycles = 3;
+        public const float kClipReach = 2f;        // the waiter stands at most this far from the door's near lane end (RclNearestPortal's 2 m)
+        public const float kClipFree = 0.5f;       // no Sim within this of the spot (standwaitfix's self radius): never end on a Sim
+
+        public const int kClipOk = 0, kClipLock = 1, kClipPrivacy = 2, kClipToHolder = 3, kClipFar = 4, kClipSide = 5, kClipNoSpot = 6;
+        public static readonly string[] kClipNames = { "clipped", "door locked to it by the player", "privacy situation beyond",
+            "its walk is to a lane holder", "too far from the door", "goal not beyond the door", "no free spot beyond" };
+
+        public static bool ClipDue(int laneRun, bool clipped)
+        {
+            return !clipped && laneRun >= kClipAfterCycles;
+        }
+
+        // Why the waiter may not be clipped through (kClipOk = it may). Order: the player's lock and a privacy situation
+        // first (never bypassed, whatever else holds), then a walk to a holder (passing it helps nothing), then the geometry.
+        // nearDist: waiter to the near lane end; farToGoal / nearToGoal: each lane end to the goal; spot: a free spot found.
+        public static int Clip(bool playerLock, bool privacy, bool toHolder, float nearDist, float farToGoal, float nearToGoal, bool spot)
+        {
+            if (playerLock) return kClipLock;
+            if (privacy) return kClipPrivacy;
+            if (toHolder) return kClipToHolder;
+            if (nearDist > kClipReach) return kClipFar;
+            if (!(farToGoal < nearToGoal)) return kClipSide;
+            if (!spot) return kClipNoSpot;
+            return kClipOk;
+        }
+
+        // The spots tried beyond the far lane end, in order: on it, then further in, then to either side a little in.
+        // (along, side) in metres on the lane's axis (near end -> far end) and its normal.
+        static readonly float[] sAlong = { 0f, 0.6f, 0.3f, 0.3f, 1.0f };
+        static readonly float[] sSide = { 0f, 0f, 0.6f, -0.6f, 0f };
+        public static int SpotCount { get { return sAlong.Length; } }
+
+        // Spot i from the far end (fx, fz) and the unit axis (ax, az); false when the axis is degenerate.
+        public static bool Spot(int i, float fx, float fz, float ax, float az, out float x, out float z)
+        {
+            x = fx; z = fz;
+            float len = (float)Math.Sqrt(ax * ax + az * az);
+            if (i < 0 || i >= sAlong.Length || len < 0.01f) return false;
+            ax /= len; az /= len;
+            x = fx + ax * sAlong[i] - az * sSide[i];
+            z = fz + az * sAlong[i] + ax * sSide[i];
+            return true;
+        }
     }
 }

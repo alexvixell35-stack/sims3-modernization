@@ -136,8 +136,7 @@ namespace Ts3Fixes
             if (!StandWaitDeadCore.Clip(true, unseen, order, hasGoal, SimClock.ElapsedTime(TimeUnit.Minutes, st.Start), Instantiator.kClipGraceMinutes, false, false, false)) return false;
             bool onSim = false, crib = false;
             foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>(goal, kSwfSelfRadius)) if (s != sim) onSim = true;
-            foreach (GameObject o in Sims3.Gameplay.Queries.GetObjects<GameObject>(goal, 1f))
-                if (o != null && o.GetType().Name.IndexOf("Crib", StringComparison.Ordinal) >= 0) crib = true;
+            crib = SwfCribNear(goal);
             bool locked = false;
             LotLocation loc = LotLocation.Invalid;
             Lot lot = LotManager.GetLot(World.GetLotLocation(goal, ref loc));

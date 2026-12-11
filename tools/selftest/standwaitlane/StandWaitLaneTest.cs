@@ -1,4 +1,5 @@
 // Usage: node tools/selftest/standwaitlane/run.ts  (compiles this with StandWaitLaneCore.cs and StandWaitCore.cs)
+// Also standwaitlaneclip (docs/686 §7d): its rules run against hand mutants, each of which must fail a check.
 // Offline self-check of the docs/686 §7c lane-end rule: when the cycle is the shape, which lane holders are taken, and a
 // model of the Collins deadlock (two waiters, each on the far lane end of the other's door) run cycle by cycle. Exit 1 on failure.
 using System;
@@ -76,11 +77,97 @@ static class StandWaitLaneTest
         Check(!push[0], "mutual with a higher-priority holder: the waiter yields instead");
     }
 
+    // standwaitlaneclip (docs/686 §7d). The rule under test is passed in, so the same checks run on the real rule and on
+    // hand-written mutants (each one guard dropped or reordered); every mutant must fail at least one check.
+    delegate int ClipRule(bool playerLock, bool privacy, bool toHolder, float nearDist, float farToGoal, float nearToGoal, bool spot);
+    delegate bool DueRule(int laneRun, bool clipped);
+
+    static int ClipChecks(ClipRule clip, DueRule due, bool report)
+    {
+        int fails = 0;
+        Action<bool, string> chk = (ok, what) => { if (!ok) { fails++; if (report) Console.WriteLine("FAIL: " + what); } };
+        // Rosemarie, lnsoak1211: 1 m from the near lane end, the mirror beyond the door, a free spot in the bathroom
+        chk(clip(false, false, false, 1.0f, 1.2f, 2.1f, true) == StandWaitLaneCore.kClipOk, "the held lane with a free spot beyond clips");
+        chk(clip(true, false, false, 1.0f, 1.2f, 2.1f, true) == StandWaitLaneCore.kClipLock, "a player's door lock is never bypassed");
+        chk(clip(true, true, true, 3f, 3f, 1f, false) == StandWaitLaneCore.kClipLock, "the lock is named first, whatever else holds");
+        chk(clip(false, true, false, 1.0f, 1.2f, 2.1f, true) == StandWaitLaneCore.kClipPrivacy, "a privacy situation beyond (owner inside) is never entered");
+        chk(clip(false, true, true, 1.0f, 1.2f, 2.1f, true) == StandWaitLaneCore.kClipPrivacy, "privacy before the walk-to-holder rule");
+        chk(clip(false, false, true, 1.0f, 1.2f, 2.1f, true) == StandWaitLaneCore.kClipToHolder, "Omar: a walk to a Sim on the lane end is not clipped past it");
+        chk(clip(false, false, false, StandWaitLaneCore.kClipReach + 0.5f, 1.2f, 2.1f, true) == StandWaitLaneCore.kClipFar, "Martina: 3 m from the door is no portal clip");
+        chk(clip(false, false, false, StandWaitLaneCore.kClipReach, 1.2f, 2.1f, true) == StandWaitLaneCore.kClipOk, "at 2 m it still is");
+        chk(clip(false, false, false, 1.0f, 2.1f, 1.2f, true) == StandWaitLaneCore.kClipSide, "a goal on the waiter's side is not beyond the door");
+        chk(clip(false, false, false, 1.0f, 1.5f, 1.5f, true) == StandWaitLaneCore.kClipSide, "a goal level with the door: not beyond");
+        chk(clip(false, false, false, 1.0f, float.MaxValue, 0f, true) == StandWaitLaneCore.kClipSide, "no goal: no clip");
+        chk(clip(false, false, false, 1.0f, 1.2f, 2.1f, false) == StandWaitLaneCore.kClipNoSpot, "no free spot (a Sim on every one, a crib, not routable): no clip");
+        chk(!due(StandWaitLaneCore.kClipAfterCycles - 1, false), "the pushes come first: not due before kClipAfterCycles");
+        chk(due(StandWaitLaneCore.kClipAfterCycles, false), "due once the holders outlasted the push cycles");
+        chk(!due(StandWaitLaneCore.kClipAfterCycles + 5, true), "once per wait");
+        chk(!due(0, false), "a run that broke (holder left, plan ok) starts again");
+        return fails;
+    }
+
+    static void Clip()
+    {
+        Check(ClipChecks(StandWaitLaneCore.Clip, StandWaitLaneCore.ClipDue, true) == 0, "standwaitlaneclip rules");
+        Check(StandWaitLaneCore.kClipNames.Length == 7, "a name per clip answer");
+        Check(StandWaitLaneCore.kClipAfterCycles >= 2, "at least one cycle of pushes before a clip");
+
+        // hand mutants: each must be caught
+        ClipRule[] mClip = {
+            (l, p, h, nd, fg, ng, s) => p ? StandWaitLaneCore.kClipPrivacy : h ? StandWaitLaneCore.kClipToHolder : nd > StandWaitLaneCore.kClipReach ? StandWaitLaneCore.kClipFar
+                : !(fg < ng) ? StandWaitLaneCore.kClipSide : !s ? StandWaitLaneCore.kClipNoSpot : StandWaitLaneCore.kClipOk,                      // lock dropped
+            (l, p, h, nd, fg, ng, s) => l ? StandWaitLaneCore.kClipLock : h ? StandWaitLaneCore.kClipToHolder : nd > StandWaitLaneCore.kClipReach ? StandWaitLaneCore.kClipFar
+                : !(fg < ng) ? StandWaitLaneCore.kClipSide : !s ? StandWaitLaneCore.kClipNoSpot : StandWaitLaneCore.kClipOk,                      // privacy dropped
+            (l, p, h, nd, fg, ng, s) => l ? StandWaitLaneCore.kClipLock : p ? StandWaitLaneCore.kClipPrivacy : nd > StandWaitLaneCore.kClipReach ? StandWaitLaneCore.kClipFar
+                : !(fg < ng) ? StandWaitLaneCore.kClipSide : !s ? StandWaitLaneCore.kClipNoSpot : StandWaitLaneCore.kClipOk,                      // walk-to-holder dropped
+            (l, p, h, nd, fg, ng, s) => l ? StandWaitLaneCore.kClipLock : p ? StandWaitLaneCore.kClipPrivacy : h ? StandWaitLaneCore.kClipToHolder
+                : !(fg < ng) ? StandWaitLaneCore.kClipSide : !s ? StandWaitLaneCore.kClipNoSpot : StandWaitLaneCore.kClipOk,                      // reach dropped (a teleport)
+            (l, p, h, nd, fg, ng, s) => l ? StandWaitLaneCore.kClipLock : p ? StandWaitLaneCore.kClipPrivacy : h ? StandWaitLaneCore.kClipToHolder
+                : nd > StandWaitLaneCore.kClipReach ? StandWaitLaneCore.kClipFar : !s ? StandWaitLaneCore.kClipNoSpot : StandWaitLaneCore.kClipOk, // side dropped
+            (l, p, h, nd, fg, ng, s) => l ? StandWaitLaneCore.kClipLock : p ? StandWaitLaneCore.kClipPrivacy : h ? StandWaitLaneCore.kClipToHolder
+                : nd > StandWaitLaneCore.kClipReach ? StandWaitLaneCore.kClipFar : !(fg < ng) ? StandWaitLaneCore.kClipSide : StandWaitLaneCore.kClipOk, // spot dropped (ends on a Sim)
+            (l, p, h, nd, fg, ng, s) => h ? StandWaitLaneCore.kClipToHolder : l ? StandWaitLaneCore.kClipLock : p ? StandWaitLaneCore.kClipPrivacy
+                : nd > StandWaitLaneCore.kClipReach ? StandWaitLaneCore.kClipFar : !(fg < ng) ? StandWaitLaneCore.kClipSide : !s ? StandWaitLaneCore.kClipNoSpot : StandWaitLaneCore.kClipOk, // order: holder before lock
+            (l, p, h, nd, fg, ng, s) => l ? StandWaitLaneCore.kClipLock : p ? StandWaitLaneCore.kClipPrivacy : h ? StandWaitLaneCore.kClipToHolder
+                : nd >= StandWaitLaneCore.kClipReach ? StandWaitLaneCore.kClipFar : !(fg < ng) ? StandWaitLaneCore.kClipSide : !s ? StandWaitLaneCore.kClipNoSpot : StandWaitLaneCore.kClipOk, // off by one at 2 m
+            (l, p, h, nd, fg, ng, s) => l ? StandWaitLaneCore.kClipLock : p ? StandWaitLaneCore.kClipPrivacy : h ? StandWaitLaneCore.kClipToHolder
+                : nd > StandWaitLaneCore.kClipReach ? StandWaitLaneCore.kClipFar : fg > ng ? StandWaitLaneCore.kClipSide : !s ? StandWaitLaneCore.kClipNoSpot : StandWaitLaneCore.kClipOk, // level goal passes
+        };
+        DueRule[] mDue = {
+            (r, c) => r >= StandWaitLaneCore.kClipAfterCycles,          // twice per wait
+            (r, c) => !c && r >= StandWaitLaneCore.kClipAfterCycles - 1, // one push cycle short
+            (r, c) => !c,                                               // no push first
+        };
+        int caught = 0;
+        for (int i = 0; i < mClip.Length; i++)
+            if (ClipChecks(mClip[i], StandWaitLaneCore.ClipDue, false) > 0) caught++; else Console.WriteLine("FAIL: clip mutant " + i + " not caught");
+        for (int i = 0; i < mDue.Length; i++)
+            if (ClipChecks(StandWaitLaneCore.Clip, mDue[i], false) > 0) caught++; else Console.WriteLine("FAIL: due mutant " + i + " not caught");
+        Check(caught == mClip.Length + mDue.Length, "all " + (mClip.Length + mDue.Length) + " hand mutants caught");
+        Console.WriteLine("standwaitlaneclip: " + caught + " of " + (mClip.Length + mDue.Length) + " hand mutants caught");
+
+        // spots beyond the far lane end: on it first, then further in on the lane's axis, then to the sides, never back
+        // toward the door; a degenerate axis gives none
+        float x, z;
+        Check(StandWaitLaneCore.Spot(0, 10f, 20f, 0f, -2f, out x, out z) && x == 10f && z == 20f, "spot 0 is the far lane end");
+        Check(StandWaitLaneCore.Spot(1, 10f, 20f, 0f, -2f, out x, out z) && Math.Abs(x - 10f) < 1e-4 && Math.Abs(z - 19.4f) < 1e-4, "spot 1 is 0.6 m further in");
+        Check(StandWaitLaneCore.Spot(2, 10f, 20f, 0f, -2f, out x, out z) && Math.Abs(Math.Abs(x - 10f) - 0.6f) < 1e-4 && Math.Abs(z - 19.7f) < 1e-4, "spot 2 is to a side, 0.3 m in");
+        float x3, z3;
+        Check(StandWaitLaneCore.Spot(3, 10f, 20f, 0f, -2f, out x3, out z3) && Math.Abs(x3 + x - 20f) < 1e-4, "spot 3 is the other side");
+        bool beyond = true;
+        for (int i = 0; i < StandWaitLaneCore.SpotCount; i++)
+            if (!StandWaitLaneCore.Spot(i, 10f, 20f, 0f, -2f, out x, out z) || z > 20f + 1e-4) beyond = false;
+        Check(beyond, "no spot lies back toward the door");
+        Check(!StandWaitLaneCore.Spot(0, 10f, 20f, 0f, 0f, out x, out z), "no axis, no spot");
+        Check(!StandWaitLaneCore.Spot(StandWaitLaneCore.SpotCount, 10f, 20f, 0f, -2f, out x, out z), "no spot past the list");
+    }
+
     static int Main()
     {
         Shape();
         Holders();
         Collins();
+        Clip();
         Console.WriteLine(sFails == 0 ? "standwaitlane self-check: PASS" : "standwaitlane self-check: " + sFails + " FAIL");
         return sFails == 0 ? 0 : 1;
     }
