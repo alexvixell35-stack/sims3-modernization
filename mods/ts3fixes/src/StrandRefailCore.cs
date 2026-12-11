@@ -8,7 +8,8 @@ namespace Ts3Fixes
     // kGoals goals at least kGoalSepM apart all failed with no path from one spot the Sim never left (kMoveM), the
     // first of them at least kGraceMs ago (the 2-3 s grace for an unseen snap) and none older than kWindowMs.
     // A plan that succeeded to a goal kGoalSepM or more from the streak's start clears the row; a plan from a spot more than
-    // kMoveM from it starts a new streak there. Shorter successes and steps are EA's route-failure follow-up (kMoveM).
+    // kMoveM from it starts a new streak there. Plans to goals under kGoalSepM from him (EA's route-failure follow-up: kMoveM)
+    // count neither way.
     // One table for both scopes: an unseen NPC's marked plans and a seen NPC's plans (SeenScope) feed the same row, so a streak
     // begun in view and finished out of view (or the other way) still counts; the scope at the verdict picks the answer.
     public sealed class StrandRefailCore
@@ -81,6 +82,10 @@ namespace Ts3Fixes
                 return kCleared;
             }
             if (res != kNoPath) return kNone;  // a Sim blocker, a locked portal, no destination: goal-side or temporary
+            // a goal under kGoalSepM from him: EA's route-failure follow-up (its goal is the blocker next to him, kMoveM) or a goal
+            // that close; it proves nothing about the start, and a verdict on it would send the recovery there (strandr1211c: the
+            // on arm's verdicts all fell on the follow-up to a box counter, UfTeleport refused that goal 3 times)
+            if (D2(sx, sy, sz, gx, gy, gz) < kGoalSepM * kGoalSepM) return kNone;
             int ans = kCounted;
             if (have && (D2(r.X, r.Y, r.Z, sx, sy, sz) > kMoveM * kMoveM || unchecked(now - r.T0) > kWindowMs))
             {

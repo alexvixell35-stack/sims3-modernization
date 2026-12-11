@@ -49,6 +49,18 @@ static class StrandRefailTest
         Check(m.Note(1, true, 1, 0f, 0f, 0f, 7.9f, 0f, 0f, 5) == StrandRefailCore.kNone, "success 7.9 m out keeps the streak");
         Check(m.Note(1, true, 1, 0f, 0f, 0f, 0f, 0f, 8.1f, 6) == StrandRefailCore.kCleared, "success 8.1 m out clears");
         m.Clear();
+        // strandr1211c: the follow-up's own plan fails NoPath to the box counter 2 m away; it is no goal, and the verdict falls on
+        // the next real order (a far goal UfTeleport can take), never on the follow-up
+        Check(m.Note(1, false, NoPath, 0f, 0f, 0f, 2f, 0f, 0f, 0) == StrandRefailCore.kNone && m.Count == 0, "failure to a goal 2 m away: no row");
+        F(m, 1, NoPath, 0f, 0f, 0);
+        Check(m.Note(1, false, NoPath, 0f, 0f, 0f, 2f, 0f, 1f, 5) == StrandRefailCore.kNone, "follow-up to the counter: not a goal");
+        Check(F(m, 1, NoPath, 0f, 20f, 3000) == Counted, "second order: goal 2");
+        Check(m.Note(1, false, NoPath, 0f, 0f, 0f, -2f, 0f, 0f, 3001) == StrandRefailCore.kNone, "its follow-up: no verdict on it");
+        Check(F(m, 1, NoPath, 0f, 40f, 6000) == Strand, "third order: verdict on a far goal");
+        m.Clear();
+        Check(m.Note(1, false, NoPath, 0f, 0f, 0f, 7.9f, 0f, 0f, 0) == StrandRefailCore.kNone && m.Count == 0, "goal 7.9 m away: not counted");
+        Check(m.Note(1, false, NoPath, 0f, 0f, 0f, 8.1f, 0f, 0f, 0) == Counted, "goal 8.1 m away: counted");
+        m.Clear();
         // the Sim moved: a new streak at the new spot
         F(m, 1, NoPath, 0f, 0f, 0); F(m, 1, NoPath, 0f, 20f, 10);
         Check(F(m, 1, NoPath, 4f, 40f, Grace + 10) == StrandRefailCore.kMoved, "moved 4 m: new streak");
