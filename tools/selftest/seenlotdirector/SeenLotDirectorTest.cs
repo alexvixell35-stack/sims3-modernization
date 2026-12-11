@@ -167,11 +167,11 @@ static class SeenLotDirectorTest
         Check(C.LotCounterOf(C.kLotUnseen) == -1 && C.LotCounterOf(C.kLotAtTarget) == -1, "unseen and at-target lots count nothing");
         int[] all = { C.kCScans, C.kCSeenLots, C.kCUnderLots, C.kCCamSamples, C.kCCamSims, C.kCCamDesired, C.kCDirected, C.kCDirectedParked, C.kCArrived, C.kCArrivedSeen,
             C.kCNoArrival, C.kCWould, C.kCRefExempt, C.kCRefPlain, C.kCRefNeeds, C.kCRefSimGap, C.kCRefNoWant, C.kCRefTest, C.kCRefPrefer, C.kCRefPush, C.kCLotGap, C.kCLotHeld,
-            C.kCLeak, C.kCErrors, C.kCVenueArrivals, C.kCCamUnder, C.kCLotDwell };
+            C.kCLeak, C.kCErrors, C.kCVenueArrivals, C.kCCamUnder, C.kCLotDwell, C.kCVisitEnded };
         bool[] used = new bool[C.kSlots];
         bool distinct = true;
         foreach (int k in all) { if (k < 0 || k >= C.kSlots || used[k]) distinct = false; else used[k] = true; }
-        Check(distinct && all.Length == 27, "27 distinct counters inside the block");
+        Check(distinct && all.Length == 28, "28 distinct counters inside the block");
         Check(C.kSlot == 9200 && C.kSlots == 30, "block 9200-9229");
 
         // directed visits under way
@@ -181,6 +181,14 @@ static class SeenLotDirectorTest
         Check(C.DirStep(d, 56, 130f) == C.kDirWait, "another lot on the way is not the arrival");
         Check(C.DirStep(d, 0, 130f) == C.kDirWait && C.DirStep(d, 0, 220f) == C.kDirWait, "inside the window the scan waits");
         Check(C.DirStep(d, 0, 220.1f) == C.kDirFailed, "past 120 sim-min with no arrival: failed");
+        // review r3 M2: the scan looks at the Sim. Hand mutants: DirLook = DirStep -> the next 4 fail; hasVisit ignored -> "under way" fails;
+        // onLot ignored -> "on the lot" fails; no early/late split -> one of the two "ended" checks fails; found ignored -> "gone" fails.
+        Check(C.DirLook(d, true, true, false, 101f) == C.kDirWait && C.DirLook(d, true, true, false, 200f) == C.kDirWait, "visit under way: wait");
+        Check(C.DirLook(d, true, false, false, 100f + C.kEarlyEndMin) == C.kDirFailed, "visit ended at once and not on the lot: failed now, lot held");
+        Check(C.DirLook(d, true, false, false, 100.1f + C.kEarlyEndMin) == C.kDirDropped, "visit ended later on the way: dropped, no hold");
+        Check(C.DirLook(d, true, false, true, 130f) == C.kDirArrived && C.DirLook(d, true, true, true, 101f) == C.kDirArrived, "on the lot: arrived");
+        Check(C.DirLook(d, false, true, true, 130f) == C.kDirDropped, "Sim gone: dropped");
+        Check(C.DirLook(d, true, true, false, 220.1f) == C.kDirFailed && C.DirLook(d, true, false, true, 50f) == C.kDirFailed, "the age rule still ends a record first");
         Check(C.DirStep(d, 55, 221f) == C.kDirFailed, "a late arrival is not counted as one");
         Check(C.DirStep(d, 0, 50f) == C.kDirFailed && C.DirStep(d, 55, 50f) == C.kDirFailed, "a clock behind the start (a load) drops the record");
         Check(C.kArriveMaxMin == 120f && C.kMaxOpen == 8 && C.kPreferTicks == 8 && C.kRetestTicks == 40, "window 120 sim-min, 8 open lots, prefer 8 ticks, retest 40 ticks");

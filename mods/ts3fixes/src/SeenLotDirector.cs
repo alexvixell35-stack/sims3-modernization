@@ -242,6 +242,23 @@ namespace Ts3Fixes
             return SeenLotDirectorCore.Current(lot.GetSimsCount(), coming, followers);
         }
 
+        // One directed visit at the scan: where its Sim is and whether the visit still runs or waits in its queue.
+        static int SldLook(SeenLotDirectorCore.DirRec d, float now)
+        {
+            if (SeenLotDirectorCore.DirStep(d, 0, now) != SeenLotDirectorCore.kDirWait) return SeenLotDirectorCore.DirLook(d, false, false, false, now);
+            SimDescription sd = SimDescription.Find(d.SimId);
+            Sim s = sd != null ? sd.CreatedSim : null;
+            if (s == null || s.HasBeenDestroyed) return SeenLotDirectorCore.DirLook(d, false, false, false, now);
+            bool onLot = s.LotCurrent != null && s.LotCurrent.LotId == d.LotId, has = false;
+            if (!onLot && s.InteractionQueue != null)
+                foreach (InteractionInstance ii in s.InteractionQueue.InteractionList)
+                {
+                    Lot t = ii != null && ii.InteractionDefinition is VisitCommunityLot.Definition ? ii.Target as Lot : null;
+                    if (t != null && t.LotId == d.LotId) { has = true; break; }
+                }
+            return SeenLotDirectorCore.DirLook(d, true, has, onLot, now);
+        }
+
         static void SldScan(int[] c, long tick)
         {
             sSldNextScan = tick + SeenLotDirectorCore.kScanTicks;
@@ -252,13 +269,18 @@ namespace Ts3Fixes
             int k0 = SeenLotDirectorCore.kSlot;
             c[k0 + SeenLotDirectorCore.kCScans]++;
             float now = SimClock.ElapsedTime(TimeUnit.Minutes), hour = SimClock.HoursPassedOfDay;
-            // directed visits that did not arrive: the lot is held
+            // directed visits under way: one that failed holds its lot; one that ended on the way or arrived unseen by the listener leaves
             for (int i = sSldDirected.Count - 1; i >= 0; i--)
             {
-                if (SeenLotDirectorCore.DirStep(sSldDirected[i], 0, now) != SeenLotDirectorCore.kDirFailed) continue;
-                SeenLotDirectorCore.LotRec fr;
-                if (sSldLots.TryGetValue(sSldDirected[i].LotId, out fr)) SeenLotDirectorCore.LotFailed(fr, now);
-                c[k0 + SeenLotDirectorCore.kCNoArrival]++;
+                int dv = SldLook(sSldDirected[i], now);
+                if (dv == SeenLotDirectorCore.kDirWait) continue;
+                if (dv == SeenLotDirectorCore.kDirFailed)
+                {
+                    SeenLotDirectorCore.LotRec fr;
+                    if (sSldLots.TryGetValue(sSldDirected[i].LotId, out fr)) SeenLotDirectorCore.LotFailed(fr, now);
+                    c[k0 + SeenLotDirectorCore.kCNoArrival]++;
+                }
+                else c[k0 + (dv == SeenLotDirectorCore.kDirArrived ? SeenLotDirectorCore.kCArrived : SeenLotDirectorCore.kCVisitEnded)]++;
                 sSldDirected.RemoveAt(i);
             }
             Lot cam = UfCameraLot();
