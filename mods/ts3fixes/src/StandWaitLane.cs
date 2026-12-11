@@ -292,6 +292,7 @@ namespace Ts3Fixes
             GameObject door = GameObject.GetObject(new ObjectGuid(st.LaneDoorId)) as GameObject;
             Vector3 near, far;
             if (door == null || door.HasBeenDestroyed || !SwnIsDoor(door) || !SwnLaneOf(door, sim.Position, out near, out far)) return false;
+            st.LaneSocial = false;  // review r6 F8: only this cycle's standwaitlanesocial answer makes the clip a social one (6048)
             // review r6 F4: laneidlenudge first. A holder with a fresh mark of this waiter steps off at its next idle (or just
             // began to): the clip waits for that (bounded by LaneIdleCore.kNoIdleMin per mark and per step).
             if (LinHoldsClip(sim))
