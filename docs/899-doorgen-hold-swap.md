@@ -136,3 +136,28 @@ Built from code; selftest and offline checks only. Held soak jobs `combo1211c-{n
 - `^doorgenholdswap: on ` and agent `doorgenholdswap_own_swap` > 0,
 - not `^ts3fixes: doorgenholdswap: FAIL room holds` (a privacy situation was read and no room list went out), not
   `^FAIL door memo x`, not `^FAIL door share`.
+
+## 9. Review fixes (r5-doors, 2026-12-11; static review, built from code, not run)
+
+Each finding was checked in the code before the change. These are not behind `doorgenholdswap` except F5: they only make
+doorgen refuse, bump or report more.
+
+- **F3** (`DoorShare.cs` `DshRouteSend`): the class op (40) is sent whenever doorgen is armed, not only with doorshare on.
+  ts3native stores it in any DoorShare mode (`DsClassOp`), and `DoorMemoXHh` reads the player-command bit from it; with
+  DoorShare off no route was ever marked a command. Pre-mortem: one more op per plan with doorshare off; notes still need
+  the doorshare switch (`sDoorShareOn`).
+- **F2** (`ApplyDoorGen`, `DoorGenWorldLoad`): 8 must-have swaps (both `SetLockTypeAndOwner`, `SetLockTypeOwnerList`,
+  `AddToOwnerList`, `RemoveFromOwnerList`, `Lot.add_/remove_PortalPathPlan`, `HouseholdSimChanged`) are collected; one
+  refused = doorgen does not arm and logs `doorgen: NOT armed, hooks refused: ...`. Pre-mortem: if one of them is refused
+  today, the memo goes off where it was (unknowingly) unsafe; the soak jobs fail on that line.
+- **F1**: `DgRoomsCheck` every sim minute compares each followed Sim's room with the list sent (only lots with a room
+  list) and resends + bumps; `DoorGenPoll` puts the `kRoomChanged` listener back (EventTracker drops a listener whose call
+  threw; ResetException is still rethrown, the house rule).
+- **F7**: `DoorGenPoll` bumps the lot when a hold changed, like the other callers.
+- **F8**: `DgHold.lot` is set on every read.
+- **F5**: `Patch` records "clean at swap" (the method read as its own class when our first swap went in); `DgHandlerKind`
+  accepts our swap only when the method was clean then and the hook is `PaPlanHook`. A mod's earlier swap, or another
+  hook of ours, holds the lot whole. Static review: `Patch` finds the method with `DeclaredOnly` on `target`, so an
+  unswapped method's `DeclaringType` is `target`.
+- **Not done**: F4 (native two-word vouch note; needs a CI asi) and F6 (counters that overstate: the `[925x]` slots and
+  "vouched (room not held)" count reads, see the review note).

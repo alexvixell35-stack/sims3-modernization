@@ -3575,6 +3575,8 @@ namespace Ts3Fixes
         static readonly Dictionary<Type, int> sSwapsByHook = new Dictionary<Type, int>();
         static readonly Dictionary<IntPtr, List<Type>> sHooksOn = new Dictionary<IntPtr, List<Type>>();  // every hook swapped onto a method (PATCHED TWICE guard)
 
+        static readonly Dictionary<IntPtr, bool> sCleanAtSwap = new Dictionary<IntPtr, bool>();  // methods whose body was their class's own when our first swap went in (DgHandlerKind, docs/899)
+
         static bool Patch(Type target, string method, Type[] args, Type hook, string replacement, string stub)
         {
             const BindingFlags all = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly;
@@ -3602,6 +3604,7 @@ namespace Ts3Fixes
                 // and the game dies at 0x00E6463F (docs/51 I-530-3); refuse the pair
                 string nb = NoBody(t) ?? NoBody(r) ?? (stub != null ? NoBody(hook.GetMethod(stub, all)) : null);
                 if (nb != null) throw new InvalidOperationException(nb + ": not patched");
+                bool cleanAtSwap = t.DeclaringType == target;  // r5-doors F5: a method somebody swapped before us reads as the swapper's class
                 Type sdOwner = t.DeclaringType;  // docs/576 §1: the class the save must name (SwapMethod moves the class word)
                 string swName = AutShadowCore.MemberName(t);  // G-M6: callers' IL hashes name t as before the swap
                 if (swName != null) AutShadowCore.SwapNames[t.MethodHandle.Value] = swName;
@@ -3610,6 +3613,7 @@ namespace Ts3Fixes
                 sStubs.Add(t);  // docs/242: a frame in the hook's body saves as the hook's class, which often cannot find it again
                 int nSw; sSwapsByHook.TryGetValue(hook, out nSw); sSwapsByHook[hook] = nSw + 1;  // per hook: sPatched keeps only the last hook of a stacked swap (s58)
                 onIt.Add(hook);
+                if (onIt.Count == 1 && cleanAtSwap) sCleanAtSwap[t.MethodHandle.Value] = true;
                 sPatched[t.MethodHandle.Value] = hook;  // docs/128 G-M4: our own swap, accepted by the closure sweep (by MonoMethod: GetMethods hands out other MethodInfo objects)
                 AppliedLog().Add(target.Name + "." + method + ": ok");
                 SdRecord(hook, sdOwner, t, r, stub != null ? hook.GetMethod(stub, all) : null);  // docs/576 §1 swapdelegates

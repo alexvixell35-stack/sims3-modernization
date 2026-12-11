@@ -29,6 +29,11 @@ if (/Method\.DeclaringType\s*==\s*typeof\((Sim|PrivacySituation)\)/.test(rest) |
 if (!/int kind = DgHandlerKind\(h\);/.test(body(dg, 'static bool DoorGenHold(Lot lot)'))) fail('DoorGenHold does not use DgHandlerKind');
 if (!/DgOnlySimHandler\(h\)/.test(body(dsh, 'static bool DshLotPure(Lot lot)'))) fail('DshLotPure does not use DgOnlySimHandler');
 if (!/if \(!sDgSwapOn\) return DshOnly\(list, sDshSimHandler\);/.test(dg)) fail('DgOnlySimHandler: the switch-off path is not DshOnly');
+if (!/sCleanAtSwap\.ContainsKey\(v\)/.test(kind) || !/hook == typeof\(PaPlanHook\)/.test(kind)) fail('DgHandlerKind: our swap must be PaPlanHook on a method clean at the swap (r5-doors F5)');
+if (!/if \(onIt\.Count == 1 && cleanAtSwap\) sCleanAtSwap\[/.test(fx) || !/bool cleanAtSwap = t\.DeclaringType == target;/.test(fx)) fail('Patch does not record clean-at-swap');
+if (!/if \(DoorGenHold\(lot\)\) DoorGenBumpLot\(DoorShareCore\.kSrcLotHandler, lot\);  \/\/ r5-doors F7/.test(dg)) fail('DoorGenPoll resends a hold without the lot bump (r5-doors F7)');
+if (!/if \(sDoorGenOn && sDgMustMissing\.Length != 0\)/.test(dg) || (dg.match(/DgMust\("/g) || []).length !== 8) fail('doorgen arms without its 8 must-have hooks (r5-doors F2)');
+if (!/if \(!sDoorGenOn \|\| handle == 0 \|\| proxy == null\) return;/.test(dsh)) fail('the class op is not sent whenever doorgen is on (r5-doors F3)');
 if (!/L3Ok\(m\)/.test(kind) || !/OwnSwap\(m\)/.test(kind)) fail('DgHandlerKind does not tell our swap from a mod\'s');
 // installed only when the tuning is True at load, from ApplyTuned; read once per world with doorgen
 const ap = body(dg, 'static void ApplyDoorGenHoldSwap()');

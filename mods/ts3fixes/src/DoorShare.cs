@@ -102,7 +102,9 @@ namespace Ts3Fixes
             {
                 bool on = sDoorShareReady && sDoorGenOn && ShortcutOn("doorshare");
                 if (on != sDoorShareOn) { sDoorShareOn = on; sDoorShareNative = false; }  // off: no note goes out from here on
-                if (!on || handle == 0 || proxy == null) return;
+                // r5-doors F3: the class op goes out whenever doorgen is armed, doorshare or not: ts3native's DoorMemoXHh reads
+                // the player-command bit from it and would otherwise serve a player's order from the memo
+                if (!sDoorGenOn || handle == 0 || proxy == null) return;
                 Sim cmdSim = sim != null ? sim : who;  // a vehicle's command is its driver's
                 InteractionInstance ia = ownCheck || cmdSim == null ? null : cmdSim.CurrentInteraction;
                 bool command = ia != null && DshIsPlayerCommand(cmdSim == PlumbBob.SelectedActor || cmdSim.IsSelectable, ia.Autonomous,
@@ -118,7 +120,8 @@ namespace Ts3Fixes
                 }
                 if (command) sDshCommandSent++;
                 sDshClassSent++;
-                sDoorShareNative = DiagSend(kDoorShareClassOp, handle, (ushort)bits);
+                bool native = DiagSend(kDoorShareClassOp, handle, (ushort)bits);
+                if (on) sDoorShareNative = native;
             }
             catch (ResetException) { throw; }
             catch (Exception) { sDshErrors++; }
