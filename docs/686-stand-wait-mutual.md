@@ -442,6 +442,72 @@ Of the two soak waits: Omar would be clipped (0.4 m from the hall lane end, Cris
 
 **Checks (no game).** `node tools/selftest/standwaitlane/run.ts`: 16 social rule checks (Omar clips; not a starter, a jig, not the partner, the partner's room on the waiter's side, in a third room, a one-room lane, unknown rooms; lock, privacy, reach, no spot) and 14 hand mutants (each guard dropped, unknown room passes, one-room lane passes, wrong order, the walk-to-holder or side test kept), all caught; the §7c/§7d checks unchanged PASS. In game: `StandWaitLaneCheck run` adds `social clip=` and its controls. Held job `socialdoor1211` (Collins IP soak, lnsoak format, package `--on kStandWaitLane,kStandWaitLaneHousehold,kStandWaitLaneClip,kStandWaitLaneClipHousehold,kStandWaitLaneSocial,kStandWaitLaneSocialHousehold`): a natural case shows `standwaitlanesocial: to the partner's room` on a `standwaitlane:` line and 6048 > 0; no forced repro (fix-repro-check EXEMPT with the reason: EA's own setup moves a partner it judges in a doorway, so a placed partner may not hold the lane).
 
+## 7f. Idle Sims on a door's lane end step aside (`laneidlenudge` / `laneidlenudgehh`, 2026-12-11, `fix/laneidle-1211`, built from code, default off, NOT RUN)
+
+**Why one rule.** §7c-§7e and readlane (§22.8, on the merged test branch) each fixed one holder: a story's parent (`Bed_ReadToSleep`), a social's partner, a mirror user. The holder tally of the 12-10/12-11 runs' `standwaitlane:` lines: `Bed_ReadToSleep` 5, walking 3, `ReactionInteraction` 2, `SocialInteractionB` 1, a player's order 1, `Fridge_CleanOutBadFood` 1. Other leads: bathing a large dog, TeachToWalk, woohoo in a small bathroom, Mirror PracticeSpeech. The common shape is a Sim busy in place on a lane end, which the game never moves.
+
+**What EA does [verified, decompiled].**
+- `Door` / `NonAnimatedDoor.DoAdditionalLaneChecks` pushes Sims within 0.5 m of a lane's two slots that are not routing, and only when a Sim arrives at the door after a plan that succeeded. The push is `RoutingComponent.PushSimsStatic`. It drops Sims in a conversation, and it queues `BePushed` only for a Sim with no interaction or an `IBePushedCanCancel` one (§7d).
+- A standing Sim's footprint fails the lane-end cell test of every plan through that door. The answer is `FailedBecauseDestinationPortalLocked` with no callback lock (§7a, [verified bytes]).
+- `Sim.LoopIdle` starts the standing idle loop. EA's in-place waits call it inside their wait loops. `Bed_ReadToSleep.Run` calls it every tick while the child walks to the bed. `Conversation.BeginJoin` calls it every tick, and so do `TeachToWalk`, `SimQueue`, `GoHereWith`, seesaws, bars and stylists. Sibling rule `tools/static/idle-wait-loop.astgrep.yml` finds 32 such loops in 25 files. `SocialInteraction.ReceiveSocialInteraction` (the partner's `SocialInteractionB`) calls it only once, before its `Sleep(0)` wait for the starter.
+- EA has one doorway test, `Route.IsOkToIdleAtCurrentLocation` (`InDoorWay`). Only `SetupTwoPersonSocial` uses it, once (§7e).
+
+**Trigger: the failed plan, not the start.**
+- I chose the alternative trigger. A plan that fails `FailedBecauseDestinationPortalLocked` with no door locked during it (`RclNoDoorLock`) marks the Sims within 0.5 m of a lane end of the doors nearest its start and goal (`RclNearestPortal`, standwaitlane's door test). Sims routing through are not marked (`SwnWalking`).
+- The marked Sim acts at its next `Sim.LoopIdle` on its own task (`LoopIdleHook`, before the idle). That is the safe point.
+- Why this trigger and not "every stationary start on a lane end":
+  - Cheaper. Nothing runs until such a plan fails, which is rare. A start test would scan the lot's portals at every `LoopIdle`, and several wait loops call that every tick.
+  - More robust. A Sim idling in a doorway nobody needs is left alone (immersion). The mark names the blocked Sim, so a social partner waiting for exactly that Sim can step for it.
+- Hooks: two existing ones, `RouteFailLog.RflPlan` (every plan) and the single `Sim.LoopIdle` swap. Each gets one static test, `sLinOn`, read once from `ApplyTuned` at load. Off at load, nothing runs. On at load and switched off later (an A/B arm), it runs in compare mode: "would step" is counted and nobody moves.
+
+**The step (`LaneIdle.cs`, rules `LaneIdleCore.cs`).**
+- The marked Sim walks to a candidate spot:
+  - on rings of 0.6, 0.8 and 0.95 m, the direction away from the lane end first, then 45-degree turns;
+  - in its own lot and room (`World.GetLotLocation`);
+  - at least 0.75 m from every lane end of the lot's portals on that floor (petrelax's `PrxLaneEnds`);
+  - with no other Sim within 0.5 m, no crib within 1 m (`SwfCribNear`), and routable.
+- The plan is `PlanToPoint` with EA's push options (`SetValidRooms` of its room, `DoRouteFail` off), at most 4 plans. A planned walk longer than 1.0 m is refused. Then `Sim.DoRoute`.
+- The interaction goes on and nothing is cancelled. The Sim never teleports, never goes through the door, never ends on a Sim or in a crib.
+- EA's own helpers: `Route.PlanToPoint` / `SetValidRooms` / `Sim.DoRoute` are the parts of the game's push plan. `Sim.Wander` (EA's social bump, 0.35-0.5 m) picks a random point and cannot keep lane ends or cribs out.
+- Not moved:
+  - a mark older than 3 sim-min, or a Sim already 0.5 m off the marked end;
+  - a routing Sim;
+  - the Sim of a privacy situation (`SwnInPrivacy`);
+  - household and selected Sims while `laneidlenudgehh` is off;
+  - a Sim synced (`SynchronizationLevel` Started..Completed) to anyone but the blocked Sim. This leaves jig and social placements and TeachToWalk's adult alone;
+  - a Sim not in `StandingPosture`;
+  - a Sim that stepped in the last 5 sim-min.
+- Player's orders: the step is taken only if it is under 0.5 m and in the same room (0.45 m ring, planned walk < 0.5 m). I chose that over excluding orders: the order is not redirected, only shifted in place.
+- Reported, not moved: a Sim bound to an object slot (mirror, sink, tub, a bed slot) or waiting in a loop with no `LoopIdle` (`ReceiveSocialInteraction`'s wait) never reaches the safe point. When the same Sim is marked again 2 sim-min after the first mark, one `laneidlenudge: no idle point: <Sim> (<interaction>) ...` line is written (6963).
+- Counters 6958 marked, 6959 stepped off, 6960 would (compare mode), 6961 kept by a rule (the line names it), 6962 no spot or walk stopped, 6963 no idle point, 6964 exempt (household), 6965 errors (`fixes-6958`). Lines are capped (20 a minute, 300 a session). `LaneIdleCheck run|result`.
+- Relation to the older rules:
+  - It complements standwaitlane: standwaitlane still names and pushes holders, and the push is still refused by busy Sims.
+  - It does not replace §7d's clip of the waiter.
+  - readlane (§22.8) is the special case of this rule for the story's parent. It stays on its branch, and the two do not stack on one Sim (each steps it off once; the second finds it off the end).
+
+**Pre-mortem.**
+- The holder stands in a 1-tile hall or bathroom. No candidate clears 0.75 m, so it is `kept, no free spot` (6962) and EA's wait goes on. standwaitlaneclip may still clip the waiter.
+- The holder idles on the lane end again (EA's next walk ends there). The 5 sim-min cooldown stops back and forth, and a later failure marks it again.
+- A social partner (`SocialInteractionB`) steps while its starter is already walking to a ring round its old spot. This only happens when the starter is the blocked Sim, whose plan was failing anyway, and its next replan aims at the new spot. A partner synced to a third Sim is never moved.
+- The step itself happens inside `LoopIdle`, so the frame depth grows by `DoRoute`. readlane does the same at the same point (LoopIdleHook keeps the chain to two frames). The walk is not caught, so a reset unwinds the Sim.
+- A mark taken while the holder walks by is not possible (`SwnWalking`). A mark on a Sim that later leaves is dropped by the off-end test.
+- A Sim on a lane end of a door that is not the one in the failed plan (third door) is not marked. Only the start's and goal's doors are read (§7d's lesson).
+- Pets: only a `StandingPosture` Sim steps. Pets whose standing posture is another class are kept (`not standing`).
+
+**Static review (2026-12-11).**
+- Gating: the switches are read at load (`sLinOn`) and again at the step (`laneidlenudge`, `laneidlenudgehh`).
+- Loops: candidate loop bounded (24 candidates, 4 plans), lane loop bounded (4 lanes x 2 ends), mark table capped at 64, step table at 256.
+- Order: null and `HasBeenDestroyed` checks come before use. The task check (`Simulator.CurrentTask`) comes before consuming the mark, so a sync partner's `LoopIdle` call on another task leaves it for the Sim's own.
+- `ResetException` is rethrown. No tuning value is changed and no EA method is replaced.
+- Household: `IsPlayerSim` (household or selected) needs `laneidlenudgehh`.
+- Player locks: the step stays in its room, so it never passes a door. A plan with a door locked during it (`LockedDoorsDuringPlan`) never marks anyone.
+
+**Checks (no game).**
+- `node tools/selftest/laneidle/run.ts`: decide, spot, walk and ring checks, with 18 hand mutants (each guard dropped or loosened), all caught.
+- In game: `LaneIdleCheck run`.
+- Repro `laneidle-force`: readlane-force's staging, the parent in `Bed_ReadToSleep` on the bedroom door's lane end while the child walks to the bed. Arms: off, then `laneidlenudge` + hh. The package is built `--on kLaneIdleNudge,kLaneIdleNudgeHousehold`.
+- Held jobs: `laneidle1211force` and the Collins IP soak `laneidle1211soak`.
+
 ## 8. Sims share stairs, doors and ladders and walk through each other (`sharelanes`, `laddershare`, `simpass`, `angleentry`; 2026-11-21, `feat/sharelanes-1121`, built, default off; storms s444-s495, see §8.7)
 
 A player's wish: Sims may use the same stairs and doors at the same time in both directions and enter stairs and

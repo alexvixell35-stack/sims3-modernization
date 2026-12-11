@@ -987,6 +987,8 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kStandWaitLaneClipHousehold value="False" />
     <kStandWaitLaneSocial value="False" />
     <kStandWaitLaneSocialHousehold value="False" />
+    <kLaneIdleNudge value="False" />
+    <kLaneIdleNudgeHousehold value="False" />
     <kStandWaitDead value="False" />
     <kStandWaitDeadHousehold value="False" />
     <kStandWaitDeadCycles value="2" />
