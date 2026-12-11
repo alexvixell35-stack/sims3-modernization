@@ -58,6 +58,25 @@ static class NpcLoopExitTest
         Check(NpcLoopExitCore.KeepToken("a", "b", 0, 12) && !NpcLoopExitCore.KeepToken("a", "a", 0, 12), "keep changes only");
         Check(!NpcLoopExitCore.KeepToken("a", "b", 12, 12) && !NpcLoopExitCore.KeepToken("a", null, 0, 12), "cap, null");
 
+        // npcstallendlog late follow (docs/719 §10): the phase of EA's Run after the loop, the late verdict.
+        // Hand mutants (each makes at least one line below FAIL): WorkOutPhase `switches > 0` -> `switches >= 0` (the entry
+        // reads as the exit request); WorkOutPhase without the `started` test; InstrumentPhase `stopPending ? "play" : "start"`
+        // swapped; InstrumentPhase `listeners > 0` -> `>= 0`; LateVerdict `<` -> `<=` (the cap minute still waits);
+        // LateVerdict without the `!sameHead` test.
+        Check(NpcLoopExitCore.WorkOutPhase(false, false, 0, false) == "pre", "work out: before StandardEntry (line, route)");
+        Check(NpcLoopExitCore.WorkOutPhase(true, false, 0, false) == "enter", "work out: entered, clock not started, no switch");
+        Check(NpcLoopExitCore.WorkOutPhase(true, true, 0, false) == "loop" && NpcLoopExitCore.WorkOutPhase(true, true, 18, false) == "loop", "work out: loop");
+        Check(NpcLoopExitCore.WorkOutPhase(true, false, 18, false) == "exitanim", "work out: clock back to 0 after switches = the exit request");
+        Check(NpcLoopExitCore.WorkOutPhase(true, false, 18, true) == "exiting" && NpcLoopExitCore.WorkOutPhase(true, true, 1, true) == "exiting", "work out: StandardExit called");
+        Check(NpcLoopExitCore.InstrumentPhase(true, true, 0) == "play" && NpcLoopExitCore.InstrumentPhase(true, true, 3) == "play", "instrument: playing");
+        Check(NpcLoopExitCore.InstrumentPhase(true, false, 0) == "start", "instrument: before StartPlaying");
+        Check(NpcLoopExitCore.InstrumentPhase(false, true, 2) == "stopwait", "instrument: inside StopPlaying (RemoveJammer)");
+        Check(NpcLoopExitCore.InstrumentPhase(false, false, 2) == "watcherwait", "instrument: waiting for the watchers");
+        Check(NpcLoopExitCore.InstrumentPhase(false, false, 0) == "idle", "instrument: no listeners left");
+        Check(NpcLoopExitCore.LateVerdict(false, 11, 1440) == NpcLoopExitCore.kLateLeft && NpcLoopExitCore.LateVerdict(false, 2000, 1440) == NpcLoopExitCore.kLateLeft, "late: head changed");
+        Check(NpcLoopExitCore.LateVerdict(true, 1439.9, 1440) == NpcLoopExitCore.kLateWait, "late: same head under the cap");
+        Check(NpcLoopExitCore.LateVerdict(true, 1440, 1440) == NpcLoopExitCore.kLateStill, "late: same head at the cap");
+
         // posturecastguard
         Check(NpcLoopExitCore.SeatCase(true, false), "sitting, not a SittingPosture (pool bar): the cast would be null");
         Check(!NpcLoopExitCore.SeatCase(true, true), "chair: EA");

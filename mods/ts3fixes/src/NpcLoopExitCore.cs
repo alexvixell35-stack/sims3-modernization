@@ -89,5 +89,38 @@ namespace Ts3Fixes
         {
             return kept < cap && now != null && now != last;
         }
+
+        // ---- npcstallendlog late follow (docs/719 §10): where EA's Run is after the loop, and when the instance leaves ----
+        // AthleticGameObject.WorkOut.Run: StandardEntry, outfit wait, enter state, mWorkoutStartTime set, DoLoop,
+        // WorkoutFinished (mWorkoutStartTime back to 0), Target.RequestWorkOutExit (a yielding state request with no exit
+        // test), StandardExit. mAnimLoopCounter counts WorkOutLoop's animation switches, so "entered, not started, switched
+        // at least once" is the exit request and not the entry.
+        internal static string WorkOutPhase(bool entered, bool started, int switches, bool exitCalled)
+        {
+            if (exitCalled) return "exiting";
+            if (!entered) return "pre";
+            if (started) return "loop";
+            return switches > 0 ? "exitanim" : "enter";
+        }
+
+        // PlayInstrument.DoPlayInstrument: mPlaying = true, StartPlaying (mStopShouldBeCalled = true; a jam's AddJammer wait),
+        // DoPlayLoop, mPlaying = false, StopPlaying (a jam's JamController.RemoveJammer waits, then mStopShouldBeCalled = false),
+        // PerformanceFinishedEvent, then the wait for the watchers (while the event still has listeners, up to
+        // LongestWatcherWaitTimeMinutes), FinishPlayingAndExitStateMachine. None of the steps after the loop tests an exit reason.
+        internal static string InstrumentPhase(bool playing, bool stopPending, int listeners)
+        {
+            if (playing) return stopPending ? "play" : "start";
+            if (stopPending) return "stopwait";
+            return listeners > 0 ? "watcherwait" : "idle";
+        }
+
+        // After the 10 sim-minute verdict the record is followed until the instance leaves the head or the cap (the
+        // watchdog's sim-day) is reached.
+        internal const int kLateWait = 0, kLateLeft = 1, kLateStill = 2;
+        internal static int LateVerdict(bool sameHead, double minutes, double capMinutes)
+        {
+            if (!sameHead) return kLateLeft;
+            return minutes < capMinutes ? kLateWait : kLateStill;
+        }
     }
 }

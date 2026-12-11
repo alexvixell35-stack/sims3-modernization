@@ -192,3 +192,100 @@ Pass for npcloopexit:
 Fix-ledger row (the file is not on this branch's base; add it at the merge):
 `{"at":"2026-12-11","branch":"post/npcloopexit-1209","kind":"diag","scope":"npcstallendlog","note":"docs/719 §9:
 npcstallend cancel step log (log only, default off); soak pair nle1211off/on also proves npcloopexit"}`.
+
+## 10. "Cancel did not take" is a late exit (census 2026-12-11; late follow built, log only, NOT RUN)
+
+**Finding.** npcstallend's cancel takes. The 716 "did not take" lines mean the cancelled instance was still the head at the
+next pass, 10 sim-minutes later, not that it stayed for good.
+
+**Evidence** [measured, 527 distinct run logs with npcstallend lines, 11-15..12-11; tick stamps of other log lines, 37.5
+ticks a sim-minute]. Each "ended" line was split by whether a "did not take" line followed for the same Sim and kind.
+
+| Kind | Cancels | Not taken at 10 min | Later log activity, not taken / took | A new 3 h stall later, not taken / took |
+|---|---|---|---|---|
+| WorkOut Strength | 2,002 | 339 (17%) | 77% / 80% | 23% / 22% |
+| WorkOut Cardio | 1,469 | 11 (0.7%) | 64% / 77% | 11% / 22% |
+| Jam (guitar, piano, drums, bass) | 775 | 372 (48%) | 75% / 84% | 36% / 38% |
+| Chess, computer | 1,163 | 24 (2%) | 70% / 72% | - |
+
+- "Later log activity" is any later line naming the Sim (route plans, job yields). The earlier "about half show no later
+  activity" matches the base rate: a fifth to a quarter of the Sims whose cancel took also never appear again.
+- A new stall can only be logged for a new head instance, so the old one ended. For Jam the tenth percentile of that gap
+  is 7.5 sim-h (took: 7.7), far under the watchdog's sim-day, so the watchdog reset is not what freed them.
+- The two populations differ only in the 10-minute check. Jam is a little slower (active again within 4 sim-h: 24% / 36%).
+
+**Why the exit is late** [verified, decompiled]. `CancelNthInteraction` adds `CanceledByScript`; `DoLoop(ExitReason.Default)`
+leaves at the next tick. The steps EA runs after the loop test no exit reason:
+
+- **WorkOut Strength.** `WorkOut.Run` calls `Target.RequestWorkOutExit(mCurrentStateMachine)` before `StandardExit`.
+  `WorkoutBench.RequestWorkOutExit` is `smc.RequestState("x", "ExitRight" / "ExitLeft")`: a yielding request with no
+  `kInterrupt` / `kClearQueue`, so it runs behind whatever is queued. `WorkoutBench` is the only object that overrides
+  `SwitchWorkoutAnimation`: `WorkOutLoop` sends a non-yielding `RequestState` (Legs / PecFlys / BenchPress / idle) every
+  `kWorkoutAnimationSwitchTime` (10 sim-min) of the loop. The request's 60 sim-minute timeout is restarted by every
+  subtype-5 driver event (`UpdateTimeoutTime`), so a queue that keeps moving does not time out. Treadmill, TV and stereo queue nothing, which fits Cardio's 0.7%. [inferred] The queued switches are what the exit
+  waits behind; the native queue was not read.
+- **Jam.** `PlayInstrument.DoPlayInstrument` after `DoPlayLoop`: `StopPlaying` -> `JamController.RemoveJammer(actor, true)`
+  sets `PendingExit` and waits `while (state != Exited) Sleep(0)` for `PlayLoopCallBack`, which only the first jammer's
+  state machine drives (event 200, every other one); then `RequestState(yield, "Exit")`. Then, while
+  `PerformanceFinishedEvent` still has listeners, it waits up to `Tuning.LongestWatcherWaitTimeMinutes` (120) for the
+  watchers (`WatchBase.Run` unsubscribes only after its own finish animations and tip). NPC jams on venues have watchers.
+- `RemoveJammer`'s two waits have no bound. bandjam (docs/559 §6, ON) closes the Sweet Move way into that hang. The census
+  shows no sign of a permanent hang, so nothing more is built there.
+
+Not the cause (checked): `CancelInteraction` on the wrong instance (npcstallend passes the head it tracked by reference);
+`IsRunningLocalAutonomy` (not read on the cancel path); `ClearExitReasons` (in `InteractionQueue` only before `Run` and
+before a transition; the Jam and WorkOut loops never call it; `Learn.Run` and `ExitAndTip` put the reasons back);
+`SimQueue.WaitForTurn` (takes the same mask); low-LOD Sims (`DoLoop`'s low-LOD cap only adds another exit).
+
+**npcloopexit.** EA's own 3 h exit adds `ExitReason.Finished` inside the same `DoLoop`, so the loop ends through the same
+steps. npcloopexit covers these stalls as it covers the others, and its exits will show the same tail. No EA change is
+needed to make the cancel take, and none is built. A Jam whose jammer waits in `JamController.AddJammer`
+(`ReadyToPlay`, before `DoLoop`) never reaches `UpdateLoop`: the phase below tells whether such stalls exist (`play jam
+ReadyToPlay`), and those would stay npcstallend's.
+
+**Late follow** (`NpcStallEndLog.cs`, switch `npcstallendlog`, log only; rules `NpcLoopExitCore.WorkOutPhase /
+InstrumentPhase / LateVerdict`).
+
+- Every state and minute token carries a phase read from the instance (reflection, read only):
+  WorkOut `pre` / `enter` / `loop` / `exitanim` (clock back to 0 after at least one switch: inside `RequestWorkOutExit`) /
+  `exiting`; instrument `start` / `play` / `stopwait` (inside `StopPlaying`) / `watcherwait` (+ `listeners N`) / `idle`,
+  plus `jam <state> of <jammers>` while the instrument has a controller.
+- A record still the head at 10 sim-minutes writes its line as before (the verdict text no longer says the code does not
+  test the exit reason) and is then checked once a sim-minute until the instance leaves the head or 1,440 sim-minutes pass.
+  One more line: `npcstallendlog: <Sim> <kind>: late: left the head at minute N, now <head>; phases m12 exitanim, ...` or
+  `late: still the head at minute 1440, exit 0x..., phase ...`.
+
+| Counter | Meaning |
+|---|---|
+| 6944 | late follow-ups opened |
+| 6945 | left the head late |
+| 6946 | still the head at the cap |
+| 6947 | ended otherwise (Sim gone, dropped) |
+
+**Pre-mortem.**
+- **A private field is renamed or missing in some build.** The lookup returns null: the phase reads `pre` / `idle` or is
+  left out; the minute and the head still tell when the instance left.
+- **Late records fill the 32 open slots.** The oldest is ended "dropped" (6947), as before; a new cancel is never refused.
+- **The alarm runs for a sim-day.** One pass a sim-minute over at most 32 records, a few field reads each.
+- **The run ends before the instance leaves.** No late line; 6944 minus 6945 / 6946 / 6947 is the number still open.
+- **A read changes the game.** No writes, pushes or moves; `GetJammerInfo` and the delegate's invocation list are reads.
+- **npcstallend's own "did not take" line and counter 4104 stay** (shipped text); read them as "not gone at 10 minutes".
+
+**Static review.**
+- No new switch, hook or swap: the code runs only inside the existing `npcstallendlog` paths.
+- Weak references only; a collected instance reads as "left the head".
+- Errors are caught per record (6940), `ResetException` rethrown.
+- Selftest `tools/selftest/npcloopexit`: 13 new checks. 6 hand mutants, each killed:
+  - WorkOutPhase `switches > 0` -> `>= 0`;
+  - WorkOutPhase without the `started` test;
+  - InstrumentPhase `"play"` / `"start"` swapped;
+  - InstrumentPhase `listeners > 0` -> `>= 0`;
+  - LateVerdict `<` -> `<=`;
+  - LateVerdict without the head test.
+
+**Soak (held, not run).** `spool-hold/stc1211.job.json`: Isla Paradiso, 60 min, the nle1211 format, package
+`pkg/stallcancel-1211/ts3fixes-on-stallendlog-stc1211.package` (`--on kNpcStallEndLog`; npcstallend ON as shipped,
+npcloopexit off, so the most cancels). Read: `late:` lines per kind with the minute and phases; 6944-6947; 6940 = 0.
+Expected if this section is right: Strength `exitanim` then left; Jam `stopwait` / `watcherwait listeners N` then left
+within 120 sim-min; 6946 = 0.
+
