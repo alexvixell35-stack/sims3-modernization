@@ -109,6 +109,12 @@ static class IntoLotCacheTest
         Check(!IntoLotCacheCore.Erased(false, true, true, false), "a decided spot is no erase");
         Check(IntoLotCacheCore.Retry(true, true, true, 10, 50), "clock went back: retry");
         Check(!IntoLotCacheCore.Retry(true, false, true, 500, 0), "EA decided again already");
+        Check(!IntoLotCacheCore.Retry(false, true, true, 500, 0), "a lot this fix did not see erased stays EA's");
+        Check(!IntoLotCacheCore.Retry(true, true, false, 500, 0), "a lot with a point is not re-opened");
+        Check(!IntoLotCacheCore.Retry(true, true, true, 59, 0), "inside the wait");
+        Check(!IntoLotCacheCore.FrontDoorStale(true, false, 7, 7, 3, 3), "the same doors stored again");
+        Check(IntoLotCacheCore.FrontDoorStale(true, false, 7, 7, 3, 4), "override door changed");
+        Check(!IntoLotCacheCore.FrontDoorStale(false, false, 7, 8, 0, 0), "nothing decided, nothing stale");
 
         // the player's household lot without intolotcachehh keeps EA's state
         Model h = new Model(Policy.Fix); h.L.HhLot = true;
