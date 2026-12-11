@@ -72,6 +72,20 @@ static class TendSkipTest
         for (ulong s = 1; s <= TendSkipCore.kMaxRecs + 5; s++) b.Failed(s, 3, 4);
         Check(b.Count <= TendSkipCore.kMaxRecs, "bounded table");
 
+        // review 12-11 M4: the run key is a serial per instance (identity), never shared by two instances
+        TendSkipCore k = new TendSkipCore();
+        object i1 = new object(), i2 = new object();
+        int r1 = k.RunOf(5, i1);
+        Check(r1 != 0 && k.RunOf(5, i1) == r1, "same instance: same run");
+        int r2 = k.RunOf(5, i2);
+        Check(r2 != 0 && r2 != r1, "another instance of the same Sim: another run");
+        Check(k.RunOf(5, i1) != r1, "back to the first instance: a new run (the record of the old one is gone anyway)");
+        Check(k.RunOf(6, i2) != k.RunOf(5, i2), "runs are per Sim");
+        Check(k.RunOf(0, i1) == 0 && k.RunOf(5, null) == 0, "no Sim or no instance: no run");
+        k.Failed(5, k.RunOf(5, i2), 77);
+        Check(k.Skip(5, k.RunOf(5, i2), 77) && !k.Skip(5, k.RunOf(5, new object()), 77), "a new instance never inherits the failed targets");
+        GC.KeepAlive(i1); GC.KeepAlive(i2);
+
         if (sFails > 0) { Console.WriteLine("tendskip selftest: " + sFails + " FAIL"); Environment.Exit(1); }
         Console.WriteLine("tendskip selftest: ok");
     }

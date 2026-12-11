@@ -24,7 +24,28 @@ namespace Ts3Fixes
         readonly Dictionary<ulong, Rec> mRecs = new Dictionary<ulong, Rec>();
 
         public int Count { get { return mRecs.Count; } }
-        public void Clear() { mRecs.Clear(); }
+        public void Clear() { mRecs.Clear(); mRuns.Clear(); }
+
+        // The run key of an instance: a serial per live instance, held by a weak reference and compared by identity. Not
+        // the instance's hash code: on this Mono that is its address, and a later instance of the same Sim allocated in the
+        // freed slot would read as the same run (review 12-11 M4). 0 = no instance. A full table is dropped (every
+        // run then reads as new: memos forgotten, never a wrong skip).
+        sealed class RunRef { public System.WeakReference Inst; public int Serial; }
+        readonly Dictionary<ulong, RunRef> mRuns = new Dictionary<ulong, RunRef>();
+        int mNextRun;
+        public int RunOf(ulong sim, object inst)
+        {
+            if (sim == 0 || inst == null) return 0;
+            RunRef r;
+            if (mRuns.TryGetValue(sim, out r) && object.ReferenceEquals(r.Inst.Target, inst)) return r.Serial;
+            if (mRuns.Count >= kMaxRecs && !mRuns.ContainsKey(sim)) mRuns.Clear();
+            if (++mNextRun <= 0) mNextRun = 1;
+            r = new RunRef();
+            r.Inst = new System.WeakReference(inst);
+            r.Serial = mNextRun;
+            mRuns[sim] = r;
+            return r.Serial;
+        }
 
         static int IndexOf(Rec r, ulong obj)
         {

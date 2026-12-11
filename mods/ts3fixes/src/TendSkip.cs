@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Runtime.CompilerServices;
 using Sims3.Gameplay.Abstracts;
 using Sims3.Gameplay.Actors;
 using Sims3.Gameplay.Core;
@@ -77,7 +76,7 @@ namespace Ts3Fixes
         {
             if (sim == null || sim.HasBeenDestroyed) return 0;
             InteractionInstance ia = sim.CurrentInteraction;
-            return ia is Plant.ITendGarden ? RuntimeHelpers.GetHashCode(ia) : 0;
+            return ia is Plant.ITendGarden ? sTs.RunOf(sim.ObjectId.Value, ia) : 0;  // a serial per instance, not its hash code
         }
 
         static void TsLine(string s)
