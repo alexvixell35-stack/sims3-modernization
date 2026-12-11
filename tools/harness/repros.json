@@ -185780,7 +185780,8 @@
         },
         "waitS": 1,
         "note": "arm off: strandrefail off (counts would); watchdogidle and unseenfbstuck off in every arm so no other fix moves him; unseenfbghost off in arms off and on: with ghost on the cut recovery needs ts3native's flood colours to prove start and goal one component (UfCutProof), which a boxed start may never prove, so the plain unseen teleport (unseenfbteleport, default on) is the recovery these two arms test",
-        "show": "slot"
+        "show": "slot",
+        "max": 6000
       },
       {
         "cmd": "place_sim",
@@ -185945,7 +185946,8 @@
         },
         "waitS": 1,
         "note": "arm off: slot8840 noted, slot8841 strand verdicts, slot8842 would (switch off)",
-        "show": "slot"
+        "show": "slot",
+        "max": 6000
       },
       {
         "cmd": "patches",
@@ -185955,7 +185957,8 @@
         },
         "waitS": 1,
         "note": "arm on: strandrefail on (the off arm's verdict ended its streak: a new one needs 3 new failures)",
-        "show": "slot"
+        "show": "slot",
+        "max": 6000
       },
       {
         "cmd": "go_at",
@@ -186024,7 +186027,8 @@
         },
         "waitS": 1,
         "note": "arm on: slot8841 rose, slot8843 recovered (slot8844 refused)",
-        "show": "slot"
+        "show": "slot",
+        "max": 6000
       },
       {
         "cmd": "patches",
@@ -186034,7 +186038,8 @@
         },
         "waitS": 1,
         "note": "arm on-ghost (shipped unseen defaults): ghost on, the recovery is UfCutRecover's G3 path with its proofs; information only",
-        "show": "slot"
+        "show": "slot",
+        "max": 6000
       },
       {
         "cmd": "cancel_interactions",
@@ -186152,7 +186157,8 @@
         },
         "waitS": 1,
         "note": "arm on-ghost: slot8843 or slot8844 rose once more",
-        "show": "slot"
+        "show": "slot",
+        "max": 6000
       },
       {
         "cmd": "patches",
@@ -186162,7 +186168,8 @@
         },
         "waitS": 1,
         "note": "arm on-seen: strandrefail on, the boxed townie kept on screen (seen arm, StrandRefail.cs SrfSeenPlan): his plans count with why 4/5/6 (never 0), the verdict arms EA's own stuck check or, on this world lot, names EA's early return; nothing moves him",
-        "show": "slot"
+        "show": "slot",
+        "max": 6000
       },
       {
         "cmd": "cancel_interactions",
@@ -186294,7 +186301,8 @@
         },
         "waitS": 1,
         "note": "arm on-seen: slot6027 seen strand verdicts >= 1, slot6029 armed or slot6031 not armed (East Tradewinds Shipping Co. is a world lot: EA's check plans there only for selectable Sims), slot6034 errors 0",
-        "show": "slot"
+        "show": "slot",
+        "max": 6000
       }
     ],
     "cleanup": [
