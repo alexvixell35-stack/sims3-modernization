@@ -259,6 +259,7 @@ namespace Ts3Fixes
         {
             public ListenerAction FeedbackHook(Event e)
             {
+                WdCalled(this, e);  // wishdispatchshadow (WishDispatch.cs): shared hook, one patch per method; off: one switch read
                 try { return FeedbackOrig(e); }
                 catch (ResetException) { throw; }
                 catch (Exception)

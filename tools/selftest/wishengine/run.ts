@@ -11,5 +11,6 @@ mkdirSync(out, { recursive: true });
 const exe = join(out, 'wishengine-test.exe');
 const src = (name: string) => join(ROOT, 'mods', 'ts3fixes', 'src', name);
 execFileSync(CSC, ['/nologo', '/optimize+', '/platform:x86', '/langversion:5', `/out:${exe}`,
-  join(import.meta.dirname, 'WishEngineTest.cs'), src('WishEngineCore.cs')], { stdio: 'inherit' });
+  join(import.meta.dirname, 'WishEngineTest.cs'), src('WishEngineCore.cs'),
+  join(import.meta.dirname, 'WishDispatchTest.cs'), src('WishDispatchCore.cs')], { stdio: 'inherit' });
 execFileSync(exe, [], { stdio: 'inherit' });

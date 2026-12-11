@@ -176,3 +176,7 @@
 #   lanewaitspothh
 # cartrip (docs/693), default off at the 2026-12-03 import, not proven: placement proven in game (SV, BP), no CPU gain (docs/693 §5):
 #   cartrip cartriplog
+# wishdispatchshadow (docs/924 §5.13, M1 shadow): diagnostics only (compares and counts, changes nothing), default off:
+#   wishdispatchshadow
+# docs/924 wish engine switches: household (hh), default off, not proven (their repros have no accepted off/on verdict yet):
+#   wishweightscalehh wishtraitgatehh wishskillfloorhh wishrepeatcounthh wishlifetimehh wishunseencopyhh wishtraitexcludehh wishstalebranchhh wishpanelfillhh wishretirehh

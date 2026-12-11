@@ -124,6 +124,8 @@ static class WishEngineTest
         Check(WishEngineCore.IsTraitRootName("Have Nurturing Trait") && WishEngineCore.IsTraitRootName("Have Disciplined Trait (EP1)"), "trait root names");
         Check(!WishEngineCore.IsTraitRootName("Have Trait") && !WishEngineCore.IsTraitRootName("Have no job") && !WishEngineCore.IsTraitRootName(null), "not trait roots");
 
+        WishDispatchTest.Run(Check);  // wishdispatchshadow (docs/924 §5.13)
+
         Console.WriteLine("wishengine selftest: " + (sRun - sFail) + "/" + sRun + " passed");
         return sFail == 0 ? 0 : 1;
     }

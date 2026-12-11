@@ -135,6 +135,7 @@ namespace Ts3Fixes
             ApplyListenerFixes();
             ApplyEventCost();  // docs/545 ยง5 diagnostics, switch eventcost off
             ApplyWishListenerFixes();
+            ApplyWishDispatch();      // docs/924 5.13 (WishDispatch.cs), M1 shadow, switch wishdispatchshadow off
             ApplyWishWeightScale();   // docs/924 ยง5.1 (WishEngine.cs)
             ApplyBuyCellRecycle();
             ApplyMoodPending();
@@ -2633,6 +2634,7 @@ namespace Ts3Fixes
                 case "wishfeedbackkeep": return Instantiator.kWishFeedbackKeep;  // docs/623 ยง2 (Wishes86.cs), EA bug fix, off
                 case "wishweightscalehh": return Instantiator.kWishWeightScaleHh;  // docs/924 ยง5.1 (WishEngine.cs), EA bug fix, household, off
                 case "wishtraitgatehh": return Instantiator.kWishTraitGateHh;  // docs/924 ง5.4 (WishEngine.cs), EA bug fix, household, off
+                case "wishdispatchshadow": return Instantiator.kWishDispatchShadow;  // docs/924 5.13 (WishDispatch.cs), M1 shadow: compare and count only, off
                 case "wishskillfloorhh": return Instantiator.kWishSkillFloorHh;  // docs/924 ง5.12 (WishEngine.cs), EA bug fix, household, off
                 case "wishrepeatcounthh": return Instantiator.kWishRepeatCountHh;  // docs/924 ง5.11 (WishEngine.cs WeResetHook), household, off
                 case "wishlifetimehh": return Instantiator.kWishLifetimeHh;  // docs/924 ง5.10 (WishEngine.cs WeAdvHook), household, off
