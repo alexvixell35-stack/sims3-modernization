@@ -185807,10 +185807,11 @@
           "tries": 200,
           "rings": 60,
           "pocket": 3,
-          "hold": 8
+          "hold": 2,
+          "face": "alt"
         },
         "timeoutS": 60,
-        "note": "TEST-ONLY: 16 EA counters on the lot grid round an open tile, square to it (corners too), the game judges the centre unroutable, he stands there, and setup gate: his own plans 12 m out along each lot axis all fail (sealed true; s2840: the old ring leaked and he walked 13.5 m); held 2 polls in a row (re-stranded otherwise) Deferred check (strandr1210b: 97 of 97 rings read still_safe in one call, the next repro's call sealed at once): a ring not sealed at once stays up and is judged on the next poll, after game frames; up to 60 rings. pocket 3 (strandr1210c VOID): 16 counters round a 3x3 open square; in the old 1 m pocket a sealed ring let the off arm's 4 Go Here orders move him 2.6 m (sim_where max 1) and the next repro's 60 rings all read still_safe ([inferred] a 1 m pocket is no legal standing spot once the counters are in, so the planner starts from the nearest free point, outside the ring). hold 8 (strandr1210d: the load's first box sealed after 44 s, the next sequences read still_safe on 57 rings at one poll each): a ring is judged on 8 polls before the next is placed; 240 s.",
+        "note": "TEST-ONLY: 16 EA counters on the lot grid round an open tile, square to it (corners too), the game judges the centre unroutable, he stands there, and setup gate: his own plans 12 m out along each lot axis all fail (sealed true; s2840: the old ring leaked and he walked 13.5 m); held 2 polls in a row (re-stranded otherwise) Deferred check (strandr1210b: 97 of 97 rings read still_safe in one call, the next repro's call sealed at once): a ring not sealed at once stays up and is judged on the next poll, after game frames; up to 60 rings. pocket 3 (strandr1210c VOID): 16 counters round a 3x3 open square; in the old 1 m pocket a sealed ring let the off arm's 4 Go Here orders move him 2.6 m (sim_where max 1) and the next repro's 60 rings all read still_safe ([inferred] a 1 m pocket is no legal standing spot once the counters are in, so the planner starts from the nearest free point, outside the ring). hold 8 (strandr1210d: the load's first box sealed after 44 s, the next sequences read still_safe on 57 rings at one poll each): a ring is judged on 8 polls before the next is placed; 240 s. face alt, hold 2, site rules (strandr1211 / rmpuddle1211 HOLLOW: 19 of 19 rings still_safe with live_first 0/16 at hold 8, 240 s; about 1 ring in 70 sealed over strandr1210b-e and s2873): strand_box now takes only a flat site with an open 1-tile margin round the ring, 3 tiles inside every lot edge, and alternates the counters' facing (odd rings backs to the pocket, [inferred] a counter's routing footprint is the back of its tile, so fronts in leave a gap at each corner); the answer names the sealed ring's face, and the refusals carry still_safe_out and safe_leak (EA's own check replayed: where its path leaves the ring). hold 2: the deferral stays (one poll after frames), the rings per second go up 4x; 300 s.",
         "until": {
           "cmd": "strand_box",
           "args": {
@@ -185820,7 +185821,8 @@
             "rings": 60,
             "poll": true,
             "pocket": 3,
-            "hold": 8
+            "hold": 2,
+            "face": "alt"
           },
           "all": [
             {
@@ -185829,7 +185831,7 @@
             }
           ],
           "everyS": 1,
-          "maxS": 240,
+          "maxS": 300,
           "hollow": "no sealed strand box on the lot in 60 rings (strand_box poll answer names the refusals and live_first)"
         },
         "max": 700
@@ -189591,10 +189593,11 @@
           "tries": 200,
           "rings": 60,
           "pocket": 3,
-          "hold": 8
+          "hold": 2,
+          "face": "alt"
         },
         "timeoutS": 60,
-        "note": "TEST-ONLY: 16 EA counters round him: no puddle outside the ring can be reached; a ring not sealed at once is judged on the next poll (strandr1210b) pocket 3 (strandr1210c VOID): 16 counters round a 3x3 open square; in the old 1 m pocket a sealed ring let the off arm's 4 Go Here orders move him 2.6 m (sim_where max 1) and the next repro's 60 rings all read still_safe ([inferred] a 1 m pocket is no legal standing spot once the counters are in, so the planner starts from the nearest free point, outside the ring). hold 8 (strandr1210d: the load's first box sealed after 44 s, the next sequences read still_safe on 57 rings at one poll each): a ring is judged on 8 polls before the next is placed; 240 s.",
+        "note": "TEST-ONLY: 16 EA counters round him: no puddle outside the ring can be reached; a ring not sealed at once is judged on the next poll (strandr1210b) pocket 3 (strandr1210c VOID): 16 counters round a 3x3 open square; in the old 1 m pocket a sealed ring let the off arm's 4 Go Here orders move him 2.6 m (sim_where max 1) and the next repro's 60 rings all read still_safe ([inferred] a 1 m pocket is no legal standing spot once the counters are in, so the planner starts from the nearest free point, outside the ring). hold 8 (strandr1210d: the load's first box sealed after 44 s, the next sequences read still_safe on 57 rings at one poll each): a ring is judged on 8 polls before the next is placed; 240 s. face alt, hold 2, site rules (strandr1211 / rmpuddle1211 HOLLOW: 19 of 19 rings still_safe with live_first 0/16 at hold 8, 240 s; about 1 ring in 70 sealed over strandr1210b-e and s2873): strand_box now takes only a flat site with an open 1-tile margin round the ring, 3 tiles inside every lot edge, and alternates the counters' facing (odd rings backs to the pocket, [inferred] a counter's routing footprint is the back of its tile, so fronts in leave a gap at each corner); the answer names the sealed ring's face, and the refusals carry still_safe_out and safe_leak (EA's own check replayed: where its path leaves the ring). hold 2: the deferral stays (one poll after frames), the rings per second go up 4x; 300 s.",
         "until": {
           "cmd": "strand_box",
           "args": {
@@ -189604,7 +189607,8 @@
             "rings": 60,
             "poll": true,
             "pocket": 3,
-            "hold": 8
+            "hold": 2,
+            "face": "alt"
           },
           "all": [
             {
@@ -189613,7 +189617,7 @@
             }
           ],
           "everyS": 1,
-          "maxS": 240,
+          "maxS": 300,
           "hollow": "no sealed strand box on the lot in 60 rings"
         },
         "max": 700

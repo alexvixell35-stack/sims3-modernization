@@ -597,6 +597,18 @@ namespace Ts3Agent
         // (strandr1210c: in a 1 m pocket a sealed ring still let 4 Go Here orders move him 2.6 m, and 60 rings in a row read
         // still_safe; [inferred] a 1 m pocket is no legal standing spot once the counters are in, so the planner starts from
         // the nearest free point, which can lie outside the ring). A poll must pass the same pocket.
+        // face (in, out or alt; default in): which way the counters face. in = fronts toward the pocket (as before), out = backs
+        // toward the pocket, alt = out on odd rings, in on even ones. strandr1211 / rmpuddle1211: 19 of 19 rings still_safe (and
+        // about 1 sealed ring in 70 over strandr1210b-e, s2873) with live_first 0/16, so every counter tile is blocked and the
+        // game's plan still leaves the pocket. [inferred, not yet run] a counter's routing footprint covers the back of its
+        // tile only (Sims stand at its front): with fronts in, the free front strips of the side counters run into the front
+        // of each corner counter and out past the side counter's end, a gap at all 4 corners; with backs in, the backs form a
+        // closed inner wall. The answer names the face of the sealed ring, refusals count still_safe_out apart, and the first
+        // still_safe ring of a sequence gets safe_leak: EA's own plan (IsPointInLotSafelyRoutable's route and goals) replayed
+        // from the centre, where it first leaves the ring in lot-grid tiles from the centre, its length, paths and path type.
+        // Site (strandr1211): an open 1-tile margin round the ring (every tile routable, on the lot: no wall, door, stair or
+        // object next to a counter), the ring at least 3 tiles inside every lot edge (EA's goals lie on the edges, radius 1-2
+        // m), and flat (each tile's terrain within 0.25 m of the centre's).
         // Townies only: refuses household, selected or unknown-scope Sims and the active household's lot.
         // strand_box_end removes every counter it placed (repro cleanup). v7 found the open-ground strand spot left within 30 s
         // by EA's autonomous Move Away (rc1119 2117 cancel answer), so the 60 sim-minute idle rule never judged him.
@@ -604,6 +616,7 @@ namespace Ts3Agent
         {
             public Vector3 P, Ex, Ez;
             public int R = 1;  // ring distance in tiles from the centre: pocket / 2 + 1
+            public bool Out;   // face out: backs toward the pocket
             public int Polls;  // later calls that judged this ring (hold)
             public List<GameObject> Made = new List<GameObject>();
         }
@@ -611,7 +624,7 @@ namespace Ts3Agent
         {
             public ulong SimId; public SbRing Pending; public int Rings, Samples, LiveFirst = -1, RingTiles = 8;
             public Dictionary<string, int> Refused = new Dictionary<string, int>();
-            public string FirstLeak;
+            public string FirstLeak, SafeLeak;
         }
         static SbState sSb;
         static ulong sSbDoneSim;
@@ -634,6 +647,8 @@ namespace Ts3Agent
             bool poll = a.Bool("poll", false);
             int tries = (int)a.Long("tries", 200), maxRings = (int)a.Long("rings", 60), pocket = (int)a.Long("pocket", 1), hold = Math.Max(1, (int)a.Long("hold", 1));
             if (pocket != 1 && pocket != 3) throw new McpException("strand_box: pocket 1 or 3, not " + pocket);
+            string face = a.Str("face", "in");
+            if (face != "in" && face != "out" && face != "alt") throw new McpException("strand_box: face in, out or alt, not " + face);
             // a new sequence: the step (not a poll), another Sim, or no state; a poll with no sequence is an error
             if (poll && sSbDone != null && sSbDoneSim == s.SimDescription.SimDescriptionId) return sSbDone;
             if (!poll || sSb == null || sSb.SimId != s.SimDescription.SimDescriptionId)
@@ -643,7 +658,7 @@ namespace Ts3Agent
                 if (sSb != null && sSb.Pending != null) SbRemove(sSb.Pending, box);
                 sSb = new SbState();
                 sSb.SimId = s.SimDescription.SimDescriptionId;
-                foreach (string k in new string[] { "short", "still_safe", "leaked", "no_goal" }) sSb.Refused[k] = 0;
+                foreach (string k in new string[] { "short", "still_safe", "still_safe_out", "leaked", "no_goal" }) sSb.Refused[k] = 0;
             }
             SbState st = sSb;
             // the ring left up by the last call, judged now that frames have run
@@ -666,6 +681,7 @@ namespace Ts3Agent
                 SbRing ring = SbPickTile(s, lot, probe, pocket / 2 + 1);
                 if (ring == null) continue;
                 st.Rings++;
+                ring.Out = face == "out" || (face == "alt" && (st.Rings & 1) == 1);
                 List<Vector3> tiles = new List<Vector3>(), faces = new List<Vector3>();
                 int rr = ring.R;
                 for (int dx = -rr; dx <= rr; dx++) for (int dz = -rr; dz <= rr; dz++)
@@ -676,6 +692,7 @@ namespace Ts3Agent
                         tiles.Add(q);
                         // square to the grid, facing the pocket, corners too: no diagonal gap
                         Vector3 f = Math.Abs(dz) == rr ? ring.Ez * (float)(-Math.Sign(dz)) : ring.Ex * (float)(-Math.Sign(dx));
+                        if (ring.Out) f = f * -1f;
                         f.Normalize();
                         faces.Add(f);
                     }
@@ -710,7 +727,7 @@ namespace Ts3Agent
         // a candidate centre on the lot's own tile grid (TileCorner, as build_layout; s2840 snapped to whole world metres, off
         // this lot's grid, and set the corner counters at 45 degrees, so the ring had gaps and Wogan walked 13.5 m out of it):
         // a standing spot the game judges safely routable, with every tile up to r tiles out routable and on the lot (the
-        // pocket and the ring). Null = not this sample.
+        // pocket and the ring), and the site rules above (open margin, 3 tiles from the lot edges, flat). Null = not this sample.
         static SbRing SbPickTile(Sim s, Lot lot, Route probe, int r)
         {
             Vector3 p = lot.GetRandomPosition(true, true, TerrainType.LotTerrain);
@@ -722,14 +739,20 @@ namespace Ts3Agent
             ex.y = 0f; ez.y = 0f;
             p = Plus(Plus(c00, ex, 0.5f), ez, 0.5f);
             p.y = World.GetTerrainHeight(p.x, p.z);
-            if (LotManager.GetLotAtPoint(p) != lot || !probe.IsPointRoutable(p) || !s.IsPointInLotSafelyRoutable(lot, p)) return null;
-            for (int dx = -r; dx <= r; dx++) for (int dz = -r; dz <= r; dz++)
+            if (LotManager.GetLotAtPoint(p) != lot || !probe.IsPointRoutable(p)) return null;
+            // 3 tiles past the ring still on the lot, every way (cheap, before any plan)
+            int e = r + 3;
+            for (int dx = -1; dx <= 1; dx++) for (int dz = -1; dz <= 1; dz++)
+                    if ((dx != 0 || dz != 0) && LotManager.GetLotAtPoint(Plus(Plus(p, ex, e * dx), ez, e * dz)) != lot) return null;
+            // the pocket, the ring and a 1-tile margin: routable, on the lot, flat
+            for (int dx = -r - 1; dx <= r + 1; dx++) for (int dz = -r - 1; dz <= r + 1; dz++)
                 {
                     if (dx == 0 && dz == 0) continue;
                     Vector3 q = Plus(Plus(p, ex, dx), ez, dz);
                     q.y = World.GetTerrainHeight(q.x, q.z);
-                    if (LotManager.GetLotAtPoint(q) != lot || !probe.IsPointRoutable(q)) return null;
+                    if (Math.Abs(q.y - p.y) > 0.25f || LotManager.GetLotAtPoint(q) != lot || !probe.IsPointRoutable(q)) return null;
                 }
+            if (!s.IsPointInLotSafelyRoutable(lot, p)) return null;
             SbRing ring = new SbRing();
             ring.P = p; ring.Ex = ex; ring.Ez = ez; ring.R = r;
             return ring;
@@ -739,7 +762,16 @@ namespace Ts3Agent
         // sealed (counted in st.Refused when count: the final judgment of a ring, not the at-once look at a ring left up).
         static List<object> SbJudge(Sim s, Lot lot, SbRing ring, SbState st, bool count)
         {
-            if (s.IsPointInLotSafelyRoutable(lot, ring.P)) { if (count) st.Refused["still_safe"]++; return null; }
+            if (s.IsPointInLotSafelyRoutable(lot, ring.P))
+            {
+                if (count)
+                {
+                    st.Refused["still_safe"]++;
+                    if (ring.Out) st.Refused["still_safe_out"]++;
+                    if (st.SafeLeak == null) st.SafeLeak = (ring.Out ? "face out, " : "face in, ") + SbSafeLeak(s, lot, ring);
+                }
+                return null;
+            }
             s.InteractionQueue.CancelAllInteractions();
             s.SetPosition(ring.P);
             if (s.Posture != s.Standing) s.Posture = s.Standing;
@@ -769,6 +801,7 @@ namespace Ts3Agent
             r["lot"] = lot.Name;
             r["x"] = Math.Round(ring.P.x, 2); r["y"] = Math.Round(ring.P.y, 2); r["z"] = Math.Round(ring.P.z, 2);
             r["counter"] = counter.CatalogName;
+            r["face"] = ring.Out ? "out" : "in";
             r["ring_tiles"] = ring.Made.Count;  // 8: pocket 1, 16: pocket 3
             r["objects"] = ids;
             r["samples"] = st.Samples;
@@ -808,7 +841,51 @@ namespace Ts3Agent
 
         static string SbRefusedText(SbState st)
         {
-            return RefusedText(st.Refused, st.FirstLeak) + (st.LiveFirst >= 0 ? ", live_first " + st.LiveFirst + "/" + st.RingTiles : "");
+            return RefusedText(st.Refused, st.FirstLeak) + (st.LiveFirst >= 0 ? ", live_first " + st.LiveFirst + "/" + st.RingTiles : "")
+                + (st.SafeLeak != null ? ", safe_leak " + st.SafeLeak : "");
+        }
+
+        // safe_leak: EA's IsPointInLotSafelyRoutable plan replayed from the ring centre (CreateRouteAsAdult, water planning for
+        // humans, the lot's 4 corners and 4 edge midpoints, radius 1 m, 2 m on a houseboat lot) and walked in 0.1 m steps: the
+        // first point past the ring's outer edge in lot-grid tiles from the centre (lx, lz), the last point inside it, the route
+        // length, path count and the first path's type. Diagnosis only (one plan per sequence).
+        static string SbSafeLeak(Sim s, Lot lot, SbRing ring)
+        {
+            try
+            {
+                Route rt = s.SimRoutingComponent.CreateRouteAsAdult();
+                rt.SetOption(Route.RouteOption.EnableWaterPlanning, s.IsHuman);
+                float rad = lot.IsHouseboatLot() ? 2f : 1f;
+                for (int i = 0; i < 4; i++)
+                {
+                    Vector3 c1 = lot.Corners[i], c2 = lot.Corners[(i + 1) % 4];
+                    Sims3.SimIFace.RouteDestinations.RadialRangeDestination d = new Sims3.SimIFace.RouteDestinations.RadialRangeDestination();
+                    d.mCenterPoint = c1; d.mfMinRadius = 0f; d.mfMaxRadius = rad;
+                    rt.AddDestination(d);
+                    d = new Sims3.SimIFace.RouteDestinations.RadialRangeDestination();
+                    d.mCenterPoint = new Vector3((c1.x + c2.x) * 0.5f, (c1.y + c2.y) * 0.5f, (c1.z + c2.z) * 0.5f); d.mfMinRadius = 0f; d.mfMaxRadius = rad;
+                    rt.AddDestination(d);
+                }
+                rt.PlanFromPoint(ring.P);
+                if (!rt.PlanResult.Succeeded()) return "replay " + rt.PlanResult.mType;
+                float len = rt.GetRouteLength(), edge = ring.R + 0.5f;
+                uint paths = rt.GetNumPaths();
+                string head = "len " + Math.Round(len, 1) + " m, paths " + paths + (paths > 0 ? ", first " + rt.GetPathData(0).PathType : "");
+                float inX = 0f, inZ = 0f;
+                for (float dist = 0f; dist <= len; dist += 0.1f)
+                {
+                    Vector3 tan = Vector3.Zero;
+                    int node = 0;
+                    Vector3 q = rt.GetPointAtDistanceOnRoute(dist, ref tan, ref node);
+                    float dx = q.x - ring.P.x, dz = q.z - ring.P.z;
+                    float lx = dx * ring.Ex.x + dz * ring.Ex.z, lz = dx * ring.Ez.x + dz * ring.Ez.z;
+                    if (Math.Max(Math.Abs(lx), Math.Abs(lz)) > edge)
+                        return "out at (" + Math.Round(lx, 2) + "," + Math.Round(lz, 2) + ") after (" + Math.Round(inX, 2) + "," + Math.Round(inZ, 2) + ") " + Math.Round(dist, 1) + " m, " + head;
+                    inX = lx; inZ = lz;
+                }
+                return "never leaves the ring, " + head;
+            }
+            catch (Exception ex) { return "error " + ex.GetType().Name; }
         }
 
         static string RefusedText(Dictionary<string, int> refused, string firstLeak)
