@@ -7,8 +7,12 @@ static void StpPushOverdue() {  // a deferred record of another world (dropped a
     g_disc[(g_discHead + g_discCount) % kDiscCap] = r;
     g_discCount++;
 }
+// This setup's +0x918 is a CRITICAL_SECTION: LockReleaseHook reads the game lock's level at +0x20 and so never clears
+// rgOwnerTid after a sim-thread acquire (a drain); the next START would read M1FrameOpen. The test clears it by hand.
+static void StpDrained() { ts3native_counters.rgOwnerTid = 0; }
 static void StpCollect(u8* out) {  // kH1's job ends and is collected, then the parked or queued kH2
     WaitReady(kH1);
+    StpDrained();
     assert(IcPlanHook(out, kH1) == out);
     WaitReady(kH2);
     assert(IcPlanHook(out, kH2) == out);
@@ -62,11 +66,15 @@ static void TestStartPark(u8* out) {
     g_icSleepMs = 300;  // every call below falls inside kH1's job
     const LONG sw0 = k.swN[SW_DISC];
 
-    // 2. switch off: the START waits for the job at disc, as before
+    // 2. switch off: the START's poll is not left; DiscPoll waits for the job at disc, as before
     JyJob();
     StpPushOverdue();
     g_kdScopeH = kH2, g_kdScope = 2;
-    assert(StpStart(kH2) == 1); assert(g_discCount == 0); assert(k.swN[SW_DISC] == sw0 + 1); assert(g_stpSkips[0] == 0); assert(!g_stpHold);
+    assert(!StpSkip(kH2, DS_START));
+    DiscPoll(DS_START);
+    StpDrained();
+    assert(g_discCount == 0); assert(k.swN[SW_DISC] == sw0 + 1); assert(g_stpSkips[0] == 0); assert(!g_stpHold);
+    assert(StpStart(kH2) == 1);
     assert(JobFor(kH2)); assert(JobFor(kH2)->state != J_PEND); assert(!JobFor(kH2)->stp);
     StpCollect(out);
 
@@ -82,6 +90,7 @@ static void TestStartPark(u8* out) {
     assert(g_stpSkips[0] == 1); assert(g_stpParked == 1); assert(g_stpDrained == 0); assert(k.swN[SW_DISC] == sw0 + 1);
     assert(Ready(kH2) == 0); assert(j->state == J_PEND); assert(j->stp == 2); assert(g_stpSkips[1] == 1); assert(g_discCount == 1); assert(g_stpTicksMax == 1);
     WaitReady(kH1);  // its polls leave the drain too while the job runs; the one that finds it done drains first
+    StpDrained();
     assert(g_discCount == 0); assert(!g_stpHold); assert(k.swN[SW_DISC] == sw0 + 1);  // drained with no wait counted
     assert(IcPlanHook(out, kH1) == out);
     assert(j->state == J_PEND); assert(j->stp);  // parked until its own poll
@@ -93,9 +102,13 @@ static void TestStartPark(u8* out) {
     JyJob();
     StpPushOverdue();
     g_kdScopeH = 0, g_ufH = 0;
-    assert(StpStart(kH2) == 1); assert(g_discCount == 0); assert(k.swN[SW_DISC] == sw0 + 2); assert(g_stpSkips[0] == 1); assert(g_stpParked == 1);
-    assert(JobFor(kH2)); assert(JobFor(kH2)->state != J_PEND);
-    StpCollect(out);
+    assert(!StpSkip(kH2, DS_START));
+    assert(StpSkip(kH2, DS_READY));  // READY has no scope rule
+    StpRelease();
+    DiscPoll(DS_START);
+    StpDrained();
+    assert(g_discCount == 0); assert(k.swN[SW_DISC] == sw0 + 2); assert(g_stpSkips[0] == 1); assert(g_stpParked == 1);
+    JyJobEnd(out);
     // ... and parks with StartParkHh=1
     g_stpHh = 1;
     JyJob();
@@ -113,6 +126,7 @@ static void TestStartPark(u8* out) {
         assert(stp); assert(g_stpHold); assert(g_discCount == 1);
         g_scSyncH = kH2, g_kdScopeH = kH2, g_kdScope = 3, g_kdScopeIa = 9, g_ufH = kH2;
         const u8 r = StpStartEnd(kH2, stp, DS_A10START, AsyncRefuse(kH2, RFB_NOSTART, 1, false));
+        StpDrained();
         assert(r == 0); assert(g_stpDrained == 1); assert(g_discCount == 0); assert(!g_stpHold); assert(k.swN[SW_DISC] == sw0 + 3);
         assert(g_rfbHandle == kH2); assert(g_rfbWhy == RFB_NOSTART); assert(g_scSyncH == kH2); assert(g_kdScopeH == kH2); assert(g_kdScope == 3); assert(g_kdScopeIa == 9); assert(g_ufH == kH2);
         JyJobEnd(out);
