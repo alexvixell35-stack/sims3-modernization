@@ -287,17 +287,21 @@ namespace Ts3Fixes
             int small = 0;
             List<Sim> blockers = new List<Sim>();
             bool blocked = false, clear = false;
-            int t0 = System.Environment.TickCount, ms = HhGraceMs(s), last = t0;
+            // The grace is summed poll by poll with the wait sites' gap rule (ExitClipCore.Elapsed): a pause inside the sleep
+            // (the real clock runs, the pushed Sims do not move) starts it again instead of ending it at once.
+            int prev = System.Environment.TickCount, ms = HhGraceMs(s), last = prev, elapsed = 0;
             bool cancelled = false;
-            for (int i = 0; i < 2000 && System.Environment.TickCount - t0 < ms; i++)
+            for (int i = 0; i < 2000 && elapsed < ms; i++)
             {
                 Simulator.Sleep(10);
+                int now = System.Environment.TickCount;
+                elapsed = ExitClipCore.Elapsed(elapsed, now - prev);
+                prev = now;
                 if (s.HasBeenDestroyed || s.HasExitReason() || o.HasBeenDestroyed) { cancelled = true; break; }
                 blocked = o.IsRoutingSlotObstructed(s, slot, null, true, Route.RouteOption.None, CASAgeGenderFlags.None, false, out st);
                 blockers = ExcBlockers(o, footprint, ext, slot, s, exceptions, out small);
                 clear = !blocked && blockers.Count == 0;
                 if (clear) break;
-                int now = System.Environment.TickCount;
                 if (now - last < ExitClipCore.kRepushMs) continue;
                 last = now;
                 List<Sim> skip = ExcQueued(blockers);
