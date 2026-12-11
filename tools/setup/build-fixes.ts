@@ -921,6 +921,11 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kWaitBoundHh value="False" />
     <kWaitBoundJamMinutes value="20" />
     <kWaitBoundExtinguishMarginMinutes value="15" />
+    <kGroupWaitBound value="False" />
+    <kGroupWaitBoundHh value="False" />
+    <kGroupWaitBoundGraceMinutes value="2" />
+    <kGroupWaitBoundSlackMinutes value="15" />
+    <kGroupWaitBoundCapMinutes value="240" />
     <kExitWaitClip value="False" />
     <kExitWaitClipHh value="False" />
     <kExitPushClip value="False" />
