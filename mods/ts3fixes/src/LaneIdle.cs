@@ -160,6 +160,7 @@ namespace Ts3Fixes
                     c[kLinNoIdle]++;
                     LinLine("no idle point: " + s.FullName + " (" + ShlWho(s) + ", " + SwfIa(s) + ") on a lane end at " + V(s.Position) + " for "
                         + (now - m.First).ToString("0.0") + " sim-min, blocking " + failer.FullName + "; left as the game has it");
+                    LhpFromIdle(s, failer);  // laneholderpush (LaneHolderPush.cs, docs/705): EA's push forced out of the loop
                 }
                 return;
             }

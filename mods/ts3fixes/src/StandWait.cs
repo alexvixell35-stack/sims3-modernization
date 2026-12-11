@@ -370,6 +370,7 @@ namespace Ts3Fixes
                         bool taken = SwfPushTaken(sSwfCand[i]);
                         if (taken) st.PushAcceptedLast = true;
                         SwnPushed(st, sSwfBlk[i].Lane, taken);
+                        if (sSwfBlk[i].Lane && !taken) LhpFromStandWait(sSwfCand[i], sim, st.LaneNotTaken);  // laneholderpush (docs/705)
                     }
                 }
             }

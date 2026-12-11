@@ -6,6 +6,7 @@ using Sims3.Gameplay.ActorSystems;
 using Sims3.Gameplay.CAS;
 using Sims3.Gameplay.Core;
 using Sims3.Gameplay.Interactions;
+using Sims3.Gameplay.Utilities;
 using Sims3.SimIFace;
 
 namespace Ts3Fixes
@@ -142,8 +143,21 @@ namespace Ts3Fixes
         // [3593-3599] spare.
         static string sRheMissing = "";
 
+        // docs/705 §3 rhentryrelaxseen: [9495] clipped in (NPC), [9496] household clipped in, [9497] would (off), [9498] not at the
+        // door (or moved off in the grace), [9499] household exempt, [9500] cancelled in the grace, [9501] beforeEntering or entry refused.
+        const int kRhsSeenClipped = 9495, kRhsSeenHh = 9496, kRhsSeenWould = 9497, kRhsSeenFar = 9498, kRhsSeenExempt = 9499, kRhsSeenCancelled = 9500, kRhsSeenRefused = 9501;
+        static bool sRhsOn;  // read at load: the seen tier runs only when rhentryrelaxseen was on then
+        static readonly LineCapCore sRhsCap = new LineCapCore(20, 60000, 300);
+
+        static void RhsLine(string what, Sim a, RabbitHole proxy, float dist)
+        {
+            if (sRhsCap.Take(System.Environment.TickCount))
+                DiagLine("rhentryrelaxseen: " + what + ": " + a.FullName + " (" + ShlWho(a) + ") into " + proxy.CatalogName + ", " + dist.ToString("0.0") + " m from the door");
+        }
+
         static void ApplyRhEntryRelax()
         {
+            sRhsOn = ShortcutOn("rhentryrelaxseen");
             sRheMissing = typeof(RabbitHole).GetMethod("AnimateEnterRabbitHole", kInstAll, null,
                 new Type[] { typeof(Sim), typeof(Slot), typeof(bool), typeof(Route.RouteMetaType) }, null) == null ? "RabbitHole.AnimateEnterRabbitHole" : "";
             if (sRheMissing.Length > 0) AppliedLog().Add("rhentryrelax: not found: " + sRheMissing);  // the hook still carries RabbitHoleHook's trip steps
@@ -194,7 +208,7 @@ namespace Ts3Fixes
                 bool alone = (inst == null || inst.SimFollowers == null || inst.SimFollowers.Count == 0)
                     && a.Posture == a.Standing && !a.IsInRidingPosture && !a.IsHorse;
                 bool player = IsPlayerSim(a), selected = a == PlumbBob.SelectedActor;
-                if (player || selected || !alone || acted) return false;
+                if (((player || selected) && !sRhsOn) || !alone || acted) return false;
                 // EA's retry rule (the RouteOutside loop): drop RouteFailed, give up on any other exit reason
                 bool routeFailed = a.HasExitReason(ExitReason.RouteFailed);
                 if (!routeFailed) return false;
@@ -207,6 +221,8 @@ namespace Ts3Fixes
                 bool tier2Seen = onScreen && !ZoomHidden(a);
                 int tier = RheTier(true, ShortcutOn("rhentryrelaxnear"), player, selected, tier2Seen, far, routeFailed, acted, alone);
                 bool ok = tier == kRheUnseen ? Arrive(a, proxy, beforeEntering, meta) : tier == kRheNear && AltSlot(a, proxy, beforeEntering, meta);
+                // docs/705 §3 rhentryrelaxseen: no unseen tier took it (seen, household, or a tier that failed): clip in at the door
+                if (!ok && sRhsOn && !a.HasExitReason(ExitReason.Default)) ok = RhsSeen(a, proxy, beforeEntering, meta, player || selected, tier != kRheEa);
                 if (!ok && !a.HasExitReason(ExitReason.Default)) a.AddExitReason(ExitReason.RouteFailed);  // EA's failure as it was
                 return ok;
             }
@@ -257,6 +273,46 @@ namespace Ts3Fixes
                 if (beforeEntering != null && !beforeEntering()) { c[3591]++; return false; }
                 if (!AnimateEnterRabbitHole(a, slot, false, meta)) { c[3591]++; return false; }
                 c[3588]++;
+                return true;
+            }
+
+            // docs/705 §3 rhentryrelaxseen / rhentryrelaxseenhh: a Sim within RhEntrySeenCore.kDoorM of an enter slot after its
+            // entry route failed waits the grace (NPC 1 sim-min, household the shared grace) where it stands, then is set on that
+            // slot (faded when seen) and enters by EA's route-less entry. Farther away: kept (a failed walk is never teleported).
+            bool RhsSeen(Sim a, RabbitHole proxy, BeforeEnteringRabbitHoleDelegate beforeEntering, Route.RouteMetaType meta, bool household, bool unseenTried)
+            {
+                int[] c = PatchCounters();
+                Slot slot = Slot.None;
+                float best = -1f;
+                foreach (Slot s in proxy.EnterSlots)
+                {
+                    if (!proxy.SlotToSlotInfo.ContainsKey(s)) continue;
+                    float d = (proxy.GetPositionOfSlot(s) - a.Position).Length();
+                    if (best < 0f || d < best) { best = d; slot = s; }
+                }
+                bool on = ShortcutOn("rhentryrelaxseen"), hhOn = ShortcutOn("rhentryrelaxseenhh");
+                // unseenTried: an unseen tier was due and failed at its own re-check; this tier still may act (the Sim is at the door)
+                int step = RhEntrySeenCore.Decide(on, hhOn, true, false, true, false, household, best);
+                if (step == RhEntrySeenCore.kFar) { c[kRhsSeenFar]++; return false; }
+                if (step == RhEntrySeenCore.kExempt) { c[kRhsSeenExempt]++; return false; }
+                if (step == RhEntrySeenCore.kWould) { c[kRhsSeenWould]++; RhsLine("off: would clip in", a, proxy, best); return false; }
+                if (step != RhEntrySeenCore.kGo) return false;
+                // the grace, standing where the route left it (EA's own wait form: WaitForExitReason in short steps)
+                float grace = household ? HhGraceMin(a) : HhSharedCore.GraceFor(Instantiator.kClipGraceMinutes, Instantiator.kNpcClipGraceMinutes, true, true);
+                DateAndTime t0 = SimClock.CurrentTime();
+                for (int i = 0; i < 400 && SimClock.ElapsedTime(TimeUnit.Minutes, t0) < grace; i++)
+                {
+                    a.WaitForExitReason(SimClock.ConvertFromTicks(10u, TimeUnit.Minutes), ExitReason.Default);
+                    if (a.HasBeenDestroyed || a.HasExitReason(ExitReason.Default)) { c[kRhsSeenCancelled]++; return false; }
+                }
+                Vector3 pos = proxy.GetPositionOfSlot(slot), fwd = proxy.GetForwardOfSlot(slot);
+                if ((pos - a.Position).Length() > RhEntrySeenCore.kDoorM || a.Posture != a.Standing) { c[kRhsSeenFar]++; return false; }  // it moved off during the grace
+                if (beforeEntering != null && !beforeEntering()) { c[kRhsSeenRefused]++; return false; }
+                bool fade = HhSnapSeen(a, pos);
+                HhSnap(a, pos, fwd, true, fade);
+                if (!AnimateEnterRabbitHole(a, slot, false, meta)) { if (fade) a.FadeIn(); c[kRhsSeenRefused]++; return false; }
+                c[household ? kRhsSeenHh : kRhsSeenClipped]++;
+                RhsLine("clipped in after " + grace.ToString("0.0") + " sim-min" + (fade ? " (faded)" : "") + (unseenTried ? ", unseen tier failed first" : ""), a, proxy, best);
                 return true;
             }
 
