@@ -1,7 +1,7 @@
 using System;
 using Ts3Fixes;
 
-// Offline self-check of the docs/891 rules (ExitClipCore as ExitClip.cs calls them, with HhSharedCore's scope and grace):
+// Offline self-check of the docs/888 rules (ExitClipCore as ExitClip.cs calls them, with HhSharedCore's scope and grace):
 // a model of EA's exit wait (one push, then a poll of the slot every 5 ticks) and of a push site (push, test, EA's
 // alternative), run with and without the rule. EA alone must wait for as long as an unpushable Sim stands on the slot.
 static class ExitClipTest

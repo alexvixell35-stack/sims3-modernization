@@ -14,7 +14,7 @@ using Sims3.SimIFace.CAS;
 
 namespace Ts3Fixes
 {
-    // exitwaitclip / exitwaitcliphh and exitpushclip / exitpushcliphh (docs/891, default off, hooks only when a base
+    // exitwaitclip / exitwaitcliphh and exitpushclip / exitpushcliphh (docs/888, default off, hooks only when a base
     // switch is on at load). A Sim that stands on the spot another Sim must step onto when it leaves an object makes that
     // Sim wait or give up. Rules in ExitClipCore.cs.
     //

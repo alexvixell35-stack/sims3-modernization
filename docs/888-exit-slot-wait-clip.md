@@ -1,4 +1,4 @@
-# 891. Waits one Sim causes for another: hit table, and the exit-slot clip (`exitwaitclip`, `exitpushclip`)
+# 888. Waits one Sim causes for another: hit table, and the exit-slot clip (`exitwaitclip`, `exitpushclip`)
 
 2026-12-11, branch `fix/waitclip-1211` (off `test/combo-1211`). Decompiled code read with ast-grep (rules saved), ranked
 with the `linewait:` / `lanewait:` / `standwait:` / `npcstallend:` lines of 1,303 distinct `ts3native-full.log`.

@@ -1,6 +1,6 @@
 namespace Ts3Fixes
 {
-    // Rules of exitwaitclip / exitpushclip (ExitClip.cs, docs/891). Pure: no game types, checked offline by
+    // Rules of exitwaitclip / exitpushclip (ExitClip.cs, docs/888). Pure: no game types, checked offline by
     // tools/selftest/exitclip.
     public static class ExitClipCore
     {

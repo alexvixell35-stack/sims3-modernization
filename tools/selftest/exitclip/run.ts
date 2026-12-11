@@ -1,4 +1,4 @@
-// Offline self-check of the docs/891 rules (mods/ts3fixes/src/ExitClipCore.cs with HhSharedCore) with a
+// Offline self-check of the docs/888 rules (mods/ts3fixes/src/ExitClipCore.cs with HhSharedCore) with a
 // mutation review: each hand mutant of the decision code must make the check fail.
 // Windows (.NET Framework csc), or Linux with TS3_CSC (csc-shim).
 //   node tools/selftest/exitclip/run.ts

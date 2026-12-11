@@ -1,4 +1,4 @@
-# waitclip (docs/561) lead inventory: EA code where a Sim stands and waits for ANOTHER Sim. One rule per shape; every hit
+# waitclip (docs/888) lead inventory: EA code where a Sim stands and waits for ANOTHER Sim. One rule per shape; every hit
 # is a lead to read (the rule finds the shape, not the bug). Rank the hits with tools/static/wait-on-other-rank.py.
 # Run: ast-grep scan --no-ignore vcs --no-ignore parent -r tools/static/wait-on-other.astgrep.yml game-copy/decompiled --json=stream
 id: wait-use-loop
