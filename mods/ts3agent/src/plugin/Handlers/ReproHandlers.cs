@@ -576,14 +576,38 @@ namespace Ts3Agent
             return c != null && c.Length > 46 ? c[46] : 0;
         }
 
-        // strand_box {sim, lot, tries?: 200} (TEST-ONLY STRESS setup, bp-idle-unroutable v8): a room he cannot walk out of. Picks an
-        // open routable 1 m tile of `lot` whose 8 neighbour tiles are free, puts one EA counter (buy subcategory Counters, free of
-        // charge, no buy-mode join) on each neighbour tile, checks the game now judges the centre unroutable
-        // (Sim.IsPointInLotSafelyRoutable false) while the centre itself stays a standing spot (Route.IsPointRoutable), else
-        // removes the ring and tries the next tile. Then stands the Sim there as sim_strand does (same spot record for sim_where
-        // and sim_strand hold). Townies only: refuses household, selected or unknown-scope Sims and the active household's lot.
+        // strand_box {sim, lot, tries?: 200, poll?: false, rings?: 60} (TEST-ONLY STRESS setup, bp-idle-unroutable v8): a room he
+        // cannot walk out of. Picks an open routable 1 m tile of `lot` whose 8 neighbour tiles are free, puts one EA counter (buy
+        // subcategory Counters, free of charge, no buy-mode join) on each neighbour tile, checks the game now judges the centre
+        // unroutable (Sim.IsPointInLotSafelyRoutable false) and the Sim's own plans out (12 m along each lot axis) all fail, else
+        // removes the ring and tries the next tile. Lot grid, counters square to it. The centre must be a standing spot
+        // (Route.IsPointRoutable) before the ring only (centre_after reports it after). Then stands the Sim there as sim_strand
+        // does (same spot record for sim_where and sim_strand hold). A refusal names its reasons (refused: short, still_safe,
+        // leaked with the first leak's goal and whether a walk-only plan leaks too, no_goal) and, for the first refused ring, how
+        // many of its 8 tiles still read routable right after the counters went in (live_first).
+        // Deferred check (strandr1210b: 97 of 97 rings "still_safe" in one call, while the next repro's call 80 s later sealed at
+        // once; s2873 sealed only after 88): a ring that is not sealed at once stays up and is judged again on the next call with
+        // poll: true, after game frames have run [inferred: the counters' footprints reach the routing world after the call that
+        // adds them]; only then is it removed and the next tile ringed. The step answers sealed true, or pending true with the ring
+        // up; the repro polls strand_box {poll: true} until sealed (at most `rings` rings per sequence, then the error as before).
+        // Townies only: refuses household, selected or unknown-scope Sims and the active household's lot.
         // strand_box_end removes every counter it placed (repro cleanup). v7 found the open-ground strand spot left within 30 s
         // by EA's autonomous Move Away (rc1119 2117 cancel answer), so the 60 sim-minute idle rule never judged him.
+        sealed class SbRing
+        {
+            public Vector3 P, Ex, Ez;
+            public List<GameObject> Made = new List<GameObject>();
+        }
+        sealed class SbState
+        {
+            public ulong SimId; public SbRing Pending; public int Rings, Samples, LiveFirst = -1;
+            public Dictionary<string, int> Refused = new Dictionary<string, int>();
+            public string FirstLeak;
+        }
+        static SbState sSb;
+        static ulong sSbDoneSim;
+        static Dictionary<string, object> sSbDone;  // the last sealed answer: a poll after the step sealed at once gets it again
+
         static object StrandBox(Args a)
         {
             RequireLive();
@@ -598,61 +622,208 @@ namespace Ts3Agent
                 if (Placeable(p) && ContentOrigin(p.ProductResourceKey) == "ea" && (p.BuySubCategoryFlags & (ulong)BuildBuyProduct.eBuySubCategory.kBuySubCategoryCounters) != 0) { counter = p; break; }
             if (counter == null) throw new McpException("strand_box: no EA counter in the buy catalog");
             List<ulong> box = DomainState<List<ulong>>("ts3agent.strandbox");
+            bool poll = a.Bool("poll", false);
+            int tries = (int)a.Long("tries", 200), maxRings = (int)a.Long("rings", 60);
+            // a new sequence: the step (not a poll), another Sim, or no state; a poll with no sequence is an error
+            if (poll && sSbDone != null && sSbDoneSim == s.SimDescription.SimDescriptionId) return sSbDone;
+            if (!poll || sSb == null || sSb.SimId != s.SimDescription.SimDescriptionId)
+            {
+                sSbDone = null;
+                if (poll) throw new McpException("strand_box poll: no strand_box sequence for " + s.FullName + " (run the step first)");
+                if (sSb != null && sSb.Pending != null) SbRemove(sSb.Pending, box);
+                sSb = new SbState();
+                sSb.SimId = s.SimDescription.SimDescriptionId;
+                foreach (string k in new string[] { "short", "still_safe", "leaked", "no_goal" }) sSb.Refused[k] = 0;
+            }
+            SbState st = sSb;
+            // the ring left up by the last call, judged now that frames have run
+            if (st.Pending != null)
+            {
+                SbRing ring = st.Pending;
+                st.Pending = null;
+                List<object> plansOut = SbJudge(s, lot, ring, st, true);
+                if (plansOut != null) return SbSealed(s, lot, counter, ring, plansOut, st, box, true);
+                SbRemove(ring, box);
+            }
+            if (st.Rings >= maxRings)
+                throw new McpException("strand_box: no enclosable tile on " + lot.Name + " in " + st.Samples + " samples (" + st.Rings + " rings placed and refused: " + SbRefusedText(st) + ")");
             Route probe = s.CreateRoute();
-            int tries = (int)a.Long("tries", 200), rings = 0;
             for (int i = 0; i < tries; i++)
             {
-                Vector3 p = lot.GetRandomPosition(true, true, TerrainType.LotTerrain);
-                if (p == Vector3.Invalid) continue;
-                p.x = (float)Math.Floor(p.x) + 0.5f; p.z = (float)Math.Floor(p.z) + 0.5f; p.y = World.GetTerrainHeight(p.x, p.z);
-                if (LotManager.GetLotAtPoint(p) != lot || !s.IsPointInLotSafelyRoutable(lot, p)) continue;
-                List<Vector3> ring = new List<Vector3>();
+                st.Samples++;
+                SbRing ring = SbPickTile(s, lot, probe);
+                if (ring == null) continue;
+                st.Rings++;
+                List<Vector3> tiles = new List<Vector3>(), faces = new List<Vector3>();
                 for (int dx = -1; dx <= 1; dx++) for (int dz = -1; dz <= 1; dz++)
                     {
                         if (dx == 0 && dz == 0) continue;
-                        Vector3 q = new Vector3(p.x + dx, 0f, p.z + dz);
+                        Vector3 q = Plus(Plus(ring.P, ring.Ex, dx), ring.Ez, dz);
                         q.y = World.GetTerrainHeight(q.x, q.z);
-                        if (LotManager.GetLotAtPoint(q) == lot && probe.IsPointRoutable(q)) ring.Add(q);
+                        tiles.Add(q);
+                        Vector3 f = dz != 0 ? ring.Ez * (float)(-dz) : ring.Ex * (float)(-dx);  // square to the grid, corners too: no diagonal gap
+                        f.Normalize();
+                        faces.Add(f);
                     }
-                if (ring.Count < 8) continue;
-                rings++;
-                List<GameObject> made = new List<GameObject>();
-                foreach (Vector3 q in ring)
+                for (int k = 0; k < tiles.Count; k++)
                 {
                     GameObject go = Sims3.Gameplay.GlobalFunctions.CreateObjectOutOfWorld(counter.ProductResourceKey) as GameObject;
                     if (go == null) break;
-                    Vector3 fwd = new Vector3(p.x - q.x, 0f, p.z - q.z);
-                    fwd.Normalize();
-                    go.SetPosition(q);
-                    go.SetForward(fwd);
+                    go.SetPosition(tiles[k]);
+                    go.SetForward(faces[k]);
                     go.AddToWorld();
-                    made.Add(go);
+                    ring.Made.Add(go);
+                    box.Add(go.ObjectId.Value);
                 }
-                if (made.Count == 8 && !s.IsPointInLotSafelyRoutable(lot, p) && s.CreateRoute().IsPointRoutable(p))
+                if (ring.Made.Count < 8) { st.Refused["short"]++; SbRemove(ring, box); continue; }
+                if (st.LiveFirst < 0)
                 {
-                    List<object> ids = new List<object>();
-                    foreach (GameObject go in made) { box.Add(go.ObjectId.Value); ids.Add(Util.Id(go.ObjectId)); }
-                    s.InteractionQueue.CancelAllInteractions();
-                    s.SetPosition(p);
-                    if (s.Posture != s.Standing) s.Posture = s.Standing;
-                    ulong id = s.SimDescription.SimDescriptionId;
-                    sStrandSpot[id] = p;
-                    sStrandStreak[id] = 0;
-                    sStrandBase[id] = WatchdogIdleUnroutable();
-                    Dictionary<string, object> r = Util.Obj();
-                    r["sim"] = s.FullName;
-                    r["lot"] = lot.Name;
-                    r["x"] = Math.Round(p.x, 2); r["y"] = Math.Round(p.y, 2); r["z"] = Math.Round(p.z, 2);
-                    r["counter"] = counter.CatalogName;
-                    r["objects"] = ids;
-                    r["samples"] = i + 1;
-                    r["rings_tried"] = rings;
-                    r["enclosed"] = true;
-                    return r;
+                    int live = 0;
+                    Route after = s.CreateRoute();
+                    foreach (Vector3 q in tiles) if (after.IsPointRoutable(q)) live++;
+                    st.LiveFirst = live;
                 }
-                foreach (GameObject go in made) go.Destroy();
+                // sealed at once (as before), else the ring stays up for the next poll
+                List<object> plansOut = SbJudge(s, lot, ring, st, false);
+                if (plansOut != null) return SbSealed(s, lot, counter, ring, plansOut, st, box, false);
+                st.Pending = ring;
+                Dictionary<string, object> r = Util.Obj();
+                r["sealed"] = false;
+                r["pending"] = true;
+                r["sim"] = s.FullName;
+                r["lot"] = lot.Name;
+                r["rings_tried"] = st.Rings;
+                r["samples"] = st.Samples;
+                r["refused"] = SbRefusedText(st);
+                return r;
             }
-            throw new McpException("strand_box: no enclosable tile on " + lot.Name + " in " + tries + " samples (" + rings + " rings placed and refused)");
+            throw new McpException("strand_box: no enclosable tile on " + lot.Name + " in " + st.Samples + " samples (" + st.Rings + " rings placed and refused: " + SbRefusedText(st) + ")");
+        }
+
+        // a candidate centre on the lot's own tile grid (TileCorner, as build_layout; s2840 snapped to whole world metres, off
+        // this lot's grid, and set the corner counters at 45 degrees, so the ring had gaps and Wogan walked 13.5 m out of it):
+        // a standing spot the game judges safely routable, with 8 routable neighbour tiles on the lot. Null = not this sample.
+        static SbRing SbPickTile(Sim s, Lot lot, Route probe)
+        {
+            Vector3 p = lot.GetRandomPosition(true, true, TerrainType.LotTerrain);
+            if (p == Vector3.Invalid) return null;
+            LotLocation loc = LotLocation.Invalid;
+            if (World.GetLotLocation(p, ref loc) != lot.LotId) return null;
+            Vector3 c00 = TileCorner(lot, loc.mX, loc.mZ);
+            Vector3 ex = Minus(TileCorner(lot, loc.mX + 1, loc.mZ), c00), ez = Minus(TileCorner(lot, loc.mX, loc.mZ + 1), c00);
+            ex.y = 0f; ez.y = 0f;
+            p = Plus(Plus(c00, ex, 0.5f), ez, 0.5f);
+            p.y = World.GetTerrainHeight(p.x, p.z);
+            if (LotManager.GetLotAtPoint(p) != lot || !probe.IsPointRoutable(p) || !s.IsPointInLotSafelyRoutable(lot, p)) return null;
+            for (int dx = -1; dx <= 1; dx++) for (int dz = -1; dz <= 1; dz++)
+                {
+                    if (dx == 0 && dz == 0) continue;
+                    Vector3 q = Plus(Plus(p, ex, dx), ez, dz);
+                    q.y = World.GetTerrainHeight(q.x, q.z);
+                    if (LotManager.GetLotAtPoint(q) != lot || !probe.IsPointRoutable(q)) return null;
+                }
+            SbRing ring = new SbRing();
+            ring.P = p; ring.Ex = ex; ring.Ez = ez;
+            return ring;
+        }
+
+        // the ring judged: the centre no longer safely routable, he stands there, and his own plans out all fail. Null = not
+        // sealed (counted in st.Refused when count: the final judgment of a ring, not the at-once look at a ring left up).
+        static List<object> SbJudge(Sim s, Lot lot, SbRing ring, SbState st, bool count)
+        {
+            if (s.IsPointInLotSafelyRoutable(lot, ring.P)) { if (count) st.Refused["still_safe"]++; return null; }
+            s.InteractionQueue.CancelAllInteractions();
+            s.SetPosition(ring.P);
+            if (s.Posture != s.Standing) s.Posture = s.Standing;
+            string leak;
+            List<object> plansOut = StrandPlansOut(s, ring.P, ring.Ex, ring.Ez, out leak);
+            if (plansOut == null && count)
+            {
+                st.Refused[leak == null ? "no_goal" : "leaked"]++;
+                if (leak != null && st.FirstLeak == null) st.FirstLeak = leak;
+            }
+            return plansOut;
+        }
+
+        static object SbSealed(Sim s, Lot lot, BuildBuyProduct counter, SbRing ring, List<object> plansOut, SbState st, List<ulong> box, bool deferred)
+        {
+            List<object> ids = new List<object>();
+            foreach (GameObject go in ring.Made) ids.Add(Util.Id(go.ObjectId));
+            ulong id = s.SimDescription.SimDescriptionId;
+            sStrandSpot[id] = ring.P;
+            sStrandStreak[id] = 0;
+            sStrandBase[id] = WatchdogIdleUnroutable();
+            Dictionary<string, object> r = Util.Obj();
+            r["sealed"] = true;  // first: the repro's until line prints only the first 160 characters
+            r["deferred"] = deferred;  // true: sealed only when judged on a later call
+            r["rings_tried"] = st.Rings;
+            r["sim"] = s.FullName;
+            r["lot"] = lot.Name;
+            r["x"] = Math.Round(ring.P.x, 2); r["y"] = Math.Round(ring.P.y, 2); r["z"] = Math.Round(ring.P.z, 2);
+            r["counter"] = counter.CatalogName;
+            r["objects"] = ids;
+            r["samples"] = st.Samples;
+            r["enclosed"] = true;
+            r["plans_out"] = plansOut;
+            r["centre_after"] = s.CreateRoute().IsPointRoutable(ring.P);  // information: a sealed pocket may read unroutable
+            r["refused"] = SbRefusedText(st);
+            sSb = null;
+            sSbDone = r;
+            sSbDoneSim = id;
+            return r;
+        }
+
+        static void SbRemove(SbRing ring, List<ulong> box)
+        {
+            foreach (GameObject go in ring.Made)
+            {
+                box.Remove(go.ObjectId.Value);
+                if (!go.HasBeenDestroyed) go.Destroy();
+            }
+            ring.Made.Clear();
+        }
+
+        static string SbRefusedText(SbState st)
+        {
+            return RefusedText(st.Refused, st.FirstLeak) + (st.LiveFirst >= 0 ? ", live_first " + st.LiveFirst + "/8" : "");
+        }
+
+        static string RefusedText(Dictionary<string, int> refused, string firstLeak)
+        {
+            List<string> parts = new List<string>();
+            foreach (KeyValuePair<string, int> kv in refused) parts.Add(kv.Key + " " + kv.Value);
+            if (firstLeak != null) parts.Add("first leak " + firstLeak);
+            return string.Join(", ", parts.ToArray());
+        }
+
+        // the sealed test for strand_box: the Sim's own plans from p to 12 m out along each lot axis (goals the planner can stand
+        // on); null when one succeeds or no goal could be tried, else the plan results (all failed). leak: the first goal reached
+        // and whether the same plan with car planning off (EnablePlanningAsCar, set for ChildOrAbove by SetRouteOptions) fails,
+        // so a refusal says whether he would walk out or only drive out; null when nothing leaked.
+        static List<object> StrandPlansOut(Sim s, Vector3 p, Vector3 ex, Vector3 ez, out string leak)
+        {
+            leak = null;
+            List<object> res = new List<object>();
+            Route probe = s.CreateRoute();
+            int[][] dirs = { new int[] { 1, 0 }, new int[] { -1, 0 }, new int[] { 0, 1 }, new int[] { 0, -1 } };
+            foreach (int[] d in dirs)
+            {
+                Vector3 g = Plus(Plus(p, ex, 12f * d[0]), ez, 12f * d[1]);
+                g.y = World.GetTerrainHeight(g.x, g.z);
+                if (!probe.IsPointRoutable(g)) continue;
+                Route rt = s.CreateRoute();
+                rt.PlanToPoint(g);
+                if (rt.PlanResult.Succeeded())
+                {
+                    Route walk = s.CreateRoute();
+                    walk.SetOption(Route.RouteOption.EnablePlanningAsCar, false);
+                    walk.PlanToPoint(g);
+                    leak = "(" + d[0] + "," + d[1] + ") 12 m, walk-only " + walk.PlanResult.mType;
+                    return null;
+                }
+                res.Add(rt.PlanResult.mType.ToString());
+            }
+            return res.Count > 0 ? res : null;
         }
 
         // watchdog_idle_now {sim} (TEST-ONLY, bp-idle-unroutable v9): skip only the watchdog's 60 sim-minute idle timer. Jumps the
@@ -692,6 +863,8 @@ namespace Ts3Agent
         static object StrandBoxEnd(Args a)
         {
             List<ulong> box = DomainState<List<ulong>>("ts3agent.strandbox");
+            sSb = null;
+            sSbDone = null;
             int removed = 0;
             foreach (ulong id in box)
             {
