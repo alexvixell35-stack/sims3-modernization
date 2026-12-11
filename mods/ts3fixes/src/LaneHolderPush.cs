@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using Sims3.Gameplay.Abstracts;
 using Sims3.Gameplay.Actors;
+using Sims3.Gameplay.Core;
 using Sims3.Gameplay.Interactions;
 using Sims3.Gameplay.ObjectComponents;
 using Sims3.Gameplay.Socializing;
@@ -29,7 +30,7 @@ namespace Ts3Fixes
     // no teleport, never into furniture, never through a lock); its interaction ends as EA's pushes end them.
     // Never pushed: a walking Sim, the Sim of a privacy situation, a player's order (running or head), a pet, a Sim not
     // standing, a Sim whose interaction is with the waiter (the waiter walks to it), a Sim within 1.5 m of its interaction's
-    // object (mid use: a sink, a mop at the puddle), household and selected Sims without laneholderpushhh; one push per Sim
+    // object (mid use: a sink, a stove; Terrain targets such as MopPuddle are open floor), household and selected Sims without laneholderpushhh; one push per Sim
     // per 5 sim-min. Read once at load (ApplyLaneHolderPush): off at load, nothing runs; on at load and set off later, compare
     // mode ("would push", nothing moved). No hook of its own: it runs in laneidlenudge's plan-failed hook (needs
     // laneidlenudge on at load) and in standwaitfix's cycle hook (needs standwaitfix + standwaitlane).
@@ -88,6 +89,7 @@ namespace Ts3Fixes
                 {
                     GameObject t = ia.Target as GameObject;
                     if (t is Sim) target = LaneHolderPushCore.kTgtSim;
+                    else if (t is Terrain) target = LaneHolderPushCore.kTgtFloor;  // MopPuddle and the like: open floor, not a slot
                     else if (t != null && !t.HasBeenDestroyed)
                     {
                         target = t.InInventory ? LaneHolderPushCore.kTgtInv : LaneHolderPushCore.kTgtObject;

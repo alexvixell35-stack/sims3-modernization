@@ -3,11 +3,14 @@ using System.Collections.Generic;
 using System.Reflection;
 using Sims3.Gameplay.Abstracts;
 using Sims3.Gameplay.Actors;
+using Sims3.Gameplay.Autonomy;
 using Sims3.Gameplay.CAS;
+using Sims3.Gameplay.Controllers;
 using Sims3.Gameplay.Core;
 using Sims3.Gameplay.Interactions;
 using Sims3.Gameplay.ObjectComponents;
 using Sims3.Gameplay.Objects.Electronics;
+using Sims3.Gameplay.Socializing;
 using Sims3.Gameplay.Utilities;
 using Sims3.SimIFace;
 
@@ -24,7 +27,9 @@ namespace Ts3Fixes
     // footprint (class 1) is never cached, so no probe plan is needed before the replan.
     // Trigger: a plan that failed 18 reaches the game's DoRoute (BuRouteHook.RouteBlocked, the one DoRoute hook: on the
     // walker's own task, where the walk is), no door refuses the walker (CommonDoor.IsAllowedThrough, LockedDoorsDuringPlan:
-    // EA's own lock test, ClipEngine.CcPortalLock), no privacy situation holds for it (StandWaitLocked's rule, same call), and
+    // EA's own lock test, ClipEngine.CcPortalLock), no privacy situation of the goal's room holds for it (StandWaitLocked's
+    // rule, same call; a bathroom in use elsewhere is left to the replan, which still asks EA's handler: docs/704 §7), the
+    // walk is not to a holder itself (a social's partner waiting in the doorway: the walk would end on it), and
     // a standing Sim is within the door's 0.5 m of a lane end of a door of the walker's room or the goal's room (then the
     // other doors of those lots).
     // Action: the same route planned again with only those Sims ignored (Route.AddObjectToIgnoreForRoute, at most 3): the
@@ -82,13 +87,14 @@ namespace Ts3Fixes
         }
 
         // The doors to read: the walker's room's and the goal room's (CcPortalLock collects them and reads EA's locks), then the
-        // other doors of those lots. doorLock / privacy: CcPortalLock's answer split by its reason.
-        static void LpcDoors(Sim sim, RoutePlanResult pr, Lot lot, int room, ref bool doorLock, ref bool privacy, ref string why)
+        // other doors of those lots. doorLock / privacy: CcPortalLock's answer split by its reason. privacyRoom: the room of
+        // lot whose privacy situations count (LanePlanClipCore.PrivacyRoom: the goal's room).
+        static void LpcDoors(Sim sim, RoutePlanResult pr, Lot lot, int room, int privacyRoom, ref bool doorLock, ref bool privacy, ref string why)
         {
             if (lot == null || lot.IsWorldLot || room < 0) return;
             List<GameObject> ds;
             string w;
-            if (CcPortalLock(sim, pr, lot, room, out ds, out w) == TendClipCore.kLocked)
+            if (CcPortalLock(sim, pr, lot, room, privacyRoom, out ds, out w) == TendClipCore.kLocked)
             {
                 if (w.StartsWith("privacy", StringComparison.Ordinal)) privacy = true; else doorLock = true;
                 if (why.Length == 0) why = w;
@@ -149,8 +155,11 @@ namespace Ts3Fixes
                 goalLot = LotManager.GetLot(World.GetLotLocation(goal, ref gl));
                 if (gl != LotLocation.Invalid) goalRoom = gl.mRoom;
             }
-            LpcDoors(sim, saved, simLot, sim.RoomId, ref doorLock, ref privacy, ref why);
-            if (goalLot != simLot || goalRoom != sim.RoomId) LpcDoors(sim, saved, goalLot, goalRoom, ref doorLock, ref privacy, ref why);
+            // docs/704 §7: only the goal room's privacy counts up front (EA's handler locks a portal into its owner's room only)
+            bool goalKnown = goalLot != null && goalRoom >= 0;
+            LpcDoors(sim, saved, simLot, sim.RoomId, LanePlanClipCore.PrivacyRoom(goalKnown, simLot == goalLot, goalRoom), ref doorLock, ref privacy, ref why);
+            if (goalLot != simLot || goalRoom != sim.RoomId)
+                LpcDoors(sim, saved, goalLot, goalRoom, LanePlanClipCore.PrivacyRoom(goalKnown, true, goalRoom), ref doorLock, ref privacy, ref why);
             for (int k = 0; k < 2; k++)
             {
                 Lot lot = k == 0 ? simLot : goalLot;
@@ -163,6 +172,9 @@ namespace Ts3Fixes
             bool player = IsPlayerSim(sim), on = ShortcutOn("laneplanclip");
             int step = LanePlanClipCore.Decide((int)saved.mType, sLpcHolders.Count, doorLock, privacy, sim.SimDescription.IsHuman, player, on,
                 ShortcutOn("laneplancliphh"), sLpcFailAt.TryGetValue(sim.ObjectId.Value, out failAt) ? now - failAt : -1f);
+            InteractionInstance ia = sim.InteractionQueue != null ? (sim.InteractionQueue.GetCurrentInteraction() ?? sim.InteractionQueue.TransitionInteraction) : null;
+            Sim target = ia != null ? ia.Target as Sim : null;
+            step = LanePlanClipCore.ToHolder(step, target != null && sLpcHolders.Contains(target));
             if (step == LanePlanClipCore.kNotCase) return null;
             c[kLpcCases]++;
             string holders = "";
@@ -172,7 +184,8 @@ namespace Ts3Fixes
                 + ", door " + door + ", holders " + holders;
             if (step != LanePlanClipCore.kGo)
             {
-                c[step == LanePlanClipCore.kWould ? kLpcWould : step == LanePlanClipCore.kExempt ? kLpcExempt : step == LanePlanClipCore.kCooling ? kLpcCooling : kLpcLocked]++;
+                c[step == LanePlanClipCore.kWould ? kLpcWould : step == LanePlanClipCore.kExempt ? kLpcExempt : step == LanePlanClipCore.kCooling ? kLpcCooling
+                    : step == LanePlanClipCore.kToHolder ? kLpcEndRefused : kLpcLocked]++;
                 if (step != LanePlanClipCore.kCooling) LpcLine((step == LanePlanClipCore.kWould ? "off: would clip: " : "kept (" + LanePlanClipCore.kNames[step] + (why.Length > 0 ? ": " + why : "") + "): ") + head);
                 return null;
             }
@@ -237,7 +250,7 @@ namespace Ts3Fixes
             return off;
         }
 
-        // ---- TEST-ONLY aids for the laneplanclip-force repro (docs/704 §6) ----
+        // ---- TEST-ONLY aids for the laneplanclip-force and laneplanclip-phone repros (docs/704 §6) ----
 
         static ulong sLpcStHolder, sLpcStWaiter;
         static Vector3 sLpcStEnd = Vector3.Invalid, sLpcStGoal = Vector3.Invalid;
@@ -262,17 +275,14 @@ namespace Ts3Fixes
             return Vector3.Invalid;
         }
 
-        // stage:<Waiter Full Name>: on the active household's home lot, the door nearest the waiter with a lane whose ends lie in
-        // two rooms; an instantiated adult NPC (not of the active household) within 0.4 m of a lane end where EA lets a caller
-        // stay, the waiter up to 2 m before the near end, the goal up to 2 m past the far end.
-        static string LpcStage(string waiterName)
+        // The repro's door: on the active household's home lot, the door nearest the waiter with a lane whose ends lie in two
+        // rooms and room on both sides; the waiter's spot up to 2 m before the near end, the goal up to 2 m past the far end.
+        static string LpcStageDoor(Sim w, Route probe, out GameObject best, out Vector3 near, out Vector3 far, out Vector3 wAt, out Vector3 goal)
         {
-            Sim w = LpcFind(waiterName);
+            best = null;
+            near = far = wAt = goal = Vector3.Invalid;
             Lot lot = HhHomeLot();
-            if (w == null || lot == null) return "stage: waiter or home lot not found";
-            Route probe = w.CreateRoute();
-            GameObject best = null;
-            Vector3 near = Vector3.Invalid, far = Vector3.Invalid, wAt = Vector3.Invalid, goal = Vector3.Invalid;
+            if (lot == null) return "stage: home lot not found";
             float bestD = float.MaxValue;
             foreach (CommonDoor d in lot.GetObjects<CommonDoor>())
             {
@@ -291,7 +301,20 @@ namespace Ts3Fixes
                 if (a == Vector3.Invalid || g == Vector3.Invalid || dist >= bestD) continue;
                 bestD = dist; best = d; near = n; far = f; wAt = a; goal = g;
             }
-            if (best == null) return "stage: no door with a lane between two rooms and room on both sides";
+            return best == null ? "stage: no door with a lane between two rooms and room on both sides" : null;
+        }
+
+        // stage:<Waiter Full Name>: the repro's door (LpcStageDoor); an instantiated adult NPC (not of the active household)
+        // within 0.4 m of a lane end where EA lets a caller stay. Phone arm only (laneplanclip-phone).
+        static string LpcStage(string waiterName)
+        {
+            Sim w = LpcFind(waiterName);
+            if (w == null) return "stage: waiter not found";
+            Route probe = w.CreateRoute();
+            GameObject best;
+            Vector3 near, far, wAt, goal;
+            string no = LpcStageDoor(w, probe, out best, out near, out far, out wAt, out goal);
+            if (no != null) return no;
             Sim npc = null;
             float npcD = float.MaxValue;
             foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())
@@ -305,6 +328,7 @@ namespace Ts3Fixes
             npc.InteractionQueue.CancelAllInteractions();
             w.InteractionQueue.CancelAllInteractions();
             w.SetPosition(wAt);
+            sLpcStFrom = npc.Position;
             // laneplanclip1211 VOID (2026-12-11): on the lane end itself EA's Call.MoveToSafePositionBeforeCall (a cell phone's
             // ShouldSimMoveBeforeUsing) and DoChat's loop walk the caller off at once, because Call.CanStayInCurrentLocation
             // (Route.IsOkToIdleAtCurrentLocation, 0.5 m) says no. The holder is set on the first spot within the door's 0.4 m
@@ -330,6 +354,7 @@ namespace Ts3Fixes
             sLpcStHolder = npc.ObjectId.Value;
             sLpcStWaiter = w.ObjectId.Value;
             sLpcStEnd = end;
+            sLpcStSpot = at;
             sLpcStGoal = goal;
             if (at == Vector3.Invalid)
             {
@@ -341,30 +366,174 @@ namespace Ts3Fixes
                 + V(end) + " of " + best.GetType().Name + " 0x" + best.ObjectId.Value.ToString("X") + ", waiter " + w.FullName + " at " + V(wAt) + ", goal " + V(goal);
         }
 
-        // call: EA's Phone.CallChat (CreateDirectCall) to a Sim it may call, as the staged holder's own (autonomous) pick, on
-        // the phone in its inventory (EA's GrantCellPhone first when it carries none).
+        // mop:<Waiter Full Name>:<Holder Full Name>: the repro's door (LpcStageDoor), the holder set on the far lane end and
+        // EA's Terrain.MopPuddle ordered on puddles (PuddleManager.AddPuddle) on the far room's tiles beside the lane end.
+        // laneplanclip1211 VOID c (2026-12-11): no spot within 0.4 m of the lane end passed Call.CanStayInCurrentLocation
+        // (native IsOkToIdleAtCurrentLocation), so a caller there is walked off at once. A mopper is the soaks' holder
+        // (combo1211g, docs/704 §7). [verified, decompiled Terrain.Mopping] MopTile routes to RadialRangeDestination(puddle,
+        // min 1 m, no max), so a mopper already 1 m or more from the puddle stays; CanMopPuddle(ignoreSims: false) wants no
+        // Sim within 0.6 m of the tile centre; each tile is DoTimedLoop(PuddleManager.TimeToMopPuddle = 5 sim-min) in
+        // place, then the closest next puddle. So only tiles 0.9-1.3 m from the lane end and beside it (not ahead, where the
+        // goal lies) get a puddle: the mopper mops them all without a step. The waiter's goal is past the door, not the
+        // puddle or the mopper (mopjam's ToHolder keeps walks to a holder). None of the tiles takes a puddle: staged false.
+        // mopauto: the same stage with MopPuddle as the holder's own autonomous pick (Autonomous priority, docs/705
+        // laneholderpush-force: the holder must not be on a player's order, and the waiter's push must not outrank it).
+        static string LpcStageMop(string names, bool auto)
+        {
+            int c = names.IndexOf(':');
+            Sim w = c > 0 ? LpcFind(names.Substring(0, c)) : null, h = c > 0 ? LpcFind(names.Substring(c + 1)) : null;
+            if (w == null || h == null || h == w) return "mop: waiter or holder not found";
+            Route probe = w.CreateRoute();
+            GameObject best;
+            Vector3 near, far, wAt, goal;
+            string no = LpcStageDoor(w, probe, out best, out near, out far, out wAt, out goal);
+            if (no != null) return no;
+            LotLocation lf = LotLocation.Invalid;
+            ulong lotId = World.GetLotLocation(far, ref lf);
+            Vector3 ax = far - near;
+            ax.y = 0f;
+            ax.Normalize();
+            Vector3 side = new Vector3(-ax.z, 0f, ax.x);
+            h.InteractionQueue.CancelAllInteractions();
+            w.InteractionQueue.CancelAllInteractions();
+            w.SetPosition(wAt);
+            h.SetPosition(far);
+            List<Vector3> wet = new List<Vector3>();
+            string why = "";
+            float[] off = { 1f, -1f };
+            for (int i = 0; i < off.Length; i++)
+            {
+                Vector3 p = far + side * off[i];
+                LotLocation l = LotLocation.Invalid;
+                ulong id = World.GetLotLocation(p, ref l);
+                Vector3 ctr = Vector3.Zero;
+                if (id != lotId || l == LotLocation.Invalid || l.mRoom != lf.mRoom || l.mLevel != lf.mLevel) { why += " " + V(p) + ": not the far room;"; continue; }
+                World.GetWorldPosition(id, l, ref ctr);
+                Vector3 o = ctr - far;
+                o.y = 0f;
+                float dist = o.Length(), ahead = Math.Abs(o.x * ax.x + o.z * ax.z);
+                if (dist < 0.9f || dist > 1.3f || ahead > 0.6f) { why += " " + V(ctr) + ": " + dist.ToString("0.00") + " m (ahead " + ahead.ToString("0.00") + ");"; continue; }
+                if (!World.HasPuddle(id, l)) PuddleManager.AddPuddle(ctr);
+                if (World.HasPuddle(id, l)) wet.Add(ctr); else why += " " + V(ctr) + ": EA's AddPuddle added none;";
+            }
+            sLpcStHolder = h.ObjectId.Value;
+            sLpcStWaiter = w.ObjectId.Value;
+            sLpcStEnd = far;
+            sLpcStSpot = far;
+            sLpcStGoal = goal;
+            if (wet.Count == 0) return "staged false: no puddle beside the far lane end " + V(far) + " of " + best.GetType().Name + ":" + why;
+            h.SetForward(wet[0] - far);
+            GameObjectHit hit = new GameObjectHit(GameObjectHitType.LotTerrain);
+            hit.mPoint = wet[0];
+            hit.mId = lotId;
+            InteractionObjectPair iop = new InteractionObjectPair(Terrain.MopPuddle.Singleton, Terrain.Singleton);
+            InteractionInstanceParameters ip = new InteractionInstanceParameters(iop, h, new InteractionPriority(auto ? InteractionPriorityLevel.Autonomous : InteractionPriorityLevel.UserDirected),
+                AutonomySearchType.None, auto ? InteractionFlags.Autonomous : InteractionFlags.UserDirected, hit, null, false);
+            InteractionInstance ia = Terrain.MopPuddle.Singleton.CreateInstanceFromParameters(ref ip);
+            bool queued = ia != null && h.InteractionQueue.Add(ia);
+            return "staged " + (queued ? "true" : "false") + ": mopper " + h.FullName + " on the far lane end " + V(far) + " of " + best.GetType().Name + " 0x" + best.ObjectId.Value.ToString("X")
+                + ", puddles " + wet.Count + (queued ? ", MopPuddle queued" : ", MopPuddle refused by the queue") + (why.Length > 0 ? " (skipped:" + why + ")" : "")
+                + ", waiter " + w.FullName + " at " + V(wAt) + ", goal " + V(goal);
+        }
+
+        // call: EA's Phone.CallChat (CreateDirectCall) on the phone in a holder's inventory (EA's GrantCellPhone first when it
+        // carries none). laneplanclip1211 VOID b (2026-12-11): Cornelia Goth's call was refused while Judy Bunch's (the first
+        // load) queued, so the holder pick decided the run. [verified, decompiled Phone.Call.CallDefinition.Test] an
+        // autonomous call needs: not the world lot, the hour between PhoneService.HourItsTooEarlyToCall and ...TooLateToCall,
+        // a relationship with a Sim CanCallSim allows (not on the same lot), the phone usable (child or older); PhoneCell's
+        // TestPerPhone refuses during a fire on the lot. Candidates in a fixed order: the staged holder first, then the other
+        // instantiated adult NPCs by distance to the spot (ties by object id); callees: the holder's relationships first, then
+        // any Sim it may call (by description id); each pair as its own pick (autonomous), then as a non-autonomous call at
+        // Autonomous priority (no relationship or hour test; still not a player's order). A new holder is set on the staged
+        // spot, the one it replaces back where it stood. Every refusal is named; "call: none" (HOLLOW) only when none passes.
+        static Vector3 sLpcStSpot = Vector3.Invalid, sLpcStFrom = Vector3.Invalid;
+
+        static string LpcCallWhy(Sim h, Phone ph, bool auto, bool hasCallable)
+        {
+            if (h.LotCurrent != null && h.LotCurrent.IsFireOnLot()) return "a fire on the lot";
+            if (!ph.IsUsableBy(h)) return "phone not usable";
+            if (auto && (h.LotCurrent == null || h.LotCurrent.IsWorldLot)) return "autonomous: on the world lot";
+            float hr = SimClock.HoursPassedOfDay;
+            if (auto && (hr < Sims3.Gameplay.Controllers.PhoneService.HourItsTooEarlyToCall || hr >= Sims3.Gameplay.Controllers.PhoneService.HourItsTooLateToCall)) return "autonomous: hour " + hr.ToString("0.0");
+            if (auto && !hasCallable) return "autonomous: no relationship with a Sim it may call";
+            return "the queue refused it (test or queue state)";
+        }
+
+        static List<SimDescription> LpcCallees(Sim h, out bool related)
+        {
+            List<SimDescription> to = new List<SimDescription>();
+            related = false;
+            foreach (Relationship r in h.SocialComponent.Relationships)
+            {
+                SimDescription d = r != null ? r.GetOtherSimDescription(h.SimDescription) : null;
+                if (d == null || to.Contains(d) || !Phone.Call.CanCallSim(h.SimDescription, d, true, false, false)) continue;
+                to.Add(d);
+                related = true;
+                if (to.Count >= 2) break;
+            }
+            List<SimDescription> rest = new List<SimDescription>();
+            foreach (Household hh in Household.sHouseholdList)
+                if (hh != null)
+                    foreach (SimDescription d in hh.AllSimDescriptions)
+                        if (d != null && d != h.SimDescription && d.IsHuman && d.TeenOrAbove && !to.Contains(d) && Phone.Call.CanCallSim(h.SimDescription, d, true, false, false)) rest.Add(d);
+            rest.Sort(delegate(SimDescription a, SimDescription b) { return a.SimDescriptionId.CompareTo(b.SimDescriptionId); });
+            for (int i = 0; i < rest.Count && to.Count < 3; i++) to.Add(rest[i]);
+            return to;
+        }
+
         static string LpcCall()
         {
-            Sim h = LpcSim(sLpcStHolder);
-            if (h == null || h.HasBeenDestroyed) return "call: stage first";
-            Phone ph = h.Inventory.Find<Phone>();
-            if (ph == null) { h.GrantCellPhone(false, false); ph = h.Inventory.Find<Phone>(); }
-            if (ph == null) return "call: no phone in " + h.FullName + "'s inventory";
-            SimDescription to = null;
-            foreach (Household hh in Household.sHouseholdList)
-            {
-                if (hh == null || to != null) continue;
-                foreach (SimDescription d in hh.AllSimDescriptions)
-                    if (d != null && d != h.SimDescription && d.IsHuman && d.TeenOrAbove && (d.CreatedSim == null || d.CreatedSim.LotCurrent != h.LotCurrent)
-                        && Phone.Call.CanCallSim(h.SimDescription, d, true, false, false)) { to = d; break; }
-            }
-            if (to == null) return "call: nobody to call";
+            Sim first = LpcSim(sLpcStHolder), w = LpcSim(sLpcStWaiter);
+            if (first == null || first.HasBeenDestroyed || w == null || !BuValid(sLpcStSpot)) return "call: stage first";
             Type t = typeof(Phone).GetNestedType("CallChat", BindingFlags.Public | BindingFlags.NonPublic);
             MethodInfo mi = t != null ? t.GetMethod("CreateDirectCall", BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Static) : null;
-            InteractionDefinition def = mi != null ? mi.Invoke(null, new object[] { to }) as InteractionDefinition : null;
-            if (def == null) return "call: Phone.CallChat.CreateDirectCall not found";
-            InteractionInstance ia = def.CreateInstance(ph, h, new InteractionPriority(InteractionPriorityLevel.Autonomous), true, true);
-            return "call: CallChat " + (h.InteractionQueue.Add(ia) ? "queued" : "refused") + " for " + h.FullName + " -> " + to.FullName + " on " + ph.GetType().Name;
+            if (mi == null) return "call: Phone.CallChat.CreateDirectCall not found";
+            List<Sim> cands = new List<Sim>();
+            cands.Add(first);
+            List<Sim> others = new List<Sim>();
+            foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())
+                if (s != null && s != first && s != w && !s.HasBeenDestroyed && s.InWorld && s.SimDescription != null && s.SimDescription.IsHuman && s.SimDescription.YoungAdultOrAbove
+                    && !s.IsInActiveHousehold && !s.IsSelectable && s.InteractionQueue != null && s.SocialComponent != null) others.Add(s);
+            Vector3 spot = sLpcStSpot;
+            others.Sort(delegate(Sim a, Sim b) { int c = (a.Position - spot).Length().CompareTo((b.Position - spot).Length()); return c != 0 ? c : a.ObjectId.Value.CompareTo(b.ObjectId.Value); });
+            for (int i = 0; i < others.Count && cands.Count < 6; i++) cands.Add(others[i]);
+            string tried = "";
+            foreach (Sim h in cands)
+            {
+                if (h != LpcSim(sLpcStHolder))
+                {
+                    Sim old = LpcSim(sLpcStHolder);
+                    if (old != null && !old.HasBeenDestroyed) { old.InteractionQueue.CancelAllInteractions(); if (BuValid(sLpcStFrom)) old.SetPosition(sLpcStFrom); }
+                    sLpcStFrom = h.Position;
+                    h.InteractionQueue.CancelAllInteractions();
+                    h.SetPosition(spot);
+                    sLpcStHolder = h.ObjectId.Value;
+                }
+                Phone ph = h.Inventory.Find<Phone>();
+                if (ph == null) { h.GrantCellPhone(false, false); ph = h.Inventory.Find<Phone>(); }
+                if (ph == null) { tried += h.FullName + ": no phone; "; continue; }
+                bool related;
+                List<SimDescription> to = LpcCallees(h, out related);
+                if (to.Count == 0) { tried += h.FullName + ": nobody it may call; "; continue; }
+                for (int mode = 0; mode < 2; mode++)
+                    foreach (SimDescription d in to)
+                    {
+                        bool auto = mode == 0;
+                        InteractionDefinition def = mi.Invoke(null, new object[] { d }) as InteractionDefinition;
+                        if (def == null) return "call: CreateDirectCall gave no definition";
+                        InteractionInstance ia = def.CreateInstance(ph, h, new InteractionPriority(InteractionPriorityLevel.Autonomous), auto, true);
+                        if (h.InteractionQueue.Add(ia))
+                        {
+                            string line = "call: CallChat queued for " + h.FullName + " -> " + d.FullName + " on " + ph.GetType().Name + (auto ? " (its own pick)" : " (non-autonomous, Autonomous priority)")
+                                + " at " + V(h.Position) + (tried.Length > 0 ? "; refused before: " + tried : "");
+                            LpcLine("repro " + line);
+                            return line;
+                        }
+                        tried += h.FullName + " -> " + d.FullName + (auto ? " auto" : " directed") + ": " + LpcCallWhy(h, ph, auto, related) + "; ";
+                    }
+            }
+            LpcLine("repro call: none: " + tried);
+            return "call: none passed EA's CallChat test: " + tried;
         }
 
         // go: the staged waiter's Go Here to the goal as the player's order (Terrain.GoHere, UserDirected, the clicked point set).
@@ -398,7 +567,8 @@ namespace Ts3Fixes
             InteractionInstance hi = h.CurrentInteraction;
             return "where: holder " + h.FullName + " " + (hi != null ? hi.GetType().Name : "none") + " on_end=" + (LinNear(h.Position, sLpcStEnd) < LanePlanClipCore.kLaneRadius)
                 + " at " + V(h.Position) + "; waiter " + w.FullName + " at " + V(w.Position) + " goal_dist " + LinNear(w.Position, sLpcStGoal).ToString("0.0")
-                + " reached=" + (LinNear(w.Position, sLpcStGoal) < 1f);
+                + " reached=" + (LinNear(w.Position, sLpcStGoal) < 1f)
+                + " holder_auto=" + (hi != null && hi.Autonomous && hi.GetPriority().Level <= InteractionPriorityLevel.Autonomous);
         }
 
         static string LpcCounters()
@@ -407,20 +577,22 @@ namespace Ts3Fixes
             return "laneplanclip (switch " + (ShortcutOn("laneplanclip") ? "on" : "off") + ", household " + (ShortcutOn("laneplancliphh") ? "on" : "off") + ", hooked at load "
                 + (sLpcOn ? "yes" : "no") + "): cases " + c[kLpcCases] + ", clip walks " + c[kLpcClipped] + " (household " + c[kLpcHousehold] + ", player's orders " + c[kLpcOrders]
                 + "), off: would clip " + c[kLpcWould] + "; kept: lock or privacy " + c[kLpcLocked] + ", exempt " + c[kLpcExempt] + ", no plan " + c[kLpcNoPlan]
-                + ", end on a Sim or crib " + c[kLpcEndRefused] + ", cooling " + c[kLpcCooling] + "; walk stopped " + c[kLpcStopped] + ", stepped off a Sim at the end " + c[kLpcStepOff]
+                + ", end on a Sim or crib or a walk to a holder " + c[kLpcEndRefused] + ", cooling " + c[kLpcCooling] + "; walk stopped " + c[kLpcStopped] + ", stepped off a Sim at the end " + c[kLpcStepOff]
                 + ", errors " + c[kLpcErrors] + (sLpcLastError.Length > 0 ? " (" + sLpcLastError + ")" : "");
         }
 
-        // LanePlanClipCheck run: the rules with controls (read-only). result: counters and the last line. stage:/call/go/where: repro aids.
+        // LanePlanClipCheck run: the rules with controls (read-only). result: counters and the last line. stage:/mop:/call/go/where: repro aids.
         public static object LanePlanClipCheck(string what)
         {
             if (what == "result") return LpcCounters() + "; last: " + (sLpcLast.Length > 0 ? sLpcLast : "none");
             if (what != null && what.StartsWith("stage:", StringComparison.Ordinal)) return LpcStage(what.Substring(6));
+            if (what != null && what.StartsWith("mop:", StringComparison.Ordinal)) return LpcStageMop(what.Substring(4), false);
+            if (what != null && what.StartsWith("mopauto:", StringComparison.Ordinal)) return LpcStageMop(what.Substring(8), true);
             if (what == "call") return LpcCall();
             if (what == "go") return LpcGo(false);
             if (what == "goauto") return LpcGo(true);
             if (what == "where") return LpcWhere();
-            if (what != "run") return "laneplanclip <run|result|stage:Waiter Name|call|go|goauto|where>";
+            if (what != "run") return "laneplanclip <run|result|stage:Waiter Name|mop:Waiter Name:Holder Name|mopauto:Waiter Name:Holder Name|call|go|goauto|where>";
             const int k18 = LanePlanClipCore.kPortalLocked;
             bool bug = LanePlanClipCore.Decide(k18, 1, false, false, true, false, true, false, -1f) == LanePlanClipCore.kGo
                 && LanePlanClipCore.Decide(k18, 1, false, false, true, true, true, true, -1f) == LanePlanClipCore.kGo
@@ -435,8 +607,11 @@ namespace Ts3Fixes
                 && LanePlanClipCore.Decide(k18, 1, false, false, true, false, true, false, 0.5f) == LanePlanClipCore.kCooling
                 && !LanePlanClipCore.Holder(true, false, 0) && !LanePlanClipCore.Holder(false, true, 0) && !LanePlanClipCore.Holder(false, false, LanePlanClipCore.kMaxHolders)
                 && !LanePlanClipCore.EndOk(false, false, false) && !LanePlanClipCore.EndOk(true, true, false) && !LanePlanClipCore.EndOk(true, false, true)
-                && LanePlanClipCore.After(true, true) == LanePlanClipCore.kStepOff && LanePlanClipCore.After(false, false) == LanePlanClipCore.kStopped;
-            return "laneplanclip check: a portal-locked plan with a lane holder and no lock clips=" + bug + "; controls (other result, no holder, lock, privacy, household, pet, off, cooling, holder rule, end rule, after)="
+                && LanePlanClipCore.After(true, true) == LanePlanClipCore.kStepOff && LanePlanClipCore.After(false, false) == LanePlanClipCore.kStopped
+                && LanePlanClipCore.ToHolder(LanePlanClipCore.kGo, true) == LanePlanClipCore.kToHolder && LanePlanClipCore.ToHolder(LanePlanClipCore.kGo, false) == LanePlanClipCore.kGo
+                && !LanePlanClipCore.ReadsPrivacy(LanePlanClipCore.PrivacyRoom(true, true, 15), 6) && LanePlanClipCore.ReadsPrivacy(LanePlanClipCore.PrivacyRoom(true, true, 15), 15)
+                && LanePlanClipCore.ReadsPrivacy(LanePlanClipCore.PrivacyRoom(false, true, -1), 6);
+            return "laneplanclip check: a portal-locked plan with a lane holder and no lock clips=" + bug + "; controls (other result, no holder, lock, privacy, household, pet, off, cooling, holder rule, end rule, after, walk to a holder, privacy room)="
                 + controls + "; " + LpcCounters();
         }
     }

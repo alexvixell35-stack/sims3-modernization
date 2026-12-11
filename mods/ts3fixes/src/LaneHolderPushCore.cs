@@ -26,7 +26,8 @@ namespace Ts3Fixes
             "at its object", "an NPC behaviour or a queued action outranks it", "pushed a moment ago", "not a human" };
 
         // What the interaction targets: none, a Sim, an object in an inventory (a phone), an object in the world.
-        public const int kTgtNone = 0, kTgtSim = 1, kTgtInv = 2, kTgtObject = 3;
+        // Terrain (MopPuddle, a Go Here's wait): open floor, not an object's slot (the soaks' top holder, docs/705 §1).
+        public const int kTgtNone = 0, kTgtSim = 1, kTgtInv = 2, kTgtObject = 3, kTgtFloor = 4;
 
         // due: the wait has run its course (laneidlenudge: marked again after kNoIdleMin with no idle; standwaitlane:
         // kDueRefusals game pushes refused); walking: routing through; privacy: the Sim of a privacy situation; order: its

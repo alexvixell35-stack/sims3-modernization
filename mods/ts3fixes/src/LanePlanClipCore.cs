@@ -21,14 +21,39 @@ namespace Ts3Fixes
         public const float kRetryMin = 1f;       // after a clip plan that failed, this Sim's next case waits this many sim-min
         public const int kMaxDoors = 32;         // doors read per case (the walker's room and the goal's room first)
 
-        public const int kGo = 0, kNotCase = 1, kLocked = 2, kPrivacy = 3, kExempt = 4, kWould = 5, kCooling = 6;
+        public const int kGo = 0, kNotCase = 1, kLocked = 2, kPrivacy = 3, kExempt = 4, kWould = 5, kCooling = 6, kToHolder = 7;
         public static readonly string[] kNames = { "clip", "not a lane-end case", "a door locked to it (the player's lock or its door rule)",
-            "a privacy situation holds for it", "out of scope (household without laneplancliphh, or not a human)", "off: would clip", "a clip plan failed a moment ago" };
+            "a privacy situation holds for it", "out of scope (household without laneplancliphh, or not a human)", "off: would clip", "a clip plan failed a moment ago",
+            "its walk is to a lane holder" };
+
+        // Which room's privacy situations count up front (docs/704 §7). [verified, decompiled] PrivacySituation.OnPortalPathPlan
+        // locks only a portal into its owner's room (args.RoomTo), so only the room the walker goes to can hold privacy for
+        // it; a bathroom in use elsewhere on the lot is answered by the replan itself (the planner still asks EA's handler at
+        // every portal, so a way through it fails again and nothing is walked). goalKnown: the route has a destination with a
+        // lot location; goalLot: the lot read is the goal's lot. kAnyRoom = every room (goal unknown: as before, the safe side).
+        public const int kAnyRoom = -2, kNoRoom = -1;
+        public static int PrivacyRoom(bool goalKnown, bool goalLot, int goalRoom)
+        {
+            if (!goalKnown || goalRoom < 0) return kAnyRoom;
+            return goalLot ? goalRoom : kNoRoom;
+        }
+
+        public static bool ReadsPrivacy(int privacyRoom, int room)
+        {
+            return privacyRoom == kAnyRoom || (privacyRoom >= 0 && privacyRoom == room);
+        }
+
+        // A walk to a Sim that is itself a holder (a social's starter routing to a partner waiting in the doorway) would end
+        // on that Sim: EndOk refuses it, so no replan is made (docs/704 §7; standwaitlane's "its walk is to a lane holder").
+        public static int ToHolder(int step, bool targetIsHolder)
+        {
+            return step == kGo && targetIsHolder ? kToHolder : step;
+        }
 
         // What a failed plan that reached DoRoute gets.
         //   resultType: the plan's RoutePlanResultType; holders: Sims (not walking, not the walker) on the lane ends found;
         //   doorLock: a door on the way refuses the walker (CommonDoor.IsAllowedThrough, LockedDoorsDuringPlan);
-        //   privacy: a privacy situation on the lot holds for it (StandWaitLocked's rule); human: a human walker;
+        //   privacy: a privacy situation of the goal's room holds for it (StandWaitLocked's rule, PrivacyRoom); human: a human walker;
         //   player: household, selected or unknown scope; on / hhOn: laneplanclip / laneplancliphh;
         //   sinceFailMin: sim-min since this walker's last clip plan failed (negative = never).
         // The locks are read first: a real lock is never clipped, whatever else holds. hh needs the base switch.

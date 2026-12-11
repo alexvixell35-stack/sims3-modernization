@@ -231604,12 +231604,474 @@
     "save": "any world with a vacant empty lot (the household is made by the repro)",
     "switches": [
       "laneplanclip",
-      "laneplancliphh",
+      "laneplancliphh"
+    ],
+    "note": "UNVERIFIED (2026-12-11, written from code, not yet run). Holder: Ana (household) mopping EA's puddles beside the far lane end, the soaks' holder (combo1211g: 13 of 24 standwaits at the Collins door were MopPuddle Sims behind a MopPuddle holder, docs/704 §7). Three VOIDs with a phone caller (laneplanclip1211 a: MoveToSafePositionBeforeCall walked him off; b: CallChat refused for that holder; c: no spot within 0.4 m of the lane end passed Call.CanStayInCurrentLocation, a native idle test) moved the phone case to laneplanclip-phone. Case check (ilspycmd): Terrain.Mopping.MopTile routes to RadialRangeDestination(min 1 m) and loops DoTimedLoop(5 sim-min) per tile in place, so a mopper set on the lane end with puddles 0.9-1.3 m beside it stays; the waiter's Go Here plan fails 18 in the goal step (lane-end cell test, docs/686 §7a); no stand-and-wait runs, Door.DoAdditionalLaneChecks only after a plan that succeeded. So off: the order fails. Setup gates: the waiter on its tile, the mop stage, Ana in MopPuddle within 0.5 m of the lane end 3 s later; the off arm must show the 18 (would clip), else HOLLOW. Arms: off (compare mode), clip (laneplanclip + hh on). Package built --on kLanePlanClip,kLanePlanClipHousehold,kLaneIdleNudge,kLaneIdleNudgeHousehold (read at load).",
+    "expect": "off: 'laneplanclip: off: would clip: Ben Lanechat (household, player's order, GoHere ...) ... holders Ana Lanechat (household, MopPuddle ...)', would >= 1, the waiter not at the goal. clip: 'laneplanclip: clip walk past 1 holder(s) ... (the player's goal kept): Ben Lanechat ...', clip walks >= 1 (household, player's orders), the waiter at the goal. errors 0.",
+    "regexCases": {},
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "laneplanclip": false,
+          "laneplancliphh": false,
+          "laneidlenudge": false,
+          "laneidlenudgehh": false
+        }
+      }
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Lanechat",
+          "empty_lot": true,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ana",
+              "last": "Lanechat",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Neat"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Lanechat",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Loner"
+              ]
+            }
+          ]
+        },
+        "waitS": 5,
+        "timeoutS": 120,
+        "note": "Edit Town: two young adults (Ben is the waiter)"
+      },
+      {
+        "cmd": "switch_household",
+        "args": {
+          "household": "Lanechat"
+        },
+        "waitS": 30,
+        "timeoutS": 120,
+        "note": "Edit Town: Change Active Household"
+      },
+      {
+        "cmd": "clock_hour",
+        "setup": true,
+        "args": {
+          "hour": 11
+        },
+        "waitS": 1,
+        "note": "daylight"
+      },
+      {
+        "cmd": "autonomy",
+        "setup": true,
+        "args": {
+          "sim": "household",
+          "enabled": false
+        },
+        "waitS": 1,
+        "note": "nothing but the orders moves the household"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2
+      },
+      {
+        "cmd": "household_funds",
+        "args": {
+          "household": "Lanechat",
+          "set": 20000
+        },
+        "waitS": 1,
+        "note": "funds for the walls and two doors"
+      },
+      {
+        "cmd": "build_layout",
+        "args": {
+          "map": [
+            "E E E",
+            "E E E",
+            "w D w",
+            "E E E",
+            "E E E",
+            "E X E"
+          ],
+          "house": true,
+          "margin": 0,
+          "margin_top": 0,
+          "roof": false,
+          "lights": 0,
+          "sim_timeout_s": 120
+        },
+        "waitS": 3,
+        "timeoutS": 600,
+        "until": {
+          "cmd": "build_layout",
+          "args": {
+            "result": true
+          },
+          "all": [
+            {
+              "path": "passed",
+              "equals": true
+            }
+          ],
+          "failOn": "error",
+          "everyS": 3,
+          "maxS": 400
+        },
+        "note": "back room (tiles z0-z1) | one real door (map D) between tiles 1,1 and 1,2 | hall z3-z5, house door on the +z wall. The waiter stands on tile 1,4: the map door is the nearest door"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "Build and Buy paused the clock"
+      },
+      {
+        "cmd": "lot_layout",
+        "args": {
+          "query": "door"
+        },
+        "max": 400,
+        "note": "setup gate: two doors on the lot",
+        "until": {
+          "cmd": "lot_layout",
+          "args": {
+            "query": "door"
+          },
+          "all": [
+            {
+              "path": "objects.1.position.y",
+              "atLeast": -10000
+            }
+          ],
+          "everyS": 2,
+          "maxS": 6
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LanePlanClipCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "max": 4000,
+        "waitS": 1,
+        "mustMatch": "clips=True; controls .*=True",
+        "note": "offline rules in game"
+      },
+      {
+        "cmd": "patches",
+        "setup": true,
+        "args": {
+          "laneplanclip": false,
+          "laneplancliphh": false,
+          "laneidlenudge": false,
+          "laneidlenudgehh": false,
+          "routefaillog": true,
+          "routecauselog": true
+        },
+        "waitS": 1,
+        "note": "off: switches (the package loaded them on)"
+      },
+      {
+        "cmd": "cancel_interactions",
+        "args": {
+          "sim": "Ben Lanechat"
+        },
+        "waitS": 1,
+        "note": "reset: the waiter idle"
+      },
+      {
+        "cmd": "cancel_interactions",
+        "args": {
+          "sim": "Ana Lanechat"
+        },
+        "waitS": 1,
+        "note": "reset: the mopper idle"
+      },
+      {
+        "cmd": "mem_mark",
+        "args": {
+          "tag": "laneplanclip-off"
+        },
+        "note": "log marker"
+      },
+      {
+        "cmd": "place_sim",
+        "setup": true,
+        "args": {
+          "sim": "Ben Lanechat",
+          "layout_tile": [
+            1,
+            4
+          ]
+        },
+        "max": 400,
+        "waitS": 1,
+        "mustMatch": "\"off_by_m\":0(\\.\\d+)?[,}]",
+        "hollow": "the waiter is not on its tile",
+        "note": "off: the waiter in the hall, the map door the nearest"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LanePlanClipCheck",
+          "args": [
+            "mop:Ben Lanechat:Ana Lanechat"
+          ]
+        },
+        "max": 1500,
+        "waitS": 3,
+        "mustMatch": "staged true: mopper",
+        "setup": true,
+        "hollow": "no door, no puddle beside the far lane end, or EA's queue refused MopPuddle: the case cannot be shown",
+        "note": "off: Ana set on the far lane end of the map door, EA's puddles on the far room's tiles beside it (0.9-1.3 m, not ahead), EA's MopPuddle ordered (Mopping routes to 1 m or more from a puddle, so she mops them in place, 5 sim-min each: the soaks' MopPuddle holder, docs/704 §7); the waiter 2 m before the near end, the goal past the far end (LanePlanClipCheck mop, TEST-ONLY); 3 s: the mop loop runs"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LanePlanClipCheck",
+          "args": [
+            "where"
+          ]
+        },
+        "max": 1500,
+        "waitS": 0,
+        "mustMatch": "holder Ana Lanechat MopPuddle on_end=True",
+        "setup": true,
+        "hollow": "Ana is not mopping within 0.5 m of the lane end: the case is not shown",
+        "note": "off: setup gate: the mopper on the lane end"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LanePlanClipCheck",
+          "args": [
+            "go"
+          ]
+        },
+        "max": 1500,
+        "waitS": 30,
+        "mustMatch": "go: GoHere queued",
+        "note": "off: the waiter's Go Here past the door (not to the puddle or the mopper: mopjam's ToHolder keeps walks to a holder) as the player's order"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LanePlanClipCheck",
+          "args": [
+            "where"
+          ]
+        },
+        "max": 1500,
+        "waitS": 0,
+        "note": "off: where both stand now"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LanePlanClipCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "max": 4000,
+        "waitS": 1,
+        "mustMatch": "off: would clip [1-9]",
+        "note": "off: compare mode counted the case",
+        "hollow": "no portal-locked plan with a lane holder in the off arm: the mopper's spot does not close the door, the case is not shown"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LanePlanClipCheck",
+          "args": [
+            "where"
+          ]
+        },
+        "max": 1500,
+        "waitS": 0,
+        "mustMatch": "reached=False",
+        "note": "off: the order failed (the bug)"
+      },
+      {
+        "cmd": "patches",
+        "setup": true,
+        "args": {
+          "laneplanclip": true,
+          "laneplancliphh": true,
+          "laneidlenudge": false,
+          "laneidlenudgehh": false,
+          "routefaillog": true,
+          "routecauselog": true
+        },
+        "waitS": 1,
+        "note": "clip: switches (the package loaded them on)"
+      },
+      {
+        "cmd": "cancel_interactions",
+        "args": {
+          "sim": "Ben Lanechat"
+        },
+        "waitS": 1,
+        "note": "reset: the waiter idle"
+      },
+      {
+        "cmd": "cancel_interactions",
+        "args": {
+          "sim": "Ana Lanechat"
+        },
+        "waitS": 1,
+        "note": "reset: the mopper idle"
+      },
+      {
+        "cmd": "mem_mark",
+        "args": {
+          "tag": "laneplanclip-clip"
+        },
+        "note": "log marker"
+      },
+      {
+        "cmd": "place_sim",
+        "setup": true,
+        "args": {
+          "sim": "Ben Lanechat",
+          "layout_tile": [
+            1,
+            4
+          ]
+        },
+        "max": 400,
+        "waitS": 1,
+        "mustMatch": "\"off_by_m\":0(\\.\\d+)?[,}]",
+        "hollow": "the waiter is not on its tile",
+        "note": "clip: the waiter in the hall, the map door the nearest"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LanePlanClipCheck",
+          "args": [
+            "mop:Ben Lanechat:Ana Lanechat"
+          ]
+        },
+        "max": 1500,
+        "waitS": 3,
+        "mustMatch": "staged true: mopper",
+        "setup": true,
+        "hollow": "no door, no puddle beside the far lane end, or EA's queue refused MopPuddle: the case cannot be shown",
+        "note": "clip: Ana set on the far lane end of the map door, EA's puddles on the far room's tiles beside it (0.9-1.3 m, not ahead), EA's MopPuddle ordered (Mopping routes to 1 m or more from a puddle, so she mops them in place, 5 sim-min each: the soaks' MopPuddle holder, docs/704 §7); the waiter 2 m before the near end, the goal past the far end (LanePlanClipCheck mop, TEST-ONLY); 3 s: the mop loop runs"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LanePlanClipCheck",
+          "args": [
+            "where"
+          ]
+        },
+        "max": 1500,
+        "waitS": 0,
+        "mustMatch": "holder Ana Lanechat MopPuddle on_end=True",
+        "setup": true,
+        "hollow": "Ana is not mopping within 0.5 m of the lane end: the case is not shown",
+        "note": "clip: setup gate: the mopper on the lane end"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LanePlanClipCheck",
+          "args": [
+            "go"
+          ]
+        },
+        "max": 1500,
+        "waitS": 30,
+        "mustMatch": "go: GoHere queued",
+        "note": "clip: the waiter's Go Here past the door (not to the puddle or the mopper: mopjam's ToHolder keeps walks to a holder) as the player's order"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LanePlanClipCheck",
+          "args": [
+            "where"
+          ]
+        },
+        "max": 1500,
+        "waitS": 0,
+        "note": "clip: where both stand now"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LanePlanClipCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "max": 4000,
+        "waitS": 1,
+        "mustMatch": "clip walks [1-9]\\d* \\(household [1-9]\\d*, player's orders [1-9]",
+        "note": "clip: the order walked through the holder"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LanePlanClipCheck",
+          "args": [
+            "where"
+          ]
+        },
+        "max": 1500,
+        "waitS": 0,
+        "mustMatch": "reached=True",
+        "note": "clip: the waiter at its own goal"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LanePlanClipCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "max": 4000,
+        "waitS": 1,
+        "mustMatch": "errors 0",
+        "note": "end: laneplanclip errors 0"
+      }
+    ]
+  },
+  {
+    "id": "laneplanclip-phone",
+    "bug": "Player log 2026-12-11 (v0.3.4, issue 1): an NPC on the phone (Phone.Call: its chat loop waits on WaitForExitReason, never LoopIdle) stood on a door's lane end; every other Sim's plan through that door failed FailedBecauseDestinationPortalLocked with no lock and no privacy, the household's Go Here and Visit orders included, until the player moved him. EA's push (PushSimsStatic) refuses a Sim in an interaction that is no IBePushedCanCancel, and EA pushes lane holders only after a plan that succeeded (docs/704)",
+    "fix": "ts3fixes LanePlanClip.cs (rules LanePlanClipCore.cs): laneplanclip (+ laneplancliphh for household and selected walkers), default off, read at load: the failed plan in DoRoute is planned again with only the lane-end Sims ignored and walked through them; LaneIdle.cs: laneidlenudge (+hh) treats an inventory target (the phone) as not at an object and gives such a holder EA's door push forced out of the call at the blocked Sim's priority; docs/704",
+    "save": "any world with a vacant empty lot (the household is made by the repro)",
+    "switches": [
       "laneidlenudge",
       "laneidlenudgehh"
     ],
-    "note": "UNVERIFIED (2026-12-11, written from code, not yet run). Case check (ilspycmd, docs/704 §2): while the NPC stands on the lane end in Phone.CallChat (DoChat's loop: WaitForExitReason, no LoopIdle; it wanders when Call.CanStayInCurrentLocation says no, and after 5-15 sim-min of chat; the stage takes a spot within 0.4 m of the lane end where EA lets a caller stay, as the player's caller was left, and the order comes 4 s after the call; laneplanclip1211 VOID 2026-12-11: on the lane end itself MoveToSafePositionBeforeCall walked the caller 4.2 m off), the waiter's Go Here plan fails 18 in the goal step (lane-end cell test, docs/686 §7a); no stand-and-wait runs (the route never starts), Door.DoAdditionalLaneChecks runs only after a plan that succeeded, PushSimsStatic is never asked and would refuse (CallChat is no IBePushedCanCancel), standwaitfix/standwaitlaneclip act only in a stand-and-wait; Terrain.GoHere has no other door. So off: the order fails. Setup gates: the waiter on its tile, the stage (a door whose lane ends lie in two rooms, an instantiated adult NPC), the call queued and the NPC still within 0.5 m of the lane end in CallChat 4 s later; the off arm must show the 18 (would clip), else HOLLOW. Arms: off (compare mode, laneidlenudge off), clip (laneplanclip + hh on, laneidlenudge off: only the clip can let him through), nudge (laneidlenudge + hh on, laneplanclip off: EA's push out of the call). Package built --on kLanePlanClip,kLanePlanClipHousehold,kLaneIdleNudge,kLaneIdleNudgeHousehold (both read at load).",
-    "expect": "off: 'laneplanclip: off: would clip: Ben Lanechat (household, player's order, GoHere ...) ... holders <NPC> (npc, CallChat ...)', would >= 1, the waiter not at the goal. clip: 'laneplanclip: clip walk past 1 holder(s) ... (the player's goal kept)' then 'arrived', clip walks >= 1, player's orders >= 1, reached=True. nudge: 'laneidlenudge: pushed (EA's door push, interaction on an inventory object)', pushed >= 1. errors 0 in all arms.",
+    "note": "UNVERIFIED, OPTIONAL (2026-12-11). The phone case of laneplanclip-force, split off after three VOIDs: laneidlenudge's inventory-target rule (an NPC in Phone.CallChat on a lane end gets EA's door push out of the call). The stage needs a spot within 0.4 m of a lane end where EA's Call.CanStayInCurrentLocation (native Route.IsOkToIdleAtCurrentLocation, 0.5 m) lets a caller stay; laneplanclip1211 c found none at the map door, so this repro may stay HOLLOW in this layout: a HOLLOW here is no FAIL and does not block laneplanclip-force. The call step tries holders x callees until EA's CallChat test passes and names every refusal. UNVERIFIED (2026-12-11, written from code, not yet run). Case check (ilspycmd, docs/704 §2): while the NPC stands on the lane end in Phone.CallChat (DoChat's loop: WaitForExitReason, no LoopIdle; it wanders when Call.CanStayInCurrentLocation says no, and after 5-15 sim-min of chat; the stage takes a spot within 0.4 m of the lane end where EA lets a caller stay, as the player's caller was left, and the order comes 4 s after the call; laneplanclip1211 VOID 2026-12-11: on the lane end itself MoveToSafePositionBeforeCall walked the caller 4.2 m off), the waiter's Go Here plan fails 18 in the goal step (lane-end cell test, docs/686 §7a); no stand-and-wait runs (the route never starts), Door.DoAdditionalLaneChecks runs only after a plan that succeeded, PushSimsStatic is never asked and would refuse (CallChat is no IBePushedCanCancel), standwaitfix/standwaitlaneclip act only in a stand-and-wait; Terrain.GoHere has no other door. So off: the order fails. Setup gates: the waiter on its tile, the stage (a door whose lane ends lie in two rooms, an instantiated adult NPC), the call queued and the NPC still within 0.5 m of the lane end in CallChat 4 s later; the off arm must show the 18 (would clip), else HOLLOW. Arms: off (compare mode, laneidlenudge off), clip (laneplanclip + hh on, laneidlenudge off: only the clip can let him through), nudge (laneidlenudge + hh on, laneplanclip off: EA's push out of the call). Package built --on kLanePlanClip,kLanePlanClipHousehold,kLaneIdleNudge,kLaneIdleNudgeHousehold (both read at load).",
+    "expect": "nudge: 'laneidlenudge: pushed (EA's door push, interaction on an inventory object): <NPC> (npc, CallChat target Phone...) ..., blocking Ben Lanechat', pushed >= 1; errors 0.",
     "regexCases": {},
     "cleanup": [
       {
@@ -231794,291 +232256,6 @@
         "args": {
           "laneplanclip": false,
           "laneplancliphh": false,
-          "laneidlenudge": false,
-          "laneidlenudgehh": false,
-          "routefaillog": true,
-          "routecauselog": true
-        },
-        "waitS": 1,
-        "note": "off: switches (the package loaded them on)"
-      },
-      {
-        "cmd": "cancel_interactions",
-        "args": {
-          "sim": "Ben Lanechat"
-        },
-        "waitS": 2,
-        "note": "reset: the waiter idle"
-      },
-      {
-        "cmd": "mem_mark",
-        "args": {
-          "tag": "laneplanclip-off"
-        },
-        "note": "log marker"
-      },
-      {
-        "cmd": "place_sim",
-        "setup": true,
-        "args": {
-          "sim": "Ben Lanechat",
-          "layout_tile": [
-            1,
-            4
-          ]
-        },
-        "max": 400,
-        "waitS": 1,
-        "mustMatch": "\"off_by_m\":0(\\.\\d+)?[,}]",
-        "hollow": "the waiter is not on its tile",
-        "note": "off: the waiter in the hall, the map door the nearest"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.LanePlanClipCheck",
-          "args": [
-            "stage:Ben Lanechat"
-          ]
-        },
-        "max": 1500,
-        "waitS": 1,
-        "mustMatch": "staged true",
-        "setup": true,
-        "hollow": "no door, no NPC, or no spot within 0.4 m of a lane end where EA lets a caller stay: the case cannot be shown",
-        "note": "off: an NPC within 0.4 m of a lane end of the map door on a spot where EA's Call.CanStayInCurrentLocation lets a caller stay (on the lane end itself EA's MoveToSafePositionBeforeCall walks him off: laneplanclip1211 VOID), the waiter 2 m before the near end, the goal 2 m past the far end (LanePlanClipCheck stage, TEST-ONLY)"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.LanePlanClipCheck",
-          "args": [
-            "call"
-          ]
-        },
-        "max": 1500,
-        "waitS": 4,
-        "mustMatch": "call: CallChat queued",
-        "setup": true,
-        "hollow": "the NPC's phone call was not queued",
-        "note": "off: EA's Phone.CallChat as the NPC's own (autonomous) pick, on the phone in its inventory; 4 s: the dial is done and DoChat's first wander (5-15 sim-min after the chat starts) not yet due"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.LanePlanClipCheck",
-          "args": [
-            "where"
-          ]
-        },
-        "max": 1500,
-        "waitS": 0,
-        "mustMatch": "holder .* CallChat on_end=True",
-        "setup": true,
-        "hollow": "the NPC is not within 0.5 m of the lane end in CallChat (EA walked it off): the case is not shown",
-        "note": "off: setup gate: the NPC on the phone on the lane end"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.LanePlanClipCheck",
-          "args": [
-            "go"
-          ]
-        },
-        "max": 1500,
-        "waitS": 40,
-        "mustMatch": "go: GoHere queued",
-        "note": "off: the waiter's Go Here through the door as the player's order (player log: Diego's GoHere cmd 352)"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.LanePlanClipCheck",
-          "args": [
-            "where"
-          ]
-        },
-        "max": 1500,
-        "waitS": 0,
-        "note": "off: where both stand now"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.LanePlanClipCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "max": 4000,
-        "waitS": 1,
-        "mustMatch": "off: would clip [1-9]",
-        "note": "off: compare mode counted the case",
-        "hollow": "no portal-locked plan with a lane holder in the off arm: the holder's spot does not close the door, the case is not shown"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.LanePlanClipCheck",
-          "args": [
-            "where"
-          ]
-        },
-        "max": 1500,
-        "waitS": 0,
-        "mustMatch": "reached=False",
-        "note": "off: the order failed (the bug)",
-        "hollow": "the NPC is not within 0.5 m of the lane end in CallChat (EA walked it off): the case is not shown"
-      },
-      {
-        "cmd": "patches",
-        "setup": true,
-        "args": {
-          "laneplanclip": true,
-          "laneplancliphh": true,
-          "laneidlenudge": false,
-          "laneidlenudgehh": false,
-          "routefaillog": true,
-          "routecauselog": true
-        },
-        "waitS": 1,
-        "note": "clip: switches (the package loaded them on)"
-      },
-      {
-        "cmd": "cancel_interactions",
-        "args": {
-          "sim": "Ben Lanechat"
-        },
-        "waitS": 2,
-        "note": "reset: the waiter idle"
-      },
-      {
-        "cmd": "mem_mark",
-        "args": {
-          "tag": "laneplanclip-clip"
-        },
-        "note": "log marker"
-      },
-      {
-        "cmd": "place_sim",
-        "setup": true,
-        "args": {
-          "sim": "Ben Lanechat",
-          "layout_tile": [
-            1,
-            4
-          ]
-        },
-        "max": 400,
-        "waitS": 1,
-        "mustMatch": "\"off_by_m\":0(\\.\\d+)?[,}]",
-        "hollow": "the waiter is not on its tile",
-        "note": "clip: the waiter in the hall, the map door the nearest"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.LanePlanClipCheck",
-          "args": [
-            "stage:Ben Lanechat"
-          ]
-        },
-        "max": 1500,
-        "waitS": 1,
-        "mustMatch": "staged true",
-        "setup": true,
-        "hollow": "no door, no NPC, or no spot within 0.4 m of a lane end where EA lets a caller stay: the case cannot be shown",
-        "note": "clip: an NPC within 0.4 m of a lane end of the map door on a spot where EA's Call.CanStayInCurrentLocation lets a caller stay (on the lane end itself EA's MoveToSafePositionBeforeCall walks him off: laneplanclip1211 VOID), the waiter 2 m before the near end, the goal 2 m past the far end (LanePlanClipCheck stage, TEST-ONLY)"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.LanePlanClipCheck",
-          "args": [
-            "call"
-          ]
-        },
-        "max": 1500,
-        "waitS": 4,
-        "mustMatch": "call: CallChat queued",
-        "setup": true,
-        "hollow": "the NPC's phone call was not queued",
-        "note": "clip: EA's Phone.CallChat as the NPC's own (autonomous) pick, on the phone in its inventory; 4 s: the dial is done and DoChat's first wander (5-15 sim-min after the chat starts) not yet due"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.LanePlanClipCheck",
-          "args": [
-            "where"
-          ]
-        },
-        "max": 1500,
-        "waitS": 0,
-        "mustMatch": "holder .* CallChat on_end=True",
-        "setup": true,
-        "hollow": "the NPC is not within 0.5 m of the lane end in CallChat (EA walked it off): the case is not shown",
-        "note": "clip: setup gate: the NPC on the phone on the lane end"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.LanePlanClipCheck",
-          "args": [
-            "go"
-          ]
-        },
-        "max": 1500,
-        "waitS": 40,
-        "mustMatch": "go: GoHere queued",
-        "note": "clip: the waiter's Go Here through the door as the player's order (player log: Diego's GoHere cmd 352)"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.LanePlanClipCheck",
-          "args": [
-            "where"
-          ]
-        },
-        "max": 1500,
-        "waitS": 0,
-        "note": "clip: where both stand now"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.LanePlanClipCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "max": 4000,
-        "waitS": 1,
-        "mustMatch": "clip walks [1-9]\\d* \\(household [1-9]\\d*, player's orders [1-9]",
-        "note": "clip: the order walked through the holder"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.LanePlanClipCheck",
-          "args": [
-            "where"
-          ]
-        },
-        "max": 1500,
-        "waitS": 0,
-        "mustMatch": "reached=True",
-        "note": "clip: the waiter at its own goal",
-        "hollow": "the NPC is not within 0.5 m of the lane end in CallChat (EA walked it off): the case is not shown"
-      },
-      {
-        "cmd": "patches",
-        "setup": true,
-        "args": {
-          "laneplanclip": false,
-          "laneplancliphh": false,
           "laneidlenudge": true,
           "laneidlenudgehh": true,
           "routefaillog": true,
@@ -232204,19 +232381,6 @@
       {
         "cmd": "reflect_call",
         "args": {
-          "path": "Ts3Fixes.Fixes.LanePlanClipCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "max": 4000,
-        "waitS": 1,
-        "mustMatch": "errors 0",
-        "note": "end: laneplanclip errors 0"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
           "path": "Ts3Fixes.Fixes.LaneIdleCheck",
           "args": [
             "result"
@@ -232238,8 +232402,8 @@
       "laneholderpush",
       "laneholderpushhh"
     ],
-    "note": "UNVERIFIED (2026-12-11, written from code, not yet run). Staging and case check as laneplanclip-force (docs/704 §2: the caller stays within 0.4 m of the lane end in CallChat, DoChat waits on WaitForExitReason and never idles). Here the waiter's walk is its own autonomous Go Here (LanePlanClipCheck goauto, Autonomous priority), the caller's call is autonomous too: laneidlenudge's inventory push (docs/704 §3) goes at the waiter's priority and EA refuses it (InteractionPriority.CompareTo equal, no HigherPriorityNext); laneplanclip off, so nothing else lets the walk through and the 18 repeats on every attempt. The third attempt comes past LaneIdleCore.kNoIdleMin (2 sim-min, 1 s each at normal speed), where the no-idle-point report hands the caller to laneholderpush. Arms: off (laneholderpush off: compare mode; the caller stays), on (EA's push forced one step above the caller's priority: BePushed walks him off). Package built --on kLaneHolderPush,kLaneIdleNudge (both read at load). laneholderpushhh is never set on: the holder is an NPC (the hh arm adds no case).",
-    "expect": "off: 'laneidlenudge: push refused by EA's priority rule: <NPC> (npc, CallChat ...)', 'laneidlenudge: no idle point: <NPC> ...', 'laneholderpush: off: would push: <NPC> ... (no idle point)', would >= 1, the caller on_end=True. on: 'laneholderpush: pushed (EA's push, forced out of the interaction): <NPC> ...', pushed >= 1, the caller on_end=False. errors 0.",
+    "note": "UNVERIFIED (2026-12-11, written from code, not yet run). Stage: laneplanclip-force's mopper (LanePlanClipCheck mopauto: Ana, household, set on the far lane end of the map door, EA's Terrain.MopPuddle as her own autonomous pick on puddles 0.9-1.3 m beside it; the soaks' top 'no idle point' holder, docs/705 §1). Case check (ilspycmd): Terrain.Mopping.MopTile loops DoTimedLoop(5 sim-min) per tile in place (WaitForExitReason, no LoopIdle), so laneidlenudge's idle step never comes; Ben's own autonomous Go Here (goauto, Autonomous) fails 18 on every attempt (lane-end cell test, docs/686 §7a); no stand-and-wait runs (the route never starts), Door.DoAdditionalLaneChecks only after a plan that succeeded, laneplanclip and standwaitlaneclip off. EA's push at Ben's priority would not cancel Ana's equal Autonomous MopPuddle (InteractionPriority.CompareTo, AddNextIfPossible). Setup gates (HOLLOW): Ben on his tile; the stage; Ana in MopPuddle within 0.5 m of the lane end and that MopPuddle autonomous (holder_auto=True); laneidlenudge's no-idle-point report in the arm. Arms: off (laneholderpush + hh off: compare mode, Ana stays), on (both on: Ana pushed off by EA's BePushed walk). Ana is household, so laneholderpushhh is needed in the on arm. Package built --on kLaneHolderPush,kLaneHolderPushHousehold,kLaneIdleNudge (read at load).",
+    "expect": "off: 'laneidlenudge: no idle point: Ana Lanechat (household, MopPuddle ...) ... blocking Ben Lanechat', 'laneholderpush: off: would push: Ana Lanechat (household, MopPuddle ...)', would >= 1, on_end=True. on: 'laneholderpush: pushed (EA's push, forced out of the interaction): Ana Lanechat (household, MopPuddle ...) ... (no idle point)', pushed >= 1, on_end=False. errors 0.",
     "regexCases": {},
     "cleanup": [
       {
@@ -232397,15 +232561,6 @@
         }
       },
       {
-        "cmd": "spawn_sims",
-        "args": {
-          "count": 1
-        },
-        "waitS": 5,
-        "optional": true,
-        "note": "one instantiated adult NPC at least (the stage takes the nearest one)"
-      },
-      {
         "cmd": "reflect_call",
         "args": {
           "path": "Ts3Fixes.Fixes.LaneHolderPushCheck",
@@ -232428,19 +232583,28 @@
           "laneidlenudgehh": false,
           "laneplanclip": false,
           "laneplancliphh": false,
+          "standwaitlaneclip": false,
           "routefaillog": true,
           "routecauselog": true
         },
         "waitS": 1,
-        "note": "off: switches (the package loaded laneholderpush and laneidlenudge on)"
+        "note": "off: switches (the package loaded laneholderpush, laneholderpushhh and laneidlenudge on)"
       },
       {
         "cmd": "cancel_interactions",
         "args": {
           "sim": "Ben Lanechat"
         },
-        "waitS": 2,
+        "waitS": 1,
         "note": "reset: the waiter idle"
+      },
+      {
+        "cmd": "cancel_interactions",
+        "args": {
+          "sim": "Ana Lanechat"
+        },
+        "waitS": 1,
+        "note": "reset: the mopper idle"
       },
       {
         "cmd": "mem_mark",
@@ -232461,7 +232625,7 @@
         "waitS": 0,
         "mustMatch": "reset: \\d+ marks dropped",
         "setup": true,
-        "note": "fresh marks for this arm (test-only aid)"
+        "note": "fresh laneidlenudge marks and push times for this arm (test-only aid)"
       },
       {
         "cmd": "place_sim",
@@ -232477,37 +232641,22 @@
         "waitS": 1,
         "mustMatch": "\"off_by_m\":0(\\.\\d+)?[,}]",
         "hollow": "the waiter is not on its tile",
-        "note": "off: the waiter in the hall"
+        "note": "off: the waiter in the hall, the map door the nearest"
       },
       {
         "cmd": "reflect_call",
         "args": {
           "path": "Ts3Fixes.Fixes.LanePlanClipCheck",
           "args": [
-            "stage:Ben Lanechat"
+            "mopauto:Ben Lanechat:Ana Lanechat"
           ]
         },
         "max": 1500,
-        "waitS": 1,
-        "mustMatch": "staged true",
+        "waitS": 3,
+        "mustMatch": "staged true: mopper",
         "setup": true,
-        "hollow": "no door, no NPC, or no spot within 0.4 m of a lane end where EA lets a caller stay",
-        "note": "off: the stage (laneplanclip-force's)"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.LanePlanClipCheck",
-          "args": [
-            "call"
-          ]
-        },
-        "max": 1500,
-        "waitS": 4,
-        "mustMatch": "call: CallChat queued",
-        "setup": true,
-        "hollow": "the NPC's phone call was not queued",
-        "note": "off: EA's Phone.CallChat as the NPC's own autonomous pick"
+        "hollow": "no door, no puddle beside the far lane end, or EA's queue refused MopPuddle: the case cannot be shown",
+        "note": "off: Ana set on the far lane end, EA's MopPuddle as her own autonomous pick on puddles beside it (laneplanclip-force's mop stage)"
       },
       {
         "cmd": "reflect_call",
@@ -232519,10 +232668,10 @@
         },
         "max": 1500,
         "waitS": 0,
-        "mustMatch": "holder .* CallChat on_end=True",
+        "mustMatch": "holder Ana Lanechat MopPuddle on_end=True .*holder_auto=True",
         "setup": true,
-        "hollow": "the NPC is not within 0.5 m of the lane end in CallChat",
-        "note": "off: setup gate: the caller on the lane end"
+        "hollow": "Ana is not mopping within 0.5 m of the lane end, or her MopPuddle is not autonomous: the case is not shown",
+        "note": "off: setup gate: the mopper on the lane end, autonomous"
       },
       {
         "cmd": "reflect_call",
@@ -232533,9 +232682,9 @@
           ]
         },
         "max": 1500,
-        "waitS": 4,
+        "waitS": 3,
         "mustMatch": "go: GoHere \\(autonomous\\) queued",
-        "note": "off: the waiter's own autonomous Go Here through the door, attempt 1 (each fails 18 and marks the caller; the third comes past laneidlenudge's 2 sim-min)"
+        "note": "off: Ben's own autonomous Go Here past the door, attempt 1 (each plan fails 18 and marks Ana; the second comes past laneidlenudge's 2 sim-min: no idle point)"
       },
       {
         "cmd": "reflect_call",
@@ -232546,9 +232695,9 @@
           ]
         },
         "max": 1500,
-        "waitS": 4,
+        "waitS": 3,
         "mustMatch": "go: GoHere \\(autonomous\\) queued",
-        "note": "off: the waiter's own autonomous Go Here through the door, attempt 2 (each fails 18 and marks the caller; the third comes past laneidlenudge's 2 sim-min)"
+        "note": "off: Ben's own autonomous Go Here past the door, attempt 2 (each plan fails 18 and marks Ana; the second comes past laneidlenudge's 2 sim-min: no idle point)"
       },
       {
         "cmd": "reflect_call",
@@ -232559,9 +232708,9 @@
           ]
         },
         "max": 1500,
-        "waitS": 4,
+        "waitS": 3,
         "mustMatch": "go: GoHere \\(autonomous\\) queued",
-        "note": "off: the waiter's own autonomous Go Here through the door, attempt 3 (each fails 18 and marks the caller; the third comes past laneidlenudge's 2 sim-min)"
+        "note": "off: Ben's own autonomous Go Here past the door, attempt 3 (each plan fails 18 and marks Ana; the second comes past laneidlenudge's 2 sim-min: no idle point)"
       },
       {
         "cmd": "reflect_call",
@@ -232573,9 +232722,9 @@
         },
         "max": 4000,
         "waitS": 1,
-        "mustMatch": "push refused by EA [1-9]",
-        "hollow": "EA's door push at the waiter's (equal) priority was not refused: not this case",
-        "note": "off: EA's own push at the waiter's priority refused (the bug's half)"
+        "mustMatch": "no idle point \\(slot-bound\\) [1-9]",
+        "hollow": "no 'no idle point' report: the mopper idled or left the lane end, the case is not shown",
+        "note": "off: laneidlenudge reported the mopper (DoTimedLoop, no LoopIdle)"
       },
       {
         "cmd": "reflect_call",
@@ -232588,7 +232737,7 @@
         "max": 4000,
         "waitS": 1,
         "mustMatch": "off: would push [1-9]",
-        "hollow": "no holder reached the no idle point push: not this case",
+        "hollow": "no holder reached laneholderpush: the case is not shown",
         "note": "off: compare mode counted the case"
       },
       {
@@ -232601,32 +232750,41 @@
         },
         "max": 1500,
         "waitS": 0,
-        "mustMatch": "CallChat on_end=True",
-        "note": "off: the caller still holds the door (the bug)"
+        "mustMatch": "on_end=True",
+        "note": "off: Ana still holds the door (the bug)"
       },
       {
         "cmd": "patches",
         "setup": true,
         "args": {
           "laneholderpush": true,
-          "laneholderpushhh": false,
+          "laneholderpushhh": true,
           "laneidlenudge": true,
           "laneidlenudgehh": false,
           "laneplanclip": false,
           "laneplancliphh": false,
+          "standwaitlaneclip": false,
           "routefaillog": true,
           "routecauselog": true
         },
         "waitS": 1,
-        "note": "on: switches (the package loaded laneholderpush and laneidlenudge on)"
+        "note": "on: switches (the package loaded laneholderpush, laneholderpushhh and laneidlenudge on)"
       },
       {
         "cmd": "cancel_interactions",
         "args": {
           "sim": "Ben Lanechat"
         },
-        "waitS": 2,
+        "waitS": 1,
         "note": "reset: the waiter idle"
+      },
+      {
+        "cmd": "cancel_interactions",
+        "args": {
+          "sim": "Ana Lanechat"
+        },
+        "waitS": 1,
+        "note": "reset: the mopper idle"
       },
       {
         "cmd": "mem_mark",
@@ -232647,7 +232805,7 @@
         "waitS": 0,
         "mustMatch": "reset: \\d+ marks dropped",
         "setup": true,
-        "note": "fresh marks for this arm (test-only aid)"
+        "note": "fresh laneidlenudge marks and push times for this arm (test-only aid)"
       },
       {
         "cmd": "place_sim",
@@ -232663,37 +232821,22 @@
         "waitS": 1,
         "mustMatch": "\"off_by_m\":0(\\.\\d+)?[,}]",
         "hollow": "the waiter is not on its tile",
-        "note": "on: the waiter in the hall"
+        "note": "on: the waiter in the hall, the map door the nearest"
       },
       {
         "cmd": "reflect_call",
         "args": {
           "path": "Ts3Fixes.Fixes.LanePlanClipCheck",
           "args": [
-            "stage:Ben Lanechat"
+            "mopauto:Ben Lanechat:Ana Lanechat"
           ]
         },
         "max": 1500,
-        "waitS": 1,
-        "mustMatch": "staged true",
+        "waitS": 3,
+        "mustMatch": "staged true: mopper",
         "setup": true,
-        "hollow": "no door, no NPC, or no spot within 0.4 m of a lane end where EA lets a caller stay",
-        "note": "on: the stage (laneplanclip-force's)"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.LanePlanClipCheck",
-          "args": [
-            "call"
-          ]
-        },
-        "max": 1500,
-        "waitS": 4,
-        "mustMatch": "call: CallChat queued",
-        "setup": true,
-        "hollow": "the NPC's phone call was not queued",
-        "note": "on: EA's Phone.CallChat as the NPC's own autonomous pick"
+        "hollow": "no door, no puddle beside the far lane end, or EA's queue refused MopPuddle: the case cannot be shown",
+        "note": "on: Ana set on the far lane end, EA's MopPuddle as her own autonomous pick on puddles beside it (laneplanclip-force's mop stage)"
       },
       {
         "cmd": "reflect_call",
@@ -232705,10 +232848,10 @@
         },
         "max": 1500,
         "waitS": 0,
-        "mustMatch": "holder .* CallChat on_end=True",
+        "mustMatch": "holder Ana Lanechat MopPuddle on_end=True .*holder_auto=True",
         "setup": true,
-        "hollow": "the NPC is not within 0.5 m of the lane end in CallChat",
-        "note": "on: setup gate: the caller on the lane end"
+        "hollow": "Ana is not mopping within 0.5 m of the lane end, or her MopPuddle is not autonomous: the case is not shown",
+        "note": "on: setup gate: the mopper on the lane end, autonomous"
       },
       {
         "cmd": "reflect_call",
@@ -232719,9 +232862,9 @@
           ]
         },
         "max": 1500,
-        "waitS": 4,
+        "waitS": 3,
         "mustMatch": "go: GoHere \\(autonomous\\) queued",
-        "note": "on: the waiter's own autonomous Go Here through the door, attempt 1 (each fails 18 and marks the caller; the third comes past laneidlenudge's 2 sim-min)"
+        "note": "on: Ben's own autonomous Go Here past the door, attempt 1 (each plan fails 18 and marks Ana; the second comes past laneidlenudge's 2 sim-min: no idle point)"
       },
       {
         "cmd": "reflect_call",
@@ -232732,9 +232875,9 @@
           ]
         },
         "max": 1500,
-        "waitS": 4,
+        "waitS": 3,
         "mustMatch": "go: GoHere \\(autonomous\\) queued",
-        "note": "on: the waiter's own autonomous Go Here through the door, attempt 2 (each fails 18 and marks the caller; the third comes past laneidlenudge's 2 sim-min)"
+        "note": "on: Ben's own autonomous Go Here past the door, attempt 2 (each plan fails 18 and marks Ana; the second comes past laneidlenudge's 2 sim-min: no idle point)"
       },
       {
         "cmd": "reflect_call",
@@ -232745,9 +232888,9 @@
           ]
         },
         "max": 1500,
-        "waitS": 4,
+        "waitS": 3,
         "mustMatch": "go: GoHere \\(autonomous\\) queued",
-        "note": "on: the waiter's own autonomous Go Here through the door, attempt 3 (each fails 18 and marks the caller; the third comes past laneidlenudge's 2 sim-min)"
+        "note": "on: Ben's own autonomous Go Here past the door, attempt 3 (each plan fails 18 and marks Ana; the second comes past laneidlenudge's 2 sim-min: no idle point)"
       },
       {
         "cmd": "reflect_call",
@@ -232759,9 +232902,9 @@
         },
         "max": 4000,
         "waitS": 1,
-        "mustMatch": "push refused by EA [1-9]",
-        "hollow": "EA's door push at the waiter's (equal) priority was not refused: not this case",
-        "note": "on: EA's own push at the waiter's priority refused (the bug's half)"
+        "mustMatch": "no idle point \\(slot-bound\\) [1-9]",
+        "hollow": "no 'no idle point' report: the mopper idled or left the lane end, the case is not shown",
+        "note": "on: laneidlenudge reported the mopper (DoTimedLoop, no LoopIdle)"
       },
       {
         "cmd": "reflect_call",
@@ -232772,9 +232915,9 @@
           ]
         },
         "max": 4000,
-        "waitS": 3,
+        "waitS": 2,
         "mustMatch": "\\), pushed [1-9]",
-        "note": "on: EA's push forced out of the call, one step above the caller's autonomous priority"
+        "note": "on: EA's push forced out of MopPuddle one step above Ana's autonomous priority"
       },
       {
         "cmd": "reflect_call",
@@ -232787,7 +232930,7 @@
         "max": 1500,
         "waitS": 0,
         "mustMatch": "on_end=False",
-        "note": "on: the caller walked off the lane end (EA's BePushed walk)"
+        "note": "on: Ana walked off the lane end (EA's BePushed walk)"
       },
       {
         "cmd": "reflect_call",

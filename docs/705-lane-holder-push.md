@@ -21,7 +21,7 @@ Ranked by the soak logs (holder's interaction):
 | standwaitlane holders whose game push was refused | Bed_ReadToSleep 5, walking 2, ReactionInteraction 1, SocialInteractionB 1 |
 
 No TV, stereo or phone holder appears in these runs (the phone case is the player log of 12-11, docs/704). Chatting is the real one.
-MopPuddle and BrushTeeth stand at their object (the puddle, the sink): moving them ends a short task that brings them straight back.
+MopPuddle targets Terrain (open floor, `Terrain.Mopping.MopTile`: DoTimedLoop of 5 sim-min per tile in place), BrushTeeth the sink (an object's slot).
 
 **Why EA never moves them** [verified, decompiled]: `RoutingComponent.PushSimsStatic` drops non-pushable Sims and, unless asked, Sims in a
 conversation; a Sim with an interaction gets `BePushed` only if the interaction is `IBePushedCanCancel` (three objects) or the caller forces
@@ -41,13 +41,14 @@ The holder walks EA's `BePushed` route (`PlanRouteForPush`): a walk, never a tel
 
 Never pushed: a walking Sim; the Sim of a privacy situation; a player's order (running or head); a pet; a Sim not standing; a Sim whose
 interaction, sync or conversation is with the walker (pushing it ends what the walker walks to); a Sim within 1.5 m of its interaction's
-object (mid use: a mop at the puddle, a sink); a holder at NPC-behaviour priority or above, or with a higher action queued next; household
+object (mid use: a sink, a stove; a Terrain target such as MopPuddle is open floor and is pushed); a holder at NPC-behaviour priority or above, or with a higher action queued next; household
 and selected holders without `laneholderpushhh`; one push per Sim per 5 sim-min. Switch read at load (no hook of its own: it runs in
 laneidlenudge's plan-failed hook, which needs laneidlenudge on at load, and in standwaitfix's cycle hook); set off later = compare mode.
 
 Counters 9480-9494 (docs/registry.md). Check `LaneHolderPushCheck run|result|reset`. Selftest `tools/selftest/laneholderpush` (20 hand
-mutants). Repro `laneholderpush-force` (laneplanclip-force's stage: an NPC on the phone on a lane end, the waiter's own autonomous Go Here
-three times; arms off / on).
+mutants). Repro `laneholderpush-force` (laneplanclip-force's mop stage with MopPuddle as the mopper's own autonomous pick, `mopauto`; the waiter's
+own autonomous Go Here three times; HOLLOW unless the mopper is on the lane end, autonomous, and reported with no idle point; arms off / on).
+The phone stage HOLLOWed three times (laneplanclip1211 a-c: no spot by the lane end where EA lets a caller stay), so it is not used.
 
 ## 2. standwaitfix's lane-holder push is not forced (lead 2)
 

@@ -15,7 +15,7 @@ static class LaneHolderPushTest
         bool outranked, bool human, bool household, bool on, bool hhOn, float since);
     delegate bool PriorityFn(int wl, float wv, int hl, float hv, out int l, out float v);
 
-    const int Sim = LaneHolderPushCore.kTgtSim, Inv = LaneHolderPushCore.kTgtInv, Obj = LaneHolderPushCore.kTgtObject, None = LaneHolderPushCore.kTgtNone;
+    const int Floor = LaneHolderPushCore.kTgtFloor, Sim = LaneHolderPushCore.kTgtSim, Inv = LaneHolderPushCore.kTgtInv, Obj = LaneHolderPushCore.kTgtObject, None = LaneHolderPushCore.kTgtNone;
 
     // an NPC chat partner of a third Sim on the lane end, due, switch on: the base case; each check flips one input
     static int D(DecideFn d, bool due = true, bool walking = false, bool privacy = false, bool order = false, bool standing = true, bool partner = false,
@@ -30,6 +30,7 @@ static class LaneHolderPushTest
         ck(D(d) == Go, "a due NPC holder chatting with a third Sim is pushed");
         ck(D(d, target: Inv) == Go, "a phone call (inventory target) is pushed");
         ck(D(d, target: None) == Go, "no interaction: pushed");
+        ck(D(d, target: Floor, dist: 0.5f) == Go, "mopping a puddle (Terrain target: open floor) is pushed");
         ck(D(d, target: Obj, dist: 3f) == Go, "watching TV from 3 m (not at its object) is pushed");
         ck(D(d, household: true, hhOn: true) == Go, "household holder with laneholderpushhh");
         ck(D(d, since: LaneHolderPushCore.kCooldownMin) == Go, "the cooldown ends");

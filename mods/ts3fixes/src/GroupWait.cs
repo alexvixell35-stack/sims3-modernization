@@ -187,8 +187,27 @@ namespace Ts3Fixes
             if (v != GroupWaitCore.kOverdue && v != GroupWaitCore.kCap) return;
             if (Convert.ToInt32(sGwFail.GetValue(sit)) != 0) { c[9328]++; return; }  // Teleport / RemoveFromWorld: EA's alarm only
             c[v == GroupWaitCore.kCap ? 9324 : 9323]++;
-            GwLog((v == GroupWaitCore.kCap ? "waited past the cap" : "EA's timeout overdue") + ", " + sit.Followers.Count + " followers, situation ended");
+            GwLog((v == GroupWaitCore.kCap ? "waited past the cap" : "EA's timeout overdue") + ", " + sit.Followers.Count + " followers, situation ended" + GwWho(sit, e, sinceStamp, now));
             sit.Exit();
+        }
+
+        // The ended group as it stood (combo1211g npc IP: one cap line with no names; whether that group still moved could not
+        // be read): the watched entry's age, EA's stamp age, the child state, the leader and each follower (interaction, place).
+        static string GwWho(GoHereWithSituation sit, GwEntry e, long sinceStamp, long now)
+        {
+            try
+            {
+                float perMin = SimClock.ConvertToTicks(1f, TimeUnit.Minutes);
+                object child = sGwChild != null ? sGwChild.GetValue(sit, null) : null;
+                string t = ": watched " + ((now - e.First) / perMin).ToString("0") + " sim-min (" + (e.Follower ? "a follower's run" : "the leader's run")
+                    + "), EA's stamp " + (sinceStamp / perMin).ToString("0") + " sim-min old, state " + (child != null ? child.GetType().Name : "none");
+                Sim l = sit.Leader;
+                if (l != null && !FwGone(l)) t += "; leader " + l.FullName + " (" + SwfIa(l) + " at " + V(l.Position) + ")";
+                foreach (Sim f in sit.Followers)
+                    if (f != null && !FwGone(f)) t += "; follower " + f.FullName + " (" + SwfIa(f) + " at " + V(f.Position) + ", " + (l != null && !FwGone(l) ? (f.Position - l.Position).Length().ToString("0.0") + " m from the leader" : "no leader") + ")";
+                return t;
+            }
+            catch (Exception) { PatchCounters()[9327]++; return ""; }
         }
 
         public class GwLeaderHook
