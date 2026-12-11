@@ -186131,6 +186131,296 @@
     ]
   },
   {
+    "id": "servicefadewalk-force",
+    "bug": "A service worker someone sees whose ServiceSituation ends while he stands on the lot fades out where he stands: ServiceSituation.CleanUp's fade branch (no VirtualLotHome: ResetParentingHierarchy, FadeOut destroy). Every failure callback of the service calls Exit() (RouteToLot.OnRouteFailed after 3 tries, LeaveLot.OnRouteFailed, OnParticipantDeleted) (docs/783 §3)",
+    "fix": "ts3fixes VhomeFadeWalk.cs SfwCleanHook: servicefadewalk (default off, docs/783 §3)",
+    "save": "any",
+    "note": "NOT RUN (written 2026-12-11, post/npcspawnprobe-1209). Needs a package built with `build-fixes.ts --on kServiceFadeWalk` (the CleanUp hook installs only when on at load; the arms flip the switch at runtime). Forced, not natural: ServiceFadeWalkForce 'arm' calls the situation's own Exit() the moment EA's repairman stands on the active home lot in Fixing or HangAroundBeforeLeaving, i.e. exactly what the failure callbacks call. Case check [decompiled ServiceSituation.CleanUp, RepairmanSituation, DriveAwayInServiceCar.Run]: CleanUp has one alternative to the fade, Sim.MakeSimGoHome when the worker has a VirtualLotHome; EA's service workers have none (the off arm's would counter only counts a worker with no virtual home), so CleanUp fades. The drive-away failure itself is NOT the case: DriveAwayInServiceCar.Run's finally already fades and removes the worker from the world before OnRouteFailed -> Exit, so servicefadewalk now leaves an out-of-world worker to EA. Nothing broken on the lot: EA's Fixing goes straight to HangAroundBeforeLeaving and waits Repairman.DelayBeforeLeaving hours there, the window the poll catches. Seen: the active household's home lot always counts as seen (UfLotSeen). The helper sets normal speed at Exit so the on arm's walk is measured in real seconds. Gates: hook patched, Exit called with the worker seen.",
+    "expect": "off: exited=True, seen at exit=True, gone=True, would 8715 +1, walked +0; verdict: BROKEN. on: gone=False, moved >= 3 m after 10 s, walked 8714 +1, would +0; verdict: FIXED; then gone=True with deferred fades 8718 +1; errors 8719 +0 throughout.",
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "servicefadewalk": false,
+          "vhomefadewalk": false
+        },
+        "note": "both off first",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ServiceFadeWalkForce",
+          "args": [
+            "result"
+          ]
+        },
+        "note": "setup gate: the CleanUp hook is in (package built --on kServiceFadeWalk)",
+        "max": 2500,
+        "waitS": 1,
+        "mustMatch": "patched True",
+        "setup": true
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "servicefadewalk": false
+        },
+        "note": "arm off",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ServiceFadeWalkForce",
+          "args": [
+            "request"
+          ]
+        },
+        "note": "EA's Repairman.MakeServiceRequest for the active home lot (a player's call)",
+        "max": 2500,
+        "waitS": 1,
+        "mustMatch": "request: repairman called to "
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ServiceFadeWalkForce",
+          "args": [
+            "arm"
+          ]
+        },
+        "note": "poll each sim-minute; Exit once the worker stands on the lot in Fixing / HangAroundBeforeLeaving",
+        "max": 2500,
+        "waitS": 1,
+        "mustMatch": "armed; "
+      },
+      {
+        "cmd": "mem_mark",
+        "args": {
+          "tag": "servicefadewalk-off"
+        },
+        "note": "log marker"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "ultra"
+        },
+        "note": "the repairman's delay before arriving and his drive (EA's hours)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ServiceFadeWalkForce",
+          "args": [
+            "state"
+          ]
+        },
+        "note": "off: wait until EA's repairman stands on the home lot and the helper has called Exit (game at ultra until then)",
+        "max": 2500,
+        "waitS": 1,
+        "mustMatch": "exited=True, seen at exit=True",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.ServiceFadeWalkForce",
+            "args": [
+              "state"
+            ]
+          },
+          "all": [
+            {
+              "path": "result",
+              "matches": "exited=True"
+            }
+          ],
+          "failOn": "error",
+          "everyS": 5,
+          "maxS": 900
+        },
+        "timeoutS": 960
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ServiceFadeWalkForce",
+          "args": [
+            "verdict off"
+          ]
+        },
+        "note": "off: EA's CleanUp faded the worker where he stood",
+        "max": 2500,
+        "waitS": 20,
+        "mustMatch": "verdict: BROKEN"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ServiceFadeWalkForce",
+          "args": [
+            "restore"
+          ]
+        },
+        "note": "off arm done: request withdrawn",
+        "max": 2500,
+        "waitS": 2
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "servicefadewalk": true
+        },
+        "note": "arm on",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ServiceFadeWalkForce",
+          "args": [
+            "request"
+          ]
+        },
+        "note": "EA's Repairman.MakeServiceRequest for the active home lot (a player's call)",
+        "max": 2500,
+        "waitS": 1,
+        "mustMatch": "request: repairman called to "
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ServiceFadeWalkForce",
+          "args": [
+            "arm"
+          ]
+        },
+        "note": "poll each sim-minute; Exit once the worker stands on the lot in Fixing / HangAroundBeforeLeaving",
+        "max": 2500,
+        "waitS": 1,
+        "mustMatch": "armed; "
+      },
+      {
+        "cmd": "mem_mark",
+        "args": {
+          "tag": "servicefadewalk-on"
+        },
+        "note": "log marker"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "ultra"
+        },
+        "note": "the repairman's delay before arriving and his drive (EA's hours)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ServiceFadeWalkForce",
+          "args": [
+            "state"
+          ]
+        },
+        "note": "on: wait until EA's repairman stands on the home lot and the helper has called Exit (game at ultra until then)",
+        "max": 2500,
+        "waitS": 1,
+        "mustMatch": "exited=True, seen at exit=True",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.ServiceFadeWalkForce",
+            "args": [
+              "state"
+            ]
+          },
+          "all": [
+            {
+              "path": "result",
+              "matches": "exited=True"
+            }
+          ],
+          "failOn": "error",
+          "everyS": 5,
+          "maxS": 900
+        },
+        "timeoutS": 960
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ServiceFadeWalkForce",
+          "args": [
+            "verdict on"
+          ]
+        },
+        "note": "on: the worker walks toward the road spot (no fade where he stands)",
+        "max": 2500,
+        "waitS": 10,
+        "mustMatch": "verdict: FIXED"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ServiceFadeWalkForce",
+          "args": [
+            "state"
+          ]
+        },
+        "note": "on: EA's fade runs once the walk is over, nobody sees him, or after 30 sim-minutes",
+        "max": 2500,
+        "waitS": 1,
+        "mustMatch": "gone=True.*deferred fades \\+[1-9]",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.ServiceFadeWalkForce",
+            "args": [
+              "state"
+            ]
+          },
+          "all": [
+            {
+              "path": "result",
+              "matches": "gone=True"
+            }
+          ],
+          "failOn": "error",
+          "everyS": 5,
+          "maxS": 300
+        },
+        "timeoutS": 360
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "servicefadewalk": false
+        },
+        "note": "back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ServiceFadeWalkForce",
+          "args": [
+            "restore"
+          ]
+        },
+        "note": "request withdrawn, a worker still walking faded by EA's two calls",
+        "max": 2500,
+        "waitS": 1
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "servicefadewalk": false
+        }
+      }
+    ]
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",

@@ -34,7 +34,6 @@ export const EXEMPT: Record<string, string> = {
   seatsnaphh: 'household snap gate of seatsnap (docs/686 §47): pure rule DoorSeatCore.HhSnapOk with the four visibility combinations in tools/selftest/doorseat; the forced seat repro doorseat-force is exempt above',
   unseenfbgohere: 'docs/328 §7.5 (2026-11-23): natural-play switch, no forced GoHere visit repro; judged by compat-switchon-1122g-1123 bp-gohere-ab (--ab unseenfbgohere, eligibility log line)',
   standwaitsocial: 'storm proof (docs/686 §30): the Bridgeport computer-chair receiver of storms s543a / s545a / s549a (seed 152), judged by storm replays with standwaitlog; no forced repro yet',
-  servicefadewalk: 'no forced repro yet (docs/783 §3): needs a hired worker whose DriveAwayInServiceCar fails on the lot; judged by the servicefadewalk counters (8714-8718) and vhomefadewalk lines in a soak with a maid / repairman; vhomefadewalk-force covers the shared walk',
   standwaitsocialhh: 'storm proof (docs/686 §30), as standwaitsocial: the household receivers of the same storms',
   spiralshare: 'no forced repro yet: judged by the route storms of docs/686 §8.7 (spiral stair waits of 7-12 sim-min gone); its hooks are the ones sharelanes-check reads',
   spiralsharehh: 'as spiralshare (household scope of the same hooks)',

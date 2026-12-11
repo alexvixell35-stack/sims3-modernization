@@ -107,5 +107,14 @@ in game; rerun `vhomefadewalk-force`.
   No spot or Go Here not queued: EA's fade at once. Counters 8714 walked, 8715 would, 8716 unseen, 8717 no spot / not
   queued, 8718 deferred fades, 8719 errors (both sites). Not covered: a save made mid-walk loads a role-less worker (the alarm
   is not saved).
-- Self-check `tools/selftest/vhomefadewalk` (32 inputs + 25 cases). No forced repro for `servicefadewalk` yet
-  (fix-repro-check EXEMPT): it needs a hired worker whose drive-away fails on the lot.
+- Self-check `tools/selftest/vhomefadewalk` (32 inputs + 25 cases).
+- 2026-12-11 correction [verified, decompiled `DriveAwayInServiceCar.Run`]: when the drive-away itself fails (car and
+  `WalkOffLot` both), its `finally` already fades the worker (`FadeOut(false, false)`) and `RemoveFromWorld`s him before
+  `OnRouteFailed` -> `Exit()` reaches CleanUp, so the seen fade of that path is EA's `finally`, not CleanUp, and is not covered.
+  CleanUp's seen fade remains for every other `Exit()` while the worker stands on the lot (`RouteToLot.OnRouteFailed` after
+  its 3 tries, `OnParticipantDeleted`). `SfwDecide` now also
+  needs the worker `InWorld` (standing), so an already-removed worker keeps EA's CleanUp as is.
+- Forced repro `servicefadewalk-force` (2026-12-11, NOT RUN; `ServiceFadeWalkForce.cs`, test only): EA's repairman is called
+  to the active home lot (`Repairman.MakeServiceRequest`); the helper calls the situation's `Exit()` (what the failure callbacks
+  call) the first sim-minute he stands on the lot in `Fixing` / `HangAroundBeforeLeaving`. Off: BROKEN (gone, would +1); on:
+  FIXED (walking, moved >= 3 m, walked +1), then EA's deferred fade (8718 +1).

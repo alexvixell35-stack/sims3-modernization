@@ -261,13 +261,14 @@ namespace Ts3Fixes
         // queued (EA's fade at once), [8718] deferred fades run (walk over / unseen / cap); [8719] errors (shared with §5's
         // outer fade, 8710-8713).
         static readonly FieldInfo sSfwCleanup = typeof(ServiceSituation).GetField("mCleanupBehavior", kInstAll);
+        static bool sSfwPatched;  // the CleanUp hook is in (repro gate)
         static readonly Dictionary<ulong, AlarmHandle> sSfwAlarms = new Dictionary<ulong, AlarmHandle>();
 
         static void ApplyServiceFadeWalk()
         {
             if (!ShortcutOn("servicefadewalk")) { AppliedLog().Add("servicefadewalk: off at load, not patched"); return; }
             if (sSsDestroy == null || sSfwCleanup == null || sSsShow == null) { AppliedLog().Add("servicefadewalk: not found: ServiceSituation fields"); return; }
-            Patch(typeof(ServiceSituation), "CleanUp", Type.EmptyTypes, typeof(SfwCleanHook), "CleanHook", "CleanOrig");
+            sSfwPatched = Patch(typeof(ServiceSituation), "CleanUp", Type.EmptyTypes, typeof(SfwCleanHook), "CleanHook", "CleanOrig");
         }
 
         public class SfwCleanHook
@@ -300,7 +301,11 @@ namespace Ts3Fixes
                 bool household = w.IsInActiveHousehold || w.IsSelectable || IsPlayerSim(w);
                 bool onLot = w.LotCurrent != null && !w.LotCurrent.IsWorldLot;
                 bool special = (ServiceSituation.ServiceCleanupBehavior)sSfwCleanup.GetValue(ss) != ServiceSituation.ServiceCleanupBehavior.None;
-                int v = VhomeFadeWalkCore.ServiceDecide(ShortcutOn("servicefadewalk"), live, fade, household, pendingShow, w.Parent == null, onLot, special,
+                // standing: not in a car, and still in the world. EA's DriveAwayInServiceCar.Run fades and removes the worker
+                // from the world in its finally when its drive and walk-off both fail, before OnRouteFailed -> Exit reaches
+                // CleanUp [verified, decompiled]: that worker is already out of sight, so EA's CleanUp stays as is.
+                bool standing = w.Parent == null && w.InWorld;
+                int v = VhomeFadeWalkCore.ServiceDecide(ShortcutOn("servicefadewalk"), live, fade, household, pendingShow, standing, onLot, special,
                     live && fade && !household && UfWhy(w) != 0);
                 if (v == VhomeFadeWalkCore.kExempt) return null;
                 if (v == VhomeFadeWalkCore.kUnseen) { c[8716]++; return null; }
