@@ -1089,6 +1089,7 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kServiceRobotNull value="True" />
     <kDoorGen value="True" />
     <kDoorShare value="False" />
+    <kDoorGenHoldSwap value="False" />
     <kFglInBound value="False" />
     <kFglnOneScan value="True" />
     <kFglCensus value="False" />

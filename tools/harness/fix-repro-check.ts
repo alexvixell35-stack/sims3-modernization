@@ -25,6 +25,7 @@ const MONO ='Mono offload, parked: no Mono game runs allowed now (memory mono-pa
 const DEADSIM = 'opt-in, Dalexlol leak stress (#40, al342-al358)';
 // Switches with no repro on purpose. Dead ends: "dead end: <evidence>"; diagnostics; parked work.
 export const EXEMPT: Record<string, string> = {
+  doorgenholdswap: 'docs/899: no Sim behaviour to reproduce (which lots ts3fixes holds out of ts3native\'s door memo); judged by the held Isla Paradiso soaks combo1211c-{npc,all}-ip, whose verdicts need door memo hits, DoorShare answers and counter 9250 above 0',
   seenlotdirector: 'docs/898: acts only on NPCs nobody can see, when a venue in view is under the EA target (a forced repro cannot place the camera, the hour and an under-target venue reliably); judged by the held soaks seenlot1211-{off,park,dir}-{ip,sv} (counters 9200-9229 with 823, hitches, unseen searches 778-784, script errors); offline self-check tools/selftest/seenlotdirector (hand mutants)',
   seenlotdirectormeasure: 'docs/898: measuring arm of seenlotdirector (the same scan and counters, nobody directed); no behaviour to reproduce',
   unseenparkidle: 'docs/897: acts only on NPCs nobody can see on lots nobody can see (a forced repro in view cannot show it); judged by the held Isla Paradiso soak A/B unseenpark1211 (counters 6988-6999, unseen low-LOD searches 778-784 on both arms, sim ms/s, hitches, script errors); offline self-check tools/selftest/unseenparkidle (hand mutants)',

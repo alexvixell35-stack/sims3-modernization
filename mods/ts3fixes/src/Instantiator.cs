@@ -835,6 +835,7 @@ namespace Ts3Fixes
         [Tunable] public static bool kRhExitShareHh = false;  // rhexitsharehh: rhexitshare for household and selected Sims too
         [Tunable] public static float kRhExitGap = 1f;  // rhexitshare: sim-minutes between two Sims coming out of one exit slot (0-5)
         [Tunable] public static bool kDoorShare = false;  // doorshare (docs/674): tell ts3native which door answers do not depend on the Sim ([RouteSnap] DoorShare shares them between route jobs); needs doorgen; off until its in-game A/B
+        [Tunable] public static bool kDoorGenHoldSwap = false;  // doorgenholdswap (docs/899, DoorGen.cs / DoorGenSwapCore.cs): doorgen reads a lot's portal handlers by method, so the game's Sim handler is still known after portalask swapped it (without it every lot is held out of the door memo whole); read at load and once per world
         [Tunable] public static bool kTrainBoost = true;    // trainboost (docs/569 §1): a trainer reset during Train Sim leaves the trainee's doubled Athletic / shape gain for good
         [Tunable] public static bool kInitStackTrace = true;    // initstacktrace (docs/594 §1): InteractionInstance.Init / OnAddedToQueue without the dead O(depth^2) StackTrace walks (fields only read by compiled-out debug code; exact)
         [Tunable] public static bool kActDelay = false;  // actdelay (docs/684): read-only probe, per interaction instance the time from queued to the Sim acting, split into buckets; one log line per instance over kActDelayLogMs and a summary a minute; test runs only

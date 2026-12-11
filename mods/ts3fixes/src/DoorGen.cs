@@ -161,6 +161,8 @@ namespace Ts3Fixes
         public static void DoorGenWorldLoad()
         {
             sDoorGenOn = ShortcutOn("doorgen");
+            sDgSwapOn = sDgSwapReady && ShortcutOn("doorgenholdswap");  // DoorMirror's one-handler flag reads it without doorgen too
+            sDgPrivacySeen = 0; sDgRoomsSaid = false; sDgRoomSendsAtLoad = sDgRoomSends;
             if (!sDoorGenOn) return;
             DoorGenSend(1);
             sDgHeld.Clear();  // native cleared its holds on arm
@@ -171,6 +173,7 @@ namespace Ts3Fixes
             if (sDgRoomListener != null) { EventTracker.RemoveListener(sDgRoomListener); sDgRoomListener = null; }
             if (sDgRooms) sDgRoomListener = EventTracker.AddListener(EventTypeId.kRoomChanged, DgOnRoomChanged);
             DiagLine("doorgen: room holds " + (sDgRooms ? "on (ts3native DoorHoldRooms=1): a privacy situation holds its Sim's room, a single-gender door holds no lot" : "off: lots are held whole"));
+            if (sDgSwapReady) DiagLine("doorgenholdswap: " + (sDgSwapOn ? "on (docs/899): handlers are read by method, the game's Sim handler under our own swap holds no lot" : "off (not ready or switched off): handlers are read by class and name"));
             foreach (Lot lot in LotManager.AllLots) DoorGenHold(lot);  // privacy situations restored before the switch was read
             AlarmManager.Global.AddAlarmRepeating(10f, TimeUnit.Minutes, DoorGenPoll, 10f, TimeUnit.Minutes, "ts3fixes doorgen mismatch names", AlarmType.NeverPersisted, null);
         }
@@ -186,6 +189,7 @@ namespace Ts3Fixes
                 // shortcut: gender doors placed (or lot types changed) after world load are held up to 10 sim minutes late; hook
                 // door placement if a mismatch ever names one
                 foreach (Lot lot in LotManager.AllLots) DoorGenHold(lot);
+                DgRoomsVerdictLine();
                 DgNotesLine();
                 if (!DiagSend(kDoorKeyOp, 0, 0)) return;
                 uint[] w = new uint[11];
@@ -272,6 +276,87 @@ namespace Ts3Fixes
                 + sDgRoomRefused + ", lists found stale at an ask and resent " + sDgRoomHealed);
         }
 
+        // doorgenholdswap (docs/899, DoorGenSwapCore.cs; tuning kDoorGenHoldSwap, off): the handler list is read by method
+        // identity, so the game's Sim handler is still known after portalask swapped it. No swap of its own: the two method
+        // handles are resolved only when the tuning is True at load (ApplyDoorGenHoldSwap, from ApplyTuned), and the switch is
+        // read once per world with doorgen's (a flip inside a load would leave native holds sent under the other rule).
+        // Three readers, one test (DgHandlerKind): DoorGenHold, DoorShare's DshLotPure and DoorMirror's one-handler flag.
+        static bool sDgSwapReady, sDgSwapOn;
+        static int sDgPrivacySeen, sDgRoomSendsAtLoad;  // this world: privacy handler entries read; sDgRoomSends when it loaded
+        static bool sDgRoomsSaid;
+
+        // Own log prefix: the "doorgen" prefix shares ts3native's 400 lines per prefix with the household notes.
+        // DoorGenPoll, once per world after the first privacy handler was read (packages with kDoorGenHoldSwap True only): with
+        // room lists on, such a read either sent a room list or held the lot whole. None sent = the room arm did nothing here,
+        // and a soak job fails on the line (docs/899 §6).
+        static void DgRoomsVerdictLine()
+        {
+            if (!Instantiator.kDoorGenHoldSwap || !sDgRooms || sDgRoomsSaid || sDgPrivacySeen == 0) return;
+            sDgRoomsSaid = true;
+            int sent = sDgRoomSends - sDgRoomSendsAtLoad;
+            DiagLine(sent > 0 ? "doorgenholdswap: room holds ok: " + sent + " room list(s) sent for " + sDgPrivacySeen + " privacy handler entries read"
+                : "doorgenholdswap: FAIL room holds: " + sDgPrivacySeen + " privacy handler entries read and no room list sent (those lots are held whole)");
+        }
+        static IntPtr sDgSimMethod, sDgPrivacyMethod;
+
+        static void ApplyDoorGenHoldSwap()
+        {
+            if (!Instantiator.kDoorGenHoldSwap) return;
+            const BindingFlags any = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly;
+            try
+            {
+                MethodInfo sim = typeof(Sim).GetMethod("OnPortalPathPlan", any, null, new Type[] { typeof(PortalPlanEventArgs) }, null);
+                MethodInfo pv = typeof(PrivacySituation).GetMethod("OnPortalPathPlan", any, null, new Type[] { typeof(PortalPlanEventArgs) }, null);
+                if (sim == null || pv == null || !sim.IsStatic || pv.IsStatic)
+                {
+                    AppliedLog().Add("doorgenholdswap: " + (sim == null || !sim.IsStatic ? "Sim.OnPortalPathPlan " : "") + (pv == null || pv.IsStatic ? "PrivacySituation.OnPortalPathPlan " : "") + "not as expected, the class-and-name read stays");
+                    return;
+                }
+                sDgSimMethod = sim.MethodHandle.Value;
+                sDgPrivacyMethod = pv.MethodHandle.Value;
+                sDgSwapReady = sDgSwapOn = true;  // DoorMirror reads lots before the first DoorGenWorldLoad
+                AppliedLog().Add("doorgenholdswap: ok");
+            }
+            catch (Exception e) { AppliedLog().Add("doorgenholdswap: " + e.GetType().Name + ", the class-and-name read stays"); }
+        }
+
+        // one entry of a lot's portal handler list: DoorGenSwapCore.kEaSim / kEaPrivacy / kOther. An error reads as kOther
+        // (the lot is held whole).
+        static int DgHandlerKind(Delegate h)
+        {
+            try
+            {
+                MethodInfo m = h.Method;
+                if (!sDgSwapOn)
+                {
+                    bool named = m.Name == "OnPortalPathPlan";
+                    return DoorGenSwapCore.Entry(false, false, false, false, false, false, named && m.DeclaringType == typeof(Sim), named && m.DeclaringType == typeof(PrivacySituation));
+                }
+                IntPtr v = m.MethodHandle.Value;
+                bool sim = v == sDgSimMethod, pv = v == sDgPrivacyMethod;
+                bool plain = (sim || pv) && L3Ok(m), own = sim && !plain && OwnSwap(m);
+                int kind = DoorGenSwapCore.Entry(true, h.Target != null, sim, pv, plain, own, false, false);
+                int[] c = PatchCounters();
+                c[DoorGenSwapCore.Slot(kind, own)]++;
+                if (DoorGenSwapCore.Foreign(kind, sim, pv)) c[DoorGenSwapCore.kCntForeign]++;
+                return kind;
+            }
+            catch (ResetException) { throw; }
+            catch (Exception) { if (sDgSwapOn) PatchCounters()[DoorGenSwapCore.kCntErrors]++; return DoorGenSwapCore.kOther; }
+        }
+
+        // DoorShare's lot test (DshLotPure): every entry is the game's Sim handler. Switch off: DshOnly, as before.
+        static bool DgOnlySimHandler(object list)
+        {
+            if (!sDgSwapOn) return DshOnly(list, sDshSimHandler);
+            Delegate d = list as Delegate;
+            if (d == null) return false;
+            Delegate[] l = d.GetInvocationList();
+            for (int i = 0; i < l.Length; i++)
+                if (DgHandlerKind(l[i]) != DoorGenSwapCore.kEaSim) return false;
+            return l.Length != 0;
+        }
+
         // true = the lot's hold state changed and was sent
         static bool DoorGenHold(Lot lot)
         {
@@ -288,8 +373,10 @@ namespace Ts3Fixes
                 else if (d != null)
                     foreach (Delegate h in d.GetInvocationList())
                     {
-                        if (h.Method.DeclaringType == typeof(Sim) && h.Method.Name == "OnPortalPathPlan") continue;
-                        PrivacySituation ps = sDgRooms && h.Method.DeclaringType == typeof(PrivacySituation) && h.Method.Name == "OnPortalPathPlan" ? h.Target as PrivacySituation : null;
+                        int kind = DgHandlerKind(h);
+                        if (kind == DoorGenSwapCore.kEaSim) continue;
+                        if (kind == DoorGenSwapCore.kEaPrivacy) sDgPrivacySeen++;
+                        PrivacySituation ps = sDgRooms && kind == DoorGenSwapCore.kEaPrivacy ? h.Target as PrivacySituation : null;
                         Sim who = ps != null ? ps.SyncTarget : null;
                         if (who == null || n == DoorShareCore.kHoldRoomMax) { whole = true; break; }
                         sDgNewSims[n] = who;
@@ -312,6 +399,7 @@ namespace Ts3Fixes
             for (int i = 0; i < st.sims.Length; i++) { st.sims[i] = i < n ? sDgNewSims[i] : null; sDgNewSims[i] = null; if (i < n) st.rooms[i] = sDgNewRooms[i]; }
             if (hadRooms != (n != 0)) { if (n != 0) sDgRoomLots.Add(st); else sDgRoomLots.Remove(st); }
             if (same || (sDgRooms && !known && !whole && n == 0)) return false;  // room lists: a lot first seen free has nothing to send
+            if (sDgSwapOn) PatchCounters()[DoorGenSwapCore.kCntChanged]++;
             try
             {
                 uint lo = (uint)id;
