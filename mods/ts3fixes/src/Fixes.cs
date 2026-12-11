@@ -610,6 +610,7 @@ namespace Ts3Fixes
             sTunedDone = true;
             AppliedLog().Add("tuned: tuning-gated patches at " + when + (Instantiator.TuningSet ? "" : " (tuning not set: kInstantiator False)"));
             ApplyVenueScore();
+            ApplySeenLotDirector();    // docs/898 (SeenLotDirector.cs): seenlotdirector, off by default; no swap, arms its gate in AutonomyManager.Add's hook and its arrival listener only when a tuning of it is on at load
             ApplyUnseenParkIdle();     // docs/897 (UnseenParkIdle.cs): unseenparkidle, off by default; no swap, arms its gate in AutonomyManager.Add's hook only when the tuning is on at load
             ApplyWakePark();
             ApplyUnseenLoopSkipStep();   // docs/632 option (a), after WakePark: its WaitForExitReason hook chains under ours
@@ -864,6 +865,11 @@ namespace Ts3Fixes
         // [2030] graduationtable (GraduationTable.cs, docs/508): graduation waiting-loop ticks that found no table.
         // [2035-2036] jazzparam (JazzParam.cs, issue #166 build 21, docs/511): UpdateJazzParameter NullReferenceExceptions with no posture, caught.
         // [778-784] unseenprobe/unseenpark (UnseenThrottle.cs, docs/245): low-LOD refreshes run, us in those runs, gap histogram.
+        // [9200-9229] seenlotdirector (SeenLotDirector.cs, docs/898; by hand above every branch, the maintainer block is full): scans / seen venue
+        // lots / lots opened (under EA's target) / camera-lot samples / Sims on it / EA's target on it / directed visits / of them parked /
+        // directed arrivals / on a lot still seen / no arrival (lot held) / would (measure) / refused: exempt / not plain / needs / Sim gap /
+        // EA's score zero / EA's test / waiting for the parked pool / queue; lot gap / lot held / household Sims directed (must stay 0) /
+        // errors / NPC arrivals on seen venue lots / camera lot under target / dwell; 9227-9229 spare.
         // [6988-6999] unseenparkidle (UnseenParkIdle.cs, docs/897): parks started (searches not run at EA's time) / requests held / woken: timed /
         // Sim seen / lot seen / busy (a pushed interaction ran) / high-LOD or newly exempt / not parked: exempt / needs / sim-minutes held /
         // household Sims found parked (must stay 0) / errors or table restarts.
@@ -1986,7 +1992,7 @@ namespace Ts3Fixes
         //   clip walks / kept (EA's failed route) / would (off) / exempt (household without tendcliphh) / clip walk stopped / errors.
         // [8600-8611] npcloopexit (NpcLoopExit.cs, docs/719): EA's 3 h exit let through / re-read still local / exempt / errors; npcstallend cut diagnostic: no tuning / priority above Autonomous / no FunExit or StressExit / under 3 h / on screen now / stale flag / flag off / errors.
         // [8612-8618] posturecastguard (PostureCastGuard.cs, docs/719): eat / newspaper / brain power / hot tub seat change refused / hot tub fun exit by EA's base / exempt / errors; 8619 wedding guests not seated at WatchAndReactFromSeat.Run (watched standing).
-        const int kCounterSlots = 8850;  // 8840-8849 strandrefail (StrandRefail.cs, 2026-12-10, post/townierefail-1210); 8800-8801 routecause portal (RouteCausePortal.cs, post/portallocked-1209; 8790-8799 are post/routebusy-1210's); 8740-8759 standwaitdead, houseboatwait, reachmemopuddle (2026-12-10); 8500-8509, 8710-8719 vhomefadewalk / servicefadewalk (#1026); 8130-8135 imageshaasync (#1006); covers the maintainer block 6000-6999 (docs/registry.md, 2026-12-05) and 8110-8116 frontdoornull (#1005), was 5320; 5740-5743 balloondepth (BalloonDepth.cs, #897); 5400-5405 owidlehome (OwIdleHome.cs, #860); 5230-5235 cloudedrecloud (docs/370 21); 5220-5227 rhimportcache (#819, docs/692); 5310-5319 dnpsubjzero (#832, docs/695); 5124-5127, 5140-5141 owresethidden (#806, below 5260), 5128-5139 rhexitshare (#805); 5260: followveh 5250-5259 (post/followveh-1202); 4960 from #752 (nextplan 4940-4959); 5110: doorseat 4980-4999, sinkfree 5000-5019 and 5080-5089, seatclash 5020-5039, fridgeshare 5040-5059, mopclaim 5060-5079, familybath 5090-5099, cleandefer 5100-5109 (other branches)
+        const int kCounterSlots = 9230;  // 9200-9229 seenlotdirector (docs/898); 8500-8509, 8710-8719 vhomefadewalk / servicefadewalk (#1026); 8130-8135 imageshaasync (#1006); 8840-8849 strandrefail (StrandRefail.cs, 2026-12-10, post/townierefail-1210); 8800-8801 routecause portal (RouteCausePortal.cs, post/portallocked-1209; 8790-8799 are post/routebusy-1210's); 8740-8759 standwaitdead, houseboatwait, reachmemopuddle (2026-12-10); 8500-8509, 8710-8719 vhomefadewalk / servicefadewalk (#1026); 8130-8135 imageshaasync (#1006); covers the maintainer block 6000-6999 (docs/registry.md, 2026-12-05) and 8110-8116 frontdoornull (#1005), was 5320; 5740-5743 balloondepth (BalloonDepth.cs, #897); 5400-5405 owidlehome (OwIdleHome.cs, #860); 5230-5235 cloudedrecloud (docs/370 21); 5220-5227 rhimportcache (#819, docs/692); 5310-5319 dnpsubjzero (#832, docs/695); 5124-5127, 5140-5141 owresethidden (#806, below 5260), 5128-5139 rhexitshare (#805); 5260: followveh 5250-5259 (post/followveh-1202); 4960 from #752 (nextplan 4940-4959); 5110: doorseat 4980-4999, sinkfree 5000-5019 and 5080-5089, seatclash 5020-5039, fridgeshare 5040-5059, mopclaim 5060-5079, familybath 5090-5099, cleandefer 5100-5109 (other branches)
         // [8500-8509] vhomefadewalk (VhomeFadeWalk.cs, docs/783; slots given 2026-12-09, branch post/npcspawnprobe-1209): walked off (on) / would (off) /
         //   unseen, EA's fade / no road spot or walk failed / errors / vhomenodest plans / lines / probe lines naming the placed NPC / resident spot outcome lines / spare.
         // [8710-8719] vhomefadewalk outer fade + servicefadewalk (VhomeFadeWalk.cs, docs/783 §3; slots picked 2026-12-09 above every origin post/* branch):
@@ -2334,6 +2340,8 @@ namespace Ts3Fixes
                 case "unseenenv": return Instantiator.kUnseenEnvThrottle;
                 case "unseenmotives": return Instantiator.kUnseenMotiveThrottle;
                 case "unseenpark": return Instantiator.kUnseenPark;
+                case "seenlotdirector": return Instantiator.kSeenLotDirector;                // off (SeenLotDirector.cs, docs/898): seen venues under EA's target get EA's visit queued on idle unseen NPCs
+                case "seenlotdirectormeasure": return Instantiator.kSeenLotDirectorMeasure;  // off: the same scan and counters, nobody directed
                 case "unseenparkidle": return Instantiator.kUnseenParkIdle;                  // off (UnseenParkIdle.cs, docs/897): an idle unseen NPC on an unseen lot waits 30-60 sim-min or until seen before its next autonomy decision
                 case "unseenbroadcast": return Instantiator.kUnseenBroadcastThrottle;
                 case "unseenprobe": return false; // probe switch: test runs only
