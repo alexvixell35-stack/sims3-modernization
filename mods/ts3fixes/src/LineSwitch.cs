@@ -241,7 +241,7 @@ namespace Ts3Fixes
             int plans = 0;
             foreach (GameObject o in free)
             {
-                if (o.HasBeenDestroyed || LswClaimed(o, sim)) continue;
+                if (o.HasBeenDestroyed || (w.FpBad != null && w.FpBad.Contains(o)) || LswClaimed(o, sim)) continue;  // a twin whose walk plan failed in this wait is not planned again every sim-minute (FpWait's rule)
                 InteractionInstance ni = w.Ia.InteractionDefinition.CreateInstance(o, sim, w.Ia.GetPriority(), w.Ia.Autonomous, w.Ia.CancellableByPlayer);
                 if (ni == null || !ni.Test()) { refused = true; continue; }
                 if (plans++ >= 2) break;
@@ -250,7 +250,7 @@ namespace Ts3Fixes
                 r.DoRouteFail = false;
                 r.PlanToPointRadialRange(o, o.PositionOnFloor, 0f, 1.5f, RouteDistancePreference.PreferNearestToRouteDestination,
                     RouteOrientationPreference.TowardsObject, lot.LotId, new int[] { o.RoomId });
-                if (!r.PlanResult.Succeeded()) continue;
+                if (!r.PlanResult.Succeeded()) { FpBadAdd(w, o); continue; }  // the next check goes on to the next twin
                 if (o.HasBeenDestroyed || o.InUse || LswClaimed(o, sim)) continue;  // taken while the plan yielded
                 repl = ni;
                 return o;
