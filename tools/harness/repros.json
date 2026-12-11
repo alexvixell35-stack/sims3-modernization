@@ -185907,6 +185907,17 @@
         "note": "hh-off phase: tendskip on, tendskiphh off; the ordered Sim is the selected household Sim, so the skip must stay EA's (exempt)"
       },
       {
+        "cmd": "set_motive",
+        "setup": true,
+        "args": {
+          "sim": "household",
+          "motive": "all",
+          "value": 100
+        },
+        "waitS": 1,
+        "note": "needs back to full before the next order: the arm before drains them and EA refuses Tend Garden (tendskip1211b: Mood is too low!)"
+      },
+      {
         "cmd": "do_interaction",
         "args": {
           "target": "@plant0",
@@ -185953,6 +185964,17 @@
         "max": 1500,
         "waitS": 1,
         "note": "on: rule with controls"
+      },
+      {
+        "cmd": "set_motive",
+        "setup": true,
+        "args": {
+          "sim": "household",
+          "motive": "all",
+          "value": 100
+        },
+        "waitS": 1,
+        "note": "needs back to full before the next order: the arm before drains them and EA refuses Tend Garden (tendskip1211b: Mood is too low!)"
       },
       {
         "cmd": "do_interaction",
