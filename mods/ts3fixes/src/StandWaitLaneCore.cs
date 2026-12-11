@@ -50,6 +50,11 @@ namespace Ts3Fixes
             "its walk is to a lane holder", "too far from the door", "goal not beyond the door", "no free spot beyond",
             "no way on from the spot", "a holder is about to step off (laneidlenudge)" };
 
+        // A spot whose plan failed is not planned from in every cycle to the end of the wait (review r6 F6): after this
+        // many failed plans from a spot the clip is over for this wait.
+        public const int kClipMaxPlans = 2;
+        public static bool PlanLeft(int failedPlans) { return failedPlans < kClipMaxPlans; }
+
         public static bool ClipDue(int laneRun, bool clipped)
         {
             return !clipped && laneRun >= kClipAfterCycles;

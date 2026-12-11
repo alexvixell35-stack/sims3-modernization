@@ -288,7 +288,7 @@ namespace Ts3Fixes
         // handler's exit with "follow the path".
         static bool SwnClip(SwfState st, object action, Sim sim, Route path, int[] c)
         {
-            if (!StandWaitLaneCore.ClipDue(st.LaneRun, st.LaneClipCycle > 0) || st.LaneDoorId == 0) return false;
+            if (!StandWaitLaneCore.ClipDue(st.LaneRun, st.LaneClipCycle > 0) || st.LaneDoorId == 0 || !StandWaitLaneCore.PlanLeft(st.LaneClipPlanFails)) return false;
             GameObject door = GameObject.GetObject(new ObjectGuid(st.LaneDoorId)) as GameObject;
             Vector3 near, far;
             if (door == null || door.HasBeenDestroyed || !SwnIsDoor(door) || !SwnLaneOf(door, sim.Position, out near, out far)) return false;
@@ -328,6 +328,7 @@ namespace Ts3Fixes
                 st.LaneClipWhy = why;
                 return false;
             }
+            bool refusedBefore = st.LaneClipWhy >= 0;  // kSwnClipRefused is per wait: a failed plan after a refusal is not a second one
             st.LaneClipWhy = -1;
             bool on = ShortcutOn("standwaitlaneclip") && st.LaneOn && (!IsPlayerSim(sim) || ShortcutOn("standwaitlanecliphh"));
             if (!on)
@@ -342,7 +343,8 @@ namespace Ts3Fixes
             if (!path.PlanFromPoint(spot).Succeeded())
             {
                 c[kSwnClipPlanFailed]++;
-                if (st.LaneClipWhy < 0) c[kSwnClipRefused]++;
+                st.LaneClipPlanFails++;
+                if (!refusedBefore && st.LaneClipPlanFails == 1) c[kSwnClipRefused]++;
                 st.LaneClipWhy = StandWaitLaneCore.kClipNoWay;
                 return false;
             }

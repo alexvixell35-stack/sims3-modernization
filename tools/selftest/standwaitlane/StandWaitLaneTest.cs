@@ -110,6 +110,9 @@ static class StandWaitLaneTest
     {
         Check(ClipChecks(StandWaitLaneCore.Clip, StandWaitLaneCore.ClipDue, true) == 0, "standwaitlaneclip rules");
         Check(StandWaitLaneCore.kClipNames.Length == 9, "a name per clip answer");
+        // review r6 F6; hand mutants: PlanLeft always true -> 2nd fails; <= for < -> 2nd fails; always false -> 1st fails
+        Check(StandWaitLaneCore.PlanLeft(0) && StandWaitLaneCore.PlanLeft(StandWaitLaneCore.kClipMaxPlans - 1), "spot plans left");
+        Check(!StandWaitLaneCore.PlanLeft(StandWaitLaneCore.kClipMaxPlans) && !StandWaitLaneCore.PlanLeft(99), "after the failed spot plans the clip is over for the wait");
         Check(StandWaitLaneCore.kClipAfterCycles >= 2, "at least one cycle of pushes before a clip");
 
         // hand mutants: each must be caught

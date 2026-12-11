@@ -75,7 +75,7 @@ namespace Ts3Fixes
             public bool PrxCounted;  // PetRelax.cs: this wait is in its kept / would counters
             // StandWaitLane.cs (docs/686 §7c): the door whose lane ends hold Sims, who, cycles pushed / would push
             public string LaneDoor = "", LaneWho = "", LaneGoal = "", LaneClipAt = "", LaneClipFrom = "";
-            public int LaneCycles, LaneWould, LaneRun, LaneRunMax, LaneTaken, LaneNotTaken, LaneClipCycle, LaneClipWould, LaneClipWhy = -1;
+            public int LaneCycles, LaneWould, LaneRun, LaneRunMax, LaneTaken, LaneNotTaken, LaneClipCycle, LaneClipWould, LaneClipWhy = -1, LaneClipPlanFails;
             public ulong LaneDoorId;
             public bool LaneOn, LaneClipPlanned, LaneSocial;  // LaneSocial: standwaitlanesocial allowed this wait's clip
             public int LaneSocialWould, LaneSocialWhy = -1;
