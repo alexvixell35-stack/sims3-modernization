@@ -200746,5 +200746,575 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "readlane-force",
+    "bug": "A bedtime story's parent idles on the bedroom door's lane end while the child walks to the bed; the child's stand-and-wait replans fail DestinationPortalLocked with no blocker and both wait until the timeout (IP soak s2852; docs/686 §22.8)",
+    "fix": "ts3fixes ReadWalk.cs: readlane (+ readlanehh for household and selected parents), default off, docs/686 §22.8",
+    "save": "any world: an Isla Paradiso new game (IslaParadiso.world; the Collins household: Rosemarie the parent, Martina the child)",
+    "switches": [
+      "readlane",
+      "readlanehh"
+    ],
+    "note": "UNVERIFIED (2026-12-11, written from code, not yet run). Forced: the parent is staged on the lane end, not left to EA's book fetch. Case check (ilspycmd, decompiled Sim.Sim_ReadToSleep_PickBook / FindBooks / Sim_ReadToSleep_GetBook.Run, Bed.Bed_ReadToSleep.Run): the bed is the first IReadToSleepObject of the child's lot passing TestReadToSleep; FindBooks lists the parent's own inventory books first and, per BookId, keeps the nearer copy (the parent's own: distance 0); a book in the parent's inventory means no Bookshelf_GetBook walk (give_books moves every book of the lot there, so the random pick has only carried books); Bed_ReadToSleep then idles where the parent stands unless it is > 5 m from the bed or on the bed's routing slot footprints, both excluded by lane_end_stage (<= 4.8 m, off the slots). The child, 1.5 m beyond the door's other lane end, routes to the bed through that door. The rlr1210 soak pair's off-arm timeouts were a ToiletSituation lock ('lock other (ToiletSituation of Omar ...)'), so this entry gates doors privacy_for the child (privacy_locked 0) with household autonomy off. A bedroom with two doors may let the child walk round: then the off arm shows no standwait and is VOID, not a fix fail.",
+    "expect": "off: 'readwalk: readlane would step off: Rosemarie Collins (household) waits on a lane end at ... while Martina Collins walks to <bed>', a 'standwait: Martina Collins ... for Bed_BeReadToSleep ... FailedBecauseDestinationPortalLocked blocker None' line, counters would >= 1, stepped off 0. on: 'readwalk: readlane stepped off: Rosemarie Collins ..., now at ...', the child reaches the bed (queues: Bed_BeReadToSleep current), stepped off >= 1, errors 0.",
+    "area": [
+      930,
+      1205
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "readlane": false,
+          "readlanehh": false
+        }
+      },
+      {
+        "cmd": "autonomy",
+        "args": {
+          "sim": "household",
+          "enabled": true
+        }
+      }
+    ],
+    "steps": [
+      {
+        "cmd": "switch_household",
+        "args": {
+          "household": "Collins"
+        },
+        "waitS": 30,
+        "optional": true,
+        "note": "the Collins household active (an error when it already is)"
+      },
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 20
+        },
+        "waitS": 1,
+        "setup": true,
+        "note": "evening"
+      },
+      {
+        "cmd": "autonomy",
+        "args": {
+          "sim": "household",
+          "enabled": false
+        },
+        "waitS": 1,
+        "setup": true,
+        "note": "nothing but the orders moves the household (no toilet privacy locks either)"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2
+      },
+      {
+        "cmd": "cancel_interactions",
+        "args": {
+          "sim": "Rosemarie Collins"
+        },
+        "waitS": 2,
+        "optional": true,
+        "note": "off: the story's Sims idle"
+      },
+      {
+        "cmd": "cancel_interactions",
+        "args": {
+          "sim": "Martina Collins"
+        },
+        "waitS": 6,
+        "optional": true,
+        "note": "off: the child out of bed"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "readlane": false,
+          "readlanehh": false,
+          "readwalk": false,
+          "readwalklog": true,
+          "standwaitlog": true,
+          "routefaillog": true,
+          "routecauselog": true
+        },
+        "waitS": 1,
+        "note": "arm off: readlane + readlanehh off (household parent: readlanehh too); readwalk off in both arms (it would walk a parent > 5 m away)"
+      },
+      {
+        "cmd": "moodlet",
+        "args": {
+          "sim": "Martina Collins",
+          "action": "add",
+          "moodlet": "Tired"
+        },
+        "waitS": 1,
+        "max": 300,
+        "note": "Read to Sleep needs Sleepy, Tired or Exhausted"
+      },
+      {
+        "cmd": "set_motive",
+        "args": {
+          "sim": "Martina Collins",
+          "motive": "Energy",
+          "value": -60
+        },
+        "waitS": 2,
+        "max": 300
+      },
+      {
+        "cmd": "give_books",
+        "args": {
+          "sim": "Rosemarie Collins"
+        },
+        "waitS": 1,
+        "mustMatch": "\"carried\":[1-9]",
+        "note": "every book of the lot in the parent's inventory: the book pick takes it, Sim_ReadToSleep_GetBook does not walk to a shelf, so the parent stays on its staged spot"
+      },
+      {
+        "cmd": "lane_end_stage",
+        "args": {
+          "parent": "Rosemarie Collins",
+          "child": "Martina Collins",
+          "back": 1.5,
+          "maxBed": 4.8
+        },
+        "waitS": 3,
+        "mustMatch": "\"staged\":true",
+        "max": 1500,
+        "note": "the parent on the bedroom-side lane end of the story bed's door (<= 4.8 m from the bed, off its slots: EA does not move it first), the child 1.5 m beyond the other end, outside the bedroom"
+      },
+      {
+        "cmd": "doors",
+        "args": {
+          "privacy_for": "Martina Collins"
+        },
+        "waitS": 0,
+        "max": 3000,
+        "mustMatch": "\"privacy_locked\":0",
+        "note": "setup gate: no privacy (ToiletSituation) lock on the child's doors (rlr1210off: the timeouts were a ToiletSituation lock, not the lane end)"
+      },
+      {
+        "cmd": "lane_end_stage",
+        "args": {
+          "parent": "Rosemarie Collins",
+          "check": true
+        },
+        "waitS": 0,
+        "mustMatch": "\"on_end\":true",
+        "note": "setup gate: the parent still on the lane end before the story"
+      },
+      {
+        "cmd": "mem_mark",
+        "args": {
+          "tag": "readlane-off"
+        },
+        "waitS": 0
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ReadWalkCheck",
+          "args": [
+            "force:Rosemarie Collins|Martina Collins"
+          ]
+        },
+        "waitS": 3,
+        "mustMatch": "queued",
+        "note": "the reader's order: EA's Sim_ReadToSleep_PickBook pushed as the parent's own pick (ReadWalkCheck force, docs/686 §22.6)"
+      },
+      {
+        "cmd": "sim_where",
+        "args": {
+          "sim": "Martina Collins"
+        },
+        "waitS": 8,
+        "max": 300,
+        "optional": true,
+        "note": "off: the child on its way to the bed (0)"
+      },
+      {
+        "cmd": "sim_where",
+        "args": {
+          "sim": "Martina Collins"
+        },
+        "waitS": 8,
+        "max": 300,
+        "optional": true,
+        "note": "off: the child on its way to the bed (1)"
+      },
+      {
+        "cmd": "sim_where",
+        "args": {
+          "sim": "Martina Collins"
+        },
+        "waitS": 8,
+        "max": 300,
+        "optional": true,
+        "note": "off: the child on its way to the bed (2)"
+      },
+      {
+        "cmd": "sim_where",
+        "args": {
+          "sim": "Martina Collins"
+        },
+        "waitS": 8,
+        "max": 300,
+        "optional": true,
+        "note": "off: the child on its way to the bed (3)"
+      },
+      {
+        "cmd": "sim_where",
+        "args": {
+          "sim": "Martina Collins"
+        },
+        "waitS": 8,
+        "max": 300,
+        "optional": true,
+        "note": "off: the child on its way to the bed (4)"
+      },
+      {
+        "cmd": "sim_where",
+        "args": {
+          "sim": "Martina Collins"
+        },
+        "waitS": 8,
+        "max": 300,
+        "optional": true,
+        "note": "off: the child on its way to the bed (5)"
+      },
+      {
+        "cmd": "sim_where",
+        "args": {
+          "sim": "Martina Collins"
+        },
+        "waitS": 8,
+        "max": 300,
+        "optional": true,
+        "note": "off: the child on its way to the bed (6)"
+      },
+      {
+        "cmd": "sim_where",
+        "args": {
+          "sim": "Martina Collins"
+        },
+        "waitS": 8,
+        "max": 300,
+        "optional": true,
+        "note": "off: the child on its way to the bed (7)"
+      },
+      {
+        "cmd": "sim_where",
+        "args": {
+          "sim": "Martina Collins"
+        },
+        "waitS": 8,
+        "max": 300,
+        "optional": true,
+        "note": "off: the child on its way to the bed (8)"
+      },
+      {
+        "cmd": "sim_where",
+        "args": {
+          "sim": "Martina Collins"
+        },
+        "waitS": 8,
+        "max": 300,
+        "optional": true,
+        "note": "off: the child on its way to the bed (9)"
+      },
+      {
+        "cmd": "lane_end_stage",
+        "args": {
+          "parent": "Rosemarie Collins",
+          "check": true
+        },
+        "waitS": 0,
+        "optional": true,
+        "note": "off: the parent on the lane end (off: still; on: stepped off)"
+      },
+      {
+        "cmd": "queues",
+        "args": {},
+        "waitS": 1,
+        "max": 800,
+        "note": "off: the story (child in bed = Bed_BeReadToSleep current)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ReadWalkCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "waitS": 1,
+        "max": 1500,
+        "mustMatch": "would [1-9]",
+        "note": "off: readlane counters (6020-6025): would >= 1, stepped off 0"
+      },
+      {
+        "cmd": "cancel_interactions",
+        "args": {
+          "sim": "Rosemarie Collins"
+        },
+        "waitS": 2,
+        "optional": true,
+        "note": "on: the story's Sims idle"
+      },
+      {
+        "cmd": "cancel_interactions",
+        "args": {
+          "sim": "Martina Collins"
+        },
+        "waitS": 6,
+        "optional": true,
+        "note": "on: the child out of bed"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "readlane": true,
+          "readlanehh": true,
+          "readwalk": false,
+          "readwalklog": true,
+          "standwaitlog": true,
+          "routefaillog": true,
+          "routecauselog": true
+        },
+        "waitS": 1,
+        "note": "arm on: readlane + readlanehh on (household parent: readlanehh too); readwalk off in both arms (it would walk a parent > 5 m away)"
+      },
+      {
+        "cmd": "moodlet",
+        "args": {
+          "sim": "Martina Collins",
+          "action": "add",
+          "moodlet": "Tired"
+        },
+        "waitS": 1,
+        "max": 300,
+        "note": "Read to Sleep needs Sleepy, Tired or Exhausted"
+      },
+      {
+        "cmd": "set_motive",
+        "args": {
+          "sim": "Martina Collins",
+          "motive": "Energy",
+          "value": -60
+        },
+        "waitS": 2,
+        "max": 300
+      },
+      {
+        "cmd": "give_books",
+        "args": {
+          "sim": "Rosemarie Collins"
+        },
+        "waitS": 1,
+        "mustMatch": "\"carried\":[1-9]",
+        "note": "every book of the lot in the parent's inventory: the book pick takes it, Sim_ReadToSleep_GetBook does not walk to a shelf, so the parent stays on its staged spot"
+      },
+      {
+        "cmd": "lane_end_stage",
+        "args": {
+          "parent": "Rosemarie Collins",
+          "child": "Martina Collins",
+          "back": 1.5,
+          "maxBed": 4.8
+        },
+        "waitS": 3,
+        "mustMatch": "\"staged\":true",
+        "max": 1500,
+        "note": "the parent on the bedroom-side lane end of the story bed's door (<= 4.8 m from the bed, off its slots: EA does not move it first), the child 1.5 m beyond the other end, outside the bedroom"
+      },
+      {
+        "cmd": "doors",
+        "args": {
+          "privacy_for": "Martina Collins"
+        },
+        "waitS": 0,
+        "max": 3000,
+        "mustMatch": "\"privacy_locked\":0",
+        "note": "setup gate: no privacy (ToiletSituation) lock on the child's doors (rlr1210off: the timeouts were a ToiletSituation lock, not the lane end)"
+      },
+      {
+        "cmd": "lane_end_stage",
+        "args": {
+          "parent": "Rosemarie Collins",
+          "check": true
+        },
+        "waitS": 0,
+        "mustMatch": "\"on_end\":true",
+        "note": "setup gate: the parent still on the lane end before the story"
+      },
+      {
+        "cmd": "mem_mark",
+        "args": {
+          "tag": "readlane-on"
+        },
+        "waitS": 0
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ReadWalkCheck",
+          "args": [
+            "force:Rosemarie Collins|Martina Collins"
+          ]
+        },
+        "waitS": 3,
+        "mustMatch": "queued",
+        "note": "the reader's order: EA's Sim_ReadToSleep_PickBook pushed as the parent's own pick (ReadWalkCheck force, docs/686 §22.6)"
+      },
+      {
+        "cmd": "sim_where",
+        "args": {
+          "sim": "Martina Collins"
+        },
+        "waitS": 8,
+        "max": 300,
+        "optional": true,
+        "note": "on: the child on its way to the bed (0)"
+      },
+      {
+        "cmd": "sim_where",
+        "args": {
+          "sim": "Martina Collins"
+        },
+        "waitS": 8,
+        "max": 300,
+        "optional": true,
+        "note": "on: the child on its way to the bed (1)"
+      },
+      {
+        "cmd": "sim_where",
+        "args": {
+          "sim": "Martina Collins"
+        },
+        "waitS": 8,
+        "max": 300,
+        "optional": true,
+        "note": "on: the child on its way to the bed (2)"
+      },
+      {
+        "cmd": "sim_where",
+        "args": {
+          "sim": "Martina Collins"
+        },
+        "waitS": 8,
+        "max": 300,
+        "optional": true,
+        "note": "on: the child on its way to the bed (3)"
+      },
+      {
+        "cmd": "sim_where",
+        "args": {
+          "sim": "Martina Collins"
+        },
+        "waitS": 8,
+        "max": 300,
+        "optional": true,
+        "note": "on: the child on its way to the bed (4)"
+      },
+      {
+        "cmd": "sim_where",
+        "args": {
+          "sim": "Martina Collins"
+        },
+        "waitS": 8,
+        "max": 300,
+        "optional": true,
+        "note": "on: the child on its way to the bed (5)"
+      },
+      {
+        "cmd": "sim_where",
+        "args": {
+          "sim": "Martina Collins"
+        },
+        "waitS": 8,
+        "max": 300,
+        "optional": true,
+        "note": "on: the child on its way to the bed (6)"
+      },
+      {
+        "cmd": "sim_where",
+        "args": {
+          "sim": "Martina Collins"
+        },
+        "waitS": 8,
+        "max": 300,
+        "optional": true,
+        "note": "on: the child on its way to the bed (7)"
+      },
+      {
+        "cmd": "sim_where",
+        "args": {
+          "sim": "Martina Collins"
+        },
+        "waitS": 8,
+        "max": 300,
+        "optional": true,
+        "note": "on: the child on its way to the bed (8)"
+      },
+      {
+        "cmd": "sim_where",
+        "args": {
+          "sim": "Martina Collins"
+        },
+        "waitS": 8,
+        "max": 300,
+        "optional": true,
+        "note": "on: the child on its way to the bed (9)"
+      },
+      {
+        "cmd": "lane_end_stage",
+        "args": {
+          "parent": "Rosemarie Collins",
+          "check": true
+        },
+        "waitS": 0,
+        "optional": true,
+        "note": "on: the parent on the lane end (off: still; on: stepped off)"
+      },
+      {
+        "cmd": "queues",
+        "args": {},
+        "waitS": 1,
+        "max": 800,
+        "note": "on: the story (child in bed = Bed_BeReadToSleep current)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ReadWalkCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "waitS": 1,
+        "max": 1500,
+        "mustMatch": "stepped off [1-9]",
+        "note": "on: readlane counters (6020-6025): stepped off >= 1"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ReadWalkCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "waitS": 1,
+        "max": 1500,
+        "mustMatch": "errors 0",
+        "note": "end: errors 0"
+      }
+    ]
   }
 ]
