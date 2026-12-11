@@ -23,13 +23,15 @@
 //     sim thread's `script stack` (managed frames); `, managed caller A < B` on sync plan lines (LogFallbackCaller).
 // The cause is the largest measured wait that covers >= 50% of the hitch: sync plan, job wait, lock wait; else the native
 // frame's cause class when a `hitch:` line covers >= 50% of it; else GC when gc > 0, else the stall-watch leaf when
-// sampled, else "unknown". Then callers x phases are ranked by stall ms. A log with `hitch:` lines and no hitchwatch
+// sampled, else "unknown". A hitch at game start (before `Handlers.LoadWorld`) or inside a world load (up to `routesnap
+// world event 7`) gets the cause `load screen (startup | world load)` instead. Then callers x phases are ranked by stall ms. A log with `hitch:` lines and no hitchwatch
 // lines (no ts3fixes hitch_watch) is read with the native frames as its hitches.
 import { spawn } from 'node:child_process';
 import { createReadStream, existsSync, readFileSync, statSync } from 'node:fs';
 import { createInterface } from 'node:readline';
 import { join, resolve } from 'node:path';
 import { caller as stackCaller } from './nostart-report.ts';
+import { loadPhases } from './log-issues.ts';
 import { loadSymbolsCsv, nearest, type Sym } from '../crash-symbolize.ts';
 
 const ROOT = process.env.TS3_REPO ?? join(import.meta.dirname, '..', '..');
@@ -82,6 +84,7 @@ export type Hitch = {
   perf?: string[][];  // sampled sim-thread stacks (perf, leaf first, `TS3W+0xRVA` / module names) in the hitch window
   perfMain?: string[][]; perfHz?: number;
   cause?: string; caller?: string; covered?: number; jobCaller?: string;
+  load?: 'startup' | 'world load';  // the hitch is a load-screen frame (log-issues.ts loadPhases)
 };
 
 export function parseSplit(l: string): Split | null {
@@ -143,6 +146,7 @@ export function parseLog(text: string, log: string, minMs: number, allAgents: bo
   const hitches: Hitch[] = []; let harness = 0;
   // no ts3fixes hitchwatch in this log: the native `hitch:` frames are the hitches
   const native = !L.some(l => /hitchwatch: \d+ ms, tick/.test(l));
+  const phaseAt = loadPhases(L);
   for (let i = 0; i < L.length; i++) {
     let m = L[i].match(/hitchwatch: (\d+) ms, tick (\d+), .*?gc \+(\d+), agent (.+?), at (\d+) ms/);
     if (!m && native) { const f = parseFrame(L[i]); if (f) m = ['', `${f.ms}`, `${f.n}`, `${Math.max(0, f.gcN)}`, '-', `${f.at}`] as unknown as RegExpMatchArray; }
@@ -194,6 +198,7 @@ export function parseLog(text: string, log: string, minMs: number, allAgents: bo
       else if (/^P5c (park|final release)/.test(l)) h.p5c++;
       else { const k = kindOf(l); if (k) h.kinds.set(k, (h.kinds.get(k) ?? 0) + 1); }
     }
+    h.load = phaseAt(i) ?? undefined;
     classify(h); hitches.push(h);
   }
   return { hitches, harness };
@@ -208,6 +213,11 @@ export function leaf(s: string[]): string {
 
 const sum = (a: { ms: number }[]) => a.reduce((x, y) => x + y.ms, 0);
 export function classify(h: Hitch): void {
+  if (h.load) {
+    // docs/901 §1.2: a 9-12 s world-load frame sampled in its first 0.7 s used to rank as `script System.Object.GetType`
+    const inner = { ...h, load: undefined } as Hitch; classify(inner);
+    h.cause = `load screen (${h.load})`; h.caller = `${inner.cause}: ${inner.caller}`; h.covered = inner.covered; return;
+  }
   const planMs = Math.max(sum(h.plans), sum(h.ufsync)), jobMs = sum(h.jobWaits), lockMs = sum(h.lockWaits);
   const best = [['sync plan', planMs], ['job wait', jobMs], ['lock wait', lockMs]].sort((a, b) => +b[1] - +a[1])[0] as [string, number];
   if (best[1] * 2 >= h.ms) {
@@ -443,8 +453,11 @@ async function selfCheck(): Promise<boolean> {
   // a log without hitchwatch lines: the native frames are the hitches
   const r3 = parseLog(t2.split('\n').filter(l => !l.includes('hitchwatch')).join('\n'), 'z', 200, false).hitches;
   const okNative = r3.length === 2 && r3[0].ms === 480 && r3[0].cause === 'lock wait' && r3[1].ms === 700 && r3[1].cause === 'frame: off-cpu' && report(r3, 0, { top: 5, perHitch: true }).some(l => l.startsWith('## Native frame split'));
-  const ok = ok0 && okPerf && okFrame && okNew && okNative;
-  if (!ok) console.log(JSON.stringify({ ok0, okPerf, okFrame, okNew, okNative, c: [c?.cause, c?.caller, c?.lockWaits], d: [d?.cause, d?.caller, d?.samples, d?.mainSamples] }));
+  // docs/901 §1.2: the same frames inside a world load are load-screen hitches, not play hitches
+  const r4 = parseLog(['ts3fixes: play: ui tasks 0 -> 1 by OneShotFunctionTask..ctor < Handlers.RunAsync < Handlers.LoadWorld', ...t2.split('\n').filter(l => !l.includes('hitchwatch')), 'routesnap world event 7 #3'].join('\n'), 'w', 200, false).hitches;
+  const okLoad = r4.length === 2 && r4.every(h => h.load === 'world load') && r4[0].cause === 'load screen (world load)' && r4[0].caller!.startsWith('lock wait: ') && !r3.some(h => h.load);
+  const ok = ok0 && okPerf && okFrame && okNew && okNative && okLoad;
+  if (!ok) console.log(JSON.stringify({ ok0, okPerf, okFrame, okNew, okNative, okLoad, c: [c?.cause, c?.caller, c?.lockWaits], d: [d?.cause, d?.caller, d?.samples, d?.mainSamples] }));
   console.log(ok ? 'route-stutter-report self-check ok' : `route-stutter-report self-check FAILED ${JSON.stringify(hitches.map(h => [h.cause, h.caller, [...phasesOf(h)]]))}`);
   return ok;
 }

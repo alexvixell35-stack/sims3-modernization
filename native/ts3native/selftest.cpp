@@ -7296,6 +7296,7 @@ static void TestSteerRO() {
         memset((void*)&k.srrMode, 0, offsetof(Ts3nCounters, srrMaxUs) + 4 - offsetof(Ts3nCounters, srrMode));  // v175 only (v176+ follow it)
         int runs = 0;
         g_srPhase = 0;
+        g_srRetryWindowUs = 5000000;  // rerun counts, not the 1 ms window: preemption under load must not end the loop early
         assert(SrRetry(SR_FB_TRY, [&]() { return ++runs == 1 ? SR_FB_TRY : SR_OK; }) == SR_OK && runs == 2 && k.srrN[0] == 1 &&
                k.srrOk[0] == 1 && k.srrFb[0] == 0);
         runs = 0, g_srPhase = 1;
@@ -7320,6 +7321,7 @@ static void TestSteerRO() {
         k.steerFb[SR_FB_DIRTY - 1]--;  // the dirty-index case below counts from its own zero
         g_srLocoCalls--;
         k.srrMode = 0;
+        g_srRetryWindowUs = 1000;
     }
     // QL free, no lot anywhere: the read-only answer is "nothing to add" without the game's call
     const LONG taken0 = k.steerTaken;
@@ -13442,6 +13444,7 @@ static void TestP5() {
 #include "outfitfirst-test.h"  // TestOutfitFirstCore ([OutfitFirst], docs/684 §9)
 #include "unseenanim-test.h"  // TestUnseenAnim ([UnseenAnim], docs/144 §3.4)
 #include "stallwatch-test.h"  // TestStallWatch ([StallWatch], docs/67 §25)
+#include "clouded-test.h"  // TestClouded ([Clouded] Born, docs/370 P2)
 #include "modtime-test.h"  // TestModTime ([Diag] ModTime, docs/298)
 #include "watergrid-test.h"  // TestWaterGrid ([WaterGrid] Prof, docs/100 §13)
 #include "pccheck-test.h"  // TestPcCheck ([PcCheck], docs/299)
@@ -13536,6 +13539,7 @@ static void TestP5() {
 #include "doorshare-test.h"   // TestDoorShare ([RouteSnap] DoorShare, docs/674)
 #include "smoothcut-test.h"   // TestSmoothCut ([WorldPrecompute] SmoothCut, docs/676 §15)
 #include "plancand-test.h"  // TestPlanCand ([RouteAsync] CandidateCut / WaterGoalCheck, CandidateSplit, docs/644)
+#include "cutpoll-test.h"   // TestCutPoll ([RouteAsync] CutCellPoll / FpPark, asSet refusals by set, docs/731)
 #include "gate0ro-test.h"     // TestGate0Ro ([Gate0RO], docs/152 §G1)
 #include "rtotail-test.h"  // TestRouteToObjTail ([RouteToObjRO] Tail); its stubs serve rtoro-test.h
 #include "rtoro-test.h"  // TestRouteToObjRO ([RouteToObjRO], docs/140 §12)
@@ -14917,7 +14921,8 @@ static void TestCombasePattern() {
 }
 int main(int argc, char** argv) {
     setvbuf(stdout, NULL, _IONBF, 0);  // a crash keeps what was printed
-    if (argc > 1 && !strcmp(argv[1], "--jitnorm")) return JnCli(argc, argv);  // docs/537 §34: the CoreModMatch rows (tools/jit-hot.ts)
+    if (argc > 1 && !strcmp(argv[1], "--jitnorm")) return JnCli(argc, argv);
+    if (argc > 1 && !strcmp(argv[1], "--clouded")) return TestClouded(), 0;  // docs/370 P2: the clouded checks alone (no timing asserts)  // docs/537 §34: the CoreModMatch rows (tools/jit-hot.ts)
     SetUnhandledExceptionFilter([](EXCEPTION_POINTERS* e) -> LONG {
         char at[160];
         CrFrame((DWORD)(uintptr_t)e->ExceptionRecord->ExceptionAddress, at, sizeof(at));
@@ -15041,6 +15046,7 @@ int main(int argc, char** argv) {
     TestAnimPhase();
     TestStallWatch();
     TestModTime();
+    TestClouded();
     TestWaterGrid();
     TestPcCheck();
     TestAdaptDiag();
@@ -15158,6 +15164,7 @@ int main(int argc, char** argv) {
     TestDoorShare();   // docs/674
     TestSmoothCut();   // docs/676 §15
     TestPlanCand();   // docs/644
+    TestCutPoll();    // docs/731
     TestUncutCeil();   // docs/264: [RouteAsync] KdUncutCeilMs
     TestGate0Ro();
     TestRouteToObjRO();

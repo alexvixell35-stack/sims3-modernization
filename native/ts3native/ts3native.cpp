@@ -18,7 +18,9 @@
 #ifdef TS3N_RFTEST
 #define TS3NATIVE_VERSION "0.36.189-rftest1"  // docs/89 §18: repro ops 30-34, never a release
 #else
-#define TS3NATIVE_VERSION "0.36.311-m1203m"  // master set m1203m: v0.3.3 (m1203d) + public PR waves 1+2 (integration/prs-1203) + rewind-census + chain console fixes; counters v229, 6902 int32
+#define TS3NATIVE_VERSION "0.36.339-cutpoll1211"  // docs/731 CutCellPoll + FpPark (was "0.36.338-rc1211b"); v0.3.4 RC set rc-v034-1211b: rc-v034-1210 + [DirWatchGuard] log path scrubbed (docs/890); rc1210 = (release/v034-rc: dev/master 26516094d + contributor PRs with in-game evidence, probe-out/pr-review-1210/RC-ON-LIST.md; clouding off)
+// was "0.36.312-c1205b"  // clouded integ set c1205b (gaps/clouded-integ-1205b: 11 clouded lanes merged, docs/handoff/clouded-integ-1205b.md)
+// was "0.36.311-m1203m"  // master set m1203m: v0.3.3 (m1203d) + public PR waves 1+2 (integration/prs-1203) + rewind-census + chain console fixes; counters v229, 6902 int32
 // was "0.36.309-m1203"  // master set m1203 (stable v0.3.3 gate set: m1201 + yieldrefuse.cpp fix; counters v229, 6902 int32)
 // was "0.36.308-m1201"  // master set m1201 (merge of feature/monojit-lazyretvt-1129 jit1129c: bar service RunBehavior via a delegate, [YieldRefuseDiag]; counters v229, 6902 int32)
 // was "0.36.308-m395"  // master set m395-1129
@@ -3704,8 +3706,11 @@ static void PfaLogCounters();  // discourage.cpp (docs/670 §16)
 static void ScLogCounters();   // smoothcut.cpp (docs/676 §15)
 static void UbLogCounters();   // unseenband.cpp (docs/322)
 static void PccLogCounters();  // plancand.cpp (docs/644)
+static void AsSetFullLog();    // autshadow.cpp (docs/731 §5)
 
 static void DiscRfLog();  // discourage.cpp (docs/89 §18)
+static void FpkLog();     // fppark.cpp (docs/731)
+static void Fp2ForcedFmt(char* b, size_t n);  // discourage.cpp (docs/731 §3)
 // docs/183 §7 (jobyield.cpp): [RouteAsync] JobYieldFollowed and the minute line's counts (the sim thread writes them)
 static LONG g_jyFollowed;
 static LONG g_jyParkedN, g_jyBackN, g_jyDropN, g_jyLostN, g_jyActiveN;  // records parked / put back / dropped / expired or no slot; asks on a followed route
@@ -3731,11 +3736,16 @@ static void MaybeLogCounters(ULONGLONG now) {
     if (c.usfReady)  // docs/89 design U
         Log("footprint defer: mode %ld calls %ld inJob %ld deferred %ld applied %ld collapsed %ld dup %ld ageMax %ld ms applyInJob %ld",
             c.usfMode, c.usfCalls, c.usfInJob, c.usfDeferred, c.usfApplied, c.usfCollapsed, c.usfDup, c.usfAgeMaxMs, c.usfApplyInJob);
-    if (c.fp2Ready)  // docs/89 §12 design U phase 2
-        Log("footprint defer 2: mode %ld deferred %ld/%ld applied %ld/%ld dropped %ld/%ld dup %ld pass %ld forced %ld fullPass %ld ageMax %ld ms applyInJob %ld",
+    if (c.fp2Ready) {  // docs/89 §12 design U phase 2; docs/731 §3: the forced flushes by caller, at the line's end
+        char by[320];
+        Fp2ForcedFmt(by, sizeof(by));
+        Log("footprint defer 2: mode %ld deferred %ld/%ld applied %ld/%ld dropped %ld/%ld dup %ld pass %ld forced %ld fullPass %ld ageMax %ld ms applyInJob %ld; "
+            "forced by site: %s",
             c.fp2Mode, c.fp2Deferred[0], c.fp2Deferred[1], c.fp2Applied[0], c.fp2Applied[1], c.fp2Dropped[0], c.fp2Dropped[1],
-            c.fp2Dup, c.fp2Pass, c.fp2Forced, c.fp2FullPass, c.fp2AgeMaxMs, c.fp2ApplyInJob);
+            c.fp2Dup, c.fp2Pass, c.fp2Forced, c.fp2FullPass, c.fp2AgeMaxMs, c.fp2ApplyInJob, by);
+    }
     DiscRfLog();  // docs/89 §18
+    FpkLog();     // docs/731
     PfLog();      // docs/631 §5
     if (c.pfReady)  // docs/89 §14 private footprint remove
         Log("private footprint defer: mode %ld calls %ld inJob %ld deferred %ld applied %ld swept %ld dropped %ld dup %ld pass %ld addFlush %ld fullPass %ld applyInJob %ld",
@@ -3799,6 +3809,7 @@ static void MaybeLogCounters(ULONGLONG now) {
     CnLogCounters();   // docs/670 §15 (nothing until [ConnRoomsRO] is installed)
     GvhLogCounters();   // docs/670 §11 (nothing until [GoalValidRO] Hits is installed)
     PccLogCounters();  // docs/644 (nothing until a part is on)
+    AsSetFullLog();    // docs/731 §5 (nothing until an AsSet refused an add)
     if (ts3native_readydrain.mode)
         Log("route ready drain: budget %ld us, frame %ld us, gap %ld us, polls %ld, calls served past the first %ld, done in the same "
             "poll %ld, budget ends %ld, idle stops %ld, frames at the frame budget %ld, max %ld us", ts3native_readydrain.budgetUs,
@@ -4302,6 +4313,7 @@ static volatile LONG g_rwParked;
 static void RwWake() {
     if (g_rwParked && g_rwWakeEv) InterlockedIncrement(&ts3native_counters.rwSignals), SetEvent(g_rwWakeEv);
 }
+static int g_fpkMode;         // [RouteAsync] FpPark (docs/731, fppark.cpp; read at startup, plandeadline.cpp)
 static void RgOffSimDrop() {
     if (InterlockedDecrement(&g_rgOffSimOpen) == 0) RwWake();
 }
@@ -5144,11 +5156,11 @@ static void RewindParkInit(const wchar_t* ini) {
     PathFmt(name, L"Local\\rewind-ts3n-%lu", GetCurrentProcessId());
     HANDLE m = CreateFileMappingW(INVALID_HANDLE_VALUE, NULL, PAGE_READWRITE, 0, sizeof(RwPark), name);
     RwPark* p = m ? (RwPark*)MapViewOfFile(m, FILE_MAP_ALL_ACCESS, 0, 0, sizeof(RwPark)) : NULL;
-    if (!p) { Log("FAIL [Rewind] Park: mapping %ls (err %lu)", name, GetLastError()); return; }
+    if (!p) { Log("FAIL [Rewind] Park: mapping %ls (err %lu)", name, GetLastError()); return; }  // log-path: ok kernel mapping name
     p->version = 1;
     p->magic = 0x4E545752;  // 'RWTN', written last: the tool reads the block only with it
     g_rwPark = p;
-    Log("[Rewind] Park on: the route worker parks in its idle wait when %ls asks", name);
+    Log("[Rewind] Park on: the route worker parks in its idle wait when %ls asks", name);  // log-path: ok kernel mapping name
     if (HANDLE t = CreateThread(NULL, 64 * 1024, RewindKeepAsync, NULL, STACK_SIZE_PARAM_IS_A_RESERVATION, NULL)) CloseHandle(t);
 }
 // [Rewind] Park=1 only (docs/270 §32): keeps mswsock's async thread from ending during a long job. A rewind refuses a
@@ -7009,11 +7021,13 @@ static void RewindPoolParkInit(const wchar_t* ini) {
 #include "worldpre.cpp"      // docs/676: [WorldPrecompute] (after waterjps.cpp: WjCtx, WJ_CALL; plancand.cpp: PccScopeNow, g_pccSplit)
 #include "unseenfb.cpp"      // docs/202: [UnseenFallback] (after plandeadline.cpp: PdSess, the exits)
 #include "jobyield.cpp"      // docs/183 §7: JOBBUSY and the records of a sleeping plan (after plandeadline.cpp: g_kdScope*; unseenfb.cpp)
+#include "fppark.cpp"        // docs/731: [RouteAsync] FpPark (after unseen.cpp / unseenfb.cpp: the classifier; discourage.cpp asks it)
 #include "unseenfbc.cpp"     // docs/202 §3.4: [UnseenFallback] Sites C1-C4 (after unseen.cpp, rtoro.cpp, fgro.cpp)
 #include "ghost.cpp"         // docs/202 §3.9.5: [UnseenGhost] (after unseenfbc.cpp: agent site, 0x833560 layers)
 #include "unseenanim.cpp"    // docs/144 §3.4: [UnseenAnim] U-A1 (after unseen.cpp: classifier, household table)
 #include "unseenrm.cpp"      // docs/228: [UnseenRootMotion] (after unseenanim.cpp: pass hook, classifier, visible list)
 #include "unseentable.cpp"   // docs/227 §6: [UnseenTable] (after unseen.cpp: classifier; simloop.cpp SimPumpAdd; autshadow-run.cpp g_asAddIc)
+#include "clouded.cpp"  // docs/370 P2: [Clouded] Born (after autshadow-run.cpp g_asAddIc, savewrite.cpp, unseen.cpp viewer code 38)
 
 // the world A* cost-function stubs: [RouteBudget] on, or a deadline feature with [RouteBudget] off (budgetMode then stays 0:
 // no global cap). docs/134 SyncCapMs / FbJobCapMs, docs/164 §7 PlanDeadlineMs, docs/197 KindDeadlines, docs/202 UnseenFallback
@@ -7141,7 +7155,7 @@ static void Run(HMODULE self) {
     // file name only: players send this log (docs/188 privacy); PE timestamp + SizeOfImage name the build (Steam 1.67
     // = 52DEC247 / 0xE5A000, EA app 1.69.47 TS3.exe = 6707155C / 0xEB5000) so a SKIP line from another edition is identifiable
     const IMAGE_NT_HEADERS* hostNt = (const IMAGE_NT_HEADERS*)((const u8*)base + ((const IMAGE_DOS_HEADER*)base)->e_lfanew);
-    Log("host %ls base 0x%p pe %08lX size 0x%lX", name ? name + 1 : exe, base, hostNt->FileHeader.TimeDateStamp, hostNt->OptionalHeader.SizeOfImage);
+    Log("host %ls base 0x%p pe %08lX size 0x%lX", name ? name + 1 : exe, base, hostNt->FileHeader.TimeDateStamp, hostNt->OptionalHeader.SizeOfImage);  // log-path: ok host exe base name (after the last backslash)
     if (wrongBuild) {
         g_otherHost = true;  // nothing installed: no exit work either
         Log("unsupported TS3W.exe build %08lX/%lX: all patches off; retail 1.67 needs ts3native-retail167.asi", hostNt->FileHeader.TimeDateStamp, hostNt->OptionalHeader.SizeOfImage);
@@ -7218,6 +7232,7 @@ static void Run(HMODULE self) {
         InstallPlanDeadline();     // docs/164 §7: after the plan detour, the cost stubs and InstallAsync (SyncIc); before [RouteJobPhases]
         InstallPlanCand(ini);      // docs/644: after InstallPlanDeadline (chains into its water stub); before [RouteJobPhases]
         keepLog = ApplySaveWrite(ini) || keepLog;
+        keepLog = ApplyClouded(ini) || keepLog;  // docs/370 P2: after [SaveWrite] (its save hook writes the born manifest); default off
         ApplySaveFlush(ini);
         ApplySaveSlim(ini);  // after [SaveFlush] (shares its load-copy hook when that is on)
         keepLog = ApplyUserDiag(ini) || keepLog;  // docs/188: after [SaveWrite] (its save phase sites need the save hooks)

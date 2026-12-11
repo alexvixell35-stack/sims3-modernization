@@ -390,6 +390,8 @@ static DWORD __fastcall LoadCopyHook(void* lsm, void*, const wchar_t* name, int 
 }
 
 // --- call-site hooks (sim thread) ---
+static void ClSavePre();          // clouded.cpp: born lots hold their imposter-dirty byte for the save
+static void ClSavePost(DWORD r);  // clouded.cpp: born manifest sidecar after a save that worked (r 0)
 static DWORD __fastcall SaveGameHook(void* lsm, void*, void* info, int travelSave, int traveling) {
     g_swTravel = ((travelSave & 0xFF) ? 1 : 0) | ((traveling & 0xFF) ? 2 : 0);
     UdSaveStart(travelSave, traveling);  // [UserDiag] "save: start" + watchdog, before anything here can wait
@@ -403,7 +405,9 @@ static DWORD __fastcall SaveGameHook(void* lsm, void*, void* info, int travelSav
     const Ts3nCounters& k = ts3native_counters;
     const LONG dc0 = k.compressDirectCalls, dms0 = k.compressDirectMs, dmb0 = k.compressDirectMB, cm0 = k.compressCommits;
     const LONG ch0 = k.cacheHits, cmi0 = k.cacheMisses, chm0 = k.cacheHitMB, cx0 = k.cacheMismatches, chs0 = k.cacheHashMs;
+    ClSavePre();
     const DWORD r = g_saveGameOrig(lsm, NULL, info, travelSave, traveling);
+    ClSavePost(r);
     UdPhase("after the game's save (our flush and log)");
     InterlockedExchange(&g_saveTid, outerTid);
     SaveWriteResolve(g_st);
