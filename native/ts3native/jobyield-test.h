@@ -158,9 +158,46 @@ static void TestJobYield() {
     }
 
     TestStartPark(out);  // docs/717 (startpark-test.h): on this setup, before the counters are cleared
+    // 7. docs/664 readyowndone, op 3 on the plan's own route: kH1's job is done while kH2's runs. Not busy for kH1 (READY
+    // collects it now), busy for kH2 (its job runs), busy for kH1 again while a footprint drain is due or its result is from an
+    // older routing epoch, never busy with JobYield off; the jobs end and collect as before
+    {
+        k.jyMode = 1;
+        g_icSleepMs = 300;
+        g_jyOwnAsks = g_jyOwnDone = g_jyOwnDrainDue = 0;
+        assert(Start(kH1) && Start(kH2));
+        while (!(JobFor(kH1)->state == J_DONE && g_async.state == A_RUNNING && g_async.handle == kH2)) Sleep(1);
+        const LONG busy0 = k.jyBusy;
+        assert(JyAskH(kH1, 3) == 0 && g_jyOwnDone == 1 && k.jyBusy == busy0);
+        assert(JyAskH(kH2, 3) == 1 && g_jyOwnDone == 1 && k.jyBusy == busy0 + 1);
+        const int head0 = g_discHead, count0 = g_discCount;
+        const DWORD t0 = g_disc[g_discHead].t;
+        g_discCount = 1, g_disc[g_discHead].t = GetTickCount() - 1000;  // the oldest deferred footprint is past kDiscMaxAgeMs
+        assert(JyAskH(kH1, 3) == 1 && g_jyOwnDrainDue == 1 && g_jyOwnDone == 1);
+        g_disc[g_discHead].t = GetTickCount();  // a young one: DiscPoll would not drain while a job runs
+        assert(JyAskH(kH1, 3) == 0 && g_jyOwnDone == 2);
+        g_discHead = head0, g_discCount = count0, g_disc[g_discHead].t = t0;
+        InterlockedIncrement(&g_rtEpoch);  // a Build/Buy exit since its START: the collect would plan again behind the job
+        assert(JyAskH(kH1, 3) == 1 && g_jyOwnDone == 2);
+        InterlockedDecrement(&g_rtEpoch);
+        FakeTask(kNested, 7);  // not at the task's root: never busy (the old answer)
+        assert(JyAskH(kH1, 3) == 0 && g_jyOwnDone == 2);
+        FakeTask(kRoot, 7);
+        k.jyMode = 0;
+        assert(JyAskH(kH1, 3) == 0 && JyAskH(kH2, 3) == 0 && g_jyOwnAsks == 6);  // off: not even counted
+        k.jyMode = 1;
+        assert(g_async.state == A_RUNNING && g_async.handle == kH2);  // every ask above fell inside kH2's 300 ms job
+        const LONG coll0 = k.swN[SW_COLLECT];
+        assert(Ready(kH1) == 1 && IcPlanHook(out, kH1) == out && k.swN[SW_COLLECT] == coll0);  // collected, no wait
+        WaitReady(kH2);
+        assert(IcPlanHook(out, kH2) == out);
+        g_rfbHandle = 0, g_scSyncH = 0, g_ufH = 0, g_kdScopeH = 0;
+        g_jyOwnAsks = g_jyOwnDone = g_jyOwnDrainDue = 0;
+    }
+
     g_icSleepMs = 0;
     memset((void*)&k.jyMode, 0, sizeof(Ts3nCounters) - offsetof(Ts3nCounters, jyMode));
     printf("JobYield (docs/183): counters v109; JOBBUSY off / on / nested / no job, step-aside loop ends with the job; sim job "
            "waits at collect / drop, yieldable flag, none counted without a job, >= 300 ms line; records parked / back / dropped, "
-           "cap, switch off, followed route ok\n");
+           "cap, switch off, followed route ok; op 3 own job done (docs/664)\n");
 }

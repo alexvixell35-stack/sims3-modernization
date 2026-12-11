@@ -505,6 +505,7 @@ namespace Ts3Fixes
                 case "reachuse2log": return EpJoin(EpLive(typeof(RaFridgeHook), 0), EpLive(typeof(RaSynthHook), 0));
                 case "reactioncopy": return EpLive(typeof(BRcHook), 1);
                 case "reactiongrumpy": return EpLive(typeof(BRgHook), 1, "sRgType", sRgType, null);
+                case "readyowndone": return EpLive(typeof(RouteBackoffHook), 4);
                 case "reaperflow": return EpJoin(EpLive(typeof(RfChessHook), 0), EpLive(typeof(RfVendingHook), 0));
                 case "relremovesafe": return EpLive(typeof(RrsHook), 1);
                 case "reltablesapart": return EpLive(typeof(RelTablesApartHook), 1);

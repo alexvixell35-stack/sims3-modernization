@@ -978,6 +978,7 @@ Source of truth: the comment block above `PatchCounters()` in `mods/ts3fixes/src
 | 6019 | reserved (feature/clouded-imposter-veto-1206, `fixes-6019`) | seasonimposter: RegenImposter skipped on a clouded / born-paged lot (docs/382) |
 | 6020-6022 | reserved (clouded-spawn-gate-1207, `fixes-6020`) | kCloudedSpawnGate: spawns cleared before mark, creates blocked on clouded lots, errors |
 | 6020-6025 | `ReadWalk.cs` / `ReadWalkCore.cs` (docs/686 §22.8, `kCounterSlots` 8802; reserved `fixes-6020` 2026-12-10, branch `post/portallocked-1209`), `readlane`, `readlanehh` | 6020 cases (parent on a lane end while the child walks to the bed), 6021 stepped off, 6022 would (off), 6023 exempt (household, readlanehh off), 6024 no spot or walk failed (the game's wait), 6025 errors |
+| 6036-6039 | reserved (planprio-1210, `fixes-6036`) | readyowndone: AsyncWait READY poll let through when own job done (asks, let through, still busy, spare) |
 | 6040-6043 | reserved (lanedeadlock-1211, `fixes-6040`) | standwaitlane lane-end holders pushed/would/refused/errors |
 | 6044-6047 | reserved (lanedeadlock-1211, `fixes-6044`) | standwaitlaneclip clipped/would clip/kept/clipped but replan failed (docs/686 §7d) |
 | 6048-6051 | reserved (socialdoor-1211, `fixes-6048`) | standwaitlanesocial (docs/686 §7e): clipped, would, kept, spare |

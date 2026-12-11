@@ -164,6 +164,7 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kJobYieldRoadOw value="True" />
     <kJobYieldSpawn value="True" />
     <kJobYieldReady value="True" />
+    <kReadyOwnDone value="False" />
     <kJobYieldFp value="True" />
     <kLadderFootShoo value="True" />
     <kLadderFootShooHousehold value="False" />
