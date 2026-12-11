@@ -107,7 +107,7 @@ namespace Ts3Fixes
                     if (e.Cut)
                     {
                         // docs/702: the answer stands for a cut leg; do what UfPlanBody's cut path did for it (UfNotAFailure's key)
-                        c[6921]++;
+                        c[6942]++;
                         BackoffKey k = new BackoffKey(id, GetApproximateOriginalDestination());
                         sBackoff.Remove(k);
                         sFailRepeat.Remove(k);
@@ -173,7 +173,7 @@ namespace Ts3Fixes
                 {
                     if (memo)
                     {
-                        if (d == HouseboatLegMemoCore.kSkipCut) PatchCounters()[6922]++;
+                        if (d == HouseboatLegMemoCore.kSkipCut) PatchCounters()[6943]++;
                         Sim ls = HgrLegSim();
                         HlmLog("skip record " + ms + " ms, " + (cut ? "cut" : "blocker " + r.mBlockerType) + (ls != null ? ", gangway leg, start " + HgrXz(start) + HgrWhere(ls) : ""));
                     }
@@ -189,7 +189,7 @@ namespace Ts3Fixes
                     bool rc = d == HouseboatLegMemoCore.kRecordCut;
                     sHlm.Record(leg, start.x, start.y, start.z, g.x, g.y, g.z, SimClock.CurrentTicks, life, ms, rc);
                     c[1378]++;
-                    if (rc) c[6920]++;
+                    if (rc) c[6941]++;
                     Sim ls = HgrLegSim();
                     HlmLog("recorded, router " + leg.ToString("X") + ", " + (ls != null ? "gangway" : "boat") + " leg " + ms + " ms " + (rc ? "cut" : "no path") + ", goal " + (int)g.x + "," + (int)g.z
                         + ", " + Instantiator.kHouseboatLegMemoHours + " sim-h" + (ls != null ? ", start " + HgrXz(start) + HgrWhere(ls) : ""));

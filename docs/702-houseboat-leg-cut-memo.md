@@ -2,7 +2,7 @@
 
 Written 2026-12-11. Static analysis of the fork's run logs (hitch ranking 1211, 1302 deduplicated ts3native logs) plus the
 code of docs/853 §2 and docs/202. Built from code, **default off, not yet run in game**. Switch `houseboatlegcut` (ts3fixes),
-counters 6920-6922. Needs `houseboatlegmemo` on (ON in v0.3.4).
+counters 6941-6943 (moved 2026-12-11 from 6920-6922, which post/career-1204's carpoolmisshh already used unreserved). Needs `houseboatlegmemo` on (ON in v0.3.4).
 
 ## 1. What the logs show
 
@@ -40,12 +40,12 @@ counters 6920-6922. Needs `houseboatlegmemo` on (ON in v0.3.4).
 - houseboatgangwayrescue sees the recorded and answered cut leg as it sees an uncut one (`HgrNote`): the existing, shipped
   rescue may then place the unseen NPC on its Docked houseboat after its GoHome fails (EA's `PlaceSimAtEntrance`, all of
   docs/853 §3's limits). That is the rescue's designed case; the cut only hid it.
-- Switch off: `Decide` returns `kSkipCut`: the leg is skipped as before, only counter 6922 counts it (the off arm sees the
+- Switch off: `Decide` returns `kSkipCut`: the leg is skipped as before, only counter 6943 counts it (the off arm sees the
   bucket). Household, selected and unknown-scope routers stay exempt (`HouseholdExempt`); a cut exists only for an unseen NPC.
   No hh variant: no household Sim is ever cut or recorded.
 - No hook: the code runs in UfPlan's existing kind-2 path; `ShortcutOn("houseboatlegcut")` is read per leg.
 
-Counters: [6920] cut legs recorded, [6921] answers that stand for a cut entry (also in [1379]), [6922] cut legs left
+Counters: [6941] cut legs recorded, [6942] answers that stand for a cut entry (also in [1379]), [6943] cut legs left
 unrecorded with the switch off. Log: `houseboatlegmemo: recorded, ... leg N ms cut`, `answered, ..., stands for N ms (cut)`.
 
 ## 4. Pre-mortem (how this could go wrong)
@@ -67,7 +67,7 @@ unrecorded with the switch off. Log: `houseboatlegmemo: recorded, ... leg N ms c
 - HlmPost's early return for a non-no-path result and its log text for a skipped leg are unchanged; only the cut branch is new.
 - Record keeps its old 10-argument overload (uncut), so callers and the existing selftest are unchanged.
 - An entry replaced by a newer record takes the new record's flag (selftest).
-- Counter slots 6920-6922 are below `kCounterSlots` (8720), reserved through `tools/registry.ts` (`fixes-6920`).
+- Counter slots 6941-6943 are below `kCounterSlots` (8720), reserved through `tools/registry.ts` (`fixes-6941`).
 
 ## 6. Tests
 
@@ -81,3 +81,5 @@ Isla Paradiso natural soak, ts3fixes built with `--on houseboatlegcut`, runtime 
 >= 1`, `houseboatlegcut_answered >= 1`; off arm `houseboatlegcut_skipped >= 1` and 0 recorded; on arm fewer
 `houseboatlegmemo: skip record .* cut` lines and fewer `sync plan .* IC PlanFromPoint` hitches with a houseboat leg; no script
 errors; npcstallend and standwait timeout counts not above the off arm.
+
+Slot note: the held jobs `hblegcut1211on` / `hblegcut1211off` use the proof package `ts3fixes.package.hblegcut-on-1211` (commit bfbc8f429), built with the old slots 6920-6922; their `reflect_get` steps read 6920-6922. Read those runs' counters at the old numbers (6920 recorded, 6921 answered, 6922 skipped; career-1204 is not in that package). Behaviour is the same; only the slot numbers moved.
