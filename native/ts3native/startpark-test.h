@@ -168,7 +168,7 @@ static void TestStartPark(u8* out) {
     assert(StpStart(kH2) == 1);
     assert(JobFor(kH2)->kdScope == 2);
     StpPushOverdue();  // after the STARTs: no poll runs until the gap
-    while (JobFor(kH2)->state == J_QUEUED) Sleep(0);
+    while (g_async.state != A_RUNNING || g_async.handle != kH2) Sleep(0);  // kH2's job runs: the worker is past DgArm
     assert(g_dgGaps == 0 && !g_dgHold);
     StpCollect(out);  // kH1's READY poll waits at disc for kH2's job
     assert(g_discCount == 0);
@@ -195,7 +195,7 @@ static void TestStartPark(u8* out) {
     g_kdScopeH = kH2, g_kdScope = 1;
     assert(StpStart(kH2) == 1);
     StpPushOverdue();
-    while (JobFor(kH2)->state == J_QUEUED) Sleep(0);
+    while (g_async.state != A_RUNNING || g_async.handle != kH2) Sleep(0);  // kH2's job runs: the worker is past DgArm
     assert(g_dgGaps == 1 && g_dgHhSkips == 1 && !g_dgHold);
     StpCollect(out);
     // the hold lapses on its own and a sim wait for the worker drops it
