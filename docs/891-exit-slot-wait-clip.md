@@ -72,9 +72,10 @@ when a base switch is on at load (`ApplyTuned`).
   the wait). In the slot test, for EA's plain exit test (`ExitClipCore.ExitTest`: the Sim uses the object, slot
   `RoutingSlot_0`, Sims counted, nothing ignored) that EA answered `BlockedBySim`: EA's push is made again every 500 ms
   (no wait, Sims that already have a `BePushed` queued left out); after the leaver's grace the test answers free.
-- `exitpushclip` / `exitpushcliphh`, push sites (beds, rocking chair), as `seatclash` does behind a chair: EA's push
-  is started without its wait; nothing in the way = EA's answer; an object, a child, or a single bed whose other side
-  is free = EA's own push with its wait (EA swaps sides itself); else the grace with the push made again every 500 ms;
+- `exitpushclip` / `exitpushcliphh`, push sites (beds, rocking chair), as `seatclash` does behind a chair. Before the
+  push the slot is read: nothing in the way, an object, a child, or a single bed whose other side is free = EA's one
+  push with its wait (EA swaps sides itself); else EA's push is started without its wait and the grace runs with the
+  push made again every 500 ms;
   a slot that clears in the grace answers true; after the grace a 3 s grant makes EA's next slot test for this Sim,
   object and slot answer free, and the push answers true.
 - Both: only when Sims alone are in the way (an object or a wall keeps EA's answer), none of them a baby or toddler; a
