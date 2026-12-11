@@ -61,6 +61,7 @@ namespace Ts3Fixes
                     if (refuse) { PatchCounters()[2458]++; keep = own == null ? keep : own.CurrentPlayState; }
                     if (refuse && own == null && ShortcutOn("bandjam")) return;  // EA throws here: not jamming, nothing to request
                 }
+                catch (ResetException) { throw; }
                 catch (Exception) { PatchCounters()[2460]++; }
                 SweetOrig(actor, minLevelForAvailablity);
                 // EA's body has no yield: restoring right after it undoes only its own-state line, the others' rolls stay
@@ -99,6 +100,8 @@ namespace Ts3Fixes
                 sBjStop.Invoke(jc, null);
                 PatchCounters()[2459]++;
             }
+            catch (ResetException) { throw; }
+            catch (TargetInvocationException e) { if (e.InnerException is ResetException) throw e.InnerException; PatchCounters()[2460]++; }
             catch (Exception) { PatchCounters()[2460]++; }
         }
     }
