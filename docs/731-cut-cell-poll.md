@@ -175,6 +175,9 @@ managed call, household / unknown exempt, seen NPC cut, not the worker slot, no 
 `FpkWhy` (every reason), `FpkPark` off the job path; the forced-flush line; `AsSet` refusals by set and cut window.
 Not covered offline: the stub's jump into the game's exit (needs the game), the classifier (needs the game's camera).
 
+CI: fork run 48799735824 at db5fa02ca (draft PR fork#43, CI build only): native (MSVC build + selftest.exe, `cut poll: OK`),
+native-retail167, native-ea169 and node all green. Artifact `ts3native`, asi sha256 fc01fdb5561d..., `ts3native 0.36.340-cutpoll1211`.
+
 ## 8. Test (held, not run)
 
 `spool-hold/cutpoll1211-{a,b,c}-ip`, Isla Paradiso, the combo-all package and ini as combo1211-all-ip, on this build:
