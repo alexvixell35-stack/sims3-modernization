@@ -2449,6 +2449,7 @@ namespace Ts3Fixes
                 case "overwatchstucknotice": return Instantiator.kOverwatchStuckNoticeSummary;
                 case "owresethidden": return Instantiator.kOwResetHidden;  // OverwatchNotice.cs (docs/552 sec 13), off
                 case "preplancb": return Instantiator.kPrePlanCallback;
+                case "preplancbgreet": return Instantiator.kPrePlanCallbackGreet;  // RouteBackoff.cs GreetDoorsHere (docs/185 sec 5.2), off
                 case "stuckcheckcap": return Instantiator.kStuckCheckCap;
                 case "owprobeplans": return Instantiator.kOverwatchIgnoreStuckProbes;
                 case "unseenfbstuck": return Instantiator.kUnseenFallbackStuck;

@@ -36,6 +36,7 @@ namespace Ts3Agent
             Dispatcher.Register("sim_gone_watch", SimGoneWatch);
             Dispatcher.Register("sim_gone_load", SimGoneLoad); // SimGoneLoad.cs
             Dispatcher.Register("sim_route_to", SimRouteTo);
+            Dispatcher.Register("ungreeted_go_in", UngreetedGoIn); // UngreetedReproHandlers.cs, repro ungreeted-frontdoor
             Dispatcher.Register("route_replan", RouteReplan);
             Dispatcher.Register("sim_portal_trip", SimPortalTrip);
             Dispatcher.Register("thumbnails", Thumbnails);

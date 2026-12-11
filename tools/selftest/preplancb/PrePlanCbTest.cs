@@ -133,6 +133,12 @@ static class PrePlanCbTest
         r.Hook(0, true, true);
         Check(r.PreCalls == 0 && r.Log[0] == "START", "no callback");
 
+        // preplancbgreet: EA's forbidden doors (not greeted on a residential lot, closed venue, tomb lot)
+        Check(PrePlanCbCore.DoorBan(true, false, false, false, false), "ban: ungreeted visitor on a residential lot");
+        Check(!PrePlanCbCore.DoorBan(true, true, false, false, false) && !PrePlanCbCore.DoorBan(true, false, true, false, false), "ban: owner / greeted");
+        Check(!PrePlanCbCore.DoorBan(false, false, false, false, false), "ban: open community lot");
+        Check(PrePlanCbCore.DoorBan(false, false, false, true, false) && PrePlanCbCore.DoorBan(true, true, true, false, true), "ban: closed venue / tombs");
+
         // core edge cases
         Check(PrePlanCbCore.Snapshot<string>(null) == null && PrePlanCbCore.Snapshot(new List<string>()) == null, "snapshot empty");
         Check(!PrePlanCbCore.Restore(null, new List<string> { "a" }), "restore null live");

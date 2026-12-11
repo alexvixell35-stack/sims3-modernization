@@ -262,6 +262,7 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kDisposeSpread value="False" />
     <kOverwatchStuckNoticeSummary value="False" />
     <kPrePlanCallback value="False" />
+    <kPrePlanCallbackGreet value="False" />
     <kStuckCheckCap value="False" />
     <kUnseenFallbackStuck value="True" />
     <kUnseenFallbackPlan value="True" />

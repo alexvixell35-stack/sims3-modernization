@@ -323,14 +323,45 @@ namespace Ts3Fixes
             // force: routableasync's job takes the pre-call as the watchdog's A1 does (same check, same door / tomb rules)
             bool PreCb(int kind, ref bool pre, bool force)
             {
-                if (pre || !(force || ShortcutOn("preplancb") || WdA1Here() || SpotAsyncHere())) return true;
+                if (pre) return true;
+                Vector3 dest = Vector3.Invalid;
+                bool greet = false;
+                if (!(force || ShortcutOn("preplancb") || WdA1Here() || SpotAsyncHere()))
+                {
+                    if (!ShortcutOn("preplancbgreet")) return true;
+                    dest = PreCbDest(kind);
+                    if (!(greet = GreetDoorsHere(dest))) return true;
+                }
                 pre = true;
                 Sims3.SimIFace.Route.AboutToPlanDelegate cb = Sims3.SimIFace.Route.AboutToPlanCallback;
                 if (cb == null || DestObjectInvalid()) return true;
-                cb(this, PrePlanCbCore.Name(kind), kind == 0 || kind == 2 ? GetApproximateOriginalDestination() : PlanResult.mDestination);
+                cb(this, PrePlanCbCore.Name(kind), greet ? dest : PreCbDest(kind));
                 PatchCounters()[295]++;
                 return true;
             }
+            // the point the original passes: Plan / PlanFromPoint the destination, Replan / ReplanFromPoint the last result's
+            Vector3 PreCbDest(int kind) { return kind == 0 || kind == 2 ? GetApproximateOriginalDestination() : PlanResult.mDestination; }
+
+            // docs/185 §5.2 preplancbgreet (default off): with preplancb off, an async job plans without the forbidden doors EA's
+            // callbacks put on the route: SimRoutingComponent.AboutToPlanRouteCallback bans every front door of a residential lot
+            // the Sim does not own and is not greeted on (current or goal lot) and every door of a closed venue it stands on;
+            // TombRoomManager.AboutToPlanRouteCallback bans tomb doors and stairs of the current and goal lot. A paparazzo's
+            // RouteCloseToSim (FindGoodLocation in the celebrity's room) then walks in through the front door, and Sim.RoomChanged
+            // greets it once inside. This switch takes EA's own callback before the START for exactly those plans (EA's callbacks
+            // decide the rest); everything else keeps preplancb's setting.
+            bool GreetDoorsHere(Vector3 dest)
+            {
+                IScriptProxy proxy = Follower;
+                Sims3.Gameplay.Actors.Sim sim = proxy != null ? proxy.Target as Sims3.Gameplay.Actors.Sim : null;
+                if (sim == null || sim.SimDescription == null) return false;
+                Lot cur = sim.LotCurrent;
+                if (cur != null && !cur.IsWorldLot && PrePlanCbCore.DoorBan(cur.IsResidentialLot, cur.IsResidentialOwnedBy(sim), sim.IsGreetedOnLot(cur),
+                    !cur.IsResidentialLot && !cur.IsOpenVenue(), HasTombs(cur))) return true;
+                Lot goal = dest != Vector3.Invalid && dest != Vector3.Origin ? LotManager.GetLotAtPoint(dest) : null;
+                return goal != null && goal != cur && !goal.IsWorldLot
+                    && PrePlanCbCore.DoorBan(goal.IsResidentialLot, goal.IsResidentialOwnedBy(sim), sim.IsGreetedOnLot(goal), false, HasTombs(goal));
+            }
+            static bool HasTombs(Lot lot) { return lot.TombRoomManager != null && lot.TombRoomManager.HasAnyTombRooms(); }
 
             // the original's IsDestObjectInvalid (private; sets the same failed result the original sets right after)
             bool DestObjectInvalid()
