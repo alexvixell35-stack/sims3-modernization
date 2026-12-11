@@ -508,7 +508,7 @@ namespace Ts3Fixes
                 bool kept;
                 int d = ShareLanesCore.Pass(on, ShlScope(sim, scopeAll), sims, others, all, atDest, out kept);
                 bool atGrace = site == kSpsAtGrace;
-                if (d != ShareLanesCore.kNone && !atGrace) d = ShareLanesCore.Timed(d, ShlNearPortal(sim, sSpsSeen), 0f, HhGraceMin());
+                if (d != ShareLanesCore.kNone && !atGrace) d = ShareLanesCore.Timed(d, ShlNearPortal(sim, sSpsSeen), 0f, HhGraceMin(sim));
                 sSpsSeen.Clear();
                 if (d == ShareLanesCore.kDefer)
                 {
@@ -580,7 +580,7 @@ namespace Ts3Fixes
             {
                 if (sim == null || path == null || sSwfMissing.Length > 0 || !path.PlanResult.Succeeded()) return true;
                 SwfState st = SwfStateOf(sim, action);
-                if (!ShareLanesCore.GraceDue(SimClock.ElapsedTime(TimeUnit.Minutes, st.Start), HhGraceMin())) return true;
+                if (!ShareLanesCore.GraceDue(SimClock.ElapsedTime(TimeUnit.Minutes, st.Start), HhGraceMin(sim))) return true;
                 if (st.SpsCounted && !ShortcutOn("simpass")) return true;  // compare mode: one judgement per wait
                 ObjectGuid[] obstacles = path.FindObstaclesForSim(sim.Proxy);
                 if (obstacles == null || !SpsPass(sim, path, obstacles, kSpsAtGrace, ref st.SpsCounted)) return true;

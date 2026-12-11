@@ -363,7 +363,7 @@ namespace Ts3Fixes
             bool player = HhDirected(hIa);
             bool headGo = HhSharedCore.Scope(true, FrsHumanUser(head), IsPlayerSim(head), on, ShortcutOn("fridgesharehh")) == HhSharedCore.kGo;
             int y = FridgeShareCore.Yield(on && headMine, !on || headGo && FrsScope(w), walks, player, sFrsGaveWay.ContainsKey(head), hDist, OjsMinutes(since),
-                true, wDist, w.IsRouting, HhGraceMin());
+                true, wDist, w.IsRouting, HhGraceMin(head));
             if (y == FridgeShareCore.kNone) return false;
             long key = ((long)head.ObjectId.Value) ^ (since << 1);
             bool first = FrsTell(key);
