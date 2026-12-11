@@ -111,7 +111,9 @@ namespace Ts3Fixes
                 p.Plain = !p.Exempt && UpiPlain(s, d) && SldFits(s, d);
                 p.NeedsOk = p.Plain && UpiNeedsOk(s);
                 p.ParkPool = sUpiArmed && ShortcutOn("unseenparkidle");
-                p.Parked = p.ParkPool && sUpi.ContainsKey(id);
+                UnseenParkIdleCore.Rec park = null;
+                if (p.ParkPool) sUpi.TryGetValue(id, out park);
+                p.Parked = SeenLotDirectorCore.Parked(park != null, park != null && UnseenParkIdleCore.Stale(park, tick), now, park != null ? park.UntilMin : 0f);
                 p.NowMin = now;
                 p.Tick = tick;
                 p.OpenTick = sSldOpenTick;
@@ -148,6 +150,15 @@ namespace Ts3Fixes
                 r.LastDirectMin = now;
                 if (v != SeenLotDirectorCore.kEndDirected) return false;  // measure only: counted, nothing queued
                 if (p.Parked) c[SeenLotDirectorCore.kSlot + SeenLotDirectorCore.kCDirectedParked]++;
+                if (park != null)
+                {
+                    // the park ends with the push (review r3 M3): booked as unseenparkidle books a wake for a pushed interaction
+                    // (held minutes for a live park), so a visit that dies at once does not go on being held to UntilMin
+                    int wake = p.Parked ? UnseenParkIdleCore.kWakeTimed : UnseenParkIdleCore.kWakeBusy;
+                    c[UnseenParkIdleCore.kSlot + UnseenParkIdleCore.kCWakeBusy]++;
+                    c[UnseenParkIdleCore.kSlot + UnseenParkIdleCore.kCHeldMinutes] += UnseenParkIdleCore.HeldMinutes(park, now, wake);
+                    sUpi.Remove(id);
+                }
                 if (sSldDirected.Count < SeenLotDirectorCore.kMaxDirected)
                 {
                     SeenLotDirectorCore.DirRec dr = new SeenLotDirectorCore.DirRec();

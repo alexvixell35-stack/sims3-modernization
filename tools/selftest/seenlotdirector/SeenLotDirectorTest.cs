@@ -174,6 +174,12 @@ static class SeenLotDirectorTest
         Check(distinct && all.Length == 28, "28 distinct counters inside the block");
         Check(C.kSlot == 9200 && C.kSlots == 30, "block 9200-9229");
 
+        // review r3 M3: parked = held now. Hand mutants: Parked = hasRec -> 2nd and 3rd fail; stale dropped -> 2nd; UntilMin dropped -> 3rd; <= for < -> 3rd.
+        Check(C.Parked(true, false, 10f, 20f), "live record before its time is up: parked");
+        Check(!C.Parked(true, true, 10f, 20f), "stale record (back from a pushed interaction): not parked");
+        Check(!C.Parked(true, false, 20f, 20f) && !C.Parked(true, false, 25f, 20f), "record at or past UntilMin: not parked");
+        Check(!C.Parked(false, false, 10f, 20f) && !C.Parked(true, false, float.NaN, 20f), "no record / unknown time: not parked");
+
         // directed visits under way
         C.DirRec d = new C.DirRec();
         d.SimId = 7; d.LotId = 55; d.Min = 100f;

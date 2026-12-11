@@ -149,6 +149,11 @@ namespace Ts3Fixes
         }
 
         // EA's score is the test: zero or less (or not a number) = this lot does not want this Sim now.
+        // "Parked" for the director (review r3 M3) is held now, not "has a record": the record is live (asked within the
+        // poll gap, UnseenParkIdleCore.Stale) and its time is not up. A Sim back from hours of a pushed interaction still
+        // carries its old record until unseenparkidle's next ask drops it; it gets no parked priority and no parked count.
+        public static bool Parked(bool hasRec, bool stale, float nowMin, float untilMin) { return hasRec && !stale && nowMin < untilMin; }
+
         public static bool Wants(float score) { return !float.IsNaN(score) && score > 0f; }
 
         public static int CounterOf(int verdict)
