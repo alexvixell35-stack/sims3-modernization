@@ -149,6 +149,7 @@ namespace Ts3Fixes
                     SrfLine(c, "strandrefail: " + sim.FullName + ", no path to " + StrandRefailCore.kGoals + " goals from " + V(s) + ", " + doors + ", "
                         + (!on ? "would recover (switch off)" : placed ? "recovered, plan from the new spot " + r.mType : "recovery refused, failure stands"));
                 }
+                catch (ResetException) { throw; }  // the recovery plan sleeps on the route job: a reset must unwind the Sim's stack
                 catch (Exception) { c[kSrfErr]++; }
             }
 
@@ -163,6 +164,7 @@ namespace Ts3Fixes
                     if (!SrfNote(c, sim, GetApproximateOriginalDestination(), r, kSrsNoted, kSrsStrand)) return;
                     bool on = ShortcutOn("strandrefail");
                     string what;
+                    long nowMin = 0;
                     if (!on) { c[kSrsWould]++; what = "would arm EA's stuck check (switch off)"; }
                     else
                     {
@@ -171,11 +173,12 @@ namespace Ts3Fixes
                         // EA's own early returns (RunStuckCheck): the active household's lot, a rabbit hole; its world-lot branch plans for selectable Sims only
                         if (init == null || lot == null || lot.IsWorldLot || lot == Household.ActiveHouseholdLot || sim.SimInRabbitHolePosture)
                         { c[kSrsNoArm]++; what = init == null ? "no RunStuckCheckHelper.Init, nothing done" : "EA's stuck check does not look at him here, nothing done"; }
-                        else if (!sSrf.MayArm(sim.ObjectId.Value, (long)SimClock.ConvertFromTicks(SimClock.CurrentTicks, TimeUnit.Minutes)))
+                        else if (!sSrf.CanArm(sim.ObjectId.Value, nowMin = (long)SimClock.ConvertFromTicks(SimClock.CurrentTicks, TimeUnit.Minutes)))
                         { c[kSrsHeld]++; what = "EA's stuck check armed by us < " + StrandRefailCore.kArmHoldMin + " sim-minutes ago, nothing done"; }
                         else
                         {
                             init.Invoke(null, new object[] { sim });
+                            sSrf.MarkArmed(sim.ObjectId.Value, nowMin);  // the hold starts only once EA's check is armed
                             c[kSrsArmed]++;
                             what = "EA's stuck check armed (20-60 sim-minutes, reset on the 3rd failed round)";
                         }
@@ -183,6 +186,7 @@ namespace Ts3Fixes
                     string doors = SrfDoors(c, sim);
                     SrfLine(c, "strandrefail: " + sim.FullName + " seen (why " + why + "), no path to " + StrandRefailCore.kGoals + " goals from " + V(s) + ", " + doors + ", " + what);
                 }
+                catch (ResetException) { throw; }
                 catch (Exception) { c[kSrsErr]++; }
             }
         }
