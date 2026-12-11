@@ -218,6 +218,10 @@ namespace Ts3Fixes
                 case "eventcost": return EpLive(typeof(EcHook), 1);
                 case "eventcrowdring": return EpJoin(EpLive(typeof(CeremonySpotHook), 1), EpLive(typeof(EventCrowdRingHook), 1));
                 case "eventrouteretry": return EpJoin(EpJoin(EpLive(typeof(CeremonySpotHook), 1), EpLive(typeof(EventCrowdRingHook), 1)), EpLive(typeof(EventRouteRetryHook), 1));
+                case "exitpushclip": return EpLive(typeof(ExcHook), 2);
+                case "exitpushcliphh": return EpLive(typeof(ExcHook), 2);
+                case "exitwaitclip": return EpLive(typeof(ExcHook), 2);
+                case "exitwaitcliphh": return EpLive(typeof(ExcHook), 2);
                 case "facialidleweight": return EpLive(typeof(BFiHook), 1, "sFiSim", sFiSim, null);
                 case "facilityplanlog": return EpJoin(EpLive(typeof(FfHaveHook), 1, "sFfThing", sFfThing, null), EpLive(typeof(FfLeftHook), 0, "sFfChosen", sFfChosen, null));
                 case "failrepeat": return EpLive(typeof(RouteBackoffHook), 4);
