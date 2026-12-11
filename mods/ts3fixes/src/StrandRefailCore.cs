@@ -7,13 +7,21 @@ namespace Ts3Fixes
     // and did not cut) and the goals those plans had. The streak proves the START is the problem, not a goal, when
     // kGoals goals at least kGoalSepM apart all failed with no path from one spot the Sim never left (kMoveM), the
     // first of them at least kGraceMs ago (the 2-3 s grace for an unseen snap) and none older than kWindowMs.
-    // Any plan that succeeded clears the row; a plan from another spot starts a new streak there.
+    // A plan that succeeded to a goal kGoalSepM or more from the streak's start clears the row; a plan from a spot more than
+    // kMoveM from it starts a new streak there. Shorter successes and steps are EA's route-failure follow-up (kMoveM).
     // One table for both scopes: an unseen NPC's marked plans and a seen NPC's plans (SeenScope) feed the same row, so a streak
     // begun in view and finished out of view (or the other way) still counts; the scope at the verdict picks the answer.
     public sealed class StrandRefailCore
     {
         public const int kGoals = 3, kMaxGoals = 4, kMax = 256;
-        public const float kGoalSepM = 8f, kMoveM = 0.5f;
+        // kMoveM [verified, decompiled]: after every failed DoRoute, SimRoutingComponent.DoRouteFailureBehavior plans the same
+        // route again to a 1-3 m ring round the planner's blocker (GetRouteFailPathNearObject), else 1 m round its location,
+        // else turns him in place (CreateRouteTurnToFace: a plan to his own spot), and walks or turns when that plan succeeds.
+        // From a trap it succeeds inside the trap: strandr1210d/e (a 3x3 box, 4 Go Here orders 12 m out) cleared the row 5
+        // times (slot8846) and the walk left him 1.5 m off the centre, so 3 no-path goals in a row never happened. Neither
+        // that follow-up's success (its goal is the blocker or his own spot, inside kGoalSepM) nor its step (up to the ring's
+        // 3 m) ends a streak.
+        public const float kGoalSepM = 8f, kMoveM = 3f;
         public const int kGraceMs = 3000, kWindowMs = 600000;
         public const int kNoPath = 16;  // RoutePlanResultType.FailedBecauseNoPathToDestination [verified, decompiled]
         // Note answers
@@ -66,7 +74,12 @@ namespace Ts3Fixes
         {
             Row r;
             bool have = mRows.TryGetValue(sim, out r);
-            if (ok) { if (have) mRows.Remove(sim); return have ? kCleared : kNone; }
+            if (ok)
+            {
+                if (!have || D2(r.X, r.Y, r.Z, gx, gy, gz) < kGoalSepM * kGoalSepM) return kNone;  // EA's route-failure follow-up, a step inside the trap
+                mRows.Remove(sim);
+                return kCleared;
+            }
             if (res != kNoPath) return kNone;  // a Sim blocker, a locked portal, no destination: goal-side or temporary
             int ans = kCounted;
             if (have && (D2(r.X, r.Y, r.Z, sx, sy, sz) > kMoveM * kMoveM || unchecked(now - r.T0) > kWindowMs))

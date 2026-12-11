@@ -33,13 +33,26 @@ static class StrandRefailTest
         Check(F(m, 1, 17, 0f, 0f, 0) == StrandRefailCore.kNone && m.Count == 0, "Sim blocker never counted");
         Check(F(m, 1, 10, 0f, 0f, 0) == StrandRefailCore.kNone && m.Count == 0, "no destination never counted");
         F(m, 1, NoPath, 0f, 0f, 0); F(m, 1, NoPath, 0f, 20f, 10);
-        Check(m.Note(1, true, 1, 0f, 0f, 0f, 0f, 0f, 0f, 20) == StrandRefailCore.kCleared && m.Count == 0, "success clears");
+        Check(m.Note(1, true, 1, 0f, 0f, 0f, 20f, 0f, 0f, 20) == StrandRefailCore.kCleared && m.Count == 0, "success 20 m out clears");
         Check(F(m, 1, NoPath, 0f, 40f, Grace + 30) == Counted, "after a success the streak starts over");
+        Check(m.Note(2, true, 1, 0f, 0f, 0f, 20f, 0f, 0f, 20) == StrandRefailCore.kNone && m.Count == 1, "success with no row: nothing");
+        m.Clear();
+        // EA's route-failure follow-up (SimRoutingComponent.DoRouteFailureBehavior): a turn in place (goal = his spot) and a walk
+        // to the blocker's 1-3 m ring succeed inside the trap; neither ends the streak (strandr1210d/e: 8846 cleared it 5 times)
+        F(m, 1, NoPath, 0f, 0f, 0);
+        Check(m.Note(1, true, 1, 0f, 0f, 0f, 0f, 0f, 0f, 5) == StrandRefailCore.kNone && m.Count == 1, "turn in place keeps the streak");
+        Check(m.Note(1, true, 1, 0f, 0f, 0f, 2f, 0f, 2f, 6) == StrandRefailCore.kNone && m.Count == 1, "walk to the blocker ring keeps the streak");
+        Check(F(m, 1, NoPath, 1.5f, 20f, 10) == Counted, "a failure 1.5 m from the start (after the walk) continues the streak");
+        Check(F(m, 1, NoPath, 2f, 40f, Grace) == Strand, "Go Here orders + follow-ups from a 3x3 box: strand");
+        m.Clear();
+        F(m, 1, NoPath, 0f, 0f, 0);
+        Check(m.Note(1, true, 1, 0f, 0f, 0f, 7.9f, 0f, 0f, 5) == StrandRefailCore.kNone, "success 7.9 m out keeps the streak");
+        Check(m.Note(1, true, 1, 0f, 0f, 0f, 0f, 0f, 8.1f, 6) == StrandRefailCore.kCleared, "success 8.1 m out clears");
         m.Clear();
         // the Sim moved: a new streak at the new spot
         F(m, 1, NoPath, 0f, 0f, 0); F(m, 1, NoPath, 0f, 20f, 10);
-        Check(F(m, 1, NoPath, 1f, 40f, Grace + 10) == StrandRefailCore.kMoved, "moved 1 m: new streak");
-        Check(F(m, 1, NoPath, 1f, 60f, Grace + 20) == Counted, "new streak needs its own goals");
+        Check(F(m, 1, NoPath, 4f, 40f, Grace + 10) == StrandRefailCore.kMoved, "moved 4 m: new streak");
+        Check(F(m, 1, NoPath, 4f, 60f, Grace + 20) == Counted, "new streak needs its own goals");
         m.Clear();
         // the window: an old streak does not count
         F(m, 1, NoPath, 0f, 0f, 0); F(m, 1, NoPath, 0f, 20f, 10);

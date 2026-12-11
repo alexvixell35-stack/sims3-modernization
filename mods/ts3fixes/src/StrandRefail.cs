@@ -24,7 +24,8 @@ namespace Ts3Fixes
     // time), so a stranded NPC is meant to be moved, not to fail all day. For unseen Sims our unseenfbstuck defers that
     // check (UfStuckDefer), and autonomyfailcooldown / objfailmemo only stop one (definition, target) at a time.
     // Rule (StrandRefailCore): kGoals goals >= 8 m apart failed with no path from one spot the Sim did not leave, the
-    // first >= 3 s ago (the unseen grace), within 10 real minutes, no plan succeeded in between. Then that plan is
+    // first >= 3 s ago (the unseen grace), within 10 real minutes, no plan to a goal >= 8 m from that spot succeeded in between
+    // (EA's route-failure walk to the blocker or turn in place succeeds inside a trap; StrandRefailCore.kMoveM). Then that plan is
     // treated as a cut one: the same recovery, with all its gates (unseen tier, ghost guard, async start, same flood
     // component). Nothing new can move a Sim: no extra plan, no teleport of its own, the recovery refuses = the
     // failure stands as before.
