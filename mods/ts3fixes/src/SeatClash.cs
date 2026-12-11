@@ -379,7 +379,7 @@ namespace Ts3Fixes
         {
             try
             {
-                float grace = HhGraceMin();
+                float grace = HhGraceMin(actor);
                 bool unseen = !HhSnapSeen(actor, seat.Position);
                 actor.LoopIdle();
                 for (int i = 0; i < 400; i++)
@@ -421,7 +421,7 @@ namespace Ts3Fixes
                 if (scope != HhSharedCore.kGo)
                 {
                     run.PushFailed = !eaAnswer;
-                    if (scope == HhSharedCore.kWould && (!eaAnswer || minutes > HhGraceMin())) c[kScPushWould]++;
+                    if (scope == HhSharedCore.kWould && (!eaAnswer || minutes > HhGraceMin(actor))) c[kScPushWould]++;
                     if (!eaAnswer || waited) ScLine(ScHead(actor, seat) + ": push wait " + minutes.ToString("0.0") + " sim-min, " + (eaAnswer ? "cleared" : "failed (shrug)"));
                     return;
                 }

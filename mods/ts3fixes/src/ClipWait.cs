@@ -147,7 +147,7 @@ namespace Ts3Fixes
             bool scopeAll = hhOn || !on;  // off: count what both switches would do
             ClwSeen s = new ClwSeen();
             s.Case.ElapsedMin = elapsed;
-            s.Case.GraceMin = HhGraceMin();
+            s.Case.GraceMin = HhGraceMin(sim);
             s.Case.ObjectDestAllowed = Instantiator.kClipWaitObjectDest;
             s.Case.SimInScope = ShlScope(sim, scopeAll);
             s.Case.AllInScope = true;
@@ -238,7 +238,7 @@ namespace Ts3Fixes
             bool pet = PrxClip(sim, s.Case, s.Sims, ref petCounted, out destAccepted, out petHousehold, out petGrace);
             if (!pet)
             {
-                if (!ClipWaitCore.Due(elapsed, HhGraceMin())) return true;
+                if (!ClipWaitCore.Due(elapsed, HhGraceMin(sim))) return true;
                 int kept;
                 int d = ClipWaitCore.Decide(on, s.Case, out kept, out destAccepted);
                 if (!counted && (d != ClipWaitCore.kNone || kept != ClipWaitCore.kKeptNot))
