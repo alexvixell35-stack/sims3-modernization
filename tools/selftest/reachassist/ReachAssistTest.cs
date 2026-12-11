@@ -107,6 +107,12 @@ static class ReachAssistTest
         Check(!ReachAssistCore.NearOk(true, 1.5f) && !ReachAssistCore.NearOk(true, 4f), "a player's order never does: kitchen, food, carry, fire");
         Check(!ReachAssistCore.NearOk(false, 0f), "no reach, no near spot");
 
+        // a stopped walk cools the case, a cancel does not (review 1211 r2-clip #10, #11). Hand mutants: "return false" (the
+        // old code) fails the first, "return !walked" the second.
+        Check(HhSharedCore.StoppedCools(false, false, false), "the walk failed on the way: cooldown");
+        Check(!HhSharedCore.StoppedCools(false, false, true), "the player cancelled the walk: no cooldown, the re-order is a fresh case");
+        Check(!HhSharedCore.StoppedCools(true, false, false) && !HhSharedCore.StoppedCools(false, true, false), "arrived, or the Sim is gone");
+
         // scope (the household switch needs the base switch)
         Check(ReachAssistCore.Scope(true, false, true, false) == HhSharedCore.kGo, "NPC with the base switch");
         Check(ReachAssistCore.Scope(true, true, true, true) == HhSharedCore.kGo, "household with both");
