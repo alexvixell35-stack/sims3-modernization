@@ -185734,6 +185734,7 @@
             }
           ]
         },
+        "timeoutS": 60,
         "waitS": 5,
         "note": "Edit Town: two-Sim household on a vacant empty lot (make_household needs 2..8 humans; only the selected Sim is ordered, autonomy off for both)"
       },
@@ -185742,6 +185743,7 @@
         "args": {
           "household": "Garden"
         },
+        "timeoutS": 60,
         "waitS": 30,
         "note": "Edit Town: Change Active Household"
       },
@@ -185794,8 +185796,10 @@
           "margin_top": 0,
           "roof": false,
           "lights": 0,
+          "clear_wait_s": 20,
           "legend": {}
         },
+        "timeoutS": 30,
         "waitS": 3,
         "until": {
           "cmd": "build_layout",
@@ -185812,7 +185816,7 @@
           "everyS": 3,
           "maxS": 300
         },
-        "note": "a 2x2 room closed by four walls (game tiles 1..2, lot tiles 5..6 with origin 4,4); X (game tile 0,3) is where the Sim stands. layout-map.ts: size 4x4, runs (1,1)-(1,3) (3,1)-(3,3) (1,1)-(3,1) (1,3)-(3,3), X tile 0,3"
+        "note": "a 2x2 room closed by four walls (game tiles 1..2, lot tiles 5..6 with origin 4,4); X (game tile 0,3) is where the Sim stands. layout-map.ts: size 4x4, runs (1,1)-(1,3) (3,1)-(3,3) (1,1)-(3,1) (1,3)-(3,3), X tile 0,3. tendskip1211 (2026-12-11) was VOID here: a passing Dodge's SocialJigTwoPerson stood at tile 8,3 and the clear refused it; the clear now waits out jigs and in-use objects (clear_wait_s, then cancels their autonomous interactions once and waits again)"
       },
       {
         "cmd": "garden_plant",
