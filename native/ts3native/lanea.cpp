@@ -428,8 +428,7 @@ static void LaHub(int kind, const u8* lot, LONG gen, void*) {
         r[LA_SPDOOR].clears++, LaSee(LA_SPDOOR, LaSpDoorLive());
     }
     if (r[LA_DOORHOLD].on && kind == LH_WORLD_QUIT) {
-        for (int i = 0; i < kDmxHoldMax; i++) g_dmxHold[i] = 0;
-        InterlockedExchange(&g_dmxHoldAll, 0);
+        DmxHoldClear();  // lots and rooms (docs/729)
         InterlockedIncrement(&ts3native_doorgen.gen);  // memo rows kept before are another generation (dead)
         r[LA_DOORHOLD].clears++, LaSee(LA_DOORHOLD, LaDoorHeld());
     }

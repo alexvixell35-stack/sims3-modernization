@@ -356,6 +356,104 @@ static void TestAskLent() {
     assert(g_dmxHoldAll && DmxHeld(700));
     assert(DmxScriptOp(1, 0) == 1 && !DmxHeld(700) && !DmxHeld(0x9021));
     g_dmxHoldCap = 32;
+    // docs/729 [RouteSnap] DoorHoldRooms. Off: "room lists on?" (sub 8) answers 1 = no, as a ts3native without the code does
+    // to every op 36 call, and a list sent anyway holds the whole lot (the safe side)
+    {
+        int how = -1;
+        assert(!g_dhRooms && DmxScriptOp(0, 8) == 1);
+        DmxScriptOp(900, 9), DmxScriptOp(4, 10), DmxScriptOp(900, 11);
+        assert(DmxHeld(900, 0x14, &how) && how == DH_WHOLE && DmxHeld(900, 4));
+        assert(DmxScriptOp(900, 2) == 1 && !DmxHeld(900));
+        // on: lot 900 holds room 4 only (HcAsk's RoomTo; HcAsk(lot, 0x10) asks into room 0x14)
+        g_dhRooms = 1;
+        assert(DmxScriptOp(0, 8) == 0);
+        const LONG gen0 = ts3native_doorgen.gen, lists0 = g_dhLists;
+        DmxScriptOp(900, 9), DmxScriptOp(4, 10), DmxScriptOp(4, 10), DmxScriptOp(900, 11);  // the room twice: one entry
+        assert(ts3native_doorgen.gen == gen0 + 1 && g_dhLists == lists0 + 1);
+        assert(DmxHeld(900, 4, &how) && how == DH_ROOM && DmxHeld(900));
+        assert(!DmxHeld(900, 0x14, &how) && how == DH_PASSED);
+        assert(!DmxHeld(901, 4, &how) && how == DH_NONE && !DmxHeld(0, 4));
+        { LONG n = 0; for (int i = 0; i < g_dmxHoldCap; i++) n += g_dmxHold[i] == 900; assert(n == 1); }
+        // an ask into the held room: live every time, nothing kept, no compare (the privacy answer follows the asking Sim)
+        const LONG heldA = ts3native_doorgen.held, room0 = g_dhHeldRoom, pass0 = g_dhPassed, mmA = k.dmxMismatch;
+        t_hcJob++, g_dmxSelf = 0, g_hcFakeAns = 2;
+        c0 = g_hcFakeCalls;
+        assert(HcAsk(900) == 2 && g_hcFakeCalls == c0 + 1);
+        t_hcJob++, g_hcFakeAns = 1;
+        assert(HcAsk(900) == 1 && g_hcFakeCalls == c0 + 2 && k.dmxMode == 3 && k.dmxMismatch == mmA);
+        assert(ts3native_doorgen.held == heldA + 2 && g_dhHeldRoom == room0 + 2 && g_dhPassed == pass0);
+        // an ask into another room of the same lot: the memo as on a free lot (live and kept, then a hit)
+        t_hcJob++, g_dmxSelf = 0, g_hcFakeAns = 2;
+        c0 = g_hcFakeCalls;
+        assert(HcAsk(900, 0x10) == 2 && g_hcFakeCalls == c0 + 1);
+        t_hcJob++, g_dmxSelf = 0, g_hcFakeAns = 1;
+        assert(HcAsk(900, 0x10) == 2 && g_hcFakeCalls == c0 + 1 && g_dhPassed == pass0 + 2 && ts3native_doorgen.held == heldA + 2);
+        // the Sim walks into room 0x14: the new list is another generation, so the row kept for that room is dead and its
+        // asks are live ("locked" now, no mismatch); room 4 is free again
+        DmxScriptOp(900, 9), DmxScriptOp(0x14, 10), DmxScriptOp(900, 11);
+        t_hcJob++, g_dmxSelf = 0, g_hcFakeAns = 1;
+        c0 = g_hcFakeCalls;
+        assert(HcAsk(900, 0x10) == 1 && g_hcFakeCalls == c0 + 1 && k.dmxMode == 3 && k.dmxMismatch == mmA);
+        assert(!DmxHeld(900, 4) && DmxHeld(900, 0x14));
+        t_hcJob++, g_dmxSelf = 0, g_hcFakeAns = 2;
+        assert(HcAsk(900) == 2 && g_hcFakeCalls == c0 + 2);
+        t_hcJob++, g_dmxSelf = 0;
+        assert(HcAsk(900) == 2 && g_hcFakeCalls == c0 + 2);
+        // a list being written (odd sequence) reads as held; an empty list frees the lot
+        InterlockedIncrement(&g_dmxHoldSeq);
+        assert(DmxHeld(901, 4, &how) && how == DH_WHOLE);
+        InterlockedIncrement(&g_dmxHoldSeq);
+        assert(!DmxHeld(901, 4));
+        DmxScriptOp(900, 9), DmxScriptOp(900, 11);
+        assert(!DmxHeld(900));
+        // more rooms than a list holds, or a commit that is not its start's lot: the whole lot
+        DmxScriptOp(902, 9);
+        for (DWORD r = 0; r <= (DWORD)kDhStageMax; r++) DmxScriptOp(100 + r, 10);
+        DmxScriptOp(902, 11);
+        assert(DmxHeld(902, 0x999, &how) && how == DH_WHOLE);
+        DmxScriptOp(903, 9), DmxScriptOp(4, 10), DmxScriptOp(904, 11);
+        assert(DmxHeld(904, 0x999, &how) && how == DH_WHOLE && !DmxHeld(903));
+        // a slot that held a room and then holds a lot holds every room of it; sub 1 over a list holds the whole lot
+        assert(DmxScriptOp(1, 0) == 1 && !DmxHeld(902) && !DmxHeld(904));
+        DmxScriptOp(910, 9), DmxScriptOp(7, 10), DmxScriptOp(910, 11);
+        DmxScriptOp(910, 9), DmxScriptOp(910, 11);
+        DmxHoldSet(911, true);
+        assert(DmxHeld(911, 3, &how) && how == DH_WHOLE);
+        DmxScriptOp(912, 9), DmxScriptOp(7, 10), DmxScriptOp(912, 11);
+        assert(!DmxHeld(912, 3) && DmxScriptOp(912, 1) == 1 && DmxHeld(912, 3) && DmxScriptOp(912, 2) == 1 && !DmxHeld(912));
+        // rooms take slots: 4 lots x 8 rooms fill the 32, one more entry holds every lot until the arm
+        assert(DmxScriptOp(1, 0) == 1);
+        for (DWORD l = 0; l < 4; l++) {
+            DmxScriptOp(920 + l, 9);
+            for (DWORD r = 0; r < 8; r++) DmxScriptOp(r, 10);
+            DmxScriptOp(920 + l, 11);
+        }
+        assert(!g_dmxHoldAll && DmxHeld(923, 7) && !DmxHeld(923, 8) && !DmxHeld(700));
+        DmxScriptOp(924, 9), DmxScriptOp(1, 10), DmxScriptOp(924, 11);
+        assert(g_dmxHoldAll && DmxHeld(700, 1, &how) && how == DH_WHOLE);
+        assert(DmxScriptOp(1, 0) == 1 && !DmxHeld(700) && !DmxHeld(923));
+        g_dhRooms = 0;
+    }
+    // docs/729 [RouteSnap] DoorMemoXHh: a household job (scope 1) takes a valid row's answer; unknown scope and a route marked
+    // a player command (DoorShare's class op) ask live; off = live as before
+    {
+        t_hcScope = 2, t_hcJob++, g_dmxSelf = 0, g_hcFakeAns = 2;
+        assert(HcAsk(950) == 2);  // kept by an unseen job
+        const LONG ex1 = ts3native_doorgen.exempt, hh0 = g_dhHhHit;
+        t_hcScope = 1, t_hcJob++, g_dmxSelf = 0;
+        c0 = g_hcFakeCalls;
+        assert(HcAsk(950) == 2 && g_hcFakeCalls == c0 + 1 && ts3native_doorgen.exempt == ex1 + 1 && g_dhHhHit == hh0);  // off
+        g_dhHh = 1;
+        t_hcJob++, g_dmxSelf = 0, g_hcFakeAns = 1;
+        assert(HcAsk(950) == 2 && g_hcFakeCalls == c0 + 1 && ts3native_doorgen.exempt == ex1 + 1 && g_dhHhHit == hh0 + 1);
+        g_hcFakeAns = 2;
+        t_dsBits = DS_C_ORDINARY | DS_C_COMMAND, t_hcJob++, g_dmxSelf = 0;
+        assert(HcAsk(950) == 2 && g_hcFakeCalls == c0 + 2 && g_dhHhHit == hh0 + 1);  // the player's command: live
+        t_dsBits = 0, t_hcScope = 0, t_hcJob++, g_dmxSelf = 0;
+        assert(HcAsk(950) == 2 && g_hcFakeCalls == c0 + 3 && g_dhHhHit == hh0 + 1);  // unknown scope: live
+        g_dhHh = 0, t_hcScope = 2;
+        assert(k.dmxMode == 3);
+    }
     // docs/585 §9 (Becca Bijou, the bouncer of The Prosper Room, at a single-gender door whose answer follows the venue's
     // opening hours): an "unlocked" answer is kept only with the ask's own sub 3 note. Not vouched for (sub 4), no note, or a
     // note for another ask: live, not kept, so the next job asks live too and a later "locked" answer meets no stale row

@@ -75,6 +75,8 @@ door (`DoorGen.cs`). The native table had 32 slots; one more held lot and every 
 has more: 12 of the 300 logs (all Bridgeport) show `dmxHold 32/32` full, **0 memo hits in 3,908,862 door asks**, 1,369 s of
 their 2,833 s job time waiting on door asks. The other 288 logs answered 5.47 M of 24.5 M asks from the memo (22%).
 
+- Correction (docs/729 §1.1): the 12 overflow logs are 4 Bridgeport, 3 Isla Paradiso and 5 Sunset Valley logs of 12-05 to 12-07 in
+  which every lot was held at the arm; more slots do not help those. The switch still removes the 32-lot ceiling.
 - Result: identical to DoorMemoX as shipped; only the overflow goes. Locks, owner lists and the household rule are untouched.
 - Expected in Bridgeport: about a fifth of the door asks answered without a host call, so about a tenth off job time there.
   No change in worlds with under 33 held lots (Isla Paradiso: 12-18).

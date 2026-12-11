@@ -196,7 +196,7 @@ namespace Ts3Fixes
                 if (lot == null) return;
                 if (actor == null)  // the router is no Sim: Sim.OnPortalPathPlan did nothing, whatever the portal is
                 {
-                    bool lp = DshLotPure(lot), wp = lp && DshWorldPure();
+                    bool lp = DshLotPureFor(lot, to), wp = lp && DshWorldPure();
                     if (DoorShareCore.KindNoActor(lp, wp) == DoorShareCore.kNone) { sDshNotPure++; return; }
                     sDshNotes++;
                     sDshNoteNoActor++;
@@ -206,7 +206,7 @@ namespace Ts3Fixes
                 if (p == null || DshWhy(actor) != 0) return;
                 bool special = DshSpecial(p);
                 Door door = p as Door;
-                bool lotPure = DshLotPure(lot), worldPure = lotPure && DshWorldPure();
+                bool lotPure = DshLotPureFor(lot, to), worldPure = lotPure && DshWorldPure();
                 int kind = DoorShareCore.Kind(lotPure, worldPure, special, door != null, door != null && DshCommonRule(door.GetType()),
                     door != null && door.LockType == CommonDoor.tLock.Anybody);
                 if (kind == DoorShareCore.kNone) { if (!lotPure || !worldPure) sDshNotPure++; return; }

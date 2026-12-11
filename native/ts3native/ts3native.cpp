@@ -18,7 +18,7 @@
 #ifdef TS3N_RFTEST
 #define TS3NATIVE_VERSION "0.36.189-rftest1"  // docs/89 §18: repro ops 30-34, never a release
 #else
-#define TS3NATIVE_VERSION "0.36.338-routeworker1211"  // fix/routeworker-1211: [RouteAsync] DrainGap, [RouteSnap] DoorHoldSlots (docs/718) on fix/asyncstart-1211 ([RouteAsync] StartPark, docs/717), CI test build, never a release; was "0.36.338-rc1211b": v0.3.4 RC set rc-v034-1211b: rc-v034-1210 + [DirWatchGuard] log path scrubbed (docs/890); rc1210 = (release/v034-rc: dev/master 26516094d + contributor PRs with in-game evidence, probe-out/pr-review-1210/RC-ON-LIST.md; clouding off)
+#define TS3NATIVE_VERSION "0.36.338-doorask1211"  // fix/doorask-1211: [RouteSnap] DoorHoldRooms, DoorMemoXHh (docs/729) on fix/routeworker-1211, CI test build, never a release; was "0.36.338-routeworker1211": fix/routeworker-1211: [RouteAsync] DrainGap, [RouteSnap] DoorHoldSlots (docs/718) on fix/asyncstart-1211 ([RouteAsync] StartPark, docs/717), CI test build, never a release; was "0.36.338-rc1211b": v0.3.4 RC set rc-v034-1211b: rc-v034-1210 + [DirWatchGuard] log path scrubbed (docs/890); rc1210 = (release/v034-rc: dev/master 26516094d + contributor PRs with in-game evidence, probe-out/pr-review-1210/RC-ON-LIST.md; clouding off)
 // was "0.36.312-c1205b"  // clouded integ set c1205b (gaps/clouded-integ-1205b: 11 clouded lanes merged, docs/handoff/clouded-integ-1205b.md)
 // was "0.36.311-m1203m"  // master set m1203m: v0.3.3 (m1203d) + public PR waves 1+2 (integration/prs-1203) + rewind-census + chain console fixes; counters v229, 6902 int32
 // was "0.36.309-m1203"  // master set m1203 (stable v0.3.3 gate set: m1201 + yieldrefuse.cpp fix; counters v229, 6902 int32)
@@ -3710,6 +3710,7 @@ static void PccLogCounters();  // plancand.cpp (docs/644)
 static void DiscRfLog();  // discourage.cpp (docs/89 §18)
 static void StpLog();     // startpark.cpp (docs/717)
 static void DgLog();      // draingap.cpp (docs/718)
+static void DhLog();      // hostcalls.cpp (docs/729)
 // docs/183 §7 (jobyield.cpp): [RouteAsync] JobYieldFollowed and the minute line's counts (the sim thread writes them)
 static LONG g_jyFollowed;
 static LONG g_jyParkedN, g_jyBackN, g_jyDropN, g_jyLostN, g_jyActiveN;  // records parked / put back / dropped / expired or no slot; asks on a followed route
@@ -3742,6 +3743,7 @@ static void MaybeLogCounters(ULONGLONG now) {
     DiscRfLog();  // docs/89 §18
     StpLog();     // docs/717
     DgLog();      // docs/718
+    DhLog();      // docs/729
     PfLog();      // docs/631 §5
     if (c.pfReady)  // docs/89 §14 private footprint remove
         Log("private footprint defer: mode %ld calls %ld inJob %ld deferred %ld applied %ld swept %ld dropped %ld dup %ld pass %ld addFlush %ld fullPass %ld applyInJob %ld",
