@@ -34,6 +34,12 @@ static class VhomeFadeWalkTest
         Eq(VhomeFadeWalkCore.GoalOk(60f, 30f), false, "goal far past the 30 m ask");
         Eq(VhomeFadeWalkCore.GoalOk(300f, 200f), false, "goal far past the 200 m ask");
         Eq(VhomeFadeWalkCore.kAsks[0] == 30f && VhomeFadeWalkCore.kAsks[1] == 200f, true, "EA's service asks: 30 m, then 200 m");
+        // deferred fade re-check (review 12-11 H2): StillFade(otherService, serviceHousehold, virtualHome, household)
+        Eq(VhomeFadeWalkCore.StillFade(false, true, false, false), true, "worker unchanged: fade");
+        Eq(VhomeFadeWalkCore.StillFade(true, true, false, false), false, "taken by a new service: no fade");
+        Eq(VhomeFadeWalkCore.StillFade(false, false, false, false), false, "left the service household: no fade");
+        Eq(VhomeFadeWalkCore.StillFade(false, true, true, false), false, "has a virtual home now: no fade");
+        Eq(VhomeFadeWalkCore.StillFade(false, true, false, true), false, "household / selectable now: no fade");
         // probe labels
         Eq(VhomeFadeWalkCore.ProbeWho("Ann Bee 0x1", "Cy Dee"), "Ann Bee 0x1 (router Cy Dee, its door rights)", "named resident");
         Eq(VhomeFadeWalkCore.ProbeWho(null, "Cy Dee"), "an NPC (router Cy Dee, its door rights)", "unknown NPC");

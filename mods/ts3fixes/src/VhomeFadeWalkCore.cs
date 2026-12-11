@@ -35,6 +35,15 @@ namespace Ts3Fixes
         public const float kFadeCapMin = 30f;
         public static bool FadeNow(bool walkOver, bool seen, float minutes) { return walkOver || !seen || minutes >= kFadeCapMin; }
 
+        // The deferred fade destroys the worker, so the facts ServiceDecide took are read again at every poll (review 12-11
+        // H2): otherService: a service situation other than the ended one holds the worker now (a new request took him);
+        // serviceHousehold / virtualHome / household as in EA's fade branch and ServiceDecide. False = the fade is off for
+        // good (the alarm stops, the worker stays).
+        public static bool StillFade(bool otherService, bool serviceHousehold, bool virtualHome, bool household)
+        {
+            return !otherService && serviceHousehold && !virtualHome && !household;
+        }
+
         // The road spot EA's own off-screen search gave. EA's service code (Service.GetPositionNearLotCorners) asks 30 m first,
         // then 200 m, and takes posResults[0] unchecked. The engine answers points about the asked distance away, not inside
         // it: s2804 (on arm) found none after the test Sim moved 4 m from a spot the off arm got "200 m" away, because the old
