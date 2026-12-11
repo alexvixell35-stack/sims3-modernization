@@ -615,6 +615,7 @@ namespace Ts3Fixes
             ApplyAutLiveB14();
             ApplyHitchCause();
             ApplyPaparazziRadius();    // PaparazziRadius.cs (docs/960 ï¿½4.6): paparazziradius, off; swaps FollowCelebrity.RouteCloseToSim
+            ApplyRouteUfoSkip();       // RouteUfoSkip.cs (docs/894): routeufoskip / routeufoskiphh, off; swaps Sim.GetOwnedAndUsableVehicle(Lot, bool x4) and CarUFO.OnStartup only when a switch is on at load
             ApplyCarpetFailMemo();     // CarpetFailMemo.cs (docs/960 ï¿½4.4): carpetfailmemo / carpetfailmemohh, off; swaps Sim+PetPlayOnCarpet.GetCarpetLocation
             ApplyHotCallCensus();      // HotCallCensus.cs (docs/960): FindGoodLocation / Queries.GetObjects caller census, swaps only with tuning kHotCallCensus (off)
             ApplyLaneIdle();           // docs/686 §7f (LaneIdle.cs): laneidlenudge / laneidlenudgehh, off by default; read once here, steps in LoopIdleHook.cs and RouteFailLog.RflPlan (no swap of its own)
@@ -2013,6 +2014,7 @@ namespace Ts3Fixes
         // near walks / normal place / clip walks in the tile's room / clip walks any room / clip walks seen / snaps / snaps faded / gave up /
         // put out after the fallback / errors / walks stopped short / put out from the doorway side / advances into the room /
         // rooms cleared / ReactToFire plans repaired / would (off) / kept.
+        // [6982-6987] routeufoskip (RouteUfoSkip.cs, docs/894): SetRouteOptions UFO checks skipped (no CarUFO) / EA kept, a UFO exists / household exempt / world CarUFO counts / CarUFO startups / errors.
         // [5730-5739] docs/960 fixes: safespotnonestop stopped / would (off); watchdogactors passes; horseshoeactors passes / courts found / errors; carpetfailmemo memo answers / failures stored / household exempt / errors.
         // [5720-5729] hotcallcensus (HotCallCensus.cs, docs/960): FGL calls / FGL ms / GetObjects calls / GetObjects ms / stack walks / walk ms / rows overflow / errors / slow lines; 5729 safespotradius (off: spots found past the radius; on: none within it); 5730-5739 docs/960 fixes.
         // [7080-7085] beeperend / beeperendhh (Career2.cs, docs/978): exit reasons withheld (other Sims) / household / would / EA's body run /
@@ -3235,6 +3237,8 @@ namespace Ts3Fixes
                 case "safespotnonestop": return Instantiator.kSafeSpotNoneStop;  // Fixes.cs SafeSpotBody (docs/960 ï¿½4.1): a failed fresh search ends the fresh tries (the retries repeat it exactly), off
                 case "watchdogactors": return Instantiator.kWatchdogActors;  // RouteFixes.cs StuckWatchdog (docs/960 ï¿½4.2): the pass walks LotManager.Actors instead of a world query, off
                 case "paparazziradius": return Instantiator.kPaparazziRadius;  // PaparazziRadius.cs (docs/960 ï¿½4.6): a paparazzo's spot search stops at the refollow range (10 m), NPC actors only, off
+                case "routeufoskip": return Instantiator.kRouteUfoSkip;  // RouteUfoSkip.cs (docs/894): SetRouteOptions skips its UFO vehicle search when no CarUFO exists
+                case "routeufoskiphh": return Instantiator.kRouteUfoSkipHh;  // RouteUfoSkip.cs: household and selected Sims too, off
                 case "carpetfailmemo": return Instantiator.kCarpetFailMemo;  // CarpetFailMemo.cs (docs/960 ï¿½4.4): a pet's failed carpet search in a rugless room is not repeated for 10 sim-minutes, off
                 case "carpetfailmemohh": return Instantiator.kCarpetFailMemoHh;  // CarpetFailMemo.cs: household and selected pets too, off
                 case "horseshoeactors": return Instantiator.kHorseshoeActors;  // HorseshoeSolo.cs (docs/960 ï¿½4.3): courts from the Sims' interactions instead of a world query, off
