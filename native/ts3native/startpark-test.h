@@ -15,6 +15,12 @@ static void StpCollect(u8* out) {  // kH1's job ends and is collected, then the 
     g_rfbHandle = 0, g_scSyncH = 0, g_ufH = 0, g_kdScopeH = 0;
 }
 
+static u8 StpStart(DWORD h) {  // Start, naming a refusal in the selftest output
+    const u8 r = Start(h);
+    if (!r) printf("StartPark: START %08lX refused, why %d (handle %08lX), M1 %d, disc %d, job state %ld\n", h, g_rfbWhy, g_rfbHandle, RtM1Why(), g_discCount, g_async.state);
+    return r;
+}
+
 static void TestStartPark(u8* out) {
     Ts3nCounters& k = ts3native_counters;
     // 1. the rule (startpark-core.h)
@@ -60,7 +66,7 @@ static void TestStartPark(u8* out) {
     JyJob();
     StpPushOverdue();
     g_kdScopeH = kH2, g_kdScope = 2;
-    assert(Start(kH2) == 1); assert(g_discCount == 0); assert(k.swN[SW_DISC] == sw0 + 1); assert(g_stpSkips[0] == 0); assert(!g_stpHold);
+    assert(StpStart(kH2) == 1); assert(g_discCount == 0); assert(k.swN[SW_DISC] == sw0 + 1); assert(g_stpSkips[0] == 0); assert(!g_stpHold);
     assert(JobFor(kH2)); assert(JobFor(kH2)->state != J_PEND); assert(!JobFor(kH2)->stp);
     StpCollect(out);
 
@@ -70,7 +76,7 @@ static void TestStartPark(u8* out) {
     JyJob();
     StpPushOverdue();
     g_kdScopeH = kH2, g_kdScope = 2;
-    assert(Start(kH2) == 1);
+    assert(StpStart(kH2) == 1);
     AsyncJob* j = JobFor(kH2);
     assert(j); assert(j->state == J_PEND); assert(j->stp == 1); assert(g_discCount == 1); assert(g_stpHold); assert(StpHolds());
     assert(g_stpSkips[0] == 1); assert(g_stpParked == 1); assert(g_stpDrained == 0); assert(k.swN[SW_DISC] == sw0 + 1);
@@ -87,14 +93,14 @@ static void TestStartPark(u8* out) {
     JyJob();
     StpPushOverdue();
     g_kdScopeH = 0, g_ufH = 0;
-    assert(Start(kH2) == 1); assert(g_discCount == 0); assert(k.swN[SW_DISC] == sw0 + 2); assert(g_stpSkips[0] == 1); assert(g_stpParked == 1);
+    assert(StpStart(kH2) == 1); assert(g_discCount == 0); assert(k.swN[SW_DISC] == sw0 + 2); assert(g_stpSkips[0] == 1); assert(g_stpParked == 1);
     assert(JobFor(kH2)); assert(JobFor(kH2)->state != J_PEND);
     StpCollect(out);
     // ... and parks with StartParkHh=1
     g_stpHh = 1;
     JyJob();
     StpPushOverdue();
-    assert(Start(kH2) == 1); assert(JobFor(kH2)); assert(JobFor(kH2)->state == J_PEND); assert(g_discCount == 1); assert(k.swN[SW_DISC] == sw0 + 2); assert(g_stpParked == 2);
+    assert(StpStart(kH2) == 1); assert(JobFor(kH2)); assert(JobFor(kH2)->state == J_PEND); assert(g_discCount == 1); assert(k.swN[SW_DISC] == sw0 + 2); assert(g_stpParked == 2);
     StpCollect(out);
     assert(g_discCount == 0); assert(!g_stpHold); assert(k.swN[SW_DISC] == sw0 + 2);
 
