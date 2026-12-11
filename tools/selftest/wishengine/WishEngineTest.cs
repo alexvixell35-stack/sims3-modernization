@@ -37,6 +37,19 @@ static class WishEngineTest
         Check(WishEngineCore.TraitScore(true, 0f, 0, 0, 1) == 0f, "no traits at all: not this case");
         Check(!WishEngineCore.GateOnlyZero(0.5f, 0, 1, 1), "a non-zero score is not counted");
 
+        // wishskillfloorhh: SkillFloorCase(level, min, max, zeroCheck), SkillFloor(on, eaMax, level, min, max, zeroCheck)
+        Check(WishEngineCore.SkillFloor(true, 0f, -1, 3, 0, false) == 1f, "on, 3..0, skill not learned: level 0's score, 1");
+        Check(WishEngineCore.SkillFloor(true, 0f, -1, 3, 0, true) == 1f, "on, 3..0 with the zero check: the data names level 0, 1");
+        Check(WishEngineCore.SkillFloor(true, 0f, 0, 5, 3, false) == 1f, "on, 5..3 weight only (Order pizza), level 0: 1");
+        Check(WishEngineCore.SkillFloor(true, 0f, 0, 2, 1, true) == 0f, "on, 2..1 zero-check ladder, level 0: EA's 0 (has the skill)");
+        Check(!WishEngineCore.SkillFloorCase(-1, 7, 6, true), "a zero-check ladder with best end 6 is not the case");
+        Check(WishEngineCore.SkillFloor(false, 0f, -1, 3, 0, false) == 0f, "off: EA's 0");
+        Check(WishEngineCore.SkillFloor(true, 0f, -1, 0, 5, false) == 0f, "on, a forward range: EA's");
+        Check(WishEngineCore.SkillFloor(true, 0f, -1, 0, 0, true) == 0f, "on, 0..0 (has the skill): EA's");
+        Check(WishEngineCore.SkillFloor(true, 0.5f, 2, 3, 0, false) == 0.5f, "on, a learned level: EA's");
+        Check(WishEngineCore.SkillFloor(true, 0.7f, -1, 3, 0, false) == 1f, "on, keeps the larger of the running maximum and 1");
+        Check(!WishEngineCore.SkillFloorCase(1, 3, 0, false), "level 1 is EA's own case");
+
         // wishstalebranchhh: StateGate(checkFunction), EA's names
         const int O = WishEngineCore.GateOwner, S = WishEngineCore.GateSubject, N = WishEngineCore.GateNone;
         Check(WishEngineCore.StateGate("HaveSnobTraitCheckFunction") == O, "a trait check");

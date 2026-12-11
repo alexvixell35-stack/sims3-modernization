@@ -461,6 +461,44 @@ count: it is a target set when the node is made. 5586 counts the counts zeroed, 
 Repro `wishrepeatcount-check` (EA's generic counting wish, made with `DebugCreateOneOffDream`, run through
 `RunFeedbackFunction`: three events, EA's `Reset`, one event).
 
+### 5.12 A backwards skill range never scores its top (`wishskillfloorhh`)
+
+`DreamNodeInstance.SkillScore` takes the best `SkillScoreHelper` result over the listed (or inherited) skills.
+`SkillScoreHelper` scores a skill only when `SkillManager.GetSkillLevel` is above 0 (it is -1 for a skill not learned),
+as `Interpolate(level, MaxSkills, MinSkills)` = (level - Min) / (Max - Min), clamped to 0..1 [verified, decompiled]. A
+range with `MinSkills` above `MaxSkills` therefore scores lower levels higher, and EA's data uses that on purpose. 440
+visible wishes have one [measured, offline]:
+- 401 skill ladders with the zero check ("Improve at $skill" 2..1, 3..2 and so on: "at most level N");
+- 20 weighted wishes ("Order pizza" 5..3 Cooking at a party, "Buy first $category" 10..1 Riding for horse objects);
+- 19 that name level 0 as the best ("Train For Jumps" 3..0 Jumping, "Practice Hunting On Catnip Toy" 2..0, Charisma's
+  "Practice speech" and "Meet $sim" 2..0 on waking up).
+
+A skill at level 0 or not learned is never scored, so the top of each such range is out of reach. A horse that never
+jumped gets no "Train For Jumps" from its skill weight (its advertisement stays at the minimum, 0), and a Sim who never
+cooked does not prefer pizza. With the zero check, "2..0" admits only level 1, since level 2 scores 0. EA's own
+`SkillManager.IsPlayerVisible` treats level 0 as not learned (it needs level 1), so the two are one case.
+
+`wishskillfloorhh` (default off, household) scores a level of 0 or below as level 0, for a backwards range that is weight
+only (the 20 weighted wishes) or whose best end is level 0 (the 19 "N..0" wishes): 39 visible wishes. A forward range
+(where level 0 scores 0 anyway) and 0..0 stay EA's: 0..0 is EA's "has the skill at level 1 or more", as in "Write a novel"
+for Book Worms or "Take a photo" in Egypt. The 401 zero-check ladders whose best end is level 1 or more ("Improve at
+$skill 2..1": at most level 1) stay EA's too: their zero check gates on having the skill in the same way, and the first
+build (12-09, `wish-engine-1209a`) that scored them opened "Improve at X" for every skill the Sim never learned (229 nodes
+for the test Sim in `wishskillfloor-1209`); narrowed 2026-12-11. Counter 5609 (the case, either mode), errors in 5543. Repro
+`wishskillfloor-check` (every backwards-range node scored for the selected Sim, off then on), queue `wishskillfloor-1209`.
+
+Checked and clean in the same offline scan [measured]:
+- no weight or chance changes in a byte cast (EA stores the six weights as `byte` and `NextDreamSelectionProbability` as a
+  checked `byte`);
+- the weights of every weighted visible wish add up to 100;
+- no `MinAdvertisement` above `MaxAdvertisement`;
+- every age, mood and relationship name parses;
+- no visible "$n" wish has `InputNumber` 0;
+- all 687 skill lists hold a skill.
+
+Two content bugs found in the same scan belong to docs/923: eight wishes score a skill or career with no list and no
+inherit, and the trait "Learn $skill" wishes have a zero check that contradicts their own check function.
+
 ## 6. Measure first
 
 - **Q1:** what the 654 orphans are (step 0, queued).
@@ -671,3 +709,10 @@ Repro `wishrepeatcount-check` (EA's generic counting wish, made with `DebugCreat
   `wishboth-soak` (every engine and content switch on, 30 min of ultra on Baseline-BP-Spring) PASS in 31.9 min
   [measured]: engine errors 0 (5543, 5551, 5588), `wishcontent live: ok` at start and end, the content error counters 0;
   5586 = 10.
+- 2026-12-09 11:50: §5.12 `wishskillfloorhh` built (build `wish-engine-1209a`, package sha 6abcfbebeb52; self-check
+  86/86, build checks ok).
+- 2026-12-11: `wishskillfloor-1209` PASS in 2 min on Baseline-BP-Spring (verdict tested): off 229 of 268 backwards nodes
+  score 0 for Tiara Angelista (BROKEN), on all 229 score above 0 (FIXED). The on answer showed the scope bug: 401
+  zero-check ladders ("Improve at $skill 7..6" = 1) opened for skills she never learned. Narrowed the same day to
+  weight-only ranges and ranges whose best end is level 0 (self-check 89/89); the check now counts the ladders as a
+  control that must stay 0 both ways. The narrowed build runs in the combined wish queue.

@@ -192571,5 +192571,65 @@
         "max": 4000
       }
     ]
+  },
+  {
+    "id": "wishskillfloor-check",
+    "bug": "DreamNodeInstance.SkillScoreHelper scores a listed skill only at level 1 or more, so a backwards skill range (MinSkills above MaxSkills: lower levels score higher, 440 visible wishes) never scores its own top, a skill at level 0 or not learned (docs/924 §5.12)",
+    "fix": "ts3fixes WishEngine.cs wishskillfloorhh: such a level scores as level 0",
+    "save": "Baseline-BP-Spring",
+    "expect": "WishSkillFloorCheck: off 'verdict: BROKEN' (every backwards-range node whose listed skills the selected Sim has not learned scores 0), on 'verdict: FIXED' (they score above 0); 'NO CASE' if the Sim knows every listed skill; 5543 stays 0, 5609 counts the scorings",
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "wishskillfloorhh": false
+        },
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WishSkillFloorCheck",
+          "args": []
+        },
+        "note": "off: EA's skill scores for the selected Sim",
+        "waitS": 2,
+        "max": 4000
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "wishskillfloorhh": true
+        },
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WishSkillFloorCheck",
+          "args": []
+        },
+        "note": "on: level 0 or unlearned scores as level 0",
+        "waitS": 2,
+        "max": 4000
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "wishskillfloorhh": false
+        },
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WishEngineCounters",
+          "args": []
+        },
+        "note": "5609 counts the case, 5543 errors",
+        "waitS": 2,
+        "max": 4000
+      }
+    ]
   }
 ]

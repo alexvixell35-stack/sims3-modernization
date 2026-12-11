@@ -8,7 +8,7 @@ using Sims3.SimIFace;
 
 namespace Ts3Fixes
 {
-    // Wish engine fixes (docs/924), each default off. Rules: WishEngineCore.cs. Counters 5541-5543, 5547-5559, 5580-5588.
+    // Wish engine fixes (docs/924), each default off. Rules: WishEngineCore.cs. Counters 5541-5543, 5547-5559, 5580-5588, 5609.
     //   wishweightscalehh ActiveDreamNode.CalculateWeight: a wish with no weights and a gate (zero-check flag, required or
     //                     excluded trait) that the Sim passes gets weight 1, as one with no weights and no gate already does.
     //                     EA gives it 0.01, 100 times less likely than a plain sibling (docs/924 §5.1: 3,319 of EA's 8,386
@@ -58,6 +58,11 @@ namespace Ts3Fixes
     //                     who passes it: with TraitsZeroCheck it is never offered, and a TraitsWeight is never earned (58
     //                     visible wishes dead, 19 more at their minimum advertisement). With the switch on, a Sim who
     //                     passes the gates scores 1. Household rule: hh. Counter 5559 (the case, either mode), errors 5543.
+    //   wishskillfloorhh  docs/924 §5.12. DreamNodeInstance.SkillScoreHelper scores a listed skill only at level 1 or more,
+    //                     so a backwards range (MinSkills above MaxSkills: lower levels score higher) never scores its own
+    //                     top, a skill at level 0 or not learned ("Train For Jumps" 3..0 for a horse that never jumped,
+    //                     "Order pizza" 5..3 Cooking for a Sim who never cooked). With the switch on, such a level scores as
+    //                     level 0. Household rule: hh. Counter 5609 (the case, either mode), errors 5543.
     public static partial class Fixes
     {
         static void ApplyWishWeightScale()
@@ -66,6 +71,8 @@ namespace Ts3Fixes
                 typeof(WeWeightHook), "WeightHook", "WeightOrig");
             Patch(typeof(DreamNodeInstance), "TraitsScore", new Type[] { typeof(Sims3.Gameplay.Actors.Sim) },
                 typeof(WeTraitsHook), "TraitsHook", "TraitsOrig");  // wishtraitgatehh, docs/924 §5.4
+            Patch(typeof(DreamNodeInstance), "SkillScoreHelper", new Type[] { typeof(Sims3.Gameplay.Actors.Sim), typeof(float),
+                typeof(Sims3.Gameplay.Skills.SkillNames) }, typeof(WeSkillHook), "SkillHook", "SkillOrig");  // wishskillfloorhh, docs/924 §5.12
             Patch(typeof(ActiveDreamNode), "CalculateAdvertisement", new Type[] { typeof(ActiveNodeBase), typeof(float).MakeByRefType(),
                 typeof(float).MakeByRefType(), typeof(ActiveDreamNode.WeightData).MakeByRefType() },
                 typeof(WeAdvHook), "AdvHook", "AdvOrig");  // wishlifetimehh, docs/924 §5.10
@@ -141,6 +148,7 @@ namespace Ts3Fixes
             System.Text.StringBuilder b = new System.Text.StringBuilder("wishengine");
             for (int i = 5541; i <= 5588; i++)
                 if ((i < 5544 || i > 5546) && (i < 5560 || i > 5579)) b.Append(' ').Append(i).Append('=').Append(c != null && c.Length > i ? c[i] : -1);
+            b.Append(" 5609=").Append(c != null && c.Length > 5609 ? c[5609] : -1);  // wishskillfloorhh (docs/924 §5.12)
             b.Append("; new offers (human Sims) by parent: promised ").Append(sWeOrigin[0]).Append(", on the list ").Append(sWeOrigin[1])
                 .Append(", unseen leftover ").Append(sWeOrigin[2]).Append(", hidden node ").Append(sWeOrigin[3]).Append(", none in this Update ").Append(sWeOrigin[4]);
             b.Append("; retired wishes kept from a re-offer for a sim-day ").Append(sWeRetireBlocked).Append(", on cooldown now ").Append(sWeRetired.Count);
@@ -589,6 +597,8 @@ namespace Ts3Fixes
         }
 
         static readonly FieldInfo sWeMinTraits = typeof(DreamNodeInstance).GetField("mMinTraitsReqired", kInstAll);
+        static readonly FieldInfo sWeMinSkill = typeof(DreamNodeInstance).GetField("mMinSkill", kInstAll);
+        static readonly FieldInfo sWeMaxSkill = typeof(DreamNodeInstance).GetField("mMaxSkill", kInstAll);
         static readonly FieldInfo sWeTrees = typeof(DreamsAndPromisesManager).GetField("sDreamTrees", BindingFlags.Static | BindingFlags.NonPublic);
 
         // wishstalebranchhh (docs/924 §5.8-5.9): a node's gates, the ancestors whose state must still hold for it to be created.
@@ -1041,6 +1051,32 @@ namespace Ts3Fixes
             public float TraitsOrig(Sims3.Gameplay.Actors.Sim toCheck) { return 0f; } // receives DreamNodeInstance.TraitsScore
         }
 
+        // wishskillfloorhh (docs/924 §5.12): EA's SkillScoreHelper(toCheck, maxVal, skill) returns the running maximum, raised by
+        // the skill's score only when its level is 1 or more. The hook reads the range only for a level of 0 or below.
+        public class WeSkillHook
+        {
+            public float SkillHook(Sims3.Gameplay.Actors.Sim toCheck, float maxVal, Sims3.Gameplay.Skills.SkillNames skill)
+            {
+                float s = SkillOrig(toCheck, maxVal, skill);
+                try
+                {
+                    if (s >= 1f || toCheck == null || toCheck.SkillManager == null || sWeMinSkill == null || sWeMaxSkill == null) return s;
+                    int level = toCheck.SkillManager.GetSkillLevel(skill);
+                    if (level > 0) return s;
+                    DreamNodeInstance ni = (object)this as DreamNodeInstance;
+                    if (ni == null) return s;
+                    int min = Convert.ToInt32(sWeMinSkill.GetValue(ni)), max = Convert.ToInt32(sWeMaxSkill.GetValue(ni));
+                    bool zc = ni.ZeroSkillsExclusionCheck;
+                    if (!WishEngineCore.SkillFloorCase(level, min, max, zc)) return s;
+                    PatchCounters()[5609]++;
+                    return WishEngineCore.SkillFloor(ShortcutOn("wishskillfloorhh"), s, level, min, max, zc);
+                }
+                catch (ResetException) { throw; }
+                catch (Exception) { PatchCounters()[5543]++; return s; }
+            }
+            public float SkillOrig(Sims3.Gameplay.Actors.Sim toCheck, float maxVal, Sims3.Gameplay.Skills.SkillNames skill) { return 0f; } // receives DreamNodeInstance.SkillScoreHelper
+        }
+
         // docs/924 §5.4 live check (reflect_call Ts3Fixes.Fixes.WishTraitGateCheck): every loaded node whose trait list is only
         // gates (MinTraitsMatch above 0), scored for the selected Sim through EA's TraitsScore (and the hook): -1 a gate fails,
         // 0 EA's dead score, 1 the switch's. Each call counts in 5559 like a live scoring.
@@ -1071,6 +1107,48 @@ namespace Ts3Fixes
             }
             return "wishtraitgate " + (ShortcutOn("wishtraitgatehh") ? "on" : "off") + ", Sim " + sim.Name + ": gate-only nodes " + nodes
                 + " (visible " + vis + "): a gate fails " + fail + ", score 0 " + zero + ", score 1 " + one + "; passed: " + ex;
+        }
+
+        // docs/924 §5.12 live check (reflect_call Ts3Fixes.Fixes.WishSkillFloorCheck): every loaded node with a backwards skill
+        // range and a skill list, scored for the selected Sim through EA's SkillScore (and the hook). "floor" counts the nodes
+        // where the Sim has a listed skill at level 0 or not learned and no listed skill at 1 or more, and the node is the
+        // case (weight only, or best end level 0): EA scores them 0 (BROKEN), the switch level 0's score (FIXED). Control:
+        // the zero-check ladders whose best end is level 1 or more ("has the skill") score 0 both ways. Each scoring counts
+        // in 5609 like a live one.
+        public static string WishSkillFloorCheck()
+        {
+            Sims3.Gameplay.Actors.Sim sim = Sims3.Gameplay.Actors.Sim.ActiveActor;
+            IDictionary trees = sWeTrees != null ? sWeTrees.GetValue(null) as IDictionary : null;
+            if (sim == null || trees == null || sWeMinSkill == null || sWeMaxSkill == null) return "wishskillfloor: no selected Sim or no trees";
+            FieldInfo list = typeof(DreamNodeInstance).GetField("mSkillsList", kInstAll);
+            int nodes = 0, floor = 0, zero = 0, scored = 0, ladders = 0, laddersOpen = 0;
+            System.Text.StringBuilder ex = new System.Text.StringBuilder();
+            foreach (object v in trees.Values)
+            {
+                DreamTree tree = v as DreamTree;
+                if (tree == null) continue;
+                foreach (DreamNodeInstanceBase nb in tree.Nodes)
+                {
+                    DreamNodeInstance ni = nb as DreamNodeInstance;
+                    if (ni == null || list == null) continue;
+                    IList skills = list.GetValue(ni) as IList;
+                    int min = Convert.ToInt32(sWeMinSkill.GetValue(ni)), max = Convert.ToInt32(sWeMaxSkill.GetValue(ni));
+                    if (skills == null || skills.Count == 0 || min <= max) continue;
+                    nodes++;
+                    bool anyLearned = false;
+                    foreach (object k in skills) if (sim.SkillManager.GetSkillLevel((Sims3.Gameplay.Skills.SkillNames)k) > 0) anyLearned = true;
+                    if (anyLearned) continue;
+                    float s = ni.SkillScore(sim, Sims3.Gameplay.Skills.SkillNames.None);
+                    if (!WishEngineCore.SkillFloorCase(0, min, max, ni.ZeroSkillsExclusionCheck)) { ladders++; if (s > 0f) laddersOpen++; continue; }
+                    floor++;
+                    if (s > 0f) scored++; else zero++;
+                    if (ni.IsVisible && ex.Length < 300) ex.Append(ni.Primitive != null ? ni.Primitive.Name : ni.PrimitiveId.ToString()).Append(' ').Append(min).Append("..").Append(max).Append('=').Append(s).Append("; ");
+                }
+            }
+            return "wishskillfloor " + (ShortcutOn("wishskillfloorhh") ? "on" : "off") + ", Sim " + sim.Name + ": backwards skill nodes " + nodes
+                + ", Sim at level 0 or unlearned in every listed skill, in the case " + floor + ": scored 0 " + zero + ", scored above 0 " + scored
+                + "; control: zero-check ladders kept as EA " + ladders + ", opened " + laddersOpen + "; controls ok=" + (laddersOpen == 0)
+                + "; verdict: " + (floor == 0 ? "NO CASE" : (laddersOpen > 0 ? "MIXED" : (zero == floor ? "BROKEN" : (scored == floor ? "FIXED" : "MIXED")))) + "; " + ex;
         }
 
     }

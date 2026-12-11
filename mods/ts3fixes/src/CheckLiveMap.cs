@@ -678,6 +678,7 @@ namespace Ts3Fixes
                 case "wishlifetimehh": return EpLive(typeof(WeAdvHook), 1);
                 case "wishrepeatcounthh": return EpLive(typeof(WeResetHook), 1);
                 case "wishretirehh": return EpLive(typeof(WeActiveHook), 1, "sWeActive", sWeActive, null, "sWeOffered", sWeOffered, null);
+                case "wishskillfloorhh": return EpLive(typeof(WeSkillHook), 1, "sWeMinSkill", sWeMinSkill, null, "sWeMaxSkill", sWeMaxSkill, null);
                 case "wishstalebranchhh": return EpLive(typeof(WeActiveHook), 1, "sWeActive", sWeActive, null, "sWeOffered", sWeOffered, null);
                 case "wishsubjectgone": return EpLive(typeof(W86MgrHook), 3);
                 case "wishtraitexcludehh": return EpLive(typeof(WeWeightHook), 1);

@@ -39,6 +39,27 @@ namespace Ts3Fixes
             return on && GateOnlyZero(eaScore, plain, gates, minMatch) ? 1f : eaScore;
         }
 
+        // wishskillfloorhh (docs/924 §5.12): DreamNodeInstance.SkillScoreHelper scores a listed skill only at level 1 or more
+        // (GetSkillLevel is -1 for an unlearned skill), then Interpolate(level, MaxSkills, MinSkills). A backwards range
+        // (MinSkills above MaxSkills: the lower the level, the higher the score; 440 visible wishes) so never scores its own
+        // top, a skill at level 0 or not learned, which EA's own IsPlayerVisible treats alike. "N..0" (19 wishes) names level 0
+        // as the best. With the switch on, such a level scores as level 0. A forward range and 0..0 ("has the skill") stay EA's.
+        // With the skill zero check, only a range whose best end is level 0 ("N..0") is the case: a zero-check ladder that
+        // names level 1 or more as its best ("Improve at $skill 2..1": at most level 1) gates on having the skill, as 0..0
+        // does, so an unlearned skill stays out (2026-12-11: scoring it opened "Improve at X" for every unlearned skill).
+        public static bool SkillFloorCase(int level, int minSkill, int maxSkill, bool zeroCheck)
+        {
+            return level <= 0 && minSkill > maxSkill && (!zeroCheck || maxSkill <= 0);
+        }
+
+        public static float SkillFloor(bool on, float eaMax, int level, int minSkill, int maxSkill, bool zeroCheck)
+        {
+            if (!on || !SkillFloorCase(level, minSkill, maxSkill, zeroCheck)) return eaMax;
+            float v = (0f - minSkill) / (maxSkill - minSkill);  // EA's Interpolate(0, max, min), clamped as EA does
+            v = v < 0f ? 0f : (v > 1f ? 1f : v);
+            return v > eaMax ? v : eaMax;
+        }
+
         // wishlifetimehh (docs/924 §5.10): ActiveDreamNode.CalculateAdvertisement scales a child's chance by how much of the
         // parent's time is left. EA picks the timer by the CHILD's Repeatable flag but reads the parent's timers, and a
         // repeatable parent never resets its active time (Reset clears only the repeat timer), so a one-off child of a
