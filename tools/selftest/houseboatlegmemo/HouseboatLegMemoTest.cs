@@ -37,6 +37,12 @@ static class HouseboatLegMemoTest
         for (ulong i = 2000; m.Count < HouseboatLegMemoCore.kMax; i++) m.Record(i, 0, 0, 0, 1, 0, 0, 5000, life, 1);
         m.Record(3000, 0, 0, 0, 1, 0, 0, 5000, life, 1);
         Check(m.Count == 1 && m.Hit(3000, 0, 0, 0, 1, 0, 0, 5000, out e), "full of live entries: cleared, new one kept");
+        // review 12-11 M3: the leg kind is part of the key; a goal-less leg is never keyed
+        m.Clear();
+        m.Record(9, 0, 0, 0, 17, 0, 0, 100, life, 400, HouseboatLegMemoCore.kBoatLeg);
+        Check(m.Hit(9, 0, 0, 0, 17, 0, 0, 200, HouseboatLegMemoCore.kBoatLeg, out e), "boat leg: same kind hits");
+        Check(!m.Hit(9, 0, 0, 0, 17, 0, 0, 200, HouseboatLegMemoCore.kGangwayLeg, out e), "boat leg entry does not answer the gangway leg");
+        Check(!HouseboatLegMemoCore.GoalKnown(0, 0, 0) && HouseboatLegMemoCore.GoalKnown(17, 0, 0) && HouseboatLegMemoCore.GoalKnown(0, 0, -3), "goal 0,0,0 = no goal");
         Console.WriteLine(sFails == 0 ? "houseboatlegmemo selftest: ok" : "houseboatlegmemo selftest: " + sFails + " FAIL");
         Environment.Exit(sFails == 0 ? 0 : 1);
     }

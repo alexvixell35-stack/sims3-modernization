@@ -15,7 +15,16 @@ namespace Ts3Fixes
             public float Sx, Sy, Sz, Gx, Gy, Gz;
             public long From, Until;
             public int Ms;
+            public int Kind;  // kBoatLeg / kGangwayLeg: the planning mode the failure was found in (0 = the old overloads)
         }
+
+        // The leg's planning mode is part of the key: a boat-mode leg and a gangway (land) leg of one router with the same
+        // start and goal are different searches (review 12-11 M3).
+        public const int kBoatLeg = 1, kGangwayLeg = 2;
+
+        // A leg with no goal (0,0,0 stands for "no approximate destination") is never recorded or answered: two different
+        // goal-less legs of one router from one start would answer each other.
+        public static bool GoalKnown(float gx, float gy, float gz) { return gx != 0f || gy != 0f || gz != 0f; }
 
         readonly Dictionary<ulong, Entry> mMap = new Dictionary<ulong, Entry>();
 
@@ -31,14 +40,24 @@ namespace Ts3Fixes
         // An entry out of its window (expired, or a clock that went back: another save) is dropped here.
         public bool Hit(ulong id, float sx, float sy, float sz, float gx, float gy, float gz, long now, out Entry e)
         {
+            return Hit(id, sx, sy, sz, gx, gy, gz, now, 0, out e);
+        }
+
+        public bool Hit(ulong id, float sx, float sy, float sz, float gx, float gy, float gz, long now, int kind, out Entry e)
+        {
             if (!mMap.TryGetValue(id, out e)) return false;
             if (now < e.From || now >= e.Until) { mMap.Remove(id); return false; }
-            return Near(sx, sy, sz, e.Sx, e.Sy, e.Sz) && Near(gx, gy, gz, e.Gx, e.Gy, e.Gz);
+            return e.Kind == kind && Near(sx, sy, sz, e.Sx, e.Sy, e.Sz) && Near(gx, gy, gz, e.Gx, e.Gy, e.Gz);
         }
 
         // a plan that ran and found no path (no Sim or vehicle blocker): its entry, replacing the router's older one.
         // A full table drops its expired entries first, then everything (bounded, no per-call scan otherwise).
         public void Record(ulong id, float sx, float sy, float sz, float gx, float gy, float gz, long now, long lifeTicks, int ms)
+        {
+            Record(id, sx, sy, sz, gx, gy, gz, now, lifeTicks, ms, 0);
+        }
+
+        public void Record(ulong id, float sx, float sy, float sz, float gx, float gy, float gz, long now, long lifeTicks, int ms, int kind)
         {
             if (lifeTicks <= 0) return;
             if (mMap.Count >= kMax && !mMap.ContainsKey(id))
@@ -51,7 +70,7 @@ namespace Ts3Fixes
             }
             Entry e = new Entry();
             e.Sx = sx; e.Sy = sy; e.Sz = sz; e.Gx = gx; e.Gy = gy; e.Gz = gz;
-            e.From = now; e.Until = now + lifeTicks; e.Ms = ms;
+            e.From = now; e.Until = now + lifeTicks; e.Ms = ms; e.Kind = kind;
             mMap[id] = e;
         }
 
