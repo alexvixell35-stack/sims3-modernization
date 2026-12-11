@@ -351,3 +351,5 @@
 #   houseboatlegcut
 # clipanim / clipanimhh (docs/882, 2026-12-11, fix/clipanim-1211), default off, built from code, not yet run in game: an allow-listed object animation (toilet, tub, shower, sink, bookshelf, mirror, come and see) whose free slot or ring furniture closes is played after the grace (repros clipanim-boxed, clipanim-covered; self-check tools/selftest/clipanim; no hook of its own, rides blockeduse's DoRoute hook, so no swap-stack row):
 #   clipanim clipanimhh
+# docs/723 (2026-12-11, fix/bunkmakebed-1211), default off, built from code, not yet run in game: upper bunk Make Bed walks to the part's RouteTarget (container) slots; the hook goes in only when a switch is on at load (repro bunkmakebed-force, self-check tools/selftest/bunkmakebed):
+#   bunkmakebed bunkmakebedhh
