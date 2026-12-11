@@ -83,3 +83,25 @@ Isla Paradiso natural soak, ts3fixes built with `--on houseboatlegcut`, runtime 
 errors; npcstallend and standwait timeout counts not above the off arm.
 
 Slot note: the held jobs `hblegcut1211on` / `hblegcut1211off` use the proof package `ts3fixes.package.hblegcut-on-1211` (commit bfbc8f429), built with the old slots 6920-6922; their `reflect_get` steps read 6920-6922. Read those runs' counters at the old numbers (6920 recorded, 6921 answered, 6922 skipped; career-1204 is not in that package). Behaviour is the same; only the slot numbers moved.
+
+### 6.3 Held A/B result (2026-12-11, Deck, one 38-min Isla Paradiso soak per arm, no crash)
+Off arm: proof package of 018bcb695 (slots 6920-6922). On arm: rebuilt at e3cd706b9 (slots 6941-6943, only the slots moved),
+because the job preflight refused the older package after the slot commit.
+
+| | off | on |
+|---|---|---|
+| sync PlanFromPoint >= 150 ms, all / houseboat gangway leg | 4 / 1 (234 ms) | 3 / 2 (449 ms) |
+| houseboat cut legs by Sim | Ferdinand Felipe 1 (FollowCelebrity, at Rubisel Ichtaca's spot 736.8,1114.4, no home gangway) | Akoni Kahale 2 (573.5,1447.1, 22.2 m, Docked) |
+| recorded / answered / skipped (cut) | 0 / 0 / 1 | 2 / 0 / 0 |
+| houseboatlegmemo recorded / answered (1378 / 1379) | 0 / 0 | 2 / 0 |
+| houseboatgangwayrescue marked / rescued (1382 / 1383) | 0 / 0 | 2 / 0 (Akoni Kahale, Sea Spirit) |
+| sim-cpu frames >= 500 ms in play, max | 2, 822 ms | 3, 644 ms |
+| hitch_watch over_500 / max | 0 / 478 ms | 4 / 665 ms |
+| npcstallend lines | 34 | 28 |
+| script errors | none (NRaas ErrorTrap load correction log only) | same |
+
+Reading: the switch works as designed (cut legs recorded, rescue now marks Akoni Kahale), but this pair has no answered
+repeat: Akoni Kahale's two legs came ~7 sim-h apart (ticks 575717 / 592297), past the 2 sim-h memo window, so the second leg was
+planned and recorded again. The natural case was rarer than in the 12-04..12-10 logs (1-2 legs per arm, not 4-9), so the
+hitch saving is not shown; rescue marked twice and rescued 0 by the soak's end. Proof status: switch fires in game; hitch
+effect not shown.
