@@ -12,15 +12,22 @@
 //          listing differences are reported (exit 1 of the queue) but do not block the next queue.
 //   check(): compares his folder with the 12-05 snapshot (BASELINE_DIR: config copies + mods-manifest.tsv); informational, because
 //          Rodney may change his own settings and mods later (the start record is the source of truth for the restore).
-//   node tools/harness/player-baseline.ts check | status | restore      (restore: game must be closed)
+//   accept [--from-record <dir>]: makes the start record's config copies + Mods listing the new snapshot in BASELINE_DIR (mods-manifest.tsv
+//          format; a Mods file's size comes from the record, or from the live file after its sha matches the record). The old snapshot
+//          files go first to BASELINE_DIR/_prev-<yyyymmdd-hhmm>/ (nothing deleted). Refused while TS3W.exe or a queue.ts runs or a record
+//          is pending, unless --from-record names a finished record (a copy of a start record dir: manifest.json + configs/).
+//          Idle with no record pending (the normal case between queues): record() runs into a temp dir, accepts from it, deletes it.
+//   node tools/harness/player-baseline.ts check | status | restore | accept   (restore: game must be closed)
 //   node tools/harness/player-baseline.ts --self-check                 temp dirs only
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, renameSync, rmSync, statSync, utimesSync, writeFileSync, cpSync } from 'node:fs';
+import { appendFileSync, copyFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, renameSync, rmSync, statSync, utimesSync, writeFileSync, cpSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
 import { homedir, tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { BIN } from './game-exe.ts';
 import { MAIN_ROOT, QUEUE_DIR } from './hold.ts';
+import { REWIND_ON } from './rewind-smoke.ts';
 
 export const USER = process.env.TS3_USER ?? join(homedir(), 'Documents', 'Electronic Arts', 'The Sims 3');
 export const BASELINE_DIR = process.env.TS3_PLAYER_BASELINE ?? 'D:/Sims3-backup/baseline-player-1205';
@@ -29,7 +36,7 @@ export const BASELINE_AT = '2026-12-05T06:26:00Z';
 export const RECORD_DIR = join(QUEUE_DIR, 'player-before');
 export const SAVE_STORE = process.env.TS3_SAVE_STORE ?? join(MAIN_ROOT, 'game-copy', 'harness-saves');
 export const WORLD_STORE = process.env.TS3_WORLD_STORE ?? join(MAIN_ROOT, 'game-copy', 'harness-worlds');
-const BIN_CONFIGS = ['Default.ini', 'Sims3.ini', 'Sims3Launcher.ini', 'Sims3Performance.ini', 'bridge.conf', 'dxvk.conf', 'imgui.ini', 'ts3native.ini', 'ts3native-vram.ini'];
+const BIN_CONFIGS = ['Default.ini', 'Sims3.ini', 'Sims3Launcher.ini', 'Sims3Performance.ini', 'bridge.conf', '.trex/bridge.conf', 'dxvk.conf', 'imgui.ini', 'ts3native.ini', 'ts3native-vram.ini'];
 // [label = path inside the snapshot dir, absolute path]
 export const configFiles = (user = USER, bin = BIN): [string, string][] => [['top/Options.ini', join(user, 'Options.ini')],
   ['Apex Radiance/ApexRadiance.toml', join(user, 'Apex Radiance', 'ApexRadiance.toml')], ['S3SS/S3SS.toml', join(user, 'S3SS', 'S3SS.toml')],
@@ -128,6 +135,26 @@ export function restore(dir = RECORD_DIR, stores = { saves: SAVE_STORE, worlds: 
   return { line, problems, diffs };
 }
 
+// Bin state player-rewind (docs/270 §41): the player Bin's own Apex 4.3.6 bridge pair already has rewind mode (bridge patch 0015,
+// native/remix-bridge equal to our fork's), so the state is only `rewindMode = True` in both bridge.conf copies. Set by queue.ts
+// after the player record (the record holds both confs), put back by restore() like every config: queue end, exit handler,
+// chain.ts after each queue, the next queue start after a kill.
+export const REWIND_CONFS = ['bridge.conf', '.trex/bridge.conf'];
+export const rewindPairWhy = (bin = BIN) => ['d3d9.dll', '.trex/NvRemixBridge.exe'].map(f => !existsSync(join(bin, f)) ? `no Bin ${f}` : readFileSync(join(bin, f)).includes('Bridge_Rewind') ? '' : `Bin ${f} has no rewind mode`).filter(Boolean).join(', ');
+export function playerRewindOn(dir = RECORD_DIR): string {
+  if (!pending(dir)) throw new Error('no player record (the guard records the Bin confs first)');
+  const r = load(dir), why = rewindPairWhy(r.bin);
+  if (why) throw new Error(why);
+  const miss = REWIND_CONFS.filter(c => !r.configs[`Bin/${c}`]);
+  if (miss.length) throw new Error(`the player record has no ${miss.map(c => `Bin/${c}`).join(', ')}, so it could not be put back (a guard of an older chain.ts?)`);
+  for (const c of REWIND_CONFS) {
+    const p = join(r.bin, c);
+    if (!REWIND_ON.test(readFileSync(p, 'utf8'))) appendFileSync(p, '\r\nrewindMode = True\r\n');
+    if (!REWIND_ON.test(readFileSync(p, 'utf8'))) throw new Error(`Bin ${c}: rewindMode = True not read back`);
+  }
+  return 'Bin state player-rewind: rewindMode = True in Bin\\bridge.conf and Bin\\.trex\\bridge.conf (the player\'s bridge pair; both put back at the queue end)';
+}
+
 // his folder vs the 12-05 snapshot: config bytes + mods-manifest.tsv (size<TAB>date<TAB>./rel); '' lines = equal
 export function check(base = BASELINE_DIR, user = USER, bin = BIN): string[] {
   if (!existsSync(base)) return [`no baseline snapshot at ${base}`];
@@ -146,6 +173,40 @@ export function check(base = BASELINE_DIR, user = USER, bin = BIN): string[] {
     for (const rel of have.keys()) if (!want.has(rel)) out.push(`Mods/${rel} not in the snapshot manifest`);
   }
   return out;
+}
+const running = (): string => { // TS3W.exe or a queue.ts process, '' when none
+  try {
+    const out = process.platform === 'win32'
+      ? execFileSync('powershell', ['-NoProfile', '-Command', "Get-CimInstance Win32_Process | Where-Object { $_.Name -eq 'TS3W.exe' -or ($_.Name -eq 'node.exe' -and $_.CommandLine -match 'queue\\.ts') } | ForEach-Object { $_.Name }"], { timeout: 30000, windowsHide: true }).toString()
+      : execFileSync('ps', ['-eo', 'args'], { timeout: 30000, windowsHide: true }).toString().split('\n').filter(l => /TS3W\.exe|queue\.ts/.test(l)).join('\n');
+    return out.trim();
+  } catch (e) { return `process list failed: ${String(e).split('\n')[0]}`; }
+};
+const stamp = (d = new Date()) => { const p = (n: number) => String(n).padStart(2, '0'); return `${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}`; };
+// start record -> new snapshot; the old snapshot files move to _prev-<stamp>/ first. Returns a log line.
+export function accept(fromRecord: string | undefined, base = BASELINE_DIR, o: { user?: string; bin?: string; busy?: string; now?: Date; recordDir?: string } = {}): string {
+  if (!fromRecord) {
+    const b = o.busy ?? running();
+    if (b || pending(o.recordDir ?? RECORD_DIR)) throw new Error(`accept needs --from-record <finished record dir> while a queue or the game runs or a record is pending (${b ? b.replace(/\s+/g, ' ') : 'record pending'})`);
+    // idle, no record: take a fresh one now, accept from it, drop it
+    const tmp = mkdtempSync(join(tmpdir(), 'ts3-player-accept-'));
+    try { record(join(tmp, 'rec'), o.user ?? USER, o.bin ?? BIN); return accept(join(tmp, 'rec'), base, o); } finally { rmSync(tmp, { recursive: true, force: true }); }
+  }
+  const dir = fromRecord;
+  if (!existsSync(mf(dir))) throw new Error(`no start record at ${dir}`);
+  const r = load(dir), mods = join(o.user ?? r.user, 'Mods'), rows: string[] = [];
+  for (const [rel, v] of Object.entries(r.mods)) {
+    const m = /^size (\d+) mtime (\d+)/.exec(v), live = join(mods, rel);
+    if (m) { rows.push(`${m[1]}\t${new Date(Number(m[2])).toISOString().slice(0, 10)}\t./${rel}`); continue; }
+    if (!existsSync(live) || `sha ${sha(live)}` !== v) throw new Error(`Mods/${rel} no longer equals the record: nothing accepted`);
+    rows.push(`${statSync(live).size}\t${statSync(live).mtime.toISOString().slice(0, 10)}\t./${rel}`);
+  }
+  const labels = Object.entries(r.configs).filter(([, h]) => h).map(([l]) => l), prev = join(base, `_prev-${stamp(o.now)}`);
+  mkdirSync(prev, { recursive: true });
+  for (const l of [...labels, 'mods-manifest.tsv']) if (existsSync(join(base, l))) { mkdirSync(dirname(join(prev, l)), { recursive: true }); renameSync(join(base, l), join(prev, l)); }
+  for (const l of labels) { mkdirSync(dirname(join(base, l)), { recursive: true }); copyFileSync(join(dir, 'configs', l), join(base, l)); }
+  writeFileSync(join(base, 'mods-manifest.tsv'), rows.sort().join('\n') + '\n');
+  return `accepted ${labels.length} config files + ${rows.length} Mods files as the baseline in ${base}; old ones in ${prev}`;
 }
 // around one queue (chain.ts for every queue it runs, whatever the worktree's queue.ts; queue.ts when started by hand):
 // a killed run's record back first (throws when that fails), check line, record, stage what the queue file or its repros name
@@ -215,6 +276,38 @@ function selfCheck() {
     writeFileSync(join(base, 'mods-manifest.tsv'), `2\t2026-12-05\t./Packages/his.package\n5\t2026-12-05\t./Packages/gone.package\n`);
     const c = check(base, user, bin);
     assert.ok(c.includes('Bin/dxvk.conf differs from the snapshot') && c.includes('Mods/Packages/gone.package missing') && c.includes('Mods/Packages/ts3agent.package not in the snapshot manifest') && !c.some(x => /Options|his\.package/.test(x)), c.join('; '));
+    // Bin state player-rewind: both confs get rewindMode = True after the record, restore() puts the player's bytes back
+    const b2 = join(d, 'bin2'), r2 = join(d, 'rec2'), conf = 'client.targetProcess = TS3W.exe\r\n# rewindMode = True\r\n';
+    put(join(b2, 'bridge.conf'), conf); put(join(b2, 'd3d9.dll'), 'MZ..Bridge_Rewind..'); put(join(b2, '.trex', 'NvRemixBridge.exe'), 'MZ..Bridge_Rewind..');
+    assert.throws(() => playerRewindOn(r2), /no player record/);
+    record(r2, user, b2);
+    assert.throws(() => playerRewindOn(r2), /no Bin\/\.trex\/bridge\.conf/, 'a conf the record lacks is never changed');
+    restore(r2, { saves: ss, worlds: ws }); put(join(b2, '.trex', 'bridge.conf'), conf); put(join(b2, 'd3d9.dll'), 'MZ stock');
+    record(r2, user, b2);
+    assert.throws(() => playerRewindOn(r2), /Bin d3d9\.dll has no rewind mode/);
+    put(join(b2, 'd3d9.dll'), 'MZ..Bridge_Rewind..');
+    assert.match(playerRewindOn(r2), /^Bin state player-rewind/);
+    assert.ok(REWIND_CONFS.every(c => REWIND_ON.test(readFileSync(join(b2, c), 'utf8'))), 'both confs on');
+    assert.match(playerRewindOn(r2), /player-rewind/, 'twice: no second line');
+    assert.equal(readFileSync(join(b2, 'bridge.conf'), 'utf8').match(/^rewindMode/gm)!.length, 1);
+    const rr = restore(r2, { saves: ss, worlds: ws });
+    assert.match(rr.line, /2 config file\(s\) put back \(Bin\/bridge\.conf, Bin\/\.trex\/bridge\.conf\)/);
+    assert.ok(REWIND_CONFS.every(c => readFileSync(join(b2, c), 'utf8') === conf), 'player confs back byte for byte');
+    // accept: record -> snapshot, old files kept in _prev-*, drift gone; busy refused without --from-record; a Mods file that moved refuses
+    const ar = join(d, 'accrec'); rmSync(base, { recursive: true });
+    put(join(base, 'top', 'Options.ini'), 'old'); put(join(base, 'mods-manifest.tsv'), '1\t2026-01-01\t./old.package\n');
+    put(join(user, 'Mods', 'Packages', 'ts3agent.package'), 'agent'); put(join(user, 'Options.ini'), 'fullscreen = 0');
+    record(ar, user, bin); assert.throws(() => accept(undefined, base, { user, busy: 'TS3W.exe' }), /--from-record/);
+    assert.match(accept(ar, base, { user, now: new Date(2026, 11, 7, 6, 45) }), /accepted 3 config files \+ 2 Mods files .*_prev-20261207-0645/);
+    assert.equal(readFileSync(join(base, 'top', 'Options.ini'), 'utf8'), 'fullscreen = 0'); assert.equal(readFileSync(join(base, '_prev-20261207-0645', 'top', 'Options.ini'), 'utf8'), 'old');
+    assert.ok(existsSync(join(base, '_prev-20261207-0645', 'mods-manifest.tsv')));
+    rmSync(join(user, 'Mods', 'Packages', 'cc-synth'), { recursive: true }); // check() has no MODS_SKIP
+    assert.deepEqual(check(base, user, bin), [], 'check equals after accept');
+    // idle accept without a record: fresh temp record, snapshot updated, temp dir gone, no record left behind
+    put(join(user, 'Options.ini'), 'fullscreen = 2'); const tb = readdirSync(tmpdir()).filter(n => n.startsWith('ts3-player-accept-')).length;
+    assert.match(accept(undefined, base, { user, bin, busy: "", recordDir: join(d, "none"), now: new Date(2026, 11, 7, 6, 46) }), /accepted 3 config files .*_prev-20261207-0646/);
+    assert.equal(readFileSync(join(base, 'top', 'Options.ini'), 'utf8'), 'fullscreen = 2'); assert.equal(readdirSync(tmpdir()).filter(n => n.startsWith('ts3-player-accept-')).length, tb, 'temp record removed');
+    put(join(user, 'Mods', 'Packages', 'his.package'), 'changed'); assert.throws(() => accept(ar, base, { user }), /no longer equals the record/);
     console.log('player-baseline self-check: OK');
   } finally { rmSync(d, { recursive: true, force: true }); }
 }
@@ -225,5 +318,6 @@ if (import.meta.main) {
   else if (cmd === 'check') { const c = check(); console.log(checkLine()); for (const l of c) console.log(`  ${l}`); process.exit(c.length ? 1 : 0); }
   else if (cmd === 'status') console.log(pending() ? `player record pending: ${mf(RECORD_DIR)} (a queue runs, or one was killed: restore with the game closed)` : 'no player record pending');
   else if (cmd === 'restore') { if (!pending()) { console.log('no player record pending'); process.exit(0); } const r = restore(); console.log(r.line); process.exit(r.problems.length ? 1 : 0); }
-  else { console.error('usage: node tools/harness/player-baseline.ts check | status | restore | --self-check'); process.exit(2); }
+  else if (cmd === 'accept') { const i = process.argv.indexOf('--from-record'); try { console.log(accept(i > 0 ? process.argv[i + 1] : undefined)); } catch (e: any) { console.error(e.message); process.exit(1); } }
+  else { console.error('usage: node tools/harness/player-baseline.ts check | status | restore | accept [--from-record <dir>] | --self-check'); process.exit(2); }
 }

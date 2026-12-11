@@ -2,6 +2,59 @@
 
 Player-facing changes per release. Each `## vX.Y.Z` section becomes the GitHub release notes for that tag (`.github/workflows/build.yml`).
 
+## v0.3.4 (2026-12-11, contributor release)
+
+A contributor release on top of v0.3.3. It adds the contributor fixes that have in-game proof (a check that shows the bug with the switch off and gone with it on, or a natural run where the fix fired), and they ship on. A second group has an in-game check or an offline test of its decision logic (a self-test that catches changes to the rule) and ships on too. Contributor fixes with neither are not in this release. The lot clouding work is in the code but every part of it stays off (`[Clouded] Born=0`, all `kClouded*` tunables false). There is no new overall speed number in this release: no new timing run was made for it, so the v0.3.1 table in the README stands.
+
+### Download
+
+- `ts3native-v0.3.4.zip` (Steam 1.67): `ts3native.asi` and `ts3native.ini`; replace both. The log shows `ts3native 0.36.338-rc1211b`.
+- `ts3native-ea169-v0.3.4.zip` (EA app 1.69.47): `ts3native.asi`, `ts3native.ini` and an EA `ts3fixes.package`; replace all three.
+- `ts3fixes.package`: replace the v0.3.3 file.
+- Same setup as before (Apex Radiance with its RTX Remix bridge recommended), and nothing of ours is written into your save.
+
+### New, on by default (by Dalexlol)
+
+- **Playpen, voodoo doll and sauna (PR #583).** After a reset, a toddler no longer cancels everything it queues and the next adult no longer stands at the playpen for good; cancelling a voodoo bind on a sleeping Sim ends the wait; a visibly pregnant Sim is no longer offered sauna WooHoo. EA bug fixes, for every Sim. (`kPlaypenFlags`, `kVoodooBindWait`, `kSaunaWooHooPreg`)
+- **Idle watchdog by the ocean (PR #584).** The idle watchdog no longer route-checks a Sim in the game's own ocean play loop, so it does not reset Sims who are only playing in the ocean. (`kStuckWatchdogOcean`)
+- **No Sims built for lots you cannot see (PR #496).** The game's background crowd filler places its pool Sims only on lots you can see. (`kFakeMetaSeen`)
+- **NRaas Overwatch and NPCs at home (PR #860).** With NRaas Overwatch installed, NPCs standing idle at their own home are no longer destroyed and re-made every night. Your household is never skipped. (`kOwIdleHome`)
+- **No more "Collection was modified" in the line switch (PR #897).** A race in our own line-switch search is fixed.
+- **Lots without a front door (PR #1005).** The game remembers that a community lot has no front door instead of searching it again on every visit. Your household lot is left to the game. (`kFrontDoorNull`)
+- **Basements.** Sprinklers on a basement level water, put out fires and wet the soil like on the ground floor (PR #1001, `kSprinklerBasement`); the game no longer picks random spots only on floors 0 and up, so Sims and objects can use a basement room (PR #1002, `kRandPosBasement`).
+- **Stairs and ladders (PR #963).** An NPC walking to the start of a stair, spiral stair or ladder lane no longer stops and restarts for every Sim in the way (`kStairStop`). Your household Sims keep the game's own behavior.
+- **Kitchen chores and fires (PRs #990, #992).** An NPC whose fridge, counter, stove or dishwasher spot is blocked now finishes the chore instead of waiting for good (`kReachUse2`); a room on fire whose every put-out spot is covered by furniture gets put out (`kFireClip`). Your household Sims are never moved.
+- **Celebrity fans (PR #1020).** Fans of a celebrity no longer stay stuck waiting to react, the autograph ask tests the right Sim, and the impress meter is skipped for a celebrity out of the social (`kCelebWaitReact`, `kAutographFan`, `kCelebImpress`). NPC pairs only.
+- **Waits that cannot end (PRs #913, #903).** An NPC standing and waiting with nowhere to go ends the wait as the timeout would (`kStandWaitNoDest`); our fixes now also work when a mod such as NRaas Woohooer replaces an interaction with its own subclass (`kModSubclass`).
+- **Less work at world exit and load (PRs #982, #1006).** Our repeating alarms are removed when you leave the world (`kAlarmQuitRemove`); the module hash that the shadow check runs at load goes to a worker thread (`kImageShaAsync`, in `ts3native`).
+- **Contributor fixes we fixed before shipping.** The fixes below were reviewed line by line, each review finding was fixed by us (household and unknown-scope gates, leaks at world quit, missing error guards), and each has an offline test of its decision logic that catches changed rules (mutant checks). Their household variants stay off.
+- **Placement searches (PRs #901, #908, #911).** NPC placement searches stop at 12 m instead of scanning the whole lot when nothing is near (`kSafeSpotRadiusOn`); fishing spots on a shoreline are remembered for NPCs (`kShoreMemo`); the find-a-spot family keeps EA's filters but searches the right room, remembers failures and tries a sane lot-wide search before giving up (`kFglnMemo`, `kFglnAdjRoom`, `kFglnSaneAny`, `kFglSocialMid`, `kFglRopFloor`). Your household Sims get the game's own search.
+- **Create a Style (PR #857).** Category switches and finished colour picks are applied at once instead of over many frames (`kCastQuick`, `kCastColorNow`).
+- **Objects left "in use" (PR #918).** Seats, beds, tables and tiles that an NPC stopped using without releasing them are freed (`kInUseSweep`, `kSitEatChair`, `kNapSeat`, `kTileGuard`); a tile any interaction of its owner still holds is kept.
+- **Waits that never end (PRs #923, #914, #927, #784).** the route planner no longer sends a toddler up a spiral stair or a Sim through a secret bookcase it cannot open (`kPortalAsk`), and a wait by a box stall ends after a cap or when the horse is gone (`kBoxStallWait`); a held elevator with NPC riders launches once nobody can still board, and an NPC turned away from a locked private bathroom walks to a free one (`kElevHold`, `kBathTwin`); toddler playpen and walker waits, and the flag waits of toy ovens, baby baskets, ping pong, shower WooHoo, tattoos and DJ booths, end when the Sim that set them stopped (`kPenWait`, `kFlagWait`); an NPC at the head of a line whose action ended leaves the line (`kLineStale`).
+- **Careers and shows (PRs #929, #934).** A show stage cut short by a reset, a script error or a cancel is given back, and an NPC performer whose gig never started gets its autonomy back (`kShowStageRelease`, `kNpcShowAutonomy`); the end of a pager call-out no longer cancels what an NPC is doing elsewhere, a left job's skipping-work alarm is dropped, and a medical lot alarm with no Sim no longer throws (`kBeeperEnd`, `kSkipWorkStale`, `kMedAlarmNull`).
+- **Stairs and ladders (PRs #939, #955, #957).** A replan request near a ladder or spiral stair is kept for after the climb (`kLadderKeep`, `kSpiralKeep`); chained flights are walked one into the next (`kStairChain`); objects by a stair landing, stairs with every lane end blocked and stairs that are gone mid-walk no longer fail or freeze the route (`kStairAdj`, `kStairObjPass`, `kStairReset`). Household Sims keep the game's own stairs.
+- **EA bugs found by sibling sweeps (PRs #916, #944, #941).** A TV disc listener is no longer replaced without removing the old one, a deep fryer no longer handles another fryer's fritter, a weather stone whose weather can no longer start rests at midnight, and the massage table fertility buff is tracked per Sim (`kTvDiscListen`, `kFryerTarget`, `kWeatherStoneStuck`, `kFertilityBuff`; the first and last stand down while the fix we already ship covers them); all-in-one bathroom and sonic shower lines can switch to a free twin (`kLineSwitchAio`); a reset at an ancient portal, a water jump or a fire watch no longer leaves the Sim on a stale list (`kPortalBeamGone`, `kWaterJumpGone`, `kWatchFireFail`); a Whack-a-Supernatural watcher and a queued cavaletti jump no longer end in a script error (`kWhackWatchNull`, `kHorseJumpLoop`).
+- **NPC population (PRs #925, #1026).** Door greetings that changed nothing are not sent again, and a failed NPC instantiation, a throwing service or a missing service robot no longer stops the services task (`kDoorBumpDedup`, `kInstNullGuard`, `kServicesLoopGuard`, `kServiceRobotNull`, `kSendHomeNull`); a townie or service worker you can see walks off before fading out (`kVhomeFadeWalk`, `kServiceFadeWalk`).
+
+### Still off
+
+- The household variants of the new fixes, `kAutQueueHh` (household-first autonomy queue, PR #935), the other hourly-sweep switches of PR #982 and `kSprinklerSnowShelter` (PR #1002) stay off.
+- Of the fixed-by-us group: `fglcensus`, `npcpopcensus`, `taxiwarm` / `servicewarm` (PR #908), the other cuts of PR #901, `routefailflagfix` and `autonomyfailcooldownimm` (PR #979), the situation watch of PR #917 (`wwagonexit`, `burglarreact`, `copbreakleave`, `timetravelleave`), `errfirstlog` (PR #941) and the sibling fixes of PRs #945, #946, #947 and #949 stay off.
+- `kLotEntryPet` and `kHorseLotEntry` (PR #583) fired in a natural run but have no off/on check yet; the household variants (`*hh`) of every fix stay off.
+
+### Known issues
+
+- Everything listed under v0.3.3's known issues still applies.
+
+### Tested
+
+Steam 1.67 with Apex Radiance and its RTX Remix bridge, on the exact files above (set `rc-v034-1211c`): the release smoke on Bridgeport (passed, 7.5 minutes), the travel checks with S3SS and with three trips in a row, the dance floor guard and the three stair checks, 7 of 7 passed; the release checks before that (save matrix, bar service, unseen boats and houseboats, book carry, outfit wait) passed. EA app 1.69.47 (laptop run, set `earc-v034-1211c`): the parity smoke, the dance floor guard and the three stair checks, 5 of 5 passed. Four Steam checks and the EA smoke also check that no user folder path is written to our log. The results are listed in `docs/release-notes/v0.3.4.md`. We do not publish new speed numbers for this release.
+
+### Thanks
+
+- Thank you, Dalexlol (alexvixell35-stack), for every fix in this release, each checked in game or by an offline test.
+
 ## v0.3.3 (2026-12-03, stable release)
 
 A stable release on top of v0.3.2: all eight parts of the script compiler are now on, the script stack is 128 frames deep instead of a smaller limit, the unseen bar service works again, many more fixes for Sims you do not control (by Dalexlol), and the EA app 1.69.47 gets the same crash guards and diagnostics as Steam. Sims you play keep the game's own behavior. There is no new overall speed number in this release: no new timing run was made for it, so the v0.3.1 table in the README stands. Everything from v0.3.0 to v0.3.2 stays.

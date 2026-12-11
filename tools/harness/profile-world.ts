@@ -79,7 +79,7 @@ import { classify } from './shadow-compare-report.ts';
 import { lastLockWaitLineInFile } from './lock-wait-line.ts';
 import { parseArgs } from 'node:util';
 import { loadWorldLive } from './live-wait.ts';
-import { checkRequire, checkRequireDelta, mustMatchFail, nativeWindowStep, numericFields, parseRequire, stepTally } from './fixes-require.ts';
+import { checkRequire, checkRequireDelta, missingAtStart, mustMatchFail, nativeWindowStep, numericFields, parseRequire, stepTally } from './fixes-require.ts';
 import { checkHitchTasks, parseHitchTasks } from './hitch-tasks.ts';
 import { checkTag, parseRule } from './frame-lead.ts';
 import { HOLLOW, isSetup, runLoop, runSteps, stopLine, untilUnlocked, withRule } from './repro-loop.ts';
@@ -303,6 +303,8 @@ const clockGuard = (async () => {
   }
 })();
 const fixes0 = fixesRequire ? (await ag('patches').catch(() => null))?.result ?? null : null; // fixesRequire judges the change since here (fixes-require.ts)
+const unexported = fixesRequire ? missingAtStart(fixesRequire, fixes0) : [];
+if (unexported.length) { console.log(`${stamp()} FAIL: fixes counters: ${unexported.join(', ')} missing at start (not in the agent's patches answer): the end check cannot pass`); await restoreFixes(); process.exit(1); }
 const boats0 = (await ag('houseboats')).result ?? []; // empty outside Isla Paradiso
 if (values.taskstall) console.log(`${stamp()} taskstall: ${JSON.stringify(await get(`taskstall?start=1&ms=${Number(values.taskstall)}`))}`);
 // --routelock-diag (docs/367 §1e): the probe's routing-lock hold / wait per thread (sim vs route worker) for the whole window, <tag>-routelock.json

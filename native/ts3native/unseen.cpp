@@ -403,6 +403,7 @@ static bool g_utOn;
 static bool g_utNeedViewers = true;
 static bool g_aaOn;  // [UnseenAnim] installed (unseenanim.cpp): it reads the household table below too
 static bool g_utbOn;  // [UnseenTable] installed (unseentable.cpp): same
+static u8 ClReadyMsg();  // clouded.cpp: viewer-channel code 38 (CloudedNative registered)
 static u8 UtbReadyMsg(DWORD code);  // unseentable.cpp: viewer-channel codes 25 (ICs ready) / 26 (Check on)
 static float g_utNearM = 15.0f, g_utPortalM = 3.0f;  // 15 m = [0xF9A62C], the avoidance near-goal default
 static const float UT_VIEWER_M = 80.0f;                // ts3fixes kShortcutMinDistance
@@ -422,6 +423,7 @@ static u8 UtViewerMsg(DWORD lo, DWORD hi) {
     Ts3nCounters& k = ts3native_counters;
     const DWORD code = (hi >> 16) & 0xFF;
     if (code == 25 || code == 26) return UtbReadyMsg(code);
+    if (code == 38) return ClReadyMsg();  // docs/370 P2: ts3fixes cloudedborn may call CloudedNative
     if (code == 27 || code == 28) return UbAutMsg(code, lo);
     if (code >= 29 && code <= 37) return NsLotMsg(code, lo);  // docs/329: the lot table (nonsim.cpp)  // docs/322: the autonomy search's actor (unseenband.cpp)  // docs/227 §6 [UnseenTable]: ts3fixes may call UnseenTableNative (unseentable.cpp)
     // the viewer table also feeds [AutShadow] TierMs, [UnseenAnim], [UnseenTable]; [UnseenAnim] reads the held table too (docs/249: refused

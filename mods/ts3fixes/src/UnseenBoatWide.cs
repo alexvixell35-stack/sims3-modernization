@@ -39,7 +39,7 @@ namespace Ts3Fixes
                 SimDescription d = sim.SimDescription;
                 if (d == null || d.IsPet || !sim.IsHuman || UfHeld(sim) || !d.ChildOrAbove) return "Sim " + UfPreSimWhy(sim, false);
                 Sims3.Gameplay.Interactions.InteractionInstance cur = sim.CurrentInteraction;
-                if (cur == null || cur is Sims3.Gameplay.Socializing.SocialInteraction || UfPreCore.Denied(cur.GetType().FullName)) return "Sim " + UfPreSimWhy(sim, false);
+                if (cur == null || cur is Sims3.Gameplay.Socializing.SocialInteraction || DeniedOrSub(cur.GetType(), UfPreCore.Denied)) return "Sim " + UfPreSimWhy(sim, false);
                 List<Sim> members = new List<Sim>();
                 Sims3.Gameplay.Situations.GroupingSituation g = sim.GetSituationOfType<Sims3.Gameplay.Situations.GroupingSituation>();
                 if (g != null)

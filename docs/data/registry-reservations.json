@@ -11188,6 +11188,15 @@
       "at": "2026-12-02T16:00:00.000Z"
     },
     {
+      "id": "fixes-5230",
+      "kind": "fixes",
+      "from": 5230,
+      "to": 5235,
+      "by": "recloud-1204",
+      "what": "cloudedrecloud (CloudedRecloud.cs, docs/370 §36): re-clouds, page-ins ok, page-ins differ, refused, page files written, page rows paged in; reserved by hand under kCounterSlots 5320 (registry tool range 2006-2011 clashed with ageupswap/outfitwaitpoll, released)",
+      "at": "2026-12-05T00:00:00.000Z"
+    },
+    {
       "id": "doc-365",
       "kind": "doc",
       "from": 365,
@@ -11683,15 +11692,6 @@
       "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization"
     },
     {
-      "id": "fixes-5230",
-      "kind": "fixes",
-      "from": 5230,
-      "to": 5235,
-      "by": "recloud-1204",
-      "what": "cloudedrecloud (CloudedRecloud.cs, docs/370 §21): re-clouds, page-ins ok, page-ins differ, refused, page files written, page rows paged in; reserved by hand under kCounterSlots 5320 (registry tool range 2006-2011 clashed with ageupswap/outfitwaitpoll, released)",
-      "at": "2026-12-05T00:00:00.000Z"
-    },
-    {
       "id": "doc-374",
       "kind": "doc",
       "from": 374,
@@ -11810,6 +11810,264 @@
       "what": "rc1k re-cloud seed off-by-one",
       "at": "2026-12-05T08:40:43.805Z",
       "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization\\.claude\\worktrees\\lane-b-recloud-1205"
+    },
+    {
+      "id": "fixes-6000",
+      "kind": "fixes",
+      "from": 6000,
+      "to": 6002,
+      "by": "lane-b3-houseboat-1205",
+      "what": "houseboat unit re-cloud: unit outs, unit refused, hull rebinds (docs/370 §77.2)",
+      "at": "2026-12-05T08:57:59.616Z",
+      "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization"
+    },
+    {
+      "id": "ledger-675",
+      "kind": "ledger",
+      "from": 675,
+      "to": 675,
+      "by": "lane-b3-houseboat-1205",
+      "what": "houseboat hull Dispose deletes its lot; DeleteHouseboatLot(0) no-op (docs/370 §77.2)",
+      "at": "2026-12-05T09:09:01.052Z",
+      "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization"
+    },
+    {
+      "id": "ledger-676",
+      "kind": "ledger",
+      "from": 676,
+      "to": 676,
+      "by": "rewind-player-1205",
+      "what": "rewind-player-baseline-1205",
+      "at": "2026-12-05T09:42:21.312Z",
+      "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization\\.claude\\worktrees\\rewind-player-1205"
+    },
+    {
+      "id": "ledger-677",
+      "kind": "ledger",
+      "from": 677,
+      "to": 677,
+      "by": "clouded-sweep-rewind-1205",
+      "what": "clouded sweep rewind isolation (docs/370 §77.2)",
+      "at": "2026-12-05T10:22:48.263Z",
+      "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization"
+    },
+    {
+      "id": "doc-377",
+      "kind": "doc",
+      "from": 377,
+      "to": 377,
+      "by": "propagate-1205",
+      "what": "propagate.ts fix propagation",
+      "at": "2026-12-05T10:55:09.197Z",
+      "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization\\.claude\\worktrees\\propagate-1205"
+    },
+    {
+      "id": "fixes-6003",
+      "kind": "fixes",
+      "from": 6003,
+      "to": 6012,
+      "by": "clouded-integ-1205c",
+      "what": "cloudedborn (CloudedBorn.cs, docs/370 P2 + §13): moved off 1952-1961 (clashed with the unpause-watchdog-1202 reservation 1952-1965)",
+      "at": "2026-12-05T11:01:00.564Z",
+      "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization\\.claude\\worktrees\\clouded-integ-1205c"
+    },
+    {
+      "id": "ledger-678",
+      "kind": "ledger",
+      "from": 678,
+      "to": 678,
+      "by": "clouded-integ-1205c3",
+      "what": "recloud route check 376 11.9",
+      "at": "2026-12-05T14:16:07.763Z",
+      "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization"
+    },
+    {
+      "id": "ledger-679",
+      "kind": "ledger",
+      "from": 679,
+      "to": 679,
+      "by": "feature/rewind-world-groups-1206",
+      "what": "rewind menu-prefix groups (docs/270 §42): rewind to game 1 then reload; skip files restored by copy",
+      "at": "2026-12-05T22:25:24.407Z",
+      "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization"
+    },
+    {
+      "id": "ledger-680",
+      "kind": "ledger",
+      "from": 680,
+      "to": 680,
+      "by": "feature/rewind-s1s2-1206",
+      "what": "rewind S1/S2/S2b snapshot levels (docs/270 §43)",
+      "at": "2026-12-05T22:54:36.988Z",
+      "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization\\.claude\\worktrees\\rewind-s1s2-1206"
+    },
+    {
+      "id": "doc-378",
+      "kind": "doc",
+      "from": 378,
+      "to": 378,
+      "by": "triage-diff-1206",
+      "what": "triage-diff no-AI FAIL triage",
+      "at": "2026-12-05T22:55:02.281Z",
+      "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization\\.claude\\worktrees\\triage-diff-1206"
+    },
+    {
+      "id": "doc-379",
+      "kind": "doc",
+      "from": 379,
+      "to": 379,
+      "by": "docs/mod-scripts-dialog-1206",
+      "what": "mod scripts found dialog",
+      "at": "2026-12-05T23:35:21.431Z",
+      "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization"
+    },
+    {
+      "id": "ledger-681",
+      "kind": "ledger",
+      "from": 681,
+      "to": 681,
+      "by": "docs/mod-scripts-dialog-1206",
+      "what": "mod scripts found dialog",
+      "at": "2026-12-05T23:35:21.721Z",
+      "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization"
+    },
+    {
+      "id": "ledger-682",
+      "kind": "ledger",
+      "from": 682,
+      "to": 682,
+      "by": "bugfix/rewind-load-after-snap-1206",
+      "what": "rewind pins block a world load after the snapshot (docs/270 §43)",
+      "at": "2026-12-05T23:44:34.262Z",
+      "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization"
+    },
+    {
+      "id": "doc-380",
+      "kind": "doc",
+      "from": 380,
+      "to": 380,
+      "by": "spawner-sweep-1206",
+      "what": "EA spawner sweep: every random/timed object spawn after world load, per-spawner clouding proposal",
+      "at": "2026-12-06T03:25:11.319Z",
+      "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization\\.claude\\worktrees\\spawner-sweep-1206"
+    },
+    {
+      "id": "ledger-683",
+      "kind": "ledger",
+      "from": 683,
+      "to": 683,
+      "by": "spawner-sweep-1206",
+      "what": "spawner sweep inferred claims (docs spawner sweep)",
+      "at": "2026-12-06T03:25:11.630Z",
+      "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization\\.claude\\worktrees\\spawner-sweep-1206"
+    },
+    {
+      "id": "fixes-6013",
+      "kind": "fixes",
+      "from": 6013,
+      "to": 6018,
+      "by": "spawner-handling-1206",
+      "what": "clouded spawner handling docs/380 S5 S6 S9 S21 S24: ceCaught meteorRepick wfSkipped wfPlaced stockRuled partyPaged",
+      "at": "2026-12-06T03:43:40.534Z",
+      "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization\\.claude\\worktrees\\spawner-handling-1206"
+    },
+    {
+      "id": "ledger-684",
+      "kind": "ledger",
+      "from": 684,
+      "to": 684,
+      "by": "spawner-handling-1206",
+      "what": "spawner-handling-1206 S5 order + S21 consignment",
+      "at": "2026-12-06T03:53:50.068Z",
+      "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization\\.claude\\worktrees\\spawner-handling-1206"
+    },
+    {
+      "id": "fixes-6019",
+      "kind": "fixes",
+      "from": 6019,
+      "to": 6019,
+      "by": "feature/clouded-imposter-veto-1206",
+      "what": "seasonimposter: RegenImposter skipped on a clouded / born-paged lot (docs/382)",
+      "at": "2026-12-06T14:32:54.447Z",
+      "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization"
+    },
+    {
+      "id": "ledger-688",
+      "kind": "ledger",
+      "from": 688,
+      "to": 688,
+      "by": "feature/clouded-imposter-veto-1206",
+      "what": "clouded lot visuals: EA imposters, imposter veto (docs/382)",
+      "at": "2026-12-06T14:43:12.213Z",
+      "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization"
+    },
+    {
+      "id": "ledger-690",
+      "kind": "ledger",
+      "from": 690,
+      "to": 690,
+      "by": "agent",
+      "what": "bp-tree-drop-re-1207",
+      "at": "2026-12-06T21:09:52.871Z",
+      "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization\\.claude\\worktrees\\docs\\bp-tree-drop-re-1207"
+    },
+    {
+      "id": "ledger-691",
+      "kind": "ledger",
+      "from": 691,
+      "to": 691,
+      "by": "bp-tree-drop-diag-1207",
+      "what": "bp tree drop diag (docs/370 s104)",
+      "at": "2026-12-06T21:29:27.527Z",
+      "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization\\.claude\\worktrees\\bp-tree-drop-diag-1207"
+    },
+    {
+      "id": "fixes-6020",
+      "kind": "fixes",
+      "from": 6020,
+      "to": 6022,
+      "by": "clouded-spawn-gate-1207",
+      "what": "kCloudedSpawnGate: spawns cleared before mark, creates blocked on clouded lots, errors",
+      "at": "2026-12-06T22:19:45.414Z",
+      "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization"
+    },
+    {
+      "id": "ledger-692",
+      "kind": "ledger",
+      "from": 692,
+      "to": 692,
+      "by": "clouded-spawn-gate-1207",
+      "what": "docs/370 §106 clouded spawn gate",
+      "at": "2026-12-06T22:19:45.706Z",
+      "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization"
+    },
+    {
+      "id": "ledger-693",
+      "kind": "ledger",
+      "from": 693,
+      "to": 693,
+      "by": "bp-tree-native-ids-1207",
+      "what": "bp tree drop native ids roundtrip-native diag (docs/370 s110)",
+      "at": "2026-12-06T23:43:11.221Z",
+      "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization\\.claude\\worktrees\\bp-tree-native-ids-1207"
+    },
+    {
+      "id": "fixes-5490",
+      "kind": "fixes",
+      "from": 5490,
+      "to": 5501,
+      "by": "alexvixell35-stack",
+      "what": "perf/hourly-partnerpull-1205 (docs/909): outfitwaitsavedcache + verify 5490-5493, hourlyspread 5494-5495, partnerpullidle 5496-5497, alarmquitremove 5498-5499 (docs/909 §7), outfitwaitsavedcacheverify 5500-5501 (docs/909 §8, added 2026-12-05); was 6200-6211 by hand, moved 2026-12-06 out of the maintainer block into the 5320-5519 block given on #841",
+      "at": "2026-12-05T04:00:00.000Z"
+    },
+    {
+      "id": "fixes-5470",
+      "kind": "fixes",
+      "from": 5470,
+      "to": 5479,
+      "by": "alexvixell35-stack",
+      "what": "autonomyfailcooldownhh 5470-5473 + routefailflagfix 5474 (AutonomyFailCooldown.cs, RouteFailFlagCore.cs, MopUnreachable.cs; #846 / fix/plan-loops-1204); was 6180-6189 by hand, moved 2026-12-06 out of the maintainer block into the 5320-5519 block given on #841",
+      "at": "2026-12-06T13:00:00.000Z"
     }
   ]
 }
