@@ -166027,7 +166027,8 @@
               "facing": "S"
             },
             "m": {
-              "name": "mirror",
+              "name": "",
+              "prefer": "mirror",
               "class": "MirrorFloorCountry",
               "facing": "S"
             }
@@ -166051,7 +166052,7 @@
           "everyS": 3,
           "maxS": 400
         },
-        "note": "bathroom (tiles z0-z1): floor mirror on tile 1,0 facing S (toward the door), toilet on 2,0 | one real door (map D) between tiles 1,1 and 1,2 | hall z2-z5, house door on the +z wall. A Sim practising a speech at the mirror stands about 0.6 m in front of it, on the door's inner lane end (about 0.7 m from the wall): the soak's holder in the doorway. Tile 0,1 west of it stays free for the clip's side spot."
+        "note": "bathroom (tiles z0-z1): floor mirror on tile 1,0 facing S (toward the door), toilet on 2,0 | one real door (map D) between tiles 1,1 and 1,2 | hall z2-z5, house door on the +z wall. A Sim practising a speech at the mirror stands about 0.6 m in front of it, on the door's inner lane end (about 0.7 m from the wall): the soak's holder in the doorway. Tile 0,1 west of it stays free for the clip's side spot. Mirror legend (lanedeadlock1211c VOID: 'no catalog product mirror of class MirrorFloorCountry'): the class stays MirrorFloorCountry (base game, Sims3GameplayObjects; the soak's holder target, the @type steps and the regexCases name it), but its localized catalogue name has no 'mirror', so name is empty and prefer 'mirror': LayProduct tries the products named mirror first, then every catalogue product (one out-of-world create each, as buy_object type does) until one makes a MirrorFloorCountry."
       },
       {
         "cmd": "set_speed",
