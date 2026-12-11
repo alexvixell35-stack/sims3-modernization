@@ -162,7 +162,7 @@ reads its switches at run time. With both switches off the only cost is one name
 
 ## 8. Checks and held jobs
 
-- `tools/selftest/clipanim` (63 checks, 42 hand mutants, all killed): allow list and never list, route form, policy,
+- `tools/selftest/clipanim` (63 checks, 49 hand mutants of ClipAnimCore and ReachAssistCore, all killed): allow list and never list, route form, policy,
   scope, step order, strict end tests, snap room rule, order rule, end-slot match, grace with `npcclipgrace`.
 - `ClipAnimCheck run|result` in game (rules with controls, counters).
 - Repros (repros.json, UNVERIFIED, never run): `clipanim-boxed` (a toilet whose free slot three stoves box in; arms off,

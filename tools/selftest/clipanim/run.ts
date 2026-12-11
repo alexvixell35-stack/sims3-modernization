@@ -12,11 +12,11 @@ const out = join(ROOT, 'build', 'selftest', 'clipanim');
 mkdirSync(out, { recursive: true });
 const cores = ['ClipAnimCore.cs', 'ReachAssistCore.cs', 'ReachUseCore.cs', 'BlockedUseCore.cs', 'HhSharedCore.cs'];
 
-function build(mutate?: { from: string; to: string }): number {
+function build(mutate?: { from: string; to: string; file?: string }): number {
   const files = [join(import.meta.dirname, 'ClipAnimTest.cs')];
   for (const c of cores) {
     let text = readFileSync(join(SRC, c), 'utf8');
-    if (mutate && c === 'ClipAnimCore.cs') {
+    if (mutate && c === (mutate.file ?? 'ClipAnimCore.cs')) {
       if (!text.includes(mutate.from)) throw new Error(`mutant source not found: ${mutate.from}`);
       text = text.replace(mutate.from, mutate.to);
     }
@@ -30,7 +30,7 @@ function build(mutate?: { from: string; to: string }): number {
 }
 
 let bad = build() === 0 ? 0 : 1;
-const mutants: { from: string; to: string; what: string }[] = [
+const mutants: { from: string; to: string; what: string; file?: string }[] = [
   { from: 'if (ia == null || ia.Length == 0 || targetIsSim) return kNone;', to: 'if (ia == null || ia.Length == 0) return kNone;', what: 'Act: a Sim as target' },
   { from: 'if (HasAny(target, kNeverTargets) || HasAny(ia, kNeverActs)) return kNone;', to: 'if (HasAny(ia, kNeverActs)) return kNone;', what: 'Act: a crib as target' },
   { from: 'if (HasAny(target, kNeverTargets) || HasAny(ia, kNeverActs)) return kNone;', to: 'if (HasAny(target, kNeverTargets)) return kNone;', what: 'Act: an act on a small child' },
@@ -73,6 +73,14 @@ const mutants: { from: string; to: string; what: string }[] = [
   { from: 'if (distToEnd[i] <= kSlotMatch && (best < 0', to: 'if (distToEnd[i] < kSlotMatch && (best < 0', what: 'EndSlot: match edge' },
   { from: '(best < 0 || distToEnd[i] < distToEnd[best])) best = i;', to: '(best < 0)) best = i;', what: 'EndSlot: the first, not the nearest' },
   { from: 'for (int i = 0; i < n; i++)\n                if (distToEnd', to: 'for (int i = 0; i < distToEnd.Length; i++)\n                if (distToEnd', what: 'EndSlot: slots past n' },
+  // the ReachAssist rules this policy rides (ReachAssistCore.cs gained the Strict flag in docs/882)
+  { file: 'ReachAssistCore.cs', from: 'if (graceOk) return kGrace;', to: '', what: 'Step: no walk after the grace' },
+  { file: 'ReachAssistCore.cs', from: 'if (p.ClipWalk && clipOk && clipLen <= kClipMax && !simAtClipEnd) return kClip;', to: 'if (p.ClipWalk && clipOk && clipLen <= kClipMax) return kClip;', what: 'Step: a clip walk that ends on a Sim' },
+  { file: 'ReachAssistCore.cs', from: 'if (nearOk && p.Reach > 0f) return kNear;', to: '', what: 'Step: no near spot' },
+  { file: 'ReachAssistCore.cs', from: 'return snapOk && SnapLimit(p.SnapMax) > 0f ? kSnap : kKeep;', to: 'return kSnap;', what: 'Step: a snap whatever the tests say' },
+  { file: 'ReachAssistCore.cs', from: 'if (blockerIsSim) return false;\n            return resultType == 10 || resultType == 14 || resultType == 15 || resultType == 16;', to: 'return resultType == 10 || resultType == 14 || resultType == 15 || resultType == 16;', what: 'PlanKind: a Sim as blocker' },
+  { file: 'ReachAssistCore.cs', from: 'return resultType == 10 || resultType == 14 || resultType == 15 || resultType == 16;\n        }\n\n        // The step', to: 'return resultType == 10 || resultType == 14 || resultType == 15 || resultType == 16 || resultType == 18;\n        }\n\n        // The step', what: 'PlanKind: a locked portal taken' },
+  { file: 'ReachAssistCore.cs', from: 'return HhSharedCore.Scope(true, human, player, on, on && hhOn); }', to: 'return HhSharedCore.Scope(true, human, player, on, hhOn); }', what: 'Scope: the household switch alone acts' },
 ];
 let killed = 0;
 for (const m of mutants) {
