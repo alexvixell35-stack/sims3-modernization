@@ -104,6 +104,7 @@ const LOCAL_ONLY: Record<string, { why: string; needs?: string }> = {
   'tools/selftest/ownbugs/run.ts': CSC,
   'tools/selftest/perfjobmissedlistener/run.ts': CSC,
   'tools/selftest/paparazzicooldown/run.ts': CSC,
+  'tools/selftest/identityserial/run.ts': CSC,
   'tools/selftest/celebrityfans/run.ts': CSC,
   'tools/selftest/picnicexit/run.ts': CSC,
   'tools/selftest/poolfailmemo/run.ts': CSC,

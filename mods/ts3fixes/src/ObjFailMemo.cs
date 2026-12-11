@@ -1,5 +1,4 @@
 using System;
-using System.Runtime.CompilerServices;
 using Sims3.Gameplay.Abstracts;
 using Sims3.Gameplay.Actors;
 using Sims3.Gameplay.Autonomy;
@@ -38,6 +37,7 @@ namespace Ts3Fixes
     public static partial class Fixes
     {
         static readonly ObjFailMemoCore sOfm = new ObjFailMemoCore();
+        static readonly IdentitySerialCore sOfmInst = new IdentitySerialCore();  // the attempt key: a serial per instance, not its hash code
         static int sOfmMinute = -1, sOfmLogged;
 
         static void OfmLog(string s)
@@ -94,7 +94,7 @@ namespace Ts3Fixes
                 long block = SimClock.ConvertToTicks(hours, TimeUnit.Hours);
                 int k = Instantiator.kObjFailMemoFails >= 1 && Instantiator.kObjFailMemoFails <= 100 ? Instantiator.kObjFailMemoFails : 2;
                 int fails;
-                int r = sOfm.Record(sim.ObjectId.Value, t.ObjectId.Value, exempt, (int)res.mType, RuntimeHelpers.GetHashCode(ia),
+                int r = sOfm.Record(sim.ObjectId.Value, t.ObjectId.Value, exempt, (int)res.mType, sOfmInst.Of(ia),
                     SimClock.CurrentTicks, window, block, k, out fails);
                 if (r == ObjFailMemoCore.kExempt) { c[4123]++; return; }
                 if (r == ObjFailMemoCore.kCounted) { c[4120]++; return; }
