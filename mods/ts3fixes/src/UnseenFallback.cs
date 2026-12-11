@@ -52,7 +52,7 @@ namespace Ts3Fixes
         static int sUfSlowLogged, sUfSlowMinute;
         // per plan, not static (PR #306, Dalexlol): async plans of two Sims overlap (each task sleeps on its route job), and shared fields printed one
         // plan's time with another plan's verdict and Sim (e.g. "why 3 cut" on a household Sim: a cut needs a mark, a mark why 0)
-        struct UfLast { public int Why; public bool Marked, Cut, ViewerOnly; public Sim Sim; public string Src; }
+        struct UfLast { public int Why, SrfSeen; public bool Marked, Cut, ViewerOnly; public Sim Sim; public string Src; }  // SrfSeen: strandrefail's seen arm (StrandRefail.cs), the why of a seen NPC's plan, 0 = none
         // Src (why -1 plans only, for the ufplan / ufplansplit lines): which unscoped plan it was, docs/584 §3. "routable" =
         // EA's Sim.IsPointInLotSafelyRoutable (a PlanFromPoint from the spot to the lot's 8 edge points: AttemptToFindSafeLocation,
         // FindRoutablePointInsideNearFrontDoor, CreateTeleportInstanceToPosition), "spot" = ours through SpotVerdict, "watchdog" =
@@ -1162,6 +1162,7 @@ namespace Ts3Fixes
                     if (hlmLeg != 0) HlmPost(hlmLeg, p, r, unchecked(System.Environment.TickCount - t0), last.Cut, hlm, hgr);
                     else if (hlm && !btmAnswered) HlmMiss(r, unchecked(System.Environment.TickCount - t0));
                     FrbPost(r, unchecked(System.Environment.TickCount - t0));  // docs/851 §8 failreplanboat (FailReplanBoat.cs): every failed plan, answered ones too; counts with the switch off
+                    if (last.SrfSeen != 0 && !last.Marked) SrfSeenPlan(Follower != null ? Follower.Target as Sim : null, last.SrfSeen, r);  // strandrefail seen arm (StrandRefail.cs)
                 }
                 finally { sUfPlanDepth.Exit(task); DiagSend(12, Handle); }  // docs/197 §7: this plan's scope ends here
                 UrLearn ln;
@@ -1206,7 +1207,11 @@ namespace Ts3Fixes
                 int why = who != null ? SafeUfWhy(who) : driverlessWhy;
                 if (why == 0 && who != null && !ownCheck && BirthRouteKept(who)) why = UnseenFallbackCore.kBirth;  // docs/558 birthroute: never cut a birth route
                 if (why == 0 && who != null && !ownCheck && ShortcutOn("goalhhexempt")) why = UfGoalWhy(who, kind);  // docs/197 §7
-                if (sim != null && !ownCheck && sim.SimDescription != null && !sim.SimDescription.IsPet) last.ViewerOnly = sUfWhyViewerOnly;  // scope-gap counters: viewer-only 80 m
+                if (sim != null && !ownCheck && sim.SimDescription != null && !sim.SimDescription.IsPet)
+                {
+                    last.ViewerOnly = sUfWhyViewerOnly;  // scope-gap counters: viewer-only 80 m
+                    if (kind == 0 && StrandRefailCore.SeenScope(why)) last.SrfSeen = why;  // strandrefail seen arm: UfPlan notes the result
+                }
                 int kdWhy = why;  // native's scope only: why itself stays kHeld, so no unseen feature moves or fakes a rider
                 if (why == UnseenFallbackCore.kHeld && who != null && !ownCheck && UfVehicleNpcOnly(who))
                     kdWhy = ShortcutOn("goalhhexempt") ? UfGoalWhy(who, kind) : 0;
@@ -1260,6 +1265,7 @@ namespace Ts3Fixes
                 finally { sGvuRoute = null; if (ReferenceEquals(sUfMarked, this)) sUfMarked = null; cut = UfSend(2); sOwProbe.Exit(id, task); }
                 int ms = unchecked(System.Environment.TickCount - t0);
                 if (ms > c[312]) c[312] = ms;
+                if (!cut && kind == 0) SrfPlan(sim, dest, ref r);  // strandrefail (StrandRefail.cs): a quick no-path plan from a spot no goal can be reached from
                 if (!cut || r.mType == RoutePlanResultType.Succeeded) return true;
                 c[306]++;
                 // ts3native KdCutCamRecheck=2 (plandeadline.cpp): the Sim was in view (or no fresh camera / no points) at the first cut,

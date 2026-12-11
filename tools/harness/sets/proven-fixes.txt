@@ -245,6 +245,8 @@
 #   ladderkeephh spiralkeephh
 # cartrip (docs/693), default off at the 2026-12-03 import, not proven: placement proven in game (SV, BP), no CPU gain (docs/693 §5):
 #   cartrip cartriplog
+# strandrefail (StrandRefail.cs, lead 1210c #6; seen arm 2026-12-10, docs/202 §3.11), built from code 2026-12-10, not yet run in game, default off until proven:
+#   strandrefail
 # readyowndone (docs/664), default off; A/B soaks s2864/s2865 and s2868/s2869 (Isla Paradiso):
 #   readyowndone
 # tendskip (docs/895 §1), built from code 2026-12-09, not yet run in game, default off until proven:

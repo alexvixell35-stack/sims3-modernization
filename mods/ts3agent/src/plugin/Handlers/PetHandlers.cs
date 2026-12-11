@@ -42,7 +42,7 @@ namespace Ts3Agent
             List<Household> room = TownieHomes().FindAll(delegate(Household h) { return h.CanAddSpeciesToHousehold(CASAgeGenderFlags.Horse); });
             if (room.Count == 0) throw new McpException("spawn_horse: no townie household with room for a horse");
             Household active = Household.ActiveHousehold;
-            Util.Picked.Clear();
+            Util.ResetPicks(false);
             Util.PickFilter = delegate(SimDescription sd) { return sd != null && sd.IsHorse && (active == null || sd.Household != active); };
             List<object> made = new List<object>();
             for (int i = 0; i < n; i++)
