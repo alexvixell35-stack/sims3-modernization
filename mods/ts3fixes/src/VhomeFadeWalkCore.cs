@@ -11,10 +11,11 @@ namespace Ts3Fixes
 
         // After EA's route of GoToVirtualHomeInternal.Run (RouteInsideShell / RouteToLot) returned false; EA's next line is
         // FadeOut(destroyObject). ctx: the failed route belongs to this run's own Sim; offLot: the Sim is not on the trip's
-        // target lot; seen: UfWhy says someone may see it.
-        public static int Decide(bool on, bool ctx, bool household, bool offLot, bool seen)
+        // target lot; standing: in the world and not parented (driving a boat, in a car, carried: never routed on foot,
+        // the same test as ServiceDecide); seen: UfWhy says someone may see it.
+        public static int Decide(bool on, bool ctx, bool household, bool offLot, bool standing, bool seen)
         {
-            if (!ctx || household || !offLot) return kExempt;
+            if (!ctx || household || !offLot || !standing) return kExempt;
             if (!seen) return kUnseen;
             return on ? kWalk : kWould;
         }
@@ -34,6 +35,15 @@ namespace Ts3Fixes
         // worker any more, or kFadeCapMin sim-minutes passed.
         public const float kFadeCapMin = 30f;
         public static bool FadeNow(bool walkOver, bool seen, float minutes) { return walkOver || !seen || minutes >= kFadeCapMin; }
+
+        // The deferred fade destroys the worker, so the facts ServiceDecide took are read again at every poll (review 12-11
+        // H2): otherService: a service situation other than the ended one holds the worker now (a new request took him);
+        // serviceHousehold / virtualHome / household as in EA's fade branch and ServiceDecide. False = the fade is off for
+        // good (the alarm stops, the worker stays).
+        public static bool StillFade(bool otherService, bool serviceHousehold, bool virtualHome, bool household)
+        {
+            return !otherService && serviceHousehold && !virtualHome && !household;
+        }
 
         // The road spot EA's own off-screen search gave. EA's service code (Service.GetPositionNearLotCorners) asks 30 m first,
         // then 200 m, and takes posResults[0] unchecked. The engine answers points about the asked distance away, not inside

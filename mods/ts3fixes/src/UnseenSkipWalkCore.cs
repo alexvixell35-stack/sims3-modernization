@@ -48,10 +48,12 @@ namespace Ts3Fixes
             return kGo;
         }
 
-        public static bool GoalOnLot(bool goalValid, bool sameLot, float xzDistM)
+        // worldLot: the goal lies on the world lot (street, pavement, the mailbox edge). The distance rule is for those
+        // goals only: a goal on another real lot inside the circle is another errand, not this trip (review 12-11 F3).
+        public static bool GoalOnLot(bool goalValid, bool sameLot, bool worldLot, float xzDistM)
         {
             if (!goalValid) return false;
-            return sameLot || (xzDistM >= 0f && xzDistM <= kGoalMaxM);
+            return sameLot || (worldLot && xzDistM >= 0f && xzDistM <= kGoalMaxM);
         }
 
         // A Sim placed twice within the window is in a loop the game drives: the second failed plan is left to EA.

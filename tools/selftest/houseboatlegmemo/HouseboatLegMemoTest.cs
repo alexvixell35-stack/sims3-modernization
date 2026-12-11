@@ -53,6 +53,12 @@ static class HouseboatLegMemoTest
         m.Record(7, 0, 0, 0, 17, 0, 0, 300, life, 900);
         Check(m.Hit(7, 0, 0, 0, 17, 0, 0, 300, out e) && !e.Cut && e.Ms == 900, "old overload records uncut; replacing a cut entry clears the flag");
         Check(!m.Hit(7, 0, 0, 0, 17, 0, 0, 300 + life, out e), "cut entry window: expires like any entry");
+        // review 12-11 M3: the leg kind is part of the key; a goal-less leg is never keyed
+        m.Clear();
+        m.Record(9, 0, 0, 0, 17, 0, 0, 100, life, 400, false, HouseboatLegMemoCore.kBoatLeg);
+        Check(m.Hit(9, 0, 0, 0, 17, 0, 0, 200, HouseboatLegMemoCore.kBoatLeg, out e), "boat leg: same kind hits");
+        Check(!m.Hit(9, 0, 0, 0, 17, 0, 0, 200, HouseboatLegMemoCore.kGangwayLeg, out e), "boat leg entry does not answer the gangway leg");
+        Check(!HouseboatLegMemoCore.GoalKnown(0, 0, 0) && HouseboatLegMemoCore.GoalKnown(17, 0, 0) && HouseboatLegMemoCore.GoalKnown(0, 0, -3), "goal 0,0,0 = no goal");
         Console.WriteLine(sFails == 0 ? "houseboatlegmemo selftest: ok" : "houseboatlegmemo selftest: " + sFails + " FAIL");
         Environment.Exit(sFails == 0 ? 0 : 1);
     }

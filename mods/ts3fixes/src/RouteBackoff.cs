@@ -357,7 +357,21 @@ namespace Ts3Fixes
             // RouteCloseToSim (FindGoodLocation in the celebrity's room) then walks in through the front door, and Sim.RoomChanged
             // greets it once inside. This switch takes EA's own callback before the START for exactly those plans (EA's callbacks
             // decide the rest); everything else keeps preplancb's setting.
+            // The lot, greeting, venue and tomb reads run on the plan path of every Sim route: a throw there must not become a
+            // script error of the routing interaction (review 12-11 M6). An error = no pre-call (as with the switch off).
+            // sGreetErrs counts them (no free registry slot: a static, with the first error's type in the log).
+            internal static int sGreetErrs;
             bool GreetDoorsHere(Vector3 dest)
+            {
+                try { return GreetDoorsHereBody(dest); }
+                catch (ResetException) { throw; }
+                catch (Exception ex)
+                {
+                    if (sGreetErrs++ == 0) DiagLine("preplancbgreet: error " + ex.GetType().Name + " in the door-ban test, no pre-call for that plan (first of this session)");
+                    return false;
+                }
+            }
+            bool GreetDoorsHereBody(Vector3 dest)
             {
                 IScriptProxy proxy = Follower;
                 Sims3.Gameplay.Actors.Sim sim = proxy != null ? proxy.Target as Sims3.Gameplay.Actors.Sim : null;

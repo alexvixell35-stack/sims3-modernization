@@ -43,11 +43,21 @@ namespace Ts3Fixes
         // true = arm EA's check for this Sim now (recorded); false = armed by us less than kArmHoldMin sim-minutes ago
         public bool MayArm(ulong sim, long nowMin)
         {
+            if (!CanArm(sim, nowMin)) return false;
+            MarkArmed(sim, nowMin);
+            return true;
+        }
+
+        // The two halves, for a caller whose arming can fail: the hold is stamped only after EA's check was armed.
+        public bool CanArm(ulong sim, long nowMin)
+        {
             long t;
-            if (mArmed.TryGetValue(sim, out t) && nowMin - t < kArmHoldMin && nowMin >= t) return false;
+            return !(mArmed.TryGetValue(sim, out t) && nowMin - t < kArmHoldMin && nowMin >= t);
+        }
+        public void MarkArmed(ulong sim, long nowMin)
+        {
             if (mArmed.Count >= kMax) mArmed.Clear();  // bounded: forgets old armings, at worst one more chain
             mArmed[sim] = nowMin;
-            return true;
         }
 
         sealed class Row

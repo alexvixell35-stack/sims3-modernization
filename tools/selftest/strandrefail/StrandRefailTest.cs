@@ -108,6 +108,10 @@ static class StrandRefailTest
         Check(m.MayArm(8, 1001), "another Sim arms");
         Check(m.MayArm(7, 1000 + 180), "re-arm after the chain");
         Check(m.MayArm(7, 10), "sim clock went back (new world): arms");
+        // review 12-11 F4: the test alone stamps nothing (an arming that threw leaves no hold)
+        Check(m.CanArm(9, 500) && m.CanArm(9, 501), "CanArm does not stamp");
+        m.MarkArmed(9, 501);
+        Check(!m.CanArm(9, 600) && m.CanArm(9, 501 + 180), "MarkArmed starts the hold");
         m.Clear();
         Check(m.ArmedCount == 0 && m.MayArm(7, 11), "Clear forgets armings");
         m.Clear();

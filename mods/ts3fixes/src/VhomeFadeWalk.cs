@@ -83,7 +83,7 @@ namespace Ts3Fixes
             {
                 if (sim.HasBeenDestroyed) return;
                 bool household = sim.IsInActiveHousehold || sim.IsSelectable || IsPlayerSim(sim);
-                int v = VhomeFadeWalkCore.Decide(ShortcutOn("vhomefadewalk"), true, household, sim.LotCurrent != target, VfwSeen(sim));
+                int v = VhomeFadeWalkCore.Decide(ShortcutOn("vhomefadewalk"), true, household, sim.LotCurrent != target, VfwStanding(sim), VfwSeen(sim));
                 if (v == VhomeFadeWalkCore.kExempt) return;
                 if (v == VhomeFadeWalkCore.kUnseen) { c[8502]++; return; }
                 if (v == VhomeFadeWalkCore.kWould) { c[8501]++; VfwLog(sim, target, "would walk off first (switch off), EA fades it here"); return; }
@@ -129,6 +129,9 @@ namespace Ts3Fixes
             c[walked ? walkedSlot : failSlot]++;
             VfwLog(sim, target, (walked ? "walked off " : "walk off failed after ") + (sim.Position - start).Length().ToString("0") + " m toward an off-screen road spot, then EA's fade");
         }
+
+        // In the world and not parented (a boat's driver, a car's passenger, a carried Sim): only such a Sim is walked.
+        static bool VfwStanding(Sim sim) { return sim.Parent == null && sim.InWorld; }
 
         // UfWhy calls a Sim seen when the game is not live (travel, shutdown, build mode): never walk then.
         static bool VfwSeen(Sim sim)
@@ -239,7 +242,7 @@ namespace Ts3Fixes
                 InteractionInstance ia = sim.CurrentInteraction;
                 if (ia == null || ia.GetType() != typeof(Sim.GoToVirtualHome) || Simulator.CurrentTask != sim.ObjectId) return;
                 bool household = sim.IsInActiveHousehold || sim.IsSelectable || IsPlayerSim(sim);
-                int v = VhomeFadeWalkCore.Decide(ShortcutOn("vhomefadewalk"), true, household, true, VfwSeen(sim));
+                int v = VhomeFadeWalkCore.Decide(ShortcutOn("vhomefadewalk"), true, household, true, VfwStanding(sim), VfwSeen(sim));
                 if (v == VhomeFadeWalkCore.kExempt) return;
                 if (v == VhomeFadeWalkCore.kUnseen) { c[8712]++; return; }
                 if (v == VhomeFadeWalkCore.kWould) { c[8711]++; VfwLog(sim, null, "GoToVirtualHome found no lot: would walk off first (switch off), EA fades it here"); return; }
@@ -260,8 +263,8 @@ namespace Ts3Fixes
         // to the off-screen road spot EA's search gives, and EA's fade (same two calls) runs from a 1-minute alarm once the
         // walk is over, nobody sees the worker, or after 30 sim-minutes. Unseen workers and every other case: EA as is.
         // Hook installed only when the switch is on at load (stacks over serviceshowalarm's CleanUp swap).
-        // Counters [8714] walked off (on), [8715] would (off), [8716] unseen (EA's fade), [8717] no road spot or Go Here not
-        // queued (EA's fade at once), [8718] deferred fades run (walk over / unseen / cap); [8719] errors (shared with §5's
+        // Counters [8714] walked off (on), [8715] would (off), [8716] unseen (EA's fade), [8717] no road spot, Go Here not
+        // queued or the worker no longer standing after CleanUp (EA's fade at once), [8718] deferred fades run (walk over / unseen / cap); [8719] errors (shared with §5's
         // outer fade, 8710-8713).
         static readonly FieldInfo sSfwCleanup = typeof(ServiceSituation).GetField("mCleanupBehavior", kInstAll);
         static bool sSfwPatched;  // the CleanUp hook is in (repro gate)
@@ -282,9 +285,17 @@ namespace Ts3Fixes
                 Sim w = SfwDecide(ss);
                 if (w == null) { CleanOrig(); return; }
                 sSsDestroy.SetValue(ss, false);  // EA's CleanUp, all but the fade in place
-                try { CleanOrig(); }
-                finally { sSsDestroy.SetValue(ss, true); }
-                SfwWalkOff(w);
+                bool done = false;
+                try { CleanOrig(); done = true; }
+                finally
+                {
+                    sSsDestroy.SetValue(ss, true);
+                    // EA's CleanUp threw with its fade lowered: the fade EA was about to make, then EA's exception goes on
+                    if (!done) { try { PatchCounters()[8719]++; SfwFade(w); } catch (Exception) { } }
+                }
+                // read again after EA's CleanUp (it may have put the worker in a car or out of the world): no walk then
+                if (!w.HasBeenDestroyed && !VfwStanding(w)) { PatchCounters()[8717]++; SfwFade(w); return; }
+                SfwWalkOff(w, ss);
             }
             public void CleanOrig() { } // receives ServiceSituation.CleanUp (or serviceshowalarm's hook over it)
         }
@@ -307,7 +318,7 @@ namespace Ts3Fixes
                 // standing: not in a car, and still in the world. EA's DriveAwayInServiceCar.Run fades and removes the worker
                 // from the world in its finally when its drive and walk-off both fail, before OnRouteFailed -> Exit reaches
                 // CleanUp [verified, decompiled]: that worker is already out of sight, so EA's CleanUp stays as is.
-                bool standing = w.Parent == null && w.InWorld;
+                bool standing = VfwStanding(w);
                 int v = VhomeFadeWalkCore.ServiceDecide(ShortcutOn("servicefadewalk"), live, fade, household, pendingShow, standing, onLot, special,
                     live && fade && !household && UfWhy(w) != 0);
                 if (v == VhomeFadeWalkCore.kExempt) return null;
@@ -320,7 +331,7 @@ namespace Ts3Fixes
         }
 
         // After EA's CleanUp (any task): EA's Go Here to the road spot, then EA's fade from the alarm. Any failure: EA's fade now.
-        static void SfwWalkOff(Sim w)
+        static void SfwWalkOff(Sim w, ServiceSituation ended)
         {
             int[] c = PatchCounters();
             bool queued = false;
@@ -343,7 +354,7 @@ namespace Ts3Fixes
                         if (sSfwAlarms.TryGetValue(id, out old)) AlarmManager.Global.RemoveAlarm(old);
                         if (sSfwAlarms.Count >= 32) SfwFlushDead();
                         // no owner: a reset of the worker must not drop the alarm (the fade would never run)
-                        sSfwAlarms[id] = AlarmManager.Global.AddAlarmRepeating(1f, TimeUnit.Minutes, delegate { SfwPoll(w, go, start); }, 1f, TimeUnit.Minutes,
+                        sSfwAlarms[id] = AlarmManager.Global.AddAlarmRepeating(1f, TimeUnit.Minutes, delegate { SfwPoll(w, go, start, ended); }, 1f, TimeUnit.Minutes,
                             "ts3fixes servicefadewalk", AlarmType.NeverPersisted, null);
                         c[8714]++;
                         VfwLog(w, w.LotCurrent, "service ended: walks toward an off-screen road spot " + (spot - w.Position).Length().ToString("0") + " m away, EA's fade after");
@@ -357,11 +368,29 @@ namespace Ts3Fixes
             if (!queued) SfwFade(w);
         }
 
-        static void SfwPoll(Sim w, InteractionInstance go, DateAndTime start)
+        // The worker is still the one EA's CleanUp would have faded: no other service situation took him, still a service
+        // household Sim with no virtual home, not a household / selectable Sim.
+        static bool SfwStillFade(Sim w, ServiceSituation ended)
+        {
+            if (w.SimDescription == null) return false;
+            ServiceSituation now = ServiceSituation.FindServiceSituationInvolving(w);
+            return VhomeFadeWalkCore.StillFade(now != null && now != ended, w.Household != null && w.Household.IsServiceNpcHousehold,
+                w.SimDescription.VirtualLotHome != null, w.IsInActiveHousehold || w.IsSelectable || IsPlayerSim(w));
+        }
+
+        static void SfwPoll(Sim w, InteractionInstance go, DateAndTime start, ServiceSituation ended)
         {
             try
             {
                 bool gone = w == null || w.HasBeenDestroyed || w.InteractionQueue == null;
+                if (!gone && !SfwStillFade(w, ended))
+                {
+                    // taken by a new service request, moved in, got a home: no fade, and our walk off the lot ends
+                    SfwStop(w.ObjectId.Value);
+                    if (w.InteractionQueue.HasInteraction(go)) w.InteractionQueue.CancelInteraction(go, false);
+                    VfwLog(w, w.LotCurrent, "deferred service fade dropped: the worker is in use again (new service, household or home)");
+                    return;
+                }
                 bool over = gone || !w.InteractionQueue.HasInteraction(go);
                 bool seen = !gone && VfwSeen(w);
                 if (!VhomeFadeWalkCore.FadeNow(over, seen, SimClock.ElapsedTime(TimeUnit.Minutes, start))) return;

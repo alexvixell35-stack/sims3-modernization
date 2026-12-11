@@ -82,13 +82,26 @@ namespace Ts3Fixes
         static void WbLog(string s) { int[] c = PatchCounters(); if (c[kWb + 10] < 100) { c[kWb + 10]++; DiagLine("waitbound: " + s); } }
         static long WbTicks(float minutes) { return SimClock.ConvertToTicks(minutes, TimeUnit.Minutes); }
 
+        // every world load (from UfTpCleanupWorldLoad, sim thread): the old world's tasks died without their finally, so its
+        // registrations and watcher flags are dropped here; the generation bump ends a watcher that did survive
+        static void WaitListsWorldLoad()
+        {
+            sWbList.Clear(); sWbRunning = false; sWbGen++;
+            sFwList.Clear(); sFwRunning = false; sFwGen++;
+        }
+
+        static bool WbScope(Sim s)
+        {
+            bool on = ShortcutOn("waitbound");
+            return HhSharedCore.Scope(true, true, IsPlayerSim(s), on, on && ShortcutOn("waitboundhh")) == HhSharedCore.kGo;
+        }
+
         static WbEntry WbAdd(int site, JamController ctl, Sim waiter, InteractionInstance inst)
         {
             if (!sWbPatched || waiter == null) return null;
             WbEntry e = new WbEntry();
             e.Site = site; e.Ctl = ctl; e.Waiter = waiter; e.Inst = inst;
-            bool on = ShortcutOn("waitbound");
-            e.Act = HhSharedCore.Scope(true, true, IsPlayerSim(waiter), on, on && ShortcutOn("waitboundhh")) == HhSharedCore.kGo;
+            e.Act = WbScope(waiter);
             sWbList.Add(e);
             PatchCounters()[kWb + 8]++;
             long now = SimClock.CurrentTicks;
@@ -169,6 +182,12 @@ namespace Ts3Fixes
                 int vx = FlagWaitCore.Step(heldX, true, runsX, now, grace, capX, ref e.Missing, ref e.Held);
                 if (vx != FlagWaitCore.kOwnerGone && vx != FlagWaitCore.kCap) return true;
                 if (!e.Act) { if (!e.Counted) { e.Counted = true; c[kWb + 6]++; } return true; }
+                // The extinguisher paused OnFire / Torched before its loop and only BeExtinguished.Run's success path ends them
+                // (FirefighterSituation.PutFireOnSimOut; nothing unpauses). With that side gone the release below would leave
+                // the Sim burning for good on a paused buff and thanked for it: EA's own put-out first (review 12-11 r4 #1).
+                if (vx == FlagWaitCore.kOwnerGone && burning != null && !burning.HasBeenDestroyed && burning.BuffManager != null
+                    && Sims3.Gameplay.Services.FirefighterSituation.IsSimOnFire(burning))
+                    Sims3.Gameplay.Services.FirefighterSituation.PutFireOnSimOut(burning);
                 be.OutfitReady = true;
                 c[vx == FlagWaitCore.kOwnerGone ? kWb + 4 : kWb + 5]++;
                 WbLog("extinguish wait ended, " + (vx == FlagWaitCore.kOwnerGone ? "the burning Sim's side is gone" : "cap"));
@@ -200,6 +219,9 @@ namespace Ts3Fixes
             switch (act)
             {
                 case WaitBoundCore.kActDropFirst:
+                    // the entry dropped is another Sim's: a live one must be in scope itself (a household Sim's entry is
+                    // not removed for an NPC's wait without waitboundhh); a dead Sim's entry has no gate
+                    if (WbLive(first.Actor) && !WbScope(first.Actor)) { if (!e.Counted) { e.Counted = true; c[kWb + 6]++; } return true; }
                     WbDrop(e.Ctl, l, first);
                     WbLog("dead first jam entry dropped (" + (e.Site == kWbLeave ? "leave" : "join") + ", " + why + "), listed " + l.Count);
                     break;
