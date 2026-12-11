@@ -333,3 +333,5 @@
 #   unseenskipwalk npcclipgrace
 # docs/702 (2026-12-11, fix/hblegcut-1211), default off, built from code, not yet run in game: houseboatlegmemo also records the stranded NPC's houseboat leg that the unseen-NPC plan deadline cut:
 #   houseboatlegcut
+# clipanim / clipanimhh (docs/882, 2026-12-11, fix/clipanim-1211), default off, built from code, not yet run in game: an allow-listed object animation (toilet, tub, shower, sink, bookshelf, mirror, come and see) whose free slot or ring furniture closes is played after the grace (repros clipanim-boxed, clipanim-covered; self-check tools/selftest/clipanim; no hook of its own, rides blockeduse's DoRoute hook, so no swap-stack row):
+#   clipanim clipanimhh

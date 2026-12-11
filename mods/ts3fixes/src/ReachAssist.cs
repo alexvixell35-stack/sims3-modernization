@@ -112,13 +112,14 @@ namespace Ts3Fixes
                 case ReachAssistCore.kTaskFood: c[kRaFood]++; break;
                 case ReachAssistCore.kTaskKitchen: c[kRaKitchen]++; break;
                 case ReachAssistCore.kTaskCarry: c[kRaCarry]++; break;
+                // clipanim (ClipAnimCore.kTaskAnim): its own slots, counted by RaN / CaN
             }
         }
 
         static string RaTaskName(int task)
         {
             return task == ReachAssistCore.kTaskFire ? "fire" : task == ReachAssistCore.kTaskFood ? "food" : task == ReachAssistCore.kTaskKitchen ? "kitchen"
-                : task == ReachAssistCore.kTaskCarry ? "carry" : "other";
+                : task == ReachAssistCore.kTaskCarry ? "carry" : task == ClipAnimCore.kTaskAnim ? "anim" : "other";
         }
 
         static string RaStepName(int step)
@@ -201,7 +202,7 @@ namespace Ts3Fixes
         static ReachResult RaKeep(Sim sim, ReachResult res, string why)
         {
             res.Step = ReachAssistCore.kKeep; res.Walk = null; res.Why = why;
-            PatchCounters()[kRaKept]++;
+            RaN(res.Policy, kRaKept, kCaKept);
             RaCoolSet(sim, res.Goal);
             RaLine(res.Head + ": kept, " + why);
             return res;
@@ -223,13 +224,16 @@ namespace Ts3Fixes
             bool blockerSim = saved.mBlockerType == RouteBlockerType.Sim || (saved.mBlockerObjectId != 0 && GameObject.GetObject(new ObjectGuid(saved.mBlockerObjectId)) is Sim);
             if (!BuValid(goal) || target is Sim || !BuSimOk(sim) || !ReachAssistCore.PlanKind((int)saved.mType, blockerSim)) { res.Why = "not a closed spot"; return res; }
             int[] c = PatchCounters();
-            c[kRaCases]++;
+            RaN(p, kRaCases, kCaCases);
+            CaN(p, kCaPoint);
             RaCountTask(p.Task);
             int d = RaScope(sim, p);
-            if (d == HhSharedCore.kWould) { c[kRaWould]++; res.Why = "off"; return res; }
-            if (d != HhSharedCore.kGo) { c[kRaExempt]++; res.Why = "out of scope"; return res; }
-            if (RaCooling(sim, goal)) { c[kRaCooling]++; res.Why = "cooling down"; return res; }
+            if (d == HhSharedCore.kWould) { RaN(p, kRaWould, kCaWould); res.Why = "off"; return res; }
+            if (d != HhSharedCore.kGo) { RaN(p, kRaExempt, kCaExempt); res.Why = "out of scope"; return res; }
+            if (RaCooling(sim, goal)) { RaN(p, kRaCooling, kCaCooling); res.Why = "cooling down"; return res; }
             res.Tried = true;
+            bool order = HhPlayerOrder(ia);  // no near spot for it, whatever the policy (ReachAssistCore.NearOk)
+            if (p.Strict && order) c[kCaOrder]++;
             Lot lot = LotManager.GetLotAtPoint(goal);
             if (lot == null || lot.IsWorldLot || sim.LotCurrent != lot) return RaKeep(sim, res, "the goal is on the world lot or another lot");
             res.LotId = lot.LotId;
@@ -243,7 +247,7 @@ namespace Ts3Fixes
                 if (HhSharedCore.GraceCancelled(sim.HasBeenDestroyed, !sim.HasBeenDestroyed && sim.HasExitReason()))
                 {
                     res.Step = ReachAssistCore.kKeep; res.Walk = null; res.Cancelled = true; res.Why = "cancelled during the grace";
-                    c[kRaStopped]++;
+                    RaN(p, kRaStopped, kCaStopped);
                     RaLine(res.Head + ": kept, " + res.Why);
                     return res;
                 }
@@ -261,13 +265,14 @@ namespace Ts3Fixes
             RoutePlanResult pr = failed.Plan();
             // the game's own "ended on a Sim" test is off with CheckForFootprintsNearGoals: ours at plan time here, and after the walk in RaFinish
             bool repairOk = ReachAssistCore.RepairOk(pr.Succeeded(), pr.Succeeded() && BuSimAt(pr.mDestination, sim, sim.LotCurrent));
+            if (repairOk && p.Strict && !CaEndOk(sim, pr.mDestination, lot, true)) repairOk = false;  // clipanim: the repaired goal is a free place too
             if (ReachAssistCore.Step(p, false, repairOk, false, 0f, false, false, false) == ReachAssistCore.kRepair) return RaGo(res, ReachAssistCore.kRepair, failed, c);
             // 3. the clip walk
             if (p.ClipWalk)
             {
                 failed.SetOption(Route.RouteOption.PassThroughObjects, true);
                 pr = failed.Plan();
-                bool ok = pr.Succeeded();
+                bool ok = pr.Succeeded() && (!p.Strict || CaEndOk(sim, pr.mDestination, lot, true));
                 float len = ok ? (pr.mDistanceTotal > 0f ? pr.mDistanceTotal : failed.GetRouteLength()) : 0f;
                 if (ReachAssistCore.Step(p, false, false, ok, len, ok && BuSimAt(pr.mDestination, sim, sim.LotCurrent), false, false) == ReachAssistCore.kClip)
                 {
@@ -279,8 +284,9 @@ namespace Ts3Fixes
             failed.PlanResult = saved;
             // 4. the near spot
             int stand;
-            bool order = HhPlayerOrder(ia);
-            Route near = ReachAssistCore.NearOk(order, p.Reach) ? RuNearPlan(sim, goal, p.MinDist, p.Reach, res.LotId, failed.ExecutionFromNonSimTaskIsSafe, RouteOrientationPreference.TowardsObject,
+            bool nearAllowed = ReachAssistCore.NearOk(order, p.Reach);
+            if (p.Strict && !nearAllowed) c[kCaNearOrder]++;
+            Route near = nearAllowed ? RuNearPlan(sim, goal, p.MinDist, p.Reach, res.LotId, failed.ExecutionFromNonSimTaskIsSafe, RouteOrientationPreference.TowardsObject,
                 delegate(Vector3 at) { return RaStand(at, res, p.Reach); }, out stand) : null;
             if (near != null)
             {
@@ -291,6 +297,14 @@ namespace Ts3Fixes
             Vector3 from = sim.Position;
             int end = HhSnapEnd(sim, goal, p.SnapMax);  // same room and level, lock, privacy, Sim, crib (review 1211 r2-clip #2, #3, #15)
             bool snapOk = ReachAssistCore.SnapOk(true, BuFlat(from, goal), goal.y - from.y, p.SnapMax, RuWall(res.LotId, from, goal), end != HhSharedCore.kEndOk, end == HhSharedCore.kEndSim);
+            // clipanim: the same shared end test (its own-room rule is HhSnapEnd's), plus EA's free-place test and "only after
+            // the act's own plan failed"; a refusal by either is counted in its own slot (too far is not a refusal)
+            bool endRefused = end != HhSharedCore.kEndOk && end != HhSharedCore.kEndFar;
+            if (p.Strict && (endRefused || (snapOk && !ClipAnimCore.SnapOk(CaEndOk(sim, goal, lot, false), end == HhSharedCore.kEndOk, !failed.PlanResult.Succeeded()))))
+            {
+                snapOk = false;
+                c[kCaSnapRefused]++;
+            }
             if (ReachAssistCore.Step(p, false, false, false, 0f, false, false, snapOk) == ReachAssistCore.kSnap)
             {
                 res.Step = ReachAssistCore.kSnap; res.At = goal; res.Why = "snap " + BuFlat(from, goal).ToString("0.0") + " m";
@@ -303,7 +317,8 @@ namespace Ts3Fixes
         static ReachResult RaGo(ReachResult res, int step, Route walk, int[] c)
         {
             res.Step = step; res.Walk = walk; res.Why = RaStepName(step);
-            c[step == ReachAssistCore.kGrace ? kRaGrace : step == ReachAssistCore.kRepair ? kRaRepair : step == ReachAssistCore.kClip ? kRaClip : kRaNear]++;
+            RaN(res.Policy, step == ReachAssistCore.kGrace ? kRaGrace : step == ReachAssistCore.kRepair ? kRaRepair : step == ReachAssistCore.kClip ? kRaClip : kRaNear,
+                step == ReachAssistCore.kGrace ? kCaGrace : step == ReachAssistCore.kRepair ? kCaRepair : step == ReachAssistCore.kClip ? kCaClip : kCaNear);
             RaLine(res.Head + ": " + res.Why + (BuValid(res.At) ? " to " + BuAt(res.At) : ""));
             return res;
         }
@@ -319,14 +334,14 @@ namespace Ts3Fixes
                 Vector3 at = sim.Position, to = new Vector3(res.Goal.x - at.x, 0f, res.Goal.z - at.z);
                 bool face = to.x * to.x + to.z * to.z > 0.0001f, fade = HhSnapSeen(sim, res.Goal);
                 HhSnap(sim, res.Goal, face ? to.Normalize() : Vector3.Invalid, face, fade);
-                c[fade ? kRaSnap : kRaSnapUnseen]++;
+                RaN(res.Policy, fade ? kRaSnap : kRaSnapUnseen, fade ? kCaSnap : kCaSnapUnseen);
                 RaAnswer(failed, res.Goal);
                 RaLine(res.Head + ": " + res.Why + (fade ? ", faded" : ", unseen"));
                 return true;
             }
             if (!walked)
             {
-                c[kRaStopped]++;
+                RaN(res.Policy, kRaStopped, kCaStopped);
                 if (HhSharedCore.StoppedCools(false, false, sim.HasExitReason())) RaCoolSet(sim, res.Goal);  // review 1211 r2-clip #10
                 return false;
             }
@@ -334,7 +349,7 @@ namespace Ts3Fixes
             // (its route-fail step leads the Sim away). The grace walk is the game's own plan with its own test.
             if (ReachAssistCore.EndOnSim(res.Step, BuSimAt(sim.Position, sim, sim.LotCurrent)))
             {
-                c[kRaStopped]++;
+                RaN(res.Policy, kRaStopped, kCaStopped);
                 RaCoolSet(sim, res.Goal);
                 if (failed != null) failed.PlanResult = res.Saved;
                 RaLine(res.Head + ": kept, the " + RaStepName(res.Step) + " ended on a Sim");
@@ -344,7 +359,7 @@ namespace Ts3Fixes
             {
                 if (RaStand(sim.Position, res, res.Policy.Reach + kRuArriveSlack) != ReachUseCore.kStandOk)
                 {
-                    c[kRaStopped]++;
+                    RaN(res.Policy, kRaStopped, kCaStopped);
                     RaCoolSet(sim, res.Goal);
                     RaLine(res.Head + ": kept, the near walk ended " + BuFlat(sim.Position, res.Goal).ToString("0.0") + " m away");
                     return false;
@@ -387,12 +402,21 @@ namespace Ts3Fixes
 
         // ---- reachuse2: the tasks, point routes (RouteReach2 in BlockedUse.cs) and slot routes (BuBegin) ----
 
-        static int RaTaskOf(Sim sim, InteractionInstance ia, bool atTarget)
+        // slotRoute: the failed plan goes to routing slots. A task reachuse2 does not take may be clipanim's (ClipAnim.cs).
+        static int RaTaskOf(Sim sim, InteractionInstance ia, bool atTarget, bool slotRoute)
         {
             if (ia == null) return ReachAssistCore.kTaskOther;
             IGameObject t = ia.Target;
-            return ReachAssistCore.Task(RuNames(ia.GetType()), t != null ? RuNames(t.GetType()) : "", t is Sim, sim.GetObjectInRightHand() != null, RuKindOf(ia), atTarget);
+            string names = RuNames(ia.GetType()), target = t != null ? RuNames(t.GetType()) : "";
+            int task = ReachAssistCore.Task(names, target, t is Sim, sim.GetObjectInRightHand() != null, RuKindOf(ia), atTarget);
+            if (task != ReachAssistCore.kTaskOther) return task;
+            return ClipAnimCore.Mine(ClipAnimCore.Act(names, target, t is Sim), slotRoute, atTarget) ? ClipAnimCore.kTaskAnim : ReachAssistCore.kTaskOther;
         }
+
+        static ReachPolicy RaPolicy(int task) { return task == ClipAnimCore.kTaskAnim ? ClipAnimCore.Policy() : ReachAssistCore.Policy(task); }
+
+        // one count: clipanim's cases have their own slots (9300-9319), every other task reachuse2's
+        static void RaN(ReachPolicy p, int raSlot, int caSlot) { PatchCounters()[p != null && p.Task == ClipAnimCore.kTaskAnim ? caSlot : raSlot]++; }
 
         // A failed point plan in DoRoute: reachuse2's case? Null = not one (counts nothing).
         static ReachPolicy RaPointCase(Sim sim, Route r)
@@ -402,8 +426,8 @@ namespace Ts3Fixes
             IGameObject t = ia != null ? ia.Target : null;
             Vector3 goal = r.GetApproximateOriginalDestination();
             if (t == null || !BuValid(goal)) return null;
-            int task = RaTaskOf(sim, ia, t is Terrain || BuFlat(goal, t.Position) <= kRuGoalSlack);
-            return task == ReachAssistCore.kTaskOther ? null : ReachAssistCore.Policy(task);
+            int task = RaTaskOf(sim, ia, t is Terrain || BuFlat(goal, t.Position) <= kRuGoalSlack, false);
+            return task == ReachAssistCore.kTaskOther ? null : RaPolicy(task);
         }
 
         // A failed slot plan to obj (BuBegin): reachuse2's case in scope? Non-null = blockeduse's steps run with this policy's
@@ -415,17 +439,18 @@ namespace Ts3Fixes
                 InteractionInstance ia = sim.CurrentInteraction;
                 IGameObject t = ia != null ? ia.Target : null;
                 bool own = t != null && (ReferenceEquals(t, obj) || ReferenceEquals(t.Parent, obj) || (t.Parent != null && ReferenceEquals(t.Parent.Parent, obj)));
-                int task = RaTaskOf(sim, ia, own);
+                int task = RaTaskOf(sim, ia, own, true);
                 if (task == ReachAssistCore.kTaskOther) return null;
-                ReachPolicy p = ReachAssistCore.Policy(task);
+                ReachPolicy p = RaPolicy(task);
                 int[] c = PatchCounters();
-                c[kRaCases]++;
+                RaN(p, kRaCases, kCaCases);
                 RaCountTask(task);
                 int d = RaScope(sim, p);
-                if (d == HhSharedCore.kWould) { c[kRaWould]++; return null; }
-                if (d != HhSharedCore.kGo) { c[kRaExempt]++; return null; }
-                if (RaCooling(sim, obj.Position)) { c[kRaCooling]++; return null; }
-                c[kRaSlot]++;
+                if (d == HhSharedCore.kWould) { RaN(p, kRaWould, kCaWould); return null; }
+                if (d != HhSharedCore.kGo) { RaN(p, kRaExempt, kCaExempt); return null; }
+                if (RaCooling(sim, obj.Position)) { RaN(p, kRaCooling, kCaCooling); return null; }
+                RaN(p, kRaSlot, kCaSlot);
+                if (p.Strict && HhPlayerOrder(ia)) c[kCaOrder]++;
                 p.SnapMax = ReachAssistCore.kSnapSlot;
                 RaLine(BuWho(sim) + " " + sim.FullName + ", " + ia.GetType().Name + " -> " + obj.GetType().Name + " 0x" + obj.ObjectId.Value.ToString("X") + " (" + RaTaskName(task) + ", slot): blockeduse's steps");
                 return p;
@@ -435,12 +460,11 @@ namespace Ts3Fixes
         }
 
         // From BuApproach for an assisted slot case: the step's counters, the cooldown of a kept case.
-        static void RaSlotStep(Sim sim, GameObject obj, int buStep, bool faded)
+        static void RaSlotStep(Sim sim, GameObject obj, int buStep, bool faded, ReachPolicy p)
         {
-            int[] c = PatchCounters();
-            if (buStep == BlockedUseCore.kClip) c[kRaClip]++;
-            else if (buStep == BlockedUseCore.kSnap) c[faded ? kRaSnap : kRaSnapUnseen]++;
-            else { c[kRaKept]++; RaCoolSet(sim, obj.Position); }
+            if (buStep == BlockedUseCore.kClip) RaN(p, kRaClip, kCaClip);
+            else if (buStep == BlockedUseCore.kSnap) RaN(p, faded ? kRaSnap : kRaSnapUnseen, faded ? kCaSnap : kCaSnapUnseen);
+            else { RaN(p, kRaKept, kCaKept); RaCoolSet(sim, obj.Position); }
         }
 
         // ---- the hand-over of a plan the game answers before DoRoute ----

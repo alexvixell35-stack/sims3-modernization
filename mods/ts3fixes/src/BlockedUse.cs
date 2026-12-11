@@ -335,7 +335,7 @@ namespace Ts3Fixes
             // blockeduse and reachuse's slot cases as well as reachuse2's (review 1211 r2-clip #1).
             if (BlockedUseCore.NeedGrace(here, k.Seat, BuShower(obj)) && RaGraceWait(sim, r, k.Saved))
             {
-                if (k.Assist != null) c[kRaGrace]++;
+                if (k.Assist != null) RaN(k.Assist, kRaGrace, kCaGrace);
                 k.GraceWalk = true;
                 BuLine(head + ": the slot opened during the grace, walks");
                 return BlockedUseCore.kClip;
@@ -371,6 +371,9 @@ namespace Ts3Fixes
                 }
             }
             BuSlots s = BuReadSlots(sim, k.Rec, true);
+            bool strict = k.Assist != null && k.Assist.Strict;
+            // clipanim (ClipAnim.cs, docs/882): only slots EA's own slot test calls free, in no crib (a snap's room: HhSnapEnd below, as for every policy)
+            if (strict) clipOk = CaStrictSlots(sim, s, clipOk, pr.mDestination, here && !sim.HasBeenDestroyed && !sim.HasExitReason());
             int pick = BlockedUseCore.PickSlot(s.Dist, s.Dy, s.Usable, s.N, k.Assist != null ? ReachAssistCore.SnapLimit(k.Assist.SnapMax) : kBuSnapMax, kBuSnapMaxDy);
             int step = BlockedUseCore.Step(here, clipOk, len, kBuClipMax, simAtGoal, pick);
             if (step == BlockedUseCore.kClip)
@@ -378,7 +381,7 @@ namespace Ts3Fixes
                 k.Goal = pr.mDestination;
                 c[kBuClip]++;
                 if (k.Seat) c[kSrClip]++;
-                if (k.Assist != null) RaSlotStep(sim, obj, step, false);
+                if (k.Assist != null) RaSlotStep(sim, obj, step, false, k.Assist);
                 BuLine(head + ": clip " + len.ToString("0.0") + " m to slot 0x" + pr.mDestSlotNameHash.ToString("X") + " at " + BuAt(k.Goal) + (k.Near != null ? ", walked up first" : ""));
                 return step;
             }
@@ -387,7 +390,11 @@ namespace Ts3Fixes
             // Every snap ends in the Sim's own room and level within 2 m; the player's door lock and EA's privacy are asked for
             // the slot's room all the same (HhShared.cs HhSnapEnd, docs/686 §41; review 1211 r2-clip #2, #3).
             int end = step == BlockedUseCore.kSnap ? HhSnapEnd(sim, s.Pos[pick], kBuSnapMax) : HhSharedCore.kEndOk;
-            if (end != HhSharedCore.kEndOk) step = BlockedUseCore.kKeep;
+            if (end != HhSharedCore.kEndOk)
+            {
+                step = BlockedUseCore.kKeep;
+                if (strict) c[kCaSnapRefused]++;  // clipanim: its own-room rule is the shared end test (HhSnapEnd), counted in its own slot
+            }
             if (step == BlockedUseCore.kSnap && k.Seat && IsPlayerSim(sim) && !SrHhSnapOk(sim, s.Pos[pick])) step = BlockedUseCore.kKeep;  // seatsnaphh (DoorSeat.cs): household, selected and unknown-scope Sims snap only when unseen at the Sim and at the seat
             if (step == BlockedUseCore.kSnap)
             {
@@ -396,7 +403,7 @@ namespace Ts3Fixes
                 bool fade = HhSnapSeen(sim, pos);  // every snap that can be seen is faded (HhShared.cs, docs/686 §41)
                 HhSnap(sim, pos, fwd, BuValid(fwd), fade);
                 if (k.Seat) SrSnapped(fade);
-                if (k.Assist != null) RaSlotStep(sim, obj, step, fade);
+                if (k.Assist != null) RaSlotStep(sim, obj, step, fade, k.Assist);
                 RoutePlanResult ok = new RoutePlanResult();
                 ok.mType = RoutePlanResultType.Succeeded;
                 ok.mDestSlotNameHash = (uint)s.Name[pick];
@@ -413,7 +420,7 @@ namespace Ts3Fixes
             r.PlanResult = k.Saved;
             c[kBuNoSlot]++;
             BuCoolSet(sim, obj);
-            if (k.Assist != null) RaSlotStep(sim, obj, BlockedUseCore.kKeep, false);
+            if (k.Assist != null) RaSlotStep(sim, obj, BlockedUseCore.kKeep, false, k.Assist);
             BuLine(head + ": kept, " + (end != HhSharedCore.kEndOk ? "no snap: " + kHhEndWhy[end] : here ? "no slot within " + kBuSnapMax + " m (" + s.N + " wanted)" : "the Sim is not on the object's level"));
             return step;
         }

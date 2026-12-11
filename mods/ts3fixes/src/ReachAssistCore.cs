@@ -8,12 +8,14 @@ namespace Ts3Fixes
     //   Grace     wait the shared grace and plan again first (false only at portals and showers, where clipping is at once)
     //   ClipWalk  the walk through objects is allowed (walls and locked doors always count)
     //   SnapMax   0 = never snapped; otherwise at most kSnapCap metres
+    //   Strict    clipanim (ClipAnimCore.cs, docs/882): every end place passes EA's own free-place test, lies in no crib, and a
+    //             snap stays in the Sim's room
     public sealed class ReachPolicy
     {
         public int Task;
         public string Switch, HhSwitch;
         public float Reach, MinDist, SnapMax;
-        public bool Grace, ClipWalk;
+        public bool Grace, ClipWalk, Strict;
     }
 
     // Game-independent rules of ReachAssist.cs (reachuse2 / reachuse2hh and every fix that calls ReachAssist.TryResolve),

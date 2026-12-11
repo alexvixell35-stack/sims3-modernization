@@ -230148,6 +230148,1225 @@
     ]
   },
   {
+    "id": "clipanim-boxed",
+    "bug": "A toilet whose routing slot is free but boxed in by furniture (a stove on each side of the slot tile and one in front of it): the plan to RoutingSlot_0 fails with no path, DoRoute answers false and Toilet.UseToilet ends with the route-fail balloon (docs/882 §3)",
+    "fix": "ts3fixes ClipAnim.cs: clipanim + clipanimhh (default off), docs/882",
+    "save": "any world with a vacant empty lot of 16 x 16 tiles (Sunset Valley new game; the household is made by the repro)",
+    "note": "UNVERIFIED (2026-12-11, built from code, never run). One firing holds the four arms off, on, on, off (ABBA) on one layout: a 5x4 room, the toilet at the top wall facing +z; its slot tile stays empty, the three other tiles round it hold stoves (placed by build_layout, each checked by tile and facing: that check is the setup gate, a stove off its tile fails the job before any arm). Case check (decompiled): UseToilet.Run plans one slot route (PlanToSlot + DoRoute, or RouteToSlotAndCheckInUse) and returns false on a false answer; there is no second ring or fallback to outlast. The order is do_interaction use (a player's order: the walk through objects and the snap are allowed after the failed plan, never a near spot). blockeduse is off for the whole job so only clipanim differs.",
+    "expect": "off arms: 'clipanim: cases' up, 'off: would' up, the routefail line of UseToilet (no path), the Sim does not sit. on arms: 'slot routes in scope' up, then 'walked after the grace', 'clip walks' or 'snaps faded' up, the Sim uses the toilet; 'strict: slots refused 0' (the slot is free by EA's test); errors 0. If the off arms show no routefail line the Sim found a way in: the layout is no repro (FAIL, not a result).",
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Clipanim",
+          "empty_lot": true,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Cleo",
+              "last": "Clipanim",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Cal",
+              "last": "Clipanim",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Bookworm",
+                "Loner"
+              ]
+            }
+          ]
+        },
+        "waitS": 5,
+        "note": "Edit Town: two-Sim household (make_household needs 2..8 humans) on a vacant empty lot"
+      },
+      {
+        "cmd": "switch_household",
+        "args": {
+          "household": "Clipanim"
+        },
+        "waitS": 30,
+        "note": "Edit Town: Change Active Household"
+      },
+      {
+        "cmd": "clock_hour",
+        "setup": true,
+        "args": {
+          "hour": 11
+        },
+        "waitS": 1,
+        "note": "daylight"
+      },
+      {
+        "cmd": "autonomy",
+        "setup": true,
+        "args": {
+          "sim": "household",
+          "enabled": false
+        },
+        "waitS": 1,
+        "note": "nothing but the orders moves the Sim"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "speed x1 before the build"
+      },
+      {
+        "cmd": "build_layout",
+        "args": {
+          "map": [
+            "E E E t E",
+            "E E s E s",
+            "E X E s E",
+            "E E E E E"
+          ],
+          "house": true,
+          "margin_top": 0,
+          "origin": [
+            6,
+            6
+          ],
+          "roof": false,
+          "lights": 0,
+          "legend": {
+            "t": {
+              "name": "toilet",
+              "facing": "S"
+            }
+          },
+          "sim_timeout_s": 120
+        },
+        "waitS": 3,
+        "until": {
+          "cmd": "build_layout",
+          "args": {
+            "result": true
+          },
+          "all": [
+            {
+              "path": "passed",
+              "equals": true
+            }
+          ],
+          "failOn": "error",
+          "everyS": 3,
+          "maxS": 300
+        },
+        "note": "room 5x4, top row at the top wall: a toilet facing +z, stoves on the three open sides of its slot tile (row 1 col 3 stays empty)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "reachuse2log": true,
+          "routefaillog": true,
+          "blockeduse": false,
+          "blockedusehh": false
+        },
+        "note": "reachuse2log (ReachAssist's lines) and routefaillog on; blockeduse off so the arms differ only by clipanim (blockeduse's own lines are always written)",
+        "waitS": 1
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "speed x1"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ClipAnimCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "note": "rules check (switch values read back)",
+        "max": 3000,
+        "waitS": 2
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "clipanim": false,
+          "clipanimhh": false
+        },
+        "note": "arm off1",
+        "waitS": 1
+      },
+      {
+        "cmd": "mem_mark",
+        "args": {
+          "tag": "clipanim-off1"
+        },
+        "note": "log marker"
+      },
+      {
+        "cmd": "setup_sims",
+        "args": {
+          "sims": [
+            "active"
+          ],
+          "teleport": false,
+          "autonomy": false,
+          "near": "@type:Door"
+        },
+        "note": "off1: queue cancelled, autonomy off, the Sim by the door",
+        "max": 400,
+        "waitS": 4,
+        "optional": true
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BlockedUseCheck",
+          "args": [
+            "lot"
+          ]
+        },
+        "note": "off1 before: the toilet and its slot as the planner sees them",
+        "max": 4000,
+        "waitS": 2
+      },
+      {
+        "cmd": "do_interaction",
+        "args": {
+          "target": "@type:Toilet",
+          "interaction": "use"
+        },
+        "note": "off1 order: use the toilet (a player's order)",
+        "waitS": 25
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ClipAnimCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "note": "off1 at 25 s: off = cases and would up, the routefail line; on = see expect",
+        "max": 2500,
+        "waitS": 20
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ClipAnimCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "note": "off1 at 45 s",
+        "max": 2500,
+        "waitS": 2
+      },
+      {
+        "cmd": "go_here",
+        "args": {
+          "target": "@type:Door"
+        },
+        "note": "off1 walk away from the slot (on: blockeduse's 'walked out' or 'snap out')",
+        "max": 300,
+        "waitS": 12,
+        "optional": true
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BlockedUseCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "note": "off1 after: walked out / snap out",
+        "max": 1500,
+        "waitS": 2
+      },
+      {
+        "cmd": "cancel_interactions",
+        "args": {
+          "sim": "active"
+        },
+        "note": "end it",
+        "waitS": 3,
+        "optional": true
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "clipanim": true,
+          "clipanimhh": true
+        },
+        "note": "arm on1",
+        "waitS": 1
+      },
+      {
+        "cmd": "mem_mark",
+        "args": {
+          "tag": "clipanim-on1"
+        },
+        "note": "log marker"
+      },
+      {
+        "cmd": "setup_sims",
+        "args": {
+          "sims": [
+            "active"
+          ],
+          "teleport": false,
+          "autonomy": false,
+          "near": "@type:Door"
+        },
+        "note": "on1: queue cancelled, autonomy off, the Sim by the door",
+        "max": 400,
+        "waitS": 4,
+        "optional": true
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BlockedUseCheck",
+          "args": [
+            "lot"
+          ]
+        },
+        "note": "on1 before: the toilet and its slot as the planner sees them",
+        "max": 4000,
+        "waitS": 2
+      },
+      {
+        "cmd": "do_interaction",
+        "args": {
+          "target": "@type:Toilet",
+          "interaction": "use"
+        },
+        "note": "on1 order: use the toilet (a player's order)",
+        "waitS": 25
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ClipAnimCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "note": "on1 at 25 s: off = cases and would up, the routefail line; on = see expect",
+        "max": 2500,
+        "waitS": 20
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ClipAnimCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "note": "on1 at 45 s",
+        "max": 2500,
+        "waitS": 2
+      },
+      {
+        "cmd": "go_here",
+        "args": {
+          "target": "@type:Door"
+        },
+        "note": "on1 walk away from the slot (on: blockeduse's 'walked out' or 'snap out')",
+        "max": 300,
+        "waitS": 12,
+        "optional": true
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BlockedUseCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "note": "on1 after: walked out / snap out",
+        "max": 1500,
+        "waitS": 2
+      },
+      {
+        "cmd": "cancel_interactions",
+        "args": {
+          "sim": "active"
+        },
+        "note": "end it",
+        "waitS": 3,
+        "optional": true
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "clipanim": true,
+          "clipanimhh": true
+        },
+        "note": "arm on2",
+        "waitS": 1
+      },
+      {
+        "cmd": "mem_mark",
+        "args": {
+          "tag": "clipanim-on2"
+        },
+        "note": "log marker"
+      },
+      {
+        "cmd": "setup_sims",
+        "args": {
+          "sims": [
+            "active"
+          ],
+          "teleport": false,
+          "autonomy": false,
+          "near": "@type:Door"
+        },
+        "note": "on2: queue cancelled, autonomy off, the Sim by the door",
+        "max": 400,
+        "waitS": 4,
+        "optional": true
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BlockedUseCheck",
+          "args": [
+            "lot"
+          ]
+        },
+        "note": "on2 before: the toilet and its slot as the planner sees them",
+        "max": 4000,
+        "waitS": 2
+      },
+      {
+        "cmd": "do_interaction",
+        "args": {
+          "target": "@type:Toilet",
+          "interaction": "use"
+        },
+        "note": "on2 order: use the toilet (a player's order)",
+        "waitS": 25
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ClipAnimCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "note": "on2 at 25 s: off = cases and would up, the routefail line; on = see expect",
+        "max": 2500,
+        "waitS": 20
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ClipAnimCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "note": "on2 at 45 s",
+        "max": 2500,
+        "waitS": 2
+      },
+      {
+        "cmd": "go_here",
+        "args": {
+          "target": "@type:Door"
+        },
+        "note": "on2 walk away from the slot (on: blockeduse's 'walked out' or 'snap out')",
+        "max": 300,
+        "waitS": 12,
+        "optional": true
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BlockedUseCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "note": "on2 after: walked out / snap out",
+        "max": 1500,
+        "waitS": 2
+      },
+      {
+        "cmd": "cancel_interactions",
+        "args": {
+          "sim": "active"
+        },
+        "note": "end it",
+        "waitS": 3,
+        "optional": true
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "clipanim": false,
+          "clipanimhh": false
+        },
+        "note": "arm off2",
+        "waitS": 1
+      },
+      {
+        "cmd": "mem_mark",
+        "args": {
+          "tag": "clipanim-off2"
+        },
+        "note": "log marker"
+      },
+      {
+        "cmd": "setup_sims",
+        "args": {
+          "sims": [
+            "active"
+          ],
+          "teleport": false,
+          "autonomy": false,
+          "near": "@type:Door"
+        },
+        "note": "off2: queue cancelled, autonomy off, the Sim by the door",
+        "max": 400,
+        "waitS": 4,
+        "optional": true
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BlockedUseCheck",
+          "args": [
+            "lot"
+          ]
+        },
+        "note": "off2 before: the toilet and its slot as the planner sees them",
+        "max": 4000,
+        "waitS": 2
+      },
+      {
+        "cmd": "do_interaction",
+        "args": {
+          "target": "@type:Toilet",
+          "interaction": "use"
+        },
+        "note": "off2 order: use the toilet (a player's order)",
+        "waitS": 25
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ClipAnimCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "note": "off2 at 25 s: off = cases and would up, the routefail line; on = see expect",
+        "max": 2500,
+        "waitS": 20
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ClipAnimCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "note": "off2 at 45 s",
+        "max": 2500,
+        "waitS": 2
+      },
+      {
+        "cmd": "go_here",
+        "args": {
+          "target": "@type:Door"
+        },
+        "note": "off2 walk away from the slot (on: blockeduse's 'walked out' or 'snap out')",
+        "max": 300,
+        "waitS": 12,
+        "optional": true
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BlockedUseCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "note": "off2 after: walked out / snap out",
+        "max": 1500,
+        "waitS": 2
+      },
+      {
+        "cmd": "cancel_interactions",
+        "args": {
+          "sim": "active"
+        },
+        "note": "end it",
+        "waitS": 3,
+        "optional": true
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "clipanim": false,
+          "clipanimhh": false
+        },
+        "note": "switches off again",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ClipAnimCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "note": "final counters",
+        "max": 2500,
+        "waitS": 1
+      }
+    ]
+  },
+  {
+    "id": "clipanim-covered",
+    "bug": "Control of clipanim's strict end test (docs/882 §4): a toilet whose routing slot a fridge stands on (the blockeduse-force layout, verified 2026-11-22 to fail with no path, blocker the fridge). blockeduse would walk or snap the Sim into the fridge; clipanim must not",
+    "fix": "ts3fixes ClipAnim.cs: clipanim + clipanimhh (default off), docs/882",
+    "save": "any world with a vacant empty lot of 16 x 16 tiles (Sunset Valley new game; the household is made by the repro)",
+    "note": "UNVERIFIED for clipanim (2026-12-11, never run); the layout itself is blockeduse-force's (VERIFIED 2026-11-22). Arms off, on, on, off. The open question this answers (ledger I-955-3): does EA's GameObject.IsRoutingSlotObstructed call a slot with a fridge on it obstructed? Yes = 'strict: slots refused' up and the case is kept; no = the Sim ends inside the fridge and the strict test needs a footprint query as well.",
+    "expect": "off arms: 'clipanim: cases' and 'off: would' up, the routefail line. on arms: 'slot routes in scope' up, 'strict: slots refused' up, 'kept' up, clip walks 0, snaps 0: the Sim does not sit (the game's answer). A clip walk or snap here is a FAIL of the strict test.",
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Clipcover",
+          "empty_lot": true,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Cleo",
+              "last": "Clipcover",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Cal",
+              "last": "Clipcover",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Bookworm",
+                "Loner"
+              ]
+            }
+          ]
+        },
+        "waitS": 5,
+        "note": "Edit Town: two-Sim household (make_household needs 2..8 humans) on a vacant empty lot"
+      },
+      {
+        "cmd": "switch_household",
+        "args": {
+          "household": "Clipcover"
+        },
+        "waitS": 30,
+        "note": "Edit Town: Change Active Household"
+      },
+      {
+        "cmd": "clock_hour",
+        "setup": true,
+        "args": {
+          "hour": 11
+        },
+        "waitS": 1,
+        "note": "daylight"
+      },
+      {
+        "cmd": "autonomy",
+        "setup": true,
+        "args": {
+          "sim": "household",
+          "enabled": false
+        },
+        "waitS": 1,
+        "note": "nothing but the orders moves the Sim"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "speed x1 before the build"
+      },
+      {
+        "cmd": "build_layout",
+        "args": {
+          "map": [
+            "E E E t E",
+            "E X E E E",
+            "E E E E E",
+            "n E E E E"
+          ],
+          "house": true,
+          "margin_top": 0,
+          "origin": [
+            6,
+            6
+          ],
+          "roof": false,
+          "lights": 0,
+          "legend": {
+            "t": {
+              "name": "toilet",
+              "facing": "S"
+            },
+            "n": {
+              "name": "fridge",
+              "class": "Fridge",
+              "facing": "S",
+              "loose": true
+            }
+          },
+          "sim_timeout_s": 120
+        },
+        "waitS": 3,
+        "until": {
+          "cmd": "build_layout",
+          "args": {
+            "result": true
+          },
+          "all": [
+            {
+              "path": "passed",
+              "equals": true
+            }
+          ],
+          "failOn": "error",
+          "everyS": 3,
+          "maxS": 300
+        },
+        "note": "room 5x4: a toilet facing +z and a fridge (the blocker to move)"
+      },
+      {
+        "cmd": "put_in_front",
+        "args": {
+          "target": "@type:Fridge",
+          "of": "@type:Toilet",
+          "forward": 1
+        },
+        "note": "the fridge onto the tile in front of the toilet (its routing slot)",
+        "max": 400,
+        "waitS": 2
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "reachuse2log": true,
+          "routefaillog": true,
+          "blockeduse": false,
+          "blockedusehh": false
+        },
+        "note": "reachuse2log (ReachAssist's lines) and routefaillog on; blockeduse off so the arms differ only by clipanim (blockeduse's own lines are always written)",
+        "waitS": 1
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "speed x1"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ClipAnimCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "note": "rules check (switch values read back)",
+        "max": 3000,
+        "waitS": 2
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "clipanim": false,
+          "clipanimhh": false
+        },
+        "note": "arm off1",
+        "waitS": 1
+      },
+      {
+        "cmd": "mem_mark",
+        "args": {
+          "tag": "clipanim-off1"
+        },
+        "note": "log marker"
+      },
+      {
+        "cmd": "setup_sims",
+        "args": {
+          "sims": [
+            "active"
+          ],
+          "teleport": false,
+          "autonomy": false,
+          "near": "@type:Door"
+        },
+        "note": "off1: queue cancelled, autonomy off, the Sim by the door",
+        "max": 400,
+        "waitS": 4,
+        "optional": true
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BlockedUseCheck",
+          "args": [
+            "lot"
+          ]
+        },
+        "note": "off1 before: the toilet and its slot as the planner sees them",
+        "max": 4000,
+        "waitS": 2
+      },
+      {
+        "cmd": "do_interaction",
+        "args": {
+          "target": "@type:Toilet",
+          "interaction": "use"
+        },
+        "note": "off1 order: use the toilet (a player's order)",
+        "waitS": 25
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ClipAnimCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "note": "off1 at 25 s: off = cases and would up, the routefail line; on = see expect",
+        "max": 2500,
+        "waitS": 20
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ClipAnimCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "note": "off1 at 45 s",
+        "max": 2500,
+        "waitS": 2
+      },
+      {
+        "cmd": "go_here",
+        "args": {
+          "target": "@type:Door"
+        },
+        "note": "off1 walk away from the slot (on: blockeduse's 'walked out' or 'snap out')",
+        "max": 300,
+        "waitS": 12,
+        "optional": true
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BlockedUseCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "note": "off1 after: walked out / snap out",
+        "max": 1500,
+        "waitS": 2
+      },
+      {
+        "cmd": "cancel_interactions",
+        "args": {
+          "sim": "active"
+        },
+        "note": "end it",
+        "waitS": 3,
+        "optional": true
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "clipanim": true,
+          "clipanimhh": true
+        },
+        "note": "arm on1",
+        "waitS": 1
+      },
+      {
+        "cmd": "mem_mark",
+        "args": {
+          "tag": "clipanim-on1"
+        },
+        "note": "log marker"
+      },
+      {
+        "cmd": "setup_sims",
+        "args": {
+          "sims": [
+            "active"
+          ],
+          "teleport": false,
+          "autonomy": false,
+          "near": "@type:Door"
+        },
+        "note": "on1: queue cancelled, autonomy off, the Sim by the door",
+        "max": 400,
+        "waitS": 4,
+        "optional": true
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BlockedUseCheck",
+          "args": [
+            "lot"
+          ]
+        },
+        "note": "on1 before: the toilet and its slot as the planner sees them",
+        "max": 4000,
+        "waitS": 2
+      },
+      {
+        "cmd": "do_interaction",
+        "args": {
+          "target": "@type:Toilet",
+          "interaction": "use"
+        },
+        "note": "on1 order: use the toilet (a player's order)",
+        "waitS": 25
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ClipAnimCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "note": "on1 at 25 s: off = cases and would up, the routefail line; on = see expect",
+        "max": 2500,
+        "waitS": 20
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ClipAnimCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "note": "on1 at 45 s",
+        "max": 2500,
+        "waitS": 2
+      },
+      {
+        "cmd": "go_here",
+        "args": {
+          "target": "@type:Door"
+        },
+        "note": "on1 walk away from the slot (on: blockeduse's 'walked out' or 'snap out')",
+        "max": 300,
+        "waitS": 12,
+        "optional": true
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BlockedUseCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "note": "on1 after: walked out / snap out",
+        "max": 1500,
+        "waitS": 2
+      },
+      {
+        "cmd": "cancel_interactions",
+        "args": {
+          "sim": "active"
+        },
+        "note": "end it",
+        "waitS": 3,
+        "optional": true
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "clipanim": true,
+          "clipanimhh": true
+        },
+        "note": "arm on2",
+        "waitS": 1
+      },
+      {
+        "cmd": "mem_mark",
+        "args": {
+          "tag": "clipanim-on2"
+        },
+        "note": "log marker"
+      },
+      {
+        "cmd": "setup_sims",
+        "args": {
+          "sims": [
+            "active"
+          ],
+          "teleport": false,
+          "autonomy": false,
+          "near": "@type:Door"
+        },
+        "note": "on2: queue cancelled, autonomy off, the Sim by the door",
+        "max": 400,
+        "waitS": 4,
+        "optional": true
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BlockedUseCheck",
+          "args": [
+            "lot"
+          ]
+        },
+        "note": "on2 before: the toilet and its slot as the planner sees them",
+        "max": 4000,
+        "waitS": 2
+      },
+      {
+        "cmd": "do_interaction",
+        "args": {
+          "target": "@type:Toilet",
+          "interaction": "use"
+        },
+        "note": "on2 order: use the toilet (a player's order)",
+        "waitS": 25
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ClipAnimCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "note": "on2 at 25 s: off = cases and would up, the routefail line; on = see expect",
+        "max": 2500,
+        "waitS": 20
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ClipAnimCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "note": "on2 at 45 s",
+        "max": 2500,
+        "waitS": 2
+      },
+      {
+        "cmd": "go_here",
+        "args": {
+          "target": "@type:Door"
+        },
+        "note": "on2 walk away from the slot (on: blockeduse's 'walked out' or 'snap out')",
+        "max": 300,
+        "waitS": 12,
+        "optional": true
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BlockedUseCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "note": "on2 after: walked out / snap out",
+        "max": 1500,
+        "waitS": 2
+      },
+      {
+        "cmd": "cancel_interactions",
+        "args": {
+          "sim": "active"
+        },
+        "note": "end it",
+        "waitS": 3,
+        "optional": true
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "clipanim": false,
+          "clipanimhh": false
+        },
+        "note": "arm off2",
+        "waitS": 1
+      },
+      {
+        "cmd": "mem_mark",
+        "args": {
+          "tag": "clipanim-off2"
+        },
+        "note": "log marker"
+      },
+      {
+        "cmd": "setup_sims",
+        "args": {
+          "sims": [
+            "active"
+          ],
+          "teleport": false,
+          "autonomy": false,
+          "near": "@type:Door"
+        },
+        "note": "off2: queue cancelled, autonomy off, the Sim by the door",
+        "max": 400,
+        "waitS": 4,
+        "optional": true
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BlockedUseCheck",
+          "args": [
+            "lot"
+          ]
+        },
+        "note": "off2 before: the toilet and its slot as the planner sees them",
+        "max": 4000,
+        "waitS": 2
+      },
+      {
+        "cmd": "do_interaction",
+        "args": {
+          "target": "@type:Toilet",
+          "interaction": "use"
+        },
+        "note": "off2 order: use the toilet (a player's order)",
+        "waitS": 25
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ClipAnimCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "note": "off2 at 25 s: off = cases and would up, the routefail line; on = see expect",
+        "max": 2500,
+        "waitS": 20
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ClipAnimCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "note": "off2 at 45 s",
+        "max": 2500,
+        "waitS": 2
+      },
+      {
+        "cmd": "go_here",
+        "args": {
+          "target": "@type:Door"
+        },
+        "note": "off2 walk away from the slot (on: blockeduse's 'walked out' or 'snap out')",
+        "max": 300,
+        "waitS": 12,
+        "optional": true
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BlockedUseCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "note": "off2 after: walked out / snap out",
+        "max": 1500,
+        "waitS": 2
+      },
+      {
+        "cmd": "cancel_interactions",
+        "args": {
+          "sim": "active"
+        },
+        "note": "end it",
+        "waitS": 3,
+        "optional": true
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "clipanim": false,
+          "clipanimhh": false
+        },
+        "note": "switches off again",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ClipAnimCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "note": "final counters",
+        "max": 2500,
+        "waitS": 1
+      }
+    ]
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
