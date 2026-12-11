@@ -576,7 +576,7 @@ namespace Ts3Agent
             return c != null && c.Length > 46 ? c[46] : 0;
         }
 
-        // strand_box {sim, lot, tries?: 200, poll?: false, rings?: 60} (TEST-ONLY STRESS setup, bp-idle-unroutable v8): a room he
+        // strand_box {sim, lot, tries?: 200, poll?: false, rings?: 60, pocket?: 1} (TEST-ONLY STRESS setup, bp-idle-unroutable v8): a room he
         // cannot walk out of. Picks an open routable 1 m tile of `lot` whose 8 neighbour tiles are free, puts one EA counter (buy
         // subcategory Counters, free of charge, no buy-mode join) on each neighbour tile, checks the game now judges the centre
         // unroutable (Sim.IsPointInLotSafelyRoutable false) and the Sim's own plans out (12 m along each lot axis) all fail, else
@@ -590,17 +590,22 @@ namespace Ts3Agent
         // poll: true, after game frames have run [inferred: the counters' footprints reach the routing world after the call that
         // adds them]; only then is it removed and the next tile ringed. The step answers sealed true, or pending true with the ring
         // up; the repro polls strand_box {poll: true} until sealed (at most `rings` rings per sequence, then the error as before).
+        // pocket (odd, 1 or 3; default 1): the open square he stands in. pocket 3 puts 16 counters round a 3x3 open square
+        // (strandr1210c: in a 1 m pocket a sealed ring still let 4 Go Here orders move him 2.6 m, and 60 rings in a row read
+        // still_safe; [inferred] a 1 m pocket is no legal standing spot once the counters are in, so the planner starts from
+        // the nearest free point, which can lie outside the ring). A poll must pass the same pocket.
         // Townies only: refuses household, selected or unknown-scope Sims and the active household's lot.
         // strand_box_end removes every counter it placed (repro cleanup). v7 found the open-ground strand spot left within 30 s
         // by EA's autonomous Move Away (rc1119 2117 cancel answer), so the 60 sim-minute idle rule never judged him.
         sealed class SbRing
         {
             public Vector3 P, Ex, Ez;
+            public int R = 1;  // ring distance in tiles from the centre: pocket / 2 + 1
             public List<GameObject> Made = new List<GameObject>();
         }
         sealed class SbState
         {
-            public ulong SimId; public SbRing Pending; public int Rings, Samples, LiveFirst = -1;
+            public ulong SimId; public SbRing Pending; public int Rings, Samples, LiveFirst = -1, RingTiles = 8;
             public Dictionary<string, int> Refused = new Dictionary<string, int>();
             public string FirstLeak;
         }
@@ -623,7 +628,8 @@ namespace Ts3Agent
             if (counter == null) throw new McpException("strand_box: no EA counter in the buy catalog");
             List<ulong> box = DomainState<List<ulong>>("ts3agent.strandbox");
             bool poll = a.Bool("poll", false);
-            int tries = (int)a.Long("tries", 200), maxRings = (int)a.Long("rings", 60);
+            int tries = (int)a.Long("tries", 200), maxRings = (int)a.Long("rings", 60), pocket = (int)a.Long("pocket", 1);
+            if (pocket != 1 && pocket != 3) throw new McpException("strand_box: pocket 1 or 3, not " + pocket);
             // a new sequence: the step (not a poll), another Sim, or no state; a poll with no sequence is an error
             if (poll && sSbDone != null && sSbDoneSim == s.SimDescription.SimDescriptionId) return sSbDone;
             if (!poll || sSb == null || sSb.SimId != s.SimDescription.SimDescriptionId)
@@ -651,17 +657,19 @@ namespace Ts3Agent
             for (int i = 0; i < tries; i++)
             {
                 st.Samples++;
-                SbRing ring = SbPickTile(s, lot, probe);
+                SbRing ring = SbPickTile(s, lot, probe, pocket / 2 + 1);
                 if (ring == null) continue;
                 st.Rings++;
                 List<Vector3> tiles = new List<Vector3>(), faces = new List<Vector3>();
-                for (int dx = -1; dx <= 1; dx++) for (int dz = -1; dz <= 1; dz++)
+                int rr = ring.R;
+                for (int dx = -rr; dx <= rr; dx++) for (int dz = -rr; dz <= rr; dz++)
                     {
-                        if (dx == 0 && dz == 0) continue;
+                        if (Math.Max(Math.Abs(dx), Math.Abs(dz)) != rr) continue;  // the ring only, the pocket stays open
                         Vector3 q = Plus(Plus(ring.P, ring.Ex, dx), ring.Ez, dz);
                         q.y = World.GetTerrainHeight(q.x, q.z);
                         tiles.Add(q);
-                        Vector3 f = dz != 0 ? ring.Ez * (float)(-dz) : ring.Ex * (float)(-dx);  // square to the grid, corners too: no diagonal gap
+                        // square to the grid, facing the pocket, corners too: no diagonal gap
+                        Vector3 f = Math.Abs(dz) == rr ? ring.Ez * (float)(-Math.Sign(dz)) : ring.Ex * (float)(-Math.Sign(dx));
                         f.Normalize();
                         faces.Add(f);
                     }
@@ -675,13 +683,14 @@ namespace Ts3Agent
                     ring.Made.Add(go);
                     box.Add(go.ObjectId.Value);
                 }
-                if (ring.Made.Count < 8) { st.Refused["short"]++; SbRemove(ring, box); continue; }
+                if (ring.Made.Count < tiles.Count) { st.Refused["short"]++; SbRemove(ring, box); continue; }
                 if (st.LiveFirst < 0)
                 {
                     int live = 0;
                     Route after = s.CreateRoute();
                     foreach (Vector3 q in tiles) if (after.IsPointRoutable(q)) live++;
                     st.LiveFirst = live;
+                    st.RingTiles = tiles.Count;
                 }
                 // sealed at once (as before), else the ring stays up for the next poll
                 List<object> plansOut = SbJudge(s, lot, ring, st, false);
@@ -702,8 +711,9 @@ namespace Ts3Agent
 
         // a candidate centre on the lot's own tile grid (TileCorner, as build_layout; s2840 snapped to whole world metres, off
         // this lot's grid, and set the corner counters at 45 degrees, so the ring had gaps and Wogan walked 13.5 m out of it):
-        // a standing spot the game judges safely routable, with 8 routable neighbour tiles on the lot. Null = not this sample.
-        static SbRing SbPickTile(Sim s, Lot lot, Route probe)
+        // a standing spot the game judges safely routable, with every tile up to r tiles out routable and on the lot (the
+        // pocket and the ring). Null = not this sample.
+        static SbRing SbPickTile(Sim s, Lot lot, Route probe, int r)
         {
             Vector3 p = lot.GetRandomPosition(true, true, TerrainType.LotTerrain);
             if (p == Vector3.Invalid) return null;
@@ -715,7 +725,7 @@ namespace Ts3Agent
             p = Plus(Plus(c00, ex, 0.5f), ez, 0.5f);
             p.y = World.GetTerrainHeight(p.x, p.z);
             if (LotManager.GetLotAtPoint(p) != lot || !probe.IsPointRoutable(p) || !s.IsPointInLotSafelyRoutable(lot, p)) return null;
-            for (int dx = -1; dx <= 1; dx++) for (int dz = -1; dz <= 1; dz++)
+            for (int dx = -r; dx <= r; dx++) for (int dz = -r; dz <= r; dz++)
                 {
                     if (dx == 0 && dz == 0) continue;
                     Vector3 q = Plus(Plus(p, ex, dx), ez, dz);
@@ -723,7 +733,7 @@ namespace Ts3Agent
                     if (LotManager.GetLotAtPoint(q) != lot || !probe.IsPointRoutable(q)) return null;
                 }
             SbRing ring = new SbRing();
-            ring.P = p; ring.Ex = ex; ring.Ez = ez;
+            ring.P = p; ring.Ex = ex; ring.Ez = ez; ring.R = r;
             return ring;
         }
 
@@ -761,6 +771,7 @@ namespace Ts3Agent
             r["lot"] = lot.Name;
             r["x"] = Math.Round(ring.P.x, 2); r["y"] = Math.Round(ring.P.y, 2); r["z"] = Math.Round(ring.P.z, 2);
             r["counter"] = counter.CatalogName;
+            r["ring_tiles"] = ring.Made.Count;  // 8: pocket 1, 16: pocket 3
             r["objects"] = ids;
             r["samples"] = st.Samples;
             r["enclosed"] = true;
@@ -785,7 +796,7 @@ namespace Ts3Agent
 
         static string SbRefusedText(SbState st)
         {
-            return RefusedText(st.Refused, st.FirstLeak) + (st.LiveFirst >= 0 ? ", live_first " + st.LiveFirst + "/8" : "");
+            return RefusedText(st.Refused, st.FirstLeak) + (st.LiveFirst >= 0 ? ", live_first " + st.LiveFirst + "/" + st.RingTiles : "");
         }
 
         static string RefusedText(Dictionary<string, int> refused, string firstLeak)
