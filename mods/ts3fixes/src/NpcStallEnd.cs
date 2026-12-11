@@ -1,9 +1,12 @@
 using System;
 using System.Collections.Generic;
+using Sims3.Gameplay.Abstracts;
 using Sims3.Gameplay.Actors;
 using Sims3.Gameplay.CAS;
 using Sims3.Gameplay.Core;
 using Sims3.Gameplay.Interactions;
+using Sims3.Gameplay.Interfaces;
+using Sims3.Gameplay.Objects.HobbiesSkills;
 using Sims3.Gameplay.Utilities;
 using Sims3.SimIFace;
 
@@ -88,6 +91,43 @@ namespace Ts3Fixes
             if (gone != null) foreach (ulong id in gone) sNse.Remove(id);
         }
 
+        static readonly System.Reflection.FieldInfo sNseJammers = typeof(JamController).GetField("mJammers", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Public);
+        static bool NseExemptSim(Sim o, Sim self) { return o != null && o != self && (HouseholdExempt(o) || IsPlayerSim(o)); }
+
+        // The head instance involves a household / selected Sim (its target, its linked instance's actor or target, a
+        // co-user of its target object, a member of the same jam), or runs above Autonomous priority (pushed by a
+        // situation, a role or an order, not chosen by autonomy). EA's cancel also ends the linked side
+        // (FinishLinkedInteraction), so such an instance is left alone. Any doubt = exempt.
+        static bool NseJoint(Sim s, InteractionInstance head)
+        {
+            try
+            {
+                IGameObject target = head.Target;
+                InteractionInstance linked = head.LinkedInteractionInstance;
+                bool linkedExempt = linked != null && (NseExemptSim(linked.InstanceActor, s) || NseExemptSim(linked.Target as Sim, s));
+                bool userExempt = false;
+                GameObject obj = target as GameObject;
+                if (obj != null && !(obj is Sim))
+                {
+                    List<Sim> users = obj.ActorsUsingMe;
+                    if (users != null) foreach (Sim u in new List<Sim>(users)) if (NseExemptSim(u, s)) { userExempt = true; break; }
+                    BandInstrument inst = obj as BandInstrument;
+                    JamController jam = inst != null ? inst.JamController : null;
+                    if (!userExempt && jam != null)
+                    {
+                        // the other members of the jam (each on an own instrument); the list unreadable = doubt = exempt
+                        List<JamInfo> members = sNseJammers != null ? sNseJammers.GetValue(jam) as List<JamInfo> : null;
+                        if (members == null) userExempt = true;
+                        else foreach (JamInfo j in new List<JamInfo>(members)) if (j != null && NseExemptSim(j.Actor, s)) { userExempt = true; break; }
+                    }
+                }
+                return NpcStallEndCore.Joint(NseExemptSim(target as Sim, s), linkedExempt, userExempt,
+                    (int)head.GetPriority().Level, (int)InteractionPriorityLevel.Autonomous);
+            }
+            catch (ResetException) { throw; }
+            catch (Exception) { return true; }
+        }
+
         static void NseSim(Sim s, long now, double limit, int[] c)
         {
             ulong id = s.ObjectId.Value;
@@ -104,6 +144,7 @@ namespace Ts3Fixes
             double hours = SimClock.ConvertFromTicks(now - t.Since, TimeUnit.Hours);
             if (hours <= limit) return;
             bool exempt = HouseholdExempt(s) || IsPlayerSim(s);  // household rule: unknown scope counts as household
+            if (!exempt && hours > limit) exempt = NseJoint(s, head);  // a player Sim's joint activity or an ordered instance is never ended
             string def = NseDefName(head);
             bool busy = false;
             if (!exempt)
