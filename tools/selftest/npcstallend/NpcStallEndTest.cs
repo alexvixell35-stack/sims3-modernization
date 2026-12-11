@@ -55,6 +55,14 @@ static class NpcStallEndTest
             Check(NpcStallEndCore.Kind(k[0]) == k[1], "kind " + k[1] + ": " + k[0] + " (got " + NpcStallEndCore.Kind(k[0]) + ")");
             Check(D(false, 20, k[0], false, false, false) == NpcStallEndCore.kSkipKind, "allowed kind skipped: " + k[0]);
         }
+        // joint rule (review 12-11 H1): a household Sim as target, linked actor or co-user, or a priority above Autonomous
+        Check(!NpcStallEndCore.Joint(false, false, false, 1, 1), "autonomous, nobody exempt involved: not joint");
+        Check(!NpcStallEndCore.Joint(false, false, false, 0, 1), "priority Zero: not joint");
+        Check(NpcStallEndCore.Joint(true, false, false, 1, 1), "exempt target: joint");
+        Check(NpcStallEndCore.Joint(false, true, false, 1, 1), "exempt linked actor: joint");
+        Check(NpcStallEndCore.Joint(false, false, true, 1, 1), "exempt co-user: joint");
+        Check(NpcStallEndCore.Joint(false, false, false, 3, 1), "user-directed priority: joint");
+        Check(D(NpcStallEndCore.Joint(false, true, false, 1, 1), 20, stalls[0], false, false, false) == NpcStallEndCore.kExempt, "joint stall is exempt, not ended");
         string catchDef = stalls[0];
         // household rule: exempt always wins, at any age of the stall
         Check(D(true, 20, catchDef, false, false, false) == NpcStallEndCore.kExempt, "household / selected / unknown scope: exempt");

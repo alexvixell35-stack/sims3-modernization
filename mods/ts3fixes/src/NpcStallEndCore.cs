@@ -47,6 +47,13 @@ namespace Ts3Fixes
             return kEnd;
         }
 
+        // The stalled NPC's head instance is someone else's business too: its target, its linked instance or a co-user of
+        // its object is a household / selected Sim, or it runs above Autonomous priority. Counts as exempt.
+        public static bool Joint(bool targetExempt, bool linkedExempt, bool userExempt, int priority, int autonomous)
+        {
+            return targetExempt || linkedExempt || userExempt || priority > autonomous;
+        }
+
         // a zero, negative or absurd tuning falls back to 3 sim-hours; never below 1 sim-hour
         public static double Limit(double limitHours)
         {
