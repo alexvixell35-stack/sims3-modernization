@@ -25,39 +25,39 @@ namespace Ts3Fixes
     // Off = compare mode (would). Counters 6220-6224. Check: StandWaitNoDestCheck. No swap (StandWait.cs's cycle hook).
     public static partial class Fixes
     {
-        const int kSwnWaits = 6220, kSwnGaveUp = 6221, kSwnWould = 6222, kSwnExempt = 6223, kSwnErrors = 6224;
+        const int kSwndWaits = 6220, kSwndGaveUp = 6221, kSwndWould = 6222, kSwndExempt = 6223, kSwndErrors = 6224;
 
         // A people-free pass of this wait failed. noDest: its result was "no destination specified". true = end the wait now.
-        static bool SwnPassFailed(SwfState st, Sim sim, bool noDest, bool yieldDue, int[] c)
+        static bool SwndPassFailed(SwfState st, Sim sim, bool noDest, bool yieldDue, int[] c)
         {
             try
             {
                 st.NoDestRun = StandWaitNoDestCore.Run(st.NoDestRun, SwsSocial(sim), noDest);
                 if (st.NoDestRun == 0) return false;
-                if (st.NoDestRun == 1 && st.NoDestPasses == 0) c[kSwnWaits]++;
+                if (st.NoDestRun == 1 && st.NoDestPasses == 0) c[kSwndWaits]++;
                 st.NoDestPasses++;
                 bool fixOn = ShortcutOn("standwaitnodest");
                 bool inScope = fixOn && SwfInScope(sim, ShortcutOn("standwaitnodesthh"));
                 switch (StandWaitNoDestCore.Decide(st.NoDestRun, Instantiator.kStandWaitSocialPasses, fixOn, inScope, yieldDue))
                 {
                     case StandWaitSocialCore.kWould:
-                        if (st.NoDestWould == 0) { st.NoDestWould = st.Blocked; c[kSwnWould]++; }
+                        if (st.NoDestWould == 0) { st.NoDestWould = st.Blocked; c[kSwndWould]++; }
                         break;
                     case StandWaitSocialCore.kExempt:
-                        if (!st.NoDestExempt) { st.NoDestExempt = true; c[kSwnExempt]++; }
+                        if (!st.NoDestExempt) { st.NoDestExempt = true; c[kSwndExempt]++; }
                         break;
                     case StandWaitSocialCore.kGiveUp:
                         st.NoDestGaveUp = st.Blocked;
-                        c[kSwnGaveUp]++;
+                        c[kSwndGaveUp]++;
                         return true;
                 }
             }
             catch (ResetException) { throw; }
-            catch (Exception) { c[kSwnErrors]++; }
+            catch (Exception) { c[kSwndErrors]++; }
             return false;
         }
 
-        static string SwnEnd(SwfState st)
+        static string SwndEnd(SwfState st)
         {
             if (st.NoDestPasses == 0) return "";
             return ", no destination: " + st.NoDestPasses + " failed people-free passes, " + (st.NoDestGaveUp > 0 ? "gave up cycle " + st.NoDestGaveUp
@@ -68,8 +68,8 @@ namespace Ts3Fixes
         public static object StandWaitNoDestCheck(string what)
         {
             int[] c = PatchCounters();
-            string counters = "standwaitnodest: waits with a people-free pass that found no destination " + c[kSwnWaits] + "; on: gave up " + c[kSwnGaveUp] + ", exempt " + c[kSwnExempt]
-                + "; off: would give up " + c[kSwnWould] + "; errors " + c[kSwnErrors] + "; give up after " + StandWaitSocialCore.Passes(Instantiator.kStandWaitSocialPasses) + " such passes in a row";
+            string counters = "standwaitnodest: waits with a people-free pass that found no destination " + c[kSwndWaits] + "; on: gave up " + c[kSwndGaveUp] + ", exempt " + c[kSwndExempt]
+                + "; off: would give up " + c[kSwndWould] + "; errors " + c[kSwndErrors] + "; give up after " + StandWaitSocialCore.Passes(Instantiator.kStandWaitSocialPasses) + " such passes in a row";
             if (what == "result") return counters + (sSwfLast.Length > 0 ? "; last standwait: " + sSwfLast : "");
             if (what != "run") return "standwaitnodest <run|result>";
             int two = StandWaitNoDestCore.Run(StandWaitNoDestCore.Run(0, false, true), false, true);

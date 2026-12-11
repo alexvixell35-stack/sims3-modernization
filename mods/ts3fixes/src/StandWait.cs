@@ -336,7 +336,7 @@ namespace Ts3Fixes
                         // docs/686 §30 (StandWaitSocial.cs): a social's spot out of reach without people too ends the wait as the timeout does
                         if (on && SwsPassFailed(st, sim, sim.HasExitReason(ExitReason.CancelExternal | ExitReason.MidRoutePushRequested), c)) return false;
                         // docs/955 §2 (StandWaitNoDest.cs): no destination even without people, for any other interaction, ends it the same way
-                        if (on && SwnPassFailed(st, sim, noDest, sim.HasExitReason(ExitReason.CancelExternal | ExitReason.MidRoutePushRequested), c)) return false;
+                        if (on && SwndPassFailed(st, sim, noDest, sim.HasExitReason(ExitReason.CancelExternal | ExitReason.MidRoutePushRequested), c)) return false;
                     }
                 }
 
@@ -426,7 +426,7 @@ namespace Ts3Fixes
                     + ", fix " + (st.On ? "on" : st.Exempt ? "exempt" : "off")
                     + (st.On ? ": yield cycle " + st.YieldCycle + ", pushed " + st.Pushed + " in " + st.PushCycles + " cycles, pass cycle " + st.PassCycle + " (" + st.Probes + " plans)"
                              : ": would yield cycle " + st.WouldYield + ", push " + st.WouldPush + ", pass cycle " + st.WouldPass)
-                    + ", timeout cycles left " + left + SwsEnd(st) + SwnEnd(st) + SwlEnd(st, kind, left, c) + SwdEnd(st)
+                    + ", timeout cycles left " + left + SwsEnd(st) + SwndEnd(st) + SwlEnd(st, kind, left, c) + SwdEnd(st) + SwnEnd(st)
                     + ", near: " + (st.Who.Length > 0 ? st.Who : "nobody");
                 if (ShortcutOn("standwaitlog") && c[kSwfLines] < Instantiator.kStandWaitLogLines && DiagLine(sSwfLast)) c[kSwfLines]++;
                 if (st.LaneWho.Length > 0)
