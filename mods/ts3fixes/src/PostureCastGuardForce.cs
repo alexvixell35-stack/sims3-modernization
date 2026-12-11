@@ -11,19 +11,21 @@ using Sims3.SimIFace;
 namespace Ts3Fixes
 {
     // ---- repro helper (tools/harness/repros.json posturecastguard-force, docs/719 §2) ----
-    // Test only, never called by gameplay. Forces the reachable sibling of the SittingPosture cast: EA's wedding guest
-    // interaction WatchAndReactFromSeat run by a Sim who is not seated, then the rings (EA's own signal,
-    // WeddingCeremony: AddExitReason(ExitReason.Finished)). EA's Run then reads (Actor.Posture as SittingPosture).Part.
-    //   setup: an ordinary townie (no special household, no role, adult human) put 3 m in front of the selected Sim (EA's
-    //     SimDescription.Instantiate), or borrowed from the world.
-    //   go npc | go hh: EA's WatchAndReactFromSeat queued on the townie (target the selected Sim) or on the selected Sim
-    //     (target the townie), as WeddingCeremony pushes it (ring receiver = a Sim as target).
-    //   rings: EA's ExitReason.Finished on that actor.  verdict off|on|hh: the arm's line.  restore: test Sim removed.
+    // Test only, never called by gameplay. EA's wedding guest interaction WatchAndReactFromSeat is queued on an ordinary
+    // townie (target the selected Sim, a Sim as WeddingCeremony uses the ring receiver), then EA's ring signal
+    // (AddExitReason(ExitReason.Finished)); after it EA's Run reads (Actor.Posture as SittingPosture).Part.
+    // pcgforce1211: EA's posture transition seated the standing townie before Run, so the not-seated case did not
+    // happen on its own. Two modes:
+    //   go probe: EA as is; the watch hook only notes the posture at Run entry (does EA reach Run not seated?).
+    //   go forced: at Run entry the hook drops the test Sim's posture to Standing (Sim.Posture = null, EA's setter: no
+    //     animation, the seat is left as is; test only) so Run meets the case the guard covers; the townie is removed after.
+    //   setup | go probe | go forced | poll (dictionary: ran, ended) | rings | verdict off|on|probe | restore | result
     public static partial class Fixes
     {
         static Sim sPcgfSim, sPcgfTown;
         static bool sPcgfBorrowed;
-        static string sPcgfThrown;
+        static string sPcgfThrown, sPcgfRunPosture;
+        static bool sPcgfForce, sPcgfForced;
         static InteractionInstance sPcgfIa;
         static readonly int[] sPcgfBase = new int[8];
 
@@ -45,56 +47,77 @@ namespace Ts3Fixes
                 {
                     case "result": return PcgfCounters();
                     case "setup": return PcgfSetup(sel) + "; " + PcgfCounters();
-                    case "go npc":
-                    case "go hh":
+                    case "go probe":
+                    case "go forced":
                         {
-                            bool hh = what == "go hh";
                             if (sPcgfTown == null || sPcgfTown.HasBeenDestroyed || sel == null) return "error: no test townie or no selected Sim (setup first)";
-                            Sim actor = hh ? sel : sPcgfTown, target = hh ? sPcgfTown : sel;
                             for (int i = 0; i < 8; i++) sPcgfBase[i] = PatchCounters()[kPcg + i];
-                            sPcgfThrown = null;
-                            sPcgfSim = actor;
-                            sPcgfIa = WatchAndReactFromSeat.Singleton.CreateInstance(target, actor, new InteractionPriority(InteractionPriorityLevel.High), false, true);
-                            bool queued = actor.InteractionQueue.AddNext(sPcgfIa);
-                            return "go: queued=" + queued + " " + actor.FullName + " (" + (hh ? "household" : "npc") + ", posture " + (actor.Posture != null ? actor.Posture.GetType().Name : "none")
-                                + ", seated=" + (actor.Posture is SittingPosture) + ") watching " + target.FullName + "; " + PcgfCounters();
+                            sPcgfThrown = null; sPcgfRunPosture = null; sPcgfForced = false;
+                            sPcgfForce = what == "go forced";
+                            sPcgfSim = sPcgfTown;
+                            sPcgfIa = WatchAndReactFromSeat.Singleton.CreateInstance(sel, sPcgfSim, new InteractionPriority(InteractionPriorityLevel.High), false, true);
+                            bool queued = sPcgfSim.InteractionQueue.AddNext(sPcgfIa);
+                            return "go: queued=" + queued + " " + sPcgfSim.FullName + " (npc=" + !IsPlayerSim(sPcgfSim) + ", posture " + (sPcgfSim.Posture != null ? sPcgfSim.Posture.GetType().Name : "none")
+                                + ", " + (sPcgfForce ? "forced" : "probe") + ") watching " + sel.FullName + "; " + PcgfCounters();
+                        }
+                    case "poll":
+                        {
+                            System.Collections.Generic.Dictionary<string, object> r = new System.Collections.Generic.Dictionary<string, object>();
+                            r["ran"] = sPcgfRunPosture != null;
+                            r["ended"] = !PcgfRunning();
+                            r["posture_at_run"] = sPcgfRunPosture ?? "";
+                            r["thrown"] = sPcgfThrown ?? "";
+                            return r;
                         }
                     case "rings":
                         {
                             if (sPcgfSim == null || sPcgfSim.HasBeenDestroyed) return "error: no test actor";
                             bool running = sPcgfSim.CurrentInteraction == sPcgfIa;
                             sPcgfSim.AddExitReason(ExitReason.Finished);
-                            return "rings: running=" + running + ", seated=" + (sPcgfSim.Posture is SittingPosture) + "; " + PcgfCounters();
+                            return "rings: running=" + running + ", posture at Run " + (sPcgfRunPosture ?? "none") + ", forced=" + sPcgfForced + ", seated now=" + (sPcgfSim.Posture is SittingPosture) + "; " + PcgfCounters();
                         }
                     case "verdict off":
                     case "verdict on":
-                    case "verdict hh":
+                    case "verdict probe":
                         {
-                            bool off = what == "verdict off", hh = what == "verdict hh";
-                            bool running = sPcgfSim != null && !sPcgfSim.HasBeenDestroyed && sPcgfSim.InteractionQueue != null && sPcgfSim.InteractionQueue.HasInteraction(sPcgfIa);
+                            bool off = what != "verdict on", probe = what == "verdict probe";
+                            bool running = PcgfRunning();
                             int stood = PcgfDelta(kPcg + 7), exempt = PcgfDelta(kPcg + 5), err = PcgfDelta(kPcg + 6);
-                            bool sw = ShortcutOn("posturecastguard") == !off && ShortcutOn("posturecastguardhh") == hh;
-                            bool controls = sPcgPatched && sw && err == 0 && !running && exempt == 0;
+                            bool sw = ShortcutOn("posturecastguard") == !off && !ShortcutOn("posturecastguardhh");
+                            bool controls = sPcgPatched && sw && err == 0 && (probe || !running) && exempt == 0 && sPcgfRunPosture != null && (!probe || !sPcgfForced);
                             bool broken = sPcgfThrown != null && stood == 0;
                             bool fixedOk = sPcgfThrown == null && stood == 1;
-                            string v = !controls ? "UNEXPECTED" : off ? (broken ? "BROKEN" : "UNEXPECTED") : (fixedOk ? "FIXED" : broken ? "BROKEN" : "UNEXPECTED");
-                            return "posturecastguard-force (" + (off ? "switch off" : hh ? "switch on, household on, selected Sim" : "switch on, npc") + "): thrown="
-                                + (sPcgfThrown ?? "none") + ", watched standing +" + stood + ", exempt +" + exempt + ", errors +" + err + ", still running=" + running
-                                + "; controls ok=" + controls + "; verdict: " + v;
+                            string v = !controls ? "UNEXPECTED" : probe ? (sPcgfRunPosture == "SittingPosture" && sPcgfThrown == null ? "SEATED, NOT REACHED" : broken ? "BROKEN" : "UNEXPECTED")
+                                : off ? (broken ? "BROKEN" : "UNEXPECTED") : (fixedOk ? "FIXED" : broken ? "BROKEN" : "UNEXPECTED");
+                            return "posturecastguard-force (" + (probe ? "probe, EA's transition, switch off" : off ? "forced, switch off" : "forced, switch on") + "): posture at Run "
+                                + (sPcgfRunPosture ?? "none") + ", forced=" + sPcgfForced + ", thrown=" + (sPcgfThrown ?? "none") + ", watched standing +" + stood + ", exempt +" + exempt
+                                + ", errors +" + err + ", still running=" + running + "; controls ok=" + controls + "; verdict: " + v;
                         }
                     case "restore":
                         {
                             if (sPcgfSim != null && !sPcgfSim.HasBeenDestroyed && sPcgfIa != null && sPcgfSim.InteractionQueue != null && sPcgfSim.InteractionQueue.HasInteraction(sPcgfIa))
                                 sPcgfSim.InteractionQueue.CancelInteraction(sPcgfIa, false);
                             if (sPcgfTown != null && !sPcgfTown.HasBeenDestroyed && !sPcgfBorrowed) sPcgfTown.Destroy();
-                            sPcgfSim = null; sPcgfTown = null; sPcgfIa = null; sPcgfBorrowed = false;
+                            sPcgfSim = null; sPcgfTown = null; sPcgfIa = null; sPcgfBorrowed = false; sPcgfForce = false;
                             return "restored; " + PcgfCounters();
                         }
                 }
-                return "PostureCastGuardForce <setup|go npc|go hh|rings|verdict off|verdict on|verdict hh|restore|result>";
+                return "PostureCastGuardForce <setup|go probe|go forced|poll|rings|verdict off|verdict on|verdict probe|restore|result>";
             }
             catch (ResetException) { throw; }
             catch (Exception e) { PatchCounters()[kPcg + 6]++; return "error: " + e.GetType().Name + " " + e.Message; }
+        }
+
+        static bool PcgfRunning()
+        {
+            return sPcgfSim != null && !sPcgfSim.HasBeenDestroyed && sPcgfIa != null && sPcgfSim.InteractionQueue != null && sPcgfSim.InteractionQueue.HasInteraction(sPcgfIa);
+        }
+
+        // From the watch hook, test Sim only: note the posture EA's transition left at Run entry; forced arms drop it to Standing.
+        static void PcgfAtRun(Sim s)
+        {
+            sPcgfRunPosture = s.Posture != null ? s.Posture.GetType().Name : "none";
+            if (sPcgfForce && s.Posture is SittingPosture) { s.Posture = null; sPcgfForced = true; }
         }
 
         static bool PcgfTownie(SimDescription d, Sim sel)

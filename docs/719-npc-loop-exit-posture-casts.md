@@ -68,6 +68,14 @@ posture transition leaves every guest in, below), then EA's ring signal. Off: BR
 the test Sim and rethrows); on (townie) and hh (selected Sim): FIXED (8619 +1, no throw). The pool bar sites stay rule-only
 (no harness step seats a Sim in `PoolBarPosture`).
 
+**2026-12-11 run pcgforce1211 (VOID, one firing): the reachability claim below is in doubt.** A standing townie given
+`WatchAndReactFromSeat` (target a Sim) was seated by EA's posture transition before the rings (`seated=True`), against the
+reading that no seat satisfies `Sitting` + `IsTarget`(a Sim). Seated at `Run`, the cast does not fail. The repro now has a
+probe arm (EA as is: the hook notes the posture at `Run` entry; `SEATED, NOT REACHED` or `BROKEN`) and two forced arms
+(at `Run` entry the test townie's posture is dropped to Standing, test only, so off throws and on is guarded). If the probe
+says `SEATED, NOT REACHED`, the wedding-guest guard covers a case EA does not reach from this push, and the forced arms prove
+only the guard's mechanics.
+
 Checked, not guarded: `TV.WatchTV` / `TV.PlayVideoGameSystemOnTV` (`SetupStateMachine` and `Run`) and
 `MovieScreen.WatchMovie` (`SetupStateMachine`) also cast `Actor.Posture as SittingPosture` after `Satisfies(Sitting)`, but
 the interaction's posture preconditions keep the pool bar, balloon and pet surface postures out [verified, decompiled +

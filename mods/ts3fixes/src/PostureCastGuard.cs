@@ -128,6 +128,7 @@ namespace Ts3Fixes
             public bool WatchHook()
             {
                 Sim s = Actor;
+                if (s != null && s == sPcgfSim) PcgfAtRun(s);  // posturecastguard-force only: posture at Run noted (and, forced arms, broken)
                 if (!PcgGo(s, s != null && !(s.Posture is SittingPosture), kPcg + 7))
                 {
                     if (s == null || s != sPcgfSim) return WatchOrig();
