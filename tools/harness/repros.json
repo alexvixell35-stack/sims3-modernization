@@ -200923,13 +200923,25 @@
         "note": "the parent rested (rlf1211: at 21:05 she went to bed by herself and the story never started)"
       },
       {
+        "cmd": "buy_object",
+        "args": {
+          "type": "Bookshelf",
+          "name": "shelf",
+          "on_lot": true,
+          "free": true
+        },
+        "waitS": 3,
+        "max": 600,
+        "note": "a bookshelf with EA's starter books in the house (the Collins lot has none: rlf1211b give_books found 0 shelves and 1 carried book that was no story book)"
+      },
+      {
         "cmd": "give_books",
         "args": {
           "sim": "Rosemarie Collins"
         },
         "waitS": 1,
-        "mustMatch": "\"carried\":[1-9]",
-        "note": "every book of the lot in the parent's inventory: the book pick takes it, Sim_ReadToSleep_GetBook does not walk to a shelf, so the parent stays on its staged spot"
+        "mustMatch": "\"valid\":[1-9]",
+        "note": "every book of the lot in the parent's inventory: the book pick takes it, Sim_ReadToSleep_GetBook does not walk to a shelf, so the parent stays on its staged spot valid: books TestBook accepts (no recipe, sheet music or one-shot)."
       },
       {
         "cmd": "lane_end_stage",
@@ -201243,8 +201255,8 @@
           "sim": "Rosemarie Collins"
         },
         "waitS": 1,
-        "mustMatch": "\"carried\":[1-9]",
-        "note": "every book of the lot in the parent's inventory: the book pick takes it, Sim_ReadToSleep_GetBook does not walk to a shelf, so the parent stays on its staged spot"
+        "mustMatch": "\"valid\":[1-9]",
+        "note": "every book of the lot in the parent's inventory: the book pick takes it, Sim_ReadToSleep_GetBook does not walk to a shelf, so the parent stays on its staged spot valid: books TestBook accepts (no recipe, sheet music or one-shot)."
       },
       {
         "cmd": "lane_end_stage",

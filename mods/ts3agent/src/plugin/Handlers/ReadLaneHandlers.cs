@@ -44,10 +44,17 @@ namespace Ts3Agent
                 if (k == null || k.HasBeenDestroyed || s.Inventory.Contains(k)) continue;
                 if (s.Inventory.TryToMove(k)) moved++; else refused++;
             }
-            int carried = s.Inventory.FindAll<Book>(false).Count;
-            if (carried == 0) throw new McpException("give_books: " + s.FullName + " carries no book (" + shelves + " shelves, " + refused + " refused)");
+            // the books FindBooks' TestBook accepts for a story: no recipe, sheet music or one-shot book (rlf1211b: the one book
+            // the parent carried was none of the lot's shelves', and the story never started)
+            int carried = 0, valid = 0;
+            foreach (Book k in s.Inventory.FindAll<Book>(false))
+            {
+                carried++;
+                if (!k.IsOneShotDelete && !(k is BookRecipe) && !(k is SheetMusic)) valid++;
+            }
+            if (valid == 0) throw new McpException("give_books: " + s.FullName + " carries no story book (" + carried + " books, " + shelves + " shelves, " + refused + " refused)");
             Dictionary<string, object> r = Util.Obj();
-            r["sim"] = s.FullName; r["moved"] = moved; r["refused"] = refused; r["shelves"] = shelves; r["carried"] = carried;
+            r["sim"] = s.FullName; r["valid"] = valid; r["moved"] = moved; r["refused"] = refused; r["shelves"] = shelves; r["carried"] = carried;
             return r;
         }
 
