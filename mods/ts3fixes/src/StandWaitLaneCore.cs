@@ -43,9 +43,12 @@ namespace Ts3Fixes
         public const float kClipReach = 2f;        // the waiter stands at most this far from the door's near lane end (RclNearestPortal's 2 m)
         public const float kClipFree = 0.5f;       // no Sim within this of the spot (standwaitfix's self radius): never end on a Sim
 
-        public const int kClipOk = 0, kClipLock = 1, kClipPrivacy = 2, kClipToHolder = 3, kClipFar = 4, kClipSide = 5, kClipNoSpot = 6;
+        public const float kClipMinMove = 0.3f;    // a spot this close to where the waiter stands is no clip through anything
+
+        public const int kClipOk = 0, kClipLock = 1, kClipPrivacy = 2, kClipToHolder = 3, kClipFar = 4, kClipSide = 5, kClipNoSpot = 6, kClipNoWay = 7;
         public static readonly string[] kClipNames = { "clipped", "door locked to it by the player", "privacy situation beyond",
-            "its walk is to a lane holder", "too far from the door", "goal not beyond the door", "no free spot beyond" };
+            "its walk is to a lane holder", "too far from the door", "goal not beyond the door", "no free spot beyond",
+            "no way on from the spot" };
 
         public static bool ClipDue(int laneRun, bool clipped)
         {
@@ -64,6 +67,13 @@ namespace Ts3Fixes
             if (!(farToGoal < nearToGoal)) return kClipSide;
             if (!spot) return kClipNoSpot;
             return kClipOk;
+        }
+
+        // A spot is taken only when it lies in the far end's lot and room, no Sim stands within kClipFree of it, no crib is
+        // near, it is at least kClipMinMove from the waiter (never a "clip" onto its own place) and the game calls it routable.
+        public static bool SpotOk(bool sameRoom, bool simThere, bool crib, float fromStart, bool routable)
+        {
+            return sameRoom && !simThere && !crib && fromStart >= kClipMinMove && routable;
         }
 
         // The spots tried beyond the far lane end, in order: on it, then further in, then to either side a little in.

@@ -109,7 +109,7 @@ static class StandWaitLaneTest
     static void Clip()
     {
         Check(ClipChecks(StandWaitLaneCore.Clip, StandWaitLaneCore.ClipDue, true) == 0, "standwaitlaneclip rules");
-        Check(StandWaitLaneCore.kClipNames.Length == 7, "a name per clip answer");
+        Check(StandWaitLaneCore.kClipNames.Length == 8, "a name per clip answer");
         Check(StandWaitLaneCore.kClipAfterCycles >= 2, "at least one cycle of pushes before a clip");
 
         // hand mutants: each must be caught
@@ -145,6 +145,36 @@ static class StandWaitLaneTest
             if (ClipChecks(StandWaitLaneCore.Clip, mDue[i], false) > 0) caught++; else Console.WriteLine("FAIL: due mutant " + i + " not caught");
         Check(caught == mClip.Length + mDue.Length, "all " + (mClip.Length + mDue.Length) + " hand mutants caught");
         Console.WriteLine("standwaitlaneclip: " + caught + " of " + (mClip.Length + mDue.Length) + " hand mutants caught");
+
+        // spot acceptance (socialdoor1211 asked whether a clip can land on the waiter's own place): run on the rule and mutants
+        Func<Func<bool, bool, bool, float, bool, bool>, bool, int> spotChecks = (ok, report) =>
+        {
+            int f = 0;
+            Action<bool, string> chk = (good, what) => { if (!good) { f++; if (report) Console.WriteLine("FAIL: " + what); } };
+            chk(ok(true, false, false, 0.9f, true), "a free routable spot 0.9 m on, in the far room, is taken");
+            chk(!ok(true, false, false, 0.0f, true), "the waiter's own place is never a clip spot");
+            chk(!ok(true, false, false, StandWaitLaneCore.kClipMinMove - 0.01f, true), "nor a spot just beside it");
+            chk(ok(true, false, false, StandWaitLaneCore.kClipMinMove, true), "kClipMinMove itself is far enough");
+            chk(!ok(false, false, false, 0.9f, true), "another room (back on the waiter's side) is no spot");
+            chk(!ok(true, true, false, 0.9f, true), "never on a Sim");
+            chk(!ok(true, false, true, 0.9f, true), "never in a crib");
+            chk(!ok(true, false, false, 0.9f, false), "never where the game cannot stand a Sim");
+            return f;
+        };
+        Check(spotChecks(StandWaitLaneCore.SpotOk, true) == 0, "spot rules");
+        Func<bool, bool, bool, float, bool, bool>[] mSpot = {
+            (r, s, c, d, ok) => r && !s && !c && ok,                              // no minimum move (the clip onto its own place)
+            (r, s, c, d, ok) => r && !s && !c && d > StandWaitLaneCore.kClipMinMove && ok,  // off by one at the minimum
+            (r, s, c, d, ok) => !s && !c && d >= StandWaitLaneCore.kClipMinMove && ok,      // room dropped
+            (r, s, c, d, ok) => r && !c && d >= StandWaitLaneCore.kClipMinMove && ok,       // Sim dropped
+            (r, s, c, d, ok) => r && !s && d >= StandWaitLaneCore.kClipMinMove && ok,       // crib dropped
+            (r, s, c, d, ok) => r && !s && !c && d >= StandWaitLaneCore.kClipMinMove,       // routable dropped
+        };
+        int spotCaught = 0;
+        for (int i = 0; i < mSpot.Length; i++)
+            if (spotChecks(mSpot[i], false) > 0) spotCaught++; else Console.WriteLine("FAIL: spot mutant " + i + " not caught");
+        Check(spotCaught == mSpot.Length, "all " + mSpot.Length + " spot mutants caught");
+        Console.WriteLine("standwaitlaneclip spots: " + spotCaught + " of " + mSpot.Length + " hand mutants caught");
 
         // spots beyond the far lane end: on it first, then further in on the lane's axis, then to the sides, never back
         // toward the door; a degenerate axis gives none
