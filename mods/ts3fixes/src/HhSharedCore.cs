@@ -39,6 +39,10 @@ namespace Ts3Fixes
         // player's next order to the same goal is a fresh case.
         public static bool GraceCancelled(bool simGone, bool exitReason) { return simGone || exitReason; }
 
+        // After a grace the world is read again: the Sim still fit for the fix and where it was (lot), the target still
+        // there and not moved farther than slack from where the goal was read. Else the case is kept.
+        public static bool GraceStale(bool simOk, bool targetOk, float targetMoved, float slack) { return !simOk || !targetOk || targetMoved > slack; }
+
         // Where a snap may end (every fix that puts a Sim somewhere without a walk): the Sim's own room and level, at most
         // kSnapCap metres away, not a room the player locked against it or one with a privacy situation that holds for it,
         // no Sim and no crib there. A room that cannot be read is refused. Order: the reasons a longer snap of another
