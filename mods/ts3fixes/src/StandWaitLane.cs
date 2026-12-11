@@ -66,7 +66,7 @@ namespace Ts3Fixes
     public static partial class Fixes
     {
         const int kSwnCycles = 6040 /* cycles with lane holders named (on) */, kSwnWould = 6041, kSwnRefused = 6042, kSwnErrors = 6043,
-            kSwnClipped = 6044 /* standwaitlaneclip: waiters clipped through */, kSwnClipWould = 6045, kSwnClipRefused = 6046, kSwnClipPlanFailed = 6047,
+            kSwnClipped = 6044 /* standwaitlaneclip: waiters clipped through */, kSwnClipWould = 6045, kSwnClipRefused = 6046, kSwnClipPlanFailed = 6047 /* plans from the spot that failed (no clip) */,
             kSwnSocClipped = 6048 /* standwaitlanesocial: starters clipped to a partner's room beyond */, kSwnSocWould = 6049, kSwnSocKept = 6050;  // 6051 spare
         const float kSwnLaneRadius = 0.5f;  // Door.DoAdditionalLaneChecks
         static FieldInfo sSwnLotHandlers;
@@ -267,13 +267,15 @@ namespace Ts3Fixes
                 if (!StandWaitLaneCore.Spot(i, far.x, far.z, far.x - near.x, far.z - near.z, out x, out z)) return false;
                 Vector3 p = new Vector3(x, far.y, z);
                 LotLocation loc = LotLocation.Invalid;
-                if (LotManager.GetLot(World.GetLotLocation(p, ref loc)) != lot || loc == LotLocation.Invalid || loc.mRoom != room) continue;
+                bool sameRoom = LotManager.GetLot(World.GetLotLocation(p, ref loc)) == lot && loc != LotLocation.Invalid && loc.mRoom == room;
                 bool onSim = false;
-                foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>(p, StandWaitLaneCore.kClipFree))
-                    if (s != null && s != sim && !s.HasBeenDestroyed) { onSim = true; break; }
-                if (onSim || SwfCribNear(p)) continue;
+                if (sameRoom)
+                    foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>(p, StandWaitLaneCore.kClipFree))
+                        if (s != null && s != sim && !s.HasBeenDestroyed) { onSim = true; break; }
+                float fromStart = (p - sim.Position).Length();
+                if (!StandWaitLaneCore.SpotOk(sameRoom, onSim, sameRoom && !onSim && SwfCribNear(p), fromStart, true)) continue;
                 if (probe == null) probe = sim.CreateRoute();
-                if (!probe.IsPointRoutable(p)) continue;
+                if (!StandWaitLaneCore.SpotOk(true, false, false, fromStart, probe.IsPointRoutable(p))) continue;
                 spot = p;
                 return true;
             }
@@ -325,16 +327,25 @@ namespace Ts3Fixes
                 if (st.LaneClipWould == 0) { st.LaneClipWould = st.Blocked; c[kSwnClipWould]++; }
                 return false;
             }
+            // plan from the spot first (socialdoor1211: Christopher clipped into the bathroom, then the sink's way was held by
+            // the same holder and he waited there): only a spot the walk goes on from is a clip; else EA's wait stays
+            if (!path.PlanFromPoint(spot).Succeeded())
+            {
+                c[kSwnClipPlanFailed]++;
+                if (st.LaneClipWhy < 0) c[kSwnClipRefused]++;
+                st.LaneClipWhy = StandWaitLaneCore.kClipNoWay;
+                return false;
+            }
             Vector3 fwd = far - near;
             fwd.y = 0f;
             bool face = fwd.Length() > 0.01f;
             if (face) fwd.Normalize();
+            st.LaneClipFrom = V(sim.Position);
             HhSnap(sim, spot, fwd, face, false);  // a portal: the clip is at once, as at stairs and ladders
             st.LaneClipCycle = st.Blocked;
             st.LaneClipAt = V(spot);
             c[kSwnClipped]++;
             if (st.LaneSocial) c[kSwnSocClipped]++;  // set by SwnSocialClip only when its answer let this clip through
-            if (!path.Replan().Succeeded()) { c[kSwnClipPlanFailed]++; return false; }  // beyond the door now; the game's wait goes on from there
             st.LaneClipPlanned = true;
             sSwfReturn.SetValue(action, RouteAction.ActionResult.ContinueAndFollowPath);
             sSwfElected.SetValue(action, true);
@@ -390,13 +401,14 @@ namespace Ts3Fixes
         // a short line of its own, written with it (standwaitlog).
         static string SwnLine(SwfState st, Sim sim, string scope, string end, float elapsed)
         {
-            string clip = st.LaneClipCycle > 0 ? "clipped cycle " + st.LaneClipCycle + " to " + st.LaneClipAt + (st.LaneClipPlanned ? ", plan ok" : ", plan failed")
+            string clip = st.LaneClipCycle > 0 ? "clipped cycle " + st.LaneClipCycle + " from " + st.LaneClipFrom + " to " + st.LaneClipAt + (st.LaneClipPlanned ? ", plan ok" : ", plan failed")
                 : st.LaneClipWould > 0 ? "off: would clip cycle " + st.LaneClipWould
                 : st.LaneClipWhy >= 0 ? "kept (" + StandWaitLaneCore.kClipNames[st.LaneClipWhy] + ")"
                 : "not due";
             if (st.LaneSocial && st.LaneClipCycle > 0) clip += ", standwaitlanesocial: to the partner's room";
             else if (st.LaneSocialWould > 0) clip += ", standwaitlanesocial off: would clip cycle " + st.LaneSocialWould;
             else if (st.LaneSocialWhy >= 0) clip += ", standwaitlanesocial kept (" + StandWaitLaneCore.kClipNames[st.LaneSocialWhy] + ")";
+            // "at": where the waiter stands at the wait's end (after a clip: the spot; the clip part names where it came from)
             return "standwaitlane: " + sim.FullName + scope + ", " + SwfIa(sim) + ": at " + V(sim.Position) + ", goal " + (st.LaneGoal.Length > 0 ? st.LaneGoal : "none")
                 + ", end " + end + ", " + elapsed.ToString("0.0") + " sim-min, door " + st.LaneDoor + ", lane cycles " + (st.LaneCycles + st.LaneWould) + " (run " + st.LaneRunMax
                 + "), holder pushes taken " + st.LaneTaken + " of " + (st.LaneTaken + st.LaneNotTaken) + ", clip " + clip + "; holders " + st.LaneWho;
@@ -410,7 +422,7 @@ namespace Ts3Fixes
             string counters = "standwaitlane (switch " + (ShortcutOn("standwaitlane") ? "on" : "off") + ", household " + (ShortcutOn("standwaitlanehh") ? "on" : "off")
                 + "): cycles with lane holders named (standwaitfix decides the push) " + c[kSwnCycles] + ", would " + c[kSwnWould] + ", holders refused " + c[kSwnRefused] + ", errors " + c[kSwnErrors]
                 + "; standwaitlaneclip (switch " + (ShortcutOn("standwaitlaneclip") ? "on" : "off") + ", household " + (ShortcutOn("standwaitlanecliphh") ? "on" : "off")
-                + "): clipped " + c[kSwnClipped] + " (plan failed after " + c[kSwnClipPlanFailed] + "), would clip " + c[kSwnClipWould] + ", kept " + c[kSwnClipRefused]
+                + "): clipped " + c[kSwnClipped] + " (no way on from the spot " + c[kSwnClipPlanFailed] + "), would clip " + c[kSwnClipWould] + ", kept " + c[kSwnClipRefused]
                 + "; standwaitlanesocial (switch " + (ShortcutOn("standwaitlanesocial") ? "on" : "off") + ", household " + (ShortcutOn("standwaitlanesocialhh") ? "on" : "off")
                 + "): clipped " + c[kSwnSocClipped] + ", would " + c[kSwnSocWould] + ", kept " + c[kSwnSocKept];
             if (what == "result") return counters + "; last: " + (sSwnLast.Length > 0 ? sSwnLast : "none");
@@ -443,7 +455,8 @@ namespace Ts3Fixes
                 && StandWaitLaneCore.Clip(false, false, false, 3f, 1f, 2f, true) == StandWaitLaneCore.kClipFar
                 && StandWaitLaneCore.Clip(false, false, false, 1f, 2f, 1f, true) == StandWaitLaneCore.kClipSide
                 && StandWaitLaneCore.Clip(false, false, false, 1f, 1f, 2f, false) == StandWaitLaneCore.kClipNoSpot
-                && !StandWaitLaneCore.ClipDue(StandWaitLaneCore.kClipAfterCycles - 1, false) && !StandWaitLaneCore.ClipDue(9, true);
+                && !StandWaitLaneCore.ClipDue(StandWaitLaneCore.kClipAfterCycles - 1, false) && !StandWaitLaneCore.ClipDue(9, true)
+                && !StandWaitLaneCore.SpotOk(true, false, false, 0.1f, true) && StandWaitLaneCore.SpotOk(true, false, false, 0.8f, true);
             // standwaitlanesocial: Omar's case (starter, partner in the doorway, her room beyond) clips; a jig social, a holder that
             // is not the waiting partner, her room on the waiter's side, a lock and the 2 m reach keep the wait
             bool soc = StandWaitLaneCore.Social(true, false, true, 15, 9, 15) == StandWaitLaneCore.kSocOk
@@ -457,7 +470,7 @@ namespace Ts3Fixes
             bool controls = ctlShape && ctlHolder && ctlPartner && ctlClip && ctlSoc;
             return "standwaitlane check: two waiters on each other's lane end, one pushed=" + bug + ", held lane clipped=" + clip + "; controls: shape (door lock, callback answer, not a door)="
                 + ctlShape + ", holders (privacy, player order, walking)=" + ctlHolder + ", partner off the lane spared=" + ctlPartner
-                + ", no clip (lock, privacy, to holder, far, side, no spot, early, twice)=" + ctlClip + ", social clip=" + soc
+                + ", no clip (lock, privacy, to holder, far, side, no spot, early, twice, own place)=" + ctlClip + ", social clip=" + soc
                 + ", no social clip (not a starter, jig, not the partner, room not beyond, lock, far)=" + ctlSoc + "; controls ok=" + controls + "; " + counters;
         }
 

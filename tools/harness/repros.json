@@ -166491,7 +166491,7 @@
         "max": 4000,
         "waitS": 1,
         "timeoutS": 30,
-        "mustMatch": "last: standwaitlane: Oz Lanelock [^:]*: at .*end clipped through the door \\(lane ends held\\).*clip clipped cycle [1-9]\\d* to [-\\d.,]+, plan ok; holders Ina Lanelock",
+        "mustMatch": "last: standwaitlane: Oz Lanelock [^:]*: at .*end clipped through the door \\(lane ends held\\).*clip clipped cycle [1-9]\\d* from [-\\d.,]+ to [-\\d.,]+, plan ok; holders Ina Lanelock",
         "hollow": "no clip: the wait did not form, or a refusal held (see the line's 'kept (...)')",
         "note": "clip: counters and the last standwaitlane line"
       },
@@ -166511,26 +166511,26 @@
     "regexCases": {
       "last: standwaitlane: Oz Lanelock [^:]*: at .*lane cycles [1-9]\\d* .*holder pushes taken 0 of 0, clip (kept|off: would clip|not due).*holders Ina Lanelock": {
         "match": [
-          "standwaitlane (switch off, household off): cycles with lane holders named (standwaitfix decides the push) 0, would 12, holders refused 0, errors 0; standwaitlaneclip (switch off, household off): clipped 0 (plan failed after 0), would clip 0, kept 0; last: standwaitlane: Oz Lanelock household, ToiletUse target ToiletCheap: at 10.5,0.1,13.2, goal 11.5,0.1,10.6, end timeout, 20.4 sim-min, door DoorSingleCountry 0x4FC00534D025B50, lane cycles 12 (run 12), holder pushes taken 0 of 0, clip not due; holders Ina Lanelock (PracticeSpeech target MirrorFloorCountry at 10.5,0.1,12.1)"
+          "standwaitlane (switch off, household off): cycles with lane holders named (standwaitfix decides the push) 0, would 12, holders refused 0, errors 0; standwaitlaneclip (switch off, household off): clipped 0 (no way on from the spot 0), would clip 0, kept 0; last: standwaitlane: Oz Lanelock household, ToiletUse target ToiletCheap: at 10.5,0.1,13.2, goal 11.5,0.1,10.6, end timeout, 20.4 sim-min, door DoorSingleCountry 0x4FC00534D025B50, lane cycles 12 (run 12), holder pushes taken 0 of 0, clip not due; holders Ina Lanelock (PracticeSpeech target MirrorFloorCountry at 10.5,0.1,12.1)"
         ],
         "noMatch": [
-          "standwaitlane (switch off, household off): cycles with lane holders named (standwaitfix decides the push) 0, would 0, holders refused 0, errors 0; standwaitlaneclip (switch off, household off): clipped 0 (plan failed after 0), would clip 0, kept 0; last: none"
+          "standwaitlane (switch off, household off): cycles with lane holders named (standwaitfix decides the push) 0, would 0, holders refused 0, errors 0; standwaitlaneclip (switch off, household off): clipped 0 (no way on from the spot 0), would clip 0, kept 0; last: none"
         ]
       },
       "last: standwaitlane: Oz Lanelock [^:]*: at .*lane cycles [1-9]\\d* .*holder pushes taken 0 of [1-9]\\d*, clip (off: would clip cycle [1-9]|kept \\().*holders Ina Lanelock": {
         "match": [
-          "standwaitlane (switch on, household on): cycles with lane holders named (standwaitfix decides the push) 12, would 0, holders refused 0, errors 0; standwaitlaneclip (switch off, household off): clipped 0 (plan failed after 0), would clip 1, kept 0; last: standwaitlane: Oz Lanelock household, ToiletUse target ToiletCheap: at 10.5,0.1,13.2, goal 11.5,0.1,10.6, end timeout, 20.4 sim-min, door DoorSingleCountry 0x4FC00534D025B50, lane cycles 12 (run 12), holder pushes taken 0 of 12, clip off: would clip cycle 3; holders Ina Lanelock (PracticeSpeech target MirrorFloorCountry at 10.5,0.1,12.1)"
+          "standwaitlane (switch on, household on): cycles with lane holders named (standwaitfix decides the push) 12, would 0, holders refused 0, errors 0; standwaitlaneclip (switch off, household off): clipped 0 (no way on from the spot 0), would clip 1, kept 0; last: standwaitlane: Oz Lanelock household, ToiletUse target ToiletCheap: at 10.5,0.1,13.2, goal 11.5,0.1,10.6, end timeout, 20.4 sim-min, door DoorSingleCountry 0x4FC00534D025B50, lane cycles 12 (run 12), holder pushes taken 0 of 12, clip off: would clip cycle 3; holders Ina Lanelock (PracticeSpeech target MirrorFloorCountry at 10.5,0.1,12.1)"
         ],
         "noMatch": [
           "last: standwaitlane: Oz Lanelock household, ToiletUse target ToiletCheap: at 10.5,0.1,13.2, goal 11.5,0.1,10.6, end replan ok after push, 3.1 sim-min, door DoorSingleCountry 0x4FC00534D025B50, lane cycles 2 (run 2), holder pushes taken 2 of 2, clip not due; holders Ina Lanelock (none at 10.5,0.1,12.1)"
         ]
       },
-      "last: standwaitlane: Oz Lanelock [^:]*: at .*end clipped through the door \\(lane ends held\\).*clip clipped cycle [1-9]\\d* to [-\\d.,]+, plan ok; holders Ina Lanelock": {
+      "last: standwaitlane: Oz Lanelock [^:]*: at .*end clipped through the door \\(lane ends held\\).*clip clipped cycle [1-9]\\d* from [-\\d.,]+ to [-\\d.,]+, plan ok; holders Ina Lanelock": {
         "match": [
-          "standwaitlane (switch on, household on): cycles with lane holders named (standwaitfix decides the push) 3, would 0, holders refused 0, errors 0; standwaitlaneclip (switch on, household on): clipped 1 (plan failed after 0), would clip 0, kept 0; last: standwaitlane: Oz Lanelock household, ToiletUse target ToiletCheap: at 11.4,0.1,10.9, goal 11.5,0.1,10.6, end clipped through the door (lane ends held), 4.9 sim-min, door DoorSingleCountry 0x4FC00534D025B50, lane cycles 3 (run 3), holder pushes taken 0 of 2, clip clipped cycle 3 to 9.9,0.1,11.8, plan ok; holders Ina Lanelock (PracticeSpeech target MirrorFloorCountry at 10.5,0.1,12.1)"
+          "standwaitlane (switch on, household on): cycles with lane holders named (standwaitfix decides the push) 3, would 0, holders refused 0, errors 0; standwaitlaneclip (switch on, household on): clipped 1 (no way on from the spot 0), would clip 0, kept 0; last: standwaitlane: Oz Lanelock household, ToiletUse target ToiletCheap: at 11.4,0.1,10.9, goal 11.5,0.1,10.6, end clipped through the door (lane ends held), 4.9 sim-min, door DoorSingleCountry 0x4FC00534D025B50, lane cycles 3 (run 3), holder pushes taken 0 of 2, clip clipped cycle 3 from 10.5,0.1,13.2 to 9.9,0.1,11.8, plan ok; holders Ina Lanelock (PracticeSpeech target MirrorFloorCountry at 10.5,0.1,12.1)"
         ],
         "noMatch": [
-          "last: standwaitlane: Oz Lanelock household, ToiletUse target ToiletCheap: at 10.5,0.1,13.2, goal 11.5,0.1,10.6, end timeout, 20.4 sim-min, door DoorSingleCountry 0x4FC00534D025B50, lane cycles 12 (run 12), holder pushes taken 0 of 12, clip kept (no free spot beyond); holders Ina Lanelock (PracticeSpeech target MirrorFloorCountry at 10.5,0.1,12.1)"
+          "last: standwaitlane: Oz Lanelock household, ToiletUse target ToiletCheap: at 10.5,0.1,13.2, goal 11.5,0.1,10.6, end timeout, 20.4 sim-min, door DoorSingleCountry 0x4FC00534D025B50, lane cycles 12 (run 12), holder pushes taken 0 of 12, clip kept (no way on from the spot); holders Ina Lanelock (PracticeSpeech target MirrorFloorCountry at 10.5,0.1,12.1)"
         ]
       },
       "PracticeSpeech.*L\\d=[^ ]*Ina": {
