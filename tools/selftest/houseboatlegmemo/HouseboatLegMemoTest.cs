@@ -1,7 +1,7 @@
 using System;
 using Ts3Fixes;
 
-// Offline self-check of HouseboatLegMemoCore (docs/853 §2).
+// Offline self-check of HouseboatLegMemoCore (docs/853 §2; docs/702 houseboatlegcut: Decide and the cut flag).
 static class HouseboatLegMemoTest
 {
     static int sFails;
@@ -37,6 +37,22 @@ static class HouseboatLegMemoTest
         for (ulong i = 2000; m.Count < HouseboatLegMemoCore.kMax; i++) m.Record(i, 0, 0, 0, 1, 0, 0, 5000, life, 1);
         m.Record(3000, 0, 0, 0, 1, 0, 0, 5000, life, 1);
         Check(m.Count == 1 && m.Hit(3000, 0, 0, 0, 1, 0, 0, 5000, out e), "full of live entries: cleared, new one kept");
+        // docs/702 houseboatlegcut: the record decision and the cut flag
+        Check(HouseboatLegMemoCore.Decide(true, false, false, false) == HouseboatLegMemoCore.kRecord, "uncut no path: recorded (switch off)");
+        Check(HouseboatLegMemoCore.Decide(true, false, false, true) == HouseboatLegMemoCore.kRecord, "uncut no path: recorded (switch on)");
+        Check(HouseboatLegMemoCore.Decide(true, true, false, false) == HouseboatLegMemoCore.kSkipCut, "cut, switch off: skipped as before, counted");
+        Check(HouseboatLegMemoCore.Decide(true, true, false, true) == HouseboatLegMemoCore.kRecordCut, "cut, switch on: recorded as cut");
+        Check(HouseboatLegMemoCore.Decide(true, true, true, true) == HouseboatLegMemoCore.kSkip, "cut but a Sim or vehicle blocked: never recorded");
+        Check(HouseboatLegMemoCore.Decide(true, false, true, true) == HouseboatLegMemoCore.kSkip, "blocked: never recorded");
+        Check(HouseboatLegMemoCore.Decide(false, true, false, true) == HouseboatLegMemoCore.kSkip, "not a no-path result: never recorded");
+        Check(HouseboatLegMemoCore.Decide(false, false, false, true) == HouseboatLegMemoCore.kSkip, "success: never recorded");
+        m.Clear();
+        m.Record(7, 0, 0, 0, 17, 0, 0, 100, life, 230, true);
+        Check(m.Hit(7, 0, 0, 0, 17, 0, 0, 200, out e) && e.Cut && e.Ms == 230, "cut entry: hit, flag and ms kept");
+        Check(!m.Hit(7, 0.6f, 0, 0, 17, 0, 0, 200, out e), "cut entry: start moved 0.6 m: miss");
+        m.Record(7, 0, 0, 0, 17, 0, 0, 300, life, 900);
+        Check(m.Hit(7, 0, 0, 0, 17, 0, 0, 300, out e) && !e.Cut && e.Ms == 900, "old overload records uncut; replacing a cut entry clears the flag");
+        Check(!m.Hit(7, 0, 0, 0, 17, 0, 0, 300 + life, out e), "cut entry window: expires like any entry");
         Console.WriteLine(sFails == 0 ? "houseboatlegmemo selftest: ok" : "houseboatlegmemo selftest: " + sFails + " FAIL");
         Environment.Exit(sFails == 0 ? 0 : 1);
     }

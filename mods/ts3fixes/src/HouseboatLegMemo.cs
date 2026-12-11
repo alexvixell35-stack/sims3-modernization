@@ -104,7 +104,15 @@ namespace Ts3Fixes
                     if (!sHlm.Hit(id, start.x, start.y, start.z, g.x, g.y, g.z, SimClock.CurrentTicks, out e)) return false;
                     c[1379]++;
                     c[1380] += e.Ms;
-                    HlmLog("answered, " + name + ", stands for " + e.Ms + " ms, goal " + (int)g.x + "," + (int)g.z);
+                    if (e.Cut)
+                    {
+                        // docs/702: the answer stands for a cut leg; do what UfPlanBody's cut path did for it (UfNotAFailure's key)
+                        c[6921]++;
+                        BackoffKey k = new BackoffKey(id, GetApproximateOriginalDestination());
+                        sBackoff.Remove(k);
+                        sFailRepeat.Remove(k);
+                    }
+                    HlmLog("answered, " + name + ", stands for " + e.Ms + " ms" + (e.Cut ? " (cut)" : "") + ", goal " + (int)g.x + "," + (int)g.z);
                     r = FailFast(RoutePlanResultType.FailedBecauseNoPathToDestination);
                     leg = 0;  // answered: nothing to record after
                     if (rescue) { Sim gs = HgrLegSim(); if (gs != null) HgrNote(gs, 0); }
@@ -152,14 +160,23 @@ namespace Ts3Fixes
                 return b.ToString();
             }
 
-            // after the plan ran (leg != 0 from HlmPre): record a no-path failure that no Sim or vehicle blocked, and no cut
-            // memo / rescue as in HlmPre: record the memo entry, mark the Sim of a gangway leg (HouseboatGangwayRescue.cs)
+            // after the plan ran (leg != 0 from HlmPre): record a no-path failure that no Sim or vehicle blocked; a cut one only with
+            // houseboatlegcut (docs/702: the unseen-NPC deadline cuts the same stranded gangway leg ~230 ms in, again on every try home,
+            // and a cut plan already returns this no path). memo / rescue as in HlmPre: record the memo entry, mark the Sim of a
+            // gangway leg (HouseboatGangwayRescue.cs)
             void HlmPost(ulong leg, Vector3 start, RoutePlanResult r, int ms, bool cut, bool memo, bool rescue)
             {
                 if (leg == 0 || r.mType != RoutePlanResultType.FailedBecauseNoPathToDestination) return;
-                if (cut || r.mBlockerType == RouteBlockerType.Sim || r.mBlockerType == RouteBlockerType.Vehicle)
+                bool blocked = r.mBlockerType == RouteBlockerType.Sim || r.mBlockerType == RouteBlockerType.Vehicle;
+                int d = HouseboatLegMemoCore.Decide(true, cut, blocked, memo && ShortcutOn("houseboatlegcut"));
+                if (d != HouseboatLegMemoCore.kRecord && d != HouseboatLegMemoCore.kRecordCut)
                 {
-                    if (memo) { Sim ls = HgrLegSim(); HlmLog("skip record " + ms + " ms, " + (cut ? "cut" : "blocker " + r.mBlockerType) + (ls != null ? ", gangway leg, start " + HgrXz(start) + HgrWhere(ls) : "")); }
+                    if (memo)
+                    {
+                        if (d == HouseboatLegMemoCore.kSkipCut) PatchCounters()[6922]++;
+                        Sim ls = HgrLegSim();
+                        HlmLog("skip record " + ms + " ms, " + (cut ? "cut" : "blocker " + r.mBlockerType) + (ls != null ? ", gangway leg, start " + HgrXz(start) + HgrWhere(ls) : ""));
+                    }
                     return;
                 }
                 if (rescue) { Sim gs = HgrLegSim(); if (gs != null) HgrNote(gs, ms); }
@@ -169,10 +186,12 @@ namespace Ts3Fixes
                 {
                     Vector3 g = HlmGoal();
                     long life = SimClock.ConvertToTicks(Instantiator.kHouseboatLegMemoHours, TimeUnit.Hours);
-                    sHlm.Record(leg, start.x, start.y, start.z, g.x, g.y, g.z, SimClock.CurrentTicks, life, ms);
+                    bool rc = d == HouseboatLegMemoCore.kRecordCut;
+                    sHlm.Record(leg, start.x, start.y, start.z, g.x, g.y, g.z, SimClock.CurrentTicks, life, ms, rc);
                     c[1378]++;
+                    if (rc) c[6920]++;
                     Sim ls = HgrLegSim();
-                    HlmLog("recorded, router " + leg.ToString("X") + ", " + (ls != null ? "gangway" : "boat") + " leg " + ms + " ms no path, goal " + (int)g.x + "," + (int)g.z
+                    HlmLog("recorded, router " + leg.ToString("X") + ", " + (ls != null ? "gangway" : "boat") + " leg " + ms + " ms " + (rc ? "cut" : "no path") + ", goal " + (int)g.x + "," + (int)g.z
                         + ", " + Instantiator.kHouseboatLegMemoHours + " sim-h" + (ls != null ? ", start " + HgrXz(start) + HgrWhere(ls) : ""));
                 }
                 catch (Exception ex) { c[1381]++; HlmLog("error " + ex.GetType().Name); }
