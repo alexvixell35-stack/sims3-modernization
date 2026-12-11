@@ -47,7 +47,9 @@ namespace Ts3Fixes
 
         static void ApplyServiceLeave()
         {
-            Patch(typeof(Situation), "OnReset", typeof(SlResetHook), "ResetHook", "ResetOrig");
+            // docs/293 §8: Situation.OnReset (EA: empty) is inlined at its call sites, so its swap is REFUSED (shape 1) and
+            // this part never ran from 2026-11-19 to 12-11. Its one caller, SituationComponent.OnReset (a loop), is hooked instead.
+            Patch(typeof(SituationComponent), "OnReset", Type.EmptyTypes, typeof(SlResetHook), "ResetHook", "ResetOrig");
             if (sSlRepoOut != null) Patch(typeof(RepomanSituation.Leave), "Init", typeof(SlRepoHook), "InitHook", "InitOrig");
             else AppliedLog().Add("serviceleave: RepomanSituation.Leave.OnRouteOutOfHouse not found, repo man part not patched");
             Patch(typeof(RepomanSituation.RepoWhileRoutingThrough), "Init", typeof(SlRepoThroughHook), "InitHook", "InitOrig");
@@ -160,35 +162,46 @@ namespace Ts3Fixes
             return kind;
         }
 
+        static readonly FieldInfo sSlActor = typeof(SituationComponent).GetField("mActor", kInstAll);
+
+        // Runs after EA's loop (every situation's own OnReset, the repo man's re-arm and the firefighter's state change
+        // included), so a timeout one of them armed again is live and left alone ([1832]).
         public class SlResetHook
         {
-            public void ResetHook(Sim s)
+            public void ResetHook()
             {
-                ResetOrig(s);
+                ResetOrig();
                 if (!ShortcutOn("serviceleave")) return;  // fast path: switch off
                 try
                 {
-                    ServiceSituation svc = (object)this as ServiceSituation;
-                    if (svc == null || s == null || s != svc.Worker || svc.SituationExited) return;
-                    object[] states = new object[] { svc, svc.Child };
-                    foreach (object st in states)
-                    {
-                        if (st == null) continue;
-                        foreach (string[] fm in new string[][] { new string[] { "mAlarmHandle", "TimeToRoute" }, new string[] { "mAlarmHandle", "TimeToGo" },
-                                                                 new string[] { "mTimeUpHandle", "TimeUp" }, new string[] { "mTimeToFinishHandle", "TimeToFinish" },
-                                                                 new string[] { "mBabysitterShouldLeaveAlarm", "TimeToLeave" }, new string[] { "mBabysitterShouldHunkerDown", "TimeToHunkerDown" },
-                                                                 new string[] { "mParentsLeaveAlarm", "CheckForParentsLeave" }, new string[] { "mParentsReturnAlarm", "CheckForParentsReturn" } })
-                        {
-                            int k = SlRearm(svc, st, fm[0], fm[1]);
-                            if (k == 1) PatchCounters()[2517]++;
-                            else if (k == 2) PatchCounters()[2518]++;
-                            else if (k == 3) PatchCounters()[2522]++;
-                        }
-                    }
+                    SituationComponent comp = (object)this as SituationComponent;
+                    Sim s = comp != null && sSlActor != null ? sSlActor.GetValue(comp) as Sim : null;
+                    if (s == null || comp.Situations == null) return;
+                    foreach (Situation sit in comp.Situations.ToArray()) SlResetWorker(sit as ServiceSituation, s);
                 }
                 catch (Exception) { PatchCounters()[2521]++; }
             }
-            public void ResetOrig(Sim s) { } // receives Situation.OnReset's original body
+            public void ResetOrig() { } // receives SituationComponent.OnReset's original body
+        }
+
+        static void SlResetWorker(ServiceSituation svc, Sim s)
+        {
+            if (svc == null || s != svc.Worker || svc.SituationExited) return;
+            object[] states = new object[] { svc, svc.Child };
+            foreach (object st in states)
+            {
+                if (st == null) continue;
+                foreach (string[] fm in new string[][] { new string[] { "mAlarmHandle", "TimeToRoute" }, new string[] { "mAlarmHandle", "TimeToGo" },
+                                                         new string[] { "mTimeUpHandle", "TimeUp" }, new string[] { "mTimeToFinishHandle", "TimeToFinish" },
+                                                         new string[] { "mBabysitterShouldLeaveAlarm", "TimeToLeave" }, new string[] { "mBabysitterShouldHunkerDown", "TimeToHunkerDown" },
+                                                         new string[] { "mParentsLeaveAlarm", "CheckForParentsLeave" }, new string[] { "mParentsReturnAlarm", "CheckForParentsReturn" } })
+                {
+                    int k = SlRearm(svc, st, fm[0], fm[1]);
+                    if (k == 1) PatchCounters()[2517]++;
+                    else if (k == 2) PatchCounters()[2518]++;
+                    else if (k == 3) PatchCounters()[2522]++;
+                }
+            }
         }
 
         public class SlRepoHook

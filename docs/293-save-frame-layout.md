@@ -137,7 +137,11 @@ part 1 keeps new saves out of that case. Counters line: `saved frame guard: N fr
 
 ## 8. Open
 
-1. Rebuild the five refused hooks on non-inlined methods (each ~30-60 min + its repro).
+1. Rebuild the five refused hooks on non-inlined methods (each ~30-60 min + its repro). 2026-12-11, the two that ship on
+   (v0.3.4): `serviceleave` hooks the one caller `SituationComponent.OnReset` (a loop) instead of `Situation.OnReset`;
+   `timeralarmleak` drops its leave hook, since its fire hook already ends every leaving node's alarm at one place. Both
+   proven in game (`refused-hooks-1211`). Left: `visitcar` (default off) and the `unseenloopskip` low-LOD cap: their
+   getters are read only inside the generic `Interaction<,>.DoLoop`, so they need a new choke point, not a caller swap.
 2. In-game layout census: log (name, words) per transform and compare with the vanilla dump, to prove no other path
    (class word of a swapped struct method, flags) moves a layout. 1 job + a compare tool.
 3. EA 1.69 and retail rows for `0xD84360`, `0xE52B90`.
