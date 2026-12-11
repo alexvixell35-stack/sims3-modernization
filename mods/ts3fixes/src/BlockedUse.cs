@@ -37,7 +37,8 @@ namespace Ts3Fixes
     //      (HhSnapEnd: same room and level, no lock, no privacy situation, no Sim, no crib).
     //   4. Out: the Sim is remembered with the spot it came from. When it later plans a route from the slot, is done with
     //      the interaction, sits or lies in nothing, the plan fails and a plan to the spot it came from fails too, it is
-    //      put back on that spot and the plan is made again.
+    //      put back on that spot and the plan is made again: only from the Sim's own task, and only when the spot passes
+    //      the snap's end rules (HhSnapEnd: no Sim or crib there, same room and level, no lock or privacy, 2 m at most).
     // The game's choice of slot stays whenever one of the wanted slots can be reached: the plan succeeds and none of this
     // runs (a double bed with one free side reachable). Parts in use and slots with weight 0 are never taken.
     //
@@ -689,6 +690,15 @@ namespace Ts3Fixes
                         if (Sims3.Gameplay.GlobalFunctions.FindGoodLocation(sim, new World.FindGoodLocationParams(BuValid(to) ? to : sim.Position), out fp, out ff)) { to = fp; fwd = ff; found = true; }
                     }
                     if (!BuValid(to)) return r;
+                    // the way out is a snap like any other: no Sim or crib there, the Sim's room and level, no lock, no privacy,
+                    // 2 m at most (the spot can be 6 m away after a clip walk). Else the game's answer (review 1211 r2-clip #6).
+                    int end = HhSnapEnd(sim, to, kBuSnapMax);
+                    if (!HhSharedCore.SnapOutOk(end, x.Owner == 0))
+                    {
+                        if (end == HhSharedCore.kEndSim) sBuExits[id] = x;  // a Sim stands there now: asked again at the Sim's next failed plan
+                        BuLine(BuWho(sim) + " " + sim.FullName + ": no snap out to " + BuAt(to) + " (" + kHhEndWhy[end] + "), the game's answer");
+                        return r;
+                    }
                     Vector3 from = sim.Position;
                     HhSnap(sim, to, fwd, found && BuValid(fwd), x.Owner == 0 && HhSnapSeen(sim, to));  // faded when seen; a woohoosnap / pairsnap exit keeps its own timing
                     c[kBuSnapOut]++;

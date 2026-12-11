@@ -58,6 +58,11 @@ namespace Ts3Fixes
             return flat > (cap < kSnapCap ? cap : kSnapCap) ? kEndFar : kEndOk;
         }
 
+        // The snap back out (blockeduse's BuAfterPlan): the same end rules. Another owner's way out (woohoosnap, pairsnap:
+        // their own snap in is longer by design) may be farther or in another room; the Sim, crib, lock, privacy, level
+        // and unknown-room tests hold for every owner.
+        public static bool SnapOutOk(int end, bool ownRules) { return end == kEndOk || (!ownRules && (end == kEndRoom || end == kEndFar)); }
+
         public static bool SnapFade(bool simOnScreen, bool fromNearCamera, bool toNearCamera) { return simOnScreen || fromNearCamera || toNearCamera; }
     }
 }

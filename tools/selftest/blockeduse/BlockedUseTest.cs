@@ -113,6 +113,16 @@ static class BlockedUseTest
         Check(!BlockedUseCore.ExitSnap(false, false, false), "a plan from a named point");
         Check(!BlockedUseCore.ExitSnap(false, true, true), "can walk to where it came from");
 
+        // the snap out's end (review 1211 r2-clip #6). Hand mutant "return true" fails lines 2-4; "ownRules" dropped fails line 3.
+        Check(HhSharedCore.SnapOutOk(HhSharedCore.kEndOk, true) && HhSharedCore.SnapOutOk(HhSharedCore.kEndOk, false), "a spot that passes: put back");
+        Check(!HhSharedCore.SnapOutOk(HhSharedCore.kEndSim, true) && !HhSharedCore.SnapOutOk(HhSharedCore.kEndCrib, true) && !HhSharedCore.SnapOutOk(HhSharedCore.kEndLocked, true)
+            && !HhSharedCore.SnapOutOk(HhSharedCore.kEndPrivacy, true) && !HhSharedCore.SnapOutOk(HhSharedCore.kEndLevel, true) && !HhSharedCore.SnapOutOk(HhSharedCore.kEndUnknown, true), "a Sim, a crib, a lock, privacy, another level: not put back");
+        Check(!HhSharedCore.SnapOutOk(HhSharedCore.kEndFar, true) && !HhSharedCore.SnapOutOk(HhSharedCore.kEndRoom, true), "blockeduse's own way out: 2 m, same room");
+        Check(!HhSharedCore.SnapOutOk(HhSharedCore.kEndSim, false) && !HhSharedCore.SnapOutOk(HhSharedCore.kEndCrib, false) && !HhSharedCore.SnapOutOk(HhSharedCore.kEndLocked, false)
+            && !HhSharedCore.SnapOutOk(HhSharedCore.kEndPrivacy, false), "another owner's way out never ends on a Sim, a crib, or behind a lock or privacy");
+        Check(HhSharedCore.SnapOutOk(HhSharedCore.kEndFar, false) && HhSharedCore.SnapOutOk(HhSharedCore.kEndRoom, false), "another owner's way out may be longer (its snap in was)");
+        Check(HhSharedCore.SnapEnd(true, true, true, 5.5f, 0f, 2f, false, false, false, false) == HhSharedCore.kEndFar, "the spot it came from, 5.5 m away after a clip walk: no snap out");
+
         Console.WriteLine(sFail == 0 ? "blockeduse selftest: " + sRun + " checks passed" : "blockeduse selftest: " + sFail + " of " + sRun + " FAILED");
         return sFail == 0 ? 0 : 1;
     }
