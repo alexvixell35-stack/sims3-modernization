@@ -77,8 +77,43 @@ static class LanePlanClipTest
         return f;
     }
 
+    delegate int PrivRoomFn(bool goalKnown, bool goalLot, int goalRoom);
+    delegate int ToHolderFn(int step, bool targetIsHolder);
+
+    // docs/704 §7 (combo1211g IP, Collins): every bath was in room 6; 14 of 17 cases at the 9>15 door were kept for that
+    // privacy although no walk went into room 6. Only the goal room's privacy counts (EA's handler locks RoomTo only).
+    static int PrivacyChecks(PrivRoomFn pr, bool loud)
+    {
+        int f = 0;
+        Action<bool, string> ck = (ok, w) => { if (!ok) { f++; if (loud) Console.WriteLine("FAIL: " + w); } };
+        ck(!LanePlanClipCore.ReadsPrivacy(pr(true, true, 15), 6), "a bath in room 6 does not lock a walk into room 15");
+        ck(LanePlanClipCore.ReadsPrivacy(pr(true, true, 15), 15), "a bath in the goal room 15 still locks it");
+        ck(!LanePlanClipCore.ReadsPrivacy(pr(true, true, 13), 15), "a walk out of room 15 (goal room 13) is not locked by room 15's own privacy");
+        ck(!LanePlanClipCore.ReadsPrivacy(pr(true, false, 15), 15), "another lot's room 15 is not the goal's room");
+        ck(LanePlanClipCore.ReadsPrivacy(pr(false, true, -1), 6), "goal unknown: every room counts (as before)");
+        ck(LanePlanClipCore.ReadsPrivacy(pr(true, true, -1), 6), "goal room unknown: every room counts");
+        ck(LanePlanClipCore.ReadsPrivacy(pr(true, true, 0), 0) && !LanePlanClipCore.ReadsPrivacy(pr(true, true, 0), 6), "room 0 (outside) is a room");
+        ck(LanePlanClipCore.ReadsPrivacy(LanePlanClipCore.kAnyRoom, 3), "kAnyRoom reads every room (tendclip)");
+        ck(!LanePlanClipCore.ReadsPrivacy(LanePlanClipCore.kNoRoom, 3), "kNoRoom reads none");
+        return f;
+    }
+
+    static int ToHolderChecks(ToHolderFn th, bool loud)
+    {
+        int f = 0;
+        Action<bool, string> ck = (ok, w) => { if (!ok) { f++; if (loud) Console.WriteLine("FAIL: " + w); } };
+        ck(th(Go, true) == LanePlanClipCore.kToHolder, "a social to the partner waiting on the lane end: kept, no replan");
+        ck(th(Go, false) == Go, "a walk past a holder to elsewhere: clips");
+        ck(th(LanePlanClipCore.kLocked, true) == LanePlanClipCore.kLocked, "a lock is still named first");
+        ck(th(LanePlanClipCore.kWould, true) == LanePlanClipCore.kWould, "compare mode still counts would");
+        ck(th(LanePlanClipCore.kExempt, false) == LanePlanClipCore.kExempt, "scope unchanged");
+        return f;
+    }
+
     static void Main()
     {
+        Check(PrivacyChecks(LanePlanClipCore.PrivacyRoom, true) == 0, "PrivacyRoom");
+        Check(ToHolderChecks(LanePlanClipCore.ToHolder, true) == 0, "ToHolder");
         Check(DecideChecks(LanePlanClipCore.Decide, true) == 0, "Decide");
         Check(HolderChecks(LanePlanClipCore.Holder, true) == 0, "Holder");
         Check(EndChecks(LanePlanClipCore.EndOk, true) == 0, "EndOk");
@@ -115,7 +150,20 @@ static class LanePlanClipTest
             (w, s) => s ? LanePlanClipCore.kStepOff : w ? LanePlanClipCore.kArrived : LanePlanClipCore.kStopped,  // a stopped walk stepped
             (w, s) => s ? LanePlanClipCore.kStepOff : LanePlanClipCore.kArrived,   // a stopped walk counted as arrived
         };
-        int caught = 0, total = md.Length + mh.Length + me.Length + ma.Length;
+        PrivRoomFn[] mp = {
+            (k, l, r) => LanePlanClipCore.kAnyRoom,                                   // the old lot-wide read
+            (k, l, r) => r < 0 ? LanePlanClipCore.kAnyRoom : r,                       // another lot's room taken as the goal's
+            (k, l, r) => !k || r < 0 ? LanePlanClipCore.kNoRoom : l ? r : LanePlanClipCore.kNoRoom,  // goal unknown: nothing counts
+            (k, l, r) => !k || r <= 0 ? LanePlanClipCore.kAnyRoom : l ? r : LanePlanClipCore.kNoRoom, // room 0 dropped
+        };
+        ToHolderFn[] mt = {
+            (st, h) => st,                                                            // walk to a holder replanned
+            (st, h) => h ? LanePlanClipCore.kToHolder : st,                           // overrides a lock / compare mode
+            (st, h) => st == Go ? LanePlanClipCore.kToHolder : st,                    // every walk kept
+        };
+        int caught = 0, total = md.Length + mh.Length + me.Length + ma.Length + mp.Length + mt.Length;
+        for (int i = 0; i < mp.Length; i++) if (PrivacyChecks(mp[i], false) > 0) caught++; else Console.WriteLine("FAIL: privacy mutant " + i + " not caught");
+        for (int i = 0; i < mt.Length; i++) if (ToHolderChecks(mt[i], false) > 0) caught++; else Console.WriteLine("FAIL: toholder mutant " + i + " not caught");
         for (int i = 0; i < md.Length; i++) if (DecideChecks(md[i], false) > 0) caught++; else Console.WriteLine("FAIL: decide mutant " + i + " not caught");
         for (int i = 0; i < mh.Length; i++) if (HolderChecks(mh[i], false) > 0) caught++; else Console.WriteLine("FAIL: holder mutant " + i + " not caught");
         for (int i = 0; i < me.Length; i++) if (EndChecks(me[i], false) > 0) caught++; else Console.WriteLine("FAIL: end mutant " + i + " not caught");

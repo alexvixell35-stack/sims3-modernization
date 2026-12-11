@@ -177,6 +177,13 @@ namespace Ts3Fixes
         // the engine's last candidates, or its first for a lane end).
         static int CcPortalLock(Sim sim, RoutePlanResult pr, Lot lot, int room, out List<GameObject> doors, out string why)
         {
+            return CcPortalLock(sim, pr, lot, room, LanePlanClipCore.kAnyRoom, out doors, out why);
+        }
+
+        // privacyRoom: the one room of lot whose privacy situations are read (EA's PrivacySituation.OnPortalPathPlan locks
+        // only a portal into its owner's room), LanePlanClipCore.kAnyRoom = every room of the lot (tendclip), kNoRoom = none.
+        static int CcPortalLock(Sim sim, RoutePlanResult pr, Lot lot, int room, int privacyRoom, out List<GameObject> doors, out string why)
+        {
             doors = new List<GameObject>();
             why = "";
             if ((int)pr.mType != TendClipCore.kPortalLocked)
@@ -210,7 +217,7 @@ namespace Ts3Fixes
                     }
                     if (lot.HasPrivacySituation)
                         for (int k = 0; k < 2; k++)
-                            if (!rooms.Contains(rc[k])) { rooms.Add(rc[k]); SwlRoom(sim, lot, rc[k], gate, ref all, ref locking, ref who); }
+                            if (!rooms.Contains(rc[k]) && LanePlanClipCore.ReadsPrivacy(privacyRoom, rc[k])) { rooms.Add(rc[k]); SwlRoom(sim, lot, rc[k], gate, ref all, ref locking, ref who); }
                 }
             if (locking > 0 && why.Length == 0) why = "privacy: " + who;
             int k18 = TendClipCore.PortalLock((int)pr.mType, doorLocked, locking);

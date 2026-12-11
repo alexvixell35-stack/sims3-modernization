@@ -98,7 +98,7 @@ order keeps its goal: only the way changes. Nothing is cancelled, pushed or tele
 
 ## 6. Checks and repro
 
-- `node tools/selftest/laneplanclip/run.ts`: Decide / Holder / EndOk / After with controls, 21 hand mutants caught.
+- `node tools/selftest/laneplanclip/run.ts`: Decide / Holder / EndOk / After / PrivacyRoom / ToHolder with controls, 28 hand mutants caught.
 - `node tools/selftest/laneidle/run.ts`: AtObject with inventory targets, PushDue, 34 hand mutants caught.
 - In game: `LanePlanClipCheck run|result`, aids `stage:<waiter>`, `call`, `go`, `where` (TEST-ONLY).
 - Repro `laneplanclip-force` (tools/harness/repros.json): a two-room layout, an instantiated NPC set within 0.4 m of a lane
@@ -114,3 +114,33 @@ order keeps its goal: only the way changes. Nothing is cancelled, pushed or tele
   `LoopIdle` (49 in the decompiled gameplay code, Phone.cs DoChat among them): each is a holder with no idle point that
   only laneplanclip (the waiter) or the forced push (the holder) can resolve. Lead, not changed: standwaitfix's own push
   of a lane holder (StandWait.cs) is not forced, so it is refused by the same holders.
+
+## 7. combo1211g Isla Paradiso, Collins: kept for a bath in another room (2026-12-11, built from code, NOT RUN)
+
+**Log (combo1211g-all-ip, laneplanclip + laneplancliphh on).** Counters 9380-9392: 17 cases, 0 clip walks, 14 kept for
+"a privacy situation holds for it", 2 "no plan with the holders ignored", 1 cooling. 15 of the 17 are the upstairs
+`DoorSingleCountry` at 932.4,58.0,1202.5 (rooms 9 > 15). Every privacy that kept them is a `BathtubPrivacySituation` in room
+6 (the tub at 931.5,58.0,1209.5; standwait: "on the way, room 6" / "start room 6"), never room 15, and no walk went into room 6.
+
+**Why [verified, decompiled].** `PrivacySituation.OnPortalPathPlan` locks only a portal whose `RoomTo` is its owner's room.
+`ClipEngine.CcPortalLock` (shared with tendclip) reads the privacy situations of every room of the lot, so any bath in the
+house kept every lane case on that lot, a walk out of a bathroom included.
+
+**Change (inside laneplanclip, no new switch).** Up front only the goal room's privacy counts
+(`LanePlanClipCore.PrivacyRoom`; goal unknown: every room, as before). A bathroom in use elsewhere is left to the replan: the
+planner still asks EA's handler at every portal, so a way through it fails again and nothing is walked.
+A walk to a Sim that is itself a holder (a social's starter routing to the partner waiting in the doorway, 21-25 sim-min
+timeouts here) is kept without a replan (`LanePlanClipCore.ToHolder`, counted in 9386): the walk would end on that Sim.
+
+**The two "no plan" cases.** Both walks ended on the holder: Rosemarie's `SocialInteractionA` to Christopher, who stood on the
+lane end, and Martina's `MopPuddle` of the puddle Rosemarie was mopping. The puddle at 932.4,58.0,1201.5 lies 1 m inside
+room 15. EA's `RouteToPuddle` ring (min 1 m, the puddle's room only) leaves the lane end (932.4,58.0,1202.5) as the mop spot:
+`PlanFromPoint` names "blocker Sim at 932.4,58.0,1202.5" 13 times. A second puddle lies on the door tile itself. Even a
+plan that succeeded would have been refused by `EndOk`. Why the planner answered 18 rather than ending on the ignored Sim is
+not read (native).
+
+**Rest of the jam.** 13 of 24 Collins standwaits at that door were MopPuddle Sims behind a MopPuddle holder, all on the same
+puddle. That is mopclaim's case (docs/686 §43). The all arms run `mopclaim` but not `mopclaimhh`, so household moppers
+pile up. In combo1211f the puddles were downstairs, so only 3 mop routes touched this door.
+Lead: tendclip has the same lot-wide privacy read (`CcPortalLock` without a room), not changed because it is proven in game.
+

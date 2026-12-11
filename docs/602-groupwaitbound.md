@@ -99,3 +99,21 @@ Limits kept:
 - In game (not run): `GroupWaitCheck` reports `hooks live True, rule ok` only in a package built
   `--on kGroupWaitBound`. Judged by a soak pair on a world with many group visits: `npcstallend` lines of
   `FollowerMeetUpAtPoint` / `LeaderGoHereWith` down, 9322 / 9323 / 9325 / 9330 above 0 where they were up, 9327 = 0.
+
+## combo1211g npc IP: one cap (2026-12-11)
+
+- **What fired.** `waited past the cap, 1 followers, situation ended` at Tue about 3:35 PM, sim time. The follower was
+  Ruben Arias: his cancel line comes right after it.
+- **What the log shows.** The cap fired, not "overdue", so EA's stamp was under 75 sim-min old. But EA resets it on
+  every replan of the leader's route (`GoToPointState.OnRouteReplan`), not only on progress, so this does not prove the
+  group was moving.
+- **Ruben before the cap.** From Mon 2:39 PM until the cancel (about 25 sim-h), the log has no routefail, standwait or
+  ufplan line for him.
+- **Verdict.** The log cannot show any progress. A single GoHereWith walk 4 sim-h long is far past any real walk, so the
+  cap is kept as it is.
+- **Change.** The cap and overdue lines now name the group as it stood when it ended:
+  - how long it was watched, and how old EA's stamp was
+  - the child state
+  - the leader, and each follower with its interaction, position and distance from the leader
+
+  The next soak can then tell a stuck group from a moving one. Logging only.
