@@ -626,6 +626,9 @@ static void ReadPlanDeadline(const wchar_t* ini) {
     g_dgHh = g_dgMode && GetPrivateProfileIntW(L"RouteAsync", L"DrainGapHh", 0, ini) ? 1 : 0;  // docs/718: every Sim's job, not only unseen / seen-NPC
     if (g_dgMode) Log("route async: DrainGap=1 DrainGapHh=%d: the worker leaves a gap of up to %lu ms before a job while a deferred footprint "
                       "record is %lu ms old (%s)", g_dgHh, kDgHoldMs, kDgAgeMs, g_dgHh ? "every Sim's job" : "unseen and seen-NPC jobs only");
+    g_fpkMode = GetPrivateProfileIntW(L"RouteAsync", L"FpPark", 0, ini) ? 1 : 0;              // docs/731 (fppark.cpp)
+    if (g_fpkMode) Log("route async: FpPark=1: a private-footprint add / remove of an object the player cannot see is queued behind a running "
+                       "route job instead of waiting for it (needs [Discourage] DeferFootprint2: the two IC call sites)");
     ts3native_readydrain.mode = GetPrivateProfileIntW(L"RouteAsync", L"ReadyDrain", 0, ini) ? 1 : 0;  // ts3native.cpp ReadyDrain
     ts3native_readydrain.budgetUs = Clamp((LONG)GetPrivateProfileIntW(L"RouteAsync", L"ReadyDrainUs", 2000, ini), 100, 10000);
     ts3native_readydrain.frameUs = Clamp((LONG)GetPrivateProfileIntW(L"RouteAsync", L"ReadyDrainFrameUs", 3000, ini), 0, 20000);

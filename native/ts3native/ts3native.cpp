@@ -18,7 +18,7 @@
 #ifdef TS3N_RFTEST
 #define TS3NATIVE_VERSION "0.36.189-rftest1"  // docs/89 §18: repro ops 30-34, never a release
 #else
-#define TS3NATIVE_VERSION "0.36.339-combo1211"  // test/combo-1211: fix/doorask-1211 (was "0.36.338-doorask1211") + fix/s3mmnarrow-1211 (was "0.36.339-s3mmnarrow1211": [Compat] S3mmNarrow, docs/291 §12, off) on v0.3.4, CI test build, never a release; doorask line: fix/doorask-1211: [RouteSnap] DoorHoldRooms, DoorMemoXHh (docs/729) on fix/routeworker-1211, CI test build, never a release; was "0.36.338-routeworker1211": fix/routeworker-1211: [RouteAsync] DrainGap, [RouteSnap] DoorHoldSlots (docs/718) on fix/asyncstart-1211 ([RouteAsync] StartPark, docs/717), CI test build, never a release; was "0.36.338-rc1211b": v0.3.4 RC set rc-v034-1211b: rc-v034-1210 + [DirWatchGuard] log path scrubbed (docs/890); rc1210 = (release/v034-rc: dev/master 26516094d + contributor PRs with in-game evidence, probe-out/pr-review-1210/RC-ON-LIST.md; clouding off)
+#define TS3NATIVE_VERSION "0.36.340-cutpoll1211"  // fix/cutpoll-1211 (docs/731) on test/combo-1211 (was "0.36.339-combo1211")
 // was "0.36.312-c1205b"  // clouded integ set c1205b (gaps/clouded-integ-1205b: 11 clouded lanes merged, docs/handoff/clouded-integ-1205b.md)
 // was "0.36.311-m1203m"  // master set m1203m: v0.3.3 (m1203d) + public PR waves 1+2 (integration/prs-1203) + rewind-census + chain console fixes; counters v229, 6902 int32
 // was "0.36.309-m1203"  // master set m1203 (stable v0.3.3 gate set: m1201 + yieldrefuse.cpp fix; counters v229, 6902 int32)
@@ -3706,10 +3706,13 @@ static void PfaLogCounters();  // discourage.cpp (docs/670 §16)
 static void ScLogCounters();   // smoothcut.cpp (docs/676 §15)
 static void UbLogCounters();   // unseenband.cpp (docs/322)
 static void PccLogCounters();  // plancand.cpp (docs/644)
+static void AsSetFullLog();    // autshadow.cpp (docs/731 §5)
 
 static void DiscRfLog();  // discourage.cpp (docs/89 §18)
 static void StpLog();     // startpark.cpp (docs/717)
 static void DgLog();      // draingap.cpp (docs/718)
+static void FpkLog();     // fppark.cpp (docs/731)
+static void Fp2ForcedFmt(char* b, size_t n);  // discourage.cpp (docs/731 §3)
 static void DhLog();      // hostcalls.cpp (docs/729)
 // docs/183 §7 (jobyield.cpp): [RouteAsync] JobYieldFollowed and the minute line's counts (the sim thread writes them)
 static LONG g_jyFollowed;
@@ -3737,13 +3740,18 @@ static void MaybeLogCounters(ULONGLONG now) {
     if (c.usfReady)  // docs/89 design U
         Log("footprint defer: mode %ld calls %ld inJob %ld deferred %ld applied %ld collapsed %ld dup %ld ageMax %ld ms applyInJob %ld",
             c.usfMode, c.usfCalls, c.usfInJob, c.usfDeferred, c.usfApplied, c.usfCollapsed, c.usfDup, c.usfAgeMaxMs, c.usfApplyInJob);
-    if (c.fp2Ready)  // docs/89 §12 design U phase 2
-        Log("footprint defer 2: mode %ld deferred %ld/%ld applied %ld/%ld dropped %ld/%ld dup %ld pass %ld forced %ld fullPass %ld ageMax %ld ms applyInJob %ld",
+    if (c.fp2Ready) {  // docs/89 §12 design U phase 2; docs/731 §3: the forced flushes by caller, at the line's end
+        char by[320];
+        Fp2ForcedFmt(by, sizeof(by));
+        Log("footprint defer 2: mode %ld deferred %ld/%ld applied %ld/%ld dropped %ld/%ld dup %ld pass %ld forced %ld fullPass %ld ageMax %ld ms applyInJob %ld; "
+            "forced by site: %s",
             c.fp2Mode, c.fp2Deferred[0], c.fp2Deferred[1], c.fp2Applied[0], c.fp2Applied[1], c.fp2Dropped[0], c.fp2Dropped[1],
-            c.fp2Dup, c.fp2Pass, c.fp2Forced, c.fp2FullPass, c.fp2AgeMaxMs, c.fp2ApplyInJob);
+            c.fp2Dup, c.fp2Pass, c.fp2Forced, c.fp2FullPass, c.fp2AgeMaxMs, c.fp2ApplyInJob, by);
+    }
     DiscRfLog();  // docs/89 §18
     StpLog();     // docs/717
     DgLog();      // docs/718
+    FpkLog();     // docs/731
     DhLog();      // docs/729
     PfLog();      // docs/631 §5
     if (c.pfReady)  // docs/89 §14 private footprint remove
@@ -3811,6 +3819,7 @@ static void MaybeLogCounters(ULONGLONG now) {
     CnLogCounters();   // docs/670 §15 (nothing until [ConnRoomsRO] is installed)
     GvhLogCounters();   // docs/670 §11 (nothing until [GoalValidRO] Hits is installed)
     PccLogCounters();  // docs/644 (nothing until a part is on)
+    AsSetFullLog();    // docs/731 §5 (nothing until an AsSet refused an add)
     if (ts3native_readydrain.mode)
         Log("route ready drain: budget %ld us, frame %ld us, gap %ld us, polls %ld, calls served past the first %ld, done in the same "
             "poll %ld, budget ends %ld, idle stops %ld, frames at the frame budget %ld, max %ld us", ts3native_readydrain.budgetUs,
@@ -4329,6 +4338,7 @@ static bool StpHolds() { return StpHoldLive(g_stpHold, GetTickCount(), (DWORD)g_
 // for the worker drops it (StpRelease).
 #include "draingap-core.h"
 static int g_dgMode, g_dgHh;  // [RouteAsync] DrainGap / DrainGapHh (read at startup, plandeadline.cpp)
+static int g_fpkMode;         // [RouteAsync] FpPark (docs/731, fppark.cpp; read at startup, plandeadline.cpp)
 static volatile LONG g_dgHold, g_dgHoldTick, g_dgGaps, g_dgReleased, g_dgHhSkips;
 static const DWORD kDgAgeMs = 125;  // half of kDiscMaxAgeMs (discourage.cpp): the gap comes before the forced wait is due
 static const DWORD kDgHoldMs = 50;  // about a frame and a half: one poll of a task that sleeps tick by tick
@@ -7087,6 +7097,7 @@ static void RewindPoolParkInit(const wchar_t* ini) {
 #include "jobyield.cpp"      // docs/183 §7: JOBBUSY and the records of a sleeping plan (after plandeadline.cpp: g_kdScope*; unseenfb.cpp)
 #include "startpark.cpp"     // docs/717: [RouteAsync] StartPark (after jobyield.cpp: JySlots; discourage.cpp: g_disc*)
 #include "draingap.cpp"      // docs/718: [RouteAsync] DrainGap (after discourage.cpp: g_disc*)
+#include "fppark.cpp"        // docs/731: [RouteAsync] FpPark (after unseen.cpp / unseenfb.cpp: the classifier; discourage.cpp asks it)
 #include "unseenfbc.cpp"     // docs/202 §3.4: [UnseenFallback] Sites C1-C4 (after unseen.cpp, rtoro.cpp, fgro.cpp)
 #include "ghost.cpp"         // docs/202 §3.9.5: [UnseenGhost] (after unseenfbc.cpp: agent site, 0x833560 layers)
 #include "unseenanim.cpp"    // docs/144 §3.4: [UnseenAnim] U-A1 (after unseen.cpp: classifier, household table)
