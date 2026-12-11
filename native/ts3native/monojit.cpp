@@ -3485,8 +3485,17 @@ static void JitCaptureOn(const wchar_t* ini) {
 // ts3native.ini [MonoJit] Enabled=1, Mode=1 compiled | 2 verify, VerifyEvery=<n>, CodeKB=<KB> the code region (R1; default 12288 since §28 + time-table merge), MaxMethods=<n> the method table (T4096, 512-8192, default 8192 since §28), Groups=<mask>, List=<names>, Direct=1 lazy frames,
 // DirectLeaf=1 leaves only, Trap=1 the reader trap (TrapEvery=<n>), Inline=1|2 tiny callees at compiled call sites, Wide=1 the S5 templates and methods with clauses, Capture=1 argument samples to CaptureFile=<path> (docs/537 §17; CaptureFirst, CaptureReservoir, CaptureDepth, CaptureObjs, CaptureBytes, CaptureObjMax, CaptureBudgetUs, CaptureMaxMb). true = installed (keep the log). After every other code
 // patch, before [AutShadow] (docs/527 §4.1), and only on the Steam 1.67 exe (EA build: EA app 1.69.47).
+// A call-site piece's switch: 0 when S3MM stands it down ([Compat] S3mmNarrow=1, docs/291 §12: it keeps a callee's RuntimeMethod
+// or body that S3MM overwrites in place); else the ini value.
+static int JitSiteSwitch(const wchar_t* ini, const wchar_t* key) {
+    const int v = GetPrivateProfileIntW(L"MonoJit", key, 0, ini);
+    char what[48];
+    sprintf_s(what, "[MonoJit] %ls", key);
+    return v && S3mmStandsDown(what) ? 0 : v;
+}
+
 static bool ApplyMonoJit(const wchar_t* ini) {
-    if (!GetPrivateProfileIntW(L"MonoJit", L"Enabled", 0, ini) || S3mmStandsDown("[MonoJit]")) return false;
+    if (!GetPrivateProfileIntW(L"MonoJit", L"Enabled", 0, ini) || S3mmStandsDownWhole("[MonoJit]")) return false;
     Ts3nCounters& C = ts3native_counters;
     const int mode = GetPrivateProfileIntW(L"MonoJit", L"Mode", 1, ini);
     if (mode != 1 && mode != 2) { Log("SKIP mono jit: Mode=%d (1 compiled, 2 verify)", mode); return false; }
@@ -3540,11 +3549,11 @@ static bool ApplyMonoJit(const wchar_t* ini) {
         g_jitRtEvery = g_jitEvery;
         JitAtomic(ini);
     }
-    g_jitLazy = GetPrivateProfileIntW(L"MonoJit", L"Direct", 0, ini) != 0;
+    g_jitLazy = JitSiteSwitch(ini, L"Direct") != 0;
     g_jitLeafOnly = GetPrivateProfileIntW(L"MonoJit", L"DirectLeaf", 1, ini) != 0;
-    g_jitInline = GetPrivateProfileIntW(L"MonoJit", L"Inline", 0, ini);
-    g_jitYbInline = GetPrivateProfileIntW(L"MonoJit", L"YbInline", 0, ini) != 0;  // docs/537 §39
-    g_jitCallExit = GetPrivateProfileIntW(L"MonoJit", L"CallExit", 0, ini) != 0;  // docs/537 §20 A
+    g_jitInline = JitSiteSwitch(ini, L"Inline");
+    g_jitYbInline = JitSiteSwitch(ini, L"YbInline") != 0;  // docs/537 §39
+    g_jitCallExit = JitSiteSwitch(ini, L"CallExit") != 0;  // docs/537 §20 A
     g_jitPureIcalls = g_jitCallExit && JitPureIcallsOk();
     if (g_jitCallExit && !g_jitPureIcalls) Log("jit: CallExit: the Array icall bytes differ, pure icalls stay EA calls");
     g_jitNewVt = GetPrivateProfileIntW(L"MonoJit", L"NewVt", 0, ini) != 0;  // docs/537 §20 B2b (needs Direct=1)
@@ -3552,7 +3561,7 @@ static bool ApplyMonoJit(const wchar_t* ini) {
     if (g_jitLazyRetVt) Log("jit: LazyRetVt=1: ret.vt returns natively from lazy bodies (docs/537 §35)%s; %d get_Current rows %s", g_jitLazy ? "" : "; inert: Direct=0",
         kJitLrvRowN, JitLrvRowsOn() ? "in force" : "off (need Direct=1, NewVt=1 and VtOps=1)");
     g_jitBc = (JitBoundStats*)&C.bcOn;  // docs/537 §22: BoundCall=1 (needs Direct=1, DirectLeaf=0 for guards), BoundCallMask = kJitBound rows
-    if (GetPrivateProfileIntW(L"MonoJit", L"BoundCall", 0, ini)) {
+    if (JitSiteSwitch(ini, L"BoundCall")) {
         const unsigned want = (unsigned)GetPrivateProfileIntW(L"MonoJit", L"BoundCallMask", (1 << JIT_BOUND_N) - 1, ini);
         const unsigned on = JitBoundInit(want);
         if (on != want) Log("jit: BoundCall: mask 0x%X asked, 0x%X in force (a row's EA bytes differ, or no such row)", want, on);
@@ -3567,7 +3576,7 @@ static bool ApplyMonoJit(const wchar_t* ini) {
     }
     if (GetPrivateProfileIntW(L"MonoJit", L"Count", 0, ini) && JcnOn()) Log("OK   mono jit count: exit sites in %d-entry chunks of %u KB, ExitSiteMaxMB=%d (docs/537 §38)", JCN_CHUNK, (unsigned)(sizeof(JcnSite) * JCN_CHUNK >> 10), g_jcnChunkCap / 2);
     else if (GetPrivateProfileIntW(L"MonoJit", L"Count", 0, ini)) Log("jit: Count: no memory for the tables (%u KB), count mode off", (unsigned)(sizeof(JcnTabs) >> 10));
-    const bool fcWant = GetPrivateProfileIntW(L"MonoJit", L"FastCopy", 0, ini) != 0;  // docs/537 §20 C3
+    const bool fcWant = JitSiteSwitch(ini, L"FastCopy") != 0;  // docs/537 §20 C3
     g_jitFastCopy = fcWant && JitFastCopyOk();
     if (fcWant && !g_jitFastCopy) Log("jit: FastCopy: EA's Array.FastCopy bytes differ, it stays an EA call");
     g_jitLdsflda = GetPrivateProfileIntW(L"MonoJit", L"Ldsflda", 0, ini) != 0;  // docs/537 §20 C3
