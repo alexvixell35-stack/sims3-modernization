@@ -165,7 +165,8 @@ load). Agent `patches` reports `unseenskipwalk_*` and `npcclipgrace_npc`; check 
 ## 5. Tests
 
 - `node tools/selftest/unseenskipwalk/run.ts`: 64 rule checks, wiring by source text (default off, ApplyTuned, order of
-  the tests in `UswPlace`, no swap, no catch round the plan, every waiter passes its Sim), 34 hand mutants killed.
+  the tests in `UswPlace`, no swap, no catch round the plan, every waiter passes its Sim, the shipped tuning XML), 34 hand
+  mutants of the two core files and 5 of the tuning XML killed.
 - Held A/B, Isla Paradiso 38-min natural soak, one package built `--on kUnseenSkipWalk,kNpcClipGrace`, arms by
   earlyfix: `unseenskip1211off` / `unseenskip1211on`. Compare: NPC `routefail job:` lines for the five trips (total,
   per Sim-trip, unseen share), ms of cut plans (`cut (` jobs and `ufplan` lines with `cut`), sim-cpu hitches
