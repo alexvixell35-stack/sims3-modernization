@@ -50,11 +50,22 @@ namespace Ts3Fixes
 
         // Sim.LoopIdle also runs inside interactions (review r6 F5): a Sim standing at an object's routing slot mid
         // interaction (sink, counter, stove) must not be walked off it. A step stays a step only when the Sim runs no
-        // interaction or its target is a Sim (itself included); any other answer of Decide is kept as it is.
-        public static int AtObject(int step, bool hasInteraction, bool targetIsSim)
+        // interaction, its target is a Sim (itself included) or its target sits in an inventory (docs/704 §3: a phone, a
+        // handheld; the Sim stands at no object's slot); any other answer of Decide is kept as it is.
+        public static int AtObject(int step, bool hasInteraction, bool targetIsSim, bool targetInInventory)
         {
             if (step != kStep && step != kStepNear) return step;
-            return hasInteraction && !targetIsSim ? kAtObject : step;
+            return hasInteraction && !targetIsSim && !targetInInventory ? kAtObject : step;
+        }
+
+        // docs/704 §3: a marked holder whose interaction targets an object in an inventory (Phone.Call: its chat loop waits on
+        // WaitForExitReason and never reaches LoopIdle, so the idle step never comes) gets EA's own push at the mark, the
+        // door's push forced out of the interaction (RoutingComponent.PushSimsStatic, bForceAllowPushOutOfInteraction, at the
+        // blocked Sim's inherited priority: EA's priority rule decides whether it is taken). Only a full step (kStep: not a
+        // player's order, which gets a shift under 0.5 m only, not household without laneidlenudgehh, not within the cooldown).
+        public static bool PushDue(int step, bool targetInInventory)
+        {
+            return step == kStep && targetInInventory;
         }
 
         // standwaitlaneclip waits for this rule (review r6 F4): the waiter is not clipped through the door while a holder

@@ -477,7 +477,8 @@ namespace Ts3Fixes
             int RouteBlocked(Route r, bool afterWalk)
             {
                 Sim sim = OwnerSim;
-                int s = RouteUse(sim, r, afterWalk);
+                int s = sLpcOn ? RouteLanePlan(sim, r) : kStNext;  // laneplanclip (LanePlanClip.cs, docs/704): one static test when off at load
+                if (s == kStNext) s = RouteUse(sim, r, afterWalk);
                 if (s == kStNext) s = RouteReach(sim, r, afterWalk);
                 if (s == kStNext) s = RouteReach2(sim, r, afterWalk);
                 if (s == kStNext) s = RouteView(sim, r, afterWalk);
@@ -485,6 +486,27 @@ namespace Ts3Fixes
                 if (s == kStStuck) s = RouteStuck(r);  // a failed plan the rules above leave to the game: unstuck's look first (Unstuck.cs)
                 if (s == kStEa) s = afterWalk ? kStNo : kStOrig;
                 return s;
+            }
+
+            // laneplanclip (LanePlanClip.cs, docs/704): a plan that failed "destination portal locked" with no lock and a Sim
+            // standing on a door's lane end is planned again with only those Sims ignored and walked through them (a portal:
+            // at once); the ignores go after the walk on every path out. No catch round a walk: a reset must unwind the stack.
+            int RouteLanePlan(Sim sim, Route r)
+            {
+                LpcCase k = null;
+                try { k = LpcBegin(sim, r); }
+                catch (ResetException) { throw; }
+                catch (Exception e) { LpcError(0, e); }
+                if (k == null) return kStNext;
+                bool walked;
+                try { walked = RouteOrig(r); }
+                finally { CcUnignore(r, k.Ignored); }
+                Route off = null;
+                try { off = LpcAfter(sim, k, walked); }
+                catch (ResetException) { throw; }
+                catch (Exception e) { LpcError(1, e); }
+                if (off != null) RouteOrig(off);  // a short step in its room off a Sim that stood where the walk ended
+                return walked ? kStYes : kStNo;
             }
 
             // No catch round a walk: a reset must unwind the Sim's stack.
