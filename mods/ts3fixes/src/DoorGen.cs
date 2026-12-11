@@ -16,6 +16,7 @@ using Sims3.Gameplay.Utilities;
 using Sims3.SimIFace;
 using Sims3.SimIFace.CAS;
 using Sims3.UI.Hud;
+using Sims3.Gameplay.Situations;
 
 namespace Ts3Fixes
 {
@@ -50,19 +51,22 @@ namespace Ts3Fixes
         const int kDoorGenOp = 36;
         static bool sDoorGenOn;
 
+        static string sDgMustMissing = "";
+        static void DgMust(string name, bool patched) { if (!patched) sDgMustMissing = EpJoin(sDgMustMissing, name); }
+
         static void ApplyDoorGen()
         {
-            Patch(typeof(CommonDoor), "SetLockTypeAndOwner", new Type[] { typeof(CommonDoor.tLock), typeof(SimDescription) }, typeof(DoorGenDoorHook), "Lock2Hook", "Lock2Orig");
-            Patch(typeof(CommonDoor), "SetLockTypeAndOwner", new Type[] { typeof(CommonDoor.tLock), typeof(SimDescription), typeof(int) }, typeof(DoorGenDoorHook), "Lock3Hook", "Lock3Orig");
-            Patch(typeof(CommonDoor), "SetLockTypeOwnerList", new Type[] { typeof(List<SimDescription>) }, typeof(DoorGenDoorHook), "ListHook", "ListOrig");
-            Patch(typeof(CommonDoor), "AddToOwnerList", new Type[] { typeof(Sim) }, typeof(DoorGenDoorHook), "AddHook", "AddOrig");
-            Patch(typeof(CommonDoor), "RemoveFromOwnerList", new Type[] { typeof(Sim) }, typeof(DoorGenDoorHook), "RemoveHook", "RemoveOrig");
+            DgMust("SetLockTypeAndOwner/2", Patch(typeof(CommonDoor), "SetLockTypeAndOwner", new Type[] { typeof(CommonDoor.tLock), typeof(SimDescription) }, typeof(DoorGenDoorHook), "Lock2Hook", "Lock2Orig"));
+            DgMust("SetLockTypeAndOwner/3", Patch(typeof(CommonDoor), "SetLockTypeAndOwner", new Type[] { typeof(CommonDoor.tLock), typeof(SimDescription), typeof(int) }, typeof(DoorGenDoorHook), "Lock3Hook", "Lock3Orig"));
+            DgMust("SetLockTypeOwnerList", Patch(typeof(CommonDoor), "SetLockTypeOwnerList", new Type[] { typeof(List<SimDescription>) }, typeof(DoorGenDoorHook), "ListHook", "ListOrig"));
+            DgMust("AddToOwnerList", Patch(typeof(CommonDoor), "AddToOwnerList", new Type[] { typeof(Sim) }, typeof(DoorGenDoorHook), "AddHook", "AddOrig"));
+            DgMust("RemoveFromOwnerList", Patch(typeof(CommonDoor), "RemoveFromOwnerList", new Type[] { typeof(Sim) }, typeof(DoorGenDoorHook), "RemoveHook", "RemoveOrig"));
             Patch(typeof(Household), "AddGreetedLotToHousehold", new Type[] { typeof(Lot), typeof(ObjectGuid) }, typeof(DoorGenHouseholdHook), "GreetHook", "GreetOrig");
             Patch(typeof(Household), "RemoveGreetedLotForHousehold", new Type[] { typeof(Lot), typeof(ObjectGuid) }, typeof(DoorGenHouseholdHook), "UngreetHook", "UngreetOrig");
             Patch(typeof(Household), "Add", new Type[] { typeof(SimDescription) }, typeof(DoorGenHouseholdHook), "AddHook", "AddOrig");
             Patch(typeof(Household), "Remove", new Type[] { typeof(SimDescription) }, typeof(DoorGenHouseholdHook), "RemoveHook", "RemoveOrig");
-            Patch(typeof(Lot), "add_PortalPathPlan", new Type[] { typeof(PortalPathPlanHandler) }, typeof(DoorGenLotHook), "AddHook", "AddOrig");
-            Patch(typeof(Lot), "remove_PortalPathPlan", new Type[] { typeof(PortalPathPlanHandler) }, typeof(DoorGenLotHook), "RemoveHook", "RemoveOrig");
+            DgMust("Lot.add_PortalPathPlan", Patch(typeof(Lot), "add_PortalPathPlan", new Type[] { typeof(PortalPathPlanHandler) }, typeof(DoorGenLotHook), "AddHook", "AddOrig"));
+            DgMust("Lot.remove_PortalPathPlan", Patch(typeof(Lot), "remove_PortalPathPlan", new Type[] { typeof(PortalPathPlanHandler) }, typeof(DoorGenLotHook), "RemoveHook", "RemoveOrig"));
             // fire
             Patch(typeof(FireManager), "RegisterFire", new Type[] { typeof(Fire), typeof(LotLocation) }, typeof(DoorGenFireHook), "RegHook", "RegOrig");
             Patch(typeof(FireManager), "UnregisterFire", new Type[] { typeof(Fire) }, typeof(DoorGenFireHook), "UnregHook", "UnregOrig");
@@ -100,7 +104,7 @@ namespace Ts3Fixes
             Patch(typeof(SimDescription), "set_IsVisuallyPregnant", new Type[] { typeof(bool) }, typeof(DoorGenDescHook), "PregHook", "PregOrig");
             // docs/585 §9: the owner-list cleanup when a Sim leaves the lot's household (EA's direct mOwnerList.Remove, no setter),
             // and the pet pool writers that make a Sim a stray without a household change (an id renumbered, a pool copied in)
-            Patch(typeof(CommonDoor), "HouseholdSimChanged", new Type[] { typeof(Sims3.Gameplay.CAS.HouseholdEvent), typeof(IActor), typeof(Household) }, typeof(DoorGenDoorHook), "OwnerGoneHook", "OwnerGoneOrig");
+            DgMust("HouseholdSimChanged", Patch(typeof(CommonDoor), "HouseholdSimChanged", new Type[] { typeof(Sims3.Gameplay.CAS.HouseholdEvent), typeof(IActor), typeof(Household) }, typeof(DoorGenDoorHook), "OwnerGoneHook", "OwnerGoneOrig"));
             Patch(typeof(PetPool), "UpdateSimDescriptionId", new Type[] { typeof(ulong), typeof(ulong) }, typeof(DoorGenPoolHook), "RenumberHook", "RenumberOrig");
             Patch(typeof(PetPool), "Copy", new Type[] { typeof(PetPool) }, typeof(DoorGenPoolHook), "CopyHook", "CopyOrig");
         }
@@ -157,9 +161,16 @@ namespace Ts3Fixes
         public static void DoorGenWorldLoad()
         {
             sDoorGenOn = ShortcutOn("doorgen");
+            if (sDoorGenOn && sDgMustMissing.Length != 0)
+            {
+                sDoorGenOn = false;  // nothing is armed, nothing is sent: ts3native asks every door live
+                DiagLine("doorgen: NOT armed, hooks refused: " + sDgMustMissing);
+            }
+            sDgSwapOn = sDgSwapReady && ShortcutOn("doorgenholdswap");  // DoorMirror's one-handler flag reads it without doorgen too
             if (!sDoorGenOn) return;
             DoorGenSend(1);
             sDgHeld.Clear();  // native cleared its holds on arm
+            if (sDgSwapReady) DiagLine("doorgenholdswap: " + (sDgSwapOn ? "on (docs/899): handlers are read by method, the game's Sim handler under our own swap holds no lot" : "off (not ready or switched off): handlers are read by class and name"));
             foreach (Lot lot in LotManager.AllLots) DoorGenHold(lot);  // privacy situations restored before the switch was read
             AlarmManager.Global.AddAlarmRepeating(10f, TimeUnit.Minutes, DoorGenPoll, 10f, TimeUnit.Minutes, "ts3fixes doorgen mismatch names", AlarmType.NeverPersisted, null);
         }
@@ -211,6 +222,74 @@ namespace Ts3Fixes
             return s + " (not found)";
         }
 
+        // doorgenholdswap (docs/899, DoorGenSwapCore.cs; tuning kDoorGenHoldSwap, off): the handler list is read by method
+        // identity, so the game's Sim handler is still known after portalask swapped it. No swap of its own: the two method
+        // handles are resolved only when the tuning is True at load (ApplyDoorGenHoldSwap, from ApplyTuned), and the switch is
+        // read once per world with doorgen's (a flip inside a load would leave native holds sent under the other rule).
+        // Three readers, one test (DgHandlerKind): DoorGenHold, DoorShare's DshLotPure and DoorMirror's one-handler flag.
+        static bool sDgSwapReady, sDgSwapOn;
+        static IntPtr sDgSimMethod, sDgPrivacyMethod;
+
+        static void ApplyDoorGenHoldSwap()
+        {
+            if (!Instantiator.kDoorGenHoldSwap) return;
+            const BindingFlags any = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly;
+            try
+            {
+                MethodInfo sim = typeof(Sim).GetMethod("OnPortalPathPlan", any, null, new Type[] { typeof(PortalPlanEventArgs) }, null);
+                MethodInfo pv = typeof(PrivacySituation).GetMethod("OnPortalPathPlan", any, null, new Type[] { typeof(PortalPlanEventArgs) }, null);
+                if (sim == null || pv == null || !sim.IsStatic || pv.IsStatic)
+                {
+                    AppliedLog().Add("doorgenholdswap: " + (sim == null || !sim.IsStatic ? "Sim.OnPortalPathPlan " : "") + (pv == null || pv.IsStatic ? "PrivacySituation.OnPortalPathPlan " : "") + "not as expected, the class-and-name read stays");
+                    return;
+                }
+                sDgSimMethod = sim.MethodHandle.Value;
+                sDgPrivacyMethod = pv.MethodHandle.Value;
+                sDgSwapReady = sDgSwapOn = true;  // DoorMirror reads lots before the first DoorGenWorldLoad
+                AppliedLog().Add("doorgenholdswap: ok");
+            }
+            catch (Exception e) { AppliedLog().Add("doorgenholdswap: " + e.GetType().Name + ", the class-and-name read stays"); }
+        }
+
+        // one entry of a lot's portal handler list: DoorGenSwapCore.kEaSim / kEaPrivacy / kOther. An error reads as kOther
+        // (the lot is held whole).
+        static int DgHandlerKind(Delegate h)
+        {
+            try
+            {
+                MethodInfo m = h.Method;
+                if (!sDgSwapOn)
+                {
+                    bool named = m.Name == "OnPortalPathPlan";
+                    return DoorGenSwapCore.Entry(false, false, false, false, false, false, named && m.DeclaringType == typeof(Sim), named && m.DeclaringType == typeof(PrivacySituation));
+                }
+                IntPtr v = m.MethodHandle.Value;
+                bool sim = v == sDgSimMethod, pv = v == sDgPrivacyMethod;
+                // r5-doors F5: our swap counts only as portalask's own hook on a method nobody had swapped before it
+                Type hook;
+                bool plain = (sim || pv) && L3Ok(m), own = sim && !plain && OwnSwap(m) && sCleanAtSwap.ContainsKey(v) && sPatched.TryGetValue(v, out hook) && hook == typeof(PaPlanHook);
+                int kind = DoorGenSwapCore.Entry(true, h.Target != null, sim, pv, plain, own, false, false);
+                int[] c = PatchCounters();
+                c[DoorGenSwapCore.Slot(kind, own)]++;
+                if (DoorGenSwapCore.Foreign(kind, sim, pv)) c[DoorGenSwapCore.kCntForeign]++;
+                return kind;
+            }
+            catch (ResetException) { throw; }
+            catch (Exception) { if (sDgSwapOn) PatchCounters()[DoorGenSwapCore.kCntErrors]++; return DoorGenSwapCore.kOther; }
+        }
+
+        // DoorShare's lot test (DshLotPure): every entry is the game's Sim handler. Switch off: DshOnly, as before.
+        static bool DgOnlySimHandler(object list)
+        {
+            if (!sDgSwapOn) return DshOnly(list, sDshSimHandler);
+            Delegate d = list as Delegate;
+            if (d == null) return false;
+            Delegate[] l = d.GetInvocationList();
+            for (int i = 0; i < l.Length; i++)
+                if (DgHandlerKind(l[i]) != DoorGenSwapCore.kEaSim) return false;
+            return l.Length != 0;
+        }
+
         // A lot's PortalPathPlan handlers beyond EA's Sim.OnPortalPathPlan (PrivacySituation, mods) answer from the asking Sim's
         // current interaction, which nothing bumps: the native memo leaves such a lot alone (op 36 hi 1 = held, 2 = free; key is
         // the lot id's low dword). Unknown (field missing, error) = held.
@@ -230,7 +309,7 @@ namespace Ts3Fixes
                 if (sDgLotHandlers == null) held = true;
                 else if (d != null)
                     foreach (Delegate h in d.GetInvocationList())
-                        if (h.Method.DeclaringType != typeof(Sim) || h.Method.Name != "OnPortalPathPlan") { held = true; break; }
+                        if (DgHandlerKind(h) != DoorGenSwapCore.kEaSim) { held = true; break; }
                 if (!held && !lot.IsResidentialLot) held = lot.GetObjects<DoorSingleGender>().Length > 0;
             }
             catch (ResetException) { throw; }
@@ -238,6 +317,7 @@ namespace Ts3Fixes
             bool was;
             if (sDgHeld.TryGetValue(lot.LotId, out was) && was == held) return;
             sDgHeld[lot.LotId] = held;
+            if (sDgSwapOn) PatchCounters()[DoorGenSwapCore.kCntChanged]++;
             try { DiagSend(kDoorGenOp, (uint)lot.LotId, held ? (ushort)1 : (ushort)2); } catch (Exception) { }
         }
 

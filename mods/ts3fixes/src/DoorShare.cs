@@ -162,7 +162,7 @@ namespace Ts3Fixes
             ulong id = lot.LotId;
             object ok;
             if (sDshLotOk.TryGetValue(id, out ok) && object.ReferenceEquals(ok, h)) return true;
-            if (!DshOnly(h, sDshSimHandler)) { sDshLotOk.Remove(id); return false; }
+            if (!DgOnlySimHandler(h)) { sDshLotOk.Remove(id); return false; }  // DoorGen.cs: one handler test for both (docs/899)
             sDshLotOk[id] = h;
             return true;
         }
