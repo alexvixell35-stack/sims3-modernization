@@ -200833,6 +200833,44 @@
         "note": "off: the child out of bed"
       },
       {
+        "cmd": "set_motive",
+        "args": {
+          "sim": "household",
+          "motive": "all",
+          "value": 100
+        },
+        "waitS": 1,
+        "max": 2000,
+        "note": "every member's needs full (no toilet or bath trip: a privacy situation locks doors on the child's way, rlf1211d)"
+      },
+      {
+        "cmd": "cancel_interactions",
+        "args": {
+          "sim": "Christopher Collins"
+        },
+        "waitS": 1,
+        "optional": true,
+        "note": "the others idle: an active toilet or bath use ends its privacy lock"
+      },
+      {
+        "cmd": "cancel_interactions",
+        "args": {
+          "sim": "Omar Collins"
+        },
+        "waitS": 1,
+        "optional": true,
+        "note": "the others idle: an active toilet or bath use ends its privacy lock"
+      },
+      {
+        "cmd": "cancel_interactions",
+        "args": {
+          "sim": "Martina Collins"
+        },
+        "waitS": 1,
+        "optional": true,
+        "note": "the others idle: an active toilet or bath use ends its privacy lock"
+      },
+      {
         "cmd": "patches",
         "args": {
           "readlane": false,
@@ -200963,8 +201001,22 @@
         },
         "waitS": 0,
         "max": 3000,
-        "mustMatch": "\"privacy_locked\":0",
-        "note": "setup gate: no privacy (ToiletSituation) lock on the child's doors (rlr1210off: the timeouts were a ToiletSituation lock, not the lane end)"
+        "note": "setup gate: no privacy (ToiletSituation) lock on the child's doors (rlr1210off: the timeouts were a ToiletSituation lock, not the lane end)",
+        "until": {
+          "cmd": "doors",
+          "args": {
+            "privacy_for": "Cristobel Collins"
+          },
+          "all": [
+            {
+              "path": "privacy_locked",
+              "equals": 0
+            }
+          ],
+          "everyS": 3,
+          "maxS": 60,
+          "hollow": "a privacy (toilet / bath) lock stays on the child's doors"
+        }
       },
       {
         "cmd": "lane_end_stage",
@@ -201160,6 +201212,44 @@
         "note": "on: the child out of bed"
       },
       {
+        "cmd": "set_motive",
+        "args": {
+          "sim": "household",
+          "motive": "all",
+          "value": 100
+        },
+        "waitS": 1,
+        "max": 2000,
+        "note": "every member's needs full (no toilet or bath trip: a privacy situation locks doors on the child's way, rlf1211d)"
+      },
+      {
+        "cmd": "cancel_interactions",
+        "args": {
+          "sim": "Christopher Collins"
+        },
+        "waitS": 1,
+        "optional": true,
+        "note": "the others idle: an active toilet or bath use ends its privacy lock"
+      },
+      {
+        "cmd": "cancel_interactions",
+        "args": {
+          "sim": "Omar Collins"
+        },
+        "waitS": 1,
+        "optional": true,
+        "note": "the others idle: an active toilet or bath use ends its privacy lock"
+      },
+      {
+        "cmd": "cancel_interactions",
+        "args": {
+          "sim": "Martina Collins"
+        },
+        "waitS": 1,
+        "optional": true,
+        "note": "the others idle: an active toilet or bath use ends its privacy lock"
+      },
+      {
         "cmd": "patches",
         "args": {
           "readlane": true,
@@ -201278,8 +201368,22 @@
         },
         "waitS": 0,
         "max": 3000,
-        "mustMatch": "\"privacy_locked\":0",
-        "note": "setup gate: no privacy (ToiletSituation) lock on the child's doors (rlr1210off: the timeouts were a ToiletSituation lock, not the lane end)"
+        "note": "setup gate: no privacy (ToiletSituation) lock on the child's doors (rlr1210off: the timeouts were a ToiletSituation lock, not the lane end)",
+        "until": {
+          "cmd": "doors",
+          "args": {
+            "privacy_for": "Cristobel Collins"
+          },
+          "all": [
+            {
+              "path": "privacy_locked",
+              "equals": 0
+            }
+          ],
+          "everyS": 3,
+          "maxS": 60,
+          "hollow": "a privacy (toilet / bath) lock stays on the child's doors"
+        }
       },
       {
         "cmd": "lane_end_stage",
