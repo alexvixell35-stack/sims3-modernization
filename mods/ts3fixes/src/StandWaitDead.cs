@@ -26,7 +26,8 @@ namespace Ts3Fixes
     // ends as the game's timeout ends it: the handler answers "stop" without electing an exit, the route fails the game's
     // way and the interaction takes its own failure branch. A player's order ends the same way (EA's failure, sooner);
     // nothing is redirected. An unseen townie with a goal is clipped there instead when the grace (kClipGraceMinutes) has
-    // passed, no Sim stands on the goal, no crib is there and no player-set door lock closes its room: a snap when the goal
+    // passed, no Sim stands on the goal, no crib is there, no player-set door lock closes its room or refused it in the plan and no privacy situation of the
+    // goal room holds for it: a snap when the goal
     // is on its lot and level, routable and within StandWaitDeadCore.kSnapMax (the route is then planned once more from
     // the goal), else a walk through objects that does not end on a Sim (else it fails as above). A baby or toddler as the target (cribwait's case) keeps
     // the game's wait.
@@ -141,10 +142,22 @@ namespace Ts3Fixes
             bool locked = false;
             LotLocation loc = LotLocation.Invalid;
             Lot lot = LotManager.GetLot(World.GetLotLocation(goal, ref loc));
-            if (lot != null && loc != LotLocation.Invalid) locked = HhDoorLockedAgainst(sim, lot, loc.mRoom);
+            // review r6 F2: the goal room's own doors are not the whole way. Also closed: a door that refused this Sim in the
+            // last plan (EA's list, any door on the way) and a privacy situation of the goal room that holds for this Sim.
+            int planLocked = sim.SimRoutingComponent != null && sim.SimRoutingComponent.LockedDoorsDuringPlan != null ? sim.SimRoutingComponent.LockedDoorsDuringPlan.Count : 0;
+            int all = 0, locking = 0;
+            string who = "";
+            if (lot != null && loc != LotLocation.Invalid)
+            {
+                locked = HhDoorLockedAgainst(sim, lot, loc.mRoom);
+                SwlRoom(sim, lot, loc.mRoom, true, ref all, ref locking, ref who);
+            }
+            bool roomLocked = locked;
+            locked = StandWaitDeadCore.Closed(roomLocked, planLocked, locking);
             if (!StandWaitDeadCore.Clip(true, unseen, order, hasGoal, SimClock.ElapsedTime(TimeUnit.Minutes, st.Start), HhGraceMin(sim), onSim, crib, locked))
             {
-                st.DeadBy += onSim ? ", goal taken by a Sim" : crib ? ", crib at the goal" : ", goal behind a player's door lock";
+                st.DeadBy += onSim ? ", goal taken by a Sim" : crib ? ", crib at the goal" : roomLocked ? ", goal behind a player's door lock"
+                    : planLocked > 0 ? ", a locked door on the way (" + planLocked + ")" : ", privacy at the goal (" + who + ")";
                 return false;
             }
             // The snap is a short step only (review r6 F1): the goal on the Sim's lot and level, routable for it and within
@@ -157,6 +170,9 @@ namespace Ts3Fixes
                 path.SetOption(Route.RouteOption.PassThroughObjects, true);
                 RoutePlanResult wr = path.Replan();
                 bool planned = wr.Succeeded(), endOnSim = false;
+                // a door that refused this Sim in the walk's own plan: no walk (the plan must not go round a player's lock)
+                if (planned && sim.SimRoutingComponent != null && sim.SimRoutingComponent.LockedDoorsDuringPlan != null
+                    && StandWaitDeadCore.Closed(false, sim.SimRoutingComponent.LockedDoorsDuringPlan.Count, 0)) planned = false;
                 if (planned)
                     foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>(wr.mDestination, kSwfSelfRadius))
                         if (s != null && s != sim && !s.HasBeenDestroyed) { endOnSim = true; break; }
@@ -228,11 +244,12 @@ namespace Ts3Fixes
                 && StandWaitDeadCore.Move(false, true, 1f, false, false) == StandWaitDeadCore.kMoveNone && StandWaitDeadCore.Move(true, false, 1f, false, false) == StandWaitDeadCore.kMoveNone
                 && StandWaitDeadCore.Move(true, true, sm + 0.1f, false, false) == StandWaitDeadCore.kMoveNone && StandWaitDeadCore.Move(true, true, sm + 0.1f, true, false) == StandWaitDeadCore.kMoveWalk
                 && StandWaitDeadCore.Move(false, false, 50f, true, true) == StandWaitDeadCore.kMoveNone;
-            bool controls = ansOk && ctlOff && ctlEarly && ctlSim && ctlProbe && ctlHeld && ctlScope && clipOk && ctlClip && ctlMove;
+            bool ctlClosed = !StandWaitDeadCore.Closed(false, 0, 0) && StandWaitDeadCore.Closed(true, 0, 0) && StandWaitDeadCore.Closed(false, 1, 0) && StandWaitDeadCore.Closed(false, 0, 1);
+            bool controls = ctlClosed && ansOk && ctlOff && ctlEarly && ctlSim && ctlProbe && ctlHeld && ctlScope && clipOk && ctlClip && ctlMove;
             return "standwaitdead check (switch " + (on ? "on" : "off") + ", household " + (hh ? "on" : "off") + "): dead wait ends in cycle " + n + "=" + fixedNow
                 + "; control: answers=" + ansOk + ", off counts it=" + ctlOff + ", an earlier cycle waits=" + ctlEarly + ", a Sim blocker waits=" + ctlSim
                 + ", unconfirmed plans once without people=" + ctlProbe + ", baby/toddler target kept=" + ctlHeld + ", household without its switch exempt=" + ctlScope
-                + ", unseen clip=" + clipOk + ", no clip for seen/order/grace/Sim/crib/lock/no goal=" + ctlClip + ", snap only near on the lot and level, else a walk=" + ctlMove + "; controls ok=" + controls
+                + ", unseen clip=" + clipOk + ", no clip for seen/order/grace/Sim/crib/lock/no goal=" + ctlClip + ", snap only near on the lot and level, else a walk=" + ctlMove + ", closed by a room lock / a locked door in the plan / privacy=" + ctlClosed + "; controls ok=" + controls
                 + "; verdict: " + GlVerdict(on, fixedNow, controls, sSwfMissing.Length == 0) + "; " + counters;
         }
     }

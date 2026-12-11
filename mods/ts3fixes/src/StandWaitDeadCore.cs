@@ -50,6 +50,14 @@ namespace Ts3Fixes
             return !goalHasSim && !goalCrib && !doorLocked;
         }
 
+        // The clip's doorLocked: the goal room is closed to the Sim by the player's door locks, or a door refused the Sim
+        // in the last plan (SimRoutingComponent.LockedDoorsDuringPlan: a lock anywhere on the way, not only at the goal
+        // room), or a privacy situation of the goal room holds for it.
+        public static bool Closed(bool roomDoorLocked, int planLockedDoors, int lockingPrivacy)
+        {
+            return roomDoorLocked || planLockedDoors > 0 || lockingPrivacy > 0;
+        }
+
         // How the clip moves the Sim. A snap is a short step, never a walk's worth: the goal on the Sim's lot and level,
         // routable for it, and within kSnapMax. Any other goal is walked to through objects (walkPlanned: that plan
         // succeeded; walls and doors still count), unless the walk ends on a Sim. kMoveNone = no clip, the game's end.

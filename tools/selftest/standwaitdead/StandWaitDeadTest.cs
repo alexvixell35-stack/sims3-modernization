@@ -61,6 +61,12 @@ static class StandWaitDeadTest
         Check(StandWaitDeadCore.Move(true, true, 40f, true, true) == StandWaitDeadCore.kMoveNone, "the walk ends on a Sim: no clip");
         Check(StandWaitDeadCore.Move(true, true, 40f, false, false) == StandWaitDeadCore.kMoveNone, "no walk planned: no clip");
         Check(sm >= 2f && sm <= 4f, "snap bound is 2-4 m");
+        // review r6 F2; hand mutants: drop any one of the three terms -> its case fails
+        Check(!StandWaitDeadCore.Closed(false, 0, 0), "open room, no locked door in the plan, no privacy: open");
+        Check(StandWaitDeadCore.Closed(true, 0, 0), "goal room closed by the player's locks");
+        Check(StandWaitDeadCore.Closed(false, 1, 0), "a door refused the Sim in the plan (outer door of an inner room)");
+        Check(StandWaitDeadCore.Closed(false, 0, 1), "a privacy situation of the goal room holds for the Sim");
+        Check(!StandWaitDeadCore.Clip(true, true, false, true, 3f, 2.5f, false, false, StandWaitDeadCore.Closed(false, 2, 0)), "locked door in the plan: no clip");
     }
 
     // The logged waits: cycles of ~1.6 sim-min until EA's 20 sim-min timeout; returns the cycle the wait ends in (0 = timeout).
