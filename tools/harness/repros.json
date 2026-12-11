@@ -185710,8 +185710,8 @@
     "switches": [
       "strandrefail"
     ],
-    "note": "Forced: Wogan Hemlock (townie, unseen on East Tradewinds Shipping Co.) boxed by strand_box's 16 counters (pocket 3), autonomy off, then 4 Go Here orders 12 m out. Case check (ilspycmd): Terrain.GoHere.RouteActorToDestination calls mRoute.Plan() then Actor.DoRoute (no fallback plan; a failed plan plays the route failure); UfPlanBody marks it (why 0: unseen NPC, off the active and camera lots), UfPre refuses it (caller not a RoutingComponent follower, 336; the goal on his own lot, 333) so the plan runs and fails NoPath out of the box, then SrfPlan notes it. The plan is not cut (an 8-tile region fails at once). EA's own answer (LotManager.RunStuckCheckHelper) runs only at the nightly lot update, so nothing else moves him at 10:00 with watchdogidle and unseenfbstuck off. Arms off and on with unseenfbghost off (plain teleport recovery); a third arm with ghost on (shipped defaults) re-strands him and is information only. Counters read from the patches output (slot8840-8849). 2026-12-10 (s2851: save Baseline-BP is missing on the Deck and overrode the job's Bridgeport new game): save any, world Bridgeport, the townie picked at run time (pick_sims) instead of Wogan Hemlock. 2026-12-10 seen arm: a fourth arm (on-seen) re-boxes him and keeps the camera on him for 4 more orders: the seen arm's verdict line, no move.",
-    "expect": "setup: sim_where within 1 m after each strand. off: 'strandrefail: <picked townie>, no path to 3 goals from ..., would recover (switch off)', slot8841 >= 1, slot8842 >= 1, slot8843 0, he is still within 1.6 m of the box centre (in the 3x3 pocket). on: a second strandrefail line '... recovered, plan from the new spot Succeeded', slot8841 >= 2, slot8843 >= 1, sim_where shows him out of the box at the third goal; unseenfb '<picked townie> => route goal (unseenfb, cut plan)'. on-ghost: slot8843 or slot8844 one higher (a refusal line 'ufghost: cut refused, <picked townie>, colour not proven' means ghost-on cannot move a boxed Sim). on-seen: a line 'strandrefail: <picked townie> seen (why 4|5|6), no path to 3 goals from ..., room N, doors locked to him 0, way out ..., EA's stuck check ...' (on this world lot 'does not look at him here'), slot6027 >= 1, slot6029 + slot6031 >= 1, slot6034 0, sim_where within 1.6 m of the box centre",
+    "note": "Forced: Wogan Hemlock (townie, unseen on East Tradewinds Shipping Co.) boxed by strand_box's 16 counters (pocket 3), autonomy off, then 4 Go Here orders 12 m out. Case check (ilspycmd): Terrain.GoHere.RouteActorToDestination calls mRoute.Plan() then Actor.DoRoute (no fallback plan; a failed plan plays the route failure); UfPlanBody marks it (why 0: unseen NPC, off the active and camera lots), UfPre refuses it (caller not a RoutingComponent follower, 336; the goal on his own lot, 333) so the plan runs and fails NoPath out of the box, then SrfPlan notes it. The plan is not cut (an 8-tile region fails at once). EA's own answer (LotManager.RunStuckCheckHelper) runs only at the nightly lot update, so nothing else moves him at 10:00 with watchdogidle and unseenfbstuck off. Arms off and on with unseenfbghost off (plain teleport recovery); a third arm with ghost on (shipped defaults) re-strands him and is information only. Counters read from the patches output (slot8840-8849). 2026-12-10 (s2851: save Baseline-BP is missing on the Deck and overrode the job's Bridgeport new game): save any, world Bridgeport, the townie picked at run time (pick_sims) instead of Wogan Hemlock. 2026-12-10 seen arm: a fourth arm (on-seen) re-boxes him and keeps the camera on him for 4 more orders: the seen arm's verdict line, no move. 2026-12-11 (strandr1210d/e VOID: slot8841 0, slot8846 21 of 33 noted): [verified, decompiled] every failed Go Here is followed by EA's route-failure behaviour (SimRoutingComponent.DoRouteFailureBehavior: the same route planned again to a 1-3 m ring round the planner's blocker, GetRouteFailPathNearObject, else 1 m round its location, else CreateRouteTurnToFace, a plan to his own spot) and that plan succeeds inside the box (the walk left him 1.5 m off the centre), so the rule as first built (any success cleared the streak, 0.5 m) could never see 3 no-path goals in a row, in this box or in the game. No Go Here goal avoids it (the follow-up goes to the blocker or his own spot, not to the order's goal), so StrandRefailCore now ignores successes to goals under 8 m from the streak's start and steps up to 3 m (kMoveM, EA's ring). Trace per order now: Go Here 12 m out fails NoPath (goal 1, 12 m out), the follow-up to the blocker ring fails NoPath (goal 2, the counter, under 3 m from him) or succeeds inside the box (kept), the turn in place succeeds (kept); the second order's goal (12 m the other way, >= 17 m from the first) is goal 3 after the 3 s grace: verdict on a real order. The on-ghost and on-seen arms reuse the first sealed box (sim_strand hold), no new strand_box sequence; reachmemo-puddle-force runs in its own job (a fresh load for its box).",
+    "expect": "setup: sim_where within 1 m after each strand. off: 'strandrefail: <picked townie>, no path to 3 goals from ..., would recover (switch off)', slot8841 >= 1, slot8842 >= 1, slot8843 0, he is still within 2.2 m of the box centre (in the 3x3 pocket). on: a second strandrefail line '... recovered, plan from the new spot Succeeded', slot8841 >= 2, slot8843 >= 1, sim_where shows him out of the box at the third goal; unseenfb '<picked townie> => route goal (unseenfb, cut plan)'. on-ghost: slot8843 or slot8844 one higher (a refusal line 'ufghost: cut refused, <picked townie>, colour not proven' means ghost-on cannot move a boxed Sim). on-seen: a line 'strandrefail: <picked townie> seen (why 4|5|6), no path to 3 goals from ..., room N, doors locked to him 0, way out ..., EA's stuck check ...' (on this world lot 'does not look at him here'), slot6027 >= 1, slot6029 + slot6031 >= 1, slot6034 0, sim_where within 2.2 m of the box centre Every arm: slot8846 may rise (successes 8 m or more out only), slot8848 0.",
     "area": [
       389.4,
       1360.1
@@ -185757,7 +185757,8 @@
         "waitS": 1,
         "mustMatch": "\"settled\":true.*\"count\":[1-9]|\"count\":[1-9].*\"settled\":true",
         "hollow": "no settled townie (no role, a home lot) to box, or an agent without pick_sims settled",
-        "note": "a townie chosen at run time (picked:1 in every later step): a new Bridgeport game does not promise Wogan Hemlock, Baseline-BP's townie (s2851: the save is missing on the Deck). settled (s2873): no assigned role and a home lot, so no role job (the velvet-rope bouncer Ricky Bailey was placed on his venue's rope 434 m away by his Watch Door, bouncerplace on) and no virtual-home pack-up moves him off the box"
+        "note": "a townie chosen at run time (picked:1 in every later step): a new Bridgeport game does not promise Wogan Hemlock, Baseline-BP's townie (s2851: the save is missing on the Deck). settled (s2873): no assigned role and a home lot, so no role job (the velvet-rope bouncer Ricky Bailey was placed on his venue's rope 434 m away by his Watch Door, bouncerplace on) and no virtual-home pack-up moves him off the box",
+        "timeoutS": 30
       },
       {
         "cmd": "autonomy",
@@ -185930,10 +185931,10 @@
         "cmd": "sim_where",
         "args": {
           "sim": "picked:1",
-          "maxDist": 1.6
+          "maxDist": 2.2
         },
         "waitS": 0,
-        "note": "arm off: still in the box (the game has no answer; EA's stuck check runs only at the nightly lot update) (max 1.6 m: anywhere in the 3x3 pocket, whose open square ends 1.5 m out; leaving it means >= 2.5 m)"
+        "note": "arm off: still in the box (the game has no answer; EA's stuck check runs only at the nightly lot update) (max 2.2 m: anywhere in the 3x3 pocket, whose open square ends 1.5 m out along an axis and 2.1 m at a corner; EA's route-failure walk to the blocker ring may take him there; leaving it means >= 2.5 m)"
       },
       {
         "cmd": "patches",
@@ -186034,60 +186035,12 @@
         "max": 400000
       },
       {
-        "cmd": "strand_box_end",
-        "waitS": 2
-      },
-      {
-        "cmd": "place_sim",
-        "args": {
-          "sim": "picked:1",
-          "x": 389.4,
-          "z": 1360.1
-        },
-        "waitS": 2,
-        "note": "arm on-ghost: East Tradewinds Shipping Co., the lot bp-idle-unroutable strands him on (its runs show his plans there marked unseen: ufplan kind 0 marked Wogan Hemlock own task)"
-      },
-      {
         "cmd": "cancel_interactions",
         "args": {
           "sim": "picked:1"
         },
-        "waitS": 2
-      },
-      {
-        "cmd": "strand_box",
-        "args": {
-          "sim": "picked:1",
-          "lot": "East Tradewinds Shipping Co.",
-          "tries": 200,
-          "rings": 60,
-          "pocket": 3,
-          "hold": 8
-        },
-        "timeoutS": 60,
-        "note": "TEST-ONLY: 16 EA counters on the lot grid round an open tile, square to it (corners too), the game judges the centre unroutable, he stands there, and setup gate: his own plans 12 m out along each lot axis all fail (sealed true; s2840: the old ring leaked and he walked 13.5 m); held 2 polls in a row (re-stranded otherwise) Deferred check (strandr1210b: 97 of 97 rings read still_safe in one call, the next repro's call sealed at once): a ring not sealed at once stays up and is judged on the next poll, after game frames; up to 60 rings. pocket 3 (strandr1210c VOID): 16 counters round a 3x3 open square; in the old 1 m pocket a sealed ring let the off arm's 4 Go Here orders move him 2.6 m (sim_where max 1) and the next repro's 60 rings all read still_safe ([inferred] a 1 m pocket is no legal standing spot once the counters are in, so the planner starts from the nearest free point, outside the ring). hold 8 (strandr1210d: the load's first box sealed after 44 s, the next sequences read still_safe on 57 rings at one poll each): a ring is judged on 8 polls before the next is placed; 240 s.",
-        "until": {
-          "cmd": "strand_box",
-          "args": {
-            "sim": "picked:1",
-            "lot": "East Tradewinds Shipping Co.",
-            "tries": 200,
-            "rings": 60,
-            "poll": true,
-            "pocket": 3,
-            "hold": 8
-          },
-          "all": [
-            {
-              "path": "sealed",
-              "equals": true
-            }
-          ],
-          "everyS": 1,
-          "maxS": 240,
-          "hollow": "no sealed strand box on the lot in 60 rings (strand_box poll answer names the refusals and live_first)"
-        },
-        "max": 700
+        "waitS": 2,
+        "note": "arm on-ghost: back into the same sealed box (strandr1210e: a second strand_box sequence in one load took 227 s, the third never sealed in 240 s, still_safe 16; every refused ring is 16 counters made and destroyed, and the load later died of address-space exhaustion inside a later strand_box): sim_strand hold puts him back on the recorded centre (SetPosition, standing), the counters stay up"
       },
       {
         "cmd": "sim_strand",
@@ -186210,60 +186163,12 @@
         "max": 400000
       },
       {
-        "cmd": "strand_box_end",
-        "waitS": 2
-      },
-      {
-        "cmd": "place_sim",
-        "args": {
-          "sim": "picked:1",
-          "x": 389.4,
-          "z": 1360.1
-        },
-        "waitS": 2,
-        "note": "arm on-seen: East Tradewinds Shipping Co., the lot bp-idle-unroutable strands him on (its runs show his plans there marked unseen: ufplan kind 0 marked Wogan Hemlock own task)"
-      },
-      {
         "cmd": "cancel_interactions",
         "args": {
           "sim": "picked:1"
         },
-        "waitS": 2
-      },
-      {
-        "cmd": "strand_box",
-        "args": {
-          "sim": "picked:1",
-          "lot": "East Tradewinds Shipping Co.",
-          "tries": 200,
-          "rings": 60,
-          "pocket": 3,
-          "hold": 8
-        },
-        "timeoutS": 60,
-        "note": "TEST-ONLY: 16 EA counters on the lot grid round an open tile, square to it (corners too), the game judges the centre unroutable, he stands there, and setup gate: his own plans 12 m out along each lot axis all fail (sealed true; s2840: the old ring leaked and he walked 13.5 m); held 2 polls in a row (re-stranded otherwise) Deferred check (strandr1210b: 97 of 97 rings read still_safe in one call, the next repro's call sealed at once): a ring not sealed at once stays up and is judged on the next poll, after game frames; up to 60 rings. pocket 3 (strandr1210c VOID): 16 counters round a 3x3 open square; in the old 1 m pocket a sealed ring let the off arm's 4 Go Here orders move him 2.6 m (sim_where max 1) and the next repro's 60 rings all read still_safe ([inferred] a 1 m pocket is no legal standing spot once the counters are in, so the planner starts from the nearest free point, outside the ring). hold 8 (strandr1210d: the load's first box sealed after 44 s, the next sequences read still_safe on 57 rings at one poll each): a ring is judged on 8 polls before the next is placed; 240 s.",
-        "until": {
-          "cmd": "strand_box",
-          "args": {
-            "sim": "picked:1",
-            "lot": "East Tradewinds Shipping Co.",
-            "tries": 200,
-            "rings": 60,
-            "poll": true,
-            "pocket": 3,
-            "hold": 8
-          },
-          "all": [
-            {
-              "path": "sealed",
-              "equals": true
-            }
-          ],
-          "everyS": 1,
-          "maxS": 240,
-          "hollow": "no sealed strand box on the lot in 60 rings (strand_box poll answer names the refusals and live_first)"
-        },
-        "max": 700
+        "waitS": 2,
+        "note": "arm on-seen: back into the same sealed box (strandr1210e: a second strand_box sequence in one load took 227 s, the third never sealed in 240 s, still_safe 16; every refused ring is 16 counters made and destroyed, and the load later died of address-space exhaustion inside a later strand_box): sim_strand hold puts him back on the recorded centre (SetPosition, standing), the counters stay up"
       },
       {
         "cmd": "sim_strand",
@@ -186375,10 +186280,10 @@
         "cmd": "sim_where",
         "args": {
           "sim": "picked:1",
-          "maxDist": 1.6
+          "maxDist": 2.2
         },
         "waitS": 0,
-        "note": "arm on-seen: still in the box (a seen verdict never moves him; only EA's own stuck check, 20-60 sim-minutes later, may reset him) (max 1.6 m: anywhere in the 3x3 pocket, whose open square ends 1.5 m out; leaving it means >= 2.5 m)"
+        "note": "arm on-seen: still in the box (a seen verdict never moves him; only EA's own stuck check, 20-60 sim-minutes later, may reset him) (max 2.2 m: anywhere in the 3x3 pocket, whose open square ends 1.5 m out along an axis and 2.1 m at a corner; EA's route-failure walk to the blocker ring may take him there; leaving it means >= 2.5 m)"
       },
       {
         "cmd": "patches",

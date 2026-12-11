@@ -655,7 +655,7 @@ Not included: the trip-gate site of `unseenhouseboatview` (the local `TripStage.
 
 Switch `strandrefail` (tuning `kStrandRefail`, default off; off = compare mode, counts "would"). Code: `mods/ts3fixes/src/StrandRefail.cs`, rule in `StrandRefailCore.cs`, check `tools/selftest/strandrefail`, repro `strandrefail-box` (queue `strandrefail-box-1210`).
 
-**Rule (both scopes).** Plans to 3 goals at least 8 m apart all fail `FailedBecauseNoPathToDestination` from one spot the Sim did not leave (0.5 m), the first at least 3 s ago (the unseen grace), all within 10 real minutes, no plan succeeded in between: the start is the problem, not a goal. One verdict per streak.
+**Rule (both scopes).** Plans to 3 goals at least 8 m apart all fail `FailedBecauseNoPathToDestination` from one spot the Sim did not leave (3 m), the first at least 3 s ago (the unseen grace), all within 10 real minutes, no plan to a goal 8 m or more from that spot succeeded in between: the start is the problem, not a goal. One verdict per streak. [verified, decompiled] After every failed `DoRoute`, EA's `SimRoutingComponent.DoRouteFailureBehavior` plans the same route again to a 1-3 m ring round the planner's blocker (`GetRouteFailPathNearObject`), else 1 m round its location, else turns the Sim in place (`CreateRouteTurnToFace`, a plan to his own spot), and walks or turns when that succeeds. From a trap that plan succeeds inside the trap: strandr1210d/e (2026-12-11) cleared the streak 5 times in 4 Go Here orders (8846) and the walk moved him 1.5 m, so the rule as first built (any success cleared, 0.5 m) never reached 3 goals. Such a success (goal under 8 m from the start) and such a step (up to the ring's 3 m) no longer end a streak.
 
 **Unseen (why 0).** The verdict plan goes through the cut recovery `UfCutRecover` with all its gates (unseen tier, ghost guard, same flood component). Lead 1210c #6 (Bret Redman, 90 quick no-path plans: only a plan cut at the deadline got the recovery). Counters 8840-8849.
 
@@ -669,7 +669,7 @@ Switch `strandrefail` (tuning `kStrandRefail`, default off; off = compare mode, 
 
 Counters 6026-6035 (`fixes-6026`): 6026 seen no-path plans noted, 6027 seen strand verdicts, 6028 would (switch off), 6029 EA stuck check armed, 6030 not armed (armed by us < 180 sim-minutes ago), 6031 not armed (EA's early-return case or no `Init`), 6032 verdicts with a door locked to him, 6033 verdicts with no way out on his rights, 6034 seen-arm errors, 6035 spare. 8845-8847 and the 8849 line cap count both scopes.
 
-Repro `strandrefail-box`: arms off, on, on-ghost (unseen), then on-seen. The on-seen arm boxes the townie again and keeps the camera on him for 4 more orders. Expect the seen line and no move. The box lot (East Tradewinds Shipping Co.) is a world lot, so that arm shows EA's early return (6031); arming (6029) needs a box on a non-world lot.
+Repro `strandrefail-box`: arms off, on, on-ghost (unseen), then on-seen, all in the one sealed box (`sim_strand` hold puts him back on its centre; strandr1210e: later `strand_box` sequences in one load sealed slowly or never). The on-seen arm keeps the camera on him for 4 more orders. Expect the seen line and no move. The box lot (East Tradewinds Shipping Co.) is not a world lot (`strand_box` refuses world lots and sealed there), so that arm should arm EA's check (6029); 6031 means one of EA's early returns.
 
 ## 4. Built (phase B + A)
 
