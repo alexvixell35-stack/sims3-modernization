@@ -18,7 +18,7 @@
 #ifdef TS3N_RFTEST
 #define TS3NATIVE_VERSION "0.36.189-rftest1"  // docs/89 §18: repro ops 30-34, never a release
 #else
-#define TS3NATIVE_VERSION "0.36.340-combo1211e"  // test/combo-1211 + fix/cutpoll-1211 (docs/731; was "0.36.340-cutpoll1211" there, "0.36.339-combo1211" before), CI test build, never a release
+#define TS3NATIVE_VERSION "0.36.340-combo1211f"  // test/combo-1211 + fix/cutpoll-1211 + fix/cutpoll2-1211 (docs/731; "0.36.340-combo1211e" before cutpoll2; was "0.36.340-cutpoll1211" there, "0.36.339-combo1211" before), CI test build, never a release
 // was "0.36.312-c1205b"  // clouded integ set c1205b (gaps/clouded-integ-1205b: 11 clouded lanes merged, docs/handoff/clouded-integ-1205b.md)
 // was "0.36.311-m1203m"  // master set m1203m: v0.3.3 (m1203d) + public PR waves 1+2 (integration/prs-1203) + rewind-census + chain console fixes; counters v229, 6902 int32
 // was "0.36.309-m1203"  // master set m1203 (stable v0.3.3 gate set: m1201 + yieldrefuse.cpp fix; counters v229, 6902 int32)
