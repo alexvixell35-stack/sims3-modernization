@@ -142,7 +142,8 @@ namespace Ts3Fixes
                     Vector3 goal = GetApproximateOriginalDestination(), lp = lot.Position;
                     bool goalValid = goal != Vector3.Origin && goal != Vector3.Invalid;
                     float dx = goal.x - lp.x, dz = goal.z - lp.z;
-                    k.GoalOnLot = UnseenSkipWalkCore.GoalOnLot(goalValid, goalValid && LotManager.GetLotAtPoint(goal) == lot, (float)Math.Sqrt(dx * dx + dz * dz));
+                    Lot goalLot = goalValid ? LotManager.GetLotAtPoint(goal) : null;
+                    k.GoalOnLot = UnseenSkipWalkCore.GoalOnLot(goalValid, goalLot == lot, goalLot == null || goalLot.IsWorldLot, (float)Math.Sqrt(dx * dx + dz * dz));
                     k.LotUnseen = k.LotKind && !UfLotSeen(lot) && FarFromViewers(lp);
                     k.Loop = UnseenSkipWalkCore.Loop(sUswLast.TryGetValue(id, out last), last, now, kUswLoopTicks);
                     int d = UnseenSkipWalkCore.Decide(k);
