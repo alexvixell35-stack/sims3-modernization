@@ -107,6 +107,11 @@ order keeps its goal: only the way changes. Nothing is cancelled, pushed or tele
   First run laneplanclip1211 (2026-12-11) was VOID by that gate: set on the lane end itself, the caller was walked 4.2 m off
   by `MoveToSafePositionBeforeCall` (a cell phone's `ShouldSimMoveBeforeUsing`), and DoChat's loop does the same; so EA
   already moves callers off spots its idle test refuses, and the player's caller stood where that test passed,
+  (Second run VOID: CallChat refused for Cornelia Goth -> Artie Page while the first load's Judy Bunch queued; EA's
+  `Call.CallDefinition.Test` refuses an autonomous call on the world lot, outside PhoneService's call hours or with no
+  relationship to a Sim `CanCallSim` allows, and `PhoneCell.TestPerPhone` during a fire; the call step now tries the
+  staged holder then the nearest adult NPCs, each with its own callees then any it may call, autonomous then directed,
+  names every refusal and is HOLLOW only when none queues.)
   the household waiter's Go Here through the door as the player's order. Arms off (would, not reached), clip (clip walks
   with a player's order, reached), nudge (laneidlenudge's push taken). Package built
   `--on kLanePlanClip,kLanePlanClipHousehold,kLaneIdleNudge,kLaneIdleNudgeHousehold`.

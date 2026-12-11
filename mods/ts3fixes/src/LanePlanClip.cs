@@ -8,6 +8,7 @@ using Sims3.Gameplay.Core;
 using Sims3.Gameplay.Interactions;
 using Sims3.Gameplay.ObjectComponents;
 using Sims3.Gameplay.Objects.Electronics;
+using Sims3.Gameplay.Socializing;
 using Sims3.Gameplay.Utilities;
 using Sims3.SimIFace;
 
@@ -305,6 +306,7 @@ namespace Ts3Fixes
             npc.InteractionQueue.CancelAllInteractions();
             w.InteractionQueue.CancelAllInteractions();
             w.SetPosition(wAt);
+            sLpcStFrom = npc.Position;
             // laneplanclip1211 VOID (2026-12-11): on the lane end itself EA's Call.MoveToSafePositionBeforeCall (a cell phone's
             // ShouldSimMoveBeforeUsing) and DoChat's loop walk the caller off at once, because Call.CanStayInCurrentLocation
             // (Route.IsOkToIdleAtCurrentLocation, 0.5 m) says no. The holder is set on the first spot within the door's 0.4 m
@@ -330,6 +332,7 @@ namespace Ts3Fixes
             sLpcStHolder = npc.ObjectId.Value;
             sLpcStWaiter = w.ObjectId.Value;
             sLpcStEnd = end;
+            sLpcStSpot = at;
             sLpcStGoal = goal;
             if (at == Vector3.Invalid)
             {
@@ -341,30 +344,104 @@ namespace Ts3Fixes
                 + V(end) + " of " + best.GetType().Name + " 0x" + best.ObjectId.Value.ToString("X") + ", waiter " + w.FullName + " at " + V(wAt) + ", goal " + V(goal);
         }
 
-        // call: EA's Phone.CallChat (CreateDirectCall) to a Sim it may call, as the staged holder's own (autonomous) pick, on
-        // the phone in its inventory (EA's GrantCellPhone first when it carries none).
+        // call: EA's Phone.CallChat (CreateDirectCall) on the phone in a holder's inventory (EA's GrantCellPhone first when it
+        // carries none). laneplanclip1211 VOID b (2026-12-11): Cornelia Goth's call was refused while Judy Bunch's (the first
+        // load) queued, so the holder pick decided the run. [verified, decompiled Phone.Call.CallDefinition.Test] an
+        // autonomous call needs: not the world lot, the hour between PhoneService.HourItsTooEarlyToCall and ...TooLateToCall,
+        // a relationship with a Sim CanCallSim allows (not on the same lot), the phone usable (child or older); PhoneCell's
+        // TestPerPhone refuses during a fire on the lot. Candidates in a fixed order: the staged holder first, then the other
+        // instantiated adult NPCs by distance to the spot (ties by object id); callees: the holder's relationships first, then
+        // any Sim it may call (by description id); each pair as its own pick (autonomous), then as a non-autonomous call at
+        // Autonomous priority (no relationship or hour test; still not a player's order). A new holder is set on the staged
+        // spot, the one it replaces back where it stood. Every refusal is named; "call: none" (HOLLOW) only when none passes.
+        static Vector3 sLpcStSpot = Vector3.Invalid, sLpcStFrom = Vector3.Invalid;
+
+        static string LpcCallWhy(Sim h, Phone ph, bool auto, bool hasCallable)
+        {
+            if (h.LotCurrent != null && h.LotCurrent.IsFireOnLot()) return "a fire on the lot";
+            if (!ph.IsUsableBy(h)) return "phone not usable";
+            if (auto && (h.LotCurrent == null || h.LotCurrent.IsWorldLot)) return "autonomous: on the world lot";
+            float hr = SimClock.HoursPassedOfDay;
+            if (auto && (hr < Sims3.Gameplay.Controllers.PhoneService.HourItsTooEarlyToCall || hr >= Sims3.Gameplay.Controllers.PhoneService.HourItsTooLateToCall)) return "autonomous: hour " + hr.ToString("0.0");
+            if (auto && !hasCallable) return "autonomous: no relationship with a Sim it may call";
+            return "the queue refused it (test or queue state)";
+        }
+
+        static List<SimDescription> LpcCallees(Sim h, out bool related)
+        {
+            List<SimDescription> to = new List<SimDescription>();
+            related = false;
+            foreach (Relationship r in h.SocialComponent.Relationships)
+            {
+                SimDescription d = r != null ? r.GetOtherSimDescription(h.SimDescription) : null;
+                if (d == null || to.Contains(d) || !Phone.Call.CanCallSim(h.SimDescription, d, true, false, false)) continue;
+                to.Add(d);
+                related = true;
+                if (to.Count >= 2) break;
+            }
+            List<SimDescription> rest = new List<SimDescription>();
+            foreach (Household hh in Household.sHouseholdList)
+                if (hh != null)
+                    foreach (SimDescription d in hh.AllSimDescriptions)
+                        if (d != null && d != h.SimDescription && d.IsHuman && d.TeenOrAbove && !to.Contains(d) && Phone.Call.CanCallSim(h.SimDescription, d, true, false, false)) rest.Add(d);
+            rest.Sort(delegate(SimDescription a, SimDescription b) { return a.SimDescriptionId.CompareTo(b.SimDescriptionId); });
+            for (int i = 0; i < rest.Count && to.Count < 3; i++) to.Add(rest[i]);
+            return to;
+        }
+
         static string LpcCall()
         {
-            Sim h = LpcSim(sLpcStHolder);
-            if (h == null || h.HasBeenDestroyed) return "call: stage first";
-            Phone ph = h.Inventory.Find<Phone>();
-            if (ph == null) { h.GrantCellPhone(false, false); ph = h.Inventory.Find<Phone>(); }
-            if (ph == null) return "call: no phone in " + h.FullName + "'s inventory";
-            SimDescription to = null;
-            foreach (Household hh in Household.sHouseholdList)
-            {
-                if (hh == null || to != null) continue;
-                foreach (SimDescription d in hh.AllSimDescriptions)
-                    if (d != null && d != h.SimDescription && d.IsHuman && d.TeenOrAbove && (d.CreatedSim == null || d.CreatedSim.LotCurrent != h.LotCurrent)
-                        && Phone.Call.CanCallSim(h.SimDescription, d, true, false, false)) { to = d; break; }
-            }
-            if (to == null) return "call: nobody to call";
+            Sim first = LpcSim(sLpcStHolder), w = LpcSim(sLpcStWaiter);
+            if (first == null || first.HasBeenDestroyed || w == null || !BuValid(sLpcStSpot)) return "call: stage first";
             Type t = typeof(Phone).GetNestedType("CallChat", BindingFlags.Public | BindingFlags.NonPublic);
             MethodInfo mi = t != null ? t.GetMethod("CreateDirectCall", BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Static) : null;
-            InteractionDefinition def = mi != null ? mi.Invoke(null, new object[] { to }) as InteractionDefinition : null;
-            if (def == null) return "call: Phone.CallChat.CreateDirectCall not found";
-            InteractionInstance ia = def.CreateInstance(ph, h, new InteractionPriority(InteractionPriorityLevel.Autonomous), true, true);
-            return "call: CallChat " + (h.InteractionQueue.Add(ia) ? "queued" : "refused") + " for " + h.FullName + " -> " + to.FullName + " on " + ph.GetType().Name;
+            if (mi == null) return "call: Phone.CallChat.CreateDirectCall not found";
+            List<Sim> cands = new List<Sim>();
+            cands.Add(first);
+            List<Sim> others = new List<Sim>();
+            foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())
+                if (s != null && s != first && s != w && !s.HasBeenDestroyed && s.InWorld && s.SimDescription != null && s.SimDescription.IsHuman && s.SimDescription.YoungAdultOrAbove
+                    && !s.IsInActiveHousehold && !s.IsSelectable && s.InteractionQueue != null && s.SocialComponent != null) others.Add(s);
+            Vector3 spot = sLpcStSpot;
+            others.Sort(delegate(Sim a, Sim b) { int c = (a.Position - spot).Length().CompareTo((b.Position - spot).Length()); return c != 0 ? c : a.ObjectId.Value.CompareTo(b.ObjectId.Value); });
+            for (int i = 0; i < others.Count && cands.Count < 6; i++) cands.Add(others[i]);
+            string tried = "";
+            foreach (Sim h in cands)
+            {
+                if (h != LpcSim(sLpcStHolder))
+                {
+                    Sim old = LpcSim(sLpcStHolder);
+                    if (old != null && !old.HasBeenDestroyed) { old.InteractionQueue.CancelAllInteractions(); if (BuValid(sLpcStFrom)) old.SetPosition(sLpcStFrom); }
+                    sLpcStFrom = h.Position;
+                    h.InteractionQueue.CancelAllInteractions();
+                    h.SetPosition(spot);
+                    sLpcStHolder = h.ObjectId.Value;
+                }
+                Phone ph = h.Inventory.Find<Phone>();
+                if (ph == null) { h.GrantCellPhone(false, false); ph = h.Inventory.Find<Phone>(); }
+                if (ph == null) { tried += h.FullName + ": no phone; "; continue; }
+                bool related;
+                List<SimDescription> to = LpcCallees(h, out related);
+                if (to.Count == 0) { tried += h.FullName + ": nobody it may call; "; continue; }
+                for (int mode = 0; mode < 2; mode++)
+                    foreach (SimDescription d in to)
+                    {
+                        bool auto = mode == 0;
+                        InteractionDefinition def = mi.Invoke(null, new object[] { d }) as InteractionDefinition;
+                        if (def == null) return "call: CreateDirectCall gave no definition";
+                        InteractionInstance ia = def.CreateInstance(ph, h, new InteractionPriority(InteractionPriorityLevel.Autonomous), auto, true);
+                        if (h.InteractionQueue.Add(ia))
+                        {
+                            string line = "call: CallChat queued for " + h.FullName + " -> " + d.FullName + " on " + ph.GetType().Name + (auto ? " (its own pick)" : " (non-autonomous, Autonomous priority)")
+                                + " at " + V(h.Position) + (tried.Length > 0 ? "; refused before: " + tried : "");
+                            LpcLine("repro " + line);
+                            return line;
+                        }
+                        tried += h.FullName + " -> " + d.FullName + (auto ? " auto" : " directed") + ": " + LpcCallWhy(h, ph, auto, related) + "; ";
+                    }
+            }
+            LpcLine("repro call: none: " + tried);
+            return "call: none passed EA's CallChat test: " + tried;
         }
 
         // go: the staged waiter's Go Here to the goal as the player's order (Terrain.GoHere, UserDirected, the clicked point set).
