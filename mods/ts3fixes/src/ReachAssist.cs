@@ -279,7 +279,8 @@ namespace Ts3Fixes
             failed.PlanResult = saved;
             // 4. the near spot
             int stand;
-            Route near = p.Reach > 0f ? RuNearPlan(sim, goal, p.MinDist, p.Reach, res.LotId, failed.ExecutionFromNonSimTaskIsSafe, RouteOrientationPreference.TowardsObject,
+            bool order = HhPlayerOrder(ia);
+            Route near = ReachAssistCore.NearOk(order, p.Reach) ? RuNearPlan(sim, goal, p.MinDist, p.Reach, res.LotId, failed.ExecutionFromNonSimTaskIsSafe, RouteOrientationPreference.TowardsObject,
                 delegate(Vector3 at) { return RaStand(at, res, p.Reach); }, out stand) : null;
             if (near != null)
             {
@@ -295,7 +296,7 @@ namespace Ts3Fixes
                 res.Step = ReachAssistCore.kSnap; res.At = goal; res.Why = "snap " + BuFlat(from, goal).ToString("0.0") + " m";
                 return res;  // counted in Finish, where it is done
             }
-            return RaKeep(sim, res, "no repaired goal, no clip walk, no near spot within " + p.Reach.ToString("0.0") + " m, no snap (" + BuFlat(from, goal).ToString("0.0") + " m"
+            return RaKeep(sim, res, "no repaired goal, no clip walk, " + (order ? "a player's order: no near spot" : "no near spot within " + p.Reach.ToString("0.0") + " m") + ", no snap (" + BuFlat(from, goal).ToString("0.0") + " m"
                 + (end != HhSharedCore.kEndOk ? ", " + kHhEndWhy[end] : "") + ")");
         }
 

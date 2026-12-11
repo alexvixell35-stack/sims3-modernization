@@ -102,6 +102,10 @@ namespace Ts3Fixes
         }
 
         // The faded snap: same lot and level, within the snap limit (flat), no wall between, not into a locked room, no Sim there.
+        // The near spot is a redirect: fine for a Sim's own pick, never for a player's order, whatever the policy
+        // (the order gets the grace, the repair, the clip walk and the short snap, which all end at the goal).
+        public static bool NearOk(bool playerOrder, float reach) { return !playerOrder && reach > 0f; }
+
         // No walk of ours may end on a Sim. The repaired goal is refused at plan time when a Sim stands on it; a repair,
         // clip or near walk that ends on a Sim (one that came during the walk) is not an arrival.
         public static bool RepairOk(bool planOk, bool simAtEnd) { return planOk && !simAtEnd; }
