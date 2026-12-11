@@ -56,7 +56,12 @@ namespace Ts3Agent
         public static SimDescription FindSimDescription(Args a, string key)
         {
             if (!a.Has(key)) return ActiveSim().SimDescription;
-            string q = a.Str(key).Trim();
+            return FindSimRef(a.Str(key).Trim());
+        }
+
+        // a Sim reference as repro steps write it: active, picked:N, an id or a name
+        public static SimDescription FindSimRef(string q)
+        {
             if (q == "active") return ActiveSim().SimDescription;  // lets repro entries filter by the active Sim
             if (q.StartsWith("picked:", StringComparison.OrdinalIgnoreCase))  // repro steps naming Sims chosen at runtime
             {

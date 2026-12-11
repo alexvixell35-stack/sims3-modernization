@@ -2,12 +2,14 @@ using System;
 using System.Collections.Generic;
 using System.Reflection;
 using Sims3.Gameplay.Abstracts;
+using Sims3.Gameplay.ActorSystems;
 using Sims3.Gameplay.Actors;
 using Sims3.Gameplay.Autonomy;
 using Sims3.Gameplay.CAS;
 using Sims3.Gameplay.Core;
 using Sims3.Gameplay.Interactions;
 using Sims3.SimIFace;
+using Sims3.UI.Hud;
 
 namespace Ts3Agent
 {
@@ -40,13 +42,31 @@ namespace Ts3Agent
             return null;
         }
 
+        // EA's AutonomousSplashInPuddle tuning (EP8 ITUN): ages C-E, not Hydrophobic, not Frankenstein (SimBot), and every
+        // Lot flag false, so Autonomy.CheckAvailabilityOnLot passes outdoors only on the Sim's own home lot (rmpuddle1211c:
+        // Lola Belle, a visitor outside on The Gentry, was refused, queued false). A settled resident instantiated now.
+        static bool SplashResident(SimDescription sd, Lot home)
+        {
+            if (sd == null || sd.IsPet || sd.Household == null || sd.Household.LotHome != home || !Util.InWorldNow(sd) || !Settled(sd)) return false;
+            if (sd.ToddlerOrBelow || sd.TraitManager == null || sd.TraitManager.HasElement(TraitNames.Hydrophobic)) return false;
+            return sd.OccultManager == null || !sd.OccultManager.HasOccultType(OccultTypes.Frankenstein);
+        }
+
         static object RainScan(Args a)
         {
             Household hh = Household.ActiveHousehold;
+            bool homes = a.Bool("homes", false);  // only a non-active household's home lot with a SplashResident Sim
             List<KeyValuePair<int, Lot>> found = new List<KeyValuePair<int, Lot>>();
             foreach (Lot l in LotManager.AllLots)
             {
                 if (l == null || l.IsWorldLot || (hh != null && l == hh.LotHome)) continue;
+                if (homes)
+                {
+                    Household lh = l.Household;
+                    bool any = false;
+                    if (lh != null && lh != hh) foreach (SimDescription sd in lh.AllSimDescriptions) if (SplashResident(sd, l)) { any = true; break; }
+                    if (!any) continue;
+                }
                 int n = 0;
                 foreach (Vector3 p in World.GetRainPuddles(l.LotId)) if (Terrain.SplashInPuddle.IsPuddleValid(p, false, true)) n++;
                 if (n > 0) found.Add(new KeyValuePair<int, Lot>(n, l));
@@ -117,7 +137,14 @@ namespace Ts3Agent
                 return r;
             }
             InteractionInstance i = def.CreateInstance(s, s, pri, true, true);
-            r["queued"] = i != null && s.InteractionQueue.Add(i);
+            bool queued = i != null && s.InteractionQueue.Add(i);
+            r["queued"] = queued;
+            if (!queued)  // why: EA's test as autonomy asks it (rmpuddle1211c only showed queued false)
+            {
+                InteractionInstanceParameters ip = new InteractionInstanceParameters(new InteractionObjectPair(def, s), s, pri, true, true);
+                GreyedOutTooltipCallback cb = null;
+                r["test"] = def.Test(ref ip, ref cb).ToString();
+            }
             return r;
         }
     }

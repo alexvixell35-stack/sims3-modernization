@@ -1092,6 +1092,13 @@ namespace Ts3Agent
                 if (isl == null) throw new McpException("no community lot over the sea in this world");
                 return isl;
             }
+            if (name.StartsWith("home:", StringComparison.OrdinalIgnoreCase))  // the home lot of a Sim (home:picked:1): EA's GoHome test refuses there, so nothing sends him home
+            {
+                SimDescription hs = Util.FindSimRef(name.Substring(5).Trim());
+                Lot hl = hs.Household != null ? hs.Household.LotHome : null;
+                if (hl == null) throw new McpException("lot \"" + name + "\": " + hs.FullName + " has no home lot");
+                return hl;
+            }
             if (string.Equals(name, "rain", StringComparison.OrdinalIgnoreCase))  // the lot rain_puddle {scan: true} found with the most valid rain puddles
             {
                 Lot rl = RainScanLot();
