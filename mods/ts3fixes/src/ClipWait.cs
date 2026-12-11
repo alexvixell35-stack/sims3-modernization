@@ -227,7 +227,7 @@ namespace Ts3Fixes
 
         // One cycle of a wait that the game wants to go on. true = keep waiting. counted / petCounted keep the counters of
         // clipwait and of petrelax (PetRelax.cs, docs/686 §11: small pets, at once only near a portal) to one per wait.
-        static bool ClwCycle(int site, Sim sim, Route path, float elapsed, ObjectGuid obstruction, ref bool counted, ref bool petCounted, out bool destAccepted)
+        static bool ClwCycle(int site, Sim sim, Route path, float elapsed, ObjectGuid obstruction, ref bool counted, ref bool petCounted, out bool destAccepted, bool mayPlan)
         {
             destAccepted = false;
             if (sim.SimRoutingComponent == null) return true;
@@ -255,6 +255,8 @@ namespace Ts3Fixes
 
             if (!path.PlanResult.Succeeded())
             {
+                // mayPlan false (review r6 F3): the obstacle wait's rules already planned in this cycle, or judged it a privacy lock
+                if (!mayPlan) { destAccepted = false; return true; }
                 // people only = the plan without them succeeds; anything else is a real block and the wait goes on
                 bool ok = false;
                 path.SetOption(Route.RouteOption.BlockedByPeople, false);
@@ -295,7 +297,8 @@ namespace Ts3Fixes
                 if (sim == null || path == null || sSwfMissing.Length > 0) return true;
                 SwfState st = SwfStateOf(sim, action);
                 bool dest;
-                if (ClwCycle(kClwSiteObstacle, sim, path, SimClock.ElapsedTime(TimeUnit.Minutes, st.Start), ObjectGuid.InvalidObjectGuid, ref st.ClwCounted, ref st.PrxCounted, out dest)) return true;
+                if (ClwCycle(kClwSiteObstacle, sim, path, SimClock.ElapsedTime(TimeUnit.Minutes, st.Start), ObjectGuid.InvalidObjectGuid, ref st.ClwCounted, ref st.PrxCounted, out dest,
+                    StandWaitCore.ClipWaitMayPlan(st.PlannedCycle, st.Cycles, st.LockRun))) return true;
                 sSwfReturn.SetValue(action, RouteAction.ActionResult.ContinueAndFollowPath);
                 sSwfElected.SetValue(action, true);
                 return false;
@@ -316,7 +319,7 @@ namespace Ts3Fixes
                 ObjectGuid obstruction = path.GetObstructionAtPoint(dest);
                 if (!obstruction.IsValid || obstruction == sim.ObjectId) return true;  // the game ends the wait itself next cycle
                 bool accepted;
-                if (ClwCycle(kClwSiteDest, sim, path, SimClock.ElapsedTime(TimeUnit.Minutes, w.Start), obstruction, ref w.Counted, ref w.PetCounted, out accepted)) return true;
+                if (ClwCycle(kClwSiteDest, sim, path, SimClock.ElapsedTime(TimeUnit.Minutes, w.Start), obstruction, ref w.Counted, ref w.PetCounted, out accepted, true)) return true;
                 sClwDobReturn.SetValue(action, RouteAction.ActionResult.ContinueAndFollowPath);
                 sClwDobExiting.SetValue(action, true);
                 return false;

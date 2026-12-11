@@ -337,6 +337,8 @@ namespace Ts3Fixes
             }
             // plan from the spot first (socialdoor1211: Christopher clipped into the bathroom, then the sink's way was held by
             // the same holder and he waited there): only a spot the walk goes on from is a clip; else EA's wait stays
+            if (!StandWaitCore.MayPlan(st.PlannedCycle, st.Cycles)) return false;  // one plan per cycle: the clip is due again next cycle
+            st.PlannedCycle = st.Cycles;
             if (!path.PlanFromPoint(spot).Succeeded())
             {
                 c[kSwnClipPlanFailed]++;

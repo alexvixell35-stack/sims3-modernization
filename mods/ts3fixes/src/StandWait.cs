@@ -55,6 +55,8 @@ namespace Ts3Fixes
             public object Action;
             public DateAndTime Start;
             public int Cycles, Blocked, RunBlocked, PushCycles, Pushed, LastPushCycle, NextPass, Delays, YieldCycle, PassCycle, Probes;
+            public int PlannedCycle;  // the cycle (Cycles) one of our plans ran in: one per cycle (StandWaitCore.MayPlan)
+            public bool DeadDefer;    // standwaitdead's clip put off to the next cycle (a plan already ran in this one)
             public int WouldYield, WouldPush, WouldPass;
             public bool Yielded, Passed, Exempt, On, PushAcceptedLast;
             // StandWaitSocial.cs: failed people-free passes of a social, the cycle it gave up in / would have
@@ -311,6 +313,7 @@ namespace Ts3Fixes
                     else
                     {
                         c[kSwfProbes]++; st.Probes++;
+                        st.PlannedCycle = st.Cycles;
                         bool ok = false, noDest = false;
                         path.SetOption(Route.RouteOption.BlockedByPeople, false);
                         try

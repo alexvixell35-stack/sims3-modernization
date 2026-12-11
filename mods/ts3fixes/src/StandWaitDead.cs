@@ -90,6 +90,8 @@ namespace Ts3Fixes
                 int d = StandWaitDeadCore.Decide(ans, st.DeadRun, Instantiator.kStandWaitDeadCycles, st.DeadConfirmed, st.DeadProbed, SwdHeld(ia), fixOn, inScope);
                 if (d == StandWaitDeadCore.kProbe)
                 {
+                    if (!StandWaitCore.MayPlan(st.PlannedCycle, st.Cycles)) return 0;  // one plan per cycle: the probe waits a cycle
+                    st.PlannedCycle = st.Cycles;
                     st.DeadProbed = true;
                     c[kSwdProbes]++;
                     RoutePlanResult pr;
@@ -119,6 +121,7 @@ namespace Ts3Fixes
                 }
                 st.DeadCycle = st.Blocked;
                 if (ans == StandWaitDeadCore.kAnsNoPath && SwdClip(st, sim, path, ia, c)) return 2;  // no destination: no goal to clip to
+                if (st.DeadDefer) { st.DeadDefer = false; return 0; }  // the clip's plan waits a cycle (one plan per cycle)
                 if (st.DeadEnd == 0) st.DeadEnd = StandWaitDeadCore.kEndByDead;
                 c[kSwdEnded]++;
                 return 1;
@@ -160,6 +163,8 @@ namespace Ts3Fixes
                     : planLocked > 0 ? ", a locked door on the way (" + planLocked + ")" : ", privacy at the goal (" + who + ")";
                 return false;
             }
+            if (!StandWaitCore.MayPlan(st.PlannedCycle, st.Cycles)) { st.DeadDefer = true; return false; }  // gates passed; plan next cycle
+            st.PlannedCycle = st.Cycles;
             // The snap is a short step only (review r6 F1): the goal on the Sim's lot and level, routable for it and within
             // kSnapMax. Any other goal gets a walk through objects (walls, doors and Sims still count) or the game's end.
             bool here = lot != null && loc != LotLocation.Invalid && sim.LotCurrent == lot && loc.mLevel == sim.Level;
