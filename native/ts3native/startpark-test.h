@@ -60,8 +60,8 @@ static void TestStartPark(u8* out) {
     JyJob();
     StpPushOverdue();
     g_kdScopeH = kH2, g_kdScope = 2;
-    assert(Start(kH2) == 1 && g_discCount == 0 && k.swN[SW_DISC] == sw0 + 1 && g_stpSkips[0] == 0 && !g_stpHold);
-    assert(JobFor(kH2) && JobFor(kH2)->state != J_PEND && !JobFor(kH2)->stp);
+    assert(Start(kH2) == 1); assert(g_discCount == 0); assert(k.swN[SW_DISC] == sw0 + 1); assert(g_stpSkips[0] == 0); assert(!g_stpHold);
+    assert(JobFor(kH2)); assert(JobFor(kH2)->state != J_PEND); assert(!JobFor(kH2)->stp);
     StpCollect(out);
 
     // 3. on, a route known unseen: no wait, the START parks, the worker is held off its next job; READY says "not yet"
@@ -72,31 +72,31 @@ static void TestStartPark(u8* out) {
     g_kdScopeH = kH2, g_kdScope = 2;
     assert(Start(kH2) == 1);
     AsyncJob* j = JobFor(kH2);
-    assert(j && j->state == J_PEND && j->stp == 1 && g_discCount == 1 && g_stpHold && StpHolds());
-    assert(g_stpSkips[0] == 1 && g_stpParked == 1 && g_stpDrained == 0 && k.swN[SW_DISC] == sw0 + 1);
-    assert(Ready(kH2) == 0 && j->state == J_PEND && j->stp == 2 && g_stpSkips[1] == 1 && g_discCount == 1 && g_stpTicksMax == 1);
+    assert(j); assert(j->state == J_PEND); assert(j->stp == 1); assert(g_discCount == 1); assert(g_stpHold); assert(StpHolds());
+    assert(g_stpSkips[0] == 1); assert(g_stpParked == 1); assert(g_stpDrained == 0); assert(k.swN[SW_DISC] == sw0 + 1);
+    assert(Ready(kH2) == 0); assert(j->state == J_PEND); assert(j->stp == 2); assert(g_stpSkips[1] == 1); assert(g_discCount == 1); assert(g_stpTicksMax == 1);
     WaitReady(kH1);  // its polls leave the drain too while the job runs; the one that finds it done drains first
-    assert(g_discCount == 0 && !g_stpHold && k.swN[SW_DISC] == sw0 + 1);  // drained with no wait counted
+    assert(g_discCount == 0); assert(!g_stpHold); assert(k.swN[SW_DISC] == sw0 + 1);  // drained with no wait counted
     assert(IcPlanHook(out, kH1) == out);
-    assert(j->state == J_PEND && j->stp);  // parked until its own poll
-    assert(Ready(kH2) == 0 && j->state != J_PEND && j->state != J_FREE && !j->stp && j->pend == 1);
+    assert(j->state == J_PEND); assert(j->stp);  // parked until its own poll
+    assert(Ready(kH2) == 0); assert(j->state != J_PEND); assert(j->state != J_FREE); assert(!j->stp); assert(j->pend == 1);
     WaitReady(kH2);
-    assert(IcPlanHook(out, kH2) == out && g_stpParked == 1);
+    assert(IcPlanHook(out, kH2) == out); assert(g_stpParked == 1);
 
     // 4. on, a route not known unseen: the wait stays (StartParkHh=0) ...
     JyJob();
     StpPushOverdue();
     g_kdScopeH = 0, g_ufH = 0;
-    assert(Start(kH2) == 1 && g_discCount == 0 && k.swN[SW_DISC] == sw0 + 2 && g_stpSkips[0] == 1 && g_stpParked == 1);
-    assert(JobFor(kH2) && JobFor(kH2)->state != J_PEND);
+    assert(Start(kH2) == 1); assert(g_discCount == 0); assert(k.swN[SW_DISC] == sw0 + 2); assert(g_stpSkips[0] == 1); assert(g_stpParked == 1);
+    assert(JobFor(kH2)); assert(JobFor(kH2)->state != J_PEND);
     StpCollect(out);
     // ... and parks with StartParkHh=1
     g_stpHh = 1;
     JyJob();
     StpPushOverdue();
-    assert(Start(kH2) == 1 && JobFor(kH2) && JobFor(kH2)->state == J_PEND && g_discCount == 1 && k.swN[SW_DISC] == sw0 + 2 && g_stpParked == 2);
+    assert(Start(kH2) == 1); assert(JobFor(kH2)); assert(JobFor(kH2)->state == J_PEND); assert(g_discCount == 1); assert(k.swN[SW_DISC] == sw0 + 2); assert(g_stpParked == 2);
     StpCollect(out);
-    assert(g_discCount == 0 && !g_stpHold && k.swN[SW_DISC] == sw0 + 2);
+    assert(g_discCount == 0); assert(!g_stpHold); assert(k.swN[SW_DISC] == sw0 + 2);
 
     // 5. a START the poll left but that is refused: drained here with the wait, as before, and
     // the refused route's records are in their slots for the sync plan that follows
@@ -104,11 +104,11 @@ static void TestStartPark(u8* out) {
         JyJob();
         StpPushOverdue();
         const bool stp = StpSkip(kH2, DS_A10START);
-        assert(stp && g_stpHold && g_discCount == 1);
+        assert(stp); assert(g_stpHold); assert(g_discCount == 1);
         g_scSyncH = kH2, g_kdScopeH = kH2, g_kdScope = 3, g_kdScopeIa = 9, g_ufH = kH2;
         const u8 r = StpStartEnd(kH2, stp, DS_A10START, AsyncRefuse(kH2, RFB_NOSTART, 1, false));
-        assert(r == 0 && g_stpDrained == 1 && g_discCount == 0 && !g_stpHold && k.swN[SW_DISC] == sw0 + 3);
-        assert(g_rfbHandle == kH2 && g_rfbWhy == RFB_NOSTART && g_scSyncH == kH2 && g_kdScopeH == kH2 && g_kdScope == 3 && g_kdScopeIa == 9 && g_ufH == kH2);
+        assert(r == 0); assert(g_stpDrained == 1); assert(g_discCount == 0); assert(!g_stpHold); assert(k.swN[SW_DISC] == sw0 + 3);
+        assert(g_rfbHandle == kH2); assert(g_rfbWhy == RFB_NOSTART); assert(g_scSyncH == kH2); assert(g_kdScopeH == kH2); assert(g_kdScope == 3); assert(g_kdScopeIa == 9); assert(g_ufH == kH2);
         JyJobEnd(out);
     }
 
@@ -119,7 +119,7 @@ static void TestStartPark(u8* out) {
     InterlockedExchange(&g_stpHoldTick, (LONG)GetTickCount());
     assert(StpHolds());
     WaitAsyncDone(SW_OTHER);
-    assert(!g_stpHold && !StpHolds());
+    assert(!g_stpHold); assert(!StpHolds());
 
     g_stpMode = g_stpHh = 0;
     g_stpSkips[0] = g_stpSkips[1] = g_stpParked = g_stpDrained = g_stpTicksMax = 0;
