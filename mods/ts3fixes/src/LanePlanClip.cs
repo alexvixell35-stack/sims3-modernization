@@ -24,7 +24,9 @@ namespace Ts3Fixes
     // footprint (class 1) is never cached, so no probe plan is needed before the replan.
     // Trigger: a plan that failed 18 reaches the game's DoRoute (BuRouteHook.RouteBlocked, the one DoRoute hook: on the
     // walker's own task, where the walk is), no door refuses the walker (CommonDoor.IsAllowedThrough, LockedDoorsDuringPlan:
-    // EA's own lock test, ClipEngine.CcPortalLock), no privacy situation holds for it (StandWaitLocked's rule, same call), and
+    // EA's own lock test, ClipEngine.CcPortalLock), no privacy situation of the goal's room holds for it (StandWaitLocked's
+    // rule, same call; a bathroom in use elsewhere is left to the replan, which still asks EA's handler: docs/704 §7), the
+    // walk is not to a holder itself (a social's partner waiting in the doorway: the walk would end on it), and
     // a standing Sim is within the door's 0.5 m of a lane end of a door of the walker's room or the goal's room (then the
     // other doors of those lots).
     // Action: the same route planned again with only those Sims ignored (Route.AddObjectToIgnoreForRoute, at most 3): the
@@ -82,13 +84,14 @@ namespace Ts3Fixes
         }
 
         // The doors to read: the walker's room's and the goal room's (CcPortalLock collects them and reads EA's locks), then the
-        // other doors of those lots. doorLock / privacy: CcPortalLock's answer split by its reason.
-        static void LpcDoors(Sim sim, RoutePlanResult pr, Lot lot, int room, ref bool doorLock, ref bool privacy, ref string why)
+        // other doors of those lots. doorLock / privacy: CcPortalLock's answer split by its reason. privacyRoom: the room of
+        // lot whose privacy situations count (LanePlanClipCore.PrivacyRoom: the goal's room).
+        static void LpcDoors(Sim sim, RoutePlanResult pr, Lot lot, int room, int privacyRoom, ref bool doorLock, ref bool privacy, ref string why)
         {
             if (lot == null || lot.IsWorldLot || room < 0) return;
             List<GameObject> ds;
             string w;
-            if (CcPortalLock(sim, pr, lot, room, out ds, out w) == TendClipCore.kLocked)
+            if (CcPortalLock(sim, pr, lot, room, privacyRoom, out ds, out w) == TendClipCore.kLocked)
             {
                 if (w.StartsWith("privacy", StringComparison.Ordinal)) privacy = true; else doorLock = true;
                 if (why.Length == 0) why = w;
@@ -149,8 +152,11 @@ namespace Ts3Fixes
                 goalLot = LotManager.GetLot(World.GetLotLocation(goal, ref gl));
                 if (gl != LotLocation.Invalid) goalRoom = gl.mRoom;
             }
-            LpcDoors(sim, saved, simLot, sim.RoomId, ref doorLock, ref privacy, ref why);
-            if (goalLot != simLot || goalRoom != sim.RoomId) LpcDoors(sim, saved, goalLot, goalRoom, ref doorLock, ref privacy, ref why);
+            // docs/704 §7: only the goal room's privacy counts up front (EA's handler locks a portal into its owner's room only)
+            bool goalKnown = goalLot != null && goalRoom >= 0;
+            LpcDoors(sim, saved, simLot, sim.RoomId, LanePlanClipCore.PrivacyRoom(goalKnown, simLot == goalLot, goalRoom), ref doorLock, ref privacy, ref why);
+            if (goalLot != simLot || goalRoom != sim.RoomId)
+                LpcDoors(sim, saved, goalLot, goalRoom, LanePlanClipCore.PrivacyRoom(goalKnown, true, goalRoom), ref doorLock, ref privacy, ref why);
             for (int k = 0; k < 2; k++)
             {
                 Lot lot = k == 0 ? simLot : goalLot;
@@ -163,6 +169,9 @@ namespace Ts3Fixes
             bool player = IsPlayerSim(sim), on = ShortcutOn("laneplanclip");
             int step = LanePlanClipCore.Decide((int)saved.mType, sLpcHolders.Count, doorLock, privacy, sim.SimDescription.IsHuman, player, on,
                 ShortcutOn("laneplancliphh"), sLpcFailAt.TryGetValue(sim.ObjectId.Value, out failAt) ? now - failAt : -1f);
+            InteractionInstance ia = sim.InteractionQueue != null ? (sim.InteractionQueue.GetCurrentInteraction() ?? sim.InteractionQueue.TransitionInteraction) : null;
+            Sim target = ia != null ? ia.Target as Sim : null;
+            step = LanePlanClipCore.ToHolder(step, target != null && sLpcHolders.Contains(target));
             if (step == LanePlanClipCore.kNotCase) return null;
             c[kLpcCases]++;
             string holders = "";
@@ -172,7 +181,8 @@ namespace Ts3Fixes
                 + ", door " + door + ", holders " + holders;
             if (step != LanePlanClipCore.kGo)
             {
-                c[step == LanePlanClipCore.kWould ? kLpcWould : step == LanePlanClipCore.kExempt ? kLpcExempt : step == LanePlanClipCore.kCooling ? kLpcCooling : kLpcLocked]++;
+                c[step == LanePlanClipCore.kWould ? kLpcWould : step == LanePlanClipCore.kExempt ? kLpcExempt : step == LanePlanClipCore.kCooling ? kLpcCooling
+                    : step == LanePlanClipCore.kToHolder ? kLpcEndRefused : kLpcLocked]++;
                 if (step != LanePlanClipCore.kCooling) LpcLine((step == LanePlanClipCore.kWould ? "off: would clip: " : "kept (" + LanePlanClipCore.kNames[step] + (why.Length > 0 ? ": " + why : "") + "): ") + head);
                 return null;
             }
@@ -404,7 +414,7 @@ namespace Ts3Fixes
             return "laneplanclip (switch " + (ShortcutOn("laneplanclip") ? "on" : "off") + ", household " + (ShortcutOn("laneplancliphh") ? "on" : "off") + ", hooked at load "
                 + (sLpcOn ? "yes" : "no") + "): cases " + c[kLpcCases] + ", clip walks " + c[kLpcClipped] + " (household " + c[kLpcHousehold] + ", player's orders " + c[kLpcOrders]
                 + "), off: would clip " + c[kLpcWould] + "; kept: lock or privacy " + c[kLpcLocked] + ", exempt " + c[kLpcExempt] + ", no plan " + c[kLpcNoPlan]
-                + ", end on a Sim or crib " + c[kLpcEndRefused] + ", cooling " + c[kLpcCooling] + "; walk stopped " + c[kLpcStopped] + ", stepped off a Sim at the end " + c[kLpcStepOff]
+                + ", end on a Sim or crib or a walk to a holder " + c[kLpcEndRefused] + ", cooling " + c[kLpcCooling] + "; walk stopped " + c[kLpcStopped] + ", stepped off a Sim at the end " + c[kLpcStepOff]
                 + ", errors " + c[kLpcErrors] + (sLpcLastError.Length > 0 ? " (" + sLpcLastError + ")" : "");
         }
 
@@ -431,8 +441,11 @@ namespace Ts3Fixes
                 && LanePlanClipCore.Decide(k18, 1, false, false, true, false, true, false, 0.5f) == LanePlanClipCore.kCooling
                 && !LanePlanClipCore.Holder(true, false, 0) && !LanePlanClipCore.Holder(false, true, 0) && !LanePlanClipCore.Holder(false, false, LanePlanClipCore.kMaxHolders)
                 && !LanePlanClipCore.EndOk(false, false, false) && !LanePlanClipCore.EndOk(true, true, false) && !LanePlanClipCore.EndOk(true, false, true)
-                && LanePlanClipCore.After(true, true) == LanePlanClipCore.kStepOff && LanePlanClipCore.After(false, false) == LanePlanClipCore.kStopped;
-            return "laneplanclip check: a portal-locked plan with a lane holder and no lock clips=" + bug + "; controls (other result, no holder, lock, privacy, household, pet, off, cooling, holder rule, end rule, after)="
+                && LanePlanClipCore.After(true, true) == LanePlanClipCore.kStepOff && LanePlanClipCore.After(false, false) == LanePlanClipCore.kStopped
+                && LanePlanClipCore.ToHolder(LanePlanClipCore.kGo, true) == LanePlanClipCore.kToHolder && LanePlanClipCore.ToHolder(LanePlanClipCore.kGo, false) == LanePlanClipCore.kGo
+                && !LanePlanClipCore.ReadsPrivacy(LanePlanClipCore.PrivacyRoom(true, true, 15), 6) && LanePlanClipCore.ReadsPrivacy(LanePlanClipCore.PrivacyRoom(true, true, 15), 15)
+                && LanePlanClipCore.ReadsPrivacy(LanePlanClipCore.PrivacyRoom(false, true, -1), 6);
+            return "laneplanclip check: a portal-locked plan with a lane holder and no lock clips=" + bug + "; controls (other result, no holder, lock, privacy, household, pet, off, cooling, holder rule, end rule, after, walk to a holder, privacy room)="
                 + controls + "; " + LpcCounters();
         }
     }
