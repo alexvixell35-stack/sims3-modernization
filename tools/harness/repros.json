@@ -230373,5 +230373,460 @@
         "note": "end: errors 0"
       }
     ]
+  },
+  {
+    "id": "posturecastguard-force",
+    "bug": "A wedding guest runs EA's WatchAndReactFromSeat standing (its ITUN option Sitting + IsTarget with the ring receiver as target stands every seated guest up before Run); after the rings Run reads (Actor.Posture as SittingPosture).Part: NullReferenceException, a script error for every guest (docs/719 §2)",
+    "fix": "ts3fixes PostureCastGuard.cs PcgWatchHook: posturecastguard / posturecastguardhh (default off, docs/719 §2)",
+    "save": "any",
+    "note": "NOT RUN as rewritten (2026-12-11c, post/npcloopexit-1209). Needs a package built with `build-fixes.ts --on kPostureCastGuard,kPostureCastGuardHousehold` (hooks swap only when on at load; the arms flip the switch at runtime). pcgforce1211: EA's posture transition SEATED the standing townie before Run (rings: seated=True), against docs/719's reading that no seat satisfies Sitting+IsTarget(a Sim). So: arm probe (EA as is, switch off) reports the posture at Run entry and whether EA throws after the rings: 'SEATED, NOT REACHED' means the wedding-guest case is not reached this way (evidence against the site being reachable), 'BROKEN' means it is. Arms off / on are FORCED: at Run entry the watch hook drops the test townie's posture to Standing (Sim.Posture = null, EA's setter, no animation; test only, the townie is removed after) so Run meets the case the guard covers: off EA throws after the rings (BROKEN), on the guard watches standing (8619 +1, FIXED). The forced arms prove the guard's mechanics, not reachability. hh scope stays rule-only (tools/selftest/npcloopexit, NpcLoopExitCore.Scope). Case check [decompiled WatchAndReactFromSeat.Run]: after the rings EA has no other branch before the cast (DoTimedLoop, EnterStateMachine, SetActor(sit1, Posture.Container), cast). Gates: hooks patched, a townie placed per arm, Run started.",
+    "expect": "probe: posture at Run SittingPosture, thrown=none; verdict: SEATED, NOT REACHED (or BROKEN if EA leaves him standing). forced off: thrown=<an exception>, watched standing +0; verdict: BROKEN. forced on: thrown=none, watched standing +1, exempt +0, errors +0; verdict: FIXED.",
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "posturecastguard": false,
+          "posturecastguardhh": false
+        },
+        "note": "both off first",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PostureCastGuardForce",
+          "args": [
+            "result"
+          ]
+        },
+        "note": "setup gate: the six hooks are in (package built --on kPostureCastGuard)",
+        "max": 2500,
+        "waitS": 1,
+        "mustMatch": "patched True",
+        "setup": true
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "posturecastguard": false,
+          "posturecastguardhh": false
+        },
+        "note": "arm probe",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PostureCastGuardForce",
+          "args": [
+            "setup"
+          ]
+        },
+        "note": "setup gate: an ordinary townie 3 m in front of the selected Sim (a fresh one per arm)",
+        "max": 2500,
+        "waitS": 3,
+        "mustMatch": "setup: .* m from .*npc=True",
+        "setup": true
+      },
+      {
+        "cmd": "mem_mark",
+        "args": {
+          "tag": "posturecastguard-probe"
+        },
+        "note": "log marker"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PostureCastGuardForce",
+          "args": [
+            "go probe"
+          ]
+        },
+        "note": "probe: EA's WatchAndReactFromSeat queued on the townie, target the selected Sim",
+        "max": 2500,
+        "waitS": 1,
+        "mustMatch": "go: queued=True .*npc=True"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PostureCastGuardForce",
+          "args": [
+            "poll"
+          ]
+        },
+        "note": "probe: wait until EA's Run has started (the hook notes the posture there)",
+        "max": 2500,
+        "waitS": 1,
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.PostureCastGuardForce",
+            "args": [
+              "poll"
+            ]
+          },
+          "all": [
+            {
+              "path": "ran",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 60
+        },
+        "timeoutS": 90
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PostureCastGuardForce",
+          "args": [
+            "rings"
+          ]
+        },
+        "note": "probe: EA's ring signal (ExitReason.Finished)",
+        "max": 2500,
+        "waitS": 1,
+        "mustMatch": "rings: running=True, posture at Run \\w+"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PostureCastGuardForce",
+          "args": [
+            "verdict probe"
+          ]
+        },
+        "note": "probe: EA's own transition; the line says whether Run met the not-seated case",
+        "max": 2500,
+        "waitS": 12,
+        "mustMatch": "verdict: (SEATED, NOT REACHED|BROKEN)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PostureCastGuardForce",
+          "args": [
+            "restore"
+          ]
+        },
+        "note": "probe: test interaction cancelled, the townie removed",
+        "max": 2500,
+        "waitS": 2
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "posturecastguard": false,
+          "posturecastguardhh": false
+        },
+        "note": "arm off",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PostureCastGuardForce",
+          "args": [
+            "setup"
+          ]
+        },
+        "note": "setup gate: an ordinary townie 3 m in front of the selected Sim (a fresh one per arm)",
+        "max": 2500,
+        "waitS": 3,
+        "mustMatch": "setup: .* m from .*npc=True",
+        "setup": true
+      },
+      {
+        "cmd": "mem_mark",
+        "args": {
+          "tag": "posturecastguard-off"
+        },
+        "note": "log marker"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PostureCastGuardForce",
+          "args": [
+            "go forced"
+          ]
+        },
+        "note": "off: EA's WatchAndReactFromSeat queued on the townie, target the selected Sim",
+        "max": 2500,
+        "waitS": 1,
+        "mustMatch": "go: queued=True .*npc=True"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PostureCastGuardForce",
+          "args": [
+            "poll"
+          ]
+        },
+        "note": "off: wait until EA's Run has started (the hook notes the posture there)",
+        "max": 2500,
+        "waitS": 1,
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.PostureCastGuardForce",
+            "args": [
+              "poll"
+            ]
+          },
+          "all": [
+            {
+              "path": "ran",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 60
+        },
+        "timeoutS": 90
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PostureCastGuardForce",
+          "args": [
+            "rings"
+          ]
+        },
+        "note": "off: EA's ring signal (ExitReason.Finished)",
+        "max": 2500,
+        "waitS": 1,
+        "mustMatch": "rings: running=True, posture at Run \\w+"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PostureCastGuardForce",
+          "args": [
+            "poll"
+          ]
+        },
+        "note": "off: wait until the interaction is over (EA's throw or the guard's exit)",
+        "max": 2500,
+        "waitS": 1,
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.PostureCastGuardForce",
+            "args": [
+              "poll"
+            ]
+          },
+          "all": [
+            {
+              "path": "ended",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 60
+        },
+        "timeoutS": 90
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PostureCastGuardForce",
+          "args": [
+            "verdict off"
+          ]
+        },
+        "note": "off: the arm's line",
+        "max": 2500,
+        "waitS": 1,
+        "mustMatch": "verdict: BROKEN"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PostureCastGuardForce",
+          "args": [
+            "restore"
+          ]
+        },
+        "note": "off: test interaction cancelled, the townie removed",
+        "max": 2500,
+        "waitS": 2
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "posturecastguard": true,
+          "posturecastguardhh": false
+        },
+        "note": "arm on",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PostureCastGuardForce",
+          "args": [
+            "setup"
+          ]
+        },
+        "note": "setup gate: an ordinary townie 3 m in front of the selected Sim (a fresh one per arm)",
+        "max": 2500,
+        "waitS": 3,
+        "mustMatch": "setup: .* m from .*npc=True",
+        "setup": true
+      },
+      {
+        "cmd": "mem_mark",
+        "args": {
+          "tag": "posturecastguard-on"
+        },
+        "note": "log marker"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PostureCastGuardForce",
+          "args": [
+            "go forced"
+          ]
+        },
+        "note": "on: EA's WatchAndReactFromSeat queued on the townie, target the selected Sim",
+        "max": 2500,
+        "waitS": 1,
+        "mustMatch": "go: queued=True .*npc=True"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PostureCastGuardForce",
+          "args": [
+            "poll"
+          ]
+        },
+        "note": "on: wait until EA's Run has started (the hook notes the posture there)",
+        "max": 2500,
+        "waitS": 1,
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.PostureCastGuardForce",
+            "args": [
+              "poll"
+            ]
+          },
+          "all": [
+            {
+              "path": "ran",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 60
+        },
+        "timeoutS": 90
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PostureCastGuardForce",
+          "args": [
+            "rings"
+          ]
+        },
+        "note": "on: EA's ring signal (ExitReason.Finished)",
+        "max": 2500,
+        "waitS": 1,
+        "mustMatch": "rings: running=True, posture at Run \\w+"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PostureCastGuardForce",
+          "args": [
+            "poll"
+          ]
+        },
+        "note": "on: wait until the interaction is over (EA's throw or the guard's exit)",
+        "max": 2500,
+        "waitS": 1,
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.PostureCastGuardForce",
+            "args": [
+              "poll"
+            ]
+          },
+          "all": [
+            {
+              "path": "ended",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 60
+        },
+        "timeoutS": 90
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PostureCastGuardForce",
+          "args": [
+            "verdict on"
+          ]
+        },
+        "note": "on: the arm's line",
+        "max": 2500,
+        "waitS": 1,
+        "mustMatch": "verdict: FIXED"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PostureCastGuardForce",
+          "args": [
+            "restore"
+          ]
+        },
+        "note": "on: test interaction cancelled, the townie removed",
+        "max": 2500,
+        "waitS": 2
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "posturecastguard": false,
+          "posturecastguardhh": false
+        },
+        "note": "back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PostureCastGuardForce",
+          "args": [
+            "restore"
+          ]
+        },
+        "note": "test interaction cancelled, the placed townie removed",
+        "max": 2500,
+        "waitS": 1
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "posturecastguard": false,
+          "posturecastguardhh": false
+        }
+      }
+    ]
   }
 ]
