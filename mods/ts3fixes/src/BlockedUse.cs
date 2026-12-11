@@ -322,7 +322,7 @@ namespace Ts3Fixes
             float len = 0f;
             RoutePlanResult pr = k.Saved;
             if (k.Seat && here && SrGrace(sim, r, k)) return BlockedUseCore.kClip;  // the slot opened during the grace: walked as planned, options unchanged
-            if (k.Assist != null && k.Assist.Grace && here && RaGraceWait(sim, r, k.Saved)) { c[kRaGrace]++; return BlockedUseCore.kClip; }  // reachuse2: the shared grace (HhGraceMs)
+            if (k.Assist != null && k.Assist.Grace && here && RaGraceWait(sim, r, k.Saved)) { RaN(k.Assist, kRaGrace, kCaGrace); return BlockedUseCore.kClip; }  // reachuse2: the shared grace (HhGraceMs)
             if (here)
             {
                 r.SetOption(Route.RouteOption.PassThroughObjects, true);
@@ -337,6 +337,9 @@ namespace Ts3Fixes
                 }
             }
             BuSlots s = BuReadSlots(sim, k.Rec, true);
+            bool strict = k.Assist != null && k.Assist.Strict;
+            // clipanim (ClipAnim.cs, docs/882): only slots EA's own slot test calls free, in no crib; a snap stays in the Sim's room
+            if (strict) clipOk = CaStrictSlots(sim, s, clipOk, pr.mDestination, here && !sim.HasBeenDestroyed && !sim.HasExitReason());
             int pick = BlockedUseCore.PickSlot(s.Dist, s.Dy, s.Usable, s.N, k.Assist != null ? ReachAssistCore.SnapLimit(k.Assist.SnapMax) : kBuSnapMax, kBuSnapMaxDy);
             int step = BlockedUseCore.Step(here, clipOk, len, kBuClipMax, simAtGoal, pick);
             string head = BuWho(sim) + " " + sim.FullName + " -> " + obj.GetType().Name + " 0x" + obj.ObjectId.Value.ToString("X") + " (" + k.Saved.mType + ", blocker " + k.Saved.mBlockerType + ")";
@@ -345,7 +348,7 @@ namespace Ts3Fixes
                 k.Goal = pr.mDestination;
                 c[kBuClip]++;
                 if (k.Seat) c[kSrClip]++;
-                if (k.Assist != null) RaSlotStep(sim, obj, step, false);
+                if (k.Assist != null) RaSlotStep(sim, obj, step, false, k.Assist);
                 BuLine(head + ": clip " + len.ToString("0.0") + " m to slot 0x" + pr.mDestSlotNameHash.ToString("X") + " at " + BuAt(k.Goal) + (k.Near != null ? ", walked up first" : ""));
                 return step;
             }
@@ -353,6 +356,7 @@ namespace Ts3Fixes
             if (step == BlockedUseCore.kSnap && k.Seat && !ShortcutOn("seatsnap")) step = BlockedUseCore.kKeep;  // seatreach without seatsnap: clip only
             // the player's door lock wins: never a snap into a room whose doors the player locked against this Sim (HhShared.cs, docs/686 §41)
             if (step == BlockedUseCore.kSnap && s.Obj[pick].RoomId != sim.RoomId && HhDoorLockedAgainst(sim, s.Obj[pick].LotCurrent, s.Obj[pick].RoomId)) step = BlockedUseCore.kKeep;
+            if (step == BlockedUseCore.kSnap && strict && !CaSnapRoom(sim, s.Pos[pick])) step = BlockedUseCore.kKeep;  // clipanim: a snap only inside the Sim's room
             if (step == BlockedUseCore.kSnap && k.Seat && IsPlayerSim(sim) && !SrHhSnapOk(sim, s.Pos[pick])) step = BlockedUseCore.kKeep;  // seatsnaphh (DoorSeat.cs): household, selected and unknown-scope Sims snap only when unseen at the Sim and at the seat
             if (step == BlockedUseCore.kSnap)
             {
@@ -361,7 +365,7 @@ namespace Ts3Fixes
                 bool fade = HhSnapSeen(sim, pos);  // every snap that can be seen is faded (HhShared.cs, docs/686 §41)
                 HhSnap(sim, pos, fwd, BuValid(fwd), fade);
                 if (k.Seat) SrSnapped(fade);
-                if (k.Assist != null) RaSlotStep(sim, obj, step, fade);
+                if (k.Assist != null) RaSlotStep(sim, obj, step, fade, k.Assist);
                 RoutePlanResult ok = new RoutePlanResult();
                 ok.mType = RoutePlanResultType.Succeeded;
                 ok.mDestSlotNameHash = (uint)s.Name[pick];
@@ -378,7 +382,7 @@ namespace Ts3Fixes
             r.PlanResult = k.Saved;
             c[kBuNoSlot]++;
             BuCoolSet(sim, obj);
-            if (k.Assist != null) RaSlotStep(sim, obj, BlockedUseCore.kKeep, false);
+            if (k.Assist != null) RaSlotStep(sim, obj, BlockedUseCore.kKeep, false, k.Assist);
             BuLine(head + ": kept, " + (here ? "no slot within " + kBuSnapMax + " m (" + s.N + " wanted)" : "the Sim is not on the object's level"));
             return step;
         }
