@@ -590,6 +590,9 @@ namespace Ts3Agent
         // poll: true, after game frames have run [inferred: the counters' footprints reach the routing world after the call that
         // adds them]; only then is it removed and the next tile ringed. The step answers sealed true, or pending true with the ring
         // up; the repro polls strand_box {poll: true} until sealed (at most `rings` rings per sequence, then the error as before).
+        // hold (default 1): how many polls judge one ring before it is removed (strandr1210d: the first sequence of a load
+        // sealed after 44 s, every later one read still_safe on all 57 rings at one poll each; [inferred] the counters'
+        // footprints reach the routing world late while route jobs run, so a ring needs a few seconds up).
         // pocket (odd, 1 or 3; default 1): the open square he stands in. pocket 3 puts 16 counters round a 3x3 open square
         // (strandr1210c: in a 1 m pocket a sealed ring still let 4 Go Here orders move him 2.6 m, and 60 rings in a row read
         // still_safe; [inferred] a 1 m pocket is no legal standing spot once the counters are in, so the planner starts from
@@ -601,6 +604,7 @@ namespace Ts3Agent
         {
             public Vector3 P, Ex, Ez;
             public int R = 1;  // ring distance in tiles from the centre: pocket / 2 + 1
+            public int Polls;  // later calls that judged this ring (hold)
             public List<GameObject> Made = new List<GameObject>();
         }
         sealed class SbState
@@ -628,7 +632,7 @@ namespace Ts3Agent
             if (counter == null) throw new McpException("strand_box: no EA counter in the buy catalog");
             List<ulong> box = DomainState<List<ulong>>("ts3agent.strandbox");
             bool poll = a.Bool("poll", false);
-            int tries = (int)a.Long("tries", 200), maxRings = (int)a.Long("rings", 60), pocket = (int)a.Long("pocket", 1);
+            int tries = (int)a.Long("tries", 200), maxRings = (int)a.Long("rings", 60), pocket = (int)a.Long("pocket", 1), hold = Math.Max(1, (int)a.Long("hold", 1));
             if (pocket != 1 && pocket != 3) throw new McpException("strand_box: pocket 1 or 3, not " + pocket);
             // a new sequence: the step (not a poll), another Sim, or no state; a poll with no sequence is an error
             if (poll && sSbDone != null && sSbDoneSim == s.SimDescription.SimDescriptionId) return sSbDone;
@@ -647,8 +651,10 @@ namespace Ts3Agent
             {
                 SbRing ring = st.Pending;
                 st.Pending = null;
-                List<object> plansOut = SbJudge(s, lot, ring, st, true);
+                bool last = ++ring.Polls >= hold;
+                List<object> plansOut = SbJudge(s, lot, ring, st, last);
                 if (plansOut != null) return SbSealed(s, lot, counter, ring, plansOut, st, box, true);
+                if (!last) { st.Pending = ring; return SbPending(s, lot, st, ring); }
                 SbRemove(ring, box);
             }
             if (st.Rings >= maxRings)
@@ -696,15 +702,7 @@ namespace Ts3Agent
                 List<object> plansOut = SbJudge(s, lot, ring, st, false);
                 if (plansOut != null) return SbSealed(s, lot, counter, ring, plansOut, st, box, false);
                 st.Pending = ring;
-                Dictionary<string, object> r = Util.Obj();
-                r["sealed"] = false;
-                r["pending"] = true;
-                r["sim"] = s.FullName;
-                r["lot"] = lot.Name;
-                r["rings_tried"] = st.Rings;
-                r["samples"] = st.Samples;
-                r["refused"] = SbRefusedText(st);
-                return r;
+                return SbPending(s, lot, st, ring);
             }
             throw new McpException("strand_box: no enclosable tile on " + lot.Name + " in " + st.Samples + " samples (" + st.Rings + " rings placed and refused: " + SbRefusedText(st) + ")");
         }
@@ -781,6 +779,20 @@ namespace Ts3Agent
             sSb = null;
             sSbDone = r;
             sSbDoneSim = id;
+            return r;
+        }
+
+        static object SbPending(Sim s, Lot lot, SbState st, SbRing ring)
+        {
+            Dictionary<string, object> r = Util.Obj();
+            r["sealed"] = false;
+            r["pending"] = true;
+            r["sim"] = s.FullName;
+            r["lot"] = lot.Name;
+            r["rings_tried"] = st.Rings;
+            r["ring_polls"] = ring.Polls;
+            r["samples"] = st.Samples;
+            r["refused"] = SbRefusedText(st);
             return r;
         }
 

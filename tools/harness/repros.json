@@ -185778,7 +185778,8 @@
           "unseenfbghost": false
         },
         "waitS": 1,
-        "note": "arm off: strandrefail off (counts would); watchdogidle and unseenfbstuck off in every arm so no other fix moves him; unseenfbghost off in arms off and on: with ghost on the cut recovery needs ts3native's flood colours to prove start and goal one component (UfCutProof), which a boxed start may never prove, so the plain unseen teleport (unseenfbteleport, default on) is the recovery these two arms test"
+        "note": "arm off: strandrefail off (counts would); watchdogidle and unseenfbstuck off in every arm so no other fix moves him; unseenfbghost off in arms off and on: with ghost on the cut recovery needs ts3native's flood colours to prove start and goal one component (UfCutProof), which a boxed start may never prove, so the plain unseen teleport (unseenfbteleport, default on) is the recovery these two arms test",
+        "max": 400000
       },
       {
         "cmd": "place_sim",
@@ -185804,10 +185805,11 @@
           "lot": "East Tradewinds Shipping Co.",
           "tries": 200,
           "rings": 60,
-          "pocket": 3
+          "pocket": 3,
+          "hold": 8
         },
         "timeoutS": 60,
-        "note": "TEST-ONLY: 16 EA counters on the lot grid round an open tile, square to it (corners too), the game judges the centre unroutable, he stands there, and setup gate: his own plans 12 m out along each lot axis all fail (sealed true; s2840: the old ring leaked and he walked 13.5 m); held 2 polls in a row (re-stranded otherwise) Deferred check (strandr1210b: 97 of 97 rings read still_safe in one call, the next repro's call sealed at once): a ring not sealed at once stays up and is judged on the next poll, after game frames; up to 60 rings. pocket 3 (strandr1210c VOID): 16 counters round a 3x3 open square; in the old 1 m pocket a sealed ring let the off arm's 4 Go Here orders move him 2.6 m (sim_where max 1) and the next repro's 60 rings all read still_safe ([inferred] a 1 m pocket is no legal standing spot once the counters are in, so the planner starts from the nearest free point, outside the ring).",
+        "note": "TEST-ONLY: 16 EA counters on the lot grid round an open tile, square to it (corners too), the game judges the centre unroutable, he stands there, and setup gate: his own plans 12 m out along each lot axis all fail (sealed true; s2840: the old ring leaked and he walked 13.5 m); held 2 polls in a row (re-stranded otherwise) Deferred check (strandr1210b: 97 of 97 rings read still_safe in one call, the next repro's call sealed at once): a ring not sealed at once stays up and is judged on the next poll, after game frames; up to 60 rings. pocket 3 (strandr1210c VOID): 16 counters round a 3x3 open square; in the old 1 m pocket a sealed ring let the off arm's 4 Go Here orders move him 2.6 m (sim_where max 1) and the next repro's 60 rings all read still_safe ([inferred] a 1 m pocket is no legal standing spot once the counters are in, so the planner starts from the nearest free point, outside the ring). hold 8 (strandr1210d: the load's first box sealed after 44 s, the next sequences read still_safe on 57 rings at one poll each): a ring is judged on 8 polls before the next is placed; 240 s.",
         "until": {
           "cmd": "strand_box",
           "args": {
@@ -185816,7 +185818,8 @@
             "tries": 200,
             "rings": 60,
             "poll": true,
-            "pocket": 3
+            "pocket": 3,
+            "hold": 8
           },
           "all": [
             {
@@ -185825,7 +185828,7 @@
             }
           ],
           "everyS": 1,
-          "maxS": 120,
+          "maxS": 240,
           "hollow": "no sealed strand box on the lot in 60 rings (strand_box poll answer names the refusals and live_first)"
         },
         "max": 700
@@ -185938,7 +185941,8 @@
           "routefaillog": true
         },
         "waitS": 1,
-        "note": "arm off: slot8840 noted, slot8841 strand verdicts, slot8842 would (switch off)"
+        "note": "arm off: slot8840 noted, slot8841 strand verdicts, slot8842 would (switch off)",
+        "max": 400000
       },
       {
         "cmd": "patches",
@@ -185947,7 +185951,8 @@
           "unseenfbghost": false
         },
         "waitS": 1,
-        "note": "arm on: strandrefail on (the off arm's verdict ended its streak: a new one needs 3 new failures)"
+        "note": "arm on: strandrefail on (the off arm's verdict ended its streak: a new one needs 3 new failures)",
+        "max": 400000
       },
       {
         "cmd": "go_at",
@@ -186015,7 +186020,8 @@
           "routefaillog": true
         },
         "waitS": 1,
-        "note": "arm on: slot8841 rose, slot8843 recovered (slot8844 refused)"
+        "note": "arm on: slot8841 rose, slot8843 recovered (slot8844 refused)",
+        "max": 400000
       },
       {
         "cmd": "patches",
@@ -186024,7 +186030,8 @@
           "unseenfbghost": true
         },
         "waitS": 1,
-        "note": "arm on-ghost (shipped unseen defaults): ghost on, the recovery is UfCutRecover's G3 path with its proofs; information only"
+        "note": "arm on-ghost (shipped unseen defaults): ghost on, the recovery is UfCutRecover's G3 path with its proofs; information only",
+        "max": 400000
       },
       {
         "cmd": "strand_box_end",
@@ -186054,10 +186061,11 @@
           "lot": "East Tradewinds Shipping Co.",
           "tries": 200,
           "rings": 60,
-          "pocket": 3
+          "pocket": 3,
+          "hold": 8
         },
         "timeoutS": 60,
-        "note": "TEST-ONLY: 16 EA counters on the lot grid round an open tile, square to it (corners too), the game judges the centre unroutable, he stands there, and setup gate: his own plans 12 m out along each lot axis all fail (sealed true; s2840: the old ring leaked and he walked 13.5 m); held 2 polls in a row (re-stranded otherwise) Deferred check (strandr1210b: 97 of 97 rings read still_safe in one call, the next repro's call sealed at once): a ring not sealed at once stays up and is judged on the next poll, after game frames; up to 60 rings. pocket 3 (strandr1210c VOID): 16 counters round a 3x3 open square; in the old 1 m pocket a sealed ring let the off arm's 4 Go Here orders move him 2.6 m (sim_where max 1) and the next repro's 60 rings all read still_safe ([inferred] a 1 m pocket is no legal standing spot once the counters are in, so the planner starts from the nearest free point, outside the ring).",
+        "note": "TEST-ONLY: 16 EA counters on the lot grid round an open tile, square to it (corners too), the game judges the centre unroutable, he stands there, and setup gate: his own plans 12 m out along each lot axis all fail (sealed true; s2840: the old ring leaked and he walked 13.5 m); held 2 polls in a row (re-stranded otherwise) Deferred check (strandr1210b: 97 of 97 rings read still_safe in one call, the next repro's call sealed at once): a ring not sealed at once stays up and is judged on the next poll, after game frames; up to 60 rings. pocket 3 (strandr1210c VOID): 16 counters round a 3x3 open square; in the old 1 m pocket a sealed ring let the off arm's 4 Go Here orders move him 2.6 m (sim_where max 1) and the next repro's 60 rings all read still_safe ([inferred] a 1 m pocket is no legal standing spot once the counters are in, so the planner starts from the nearest free point, outside the ring). hold 8 (strandr1210d: the load's first box sealed after 44 s, the next sequences read still_safe on 57 rings at one poll each): a ring is judged on 8 polls before the next is placed; 240 s.",
         "until": {
           "cmd": "strand_box",
           "args": {
@@ -186066,7 +186074,8 @@
             "tries": 200,
             "rings": 60,
             "poll": true,
-            "pocket": 3
+            "pocket": 3,
+            "hold": 8
           },
           "all": [
             {
@@ -186075,7 +186084,7 @@
             }
           ],
           "everyS": 1,
-          "maxS": 120,
+          "maxS": 240,
           "hollow": "no sealed strand box on the lot in 60 rings (strand_box poll answer names the refusals and live_first)"
         },
         "max": 700
@@ -186187,7 +186196,8 @@
           "routefaillog": true
         },
         "waitS": 1,
-        "note": "arm on-ghost: slot8843 or slot8844 rose once more"
+        "note": "arm on-ghost: slot8843 or slot8844 rose once more",
+        "max": 400000
       },
       {
         "cmd": "patches",
@@ -186196,7 +186206,8 @@
           "unseenfbghost": false
         },
         "waitS": 1,
-        "note": "arm on-seen: strandrefail on, the boxed townie kept on screen (seen arm, StrandRefail.cs SrfSeenPlan): his plans count with why 4/5/6 (never 0), the verdict arms EA's own stuck check or, on this world lot, names EA's early return; nothing moves him"
+        "note": "arm on-seen: strandrefail on, the boxed townie kept on screen (seen arm, StrandRefail.cs SrfSeenPlan): his plans count with why 4/5/6 (never 0), the verdict arms EA's own stuck check or, on this world lot, names EA's early return; nothing moves him",
+        "max": 400000
       },
       {
         "cmd": "strand_box_end",
@@ -186226,10 +186237,11 @@
           "lot": "East Tradewinds Shipping Co.",
           "tries": 200,
           "rings": 60,
-          "pocket": 3
+          "pocket": 3,
+          "hold": 8
         },
         "timeoutS": 60,
-        "note": "TEST-ONLY: 16 EA counters on the lot grid round an open tile, square to it (corners too), the game judges the centre unroutable, he stands there, and setup gate: his own plans 12 m out along each lot axis all fail (sealed true; s2840: the old ring leaked and he walked 13.5 m); held 2 polls in a row (re-stranded otherwise) Deferred check (strandr1210b: 97 of 97 rings read still_safe in one call, the next repro's call sealed at once): a ring not sealed at once stays up and is judged on the next poll, after game frames; up to 60 rings. pocket 3 (strandr1210c VOID): 16 counters round a 3x3 open square; in the old 1 m pocket a sealed ring let the off arm's 4 Go Here orders move him 2.6 m (sim_where max 1) and the next repro's 60 rings all read still_safe ([inferred] a 1 m pocket is no legal standing spot once the counters are in, so the planner starts from the nearest free point, outside the ring).",
+        "note": "TEST-ONLY: 16 EA counters on the lot grid round an open tile, square to it (corners too), the game judges the centre unroutable, he stands there, and setup gate: his own plans 12 m out along each lot axis all fail (sealed true; s2840: the old ring leaked and he walked 13.5 m); held 2 polls in a row (re-stranded otherwise) Deferred check (strandr1210b: 97 of 97 rings read still_safe in one call, the next repro's call sealed at once): a ring not sealed at once stays up and is judged on the next poll, after game frames; up to 60 rings. pocket 3 (strandr1210c VOID): 16 counters round a 3x3 open square; in the old 1 m pocket a sealed ring let the off arm's 4 Go Here orders move him 2.6 m (sim_where max 1) and the next repro's 60 rings all read still_safe ([inferred] a 1 m pocket is no legal standing spot once the counters are in, so the planner starts from the nearest free point, outside the ring). hold 8 (strandr1210d: the load's first box sealed after 44 s, the next sequences read still_safe on 57 rings at one poll each): a ring is judged on 8 polls before the next is placed; 240 s.",
         "until": {
           "cmd": "strand_box",
           "args": {
@@ -186238,7 +186250,8 @@
             "tries": 200,
             "rings": 60,
             "poll": true,
-            "pocket": 3
+            "pocket": 3,
+            "hold": 8
           },
           "all": [
             {
@@ -186247,7 +186260,7 @@
             }
           ],
           "everyS": 1,
-          "maxS": 120,
+          "maxS": 240,
           "hollow": "no sealed strand box on the lot in 60 rings (strand_box poll answer names the refusals and live_first)"
         },
         "max": 700
@@ -186373,7 +186386,8 @@
           "routefaillog": true
         },
         "waitS": 1,
-        "note": "arm on-seen: slot6027 seen strand verdicts >= 1, slot6029 armed or slot6031 not armed (East Tradewinds Shipping Co. is a world lot: EA's check plans there only for selectable Sims), slot6034 errors 0"
+        "note": "arm on-seen: slot6027 seen strand verdicts >= 1, slot6029 armed or slot6031 not armed (East Tradewinds Shipping Co. is a world lot: EA's check plans there only for selectable Sims), slot6034 errors 0",
+        "max": 400000
       }
     ],
     "cleanup": [
@@ -189671,10 +189685,11 @@
           "lot": "East Tradewinds Shipping Co.",
           "tries": 200,
           "rings": 60,
-          "pocket": 3
+          "pocket": 3,
+          "hold": 8
         },
         "timeoutS": 60,
-        "note": "TEST-ONLY: 16 EA counters round him: no puddle outside the ring can be reached; a ring not sealed at once is judged on the next poll (strandr1210b) pocket 3 (strandr1210c VOID): 16 counters round a 3x3 open square; in the old 1 m pocket a sealed ring let the off arm's 4 Go Here orders move him 2.6 m (sim_where max 1) and the next repro's 60 rings all read still_safe ([inferred] a 1 m pocket is no legal standing spot once the counters are in, so the planner starts from the nearest free point, outside the ring).",
+        "note": "TEST-ONLY: 16 EA counters round him: no puddle outside the ring can be reached; a ring not sealed at once is judged on the next poll (strandr1210b) pocket 3 (strandr1210c VOID): 16 counters round a 3x3 open square; in the old 1 m pocket a sealed ring let the off arm's 4 Go Here orders move him 2.6 m (sim_where max 1) and the next repro's 60 rings all read still_safe ([inferred] a 1 m pocket is no legal standing spot once the counters are in, so the planner starts from the nearest free point, outside the ring). hold 8 (strandr1210d: the load's first box sealed after 44 s, the next sequences read still_safe on 57 rings at one poll each): a ring is judged on 8 polls before the next is placed; 240 s.",
         "until": {
           "cmd": "strand_box",
           "args": {
@@ -189683,7 +189698,8 @@
             "tries": 200,
             "rings": 60,
             "poll": true,
-            "pocket": 3
+            "pocket": 3,
+            "hold": 8
           },
           "all": [
             {
@@ -189692,7 +189708,7 @@
             }
           ],
           "everyS": 1,
-          "maxS": 120,
+          "maxS": 240,
           "hollow": "no sealed strand box on the lot in 60 rings"
         },
         "max": 700
@@ -189800,7 +189816,8 @@
           "unseenfbstuck": false
         },
         "waitS": 1,
-        "note": "arm off; watchdogidle / unseenfbstuck off so nothing moves him out of the box"
+        "note": "arm off; watchdogidle / unseenfbstuck off so nothing moves him out of the box",
+        "max": 400000
       },
       {
         "cmd": "reflect_call",
@@ -189851,7 +189868,8 @@
           "reachmemopuddlehh": false
         },
         "waitS": 1,
-        "note": "arm on (NPC switch)"
+        "note": "arm on (NPC switch)",
+        "max": 400000
       },
       {
         "cmd": "splash_puddle",
