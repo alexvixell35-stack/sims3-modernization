@@ -358,6 +358,9 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kCloudedCensus value="False" />
     <kTendSkip value="False" />
     <kTendSkipHh value="False" />
+    <kDanceJigFail value="False" />
+    <kDanceJigFailHh value="False" />
+    <kPapaOutside value="False" />
     <kTendClip value="False" />
     <kTendClipHh value="False" />
     <kWildLotSkip value="False" />
