@@ -235,6 +235,7 @@ namespace Ts3Fixes
             res.LotId = lot.LotId;
 
             // 1. the grace
+            Vector3 targetAt = target != null ? target.Position : goal;
             if (p.Grace)
             {
                 if (RaGraceWait(sim, failed, saved)) return RaGo(res, ReachAssistCore.kGrace, failed, c);
@@ -246,6 +247,11 @@ namespace Ts3Fixes
                     RaLine(res.Head + ": kept, " + res.Why);
                     return res;
                 }
+                // read again after the 2-3 s: a plate that was cleared or carried off must not be walked or snapped to (review 1211 r2-clip #9)
+                GameObject tg = target as GameObject;
+                bool targetOk = tg == null || !tg.HasBeenDestroyed;
+                if (HhSharedCore.GraceStale(BuSimOk(sim) && sim.LotCurrent == lot, targetOk, targetOk && target != null ? BuFlat(targetAt, target.Position) : 0f, kRuGoalSlack))
+                    return RaKeep(sim, res, "the Sim or the target changed during the grace");
             }
             // 2. the goal repair: slot obstruction and footprints near the goal ignored, a normal walk
             RaSaveOptions(failed, res);

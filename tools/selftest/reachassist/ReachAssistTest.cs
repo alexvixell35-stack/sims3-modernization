@@ -96,6 +96,12 @@ static class ReachAssistTest
         Check(HhSharedCore.GraceCancelled(true, false), "a destroyed Sim too");
         Check(!HhSharedCore.GraceCancelled(false, false), "still blocked, not cancelled: the steps go on");
 
+        // read again after the grace (review 1211 r2-clip #9). Hand mutant "return false" fails lines 2-4.
+        Check(!HhSharedCore.GraceStale(true, true, 0.2f, 1.5f) && !HhSharedCore.GraceStale(true, true, 1.5f, 1.5f), "nothing changed, or the target moved within the goal's slack");
+        Check(HhSharedCore.GraceStale(true, false, 0f, 1.5f), "the target was destroyed during the grace: kept");
+        Check(HhSharedCore.GraceStale(true, true, 1.6f, 1.5f), "the target was carried off: its old place is no goal");
+        Check(HhSharedCore.GraceStale(false, true, 0f, 1.5f), "the Sim left the lot, sat down or went: kept");
+
         // scope (the household switch needs the base switch)
         Check(ReachAssistCore.Scope(true, false, true, false) == HhSharedCore.kGo, "NPC with the base switch");
         Check(ReachAssistCore.Scope(true, true, true, true) == HhSharedCore.kGo, "household with both");

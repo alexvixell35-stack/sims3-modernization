@@ -347,6 +347,16 @@ namespace Ts3Fixes
                 r.PlanResult = k.Saved;
                 return BlockedUseCore.kKeep;
             }
+            // read again after the 2-3 s: the Sim and the object may have changed (sold, moved, another level); the slots are
+            // read below, after this (review 1211 r2-clip #9)
+            if (HhSharedCore.GraceStale(BuSimOk(sim), BuObjOk(obj), 0f, 0f))
+            {
+                r.PlanResult = k.Saved;
+                BuLine(head + ": kept, the Sim or the object changed during the grace");
+                return BlockedUseCore.kKeep;
+            }
+            here = sim.LotCurrent == obj.LotCurrent && sim.Level == obj.Level;
+            k.Origin = sim.Position;
             if (here)
             {
                 r.SetOption(Route.RouteOption.PassThroughObjects, true);
