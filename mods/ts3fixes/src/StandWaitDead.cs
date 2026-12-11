@@ -26,8 +26,9 @@ namespace Ts3Fixes
     // ends as the game's timeout ends it: the handler answers "stop" without electing an exit, the route fails the game's
     // way and the interaction takes its own failure branch. A player's order ends the same way (EA's failure, sooner);
     // nothing is redirected. An unseen townie with a goal is clipped there instead when the grace (kClipGraceMinutes) has
-    // passed, no Sim stands on the goal, no crib is there and no player-set door lock closes its room; the route is then
-    // planned once more from the goal (else it fails as above). A baby or toddler as the target (cribwait's case) keeps
+    // passed, no Sim stands on the goal, no crib is there and no player-set door lock closes its room: a snap when the goal
+    // is on its lot and level, routable and within StandWaitDeadCore.kSnapMax (the route is then planned once more from
+    // the goal), else a walk through objects that does not end on a Sim (else it fails as above). A baby or toddler as the target (cribwait's case) keeps
     // the game's wait.
     //
     // Scope: standwaitdead covers Sims the player does not control; household and selected Sims need standwaitdeadhh as
@@ -146,6 +147,32 @@ namespace Ts3Fixes
                 st.DeadBy += onSim ? ", goal taken by a Sim" : crib ? ", crib at the goal" : ", goal behind a player's door lock";
                 return false;
             }
+            // The snap is a short step only (review r6 F1): the goal on the Sim's lot and level, routable for it and within
+            // kSnapMax. Any other goal gets a walk through objects (walls, doors and Sims still count) or the game's end.
+            bool here = lot != null && loc != LotLocation.Invalid && sim.LotCurrent == lot && loc.mLevel == sim.Level;
+            bool routable = here && sim.CreateRoute().IsPointRoutable(goal);
+            float dist = (goal - sim.Position).Length();
+            if (StandWaitDeadCore.Move(here, routable, dist, false, false) != StandWaitDeadCore.kMoveSnap)
+            {
+                path.SetOption(Route.RouteOption.PassThroughObjects, true);
+                RoutePlanResult wr = path.Replan();
+                bool planned = wr.Succeeded(), endOnSim = false;
+                if (planned)
+                    foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>(wr.mDestination, kSwfSelfRadius))
+                        if (s != null && s != sim && !s.HasBeenDestroyed) { endOnSim = true; break; }
+                if (StandWaitDeadCore.Move(here, routable, dist, planned, endOnSim) != StandWaitDeadCore.kMoveWalk)
+                {
+                    path.SetOption(Route.RouteOption.PassThroughObjects, false);
+                    st.DeadBy += endOnSim ? ", walk through objects ends on a Sim" : ", goal out of snap range and no walk through objects";
+                    return false;  // the failed plan stays: the route fails the game's way (SwdCycle counts the end)
+                }
+                st.DeadBy += ", walked through objects";
+                st.DeadEnd = StandWaitDeadCore.kEndByClip;
+                c[kSwdClipped]++;
+                sSwfReturn.SetValue(st.Action, RouteAction.ActionResult.ContinueAndFollowPath);
+                sSwfElected.SetValue(st.Action, true);
+                return true;
+            }
             HhSnap(sim, goal, Vector3.Invalid, false, false);
             st.DeadEnd = StandWaitDeadCore.kEndByClip;
             c[kSwdClipped]++;
@@ -196,11 +223,16 @@ namespace Ts3Fixes
                 && !StandWaitDeadCore.Clip(true, true, false, true, 1f, 2.5f, false, false, false) && !StandWaitDeadCore.Clip(true, true, false, true, 3f, 2.5f, true, false, false)
                 && !StandWaitDeadCore.Clip(true, true, false, true, 3f, 2.5f, false, true, false) && !StandWaitDeadCore.Clip(true, true, false, true, 3f, 2.5f, false, false, true)
                 && !StandWaitDeadCore.Clip(true, true, false, false, 3f, 2.5f, false, false, false);
-            bool controls = ansOk && ctlOff && ctlEarly && ctlSim && ctlProbe && ctlHeld && ctlScope && clipOk && ctlClip;
+            float sm = StandWaitDeadCore.kSnapMax;
+            bool ctlMove = StandWaitDeadCore.Move(true, true, sm, false, false) == StandWaitDeadCore.kMoveSnap
+                && StandWaitDeadCore.Move(false, true, 1f, false, false) == StandWaitDeadCore.kMoveNone && StandWaitDeadCore.Move(true, false, 1f, false, false) == StandWaitDeadCore.kMoveNone
+                && StandWaitDeadCore.Move(true, true, sm + 0.1f, false, false) == StandWaitDeadCore.kMoveNone && StandWaitDeadCore.Move(true, true, sm + 0.1f, true, false) == StandWaitDeadCore.kMoveWalk
+                && StandWaitDeadCore.Move(false, false, 50f, true, true) == StandWaitDeadCore.kMoveNone;
+            bool controls = ansOk && ctlOff && ctlEarly && ctlSim && ctlProbe && ctlHeld && ctlScope && clipOk && ctlClip && ctlMove;
             return "standwaitdead check (switch " + (on ? "on" : "off") + ", household " + (hh ? "on" : "off") + "): dead wait ends in cycle " + n + "=" + fixedNow
                 + "; control: answers=" + ansOk + ", off counts it=" + ctlOff + ", an earlier cycle waits=" + ctlEarly + ", a Sim blocker waits=" + ctlSim
                 + ", unconfirmed plans once without people=" + ctlProbe + ", baby/toddler target kept=" + ctlHeld + ", household without its switch exempt=" + ctlScope
-                + ", unseen clip=" + clipOk + ", no clip for seen/order/grace/Sim/crib/lock/no goal=" + ctlClip + "; controls ok=" + controls
+                + ", unseen clip=" + clipOk + ", no clip for seen/order/grace/Sim/crib/lock/no goal=" + ctlClip + ", snap only near on the lot and level, else a walk=" + ctlMove + "; controls ok=" + controls
                 + "; verdict: " + GlVerdict(on, fixedNow, controls, sSwfMissing.Length == 0) + "; " + counters;
         }
     }

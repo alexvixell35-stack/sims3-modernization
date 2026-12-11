@@ -48,6 +48,19 @@ static class StandWaitDeadTest
         Check(!StandWaitDeadCore.Clip(true, true, false, true, 3f, 2.5f, true, false, false), "a Sim on the goal: no clip");
         Check(!StandWaitDeadCore.Clip(true, true, false, true, 3f, 2.5f, false, true, false), "crib at the goal: no clip");
         Check(!StandWaitDeadCore.Clip(true, true, false, true, 3f, 2.5f, false, false, true), "player's door lock: no clip");
+        // review r6 F1: the snap is bounded; hand mutants: drop sameLotLevel / goalRoutable / the distance test / walkEndsOnSim -> one of these fails
+        float sm = StandWaitDeadCore.kSnapMax;
+        Check(StandWaitDeadCore.Move(true, true, 1f, false, false) == StandWaitDeadCore.kMoveSnap, "near, same lot and level, routable: snap");
+        Check(StandWaitDeadCore.Move(true, true, sm, true, false) == StandWaitDeadCore.kMoveSnap, "at the bound: snap (no walk needed)");
+        Check(StandWaitDeadCore.Move(false, true, 1f, false, false) == StandWaitDeadCore.kMoveNone, "other lot or level: no snap");
+        Check(StandWaitDeadCore.Move(true, false, 1f, false, false) == StandWaitDeadCore.kMoveNone, "goal not routable: no snap");
+        Check(StandWaitDeadCore.Move(true, true, sm + 0.01f, false, false) == StandWaitDeadCore.kMoveNone, "past the bound: no snap");
+        Check(StandWaitDeadCore.Move(true, true, float.NaN, false, false) == StandWaitDeadCore.kMoveNone, "unknown distance: no snap");
+        Check(StandWaitDeadCore.Move(true, true, 40f, true, false) == StandWaitDeadCore.kMoveWalk, "far goal: a walk through objects, not a snap");
+        Check(StandWaitDeadCore.Move(false, false, 40f, true, false) == StandWaitDeadCore.kMoveWalk, "other lot: a walk when one plans");
+        Check(StandWaitDeadCore.Move(true, true, 40f, true, true) == StandWaitDeadCore.kMoveNone, "the walk ends on a Sim: no clip");
+        Check(StandWaitDeadCore.Move(true, true, 40f, false, false) == StandWaitDeadCore.kMoveNone, "no walk planned: no clip");
+        Check(sm >= 2f && sm <= 4f, "snap bound is 2-4 m");
     }
 
     // The logged waits: cycles of ~1.6 sim-min until EA's 20 sim-min timeout; returns the cycle the wait ends in (0 = timeout).

@@ -49,5 +49,16 @@ namespace Ts3Fixes
             if (!(elapsedMin >= (graceMin > 0f ? graceMin : 0f))) return false;
             return !goalHasSim && !goalCrib && !doorLocked;
         }
+
+        // How the clip moves the Sim. A snap is a short step, never a walk's worth: the goal on the Sim's lot and level,
+        // routable for it, and within kSnapMax. Any other goal is walked to through objects (walkPlanned: that plan
+        // succeeded; walls and doors still count), unless the walk ends on a Sim. kMoveNone = no clip, the game's end.
+        public const int kMoveNone = 0, kMoveSnap = 1, kMoveWalk = 2;
+        public const float kSnapMax = 3f;
+        public static int Move(bool sameLotLevel, bool goalRoutable, float dist, bool walkPlanned, bool walkEndsOnSim)
+        {
+            if (sameLotLevel && goalRoutable && dist >= 0f && dist <= kSnapMax) return kMoveSnap;
+            return walkPlanned && !walkEndsOnSim ? kMoveWalk : kMoveNone;
+        }
     }
 }
