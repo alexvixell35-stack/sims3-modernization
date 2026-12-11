@@ -53,6 +53,8 @@ export const EXEMPT: Record<string, string> = {
   watchdogactors: 'docs/960 §4.2: perf, the stuck watchdog reads LotManager.Actors instead of a world query; judged by the s1401 storm off/on, no forced repro',
   horseshoeactors: 'docs/960 §4.3: perf, horseshoesolo finds courts from the Sims\' interactions instead of a world query; judged by the s1401 storm off/on, no forced repro',
   paparazziradius: 'docs/960 §4.6: perf + futile re-route loop, the paparazzo spot search stops at the 10 m refollow range; judged by a celebrity storm off/on, not run yet',
+  routeufoskip: 'docs/894: perf, exact (a skipped search could not have returned a CarUFO); judged by the held Isla Paradiso soak A/B routeufo1211 (counters 6982-6987, Query_GetObjectsOnLot hitches under GetMostExpensiveUsableParkedVehicle), no forced repro',
+  routeufoskiphh: 'household gate of routeufoskip (docs/894), same soak A/B',
   carpetfailmemo: 'docs/960 §4.4: perf, a pet\'s repeated failing carpet search (32 of 32 failed in s1401 arm a) is answered from a 10 sim-minute memo; judged by a storm off/on, no forced repro',
   carpetfailmemohh: 'household gate of carpetfailmemo (docs/960 §4.4), same storm off/on',
   hotcallcensus: DIAG + ' (read-only caller census of World_FindGoodLocation / Query_GetObjects, docs/960; swaps only with tuning kHotCallCensus; judged by a storm run, it changes no answer)',

@@ -1121,6 +1121,8 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kSafeSpotRadius value="12" />
     <kWatchdogActors value="False" />
     <kHorseshoeActors value="False" />
+    <kRouteUfoSkip value="False" />
+    <kRouteUfoSkipHh value="False" />
     <kCarpetFailMemo value="False" />
     <kPaparazziRadius value="False" />
     <kCarpetFailMemoHh value="False" />

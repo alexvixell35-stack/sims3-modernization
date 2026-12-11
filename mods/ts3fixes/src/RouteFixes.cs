@@ -88,7 +88,13 @@ namespace Ts3Fixes
         {
             public void SetRouteOptionsHook(Route r, uint ageGenderFlags)
             {
-                SetRouteOptionsOrig(r, ageGenderFlags);
+                if (!RufTrack()) SetRouteOptionsOrig(r, ageGenderFlags);
+                else
+                {
+                    sRufDepth++;  // routeufoskip (RouteUfoSkip.cs, docs/894): EA's UFO vehicle check inside is recognised by this depth
+                    try { SetRouteOptionsOrig(r, ageGenderFlags); }
+                    finally { sRufDepth--; }
+                }
                 if (ShortcutOn("failreplan") && TownieUnseen(OwnerSim, null))
                 {
                     r.SetOption(Route.RouteOption.ReplanToFindObstacleWhenPathPlanFails, false);
