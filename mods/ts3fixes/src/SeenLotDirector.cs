@@ -101,7 +101,7 @@ namespace Ts3Fixes
                 p.Player = IsPlayerSim(s);  // household rule (PlayerSims.cs): true on any doubt
                 p.Why = p.Player ? UnseenFallbackCore.kHousehold : SafeUfWhy(s);
                 p.HighLod = a.IsRunningLocalAutonomy;
-                if (SeenLotDirectorCore.Never(p.Player, p.Why, p.HighLod)) return false;
+                if (SeenLotDirectorCore.Never(p.Player, p.Why, p.HighLod)) { SldStamp(id, r, tick); return false; }
                 p.Exempt = UpiExempt(a, s, d) || SldNoMeta(a, s);
                 p.Plain = !p.Exempt && UpiPlain(s, d) && SldFits(s, d);
                 p.NeedsOk = p.Plain && UpiNeedsOk(s);
@@ -136,12 +136,8 @@ namespace Ts3Fixes
                 }
                 int k = SeenLotDirectorCore.CounterOf(v);
                 if (k >= 0) c[SeenLotDirectorCore.kSlot + k]++;
-                if (r == null)
-                {
-                    if (sSldSims.Count >= SeenLotDirectorCore.kMaxSims) sSldSims.Clear();
-                    sSldSims[id] = r = new SeenLotDirectorCore.SimRec();
-                }
-                r.LastTestTick = tick;
+                // a Sim waiting for the parked pool is asked again at its next request; any other answer stands for kRetestTicks
+                if (SeenLotDirectorCore.Stamps(v)) r = SldStamp(id, r, tick);
                 if (took == null) return false;
                 sSldLastDirectMin = now;
                 r.LastDirectMin = now;
@@ -158,6 +154,17 @@ namespace Ts3Fixes
             }
             catch (ResetException) { throw; }
             catch (Exception) { c[SeenLotDirectorCore.kSlot + SeenLotDirectorCore.kCErrors]++; return false; }
+        }
+
+        static SeenLotDirectorCore.SimRec SldStamp(ulong id, SeenLotDirectorCore.SimRec r, long tick)
+        {
+            if (r == null)
+            {
+                if (sSldSims.Count >= SeenLotDirectorCore.kMaxSims) sSldSims.Clear();
+                sSldSims[id] = r = new SeenLotDirectorCore.SimRec();
+            }
+            r.LastTestTick = tick;
+            return r;
         }
 
         // EA's own gates of a meta-autonomy search (Autonomy.CanRunAnyMetaAutonomy, CanRunFullMetaAutonomy)

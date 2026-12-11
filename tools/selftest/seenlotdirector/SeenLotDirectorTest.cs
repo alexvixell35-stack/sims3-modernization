@@ -133,6 +133,23 @@ static class SeenLotDirectorTest
         sr.LastTestTick = 1000;
         Check(!C.RetestDue(sr, 1039) && C.RetestDue(sr, 1040) && C.RetestDue(sr, 999), "a refused Sim is tested again after 40 ticks, or when the tick went back");
 
+        Check(!C.Stamps(C.kSimPrefer), "a Sim waiting for the parked pool is asked again at its next request");
+        foreach (int sv0 in new[] { C.kSimExempt, C.kSimPlain, C.kSimNeeds, C.kSimGap, C.kEndDirected, C.kEndWould, C.kEndNoWant, C.kEndTest, C.kEndPush }) Check(C.Stamps(sv0), "answer " + sv0 + " stands for the retest gap");
+        // a Sim that is not parked, asking every 2 ticks from tick 2 after each scan, is taken inside one scan period
+        {
+            bool taken = false;
+            C.SimRec wr = null;
+            for (long t = 1002; t < 1040 && !taken; t += 2)
+            {
+                if (!C.RetestDue(wr, t)) continue;
+                C.SimPoll wp = Ok(100f, t); wp.ParkPool = true; wp.OpenTick = 1000;
+                int wv = C.SimStep(wr, wp);
+                if (wv == C.kSimOk) taken = true;
+                else if (C.Stamps(wv)) { wr = new C.SimRec(); wr.LastTestTick = t; }
+            }
+            Check(taken, "the wait for the parked pool ends inside the scan period");
+        }
+
         // end
         Check(C.End(false, false, true, false) == C.kEndNoWant, "EA's score zero everywhere: no want");
         Check(C.End(true, false, true, false) == C.kEndTest, "EA's test failed");

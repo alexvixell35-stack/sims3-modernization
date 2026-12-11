@@ -132,6 +132,10 @@ namespace Ts3Fixes
             return kSimOk;
         }
 
+        // Does this answer hold for kRetestTicks? Not the wait for the parked pool: a Sim asks every 2 ticks and the scan
+        // comes every 40, so a stamped wait would meet the same window at every scan and never be taken.
+        public static bool Stamps(int verdict) { return verdict != kSimPrefer; }
+
         public const int kEndDirected = 10, kEndWould = 11, kEndNoWant = 12, kEndTest = 13, kEndPush = 14;
 
         // After the lots were asked. wanted = EA's HowMuchItWantsSimToCome was above zero for some open lot; tested = EA's

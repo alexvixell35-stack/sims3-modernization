@@ -158,6 +158,10 @@ from EA's tuning.
 - `MetaAutonomyManager.GetTotalSimsRequired` before the first `CalculateTotalDesiredNumSims` would throw: caught, the
   scan is skipped for that minute.
 - Bug found by the selftest while building: `long.MinValue` as "never tested" overflowed the tick difference.
+- Bug found in review: a Sim refused while waiting for the parked pool was stamped for 40 ticks, the scan period, so it
+  met the same wait at every scan and was never taken. A wait is no longer stamped (`SeenLotDirectorCore.Stamps`; the
+  selftest walks the asks of one scan period).
+- A seen or household-scope Sim that asks while a lot is open is stamped too, so its scope test runs once per 40 ticks.
 - Not covered offline: the game reads themselves (the selftest pins them by source text), and how the arrivals look.
 
 ## 8. Counters 9200-9229
@@ -173,8 +177,8 @@ target live. The block was taken by hand above every branch (docs/registry.md): 
 
 ## 9. Proof status and jobs
 
-Built from code, not yet run in game. Offline: `node tools/selftest/seenlotdirector/run.ts` (99 checks; 45 wiring, 5
-tuning-XML and 74 core hand mutants, all killed). No forced repro (`fix-repro-check` EXEMPT: needs the camera, the hour
+Built from code, not yet run in game. Offline: `node tools/selftest/seenlotdirector/run.ts` (110 checks; 46 wiring, 5
+tuning-XML and 76 core hand mutants, all killed). No forced repro (`fix-repro-check` EXEMPT: needs the camera, the hour
 and an under-target venue together).
 
 Held soaks, one package for all arms (`--on kUnseenParkIdle,kSeenLotDirector`, arms by `earlyfix`), Isla Paradiso and

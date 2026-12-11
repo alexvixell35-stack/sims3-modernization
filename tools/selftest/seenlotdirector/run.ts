@@ -39,9 +39,9 @@ const wiring = (s: Src): string | null => {
   if (!gate.includes('if (!act && !ShortcutOn("seenlotdirectormeasure")) { if (sSldOpen != 0 || sSldLots.Count != 0) SldClear(); return false; }')) return 'both switches off must clear and hand back';
   const order = ['bool act = ShortcutOn("seenlotdirector");', 'if (sSldOpen == 0 || a.IsRunningLocalAutonomy) return false;', 'SeenLotDirectorCore.GlobalOk(now, sSldLastDirectMin, Instantiator.kSeenLotDirectorGapMinutes)',
     'if (!SeenLotDirectorCore.RetestDue(r, tick)) return false;', 'p.Player = IsPlayerSim(s);', 'p.Why = p.Player ? UnseenFallbackCore.kHousehold : SafeUfWhy(s);',
-    'if (SeenLotDirectorCore.Never(p.Player, p.Why, p.HighLod)) return false;', 'p.Exempt = UpiExempt(a, s, d) || SldNoMeta(a, s);', 'p.Plain = !p.Exempt && UpiPlain(s, d) && SldFits(s, d);', 'p.NeedsOk = p.Plain && UpiNeedsOk(s);',
+    'if (SeenLotDirectorCore.Never(p.Player, p.Why, p.HighLod)) { SldStamp(id, r, tick); return false; }', 'p.Exempt = UpiExempt(a, s, d) || SldNoMeta(a, s);', 'p.Plain = !p.Exempt && UpiPlain(s, d) && SldFits(s, d);', 'p.NeedsOk = p.Plain && UpiNeedsOk(s);',
     'SeenLotDirectorCore.SimStep(r, p)', 'if (!SeenLotDirectorCore.Wants(lot.HowMuchItWantsSimToCome(s, hour))) continue;', 'InteractionInstance ii = SldVisit(lot, s);', 'if (ii == null) continue;',
-    'if (act) { pushed = s.InteractionQueue != null && s.InteractionQueue.Add(ii); if (!pushed) continue; }', 'SeenLotDirectorCore.LotTaken(lr, now);', 'SeenLotDirectorCore.End(wanted, tested, act, pushed)',
+    'if (act) { pushed = s.InteractionQueue != null && s.InteractionQueue.Add(ii); if (!pushed) continue; }', 'SeenLotDirectorCore.LotTaken(lr, now);', 'SeenLotDirectorCore.End(wanted, tested, act, pushed)', 'if (SeenLotDirectorCore.Stamps(v)) r = SldStamp(id, r, tick);',
     'if (took == null) return false;', 'if (v != SeenLotDirectorCore.kEndDirected) return false;', 'return true;'];
   let pos = -1;
   for (const o of order) { const i = gate.indexOf(o); if (i < 0 || i < pos) return 'SldGate order: ' + o; pos = i; }
@@ -87,9 +87,10 @@ const wireMutants: [string, keyof Src, string, string][] = [
   ['director after the park gate', 'hook', '                if (sSldArmed && SldGate(a)) return;\n', ''],
   ['household test dropped', 'glue', 'p.Player = IsPlayerSim(s);', 'p.Player = false;'],
   ['classifier error unseen', 'glue', ': SafeUfWhy(s);', ': 0;'],
-  ['never test dropped', 'glue', 'if (SeenLotDirectorCore.Never(p.Player, p.Why, p.HighLod)) return false;', ''],
+  ['never test dropped', 'glue', 'if (SeenLotDirectorCore.Never(p.Player, p.Why, p.HighLod)) { SldStamp(id, r, tick); return false; }', ''],
+  ['waiting Sims stamped', 'glue', 'if (SeenLotDirectorCore.Stamps(v)) r = SldStamp(id, r, tick);', 'r = SldStamp(id, r, tick);'],
   ['switches off keep state', 'glue', '{ if (sSldOpen != 0 || sSldLots.Count != 0) SldClear(); return false; }', 'return false;'],
-  ['error directs', 'glue', 'kCErrors]++; return false; }\n        }\n\n        // EA\'s own gates', 'kCErrors]++; return true; }\n        }\n\n        // EA\'s own gates'],
+  ['error directs', 'glue', 'kCErrors]++; return false; }\n        }\n\n        static SeenLotDirectorCore.SimRec SldStamp', 'kCErrors]++; return true; }\n        }\n\n        static SeenLotDirectorCore.SimRec SldStamp'],
   ['reset swallowed', 'glue', 'catch (ResetException) { throw; }', ''],
   ['EA score not asked', 'glue', 'if (!SeenLotDirectorCore.Wants(lot.HowMuchItWantsSimToCome(s, hour))) continue;', ''],
   ['EA test not asked', 'glue', 'if (!InteractionDefinitionUtilities.IsPass(iop.InteractionDefinition.Test(ref ip, ref cb))) return null;', ''],
@@ -170,6 +171,8 @@ const mutants: [string, string, string][] = [
   ['wait without parking', 'if (p.ParkPool && !p.Parked && ', 'if (!p.Parked && '],
   ['prefer window off by one', 'p.Tick - p.OpenTick < kPreferTicks) return kSimPrefer;', 'p.Tick - p.OpenTick <= kPreferTicks) return kSimPrefer;'],
   ['prefer window forever on a backward tick', 'if (p.ParkPool && !p.Parked && p.Tick >= p.OpenTick && ', 'if (p.ParkPool && !p.Parked && '],
+  ['a wait is stamped', 'return verdict != kSimPrefer; }', 'return true; }'],
+  ['nothing is stamped', 'return verdict != kSimPrefer; }', 'return false; }'],
   ['retest every ask', 'return r == null || tick < r.LastTestTick || tick - r.LastTestTick >= kRetestTicks;', 'return true;'],
   ['retest never after a backward tick', 'return r == null || tick < r.LastTestTick || tick', 'return r == null || tick'],
   ['retest off by one', 'tick - r.LastTestTick >= kRetestTicks;', 'tick - r.LastTestTick > kRetestTicks;'],
