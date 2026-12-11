@@ -60,14 +60,19 @@ namespace Ts3Fixes
             // called from ApplyTuned: the package tuning is set there. Default off: nothing is armed, no listener is added.
             if (sSldArmed || !(Instantiator.kSeenLotDirector || Instantiator.kSeenLotDirectorMeasure)) return;
             World.OnWorldQuitEventHandler += delegate { SldClear(); };
-            World.OnWorldLoadFinishedEventHandler += delegate
-            {
-                SldClear();
-                if (sSldArrive != null) EventTracker.RemoveListener(sSldArrive);
-                sSldArrive = EventTracker.AddListener(EventTypeId.kEventSimMovedToLot, OnSldArrive);
-            };
+            World.OnWorldLoadFinishedEventHandler += delegate { SldClear(); SldListen(); };
+            // review r3 M1: ApplyTuned can run from inside OnWorldLoadFinished itself (tuning not set at app startup); a
+            // delegate added while the event is being raised is not called in that raise, so the first world would get no
+            // listener and every directed visit would end as "no arrival". A world is loaded when the tracker exists.
+            if (EventTracker.Instance != null) SldListen();
             sSldArmed = true;
             AppliedLog().Add("seenlotdirector: armed in AutonomyManager.Add's hook (direct=" + Instantiator.kSeenLotDirector + ", measure=" + Instantiator.kSeenLotDirectorMeasure + ")");
+        }
+
+        static void SldListen()
+        {
+            if (sSldArrive != null && EventTracker.Instance != null) EventTracker.RemoveListener(sSldArrive);
+            sSldArrive = EventTracker.AddListener(EventTypeId.kEventSimMovedToLot, OnSldArrive);
         }
 
         static void SldClear()
@@ -106,7 +111,9 @@ namespace Ts3Fixes
                 p.Plain = !p.Exempt && UpiPlain(s, d) && SldFits(s, d);
                 p.NeedsOk = p.Plain && UpiNeedsOk(s);
                 p.ParkPool = sUpiArmed && ShortcutOn("unseenparkidle");
-                p.Parked = p.ParkPool && sUpi.ContainsKey(id);
+                UnseenParkIdleCore.Rec park = null;
+                if (p.ParkPool) sUpi.TryGetValue(id, out park);
+                p.Parked = SeenLotDirectorCore.Parked(park != null, park != null && UnseenParkIdleCore.Stale(park, tick), now, park != null ? park.UntilMin : 0f);
                 p.NowMin = now;
                 p.Tick = tick;
                 p.OpenTick = sSldOpenTick;
@@ -143,6 +150,15 @@ namespace Ts3Fixes
                 r.LastDirectMin = now;
                 if (v != SeenLotDirectorCore.kEndDirected) return false;  // measure only: counted, nothing queued
                 if (p.Parked) c[SeenLotDirectorCore.kSlot + SeenLotDirectorCore.kCDirectedParked]++;
+                if (park != null)
+                {
+                    // the park ends with the push (review r3 M3): booked as unseenparkidle books a wake for a pushed interaction
+                    // (held minutes for a live park), so a visit that dies at once does not go on being held to UntilMin
+                    int wake = p.Parked ? UnseenParkIdleCore.kWakeTimed : UnseenParkIdleCore.kWakeBusy;
+                    c[UnseenParkIdleCore.kSlot + UnseenParkIdleCore.kCWakeBusy]++;
+                    c[UnseenParkIdleCore.kSlot + UnseenParkIdleCore.kCHeldMinutes] += UnseenParkIdleCore.HeldMinutes(park, now, wake);
+                    sUpi.Remove(id);
+                }
                 if (sSldDirected.Count < SeenLotDirectorCore.kMaxDirected)
                 {
                     SeenLotDirectorCore.DirRec dr = new SeenLotDirectorCore.DirRec();
@@ -237,6 +253,23 @@ namespace Ts3Fixes
             return SeenLotDirectorCore.Current(lot.GetSimsCount(), coming, followers);
         }
 
+        // One directed visit at the scan: where its Sim is and whether the visit still runs or waits in its queue.
+        static int SldLook(SeenLotDirectorCore.DirRec d, float now)
+        {
+            if (SeenLotDirectorCore.DirStep(d, 0, now) != SeenLotDirectorCore.kDirWait) return SeenLotDirectorCore.DirLook(d, false, false, false, now);
+            SimDescription sd = SimDescription.Find(d.SimId);
+            Sim s = sd != null ? sd.CreatedSim : null;
+            if (s == null || s.HasBeenDestroyed) return SeenLotDirectorCore.DirLook(d, false, false, false, now);
+            bool onLot = s.LotCurrent != null && s.LotCurrent.LotId == d.LotId, has = false;
+            if (!onLot && s.InteractionQueue != null)
+                foreach (InteractionInstance ii in s.InteractionQueue.InteractionList)
+                {
+                    Lot t = ii != null && ii.InteractionDefinition is VisitCommunityLot.Definition ? ii.Target as Lot : null;
+                    if (t != null && t.LotId == d.LotId) { has = true; break; }
+                }
+            return SeenLotDirectorCore.DirLook(d, true, has, onLot, now);
+        }
+
         static void SldScan(int[] c, long tick)
         {
             sSldNextScan = tick + SeenLotDirectorCore.kScanTicks;
@@ -247,13 +280,18 @@ namespace Ts3Fixes
             int k0 = SeenLotDirectorCore.kSlot;
             c[k0 + SeenLotDirectorCore.kCScans]++;
             float now = SimClock.ElapsedTime(TimeUnit.Minutes), hour = SimClock.HoursPassedOfDay;
-            // directed visits that did not arrive: the lot is held
+            // directed visits under way: one that failed holds its lot; one that ended on the way or arrived unseen by the listener leaves
             for (int i = sSldDirected.Count - 1; i >= 0; i--)
             {
-                if (SeenLotDirectorCore.DirStep(sSldDirected[i], 0, now) != SeenLotDirectorCore.kDirFailed) continue;
-                SeenLotDirectorCore.LotRec fr;
-                if (sSldLots.TryGetValue(sSldDirected[i].LotId, out fr)) SeenLotDirectorCore.LotFailed(fr, now);
-                c[k0 + SeenLotDirectorCore.kCNoArrival]++;
+                int dv = SldLook(sSldDirected[i], now);
+                if (dv == SeenLotDirectorCore.kDirWait) continue;
+                if (dv == SeenLotDirectorCore.kDirFailed)
+                {
+                    SeenLotDirectorCore.LotRec fr;
+                    if (sSldLots.TryGetValue(sSldDirected[i].LotId, out fr)) SeenLotDirectorCore.LotFailed(fr, now);
+                    c[k0 + SeenLotDirectorCore.kCNoArrival]++;
+                }
+                else c[k0 + (dv == SeenLotDirectorCore.kDirArrived ? SeenLotDirectorCore.kCArrived : SeenLotDirectorCore.kCVisitEnded)]++;
                 sSldDirected.RemoveAt(i);
             }
             Lot cam = UfCameraLot();

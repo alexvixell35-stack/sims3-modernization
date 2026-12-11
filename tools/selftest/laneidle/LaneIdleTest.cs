@@ -95,13 +95,45 @@ static class LaneIdleTest
         Check(cx - 10f >= LaneIdleCore.kSpotClear, "the first full-ring candidate from 0.2 m off the end clears it");
     }
 
+    delegate bool HoldFn(bool nudgeOn, bool marked, float sinceFirstMin, float sinceStepMin);
+    static int HoldChecks(HoldFn f, bool say)
+    {
+        int bad = 0;
+        float lim = LaneIdleCore.kNoIdleMin;
+        if (!f(true, true, 0.5f, -1f)) { bad++; if (say) Console.WriteLine("FAIL: a fresh mark holds the clip"); }
+        if (!f(true, false, -1f, 0.5f)) { bad++; if (say) Console.WriteLine("FAIL: a step begun a moment ago holds the clip"); }
+        if (f(false, true, 0.5f, 0.5f)) { bad++; if (say) Console.WriteLine("FAIL: nudge off: no hold"); }
+        if (f(true, false, 0.5f, -1f)) { bad++; if (say) Console.WriteLine("FAIL: no mark, no step: no hold"); }
+        if (f(true, true, lim, -1f)) { bad++; if (say) Console.WriteLine("FAIL: a mark past the no-idle time does not hold"); }
+        if (f(true, false, -1f, lim)) { bad++; if (say) Console.WriteLine("FAIL: an old step does not hold"); }
+        if (f(true, true, -0.5f, -0.5f)) { bad++; if (say) Console.WriteLine("FAIL: clock gone back / never stepped: no hold"); }
+        if (f(true, true, float.NaN, float.NaN)) { bad++; if (say) Console.WriteLine("FAIL: unknown time: no hold"); }
+        return bad;
+    }
+
+    delegate int AtFn(int step, bool hasInteraction, bool targetIsSim);
+    static int AtObjectChecks(AtFn f, bool say)
+    {
+        int bad = 0;
+        if (f(LaneIdleCore.kStep, true, false) != LaneIdleCore.kAtObject) { bad++; if (say) Console.WriteLine("FAIL: a Sim using an object is not stepped"); }
+        if (f(LaneIdleCore.kStepNear, true, false) != LaneIdleCore.kAtObject) { bad++; if (say) Console.WriteLine("FAIL: a player's order at an object is not shifted"); }
+        if (f(LaneIdleCore.kStep, false, false) != LaneIdleCore.kStep) { bad++; if (say) Console.WriteLine("FAIL: no interaction: steps"); }
+        if (f(LaneIdleCore.kStep, true, true) != LaneIdleCore.kStep) { bad++; if (say) Console.WriteLine("FAIL: a Sim target: steps"); }
+        if (f(LaneIdleCore.kStepNear, true, true) != LaneIdleCore.kStepNear) { bad++; if (say) Console.WriteLine("FAIL: a Sim target, player's order: near step"); }
+        if (f(LaneIdleCore.kPrivacy, true, false) != LaneIdleCore.kPrivacy) { bad++; if (say) Console.WriteLine("FAIL: other answers pass unchanged"); }
+        if (f(LaneIdleCore.kStale, true, false) != LaneIdleCore.kStale) { bad++; if (say) Console.WriteLine("FAIL: a stale mark stays stale"); }
+        return bad;
+    }
+
     static void Main()
     {
         Check(DecideChecks(LaneIdleCore.Decide, true) == 0, "Decide");
         Check(SpotChecks(LaneIdleCore.SpotOk, true) == 0, "SpotOk");
         Check(WalkChecks(LaneIdleCore.WalkOk, true) == 0, "WalkOk");
         Rings();
-        Check(LaneIdleCore.kNames.Length == 10, "a name per Decide answer");
+        Check(LaneIdleCore.kNames.Length == 11, "a name per Decide answer");
+        Check(AtObjectChecks(LaneIdleCore.AtObject, true) == 0, "AtObject");
+        Check(HoldChecks(LaneIdleCore.HoldClip, true) == 0, "HoldClip");
 
         // hand mutants: each one guard dropped, loosened or reordered; every mutant must fail at least one check
         DecideFn[] md = {
@@ -128,7 +160,24 @@ static class LaneIdleTest
             (l, n) => LaneIdleCore.WalkOk(l * 0.9f, n),        // limit 10% loose
             (l, n) => LaneIdleCore.WalkOk(Math.Abs(l), n),     // no-length plans taken
         };
-        int caught = 0, total = md.Length + ms.Length + mw.Length;
+        AtFn[] ma = {
+            (st, h, t) => st,                                             // review r6 F5 undone: object interactions stepped
+            (st, h, t) => LaneIdleCore.AtObject(st, h, false),            // socials kept too
+            (st, h, t) => LaneIdleCore.AtObject(st, true, t),             // a Sim with no interaction kept
+            (st, h, t) => h && !t ? LaneIdleCore.kAtObject : st,          // other answers overwritten
+        };
+        HoldFn[] mh = {
+            (on, mk, fi, sp) => false,                                        // review r6 F4 undone
+            (on, mk, fi, sp) => LaneIdleCore.HoldClip(true, mk, fi, sp),      // held with the nudge off (nobody will step)
+            (on, mk, fi, sp) => LaneIdleCore.HoldClip(on, true, fi, sp),      // held without a mark
+            (on, mk, fi, sp) => LaneIdleCore.HoldClip(on, mk, 0f, sp),        // a mark holds for ever (slot-bound holder)
+            (on, mk, fi, sp) => LaneIdleCore.HoldClip(on, mk, fi, -1f),       // a step under way not seen
+            (on, mk, fi, sp) => LaneIdleCore.HoldClip(on, mk, fi, Math.Min(sp, 0.1f)),  // a step holds for ever
+            (on, mk, fi, sp) => LaneIdleCore.HoldClip(on, mk, Math.Abs(fi), Math.Abs(sp)),  // clock gone back / never = fresh
+        };
+        int caught = 0, total = md.Length + ms.Length + mw.Length + ma.Length + mh.Length;
+        for (int i = 0; i < mh.Length; i++) if (HoldChecks(mh[i], false) > 0) caught++; else Console.WriteLine("FAIL: hold mutant " + i + " not caught");
+        for (int i = 0; i < ma.Length; i++) if (AtObjectChecks(ma[i], false) > 0) caught++; else Console.WriteLine("FAIL: at-object mutant " + i + " not caught");
         for (int i = 0; i < md.Length; i++) if (DecideChecks(md[i], false) > 0) caught++; else Console.WriteLine("FAIL: decide mutant " + i + " not caught");
         for (int i = 0; i < ms.Length; i++) if (SpotChecks(ms[i], false) > 0) caught++; else Console.WriteLine("FAIL: spot mutant " + i + " not caught");
         for (int i = 0; i < mw.Length; i++) if (WalkChecks(mw[i], false) > 0) caught++; else Console.WriteLine("FAIL: walk mutant " + i + " not caught");

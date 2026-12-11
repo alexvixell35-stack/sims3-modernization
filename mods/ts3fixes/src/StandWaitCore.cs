@@ -82,6 +82,15 @@ namespace Ts3Fixes
             return true;
         }
 
+        // One plan of ours per wait cycle (review r6 F3). EA's handler replans in every cycle; standwaitfix's pass plan,
+        // standwaitdead's probe and clip, the lane clip's plan from its spot and clipwait's people-free plan each note the
+        // cycle they planned in (plannedCycle, 0 = never) and each one skips, to the next cycle, when another already did.
+        public static bool MayPlan(int plannedCycle, int cycle) { return cycle <= 0 || plannedCycle != cycle; }
+
+        // clipwait's people-free plan in the obstacle wait: not in a cycle another rule planned in, and not while the
+        // cycles in a row at a privacy lock run (lockRun: standwaitlocked judged the wait; no Sim-free plan opens it).
+        public static bool ClipWaitMayPlan(int plannedCycle, int cycle, int lockRun) { return lockRun <= 0 && MayPlan(plannedCycle, cycle); }
+
         public static void PassFailed(int blockedCycle, ref int nextPass, int passEvery)
         {
             nextPass = blockedCycle + (passEvery < 1 ? 1 : passEvery);

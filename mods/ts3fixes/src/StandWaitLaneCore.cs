@@ -45,10 +45,15 @@ namespace Ts3Fixes
 
         public const float kClipMinMove = 0.3f;    // a spot this close to where the waiter stands is no clip through anything
 
-        public const int kClipOk = 0, kClipLock = 1, kClipPrivacy = 2, kClipToHolder = 3, kClipFar = 4, kClipSide = 5, kClipNoSpot = 6, kClipNoWay = 7;
+        public const int kClipOk = 0, kClipLock = 1, kClipPrivacy = 2, kClipToHolder = 3, kClipFar = 4, kClipSide = 5, kClipNoSpot = 6, kClipNoWay = 7, kClipNudge = 8;
         public static readonly string[] kClipNames = { "clipped", "door locked to it by the player", "privacy situation beyond",
             "its walk is to a lane holder", "too far from the door", "goal not beyond the door", "no free spot beyond",
-            "no way on from the spot" };
+            "no way on from the spot", "a holder is about to step off (laneidlenudge)" };
+
+        // A spot whose plan failed is not planned from in every cycle to the end of the wait (review r6 F6): after this
+        // many failed plans from a spot the clip is over for this wait.
+        public const int kClipMaxPlans = 2;
+        public static bool PlanLeft(int failedPlans) { return failedPlans < kClipMaxPlans; }
 
         public static bool ClipDue(int laneRun, bool clipped)
         {

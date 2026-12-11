@@ -46,7 +46,8 @@ const wiring = (s: Src): string | null => {
   let pos = -1;
   for (const o of order) { const i = gate.indexOf(o); if (i < 0 || i < pos) return 'SldGate order: ' + o; pos = i; }
   if (!gate.includes('!sSldLots.TryGetValue(lot.LotId, out lr) || !lr.Open) continue;')) return 'only an open lot may take a Sim';
-  if (!gate.includes('p.ParkPool = sUpiArmed && ShortcutOn("unseenparkidle");') || !gate.includes('p.Parked = p.ParkPool && sUpi.ContainsKey(id);')) return 'the parked pool must be read from unseenparkidle';
+  if (!gate.includes('p.ParkPool = sUpiArmed && ShortcutOn("unseenparkidle");') || !gate.includes('if (p.ParkPool) sUpi.TryGetValue(id, out park);') || !gate.includes('p.Parked = SeenLotDirectorCore.Parked(park != null, park != null && UnseenParkIdleCore.Stale(park, tick), now,')
+    || gate.indexOf('sUpi.Remove(id);') < gate.indexOf('if (v != SeenLotDirectorCore.kEndDirected) return false;')) return 'the parked pool must be read from unseenparkidle';
   if (!gate.includes('catch (ResetException) { throw; }')) return 'a reset must pass through';
   if (!/catch \(Exception\) \{ c\[[^\]]+kCErrors\]\+\+; return false; \}/.test(gate)) return 'an error must hand the request back';
   if ((code.match(/InteractionQueue\.Add\(/g) || []).length !== 1) return 'exactly one queue write: the asking Sim\'s own';
@@ -115,7 +116,9 @@ const wireMutants: [string, keyof Src, string, string][] = [
   ['lone carer directed', 'glue', 'return !small || other;', 'return true;'],
   ['plain test dropped', 'glue', 'p.Plain = !p.Exempt && UpiPlain(s, d) && SldFits(s, d);', 'p.Plain = !p.Exempt && SldFits(s, d);'],
   ['needs skipped', 'glue', 'p.NeedsOk = p.Plain && UpiNeedsOk(s);', 'p.NeedsOk = p.Plain;'],
-  ['parked pool ignored', 'glue', 'p.Parked = p.ParkPool && sUpi.ContainsKey(id);', 'p.Parked = p.ParkPool;'],
+  ['parked pool ignored', 'glue', 'if (p.ParkPool) sUpi.TryGetValue(id, out park);', ''],
+  ['stale park record counts as parked (r3 M3)', 'glue', 'park != null && UnseenParkIdleCore.Stale(park, tick), now,', 'false, now,'],
+  ['park record kept after a directed push (r3 M3)', 'glue', '                    sUpi.Remove(id);\n                }\n                if (sSldDirected.Count', '                }\n                if (sSldDirected.Count'],
   ['unseen lots scanned as seen', 'glue', 'bool seen = UfLotSeen(lot);', 'bool seen = true;'],
   ['target without the population scale', 'glue', 'Autonomy.GetDesiredNumSimsForMetaObject(lot, t, hour, true);  //', 't.DesiredNumSims(lot, hour, true);  //'],
   ['coming Sims not counted', 'glue', 'SeenLotDirectorCore.Current(lot.GetSimsCount(), coming, followers)', 'SeenLotDirectorCore.Current(lot.GetSimsCount(), 0, 0)'],

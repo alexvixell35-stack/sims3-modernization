@@ -200,12 +200,14 @@ namespace Ts3Fixes
             try { bedSlots = bed.GetRoutingSlots(); }
             catch (ResetException) { throw; }
             catch (Exception e) { RlError(e); return; }
-            Vector3 end = sRlEnds[PrxNearEnd(sRlEnds, p.x, p.y, p.z, ReadWalkCore.kLaneEnd)];
+            // review r6 F11: sRlEnds is shared; the walk below yields and another parent's RlTry may refill it. Own copy from here on.
+            List<Vector3> ends = new List<Vector3>(sRlEnds);
+            Vector3 end = ends[PrxNearEnd(ends, p.x, p.y, p.z, ReadWalkCore.kLaneEnd)];
             int plans = 0;
             for (int i = 0; i < PetRelaxCore.kCandidates && plans < kPrxMaxPlans; i++)
             {
                 float x, z;
-                if (!PetRelaxCore.Candidate(i, p.x, p.z, end.x, end.z, out x, out z) || PrxNearEnd(sRlEnds, x, p.y, z, ReadWalkCore.kLaneSpot) >= 0) continue;
+                if (!PetRelaxCore.Candidate(i, p.x, p.z, end.x, end.z, out x, out z) || PrxNearEnd(ends, x, p.y, z, ReadWalkCore.kLaneSpot) >= 0) continue;
                 Vector3 spot = new Vector3(x, p.y, z);
                 if (RlOnBedSlot(bed, bedSlots, spot)) continue;  // EA's own rule: not on the bed's routing slots
                 Route r = me.CreateRoute();
@@ -216,7 +218,7 @@ namespace Ts3Fixes
                 if (!r.PlanToPoint(spot).Succeeded()) continue;
                 bool ok = me.DoRoute(r);  // no catch round the walk: a reset must unwind the Sim's stack
                 Vector3 now = me.Position;
-                if (!ok || PrxNearEnd(sRlEnds, now.x, now.y, now.z, ReadWalkCore.kLaneEnd) >= 0) break;  // stopped on the way: the game's wait as it was
+                if (!ok || PrxNearEnd(ends, now.x, now.y, now.z, ReadWalkCore.kLaneEnd) >= 0) break;  // stopped on the way: the game's wait as it was
                 c[kRlStepped]++;
                 RwLine("readlane stepped off: " + who + ", now at " + V(now));
                 return;

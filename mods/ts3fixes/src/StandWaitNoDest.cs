@@ -22,6 +22,7 @@ namespace Ts3Fixes
     // end keeps it too (standwaitfix makes no pass then). Nothing is teleported, no route is changed. Needs standwaitfix
     // (default on): the passes are its plans.
     // Scope: standwaitnodest for NPCs, standwaitnodesthh for household and selected Sims (standwaitfixhh makes their passes).
+    // Default: standwaitnodest on since the v0.3.4 RC (Instantiator.kStandWaitNoDest), standwaitnodesthh off.
     // Off = compare mode (would). Counters 6220-6224. Check: StandWaitNoDestCheck. No swap (StandWait.cs's cycle hook).
     public static partial class Fixes
     {

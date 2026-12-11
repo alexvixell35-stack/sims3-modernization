@@ -17,7 +17,7 @@ namespace Ts3Fixes
             kCDirected = 6, kCDirectedParked = 7, kCArrived = 8, kCArrivedSeen = 9, kCNoArrival = 10, kCWould = 11,
             kCRefExempt = 12, kCRefPlain = 13, kCRefNeeds = 14, kCRefSimGap = 15, kCRefNoWant = 16, kCRefTest = 17,
             kCRefPrefer = 18, kCRefPush = 19, kCLotGap = 20, kCLotHeld = 21, kCLeak = 22, kCErrors = 23,
-            kCVenueArrivals = 24, kCCamUnder = 25, kCLotDwell = 26;  // 27-29 spare
+            kCVenueArrivals = 24, kCCamUnder = 25, kCLotDwell = 26, kCVisitEnded = 27;  // 28-29 spare
 
         public const long kScanTicks = 40;      // lots are looked at about once a sim-minute (37.5 ticks)
         public const int kDwellScans = 2;       // a lot must be seen at this many scans in a row (a camera pan opens nothing)
@@ -149,6 +149,11 @@ namespace Ts3Fixes
         }
 
         // EA's score is the test: zero or less (or not a number) = this lot does not want this Sim now.
+        // "Parked" for the director (review r3 M3) is held now, not "has a record": the record is live (asked within the
+        // poll gap, UnseenParkIdleCore.Stale) and its time is not up. A Sim back from hours of a pushed interaction still
+        // carries its old record until unseenparkidle's next ask drops it; it gets no parked priority and no parked count.
+        public static bool Parked(bool hasRec, bool stale, float nowMin, float untilMin) { return hasRec && !stale && nowMin < untilMin; }
+
         public static bool Wants(float score) { return !float.IsNaN(score) && score > 0f; }
 
         public static int CounterOf(int verdict)
@@ -197,6 +202,23 @@ namespace Ts3Fixes
             bool late = nowMin < d.Min || nowMin - d.Min > kArriveMaxMin;
             if (arrivedLot != 0 && arrivedLot == d.LotId && !late) return kDirArrived;
             return late ? kDirFailed : kDirWait;
+        }
+
+        // The scan looks at the directed Sim itself (review r3 M2): a visit that ended is seen now, not at kArriveMaxMin.
+        // found: the Sim is in the world; hasVisit: its visit to that lot runs or is queued; onLot: it stands on the lot.
+        // On the lot = arrived (the listener's answer, should it have missed the move). No visit and not on the lot: the
+        // visit ended; within kEarlyEndMin of the push it never got going (carpool, route, the lot) = failed, the lot is
+        // held; later it was ended on the way for a reason that is not the lot's = dropped, no hold. A Sim gone: dropped.
+        public const int kDirDropped = 3;
+        public const float kEarlyEndMin = 5f;
+        public static int DirLook(DirRec d, bool found, bool hasVisit, bool onLot, float nowMin)
+        {
+            int v = DirStep(d, 0, nowMin);
+            if (v != kDirWait) return v;
+            if (!found) return kDirDropped;
+            if (onLot) return kDirArrived;
+            if (hasVisit) return kDirWait;
+            return nowMin - d.Min <= kEarlyEndMin ? kDirFailed : kDirDropped;
         }
 
         // Whole Sims EA wants on the lot, for the camera-lot sample counter.

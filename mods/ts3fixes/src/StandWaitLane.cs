@@ -288,10 +288,19 @@ namespace Ts3Fixes
         // handler's exit with "follow the path".
         static bool SwnClip(SwfState st, object action, Sim sim, Route path, int[] c)
         {
-            if (!StandWaitLaneCore.ClipDue(st.LaneRun, st.LaneClipCycle > 0) || st.LaneDoorId == 0) return false;
+            if (!StandWaitLaneCore.ClipDue(st.LaneRun, st.LaneClipCycle > 0) || st.LaneDoorId == 0 || !StandWaitLaneCore.PlanLeft(st.LaneClipPlanFails)) return false;
             GameObject door = GameObject.GetObject(new ObjectGuid(st.LaneDoorId)) as GameObject;
             Vector3 near, far;
             if (door == null || door.HasBeenDestroyed || !SwnIsDoor(door) || !SwnLaneOf(door, sim.Position, out near, out far)) return false;
+            st.LaneSocial = false;  // review r6 F8: only this cycle's standwaitlanesocial answer makes the clip a social one (6048)
+            // review r6 F4: laneidlenudge first. A holder with a fresh mark of this waiter steps off at its next idle (or just
+            // began to): the clip waits for that (bounded by LaneIdleCore.kNoIdleMin per mark and per step).
+            if (LinHoldsClip(sim))
+            {
+                if (st.LaneClipWhy < 0) c[kSwnClipRefused]++;
+                st.LaneClipWhy = StandWaitLaneCore.kClipNudge;
+                return false;
+            }
             Vector3 goal = path.GetApproximateOriginalDestination();
             bool hasGoal = goal != Vector3.Invalid && goal != Vector3.Origin;
             CommonDoor cd = door as CommonDoor;
@@ -320,6 +329,7 @@ namespace Ts3Fixes
                 st.LaneClipWhy = why;
                 return false;
             }
+            bool refusedBefore = st.LaneClipWhy >= 0;  // kSwnClipRefused is per wait: a failed plan after a refusal is not a second one
             st.LaneClipWhy = -1;
             bool on = ShortcutOn("standwaitlaneclip") && st.LaneOn && (!IsPlayerSim(sim) || ShortcutOn("standwaitlanecliphh"));
             if (!on)
@@ -329,10 +339,13 @@ namespace Ts3Fixes
             }
             // plan from the spot first (socialdoor1211: Christopher clipped into the bathroom, then the sink's way was held by
             // the same holder and he waited there): only a spot the walk goes on from is a clip; else EA's wait stays
+            if (!StandWaitCore.MayPlan(st.PlannedCycle, st.Cycles)) return false;  // one plan per cycle: the clip is due again next cycle
+            st.PlannedCycle = st.Cycles;
             if (!path.PlanFromPoint(spot).Succeeded())
             {
                 c[kSwnClipPlanFailed]++;
-                if (st.LaneClipWhy < 0) c[kSwnClipRefused]++;
+                st.LaneClipPlanFails++;
+                if (!refusedBefore && st.LaneClipPlanFails == 1) c[kSwnClipRefused]++;
                 st.LaneClipWhy = StandWaitLaneCore.kClipNoWay;
                 return false;
             }
