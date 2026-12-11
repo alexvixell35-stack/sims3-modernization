@@ -1,0 +1,18 @@
+# laneidlenudge (docs/686 §7f) coverage inventory: EA wait loops that idle in place by calling LoopIdle inside the loop.
+# Each match is a safe point where laneidlenudge's step runs (LoopIdleHook): a Sim standing there on a door lane end
+# steps off it when a portal-locked plan names it. Waits that only Sleep (no LoopIdle) are not covered: list them as leads.
+# Run: ast-grep scan --no-ignore vcs --no-ignore parent -r tools/static/idle-wait-loop.astgrep.yml game-copy/decompiled
+# (2026-12-11: 32 loops in 25 files, e.g. Bed_ReadToSleep, Conversation.BeginJoin, SimQueue, GoHereWith, Seesaw, bars, stylists)
+id: idle-wait-loop
+language: csharp
+severity: info
+message: an idle-in-place wait loop (laneidlenudge safe point)
+rule:
+  kind: invocation_expression
+  pattern: $A.LoopIdle()
+  inside:
+    any:
+      - kind: while_statement
+      - kind: do_statement
+      - kind: for_statement
+    stopBy: end

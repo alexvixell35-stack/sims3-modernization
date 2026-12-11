@@ -1,0 +1,140 @@
+// Usage: node tools/selftest/laneidle/run.ts  (compiles this with LaneIdleCore.cs)
+// Offline self-check of the docs/686 §7f laneidlenudge rules: who steps at its idle, where to (rings, lane-end clearance,
+// room, Sims, cribs), how far it may walk, and hand mutants of each rule, each of which must fail a check. Exit 1 on failure.
+using System;
+using Ts3Fixes;
+
+static class LaneIdleTest
+{
+    static int sFails;
+    static void Check(bool ok, string what) { if (!ok) { sFails++; Console.WriteLine("FAIL: " + what); } }
+
+    delegate int DecideFn(float age, bool onEnd, bool routing, bool privacy, bool hh, bool hhOn, bool synced, bool syncFailer, bool standing, float since, bool order);
+    delegate bool SpotFn(bool sameRoom, float nearestEnd, bool simNear, bool crib, bool routable);
+    delegate bool WalkFn(float length, bool near);
+
+    const int S = LaneIdleCore.kStep;
+
+    // returns the number of failed checks (quiet = no output)
+    static int DecideChecks(DecideFn d, bool loud)
+    {
+        int f = 0;
+        Action<bool, string> ck = (ok, w) => { if (!ok) { f++; if (loud) Console.WriteLine("FAIL: " + w); } };
+        // bug cases: the story parent, a social's waiting partner whose partner is the blocked Sim, a waiting joiner
+        ck(d(0.2f, true, false, false, false, false, false, false, true, -1f, false) == S, "an NPC idling on the lane end a failed plan named steps");
+        ck(d(1f, true, false, false, false, false, true, true, true, -1f, false) == S, "a social partner synced to the blocked Sim steps (its partner comes to it)");
+        ck(d(2.9f, true, false, false, true, true, false, false, true, 6f, false) == S, "a household Sim with laneidlenudgehh, last step long ago, steps");
+        ck(d(0.2f, true, false, false, false, false, false, false, true, -1f, true) == LaneIdleCore.kStepNear, "a player's order: only the short step");
+        // controls
+        ck(d(3.5f, true, false, false, false, false, false, false, true, -1f, false) == LaneIdleCore.kStale, "an old mark is dropped");
+        ck(d(-1f, true, false, false, false, false, false, false, true, -1f, false) == LaneIdleCore.kStale, "a mark from the future (clock reset) is dropped");
+        ck(d(0.2f, false, false, false, false, false, false, false, true, -1f, false) == LaneIdleCore.kOffEnd, "a Sim already off the lane end stays");
+        ck(d(0.2f, true, true, false, false, false, false, false, true, -1f, false) == LaneIdleCore.kRouting, "a walking Sim is left to its walk");
+        ck(d(0.2f, true, false, true, false, true, false, false, true, -1f, false) == LaneIdleCore.kPrivacy, "the Sim of a privacy situation is never moved");
+        ck(d(0.2f, true, false, true, false, true, false, false, true, -1f, true) == LaneIdleCore.kPrivacy, "privacy before the player's order");
+        ck(d(0.2f, true, false, false, true, false, false, false, true, -1f, false) == LaneIdleCore.kExempt, "household without laneidlenudgehh: exempt");
+        ck(d(0.2f, true, false, false, true, false, false, false, true, -1f, true) == LaneIdleCore.kExempt, "household player's order without hh: exempt");
+        ck(d(0.2f, true, false, false, false, false, true, false, true, -1f, false) == LaneIdleCore.kSynced, "synced to another Sim (a jig placement): stays");
+        ck(d(0.2f, true, false, false, false, false, false, false, false, -1f, false) == LaneIdleCore.kPosture, "not standing: stays");
+        ck(d(0.2f, true, false, false, false, false, false, false, true, 4.9f, false) == LaneIdleCore.kCooldown, "stepped a moment ago: stays");
+        ck(d(0.2f, true, false, false, false, false, false, false, true, 0f, false) == LaneIdleCore.kCooldown, "stepped this minute: stays");
+        return f;
+    }
+
+    static int SpotChecks(SpotFn s, bool loud)
+    {
+        int f = 0;
+        Action<bool, string> ck = (ok, w) => { if (!ok) { f++; if (loud) Console.WriteLine("FAIL: " + w); } };
+        ck(s(true, 0.8f, false, false, true), "a free spot of the room, clear of the lane ends");
+        ck(!s(false, 0.8f, false, false, true), "another room (through the door) is never taken");
+        ck(!s(true, 0.7f, false, false, true), "a spot too near a lane end is not taken");
+        ck(!s(true, 0.8f, true, false, true), "never onto a Sim");
+        ck(!s(true, 0.8f, false, true, true), "never into a crib");
+        ck(!s(true, 0.8f, false, false, false), "an unroutable spot is not taken");
+        return f;
+    }
+
+    static int WalkChecks(WalkFn w, bool loud)
+    {
+        int f = 0;
+        Action<bool, string> ck = (ok, x) => { if (!ok) { f++; if (loud) Console.WriteLine("FAIL: " + x); } };
+        ck(w(0.95f, false), "a 0.95 m walk is short");
+        ck(w(1.0f, false), "1 m is the limit");
+        ck(!w(1.05f, false), "a detour past 1 m is not taken");
+        ck(w(0.45f, true), "a player's order: 0.45 m");
+        ck(!w(0.5f, true), "a player's order: 0.5 m is not under 0.5 m");
+        ck(!w(-1f, false), "no length: not taken");
+        return f;
+    }
+
+    static void Rings()
+    {
+        for (int k = 0; k < 2; k++)
+        {
+            bool near = k == 1;
+            float max = 0f;
+            for (int i = 0; i < LaneIdleCore.Count(near); i++)
+            {
+                float x, z;
+                Check(LaneIdleCore.Candidate(i, near, 10f, 10f, 10.3f, 10f, out x, out z), "candidate " + i + " exists");
+                float d = (float)Math.Sqrt((x - 10f) * (x - 10f) + (z - 10f) * (z - 10f));
+                max = Math.Max(max, d);
+                Check(d > 0.3f, "every candidate moves the Sim");
+            }
+            Check(near ? max < 0.5f : max <= 1.0f, (near ? "a player's order: every candidate under 0.5 m" : "every candidate within 1 m"));
+            float fx, fz;
+            LaneIdleCore.Candidate(0, near, 10f, 10f, 10.3f, 10f, out fx, out fz);
+            Check(fx < 10f && Math.Abs(fz - 10f) < 0.001f, "the first candidate leads away from the lane end");
+            Check(!LaneIdleCore.Candidate(LaneIdleCore.Count(near), near, 0f, 0f, 1f, 0f, out fx, out fz), "no candidate past the count");
+        }
+        float ax, az;
+        Check(LaneIdleCore.Candidate(0, false, 5f, 5f, 5f, 5f, out ax, out az) && Math.Abs(ax - 5.6f) < 0.001f, "standing on the end itself: any direction");
+        // a Sim 0.2 m off the end, first ring away from it: clears the end by kSpotClear
+        float cx, cz;
+        LaneIdleCore.Candidate(0, false, 10.2f, 10f, 10f, 10f, out cx, out cz);
+        Check(cx - 10f >= LaneIdleCore.kSpotClear, "the first full-ring candidate from 0.2 m off the end clears it");
+    }
+
+    static void Main()
+    {
+        Check(DecideChecks(LaneIdleCore.Decide, true) == 0, "Decide");
+        Check(SpotChecks(LaneIdleCore.SpotOk, true) == 0, "SpotOk");
+        Check(WalkChecks(LaneIdleCore.WalkOk, true) == 0, "WalkOk");
+        Rings();
+        Check(LaneIdleCore.kNames.Length == 10, "a name per Decide answer");
+
+        // hand mutants: each one guard dropped, loosened or reordered; every mutant must fail at least one check
+        DecideFn[] md = {
+            (a, e, r, p, h, o, sy, sf, st, si, or) => LaneIdleCore.Decide(0f, e, r, p, h, o, sy, sf, st, si, or),          // no freshness
+            (a, e, r, p, h, o, sy, sf, st, si, or) => LaneIdleCore.Decide(a, true, r, p, h, o, sy, sf, st, si, or),         // no on-end recheck
+            (a, e, r, p, h, o, sy, sf, st, si, or) => LaneIdleCore.Decide(a, e, false, p, h, o, sy, sf, st, si, or),        // walking Sims moved
+            (a, e, r, p, h, o, sy, sf, st, si, or) => LaneIdleCore.Decide(a, e, r, false, h, o, sy, sf, st, si, or),        // privacy ignored
+            (a, e, r, p, h, o, sy, sf, st, si, or) => LaneIdleCore.Decide(a, e, r, p, false, o, sy, sf, st, si, or),       // household gate dropped
+            (a, e, r, p, h, o, sy, sf, st, si, or) => LaneIdleCore.Decide(a, e, r, p, h, o, false, sf, st, si, or),        // sync ignored
+            (a, e, r, p, h, o, sy, sf, st, si, or) => LaneIdleCore.Decide(a, e, r, p, h, o, sy, false, st, si, or),        // sync partner never the failer
+            (a, e, r, p, h, o, sy, sf, st, si, or) => LaneIdleCore.Decide(a, e, r, p, h, o, sy, sf, true, si, or),         // posture ignored
+            (a, e, r, p, h, o, sy, sf, st, si, or) => LaneIdleCore.Decide(a, e, r, p, h, o, sy, sf, st, -1f, or),          // no cooldown
+            (a, e, r, p, h, o, sy, sf, st, si, or) => LaneIdleCore.Decide(a, e, r, p, h, o, sy, sf, st, si, false),        // player's order gets the full step
+        };
+        SpotFn[] ms = {
+            (rm, ne, sn, cr, ro) => LaneIdleCore.SpotOk(true, ne, sn, cr, ro),
+            (rm, ne, sn, cr, ro) => LaneIdleCore.SpotOk(rm, ne + 0.1f, sn, cr, ro),
+            (rm, ne, sn, cr, ro) => LaneIdleCore.SpotOk(rm, ne, false, cr, ro),
+            (rm, ne, sn, cr, ro) => LaneIdleCore.SpotOk(rm, ne, sn, false, ro),
+            (rm, ne, sn, cr, ro) => LaneIdleCore.SpotOk(rm, ne, sn, cr, true),
+        };
+        WalkFn[] mw = {
+            (l, n) => LaneIdleCore.WalkOk(l, false),           // a player's order walks the full metre
+            (l, n) => LaneIdleCore.WalkOk(l * 0.9f, n),        // limit 10% loose
+            (l, n) => LaneIdleCore.WalkOk(Math.Abs(l), n),     // no-length plans taken
+        };
+        int caught = 0, total = md.Length + ms.Length + mw.Length;
+        for (int i = 0; i < md.Length; i++) if (DecideChecks(md[i], false) > 0) caught++; else Console.WriteLine("FAIL: decide mutant " + i + " not caught");
+        for (int i = 0; i < ms.Length; i++) if (SpotChecks(ms[i], false) > 0) caught++; else Console.WriteLine("FAIL: spot mutant " + i + " not caught");
+        for (int i = 0; i < mw.Length; i++) if (WalkChecks(mw[i], false) > 0) caught++; else Console.WriteLine("FAIL: walk mutant " + i + " not caught");
+        Check(caught == total, "all " + total + " hand mutants caught");
+        Console.WriteLine("laneidle: " + caught + " of " + total + " hand mutants caught");
+        Console.WriteLine(sFails == 0 ? "laneidle selftest: PASS" : "laneidle selftest: FAIL (" + sFails + ")");
+        if (sFails > 0) Environment.Exit(1);
+    }
+}

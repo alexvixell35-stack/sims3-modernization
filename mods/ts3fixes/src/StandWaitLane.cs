@@ -380,7 +380,8 @@ namespace Ts3Fixes
                 st.LaneSocialWhy = whyS;
                 return whyS;
             }
-            if (!(ShortcutOn("standwaitlanesocial") && (!IsPlayerSim(sim) || ShortcutOn("standwaitlanesocialhh"))))
+            // needs standwaitlaneclip and standwaitlane (plain switch cases for the proven-fixes parser; the base gates are here and in SwnClip)
+            if (!(ShortcutOn("standwaitlanesocial") && ShortcutOn("standwaitlaneclip") && st.LaneOn && (!IsPlayerSim(sim) || ShortcutOn("standwaitlanesocialhh"))))
             {
                 if (st.LaneSocialWould == 0) { st.LaneSocialWould = st.Blocked; c[kSwnSocWould]++; }
                 return why;
