@@ -118,3 +118,7 @@ in game; rerun `vhomefadewalk-force`.
   to the active home lot (`Repairman.MakeServiceRequest`); the helper calls the situation's `Exit()` (what the failure callbacks
   call) the first sim-minute he stands on the lot in `Fixing` / `HangAroundBeforeLeaving`. Off: BROKEN (gone, would +1); on:
   FIXED (walking, moved >= 3 m, walked +1), then EA's deferred fade (8718 +1).
+- 2026-12-11 run sfwforce1211b (VOID): the repairman wait was checked at once (repro.ts checks `mustMatch` before `until`,
+  and `until` has no `matches`), and vhomefadewalk's on arm really walked (32 m, 8500=1) but was gone at the state read 10 s
+  later. Both helpers now return a `poll` dictionary for the waits and keep the farthest distance moved (sampled every 0.25
+  sim-minute) for the verdicts.
