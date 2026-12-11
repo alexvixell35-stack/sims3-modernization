@@ -81,6 +81,15 @@ static class ReachAssistTest
         Check(ReachAssistCore.SnapOk(true, 1f, 0f, 1.5f, false, HhSharedCore.SnapEnd(true, true, true, 1f, 0f, 1.5f, false, false, false, false) != HhSharedCore.kEndOk, false),
             "same room: the snap stays");
 
+        // no walk ends on a Sim (review 1211 r2-clip #4). Hand mutants: RepairOk "return planOk" fails the second; EndOnSim
+        // without kRepair (the old code tested only the clip plan) fails the fourth.
+        Check(ReachAssistCore.RepairOk(true, false), "a repaired goal nobody stands on");
+        Check(!ReachAssistCore.RepairOk(true, true), "a Sim on the repaired goal at plan time: not walked");
+        Check(!ReachAssistCore.RepairOk(false, false), "no repaired plan");
+        Check(ReachAssistCore.EndOnSim(ReachAssistCore.kRepair, true), "the repair walk ended on a Sim");
+        Check(ReachAssistCore.EndOnSim(ReachAssistCore.kClip, true) && ReachAssistCore.EndOnSim(ReachAssistCore.kNear, true), "so did the clip or near walk");
+        Check(!ReachAssistCore.EndOnSim(ReachAssistCore.kClip, false) && !ReachAssistCore.EndOnSim(ReachAssistCore.kGrace, true), "nobody there; the grace walk has the game's own test");
+
         // scope (the household switch needs the base switch)
         Check(ReachAssistCore.Scope(true, false, true, false) == HhSharedCore.kGo, "NPC with the base switch");
         Check(ReachAssistCore.Scope(true, true, true, true) == HhSharedCore.kGo, "household with both");

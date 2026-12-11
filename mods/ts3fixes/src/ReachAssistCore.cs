@@ -102,6 +102,12 @@ namespace Ts3Fixes
         }
 
         // The faded snap: same lot and level, within the snap limit (flat), no wall between, not into a locked room, no Sim there.
+        // No walk of ours may end on a Sim. The repaired goal is refused at plan time when a Sim stands on it; a repair,
+        // clip or near walk that ends on a Sim (one that came during the walk) is not an arrival.
+        public static bool RepairOk(bool planOk, bool simAtEnd) { return planOk && !simAtEnd; }
+
+        public static bool EndOnSim(int step, bool simAtEnd) { return simAtEnd && (step == kRepair || step == kClip || step == kNear); }
+
         public static bool SnapOk(bool sameLot, float flat, float dy, float snapMax, bool wallBetween, bool endRefused, bool simThere)
         {
             float h = dy < 0f ? -dy : dy;

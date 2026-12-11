@@ -493,13 +493,24 @@ namespace Ts3Fixes
                 bool walked;
                 try { walked = RouteOrig(r); }
                 finally { BuRestoreOptions(r, k); }
+                bool onSim = false;
                 try
                 {
-                    if (walked) { if (!k.GraceWalk) BuRemember(sim, k, false); }  // a grace walk ended on an open slot: nothing to snap out of
+                    // the clip walk runs without the game's end test: a Sim that came to the slot meanwhile is stood on (grace walks have the game's test)
+                    onSim = walked && !k.GraceWalk && !sim.HasBeenDestroyed && !BlockedUseCore.ClipArrived(true, BuSimAt(sim.Position, sim, sim.LotCurrent));
+                    if (onSim)
+                    {
+                        PatchCounters()[kBuClipStopped]++;
+                        BuCoolSet(sim, k.Obj);
+                        r.PlanResult = k.Saved;  // the failed plan again: the game's route-fail step leads the Sim away
+                        BuLine(BuWho(sim) + " " + sim.FullName + ": the clip walk ended on a Sim, the game's answer");
+                    }
+                    else if (walked) { if (!k.GraceWalk) BuRemember(sim, k, false); }  // a grace walk ended on an open slot: nothing to snap out of
                     else PatchCounters()[kBuClipStopped]++;
                 }
                 catch (ResetException) { throw; }
                 catch (Exception e) { BuError(4, e); }
+                if (onSim) return kStStuck;
                 return walked ? kStYes : kStNo;
             }
 

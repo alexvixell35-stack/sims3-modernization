@@ -93,6 +93,11 @@ static class BlockedUseTest
         Check(HhSharedCore.SnapEnd(true, true, true, 1f, 0f, 2f, false, false, false, true) == HhSharedCore.kEndCrib, "a crib there");
         Check(BlockedUseCore.PickSlot(new float[] { 2.5f }, new float[] { 0f }, new bool[] { true }, 1, HhSharedCore.kSnapCap, 1f) == -1, "a slot 2.5 m away is no snap slot (was 4 m)");
 
+        // no walk ends on a Sim (review 1211 r2-clip #4). Hand mutant "return walked" fails the second.
+        Check(BlockedUseCore.ClipArrived(true, false), "clip walk done, nobody there");
+        Check(!BlockedUseCore.ClipArrived(true, true), "a Sim came to the slot during the clip walk: not an arrival");
+        Check(!BlockedUseCore.ClipArrived(false, false), "a stopped walk");
+
         // out again
         Check(BlockedUseCore.ExitLook(true, false, 0.1f, 0.75f, 10, 1000) == BlockedUseCore.kExitWait, "the interaction still runs");
         Check(BlockedUseCore.ExitLook(false, true, 0.1f, 0.75f, 10, 1000) == BlockedUseCore.kExitWait, "lying in the bed");
