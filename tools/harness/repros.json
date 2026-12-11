@@ -166418,7 +166418,8 @@
           ]
         },
         "note": "off: EA's path",
-        "waitS": 2
+        "waitS": 2,
+        "max": 4000
       },
       {
         "cmd": "reflect_call",
@@ -166429,7 +166430,8 @@
           ]
         },
         "note": "off: counters",
-        "waitS": 2
+        "waitS": 2,
+        "max": 4000
       },
       {
         "cmd": "patches",
@@ -166449,7 +166451,8 @@
           ]
         },
         "note": "on: the fix",
-        "waitS": 2
+        "waitS": 2,
+        "max": 4000
       },
       {
         "cmd": "reflect_call",
@@ -166460,7 +166463,8 @@
           ]
         },
         "note": "on: counters",
-        "waitS": 2
+        "waitS": 2,
+        "max": 4000
       },
       {
         "cmd": "patches",
