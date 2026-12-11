@@ -117,6 +117,8 @@
 #   frontdoornullhh
 # docs/500 (PR #583): fired in a 40-min natural run only, no off/on check, default off in the v0.3.4 RC:
 #   lotentrypet horselotentry
+# built 2026-12-11 (docs/892, fix/intolotcache-1211), default off, NOT RUN in game:
+#   intolotcache intolotcachehh
 # household variant of stairstop (#963) and the two off parts of #496 (no in-game proof): default off in the v0.3.4 RC:
 #   stairstophh fakemetabackoff placeholderunseen
 # built 2026-12-07 (docs/712 load hitch, post/loadhitch-1207), default off, NOT RUN in game (needs the CI ts3native with ImageShaAsync):

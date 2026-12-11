@@ -211,24 +211,29 @@ namespace Ts3Fixes
             public void PlanHook(Route r, bool planToLotAsFallback, Sim actor)
             {
                 Lot lot = (Lot)(object)this;
+                bool reopened = IlcBeforePlan(lot);   // intolotcache (IntoLotCache.cs, docs/892): an entry one Sim's failed plan erased is decided again after the wait
                 bool atEntry = lot.BestRouteIntoLotLocationValidated;
-                uint t0 = SrcNowUs();
-                GameObject mailbox = null;
-                int site = HlSite(lot, r, actor, atEntry, out mailbox);   // horselotentry (EaBugs500b.cs): 0 unless a horse's door plan is doomed
-                if (site == 0) PlanOrig(r, planToLotAsFallback, actor);
-                else if (ShortcutOn("horselotentry"))
+                try
                 {
-                    PatchCounters()[4030]++;
-                    try { HlFallback(lot, r, planToLotAsFallback, actor, site, mailbox); }
-                    finally { HlTime(4035, ref sHlOnUs, t0); }
+                    uint t0 = SrcNowUs();
+                    GameObject mailbox = null;
+                    int site = HlSite(lot, r, actor, atEntry, out mailbox);   // horselotentry (EaBugs500b.cs): 0 unless a horse's door plan is doomed
+                    if (site == 0) PlanOrig(r, planToLotAsFallback, actor);
+                    else if (ShortcutOn("horselotentry"))
+                    {
+                        PatchCounters()[4030]++;
+                        try { HlFallback(lot, r, planToLotAsFallback, actor, site, mailbox); }
+                        finally { HlTime(4035, ref sHlOnUs, t0); }
+                    }
+                    else
+                    {
+                        PatchCounters()[4031]++;
+                        try { PlanOrig(r, planToLotAsFallback, actor); }
+                        finally { HlTime(4034, ref sHlOffUs, t0); }
+                        HlCheckOff(lot, r, site);
+                    }
                 }
-                else
-                {
-                    PatchCounters()[4031]++;
-                    try { PlanOrig(r, planToLotAsFallback, actor); }
-                    finally { HlTime(4034, ref sHlOffUs, t0); }
-                    HlCheckOff(lot, r, site);
-                }
+                finally { IlcAfterPlan(lot, actor, atEntry, reopened); }
                 if (atEntry || actor == null) return;
                 try
                 {
