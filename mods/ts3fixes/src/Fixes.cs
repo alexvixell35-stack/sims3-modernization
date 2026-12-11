@@ -666,6 +666,7 @@ namespace Ts3Fixes
             ApplyPetStartleSkip();     // docs/656 §8.1 (PetStartleSkip.cs), off by default
             ApplyPetArrivePoint();     // docs/656 §4.1 (PetArrivePoint.cs), off by default
             ApplyStrayLeave();         // docs/656 §4.2 (StrayLeave.cs), off by default
+            ApplyInvBuffSweep();       // docs/793 (InvBuffSweep.cs): inventorybuffsweep / inventorybuffsweephh, off by default; no swap, its sweep alarm starts at world load only when inventorybuffsweep is on at load
             ApplyCloudedCreate();      // docs/370 §49 (CloudedCreate.cs): cloudedcreatedetect, off; swaps Simulator.CreateObject (3-arg) and Objects.Clone
             ApplyBasementSweep();      // docs/728 (BasementSweep.cs): randposbasement / sprinklersnowshelter, off by default (counts either way); swaps Lot.GetRandomPosition and Sprinkler.TurnOnUpgradedSprinkler
             ApplyWildLotSkip();        // docs/656 §8.3 (WildLotSkip.cs; FindGoodLot rides wildhorselot's BEp4WhHook), off by default
@@ -917,6 +918,7 @@ namespace Ts3Fixes
         // [4078-4079] unseenrelax (RouteBackoff.cs UrxBegin, contributor range): unseen townie plans run without ReplanToFindObstacleWhenPathPlanFails / BlockedByPeople / BlockedByDynamicFootprints / of them still failed.
         // [6840-6849] penwait / penwaithh (PenWait.cs, docs/939 §2): waits ended with the owner gone / per site playpen pick-up, outside play, social, walker pick-up / walker take-out loops capped / stale walker flags cleared at the Test / waits ended as in EA / out of scope / errors
         // [6850-6859] flagwait / flagwaithh (FlagWait.cs, docs/939 §5): ended with the owner gone / by the cap / per site toy oven, baby basket, ping pong, shower, tattoo, dj / out of scope / errors; [6865] interactions watched, [6866] watcher passes
+        // [9400-9406] inventorybuffsweep / inventorybuffsweephh (InvBuffSweep.cs, docs/793; 9407-9419 spare): unpaused / dropped / kept (item still there) / out of scope / errors / passes / lines
         // [6860-6864] objfailmemohh (ObjFailMemo.cs, docs/939 §3): household fails counted / not counted (transient result or a blocker) / motive objects skipped / household autonomous candidates refused / household pairs blocked
         // [4080-4082] iafailmemo (RouteBackoff.cs IaAnswer, contributor range): townie failures remembered (Sim + interaction + start lot + goal lot + options) / repeat plans answered from the memo / ms of the remembered plans the answers stood for.
         // [3982-3984] boatroutenull (BoatRouteNull.cs): Boat.RouteBoatToLandOnWayToPosition false for a boat with no RoutingComponent / seen with the switch off (EA throws) / errors.
@@ -1966,7 +1968,7 @@ namespace Ts3Fixes
         // [5120-5123] castfill (CastFill.cs, docs/875; reserved 2026-11-29 after lanewaitspot 5110-5119): fills run by the hook / tiles added / yields / debug-only name builds skipped
         // [5110-5116] lanewaitspot (LaneWaitSpot.cs, docs/686 §49; 5117-5119 spare): lane waits whose waiting-spot walk had a failed plan / waited where they
         // stood (on) / would (off) / exempt (household without lanewaitspothh) / of the waits in place: got the lane / gave up / errors.
-        const int kCounterSlots = 8720;  // 8500-8509, 8710-8719 vhomefadewalk / servicefadewalk (#1026); 8130-8135 imageshaasync (#1006); covers the maintainer block 6000-6999 (docs/registry.md, 2026-12-05) and 8110-8116 frontdoornull (#1005), was 5320; 5740-5743 balloondepth (BalloonDepth.cs, #897); 5400-5405 owidlehome (OwIdleHome.cs, #860); 5230-5235 cloudedrecloud (docs/370 21); 5220-5227 rhimportcache (#819, docs/692); 5310-5319 dnpsubjzero (#832, docs/695); 5124-5127, 5140-5141 owresethidden (#806, below 5260), 5128-5139 rhexitshare (#805); 5260: followveh 5250-5259 (post/followveh-1202); 4960 from #752 (nextplan 4940-4959); 5110: doorseat 4980-4999, sinkfree 5000-5019 and 5080-5089, seatclash 5020-5039, fridgeshare 5040-5059, mopclaim 5060-5079, familybath 5090-5099, cleandefer 5100-5109 (other branches)
+        const int kCounterSlots = 9420;  // 9400-9419 inventorybuffsweep (docs/793); 8500-8509, 8710-8719 vhomefadewalk / servicefadewalk (#1026); 8130-8135 imageshaasync (#1006); covers the maintainer block 6000-6999 (docs/registry.md, 2026-12-05) and 8110-8116 frontdoornull (#1005), was 5320; 5740-5743 balloondepth (BalloonDepth.cs, #897); 5400-5405 owidlehome (OwIdleHome.cs, #860); 5230-5235 cloudedrecloud (docs/370 21); 5220-5227 rhimportcache (#819, docs/692); 5310-5319 dnpsubjzero (#832, docs/695); 5124-5127, 5140-5141 owresethidden (#806, below 5260), 5128-5139 rhexitshare (#805); 5260: followveh 5250-5259 (post/followveh-1202); 4960 from #752 (nextplan 4940-4959); 5110: doorseat 4980-4999, sinkfree 5000-5019 and 5080-5089, seatclash 5020-5039, fridgeshare 5040-5059, mopclaim 5060-5079, familybath 5090-5099, cleandefer 5100-5109 (other branches)
         // [8500-8509] vhomefadewalk (VhomeFadeWalk.cs, docs/783; slots given 2026-12-09, branch post/npcspawnprobe-1209): walked off (on) / would (off) /
         //   unseen, EA's fade / no road spot or walk failed / errors / vhomenodest plans / lines / probe lines naming the placed NPC / resident spot outcome lines / spare.
         // [8710-8719] vhomefadewalk outer fade + servicefadewalk (VhomeFadeWalk.cs, docs/783 §3; slots picked 2026-12-09 above every origin post/* branch):
@@ -2507,6 +2509,8 @@ namespace Ts3Fixes
                 case "penwaithh": return Instantiator.kPenWaitHh;  // docs/939 §2 (PenWait.cs), household variant, off
                 case "flagwait": return Instantiator.kFlagWait;  // ON in the v0.3.4 RC docs/939 §5 (FlagWait.cs), EA bug fix
                 case "flagwaithh": return Instantiator.kFlagWaitHh;  // docs/939 §5 (FlagWait.cs), household variant, off
+                case "inventorybuffsweep": return Instantiator.kInventoryBuffSweep;  // docs/793 (InvBuffSweep.cs): buffs EA holds paused for an inventory item released when the item is gone, default off
+                case "inventorybuffsweephh": return Instantiator.kInventoryBuffSweepHh;  // docs/793: the same for household and selected Sims (acts only with inventorybuffsweep), default off
                 case "owelevidle": return Instantiator.kOwElevIdle;  // ON (OwElevIdle.cs, docs/655)
                 case "socialunlinkend": return Instantiator.kSocialUnlinkEnd;  // ON (SocialUnlinkEnd.cs, docs/650 §3)
                 case "perfjobmissedlistener": return Instantiator.kPerfJobMissedListener;  // ON (PerfJobMissedListener.cs, docs/654 §1)

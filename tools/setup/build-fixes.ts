@@ -896,6 +896,8 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kPenWaitCapMinutes value="30" />
     <kFlagWait value="True" />
     <kFlagWaitHh value="False" />
+    <kInventoryBuffSweep value="False" />
+    <kInventoryBuffSweepHh value="False" />
     <kFlagWaitGraceMinutes value="1" />
     <kFlagWaitCapMinutes value="240" />
     <kFlagWaitToyOvenMinutes value="10" />

@@ -71764,6 +71764,237 @@
     ]
   },
   {
+    "id": "inventory-buff-sweep",
+    "bug": "Tiberium.OnAddToIventory adds TiberiumNausea paused (a pending 480 sim-min add) and only its OnRemoveFromInventory drops the add or unpauses the buff; when the Tiberium leaves the inventory without that event (Inventory.RemoveDeadItems drops dead entries silently, a removal while the owner is not a Sim, travel) the moodlet stays paused for good and is saved that way. Same shape for DryingUp / CozyFire (FlameFruit), Disgusted (TrashPile, spoiled food), Eggstatic (GoldenEgg) and HereComesTheSun (PvZSun) (docs/793)",
+    "fix": "ts3fixes InvBuffSweep.cs: inventorybuffsweep / inventorybuffsweephh (default off; alarm installed only when on at load), docs/793",
+    "save": "any world with an instantiated NPC Sim (teen or older, not in the active household); World Adventures installed",
+    "note": "InvBuffSweepCheck (InvBuffSweepChecks.cs): setup-* gives an NPC a cut Tiberium through Inventory.TryToAdd (EA's add event) and, for the live / pending arms, takes it out of the inventory the way RemoveDeadItems does (stack entry removed, no remove event) and destroys it; the live arms cut the pending timer to 0.01 sim-min so EA's own UpdateBuffs makes the buff live and paused. sweep runs the hourly pass body once. The package must be built with --on kInventoryBuffSweep (the alarm and the pass are armed only when on at load); the patches steps flip the switch per arm. cleanup removes the buff and a kept Tiberium every time.",
+    "expect": "off: setup 'removed without the event True', result 'verdict: STUCK'. on: keep 'verdict: KEPT' (kept >= 1), pending 'verdict: DROPPED' (dropped >= 1), live 'verdict: RELEASED' (unpaused >= 1), then after the wait 'verdict: ENDED'; errors 0, no script errors.",
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "inventorybuffsweep": false,
+          "inventorybuffsweephh": false
+        },
+        "note": "off first",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.InvBuffSweepCheck",
+          "args": [
+            "setup-live"
+          ]
+        },
+        "waitS": 15,
+        "note": "off: cut Tiberium added (EA event), dropped without the remove event; EA's UpdateBuffs makes the add live, paused"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.InvBuffSweepCheck",
+          "args": [
+            "sweep"
+          ]
+        },
+        "waitS": 2,
+        "note": "off: the pass does nothing"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.InvBuffSweepCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "note": "off: verdict STUCK"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.InvBuffSweepCheck",
+          "args": [
+            "cleanup"
+          ]
+        },
+        "waitS": 2
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "inventorybuffsweep": true,
+          "inventorybuffsweephh": true
+        },
+        "note": "on",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.InvBuffSweepCheck",
+          "args": [
+            "setup-keep"
+          ]
+        },
+        "waitS": 15,
+        "note": "on: the Tiberium stays in the inventory"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.InvBuffSweepCheck",
+          "args": [
+            "sweep"
+          ]
+        },
+        "waitS": 2
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.InvBuffSweepCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "note": "on: verdict KEPT (source still there)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.InvBuffSweepCheck",
+          "args": [
+            "cleanup"
+          ]
+        },
+        "waitS": 2
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.InvBuffSweepCheck",
+          "args": [
+            "setup-pending"
+          ]
+        },
+        "waitS": 3,
+        "note": "on: the add stays pending (480 sim-min delay)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.InvBuffSweepCheck",
+          "args": [
+            "sweep"
+          ]
+        },
+        "waitS": 2
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.InvBuffSweepCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "note": "on: verdict DROPPED (EA's RemoveElement)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.InvBuffSweepCheck",
+          "args": [
+            "cleanup"
+          ]
+        },
+        "waitS": 2
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.InvBuffSweepCheck",
+          "args": [
+            "setup-live"
+          ]
+        },
+        "waitS": 15,
+        "note": "on: live paused, no item"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.InvBuffSweepCheck",
+          "args": [
+            "sweep"
+          ]
+        },
+        "waitS": 2
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.InvBuffSweepCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "note": "on: verdict RELEASED (EA's UnpauseBuff, the 120 sim-min timeout runs)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.InvBuffSweepCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "waitS": 240,
+        "note": "on: after the timeout: verdict ENDED (the moodlet is gone)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.InvBuffSweepCheck",
+          "args": [
+            "cleanup"
+          ]
+        },
+        "waitS": 1
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "inventorybuffsweep": false,
+          "inventorybuffsweephh": false
+        },
+        "note": "back to the default",
+        "waitS": 1
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.InvBuffSweepCheck",
+          "args": [
+            "cleanup"
+          ]
+        }
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "inventorybuffsweep": false,
+          "inventorybuffsweephh": false
+        }
+      }
+    ]
+  },
+  {
     "id": "store-world-events",
     "bug": "Store objects (DeepFryerVegas, IceCreamMaker, VoodooDoll, ChocolateFountain, WalkerClassic) add instance handlers to the static World.OnObjectPlacedInLotEventHandler / OnWorldQuitEventHandler and LoadSaveManager.ObjectGroupSaving in OnStartup and never remove them: deleted objects and every earlier world's objects stay reachable from SimIFace statics, one more dead handler per object per load (docs/192 #2, docs/557 §4.2)",
     "fix": "ts3fixes StoreWorldEvents.cs: storeworldevents (default off), docs/557 §4.2",

@@ -8395,3 +8395,11 @@ Update 2026-11-29 (Rodney): ErrorTrapSpread is slow by design (a small per-tick 
 |---|---|---|---|---|---|---|---|
 | I-677-1 | 370 §77.2 | A rewind to the snapshot after the born-clouded load puts a swept lot's clouded / paged state back (native lot layer, `CbIndex` skip-list row, ts3fixes statics), so a rewound lot is clouded again and later lots see the snapshot world | rewind restores all writable memory of TS3W (docs/270 §8); lot state lives in process memory | first sweep run with a FAIL lot: `CbIndex` of the rewound lot >= 0, next lot PASS as in a fresh session | CbIndex >= 0 | CbIndex < 0 or the next lot sees the dirt | inferred |
 | I-677-2 | 370 §77.2 | `main_menu` + the repro's born-game load steps in the same session give the same clouded lot set as the job's first load (the mark game's skip lists stay) | the repro already does mark game -> main menu -> born game in one session | `clouded at start` count equal after an in-session reload | equal | differs | inferred |
+
+## 958. inventorybuffsweep: buffs held paused by a missed inventory remove event (2026-12-11, docs/793, InvBuffSweep.cs; held job invbuff1211, not run)
+
+| Id | Doc | Claim | Evidence so far | Test | Pass | Fail | Status |
+|---|---|---|---|---|---|---|---|
+| I-958-1 | 793 §2 | TiberiumNausea stays paused for good when the Tiberium leaves the inventory without `OnRemoveFromInventory` (RemoveDeadItems, non-Sim owner, travel, uncut Tiberium left) | decompiled Tiberium.cs / Inventory.cs / BuffManager.cs; player report 1211 issue 2 (no buff lines in its logs) | repro `inventory-buff-sweep`, off arm | off: verdict STUCK | off: RELEASED or ENDED (EA has another path) | open |
+| I-958-2 | 793 §3 | The sweep makes EA's own call: unpause (live), drop (pending), and never acts while an item is carried | `tools/selftest/invbuffsweep` (32 checks, 18 mutants killed) | repro on arms | KEPT / DROPPED / RELEASED, then ENDED; 9404 = 0 | a KEPT arm released, or errors | verified offline |
+| I-958-3 | 793 §4 | In ordinary play the pass releases nothing while the item is in the inventory (soaks: 9400/9401 log lines only for Sims without the item) | code only | soak with the switch on, Sims holding Tiberium / flame fruit / spoiled food | 9402 > 0, no release next to a held item | a release with the item still carried | open |
