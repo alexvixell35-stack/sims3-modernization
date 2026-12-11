@@ -61,8 +61,12 @@ Each site instead takes EA's nearest branch at its entry, only in the exact case
 | `HotTubBase.Relax.DoFunExit` | out of `HotTubPosture`: `InteractionInstance.DoFunExit`, the base EA's override ends with |
 | `WatchAndReactFromSeat.Run` | not seated: EA's wait until the rings, then EA's exit without the seated reaction (below) |
 
-Scope: `posturecastguard` = NPCs, `posturecastguardhh` = household and selected Sims too. Counters 8612-8618. No forced repro
-(no harness step seats a Sim in `PoolBarPosture`): exempt in fix-repro-check, rule in `tools/selftest/npcloopexit`.
+Scope: `posturecastguard` = NPCs, `posturecastguardhh` = household and selected Sims too. Counters 8612-8618. Rule in
+`tools/selftest/npcloopexit`. Forced repro `posturecastguard-force` (2026-12-11, NOT RUN; `PostureCastGuardForce.cs`, test
+only) covers the reachable site, `WatchAndReactFromSeat`: EA's interaction queued on a Sim who is not seated (the state the
+posture transition leaves every guest in, below), then EA's ring signal. Off: BROKEN (EA throws; the hook notes the type for
+the test Sim and rethrows); on (townie) and hh (selected Sim): FIXED (8619 +1, no throw). The pool bar sites stay rule-only
+(no harness step seats a Sim in `PoolBarPosture`).
 
 Checked, not guarded: `TV.WatchTV` / `TV.PlayVideoGameSystemOnTV` (`SetupStateMachine` and `Run`) and
 `MovieScreen.WatchMovie` (`SetupStateMachine`) also cast `Actor.Posture as SittingPosture` after `Satisfies(Sitting)`, but

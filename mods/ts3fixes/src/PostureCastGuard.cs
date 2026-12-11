@@ -45,6 +45,7 @@ namespace Ts3Fixes
     public static partial class Fixes
     {
         const int kPcg = 8612;
+        static bool sPcgPatched;  // all six hooks in (repro gate)
 
         static void ApplyPostureCastGuard()
         {
@@ -56,6 +57,7 @@ namespace Ts3Fixes
             ok &= Patch(typeof(HotTubBase.ChangeSeat), "Run", Type.EmptyTypes, typeof(PcgHook), "SeatHook", "SeatOrig");
             ok &= Patch(typeof(HotTubBase.Relax), "DoFunExit", Type.EmptyTypes, typeof(PcgHook), "FunHook", "FunOrig");
             ok &= Patch(typeof(WatchAndReactFromSeat), "Run", Type.EmptyTypes, typeof(PcgWatchHook), "WatchHook", "WatchOrig");
+            sPcgPatched = ok;
             TunedLog("kPostureCastGuard", ok, "posturecastguard hooks (EatHeldFood, Newspaper, RestoreBrainPower, hot tub ChangeSeat / Relax, WatchAndReactFromSeat)");
         }
 
@@ -126,7 +128,14 @@ namespace Ts3Fixes
             public bool WatchHook()
             {
                 Sim s = Actor;
-                if (!PcgGo(s, s != null && !(s.Posture is SittingPosture), kPcg + 7)) return WatchOrig();
+                if (!PcgGo(s, s != null && !(s.Posture is SittingPosture), kPcg + 7))
+                {
+                    if (s == null || s != sPcgfSim) return WatchOrig();
+                    // posturecastguard-force only (PostureCastGuardForce.cs): note what EA's body throws for the test Sim, rethrown as is
+                    try { return WatchOrig(); }
+                    catch (ResetException) { throw; }
+                    catch (Exception e) { sPcgfThrown = e.GetType().Name; throw; }
+                }
                 // EA's steps up to its wait, then EA's exit; the seated reaction is skipped (no seat to animate from)
                 StandardEntry(false);
                 BeginCommodityUpdates();

@@ -188963,5 +188963,246 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "posturecastguard-force",
+    "bug": "A wedding guest runs EA's WatchAndReactFromSeat standing (its ITUN option Sitting + IsTarget with the ring receiver as target stands every seated guest up before Run); after the rings Run reads (Actor.Posture as SittingPosture).Part: NullReferenceException, a script error for every guest (docs/719 §2)",
+    "fix": "ts3fixes PostureCastGuard.cs PcgWatchHook: posturecastguard / posturecastguardhh (default off, docs/719 §2)",
+    "save": "any",
+    "note": "NOT RUN (written 2026-12-11, post/npcloopexit-1209). Needs a package built with `build-fixes.ts --on kPostureCastGuard,kPostureCastGuardHousehold` (hooks swap only when on at load; the arms flip both switches at runtime). Forced: PostureCastGuardForce queues EA's WatchAndReactFromSeat on a Sim who is not seated, the same state EA's posture transition leaves every seated guest in [docs/719 §2: SittingPosture.Satisfaction(IsTarget, a Sim) is never 1, so GetTransition stands the guest up and Run starts standing], then gives EA's ring signal (AddExitReason(ExitReason.Finished), as WeddingCeremony). Case check [decompiled WatchAndReactFromSeat.Run]: after the rings EA has no other branch: DoTimedLoop(0..sWeddingReactionDelayRange), EnterStateMachine, SetActor(sit1, Posture.Container), then the SittingPosture cast; any throw there is EA's. The hook notes (and rethrows) the exception type for the test Sim only. Arms: off (both off, a townie: EA throws), on (posturecastguard, a townie: watched standing, 8619 +1), hh (both on, the selected Sim). Gates: hooks patched, a townie placed.",
+    "expect": "off: thrown=NullReferenceException (or EA's earlier throw on the standing posture), watched standing +0; verdict: BROKEN. on: thrown=none, watched standing +1, exempt +0, errors +0; verdict: FIXED. hh: same as on for the selected Sim; verdict: FIXED.",
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "posturecastguard": false,
+          "posturecastguardhh": false
+        },
+        "note": "both off first",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PostureCastGuardForce",
+          "args": [
+            "result"
+          ]
+        },
+        "note": "setup gate: the six hooks are in (package built --on kPostureCastGuard)",
+        "max": 2500,
+        "waitS": 1,
+        "mustMatch": "patched True",
+        "setup": true
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PostureCastGuardForce",
+          "args": [
+            "setup"
+          ]
+        },
+        "note": "setup gate: an ordinary townie 3 m in front of the selected Sim",
+        "max": 2500,
+        "waitS": 3,
+        "mustMatch": "setup: .* m from .*npc=True",
+        "setup": true
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "posturecastguard": false,
+          "posturecastguardhh": false
+        },
+        "note": "arm off",
+        "waitS": 1
+      },
+      {
+        "cmd": "mem_mark",
+        "args": {
+          "tag": "posturecastguard-off"
+        },
+        "note": "log marker"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PostureCastGuardForce",
+          "args": [
+            "go npc"
+          ]
+        },
+        "note": "off: EA's WatchAndReactFromSeat queued on a Sim who is not seated (as WeddingCeremony pushes it)",
+        "max": 2500,
+        "waitS": 5,
+        "mustMatch": "go: queued=True .*seated=False"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PostureCastGuardForce",
+          "args": [
+            "rings"
+          ]
+        },
+        "note": "off: EA's ring signal (ExitReason.Finished); the reaction delay and the cast follow",
+        "max": 2500,
+        "waitS": 10,
+        "mustMatch": "rings: running=True"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PostureCastGuardForce",
+          "args": [
+            "verdict off"
+          ]
+        },
+        "note": "off: the arm's line",
+        "max": 2500,
+        "waitS": 1,
+        "mustMatch": "verdict: BROKEN"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "posturecastguard": true,
+          "posturecastguardhh": false
+        },
+        "note": "arm on",
+        "waitS": 1
+      },
+      {
+        "cmd": "mem_mark",
+        "args": {
+          "tag": "posturecastguard-on"
+        },
+        "note": "log marker"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PostureCastGuardForce",
+          "args": [
+            "go npc"
+          ]
+        },
+        "note": "on: EA's WatchAndReactFromSeat queued on a Sim who is not seated (as WeddingCeremony pushes it)",
+        "max": 2500,
+        "waitS": 5,
+        "mustMatch": "go: queued=True .*seated=False"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PostureCastGuardForce",
+          "args": [
+            "rings"
+          ]
+        },
+        "note": "on: EA's ring signal (ExitReason.Finished); the reaction delay and the cast follow",
+        "max": 2500,
+        "waitS": 10,
+        "mustMatch": "rings: running=True"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PostureCastGuardForce",
+          "args": [
+            "verdict on"
+          ]
+        },
+        "note": "on: the arm's line",
+        "max": 2500,
+        "waitS": 1,
+        "mustMatch": "verdict: FIXED"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "posturecastguard": true,
+          "posturecastguardhh": true
+        },
+        "note": "arm hh",
+        "waitS": 1
+      },
+      {
+        "cmd": "mem_mark",
+        "args": {
+          "tag": "posturecastguard-hh"
+        },
+        "note": "log marker"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PostureCastGuardForce",
+          "args": [
+            "go hh"
+          ]
+        },
+        "note": "hh: EA's WatchAndReactFromSeat queued on a Sim who is not seated (as WeddingCeremony pushes it)",
+        "max": 2500,
+        "waitS": 5,
+        "mustMatch": "go: queued=True .*seated=False"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PostureCastGuardForce",
+          "args": [
+            "rings"
+          ]
+        },
+        "note": "hh: EA's ring signal (ExitReason.Finished); the reaction delay and the cast follow",
+        "max": 2500,
+        "waitS": 10,
+        "mustMatch": "rings: running=True"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PostureCastGuardForce",
+          "args": [
+            "verdict hh"
+          ]
+        },
+        "note": "hh: the arm's line",
+        "max": 2500,
+        "waitS": 1,
+        "mustMatch": "verdict: FIXED"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "posturecastguard": false,
+          "posturecastguardhh": false
+        },
+        "note": "back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PostureCastGuardForce",
+          "args": [
+            "restore"
+          ]
+        },
+        "note": "test interaction cancelled, the placed townie removed",
+        "max": 2500,
+        "waitS": 1
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "posturecastguard": false,
+          "posturecastguardhh": false
+        }
+      }
+    ]
   }
 ]
