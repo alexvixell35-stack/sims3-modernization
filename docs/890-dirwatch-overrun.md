@@ -70,6 +70,11 @@ stack reservation is whatever the allocator put there; the overrun could then wr
 - Lines: `dir watch guard: watcher ... watches "<path>"` (first batch per watcher, 16 lines), `... batch cut / skipped
   after N good records: <reason> at offset ..., status, bytes` (32 lines), and the counter line `dir watch guard: batches
   ...` with the other ts3native counters.
+- Privacy (2026-12-11, v0.3.4 RC fix, rc-v034-1211b): players share ts3native.log, so `<path>` goes through crashreport.cpp's
+  `CrScrub` before it is logged: `<TS3User>\Mods` (needles from [UserDiag]/[CrashReport]) or `C:\Users\<user>\...` (the
+  `\Users\` rule, always). `tools/check-log-paths.ts` (in selftest-all) flags any native `Log()` with a raw wide string or
+  path-named argument; the 16 non-path hits carry `// log-path: ok <why>`, and lotstream / p4 / verify open errors and the
+  [EaDiag] install dir now log the file name / a scrubbed dir. Selftest: `TestDirWatchGuard` checks both scrub forms.
 - Steam 1.67 only: EA 1.69 and retail 1.67 rows are 0 (no exe on hand), the feature SKIPs there.
 - Selftest `TestDirWatchGuard` (dirwatch-test.h) on fake buffers, including the logged `0x1FF8` case.
 

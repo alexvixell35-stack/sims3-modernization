@@ -22,6 +22,8 @@ static void JyJobEnd(u8* out) {
     g_rfbHandle = 0, g_scSyncH = 0, g_ufH = 0, g_kdScopeH = 0;
 }
 
+#include "startpark-test.h"  // TestStartPark (docs/717), after the helpers above
+
 static void TestJobYield() {
     static_assert(offsetof(Ts3nCounters, jyMode) == 0x45CC && offsetof(Ts3nCounters, jyBusy) == 0x45D4 &&
                       offsetof(Ts3nCounters, swN) == 0x45D8 && offsetof(Ts3nCounters, swUs) == 0x45F0 &&
@@ -155,6 +157,7 @@ static void TestJobYield() {
         g_jyParkedN = g_jyBackN = g_jyDropN = g_jyLostN = g_jyActiveN = 0;
     }
 
+    TestStartPark(out);  // docs/717 (startpark-test.h): on this setup, before the counters are cleared
     g_icSleepMs = 0;
     memset((void*)&k.jyMode, 0, sizeof(Ts3nCounters) - offsetof(Ts3nCounters, jyMode));
     printf("JobYield (docs/183): counters v109; JOBBUSY off / on / nested / no job, step-aside loop ends with the job; sim job "

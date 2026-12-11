@@ -131,19 +131,23 @@ static LONG g_dmxEvery = 8;
 // transition interaction (autonomous / priority), which no generation tracks (hhsearch-sv-1116: a household dog's ask flipped
 // 2 -> 1 within 79 ms, no bump). DoorGen.cs sends op 36 sub 1 (held) / 2 (free) with the lot id's low dword after each handler
 // add / remove and for every lot at arm; asks on a held lot skip the memo (no answer from it, nothing kept, no compare).
-// shortcut: 32 slots, overflow or a lot low dword 0 holds every lot until the next arm (safe side: fewer hits only)
-static volatile DWORD g_dmxHold[32];
+// 32 slots; overflow or a lot low dword 0 holds every lot until the next arm (safe side: fewer hits only).
+// docs/718 [RouteSnap] DoorHoldSlots (32-256, default 32): Bridgeport has more than 32 non-residential lots with a gender
+// door, so every run there overflowed and the memo answered nothing (12 of 300 logs since 12-05: 0 hits in 3.9 M asks).
+static const int kDmxHoldMax = 256;
+static int g_dmxHoldCap = 32;
+static volatile DWORD g_dmxHold[kDmxHoldMax];
 static volatile LONG g_dmxHoldAll;
 static bool DmxHeld(DWORD lot) {
     if (g_dmxHoldAll) return true;
-    for (int i = 0; lot && i < 32; i++)
+    for (int i = 0; lot && i < g_dmxHoldCap; i++)
         if (g_dmxHold[i] == lot) return true;
     return false;
 }
 static void DmxHoldSet(DWORD lot, bool on) {  // sim thread
     InterlockedIncrement(&ts3native_doorgen.gen);  // rows kept before the change are another generation
     int free = -1;
-    for (int i = 0; lot && i < 32; i++) {
+    for (int i = 0; lot && i < g_dmxHoldCap; i++) {
         if (g_dmxHold[i] == lot) { if (!on) g_dmxHold[i] = 0; return; }
         if (!g_dmxHold[i] && free < 0) free = i;
     }
@@ -151,8 +155,8 @@ static void DmxHoldSet(DWORD lot, bool on) {  // sim thread
     if (lot && free >= 0) {
         g_dmxHold[free] = lot;
         LONG held = 0;
-        for (int i = 0; i < 32; i++) held += g_dmxHold[i] != 0;
-        CapSee(CAP_DMXHOLD, held, 32);
+        for (int i = 0; i < g_dmxHoldCap; i++) held += g_dmxHold[i] != 0;
+        CapSee(CAP_DMXHOLD, held, g_dmxHoldCap);
     } else InterlockedExchange(&g_dmxHoldAll, 1), CapFull(CAP_DMXHOLD);
 }
 // sub >= DS_SRC_OP_BASE (docs/674 §9, DoorGen.cs with DoorShare): a bump from source sub - DS_SRC_OP_BASE (DS_SRC_*), lo =
@@ -184,7 +188,7 @@ static u8 DmxScriptOp(DWORD lo, DWORD sub) {  // sim thread (UserDiag); sub = Di
         return 1;
     }
     if (lo == 1) {
-        for (int i = 0; i < 32; i++) g_dmxHold[i] = 0;  // a new world: DoorGen.cs sends every held lot right after
+        for (int i = 0; i < kDmxHoldMax; i++) g_dmxHold[i] = 0;  // a new world: DoorGen.cs sends every held lot right after
         InterlockedExchange(&g_dmxHoldAll, 0);
         InterlockedIncrement(&ts3native_doorgen.gen);
         InterlockedExchange(&ts3native_doorgen.armed, 1);
@@ -500,6 +504,8 @@ static bool ApplyHostCalls(const wchar_t* ini) {
         k.dmxMode = memoX;
         g_dmxLast = memoX;
         g_dmxEvery = Clamp((LONG)GetPrivateProfileIntW(L"RouteSnap", L"DoorMemoXCheckEvery", 8, ini), 1, 8);
+        g_dmxHoldCap = (int)Clamp((LONG)GetPrivateProfileIntW(L"RouteSnap", L"DoorHoldSlots", 32, ini), 32, kDmxHoldMax);  // docs/718
+        if (g_dmxHoldCap != 32) Log("door memo x: DoorHoldSlots=%d held-lot slots (default 32; docs/718)", g_dmxHoldCap);
         if (g_dmxEvery != 8) Log("door memo x: test: every %ld. valid row asked live and compared (DoorMemoXCheckEvery)", g_dmxEvery);
         Log("OK   door memo x: DoorMemoX=%ld (%s), max age %ld ms, unlocked answers only (switch dmxMode +0x5014, --ab doormemox)",
             memoX, memoX == 1 ? "answers from other jobs" : memoX == 2 ? "shadow: ask and compare" : memoX == 3 ? "answers from other jobs, ts3fixes doorgen inputs in the generation (acts once armed)" : "off until switched", ms);

@@ -8,17 +8,21 @@
 //     (bool[], ...); every ts3fixes fix was dead and an unwrapped world-load call then hung the load); in an Apply* body it
 //     stops every later Apply. The source is scanned for `typeof(T).GetMethod("n", ...)` and `x.GetMethod("n", ...)` where
 //     x is a `Type` field set from `typeof(T)` (optionally `.GetNestedType("N", ...)`, or Assembly.GetType("full")).
+//  3. Missing members (a by-name lookup of a name the type and its bases lack) and public-only lookups of members that are
+//     non-public in the game (the reference DLLs show every member public): see missingMembers and nonPublic below.
 // Usage: node tools/static/refs-resolve-check.ts [<mod.dll>] [--src <dir>...] [--game <dir>...]   (defaults: build/Ts3Fixes.dll,
 //        mods/ts3fixes/src + mods/ts3agent/src, game-copy/assemblies then game-copy/simler90/ref; later dirs win)
 //        node tools/static/refs-resolve-check.ts --self-check
 // Exit 1 when anything is found.
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
-import { join, resolve } from 'node:path';
+import { join, relative, resolve } from 'node:path';
 import assert from 'node:assert/strict';
 import { loadStandalone, tokenText, type Asm } from '../managed-callgraph.ts';
 
 const ROOT = resolve(import.meta.dirname, '..', '..');
-type T = { methods: Map<string, Set<string>>; fields: Set<string>; base?: string };
+// pubFields / pubMethods: the public ones (no set: every member counts as public)
+type T = { methods: Map<string, Set<string>>; fields: Set<string>; base?: string; pubFields?: Set<string>; pubMethods?: Set<string> };
+const isPub = (flags: number) => (flags & 7) === 6; // FieldAttributes / MethodAttributes access mask, Public = 6
 
 function loadGame(dirs: string[]): Map<string, T> {
   const byName = new Map<string, Asm>();
@@ -29,7 +33,8 @@ function loadGame(dirs: string[]): Map<string, T> {
     for (const m of t.methods) { const k = `${m.name}${m.arity ? '`' + m.arity : ''}`; if (!methods.has(k)) methods.set(k, new Set()); methods.get(k)!.add(`(${m.params})`); }
     const tag = t.extendsCi & 3, idx = t.extendsCi >>> 2;
     const base = idx ? tokenText(a, ([0x02, 0x01, 0x1b][tag] << 24) | idx).replace(/<.*$/, '') : undefined;
-    types.set(t.full, { methods, fields: new Set(t.fields.map((f) => f.name)), base });
+    types.set(t.full, { methods, fields: new Set(t.fields.map((f) => f.name)), base,
+      pubFields: new Set(t.fields.filter((f) => isPub(f.flags)).map((f) => f.name)), pubMethods: new Set(t.methods.filter((m) => isPub(m.flags)).map((m) => m.name)) });
   }
   return types;
 }
@@ -146,7 +151,8 @@ export function missingMembers(files: { file: string; src: string }[], types: Ma
   const out: Missing[] = [];
   const vars = typeVars(files, types, out);
   const find = finder(types);
-  const re = /(?:(typeof\([A-Za-z0-9_.+]+\)|\bs[A-Z][A-Za-z0-9_]*)\.Get(Method|Field|Property)\("([A-Za-z0-9_]+)"|\b(B12FUp|B12F|B12M|Patch)\(\s*(typeof\([A-Za-z0-9_.+]+\)|s[A-Z][A-Za-z0-9_]*)\s*,\s*"([A-Za-z0-9_]+)")/g;
+  // the name is a whole literal (`"m" + x + "Button"` builds a name this check cannot know)
+  const re = /(?:(typeof\([A-Za-z0-9_.+]+\)|\bs[A-Z][A-Za-z0-9_]*)\.Get(Method|Field|Property)\("([A-Za-z0-9_]+)"(?=\s*[,)])|\b(B12FUp|B12F|B12M|Patch)\(\s*(typeof\([A-Za-z0-9_.+]+\)|s[A-Z][A-Za-z0-9_]*)\s*,\s*"([A-Za-z0-9_]+)"(?=\s*[,)]))/g;
   for (const { file, src } of files) src.split('\n').forEach((l, i) => {
     if (l.includes('refs: optional')) return;  // a lookup that may miss on purpose (another build's member, null-checked)
     for (const m of l.matchAll(re)) {
@@ -161,6 +167,95 @@ export function missingMembers(files: { file: string; src: string }[], types: Ma
       if (!owners.some(has)) out.push({ file, line: i + 1, owner: owners.join(' | '), name, kind });
     }
   });
+  return out;
+}
+
+// 3. Public-only lookups of non-public members: GetField / GetProperty / GetMethod with no BindingFlags (or flags without
+//    NonPublic) see public members only. The reference DLLs mods compile against show every member public; the game's own
+//    assemblies do not (farstack4b-1204d, 2026-12-05: AlarmManager.Timer.mData is private, GetField("mData") gave null and
+//    the fix never read a timer). The owner must be known: typeof(T), a Type field, or, per file, a Type local or a
+//    single-Type parameter its calls fill; it is checked on the type and its bases. Other owners (x.GetType(), a mod's
+//    Assembly.GetType) are left alone: a guess there flagged NRaas.VersionStamp.sVersion, and this check gates the build.
+//    shortcut: BindingFlags constants are matched by name (per file, then across files; a name with two meanings is
+//    skipped), and visibility comes from the DLL that wins in --game order (an unprotected copy there hides a miss).
+export interface NonPub { file: string; line: number; owner: string; name: string; kind: string }
+function bfConsts(src: string, into: Map<string, boolean | undefined>): void {
+  for (const x of src.matchAll(/\bBindingFlags\s+([A-Za-z_]\w*)\s*=\s*([^;]+);/g)) {
+    const v = /\bNonPublic\b/.test(x[2]) ? true : /^[\s|()]*$/.test(x[2].replace(/BindingFlags\.\w+/g, '')) ? false : undefined;
+    into.set(x[1], into.has(x[1]) && into.get(x[1]) !== v ? undefined : v);
+  }
+}
+// the arguments after the name (`"n"` already read), split at depth 0; undefined when the call does not close on the line
+function argsAfter(l: string, from: number): string[] | undefined {
+  const out: string[] = []; let depth = 0, cur = '';
+  for (let i = from; i < l.length; i++) {
+    const c = l[i];
+    if (depth === 0 && (c === ')' || c === ',')) { if (cur.trim()) out.push(cur.trim()); cur = ''; if (c === ')') return out; continue; }
+    if ('([{'.includes(c)) depth++; else if (')]}'.includes(c)) depth--;
+    cur += c;
+  }
+  return undefined;
+}
+export function nonPublic(files: { file: string; src: string }[], types: Map<string, T>): NonPub[] {
+  const out: NonPub[] = [];
+  const vars = typeVars(files, types, []);
+  const find = finder(types);
+  const global = new Map<string, boolean | undefined>();
+  for (const { src } of files) bfConsts(src, global);
+  // Type locals and single-Type parameters, per file: `Type tm = typeof(T).GetNestedType("N", ...)` and `static void F(Type tm)`
+  // called as F(tm) / F(sX) (FarApply's FaSetup). A name bound to two different types in one file stays unknown (null).
+  const fileVars = new Map<string, Map<string, string[] | null>>();
+  const bind = (file: string, n: string, o: string[]) => {
+    const m = fileVars.get(file) ?? new Map<string, string[] | null>(); fileVars.set(file, m);
+    const p = m.get(n); m.set(n, p === undefined ? o : p && p.join() === o.join() ? p : null);
+  };
+  const ownerOf = (e: string, nested?: string): string[] => {
+    const t = /^typeof\(([A-Za-z0-9_.+]+)\)$/.exec(e), base = t ? find(t[1]) : vars.get(e) ?? [];
+    return nested ? base.map((b) => `${b}+${nested}`).filter((x) => types.has(x)) : base;
+  };
+  for (const { file, src } of files) for (const m of src.matchAll(/\bType\s+([a-z]\w*)\s*=\s*(typeof\([A-Za-z0-9_.+]+\)|s[A-Z]\w*)(?:\.GetNestedType\("([A-Za-z0-9_]+)")?/g)) {
+    const o = ownerOf(m[2], m[3]); if (o.length) bind(file, m[1], o);
+  }
+  const params = new Map<string, { file: string; p: string }>();
+  for (const { file, src } of files) for (const m of src.matchAll(/\bstatic\s+\w+\s+([A-Za-z_]\w*)\(\s*Type\s+([a-z]\w*)\s*\)/g)) params.set(m[1], { file, p: m[2] });
+  for (const { file, src } of files) for (const m of src.matchAll(/\b([A-Za-z_]\w*)\(\s*([A-Za-z_]\w*)\s*\)/g)) {
+    const t = params.get(m[1]); if (!t) continue;
+    const o = /^s[A-Z]/.test(m[2]) ? vars.get(m[2]) : fileVars.get(file)?.get(m[2]);
+    if (o) bind(t.file, t.p, o);
+  }
+  const re = /(typeof\([A-Za-z0-9_.+]+\)|\b[A-Za-z_]\w*(?:\(\))?)\.Get(Method|Field|Property)\("([A-Za-z0-9_]+)"(?=\s*[,)])/g;
+  for (const { file, src } of files) {
+    const local = new Map<string, boolean | undefined>(); bfConsts(src, local);
+    const np = (e: string): boolean | undefined => {
+      if (/\bNonPublic\b/.test(e)) return true;
+      let unknown = false;
+      for (const id of e.replace(/BindingFlags\.\w+/g, '').match(/\b[A-Za-z_]\w*\b/g) ?? []) {
+        const v = local.has(id) ? local.get(id) : global.get(id);
+        if (v === true) return true; if (v === undefined) unknown = true;
+      }
+      return unknown ? undefined : false;
+    };
+    src.split('\n').forEach((l, i) => {
+      if (l.includes('refs: optional') || l.trim().startsWith('//')) return;
+      for (const m of l.matchAll(re)) {
+        const args = argsAfter(l, m.index! + m[0].length); if (!args) continue;
+        // no flags: GetField(n), GetMethod(n, Type[]), GetProperty(n, Type) look at public members only
+        const pubOnly = !args.length || /^(new\s+Type\b|Type\.EmptyTypes\b|typeof\()/.test(args[0]) ? true : np(args[0]) === false;
+        if (!pubOnly) continue;
+        const kind = m[2].toLowerCase(), name = m[3], own = m[1];
+        const names = kind === 'property' ? [`get_${name}`, `set_${name}`] : [name];
+        const t = /^typeof\(([A-Za-z0-9_.+]+)\)$/.exec(own);
+        const o0 = t ? find(t[1]) : /^s[A-Z]/.test(own) ? vars.get(own) ?? [] : fileVars.get(file)?.get(own) ?? null;
+        const owners = o0 ? [...new Set(o0)] : null;
+        if (owners) {
+          const has = (c: T, pub: boolean) => kind === 'field' ? (pub ? !c.pubFields || c.pubFields.has(name) : c.fields.has(name))
+            : names.some((n) => pub ? !c.pubMethods || c.pubMethods.has(n) : [...c.methods.keys()].some((k) => k.replace(/`\d+$/, '') === n));
+          const decl = owners.filter((o) => chain(types, o).some((c) => has(c, false)));
+          if (decl.length && !decl.some((o) => chain(types, o).some((c) => has(c, true)))) out.push({ file, line: i + 1, owner: decl.join(' | '), name, kind });
+        }
+      }
+    });
+  }
   return out;
 }
 
@@ -192,9 +287,40 @@ function selfCheck(): void {
     'static readonly Type sWrong = B13Nested(typeof(R), "Inner", "Deeper");',  // nested type missing
     'static readonly FieldInfo k = typeof(R).GetField("kNope", kAll); // refs: optional',  // opted out
     '            Patch(sIn, "Gone", Type.EmptyTypes, typeof(H), "X", "Y");',  // swap target missing
+    'FieldInfo q = typeof(R).GetField("m" + char.ToUpperInvariant(b[0]) + "Button", kAll);',  // a built name: not checked
   ].join('\n');
   const mg = missingMembers([{ file: 'x.cs', src: src + '\n' + msrc }], types).map((x) => `${x.line}:${x.kind}:${x.name}`);
   assert.deepEqual(mg.sort(), ['12:method:Gone', '9:method:Loc', '10:nested type:Deeper'].sort(), 'missing members and nested types found, base / own / opted-out ones not');
+  types.set('N.P', { methods: new Map([['Priv', new Set(['(int)'])], ['Open', new Set(['()'])], ['get_Hid', new Set(['()'])]]), fields: new Set(['mData', 'Pub']),
+    pubFields: new Set(['Pub']), pubMethods: new Set(['Open']) });
+  const psrc = [
+    'const BindingFlags kInstAll = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;',
+    'static readonly FieldInfo p1 = typeof(P).GetField("mData");',  // private, public-only lookup: found
+    'static readonly FieldInfo p2 = typeof(P).GetField("mData", kInstAll);',  // flags through a constant with NonPublic: fine
+    'static readonly FieldInfo p3 = typeof(P).GetField("Pub");',  // public: fine
+    'static readonly MethodInfo p4 = typeof(P).GetMethod("Priv", new Type[] { typeof(int) });',  // types, no flags: found
+    'static readonly MethodInfo p5 = typeof(P).GetMethod("Priv", BindingFlags.Instance | BindingFlags.Public);',  // found
+    'static readonly PropertyInfo p6 = typeof(P).GetProperty("Hid");',  // non-public getter: found
+    '            sFaData = tm == null ? null : tm.GetField("mData");',  // owner unknown (nothing binds tm here): left alone
+    '            x = tm.GetField("Pub"); y = typeof(P).GetField("mData", someFlags); // ok',  // owner unknown / flags unknown: fine
+    '            z = typeof(P).GetField("mData", kInstAll); w = first.GetType().GetField("Loc");',  // fine / not a field anywhere
+  ].join('\n');
+  const np = nonPublic([{ file: 'p.cs', src: psrc }], types).map((x) => `${x.line}:${x.kind}:${x.name}`);
+  assert.deepEqual(np, ['2:field:mData', '5:method:Priv', '6:method:Priv', '7:property:Hid'], 'public-only lookups of non-public members found, NonPublic / public / unknown-flag / unknown-owner ones not');
+  // the farstack4b case: a Type local passed to a single-Type parameter gives the parameter its owner
+  const fsrc = [
+    '        static void FaSetup(Type tm)',
+    '        {',
+    '            sFaData = tm == null ? null : tm.GetField("mData");',
+    '        }',
+    '            Type tm = typeof(R).GetNestedType("Inner", BindingFlags.NonPublic);',
+    '            Type tp = typeof(P);',
+    '            FaSetup(tp);',
+    '            x = tm.GetField("mData");',  // R+Inner has no mData: not this check's (missingMembers' job)
+  ].join('\n');
+  const nf = nonPublic([{ file: 'a.cs', src: fsrc.split('\n').slice(0, 4).join('\n') }, { file: 'b.cs', src: fsrc.split('\n').slice(4).join('\n') }], types)
+    .map((x) => `${x.file}:${x.line}:${x.owner}`);
+  assert.deepEqual(nf, ['a.cs:3:N.P'], 'a Type parameter takes its owner from the call; mData private there');
   console.log('refs-resolve-check self-check: ok');
 }
 
@@ -208,12 +334,15 @@ if (process.argv[1]?.endsWith('refs-resolve-check.ts')) {
   if (!game.length || !existsSync(dll)) { console.log('refs-resolve-check: skipped (needs game-copy assemblies and a built ' + dll + ')'); process.exit(0); }
   const types = loadGame(game);
   const un = unresolved(loadStandalone(dll, 'mod'), types);
-  const amb = ambiguous(srcs.flatMap((d) => walk(d)).map((f) => ({ file: f.slice(ROOT.length + 1), src: readFileSync(f, 'utf8') })), types);
+  const rel = (f: string) => { const r = relative(ROOT, f); return r.startsWith('..') ? f : r; }; // --src / --game outside this tree: full path
+  const amb = ambiguous(srcs.flatMap((d) => walk(d)).map((f) => ({ file: rel(f), src: readFileSync(f, 'utf8') })), types);
   for (const u of un) console.log(`unresolved ${u}`);
-  const files = srcs.flatMap((d) => walk(d)).map((f) => ({ file: f.slice(ROOT.length + 1), src: readFileSync(f, 'utf8') }));
+  const files = srcs.flatMap((d) => walk(d)).map((f) => ({ file: rel(f), src: readFileSync(f, 'utf8') }));
   const miss = missingMembers(files, types);
   for (const x of amb) console.log(`ambiguous ${x.file}:${x.line}: ${x.owner}.${x.name} has ${x.overloads} signatures; pass the argument types`);
   for (const x of miss) console.log(`missing ${x.file}:${x.line}: ${x.kind} ${x.name} is not on ${x.owner} or its bases`);
-  console.log(`refs-resolve-check: ${un.length} unresolved, ${amb.length} ambiguous name-only GetMethod, ${miss.length} by-name lookups of missing members (game: ${game.map((g) => g.slice(ROOT.length + 1)).join(' + ')})`);
-  process.exit(un.length + amb.length + miss.length ? 1 : 0);
+  const npub = nonPublic(files, types);
+  for (const x of npub) console.log(`nonpublic ${x.file}:${x.line}: ${x.kind} ${x.name} on ${x.owner} is not public in the game; this lookup sees public members only (pass NonPublic)`);
+  console.log(`refs-resolve-check: ${un.length} unresolved, ${amb.length} ambiguous name-only GetMethod, ${miss.length} by-name lookups of missing members, ${npub.length} public-only lookups of non-public members (game: ${game.map((g) => rel(g)).join(' + ')})`);
+  process.exit(un.length + amb.length + miss.length + npub.length ? 1 : 0);
 }

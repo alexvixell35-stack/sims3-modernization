@@ -78,6 +78,7 @@ namespace Ts3Fixes
             try { DoorShareWorldLoad(); } catch (Exception) { }  // DoorShare.cs (docs/674): after doorgen, which it needs
             try { ActDelayWorldLoad(); } catch (Exception) { }  // ActDelay.cs (docs/684): open records of the world just left
             try { RouteRelaxWorldLoad(); } catch (Exception) { }  // RouteRelax.cs (docs/675): followerlasttry's per-Sim try memo
+            try { FglFamilyWorldLoad(); } catch (Exception) { }  // FglFamily.cs (docs/931): fglnmemo entries
             try { LaneAWorldLoad(); } catch (Exception) { }  // LaneA.cs (docs/321 §10, CP-3/CP-4): lot hub consumers, all switches off by default
             sFglWaits.Clear();  // FridgeBusy.cs: fridgeline's open waits of the world just left
             sFglFills.Clear();  // FridgeBusy.cs: fridgelinefill's per-Sim fill counts

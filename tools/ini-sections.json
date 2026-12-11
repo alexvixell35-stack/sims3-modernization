@@ -17,6 +17,7 @@
  "WorldPrecompute": ["smoothcut.cpp", "worldpre.cpp"],
  "RouteEarlyOut": ["earlyout.cpp", "lanea.cpp"],
  "SaveWrite": ["savewrite.cpp"],
+ "Clouded": ["clouded.cpp"],
  "Decompress": ["decompress.cpp"],
  "Alloc": ["alloc.cpp"],
  "WaterJps": ["waterjps.cpp"],

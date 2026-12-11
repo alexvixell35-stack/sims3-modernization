@@ -257,7 +257,10 @@ namespace Ts3Agent
                         CastCall("ColorSelect", new Type[] { typeof(int), typeof(bool) }, 0, false);
                         Vector3 v = new Vector3(0.2f + 0.25f * k, 0.6f, 0.9f - 0.25f * k);
                         CastCall("OnColorChanged", new Type[] { typeof(Vector3) }, v);
-                        CastCall("OnColorFinalized", new Type[0]);
+                        // through the picker's own delegate type, as ColorPicker raises it: reflection Invoke on a swapped
+                        // method throws TargetException (docs/312), and ts3fixes castcolornow swaps this one
+                        MethodInfo fin = typeof(CASCompositorController).GetMethod("OnColorFinalized", kCastI, null, Type.EmptyTypes, null);
+                        ((ColorPicker.ColorChangeFinalized)Delegate.CreateDelegate(typeof(ColorPicker.ColorChangeFinalized), CASCompositorController.Instance, fin))();  // bind-ok: harness only, calls the swapped handler as the picker does
                         // the picker's timer applies it on a later OnTick: wait for the change to start, then for idle
                         CastApplyWait(co, t3, where, true);
                     }

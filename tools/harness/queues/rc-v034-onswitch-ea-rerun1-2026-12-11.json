@@ -1,0 +1,89 @@
+{
+  "note": "rerun1 of bp-onsw-fire-clip-earc1210 (2026-12-11): same job, agent package earc-fire1211 (start_room_fire snapshots lot.GetSims(); outside:true threw Collection was modified). ts3native/ini/ts3fixes unchanged earc-v034-1210.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "agentPackage": "game-copy/ts3agent.package.earc-fire1211",
+  "jobs": [
+    {
+      "id": "bp-onsw-fire-clip-earc1211r1",
+      "note": "[est 12 min] ON-switch check (EA 1.69.47, correctness only) for fireclip via repro fire-clip on Baseline-BP. room fire on the household's bedroom, off arm then on arm (fireclip + firecliphh); put_out moves only through the on arm's fallback. Pass: repro steps ok, fixesRequire fireclip_cases>=1,fireclip_put_out>=1,fireclip_errors<1, 0 FAIL lines, 0 script errors, version read-backs.",
+      "asi": "game-copy/earc-v034-1210/ts3native.asi",
+      "iniBase": "game-copy/earc-v034-1210/ts3native.ini",
+      "fixesPackage": "game-copy/earc-v034-1210/ts3fixes.package",
+      "pinReason": "EA 1.69.47 v0.3.4 RC set earc-v034-1210 (release/v034-rc 077dfc7d8, clouding off): ts3native-ea169.asi.earc-v034-1210 (0.36.338-rc1210, sha256 c8eef1d722a6), ts3native-ea169.ini.earc-v034-1210 (1ff8cb38d31c), ts3fixes.package.earc-v034-1210 (e6817cbb9119, tuning 5799ed56ae0d), ts3agent.package.earc-v034-1210 (aa304400c1bf)",
+      "save": "Baseline-BP",
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "releaseDefaults": true,
+      "noiseCheck": false,
+      "scriptErrorsMax": 0,
+      "run": {
+        "profile": {
+          "minutes": 10,
+          "seed": 12345,
+          "noSamplers": true,
+          "noProf": true,
+          "repro": "fire-clip",
+          "fixesReport": "fireclip",
+          "fixesRequire": "fireclip_cases>=1,fireclip_put_out>=1,fireclip_errors<1"
+        }
+      },
+      "timeoutMin": 30,
+      "logRequire": {
+        "^ts3native 0\\.36\\.338-rc1210 ": 1,
+        "^release: 0\\.36\\.338-rc1210 EA$": 1,
+        "^host build: EA app 1.69.47": 1
+      },
+      "logForbid": {
+        "^FAIL\\b": 0
+      }
+    }
+  ],
+  "regexCases": {
+    "^ts3native 0\\.36\\.338-rc1210 ": {
+      "match": [
+        "ts3native 0.36.338-rc1210 2026-12-10 12:30:00"
+      ],
+      "noMatch": [
+        "ts3native 0.36.309-m1203 2026-12-03 12:30:00",
+        "ts3native 0.36.305-eam1124d2 2026-11-25 00:30:00",
+        "ts3native 0.36.303-eam1124b2 2026-11-25 00:30:00",
+        "ts3native 0.36.308-m1201 2026-12-01 10:00:00",
+        "ts3native 0.36.309-m12031 2026-12-03 12:30:00"
+      ]
+    },
+    "^release: 0\\.36\\.338-rc1210 EA$": {
+      "match": [
+        "release: 0.36.338-rc1210 EA"
+      ],
+      "noMatch": [
+        "release: 0.36.309-m1203 EA",
+        "release: 0.36.338-rc1210 retail",
+        "release: 0.36.305-eam1124d2 EA",
+        "release: 0.36.303-eam1124b2 EA",
+        "release: 0.36.308-m1201 EA"
+      ]
+    },
+    "^host build: EA app 1.69.47": {
+      "match": [
+        "host build: EA app 1.69.47"
+      ],
+      "noMatch": [
+        "host build: Steam 1.67",
+        "host build: retail 1.67"
+      ]
+    },
+    "^FAIL\\b": {
+      "match": [
+        "FAIL cas trim: WriteTrap=1 needs Detect=1 (the save's inventory pass picks the cells): off",
+        "FAIL uaf check: ring (err 8)"
+      ],
+      "noMatch": [
+        "OK   cas trim realm shape sites: 5 call sites",
+        "FAILED to open x",
+        "SKIP uaf check: EA heap Free not as expected"
+      ]
+    }
+  }
+}

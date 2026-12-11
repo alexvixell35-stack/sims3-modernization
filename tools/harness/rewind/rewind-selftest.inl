@@ -338,13 +338,22 @@ static void caseRefusals(const char* exe) {  // states no snapshot is taken in
       // the holder the tool cannot open is named from the system handle table when it shows object addresses: audiodg.exe,
       // the audio engine. A change there (the engine moving its stream) does not stop the rewind under --allow-audio.
       if (!t.S.s.audioViews.empty()) {
-        ULONG_PTR av = *t.S.s.audioViews.begin();
-        unsigned char x = 0;
-        CHECK(ReadProcessMemory(t.S.p, (void*)av, &x, 1, nullptr));
-        x ^= 0x5A;
-        CHECK(WriteProcessMemory(t.S.p, (void*)av, &x, 1, nullptr));
+        // The sound stack's idle pool worker runs work items between snapshot and rewind (more of them on a loaded machine);
+        // its esi then differs for good and the rewind refuses (code 2, a thread wait differs): environment, not the view
+        // check under test. Snapshot, change, rewind again, bounded; any other refusal or result still fails.
         t.S.o.reapWorkers = true;  // the sound stack starts idle pool workers of its own after the snapshot now and then
-        Result r = rewind(t.S, false);
+        Result r; unsigned char x = 0;
+        for (int attempt = 0; attempt < 6; ++attempt) {
+          if (attempt) { r = snapshot(t.S); if (r.code) continue; }
+          ULONG_PTR av = *t.S.s.audioViews.begin();
+          CHECK(ReadProcessMemory(t.S.p, (void*)av, &x, 1, nullptr));
+          x ^= 0x5A;
+          CHECK(WriteProcessMemory(t.S.p, (void*)av, &x, 1, nullptr));
+          r = rewind(t.S, false);
+          bool wait = r.code == 2 && !r.why.empty() && r.why[0].find("differs:") != std::string::npos;
+          if (!wait) break;
+          printf("  retry: pool worker moved on under load (attempt %d)\n", attempt + 1);
+        }
         CHECK(ok(r) && r.stat("viewsAudioMoved") == 1 && t.advancing());
         t.S.o.allowAudio = false;  // without it, the same change (still there: the view is not put back) refuses before any change
         CHECK(refused(rewind(t.S, false), "changed since the snapshot"));

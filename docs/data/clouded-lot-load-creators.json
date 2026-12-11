@@ -1,0 +1,524 @@
+{
+ "doc": "docs/370 §36 (per-pack pass §36.5)",
+ "edition": "Steam 1.67 TS3W.exe sha256 10b2423e...0609; managed = Steam 1.67 script DLLs",
+ "date": "2026-12-05",
+ "rules": {
+  "world-file": "the lot's object layer (world file or save) is the only source; page-in loads it, nothing to pair",
+  "engine-record": "a lot build manager keeps a record per architecture element with the object id it owns and creates a helper object when the lookup fails; on a born lot it creates one, so the layer copy is extra. Pair by record id, never by position: keep the object the manager record now points to and drop every layer helper object of that kind that no record points to; better: defer the creator to after the page-in layer load so the record finds the layer copy by id (vanilla identity)",
+  "engine-only": "created by a lot manager, never stored in the layer; keep",
+  "script-recreate": "EA script re-creates or fixes it after load; skip on a born lot and replay on the lot's objects after page-in (docs/370 §27)",
+  "spawn-beside": "script spawn at load or live-mode entry, not lot content; keep beside the layer (docs/370 §17, §22)",
+  "pin": "never cloud the lot",
+  "ensure": "Lot.EnsureLotObjects creates a placeholder on a born lot (count sees no layer objects); destroy unused placeholders before page-in, re-run the ensure after script init"
+ },
+ "hooks": [
+  {
+   "hook": "H1 native build-manager record (0x76D190 helper kinds)",
+   "detect": "type Stairs/Pool/Platform/LotPond",
+   "replayedByPageIn": false,
+   "rule": "engine-record (LotPond: engine-only)",
+   "verified": true
+  },
+  {
+   "hook": "H2 IHasWorldBuilderData",
+   "detect": "interface",
+   "replayedByPageIn": true,
+   "rule": "script-recreate (§27 replay)",
+   "verified": true
+  },
+  {
+   "hook": "H3 static PostWorld*/PostLoad* in PostWorldInitializers",
+   "detect": "static method name family, no C# caller",
+   "replayedByPageIn": "only if in the §27 replay",
+   "rule": "known: script-recreate; unknown: pin",
+   "verified": false
+  },
+  {
+   "hook": "H4 OnStartup/OnLoad/OnCreation/OnLoadFixup override",
+   "detect": "declared override below GameObject",
+   "replayedByPageIn": true,
+   "rule": "world-file (self-replaying)",
+   "verified": false
+  },
+  {
+   "hook": "H5 world-load-finished / world-start event subscriber",
+   "detect": "subscriber declaring type on the lot",
+   "replayedByPageIn": false,
+   "rule": "EA: none; unknown: pin",
+   "verified": true
+  },
+  {
+   "hook": "H6 manager list with lot pick (ObjectSpawner, TrySpawn* on random community lot)",
+   "detect": "base ObjectSpawner / static spawn",
+   "replayedByPageIn": false,
+   "rule": "spawn-beside; picks should skip born lots",
+   "verified": true
+  },
+  {
+   "hook": "H7 lot-bound or cross-lot identity (ICanExistNotOnLot, Houseboat, RabbitHole, IRoleGiver, Vehicle, ...)",
+   "detect": "interface / base type",
+   "replayedByPageIn": "partly",
+   "rule": "pin",
+   "verified": true
+  },
+  {
+   "hook": "H8 live-mode / future-world lot passes",
+   "detect": "world type / marker type",
+   "replayedByPageIn": false,
+   "rule": "pin on future worlds; seasonal RP; targets paged in first",
+   "verified": true
+  },
+  {
+   "hook": "H9 ensure-by-interface (Lot.EnsureLotObjects, Lot.cs:6368/6453)",
+   "detect": "IMailbox, IResidentialTrashCan, IResidentialHouseboatTrashCan, IHelm, IPostBox, IResortFrontDesk, SeasonalLotMarker, houseboat jig",
+   "replayedByPageIn": true,
+   "rule": "ensure",
+   "verified": true
+  }
+ ],
+ "classes": [
+  {
+   "class": "Stairs (Sims3.Gameplay.Core.Stairs, native StairsHelper, create key 0xEB8F6D0F/0x7825E2DF)",
+   "creator": "ModularStairsManager (lot +0x2B4) 0xB22B00(0), called from Lot_LoadObjectLayer 0xACE0D0 after slot +0x24 (site 0xACE1F5) when +0x2B4 is set; also 0xB229A0 (records with id 0, build/regen paths)",
+   "trigger": "lot load, in the object-layer step itself, after the layer load returns success",
+   "pairingKey": "stair record (manager hash map +0x20 buckets / +0x24 count, next +0x80) object id at record +0x78/+0x7C; the layer copy's object id equals the record id from the architecture data before the re-create",
+   "rule": "engine-record",
+   "verified": true,
+   "notes": "records with the +0x54 < +0x60 condition are not given an object and are queued for 0xB1EC90 (modular stairs delete); candidate for the 3 unpaired layer Stairs of I-660-16 [inferred]",
+   "hook": "H1"
+  },
+  {
+   "class": "StaircaseSpiral* (catalog object, GameObject)",
+   "creator": "object layer",
+   "trigger": "lot load",
+   "pairingKey": "none (layer only)",
+   "rule": "world-file",
+   "verified": false,
+   "notes": "no helper key in the 5 creators of 0x76D190; spiral stairs are buy objects [inferred from the managed base type]",
+   "hook": "none (layer object)"
+  },
+  {
+   "class": "Pool (Sims3.Gameplay.Pools.Pool, native PoolHelper, key 0xC73F8269/0x302AF1EA or 0xE1BF0E2F/0xA2CF0D8D by pool kind)",
+   "creator": "PoolManager (lot +0x2BC) 0xB6D8F0, via 0xB6E4F0 from Lot_FinishLoad 0xACF170 (site 0xACF2C0) and via 0xB6E520 from the partition refresh",
+   "trigger": "lot finish load after the object layer; partition refresh",
+   "pairingKey": "pool room id (partition rooms of kind 2) -> object id in Lot/PoolManager/existingPoolObjects",
+   "rule": "engine-record",
+   "verified": true,
+   "notes": "map entries whose room is gone: object destroyed (vtable +0x3C) and id freed (0x76D1E0)",
+   "hook": "H1"
+  },
+  {
+   "class": "PoolLadder",
+   "creator": "object layer; PoolManager 0xB6D8F0 lists PoolLadder objects on the lot (Lot/PoolLaddersOnLot) and queues those not attached to a pool (0x630E90 false) for removal",
+   "trigger": "lot finish load",
+   "pairingKey": "ladder object id; attached-to-pool test",
+   "rule": "world-file",
+   "verified": true,
+   "notes": "on a born lot no ladders exist at finish load, so none removed; after page-in the pool exists, so layer ladders stay [inferred]",
+   "hook": "none (layer object; H1 manager removes stray ones)"
+  },
+  {
+   "class": "Platform (Sims3.Gameplay.Core.Platform, native PlatformHelper, key 0x1B765EB0/0x6805B624)",
+   "creator": "PlatformManager (lot +0x2C0) 0xB57F20 via 0xB587D0 from Lot_FinishLoad (site 0xACF2CF); also 0xACF0C0 (active lot / user tool) and 0xB58800",
+   "trigger": "lot finish load after the object layer",
+   "pairingKey": "platform room id (partition rooms of kind 3) -> object id in Lot/PlatformManager/existingPlatformObjects",
+   "rule": "engine-record",
+   "verified": true,
+   "notes": "same create-if-missing pattern as Pool; no Platform twin seen yet in logs",
+   "hook": "H1"
+  },
+  {
+   "class": "LotPond (Sims3.Gameplay.Pools.LotPond, pond helper key 0xE464E854/0x94A61341)",
+   "creator": "PondManager (lot +0x2C8) 0xB66910 via 0xB675F0 from Lot_FinishLoad (site 0xACF300)",
+   "trigger": "lot finish load",
+   "pairingKey": "pond id (terrain pond records)",
+   "rule": "engine-only",
+   "verified": true,
+   "notes": "logs: kept ponds + layer = vanilla count (docs/370 §16, §17); not stored in the layer [inferred from the count]",
+   "hook": "H1"
+  },
+  {
+   "class": "FountainHelper",
+   "creator": "none of the 5 callers of 0x76D190 creates it",
+   "trigger": "-",
+   "pairingKey": "-",
+   "rule": "world-file",
+   "verified": false,
+   "notes": "helper kind 4 in 0x82D2E0 (routing portal type); creator not found",
+   "hook": "H1"
+  },
+  {
+   "class": "architecture without objects (floors, walls, roofs, ceilings, deck/foundation and basement layers, stilted foundations, fences/railings, rugs, compositors, rain puddles, sea life)",
+   "creator": "lot architecture load 0xACA060 (managers +0x290..+0x2E4) and Lot_FinishLoad steps",
+   "trigger": "lot load",
+   "pairingKey": "-",
+   "rule": "engine-only",
+   "verified": false,
+   "notes": "verified: 0x76D190 (the helper-object create these managers use) has exactly 5 callers, all in the stairs, platform, pond and pool managers; inferred: the other managers create no lot objects by another path",
+   "hook": "H1"
+  },
+  {
+   "class": "SeasonalLotMarker item sets",
+   "creator": "SeasonalLotMarker.PostWorldLoad -> UpdateSeason (SeasonalLotMarker.cs:1172, :809)",
+   "trigger": "PostWorldInitializers (EP8)",
+   "pairingKey": "marker guid + mSeasonalItems guids",
+   "rule": "script-recreate",
+   "verified": true,
+   "notes": "moves/destroys intersecting objects; other-lot objects go to that household's inventory: pin if that can touch a household",
+   "hook": "H8"
+  },
+  {
+   "class": "Lot (metadata, houseboat parenting, street parking, room cache)",
+   "creator": "Lot.PostWorldLoad (Lot.cs:3957) via LotManager.PostWorldLoad (LotManager.cs:904); model: LotManager.PostLoadLot (:913)",
+   "trigger": "PostWorldInitializers",
+   "pairingKey": "lot id",
+   "rule": "script-recreate",
+   "verified": true,
+   "notes": "street parking object creation not read",
+   "hook": "H3"
+  },
+  {
+   "class": "objects with missing pack data",
+   "creator": "GameObject.PostWorldLoadDeleteInvalidObjects (GameObject.cs:3626)",
+   "trigger": "PostWorldInitializers",
+   "pairingKey": "object guid",
+   "rule": "script-recreate",
+   "verified": true,
+   "hook": "H3"
+  },
+  {
+   "class": "treasure duplicates",
+   "creator": "TreasureSpawnPoint.PostWorldInit (:245)",
+   "trigger": "PostWorldInitializers, new game",
+   "pairingKey": "spawn point guid + position",
+   "rule": "script-recreate",
+   "verified": true,
+   "hook": "H3"
+  },
+  {
+   "class": "stereo targets / Scrap orphans",
+   "creator": "ZombieDanceTimeOut.PostWorldStartup (:38); Scrap.PostLoadWorldFixup (:203)",
+   "trigger": "PostWorldInitializers, save load",
+   "pairingKey": "lot id + stereo id; guid",
+   "rule": "script-recreate",
+   "verified": true,
+   "hook": "H3"
+  },
+  {
+   "class": "TubeElevator / ElevatorInterior portals",
+   "creator": "TubeElevator.PostWorldInit (:573); ElevatorInterior.PostWorldLoadFixup (:937)",
+   "trigger": "PostWorldInitializers",
+   "pairingKey": "lot id",
+   "rule": "script-recreate",
+   "verified": true,
+   "notes": "ElevatorInterior already a pin (§27)",
+   "hook": "H3"
+  },
+  {
+   "class": "BuyModeSuite modular units",
+   "creator": "BuyModeSuite.PostWorldFixup (:1069)",
+   "trigger": "PostWorldInitializers",
+   "pairingKey": "unit guid",
+   "rule": "script-recreate",
+   "verified": false,
+   "hook": "H3"
+  },
+  {
+   "class": "TombRoomMarker / tomb rooms",
+   "creator": "TombRoomManager.PostWorldStartup (:985)",
+   "trigger": "PostWorldInitializers",
+   "pairingKey": "lot id + marker guid",
+   "rule": "pin",
+   "verified": true,
+   "hook": "H7"
+  },
+  {
+   "class": "Crib, BarProfessional, BikeRack, PoolBar, StereoCommunity, VelvetRopes, HorseJump, SlidingBookcase, MinorPetBirdLarge",
+   "creator": "PostWorld* statics",
+   "trigger": "PostWorldInitializers",
+   "pairingKey": "parent slot / guid",
+   "rule": "script-recreate",
+   "verified": true,
+   "notes": "BikeRack and Crib/BarProfessional subclasses still pins (§27)",
+   "hook": "H3"
+  },
+  {
+   "class": "TimePortal",
+   "creator": "TimePortal.PostWorldInit -> TrySpawnTimePortal (TimePortal.cs:2093, :2289-2329)",
+   "trigger": "PostWorldInitializers + timer, EP11 until intro done",
+   "pairingKey": "-",
+   "rule": "spawn-beside",
+   "verified": true,
+   "notes": "random community lot pick: a portal on a born lot is missed by the exists check (duplicate); page in the chosen lot first or leave born lots out of the pick",
+   "hook": "H6"
+  },
+  {
+   "class": "future-world spawners, statues, descendant houses",
+   "creator": "CauseEffectService.PostFutureWorldLoadProcess (:633); FutureDescendantService (:1158, :1822)",
+   "trigger": "live mode, future world",
+   "pairingKey": "spawner guid, lot id",
+   "rule": "pin",
+   "verified": true,
+   "notes": "descendant house placement inferred",
+   "hook": "H8"
+  },
+  {
+   "class": "active Sim's lot",
+   "creator": "LiveModeState.WaitForLotLoad (LiveModeState.cs:277)",
+   "trigger": "live mode",
+   "pairingKey": "lot id",
+   "rule": "world-file",
+   "verified": true,
+   "notes": "page that lot in first; hang inferred",
+   "hook": "H8"
+  },
+  {
+   "class": "new EP venue lots",
+   "creator": "InWorldSubState.PlaceLotWizardCheck (:490)",
+   "trigger": "live mode, new EP on an old save",
+   "pairingKey": "lot id",
+   "rule": "world-file",
+   "verified": true,
+   "notes": "page target lots in first",
+   "hook": "H8"
+  },
+  {
+   "class": "RabbitHoleDoorJig",
+   "creator": "RabbitHole.OnLoad/OnCreation (RabbitHole.cs:4834, :4867); jig self-destroy in OnLoad on world-file sessions (RabbitHoleDoorJig.cs:18-25)",
+   "trigger": "per object",
+   "pairingKey": "rabbit hole guid + door slot",
+   "rule": "pin",
+   "verified": true,
+   "notes": "rabbit holes stay pins; if lifted, drop layer jigs",
+   "hook": "H7"
+  },
+  {
+   "class": "FirefighterPole rim, DrillHole MinerExclusionJig, GnubbField knights, MusicBox figurine, ToyBox/PetToyCrate/Bookshelf inventory, ChickenCoopClassic chicken, Vehicle effect helpers",
+   "creator": "OnStartup overrides",
+   "trigger": "per object script init",
+   "pairingKey": "parent guid / slot",
+   "rule": "script-recreate",
+   "verified": true,
+   "notes": "relies on the page-in running OnStartup (I-660-21)",
+   "hook": "H4"
+  },
+  {
+   "class": "ObjectSpawner products (vacation pre-spawn), WildHorsePool horses, magic gnomes",
+   "creator": "ObjectSpawner.PostWorldInit (:330) / timers; WildHorsePool (:62); MagicGnome* alarms",
+   "trigger": "timer / live mode",
+   "pairingKey": "-",
+   "rule": "spawn-beside",
+   "verified": true,
+   "notes": "gnomes go to household lots only",
+   "hook": "H6"
+  },
+  {
+   "class": "hidden native-only objects (WeatherStone lots)",
+   "creator": "unknown: lot object vector +0x14/+0x18 entries the census leaves out",
+   "trigger": "after the reload, live mode",
+   "pairingKey": "-",
+   "rule": "spawn-beside",
+   "verified": false,
+   "notes": "I-660-19: first candidate a Sim or Sim-carried object; second the live-mode stone before AddToWorld",
+   "hook": "unknown (fails closed)"
+  },
+  {
+   "class": "IMailbox (MailboxColonial / MailboxFuture / MailboxHouseboat)",
+   "pack": "base, ITF, IP",
+   "creator": "Lot.EnsureLotObjects Lot.cs:6436",
+   "trigger": "LotManager.PostLoadLot LotManager.cs:921 after each lot load; SetLotType, Bulldoze, import, MailboxWall delete",
+   "pairingKey": "none",
+   "rule": "ensure",
+   "verified": true,
+   "notes": "residential 1; future base camp 1; other commercial 0 (extras destroyed)",
+   "hook": "H9"
+  },
+  {
+   "class": "IResidentialTrashCan / IResidentialHouseboatTrashCan",
+   "pack": "base, WA, University, ITF, IP",
+   "creator": "Lot.EnsureLotObjects Lot.cs:6437-6438",
+   "trigger": "as above",
+   "pairingKey": "none",
+   "rule": "ensure",
+   "verified": true,
+   "notes": "residential, base camp, dorm/frat/sorority, resort: 1; houseboat uses the houseboat can",
+   "hook": "H9"
+  },
+  {
+   "class": "IHelm + houseboat jig",
+   "pack": "IP",
+   "creator": "Lot.EnsureLotObjects Lot.cs:6439; EnsureHouseboatJigOnLot",
+   "trigger": "as above, houseboat lots with EP10",
+   "pairingKey": "none",
+   "rule": "ensure",
+   "verified": true,
+   "notes": "houseboat lots also pinned (Houseboat/Gangway, H7)",
+   "hook": "H9"
+  },
+  {
+   "class": "IPostBox (PostBoxJobBoard / jobBoardDorms)",
+   "pack": "WA, University",
+   "creator": "Lot.EnsureLotObjects Lot.cs:6440",
+   "trigger": "as above, base camp / dormitory / fraternity / sorority",
+   "pairingKey": "none",
+   "rule": "ensure",
+   "verified": true,
+   "notes": "",
+   "hook": "H9"
+  },
+  {
+   "class": "IResortFrontDesk (FrontDesk)",
+   "pack": "IP",
+   "creator": "Lot.EnsureLotObjects Lot.cs:6441",
+   "trigger": "as above, resort lots",
+   "pairingKey": "none",
+   "rule": "ensure",
+   "verified": false,
+   "notes": "at least 1, extras never destroyed; not yet seen on a born lot",
+   "hook": "H9"
+  },
+  {
+   "class": "SeasonalLotMarker (festival)",
+   "pack": "Seasons",
+   "creator": "Lot.EnsureLotObjects Lot.cs:6444; PostWorldLoad SeasonalLotMarker.cs:1172",
+   "trigger": "festival lots; PWI",
+   "pairingKey": "none",
+   "rule": "ensure + script-recreate (UpdateSeason)",
+   "verified": true,
+   "notes": "also IHasWorldBuilderData (H2)",
+   "hook": "H9"
+  },
+  {
+   "class": "ObjectSpawner subclasses",
+   "pack": "all packs",
+   "creator": "ObjectSpawner.PostWorldInit ObjectSpawner.cs:330; CheckAllObjectSpawnersPlacement :677",
+   "trigger": "PWI (vacation pre-spawn)",
+   "pairingKey": "none",
+   "rule": "spawn-beside",
+   "verified": true,
+   "notes": "Queries.GetObjects<ObjectSpawner> misses born-lot spawners",
+   "hook": "H3"
+  },
+  {
+   "class": "ITreasureSpawnableObject / IPartOfCookingProcess / IDataDrivenObject / IHasFootprintOnWorldLot / IArtPedestal",
+   "pack": "all packs",
+   "creator": "TreasureSpawnPoint.PostWorldInit :245; CookingProcess.PostWorldRecipeCheck :555; GameObject.ValidateDataDrivenObjects :6219; FixupObjectsWithFootprintsOnWorldLot :6277; UberBoxPedestal.AdoptObjects :115",
+   "trigger": "PWI",
+   "pairingKey": "none",
+   "rule": "script-recreate",
+   "verified": true,
+   "notes": "classifier keys on the enumerated interface (docs/370 §36.5.2)",
+   "hook": "H3"
+  },
+  {
+   "class": "Urnstone (graveyards, mausoleums)",
+   "pack": "base, Supernatural",
+   "creator": "SimDescription.Find SimDescription.cs:6293; GameStates.PostLoadEditTownFixup :2361; Urnstone.HandleWorldBuilderDeaths :3359",
+   "trigger": "lookups by loaded urnstone",
+   "pairingKey": "none",
+   "rule": "pin",
+   "verified": true,
+   "notes": "dead Sims on a born lot are not found until page-in",
+   "hook": "H7"
+  },
+  {
+   "class": "TimePortal",
+   "pack": "ITF",
+   "creator": "TimePortal.PostWorldInit :2093, random community lot :2329",
+   "trigger": "PWI (membership inferred) + timer",
+   "pairingKey": "none",
+   "rule": "spawn-beside",
+   "verified": true,
+   "notes": "pick must skip born lots",
+   "hook": "H6"
+  },
+  {
+   "class": "CauseEffectService / FutureDescendantService",
+   "pack": "ITF",
+   "creator": "PostFutureWorldLoadProcess CauseEffectService.cs:633; FutureDescendantService.cs:1733/:1860",
+   "trigger": "future world live mode",
+   "pairingKey": "none",
+   "rule": "pin",
+   "verified": true,
+   "notes": "PIN on future worlds",
+   "hook": "H8"
+  },
+  {
+   "class": "HoverTrain / HoverTrainStation / TubeElevator",
+   "pack": "ITF",
+   "creator": "ICanExistNotOnLot; RabbitHole + IHasWorldBuilderData; TubeElevator.PostWorldInit :573",
+   "trigger": "world start",
+   "pairingKey": "none",
+   "rule": "pin / script-recreate",
+   "verified": true,
+   "notes": "",
+   "hook": "H7"
+  },
+  {
+   "class": "Shell doors (BuildableShell / ShellWithDoor / HybridShellWithDoorAndRabbitHole)",
+   "pack": "Late Night",
+   "creator": "BuildableShell.PlaceDoor :599; PostLoadFixup ShellWithDoor.cs:16, Hybrid :97",
+   "trigger": "PWI / placement",
+   "pairingKey": "none",
+   "rule": "pin",
+   "verified": true,
+   "notes": "apartments and penthouses",
+   "hook": "H7"
+  },
+  {
+   "class": "Store OnObjectPlacedInLot subscribers (ChocolateFountain, DeepFryerVegas, FruitVeggieStand, IceCreamMaker, IndustrialOven, VoodooDoll)",
+   "pack": "store",
+   "creator": "World.OnObjectPlacedInLotEventHandler in OnStartup (ChocolateFountain.cs:1469, IndustrialOven.cs:1922, FruitVeggieStand.cs:609)",
+   "trigger": "per object",
+   "pairingKey": "none",
+   "rule": "world-file",
+   "verified": true,
+   "notes": "self-replaying",
+   "hook": "H4"
+  },
+  {
+   "class": "Wild horses, unicorns, strays, NPC animals, NPC shows, SimFest, paparazzi",
+   "pack": "Pets, Showtime, Late Night",
+   "creator": "WildHorses.FindGoodLot :285; UnicornPool.StartSpawnAlarm :275; StrayPets.StrayPetHelper :126; NPCAnimal.GetRandomLotToVisit :530; NPCShowManager.CreateNPCTipsPerformer :107; SimFestManager.Startup :22; RolePaparazzi :402",
+   "trigger": "live lot picks",
+   "pairingKey": "none",
+   "rule": "spawn-beside",
+   "verified": true,
+   "notes": "picks should skip born lots",
+   "hook": "H6"
+  },
+  {
+   "class": "Zombie dance stereo",
+   "pack": "Supernatural",
+   "creator": "Lot.AddZombieDanceStereo Lot.cs:6219 from UpdateNumZombiesOnLot :8406",
+   "trigger": "live (full moon)",
+   "pairingKey": "none",
+   "rule": "spawn-beside",
+   "verified": true,
+   "notes": "",
+   "hook": "H6"
+  },
+  {
+   "class": "UnchartedIslandMarker (hidden islands)",
+   "pack": "IP",
+   "creator": "IHasWorldBuilderData; GetRandomLotWithDiscoveryType :422",
+   "trigger": "world start / discovery",
+   "pairingKey": "none",
+   "rule": "script-recreate",
+   "verified": true,
+   "notes": "discovery pick should skip born lots",
+   "hook": "H2"
+  },
+  {
+   "class": "Ley lines, lighthouse",
+   "pack": "Supernatural, IP",
+   "creator": "no script class found (grep)",
+   "trigger": "world file / engine",
+   "pairingKey": "none",
+   "rule": "world-file",
+   "verified": false,
+   "notes": "inferred",
+   "hook": "none (layer object)"
+  }
+ ]
+}

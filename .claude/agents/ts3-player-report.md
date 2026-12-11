@@ -21,3 +21,6 @@ Read first: AGENTS.md, docs/PLAYERS.md, docs/index.md (grep the symptom), docs/5
 
 ## Report (under 200 words)
 What the player saw (one line), evidence, cause verdict + confidence, next step (repro / log line / fix / ask), draft reply asking only for what is missing.
+
+## Waiting (no process leaks, 2026-12-09)
+Never start background `sleep N` / poll / `tail -f | grep` shells to wait (24 leaked `sleep 299` shells on 12-09). Run the long command itself with run_in_background and wait for its completion notification; at most one bounded wait on your own task. Stop any watcher you started before your final report.

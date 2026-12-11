@@ -14,22 +14,23 @@
 // Needs Bin state apex-rewind (the patched bridge pair, rewindMode = True) and ts3native [Rewind] Park=1 Offline=1 (REWIND_INI,
 // added to every grouped job; ProbeSnap.CallSites off as in the rewind queues). Anything missing: the job starts fresh, logged.
 import assert from 'node:assert/strict';
-import { existsSync, readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { existsSync, readFileSync, statSync } from 'node:fs';
+import { dirname, join, resolve } from 'node:path';
 import { EXE, GONE_S, MODES, parseRow, REWIND_ON, serve, type Row } from './rewind-smoke.ts';
 import type { Switches } from './session-reuse.ts';
 
 export type RewindMode = 'auto' | 'off';
 // shortcut: off until the pilot job proves rewind in a real queue (docs/270 §30.4), then 'auto' as the default for every queue
 export const REWIND_DEFAULT: RewindMode = 'off';
-export const parseRewindMode = (v: unknown, at = 'rewind'): RewindMode => {
-  if (v === undefined) return REWIND_DEFAULT;
+export const parseRewindMode = (v: unknown, at = 'rewind', dflt: RewindMode = REWIND_DEFAULT): RewindMode => {
+  if (v === undefined) return dflt;
   if (v === 'auto' || v === 'off') return v;
   throw new Error(`${at} must be "auto" or "off"`);
 };
 // queue-level "rewind" (TS3_REWIND=auto|off overrides it: dry-run census of old queues, a chain forcing it off)
-export const queueRewind = (queueJson: any, env: Record<string, string | undefined> = process.env): RewindMode =>
-  parseRewindMode(env.TS3_REWIND || (Array.isArray(queueJson) ? undefined : queueJson?.rewind), env.TS3_REWIND ? 'TS3_REWIND' : 'queue rewind');
+// dflt: queue.ts passes 'auto' when the Bin's bridge pair has rewind mode (Bin state player-rewind, docs/270 §41; Rodney 12-05)
+export const queueRewind = (queueJson: any, env: Record<string, string | undefined> = process.env, dflt: RewindMode = REWIND_DEFAULT): RewindMode =>
+  parseRewindMode(env.TS3_REWIND || (Array.isArray(queueJson) ? undefined : queueJson?.rewind), env.TS3_REWIND ? 'TS3_REWIND' : 'queue rewind', dflt);
 // PoolPark (docs/270 §40, ts3native with RewindPoolParkInit; older asis ignore the key): EA pool workers stop ending after 500 ms idle
 export const REWIND_INI = { 'Rewind.Park': 1, 'Rewind.Offline': 1, 'Rewind.PoolPark': 1 } as const;
 // job key rewindRequire: '' or why the job fails it (snapshot: one was taken after this job's load; rewind: it started from one)
@@ -102,6 +103,8 @@ export const COMBASE_KEPT = /^\[Rewind\] combase keepalive: patched /m;
 // '' when a snapshot may be taken in this game, else why not (the job then runs without one and the next job starts fresh)
 // exe 'stale': older than its sources (chain-1117g 11-17: a pre-merge exe answered the queue's "probe agent out" with its usage
 // line, refused the snapshot and left the route worker parked for the whole job: 0 async jobs, run void)
+// rewind-spike.exe: false = missing, 'stale' = older than a source next to it (rewindReady refuses both); queue.ts and repro.ts (clouded sweep)
+export const rewindExeState = (exe = EXE): boolean | 'stale' => !existsSync(exe) ? false : ['rewind-spike.cpp', 'rewind-toy.h', 'rewind-selftest.inl'].map(s => join(dirname(exe), '..', s)).some(s => existsSync(s) && statSync(s).mtimeMs > statSync(exe).mtimeMs) ? 'stale' : true;
 export function rewindReady(x: { exe: boolean | 'stale'; conf: string | null; bridgeRuns: boolean; log: string }): string {
   if (!x.exe) return 'rewind-spike.exe missing (tools\\harness\\rewind\\build.cmd)';
   if (x.exe === 'stale') return 'rewind-spike.exe older than tools\\harness\\rewind\\rewind-spike.cpp or its headers: run tools\\harness\\rewind\\build.cmd';
@@ -243,6 +246,9 @@ async function selfCheck() {
   assert.equal(queueRewind({ rewind: 'auto', jobs: [] }, {}), 'auto');
   assert.equal(queueRewind({ rewind: 'auto', jobs: [] }, { TS3_REWIND: 'off' }), 'off');
   assert.equal(queueRewind([], { TS3_REWIND: 'auto' }), 'auto');
+  assert.equal(queueRewind({ jobs: [] }, {}, 'auto'), 'auto', 'player-rewind Bin: default auto');
+  assert.equal(queueRewind({ rewind: 'off', jobs: [] }, {}, 'auto'), 'off', 'a queue opt-out wins over the default');
+  assert.equal(queueRewind({ jobs: [] }, { TS3_REWIND: 'off' }, 'auto'), 'off');
   // readiness, on the real lines (rewind-bridge-1115 bp-rewind-bridge-apply ts3native.log, Bin bridge.conf of the install copy)
   const park = '[Rewind] Park on: the route worker parks in its idle wait when Local\\rewind-ts3n-59840 asks';
   const off = '[Rewind] Offline on: 18 wininet imports of TS3W.exe turned away, 1 left (InternetCrackUrlA only expected); TSLHost.dll not loaded (no internet session, no wininet pool work for EA online code)';

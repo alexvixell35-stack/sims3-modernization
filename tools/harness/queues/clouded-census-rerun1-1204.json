@@ -1,0 +1,98 @@
+{
+  "note": "clouded-census-rerun1-1204 (rerun: summary line now via DiagLine into ts3native.log, bugfix/clouded-born-mark-1204; NOT RUN): docs/370 package P1. Sizes the clouded progressive load gain on ordinary worlds (Sunset Valley, Bridgeport) before P2+. Bin state apex. Est ~30 min with loads. Correctness for P1 too (read-only switch).",
+  "stopQueueOnFail": false,
+  "agentPackage": "game-copy/ts3agent.package.m1203n",
+  "regexCases": {
+    "^ts3fixes: settings on: (.*, )?kCloudedCensus(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kCastFill, kCloudedCensus, kBridgeGuard",
+        "ts3fixes: settings on: kCloudedCensus"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kCastFill, kCloudedCensusX"
+      ]
+    },
+    "cloudedcensus summary: world ": {
+      "match": [
+        "[t] cloudedcensus summary: world SunsetValley, lots 92, cloudable 7"
+      ],
+      "noMatch": [
+        "cloudedcensus lot=0x1 \"x\" community=True objects=3 -> cloudable"
+      ]
+    },
+    "cloudedcensus: census threw": {
+      "match": [
+        "cloudedcensus: census threw NullReferenceException: x"
+      ],
+      "noMatch": [
+        "cloudedcensus summary: world SunsetValley"
+      ]
+    }
+  },
+  "jobs": [
+    {
+      "id": "sv-clouded-census",
+      "note": "RUN FIRST + CORRECTNESS (10 min, Sunset Valley): docs/370 P1 cloudedcensus, measurement only. At world load ts3fixes logs one 'cloudedcensus lot=' line per lot (must-load reason, object count) and one 'cloudedcensus summary:' line (lots, cloudable, objects, est skipped ms). Read: cloudable lots and objects decide whether P2 (born-paged from saves) is worth building on ordinary worlds and which pins P6 must lift first. Pass: summary line, switch read back, 0 script errors. Household untouched: the census only reads lots, Sims and objects (no write path).",
+      "asi": "game-copy/ts3native.asi.m1203n",
+      "iniBase": "game-copy/ts3native.ini.m1203n",
+      "fixesPackage": "game-copy/ts3fixes.package.clouded-census3-1204",
+      "pinReason": "ts3fixes.clouded-census3-1204 (builds.json, branch feature/clouded-load-1204 on 2375d5b06, kCloudedCensus=True, CloudedCore API 2: role/situation/service scan, lot rectangle, vacant-later count) over the master native pair m1203n; no native change in this lane",
+      "releaseDefaults": true,
+      "noiseCheck": false,
+      "save": "Baseline-SV-Spring",
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "timeoutMin": 25,
+      "run": {
+        "profile": {
+          "minutes": 10,
+          "seed": 12345,
+          "noSamplers": true,
+          "noProf": true
+        }
+      },
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kCloudedCensus(, |$)": 1,
+        "cloudedcensus summary: world .*; api 2; ": 1
+      },
+      "logForbid": {
+        "cloudedcensus: census threw": 0,
+        "[/]Users[/][^<]": 0
+      }
+    },
+    {
+      "id": "bp-clouded-census",
+      "note": "RUN FIRST + CORRECTNESS (10 min, Bridgeport): docs/370 P1 cloudedcensus, measurement only. At world load ts3fixes logs one 'cloudedcensus lot=' line per lot (must-load reason, object count) and one 'cloudedcensus summary:' line (lots, cloudable, objects, est skipped ms). Read: cloudable lots and objects decide whether P2 (born-paged from saves) is worth building on ordinary worlds and which pins P6 must lift first. Pass: summary line, switch read back, 0 script errors. Household untouched: the census only reads lots, Sims and objects (no write path).",
+      "asi": "game-copy/ts3native.asi.m1203n",
+      "iniBase": "game-copy/ts3native.ini.m1203n",
+      "fixesPackage": "game-copy/ts3fixes.package.clouded-census3-1204",
+      "pinReason": "ts3fixes.clouded-census3-1204 (builds.json, branch feature/clouded-load-1204 on 2375d5b06, kCloudedCensus=True, CloudedCore API 2: role/situation/service scan, lot rectangle, vacant-later count) over the master native pair m1203n; no native change in this lane",
+      "releaseDefaults": true,
+      "noiseCheck": false,
+      "save": "Baseline-BP",
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "timeoutMin": 25,
+      "run": {
+        "profile": {
+          "minutes": 10,
+          "seed": 12345,
+          "noSamplers": true,
+          "noProf": true
+        }
+      },
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kCloudedCensus(, |$)": 1,
+        "cloudedcensus summary: world .*; api 2; ": 1
+      },
+      "logForbid": {
+        "cloudedcensus: census threw": 0,
+        "[/]Users[/][^<]": 0
+      }
+    }
+  ]
+}
