@@ -669,6 +669,7 @@ namespace Ts3Fixes
             ApplyPetStartleSkip();     // docs/656 §8.1 (PetStartleSkip.cs), off by default
             ApplyPetArrivePoint();     // docs/656 §4.1 (PetArrivePoint.cs), off by default
             ApplyStrayLeave();         // docs/656 §4.2 (StrayLeave.cs), off by default
+            ApplyTendSkip();           // docs/895 (TendSkip.cs): tendskip / tendskiphh, tendclip / tendcliphh, off by default; installed only when tendskip or tendclip is on at load; swaps Plant.DoPlantRouteAndCheckInUse
             ApplyCloudedCreate();      // docs/370 §49 (CloudedCreate.cs): cloudedcreatedetect, off; swaps Simulator.CreateObject (3-arg) and Objects.Clone
             ApplyBasementSweep();      // docs/728 (BasementSweep.cs): randposbasement / sprinklersnowshelter, off by default (counts either way); swaps Lot.GetRandomPosition and Sprinkler.TurnOnUpgradedSprinkler
             ApplyWildLotSkip();        // docs/656 §8.3 (WildLotSkip.cs; FindGoodLot rides wildhorselot's BEp4WhHook), off by default
@@ -1970,6 +1971,10 @@ namespace Ts3Fixes
         // [5120-5123] castfill (CastFill.cs, docs/875; reserved 2026-11-29 after lanewaitspot 5110-5119): fills run by the hook / tiles added / yields / debug-only name builds skipped
         // [5110-5116] lanewaitspot (LaneWaitSpot.cs, docs/686 §49; 5117-5119 spare): lane waits whose waiting-spot walk had a failed plan / waited where they
         // stood (on) / would (off) / exempt (household without lanewaitspothh) / of the waits in place: got the lane / gave up / errors.
+        // [8420-8424] tendskip(hh) (TendSkip.cs, docs/895; 8425-8429 spare): plant routes of a Tend Garden run skipped after a failed
+        //   route to the same plant in the run / would skip (off) / exempt (household without tendskiphh) / failures remembered / errors.
+        // [8630-8637] tendclip(hh) (TendSkip.cs, docs/895 §2; 8638-8639 spare): failed plant routes taken / walked after the grace /
+        //   clip walks / kept (EA's failed route) / would (off) / exempt (household without tendcliphh) / clip walk stopped / errors.
         // [8600-8611] npcloopexit (NpcLoopExit.cs, docs/719): EA's 3 h exit let through / re-read still local / exempt / errors; npcstallend cut diagnostic: no tuning / priority above Autonomous / no FunExit or StressExit / under 3 h / on screen now / stale flag / flag off / errors.
         // [8612-8618] posturecastguard (PostureCastGuard.cs, docs/719): eat / newspaper / brain power / hot tub seat change refused / hot tub fun exit by EA's base / exempt / errors; 8619 wedding guests not seated at WatchAndReactFromSeat.Run (watched standing).
         const int kCounterSlots = 8802;  // 8800-8801 routecause portal (RouteCausePortal.cs, post/portallocked-1209; 8790-8799 are post/routebusy-1210's); 8740-8759 standwaitdead, houseboatwait, reachmemopuddle (2026-12-10); 8500-8509, 8710-8719 vhomefadewalk / servicefadewalk (#1026); 8130-8135 imageshaasync (#1006); covers the maintainer block 6000-6999 (docs/registry.md, 2026-12-05) and 8110-8116 frontdoornull (#1005), was 5320; 5740-5743 balloondepth (BalloonDepth.cs, #897); 5400-5405 owidlehome (OwIdleHome.cs, #860); 5230-5235 cloudedrecloud (docs/370 21); 5220-5227 rhimportcache (#819, docs/692); 5310-5319 dnpsubjzero (#832, docs/695); 5124-5127, 5140-5141 owresethidden (#806, below 5260), 5128-5139 rhexitshare (#805); 5260: followveh 5250-5259 (post/followveh-1202); 4960 from #752 (nextplan 4940-4959); 5110: doorseat 4980-4999, sinkfree 5000-5019 and 5080-5089, seatclash 5020-5039, fridgeshare 5040-5059, mopclaim 5060-5079, familybath 5090-5099, cleandefer 5100-5109 (other branches)
@@ -3155,6 +3160,10 @@ namespace Ts3Fixes
                 case "futuredescendantsize0": return Instantiator.kFutureDescendantSize0;
                 case "junglegymexitqueue": return Instantiator.kJungleGymExitQueue;
                 case "wildhorselot": return Instantiator.kWildHorseLot;
+                case "tendskip": return Instantiator.kTendSkip;              // off (TendSkip.cs, docs/895): a Tend Garden run does not re-plan to a plant whose route failed in the run
+                case "tendclip": return Instantiator.kTendClip;              // off (TendSkip.cs, docs/895 §2): a boxed-in plant is reached after the grace through only its blocking objects
+                case "tendcliphh": return Instantiator.kTendClipHh;  // off (TendSkip.cs, docs/895 §2): the same for household and selected Sims, only with tendclip on
+                case "tendskiphh": return Instantiator.kTendSkipHh;
                 case "wildlotskip": return Instantiator.kWildLotSkip;        // off (WildLotSkip.cs, docs/656 §8.3)
                 case "petstartleskip": return Instantiator.kPetStartleSkip;  // off (PetStartleSkip.cs, docs/656 §8.1)
                 case "petlonghome": return Instantiator.kPetLongHome;        // off (PetLongHome.cs, docs/656 §8.2)

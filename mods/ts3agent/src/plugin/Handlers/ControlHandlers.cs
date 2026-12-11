@@ -404,7 +404,12 @@ namespace Ts3Agent
             throw new McpException("no lot matching '" + q + "' (see list_lots)");
         }
 
-        static readonly Dictionary<string, ulong> sBuyLabels = new Dictionary<string, ulong>();
+        // labels as the repro wrote them; "@label:" lower-cases its query, so the lookup ignores case ("@label:BedA" found BedA's
+        // label never before)
+        static readonly Dictionary<string, ulong> sBuyLabels = new Dictionary<string, ulong>(StringComparer.OrdinalIgnoreCase);
+        // buy_object's objects, newest last: "@type:<class>" takes the newest one of that class on the selected Sim's lot
+        // before the Sim's nearest (a repro that buys a lamp means that lamp, not a candle the Sim stands closer to)
+        static readonly List<ulong> sBought = new List<ulong>();
 
         // Targets: object id, sim name/id, "lot:<id or name>", "home", "terrain".
         static GameObject FindTarget(Args a, string key)
@@ -445,10 +450,17 @@ namespace Ts3Agent
             return false;
         }
 
-        // "@type:<class>" (ReflectHandlers): the in-world object of that class nearest the selected Sim (any one when none is selected)
+        // "@type:<class>" (ReflectHandlers): the newest buy_object object of that class on the selected Sim's lot, else the in-world
+        // object of that class nearest the selected Sim (any one when none is selected)
         internal static GameObject NearestOfType(string name)
         {
             Sim me = PlumbBob.SelectedActor;
+            for (int k = sBought.Count - 1; k >= 0; k--)
+            {
+                GameObject g = GameObject.GetObject(new ObjectGuid(sBought[k]));
+                if (g == null || !g.InWorld || g.HasBeenDestroyed || !IsOfTypeName(g.GetType(), name)) continue;
+                if (me == null || (me.LotCurrent != null && g.LotCurrent == me.LotCurrent)) return g;
+            }
             GameObject best = null;
             float bestD = float.MaxValue;
             foreach (GameObject o in Sims3.Gameplay.Queries.GetObjects<GameObject>())
@@ -1084,7 +1096,7 @@ namespace Ts3Agent
                 sProductOfType[tl] = pk;
             }
             Dictionary<string, object> args = new Dictionary<string, object>();
-            foreach (string k in new string[] { "free", "near", "x", "y", "z", "on_lot", "to_inventory" }) if (a.Has(k)) args[k] = a.Raw(k);
+            foreach (string k in new string[] { "free", "near", "x", "y", "z", "on_lot", "to_inventory", "label", "must_place" }) if (a.Has(k)) args[k] = a.Raw(k);
             args["product"] = pk;
             return BuyObject(new Args(args));
         }
@@ -1191,6 +1203,9 @@ namespace Ts3Agent
             r["price"] = free ? 0 : price;
             r["where"] = where;
             if (a.Has("label")) sBuyLabels[a.Str("label")] = go.ObjectId.Value;
+            sBought.Remove(go.ObjectId.Value);
+            if (sBought.Count >= 64) sBought.RemoveAt(0);
+            sBought.Add(go.ObjectId.Value);
             if (where == "placed")
             {
                 r["position"] = Pos(go.Position);

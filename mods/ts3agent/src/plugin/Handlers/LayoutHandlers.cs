@@ -18,8 +18,8 @@ using Sims3.UI;
 namespace Ts3Agent
 {
     // build_layout: a text map (LayoutMap.cs: how tiles turn into edge walls) built on the home lot with the player's tools.
-    // {map: [rows] | "rows\n...", legend?: {"f": {name | product, facing?: N|E|S|W, class?: object class name, loose?: true (several tiles: the landing tile is not tested), nudge?: [dx, dz] tiles off the tile centre for the cursor}}, origin?: [lx, lz], rotation?: 0|90|180|270,
-    //  level?: 0, house?: false, margin?: 1, lights?: 2, clear?: true, sim_timeout_s?: 60} | {result: true}
+    // {map: [rows] | "rows\n...", legend?: {"f": {name | product, facing?: N|E|S|W, class?: object class name, loose?: true (several tiles: the landing tile is not tested), nudge?: [dx, dz] tiles off the tile centre for the cursor}}, origin?: [lx, lz] (negative: from the lot's far edge), rotation?: 0|90|180|270,
+    //  level?: 0, house?: false, margin?: 1, lights?: 2, clear?: true, clear_wait_s?: 20 (per wait, twice at most: jigs and in-use objects in the area), sim_timeout_s?: 60} | {result: true}
     //   s = stove, b = trash can built in; facing default: back to the wall (LayoutPlan.AutoDir).
     //   origin omitted: the first free area nearest the lot centre (FindFootprint). house: a real house round the map, margin
     //   tiles wider on each side: room tool, floor tool, door on the lot +z wall, ceiling lights, auto roof. Smallest real set:
@@ -49,7 +49,7 @@ namespace Ts3Agent
         {
             public Lot lot;
             public LayoutPlan plan;
-            public int ox, oz, rot, level, margin, lights, simTimeoutS;
+            public int ox, oz, rot, level, margin, lights, simTimeoutS, clearWaitS;
             public int hx0, hz0, hx1, hz1;   // footprint in lot vertices, with the margin
             public bool house, clear, roof;
             public Dictionary<char, BuildBuyProduct> prods = new Dictionary<char, BuildBuyProduct>();
@@ -132,6 +132,7 @@ namespace Ts3Agent
             l.lights = l.house ? (int)a.Long("lights", 2) : 0;
             l.clear = a.Bool("clear", true);
             l.simTimeoutS = (int)a.Long("sim_timeout_s", 60);
+            l.clearWaitS = (int)a.Long("clear_wait_s", 20);
             int[] b;
             try { b = LayoutMap.Bounds(l.plan.W, l.plan.D, l.rot); }
             catch (ArgumentException e) { throw new McpException(e.Message); }
@@ -140,6 +141,17 @@ namespace Ts3Agent
             {
                 l.ox = Convert.ToInt32(origin[0], CultureInfo.InvariantCulture);
                 l.oz = Convert.ToInt32(origin[1], CultureInfo.InvariantCulture);
+                // a negative value counts from the lot's far edge (-1 = the last tile row): one repro fits a 20x30 and a 30x20
+                // lot (s2849: [6,20] on 2450 Pinochle Point, 30x20)
+                if (l.ox < 0 || l.oz < 0)
+                {
+                    Vector3 c00 = TileCorner(lot, 0, 0), ex = Minus(TileCorner(lot, 1, 0), c00), ez = Minus(TileCorner(lot, 0, 1), c00);
+                    int w = 0, d = 0;
+                    while (w < 64 && TileOnLot(lot, c00, ex, ez, w, 0)) w++;
+                    while (d < 64 && TileOnLot(lot, c00, ex, ez, 0, d)) d++;
+                    if (l.ox < 0) l.ox += w;
+                    if (l.oz < 0) l.oz += d;
+                }
             }
             else
             {
@@ -157,6 +169,15 @@ namespace Ts3Agent
             l.c00 = TileCorner(lot, 0, 0);
             l.ex = Minus(TileCorner(lot, 1, 0), l.c00);
             l.ez = Minus(TileCorner(lot, 0, 1), l.c00);
+            // a given origin is the repro's lot guess: s2849 put origin [6,20] (18 Maywood Lane, 20x30) on 2450 Pinochle Point
+            // (30x20), the room tool built nothing past the lot edge and the job failed at "room" after the camera and Build
+            // mode. Say so before any change, with the lot's size.
+            for (int x = l.hx0; x < l.hx1; x++)
+                for (int z = l.hz0; z < l.hz1; z++)
+                    if (!TileOnLot(lot, l.c00, l.ex, l.ez, x, z))
+                        throw new McpException("origin [" + l.ox + "," + l.oz + "]: tile " + x + "," + z + " of the footprint "
+                            + l.hx0 + ".." + (l.hx1 - 1) + " x " + l.hz0 + ".." + (l.hz1 - 1) + " is off " + LayLotName(lot)
+                            + ": give an origin inside the lot or leave it out (first free area)");
             Vector3 wp = Vector3.Zero;
             World.GetWorldPosition(lot.LotId, new LotLocation(l.ox, l.oz, (sbyte)l.level, 0), ref wp);
             l.plane = wp.y;
@@ -388,17 +409,47 @@ namespace Ts3Agent
             Drag(LayOnScreen(LayPx(p0)), LayOnScreen(LayPx(p1)), l.dwell, mods);
         }
 
+        // A Sim passing by leaves things that go by themselves: a social jig (a Dodge on its route), a phone in its hand.
+        // Wait them out (clear_wait_s), then cancel the autonomous interactions of the Sims on them and wait once more
+        // (tendskip1211: "area not clear: SocialJigTwoPerson at tile 8,3", a Dodge). The selected Sim's plumb bob is no lot object.
         static void LayClear(Lay l, Dictionary<string, object> r)
         {
+            List<object> waited = new List<object>(), cancelled = new List<object>();
+            r["clear_waited"] = waited;
+            r["clear_cancelled"] = cancelled;
+            int t0 = System.Environment.TickCount;
+            bool second = false;
+            for (GameObject busy; (busy = LayBusy(l)) != null; Ticks(15))
+            {
+                string name = Util.ObjectName(busy);
+                if (!waited.Contains(name)) waited.Add(name);
+                if (System.Environment.TickCount - t0 < l.clearWaitS * 1000) continue;
+                LotLocation t = new LotLocation();
+                World.GetLotLocation(busy.Position, ref t);
+                if (second) throw new McpException("area not clear: " + name + " at tile " + t.mX + "," + t.mZ + " still in use after " + 2 * l.clearWaitS + " s");
+                second = true;
+                t0 = System.Environment.TickCount;
+                List<Sim> users = new List<Sim>(busy.ActorsUsingMe);
+                foreach (Sim s in busy.ReferenceList) if (!users.Contains(s)) users.Add(s);
+                foreach (Sim s in users)
+                {
+                    InteractionInstance cur = s.CurrentInteraction;
+                    if (cur == null || !cur.Autonomous) continue;  // never a player's order
+                    s.InteractionQueue.CancelInteraction(cur, false);
+                    cancelled.Add(s.FullName + " " + cur.GetInteractionName());
+                }
+            }
             int refund = 0;
             List<object> sold = new List<object>();
-            foreach (GameObject o in l.lot.GetObjects<GameObject>())
+            foreach (GameObject o in LayInArea(l))
             {
-                LotLocation t = new LotLocation();
-                if (o is Sim || o is Lot || o.IsWallObject || World.GetLotLocation(o.Position, ref t) != l.lot.LotId) continue;
-                if (t.mX < l.hx0 - 1 || t.mX > l.hx1 || t.mZ < l.hz0 - 1 || t.mZ > l.hz1 || t.mLevel != l.level) continue;
                 string name = Util.ObjectName(o);
-                if (!o.CanBeSold() || o.InUse) throw new McpException("area not clear: " + name + " at tile " + t.mX + "," + t.mZ + " cannot be sold now");
+                if (!o.CanBeSold() || o.InUse)
+                {
+                    LotLocation t = new LotLocation();
+                    World.GetLotLocation(o.Position, ref t);
+                    throw new McpException("area not clear: " + name + " at tile " + t.mX + "," + t.mZ + " cannot be sold now");
+                }
                 refund += o.Value;
                 o.SellBase();
                 o.Destroy();  // SellBase only pays and hides it outside Buy mode (as sell_object)
@@ -406,6 +457,27 @@ namespace Ts3Agent
             }
             r["sold"] = sold;
             r["refund"] = refund;
+        }
+
+        // the objects LayClear sells: on the lot, in the footprint plus one tile, on the layout's level
+        static List<GameObject> LayInArea(Lay l)
+        {
+            List<GameObject> found = new List<GameObject>();
+            foreach (GameObject o in l.lot.GetObjects<GameObject>())
+            {
+                LotLocation t = new LotLocation();
+                if (o is Sim || o is Lot || o is PlumbBob || o.IsWallObject || World.GetLotLocation(o.Position, ref t) != l.lot.LotId) continue;
+                if (t.mX < l.hx0 - 1 || t.mX > l.hx1 || t.mZ < l.hz0 - 1 || t.mZ > l.hz1 || t.mLevel != l.level) continue;
+                found.Add(o);
+            }
+            return found;
+        }
+
+        // the first object in the area a Sim holds now: in use, or a social jig (its interaction destroys it)
+        static GameObject LayBusy(Lay l)
+        {
+            foreach (GameObject o in LayInArea(l)) if (o.InUse || o is SocialJig) return o;
+            return null;
         }
 
         static void LayHouseShell(Lay l, ResourceKey wall, Dictionary<string, object> r)
@@ -570,7 +642,7 @@ namespace Ts3Agent
             r["door_tries"] = tries;
             r["door_price"] = (int)door.Price;
             GameObject got = LayDoorTry(l, door, tries);
-            if (got != null) r["door"] = Placed(got);
+            if (got != null) { r["door"] = Placed(got); sBuyLabels["layout-door"] = got.ObjectId.Value; }  // "@label:layout-door": this door, not the Sim's nearest
             else
             {
                 r["door_missing"] = door.CatalogName;
