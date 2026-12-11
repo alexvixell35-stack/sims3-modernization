@@ -9,7 +9,7 @@
 //   node tools/registry.ts reserve doc --for <topic> [--by <who>]      next free docs/NNN number (docs/ files + reservations)
 //   Add --contributor to any reserve: numbers come from the contributor ranges (CONTRIB below, docs/registry.md "Contributor
 //        ranges"); without it, the contributor ranges are skipped. reserve doc --contributor --author <login>: that author's
-//        own doc block (AUTHOR_DOC: alexvixell35-stack -> 900-999).
+//        own doc blocks (AUTHOR_DOC: alexvixell35-stack -> 900-999, then 2000-2999).
 //   node tools/registry.ts list | check [--worktrees] | release <id> [--by <who>] | fix-next <file> | --self-check
 //        check: slots used in the ts3fixes source but in no doc row/reservation, overlapping reservations and doc rows; exit 1 on a problem
 // Options: --root <dir> uses <dir> as both worktree and main checkout (tests).
@@ -35,7 +35,8 @@ export const CONTRIB = {
   doc: [[500, 599], [600, 899]], ledger: [[900, 999], [1000, 1499]], fixes: [[2000, 2199], [2200, 2799], [2800, 3999], [4000, 4089]], nativeV: 900,
 } as const satisfies { doc: Ranges; ledger: Ranges; fixes: Ranges; nativeV: number };
 // Per-author doc blocks (Rodney 2026-12-03): Dalexlol's PRs (alexvixell35-stack) take docs 900-999; every other author stays below 900.
-export const AUTHOR_DOC: Record<string, Ranges> = { 'alexvixell35-stack': [[900, 999]] };
+// Dalexlol: 900-999, then 2000-2999 (added 2026-12-12: 900-999 was nearly full and maintainer docs run 1000-1999). One more block = one more pair here.
+export const AUTHOR_DOC: Record<string, Ranges> = { 'alexvixell35-stack': [[900, 999], [2000, 2999]] };
 export const docRanges = (author?: string): Ranges => (author && AUTHOR_DOC[author.toLowerCase()]) || CONTRIB.doc;
 const ALL_DOC: Ranges = [...CONTRIB.doc, ...Object.values(AUTHOR_DOC).flat()];
 export const inRanges = (n: number, rs: Ranges) => rs.some(([a, b]) => n >= a && n <= b);
@@ -385,7 +386,7 @@ async function selfCheck() {
     ok(contribFixFrom(4087, 2) === 4088 && contribFixFrom(4087, 3) === -1 && contribFixFrom(4089, 1) === -1, 'contributor fixes: 4089 is the end, a run past it is full (-1)');
     ok(contribFrom(CONTRIB.doc, 585) === 586 && contribFrom(CONTRIB.doc, 598) === 599 && contribFrom(CONTRIB.doc, 599) === 600 && contribFrom(CONTRIB.doc, 899) === -1, 'contributor docs: 586, then 599, then 600; full after 899');
     ok(contribFrom(CONTRIB.ledger, 947) === 948 && contribFrom(CONTRIB.ledger, 999) === 1000 && contribFrom(CONTRIB.ledger, 1499) === -1, 'contributor ledger: §999 -> §1000; full after §1499');
-    ok(contribFrom(docRanges('alexvixell35-stack'), 890) === 900 && contribFrom(docRanges('Alexvixell35-stack'), 999) === -1 && docRanges('someone') === CONTRIB.doc && docRanges() === CONTRIB.doc, 'author docs: alexvixell35-stack 900-999 (full after 999), others the shared blocks');
+    ok(contribFrom(docRanges('alexvixell35-stack'), 890) === 900 && contribFrom(docRanges('Alexvixell35-stack'), 999) === 2000 && contribFrom(docRanges('alexvixell35-stack'), 2999) === -1 && docRanges('someone') === CONTRIB.doc && docRanges() === CONTRIB.doc, 'author docs: alexvixell35-stack 900-999 then 2000-2999 (full after 2999), others the shared blocks');
     ok(docMax(['950-a.md', '600-b.md', '400-c.md']) === 400 && docMax(['950-a.md', '600-b.md'], true) === 600 && docMax(['950-a.md', '600-b.md'], true, docRanges('alexvixell35-stack')) === 950, 'docMax: maintainer skips 900-999 too; contributor max per author block');
     ok(inRanges(650, CONTRIB.doc) && !inRanges(499, CONTRIB.doc) && !inRanges(900, CONTRIB.doc) && inRanges(1200, CONTRIB.ledger) && !inRanges(899, CONTRIB.ledger), 'inRanges: block bounds');
     // through the CLI: doc 599 exists -> next contributor doc 600; ledger §999 exists -> §1000; a run that fits no block fails

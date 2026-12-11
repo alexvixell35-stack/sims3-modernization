@@ -5,7 +5,7 @@
 //   node tools/pr-preflight.ts [--base origin/main] [--pr <n>] [--repo <owner/name>] [--all] [--json] [--no-checks] [--no-prs] [--maintainer] [--author <login>]
 // Contributor ranges are checked by default (new doc / docs/51 § / ts3fixes slot / ts3native counters version outside them,
 // and a changed TS3NATIVE_VERSION, are problems); --maintainer turns that off. A new doc must sit in the author's own block when it has one
-// (registry.ts AUTHOR_DOC: alexvixell35-stack -> 900-999); author = --author, else the --pr author, else the gh user.
+// (registry.ts AUTHOR_DOC: alexvixell35-stack -> 900-999, then 2000-2999); author = --author, else the --pr author, else the gh user.
 //   node tools/pr-preflight.ts --self-check
 // Default output: one summary line, the problems, and "needs review: ..." last. --all adds what is fine, --json all of it.
 // --pr <n> fetches the PR head (gh) from the base's remote; checks then run in a temporary worktree. --no-prs skips the
@@ -303,7 +303,7 @@ async function selfCheck() {
     g('add', '-A'); g('commit', '-qm', 'blocks');
     const br = analyze({ ...gather(dir, 'main', 'blocks', new Map()), ranges: true }), brr = br.filter(i => i.problem && i.kind === 'range');
     t(!brr.some(i => i.text.includes('docs/700')) && brr.some(i => i.text.includes('ts3fixes slots 2798-2801') && i.text.includes('next free: 2005-2008')), 'range: doc 700 fine, slots straddling 2799/2800 flagged, next free 2005-2008');
-    // per-author block: alexvixell35-stack takes docs 900-999 only, so 500/501/700 are outside for him
+    // per-author block: alexvixell35-stack takes docs 900-999 and 2000-2999 only, so 500/501/700 are outside for him
     const ar = analyze({ ...gather(dir, 'main', 'blocks', new Map()), ranges: true, author: 'alexvixell35-stack' });
     t(ar.some(i => i.problem && i.kind === 'range' && i.text.includes('docs/500-x.md: 500 is outside') && i.text.includes('next free: 900 (') && i.text.includes('--author alexvixell35-stack')), 'range: author alexvixell35-stack, doc 500 outside, next free 900');
     // no clash: the branch rebased on main
