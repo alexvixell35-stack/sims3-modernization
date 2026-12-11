@@ -10,6 +10,9 @@
 // Job file (spool/<id>.job.json; format in docs/906 §2): {id, repros | steps, save?, world? (either one: the job's, a repro's
 // save is ignored; neither: the repros' save, which must exist in the game's Saves folder), arms?, earlyfix?, minutes,
 // verdict?, resultDir?, done?, repo?, fixes?, agent?, native?}.
+// verdict: {rule?, must?, mustNot?} are matched against the firings' agent output; mustLog? / mustNotLog? against the load's
+// ts3native-full.log (lines ts3fixes writes only to the log, e.g. 'readwalk: readlane stepped off:'; rlr1210on FAILed a
+// must on such a line because must reads the agent output). No log while mustLog / mustNotLog are set: VOID.
 // Packing rules: same save (or a job with save "any" joins any load), same world for "any" loads, same fixes / agent / native
 // packages, no earlyfix conflict (a switch on in one job and :false in another), no switch shared between one job's arms and
 // another job's arms or earlyfix, repros of different jobs not in the same place (repro.ts run-many rule: numeric areas at least
@@ -74,7 +77,7 @@ let agentCmds = (agentPkg: string, repo: string): ((cmd: string) => boolean) | n
 const jobCmds = (steps: any[]): string[] => steps.flatMap((s: any) => [s?.cmd, s?.until?.cmd]).filter((c: any) => typeof c === 'string' && !HARNESS_CMDS.has(c));
 
 type Arm = { name: string; set?: Record<string, boolean> };
-type Verdict = { rule?: 'pass' | 'fix' | 'report'; must?: string[]; mustNot?: string[] };
+type Verdict = { rule?: 'pass' | 'fix' | 'report'; must?: string[]; mustNot?: string[]; mustLog?: string[]; mustNotLog?: string[] };
 type Job = {
   id: string; repros?: string[]; steps?: any[]; save?: string; world?: string; arms?: Arm[]; repeat?: number;
   earlyfix?: string[]; minutes: number; verdict?: Verdict; resultDir?: string; done?: string; repo?: string;
@@ -119,7 +122,7 @@ export function normalize(j: any, libOf: (repo: string) => any[] = lib): Job {
   const rule = j.verdict?.rule ?? 'pass';
   if (!['pass', 'fix', 'report'].includes(rule)) err('verdict.rule: pass | fix | report');
   if (rule === 'fix' && arms.length !== 2) err('verdict.rule fix needs two arms (off first, on second)');
-  for (const r of [...(j.verdict?.must ?? []), ...(j.verdict?.mustNot ?? [])]) new RegExp(r);
+  for (const r of [...(j.verdict?.must ?? []), ...(j.verdict?.mustNot ?? []), ...(j.verdict?.mustLog ?? []), ...(j.verdict?.mustNotLog ?? [])]) new RegExp(r);
   const agentPkg = home(j.agent ?? DEF.agent), has = agentCmds(agentPkg, repo);
   if (has) {
     const used = j.repros ? j.repros.flatMap((id: string) => { const e = libOf(repo).find(x => x.id === id)!; return jobCmds([...(e.steps ?? []), ...(e.cleanup ?? [])]).map(c => [id, c]); })
@@ -185,11 +188,13 @@ export function pack(jobs: Job[], maxMin: number, libOf: (repo: string) => any[]
   return { loads, why };
 }
 
-// verdict of one job from its firings: [{arm, pass, out}]
-export function judge(j: Job, fired: { arm: string; pass: boolean; out: string }[]): { verdict: string; reason: string } {
+// verdict of one job from its firings: [{arm, pass, out}]; log: the load's ts3native-full.log (mustLog / mustNotLog)
+export function judge(j: Job, fired: { arm: string; pass: boolean; out: string }[], log?: string): { verdict: string; reason: string } {
   if (!fired.length) return { verdict: 'VOID', reason: 'no firing ran' };
   const v = j.verdict!, all = fired.map(f => f.out).join('\n');
-  const miss = (v.must ?? []).filter(r => !new RegExp(r).test(all)), bad = (v.mustNot ?? []).filter(r => new RegExp(r).test(all));
+  if ((v.mustLog?.length || v.mustNotLog?.length) && log === undefined) return { verdict: 'VOID', reason: 'mustLog / mustNotLog set and no ts3native-full.log' };
+  const miss = [...(v.must ?? []).filter(r => !new RegExp(r).test(all)), ...(v.mustLog ?? []).filter(r => !new RegExp(r, 'm').test(log!)).map(r => `log:${r}`)];
+  const bad = [...(v.mustNot ?? []).filter(r => new RegExp(r).test(all)), ...(v.mustNotLog ?? []).filter(r => new RegExp(r, 'm').test(log!)).map(r => `log:${r}`)];
   const per = j.arms!.map(a => { const f = fired.filter(x => x.arm === a.name); return `${a.name} ${f.filter(x => x.pass).length}/${f.length} pass`; }).join(', ');
   if (fired.length < firings(j).length) return { verdict: 'VOID', reason: `${fired.length} of ${firings(j).length} firings ran (${per})` };
   // a repro firing that crashed before printing its verdict line ("<id>: <verdict> (expected: ...)") tested nothing:
@@ -290,11 +295,14 @@ function finish(planFile: string, voidWhy?: string) {
   const ov = tm.start && tm.idle && tm.driveEnd && tm.gone ? ((tm.idle - tm.start) + saveLoad + (tm.gone - tm.driveEnd)) / 60 : NaN;
   const n = plan.jobs.length, saved = Number.isFinite(ov) ? ov * (n - 1) : NaN;
   const lines: string[] = [];
+  // the load's ts3native-full.log (spool-run.sh copies it into the phase dir named by phase-dir.txt) for mustLog / mustNotLog
+  const pd = join(dir, 'phase-dir.txt'), lf = existsSync(pd) ? join(readFileSync(pd, 'utf8').trim(), 'ts3native-full.log') : '';
+  const fullLog = lf && existsSync(lf) ? readFileSync(lf, 'utf8') : undefined;
   for (const j of plan.jobs) {
     let r: { verdict: string; reason: string };
     const f = join(j.resultDir!, 'fired-out.json');
     if (voidWhy) r = { verdict: 'VOID', reason: voidWhy };
-    else r = judge(j, existsSync(f) ? JSON.parse(readFileSync(f, 'utf8')) : []);
+    else r = judge(j, existsSync(f) ? JSON.parse(readFileSync(f, 'utf8')) : [], fullLog);
     mkdirSync(j.resultDir!, { recursive: true });
     const row = { id: j.id, run: plan.run, ...r, loadJobs: n, loadOverheadMin: +ov.toFixed(1), loadSavedMin: +saved.toFixed(1) };
     writeFileSync(join(j.resultDir!, 'verdict.json'), JSON.stringify(row, null, 1) + '\n');
@@ -348,6 +356,11 @@ function selfCheck() {
   const one = mk({ id: 'g', repros: ['p1'], verdict: { must: ['verdict: FIXED'], mustNot: ['UNEXPECTED'] } }, 1);
   console.assert(judge(one, [F('def', true, 'x verdict: FIXED')]).verdict === 'PASS' && judge(one, [F('def', true, 'verdict: BROKEN')]).verdict === 'FAIL'
     && judge(one, [F('def', true, 'verdict: FIXED UNEXPECTED')]).verdict === 'FAIL' && judge(one, []).verdict === 'VOID', 'must / mustNot');
+  const lg = mk({ id: 'l', repros: ['p1'], verdict: { rule: 'report', mustLog: ['^ts3fixes: readwalk: readlane stepped off:'], mustNotLog: ['readwalk: error'] } }, 1);
+  console.assert(judge(lg, [F('def', true, 'readwalk: readlane stepped off: in the agent output only')]).verdict === 'VOID'
+    && judge(lg, [F('def', true)], 'x\nts3fixes: readwalk: readlane stepped off: A\n').verdict === 'PASS'
+    && judge(lg, [F('def', true, 'ts3fixes: readwalk: readlane stepped off: A')], 'x\n').verdict === 'FAIL'
+    && judge(lg, [F('def', true)], 'ts3fixes: readwalk: readlane stepped off: A\nts3fixes: readwalk: error x\n').verdict === 'FAIL', 'mustLog / mustNotLog read the log only');
   const rj = { ...one, verdict: { rule: 'report' as const } }, rc = '$ node tools/harness/repro.ts run p1 --no-load\n';
   console.assert(judge(rj, [F('def', false, rc + 'Error: ENOENT\nexit 1')]).verdict === 'VOID'
     && judge(rj, [F('def', false, rc + 'p1: FAIL: 1 stuck (expected: y)\nexit 1')]).verdict === 'PASS', 'unfinished repro is VOID');
