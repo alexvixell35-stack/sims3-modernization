@@ -55,6 +55,7 @@ namespace Ts3Fixes
             public bool Tried;  // the case was in scope and the steps ran (kKeep with Tried: the game's answer, and it cools down)
             internal Vector3 Goal; internal ulong LotId; internal ReachPolicy Policy; internal string Head = "";
             internal bool OptSet, OptObjects, OptOverride, OptChecks, OptNear;
+            internal RoutePlanResult Saved;  // the failed plan, given back when a walk of ours ends on a Sim
         }
 
         static readonly Dictionary<ulong, long> sRaCool = new Dictionary<ulong, long>();
@@ -212,6 +213,7 @@ namespace Ts3Fixes
             res.Policy = p;
             if (sim == null || sim.HasBeenDestroyed || sim.SimDescription == null || failed == null || p == null) { res.Why = "no Sim or route"; return res; }
             RoutePlanResult saved = failed.PlanResult;
+            res.Saved = saved;
             if (!BuValid(goal)) goal = failed.GetApproximateOriginalDestination();
             if (!BuValid(goal) && target != null) goal = target.Position;
             res.Goal = goal;
@@ -239,7 +241,9 @@ namespace Ts3Fixes
             failed.SetOption(Route.RouteOption.DoSlotObstructionChecksUserOverride, false);
             failed.SetOption(Route.RouteOption.CheckForFootprintsNearGoals, false);
             RoutePlanResult pr = failed.Plan();
-            if (ReachAssistCore.Step(p, false, pr.Succeeded(), false, 0f, false, false, false) == ReachAssistCore.kRepair) return RaGo(res, ReachAssistCore.kRepair, failed, c);
+            // the game's own "ended on a Sim" test is off with CheckForFootprintsNearGoals: ours at plan time here, and after the walk in RaFinish
+            bool repairOk = ReachAssistCore.RepairOk(pr.Succeeded(), pr.Succeeded() && BuSimAt(pr.mDestination, sim, sim.LotCurrent));
+            if (ReachAssistCore.Step(p, false, repairOk, false, 0f, false, false, false) == ReachAssistCore.kRepair) return RaGo(res, ReachAssistCore.kRepair, failed, c);
             // 3. the clip walk
             if (p.ClipWalk)
             {
@@ -302,6 +306,16 @@ namespace Ts3Fixes
                 return true;
             }
             if (!walked) { c[kRaStopped]++; return false; }
+            // A Sim that came to the end during the walk is stood on: the route gets its failed plan back and the game answers
+            // (its route-fail step leads the Sim away). The grace walk is the game's own plan with its own test.
+            if (ReachAssistCore.EndOnSim(res.Step, BuSimAt(sim.Position, sim, sim.LotCurrent)))
+            {
+                c[kRaStopped]++;
+                RaCoolSet(sim, res.Goal);
+                if (failed != null) failed.PlanResult = res.Saved;
+                RaLine(res.Head + ": kept, the " + RaStepName(res.Step) + " ended on a Sim");
+                return false;
+            }
             if (res.Step == ReachAssistCore.kNear)
             {
                 if (RaStand(sim.Position, res, res.Policy.Reach + kRuArriveSlack) != ReachUseCore.kStandOk)

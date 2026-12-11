@@ -77,6 +77,9 @@ namespace Ts3Fixes
             return best;
         }
 
+        // a clip walk that ended on a Sim (it came during the walk) is not an arrival
+        public static bool ClipArrived(bool walked, bool simAtEnd) { return walked && !simAtEnd; }
+
         public const int kExitWait = 0, kExitGone = 1, kExitCheck = 2;
 
         // A Sim that was let onto a slot is looked at when it plans a route. While the interaction that brought it there
