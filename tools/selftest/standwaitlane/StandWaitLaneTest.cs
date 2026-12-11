@@ -109,7 +109,7 @@ static class StandWaitLaneTest
     static void Clip()
     {
         Check(ClipChecks(StandWaitLaneCore.Clip, StandWaitLaneCore.ClipDue, true) == 0, "standwaitlaneclip rules");
-        Check(StandWaitLaneCore.kClipNames.Length == 8, "a name per clip answer");
+        Check(StandWaitLaneCore.kClipNames.Length == 9, "a name per clip answer");
         Check(StandWaitLaneCore.kClipAfterCycles >= 2, "at least one cycle of pushes before a clip");
 
         // hand mutants: each must be caught

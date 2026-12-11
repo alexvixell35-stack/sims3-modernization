@@ -49,12 +49,15 @@ namespace Ts3Fixes
             public ulong Failer;
             public string FailerName;
             public bool Reported;
+            public bool NoHold;  // made again after the holder's idle kept it: this mark does not hold the waiter's lane clip
         }
 
         static bool sLinOn;  // read once at load (ApplyLaneIdle): the steps run only when the switch was on then; the switches are read
                              // again at each step, so a switch set off later is compare mode (counted, nobody moved)
         static readonly Dictionary<ulong, LinMark> sLinDue = new Dictionary<ulong, LinMark>();
         static readonly Dictionary<ulong, float> sLinStepAt = new Dictionary<ulong, float>();
+        static readonly Dictionary<ulong, float> sLinKeptAt = new Dictionary<ulong, float>();   // holder -> its last idle that did not step
+        static readonly Dictionary<ulong, float> sLinStepFor = new Dictionary<ulong, float>();  // waiter -> the last step begun for it
         static readonly List<Vector3> sLinEnds = new List<Vector3>();
         static readonly LineCapCore sLinCap = new LineCapCore(20, 60000, 300);
         static string sLinLast = "";
@@ -64,6 +67,32 @@ namespace Ts3Fixes
             sLinOn = ShortcutOn("laneidlenudge");
             sLinDue.Clear();
             sLinStepAt.Clear();
+            sLinKeptAt.Clear();
+            sLinStepFor.Clear();
+        }
+
+        // standwaitlaneclip asks before it clips `waiter` through a door (StandWaitLane.SwnClip): true while a holder marked
+        // for this waiter can still step off at its next idle, or began its step a moment ago (rule: LaneIdleCore.HoldClip).
+        static bool LinHoldsClip(Sim waiter)
+        {
+            if (!sLinOn || !ShortcutOn("laneidlenudge")) return false;
+            ulong id = waiter.ObjectId.Value;
+            float now = LinNow(), first = -1f, t;
+            bool marked = false;
+            foreach (LinMark m in sLinDue.Values)
+            {
+                if (m.Failer != id || m.NoHold) continue;
+                float age = now - m.First;
+                if (!marked || age < first) first = age;
+                marked = true;
+            }
+            return LaneIdleCore.HoldClip(true, marked, first, sLinStepFor.TryGetValue(id, out t) ? now - t : -1f);
+        }
+
+        static void LinKept(ulong holder, float now)
+        {
+            if (sLinKeptAt.Count >= 256) sLinKeptAt.Clear();
+            sLinKeptAt[holder] = now;
         }
 
         static float LinNow() { return SimClock.ElapsedTime(TimeUnit.Minutes); }
@@ -131,7 +160,9 @@ namespace Ts3Fixes
                 return;
             }
             if (sLinDue.Count >= kLinMaxMarks) sLinDue.Clear();
-            sLinDue[id] = new LinMark { First = now, Last = now, End = end, Failer = failer.ObjectId.Value, FailerName = failer.FullName };
+            float kept;
+            bool noHold = sLinKeptAt.TryGetValue(id, out kept) && now - kept >= 0f && now - kept < LaneIdleCore.kCooldownMin;
+            sLinDue[id] = new LinMark { First = now, Last = now, End = end, Failer = failer.ObjectId.Value, FailerName = failer.FullName, NoHold = noHold };
             c[kLinMarked]++;
         }
 
@@ -160,10 +191,13 @@ namespace Ts3Fixes
                 float since = sLinStepAt.TryGetValue(me.ObjectId.Value, out last) ? now - last : -1f;
                 step = LaneIdleCore.Decide(now - m.Last, LinNear(p, m.End) < LaneIdleCore.kLaneRadius, me.IsRouting, SwnInPrivacy(me), IsPlayerSim(me), ShortcutOn("laneidlenudgehh"),
                     synced, synced && sync.ObjectId.Value == m.Failer, me.Posture is Sim.StandingPosture, since, SwnPlayerOrder(me));
+                InteractionInstance cur = me.CurrentInteraction;
+                step = LaneIdleCore.AtObject(step, cur != null, cur != null && cur.Target is Sim);
             }
             catch (ResetException) { throw; }
             catch (Exception) { c[kLinErrors]++; return; }
             string who = me.FullName + " (" + ShlWho(me) + ", " + SwfIa(me) + ") on a lane end at " + V(p) + ", blocking " + m.FailerName;
+            LinKept(me.ObjectId.Value, now);  // until a step is done: a mark made again inside the cooldown does not hold the lane clip
             if (step == LaneIdleCore.kExempt) { c[kLinExempt]++; LinLine("exempt: " + who); return; }
             if (step != LaneIdleCore.kStep && step != LaneIdleCore.kStepNear)
             {
@@ -182,6 +216,8 @@ namespace Ts3Fixes
             if (r == null) { c[kLinNoSpot]++; LinLine("kept, no free spot or short walk (" + plans + " plans): " + who); return; }
             sLinStepAt[me.ObjectId.Value] = now;
             if (sLinStepAt.Count > 256) sLinStepAt.Clear();
+            if (sLinStepFor.Count >= 256) sLinStepFor.Clear();
+            sLinStepFor[m.Failer] = now;
             bool ok = me.DoRoute(r);  // no catch round the walk: a reset must unwind the Sim's stack
             Vector3 at = me.Position;
             if (!ok || LinNear(at, m.End) < LaneIdleCore.kLaneRadius) { c[kLinNoSpot]++; LinLine("walk stopped on the lane end: " + who); return; }
@@ -272,10 +308,14 @@ namespace Ts3Fixes
                 && LaneIdleCore.Decide(0.5f, true, false, false, false, false, false, false, false, -1f, false) == LaneIdleCore.kPosture
                 && LaneIdleCore.Decide(0.5f, true, false, false, false, false, false, false, true, 1f, false) == LaneIdleCore.kCooldown
                 && LaneIdleCore.Decide(0.5f, true, false, false, false, false, false, false, true, -1f, true) == LaneIdleCore.kStepNear
+                && LaneIdleCore.AtObject(LaneIdleCore.kStep, true, false) == LaneIdleCore.kAtObject && LaneIdleCore.AtObject(LaneIdleCore.kStepNear, true, false) == LaneIdleCore.kAtObject
+                && LaneIdleCore.AtObject(LaneIdleCore.kStep, false, false) == LaneIdleCore.kStep && LaneIdleCore.AtObject(LaneIdleCore.kStep, true, true) == LaneIdleCore.kStep
+                && LaneIdleCore.HoldClip(true, true, 0.5f, -1f) && LaneIdleCore.HoldClip(true, false, -1f, 0.5f) && !LaneIdleCore.HoldClip(false, true, 0.5f, 0.5f)
+                && !LaneIdleCore.HoldClip(true, true, LaneIdleCore.kNoIdleMin, -1f) && !LaneIdleCore.HoldClip(true, false, 0.5f, LaneIdleCore.kNoIdleMin)
                 && !LaneIdleCore.SpotOk(true, 0.5f, false, false, true) && !LaneIdleCore.SpotOk(false, 1f, false, false, true)
                 && !LaneIdleCore.SpotOk(true, 1f, true, false, true) && !LaneIdleCore.SpotOk(true, 1f, false, true, true)
                 && !LaneIdleCore.WalkOk(1.5f, false) && !LaneIdleCore.WalkOk(0.6f, true);
-            return "laneidle check: a marked idle Sim on a lane end steps=" + bug + "; controls (stale, off the end, routing, privacy, household, sync, posture, cooldown, player order near, spot: lane end, room, Sim, crib; walk length)="
+            return "laneidle check: a marked idle Sim on a lane end steps=" + bug + "; controls (stale, off the end, routing, privacy, household, sync, posture, cooldown, player order near, at an object, lane clip held only for a fresh mark or step, spot: lane end, room, Sim, crib; walk length)="
                 + controls + "; " + counters;
         }
     }

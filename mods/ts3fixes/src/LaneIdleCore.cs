@@ -23,10 +23,10 @@ namespace Ts3Fixes
         public const float kNoIdleMin = 2f;      // a mark this old, holder still there and not idled: report "no idle point"
 
         public const int kStep = 0, kStepNear = 1, kStale = 2, kOffEnd = 3, kRouting = 4, kPrivacy = 5, kExempt = 6,
-            kSynced = 7, kPosture = 8, kCooldown = 9;
+            kSynced = 7, kPosture = 8, kCooldown = 9, kAtObject = 10;
         public static readonly string[] kNames = { "step", "step under 0.5 m (player's order)", "mark stale", "off the lane end now",
             "routing", "in a privacy situation", "household (laneidlenudgehh off)", "in a sync with a Sim other than the blocked one",
-            "not standing", "stepped a moment ago" };
+            "not standing", "stepped a moment ago", "at an object (in an interaction with an object)" };
 
         // What a marked Sim does at its idle.
         //   ageMin: sim-min since the mark; onEnd: still within kLaneRadius of the marked lane end; routing: walking;
@@ -46,6 +46,27 @@ namespace Ts3Fixes
             if (!standing) return kPosture;
             if (sinceStepMin >= 0f && sinceStepMin < kCooldownMin) return kCooldown;
             return playerOrder ? kStepNear : kStep;
+        }
+
+        // Sim.LoopIdle also runs inside interactions (review r6 F5): a Sim standing at an object's routing slot mid
+        // interaction (sink, counter, stove) must not be walked off it. A step stays a step only when the Sim runs no
+        // interaction or its target is a Sim (itself included); any other answer of Decide is kept as it is.
+        public static int AtObject(int step, bool hasInteraction, bool targetIsSim)
+        {
+            if (step != kStep && step != kStepNear) return step;
+            return hasInteraction && !targetIsSim ? kAtObject : step;
+        }
+
+        // standwaitlaneclip waits for this rule (review r6 F4): the waiter is not clipped through the door while a holder
+        // it marked can still step off at its next idle, or just did. marked: a holder carries a mark of this waiter that
+        // may hold (not one re-made after its idle kept it); sinceFirstMin: sim-min since the youngest such mark was first
+        // made (past kNoIdleMin the holder has no idle point: no hold); sinceStepMin: sim-min since a holder began a step
+        // for this waiter (negative = never). Bounded: at most kNoIdleMin per mark and per step.
+        public static bool HoldClip(bool nudgeOn, bool marked, float sinceFirstMin, float sinceStepMin)
+        {
+            if (!nudgeOn) return false;
+            if (marked && sinceFirstMin >= 0f && sinceFirstMin < kNoIdleMin) return true;
+            return sinceStepMin >= 0f && sinceStepMin < kNoIdleMin;
         }
 
         // Candidate spots round the Sim: rings of 0.6, 0.8 and 0.95 m (a player's order: 0.45 m only), the direction away from

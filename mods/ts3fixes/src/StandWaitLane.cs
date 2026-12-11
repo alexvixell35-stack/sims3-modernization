@@ -292,6 +292,14 @@ namespace Ts3Fixes
             GameObject door = GameObject.GetObject(new ObjectGuid(st.LaneDoorId)) as GameObject;
             Vector3 near, far;
             if (door == null || door.HasBeenDestroyed || !SwnIsDoor(door) || !SwnLaneOf(door, sim.Position, out near, out far)) return false;
+            // review r6 F4: laneidlenudge first. A holder with a fresh mark of this waiter steps off at its next idle (or just
+            // began to): the clip waits for that (bounded by LaneIdleCore.kNoIdleMin per mark and per step).
+            if (LinHoldsClip(sim))
+            {
+                if (st.LaneClipWhy < 0) c[kSwnClipRefused]++;
+                st.LaneClipWhy = StandWaitLaneCore.kClipNudge;
+                return false;
+            }
             Vector3 goal = path.GetApproximateOriginalDestination();
             bool hasGoal = goal != Vector3.Invalid && goal != Vector3.Origin;
             CommonDoor cd = door as CommonDoor;
