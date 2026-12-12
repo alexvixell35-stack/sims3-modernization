@@ -76,8 +76,15 @@ namespace Ts3Fixes
         // outside room, false when it cannot, null on a throw.
         internal static bool? HrWalkOut(Lot lot, int room, HrPortalOpen open, out int rooms)
         {
+            return HrWalkTo(lot, room, LotManager.RoomIdIsOutside, open, out rooms);
+        }
+
+        // The same walk with any goal test (unseenlotobj, UnseenLotObj.cs: the spot's room): true when a room the walk reaches
+        // (the start included) passes `goal`, false when none does, null on a throw.
+        internal static bool? HrWalkTo(Lot lot, int room, Predicate<int> goal, HrPortalOpen open, out int rooms)
+        {
             rooms = 0;
-            if (LotManager.RoomIdIsOutside(room)) return true;
+            if (goal(room)) return true;
             Dictionary<int, bool> seen = new Dictionary<int, bool>();
             Queue<int> queue = new Queue<int>();
             seen[room] = true;
@@ -95,7 +102,7 @@ namespace Ts3Fixes
                         {
                             if (r == 36863 || r == from || seen.ContainsKey(r)) continue;  // 36863: no room on that side
                             if (!open(p, from, r)) continue;
-                            if (LotManager.RoomIdIsOutside(r)) return true;
+                            if (goal(r)) return true;
                             seen[r] = true;
                             queue.Enqueue(r);
                         }

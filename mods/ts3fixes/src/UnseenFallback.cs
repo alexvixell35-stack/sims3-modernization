@@ -1277,12 +1277,14 @@ namespace Ts3Fixes
                 UfNotAFailure(id, dest);
                 if (kind != 0) sUfNotFail = false;  // only Route.Plan (PlanHook) reads it
                 RoutePlanResult tr;
-                if (kind == 0 && (ShortcutOn("unseenfbteleport") || ShortcutOn("unseenfbghost")) && Simulator.CurrentTask == sim.ObjectId)
+                bool recover = ShortcutOn("unseenfbteleport") || ShortcutOn("unseenfbghost");
+                if (kind == 0 && (recover || sUloArmed) && Simulator.CurrentTask == sim.ObjectId)
                 {
                     // the teleport's plan sleeps this task on its route job: a set flag would go to the first other Sim's PlanHook
                     // that returns meanwhile (household too), whose result the watchdog then never sees, and this cut would count
                     sUfNotFail = false;
-                    bool placed = UfCutRecover(sim, dest, out tr);
+                    // unseenlotobj (UnseenLotObj.cs, docs/812 §2): a goal next to an object on the Sim's own lot first
+                    bool placed = UloPlace(sim, dest, out tr) || (recover && UfCutRecover(sim, dest, out tr));
                     sUfNotFail = true;
                     if (placed) { r = tr; return true; }
                 }

@@ -68,7 +68,7 @@ namespace Ts3Fixes
                 case "boatgetoutguard": return EpLive(typeof(BoatGetOutDiagHook), 1);
                 case "boatlandstuck": return EpLive(typeof(BoatLandStuckHook), 1);
                 case "boatroamcap": return EpJoin(EpLive(typeof(BrcRunHook), 1), EpLive(typeof(BrcShoreHook), 1));
-                case "boatroutenull": return EpJoin(EpLive(typeof(BoatRouteNullHook), 1), EpLive(typeof(BrnSkiHook), 0));
+                case "boatroutenull": return EpJoin(EpJoin(EpJoin(EpLive(typeof(BoatRouteNullHook), 1), EpLive(typeof(BrnCruiseHook), 0)), EpLive(typeof(BrnKrakenHook), 0)), EpLive(typeof(BrnSkiHook), 0));
                 case "boatstaleswimmer": return EpLive(typeof(BBsHook), 1, "sBsWater", sBsWater, null);
                 case "boattaximemo": return EpLive(typeof(RouteBackoffHook), 4);
                 case "boattrip": return EpLive(typeof(RouteBackoffHook), 4);
@@ -748,6 +748,7 @@ namespace Ts3Fixes
                 case "unseenlegsnap": return EpJoin(EpLive(typeof(BoatLegHook), 1), EpLive(typeof(VehicleLegHook), 1));
                 case "unseenloopskip": return EpLive(typeof(LsWaitHook), 0);
                 case "unseenloopskip_offscreen": return EpLive(typeof(LsWaitHook), 0);
+                case "unseenlotobj": return EpLive(typeof(RouteBackoffHook), 4);
                 case "unseenmotives": return EpLive(typeof(AutonomyUpdateHook), 0);
                 case "unseenoutfitdefer": return EpJoin(EpJoin(EpJoin(EpLive(typeof(OdDescHook), 1), EpLive(typeof(OdGetHook), 0)), EpLive(typeof(OdIcHook), 4)), EpLive(typeof(OdSimHook), 1));
                 case "unseenoutfitnospin": return EpLive(typeof(NsSimHook), 1);

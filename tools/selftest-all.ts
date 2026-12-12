@@ -317,6 +317,7 @@ const LOCAL_ONLY: Record<string, { why: string; needs?: string }> = {
   'tools/selftest/hhshared/run.ts': CSC,
   'tools/selftest/unseenskipmeet/run.ts': CSC,
   'tools/selftest/unseenskipwalk/run.ts': CSC,
+  'tools/selftest/unseenlotobj/run.ts': CSC,
   'tools/selftest/basementsweep/run.ts': CSC,
   'tools/selftest/sib1205/run.ts': CSC,
   'tools/selftest/oldsib1205/run.ts': CSC,
