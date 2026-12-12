@@ -88,6 +88,7 @@ namespace Ts3Fixes
                 case "bubblepipeguard": return EpLive(typeof(BbHook), 0);
                 case "buffbufcheck": return EpLive(typeof(MotivesUpdateHook), 1, "sMbMotives", sMbMotives, null);
                 case "buffgrid": return EpLive(typeof(BuffGridHook), 0);
+                case "buffgridreuse": return EpLive(typeof(BuffGridHook), 0);
                 case "buffgridtick": return EpLive(typeof(BuffGridTickHook), 0);
                 case "buffpausedtimeout": return EpLive(typeof(BptHook), 1);
                 case "buffremovedelayed": return EpLive(typeof(BBrdHook), 1);
