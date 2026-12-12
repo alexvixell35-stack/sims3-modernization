@@ -1,0 +1,129 @@
+{
+ "note": "wish-m15-1212: docs/924 M1 live and M5 together: a save and two reloads with both on in a fresh load, then four ABBA rewind arms with event_cost (both off / both on, the rest EA). Bin copy BinRewindSlots.",
+ "rewind": "auto",
+ "stopQueueOnFail": false,
+ "agentPackage": "game-copy/rewind-clouded-1207/ts3agent.package",
+ "jobs": [
+  {
+   "asi": "game-copy/rewind-clouded-1207/ts3native.asi",
+   "iniBase": "game-copy/rewind-clouded-1207/ts3native.ini",
+   "fixesPackage": "game-copy/wish-m15-1212a/ts3fixes.package",
+   "pinReason": "ts3fixes feat/wish-m5-offstack-1212 with feat/wish-m1-live-1212 merged (M1 live orphans per sweep + M5 re-arm gap counters) wish-m15-1212a (sha a30ea733a498), every wish switch off by default",
+   "releaseDefaults": true,
+   "noiseCheck": false,
+   "gameArgs": [
+    "-disablestoryprogression"
+   ],
+   "ini": {
+    "Startup.DxDiagCache": 1
+   },
+   "id": "bp-m15-checks",
+   "save": "Baseline-BP-Spring",
+   "note": "[est 12 min] fresh load: wishm15-saveload (save, reload on, reload off, both switches)",
+   "scriptErrorsMax": 10,
+   "timeoutMin": 30,
+   "run": {
+    "profile": {
+     "minutes": 1,
+     "seed": 12345,
+     "noSamplers": true,
+     "noProf": true,
+     "repros": [
+      {
+       "id": "wishm15-saveload",
+       "minutes": 9
+      }
+     ]
+    }
+   }
+  },
+  {
+   "asi": "game-copy/rewind-clouded-1207/ts3native.asi",
+   "iniBase": "game-copy/rewind-clouded-1207/ts3native.ini",
+   "fixesPackage": "game-copy/wish-m15-1212a/ts3fixes.package",
+   "pinReason": "ts3fixes feat/wish-m5-offstack-1212 with feat/wish-m1-live-1212 merged (M1 live orphans per sweep + M5 re-arm gap counters) wish-m15-1212a (sha a30ea733a498), every wish switch off by default",
+   "releaseDefaults": true,
+   "noiseCheck": false,
+   "gameArgs": [
+    "-disablestoryprogression"
+   ],
+   "ini": {
+    "Startup.DxDiagCache": 1
+   },
+   "id": "bp-m15-off-1",
+   "save": "Baseline-BP-Spring",
+   "note": "[est 19 min] M1 live and M5 OFF with event_cost timing, the rest EA; fresh load, snapshot after it; ABBA arm 1/4",
+   "scriptErrorsMax": 10,
+   "timeoutMin": 30,
+   "run": {
+    "repro": "wishm15cost-off"
+   }
+  },
+  {
+   "asi": "game-copy/rewind-clouded-1207/ts3native.asi",
+   "iniBase": "game-copy/rewind-clouded-1207/ts3native.ini",
+   "fixesPackage": "game-copy/wish-m15-1212a/ts3fixes.package",
+   "pinReason": "ts3fixes feat/wish-m5-offstack-1212 with feat/wish-m1-live-1212 merged (M1 live orphans per sweep + M5 re-arm gap counters) wish-m15-1212a (sha a30ea733a498), every wish switch off by default",
+   "releaseDefaults": true,
+   "noiseCheck": false,
+   "gameArgs": [
+    "-disablestoryprogression"
+   ],
+   "ini": {
+    "Startup.DxDiagCache": 1
+   },
+   "id": "bp-m15-on-2",
+   "save": "Baseline-BP-Spring",
+   "note": "[est 11 min] M1 live and M5 ON with event_cost timing, the rest EA; rewound to the load snapshot; ABBA arm 2/4",
+   "scriptErrorsMax": 10,
+   "timeoutMin": 30,
+   "run": {
+    "repro": "wishm15cost-on"
+   }
+  },
+  {
+   "asi": "game-copy/rewind-clouded-1207/ts3native.asi",
+   "iniBase": "game-copy/rewind-clouded-1207/ts3native.ini",
+   "fixesPackage": "game-copy/wish-m15-1212a/ts3fixes.package",
+   "pinReason": "ts3fixes feat/wish-m5-offstack-1212 with feat/wish-m1-live-1212 merged (M1 live orphans per sweep + M5 re-arm gap counters) wish-m15-1212a (sha a30ea733a498), every wish switch off by default",
+   "releaseDefaults": true,
+   "noiseCheck": false,
+   "gameArgs": [
+    "-disablestoryprogression"
+   ],
+   "ini": {
+    "Startup.DxDiagCache": 1
+   },
+   "id": "bp-m15-on-3",
+   "save": "Baseline-BP-Spring",
+   "note": "[est 11 min] M1 live and M5 ON with event_cost timing, the rest EA; rewound to the load snapshot; ABBA arm 3/4",
+   "scriptErrorsMax": 10,
+   "timeoutMin": 30,
+   "run": {
+    "repro": "wishm15cost-on"
+   }
+  },
+  {
+   "asi": "game-copy/rewind-clouded-1207/ts3native.asi",
+   "iniBase": "game-copy/rewind-clouded-1207/ts3native.ini",
+   "fixesPackage": "game-copy/wish-m15-1212a/ts3fixes.package",
+   "pinReason": "ts3fixes feat/wish-m5-offstack-1212 with feat/wish-m1-live-1212 merged (M1 live orphans per sweep + M5 re-arm gap counters) wish-m15-1212a (sha a30ea733a498), every wish switch off by default",
+   "releaseDefaults": true,
+   "noiseCheck": false,
+   "gameArgs": [
+    "-disablestoryprogression"
+   ],
+   "ini": {
+    "Startup.DxDiagCache": 1
+   },
+   "id": "bp-m15-off-4",
+   "save": "Baseline-BP-Spring",
+   "note": "[est 11 min] M1 live and M5 OFF with event_cost timing, the rest EA; rewound to the load snapshot; ABBA arm 4/4",
+   "scriptErrorsMax": 10,
+   "timeoutMin": 30,
+   "run": {
+    "repro": "wishm15cost-off"
+   }
+  }
+ ]
+}
