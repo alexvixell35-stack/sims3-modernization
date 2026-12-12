@@ -914,6 +914,7 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kSteadyGigMiss value="True" />
     <kShowStageRelease value="True" />
     <kShowStageReleaseHh value="False" />
+    <kProposeBothHalves value="False" />
     <kNpcShowAutonomy value="True" />
     <kNpcShowAutonomyHh value="False" />
     <kNpcShowStuck value="True" />

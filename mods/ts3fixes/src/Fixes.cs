@@ -673,6 +673,7 @@ namespace Ts3Fixes
             ApplySkipWorkStale();    // docs/978 section 4 (Career2.cs): skipworkstale, off by default; here (not in Apply) so the package tuning is read; swaps Career.SkippingWorkCallback
             ApplyMedAlarmNull();     // docs/979 (Career2.cs): medalarmnull, off by default; here (not in Apply) so the package tuning is read; swaps Medical.RemoveLotAlarm
             ApplyShowStageRelease();    // docs/973 2 (ShowStageRelease.cs): showstagerelease / showstagereleasehh, off by default; swaps ShowStage.PerformTheShow.Cleanup and PerformTheShowAsDJ.Cleanup only when a switch is True in the package; here, not in Apply: its install reads the package tuning
+            ApplyProposeBothHalves();  // docs/707 (ProposeBothHalves.cs): proposebothhalves, off by default; swaps SocialInteractionA.RequestStateForActors only when kProposeBothHalves is True in the package
             ApplyPortalAsk();          // docs/987 §2 (PortalAsk.cs): portalask / portalaskhh / portalasklog, off by default; swaps Sim.OnPortalPathPlan only when the package has kPortalAsk, kPortalAskHousehold or kPortalAskLog True
             ApplyBoxStallWait();       // docs/987 §5 (BoxStallWait.cs): boxstallwait / boxstallwaithh, off; swaps BoxStall+PutHorseIn.Run / +LetHorseOut.Run only when the package has one True
             ApplyNpcPop();        // NpcPop.cs (docs/997): sendhomenull, npcpopcensus (doorbumpdedup lives in the DoorGen hooks); here, not in Apply: its install reads the package tuning
@@ -1966,7 +1967,9 @@ namespace Ts3Fixes
         // [5120-5123] castfill (CastFill.cs, docs/875; reserved 2026-11-29 after lanewaitspot 5110-5119): fills run by the hook / tiles added / yields / debug-only name builds skipped
         // [5110-5116] lanewaitspot (LaneWaitSpot.cs, docs/686 §49; 5117-5119 spare): lane waits whose waiting-spot walk had a failed plan / waited where they
         // stood (on) / would (off) / exempt (household without lanewaitspothh) / of the waits in place: got the lane / gave up / errors.
-        const int kCounterSlots = 8720;  // 8500-8509, 8710-8719 vhomefadewalk / servicefadewalk (#1026); 8130-8135 imageshaasync (#1006); covers the maintainer block 6000-6999 (docs/registry.md, 2026-12-05) and 8110-8116 frontdoornull (#1005), was 5320; 5740-5743 balloondepth (BalloonDepth.cs, #897); 5400-5405 owidlehome (OwIdleHome.cs, #860); 5230-5235 cloudedrecloud (docs/370 21); 5220-5227 rhimportcache (#819, docs/692); 5310-5319 dnpsubjzero (#832, docs/695); 5124-5127, 5140-5141 owresethidden (#806, below 5260), 5128-5139 rhexitshare (#805); 5260: followveh 5250-5259 (post/followveh-1202); 4960 from #752 (nextplan 4940-4959); 5110: doorseat 4980-4999, sinkfree 5000-5019 and 5080-5089, seatclash 5020-5039, fridgeshare 5040-5059, mopclaim 5060-5079, familybath 5090-5099, cleandefer 5100-5109 (other branches)
+        // [9720-9729] proposebothhalves (ProposeBothHalves.cs, docs/707; reservation fixes-9720, 2026-12-12, fix/clumsypropose-1212): propose state requests seen /
+        //   waited (on) / would (off) / no proposer clip left / waits ended with the clip / capped / exit or gone / ticks waited / errors / probe sessions.
+        const int kCounterSlots = 9730;  // 9720-9729 proposebothhalves (docs/707, fix/clumsypropose-1212); was 8720; 8500-8509, 8710-8719 vhomefadewalk / servicefadewalk (#1026); 8130-8135 imageshaasync (#1006); covers the maintainer block 6000-6999 (docs/registry.md, 2026-12-05) and 8110-8116 frontdoornull (#1005), was 5320; 5740-5743 balloondepth (BalloonDepth.cs, #897); 5400-5405 owidlehome (OwIdleHome.cs, #860); 5230-5235 cloudedrecloud (docs/370 21); 5220-5227 rhimportcache (#819, docs/692); 5310-5319 dnpsubjzero (#832, docs/695); 5124-5127, 5140-5141 owresethidden (#806, below 5260), 5128-5139 rhexitshare (#805); 5260: followveh 5250-5259 (post/followveh-1202); 4960 from #752 (nextplan 4940-4959); 5110: doorseat 4980-4999, sinkfree 5000-5019 and 5080-5089, seatclash 5020-5039, fridgeshare 5040-5059, mopclaim 5060-5079, familybath 5090-5099, cleandefer 5100-5109 (other branches)
         // [8500-8509] vhomefadewalk (VhomeFadeWalk.cs, docs/783; slots given 2026-12-09, branch post/npcspawnprobe-1209): walked off (on) / would (off) /
         //   unseen, EA's fade / no road spot or walk failed / errors / vhomenodest plans / lines / probe lines naming the placed NPC / resident spot outcome lines / spare.
         // [8710-8719] vhomefadewalk outer fade + servicefadewalk (VhomeFadeWalk.cs, docs/783 §3; slots picked 2026-12-09 above every origin post/* branch):
@@ -2768,6 +2771,7 @@ namespace Ts3Fixes
                 case "steadygigmiss": return Instantiator.kSteadyGigMiss;
                 case "showstagerelease": return Instantiator.kShowStageRelease;  // ON in the v0.3.4 RC ShowStageRelease.cs (docs/973 2)
                 case "showstagereleasehh": return Instantiator.kShowStageReleaseHh;
+                case "proposebothhalves": return Instantiator.kProposeBothHalves;  // off (ProposeBothHalves.cs, docs/707): Propose Marriage waits for the proposer's half
                 case "npcshowautonomy": return Instantiator.kNpcShowAutonomy;  // ON in the v0.3.4 RC ShowtimeLogic.cs (docs/973 3)
                 case "npcshowautonomyhh": return Instantiator.kNpcShowAutonomyHh;
                 case "npcshowstuck": return Instantiator.kNpcShowStuck;

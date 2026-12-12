@@ -225290,6 +225290,350 @@
     ]
   },
   {
+    "id": "clumsypropose-force",
+    "bug": "A Clumsy Sim's Propose Marriage animation glitches about halfway through (player report, Paris). SocialInteractionA.Run waits only for the partner's half of the outcome state (RequestStateForActors: actor x without yield, y with yield), then ends and Cleanup disposes the state machine; the FumblePropose proposer half is thought to be longer (docs/707 §1)",
+    "fix": "ts3fixes ProposeBothHalves.cs: proposebothhalves (default off; hook installed only when kProposeBothHalves is True at load), docs/707",
+    "save": "any world with a vacant empty lot (Sunset Valley new game); the bug is not world-specific in code (ProceduralPropose reads only the Clumsy trait), a Paris (France.world) run needs a vacation trip and is not part of this repro",
+    "note": "Built 2026-12-12 from code, NOT RUN. Two pairs going steady in one household: Ann (Clumsy) -> Ben and the control Cal -> Dee. The probe (ProposeBothHalvesCheck watch) samples every tick each Sim's active clips (AnimationUtil.GetActiveClips) while a Propose Marriage social runs, and the social's private mSmc (null after Cleanup's Dispose). Run it twice: package all fixes off (no hook) and package with only kProposeBothHalves True (hook at load). The outcome (Accept / Reject / HarshReject) is EA's roll; liking 100 makes Accept likely, the state is in the session line.",
+    "expect": "off package: 'graph FumblePropose state Accept proposer Ann Wed clumsy yes ...: proposer half <a> ticks, partner half <b> ticks, state machine ended at <c> ticks, proposer clip live at dispose yes' with a > b (the bug); control NormalPropose 'proposer clip live at dispose no' (or yes: then the cut is not Clumsy-only). on package: Fumble 'proposer clip live at dispose no', waited >= 1, ended >= 1, cap 0, errors 0.",
+    "noKeepAlive": true,
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Wed",
+          "empty_lot": true,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ann",
+              "last": "Wed",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Clumsy",
+                "Friendly"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Wed",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Friendly",
+                "Artistic"
+              ]
+            },
+            {
+              "key": "c",
+              "first": "Cal",
+              "last": "Wed",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Friendly",
+                "Artistic"
+              ]
+            },
+            {
+              "key": "d",
+              "first": "Dee",
+              "last": "Wed",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Friendly",
+                "Artistic"
+              ]
+            }
+          ]
+        },
+        "note": "Edit Town: four young adults on a vacant empty lot; Ann is Clumsy, Cal (the control proposer) is not",
+        "waitS": 5
+      },
+      {
+        "cmd": "switch_household",
+        "args": {
+          "household": "Wed"
+        },
+        "note": "Edit Town: Change Active Household",
+        "waitS": 30
+      },
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 11
+        },
+        "note": "daylight",
+        "setup": true,
+        "waitS": 1
+      },
+      {
+        "cmd": "autonomy",
+        "args": {
+          "sim": "household",
+          "enabled": false
+        },
+        "note": "nothing but the orders moves the Sims",
+        "setup": true,
+        "waitS": 1
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "note": "speed x1 (clip timing is read per tick)",
+        "waitS": 2
+      },
+      {
+        "cmd": "setup_sims",
+        "args": {
+          "sims": [
+            "Ann Wed",
+            "Ben Wed",
+            "Cal Wed",
+            "Dee Wed"
+          ],
+          "near": "@type:Mailbox",
+          "autonomy": false,
+          "motives": true
+        },
+        "note": "all four at the home mailbox, queues empty",
+        "max": 300,
+        "waitS": 8
+      },
+      {
+        "cmd": "modify_relationship",
+        "args": {
+          "sim": "Ann Wed",
+          "other": "Ben Wed",
+          "state": "GoingSteady",
+          "liking": 100
+        },
+        "note": "Ann and Ben go steady (Propose Marriage on the menu: SocialTest.TestProposeMarriage, CanGetMarried)",
+        "max": 200,
+        "waitS": 1
+      },
+      {
+        "cmd": "modify_relationship",
+        "args": {
+          "sim": "Cal Wed",
+          "other": "Dee Wed",
+          "state": "GoingSteady",
+          "liking": 100
+        },
+        "note": "Cal and Dee go steady (control pair; a pair proposes once: the Propose interaction bit)",
+        "max": 200,
+        "waitS": 1
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "proposebothhalves": true
+        },
+        "note": "runtime switch on: acts only when the package installed the hook at load (on job); the all-off package has no hook (off job)",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ProposeBothHalvesCheck",
+          "args": [
+            "watch"
+          ]
+        },
+        "note": "probe: per-tick clip timeline of every Propose Marriage social in the household",
+        "max": 4000,
+        "waitS": 1,
+        "mustMatch": "watching"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ProposeBothHalvesCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "note": "before: rule ok, no errors",
+        "max": 4000,
+        "waitS": 1,
+        "mustMatch": "rule ok.*errors 0"
+      },
+      {
+        "cmd": "list_interactions",
+        "args": {
+          "sim": "Ann Wed",
+          "target": "Ben Wed",
+          "query": "propose"
+        },
+        "note": "Propose Marriage is on Ann's menu for Ben",
+        "max": 400,
+        "mustMatch": "Propose Marriage",
+        "waitS": 1
+      },
+      {
+        "cmd": "mem_mark",
+        "args": {
+          "tag": "clumsypropose-fumble"
+        },
+        "note": "log marker: Clumsy proposer"
+      },
+      {
+        "cmd": "camera",
+        "args": {
+          "at": "@type:Mailbox"
+        },
+        "note": "camera on the pairs",
+        "optional": true,
+        "waitS": 1
+      },
+      {
+        "cmd": "do_interaction",
+        "args": {
+          "sim": "Ann Wed",
+          "target": "Ben Wed",
+          "interaction": "Propose Marriage"
+        },
+        "note": "Clumsy order: Ann proposes to Ben (FumblePropose)",
+        "max": 200,
+        "waitS": 45
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ProposeBothHalvesCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "note": "Clumsy: one probe session with graph FumblePropose (outcome state, both halves' ticks, proposer clip live at dispose yes/no)",
+        "max": 4000,
+        "waitS": 1,
+        "mustMatch": "graph FumblePropose state \\w+ proposer Ann Wed clumsy yes"
+      },
+      {
+        "cmd": "setup_sims",
+        "args": {
+          "sims": [
+            "Ann Wed",
+            "Ben Wed"
+          ],
+          "near": "@type:Mailbox",
+          "autonomy": false,
+          "motives": true
+        },
+        "note": "Ann and Ben out of the way (queues empty)",
+        "max": 300,
+        "optional": true,
+        "waitS": 3
+      },
+      {
+        "cmd": "mem_mark",
+        "args": {
+          "tag": "clumsypropose-normal"
+        },
+        "note": "log marker: control proposer"
+      },
+      {
+        "cmd": "list_interactions",
+        "args": {
+          "sim": "Cal Wed",
+          "target": "Dee Wed",
+          "query": "propose"
+        },
+        "note": "Propose Marriage is on Cal's menu for Dee",
+        "max": 400,
+        "mustMatch": "Propose Marriage",
+        "waitS": 1
+      },
+      {
+        "cmd": "do_interaction",
+        "args": {
+          "sim": "Cal Wed",
+          "target": "Dee Wed",
+          "interaction": "Propose Marriage"
+        },
+        "note": "control order: Cal (not Clumsy) proposes to Dee (NormalPropose)",
+        "max": 200,
+        "waitS": 45
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ProposeBothHalvesCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "note": "control: a probe session with graph NormalPropose",
+        "max": 4000,
+        "waitS": 1,
+        "mustMatch": "graph NormalPropose state \\w+ proposer Cal Wed clumsy no"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ProposeBothHalvesCheck",
+          "args": [
+            "stop"
+          ]
+        },
+        "note": "probe off",
+        "max": 4000,
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ProposeBothHalvesCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "note": "end: both sessions, errors 0 (the job verdict reads the session lines)",
+        "max": 4000,
+        "waitS": 1,
+        "mustMatch": "errors 0"
+      },
+      {
+        "cmd": "relationships",
+        "args": {
+          "sim": "Ann Wed"
+        },
+        "note": "Ann's relationship state after the propose (Fiance on Accept)",
+        "max": 600,
+        "optional": true,
+        "waitS": 1
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ProposeBothHalvesCheck",
+          "args": [
+            "stop"
+          ]
+        },
+        "note": "probe off",
+        "optional": true,
+        "waitS": 1
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "proposebothhalves": false
+        },
+        "note": "default off again",
+        "waitS": 1
+      }
+    ]
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",

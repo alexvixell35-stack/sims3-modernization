@@ -273,6 +273,8 @@
 #   beeperendhh
 # contributor branch post/epcareer-1204 (docs/973): built from code, not yet run in game:
 #   showstagereleasehh npcshowautonomyhh
+# docs/707 (2026-12-12, fix/clumsypropose-1212), default off, built from code, not yet run in game: Propose Marriage waits for the proposer's half (a Clumsy Sim's FumblePropose) before the social ends:
+#   proposebothhalves
 # portalask (docs/987 §2), default off, built from code, not yet run in game:
 #   portalaskhh portalasklog
 # boxstallwait (docs/987 §5), default off, built from code, not yet run in game:
