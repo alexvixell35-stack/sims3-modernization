@@ -54,6 +54,24 @@ namespace Ts3Fixes
             return targetExempt || linkedExempt || userExempt || priority > autonomous;
         }
 
+        // npcstallfinished (docs/719 §11), a sub-switch of npcstallend: EA's ExitReason.Finished (0x40) on the Sim means EA itself
+        // ended the loop (UpdateLoop's 3 h exit, a performance's end) and the Sim is in the steps EA runs after it (the Jam's
+        // StopPlaying wait, the watcher wait of up to 120 sim-minutes, WorkOut's exit animation). A cut that falls due there is
+        // held until limitHours after the first pass that saw the flag. Verdicts for a stall npcstallend would cut now:
+        public const int kFinNone = 0, kFinHold = 1, kFinCutAfter = 2, kFinWould = 3;
+        public const int kExitFinished = 0x40;
+
+        public static bool FinishedSet(int simExitReason) { return (simExitReason & kExitFinished) != 0; }
+
+        // kFinNone: no Finished flag seen on this head, cut as before. kFinWould: seen, sub-switch off (counted, cut as before).
+        // kFinHold: on, under the limit since the flag (no cut this pass). kFinCutAfter: on, the limit since the flag ran out too.
+        public static int FinishedVerdict(bool on, bool finishedSeen, double hoursSinceFinished, double limitHours)
+        {
+            if (!finishedSeen) return kFinNone;
+            if (!on) return kFinWould;
+            return hoursSinceFinished <= Limit(limitHours) ? kFinHold : kFinCutAfter;
+        }
+
         // a zero, negative or absurd tuning falls back to 3 sim-hours; never below 1 sim-hour
         public static double Limit(double limitHours)
         {

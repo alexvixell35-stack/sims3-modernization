@@ -289,3 +289,55 @@ npcloopexit off, so the most cancels). Read: `late:` lines per kind with the min
 Expected if this section is right: Strength `exitanim` then left; Jam `stopwait` / `watcherwait listeners N` then left
 within 120 sim-min; 6946 = 0.
 
+
+## 11. npcstallfinished: npcstallend's limit counted from EA's Finished flag (sub-switch, default off; built 2026-12-12, NOT RUN)
+
+**Why.** npcstallend counts its 3 h from the first pass that saw the head instance (its start, to 10 sim-minutes). In the
+combo-1211 Bridgeport soak residuals, 18 of 21 npcstallend stalls had the Sim already in EA's exit steps when our cut
+landed, 0.1-0.2 sim-h after EA ended the loop: the band Jam `stopwait` (capped by waitbound at 20 sim-min) and
+`watcherwait` (EA waits up to `Tuning.LongestWatcherWaitTimeMinutes`, 120). So the cut mostly cancels an exit EA is
+already running, and its own exit steps then run on top (§10).
+
+**EA's flag** [verified, decompiled]. `ExitReason.Finished` = 0x40. EA's own loop end (`InteractionInstance.UpdateLoop`'s
+3 h fun/stress exit, which npcloopexit lets through, §1) adds it to the Sim inside `DoLoop`; the steps after the loop
+(§10: `StopPlaying` / `RemoveJammer`, the watcher wait, WorkOut's `RequestWorkOutExit`) run with it set. EA clears exit
+reasons only before a new `Run` or a transition, and a new head starts a new npcstallend track.
+
+**Fix** (`NpcStallEnd.cs`, rule `NpcStallEndCore.FinishedSet / FinishedVerdict`; switch `npcstallfinished`, tuning
+`kNpcStallFinished`, default off; acts only with `npcstallend` on). Each 10 sim-minute pass records the first pass at
+which the tracked Sim's exit reason holds Finished. When a cut falls due (npcstallend's verdict "ended", nothing else
+changed) and the flag was seen:
+- on: the cut waits until `kNpcStallEndHours` (the same 3 h, same bounds) after that pass. Past it the cut runs as
+  before: an exit step that itself hangs (`RemoveJammer`'s unbounded waits) is still cut, once, and the watchdog's
+  sim-day reset stays the backstop.
+- off: the cut runs as before and is counted (9621).
+No EA value is changed (`kTimeoutForFunOrStressInteractions`, `LongestWatcherWaitTimeMinutes`, npcstallend's 3 h and
+waitbound's 20 sim-min all stay). Scope is npcstallend's: NPCs only (household, selected, unknown scope and joint
+activities with them are never cut), so the switch belongs in both soak arms.
+
+**Counters 9620-9623** (`npcstallfinished_*` in the agent's `patches`):
+
+| Counter | Meaning |
+|---|---|
+| 9620 | cuts held (once per stall) |
+| 9621 | cuts into EA's exit with the switch off |
+| 9622 | cuts after the hold ran out |
+| 9623 | held stalls that left the head without our cut |
+
+Log: `npcstallend: <Sim> <kind> stuck H sim-h, held: EA's Finished flag seen F sim-h ago (npcstallfinished)`; the
+"ended" line says `(in EA's exit: Finished flag set, npcstallfinished off)` or `(Finished flag seen past the limit too)`.
+
+**Pre-mortem.**
+- **A loop whose mask leaves Finished out** (`SocializingFailed` of the social halves) keeps running with the flag set:
+  its cut comes up to 3 h later than today (bounded, once). 9622 counts those.
+- **The flag is set between two passes.** The hold counts from the pass that saw it, up to 10 sim-minutes late.
+- **The flag is left over on a Sim whose head never ran** (a queued head): the track is per head instance, so the
+  flag read is the running instance's; a later head starts a new track and a new read.
+
+**Self-check.** `TS3_CSC=ts3-csc node tools/selftest/npcstallend/run.ts`: 8 new checks (Finished bit alone and among
+others, no bit, off never holds, the BP cases 0.1 / 0.2 / 2 h held, the limit edge 3.0 / 3.01 with Decide's `<=`, the
+tuning bounds, an exhaustive verdict table). 4 hand mutants, each killed: `<=` -> `<`; off -> hold; the bit 0x40 -> 0x200;
+the raw tuning instead of `Limit`.
+
+**Soak.** combo-1211k (both arms `--on kNpcStallFinished`): pass = 9620 > 0, 9623 close to 9620, 9622 small, no rise of
+3 h+ stalls against combo-1211j, errors 4103 = 0.

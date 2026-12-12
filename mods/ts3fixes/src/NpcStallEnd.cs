@@ -37,10 +37,15 @@ namespace Ts3Fixes
     // take, [4105] left to outfitwaitend (outfit wait), [4106] cleared outfit waits ended (OutfitWait.cs), [4107] passes.
     // Each stall is counted once. Log "npcstallend: <name> <definition> stuck H sim-h, ended; ea3h: ..." (why EA's own 3 h
     // exit did not fire, NpcLoopExit.cs NleWhy, docs/719), capped.
+    // npcstallfinished (sub-switch, default off; docs/719 §11): a cut that falls due while EA's ExitReason.Finished is set on
+    // the Sim (EA already ended the loop; the Sim is in EA's exit steps) waits until kNpcStallEndHours after the first pass
+    // that saw the flag. Counters [9620] held, [9621] cuts into EA's exit with the switch off, [9622] cuts after the hold,
+    // [9623] held stalls that left the head without our cut.
     public static partial class Fixes
     {
         const int kNse = 4100;
-        sealed class NseTrack { public WeakReference Head; public Vector3 Pos; public long Since; public int Verdict = -1; public bool Tried; }
+        const int kNsf = 9620;  // npcstallfinished (docs/719 §11): held / would hold (off) / cut after the hold / held stalls that left the head
+        sealed class NseTrack { public WeakReference Head; public Vector3 Pos; public long Since; public int Verdict = -1; public bool Tried; public long FinishedAt = -1; public bool FinHeld; }
         static readonly Dictionary<ulong, NseTrack> sNse = new Dictionary<ulong, NseTrack>();
         static readonly Dictionary<ulong, int> sNseOutfitWait = new Dictionary<ulong, int>();  // Sim object id -> outfit waits in progress (OutfitWait.cs)
         static AlarmHandle sNseAlarm = AlarmHandle.kInvalidHandle;
@@ -135,14 +140,21 @@ namespace Ts3Fixes
             ulong id = s.ObjectId.Value;
             InteractionInstance head = s.InteractionQueue != null ? s.InteractionQueue.GetHeadInteraction() : null;
             NseTrack t;
-            if (head == null) { sNse.Remove(id); return; }
             bool known = sNse.TryGetValue(id, out t);
+            if (head == null)
+            {
+                if (known && t.FinHeld && !t.Tried) c[kNsf + 3]++;  // npcstallfinished: a held stall that ended without our cut
+                sNse.Remove(id);
+                return;
+            }
             bool same = known && t.Head != null && object.ReferenceEquals(t.Head.Target, head);
             if (!known || NpcStallEndCore.Progress(same, (s.Position - t.Pos).Length()) || t.Since > now)
             {
+                if (known && t.FinHeld && !t.Tried) c[kNsf + 3]++;  // npcstallfinished: a held stall that ended without our cut
                 sNse[id] = new NseTrack { Head = new WeakReference(head), Pos = s.Position, Since = now };
                 return;
             }
+            if (t.FinishedAt < 0 && NpcStallEndCore.FinishedSet((int)s.ExitReason)) t.FinishedAt = now;  // first pass that saw EA's Finished flag
             WwdSim(s, head);  // watchwaitdead (WatchWaitDead.cs): dead watcher listeners off a performer's watcher wait
             double hours = SimClock.ConvertFromTicks(now - t.Since, TimeUnit.Hours);
             if (hours <= limit) return;
@@ -160,6 +172,22 @@ namespace Ts3Fixes
             if (v == NpcStallEndCore.kWait) return;
             if (v == NpcStallEndCore.kEnd)
             {
+                // npcstallfinished (docs/719 §11): EA already ended this loop (Finished flag); its exit steps get the limit from the flag
+                int fin = NpcStallEndCore.FinishedVerdict(ShortcutOn("npcstallfinished"), t.FinishedAt >= 0,
+                    t.FinishedAt >= 0 ? SimClock.ConvertFromTicks(now - t.FinishedAt, TimeUnit.Hours) : 0, limit);
+                if (fin == NpcStallEndCore.kFinHold)
+                {
+                    if (!t.FinHeld)
+                    {
+                        t.FinHeld = true;
+                        c[kNsf]++;
+                        NseLog(s.FullName + " " + def + " stuck " + hours.ToString("0.0") + " sim-h, held: EA's Finished flag seen "
+                            + SimClock.ConvertFromTicks(now - t.FinishedAt, TimeUnit.Hours).ToString("0.0") + " sim-h ago (npcstallfinished)");
+                    }
+                    return;
+                }
+                if (fin == NpcStallEndCore.kFinWould) c[kNsf + 1]++;
+                else if (fin == NpcStallEndCore.kFinCutAfter) c[kNsf + 2]++;
                 t.Tried = true;
                 t.Verdict = v;
                 string why = NleWhy(s, head);  // docs/719: why EA's own 3 h exit did not fire (read before the cancel)
@@ -167,7 +195,8 @@ namespace Ts3Fixes
                 s.InteractionQueue.CancelInteraction(head, false);  // EA's cancel: CanceledByScript, the interaction's own exit
                 NslAfter(step, s, head);
                 c[kNse]++;
-                NseLog(s.FullName + " " + def + " stuck " + hours.ToString("0.0") + " sim-h, ended" + why);
+                NseLog(s.FullName + " " + def + " stuck " + hours.ToString("0.0") + " sim-h, ended"
+                    + (fin == NpcStallEndCore.kFinNone ? "" : fin == NpcStallEndCore.kFinWould ? " (in EA's exit: Finished flag set, npcstallfinished off)" : " (Finished flag seen past the limit too)") + why);
                 return;
             }
             if (t.Verdict == v) return;  // each stall counted once per verdict
