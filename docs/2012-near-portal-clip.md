@@ -1,4 +1,4 @@
-# 2002. Near a door or a stair end: pass and clip at once (`nearportalclip` / `nearportalcliphh`)
+# 2012. Near a door or a stair end: pass and clip at once (`nearportalclip` / `nearportalcliphh`)
 
 2026-12-12, branch `fix/nearportalclip-1212` (off `test/combo-1211n`), default off, **built from code, not yet run in game**.
 Player's rule (12-12, "probably our biggest issue atm"): Sims close to a door or a stair end pass or clip past each other and

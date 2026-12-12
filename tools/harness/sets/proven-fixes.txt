@@ -346,7 +346,7 @@
 #   stairadjhh stairobjpasshh stairresethh
 # docs/706 (2026-12-12, fix/weddingarch-1212), default off, built from code, not yet run in game: an NPC's plan to object slots that a failed plan from beside them showed sealed (the Sparkling Sands wedding arch) fails at once with that answer:
 #   slotsealmemo
-# docs/2002 (2026-12-12, fix/nearportalclip-1212), default off, built from code, not yet run in game: within 1.5 m of a door, gate or stair lane a walker blocked only by Sims and minor objects passes at once (the game's ignore-obstacles timer); laneplanclip's rule reads stair lane ends; household door lanes shared; standwaitlaneclip at the 1st held cycle; household behind nearportalcliphh:
+# docs/2012 (2026-12-12, fix/nearportalclip-1212), default off, built from code, not yet run in game: within 1.5 m of a door, gate or stair lane a walker blocked only by Sims and minor objects passes at once (the game's ignore-obstacles timer); laneplanclip's rule reads stair lane ends; household door lanes shared; standwaitlaneclip at the 1st held cycle; household behind nearportalcliphh:
 #   nearportalclip nearportalcliphh
 # docs/812 (2026-12-12, fix/unseenlotfail-1212), default off, built from code, not yet run in game: an unseen NPC's own plan to an object on its lot, cut by the unseen deadline, ends on a free spot next to the object (same room, own door rights, no privacy room) and is planned once more:
 #   unseenlotobj

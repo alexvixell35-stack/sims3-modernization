@@ -208,7 +208,7 @@ namespace Ts3Fixes
                         iExempt = pool ? kPlsExempt : spiral ? kSpiExempt : kShlExempt;
                     c[iFails]++;
                     bool on = ShortcutOn(pool ? "poolshare" : spiral ? "spiralshare" : "sharelanes"), hhOn = ShortcutOn(pool ? "poolsharehh" : spiral ? "spiralsharehh" : "sharelaneshh");
-                    bool npzHh = !(on && hhOn) && NpzDoorShare(kind);  // nearportalcliphh (docs/2002 rule 3): door and gate lanes for household Sims; stairs keep their switches
+                    bool npzHh = !(on && hhOn) && NpzDoorShare(kind);  // nearportalcliphh (docs/2012 rule 3): door and gate lanes for household Sims; stairs keep their switches
                     if (npzHh) { on = true; hhOn = true; }
                     int n; string names;
                     ShareLanesCore.Holder[] h = ShlHolders(this, hhOn || !on, out n, out names);  // off: count what both switches would do
@@ -550,7 +550,7 @@ namespace Ts3Fixes
                         bool counted = false;
                         if (!StpObst(sim, fa, obstacles) && !PrxPass(sim, route, obstacles, false)  // stairstop (StairStop.cs, docs/697) first: the walk to a stair lane start
                             && !SpsPass(sim, route, obstacles, kSpsAtEvent, ref counted))  // petrelax (PetRelax.cs, §11) before simpass: small pets
-                            NpzPass(sim, route, obstacles, kNpzAtEvent, 0f);  // nearportalclip (NearPortalClip.cs, docs/2002): what simpass leaves near a portal
+                            NpzPass(sim, route, obstacles, kNpzAtEvent, 0f);  // nearportalclip (NearPortalClip.cs, docs/2012): what simpass leaves near a portal
                     }
                 }
                 catch (ResetException) { throw; }
@@ -570,7 +570,7 @@ namespace Ts3Fixes
                 ObjectGuid[] obstacles = path.FindObstaclesForSim(sim.Proxy);
                 bool counted = false;
                 return obstacles != null && (PrxPass(sim, path, obstacles, true) || SpsPass(sim, path, obstacles, kSpsAtBegin, ref counted)
-                    || NpzPass(sim, path, obstacles, kNpzAtBegin, 0f));  // nearportalclip (docs/2002)
+                    || NpzPass(sim, path, obstacles, kNpzAtBegin, 0f));  // nearportalclip (docs/2012)
             }
             catch (ResetException) { throw; }
             catch (Exception e) { ShlError(7, e); return false; }

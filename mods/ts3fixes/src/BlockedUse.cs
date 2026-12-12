@@ -478,7 +478,7 @@ namespace Ts3Fixes
             int RouteBlocked(Route r, bool afterWalk)
             {
                 Sim sim = OwnerSim;
-                int s = sLpcOn || sNpzOn ? RouteLanePlan(sim, r) : kStNext;  // laneplanclip (LanePlanClip.cs, docs/704; nearportalclip widens it, docs/2002): static tests when off at load
+                int s = sLpcOn || sNpzOn ? RouteLanePlan(sim, r) : kStNext;  // laneplanclip (LanePlanClip.cs, docs/704; nearportalclip widens it, docs/2012): static tests when off at load
                 if (s == kStNext) s = RouteUse(sim, r, afterWalk);
                 if (s == kStNext) s = RouteReach(sim, r, afterWalk);
                 if (s == kStNext) s = RouteReach2(sim, r, afterWalk);

@@ -1,4 +1,4 @@
-// Offline self-check of nearportalclip (docs/2002): the game-independent rules (mods/ts3fixes/src/NearPortalClipCore.cs),
+// Offline self-check of nearportalclip (docs/2012): the game-independent rules (mods/ts3fixes/src/NearPortalClipCore.cs),
 // the wiring by source text, and hand mutants. Windows (.NET Framework csc), or TS3_CSC on Linux.
 //   node tools/selftest/nearportalclip/run.ts
 import { execFileSync, CSC } from '../csc-shim.ts';

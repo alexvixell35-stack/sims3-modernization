@@ -2,7 +2,7 @@ using System;
 
 namespace Ts3Fixes
 {
-    // Game-independent rules of NearPortalClip.cs (nearportalclip / nearportalcliphh, docs/2002), checked offline by
+    // Game-independent rules of NearPortalClip.cs (nearportalclip / nearportalcliphh, docs/2012), checked offline by
     // tools/selftest/nearportalclip.
     //
     // A player's rule (2026-12-12, "probably our biggest issue atm"): Sims close to a door or a stair end pass or clip past
@@ -31,7 +31,7 @@ namespace Ts3Fixes
         }
 
         // on: nearportalclip now; walkerHh: household, selected or unknown scope; hhOn: nearportalcliphh; walkerOk: a human child
-        // or older (toddlers stay EA's: the stair queue's own subject, docs/2002 §5); near: the walker or one in its way within
+        // or older (toddlers stay EA's: the stair queue's own subject, docs/2012 §5); near: the walker or one in its way within
         // the zone; sims: Sims toddler or older in the way (not the walker's followers); simsOutOfScope: of those, household
         // Sims while hhOn is off; minor / other: objects in the way that are minor / not minor (a crib counts as other);
         // atDest: one of them within the game's 0.6 m of the route's end (the walk would end on it).

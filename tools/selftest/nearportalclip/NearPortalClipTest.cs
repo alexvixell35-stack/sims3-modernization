@@ -1,7 +1,7 @@
 using System;
 using Ts3Fixes;
 
-// Offline checks of NearPortalClipCore (nearportalclip, docs/2002).
+// Offline checks of NearPortalClipCore (nearportalclip, docs/2012).
 static class NearPortalClipTest
 {
     static int sFail, sRun;

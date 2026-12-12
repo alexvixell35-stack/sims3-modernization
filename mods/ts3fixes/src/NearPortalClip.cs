@@ -12,7 +12,7 @@ using Sims3.SimIFace;
 
 namespace Ts3Fixes
 {
-    // nearportalclip / nearportalcliphh (docs/2002, 2026-12-12, default off, built from code, NOT RUN). A player's rule
+    // nearportalclip / nearportalcliphh (docs/2012, 2026-12-12, default off, built from code, NOT RUN). A player's rule
     // (12-12, "probably our biggest issue atm"): Sims close to a door or a stair end pass or clip past each other and minor
     // obstacles at once, not only once inside the portal; clipping elsewhere keeps its grace. No new hook: this widens the
     // near-portal answers of fixes that already sit where the waits begin, and runs only when the switch was on at load
@@ -182,7 +182,7 @@ namespace Ts3Fixes
             foreach (StaircaseSpiral s in lot.GetObjects<StaircaseSpiral>()) LpcAddDoor(s);
         }
 
-        // ---- TEST-ONLY aids for the nearportalclip-force repro (docs/2002 §6) ----
+        // ---- TEST-ONLY aids for the nearportalclip-force repro (docs/2012 §6) ----
 
         static ulong sNpzStA, sNpzStB;
         static Vector3 sNpzStGoalA = Vector3.Invalid, sNpzStGoalB = Vector3.Invalid;
