@@ -108,6 +108,15 @@ The census uses the same test. The repro checks "on feet yes" (with the posture 
 `did:` keeps every outcome since the last place (a later "kept" no longer hides the case's own one), and place clears the
 Sim's 5 sim-min cooldown so one case's step cannot block the next case.
 
+Third forced run 2026-12-12: PASS for idle, phone and social in both halves (off: would; on: stepped off; the social's
+partner was in the socializing posture in the off half); counters ring end moved 15, stepped social 1 / phone 1 / idle 4,
+errors 0. The radial case did not show: `did:` empty for Ana in both halves. The aid had put the puddle on the lane end
+itself; `Terrain.RouteToPuddle` asks for a 1 m ring round it in the puddle's room, so no ring point lies on the lane end
+she stood on, and a ring end that is fine leaves no line. Fixed in the aid: the puddle goes 1 m further out along the lane
+(same room, not a bad spot), so the ring passes through her lane end, the nearest ring point to her; `did:` now also
+records "ring end fine" (no log line), and the repro checks that MopPuddle walked (setup) and that its end was on the lane
+end (hollow when EA picks another ring point).
+
 
 Built from code, compiled, selftest passes; nothing run in game. Unverified: that the native planner honours a
 PointDestination's facing like a radial's; that `SetupTwoPersonSocial` always runs on the partner's task (checked in code

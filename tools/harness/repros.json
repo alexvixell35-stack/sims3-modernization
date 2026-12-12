@@ -234511,9 +234511,9 @@
         },
         "max": 1500,
         "waitS": 30,
-        "mustMatch": "mop: puddle at .* MopPuddle queued",
+        "mustMatch": "mop: puddle at .*\\(1 m out from the lane end\\), MopPuddle queued",
         "setup": true,
-        "note": "off radial: a puddle on that spot and Ana's autonomous MopPuddle (a 1 m ring walk round it, in the puddle's room)"
+        "note": "off radial: a puddle on that spot and Ana's autonomous MopPuddle (a 1 m ring walk round a puddle 1 m out along the lane, in that room: the ring passes through Ana's lane end)"
       },
       {
         "cmd": "reflect_call",
@@ -234525,7 +234525,25 @@
         },
         "max": 1500,
         "waitS": 0,
-        "note": "off radial: Ana's outcome (natural: EA's ring end may miss the lane)"
+        "mustMatch": "did: [^;]*(ring end|would move the ring end)",
+        "setup": true,
+        "hollow": "MopPuddle never planned a ring walk for Ana",
+        "note": "off radial: MopPuddle walked (any ring outcome for Ana)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BadSpotStepCheck",
+          "args": [
+            "did:Ana Badspot"
+          ]
+        },
+        "max": 1500,
+        "waitS": 0,
+        "mustMatch": "did: off: would move the ring end: Ana Badspot",
+        "setup": true,
+        "hollow": "EA's ring end missed the lane end (did: ring end fine): the radial case not staged",
+        "note": "off radial: EA's ring end on the lane end Ana stands on, counted as would"
       },
       {
         "cmd": "reflect_call",
@@ -234942,9 +234960,9 @@
         },
         "max": 1500,
         "waitS": 30,
-        "mustMatch": "mop: puddle at .* MopPuddle queued",
+        "mustMatch": "mop: puddle at .*\\(1 m out from the lane end\\), MopPuddle queued",
         "setup": true,
-        "note": "on radial: a puddle on that spot and Ana's autonomous MopPuddle (a 1 m ring walk round it, in the puddle's room)"
+        "note": "on radial: a puddle on that spot and Ana's autonomous MopPuddle (a 1 m ring walk round a puddle 1 m out along the lane, in that room: the ring passes through Ana's lane end)"
       },
       {
         "cmd": "reflect_call",
@@ -234956,7 +234974,25 @@
         },
         "max": 1500,
         "waitS": 0,
-        "note": "on radial: Ana's outcome (natural: EA's ring end may miss the lane)"
+        "mustMatch": "did: [^;]*(ring end|would move the ring end)",
+        "setup": true,
+        "hollow": "MopPuddle never planned a ring walk for Ana",
+        "note": "on radial: MopPuddle walked (any ring outcome for Ana)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BadSpotStepCheck",
+          "args": [
+            "did:Ana Badspot"
+          ]
+        },
+        "max": 1500,
+        "waitS": 0,
+        "mustMatch": "did: ring end moved: Ana Badspot",
+        "setup": true,
+        "hollow": "EA's ring end missed the lane end (did: ring end fine): the radial case not staged",
+        "note": "on radial: EA's ring end on the lane end Ana stands on, moved to a free ring spot"
       },
       {
         "cmd": "reflect_call",

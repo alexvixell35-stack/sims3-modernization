@@ -92,7 +92,8 @@ namespace Ts3Fixes
         const int kBssDidKeep = 8;
         static readonly Dictionary<ulong, List<string>> sBssDid = new Dictionary<ulong, List<string>>();
 
-        static void BssLine(Sim s, string text)
+        // did: only (no log line): an outcome the repro reads that is too common to log (a ring end that was fine)
+        static void BssDidNote(Sim s, string text)
         {
             if (s != null)
             {
@@ -105,6 +106,11 @@ namespace Ts3Fixes
                     l.Add(text);
                 }
             }
+        }
+
+        static void BssLine(Sim s, string text)
+        {
+            BssDidNote(s, text);
             BssLine(text);
         }
 
@@ -316,7 +322,7 @@ namespace Ts3Fixes
             GameObject portal;
             Vector3 a, b;
             int kind = BssBad(g, out portal, out a, out b);
-            if (kind == BadSpotStepCore.kNone) return;
+            if (kind == BadSpotStepCore.kNone) { BssDidNote(sim, "ring end fine: ring " + V(rr.mCenterPoint) + ", game's end " + V(g)); return; }
             int d = BssDecide(sim, BadSpotStepCore.kSiteRadial, LinNow());
             string who = BssWho(sim, BadSpotStepCore.kSiteRadial, kind, portal) + ", ring " + V(rr.mCenterPoint) + " r " + rr.mfMinRadius.ToString("0.0")
                 + "-" + rr.mfMaxRadius.ToString("0.0") + ", game's end " + V(g);
@@ -497,6 +503,7 @@ namespace Ts3Fixes
         // TEST-ONLY. place:<Name>: the Sim set on the near lane end of laneplanclip's repro door (LpcStageDoor: an unlocked
         // inner door of the home lot), queue cleared: a Sim standing in the doorway.
         static Vector3 sBssStNear = Vector3.Invalid;
+        static Vector3 sBssStOut = Vector3.Invalid;  // unit vector from the door's spot out along the lane, at the last place
 
         static string BssPlace(string name)
         {
@@ -519,6 +526,7 @@ namespace Ts3Fixes
                 if (probe.IsPointRoutable(t) && BssBad(t) == BadSpotStepCore.kDoor) spot = t;
             }
             near = spot;
+            sBssStOut = o.Length() > 0.5f ? o : Vector3.Invalid;
             w.InteractionQueue.CancelAllInteractions();
             w.SetPosition(near);
             sBssDid.Remove(w.ObjectId.Value);
@@ -556,13 +564,22 @@ namespace Ts3Fixes
             Sim m = LpcFind(name);
             if (m == null) return "mop: Sim not found";
             if (!BuValid(sBssStNear)) return "mop: place a Sim first (the lane end)";
-            PuddleManager.AddPuddle(sBssStNear);
+            // the puddle 1 m further out along the lane, in the same room: MopPuddle's ring (1 m, the puddle's room) then passes
+            // through the lane end the Sim stands on, the nearest ring spot to her (first run: the puddle on the lane end itself,
+            // a ring with no point on the lane, no radial case)
+            Vector3 pud = sBssStNear;
+            if (sBssStOut != Vector3.Invalid)
+            {
+                Vector3 t = sBssStNear + sBssStOut * 1f;
+                if (m.CreateRoute().IsPointRoutable(t) && BssBad(t) == BadSpotStepCore.kNone) pud = t;
+            }
+            PuddleManager.AddPuddle(pud);
             Terrain.MopPuddle mp = Terrain.MopPuddle.Singleton.CreateInstance(Terrain.Singleton, m, new InteractionPriority(InteractionPriorityLevel.Autonomous), true, true) as Terrain.MopPuddle;
             if (mp == null) return "mop: no MopPuddle instance";
             mp.Hit = new GameObjectHit(GameObjectHitType.LotTerrain);
-            mp.Hit.mPoint = sBssStNear;
+            mp.Hit.mPoint = pud;
             bool added = m.InteractionQueue.Add(mp);
-            string line = "mop: puddle at " + V(sBssStNear) + ", MopPuddle " + (added ? "queued" : "refused") + " for " + m.FullName;
+            string line = "mop: puddle at " + V(pud) + (pud == sBssStNear ? " (on the lane end)" : " (1 m out from the lane end)") + ", MopPuddle " + (added ? "queued" : "refused") + " for " + m.FullName;
             BssLine("repro " + line);
             return line;
         }
