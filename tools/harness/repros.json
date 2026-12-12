@@ -174740,6 +174740,18 @@
     "save": "any world with a vacant empty lot of 16 x 16 tiles (Sunset Valley new game; the household is made by the repro)",
     "note": "UNVERIFIED (built 2026-12-11 from code, not run). Case trace: EA's Route has no fallback (one RouteToSlotList on Target, then FailedToStart / false), GetOutOfBed and autonomy only push Make Bed again; bed_setup flags both upper parts unmade, the setup gate (BunkMakeBedCheck lot) needs own=False and via=True before the order. Off arm: the walk fails, the upper bunk stays unmade, 'would' counts. On arm: the Sim walks to the container's floor slot, the make clip plays (height read during the clip: 'on its slot' within 0.5 m; 'lifted' means EA's clip frame puts the Sim at the upper bunk's height and the fix must not ship), both upper parts made.",
     "expect": "setup gate own=False via=True each arm; off: upper bunk made=false, would >= 1; on: 'on its slot' during BedMakeBed, upper bunk made=true twice (both parts), routed >= 1, errors 0",
+    "regexCases": {
+      "\"area\":\"Left\"[^}]*\"made\":true\\}.*\"area\":\"Right\"[^}]*\"made\":true\\}": {
+        "match": [
+          "{\"at\":{\"x\":1191.90002,\"y\":50.4000015,\"z\":1194.09998},\"bed\":\"BunkBedUpper\",\"parts\":[{\"slots\":[{\"x\":1191,\"y\":49.0999985,\"z\":1193.19995}],\"plan\":true,\"area\":\"Left\",\"via\":\"BunkBedCheap\",\"in_use\":false,\"made\":true},{\"slots\":[{\"x\":1191,\"y\":49.0999985,\"z\":1195.09998}],\"plan\":true,\"area\":\"Right\",\"via\":\"BunkBedCheap\",\"in_use\":false,\"made\":true}]}"
+        ],
+        "noMatch": [
+          "{\"at\":{\"x\":1191.90002,\"y\":50.4000015,\"z\":1194.09998},\"bed\":\"BunkBedUpper\",\"parts\":[{\"slots\":[{\"x\":1191,\"y\":49.0999985,\"z\":1193.19995}],\"plan\":true,\"area\":\"Left\",\"via\":\"BunkBedCheap\",\"in_use\":false,\"made\":false},{\"slots\":[{\"x\":1191,\"y\":49.0999985,\"z\":1195.09998}],\"plan\":true,\"area\":\"Right\",\"via\":\"BunkBedCheap\",\"in_use\":false,\"made\":false}]}",
+          "{\"at\":{\"x\":1191.90002,\"y\":50.4000015,\"z\":1194.09998},\"bed\":\"BunkBedUpper\",\"parts\":[{\"slots\":[{\"x\":1191,\"y\":49.0999985,\"z\":1193.19995}],\"plan\":true,\"area\":\"Left\",\"via\":\"BunkBedCheap\",\"in_use\":false,\"made\":true},{\"slots\":[{\"x\":1191,\"y\":49.0999985,\"z\":1195.09998}],\"plan\":true,\"area\":\"Right\",\"via\":\"BunkBedCheap\",\"in_use\":false,\"made\":false}]}",
+          "{\"at\":{\"x\":1191.90002,\"y\":50.4000015,\"z\":1194.09998},\"bed\":\"BunkBedUpper\",\"parts\":[{\"slots\":[{\"x\":1191,\"y\":49.0999985,\"z\":1193.19995}],\"plan\":true,\"area\":\"Left\",\"via\":\"BunkBedCheap\",\"in_use\":false,\"made\":false},{\"slots\":[{\"x\":1191,\"y\":49.0999985,\"z\":1195.09998}],\"plan\":true,\"area\":\"Right\",\"via\":\"BunkBedCheap\",\"in_use\":false,\"made\":true}]}"
+        ]
+      }
+    },
     "switches": [
       "bunkmakebed",
       "bunkmakebedhh"
@@ -175094,7 +175106,7 @@
           "target": "@type:BunkBedUpper"
         },
         "note": "on at ~45 s: made flags of the upper bunk",
-        "mustMatch": "\"made\":true[^\\]]*\"made\":true",
+        "mustMatch": "\"area\":\"Left\"[^}]*\"made\":true\\}.*\"area\":\"Right\"[^}]*\"made\":true\\}",
         "max": 1500,
         "waitS": 1
       },
