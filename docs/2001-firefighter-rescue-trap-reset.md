@@ -141,7 +141,7 @@ steps after the pile is made, without making a new pile:
 - On a lot whose rooms the fire job locked, that point can sit behind a Nobody-locked door. The plan then fails with
   `FailedBecauseDestinationPortalLocked`, and each replan picks another such point.
 
-Player's log: Diego made 81 plans in about 185 ticks, all to goals inside the house (room 16 behind locked portal 14>16). A
+Player's log: the player's firefighter made 81 plans in about 185 ticks, all to goals inside the house (room 16 behind locked portal 14>16). A
 later plan got through, 945 m long. [inferred] The entry-point plan failed or the lot had none, because no entry-point goal
 appears in the log.
 
