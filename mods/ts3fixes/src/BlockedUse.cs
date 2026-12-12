@@ -152,7 +152,7 @@ namespace Ts3Fixes
         {
             public void BuDestHook(RouteDestination destination)
             {
-                try { BuNoteDest(Handle, destination); RcNoteDest(Handle, destination); }  // RcNoteDest: reachcache (ReachCache.cs)
+                try { BuNoteDest(Handle, destination); RcNoteDest(Handle, destination); if (sBssSites != 0) BssNoteDest(Handle, destination); }  // RcNoteDest: reachcache (ReachCache.cs); BssNoteDest: badspotstep (BadSpotStep.cs)
                 catch (Exception e) { BuError(3, e); }
                 BuDestOrig(destination);
             }
@@ -161,7 +161,7 @@ namespace Ts3Fixes
 
             public void BuClearHook()
             {
-                try { BuNoteClear(Handle); RcNoteClear(Handle); }
+                try { BuNoteClear(Handle); RcNoteClear(Handle); if (sBssSites != 0) BssNoteClear(Handle); }
                 catch (Exception e) { BuError(3, e); }
                 BuClearOrig();
             }
@@ -450,6 +450,7 @@ namespace Ts3Fixes
                     // alibiwalk (AlibiWalk.cs, docs/691): an unseen NPC's long walk cut to its tail first, off by default. Called
                     // here, not in a helper that runs the body: a helper frame under every walk hit the 63-frame interpreter
                     // limit (docs/130 §11, v0.3.3 gate 2026-12-03).
+                    if (sBssSites != 0) BssBeforeWalk(OwnerSim, r);  // badspotstep (BadSpotStep.cs, docs/2003): a ring walk's end off a door lane or stair end (before alibiwalk's cut)
                     AlwBefore(OwnerSim, r);
                     if (RouteOrig(r)) return true;
                     s = RouteEnded(r);

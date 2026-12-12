@@ -64,7 +64,8 @@ namespace Ts3Fixes
             sDssOn = ShortcutOn("doorstopstep");
             sDssDue.Clear();
             sDssStepAt.Clear();
-            if (!sDssOn) return;
+            // badspotstep's phone site (BadSpotStep.cs, docs/2003) shares this swap: ApplyBadSpotStep runs first
+            if (!sDssOn && !BssSite(BadSpotStepCore.kSitePhone)) return;
             if (!Patch(typeof(PhoneCell), "RouteToPhone", new Type[] { typeof(Sim) }, typeof(DssPhoneHook), "RouteHook", "RouteOrig"))
                 AppliedLog().Add("doorstopstep: PhoneCell.RouteToPhone not swapped (idle step only)");
         }
@@ -165,7 +166,7 @@ namespace Ts3Fixes
             Route r;
             Vector3 spot;
             int plans;
-            try { r = DssPlan(me, lot, p, a, b, out spot, out plans); }
+            try { r = DssPlan(me, lot, p, a, b, false, out spot, out plans); }
             catch (ResetException) { throw; }
             catch (Exception) { c[kDssErrors]++; return; }
             if (r == null) { c[kDssNoSpot]++; DssLine("kept, no free spot or short walk (" + plans + " plans): " + who); return; }
@@ -181,7 +182,8 @@ namespace Ts3Fixes
         }
 
         // A plan to the first free candidate spot beyond the lane's ends, or null (DoorStopStepCore.Candidate / SpotOk / WalkOk).
-        static Route DssPlan(Sim me, Lot lot, Vector3 p, Vector3 a, Vector3 b, out Vector3 spot, out int plans)
+        // nearOnly: beyond the end nearer p only (badspotstep's stair end: the far end is on another floor).
+        static Route DssPlan(Sim me, Lot lot, Vector3 p, Vector3 a, Vector3 b, bool nearOnly, out Vector3 spot, out int plans)
         {
             spot = Vector3.Invalid;
             plans = 0;
@@ -192,7 +194,7 @@ namespace Ts3Fixes
             int[] rooms = la.mRoom == lb.mRoom ? new int[] { la.mRoom } : new int[] { la.mRoom, lb.mRoom };
             PrxLaneEnds(lot, p, sDssEnds);
             Route probe = null;
-            for (int i = 0; i < DoorStopStepCore.kCount && plans < kDssMaxPlans; i++)
+            for (int i = 0; i < (nearOnly ? DoorStopStepCore.kCount / 2 : DoorStopStepCore.kCount) && plans < kDssMaxPlans; i++)
             {
                 float x, z;
                 if (!DoorStopStepCore.Candidate(i, p.x, p.z, a.x, a.z, b.x, b.z, out x, out z)) break;
@@ -227,6 +229,7 @@ namespace Ts3Fixes
             public bool RouteHook(Sim actor)
             {
                 if (sDssDue.Count > 0) DssBefore(actor, true);
+                if (sBssSites != 0) BssPhoneBefore(actor);  // badspotstep (BadSpotStep.cs, docs/2003): any caller on a bad spot steps off
                 return RouteOrig(actor);
             }
 

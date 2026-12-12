@@ -246,6 +246,7 @@ const LOCAL_ONLY: Record<string, { why: string; needs?: string }> = {
   'tools/selftest/laneidle/run.ts': CSC,
   'tools/selftest/laneplanclip/run.ts': CSC,
   'tools/selftest/doorstopstep/run.ts': CSC,
+  'tools/selftest/badspotstep/run.ts': CSC,
   'tools/selftest/laneholderpush/run.ts': CSC,
   'tools/selftest/rhentryseen/run.ts': CSC,
   'tools/selftest/strandlog/run.ts': CSC,

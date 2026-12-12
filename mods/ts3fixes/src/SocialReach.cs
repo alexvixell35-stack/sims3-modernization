@@ -88,6 +88,7 @@ namespace Ts3Fixes
         {
             public bool SetupHook(Sim simA, Sim simB, SocialInteraction socialA)
             {
+                if (sBssSites != 0) BssSocialBefore(simB);  // badspotstep (BadSpotStep.cs, docs/2003): the partner on a bad spot steps off before the placement
                 if (SetupOrig(simA, simB, socialA)) return true;
                 try { return SrPlace((SocialInteraction)(object)this, simA, simB, socialA); }
                 catch (ResetException) { throw; }
