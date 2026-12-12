@@ -417,7 +417,8 @@ namespace Ts3Agent
         }
 
         // bed_setup {target?: "@type:Bed", unmake?: all | closed | none (default none), close?: catalogue name part}
-        //   Reports each part: area, made, in use, whether the selected Sim's plan to its routing slots succeeds, the slots.
+        //   Reports each part: area, made, in use, whether the selected Sim's plan to its routing slots succeeds, the slots
+        //   (on the part's RouteTarget; via: its class when that is not the bed, as for the upper bunk).
         //   close: when every part can be reached, objects of that product are put on the first part's routing slots
         //   (a bed side closed by furniture). unmake: sets the parts' made flags only (the look is the model's pose).
         static object BedSetup(Args a)
@@ -446,7 +447,7 @@ namespace Ts3Agent
                 {
                     GameObject g = GlobalFunctions.CreateObjectOutOfWorld(prod.ProductResourceKey) as GameObject;
                     if (g == null) continue;
-                    g.SetPosition(bed.GetPositionOfSlot(s));
+                    g.SetPosition(BedWalkObject(bed, parts[0]).GetPositionOfSlot(s));
                     g.SetForward(bed.ForwardVector);
                     g.AddToWorld();
                     CreatedObjects().Add(g.ObjectId.Value);
@@ -466,8 +467,10 @@ namespace Ts3Agent
                 o["made"] = p.BedMade;
                 o["in_use"] = p.InUse;
                 o["plan"] = plan;
+                GameObject via = BedWalkObject(bed, p);
+                if (via != bed) o["via"] = via.GetType().Name;  // the part walks to another object's slots (upper bunk: its container)
                 List<object> slots = new List<object>();
-                if (p.RoutingSlot != null) foreach (Slot s in p.RoutingSlot) slots.Add(Pos(bed.GetPositionOfSlot(s)));
+                if (p.RoutingSlot != null) foreach (Slot s in p.RoutingSlot) slots.Add(Pos(via.GetPositionOfSlot(s)));
                 o["slots"] = slots;
                 rows.Add(o);
             }
@@ -479,7 +482,10 @@ namespace Ts3Agent
         {
             if (part.RoutingSlot == null || part.RoutingSlot.Length == 0) return false;
             Route route = sim.CreateRoute();
-            return route != null && route.PlanToSlot(bed, part.RoutingSlot).Succeeded();
+            return route != null && route.PlanToSlot(BedWalkObject(bed, part), part.RoutingSlot).Succeeded();
         }
+
+        // the object whose routing slots the part is walked to (EA's RouteTarget: the upper bunk's is its BunkBedContainer)
+        static GameObject BedWalkObject(Bed bed, BedData part) { return part.RouteTarget ?? bed; }
     }
 }

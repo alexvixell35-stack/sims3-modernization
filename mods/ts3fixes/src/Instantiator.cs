@@ -571,6 +571,8 @@ namespace Ts3Fixes
         [Tunable] public static float kWildLotSkipWalkHours = 8f;      // wildlotskip: sim-hours one GoToLot may run before the guard cancels it
         [Tunable] public static bool kMakeBedBothHousehold = false;  // makebedbothhh: makebedboth for household and selected Sims (stands alone)
         [Tunable] public static bool kMakeBedBothLog = false;  // makebedbothlog: one ts3native.log line per act
+        [Tunable] public static bool kBunkMakeBed = false;  // bunkmakebed (docs/723): upper bunk Make Bed walks to the part's RouteTarget slots (the container's floor slots), Sims the player does not control; the hook goes in only when this or bunkmakebedhh is on at load
+        [Tunable] public static bool kBunkMakeBedHousehold = false;  // bunkmakebedhh: bunkmakebed for household and selected Sims (stands alone)
         [Tunable] public static bool kClipWait = false;  // clipwait (docs/686 §9): a Sim that has stood kClipGraceMinutes in the game's obstacle or destination stand-and-wait with only Sims or pets in its way walks through them (the game's ignore-obstacles timer); never through objects, never into a Sim using the object it goes to, not for socials, not at the end of a player's Go Here
         [Tunable] public static bool kClipWaitHousehold = false;  // clipwaithh: clipwait for household and selected Sims too, as the walker and as a Sim walked through
         [Tunable] public static float kClipWaitMinutes = 3f;  // clipwait: sim-minutes the ignore-obstacles timer runs per walk (simpass uses 3, the game 5 after a portal)

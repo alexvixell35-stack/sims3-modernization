@@ -225290,6 +225290,427 @@
     ]
   },
   {
+    "id": "bunkmakebed-force",
+    "bug": "Upper bunk Make Bed can never route: BedMakeBed.Route plans to the upper bunk object's own RoutingSlot_0/1 (at the upper bunk's height) instead of the part's RouteTarget, the BunkBedContainer, whose RoutingSlot_0/1 are on the floor (player logs 1211c §2.3; docs/723)",
+    "fix": "ts3fixes BunkMakeBed.cs: bunkmakebed (NPCs) + bunkmakebedhh (household), default off, hook only when one is on at load (proof package built --on bunkmakebed --on bunkmakebedhh), docs/723",
+    "save": "any world with a vacant empty lot of 16 x 16 tiles (Sunset Valley new game; the household is made by the repro)",
+    "note": "UNVERIFIED (built 2026-12-11 from code, not run). Case trace: EA's Route has no fallback (one RouteToSlotList on Target, then FailedToStart / false), GetOutOfBed and autonomy only push Make Bed again; bed_setup flags both upper parts unmade, the setup gate (BunkMakeBedCheck lot) needs own=False and via=True before the order. Off arm: the walk fails, the upper bunk stays unmade, 'would' counts. On arm: the Sim walks to the container's floor slot, the make clip plays (height read during the clip: 'on its slot' within 0.5 m; 'lifted' means EA's clip frame puts the Sim at the upper bunk's height and the fix must not ship), both upper parts made.",
+    "expect": "setup gate own=False via=True each arm; off: upper bunk made=false, would >= 1; on: 'on its slot' during BedMakeBed, upper bunk made=true twice (both parts), routed >= 1, errors 0",
+    "regexCases": {
+      "\"area\":\"Left\"[^}]*\"made\":true\\}.*\"area\":\"Right\"[^}]*\"made\":true\\}": {
+        "match": [
+          "{\"at\":{\"x\":1191.90002,\"y\":50.4000015,\"z\":1194.09998},\"bed\":\"BunkBedUpper\",\"parts\":[{\"slots\":[{\"x\":1191,\"y\":49.0999985,\"z\":1193.19995}],\"plan\":true,\"area\":\"Left\",\"via\":\"BunkBedCheap\",\"in_use\":false,\"made\":true},{\"slots\":[{\"x\":1191,\"y\":49.0999985,\"z\":1195.09998}],\"plan\":true,\"area\":\"Right\",\"via\":\"BunkBedCheap\",\"in_use\":false,\"made\":true}]}"
+        ],
+        "noMatch": [
+          "{\"at\":{\"x\":1191.90002,\"y\":50.4000015,\"z\":1194.09998},\"bed\":\"BunkBedUpper\",\"parts\":[{\"slots\":[{\"x\":1191,\"y\":49.0999985,\"z\":1193.19995}],\"plan\":true,\"area\":\"Left\",\"via\":\"BunkBedCheap\",\"in_use\":false,\"made\":false},{\"slots\":[{\"x\":1191,\"y\":49.0999985,\"z\":1195.09998}],\"plan\":true,\"area\":\"Right\",\"via\":\"BunkBedCheap\",\"in_use\":false,\"made\":false}]}",
+          "{\"at\":{\"x\":1191.90002,\"y\":50.4000015,\"z\":1194.09998},\"bed\":\"BunkBedUpper\",\"parts\":[{\"slots\":[{\"x\":1191,\"y\":49.0999985,\"z\":1193.19995}],\"plan\":true,\"area\":\"Left\",\"via\":\"BunkBedCheap\",\"in_use\":false,\"made\":true},{\"slots\":[{\"x\":1191,\"y\":49.0999985,\"z\":1195.09998}],\"plan\":true,\"area\":\"Right\",\"via\":\"BunkBedCheap\",\"in_use\":false,\"made\":false}]}",
+          "{\"at\":{\"x\":1191.90002,\"y\":50.4000015,\"z\":1194.09998},\"bed\":\"BunkBedUpper\",\"parts\":[{\"slots\":[{\"x\":1191,\"y\":49.0999985,\"z\":1193.19995}],\"plan\":true,\"area\":\"Left\",\"via\":\"BunkBedCheap\",\"in_use\":false,\"made\":false},{\"slots\":[{\"x\":1191,\"y\":49.0999985,\"z\":1195.09998}],\"plan\":true,\"area\":\"Right\",\"via\":\"BunkBedCheap\",\"in_use\":false,\"made\":true}]}"
+        ]
+      }
+    },
+    "switches": [
+      "bunkmakebed",
+      "bunkmakebedhh"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Bunkside",
+          "empty_lot": true,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Bea",
+              "last": "Bunkside",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Bo",
+              "last": "Bunkside",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "waitS": 5,
+        "note": "Edit Town: two-Sim household on a vacant empty lot"
+      },
+      {
+        "cmd": "switch_household",
+        "args": {
+          "household": "Bunkside"
+        },
+        "waitS": 30,
+        "note": "Edit Town: Change Active Household"
+      },
+      {
+        "cmd": "clock_hour",
+        "setup": true,
+        "args": {
+          "hour": 11
+        },
+        "waitS": 1,
+        "note": "daylight"
+      },
+      {
+        "cmd": "autonomy",
+        "setup": true,
+        "args": {
+          "sim": "household",
+          "enabled": false
+        },
+        "waitS": 1,
+        "note": "nothing but the orders moves the Sims"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "speed x1 before the build: its Go Here to X needs a running clock (the Deck runner's idle phase is paused)"
+      },
+      {
+        "cmd": "build_layout",
+        "args": {
+          "map": [
+            "E E E E E E E",
+            "E E E E E E E",
+            "E E E B E E E",
+            "E E E E E E E",
+            "E E E E E E E",
+            "E X E E E E E"
+          ],
+          "house": true,
+          "origin": [
+            6,
+            6
+          ],
+          "roof": false,
+          "lights": 0,
+          "legend": {
+            "B": {
+              "name": "bunk",
+              "class": "BunkBed",
+              "facing": "E",
+              "loose": true
+            }
+          },
+          "sim_timeout_s": 120
+        },
+        "waitS": 3,
+        "until": {
+          "cmd": "build_layout",
+          "args": {
+            "result": true
+          },
+          "all": [
+            {
+              "path": "passed",
+              "equals": true
+            }
+          ],
+          "failOn": "error",
+          "everyS": 3,
+          "maxS": 300
+        },
+        "note": "room 7x6: a bunk bed in the middle (both long sides open)"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "speed x1"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "bunkmakebed": false,
+          "bunkmakebedhh": false
+        },
+        "waitS": 1,
+        "note": "arm off: bunkmakebed + bunkmakebedhh off"
+      },
+      {
+        "cmd": "mem_mark",
+        "args": {
+          "tag": "bunkmakebed-off"
+        },
+        "note": "log marker bunkmakebed-off"
+      },
+      {
+        "cmd": "setup_sims",
+        "args": {
+          "sims": [
+            "active"
+          ],
+          "teleport": false,
+          "autonomy": false,
+          "near": "@type:Door"
+        },
+        "note": "off queue cancelled, autonomy off",
+        "max": 400,
+        "waitS": 4,
+        "optional": true
+      },
+      {
+        "cmd": "bed_setup",
+        "args": {
+          "target": "@type:BunkBedUpper",
+          "unmake": "all"
+        },
+        "note": "off: both upper bunk parts flagged unmade (flags only); parts report via BunkBedContainer and the floor slots",
+        "max": 1500,
+        "waitS": 2
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BunkMakeBedCheck",
+          "args": [
+            "lot"
+          ]
+        },
+        "note": "off setup gate: the upper bunk's own slots cannot be reached and the container's can (the case); else the off arm cannot show the bug",
+        "mustMatch": "BunkBedUpper[^|]*unmade via BunkBed\\w* plan own=False via=True",
+        "hollow": "the upper bunk's own slots are reachable or the container's are not: the case is not built",
+        "max": 4000,
+        "waitS": 2
+      },
+      {
+        "cmd": "do_interaction",
+        "args": {
+          "target": "@type:BunkBedUpper",
+          "interaction": "make bed"
+        },
+        "note": "off order: Make Bed on the upper bunk",
+        "waitS": 30
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BunkMakeBedCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "note": "off at ~30 s: would line (switch off for this Sim), no walk to the container",
+        "mustMatch": "would [1-9]",
+        "max": 1500,
+        "waitS": 2
+      },
+      {
+        "cmd": "bed_setup",
+        "args": {
+          "target": "@type:BunkBedUpper"
+        },
+        "note": "off at ~45 s: made flags of the upper bunk",
+        "mustMatch": "\"made\":false",
+        "hollow": "the off arm made the upper bunk: EA's walk worked, the bug is not shown",
+        "max": 1500,
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BunkMakeBedCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "note": "off: counters and the last line",
+        "max": 1500,
+        "waitS": 2
+      },
+      {
+        "cmd": "go_here",
+        "args": {
+          "target": "@type:Door"
+        },
+        "note": "off walk away",
+        "max": 300,
+        "waitS": 8,
+        "optional": true
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "bunkmakebed": true,
+          "bunkmakebedhh": true
+        },
+        "waitS": 1,
+        "note": "arm on: bunkmakebed + bunkmakebedhh on"
+      },
+      {
+        "cmd": "mem_mark",
+        "args": {
+          "tag": "bunkmakebed-on"
+        },
+        "note": "log marker bunkmakebed-on"
+      },
+      {
+        "cmd": "setup_sims",
+        "args": {
+          "sims": [
+            "active"
+          ],
+          "teleport": false,
+          "autonomy": false,
+          "near": "@type:Door"
+        },
+        "note": "on queue cancelled, autonomy off",
+        "max": 400,
+        "waitS": 4,
+        "optional": true
+      },
+      {
+        "cmd": "bed_setup",
+        "args": {
+          "target": "@type:BunkBedUpper",
+          "unmake": "all"
+        },
+        "note": "on: both upper bunk parts flagged unmade (flags only); parts report via BunkBedContainer and the floor slots",
+        "max": 1500,
+        "waitS": 2
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BunkMakeBedCheck",
+          "args": [
+            "lot"
+          ]
+        },
+        "note": "on setup gate: the upper bunk's own slots cannot be reached and the container's can (the case); else the off arm cannot show the bug",
+        "mustMatch": "BunkBedUpper[^|]*unmade via BunkBed\\w* plan own=False via=True",
+        "hollow": "the upper bunk's own slots are reachable or the container's are not: the case is not built",
+        "max": 4000,
+        "waitS": 2
+      },
+      {
+        "cmd": "do_interaction",
+        "args": {
+          "target": "@type:BunkBedUpper",
+          "interaction": "make bed"
+        },
+        "note": "on order: Make Bed on the upper bunk",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BunkMakeBedCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "note": "on: wait for the make clip on the upper bunk (the Sim walked to the container's slot)",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.BunkMakeBedCheck",
+            "args": [
+              "result"
+            ]
+          },
+          "all": [
+            {
+              "path": "",
+              "matches": "during BedMakeBed"
+            }
+          ],
+          "everyS": 1,
+          "maxS": 40,
+          "hollow": "the on arm never reached the make clip on the upper bunk (walk failed or no route)"
+        },
+        "max": 1500
+      },
+      {
+        "cmd": "ping",
+        "note": "on: 3 s into the make clip (Enter_MakeBed, then the MakeBed loop of 5 sim-minutes)",
+        "waitS": 3
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BunkMakeBedCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "note": "on: during the make clip, the Sim's height over its floor slot (lifted = EA's clip frame moved it to the upper bunk: visual FAIL, the fix must not ship)",
+        "mustMatch": "on its slot \\(-?0\\.[0-4]\\d m\\) during BedMakeBed",
+        "max": 1500,
+        "waitS": 25
+      },
+      {
+        "cmd": "bed_setup",
+        "args": {
+          "target": "@type:BunkBedUpper"
+        },
+        "note": "on at ~45 s: made flags of the upper bunk",
+        "mustMatch": "\"area\":\"Left\"[^}]*\"made\":true\\}.*\"area\":\"Right\"[^}]*\"made\":true\\}",
+        "max": 1500,
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BunkMakeBedCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "note": "on: counters and the last line",
+        "max": 1500,
+        "waitS": 2
+      },
+      {
+        "cmd": "go_here",
+        "args": {
+          "target": "@type:Door"
+        },
+        "note": "on walk away",
+        "max": 300,
+        "waitS": 8,
+        "optional": true
+      },
+      {
+        "cmd": "camera",
+        "args": {
+          "lot": "home"
+        },
+        "note": "camera on the lot for the runner's screenshots (SHOTS=1)",
+        "waitS": 10,
+        "optional": true
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "bunkmakebed": false,
+          "bunkmakebedhh": false
+        },
+        "note": "default off again",
+        "waitS": 1
+      }
+    ]
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
