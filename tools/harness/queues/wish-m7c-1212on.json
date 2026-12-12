@@ -1,0 +1,52 @@
+{
+ "note": "wish-m7c-1212on: docs/924 M7 census with M1 live and M5 on: two rewind arms, the same reads as wish-m7c-1212 (EA). Bin copy BinRewindSlots.",
+ "rewind": "auto",
+ "stopQueueOnFail": false,
+ "agentPackage": "game-copy/rewind-clouded-1207/ts3agent.package",
+ "jobs": [
+  {
+   "asi": "game-copy/rewind-clouded-1207/ts3native.asi",
+   "iniBase": "game-copy/rewind-clouded-1207/ts3native.ini",
+   "fixesPackage": "game-copy/wish-m7c-1212b/ts3fixes.package",
+   "pinReason": "ts3fixes feat/wish-m5-offstack-1212 (M1 live + M5 merged) with the M7 census and EventListenersOf, wish-m7c-1212b, every wish switch off by default",
+   "releaseDefaults": true,
+   "noiseCheck": false,
+   "gameArgs": [
+    "-disablestoryprogression"
+   ],
+   "ini": {
+    "Startup.DxDiagCache": 1
+   },
+   "id": "bp-m7con-1",
+   "save": "Baseline-BP-Spring",
+   "note": "[est 19 min] fresh load, snapshot after it: wishm7-census-on (M1 live + M5 on), arm 1/2",
+   "scriptErrorsMax": 10,
+   "timeoutMin": 30,
+   "run": {
+    "repro": "wishm7-census-on"
+   }
+  },
+  {
+   "asi": "game-copy/rewind-clouded-1207/ts3native.asi",
+   "iniBase": "game-copy/rewind-clouded-1207/ts3native.ini",
+   "fixesPackage": "game-copy/wish-m7c-1212b/ts3fixes.package",
+   "pinReason": "ts3fixes feat/wish-m5-offstack-1212 (M1 live + M5 merged) with the M7 census and EventListenersOf, wish-m7c-1212b, every wish switch off by default",
+   "releaseDefaults": true,
+   "noiseCheck": false,
+   "gameArgs": [
+    "-disablestoryprogression"
+   ],
+   "ini": {
+    "Startup.DxDiagCache": 1
+   },
+   "id": "bp-m7con-2",
+   "save": "Baseline-BP-Spring",
+   "note": "[est 11 min] rewind: wishm7-census-on (M1 live + M5 on), arm 2/2",
+   "scriptErrorsMax": 10,
+   "timeoutMin": 30,
+   "run": {
+    "repro": "wishm7-census-on"
+   }
+  }
+ ]
+}
