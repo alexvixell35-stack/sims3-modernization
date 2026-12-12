@@ -551,6 +551,122 @@ tools/selftest/wishengine/run.ts`.
 Limits: the index-only classes are judged when `ProcessEvent` returns, after the manager updates EA drains there, so a node
 the update removed reads as "not listening"; a listener waiting in `EventTracker.mAddList` reads as "lost listener".
 
+### 5.16 M1 live (`wishdispatchhh`)
+
+Step 3 of §4, built 2026-12-12 in `WishDispatchLive.cs` (list rules in `WishDispatchCore.cs`). Default off. Nothing is
+saved that EA does not save; the state is dropped when the world changes and rebuilt or handed back when the switch
+changes.
+
+**What EA does** [verified, decompiled core of the test game]:
+- `ActiveDreamNode.ResetListener` is the only place a wish node gets its listener: it calls `RemoveListenerFromTracker`,
+  then `EventTracker.AddListener(trigger, RunFeedbackFunction, owner)`, with no owner for a third-party primitive. Its
+  callers are `ActivateListener`, `Reset(true)` (the constructor, a repeatable node that returns, a sleeping node that
+  wakes) and `OnLoadFixup`. `ActiveTimerNode` has no listener (an alarm; its two listener methods are empty).
+- The node reads its own state through the listener object: `IsComplete` is the listener's `IsCompleted`,
+  `CompletionEvent` is the listener's, `RunFeedbackFunction` sets it on success. The object is saved with the node. After
+  a load, a manager's `OnLoadFixup` walks `mActiveNodes` in order, and each node re-arms when it has a listener object
+  and that object has an owner or the primitive is third-party. The tracker itself is new in every world.
+- `EventTracker` files a listener by event id and by key (the owner's object id, 0 without an owner).
+  `ProcessEvent` runs the list of the event's actor first and the key-0 list second. For each list it takes the count
+  once and calls the listeners up to that count: `DoesEventApply` (event id and target), then `ProcessEvent`. A `Remove`
+  answer sets the listener's `CompletionEvent` and removes it. Any exception removes it.
+- While a list is being dispatched (also by an outer event), every add to it and every remove from it waits, and is
+  applied right after the loop of the dispatch that leaves the list idle: adds first, then removes. So a listener
+  removed during the loop is still called later in that loop, and a listener added during it is not called for that
+  event.
+- `EventTracker.RemoveSimReferences` (at `Sim.Dispose`) drops every list filed under that Sim.
+
+**What the switch does:**
+- Two new swaps, `ResetListener` and `RemoveListenerFromTracker` of `ActiveDreamNode` (neither has an inlined shape,
+  docs/293 [inferred from their bodies; the layout guard decides at install]). Both swap or neither.
+- `ResetListener`, switch on: the node gets the same object EA would make (a `DelegateListener` on its
+  `RunFeedbackFunction`, same event, same owner rule), but the object goes into an index, not into the tracker: one list
+  per (event id, key), key 0 shared by all third-party nodes. So `mEventListener` is set exactly when EA sets it, and
+  every reader of the node's state, a save and a load without the mod see what EA would leave.
+- The tracker holds one listener per list, keyed like the nodes of that list. It is added with the first node and
+  removed when the list is empty. On an event it runs EA's loop over its list (`WishDispatchCore.Dispatch`): count taken
+  once, `DoesEventApply`, the listener's `ProcessEvent` (the node's `RunFeedbackFunction`, so `sFeedbackWrapper` and the
+  `wishfeedbackkeep` hook run as before), `Remove` sets `CompletionEvent` and takes the listener out, any exception takes
+  it out. `wishfeedbackkeep` (docs/623 §2) answers Keep inside `RunFeedbackFunction`, before the exception reaches the
+  loop, so its rule holds unchanged [verified in code].
+- Edits wait as EA's do. A list is busy while the tracker dispatches the tracker list that holds its one listener (read
+  from `EventTracker.mActiveList`), and while its own loop runs. Waiting edits are applied, adds first, at the next edit
+  of that list and at both ends of every `ProcessEvent` (through EventCost's hook) once the list is idle. The end hook is
+  needed: a nested event that ends must leave its lists settled before the outer event reaches them (found by the
+  parity test).
+- `RemoveListenerFromTracker`, node in the index: taken out (waiting if busy) and the field cleared, as EA.
+- **Orphans are not called.** A listening node that its owner's manager does not hold in `mActiveNodes` (the shadow's
+  index, §5.13) is skipped and stays in the index. Not judged: a listener its node released during this same dispatch
+  (EA still calls it in that loop), and a node whose owner has no manager (EA's `RunFeedbackFunction` answers `Remove`
+  for it, which stays EA's cleanup).
+- Switch on at run time: every tracker listener that is its node's current listener, filed under its current key, moves
+  to the index in the tracker's order. Switch off: every indexed listener goes back with `EventTracker.AddListener`, the
+  same object, list by list in index order. A new `EventTracker` (another world) drops the index.
+- A list whose tracker listener is gone (`RemoveSimReferences`) is dropped, checked every 4,096 events and at the next
+  add: its nodes keep their listener object and are not listening, as under EA.
+
+**Parity rules, and where it is not exact:**
+- Same nodes, same order inside one list, same answers, same edit timing [verified offline: the parity test drives a
+  model of the tracker with one listener per node and the same model with one listener per list through 40 scripted runs
+  with removes, throws, re-arms, edits inside a dispatch and nested events; the call logs are equal].
+- Not the same [verified in code]: listeners that are not wish nodes are no longer interleaved with wish nodes on one
+  (event, key) list. All wish nodes of a list fire at the place of its one tracker listener, which is the place of the
+  first node added since the list was last empty (the end of the list after a switch change).
+- Not the same: orphans (above). First shadow run: 88 of 457,581 calls [measured, §Status 12-12].
+- Not the same: a listener that is already completed is taken out uncalled. EA would call it again only in a nested
+  dispatch of its own list. This also covers `EventListener.ForceComplete`, which removes from the tracker only.
+- Not the same: a node that leaves `mActiveNodes` during a dispatch without `RemoveListenerFromTracker` is an orphan at
+  once; EA calls it for that event [inferred: no such path seen in `DreamsAndPromisesManager`; `RemoveActiveNode` removes
+  the listener].
+- The simler90 core's two profile-hook calls around each listener call are made once per list, around the tracker
+  listener, not per node.
+- A listener waiting in `EventTracker.mAddList` when the switch goes on stays EA's until its node re-arms.
+
+**Why `hh`:** an orphan no longer completes unseen, so the children it would roll, for a household Sim too, are not
+rolled. Everything else is meant to be the same wishes.
+
+**What changes in cost:** one `EventListener` per (manager, event) and per third-party event in the tracker, not one per
+node (first shadow run: 502 against 2,772 [measured]); the tracker's lists are no longer edited on every arm and release.
+Per call there is one orphan test more (two dictionary reads and a scan of the manager's nodes for that event).
+
+**Readers of `mEventListener`.** The field is non-null exactly when EA's is, so `wishfeedbackkeep` (Wishes86.cs),
+`dreamrootorphan` / `blogorphan` (WishListenerFixes.cs, which also call `RemoveListenerFromTracker`: through the new
+hook) and the census' `no_listener` need no change. Code that asks whether the listener is in the tracker does:
+`Fixes.WvListening` (tracker or index) for the shadow's "lost listener" class; `dreamnodedeadsim` (DeadSimHolders.cs) and
+the leak census `events.dream_listeners` (ts3agent, new field `m1_indexed`) also walk the indexed listeners
+(`Fixes.WishDispatchLiveListeners`). The shadow does not compare while live is on (9257 counts the events). DreamCleanup,
+`timeralarmleak` and AutShadowChaLists do not read the field or the tracker's wish listeners [verified, grep].
+
+Counters 9240-9259:
+
+| Slot | Counts |
+|---|---|
+| 9240, 9241 | nodes indexed; nodes taken out by `RemoveListenerFromTracker` |
+| 9242, 9243 | manager (tracker) listeners added, removed |
+| 9244, 9245, 9246 | list dispatches; node calls; `Remove` results |
+| 9247 | exceptions that reached the loop: listener dropped (EA's rule). Kept ones are `wishfeedbackkeep`'s 3525 |
+| 9248 | orphan calls avoided |
+| 9249 | listener skipped: the event is for another target |
+| 9250, 9251 | switch-on migrations; listeners moved to the index |
+| 9252, 9253 | switch-off migrations; listeners moved back to EA |
+| 9254 | listeners left with EA at a switch-on (stale second listener, owner without an id, completed) |
+| 9255 | lists that had to wait with an edit |
+| 9256 | lists dropped because the tracker dropped their listener |
+| 9257 | shadow events skipped while live |
+| 9258 | errors |
+| 9259 | state drops (new `EventTracker` with a non-empty index) |
+
+`Ts3Fixes.Fixes.WishDispatchLiveCheck` (reflect_call): `state` prints the switch, the tracker's listeners, the wish-node
+listeners still in the tracker, the indexed nodes, their sum (the listening nodes), the manager listeners and the
+counters. `probe` sends one real event, the trigger of a listening wish of the selected Sim that only wish nodes listen
+to, with the feedback wrapper swapped for one that notes the node and answers "not yet" (nothing completes), and prints
+`verdict: EA` (switch off: EA's listeners called the node, none through the index), `verdict: INDEX` (switch on: every
+call through the index, the same nodes in the same order as the off run without its orphans), `verdict: DIFF` or
+`verdict: NO CASE`. Repro `wishdispatchlive-check`. Self-check: `node tools/selftest/wishengine/run.ts`.
+
+Limits: the probe event also reaches `LifeEventManager` and the dynamic-challenge test hook, as any event; the orphan
+test trusts the shadow's index, which follows `AddActiveNode` and the count of `mActiveNodes`.
+
 ## 6. Measure first
 
 - **Q1:** what the 654 orphans are (step 0, queued).
@@ -778,3 +894,8 @@ the update removed reads as "not listening"; a listener waiting in `EventTracker
   listeners (manager x event, plus third-party events) for the 3 managers indexed. The gate for step 3 is met. For M1
   live: an active node whose EA listener is gone must stay uncalled, so the index has to follow EA's listening state,
   not only `mActiveNodes`.
+- 2026-12-12: M1 live built (§5.16, `wishdispatchhh`, default off, counters 9240-9259, build `wish-m1-live-1212a`,
+  package sha e8e813f4066e), NOT RUN. Two new swaps (`ActiveDreamNode.ResetListener`, `RemoveListenerFromTracker`).
+  Offline: self-check 129/129 with the parity test (40 scripted runs against a model of `EventTracker`). Repro
+  `wishdispatchlive-check` (needs the agent build of this branch for the switch name and the census field). Gate for
+  step 4: in-load A/B on/off with the same wishes offered and completed, and the listener count down.

@@ -351,6 +351,29 @@ namespace Ts3Agent
                     }
                 }
             }
+            // ts3fixes wishdispatchhh (docs/924 §5.16, M1 live): with the switch on the wish-node listeners are in its index,
+            // not in mListeners. They count as dream listeners here too, so "is this node listening" reads the same.
+            int m1Indexed = 0;
+            try
+            {
+                foreach (Assembly asm in AppDomain.CurrentDomain.GetAssemblies())
+                {
+                    Type fx = asm.GetType("Ts3Fixes.Fixes", false);
+                    MethodInfo mi = fx == null ? null : fx.GetMethod("WishDispatchLiveListeners", BindingFlags.Public | BindingFlags.Static);
+                    if (fx == null) continue;
+                    IEnumerable indexed = mi == null ? null : mi.Invoke(null, null) as IEnumerable;
+                    if (indexed != null) foreach (object o in indexed)
+                    {
+                        DelegateListener dl = o as DelegateListener;
+                        if (dl == null || dl.Delegate == null || dl.Delegate.Target == null) continue;
+                        m1Indexed++;
+                        LcDreamListener(dl.Delegate.Target, dream, dreamMgrs, dreamMgrInst, dreamOwners, dreamOrphans, dreamByTrigger, dreamGoneSubject);
+                        if (dl.Key == 0) LcBump(dreamGlobal, dl.EventId.ToString());
+                    }
+                    break;
+                }
+            }
+            catch (Exception) { m1Indexed = -1; }
             r["total"] = total; r["event_ids"] = all.Count; r["owner_keys"] = keys;
             r["no_owner"] = noOwner; r["gone_owner_or_target"] = gone; r["sim_owner_no_household"] = noHousehold;
             r["pending_add"] = LcCount(LcGet(et, "mAddList")); r["pending_remove"] = LcCount(LcGet(et, "mRemoveList"));
@@ -363,6 +386,7 @@ namespace Ts3Agent
             Dictionary<string, object> dr = Util.Obj();
             dr["state"] = LcTop(dream, 8); dr["by_owner"] = LcTop(dreamOwners, top); dr["orphans_by_node"] = LcTop(dreamOrphans, top);
             dr["managers"] = dreamMgrs.Count;
+            dr["m1_indexed"] = m1Indexed;  // wish listeners held by ts3fixes' M1 index (wishdispatchhh on), included in the groups here; -1 = read failed
             dr["by_trigger"] = LcTop(dreamByTrigger, top);  // docs/579 §1: which wish triggers the listener growth comes from
             dr["subject_gone_by_trigger"] = LcTop(dreamGoneSubject, top);  // wishes about a Sim with no SimDescription / MiniSimDescription left
             dr["nodes_by_manager"] = LcDreamNodes(dreamMgrs);

@@ -674,6 +674,7 @@ namespace Ts3Fixes
                 case "wildherdmother": return EpLive(typeof(WildHerdMotherHook), 0, "sWhMother", sWhMother, typeof(ulong), "sWhMother", sWhMother, null);
                 case "wildhorsegender": return EpLive(typeof(WildHorseGenderHook), 0);
                 case "wildlotskip": return EpJoin(EpLive(typeof(WlsAnimalHook), 2), EpLive(typeof(WlsHerdHook), 1));
+                case "wishdispatchhh": return EpLive(typeof(WvNodeHook), 0);
                 case "wishdispatchshadow": return EpLive(typeof(WdAddHook), 1);
                 case "wishfeedbackkeep": return EpLive(typeof(W86FeedbackHook), 1);
                 case "wishlifetimehh": return EpLive(typeof(WeAdvHook), 1);

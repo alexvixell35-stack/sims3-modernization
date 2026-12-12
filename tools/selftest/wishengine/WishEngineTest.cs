@@ -125,6 +125,7 @@ static class WishEngineTest
         Check(!WishEngineCore.IsTraitRootName("Have Trait") && !WishEngineCore.IsTraitRootName("Have no job") && !WishEngineCore.IsTraitRootName(null), "not trait roots");
 
         WishDispatchTest.Run(Check);  // wishdispatchshadow (docs/924 §5.13)
+        WishDispatchLiveTest.Run(Check);  // wishdispatchhh (docs/924 §5.16)
 
         Console.WriteLine("wishengine selftest: " + (sRun - sFail) + "/" + sRun + " passed");
         return sFail == 0 ? 0 : 1;

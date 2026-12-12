@@ -150,7 +150,9 @@ namespace Ts3Fixes
         // EventCost's ProcessEvent hook, before EA's body. null = switch off.
         static object WdBegin(Event e)
         {
+            WvEventBegin();  // wishdispatchhh (WishDispatchLive.cs): the switch, and edits that waited for a dispatch
             if (!SwOn(kSwWishDispatch)) { if (sWdWasOn) WdClear(); return null; }
+            if (sWvLive) { PatchCounters()[kWvBase + 17]++; return null; }  // M1 live: EA's per-node listeners are gone, nothing to compare
             sWdWasOn = true;
             try
             {
@@ -180,7 +182,7 @@ namespace Ts3Fixes
         // Wishes86's RunFeedbackFunction hook, before EA's body: EA's listener called this node for e.
         static void WdCalled(object self, Event e)
         {
-            if (!SwOn(kSwWishDispatch)) return;
+            if (!SwOn(kSwWishDispatch) || sWvLive) return;
             try
             {
                 ActiveDreamNode n = self as ActiveDreamNode;
@@ -255,7 +257,7 @@ namespace Ts3Fixes
                 {
                     completed = el.IsCompleted;
                     applies = el.DoesEventApply(f.E);
-                    registered = EventTracker.ContainsListener(el);
+                    registered = WvListening(el);  // in the tracker, or in the M1 index (wishdispatchhh)
                     ulong key = el.Key;
                     sameKey = key == 0 || key == f.E.Key;
                 }
@@ -270,6 +272,7 @@ namespace Ts3Fixes
         // EventCost's ProcessEvent hook, after EA's body (also after the manager updates EA drains there).
         static void WdEnd(object frame)
         {
+            WvEventEnd();  // wishdispatchhh: a nested event that ends leaves its lists settled
             WdFrame f = frame as WdFrame;
             if (f == null) return;
             try
@@ -302,6 +305,7 @@ namespace Ts3Fixes
             bool on = ShortcutOn("wishdispatchshadow");
             int[] c = PatchCounters();
             System.Text.StringBuilder b = new System.Text.StringBuilder("wishdispatchshadow ").Append(on ? "on" : "off");
+            if (sWvLive) b.Append(" (wishdispatchhh live: no compare; ").Append(sWvWhere.Count).Append(" wish listeners are in the M1 index, not in the tracker)");
             Dictionary<DreamsAndPromisesManager, WdIndex> keep = sWdIndex;
             if (!on) sWdIndex = new Dictionary<DreamsAndPromisesManager, WdIndex>();
             try

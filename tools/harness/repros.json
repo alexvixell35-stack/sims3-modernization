@@ -189644,6 +189644,160 @@
     ]
   },
   {
+    "id": "wishdispatchlive-check",
+    "bug": "Each armed wish node owns an EventTracker listener for its whole life (docs/924 R1): thousands of listeners per household, and orphan listeners fire for nodes their manager no longer holds",
+    "fix": "ts3fixes WishDispatchLive.cs wishdispatchhh (default off, docs/924 §5.16, M1 live): the node's listener object is filed in a per-(event, actor key) index, and one EventTracker listener per list calls the indexed nodes with EventTracker's own rules; orphans are not called",
+    "save": "Baseline-BP-Spring (any save with a selected Sim that has wishes)",
+    "note": "One load, paused for the compares. state: 'listening nodes (tracker + index)' must be the same before and after each switch change (no node lost); with the switch on 'wish-node listeners in the tracker' drops to the 'left with EA' count 9254 and 'manager listeners' is the new tracker cost. probe: one real event (the trigger of a listening wish of the selected Sim, an event only wish nodes hear) with the feedback wrapper answering 'not yet', so nothing completes: off, EA's listeners call the nodes ('by the index 0'); on, the index calls the same nodes in the same order, orphans left out. The minute of ultra speed with the switch on is real play through the index: 9244 events dispatched and 9245 node calls rise, 9258 errors stays 0. Counters 9240-9259.",
+    "expect": "off: 'verdict: EA'. on: 'verdict: INDEX'. 'verdict: DIFF' = a call missing, extra or in another order (read the probe numbers); 'verdict: NO CASE' = no listening wish node on an event only wish nodes hear. After the last switch off: 'verdict: EA' again, indexed nodes 0, 9258 errors 0",
+    "steps": [
+      {
+        "cmd": "set_aging",
+        "args": {
+          "enabled": false
+        }
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "pause"
+        },
+        "waitS": 1
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "wishdispatchhh": false
+        },
+        "note": "off first",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WishDispatchLiveCheck",
+          "args": [
+            "state"
+          ]
+        },
+        "note": "off: listening nodes before (all in the tracker), indexed nodes 0",
+        "waitS": 2,
+        "max": 4000
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WishDispatchLiveCheck",
+          "args": [
+            "probe"
+          ]
+        },
+        "note": "off: EA's listeners call the nodes, verdict EA",
+        "waitS": 2,
+        "max": 4000
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "wishdispatchhh": true
+        },
+        "note": "on",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WishDispatchLiveCheck",
+          "args": [
+            "state"
+          ]
+        },
+        "note": "on: indexed nodes = listening nodes before; tracker wish listeners drop; manager listeners",
+        "waitS": 2,
+        "max": 4000
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WishDispatchLiveCheck",
+          "args": [
+            "probe"
+          ]
+        },
+        "note": "on: the index calls the same nodes in the same order, verdict INDEX",
+        "waitS": 2,
+        "max": 4000
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "ultra"
+        },
+        "note": "1 min of play through the index",
+        "waitS": 60
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "pause"
+        },
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WishDispatchLiveCheck",
+          "args": [
+            "state"
+          ]
+        },
+        "note": "on, after play: events dispatched, node calls, Remove results; errors 0",
+        "waitS": 2,
+        "max": 4000
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "wishdispatchhh": false
+        },
+        "note": "off again",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WishDispatchLiveCheck",
+          "args": [
+            "state"
+          ]
+        },
+        "note": "off: indexed nodes 0, the listeners are back in the tracker",
+        "waitS": 2,
+        "max": 4000
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WishDispatchLiveCheck",
+          "args": [
+            "probe"
+          ]
+        },
+        "note": "off: EA's listeners again, verdict EA",
+        "waitS": 2,
+        "max": 4000
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "wishdispatchhh": false
+        }
+      }
+    ]
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",

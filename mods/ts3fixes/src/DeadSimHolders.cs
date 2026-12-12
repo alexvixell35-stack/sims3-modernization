@@ -209,29 +209,31 @@ namespace Ts3Fixes
                 int kept = 0;
                 List<Sims3.Gameplay.DreamsAndPromises.ActiveNodeBase> drop = new List<Sims3.Gameplay.DreamsAndPromises.ActiveNodeBase>();
                 RefSet665 dropped = new RefSet665();  // docs/665 §4: membership of drop in O(1) (nodes compare by reference)
+                // wishdispatchhh (WishDispatchLive.cs): the wish listeners the M1 index holds are not in the tracker's lists
+                List<IList> lists = new List<IList>();
+                lists.Add(WishDispatchLiveListeners());
                 foreach (object byKey in byEvent.Values)
                 {
                     IDictionary d = byKey as IDictionary;
                     if (d == null) continue;
-                    foreach (object list in d.Values)
+                    foreach (object list in d.Values) if (list is IList) lists.Add((IList)list);
+                }
+                foreach (IList ls in lists)
+                {
+                    foreach (object o in ls)
                     {
-                        IList ls = list as IList;
-                        if (ls == null) continue;
-                        foreach (object o in ls)
-                        {
-                            DelegateListener dl = o as DelegateListener;
-                            Sims3.Gameplay.DreamsAndPromises.ActiveNodeBase n = dl == null || dl.Delegate == null ? null : dl.Delegate.Target as Sims3.Gameplay.DreamsAndPromises.ActiveNodeBase;
-                            if (n == null || dropped.Contains(n)) continue;
-                            Sim s = n.Owner;
-                            if (s == null || !EtSimGone(s)) continue;
-                            if (GoneOwnerHh(s, hh, sel)) { kept++; continue; }
-                            Sim now = s.SimDescription == null ? null : s.SimDescription.CreatedSim;
-                            object mgr = now == null || now == s ? null : sSimDnp.GetValue(now);
-                            IList act = mgr == null ? null : sDnpActive.GetValue(mgr) as IList;
-                            if (act != null && act.Contains(n)) continue;  // a live manager still runs this node
-                            drop.Add(n);
-                            dropped.Add(n);
-                        }
+                        DelegateListener dl = o as DelegateListener;
+                        Sims3.Gameplay.DreamsAndPromises.ActiveNodeBase n = dl == null || dl.Delegate == null ? null : dl.Delegate.Target as Sims3.Gameplay.DreamsAndPromises.ActiveNodeBase;
+                        if (n == null || dropped.Contains(n)) continue;
+                        Sim s = n.Owner;
+                        if (s == null || !EtSimGone(s)) continue;
+                        if (GoneOwnerHh(s, hh, sel)) { kept++; continue; }
+                        Sim now = s.SimDescription == null ? null : s.SimDescription.CreatedSim;
+                        object mgr = now == null || now == s ? null : sSimDnp.GetValue(now);
+                        IList act = mgr == null ? null : sDnpActive.GetValue(mgr) as IList;
+                        if (act != null && act.Contains(n)) continue;  // a live manager still runs this node
+                        drop.Add(n);
+                        dropped.Add(n);
                     }
                 }
                 foreach (Sims3.Gameplay.DreamsAndPromises.ActiveNodeBase n in drop) n.RemoveListenerFromTracker();
