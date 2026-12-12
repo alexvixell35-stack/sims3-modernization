@@ -4,7 +4,7 @@ using Sims3.SimIFace;
 
 namespace Ts3Fixes
 {
-    // One swap of Sim.LoopIdle for every switch that hooks it (loopidlebridge, nextplan, queuewake, readwalk, laneidlenudge).
+    // One swap of Sim.LoopIdle for every switch that hooks it (loopidlebridge, nextplan, queuewake, readwalk, laneidlenudge, doorstopstep).
     // [verified, s980 2026-12-02] Four stacked swaps (one hook class per switch, each stub receiving the one before) put
     // five frames between LoopIdle's caller and EA's body. LoopIdle runs deep (Bicycle.GetOut inside a rabbit-hole route,
     // then posture idle, balloon pick and a topic sort), and that path hit the interpreter's 64-frame limit (issue #92,
@@ -23,6 +23,7 @@ namespace Ts3Fixes
             {
                 Sim me = (Sim)(object)this;
                 LinIdleBefore(me);  // laneidlenudge (LaneIdle.cs, docs/686 §7f): a marked Sim on a door lane end steps off it first
+                DssBefore(me, false);  // doorstopstep (DoorStopStep.cs, docs/704 §9): a Sim whose walk stopped in a door's portal steps out of it
                 RwIdleBefore(me);
                 if (!NpIdleBefore(me))
                 {
