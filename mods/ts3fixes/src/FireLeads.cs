@@ -300,10 +300,11 @@ namespace Ts3Fixes
                 + "; place runs " + c[kFpsRun] + " fallback " + c[kFpsFallback] + " hh kept " + c[kFpsHhKept] + " errors " + c[kFpsErr]
                 + "; rubble reused " + c[kFrrReuse] + " hh to EA " + c[kFrrHhEa] + " would " + c[kFrrWould] + " errors " + c[kFrrErr]
                 + "; goal seen " + c[kFjgSeen] + " door " + c[kFjgDoor] + " entrance " + c[kFjgEntrance] + " failed " + c[kFjgFailed] + " would " + c[kFjgWould] + " errors " + c[kFjgErr];
-            if (what == "result") return sFlProbe + " | " + counters;
+            if (what == "result") return (sFlProbe == "probe running" || sFlProbe.StartsWith("fl probe (rubble") ? sFlProbe + " (" + sFlStage + ")" : sFlProbe) + " | " + counters;
             if (what == "probe")
             {
                 sFlProbe = "probe running";
+                sFlStage = "starting";
                 return "fireleads probe started " + FlStart(FlProbe);
             }
             if (what != "run") return "fireleads <run|probe|result>";
@@ -325,6 +326,7 @@ namespace Ts3Fixes
             try { a = FlProbeFire(); }
             catch (ResetException) { throw; }
             catch (Exception e) { a = "place/goal probe threw " + FlExc(e) + "; place verdict: NOT-REPRODUCED; goal verdict: NOT-REPRODUCED"; }
+            sFlProbe = "fl probe (rubble still running): " + a;
             try { b = FlProbeRubble(); }
             catch (ResetException) { throw; }
             catch (Exception e) { b = "rubble probe threw " + FlExc(e) + "; rubble verdict: NOT-REPRODUCED"; }

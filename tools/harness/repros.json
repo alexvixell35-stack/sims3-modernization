@@ -228516,8 +228516,8 @@
             "result"
           ]
         },
-        "waitS": 25,
-        "note": "probe line and counters",
+        "waitS": 40,
+        "note": "probe line and counters (a running probe names its stage)",
         "max": 4000
       },
       {
@@ -228528,8 +228528,20 @@
             "result"
           ]
         },
-        "waitS": 15,
+        "waitS": 40,
         "note": "again if the first read was still running",
+        "max": 4000
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FireRescueCountCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "waitS": 40,
+        "note": "last read: a probe still running then is a NOT-REPRODUCED run, its stage says where",
         "max": 4000
       },
       {
@@ -228603,8 +228615,8 @@
             "result"
           ]
         },
-        "waitS": 40,
-        "note": "probe lines and counters",
+        "waitS": 60,
+        "note": "probe line and counters (a running probe names its stage)",
         "max": 4000
       },
       {
@@ -228615,8 +228627,20 @@
             "result"
           ]
         },
-        "waitS": 20,
+        "waitS": 60,
         "note": "again if the first read was still running",
+        "max": 4000
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FireLeadsCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "waitS": 60,
+        "note": "last read: a probe still running then is a NOT-REPRODUCED run, its stage says where",
         "max": 4000
       },
       {

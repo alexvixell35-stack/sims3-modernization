@@ -109,10 +109,64 @@ Second in-game run: every lot's setup threw a NullReferenceException in `ActiveF
 - A firefighter whose station lot does not exist is moved with EA's `TransferToLot`: to a fire station, else to the Sim's
   home lot. These are EA's own choices in `SetAttributesForNewJob`.
 - `spots left -1` means `mPossiblePlacementPositions` was never assigned, so `FindPossiblePositions` did not finish.
-- Each failed lot also reports EA's `mSetupState`. `FinishedSetupFailure` with no exception means a setup on another task
-  already failed that job.
-- The probe's NPC move runs before the job becomes `sActiveJob`. The move can sleep, and nothing should pick the job up
-  during that sleep.
+- Each failed lot also reports EA's `mSetupState`. `FinishedSetupFailure` with no exception means the job was shut down
+  before or during setup (see the third run).
+
+Third in-game run: with the station repaired, every setup threw a NullReferenceException in
+`Job.AddToProtectedSimDescriptionList`, called from `SetupTask(TrappedSims)`.
+- [verified, decompiled] The list it reads is created in the `Job` constructor. It is nulled only by
+  `RemoveStoryLineProgressionProtection`, which runs from `ShutDown` / `Cleanup`, so the job had been shut down mid-setup.
+- The cause is the probe's own shortcut.
+  - `Occupation.TryCreateJobForCustomer` sets a `SpawnRandomJob` alarm at the job's start time ("now").
+  - That alarm calls `FireFightingJob.MakeMapTagForRandomJobVisible`, which drops the job with `LeaveJob(kDebug)` when
+    `ActiveFireFighter.sActiveJob` is already set.
+  - The probe had set `sActiveJob` to the job itself. The alarm fired during `SetupTask`'s `Sleep(0)` and shut the job
+    down under it.
+  - In the second run, the same drop explains "setup False" with no exception on the place probe: it happened during the
+    NPC move's sleep, and `ShutDown` marks the setup failed.
+
+EA's path from a new emergency to its setup, which the probe now follows:
+1. `TryCreateJobForCustomer` (as `ActiveFireFighter.PushEarthquakeSubJob` and the debug spawn use it) creates the job via
+   `CreateJob` and adds it with `AddJob`. The `Job` constructor creates the spec and the protected list; `AddJob` applies
+   story-progression protection to the lot's household. It then sets the spawn alarm.
+2. The spawn alarm runs `MakeMapTagForRandomJobVisible`. For `LargeFires` it sets `sActiveJob`, starts the firefighters'
+   alarms (`StartAlarms`) and sets the timeout. For `Earthquake` it starts a TNS alarm chain that sets `sActiveJob` minutes
+   later (`OnEarthquakeStartAlarmCallback`).
+3. `GoToOccupationJobLocation.Run` on the firefighter's own interaction calls `CloseNewJobNotification`,
+   `OnSimActivatedJob(actor)`, `SetCurrentJobLocation` and then `SetupTasks`. If the setup fails, it calls `job.Cleanup()`.
+
+The probe does step 1 with EA's call and waits up to 200 ticks for step 2 from EA's alarm.
+- For `Earthquake` it removes the TNS alarm and invokes EA's own `OnEarthquakeStartAlarmCallback`, so it does not wait
+  minutes.
+- It does step 3 in EA's order on the active Sim's probe interaction, but does not push the drive to the lot.
+- A job EA drops is reported as "EA dropped the job before setup".
+- Jobs left by an earlier probe in the same session are ended first, because a live probe job would make EA drop each new
+  one. A current job the probe did not make stops it with that reason.
+- It tries at most 6 lots.
+- A running probe's `result` names its stage, and the fire-leads probe publishes its place/goal line before the rubble part
+  runs.
+- Both repros now read `result` three times: 40 s apart for fire-rescue-count, 60 s apart for fire-leads.
+
+What setup reads for `TrappedSims` / `LargeFires` / `Earthquake`, and what sets it ([verified, decompiled]). "probe" = test
+aid, otherwise EA's code.
+
+| Read | Where | Set by |
+| --- | --- | --- |
+| `mSituation`, `mSetupState` | `SetupTasks` entry | `Job` constructor (null / `None`); `ShutDown` sets `FinishedSetupFailure` |
+| `Lot`, `Id`, `Specification.mLot`, `StaticTasks` | throughout | `TryCreateJobCreationSpec` + `TryCreateJobForCustomer` |
+| `Lot.FireManager` | `SetupTasks` | the lot |
+| `Sim.ActiveActor` (`GreetSimOnLot`; `LotHome` in `FireManager.AddFire`) | `SetupTasks`, `SetupTask(Fires)` | game; an active Sim with a home lot |
+| `Occupation.OwnerDescription.CreatedSim` | `FindPossiblePositions`, `FindIsolatedFirePosition` | hire (`AcquireOccupation`) |
+| that Sim's route options → `ActiveFireFighter.GetVehicle` → `LotManager.GetLot(mLotId)` | `CreateRoute` in both | `SetAttributesForNewJob` (station or home); probe repairs it with `TransferToLot` |
+| `ActiveFireFighter.sActiveJob` (`CurrentJob`) | `GetVehicle`; `MakeMapTagForRandomJobVisible` | step 2 (EA's spawn alarm) |
+| `mPossiblePlacementPositions` | `SetupTask(TrappedSims / TrappedRubble)` | `FindPossiblePositions` (never null once it returns) |
+| `ActiveSimLotIds` (each active Sim's `LotCurrent`) | `FindSimToTrap`, second branch | `SetupTasks` |
+| `Lot.Household.Sims`, `Household.EveryHumanSimDescription()` | `FindSimToTrap` | game |
+| `mTrappedSims`, `mRubbleTrappedSims` | `SetupTask`, situation constructor | created on first use |
+| `mProtectedSimDescriptionIds` | `AddToProtectedSimDescriptionList` | `Job` constructor; nulled by `ShutDown` / `Cleanup` (the third run's NRE) |
+| `InvalidFireLocations` | fire spread | `StoreInvalidFireLocations` (null when the lot has no stairs) |
+| `PendingTasks` / `mTasks` | `SetupTasks` (`WindowFires` doors) | base `Job.SetupTasks` (`AddTask`) |
+| `Lot.GetSims()`, `IsActiveFirefighter` | situation constructor | game |
 
 ## 6. fireplacesim / fireplacesimhh: the place task reads past its spot list
 

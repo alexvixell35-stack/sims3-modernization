@@ -228,10 +228,11 @@ namespace Ts3Fixes
             bool on = ShortcutOn("firerescuecount");
             string counters = "firerescuecount: hooks live " + sFrcInstalled + ", switch " + (on ? "on" : "off") + ", put back after a reset " + c[kFrcReset]
                 + ", at setup " + c[kFrcSetup] + ", would " + c[kFrcWould] + ", errors " + c[kFrcErr];
-            if (what == "result") return sFrcProbe + " | " + counters;
+            if (what == "result") return (sFrcProbe == "probe running" ? "probe running (" + sFlStage + ")" : sFrcProbe) + " | " + counters;
             if (what == "probe")
             {
                 sFrcProbe = "probe running";
+                sFlStage = "starting";
                 return "firerescuecount probe started " + FlStart(FrcProbe);
             }
             if (what != "run") return "firerescuecount <run|probe|result>";

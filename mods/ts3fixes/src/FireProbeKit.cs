@@ -165,10 +165,81 @@ namespace Ts3Fixes
             return n;
         }
 
+        // EA's path from a new emergency to its setup, which the probe follows (docs/2001 §5):
+        // 1. Occupation.TryCreateJobForCustomer creates the job (Job ctor: the protected-Sim list, the spec, the lot), adds
+        //    it (AddJob: story-progression protection for the lot's household) and sets a SpawnRandomJob alarm at the spec's
+        //    start time.
+        // 2. That alarm calls FireFightingJob.MakeMapTagForRandomJobVisible. If another job is current (sActiveJob), the
+        //    new job is dropped (LeaveJob -> ShutDown nulls the protected-Sim list and marks setup failed). Otherwise it
+        //    becomes sActiveJob, with alarms started and the timeout set. An Earthquake waits for its TNS alarm chain to set
+        //    sActiveJob (OnEarthquakeStartTNSCallback -> OnEarthquakeStartAlarmCallback).
+        // 3. GoToOccupationJobLocation.Run, on the firefighter's own interaction: CloseNewJobNotification, OnSimActivatedJob,
+        //    SetCurrentJobLocation, then SetupTasks. A failed setup ends in job.Cleanup.
+        // Earlier probes set sActiveJob themselves before step 2 ran. The spawn alarm then dropped the probe's own job in the
+        // middle of SetupTask's Sleep(0): the third run's NullReferenceException in AddToProtectedSimDescriptionList, and
+        // the second run's "setup False" with no exception. Now the probe waits for step 2 and does step 3 in EA's order.
+        // The Earthquake's TNS chain is minutes long, so its alarm is removed and EA's own last callback is invoked.
+        static readonly FieldInfo sFlQuakeAlarm = typeof(FireFightingJob).GetField("mEarthquakeAlarm", BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public);
+        static readonly MethodInfo sFlQuakeStart = typeof(FireFightingJob).GetMethod("OnEarthquakeStartAlarmCallback", BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public);
+        static readonly List<FireFightingJob> sFlMade = new List<FireFightingJob>();
+        // Where a running probe is (FireRescueCountCheck / FireLeadsCheck result while it runs).
+        static string sFlStage = "";
+        const int kFlSpawnWaitTicks = 200;
+
+        static readonly FieldInfo sFlJobSpec = typeof(Job).GetField("Specification", BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public);
+
+        // A job's lot name for a probe line ("none" without a job).
+        static string FlJobLot(Job j)
+        {
+            if (j == null) return "none";
+            JobCreationSpec sp = sFlJobSpec == null ? null : sFlJobSpec.GetValue(j) as JobCreationSpec;
+            return sp == null || sp.mLot == null ? "?" : sp.mLot.Name;
+        }
+
+        static bool FlHasJob(Occupation occ, Job job)
+        {
+            IEnumerable<Job> jobs = occ.Jobs;
+            if (jobs != null) foreach (Job x in jobs) if (x == job) return true;
+            return false;
+        }
+
+        // Ends a probe job EA's way (LeaveJob, as MakeMapTagForRandomJobVisible drops one).
+        static void FlEnd(FireFightingJob job)
+        {
+            sFlMade.Remove(job);
+            // A job EA already dropped is not left twice.
+            if (job.Occupation != null && FlHasJob(job.Occupation, job))
+                try { job.LeaveJob(Career.LeaveJobReason.kDebug); } catch (ResetException) { throw; } catch (Exception) { }
+            if (ActiveFireFighter.sActiveJob == job) ActiveFireFighter.sActiveJob = null;
+        }
+
+        // Steps 1-2: null with why set when EA dropped the job or did not make it current in time.
+        static string FlSpawn(ActiveFireFighter occ, FireFightingJob job, JobId id)
+        {
+            for (int t = 0; t < kFlSpawnWaitTicks; t++)
+            {
+                if (!FlHasJob(occ, job)) return "EA dropped the job before setup (current job " + FlJobLot(ActiveFireFighter.sActiveJob) + ")";
+                if (ActiveFireFighter.sActiveJob == job) return null;
+                if (id == JobId.Earthquake && sFlQuakeAlarm != null && sFlQuakeStart != null)
+                {
+                    Sims3.Gameplay.Utilities.AlarmHandle a = (Sims3.Gameplay.Utilities.AlarmHandle)sFlQuakeAlarm.GetValue(job);
+                    if (a != Sims3.Gameplay.Utilities.AlarmHandle.kInvalidHandle)
+                    {
+                        Sims3.Gameplay.Utilities.AlarmManager.Global.RemoveAlarm(a);
+                        sFlQuakeStart.Invoke(job, null);
+                        if (ActiveFireFighter.sActiveJob == job) return null;
+                    }
+                }
+                Simulator.Sleep(1);
+            }
+            return "EA's spawn alarm did not make the job current in " + kFlSpawnWaitTicks + " ticks";
+        }
+
         // Creates a job of this id on an occupied residential lot (not the active household's, no job yet; lots with household
-        // Sims at home first) and runs EA's FireFightingJob.SetupTasks. A lot whose setup fails or lacks what want asks for is
-        // left (LeaveJob) and the next one tried, at most 8. before runs just ahead of SetupTasks (null: nothing). Null with err
-        // set (each lot's reason) when no lot gave one. Run it on the active Sim's own task (FlStart).
+        // Sims at home first) along EA's path above. A lot whose setup fails or lacks what want asks for is left and the next
+        // one tried, at most kFlMaxLots. before runs just ahead of SetupTasks (null: nothing). Null with err set (each lot's
+        // reason) when no lot gave one. Run it on the active Sim's own task (FlStart).
+        const int kFlMaxLots = 6;
         static FireFightingJob FlMakeJob(JobId id, Predicate<FireFightingJob> want, Action<Lot> before, out Lot lot, out string err)
         {
             lot = null;
@@ -177,6 +248,13 @@ namespace Ts3Fixes
             string hire;
             ActiveFireFighter occ = FlFirefighter(actor, out err, out hire);
             if (occ == null) return null;
+            // A job left by an earlier probe (the same session runs both repros) would make EA drop each new one.
+            foreach (FireFightingJob old in new List<FireFightingJob>(sFlMade)) FlEnd(old);
+            if (ActiveFireFighter.sActiveJob != null)
+            {
+                err = "another fire job is current (" + FlJobLot(ActiveFireFighter.sActiveJob) + "): EA would drop a new one";
+                return null;
+            }
             List<Lot> lots = new List<Lot>();
             foreach (object lo in LotManager.AllLots)
             {
@@ -190,7 +268,7 @@ namespace Ts3Fixes
             int n = 0;
             foreach (Lot l in lots)
             {
-                if (n >= 8) break;
+                if (n >= kFlMaxLots) break;
                 JobCreationSpec spec;
                 if (!occ.TryCreateJobCreationSpec(id, l, out spec)) continue;
                 spec.mStartTime = Sims3.Gameplay.Utilities.SimClock.CurrentTime();
@@ -199,29 +277,31 @@ namespace Ts3Fixes
                 FireFightingJob job = j as FireFightingJob;
                 if (job == null) continue;
                 n++;
+                sFlMade.Add(job);
+                sFlStage = id + " lot " + n + "/" + kFlMaxLots + " " + l.Name + ": waiting for EA's spawn alarm";
                 bool set = false, ok = false;
-                string why;
-                try
+                string why = FlSpawn(occ, job, id);
+                if (why == null)
                 {
-                    // before may sleep: the job only becomes the current one (EA's sActiveJob) once nothing else can run
-                    // ahead of SetupTasks.
-                    if (before != null) before(l);
-                    if (ActiveFireFighter.sActiveJob == null) ActiveFireFighter.sActiveJob = job;
-                    set = job.SetupTasks();
-                    ok = set && (want == null || want(job));
-                    why = FlWhy(job);
+                    sFlStage = id + " lot " + n + "/" + kFlMaxLots + " " + l.Name + ": setting up";
+                    try
+                    {
+                        job.CloseNewJobNotification();
+                        job.OnSimActivatedJob(actor);
+                        job.SetCurrentJobLocation();
+                        if (before != null) before(l);
+                        set = job.SetupTasks();
+                        ok = set && (want == null || want(job));
+                        why = FlWhy(job);
+                    }
+                    catch (ResetException) { throw; }
+                    catch (Exception e) { why = "setup threw " + FlExc(e); }
                 }
-                catch (ResetException) { throw; }
-                catch (Exception e) { why = "setup threw " + FlExc(e); }
                 tried += l.Name + " (at home " + FlAtHome(l) + ", setup " + set + ", wanted " + ok + ": " + why + "); ";
-                if (!ok)
-                {
-                    if (ActiveFireFighter.sActiveJob == job) ActiveFireFighter.sActiveJob = null;
-                    try { job.LeaveJob(Career.LeaveJobReason.kDebug); } catch (ResetException) { throw; } catch (Exception) { }
-                    continue;
-                }
+                if (!ok) { FlEnd(job); continue; }
                 lot = l;
                 err = null;
+                sFlStage = id + " job on " + l.Name + ": probing";
                 return job;
             }
             err = "no lot gave a " + id + " job (" + actor.FullName + " at " + (actor.LotCurrent == null ? "no lot" : actor.LotCurrent.Name) + ", in world " + actor.InWorld
