@@ -250,7 +250,7 @@ namespace Ts3Fixes
             return off;
         }
 
-        // ---- TEST-ONLY aids for the laneplanclip-force and laneplanclip-phone repros (docs/704 §6) ----
+        // ---- TEST-ONLY aids (docs/704 §6, §8): the probe that showed a standing holder never closes the door to a fresh plan; no repro uses them now ----
 
         static ulong sLpcStHolder, sLpcStWaiter;
         static Vector3 sLpcStEnd = Vector3.Invalid, sLpcStGoal = Vector3.Invalid;
@@ -309,7 +309,7 @@ namespace Ts3Fixes
         }
 
         // stage:<Waiter Full Name>: the repro's door (LpcStageDoor); an instantiated adult NPC (not of the active household)
-        // within 0.4 m of a lane end where EA lets a caller stay. Phone arm only (laneplanclip-phone).
+        // within 0.4 m of a lane end where EA lets a caller stay (the retired phone repro, docs/704 §8).
         static string LpcStage(string waiterName)
         {
             Sim w = LpcFind(waiterName);

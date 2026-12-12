@@ -25,6 +25,8 @@ const MONO ='Mono offload, parked: no Mono game runs allowed now (memory mono-pa
 const DEADSIM = 'opt-in, Dalexlol leak stress (#40, al342-al358)';
 // Switches with no repro on purpose. Dead ends: "dead end: <evidence>"; diagnostics; parked work.
 export const EXEMPT: Record<string, string> = {
+  laneplanclip: 'docs/704 §8: a standing or mopping holder never closes the door to a fresh plan (laneplanclip1211 h / laneholderpush1211 e: PlanToPoint Succeeded at every lane spot, plain and BlockedByPeople), so no forced repro can stage the 18; judged by soak counters 9380-9392 (clip walks, kept reasons, errors) in the combo-1211 soaks; offline self-check tools/selftest/laneplanclip (hand mutants)',
+  laneplancliphh: 'docs/704 §8: household arm of laneplanclip (the same rule and counters 9380-9392, 9390-9391 for household and player orders); no forced repro for the same reason',
   workoutexit: 'WorkoutExit.cs: acts only when bench animation switches are asked for faster than real time plays them (hours of workout at high game speed), which a forced repro cannot show in one short load; judged by soaks (counters 9340-9344 and npcstallend \'cancel did not take\' lines with WorkOut Strength heads); offline self-check tools/selftest/workoutexit',
   workoutexithh: 'WorkoutExit.cs: household arm of workoutexit (the same rule and counters)',
   groupwaitbound: 'docs/602: the stuck states need a follower or leader deleted or reset inside a group walk, or EA\'s situation timeout failing (which case is in the logs is not known), so no forced repro; judged by a soak pair on a world with group visits (group npcstallend lines, counters 9320-9331)',

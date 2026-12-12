@@ -4,7 +4,8 @@
 Source: player log 2026-12-11 (v0.3.4, France, home lot, issue 1). Code: `mods/ts3fixes/src/LanePlanClip.cs`,
 `LanePlanClipCore.cs`, the rule call in `BlockedUse.cs` (`BuRouteHook.RouteLanePlan`), the companion in `LaneIdle.cs` /
 `LaneIdleCore.cs` (§3). Counters 9380-9396 (`docs/registry.md`). Self-checks `tools/selftest/laneplanclip`,
-`tools/selftest/laneidle`. Repro `laneplanclip-force`.
+`tools/selftest/laneidle`. No forced repro: a standing holder does not close the door to a fresh plan (§8); proof by
+soak counters 9380-9392.
 
 ## 1. What the log shows
 
@@ -173,4 +174,70 @@ not read (native).
 puddle. That is mopclaim's case (docs/686 §43). The all arms run `mopclaim` but not `mopclaimhh`, so household moppers
 pile up. In combo1211f the puddles were downstairs, so only 3 mop routes touched this door.
 Lead: tendclip has the same lot-wide privacy read (`CcPortalLock` without a room), not changed because it is proven in game.
+
+## 8. Measured: a standing holder does not close the door to a fresh plan (2026-12-12)
+
+**What was run.** Reruns laneplanclip1211 h and laneholderpush1211 e (`fix/laneplanclip-1211` c2ae98f79,
+`fix/leadsB-1211` e7d8b9e51). On the inner door of the two-room layout, the stage set Ana on six spots in turn: the far
+and near slot lane ends, the threshold midpoint, the door's own position, and 0.25 m past each end. At each spot it
+planned Ben's own route to a goal 2 m past the door with `PlanToPoint`, without walking, once plain and once with
+`BlockedByPeople`. Both runs: **1/1 (Succeeded) at every spot, in both modes.**
+
+Runs g/d before them had Ana mopping on the far lane end (on_end=True). Ben's Go Here planned, walked through and arrived
+(off arm: would clip 0, reached=True).
+
+**What it means.**
+- A Sim standing or mopping in a doorway, on any lane spot, does not make a fresh plan through the door answer
+  `FailedBecauseDestinationPortalLocked` (18). This holds with people blocking too.
+- The lane-end cell test of docs/686 §7a is not failed by that Sim's footprint alone.
+- So the forced repros `laneplanclip-force`, `laneplanclip-phone` (§6) and `laneholderpush-force` (docs/705) cannot stage
+  the case. They are retired, and the switches are EXEMPT in `tools/harness/fix-repro-check.ts`.
+- The TEST-ONLY aids (`mop:`, `mopauto:`, `probe`, `stage:`, `call`, `go`, `where`) stay in `LanePlanClip.cs` as the
+  probe that measured this.
+
+**Where the player's 18 must come from [inferred].** Not the holder's standing footprint. Candidates, most likely first:
+1. **A lane claim left by a walk cut inside the door.** Player log line 9292: Michael Felder's walk (cmd 347,
+   PutDownHeldObject) ended on the door spot itself (1083.4,34.7,925.6, door at 1083.5,34.7,925.5), 16.9 m short of its
+   goal. Then he took the call there. Every plan through that door failed until the player's Go Here (cmd 353) moved
+   him; every route after that succeeded. A Sim whose route stops while it traverses the portal may still hold the
+   portal's lane, as the door's own state. Our staged holders were teleported (`SetPosition`) and never entered the
+   portal on a route, which fits 1/1 everywhere. This is the path the logs point to. Not read in native code.
+2. **A replan after a stand-and-wait** that reads a stale lane (docs/686 §7, §7c).
+3. **The door's own lock state.** In the combo soaks, 29 of the 40 laneplanclip "kept" lines with a lane holder are
+   "a door locked to it (the player's lock or its door rule)" (counts below). There, the 18 came with a door that
+   refuses the walker.
+
+Our fix does not depend on which path it is. laneplanclip acts on an 18 with a Sim on a lane end and no lock or privacy,
+and re-plans ignoring only Sim footprints. If the lock is in the door's lane state rather than the footprint, that re-plan
+fails too ("no plan with the holders ignored", counter 9385) and nothing is walked.
+
+**Soak evidence so far.** These are laneplanclip / laneholderpush log lines across the six combo-1211 i/k soaks:
+combo1211i-all-ip, -npc-bp, -all-bp and combo1211k-all-ip, -npc-sv, -all-sv. All six were PASS.
+
+The lines are capped at 20 per minute and are lower bounds. The counters themselves are not exported by the soak harness.
+The "off: would" lines are not logged in those arms either.
+
+| | laneplanclip |
+|---|---|
+| clip walks | 1 (k-all-ip, Collins upstairs, Rosemarie past Christopher mopping on the door position) |
+| kept: door locked to it | 29 |
+| kept: out of scope (household without hh, or not human) | 6 |
+| kept: walk to a lane holder | 2 |
+| kept: privacy | 1 (Judy Bunch's bath) |
+| kept: walk would end on a Sim | 1 |
+| kept: no plan with the holders ignored | 1 |
+
+| | laneholderpush |
+|---|---|
+| pushed | 8 |
+| kept: with the waiter | 9 |
+| kept: NPC behaviour or a queued action outranks | 8 |
+| kept: not standing | 3 |
+| kept: player's order | 2 |
+| kept: household | 1 |
+
+Errors: no error line for either.
+
+Next for proof: export counters 9380-9392 and 9480-9494 at soak end, so the soak summary carries totals and not capped
+lines.
 
