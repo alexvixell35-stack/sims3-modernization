@@ -225290,6 +225290,459 @@
     ]
   },
   {
+    "id": "doorstopstep-force",
+    "bug": "A player log (2026-12-11, v0.3.4): a household Sim's walk stopped on the door spot itself, 16.9 m short of its goal, and he took a phone call standing there; every plan through that door failed FailedBecauseDestinationPortalLocked until the player's Go Here moved him (docs/2009). A cell phone's RouteToPhone is `return true`: nothing in the game moves a caller out of a doorway.",
+    "fix": "ts3fixes DoorStopStep.cs (rules DoorStopStepCore.cs): doorstopstep (+ doorstopstephh for household and selected Sims), default off, read at load: a walk that answered false inside a door's portal short of its goal marks the Sim; at PhoneCell.RouteToPhone or its next LoopIdle it walks to the nearest free spot just beyond the lane's ends (docs/2009).",
+    "save": "any world with a vacant empty lot (the household is made by the repro)",
+    "switches": [
+      "doorstopstep",
+      "doorstopstephh"
+    ],
+    "note": "UNVERIFIED (2026-12-12, written from code, not yet run). Stage: an inner door between two rooms (the same layout as laneplanclip-force on the fork); Ben's Go Here through it as the player's order, cancelled by a polling task (TEST-ONLY aid, DoorStopStepCheck cut) the moment he is inside the portal; then a player-directed CallChat on his cell phone. Off arm: doorstopstep set off after load (compare mode): 'would step' and Ben calls in the portal. On arm: he steps out of the portal first. HOLLOW, not FAIL, when the cancel lets him finish the door (where: not marked).",
+    "expect": "off: 'doorstopstep: off: would step off: Ben Doorstop (household, CallChat ...) in the portal of ...', would >= 1, Ben in the portal. on: 'doorstopstep: stepped off (the player's order runs after it): Ben Doorstop ...', stepped at a phone use >= 1 (household >= 1, player's orders >= 1), Ben out of the portal; errors 0.",
+    "regexCases": {},
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "doorstopstep": false,
+          "doorstopstephh": false
+        }
+      }
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Doorstop",
+          "empty_lot": true,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ana",
+              "last": "Doorstop",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Neat"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Doorstop",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Loner"
+              ]
+            }
+          ]
+        },
+        "waitS": 5,
+        "timeoutS": 120,
+        "note": "Edit Town: two young adults (Ben walks and calls; Ana is his callee if nobody else may be called)"
+      },
+      {
+        "cmd": "switch_household",
+        "args": {
+          "household": "Doorstop"
+        },
+        "waitS": 30,
+        "timeoutS": 120,
+        "note": "Edit Town: Change Active Household"
+      },
+      {
+        "cmd": "clock_hour",
+        "setup": true,
+        "args": {
+          "hour": 11
+        },
+        "waitS": 1,
+        "note": "daylight"
+      },
+      {
+        "cmd": "autonomy",
+        "setup": true,
+        "args": {
+          "sim": "household",
+          "enabled": false
+        },
+        "waitS": 1,
+        "note": "nothing but the orders moves the household"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2
+      },
+      {
+        "cmd": "household_funds",
+        "args": {
+          "household": "Doorstop",
+          "set": 20000
+        },
+        "waitS": 1,
+        "note": "funds for the walls and two doors"
+      },
+      {
+        "cmd": "build_layout",
+        "args": {
+          "map": [
+            "E E E",
+            "E E E",
+            "w D w",
+            "E E E",
+            "E E E",
+            "E X E"
+          ],
+          "house": true,
+          "margin": 0,
+          "margin_top": 0,
+          "roof": false,
+          "lights": 0,
+          "sim_timeout_s": 120
+        },
+        "waitS": 3,
+        "timeoutS": 600,
+        "until": {
+          "cmd": "build_layout",
+          "args": {
+            "result": true
+          },
+          "all": [
+            {
+              "path": "passed",
+              "equals": true
+            }
+          ],
+          "failOn": "error",
+          "everyS": 3,
+          "maxS": 400
+        },
+        "note": "back room (tiles z0-z1) | one real door (map D) between tiles 1,1 and 1,2 | hall z3-z5, house door on the +z wall. The waiter stands on tile 1,4: the map door is the nearest door"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "Build and Buy paused the clock"
+      },
+      {
+        "cmd": "lot_layout",
+        "args": {
+          "query": "door"
+        },
+        "max": 400,
+        "note": "setup gate: two doors on the lot",
+        "until": {
+          "cmd": "lot_layout",
+          "args": {
+            "query": "door"
+          },
+          "all": [
+            {
+              "path": "objects.1.position.y",
+              "atLeast": -10000
+            }
+          ],
+          "everyS": 2,
+          "maxS": 6
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DoorStopStepCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "max": 4000,
+        "waitS": 1,
+        "mustMatch": "on at load yes",
+        "note": "load: the switch was on at load (the PhoneCell.RouteToPhone swap made)"
+      },
+      {
+        "cmd": "patches",
+        "setup": true,
+        "args": {
+          "doorstopstep": false,
+          "doorstopstephh": true,
+          "laneidlenudge": false,
+          "laneidlenudgehh": false,
+          "laneplanclip": false,
+          "laneplancliphh": false,
+          "routefaillog": true
+        },
+        "waitS": 1,
+        "note": "off: switches (the package loaded doorstopstep on: compare mode when set off)"
+      },
+      {
+        "cmd": "cancel_interactions",
+        "args": {
+          "sim": "Ben Doorstop"
+        },
+        "waitS": 1,
+        "note": "reset: Ben idle"
+      },
+      {
+        "cmd": "mem_mark",
+        "args": {
+          "tag": "doorstopstep-off"
+        },
+        "note": "log marker"
+      },
+      {
+        "cmd": "place_sim",
+        "setup": true,
+        "args": {
+          "sim": "Ben Doorstop",
+          "layout_tile": [
+            1,
+            2
+          ]
+        },
+        "max": 400,
+        "waitS": 1,
+        "mustMatch": "\"off_by_m\":0(\\.\\d+)?[,}]",
+        "hollow": "Ben is not on his tile",
+        "note": "off: Ben on the tile just south of the inner door (the map's D wall line); the front door (X) is two tiles further"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DoorStopStepCheck",
+          "args": [
+            "stage:Ben Doorstop"
+          ]
+        },
+        "max": 1500,
+        "waitS": 1,
+        "mustMatch": "stage: Ben Doorstop at .* before ",
+        "setup": true,
+        "hollow": "no door between two rooms with room on both sides",
+        "note": "off: the inner door; Ben set before its near lane end, his goal past the far end"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DoorStopStepCheck",
+          "args": [
+            "cut"
+          ]
+        },
+        "max": 1500,
+        "waitS": 15,
+        "mustMatch": "cut: GoHere queued",
+        "note": "off: Go Here past the door as the player's order, the player's cancel once Ben is inside the portal"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DoorStopStepCheck",
+          "args": [
+            "where:Ben Doorstop"
+          ]
+        },
+        "max": 1500,
+        "waitS": 0,
+        "mustMatch": "in the portal of .*marked True",
+        "setup": true,
+        "hollow": "the cancel did not stop Ben inside the portal (he finished the door first or was never in it): the stage, not the fix",
+        "note": "off: Ben stopped in the portal and was marked (the walk end the fix reads)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DoorStopStepCheck",
+          "args": [
+            "call"
+          ]
+        },
+        "max": 1500,
+        "waitS": 30,
+        "mustMatch": "call: CallChat queued",
+        "setup": true,
+        "hollow": "EA refused every CallChat for Ben (relationship, hour or phone)",
+        "note": "off: a cell phone call queued for Ben where he stands (player-directed CallChat)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DoorStopStepCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "max": 4000,
+        "waitS": 1,
+        "mustMatch": "off: would step [1-9]",
+        "note": "off: the counters"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DoorStopStepCheck",
+          "args": [
+            "where:Ben Doorstop"
+          ]
+        },
+        "max": 1500,
+        "waitS": 0,
+        "mustMatch": "in the portal of",
+        "note": "off: where Ben took the call"
+      },
+      {
+        "cmd": "patches",
+        "setup": true,
+        "args": {
+          "doorstopstep": true,
+          "doorstopstephh": true,
+          "laneidlenudge": false,
+          "laneidlenudgehh": false,
+          "laneplanclip": false,
+          "laneplancliphh": false,
+          "routefaillog": true
+        },
+        "waitS": 1,
+        "note": "on: switches (the package loaded doorstopstep on: compare mode when set off)"
+      },
+      {
+        "cmd": "cancel_interactions",
+        "args": {
+          "sim": "Ben Doorstop"
+        },
+        "waitS": 1,
+        "note": "reset: Ben idle"
+      },
+      {
+        "cmd": "mem_mark",
+        "args": {
+          "tag": "doorstopstep-on"
+        },
+        "note": "log marker"
+      },
+      {
+        "cmd": "place_sim",
+        "setup": true,
+        "args": {
+          "sim": "Ben Doorstop",
+          "layout_tile": [
+            1,
+            2
+          ]
+        },
+        "max": 400,
+        "waitS": 1,
+        "mustMatch": "\"off_by_m\":0(\\.\\d+)?[,}]",
+        "hollow": "Ben is not on his tile",
+        "note": "on: Ben on the tile just south of the inner door (the map's D wall line); the front door (X) is two tiles further"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DoorStopStepCheck",
+          "args": [
+            "stage:Ben Doorstop"
+          ]
+        },
+        "max": 1500,
+        "waitS": 1,
+        "mustMatch": "stage: Ben Doorstop at .* before ",
+        "setup": true,
+        "hollow": "no door between two rooms with room on both sides",
+        "note": "on: the inner door; Ben set before its near lane end, his goal past the far end"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DoorStopStepCheck",
+          "args": [
+            "cut"
+          ]
+        },
+        "max": 1500,
+        "waitS": 15,
+        "mustMatch": "cut: GoHere queued",
+        "note": "on: Go Here past the door as the player's order, the player's cancel once Ben is inside the portal"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DoorStopStepCheck",
+          "args": [
+            "where:Ben Doorstop"
+          ]
+        },
+        "max": 1500,
+        "waitS": 0,
+        "mustMatch": "in the portal of .*marked True",
+        "setup": true,
+        "hollow": "the cancel did not stop Ben inside the portal (he finished the door first or was never in it): the stage, not the fix",
+        "note": "on: Ben stopped in the portal and was marked (the walk end the fix reads)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DoorStopStepCheck",
+          "args": [
+            "call"
+          ]
+        },
+        "max": 1500,
+        "waitS": 30,
+        "mustMatch": "call: CallChat queued",
+        "setup": true,
+        "hollow": "EA refused every CallChat for Ben (relationship, hour or phone)",
+        "note": "on: a cell phone call queued for Ben where he stands (player-directed CallChat)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DoorStopStepCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "max": 4000,
+        "waitS": 1,
+        "mustMatch": "stepped at a phone use [1-9]\\d* .*\\(household [1-9]\\d*, player's orders [1-9]",
+        "note": "on: the counters"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DoorStopStepCheck",
+          "args": [
+            "where:Ben Doorstop"
+          ]
+        },
+        "max": 1500,
+        "waitS": 0,
+        "mustMatch": "not in a door's portal",
+        "note": "on: where Ben took the call"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DoorStopStepCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "max": 4000,
+        "waitS": 1,
+        "mustMatch": "errors 0",
+        "note": "end: doorstopstep errors 0"
+      }
+    ]
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",

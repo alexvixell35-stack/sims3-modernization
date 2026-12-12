@@ -427,6 +427,7 @@ namespace Ts3Fixes
             int RouteEnded(Route r)
             {
                 Sim sim = OwnerSim;
+                if (sDssOn) DssWalkEnded(sim, r);  // doorstopstep (DoorStopStep.cs, docs/2009): a walk stopped in a door's portal marks its Sim
                 if (r.PlanResult.mType == RoutePlanResultType.Succeeded || sim == null || sim.HasBeenDestroyed || sim.HasExitReason()) return kStNo;
                 return RouteBlocked(r, true);
             }
