@@ -193969,6 +193969,68 @@
     ]
   },
   {
+    "id": "buffgrid-rate",
+    "bug": "Each buff add or remove on the selected Sim rebuilds the moodlet grid (SimDisplay.PopulateBuffGrid: one UIManager.LoadLayout per moodlet), 4-7 ms a change (AlcoholDrinkCost 2026-12-12); the buffgrid switch updates in place only when the moodlet set is unchanged",
+    "fix": "none yet: counts buffgrid_rebuilds (counter 77) and buffgrid_inplace (76) over 10 min of ultra play, to size an EA fix",
+    "save": "Baseline-BP-Spring",
+    "expect": "patches reads at the start, after 5 and 10 min: buffgrid_rebuilds and buffgrid_inplace rising; no script errors",
+    "steps": [
+      {
+        "cmd": "set_aging",
+        "args": {
+          "enabled": false
+        },
+        "note": "aging off before the clock moves"
+      },
+      {
+        "cmd": "set_motive",
+        "args": {
+          "motive": "Hunger",
+          "sim": "household",
+          "value": 60
+        },
+        "waitS": 1,
+        "note": "keep the household fed"
+      },
+      {
+        "cmd": "patches",
+        "waitS": 1,
+        "max": 6000,
+        "note": "counters at the start"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "ultra"
+        },
+        "waitS": 299,
+        "note": "5 min of ultra play"
+      },
+      {
+        "cmd": "patches",
+        "waitS": 1,
+        "max": 6000,
+        "note": "after 5 min"
+      },
+      {
+        "cmd": "set_motive",
+        "args": {
+          "motive": "Hunger",
+          "sim": "household",
+          "value": 60
+        },
+        "waitS": 299,
+        "note": "keep the household fed"
+      },
+      {
+        "cmd": "patches",
+        "waitS": 1,
+        "max": 6000,
+        "note": "after 10 min"
+      }
+    ]
+  },
+  {
     "id": "wishm15cost-on",
     "bug": "docs/924 M1 live + M5 together: A/B on event time, offers, completions and errors",
     "fix": "ts3fixes `wishdispatchhh` and `wishupdatetaskhh` both ON, every other wish switch off (EA); one arm of a rewind A/B",
