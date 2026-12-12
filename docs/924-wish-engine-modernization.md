@@ -1029,3 +1029,19 @@ the task, with the simulator ticks in between); `verdict: DIFF` or `verdict: NO 
   the task, and the events in between are not heard. The offline parity model runs a tick after every event, so it
   could not show this. Build `wish-m5-offstack-1212b` (sha 62c8fe6a9366, selftest 163/163) adds log-only counters
   9280-9281 for it; queue `wish-m5-1212b` (3 arms on, 3 off) measures it.
+- 2026-12-12 06:22-07:37: `wish-m5-1212b` (build `wish-m5-offstack-1212b`, sha 62c8fe6a9366), six rewind arms of 10
+  min at ultra, 3 off and 3 on, all PASS [measured]. Timing: time per event off 15.1, 16.2 and 17.9 us, on 12.4, 11.4
+  and 11.4 us. Longest single event, off / on: `kSimHeartbeat` 6912, 6048 and 4480 / 256 us in each on arm;
+  `kUsedObect` 7680, 9984 and 5248 / 256, 384 and 256 us. `kSawEmptyOrDirtyDishes` per call: off 314, 690 and 582 us,
+  on 10, 16 and 17 us: that event's cost is the wish `Update` of the hidden node "Enter room with dirty or empty
+  dishes" (Neat, Neurotic, Witch, Genie and ServoBots trees). Errors 0, tasks lost 0, task drains lost 0. Step 8's gate
+  (timing and errors) is met.
+  Parity: parents completed off 3021, 2865 and 2540, on 2056, 1943 and 1710 (-32%; every on arm is below every off
+  arm). The re-arm gap counters fit the cause [inferred]: 1503, 1402 and 1125 re-arming wishes waited for a task (9281), and
+  3682, 967 and 576 listener calls reached none of them (9280, an upper bound). Of the 906 fewer completions per arm,
+  845 only made children that EA throws away (thrown away off 2716, 2257 and 2169, on 1683, 1596 and 1330; "no copy
+  now", the child's test fails, 823 of them). Draws shown off 51, 77 and 59, on 60, 56 and 53; offers off 35, 49 and
+  43, on 40, 33 and 39: both inside the range of the off arms. So with M5 on, a repeatable wish with no repeat wait
+  completes at most once per task, not once per event. That is a change of EA's behavior, mostly of completions
+  whose children EA throws away. Keep it (documented), or re-arm such wishes inside the event, which puts about 60% of
+  the task's updates (9281 / 9265) back on the event stack: the owner's call.
