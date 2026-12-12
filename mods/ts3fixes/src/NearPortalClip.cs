@@ -202,7 +202,7 @@ namespace Ts3Fixes
 
         // The walker's goal: 1.0 / 0.7 m past the other Sim's start (away from the lane end `end`), else 0.9 m to a side, so the
         // Sim still waiting at its start (EA's stair lane lock lets one Sim use the lane at a time) is not on the walker's
-        // route end: nearportalclip keeps Sims at a route's end by design (rule 6), which hid every stairs pass in the first run.
+        // route end: nearportalclip keeps Sims at a route's end by design (docs/2012 §4), which hid every stairs pass in the first run.
         static Vector3 NpzGoalPast(Route probe, Vector3 start, Vector3 end)
         {
             Vector3 dir = start - end;

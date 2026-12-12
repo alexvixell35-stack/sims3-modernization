@@ -112,7 +112,7 @@ kept walker, 9787 tenths of sim-min waited before a pass in a wait; 9788-9789 sp
 Collins): two household Sims set beyond the two lane ends of the nearest inner door, then of the nearest straight stairs,
 sent at once to a spot 1.0 / 0.7 m past the other's start (else 0.9 m to a side); arms off (compare) / on in one load. The
 package must have `kNearPortalClip` on at load. The first run sent each Sim to the other's start: at the stairs EA's lane lock
-lets one Sim use the lane at a time, so the second Sim still stood on the first one's route end and rule 6 kept every stairs
+lets one Sim use the lane at a time, so the second Sim still stood on the first one's route end and the route's-end keep (§4) held every stairs
 meeting (2 at the route's end, 1 object, no pass), while the door meet passed twice. That is the rule working (never end a
 route inside a standing Sim) on a staging that could not show a pass, so the goals moved.
 
