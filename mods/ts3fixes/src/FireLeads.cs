@@ -44,18 +44,21 @@ namespace Ts3Fixes
     // making a new one; RubbleTrapped.Run then puts the Sim back on its pile (EA's own SetPosition). Household Sims only with
     // firerubblereusehh. Counters [9738] piles reused, [9739] household Sims left to EA, [9740] would (switch off), [9741] errors.
     //
-    // firejobgoal / firejobgoalhh (docs/2001 §8). [verified, decompiled] GoToOccupationJobLocation pushes VisitLot (residential
-    // jobs); without a mailbox / callbox / front door path VisitLot plans Lot.PlanToLotEx, which tries the lot's entry points
-    // (outside, room 0) and else falls back to Route.PlanToLotCore: a LotDestination, any point of the lot. On a lot whose rooms
-    // the fire job locked (tLock.Nobody), that point can be behind a locked door: FailedBecauseDestinationPortalLocked, and every
-    // replan picks another point (player's log: 81 plans in ~185 ticks, goals inside rooms 16 behind locked doors, before a
-    // fallback got through). [inferred] the entry-point plan failed or the lot had none (the log has no entry-point goal).
-    // Fix: when PlanToLotEx returns FailedBecauseDestinationPortalLocked, the same route is replanned to the outside of the
-    // lot's front door (EA's RouteToDoor wantToBeOutside destination: outdoor-side room or room 0), else to the lot's entrance
-    // point in room 0; both fail -> EA's own plan again, EA's result. An ordinary route: no teleport, no door unlocked.
-    // The player's firefighter is a household Sim: firejobgoalhh. Counters [9742] locked-goal plans seen, [9743] replanned to
-    // the front door, [9744] replanned to the entrance point, [9745] both failed (EA's result kept), [9746] would (switch
-    // off), [9747] errors.
+    // firejobgoal / firejobgoalhh (docs/2001 §8). [verified, decompiled] A lot plan whose LotDestination (Route.PlanToLotCore:
+    // any point of the lot, chosen natively) lands behind a door the fire job locked (tLock.Nobody) fails with
+    // FailedBecauseDestinationPortalLocked. Two EA paths plan that way:
+    // - the firefighter's own trip: GoToOccupationJobLocation pushes the job's RespondToEmegency, whose Run plans
+    //   Lot.PlanToLot (straight to PlanToLotCore, EnablePlanningAsCar) after SetupTasks has locked the rooms;
+    // - VisitLot (and others) plan Lot.PlanToLotEx: the lot's entry points first (room 0), else PlanToLotCore.
+    // Player's log: the firefighter's route made 81 such Plans in ~185 ticks (goals in room 16 behind locked portal 14>16)
+    // before one got through. A route's in-place Route.Replan (SimRoutingComponent.DoRoute) reuses its LotDestination too, but
+    // the player's failures were Plans, so Replan is not hooked (it is every route's).
+    // Fix: when Lot.PlanToLot or Lot.PlanToLotEx returns FailedBecauseDestinationPortalLocked, the same route is replanned to
+    // the outside of the lot's front door (EA's RouteToDoor wantToBeOutside destination: outdoor-side room or room 0), else to
+    // the lot's entrance point in room 0; both fail -> EA's own plan again, EA's result. An ordinary route: no teleport, no
+    // door unlocked. The player's firefighter is a household Sim: firejobgoalhh. Counters [9742] locked-goal plans seen,
+    // [9743] replanned to the front door, [9744] replanned to the entrance point, [9745] both failed (EA's result kept), [9746]
+    // would (switch off), [9747] errors.
     public static partial class Fixes
     {
         const int kFpsRun = 9734, kFpsFallback = 9735, kFpsHhKept = 9736, kFpsErr = 9737;
@@ -95,7 +98,8 @@ namespace Ts3Fixes
             if (Instantiator.kFireJobGoal || Instantiator.kFireJobGoalHh)
             {
                 Patch(typeof(Lot), "PlanToLotEx", typeof(FjgHook), "PlanHook", "PlanOrig");
-                sFjgInstalled = EpSwapCount(typeof(FjgHook)) >= 1;
+                Patch(typeof(Lot), "PlanToLot", new Type[] { typeof(Route) }, typeof(FjgLotHook), "PlanLotHook", "PlanLotOrig");
+                sFjgInstalled = EpSwapCount(typeof(FjgHook)) >= 1 && EpSwapCount(typeof(FjgLotHook)) >= 1;
                 TunedLog("kFireJobGoal", sFjgInstalled, "firejobgoal hook");
             }
         }
@@ -258,6 +262,26 @@ namespace Ts3Fixes
                 return again ? PlanOrig(route) : r;  // our replans failed: EA's own plan again (its destinations, its result)
             }
             public RoutePlanResult PlanOrig(Route route) { return default(RoutePlanResult); }
+        }
+
+        // The firefighter's own trip (RespondToEmegency.Run: Lot.PlanToLot), the same rule.
+        public class FjgLotHook
+        {
+            public RoutePlanResult PlanLotHook(Route route)
+            {
+                RoutePlanResult r = PlanLotOrig(route);
+                if (r.mType != RoutePlanResultType.FailedBecauseDestinationPortalLocked) return r;
+                bool again = false;
+                try
+                {
+                    RoutePlanResult n;
+                    if (FjgAfter((Lot)(object)this, route, out n, out again)) return n;
+                }
+                catch (ResetException) { throw; }
+                catch (Exception) { PatchCounters()[kFjgErr]++; again = true; }
+                return again ? PlanLotOrig(route) : r;  // our replans failed: EA's own plan again (its destination, its result)
+            }
+            public RoutePlanResult PlanLotOrig(Route route) { return default(RoutePlanResult); }
         }
 
         // True with res: the route now holds a plan outside the lot's locked rooms. False: keep EA's result (again: our
@@ -459,14 +483,21 @@ namespace Ts3Fixes
                 if (r != 0 && FlRoomDoors(l, r, out rs).Count > 0 && !rs.Contains(0)) { lot = l; room = r; pt = p; break; }
             }
             if (lot == null || sFlEntryPnts == null) return "goal: no residential lot whose point inside is in a room with doors and no open way out (or no mLotEntryPnts); goal verdict: NOT-REPRODUCED";
+            // The NPC farthest from the lot (the firefighter plans from the station or home, across the world).
             Sim npc = null;
+            float far = -1f;
             foreach (Sim s in LotManager.Actors)
                 if (s != null && !s.HasBeenDestroyed && s.InWorld && !IsPlayerSim(s) && s.LotCurrent != lot && s.Service == null && s.SimDescription != null
-                    && s.SimDescription.TeenOrAbove && !s.SimDescription.IsPet) { npc = s; break; }
+                    && s.SimDescription.TeenOrAbove && !s.SimDescription.IsPet)
+                {
+                    float d = (s.Position - pt).LengthSqr();
+                    if (d > far) { far = d; npc = s; }
+                }
             if (npc == null) return "goal: no NPC off " + lot.Name + "; goal verdict: NOT-REPRODUCED";
             List<Door> locked = new List<Door>();
             object saved = sFlEntryPnts.GetValue(lot);
             int[] c = PatchCounters();
+            int carLocked = 0, carOk = 0, carOther = 0;
             int nRooms = 0, nLocked = 0, ok = 0, other = 0, rp0 = c[kFjgDoor] + c[kFjgEntrance], seen0 = c[kFjgSeen], failed0 = c[kFjgFailed];
             try
             {
@@ -480,6 +511,16 @@ namespace Ts3Fixes
                     else if (res.Succeeded()) ok++;
                     else other++;
                 }
+                // The firefighter's own plan (RespondToEmegency.Run): Lot.PlanToLot with planning as a car.
+                for (int i = 0; i < 20; i++)
+                {
+                    Route r = npc.CreateRoute();
+                    r.SetOption(Route.RouteOption.EnablePlanningAsCar, true);
+                    RoutePlanResult res = lot.PlanToLot(r);
+                    if (res.mType == RoutePlanResultType.FailedBecauseDestinationPortalLocked) carLocked++;
+                    else if (res.Succeeded()) carOk++;
+                    else carOther++;
+                }
             }
             finally
             {
@@ -487,9 +528,11 @@ namespace Ts3Fixes
                 foreach (Door d in locked) if (d != null && !d.HasBeenDestroyed) d.SetLockType(CommonDoor.tLock.Anybody);
             }
             int rp = c[kFjgDoor] + c[kFjgEntrance] - rp0;
-            return "goal: " + npc.FullName + " 20 plans onto " + lot.Name + " (point inside in room " + room + ", " + locked.Count + " doors locked Nobody over " + nRooms + " rooms, front door included, entry points hidden): locked goal "
-                + nLocked + ", ok " + ok + ", other " + other + ", hook seen " + (c[kFjgSeen] - seen0) + ", replanned by the hook " + rp + ", hook failed " + (c[kFjgFailed] - failed0)
-                + "; goal verdict: " + (locked.Count == 0 ? "NOT-REPRODUCED" : FireLeadsCore.GoalVerdict(nLocked, rp));
+            return "goal: " + npc.FullName + " (" + (int)Math.Sqrt(far) + " m away) onto " + lot.Name + " (point inside in room " + room + ", " + locked.Count + " doors locked Nobody over " + nRooms
+                + " rooms, front door included, entry points hidden): 20 PlanToLotEx plans: locked goal " + nLocked + ", ok " + ok + ", other " + other
+                + "; 20 PlanToLot plans as a car (the firefighter's trip): locked goal " + carLocked + ", ok " + carOk + ", other " + carOther
+                + "; hook seen " + (c[kFjgSeen] - seen0) + ", replanned by the hook " + rp + ", hook failed " + (c[kFjgFailed] - failed0)
+                + "; goal verdict: " + (locked.Count == 0 ? "NOT-REPRODUCED" : FireLeadsCore.GoalVerdict(nLocked + carLocked, rp));
         }
 
         // The rooms reachable from room through open portals (stairs, arches: portal objects that are not doors), and the
