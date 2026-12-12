@@ -87,15 +87,23 @@ namespace Ts3Fixes
             if (sBssCap.Take(System.Environment.TickCount)) DiagLine("badspotstep: " + text);
         }
 
-        // The last outcome per Sim (BadSpotStepCheck did:Name; the forced repro reads its own Sim's line, not the last of all).
-        static readonly Dictionary<ulong, string> sBssDid = new Dictionary<ulong, string>();
+        // The outcomes per Sim since its last place (BadSpotStepCheck did:Name, at most kBssDidKeep, oldest first; the forced repro
+        // reads its own Sim's lines, not the last line of all: a later 'kept' must not hide the case's own outcome).
+        const int kBssDidKeep = 8;
+        static readonly Dictionary<ulong, List<string>> sBssDid = new Dictionary<ulong, List<string>>();
 
         static void BssLine(Sim s, string text)
         {
             if (s != null)
             {
                 if (sBssDid.Count > 256) sBssDid.Clear();
-                sBssDid[s.ObjectId.Value] = text;
+                List<string> l;
+                if (!sBssDid.TryGetValue(s.ObjectId.Value, out l)) sBssDid[s.ObjectId.Value] = l = new List<string>();
+                if (l.Count == 0 || l[l.Count - 1] != text)  // the same outcome again (an idle once a sim-minute): one entry
+                {
+                    if (l.Count >= kBssDidKeep) l.RemoveAt(0);
+                    l.Add(text);
+                }
             }
             BssLine(text);
         }
@@ -160,7 +168,16 @@ namespace Ts3Fixes
             float last;
             float since = sBssStepAt.TryGetValue(s.ObjectId.Value, out last) ? now - last : -1f;
             return BadSpotStepCore.Decide(site, BssPlayerSpot(s), IsPlayerSim(s), ShortcutOn("badspotstephh"), s.IsRouting, SwnInPrivacy(s),
-                s.Posture is Sim.StandingPosture, since, SwnPlayerOrder(s));
+                BssOnFeet(s), since, SwnPlayerOrder(s));
+        }
+
+        // On its feet and free to walk: standing, or EA's socializing posture (between socials or just after one; it allows routing
+        // and pops itself back to standing at its next idle, Sim.SocializingPosture.Idle). EA's own social code treats the two alike.
+        // Not a carry, a seat, a bed or a pose. Forced run 12-12: a Sim placed on the spot was "not standing" here.
+        static bool BssOnFeet(Sim s)
+        {
+            Sims3.Gameplay.ActorSystems.Posture po = s.Posture;
+            return po is Sim.StandingPosture || (po is Sim.SocializingPosture && po.AllowsRouting());
         }
 
         static string BssWho(Sim s, int site, int kind, GameObject portal)
@@ -201,7 +218,7 @@ namespace Ts3Fixes
             string who = BssWho(me, site, kind, portal);
             if (d == BadSpotStepCore.kExempt) { c[kBssExempt]++; BssLine(me, "exempt: " + who); return; }
             if (d == BadSpotStepCore.kPlayerSpot) { c[kBssPlayerSpot]++; return; }
-            if (!BadSpotStepCore.Acts(d)) { c[kBssKept]++; BssLine(me, "kept (" + BadSpotStepCore.kNames[d] + "): " + who); return; }
+            if (!BadSpotStepCore.Acts(d)) { c[kBssKept]++; BssLine(me, "kept (" + BadSpotStepCore.kNames[d] + (d == BadSpotStepCore.kPosture ? ", " + (me.Posture != null ? me.Posture.GetType().Name : "no posture") : "") + "): " + who); return; }
             c[kind == BadSpotStepCore.kStair ? kBssStair : kBssDoor]++;
             if (!ShortcutOn("badspotstep")) { c[kBssWould]++; BssLine(me, "off: would step off: " + who); return; }
             Route r;
@@ -384,7 +401,7 @@ namespace Ts3Fixes
                 + ", no spot " + c[kBssNoSpot] + ", walk stopped on the bad spot " + c[kBssStopped] + ", plans " + c[kBssPlans] + ", errors " + c[kBssErrors];
         }
 
-        // census: one sample of every Sim standing still on a lot (not walking, standing posture): how many are on a bad spot
+        // census: one sample of every Sim standing still on a lot (not walking, on its feet: BssOnFeet): how many are on a bad spot
         // now. Called by the soak jobs after each sim_health step, in both arms alike (read only).
         static float sBssCensusFirst = -1f, sBssCensusLastAt = -1f;
         static int sBssCensusSims, sBssCensusBadNow;
@@ -403,7 +420,7 @@ namespace Ts3Fixes
                 sBssCensusBadNow = 0;
                 foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())
                 {
-                    if (s == null || s.HasBeenDestroyed || !s.InWorld || s.SimDescription == null || s.IsRouting || !(s.Posture is Sim.StandingPosture)) continue;
+                    if (s == null || s.HasBeenDestroyed || !s.InWorld || s.SimDescription == null || s.IsRouting || !BssOnFeet(s)) continue;
                     Lot lot = s.LotCurrent;
                     if (lot == null || lot.IsWorldLot) continue;
                     sBssCensusSims++;
@@ -447,13 +464,15 @@ namespace Ts3Fixes
                 Vector3 a, b;
                 int kind = BssBad(s.Position, out portal, out a, out b);
                 return "where: " + s.FullName + " at " + V(s.Position) + (kind != BadSpotStepCore.kNone ? " on a bad spot (" + BadSpotStepCore.kKindNames[kind] + " of "
-                    + portal.GetType().Name + ")" : " not on a bad spot") + ", " + SwfIa(s);
+                    + portal.GetType().Name + ")" : " not on a bad spot") + ", " + SwfIa(s) + ", on feet " + (BssOnFeet(s) ? "yes" : "no")
+                    + " (" + (s.Posture != null ? s.Posture.GetType().Name : "no posture") + ")";
             }
             if (what.StartsWith("did:", StringComparison.Ordinal))
             {
                 Sim s = LpcFind(what.Substring(4));
-                string line;
-                return s == null ? "did: Sim not found" : "did: " + (sBssDid.TryGetValue(s.ObjectId.Value, out line) ? line : "nothing");
+                List<string> l;
+                return s == null ? "did: Sim not found" : "did: " + (sBssDid.TryGetValue(s.ObjectId.Value, out l) && l.Count > 0 ? string.Join(" | did: ", l.ToArray()) : "nothing")
+                    + "; posture " + (s.Posture != null ? s.Posture.GetType().Name : "none");
             }
             if (what.StartsWith("place:", StringComparison.Ordinal)) return BssPlace(what.Substring(6));
             if (what.StartsWith("social:", StringComparison.Ordinal)) return BssSocialAid(what.Substring(7));
@@ -503,6 +522,7 @@ namespace Ts3Fixes
             w.InteractionQueue.CancelAllInteractions();
             w.SetPosition(near);
             sBssDid.Remove(w.ObjectId.Value);
+            sBssStepAt.Remove(w.ObjectId.Value);  // each case starts clear of the 5 sim-min cooldown of the case before
             sBssNoSpot.Remove(w.ObjectId.Value);
             sBssStNear = near;
             sBssStepAt.Remove(w.ObjectId.Value);

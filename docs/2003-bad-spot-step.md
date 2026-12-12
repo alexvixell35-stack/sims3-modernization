@@ -100,6 +100,14 @@ checks the spot before the use and reads Ben's own outcome (`did:`) after it; on
 EA's own wander covers a caller standing in the door frame for CallChat; the phone site covers the lane-end spots that test
 misses and the other uses that pass RouteToPhone.
 
+Second forced run 2026-12-12 (at 924e63e5e): VOID at the off half's first case (idle): the placed Sim was kept as "not
+standing" (the rule read `Posture is StandingPosture` only; the run's natural play still counted stepped at an idle 6).
+Fixed: a step site acts on a Sim on its feet (`BssOnFeet`): standing, or EA's socializing posture, which allows routing and
+pops itself back to standing at its next idle (`Sim.SocializingPosture.Idle`; EA's own social code treats the two alike).
+The census uses the same test. The repro checks "on feet yes" (with the posture named) 3 s after place before each case,
+`did:` keeps every outcome since the last place (a later "kept" no longer hides the case's own one), and place clears the
+Sim's 5 sim-min cooldown so one case's step cannot block the next case.
+
 
 Built from code, compiled, selftest passes; nothing run in game. Unverified: that the native planner honours a
 PointDestination's facing like a radial's; that `SetupTwoPersonSocial` always runs on the partner's task (checked in code
