@@ -3917,4 +3917,64 @@ blocker a Sim), before any release. Her run then ended without a plate. This is 
 platter. The crowd is the next problem: Sims ordered from one side plan to the same nearest point of the ring around
 the target (`PlanToPointRadialRange` with `PreferNearestToRouteOrigin`).
 
-Status: built; in two forced A/Bs the longest wait fell from 10.8 / 11.1 to 4.1 / 6.2 sim-min and the sum by about half or more; default off. The counter case (a cake on a counter: every take at one slot spot) is the next run (`servingsharehhwait-counter`).
+**A platter on a counter** (repro `servingsharehhwait-counter`, the platter put on a bought counter, as a birthday cake
+stands) [measured]. The platter's surface slot has one take spot (`SurfaceSlot.RouteToSurfaceSlot`):
+
+| run | EA arm | `servingsharehhwait` arm |
+|---|---|---|
+| `pdc-1212g` | waits 3.1-19.1 sim-min, one time-out at 20.7; 5 fed; 5 route fails (`NoPathToDestination`, blocker a Sim) | waits 2.2-8.4; 5 heads released; 6 fed; 7 route fails (6 `NoDestinationSpecified`) |
+| `pdc-1212h` | waits 1.0 (cancelled)-14.1; 6 fed; 0 route fails | waits 3.1-18.4; 5 fed; 2 route fails (`NoDestinationSpecified`) |
+| `pdc-1212i` (with `servingwaitring`, §54, in both arms) | 7 fed; 0 route fails | waits 2.1-6.3; 4 heads released; 7 fed; 5 route fails (3 `NoDestinationSpecified`, 2 `NoPathToDestination`) |
+| `pdc-1212j` (the third build: a surface platter keeps the line; `servingwaitring` in both arms) | waits 3.1-14.2; 7 fed; 2 route fails | 7 lines kept (platter on a surface), 0 released; waits 4.2-16.3; 8 fed; 1 route fail |
+
+At one take spot a released head still stands on the spot while the next Sim walks there, so that walk fails. Since
+the third build, `servingsharehhwait` keeps the game's line for a platter on a surface (`Target.Parent` set; counter
+9446). It acts on a platter on the ground, where the take spots are a ring.
+
+Status: built; at a platter on the ground, in two forced A/Bs the longest wait fell from 10.8 / 11.1 to 4.1 / 6.2 sim-min and the sum by about half or more; at a platter on a surface it keeps the game's line; default off.
+
+## 54. Sims waiting their turn at a platter stand on its take spot (`servingwaitring`, `servingwaitringhh`)
+
+Seen in the counter runs of §53: Sims waiting for a platter on a counter stood next to the one spot the Sim whose turn
+came had to reach.
+
+**EA code** [verified, decompiled; simler90's UPDATE242 core has the same IL].
+- `Cake.CelebrateBirthday.ServeCake` sets `mbServeOthersInRoom`. `Cake.GrabServingOnExit` then calls `ServeCakeSlice`,
+  which queues Grab a Serving (UserDirected) for every child-or-older Sim in the cake's room at once.
+- `ServingContainerGroup.RunBodyForGrabAServing` first walks the Sim to
+  `PlanToPointRadialRange(Target.Position, CarryRouteToObjectRadius, 2 m, full circle, PreferNearestToRouteOrigin)`.
+  The walk's result is not read. Then the Sim waits in the platter's `SimLine`
+  (`WaitForTurn(CutAheadOfLowerPrioritySims, kTimeToWaitInLine)`).
+- With its turn, the Sim walks to the take spot: the routing spot of the platter's surface slot
+  (`SurfaceSlot.RouteToSurfaceSlot`), or `RouteToObjectRadius(CarryRouteToObjectRadius)` for a platter on the ground.
+  A failed walk ends the run without a plate.
+- The waiting ring starts at the take radius (`BowlLarge` 1 m). So waiting Sims stand on or next to the take spot.
+
+**Measured** (8 household Sims, a platter on a counter, no switch):
+- `pdc-1212g`: 5 walks near the platter failed (`NoPathToDestination`, blocker a Sim); one Sim timed out after 20.7 sim-min.
+- `pdc-1212i`: the waiting Sims stood 1.0-1.8 m from the platter, three of them 0.5-0.8 m from the take spot
+  [inferred: the spot taken as 0.6 m in front of the platter]. The Sims whose turn came failed 3 walks with
+  `FailedBecauseNoDestinationSpecified`, and 2 Sims timed out after 20.9 and 21.6 sim-min.
+
+**Fix** (`ServingWaitRing.cs`, counters 9442-9445, default off; household and selected Sims need `servingwaitringhh`).
+- When a Grab a Serving is about to wait (the platter's line has somebody in it), a Sim closer than the take radius
+  + 0.7 m first walks to a ring 0.7-2.2 m beyond the take radius. This is the game's own plan with a larger radius:
+  the nearest point, facing the platter.
+- A failed plan leaves the Sim where it stands, as the game does.
+- The hook is `ShareLanes.cs`'s `SimQueue.WaitForTurn` swap, after servingshare's line skips, so a Sim that does not
+  wait is not moved.
+- Counters: walked back / plan failed (stayed) / already clear / errors.
+
+**Repros** `servingwaitring-counter` and `servingwaitring-floor`: 8 household Sims; the platter on a counter, or on
+the ground. Three arms on one load: EA, `servingwaitring` + `servingwaitringhh`, and the same + `servingsharehhwait`.
+
+| run | repro | EA | `servingwaitring` | + `servingsharehhwait` |
+|---|---|---|---|---|
+| `pdc-1212i` | counter | waits 9.2-21.0 sim-min, 2 timed out (20.9, 21.6); 2 fed in the arm; 3 route fails | 5 walked back; waits 6.2-18.1; 7 fed; 0 route fails | 5 walked back; 4 heads released; waits 2.1-6.3; 7 fed; 5 route fails (the release, §53) |
+| `pdc-1212j` | counter | waits 2.2-20.7, 1 cancelled, 1 timed out (20.9); 2 fed in the arm; 8 route fails (7 `NoPathToDestination`, 1 `NoDestinationSpecified`) | 4 walked back; waits 3.1-14.2; 7 fed; 2 route fails | 6 walked back; 7 lines kept (surface); waits 4.2-16.3; 8 fed; 1 route fail |
+| `pdc-1212j` | floor | waits 6.6-17.3 (92.4 sim-min in all); 8 fed; 0 route fails | 2 walked back, 5 already clear; waits 1.3-9.8 (46.5); 8 fed; 0 route fails | 1 walked back; 3 heads released; waits 1.1-3.6 (17.6, 6 waits); 7 fed in the arm; 1 route fail (`NoPathToDestination`) |
+
+"Fed" counts the Sims that started eating before the arm's end (`EatHeldFood` in the log). The census step reads the
+active Sim's lot, so a census taken while that Sim was off the lot found no platter (`pdc-1212i`, third arm).
+
+Status: built; in two forced runs at a counter, 7 Sims fed in the arm instead of 2, and route fails fell from 3 / 8 to 0 / 2; at a platter on the ground the waits halved in one run; default off.

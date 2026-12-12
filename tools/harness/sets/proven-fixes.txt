@@ -59,7 +59,7 @@
 #   reachusehh reachuselog
 #   reachuse2hh reachuse2log
 # reachuse2 (#990) moved to default ON in the v0.3.4 RC (offline-proven, fridge case proven in game s2713), so no longer listed
-#   linewaitlog rhsharehh servingsharehh servingsharehhwait
+#   linewaitlog rhsharehh servingsharehh servingsharehhwait servingwaitring servingwaitringhh
 #   showertogetherhh showerpeehh showersharelog
 #   viewlenienthh viewlenientlog
 #   socialreachhh socialreachlog

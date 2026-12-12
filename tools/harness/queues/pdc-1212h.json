@@ -1,0 +1,29 @@
+{
+ "note": "pdc-1212h (second A/B of pdc-1212g): servingsharehhwait-counter (8 household Sims, the platter on a kitchen counter: one slot spot), EA then servingsharehhwait. Package pdc-1212e.",
+ "stopQueueOnFail": false,
+ "agentPackage": "game-copy/rewind-clouded-1207/ts3agent.package",
+ "jobs": [
+  {
+   "asi": "game-copy/rewind-clouded-1207/ts3native.asi",
+   "iniBase": "game-copy/rewind-clouded-1207/ts3native.ini",
+   "fixesPackage": "game-copy/pdc-1212e/ts3fixes.package",
+   "pinReason": "ts3fixes post/putdowncancel-1212, pdc-1212e",
+   "releaseDefaults": true,
+   "noiseCheck": false,
+   "gameArgs": [
+    "-disablestoryprogression"
+   ],
+   "ini": {
+    "Startup.DxDiagCache": 1
+   },
+   "id": "bp-svwc",
+   "save": "Baseline-BP-Spring",
+   "note": "[est 12 min] servingsharehhwait-counter",
+   "scriptErrorsMax": 20,
+   "timeoutMin": 35,
+   "run": {
+    "repro": "servingsharehhwait-counter"
+   }
+  }
+ ]
+}

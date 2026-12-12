@@ -73,6 +73,7 @@ namespace Ts3Fixes
             kLwLineFull = 4492, kLwShort = 4493;
         const int kOjsArmed = 0, kOjsReserved = 1, kOjsTaking = 2, kOjsDone = 3;  // a serving run's steps
         const int kSvwWaits = 9438, kSvwCut = 9439, kSvwGame = 9440, kSvwInTime = 9441;  // servingsharehhwait
+        const int kSvwSurface = 9446;  // servingsharehhwait: lines kept because the platter stands on a surface (one take spot)
 
         sealed class OjsRhWait { public long Start; public int Length, Decision; public ObjectGuid Holder; public bool CpOpen, Unseen; public string View; }  // Unseen / View: docs/686 §37 (UnseenSkip.cs), the view at the start  // CpOpen: crowdport off, held, not counted at the first look
         // Wait: a servingsharehhwait run (the game's line, its head released after kServingShareHhWaitMin); Lined: the alarm is
@@ -384,6 +385,9 @@ namespace Ts3Fixes
                 {
                     if (k.Lined || !object.ReferenceEquals(line, k.Target.SimLine) || line.MemberCount() == 0) return false;
                     k.Lined = true;
+                    // a platter on a surface has one take spot (its slot's routing spot): a released Sim's walk there fails
+                    // while the head stands on it ([measured] pdc-1212g/h/i: 2-7 route fails per arm, mostly NoDestinationSpecified)
+                    if (k.Target.Parent != null) { PatchCounters()[kSvwSurface]++; return false; }
                     PatchCounters()[kSvwWaits]++;
                     OjsServeCutAlarm(k, line, Instantiator.kServingShareHhWaitMin);
                     return false;
@@ -545,7 +549,7 @@ namespace Ts3Fixes
                 + ", kept (holder out of scope, horse, rider, carrier) " + c[kRhsKept] + ", would " + c[kRhsWould] + ", exempt " + c[kRhsExempt]
                 + "; servingshare: runs at a busy platter " + c[kSvsRuns] + ", lines skipped " + c[kSvsLineSkips] + ", took with another Sim " + c[kSvsShared] + ", last serving refused " + c[kSvsLastGuard]
                 + ", kept (a Sim out of scope there) " + c[kSvsKept] + ", would " + c[kSvsWould] + ", exempt " + c[kSvsExempt] + ", open runs " + sOjsServe.Count
-                + "; servingsharehhwait: line waits " + c[kSvwWaits] + ", heads released " + c[kSvwCut] + ", held (head or user outside these runs) " + c[kSvwGame] + ", turn in time " + c[kSvwInTime]
+                + "; servingsharehhwait: line waits " + c[kSvwWaits] + ", heads released " + c[kSvwCut] + ", held (head or user outside these runs) " + c[kSvwGame] + ", turn in time " + c[kSvwInTime] + ", kept (platter on a surface) " + c[kSvwSurface]
                 + "; errors " + c[kOjsErrors] + (sites.Length > 0 ? " (" + sites + "; last: " + sOjsLastError + ")" : "") + "; " + GlMembers(sOjsMissing)
                 + (sOjsLast.Length > 0 ? "; last: " + sOjsLast : "") + (sOjsLastShare.Length > 0 ? "; last share: " + sOjsLastShare : "");
         }
