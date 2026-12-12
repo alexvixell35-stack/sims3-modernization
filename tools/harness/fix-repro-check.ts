@@ -79,6 +79,8 @@ export const EXEMPT: Record<string, string> = {
   fglnadjroom: 'docs/931: EA bug, the adjoining-rooms stage of FindGoodLocationNearby uses the placed object room (-1 for a new jig); judged by the storm off/on counters (runs / found), rule FglFamilyCore.AdjFix in tools/selftest/fglfamily',
   fglnsaneany: 'docs/931: relaxed-but-sane fallback, a routable lot spot before EA\'s constraint-free anywhere stage of FindGoodLocationNearby; judged by a storm off/on with fglcensus (runs / found), no forced repro',
   fglnsaneanyhh: 'household gate of fglnsaneany (docs/931), same storm off/on',
+  carpoolskipmemo: 'exact memo (SearchStallMemos.cs, log leads 1209b #10): EA\'s answer, 1-in-8 check vs EA; judged by an IP carpool-morning A/B (stall ms of CheckIfSimShouldSkipCarpool, differences 8403 = 0), no forced repro',
+  markerlotmemo: 'exact memo (SearchStallMemos.cs, log leads 1209b #8): EA\'s answer, 1-in-8 check vs EA; judged by an IP A/B over Jetpack / real-estate lot loops (stall ms of Query_CountObjectsOnLot under DoesLotHaveUnchartedIslandMarker, differences 8407 = 0), no forced repro',
   fglsocialmid: 'docs/931: outdoor two-person social jig searched from the Sims\' midpoint (step 1 rescue, before the mailbox); judged by a storm off/on with fglcensus (step runs / midpoint kept), no forced repro',
   fglsocialmidhh: 'household gate of fglsocialmid (docs/931), same storm off/on',
   fglropfloor: 'docs/931: outdoor-only PlaceObjectOnLot (Play Catch jig) starts on floor 0; judged by the POOL census rows and start-level counters off/on, no forced repro',

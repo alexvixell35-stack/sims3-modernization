@@ -668,6 +668,7 @@ namespace Ts3Fixes
             ApplyStrayLeave();         // docs/656 §4.2 (StrayLeave.cs), off by default
             ApplyCloudedCreate();      // docs/370 §49 (CloudedCreate.cs): cloudedcreatedetect, off; swaps Simulator.CreateObject (3-arg) and Objects.Clone
             ApplyBasementSweep();      // docs/728 (BasementSweep.cs): randposbasement / sprinklersnowshelter, off by default (counts either way); swaps Lot.GetRandomPosition and Sprinkler.TurnOnUpgradedSprinkler
+            ApplyMarkerLotMemo();      // SearchStallMemos.cs: markerlotmemo, installed only when on at load
             ApplyWildLotSkip();        // docs/656 §8.3 (WildLotSkip.cs; FindGoodLot rides wildhorselot's BEp4WhHook), off by default
             ApplyBeeperEnd();        // docs/978 (Career2.cs): beeperend / beeperendhh, off by default; here (not in Apply) so the package tuning is read; swaps Medical / LawEnforcement.EndOfBeeperEventHandler
             ApplySkipWorkStale();    // docs/978 section 4 (Career2.cs): skipworkstale, off by default; here (not in Apply) so the package tuning is read; swaps Career.SkippingWorkCallback
@@ -2624,6 +2625,8 @@ namespace Ts3Fixes
                 case "fglnonescan": return Instantiator.kFglnOneScan;  // RouteRelax.cs (docs/675): one scan for FindGoodLocationNearby's lot-wide stages, ON (2026-11-28 import)
                 case "fglnnearspot": return Instantiator.kFglnNearSpot;  // RouteRelax.cs (docs/675): nearest valid spot instead of any indoor spot first (NPC Sims), relaxed rule, off
                 case "followerlasttry": return Instantiator.kFollowerLastTry;  // RouteRelax.cs (docs/675): full ring on an NPC follower's last meet-up try, relaxed rule, ON (2026-11-28 import)
+                case "carpoolskipmemo": return Instantiator.kCarpoolSkipMemo;  // SearchStallMemos.cs (log leads 1209b #10): carpool skip check once per Run, kept per lot pair, exact, off
+                case "markerlotmemo": return Instantiator.kMarkerLotMemo;  // SearchStallMemos.cs (log leads 1209b #8): uncharted-marker lot answers kept while the marker set is the same, exact, off (install at load)
                 case "fglcensus": return Instantiator.kFglCensus;  // FglFamily.cs (docs/931): FindGoodLocationNearby / PlaceAtGoodLocation callers, measurement only, off
                 case "fglnmemo": return Instantiator.kFglnMemo;  // ON in the v0.3.4 RC FglFamily.cs (docs/931): FindGoodLocationNearby spot cache + failure memo per object, lot, start tile (NPC tasks)
                 case "fglnmemohh": return Instantiator.kFglnMemoHh;  // FglFamily.cs: fglnmemo for household, selected and unknown Sims too, off
