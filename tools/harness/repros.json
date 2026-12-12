@@ -191376,6 +191376,794 @@
     ]
   },
   {
+    "id": "wishupdatetask-saveload",
+    "bug": "docs/924 §5.17 risk: a save or a world change while managers wait for the M5 task, or while the task is inside Update",
+    "fix": "ts3fixes WishUpdateTask.cs wishupdatetaskhh (default off, docs/924 §5.17, M5): a new EventTracker drops the waiting list and gives the flag back",
+    "save": "Baseline-BP-Spring",
+    "note": "Save As a scratch name (never a Baseline-* save) during ultra play with the switch on, reload it with the switch on, play.",
+    "expect": "after the reload: state drops 9279 >= 1, errors 9278 0, the EA flag false between events; the probe answers 'verdict: TASK' after the reload; 60 s of play: errors 0, task drains lost 9277 0; no script errors",
+    "steps": [
+      {
+        "cmd": "set_aging",
+        "args": {
+          "enabled": false
+        }
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "wishupdatetaskhh": true
+        },
+        "waitS": 1,
+        "note": "on"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "ultra"
+        },
+        "waitS": 60,
+        "note": "60 s of play with the task"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WishUpdateTaskCheck",
+          "args": [
+            "state"
+          ]
+        },
+        "waitS": 2,
+        "max": 4000,
+        "note": "on, before the save"
+      },
+      {
+        "cmd": "save_game",
+        "args": {
+          "name": "M5-Reload-Scratch"
+        },
+        "waitS": 1,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "save_in_progress",
+              "equals": false
+            },
+            {
+              "path": "modal",
+              "equals": false
+            }
+          ],
+          "everyS": 1,
+          "maxS": 180
+        },
+        "note": "Save As a scratch name, clock running, switch on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WishUpdateTaskCheck",
+          "args": [
+            "state"
+          ]
+        },
+        "waitS": 2,
+        "max": 4000,
+        "note": "on, after the save"
+      },
+      {
+        "cmd": "load_save",
+        "args": {
+          "file": "M5-Reload-Scratch.sims3",
+          "reload": true
+        },
+        "waitS": 10,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "in_world",
+              "equals": true
+            },
+            {
+              "path": "load_file",
+              "equals": "M5-Reload-Scratch.sims3"
+            },
+            {
+              "path": "sub_state",
+              "equals": "LiveModeState"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 300
+        },
+        "note": "reload with the switch on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WishUpdateTaskCheck",
+          "args": [
+            "state"
+          ]
+        },
+        "waitS": 2,
+        "max": 4000,
+        "note": "after the reload: state drop, flag"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "wishupdatetaskhh": true
+        },
+        "waitS": 1,
+        "note": "on again (no change if the switch held)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WishUpdateTaskCheck",
+          "args": [
+            "probe"
+          ]
+        },
+        "waitS": 2,
+        "max": 4000,
+        "note": "probe after the reload: PENDING"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WishUpdateTaskCheck",
+          "args": [
+            "probe"
+          ]
+        },
+        "waitS": 3,
+        "max": 4000,
+        "note": "second call: TASK"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "ultra"
+        },
+        "waitS": 60,
+        "note": "60 s of play"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WishUpdateTaskCheck",
+          "args": [
+            "state"
+          ]
+        },
+        "waitS": 2,
+        "max": 4000,
+        "note": "after play: errors 0, lost 0"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "wishupdatetaskhh": false
+        },
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WishUpdateTaskCheck",
+          "args": [
+            "state"
+          ]
+        },
+        "waitS": 2,
+        "max": 4000,
+        "note": "off: waiting managers given back"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "ultra"
+        },
+        "waitS": 1,
+        "note": "leave the clock running: the profile window after a repro fails on a paused clock"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "wishupdatetaskhh": false
+        }
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "ultra"
+        }
+      }
+    ]
+  },
+  {
+    "id": "wishm5cost-off",
+    "bug": "docs/924 §4 step 8 gate: M5 moves wish Updates off the event sender; A/B on event time and errors",
+    "fix": "ts3fixes WishUpdateTask.cs `wishupdatetaskhh` OFF, every other wish switch off (EA); one arm of a rewind A/B",
+    "save": "Baseline-BP-Spring",
+    "expect": "10 min of ultra play from the rewind snapshot; offers and completions in the range of the other mode; with the switch on event_cost excl_us per call and max_us lower (Update leaves ProcessEvent), errors 9278 and 5543 0, task drains lost 9277 0; no script errors",
+    "steps": [
+      {
+        "cmd": "set_aging",
+        "args": {
+          "enabled": false
+        },
+        "note": "aging off before the clock moves"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "wishupdatetaskhh": false
+        },
+        "waitS": 1,
+        "note": "M5 off, the rest EA"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WishUpdateTaskCheck",
+          "args": [
+            "state"
+          ]
+        },
+        "waitS": 1,
+        "max": 6000,
+        "note": "M5 state at the arm's start"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WishEngineCounters",
+          "args": []
+        },
+        "waitS": 1,
+        "max": 4000,
+        "note": "counters at the arm's start (the snapshot's values after a rewind)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WishStaleBranchCheck",
+          "args": []
+        },
+        "waitS": 1,
+        "max": 4000
+      },
+      {
+        "cmd": "set_motive",
+        "args": {
+          "motive": "Hunger",
+          "sim": "household",
+          "value": 60
+        },
+        "waitS": 1,
+        "note": "keep the household fed"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WishTraitShare",
+          "args": [
+            "reset"
+          ]
+        },
+        "waitS": 1,
+        "max": 4000,
+        "note": "offer tally (people only)"
+      },
+      {
+        "cmd": "event_cost",
+        "args": {
+          "on": true,
+          "reset": true
+        },
+        "waitS": 1,
+        "note": "time every ProcessEvent from here"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "ultra"
+        },
+        "waitS": 60,
+        "note": "arm, 10 min of ultra speed"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WishTraitShare",
+          "args": [
+            "read"
+          ]
+        },
+        "waitS": 60,
+        "max": 1500,
+        "note": "sample"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WishTraitShare",
+          "args": [
+            "read"
+          ]
+        },
+        "waitS": 60,
+        "max": 1500,
+        "note": "sample"
+      },
+      {
+        "cmd": "set_motive",
+        "args": {
+          "motive": "Hunger",
+          "sim": "household",
+          "value": 60
+        },
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WishTraitShare",
+          "args": [
+            "read"
+          ]
+        },
+        "waitS": 60,
+        "max": 1500,
+        "note": "sample"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WishTraitShare",
+          "args": [
+            "read"
+          ]
+        },
+        "waitS": 60,
+        "max": 1500,
+        "note": "sample"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WishTraitShare",
+          "args": [
+            "read"
+          ]
+        },
+        "waitS": 60,
+        "max": 1500,
+        "note": "sample"
+      },
+      {
+        "cmd": "set_motive",
+        "args": {
+          "motive": "Hunger",
+          "sim": "household",
+          "value": 60
+        },
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WishTraitShare",
+          "args": [
+            "read"
+          ]
+        },
+        "waitS": 60,
+        "max": 1500,
+        "note": "sample"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WishTraitShare",
+          "args": [
+            "read"
+          ]
+        },
+        "waitS": 60,
+        "max": 1500,
+        "note": "sample"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WishTraitShare",
+          "args": [
+            "read"
+          ]
+        },
+        "waitS": 60,
+        "max": 1500,
+        "note": "sample"
+      },
+      {
+        "cmd": "set_motive",
+        "args": {
+          "motive": "Hunger",
+          "sim": "household",
+          "value": 60
+        },
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WishTraitShare",
+          "args": [
+            "read"
+          ]
+        },
+        "waitS": 60,
+        "max": 1500,
+        "note": "sample"
+      },
+      {
+        "cmd": "event_cost",
+        "args": {
+          "top": 30
+        },
+        "waitS": 1,
+        "max": 6000,
+        "note": "ProcessEvent time: calls, excl_us total, top ids"
+      },
+      {
+        "cmd": "event_cost",
+        "args": {
+          "on": false
+        },
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WishEngineCounters",
+          "args": []
+        },
+        "waitS": 1,
+        "max": 6000,
+        "note": "counters and offer origins at the arm's end"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WishTraitShare",
+          "args": [
+            "stop"
+          ]
+        },
+        "waitS": 1,
+        "max": 6000,
+        "note": "tally and top offers"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WishStaleBranchCheck",
+          "args": []
+        },
+        "waitS": 1,
+        "max": 4000
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WishUpdateTaskCheck",
+          "args": [
+            "state"
+          ]
+        },
+        "waitS": 1,
+        "max": 6000,
+        "note": "M5 state and counters at the arm's end"
+      }
+    ]
+  },
+  {
+    "id": "wishm5cost-on",
+    "bug": "docs/924 §4 step 8 gate: M5 moves wish Updates off the event sender; A/B on event time and errors",
+    "fix": "ts3fixes WishUpdateTask.cs `wishupdatetaskhh` ON, every other wish switch off (EA); one arm of a rewind A/B",
+    "save": "Baseline-BP-Spring",
+    "expect": "10 min of ultra play from the rewind snapshot; offers and completions in the range of the other mode; with the switch on event_cost excl_us per call and max_us lower (Update leaves ProcessEvent), errors 9278 and 5543 0, task drains lost 9277 0; no script errors",
+    "steps": [
+      {
+        "cmd": "set_aging",
+        "args": {
+          "enabled": false
+        },
+        "note": "aging off before the clock moves"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "wishupdatetaskhh": true
+        },
+        "waitS": 1,
+        "note": "M5 on, the rest EA"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WishUpdateTaskCheck",
+          "args": [
+            "state"
+          ]
+        },
+        "waitS": 1,
+        "max": 6000,
+        "note": "M5 state at the arm's start"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WishEngineCounters",
+          "args": []
+        },
+        "waitS": 1,
+        "max": 4000,
+        "note": "counters at the arm's start (the snapshot's values after a rewind)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WishStaleBranchCheck",
+          "args": []
+        },
+        "waitS": 1,
+        "max": 4000
+      },
+      {
+        "cmd": "set_motive",
+        "args": {
+          "motive": "Hunger",
+          "sim": "household",
+          "value": 60
+        },
+        "waitS": 1,
+        "note": "keep the household fed"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WishTraitShare",
+          "args": [
+            "reset"
+          ]
+        },
+        "waitS": 1,
+        "max": 4000,
+        "note": "offer tally (people only)"
+      },
+      {
+        "cmd": "event_cost",
+        "args": {
+          "on": true,
+          "reset": true
+        },
+        "waitS": 1,
+        "note": "time every ProcessEvent from here"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "ultra"
+        },
+        "waitS": 60,
+        "note": "arm, 10 min of ultra speed"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WishTraitShare",
+          "args": [
+            "read"
+          ]
+        },
+        "waitS": 60,
+        "max": 1500,
+        "note": "sample"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WishTraitShare",
+          "args": [
+            "read"
+          ]
+        },
+        "waitS": 60,
+        "max": 1500,
+        "note": "sample"
+      },
+      {
+        "cmd": "set_motive",
+        "args": {
+          "motive": "Hunger",
+          "sim": "household",
+          "value": 60
+        },
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WishTraitShare",
+          "args": [
+            "read"
+          ]
+        },
+        "waitS": 60,
+        "max": 1500,
+        "note": "sample"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WishTraitShare",
+          "args": [
+            "read"
+          ]
+        },
+        "waitS": 60,
+        "max": 1500,
+        "note": "sample"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WishTraitShare",
+          "args": [
+            "read"
+          ]
+        },
+        "waitS": 60,
+        "max": 1500,
+        "note": "sample"
+      },
+      {
+        "cmd": "set_motive",
+        "args": {
+          "motive": "Hunger",
+          "sim": "household",
+          "value": 60
+        },
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WishTraitShare",
+          "args": [
+            "read"
+          ]
+        },
+        "waitS": 60,
+        "max": 1500,
+        "note": "sample"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WishTraitShare",
+          "args": [
+            "read"
+          ]
+        },
+        "waitS": 60,
+        "max": 1500,
+        "note": "sample"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WishTraitShare",
+          "args": [
+            "read"
+          ]
+        },
+        "waitS": 60,
+        "max": 1500,
+        "note": "sample"
+      },
+      {
+        "cmd": "set_motive",
+        "args": {
+          "motive": "Hunger",
+          "sim": "household",
+          "value": 60
+        },
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WishTraitShare",
+          "args": [
+            "read"
+          ]
+        },
+        "waitS": 60,
+        "max": 1500,
+        "note": "sample"
+      },
+      {
+        "cmd": "event_cost",
+        "args": {
+          "top": 30
+        },
+        "waitS": 1,
+        "max": 6000,
+        "note": "ProcessEvent time: calls, excl_us total, top ids"
+      },
+      {
+        "cmd": "event_cost",
+        "args": {
+          "on": false
+        },
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WishEngineCounters",
+          "args": []
+        },
+        "waitS": 1,
+        "max": 6000,
+        "note": "counters and offer origins at the arm's end"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WishTraitShare",
+          "args": [
+            "stop"
+          ]
+        },
+        "waitS": 1,
+        "max": 6000,
+        "note": "tally and top offers"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WishStaleBranchCheck",
+          "args": []
+        },
+        "waitS": 1,
+        "max": 4000
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WishUpdateTaskCheck",
+          "args": [
+            "state"
+          ]
+        },
+        "waitS": 1,
+        "max": 6000,
+        "note": "M5 state and counters at the arm's end"
+      }
+    ]
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
