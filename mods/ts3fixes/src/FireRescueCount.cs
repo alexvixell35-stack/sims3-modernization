@@ -232,8 +232,7 @@ namespace Ts3Fixes
             if (what == "probe")
             {
                 sFrcProbe = "probe running";
-                Simulator.AddObject(new OneShotFunctionTask(FrcProbe));
-                return "firerescuecount probe started";
+                return "firerescuecount probe started " + FlStart(FrcProbe);
             }
             if (what != "run") return "firerescuecount <run|probe|result>";
             int moved = FrcCore.Decide(on, true, false, true, true, false);
@@ -242,7 +241,8 @@ namespace Ts3Fixes
                 controls &= FrcCore.Decide(a, true, false, true, true, true) == FrcCore.None && FrcCore.Decide(a, true, true, true, true, false) == FrcCore.None
                     && FrcCore.Decide(a, true, false, false, true, false) == FrcCore.None && FrcCore.Decide(a, true, false, true, false, false) == FrcCore.None
                     && FrcCore.Decide(a, false, false, true, true, false) == FrcCore.None;
-            string verdict = !controls ? "UNEXPECTED" : on ? (moved == FrcCore.PutBack ? "FIXED" : "UNEXPECTED") : (moved == FrcCore.Would ? "BROKEN" : "UNEXPECTED");
+            string verdict = !controls ? "UNEXPECTED" : on ? (moved != FrcCore.PutBack ? "UNEXPECTED" : sFrcInstalled ? "FIXED" : "RULE-ONLY (switch on at runtime, no hooks installed)")
+                : (moved == FrcCore.Would ? "BROKEN" : "UNEXPECTED");
             return "firerescuecount check (switch " + (on ? "on" : "off") + "): trapped Sim moved out of its locked room by a reset -> "
                 + (moved == FrcCore.PutBack ? "put back" : moved == FrcCore.Would ? "left out (EA)" : "none") + "; controls ok=" + controls + "; verdict: " + verdict + "; " + counters;
         }
@@ -254,7 +254,7 @@ namespace Ts3Fixes
         {
             try { sFrcProbe = FrcProbeRun(); }
             catch (ResetException) { throw; }
-            catch (Exception e) { sFrcProbe = "frc probe: threw " + e.GetType().Name + " " + e.Message; }
+            catch (Exception e) { sFrcProbe = "frc probe: threw " + FlExc(e) + "; probe verdict: NOT-REPRODUCED"; }
         }
 
         static bool FrcRoomLocked(Lot lot, int room)
@@ -269,55 +269,8 @@ namespace Ts3Fixes
             string err;
             Lot lot;
             FireFightingJob job = FlMakeJob(JobId.LargeFires, delegate(FireFightingJob j) { List<Sim> t = sFtcTrapped.GetValue(j) as List<Sim>; return t != null && t.Count > 0; }, null, out lot, out err);
-            if (job == null) return "frc probe: " + err;
+            if (job == null) return "frc probe: " + err + "; probe verdict: NOT-REPRODUCED";
             return FrcProbeJob(job, lot, sFtcTrapped.GetValue(job) as List<Sim>);
-        }
-
-        // Test aid shared by the firefighter probes (FireRescueCountCheck / FireLeadsCheck probe): makes the active Sim a firefighter
-        // if needed, then creates a job of this id on the first occupied residential lot (not the active household's, no job yet)
-        // and runs EA's FireFightingJob.SetupTasks. A job that sets up without what want asks for is left (LeaveJob) and the next
-        // lot tried. before runs just ahead of SetupTasks (null: nothing). Null with err set when no lot gave one.
-        static FireFightingJob FlMakeJob(JobId id, Predicate<FireFightingJob> want, Action<Lot> before, out Lot lot, out string err)
-        {
-            lot = null;
-            Sim actor = Sim.ActiveActor;
-            if (actor == null) { err = "no active Sim"; return null; }
-            SimDescription sd = actor.SimDescription;
-            if (!(sd.Occupation is ActiveFireFighter))
-                sd.AcquireOccupation(new AcquireOccupationParameters(OccupationNames.Firefighter, false, false));
-            ActiveFireFighter occ = sd.Occupation as ActiveFireFighter;
-            if (occ == null) { err = "could not make " + actor.FullName + " a firefighter (Ambitions?)"; return null; }
-            string tried = "";
-            foreach (object lo in LotManager.AllLots)
-            {
-                Lot l = lo as Lot;
-                if (l == null || l.IsWorldLot || !l.IsResidentialLot || l.Household == null || l.Household.IsActive || l == actor.LotHome
-                    || l.HasVirtualResidentialSlots || l.Household.Sims.Count == 0) continue;
-                JobCreationSpec spec;
-                if (!occ.TryCreateJobCreationSpec(id, l, out spec)) continue;
-                spec.mStartTime = Sims3.Gameplay.Utilities.SimClock.CurrentTime();
-                Job j;
-                if (!occ.TryCreateJobForCustomer(spec, occ.GetCurrentLevelStaticData(), out j)) continue;
-                FireFightingJob job = j as FireFightingJob;
-                if (job == null) continue;
-                if (ActiveFireFighter.sActiveJob == null) ActiveFireFighter.sActiveJob = job;
-                if (before != null) before(l);
-                bool set = job.SetupTasks();
-                bool ok = set && (want == null || want(job));
-                tried += l.Name + " (setup " + set + ", wanted " + ok + "); ";
-                if (!ok)
-                {
-                    if (ActiveFireFighter.sActiveJob == job) ActiveFireFighter.sActiveJob = null;
-                    try { job.LeaveJob(Career.LeaveJobReason.kDebug); } catch (ResetException) { throw; } catch (Exception) { }
-                    if (tried.Length > 600) break;
-                    continue;
-                }
-                lot = l;
-                err = null;
-                return job;
-            }
-            err = "no lot gave a " + id + " job: " + tried;
-            return null;
         }
 
         static string FrcProbeJob(FireFightingJob job, Lot lot, List<Sim> trapped)
@@ -332,7 +285,7 @@ namespace Ts3Fixes
             }
             string head = "frc probe: job on " + lot.Name + ": trapped " + trapped.Count + ", pending TrappedSims " + FloCount(job.PendingTasks, TaskId.TrappedSims)
                 + "; after setup in a locked room " + locked + "/" + trapped.Count;
-            if (v == null) return head + "; no NPC victim in a locked room to reset";
+            if (v == null) return head + "; no NPC victim in a locked room to reset; probe verdict: NOT-REPRODUCED";
             int r0 = v.RoomId;
             int back0 = PatchCounters()[kFrcReset];
             v.SetObjectToReset();

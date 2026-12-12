@@ -304,18 +304,17 @@ namespace Ts3Fixes
             if (what == "probe")
             {
                 sFlProbe = "probe running";
-                Simulator.AddObject(new OneShotFunctionTask(FlProbe));
-                return "fireleads probe started";
+                return "fireleads probe started " + FlStart(FlProbe);
             }
             if (what != "run") return "fireleads <run|probe|result>";
             bool p = ShortcutOn("fireplacesim"), r = ShortcutOn("firerubblereuse"), g = ShortcutOn("firejobgoal");
             // place: 3 Sims, 2 spots: EA throws at i == 2; the fix places it at the fallback
             bool pOk = FireLeadsCore.EaThrows(2, 2) && FireLeadsCore.Spot(2, 2) == FireLeadsCore.Ea && FireLeadsCore.Spot(1, 2) == 1 && !FireLeadsCore.EaThrows(3, 2);
-            string pv = !pOk ? "UNEXPECTED" : p ? "FIXED" : "BROKEN";
+            string pv = !pOk ? "UNEXPECTED" : !p ? "BROKEN" : sFpsInstalled ? "FIXED" : "RULE-ONLY (no hook)";
             int rd = FireLeadsCore.Rubble(r, true, false);
-            string rv = FireLeadsCore.Rubble(r, false, false) != FireLeadsCore.None ? "UNEXPECTED" : rd == FireLeadsCore.Act ? "FIXED" : rd == FireLeadsCore.Would ? "BROKEN" : "UNEXPECTED";
+            string rv = FireLeadsCore.Rubble(r, false, false) != FireLeadsCore.None ? "UNEXPECTED" : rd == FireLeadsCore.Act ? (sFrrInstalled ? "FIXED" : "RULE-ONLY (no hook)") : rd == FireLeadsCore.Would ? "BROKEN" : "UNEXPECTED";
             int gd = FireLeadsCore.Goal(g, true, true);
-            string gv = FireLeadsCore.Goal(g, false, true) != FireLeadsCore.None ? "UNEXPECTED" : gd == FireLeadsCore.Act ? "FIXED" : gd == FireLeadsCore.Would ? "BROKEN" : "UNEXPECTED";
+            string gv = FireLeadsCore.Goal(g, false, true) != FireLeadsCore.None ? "UNEXPECTED" : gd == FireLeadsCore.Act ? (sFjgInstalled ? "FIXED" : "RULE-ONLY (no hook)") : gd == FireLeadsCore.Would ? "BROKEN" : "UNEXPECTED";
             return "fireleads check: fireplacesim (switch " + (p ? "on" : "off") + ") verdict: " + pv + "; firerubblereuse (switch " + (r ? "on" : "off") + ") verdict: " + rv
                 + "; firejobgoal (switch " + (g ? "on" : "off") + ") verdict: " + gv + "; " + counters;
         }
@@ -325,10 +324,10 @@ namespace Ts3Fixes
             string a, b;
             try { a = FlProbeFire(); }
             catch (ResetException) { throw; }
-            catch (Exception e) { a = "place/goal probe threw " + e.GetType().Name + " " + e.Message; }
+            catch (Exception e) { a = "place/goal probe threw " + FlExc(e) + "; place verdict: NOT-REPRODUCED; goal verdict: NOT-REPRODUCED"; }
             try { b = FlProbeRubble(); }
             catch (ResetException) { throw; }
-            catch (Exception e) { b = "rubble probe threw " + e.GetType().Name + " " + e.Message; }
+            catch (Exception e) { b = "rubble probe threw " + FlExc(e) + "; rubble verdict: NOT-REPRODUCED"; }
             sFlProbe = "fl probe: " + a + " | " + b;
         }
 
@@ -356,7 +355,7 @@ namespace Ts3Fixes
             string err;
             Lot lot;
             FireFightingJob job = FlMakeJob(JobId.LargeFires, null, FlCrowd, out lot, out err);
-            if (job == null) return "place: " + err;
+            if (job == null) return "place: " + err + "; place verdict: NOT-REPRODUCED | goal: no fire lot; goal verdict: NOT-REPRODUCED";
             int fb0 = PatchCounters()[kFpsFallback];
             for (int i = 0; i < 60; i++) Simulator.Sleep(1);
             FirefighterEmergencySituation s = sFloSituation.GetValue(job) as FirefighterEmergencySituation;
@@ -402,7 +401,7 @@ namespace Ts3Fixes
         {
             string err;
             Lot lot;
-            FireFightingJob job = FlMakeJob(JobId.Earthquake, null, null, out lot, out err);
+            FireFightingJob job = FlMakeJob(JobId.Earthquake, delegate(FireFightingJob j) { List<Sim> r = sFlRubbleSims == null ? null : sFlRubbleSims.GetValue(j) as List<Sim>; return r != null && r.Count > 0; }, null, out lot, out err);
             if (job == null) return "rubble: " + err + "; rubble verdict: NOT-REPRODUCED";
             for (int i = 0; i < 60; i++) Simulator.Sleep(1);
             FirefighterEmergencySituation s = sFloSituation.GetValue(job) as FirefighterEmergencySituation;

@@ -87,6 +87,16 @@ the hooks were installed), [9733] errors.
   - `FireRescueCountCheck result` gives `probe verdict: BROKEN` with the all-off package and `FIXED` with only
     `kFireRescueCount` on. `NOT-REPRODUCED` means EA's reset left the Sim in place this time.
 
+Probe setup (fixed after the first in-game run, which failed before any verdict):
+- The hire was called with the UI on, so EA's "leave your old career?" Yes/No dialog came up; the hire now forces the
+  change (`ForceAutomaticChange`) with no UI.
+- `SetupTasks` ran on a plain task and set up no task on any lot. The probe body now runs inside a probe interaction on the
+  active Sim, which is that Sim's own task, as in EA's `GoToOccupationJobLocation.Run`.
+- Lots with household Sims at home come first. Each failed lot reports its static tasks, spots, trapped Sims, or the
+  exception with its first frames.
+- A probe that cannot set up answers `NOT-REPRODUCED`.
+- `run` with the runtime switch on but no hooks installed says `RULE-ONLY`, not `FIXED`.
+
 ## 6. fireplacesim / fireplacesimhh: the place task reads past its spot list
 
 [verified, decompiled] `FirefighterEmergencySituation.PlaceSimTaskFunction` (FirefighterEmergencySituation.cs:789-847) is a
@@ -141,7 +151,7 @@ steps after the pile is made, without making a new pile:
 - On a lot whose rooms the fire job locked, that point can sit behind a Nobody-locked door. The plan then fails with
   `FailedBecauseDestinationPortalLocked`, and each replan picks another such point.
 
-Player's log: Diego made 81 plans in about 185 ticks, all to goals inside the house (room 16 behind locked portal 14>16). A
+Player's log: the player's firefighter made 81 plans in about 185 ticks, all to goals inside the house (room 16 behind locked portal 14>16). A
 later plan got through, 945 m long. [inferred] The entry-point plan failed or the lot had none, because no entry-point goal
 appears in the log.
 
