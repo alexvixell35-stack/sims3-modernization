@@ -228474,5 +228474,92 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "fire-rescue-count",
+    "bug": "Firefighter large fire (Ambitions): 'free N Sims' counts a Sim who is no longer trapped (player report 2026-12-12: 'supposed to save 4 sims but there only were 3'). FireFightingJob.SetupTask(TrappedSims) places each victim in a room and locks its doors (tLock.Nobody), one task per Sim; any reset of a victim (SetupTask's own SetObjectToReset, EA's stuck check, a mod's stuck check) runs Sim.AttemptToPutInSafeLocation, which moves a Sim out of a room it cannot route out of, near the front door or home, while the situation keeps it TrappedInRoom and the job keeps its task (docs/2001)",
+    "fix": "ts3fixes FireRescueCount.cs: firerescuecount (default off; hooks installed only when kFireRescueCount is True at load), docs/2001",
+    "save": "any world with Ambitions and at least one occupied residential lot that is not the active household's",
+    "note": "Built 2026-12-12 from code, NOT RUN. 'run' is the pure rule check. 'probe' is the forced repro: it makes the active Sim a firefighter if needed, creates a LargeFires job on the first occupied non-active residential lot that gives trapped Sims, runs EA's FireFightingJob.SetupTasks (traps Sims, locks rooms), then SetObjectToReset on one NPC victim and reads its room 90 ticks later. Run it twice: package all fixes off (no hook) and package with only kFireRescueCount True (hooks at load). The probe leaves a live fire job; use a throwaway session (noKeepAlive).",
+    "expect": "off package: run 'verdict: BROKEN'; result 'probe verdict: BROKEN' (the reset Sim is out of its trap room, 'in trap room no', pending TrappedSims > trapped Sims in a locked room). on package: run 'verdict: FIXED'; result 'probe verdict: FIXED' ('in trap room yes', put back by the hook >= 1), errors 0. 'probe verdict: NOT-REPRODUCED' in either arm = EA's reset left the Sim in its room this time (no proof either way).",
+    "noKeepAlive": true,
+    "steps": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FireRescueCountCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "waitS": 2,
+        "note": "pure rule check",
+        "max": 4000
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FireRescueCountCheck",
+          "args": [
+            "probe"
+          ]
+        },
+        "waitS": 3,
+        "note": "forced repro (async task)",
+        "max": 4000
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FireRescueCountCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "waitS": 25,
+        "note": "probe line and counters",
+        "max": 4000
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FireRescueCountCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "waitS": 15,
+        "note": "again if the first read was still running",
+        "max": 4000
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "firerescuecount": true
+        },
+        "note": "runtime gate on (the hooks exist only in the on package)",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FireRescueCountCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "waitS": 2,
+        "note": "pure rule check, gate on: 'verdict: FIXED'",
+        "max": 4000
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "firerescuecount": false
+        }
+      }
+    ]
   }
 ]

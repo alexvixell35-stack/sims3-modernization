@@ -273,6 +273,8 @@
 #   beeperendhh
 # contributor branch post/epcareer-1204 (docs/973): built from code, not yet run in game:
 #   showstagereleasehh npcshowautonomyhh
+# docs/2001 (2026-12-12, fix/firerescuecount-1212), default off, built from code, not yet run in game: a large-fire victim moved out of its locked trap room by a reset is put back:
+#   firerescuecount
 # portalask (docs/987 §2), default off, built from code, not yet run in game:
 #   portalaskhh portalasklog
 # boxstallwait (docs/987 §5), default off, built from code, not yet run in game:
