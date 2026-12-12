@@ -928,3 +928,13 @@ test trusts the shadow's index, which follows `AddActiveNode` and the count of `
   `wish-m1-live-1212b` (sha 59fdb6e06f18) judges orphans once every 4096 events (one set of `mActiveNodes` per manager)
   and looks each call up in that set: a new orphan is called until the next pass, as EA calls it. Rerun:
   `wish-m1live-1212d`, NOT RUN.
+- 2026-12-12 05:23-06:21: `wish-m1live-1212d`, the timing rerun of M1 live with orphans judged at the sweep (build
+  `wish-m1-live-1212b`, sha 59fdb6e06f18) [measured]. Check: off EA (3858 tracker listeners, 2411 wish nodes in them), on
+  INDEX (1931 tracker listeners, 0 wish nodes, 2411 indexed), off again EA; errors 0. Time per event: off 15.4 and
+  14.8 us, on 18.5 and 16.2 us. Most of that difference is one event type, `kSawEmptyOrDirtyDishes`: about 400 to 560 us
+  per call in both modes, and its count is game play (2364 and 1339 sightings off, 6059 and 2726 on). Without it: off
+  13.8 and 13.5 us, on 14.3 and 13.9 us, +3% (1212c with the old orphan test: off 13.6 and 13.6, on 17.7 and 18.9, +35%).
+  `kSimHeartbeat` per call: off 32.5 and 31.7 us, on 35.0 and 36.1 us (1212c on: 63.9 and 72.5). Orphans at the last
+  sweep 0 in every arm, orphan calls avoided 0. Offers off 40 and 45, on 42 and 37; parents completed off 2506 and 2199,
+  on 4491 and 2723 (they follow the dishes sightings). M1 live now costs about what EA's dispatch costs; the step-3 gate
+  stays met.
