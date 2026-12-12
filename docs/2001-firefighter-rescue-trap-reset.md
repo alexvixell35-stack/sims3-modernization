@@ -97,6 +97,23 @@ Probe setup (fixed after the first in-game run, which failed before any verdict)
 - A probe that cannot set up answers `NOT-REPRODUCED`.
 - `run` with the runtime switch on but no hooks installed says `RULE-ONLY`, not `FIXED`.
 
+Second in-game run: every lot's setup threw a NullReferenceException in `ActiveFireFighter.GetVehicle`.
+- The throw came from the first route the setup plans: `FindPossiblePositions` → `Lot.GetRoutableIndoorPositions` →
+  `Sim.CreateRoute` → route options → `Sim.GetOwnedAndUsableVehicle` → `GetVehicle`.
+- With a job current and no fire engine at hand, `GetVehicle` reads `LotManager.GetLot(mLotId).CommercialLotSubType`. That
+  lot was null.
+- `mLotId` is the firefighter's station. It is set at the end of `ActiveFireFighter.SetAttributesForNewJob`, after
+  `XpBasedCareer` has already made the career the Sim's occupation. A hire that throws partway through leaves a firefighter
+  with station lot 0, and the probe swallowed that exception.
+- The probe now always reports the hire's exception.
+- A firefighter whose station lot does not exist is moved with EA's `TransferToLot`: to a fire station, else to the Sim's
+  home lot. These are EA's own choices in `SetAttributesForNewJob`.
+- `spots left -1` means `mPossiblePlacementPositions` was never assigned, so `FindPossiblePositions` did not finish.
+- Each failed lot also reports EA's `mSetupState`. `FinishedSetupFailure` with no exception means a setup on another task
+  already failed that job.
+- The probe's NPC move runs before the job becomes `sActiveJob`. The move can sleep, and nothing should pick the job up
+  during that sleep.
+
 ## 6. fireplacesim / fireplacesimhh: the place task reads past its spot list
 
 [verified, decompiled] `FirefighterEmergencySituation.PlaceSimTaskFunction` (FirefighterEmergencySituation.cs:789-847) is a
