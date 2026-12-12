@@ -1089,3 +1089,32 @@ the task, with the simulator ticks in between); `verdict: DIFF` or `verdict: NO 
   calls of 23 to 70 ms) and `kSimInstantiated` at about 1.9 ms a call (about 590 calls, 1.1 s per arm) [measured]. The
   wish feedback on `kHadADrink` only adds a lot id to a list [verified, decompiled], so that time is another listener's:
   `EventListenersOf` (read only) lists them in `wish-m7c-1212`.
+- 2026-12-12 08:56-10:20: M7 measured before any item is built. `WishM7Census` (log only) reads every wish manager's
+  active and sleeping nodes; `wish-m7c-1212` (EA, 2 rewind arms), `wish-m7c-1212on` (M1 live + M5 on, 2 arms) and
+  `wish-m7f-1212` (EA, 2 arms, with the twin split and `WishFeedbackCost`), all PASS [measured], census at the start and
+  after 3, 6, 9 and 10 min of ultra play:
+  - Managers 3 (the household). Nodes 2,460 to 2,710 (visible 200 to 250, hidden 2,250 to 2,470, sleeping 49 to 101),
+    the same range with M1 live and M5 on. Listening nodes 2,400 to 2,650 in 490 to 510 (Sim, event) pairs: one
+    subscription per pair would be about a fifth of the listeners (M1's index already keys on (event, key)).
+  - M7.3 glue: 0 live at every read (a "Satisfy on Next Heart Beat" node completes on the Sim's next autonomy update).
+    M7.5 timers: 0 counted; 7 to 21 nodes per read are not read, most likely the timer nodes [inferred].
+  - M7.4: 419 to 491 nodes made from a potential start node (17 to 19%).
+  - M7.1: about 63 extra copies of a visible wish already active for the same Sim, subject and number (27 from another
+    tree): "Learn $skill" 39 nodes in such groups, "Buy first $category" 20.
+  - M7.2: 750 to 880 hidden listening nodes repeat another node's (trigger, wish, subject, number) for the same Sim
+    ("Be in very alluring context" 100 to 134, "Be friends with $sim" 92 to 119, "Buy a $category" 78). Twins, the same
+    tree node active twice for one Sim and subject, are 1 ("Cook $meal"): the repeats are different tree nodes, so EA's
+    `IsNodeAlreadyActive` holds. An earlier guess here that they were twins was wrong; the census settled it.
+  - Wish feedback time (`WishFeedbackCost`, EA): 1.35 and 1.22 s per 10 min over 492,326 and 347,880 calls, about 3 us a
+    call, 15% of all `ProcessEvent` time (8.8 and 7.8 s). No single check is slow; the cost is volume: "Have fun below
+    $n value" 122,200 and 81,741 calls, "Was flirty with $sim in last $n days" 4-5 us, "Use $category" 6-8 us, "Be worth
+    more than $n simoleons" 7-10 us. "Visit a pyramid" costs 150 to 205 us a call but runs about 50-100 times.
+  - Every `kSimHeartbeat` listener (54) is a wish node; `kHadADrink` has 2 wish nodes and 2 mod listeners;
+    `kSimInstantiated` has 32 listeners, all from mods (`EventListenersOf`).
+  So M7 is about structure, not smoothness: M5 already removed the spikes, and sharing the repeated checks (M7.2) could
+  save at most part of 1.3 s of feedback per 10 min of ultra play. The items with the largest measured size are M7.2
+  (about a third of the hidden listening nodes) and M7.1 (about a quarter of the visible nodes are copies, a player-
+  visible repeat). Glue and timers are not worth building on these numbers.
+  EA's wake path (`Update` puts a sleeping repeatable node back with `mActiveNodes.Add` + `AddToReferenceList`, without
+  `IsNodeAlreadyActive`) [verified, decompiled] can still leave a twin; counter 9282 (`DreamCleanup.cs`, log only)
+  counts it in `wish-m7t-1212`.
