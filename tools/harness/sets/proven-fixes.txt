@@ -153,6 +153,8 @@
 #   laneidlenudge laneidlenudgehh
 # docs/704 (2026-12-11, fix/laneplanclip-1211), default off, built from code, not yet run in game: a plan that fails "destination portal locked" with no lock and no privacy while a Sim stands on a door lane end (player log: an NPC on the phone) is planned again with only those Sims ignored and walked through them, the destination kept; household walkers behind laneplancliphh:
 #   laneplanclip laneplancliphh
+# docs/704 §9 (2026-12-12, fix/doorstopstep-1212), default off, built from code, not yet run in game: a Sim whose walk stopped in a door's portal short of its goal (player log: Michael on the door spot taking a call) walks to the nearest free spot just off the lane before a cell phone use or its next idle; household behind doorstopstephh:
+#   doorstopstep doorstopstephh
 # docs/705 (2026-12-11, fix/leadsB-1211), default off, built from code, not yet run in game: a lane holder with no idle point or a refused game push gets EA's push forced out of its interaction (laneholderpush); a failed rabbit hole entry at the door clips in after the NPC grace (rhentryrelaxseen); household behind the hh keys:
 #   laneholderpush laneholderpushhh rhentryrelaxseen rhentryrelaxseenhh
 # docs/686 §7b (2026-12-10, post/portallocked-1209), default off, built from code, not yet run in game: a stand-and-wait on an answer no waiting can change (no destination, no path without a blocker) ends like the timeout; unseen townies clip after the grace; household behind standwaitdeadhh:
