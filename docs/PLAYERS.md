@@ -4,7 +4,7 @@ This part is added to every release. It lists **everything that is switched on**
 
 **You don't need to change any settings.** Both files come set up. The setting names at the end of this page are only for testers and developers.
 
-**Works with:** The Sims 3 from **Steam** (patch 1.67) or from the **EA app** (patch 1.69.47), Windows 10 or 11. Any mix of expansion and stuff packs. Each edition has its own `ts3native` download (see [EA app version](#ea-app-version-16947)); `ts3fixes.package` is the same for both. Other versions (Origin, disc, other patches) are **not** supported: the plugin checks the game file and switches itself off, so nothing breaks, it just does nothing.
+**Works with:** The Sims 3 from **Steam** (patch 1.67) or from the **EA app** (patch 1.69.47), Windows 10 or 11. Any mix of expansion and stuff packs. Each edition has its own `ts3native` download and its own `ts3fixes.package` (see [EA app version](#ea-app-version-16947)); do not mix them. Other versions (Origin, disc, other patches) are **not** supported: the plugin checks the game file and switches itself off, so nothing breaks, it just does nothing.
 
 ## Save safety
 
@@ -84,7 +84,7 @@ Everything else in `ts3native.ini` is **off**: experiments still being tested. L
 
 ## How to install
 
-You need two downloads from the release page: **`ts3fixes.package`** and the `ts3native` zip for your edition: **`ts3native-<version>.zip`** for Steam, **`ts3native-ea169-<version>.zip`** for the EA app. You can install just one of them if you like; they work on their own. EA app players: read [EA app version](#ea-app-version-16947) too.
+What to download from the release page depends on your edition. **Steam (1.67):** the separate **`ts3fixes.package`** and **`ts3native-<version>.zip`**. **EA app (1.69.47):** only **`ts3native-ea169-<version>.zip`**; since v0.3.3 it also holds the EA `ts3fixes.package`. The two packages have the same name but are different files, so do not mix them. You can also install only the package or only the plugin; each works on its own. EA app players: read [EA app version](#ea-app-version-16947) too.
 
 1. **Close the game.**
 2. **Back up your saves.** Copy the folder `Documents\Electronic Arts\The Sims 3\` somewhere safe (it holds your saves and mods).
@@ -110,7 +110,7 @@ You need two downloads from the release page: **`ts3fixes.package`** and the `ts
 
 The steps above are the same, with these differences:
 
-- **Take the EA zip:** `ts3native-ea169-<version>.zip`. Its files have the same names as the Steam ones, `ts3native.asi` and `ts3native.ini`, but they are built for the EA game. `ts3fixes.package` is the same file for both editions.
+- **Take the EA zip:** `ts3native-ea169-<version>.zip`. Its files have the same names as the Steam ones, `ts3native.asi`, `ts3native.ini` and `ts3fixes.package`, but they are built for the EA game. The separate `ts3fixes.package` on the release page is for Steam 1.67 only. If you installed that one on the EA app (this page used to say it fits both), close the game and replace it in `Mods\Packages\` with the one from the EA zip.
 - **Game folder:** `C:\Program Files\EA Games\The Sims 3\Game\Bin` by default. Windows asks for administrator permission to copy files there; allow it.
 - **ASI loader:** the same `wininet.dll` step as above. DXVK (32-bit `d3d9.dll`) still works (legacy); our EA tests used DXVK 3.1.1. The recommended renderer is Apex Radiance's RTX Remix bridge.
 - **Start the game from the EA app**, not by double-clicking `TS3.exe`. The EA app starts the game's launcher, and the launcher's Play button writes which packs to load. In Task Manager the game shows up as `Sims3Launcher.exe` or `TS3.exe`.
