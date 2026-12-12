@@ -23,6 +23,9 @@ namespace Ts3Fixes
     {
         const int kBgrRebuilds = 9286, kBgrKept = 9287, kBgrLoaded = 9288, kBgrFailed = 9289;
         const uint kBgrIcon = 116766768u;  // the cell's icon window (HUDMoodletGridCell)
+        // timing (us, summed; read by BuffGridTickCheck): [0] Clear, [1] new cells' layout + icon, [2] AddItem, [3] whole reuse
+        // rebuild incl. UpdateMoodletTimeouts, [4] the game's rebuild while buffgrid is on, [5] / [6] their counts
+        internal static readonly long[] sBgrUs = new long[7];
         // the tooltip callback a window holds lives in UIManager's registry (WindowBase's getter is private)
         static readonly FieldInfo sBgrTips = typeof(UIManager).GetField("mCreateTooltipCallbackRegistry", BindingFlags.Static | BindingFlags.NonPublic);
 
@@ -52,7 +55,9 @@ namespace Ts3Fixes
             int[] c = PatchCounters();
             try
             {
+                uint t = SrcNowUs();
                 grid.Clear();
+                sBgrUs[0] += unchecked(SrcNowUs() - t);
                 ResourceKey layout = ResourceKey.CreateUILayoutKey("HUDMoodletGridCell", 0u);
                 foreach (IBuff b in new List<IBuff>(info.mBuffs))
                 {
@@ -62,16 +67,20 @@ namespace Ts3Fixes
                     {
                         // export id by polarity, as the game picks it: 1 positive (and any other), 2 negative, 3 neutral
                         int id = b.UIBuffPolarity == BuffPolarity.Negative ? 2 : b.UIBuffPolarity == BuffPolarity.Neutral ? 3 : 1;
+                        t = SrcNowUs();
                         w = UIManager.LoadLayout(layout).GetWindowByExportID(id) as Window;
                         if (w == null) continue;  // the game skips such a moodlet too
                         Window icon = w.GetChildByID(kBgrIcon, true) as Window;
                         ImageDrawable img = icon == null ? null : icon.Drawable as ImageDrawable;
                         if (img != null) img.Image = UIManager.LoadUIImage(b.ThumbKey);
                         c[kBgrLoaded]++;
+                        sBgrUs[1] += unchecked(SrcNowUs() - t);
                     }
                     w.Tag = b;
                     w.CreateTooltipCallbackFunction = tip;
+                    t = SrcNowUs();
                     grid.AddItem(new ItemGridCellItem(w, b));
+                    sBgrUs[2] += unchecked(SrcNowUs() - t);
                 }
                 c[kBgrRebuilds]++;
                 return true;

@@ -208,12 +208,14 @@ namespace Ts3Fixes
                 }
                 c[77]++;
                 // buffgridreuse (BuffGridReuse.cs): keep the cells of moodlets that stay; false = the game's rebuild below
+                uint tr = SrcNowUs();  // buffgridreuse timing (BuffGridReuse.cs sBgrUs)
                 bool reused = grid != null && grid == sSnapGrid && info != null && info.mBuffs.Count > 0 && ShortcutOn("buffgridreuse")
                     && BuffGridReuse(grid, info, sSnap);
                 sSnapGrid = null;
                 sSnap.Clear();
                 if (reused) TimeoutsOrig();
                 else PopulateOrig(info);
+                sBgrUs[reused ? 3 : 4] += unchecked(SrcNowUs() - tr); sBgrUs[reused ? 5 : 6]++;
                 if (grid == null || info == null || info.mBuffs.Count == 0) return;
                 foreach (ItemGridCellItem it in grid.Items)
                 {
