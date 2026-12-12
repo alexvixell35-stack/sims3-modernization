@@ -1,6 +1,6 @@
 namespace Ts3Fixes
 {
-    // Game-independent rules of proposebothhalves (ProposeBothHalves.cs, docs/707), checked offline by
+    // Game-independent rules of proposebothhalves (ProposeBothHalves.cs, docs/2000), checked offline by
     // tools/selftest/proposebothhalves.
     public static class ProposeBothHalvesCore
     {

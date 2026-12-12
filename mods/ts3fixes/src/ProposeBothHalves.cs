@@ -12,7 +12,7 @@ using Sims3.SimIFace;
 
 namespace Ts3Fixes
 {
-    // proposebothhalves (docs/707, EA bug fix, default off). Player report: a Clumsy Sim's "Propose Marriage" animation
+    // proposebothhalves (docs/2000, EA bug fix, default off). Player report: a Clumsy Sim's "Propose Marriage" animation
     // glitches about halfway through (seen in Paris; nothing in the code is world-specific).
     // [verified, decompiled] SocialCallback.ProceduralPropose is the propose action's jazz graph function: "FumblePropose"
     // for a Clumsy proposer, "NormalPropose" otherwise (ActionData.GetJazzGraph, picked in SocialInteractionA.GetStateMachine).

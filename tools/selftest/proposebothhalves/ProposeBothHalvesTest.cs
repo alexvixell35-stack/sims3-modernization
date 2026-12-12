@@ -1,7 +1,7 @@
 using System;
 using Ts3Fixes;
 
-// Offline checks of ProposeBothHalvesCore (proposebothhalves, docs/707).
+// Offline checks of ProposeBothHalvesCore (proposebothhalves, docs/2000).
 static class ProposeBothHalvesTest
 {
     static int sFail, sRun;

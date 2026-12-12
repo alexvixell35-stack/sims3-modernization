@@ -1,4 +1,4 @@
-// Offline self-check of proposebothhalves (docs/707): the game-independent rules (mods/ts3fixes/src/ProposeBothHalvesCore.cs),
+// Offline self-check of proposebothhalves (docs/2000): the game-independent rules (mods/ts3fixes/src/ProposeBothHalvesCore.cs),
 // the wiring by source text, and hand mutants. Windows (.NET Framework csc), or TS3_CSC on Linux.
 //   node tools/selftest/proposebothhalves/run.ts
 import { execFileSync, CSC } from '../csc-shim.ts';

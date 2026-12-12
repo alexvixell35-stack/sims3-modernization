@@ -1,4 +1,4 @@
-# 707: Clumsy "Propose Marriage" cut halfway (proposebothhalves)
+# 2000: Clumsy "Propose Marriage" cut halfway (proposebothhalves)
 
 Status (2026-12-12): built from code, default off, NOT RUN in game. Branch `fix/clumsypropose-1212`. Switch `proposebothhalves`
 (`kProposeBothHalves`), counters 9720-9729, repro `clumsypropose-force`, self-check `tools/selftest/proposebothhalves`.
