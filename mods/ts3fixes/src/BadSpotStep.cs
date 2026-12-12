@@ -58,6 +58,7 @@ namespace Ts3Fixes
         static readonly Dictionary<uint, BssDest> sBssDests = new Dictionary<uint, BssDest>();  // route handle -> its destinations
         static readonly Dictionary<ulong, float> sBssStepAt = new Dictionary<ulong, float>();
         static readonly Dictionary<ulong, float> sBssIdleLook = new Dictionary<ulong, float>();
+        static readonly Dictionary<ulong, KeyValuePair<float, Vector3>> sBssNoSpot = new Dictionary<ulong, KeyValuePair<float, Vector3>>();  // sim-min and spot of a step with no free spot
         static readonly List<Vector3> sBssEnds = new List<Vector3>();
         static readonly LineCapCore sBssCap = new LineCapCore(20, 60000, 300);
         static string sBssLast = "";
@@ -72,6 +73,8 @@ namespace Ts3Fixes
             sBssDests.Clear();
             sBssStepAt.Clear();
             sBssIdleLook.Clear();
+            sBssNoSpot.Clear();
+            sBssDid.Clear();
             if (!sBssOn) return;
             string sites = "";
             for (int i = 0; i < BadSpotStepCore.kSiteNames.Length; i++) if (BssSite(i)) sites += " " + BadSpotStepCore.kSiteNames[i];
@@ -82,6 +85,19 @@ namespace Ts3Fixes
         {
             sBssLast = text;
             if (sBssCap.Take(System.Environment.TickCount)) DiagLine("badspotstep: " + text);
+        }
+
+        // The last outcome per Sim (BadSpotStepCheck did:Name; the forced repro reads its own Sim's line, not the last of all).
+        static readonly Dictionary<ulong, string> sBssDid = new Dictionary<ulong, string>();
+
+        static void BssLine(Sim s, string text)
+        {
+            if (s != null)
+            {
+                if (sBssDid.Count > 256) sBssDid.Clear();
+                sBssDid[s.ObjectId.Value] = text;
+            }
+            BssLine(text);
         }
 
         // ---- the shared spot test ----
@@ -167,20 +183,27 @@ namespace Ts3Fixes
             try
             {
                 p = me.Position;
+                now = LinNow();
+                KeyValuePair<float, Vector3> ns;
+                if (sBssNoSpot.TryGetValue(me.ObjectId.Value, out ns))
+                {
+                    float mv = LinNear(p, ns.Value);
+                    if (BadSpotStepCore.NoSpotHold(now - ns.Key, mv == float.MaxValue ? 99f : mv)) return;
+                    sBssNoSpot.Remove(me.ObjectId.Value);
+                }
                 kind = BssBad(p, out portal, out a, out b);
                 if (kind == BadSpotStepCore.kNone) return;
-                now = LinNow();
                 player = IsPlayerSim(me);
                 d = BssDecide(me, site, now);
             }
             catch (ResetException) { throw; }
             catch (Exception) { c[kBssErrors]++; return; }
             string who = BssWho(me, site, kind, portal);
-            if (d == BadSpotStepCore.kExempt) { c[kBssExempt]++; BssLine("exempt: " + who); return; }
+            if (d == BadSpotStepCore.kExempt) { c[kBssExempt]++; BssLine(me, "exempt: " + who); return; }
             if (d == BadSpotStepCore.kPlayerSpot) { c[kBssPlayerSpot]++; return; }
-            if (!BadSpotStepCore.Acts(d)) { c[kBssKept]++; BssLine("kept (" + BadSpotStepCore.kNames[d] + "): " + who); return; }
+            if (!BadSpotStepCore.Acts(d)) { c[kBssKept]++; BssLine(me, "kept (" + BadSpotStepCore.kNames[d] + "): " + who); return; }
             c[kind == BadSpotStepCore.kStair ? kBssStair : kBssDoor]++;
-            if (!ShortcutOn("badspotstep")) { c[kBssWould]++; BssLine("off: would step off: " + who); return; }
+            if (!ShortcutOn("badspotstep")) { c[kBssWould]++; BssLine(me, "off: would step off: " + who); return; }
             Route r;
             Vector3 spot;
             int plans;
@@ -188,16 +211,23 @@ namespace Ts3Fixes
             catch (ResetException) { throw; }
             catch (Exception) { c[kBssErrors]++; return; }
             c[kBssPlans] += plans;
-            if (r == null) { c[kBssNoSpot]++; BssLine("kept, no free spot or short walk (" + plans + " plans): " + who); return; }
+            if (r == null)
+            {
+                c[kBssNoSpot]++;
+                if (sBssNoSpot.Count > 256) sBssNoSpot.Clear();
+                sBssNoSpot[me.ObjectId.Value] = new KeyValuePair<float, Vector3>(now, p);  // no new look while it stands there (BadSpotStepCore.NoSpotHold)
+                BssLine(me, "kept, no free spot or short walk (" + plans + " plans): " + who);
+                return;
+            }
             sBssStepAt[me.ObjectId.Value] = now;
             if (sBssStepAt.Count > 256) sBssStepAt.Clear();
             bool ok = me.DoRoute(r);  // no catch round the walk: a reset must unwind the Sim's stack
             Vector3 at = me.Position;
-            if (!ok || BssBad(at) != BadSpotStepCore.kNone) { c[kBssStopped]++; BssLine("walk stopped on the bad spot: " + who + ", now at " + V(at)); return; }
+            if (!ok || BssBad(at) != BadSpotStepCore.kNone) { c[kBssStopped]++; BssLine(me, "walk stopped on the bad spot: " + who + ", now at " + V(at)); return; }
             c[site == BadSpotStepCore.kSiteSocial ? kBssStepSocial : site == BadSpotStepCore.kSitePhone ? kBssStepPhone : kBssStepIdle]++;
             if (player) c[kBssHousehold]++;
             if (d == BadSpotStepCore.kActOrder) c[kBssOrders]++;
-            BssLine("stepped off" + (d == BadSpotStepCore.kActOrder ? " (the player's order runs after it)" : "") + ": " + who + ", now at " + V(at));
+            BssLine(me, "stepped off" + (d == BadSpotStepCore.kActOrder ? " (the player's order runs after it)" : "") + ": " + who + ", now at " + V(at));
         }
 
         // socialreach's SrSetupHook, before the game's SetupTwoPersonSocial body (the partner's task).
@@ -273,13 +303,13 @@ namespace Ts3Fixes
             int d = BssDecide(sim, BadSpotStepCore.kSiteRadial, LinNow());
             string who = BssWho(sim, BadSpotStepCore.kSiteRadial, kind, portal) + ", ring " + V(rr.mCenterPoint) + " r " + rr.mfMinRadius.ToString("0.0")
                 + "-" + rr.mfMaxRadius.ToString("0.0") + ", game's end " + V(g);
-            if (d == BadSpotStepCore.kExempt) { c[kBssExempt]++; BssLine("exempt: " + who); return; }
+            if (d == BadSpotStepCore.kExempt) { c[kBssExempt]++; BssLine(sim, "exempt: " + who); return; }
             if (d == BadSpotStepCore.kPlayerSpot) { c[kBssPlayerSpot]++; return; }
             if (!BadSpotStepCore.Acts(d)) { c[kBssKept]++; return; }
             float radius = BadSpotStepCore.RingRadius(rr.mfMinRadius, rr.mfMaxRadius);
             if (radius < 0f || !BadSpotStepCore.ConeKnown(rr.mfConeAngle)) { c[kBssKept]++; return; }
             c[kind == BadSpotStepCore.kStair ? kBssStair : kBssDoor]++;
-            if (!ShortcutOn("badspotstep")) { c[kBssWould]++; BssLine("off: would move the ring end: " + who); return; }
+            if (!ShortcutOn("badspotstep")) { c[kBssWould]++; BssLine(sim, "off: would move the ring end: " + who); return; }
             Vector3 ctr = rr.mCenterPoint;
             Lot lot = LotManager.GetLotAtPoint(g);
             Route probe = null;
@@ -322,7 +352,7 @@ namespace Ts3Fixes
                     c[kBssRadialMoved]++;
                     if (IsPlayerSim(sim)) c[kBssHousehold]++;
                     if (d == BadSpotStepCore.kActOrder) c[kBssOrders]++;
-                    BssLine("ring end moved: " + who + " -> " + V(r.PlanResult.mDestination) + " (" + plans + " plans)");
+                    BssLine(sim, "ring end moved: " + who + " -> " + V(r.PlanResult.mDestination) + " (" + plans + " plans)");
                     return;
                 }
             }
@@ -336,7 +366,7 @@ namespace Ts3Fixes
             }
             c[kBssPlans] += plans;
             c[kBssRadialKept]++;
-            BssLine("ring end kept, no free ring spot planned (" + plans + " plans): " + who);
+            BssLine(sim, "ring end kept, no free ring spot planned (" + plans + " plans): " + who);
         }
 
         // ---- check, census and the forced repro's TEST-ONLY aids ----
@@ -402,7 +432,7 @@ namespace Ts3Fixes
                 + "; by " + (top.Length > 0 ? top : "none");
         }
 
-        // BadSpotStepCheck run (read-only except the TEST-ONLY aids). result | census | sample | where:Name | place:Name |
+        // BadSpotStepCheck run (read-only except the TEST-ONLY aids). result | census | sample | where:Name | did:Name | place:Name |
         // social:Starter Name|Partner Name | call:Name | mop:Name | sites:list|all
         public static object BadSpotStepCheck(string what)
         {
@@ -418,6 +448,12 @@ namespace Ts3Fixes
                 int kind = BssBad(s.Position, out portal, out a, out b);
                 return "where: " + s.FullName + " at " + V(s.Position) + (kind != BadSpotStepCore.kNone ? " on a bad spot (" + BadSpotStepCore.kKindNames[kind] + " of "
                     + portal.GetType().Name + ")" : " not on a bad spot") + ", " + SwfIa(s);
+            }
+            if (what.StartsWith("did:", StringComparison.Ordinal))
+            {
+                Sim s = LpcFind(what.Substring(4));
+                string line;
+                return s == null ? "did: Sim not found" : "did: " + (sBssDid.TryGetValue(s.ObjectId.Value, out line) ? line : "nothing");
             }
             if (what.StartsWith("place:", StringComparison.Ordinal)) return BssPlace(what.Substring(6));
             if (what.StartsWith("social:", StringComparison.Ordinal)) return BssSocialAid(what.Substring(7));
@@ -436,7 +472,7 @@ namespace Ts3Fixes
                 sBssSites = BadSpotStepCore.SitesMask(Instantiator.kBadSpotStepSites) & BadSpotStepCore.SitesMask(what.Substring(6) == "all" ? "" : what.Substring(6));
                 return "sites: mask " + sBssSites;
             }
-            return "badspotstep check: result | census | sample | where:Name | place:Name | social:Starter|Partner | call:Name | mop:Name | sites:list|all";
+            return "badspotstep check: result | census | sample | where:Name | did:Name | place:Name | social:Starter|Partner | call:Name | mop:Name | sites:list|all";
         }
 
         // TEST-ONLY. place:<Name>: the Sim set on the near lane end of laneplanclip's repro door (LpcStageDoor: an unlocked
@@ -452,8 +488,22 @@ namespace Ts3Fixes
             Vector3 near, far, at, goal;
             string no = LpcStageDoor(w, probe, out door, out near, out far, out at, out goal);
             if (no != null) return "place: " + no;
+            // the lane end away from the door's own spot (one of the two may be the door's position: the frame, where EA's own
+            // InDoorWay test already moves a caller), 0.2 m further out: a Sim beside the door, not in its frame
+            Vector3 dp = door.Position, end = LinNear(near, dp) >= LinNear(far, dp) ? near : far, o = end - dp;
+            o.y = 0f;
+            Vector3 spot = end;
+            if (o.Length() > 0.05f)
+            {
+                o.Normalize();
+                Vector3 t = end + o * 0.2f;
+                if (probe.IsPointRoutable(t) && BssBad(t) == BadSpotStepCore.kDoor) spot = t;
+            }
+            near = spot;
             w.InteractionQueue.CancelAllInteractions();
             w.SetPosition(near);
+            sBssDid.Remove(w.ObjectId.Value);
+            sBssNoSpot.Remove(w.ObjectId.Value);
             sBssStNear = near;
             sBssStepAt.Remove(w.ObjectId.Value);
             sBssIdleLook.Remove(w.ObjectId.Value);

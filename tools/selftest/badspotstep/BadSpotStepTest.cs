@@ -146,6 +146,8 @@ static class BadSpotStepTest
         Check(allOn, "every ring spot lies on the ring");
         Check(noneAtEnd, "no ring spot is the game's own end");
         Check(BadSpotStepCore.ConeKnown(2f * (float)Math.PI) && BadSpotStepCore.ConeKnown(1.18f) && !BadSpotStepCore.ConeKnown(45f) && !BadSpotStepCore.ConeKnown(0f), "a cone in radians is known; 45 (degrees) and 0 are not");
+        Check(BadSpotStepCore.NoSpotHold(1f, 0f) && BadSpotStepCore.NoSpotHold(29f, 0.1f), "no spot: held while it stands there");
+        Check(!BadSpotStepCore.NoSpotHold(30f, 0f) && !BadSpotStepCore.NoSpotHold(1f, 0.5f) && !BadSpotStepCore.NoSpotHold(-1f, 0f), "no spot: looked at again after 30 sim-min, once moved, or never held");
         Check(BadSpotStepCore.ReplanOk(true, false) && !BadSpotStepCore.ReplanOk(false, false) && !BadSpotStepCore.ReplanOk(true, true), "a replan is kept only when it planned off the bad spot");
         Check(BadSpotStepCore.Acts(BadSpotStepCore.kAct) && BadSpotStepCore.Acts(BadSpotStepCore.kActOrder) && !BadSpotStepCore.Acts(BadSpotStepCore.kExempt), "Acts");
         Check(BadSpotStepCore.kNames.Length == 8 && BadSpotStepCore.kKindNames.Length == 3 && BadSpotStepCore.kSiteNames.Length == 4, "name tables");

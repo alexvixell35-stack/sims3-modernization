@@ -233953,7 +233953,7 @@
       "badspotstep",
       "badspotstephh"
     ],
-    "note": "UNVERIFIED (2026-12-12, written from code, not yet run). Stage: the laneplanclip-force layout (an inner door between two rooms); Ben set on the door's near lane end (TEST-ONLY aid BadSpotStepCheck place), one site at a time (sites aid): idle with no interaction, a player-directed CallChat, Ana's player-ordered Chat with Ben (Ben is the partner), then Ana on the lane end mops a puddle placed there (her 1 m ring walk). Off arm: badspotstep set off after load (compare mode): 'would' counted, Ben stays in the doorway. On arm: Ben steps off before each use. The ring step is natural: HOLLOW for that site when EA's ring end misses the lane.",
+    "note": "UNVERIFIED (2026-12-12, written from code; first run 12-12 VOID: the place aid set Ben on the door's own spot, where EA's Phone.Call.MoveToSafePositionBeforeCall wanders him itself, and the off half checked his position). Stage: the laneplanclip-force layout (an inner door between two rooms); Ben set 0.2 m beyond the lane end away from the door's spot (beside the door, not in its frame) (TEST-ONLY aid BadSpotStepCheck place), one site at a time (sites aid): idle with no interaction, a player-directed CallChat, Ana's player-ordered Chat with Ben (Ben is the partner), then Ana on the lane end mops a puddle placed there (her 1 m ring walk). Each case reads Ben's own outcome (did:): off half (badspotstep set off after load) 'off: would step off ... at <site>'; on half 'stepped off ... at <site>' and, for the idle case, Ben off the bad spot. Positions are checked before each use (setup), not after it in the off half: EA's own phone and social code may move him there. The ring step is natural: HOLLOW for that site when EA's ring end misses the lane.",
     "expect": "off: would >= 1, Ben 'on a bad spot (door ...)' after idle / call / social. on: stepped at a social >= 1, at a phone use >= 1, at an idle >= 1 (household >= 1, player's orders >= 1 for the call), Ben 'not on a bad spot' each time; ring end moved or kept counted when Ana's ring end lands in the portal; errors 0.",
     "regexCases": {},
     "cleanup": [
@@ -234222,8 +234222,20 @@
         },
         "max": 1500,
         "waitS": 20,
-        "mustMatch": "on a bad spot \\(",
-        "note": "off idle: Ben after 20 s with no interaction"
+        "note": "off idle: where Ben is right after place (read only: place's own line is the before-check; the idle site may act at once), then 20 s with no interaction"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BadSpotStepCheck",
+          "args": [
+            "did:Ben Badspot"
+          ]
+        },
+        "max": 1500,
+        "waitS": 0,
+        "mustMatch": "did: off: would step off: Ben Badspot .* at idle",
+        "note": "off idle: Ben Badspot's outcome at the idle site"
       },
       {
         "cmd": "reflect_call",
@@ -234283,6 +234295,21 @@
         "args": {
           "path": "Ts3Fixes.Fixes.BadSpotStepCheck",
           "args": [
+            "where:Ben Badspot"
+          ]
+        },
+        "max": 1500,
+        "waitS": 0,
+        "mustMatch": "on a bad spot \\(",
+        "setup": true,
+        "hollow": "Ben not on the lane end after place",
+        "note": "off phone: Ben on the lane end before the call is queued"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BadSpotStepCheck",
+          "args": [
             "call:Ben Badspot"
           ]
         },
@@ -234298,13 +234325,13 @@
         "args": {
           "path": "Ts3Fixes.Fixes.BadSpotStepCheck",
           "args": [
-            "where:Ben Badspot"
+            "did:Ben Badspot"
           ]
         },
         "max": 1500,
         "waitS": 0,
-        "mustMatch": "on a bad spot \\(",
-        "note": "off phone: where Ben took the call"
+        "mustMatch": "did: off: would step off: Ben Badspot .* at phone",
+        "note": "off phone: Ben Badspot's outcome at the phone site"
       },
       {
         "cmd": "reflect_call",
@@ -234372,6 +234399,21 @@
         "args": {
           "path": "Ts3Fixes.Fixes.BadSpotStepCheck",
           "args": [
+            "where:Ben Badspot"
+          ]
+        },
+        "max": 1500,
+        "waitS": 0,
+        "mustMatch": "on a bad spot \\(",
+        "setup": true,
+        "hollow": "Ben not on the lane end after place",
+        "note": "off social: Ben on the lane end before the Chat is queued"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BadSpotStepCheck",
+          "args": [
             "social:Ana Badspot|Ben Badspot"
           ]
         },
@@ -234380,20 +234422,20 @@
         "mustMatch": "social: Chat .* queued",
         "setup": true,
         "hollow": "EA refused the Chat",
-        "note": "off social: Ana's Chat with Ben as the player's order; Ben, in the doorway, is the partner"
+        "note": "off social: Ana's Chat with Ben as the player's order; Ben, beside the door, is the partner"
       },
       {
         "cmd": "reflect_call",
         "args": {
           "path": "Ts3Fixes.Fixes.BadSpotStepCheck",
           "args": [
-            "where:Ben Badspot"
+            "did:Ben Badspot"
           ]
         },
         "max": 1500,
         "waitS": 0,
-        "mustMatch": "on a bad spot \\(",
-        "note": "off social: where Ben talks"
+        "mustMatch": "did: off: would step off: Ben Badspot .* at social",
+        "note": "off social: Ben Badspot's outcome at the social site"
       },
       {
         "cmd": "reflect_call",
@@ -234468,7 +234510,19 @@
         "waitS": 30,
         "mustMatch": "mop: puddle at .* MopPuddle queued",
         "setup": true,
-        "note": "off radial: a puddle on that lane end and Ana's autonomous MopPuddle (a 1 m ring walk round it, in the puddle's room)"
+        "note": "off radial: a puddle on that spot and Ana's autonomous MopPuddle (a 1 m ring walk round it, in the puddle's room)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BadSpotStepCheck",
+          "args": [
+            "did:Ana Badspot"
+          ]
+        },
+        "max": 1500,
+        "waitS": 0,
+        "note": "off radial: Ana's outcome (natural: EA's ring end may miss the lane)"
       },
       {
         "cmd": "reflect_call",
@@ -234583,8 +234637,33 @@
         },
         "max": 1500,
         "waitS": 20,
+        "note": "on idle: where Ben is right after place (read only: place's own line is the before-check; the idle site may act at once), then 20 s with no interaction"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BadSpotStepCheck",
+          "args": [
+            "did:Ben Badspot"
+          ]
+        },
+        "max": 1500,
+        "waitS": 0,
+        "mustMatch": "did: stepped off.*: Ben Badspot .* at idle",
+        "note": "on idle: Ben Badspot's outcome at the idle site"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BadSpotStepCheck",
+          "args": [
+            "where:Ben Badspot"
+          ]
+        },
+        "max": 1500,
+        "waitS": 0,
         "mustMatch": "not on a bad spot",
-        "note": "on idle: Ben after 20 s with no interaction"
+        "note": "on idle: Ben after the step"
       },
       {
         "cmd": "reflect_call",
@@ -234644,6 +234723,21 @@
         "args": {
           "path": "Ts3Fixes.Fixes.BadSpotStepCheck",
           "args": [
+            "where:Ben Badspot"
+          ]
+        },
+        "max": 1500,
+        "waitS": 0,
+        "mustMatch": "on a bad spot \\(",
+        "setup": true,
+        "hollow": "Ben not on the lane end after place",
+        "note": "on phone: Ben on the lane end before the call is queued"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BadSpotStepCheck",
+          "args": [
             "call:Ben Badspot"
           ]
         },
@@ -234659,13 +234753,13 @@
         "args": {
           "path": "Ts3Fixes.Fixes.BadSpotStepCheck",
           "args": [
-            "where:Ben Badspot"
+            "did:Ben Badspot"
           ]
         },
         "max": 1500,
         "waitS": 0,
-        "mustMatch": "not on a bad spot",
-        "note": "on phone: where Ben took the call"
+        "mustMatch": "did: stepped off.*: Ben Badspot .* at phone",
+        "note": "on phone: Ben Badspot's outcome at the phone site"
       },
       {
         "cmd": "reflect_call",
@@ -234733,6 +234827,21 @@
         "args": {
           "path": "Ts3Fixes.Fixes.BadSpotStepCheck",
           "args": [
+            "where:Ben Badspot"
+          ]
+        },
+        "max": 1500,
+        "waitS": 0,
+        "mustMatch": "on a bad spot \\(",
+        "setup": true,
+        "hollow": "Ben not on the lane end after place",
+        "note": "on social: Ben on the lane end before the Chat is queued"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BadSpotStepCheck",
+          "args": [
             "social:Ana Badspot|Ben Badspot"
           ]
         },
@@ -234741,20 +234850,20 @@
         "mustMatch": "social: Chat .* queued",
         "setup": true,
         "hollow": "EA refused the Chat",
-        "note": "on social: Ana's Chat with Ben as the player's order; Ben, in the doorway, is the partner"
+        "note": "on social: Ana's Chat with Ben as the player's order; Ben, beside the door, is the partner"
       },
       {
         "cmd": "reflect_call",
         "args": {
           "path": "Ts3Fixes.Fixes.BadSpotStepCheck",
           "args": [
-            "where:Ben Badspot"
+            "did:Ben Badspot"
           ]
         },
         "max": 1500,
         "waitS": 0,
-        "mustMatch": "not on a bad spot",
-        "note": "on social: where Ben talks"
+        "mustMatch": "did: stepped off.*: Ben Badspot .* at social",
+        "note": "on social: Ben Badspot's outcome at the social site"
       },
       {
         "cmd": "reflect_call",
@@ -234829,7 +234938,19 @@
         "waitS": 30,
         "mustMatch": "mop: puddle at .* MopPuddle queued",
         "setup": true,
-        "note": "on radial: a puddle on that lane end and Ana's autonomous MopPuddle (a 1 m ring walk round it, in the puddle's room)"
+        "note": "on radial: a puddle on that spot and Ana's autonomous MopPuddle (a 1 m ring walk round it, in the puddle's room)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BadSpotStepCheck",
+          "args": [
+            "did:Ana Badspot"
+          ]
+        },
+        "max": 1500,
+        "waitS": 0,
+        "note": "on radial: Ana's outcome (natural: EA's ring end may miss the lane)"
       },
       {
         "cmd": "reflect_call",

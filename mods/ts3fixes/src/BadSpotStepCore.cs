@@ -76,6 +76,14 @@ namespace Ts3Fixes
 
         public static bool Acts(int d) { return d == kAct || d == kActOrder; }
 
+        // A step that found no free spot is not looked at again while the Sim stands within kStillAt of that spot, for
+        // kNoSpotHoldMin (soak 12-12: an NPC by an outer door, 4 plans every sim-minute, never a spot).
+        public const float kNoSpotHoldMin = 30f;
+        public static bool NoSpotHold(float sinceMin, float movedM)
+        {
+            return sinceMin >= 0f && sinceMin < kNoSpotHoldMin && movedM >= 0f && movedM <= DoorStopStepCore.kStillAt;
+        }
+
         // The idle site looks again only after kIdleEveryMin (negative = never looked).
         public static bool IdleDue(float sinceLookMin) { return !(sinceLookMin >= 0f) || sinceLookMin >= kIdleEveryMin; }
 

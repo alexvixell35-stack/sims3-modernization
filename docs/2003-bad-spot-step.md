@@ -59,6 +59,9 @@ spot only choose where a Sim stands).
   marked step, any caller on a bad spot steps off. A player's call still runs, from beside the door.
 - **idle**: `LoopIdleHook`, after doorstopstep: a Sim with no interaction on a bad spot steps off; looked at once a sim-minute.
 
+A step site that found no free spot is not looked at again for 30 sim-min while the Sim stays within 0.15 m of that spot
+(`NoSpotHold`; the first forced run showed an NPC by an outer door re-planning 4 spots every sim-minute).
+
 Step walk: `DssPlan` (doorstopstep): a free spot just beyond the lane's ends (0.8-1.25 m out, 0.75 m from every lane end,
 no Sim, no crib), the door's two rooms, 2 m at most; for a stair end only beyond that end. A real walk, never a teleport.
 Not moved: a spot the player chose (Go Here, a meet-up point), household and selected Sims without `badspotstephh`; for the
@@ -86,6 +89,17 @@ a bad spot now; `census` reports samples, sim-hours spanned, mean per sample, di
 top interactions.
 
 ## 6. Proof status and what is unverified
+
+First forced run 2026-12-12 (`badspot1212force`, Sunset Valley): VOID at the off half's phone case. The off half was off
+(log: "off: would step off: Ben Badspot ... at idle" and "... at phone"); the first result line is the load-time read (NPCs
+of the world on bad spots: ring end moved 12, idle 3, no spot 17). The place aid had set Ben on the door's own spot (a lane
+slot at the door's position), where EA's `Phone.Call.MoveToSafePositionBeforeCall` (Phone.cs:1784, `IsOkToIdleAtCurrentLocation`
+not Ok -> `Wander` in the room) moved him itself after `RouteToPhone`, and the step after the call checked his position.
+Fixed: place sets him 0.2 m beyond the lane end away from the door's spot (beside the door, not in its frame); each case
+checks the spot before the use and reads Ben's own outcome (`did:`) after it; one site at a time, each case placed afresh.
+EA's own wander covers a caller standing in the door frame for CallChat; the phone site covers the lane-end spots that test
+misses and the other uses that pass RouteToPhone.
+
 
 Built from code, compiled, selftest passes; nothing run in game. Unverified: that the native planner honours a
 PointDestination's facing like a radial's; that `SetupTwoPersonSocial` always runs on the partner's task (checked in code
