@@ -330,3 +330,10 @@ opp_state,LotsSpecialHandlers,Any,none (read: the last opp_accept phase and id),
 scuba_dive,LotsSpecialHandlers,Live,Go Here to a dive lot then Scuba Dive Here on the buoy,natural,EP Island Paradise; active household Sim; a dive lot with a scuba buoy (docs/370 §59.6),handler + R-HH-4,live
 scuba_state,LotsSpecialHandlers,Any,none (read: Sim on a dive lot; scuba interaction seen),harness,,handler,none
 start_room_fire,StoryHandlers,Live,"none: fires come from cooking at low skill / fireplaces / candles / lightning (a whole room at once is a test setup; docs/629)",cheat,home lot,handler,live
+floor_grid,BuildHandlers,Any,"none (read: solid floor and stair tiles of one home-lot level, row by row)",harness,,handler,none
+stair_lots,BuildHandlers,Any,"none (read: household-less residential lots with a flight from level 0 to level 1)",harness,,handler,none
+destroy_object,BuildHandlers,Live;Build;Buy,"deleting an object (the sledgehammer in Build mode; any object as the debug / moveobjects cheats allow)",cheat,,handler,none
+stair_stacks,BuildHandlers,Any,"none (read: stair flights of every lot stacked one level apart)",harness,,handler,none
+stair_trial,StairTrialHandlers,Live,"Go Here orders past stairs, repeated and timed (on an NPC a cheat or mod is needed)",stress,"the legs' Sims instantiated; goals and starts on routable spots",handler,none
+portal_replan,PortalReplanHandlers,Live,"none: EA's own replan request forced on Sims entering a stair or ladder (in play it comes from a footprint, part or route option change)",stress,,handler,none
+stair_force,StairForceHandlers,Live;Build;Buy,"building, moving and deleting stairs, basements and landing objects with the build tools, plus forced placements, a flight deleted under a Sim and timed crowd / door trials",cheat,"home lot of the active household; polled with result",handler,none

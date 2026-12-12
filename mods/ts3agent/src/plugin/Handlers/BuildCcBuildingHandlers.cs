@@ -286,7 +286,7 @@ namespace Ts3Agent
                     BuildBuyProduct sp = b.stairList[sTried % b.stairList.Count];
                     sTried++;
                     Vector3 p = V(b, (s % b.rx) * b.rw + 1.5f, b.rd / 2f, L);
-                    Tool(16u, sp.ProductResourceKey, -1);
+                    SfStairTool(sp);  // as EA's catalog starts it (StairForceHandlers: the product alone placed nothing)
                     int before = seen.Count;
                     Click(Px(p, pl), 2);
                     Ticks(b.dwell);
