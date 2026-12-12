@@ -279,6 +279,7 @@ const LOCAL_ONLY: Record<string, { why: string; needs?: string }> = {
   'tools/selftest/petstartleskip/run.ts': CSC,
   'tools/selftest/strayleave/run.ts': CSC,
   'tools/selftest/wildlotskip/run.ts': CSC,
+  'tools/selftest/wishengine/run.ts': CSC,
   'tools/selftest/lineswitch/run.ts': CSC,
   'tools/selftest/reachcache/run.ts': CSC,
   'tools/selftest/unseenskip/run.ts': CSC,
