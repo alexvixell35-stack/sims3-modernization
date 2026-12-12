@@ -1157,3 +1157,21 @@ the task, with the simulator ticks in between); `verdict: DIFF` or `verdict: NO 
   128 us; `kSawEmptyOrDirtyDishes` per call 614 and 602 / 27 and 13 us. Errors 9258, 9278 and 5543 0; tasks lost 0, task
   drains lost 0; tracker lists dropped 0. Exceptions in the native log off 20 and 19, on 21 and 26, no dumps; 5 of on-3's are one
   native read at 0x00656277 on the simulator thread, which the off-4 arm (switches off) also hit once.
+- 2026-12-12 17:56-18:59: `wepr-1212b` (same build), every wish switch of this file on together (`wishweightscalehh`,
+  `wishtraitgatehh`, `wishdispatchhh`, `wishupdatetaskhh`, `wishskillfloorhh`, `wishrepeatcounthh`, `wishlifetimehh`,
+  `wishunseencopyhh`, `wishtraitexcludehh`, `wishstalebranchhh`, `wishpanelfillhh`, `wishretirehh`), 30 min of ultra from a
+  fresh load, repros `wishpr-allon` and `wishpr-allon-ip` [measured]:
+  - Baseline-IP PASS in 36.7 min: errors 5543, 5551, 5583, 5609, 9258 and 9278 0 at each 10-min read, tasks lost 0, task
+    drains lost 0; indexed nodes 2,498, 2,487, 2,497 and 2,499; time per event 35.6 us over 694,611 events (a different
+    save, not comparable with the BP numbers); longest `kSimHeartbeat` 901 us; exceptions in the native log 8.
+  - Baseline-BP-Spring stopped at 26.4 min: the game crashed at `TS3W.exe+0x711a9c` (read of 0x8). The same signature
+    ended 5 earlier runs with no wish switch on (2026-11-29 to 2026-12-07), so it is not this stack. Errors 0 at the
+    reads before it. The household's indexed nodes rose 2,408 to 3,290 in the first 10 min.
+- 2026-12-12 19:02-20:09: `wepr-1212c` (build `wepr-1212c`, sha ad66c00eea0c: the census now lists every node by name and
+  by tree), why the BP nodes rose: four ABBA rewind arms of 10 min, EA (`wishm7-census`, all 12 switches set off) and all
+  on (`wishpr-allon-census`), all PASS [measured]. Household nodes from the snapshot's 2,461-2,463: EA 2,594 and 2,522,
+  all on 2,501 and 2,798. In every arm, EA too, the nodes that grow are the same hidden relationship nodes made one per
+  met Sim: "Be in very alluring context" (EA +34 and +12, on +20 and +92), "Be friends with $sim" (+30, +11 / +18, +87),
+  "Begin socializing with $sim", "Get caught cheating on". How many depends on how many Sims the household meets in the
+  arm, not on a switch; the all-on arms are both the lowest and the highest. Visible nodes end lower with the switches on
+  (183-196 against 233-239; most likely `wishretirehh` and `wishstalebranchhh` removing wishes EA keeps [inferred]). No switch adds a node class.
