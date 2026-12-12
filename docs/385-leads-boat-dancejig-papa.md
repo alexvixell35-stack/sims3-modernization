@@ -100,3 +100,37 @@ Pre-mortem:
   (safe side: EA's).
 - Other roles: no other EA role says it waits outside, so the scope is paparazzi only.
 - Forced repro not feasible in one short load (role spawn, celebrity, arch house); fix-repro-check EXEMPT.
+
+## 4. boatroutenull: GetOutIntoWater with an empty routing-slot list (inside `boatroutenull`, no new switch)
+
+Branch `fix/boatgetout-1212` (off `test/combo-1211k`). Counters 9662-9664 (reservation `fixes-9662`). Built from code,
+offline self-checked with hand mutants, **not yet run in game**.
+
+**Hit** (2026-12-12, `hbnodest1212-ip`, Isla Paradiso, switch off): an NPC on an autonomous Go Home threw
+`ArgumentException: The list is empty` in `RandomUtil.GetRandomObjectFromList(Slot[]) < Boat.GetRoutingSlotForSeatSlot <
+Boat.GetOutIntoWater < Boat.GetOut < Boat.GetOutOfBoat.Run`, posture `SittingInBoat`. Our hooks on that stack
+(`BoatGetOutDiagHook`, `BoatLandStuckHook`) pass the arguments through unchanged and the throw is inside EA's
+`GetOutOfBoat.Run` (before boatlandstuck's own step), so it is EA's.
+
+**EA** [verified, decompiled `Boat.cs`, `BoatTaxi.cs`]: `GetOutOfBoat.Run` sends a passenger who can swim
+(`ShouldGetOutIntoWater`: `Driver != Actor`) to `GetOut(..., tryWaterFirst: true, ...)`. `GetOutIntoWater` with no specific
+position maps the seat to a routing slot: `ContainmentSlot_1..6` by a fixed switch, any other seat to a random entry of
+`GetRoutingSlots()`. `BoatTaxi.AddToVehiclePassenger` seats every passenger in `Slot.None`, so a water-taxi passenger
+always takes the random pick, and a boat model with no routing slots throws there, after `GetOut` has faded the Sim out
+and cleared its routing parent (EA's finally releases the seat; the Sim keeps the boat posture until a reset).
+[inferred] the boat was a water taxi (the only EA boat that seats in `Slot.None`; no override of
+`GetRoutingSlotForSeatSlot` exists in EA's code).
+
+**Fix** (switch on; the `Boat.GetOutIntoWater` swap goes in only with `kBoatRouteNull` on at load): when there is no
+specific water position, the seat is not one EA maps, the boat type keeps EA's `GetRoutingSlotForSeatSlot` and
+`GetRoutingSlots()` is empty, `GetOutIntoWater` answers false before its body, its own answer when no water spot is
+found. `GetOut` then takes its land branch (`GetOutOntoLand` at the shoreline spot `GetOutOfBoat.Run` passed in), as
+after any failed water exit. Every Sim (an exception becomes EA's failed answer); no teleport beyond EA's own land exit.
+Counters [9662] answered false, [9663] errors (EA's body ran), 9664 spare. Rule: `BoatRouteNullCore.WaterEntry`;
+self-check `tools/selftest/boatroutenull` (6 more hand mutants, 14 in all).
+
+Pre-mortem: if `GetOutOntoLand` also fails (no valid shoreline spot), EA's GetOut pops the posture where the boat is,
+the same end EA gives a failed water and land exit. Siblings (leads, no hit in our logs): `DrillHole` (two random picks
+of `GetRoutingSlots()` on EA's own fixed model); rabbit-hole `EnterSlots` picks are guarded in `RabbitHoleDirect.cs`.
+Forced repro not feasible (needs a water-taxi passenger who can swim, a Go Home from the water and a boat model with
+no routing slots in one short load); a held soak job on Isla Paradiso is the proof route.
