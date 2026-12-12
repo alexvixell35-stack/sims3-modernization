@@ -400,22 +400,32 @@ namespace Ts3Fixes
             h.SetPosition(far);
             List<Vector3> wet = new List<Vector3>();
             string why = "";
-            float[] off = { 1f, -1f };
-            for (int i = 0; i < off.Length; i++)
+            // laneplanclip1211 VOID e (2026-12-11): both tile points from World.GetWorldPosition read "terrain LotTerrain"
+            // (puddle True) although build_layout floored every house tile, so EA's MopPuddle test (TestMoppingTile:
+            // GetTerrainType == LotFloor, a puddle on the tile) failed. Now each side tries points at 0.9-1.4 m beside the lane
+            // end (up to 0.3 m toward the door or the goal) and keeps the first that EA's own TestMoppingTile accepts after
+            // AddPuddle: that point is the click (hit), so the test the queue runs is the one already passed here.
+            float[] dists = { 1f, 1.2f, 0.9f, 1.4f }, back = { 0f, -0.3f, 0.3f };
+            for (int sgn = -1; sgn <= 1; sgn += 2)
             {
-                Vector3 p = far + side * off[i];
-                LotLocation l = LotLocation.Invalid;
-                ulong id = World.GetLotLocation(p, ref l);
-                Vector3 ctr = Vector3.Zero;
-                if (id != lotId || l == LotLocation.Invalid || l.mRoom != lf.mRoom || l.mLevel != lf.mLevel) { why += " " + V(p) + ": not the far room;"; continue; }
-                World.GetWorldPosition(id, l, ref ctr);
-                Vector3 o = ctr - far;
-                o.y = 0f;
-                float dist = o.Length(), ahead = Math.Abs(o.x * ax.x + o.z * ax.z);
-                if (dist < 0.9f || dist > 1.3f || ahead > 0.6f) { why += " " + V(ctr) + ": " + dist.ToString("0.00") + " m (ahead " + ahead.ToString("0.00") + ");"; continue; }
-                if (!World.HasPuddle(id, l)) PuddleManager.AddPuddle(ctr);
-                if (World.HasPuddle(id, l)) wet.Add(ctr); else why += " " + V(ctr) + ": EA's AddPuddle added none;";
+                bool got = false;
+                for (int di = 0; di < dists.Length && !got; di++)
+                    for (int bi = 0; bi < back.Length && !got; bi++)
+                    {
+                        Vector3 p = far + side * (sgn * dists[di]) + ax * back[bi];
+                        p.y = far.y;
+                        LotLocation l = LotLocation.Invalid;
+                        ulong id = World.GetLotLocation(p, ref l);
+                        if (id != lotId || l == LotLocation.Invalid || l.mRoom != lf.mRoom || l.mLevel != lf.mLevel) continue;
+                        if (World.GetTerrainType(p) != TerrainType.LotFloor) continue;
+                        if (!World.HasPuddle(id, l)) PuddleManager.AddPuddle(p);
+                        if (!Terrain.MopPuddle.TestMoppingTile(p)) continue;
+                        wet.Add(p);
+                        got = true;
+                    }
+                if (!got) why += " side " + sgn + ": no point 0.9-1.4 m beside the lane end in the far room on a floor with a puddle EA's TestMoppingTile accepts;";
             }
+            if (wet.Count == 0) why += " the lane end reads terrain " + World.GetTerrainType(far) + " (level-0 read " + (TerrainType)World.GetTerrainType(far.x, far.z, 0) + ");";
             sLpcStHolder = h.ObjectId.Value;
             sLpcStWaiter = w.ObjectId.Value;
             sLpcStEnd = far;
