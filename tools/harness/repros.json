@@ -193907,6 +193907,68 @@
     ]
   },
   {
+    "id": "alcohol-drink-cost",
+    "bug": "ListenerCost (drink-1212) puts the Alcohol mod's kHadADrink listener at 7.8-9.6 ms a call, max 42-45 ms, with its lot owner lookup already on Household.sHouseholdList",
+    "fix": "ts3fixes reflect_call AlcoholDrinkCost (test runs only; gets two Sims drunk): held-cup check, ReturnLotOwner, 3 DrinkingBuffs.Add, one counter-buff swap, for the selected Sim and one Sim outside the household",
+    "save": "Baseline-BP-Spring",
+    "expect": "three reads (the first may include JIT), microseconds per part for both Sims; no script errors",
+    "steps": [
+      {
+        "cmd": "set_aging",
+        "args": {
+          "enabled": false
+        },
+        "note": "aging off before the clock moves"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 5,
+        "note": "play"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.AlcoholDrinkCost",
+          "args": []
+        },
+        "max": 3000,
+        "waitS": 30,
+        "note": "first read (JIT may be in it)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.AlcoholDrinkCost",
+          "args": []
+        },
+        "max": 3000,
+        "waitS": 30,
+        "note": "second read"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "ultra"
+        },
+        "waitS": 60,
+        "note": "1 min of ultra play"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.AlcoholDrinkCost",
+          "args": []
+        },
+        "max": 3000,
+        "waitS": 1,
+        "note": "third read after 1 min of play"
+      }
+    ]
+  },
+  {
     "id": "wishm15cost-on",
     "bug": "docs/924 M1 live + M5 together: A/B on event time, offers, completions and errors",
     "fix": "ts3fixes `wishdispatchhh` and `wishupdatetaskhh` both ON, every other wish switch off (EA); one arm of a rewind A/B",

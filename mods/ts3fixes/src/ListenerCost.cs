@@ -17,7 +17,7 @@ namespace Ts3Fixes
     public static partial class Fixes
     {
         static readonly FieldInfo sLcProcess = typeof(DelegateListener).GetField("mProcessEvent", kInstAll);
-        static readonly Dictionary<string, long[]> sLcTable = new Dictionary<string, long[]>();  // callback -> calls, us, max
+        static readonly Dictionary<string, long[]> sLcTable = new Dictionary<string, long[]>();  // "event callback" -> calls, us, max
 
         sealed class LcTimer
         {
@@ -47,10 +47,16 @@ namespace Ts3Fixes
                 List<KeyValuePair<string, long[]>> l = new List<KeyValuePair<string, long[]>>(sLcTable);
                 l.Sort(delegate(KeyValuePair<string, long[]> x, KeyValuePair<string, long[]> y) { return y.Value[1].CompareTo(x.Value[1]); });
                 System.Text.StringBuilder b = new System.Text.StringBuilder("listenercost ").Append(eventName).Append(':');
+                string pre = eventName + " ";
+                int shown = 0;
                 foreach (KeyValuePair<string, long[]> kv in l)
-                    b.Append(' ').Append(kv.Key).Append(" calls ").Append(kv.Value[0]).Append(", ").Append(kv.Value[1] / 1000).Append(" ms, ")
+                {
+                    if (!kv.Key.StartsWith(pre, StringComparison.Ordinal)) continue;
+                    shown++;
+                    b.Append(' ').Append(kv.Key.Substring(pre.Length)).Append(" calls ").Append(kv.Value[0]).Append(", ").Append(kv.Value[1] / 1000).Append(" ms, ")
                         .Append(kv.Value[0] == 0 ? 0 : kv.Value[1] / kv.Value[0]).Append(" us/call, max ").Append(kv.Value[2]).Append(" us;");
-                return l.Count == 0 ? b.Append(" no timed call").ToString() : b.ToString();
+                }
+                return shown == 0 ? b.Append(" no timed call").ToString() : b.ToString();
             }
             if (mode != "on") return "listenercost: mode on or top";
             EventTracker et = EventTracker.Instance;
@@ -73,7 +79,7 @@ namespace Ts3Fixes
                     Type t = d.Method.DeclaringType;
                     LcTimer w = new LcTimer();
                     w.Orig = d;
-                    w.Name = (t != null ? t.Assembly.GetName().Name + ":" + t.FullName : "?") + "." + d.Method.Name;
+                    w.Name = eventName + " " + (t != null ? t.Assembly.GetName().Name + ":" + t.FullName : "?") + "." + d.Method.Name;
                     sLcProcess.SetValue(dl, new ProcessEventDelegate(w.Run));
                     wrapped++;
                 }
