@@ -1198,6 +1198,8 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kStandWaitSocialHh value="False" />
     <kCribWait value="False" />
     <kCribWaitHh value="False" />
+    <kSlotWait value="False" />
+    <kSlotWaitHh value="False" />
     <kStandWaitSocialPasses value="2" />
     <kStandWaitPassMinutes value="5" />
     <kStandWaitLogLines value="300" />

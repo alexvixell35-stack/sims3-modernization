@@ -3,6 +3,7 @@
 2026-12-09, branch `post/cribreplan-1209`. Isla Paradiso Collins soak logs (runs s2690 / s2691, job `portallock-ip`) +
 decompiled C#. Built, default off, **NOT RUN** (built from code, not yet run in game). Switches `cribwait`, `cribwaithh`;
 counters 8700-8706 (8707-8709 spare); `CribWait.cs`, `CribWaitCore.cs`; self-test `tools/selftest/cribwait`.
+**2026-12-12: §1-§3's cause was wrong (the child in the crib); the real cause and the new fix `slotwait` are in §8.**
 
 ## 1. What the logs show [measured]
 
@@ -97,3 +98,96 @@ the crib before each arm and reads the counters.
 - The selftest gained 11 hand mutants of `CribWaitCore` (all killed).
 - Forced repro `cribwait-force` (gate fixed in cf4dba52a after s2850's empty menu, not re-run): spool job
   `cribwait1211` held for the runner. Status: built from code, not yet run in game.
+
+## 7. Forced repro dropped; soak evidence (2026-12-12)
+
+- `cribwait-force` was removed from repros.json and its queue `cribwait-force-1210` deleted; `cribwait` / `cribwaithh` are
+  EXEMPT in fix-repro-check (judged by soaks). Four loads never formed the case:
+  - cribwait1211 VOID: both adults died on the houseless lot (the Grim Reaper came, the social worker came for Tod), so Bo was gone;
+  - cribwait1212: no case; at the harness's fast speed the adults' needs fell below -50 and Hold never ran;
+  - cribwait1213 / 1213b VOID at the case gate (9x5 room, Ada placed 6 m from the crib, Bo standing on her line, then walking
+    head-on): Ada's Hold was one 6.0 m plan around Bo, no replan, and she took Tod. The case needs a walk interrupted
+    by an obstacle near the slot (§1: always a Replan), which none of these set-ups produced.
+- The case is natural on Isla Paradiso (Collins household, `CribCheap` on the second floor, goal 927.4,58.0,1208.0).
+  Soak logs 12-10..12-12, read from the ts3native-full.log of each phase:
+  - All logs: 14 standwait lines `dead no destination: N cycles, kept (baby or toddler target,
+    cribwait's case)` (3-12 dead cycles each); 6 of them in the combo-1211 soaks, whose packages have no cribwait
+    (combo1211-all-ip 3, combo1211-npc-ip 1, combo1211f-all-ip 1, combo1211g-npc-ip 1).
+  - Off (would only): 7 `1 held in CribCheap, would plan without them` (s2791 3, rlr1210on 2, s2846 1, s2847 1) and 3 `crib emptied by another Sim, would end the walk` (s2802, s2859, s2860); 1 `exempt (household)`
+    (hbnodest1212-ip-run1).
+  - On (s2801 soak1210m-on-ip, cribwait + cribwaithh on): counters 8700 cases 4, 8702 still_failed 4, 8701 walked_on 0,
+    8705 push_skipped 13, errors 0; its 4 lines read `plan without them failed FailedBecauseNoDestinationSpecified`
+    (3 Crib.Hold, 1 PickUpChild with the child held in a Sim). No `walked on at cycle` or `walk ended at cycle` line in
+    any log.
+- Status: the bug is confirmed by soaks; the fix is NOT proven. In every on-arm case the replan without the children
+  still had no destination, so ignoring the child does not free the slot as §3 assumed. Lead: find what else makes the
+  destination empty (the routing slot's own in-use or footprint state, or the transition's slot owner) before another A/B.
+
+## 8. Real cause: a Sim on the crib's routing slot; fix `slotwait` / `slotwaithh` (2026-12-12, branch `fix/cribslot-1212`)
+
+Built from code, default off, **not yet run in game**. Branch from test/combo-1211l (62f49088e). Counters 9670-9675
+(`fixes-9670`), `SlotWait.cs` / `SlotWaitCore.cs`, self-test `tools/selftest/slotwait` (17 cases, 10 hand mutants).
+
+### 8.1 Evidence [measured, all `phase-*/ts3native-full.log` 12-10..12-12]
+
+- Routes to the crib goal 927.4,58.0,1208.0: 3,968 `Replan sync FailedBecauseNoDestinationSpecified blocker None`
+  (Rosemarie 1,278, Christopher 1,237, Omar 1,099, Cristobel 354), never a first plan. 31 of them are
+  `PutCarriedChildInCrib` to the **empty** crib: the child is not what empties the destination (matches s2801: the
+  plan without the child failed 4 of 4).
+- The `NoPathToDestination` replans of the same walks name the blocker (the NoDest ones name nobody): a household Sim at
+  928.4,58.0,1208.4 or 928.4,58.0,1207.6 (the crib's two routing slots, `RoutingSlot_1` baby / `RoutingSlot_0`
+  toddler, ~1.08 m from the crib's centre) 266 + ~120 times by position; a `SocialJigTwoPerson` placed on the slot 88;
+  the crib itself 12. Example (s2801, phase-20261210-0734): Christopher's Hold walk `NoPath blocker Object
+  0x...FBA970 Sim at 928.5,58.0,1208.5` (Rosemarie), then `NoDestinationSpecified` until the wait ended.
+- Of 21 standwait lines with `dead no destination` / `cribwait:` at the crib, 13 show a Sim (or a social jig) on or next to a slot in their NoPath
+  lines; the near lists (when not cut by the 512-character line cap) name another Collins in `transition Hold target
+  CribCheap` or `PutCarriedChildInCrib`.
+- Of 66 standwait lines of walks to the crib: 18 ended `pass` (8 with a Sim seen on the slot: standwaitfix's
+  people-free pass walked the waiter onto that Sim), 11 `timeout`, 10 `yield`, 12 `other`, 5 `replan ok after push`.
+  Crib waits pushed 0 Sims when the blocker was the slot occupant (`pushed 0 in 0 cycles` in all four s2801 lines).
+
+### 8.2 Code [verified, decompiled]
+
+- `Crib.Hold.Run`: `RouteToSlot(Target, GetRoutingSlotForContainedSim())`; `PutCarriedChildInCrib`:
+  `RouteToSlotAndCheckInUse(Target, GetRoutingSlot(child))`. One slot per age; no alternative slot, no slot
+  reservation (Hold: `StandardEntry(addToUseList: false)`), the in-use list holds only the child. So no stale or other
+  reservation can empty the list: the only thing that does is a footprint on the slot point.
+- `RoutingComponent.RouteToSlot` -> `Route.PlanToSlot` -> one `SlotArrayDestination`; the native planner resolves it
+  to the slot point; with `BlockedByPeople` (set by `ObstacleEncounteredRouteInterruptAction.PerformAction`) a Sim's
+  footprint on that point removes it: `FailedBecauseNoDestinationSpecified`, blocker None.
+- `ObstacleEncounteredRouteInterruptAction` collects obstacles only after a good replan (`FindObstaclesForSim`), so it
+  never sees the occupant. EA's sibling `DestinationObstructedRouteInterruptAction` pushes Sims within 0.6 m of
+  `GetDestPoint` (the route's end) every cycle.
+- Ours: standwaitfix (`StandWait.cs SwfBlockers`) scans 0.6 m around `Route.GetApproximateOriginalDestination()`,
+  which for a slot route is the object's centre (the routefail `goal`), 1.08 m from the slot: the occupant is neither
+  named, pushed nor counted "at the destination", so `StandWaitCore.Decide` allows the people-free pass into it.
+  Same shape in ClipWait (`ClwGather`: a failed plan falls back to the approximate destination) and standwaitdead's
+  clip check (`SwdClip`: "no Sim on the goal").
+
+### 8.3 Fix
+
+- `slotwait` (NPC waiters) / `slotwaithh` (household and selected waiters): when the obstacle wait begins, the end
+  point of the plan being followed is kept (`GetDestPoint`). In each blocked cycle, when it lies more than 0.6 m from
+  the approximate destination, the Sims within 0.6 m of it count as at the destination (`SwfAdd(..., atDest: true)`):
+  standwaitfix pushes them with EA's own push (`PushSims`; EA keeps a Sim in a conversation or in an interaction that
+  takes no push, e.g. the other parent mid-Hold) and makes no people-free pass into them (no walk ends on a Sim). The
+  shared helper `SlwRouteEnd` gives ClipWait and standwaitdead's clip the same end point. Nothing teleports or clips,
+  the goal stays EA's slot, a player's order is not redirected; the pushed Sims keep standwaitfix's scope
+  (`standwaitfixhh`). Off: compare mode (`would`). The standwait line gets `slotwait: end X m from the goal, on it at
+  cycle N: <who (what they do)>` (also in the off arm: it names the occupant, which settles the cause).
+- `cribwait` reworked: the replan with the held child ignored is removed (counters 8700-8704 retired); the crib race
+  (§3.1, 8780-8783) and the no-push of a held child (8705) stay. The off-arm `1 held in CribCheap, would plan without
+  them` text is gone with it.
+- Counters: 9670 waits with a Sim on the planned end (once per wait), 9671 of them to a crib, 9672 counted at the
+  destination (on), 9673 would (off), 9674 exempt (household without `slotwaithh`), 9675 errors.
+
+### 8.4 Proof plan (not run)
+
+No forced repro (EXEMPT in fix-repro-check): a Sim placed on the slot before the walk gives EA's destination-obstructed
+wait, not this one, and §7's set-ups never produced an obstacle replan. Judged by the Isla Paradiso soaks (Collins),
+arms with `standwaitlog` + `routefaillog`, standwaitfix + standwaitfixhh on:
+- off arm (combo as is): `slotwait: .* would count at the destination` lines naming the occupant, 9673 >= 1;
+- on arm (`--on kSlotWait,kSlotWaitHh`): must 9672 >= 1, 9675 = 0; crib-walk standwait lines with `pushed` > 0 where
+  the occupant was pushable; no crib-walk wait ending `pass` with a Sim on the slot; fewer crib-walk `timeout` ends and
+  fewer `Replan .* NoDestinationSpecified, goal 927.4,58.0,1208.0` lines per sim-hour than the off arm.
+

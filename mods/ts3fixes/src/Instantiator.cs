@@ -517,8 +517,10 @@ namespace Ts3Fixes
         [Tunable] public static int kStandWaitPassEvery = 3;  // blocked cycles between two such plans
         [Tunable] public static bool kStandWaitSocial = true;  // standwaitsocial (docs/686 §30): an NPC social half (SocialInteractionA/B) whose stand-and-wait failed kStandWaitSocialPasses people-free passes ends the wait as the timeout does (needs standwaitfix)
         [Tunable] public static bool kStandWaitSocialHh = false;  // standwaitsocialhh: household and selected Sims too
-        [Tunable] public static bool kCribWait = false;  // cribwait (docs/703): an obstacle stand-and-wait whose replan has no destination because a baby / toddler sits in the destination crib (or high chair) replans once with that child ignored
+        [Tunable] public static bool kCribWait = false;  // cribwait (docs/703 §3.1): a Hold walk to a crib another Sim emptied ends its obstacle stand-and-wait; a child held in an object is never pushed
         [Tunable] public static bool kCribWaitHh = false;  // cribwaithh: household and selected Sims too
+        [Tunable] public static bool kSlotWait = false;  // slotwait (docs/703 §8): in the obstacle stand-and-wait, Sims on a slot route's planned end (e.g. a parent on the crib's routing slot) count as at the destination: pushed with the game's rules, no people-free pass into them
+        [Tunable] public static bool kSlotWaitHh = false;  // slotwaithh: household and selected waiters too
         [Tunable] public static int kStandWaitSocialPasses = 2;  // standwaitsocial: failed people-free passes before the wait ends (1-10)
         [Tunable] public static bool kStandWaitNoDest = true;  // ON in the v0.3.4 RC (offline-proven, Rodney 2026-12-10); standwaitnodest (docs/955 §2): an NPC stand-and-wait whose people-free passes found no destination kStandWaitSocialPasses times in a row ends as the timeout ends it
         [Tunable] public static bool kStandWaitNoDestHh = false;  // standwaitnodesthh: household and selected Sims too

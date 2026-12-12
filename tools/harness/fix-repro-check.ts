@@ -422,6 +422,10 @@ export const EXEMPT: Record<string, string> = {
   lockvisithh: 'household variant of lockvisit (docs/984 §6), same counters',
   islandmemo: 'docs/984 §6: RworldLeadsCheck run asks every lot twice (second pass hits, same answers as EA); result-identical memo',
   islandmemoverify: DIAG,
+  cribwait: 'docs/703 §7-§8: crib race only since 12-12 (a Hold walk to a crib another Sim emptied ends; a held child is never pushed); the replan without the held child is retired (failed 4 of 4 in s2801). Natural on Isla Paradiso (Collins CribCheap), a forced one never formed in 4 loads (cribwait1211-1213b); judged by IP soaks: counters 8780-8783 and standwait `cribwait: crib emptied` lines; offline self-check tools/selftest/cribwait',
+  cribwaithh: 'household gate of cribwait (docs/703 §7), same rule, counters and soaks',
+  slotwait: 'docs/703 §8: needs a Sim standing on a slot route\'s end while another Sim\'s walk there is interrupted by an obstacle (the Collins crib: a parent on CribCheap\'s routing slot during the other parent\'s Hold walk); a Sim placed on the slot before the walk gives EA\'s destination-obstructed wait instead, and the cribwait-force set-ups never produced an obstacle replan in 4 loads; judged by IP soaks: counters 9670-9675 and standwait `slotwait:` lines (on: 9672 >= 1, fewer crib-walk waits ending "pass" or "timeout" than the off arm); offline self-check tools/selftest/slotwait (17 cases, 10 hand mutants)',
+  slotwaithh: 'household gate of slotwait (docs/703 §8): the Collins waiters are household, same counters and soaks',
 };
 
 // Every ts3fixes switch (a ShortcutOn("x") call or a SwDefault case in mods/ts3fixes/src) must be in the agent's names list,
