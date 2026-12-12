@@ -25,6 +25,7 @@ const MONO ='Mono offload, parked: no Mono game runs allowed now (memory mono-pa
 const DEADSIM = 'opt-in, Dalexlol leak stress (#40, al342-al358)';
 // Switches with no repro on purpose. Dead ends: "dead end: <evidence>"; diagnostics; parked work.
 export const EXEMPT: Record<string, string> = {
+  slotsealmemo: 'docs/2010 §2: a slot that EA cannot plan to from beside it is a placement found in one world (the Sparkling Sands wedding arch, IP); a forced repro would need a sealed slot built on a test lot, and the off arm then only shows EA\'s failing plan ("check slotsealmemo probe" plans to a freshly placed arch\'s slots and tells whether the arch fails anywhere); judged by counters 9710-9719 and RouteToWeddingArchSlot capped jobs in the held soak weddingarch1212-all-ip built --on kSlotSealMemo; offline self-check tools/selftest/slotsealmemo',
   watchdogfailcap: 'PR #584: third route-failing reset refused, pure rule H4Core.WdFailCapRefuses with h4core selftest rows; no forced repro yet',
   watchdogocean: 'PR #584: idle-watchdog ocean-loop skip, judged by Isla Paradiso job counts of [46] resets (13/12/18 before, 0-2 after, local build); no forced repro yet',
   modsubclass: 'needs a third-party mod subclass (NRaas Woohooer EnterRelaxingEx, Shooless UseToiletEx) that no test set installs; offline self-check tools/selftest/modsubclass (docs/948 §2)',

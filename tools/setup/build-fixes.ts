@@ -1189,6 +1189,7 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kSimPassHousehold value="False" />
     <kSimPassMinutes value="3" />
     <kClipGraceMinutes value="2.5" />
+    <kSlotSealMemo value="False" />
     <kClipPortalNear value="1.5" />
     <kAngleEntry value="False" />
     <kAngleEntryHousehold value="False" />

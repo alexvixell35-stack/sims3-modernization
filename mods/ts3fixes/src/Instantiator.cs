@@ -537,6 +537,7 @@ namespace Ts3Fixes
         [Tunable] public static bool kSimPassHousehold = false;  // simpasshh: simpass for household and selected Sims too, as the walker and as a Sim walked through
         [Tunable] public static float kSimPassMinutes = 3f;  // simpass: sim-minutes the ignore-obstacles timer runs per start (the game's own value after a portal is 5)
         [Tunable] public static float kClipGraceMinutes = 2.5f;  // simpass, petrelax, clipwait (docs/686 §8.8): sim-minutes a Sim or pet stands in the game's wait before it walks through a Sim or pet away from a portal (2.5 = about 2-3 seconds at normal speed)
+        [Tunable] public static bool kSlotSealMemo = false;  // slotsealmemo (docs/2010 §2, SlotSealMemo.cs): an NPC's Route.Plan to object slots that a failed plan from beside them showed sealed fails at once with that answer (every 8th plan verifies); armed only when True at load
         [Tunable] public static float kClipPortalNear = 1.5f;  // simpass, petrelax: metres from a door, gate, stair, ladder or elevator lane within which the walk-through needs no grace (0 = the grace everywhere)
         [Tunable] public static bool kAngleEntry = false;  // angleentry (docs/686 §8): the approach to stairs, and to a ladder climbed from below, is a plan to the lane's start point without facing; the stair walk and the climb set the Sim's facing themselves
         [Tunable] public static bool kAngleEntryHousehold = false;  // angleentryhh: angleentry for household and selected Sims too

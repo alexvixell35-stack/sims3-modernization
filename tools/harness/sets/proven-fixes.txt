@@ -290,3 +290,5 @@
 #   stairadjhh stairobjpasshh stairresethh
 # search stalls (post/searchstalls-1209, log leads 1209b #8 / #10), default off: exact memos built from code, not yet run in game; need an IP A/B (Windows PC rewind or full loads):
 #   carpoolskipmemo markerlotmemo
+# docs/2010 (2026-12-12, fix/weddingarch-1212), default off, built from code, not yet run in game: an NPC's plan to object slots that a failed plan from beside them showed sealed (the Sparkling Sands wedding arch) fails at once with that answer:
+#   slotsealmemo
