@@ -899,3 +899,19 @@ test trusts the shadow's index, which follows `AddActiveNode` and the count of `
   Offline: self-check 129/129 with the parity test (40 scripted runs against a model of `EventTracker`). Repro
   `wishdispatchlive-check` (needs the agent build of this branch for the switch name and the census field). Gate for
   step 4: in-load A/B on/off with the same wishes offered and completed, and the listener count down.
+- 2026-12-12 01:39-02:46: first game run of M1 live, `wish-m1live-1212b` (build `wish-m1-live-1212a`, every other
+  wish switch off) on Baseline-BP-Spring [measured]. The first try (`wish-m1live-1212`) stopped after the check: the
+  check left the clock paused and the next profile window's stuck-clock guard failed; the check now ends at ultra.
+  Check, fresh load: switch off, 3,891 tracker listeners, 2,460 of them wish nodes, probe verdict EA; on, 1,915 tracker
+  listeners, 0 wish nodes, 2,460 indexed (none lost), probe verdict INDEX (Meet $sim: the same nodes in the same
+  order); after 60 s of ultra 2,419 indexed, errors 0; off again, 2,419 back in the tracker, verdict EA. Then four ABBA
+  arms of 10 min of ultra from one rewind snapshot (taken in 13.3 s, restored in 3.8 s; a rewound arm took 10.3 min
+  against 16.5 for the fresh-load arm). Offers in the tally: off 51 and 30, on 31 and 37; draws off 64 and 56, on 55
+  and 67; parents completed off 3,140 and 2,603, on 2,211 and 3,290; unseen completions off 21 and 21, on 24 and 20.
+  Both modes fall inside the spread between arms of one mode. Tracker listeners at the end: off 3,941 and 3,935
+  (2,555 wish nodes in the first), on 1,928 and 1,932 (0 wish nodes; 2,497 and 2,471 indexed behind 501 and 495
+  manager listeners). On arms: 38,597 and 40,890 events dispatched, 491,409 and 484,242 node calls, 2,157 and 3,238
+  Remove results, 103 and 3,947 orphan calls not made, exceptions 0, errors 0 (9258 and 5543), state drops 0.
+  Script exceptions in the native log 20 and 19 off, 21 and 20 on. The gate for step 4 is met. Not yet shown: a save
+  made with the switch on (queue `wish-m1live-1212c`: reload on and off), and the time per event (same queue, with
+  `event_cost`).
