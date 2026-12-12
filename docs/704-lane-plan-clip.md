@@ -214,8 +214,9 @@ fails too ("no plan with the holders ignored", counter 9385) and nothing is walk
 **Soak evidence so far.** These are laneplanclip / laneholderpush log lines across the six combo-1211 i/k soaks:
 combo1211i-all-ip, -npc-bp, -all-bp and combo1211k-all-ip, -npc-sv, -all-sv. All six were PASS.
 
-The lines are capped at 20 per minute and are lower bounds. The counters themselves are not exported by the soak harness.
-The "off: would" lines are not logged in those arms either.
+The lines are capped at 20 per minute and are lower bounds. The counter totals below are exact: every combo job reads
+slots 9380-9399 and 9460-9529 with `reflect_get` at soak end (`combo1211{i,k,l}-jobs.py`, table `GROUPS`), and
+`combo1211-sum.py` prints them per arm. The off arms ("would") were not run in those soaks.
 
 | | laneplanclip |
 |---|---|
@@ -238,6 +239,34 @@ The "off: would" lines are not logged in those arms either.
 
 Errors: no error line for either.
 
-Next for proof: export counters 9380-9392 and 9480-9494 at soak end, so the soak summary carries totals and not capped
-lines.
+Counter totals over the same six soaks (sum of the per-arm reads; per arm in `combo1211-sum.py`):
+
+| laneplanclip slot | total |
+|---|---|
+| 9380 cases | 41 |
+| 9381 clip walks | 1 |
+| 9382 off: would clip | 0 |
+| 9383 kept: lock or privacy | 30 |
+| 9384 kept: exempt (household without hh, not human) | 6 |
+| 9385 kept: no plan with the holders ignored | 1 |
+| 9386 kept: end on a Sim or crib, or a walk to a holder | 3 |
+| 9387 cooling, 9388 walk stopped, 9391 player's orders | 0 |
+| 9389 stepped off | 1 |
+| 9390 household clip walks | 1 |
+| 9392 errors | 0 |
+
+| laneholderpush slot | total |
+|---|---|
+| 9480 asked | 38 |
+| 9481 pushed | 8 |
+| 9482 not taken, 9483 off: would | 0 |
+| 9484 kept: player's order | 2 |
+| 9486 kept: household | 1 |
+| 9488 kept: with the waiter | 9 |
+| 9489 kept: outranked | 8 |
+| 9490 kept: other (not standing) | 3 |
+| 9485 privacy, 9487 at its object, 9491 cooling | 0 |
+| 9492 asked from the no-idle-point report | 22 |
+| 9493 asked from a stand-and-wait | 16 |
+| 9494 errors | 0 |
 

@@ -60,8 +60,9 @@ So a standing or mopping holder never closes the door to a fresh plan (docs/704 
 on the no-idle-point report after an 18, and that report needs another lane state. Proof comes from soak counters
 9480-9494.
 
-Combo-1211 i/k soaks so far (laneholderpush log lines, capped at 20 per minute): 8 pushed; kept: 9 with the waiter, 8
-outranked by an NPC behaviour or a queued action, 3 not standing, 2 a player's order, 1 household; no error line.
+Combo-1211 i/k soaks so far (counters 9480-9494, read at soak end by every combo job; totals in docs/704 §8): 38 asked
+(22 from the no-idle-point report, 16 from a stand-and-wait), 8 pushed, 0 not taken; kept: 9 with the waiter, 8 outranked
+by an NPC behaviour or a queued action, 3 other (not standing), 2 a player's order, 1 household; 0 errors.
 
 ## 2. standwaitfix's lane-holder push is not forced (lead 2)
 
