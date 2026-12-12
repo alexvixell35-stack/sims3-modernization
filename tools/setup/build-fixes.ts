@@ -915,6 +915,12 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kShowStageRelease value="True" />
     <kShowStageReleaseHh value="False" />
     <kFireRescueCount value="False" />
+    <kFirePlaceSim value="False" />
+    <kFirePlaceSimHh value="False" />
+    <kFireRubbleReuse value="False" />
+    <kFireRubbleReuseHh value="False" />
+    <kFireJobGoal value="False" />
+    <kFireJobGoalHh value="False" />
     <kNpcShowAutonomy value="True" />
     <kNpcShowAutonomyHh value="False" />
     <kNpcShowStuck value="True" />

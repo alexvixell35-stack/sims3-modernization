@@ -228561,5 +228561,102 @@
         }
       }
     ]
+  },
+  {
+    "id": "fire-leads",
+    "bug": "Three firefighter-emergency EA bugs (docs/2001 \u00a76-\u00a78): (1) FirefighterEmergencySituation.PlaceSimTaskFunction tests `i > posResults.Length` where >= is meant: with fewer sidewalk spots than Sims on a large-fire lot it reads past the array, the task's exception is swallowed, later bystanders are never moved or listed and Panic is never set; (2) a reset earthquake rubble victim gets a second fireRubblePile (Panic.AddRubbleTrappedPerson) while the first stays; (3) Lot.PlanToLotEx's LotDestination fallback picks goals behind the fire job's locked doors (FailedBecauseDestinationPortalLocked) and every replan picks another (player's firefighter: 81 plans)",
+    "fix": "ts3fixes FireLeads.cs: fireplacesim / firerubblereuse / firejobgoal, each with an hh variant (default off; hooks installed only when a switch of the pair is True at load), docs/2001 \u00a76-\u00a78",
+    "save": "any world with Ambitions and occupied residential lots that are not the active household's",
+    "note": "Built 2026-12-12 from code, NOT RUN. 'run' is the pure rule check. 'probe' (test aids): a LargeFires job with up to 6 NPCs moved onto the lot first (more Sims than FindPlacesOnRoad tends to return spots), 60 ticks later is the situation's Panic set; then 20 plans onto that lot by an NPC off it with the lot's entry points hidden for the probe (EA's LotDestination path); then an Earthquake job on another lot, one NPC rubble victim reset, piles held for it 90 ticks later. Run with the all-off package and with the package that has the three non-hh switches True (hooks at load). Probe verdicts NOT-REPRODUCED = the native picks did not hit the bug this time. Leaves live jobs: throwaway session.",
+    "expect": "off package: run 'fireplacesim (switch off) verdict: BROKEN; firerubblereuse (switch off) verdict: BROKEN; firejobgoal (switch off) verdict: BROKEN'; result 'place verdict: BROKEN', 'goal verdict: BROKEN', 'rubble verdict: BROKEN' (each may be NOT-REPRODUCED). on package: run verdicts FIXED; result verdicts FIXED, errors 0.",
+    "noKeepAlive": true,
+    "steps": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FireLeadsCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "waitS": 2,
+        "note": "pure rule check",
+        "max": 4000
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FireLeadsCheck",
+          "args": [
+            "probe"
+          ]
+        },
+        "waitS": 3,
+        "note": "forced repros (async task)",
+        "max": 4000
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FireLeadsCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "waitS": 40,
+        "note": "probe lines and counters",
+        "max": 4000
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FireLeadsCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "waitS": 20,
+        "note": "again if the first read was still running",
+        "max": 4000
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "fireplacesim": true,
+          "fireplacesimhh": true,
+          "firerubblereuse": true,
+          "firerubblereusehh": true,
+          "firejobgoal": true,
+          "firejobgoalhh": true
+        },
+        "note": "runtime gates on (the hooks exist only in a package with a switch True)",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FireLeadsCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "waitS": 2,
+        "note": "pure rule check, gates on: 'verdict: FIXED' x3",
+        "max": 4000
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "fireplacesim": false,
+          "fireplacesimhh": false,
+          "firerubblereuse": false,
+          "firerubblereusehh": false,
+          "firejobgoal": false,
+          "firejobgoalhh": false
+        }
+      }
+    ]
   }
 ]
