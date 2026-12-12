@@ -113,6 +113,11 @@ order keeps its goal: only the way changes. Nothing is cancelled, pushed or tele
   hit came from `World.GetWorldPosition` (height not read: inferred cause). The aid now orders through Terrain's own entry
   (as the player's click), tries each puddle at the lane end's floor height first, and names the test result, tooltip and
   tile reads of every refusal.
+  Run e (2026-12-12) named it: `test GenericFail (terrain LotTerrain, puddle True)` at both tile points from
+  `World.GetWorldPosition`, although build_layout reported every house tile floored (same native terrain read at its own
+  tile centres). The aid now samples points 0.9-1.4 m beside the lane end and keeps, per side, the first one EA's own
+  `Terrain.MopPuddle.TestMoppingTile` accepts after `AddPuddle`; that point is the click. Why the tile points read terrain
+  is not read (inferred: they are not the tile centres build_layout reads).
 - Repro `laneplanclip-phone` (optional, its own held job): the nudge arm (laneidlenudge's push of an NPC in
   `Phone.CallChat`). It is HOLLOW where no spot within 0.4 m of a lane end passes `Call.CanStayInCurrentLocation`, and a
   HOLLOW there does not block `laneplanclip-force`.
