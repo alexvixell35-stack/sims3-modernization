@@ -25,8 +25,8 @@ const MONO ='Mono offload, parked: no Mono game runs allowed now (memory mono-pa
 const DEADSIM = 'opt-in, Dalexlol leak stress (#40, al342-al358)';
 // Switches with no repro on purpose. Dead ends: "dead end: <evidence>"; diagnostics; parked work.
 export const EXEMPT: Record<string, string> = {
-  unseenskipwalk: 'docs/893 §2: unseen-NPC only, and it needs an unseen destination lot too (a forced repro in view cannot show it); judged by the held Isla Paradiso soak A/B unseenskip1211 (counters 6966-6977, NPC routefail job lines per trip, cut-plan ms); offline self-check tools/selftest/unseenskipwalk (34 hand mutants)',
-  npcclipgrace: 'docs/893 §3: changes only the length of the shared clip grace for NPCs (2.5 -> 1 sim-min); every fix that reads it keeps its own repro; judged by counter 6978 and standwait / lanewait sim-min in the held soak A/B unseenskip1211; offline self-check tools/selftest/unseenskipwalk (GraceFor rows and mutants)',
+  unseenskipwalk: 'docs/2011 §2: unseen-NPC only, and it needs an unseen destination lot too (a forced repro in view cannot show it); judged by the held Isla Paradiso soak A/B unseenskip1211 (counters 9750-9761, NPC routefail job lines per trip, cut-plan ms); offline self-check tools/selftest/unseenskipwalk (34 hand mutants)',
+  npcclipgrace: 'docs/2011 §3: changes only the length of the shared clip grace for NPCs (2.5 -> 1 sim-min); every fix that reads it keeps its own repro; judged by counter 9762 and standwait / lanewait sim-min in the held soak A/B unseenskip1211; offline self-check tools/selftest/unseenskipwalk (GraceFor rows and mutants)',
   watchdogfailcap: 'PR #584: third route-failing reset refused, pure rule H4Core.WdFailCapRefuses with h4core selftest rows; no forced repro yet',
   watchdogocean: 'PR #584: idle-watchdog ocean-loop skip, judged by Isla Paradiso job counts of [46] resets (13/12/18 before, 0-2 after, local build); no forced repro yet',
   modsubclass: 'needs a third-party mod subclass (NRaas Woohooer EnterRelaxingEx, Shooless UseToiletEx) that no test set installs; offline self-check tools/selftest/modsubclass (docs/948 §2)',

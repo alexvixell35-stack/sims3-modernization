@@ -21,10 +21,10 @@ namespace Ts3Fixes
     {
         static float HhGraceMin() { return HhSharedCore.GraceMin(Instantiator.kClipGraceMinutes); }
         static int HhGraceMs() { return HhSharedCore.GraceMs(Instantiator.kClipGraceMinutes); }
-        // npcclipgrace (docs/893 §3, default off): the grace of the Sim that waits. An NPC gets kNpcClipGraceMinutes (1 sim-min,
+        // npcclipgrace (docs/2011 §3, default off): the grace of the Sim that waits. An NPC gets kNpcClipGraceMinutes (1 sim-min,
         // about 1 s); a household, selected or unknown-scope Sim (IsPlayerSim: true on any doubt) and a null Sim get the
-        // shared grace above, whatever the switch says. Counter [6978]: NPC answers with the shorter grace.
-        const int kNcgNpc = 6978;
+        // shared grace above, whatever the switch says. Counter [9762]: NPC answers with the shorter grace.
+        const int kNcgNpc = 9762;
         static float HhGraceMin(Sim who)
         {
             if (who == null || !ShortcutOn("npcclipgrace")) return HhGraceMin();

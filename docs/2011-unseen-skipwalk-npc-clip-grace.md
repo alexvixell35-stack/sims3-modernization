@@ -1,6 +1,6 @@
-# 893: unseen NPC lot trips end after one failed plan (`unseenskipwalk`); NPC clip grace 1 s (`npcclipgrace`)
+# 2011: unseen NPC lot trips end after one failed plan (`unseenskipwalk`); NPC clip grace 1 s (`npcclipgrace`)
 
-2026-12-11, branch `fix/unseenskip-1211`. Both switches default off, NPCs only, **built from code, not yet run in game**.
+2026-12-11, branch `fix/unseenskip-1211`. Both switches default off, NPCs only, **built from code, not yet run in game**. Renumbered for upstream (2026-12-12): docs/893 -> docs/2011, counters 6966-6981 -> 9750-9765 (6960-6999 is the block of open PR #930).
 Two rule changes the player approved on 2026-12-11: an NPC nobody can see may arrive on an unseen lot without the
 walk, also after a single failed plan; and the shared clip grace is about 1 s for NPCs (household stays at 2-3 s).
 Household and selected Sims are in neither.
@@ -76,7 +76,7 @@ No interaction state is written by the fix: no `NumSuccess`, no exit reasons, no
 Run (carpool wait, `VisitSituation.OnSimLeavingLot`, group removal, outfits) has already run when the first plan fails.
 
 Not built: an arrival "out of the world" (`GoToVirtualHome` already fades unseen homeless townies before any plan,
-`virtualhome`, on), and a placement when no spot is found (EA's failed plan stands, counter 6975).
+`virtualhome`, on), and a placement when no spot is found (EA's failed plan stands, counter 9759).
 
 ### Where the result differs from EA, and why that is acceptable
 
@@ -104,7 +104,7 @@ Not built: an arrival "out of the world" (`GoToVirtualHome` already fades unseen
 | 8 | The second plan is answered from a memo of the old start | `PlanBackoff` directly (below `iafailmemo`, `reachcache`, the no-retry window), backoff entry removed |
 | 9 | Mono's 63-frame limit under the plan (issue #92) | the plan from the spot is called from `UswReplan`: the same depth as a normal plan (`PlanHook > UfPlan > PlanBackoff`) |
 | 10 | A reset during our plan | no catch around the plan; `ResetException` rethrown in `UswPlace` |
-| 11 | An exception in the decision | caught, counted (6977), logged, EA's failed plan returned |
+| 11 | An exception in the decision | caught, counted (9761), logged, EA's failed plan returned |
 | 12 | Cost on every failed plan | one static bool when off; when armed: `IsPlayerSim`, a switch read and three type tests before anything else |
 | 13 | A clouded (paged-out) lot as destination | same as the trip shortcuts today; the fork's teleport gate (c8ec798cf) is not on upstream/main. Lead: route `PlaceSim` through it when it lands |
 | 14 | A/B arm cannot turn it off | the switch is read per failed plan; `earlyfix unseenskipwalk:false` on a package built `--on kUnseenSkipWalk` |
@@ -142,22 +142,22 @@ EA's wait; what they do, where (never through objects, portals at once), and the
 Pre-mortem: an NPC walks through a household Sim 1.5 s sooner than before (approved: the grace is the waiter's);
 `IsPlayerSim` true on any doubt keeps unknown Sims at 2.5; switch off = the old value at every site (mutants).
 
-## 4. Counters (6966-6981, `fixes-6966`)
+## 4. Counters (9750-9765, `fixes-9750`)
 
 | Slot | Meaning |
 |---|---|
-| 6966 | failed lot trip plans of NPCs judged (own task, travel interaction) |
-| 6967 | placed on the lot |
-| 6968 / 6969 | plan from the spot succeeded / failed |
-| 6970 | kept: Sim seen (why != 0), not standing, or seen after the spot search |
-| 6971 | kept: lot or spot in view |
-| 6972 | kept: lot kind, Sim on the lot, goal elsewhere |
-| 6973 | kept: followers, pet, toddler, child carried, GoHome pet household |
-| 6974 | kept: loop guard |
-| 6975 / 6976 | no spot / spot refused (room, pool, hidden, a Sim there, off the lot) |
-| 6977 | errors |
-| 6978 | npcclipgrace: NPC answers with the shorter grace |
-| 6979-6981 | spare |
+| 9750 | failed lot trip plans of NPCs judged (own task, travel interaction) |
+| 9751 | placed on the lot |
+| 9752 / 9753 | plan from the spot succeeded / failed |
+| 9754 | kept: Sim seen (why != 0), not standing, or seen after the spot search |
+| 9755 | kept: lot or spot in view |
+| 9756 | kept: lot kind, Sim on the lot, goal elsewhere |
+| 9757 | kept: followers, pet, toddler, child carried, GoHome pet household |
+| 9758 | kept: loop guard |
+| 9759 / 9760 | no spot / spot refused (room, pool, hidden, a Sim there, off the lot) |
+| 9761 | errors |
+| 9762 | npcclipgrace: NPC answers with the shorter grace |
+| 9763-9765 | spare |
 
 Log: `unseenskipwalk: <Sim> npc, <interaction> -> <lot>, plan <result>, placed at x,z from <lot or street>` (200 a
 load). Agent `patches` reports `unseenskipwalk_*` and `npcclipgrace_npc`; check `Ts3Fixes.Fixes.UnseenSkipWalkCheck`.
@@ -171,7 +171,7 @@ load). Agent `patches` reports `unseenskipwalk_*` and `npcclipgrace_npc`; check 
   earlyfix: `unseenskip1211off` / `unseenskip1211on`. Compare: NPC `routefail job:` lines for the five trips (total,
   per Sim-trip, unseen share), ms of cut plans (`cut (` jobs and `ufplan` lines with `cut`), sim-cpu hitches
   (hitch_watch top 40, >= 300 ms with a Route_Plan stack), stuck townies (sim_health, `npcstallend`, `standwait` /
-  `lanewait` end timeout, watchdog resets), counters 6966-6978 (on: 6967 >= 1, 6977 = 0; off: all 0 but 6966).
+  `lanewait` end timeout, watchdog resets), counters 9750-9762 (on: 9751 >= 1, 9761 = 0; off: all 0 but 9750).
   No forced repro: both fixes need a Sim and a lot out of view (fix-repro-check EXEMPT).
 
 ## 6. Proof status

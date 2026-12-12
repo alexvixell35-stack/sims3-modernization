@@ -1,4 +1,4 @@
-// Offline self-check of unseenskipwalk and npcclipgrace (docs/893): the game-independent rules
+// Offline self-check of unseenskipwalk and npcclipgrace (docs/2011): the game-independent rules
 // (mods/ts3fixes/src/UnseenSkipWalkCore.cs, HhSharedCore.GraceFor), the wiring by source text, and hand mutants of both.
 // Windows (.NET Framework csc), or TS3_CSC on Linux.
 //   node tools/selftest/unseenskipwalk/run.ts

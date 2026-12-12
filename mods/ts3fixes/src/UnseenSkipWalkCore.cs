@@ -1,6 +1,6 @@
 namespace Ts3Fixes
 {
-    // Game-independent rules of UnseenSkipWalk.cs (unseenskipwalk, docs/893 §2), checked offline by
+    // Game-independent rules of UnseenSkipWalk.cs (unseenskipwalk, docs/2011 §2), checked offline by
     // tools/selftest/unseenskipwalk.
     //
     // An NPC nobody can see, whose route plan to an unseen lot failed once inside a lot-travel interaction (GoHome,
@@ -88,7 +88,7 @@ namespace Ts3Fixes
             return kSpotOk;
         }
 
-        // counter offsets from the fix's first slot (docs/registry.md 6966-6977)
+        // counter offsets from the fix's first slot (docs/registry.md 9750-9761)
         public const int kCCases = 0, kCPlaced = 1, kCReplanOk = 2, kCReplanFail = 3, kCSeen = 4, kCDestSeen = 5, kCLot = 6, kCGroup = 7,
             kCLoop = 8, kCNoSpot = 9, kCSpotBad = 10, kCErrors = 11;
 

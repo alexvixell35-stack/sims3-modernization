@@ -53,7 +53,7 @@ namespace Ts3Fixes
                 r = LfsAfterPlan(0, Vector3.Invalid, r);  // ladderfootshoo (LadderFoot.cs, docs/183 §9), off by default
                 r = SnrAfterPlan(this, 0, r);  // stairadj (StairNear.cs, docs/876), off by default
                 r = BuAfterPlan(this, 0, r);  // blockeduse's way out (BlockedUse.cs, docs/686 §10), off by default
-                // unseenskipwalk (UnseenSkipWalk.cs, docs/893 §2), armed only when its tuning was on at load: an unseen NPC's failed lot trip plan
+                // unseenskipwalk (UnseenSkipWalk.cs, docs/2011 §2), armed only when its tuning was on at load: an unseen NPC's failed lot trip plan
                 if (sUswInstalled && r.mType != RoutePlanResultType.Succeeded && UswPlace(r)) r = UswReplan();
                 return r;
             }

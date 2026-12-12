@@ -12,14 +12,14 @@ using Sims3.SimIFace;
 
 namespace Ts3Fixes
 {
-    // unseenskipwalk (docs/893 §2, default off, NPCs only; rules in UnseenSkipWalkCore.cs).
+    // unseenskipwalk (docs/2011 §2, default off, NPCs only; rules in UnseenSkipWalkCore.cs).
     //
     // The trip shortcuts (gohome, visit, visitlot, gotolot, gotocommunity) place an unseen townie on its destination lot
     // before EA's Run plans anything, but only when their own gates pass (far enough away, no loop guard, a spot at the first
     // try, their switch on). A trip they leave to EA is planned in full, and for an NPC that cannot reach the lot (a stranded
     // start, a door lane, a lot with no way in) EA's Run plans again and again: GoHome up to 5 plans a run, the visits 2-3, and
     // the Sim's autonomy picks the trip again. The logs of 1,303 runs hold ~108,000 such NPC failures, ~80,000 for Sims
-    // nobody could see (docs/893 §1).
+    // nobody could see (docs/2011 §1).
     //
     // With the switch on, the first failed Route.Plan of such a trip ends the search: the Sim is placed on outdoor ground of
     // the lot (SafeSpot: EA's FindGoodLocation near the lot's entry point, then EA's own "can walk off this spot" check) and
@@ -35,10 +35,10 @@ namespace Ts3Fixes
     //
     // The check runs at the end of RouteBackoffHook.PlanHook (no swap of its own) and only when the tuning was on at load
     // (ApplyUnseenSkipWalk, from ApplyTuned); the switch is read again per failed plan, so an A/B arm can turn it off.
-    // Counters 6966-6977 (UnseenSkipWalkCore.kC*). Check: UnseenSkipWalkCheck.
+    // Counters 9750-9761 (UnseenSkipWalkCore.kC*). Check: UnseenSkipWalkCheck.
     public static partial class Fixes
     {
-        const int kUswSlot = 6966, kUswLogMax = 200, kUswMaxSims = 512;
+        const int kUswSlot = 9750, kUswLogMax = 200, kUswMaxSims = 512;
         const float kUswSimClearM = 0.75f;
 
         static bool sUswInstalled;

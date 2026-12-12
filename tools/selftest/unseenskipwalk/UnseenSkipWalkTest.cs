@@ -1,8 +1,8 @@
 using System;
 using Ts3Fixes;
 
-// Offline checks of UnseenSkipWalkCore (unseenskipwalk, docs/893 §2) and of the NPC grace in HhSharedCore
-// (npcclipgrace, docs/893 §3).
+// Offline checks of UnseenSkipWalkCore (unseenskipwalk, docs/2011 §2) and of the NPC grace in HhSharedCore
+// (npcclipgrace, docs/2011 §3).
 static class UnseenSkipWalkTest
 {
     static int sFail, sRun;
