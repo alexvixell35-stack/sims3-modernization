@@ -23,7 +23,7 @@ namespace Ts3Fixes
     // drain. No new swap: the seam rides on EventCost's ProcessEvent hook (WutBegin / WutEnd).
     // Nothing is saved. A new EventTracker (another world) drops the waiting list. Switch off: the next event gives the
     // waiting managers back to EA's list and EA's tail drains them.
-    // Counters 9260-9279 (kWutBase + n, names in sWutNames). Check: WishUpdateTaskCheck.
+    // Counters 9260-9281 (kWutBase + n, names in sWutNames). Check: WishUpdateTaskCheck.
     // shortcut: a save made while the task is inside a yielding Update does not hold that stack (EA's drain is saved with
     // the Sim's task); upgrade if a run shows a wish half completed after such a load.
     public static partial class Fixes
@@ -35,7 +35,8 @@ namespace Ts3Fixes
             "re-requests kept in a task drain (wishupdatelost)", "max list length at a task drain", "Update exceptions in the task",
             "waiting managers handed to a running drain", "waiting managers given back to EA (switch off)", "masks void (switch off)",
             "flag restores (new world)", "events passed through (a drain was running)", "max waiting list length", "probes",
-            "tasks lost, started again", "task drains lost (task destroyed in an Update)", "errors", "state drops (new EventTracker)" };
+            "tasks lost, started again", "task drains lost (task destroyed in an Update)", "errors", "state drops (new EventTracker)",
+            "listener calls a waiting re-arm missed (upper bound)", "re-arming wishes at task drains" };
 
         static readonly WishUpdateTaskCore.State sWut = new WishUpdateTaskCore.State();
         static readonly Sims3.Gameplay.Function sWutTaskF = WutTask;
@@ -46,6 +47,11 @@ namespace Ts3Fixes
         static int sWutProbeInline = -1, sWutProbeByTask;
         static long sWutProbeSent, sWutProbeRan;
         static bool sWutProbeOn;
+        // Re-arm gap (log only, 9280-9281). EA's Update resets a completed repeatable wish with no repeat wait
+        // (TimeBetweenRepeats <= 0) with a new listener inside the event's tail, so the next event can complete it again;
+        // here that waits for the task. (event id, key) of each such waiting wish; 9280 counts the events in the gap.
+        // shortcut: IsNotSpecialCaseNode and DoesEventApply are not asked, so 9280 is an upper bound; upgrade if it decides M5.
+        static readonly List<KeyValuePair<ulong, ulong>> sWutGap = new List<KeyValuePair<ulong, ulong>>();
 
         static bool WutFlag() { return sW86Draining != null && (bool)sW86Draining.GetValue(null); }
         static void WutSetFlag(bool was, bool now) { if (was != now) sW86Draining.SetValue(null, now); }
@@ -65,6 +71,7 @@ namespace Ts3Fixes
             EventTracker et = EventTracker.Instance;
             if (ReferenceEquals(et, sWutTracker)) return;
             sWutTracker = et;
+            sWutGap.Clear();
             bool was = WutFlag(), flag = was;
             if (!WishUpdateTaskCore.Reset(sWut, ref flag)) return;
             int[] c = PatchCounters();
@@ -73,7 +80,7 @@ namespace Ts3Fixes
         }
 
         // EventCost's ProcessEvent hook, before EA's body. -1 = nothing to do at the end.
-        static int WutBegin()
+        static int WutBegin(Event e)
         {
             bool on = SwOn(kSwWut);
             if (!on && sWut.Mask == 0 && sWut.Pending.Count == 0 && !sWut.Draining) return -1;  // off: one switch read per event
@@ -81,6 +88,7 @@ namespace Ts3Fixes
             {
                 if (sW86Draining == null) return -1;
                 WutWorld();
+                if (on && sWutGap.Count > 0) PatchCounters()[kWutBase + 20] += WishUpdateTaskCore.GapHits(sWutGap, (ulong)e.Id, e.Key);
                 bool was = WutFlag(), flag = was;
                 if (sWut.Draining && Simulator.GetTask(sWutTaskId) == null && WishUpdateTaskCore.DrainLost(sWut, ref flag)) PatchCounters()[kWutBase + 17]++;
                 int voided, back;
@@ -105,6 +113,7 @@ namespace Ts3Fixes
                 int moved, merged;
                 bool start = WishUpdateTaskCore.End(sWut, token, ref flag, DreamsAndPromisesManager.sNeedToUpdateList, out moved, out merged);
                 WutSetFlag(was, flag);
+                if (moved + merged > 0) WutGapScan();
                 if (moved == 0 && merged == 0 && !start && !sWut.TaskPending) return;
                 int[] c = PatchCounters();
                 if (moved + merged > 0) c[kWutBase]++;
@@ -116,6 +125,25 @@ namespace Ts3Fixes
                 if (start) { sWutTaskId = Simulator.AddObject(new LoopTask(sWutTaskF)); c[kWutBase + 3]++; }
             }
             catch (Exception) { PatchCounters()[kWutBase + 18]++; }
+        }
+
+        static void WutGapScan()
+        {
+            sWutGap.Clear();
+            if (sWeCompleted == null || sW86FListener == null) return;
+            foreach (object m in sWut.Pending)
+            {
+                System.Collections.IList done = sWeCompleted.GetValue(m) as System.Collections.IList;
+                if (done == null) continue;
+                foreach (object o in done)
+                {
+                    ActiveDreamNode n = o as ActiveDreamNode;
+                    if (n == null || !n.IsRepeatable || n.NodeInstance == null || n.NodeInstance.TimeBetweenRepeats > 0f
+                        || (n.DebugCompleteFlags & ActiveDreamNode.DebugCompleteReasons.kStartNode) != 0) continue;
+                    EventListener el = sW86FListener.GetValue(n) as EventListener;
+                    if (el != null) sWutGap.Add(new KeyValuePair<ulong, ulong>((ulong)el.EventId, el.Key));
+                }
+            }
         }
 
         static void WutStep(object m)
@@ -138,6 +166,7 @@ namespace Ts3Fixes
                 bool run = WishUpdateTaskCore.DrainBegin(sWut, ref flag, list, out token, out handed);
                 WutSetFlag(was, flag);
                 c[kWutBase + 9] += handed;
+                c[kWutBase + 21] += sWutGap.Count; sWutGap.Clear();
                 if (!run) return;
                 if (list.Count > c[kWutBase + 7]) c[kWutBase + 7] = list.Count;
                 int updated = 0, kept = c.Length > 3534 ? c[3534] : 0;

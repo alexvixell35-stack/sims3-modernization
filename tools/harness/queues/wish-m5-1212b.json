@@ -1,0 +1,140 @@
+{
+ "note": "wish-m5-1212b: docs/924 M5 (wishupdatetaskhh) parity rerun: six rewind arms (3 off, 3 on) with event_cost, build wish-m5-offstack-1212b with the log-only re-arm gap counters 9280-9281. Bin copy BinRewindSlots.",
+ "rewind": "auto",
+ "stopQueueOnFail": false,
+ "agentPackage": "game-copy/rewind-clouded-1207/ts3agent.package",
+ "jobs": [
+  {
+   "asi": "game-copy/rewind-clouded-1207/ts3native.asi",
+   "iniBase": "game-copy/rewind-clouded-1207/ts3native.ini",
+   "fixesPackage": "game-copy/wish-m5-offstack-1212b/ts3fixes.package",
+   "pinReason": "ts3fixes feat/wish-m5-offstack-1212 (M5 wishupdatetaskhh on the M1 live branch) wish-m5-offstack-1212b (sha 62c8fe6a9366, re-arm gap counters 9280-9281), every wish switch off by default",
+   "releaseDefaults": true,
+   "noiseCheck": false,
+   "gameArgs": [
+    "-disablestoryprogression"
+   ],
+   "ini": {
+    "Startup.DxDiagCache": 1
+   },
+   "id": "bp-m5b-off-1",
+   "save": "Baseline-BP-Spring",
+   "note": "[est 19 min] M5 OFF with event_cost timing, the rest EA; fresh load, snapshot after it; arm 1/6",
+   "scriptErrorsMax": 10,
+   "timeoutMin": 30,
+   "run": {
+    "repro": "wishm5cost-off"
+   }
+  },
+  {
+   "asi": "game-copy/rewind-clouded-1207/ts3native.asi",
+   "iniBase": "game-copy/rewind-clouded-1207/ts3native.ini",
+   "fixesPackage": "game-copy/wish-m5-offstack-1212b/ts3fixes.package",
+   "pinReason": "ts3fixes feat/wish-m5-offstack-1212 (M5 wishupdatetaskhh on the M1 live branch) wish-m5-offstack-1212b (sha 62c8fe6a9366, re-arm gap counters 9280-9281), every wish switch off by default",
+   "releaseDefaults": true,
+   "noiseCheck": false,
+   "gameArgs": [
+    "-disablestoryprogression"
+   ],
+   "ini": {
+    "Startup.DxDiagCache": 1
+   },
+   "id": "bp-m5b-on-2",
+   "save": "Baseline-BP-Spring",
+   "note": "[est 16 min] M5 ON with event_cost timing, the rest EA; rewound to the load snapshot; arm 2/6",
+   "scriptErrorsMax": 10,
+   "timeoutMin": 30,
+   "run": {
+    "repro": "wishm5cost-on"
+   }
+  },
+  {
+   "asi": "game-copy/rewind-clouded-1207/ts3native.asi",
+   "iniBase": "game-copy/rewind-clouded-1207/ts3native.ini",
+   "fixesPackage": "game-copy/wish-m5-offstack-1212b/ts3fixes.package",
+   "pinReason": "ts3fixes feat/wish-m5-offstack-1212 (M5 wishupdatetaskhh on the M1 live branch) wish-m5-offstack-1212b (sha 62c8fe6a9366, re-arm gap counters 9280-9281), every wish switch off by default",
+   "releaseDefaults": true,
+   "noiseCheck": false,
+   "gameArgs": [
+    "-disablestoryprogression"
+   ],
+   "ini": {
+    "Startup.DxDiagCache": 1
+   },
+   "id": "bp-m5b-on-3",
+   "save": "Baseline-BP-Spring",
+   "note": "[est 16 min] M5 ON with event_cost timing, the rest EA; rewound to the load snapshot; arm 3/6",
+   "scriptErrorsMax": 10,
+   "timeoutMin": 30,
+   "run": {
+    "repro": "wishm5cost-on"
+   }
+  },
+  {
+   "asi": "game-copy/rewind-clouded-1207/ts3native.asi",
+   "iniBase": "game-copy/rewind-clouded-1207/ts3native.ini",
+   "fixesPackage": "game-copy/wish-m5-offstack-1212b/ts3fixes.package",
+   "pinReason": "ts3fixes feat/wish-m5-offstack-1212 (M5 wishupdatetaskhh on the M1 live branch) wish-m5-offstack-1212b (sha 62c8fe6a9366, re-arm gap counters 9280-9281), every wish switch off by default",
+   "releaseDefaults": true,
+   "noiseCheck": false,
+   "gameArgs": [
+    "-disablestoryprogression"
+   ],
+   "ini": {
+    "Startup.DxDiagCache": 1
+   },
+   "id": "bp-m5b-off-4",
+   "save": "Baseline-BP-Spring",
+   "note": "[est 16 min] M5 OFF with event_cost timing, the rest EA; rewound to the load snapshot; arm 4/6",
+   "scriptErrorsMax": 10,
+   "timeoutMin": 30,
+   "run": {
+    "repro": "wishm5cost-off"
+   }
+  },
+  {
+   "asi": "game-copy/rewind-clouded-1207/ts3native.asi",
+   "iniBase": "game-copy/rewind-clouded-1207/ts3native.ini",
+   "fixesPackage": "game-copy/wish-m5-offstack-1212b/ts3fixes.package",
+   "pinReason": "ts3fixes feat/wish-m5-offstack-1212 (M5 wishupdatetaskhh on the M1 live branch) wish-m5-offstack-1212b (sha 62c8fe6a9366, re-arm gap counters 9280-9281), every wish switch off by default",
+   "releaseDefaults": true,
+   "noiseCheck": false,
+   "gameArgs": [
+    "-disablestoryprogression"
+   ],
+   "ini": {
+    "Startup.DxDiagCache": 1
+   },
+   "id": "bp-m5b-off-5",
+   "save": "Baseline-BP-Spring",
+   "note": "[est 16 min] M5 OFF with event_cost timing, the rest EA; rewound to the load snapshot; arm 5/6",
+   "scriptErrorsMax": 10,
+   "timeoutMin": 30,
+   "run": {
+    "repro": "wishm5cost-off"
+   }
+  },
+  {
+   "asi": "game-copy/rewind-clouded-1207/ts3native.asi",
+   "iniBase": "game-copy/rewind-clouded-1207/ts3native.ini",
+   "fixesPackage": "game-copy/wish-m5-offstack-1212b/ts3fixes.package",
+   "pinReason": "ts3fixes feat/wish-m5-offstack-1212 (M5 wishupdatetaskhh on the M1 live branch) wish-m5-offstack-1212b (sha 62c8fe6a9366, re-arm gap counters 9280-9281), every wish switch off by default",
+   "releaseDefaults": true,
+   "noiseCheck": false,
+   "gameArgs": [
+    "-disablestoryprogression"
+   ],
+   "ini": {
+    "Startup.DxDiagCache": 1
+   },
+   "id": "bp-m5b-on-6",
+   "save": "Baseline-BP-Spring",
+   "note": "[est 16 min] M5 ON with event_cost timing, the rest EA; rewound to the load snapshot; arm 6/6",
+   "scriptErrorsMax": 10,
+   "timeoutMin": 30,
+   "run": {
+    "repro": "wishm5cost-on"
+   }
+  }
+ ]
+}

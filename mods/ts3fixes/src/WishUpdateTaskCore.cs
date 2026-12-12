@@ -152,6 +152,15 @@ namespace Ts3Fixes
             return any;
         }
 
+        // The re-arm gap (counter 9280, log only): listener calls EA would make to the waiting wishes' new listeners. gap
+        // holds (event id, listener key) of each waiting re-arm; a key-0 listener hears every key, as in ProcessEvent.
+        internal static int GapHits(List<KeyValuePair<ulong, ulong>> gap, ulong id, ulong key)
+        {
+            int n = 0;
+            foreach (KeyValuePair<ulong, ulong> g in gap) if (g.Key == id && (g.Value == 0 || g.Value == key)) n++;
+            return n;
+        }
+
         // The probe's verdict (WishUpdateTaskCheck). inline: Updates of the test manager inside the probe's event; byTask:
         // Updates of it by the task; waiting: it is in Pending.
         internal static string ProbeVerdict(bool ran, bool on, int inline, int byTask, bool waiting)

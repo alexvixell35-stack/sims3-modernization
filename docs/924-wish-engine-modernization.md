@@ -733,7 +733,7 @@ script DLLs]:
 - Third-party code that reads the flag would see it set during listeners [not checked: no mod DLL was read].
 - `WishUpdateLostCheck` needs this switch off (it expects the update inside its own event).
 
-Counters 9260-9279:
+Counters 9260-9281:
 
 | Slot | Counts |
 |---|---|
@@ -751,6 +751,8 @@ Counters 9260-9279:
 | 9276, 9277 | tasks destroyed before they ran, started again; task drains lost (task destroyed inside `Update`) |
 | 9278 | errors |
 | 9279 | state drops (new `EventTracker` with something held) |
+| 9280 | log only: listener calls a waiting re-arm missed, an upper bound (events in the gap whose id and key match a completed repeatable wish with no repeat wait; EA's `Update` re-arms it inside the event's tail; `DoesEventApply` and `IsNotSpecialCaseNode` not asked) |
+| 9281 | log only: re-arming wishes waiting at task drains (sum) |
 
 `Ts3Fixes.Fixes.WishUpdateTaskCheck` (reflect_call): `state` prints the switch, masks, waiting managers, the task, EA's
 flag and list length, and the counters. `probe` lets a test manager of its own (no listeners, no nodes) ask for an
@@ -1011,3 +1013,19 @@ the task, with the simulator ticks in between); `verdict: DIFF` or `verdict: NO 
   package sha fd48b4b2f2b0), NOT RUN. No new swap (EventCost's `ProcessEvent` hook). Offline: self-check 162/162 with a
   model of EA's drain (40 scripted parity runs, nested events, a throwing `Update`, switch off while pending). Repro
   `wishupdatetask-check`. Gate for §4 step 8: A/B on timing and errors.
+- 2026-12-12 03:53-05:23: first game run of M5, `wish-m5-1212` (build `wish-m5-offstack-1212a`, every other wish switch
+  off, rewind arms of 10 min at ultra from one load) [measured]. Check: off EA; on PENDING, then TASK (one update by the
+  task, none inside the event); off again EA. Save and reload with the switch on: nothing was waiting at the save, so the
+  case of a save inside the tick gap was not reached; after the reload PENDING, then TASK; errors 0, state drops 0.
+  Arms off-1, on-2 and off-4 (on-3 was stopped at 16 min by a career-event dialog that the autopilot has no safe button
+  for, so it has no end counters): time per event off 16.5 and 14.4 us, on 12.6 us. Longest single event, off / on:
+  `kSimHeartbeat` 4184 and 7968 / 224 us; `kUsedObect` 5696 and 2784 / 238 us; `kSawSim` 2688 and 3168 / 192 us.
+  `kSawEmptyOrDirtyDishes` per call: 398.6 and 293.1 / 20.9 us. In the on arm: 1841 events left 1964 managers for 1688
+  tasks, 1974 updates by the task, longest list 3, 29 requests merged, tasks lost 0, errors 0. The `Update` work moved
+  to the task, which `event_cost` does not time: this shows smaller events, not less total work.
+  Wish parity is open: offers off 38 and 33, on 34; draws 58 and 57, on 52; parents completed 3305 and 2240, on 1660.
+  [inferred] cause: EA's `Update` resets a completed repeatable wish that has no repeat wait (`TimeBetweenRepeats <= 0`)
+  with a new listener inside the event's own tail, so the next event can complete it again. With M5 the reset waits for
+  the task, and the events in between are not heard. The offline parity model runs a tick after every event, so it
+  could not show this. Build `wish-m5-offstack-1212b` (sha 62c8fe6a9366, selftest 163/163) adds log-only counters
+  9280-9281 for it; queue `wish-m5-1212b` (3 arms on, 3 off) measures it.

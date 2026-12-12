@@ -274,5 +274,10 @@ static class WishUpdateTaskTest
             && WishUpdateTaskCore.ProbeVerdict(true, true, 0, 1, false) == "TASK" && WishUpdateTaskCore.ProbeVerdict(true, true, 1, 0, false) == "DIFF"
             && WishUpdateTaskCore.ProbeVerdict(true, false, 0, 0, true) == "DIFF" && WishUpdateTaskCore.ProbeVerdict(false, true, 0, 0, false) == "NO CASE"
             && WishUpdateTaskCore.ProbeVerdict(true, true, 0, 2, false) == "DIFF", "m5 probe verdicts");
+
+        List<KeyValuePair<ulong, ulong>> gap = new List<KeyValuePair<ulong, ulong>>();
+        gap.Add(new KeyValuePair<ulong, ulong>(5, 0)); gap.Add(new KeyValuePair<ulong, ulong>(5, 9)); gap.Add(new KeyValuePair<ulong, ulong>(6, 9));
+        check(WishUpdateTaskCore.GapHits(gap, 5, 9) == 2 && WishUpdateTaskCore.GapHits(gap, 5, 7) == 1 && WishUpdateTaskCore.GapHits(gap, 6, 7) == 0
+            && WishUpdateTaskCore.GapHits(gap, 7, 9) == 0, "m5 re-arm gap: event id and key match, a key-0 listener hears every key");
     }
 }
