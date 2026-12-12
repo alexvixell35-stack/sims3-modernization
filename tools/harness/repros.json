@@ -193272,7 +193272,7 @@
           "wishupdatetaskhh": true
         },
         "waitS": 1,
-        "note": "M1 live and M5 off, the rest EA"
+        "note": "M1 live and M5 on, the rest EA"
       },
       {
         "cmd": "reflect_call",
