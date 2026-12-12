@@ -1419,7 +1419,34 @@
           "tries": 200
         },
         "timeoutS": 30,
-        "note": "v8 2026-11-25 (TEST-ONLY STRESS setup): a room he cannot walk out of. strand_box puts 8 EA counters on the tiles around an open tile of East Tradewinds Shipping Co., checks the game now judges the centre unroutable (Sim.IsPointInLotSafelyRoutable false) while it stays a standing spot, and stands him there. v7 (m1124d-repro-fixes-rerun1-1125) held the open-ground unroutable spot at setup but he was 13.6 m off it 30 s later with no verdict line for him at all; rc1119 2117 had an autonomous Move Away (target Terrain) queued at the strand: EA pushed him off before the 60 sim-minute idle rule. strand_box_end (cleanup) removes the counters. Then poll sim_strand {hold: true} every 1 s until he held the spot 2 polls in a row (re-strands him otherwise, 60 s cap).",
+        "note": "v8 2026-11-25 (TEST-ONLY STRESS setup): a room he cannot walk out of. strand_box puts 8 EA counters on the tiles around an open tile of East Tradewinds Shipping Co., checks the game now judges the centre unroutable (Sim.IsPointInLotSafelyRoutable false) while it stays a standing spot, and stands him there. v7 (m1124d-repro-fixes-rerun1-1125) held the open-ground unroutable spot at setup but he was 13.6 m off it 30 s later with no verdict line for him at all; rc1119 2117 had an autonomous Move Away (target Terrain) queued at the strand: EA pushed him off before the 60 sim-minute idle rule. strand_box_end (cleanup) removes the counters. Then poll sim_strand {hold: true} every 1 s until he held the spot 2 polls in a row (re-strands him otherwise, 60 s cap). 2026-12-12: strand_box judges a ring on later polls (a ring is not sealed in the call that places it), so this step polls strand_box {poll: true} until sealed, and the hold check is the next step.",
+        "until": {
+          "cmd": "strand_box",
+          "args": {
+            "sim": "Wogan Hemlock",
+            "lot": "East Tradewinds Shipping Co.",
+            "tries": 200,
+            "poll": true
+          },
+          "all": [
+            {
+              "path": "sealed",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 300,
+          "hollow": "no sealed strand box on East Tradewinds Shipping Co. (strand_box poll answer names the refusals and live_first)"
+        }
+      },
+      {
+        "cmd": "sim_strand",
+        "args": {
+          "sim": "Wogan Hemlock",
+          "hold": true
+        },
+        "timeoutS": 30,
+        "note": "the hold check that was the until of the strand_box step: strand_box now answers pending while a new ring is judged, and records the strand spot only once sealed",
         "until": {
           "cmd": "sim_strand",
           "args": {

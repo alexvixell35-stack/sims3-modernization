@@ -116,6 +116,7 @@ namespace Ts3Agent
             int count = (int)a.Long("count", 4);
             bool school = a.Bool("school", false), townies = a.Bool("townies", true), noPets = a.Bool("noPets", false), settled = a.Bool("settled", false);
             Household active = Household.ActiveHousehold;
+            Lot homeLot = a.Has("lot") ? FindLotByName(a.Str("lot")) : null;  // residents of this lot only (sd.Household.LotHome)
             Util.ResetPicks(true);  // every pick_sims starts a fresh list, pinned on first use (Util.PickPin)
             List<object> names = new List<object>();
             Util.PickFilter = delegate (SimDescription sd)
@@ -126,6 +127,7 @@ namespace Ts3Agent
                 if (school && (sd.CareerManager == null || sd.CareerManager.School == null)) return false;
                 if (noPets && sd.Household != null && sd.Household.Pets.Count > 0) return false;
                 if (settled && !Settled(sd)) return false;
+                if (homeLot != null && (sd.Household == null || sd.Household.LotHome != homeLot)) return false;
                 return true;
             };
             foreach (SimDescription sd in SimDescription.GetSimDescriptionsInWorld())
@@ -137,6 +139,7 @@ namespace Ts3Agent
                 if (school && (sd.CareerManager == null || sd.CareerManager.School == null)) continue;
                 if (noPets && sd.Household != null && sd.Household.Pets.Count > 0) continue;
                 if (settled && !Settled(sd)) continue;
+                if (homeLot != null && (sd.Household == null || sd.Household.LotHome != homeLot)) continue;
                 Util.Picked.Add(sd.SimDescriptionId);
                 names.Add(sd.FullName);
             }
@@ -146,6 +149,7 @@ namespace Ts3Agent
             r["count"] = names.Count;
             r["short"] = names.Count < count;
             r["settled"] = settled;
+            if (homeLot != null) r["lot"] = homeLot.Name;
             return r;
         }
 
