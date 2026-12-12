@@ -108,6 +108,11 @@ order keeps its goal: only the way changes. Nothing is cancelled, pushed or tele
   `RadialRangeDestination` of min 1 m and no max, then `DoTimedLoop(PuddleManager.TimeToMopPuddle = 5 sim-min)` per tile, so
   a mopper already 1 m or more from each puddle mops them in place. Gate: Ana in MopPuddle within 0.5 m of the lane end 3 s
   later; the off arm must show the 18. Ben's Go Here goes past the door, not to the puddle or the mopper (§7 `ToHolder`).
+  Run d (2026-12-11) was VOID: "MopPuddle refused by the queue". `InteractionQueue.Add` refuses only when the entry's
+  `Test()` fails; MopPuddle's test wants `World.GetTerrainType(hit) == LotFloor` and a puddle on the hit's own tile, and the
+  hit came from `World.GetWorldPosition` (height not read: inferred cause). The aid now orders through Terrain's own entry
+  (as the player's click), tries each puddle at the lane end's floor height first, and names the test result, tooltip and
+  tile reads of every refusal.
 - Repro `laneplanclip-phone` (optional, its own held job): the nudge arm (laneidlenudge's push of an NPC in
   `Phone.CallChat`). It is HOLLOW where no spot within 0.4 m of a lane end passes `Call.CanStayInCurrentLocation`, and a
   HOLLOW there does not block `laneplanclip-force`.
