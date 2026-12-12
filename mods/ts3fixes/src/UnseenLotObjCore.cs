@@ -40,7 +40,7 @@ namespace Ts3Fixes
             public bool GoalNear;     // the plan's goal lies within kGoalNearM of the object
             public bool FarEnough;    // the Sim stands at least kMinMoveM from the goal
             public bool Loop;         // this fix placed the Sim a moment ago
-            public bool Memo;         // a spot search next to this object found nothing a moment ago
+            public bool Memo;         // a spot search next to this object found nothing, or a replan from next to it failed, a moment ago
         }
 
         public static int Decide(Case k)
@@ -101,6 +101,24 @@ namespace Ts3Fixes
         public static bool Recent(bool have, long last, long now, long window)
         {
             return have && now >= last && now - last < window;
+        }
+
+        // A replan from the placed spot that does not succeed says the goal cannot be reached from next to the object (IP
+        // all-m 1211: seven NPC weddings at one arch whose slots EA itself cannot plan to, 15 of 18 replans failed, each cut
+        // again at the unseen cap with the routing lock held ~240 ms). The object is memoised as after an empty spot search;
+        // failures in a row count up, a replan that succeeds clears them, and from kFailLong failures in a row the memo
+        // holds the long window (a goal that stays blocked across days, as a wedding arch's slots).
+        public const int kFailLong = 2, kFailMax = 100;
+
+        public static int Fails(int fails, bool replanOk)
+        {
+            if (replanOk) return 0;
+            return fails < 0 ? 1 : fails >= kFailMax ? kFailMax : fails + 1;
+        }
+
+        public static bool MemoLong(int fails)
+        {
+            return fails >= kFailLong;
         }
 
         // counters (slot = kSlot + n)

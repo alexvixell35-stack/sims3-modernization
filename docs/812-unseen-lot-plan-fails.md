@@ -97,6 +97,25 @@ mutants); harness check `UnseenLotObjCheck`. Repro: EXEMPT (`fix-repro-check.ts`
 unseen lot whose plan our deadline cuts; a forced repro in view cannot show it, and forcing a cut changes the case. Judged
 by counters 9640-9650 in the held soak `lotfail1212-npc-<world>` (§5).
 
+### 2.1 Failed replans cost routing-lock time (combo-1211m all-ip, 2026-12-12; memo built, NOT RUN)
+
+The first soak with the fix on (combo1211m-all-ip, Isla Paradiso, one 42 min load) had 21 `lock918` frames >= 250 ms against 9
+(base), 3 (all-i) and 14 (all-k). Every one of them waits behind a route-worker job (`holder route worker`), and the waits are
+230-240 ms: a plan run to the unseen fallback's cap (`capped (UnseenFallback)`, 220-224 ms plus tail). 12 of the 21 frames sit
+on capped `RouteToWeddingArchSlot` plans: seven NPC weddings at the Sparkling Sands arch, whose slots EA itself cannot plan to
+(blockeduse later snaps the Sims 0.4 m with "no plan through objects"). The other frames are the usual mix (foreign kind 3 jobs,
+buffet plates) seen in base and all-k; all-i had few capped unseen plans (6 against 63 in all-k), so its 3 is the low outlier,
+not a level k broke.
+
+`unseenlotobj` took 14 of those wedding Sims (18 placements in all; replan ok 3, failed 15). Each failed replan is one more
+plan cut at the cap, the routing lock held ~240 ms, on top of EA's own next attempt (also cut) and the snap. Placing the Sim
+cannot help when the goal is blocked from next to the object, so the fix now memoises the object after a failed replan as it
+does after an empty spot search (60 sim-minutes, `sUloNoSpot`), and from the second failed replan in a row
+(`UnseenLotObjCore.kFailLong`) for 24 sim-hours; a replan that succeeds clears the count (`UloReplanNote`). A memoised case
+gets the fallback's own recovery, as with the switch off. On the m log this would have left 2-4 of the 15 failed replans
+(the partner of each couple is skipped by the short memo, later weddings by the long one). Selftest: 53 checks, 37/37 mutants.
+No counter added (memo hits count in 9646 as before).
+
 ## 3. Leads (not built)
 
 - **Stranded houseboat NPCs** (EmptyTrash / GetMailEx rows): a diagnostic is the next step, not a fix: for an NPC whose
