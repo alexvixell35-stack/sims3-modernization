@@ -1,0 +1,96 @@
+{
+ "note": "wepr-1212c: why the household's wish nodes grew 2,408 to 3,290 in 10 min with every docs/924 wish switch on (wepr-1212b, Baseline-BP-Spring): WishM7Census with nodes by name and by tree, four ABBA rewind arms, EA (wishm7-census) / all on (wishpr-allon-census). Bin copy BinRewindSlots.",
+ "rewind": "auto",
+ "stopQueueOnFail": false,
+ "agentPackage": "game-copy/rewind-clouded-1207/ts3agent.package",
+ "jobs": [
+  {
+   "asi": "game-copy/rewind-clouded-1207/ts3native.asi",
+   "iniBase": "game-copy/rewind-clouded-1207/ts3native.ini",
+   "fixesPackage": "game-copy/wepr-1212c/ts3fixes.package",
+   "pinReason": "ts3fixes post/wish-engine-1212 + census nodes by name, wepr-1212c",
+   "releaseDefaults": true,
+   "noiseCheck": false,
+   "gameArgs": [
+    "-disablestoryprogression"
+   ],
+   "ini": {
+    "Startup.DxDiagCache": 1
+   },
+   "id": "bp-wepr-cen-ea-1",
+   "save": "Baseline-BP-Spring",
+   "note": "[est 19 min] EA, census at 0, 3, 6, 9 and 10 min; fresh load, rewind snapshot",
+   "scriptErrorsMax": 10,
+   "timeoutMin": 30,
+   "run": {
+    "repro": "wishm7-census"
+   }
+  },
+  {
+   "asi": "game-copy/rewind-clouded-1207/ts3native.asi",
+   "iniBase": "game-copy/rewind-clouded-1207/ts3native.ini",
+   "fixesPackage": "game-copy/wepr-1212c/ts3fixes.package",
+   "pinReason": "ts3fixes post/wish-engine-1212 + census nodes by name, wepr-1212c",
+   "releaseDefaults": true,
+   "noiseCheck": false,
+   "gameArgs": [
+    "-disablestoryprogression"
+   ],
+   "ini": {
+    "Startup.DxDiagCache": 1
+   },
+   "id": "bp-wepr-cen-on-2",
+   "save": "Baseline-BP-Spring",
+   "note": "[est 11 min] every docs/924 wish switch on, census at 0, 3, 6, 9 and 10 min; rewound to the snapshot",
+   "scriptErrorsMax": 10,
+   "timeoutMin": 30,
+   "run": {
+    "repro": "wishpr-allon-census"
+   }
+  },
+  {
+   "asi": "game-copy/rewind-clouded-1207/ts3native.asi",
+   "iniBase": "game-copy/rewind-clouded-1207/ts3native.ini",
+   "fixesPackage": "game-copy/wepr-1212c/ts3fixes.package",
+   "pinReason": "ts3fixes post/wish-engine-1212 + census nodes by name, wepr-1212c",
+   "releaseDefaults": true,
+   "noiseCheck": false,
+   "gameArgs": [
+    "-disablestoryprogression"
+   ],
+   "ini": {
+    "Startup.DxDiagCache": 1
+   },
+   "id": "bp-wepr-cen-on-3",
+   "save": "Baseline-BP-Spring",
+   "note": "[est 11 min] every docs/924 wish switch on, census at 0, 3, 6, 9 and 10 min; rewound to the snapshot",
+   "scriptErrorsMax": 10,
+   "timeoutMin": 30,
+   "run": {
+    "repro": "wishpr-allon-census"
+   }
+  },
+  {
+   "asi": "game-copy/rewind-clouded-1207/ts3native.asi",
+   "iniBase": "game-copy/rewind-clouded-1207/ts3native.ini",
+   "fixesPackage": "game-copy/wepr-1212c/ts3fixes.package",
+   "pinReason": "ts3fixes post/wish-engine-1212 + census nodes by name, wepr-1212c",
+   "releaseDefaults": true,
+   "noiseCheck": false,
+   "gameArgs": [
+    "-disablestoryprogression"
+   ],
+   "ini": {
+    "Startup.DxDiagCache": 1
+   },
+   "id": "bp-wepr-cen-ea-4",
+   "save": "Baseline-BP-Spring",
+   "note": "[est 11 min] EA, census at 0, 3, 6, 9 and 10 min; rewound to the snapshot",
+   "scriptErrorsMax": 10,
+   "timeoutMin": 30,
+   "run": {
+    "repro": "wishm7-census"
+   }
+  }
+ ]
+}

@@ -41,5 +41,6 @@ static class WishM7CensusTest
         check(r.Twins == 1 && r.TopTwins.ContainsKey("Alluring"), "m7 census: the same tree node twice is a twin, not a repeat");
         string f = WishM7CensusCore.Format(r, 3);
         check(f.Contains("Learn x3;") && f.Contains("Woke x1;") && f.Contains("glue Next x1;") && f.Contains("timer Timer x1;"), "m7 census: top lists");
+        check(r.TopNames["v Learn"] == 5 && r.TopNames["h Woke"] == 3 && r.TopTrees["64"] == 7 && f.Contains("; top nodes by name: v Learn x5;"), "m7 census: nodes by name and by tree");
     }
 }

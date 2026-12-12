@@ -15,6 +15,7 @@ namespace Ts3Fixes
     //   pairs     M7.2: listening nodes against their (Sim, event) pairs, one subscription each
     //   twins     not M7: the same tree node (tree, instance) active more than once for one Sim and subject, a duplicate EA
     //             should not make (IsNodeAlreadyActive keys on the tree node); counted apart from the shareable repeats
+    //   names     every node by name ("v " visible, "h " hidden) and by tree, so two arms' censuses show which nodes grew
     internal static class WishM7CensusCore
     {
         internal sealed class Row
@@ -36,6 +37,8 @@ namespace Ts3Fixes
             public readonly Dictionary<string, int> TopShared = new Dictionary<string, int>();
             public readonly Dictionary<string, int> TopGlueAndTimers = new Dictionary<string, int>();
             public readonly Dictionary<string, int> TopTwins = new Dictionary<string, int>();
+            public readonly Dictionary<string, int> TopNames = new Dictionary<string, int>();
+            public readonly Dictionary<string, int> TopTrees = new Dictionary<string, int>();
         }
 
         internal static Result Tally(IList<Row> rows, ulong glueTrigger)
@@ -50,6 +53,8 @@ namespace Ts3Fixes
             {
                 mgrs[w.Mgr] = true;
                 r.Nodes++;
+                Add(r.TopNames, (w.Visible ? "v " : "h ") + w.Name, 1);
+                Add(r.TopTrees, w.Tree.ToString("X"), 1);
                 if (w.Visible) r.Visible++; else r.Hidden++;
                 if (w.Sleeping) r.Sleeping++;
                 if (w.PotentialStart) r.PotentialStart++;
@@ -110,6 +115,8 @@ namespace Ts3Fixes
             Top(b, "; top repeated checks:", r.TopShared, top);
             Top(b, "; top glue and timers:", r.TopGlueAndTimers, top);
             Top(b, "; top twins:", r.TopTwins, top);
+            Top(b, "; top nodes by name:", r.TopNames, top * 3);
+            Top(b, "; nodes by tree:", r.TopTrees, top);
             return b.ToString();
         }
 
