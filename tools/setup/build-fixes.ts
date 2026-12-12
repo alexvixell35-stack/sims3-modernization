@@ -887,6 +887,7 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kNpcStallEnd value="True" />
     <kNpcStallEndHours value="3" />
     <kNpcStallEndLog value="False" />
+    <kHouseboatNoDest value="False" />
     <kNpcStallFinished value="False" />
     <kNpcStallEndOrphan value="False" />
     <kNpcLoopExit value="False" />

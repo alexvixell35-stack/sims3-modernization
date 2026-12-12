@@ -268,6 +268,8 @@
 #   tendclip tendcliphh
 # npcloopexit / posturecastguard (docs/719), default off, built 2026-12-09 from code, NOT RUN in game:
 #   npcloopexit posturecastguard posturecastguardhh
+# houseboatnodest (docs/846, fix/houseboatnodest-1212), default off, log only, built from code 2026-12-12, not yet run in game: routing-state dump for Sims whose plans all end with no destination:
+#   houseboatnodest
 # npcstallfinished (docs/719 §11, fix/stallfinished-1212), default off, built from code 2026-12-12, not yet run in game: npcstallend's limit counted from EA's Finished exit flag:
 #   npcstallfinished
 # npcstallendlog (docs/719 §9), default off, log only (npcstallend cancel step log), built 2026-12-11, NOT RUN:
