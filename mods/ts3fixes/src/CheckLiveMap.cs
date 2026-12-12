@@ -489,6 +489,8 @@ namespace Ts3Fixes
                 case "protestexit": return EpLive(typeof(B12PeHook), 1);
                 case "puddlereach": return EpLive(typeof(PrTestHook), 1);
                 case "pushwaitskip": return EpLive(typeof(PwHook), 1);
+                case "putdowncancel": return EpLive(typeof(PdcFloorHook), 1);
+                case "putdowncancelhh": return EpLive(typeof(PdcFloorHook), 1);
                 case "putdowninuse": return EpJoin(EpLive(typeof(PutDownInUseHook), 1), EpLive(typeof(VoodooPutDownInUseHook), 0));
                 case "putdownplace": return EpLive(typeof(PdHook), 1);
                 case "putdownplaced": return EpJoin(EpLive(typeof(B12PpHook), 1), EpLive(typeof(B12PpTrigger), 1));

@@ -1,0 +1,29 @@
+{
+ "note": "pdc-1212a: putdowncancel-force on the Bunch house (EA arm, then putdowncancel + putdowncancelhh on). Package pdc-1212a (post/putdowncancel-1212).",
+ "stopQueueOnFail": false,
+ "agentPackage": "game-copy/rewind-clouded-1207/ts3agent.package",
+ "jobs": [
+  {
+   "asi": "game-copy/rewind-clouded-1207/ts3native.asi",
+   "iniBase": "game-copy/rewind-clouded-1207/ts3native.ini",
+   "fixesPackage": "game-copy/pdc-1212a/ts3fixes.package",
+   "pinReason": "ts3fixes post/putdowncancel-1212, pdc-1212a",
+   "releaseDefaults": true,
+   "noiseCheck": false,
+   "gameArgs": [
+    "-disablestoryprogression"
+   ],
+   "ini": {
+    "Startup.DxDiagCache": 1
+   },
+   "id": "sv-pdc",
+   "save": "Baseline-SV-Spring",
+   "note": "[est 15 min] putdowncancel-force: plates in hand, put-down cancelled mid-walk, EA then fix",
+   "scriptErrorsMax": 20,
+   "timeoutMin": 35,
+   "run": {
+    "repro": "putdowncancel-force"
+   }
+  }
+ ]
+}

@@ -600,6 +600,8 @@ namespace Ts3Fixes
         [Tunable] public static bool kRhShareHousehold = false;  // rhsharehh: rhshare for household and selected Sims too, as the one who walks and as the holder
         [Tunable] public static bool kServingShare = true;  // servingshare (docs/686 §14): Sims the player does not control grab servings from one platter or buffet at the same time (no line, no in-use refusal, Sims overlap); the last serving is taken once
         [Tunable] public static bool kServingShareHousehold = false;  // servingsharehh: servingshare for household and selected Sims too
+        [Tunable] public static bool kServingShareHhWait = false;  // servingsharehhwait (docs/686 §53): with servingshare, household and selected Sims wait in a platter's line; once one has waited kServingShareHhWaitMin, the head of the line (a Sim that already has its turn) is released and the next takes beside it (shorter waits, no give-up at the game's 10 sim-min line time-out); off
+        [Tunable] public static float kServingShareHhWaitMin = 3f;  // servingsharehhwait: the longest wait for a turn, sim-min (one take lasts about 3, run sv-r1)
         [Tunable] public static bool kShowerTogether = true;  // showertogether (docs/686 §15): a Sim the player does not control that wants a shower (or all-in-one bathroom) its romantic partner is in joins it instead of queueing: both young adults or older, not disliking each other; they overlap and step out one at a time
         [Tunable] public static bool kShowerTogetherHousehold = false;  // showertogetherhh: showertogether for household and selected Sims too (both Sims must be in scope)
         [Tunable] public static bool kShowerPee = true;  // showerpee (docs/686 §15): a Sim the player does not control that has to pee on a lot with no usable toilet (none, broken, in use, queued for) takes the game's own shower instead of the bladder failure; that shower refills its bladder
@@ -788,6 +790,9 @@ namespace Ts3Fixes
         [Tunable] public static bool kPoolShare = false;  // poolshare (docs/686 §35): a pool ladder lane held from the other end is given to the swimmer too (sharelanes' search); the two climb at once
         [Tunable] public static bool kPoolShareHousehold = false;  // poolsharehh: poolshare for household and selected Sims too
         [Tunable] public static bool kCrowdPortHousehold = false;  // crowdporthh: crowdport for household and selected Sims too
+        [Tunable] public static bool kPutDownCancel = false;  // putdowncancel (docs/686 §52): an NPC's put-down that runs as a posture transition and was cancelled (CancelExternal) tries no more surfaces and keeps the object in the hand for the game's next put-down instead of dropping it on the floor; off
+        [Tunable] public static bool kPutDownCancelHousehold = false;  // putdowncancelhh: putdowncancel for household and selected Sims too, off
+        [Tunable] public static bool kPutDownCancelLog = false;  // putdowncancellog: one ts3native.log line per cancelled put-down that reached the floor drop, off
         [Tunable] public static bool kCrowdPortLog = false;  // crowdportlog: one ts3native.log line per act
         [Tunable] public static int kCrowdPortMin = 3;  // crowdport: Sims waiting for or using the portal, this one included, that make a crowd (2 at least)
         [Tunable] public static float kCrowdPortWait = 1f;  // crowdport: sim-minutes a Sim waits behind another Sim before it skips without a crowd (0-15)

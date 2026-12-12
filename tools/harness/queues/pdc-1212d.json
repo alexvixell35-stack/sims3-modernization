@@ -1,0 +1,29 @@
+{
+ "note": "pdc-1212d: servingsharehhwait-force with the head-release build (after kServingShareHhWaitMin of a Sim's wait, the line's head, a run of ours with its turn, leaves the line; the next Sim goes). Package pdc-1212d (post/putdowncancel-1212).",
+ "stopQueueOnFail": false,
+ "agentPackage": "game-copy/rewind-clouded-1207/ts3agent.package",
+ "jobs": [
+  {
+   "asi": "game-copy/rewind-clouded-1207/ts3native.asi",
+   "iniBase": "game-copy/rewind-clouded-1207/ts3native.ini",
+   "fixesPackage": "game-copy/pdc-1212d/ts3fixes.package",
+   "pinReason": "ts3fixes post/putdowncancel-1212, pdc-1212d",
+   "releaseDefaults": true,
+   "noiseCheck": false,
+   "gameArgs": [
+    "-disablestoryprogression"
+   ],
+   "ini": {
+    "Startup.DxDiagCache": 1
+   },
+   "id": "bp-svw",
+   "save": "Baseline-BP-Spring",
+   "note": "[est 15 min] servingsharehhwait-force",
+   "scriptErrorsMax": 20,
+   "timeoutMin": 35,
+   "run": {
+    "repro": "servingsharehhwait-force"
+   }
+  }
+ ]
+}

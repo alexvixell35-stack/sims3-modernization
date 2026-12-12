@@ -397,6 +397,7 @@ namespace Ts3Fixes
             ApplyTraitIconDislike();   // docs/592 S9 B12 §42
             ApplyRoleUnprotect();   // docs/592 S11 B12 §43
             ApplyPutDownPlaced();   // docs/592 S13 B12 §44
+            ApplyPutDownCancel();   // docs/686 §52 (PutDownCancel.cs): CarrySystem.PutDownOnFloor swap; the surface and PutDown checks ride on ApplyPutDownPlaced's and BookHand's hooks
             ApplyDisplayCaseReset();   // docs/587 EP1 §1
             ApplyNullSituation();   // docs/593 V2 B13 §1
             ApplyLightningWeights();   // docs/593 L1 B13 §2
@@ -1966,7 +1967,10 @@ namespace Ts3Fixes
         // [5120-5123] castfill (CastFill.cs, docs/875; reserved 2026-11-29 after lanewaitspot 5110-5119): fills run by the hook / tiles added / yields / debug-only name builds skipped
         // [5110-5116] lanewaitspot (LaneWaitSpot.cs, docs/686 §49; 5117-5119 spare): lane waits whose waiting-spot walk had a failed plan / waited where they
         // stood (on) / would (off) / exempt (household without lanewaitspothh) / of the waits in place: got the lane / gave up / errors.
-        const int kCounterSlots = 8720;  // 8500-8509, 8710-8719 vhomefadewalk / servicefadewalk (#1026); 8130-8135 imageshaasync (#1006); covers the maintainer block 6000-6999 (docs/registry.md, 2026-12-05) and 8110-8116 frontdoornull (#1005), was 5320; 5740-5743 balloondepth (BalloonDepth.cs, #897); 5400-5405 owidlehome (OwIdleHome.cs, #860); 5230-5235 cloudedrecloud (docs/370 21); 5220-5227 rhimportcache (#819, docs/692); 5310-5319 dnpsubjzero (#832, docs/695); 5124-5127, 5140-5141 owresethidden (#806, below 5260), 5128-5139 rhexitshare (#805); 5260: followveh 5250-5259 (post/followveh-1202); 4960 from #752 (nextplan 4940-4959); 5110: doorseat 4980-4999, sinkfree 5000-5019 and 5080-5089, seatclash 5020-5039, fridgeshare 5040-5059, mopclaim 5060-5079, familybath 5090-5099, cleandefer 5100-5109 (other branches)
+        // [9430-9437] putdowncancel (PutDownCancel.cs, docs/686 §52; contributor block 9200-9999 of #1054, free in every fork/origin branch 2026-12-12): surfaces tried with a cancel
+        //   reason / refused (on) / the game's put-down still succeeded / not a posture transition / floor drops after a cancel / kept in hand (on) / errors / lines.
+        // [9438-9441] servingsharehhwait (ObjShare.cs, docs/686 §53): line waits / heads released / held (head or user outside these runs) / turn in time.
+        const int kCounterSlots = 9442;  // 8500-8509, 8710-8719 vhomefadewalk / servicefadewalk (#1026); 8130-8135 imageshaasync (#1006); covers the maintainer block 6000-6999 (docs/registry.md, 2026-12-05) and 8110-8116 frontdoornull (#1005), was 5320; 5740-5743 balloondepth (BalloonDepth.cs, #897); 5400-5405 owidlehome (OwIdleHome.cs, #860); 5230-5235 cloudedrecloud (docs/370 21); 5220-5227 rhimportcache (#819, docs/692); 5310-5319 dnpsubjzero (#832, docs/695); 5124-5127, 5140-5141 owresethidden (#806, below 5260), 5128-5139 rhexitshare (#805); 5260: followveh 5250-5259 (post/followveh-1202); 4960 from #752 (nextplan 4940-4959); 5110: doorseat 4980-4999, sinkfree 5000-5019 and 5080-5089, seatclash 5020-5039, fridgeshare 5040-5059, mopclaim 5060-5079, familybath 5090-5099, cleandefer 5100-5109 (other branches)
         // [8500-8509] vhomefadewalk (VhomeFadeWalk.cs, docs/783; slots given 2026-12-09, branch post/npcspawnprobe-1209): walked off (on) / would (off) /
         //   unseen, EA's fade / no road spot or walk failed / errors / vhomenodest plans / lines / probe lines naming the placed NPC / resident spot outcome lines / spare.
         // [8710-8719] vhomefadewalk outer fade + servicefadewalk (VhomeFadeWalk.cs, docs/783 §3; slots picked 2026-12-09 above every origin post/* branch):
@@ -2686,6 +2690,7 @@ namespace Ts3Fixes
                 case "rhsharehh": return Instantiator.kRhShareHousehold;  // ObjShare.cs: the same for household and selected Sims, ON (off-screen grab exempt for them)
                 case "servingshare": return Instantiator.kServingShare;  // ObjShare.cs (docs/686 §14): NPCs grab servings from one platter at once, no line, last serving taken once, off
                 case "servingsharehh": return Instantiator.kServingShareHousehold;  // ObjShare.cs: the same for household and selected Sims, off
+                case "servingsharehhwait": return Instantiator.kServingShareHhWait;  // ObjShare.cs (docs/686 §53): household and selected Sims in a platter's line: after kServingShareHhWaitMin of waiting the line's head is released and the next Sim takes beside it, off
                 case "showertogether": return Instantiator.kShowerTogether;  // ShowerShare.cs (docs/686 §15): an NPC joins its romantic partner (young adult or older) in a shower or all-in-one bathroom, no line, off
                 case "showertogetherhh": return Instantiator.kShowerTogetherHousehold;  // ShowerShare.cs: the same for household and selected Sims, off
                 case "showerpee": return Instantiator.kShowerPee;  // ShowerShare.cs (docs/686 §15): an NPC that has to pee with no usable toilet on the lot takes a shower that refills its bladder, off
@@ -2709,6 +2714,9 @@ namespace Ts3Fixes
                 case "poolsharehh": return Instantiator.kPoolShareHousehold;  // PoolShare.cs (docs/686 §35): household and selected Sims too, off
                 case "crowdport": return Instantiator.kCrowdPort;  // CrowdPort.cs (docs/686 §19): an NPC at a crowded elevator, rabbit hole door or station skips the queue by the game's own teleport paths; NPC exits leave together, off
                 case "crowdporthh": return Instantiator.kCrowdPortHousehold;  // CrowdPort.cs: the same for household and selected Sims, off
+                case "putdowncancel": return Instantiator.kPutDownCancel;  // PutDownCancel.cs (docs/686 §52): a cancelled put-down transition refuses further surfaces and keeps the object in the hand (no floor drop), NPCs, off
+                case "putdowncancelhh": return Instantiator.kPutDownCancelHousehold;  // PutDownCancel.cs: household and selected Sims too, off
+                case "putdowncancellog": return Instantiator.kPutDownCancelLog;  // PutDownCancel.cs: one line per cancelled put-down at the floor drop, off
                 case "crowdportlog": return Instantiator.kCrowdPortLog;  // CrowdPort.cs (docs/686 §19): one line per act, off
                 case "rhexitshare": return Instantiator.kRhExitShare;  // RhExitShare.cs (docs/686 §50): an NPC leaving a rabbit hole whose exit slots are all held comes out by one (kRhExitGap after the Sim before it), off
                 case "rhexitsharehh": return Instantiator.kRhExitShareHh;  // RhExitShare.cs (docs/686 §50): household and selected Sims too, off

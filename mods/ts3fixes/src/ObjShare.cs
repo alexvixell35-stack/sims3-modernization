@@ -50,6 +50,19 @@ namespace Ts3Fixes
     //
     // Scope: the plain switch = Sims the player does not control, hh = household and selected Sims too. Off = compare
     // mode: counted, nothing done. Counters 4470-4493. Check: ObjShareCheck.
+    //
+    // servingsharehhwait (docs/686 §53, off; needs servingshare, without servingsharehh)
+    //   [measured, sv-r1] one take lasts about 3 sim-min, so in the game's line (10 sim-min) the 5th Sim of a household at
+    //   one cake gives up with a route fail and no plate. Household and selected Sims wait in the game's line, which spaces
+    //   them out behind each other. kServingShareHhWaitMin after a Sim joined it, an alarm takes the line's head off when
+    //   that head is a serving run of ours that already has its turn (it walks to the platter or takes): the next Sim in the
+    //   line has its turn at the game's next check (each sim-minute) and takes beside it as servingshare does (it leaves the
+    //   use list at its take; the last serving is never taken twice). One release per Sim that waited that long, in the
+    //   line's own order. Only a head whose WaitForTurn has returned: a Sim at place 0 stays in the game's wait loop until
+    //   its next check, and taking its record then ends its wait as a time-out (pdc-1212d: two Sims cancelled). A head
+    //   outside these runs, or the platter in use by another Sim: the alarm tries again a sim-minute later. Builds before: a wait loop of ours (run pdc-1212b: the waiting Sims stood in a clump at the
+    //   platter, one Sim's walk to it failed, blocker a waiting Sim); moving the Sim itself to the head (pdc-1212c: Sims
+    //   moved in the same minute pushed each other back, waits up to 20.9 sim-min). Counters 9438-9441.
     public static partial class Fixes
     {
         const int kLwWaits = 4470, kLwTenths = 4471, kLwTimeouts = 4472, kLwCancelled = 4473,
@@ -59,9 +72,13 @@ namespace Ts3Fixes
             kSvsRuns = 4485, kSvsLineSkips = 4486, kSvsShared = 4487, kSvsWould = 4488, kSvsExempt = 4489, kSvsKept = 4490, kSvsLastGuard = 4491,
             kLwLineFull = 4492, kLwShort = 4493;
         const int kOjsArmed = 0, kOjsReserved = 1, kOjsTaking = 2, kOjsDone = 3;  // a serving run's steps
+        const int kSvwWaits = 9438, kSvwCut = 9439, kSvwGame = 9440, kSvwInTime = 9441;  // servingsharehhwait
 
         sealed class OjsRhWait { public long Start; public int Length, Decision; public ObjectGuid Holder; public bool CpOpen, Unseen; public string View; }  // Unseen / View: docs/686 §37 (UnseenSkip.cs), the view at the start  // CpOpen: crowdport off, held, not counted at the first look
-        sealed class OjsServe { public Sim Sim; public ServingContainerGroup Target; public ulong Task; public int State; }
+        // Wait: a servingsharehhwait run (the game's line, its head released after kServingShareHhWaitMin); Lined: the alarm is
+        // set; Held: the alarm found the head outside these runs once (counted once); Turned: the game's WaitForTurn returned
+        // true for this run (a head at place 0 may still be in the game's wait loop until its next check: never released then).
+        sealed class OjsServe { public Sim Sim; public ServingContainerGroup Target; public ulong Task; public int State; public bool Wait, Lined, Held, Turned; }
 
         static readonly Dictionary<ulong, OjsServe> sOjsServe = new Dictionary<ulong, OjsServe>();  // serving runs in scope, by Sim
         static int sOjsArmed;  // sOjsServe.Count, read by the hot hooks
@@ -119,6 +136,9 @@ namespace Ts3Fixes
         {
             try
             {
+                OjsServe tk;  // servingsharehhwait: this run's wait is over, its record at the head may be released
+                if (got && sOjsArmed > 0 && interaction != null && interaction.InstanceActor != null && sOjsServe.TryGetValue(interaction.InstanceActor.ObjectId.Value, out tk)
+                    && object.ReferenceEquals(tk.Target, target)) tk.Turned = true;
                 float min = OjsMinutes(startTicks);
                 if (!ObjShareCore.LineLogged(min))
                 {
@@ -318,7 +338,8 @@ namespace Ts3Fixes
             bool hhUnseenOn = !hhOn && ShortcutOn("servingshare") && ShortcutOn("servingsharehhunseen");
             bool selfScope = ShlScope(a, hhOn), viaUnseen = false;
             if (!selfScope && hhUnseenOn && busy && UnsServeScope(a, false, true, target)) { selfScope = true; viaUnseen = true; }
-            int d = ObjShareCore.Serve(ShortcutOn("servingshare"), false, selfScope, OjsServeOthersInScope(a, target.SimLine, target.ActorsUsingMe, hhOn, hhUnseenOn, target));
+            bool hhWait = !selfScope && ShortcutOn("servingshare") && ShortcutOn("servingsharehhwait");  // a household or selected Sim here
+            int d = ObjShareCore.Serve(ShortcutOn("servingshare"), false, selfScope || hhWait, OjsServeOthersInScope(a, target.SimLine, target.ActorsUsingMe, hhOn || hhWait, hhUnseenOn, target));
             if (d == ObjShareCore.kGo && viaUnseen) c[kUnsServeHh]++;
             if (d != ObjShareCore.kGo)
             {
@@ -327,7 +348,7 @@ namespace Ts3Fixes
             }
             if (sOjsServe.Count > 64) sOjsServe.Clear();  // entries leave when the run ends; this bounds what a world quit left behind
             OjsServe k = new OjsServe();
-            k.Sim = a; k.Target = target; k.Task = Simulator.CurrentTask.Value; k.State = kOjsArmed;
+            k.Sim = a; k.Target = target; k.Task = Simulator.CurrentTask.Value; k.State = kOjsArmed; k.Wait = hhWait;
             sOjsServe[a.ObjectId.Value] = k;
             sOjsArmed = sOjsServe.Count;
             return k;
@@ -351,6 +372,7 @@ namespace Ts3Fixes
 
         // SimQueue.WaitForTurn for a Sim in a serving run that has not begun its take: the platter's line and the
         // surface's are skipped while every Sim in the line is in scope. The Sim is not entered in the line.
+        // A servingsharehhwait run keeps the game's line; at the platter's line its cut is set (OjsServeCut).
         static bool OjsServeLine(Sim a, SimQueue line)
         {
             try
@@ -358,12 +380,78 @@ namespace Ts3Fixes
                 OjsServe k;
                 if (!sOjsServe.TryGetValue(a.ObjectId.Value, out k) || k.State != kOjsArmed || k.Task != Simulator.CurrentTask.Value) return false;
                 bool hhOn = ShortcutOn("servingsharehh");
+                if (k.Wait)
+                {
+                    if (k.Lined || !object.ReferenceEquals(line, k.Target.SimLine) || line.MemberCount() == 0) return false;
+                    k.Lined = true;
+                    PatchCounters()[kSvwWaits]++;
+                    OjsServeCutAlarm(k, line, Instantiator.kServingShareHhWaitMin);
+                    return false;
+                }
                 if (!OjsServeOthersInScope(a, line, null, hhOn, !hhOn && ShortcutOn("servingsharehhunseen"), k.Target)) { PatchCounters()[kSvsKept]++; return false; }
                 if (line.MemberCount() > 0 || OjsServeTaking(k.Target, k) > 0) PatchCounters()[kSvsLineSkips]++;
                 return true;
             }
             catch (ResetException) { throw; }
             catch (Exception e) { OjsError(6, e); return false; }
+        }
+
+        static System.Reflection.FieldInfo sSqQueue, sSqRecSim;
+
+        // The game's line (SimQueue.mQueue) and the Sim of one of its QueueRecords.
+        static System.Collections.IList OjsLineList(SimQueue line)
+        {
+            const System.Reflection.BindingFlags F = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic;
+            if (sSqQueue == null) sSqQueue = typeof(SimQueue).GetField("mQueue", F);
+            return sSqQueue == null ? null : sSqQueue.GetValue(line) as System.Collections.IList;
+        }
+
+        static Sim OjsLineSim(object rec)
+        {
+            if (rec == null) return null;
+            if (sSqRecSim == null) sSqRecSim = rec.GetType().GetField("Sim", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic);
+            return sSqRecSim == null ? null : sSqRecSim.GetValue(rec) as Sim;
+        }
+
+        static void OjsServeCutAlarm(OjsServe k, SimQueue line, float minutes)
+        {
+            OjsServe kk = k;
+            SimQueue ll = line;
+            AlarmManager.Global.AddAlarm(minutes, TimeUnit.Minutes, delegate { OjsServeCut(kk, ll); }, "Ts3Fixes.ServingShareHhWait", AlarmType.NeverPersisted, k.Sim);
+        }
+
+        // servingsharehhwait's alarm, kServingShareHhWaitMin after the Sim joined the platter's line (then each sim-minute
+        // while the head is somebody else's): the Sim still waits behind a head that is a serving run of ours with its turn ->
+        // the head's record leaves the line, so the next Sim has its turn. The game's cleanup later finds no record to remove.
+        static void OjsServeCut(OjsServe k, SimQueue line)
+        {
+            try
+            {
+                OjsServe now;
+                int[] c = PatchCounters();
+                if (k.Sim == null || !sOjsServe.TryGetValue(k.Sim.ObjectId.Value, out now) || !object.ReferenceEquals(now, k) || k.State != kOjsArmed) { c[kSvwInTime]++; return; }
+                System.Collections.IList q = OjsLineList(line);
+                int place = -1;
+                if (q != null)
+                    for (int i = 0; i < q.Count; i++) if (object.ReferenceEquals(OjsLineSim(q[i]), k.Sim)) { place = i; break; }
+                if (place <= 0) { c[kSvwInTime]++; return; }  // its turn came (or it left the line)
+                Sim head = OjsLineSim(q[0]);
+                OjsServe h;
+                bool ours = head != null && sOjsServe.TryGetValue(head.ObjectId.Value, out h) && object.ReferenceEquals(h.Target, k.Target) && h.Turned;
+                if (!ours || k.Target.InUse)
+                {
+                    if (!k.Held) { k.Held = true; c[kSvwGame]++; }
+                    OjsServeCutAlarm(k, line, 1f);
+                    return;
+                }
+                q.RemoveAt(0);
+                c[kSvwCut]++;
+                OjsShareLine("servingsharehhwait", k.Sim.FullName + " " + ShlWho(k.Sim) + " waited " + Instantiator.kServingShareHhWaitMin.ToString("0.0") + " sim-min or more at place "
+                    + place + " of " + k.Target.GetType().Name + "'s line: " + head.FullName + " (its turn already) leaves the line's head, "
+                    + (q.Count > 0 && OjsLineSim(q[0]) != null ? OjsLineSim(q[0]).FullName : "nobody") + " goes next, " + OjsServeTaking(k.Target, k) + " Sim(s) taking, "
+                    + k.Target.NumServingsLeft + " left");
+            }
+            catch (Exception e) { OjsError(6, e); }
         }
 
         // StateMachineClient.SetActor (SmcSetActor.cs, behind sOjsArmed > 0): the first one for a Sim that has passed
@@ -457,6 +545,7 @@ namespace Ts3Fixes
                 + ", kept (holder out of scope, horse, rider, carrier) " + c[kRhsKept] + ", would " + c[kRhsWould] + ", exempt " + c[kRhsExempt]
                 + "; servingshare: runs at a busy platter " + c[kSvsRuns] + ", lines skipped " + c[kSvsLineSkips] + ", took with another Sim " + c[kSvsShared] + ", last serving refused " + c[kSvsLastGuard]
                 + ", kept (a Sim out of scope there) " + c[kSvsKept] + ", would " + c[kSvsWould] + ", exempt " + c[kSvsExempt] + ", open runs " + sOjsServe.Count
+                + "; servingsharehhwait: line waits " + c[kSvwWaits] + ", heads released " + c[kSvwCut] + ", held (head or user outside these runs) " + c[kSvwGame] + ", turn in time " + c[kSvwInTime]
                 + "; errors " + c[kOjsErrors] + (sites.Length > 0 ? " (" + sites + "; last: " + sOjsLastError + ")" : "") + "; " + GlMembers(sOjsMissing)
                 + (sOjsLast.Length > 0 ? "; last: " + sOjsLast : "") + (sOjsLastShare.Length > 0 ? "; last share: " + sOjsLastShare : "");
         }

@@ -33,7 +33,9 @@ namespace Ts3Fixes
             {
                 try { if (sim != null) BhAt(sim, BookHandCore.PutDownWouldThrow(BhStuck(sim), sim.LotCurrent == null), "CarrySystem.PutDown"); }
                 catch (Exception) { } // the guard must never change what EA's method does
-                PutDownOrig(sim, surfaceSlotType, forceRoute);
+                PdcBegin(sim);  // putdowncancel (PutDownCancel.cs): one run per Sim for the surface and floor hooks
+                try { PutDownOrig(sim, surfaceSlotType, forceRoute); }
+                finally { PdcEnd(sim); }
             }
             public static void PutDownOrig(Sim sim, SurfaceType surfaceSlotType, bool forceRoute) { } // receives CarrySystem.PutDown(Sim, SurfaceType, bool)'s original header
         }

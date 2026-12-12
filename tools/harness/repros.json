@@ -175118,6 +175118,1616 @@
     ]
   },
   {
+    "id": "putdowncancel-force",
+    "bug": "A put-down that is cancelled while it walks tries every surface of the room and the lot, each walk ending as soon as it is planned, then drops the object on the floor (CarrySystem.PutDownOnNearestSurface never reads the exit reasons; docs/686 §52; user log 2026-12-12: two Sims at a birthday cake planned 25 and 26 put-down routes, each ended HigherPriorityNext within 0.1 s)",
+    "fix": "ts3fixes PutDownCancel.cs: putdowncancel + putdowncancelhh (default off), putdowncancellog, docs/686 §52",
+    "expect": "off: surfaces tried with a cancel reason (9430) up, put-down transitions among them, floor drops after a cancel (9433) when a run ends on the floor; on: refused (9431) up, kept in hand (9434) = floor drops of the transition put-downs, plates on the floor 0 more than off; errors 0 in both arms; no script error",
+    "save": "Baseline-SV-Spring (Keaton active): the Bunch house made active first (fridge, counters, tables, three toilets)",
+    "note": "Two arms on one load, each two cycles: three hungry Bunches grab plates from a platter on the kitchen floor; on the way to a seat each is told to use a toilet (the hands must be free: a put-down first), then the orders are cancelled while that put-down walks, twice. The check line counts the cancelled put-downs and where the plates are. putdowncancellog writes one line per cancelled put-down that reached the floor drop (queue, priorities, MustRun); routefaillog writes the gohere route lines of the birthday log.",
+    "steps": [
+      {
+        "cmd": "set_aging",
+        "args": {
+          "enabled": false
+        },
+        "note": "aging off before the clock moves (Lisa Bunch has a birthday on day 15)"
+      },
+      {
+        "cmd": "switch_household",
+        "args": {
+          "household": "Bunch"
+        },
+        "note": "Edit Town: Change Active Household to the Bunches (a furnished house: counters, tables, three toilets)",
+        "waitS": 30
+      },
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 20
+        },
+        "note": "evening: everybody home",
+        "waitS": 1,
+        "max": 300,
+        "setup": true
+      },
+      {
+        "cmd": "autonomy",
+        "args": {
+          "sim": "household",
+          "enabled": false
+        },
+        "note": "nothing but the orders moves the Sims",
+        "waitS": 1,
+        "max": 300,
+        "setup": true
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "note": "speed x1",
+        "waitS": 2,
+        "max": 300
+      },
+      {
+        "cmd": "cancel_interactions",
+        "args": {
+          "sim": "Jack Bunch"
+        },
+        "note": "off places: Jack's queue empty",
+        "max": 60,
+        "optional": true
+      },
+      {
+        "cmd": "cancel_interactions",
+        "args": {
+          "sim": "Judy Bunch"
+        },
+        "note": "off places: Judy's queue empty",
+        "max": 60,
+        "optional": true
+      },
+      {
+        "cmd": "cancel_interactions",
+        "args": {
+          "sim": "Lisa Bunch"
+        },
+        "note": "off places: Lisa's queue empty",
+        "max": 60,
+        "optional": true
+      },
+      {
+        "cmd": "setup_sims",
+        "args": {
+          "sims": [
+            "Jack Bunch",
+            "Judy Bunch",
+            "Lisa Bunch"
+          ],
+          "lot": "home",
+          "near": "Fridge",
+          "autonomy": false,
+          "motives": true
+        },
+        "note": "off: the three at the home fridge, queues empty",
+        "max": 300,
+        "waitS": 4
+      },
+      {
+        "cmd": "set_active_sim",
+        "args": {
+          "sim": "Lisa Bunch"
+        },
+        "note": "@type: targets resolve nearest the selected Sim",
+        "max": 60,
+        "waitS": 1
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "putdowncancel": false,
+          "putdowncancelhh": false,
+          "putdowncancellog": true,
+          "routefaillog": true
+        },
+        "note": "off: putdowncancel + putdowncancelhh off (compare mode: counted, logged)",
+        "waitS": 1
+      },
+      {
+        "cmd": "mem_mark",
+        "args": {
+          "tag": "putdowncancel-off"
+        },
+        "note": "log marker"
+      },
+      {
+        "cmd": "add_platter",
+        "args": {
+          "near": "@type:Fridge",
+          "forward": 1.5,
+          "right": 0,
+          "recipe": "MacAndCheese"
+        },
+        "note": "off cycle 1: a finished group meal (8 servings) on the kitchen floor in front of the fridge",
+        "max": 300,
+        "waitS": 1
+      },
+      {
+        "cmd": "set_motive",
+        "args": {
+          "sim": "household",
+          "motive": "Hunger",
+          "value": -40
+        },
+        "note": "off cycle 1: everybody hungry",
+        "max": 60,
+        "waitS": 1
+      },
+      {
+        "cmd": "do_interaction",
+        "args": {
+          "sim": "Jack Bunch",
+          "target": "@type:ServingContainerGroup",
+          "interaction": "def:ServingContainerGroup_GrabAServing"
+        },
+        "note": "off cycle 1: Jack grabs a plate",
+        "max": 200,
+        "waitS": 1
+      },
+      {
+        "cmd": "do_interaction",
+        "args": {
+          "sim": "Judy Bunch",
+          "target": "@type:ServingContainerGroup",
+          "interaction": "def:ServingContainerGroup_GrabAServing"
+        },
+        "note": "off cycle 1: Judy grabs a plate",
+        "max": 200,
+        "waitS": 1
+      },
+      {
+        "cmd": "do_interaction",
+        "args": {
+          "sim": "Lisa Bunch",
+          "target": "@type:ServingContainerGroup",
+          "interaction": "def:ServingContainerGroup_GrabAServing"
+        },
+        "note": "off cycle 1: Lisa grabs a plate",
+        "max": 200,
+        "waitS": 7
+      },
+      {
+        "cmd": "do_interaction",
+        "args": {
+          "sim": "Jack Bunch",
+          "target": "@type:Toilet",
+          "interaction": "def:Toilet+UseToilet"
+        },
+        "note": "off cycle 1 interrupt 1: Jack is told to use the toilet (hands must be free)",
+        "max": 200,
+        "optional": true
+      },
+      {
+        "cmd": "do_interaction",
+        "args": {
+          "sim": "Judy Bunch",
+          "target": "@type:Toilet",
+          "interaction": "def:Toilet+UseToilet"
+        },
+        "note": "off cycle 1 interrupt 1: Judy is told to use the toilet (hands must be free)",
+        "max": 200,
+        "optional": true
+      },
+      {
+        "cmd": "do_interaction",
+        "args": {
+          "sim": "Lisa Bunch",
+          "target": "@type:Toilet",
+          "interaction": "def:Toilet+UseToilet"
+        },
+        "note": "off cycle 1 interrupt 1: Lisa is told to use the toilet (hands must be free)",
+        "max": 200,
+        "optional": true,
+        "waitS": 1
+      },
+      {
+        "cmd": "cancel_interactions",
+        "args": {
+          "sim": "Jack Bunch"
+        },
+        "note": "off cycle 1 interrupt 1: Jack's orders cancelled while the put-down walks",
+        "max": 60,
+        "optional": true
+      },
+      {
+        "cmd": "cancel_interactions",
+        "args": {
+          "sim": "Judy Bunch"
+        },
+        "note": "off cycle 1 interrupt 1: Judy's orders cancelled while the put-down walks",
+        "max": 60,
+        "optional": true
+      },
+      {
+        "cmd": "cancel_interactions",
+        "args": {
+          "sim": "Lisa Bunch"
+        },
+        "note": "off cycle 1 interrupt 1: Lisa's orders cancelled while the put-down walks",
+        "max": 60,
+        "optional": true,
+        "waitS": 2
+      },
+      {
+        "cmd": "do_interaction",
+        "args": {
+          "sim": "Jack Bunch",
+          "target": "@type:Toilet",
+          "interaction": "def:Toilet+UseToilet"
+        },
+        "note": "off cycle 1 interrupt 2: Jack is told to use the toilet (hands must be free)",
+        "max": 200,
+        "optional": true
+      },
+      {
+        "cmd": "do_interaction",
+        "args": {
+          "sim": "Judy Bunch",
+          "target": "@type:Toilet",
+          "interaction": "def:Toilet+UseToilet"
+        },
+        "note": "off cycle 1 interrupt 2: Judy is told to use the toilet (hands must be free)",
+        "max": 200,
+        "optional": true
+      },
+      {
+        "cmd": "do_interaction",
+        "args": {
+          "sim": "Lisa Bunch",
+          "target": "@type:Toilet",
+          "interaction": "def:Toilet+UseToilet"
+        },
+        "note": "off cycle 1 interrupt 2: Lisa is told to use the toilet (hands must be free)",
+        "max": 200,
+        "optional": true,
+        "waitS": 1
+      },
+      {
+        "cmd": "cancel_interactions",
+        "args": {
+          "sim": "Jack Bunch"
+        },
+        "note": "off cycle 1 interrupt 2: Jack's orders cancelled while the put-down walks",
+        "max": 60,
+        "optional": true
+      },
+      {
+        "cmd": "cancel_interactions",
+        "args": {
+          "sim": "Judy Bunch"
+        },
+        "note": "off cycle 1 interrupt 2: Judy's orders cancelled while the put-down walks",
+        "max": 60,
+        "optional": true
+      },
+      {
+        "cmd": "cancel_interactions",
+        "args": {
+          "sim": "Lisa Bunch"
+        },
+        "note": "off cycle 1 interrupt 2: Lisa's orders cancelled while the put-down walks",
+        "max": 60,
+        "optional": true,
+        "waitS": 25
+      },
+      {
+        "cmd": "add_platter",
+        "args": {
+          "census": true
+        },
+        "note": "off cycle 1: servings left, plates",
+        "max": 900,
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PutDownCancelCheck",
+          "args": []
+        },
+        "note": "off cycle 1: cancelled put-downs (tries, refused, floor drops, kept), plates in hand / on a surface / on the floor",
+        "max": 1800,
+        "mustMatch": "errors 0",
+        "waitS": 1
+      },
+      {
+        "cmd": "sell_object",
+        "args": {
+          "target": "@type:ServingContainerGroup"
+        },
+        "note": "off cycle 1: the platter away",
+        "max": 100,
+        "waitS": 2,
+        "optional": true
+      },
+      {
+        "cmd": "add_platter",
+        "args": {
+          "near": "@type:Fridge",
+          "forward": 1.5,
+          "right": 0,
+          "recipe": "MacAndCheese"
+        },
+        "note": "off cycle 2: a finished group meal (8 servings) on the kitchen floor in front of the fridge",
+        "max": 300,
+        "waitS": 1
+      },
+      {
+        "cmd": "set_motive",
+        "args": {
+          "sim": "household",
+          "motive": "Hunger",
+          "value": -40
+        },
+        "note": "off cycle 2: everybody hungry",
+        "max": 60,
+        "waitS": 1
+      },
+      {
+        "cmd": "do_interaction",
+        "args": {
+          "sim": "Jack Bunch",
+          "target": "@type:ServingContainerGroup",
+          "interaction": "def:ServingContainerGroup_GrabAServing"
+        },
+        "note": "off cycle 2: Jack grabs a plate",
+        "max": 200,
+        "waitS": 1
+      },
+      {
+        "cmd": "do_interaction",
+        "args": {
+          "sim": "Judy Bunch",
+          "target": "@type:ServingContainerGroup",
+          "interaction": "def:ServingContainerGroup_GrabAServing"
+        },
+        "note": "off cycle 2: Judy grabs a plate",
+        "max": 200,
+        "waitS": 1
+      },
+      {
+        "cmd": "do_interaction",
+        "args": {
+          "sim": "Lisa Bunch",
+          "target": "@type:ServingContainerGroup",
+          "interaction": "def:ServingContainerGroup_GrabAServing"
+        },
+        "note": "off cycle 2: Lisa grabs a plate",
+        "max": 200,
+        "waitS": 7
+      },
+      {
+        "cmd": "do_interaction",
+        "args": {
+          "sim": "Jack Bunch",
+          "target": "@type:Toilet",
+          "interaction": "def:Toilet+UseToilet"
+        },
+        "note": "off cycle 2 interrupt 1: Jack is told to use the toilet (hands must be free)",
+        "max": 200,
+        "optional": true
+      },
+      {
+        "cmd": "do_interaction",
+        "args": {
+          "sim": "Judy Bunch",
+          "target": "@type:Toilet",
+          "interaction": "def:Toilet+UseToilet"
+        },
+        "note": "off cycle 2 interrupt 1: Judy is told to use the toilet (hands must be free)",
+        "max": 200,
+        "optional": true
+      },
+      {
+        "cmd": "do_interaction",
+        "args": {
+          "sim": "Lisa Bunch",
+          "target": "@type:Toilet",
+          "interaction": "def:Toilet+UseToilet"
+        },
+        "note": "off cycle 2 interrupt 1: Lisa is told to use the toilet (hands must be free)",
+        "max": 200,
+        "optional": true,
+        "waitS": 1
+      },
+      {
+        "cmd": "cancel_interactions",
+        "args": {
+          "sim": "Jack Bunch"
+        },
+        "note": "off cycle 2 interrupt 1: Jack's orders cancelled while the put-down walks",
+        "max": 60,
+        "optional": true
+      },
+      {
+        "cmd": "cancel_interactions",
+        "args": {
+          "sim": "Judy Bunch"
+        },
+        "note": "off cycle 2 interrupt 1: Judy's orders cancelled while the put-down walks",
+        "max": 60,
+        "optional": true
+      },
+      {
+        "cmd": "cancel_interactions",
+        "args": {
+          "sim": "Lisa Bunch"
+        },
+        "note": "off cycle 2 interrupt 1: Lisa's orders cancelled while the put-down walks",
+        "max": 60,
+        "optional": true,
+        "waitS": 2
+      },
+      {
+        "cmd": "do_interaction",
+        "args": {
+          "sim": "Jack Bunch",
+          "target": "@type:Toilet",
+          "interaction": "def:Toilet+UseToilet"
+        },
+        "note": "off cycle 2 interrupt 2: Jack is told to use the toilet (hands must be free)",
+        "max": 200,
+        "optional": true
+      },
+      {
+        "cmd": "do_interaction",
+        "args": {
+          "sim": "Judy Bunch",
+          "target": "@type:Toilet",
+          "interaction": "def:Toilet+UseToilet"
+        },
+        "note": "off cycle 2 interrupt 2: Judy is told to use the toilet (hands must be free)",
+        "max": 200,
+        "optional": true
+      },
+      {
+        "cmd": "do_interaction",
+        "args": {
+          "sim": "Lisa Bunch",
+          "target": "@type:Toilet",
+          "interaction": "def:Toilet+UseToilet"
+        },
+        "note": "off cycle 2 interrupt 2: Lisa is told to use the toilet (hands must be free)",
+        "max": 200,
+        "optional": true,
+        "waitS": 1
+      },
+      {
+        "cmd": "cancel_interactions",
+        "args": {
+          "sim": "Jack Bunch"
+        },
+        "note": "off cycle 2 interrupt 2: Jack's orders cancelled while the put-down walks",
+        "max": 60,
+        "optional": true
+      },
+      {
+        "cmd": "cancel_interactions",
+        "args": {
+          "sim": "Judy Bunch"
+        },
+        "note": "off cycle 2 interrupt 2: Judy's orders cancelled while the put-down walks",
+        "max": 60,
+        "optional": true
+      },
+      {
+        "cmd": "cancel_interactions",
+        "args": {
+          "sim": "Lisa Bunch"
+        },
+        "note": "off cycle 2 interrupt 2: Lisa's orders cancelled while the put-down walks",
+        "max": 60,
+        "optional": true,
+        "waitS": 25
+      },
+      {
+        "cmd": "add_platter",
+        "args": {
+          "census": true
+        },
+        "note": "off cycle 2: servings left, plates",
+        "max": 900,
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PutDownCancelCheck",
+          "args": []
+        },
+        "note": "off cycle 2: cancelled put-downs (tries, refused, floor drops, kept), plates in hand / on a surface / on the floor",
+        "max": 1800,
+        "mustMatch": "errors 0",
+        "waitS": 1
+      },
+      {
+        "cmd": "sell_object",
+        "args": {
+          "target": "@type:ServingContainerGroup"
+        },
+        "note": "off cycle 2: the platter away",
+        "max": 100,
+        "waitS": 2,
+        "optional": true
+      },
+      {
+        "cmd": "mem_mark",
+        "args": {
+          "tag": "putdowncancel-off-end"
+        },
+        "note": "log marker",
+        "waitS": 5
+      },
+      {
+        "cmd": "cancel_interactions",
+        "args": {
+          "sim": "Jack Bunch"
+        },
+        "note": "on places: Jack's queue empty",
+        "max": 60,
+        "optional": true
+      },
+      {
+        "cmd": "cancel_interactions",
+        "args": {
+          "sim": "Judy Bunch"
+        },
+        "note": "on places: Judy's queue empty",
+        "max": 60,
+        "optional": true
+      },
+      {
+        "cmd": "cancel_interactions",
+        "args": {
+          "sim": "Lisa Bunch"
+        },
+        "note": "on places: Lisa's queue empty",
+        "max": 60,
+        "optional": true
+      },
+      {
+        "cmd": "setup_sims",
+        "args": {
+          "sims": [
+            "Jack Bunch",
+            "Judy Bunch",
+            "Lisa Bunch"
+          ],
+          "lot": "home",
+          "near": "Fridge",
+          "autonomy": false,
+          "motives": true
+        },
+        "note": "on: the three at the home fridge, queues empty",
+        "max": 300,
+        "waitS": 4
+      },
+      {
+        "cmd": "set_active_sim",
+        "args": {
+          "sim": "Lisa Bunch"
+        },
+        "note": "@type: targets resolve nearest the selected Sim",
+        "max": 60,
+        "waitS": 1
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "putdowncancel": true,
+          "putdowncancelhh": true,
+          "putdowncancellog": true,
+          "routefaillog": true
+        },
+        "note": "on: putdowncancel + putdowncancelhh ON",
+        "waitS": 1
+      },
+      {
+        "cmd": "mem_mark",
+        "args": {
+          "tag": "putdowncancel-on"
+        },
+        "note": "log marker"
+      },
+      {
+        "cmd": "add_platter",
+        "args": {
+          "near": "@type:Fridge",
+          "forward": 1.5,
+          "right": 0,
+          "recipe": "MacAndCheese"
+        },
+        "note": "on cycle 1: a finished group meal (8 servings) on the kitchen floor in front of the fridge",
+        "max": 300,
+        "waitS": 1
+      },
+      {
+        "cmd": "set_motive",
+        "args": {
+          "sim": "household",
+          "motive": "Hunger",
+          "value": -40
+        },
+        "note": "on cycle 1: everybody hungry",
+        "max": 60,
+        "waitS": 1
+      },
+      {
+        "cmd": "do_interaction",
+        "args": {
+          "sim": "Jack Bunch",
+          "target": "@type:ServingContainerGroup",
+          "interaction": "def:ServingContainerGroup_GrabAServing"
+        },
+        "note": "on cycle 1: Jack grabs a plate",
+        "max": 200,
+        "waitS": 1
+      },
+      {
+        "cmd": "do_interaction",
+        "args": {
+          "sim": "Judy Bunch",
+          "target": "@type:ServingContainerGroup",
+          "interaction": "def:ServingContainerGroup_GrabAServing"
+        },
+        "note": "on cycle 1: Judy grabs a plate",
+        "max": 200,
+        "waitS": 1
+      },
+      {
+        "cmd": "do_interaction",
+        "args": {
+          "sim": "Lisa Bunch",
+          "target": "@type:ServingContainerGroup",
+          "interaction": "def:ServingContainerGroup_GrabAServing"
+        },
+        "note": "on cycle 1: Lisa grabs a plate",
+        "max": 200,
+        "waitS": 7
+      },
+      {
+        "cmd": "do_interaction",
+        "args": {
+          "sim": "Jack Bunch",
+          "target": "@type:Toilet",
+          "interaction": "def:Toilet+UseToilet"
+        },
+        "note": "on cycle 1 interrupt 1: Jack is told to use the toilet (hands must be free)",
+        "max": 200,
+        "optional": true
+      },
+      {
+        "cmd": "do_interaction",
+        "args": {
+          "sim": "Judy Bunch",
+          "target": "@type:Toilet",
+          "interaction": "def:Toilet+UseToilet"
+        },
+        "note": "on cycle 1 interrupt 1: Judy is told to use the toilet (hands must be free)",
+        "max": 200,
+        "optional": true
+      },
+      {
+        "cmd": "do_interaction",
+        "args": {
+          "sim": "Lisa Bunch",
+          "target": "@type:Toilet",
+          "interaction": "def:Toilet+UseToilet"
+        },
+        "note": "on cycle 1 interrupt 1: Lisa is told to use the toilet (hands must be free)",
+        "max": 200,
+        "optional": true,
+        "waitS": 1
+      },
+      {
+        "cmd": "cancel_interactions",
+        "args": {
+          "sim": "Jack Bunch"
+        },
+        "note": "on cycle 1 interrupt 1: Jack's orders cancelled while the put-down walks",
+        "max": 60,
+        "optional": true
+      },
+      {
+        "cmd": "cancel_interactions",
+        "args": {
+          "sim": "Judy Bunch"
+        },
+        "note": "on cycle 1 interrupt 1: Judy's orders cancelled while the put-down walks",
+        "max": 60,
+        "optional": true
+      },
+      {
+        "cmd": "cancel_interactions",
+        "args": {
+          "sim": "Lisa Bunch"
+        },
+        "note": "on cycle 1 interrupt 1: Lisa's orders cancelled while the put-down walks",
+        "max": 60,
+        "optional": true,
+        "waitS": 2
+      },
+      {
+        "cmd": "do_interaction",
+        "args": {
+          "sim": "Jack Bunch",
+          "target": "@type:Toilet",
+          "interaction": "def:Toilet+UseToilet"
+        },
+        "note": "on cycle 1 interrupt 2: Jack is told to use the toilet (hands must be free)",
+        "max": 200,
+        "optional": true
+      },
+      {
+        "cmd": "do_interaction",
+        "args": {
+          "sim": "Judy Bunch",
+          "target": "@type:Toilet",
+          "interaction": "def:Toilet+UseToilet"
+        },
+        "note": "on cycle 1 interrupt 2: Judy is told to use the toilet (hands must be free)",
+        "max": 200,
+        "optional": true
+      },
+      {
+        "cmd": "do_interaction",
+        "args": {
+          "sim": "Lisa Bunch",
+          "target": "@type:Toilet",
+          "interaction": "def:Toilet+UseToilet"
+        },
+        "note": "on cycle 1 interrupt 2: Lisa is told to use the toilet (hands must be free)",
+        "max": 200,
+        "optional": true,
+        "waitS": 1
+      },
+      {
+        "cmd": "cancel_interactions",
+        "args": {
+          "sim": "Jack Bunch"
+        },
+        "note": "on cycle 1 interrupt 2: Jack's orders cancelled while the put-down walks",
+        "max": 60,
+        "optional": true
+      },
+      {
+        "cmd": "cancel_interactions",
+        "args": {
+          "sim": "Judy Bunch"
+        },
+        "note": "on cycle 1 interrupt 2: Judy's orders cancelled while the put-down walks",
+        "max": 60,
+        "optional": true
+      },
+      {
+        "cmd": "cancel_interactions",
+        "args": {
+          "sim": "Lisa Bunch"
+        },
+        "note": "on cycle 1 interrupt 2: Lisa's orders cancelled while the put-down walks",
+        "max": 60,
+        "optional": true,
+        "waitS": 25
+      },
+      {
+        "cmd": "add_platter",
+        "args": {
+          "census": true
+        },
+        "note": "on cycle 1: servings left, plates",
+        "max": 900,
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PutDownCancelCheck",
+          "args": []
+        },
+        "note": "on cycle 1: cancelled put-downs (tries, refused, floor drops, kept), plates in hand / on a surface / on the floor",
+        "max": 1800,
+        "mustMatch": "errors 0",
+        "waitS": 1
+      },
+      {
+        "cmd": "sell_object",
+        "args": {
+          "target": "@type:ServingContainerGroup"
+        },
+        "note": "on cycle 1: the platter away",
+        "max": 100,
+        "waitS": 2,
+        "optional": true
+      },
+      {
+        "cmd": "add_platter",
+        "args": {
+          "near": "@type:Fridge",
+          "forward": 1.5,
+          "right": 0,
+          "recipe": "MacAndCheese"
+        },
+        "note": "on cycle 2: a finished group meal (8 servings) on the kitchen floor in front of the fridge",
+        "max": 300,
+        "waitS": 1
+      },
+      {
+        "cmd": "set_motive",
+        "args": {
+          "sim": "household",
+          "motive": "Hunger",
+          "value": -40
+        },
+        "note": "on cycle 2: everybody hungry",
+        "max": 60,
+        "waitS": 1
+      },
+      {
+        "cmd": "do_interaction",
+        "args": {
+          "sim": "Jack Bunch",
+          "target": "@type:ServingContainerGroup",
+          "interaction": "def:ServingContainerGroup_GrabAServing"
+        },
+        "note": "on cycle 2: Jack grabs a plate",
+        "max": 200,
+        "waitS": 1
+      },
+      {
+        "cmd": "do_interaction",
+        "args": {
+          "sim": "Judy Bunch",
+          "target": "@type:ServingContainerGroup",
+          "interaction": "def:ServingContainerGroup_GrabAServing"
+        },
+        "note": "on cycle 2: Judy grabs a plate",
+        "max": 200,
+        "waitS": 1
+      },
+      {
+        "cmd": "do_interaction",
+        "args": {
+          "sim": "Lisa Bunch",
+          "target": "@type:ServingContainerGroup",
+          "interaction": "def:ServingContainerGroup_GrabAServing"
+        },
+        "note": "on cycle 2: Lisa grabs a plate",
+        "max": 200,
+        "waitS": 7
+      },
+      {
+        "cmd": "do_interaction",
+        "args": {
+          "sim": "Jack Bunch",
+          "target": "@type:Toilet",
+          "interaction": "def:Toilet+UseToilet"
+        },
+        "note": "on cycle 2 interrupt 1: Jack is told to use the toilet (hands must be free)",
+        "max": 200,
+        "optional": true
+      },
+      {
+        "cmd": "do_interaction",
+        "args": {
+          "sim": "Judy Bunch",
+          "target": "@type:Toilet",
+          "interaction": "def:Toilet+UseToilet"
+        },
+        "note": "on cycle 2 interrupt 1: Judy is told to use the toilet (hands must be free)",
+        "max": 200,
+        "optional": true
+      },
+      {
+        "cmd": "do_interaction",
+        "args": {
+          "sim": "Lisa Bunch",
+          "target": "@type:Toilet",
+          "interaction": "def:Toilet+UseToilet"
+        },
+        "note": "on cycle 2 interrupt 1: Lisa is told to use the toilet (hands must be free)",
+        "max": 200,
+        "optional": true,
+        "waitS": 1
+      },
+      {
+        "cmd": "cancel_interactions",
+        "args": {
+          "sim": "Jack Bunch"
+        },
+        "note": "on cycle 2 interrupt 1: Jack's orders cancelled while the put-down walks",
+        "max": 60,
+        "optional": true
+      },
+      {
+        "cmd": "cancel_interactions",
+        "args": {
+          "sim": "Judy Bunch"
+        },
+        "note": "on cycle 2 interrupt 1: Judy's orders cancelled while the put-down walks",
+        "max": 60,
+        "optional": true
+      },
+      {
+        "cmd": "cancel_interactions",
+        "args": {
+          "sim": "Lisa Bunch"
+        },
+        "note": "on cycle 2 interrupt 1: Lisa's orders cancelled while the put-down walks",
+        "max": 60,
+        "optional": true,
+        "waitS": 2
+      },
+      {
+        "cmd": "do_interaction",
+        "args": {
+          "sim": "Jack Bunch",
+          "target": "@type:Toilet",
+          "interaction": "def:Toilet+UseToilet"
+        },
+        "note": "on cycle 2 interrupt 2: Jack is told to use the toilet (hands must be free)",
+        "max": 200,
+        "optional": true
+      },
+      {
+        "cmd": "do_interaction",
+        "args": {
+          "sim": "Judy Bunch",
+          "target": "@type:Toilet",
+          "interaction": "def:Toilet+UseToilet"
+        },
+        "note": "on cycle 2 interrupt 2: Judy is told to use the toilet (hands must be free)",
+        "max": 200,
+        "optional": true
+      },
+      {
+        "cmd": "do_interaction",
+        "args": {
+          "sim": "Lisa Bunch",
+          "target": "@type:Toilet",
+          "interaction": "def:Toilet+UseToilet"
+        },
+        "note": "on cycle 2 interrupt 2: Lisa is told to use the toilet (hands must be free)",
+        "max": 200,
+        "optional": true,
+        "waitS": 1
+      },
+      {
+        "cmd": "cancel_interactions",
+        "args": {
+          "sim": "Jack Bunch"
+        },
+        "note": "on cycle 2 interrupt 2: Jack's orders cancelled while the put-down walks",
+        "max": 60,
+        "optional": true
+      },
+      {
+        "cmd": "cancel_interactions",
+        "args": {
+          "sim": "Judy Bunch"
+        },
+        "note": "on cycle 2 interrupt 2: Judy's orders cancelled while the put-down walks",
+        "max": 60,
+        "optional": true
+      },
+      {
+        "cmd": "cancel_interactions",
+        "args": {
+          "sim": "Lisa Bunch"
+        },
+        "note": "on cycle 2 interrupt 2: Lisa's orders cancelled while the put-down walks",
+        "max": 60,
+        "optional": true,
+        "waitS": 25
+      },
+      {
+        "cmd": "add_platter",
+        "args": {
+          "census": true
+        },
+        "note": "on cycle 2: servings left, plates",
+        "max": 900,
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PutDownCancelCheck",
+          "args": []
+        },
+        "note": "on cycle 2: cancelled put-downs (tries, refused, floor drops, kept), plates in hand / on a surface / on the floor",
+        "max": 1800,
+        "mustMatch": "errors 0",
+        "waitS": 1
+      },
+      {
+        "cmd": "sell_object",
+        "args": {
+          "target": "@type:ServingContainerGroup"
+        },
+        "note": "on cycle 2: the platter away",
+        "max": 100,
+        "waitS": 2,
+        "optional": true
+      },
+      {
+        "cmd": "mem_mark",
+        "args": {
+          "tag": "putdowncancel-on-end"
+        },
+        "note": "log marker",
+        "waitS": 5
+      }
+    ]
+  },
+  {
+    "id": "servingsharehhwait-force",
+    "bug": "A household of eight at one platter or cake waits in the game's line: each Sim waits for every Sim ahead to walk and take, the ones at the back 8-11 sim-min standing still, and the line gives up at its time-out with a route fail and no plate (ServingContainerGroup.RunBodyForGrabAServing, SimQueue.WaitForTurn; docs/686 §53; a player's birthday log 2026-12-12)",
+    "fix": "ts3fixes ObjShare.cs: servingsharehhwait (default off, with servingshare), kServingShareHhWaitMin 3 sim-min, docs/686 §53",
+    "expect": "off: line waits (4470) of up to about 11 sim-min, 8 plates; on: heads released (9439) up, the longest line wait about kServingShareHhWaitMin plus a walk, no time-out, errors 0 in both arms; no script error (run pdc-1212e: longest 10.8 off, 4.1 on)",
+    "save": "Baseline-BP-Spring (any save with a vacant lot; the household is made by the repro)",
+    "note": "Two arms on one load. Each: the eight at the mailbox, a finished group meal of 8 servings 2.5 m away, all eight ordered Grab a Serving at once (one side, one start, as at a cake). linewaitlog writes the game's line waits and servingsharehhwait's cut waits.",
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Feast",
+          "empty_lot": true,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Bea",
+              "last": "Feast",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Bo",
+              "last": "Feast",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "c",
+              "first": "Cy",
+              "last": "Feast",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "d",
+              "first": "Di",
+              "last": "Feast",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "e",
+              "first": "Ed",
+              "last": "Feast",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "f",
+              "first": "Fay",
+              "last": "Feast",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "g",
+              "first": "Gus",
+              "last": "Feast",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "h",
+              "first": "Hal",
+              "last": "Feast",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "note": "Edit Town: eight young adults on a vacant empty lot (make_household takes 2..8 Sims), the size of the birthday household",
+        "waitS": 5
+      },
+      {
+        "cmd": "switch_household",
+        "args": {
+          "household": "Feast"
+        },
+        "note": "Edit Town: Change Active Household",
+        "waitS": 30
+      },
+      {
+        "cmd": "set_aging",
+        "args": {
+          "enabled": false
+        },
+        "note": "aging off"
+      },
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 11
+        },
+        "note": "daylight",
+        "setup": true,
+        "waitS": 1
+      },
+      {
+        "cmd": "autonomy",
+        "args": {
+          "sim": "household",
+          "enabled": false
+        },
+        "note": "nothing but the orders moves the Sims",
+        "setup": true,
+        "waitS": 1
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "note": "speed x1",
+        "waitS": 2
+      },
+      {
+        "cmd": "setup_sims",
+        "args": {
+          "sims": [
+            "Bea Feast",
+            "Bo Feast",
+            "Cy Feast",
+            "Di Feast",
+            "Ed Feast",
+            "Fay Feast",
+            "Gus Feast",
+            "Hal Feast"
+          ],
+          "near": "@type:Mailbox",
+          "autonomy": false,
+          "motives": true
+        },
+        "note": "off: all eight at the mailbox, queues empty, motives up",
+        "max": 600,
+        "waitS": 4
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "servingsharehhwait": false,
+          "servingsharehh": false,
+          "linewaitlog": true,
+          "routefaillog": true
+        },
+        "note": "off: servingshare at its release default (NPCs), servingsharehh off, servingsharehhwait off"
+      },
+      {
+        "cmd": "mem_mark",
+        "args": {
+          "tag": "servingsharehhwait-off"
+        },
+        "note": "log marker"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ObjShareCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "note": "off: counters before",
+        "max": 1800,
+        "waitS": 1
+      },
+      {
+        "cmd": "add_platter",
+        "args": {
+          "near": "@type:Mailbox",
+          "forward": -2.5,
+          "right": 0,
+          "recipe": "MacAndCheese"
+        },
+        "note": "off: a finished group meal (8 servings) on the ground of the front yard, like a cake on a birthday",
+        "max": 300,
+        "waitS": 1
+      },
+      {
+        "cmd": "set_motive",
+        "args": {
+          "sim": "household",
+          "motive": "Hunger",
+          "value": -40
+        },
+        "note": "off: everybody hungry",
+        "max": 60,
+        "waitS": 1
+      },
+      {
+        "cmd": "do_interaction",
+        "args": {
+          "sim": "Bea Feast",
+          "target": "@type:ServingContainerGroup",
+          "interaction": "def:ServingContainerGroup_GrabAServing"
+        },
+        "note": "off: Bea grabs a plate (all eight at once)",
+        "max": 200
+      },
+      {
+        "cmd": "do_interaction",
+        "args": {
+          "sim": "Bo Feast",
+          "target": "@type:ServingContainerGroup",
+          "interaction": "def:ServingContainerGroup_GrabAServing"
+        },
+        "note": "off: Bo grabs a plate (all eight at once)",
+        "max": 200
+      },
+      {
+        "cmd": "do_interaction",
+        "args": {
+          "sim": "Cy Feast",
+          "target": "@type:ServingContainerGroup",
+          "interaction": "def:ServingContainerGroup_GrabAServing"
+        },
+        "note": "off: Cy grabs a plate (all eight at once)",
+        "max": 200
+      },
+      {
+        "cmd": "do_interaction",
+        "args": {
+          "sim": "Di Feast",
+          "target": "@type:ServingContainerGroup",
+          "interaction": "def:ServingContainerGroup_GrabAServing"
+        },
+        "note": "off: Di grabs a plate (all eight at once)",
+        "max": 200
+      },
+      {
+        "cmd": "do_interaction",
+        "args": {
+          "sim": "Ed Feast",
+          "target": "@type:ServingContainerGroup",
+          "interaction": "def:ServingContainerGroup_GrabAServing"
+        },
+        "note": "off: Ed grabs a plate (all eight at once)",
+        "max": 200
+      },
+      {
+        "cmd": "do_interaction",
+        "args": {
+          "sim": "Fay Feast",
+          "target": "@type:ServingContainerGroup",
+          "interaction": "def:ServingContainerGroup_GrabAServing"
+        },
+        "note": "off: Fay grabs a plate (all eight at once)",
+        "max": 200
+      },
+      {
+        "cmd": "do_interaction",
+        "args": {
+          "sim": "Gus Feast",
+          "target": "@type:ServingContainerGroup",
+          "interaction": "def:ServingContainerGroup_GrabAServing"
+        },
+        "note": "off: Gus grabs a plate (all eight at once)",
+        "max": 200
+      },
+      {
+        "cmd": "do_interaction",
+        "args": {
+          "sim": "Hal Feast",
+          "target": "@type:ServingContainerGroup",
+          "interaction": "def:ServingContainerGroup_GrabAServing"
+        },
+        "note": "off: Hal grabs a plate (all eight at once)",
+        "max": 200,
+        "waitS": 60
+      },
+      {
+        "cmd": "add_platter",
+        "args": {
+          "census": true
+        },
+        "note": "off at 60 s: servings left, plates",
+        "max": 900,
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ObjShareCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "note": "off: the game's line: line waits (4470) and time-outs (4472) of the Sims behind",
+        "max": 1800,
+        "mustMatch": "errors 0",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PutDownCancelCheck",
+          "args": []
+        },
+        "note": "off: plates in hand / on a surface / on the floor",
+        "max": 1800,
+        "waitS": 1
+      },
+      {
+        "cmd": "sell_object",
+        "args": {
+          "target": "@type:ServingContainerGroup"
+        },
+        "note": "off: the platter away",
+        "max": 100,
+        "waitS": 20,
+        "optional": true
+      },
+      {
+        "cmd": "mem_mark",
+        "args": {
+          "tag": "servingsharehhwait-off-end"
+        },
+        "note": "log marker"
+      },
+      {
+        "cmd": "setup_sims",
+        "args": {
+          "sims": [
+            "Bea Feast",
+            "Bo Feast",
+            "Cy Feast",
+            "Di Feast",
+            "Ed Feast",
+            "Fay Feast",
+            "Gus Feast",
+            "Hal Feast"
+          ],
+          "near": "@type:Mailbox",
+          "autonomy": false,
+          "motives": true
+        },
+        "note": "on: all eight at the mailbox, queues empty, motives up",
+        "max": 600,
+        "waitS": 4
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "servingsharehhwait": true,
+          "servingsharehh": false,
+          "linewaitlog": true,
+          "routefaillog": true
+        },
+        "note": "on: servingshare at its release default (NPCs), servingsharehh off, servingsharehhwait ON"
+      },
+      {
+        "cmd": "mem_mark",
+        "args": {
+          "tag": "servingsharehhwait-on"
+        },
+        "note": "log marker"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ObjShareCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "note": "on: counters before",
+        "max": 1800,
+        "waitS": 1
+      },
+      {
+        "cmd": "add_platter",
+        "args": {
+          "near": "@type:Mailbox",
+          "forward": -2.5,
+          "right": 0,
+          "recipe": "MacAndCheese"
+        },
+        "note": "on: a finished group meal (8 servings) on the ground of the front yard, like a cake on a birthday",
+        "max": 300,
+        "waitS": 1
+      },
+      {
+        "cmd": "set_motive",
+        "args": {
+          "sim": "household",
+          "motive": "Hunger",
+          "value": -40
+        },
+        "note": "on: everybody hungry",
+        "max": 60,
+        "waitS": 1
+      },
+      {
+        "cmd": "do_interaction",
+        "args": {
+          "sim": "Bea Feast",
+          "target": "@type:ServingContainerGroup",
+          "interaction": "def:ServingContainerGroup_GrabAServing"
+        },
+        "note": "on: Bea grabs a plate (all eight at once)",
+        "max": 200
+      },
+      {
+        "cmd": "do_interaction",
+        "args": {
+          "sim": "Bo Feast",
+          "target": "@type:ServingContainerGroup",
+          "interaction": "def:ServingContainerGroup_GrabAServing"
+        },
+        "note": "on: Bo grabs a plate (all eight at once)",
+        "max": 200
+      },
+      {
+        "cmd": "do_interaction",
+        "args": {
+          "sim": "Cy Feast",
+          "target": "@type:ServingContainerGroup",
+          "interaction": "def:ServingContainerGroup_GrabAServing"
+        },
+        "note": "on: Cy grabs a plate (all eight at once)",
+        "max": 200
+      },
+      {
+        "cmd": "do_interaction",
+        "args": {
+          "sim": "Di Feast",
+          "target": "@type:ServingContainerGroup",
+          "interaction": "def:ServingContainerGroup_GrabAServing"
+        },
+        "note": "on: Di grabs a plate (all eight at once)",
+        "max": 200
+      },
+      {
+        "cmd": "do_interaction",
+        "args": {
+          "sim": "Ed Feast",
+          "target": "@type:ServingContainerGroup",
+          "interaction": "def:ServingContainerGroup_GrabAServing"
+        },
+        "note": "on: Ed grabs a plate (all eight at once)",
+        "max": 200
+      },
+      {
+        "cmd": "do_interaction",
+        "args": {
+          "sim": "Fay Feast",
+          "target": "@type:ServingContainerGroup",
+          "interaction": "def:ServingContainerGroup_GrabAServing"
+        },
+        "note": "on: Fay grabs a plate (all eight at once)",
+        "max": 200
+      },
+      {
+        "cmd": "do_interaction",
+        "args": {
+          "sim": "Gus Feast",
+          "target": "@type:ServingContainerGroup",
+          "interaction": "def:ServingContainerGroup_GrabAServing"
+        },
+        "note": "on: Gus grabs a plate (all eight at once)",
+        "max": 200
+      },
+      {
+        "cmd": "do_interaction",
+        "args": {
+          "sim": "Hal Feast",
+          "target": "@type:ServingContainerGroup",
+          "interaction": "def:ServingContainerGroup_GrabAServing"
+        },
+        "note": "on: Hal grabs a plate (all eight at once)",
+        "max": 200,
+        "waitS": 60
+      },
+      {
+        "cmd": "add_platter",
+        "args": {
+          "census": true
+        },
+        "note": "on at 60 s: servings left, plates",
+        "max": 900,
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ObjShareCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "note": "on: heads released (9439) when a Sim waited kServingShareHhWaitMin, no new line time-out",
+        "max": 1800,
+        "mustMatch": "errors 0",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PutDownCancelCheck",
+          "args": []
+        },
+        "note": "on: plates in hand / on a surface / on the floor",
+        "max": 1800,
+        "waitS": 1
+      },
+      {
+        "cmd": "sell_object",
+        "args": {
+          "target": "@type:ServingContainerGroup"
+        },
+        "note": "on: the platter away",
+        "max": 100,
+        "waitS": 20,
+        "optional": true
+      },
+      {
+        "cmd": "mem_mark",
+        "args": {
+          "tag": "servingsharehhwait-on-end"
+        },
+        "note": "log marker"
+      }
+    ]
+  },
+  {
     "id": "rhshare-force",
     "bug": "Household Sims sent to one rabbit hole at one time stand at its door one behind the other: one Sim holds the enter slot for its whole walk to it (RabbitHole.WaitForEnterSlot, docs/686 §14.1)",
     "fix": "ts3fixes ObjShare.cs: rhshare + rhsharehh (default off), linewaitlog, docs/686 §14",

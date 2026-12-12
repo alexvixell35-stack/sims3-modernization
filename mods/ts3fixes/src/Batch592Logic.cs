@@ -357,11 +357,18 @@ namespace Ts3Fixes
                 // a surface yields); PutDownOnSurface then throws at CarryStateMachine.SetParameter. Same fix, same switch, same counters.
                 try { if (sim != null) BhAt(sim, BookHandCore.PutDownWouldThrow(BhStuck(sim), sim.LotCurrent == null), "CarrySystem.PutDownOnSurface"); }
                 catch (Exception) { }  // the guard never stops EA's put-down
+                int pdc = PdcSurface(sim);  // putdowncancel (PutDownCancel.cs): a cancelled put-down transition refuses the surface
+                if (pdc == 2) return false;
                 IGameObject held = sim == null ? null : sim.GetObjectInRightHand();
                 bool track = held != null && surface != null && !(held is ICarryDestroyOnPutDown);
                 if (track) sPpPending[held] = true;
-                try { return PutOrig(sim, surface, type, forceRoute, requireChair, playRouteFail); }
-                finally { if (track) sPpPending.Remove(held); }
+                bool ok = false;
+                try { return ok = PutOrig(sim, surface, type, forceRoute, requireChair, playRouteFail); }
+                finally
+                {
+                    if (track) sPpPending.Remove(held);
+                    if (pdc == 1) PdcSurfaceResult(sim, ok);
+                }
             }
 
             public static bool PutOrig(Sim sim, ISurface surface, SurfaceType type, bool forceRoute, bool requireChair, bool playRouteFail) { return false; }

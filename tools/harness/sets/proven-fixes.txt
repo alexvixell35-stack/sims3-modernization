@@ -59,7 +59,7 @@
 #   reachusehh reachuselog
 #   reachuse2hh reachuse2log
 # reachuse2 (#990) moved to default ON in the v0.3.4 RC (offline-proven, fridge case proven in game s2713), so no longer listed
-#   linewaitlog rhsharehh servingsharehh
+#   linewaitlog rhsharehh servingsharehh servingsharehhwait
 #   showertogetherhh showerpeehh showersharelog
 #   viewlenienthh viewlenientlog
 #   socialreachhh socialreachlog
@@ -68,6 +68,7 @@
 #   fridgelinehh fridgelinefill
 #   woohoosnaplog pairsnaplog
 #   crowdporthh crowdportlog
+#   putdowncancel putdowncancelhh putdowncancellog
 #   rhexitsharehh
 # contributor PR #805: rhexitshare (NPC) moved to default ON at the 2026-12-03 import; rhexitsharehh (household and selected Sims) stays off like rhsharehh
 #   awardkeep boatgetoutguard bsrefund convturn eanullguards indoorcap
