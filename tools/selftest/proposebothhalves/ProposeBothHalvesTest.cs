@@ -71,7 +71,7 @@ static class ProposeBothHalvesTest
         Check(g.DoneAt(X, S) == 9, "first proposer done wins");
         Check(g.SubCount(99u) == 0, "an out-of-range subtype counts 0");
         PbhEventLog w = new PbhEventLog();
-        w.Feed(PbhEventLog.kEntered, S, 3); w.Feed(PbhEventLog.kAnimDone, PbhEventLog.kAnyActor, 4);
+        w.Feed(PbhEventLog.kEntered, S, 3); w.Feed(PbhEventLog.kAnimDone, PbhEventLog.kSynchronized, 4);
         Check(w.DoneAt(X, S) == 4 && w.DoneAt(Y, S) == 4, "wildcard actor counts for both");
         PbhEventLog i2 = new PbhEventLog();
         i2.Feed(PbhEventLog.kEntered, S, 1); i2.Feed(PbhEventLog.kBecameIdle, X, 6); i2.Feed(1u, S, 6);

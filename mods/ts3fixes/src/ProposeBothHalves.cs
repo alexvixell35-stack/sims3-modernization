@@ -24,7 +24,8 @@ namespace Ts3Fixes
     // half, so the proposer's clip is cut when the state machine goes away.
     // Signal [verified, decompiled; native side inferred]: the SACS events EA's own RequestState(yield) loop ends on. With
     // kRequestEmulateEdith (in DefaultRequestFlags) an actor's half of a state ends with StateEntered (subtype 3, id = the
-    // state's hash) and then AnimationDone (subtype 5, id = the actor's hash, or the wildcard 1109422689), or with a
+    // state's hash) and then AnimationDone (subtype 5, id = the actor's hash, or 1109422689 = SACS ControlCodes.kCCSynchronized,
+    // which EA's loop accepts for any actor), or with a
     // became-idle pair (subtype 11 + actor hash, then an event whose id is the state hash). Every event the client delivers
     // passes StateMachineClient.EventFired (in EA's yield loop via GetNextEvent, later via the async queue callback); a
     // persistent handler for subtype 5 and 11 with the hash of "x" keeps the native filters open for the proposer after EA's
@@ -225,7 +226,7 @@ namespace Ts3Fixes
             for (int i = from; i < log.Count; i++)
             {
                 uint id = log.IdAt(i);
-                string n = id == sPbhHx ? "x" : id == sPbhHy ? "y" : id == PbhEventLog.kAnyActor ? "*" : id == hs && hs != 0 ? state : id == sPbhHInit ? "init" : id.ToString("x8");
+                string n = id == sPbhHx ? "x" : id == sPbhHy ? "y" : id == PbhEventLog.kSynchronized ? "sync" : id == hs && hs != 0 ? state : id == sPbhHInit ? "init" : id.ToString("x8");
                 b.Append(i > from ? "; " : "").Append(log.SubAt(i)).Append(' ').Append(n).Append(" @").Append(start < 0 ? log.TickAt(i) : log.TickAt(i) - start);
             }
             return b.Append(']').ToString();
@@ -238,6 +239,7 @@ namespace Ts3Fixes
             public Sim X, Y;
             public string Graph = "?", State = "?";
             public bool Clumsy;
+            public string Forced, AnimX = "?", AnimY = "?";
             public long Start = -1, Dispose = -1, Closed = -1;
             public PbhEar Ear;
         }
@@ -295,7 +297,10 @@ namespace Ts3Fixes
                     if (sim == null || sim.HasBeenDestroyed) continue;
                     SocialInteractionA s = sim.CurrentInteraction as SocialInteractionA;
                     SocialInteractionA.Definition def = s == null ? null : s.InteractionDefinition as SocialInteractionA.Definition;
-                    if (def != null && def.ActionKey == ProposeBothHalvesCore.kProposeKey && s.Actor == sim) PbhOpen(s);
+                    if (def == null || def.ActionKey != ProposeBothHalvesCore.kProposeKey || s.Actor != sim) continue;
+                    PbhSession o = PbhOpen(s);
+                    string st;
+                    if (o != null && o.Forced == null && sPbhForce.TryGetValue(sim.FullName, out st)) { sPbhForce.Remove(sim.FullName); o.Forced = PbhForce(s, st); }
                 }
             foreach (PbhSession p in sPbhSessions)
             {
@@ -309,7 +314,11 @@ namespace Ts3Fixes
                         p.X = smc.GetActor("x") as Sim; p.Y = smc.GetActor("y") as Sim;
                         p.Ear = PbhAttach(smc);
                     }
-                    if (p.Social.TargetEffect != null && p.Social.TargetEffect.RHS != null) p.State = p.Social.TargetEffect.RHS.JazzState;
+                    if (p.Social.TargetEffect != null && p.Social.TargetEffect.RHS != null)
+                    {
+                        p.State = p.Social.TargetEffect.RHS.JazzState;
+                        p.AnimX = p.Social.TargetEffect.RHS.AnimX; p.AnimY = p.Social.TargetEffect.RHS.AnimY;
+                    }
                 }
                 else if (p.Start >= 0)
                 {
@@ -319,6 +328,26 @@ namespace Ts3Fixes
                 }
                 else if (!PbhRunning(p.Social)) p.Closed = now;  // ended before a state machine
             }
+        }
+
+        // Test only (repro clumsypropose-outcomes, through ProposeBothHalvesCheck "force"): the outcome state of the next
+        // Propose Marriage by that Sim, set with EA's public SocialInteractionA.SetTargetEffect before the social picks its
+        // outcome (Run -> UpdateConversationWhenSocialStarts -> Conversation.UpdateOnSelectingInteraction keeps a preset
+        // target effect). EA's roll at liking 100 nearly always gives Accept.
+        static readonly Dictionary<string, string> sPbhForce = new Dictionary<string, string>();
+
+        static string PbhForce(SocialInteractionA s, string state)
+        {
+            if (s.TargetEffect != null) return "missed";  // the outcome was picked already
+            List<SocialRuleRHS> rules = SocialRuleRHS.Get(ProposeBothHalvesCore.kProposeKey);
+            if (rules != null)
+                foreach (SocialRuleRHS r in rules)
+                {
+                    if (r == null || r.JazzState != state) continue;
+                    s.SetTargetEffect(r);
+                    return s.TargetEffect != null && s.TargetEffect.RHS == r ? state : "failed";
+                }
+            return "no rule";
         }
 
         static bool PbhRunning(SocialInteractionA s)
@@ -338,6 +367,7 @@ namespace Ts3Fixes
             StringBuilder b = new StringBuilder();
             b.Append("graph ").Append(p.Graph).Append(" state ").Append(p.State).Append(" proposer ").Append(PbhName(p.X))
                 .Append(" clumsy ").Append(p.Clumsy ? "yes" : "no").Append(" partner ").Append(PbhName(p.Y))
+                .Append(" forced ").Append(p.Forced ?? "none").Append(" anim x ").Append(p.AnimX).Append(" y ").Append(p.AnimY)
                 .Append(": state entered at ").Append(en < 0 ? -1 : en - p.Start)
                 .Append(" ticks, partner done at ").Append(yd < 0 ? -1 : yd - p.Start)
                 .Append(" ticks, proposer done at ").Append(xd < 0 ? -1 : xd - p.Start)
@@ -354,6 +384,17 @@ namespace Ts3Fixes
         {
             if (what == "watch") { PbhWatch(); return "proposebothhalves probe: watching"; }
             if (what == "stop") { sPbhWatching = false; return "proposebothhalves probe: stopped"; }
+            if (what != null && what.StartsWith("force "))
+            {
+                // "force <first> <last> <state>": test only, see sPbhForce
+                int sp = what.LastIndexOf(' ');
+                string who = what.Substring(6, sp - 6), st = what.Substring(sp + 1);
+                sPbhForce[who] = st;
+                StringBuilder fs = new StringBuilder("proposebothhalves force: next propose by ").Append(who).Append(" -> ").Append(st).Append("; rule states [");
+                List<SocialRuleRHS> rules = SocialRuleRHS.Get(ProposeBothHalvesCore.kProposeKey);
+                if (rules != null) foreach (SocialRuleRHS r in rules) if (r != null) fs.Append(r.JazzState).Append(' ');
+                return fs.Append(']').ToString();
+            }
             bool ruleOk = PbhRuleOk();
             if (what == "rule") return "proposebothhalves rule " + (ruleOk ? "ok" : "BROKEN");
             int[] c = PatchCounters();

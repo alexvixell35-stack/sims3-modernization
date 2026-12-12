@@ -53,12 +53,15 @@ namespace Ts3Fixes
     // SACS events of one state machine, in arrival order (every event the client delivers passes its EventFired). The end
     // of one actor's half is what StateMachineClient.RequestState(yield) itself waits for: the state's StateEntered
     // (subtype 3, id = state hash), then AnimationDone (subtype 5) with the actor's hash as id (kRequestEmulateEdith, on by
-    // default), or a became-idle pair (subtype 11 with the actor hash, then an event whose id is the state hash).
+    // default; or kSynchronized for all actors), or a became-idle pair (subtype 11 with the actor hash, then an event whose id is the state hash).
     // Heartbeats (4) and log messages (2) are counted, not stored.
     public sealed class PbhEventLog
     {
         public const uint kMessage = 2u, kEntered = 3u, kHeartbeat = 4u, kAnimDone = 5u, kBecameIdle = 11u;  // SacsEventSubTypes
-        public const uint kAnyActor = 1109422689u;      // the wildcard actor hash RequestState also accepts
+        // Sims3.SimIFace.SACS.ControlCodes.kCCSynchronized: the id of an AnimationDone for the synchronized animation of all
+        // actors; RequestState(yield) accepts it as the end of any actor's half. Run 4 (Accept, both graphs) showed only this
+        // one: [inferred from the name, native not read] x's and y's halves of a social state end together as one block.
+        public const uint kSynchronized = 1109422689u;
         const int kMax = 128;
         readonly uint[] mSub = new uint[kMax], mId = new uint[kMax];
         readonly long[] mTick = new long[kMax];
@@ -96,14 +99,14 @@ namespace Ts3Fixes
         }
 
         // First tick the actor's half of the state ended: after the state was entered, AnimationDone for the actor (or the
-        // wildcard actor), or a became-idle pair for it in that state. -1 if not (yet).
+        // synchronized one), or a became-idle pair for it in that state. -1 if not (yet).
         public long DoneAt(uint actor, uint state)
         {
             int e = EnteredIndex(state);
             if (e < 0) return -1;
             for (int i = e + 1; i < mCount; i++)
             {
-                bool mine = mId[i] == actor || mId[i] == kAnyActor;
+                bool mine = mId[i] == actor || mId[i] == kSynchronized;
                 if (mSub[i] == kAnimDone && mine) return mTick[i];
                 if (mSub[i] == kBecameIdle && mine && i + 1 < mCount && mId[i + 1] == state) return mTick[i];
             }

@@ -225634,6 +225634,589 @@
     ]
   },
   {
+    "id": "clumsypropose-outcomes",
+    "bug": "A Clumsy Sim's Propose Marriage animation glitches about halfway through (player report, Paris). SocialInteractionA.Run waits only for the partner's half of the outcome state (RequestStateForActors: actor x without yield, y with yield), then ends and Cleanup disposes the state machine; the FumblePropose proposer half is thought to be longer (docs/2000 §1)",
+    "fix": "ts3fixes ProposeBothHalves.cs: proposebothhalves (default off; hook installed only when kProposeBothHalves is True at load), docs/2000",
+    "save": "any world with a vacant empty lot (Sunset Valley new game); the bug is not world-specific in code (ProceduralPropose reads only the Clumsy trait), a Paris (France.world) run needs a vacation trip and is not part of this repro",
+    "note": "Companion of clumsypropose-force (which gets EA's roll; at liking 100 run 4 only ever rolled Accept): the same probe for the other outcomes, forced per propose with ProposeBothHalvesCheck \"force <name> <state>\" (test only; EA's public SocialInteractionA.SetTargetEffect sets the outcome before Run picks it, Conversation.UpdateOnSelectingInteraction keeps a preset target effect). Four couples, one propose each: Reject by a Clumsy and a control proposer, HarshReject by a Clumsy and a control proposer. The session line shows forced <state> (or missed / no rule), the outcome's x / y clip names, and the end of each half. Run in the same two loads as clumsypropose-force: package with every fix off, package with only kProposeBothHalves True.",
+    "expect": "One session line per propose with the forced outcome state; off package: whether the Clumsy proposer's half ends after the partner's (a cut) per outcome; on package: the hook's wait per outcome, errors 0. Exact lines: the job verdict regexes.",
+    "noKeepAlive": true,
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Rej",
+          "empty_lot": true,
+          "sims": [
+            {
+              "key": "e",
+              "first": "Eve",
+              "last": "Rej",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Clumsy",
+                "HopelessRomantic"
+              ]
+            },
+            {
+              "key": "f",
+              "first": "Fay",
+              "last": "Rej",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Friendly",
+                "Artistic"
+              ]
+            },
+            {
+              "key": "g",
+              "first": "Gus",
+              "last": "Rej",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Friendly",
+                "HopelessRomantic"
+              ]
+            },
+            {
+              "key": "h",
+              "first": "Hal",
+              "last": "Rej",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Friendly",
+                "Artistic"
+              ]
+            },
+            {
+              "key": "i",
+              "first": "Ivy",
+              "last": "Rej",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Clumsy",
+                "HopelessRomantic"
+              ]
+            },
+            {
+              "key": "j",
+              "first": "Jon",
+              "last": "Rej",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Friendly",
+                "Artistic"
+              ]
+            },
+            {
+              "key": "k",
+              "first": "Kim",
+              "last": "Rej",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Friendly",
+                "HopelessRomantic"
+              ]
+            },
+            {
+              "key": "l",
+              "first": "Lee",
+              "last": "Rej",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Friendly",
+                "Artistic"
+              ]
+            }
+          ]
+        },
+        "note": "Edit Town: eight young adults on a vacant empty lot, four couples: Eve and Ivy are Clumsy, Gus and Kim (controls) are not; every proposer is Hopeless Romantic (Propose Marriage's only availability row is STC Hot + LTR Partner; the trait offers it at every Amorous STC). One couple per propose: a pair proposes once (the Propose interaction bit)",
+        "waitS": 5
+      },
+      {
+        "cmd": "switch_household",
+        "args": {
+          "household": "Rej"
+        },
+        "note": "Edit Town: Change Active Household",
+        "waitS": 30
+      },
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 11
+        },
+        "note": "daylight",
+        "setup": true,
+        "waitS": 1
+      },
+      {
+        "cmd": "autonomy",
+        "args": {
+          "sim": "household",
+          "enabled": false
+        },
+        "note": "nothing but the orders moves the Sims",
+        "setup": true,
+        "waitS": 1
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "note": "speed x1 (idle ticks are read per tick)",
+        "waitS": 2
+      },
+      {
+        "cmd": "setup_sims",
+        "args": {
+          "sims": [
+            "Eve Rej",
+            "Fay Rej",
+            "Gus Rej",
+            "Hal Rej",
+            "Ivy Rej",
+            "Jon Rej",
+            "Kim Rej",
+            "Lee Rej"
+          ],
+          "near": "@type:Mailbox",
+          "autonomy": false,
+          "motives": true
+        },
+        "note": "all eight at the home mailbox, queues empty",
+        "max": 300,
+        "waitS": 8
+      },
+      {
+        "cmd": "modify_relationship",
+        "args": {
+          "sim": "Eve Rej",
+          "other": "Fay Rej",
+          "state": "Partner",
+          "liking": 100
+        },
+        "note": "Eve and Fay go steady (Propose Marriage on the menu)",
+        "max": 200,
+        "waitS": 1
+      },
+      {
+        "cmd": "modify_relationship",
+        "args": {
+          "sim": "Gus Rej",
+          "other": "Hal Rej",
+          "state": "Partner",
+          "liking": 100
+        },
+        "note": "Gus and Hal go steady (Propose Marriage on the menu)",
+        "max": 200,
+        "waitS": 1
+      },
+      {
+        "cmd": "modify_relationship",
+        "args": {
+          "sim": "Ivy Rej",
+          "other": "Jon Rej",
+          "state": "Partner",
+          "liking": 100
+        },
+        "note": "Ivy and Jon go steady (Propose Marriage on the menu)",
+        "max": 200,
+        "waitS": 1
+      },
+      {
+        "cmd": "modify_relationship",
+        "args": {
+          "sim": "Kim Rej",
+          "other": "Lee Rej",
+          "state": "Partner",
+          "liking": 100
+        },
+        "note": "Kim and Lee go steady (Propose Marriage on the menu)",
+        "max": 200,
+        "waitS": 1
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "proposebothhalves": true
+        },
+        "note": "runtime switch on: acts only when the package installed the hook at load (on job); the all-off package has no hook (off job)",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ProposeBothHalvesCheck",
+          "args": [
+            "watch"
+          ]
+        },
+        "note": "probe: SACS events of every Propose Marriage social's state machine in the household",
+        "max": 4000,
+        "waitS": 1,
+        "mustMatch": "watching"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ProposeBothHalvesCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "note": "before: rule ok, no errors",
+        "max": 4000,
+        "waitS": 1,
+        "mustMatch": "rule ok.*errors 0"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ProposeBothHalvesCheck",
+          "args": [
+            "force Eve Rej Reject"
+          ]
+        },
+        "note": "test only: Eve's next propose gets the Reject outcome (EA's SocialInteractionA.SetTargetEffect before the outcome is picked; the reply lists the rule states)",
+        "max": 4000,
+        "waitS": 1,
+        "mustMatch": "force: next propose"
+      },
+      {
+        "cmd": "list_interactions",
+        "args": {
+          "sim": "Eve Rej",
+          "target": "Fay Rej",
+          "query": "propose"
+        },
+        "note": "Propose Marriage is on Eve's menu for Fay",
+        "max": 400,
+        "mustMatch": "Propose Marriage",
+        "waitS": 1
+      },
+      {
+        "cmd": "mem_mark",
+        "args": {
+          "tag": "clumsypropose-reject-fumble"
+        },
+        "note": "log marker: FumblePropose Reject"
+      },
+      {
+        "cmd": "do_interaction",
+        "args": {
+          "sim": "Eve Rej",
+          "target": "Fay Rej",
+          "interaction": "Propose Marriage"
+        },
+        "note": "Eve proposes to Fay (FumblePropose, forced Reject)",
+        "max": 200,
+        "waitS": 45
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ProposeBothHalvesCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "note": "a probe session with graph FumblePropose for Eve",
+        "max": 4000,
+        "waitS": 1,
+        "mustMatch": "graph FumblePropose state \\w+ proposer Eve Rej"
+      },
+      {
+        "cmd": "setup_sims",
+        "args": {
+          "sims": [
+            "Eve Rej",
+            "Fay Rej"
+          ],
+          "near": "@type:Mailbox",
+          "autonomy": false,
+          "motives": true
+        },
+        "note": "Eve and Fay out of the way (queues empty)",
+        "max": 300,
+        "optional": true,
+        "waitS": 3
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ProposeBothHalvesCheck",
+          "args": [
+            "force Gus Rej Reject"
+          ]
+        },
+        "note": "test only: Gus's next propose gets the Reject outcome (EA's SocialInteractionA.SetTargetEffect before the outcome is picked; the reply lists the rule states)",
+        "max": 4000,
+        "waitS": 1,
+        "mustMatch": "force: next propose"
+      },
+      {
+        "cmd": "list_interactions",
+        "args": {
+          "sim": "Gus Rej",
+          "target": "Hal Rej",
+          "query": "propose"
+        },
+        "note": "Propose Marriage is on Gus's menu for Hal",
+        "max": 400,
+        "mustMatch": "Propose Marriage",
+        "waitS": 1
+      },
+      {
+        "cmd": "mem_mark",
+        "args": {
+          "tag": "clumsypropose-reject-normal"
+        },
+        "note": "log marker: NormalPropose Reject"
+      },
+      {
+        "cmd": "do_interaction",
+        "args": {
+          "sim": "Gus Rej",
+          "target": "Hal Rej",
+          "interaction": "Propose Marriage"
+        },
+        "note": "Gus proposes to Hal (NormalPropose, forced Reject)",
+        "max": 200,
+        "waitS": 45
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ProposeBothHalvesCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "note": "a probe session with graph NormalPropose for Gus",
+        "max": 4000,
+        "waitS": 1,
+        "mustMatch": "graph NormalPropose state \\w+ proposer Gus Rej"
+      },
+      {
+        "cmd": "setup_sims",
+        "args": {
+          "sims": [
+            "Gus Rej",
+            "Hal Rej"
+          ],
+          "near": "@type:Mailbox",
+          "autonomy": false,
+          "motives": true
+        },
+        "note": "Gus and Hal out of the way (queues empty)",
+        "max": 300,
+        "optional": true,
+        "waitS": 3
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ProposeBothHalvesCheck",
+          "args": [
+            "force Ivy Rej HarshReject"
+          ]
+        },
+        "note": "test only: Ivy's next propose gets the HarshReject outcome (EA's SocialInteractionA.SetTargetEffect before the outcome is picked; the reply lists the rule states)",
+        "max": 4000,
+        "waitS": 1,
+        "mustMatch": "force: next propose"
+      },
+      {
+        "cmd": "list_interactions",
+        "args": {
+          "sim": "Ivy Rej",
+          "target": "Jon Rej",
+          "query": "propose"
+        },
+        "note": "Propose Marriage is on Ivy's menu for Jon",
+        "max": 400,
+        "mustMatch": "Propose Marriage",
+        "waitS": 1
+      },
+      {
+        "cmd": "mem_mark",
+        "args": {
+          "tag": "clumsypropose-harshreject-fumble"
+        },
+        "note": "log marker: FumblePropose HarshReject"
+      },
+      {
+        "cmd": "do_interaction",
+        "args": {
+          "sim": "Ivy Rej",
+          "target": "Jon Rej",
+          "interaction": "Propose Marriage"
+        },
+        "note": "Ivy proposes to Jon (FumblePropose, forced HarshReject)",
+        "max": 200,
+        "waitS": 45
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ProposeBothHalvesCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "note": "a probe session with graph FumblePropose for Ivy",
+        "max": 4000,
+        "waitS": 1,
+        "mustMatch": "graph FumblePropose state \\w+ proposer Ivy Rej"
+      },
+      {
+        "cmd": "setup_sims",
+        "args": {
+          "sims": [
+            "Ivy Rej",
+            "Jon Rej"
+          ],
+          "near": "@type:Mailbox",
+          "autonomy": false,
+          "motives": true
+        },
+        "note": "Ivy and Jon out of the way (queues empty)",
+        "max": 300,
+        "optional": true,
+        "waitS": 3
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ProposeBothHalvesCheck",
+          "args": [
+            "force Kim Rej HarshReject"
+          ]
+        },
+        "note": "test only: Kim's next propose gets the HarshReject outcome (EA's SocialInteractionA.SetTargetEffect before the outcome is picked; the reply lists the rule states)",
+        "max": 4000,
+        "waitS": 1,
+        "mustMatch": "force: next propose"
+      },
+      {
+        "cmd": "list_interactions",
+        "args": {
+          "sim": "Kim Rej",
+          "target": "Lee Rej",
+          "query": "propose"
+        },
+        "note": "Propose Marriage is on Kim's menu for Lee",
+        "max": 400,
+        "mustMatch": "Propose Marriage",
+        "waitS": 1
+      },
+      {
+        "cmd": "mem_mark",
+        "args": {
+          "tag": "clumsypropose-harshreject-normal"
+        },
+        "note": "log marker: NormalPropose HarshReject"
+      },
+      {
+        "cmd": "do_interaction",
+        "args": {
+          "sim": "Kim Rej",
+          "target": "Lee Rej",
+          "interaction": "Propose Marriage"
+        },
+        "note": "Kim proposes to Lee (NormalPropose, forced HarshReject)",
+        "max": 200,
+        "waitS": 45
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ProposeBothHalvesCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "note": "a probe session with graph NormalPropose for Kim",
+        "max": 4000,
+        "waitS": 1,
+        "mustMatch": "graph NormalPropose state \\w+ proposer Kim Rej"
+      },
+      {
+        "cmd": "setup_sims",
+        "args": {
+          "sims": [
+            "Kim Rej",
+            "Lee Rej"
+          ],
+          "near": "@type:Mailbox",
+          "autonomy": false,
+          "motives": true
+        },
+        "note": "Kim and Lee out of the way (queues empty)",
+        "max": 300,
+        "optional": true,
+        "waitS": 3
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ProposeBothHalvesCheck",
+          "args": [
+            "stop"
+          ]
+        },
+        "note": "probe off",
+        "max": 4000,
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ProposeBothHalvesCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "note": "end: all sessions, errors 0 (the job verdict reads the session lines)",
+        "max": 4000,
+        "waitS": 1,
+        "mustMatch": "errors 0"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ProposeBothHalvesCheck",
+          "args": [
+            "stop"
+          ]
+        },
+        "note": "probe off",
+        "optional": true,
+        "waitS": 1
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "proposebothhalves": false
+        },
+        "note": "default off again",
+        "waitS": 1
+      }
+    ]
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",

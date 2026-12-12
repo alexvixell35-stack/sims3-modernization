@@ -1,6 +1,7 @@
 # 2000: Clumsy "Propose Marriage" cut halfway (proposebothhalves)
 
-Status (2026-12-12): built from code, default off, NOT RUN in game. Branch `fix/clumsypropose-1212`. Switch `proposebothhalves`
+Status (2026-12-12): default off. Run 4 (both arms, Accept only): the cut hypothesis is NOT confirmed for Accept (§3.1);
+the fix waits 0 there. Reject / HarshReject pending (repro `clumsypropose-outcomes`). Branch `fix/clumsypropose-1212`. Switch `proposebothhalves`
 (`kProposeBothHalves`), counters 9720-9729, repro `clumsypropose-force`, self-check `tools/selftest/proposebothhalves`.
 
 ## 1. Report and code path
@@ -14,11 +15,11 @@ Player report: in Paris, a Clumsy Sim's "Propose Marriage" animation glitches ab
 [verified, decompiled] `SocialInteractionA.Run` plays the outcome state (`mTargetEffect.RHS.JazzState`: Accept, Reject or
 HarshReject) with `RequestStateForActors(state, ...)`: `RequestState(yield: false, "x", state)` for the proposer, then
 `RequestState(yield: true, "y", state)` for the partner. `StateMachineClient.RequestState` with yield waits in its event loop
-until SACS event 11 (became idle) arrives for that one actor (or the wildcard actor) in the requested state; the proposer's
-own idle event is not waited for. Run then adds `ExitReason.Finished`, updates the relationship and ends; `Cleanup` disposes
+until that actor's half ended (§2: StateEntered then AnimationDone for the actor or the synchronized block, or a
+became-idle pair); the proposer's own end is not waited for. Run then adds `ExitReason.Finished`, updates the relationship and ends; `Cleanup` disposes
 the state machine (`mSmc.Dispose()`).
 
-[inferred, not yet measured] FumblePropose's proposer half is longer than the partner's half, so the proposer's clip is
+[hypothesis; not confirmed for Accept in run 4, §3.1] FumblePropose's proposer half is longer than the partner's half, so the proposer's clip is
 still playing when the state machine is disposed and the next posture or interaction takes the Sim over: the "glitch about
 halfway". The game data (jazz graphs, clips) is not on this machine (no game-copy of the packages), so the clip lengths were
 not read; the repro measures them in game instead (§3).
@@ -111,13 +112,46 @@ follows the social instead); "unknown" means the signal did not work (read the e
 ended >= 1 with cap 0 and errors 0, and the Fumble session shows "cut no" with a hook wait > 0 ticks, while the Normal
 control shows "proposer done first" or a short wait. The verdict regexes are anchored on the `proposebothhalves check:`
 result line (`| graph ...` parts), not on the repro's own text. Reject / HarshReject durations come only when EA's roll
-rejects (liking 100 makes Accept likely); the state is in the line.
+rejects (liking 100 makes Accept likely); the state is in the line. Repro `clumsypropose-outcomes` forces them (§3.2).
+
+### 3.1 Run 4 (2026-12-12, fix at 2038757e9, Sunset Valley, both arms)
+
+8 events per propose, errors 0, Accept on every propose (EA's roll at liking 100):
+
+| arm | graph | partner done | proposer done | state machine ended | cut | hook |
+| --- | --- | --- | --- | --- | --- | --- |
+| off | FumblePropose | 684 | 684 | 688 | no | none |
+| off | NormalPropose | 648 | 648 | (not in the summary) | no | none |
+| on | both | = proposer | = partner | | no | proposer done first, waited 0 |
+
+The AnimationDone after the Accept state is one event with id 1109422689 for both actors. [verified, decompiled] That id
+is `Sims3.SimIFace.SACS.ControlCodes.kCCSynchronized` (the only other control code is `kCCReset`); `RequestState(yield)`
+accepts it next to the actor's own hash. No per-actor AnimationDone for x or y came. [inferred from the name; the native
+SACS driver was not read] It is the end of the synchronized animation of all actors in the state: x's and y's halves of
+the Accept state play as one block and end together, so the proposer cannot outlast the partner there, and the
+state machine is disposed 4 ticks later. Whether it fires when the first or the last actor's clip ends cannot be told
+from script code; with a single event for both and no per-actor event, the probe cannot tell the two ends apart either.
+So for Accept the cut hypothesis is not confirmed, the fix waits 0, and the "glitch halfway" (if it shows in Accept)
+has another cause.
+
+### 3.2 Forced outcomes (`clumsypropose-outcomes`)
+
+Four couples in household `Rej`, one propose each: Eve (Clumsy) and Gus (control) with Reject, Ivy (Clumsy) and Kim
+(control) with HarshReject. `ProposeBothHalvesCheck("force <first> <last> <state>")` (test only) arms the outcome of that
+Sim's next propose; the probe sets it with EA's public `SocialInteractionA.SetTargetEffect(SocialRuleRHS)` (the
+`SocialRuleRHS.Get("Propose Marriage")` rule whose `JazzState` matches) while the social is current but has no target
+effect yet. [verified, decompiled] `Run` picks the outcome in `UpdateConversationWhenSocialStarts` after
+`BeginSocialInteraction` (routing), and `Conversation.UpdateOnSelectingInteraction` keeps a preset target effect instead
+of rolling. The reply lists the rule states found; the session line shows `forced <state>` (or `missed` when the outcome
+was already picked, `no rule` when no rule has that state) and the outcome's `AnimX` / `AnimY` clip names. One couple per
+propose because a pair proposes once (Propose interaction bit) and Accept makes the proposer engaged.
 
 ## 4. Open
 
-- The event signal is not yet seen in game (run 2 saw no became-idle pairs; other subtypes were not logged then). If
-  EventFired never fires for this state machine (counts all 0), both arms say "unknown" and the hook never waits; then the
-  next step is a native look at how the SACS driver hands events to the script queue.
+- Reject / HarshReject: not run yet (`clumsypropose-outcomes`). If they also end with one synchronized AnimationDone, the
+  cut hypothesis is out for propose as a whole, and the glitch needs a look at what follows the social (stance change
+  `SetStance(EndStanceX)`, the next posture) or at the FumblePropose clip itself.
+- The meaning of `kCCSynchronized` AnimationDone (first or last actor) is inferred from its name only.
 - Paris itself not tested (a vacation world needs a trip); nothing in the code path is world-specific.
 - Siblings: every `SocialInteractionA` social has the same x-without-yield shape; only propose has a known longer proposer
   half. The probe's session code can be pointed at other action keys if more reports come.

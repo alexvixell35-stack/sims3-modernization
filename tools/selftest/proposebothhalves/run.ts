@@ -69,7 +69,7 @@ const mutants: [string, string, string][] = [
   ['no entered needed', 'if (e < 0) return -1;\n            for', 'if (e < 0) e = -1;\n            for'],
   ['any subtype done', 'if (mSub[i] == kAnimDone && mine) return mTick[i];', 'if (mine) return mTick[i];'],
   ['idle pair state ignored', '&& i + 1 < mCount && mId[i + 1] == state) return mTick[i];', ') return mTick[i];'],
-  ['no wildcard', 'mId[i] == actor || mId[i] == kAnyActor;', 'mId[i] == actor;'],
+  ['no wildcard', 'mId[i] == actor || mId[i] == kSynchronized;', 'mId[i] == actor;'],
   ['heartbeats stored', 'if (sub == kHeartbeat || sub == kMessage) return;', ''],
   ['unbounded', 'if (mCount >= kMax) { mDropped++; return; }', ''],
   ['entered any id', 'if (mSub[i] == kEntered && mId[i] == state) return i;', 'if (mSub[i] == kEntered) return i;'],
