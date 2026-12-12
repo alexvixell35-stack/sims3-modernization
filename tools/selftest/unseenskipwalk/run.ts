@@ -30,7 +30,7 @@ if (!tuned.includes('ApplyUnseenSkipWalk();')) fail('ApplyUnseenSkipWalk must be
 if (!glue.includes('if (sUswInstalled || !Instantiator.kUnseenSkipWalk) return;')) fail('default off must arm nothing');
 if (!plan.includes('if (sUswInstalled && r.mType != RoutePlanResultType.Succeeded && UswPlace(r)) r = UswReplan();')) fail('the pass must sit behind the armed flag and a failed plan');
 if (/Patch\(/.test(glue)) fail('unseenskipwalk must not swap a method of its own');
-const place = glue.slice(glue.indexOf('bool UswPlace('), glue.indexOf('RoutePlanResult UswReplan()'));
+const place = glue.slice(glue.indexOf('bool UswPlace('), glue.indexOf('RoutePlanResult UswReplan('));
 const order = ['IsPlayerSim(sim)) return false;', 'ShortcutOn("unseenskipwalk")', 'UnseenSkipWalkCore.Decide(k)', 'SafeSpot(sim, lot, lot.EntryPoint()', 'UnseenSkipWalkCore.Spot(s)', 'PlaceSim(sim, pos, fwd'];
 let at = -1;
 for (const o of order) { const i = place.indexOf(o); if (i < 0 || i < at) fail('UswPlace order: ' + o); at = i; }
@@ -40,7 +40,7 @@ if (!place.includes('s.Ground = UfOutdoorGround(pos);') || !place.includes('s.Wa
   || !place.includes('TombRoomManager.IsPointInATombOrHiddenRoom(pos)')) fail('spot checks missing (ground, pool, hidden, Sim)');
 if (!place.includes('!IsPlayerSim(sim) && ReferenceEquals(sim.CurrentInteraction, ii)')) fail('the case must be asked again after the spot search');
 if (!place.includes('catch (ResetException) { throw; }')) fail('a reset must pass through');
-const replan = glue.slice(glue.indexOf('RoutePlanResult UswReplan()'), glue.indexOf('public static object UnseenSkipWalkCheck'));
+const replan = glue.slice(glue.indexOf('RoutePlanResult UswReplan('), glue.indexOf('public static object UnseenSkipWalkCheck'));
 if (!replan.includes('sBackoff.Remove(new BackoffKey(proxy.ObjectId.Value, dest))') || !replan.includes('r = PlanBackoff(marked);') || /catch/.test(replan)) fail('replan: stale backoff entry dropped, PlanBackoff with the mark, no catch');
 if (!hh.includes('if (who == null || !ShortcutOn("npcclipgrace")) return HhGraceMin();') || !hh.includes('bool npc = !IsPlayerSim(who);')) fail('npcclipgrace: null Sim and switch off = shared grace; NPC by IsPlayerSim');
 // every waiter's grace passes its Sim: only self-checks and log lines may read the plain shared value

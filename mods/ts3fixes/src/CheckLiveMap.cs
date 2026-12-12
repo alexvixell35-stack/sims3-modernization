@@ -719,6 +719,7 @@ namespace Ts3Fixes
                 case "unseenservice": return EpJoin(EpLive(typeof(SvcEnqHook), 1, "sSvcQueue", sSvcQueue, null, "sSvcBartender", sSvcBartender, null, "sSvcDest", sSvcDest, null), EpLive(typeof(SvcRunHook), 1));
                 case "unseenservice_offscreen": return EpLive(typeof(SvcRunHook), 1);
                 case "unseenservicewait": return EpLive(typeof(SvcRunHook), 1);
+                case "unseenskipmeet": return EpLive(typeof(RouteBackoffHook), 4);
                 case "unseenskipwalk": return EpLive(typeof(RouteBackoffHook), 4);
                 case "unseentraffic": return EpJoin(EpJoin(EpJoin(EpLive(typeof(DisposeSaveHook), 1), EpLive(typeof(FadeDestroyHook), 1)), EpLive(typeof(ParkingSpotHook), 0)), EpLive(typeof(TrafficReleaseHook), 1));
                 case "upgradefailalarm": return EpLive(typeof(UfaHook), 2);

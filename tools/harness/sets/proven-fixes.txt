@@ -290,3 +290,5 @@
 #   stairadjhh stairobjpasshh stairresethh
 # docs/2011 (2026-12-11, fix/unseenskip-1211), default off, built from code, not yet run in game: an unseen NPC's failed lot trip plan ends on the lot (GoHome, VisitLot, VisitCommunityLot, GoToLot, GoToCommunityLot); NPCs' shared clip grace 1 sim-min (household keeps 2.5):
 #   unseenskipwalk npcclipgrace
+# docs/2002 (2026-12-12, fix/siblings-1212), default off, built from code, not yet run in game: an unseen NPC follower's failed meet-up plan ends by the meeting point (unseenskipwalk's sibling); a pushed NPC stall with no situation left is ended like an autonomous one (npcstallend's sibling):
+#   unseenskipmeet npcstallendorphan

@@ -655,6 +655,7 @@ namespace Ts3Fixes
             ApplyReachUse2();          // docs/626 (ReachUse2.cs): reachuse2 / reachuse2hh / reachuse2log, off by default (counts either way in ApplyBlockedUse's DoRoute hook); swaps Fridge.RouteToOpen and FutureFoodSynthesizer.RouteToOpen only with reachuse2 on at load
             ApplyFireClip();           // docs/629 (FireClip.cs): fireclip / firecliphh, off by default (counts either way); after ApplyReachUse: its fire plan hook hands fireclip's plan over
             ApplyUnseenSkipWalk();     // docs/2011 §2 (UnseenSkipWalk.cs): unseenskipwalk, off by default; no swap, arms its pass in Route.Plan's hook only when the tuning is on at load
+            ApplyUnseenSkipMeet();     // docs/2002 �2 (UnseenSkipMeet.cs): unseenskipmeet, off by default; no swap, arms its pass in Route.Plan's hook only when the tuning is on at load
             ApplyObjShare();           // docs/686 §14 (ObjShare.cs): rhshare / servingshare and their household switches, linewaitlog, off by default (counts either way); the line hook is ApplyShareLanes's
             ApplyShowerShare();        // docs/686 §15 (ShowerShare.cs): showertogether / showerpee and their household switches, off by default (counts either way); the line hook is ApplyShareLanes's
             ApplySmcSetActor();        // SmcSetActor.cs: StateMachineClient.SetActor for servingshare (docs/686 §14), a one-int test while nothing is armed
@@ -1967,7 +1968,7 @@ namespace Ts3Fixes
         // [5120-5123] castfill (CastFill.cs, docs/875; reserved 2026-11-29 after lanewaitspot 5110-5119): fills run by the hook / tiles added / yields / debug-only name builds skipped
         // [5110-5116] lanewaitspot (LaneWaitSpot.cs, docs/686 §49; 5117-5119 spare): lane waits whose waiting-spot walk had a failed plan / waited where they
         // stood (on) / would (off) / exempt (household without lanewaitspothh) / of the waits in place: got the lane / gave up / errors.
-        const int kCounterSlots = 9766;  // 9750-9765 unseenskipwalk / npcclipgrace (docs/2011); was 8720; 8500-8509, 8710-8719 vhomefadewalk / servicefadewalk (#1026); 8130-8135 imageshaasync (#1006); covers the maintainer block 6000-6999 (docs/registry.md, 2026-12-05) and 8110-8116 frontdoornull (#1005), was 5320; 5740-5743 balloondepth (BalloonDepth.cs, #897); 5400-5405 owidlehome (OwIdleHome.cs, #860); 5230-5235 cloudedrecloud (docs/370 21); 5220-5227 rhimportcache (#819, docs/692); 5310-5319 dnpsubjzero (#832, docs/695); 5124-5127, 5140-5141 owresethidden (#806, below 5260), 5128-5139 rhexitshare (#805); 5260: followveh 5250-5259 (post/followveh-1202); 4960 from #752 (nextplan 4940-4959); 5110: doorseat 4980-4999, sinkfree 5000-5019 and 5080-5089, seatclash 5020-5039, fridgeshare 5040-5059, mopclaim 5060-5079, familybath 5090-5099, cleandefer 5100-5109 (other branches)
+        const int kCounterSlots = 9766;  // 9750-9765 unseenskipwalk / npcclipgrace (docs/2011); 9600-9611 unseenskipmeet, 9612-9619 npcstallend exempt split / npcstallendorphan (docs/2002); was 8720; 8500-8509, 8710-8719 vhomefadewalk / servicefadewalk (#1026); 8130-8135 imageshaasync (#1006); covers the maintainer block 6000-6999 (docs/registry.md, 2026-12-05) and 8110-8116 frontdoornull (#1005), was 5320; 5740-5743 balloondepth (BalloonDepth.cs, #897); 5400-5405 owidlehome (OwIdleHome.cs, #860); 5230-5235 cloudedrecloud (docs/370 21); 5220-5227 rhimportcache (#819, docs/692); 5310-5319 dnpsubjzero (#832, docs/695); 5124-5127, 5140-5141 owresethidden (#806, below 5260), 5128-5139 rhexitshare (#805); 5260: followveh 5250-5259 (post/followveh-1202); 4960 from #752 (nextplan 4940-4959); 5110: doorseat 4980-4999, sinkfree 5000-5019 and 5080-5089, seatclash 5020-5039, fridgeshare 5040-5059, mopclaim 5060-5079, familybath 5090-5099, cleandefer 5100-5109 (other branches)
         // [8500-8509] vhomefadewalk (VhomeFadeWalk.cs, docs/783; slots given 2026-12-09, branch post/npcspawnprobe-1209): walked off (on) / would (off) /
         //   unseen, EA's fade / no road spot or walk failed / errors / vhomenodest plans / lines / probe lines naming the placed NPC / resident spot outcome lines / spare.
         // [8710-8719] vhomefadewalk outer fade + servicefadewalk (VhomeFadeWalk.cs, docs/783 §3; slots picked 2026-12-09 above every origin post/* branch):
@@ -2007,6 +2008,11 @@ namespace Ts3Fixes
         // [7000-7006] showstagerelease (ShowStageRelease.cs, docs/973 2): stages released npc / household / would (off) / household left / used kill refs cleared / owed deaths / errors.
         // [7010-7017] npcshowautonomy (ShowtimeLogic.cs, docs/973 3): remembered / released / would (off) / EA released / household left / gone / not identified / errors.
         // [9750-9761] unseenskipwalk (UnseenSkipWalk.cs, docs/2011 §2): failed lot trip plans of NPCs judged / placed on the lot / plan from the
+        // [9600-9611] unseenskipmeet (UnseenSkipMeet.cs, docs/2002 �2): failed meet-up plans of unseen NPC followers judged / placed by the
+        // meeting point / plan from the spot succeeded / failed / kept: Sim seen or not standing / meeting point or spot in view / pet, child
+        // carried or a player Sim in the group / boat, swim, hover or non-radius leg / point unread or on the active lot / loop guard / no spot / errors.
+        // [9612-9618] npcstallend (NpcStallEnd.cs, docs/2002 �3): exempt stalls by kind (household / player joint / pushed in a situation /
+        // pushed with no situation) / orphans ended by npcstallendorphan / would be ended (off) / errors.
         // spot succeeded / failed / kept: Sim seen or not standing / lot or spot in view / lot kind, on the lot or goal elsewhere / followers,
         // pet, child carried / loop guard / no spot / spot refused (room, pool, hidden, a Sim there) / errors. [9762] npcclipgrace
         // (HhShared.cs, docs/2011 §3): NPC answers with the shorter grace. [9763-9765] spare.
@@ -2501,6 +2507,7 @@ namespace Ts3Fixes
                 case "shuffleboardnpccap": return Instantiator.kShuffleboardNpcCap;  // ON (ShuffleboardNpcCap.cs, docs/647)
                 case "paparazzicooldown": return Instantiator.kPaparazziCooldown;  // ON (PaparazziCooldown.cs, docs/648)
                 case "npcstallend": return Instantiator.kNpcStallEnd;  // ON (NpcStallEnd.cs, docs/649)
+                case "npcstallendorphan": return Instantiator.kNpcStallEndOrphan;  // off (NpcStallEnd.cs, docs/2002 �3): a pushed stall with no situation left is ended like an autonomous one
                 case "streetparkinglisten": return Instantiator.kStreetParkingListen;  // ON (StreetParkingListen.cs, docs/651 §4)
                 case "dishpilecap": return Instantiator.kDishPileCap;  // ON (DishPileCap.cs, docs/652)
                 case "picnicexit": return Instantiator.kPicnicExit;  // ON (PicnicExit.cs, docs/645 §1)
@@ -3189,6 +3196,7 @@ namespace Ts3Fixes
                 case "houseboatgangwayrescue": return Instantiator.kHouseboatGangwayRescue;  // off (HouseboatGangwayRescue.cs, docs/853 §3)
                 case "unseenskipwalk": return Instantiator.kUnseenSkipWalk;                  // off (UnseenSkipWalk.cs, docs/2011 §2): an unseen NPC's failed lot trip plan ends on the lot
                 case "npcclipgrace": return Instantiator.kNpcClipGrace;                      // off (HhShared.cs, docs/2011 §3): NPCs' shared clip grace is kNpcClipGraceMinutes
+                case "unseenskipmeet": return Instantiator.kUnseenSkipMeet;                  // off (UnseenSkipMeet.cs, docs/2002 �2): an unseen NPC follower's failed meet-up plan ends by the meeting point
                 case "boatroamcap": return Instantiator.kBoatRoamCap;                        // off (BoatRoamCap.cs, docs/853 §4)
                 case "safespotdedupe": return Instantiator.kSafeSpotDedupe;
                 case "safespotradius": return Instantiator.kSafeSpotRadiusOn;  // ON in the v0.3.4 RC Fixes.cs SafeSpotParams (docs/960 �4.5): SafeSpot's searches bounded to kSafeSpotRadius m

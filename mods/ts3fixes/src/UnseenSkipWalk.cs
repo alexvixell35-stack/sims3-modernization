@@ -192,7 +192,8 @@ namespace Ts3Fixes
             // PlanBackoff with the unseen mark, below the memos that answer by the old start (the no-retry window, backoff's
             // entry for this Sim and goal, removed here: it was learned from the spot the Sim has left). The route-fail log and
             // the watchdog's memo get this plan's result too. No catch: a reset must unwind the Sim's stack.
-            RoutePlanResult UswReplan()
+            // okSlot / failSlot: the caller's counters (unseenskipmeet shares this plan, UnseenSkipMeet.cs); -1 = unseenskipwalk's.
+            RoutePlanResult UswReplan(int okSlot = -1, int failSlot = -1)
             {
                 ulong task = Simulator.CurrentTask.Value;
                 IScriptProxy proxy = Follower;
@@ -208,7 +209,8 @@ namespace Ts3Fixes
                 bool ok = r.mType == RoutePlanResultType.Succeeded;
                 NotePlanResult(proxy, ok, this);
                 RflPlan(this, 0, t0, r);
-                PatchCounters()[kUswSlot + (ok ? UnseenSkipWalkCore.kCReplanOk : UnseenSkipWalkCore.kCReplanFail)]++;
+                if (okSlot < 0) { okSlot = kUswSlot + UnseenSkipWalkCore.kCReplanOk; failSlot = kUswSlot + UnseenSkipWalkCore.kCReplanFail; }
+                PatchCounters()[ok ? okSlot : failSlot]++;
                 return r;
             }
         }
