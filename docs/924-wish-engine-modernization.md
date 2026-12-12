@@ -1068,6 +1068,11 @@ the task, with the simulator ticks in between); `verdict: DIFF` or `verdict: NO 
   completes at most once per task, not once per event. That is a change of EA's behavior, mostly of completions
   whose children EA throws away. Keep it (documented), or re-arm such wishes inside the event, which puts about 60% of
   the task's updates (9281 / 9265) back on the event stack: the owner's call.
+  Decided 2026-12-12 (the owner left it to us): keep it. With `wishupdatetaskhh` on, a repeatable wish with no repeat
+  wait completes at most once per task, a documented change from EA. Re-arming inside the event would put about 60% of
+  the task's updates back on the event stack and undo most of M5's spike cut, to restore completions that mostly make
+  children EA throws away; offers and draws already stay inside the off arms' range. The switch stays default off and
+  `hh`, so EA's behavior is one switch away.
 - 2026-12-12 07:40-08:37: `wish-m15-1212` (build `wish-m15-1212a`, sha a30ea733a498: M1 live with the orphan fix
   merged into M5 with the re-arm gap counters), four rewind arms of 10 min at ultra, both switches off / both on, all
   PASS [measured]. Time per event off 16.1 and 15.2 us, on 12.5 and 12.7 us (M5 alone: 12.4, 11.4 and 11.4 us; M1's
