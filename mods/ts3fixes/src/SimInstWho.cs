@@ -66,7 +66,7 @@ namespace Ts3Fixes
                 foreach (string ln in lines)
                 {
                     string t = ln.Trim();
-                    if (t.Length == 0 || t.IndexOf("EventSystem") >= 0 || t.IndexOf("Ts3Fixes") >= 0 || t.IndexOf("Instantiat") >= 0 || t.IndexOf("InstOrig") >= 0) continue;
+                    if (t.Length == 0 || t.IndexOf("EventSystem") >= 0 || t.IndexOf("Ts3Fixes") >= 0 || (got == 0 && t.IndexOf("SimDescription.Inst") >= 0)) continue;
                     if (t.StartsWith("at ")) t = t.Substring(3);
                     from += (got > 0 ? " < " : "") + (t.Length > 90 ? t.Substring(0, 90) : t);
                     if (++got == 3) break;
