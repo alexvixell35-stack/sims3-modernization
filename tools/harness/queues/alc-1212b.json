@@ -1,0 +1,40 @@
+{
+ "note": "alc-1212b: one fresh load, the AlcoholDrinkCost probe (Alcohol copy with re-add for the counter and drunk-again, 4cb0a26ff2d5, installed). Bin copy BinRewindSlots.",
+ "stopQueueOnFail": false,
+ "agentPackage": "game-copy/rewind-clouded-1207/ts3agent.package",
+ "jobs": [
+  {
+   "asi": "game-copy/rewind-clouded-1207/ts3native.asi",
+   "iniBase": "game-copy/rewind-clouded-1207/ts3native.ini",
+   "fixesPackage": "game-copy/drink-1212b/ts3fixes.package",
+   "pinReason": "ts3fixes m5wt with the AlcoholDrinkCost probe, drink-1212b, every wish switch off by default",
+   "releaseDefaults": true,
+   "noiseCheck": false,
+   "gameArgs": [
+    "-disablestoryprogression"
+   ],
+   "ini": {
+    "Startup.DxDiagCache": 1
+   },
+   "id": "bp-alc-2",
+   "save": "Baseline-BP-Spring",
+   "note": "[est 10 min] fresh load: alcohol-drink-cost (the Alcohol mod drink listener by part)",
+   "scriptErrorsMax": 10,
+   "timeoutMin": 30,
+   "run": {
+    "profile": {
+     "minutes": 1,
+     "seed": 12345,
+     "noSamplers": true,
+     "noProf": true,
+     "repros": [
+      {
+       "id": "alcohol-drink-cost",
+       "minutes": 4
+      }
+     ]
+    }
+   }
+  }
+ ]
+}
