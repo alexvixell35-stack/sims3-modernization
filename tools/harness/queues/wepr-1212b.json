@@ -1,0 +1,51 @@
+{
+ "note": "wepr-1212b: the wish engine PR branch (post/wish-engine-1212) with every docs/924 wish switch on together, 30 min of ultra from a fresh load on Baseline-BP-Spring and on Baseline-IP (repros wishpr-allon, wishpr-allon-ip). Bin copy BinRewindSlots.",
+ "stopQueueOnFail": false,
+ "agentPackage": "game-copy/rewind-clouded-1207/ts3agent.package",
+ "jobs": [
+  {
+   "asi": "game-copy/rewind-clouded-1207/ts3native.asi",
+   "iniBase": "game-copy/rewind-clouded-1207/ts3native.ini",
+   "fixesPackage": "game-copy/wepr-1212a/ts3fixes.package",
+   "pinReason": "ts3fixes post/wish-engine-1212 (wish engine stack merged onto main), wepr-1212a",
+   "releaseDefaults": true,
+   "noiseCheck": false,
+   "gameArgs": [
+    "-disablestoryprogression"
+   ],
+   "ini": {
+    "Startup.DxDiagCache": 1
+   },
+   "id": "bp-wepr-allon",
+   "save": "Baseline-BP-Spring",
+   "note": "[est 40 min] every docs/924 wish switch on, 30 min of ultra, fresh load (wishpr-allon)",
+   "scriptErrorsMax": 20,
+   "timeoutMin": 55,
+   "run": {
+    "repro": "wishpr-allon"
+   }
+  },
+  {
+   "asi": "game-copy/rewind-clouded-1207/ts3native.asi",
+   "iniBase": "game-copy/rewind-clouded-1207/ts3native.ini",
+   "fixesPackage": "game-copy/wepr-1212a/ts3fixes.package",
+   "pinReason": "ts3fixes post/wish-engine-1212 (wish engine stack merged onto main), wepr-1212a",
+   "releaseDefaults": true,
+   "noiseCheck": false,
+   "gameArgs": [
+    "-disablestoryprogression"
+   ],
+   "ini": {
+    "Startup.DxDiagCache": 1
+   },
+   "id": "ip-wepr-allon",
+   "save": "Baseline-IP",
+   "note": "[est 40 min] every docs/924 wish switch on, 30 min of ultra, fresh load (wishpr-allon-ip)",
+   "scriptErrorsMax": 20,
+   "timeoutMin": 55,
+   "run": {
+    "repro": "wishpr-allon-ip"
+   }
+  }
+ ]
+}
