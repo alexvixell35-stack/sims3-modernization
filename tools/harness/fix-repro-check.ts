@@ -376,6 +376,8 @@ export const EXEMPT: Record<string, string> = {
   beeperendhh: 'household gate of beeperend (docs/978), same rule and check',
   skipworkstale: 'docs/978 section 4: needs a teen leaving a part-time job or school in the 30 sim-minutes after the shift start (no agent step drives the quit yet); rule SkipWorkStaleCore.Fire offline in tools/selftest/career2, handle and swap by SkipWorkStaleCheck',
   medalarmnull: 'docs/979: needs a doctor of emergency level (Ambitions) with a rolled emergency alarm whose description is disposed with no Sim object; EA path is a NullReferenceException read in the decompile; rule MedAlarmNullCore.Remove offline in tools/selftest/career2, census by MedAlarmNullCheck',
+  slotwait: 'docs/2008: needs a Sim standing on a slot route\'s end while another Sim\'s walk there is interrupted by an obstacle (a parent on a crib\'s routing slot during the other parent\'s Hold walk); a Sim placed on the slot before the walk gives EA\'s destination-obstructed wait instead, and forced crib set-ups never produced an obstacle replan in 4 loads; judged by soaks: counters 9670-9675 and standwait `slotwait:` lines (on: 9672 >= 1, fewer crib-walk waits ending "pass" or "timeout" than the off arm); offline self-check tools/selftest/slotwait',
+  slotwaithh: 'household gate of slotwait (docs/2008): household waiters, same counters and soaks',
 };
 
 // Every ts3fixes switch (a ShortcutOn("x") call or a SwDefault case in mods/ts3fixes/src) must be in the agent's names list,
