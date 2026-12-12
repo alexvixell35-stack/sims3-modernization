@@ -275,8 +275,8 @@ namespace Ts3Fixes
             return Vector3.Invalid;
         }
 
-        // The repro's door: on the active household's home lot, the door nearest the waiter with a lane whose ends lie in two
-        // rooms and room on both sides; the waiter's spot up to 2 m before the near end, the goal up to 2 m past the far end.
+        // The repro's door: on the active household's home lot, the inner door nearest the waiter with a lane whose ends lie in
+        // two indoor rooms on a floor and room on both sides; the waiter's spot up to 2 m before the near end, the goal up to 2 m past the far end.
         static string LpcStageDoor(Sim w, Route probe, out GameObject best, out Vector3 near, out Vector3 far, out Vector3 wAt, out Vector3 goal)
         {
             best = null;
@@ -292,6 +292,10 @@ namespace Ts3Fixes
                 World.GetLotLocation(n, ref ln);
                 World.GetLotLocation(f, ref lf);
                 if (ln == LotLocation.Invalid || lf == LotLocation.Invalid || ln.mRoom == lf.mRoom) continue;
+                // an inner door only: both lane ends indoors (room 0 is outdoors) on a floor. laneplanclip1211 e/f and
+                // laneholderpush1211 b/c (2026-12-12): the front door on the waiter's own tile was the nearest, its far end
+                // outside ("the lane end reads terrain LotTerrain"), so EA's MopPuddle (floor tiles only) was refused there.
+                if (ln.mRoom == 0 || lf.mRoom == 0 || World.GetTerrainType(n) != TerrainType.LotFloor || World.GetTerrainType(f) != TerrainType.LotFloor) continue;
                 Vector3 ax = f - n;
                 ax.y = 0f;
                 if (ax.Length() < 0.1f) continue;
@@ -301,7 +305,7 @@ namespace Ts3Fixes
                 if (a == Vector3.Invalid || g == Vector3.Invalid || dist >= bestD) continue;
                 bestD = dist; best = d; near = n; far = f; wAt = a; goal = g;
             }
-            return best == null ? "stage: no door with a lane between two rooms and room on both sides" : null;
+            return best == null ? "stage: no inner door with a lane between two indoor rooms on a floor and room on both sides" : null;
         }
 
         // stage:<Waiter Full Name>: the repro's door (LpcStageDoor); an instantiated adult NPC (not of the active household)

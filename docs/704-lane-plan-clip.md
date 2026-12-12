@@ -116,8 +116,11 @@ order keeps its goal: only the way changes. Nothing is cancelled, pushed or tele
   Run e (2026-12-12) named it: `test GenericFail (terrain LotTerrain, puddle True)` at both tile points from
   `World.GetWorldPosition`, although build_layout reported every house tile floored (same native terrain read at its own
   tile centres). The aid now samples points 0.9-1.4 m beside the lane end and keeps, per side, the first one EA's own
-  `Terrain.MopPuddle.TestMoppingTile` accepts after `AddPuddle`; that point is the click. Why the tile points read terrain
-  is not read (inferred: they are not the tile centres build_layout reads).
+  `Terrain.MopPuddle.TestMoppingTile` accepts after `AddPuddle`; that point is the click.
+  Run f (2026-12-12) showed the real cause: "the lane end reads terrain LotTerrain". The stage's door was the front door
+  (map X, on the waiter's own tile 1,4, nearer than the map door), so the "far room" was outdoors, where EA's mop is
+  never offered; the phone runs a-c staged the caller on the same outdoor spot. `LpcStageDoor` now takes inner doors
+  only: both lane ends in an indoor room (room 0 is outdoors) on a floor (`World.GetTerrainType == LotFloor`).
 - Repro `laneplanclip-phone` (optional, its own held job): the nudge arm (laneidlenudge's push of an NPC in
   `Phone.CallChat`). It is HOLLOW where no spot within 0.4 m of a lane end passes `Call.CanStayInCurrentLocation`, and a
   HOLLOW there does not block `laneplanclip-force`.
