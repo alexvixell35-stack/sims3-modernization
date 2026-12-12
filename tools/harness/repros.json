@@ -233496,8 +233496,30 @@
     "bug": "taking a child out of a crib: the parent's walk to the crib's routing slot meets the child in the crib as a person on a BlockedByPeople route; the obstacle stand-and-wait replans 'no destination' every cycle until its timeout and the transition (Pick Up, Give Bottle, Tickle) fails; two Sims ordered on one child: the loser waits at the slot of an emptied crib (docs/703 §1, §3.1)",
     "fix": "ts3fixes cribwait / cribwaithh (CribWait.cs, docs/703 §3): in a blocked obstacle-wait cycle whose replan has no destination and whose destination object holds a baby / toddler, the route ignores those children and replans once (people still on); a Crib.Hold walk to a crib whose Child is null ends at once",
     "save": "any world with a vacant empty lot (Sunset Valley new game; the household, the crib and the child in it are made by the repro). Switches read at runtime (ShortcutOn); the StandWait cycle hook is installed in every package",
-    "note": "UNVERIFIED (built from code, not run). Case trace (docs/703 §2): Pick Up on a child in a crib runs EA's posture transition Crib.Hold, Run = RouteToSlot(crib, GetRoutingSlotForContainedSim()) with no in-use check; the child sits in InCribPosture at that slot (AllowsRouting false). When the walk meets him, ObstacleEncounteredRouteInterruptAction.PerformAction sets BlockedByPeople and stands and waits; its cycle replans every cycle and a failed replan answers 'keep waiting' (no fallback, unlike the sibling DestinationObstructed action's baby case), so the wait runs to kDefaultStandAndWaitDuration. Crib race: two Pick Up orders on one child; the first takes him (CarryChild), the second walks on to the slot and Hold.Run exits there because Crib.Child is null. Gate: CribWaitCheck child_in_crib true before each arm. If the walk never meets the child as an obstacle (cases 0 and empty_cases 0 in the off arm, no standwait line naming a Crib), the repro is void: the crib then needs a longer approach (the adults sent away first). 2026-12-10 (s2850: the on arm's 'def:crib+hold' found an empty menu with child_in_crib true): EA's definition is Sims3.Gameplay.Objects.Beds.Crib+Hold+Definition on the Crib, added to the menu only by the child's Crib.InCribPosture (PopulateInteractions); its Test needs crib.Child set and the actor not the child, GetSpecialCaseAgeTests DisallowIfActorIsBaby | DisallowIfHeldByOtherSim, and for a player order SpecialCaseAgeTests.Standard (greyed 'CantPickUpRelationshipNotPositive'); autonomy is not required. Before each arm both adults' queues are cancelled, the carrier puts Tod back, and the gates need child_in_crib and in_crib_posture (CribWaitCheck) and Crib+Hold enabled in Bo's and Ada's crib menus (list_interactions now answers each entry's def).",
-    "expect": "off arm: standwait line with 'cribwait: 1 held in Crib..., would plan without them' (would >= 1) or 'crib emptied by another Sim, would end the walk' (empty_would >= 1), walked_on 0; on arm: 'cribwait: ... walked on at cycle' (walked_on 8701 >= 1, still_failed 8702 = 0) or 'crib emptied by another Sim, walk ended at cycle' (8781 = 8780 >= 1), errors 0; fewer 'Replan .* NoDestinationSpecified' routefail lines with the crib as goal than the off arm",
+    "note": "UNVERIFIED (built from code, not run). Case trace (docs/703 §2): Pick Up on a child in a crib runs EA's posture transition Crib.Hold, Run = RouteToSlot(crib, GetRoutingSlotForContainedSim()) with no in-use check; the child sits in InCribPosture at that slot (AllowsRouting false). When the walk meets him, ObstacleEncounteredRouteInterruptAction.PerformAction sets BlockedByPeople and stands and waits; its cycle replans every cycle and a failed replan answers 'keep waiting' (no fallback, unlike the sibling DestinationObstructed action's baby case), so the wait runs to kDefaultStandAndWaitDuration. Crib race: two Pick Up orders on one child; the first takes him (CarryChild), the second walks on to the slot and Hold.Run exits there because Crib.Child is null. Gate: CribWaitCheck child_in_crib true before each arm. If the walk never meets the child as an obstacle (cases 0 and empty_cases 0 in the off arm, no standwait line naming a Crib), the repro is void: the crib then needs a longer approach (the adults sent away first). 2026-12-10 (s2850: the on arm's 'def:crib+hold' found an empty menu with child_in_crib true): EA's definition is Sims3.Gameplay.Objects.Beds.Crib+Hold+Definition on the Crib, added to the menu only by the child's Crib.InCribPosture (PopulateInteractions); its Test needs crib.Child set and the actor not the child, GetSpecialCaseAgeTests DisallowIfActorIsBaby | DisallowIfHeldByOtherSim, and for a player order SpecialCaseAgeTests.Standard (greyed 'CantPickUpRelationshipNotPositive'); autonomy is not required. Before each arm both adults' queues are cancelled, the carrier puts Tod back, and the gates need child_in_crib and in_crib_posture (CribWaitCheck) and Crib+Hold enabled in Bo's and Ada's crib menus (list_interactions now answers each entry's def). 2026-12-12 (cribwait1211 VOID: both adults died outdoors on the houseless lot, Bo not instantiated, social worker; cribwait1212 FAIL without the case: at the harness's fast speed the adults' needs fell below -50 within a minute, they collapsed, Ada's Hold never ran, cases 0 in both arms; the 'in crib' steps answer 'no interaction matching' whenever Tod is already in the crib, which is expected): the room is now a 9x5 house (build_layout) with the crib at tile 1,2 facing E; speed x1 and full needs at setup and at each arm; per arm Ada is placed at tile 8,2 and Bo stands still at tile 4,2 on her line to the crib front, and only Ada is ordered (Crib.Hold), so her walk meets Bo, replans with people on while Tod holds the slot and stands and waits. A case gate after the off arm's order polls CribWaitCheck for would or empty_would >= 1 (90 s, hollow): without it the job ends FAIL in the repro and VOID in the spool, never a verdict. Untested guess: that the toddler's RoutingSlot_0 is on the crib's front (E) side; if the gate VOIDs, read the standwait / routefail lines for Ada and move Bo onto the real approach.",
+    "expect": "off arm (gated, VOID when missing): would >= 1 ('cribwait: 1 held in Crib..., would plan without them') or empty_would >= 1, walked_on 0; on arm: 'cribwait: ... walked on at cycle' (walked_on 8701 >= 1, still_failed 8702 = 0) or 'walk ended at cycle' (8781 = 8780 >= 1), errors 0; fewer 'Replan .* NoDestinationSpecified' routefail lines with the crib as goal than the off arm",
+    "regexCases": {
+      "\"off_by_m\":0(?:\\.[0-4]\\d?)?[,}]": {
+        "match": [
+          "{\"sim\":\"Ada Crib\",\"off_by_m\":0,\"room\":1}",
+          "{\"sim\":\"Bo Crib\",\"off_by_m\":0.31,\"level\":0}",
+          "{\"off_by_m\":0.4}"
+        ],
+        "noMatch": [
+          "{\"off_by_m\":0.5,\"room\":1}",
+          "{\"off_by_m\":1.2}",
+          "{\"off_by_m\":10.01}"
+        ]
+      },
+      "Crib\\+Hold\\+Definition": {
+        "match": [
+          "{\"can_queue\":true,\"interactions\":[{\"interaction\":\"Hold\",\"def\":\"Sims3.Gameplay.Objects.Beds.Crib+Hold+Definition\"}],\"target\":\"Fun Fugues Crib by Wiggin Youth Architecture\",\"actor\":\"Bo Crib\"}"
+        ],
+        "noMatch": [
+          "{\"can_queue\":true,\"interactions\":[],\"target\":\"Fun Fugues Crib by Wiggin Youth Architecture\",\"actor\":\"Bo Crib\"}"
+        ]
+      }
+    },
     "steps": [
       {
         "cmd": "make_household",
@@ -233562,6 +233584,15 @@
         "note": "no free will: only the ordered crib interactions run"
       },
       {
+        "cmd": "set_speed",
+        "setup": true,
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "speed x1 before the build (the runner's idle phase may be paused, the autopilot may hold x3)"
+      },
+      {
         "cmd": "set_motive",
         "setup": true,
         "args": {
@@ -233570,7 +233601,7 @@
           "value": 100
         },
         "waitS": 1,
-        "note": "full needs: no refusal for mood, Tod not sleepy"
+        "note": "needs full at setup (cribwait1212: at the harness's fast speed Energy, Hunger and Bladder fell below -50 within a minute, the adults collapsed and Ada's Hold never ran)"
       },
       {
         "cmd": "set_motive",
@@ -233581,7 +233612,7 @@
           "value": 0
         },
         "waitS": 1,
-        "note": "cool Ada Crib at setup: the lot has no house or shade and the world is in Summer by default; set_motive all leaves Temperature alone, so a Sim standing in the sun heats up until EA's SimTemperature sets OnFire and BuffOnFire.OnTimeout kills her (cribwait1211: both adults died before the on arm's gate, the Grim Reaper came, Urnstone sent the social worker for Tod, Bo Crib not instantiated). A toddler has no Temperature motive, so each adult is named"
+        "note": "Temperature 0 for Ada Crib at setup (set_motive all leaves it alone; cribwait1211: both adults died before the on arm and the social worker took Tod). A toddler has no Temperature motive, so each adult is named"
       },
       {
         "cmd": "set_motive",
@@ -233592,16 +233623,68 @@
           "value": 0
         },
         "waitS": 1,
-        "note": "cool Bo Crib at setup: the lot has no house or shade and the world is in Summer by default; set_motive all leaves Temperature alone, so a Sim standing in the sun heats up until EA's SimTemperature sets OnFire and BuffOnFire.OnTimeout kills her (cribwait1211: both adults died before the on arm's gate, the Grim Reaper came, Urnstone sent the social worker for Tod, Bo Crib not instantiated). A toddler has no Temperature motive, so each adult is named"
+        "note": "Temperature 0 for Bo Crib at setup (set_motive all leaves it alone; cribwait1211: both adults died before the on arm and the social worker took Tod). A toddler has no Temperature motive, so each adult is named"
       },
       {
-        "cmd": "buy_object",
+        "cmd": "build_layout",
         "args": {
-          "type": "Crib",
-          "free": true
+          "map": [
+            "E E E E E E E E E",
+            "E E E E E E E E E",
+            "E C E E E E E E X",
+            "E E E E E E E E E",
+            "E E E E E E E E E"
+          ],
+          "house": true,
+          "roof": false,
+          "lights": 0,
+          "legend": {
+            "C": {
+              "name": "crib",
+              "class": "Crib",
+              "facing": "E",
+              "loose": true
+            }
+          },
+          "sim_timeout_s": 120
         },
-        "waitS": 5,
-        "note": "one EA crib next to the selected Sim (FindGoodLocationNearby; family inventory = the gate below FAILs)"
+        "waitS": 3,
+        "until": {
+          "cmd": "build_layout",
+          "args": {
+            "result": true
+          },
+          "all": [
+            {
+              "path": "passed",
+              "equals": true
+            }
+          ],
+          "failOn": "error",
+          "everyS": 3,
+          "maxS": 300
+        },
+        "note": "room 9x5 in a house (shade: no Summer sun on the adults): the crib at tile 1,2 facing E (its front, where the toddler's RoutingSlot_0 is expected, towards the long open side), the rest empty"
+      },
+      {
+        "cmd": "set_speed",
+        "setup": true,
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "speed x1 after the build"
+      },
+      {
+        "cmd": "set_motive",
+        "setup": true,
+        "args": {
+          "sim": "household",
+          "motive": "all",
+          "value": 100
+        },
+        "waitS": 1,
+        "note": "needs full after the build (cribwait1212: at the harness's fast speed Energy, Hunger and Bladder fell below -50 within a minute, the adults collapsed and Ada's Hold never ran)"
       },
       {
         "cmd": "do_interaction",
@@ -233611,7 +233694,7 @@
           "interaction": "in crib"
         },
         "waitS": 40,
-        "note": "Ada: Put Tod in Crib (EA's Crib.PutChildOnLotInCrib: picks him up on the lot and puts him in)"
+        "note": "Ada: Put Tod in Crib (EA's Crib.PutChildOnLotInCrib: picks him up in the room and puts him in)"
       },
       {
         "cmd": "patches",
@@ -233624,6 +233707,26 @@
         "note": "arm off"
       },
       {
+        "cmd": "set_speed",
+        "setup": true,
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "speed x1 at the off arm start"
+      },
+      {
+        "cmd": "set_motive",
+        "setup": true,
+        "args": {
+          "sim": "household",
+          "motive": "all",
+          "value": 100
+        },
+        "waitS": 1,
+        "note": "needs full at the off arm start (cribwait1212: at the harness's fast speed Energy, Hunger and Bladder fell below -50 within a minute, the adults collapsed and Ada's Hold never ran)"
+      },
+      {
         "cmd": "set_motive",
         "setup": true,
         "args": {
@@ -233632,7 +233735,7 @@
           "value": 0
         },
         "waitS": 1,
-        "note": "cool Ada Crib at the off arm start: the lot has no house or shade and the world is in Summer by default; set_motive all leaves Temperature alone, so a Sim standing in the sun heats up until EA's SimTemperature sets OnFire and BuffOnFire.OnTimeout kills her (cribwait1211: both adults died before the on arm's gate, the Grim Reaper came, Urnstone sent the social worker for Tod, Bo Crib not instantiated). A toddler has no Temperature motive, so each adult is named"
+        "note": "Temperature 0 for Ada Crib at the off arm start (set_motive all leaves it alone; cribwait1211: both adults died before the on arm and the social worker took Tod). A toddler has no Temperature motive, so each adult is named"
       },
       {
         "cmd": "set_motive",
@@ -233643,7 +233746,7 @@
           "value": 0
         },
         "waitS": 1,
-        "note": "cool Bo Crib at the off arm start: the lot has no house or shade and the world is in Summer by default; set_motive all leaves Temperature alone, so a Sim standing in the sun heats up until EA's SimTemperature sets OnFire and BuffOnFire.OnTimeout kills her (cribwait1211: both adults died before the on arm's gate, the Grim Reaper came, Urnstone sent the social worker for Tod, Bo Crib not instantiated). A toddler has no Temperature motive, so each adult is named"
+        "note": "Temperature 0 for Bo Crib at the off arm start (set_motive all leaves it alone; cribwait1211: both adults died before the on arm and the social worker took Tod). A toddler has no Temperature motive, so each adult is named"
       },
       {
         "cmd": "do_interaction",
@@ -233654,7 +233757,7 @@
         },
         "waitS": 10,
         "optional": true,
-        "note": "whoever carries Tod puts him back (PutCarriedChildInCrib); the other's try is refused or fails, both harmless"
+        "note": "only after an arm that left Tod carried: the carrier puts him back (PutCarriedChildInCrib). With Tod already in the crib EA offers no Put in Crib, so 'no interaction matching' here is expected (optional)"
       },
       {
         "cmd": "do_interaction",
@@ -233665,7 +233768,7 @@
         },
         "waitS": 40,
         "optional": true,
-        "note": "as above, Ada"
+        "note": "only after an arm that left Tod carried: the carrier puts him back (PutCarriedChildInCrib). With Tod already in the crib EA offers no Put in Crib, so 'no interaction matching' here is expected (optional)"
       },
       {
         "cmd": "reflect_call",
@@ -233696,32 +233799,30 @@
         "note": "gate: Tod in the crib in InCribPosture (crib.Child alone stays set while Tod is mid-transition, s2850), else the job FAILs"
       },
       {
-        "cmd": "list_interactions",
+        "cmd": "place_sim",
+        "args": {
+          "sim": "Ada Crib",
+          "layout_tile": [
+            8,
+            2
+          ]
+        },
+        "waitS": 2,
+        "mustMatch": "\"off_by_m\":0(?:\\.[0-4]\\d?)?[,}]",
+        "note": "Ada to the far end of the room, 7 tiles east of the crib: a long walk to its slot"
+      },
+      {
+        "cmd": "place_sim",
         "args": {
           "sim": "Bo Crib",
-          "target": "@type:Crib",
-          "def": "crib+hold"
+          "layout_tile": [
+            4,
+            2
+          ]
         },
-        "max": 400,
-        "waitS": 1,
-        "until": {
-          "cmd": "list_interactions",
-          "args": {
-            "sim": "Bo Crib",
-            "target": "@type:Crib",
-            "def": "crib+hold"
-          },
-          "all": [
-            {
-              "path": "interactions.0.def"
-            }
-          ],
-          "everyS": 3,
-          "maxS": 60
-        },
-        "mustMatch": "Crib\\+Hold\\+Definition",
-        "hollow": "Bo Crib's menu on the crib has no enabled Crib.Hold (s2850: empty menu): Tod is not in InCribPosture or is held by another Sim",
-        "note": "gate: Bo Crib's crib menu offers EA's Crib.Hold enabled (offered only through Tod's InCribPosture; Test: crib.Child set, actor not Tod, not a baby, Tod not held by another Sim, the Standard relationship age test for a player order)"
+        "waitS": 2,
+        "mustMatch": "\"off_by_m\":0(?:\\.[0-4]\\d?)?[,}]",
+        "note": "Bo stands still (autonomy off) on Ada's straight line to the crib front: the obstacle her walk meets, so the walk is interrupted and replans with people on (BlockedByPeople) while Tod holds the slot (docs/703 §2: the case is always a Replan, never the first plan)"
       },
       {
         "cmd": "list_interactions",
@@ -233755,33 +233856,12 @@
         "cmd": "set_motive",
         "setup": true,
         "args": {
-          "sim": "Ada Crib",
-          "motive": "Temperature",
-          "value": 0
+          "sim": "household",
+          "motive": "all",
+          "value": 100
         },
         "waitS": 1,
-        "note": "cool Ada Crib before the off arm's Hold orders: the lot has no house or shade and the world is in Summer by default; set_motive all leaves Temperature alone, so a Sim standing in the sun heats up until EA's SimTemperature sets OnFire and BuffOnFire.OnTimeout kills her (cribwait1211: both adults died before the on arm's gate, the Grim Reaper came, Urnstone sent the social worker for Tod, Bo Crib not instantiated). A toddler has no Temperature motive, so each adult is named"
-      },
-      {
-        "cmd": "set_motive",
-        "setup": true,
-        "args": {
-          "sim": "Bo Crib",
-          "motive": "Temperature",
-          "value": 0
-        },
-        "waitS": 1,
-        "note": "cool Bo Crib before the off arm's Hold orders: the lot has no house or shade and the world is in Summer by default; set_motive all leaves Temperature alone, so a Sim standing in the sun heats up until EA's SimTemperature sets OnFire and BuffOnFire.OnTimeout kills her (cribwait1211: both adults died before the on arm's gate, the Grim Reaper came, Urnstone sent the social worker for Tod, Bo Crib not instantiated). A toddler has no Temperature motive, so each adult is named"
-      },
-      {
-        "cmd": "do_interaction",
-        "args": {
-          "sim": "Bo Crib",
-          "target": "@type:Crib",
-          "interaction": "def:crib+hold"
-        },
-        "waitS": 1,
-        "note": "Bo's order: Pick Up Tod from the crib, on the crib (EA's Crib.Hold, offered on the crib by Tod's InCribPosture through PostureInteractionProxyForObjects, not on Tod; s2845: 'pick up' on Tod matched nothing): RouteToSlot to the crib's routing slot, where Tod is a person on a BlockedByPeople route)"
+        "note": "needs full before Ada's Hold order (cribwait1212: at the harness's fast speed Energy, Hunger and Bladder fell below -50 within a minute, the adults collapsed and Ada's Hold never ran)"
       },
       {
         "cmd": "do_interaction",
@@ -233791,7 +233871,7 @@
           "interaction": "def:crib+hold"
         },
         "waitS": 45,
-        "note": "Ada's order on the same child at once: the crib race (docs/703 §3.1): the loser walks to a crib the winner emptied"
+        "note": "Ada's order only: Pick Up Tod from the crib (EA's Crib.Hold on the crib, RouteToSlot to the routing slot Tod holds); Bo is the obstacle and gets no order"
       },
       {
         "cmd": "reflect_call",
@@ -233799,17 +233879,33 @@
           "path": "Ts3Fixes.Fixes.CribWaitCheck",
           "args": []
         },
-        "note": "off: would >= 1 (line 'cribwait: 1 held in Crib..., would plan without them') and/or empty_would >= 1 ('crib emptied by another Sim, would end the walk'), walked_on 0",
-        "waitS": 1
+        "waitS": 1,
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.CribWaitCheck",
+            "args": []
+          },
+          "all": [
+            {
+              "path": "",
+              "matches": "\"(?:empty_)?would\":[1-9]"
+            }
+          ],
+          "everyS": 3,
+          "maxS": 90
+        },
+        "hollow": "no blocked crib wait formed in the off arm (would 0, empty_would 0): the case did not show, the job is VOID, not a verdict on the fix",
+        "note": "case gate (off arm): EA's stand-and-wait met Tod as the person on the slot (would >= 1) or the crib was emptied (empty_would >= 1) within 90 s of Ada's order; else the repro FAILs here and the spool verdict is VOID"
       },
       {
-        "cmd": "cancel_interactions",
+        "cmd": "reflect_call",
         "args": {
-          "sim": "Bo Crib"
+          "path": "Ts3Fixes.Fixes.CribWaitCheck",
+          "args": []
         },
-        "waitS": 3,
-        "optional": true,
-        "note": "end the last arm's race and waits for Bo Crib"
+        "note": "off: would >= 1 and/or empty_would >= 1, walked_on 0",
+        "waitS": 1
       },
       {
         "cmd": "cancel_interactions",
@@ -233818,7 +233914,16 @@
         },
         "waitS": 3,
         "optional": true,
-        "note": "end the last arm's race and waits for Ada Crib"
+        "note": "end the off arm's walk and wait for Ada Crib"
+      },
+      {
+        "cmd": "cancel_interactions",
+        "args": {
+          "sim": "Bo Crib"
+        },
+        "waitS": 3,
+        "optional": true,
+        "note": "end the off arm's walk and wait for Bo Crib"
       },
       {
         "cmd": "patches",
@@ -233831,6 +233936,26 @@
         "note": "arm on"
       },
       {
+        "cmd": "set_speed",
+        "setup": true,
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "speed x1 at the on arm start"
+      },
+      {
+        "cmd": "set_motive",
+        "setup": true,
+        "args": {
+          "sim": "household",
+          "motive": "all",
+          "value": 100
+        },
+        "waitS": 1,
+        "note": "needs full at the on arm start (cribwait1212: at the harness's fast speed Energy, Hunger and Bladder fell below -50 within a minute, the adults collapsed and Ada's Hold never ran)"
+      },
+      {
         "cmd": "set_motive",
         "setup": true,
         "args": {
@@ -233839,7 +233964,7 @@
           "value": 0
         },
         "waitS": 1,
-        "note": "cool Ada Crib at the on arm start: the lot has no house or shade and the world is in Summer by default; set_motive all leaves Temperature alone, so a Sim standing in the sun heats up until EA's SimTemperature sets OnFire and BuffOnFire.OnTimeout kills her (cribwait1211: both adults died before the on arm's gate, the Grim Reaper came, Urnstone sent the social worker for Tod, Bo Crib not instantiated). A toddler has no Temperature motive, so each adult is named"
+        "note": "Temperature 0 for Ada Crib at the on arm start (set_motive all leaves it alone; cribwait1211: both adults died before the on arm and the social worker took Tod). A toddler has no Temperature motive, so each adult is named"
       },
       {
         "cmd": "set_motive",
@@ -233850,7 +233975,7 @@
           "value": 0
         },
         "waitS": 1,
-        "note": "cool Bo Crib at the on arm start: the lot has no house or shade and the world is in Summer by default; set_motive all leaves Temperature alone, so a Sim standing in the sun heats up until EA's SimTemperature sets OnFire and BuffOnFire.OnTimeout kills her (cribwait1211: both adults died before the on arm's gate, the Grim Reaper came, Urnstone sent the social worker for Tod, Bo Crib not instantiated). A toddler has no Temperature motive, so each adult is named"
+        "note": "Temperature 0 for Bo Crib at the on arm start (set_motive all leaves it alone; cribwait1211: both adults died before the on arm and the social worker took Tod). A toddler has no Temperature motive, so each adult is named"
       },
       {
         "cmd": "do_interaction",
@@ -233861,7 +233986,7 @@
         },
         "waitS": 10,
         "optional": true,
-        "note": "whoever carries Tod puts him back (PutCarriedChildInCrib); the other's try is refused or fails, both harmless"
+        "note": "only after an arm that left Tod carried: the carrier puts him back (PutCarriedChildInCrib). With Tod already in the crib EA offers no Put in Crib, so 'no interaction matching' here is expected (optional)"
       },
       {
         "cmd": "do_interaction",
@@ -233872,7 +233997,7 @@
         },
         "waitS": 40,
         "optional": true,
-        "note": "as above, Ada"
+        "note": "only after an arm that left Tod carried: the carrier puts him back (PutCarriedChildInCrib). With Tod already in the crib EA offers no Put in Crib, so 'no interaction matching' here is expected (optional)"
       },
       {
         "cmd": "reflect_call",
@@ -233903,32 +234028,30 @@
         "note": "gate: Tod in the crib in InCribPosture (crib.Child alone stays set while Tod is mid-transition, s2850), else the job FAILs"
       },
       {
-        "cmd": "list_interactions",
+        "cmd": "place_sim",
+        "args": {
+          "sim": "Ada Crib",
+          "layout_tile": [
+            8,
+            2
+          ]
+        },
+        "waitS": 2,
+        "mustMatch": "\"off_by_m\":0(?:\\.[0-4]\\d?)?[,}]",
+        "note": "Ada to the far end of the room, 7 tiles east of the crib: a long walk to its slot"
+      },
+      {
+        "cmd": "place_sim",
         "args": {
           "sim": "Bo Crib",
-          "target": "@type:Crib",
-          "def": "crib+hold"
+          "layout_tile": [
+            4,
+            2
+          ]
         },
-        "max": 400,
-        "waitS": 1,
-        "until": {
-          "cmd": "list_interactions",
-          "args": {
-            "sim": "Bo Crib",
-            "target": "@type:Crib",
-            "def": "crib+hold"
-          },
-          "all": [
-            {
-              "path": "interactions.0.def"
-            }
-          ],
-          "everyS": 3,
-          "maxS": 60
-        },
-        "mustMatch": "Crib\\+Hold\\+Definition",
-        "hollow": "Bo Crib's menu on the crib has no enabled Crib.Hold (s2850: empty menu): Tod is not in InCribPosture or is held by another Sim",
-        "note": "gate: Bo Crib's crib menu offers EA's Crib.Hold enabled (offered only through Tod's InCribPosture; Test: crib.Child set, actor not Tod, not a baby, Tod not held by another Sim, the Standard relationship age test for a player order)"
+        "waitS": 2,
+        "mustMatch": "\"off_by_m\":0(?:\\.[0-4]\\d?)?[,}]",
+        "note": "Bo stands still (autonomy off) on Ada's straight line to the crib front: the obstacle her walk meets, so the walk is interrupted and replans with people on (BlockedByPeople) while Tod holds the slot (docs/703 §2: the case is always a Replan, never the first plan)"
       },
       {
         "cmd": "list_interactions",
@@ -233962,33 +234085,12 @@
         "cmd": "set_motive",
         "setup": true,
         "args": {
-          "sim": "Ada Crib",
-          "motive": "Temperature",
-          "value": 0
+          "sim": "household",
+          "motive": "all",
+          "value": 100
         },
         "waitS": 1,
-        "note": "cool Ada Crib before the on arm's Hold orders: the lot has no house or shade and the world is in Summer by default; set_motive all leaves Temperature alone, so a Sim standing in the sun heats up until EA's SimTemperature sets OnFire and BuffOnFire.OnTimeout kills her (cribwait1211: both adults died before the on arm's gate, the Grim Reaper came, Urnstone sent the social worker for Tod, Bo Crib not instantiated). A toddler has no Temperature motive, so each adult is named"
-      },
-      {
-        "cmd": "set_motive",
-        "setup": true,
-        "args": {
-          "sim": "Bo Crib",
-          "motive": "Temperature",
-          "value": 0
-        },
-        "waitS": 1,
-        "note": "cool Bo Crib before the on arm's Hold orders: the lot has no house or shade and the world is in Summer by default; set_motive all leaves Temperature alone, so a Sim standing in the sun heats up until EA's SimTemperature sets OnFire and BuffOnFire.OnTimeout kills her (cribwait1211: both adults died before the on arm's gate, the Grim Reaper came, Urnstone sent the social worker for Tod, Bo Crib not instantiated). A toddler has no Temperature motive, so each adult is named"
-      },
-      {
-        "cmd": "do_interaction",
-        "args": {
-          "sim": "Bo Crib",
-          "target": "@type:Crib",
-          "interaction": "def:crib+hold"
-        },
-        "waitS": 1,
-        "note": "Bo's order: Pick Up Tod from the crib, on the crib (EA's Crib.Hold, offered on the crib by Tod's InCribPosture through PostureInteractionProxyForObjects, not on Tod; s2845: 'pick up' on Tod matched nothing): RouteToSlot to the crib's routing slot, where Tod is a person on a BlockedByPeople route)"
+        "note": "needs full before Ada's Hold order (cribwait1212: at the harness's fast speed Energy, Hunger and Bladder fell below -50 within a minute, the adults collapsed and Ada's Hold never ran)"
       },
       {
         "cmd": "do_interaction",
@@ -233998,7 +234100,7 @@
           "interaction": "def:crib+hold"
         },
         "waitS": 45,
-        "note": "Ada's order on the same child at once: the crib race (docs/703 §3.1): the loser walks to a crib the winner emptied"
+        "note": "Ada's order only: Pick Up Tod from the crib (EA's Crib.Hold on the crib, RouteToSlot to the routing slot Tod holds); Bo is the obstacle and gets no order"
       },
       {
         "cmd": "reflect_call",
@@ -234006,7 +234108,32 @@
           "path": "Ts3Fixes.Fixes.CribWaitCheck",
           "args": []
         },
-        "note": "on: walked_on >= 1 (line 'cribwait: 1 held in Crib..., walked on at cycle'), empty_ended = empty_cases >= 1 when the race showed, errors 0",
+        "waitS": 1,
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.CribWaitCheck",
+            "args": []
+          },
+          "all": [
+            {
+              "path": "",
+              "matches": "\"(?:walked_on|empty_ended)\":[1-9]"
+            }
+          ],
+          "everyS": 3,
+          "maxS": 90
+        },
+        "optional": true,
+        "note": "on: wait up to 90 s for walked_on or empty_ended (the verdict is the job's mustLog line, not this poll)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CribWaitCheck",
+          "args": []
+        },
+        "note": "on: walked_on >= 1 (line 'cribwait: 1 held in Crib..., walked on at cycle') or empty_ended = empty_cases >= 1, errors 0",
         "waitS": 1
       },
       {
