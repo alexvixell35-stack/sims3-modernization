@@ -22,5 +22,15 @@ namespace Ts3Fixes
         {
             return on && isNre && boatGone;
         }
+
+        // Boat.GetOutIntoWater (docs/385 §4): with no specific water position EA picks the seat's routing slot, and a seat
+        // EA's switch does not map (a water taxi passenger sits in Slot.None) takes a random one of the boat's routing
+        // slots, which throws on a boat model that has none. With the switch on that case gets GetOutIntoWater's own
+        // failed answer (false, as when no water spot is found); everything else runs EA's body.
+        public static int WaterEntry(bool on, bool specificGiven, bool seatMapped, int routingSlots)
+        {
+            if (specificGiven || seatMapped || routingSlots > 0) return kEa;
+            return on ? kFail : kWould;
+        }
     }
 }

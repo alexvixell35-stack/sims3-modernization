@@ -116,6 +116,58 @@ namespace Ts3Fixes
         {
             if (!ShortcutOn("boatroutenull")) return;
             TunedLog("kBoatRouteNull", Patch(typeof(Boat.WaterskiDrive), "Run", Type.EmptyTypes, typeof(BrnSkiHook), "RunHook", "RunOrig"), "boatroutenull Boat.WaterskiDrive.Run");
+            TunedLog("kBoatRouteNull", Patch(typeof(Boat), "GetOutIntoWater", new Type[] { typeof(Sim), typeof(Vector3), typeof(bool) }, typeof(BrnWaterHook), "WaterHook", "WaterOrig"), "boatroutenull Boat.GetOutIntoWater");
+        }
+
+        // 2026-12-12 (docs/385 §4; hbnodest1212-ip, NPC Go Home from a water taxi, switch off: ArgumentException "The list
+        // is empty" in RandomUtil.GetRandomObjectFromList < Boat.GetRoutingSlotForSeatSlot < GetOutIntoWater < GetOut <
+        // GetOutOfBoat.Run). [verified, decompiled Boat.cs, BoatTaxi.cs] GetOutOfBoat.Run sends a passenger who can swim
+        // (ShouldGetOutIntoWater: Driver != Actor) to GetOut(tryWaterFirst: true). GetOutIntoWater with no specific position
+        // maps the seat to a routing slot: ContainmentSlot_1..6 by a fixed switch, any other seat to a random entry of the
+        // boat's GetRoutingSlots(). BoatTaxi seats its passengers in Slot.None (AddToVehiclePassenger), and a boat model with
+        // no routing slots makes that pick throw, after GetOut has faded the Sim out and unparented its routing. With
+        // boatroutenull on (hook installed only then) that case answers false before EA's body, GetOutIntoWater's own result
+        // when no water spot is found: GetOut then takes its land branch (GetOutOntoLand at the shoreline spot
+        // GetOutOfBoat.Run passed in) as for any failed water exit. Every Sim: an exception becomes EA's failed answer.
+        // Counters [9662] answered false, [9663] errors (EA's body runs).
+        const int kBrnWater = 9662, kBrnWaterErr = 9663;
+
+        public class BrnWaterHook
+        {
+            public bool WaterHook(Sim a, Vector3 specificPosition, bool ifItMakesSenseSwitchToMermaidTail)
+            {
+                if (BrnWaterEmpty((Boat)(object)this, a, specificPosition)) return false;
+                return WaterOrig(a, specificPosition, ifItMakesSenseSwitchToMermaidTail);
+            }
+            public bool WaterOrig(Sim a, Vector3 specificPosition, bool ifItMakesSenseSwitchToMermaidTail) { return false; } // receives Boat.GetOutIntoWater's original body
+        }
+
+        // true = the seat's routing-slot pick would throw on an empty list (switch on): answer false. Never throws.
+        static bool BrnWaterEmpty(Boat b, Sim a, Vector3 specificPosition)
+        {
+            try
+            {
+                SittingInBoat sib = a != null ? a.Posture as SittingInBoat : null;
+                if (b == null || sib == null) return false;  // EA's body meets the same state (boatgetoutguard's case)
+                Slot seat = sib.SeatSlot;
+                Slot[] slots = b.GetRoutingSlots();
+                bool on = ShortcutOn("boatroutenull");
+                int at = BoatRouteNullCore.WaterEntry(on, specificPosition != Vector3.Invalid, BrnSeatMapped(b, seat), slots != null ? slots.Length : 0);
+                if (at != BoatRouteNullCore.kFail) return false;
+                PatchCounters()[kBrnWater]++;
+                VlLog("boatroutenull", "boatroutenull: " + a.FullName + " (" + (IsPlayerSim(a) ? "household" : "npc") + ") GetOutIntoWater from " + b.GetType().Name
+                    + " " + b.ObjectId.Value.ToString("X16") + " seat " + seat + ": the boat has no routing slots, returned false (GetOut goes on to land)");
+                return true;
+            }
+            catch (Exception) { PatchCounters()[kBrnWaterErr]++; return false; }
+        }
+
+        // EA's Boat.GetRoutingSlotForSeatSlot maps ContainmentSlot_1..6 itself; a boat type that overrides it is left to its override
+        static bool BrnSeatMapped(Boat b, Slot seat)
+        {
+            if (b.GetType().GetMethod("GetRoutingSlotForSeatSlot", new Type[] { typeof(Slot) }).DeclaringType != typeof(Boat)) return true;
+            return seat == Slot.ContainmentSlot_1 || seat == Slot.ContainmentSlot_2 || seat == Slot.ContainmentSlot_3
+                || seat == Slot.ContainmentSlot_4 || seat == Slot.ContainmentSlot_5 || seat == Slot.ContainmentSlot_6;
         }
 
         public class BrnSkiHook
