@@ -99,9 +99,14 @@ namespace Ts3Agent
             return list;
         }
 
-        // pick_sims {age?: "child,teen", count?: 4, school?: false, townies?: true, noPets?: false}: instantiated human Sims in
-        // the world that match (age names as CASAgeGenderFlags: toddler, child, teen, youngadult, adult, elder; school = has a
-        // school; townies = not in the active household; noPets = household without pets), in world order, up to count.
+        // pick_sims {age?: "child,teen", count?: 4, school?: false, townies?: true, noPets?: false, settled?: false}: instantiated
+        // human Sims in the world that match (age names as CASAgeGenderFlags: toddler, child, teen, youngadult, adult, elder;
+        // school = has a school; townies = not in the active household; noPets = household without pets; settled = no
+        // assigned role and a household with a home lot that is not the service, tourist or previous-traveler household), in
+        // world order, up to count. settled keeps a picked townie where a repro puts him: a role Sim's job moves him (s2873:
+        // the velvet-rope bouncer Ricky Bailey, boxed for strandrefail-box, was on his venue's rope 434 m away 25 s later,
+        // Watch Door), and a Sim with no home lot is sent to a virtual home and packed (GoToVirtualHome, s2873: Brigid Steele
+        // left the world before reachmemo-puddle-force boxed her).
         // Stored for later repro steps: {sim: "picked:N"} (1-based) names the N-th pick (Util.FindSimDescription), so repros
         // need no save-specific names. Fewer matches than count: the picks found (short: true); none: error.
         static object PickSims(Args a)
@@ -109,9 +114,9 @@ namespace Ts3Agent
             List<string> ages = new List<string>();
             foreach (string s in a.Str("age", "").Split(',')) if (s.Trim().Length > 0) ages.Add(s.Trim().Replace(" ", "").ToLowerInvariant());
             int count = (int)a.Long("count", 4);
-            bool school = a.Bool("school", false), townies = a.Bool("townies", true), noPets = a.Bool("noPets", false);
+            bool school = a.Bool("school", false), townies = a.Bool("townies", true), noPets = a.Bool("noPets", false), settled = a.Bool("settled", false);
             Household active = Household.ActiveHousehold;
-            Util.Picked.Clear();
+            Util.ResetPicks(true);  // every pick_sims starts a fresh list, pinned on first use (Util.PickPin)
             List<object> names = new List<object>();
             Util.PickFilter = delegate (SimDescription sd)
             {
@@ -120,6 +125,7 @@ namespace Ts3Agent
                 if (townies && active != null && sd.Household == active) return false;
                 if (school && (sd.CareerManager == null || sd.CareerManager.School == null)) return false;
                 if (noPets && sd.Household != null && sd.Household.Pets.Count > 0) return false;
+                if (settled && !Settled(sd)) return false;
                 return true;
             };
             foreach (SimDescription sd in SimDescription.GetSimDescriptionsInWorld())
@@ -130,6 +136,7 @@ namespace Ts3Agent
                 if (townies && active != null && sd.Household == active) continue;
                 if (school && (sd.CareerManager == null || sd.CareerManager.School == null)) continue;
                 if (noPets && sd.Household != null && sd.Household.Pets.Count > 0) continue;
+                if (settled && !Settled(sd)) continue;
                 Util.Picked.Add(sd.SimDescriptionId);
                 names.Add(sd.FullName);
             }
@@ -138,7 +145,15 @@ namespace Ts3Agent
             r["picked"] = names;
             r["count"] = names.Count;
             r["short"] = names.Count < count;
+            r["settled"] = settled;
             return r;
+        }
+
+        // pick_sims settled: no role, a real household with a home lot (see PickSims)
+        static bool Settled(SimDescription sd)
+        {
+            Household h = sd.Household;
+            return sd.AssignedRole == null && h != null && h.LotHome != null && !h.IsServiceNpcHousehold && !h.IsTouristHousehold && !h.IsPreviousTravelerHousehold;
         }
 
         static object SimDetails(Args a)

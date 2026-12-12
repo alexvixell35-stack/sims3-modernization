@@ -54,6 +54,13 @@ namespace Ts3Agent
         // (2026-11-07: three jobs failed on 'not currently in the world (not instantiated)' a few seconds after pick_sims)
         public delegate bool SimFilter(SimDescription sd);  // the game's mscorlib 2.0 has no Func
         public static SimFilter PickFilter;
+        // pick_sims picks are pinned once a step has used them (s2857: place_sim moved picked:1 Brigid Steele, the next step's
+        // lookup found her briefly out of the world and silently swapped in Champ Ward, the previous repro's townie; s2862 swapped
+        // Brigid for Victor Sharpe mid-poll): a pinned pick that left the world is an error naming her, never another Sim. Only a
+        // pick no step has used yet is replaced (the 2026-11-07 case). dance_floor and spawn_horse keep replacing (PickPin false).
+        public static bool PickPin;
+        public static readonly List<int> PickUsed = new List<int>();
+        public static void ResetPicks(bool pin) { Picked.Clear(); PickUsed.Clear(); PickFilter = null; PickPin = pin; }
         public static bool InWorldNow(SimDescription sd) { return sd != null && sd.CreatedSim != null && !sd.CreatedSim.HasBeenDestroyed && sd.CreatedSim.InWorld; }
 
         // Resolve a sim from args[key]: SimDescriptionId (number or numeric string),
@@ -69,10 +76,14 @@ namespace Ts3Agent
                 if (!int.TryParse(q.Substring(7), NumberStyles.Integer, CultureInfo.InvariantCulture, out n) || n < 1 || n > Picked.Count)
                     throw new McpException("no Sim " + q + " (" + Picked.Count + " picked; run pick_sims first)");
                 SimDescription p = SimDescription.Find(Picked[n - 1]);
-                if (!InWorldNow(p) && PickFilter != null)
+                bool pinned = PickPin && PickUsed.Contains(n);
+                if (pinned && (p == null || p.CreatedSim == null || p.CreatedSim.HasBeenDestroyed))
+                    throw new McpException(q + " (" + (p != null ? p.FullName : Id(Picked[n - 1])) + ") left the world after a step used it; not swapped for another Sim");
+                if (!pinned && !InWorldNow(p) && PickFilter != null)
                     foreach (SimDescription c in SimDescription.GetSimDescriptionsInWorld())
                         if (InWorldNow(c) && !Picked.Contains(c.SimDescriptionId) && PickFilter(c)) { Picked[n - 1] = c.SimDescriptionId; p = c; break; }
                 if (p == null) throw new McpException(q + " is no longer in the world");
+                if (PickPin && !PickUsed.Contains(n)) PickUsed.Add(n);
                 return p;
             }
             ulong id;
