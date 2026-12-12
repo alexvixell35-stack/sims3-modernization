@@ -22,24 +22,32 @@ namespace Ts3Fixes
     // actor hash), so Run goes on as soon as the partner's clip ends. It then marks both Sims finished, and Cleanup
     // disposes the state machine (mSmc.Dispose). [inferred, not yet measured] The fumble half is longer than the partner's
     // half, so the proposer's clip is cut when the state machine goes away.
-    // Signal [verified, decompiled; native side inferred]: the state machine's SACS "became idle" event pairs (subtype 11 with
-    // the actor hash, then the state hash: the same pairs RequestState(yield) waits on). Every event the client delivers
+    // Signal [verified, decompiled; native side inferred]: the SACS events EA's own RequestState(yield) loop ends on. With
+    // kRequestEmulateEdith (in DefaultRequestFlags) an actor's half of a state ends with StateEntered (subtype 3, id = the
+    // state's hash) and then AnimationDone (subtype 5, id = the actor's hash, or the wildcard 1109422689), or with a
+    // became-idle pair (subtype 11 + actor hash, then an event whose id is the state hash). Every event the client delivers
     // passes StateMachineClient.EventFired (in EA's yield loop via GetNextEvent, later via the async queue callback); a
-    // persistent event handler for subtype 11 and the hash of "x" keeps the native filter open for the proposer after EA's
-    // yield loop drops its wildcard filter. Clip lists (AnimationUtil.GetActiveClips) were tried first and came back empty
-    // for both Sims in game, so they are not used.
+    // persistent handler for subtype 5 and 11 with the hash of "x" keeps the native filters open for the proposer after EA's
+    // yield loop drops its own. EA itself listens to AnimationDone on state machines (Sim / OverlayComponent
+    // AddPersistentSacsEventHandler(kSacsEventAnimationDone)).
+    // Tried and dropped: clip lists (AnimationUtil.GetActiveClips came back empty for both Sims in game); became-idle pairs
+    // alone (run 2: none arrived); a second yielding RequestState(true, "x", outcome) (EA's "wait for x"): with the default
+    // flags the request is redundant [inferred: kRequestAllowDuplicateRequest / kRequestAllowRequestForCurrentState unset], so no
+    // StateEntered comes, the loop can only end on a became-idle pair or its 60 sim-minute timeout (no exit-reason check in
+    // between); with those flags set it would replay the state (EA sets 0x100 exactly to restart idle loops).
     // Fix: a hook on SocialInteractionA.RequestStateForActors, for the propose action's outcome state only: it records the
-    // idle events from just before EA's request; after the request returned (partner idle), it waits until the proposer
-    // became idle in the outcome state, at most ProposeBothHalvesCore.kCapTicks, and not past an exit reason (player
-    // cancel) or a gone Sim / state machine. No partner idle event seen = no signal = no wait.
+    // events from just before EA's request; after the request returned (partner done), it waits until the proposer's half
+    // of the outcome state ended, at most ProposeBothHalvesCore.kCapTicks, and not past an exit reason (player cancel) or a
+    // gone Sim / state machine. The partner's end not seen = no signal = no wait.
     // EA's tuning, clips and outcome are unchanged; only the end of the social waits for the proposer's half.
     // Scope: Propose Marriage is never autonomous (SocialTest.TestProposeMarriage), so the proposer is always a player's Sim;
     // the fix is an EA bug fix (an animation played to its end), not a cap, skip or shortcut, so there is no hh variant.
     // The hook is installed only when kProposeBothHalves is True in the package (ApplyTuned); off at runtime = compare mode:
     // counted ("would"), nothing waited.
     // Probe (no hook needed, works in an all-off package): ProposeBothHalvesCheck("watch") finds the active household's
-    // Propose Marriage socials every tick, records the idle events of their state machine the same way, and when EA's
-    // Cleanup disposed it (mSmc null) tells whether the proposer became idle in the outcome state before that.
+    // Propose Marriage socials every tick, records the events of their state machine the same way, and when EA's Cleanup
+    // disposed it (mSmc null) tells whether the proposer's half ended before that, plus the hook's wait (on arm) and the
+    // event counts per subtype (so a run without the expected events still shows what came).
     // Counters 9720-9729. Rules: ProposeBothHalvesCore.cs (tools/selftest/proposebothhalves). Check: ProposeBothHalvesCheck.
     public static partial class Fixes
     {
@@ -68,19 +76,20 @@ namespace Ts3Fixes
                 try
                 {
                     RequestStateForActorsOrig(stateName, actorIsRidden, targetIsRidden);
-                    if (w != null) PbhAfter(w);
+                    if (w != null) { w.Returned = Simulator.TicksElapsed(); PbhAfter(w); }
                 }
                 finally { if (w != null) PbhDetach(w.Ear); }
             }
             public void RequestStateForActorsOrig(string stateName, bool actorIsRidden, bool targetIsRidden) { } // receives SocialInteractionA.RequestStateForActors' original body
         }
 
-        // The idle-event listener on one state machine: EventFired feeds the log; Keep only holds the native filter for the
-        // proposer's idle event open. Feed never throws into EA's event loop.
+        // The event listener on one state machine: EventFired feeds the log; Keep only holds the native filters for the
+        // proposer's AnimationDone and became-idle events open (EA's yield loop opens them for the partner only, and drops
+        // its wildcard filters when it returns). Feed never throws into EA's event loop.
         sealed class PbhEar
         {
             public StateMachineClient Smc;
-            public readonly PbhIdleLog Log = new PbhIdleLog();
+            public readonly PbhEventLog Log = new PbhEventLog();
             public SacsEventHandler Fired, Keep;
         }
 
@@ -88,7 +97,7 @@ namespace Ts3Fixes
         {
             PbhEar e = new PbhEar();
             e.Smc = smc;
-            PbhIdleLog log = e.Log;
+            PbhEventLog log = e.Log;
             e.Fired = delegate(StateMachineClient sender, IEvent evt)
             {
                 try { if (evt != null) log.Feed(evt.EventSubType, evt.EventId, Simulator.TicksElapsed()); }
@@ -97,7 +106,8 @@ namespace Ts3Fixes
             };
             e.Keep = delegate(StateMachineClient sender, IEvent evt) { };
             smc.EventFired += e.Fired;
-            smc.AddEventHandler(0u, PbhIdleLog.kBecameIdle, sPbhHx, e.Keep, false);
+            smc.AddEventHandler(0u, PbhEventLog.kAnimDone, sPbhHx, e.Keep, false);
+            smc.AddEventHandler(0u, PbhEventLog.kBecameIdle, sPbhHx, e.Keep, false);
             return e;
         }
 
@@ -117,7 +127,20 @@ namespace Ts3Fixes
             public Sim X, Y;
             public string State, Graph;
             public uint Hs;
+            public long Returned = -1;
             public PbhEar Ear;
+        }
+
+        // What the hook did per social, for the probe line: the tick EA's request returned (partner done), what it did, ticks.
+        sealed class PbhHookRec { public long Returned; public string What; public int Ticks; }
+        static readonly Dictionary<SocialInteractionA, PbhHookRec> sPbhHookRecs = new Dictionary<SocialInteractionA, PbhHookRec>();
+
+        static void PbhNote(PbhCase w, string what, int ticks)
+        {
+            if (sPbhHookRecs.Count >= 32 && !sPbhHookRecs.ContainsKey(w.Social)) return;
+            PbhHookRec r = new PbhHookRec();
+            r.Returned = w.Returned; r.What = what; r.Ticks = ticks;
+            sPbhHookRecs[w.Social] = r;
         }
 
         static string PbhGraph(SocialInteractionA s)
@@ -153,13 +176,13 @@ namespace Ts3Fixes
         {
             int[] c = PatchCounters();
             int waited = 0, why = ProposeBothHalvesCore.kGoOn;
-            PbhIdleLog log = w.Ear.Log;
+            PbhEventLog log = w.Ear.Log;
             try
             {
-                int d = ProposeBothHalvesCore.Decide(ShortcutOn("proposebothhalves"), log.IdleAt(sPbhHy, w.Hs) >= 0, log.IdleAt(sPbhHx, w.Hs) >= 0);
-                if (d == ProposeBothHalvesCore.kNoSignal) { c[kPbhNoSignal]++; PbhLine(w, "no idle signal, no wait", 0); return; }
-                if (d == ProposeBothHalvesCore.kDone) { c[kPbhDone]++; return; }
-                if (d == ProposeBothHalvesCore.kWould) { c[kPbhWould]++; PbhLine(w, "would wait (off)", 0); return; }
+                int d = ProposeBothHalvesCore.Decide(ShortcutOn("proposebothhalves"), log.DoneAt(sPbhHy, w.Hs) >= 0, log.DoneAt(sPbhHx, w.Hs) >= 0);
+                if (d == ProposeBothHalvesCore.kNoSignal) { c[kPbhNoSignal]++; PbhNote(w, "no signal, waited", 0); PbhLine(w, "no signal, no wait", 0); return; }
+                if (d == ProposeBothHalvesCore.kDone) { c[kPbhDone]++; PbhNote(w, "proposer done first, waited", 0); return; }
+                if (d == ProposeBothHalvesCore.kWould) { c[kPbhWould]++; PbhNote(w, "would wait (off), waited", 0); PbhLine(w, "would wait (off)", 0); return; }
                 c[kPbhWaited]++;
                 Sim actor = w.Social.Actor;
                 while (why == ProposeBothHalvesCore.kGoOn)
@@ -167,10 +190,11 @@ namespace Ts3Fixes
                     Simulator.Sleep(0);
                     waited++;
                     bool gone = w.X.HasBeenDestroyed || actor == null || actor.HasBeenDestroyed || w.Social.mCurrentStateMachine != w.Smc;
-                    bool idle = !gone && log.IdleAt(sPbhHx, w.Hs) >= 0;
+                    bool idle = !gone && log.DoneAt(sPbhHx, w.Hs) >= 0;
                     why = ProposeBothHalvesCore.Step(idle, !gone && !actor.HasNoExitReason(), gone, waited);
                 }
                 c[why == ProposeBothHalvesCore.kEnded ? kPbhEnded : why == ProposeBothHalvesCore.kCap ? kPbhCap : kPbhExit]++;
+                PbhNote(w, why == ProposeBothHalvesCore.kEnded ? "waited until the proposer's half ended" : why == ProposeBothHalvesCore.kCap ? "waited, CAP," : "waited, exit or gone,", waited);
                 PbhLine(w, why == ProposeBothHalvesCore.kEnded ? "waited, proposer's half ended" : why == ProposeBothHalvesCore.kCap ? "waited, CAP" : "waited, exit or gone", waited);
             }
             catch (ResetException) { throw; }
@@ -182,28 +206,32 @@ namespace Ts3Fixes
         {
             if (!sPbhCap.Take(System.Environment.TickCount)) return;
             DiagLine("proposebothhalves: " + PbhName(w.X) + " -> " + PbhName(w.Y) + " graph " + w.Graph + " state " + w.State + ": " + what
-                + " " + ticks + " ticks; idle " + PbhIdleText(w.Ear.Log, -1, w.State));
+                + " " + ticks + " ticks; " + PbhEventText(w.Ear.Log, -1, w.State));
         }
 
         static string PbhName(Sim s) { return s == null ? "(none)" : s.HasBeenDestroyed ? "(destroyed)" : s.FullName; }
 
-        // Idle events as "actor state @tick", ticks relative to start.
-        static string PbhIdleText(PbhIdleLog log, long start, string state)
+        // Events as counts per subtype, then the stored ones as "subtype name @tick" (name: x / y / * actor, the state, init,
+        // else the hash), ticks relative to start.
+        static string PbhEventText(PbhEventLog log, long start, string state)
         {
             uint hs = string.IsNullOrEmpty(state) ? 0u : ResourceUtils.HashString32(state);
-            StringBuilder b = new StringBuilder("[");
-            for (int i = 0; i < log.Count && i < 12; i++)
+            StringBuilder b = new StringBuilder("events ").Append(log.Total).Append(" (entered ").Append(log.SubCount(PbhEventLog.kEntered))
+                .Append(", anim done ").Append(log.SubCount(PbhEventLog.kAnimDone)).Append(", idle ").Append(log.SubCount(PbhEventLog.kBecameIdle))
+                .Append(", heartbeat ").Append(log.SubCount(PbhEventLog.kHeartbeat)).Append(", message ").Append(log.SubCount(PbhEventLog.kMessage))
+                .Append(", result ").Append(log.SubCount(1u)).Append(", interrupted ").Append(log.SubCount(10u)).Append(") [");
+            int from = log.Count > 24 ? log.Count - 24 : 0;
+            if (from > 0) b.Append("+").Append(from).Append(" earlier; ");
+            for (int i = from; i < log.Count; i++)
             {
-                uint a = log.ActorAt(i), st = log.StateAt(i);
-                b.Append(i > 0 ? "; " : "").Append(a == sPbhHx ? "x" : a == sPbhHy ? "y" : a == PbhIdleLog.kAnyActor ? "*" : a.ToString("x8"))
-                    .Append(' ').Append(st == hs && hs != 0 ? state : st == sPbhHInit ? "init" : st.ToString("x8"))
-                    .Append(" @").Append(start < 0 ? log.TickAt(i) : log.TickAt(i) - start);
+                uint id = log.IdAt(i);
+                string n = id == sPbhHx ? "x" : id == sPbhHy ? "y" : id == PbhEventLog.kAnyActor ? "*" : id == hs && hs != 0 ? state : id == sPbhHInit ? "init" : id.ToString("x8");
+                b.Append(i > from ? "; " : "").Append(log.SubAt(i)).Append(' ').Append(n).Append(" @").Append(start < 0 ? log.TickAt(i) : log.TickAt(i) - start);
             }
-            if (log.Count > 12) b.Append("; +").Append(log.Count - 12);
             return b.Append(']').ToString();
         }
 
-        // ---- probe: idle events of every Propose Marriage social's state machine in the active household ----
+        // ---- probe: SACS events of every Propose Marriage social's state machine in the active household ----
         sealed class PbhSession
         {
             public SocialInteractionA Social;
@@ -302,17 +330,20 @@ namespace Ts3Fixes
         static string PbhSessionText(PbhSession p)
         {
             uint hs = string.IsNullOrEmpty(p.State) ? 0u : ResourceUtils.HashString32(p.State);
-            PbhIdleLog log = p.Ear == null ? new PbhIdleLog() : p.Ear.Log;
-            long yi = log.IdleAt(sPbhHy, hs), xi = log.IdleAt(sPbhHx, hs);
-            int cut = ProposeBothHalvesCore.Cut(yi >= 0, xi >= 0, p.Dispose >= 0);
+            PbhEventLog log = p.Ear == null ? new PbhEventLog() : p.Ear.Log;
+            long en = log.EnteredAt(hs), yd = log.DoneAt(sPbhHy, hs), xd = log.DoneAt(sPbhHx, hs);
+            int cut = ProposeBothHalvesCore.Cut(yd >= 0, xd >= 0, p.Dispose >= 0);
+            PbhHookRec h;
+            if (!sPbhHookRecs.TryGetValue(p.Social, out h)) h = null;
             StringBuilder b = new StringBuilder();
             b.Append("graph ").Append(p.Graph).Append(" state ").Append(p.State).Append(" proposer ").Append(PbhName(p.X))
                 .Append(" clumsy ").Append(p.Clumsy ? "yes" : "no").Append(" partner ").Append(PbhName(p.Y))
-                .Append(": partner idle at ").Append(yi < 0 ? -1 : yi - p.Start)
-                .Append(" ticks, proposer idle at ").Append(xi < 0 ? -1 : xi - p.Start)
+                .Append(": state entered at ").Append(en < 0 ? -1 : en - p.Start)
+                .Append(" ticks, partner done at ").Append(yd < 0 ? -1 : yd - p.Start)
+                .Append(" ticks, proposer done at ").Append(xd < 0 ? -1 : xd - p.Start)
                 .Append(" ticks, state machine ended at ").Append(p.Dispose < 0 ? -1 : p.Dispose - p.Start)
                 .Append(" ticks, proposer half cut ").Append(cut == ProposeBothHalvesCore.kCutYes ? "yes" : cut == ProposeBothHalvesCore.kCutNo ? "no" : "unknown")
-                .Append("; idle ").Append(PbhIdleText(log, p.Start, p.State));
+                .Append("; hook ").Append(h == null ? "none" : "EA returned at " + (h.Returned - p.Start) + " ticks, " + h.What + " " + h.Ticks + " ticks").Append("; ").Append(PbhEventText(log, p.Start, p.State));
             return b.ToString();
         }
 
@@ -342,11 +373,11 @@ namespace Ts3Fixes
 
         static bool PbhRuleOk()
         {
-            PbhIdleLog log = new PbhIdleLog();
-            log.Feed(PbhIdleLog.kBecameIdle, sPbhHy, 5); log.Feed(3u, 77u, 5);
+            PbhEventLog log = new PbhEventLog();
+            log.Feed(PbhEventLog.kEntered, 77u, 4); log.Feed(PbhEventLog.kAnimDone, sPbhHy, 5);
             return ProposeBothHalvesCore.IsCase("Propose Marriage", "Accept") && !ProposeBothHalvesCore.IsCase("Propose Marriage", "init")
                 && !ProposeBothHalvesCore.IsCase("Chat", "Accept")
-                && log.IdleAt(sPbhHy, 77u) == 5 && log.IdleAt(sPbhHx, 77u) < 0
+                && log.DoneAt(sPbhHy, 77u) == 5 && log.DoneAt(sPbhHx, 77u) < 0
                 && ProposeBothHalvesCore.Decide(false, true, false) == ProposeBothHalvesCore.kWould
                 && ProposeBothHalvesCore.Decide(true, false, false) == ProposeBothHalvesCore.kNoSignal
                 && ProposeBothHalvesCore.Step(false, false, false, ProposeBothHalvesCore.kCapTicks) == ProposeBothHalvesCore.kCap

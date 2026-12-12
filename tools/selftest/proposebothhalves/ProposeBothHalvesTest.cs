@@ -52,28 +52,39 @@ static class ProposeBothHalvesTest
         Check(ProposeBothHalvesCore.Cut(false, false, true) == ProposeBothHalvesCore.kCutUnknown, "no partner idle: unknown");
         Check(ProposeBothHalvesCore.Cut(true, false, false) == ProposeBothHalvesCore.kCutUnknown, "no dispose: unknown");
 
-        // PbhIdleLog: pairs of (subtype 11, actor) then (any subtype, state)
+        // PbhEventLog: StateEntered(state), then AnimationDone(actor) or a became-idle pair (11 actor, then state)
         const uint X = 0x11u, Y = 0x22u, S = 0x33u, L = 0x44u;
-        PbhIdleLog g = new PbhIdleLog();
-        Check(g.IdleAt(Y, S) == -1, "empty log: never");
-        g.Feed(3u, S, 1);                      // state entered, not idle
-        g.Feed(PbhIdleLog.kBecameIdle, X, 2); g.Feed(2u, L, 2);   // x idle in the loop state
-        Check(g.Count == 1 && g.IdleAt(X, L) == 2 && g.IdleAt(X, S) == -1, "idle in another state does not count");
-        g.Feed(PbhIdleLog.kBecameIdle, Y, 7); g.Feed(11u, S, 7);  // the follow-up's own subtype does not matter
-        Check(g.IdleAt(Y, S) == 7, "partner idle in the state");
-        Check(g.IdleAt(X, S) == -1, "partner idle is not proposer idle");
-        g.Feed(5u, 9u, 8);                     // an unrelated event alone is not recorded
-        Check(g.Count == 2, "a lone event is not an idle pair");
-        g.Feed(PbhIdleLog.kBecameIdle, X, 9); g.Feed(1u, S, 9);
-        g.Feed(PbhIdleLog.kBecameIdle, X, 12); g.Feed(1u, S, 12);
-        Check(g.IdleAt(X, S) == 9, "first proposer idle wins");
-        PbhIdleLog w = new PbhIdleLog();
-        w.Feed(PbhIdleLog.kBecameIdle, PbhIdleLog.kAnyActor, 4); w.Feed(1u, S, 4);
-        Check(w.IdleAt(X, S) == 4 && w.IdleAt(Y, S) == 4, "wildcard actor counts for both");
-        PbhIdleLog f = new PbhIdleLog();
-        for (int i = 0; i < 100; i++) { f.Feed(PbhIdleLog.kBecameIdle, X, i); f.Feed(1u, L, i); }
-        f.Feed(PbhIdleLog.kBecameIdle, Y, 200); f.Feed(1u, S, 200);
-        Check(f.Count == 32 && f.IdleAt(Y, S) == -1, "log bounded");
+        PbhEventLog g = new PbhEventLog();
+        Check(g.DoneAt(Y, S) == -1 && g.EnteredAt(S) == -1, "empty log: nothing");
+        g.Feed(PbhEventLog.kEntered, L, 1); g.Feed(PbhEventLog.kAnimDone, X, 2); g.Feed(PbhEventLog.kAnimDone, Y, 3);  // loop state
+        Check(g.DoneAt(X, S) == -1 && g.DoneAt(X, L) == 2, "done in another state does not count");
+        g.Feed(PbhEventLog.kAnimDone, X, 4);   // before the outcome state was entered
+        Check(g.DoneAt(X, S) == -1, "anim done before the state was entered does not count");
+        g.Feed(PbhEventLog.kEntered, S, 5);
+        Check(g.EnteredAt(S) == 5 && g.DoneAt(Y, S) == -1, "entered, nobody done yet");
+        g.Feed(PbhEventLog.kHeartbeat, 0u, 6); g.Feed(PbhEventLog.kMessage, 9u, 6);
+        Check(g.Count == 5 && g.Total == 7 && g.SubCount(PbhEventLog.kHeartbeat) == 1 && g.SubCount(PbhEventLog.kMessage) == 1, "heartbeats and messages counted, not stored");
+        g.Feed(PbhEventLog.kAnimDone, Y, 7);
+        Check(g.DoneAt(Y, S) == 7, "partner done");
+        Check(g.DoneAt(X, S) == -1, "partner done is not proposer done");
+        g.Feed(PbhEventLog.kAnimDone, X, 9); g.Feed(PbhEventLog.kAnimDone, X, 12);
+        Check(g.DoneAt(X, S) == 9, "first proposer done wins");
+        Check(g.SubCount(99u) == 0, "an out-of-range subtype counts 0");
+        PbhEventLog w = new PbhEventLog();
+        w.Feed(PbhEventLog.kEntered, S, 3); w.Feed(PbhEventLog.kAnimDone, PbhEventLog.kAnyActor, 4);
+        Check(w.DoneAt(X, S) == 4 && w.DoneAt(Y, S) == 4, "wildcard actor counts for both");
+        PbhEventLog i2 = new PbhEventLog();
+        i2.Feed(PbhEventLog.kEntered, S, 1); i2.Feed(PbhEventLog.kBecameIdle, X, 6); i2.Feed(1u, S, 6);
+        i2.Feed(PbhEventLog.kBecameIdle, Y, 7); i2.Feed(1u, L, 7);
+        Check(i2.DoneAt(X, S) == 6, "became-idle pair in the state counts");
+        Check(i2.DoneAt(Y, S) == -1, "became-idle pair in another state does not");
+        PbhEventLog i3 = new PbhEventLog();
+        i3.Feed(PbhEventLog.kEntered, S, 1); i3.Feed(PbhEventLog.kBecameIdle, X, 6);
+        Check(i3.DoneAt(X, S) == -1, "a became-idle without its state event does not count");
+        PbhEventLog f = new PbhEventLog();
+        for (int k = 0; k < 200; k++) f.Feed(PbhEventLog.kAnimDone, X, k);
+        f.Feed(PbhEventLog.kEntered, S, 300); f.Feed(PbhEventLog.kAnimDone, Y, 301);
+        Check(f.Count == 128 && f.Dropped == 74 && f.DoneAt(Y, S) == -1 && f.Total == 202, "log bounded, drops counted");
 
         Console.WriteLine((sFail == 0 ? "OK" : "FAIL") + " proposebothhalves selftest: " + (sRun - sFail) + "/" + sRun);
         return sFail == 0 ? 0 : 1;

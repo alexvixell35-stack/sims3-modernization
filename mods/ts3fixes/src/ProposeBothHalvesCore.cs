@@ -22,9 +22,9 @@ namespace Ts3Fixes
             return actionKey == kProposeKey && !string.IsNullOrEmpty(stateName) && stateName != "init";
         }
 
-        // After EA's request returned. partnerIdle: the partner's "became idle in the outcome state" event was seen, so the
-        // event signal works for this state machine; without it we know nothing and do not wait. proposerIdle: the
-        // proposer's half has ended already.
+        // After EA's request returned. partnerIdle: the end of the partner's half of the outcome state was seen
+        // (PbhEventLog.DoneAt), so the event signal works for this state machine; without it we know nothing and do not
+        // wait. proposerIdle: the proposer's half has ended already.
         public static int Decide(bool on, bool partnerIdle, bool proposerIdle)
         {
             if (!partnerIdle) return kNoSignal;
@@ -41,8 +41,8 @@ namespace Ts3Fixes
             return kGoOn;
         }
 
-        // Probe verdict: with a working signal (partner idle in the outcome state seen) and the state machine disposed, the
-        // proposer's half was cut when the proposer never became idle in the outcome state before that.
+        // Probe verdict: with a working signal (end of the partner's half seen) and the state machine disposed, the
+        // proposer's half was cut when its end was never seen before that.
         public static int Cut(bool partnerIdle, bool proposerIdle, bool disposeSeen)
         {
             if (!partnerIdle || !disposeSeen) return kCutUnknown;
@@ -50,42 +50,63 @@ namespace Ts3Fixes
         }
     }
 
-    // SACS "became idle" events of one state machine, in arrival order. StateMachineClient.RequestState(yield) reads them
-    // as a pair: event subtype 11 with the actor's hash as id, then the next event, whose id is the state the actor became
-    // idle in. Feed gets every event the client delivers (its EventFired), so the same pairing applies here.
-    public sealed class PbhIdleLog
+    // SACS events of one state machine, in arrival order (every event the client delivers passes its EventFired). The end
+    // of one actor's half is what StateMachineClient.RequestState(yield) itself waits for: the state's StateEntered
+    // (subtype 3, id = state hash), then AnimationDone (subtype 5) with the actor's hash as id (kRequestEmulateEdith, on by
+    // default), or a became-idle pair (subtype 11 with the actor hash, then an event whose id is the state hash).
+    // Heartbeats (4) and log messages (2) are counted, not stored.
+    public sealed class PbhEventLog
     {
-        public const uint kBecameIdle = 11u;           // Sims3.SimIFace.SacsEventSubTypes.BecameIdle
+        public const uint kMessage = 2u, kEntered = 3u, kHeartbeat = 4u, kAnimDone = 5u, kBecameIdle = 11u;  // SacsEventSubTypes
         public const uint kAnyActor = 1109422689u;      // the wildcard actor hash RequestState also accepts
-        const int kMax = 32;
-        readonly uint[] mActor = new uint[kMax], mState = new uint[kMax];
+        const int kMax = 128;
+        readonly uint[] mSub = new uint[kMax], mId = new uint[kMax];
         readonly long[] mTick = new long[kMax];
-        int mCount;
-        bool mPending;
-        uint mPendingActor;
-        long mPendingTick;
+        readonly int[] mBySub = new int[16];
+        int mCount, mTotal, mDropped;
 
         public int Count { get { return mCount; } }
-        public uint ActorAt(int i) { return mActor[i]; }
-        public uint StateAt(int i) { return mState[i]; }
+        public int Total { get { return mTotal; } }
+        public int Dropped { get { return mDropped; } }
+        public int SubCount(uint sub) { return sub < 16 ? mBySub[sub] : 0; }
+        public uint SubAt(int i) { return mSub[i]; }
+        public uint IdAt(int i) { return mId[i]; }
         public long TickAt(int i) { return mTick[i]; }
 
-        public void Feed(uint subtype, uint id, long tick)
+        public void Feed(uint sub, uint id, long tick)
         {
-            if (mPending)
-            {
-                mPending = false;
-                if (mCount < kMax) { mActor[mCount] = mPendingActor; mState[mCount] = id; mTick[mCount] = mPendingTick; mCount++; }
-                return;
-            }
-            if (subtype == kBecameIdle) { mPending = true; mPendingActor = id; mPendingTick = tick; }
+            mTotal++;
+            if (sub < 16) mBySub[sub]++;
+            if (sub == kHeartbeat || sub == kMessage) return;
+            if (mCount >= kMax) { mDropped++; return; }
+            mSub[mCount] = sub; mId[mCount] = id; mTick[mCount] = tick; mCount++;
         }
 
-        // First tick the actor (or the wildcard actor) became idle in that state, -1 if never.
-        public long IdleAt(uint actor, uint state)
+        // Index of the first StateEntered of the state, -1 if none.
+        public int EnteredIndex(uint state)
         {
-            for (int i = 0; i < mCount; i++)
-                if ((mActor[i] == actor || mActor[i] == kAnyActor) && mState[i] == state) return mTick[i];
+            for (int i = 0; i < mCount; i++) if (mSub[i] == kEntered && mId[i] == state) return i;
+            return -1;
+        }
+
+        public long EnteredAt(uint state)
+        {
+            int e = EnteredIndex(state);
+            return e < 0 ? -1 : mTick[e];
+        }
+
+        // First tick the actor's half of the state ended: after the state was entered, AnimationDone for the actor (or the
+        // wildcard actor), or a became-idle pair for it in that state. -1 if not (yet).
+        public long DoneAt(uint actor, uint state)
+        {
+            int e = EnteredIndex(state);
+            if (e < 0) return -1;
+            for (int i = e + 1; i < mCount; i++)
+            {
+                bool mine = mId[i] == actor || mId[i] == kAnyActor;
+                if (mSub[i] == kAnimDone && mine) return mTick[i];
+                if (mSub[i] == kBecameIdle && mine && i + 1 < mCount && mId[i + 1] == state) return mTick[i];
+            }
             return -1;
         }
     }

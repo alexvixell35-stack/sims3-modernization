@@ -35,12 +35,13 @@ if (b < 0 || o < b || a < o) fail('hook order: PbhBefore, EA original, PbhAfter'
 const before = glue.slice(glue.indexOf('static PbhCase PbhBefore('), glue.indexOf('static void PbhAfter('));
 if (!before.includes('ProposeBothHalvesCore.IsCase(def.ActionKey, stateName)')) fail('the propose path only');
 const after = glue.slice(glue.indexOf('static void PbhAfter('), glue.indexOf('static void PbhLine('));
-if (!after.includes('ProposeBothHalvesCore.Decide(ShortcutOn("proposebothhalves"), log.IdleAt(sPbhHy, w.Hs) >= 0, log.IdleAt(sPbhHx, w.Hs) >= 0)')) fail('runtime switch and the partner/proposer idle signal must gate the wait');
+if (!after.includes('ProposeBothHalvesCore.Decide(ShortcutOn("proposebothhalves"), log.DoneAt(sPbhHy, w.Hs) >= 0, log.DoneAt(sPbhHx, w.Hs) >= 0)')) fail('runtime switch and the partner/proposer done signal must gate the wait');
 if (!after.includes('ProposeBothHalvesCore.Step(idle, !gone && !actor.HasNoExitReason(), gone, waited)')) fail('the wait must end on exit, gone, proposer idle or cap');
 if (!before.includes('w.Ear = PbhAttach(smc);')) fail('the listener must attach before EA\'s request');
 if (!hook.includes('finally { if (w != null) PbhDetach(w.Ear); }')) fail('the listener must always detach');
 const attach = glue.slice(glue.indexOf('static PbhEar PbhAttach('), glue.indexOf('static void PbhDetach('));
-if (!attach.includes('smc.EventFired += e.Fired;') || !attach.includes('smc.AddEventHandler(0u, PbhIdleLog.kBecameIdle, sPbhHx, e.Keep, false);')) fail('listener: EventFired plus the proposer idle filter');
+if (!attach.includes('smc.EventFired += e.Fired;') || !attach.includes('smc.AddEventHandler(0u, PbhEventLog.kAnimDone, sPbhHx, e.Keep, false);') || !attach.includes('smc.AddEventHandler(0u, PbhEventLog.kBecameIdle, sPbhHx, e.Keep, false);')) fail('listener: EventFired plus the proposer filters');
+if (/RequestState\(\s*(true|yield: true)/.test(glue.replace(/\/\/.*$/gm, ''))) fail('no second yielding request: a redundant request waits for its timeout, a forced one replays the state');
 if (!attach.includes('catch (Exception) { PatchCounters()[kPbhErrors]++; }')) fail('the event handler must never throw into EA\'s event loop');
 if (!after.includes('Simulator.Sleep(0);')) fail('the wait must yield every tick');
 if ((glue.match(/catch \(ResetException\) \{ throw; \}/g) ?? []).length < 4) fail('a reset must pass through');
@@ -64,11 +65,14 @@ const mutants: [string, string, string][] = [
   ['cap huge', 'kCapTicks = 375;', 'kCapTicks = 100000;'],
   ['cut without signal', 'if (!partnerIdle || !disposeSeen) return kCutUnknown;', 'if (!disposeSeen) return kCutUnknown;'],
   ['cut without dispose', 'if (!partnerIdle || !disposeSeen) return kCutUnknown;', 'if (!partnerIdle) return kCutUnknown;'],
-  ['no pairing', 'if (mPending)', 'if (false)'],
-  ['any subtype idle', 'if (subtype == kBecameIdle) {', 'if (true) {'],
-  ['state ignored', '&& mState[i] == state) return mTick[i];', ') return mTick[i];'],
-  ['no wildcard', '(mActor[i] == actor || mActor[i] == kAnyActor)', '(mActor[i] == actor)'],
-  ['unbounded', 'if (mCount < kMax) {', 'if (mCount < kMax + 1000) {'],
+  ['done before entered', 'for (int i = e + 1; i < mCount; i++)', 'for (int i = 0; i < mCount; i++)'],
+  ['no entered needed', 'if (e < 0) return -1;\n            for', 'if (e < 0) e = -1;\n            for'],
+  ['any subtype done', 'if (mSub[i] == kAnimDone && mine) return mTick[i];', 'if (mine) return mTick[i];'],
+  ['idle pair state ignored', '&& i + 1 < mCount && mId[i + 1] == state) return mTick[i];', ') return mTick[i];'],
+  ['no wildcard', 'mId[i] == actor || mId[i] == kAnyActor;', 'mId[i] == actor;'],
+  ['heartbeats stored', 'if (sub == kHeartbeat || sub == kMessage) return;', ''],
+  ['unbounded', 'if (mCount >= kMax) { mDropped++; return; }', ''],
+  ['entered any id', 'if (mSub[i] == kEntered && mId[i] == state) return i;', 'if (mSub[i] == kEntered) return i;'],
 ];
 let killed = 0;
 for (const [name, from, to] of mutants) {
