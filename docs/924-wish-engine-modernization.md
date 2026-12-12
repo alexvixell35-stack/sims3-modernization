@@ -915,3 +915,15 @@ test trusts the shadow's index, which follows `AddActiveNode` and the count of `
   Script exceptions in the native log 20 and 19 off, 21 and 20 on. The gate for step 4 is met. Not yet shown: a save
   made with the switch on (queue `wish-m1live-1212c`: reload on and off), and the time per event (same queue, with
   `event_cost`).
+- 2026-12-12 02:50-03:52: `wish-m1live-1212c` (build `wish-m1-live-1212a`) [measured]. Save and reload: with the switch
+  on, Save As a scratch save, then two loads of that one file. Switch on: OnLoadFixup re-armed 2,432 nodes into the index,
+  0 wish-node listeners in the tracker; switch off: 2,432 wish-node listeners in the tracker, 0 indexed, probe verdict
+  EA. The on-load probe answered DIFF only because the repro had no off-mode probe before it to compare with (nodes
+  called 46, all by the index, orphans 0). Errors 0. Timing, four ABBA rewind arms with `event_cost` (10 min of ultra
+  each): ProcessEvent time per event, off 14.9 and 16.7 us, on 19.3 and 20.0 us (+25%); `kSimHeartbeat` off 37.6 and
+  33.4 us per call, on 63.9 and 72.5; `kSawSim` off 31.6 and 31.3, on 54.9 and 64.2. Cause [inferred from the code]:
+  the per-call orphan test asked the shadow's manager index, which is rebuilt after every `AddActiveNode` and every
+  change of the active-node count, so most node calls paid a rebuild of their manager's index. Build
+  `wish-m1-live-1212b` (sha 59fdb6e06f18) judges orphans once every 4096 events (one set of `mActiveNodes` per manager)
+  and looks each call up in that set: a new orphan is called until the next pass, as EA calls it. Rerun:
+  `wish-m1live-1212d`, NOT RUN.
