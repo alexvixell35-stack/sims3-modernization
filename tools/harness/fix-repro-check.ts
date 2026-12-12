@@ -404,6 +404,8 @@ export const EXEMPT: Record<string, string> = {
   skipworkstale: 'docs/978 section 4: needs a teen leaving a part-time job or school in the 30 sim-minutes after the shift start (no agent step drives the quit yet); rule SkipWorkStaleCore.Fire offline in tools/selftest/career2, handle and swap by SkipWorkStaleCheck',
   medalarmnull: 'docs/979: needs a doctor of emergency level (Ambitions) with a rolled emergency alarm whose description is disposed with no Sim object; EA path is a NullReferenceException read in the decompile; rule MedAlarmNullCore.Remove offline in tools/selftest/career2, census by MedAlarmNullCheck',
   houseboatlegcut: 'docs/702: unseen-NPC only (the cut exists only for an unseen NPC, which a forced seen repro cannot show); judged by the held Isla Paradiso soak A/B hblegcut1211 (counters 6941-6943, PlanFromPoint sync-plan hitches with a houseboat leg), no forced repro',
+  cribwait: 'docs/703 §7: the case is natural on Isla Paradiso (Collins CribCheap: Crib.Hold for GiveBottle / ChangeDiaper / FeedOnFloor), but a forced one never formed in 4 loads (cribwait1211, 1212, 1213, 1213b: the walk to the crib was one plan, no obstacle replan, and the adult took the child); judged by Isla Paradiso soaks: counters 8700-8706 / 8780-8783 and standwait `cribwait:` lines (12-10..12-12 totals in docs/703 §7; the on soak s2801 had 4 cases, 4 still failed, 0 walked on: not proven)',
+  cribwaithh: 'household gate of cribwait (docs/703 §7), same rule, counters and soaks',
 };
 
 // Every ts3fixes switch (a ShortcutOn("x") call or a SwDefault case in mods/ts3fixes/src) must be in the agent's names list,

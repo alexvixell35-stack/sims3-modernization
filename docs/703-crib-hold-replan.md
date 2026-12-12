@@ -97,3 +97,27 @@ the crib before each arm and reads the counters.
 - The selftest gained 11 hand mutants of `CribWaitCore` (all killed).
 - Forced repro `cribwait-force` (gate fixed in cf4dba52a after s2850's empty menu, not re-run): spool job
   `cribwait1211` held for the runner. Status: built from code, not yet run in game.
+
+## 7. Forced repro dropped; soak evidence (2026-12-12)
+
+- `cribwait-force` was removed from repros.json and its queue `cribwait-force-1210` deleted; `cribwait` / `cribwaithh` are
+  EXEMPT in fix-repro-check (judged by soaks). Four loads never formed the case:
+  - cribwait1211 VOID: both adults died on the houseless lot (the Grim Reaper came, the social worker came for Tod), so Bo was gone;
+  - cribwait1212: no case; at the harness's fast speed the adults' needs fell below -50 and Hold never ran;
+  - cribwait1213 / 1213b VOID at the case gate (9x5 room, Ada placed 6 m from the crib, Bo standing on her line, then walking
+    head-on): Ada's Hold was one 6.0 m plan around Bo, no replan, and she took Tod. The case needs a walk interrupted
+    by an obstacle near the slot (§1: always a Replan), which none of these set-ups produced.
+- The case is natural on Isla Paradiso (Collins household, `CribCheap` on the second floor, goal 927.4,58.0,1208.0).
+  Soak logs 12-10..12-12, read from the ts3native-full.log of each phase:
+  - All logs: 14 standwait lines `dead no destination: N cycles, kept (baby or toddler target,
+    cribwait's case)` (3-12 dead cycles each); 6 of them in the combo-1211 soaks, whose packages have no cribwait
+    (combo1211-all-ip 3, combo1211-npc-ip 1, combo1211f-all-ip 1, combo1211g-npc-ip 1).
+  - Off (would only): 7 `1 held in CribCheap, would plan without them` (s2791 3, rlr1210on 2, s2846 1, s2847 1) and 3 `crib emptied by another Sim, would end the walk` (s2802, s2859, s2860); 1 `exempt (household)`
+    (hbnodest1212-ip-run1).
+  - On (s2801 soak1210m-on-ip, cribwait + cribwaithh on): counters 8700 cases 4, 8702 still_failed 4, 8701 walked_on 0,
+    8705 push_skipped 13, errors 0; its 4 lines read `plan without them failed FailedBecauseNoDestinationSpecified`
+    (3 Crib.Hold, 1 PickUpChild with the child held in a Sim). No `walked on at cycle` or `walk ended at cycle` line in
+    any log.
+- Status: the bug is confirmed by soaks; the fix is NOT proven. In every on-arm case the replan without the children
+  still had no destination, so ignoring the child does not free the slot as §3 assumed. Lead: find what else makes the
+  destination empty (the routing slot's own in-use or footprint state, or the transition's slot owner) before another A/B.
