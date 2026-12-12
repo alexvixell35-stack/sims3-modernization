@@ -1175,3 +1175,8 @@ the task, with the simulator ticks in between); `verdict: DIFF` or `verdict: NO 
   "Begin socializing with $sim", "Get caught cheating on". How many depends on how many Sims the household meets in the
   arm, not on a switch [inferred: each carries a $sim subject; Sims met were not counted]; the all-on arms are both the lowest and the highest. Visible nodes end lower with the switches on
   (183-196 against 233-239; most likely `wishretirehh` and `wishstalebranchhh` removing wishes EA keeps [inferred]). No switch adds a node class.
+- 2026-12-12 20:10-20:47: `wepr-1212d` (package `wepr-1212c`), the Baseline-BP-Spring arm of `wepr-1212b` again: PASS in
+  36.8 min [measured]. Every wish switch on, 30 min of ultra from a fresh load: errors 5543, 5551, 5583, 5609, 9258 and
+  9278 0 at each 10-min read, tasks lost 0, task drains lost 0; the household's indexed nodes 2,409, 2,538, 2,652 and
+  2,685; time per event 16.7 us; longest `kSimHeartbeat` 1,024 us, longest `kUsedObect` 1,376 us; exceptions in the
+  native log 23, no dumps.
