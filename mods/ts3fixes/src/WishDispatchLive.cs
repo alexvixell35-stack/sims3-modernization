@@ -20,7 +20,9 @@ namespace Ts3Fixes
     // CompletionEvent and takes the listener out, any exception takes it out. Edits made while EventTracker dispatches the
     // tracker list that holds the slot's listener wait, as EA's mAddList / mRemoveList make them wait (WvBusy).
     // Hooks: ActiveDreamNode.ResetListener and RemoveListenerFromTracker (two new swaps); the event ends ride on
-    // EventCost's ProcessEvent hook through WdBegin / WdEnd. Orphan test: the shadow's manager index (WdGet).
+    // EventCost's ProcessEvent hook through WdBegin / WdEnd. Orphans are judged every 4096 events against each owner's
+    // mActiveNodes (WvJudgeOrphans), not per call: per call, the shadow's index rebuilt a manager's index after every
+    // AddActiveNode and made each event ~25% slower than EA's (event_cost, queue wish-m1live-1212c).
     // State follows the EventTracker instance (a new one per world) and the switch (WvSync): on moves every tracker
     // listener that is its node's current listener into the index, off puts every indexed listener back with
     // EventTracker.AddListener (the same object: a fresh one would lose nothing here, but the object is the node's state).
@@ -49,6 +51,7 @@ namespace Ts3Fixes
 
         static readonly Dictionary<ulong, Dictionary<ulong, WvSlot>> sWvSlots = new Dictionary<ulong, Dictionary<ulong, WvSlot>>();  // event id -> key -> slot
         static readonly Dictionary<EventListener, WvSlot> sWvWhere = new Dictionary<EventListener, WvSlot>();  // every indexed listener
+        static readonly Dictionary<EventListener, bool> sWvOrphans = new Dictionary<EventListener, bool>();  // judged at the sweep
         static readonly List<WvSlot> sWvPending = new List<WvSlot>();
         static readonly FieldInfo sWvActiveF = typeof(EventTracker).GetField("mActiveList", kInstAll);
         static readonly WishDispatchCore.Step sWvStep = WvStep;
@@ -102,6 +105,7 @@ namespace Ts3Fixes
         {
             sWvSlots.Clear();
             sWvWhere.Clear();
+            sWvOrphans.Clear();
             sWvPending.Clear();
             sWvLive = false;
         }
@@ -196,7 +200,7 @@ namespace Ts3Fixes
         {
             try
             {
-                if (WvSync() && (++sWvTick & 4095) == 0) WvSweep();
+                if (WvSync() && (++sWvTick & 4095) == 0) { WvSweep(); WvJudgeOrphans(); }
                 if (sWvPending.Count > 0) WvSettle();
             }
             catch (ResetException) { throw; }
@@ -298,26 +302,45 @@ namespace Ts3Fixes
             catch (Exception) { PatchCounters()[kWvBase + 18]++; return false; }
         }
 
-        // An orphan: the owner's manager no longer holds the node (docs/924 R1). EA calls it; M1 does not. A listener its
-        // node released during this dispatch is not judged (EA still calls it in this loop), nor is a node whose owner has
-        // no manager (EA's RunFeedbackFunction answers Remove for it: the cleanup stays EA's).
+        // An orphan: the owner's manager no longer holds the node (docs/924 R1). EA calls it; M1 does not, once the last
+        // sweep judged it (before that it is called, as EA does). A listener its node released during this dispatch is not
+        // judged (EA still calls it in this loop), nor is a node whose owner has no manager (EA's RunFeedbackFunction
+        // answers Remove for it: the cleanup stays EA's).
         static bool WvOrphan(EventListener l)
         {
+            return sWvOrphans.Count > 0 && sWvOrphans.ContainsKey(l) && sWvWhere.ContainsKey(l);
+        }
+
+        // Every 4096 events (WvEventBegin): one pass over the index, one set of mActiveNodes per manager.
+        // shortcut: a node that becomes an orphan is called until the next pass, and one that comes back to its manager is
+        // skipped until then; upgrade to a hook on the manager's removals if a run shows either one mattering.
+        static void WvJudgeOrphans()
+        {
+            sWvOrphans.Clear();
+            if (sWvWhere.Count == 0) return;
             try
             {
-                if (!sWvWhere.ContainsKey(l)) return false;
-                DelegateListener dl = l as DelegateListener;
-                ActiveDreamNode n = dl == null || dl.Delegate == null ? null : dl.Delegate.Target as ActiveDreamNode;
-                Sim o = n == null ? null : n.Owner;
-                DreamsAndPromisesManager m = o == null ? null : o.DreamsAndPromisesManager;
-                if (m == null) return false;
-                WdIndex ix = WdGet(m);
-                int id = (int)l.EventId;
-                List<ActiveDreamNode> list = null;
-                return !((ix.Own.TryGetValue(id, out list) && WdHas(list, n)) || (ix.Third.TryGetValue(id, out list) && WdHas(list, n)));
+                Dictionary<DreamsAndPromisesManager, Dictionary<ActiveNodeBase, bool>> held = new Dictionary<DreamsAndPromisesManager, Dictionary<ActiveNodeBase, bool>>();
+                foreach (EventListener l in sWvWhere.Keys)
+                {
+                    DelegateListener dl = l as DelegateListener;
+                    ActiveDreamNode n = dl == null || dl.Delegate == null ? null : dl.Delegate.Target as ActiveDreamNode;
+                    Sim o = n == null ? null : n.Owner;
+                    DreamsAndPromisesManager m = o == null ? null : o.DreamsAndPromisesManager;
+                    if (m == null) continue;
+                    Dictionary<ActiveNodeBase, bool> set = null;
+                    if (!held.TryGetValue(m, out set))
+                    {
+                        set = new Dictionary<ActiveNodeBase, bool>();
+                        ICollection<ActiveNodeBase> act = m.ActiveNodes;
+                        if (act != null) foreach (ActiveNodeBase b in act) if (b != null) set[b] = true;
+                        held[m] = set;
+                    }
+                    if (!set.ContainsKey(n)) sWvOrphans[l] = true;
+                }
             }
             catch (ResetException) { throw; }
-            catch (Exception) { PatchCounters()[kWvBase + 18]++; return false; }
+            catch (Exception) { sWvOrphans.Clear(); PatchCounters()[kWvBase + 18]++; }
         }
 
         // One listener of the list, as EventTracker.ProcessEvent treats one of its own. An exception leaves through
@@ -477,7 +500,7 @@ namespace Ts3Fixes
             foreach (Dictionary<ulong, WvSlot> byKey in sWvSlots.Values) { slots += byKey.Count; if (byKey.ContainsKey(0)) third++; }
             b.Append("; tracker listeners ").Append(total).Append(", wish-node listeners in the tracker ").Append(wish).Append(", indexed nodes ").Append(sWvWhere.Count)
                 .Append(", listening nodes (tracker + index) ").Append(wish + sWvWhere.Count).Append(", manager listeners ").Append(slots).Append(" (third-party ").Append(third)
-                .Append(", in the tracker ").Append(mgr).Append("), lists with waiting edits ").Append(sWvPending.Count);
+                .Append(", in the tracker ").Append(mgr).Append("), lists with waiting edits ").Append(sWvPending.Count).Append(", orphans at the last sweep ").Append(sWvOrphans.Count);
         }
 
         // reflect_call Ts3Fixes.Fixes.WishDispatchLiveCheck <state|probe>: one line.

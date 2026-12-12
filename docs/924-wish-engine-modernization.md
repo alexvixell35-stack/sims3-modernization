@@ -595,8 +595,9 @@ changes.
   needed: a nested event that ends must leave its lists settled before the outer event reaches them (found by the
   parity test).
 - `RemoveListenerFromTracker`, node in the index: taken out (waiting if busy) and the field cleared, as EA.
-- **Orphans are not called.** A listening node that its owner's manager does not hold in `mActiveNodes` (the shadow's
-  index, §5.13) is skipped and stays in the index. Not judged: a listener its node released during this same dispatch
+- **Orphans are not called.** A listening node that its owner's manager does not hold in `mActiveNodes` (judged
+  every 4096 events in one pass over the index; until then it is called, as EA calls it) is skipped and stays in the
+  index. Not judged: a listener its node released during this same dispatch
   (EA still calls it in that loop), and a node whose owner has no manager (EA's `RunFeedbackFunction` answers `Remove`
   for it, which stays EA's cleanup).
 - Switch on at run time: every tracker listener that is its node's current listener, filed under its current key, moves
@@ -1009,6 +1010,28 @@ the task, with the simulator ticks in between); `verdict: DIFF` or `verdict: NO 
   Script exceptions in the native log 20 and 19 off, 21 and 20 on. The gate for step 4 is met. Not yet shown: a save
   made with the switch on (queue `wish-m1live-1212c`: reload on and off), and the time per event (same queue, with
   `event_cost`).
+- 2026-12-12 02:50-03:52: `wish-m1live-1212c` (build `wish-m1-live-1212a`) [measured]. Save and reload: with the switch
+  on, Save As a scratch save, then two loads of that one file. Switch on: OnLoadFixup re-armed 2,432 nodes into the index,
+  0 wish-node listeners in the tracker; switch off: 2,432 wish-node listeners in the tracker, 0 indexed, probe verdict
+  EA. The on-load probe answered DIFF only because the repro had no off-mode probe before it to compare with (nodes
+  called 46, all by the index, orphans 0). Errors 0. Timing, four ABBA rewind arms with `event_cost` (10 min of ultra
+  each): ProcessEvent time per event, off 14.9 and 16.7 us, on 19.3 and 20.0 us (+25%); `kSimHeartbeat` off 37.6 and
+  33.4 us per call, on 63.9 and 72.5; `kSawSim` off 31.6 and 31.3, on 54.9 and 64.2. Cause [inferred from the code]:
+  the per-call orphan test asked the shadow's manager index, which is rebuilt after every `AddActiveNode` and every
+  change of the active-node count, so most node calls paid a rebuild of their manager's index. Build
+  `wish-m1-live-1212b` (sha 59fdb6e06f18) judges orphans once every 4096 events (one set of `mActiveNodes` per manager)
+  and looks each call up in that set: a new orphan is called until the next pass, as EA calls it. Rerun:
+  `wish-m1live-1212d`, NOT RUN.
+- 2026-12-12 05:23-06:21: `wish-m1live-1212d`, the timing rerun of M1 live with orphans judged at the sweep (build
+  `wish-m1-live-1212b`, sha 59fdb6e06f18) [measured]. Check: off EA (3858 tracker listeners, 2411 wish nodes in them), on
+  INDEX (1931 tracker listeners, 0 wish nodes, 2411 indexed), off again EA; errors 0. Time per event: off 15.4 and
+  14.8 us, on 18.5 and 16.2 us. Most of that difference is one event type, `kSawEmptyOrDirtyDishes`: about 400 to 560 us
+  per call in both modes, and its count is game play (2364 and 1339 sightings off, 6059 and 2726 on). Without it: off
+  13.8 and 13.5 us, on 14.3 and 13.9 us, +3% (1212c with the old orphan test: off 13.6 and 13.6, on 17.7 and 18.9, +35%).
+  `kSimHeartbeat` per call: off 32.5 and 31.7 us, on 35.0 and 36.1 us (1212c on: 63.9 and 72.5). Orphans at the last
+  sweep 0 in every arm, orphan calls avoided 0. Offers off 40 and 45, on 42 and 37; parents completed off 2506 and 2199,
+  on 4491 and 2723 (they follow the dishes sightings). M1 live now costs about what EA's dispatch costs; the step-3 gate
+  stays met.
 - 2026-12-12: M5 built (§5.17, `wishupdatetaskhh`, default off, counters 9260-9279, build `wish-m5-offstack-1212a`,
   package sha fd48b4b2f2b0), NOT RUN. No new swap (EventCost's `ProcessEvent` hook). Offline: self-check 162/162 with a
   model of EA's drain (40 scripted parity runs, nested events, a throwing `Update`, switch off while pending). Repro

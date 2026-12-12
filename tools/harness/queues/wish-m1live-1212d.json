@@ -1,0 +1,129 @@
+{
+ "note": "wish-m1live-1212d: M1 live timing rerun. wish-m1live-1212c measured ~25% more ProcessEvent time per event with the switch on (per-call orphan test rebuilt the manager index after each AddActiveNode); 1212b judges orphans every 4096 events. The check, then four ABBA rewind arms with event_cost. Bin copy BinRewindSlots.",
+ "rewind": "auto",
+ "stopQueueOnFail": false,
+ "agentPackage": "game-copy/rewind-clouded-1207/ts3agent.package",
+ "jobs": [
+  {
+   "asi": "game-copy/rewind-clouded-1207/ts3native.asi",
+   "iniBase": "game-copy/rewind-clouded-1207/ts3native.ini",
+   "fixesPackage": "game-copy/wish-m1-live-1212b/ts3fixes.package",
+   "pinReason": "ts3fixes feat/wish-m1-live-1212 wish-m1-live-1212b (sha 59fdb6e06f18): M1 live with orphans judged per sweep, not per call; every wish switch off by default",
+   "releaseDefaults": true,
+   "noiseCheck": false,
+   "gameArgs": [
+    "-disablestoryprogression"
+   ],
+   "ini": {
+    "Startup.DxDiagCache": 1
+   },
+   "id": "bp-m1b-checks",
+   "save": "Baseline-BP-Spring",
+   "note": "[est 10 min] fresh load: wishdispatchlive-check on the sweep-judged orphan build",
+   "scriptErrorsMax": 10,
+   "timeoutMin": 30,
+   "run": {
+    "profile": {
+     "minutes": 1,
+     "seed": 12345,
+     "noSamplers": true,
+     "noProf": true,
+     "repros": [
+      {
+       "id": "wishdispatchlive-check",
+       "minutes": 4
+      }
+     ]
+    }
+   }
+  },
+  {
+   "asi": "game-copy/rewind-clouded-1207/ts3native.asi",
+   "iniBase": "game-copy/rewind-clouded-1207/ts3native.ini",
+   "fixesPackage": "game-copy/wish-m1-live-1212b/ts3fixes.package",
+   "pinReason": "ts3fixes feat/wish-m1-live-1212 wish-m1-live-1212b (sha 59fdb6e06f18): M1 live with orphans judged per sweep, not per call; every wish switch off by default",
+   "releaseDefaults": true,
+   "noiseCheck": false,
+   "gameArgs": [
+    "-disablestoryprogression"
+   ],
+   "ini": {
+    "Startup.DxDiagCache": 1
+   },
+   "id": "bp-m1bcost-off-1",
+   "save": "Baseline-BP-Spring",
+   "note": "[est 19 min] M1 live OFF with event_cost timing, the rest EA; fresh load, snapshot after it; ABBA arm 1/4",
+   "scriptErrorsMax": 10,
+   "timeoutMin": 30,
+   "run": {
+    "repro": "wishm1cost-off"
+   }
+  },
+  {
+   "asi": "game-copy/rewind-clouded-1207/ts3native.asi",
+   "iniBase": "game-copy/rewind-clouded-1207/ts3native.ini",
+   "fixesPackage": "game-copy/wish-m1-live-1212b/ts3fixes.package",
+   "pinReason": "ts3fixes feat/wish-m1-live-1212 wish-m1-live-1212b (sha 59fdb6e06f18): M1 live with orphans judged per sweep, not per call; every wish switch off by default",
+   "releaseDefaults": true,
+   "noiseCheck": false,
+   "gameArgs": [
+    "-disablestoryprogression"
+   ],
+   "ini": {
+    "Startup.DxDiagCache": 1
+   },
+   "id": "bp-m1bcost-on-2",
+   "save": "Baseline-BP-Spring",
+   "note": "[est 14 min] M1 live ON with event_cost timing, the rest EA; rewound to the load snapshot; ABBA arm 2/4",
+   "scriptErrorsMax": 10,
+   "timeoutMin": 30,
+   "run": {
+    "repro": "wishm1cost-on"
+   }
+  },
+  {
+   "asi": "game-copy/rewind-clouded-1207/ts3native.asi",
+   "iniBase": "game-copy/rewind-clouded-1207/ts3native.ini",
+   "fixesPackage": "game-copy/wish-m1-live-1212b/ts3fixes.package",
+   "pinReason": "ts3fixes feat/wish-m1-live-1212 wish-m1-live-1212b (sha 59fdb6e06f18): M1 live with orphans judged per sweep, not per call; every wish switch off by default",
+   "releaseDefaults": true,
+   "noiseCheck": false,
+   "gameArgs": [
+    "-disablestoryprogression"
+   ],
+   "ini": {
+    "Startup.DxDiagCache": 1
+   },
+   "id": "bp-m1bcost-on-3",
+   "save": "Baseline-BP-Spring",
+   "note": "[est 14 min] M1 live ON with event_cost timing, the rest EA; rewound to the load snapshot; ABBA arm 3/4",
+   "scriptErrorsMax": 10,
+   "timeoutMin": 30,
+   "run": {
+    "repro": "wishm1cost-on"
+   }
+  },
+  {
+   "asi": "game-copy/rewind-clouded-1207/ts3native.asi",
+   "iniBase": "game-copy/rewind-clouded-1207/ts3native.ini",
+   "fixesPackage": "game-copy/wish-m1-live-1212b/ts3fixes.package",
+   "pinReason": "ts3fixes feat/wish-m1-live-1212 wish-m1-live-1212b (sha 59fdb6e06f18): M1 live with orphans judged per sweep, not per call; every wish switch off by default",
+   "releaseDefaults": true,
+   "noiseCheck": false,
+   "gameArgs": [
+    "-disablestoryprogression"
+   ],
+   "ini": {
+    "Startup.DxDiagCache": 1
+   },
+   "id": "bp-m1bcost-off-4",
+   "save": "Baseline-BP-Spring",
+   "note": "[est 14 min] M1 live OFF with event_cost timing, the rest EA; rewound to the load snapshot; ABBA arm 4/4",
+   "scriptErrorsMax": 10,
+   "timeoutMin": 30,
+   "run": {
+    "repro": "wishm1cost-off"
+   }
+  }
+ ]
+}
