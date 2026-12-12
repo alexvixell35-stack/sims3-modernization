@@ -106,6 +106,21 @@ static class UnseenSkipWalkTest
             && UnseenSkipWalkCore.SpotCounter(UnseenSkipWalkCore.kSpotOk) == -1, "spot refusals count as no spot / bad / dest seen / seen");
         Check(UnseenSkipWalkCore.kCCases == 0 && UnseenSkipWalkCore.kCPlaced == 1 && UnseenSkipWalkCore.kCReplanOk == 2 && UnseenSkipWalkCore.kCReplanFail == 3 && UnseenSkipWalkCore.kCErrors == 11, "counter layout as docs/registry.md");
 
+        // uswcascade (docs/893 §7)
+        Check(UnseenSkipWalkCore.CascadeStep(false, true, 16) == UnseenSkipWalkCore.kStepOutside, "cascade: switch off = the first-step pass as before");
+        Check(UnseenSkipWalkCore.CascadeStep(true, false, 16) == UnseenSkipWalkCore.kStepOutside, "cascade: a plan outside PlanRouteIntoLot = as before");
+        Check(UnseenSkipWalkCore.CascadeStep(true, true, 16) == UnseenSkipWalkCore.kStepDefer, "cascade: NoPath of a step is left to EA's next step");
+        Check(UnseenSkipWalkCore.CascadeStep(true, true, 10) == UnseenSkipWalkCore.kStepDefer && UnseenSkipWalkCore.CascadeStep(true, true, 19) == UnseenSkipWalkCore.kStepDefer, "cascade: no destination / portal locked deferred");
+        Check(UnseenSkipWalkCore.CascadeStep(true, true, 9) == UnseenSkipWalkCore.kStepDefer && UnseenSkipWalkCore.CascadeStep(true, true, 3) == UnseenSkipWalkCore.kStepDefer, "cascade: start blocked by a Sim / aborted deferred");
+        bool startNow = true;
+        for (int t = 4; t <= 8; t++) if (UnseenSkipWalkCore.CascadeStep(true, true, t) != UnseenSkipWalkCore.kStepNow) startNow = false;
+        Check(startNow, "cascade: start-side failures (4-8) decide at once");
+        Check(!UnseenSkipWalkCore.StartSide(2) && !UnseenSkipWalkCore.StartSide(9) && !UnseenSkipWalkCore.StartSide(16) && UnseenSkipWalkCore.StartSide(4) && UnseenSkipWalkCore.StartSide(8), "cascade: start side is 4-8 only");
+        Check(UnseenSkipWalkCore.CascadeEnd(true, true), "cascade: deferred and EA's last step failed = decide");
+        Check(!UnseenSkipWalkCore.CascadeEnd(true, false), "cascade: EA's later step walked = no placement");
+        Check(!UnseenSkipWalkCore.CascadeEnd(false, true), "cascade: nothing deferred = nothing to decide at the end");
+        Check(UnseenSkipWalkCore.kCascadeSlot == 9540 && UnseenSkipWalkCore.kCcErrors == 7, "cascade: counters 9540-9547 as docs/registry.md");
+
         // npcclipgrace
         Check(HhSharedCore.kNpcGraceMin == 1f, "the NPC grace: 1 sim-min");
         Check(HhSharedCore.GraceFor(2.5f, 1f, true, true) == 1f && HhSharedCore.GraceMs(HhSharedCore.GraceFor(2.5f, 1f, true, true)) == 1000, "switch on, NPC: 1 sim-min = 1000 ms");

@@ -59,6 +59,7 @@
 #   reachusehh reachuselog
 #   reachuse2hh reachuse2log
 # reachuse2 (#990) moved to default ON in the v0.3.4 RC (offline-proven, fridge case proven in game s2713), so no longer listed
+#   cribwait cribwaithh
 #   linewaitlog rhsharehh servingsharehh
 #   showertogetherhh showerpeehh showersharelog
 #   viewlenienthh viewlenientlog
@@ -346,7 +347,7 @@
 # docs/894 (2026-12-11, fix/routeufo-1211), default off, built from code, not yet run in game: SetRouteOptions skips its UFO vehicle search when no CarUFO exists:
 #   routeufoskip routeufoskiphh
 # docs/893 (2026-12-11, fix/unseenskip-1211), default off, built from code, not yet run in game: an unseen NPC's failed lot trip plan ends on the lot (GoHome, VisitLot, VisitCommunityLot, GoToLot, GoToCommunityLot); NPCs' shared clip grace 1 sim-min (household keeps 2.5):
-#   unseenskipwalk npcclipgrace
+#   unseenskipwalk npcclipgrace uswcascade
 # docs/702 (2026-12-11, fix/hblegcut-1211), default off, built from code, not yet run in game: houseboatlegmemo also records the stranded NPC's houseboat leg that the unseen-NPC plan deadline cut:
 #   houseboatlegcut
 # clipanim / clipanimhh (docs/882, 2026-12-11, fix/clipanim-1211), default off, built from code, not yet run in game: an allow-listed object animation (toilet, tub, shower, sink, bookshelf, mirror, come and see) whose free slot or ring furniture closes is played after the grace (repros clipanim-boxed, clipanim-covered; self-check tools/selftest/clipanim; no hook of its own, rides blockeduse's DoRoute hook, so no swap-stack row):

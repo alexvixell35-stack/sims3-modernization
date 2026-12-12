@@ -43,6 +43,7 @@ namespace Ts3Fixes
     public static partial class Fixes
     {
         static FieldInfo sE5Pick1, sE5Pick2, sE5Playing, sE5Outside, sE5Sync, sE5SocialPP, sE5OutsideDefPen, sE5LotSpot;
+        static bool sE5LotEntryHooked;  // the PlanRouteIntoLot hook is in (uswcascade needs it, UnseenSkipWalk.cs)
 
         static void ApplyEaBugs500()
         {
@@ -70,7 +71,7 @@ namespace Ts3Fixes
             Patch(typeof(SaunaClassic.CuddleSeatedWooHooSauna).GetNestedType("Definition", kSbNested), "Test", new Type[] { typeof(Sim), typeof(Sim), typeof(bool), typeof(GreyedOutTooltipCallback).MakeByRefType() }, typeof(E500SaunaHook), "TestHook", "TestOrig");
             sE5LotSpot = typeof(Lot).GetField("mBestRouteIntoLotLocation", kInstAll);
             if (sE5LotSpot == null) AppliedLog().Add("lotentrypet: not found: Lot.mBestRouteIntoLotLocation");
-            else Patch(typeof(Lot), "PlanRouteIntoLot", new Type[] { typeof(Route), typeof(bool), typeof(Sim) }, typeof(E500LotEntryHook), "PlanHook", "PlanOrig");   // horselotentry (EaBugs500b.cs) shares this hook
+            else sE5LotEntryHooked = Patch(typeof(Lot), "PlanRouteIntoLot", new Type[] { typeof(Route), typeof(bool), typeof(Sim) }, typeof(E500LotEntryHook), "PlanHook", "PlanOrig");   // horselotentry (EaBugs500b.cs) shares this hook
         }
 
         static ulong E5Id(Sim s) { return s != null && s.SimDescription != null ? s.SimDescription.SimDescriptionId : 0UL; }
@@ -213,6 +214,8 @@ namespace Ts3Fixes
                 Lot lot = (Lot)(object)this;
                 bool reopened = IlcBeforePlan(lot);   // intolotcache (IntoLotCache.cs, docs/892): an entry one Sim's failed plan erased is decided again after the wait
                 bool atEntry = lot.BestRouteIntoLotLocationValidated;
+                ulong uswTask = UswCascadeBegin(actor);   // uswcascade (UnseenSkipWalk.cs, docs/893 §7): 0 unless armed and on
+                bool uswDeferred = false;
                 try
                 {
                     uint t0 = SrcNowUs();
@@ -233,7 +236,13 @@ namespace Ts3Fixes
                         HlCheckOff(lot, r, site);
                     }
                 }
-                finally { IlcAfterPlan(lot, actor, atEntry, reopened); }
+                finally { IlcAfterPlan(lot, actor, atEntry, reopened); uswDeferred = UswCascadeTake(uswTask); }
+                if (uswDeferred)
+                {
+                    try { UswCascadeEnd(r); }
+                    catch (ResetException) { throw; }
+                    catch (Exception) { PatchCounters()[UnseenSkipWalkCore.kCascadeSlot + UnseenSkipWalkCore.kCcErrors]++; }
+                }
                 if (atEntry || actor == null) return;
                 try
                 {

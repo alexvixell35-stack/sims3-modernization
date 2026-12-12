@@ -36,12 +36,20 @@ namespace Ts3Fixes
     // The check runs at the end of RouteBackoffHook.PlanHook (no swap of its own) and only when the tuning was on at load
     // (ApplyUnseenSkipWalk, from ApplyTuned); the switch is read again per failed plan, so an A/B arm can turn it off.
     // Counters 6966-6977 (UnseenSkipWalkCore.kC*). Check: UnseenSkipWalkCheck.
+    //
+    // uswcascade (docs/893 §7, default off, armed at load only with unseenskipwalk and only when the Lot.PlanRouteIntoLot
+    // hook of EaBugs500.cs is in): EA's PlanRouteIntoLot plans up to four times on one Route (cached entry spot, door spot,
+    // mailbox, PlanToLotEx), and the pass above acted on the first failed step, so a Sim whose mailbox plan would have
+    // walked was placed (review 12-11 r7 F2). With the switch on, a failed step inside that call is left to EA's next step
+    // and the decision is made once when the call returns with EA's last step failed too; a start-side failure (no start,
+    // start object without slots) fails every later step from the same start, so it still decides at once and spares them.
+    // Counters 9540-9547 (UnseenSkipWalkCore.kCc*).
     public static partial class Fixes
     {
         const int kUswSlot = 6966, kUswLogMax = 200, kUswMaxSims = 512;
         const float kUswSimClearM = 0.75f;
 
-        static bool sUswInstalled;
+        static bool sUswInstalled, sUswCascadeArmed;
         static int sUswLogged;
         static FieldInfo sUswVclFollowers, sUswVlFollowers;
         // tasks inside our own plan from the new spot (the plan may sleep on its route job: per task, not one static)
@@ -49,6 +57,8 @@ namespace Ts3Fixes
         // SimDescriptionId -> sim tick of the last placement (the loop guard)
         static readonly Dictionary<ulong, long> sUswLast = new Dictionary<ulong, long>();
         static readonly long kUswLoopTicks = SimClock.ConvertToTicks(10f, TimeUnit.Minutes);
+        // uswcascade: tasks inside Lot.PlanRouteIntoLot -> a step of it failed and was left to EA's next step
+        static readonly Dictionary<ulong, bool> sUswCascade = new Dictionary<ulong, bool>();
 
         static void ApplyUnseenSkipWalk()
         {
@@ -57,10 +67,12 @@ namespace Ts3Fixes
             const BindingFlags f = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly;
             sUswVclFollowers = typeof(VisitCommunityLot).GetField("mFollowers", f);
             sUswVlFollowers = typeof(VisitLot).GetField("mFollowers", f);
-            World.OnWorldQuitEventHandler += delegate { sUswTasks.Clear(); sUswLast.Clear(); };
+            World.OnWorldQuitEventHandler += delegate { sUswTasks.Clear(); sUswLast.Clear(); sUswCascade.Clear(); };
             sUswInstalled = true;
+            // uswcascade needs the PlanRouteIntoLot hook (installed by ApplyEaBugs500 from Apply, before this)
+            sUswCascadeArmed = Instantiator.kUswCascade && sE5LotEntryHooked;
             AppliedLog().Add("unseenskipwalk: armed in Route.Plan's hook (follower fields " + (sUswVclFollowers != null ? "ok" : "VisitCommunityLot missing")
-                + ", " + (sUswVlFollowers != null ? "ok" : "VisitLot missing") + ")");
+                + ", " + (sUswVlFollowers != null ? "ok" : "VisitLot missing") + "); uswcascade " + (sUswCascadeArmed ? "armed" : Instantiator.kUswCascade ? "NOT armed (no PlanRouteIntoLot hook)" : "off"));
         }
 
         // The lot a lot-travel interaction goes to, null when ii is none of them. followers: Sims it takes along, -1 = unknown.
@@ -105,87 +117,165 @@ namespace Ts3Fixes
             DiagLine("unseenskipwalk: " + s);
         }
 
+        // The case and the move of the pass (both sites: Route.Plan's hook, the end of PlanRouteIntoLot): true = placed.
+        static bool UswPlaceFor(Route route, RoutePlanResult failed)
+        {
+            int[] c = PatchCounters();
+            try
+            {
+                IScriptProxy proxy = route.Follower;
+                Sim sim = proxy != null ? proxy.Target as Sim : null;
+                if (sim == null || IsPlayerSim(sim)) return false;  // household rule first (PlayerSims.cs: true on any doubt)
+                if (!ShortcutOn("unseenskipwalk")) return false;
+                if (!GameStates.IsLiveState || GameStates.IsTravelling || GameStates.IsWorldShuttingDown) return false;
+                UnseenSkipWalkCore.Case k = new UnseenSkipWalkCore.Case();
+                k.Failed = failed.mType != RoutePlanResultType.Succeeded;
+                k.Npc = true;
+                k.OwnTask = Simulator.CurrentTask == sim.ObjectId;
+                k.Nested = sUswTasks.Count > 0 && sUswTasks.ContainsKey(Simulator.CurrentTask.Value);
+                if (!k.Failed || !k.OwnTask || k.Nested) return false;
+                InteractionInstance ii = sim.CurrentInteraction;
+                bool goHome;
+                Lot lot = UswTravelLot(ii, out k.Followers, out goHome);
+                k.Travel = lot != null && (!goHome || sim.LotHome == lot);
+                if (!k.Travel) return false;
+                SimDescription sd = sim.SimDescription;
+                ulong id = sd.SimDescriptionId;
+                long now = SimClock.CurrentTicks, last;
+                k.Why = UfWhy(sim);
+                k.Standing = k.Why == UnseenSkipWalkCore.kWhyUnseen && TownieUnseen(sim, null);
+                k.Plain = sd.IsHuman && sd.ChildOrAbove && sim.CarryingChildPosture == null;
+                k.HorseLater = goHome && sim.Household != null && sim.Household.Pets.Count > 0;
+                k.LotKind = UswLotKind(lot);
+                k.OnLot = sim.LotCurrent == lot;
+                Vector3 goal = route.GetApproximateOriginalDestination(), lp = lot.Position;
+                bool goalValid = goal != Vector3.Origin && goal != Vector3.Invalid;
+                float dx = goal.x - lp.x, dz = goal.z - lp.z;
+                Lot goalLot = goalValid ? LotManager.GetLotAtPoint(goal) : null;
+                k.GoalOnLot = UnseenSkipWalkCore.GoalOnLot(goalValid, goalLot == lot, goalLot == null || goalLot.IsWorldLot, (float)Math.Sqrt(dx * dx + dz * dz));
+                k.LotUnseen = k.LotKind && !UfLotSeen(lot) && FarFromViewers(lp);
+                k.Loop = UnseenSkipWalkCore.Loop(sUswLast.TryGetValue(id, out last), last, now, kUswLoopTicks);
+                int d = UnseenSkipWalkCore.Decide(k);
+                if (d == UnseenSkipWalkCore.kNone) return false;
+                c[kUswSlot + UnseenSkipWalkCore.kCCases]++;
+                if (d != UnseenSkipWalkCore.kGo) { c[kUswSlot + UnseenSkipWalkCore.DecideCounter(d)]++; return false; }
+
+                Vector3 pos, fwd;
+                UnseenSkipWalkCore.SpotCase s = new UnseenSkipWalkCore.SpotCase();
+                s.Found = SafeSpot(sim, lot, lot.EntryPoint(), out pos, out fwd, "unseenskipwalk", true);
+                if (s.Found)
+                {
+                    // SafeSpot may have yielded: the whole case again, right before the move
+                    s.StillCase = !sim.HasBeenDestroyed && !IsPlayerSim(sim) && ReferenceEquals(sim.CurrentInteraction, ii) && sim.LotCurrent != lot
+                        && UswSimUnseen(sim) && sim.CarryingChildPosture == null && UswLotKind(lot) && !UfLotSeen(lot);
+                    s.OnLot = LotManager.GetLotAtPoint(pos) == lot;
+                    s.Ground = UfOutdoorGround(pos);
+                    s.Water = BelowGroundOutdoors(pos);
+                    s.Hidden = TombRoomManager.IsPointInATombOrHiddenRoom(pos);
+                    s.SimThere = UswSimAt(pos, sim);
+                    s.Unseen = UfGoalUnseen(pos);
+                }
+                int sp = UnseenSkipWalkCore.Spot(s);
+                if (sp != UnseenSkipWalkCore.kSpotOk) { c[kUswSlot + UnseenSkipWalkCore.SpotCounter(sp)]++; return false; }
+
+                if (sUswLast.Count >= kUswMaxSims) sUswLast.Clear();
+                sUswLast[id] = now;
+                string from = sim.LotCurrent != null && !sim.LotCurrent.IsWorldLot ? sim.LotCurrent.Name : "street";
+                PlaceSim(sim, pos, fwd, "unseenskipwalk " + lot.Name);
+                c[kUswSlot + UnseenSkipWalkCore.kCPlaced]++;
+                try  // the Sim is moved: a throw in the log lines must not leave it there with EA's old failed plan (review 12-11 r7 F8)
+                {
+                    ShortcutLog(sim.FullName + " => " + lot.Name + " (unseenskipwalk from " + from + ")");
+                    UswLog(sim.FullName + " npc, " + ii.GetType().Name + " -> " + lot.Name + ", plan " + failed.mType + ", placed at "
+                        + pos.x.ToString("0.0") + "," + pos.z.ToString("0.0") + " from " + from);
+                }
+                catch (ResetException) { throw; }
+                catch (Exception) { }
+                return true;
+            }
+            catch (ResetException) { throw; }
+            catch (Exception e)
+            {
+                c[kUswSlot + UnseenSkipWalkCore.kCErrors]++;
+                UswLog("error " + e.GetType().Name + ": " + e.Message);
+                return false;
+            }
+        }
+
+        // uswcascade, Route.Plan's side: true = a failed step of PlanRouteIntoLot in this task, left to EA's next step.
+        static bool UswCascadeDefer(RoutePlanResult failed)
+        {
+            if (!sUswCascadeArmed || sUswCascade.Count == 0) return false;
+            ulong task = Simulator.CurrentTask.Value;
+            bool deferred;
+            if (!sUswCascade.TryGetValue(task, out deferred)) return false;
+            int step = UnseenSkipWalkCore.CascadeStep(ShortcutOn("uswcascade"), true, (int)failed.mType);
+            int[] c = PatchCounters();
+            if (step == UnseenSkipWalkCore.kStepNow) { c[UnseenSkipWalkCore.kCascadeSlot + UnseenSkipWalkCore.kCcNow]++; return false; }
+            if (step != UnseenSkipWalkCore.kStepDefer) return false;
+            if (!deferred) sUswCascade[task] = true;
+            c[UnseenSkipWalkCore.kCascadeSlot + UnseenSkipWalkCore.kCcDeferred]++;
+            return true;
+        }
+
+        // PlanRouteIntoLot's side (E500LotEntryHook): the NPC's own task enters the cascade. 0 = not ours (off, a household
+        // or selected Sim, another task, nested, or a plan of our own replan), else the task to hand to UswCascadeTake.
+        static ulong UswCascadeBegin(Sim actor)
+        {
+            if (!sUswCascadeArmed || actor == null || !ShortcutOn("uswcascade") || IsPlayerSim(actor)) return 0;  // household first: never a case
+            if (Simulator.CurrentTask != actor.ObjectId) return 0;  // the pass takes only the Sim's own plans
+            ulong task = Simulator.CurrentTask.Value;
+            if (sUswCascade.ContainsKey(task) || (sUswTasks.Count > 0 && sUswTasks.ContainsKey(task))) return 0;
+            if (sUswCascade.Count >= 64) return 0;  // bounded: full = the pass decides at each step as without the switch
+            sUswCascade[task] = false;
+            return task;
+        }
+
+        // The task leaves the cascade (also on a throw): true = a step was deferred.
+        static bool UswCascadeTake(ulong task)
+        {
+            bool deferred;
+            if (task == 0 || !sUswCascade.TryGetValue(task, out deferred)) return false;
+            sUswCascade.Remove(task);
+            return deferred;
+        }
+
+        // After PlanRouteIntoLot returned with a deferred step: EA's last step walked (the case the first-step decision got
+        // wrong), or failed too and the pass decides now on that last plan. Placed = the same Route planned once more from
+        // the lot (its own Route.Plan, under our nested mark, the backoff entry of the old start dropped). Not in a finally:
+        // a reset unwinds past it.
+        static void UswCascadeEnd(Route r)
+        {
+            int[] c = PatchCounters();
+            const int s = UnseenSkipWalkCore.kCascadeSlot;
+            RoutePlanResult fin = r.PlanResult;
+            bool failed = fin.mType != RoutePlanResultType.Succeeded;
+            if (!UnseenSkipWalkCore.CascadeEnd(true, failed)) { c[s + UnseenSkipWalkCore.kCcWalked]++; return; }
+            c[s + UnseenSkipWalkCore.kCcEnd]++;
+            if (!UswPlaceFor(r, fin)) return;
+            c[s + UnseenSkipWalkCore.kCcPlaced]++;
+            ulong task = Simulator.CurrentTask.Value;
+            IScriptProxy proxy = r.Follower;
+            if (proxy != null && sBackoff.Count > 0) sBackoff.Remove(new BackoffKey(proxy.ObjectId.Value, r.GetApproximateOriginalDestination()));
+            if (sUswTasks.Count >= 64) sUswTasks.Clear();
+            sUswTasks[task] = true;
+            RoutePlanResult res;
+            try { res = r.Plan(); }
+            finally { sUswTasks.Remove(task); }
+            bool ok = res.mType == RoutePlanResultType.Succeeded;
+            c[kUswSlot + (ok ? UnseenSkipWalkCore.kCReplanOk : UnseenSkipWalkCore.kCReplanFail)]++;
+            c[s + (ok ? UnseenSkipWalkCore.kCcReplanOk : UnseenSkipWalkCore.kCcReplanFail)]++;
+        }
+
         public partial class RouteBackoffHook
         {
             // After a failed Route.Plan (kind 0): true = the Sim was placed on its trip's lot, the caller plans again.
             // Decides and moves only; the plan from the new spot is the caller's (one frame less under it, issue #92).
             bool UswPlace(RoutePlanResult failed)
             {
-                int[] c = PatchCounters();
-                try
-                {
-                    IScriptProxy proxy = Follower;
-                    Sim sim = proxy != null ? proxy.Target as Sim : null;
-                    if (sim == null || IsPlayerSim(sim)) return false;  // household rule first (PlayerSims.cs: true on any doubt)
-                    if (!ShortcutOn("unseenskipwalk")) return false;
-                    if (!GameStates.IsLiveState || GameStates.IsTravelling || GameStates.IsWorldShuttingDown) return false;
-                    UnseenSkipWalkCore.Case k = new UnseenSkipWalkCore.Case();
-                    k.Failed = failed.mType != RoutePlanResultType.Succeeded;
-                    k.Npc = true;
-                    k.OwnTask = Simulator.CurrentTask == sim.ObjectId;
-                    k.Nested = sUswTasks.Count > 0 && sUswTasks.ContainsKey(Simulator.CurrentTask.Value);
-                    if (!k.Failed || !k.OwnTask || k.Nested) return false;
-                    InteractionInstance ii = sim.CurrentInteraction;
-                    bool goHome;
-                    Lot lot = UswTravelLot(ii, out k.Followers, out goHome);
-                    k.Travel = lot != null && (!goHome || sim.LotHome == lot);
-                    if (!k.Travel) return false;
-                    SimDescription sd = sim.SimDescription;
-                    ulong id = sd.SimDescriptionId;
-                    long now = SimClock.CurrentTicks, last;
-                    k.Why = UfWhy(sim);
-                    k.Standing = k.Why == UnseenSkipWalkCore.kWhyUnseen && TownieUnseen(sim, null);
-                    k.Plain = sd.IsHuman && sd.ChildOrAbove && sim.CarryingChildPosture == null;
-                    k.HorseLater = goHome && sim.Household != null && sim.Household.Pets.Count > 0;
-                    k.LotKind = UswLotKind(lot);
-                    k.OnLot = sim.LotCurrent == lot;
-                    Vector3 goal = GetApproximateOriginalDestination(), lp = lot.Position;
-                    bool goalValid = goal != Vector3.Origin && goal != Vector3.Invalid;
-                    float dx = goal.x - lp.x, dz = goal.z - lp.z;
-                    Lot goalLot = goalValid ? LotManager.GetLotAtPoint(goal) : null;
-                    k.GoalOnLot = UnseenSkipWalkCore.GoalOnLot(goalValid, goalLot == lot, goalLot == null || goalLot.IsWorldLot, (float)Math.Sqrt(dx * dx + dz * dz));
-                    k.LotUnseen = k.LotKind && !UfLotSeen(lot) && FarFromViewers(lp);
-                    k.Loop = UnseenSkipWalkCore.Loop(sUswLast.TryGetValue(id, out last), last, now, kUswLoopTicks);
-                    int d = UnseenSkipWalkCore.Decide(k);
-                    if (d == UnseenSkipWalkCore.kNone) return false;
-                    c[kUswSlot + UnseenSkipWalkCore.kCCases]++;
-                    if (d != UnseenSkipWalkCore.kGo) { c[kUswSlot + UnseenSkipWalkCore.DecideCounter(d)]++; return false; }
-
-                    Vector3 pos, fwd;
-                    UnseenSkipWalkCore.SpotCase s = new UnseenSkipWalkCore.SpotCase();
-                    s.Found = SafeSpot(sim, lot, lot.EntryPoint(), out pos, out fwd, "unseenskipwalk", true);
-                    if (s.Found)
-                    {
-                        // SafeSpot may have yielded: the whole case again, right before the move
-                        s.StillCase = !sim.HasBeenDestroyed && !IsPlayerSim(sim) && ReferenceEquals(sim.CurrentInteraction, ii) && sim.LotCurrent != lot
-                            && UswSimUnseen(sim) && sim.CarryingChildPosture == null && UswLotKind(lot) && !UfLotSeen(lot);
-                        s.OnLot = LotManager.GetLotAtPoint(pos) == lot;
-                        s.Ground = UfOutdoorGround(pos);
-                        s.Water = BelowGroundOutdoors(pos);
-                        s.Hidden = TombRoomManager.IsPointInATombOrHiddenRoom(pos);
-                        s.SimThere = UswSimAt(pos, sim);
-                        s.Unseen = UfGoalUnseen(pos);
-                    }
-                    int sp = UnseenSkipWalkCore.Spot(s);
-                    if (sp != UnseenSkipWalkCore.kSpotOk) { c[kUswSlot + UnseenSkipWalkCore.SpotCounter(sp)]++; return false; }
-
-                    if (sUswLast.Count >= kUswMaxSims) sUswLast.Clear();
-                    sUswLast[id] = now;
-                    string from = sim.LotCurrent != null && !sim.LotCurrent.IsWorldLot ? sim.LotCurrent.Name : "street";
-                    PlaceSim(sim, pos, fwd, "unseenskipwalk " + lot.Name);
-                    c[kUswSlot + UnseenSkipWalkCore.kCPlaced]++;
-                    ShortcutLog(sim.FullName + " => " + lot.Name + " (unseenskipwalk from " + from + ")");
-                    UswLog(sim.FullName + " npc, " + ii.GetType().Name + " -> " + lot.Name + ", plan " + failed.mType + ", placed at "
-                        + pos.x.ToString("0.0") + "," + pos.z.ToString("0.0") + " from " + from);
-                    return true;
-                }
-                catch (ResetException) { throw; }
-                catch (Exception e)
-                {
-                    c[kUswSlot + UnseenSkipWalkCore.kCErrors]++;
-                    UswLog("error " + e.GetType().Name + ": " + e.Message);
-                    return false;
-                }
+                if (!ShortcutOn("unseenskipwalk")) return false;  // read here too: the switch's live check (CheckLiveMap) is this hook
+                if (UswCascadeDefer(failed)) return false;  // uswcascade: EA's next step of PlanRouteIntoLot first
+                return UswPlaceFor(this, failed);
             }
 
             // The same route, planned once more from the lot, the way the unseen teleport plans from its goal (UfTeleport):

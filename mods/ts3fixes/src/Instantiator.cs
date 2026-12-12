@@ -515,6 +515,8 @@ namespace Ts3Fixes
         [Tunable] public static int kStandWaitPassEvery = 3;  // blocked cycles between two such plans
         [Tunable] public static bool kStandWaitSocial = true;  // standwaitsocial (docs/686 §30): an NPC social half (SocialInteractionA/B) whose stand-and-wait failed kStandWaitSocialPasses people-free passes ends the wait as the timeout does (needs standwaitfix)
         [Tunable] public static bool kStandWaitSocialHh = false;  // standwaitsocialhh: household and selected Sims too
+        [Tunable] public static bool kCribWait = false;  // cribwait (docs/703): an obstacle stand-and-wait whose replan has no destination because a baby / toddler sits in the destination crib (or high chair) replans once with that child ignored
+        [Tunable] public static bool kCribWaitHh = false;  // cribwaithh: household and selected Sims too
         [Tunable] public static int kStandWaitSocialPasses = 2;  // standwaitsocial: failed people-free passes before the wait ends (1-10)
         [Tunable] public static bool kStandWaitNoDest = true;  // ON in the v0.3.4 RC (offline-proven, Rodney 2026-12-10); standwaitnodest (docs/955 §2): an NPC stand-and-wait whose people-free passes found no destination kStandWaitSocialPasses times in a row ends as the timeout ends it
         [Tunable] public static bool kStandWaitNoDestHh = false;  // standwaitnodesthh: household and selected Sims too
@@ -569,6 +571,7 @@ namespace Ts3Fixes
         [Tunable] public static bool kNpcClipGrace = false;  // npcclipgrace (docs/893 §3, HhShared.cs): the shared clip grace of a Sim the player does not control is kNpcClipGraceMinutes; household, selected and unknown-scope Sims keep kClipGraceMinutes
         [Tunable] public static float kNpcClipGraceMinutes = 1f;  // npcclipgrace: the NPC grace in sim-minutes (about 1 s at normal speed); never longer than kClipGraceMinutes
         [Tunable] public static bool kUnseenSkipWalk = false;  // unseenskipwalk (docs/893 §2, UnseenSkipWalk.cs): an unseen NPC whose route plan to an unseen lot failed once inside GoHome / VisitLot / VisitCommunityLot / GoToLot / GoToCommunityLot is placed on outdoor ground of that lot and the route is planned once more from there; armed only when True at load
+        [Tunable] public static bool kUswCascade = false;  // uswcascade (docs/893 §7, UnseenSkipWalk.cs): inside Lot.PlanRouteIntoLot unseenskipwalk decides once at the end of EA's entry cascade (cached spot, door spot, mailbox, lot) instead of at its first failed step; a start-side failure still decides at once; armed only when True at load together with kUnseenSkipWalk
         [Tunable] public static float kClipPortalNear = 1.5f;  // simpass, petrelax: metres from a door, gate, stair, ladder or elevator lane within which the walk-through needs no grace (0 = the grace everywhere)
         [Tunable] public static bool kAngleEntry = false;  // angleentry (docs/686 §8): the approach to stairs, and to a ladder climbed from below, is a plan to the lane's start point without facing; the stair walk and the climb set the Sim's facing themselves
         [Tunable] public static bool kAngleEntryHousehold = false;  // angleentryhh: angleentry for household and selected Sims too

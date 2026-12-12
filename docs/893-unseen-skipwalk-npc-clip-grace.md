@@ -180,3 +180,38 @@ load). Agent `patches` reports `unseenskipwalk_*` and `npcclipgrace_npc`; check 
 |---|---|
 | `unseenskipwalk` | built from code, offline selftest + 34 mutants; not yet run in game; held A/B queued in spool-hold |
 | `npcclipgrace` | built from code, offline selftest rows + mutants; not yet run in game; same A/B |
+| `uswcascade` | built from code (§7), offline selftest + 9 mutants; not yet run in game; same A/B with the switch on |
+
+## 7. `uswcascade`: the decision at the end of `Lot.PlanRouteIntoLot` (2026-12-11, fix/leadsC-1211)
+
+- The case (review 12-11 r7 F2, [verified, decompiled] `Lot.PlanRouteIntoLot`, ScriptCore/SimIFace `Route`): EA plans up to
+  four times in one call on the same Route from the same start: the cached entry spot (`PlanToPointRadialRange` when
+  `BestRouteIntoLotLocationValidated`), the door spot it finds when not validated (`PlanToPointRadius`), the mailbox
+  (`PlanToMailbox`), then `PlanToLotEx` when `planToLotAsFallback`. Every step ends in `Route.Plan` (kind 0), so the §2
+  pass in `RouteBackoffHook.PlanHook` saw the first failed step and placed the Sim: a stale cached spot or a door locked
+  to this Sim is a normal first failure, and the mailbox step may then walk. [6966]/[6967] overstate stranded Sims.
+- Fix, switch `uswcascade` (Instantiator `kUswCascade`, default off; armed at load only when `kUnseenSkipWalk` is on too
+  and the `Lot.PlanRouteIntoLot` hook of EaBugs500.cs is in; no swap of its own): `E500LotEntryHook.PlanHook` marks the
+  NPC's own task on entry (never a household or selected Sim, never another task, never inside our own replan; table
+  bounded at 64, full = the §2 behaviour). Inside the call a failed step:
+  - start side (`RoutePlanResultType` 4-8: no start, start object missing or without slots): every later step plans
+    from the same start and fails the same way, so the pass decides **at once** and the later plans are spared;
+  - anything else (no path, no destination, portal locked, blocked by a Sim, cut): left to EA's next step (counted).
+  When the call returns with a deferred step: EA's last step walked = no placement (counted: the cases the first-step
+  decision got wrong); it failed too = the §2 decision on that last plan (same `UswPlaceFor`, all its gates), and when
+  placed the same Route is planned once more from the lot through its own `Route.Plan` under the nested mark, the
+  backoff entry of the old start dropped. A reset unwinds past it (no catch round the plan); the entry mark is taken
+  out in a `finally`. lotentrypet's tail still runs after it.
+- Tidy in the same change (review r7 F8): after `PlaceSim` the placed counter comes first and the log lines are in their
+  own try, so a log throw no longer returns "not placed" with the Sim moved.
+- Movement rules: unchanged scope (unseen NPCs, unseen lot and spot, outdoor ground, never on a Sim, never a room or a
+  crib); the switch only moves the moment of the decision. Household never: the cascade mark refuses `IsPlayerSim`.
+- Counters 9540-9547 (`fixes-9540`): steps left to EA / start-side failures decided at once / deferred cascades that
+  walked / ended failed / placed / plan from the lot succeeded / failed / errors.
+- Tests: `node tools/selftest/unseenskipwalk/run.ts` now 76 rule checks (12 new), wiring checks of the hook order
+  (begin, take in the finally, end before lotentrypet's early return; defer before the decision; begin refuses
+  household, other tasks and the replan), 9 new hand mutants of the cascade rules (43 in all) and one of the tuning XML.
+- No forced repro (fix-repro-check EXEMPT, as unseenskipwalk: an unseen NPC and an unseen lot). Proof: the held
+  unseenskip A/B with a package built `--on kUnseenSkipWalk,kUswCascade` adds 9542 (walked after a deferred step) and
+  9543/9544 next to 6966/6967; on: 9542 >= 1 shows placements the §2 pass would have made wrongly.
+- Status: built from code, not yet run in game.
