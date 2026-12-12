@@ -225410,7 +225410,7 @@
         "args": {
           "sim": "Ann Wed",
           "other": "Ben Wed",
-          "state": "GoingSteady",
+          "state": "Partner",
           "liking": 100
         },
         "note": "Ann and Ben go steady (Propose Marriage on the menu: SocialTest.TestProposeMarriage, CanGetMarried)",
@@ -225422,7 +225422,7 @@
         "args": {
           "sim": "Cal Wed",
           "other": "Dee Wed",
-          "state": "GoingSteady",
+          "state": "Partner",
           "liking": 100
         },
         "note": "Cal and Dee go steady (control pair; a pair proposes once: the Propose interaction bit)",
