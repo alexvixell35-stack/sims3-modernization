@@ -1173,5 +1173,5 @@ the task, with the simulator ticks in between); `verdict: DIFF` or `verdict: NO 
   all on 2,501 and 2,798. In every arm, EA too, the nodes that grow are the same hidden relationship nodes made one per
   met Sim: "Be in very alluring context" (EA +34 and +12, on +20 and +92), "Be friends with $sim" (+30, +11 / +18, +87),
   "Begin socializing with $sim", "Get caught cheating on". How many depends on how many Sims the household meets in the
-  arm, not on a switch; the all-on arms are both the lowest and the highest. Visible nodes end lower with the switches on
+  arm, not on a switch [inferred: each carries a $sim subject; Sims met were not counted]; the all-on arms are both the lowest and the highest. Visible nodes end lower with the switches on
   (183-196 against 233-239; most likely `wishretirehh` and `wishstalebranchhh` removing wishes EA keeps [inferred]). No switch adds a node class.
