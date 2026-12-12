@@ -180,5 +180,7 @@
 #   wishdispatchshadow
 # wishdispatchhh (docs/924 §5.16, M1 live): household (hh), default off, not proven (built, NOT RUN):
 #   wishdispatchhh
+# wishupdatetaskhh (docs/924 §5.17, M5): household (hh, timing), default off, not proven (built, NOT RUN):
+#   wishupdatetaskhh
 # docs/924 wish engine switches: household (hh), default off, not proven (their repros have no accepted off/on verdict yet):
 #   wishweightscalehh wishtraitgatehh wishskillfloorhh wishrepeatcounthh wishlifetimehh wishunseencopyhh wishtraitexcludehh wishstalebranchhh wishpanelfillhh wishretirehh

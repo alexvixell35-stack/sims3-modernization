@@ -191196,6 +191196,186 @@
     ]
   },
   {
+    "id": "wishupdatetask-check",
+    "bug": "Every EventTracker.ProcessEvent ends with the drain of the wish managers that asked for an update (docs/924 R5): scoring, the pick and completions run on the stack of whatever sent the event, and an Update that yields or throws does so in the sender",
+    "fix": "ts3fixes WishUpdateTask.cs wishupdatetaskhh (default off, docs/924 §5.17, M5): the event holds EA's 'updating' flag so its tail skips the drain, the listed managers wait, and one task runs EA's drain on the next simulator tick",
+    "save": "Baseline-BP-Spring (any save with a selected Sim that has wishes)",
+    "note": "One load, paused for the probes. probe: a test manager of its own (no listeners, no nodes) asks for an update and one kEventNone is sent. Off: the event's own tail updates it ('updates inside the event 1'). On: 'updates inside the event 0, waiting for the task true' (verdict PENDING); the second probe call sends nothing and reports the same probe: 'by the task 1' with the simulator ticks between the event and the task (verdict TASK). A second PENDING while paused means the task did not run on a paused clock: the state after the minute of ultra then shows the waiting list empty. The minute of ultra with the switch on is real play: 9260 events deferred, 9264 tasks run and 9265 managers updated rise; 9268 Update exceptions, 9277 lost drains and 9278 errors stay 0; 'masks' and 'waiting managers' are small. After the switch off the first event gives the waiting managers back (9270) and EA drains again. Counters 9260-9279. wishupdatelost's own check (WishUpdateLostCheck) needs this switch off.",
+    "expect": "off: 'verdict: EA'. on: first probe 'verdict: PENDING', second 'verdict: TASK'. 'verdict: DIFF' = updated inside the event with the switch on, not updated with it off, or updated twice; 'verdict: NO CASE' = no selected Sim, or a wish drain was running. State after play: 9278 errors 0, 9268 exceptions 0, EA's flag False with masks 0. After the last switch off: 'verdict: EA' again, waiting managers 0",
+    "steps": [
+      {
+        "cmd": "set_aging",
+        "args": {
+          "enabled": false
+        }
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "pause"
+        },
+        "waitS": 1
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "wishupdatetaskhh": false
+        },
+        "note": "off first",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WishUpdateTaskCheck",
+          "args": [
+            "state"
+          ]
+        },
+        "note": "off: masks 0, waiting managers 0, EA's flag False",
+        "waitS": 2,
+        "max": 4000
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WishUpdateTaskCheck",
+          "args": [
+            "probe"
+          ]
+        },
+        "note": "off: the event's own tail updates the test manager, verdict EA",
+        "waitS": 2,
+        "max": 4000
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "wishupdatetaskhh": true
+        },
+        "note": "on",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WishUpdateTaskCheck",
+          "args": [
+            "state"
+          ]
+        },
+        "note": "on, before any event: nothing waits yet",
+        "waitS": 2,
+        "max": 4000
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WishUpdateTaskCheck",
+          "args": [
+            "probe"
+          ]
+        },
+        "note": "on: not updated inside the event, waiting for the task, verdict PENDING",
+        "waitS": 2,
+        "max": 4000
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WishUpdateTaskCheck",
+          "args": [
+            "probe"
+          ]
+        },
+        "note": "on, the same probe: updated once by the task on a later tick, verdict TASK",
+        "waitS": 2,
+        "max": 4000
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "ultra"
+        },
+        "waitS": 60,
+        "note": "1 min of play with the updates off the event stack"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "pause"
+        },
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WishUpdateTaskCheck",
+          "args": [
+            "state"
+          ]
+        },
+        "note": "on, after play: events deferred, tasks run, managers updated; exceptions 0, errors 0",
+        "waitS": 2,
+        "max": 4000
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "wishupdatetaskhh": false
+        },
+        "note": "off again",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WishUpdateTaskCheck",
+          "args": [
+            "state"
+          ]
+        },
+        "note": "off: the waiting managers went back to EA's list (9270), masks 0",
+        "waitS": 2,
+        "max": 4000
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WishUpdateTaskCheck",
+          "args": [
+            "probe"
+          ]
+        },
+        "note": "off: EA's tail again, verdict EA",
+        "waitS": 2,
+        "max": 4000
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "ultra"
+        },
+        "waitS": 1,
+        "note": "leave the clock running: the profile window after a repro fails on a paused clock"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "wishupdatetaskhh": false
+        }
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "ultra"
+        }
+      }
+    ]
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",

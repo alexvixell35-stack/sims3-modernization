@@ -663,7 +663,7 @@ namespace Ts3Fixes
             {
                 if (!lost) { if (sW86Chain.Count > 0) sW86Chain.Remove(mgr); return; }
                 List<DreamsAndPromisesManager> list = DreamsAndPromisesManager.sNeedToUpdateList;
-                bool drainRemovesIt = (bool)sW86Draining.GetValue(null) && list.Count > 0 && ReferenceEquals(list[0], mgr);
+                bool drainRemovesIt = WutDrainRunning() && list.Count > 0 && ReferenceEquals(list[0], mgr);
                 if (!drainRemovesIt) return;  // the manager stays listed: nothing lost
                 bool on = ShortcutOn("wishupdatelost");
                 int chain;
@@ -714,7 +714,7 @@ namespace Ts3Fixes
                 finally
                 {
                     sW86TestMgr = null; sW86TestRaise = false;
-                    if (m != null) { while (DreamsAndPromisesManager.sNeedToUpdateList.Remove(m)) { } sW86Chain.Remove(m); }
+                    if (m != null) { while (DreamsAndPromisesManager.sNeedToUpdateList.Remove(m)) { } WutForget(m); sW86Chain.Remove(m); }
                 }
             }
             else controls = false;

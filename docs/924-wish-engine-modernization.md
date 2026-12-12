@@ -667,6 +667,98 @@ call through the index, the same nodes in the same order as the off run without 
 Limits: the probe event also reaches `LifeEventManager` and the dynamic-challenge test hook, as any event; the orphan
 test trusts the shadow's index, which follows `AddActiveNode` and the count of `mActiveNodes`.
 
+### 5.17 M5 (`wishupdatetaskhh`)
+
+Step 8 of §4, built 2026-12-12 in `WishUpdateTask.cs` (rules in `WishUpdateTaskCore.cs`), ahead of steps 4-7: it needs
+nothing from them. Default off. Nothing is saved. No new swap: the seam rides on EventCost's `EventTracker.ProcessEvent`
+hook, the one M1 uses.
+
+**What EA does** [verified, decompiled core of the test game, with a field and call cross-reference of its three
+script DLLs]:
+- `ProcessEvent` runs the listeners of the event's actor, then the key-0 list. Then, in every call, when the static
+  `EventTracker.sCurrentlyUpdatingDreamsAndPromisesManagers` is false: flag on, and while
+  `DreamsAndPromisesManager.sNeedToUpdateList` is not empty, `[0].Update()` then `Remove([0])`; flag off in a `finally`.
+  Then `LifeEventManager.SendLifeEvent` and the dynamic-challenge hook. So `Update` (`ScoreChildren`,
+  `SelectDreamsToDisplay`, `OnCompletion`) runs on the task that sent the event, and it can yield there
+  (`OnCompletion` reaches `Simulator.Sleep`, docs/data/swap-stack-audit.csv).
+- The flag has one reader and one writer: `ProcessEvent`. Nothing else in the core or in simler90Extras reads it, so
+  setting it during the listeners changes no other code path.
+- `Update` has one caller: that drain. Nothing else drains the list.
+- The list has four users: its static initializer, the drain, `SetToUpdate` (sets `mFullUpdate` /
+  `mShouldRefreshOnUpdate`, adds the manager unless it is listed) and `NeedsUpdate`: true 30 sim-minutes after the last
+  full update, or when the manager is listed. `Autonomy.Update` reads it after its `kSimHeartbeat` and
+  `kDnPSynchronizeEvent` and then calls `SetToUpdate(fullUpdate: true)`. Under EA the manager is not listed at that
+  point (both events have drained), except inside a drain. So a seam that leaves managers in EA's list after an event
+  would turn partial updates into full ones (timers, time-outs, the 30-minute cadence).
+- Neither the flag nor the list is saved, and no world start or shutdown code touches them. `mCompletedNodes` (the
+  nodes a partial update will process) is saved with the manager.
+- `LifeEventManager` and the dynamic-challenge hook do not read a wish manager [verified by the call cross-reference:
+  they use `NodeSubject` helpers only], so they do not depend on running after the update.
+
+**What the switch does:**
+- An event that starts while no drain runs sets the flag itself (a mask) and clears it when it ends, so EA's tail
+  skips its drain. Events can overlap (a listener that yields): masks are counted, and the flag stays up until the last
+  one ends.
+- When the event ends, the managers in EA's list move to a waiting list, oldest request first, one entry per manager.
+  EA's list is empty between events, as after EA's own drain, so `NeedsUpdate` answers as under EA.
+- The first event that leaves a manager waiting starts one `LoopTask`. On the next simulator tick it puts the waiting
+  managers back at the front of EA's list and runs EA's loop over it with the flag on: `[0].Update()`,
+  `Remove([0])`. `Update` is called through its hook, and `wishupdatelost` now asks this file whether a drain (EA's
+  or the task's, not a mask) is running, so a request made inside `Update` is kept or lost exactly as in EA's drain;
+  `dnpupdateguard` swallows a throwing `Update` as before. Without the guard the exception ends the task's drain, the
+  flag is restored and the manager stays first in EA's list, as under EA; the next event hands it to a new task.
+- Inside a drain (EA's or the task's) no event takes a mask or drains: the running drain serves the list, as EA.
+- Switch off: the next event voids every mask, gives the waiting managers back to the front of EA's list, and its own
+  tail drains them. A task still on its way finds nothing.
+- A new `EventTracker` (another world) drops the waiting list and clears the flag if a mask or the task's drain held
+  it. A task destroyed before it ran is started again by the next event; a task destroyed inside a yielding `Update`
+  is noticed by the next event (its drain is declared over).
+
+**What changes for the game, and what is not checked yet:**
+- The same managers get the same updates in the same order; several events of one tick that ask for the same manager
+  get one update, not one each [verified offline: 40 scripted runs against a model of EA's drain, with nested events,
+  requests and events inside `Update`, `wishupdatelost` on and off].
+- Wish state lags the event by one tick: a completed wish is scored, rewarded and taken off the panel on the next
+  tick. Readers in that tick see the old state (`MidlifeCrisisManager.UpdateCrisisType`, `IdleManager.ChooseBalloon`,
+  `Career.GetDreamsAndPromisesJobWithLocation`, the panel). A player can promise a wish in the tick in which it
+  completed [inferred: `PromiseDream` does not test `IsComplete`].
+- `OnSelectedSimChanged` asks for a full update with a refresh: the panel of a newly selected Sim is refreshed one
+  tick later. If tasks do not run while the game is paused, it waits for the clock [inferred that they run].
+- A save between the event and the task holds the completed nodes (`mCompletedNodes`), not the request; the next
+  update of that manager processes them [inferred: at the latest `NeedsUpdate`'s 30 minutes].
+- A save made while the task is inside a yielding `Update` does not hold that stack; EA's drain is part of the
+  sender's saved stack [inferred, not tested].
+- A Sim destroyed in the tick between the event and the task is updated after its dispose. EA has the same window for
+  a `SetToUpdate` made outside an event. `dnpupdateguard` (default on) covers a throw.
+- Third-party code that reads the flag would see it set during listeners [not checked: no mod DLL was read].
+- `WishUpdateLostCheck` needs this switch off (it expects the update inside its own event).
+
+Counters 9260-9279:
+
+| Slot | Counts |
+|---|---|
+| 9260, 9261, 9262 | events that left managers for the task; managers moved to the waiting list; requests merged (already waiting) |
+| 9263, 9264, 9265 | tasks started; tasks run; managers updated by the task |
+| 9266 | re-requests kept inside a task drain (`wishupdatelost`'s 3534 while the task drains) |
+| 9267 | longest list at the start of a task drain |
+| 9268 | `Update` exceptions that ended a task drain (with `dnpupdateguard` on they stay in 2266) |
+| 9269 | waiting managers handed to a drain that was already running |
+| 9270, 9271 | waiting managers given back to EA at a switch off; masks voided there |
+| 9272 | flag restores at a new world |
+| 9273 | events passed through because a drain was running |
+| 9274 | longest waiting list |
+| 9275 | probes |
+| 9276, 9277 | tasks destroyed before they ran, started again; task drains lost (task destroyed inside `Update`) |
+| 9278 | errors |
+| 9279 | state drops (new `EventTracker` with something held) |
+
+`Ts3Fixes.Fixes.WishUpdateTaskCheck` (reflect_call): `state` prints the switch, masks, waiting managers, the task, EA's
+flag and list length, and the counters. `probe` lets a test manager of its own (no listeners, no nodes) ask for an
+update and sends one `kEventNone`: `verdict: EA` (switch off: updated inside the event), `verdict: PENDING` (switch on:
+not updated inside the event, waiting), and on the next call, which sends nothing, `verdict: TASK` (updated once by
+the task, with the simulator ticks in between); `verdict: DIFF` or `verdict: NO CASE` otherwise. Repro
+`wishupdatetask-check`. Self-check: `node tools/selftest/wishengine/run.ts`.
+
 ## 6. Measure first
 
 - **Q1:** what the 654 orphans are (step 0, queued).
@@ -915,3 +1007,7 @@ test trusts the shadow's index, which follows `AddActiveNode` and the count of `
   Script exceptions in the native log 20 and 19 off, 21 and 20 on. The gate for step 4 is met. Not yet shown: a save
   made with the switch on (queue `wish-m1live-1212c`: reload on and off), and the time per event (same queue, with
   `event_cost`).
+- 2026-12-12: M5 built (§5.17, `wishupdatetaskhh`, default off, counters 9260-9279, build `wish-m5-offstack-1212a`,
+  package sha fd48b4b2f2b0), NOT RUN. No new swap (EventCost's `ProcessEvent` hook). Offline: self-check 162/162 with a
+  model of EA's drain (40 scripted parity runs, nested events, a throwing `Update`, switch off while pending). Repro
+  `wishupdatetask-check`. Gate for §4 step 8: A/B on timing and errors.
