@@ -37,6 +37,13 @@ if (!place.includes('s.Reach = ') || !place.includes('UloReach(lot, sim, sim.Roo
 if (!place.includes('TombRoomManager.IsPointInATombOrHiddenRoom(pos)') || !place.includes('s.SimThere = UswSimAt(pos, sim);') || !place.includes('BelowGroundOutdoors(pos)')) fail('spot checks missing (hidden, Sim, pool)');
 if (!place.includes('!IsPlayerSim(sim) && ReferenceEquals(sim.CurrentInteraction, ii)')) fail('the case must be asked again after the spot search');
 if (!place.includes('catch (ResetException) { throw; }')) fail('a reset must pass through');
+if (!place.includes('k.Memo = UloRecent(sUloNoSpot, t.ObjectId.Value, now, UloMemoTicks(t.ObjectId.Value));')
+  || !place.includes('UloReplanNote(t, ok, now);') || place.indexOf('UloReplanNote(t, ok, now);') < place.indexOf('r = PlanBackoff(marked);'))
+  fail('the failed-replan memo must be asked before the spot search and noted after the replan');
+const note = glue.slice(glue.indexOf('static void UloReplanNote('), glue.indexOf('static bool UloOutdoorGateClosed('));
+if (!note.includes('UnseenLotObjCore.Fails(') || !note.includes('UloNote(sUloNoSpot, id, now);') || !note.includes('sUloFails.Remove(id); return;')
+  || !note.includes('if (sUloFails.Count >= kUloMax) sUloFails.Clear();')) fail('UloReplanNote: count, memoise, clear on success, bounded');
+if (!glue.includes('sUloNoSpot.Clear(); sUloFails.Clear();')) fail('the failure counts must be cleared at world quit');
 const reach = glue.slice(glue.indexOf('static int UloReach('), glue.indexOf('public partial class RouteBackoffHook'));
 if (!reach.includes('p.IsAllowedThrough(from, to, sim) == PortalRestriction.None') || !reach.includes('p.IsAllowedThrough(to, from, sim) == PortalRestriction.None')
   || !reach.includes('UloOutdoorGateClosed(lot, sim) ? 0 : 1')) fail('room walk: own door rights both ways, outdoor gates');
@@ -80,6 +87,11 @@ const mutants: [string, string, string][] = [
   ['any outside room is an indoor goal', 'return room == spotRoom || (spotOutside && roomOutside);', 'return room == spotRoom || roomOutside;'],
   ['window off by one', 'now - last < window;', 'now - last <= window;'],
   ['backward clock holds', 'return have && now >= last && now - last < window;', 'return have && now - last < window;'],
+  ['failed replan not counted', 'return fails < 0 ? 1 : fails >= kFailMax ? kFailMax : fails + 1;', 'return fails < 0 ? 1 : fails;'],
+  ['success keeps failures', 'if (replanOk) return 0;', ''],
+  ['count uncapped', 'fails >= kFailMax ? kFailMax : fails + 1;', 'fails + 1;'],
+  ['long memo from the first failure', 'return fails >= kFailLong;', 'return fails >= 1;'],
+  ['long memo never', 'return fails >= kFailLong;', 'return false;'],
   ['slots moved', 'public const int kSlot = 9640;', 'public const int kSlot = 9630;'],
 ];
 let killed = 0;

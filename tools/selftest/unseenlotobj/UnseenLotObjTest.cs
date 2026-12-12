@@ -81,6 +81,16 @@ static class UnseenLotObjTest
         Check(!UnseenLotObjCore.Recent(false, 1000, 1050, w), "no entry, no loop");
         Check(!UnseenLotObjCore.Recent(true, 1000, 900, w), "a clock that went back drops the entry");
 
+        // failed replans from next to the object (perf 1212: each one is a plan cut at the unseen cap with the routing lock held)
+        Check(UnseenLotObjCore.Fails(0, false) == 1, "a failed replan counts one");
+        Check(UnseenLotObjCore.Fails(1, false) == 2, "failures in a row count up");
+        Check(UnseenLotObjCore.Fails(5, true) == 0, "a replan that succeeds clears the failures");
+        Check(UnseenLotObjCore.Fails(-3, false) == 1, "a bad count starts again at one");
+        Check(UnseenLotObjCore.Fails(UnseenLotObjCore.kFailMax, false) == UnseenLotObjCore.kFailMax, "the count is capped");
+        Check(!UnseenLotObjCore.MemoLong(0) && !UnseenLotObjCore.MemoLong(1), "one failure keeps the short memo");
+        Check(UnseenLotObjCore.MemoLong(2) && UnseenLotObjCore.MemoLong(UnseenLotObjCore.kFailMax), "two failures in a row take the long memo");
+        Check(UnseenLotObjCore.kFailLong == 2, "long memo from the second failure in a row");
+
         Check(UnseenLotObjCore.kSlot == 9640 && UnseenLotObjCore.kCErrors == 10, "slots 9640-9650 (reservation fixes-9640)");
         Check(UnseenLotObjCore.DecideCounter(UnseenLotObjCore.kSeen) == UnseenLotObjCore.kCSeen && UnseenLotObjCore.DecideCounter(UnseenLotObjCore.kLoop) == UnseenLotObjCore.kCLoop
             && UnseenLotObjCore.DecideCounter(UnseenLotObjCore.kLot) == UnseenLotObjCore.kCLotOrNear, "decide counters");

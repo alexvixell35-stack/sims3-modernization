@@ -36,7 +36,9 @@ namespace Ts3Fixes
     // TownieUnseen), a pet or a Sim carrying a child, the active household's lot, the camera's lot or a lot in view, a spot
     // in view, a moving houseboat, an apartment shell, a tomb or hidden room, a pool, a spot another Sim stands on, a goal
     // more than 3 m from the object (another errand), a Sim already within 3 m of it. One placement per Sim per 10
-    // sim-minutes; a spot search next to an object that found nothing is not repeated for 60 sim-minutes.
+    // sim-minutes; a spot search next to an object that found nothing, or a replan from next to it that failed, is not
+    // repeated for 60 sim-minutes (24 sim-hours after UnseenLotObjCore.kFailLong failed replans in a row: each failed
+    // replan is one more plan cut at the unseen cap with the routing lock held, docs/812 §2.1).
     //
     // Hook: none of its own. UfPlanBody's cut branch (UnseenFallback.cs) asks UloPlace before UfCutRecover, only when
     // the tuning was on at load (sUloArmed, ApplyUnseenLotObj from ApplyTuned); the switch is read again per cut.
@@ -47,14 +49,17 @@ namespace Ts3Fixes
         static bool sUloArmed;
         static int sUloLogged;
         // SimDescriptionId -> sim tick of the last placement; object id -> sim tick of the last spot search that found nothing
+        // or of the last failed replan; object id -> failed replans in a row
         static readonly Dictionary<ulong, long> sUloLast = new Dictionary<ulong, long>(), sUloNoSpot = new Dictionary<ulong, long>();
-        static readonly long kUloLoopTicks = SimClock.ConvertToTicks(10f, TimeUnit.Minutes), kUloNoSpotTicks = SimClock.ConvertToTicks(60f, TimeUnit.Minutes);
+        static readonly Dictionary<ulong, int> sUloFails = new Dictionary<ulong, int>();
+        static readonly long kUloLoopTicks = SimClock.ConvertToTicks(10f, TimeUnit.Minutes), kUloNoSpotTicks = SimClock.ConvertToTicks(60f, TimeUnit.Minutes),
+            kUloFailLongTicks = SimClock.ConvertToTicks(24f, TimeUnit.Hours);
 
         static void ApplyUnseenLotObj()
         {
             // called from ApplyTuned: the package tuning is set there. Default off: nothing is armed.
             if (sUloArmed || !Instantiator.kUnseenLotObj) return;
-            World.OnWorldQuitEventHandler += delegate { sUloLast.Clear(); sUloNoSpot.Clear(); };
+            World.OnWorldQuitEventHandler += delegate { sUloLast.Clear(); sUloNoSpot.Clear(); sUloFails.Clear(); };
             sUloArmed = true;
             AppliedLog().Add("unseenlotobj: armed in the unseen fallback's cut branch (UfPlanBody)");
         }
@@ -76,6 +81,26 @@ namespace Ts3Fixes
         {
             if (d.Count >= kUloMax) d.Clear();
             d[id] = now;
+        }
+
+        // the object memo's window: long once the replans from next to the object failed kFailLong times in a row
+        static long UloMemoTicks(ulong id)
+        {
+            int n;
+            return UnseenLotObjCore.MemoLong(sUloFails.TryGetValue(id, out n) ? n : 0) ? kUloFailLongTicks : kUloNoSpotTicks;
+        }
+
+        // after the replan: a success clears the object's failures; a failure counts one more and memoises the object
+        static void UloReplanNote(GameObject t, bool ok, long now)
+        {
+            ulong id = t.ObjectId.Value;
+            int had;
+            int n = UnseenLotObjCore.Fails(sUloFails.TryGetValue(id, out had) ? had : 0, ok);
+            if (n == 0) { sUloFails.Remove(id); return; }
+            if (sUloFails.Count >= kUloMax) sUloFails.Clear();
+            sUloFails[id] = n;
+            UloNote(sUloNoSpot, id, now);
+            if (n == UnseenLotObjCore.kFailLong) UloLog(t.GetType().Name + " 0x" + id.ToString("X") + ": " + n + " replans from next to it failed in a row, kept out of the fix for 24 sim-hours");
         }
 
         // an outdoor gate (a door with an outside room on both sides) EA does not let this Sim through
@@ -122,6 +147,7 @@ namespace Ts3Fixes
                 int[] c = PatchCounters();
                 const int s0 = UnseenLotObjCore.kSlot;
                 Vector3 pos = Vector3.Invalid, fwd = Vector3.Invalid;
+                long now = SimClock.CurrentTicks;
                 GameObject t;
                 Lot lot;
                 InteractionInstance ii;
@@ -138,7 +164,6 @@ namespace Ts3Fixes
                     SimDescription sd = sim.SimDescription;
                     if (sd == null) return false;
                     lot = sim.LotCurrent;
-                    long now = SimClock.CurrentTicks;
                     bool goalValid = dest != Vector3.Origin && dest != Vector3.Invalid;
                     k.Why = UfWhy(sim);
                     k.Standing = k.Why == UnseenLotObjCore.kWhyUnseen && TownieUnseen(sim, null);
@@ -149,7 +174,7 @@ namespace Ts3Fixes
                     k.GoalNear = goalValid && (dest - t.Position).Length() <= UnseenLotObjCore.kGoalNearM;
                     k.FarEnough = goalValid && (dest - sim.Position).Length() >= UnseenLotObjCore.kMinMoveM;
                     k.Loop = UloRecent(sUloLast, sd.SimDescriptionId, now, kUloLoopTicks);
-                    k.Memo = UloRecent(sUloNoSpot, t.ObjectId.Value, now, kUloNoSpotTicks);
+                    k.Memo = UloRecent(sUloNoSpot, t.ObjectId.Value, now, UloMemoTicks(t.ObjectId.Value));
                     int d = UnseenLotObjCore.Decide(k);
                     c[s0 + UnseenLotObjCore.kCCases]++;
                     if (d != UnseenLotObjCore.kGo) { c[s0 + UnseenLotObjCore.DecideCounter(d)]++; return false; }
@@ -201,7 +226,9 @@ namespace Ts3Fixes
                 bool marked = UfSend(1);
                 try { r = PlanBackoff(marked); }
                 finally { if (marked) UfSend(2); }
-                c[s0 + (r.mType == RoutePlanResultType.Succeeded ? UnseenLotObjCore.kCReplanOk : UnseenLotObjCore.kCReplanFail)]++;
+                bool ok = r.mType == RoutePlanResultType.Succeeded;
+                c[s0 + (ok ? UnseenLotObjCore.kCReplanOk : UnseenLotObjCore.kCReplanFail)]++;
+                UloReplanNote(t, ok, now);
                 UfGuardNote(sim.ObjectId.Value, "unseenlotobj, next plan " + r.mType);
                 return true;
             }
