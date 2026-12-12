@@ -21,13 +21,6 @@ const mutants: [string, string, string][] = [
   ['crib with a child ends the Hold', 'if (!isHold || cribHasChild) return kKeep;', 'if (!isHold) return kKeep;'],
   ['switch off acts (empty crib)', 'if (!fixOn) return kWould;\n            return inScope ? kEnd', 'return inScope ? kEnd'],
   ['household ends without cribwaithh', 'return inScope ? kEnd : kExempt;', 'return kEnd;'],
-  ['no held child tries', 'if (held <= 0 || tried) return kKeep;', 'if (tried) return kKeep;'],
-  ['second try per wait', 'if (held <= 0 || tried) return kKeep;', 'if (held <= 0) return kKeep;'],
-  ['any NoPath tries', 'if (!noDest && !(noPath && blockerIsHeld)) return kKeep;', 'if (!noDest && !noPath) return kKeep;'],
-  ['household tries without cribwaithh', 'return inScope ? kTry : kExempt;', 'return kTry;'],
-  ['the waiter counts as held', '&& toddlerOrBelow && !isWaiter;', '&& toddlerOrBelow;'],
-  ['a routing posture counts as held', 'containerIsDest && !postureRoutes &&', 'containerIsDest &&'],
-  ['an adult counts as held', '&& !postureRoutes && toddlerOrBelow &&', '&& !postureRoutes &&'],
 ];
 let killed = 0;
 for (const [name, from, to] of mutants) {

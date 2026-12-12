@@ -161,9 +161,8 @@ namespace Ts3Fixes
                 s.Case.PlayerGoHere = HhPlayerOrder(ia) && (ia is Terrain.GoHere || ia.GetType().Name.StartsWith("GoHere", StringComparison.Ordinal));
             }
 
-            // the route's end: the game's own 0.6 m
-            Vector3 dest;
-            if (!path.PlanResult.Succeeded() || !path.GetDestPoint(out dest)) dest = path.GetApproximateOriginalDestination();
+            // the route's end: the game's own 0.6 m (slotwait, docs/703 §8: a failed plan keeps the end the wait began with)
+            Vector3 dest = SlwRouteEnd(sim, path);
             if (dest != Vector3.Invalid && dest != Vector3.Origin)
                 foreach (Sim b in Sims3.Gameplay.Queries.GetObjects<Sim>(dest, kSpsDestRadius))
                 {
