@@ -56,7 +56,8 @@ namespace Ts3Agent
         {
             if (id == 0) return "";
             GameObject o = GameObject.GetObject(new ObjectGuid(id));
-            return " " + (o != null ? SwKind(o) + " at " + V3(o.Position) : "no object");
+            bool comp = o == null && (o = GameObject.GetObject(new ObjectGuid(~id))) != null;  // a partial-class footprint's key is ~owner id
+            return " " + (o != null ? SwKind(o) + (comp ? " (complemented key)" : "") + " at " + V3(o.Position) : "no object (key or complement)");
         }
 
         // a region's footprint is a "DynamicSlot" with script class Null, Model hidden (DynamicRegionBase.UpdateFootprint); other Nulls are props
