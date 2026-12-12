@@ -3909,6 +3909,7 @@ and all eight are ordered Grab a Serving at once. EA's arm runs first, then `ser
 | `pdc-1212c` | the Sim itself moved to the line's head | 7 waits, 55.6 sim-min; 8 fed | 7 waits, 64.9 sim-min, longest 20.9: Sims moved in the same minute pushed each other back; 8 fed |
 | `pdc-1212d` | the head released, any head at place 0 | 7 waits, 40.3 sim-min; 8 fed | 2 Sims cancelled: a head at place 0 was still in the game's loop, and its record taken away ended its wait as a time-out; 4 servings left |
 | `pdc-1212e` | the head released only after its `WaitForTurn` returned (this branch) | 7 waits: 2.2, 4.0, 5.1, 5.3, 8.1, 10.2, 10.8 (45.7 sim-min); 8 fed | 5 waits: 1.7, 2.2, 3.0, 3.3, 4.1 (14.3 sim-min); 3 heads released; errors 0; 7 fed |
+| `pdc-1212f` | the same package, a second A/B | 7 waits: 1.3, 5.2, 6.9, 7.8, 8.5, 9.2, 11.1 (50.0 sim-min); 8 fed | 7 waits: 1.3, 2.5, 3.4, 3.7, 4.0, 5.3, 6.2 (26.4 sim-min); 4 heads released; errors 0; 8 fed |
 
 In `pdc-1212e`, Bea's first walk near the platter failed at the start (`Plan async FailedBecauseNoPathToDestination`,
 blocker a Sim), before any release. Her run then ended without a plate. This is the crowd at the platter, not the wait
@@ -3916,4 +3917,4 @@ blocker a Sim), before any release. Her run then ended without a plate. This is 
 platter. The crowd is the next problem: Sims ordered from one side plan to the same nearest point of the ring around
 the target (`PlanToPointRadialRange` with `PreferNearestToRouteOrigin`).
 
-Status: built, waits shorter in one forced run (longest 4.1 vs 10.8 sim-min); default off; one A/B, not proven.
+Status: built; in two forced A/Bs the longest wait fell from 10.8 / 11.1 to 4.1 / 6.2 sim-min and the sum by about half or more; default off. The counter case (a cake on a counter: every take at one slot spot) is the next run (`servingsharehhwait-counter`).
