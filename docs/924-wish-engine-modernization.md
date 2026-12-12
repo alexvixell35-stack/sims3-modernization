@@ -595,8 +595,9 @@ changes.
   needed: a nested event that ends must leave its lists settled before the outer event reaches them (found by the
   parity test).
 - `RemoveListenerFromTracker`, node in the index: taken out (waiting if busy) and the field cleared, as EA.
-- **Orphans are not called.** A listening node that its owner's manager does not hold in `mActiveNodes` (the shadow's
-  index, §5.13) is skipped and stays in the index. Not judged: a listener its node released during this same dispatch
+- **Orphans are not called.** A listening node that its owner's manager does not hold in `mActiveNodes` (judged
+  every 4096 events in one pass over the index; until then it is called, as EA calls it) is skipped and stays in the
+  index. Not judged: a listener its node released during this same dispatch
   (EA still calls it in that loop), and a node whose owner has no manager (EA's `RunFeedbackFunction` answers `Remove`
   for it, which stays EA's cleanup).
 - Switch on at run time: every tracker listener that is its node's current listener, filed under its current key, moves
