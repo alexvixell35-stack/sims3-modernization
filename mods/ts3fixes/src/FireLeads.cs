@@ -8,6 +8,7 @@ using Sims3.Gameplay.Actors;
 using Sims3.Gameplay.Autonomy;
 using Sims3.Gameplay.Careers;
 using Sims3.Gameplay.Core;
+using Sims3.Gameplay.ObjectComponents;
 using Sims3.Gameplay.Situations;
 using Sims3.SimIFace;
 
@@ -23,11 +24,14 @@ namespace Ts3Fixes
     // the lot's Sim list. Its fallback for "fewer spots than Sims" tests `i > posResults.Length`, so the Sim at index
     // posResults.Length reads posResults[Length]: IndexOutOfRangeException. OneShotFunctionTask.Simulate swallows it: that Sim
     // and every later one are never moved or listed as victims, and SetState(new Panic(this)) never runs, so no victim gets
-    // Panic (trapped Sims idle in their room; a reset no longer re-pushes Panic, OnReset tests Child is Panic). It needs at
-    // least two Sims on the lot and FindPlacesOnRoad to return fewer spots than Sims (always when it fails).
-    // Fix: the same task body with the intended test (i >= spots: spot 0 + FindGoodLocationInSameRoom, EA's own fallback);
-    // a household / selected Sim past the list is moved only with fireplacesimhh (else left where it stands; EA moves none).
-    // Counters [9734] place tasks run by the hook, [9735] Sims placed by the fallback (EA would throw), [9736] household Sims
+    // Panic (trapped Sims idle in their room; a reset no longer re-pushes Panic, OnReset tests Child is Panic).
+    // FindPlacesOnRoad returns exactly the requested count when it succeeds, so the bug needs it to fail (one spot), and
+    // the Sim at index 1 of the lot's list to be a bystander (EA skips victims and firefighters before the test; if it
+    // skips index 1, every later Sim gets EA's fallback and nothing throws).
+    // Fix: the same task body with the intended test (i >= spots: spot 0 + FindGoodLocationInSameRoom, EA's own fallback).
+    // Sims EA reaches before its throw are handled exactly as EA does. From the throw on, a household / selected Sim is
+    // moved only with fireplacesimhh (else left where it stands; EA moves none).
+    // Counters [9734] place tasks run by the hook, [9735] Sims placed by the fallback from EA's throw on, [9736] household Sims
     // left in place, [9737] errors.
     //
     // firerubblereuse / firerubblereusehh (docs/2001 §7). [verified, decompiled] Panic.AddSimInteractionOnReset (from
@@ -131,6 +135,10 @@ namespace Ts3Fixes
                 {
                     if (me.Victims == null) me.Victims = new Dictionary<Sims3.Gameplay.CAS.SimDescription, FirefighterEmergencySituation.VictimState>();
                     FirefighterEmergencySituation.VictimState value = me.Job.Id == JobId.GnomeInvasion ? FirefighterEmergencySituation.VictimState.RunToGnome : FirefighterEmergencySituation.VictimState.ConvincedToRun;
+                    // EA reads spots[i] for i <= spots.Length, so it throws at the first Sim it reaches at i == spots.Length
+                    // (a Sim it skips there, a victim or firefighter, does not throw, and EA then places every later Sim at
+                    // its fallback itself). Only Sims from EA's throw on get new behaviour.
+                    bool eaStopped = false;
                     for (int i = 0; i < list.Count; i++)
                     {
                         Sim sim = list[i];
@@ -141,6 +149,7 @@ namespace Ts3Fixes
                             if (place)
                             {
                                 int k = FireLeadsCore.Spot(i, spots.Length);
+                                if (FireLeadsCore.EaThrows(i, spots.Length)) eaStopped = true;
                                 bool move = true;
                                 Vector3 position;
                                 if (k == FireLeadsCore.Ea)
@@ -148,9 +157,11 @@ namespace Ts3Fixes
                                     position = spots[0];
                                     Vector3 forward = RandomUtil.GetRandomDirXZ();
                                     GlobalFunctions.FindGoodLocationInSameRoom(sim, ref position, ref forward);
-                                    // EA never gets here (its loop throws at i == spots), so every Sim past the list is new behaviour
-                                    move = FireLeadsCore.MovePast(IsPlayerSim(sim), ShortcutOn("fireplacesimhh"));
-                                    if (move) c[kFpsFallback]++; else c[kFpsHhKept]++;
+                                    if (eaStopped)
+                                    {
+                                        move = FireLeadsCore.MovePast(IsPlayerSim(sim), ShortcutOn("fireplacesimhh"));
+                                        if (move) c[kFpsFallback]++; else c[kFpsHhKept]++;
+                                    }
                                 }
                                 else position = spots[k];
                                 if (move)
@@ -279,7 +290,39 @@ namespace Ts3Fixes
             RoutePlanResult e = route.PlanToPointRadialRange(lot.GetEntraceTargetPoint(), 0f, 5f, RouteDistancePreference.PreferNearestToRouteOrigin, RouteOrientationPreference.NoPreference, lot.LotId, new int[] { 0 });
             if (e.Succeeded()) { c[kFjgEntrance]++; FjgLine(sim, lot, "the entrance point"); res = e; return true; }
             c[kFjgFailed]++;
+            // Who failed both replans, from where (the result line shows the last one): a Sim standing in a locked room of
+            // this lot cannot reach either goal, and EA's result is the right one to keep.
+            Vector3 at = sim == null ? Vector3.Invalid : sim.Position;
+            int from = sim == null ? -1 : World.GetRoomId(at);
+            sFjgLastFail = (sim == null ? "?" : sim.FullName) + " onto " + lot.Name + " from " + (sim == null || sim.LotCurrent == null ? "no lot" : sim.LotCurrent == lot ? "this lot" : sim.LotCurrent.Name)
+                + ", room " + from + (sim != null && sim.LotCurrent == lot && from != 0 ? FjgRoomLocked(lot, from) ? " (behind locked doors)" : " (doors open)" : "");
+            DiagLine("firejobgoal: " + sFjgLastFail + ": both replans failed, EA's plan kept");
             return false;
+        }
+
+        static string sFjgLastFail = "none";
+
+        // Whether every door of a room (through its open portals) is locked: the room cannot be left.
+        static bool FjgRoomLocked(Lot lot, int room)
+        {
+            List<int> seen = new List<int>();
+            List<int> todo = new List<int>();
+            todo.Add(room);
+            while (todo.Count > 0)
+            {
+                int r = todo[todo.Count - 1];
+                todo.RemoveAt(todo.Count - 1);
+                if (r == 0) return false;
+                if (seen.Contains(r)) continue;
+                seen.Add(r);
+                foreach (IPortalConnectionObject o in lot.GetObjectsInRoom<IPortalConnectionObject>(r))
+                {
+                    Door d = o as Door;
+                    if (d != null) { if (!d.IsLocked) return false; continue; }
+                    foreach (int x in o.GetRoomConnections()) if (x != r) todo.Add(x);
+                }
+            }
+            return true;
         }
 
         static void FjgLine(Sim sim, Lot lot, string where)
@@ -299,7 +342,7 @@ namespace Ts3Fixes
             string counters = "fireleads: hooks live place " + sFpsInstalled + " rubble " + sFrrInstalled + " goal " + sFjgInstalled
                 + "; place runs " + c[kFpsRun] + " fallback " + c[kFpsFallback] + " hh kept " + c[kFpsHhKept] + " errors " + c[kFpsErr]
                 + "; rubble reused " + c[kFrrReuse] + " hh to EA " + c[kFrrHhEa] + " would " + c[kFrrWould] + " errors " + c[kFrrErr]
-                + "; goal seen " + c[kFjgSeen] + " door " + c[kFjgDoor] + " entrance " + c[kFjgEntrance] + " failed " + c[kFjgFailed] + " would " + c[kFjgWould] + " errors " + c[kFjgErr];
+                + "; goal seen " + c[kFjgSeen] + " door " + c[kFjgDoor] + " entrance " + c[kFjgEntrance] + " failed " + c[kFjgFailed] + " would " + c[kFjgWould] + " errors " + c[kFjgErr] + " (last failed: " + sFjgLastFail + ")";
             if (what == "result") return (sFlProbe == "probe running" || sFlProbe.StartsWith("fl probe (rubble") ? sFlProbe + " (" + sFlStage + ")" : sFlProbe) + " | " + counters;
             if (what == "probe")
             {
@@ -333,14 +376,15 @@ namespace Ts3Fixes
             sFlProbe = "fl probe: " + a + " | " + b;
         }
 
-        // Up to 6 NPCs (never household / selected) are moved onto the lot before SetupTasks, so the place task has more Sims
-        // than FindPlacesOnRoad tends to return spots (test aid).
+        // Up to 8 NPCs (never household / selected) are moved onto the lot before SetupTasks (test aid), so bystanders come
+        // early in the lot's Sim list.
+        const int kFlCrowd = 8;
         static void FlCrowd(Lot lot)
         {
             int n = 0;
             foreach (Sim s in new List<Sim>(LotManager.Actors))
             {
-                if (n >= 6) break;
+                if (n >= kFlCrowd) break;
                 if (s == null || s.HasBeenDestroyed || !s.InWorld || IsPlayerSim(s) || s.LotCurrent == lot || s.Service != null || s.SimDescription == null
                     || !s.SimDescription.TeenOrAbove || s.SimDescription.IsPet) continue;
                 Vector3 p = lot.GetRandomPosition(true, false);
@@ -352,12 +396,45 @@ namespace Ts3Fixes
             }
         }
 
+        // Whether EA's own FindPlacesOnRoad call (the place task's, from the lot's entry point) fails for n Sims.
+        static bool FlRoadFails(Sim proxy, Lot l, uint n)
+        {
+            Vector3[] spots;
+            Quaternion[] orient;
+            return !World.FindPlacesOnRoad(proxy.Proxy, new ObjectGuid[0], l.EntryPoint(), FindPlaceOnRoadOption.FootpathOrSidewalk, n, 3f, out spots, out orient);
+        }
+
+        // fireplacesim forced repro. EA throws only when FindPlacesOnRoad fails (it returns exactly the count asked for
+        // otherwise) and the lot's Sim at index 1 is a bystander. The job goes on a lot where EA's call fails (tested first,
+        // for 2 Sims, then for 2 + kFlCrowd), with lots whose household is away first (their bystanders, the crowd moved in
+        // before setup, then come first in the lot's list). The line says what EA's task met: spots, index 1's role.
         static string FlProbeFire()
         {
+            Sim actor = Sim.ActiveActor;
+            if (actor == null) return "place: no active Sim; place verdict: NOT-REPRODUCED";
+            int tested = 0, fail2 = 0, failMany = 0;
+            Dictionary<Lot, int> rank = new Dictionary<Lot, int>();
+            foreach (object lo in LotManager.AllLots)
+            {
+                Lot l = lo as Lot;
+                if (l == null || l.IsWorldLot || !l.IsResidentialLot || l.Household == null || l.Household.IsActive || l == actor.LotHome || l.HasVirtualResidentialSlots) continue;
+                tested++;
+                if (FlRoadFails(actor, l, 2)) { rank[l] = 2; fail2++; }
+                else if (FlRoadFails(actor, l, 2 + kFlCrowd)) { rank[l] = 1; failMany++; }
+            }
+            if (rank.Count == 0)
+                return "place: FindPlacesOnRoad found sidewalk spots on all " + tested + " residential lots tested (for 2 and " + (2 + kFlCrowd) + " Sims): EA's throw needs it to fail; place verdict: NOT-REPRODUCED | " + FlProbeGoal();
             string err;
             Lot lot;
-            FireFightingJob job = FlMakeJob(JobId.LargeFires, null, FlCrowd, out lot, out err);
-            if (job == null) return "place: " + err + "; place verdict: NOT-REPRODUCED | goal: no fire lot; goal verdict: NOT-REPRODUCED";
+            FireFightingJob job = FlMakeJob(JobId.LargeFires, null, FlCrowd, delegate(Lot l) { return rank.ContainsKey(l); },
+                delegate(Lot x, Lot y) { int c = rank[y].CompareTo(rank[x]); return c != 0 ? c : FlAtHome(x).CompareTo(FlAtHome(y)); }, out lot, out err);
+            string road = "road test: " + tested + " lots, fails for 2 Sims " + fail2 + ", only for " + (2 + kFlCrowd) + " " + failMany;
+            if (job == null) return "place: " + road + "; " + err + "; place verdict: NOT-REPRODUCED | " + FlProbeGoal();
+            // What EA's task (it runs on the next tick, from the situation's constructor) will meet.
+            List<Sim> list = new List<Sim>(lot.GetSims());
+            FirefighterEmergencySituation s0 = sFloSituation.GetValue(job) as FirefighterEmergencySituation;
+            string at1 = list.Count < 2 ? "none" : s0 == null ? "?" : s0.Firefighters.Contains(list[1]) ? "firefighter" : s0.Victims != null && s0.Victims.ContainsKey(list[1].SimDescription) ? "victim" : "bystander";
+            bool fails = FlRoadFails(list.Count > 0 ? list[0] : actor, lot, (uint)Math.Max(1, list.Count));
             int fb0 = PatchCounters()[kFpsFallback];
             for (int i = 0; i < 60; i++) Simulator.Sleep(1);
             FirefighterEmergencySituation s = sFloSituation.GetValue(job) as FirefighterEmergencySituation;
@@ -365,38 +442,84 @@ namespace Ts3Fixes
             foreach (Sim x in lot.GetSims()) if (x != null) sims++;
             bool panic = s != null && s.Child != null && s.Child.GetType() == sFlPanic;
             int fb = PatchCounters()[kFpsFallback] - fb0;
-            string place = "place: job on " + lot.Name + ", Sims on lot " + sims + ", situation " + (s != null ? "yes" : "no") + ", Panic set " + (panic ? "yes" : "no")
-                + ", fallback placements " + fb + "; place verdict: " + FireLeadsCore.PlaceVerdict(panic, fb);
-            return place + " | " + FlProbeGoal(lot);
+            bool expected = fails && at1 == "bystander";
+            string v = FireLeadsCore.PlaceVerdict(panic, fb);
+            if (!expected && v != "FIXED") v = "NOT-REPRODUCED";
+            return "place: " + road + "; job on " + lot.Name + ", Sims on lot " + list.Count + " (now " + sims + "), FindPlacesOnRoad fails " + (fails ? "yes" : "no")
+                + ", index 1 " + at1 + ", EA would throw " + (expected ? "yes" : "no") + ", situation " + (s != null ? "yes" : "no") + ", Panic set " + (panic ? "yes" : "no")
+                + ", fallback placements " + fb + "; place verdict: " + v + " | " + FlProbeGoal();
         }
 
-        // firejobgoal: 20 plans onto the fire lot by an NPC off the lot, with the lot's entry points hidden (EA then plans to a
-        // LotDestination, the path the player's firefighter took); entry points restored after.
-        static string FlProbeGoal(Lot lot)
+        // firejobgoal forced repro: on an occupied residential lot whose point inside (World.LotGetPtInside, the hint EA's
+        // PlanToLotCore passes for its LotDestination) is in a room, that room is locked as the fire job locks a trap room
+        // (every unlocked door Nobody, through open portals, EA's LockDoorsInRoom rule), the lot's entry points are hidden
+        // (so PlanToLotEx falls back to the LotDestination), and an NPC off the lot plans onto it 20 times. Doors and entry
+        // points are restored after (test aid).
+        static string FlProbeGoal()
         {
+            Sim actor = Sim.ActiveActor;
+            Lot lot = null;
+            int room = 0;
+            Vector3 pt = Vector3.Invalid;
+            foreach (object lo in LotManager.AllLots)
+            {
+                Lot l = lo as Lot;
+                if (l == null || l.IsWorldLot || !l.IsResidentialLot || l.Household == null || l.Household.IsActive || (actor != null && l == actor.LotHome)
+                    || l.HasVirtualResidentialSlots || l == FlJobLotOf(ActiveFireFighter.sActiveJob)) continue;
+                Vector3 p = World.LotGetPtInside(l.LotId);
+                int r = World.GetRoomId(p);
+                if (r != 0) { lot = l; room = r; pt = p; break; }
+            }
+            if (lot == null || sFlEntryPnts == null) return "goal: no residential lot whose point inside is in a room (or no mLotEntryPnts); goal verdict: NOT-REPRODUCED";
             Sim npc = null;
             foreach (Sim s in LotManager.Actors)
                 if (s != null && !s.HasBeenDestroyed && s.InWorld && !IsPlayerSim(s) && s.LotCurrent != lot && s.Service == null && s.SimDescription != null
                     && s.SimDescription.TeenOrAbove && !s.SimDescription.IsPet) { npc = s; break; }
-            if (npc == null || sFlEntryPnts == null) return "goal: no NPC off the lot (or no mLotEntryPnts); goal verdict: NOT-REPRODUCED";
+            if (npc == null) return "goal: no NPC off " + lot.Name + "; goal verdict: NOT-REPRODUCED";
+            List<Door> locked = new List<Door>();
             object saved = sFlEntryPnts.GetValue(lot);
-            int locked = 0, ok = 0, other = 0, rp0 = PatchCounters()[kFjgDoor] + PatchCounters()[kFjgEntrance];
+            int[] c = PatchCounters();
+            int nLocked = 0, ok = 0, other = 0, rp0 = c[kFjgDoor] + c[kFjgEntrance], seen0 = c[kFjgSeen], failed0 = c[kFjgFailed];
             try
             {
+                FlLockRoom(lot, room, new List<int>(), locked);
                 sFlEntryPnts.SetValue(lot, new Vector3[0]);
                 for (int i = 0; i < 20; i++)
                 {
                     Route r = npc.CreateRoute();
                     RoutePlanResult res = lot.PlanToLotEx(r);
-                    if (res.mType == RoutePlanResultType.FailedBecauseDestinationPortalLocked) locked++;
+                    if (res.mType == RoutePlanResultType.FailedBecauseDestinationPortalLocked) nLocked++;
                     else if (res.Succeeded()) ok++;
                     else other++;
                 }
             }
-            finally { sFlEntryPnts.SetValue(lot, saved); }
-            int rp = PatchCounters()[kFjgDoor] + PatchCounters()[kFjgEntrance] - rp0;
-            return "goal: " + npc.FullName + " 20 plans onto " + lot.Name + " (entry points hidden): locked goal " + locked + ", ok " + ok + ", other " + other
-                + ", replanned by the hook " + rp + "; goal verdict: " + FireLeadsCore.GoalVerdict(locked, rp);
+            finally
+            {
+                sFlEntryPnts.SetValue(lot, saved);
+                foreach (Door d in locked) if (d != null && !d.HasBeenDestroyed) d.SetLockType(CommonDoor.tLock.Anybody);
+            }
+            int rp = c[kFjgDoor] + c[kFjgEntrance] - rp0;
+            return "goal: " + npc.FullName + " 20 plans onto " + lot.Name + " (point inside in room " + room + ", " + locked.Count + " doors locked Nobody, entry points hidden): locked goal "
+                + nLocked + ", ok " + ok + ", other " + other + ", hook seen " + (c[kFjgSeen] - seen0) + ", replanned by the hook " + rp + ", hook failed " + (c[kFjgFailed] - failed0)
+                + "; goal verdict: " + (locked.Count == 0 ? "NOT-REPRODUCED" : FireLeadsCore.GoalVerdict(nLocked, rp));
+        }
+
+        // Locks every unlocked door of a room Nobody and goes on through its open portals (stairs, arches), as the fire job
+        // locks a trap room; doors it changed are listed for the restore.
+        static void FlLockRoom(Lot lot, int room, List<int> seen, List<Door> changed)
+        {
+            if (room == 0 || seen.Contains(room)) return;
+            seen.Add(room);
+            foreach (IPortalConnectionObject o in lot.GetObjectsInRoom<IPortalConnectionObject>(room))
+            {
+                Door d = o as Door;
+                if (d != null)
+                {
+                    if (!d.IsLocked && !(d is IAmNotAFrontDoor)) { d.SetLockType(CommonDoor.tLock.Nobody); changed.Add(d); }
+                    continue;
+                }
+                foreach (int r in o.GetRoomConnections()) if (r != room) FlLockRoom(lot, r, seen, changed);
+            }
         }
 
         static string FlProbeRubble()

@@ -182,14 +182,21 @@ aid, otherwise EA's code.
   - That Sim and every later one are never moved off the lot and never listed as victims.
   - `SetState(new Panic(this))` (line 846) never runs. No victim gets Panic, and a reset no longer re-pushes it, because
     `OnReset` tests `Child is Panic`.
-- This happens whenever a large-fire lot holds at least two Sims and `FindPlacesOnRoad` returns fewer spots than Sims
-  (always when the call fails).
+- [verified, decompiled] When `FindPlacesOnRoad` succeeds, it returns exactly the count asked for (SimIFace `World.cs`
+  sizes the result from `requestCount`), so no index runs past the list. The throw therefore needs two things:
+  - the call fails, which leaves one spot;
+  - the Sim at index 1 is a bystander. If index 1 is a victim or firefighter, EA skips it before the test, and EA then
+    places every later Sim at its own fallback, so nothing throws.
 
 Fix (`fireplacesim`): the same task body with `i >= spots`, which goes to EA's own fallback: spot 0 plus
 `FindGoodLocationInSameRoom`. It also guards an empty Sim list.
-- EA never moves a Sim past the list (it throws first), so this is new behaviour. A household or selected Sim past the list is
-  moved only with `fireplacesimhh`; without it, the Sim stays where it is and is still listed as a victim.
-- Counters: [9734] runs, [9735] fallback placements, [9736] household Sims kept in place, [9737] errors.
+- Sims EA reaches before its throw are handled exactly as EA handles them. This includes EA's own fallback when index
+  `Length` was skipped.
+- From the Sim where EA would throw on, the behaviour is new. A household or selected Sim there is moved only with
+  `fireplacesimhh`; without it, the Sim stays where it is and is still listed as a victim.
+- Correction after the first in-game run: the hook used to count, and gate on the household switch, every fallback
+  placement, including those EA makes itself.
+- Counters: [9734] runs, [9735] fallback placements from EA's throw on, [9736] household Sims kept in place, [9737] errors.
 
 ## 7. firerubblereuse / firerubblereusehh: a reset rubble victim gets a second pile
 
@@ -236,14 +243,31 @@ Fix (`firejobgoal`, and `firejobgoalhh` for household and selected Sims; the pla
 It is an ordinary route: nothing teleports and no door is unlocked.
 - Counters: [9742] seen, [9743] replanned to the front door, [9744] replanned to the entrance point, [9745] both failed,
   [9746] would (switch off), [9747] errors.
+- In the first in-game run the on arm showed "goal seen 2 … failed 2": two NPC plans outside the probe, neither replan
+  succeeded, and EA's plan ran again with its result kept. The run did not record who made those plans.
+  - [inferred] The likely source is a Sim standing in a locked room of the fire lot, such as a trapped victim or an NPC the
+    probe moved onto the lot before setup. From there neither goal is reachable, and keeping EA's result is correct.
+  - The `result` line now names the last such Sim, where it stood, and whether its room is behind locked doors. A failure
+    from outside the lot would be a real gap in the fix.
 
 Checks: `node tools/selftest/fireleads/run.ts` (79 rule rows, wiring by source text, 13 mutants). The in-game repro is
 `fire-leads`:
 - `FireLeadsCheck run` checks the rules: BROKEN when a switch is off, FIXED when it is on.
 - `FireLeadsCheck probe`:
-  1. LargeFires with up to 6 NPCs moved onto the lot first; reads whether Panic is set.
-  2. 20 plans onto that lot by an NPC off the lot, with the lot's entry points hidden for the probe.
+  1. Place. It first tests EA's own `FindPlacesOnRoad` call from each residential lot's entry point, for 2 Sims and for 10.
+     The LargeFires job goes on a lot where that call fails. Lots whose household is away come first, and up to 8 NPCs are
+     moved onto the lot before setup, so index 1 is likely a bystander.
+     - The line reports whether the call failed, index 1's role, and whether EA would throw.
+     - It also reports whether Panic is set and the fallback placements. A run where EA would not throw is NOT-REPRODUCED.
+  2. Goal. It uses a residential lot whose point inside (`World.LotGetPtInside`, the hint `PlanToLotCore` passes) is in a
+     room. That room is locked the way the fire job locks a trap room: every unlocked door set Nobody, through open portals.
+     The lot's entry points are hidden, and an NPC off the lot plans onto it 20 times. Doors and entry points are restored
+     afterwards.
+     - The line reports locked-goal results and the hook's seen, replanned and failed counts during those plans. If no door
+       was locked, the result is NOT-REPRODUCED.
   3. Earthquake: one NPC rubble victim is reset; reads how many piles it has after.
+- First in-game run (on real jobs, both arms): firerubblereuse off 1 → 2 piles BROKEN, on 1 → 1 reused 1 FIXED. Place and
+  goal were NOT-REPRODUCED, which led to the restaging above.
 - `FireLeadsCheck result` gives `place verdict`, `goal verdict` and `rubble verdict`. A verdict can be NOT-REPRODUCED when
   the native picks did not hit the bug this time.
 

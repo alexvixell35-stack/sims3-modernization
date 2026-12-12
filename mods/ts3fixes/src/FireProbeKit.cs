@@ -192,8 +192,14 @@ namespace Ts3Fixes
         static string FlJobLot(Job j)
         {
             if (j == null) return "none";
-            JobCreationSpec sp = sFlJobSpec == null ? null : sFlJobSpec.GetValue(j) as JobCreationSpec;
-            return sp == null || sp.mLot == null ? "?" : sp.mLot.Name;
+            Lot l = FlJobLotOf(j);
+            return l == null ? "?" : l.Name;
+        }
+
+        static Lot FlJobLotOf(Job j)
+        {
+            JobCreationSpec sp = j == null || sFlJobSpec == null ? null : sFlJobSpec.GetValue(j) as JobCreationSpec;
+            return sp == null ? null : sp.mLot;
         }
 
         static bool FlHasJob(Occupation occ, Job job)
@@ -242,6 +248,12 @@ namespace Ts3Fixes
         const int kFlMaxLots = 6;
         static FireFightingJob FlMakeJob(JobId id, Predicate<FireFightingJob> want, Action<Lot> before, out Lot lot, out string err)
         {
+            return FlMakeJob(id, want, before, null, null, out lot, out err);
+        }
+
+        // lotOk (null: every candidate) narrows the lots; order (null: household Sims at home first) sorts them.
+        static FireFightingJob FlMakeJob(JobId id, Predicate<FireFightingJob> want, Action<Lot> before, Predicate<Lot> lotOk, Comparison<Lot> order, out Lot lot, out string err)
+        {
             lot = null;
             Sim actor = Sim.ActiveActor;
             if (actor == null) { err = "no active Sim"; return null; }
@@ -260,10 +272,10 @@ namespace Ts3Fixes
             {
                 Lot l = lo as Lot;
                 if (l == null || l.IsWorldLot || !l.IsResidentialLot || l.Household == null || l.Household.IsActive || l == actor.LotHome
-                    || l.HasVirtualResidentialSlots || l.Household.Sims.Count == 0) continue;
+                    || l.HasVirtualResidentialSlots || l.Household.Sims.Count == 0 || (lotOk != null && !lotOk(l))) continue;
                 lots.Add(l);
             }
-            lots.Sort(delegate(Lot x, Lot y) { return FlAtHome(y).CompareTo(FlAtHome(x)); });
+            lots.Sort(order ?? delegate(Lot x, Lot y) { return FlAtHome(y).CompareTo(FlAtHome(x)); });
             string tried = "";
             int n = 0;
             foreach (Lot l in lots)
