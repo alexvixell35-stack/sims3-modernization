@@ -399,14 +399,39 @@ namespace Ts3Fixes
             h.InteractionQueue.CancelAllInteractions();
             w.InteractionQueue.CancelAllInteractions();
             w.SetPosition(wAt);
-            h.SetPosition(far);
+            // laneplanclip1211 g / laneholderpush1211 d (2026-12-12): Ana mopping on the far slot end did not close the door:
+            // Ben's Go Here planned and walked through (off: would clip 0). Per docs/686 §7a a Sim footprint is passable to the
+            // lane-end cell test unless the route blocks on people, so which spot closes the door is read here in game, not
+            // assumed: the holder is set on each candidate (the far and near slot ends, the threshold midpoint, the door's own
+            // position, 0.25 m past each end) and the waiter's own route to the goal is planned (PlanToPoint, no walk); the
+            // first spot whose plan answers FailedBecauseDestinationPortalLocked (18) is the stage spot. Each spot's answer
+            // (plain and with BlockedByPeople) is named; none gives 18: staged false (HOLLOW) with that table.
+            Vector3 mid = (near + far) * 0.5f, dp = best.Position;
+            dp.y = far.y;
+            Vector3[] spots = { far, near, mid, dp, far + ax * 0.25f, near - ax * 0.25f };
+            string[] spotNames = { "far end", "near end", "threshold", "door position", "far end +0.25", "near end -0.25" };
+            Vector3 spot = Vector3.Invalid;
+            string table = "";
+            for (int k = 0; k < spots.Length; k++)
+            {
+                h.SetPosition(spots[k]);
+                int plain = LpcProbePlan(w, goal, false), people = LpcProbePlan(w, goal, true);
+                table += " " + spotNames[k] + " " + V(spots[k]) + ": " + plain + "/" + people + ";";
+                if (spot == Vector3.Invalid && plain == LanePlanClipCore.kPortalLocked) { spot = spots[k]; sLpcStSpotName = spotNames[k]; }
+            }
+            if (spot == Vector3.Invalid)
+            {
+                h.SetPosition(far);
+                sLpcStHolder = h.ObjectId.Value; sLpcStWaiter = w.ObjectId.Value; sLpcStEnd = far; sLpcStSpot = far; sLpcStGoal = goal;
+                return "staged false: no holder spot closes " + best.GetType().Name + " 0x" + best.ObjectId.Value.ToString("X") + " to the waiter's plan (result plain/BlockedByPeople, 18 = portal locked):" + table;
+            }
+            h.SetPosition(spot);
+            far = spot;
+            LotLocation ls = LotLocation.Invalid;
+            World.GetLotLocation(spot, ref ls);
+            if (ls != LotLocation.Invalid && ls.mRoom != 0) lf = ls;
             List<Vector3> wet = new List<Vector3>();
             string why = "";
-            // laneplanclip1211 VOID e (2026-12-11): both tile points from World.GetWorldPosition read "terrain LotTerrain"
-            // (puddle True) although build_layout floored every house tile, so EA's MopPuddle test (TestMoppingTile:
-            // GetTerrainType == LotFloor, a puddle on the tile) failed. Now each side tries points at 0.9-1.4 m beside the lane
-            // end (up to 0.3 m toward the door or the goal) and keeps the first that EA's own TestMoppingTile accepts after
-            // AddPuddle: that point is the click (hit), so the test the queue runs is the one already passed here.
             float[] dists = { 1f, 1.2f, 0.9f, 1.4f }, back = { 0f, -0.3f, 0.3f };
             for (int sgn = -1; sgn <= 1; sgn += 2)
             {
@@ -433,13 +458,32 @@ namespace Ts3Fixes
             sLpcStEnd = far;
             sLpcStSpot = far;
             sLpcStGoal = goal;
-            if (wet.Count == 0) return "staged false: no puddle beside the far lane end " + V(far) + " of " + best.GetType().Name + ":" + why;
+            if (wet.Count == 0) return "staged false: no puddle beside the " + sLpcStSpotName + " " + V(far) + " of " + best.GetType().Name + ":" + why;
             h.SetForward(wet[0] - far);
             string tried;
             bool queued = LpcMopOrder(h, lotId, wet, far.y, out tried);
-            return "staged " + (queued ? "true" : "false") + ": mopper " + h.FullName + " on the far lane end " + V(far) + " of " + best.GetType().Name + " 0x" + best.ObjectId.Value.ToString("X")
-                + ", puddles " + wet.Count + (queued ? ", MopPuddle queued" : ", MopPuddle refused") + " (" + tried + ")" + (why.Length > 0 ? " (skipped:" + why + ")" : "")
+            return "staged " + (queued ? "true" : "false") + ": mopper " + h.FullName + " on the " + sLpcStSpotName + " " + V(far) + " of " + best.GetType().Name + " 0x" + best.ObjectId.Value.ToString("X")
+                + " (plans plain/BlockedByPeople:" + table + ")" + ", puddles " + wet.Count + (queued ? ", MopPuddle queued" : ", MopPuddle refused") + " (" + tried + ")" + (why.Length > 0 ? " (skipped:" + why + ")" : "")
                 + ", waiter " + w.FullName + " at " + V(wAt) + ", goal " + V(goal);
+        }
+
+        static string sLpcStSpotName = "far end";
+
+        // The waiter's own route to the goal planned from where it stands (no walk); the result type as a number (18 = portal locked).
+        static int LpcProbePlan(Sim w, Vector3 goal, bool people)
+        {
+            Route r = w.CreateRoute();
+            if (people) r.SetOption(Route.RouteOption.BlockedByPeople, true);
+            return (int)r.PlanToPoint(goal).mType;
+        }
+
+        // probe: the staged waiter's plan to the goal now (plain and BlockedByPeople), with the holder where it stands.
+        static string LpcProbe()
+        {
+            Sim h = LpcSim(sLpcStHolder), w = LpcSim(sLpcStWaiter);
+            if (h == null || w == null) return "probe: stage first";
+            return "probe: plan " + LpcProbePlan(w, sLpcStGoal, false) + " (people " + LpcProbePlan(w, sLpcStGoal, true) + "), holder " + h.FullName + " "
+                + (h.CurrentInteraction != null ? h.CurrentInteraction.GetType().Name : "none") + " at " + V(h.Position) + ", " + LinNear(h.Position, sLpcStEnd).ToString("0.00") + " m from the " + sLpcStSpotName;
         }
 
         // EA's MopPuddle for h on one of the puddles, the way the player's click orders it: the entry from Terrain's own list
@@ -640,7 +684,8 @@ namespace Ts3Fixes
             if (what == "call") return LpcCall();
             if (what == "go") return LpcGo();
             if (what == "where") return LpcWhere();
-            if (what != "run") return "laneplanclip <run|result|stage:Waiter Name|mop:Waiter Name:Holder Name|call|go|where>";
+            if (what == "probe") return LpcProbe();
+            if (what != "run") return "laneplanclip <run|result|stage:Waiter Name|mop:Waiter Name:Holder Name|call|go|where|probe>";
             const int k18 = LanePlanClipCore.kPortalLocked;
             bool bug = LanePlanClipCore.Decide(k18, 1, false, false, true, false, true, false, -1f) == LanePlanClipCore.kGo
                 && LanePlanClipCore.Decide(k18, 1, false, false, true, true, true, true, -1f) == LanePlanClipCore.kGo

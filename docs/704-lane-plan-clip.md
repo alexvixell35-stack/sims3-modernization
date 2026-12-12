@@ -121,6 +121,13 @@ order keeps its goal: only the way changes. Nothing is cancelled, pushed or tele
   (map X, on the waiter's own tile 1,4, nearer than the map door), so the "far room" was outdoors, where EA's mop is
   never offered; the phone runs a-c staged the caller on the same outdoor spot. `LpcStageDoor` now takes inner doors
   only: both lane ends in an indoor room (room 0 is outdoors) on a floor (`World.GetTerrainType == LotFloor`).
+  Run g (2026-12-12) staged Ana mopping on the far slot end of the inner door, but Ben's Go Here planned and walked through
+  (off: would clip 0; laneholderpush1211 d alike). Docs/686 §7a: a Sim footprint is passable to the lane-end cell test unless
+  the route blocks on people, so where a standing holder closes the door is read in game: the stage sets the holder on each
+  candidate spot (far/near slot end, threshold midpoint, door position, 0.25 m past each end), plans the waiter's own route
+  to the goal (no walk, plain and with `BlockedByPeople`), names every answer and takes the first spot that answers 18; a
+  `probe` gate re-plans with the holder mopping. No spot answering 18 is the evidence that a standing Sim alone does not
+  close the door here, and the case goes to soak counters.
 - Repro `laneplanclip-phone` (optional, its own held job): the nudge arm (laneidlenudge's push of an NPC in
   `Phone.CallChat`). It is HOLLOW where no spot within 0.4 m of a lane end passes `Call.CanStayInCurrentLocation`, and a
   HOLLOW there does not block `laneplanclip-force`.

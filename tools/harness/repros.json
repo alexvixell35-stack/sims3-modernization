@@ -231842,8 +231842,8 @@
         "waitS": 3,
         "mustMatch": "staged true: mopper",
         "setup": true,
-        "hollow": "no door, no puddle beside the far lane end, or EA's queue refused MopPuddle: the case cannot be shown",
-        "note": "off: Ana set on the far lane end of the map door, EA's puddles on the far room's tiles beside it (0.9-1.3 m, not ahead), EA's MopPuddle ordered (Mopping routes to 1 m or more from a puddle, so she mops them in place, 5 sim-min each: the soaks' MopPuddle holder, docs/704 §7); the waiter 2 m before the near end, the goal past the far end (LanePlanClipCheck mop, TEST-ONLY); 3 s: the mop loop runs"
+        "hollow": "no door, no spot where a standing holder closes the door to the waiter's plan, no puddle beside it, or EA refused MopPuddle: the case cannot be shown",
+        "note": "off: Ana set on the first spot of the map door (far/near slot end, threshold, door position, 0.25 m past an end) where the waiter's own plan answers 18 (each spot's plan named), EA's puddles on the far room's tiles beside it (0.9-1.3 m, not ahead), EA's MopPuddle ordered (Mopping routes to 1 m or more from a puddle, so she mops them in place, 5 sim-min each: the soaks' MopPuddle holder, docs/704 §7); the waiter 2 m before the near end, the goal past the far end (LanePlanClipCheck mop, TEST-ONLY); 3 s: the mop loop runs"
       },
       {
         "cmd": "reflect_call",
@@ -231859,6 +231859,21 @@
         "setup": true,
         "hollow": "Ana is not mopping within 0.5 m of the lane end: the case is not shown",
         "note": "off: setup gate: the mopper on the lane end"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LanePlanClipCheck",
+          "args": [
+            "probe"
+          ]
+        },
+        "max": 1500,
+        "waitS": 0,
+        "mustMatch": "probe: plan 18 ",
+        "setup": true,
+        "hollow": "with Ana mopping on the stage spot, the waiter's own plan to the goal is not portal-locked (18): the case is not shown",
+        "note": "off: setup gate: the waiter's route to the goal planned now (no walk) answers 18 with the mopper on the spot"
       },
       {
         "cmd": "reflect_call",
@@ -231977,8 +231992,8 @@
         "waitS": 3,
         "mustMatch": "staged true: mopper",
         "setup": true,
-        "hollow": "no door, no puddle beside the far lane end, or EA's queue refused MopPuddle: the case cannot be shown",
-        "note": "clip: Ana set on the far lane end of the map door, EA's puddles on the far room's tiles beside it (0.9-1.3 m, not ahead), EA's MopPuddle ordered (Mopping routes to 1 m or more from a puddle, so she mops them in place, 5 sim-min each: the soaks' MopPuddle holder, docs/704 §7); the waiter 2 m before the near end, the goal past the far end (LanePlanClipCheck mop, TEST-ONLY); 3 s: the mop loop runs"
+        "hollow": "no door, no spot where a standing holder closes the door to the waiter's plan, no puddle beside it, or EA refused MopPuddle: the case cannot be shown",
+        "note": "clip: Ana set on the first spot of the map door (far/near slot end, threshold, door position, 0.25 m past an end) where the waiter's own plan answers 18 (each spot's plan named), EA's puddles on the far room's tiles beside it (0.9-1.3 m, not ahead), EA's MopPuddle ordered (Mopping routes to 1 m or more from a puddle, so she mops them in place, 5 sim-min each: the soaks' MopPuddle holder, docs/704 §7); the waiter 2 m before the near end, the goal past the far end (LanePlanClipCheck mop, TEST-ONLY); 3 s: the mop loop runs"
       },
       {
         "cmd": "reflect_call",
@@ -231994,6 +232009,21 @@
         "setup": true,
         "hollow": "Ana is not mopping within 0.5 m of the lane end: the case is not shown",
         "note": "clip: setup gate: the mopper on the lane end"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LanePlanClipCheck",
+          "args": [
+            "probe"
+          ]
+        },
+        "max": 1500,
+        "waitS": 0,
+        "mustMatch": "probe: plan 18 ",
+        "setup": true,
+        "hollow": "with Ana mopping on the stage spot, the waiter's own plan to the goal is not portal-locked (18): the case is not shown",
+        "note": "clip: setup gate: the waiter's route to the goal planned now (no walk) answers 18 with the mopper on the spot"
       },
       {
         "cmd": "reflect_call",
