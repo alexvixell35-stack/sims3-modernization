@@ -49,7 +49,7 @@ const lotHook = ea5.slice(ea5.indexOf('public void PlanHook(Route r, bool planTo
 if (!lotHook.includes('ulong uswTask = UswCascadeBegin(actor);') || !lotHook.includes('uswDeferred = UswCascadeTake(uswTask); }') || !lotHook.includes('if (uswDeferred)')
   || lotHook.indexOf('UswCascadeTake(uswTask)') > lotHook.indexOf('try { UswCascadeEnd(r); }') || lotHook.indexOf('try { UswCascadeEnd(r); }') > lotHook.indexOf('if (atEntry || actor == null) return;'))
   fail('PlanRouteIntoLot hook: begin, take in the finally, end after it and before lotentrypet\'s early return');
-const wrap = glue.slice(glue.indexOf('bool UswPlace(RoutePlanResult failed)'), glue.indexOf('RoutePlanResult UswReplan()'));
+const wrap = glue.slice(glue.indexOf('bool UswPlace(RoutePlanResult failed)'), glue.indexOf('RoutePlanResult UswReplan('));
 if (!wrap.includes('if (UswCascadeDefer(failed)) return false;') || wrap.indexOf('UswCascadeDefer') > wrap.indexOf('UswPlaceFor(this, failed)')) fail('Route.Plan side: defer before the decision');
 const cbeg = glue.slice(glue.indexOf('static ulong UswCascadeBegin('), glue.indexOf('static bool UswCascadeTake('));
 if (!cbeg.includes('IsPlayerSim(actor)) return 0;') || !cbeg.includes('if (Simulator.CurrentTask != actor.ObjectId) return 0;') || !cbeg.includes('sUswTasks.ContainsKey(task))) return 0;'))
@@ -57,7 +57,7 @@ if (!cbeg.includes('IsPlayerSim(actor)) return 0;') || !cbeg.includes('if (Simul
 const cend = glue.slice(glue.indexOf('static void UswCascadeEnd('), glue.indexOf('public partial class RouteBackoffHook'));
 if (!cend.includes('if (!UswPlaceFor(r, fin)) return;') || !cend.includes('sUswTasks[task] = true;') || !cend.includes('finally { sUswTasks.Remove(task); }')
   || !cend.includes('sBackoff.Remove(new BackoffKey(') || /catch/.test(cend)) fail('cascade end: same decision, nested mark round the replan, stale backoff dropped, no catch');
-const replan = glue.slice(glue.indexOf('RoutePlanResult UswReplan()'), glue.indexOf('public static object UnseenSkipWalkCheck'));
+const replan = glue.slice(glue.indexOf('RoutePlanResult UswReplan('), glue.indexOf('public static object UnseenSkipWalkCheck'));
 if (!replan.includes('sBackoff.Remove(new BackoffKey(proxy.ObjectId.Value, dest))') || !replan.includes('r = PlanBackoff(marked);') || /catch/.test(replan)) fail('replan: stale backoff entry dropped, PlanBackoff with the mark, no catch');
 if (!hh.includes('if (who == null || !ShortcutOn("npcclipgrace")) return HhGraceMin();') || !hh.includes('bool npc = !IsPlayerSim(who);')) fail('npcclipgrace: null Sim and switch off = shared grace; NPC by IsPlayerSim');
 // every waiter's grace passes its Sim: only self-checks and log lines may read the plain shared value

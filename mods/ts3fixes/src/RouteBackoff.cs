@@ -55,6 +55,9 @@ namespace Ts3Fixes
                 r = BuAfterPlan(this, 0, r);  // blockeduse's way out (BlockedUse.cs, docs/686 §10), off by default
                 // unseenskipwalk (UnseenSkipWalk.cs, docs/893 §2), armed only when its tuning was on at load: an unseen NPC's failed lot trip plan
                 if (sUswInstalled && r.mType != RoutePlanResultType.Succeeded && UswPlace(r)) r = UswReplan();
+                // unseenskipmeet (UnseenSkipMeet.cs, docs/745 §2), armed only when its tuning was on at load: an unseen NPC follower's failed meet-up plan
+                else if (sUsmInstalled && r.mType != RoutePlanResultType.Succeeded && UsmPlace(r))
+                    r = UswReplan(UnseenSkipMeetCore.kSlot + UnseenSkipMeetCore.kCReplanOk, UnseenSkipMeetCore.kSlot + UnseenSkipMeetCore.kCReplanFail);
                 return r;
             }
 
