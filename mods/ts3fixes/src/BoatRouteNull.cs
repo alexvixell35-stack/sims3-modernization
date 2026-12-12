@@ -1,5 +1,9 @@
 using System;
+using Sims3.Gameplay.Abstracts;
 using Sims3.Gameplay.Actors;
+using Sims3.Gameplay.Controllers;
+using Sims3.Gameplay.Core;
+using Sims3.Gameplay.Objects.Island;
 using Sims3.Gameplay.Interactions;
 using Sims3.Gameplay.Objects.Vehicles;
 using Sims3.SimIFace;
@@ -100,7 +104,7 @@ namespace Ts3Fixes
             return true;
         }
 
-        static void BrnLine(Sim a, Boat b, string where, string when, bool on)
+        static void BrnLine(Sim a, GameObject b, string where, string when, bool on)
         {
             try
             {
@@ -116,6 +120,65 @@ namespace Ts3Fixes
         {
             if (!ShortcutOn("boatroutenull")) return;
             TunedLog("kBoatRouteNull", Patch(typeof(Boat.WaterskiDrive), "Run", Type.EmptyTypes, typeof(BrnSkiHook), "RunHook", "RunOrig"), "boatroutenull Boat.WaterskiDrive.Run");
+            TunedLog("kBoatRouteNull", Patch(typeof(Helm).GetNestedType("GoCruising", System.Reflection.BindingFlags.NonPublic), "Run", Type.EmptyTypes, typeof(BrnCruiseHook), "RunHook", "RunOrig"), "boatroutenull Helm.GoCruising.Run");  // private nested class; a null type fails inside Patch's try
+            TunedLog("kBoatRouteNull", Patch(typeof(PositionBoatForAttack), "Run", Type.EmptyTypes, typeof(BrnKrakenHook), "RunHook", "RunOrig"), "boatroutenull PositionBoatForAttack.Run");
+        }
+
+        // 2026-12-12 (docs/812 §4): the other boat CreateRoute() callers that use the route at once. [verified, decompiled]
+        // Helm.GoCruising.Run (the helm's map-view "cruise here" for a houseboat): houseboat.CreateRoute().IsPointRoutable(..),
+        // then Houseboat.RouteToRadialRange, which plans with CreateRoute() again after LeavePort and WaitForSafeToRoute (both
+        // yield). EA's own answer for "no houseboat" there is false. PositionBoatForAttack.Run (the kraken pushes it on a
+        // boat's driver): Target.CreateRoute().SetOption2(..), then PlanToSlot; EA's failed-plan answer is false (the
+        // interaction's failure callback, KrakenHelper.AttackFailed, ends the attack). A boat that has lost its
+        // RoutingComponent (disposed) at entry gets that answer; a NullReferenceException out of the body while it is gone
+        // returns false the same way. Terrain.ModifyRouteForSpecies's boat.CreateRoute() branch is dead code (the method
+        // returns early whenever the Sim sits in a boat), so it needs no site. Both hooks go in only with kBoatRouteNull on
+        // at load. Counters [9652] GoCruising answered false, [9653] PositionBoatForAttack answered false.
+        const int kBrnCruise = 9652, kBrnKraken = 9653;
+
+        // EA's body with the boatroutenull answer: false when the boat is gone at entry or throws a null reference while gone
+        delegate bool BrnBody();
+        static bool BrnRun(GameObject boat, Sim driver, string where, int slot, BrnBody orig)
+        {
+            bool gone = boat != null && boat.RoutingComponent == null;
+            if (BoatRouteNullCore.Entry(true, gone) == BoatRouteNullCore.kFail)
+            {
+                PatchCounters()[slot]++;
+                BrnLine(driver, boat, where, "at entry", true);
+                return false;
+            }
+            try { return orig(); }
+            catch (NullReferenceException)
+            {
+                if (!BoatRouteNullCore.Swallow(ShortcutOn("boatroutenull"), true, boat != null && boat.RoutingComponent == null)) throw;
+                PatchCounters()[slot]++;
+                BrnLine(driver, boat, where, "during the run", true);
+                return false;
+            }
+        }
+
+        public class BrnCruiseHook
+        {
+            public bool RunHook()
+            {
+                InteractionInstance g = (object)this as InteractionInstance;  // Helm+GoCruising (private): Target is the Helm
+                if (g == null || !ShortcutOn("boatroutenull")) return RunOrig();
+                Helm helm = g.Target as Helm;
+                Lot lot = helm != null ? helm.LotCurrent : null;  // EA reads the helm's houseboat; the helm stands on its lot
+                return BrnRun(lot != null ? lot.GetHouseboat() : null, g.InstanceActor as Sim, "Helm.GoCruising", kBrnCruise, RunOrig);
+            }
+            public bool RunOrig() { return false; } // receives Helm+GoCruising.Run's original body
+        }
+
+        public class BrnKrakenHook
+        {
+            public bool RunHook()
+            {
+                PositionBoatForAttack p = (object)this as PositionBoatForAttack;
+                if (p == null || !ShortcutOn("boatroutenull")) return RunOrig();
+                return BrnRun(p.Target, p.Actor, "PositionBoatForAttack", kBrnKraken, RunOrig);
+            }
+            public bool RunOrig() { return false; } // receives PositionBoatForAttack.Run's original body
         }
 
         public class BrnSkiHook
