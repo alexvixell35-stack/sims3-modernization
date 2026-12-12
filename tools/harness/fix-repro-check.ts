@@ -150,6 +150,7 @@ export const EXEMPT: Record<string, string> = {
   partnerpull: 'built 2026-11-24, default off: forced repro pending (docs/686 §21)',
   partnerpullhh: 'contributor: default off, household variant of partnerpull (same code path, the household gate lifted; docs/686 §21): forced repro pending',
   partnerpulllog: 'log only (partnerpull lines, docs/686 §21): forced repro pending',
+  houseboatnodest: 'log only (docs/2006): dumps the lot, houseboat and route state of a Sim whose plans from one spot all end with no destination; read by counters 9654-9661 and the houseboatnodest: lines in the held soak hbnodest1212-ip built --on kHouseboatNoDest; offline self-check tools/selftest/houseboatnodest',
   slotretry: 'storm A/B only (docs/686 §24.4, s534/s535): a failed slot-list or part route has no forced trigger yet; judged by counters 4602-4609',
   slotretrylog: 'log only for slotretry (docs/686 §24): one line per case',
   unseenoutfitdefer: 'speed change with no bug to trigger (issue #451, docs/586): counters 2570-2588 per game, natural-play compositor and frame times on 4 worlds; the next test is the in-load --ab unseenoutfitdefer on BP',

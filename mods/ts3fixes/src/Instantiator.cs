@@ -1269,6 +1269,7 @@ namespace Ts3Fixes
         [Tunable] public static int kDishPileCapBudget = 20;           // dishpilecap: dishes removed per hourly pass at most (1..1000, else 20)
         [Tunable] public static bool kNpcStallEnd = true;              // npcstallend (docs/649): an NPC that kept one interaction instance within 1 m for kNpcStallEndHours gets one EA cancel of it (allowed kinds, busy, outfit waits and the household left alone); also lets outfitwaitend end cleared-cause outfit waits
         [Tunable] public static float kNpcStallEndHours = 3f;          // npcstallend: sim-hours without progress before the cancel (1..1000, else 3)
+        [Tunable] public static bool kHouseboatNoDest = false;  // houseboatnodest (docs/2006, HouseboatNoDest.cs): logging only; a Sim whose plans from one spot end with no destination 3 times for 2+ goals gets its lot, houseboat and route state dumped (3 lines)
         [Tunable] public static bool kObjFailMemo = true;              // objfailmemo (docs/650): an NPC whose plans to one object failed (no path / no destination / locked portal) kObjFailMemoFails times within kObjFailMemoWindowHours is refused that object in autonomy for kObjFailMemoHours
         [Tunable] public static int kObjFailMemoFails = 2;             // objfailmemo: failed attempts (interaction instances) before the block (1..100, else 2)
         [Tunable] public static float kObjFailMemoWindowHours = 2f;    // objfailmemo: sim-hours from the first counted failure in which the attempts count
