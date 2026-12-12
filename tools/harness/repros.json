@@ -190372,7 +190372,8 @@
         "args": {
           "speed": "pause"
         },
-        "waitS": 1
+        "waitS": 1,
+        "pausesClock": true
       },
       {
         "cmd": "reflect_call",
@@ -190567,7 +190568,8 @@
           "speed": "ultra"
         },
         "waitS": 60,
-        "note": "1 min of play"
+        "note": "1 min of play",
+        "pausesClock": false
       },
       {
         "cmd": "set_speed",
@@ -192199,7 +192201,8 @@
         "args": {
           "speed": "pause"
         },
-        "waitS": 1
+        "waitS": 1,
+        "pausesClock": true
       },
       {
         "cmd": "reflect_call",
@@ -192457,7 +192460,8 @@
           "speed": "ultra"
         },
         "waitS": 60,
-        "note": "1 min of play"
+        "note": "1 min of play",
+        "pausesClock": false
       },
       {
         "cmd": "set_speed",
