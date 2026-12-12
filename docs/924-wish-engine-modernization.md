@@ -1142,3 +1142,9 @@ the task, with the simulator ticks in between); `verdict: DIFF` or `verdict: NO 
   saves at most 137 to 168 ms per 10 min of ultra play, before the cost of the lookup itself (a key per call costs about
   as much as the 1 to 3 us check it replaces). The wish feedback as a whole is 1.5 s per 10 min, about 0.25% of the
   time, spread thin. The shadow stays as a diagnostic.
+  M7.1 is smaller than the census line above suggests: EA already keeps the copies off the wish panel [verified,
+  decompiled `DreamsAndPromisesManager.NodeIsAlreadyDisplayed`]. A wish equivalent (`IsNodeEquivalent`) to a promised or
+  displayed one is not displayed, and an exact copy waiting in `mDreamNodes` is dropped when a new one is shown. So the
+  about 63 visible copies cost listeners and memory, not a repeated wish on screen; "a player-visible repeat" above was
+  wrong. What a copy can still do is complete beside the shown wish and start its own children (the M7.2 shadow saw 55
+  repeated "Learn $skill" checks in 10 min, all stateful). M7.1 waits until a census shows such double completions.
