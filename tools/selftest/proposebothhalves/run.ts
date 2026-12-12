@@ -32,11 +32,16 @@ if (gate < 0 || patch < gate) fail('the hook must install only when kProposeBoth
 const hook = glue.slice(glue.indexOf('public void RequestStateForActorsHook('), glue.indexOf('sealed class PbhCase'));
 const b = hook.indexOf('PbhBefore(this, stateName)'), o = hook.indexOf('RequestStateForActorsOrig(stateName, actorIsRidden, targetIsRidden);'), a = hook.indexOf('PbhAfter(w)');
 if (b < 0 || o < b || a < o) fail('hook order: PbhBefore, EA original, PbhAfter');
-const before = glue.slice(glue.indexOf('static PbhCase PbhBefore('), glue.indexOf('static int PbhNew('));
+const before = glue.slice(glue.indexOf('static PbhCase PbhBefore('), glue.indexOf('static void PbhAfter('));
 if (!before.includes('ProposeBothHalvesCore.IsCase(def.ActionKey, stateName)')) fail('the propose path only');
 const after = glue.slice(glue.indexOf('static void PbhAfter('), glue.indexOf('static void PbhLine('));
-if (!after.includes('ProposeBothHalvesCore.Decide(ShortcutOn("proposebothhalves"), n)')) fail('runtime switch must gate the wait');
-if (!after.includes('ProposeBothHalvesCore.Step(still, !gone && !actor.HasNoExitReason(), gone, waited)')) fail('the wait must end on exit, gone, clip end or cap');
+if (!after.includes('ProposeBothHalvesCore.Decide(ShortcutOn("proposebothhalves"), log.IdleAt(sPbhHy, w.Hs) >= 0, log.IdleAt(sPbhHx, w.Hs) >= 0)')) fail('runtime switch and the partner/proposer idle signal must gate the wait');
+if (!after.includes('ProposeBothHalvesCore.Step(idle, !gone && !actor.HasNoExitReason(), gone, waited)')) fail('the wait must end on exit, gone, proposer idle or cap');
+if (!before.includes('w.Ear = PbhAttach(smc);')) fail('the listener must attach before EA\'s request');
+if (!hook.includes('finally { if (w != null) PbhDetach(w.Ear); }')) fail('the listener must always detach');
+const attach = glue.slice(glue.indexOf('static PbhEar PbhAttach('), glue.indexOf('static void PbhDetach('));
+if (!attach.includes('smc.EventFired += e.Fired;') || !attach.includes('smc.AddEventHandler(0u, PbhIdleLog.kBecameIdle, sPbhHx, e.Keep, false);')) fail('listener: EventFired plus the proposer idle filter');
+if (!attach.includes('catch (Exception) { PatchCounters()[kPbhErrors]++; }')) fail('the event handler must never throw into EA\'s event loop');
 if (!after.includes('Simulator.Sleep(0);')) fail('the wait must yield every tick');
 if ((glue.match(/catch \(ResetException\) \{ throw; \}/g) ?? []).length < 4) fail('a reset must pass through');
 const bf = readFileSync(join(ROOT, 'tools', 'setup', 'build-fixes.ts'), 'utf8');
@@ -48,18 +53,22 @@ const text = rd(core);
 const mutants: [string, string, string][] = [
   ['init counted', ' && stateName != "init";', ';'],
   ['any social', 'return actionKey == kProposeKey && ', 'return '],
-  ['facial counts', 'priority < kAPFacialIdle', 'priority <= 60000'],
-  ['smc priority ignored', 'return priority == smcPriority || ', 'return '],
-  ['old clips count', 'if (Contains(before, now[i])) continue;', ''],
   ['off waits', 'return on ? kWait : kWould;', 'return kWait;'],
-  ['no clip waits', 'if (newClips <= 0) return kNoClip;', ''],
+  ['no signal waits', 'if (!partnerIdle) return kNoSignal;', ''],
+  ['done waits', 'if (proposerIdle) return kDone;', ''],
   ['no cap', 'if (waitedTicks >= kCapTicks) return kCap;', ''],
   ['cap off by one', 'waitedTicks >= kCapTicks', 'waitedTicks > kCapTicks'],
   ['exit ignored', 'if (gone || exiting) return kExit;', 'if (gone) return kExit;'],
   ['gone ignored', 'if (gone || exiting) return kExit;', 'if (exiting) return kExit;'],
-  ['ended ignored', 'if (!stillLive) return kEnded;', ''],
+  ['ended ignored', 'if (proposerIdle) return kEnded;', ''],
   ['cap huge', 'kCapTicks = 375;', 'kCapTicks = 100000;'],
-  ['cut without dispose', 'return disposeSeen && liveAtLastSampleBeforeDispose;', 'return liveAtLastSampleBeforeDispose;'],
+  ['cut without signal', 'if (!partnerIdle || !disposeSeen) return kCutUnknown;', 'if (!disposeSeen) return kCutUnknown;'],
+  ['cut without dispose', 'if (!partnerIdle || !disposeSeen) return kCutUnknown;', 'if (!partnerIdle) return kCutUnknown;'],
+  ['no pairing', 'if (mPending)', 'if (false)'],
+  ['any subtype idle', 'if (subtype == kBecameIdle) {', 'if (true) {'],
+  ['state ignored', '&& mState[i] == state) return mTick[i];', ') return mTick[i];'],
+  ['no wildcard', '(mActor[i] == actor || mActor[i] == kAnyActor)', '(mActor[i] == actor)'],
+  ['unbounded', 'if (mCount < kMax) {', 'if (mCount < kMax + 1000) {'],
 ];
 let killed = 0;
 for (const [name, from, to] of mutants) {

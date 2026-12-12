@@ -32,11 +32,22 @@ None of the switched-on fixes acts during the propose animation (checked before 
 
 - Only the Propose Marriage action's outcome request (`ProposeBothHalvesCore.IsCase`: action key `Propose Marriage`, state
   not `init`). Every other social runs EA's method unchanged.
-- Before EA's call: the proposer (state machine actor `x`) clip names (`AnimationUtil.GetActiveClips`).
-- After EA's call returned (partner done): clips on the proposer that are new since then and in the body band (the state
-  machine's own priority, or 10000-17499; facial idles, look-ats and carry layers do not count) are the proposer's half still
-  playing. If there are any, the hook sleeps a tick at a time until none is left, at most `kCapTicks` (375 ticks, about 10 s
-  at speed 1), and stops at once on an exit reason (player cancel), a destroyed Sim or a replaced state machine.
+- The signal [verified, decompiled; native side inferred]: SACS "became idle" event pairs on the social's state machine.
+  `StateMachineClient.RequestState(yield)` waits on them itself: an event with subtype 11 (`SacsEventSubTypes.BecameIdle`)
+  and the actor's hash (`ResourceUtils.HashString32("x")` / `"y"`, or the wildcard 1109422689) as id, then the next event,
+  whose id is the hash of the state the actor became idle in. Every delivered event passes `StateMachineClient.EventFired`
+  (in EA's yield loop through `GetNextEvent`, afterwards through the async queue callback, `HandleEventsAsynchronously`
+  is true for an acquired client). EA's yield loop opens the native filter for subtype 11 with id 0 and drops it when it
+  returns, so the hook also adds a persistent event handler for subtype 11 and the hash of `x` (`AddEventHandler(0, 11,
+  hash x, ...)`); the filter keys look exact (EA removes `(0, 5, actor)` and `(0, 5, 0)` separately), so ours survives
+  EA's removal [inferred]. `PbhIdleLog` (Core) pairs the events and answers "first tick actor A became idle in state S".
+- Before EA's call: attach the listener (EventFired + the proposer filter).
+- After EA's call returned (partner done): no "partner idle in the outcome state" seen = no signal, no wait (counted). The
+  proposer already idle in the outcome state = nothing to wait for (counted). Otherwise the hook sleeps a tick at a time until
+  the proposer became idle in the outcome state, at most `kCapTicks` (375 ticks, about 10 s at speed 1), and stops at once on
+  an exit reason (player cancel), a destroyed Sim or a replaced state machine. The listener is detached in a `finally`.
+- First design, dropped: clip lists from `AnimationUtil.GetActiveClips` (new body-band clips on the proposer). The run of
+  2026-12-12 showed no clips at all for either Sim during the social (`x [] y []`), so it never saw anything to wait for.
 - Switch off at runtime with the hook installed: compare mode, the case is counted as "would" and nothing waits.
 
 EA's tuning, clips, outcome and relationship effects are unchanged; only the end of the social (and so the dispose) waits for
@@ -45,19 +56,23 @@ proposer is always a player's Sim: the fix is an EA bug fix (an animation played
 and there is no `hh` variant. Saves: the hook body yields; a save made during the wait keeps the frame through the stub remap
 (docs/242, `swap-stack-audit.csv`).
 
-Counters: [9720] propose state requests seen, [9721] waited (on), [9722] would (off), [9723] no proposer clip left after the
-partner's half, [9724] waits ended with the proposer's clip, [9725] capped, [9726] ended by an exit reason or a gone Sim,
-[9727] ticks waited (sum), [9728] errors, [9729] probe sessions closed. Log lines `proposebothhalves: <proposer> -> <partner>
-graph <FumblePropose|NormalPropose> state <S>: waited, proposer's half ended <n> ticks, clip <name> ...` (capped).
+Counters: [9720] propose state requests seen, [9721] waited (on), [9722] would (off), [9723] no idle signal (no wait),
+[9724] waits ended with the proposer idle, [9725] capped, [9726] ended by an exit reason or a gone Sim, [9727] ticks waited
+(sum), [9728] errors, [9729] proposer done first (idle before the partner's request returned). Log lines `proposebothhalves:
+<proposer> -> <partner> graph <FumblePropose|NormalPropose> state <S>: waited, proposer's half ended <n> ticks; idle [...]`
+(capped).
 
 ## 3. Probe and repro
 
 `ProposeBothHalvesCheck("watch")` needs no hook (it works in an all-off package): every tick it reads the active
-household's Sims, opens a session for each Propose Marriage social, and records per Sim and clip the first and last tick
-(from the tick the social's `mSmc` exists), the outcome state, and the tick `mSmc` turns null (Cleanup's Dispose). It
-closes the session 75 ticks after the dispose and writes one line:
+household's Sims and opens a session for each Propose Marriage social; when the social's `mSmc` exists it attaches the same
+listener, and when `mSmc` turns null (Cleanup's Dispose) it detaches and writes one line:
 
-`proposebothhalves probe: graph FumblePropose state Accept proposer Ann Wed clumsy yes partner Ben Wed: proposer half <a> ticks, partner half <b> ticks, state machine ended at <c> ticks, proposer clip live at dispose <yes|no>, seen after dispose <yes|no>, partner clip live at dispose <yes|no>; smc pri <p> x [clips] y [clips]`
+`proposebothhalves probe: graph FumblePropose state Accept proposer Ann Wed clumsy yes partner Ben Wed: partner idle at <a> ticks, proposer idle at <b> ticks, state machine ended at <c> ticks, proposer half cut <yes|no|unknown>; idle [x init @t; y init @t; ...]`
+
+Ticks count from the first tick `mSmc` existed; -1 = never. "cut yes" = partner idle in the outcome state seen, proposer
+never idle in it before the dispose; "unknown" = no partner idle seen (no signal) or no dispose. The idle list shows every
+pair (actor, state name or hash, tick), so a missing proposer event can be told from a missing filter.
 
 `ProposeBothHalvesCheck("result")` returns the counters and every closed session after a
 `proposebothhalves check: hooks live <bool>, rule ok, proposebothhalves <on|off>; ...` head.
@@ -78,15 +93,16 @@ young adults, not related); `TestProposeMarriage`: player order, relationship ex
 branch is skipped), neither married, Marryable (default flag), same household, not ghosts, not the University world. Run it in two
 loads: package with every fix off (no hook) and package with only `kProposeBothHalves` True.
 
-Reading the result: off, Fumble `proposer clip live at dispose yes` with proposer half > partner half proves the cut; `no`
-disproves the hypothesis (then look at what follows the social instead). On, Fumble `live at dispose no`, waited >= 1,
-ended >= 1, cap 0, errors 0. "seen after dispose" says whether the dispose itself stops the clip or the next animation does.
+Reading the result: off, Fumble "proposer half cut yes" proves the cut; "no" (proposer idle before the end) disproves the
+hypothesis (then look at what follows the social instead); "unknown" means the event signal did not work (see the idle
+list). On, the hook waited >= 1 and ended >= 1 with cap 0 and errors 0, and the Fumble session shows "cut no". The verdict
+regexes are anchored on the `proposebothhalves check:` result line (`| graph ...` parts), not on the repro's own text.
 Reject / HarshReject durations come only when EA's roll rejects (liking 100 makes Accept likely); the state is in the line.
 
 ## 4. Open
 
-- Not run in game. Clip names, priorities and lengths unknown until the first run; if the proposer's clips use a priority
-  outside the body band, the hook sees no clip ("no clip" counts up, nothing waits) and the band needs widening.
+- The idle-event signal is not yet seen in game. If the proposer's idle pair never arrives after EA's yield loop (filter
+  not kept), the on arm shows cap > 0 and the probe "cut yes" on the control too; the idle list then shows which events came.
 - Paris itself not tested (a vacation world needs a trip); nothing in the code path is world-specific.
 - Siblings: every `SocialInteractionA` social has the same x-without-yield shape; only propose has a known longer proposer
   half. The probe's session code can be pointed at other action keys if more reports come.
