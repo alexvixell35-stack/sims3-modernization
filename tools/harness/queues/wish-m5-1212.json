@@ -1,0 +1,133 @@
+{
+ "note": "wish-m5-1212: first game run of docs/924 M5 (wishupdatetaskhh): the check and a save/reload with the switch on in a fresh load, then four ABBA rewind arms with event_cost (switch off/on, the rest EA) for the step-8 gate: timing and errors. Bin copy BinRewindSlots.",
+ "rewind": "auto",
+ "stopQueueOnFail": false,
+ "agentPackage": "game-copy/rewind-clouded-1207/ts3agent.package",
+ "jobs": [
+  {
+   "asi": "game-copy/rewind-clouded-1207/ts3native.asi",
+   "iniBase": "game-copy/rewind-clouded-1207/ts3native.ini",
+   "fixesPackage": "game-copy/wish-m5-offstack-1212a/ts3fixes.package",
+   "pinReason": "ts3fixes feat/wish-m5-offstack-1212 (M5 wishupdatetaskhh on the M1 live branch) wish-m5-offstack-1212a (sha fd48b4b2f2b0), every wish switch off by default",
+   "releaseDefaults": true,
+   "noiseCheck": false,
+   "gameArgs": [
+    "-disablestoryprogression"
+   ],
+   "ini": {
+    "Startup.DxDiagCache": 1
+   },
+   "id": "bp-m5-checks",
+   "save": "Baseline-BP-Spring",
+   "note": "[est 16 min] fresh load: wishupdatetask-check (EA, task, EA), then wishupdatetask-saveload (save and reload with the switch on)",
+   "scriptErrorsMax": 10,
+   "timeoutMin": 30,
+   "run": {
+    "profile": {
+     "minutes": 1,
+     "seed": 12345,
+     "noSamplers": true,
+     "noProf": true,
+     "repros": [
+      {
+       "id": "wishupdatetask-check",
+       "minutes": 4
+      },
+      {
+       "id": "wishupdatetask-saveload",
+       "minutes": 8
+      }
+     ]
+    }
+   }
+  },
+  {
+   "asi": "game-copy/rewind-clouded-1207/ts3native.asi",
+   "iniBase": "game-copy/rewind-clouded-1207/ts3native.ini",
+   "fixesPackage": "game-copy/wish-m5-offstack-1212a/ts3fixes.package",
+   "pinReason": "ts3fixes feat/wish-m5-offstack-1212 (M5 wishupdatetaskhh on the M1 live branch) wish-m5-offstack-1212a (sha fd48b4b2f2b0), every wish switch off by default",
+   "releaseDefaults": true,
+   "noiseCheck": false,
+   "gameArgs": [
+    "-disablestoryprogression"
+   ],
+   "ini": {
+    "Startup.DxDiagCache": 1
+   },
+   "id": "bp-m5cost-off-1",
+   "save": "Baseline-BP-Spring",
+   "note": "[est 19 min] M5 OFF with event_cost timing, the rest EA; fresh load, snapshot after it; ABBA arm 1/4",
+   "scriptErrorsMax": 10,
+   "timeoutMin": 30,
+   "run": {
+    "repro": "wishm5cost-off"
+   }
+  },
+  {
+   "asi": "game-copy/rewind-clouded-1207/ts3native.asi",
+   "iniBase": "game-copy/rewind-clouded-1207/ts3native.ini",
+   "fixesPackage": "game-copy/wish-m5-offstack-1212a/ts3fixes.package",
+   "pinReason": "ts3fixes feat/wish-m5-offstack-1212 (M5 wishupdatetaskhh on the M1 live branch) wish-m5-offstack-1212a (sha fd48b4b2f2b0), every wish switch off by default",
+   "releaseDefaults": true,
+   "noiseCheck": false,
+   "gameArgs": [
+    "-disablestoryprogression"
+   ],
+   "ini": {
+    "Startup.DxDiagCache": 1
+   },
+   "id": "bp-m5cost-on-2",
+   "save": "Baseline-BP-Spring",
+   "note": "[est 14 min] M5 ON with event_cost timing, the rest EA; rewound to the load snapshot; ABBA arm 2/4",
+   "scriptErrorsMax": 10,
+   "timeoutMin": 30,
+   "run": {
+    "repro": "wishm5cost-on"
+   }
+  },
+  {
+   "asi": "game-copy/rewind-clouded-1207/ts3native.asi",
+   "iniBase": "game-copy/rewind-clouded-1207/ts3native.ini",
+   "fixesPackage": "game-copy/wish-m5-offstack-1212a/ts3fixes.package",
+   "pinReason": "ts3fixes feat/wish-m5-offstack-1212 (M5 wishupdatetaskhh on the M1 live branch) wish-m5-offstack-1212a (sha fd48b4b2f2b0), every wish switch off by default",
+   "releaseDefaults": true,
+   "noiseCheck": false,
+   "gameArgs": [
+    "-disablestoryprogression"
+   ],
+   "ini": {
+    "Startup.DxDiagCache": 1
+   },
+   "id": "bp-m5cost-on-3",
+   "save": "Baseline-BP-Spring",
+   "note": "[est 14 min] M5 ON with event_cost timing, the rest EA; rewound to the load snapshot; ABBA arm 3/4",
+   "scriptErrorsMax": 10,
+   "timeoutMin": 30,
+   "run": {
+    "repro": "wishm5cost-on"
+   }
+  },
+  {
+   "asi": "game-copy/rewind-clouded-1207/ts3native.asi",
+   "iniBase": "game-copy/rewind-clouded-1207/ts3native.ini",
+   "fixesPackage": "game-copy/wish-m5-offstack-1212a/ts3fixes.package",
+   "pinReason": "ts3fixes feat/wish-m5-offstack-1212 (M5 wishupdatetaskhh on the M1 live branch) wish-m5-offstack-1212a (sha fd48b4b2f2b0), every wish switch off by default",
+   "releaseDefaults": true,
+   "noiseCheck": false,
+   "gameArgs": [
+    "-disablestoryprogression"
+   ],
+   "ini": {
+    "Startup.DxDiagCache": 1
+   },
+   "id": "bp-m5cost-off-4",
+   "save": "Baseline-BP-Spring",
+   "note": "[est 14 min] M5 OFF with event_cost timing, the rest EA; rewound to the load snapshot; ABBA arm 4/4",
+   "scriptErrorsMax": 10,
+   "timeoutMin": 30,
+   "run": {
+    "repro": "wishm5cost-off"
+   }
+  }
+ ]
+}

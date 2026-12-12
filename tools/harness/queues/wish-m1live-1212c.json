@@ -1,0 +1,129 @@
+{
+ "note": "wish-m1live-1212c: docs/924 M1 live (wishdispatchhh) after the step-3 gate passed (wish-m1live-1212b): a save made with the switch on, reloaded on and off; then four ABBA rewind arms with event_cost timing (switch off/on, the rest EA). Bin copy BinRewindSlots.",
+ "rewind": "auto",
+ "stopQueueOnFail": false,
+ "agentPackage": "game-copy/rewind-clouded-1207/ts3agent.package",
+ "jobs": [
+  {
+   "asi": "game-copy/rewind-clouded-1207/ts3native.asi",
+   "iniBase": "game-copy/rewind-clouded-1207/ts3native.ini",
+   "fixesPackage": "game-copy/wish-m1-live-1212a/ts3fixes.package",
+   "pinReason": "ts3fixes feat/wish-m1-live-1212 (M1 live wishdispatchhh on the engine + M1 shadow branch) wish-m1-live-1212a (sha e8e813f4066e), every wish switch off by default",
+   "releaseDefaults": true,
+   "noiseCheck": false,
+   "gameArgs": [
+    "-disablestoryprogression"
+   ],
+   "ini": {
+    "Startup.DxDiagCache": 1
+   },
+   "id": "bp-m1rt-checks",
+   "save": "Baseline-BP-Spring",
+   "note": "[est 14 min] fresh load: wishm1live-saveload (save with the switch on, reload on, reload off)",
+   "scriptErrorsMax": 10,
+   "timeoutMin": 30,
+   "run": {
+    "profile": {
+     "minutes": 1,
+     "seed": 12345,
+     "noSamplers": true,
+     "noProf": true,
+     "repros": [
+      {
+       "id": "wishm1live-saveload",
+       "minutes": 8
+      }
+     ]
+    }
+   }
+  },
+  {
+   "asi": "game-copy/rewind-clouded-1207/ts3native.asi",
+   "iniBase": "game-copy/rewind-clouded-1207/ts3native.ini",
+   "fixesPackage": "game-copy/wish-m1-live-1212a/ts3fixes.package",
+   "pinReason": "ts3fixes feat/wish-m1-live-1212 (M1 live wishdispatchhh on the engine + M1 shadow branch) wish-m1-live-1212a (sha e8e813f4066e), every wish switch off by default",
+   "releaseDefaults": true,
+   "noiseCheck": false,
+   "gameArgs": [
+    "-disablestoryprogression"
+   ],
+   "ini": {
+    "Startup.DxDiagCache": 1
+   },
+   "id": "bp-m1cost-off-1",
+   "save": "Baseline-BP-Spring",
+   "note": "[est 19 min] M1 live OFF with event_cost timing, the rest EA; fresh load, snapshot after it; ABBA arm 1/4",
+   "scriptErrorsMax": 10,
+   "timeoutMin": 30,
+   "run": {
+    "repro": "wishm1cost-off"
+   }
+  },
+  {
+   "asi": "game-copy/rewind-clouded-1207/ts3native.asi",
+   "iniBase": "game-copy/rewind-clouded-1207/ts3native.ini",
+   "fixesPackage": "game-copy/wish-m1-live-1212a/ts3fixes.package",
+   "pinReason": "ts3fixes feat/wish-m1-live-1212 (M1 live wishdispatchhh on the engine + M1 shadow branch) wish-m1-live-1212a (sha e8e813f4066e), every wish switch off by default",
+   "releaseDefaults": true,
+   "noiseCheck": false,
+   "gameArgs": [
+    "-disablestoryprogression"
+   ],
+   "ini": {
+    "Startup.DxDiagCache": 1
+   },
+   "id": "bp-m1cost-on-2",
+   "save": "Baseline-BP-Spring",
+   "note": "[est 14 min] M1 live ON with event_cost timing, the rest EA; rewound to the load snapshot; ABBA arm 2/4",
+   "scriptErrorsMax": 10,
+   "timeoutMin": 30,
+   "run": {
+    "repro": "wishm1cost-on"
+   }
+  },
+  {
+   "asi": "game-copy/rewind-clouded-1207/ts3native.asi",
+   "iniBase": "game-copy/rewind-clouded-1207/ts3native.ini",
+   "fixesPackage": "game-copy/wish-m1-live-1212a/ts3fixes.package",
+   "pinReason": "ts3fixes feat/wish-m1-live-1212 (M1 live wishdispatchhh on the engine + M1 shadow branch) wish-m1-live-1212a (sha e8e813f4066e), every wish switch off by default",
+   "releaseDefaults": true,
+   "noiseCheck": false,
+   "gameArgs": [
+    "-disablestoryprogression"
+   ],
+   "ini": {
+    "Startup.DxDiagCache": 1
+   },
+   "id": "bp-m1cost-on-3",
+   "save": "Baseline-BP-Spring",
+   "note": "[est 14 min] M1 live ON with event_cost timing, the rest EA; rewound to the load snapshot; ABBA arm 3/4",
+   "scriptErrorsMax": 10,
+   "timeoutMin": 30,
+   "run": {
+    "repro": "wishm1cost-on"
+   }
+  },
+  {
+   "asi": "game-copy/rewind-clouded-1207/ts3native.asi",
+   "iniBase": "game-copy/rewind-clouded-1207/ts3native.ini",
+   "fixesPackage": "game-copy/wish-m1-live-1212a/ts3fixes.package",
+   "pinReason": "ts3fixes feat/wish-m1-live-1212 (M1 live wishdispatchhh on the engine + M1 shadow branch) wish-m1-live-1212a (sha e8e813f4066e), every wish switch off by default",
+   "releaseDefaults": true,
+   "noiseCheck": false,
+   "gameArgs": [
+    "-disablestoryprogression"
+   ],
+   "ini": {
+    "Startup.DxDiagCache": 1
+   },
+   "id": "bp-m1cost-off-4",
+   "save": "Baseline-BP-Spring",
+   "note": "[est 14 min] M1 live OFF with event_cost timing, the rest EA; rewound to the load snapshot; ABBA arm 4/4",
+   "scriptErrorsMax": 10,
+   "timeoutMin": 30,
+   "run": {
+    "repro": "wishm1cost-off"
+   }
+  }
+ ]
+}

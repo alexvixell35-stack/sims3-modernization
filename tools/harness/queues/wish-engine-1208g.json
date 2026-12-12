@@ -1,0 +1,29 @@
+{
+  "note": "wish-engine-1208g: wishweight-check (on first) with offer origins: each new offer of a human Sim by the parent that completed (promised, on the list, unseen leftover, hidden node, none); the tally counts people only.",
+  "stopQueueOnFail": false,
+  "agentPackage": "game-copy/wish-census-1207/ts3agent.package",
+  "jobs": [
+    {
+      "id": "bp-wishpick-10",
+      "note": "wishweight-check: wishweightscalehh and wishretirehh live paths and counters, aging off, 10 min off then 10 min on",
+      "asi": "game-copy/rewind-clouded-1207/ts3native.asi",
+      "iniBase": "game-copy/rewind-clouded-1207/ts3native.ini",
+      "fixesPackage": "game-copy/wish-engine-1208f/ts3fixes.package",
+      "pinReason": "ts3fixes feat/wish-engine-census-1207 + offer origins (sha f1dbf5f79c22), every switch off by default",
+      "releaseDefaults": true,
+      "noiseCheck": false,
+      "save": "Baseline-BP-Spring",
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 30,
+      "timeoutMin": 40,
+      "ini": {
+        "Startup.DxDiagCache": 1
+      },
+      "run": {
+        "repro": "wishweight-check-ba"
+      }
+    }
+  ]
+}

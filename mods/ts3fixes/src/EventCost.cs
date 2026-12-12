@@ -23,12 +23,23 @@ namespace Ts3Fixes
         {
             public void ProcessEventHook(Event e)
             {
-                if (e == null || !SwOn(kSwEventCost)) { ProcessEventOrig(e); return; }
-                ulong id = (ulong)e.Id;
-                long saved = EventCostCore.Enter();
-                uint t0 = SrcNowUs();
-                try { ProcessEventOrig(e); }
-                finally { EventCostCore.Exit(sEcTable, id, (long)unchecked(SrcNowUs() - t0), saved); }
+                if (e == null) { ProcessEventOrig(e); return; }
+                object wd = WdBegin(e);  // wishdispatchshadow (WishDispatch.cs): shared hook, one patch per method; null when off
+                int wut = WutBegin(e);    // wishupdatetaskhh (WishUpdateTask.cs): same; -1 when off (EA's tail drains the wish updates)
+                try
+                {
+                    if (!SwOn(kSwEventCost)) { ProcessEventOrig(e); return; }
+                    ulong id = (ulong)e.Id;
+                    long saved = EventCostCore.Enter();
+                    uint t0 = SrcNowUs();
+                    try { ProcessEventOrig(e); }
+                    finally { EventCostCore.Exit(sEcTable, id, (long)unchecked(SrcNowUs() - t0), saved); }
+                }
+                finally
+                {
+                    try { WdEnd(wd); }
+                    finally { if (wut >= 0) WutEnd(wut); }
+                }
             }
             public void ProcessEventOrig(Event e) { } // receives EventTracker.ProcessEvent's original header
         }

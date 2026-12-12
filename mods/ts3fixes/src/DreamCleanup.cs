@@ -166,6 +166,27 @@ namespace Ts3Fixes
             catch (Exception) { PatchCounters()[2807]++; return null; }
         }
 
+        // Wish twins (docs/924 M7 census, log only, counter 9282, no switch): EA's Update wakes a repeatable node with
+        // mActiveNodes.Add + AddToReferenceList and never asks IsNodeAlreadyActive [verified, decompiled]. While the node slept it
+        // was out of the reference list, so its parent could make a fresh copy of the same tree node; the wake then leaves two
+        // (same primitive, tree, tree node and subject, EA's own equality). Counts each woken node that has such a twin.
+        static void DcTwinWake(List<object> wasSleeping, IList active, IList sleeping)
+        {
+            foreach (object o in wasSleeping)
+            {
+                ActiveNodeBase n = o as ActiveNodeBase;
+                if (n == null || sleeping.Contains(n) || !active.Contains(n)) continue;  // still asleep, or gone
+                foreach (object a in active)
+                {
+                    ActiveNodeBase m = a as ActiveNodeBase;
+                    if (m == null || ReferenceEquals(m, n) || m.InstanceId != n.InstanceId || m.OwnerTreeId != n.OwnerTreeId
+                        || m.PrimitiveId != n.PrimitiveId || !(m.Subject == n.Subject)) continue;
+                    PatchCounters()[9282]++;
+                    break;
+                }
+            }
+        }
+
         // From WlMgr.UpdateHook after EA's Update: file the nodes that woke.
         internal static void DcAfterUpdate(object mgr, List<object> wasSleeping)
         {
@@ -175,6 +196,7 @@ namespace Ts3Fixes
                 IList sleeping = sDcSleeping.GetValue(mgr) as IList, active = sDcActive.GetValue(mgr) as IList;
                 IDictionary index = sDcRemoval.GetValue(mgr) as IDictionary;
                 if (sleeping == null || active == null || index == null) return;
+                DcTwinWake(wasSleeping, active, sleeping);  // docs/924 M7 census twins, log only (9282)
                 bool on = ShortcutOn("dreamcleanup");
                 Type listType = sDcRemoval.FieldType.GetGenericArguments()[1];
                 foreach (object o in wasSleeping)

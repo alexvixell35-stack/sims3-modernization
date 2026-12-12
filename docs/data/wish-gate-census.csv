@@ -1,0 +1,410 @@
+checkFunction,visibleWishesBelow,viaRepeatingHub,canAutoSatisfy,gate,reason
+(none),4885,200,no,none,no check function: an event or timer node
+IsBornCheckFunction,4855,1900,yes,none,never ends
+LearnSkillCheckFunction,1664,428,no,none,"never auto-satisfies: an event, not a state"
+ReachLevelNOfSkillCheckFunction,1089,97,yes,none,never ends (skill levels only rise)
+JoinACareerCheckFunction,950,119,no,none,"never auto-satisfies: an event, not a state"
+ReachLevelNOfCareerCheckFunction,701,108,no,none,"never auto-satisfies: an event, not a state"
+NewOffspringcCheckFunction,316,144,no,none,"never auto-satisfies: an event, not a state"
+BeginSocializingWithSimCheckFunction,222,7,no,none,"never auto-satisfies: an event, not a state"
+BuyACategoryCheckFunction,204,55,no,none,"never auto-satisfies: an event, not a state"
+HaveNoCategoryCheckFunction,179,1,yes,subject,"a state of the Sim and the wish subject, re-tested with that subject when the chain passes it on"
+SimLivesInMyHouseholdRightNowCheckFunction,173,45,yes,subject,"a state of the Sim and the wish subject, re-tested with that subject when the chain passes it on"
+BeInFlirtyContextCheckFunction,170,100,yes,none,one moment: the context of one conversation
+IsTeenOrOlderCheckFunction,157,49,yes,owner,"a state of the Sim, re-tested"
+HaveNoJobCheckFunction,156,0,yes,owner,"a state of the Sim, re-tested"
+IsServoBotInvisibleNodeCheckFunction,156,123,yes,none,never ends
+HaveACategoryCheckFunction,147,19,yes,subject,"a state of the Sim and the wish subject, re-tested with that subject when the chain passes it on"
+IsBornHorseCheckFunction,133,33,yes,none,never ends
+BeFriendsWithSimCheckFunction,125,46,yes,subject,"a state of the Sim and the wish subject, re-tested with that subject when the chain passes it on"
+BecomeAChildCheckFunction,123,97,yes,owner,"a state of the Sim, re-tested"
+SimIsAChildCheckFunction,98,19,yes,subject,"a state of the Sim and the wish subject, re-tested with that subject when the chain passes it on"
+ReachLevelNOfSkillCheckFunctionHidden,81,13,yes,none,never ends (skill levels only rise)
+SimIsAToddlerCheckFunction,80,11,yes,subject,"a state of the Sim and the wish subject, re-tested with that subject when the chain passes it on"
+IsBornCatCheckFunction,73,47,yes,none,never ends
+BecomeATeenCheckFunction,71,67,yes,owner,"a state of the Sim, re-tested"
+IsBornDogCheckFunction,63,40,yes,none,never ends
+IsYoungAdultOrOlderCheckFunction,62,47,yes,owner,"a state of the Sim, re-tested"
+BeHungryOrMoreCheckFunction,62,0,yes,none,no repeating hub below: a stale branch offers at most once more
+BeInNoRomanticRelationshipCheckFunction,62,0,yes,none,no repeating hub below: a stale branch offers at most once more
+EnrollInUniversityCheckFunction,60,15,yes,owner,"a state of the Sim, re-tested"
+PlayAnInstrumentAgeCheckFunction,59,0,no,none,"never auto-satisfies: an event, not a state"
+VisitChinaCheckFunction,58,9,yes,none,never ends (a visit happened)
+SimIsAYoungAdultOrOlderCheckFunction,56,21,yes,none,never ends (ages only rise)
+BePartnerWithSimCheckFunction,53,22,yes,none,"left out: EA counts an engaged or married Sim as not a partner, so engagement would close it"
+PetIsACatCheckFunction,52,35,yes,none,never ends (species)
+PetIsADogCheckFunction,50,34,yes,none,never ends (species)
+KissSimForTheFirstTimeCheckFunction,48,28,yes,none,one moment: a first kiss is not a state
+WasFlirtyWithSimInLastNDaysCheckFunction,48,0,yes,none,no repeating hub below: a stale branch offers at most once more
+ImproveAtSkillCheckFunction,47,0,yes,none,no repeating hub below: a stale branch offers at most once more
+IsOccultCheckFunction,46,23,yes,subject,"a state of the Sim and the wish subject, re-tested with that subject when the chain passes it on"
+JobTypeVenueExistsInWorldCheck,45,0,no,none,"never auto-satisfies: an event, not a state"
+InChinaCheckFunction,45,0,yes,none,no repeating hub below: a stale branch offers at most once more
+PetIsAHorseCheckFunction,44,32,yes,none,never ends (species)
+HaveSnobTraitCheckFunction,44,37,yes,owner,trait (HaveTraitHelperFunction)
+VisitEgyptCheckFunction,42,6,yes,none,never ends (a visit happened)
+BeEngagedCheckFunction,41,25,no,none,"never auto-satisfies: an event, not a state"
+CanGoOnDateCheckFunction,40,0,no,none,"never auto-satisfies: an event, not a state"
+HaveAHorseCheckFunction,40,12,yes,owner,"a state of the Sim, re-tested"
+BeMarriedCheckFunction,39,19,yes,subject,"a state of the Sim and the wish subject, re-tested with that subject when the chain passes it on"
+VisitFranceCheckFunction,39,5,yes,none,never ends (a visit happened)
+MasterSkillCheckFunction,39,0,yes,none,no repeating hub below: a stale branch offers at most once more
+BeEnemyWithSimCheckFunction,38,10,yes,subject,"a state of the Sim and the wish subject, re-tested with that subject when the chain passes it on"
+CurrentlyHasANovelInProgressCheckFunction,37,0,no,none,"never auto-satisfies: an event, not a state"
+BeWorthMoreThanNSimoleonsCheckFunction,37,0,yes,none,no repeating hub below: a stale branch offers at most once more
+HaveNoisyPetTrait,36,21,yes,owner,trait (HaveTraitHelperFunction)
+SimIsATeenCheckFunction,36,17,yes,subject,"a state of the Sim and the wish subject, re-tested with that subject when the chain passes it on"
+IsInFutureWorldCheckFunction,35,0,yes,none,no repeating hub below: a stale branch offers at most once more
+IsGenderPreferenceCheckFunction,33,0,yes,none,no repeating hub below: a stale branch offers at most once more
+HaveBookwormTrait,33,21,yes,owner,trait (HaveTraitHelperFunction)
+InFranceCheckFunction,33,0,yes,none,no repeating hub below: a stale branch offers at most once more
+InEgyptCheckFunction,33,0,yes,none,no repeating hub below: a stale branch offers at most once more
+HaveNFriendsOrBetterCheckFunction,32,4,yes,owner,"a state of the Sim, re-tested"
+InviteSimOverCheckFunction,32,0,no,none,"never auto-satisfies: an event, not a state"
+BeInARomanticRelationshipCheckFunction,31,0,yes,none,no repeating hub below: a stale branch offers at most once more
+GoToWorkCheckFunction,31,0,no,none,"never auto-satisfies: an event, not a state"
+HaveAJobCheckFunction,31,0,no,none,"never auto-satisfies: an event, not a state"
+BeFriendsWithPetCheckFunction,30,0,yes,none,no repeating hub below: a stale branch offers at most once more
+IsUniversityWorldCheckFunction,30,2,yes,owner,"a state of the Sim, re-tested"
+HaveAggressivePetTrait,28,19,yes,owner,trait (HaveTraitHelperFunction)
+CanLearnAlchemyObject,27,14,yes,none,"an achievement, not a state"
+OnSameLotAsSimCheckFunction,27,0,yes,none,no repeating hub below: a stale branch offers at most once more
+NotOnSameLotAsSimCheckFunction,27,0,yes,none,no repeating hub below: a stale branch offers at most once more
+SimIsNDaysFromAgingCheckFunction,26,0,yes,none,no repeating hub below: a stale branch offers at most once more
+FightCheckFunction,26,0,yes,none,no repeating hub below: a stale branch offers at most once more
+BaseMealCheckFunction,26,0,no,none,"never auto-satisfies: an event, not a state"
+CookAMealCheckFunction,25,0,yes,none,no repeating hub below: a stale branch offers at most once more
+SocialCheckFunction,24,0,yes,none,no repeating hub below: a stale branch offers at most once more
+HavingMidlifeCrisisCheckFunction,24,20,yes,owner,"a state of the Sim, re-tested"
+StopBeingFriendsWithSimCheckFunction,24,3,no,none,"never auto-satisfies: an event, not a state"
+VisitAMarketCheckFunction,24,0,yes,none,no repeating hub below: a stale branch offers at most once more
+HaveComputerWizTrait,24,16,yes,owner,trait (HaveTraitHelperFunction)
+BeSleepyOrMoreCheckFunction,23,0,yes,none,no repeating hub below: a stale branch offers at most once more
+ReachTheHighestLevelOfCareerCheckFunction,23,0,yes,none,no repeating hub below: a stale branch offers at most once more
+HaveNeatTraitCheckFunction,22,22,yes,owner,trait (HaveTraitHelperFunction)
+SimBecomesAToddlerCheckFunction,21,0,yes,none,no repeating hub below: a stale branch offers at most once more
+SimInHouseholdForNewDreamCheckFunction,21,0,no,none,"never auto-satisfies: an event, not a state"
+BuySomeHarvestableCheckFunction,21,11,yes,none,"an achievement, not a state"
+ImproveAtHiddenSkillCheckFunction,20,0,yes,none,no repeating hub below: a stale branch offers at most once more
+SimIsABabyCheckFunction,20,2,yes,subject,"a state of the Sim and the wish subject, re-tested with that subject when the chain passes it on"
+HaveMeanTrait,20,17,yes,owner,trait (HaveTraitHelperFunction)
+ProjectFairyAuraCheckFunction,20,0,no,none,"never auto-satisfies: an event, not a state"
+CatchFirstTypeOfFishCheckFunction,20,0,no,none,"never auto-satisfies: an event, not a state"
+GoOnVacationCheckFunction,19,0,no,none,"never auto-satisfies: an event, not a state"
+NonPlayableGhostSubjectCheckFunction,19,0,no,none,"never auto-satisfies: an event, not a state"
+BeInvitedOverBySimCheckFunction,19,0,no,none,"never auto-satisfies: an event, not a state"
+BeInDystopiaWorldCheckFunction,19,0,yes,none,no repeating hub below: a stale branch offers at most once more
+HaveInsaneTraitCheckFunction,19,19,yes,owner,trait (HaveTraitHelperFunction)
+HaveAthleticTrait,18,16,yes,owner,trait (HaveTraitHelperFunction)
+HaveLessThanNSimoleonsCheckFunction,18,0,yes,none,no repeating hub below: a stale branch offers at most once more
+HaveMoreThanNSimoleonsCheckFunction,18,0,yes,none,no repeating hub below: a stale branch offers at most once more
+HaveCluelessPetTrait,18,18,yes,owner,trait (HaveTraitHelperFunction)
+HasADiveLotCheckFunction,18,0,no,none,"never auto-satisfies: an event, not a state"
+DefaultDeadSimCheckFunction,18,0,no,none,"never auto-satisfies: an event, not a state"
+HaveWorkaholicTraitCheckFunction,18,5,yes,owner,trait (HaveTraitHelperFunction)
+HaveZeroFunCheckFunction,18,0,yes,none,no repeating hub below: a stale branch offers at most once more
+HaveArtisticTrait,18,13,yes,owner,trait (HaveTraitHelperFunction)
+HaveEvilTraitCheckFunction,18,12,yes,owner,trait (HaveTraitHelperFunction)
+HaveVegetarianTrait,18,0,yes,owner,trait (HaveTraitHelperFunction)
+HaveLovesTheOutdoorsTrait,18,18,yes,owner,trait (HaveTraitHelperFunction)
+HavePiggyPetTrait,18,18,yes,owner,trait (HaveTraitHelperFunction)
+MakeNBottlesOfNectarCheckFunction,18,0,yes,none,no repeating hub below: a stale branch offers at most once more
+IAmAtAPartyCheckFunction,17,2,yes,owner,"a state of the Sim, re-tested"
+IsNotUniversityWorldCheckFunction,17,0,yes,none,no repeating hub below: a stale branch offers at most once more
+IsWinterCheckFunction,17,4,yes,owner,"a state of the Sim, re-tested"
+SeeSimGetAnFCheckFunction,17,0,yes,none,no repeating hub below: a stale branch offers at most once more
+HaveNeuroticTraitCheckFunction,17,16,yes,owner,trait (HaveTraitHelperFunction)
+isFullMoonCheckFunction,17,0,yes,none,no repeating hub below: a stale branch offers at most once more
+LearnBaitForFishCheckFunction,17,0,no,none,"never auto-satisfies: an event, not a state"
+GeneralGameCheckFunction,17,0,no,none,"never auto-satisfies: an event, not a state"
+HaveDivaTraitCheckFunction,17,5,yes,owner,trait (HaveTraitHelperFunction)
+HasSocialMotiveDistressBuffCheckFunction,16,0,yes,none,no repeating hub below: a stale branch offers at most once more
+IsServoBotCheckFunction,16,0,no,none,"never auto-satisfies: an event, not a state"
+BuyFirstCategoryCheckFunction,16,2,no,none,"never auto-satisfies: an event, not a state"
+HaveARideableHorseCheckFunction,16,0,no,none,"never auto-satisfies: an event, not a state"
+FindOutSimIsPregnantByMeCheckFunction,16,8,no,none,"never auto-satisfies: an event, not a state"
+SimIsAnInteriorDesignerCheckFunction,16,0,no,none,"never auto-satisfies: an event, not a state"
+CurrentlyInABandCheckFunction,16,1,yes,owner,"a state of the Sim, re-tested"
+ObjectIsOnHomeLotCheckFunction,15,0,yes,none,no repeating hub below: a stale branch offers at most once more
+SimBecomesAChildCheckFunction,15,0,yes,none,no repeating hub below: a stale branch offers at most once more
+CheckCatchAnyPrey,15,0,yes,none,no repeating hub below: a stale branch offers at most once more
+HaveRebelliousTraitCheckFunction,15,12,yes,owner,trait (HaveTraitHelperFunction)
+UpgradeObjectCheckFunction,14,0,no,none,"never auto-satisfies: an event, not a state"
+WriteNNovelsCheckFunction,14,0,yes,none,no repeating hub below: a stale branch offers at most once more
+SimBecomesATeenCheckFunction,14,0,yes,none,no repeating hub below: a stale branch offers at most once more
+SeeSimGetAnACheckFunction,14,0,yes,none,no repeating hub below: a stale branch offers at most once more
+BecomeAnElderCheckFunction,14,2,no,none,"never auto-satisfies: an event, not a state"
+HaveDaredevilTraitCheckFunction,14,11,yes,owner,trait (HaveTraitHelperFunction)
+BandGigWishCheckFunction,14,0,no,none,"never auto-satisfies: an event, not a state"
+HaveNegativeRelationshipWithSimCheckFunction,13,2,yes,subject,"a state of the Sim and the wish subject, re-tested with that subject when the chain passes it on"
+SimIsPregnantByMeCheckFunction,13,0,yes,none,no repeating hub below: a stale branch offers at most once more
+HaveLazyPetTrait,13,13,yes,owner,trait (HaveTraitHelperFunction)
+BeInUtopiaWorldCheckFunction,13,0,yes,none,no repeating hub below: a stale branch offers at most once more
+HaveFrugalTrait,13,5,yes,owner,trait (HaveTraitHelperFunction)
+OwnAXHalfStarResortCheckFunction,12,0,yes,none,no repeating hub below: a stale branch offers at most once more
+OwnAResortCheckFunction,12,0,yes,none,no repeating hub below: a stale branch offers at most once more
+HaveBossCheckFunction,12,1,yes,owner,"a state of the Sim, re-tested"
+HaveAvantGardeTrait,12,12,yes,owner,trait (HaveTraitHelperFunction)
+ReachLevelNCelebrityLevelCheckFunction,12,2,yes,none,"one moment: holds at level n exactly, so passing it would close the branch"
+MakeAtLeastNSimoleansAWeekInRoyaltiesCheckFunction,11,0,yes,none,no repeating hub below: a stale branch offers at most once more
+MakeNSimoleonsBartendingCheckFunction,11,0,yes,none,no repeating hub below: a stale branch offers at most once more
+HaveLovesToSwimTrait,11,10,yes,owner,trait (HaveTraitHelperFunction)
+VisitSummerFestivalCheckFunction,11,0,yes,none,no repeating hub below: a stale branch offers at most once more
+HaveNaturalCookTrait,11,10,yes,owner,trait (HaveTraitHelperFunction)
+HaveCouchPotatoTrait,11,11,yes,owner,trait (HaveTraitHelperFunction)
+BreakUpWithSimCheckFunction,11,4,no,none,"never auto-satisfies: an event, not a state"
+HaveAdventurousPetTrait,11,11,yes,owner,trait (HaveTraitHelperFunction)
+VisitWinterFestivalCheckFunction,11,0,yes,none,no repeating hub below: a stale branch offers at most once more
+IsBornUnicornCheckFunction,11,9,yes,none,never ends
+HaveHopelessRomanticTrait,11,11,yes,owner,trait (HaveTraitHelperFunction)
+HaveSocialButterflyTraitCheckFunction,11,8,yes,owner,trait (HaveTraitHelperFunction)
+HavePhotographersEyeCheckFunction,10,0,yes,owner,trait (HaveTraitHelperFunction)
+HaveGoodTrait,10,10,yes,owner,trait (HaveTraitHelperFunction)
+HaveVirtuosoTrait,10,8,yes,owner,trait (HaveTraitHelperFunction)
+HavePerfectionistTrait,10,10,yes,owner,trait (HaveTraitHelperFunction)
+HaveGreenThumbTrait,10,3,yes,owner,trait (HaveTraitHelperFunction)
+HaveAnimalLoverTraitCheckFunction,10,7,yes,owner,trait (HaveTraitHelperFunction)
+VisitSpringFestivalCheckFunction,9,0,yes,none,no repeating hub below: a stale branch offers at most once more
+BeBestFriendsWithPetCheckFunction,9,0,yes,none,no repeating hub below: a stale branch offers at most once more
+HasSchoolCheckFunction,9,0,no,none,"never auto-satisfies: an event, not a state"
+ArtGalleryExistsInWorldCheckFunction,9,0,no,none,"never auto-satisfies: an event, not a state"
+VisitVenueNTimesCheckFunction,9,0,yes,none,no repeating hub below: a stale branch offers at most once more
+NDaysSinceLastTripCheckFunction,9,0,yes,none,no repeating hub below: a stale branch offers at most once more
+GetPromotedCheckFunction,9,0,no,none,"never auto-satisfies: an event, not a state"
+VisitFallFestivalCheckFunction,9,0,yes,none,no repeating hub below: a stale branch offers at most once more
+HaveNoTraitChipCheckFunction,9,0,yes,none,no repeating hub below: a stale branch offers at most once more
+HasAJetpackCheckFunction,9,0,yes,none,no repeating hub below: a stale branch offers at most once more
+TakeASkillClassCheckFunction,8,0,no,none,"never auto-satisfies: an event, not a state"
+HaveBravePetTrait,8,8,yes,owner,trait (HaveTraitHelperFunction)
+HasBotFanTraitCheckFunction,8,5,no,none,"never auto-satisfies: an event, not a state"
+IsSummerHolidayCheckFunction,8,0,yes,owner,"a state of the Sim, re-tested"
+HaveIndependentPetTrait,8,8,yes,owner,trait (HaveTraitHelperFunction)
+GrowHarvestableCheckFunction,8,0,no,none,"never auto-satisfies: an event, not a state"
+SimIsInBadOrWorseMoodCheckFunction,8,0,yes,none,no repeating hub below: a stale branch offers at most once more
+PetHasUntrainedTrait,8,0,yes,none,no repeating hub below: a stale branch offers at most once more
+IsWinterHolidayCheckFunction,8,1,yes,owner,"a state of the Sim, re-tested"
+HaveHunterPetTrait,8,6,yes,owner,trait (HaveTraitHelperFunction)
+VisitAParkGigCheckFunction,8,0,yes,none,no repeating hub below: a stale branch offers at most once more
+HaveACatCheckFunction,8,0,yes,none,no repeating hub below: a stale branch offers at most once more
+CatchNFishCheckFunction,8,0,yes,none,no repeating hub below: a stale branch offers at most once more
+HaveAgilePetTrait,8,7,yes,owner,trait (HaveTraitHelperFunction)
+SingerOccupationCheck,7,0,no,none,"never auto-satisfies: an event, not a state"
+HavePlayfulPetTrait,7,7,yes,owner,trait (HaveTraitHelperFunction)
+HaveSmellyOrGrungyBuffCheckFunction,7,0,yes,none,no repeating hub below: a stale branch offers at most once more
+HaveFriendlyPetTrait,7,7,yes,owner,trait (HaveTraitHelperFunction)
+SnubOrBeSnubbedCheckFunction,7,0,no,none,"never auto-satisfies: an event, not a state"
+SeeSimGetOnTheHonorRollCheckFunction,7,0,no,none,"never auto-satisfies: an event, not a state"
+HaveGeniusTrait,7,7,yes,owner,trait (HaveTraitHelperFunction)
+IsFallHolidayCheckFunction,7,1,yes,owner,"a state of the Sim, re-tested"
+ImAMummyCheckFunction,7,7,yes,owner,"a state of the Sim, re-tested"
+SimFestVenueExistsInWorldCheckFunction,7,0,no,none,"never auto-satisfies: an event, not a state"
+MealIsNotAmbrosiaCheckFunction,7,0,yes,none,no repeating hub below: a stale branch offers at most once more
+HaveNRichFriendsCheckFunction,7,0,yes,none,no repeating hub below: a stale branch offers at most once more
+SimBecomesAYoungAdultCheckFunction,7,0,yes,none,no repeating hub below: a stale branch offers at most once more
+HaveHatesTheOutdoorsTrait,7,7,yes,owner,trait (HaveTraitHelperFunction)
+HaveDatedNDifferentSimsCheckFunction,7,0,yes,none,no repeating hub below: a stale branch offers at most once more
+InvitedToPartyCheckFunction,7,3,yes,owner,"a state of the Sim, re-tested"
+BeOnDateWithSimCheckFunction,7,0,yes,none,no repeating hub below: a stale branch offers at most once more
+MagicianOccupationCheck,7,0,no,none,"never auto-satisfies: an event, not a state"
+HaveFastPetTrait,6,5,yes,owner,trait (HaveTraitHelperFunction)
+UpgradeNObjectsCheckFunction,6,0,yes,none,no repeating hub below: a stale branch offers at most once more
+HaveFriendlyTraitCheckFunction,6,6,yes,owner,trait (HaveTraitHelperFunction)
+HasImaginaryDollFunction,6,4,yes,owner,"a state of the Sim, re-tested"
+IncreaseVisaLevelForEgyptCheckFunction,6,1,yes,none,never ends (visa levels only rise)
+IncreaseVisaLevelForFranceCheckFunction,6,1,yes,none,never ends (visa levels only rise)
+IncreaseVisaLevelForChinaCheckFunction,6,1,yes,none,never ends (visa levels only rise)
+PrivateEyeBaseCheckFunction,6,0,no,none,"never auto-satisfies: an event, not a state"
+PerformanceArtistOccupationCheck,6,0,no,none,"never auto-satisfies: an event, not a state"
+HasScratchMotiveDistressBuffCheckFunction,6,0,yes,none,no repeating hub below: a stale branch offers at most once more
+SeeSimGetMarriedCheckFunction,6,0,no,none,"never auto-satisfies: an event, not a state"
+PetPickupCheckFunction,6,0,no,none,"never auto-satisfies: an event, not a state"
+ReadNUniqueBooksCheckFunction,6,0,yes,none,no repeating hub below: a stale branch offers at most once more
+ArboretumExistsInWorldCheckFunction,6,0,no,none,"never auto-satisfies: an event, not a state"
+ReturnHomeCheckFunction,6,0,no,none,"never auto-satisfies: an event, not a state"
+BecomeAYoungAdultCheckFunction,6,0,no,none,"never auto-satisfies: an event, not a state"
+HasNonSkillBasedCareer,6,0,no,none,"never auto-satisfies: an event, not a state"
+HaveNaturalBornPerformerTraitCheckFunction,6,0,yes,owner,trait (HaveTraitHelperFunction)
+BeAnEdlerCheckFunction,6,2,yes,owner,"a state of the Sim, re-tested"
+WriteNBestSellersCheckFunction,5,0,yes,none,no repeating hub below: a stale branch offers at most once more
+PromIsScheduledCheckFunction,5,0,yes,none,no repeating hub below: a stale branch offers at most once more
+StylistCheck,5,0,no,none,"never auto-satisfies: an event, not a state"
+IsNotInFutureWorldCheckFunction,5,0,yes,none,no repeating hub below: a stale branch offers at most once more
+CanCreateAlchemyObject,5,0,no,none,"never auto-satisfies: an event, not a state"
+ParkVenueExistsInWorldCheck,5,0,no,none,"never auto-satisfies: an event, not a state"
+EarnNSculptingCheckFunction,5,0,yes,none,no repeating hub below: a stale branch offers at most once more
+DecorateHouseWithNSculpturesCheckFunction,5,0,yes,none,no repeating hub below: a stale branch offers at most once more
+CanBePunishedCheckFunction,5,0,no,none,"never auto-satisfies: an event, not a state"
+HasExerciseMotiveDistressBuffCheckFunction,5,0,yes,none,no repeating hub below: a stale branch offers at most once more
+NotAtWorkCheckFunction,5,0,yes,none,no repeating hub below: a stale branch offers at most once more
+HaveLoserTrait,5,5,yes,owner,trait (HaveTraitHelperFunction)
+ThrowABachelorPartyCheckFunction,5,0,no,none,"never auto-satisfies: an event, not a state"
+HotTubSkinnyDipCheckFunction,5,0,no,none,"never auto-satisfies: an event, not a state"
+HaveDestructivePetTrait,5,5,yes,owner,trait (HaveTraitHelperFunction)
+HaveNTotalChildrenCheckFunction,5,0,yes,none,no repeating hub below: a stale branch offers at most once more
+HaveMoochTrait,5,5,yes,owner,trait (HaveTraitHelperFunction)
+GetMarriedCheckFunction,5,0,no,none,"never auto-satisfies: an event, not a state"
+BeBestFriendsWithSimCheckFunction,5,5,yes,subject,"a state of the Sim and the wish subject, re-tested with that subject when the chain passes it on"
+HaveDisciplinedTraitCheckFunction,5,0,yes,owner,trait (HaveTraitHelperFunction)
+HaveNervousPetTrait,5,5,yes,owner,trait (HaveTraitHelperFunction)
+HaveKleptomaniacTraitCheckFunction,4,3,yes,owner,trait (HaveTraitHelperFunction)
+VisitFrenchArtGalleryCheckFunction,4,0,yes,none,no repeating hub below: a stale branch offers at most once more
+VisitADojoCheckFunction,4,0,yes,none,no repeating hub below: a stale branch offers at most once more
+RomanticCheckFunction,4,0,no,none,"never auto-satisfies: an event, not a state"
+HaveCharismaticTrait,4,3,yes,owner,trait (HaveTraitHelperFunction)
+IsSummerCheckFunction,4,2,yes,owner,"a state of the Sim, re-tested"
+HasThirstMotiveDistressBuffCheckFunction,4,0,yes,none,no repeating hub below: a stale branch offers at most once more
+HaveMeanPetTrait,4,4,yes,owner,trait (HaveTraitHelperFunction)
+LearnANewRecipieCheckFunction,4,0,yes,none,no repeating hub below: a stale branch offers at most once more
+VaultOfAntiquityExistsInWorldCheckFunction,4,0,no,none,"never auto-satisfies: an event, not a state"
+VisitANectaryCheckFunction,4,0,yes,none,no repeating hub below: a stale branch offers at most once more
+HasDestructionMotiveDistressBuffCheckFunction,4,0,yes,none,no repeating hub below: a stale branch offers at most once more
+BeOutsideCheckFunction,4,0,yes,none,no repeating hub below: a stale branch offers at most once more
+HaveAdventurousTraitCheckFunction,4,4,yes,owner,trait (HaveTraitHelperFunction)
+SimFestParkVenueExistsInWorldCheck,4,0,no,none,"never auto-satisfies: an event, not a state"
+SimFestBistroVenueExistsInWorldCheck,4,0,no,none,"never auto-satisfies: an event, not a state"
+SimFestHangoutVenueExistsInWorldCheck,4,0,no,none,"never auto-satisfies: an event, not a state"
+HaveNPlantsCheckFunction,4,0,yes,none,no repeating hub below: a stale branch offers at most once more
+HireAButlerCheckFunction,4,4,no,none,"never auto-satisfies: an event, not a state"
+IsFallCheckFunction,4,1,yes,owner,"a state of the Sim, re-tested"
+VenueForLeavingExistsInWorldCheckFunction,4,0,no,none,"never auto-satisfies: an event, not a state"
+LearnSimIsASnobCheckFunction,4,0,no,none,"never auto-satisfies: an event, not a state"
+VisitAPrivateGigCheckFunction,4,0,yes,none,no repeating hub below: a stale branch offers at most once more
+VisitAHangoutGigCheckFunction,4,0,yes,none,no repeating hub below: a stale branch offers at most once more
+VisitABigShowGigCheckFunction,4,0,yes,none,no repeating hub below: a stale branch offers at most once more
+VisitABistroGigCheckFunction,4,0,yes,none,no repeating hub below: a stale branch offers at most once more
+BeAfraidCheckFunction,4,0,yes,none,no repeating hub below: a stale branch offers at most once more
+WooHooWithSimCheckFunction,4,0,yes,none,no repeating hub below: a stale branch offers at most once more
+HaveEquestrianTraitCheckFunction,4,3,yes,owner,trait (HaveTraitHelperFunction)
+PrivateVenueExistsInWorldCheck,4,0,no,none,"never auto-satisfies: an event, not a state"
+BistroVenueExistsInWorldCheck,4,0,no,none,"never auto-satisfies: an event, not a state"
+BigShowVenueExistsInWorldCheck,4,0,no,none,"never auto-satisfies: an event, not a state"
+DoAMeanSocialCheckFunction,4,0,no,none,"never auto-satisfies: an event, not a state"
+HaveNTotalGrandchildrenCheckFunction,4,4,yes,none,never ends (a total)
+RepairTheFutureCheckFunction,4,0,yes,none,no repeating hub below: a stale branch offers at most once more
+HaveLonerTrait,4,4,yes,owner,trait (HaveTraitHelperFunction)
+IsSpringHolidayCheckFunction,4,0,yes,owner,"a state of the Sim, re-tested"
+InHomeWorldCheckFunction,4,0,yes,none,no repeating hub below: a stale branch offers at most once more
+HireAMaidCheckFunction,4,0,no,none,"never auto-satisfies: an event, not a state"
+BatteryPowerBelowCheckFunction,3,0,yes,none,no repeating hub below: a stale branch offers at most once more
+VisitAHotSpotCheckFunction,3,0,yes,none,no repeating hub below: a stale branch offers at most once more
+BeGoodFriendsWithSimCheckFunction,3,0,yes,none,no repeating hub below: a stale branch offers at most once more
+IsSpringCheckFunction,3,1,yes,owner,"a state of the Sim, re-tested"
+OwnAVenueCheckFunction,3,0,yes,none,no repeating hub below: a stale branch offers at most once more
+LearnHiddenSkillCheckFunction,3,0,yes,none,no repeating hub below: a stale branch offers at most once more
+CreateNNewDrinksCheckFunction,3,0,yes,none,no repeating hub below: a stale branch offers at most once more
+HaveCantStandArtTrait,3,1,yes,owner,trait (HaveTraitHelperFunction)
+WastelandInWorldCheckFunction,3,0,no,none,"never auto-satisfies: an event, not a state"
+SimCreatedZombifiedPotionCheckFunction,3,0,yes,none,no repeating hub below: a stale branch offers at most once more
+BuyANewRecipeCheckFunction,3,0,yes,none,no repeating hub below: a stale branch offers at most once more
+IsAdoptedCheckFunction,3,3,yes,none,never ends
+SimIsEnrolledInTechnologyCheckFunctionCreditCheck,3,0,yes,none,no repeating hub below: a stale branch offers at most once more
+SimIsEnrolledInBusinessCheckFunctionCreditCheck,3,0,yes,none,no repeating hub below: a stale branch offers at most once more
+SimIsEnrolledInScienceCheckFunctionCreditCheck,3,0,yes,none,no repeating hub below: a stale branch offers at most once more
+SimIsEnrolledInFineArtsCheckFunctionCreditCheck,3,0,yes,none,no repeating hub below: a stale branch offers at most once more
+SimIsEnrolledInCommunicationsCheckFunctionCreditCheck,3,0,yes,none,no repeating hub below: a stale branch offers at most once more
+SimIsEnrolledInPhysEdCheckFunctionCreditCheck,3,0,yes,none,no repeating hub below: a stale branch offers at most once more
+HaveDogPersonTraitCheckFunction,3,2,yes,owner,trait (HaveTraitHelperFunction)
+IsSickCheckFunction,3,0,yes,none,no repeating hub below: a stale branch offers at most once more
+HaveLikesSwimmingPetTrait,3,3,yes,owner,trait (HaveTraitHelperFunction)
+HostSimAtVenueCheckFunction,3,0,no,none,"never auto-satisfies: an event, not a state"
+BeFriendsWithCelebrityCheckFunction,3,0,yes,none,no repeating hub below: a stale branch offers at most once more
+HaveCatPersonTraitCheckFunction,3,2,yes,owner,trait (HaveTraitHelperFunction)
+HaveNeatPetTrait,3,3,yes,owner,trait (HaveTraitHelperFunction)
+HaveNoHorseCheckFunction,3,0,yes,none,no repeating hub below: a stale branch offers at most once more
+HaveAnglerTrait,3,1,yes,owner,trait (HaveTraitHelperFunction)
+CatchNNewTypesOfFishCheckFunction,3,0,no,none,"never auto-satisfies: an event, not a state"
+HaveHyperPetTrait,3,3,yes,owner,trait (HaveTraitHelperFunction)
+HasUnstableTraitCheckFunction,3,0,no,none,"never auto-satisfies: an event, not a state"
+PlayCatchCheckFunction,3,0,no,none,"never auto-satisfies: an event, not a state"
+HaveProperTrait,3,3,yes,owner,trait (HaveTraitHelperFunction)
+HaveEnironmentallyConsciousTrait,3,2,yes,owner,trait (HaveTraitHelperFunction)
+DoHomeworkCheckFunction,3,0,no,none,"never auto-satisfies: an event, not a state"
+VisitChineseGardenCheckFunction,3,0,yes,none,no repeating hub below: a stale branch offers at most once more
+IsSimSubjectOutOfWorldCheckFunction,3,0,yes,none,no repeating hub below: a stale branch offers at most once more
+HaveNurturingTrait,3,0,yes,owner,trait (HaveTraitHelperFunction)
+HaveSavvySculptorTrait,2,0,yes,owner,trait (HaveTraitHelperFunction)
+MaintenanceBelowCheckFunction,2,0,yes,none,no repeating hub below: a stale branch offers at most once more
+ParkExistsInWorldCheckFunction,2,0,no,none,"never auto-satisfies: an event, not a state"
+HavePartyAnimalTraitCheckFunction,2,2,yes,owner,trait (HaveTraitHelperFunction)
+IsCasBornCheckFunction,2,0,yes,none,no repeating hub below: a stale branch offers at most once more
+HaveSimTemperatureBelowNValueCheckFunction,2,0,yes,none,no repeating hub below: a stale branch offers at most once more
+HaveSimTemperatureAboveNValueCheckFunction,2,0,yes,none,no repeating hub below: a stale branch offers at most once more
+VisitAServoBotCompetitionArenaCheckFunction,2,0,yes,none,no repeating hub below: a stale branch offers at most once more
+HaveFirstChildCheckFunction,2,0,no,none,"never auto-satisfies: an event, not a state"
+IsOwnerAVampireCheckFunction,2,0,no,none,"never auto-satisfies: an event, not a state"
+HaveBornSalesmanTrait,2,2,yes,owner,trait (HaveTraitHelperFunction)
+LibraryExistsInWorldCheckFunction,2,0,no,none,"never auto-satisfies: an event, not a state"
+HaveEccentricTrait,2,0,yes,owner,trait (HaveTraitHelperFunction)
+HaveBackAcheCheckFunction,2,0,yes,none,no repeating hub below: a stale branch offers at most once more
+HaveXFactorTrait,2,1,yes,owner,trait (HaveTraitHelperFunction)
+DiscoveredStarCountCheckFunction,2,0,yes,none,no repeating hub below: a stale branch offers at most once more
+HaveNJumpsCheckFunction,2,0,yes,none,no repeating hub below: a stale branch offers at most once more
+HaveADogCheckFunction,2,0,yes,none,no repeating hub below: a stale branch offers at most once more
+HaveRelationshipWithBossMetricCheckFunction,2,0,yes,none,no repeating hub below: a stale branch offers at most once more
+HaveRelationshipWithCoworkersMetricCheckFunction,2,0,yes,none,no repeating hub below: a stale branch offers at most once more
+ParentsLeaveTownCheckFunction,2,0,yes,none,no repeating hub below: a stale branch offers at most once more
+HasEmptyLizardTerrariumCheckFunction,2,0,no,none,"never auto-satisfies: an event, not a state"
+HasEmptySnakeTerrariumCheckFunction,2,0,no,none,"never auto-satisfies: an event, not a state"
+HasEmptyRodentTerrariumCheckFunction,2,0,no,none,"never auto-satisfies: an event, not a state"
+HasEmptyBirdTerrariumCheckFunction,2,0,no,none,"never auto-satisfies: an event, not a state"
+HasEmptyTurtleTerrariumCheckFunction,2,0,no,none,"never auto-satisfies: an event, not a state"
+TakeOutTrashCheckFunction,2,0,no,none,"never auto-satisfies: an event, not a state"
+PartyAvailableCheckFunction,2,0,no,none,"never auto-satisfies: an event, not a state"
+DoesHaveUntrainedHorseTrait,2,0,no,none,"never auto-satisfies: an event, not a state"
+VisitAPyramidCheckFunction,2,0,yes,none,no repeating hub below: a stale branch offers at most once more
+HaveShyTrait,2,2,yes,owner,trait (HaveTraitHelperFunction)
+PickUpSimCheckFunction,2,0,no,none,"never auto-satisfies: an event, not a state"
+EnterTombRoomWithDisarmableTrapCheckFunction,2,0,yes,none,no repeating hub below: a stale branch offers at most once more
+EnterTombRoomWithHiddenDoorCheckFunction,2,0,yes,none,no repeating hub below: a stale branch offers at most once more
+CelebrityIsInRomanticStcCheckFunction,2,0,yes,none,no repeating hub below: a stale branch offers at most once more
+IsAStrangerCelebrityCheckFunction,2,0,no,none,"never auto-satisfies: an event, not a state"
+BookstoreExistsInWorldCCheckFunction,2,0,no,none,"never auto-satisfies: an event, not a state"
+HasAndCanSingToImaginaryDollFunction,2,0,no,none,"never auto-satisfies: an event, not a state"
+DiscoverPotionCheck,2,0,yes,none,no repeating hub below: a stale branch offers at most once more
+HavePerceptiveTrait,2,0,yes,owner,trait (HaveTraitHelperFunction)
+CanGetFleasCheckFunction,2,0,no,none,"never auto-satisfies: an event, not a state"
+GraveyardExistsInWorldCheckFunction,2,0,no,none,"never auto-satisfies: an event, not a state"
+SimIsAFirefighterCheckFunction,2,0,no,none,"never auto-satisfies: an event, not a state"
+HaveGentlePetTrait,2,2,yes,owner,trait (HaveTraitHelperFunction)
+IsACelebrityCheckFunction,1,0,no,none,"never auto-satisfies: an event, not a state"
+TeachSimToTalkCheckFunction,1,0,yes,none,no repeating hub below: a stale branch offers at most once more
+TeachSimToWalkCheckFunction,1,0,yes,none,no repeating hub below: a stale branch offers at most once more
+TeachSimToPottyCheckFunction,1,0,yes,none,no repeating hub below: a stale branch offers at most once more
+HaveHandyTraitCheckFunction,1,0,yes,owner,trait (HaveTraitHelperFunction)
+GetAnAInSchoolCheckFunction,1,0,no,none,"never auto-satisfies: an event, not a state"
+ScareSimCheckFunction,1,0,no,none,"never auto-satisfies: an event, not a state"
+HaveFirstKissEverCheckFunction,1,0,yes,none,no repeating hub below: a stale branch offers at most once more
+VisitTheHomeOfSimCheckFunction,1,0,no,none,"never auto-satisfies: an event, not a state"
+GrowIngredientsForMealCheckFunction,1,0,yes,none,no repeating hub below: a stale branch offers at most once more
+SimHasBackAcheCheckFunction,1,0,yes,none,no repeating hub below: a stale branch offers at most once more
+AskForACampaignDonationCheckFunction,1,0,yes,none,no repeating hub below: a stale branch offers at most once more
+SufferingAllergiesCheckFunction,1,0,yes,none,no repeating hub below: a stale branch offers at most once more
+SimAlreadyLivesInPenthouseCheckFunction,1,0,yes,none,no repeating hub below: a stale branch offers at most once more
+SimAlreadyLivesInApartmentCheckFunction,1,0,yes,none,no repeating hub below: a stale branch offers at most once more
+FindOutSimIsEvilCheckFunction,1,0,no,none,"never auto-satisfies: an event, not a state"
+SimIsBeingCheatedOnCheckFunction,1,0,no,none,"never auto-satisfies: an event, not a state"
+PublicPoolExistsInWorldCheckFunction,1,0,no,none,"never auto-satisfies: an event, not a state"
+VisitTheSphinxCheckFunction,1,0,yes,none,no repeating hub below: a stale branch offers at most once more
+FindOutIfSimIsRichOrNotCheckFunction,1,0,no,none,"never auto-satisfies: an event, not a state"
+EnterTombroomWithDiveWellCheckFunction,1,0,yes,none,no repeating hub below: a stale branch offers at most once more
+CheckSimHasArtAppraiserCareer,1,0,yes,none,no repeating hub below: a stale branch offers at most once more
+CuddleCheckFunction,1,0,yes,none,no repeating hub below: a stale branch offers at most once more
+MakeOutCheckFunction,1,0,yes,none,no repeating hub below: a stale branch offers at most once more
+NotInvitedToPartyCheckFunction,1,0,yes,none,no repeating hub below: a stale branch offers at most once more
+SimPartyAvailableCheckFunction,1,0,no,none,"never auto-satisfies: an event, not a state"
+SimLivesInApartmentCheckFunction,1,0,yes,none,no repeating hub below: a stale branch offers at most once more
+AskToJoinBandCheckFunction,1,0,yes,none,no repeating hub below: a stale branch offers at most once more
+BuySomeFishCheckFunction,1,0,yes,none,no repeating hub below: a stale branch offers at most once more
+DecorateHouseWithNPaintingsCheckFunction,1,0,yes,none,no repeating hub below: a stale branch offers at most once more
+StealCandyFromABabyCheckFunction,1,0,no,none,"never auto-satisfies: an event, not a state"
+HaveLoyalPetTrait,1,1,yes,owner,trait (HaveTraitHelperFunction)
+HaveSailorTrait,1,1,yes,owner,trait (HaveTraitHelperFunction)
+EnrollInBoardingSchoolGeneralCheckFunction,1,0,yes,none,no repeating hub below: a stale branch offers at most once more
+IsBornPetCheckFunction,1,1,yes,none,never ends
+CanSubjectPetGetFleasCheckFunction,1,0,no,none,"never auto-satisfies: an event, not a state"
+BecomeAnAdultCheckFunction,1,0,no,none,"never auto-satisfies: an event, not a state"
+HasATransmogrifierApp,1,0,yes,none,no repeating hub below: a stale branch offers at most once more
+GoHomeCheckFunction,1,0,no,none,"never auto-satisfies: an event, not a state"
+BecomeAVampireCheckFunction,1,0,yes,none,no repeating hub below: a stale branch offers at most once more
+BeOldFriendsWithSimCheckFunction,1,0,yes,none,no repeating hub below: a stale branch offers at most once more
+CheckCaughtFish,1,0,yes,none,no repeating hub below: a stale branch offers at most once more

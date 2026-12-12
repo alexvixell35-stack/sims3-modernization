@@ -1,0 +1,51 @@
+{
+  "note": "wish-census-1207: ts3agent with the orphan census (feat/wish-engine-census-1207) on Baseline-BP-Spring, about 45 min of play, log only; then bp-wishweight-1 (wishweightscalehh live path, docs/924 §5.1).",
+  "stopQueueOnFail": false,
+  "agentPackage": "game-copy/wish-census-1207/ts3agent.package",
+  "jobs": [
+    {
+      "id": "bp-wishcensus-1",
+      "note": "wish-census: four censuses over natural play and a household switch round trip",
+      "asi": "game-copy/rewind-clouded-1207/ts3native.asi",
+      "iniBase": "game-copy/rewind-clouded-1207/ts3native.ini",
+      "fixesPackage": "game-copy/wish-census-1207/ts3fixes.package",
+      "pinReason": "ts3fixes built from feat/wish-engine-census-1207 (origin/main 781a6960 + WishEngine.cs, every switch off: only counters differ from main), sha 1dbdc61f92cd, so the census run also fills the docs/924 Q2/Q3 counters (5548-5557); native ini/asi as the 12-07 rewind queues",
+      "releaseDefaults": true,
+      "noiseCheck": false,
+      "save": "Baseline-BP-Spring",
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "timeoutMin": 70,
+      "ini": {
+        "Startup.DxDiagCache": 1
+      },
+      "run": {
+        "repro": "wish-census"
+      }
+    },
+    {
+      "id": "bp-wishweight-1",
+      "note": "wishweight-check: wishweightscalehh and wishretirehh live paths and counters (docs/924 Q2), 10 min off then 10 min on",
+      "asi": "game-copy/rewind-clouded-1207/ts3native.asi",
+      "iniBase": "game-copy/rewind-clouded-1207/ts3native.ini",
+      "fixesPackage": "game-copy/wish-census-1207/ts3fixes.package",
+      "pinReason": "ts3fixes built from feat/wish-engine-census-1207 (origin/main 781a6960 + WishEngine.cs), sha 1dbdc61f92cd (wishweightscalehh + wishretirehh + panel census); native ini/asi as the 12-07 rewind queues",
+      "releaseDefaults": true,
+      "noiseCheck": false,
+      "save": "Baseline-BP-Spring",
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "timeoutMin": 40,
+      "ini": {
+        "Startup.DxDiagCache": 1
+      },
+      "run": {
+        "repro": "wishweight-check"
+      }
+    }
+  ]
+}

@@ -135,6 +135,9 @@ namespace Ts3Fixes
             ApplyListenerFixes();
             ApplyEventCost();  // docs/545 ยง5 diagnostics, switch eventcost off
             ApplyWishListenerFixes();
+            ApplyWishDispatch();      // docs/924 5.13 (WishDispatch.cs), M1 shadow, switch wishdispatchshadow off
+            ApplyWishDispatchLive();  // docs/924 5.16 (WishDispatchLive.cs), M1 live, switch wishdispatchhh off
+            ApplyWishWeightScale();   // docs/924 ยง5.1 (WishEngine.cs)
             ApplyBuyCellRecycle();
             ApplyMoodPending();
             ApplyJoyrideCostume();  // docs/546 ยง4, on
@@ -1966,7 +1969,7 @@ namespace Ts3Fixes
         // [5120-5123] castfill (CastFill.cs, docs/875; reserved 2026-11-29 after lanewaitspot 5110-5119): fills run by the hook / tiles added / yields / debug-only name builds skipped
         // [5110-5116] lanewaitspot (LaneWaitSpot.cs, docs/686 ยง49; 5117-5119 spare): lane waits whose waiting-spot walk had a failed plan / waited where they
         // stood (on) / would (off) / exempt (household without lanewaitspothh) / of the waits in place: got the lane / gave up / errors.
-        const int kCounterSlots = 8720;  // 8500-8509, 8710-8719 vhomefadewalk / servicefadewalk (#1026); 8130-8135 imageshaasync (#1006); covers the maintainer block 6000-6999 (docs/registry.md, 2026-12-05) and 8110-8116 frontdoornull (#1005), was 5320; 5740-5743 balloondepth (BalloonDepth.cs, #897); 5400-5405 owidlehome (OwIdleHome.cs, #860); 5230-5235 cloudedrecloud (docs/370 21); 5220-5227 rhimportcache (#819, docs/692); 5310-5319 dnpsubjzero (#832, docs/695); 5124-5127, 5140-5141 owresethidden (#806, below 5260), 5128-5139 rhexitshare (#805); 5260: followveh 5250-5259 (post/followveh-1202); 4960 from #752 (nextplan 4940-4959); 5110: doorseat 4980-4999, sinkfree 5000-5019 and 5080-5089, seatclash 5020-5039, fridgeshare 5040-5059, mopclaim 5060-5079, familybath 5090-5099, cleandefer 5100-5109 (other branches)
+        const int kCounterSlots = 9283;  // 9282 wish twins made by EA's wake (DreamCleanup.cs, docs/924 M7, log only); 9260-9281 wishupdatetaskhh (docs/924 5.17, M5); 9240-9259 wishdispatchhh (docs/924 5.16, M1 live); 9208-9227 wishdispatchshadow (docs/924 M1 shadow, contributor block 9200-9999); 8500-8509, 8710-8719 vhomefadewalk / servicefadewalk (#1026); 8130-8135 imageshaasync (#1006); covers the maintainer block 6000-6999 (docs/registry.md, 2026-12-05) and 8110-8116 frontdoornull (#1005), was 5320; 5740-5743 balloondepth (BalloonDepth.cs, #897); 5400-5405 owidlehome (OwIdleHome.cs, #860); 5230-5235 cloudedrecloud (docs/370 21); 5220-5227 rhimportcache (#819, docs/692); 5310-5319 dnpsubjzero (#832, docs/695); 5124-5127, 5140-5141 owresethidden (#806, below 5260), 5128-5139 rhexitshare (#805); 5260: followveh 5250-5259 (post/followveh-1202); 4960 from #752 (nextplan 4940-4959); 5110: doorseat 4980-4999, sinkfree 5000-5019 and 5080-5089, seatclash 5020-5039, fridgeshare 5040-5059, mopclaim 5060-5079, familybath 5090-5099, cleandefer 5100-5109 (other branches)
         // [8500-8509] vhomefadewalk (VhomeFadeWalk.cs, docs/783; slots given 2026-12-09, branch post/npcspawnprobe-1209): walked off (on) / would (off) /
         //   unseen, EA's fade / no road spot or walk failed / errors / vhomenodest plans / lines / probe lines naming the placed NPC / resident spot outcome lines / spare.
         // [8710-8719] vhomefadewalk outer fade + servicefadewalk (VhomeFadeWalk.cs, docs/783 ยง3; slots picked 2026-12-09 above every origin post/* branch):
@@ -2884,6 +2887,19 @@ namespace Ts3Fixes
                 case "mooddriftnoalloc": return Instantiator.kMoodDriftNoAlloc;  // docs/622 ยง8 (Hitch622.cs), exact speedup, off
                 case "timeralarmleak": return Instantiator.kTimerAlarmLeak;  // docs/623 ยง1 (Wishes86.cs), EA bug fix, off
                 case "wishfeedbackkeep": return Instantiator.kWishFeedbackKeep;  // docs/623 ยง2 (Wishes86.cs), EA bug fix, off
+                case "wishweightscalehh": return Instantiator.kWishWeightScaleHh;  // docs/924 ยง5.1 (WishEngine.cs), EA bug fix, household, off
+                case "wishtraitgatehh": return Instantiator.kWishTraitGateHh;  // docs/924 ง5.4 (WishEngine.cs), EA bug fix, household, off
+                case "wishdispatchshadow": return Instantiator.kWishDispatchShadow;  // docs/924 5.13 (WishDispatch.cs), M1 shadow: compare and count only, off
+                case "wishupdatetaskhh": return Instantiator.kWishUpdateTaskHh;  // docs/924 5.17 (WishUpdateTask.cs), M5: wish updates run in their own task, household rule (timing), off
+                case "wishdispatchhh": return Instantiator.kWishDispatchHh;  // docs/924 5.16 (WishDispatchLive.cs), M1 live: wish nodes called from a manager index, household rule, off
+                case "wishskillfloorhh": return Instantiator.kWishSkillFloorHh;  // docs/924 ง5.12 (WishEngine.cs), EA bug fix, household, off
+                case "wishrepeatcounthh": return Instantiator.kWishRepeatCountHh;  // docs/924 ง5.11 (WishEngine.cs WeResetHook), household, off
+                case "wishlifetimehh": return Instantiator.kWishLifetimeHh;  // docs/924 ง5.10 (WishEngine.cs WeAdvHook), household, off
+                case "wishunseencopyhh": return Instantiator.kWishUnseenCopyHh;  // docs/924 ง5.6 (WishEngine.cs WeActiveHook), household, off
+                case "wishtraitexcludehh": return Instantiator.kWishTraitExcludeHh;  // docs/924 ง5.7 (WishEngine.cs, the CalculateWeight hook), household, off
+                case "wishstalebranchhh": return Instantiator.kWishStaleBranchHh;  // docs/924 ง5.8-5.9 (WishEngine.cs, the IsNodeAlreadyActive hook), household, off
+                case "wishpanelfillhh": return Instantiator.kWishPanelFillHh;  // docs/924 ง5.5 (WishEngine.cs, shares the WlMgr Update hook), household, off
+                case "wishretirehh": return Instantiator.kWishRetireHh;  // docs/924 M2 (WishEngine.cs, shares the WlMgr Update hook), household, off
                 case "wishsubjectgone": return Instantiator.kWishSubjectGone;  // docs/623 ยง3 (Wishes86.cs), EA bug fix, off
                 case "wishupdatelost": return Instantiator.kWishUpdateLost;  // docs/623 ยง4 (Wishes86.cs), EA bug fix, off
                 case "socialworkerpromise": return Instantiator.kSocialWorkerPromise;  // docs/623 ยง5 (Wishes86.cs), EA bug fix, off

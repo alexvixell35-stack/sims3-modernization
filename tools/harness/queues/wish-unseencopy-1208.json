@@ -1,0 +1,29 @@
+{
+  "note": "wish-unseencopy-1208: wishunseencopy-check with build wish-engine-1208o (sha 328d8e7b5044): 10 min ultra with wishunseencopyhh off, then on. Reads 5561 (visible follow-ups EA throws away for an unseen copy), the draw history (blocks where the follow-up would have entered a draw; copy never offered / muted), unseen completions by source, offers (docs/924 §5.6).",
+  "stopQueueOnFail": false,
+  "agentPackage": "game-copy/wish-census-1207/ts3agent.package",
+  "jobs": [
+    {
+      "id": "bp-unseencopy-1",
+      "note": "[est 25 min] fresh load, off then on",
+      "asi": "game-copy/rewind-clouded-1207/ts3native.asi",
+      "iniBase": "game-copy/rewind-clouded-1207/ts3native.ini",
+      "fixesPackage": "game-copy/wish-engine-1208o/ts3fixes.package",
+      "pinReason": "ts3fixes feat/wish-engine-census-1207 wish-engine-1208o (sha 328d8e7b5044), every switch off by default",
+      "releaseDefaults": true,
+      "noiseCheck": false,
+      "save": "Baseline-BP-Spring",
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 30,
+      "timeoutMin": 35,
+      "ini": {
+        "Startup.DxDiagCache": 1
+      },
+      "run": {
+        "repro": "wishunseencopy-check"
+      }
+    }
+  ]
+}

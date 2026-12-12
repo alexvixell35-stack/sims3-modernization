@@ -1,0 +1,51 @@
+{
+  "note": "wish-season-trait-1208: build wish-engine-1208q (sha d35acb8d052f). wishseason-check: 10 min ultra in spring with wishseasonhh off, then on (5563, top offers: snow wishes). wishtraitexclude-check: the exclusion table, then wishtraitexcludehh off/on (5562; docs/924 §5.7-5.8).",
+  "stopQueueOnFail": false,
+  "agentPackage": "game-copy/wish-census-1207/ts3agent.package",
+  "jobs": [
+    {
+      "id": "bp-season-1",
+      "note": "[est 25 min] fresh load, off then on",
+      "asi": "game-copy/rewind-clouded-1207/ts3native.asi",
+      "iniBase": "game-copy/rewind-clouded-1207/ts3native.ini",
+      "fixesPackage": "game-copy/wish-engine-1208q/ts3fixes.package",
+      "pinReason": "ts3fixes feat/wish-engine-census-1207 wish-engine-1208q (sha d35acb8d052f), every switch off by default",
+      "releaseDefaults": true,
+      "noiseCheck": false,
+      "save": "Baseline-BP-Spring",
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 30,
+      "timeoutMin": 35,
+      "ini": {
+        "Startup.DxDiagCache": 1
+      },
+      "run": {
+        "repro": "wishseason-check"
+      }
+    },
+    {
+      "id": "bp-traitexclude-1",
+      "note": "[est 25 min] fresh load, off then on",
+      "asi": "game-copy/rewind-clouded-1207/ts3native.asi",
+      "iniBase": "game-copy/rewind-clouded-1207/ts3native.ini",
+      "fixesPackage": "game-copy/wish-engine-1208q/ts3fixes.package",
+      "pinReason": "ts3fixes feat/wish-engine-census-1207 wish-engine-1208q (sha d35acb8d052f), every switch off by default",
+      "releaseDefaults": true,
+      "noiseCheck": false,
+      "save": "Baseline-BP-Spring",
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 30,
+      "timeoutMin": 35,
+      "ini": {
+        "Startup.DxDiagCache": 1
+      },
+      "run": {
+        "repro": "wishtraitexclude-check"
+      }
+    }
+  ]
+}

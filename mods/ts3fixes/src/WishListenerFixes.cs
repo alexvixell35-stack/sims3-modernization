@@ -103,6 +103,7 @@ namespace Ts3Fixes
                 try
                 {
                     List<object> woke = DcBeforeUpdate(this);  // dreamcleanup (DreamCleanup.cs): shared hook, one patch per method
+                    object weLeft = WeBeforeUpdate((object)this as DreamsAndPromisesManager);  // wishretirehh (WishEngine.cs): same
                     if (!ShortcutOn("dnpupdateguard")) UpdateOrig();
                     else
                     {
@@ -114,6 +115,7 @@ namespace Ts3Fixes
                         }
                     }
                     DcAfterUpdate(this, woke);
+                    WeAfterUpdate((object)this as DreamsAndPromisesManager, weLeft);
                     ok = true;
                 }
                 finally { W86UpdateEnd(this, w86Prev, w86PrevLost, ok); }
