@@ -179,6 +179,7 @@ export const EXEMPT: Record<string, string> = {
   partnerpull: 'built 2026-11-24, default off: forced repro pending (docs/686 §21)',
   partnerpullhh: 'contributor: default off, household variant of partnerpull (same code path, the household gate lifted; docs/686 §21): forced repro pending',
   partnerpulllog: 'log only (partnerpull lines, docs/686 §21): forced repro pending',
+  houseboatnodest: 'log only (docs/846): dumps the lot, houseboat and route state of a Sim whose plans from one spot all end with no destination; read by counters 9654-9661 and the houseboatnodest: lines in the held soak hbnodest1212-ip built --on kHouseboatNoDest; offline self-check tools/selftest/houseboatnodest',
   npcstallfinished: 'docs/719 §11: sub-switch of npcstallend; needs a natural NPC stall whose loop EA already ended (Finished flag) and whose exit steps run past the limit (band Jam stop / watcher wait), which no agent step forces; rule NpcStallEndCore.FinishedVerdict in tools/selftest/npcstallend; judged by the combo-1211k soaks (counters 9620-9623 against 9621 off)',
   npcstallendlog: 'log only (docs/719 §9): npcstallend cancel step log, no gameplay change; NpcLoopExitCore rules in tools/selftest/npcloopexit; soak pair nle1211off/on reads it; late follow + phase (docs/719 §10), soak stc1211',
   posturecastguardhh: 'household scope of posturecastguard (docs/719), same hook and rule (NpcLoopExitCore.Scope, tools/selftest/npcloopexit); posturecastguard-force covers the NPC scope',
