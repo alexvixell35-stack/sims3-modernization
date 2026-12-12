@@ -223,21 +223,31 @@ steps after the pile is made, without making a new pile:
 
 ## 8. firejobgoal / firejobgoalhh: the firefighter's goal behind a locked door
 
-[verified, decompiled] How the route is built:
-- `GoToOccupationJobLocation.Run` (GoToOccupationJobLocation.cs:167-185) pushes the job's go-to-work interaction. For a
-  residential job this is `VisitLot` (Job.cs:680-683).
-- When neither the mailbox route nor the front-door route works, `VisitLot` plans `Lot.PlanToLotEx` (VisitLot.cs:200, 340).
-- `PlanToLotEx` (Lot.cs:7108-7134) tries the lot's entry points first (room 0). If there are none, or that plan fails, it
-  falls back to `Route.PlanToLotCore` (Route.cs:989-1000), a `LotDestination` that can be any point of the lot.
-- On a lot whose rooms the fire job locked, that point can sit behind a Nobody-locked door. The plan then fails with
-  `FailedBecauseDestinationPortalLocked`, and each replan picks another such point.
+[verified, decompiled] Two EA paths plan a route to a lot that can end behind a locked door:
+- **The firefighter's own trip.** `GoToOccupationJobLocation.Run` pushes the job's go-to-work interaction. For a fire job
+  this is `RespondToEmegency` (`FireFightingJob.GetInteractionDefinitionAndTargetToGoToWork`), then it runs `SetupTasks`,
+  which locks the rooms. `RespondToEmegency.Run` then plans `Lot.PlanToLot` with `EnablePlanningAsCar`.
+  - `PlanToLot` (Lot.cs:7136-7154) goes straight to `Route.PlanToLotCore` (Route.cs:989-1000). That is a `LotDestination`
+    that can be any point of the lot, with no entry-point step.
+  - If the trip fails, it is pushed again.
+- **Other visits.** `VisitLot` plans `Lot.PlanToLotEx` (VisitLot.cs:200, 340). That tries the lot's entry points (room 0)
+  first, else `PlanToLotCore`.
+- On a lot whose rooms the fire job locked, the `LotDestination` point can sit behind a Nobody-locked door. The plan then fails
+  with `FailedBecauseDestinationPortalLocked`.
+- An earlier version of this section said the firefighter went through `VisitLot` / `PlanToLotEx`. That was wrong: its trip
+  uses `PlanToLot`, which the first hook never saw.
 
-Player's log: the player's firefighter made 81 plans in about 185 ticks, all to goals inside the house (room 16 behind locked portal 14>16). A
-later plan got through, 945 m long. [inferred] The entry-point plan failed or the lot had none, because no entry-point goal
-appears in the log.
+Player's log: the player's firefighter route (GoToOccupationJobLocation target Lot) made 81 `Plan` calls in about 185 ticks,
+all failing with goals inside the house (room 16 behind locked portal 14>16). A later plan got through, 945 m long.
+- The failures are `Plan` calls, not in-place `Route.Replan` calls. `SimRoutingComponent.DoRoute` replans a moving route with
+  `r.Replan()`, reusing its `LotDestination`, but that is every route's path, so it is not hooked.
+- [inferred] Why the NPC probes (3 stagings: entry points hidden, and up to 17 doors locked including the front door) always
+  planned fine: the native `LotDestination` picks a reachable goal at plan time. The player's case needs a condition
+  the probe does not have.
 
-Fix (`firejobgoal`, and `firejobgoalhh` for household and selected Sims; the player's firefighter is one): when
-`PlanToLotEx` returns `FailedBecauseDestinationPortalLocked`, the same route is replanned in this order:
+Fix (`firejobgoal`, and `firejobgoalhh` for household and selected Sims; the player's firefighter is one): when `Lot.PlanToLot`
+(the firefighter's trip) or `Lot.PlanToLotEx` returns `FailedBecauseDestinationPortalLocked`, the same route is replanned in
+this order:
 1. to the outside of the lot's front door: EA's `RouteToDoor` destination for `wantToBeOutside`, valid rooms the outdoor
    side and room 0;
 2. else to the lot's entrance point in room 0;
@@ -262,7 +272,8 @@ Checks: `node tools/selftest/fireleads/run.ts` (79 rule rows, wiring by source t
      moved onto the lot before setup, so index 1 is likely a bystander.
      - The line reports whether the call failed, index 1's role, and whether EA would throw.
      - It also reports whether Panic is set and the fallback placements. A run where EA would not throw is NOT-REPRODUCED.
-  2. Goal. It uses a residential lot whose point inside (`World.LotGetPtInside`, the hint `PlanToLotCore` passes) is in a
+  2. Goal. 20 `PlanToLotEx` plans, then 20 `PlanToLot` plans with `EnablePlanningAsCar` (the firefighter trip's own plan), by
+     the NPC farthest from the lot. It uses a residential lot whose point inside (`World.LotGetPtInside`, the hint `PlanToLotCore` passes) is in a
      room that has doors and no open portal to the outside.
      - That room is locked the way the fire job locks a trap room: every unlocked door is set Nobody, following open
        portals, with `IAmNotAFrontDoor` skipped.

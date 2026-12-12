@@ -58,6 +58,15 @@ if (/Teleport|SetPosition|SetLockType|tLock\.Anybody/.test(goal)) fail('goal: no
 const hook = glue.slice(glue.indexOf('public RoutePlanResult PlanHook('), glue.indexOf('public RoutePlanResult PlanOrig('));
 if (!hook.includes('if (r.mType != RoutePlanResultType.FailedBecauseDestinationPortalLocked) return r;')) fail('goal: only a locked-destination result');
 if (!hook.includes('return again ? PlanOrig(route) : r;')) fail('goal: failed replans restore EA');
+{
+  const gi = apply.indexOf('if (Instantiator.kFireJobGoal || Instantiator.kFireJobGoalHh)');
+  const pi = apply.indexOf('Patch(typeof(Lot), "PlanToLot", new Type[] { typeof(Route) }, typeof(FjgLotHook), "PlanLotHook", "PlanLotOrig")');
+  if (gi < 0 || pi < gi) fail('goal: the firefighter trip hook (Lot.PlanToLot) must install only under the goal tuning gate');
+}
+const lotHook = glue.slice(glue.indexOf('public RoutePlanResult PlanLotHook('), glue.indexOf('public RoutePlanResult PlanLotOrig('));
+if (!lotHook.includes('if (r.mType != RoutePlanResultType.FailedBecauseDestinationPortalLocked) return r;')) fail('goal (PlanToLot): only a locked-destination result');
+if (!lotHook.includes('FjgAfter((Lot)(object)this, route, out n, out again)')) fail('goal (PlanToLot): the same rule');
+if (!lotHook.includes('return again ? PlanLotOrig(route) : r;')) fail('goal (PlanToLot): failed replans restore EA');
 if ((glue.match(/catch \(ResetException\) \{ throw; \}/g) ?? []).length < 6) fail('a reset must pass through');
 console.log('wiring checks OK');
 
