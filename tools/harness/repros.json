@@ -234550,6 +234550,20 @@
         "args": {
           "path": "Ts3Fixes.Fixes.BadSpotStepCheck",
           "args": [
+            "unmop:Ana Badspot"
+          ]
+        },
+        "max": 1500,
+        "waitS": 2,
+        "mustMatch": "unmop: puddle removed",
+        "setup": true,
+        "note": "off radial: stage cleared (Ana's mop cancelled, the puddle removed, Ana set 3.5 m away across the door): the next case's Sim has nobody beside him"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BadSpotStepCheck",
+          "args": [
             "result"
           ]
         },
@@ -234993,6 +235007,20 @@
         "setup": true,
         "hollow": "EA's ring end missed the lane end (did: ring end fine): the radial case not staged",
         "note": "on radial: EA's ring end on the lane end Ana stands on, moved to a free ring spot"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BadSpotStepCheck",
+          "args": [
+            "unmop:Ana Badspot"
+          ]
+        },
+        "max": 1500,
+        "waitS": 2,
+        "mustMatch": "unmop: puddle removed",
+        "setup": true,
+        "note": "on radial: stage cleared (Ana's mop cancelled, the puddle removed, Ana set 3.5 m away across the door): the next case's Sim has nobody beside him"
       },
       {
         "cmd": "reflect_call",

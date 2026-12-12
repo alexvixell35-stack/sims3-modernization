@@ -166,7 +166,7 @@ namespace Ts3Fixes
             Route r;
             Vector3 spot;
             int plans;
-            try { r = DssPlan(me, lot, p, a, b, false, out spot, out plans); }
+            try { r = DssPlan(me, lot, p, a, b, false, false, out spot, out plans); }
             catch (ResetException) { throw; }
             catch (Exception) { c[kDssErrors]++; return; }
             if (r == null) { c[kDssNoSpot]++; DssLine("kept, no free spot or short walk (" + plans + " plans): " + who); return; }
@@ -183,7 +183,9 @@ namespace Ts3Fixes
 
         // A plan to the first free candidate spot beyond the lane's ends, or null (DoorStopStepCore.Candidate / SpotOk / WalkOk).
         // nearOnly: beyond the end nearer p only (badspotstep's stair end: the far end is on another floor).
-        static Route DssPlan(Sim me, Lot lot, Vector3 p, Vector3 a, Vector3 b, bool nearOnly, out Vector3 spot, out int plans)
+        // offBad: badspotstep's own spot test too (BssBad: no candidate, and no planned end, on a door lane or stair end; a plan
+        // the planner cut short ends where the Sim already stands).
+        static Route DssPlan(Sim me, Lot lot, Vector3 p, Vector3 a, Vector3 b, bool nearOnly, bool offBad, out Vector3 spot, out int plans)
         {
             spot = Vector3.Invalid;
             plans = 0;
@@ -212,11 +214,14 @@ namespace Ts3Fixes
                 if (!DoorStopStepCore.SpotOk(sameLot, nearest, simNear, crib, true)) continue;
                 if (probe == null) probe = me.CreateRoute();
                 if (!probe.IsPointRoutable(c)) continue;
+                if (offBad && BssBad(c) != BadSpotStepCore.kNone) continue;
                 Route r = me.CreateRoute();
                 r.SetValidRooms(lot.LotId, rooms);  // the door's two rooms: a step out of the doorway, never further
                 r.DoRouteFail = false;
                 plans++;
                 if (!r.PlanToPoint(c).Succeeded() || !DoorStopStepCore.WalkOk(r.GetRouteLength())) continue;
+                if (offBad && (!BuValid(r.PlanResult.mDestination) || BssBad(r.PlanResult.mDestination) != BadSpotStepCore.kNone
+                    || LinNear(r.PlanResult.mDestination, p) < BadSpotStepCore.kMinStep)) continue;
                 spot = c;
                 return r;
             }

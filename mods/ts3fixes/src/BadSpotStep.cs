@@ -194,6 +194,12 @@ namespace Ts3Fixes
 
         // ---- social / phone / idle: the Sim steps off first (on its own task) ----
 
+        static void BssHold(Sim me, float now, Vector3 at)
+        {
+            if (sBssNoSpot.Count > 256) sBssNoSpot.Clear();
+            sBssNoSpot[me.ObjectId.Value] = new KeyValuePair<float, Vector3>(now, at);  // no new look while it stands there (BadSpotStepCore.NoSpotHold)
+        }
+
         static void BssStepSite(Sim me, int site)
         {
             if (!BssSite(site) || me == null || me.HasBeenDestroyed || me.SimDescription == null || Simulator.CurrentTask != me.ObjectId) return;
@@ -230,15 +236,14 @@ namespace Ts3Fixes
             Route r;
             Vector3 spot;
             int plans;
-            try { r = DssPlan(me, me.LotCurrent, p, a, b, kind == BadSpotStepCore.kStair, out spot, out plans); }
+            try { r = DssPlan(me, me.LotCurrent, p, a, b, kind == BadSpotStepCore.kStair, true, out spot, out plans); }
             catch (ResetException) { throw; }
             catch (Exception) { c[kBssErrors]++; return; }
             c[kBssPlans] += plans;
             if (r == null)
             {
                 c[kBssNoSpot]++;
-                if (sBssNoSpot.Count > 256) sBssNoSpot.Clear();
-                sBssNoSpot[me.ObjectId.Value] = new KeyValuePair<float, Vector3>(now, p);  // no new look while it stands there (BadSpotStepCore.NoSpotHold)
+                BssHold(me, now, p);
                 BssLine(me, "kept, no free spot or short walk (" + plans + " plans): " + who);
                 return;
             }
@@ -246,7 +251,13 @@ namespace Ts3Fixes
             if (sBssStepAt.Count > 256) sBssStepAt.Clear();
             bool ok = me.DoRoute(r);  // no catch round the walk: a reset must unwind the Sim's stack
             Vector3 at = me.Position;
-            if (!ok || BssBad(at) != BadSpotStepCore.kNone) { c[kBssStopped]++; BssLine(me, "walk stopped on the bad spot: " + who + ", now at " + V(at)); return; }
+            if (!ok || BssBad(at) != BadSpotStepCore.kNone)
+            {
+                c[kBssStopped]++;
+                BssHold(me, now, at);  // no second walk from the same spot (the 30 sim-min hold, as for no spot)
+                BssLine(me, "walk stopped on the bad spot: " + who + ", now at " + V(at) + " (planned end " + V(spot) + "; held while it stands there)");
+                return;
+            }
             c[site == BadSpotStepCore.kSiteSocial ? kBssStepSocial : site == BadSpotStepCore.kSitePhone ? kBssStepPhone : kBssStepIdle]++;
             if (player) c[kBssHousehold]++;
             if (d == BadSpotStepCore.kActOrder) c[kBssOrders]++;
@@ -456,7 +467,7 @@ namespace Ts3Fixes
         }
 
         // BadSpotStepCheck run (read-only except the TEST-ONLY aids). result | census | sample | where:Name | did:Name | place:Name |
-        // social:Starter Name|Partner Name | call:Name | mop:Name | sites:list|all
+        // social:Starter Name|Partner Name | call:Name | mop:Name | unmop:Name | sites:list|all
         public static object BadSpotStepCheck(string what)
         {
             if (what == "result" || string.IsNullOrEmpty(what)) return BssCounters() + "; last: " + (sBssLast.Length > 0 ? sBssLast : "none");
@@ -490,6 +501,7 @@ namespace Ts3Fixes
                 return DssCall();
             }
             if (what.StartsWith("mop:", StringComparison.Ordinal)) return BssMopAid(what.Substring(4));
+            if (what.StartsWith("unmop:", StringComparison.Ordinal)) return BssUnmopAid(what.Substring(6));
             if (what.StartsWith("sites:", StringComparison.Ordinal))
             {
                 // TEST-ONLY: the forced repro isolates one site at a time (only within the sites on at load: the phone swap is made then)
@@ -497,13 +509,14 @@ namespace Ts3Fixes
                 sBssSites = BadSpotStepCore.SitesMask(Instantiator.kBadSpotStepSites) & BadSpotStepCore.SitesMask(what.Substring(6) == "all" ? "" : what.Substring(6));
                 return "sites: mask " + sBssSites;
             }
-            return "badspotstep check: result | census | sample | where:Name | did:Name | place:Name | social:Starter|Partner | call:Name | mop:Name | sites:list|all";
+            return "badspotstep check: result | census | sample | where:Name | did:Name | place:Name | social:Starter|Partner | call:Name | mop:Name | unmop:Name | sites:list|all";
         }
 
         // TEST-ONLY. place:<Name>: the Sim set on the near lane end of laneplanclip's repro door (LpcStageDoor: an unlocked
         // inner door of the home lot), queue cleared: a Sim standing in the doorway.
         static Vector3 sBssStNear = Vector3.Invalid;
-        static Vector3 sBssStOut = Vector3.Invalid;  // unit vector from the door's spot out along the lane, at the last place
+        static Vector3 sBssStOut = Vector3.Invalid;
+        static Vector3 sBssStPud = Vector3.Invalid;  // the last mop aid's puddle  // unit vector from the door's spot out along the lane, at the last place
 
         static string BssPlace(string name)
         {
@@ -574,12 +587,34 @@ namespace Ts3Fixes
                 if (m.CreateRoute().IsPointRoutable(t) && BssBad(t) == BadSpotStepCore.kNone) pud = t;
             }
             PuddleManager.AddPuddle(pud);
+            sBssStPud = pud;
             Terrain.MopPuddle mp = Terrain.MopPuddle.Singleton.CreateInstance(Terrain.Singleton, m, new InteractionPriority(InteractionPriorityLevel.Autonomous), true, true) as Terrain.MopPuddle;
             if (mp == null) return "mop: no MopPuddle instance";
             mp.Hit = new GameObjectHit(GameObjectHitType.LotTerrain);
             mp.Hit.mPoint = pud;
             bool added = m.InteractionQueue.Add(mp);
             string line = "mop: puddle at " + V(pud) + (pud == sBssStNear ? " (on the lane end)" : " (1 m out from the lane end)") + ", MopPuddle " + (added ? "queued" : "refused") + " for " + m.FullName;
+            BssLine("repro " + line);
+            return line;
+        }
+
+        // TEST-ONLY. unmop:<Name>: the mop case's stage cleared: the Sim's interactions cancelled, the puddle removed, and the Sim
+        // set 3 m out from the door on the other side of the lane (the next case's Sim steps off with nobody beside him).
+        static string BssUnmopAid(string name)
+        {
+            Sim m = LpcFind(name);
+            if (m == null) return "unmop: Sim not found";
+            if (BuValid(sBssStPud)) PuddleManager.RemovePuddle(sBssStPud);
+            m.InteractionQueue.CancelAllInteractions();
+            string moved = "not moved";
+            if (BuValid(sBssStNear) && sBssStOut != Vector3.Invalid)
+            {
+                Vector3 t = sBssStNear - sBssStOut * 3.5f;
+                if (m.CreateRoute().IsPointRoutable(t) && BssBad(t) == BadSpotStepCore.kNone) { m.SetPosition(t); moved = "set at " + V(t); }
+            }
+            sBssDid.Remove(m.ObjectId.Value);
+            string line = "unmop: puddle " + (BuValid(sBssStPud) ? "removed at " + V(sBssStPud) : "none") + ", " + m.FullName + " " + moved;
+            sBssStPud = Vector3.Invalid;
             BssLine("repro " + line);
             return line;
         }

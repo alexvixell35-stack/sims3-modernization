@@ -117,6 +117,15 @@ she stood on, and a ring end that is fine leaves no line. Fixed in the aid: the 
 records "ring end fine" (no log line), and the repro checks that MopPuddle walked (setup) and that its end was on the lane
 end (hollow when EA picks another ring point).
 
+Fourth forced run 2026-12-12: the off half proved all four sites (radial: "off: would move the ring end" for the mop Sim,
+EA's end 1191.7,49.1,1188.6 on the lane end of a 1 m ring). VOID at the on half's first case (idle): the step walk ended
+where it started, 0.6 m short of its spot, four times (each after the 5 sim-min cooldown). Cause: the off half's mop Sim
+was still mopping at EA's ring end, 0.2 m from the placed Sim on the same lane end, and blocked his walk; the planned spot
+itself was fine (0.75 m beyond the lane end). The rule then retried every cooldown. Fixed in the rule: a walk that ends on
+the bad spot again starts the same 30 sim-min hold as "no spot" (`BssHold`); a step plan whose candidate or planned end is
+a bad spot, or whose end is under 0.3 m from the Sim (`kMinStep`, a walk in place), is skipped (`DssPlan(..., offBad)`).
+Fixed in the repro: `unmop:` after the radial case cancels the mop, removes the puddle and sets the mop Sim 3.5 m away.
+
 
 Built from code, compiled, selftest passes; nothing run in game. Unverified: that the native planner honours a
 PointDestination's facing like a radial's; that `SetupTwoPersonSocial` always runs on the partner's task (checked in code

@@ -76,9 +76,12 @@ namespace Ts3Fixes
 
         public static bool Acts(int d) { return d == kAct || d == kActOrder; }
 
-        // A step that found no free spot is not looked at again while the Sim stands within kStillAt of that spot, for
-        // kNoSpotHoldMin (soak 12-12: an NPC by an outer door, 4 plans every sim-minute, never a spot).
+        // A step that found no free spot, or whose walk ended on the bad spot again, is not looked at again while the Sim stands
+        // within kStillAt of that spot, for kNoSpotHoldMin (soak 12-12: an NPC by an outer door, 4 plans every sim-minute, never a
+        // spot; forced run 12-12: a walk in place every 5 sim-min).
         public const float kNoSpotHoldMin = 30f;
+        // A step's planned end at least this far from where the Sim stands (a shorter plan is a walk in place).
+        public const float kMinStep = 0.3f;
         public static bool NoSpotHold(float sinceMin, float movedM)
         {
             return sinceMin >= 0f && sinceMin < kNoSpotHoldMin && movedM >= 0f && movedM <= DoorStopStepCore.kStillAt;
