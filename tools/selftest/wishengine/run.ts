@@ -13,5 +13,6 @@ const src = (name: string) => join(ROOT, 'mods', 'ts3fixes', 'src', name);
 execFileSync(CSC, ['/nologo', '/optimize+', '/platform:x86', '/langversion:5', `/out:${exe}`,
   join(import.meta.dirname, 'WishEngineTest.cs'), src('WishEngineCore.cs'),
   join(import.meta.dirname, 'WishDispatchTest.cs'), join(import.meta.dirname, 'WishDispatchLiveTest.cs'), src('WishDispatchCore.cs'),
-  join(import.meta.dirname, 'WishUpdateTaskTest.cs'), src('WishUpdateTaskCore.cs')], { stdio: 'inherit' });
+  join(import.meta.dirname, 'WishUpdateTaskTest.cs'), src('WishUpdateTaskCore.cs'),
+  join(import.meta.dirname, 'WishM7CensusTest.cs'), src('WishM7CensusCore.cs')], { stdio: 'inherit' });
 execFileSync(exe, [], { stdio: 'inherit' });

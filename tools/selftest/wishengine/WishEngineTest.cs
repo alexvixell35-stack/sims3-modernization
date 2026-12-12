@@ -127,6 +127,7 @@ static class WishEngineTest
         WishDispatchTest.Run(Check);  // wishdispatchshadow (docs/924 §5.13)
         WishDispatchLiveTest.Run(Check);  // wishdispatchhh (docs/924 §5.16)
         WishUpdateTaskTest.Run(Check);  // wishupdatetaskhh (docs/924 §5.17)
+        WishM7CensusTest.Run(Check);  // M7 census (docs/924 §5, log only)
 
         Console.WriteLine("wishengine selftest: " + (sRun - sFail) + "/" + sRun + " passed");
         return sFail == 0 ? 0 : 1;

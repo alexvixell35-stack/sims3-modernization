@@ -192841,6 +192841,333 @@
     ]
   },
   {
+    "id": "wishm7-census",
+    "bug": "docs/924 M7 (step 9): how many live wish nodes each M7 item would remove or share, measured before one is built",
+    "fix": "ts3fixes reflect_call WishM7Census (log only, no switch); every wish switch off (EA); one arm of a rewind pair",
+    "save": "Baseline-BP-Spring",
+    "expect": "census at the start, after 3, 6 and 9 min of ultra play and at the end: managers, nodes, listening nodes and (Sim, event) pairs, glue, timers, potential-start nodes, extra copies of one wish, repeated hidden checks; no \"nodes not read\"; no script errors",
+    "steps": [
+      {
+        "cmd": "set_aging",
+        "args": {
+          "enabled": false
+        },
+        "note": "aging off before the clock moves"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "wishdispatchhh": false,
+          "wishupdatetaskhh": false
+        },
+        "waitS": 1,
+        "note": "M1 live and M5 off, the rest EA"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WishUpdateTaskCheck",
+          "args": [
+            "state"
+          ]
+        },
+        "waitS": 1,
+        "max": 6000,
+        "note": "M5 state at the arm's start"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WishDispatchLiveCheck",
+          "args": [
+            "state"
+          ]
+        },
+        "waitS": 1,
+        "max": 6000,
+        "note": "M1 state: M5 state at the arm's start"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WishEngineCounters",
+          "args": []
+        },
+        "waitS": 1,
+        "max": 4000,
+        "note": "counters at the arm's start (the snapshot's values after a rewind)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WishStaleBranchCheck",
+          "args": []
+        },
+        "waitS": 1,
+        "max": 4000
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WishM7Census",
+          "args": []
+        },
+        "max": 8000,
+        "waitS": 1,
+        "note": "M7 census at the start"
+      },
+      {
+        "cmd": "set_motive",
+        "args": {
+          "motive": "Hunger",
+          "sim": "household",
+          "value": 60
+        },
+        "waitS": 1,
+        "note": "keep the household fed"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WishTraitShare",
+          "args": [
+            "reset"
+          ]
+        },
+        "waitS": 1,
+        "max": 4000,
+        "note": "offer tally (people only)"
+      },
+      {
+        "cmd": "event_cost",
+        "args": {
+          "on": true,
+          "reset": true
+        },
+        "waitS": 1,
+        "note": "time every ProcessEvent from here"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "ultra"
+        },
+        "waitS": 60,
+        "note": "arm, 10 min of ultra speed"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WishTraitShare",
+          "args": [
+            "read"
+          ]
+        },
+        "waitS": 60,
+        "max": 1500,
+        "note": "sample"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WishTraitShare",
+          "args": [
+            "read"
+          ]
+        },
+        "waitS": 60,
+        "max": 1500,
+        "note": "sample"
+      },
+      {
+        "cmd": "set_motive",
+        "args": {
+          "motive": "Hunger",
+          "sim": "household",
+          "value": 60
+        },
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WishM7Census",
+          "args": []
+        },
+        "max": 8000,
+        "waitS": 60,
+        "note": "M7 census after 3 min"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WishTraitShare",
+          "args": [
+            "read"
+          ]
+        },
+        "waitS": 60,
+        "max": 1500,
+        "note": "sample"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WishTraitShare",
+          "args": [
+            "read"
+          ]
+        },
+        "waitS": 60,
+        "max": 1500,
+        "note": "sample"
+      },
+      {
+        "cmd": "set_motive",
+        "args": {
+          "motive": "Hunger",
+          "sim": "household",
+          "value": 60
+        },
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WishM7Census",
+          "args": []
+        },
+        "max": 8000,
+        "waitS": 60,
+        "note": "M7 census after 6 min"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WishTraitShare",
+          "args": [
+            "read"
+          ]
+        },
+        "waitS": 60,
+        "max": 1500,
+        "note": "sample"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WishTraitShare",
+          "args": [
+            "read"
+          ]
+        },
+        "waitS": 60,
+        "max": 1500,
+        "note": "sample"
+      },
+      {
+        "cmd": "set_motive",
+        "args": {
+          "motive": "Hunger",
+          "sim": "household",
+          "value": 60
+        },
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WishM7Census",
+          "args": []
+        },
+        "max": 8000,
+        "waitS": 60,
+        "note": "M7 census after 9 min"
+      },
+      {
+        "cmd": "event_cost",
+        "args": {
+          "top": 30
+        },
+        "waitS": 1,
+        "max": 6000,
+        "note": "ProcessEvent time: calls, excl_us total, top ids"
+      },
+      {
+        "cmd": "event_cost",
+        "args": {
+          "on": false
+        },
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WishEngineCounters",
+          "args": []
+        },
+        "waitS": 1,
+        "max": 6000,
+        "note": "counters and offer origins at the arm's end"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WishTraitShare",
+          "args": [
+            "stop"
+          ]
+        },
+        "waitS": 1,
+        "max": 6000,
+        "note": "tally and top offers"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WishStaleBranchCheck",
+          "args": []
+        },
+        "waitS": 1,
+        "max": 4000
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WishUpdateTaskCheck",
+          "args": [
+            "state"
+          ]
+        },
+        "waitS": 1,
+        "max": 6000,
+        "note": "M5 state and counters at the arm's end"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WishDispatchLiveCheck",
+          "args": [
+            "state"
+          ]
+        },
+        "waitS": 1,
+        "max": 6000,
+        "note": "M1 state: M5 state and counters at the arm's end"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WishM7Census",
+          "args": []
+        },
+        "max": 8000,
+        "waitS": 1,
+        "note": "M7 census at the end"
+      }
+    ]
+  },
+  {
     "id": "wishm15cost-on",
     "bug": "docs/924 M1 live + M5 together: A/B on event time, offers, completions and errors",
     "fix": "ts3fixes `wishdispatchhh` and `wishupdatetaskhh` both ON, every other wish switch off (EA); one arm of a rewind A/B",
