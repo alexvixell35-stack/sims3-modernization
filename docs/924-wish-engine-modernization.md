@@ -1128,3 +1128,17 @@ the task, with the simulator ticks in between); `verdict: DIFF` or `verdict: NO 
   wake path does make the twins, but about 4 in 10 min of ultra play for a household of 3, out of 2,460 nodes. A fix
   (skip the wake when `IsNodeAlreadyActive` holds) would be a household change (`...hh`); it waits behind M7.1 and M7.2,
   which are about 63 and 750 nodes at each read.
+- 2026-12-12 14:26-15:00: M7.2 shadow `wish-m72s-1212` (build `wish-m72s-1212a`; `WishSharedShadow.cs`, log only: per
+  event, a feedback call whose (Sim, primitive, subject, number) key was already checked is a repeat; a primitive whose
+  call changed the node's `InternalCount`, data list or `MiscData` is stateful). Two rewind arms of 10 min at ultra, EA
+  and M1 live + M5 on, both PASS [measured]:
+  - EA: 476,559 feedback calls in 37,877 events, 1,562 ms; repeats 98,930 (21%), all of shareable primitives, answers
+    disagree 0; the repeats' time 168 ms. M1 live + M5: 421,524 calls, 1,518 ms; repeats 76,752, shareable 76,697 (137
+    ms), disagree 0.
+  - Top repeats: "Have fun below $n value" (46k of 130k calls, 81 ms), "See a ServoBot $sim", "Be in very alluring
+    context", the three "Go to a ..." venue checks. Stateful: "Earn $n simoleons", "Spend $n simoleons", "Learn $n
+    traits from other sims" and the visible "Learn $skill" (55 repeats), so M7.2 would have to leave those out.
+  Decision: M7.2 is not built. Sharing is safe on these numbers (0 disagreements in about 175,000 repeats), but it
+  saves at most 137 to 168 ms per 10 min of ultra play, before the cost of the lookup itself (a key per call costs about
+  as much as the 1 to 3 us check it replaces). The wish feedback as a whole is 1.5 s per 10 min, about 0.25% of the
+  time, spread thin. The shadow stays as a diagnostic.
