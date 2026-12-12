@@ -208,6 +208,8 @@ namespace Ts3Fixes
                         iExempt = pool ? kPlsExempt : spiral ? kSpiExempt : kShlExempt;
                     c[iFails]++;
                     bool on = ShortcutOn(pool ? "poolshare" : spiral ? "spiralshare" : "sharelanes"), hhOn = ShortcutOn(pool ? "poolsharehh" : spiral ? "spiralsharehh" : "sharelaneshh");
+                    bool npzHh = !(on && hhOn) && NpzDoorShare(kind);  // nearportalcliphh (docs/2002 rule 3): door and gate lanes for household Sims; stairs keep their switches
+                    if (npzHh) { on = true; hhOn = true; }
                     int n; string names;
                     ShareLanesCore.Holder[] h = ShlHolders(this, hhOn || !on, out n, out names);  // off: count what both switches would do
                     bool pref = true;
@@ -221,6 +223,7 @@ namespace Ts3Fixes
                     c[iSharable]++;
                     if (d == ShareLanesCore.kWould) { c[iWould]++; return false; }
                     if (d == ShareLanesCore.kExempt) { c[iExempt]++; return false; }
+                    if (npzHh && IsPlayerSim(s)) c[kNpzDoorShareHh]++;
 
                     List<Slot> list = new List<Slot>(starts.Count);
                     foreach (Slot st in starts) if (st != Slot.None) list.Add(st);
@@ -545,8 +548,9 @@ namespace Ts3Fixes
                         FollowRouteAction fa = sSpsAction.GetValue(this) as FollowRouteAction;
                         Route route = fa == null ? null : fa.RouteToBeFollowed;
                         bool counted = false;
-                        if (!StpObst(sim, fa, obstacles) && !PrxPass(sim, route, obstacles, false))  // stairstop (StairStop.cs, docs/697) first: the walk to a stair lane start
-                            SpsPass(sim, route, obstacles, kSpsAtEvent, ref counted);  // petrelax (PetRelax.cs, §11) before simpass: small pets
+                        if (!StpObst(sim, fa, obstacles) && !PrxPass(sim, route, obstacles, false)  // stairstop (StairStop.cs, docs/697) first: the walk to a stair lane start
+                            && !SpsPass(sim, route, obstacles, kSpsAtEvent, ref counted))  // petrelax (PetRelax.cs, §11) before simpass: small pets
+                            NpzPass(sim, route, obstacles, kNpzAtEvent, 0f);  // nearportalclip (NearPortalClip.cs, docs/2002): what simpass leaves near a portal
                     }
                 }
                 catch (ResetException) { throw; }
@@ -565,7 +569,8 @@ namespace Ts3Fixes
                 if (sim == null || path == null || !path.PlanResult.Succeeded()) return false;
                 ObjectGuid[] obstacles = path.FindObstaclesForSim(sim.Proxy);
                 bool counted = false;
-                return obstacles != null && (PrxPass(sim, path, obstacles, true) || SpsPass(sim, path, obstacles, kSpsAtBegin, ref counted));
+                return obstacles != null && (PrxPass(sim, path, obstacles, true) || SpsPass(sim, path, obstacles, kSpsAtBegin, ref counted)
+                    || NpzPass(sim, path, obstacles, kNpzAtBegin, 0f));  // nearportalclip (docs/2002)
             }
             catch (ResetException) { throw; }
             catch (Exception e) { ShlError(7, e); return false; }

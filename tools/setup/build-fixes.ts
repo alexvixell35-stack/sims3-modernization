@@ -1217,6 +1217,9 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kLaneIdleNudgeHousehold value="False" />
     <kLanePlanClip value="False" />
     <kLanePlanClipHousehold value="False" />
+    <kNearPortalClip value="False" />
+    <kNearPortalClipHousehold value="False" />
+    <kNearPortalClipMinutes value="1.5" />
     <kDoorStopStep value="False" />
     <kDoorStopStepHousehold value="False" />
     <kLaneHolderPush value="False" />

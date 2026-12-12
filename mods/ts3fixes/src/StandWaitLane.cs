@@ -288,7 +288,8 @@ namespace Ts3Fixes
         // handler's exit with "follow the path".
         static bool SwnClip(SwfState st, object action, Sim sim, Route path, int[] c)
         {
-            if (!StandWaitLaneCore.ClipDue(st.LaneRun, st.LaneClipCycle > 0) || st.LaneDoorId == 0 || !StandWaitLaneCore.PlanLeft(st.LaneClipPlanFails)) return false;
+            bool due = StandWaitLaneCore.ClipDue(st.LaneRun, st.LaneClipCycle > 0) || NpzLaneClipDue(sim, st.LaneRun, st.LaneClipCycle > 0);  // nearportalclip (docs/2002 rule 4): at the 1st held cycle
+            if (!due || st.LaneDoorId == 0 || !StandWaitLaneCore.PlanLeft(st.LaneClipPlanFails)) return false;
             GameObject door = GameObject.GetObject(new ObjectGuid(st.LaneDoorId)) as GameObject;
             Vector3 near, far;
             if (door == null || door.HasBeenDestroyed || !SwnIsDoor(door) || !SwnLaneOf(door, sim.Position, out near, out far)) return false;

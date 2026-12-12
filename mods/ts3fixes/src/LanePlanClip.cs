@@ -127,6 +127,7 @@ namespace Ts3Fixes
                     }
                 }
                 if (sLpcHolders.Count == before) continue;
+                if (!(door is CommonDoor)) PatchCounters()[kNpzStairHolders]++;  // a stair lane end (nearportalclip, docs/2002)
                 CommonDoor cd = door as CommonDoor;
                 if (cd != null && !cd.IsAllowedThrough(sim)) doorLock = true;
                 if (doorName.Length == 0) doorName = door.GetType().Name + " 0x" + door.ObjectId.Value.ToString("X") + " at " + V(door.Position);
@@ -160,6 +161,8 @@ namespace Ts3Fixes
             LpcDoors(sim, saved, simLot, sim.RoomId, LanePlanClipCore.PrivacyRoom(goalKnown, simLot == goalLot, goalRoom), ref doorLock, ref privacy, ref why);
             if (goalLot != simLot || goalRoom != sim.RoomId)
                 LpcDoors(sim, saved, goalLot, goalRoom, LanePlanClipCore.PrivacyRoom(goalKnown, true, goalRoom), ref doorLock, ref privacy, ref why);
+            NpzAddStairs(simLot);  // nearportalclip (NearPortalClip.cs, docs/2002 rule 2): stair lane ends too, before the lot's other doors
+            if (goalLot != simLot) NpzAddStairs(goalLot);
             for (int k = 0; k < 2; k++)
             {
                 Lot lot = k == 0 ? simLot : goalLot;
@@ -169,9 +172,10 @@ namespace Ts3Fixes
             string door = LpcHolders(sim, ref doorLock);
             if (doorLock && why.Length == 0) why = "the holder's door refuses it";
             float now = SimClock.ElapsedTime(TimeUnit.Minutes), failAt;
-            bool player = IsPlayerSim(sim), on = ShortcutOn("laneplanclip");
+            bool player = IsPlayerSim(sim), lpc = sLpcOn && ShortcutOn("laneplanclip"), npz = NpzOnNow();
+            bool on = NearPortalClipCore.LpcOn(lpc, npz);  // nearportalclip runs this rule too (docs/2002 rule 2)
             int step = LanePlanClipCore.Decide((int)saved.mType, sLpcHolders.Count, doorLock, privacy, sim.SimDescription.IsHuman, player, on,
-                ShortcutOn("laneplancliphh"), sLpcFailAt.TryGetValue(sim.ObjectId.Value, out failAt) ? now - failAt : -1f);
+                NearPortalClipCore.LpcHh(lpc, ShortcutOn("laneplancliphh"), npz, ShortcutOn("nearportalcliphh")), sLpcFailAt.TryGetValue(sim.ObjectId.Value, out failAt) ? now - failAt : -1f);
             InteractionInstance ia = sim.InteractionQueue != null ? (sim.InteractionQueue.GetCurrentInteraction() ?? sim.InteractionQueue.TransitionInteraction) : null;
             Sim target = ia != null ? ia.Target as Sim : null;
             step = LanePlanClipCore.ToHolder(step, target != null && sLpcHolders.Contains(target));
