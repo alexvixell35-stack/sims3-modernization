@@ -1118,3 +1118,8 @@ the task, with the simulator ticks in between); `verdict: DIFF` or `verdict: NO 
   EA's wake path (`Update` puts a sleeping repeatable node back with `mActiveNodes.Add` + `AddToReferenceList`, without
   `IsNodeAlreadyActive`) [verified, decompiled] can still leave a twin; counter 9282 (`DreamCleanup.cs`, log only)
   counts it in `wish-m7t-1212`.
+- 2026-12-12 10:21-10:56: `wish-m7t-1212` (EA, 2 fresh arms, package `wish-m7t-1212a`), both PASS [measured]. Counter
+  9282 read 0, 0, 0, 2, 4 in arm 1 and 0 at every read in arm 2; the census twins were 1 to 3, all "Cook $meal". So EA's
+  wake path does make the twins, but about 4 in 10 min of ultra play for a household of 3, out of 2,460 nodes. A fix
+  (skip the wake when `IsNodeAlreadyActive` holds) would be a household change (`...hh`); it waits behind M7.1 and M7.2,
+  which are each over a hundred times as large.
