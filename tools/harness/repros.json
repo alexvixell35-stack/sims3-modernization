@@ -189786,6 +189786,14 @@
         "note": "off: EA's listeners again, verdict EA",
         "waitS": 2,
         "max": 4000
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "ultra"
+        },
+        "waitS": 1,
+        "note": "leave the clock running: the profile window after a repro fails on a paused clock"
       }
     ],
     "cleanup": [
@@ -189793,6 +189801,12 @@
         "cmd": "patches",
         "args": {
           "wishdispatchhh": false
+        }
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "ultra"
         }
       }
     ]
