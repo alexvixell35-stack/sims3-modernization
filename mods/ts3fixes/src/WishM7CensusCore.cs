@@ -13,6 +13,8 @@ namespace Ts3Fixes
     //   identity  M7.1: visible active nodes of one Sim with the same (wish, subject, number): the extra copies
     //   shared    M7.2: hidden listening nodes of one Sim that repeat another's (trigger, wish, subject, number)
     //   pairs     M7.2: listening nodes against their (Sim, event) pairs, one subscription each
+    //   twins     not M7: the same tree node (tree, instance) active more than once for one Sim and subject, a duplicate EA
+    //             should not make (IsNodeAlreadyActive keys on the tree node); counted apart from the shareable repeats
     internal static class WishM7CensusCore
     {
         internal sealed class Row
@@ -20,7 +22,7 @@ namespace Ts3Fixes
             public int Mgr;
             public bool Visible, Timer, Sleeping, PotentialStart;
             public ulong Trigger, Tree;
-            public uint Prim;
+            public uint Prim, Inst;
             public string Subject = "", Name = "";
             public int Number;
         }
@@ -29,10 +31,11 @@ namespace Ts3Fixes
         {
             public int Managers, Nodes, Visible, Hidden, Timers, Sleeping, Glue, PotentialStart;
             public int IdentityNodes, IdentityExtra, IdentityExtraOtherTree;
-            public int SharedExtra, Listening, Pairs;
+            public int SharedExtra, Listening, Pairs, Twins;
             public readonly Dictionary<string, int> TopIdentity = new Dictionary<string, int>();
             public readonly Dictionary<string, int> TopShared = new Dictionary<string, int>();
             public readonly Dictionary<string, int> TopGlueAndTimers = new Dictionary<string, int>();
+            public readonly Dictionary<string, int> TopTwins = new Dictionary<string, int>();
         }
 
         internal static Result Tally(IList<Row> rows, ulong glueTrigger)
@@ -42,6 +45,7 @@ namespace Ts3Fixes
             Dictionary<string, List<ulong>> ident = new Dictionary<string, List<ulong>>();
             Dictionary<string, int> shared = new Dictionary<string, int>();
             Dictionary<string, bool> pairs = new Dictionary<string, bool>();
+            Dictionary<string, bool> nodes = new Dictionary<string, bool>();
             foreach (Row w in rows)
             {
                 mgrs[w.Mgr] = true;
@@ -53,6 +57,9 @@ namespace Ts3Fixes
                 if (!w.Visible && w.Trigger == glueTrigger) { r.Glue++; Add(r.TopGlueAndTimers, "glue " + w.Name, 1); }
                 if (w.Sleeping) continue;  // a sleeping node has no listener and is not offered
                 r.Listening++;
+                string nk = w.Mgr + "|" + w.Tree + "|" + w.Inst + "|" + w.Subject;
+                if (nodes.ContainsKey(nk)) { r.Twins++; Add(r.TopTwins, w.Name, 1); continue; }  // a twin is not also a repeat
+                nodes[nk] = true;
                 pairs[w.Mgr + "|" + w.Trigger] = true;
                 string k = w.Mgr + "|" + w.Prim + "|" + w.Subject + "|" + w.Number;
                 if (w.Visible)
@@ -98,10 +105,11 @@ namespace Ts3Fixes
                 .Append("; M7.5 timers ").Append(r.Timers).Append("; M7.4 from a potential start node ").Append(r.PotentialStart)
                 .Append("; M7.1 visible nodes sharing a wish ").Append(r.IdentityNodes).Append(", extra copies ").Append(r.IdentityExtra)
                 .Append(" (from another tree ").Append(r.IdentityExtraOtherTree).Append("); M7.2 hidden nodes repeating another's check ")
-                .Append(r.SharedExtra);
+                .Append(r.SharedExtra).Append("; the same tree node active twice for one Sim and subject ").Append(r.Twins);
             Top(b, "; top wishes with copies (nodes):", r.TopIdentity, top);
             Top(b, "; top repeated checks:", r.TopShared, top);
             Top(b, "; top glue and timers:", r.TopGlueAndTimers, top);
+            Top(b, "; top twins:", r.TopTwins, top);
             return b.ToString();
         }
 

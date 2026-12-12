@@ -38,7 +38,7 @@ namespace Ts3Fixes
             {
                 WishM7CensusCore.Row r = new WishM7CensusCore.Row();
                 r.Mgr = mgr; r.Sleeping = sleeping; r.Timer = n.IsTimerNode; r.Visible = n.IsVisible;
-                r.Prim = n.PrimitiveId; r.Tree = n.OwnerTreeId; r.Name = n.PrimitiveName ?? "";
+                r.Prim = n.PrimitiveId; r.Inst = n.InstanceId; r.Tree = n.OwnerTreeId; r.Name = n.PrimitiveName ?? "";
                 DreamNodeInstance di = n.GetNodeInstance() as DreamNodeInstance;
                 if (di != null) { r.Trigger = (ulong)di.TriggerEvent; r.Number = di.InputNumber; r.PotentialStart = di.PotentialStartNode; }
                 ActiveNodeBase.NodeSubject sj = n.Subject;

@@ -7,8 +7,8 @@
   {
    "asi": "game-copy/rewind-clouded-1207/ts3native.asi",
    "iniBase": "game-copy/rewind-clouded-1207/ts3native.ini",
-   "fixesPackage": "game-copy/wish-m7f-1212a/ts3fixes.package",
-   "pinReason": "ts3fixes feat/wish-m5-offstack-1212 (M1 live + M5 merged) with the M7 census, EventListenersOf and WishFeedbackCost, wish-m7f-1212a, every wish switch off by default",
+   "fixesPackage": "game-copy/wish-m7f-1212b/ts3fixes.package",
+   "pinReason": "ts3fixes feat/wish-m5-offstack-1212 (M1 live + M5 merged) with the M7 census, EventListenersOf and WishFeedbackCost, wish-m7f-1212b, every wish switch off by default",
    "releaseDefaults": true,
    "noiseCheck": false,
    "gameArgs": [
@@ -29,8 +29,8 @@
   {
    "asi": "game-copy/rewind-clouded-1207/ts3native.asi",
    "iniBase": "game-copy/rewind-clouded-1207/ts3native.ini",
-   "fixesPackage": "game-copy/wish-m7f-1212a/ts3fixes.package",
-   "pinReason": "ts3fixes feat/wish-m5-offstack-1212 (M1 live + M5 merged) with the M7 census, EventListenersOf and WishFeedbackCost, wish-m7f-1212a, every wish switch off by default",
+   "fixesPackage": "game-copy/wish-m7f-1212b/ts3fixes.package",
+   "pinReason": "ts3fixes feat/wish-m5-offstack-1212 (M1 live + M5 merged) with the M7 census, EventListenersOf and WishFeedbackCost, wish-m7f-1212b, every wish switch off by default",
    "releaseDefaults": true,
    "noiseCheck": false,
    "gameArgs": [
