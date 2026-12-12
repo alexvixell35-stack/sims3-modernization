@@ -89,6 +89,29 @@ static class NpcStallEndTest
             if (NpcStallEndCore.Decide(true, (m & 1) != 0 ? 20 : 1, (m & 2) != 0 ? 0 : 3, (m & 4) != 0 ? "sleep" : null, (m & 8) != 0, (m & 16) != 0, (m & 32) != 0) == End) ends++;
         Check(ends == 0, "exempt never ended (" + ends + ")");
         Check(NpcStallEndCore.Name(End) == "ended" && NpcStallEndCore.Name(NpcStallEndCore.kTried) == "cancel did not take", "names");
+        // npcstallfinished (docs/2004): the limit counts from EA's Finished flag (0x40) when it is set
+        const int FNone = NpcStallEndCore.kFinNone, FHold = NpcStallEndCore.kFinHold, FCut = NpcStallEndCore.kFinCutAfter, FWould = NpcStallEndCore.kFinWould;
+        Check(NpcStallEndCore.FinishedSet(0x40) && NpcStallEndCore.FinishedSet(0x40 | 0x200) && NpcStallEndCore.FinishedSet(-1), "Finished bit read alone and among others");
+        Check(!NpcStallEndCore.FinishedSet(0) && !NpcStallEndCore.FinishedSet(0x200) && !NpcStallEndCore.FinishedSet(0x20) && !NpcStallEndCore.FinishedSet(0x80) && !NpcStallEndCore.FinishedSet(~0x40), "no Finished bit: not set (CanceledByScript, UserCanceled, ObjectInUse, every other bit)");
+        Check(NpcStallEndCore.FinishedVerdict(true, false, 0, 3) == FNone && NpcStallEndCore.FinishedVerdict(false, false, 9, 3) == FNone, "flag never seen: cut as before, on or off");
+        Check(NpcStallEndCore.FinishedVerdict(false, true, 0.1, 3) == FWould && NpcStallEndCore.FinishedVerdict(false, true, 50, 3) == FWould, "switch off: never held, only counted");
+        // the BP cases: the cut came 0.1-0.2 h after the flag (band Jam stopwait, watcher wait up to 120 min)
+        Check(NpcStallEndCore.FinishedVerdict(true, true, 0.1, 3) == FHold && NpcStallEndCore.FinishedVerdict(true, true, 0.2, 3) == FHold && NpcStallEndCore.FinishedVerdict(true, true, 2.0, 3) == FHold, "on: EA's exit tail held (0.1, 0.2, 2 h after the flag)");
+        Check(NpcStallEndCore.FinishedVerdict(true, true, 3.0, 3) == FHold && NpcStallEndCore.FinishedVerdict(true, true, 3.01, 3) == FCut, "on: the limit from the flag, held at 3.0, cut past it (same <= as Decide)");
+        Check(NpcStallEndCore.FinishedVerdict(true, true, 0.5, 0) == FHold && NpcStallEndCore.FinishedVerdict(true, true, 3.5, 0) == FCut && NpcStallEndCore.FinishedVerdict(true, true, 1.5, 0.5) == FCut, "on: the same tuning bounds as npcstallend (bad tuning = 3 h, never below 1 h)");
+        // exhaustive: off never holds; a hold needs the flag; with the flag the hold ends once past the limit (bounded)
+        int bad = 0;
+        double[] hs = { 0, 0.1, 0.9, 1, 2.99, 3, 3.01, 5, 24, 999 };
+        foreach (bool on in new bool[] { false, true })
+            foreach (bool seen in new bool[] { false, true })
+                foreach (double h in hs)
+                {
+                    int f = NpcStallEndCore.FinishedVerdict(on, seen, h, 3);
+                    if (!on && f == FHold) bad++;
+                    if (!seen && f != FNone) bad++;
+                    if (on && seen && (f == FHold) != (h <= 3)) bad++;
+                }
+        Check(bad == 0, "verdict table (" + bad + ")");
         Console.WriteLine(sFails == 0 ? "npcstallend selftest: ok" : "npcstallend selftest: " + sFails + " FAIL");
         Environment.Exit(sFails == 0 ? 0 : 1);
     }

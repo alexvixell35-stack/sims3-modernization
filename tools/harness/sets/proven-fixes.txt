@@ -231,6 +231,8 @@
 #   ladderkeephh spiralkeephh
 # cartrip (docs/693), default off at the 2026-12-03 import, not proven: placement proven in game (SV, BP), no CPU gain (docs/693 §5):
 #   cartrip cartriplog
+# npcstallfinished (docs/2004, fix/stallfinished-1212), default off, built from code 2026-12-12, not yet run in game: npcstallend's limit counted from EA's Finished exit flag:
+#   npcstallfinished
 # contributor PR #897 balloondepth (docs/970 §6): built from code + log evidence, not yet run in game (forced repro balloondepth-depth-limit queued):
 #   balloondepth
 # docs/983 autqueue (2026-12-04): household entries first in EA's autonomy queue + the queue wait census; default off, A/B s2140 pending:
