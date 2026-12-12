@@ -1280,6 +1280,7 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kNpcClipGrace value="False" />
     <kNpcClipGraceMinutes value="1" />
     <kUnseenSkipWalk value="False" />
+    <kSlotSealMemo value="False" />
     <kUnseenLotObj value="False" />
     <kUswCascade value="False" />
     <kUnseenSkipMeet value="False" />
