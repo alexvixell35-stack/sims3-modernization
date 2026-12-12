@@ -203,6 +203,16 @@ namespace Ts3Fixes
         // The walker's goal: 1.0 / 0.7 m past the other Sim's start (away from the lane end `end`), else 0.9 m to a side, so the
         // Sim still waiting at its start (EA's stair lane lock lets one Sim use the lane at a time) is not on the walker's
         // route end: nearportalclip keeps Sims at a route's end by design (docs/2012 §4), which hid every stairs pass in the first run.
+        // The spot must be in the start's room and level: IsPointRoutable alone let the stairs goal of the second run land past
+        // the top landing in another room (by a ladder and a crib), so that plan failed (no path) and the Sims never met.
+        static bool NpzSameRoom(Vector3 a, Vector3 b)
+        {
+            LotLocation la = LotLocation.Invalid, lb = LotLocation.Invalid;
+            World.GetLotLocation(a, ref la);
+            World.GetLotLocation(b, ref lb);
+            return la != LotLocation.Invalid && lb != LotLocation.Invalid && la.mLevel == lb.mLevel && la.mRoom == lb.mRoom;
+        }
+
         static Vector3 NpzGoalPast(Route probe, Vector3 start, Vector3 end)
         {
             Vector3 dir = start - end;
@@ -214,7 +224,7 @@ namespace Ts3Fixes
             for (int i = 0; i < c.Length; i++)
             {
                 Vector3 p = new Vector3(start.x + c[i].x, start.y, start.z + c[i].z);
-                if (probe.IsPointRoutable(p)) return p;
+                if (probe.IsPointRoutable(p) && NpzSameRoom(p, start)) return p;
             }
             return start;
         }

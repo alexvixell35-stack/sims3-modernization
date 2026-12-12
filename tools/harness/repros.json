@@ -233953,8 +233953,8 @@
       "nearportalclip",
       "nearportalcliphh"
     ],
-    "note": "Run 1 (2026-12-12, npc package): PASS; off: would 16 after the door meet, 21 after the stairs meet; on: 2 passes at the door, 0 at the stairs (the stairs meet's new keeps were 2 at the route's end and 1 object: each goal was the other Sim's start, and EA's stair lane lock kept the 2nd Sim standing there, so the route's-end keep held it); the goals now lie 1.0 / 0.7 m past the other's start (else 0.9 m to a side), not yet rerun. Two household Sims set beyond the two lane ends of the nearest door between two rooms (laneplanclip-force's door rule, LpcStageDoor), then of the nearest straight stairs (1.4 / 1.1 / 0.8 m beyond the bottom and the top end, the first routable), and sent at once as the player's Go Here to a spot just past the other's start. Arms off (compare mode: counted as would) / on, in one load; the package must have kNearPortalClip on at load (off at load arms nothing: the off arm then shows nothing). Case check (decompiled SimSteeringAdaptor.HandleEventEncounteredObstacles): two Sims walking head-on, neither ignoring obstacles, start EA's avoidance; a standing or unavoidable Sim inserts ObstacleEncounteredRouteInterruptAction (the stand-and-wait), which the off arm counts as would; EA may also resolve a head-on meeting by its own pass (velocity rule) or the lane lock (one Sim waits for the lane before the zone: no obstacle event, read lanewait lines): then the off arm is HOLLOW, not FAIL. Read per arm: where (reached_both), result (passes by site, kept by reason), the standwait / lanewait lines between the markers.",
-    "expect": "off: 'off: would' >= 1 (door and / or stairs), reached_both may be False after 25 s. on: passes >= 1, reached_both=True for both kinds, no standwait line with a Sim blocker at the portal, errors 0.",
+    "note": "Run 1 (2026-12-12, npc package): PASS; off: would 16 after the door meet, 21 after the stairs meet; on: 2 passes at the door, 0 at the stairs (the stairs meet's new keeps were 2 at the route's end and 1 object: each goal was the other Sim's start, and EA's stair lane lock kept the 2nd Sim standing there, so the route's-end keep held it); the goals now lie 1.0 / 0.7 m past the other's start (else 0.9 m to a side). Run 2 (2026-12-12, all package, those goals): PASS; off: would 0 -> 23 at the door; on: 2 passes at the door (both household walkers), Omar read 1.2 m short at 25 s while still walking; stairs: no meeting in either arm, because the top goal (1.0 m past Omar's start) lay in another room past the landing and Rosemarie's plan failed (no path, blockers a ladder and a crib), so she never climbed; the 3 'not near' keeps of that read were other Sims (the counters are global). Since then the goal spot must share the start's room and level, and the on arm's door reached_both is polled; not yet rerun. Two household Sims set beyond the two lane ends of the nearest door between two rooms (laneplanclip-force's door rule, LpcStageDoor), then of the nearest straight stairs (1.4 / 1.1 / 0.8 m beyond the bottom and the top end, the first routable), and sent at once as the player's Go Here to a spot just past the other's start. Arms off (compare mode: counted as would) / on, in one load; the package must have kNearPortalClip on at load (off at load arms nothing: the off arm then shows nothing). Case check (decompiled SimSteeringAdaptor.HandleEventEncounteredObstacles): two Sims walking head-on, neither ignoring obstacles, start EA's avoidance; a standing or unavoidable Sim inserts ObstacleEncounteredRouteInterruptAction (the stand-and-wait), which the off arm counts as would; EA may also resolve a head-on meeting by its own pass (velocity rule) or the lane lock (one Sim waits for the lane before the zone: no obstacle event, read lanewait lines): then the off arm is HOLLOW, not FAIL. Read per arm: where (reached_both), result (passes by site, kept by reason), the standwait / lanewait lines between the markers.",
+    "expect": "off: 'off: would' >= 1 (door and / or stairs), reached_both may be False after 25 s. on: passes >= 1, reached_both=True at the door within 70 s (polled, a FAIL otherwise), at the stairs read only, no standwait line with a Sim blocker at the portal, errors 0.",
     "regexCases": {},
     "cleanup": [
       {
@@ -234251,7 +234251,24 @@
         },
         "max": 1500,
         "waitS": 0,
-        "note": "on: both reached? (door)"
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.NearPortalClipCheck",
+            "args": [
+              "where"
+            ]
+          },
+          "all": [
+            {
+              "path": "",
+              "matches": "reached_both=True"
+            }
+          ],
+          "maxS": 45,
+          "everyS": 3
+        },
+        "note": "on: both reached (door), polled up to 45 s after the 25 s wait: after the pass both walks end at their goals (the all-force rerun read Omar, a child, 1.2 m short at 25 s, still walking: no gohere end, no route failure, sim-cpu hitches); the off arm stays read-only (EA's wait may hold a Sim there)"
       },
       {
         "cmd": "reflect_call",

@@ -114,7 +114,11 @@ sent at once to a spot 1.0 / 0.7 m past the other's start (else 0.9 m to a side)
 package must have `kNearPortalClip` on at load. The first run sent each Sim to the other's start: at the stairs EA's lane lock
 lets one Sim use the lane at a time, so the second Sim still stood on the first one's route end and the route's-end keep (§4) held every stairs
 meeting (2 at the route's end, 1 object, no pass), while the door meet passed twice. That is the rule working (never end a
-route inside a standing Sim) on a staging that could not show a pass, so the goals moved.
+route inside a standing Sim) on a staging that could not show a pass, so the goals moved. The second run (all package) passed at the
+door (would 0 -> 23 off, 2 household passes on), but the stairs never met: the top goal, 1.0 m past the other's start, lay in
+another room past the landing, so the climber's plan failed (no path) and only the other Sim walked. Goals now must share
+the start's room and level, and the on arm polls the door's reached_both for up to 45 s (a FAIL if not met): in that run the
+child walker was 1.2 m short at the 25 s read, still walking, with no route failure.
 
 Proof plan: spool-hold jobs `nearportalclip1212-{npc,all}-{off,on}` (Isla Paradiso, the combo-1211n arms + the switch, armed at
 load in both; off = set off at the start): the repro, then a household-routine soak; summarizer
