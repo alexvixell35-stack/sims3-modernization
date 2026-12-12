@@ -286,6 +286,7 @@ namespace Ts3Fixes
             a.SetPosition(aAt);
             b.SetPosition(bAt);
             sNpzStA = a.ObjectId.Value; sNpzStB = b.ObjectId.Value;
+            NpzSampleStop();
             sNpzStGoalA = NpzGoalPast(probe, bAt, bEnd); sNpzStGoalB = NpzGoalPast(probe, aAt, aEnd); sNpzStKind = p[0];
             return "meet: staged true (" + p[0] + "): " + a.FullName + " at " + V(aAt) + " to " + V(sNpzStGoalA) + ", " + b.FullName + " at " + V(bAt) + " to "
                 + V(sNpzStGoalB) + ", " + where;
@@ -308,13 +309,64 @@ namespace Ts3Fixes
             return w.InteractionQueue.Add(ii);
         }
 
+        // The meet's walks: sampled every 0.1 sim-min from "go" for up to 90 sim-min (a test-only alarm, never persisted), so
+        // "where" says whether each Sim got to its goal at some point. Its spot at the read is not enough: the all-force run of
+        // 89eb467ed had one Sim at 0.0 m when its walk ended (4.1 s) and 1.0 m off at the read, moved by a later route of its own.
+        static float sNpzBestA = float.MaxValue, sNpzBestB = float.MaxValue;
+        static int sNpzSamples;
+        static AlarmHandle sNpzAlarm = AlarmHandle.kInvalidHandle;
+        static AlarmManager sNpzAlarmOwner;
+
+        static void NpzSampleStop()
+        {
+            if (sNpzAlarm != AlarmHandle.kInvalidHandle && sNpzAlarmOwner != null && sNpzAlarmOwner == AlarmManager.Global) sNpzAlarmOwner.RemoveAlarm(sNpzAlarm);
+            sNpzAlarm = AlarmHandle.kInvalidHandle;
+            sNpzAlarmOwner = null;
+        }
+
+        static void NpzSampleStart()
+        {
+            NpzSampleStop();
+            sNpzBestA = sNpzBestB = float.MaxValue;
+            sNpzSamples = 0;
+            if (AlarmManager.Global == null) return;
+            sNpzAlarmOwner = AlarmManager.Global;
+            sNpzAlarm = AlarmManager.Global.AddAlarmRepeating(0.1f, TimeUnit.Minutes, delegate { NpzSample(); }, 0.1f, TimeUnit.Minutes,
+                "Ts3Fixes.NearPortalClip.meet", AlarmType.NeverPersisted, null);
+        }
+
+        static void NpzSample()
+        {
+            try
+            {
+                Sim a = LpcSim(sNpzStA), b = LpcSim(sNpzStB);
+                if (a != null && !a.HasBeenDestroyed) sNpzBestA = Math.Min(sNpzBestA, NpzDist(a.Position, sNpzStGoalA));
+                if (b != null && !b.HasBeenDestroyed) sNpzBestB = Math.Min(sNpzBestB, NpzDist(b.Position, sNpzStGoalB));
+                if (++sNpzSamples >= 900) NpzSampleStop();
+            }
+            catch (ResetException) { throw; }
+            catch (Exception e) { NpzError(e); NpzSampleStop(); }
+        }
+
+        // Flat distance to the goal on its level; on another level the 3D distance plus 100, so the number stays readable (the
+        // flat test's float.MaxValue printed as 340282300000000000000000000000000000000.0) and never counts as arrived.
+        static float NpzDist(Vector3 p, Vector3 goal)
+        {
+            float d = LinNear(p, goal);
+            return d != float.MaxValue ? d : 100f + (p - goal).Length();
+        }
+
+        static string NpzShow(float d) { return d == float.MaxValue ? "none" : d >= 100f ? (d - 100f).ToString("0.0") + " (other level)" : d.ToString("0.0"); }
+
         static string NpzWhere()
         {
             Sim a = LpcSim(sNpzStA), b = LpcSim(sNpzStB);
             if (a == null || b == null) return "where: stage first";
-            float da = LinNear(a.Position, sNpzStGoalA), db = LinNear(b.Position, sNpzStGoalB);
-            return "where (" + sNpzStKind + "): " + a.FullName + " goal_dist " + da.ToString("0.0") + ", " + b.FullName + " goal_dist " + db.ToString("0.0")
-                + " reached_both=" + (da < 1f && db < 1f);
+            float da = NpzDist(a.Position, sNpzStGoalA), db = NpzDist(b.Position, sNpzStGoalB);
+            sNpzBestA = Math.Min(sNpzBestA, da); sNpzBestB = Math.Min(sNpzBestB, db);
+            return "where (" + sNpzStKind + "): " + a.FullName + " goal_dist " + NpzShow(da) + " (closest " + NpzShow(sNpzBestA) + "), " + b.FullName + " goal_dist "
+                + NpzShow(db) + " (closest " + NpzShow(sNpzBestB) + "), " + sNpzSamples + " samples reached_both=" + (sNpzBestA < 1f && sNpzBestB < 1f)
+                + " at_goals_now=" + (da < 1f && db < 1f);
         }
 
         static string NpzCounters()
@@ -338,6 +390,7 @@ namespace Ts3Fixes
             {
                 Sim a = LpcSim(sNpzStA), b = LpcSim(sNpzStB);
                 if (a == null || b == null) return "go: stage first";
+                NpzSampleStart();
                 return "go: " + a.FullName + " " + (NpzGo(a, sNpzStGoalA) ? "queued" : "refused") + ", " + b.FullName + " " + (NpzGo(b, sNpzStGoalB) ? "queued" : "refused");
             }
             if (what == "where") return NpzWhere();

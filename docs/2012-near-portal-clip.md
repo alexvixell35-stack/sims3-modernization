@@ -118,7 +118,11 @@ route inside a standing Sim) on a staging that could not show a pass, so the goa
 door (would 0 -> 23 off, 2 household passes on), but the stairs never met: the top goal, 1.0 m past the other's start, lay in
 another room past the landing, so the climber's plan failed (no path) and only the other Sim walked. Goals now must share
 the start's room and level, and the on arm polls the door's reached_both for up to 45 s (a FAIL if not met): in that run the
-child walker was 1.2 m short at the 25 s read, still walking, with no route failure.
+child walker was 1.2 m short at the 25 s read, still walking, with no route failure. The third run (89eb467ed) stopped at that poll: Rosemarie's
+walk ended 0.0 m from her goal at 4.1 s (both Sims passed at the door), then a later route of her own, with no Go Here plan,
+route failure or push line, left her 1.0 m off for the whole poll. `where` now reads each Sim's closest approach (sampled
+every 0.1 sim-min from `go`) for `reached_both` and gives the spot at the read as `at_goals_now`; a Sim on another level
+reads as its 3D distance marked "other level" (it printed float.MaxValue before).
 
 Proof plan: spool-hold jobs `nearportalclip1212-{npc,all}-{off,on}` (Isla Paradiso, the combo-1211n arms + the switch, armed at
 load in both; off = set off at the start): the repro, then a household-routine soak; summarizer

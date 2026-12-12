@@ -234268,7 +234268,7 @@
           "maxS": 45,
           "everyS": 3
         },
-        "note": "on: both reached (door), polled up to 45 s after the 25 s wait: after the pass both walks end at their goals (the all-force rerun read Omar, a child, 1.2 m short at 25 s, still walking: no gohere end, no route failure, sim-cpu hitches); the off arm stays read-only (EA's wait may hold a Sim there)"
+        "note": "on: both reached (door), polled up to 45 s after the 25 s wait; reached_both is each Sim's closest approach to its goal, sampled every 0.1 sim-min from go (run 2 read a child 1.2 m short at 25 s, still walking; run 3 had Rosemarie at 0.0 m when her walk ended at 4.1 s and 1.0 m off at the read, moved by a later route of her own); at_goals_now is the spot at the read; the off arm stays read-only (EA's wait may hold a Sim there)"
       },
       {
         "cmd": "reflect_call",
