@@ -33,6 +33,14 @@ static class SlotWaitTest
         Check(SlotWaitCore.EndSource(false, false, true, false, true) == 2, "failed replan, switch off: the approximate destination (as before)");
         Check(SlotWaitCore.EndSource(false, false, true, true, false) == 2, "failed replan, household without slotwaithh: the approximate destination");
         Check(SlotWaitCore.EndSource(false, false, false, true, true) == 2, "failed replan, nothing kept: the approximate destination");
+        // off = unchanged (ClipWait: EndSource with the switch off is the old "plan end, else approximate destination")
+        Check(SlotWaitCore.EndSource(true, true, true, false, true) == 0 && SlotWaitCore.EndSource(true, true, true, false, false) == 0, "off, good plan: its own end, kept end ignored (ClipWait as before)");
+        Check(SlotWaitCore.EndSource(false, false, true, false, false) == 2 && SlotWaitCore.EndSource(true, false, true, false, true) == 2, "off, failed or unreadable plan: the approximate destination even with an end kept (ClipWait as before)");
+        // CheckEnd(fixOn, inScope): standwaitdead's clip looks at the route's end only with slotwait on for this waiter
+        Check(SlotWaitCore.CheckEnd(true, true), "on, in scope: the route's end is checked too");
+        Check(!SlotWaitCore.CheckEnd(false, true), "off: the goal alone (standwaitdead as before)");
+        Check(!SlotWaitCore.CheckEnd(false, false), "off, household: the goal alone (standwaitdead as before)");
+        Check(!SlotWaitCore.CheckEnd(true, false), "household waiter without slotwaithh: the goal alone");
         Console.WriteLine((sFail == 0 ? "ok" : "FAIL") + ": slotwait " + (sRun - sFail) + "/" + sRun);
         return sFail == 0 ? 0 : 1;
     }

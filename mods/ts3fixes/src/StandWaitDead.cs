@@ -142,7 +142,8 @@ namespace Ts3Fixes
             bool onSim = false, crib = false;
             foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>(goal, kSwfSelfRadius)) if (s != sim) onSim = true;
             crib = SwfCribNear(goal);
-            Vector3 end = SlwRouteEnd(sim, path);  // slotwait (docs/703 §8): a slot route ends ~1 m from the object's centre
+            // slotwait (docs/703 §8), off by default: a slot route ends ~1 m from the object's centre; off = the goal alone, as before
+            Vector3 end = SlotWaitCore.CheckEnd(ShortcutOn("slotwait"), SwfInScope(sim, ShortcutOn("slotwaithh"))) ? SlwRouteEnd(sim, path) : goal;
             if (end != goal && end != Vector3.Invalid && end != Vector3.Origin)
             {
                 foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>(end, kSwfSelfRadius)) if (s != sim) onSim = true;

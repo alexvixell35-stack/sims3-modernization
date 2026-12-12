@@ -126,7 +126,7 @@ the crib before each arm and reads the counters.
 ## 8. Real cause: a Sim on the crib's routing slot; fix `slotwait` / `slotwaithh` (2026-12-12, branch `fix/cribslot-1212`)
 
 Built from code, default off, **not yet run in game**. Branch from test/combo-1211l (62f49088e). Counters 9670-9675
-(`fixes-9670`), `SlotWait.cs` / `SlotWaitCore.cs`, self-test `tools/selftest/slotwait` (17 cases, 10 hand mutants).
+(`fixes-9670`), `SlotWait.cs` / `SlotWaitCore.cs`, self-test `tools/selftest/slotwait` (23 cases, 12 hand mutants).
 
 ### 8.1 Evidence [measured, all `phase-*/ts3native-full.log` 12-10..12-12]
 
@@ -171,7 +171,7 @@ Built from code, default off, **not yet run in game**. Branch from test/combo-12
   the approximate destination, the Sims within 0.6 m of it count as at the destination (`SwfAdd(..., atDest: true)`):
   standwaitfix pushes them with EA's own push (`PushSims`; EA keeps a Sim in a conversation or in an interaction that
   takes no push, e.g. the other parent mid-Hold) and makes no people-free pass into them (no walk ends on a Sim). The
-  shared helper `SlwRouteEnd` gives ClipWait and standwaitdead's clip the same end point. Nothing teleports or clips,
+  shared helper `SlwRouteEnd` gives ClipWait and standwaitdead's clip the same end point, only with the switch on for the waiter (off: both exactly as before; self-test cases "off = unchanged"). Nothing teleports or clips,
   the goal stays EA's slot, a player's order is not redirected; the pushed Sims keep standwaitfix's scope
   (`standwaitfixhh`). Off: compare mode (`would`). The standwait line gets `slotwait: end X m from the goal, on it at
   cycle N: <who (what they do)>` (also in the off arm: it names the occupant, which settles the cause).

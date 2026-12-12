@@ -26,6 +26,8 @@ const mutants: [string, string, string][] = [
   ['kept end used when off', 'if (keptEnd && fixOn && inScope) return 1;', 'if (keptEnd && inScope) return 1;'],
   ['kept end used for household without slotwaithh', 'if (keptEnd && fixOn && inScope) return 1;', 'if (keptEnd && fixOn) return 1;'],
   ['kept end over a good plan', 'if (planOk && planEndRead) return 0;\n            if (keptEnd && fixOn && inScope) return 1;', 'if (keptEnd && fixOn && inScope) return 1;\n            if (planOk && planEndRead) return 0;'],
+  ['end checked when off', 'return fixOn && inScope;', 'return inScope;'],
+  ['end checked for household without slotwaithh', 'return fixOn && inScope;', 'return fixOn;'],
   ['unread plan end used', 'if (planOk && planEndRead) return 0;', 'if (planOk) return 0;'],
 ];
 let killed = 0;

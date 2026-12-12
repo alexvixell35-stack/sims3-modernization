@@ -17,6 +17,13 @@ namespace Ts3Fixes
             return inScope ? kUse : kExempt;
         }
 
+        // standwaitdead's clip check: also look for a Sim (and a crib) at the route's end, besides the approximate goal. Only
+        // with slotwait on for this waiter; off = the check exactly as before (the approximate goal alone).
+        public static bool CheckEnd(bool fixOn, bool inScope)
+        {
+            return fixOn && inScope;
+        }
+
         // The point a "Sim on the route's end" check looks at: the current plan's end when the plan holds one, else the end
         // kept when the wait began (switch on and in scope), else the approximate destination (the game's answer when off).
         // 0 = current plan's end, 1 = kept end, 2 = approximate destination.
