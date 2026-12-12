@@ -1068,3 +1068,24 @@ the task, with the simulator ticks in between); `verdict: DIFF` or `verdict: NO 
   completes at most once per task, not once per event. That is a change of EA's behavior, mostly of completions
   whose children EA throws away. Keep it (documented), or re-arm such wishes inside the event, which puts about 60% of
   the task's updates (9281 / 9265) back on the event stack: the owner's call.
+- 2026-12-12 07:40-08:37: `wish-m15-1212` (build `wish-m15-1212a`, sha a30ea733a498: M1 live with the orphan fix
+  merged into M5 with the re-arm gap counters), four rewind arms of 10 min at ultra, both switches off / both on, all
+  PASS [measured]. Time per event off 16.1 and 15.2 us, on 12.5 and 12.7 us (M5 alone: 12.4, 11.4 and 11.4 us; M1's
+  cost does not show on top). Longest single event off / on: `kSimHeartbeat` 6592 and 4096 / 256 and 384 us;
+  `kUsedObect` 5088 and 4352 / 128 and 1024 us; `kSawEmptyOrDirtyDishes` per call off 456 and 557 us, on 15 and 16 us.
+  Errors 9258 and 9278 0, task drains lost 0, orphans at the last sweep 0. Parents completed off 3328 and 2766, on 1920
+  and 2302 (-31%, the M5 re-arm gap above); offers off 43 and 32, on 44 and 37; draws shown off 72 and 46, on 70 and 59.
+  The check arm (save, reload on, reload off) stopped on the harness's paused-clock guard during the second reload: the
+  repro pauses on purpose before the save and the clock stays paused through both reloads, and the M5 state calls made
+  that longer than 60 s (`wishm1live-saveload` passed at about 63 s, on the edge). Both repros now mark the pause with
+  `pausesClock` (commit 949f64fb3); `wish-m15-1212b` reruns the check.
+- 2026-12-12 08:40-08:56: `wish-m15-1212b` (same build), the check rerun with the pause marked: PASS [measured]. Both
+  switches on through a save and a reload: the index re-armed every listening node (2426, wish-node listeners in the
+  tracker 0, probe Meet $sim called 46 nodes, all by the index, verdict INDEX); nothing waited for the task at the save.
+  Reloaded with both off: EA's listeners again (2426 wish-node listeners in the tracker, verdict EA). Both on again
+  after the off-load, one minute of play: orphans at the last sweep 0, errors 9258 and 9278 0, task drains lost 0,
+  state drops 0 (515 events left managers for the task, 488 tasks). M1 live and M5 together hold across save and load.
+  Every arm, with the wish switches on or off, also shows `kHadADrink` at 4 to 15 ms a call (35 calls per arm, single
+  calls of 23 to 70 ms) and `kSimInstantiated` at about 1.9 ms a call (about 590 calls, 1.1 s per arm) [measured]. The
+  wish feedback on `kHadADrink` only adds a lot id to a list [verified, decompiled], so that time is another listener's:
+  `EventListenersOf` (read only) lists them in `wish-m7c-1212`.
