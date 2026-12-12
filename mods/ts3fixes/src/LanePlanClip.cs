@@ -250,7 +250,7 @@ namespace Ts3Fixes
             return off;
         }
 
-        // ---- TEST-ONLY aids for the laneplanclip-force and laneplanclip-phone repros (docs/704 §6) ----
+        // ---- TEST-ONLY aids (docs/704 §6, §8): the probe that showed a standing holder never closes the door to a fresh plan; no repro uses them now ----
 
         static ulong sLpcStHolder, sLpcStWaiter;
         static Vector3 sLpcStEnd = Vector3.Invalid, sLpcStGoal = Vector3.Invalid;
@@ -309,7 +309,7 @@ namespace Ts3Fixes
         }
 
         // stage:<Waiter Full Name>: the repro's door (LpcStageDoor); an instantiated adult NPC (not of the active household)
-        // within 0.4 m of a lane end where EA lets a caller stay. Phone arm only (laneplanclip-phone).
+        // within 0.4 m of a lane end where EA lets a caller stay (the retired phone repro, docs/704 §8).
         static string LpcStage(string waiterName)
         {
             Sim w = LpcFind(waiterName);
@@ -381,7 +381,7 @@ namespace Ts3Fixes
         // goal lies) get a puddle: the mopper mops them all without a step. The waiter's goal is past the door, not the
         // puddle or the mopper (mopjam's ToHolder keeps walks to a holder). None of the tiles takes a puddle: staged false.
         // mopauto: the same stage with MopPuddle as the holder's own autonomous pick (Autonomous priority, docs/705
-        // laneholderpush-force: the holder must not be on a player's order, and the waiter's push must not outrank it).
+        // laneholderpush-force (retired 2026-12-12, docs/705 §1): the holder must not be on a player's order, and the waiter's push must not outrank it).
         static string LpcStageMop(string names, bool auto)
         {
             int c = names.IndexOf(':');
@@ -638,7 +638,7 @@ namespace Ts3Fixes
         }
 
         // go: the staged waiter's Go Here to the goal as the player's order (Terrain.GoHere, UserDirected, the clicked point set).
-        // goauto (docs/705 laneholderpush-force): the same walk as the waiter's own autonomous pick (Autonomous priority, the
+        // goauto (docs/705, the retired laneholderpush-force): the same walk as the waiter's own autonomous pick (Autonomous priority, the
         // holder's level: EA's door push at the waiter's priority is refused, the case laneholderpush answers).
         static string LpcGo(bool auto)
         {

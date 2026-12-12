@@ -151,7 +151,7 @@ namespace Ts3Fixes
                 + ", privacy " + c[kLhpKeptPrivacy] + ", household " + c[kLhpExempt] + ", at its object " + c[kLhpKeptSlot] + ", with the waiter " + c[kLhpKeptPartner]
                 + ", outranked " + c[kLhpKeptOutranked] + ", other " + c[kLhpKeptOther] + ", cooling " + c[kLhpCooling] + ", errors " + c[kLhpErrors];
             if (what == "result") return counters + "; last: " + (sLhpLast.Length > 0 ? sLhpLast : "none");
-            // TEST-ONLY aid (laneholderpush-force): a new arm starts with no laneidlenudge marks or step times and no push times (a
+            // TEST-ONLY aid (the retired laneholderpush-force, docs/705 §1): a new arm starts with no laneidlenudge marks or step times and no push times (a
             // mark reported in the arm before is never reported again, so its holder would not reach this push)
             if (what == "reset") { int n = sLinDue.Count; sLinDue.Clear(); sLinStepAt.Clear(); sLinKeptAt.Clear(); sLinStepFor.Clear(); sLhpAt.Clear(); return "reset: " + n + " marks dropped"; }
             if (what != "run") return "laneholderpush <run|result|reset>";

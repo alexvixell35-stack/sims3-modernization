@@ -46,9 +46,22 @@ and selected holders without `laneholderpushhh`; one push per Sim per 5 sim-min.
 laneidlenudge's plan-failed hook, which needs laneidlenudge on at load, and in standwaitfix's cycle hook); set off later = compare mode.
 
 Counters 9480-9494 (docs/registry.md). Check `LaneHolderPushCheck run|result|reset`. Selftest `tools/selftest/laneholderpush` (20 hand
-mutants). Repro `laneholderpush-force` (laneplanclip-force's mop stage with MopPuddle as the mopper's own autonomous pick, `mopauto`; the waiter's
-own autonomous Go Here three times; HOLLOW unless the mopper is on the lane end, autonomous, and reported with no idle point; arms off / on).
-The phone stage HOLLOWed three times (laneplanclip1211 a-c: no spot by the lane end where EA lets a caller stay), so it is not used.
+mutants). No forced repro. The repro `laneholderpush-force` is retired, and `laneholderpush` / `laneholderpushhh` are
+EXEMPT in fix-repro-check.
+
+That repro used laneplanclip's mop stage, with MopPuddle as the mopper's own autonomous pick (`mopauto`). It VOIDed five
+times (a-e):
+- a-b: the mop was refused.
+- c: the stage took the front door, whose far end is outdoors.
+- d: the mopper stood on the lane end and the waiter walked through.
+- e: with the holder on each lane spot, the waiter's plan answered Succeeded everywhere, plain and with BlockedByPeople.
+
+So a standing or mopping holder never closes the door to a fresh plan (docs/704 §8, docs/686 §7a). This push acts only
+on the no-idle-point report after an 18, and that report needs another lane state. Proof comes from soak counters
+9480-9494.
+
+Combo-1211 i/k soaks so far (laneholderpush log lines, capped at 20 per minute): 8 pushed; kept: 9 with the waiter, 8
+outranked by an NPC behaviour or a queued action, 3 not standing, 2 a player's order, 1 household; no error line.
 
 ## 2. standwaitfix's lane-holder push is not forced (lead 2)
 
