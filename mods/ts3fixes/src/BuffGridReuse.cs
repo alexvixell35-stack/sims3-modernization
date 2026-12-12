@@ -26,6 +26,9 @@ namespace Ts3Fixes
         // timing (us, summed; read by BuffGridTickCheck): [0] Clear, [1] new cells' layout + icon, [2] AddItem, [3] whole reuse
         // rebuild incl. UpdateMoodletTimeouts, [4] the game's rebuild while buffgrid is on, [5] / [6] their counts
         internal static readonly long[] sBgrUs = new long[7];
+        // ItemGrid.AddItem refreshes the grid and its scrollbar after every item unless the grid is populating; the reuse rebuild
+        // sets that flag for all items but the last, so the last AddItem does the one refresh (as EA's own BeginPopulating does)
+        static readonly FieldInfo sBgrPopulating = typeof(ItemGrid).GetField("mPopulating", BindingFlags.Instance | BindingFlags.NonPublic);
         // the tooltip callback a window holds lives in UIManager's registry (WindowBase's getter is private)
         static readonly FieldInfo sBgrTips = typeof(UIManager).GetField("mCreateTooltipCallbackRegistry", BindingFlags.Static | BindingFlags.NonPublic);
 
@@ -59,6 +62,7 @@ namespace Ts3Fixes
                 grid.Clear();
                 sBgrUs[0] += unchecked(SrcNowUs() - t);
                 ResourceKey layout = ResourceKey.CreateUILayoutKey("HUDMoodletGridCell", 0u);
+                List<ItemGridCellItem> cells = new List<ItemGridCellItem>(info.mBuffs.Count);
                 foreach (IBuff b in new List<IBuff>(info.mBuffs))
                 {
                     WindowBase w;
@@ -78,10 +82,19 @@ namespace Ts3Fixes
                     }
                     w.Tag = b;
                     w.CreateTooltipCallbackFunction = tip;
-                    t = SrcNowUs();
-                    grid.AddItem(new ItemGridCellItem(w, b));
-                    sBgrUs[2] += unchecked(SrcNowUs() - t);
+                    cells.Add(new ItemGridCellItem(w, b));
                 }
+                t = SrcNowUs();
+                try
+                {
+                    for (int i = 0; i < cells.Count; i++)
+                    {
+                        if (sBgrPopulating != null) sBgrPopulating.SetValue(grid, i < cells.Count - 1);
+                        grid.AddItem(cells[i]);
+                    }
+                }
+                finally { if (sBgrPopulating != null) sBgrPopulating.SetValue(grid, false); }
+                sBgrUs[2] += unchecked(SrcNowUs() - t);
                 c[kBgrRebuilds]++;
                 return true;
             }
