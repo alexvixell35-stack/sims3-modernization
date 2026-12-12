@@ -54,6 +54,27 @@ namespace Ts3Fixes
             return targetExempt || linkedExempt || userExempt || priority > autonomous;
         }
 
+        // Why a stall past the limit was exempt (docs/745 §3, counted always: slots 9612-9615). kExHousehold: the Sim is a
+        // household / selected Sim (or of unknown scope); kExPlayerJoint: its head instance involves one (or could not be
+        // read); kExPushed: the instance runs above Autonomous priority and the Sim is in a situation (the situation's own
+        // behaviour); kExOrphan: above Autonomous priority with no situation left on the Sim (nothing will end it).
+        public const int kExHousehold = 0, kExPlayerJoint = 1, kExPushed = 2, kExOrphan = 3;
+        public static int ExemptKind(bool household, bool playerJoint, bool aboveAutonomous, bool hasSituation)
+        {
+            if (household) return kExHousehold;
+            if (playerJoint || !aboveAutonomous) return kExPlayerJoint;
+            return hasSituation ? kExPushed : kExOrphan;
+        }
+
+        // npcstallendorphan (docs/745 §3, default off): an orphaned pushed instance (kExOrphan) of an NPC is judged like an
+        // autonomous one: past the limit, not tried before, not an allowed kind, not busy, not in an outfit wait. Answers
+        // kEnd (the same EA cancel), kWait, or the Decide verdict that keeps it.
+        public static int DecideOrphan(bool on, int exemptKind, double stillHours, double limitHours, string kind, bool busy, bool outfitWait, bool tried)
+        {
+            if (!on || exemptKind != kExOrphan) return kExempt;
+            return Decide(false, stillHours, limitHours, kind, busy, outfitWait, tried);
+        }
+
         // npcstallfinished (docs/719 §11), a sub-switch of npcstallend: EA's ExitReason.Finished (0x40) on the Sim means EA itself
         // ended the loop (UpdateLoop's 3 h exit, a performance's end) and the Sim is in the steps EA runs after it (the Jam's
         // StopPlaying wait, the watcher wait of up to 120 sim-minutes, WorkOut's exit animation). A cut that falls due there is

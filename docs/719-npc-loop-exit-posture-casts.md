@@ -312,7 +312,8 @@ changed) and the flag was seen:
   sim-day reset stays the backstop.
 - off: the cut runs as before and is counted (9621).
 No EA value is changed (`kTimeoutForFunOrStressInteractions`, `LongestWatcherWaitTimeMinutes`, npcstallend's 3 h and
-waitbound's 20 sim-min all stay). Scope is npcstallend's: NPCs only (household, selected, unknown scope and joint
+waitbound's 20 sim-min all stay). With `npcstallendorphan` (docs/745 §3, fix/siblings-1212; merged in combo-1211k) the same hold
+(`Fixes.NsfGate`) runs before its cut of an orphaned pushed instance too; each switch acts alone when the other is off. Scope is npcstallend's: NPCs only (household, selected, unknown scope and joint
 activities with them are never cut), so the switch belongs in both soak arms.
 
 **Counters 9620-9623** (`npcstallfinished_*` in the agent's `patches`):
