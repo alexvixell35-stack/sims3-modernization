@@ -305,24 +305,11 @@ namespace Ts3Fixes
         // Whether every door of a room (through its open portals) is locked: the room cannot be left.
         static bool FjgRoomLocked(Lot lot, int room)
         {
-            List<int> seen = new List<int>();
-            List<int> todo = new List<int>();
-            todo.Add(room);
-            while (todo.Count > 0)
-            {
-                int r = todo[todo.Count - 1];
-                todo.RemoveAt(todo.Count - 1);
-                if (r == 0) return false;
-                if (seen.Contains(r)) continue;
-                seen.Add(r);
-                foreach (IPortalConnectionObject o in lot.GetObjectsInRoom<IPortalConnectionObject>(r))
-                {
-                    Door d = o as Door;
-                    if (d != null) { if (!d.IsLocked) return false; continue; }
-                    foreach (int x in o.GetRoomConnections()) if (x != r) todo.Add(x);
-                }
-            }
-            return true;
+            List<int> rooms;
+            List<Door> doors = FlRoomDoors(lot, room, out rooms);
+            if (rooms.Contains(0)) return false;
+            foreach (Door d in doors) if (!d.IsLocked) return false;
+            return doors.Count > 0;
         }
 
         static void FjgLine(Sim sim, Lot lot, string where)
@@ -468,9 +455,10 @@ namespace Ts3Fixes
                     || l.HasVirtualResidentialSlots || l == FlJobLotOf(ActiveFireFighter.sActiveJob)) continue;
                 Vector3 p = World.LotGetPtInside(l.LotId);
                 int r = World.GetRoomId(p);
-                if (r != 0) { lot = l; room = r; pt = p; break; }
+                List<int> rs;
+                if (r != 0 && FlRoomDoors(l, r, out rs).Count > 0 && !rs.Contains(0)) { lot = l; room = r; pt = p; break; }
             }
-            if (lot == null || sFlEntryPnts == null) return "goal: no residential lot whose point inside is in a room (or no mLotEntryPnts); goal verdict: NOT-REPRODUCED";
+            if (lot == null || sFlEntryPnts == null) return "goal: no residential lot whose point inside is in a room with doors and no open way out (or no mLotEntryPnts); goal verdict: NOT-REPRODUCED";
             Sim npc = null;
             foreach (Sim s in LotManager.Actors)
                 if (s != null && !s.HasBeenDestroyed && s.InWorld && !IsPlayerSim(s) && s.LotCurrent != lot && s.Service == null && s.SimDescription != null
@@ -479,10 +467,10 @@ namespace Ts3Fixes
             List<Door> locked = new List<Door>();
             object saved = sFlEntryPnts.GetValue(lot);
             int[] c = PatchCounters();
-            int nLocked = 0, ok = 0, other = 0, rp0 = c[kFjgDoor] + c[kFjgEntrance], seen0 = c[kFjgSeen], failed0 = c[kFjgFailed];
+            int nRooms = 0, nLocked = 0, ok = 0, other = 0, rp0 = c[kFjgDoor] + c[kFjgEntrance], seen0 = c[kFjgSeen], failed0 = c[kFjgFailed];
             try
             {
-                FlLockRoom(lot, room, new List<int>(), locked);
+                nRooms = FlLockRoom(lot, room, locked);
                 sFlEntryPnts.SetValue(lot, new Vector3[0]);
                 for (int i = 0; i < 20; i++)
                 {
@@ -499,27 +487,52 @@ namespace Ts3Fixes
                 foreach (Door d in locked) if (d != null && !d.HasBeenDestroyed) d.SetLockType(CommonDoor.tLock.Anybody);
             }
             int rp = c[kFjgDoor] + c[kFjgEntrance] - rp0;
-            return "goal: " + npc.FullName + " 20 plans onto " + lot.Name + " (point inside in room " + room + ", " + locked.Count + " doors locked Nobody, entry points hidden): locked goal "
+            return "goal: " + npc.FullName + " 20 plans onto " + lot.Name + " (point inside in room " + room + ", " + locked.Count + " doors locked Nobody over " + nRooms + " rooms, front door included, entry points hidden): locked goal "
                 + nLocked + ", ok " + ok + ", other " + other + ", hook seen " + (c[kFjgSeen] - seen0) + ", replanned by the hook " + rp + ", hook failed " + (c[kFjgFailed] - failed0)
                 + "; goal verdict: " + (locked.Count == 0 ? "NOT-REPRODUCED" : FireLeadsCore.GoalVerdict(nLocked, rp));
         }
 
-        // Locks every unlocked door of a room Nobody and goes on through its open portals (stairs, arches), as the fire job
-        // locks a trap room; doors it changed are listed for the restore.
-        static void FlLockRoom(Lot lot, int room, List<int> seen, List<Door> changed)
+        // The rooms reachable from room through open portals (stairs, arches: portal objects that are not doors), and the
+        // doors of those rooms. Every portal object of the lot is asked for its room connections: the first in-game run found
+        // no portal through Lot.GetObjectsInRoom for the room holding the lot's point inside, so membership is read from the
+        // portals' own connections instead.
+        static List<Door> FlRoomDoors(Lot lot, int room, out List<int> rooms)
         {
-            if (room == 0 || seen.Contains(room)) return;
-            seen.Add(room);
-            foreach (IPortalConnectionObject o in lot.GetObjectsInRoom<IPortalConnectionObject>(room))
+            rooms = new List<int>();
+            List<Door> doors = new List<Door>();
+            if (room == 0) return doors;
+            IPortalConnectionObject[] all = lot.GetObjects<IPortalConnectionObject>();
+            rooms.Add(room);
+            for (int k = 0; k < rooms.Count; k++)
             {
-                Door d = o as Door;
-                if (d != null)
+                if (rooms[k] == 0) continue;  // an open portal to the outside: listed, not followed
+                foreach (IPortalConnectionObject o in all)
                 {
-                    if (!d.IsLocked && !(d is IAmNotAFrontDoor)) { d.SetLockType(CommonDoor.tLock.Nobody); changed.Add(d); }
-                    continue;
+                    int[] con = o == null ? null : o.GetRoomConnections();
+                    if (con == null || Array.IndexOf(con, rooms[k]) < 0) continue;
+                    Door d = o as Door;
+                    if (d != null) { if (!doors.Contains(d)) doors.Add(d); continue; }
+                    foreach (int r in con) if (!rooms.Contains(r)) rooms.Add(r);
                 }
-                foreach (int r in o.GetRoomConnections()) if (r != room) FlLockRoom(lot, r, seen, changed);
             }
+            // Doors also by their two sides, in case a door's portal connections do not name the room.
+            foreach (Door d in lot.GetObjects<Door>())
+                if (d != null && !doors.Contains(d) && (rooms.Contains(d.GetRoomIdOfDoorSide(CommonDoor.tSide.Front)) && d.GetRoomIdOfDoorSide(CommonDoor.tSide.Front) != 0
+                    || rooms.Contains(d.GetRoomIdOfDoorSide(CommonDoor.tSide.Back)) && d.GetRoomIdOfDoorSide(CommonDoor.tSide.Back) != 0)) doors.Add(d);
+            return doors;
+        }
+
+        // Locks a room as the fire job locks a trap room (FireFightingJob.LockDoorsInRoom: every unlocked door Nobody, front
+        // doors included, IAmNotAFrontDoor skipped, through open portals), then the lot's front door, the player's case shape
+        // (the hall's front door locked too, goal behind it). Doors it changed are listed for the restore.
+        static int FlLockRoom(Lot lot, int room, List<Door> changed)
+        {
+            List<int> rooms;
+            foreach (Door d in FlRoomDoors(lot, room, out rooms))
+                if (d != null && !d.IsLocked && !(d is IAmNotAFrontDoor)) { d.SetLockType(CommonDoor.tLock.Nobody); changed.Add(d); }
+            Door front = lot.FindFrontDoor();
+            if (front != null && !front.IsLocked && !(front is IAmNotAFrontDoor)) { front.SetLockType(CommonDoor.tLock.Nobody); changed.Add(front); }
+            return rooms.Contains(0) ? rooms.Count - 1 : rooms.Count;
         }
 
         static string FlProbeRubble()

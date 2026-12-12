@@ -197,6 +197,9 @@ Fix (`fireplacesim`): the same task body with `i >= spots`, which goes to EA's o
 - Correction after the first in-game run: the hook used to count, and gate on the household switch, every fallback
   placement, including those EA makes itself.
 - Counters: [9734] runs, [9735] fallback placements from EA's throw on, [9736] household Sims kept in place, [9737] errors.
+- Status: a guard only. The bug is not reproducible in Sunset Valley. The second in-game run tested EA's own
+  `FindPlacesOnRoad` call from all 24 residential lots, for 2 and for 10 Sims, and it found spots every time. So EA's throw
+  has no trigger there. The fix covers worlds or lots where the call fails.
 
 ## 7. firerubblereuse / firerubblereusehh: a reset rubble victim gets a second pile
 
@@ -260,9 +263,15 @@ Checks: `node tools/selftest/fireleads/run.ts` (79 rule rows, wiring by source t
      - The line reports whether the call failed, index 1's role, and whether EA would throw.
      - It also reports whether Panic is set and the fallback placements. A run where EA would not throw is NOT-REPRODUCED.
   2. Goal. It uses a residential lot whose point inside (`World.LotGetPtInside`, the hint `PlanToLotCore` passes) is in a
-     room. That room is locked the way the fire job locks a trap room: every unlocked door set Nobody, through open portals.
-     The lot's entry points are hidden, and an NPC off the lot plans onto it 20 times. Doors and entry points are restored
-     afterwards.
+     room that has doors and no open portal to the outside.
+     - That room is locked the way the fire job locks a trap room: every unlocked door is set Nobody, following open
+       portals, with `IAmNotAFrontDoor` skipped.
+     - The lot's front door is locked too, as in the player's case: the hall's front door was locked and the goal was
+       behind it.
+     - The room's doors are found from every portal object's own room connections, plus each door's two sides. In the
+       second run, `Lot.GetObjectsInRoom` found no portal for room 16, so no door was locked.
+     - The lot's entry points are hidden, and an NPC off the lot plans onto it 20 times. Doors and entry points are
+       restored afterwards.
      - The line reports locked-goal results and the hook's seen, replanned and failed counts during those plans. If no door
        was locked, the result is NOT-REPRODUCED.
   3. Earthquake: one NPC rubble victim is reset; reads how many piles it has after.
