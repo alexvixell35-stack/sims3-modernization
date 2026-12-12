@@ -192917,6 +192917,66 @@
         "note": "M7 census at the start"
       },
       {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.EventListenersOf",
+          "args": [
+            "kHadADrink"
+          ]
+        },
+        "max": 6000,
+        "waitS": 1,
+        "note": "who listens to kHadADrink (costly in event_cost)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.EventListenersOf",
+          "args": [
+            "kSimInstantiated"
+          ]
+        },
+        "max": 6000,
+        "waitS": 1,
+        "note": "who listens to kSimInstantiated (costly in event_cost)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.EventListenersOf",
+          "args": [
+            "kSimHeartbeat"
+          ]
+        },
+        "max": 6000,
+        "waitS": 1,
+        "note": "who listens to kSimHeartbeat (costly in event_cost)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.EventListenersOf",
+          "args": [
+            "kGotBuff"
+          ]
+        },
+        "max": 6000,
+        "waitS": 1,
+        "note": "who listens to kGotBuff (costly in event_cost)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.EventListenersOf",
+          "args": [
+            "kUsedObect"
+          ]
+        },
+        "max": 6000,
+        "waitS": 1,
+        "note": "who listens to kUsedObect (costly in event_cost)"
+      },
+      {
         "cmd": "set_motive",
         "args": {
           "motive": "Hunger",
