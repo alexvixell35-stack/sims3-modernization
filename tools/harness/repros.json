@@ -193693,6 +193693,220 @@
     ]
   },
   {
+    "id": "drink-listener-cost",
+    "bug": "kHadADrink costs 2-24 ms a call (single calls up to 60 ms) in every ts3fixes event-cost run on Baseline-BP-Spring; event_cost times the whole ProcessEvent, EA's tail included, so it does not say which listener",
+    "fix": "ts3fixes reflect_call ListenerCost (log only, test runs): time per listener of kHadADrink, kSimInstantiated and kGotBuff; wish nodes left out (WishFeedbackCost times them)",
+    "save": "Baseline-BP-Spring",
+    "expect": "per-listener calls and time for the three events after 10 min of ultra play, next to event_cost's kHadADrink row; no script errors",
+    "steps": [
+      {
+        "cmd": "set_aging",
+        "args": {
+          "enabled": false
+        },
+        "note": "aging off before the clock moves"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "wishdispatchhh": false,
+          "wishupdatetaskhh": false
+        },
+        "waitS": 1,
+        "note": "wish engine as EA"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.EventListenersOf",
+          "args": [
+            "kHadADrink"
+          ]
+        },
+        "max": 6000,
+        "waitS": 1,
+        "note": "who listens to kHadADrink"
+      },
+      {
+        "cmd": "set_motive",
+        "args": {
+          "motive": "Hunger",
+          "sim": "household",
+          "value": 60
+        },
+        "waitS": 1,
+        "note": "keep the household fed"
+      },
+      {
+        "cmd": "event_cost",
+        "args": {
+          "on": true,
+          "reset": true
+        },
+        "waitS": 1,
+        "note": "time every ProcessEvent from here"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ListenerCost",
+          "args": [
+            "kHadADrink",
+            "on"
+          ]
+        },
+        "waitS": 1,
+        "max": 4000,
+        "note": "time each kHadADrink listener"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ListenerCost",
+          "args": [
+            "kSimInstantiated",
+            "on"
+          ]
+        },
+        "waitS": 1,
+        "max": 4000,
+        "note": "time each kSimInstantiated listener"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ListenerCost",
+          "args": [
+            "kGotBuff",
+            "on"
+          ]
+        },
+        "waitS": 1,
+        "max": 4000,
+        "note": "time each kGotBuff listener"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "ultra"
+        },
+        "waitS": 240,
+        "note": "arm, 10 min of ultra speed"
+      },
+      {
+        "cmd": "set_motive",
+        "args": {
+          "motive": "Hunger",
+          "sim": "household",
+          "value": 60
+        },
+        "waitS": 1,
+        "note": "keep the household fed"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ListenerCost",
+          "args": [
+            "kHadADrink",
+            "on"
+          ]
+        },
+        "waitS": 59,
+        "max": 4000,
+        "note": "after 4 min: wrap listeners added since"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ListenerCost",
+          "args": [
+            "kSimInstantiated",
+            "on"
+          ]
+        },
+        "waitS": 120,
+        "max": 4000
+      },
+      {
+        "cmd": "set_motive",
+        "args": {
+          "motive": "Hunger",
+          "sim": "household",
+          "value": 60
+        },
+        "waitS": 1,
+        "note": "keep the household fed"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ListenerCost",
+          "args": [
+            "kHadADrink",
+            "on"
+          ]
+        },
+        "waitS": 178,
+        "max": 4000,
+        "note": "after 8 min"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ListenerCost",
+          "args": [
+            "kHadADrink",
+            "top"
+          ]
+        },
+        "waitS": 1,
+        "max": 4000,
+        "note": "per listener: calls, ms, us per call, max (inclusive)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ListenerCost",
+          "args": [
+            "kSimInstantiated",
+            "top"
+          ]
+        },
+        "waitS": 1,
+        "max": 4000
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ListenerCost",
+          "args": [
+            "kGotBuff",
+            "top"
+          ]
+        },
+        "waitS": 1,
+        "max": 4000
+      },
+      {
+        "cmd": "event_cost",
+        "args": {
+          "top": 30
+        },
+        "waitS": 1,
+        "max": 6000,
+        "note": "ProcessEvent time: calls, excl_us total, top ids"
+      },
+      {
+        "cmd": "event_cost",
+        "args": {
+          "on": false
+        },
+        "waitS": 1
+      }
+    ]
+  },
+  {
     "id": "wishm15cost-on",
     "bug": "docs/924 M1 live + M5 together: A/B on event time, offers, completions and errors",
     "fix": "ts3fixes `wishdispatchhh` and `wishupdatetaskhh` both ON, every other wish switch off (EA); one arm of a rewind A/B",

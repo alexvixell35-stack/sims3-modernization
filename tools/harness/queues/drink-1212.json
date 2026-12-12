@@ -1,0 +1,52 @@
+{
+ "note": "drink-1212: drink-listener-cost x2, the Alcohol mod fixed copy with ReturnLotOwner on Household.sHouseholdList installed. Bin copy BinRewindSlots.",
+ "rewind": "auto",
+ "stopQueueOnFail": false,
+ "agentPackage": "game-copy/rewind-clouded-1207/ts3agent.package",
+ "jobs": [
+  {
+   "asi": "game-copy/rewind-clouded-1207/ts3native.asi",
+   "iniBase": "game-copy/rewind-clouded-1207/ts3native.ini",
+   "fixesPackage": "game-copy/drink-1212a/ts3fixes.package",
+   "pinReason": "ts3fixes m5wt with ListenerCost, drink-1212a, every wish switch off by default",
+   "releaseDefaults": true,
+   "noiseCheck": false,
+   "gameArgs": [
+    "-disablestoryprogression"
+   ],
+   "ini": {
+    "Startup.DxDiagCache": 1
+   },
+   "id": "bp-drink-1",
+   "save": "Baseline-BP-Spring",
+   "note": "[est 17 min] drink-listener-cost arm 1 (Alcohol mod fixed copy with the sHouseholdList lookup)",
+   "scriptErrorsMax": 10,
+   "timeoutMin": 30,
+   "run": {
+    "repro": "drink-listener-cost"
+   }
+  },
+  {
+   "asi": "game-copy/rewind-clouded-1207/ts3native.asi",
+   "iniBase": "game-copy/rewind-clouded-1207/ts3native.ini",
+   "fixesPackage": "game-copy/drink-1212a/ts3fixes.package",
+   "pinReason": "ts3fixes m5wt with ListenerCost, drink-1212a, every wish switch off by default",
+   "releaseDefaults": true,
+   "noiseCheck": false,
+   "gameArgs": [
+    "-disablestoryprogression"
+   ],
+   "ini": {
+    "Startup.DxDiagCache": 1
+   },
+   "id": "bp-drink-2",
+   "save": "Baseline-BP-Spring",
+   "note": "[est 17 min] drink-listener-cost arm 2 (Alcohol mod fixed copy with the sHouseholdList lookup)",
+   "scriptErrorsMax": 10,
+   "timeoutMin": 30,
+   "run": {
+    "repro": "drink-listener-cost"
+   }
+  }
+ ]
+}
