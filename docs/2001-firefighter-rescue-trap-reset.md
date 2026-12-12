@@ -87,9 +87,87 @@ the hooks were installed), [9733] errors.
   - `FireRescueCountCheck result` gives `probe verdict: BROKEN` with the all-off package and `FIXED` with only
     `kFireRescueCount` on. `NOT-REPRODUCED` means EA's reset left the Sim in place this time.
 
-## 6. Leads (not fixed here)
+## 6. fireplacesim / fireplacesimhh: the place task reads past its spot list
 
-- `PlaceSimTaskFunction` checks `if (i > posResults.Length)` where `>=` is meant.
-- A reset of a rubble victim makes a second pile (EA's `OnReset`). `firecount` counts it once.
-- A mod that moves a Sim after its reset (not via `OnReset`) is not covered.
-- EA's `GoToOccupationJobLocation` goal can lie inside a locked room: the player's log shows 78+ route attempts there.
+[verified, decompiled] `FirefighterEmergencySituation.PlaceSimTaskFunction` (FirefighterEmergencySituation.cs:789-847) is a
+`OneShotFunctionTask` the situation's constructor starts (line 713).
+- For a large fire it asks `World.FindPlacesOnRoad` for one sidewalk spot per Sim on the lot. If the call fails, it uses one
+  spot: the lot's entry point.
+- It moves the i-th Sim of the lot's Sim list to spot i. The list includes the trapped Sims; they are skipped, but they still
+  use up an index.
+- Its fallback for "fewer spots than Sims" tests `if (i > posResults.Length)` (line 825), where `>=` is meant. The Sim at
+  index `posResults.Length` reads `posResults[Length]`, which throws `IndexOutOfRangeException`.
+- `OneShotFunctionTask.Simulate` swallows the exception (OneShotFunctionTask.cs:54). The effects:
+  - That Sim and every later one are never moved off the lot and never listed as victims.
+  - `SetState(new Panic(this))` (line 846) never runs. No victim gets Panic, and a reset no longer re-pushes it, because
+    `OnReset` tests `Child is Panic`.
+- This happens whenever a large-fire lot holds at least two Sims and `FindPlacesOnRoad` returns fewer spots than Sims
+  (always when the call fails).
+
+Fix (`fireplacesim`): the same task body with `i >= spots`, which goes to EA's own fallback: spot 0 plus
+`FindGoodLocationInSameRoom`. It also guards an empty Sim list.
+- EA never moves a Sim past the list (it throws first), so this is new behaviour. A household or selected Sim past the list is
+  moved only with `fireplacesimhh`; without it, the Sim stays where it is and is still listed as a victim.
+- Counters: [9734] runs, [9735] fallback placements, [9736] household Sims kept in place, [9737] errors.
+
+## 7. firerubblereuse / firerubblereusehh: a reset rubble victim gets a second pile
+
+[verified, decompiled]
+- `FirefighterEmergencySituation.OnReset` (line 780) calls `Panic.AddSimInteractionOnReset` (line 86). For a
+  `TrappedUnderRubble` victim that calls `AddRubbleTrappedPerson` (line 70). That method creates a new `fireRubblePile` where
+  the reset left the Sim and adds it to `RubblePiles`.
+- The old pile stays in `RubblePiles` with the same Sim, together with its dig progress and its dig interaction.
+- `RubbleTrapped.Run` (lines 612-630) puts the Sim on each of its piles in turn, so the last pile wins.
+- Each dig completes a `TrappedRubble` task (`FireRubblePile.ClearFireRubble`). `firecount` counts the second dig once
+  (docs/868).
+
+Fix (`firerubblereuse`): when the situation still holds a pile in the world for the Sim, `AddRubbleTrappedPerson` runs EA's
+steps after the pile is made, without making a new pile:
+- `CancelAllInteractions`;
+- `ForceSituationSpecificInteraction(RubbleTrapped)` with EA's own `InteractionRubbleTrappedDone`.
+
+`RubbleTrapped.Run` then puts the Sim back on its pile with EA's own `SetPosition`. Household victims are covered only with
+`firerubblereusehh`.
+- Counters: [9738] reused, [9739] household Sims left to EA, [9740] would (switch off), [9741] errors.
+
+## 8. firejobgoal / firejobgoalhh: the firefighter's goal behind a locked door
+
+[verified, decompiled] How the route is built:
+- `GoToOccupationJobLocation.Run` (GoToOccupationJobLocation.cs:167-185) pushes the job's go-to-work interaction. For a
+  residential job this is `VisitLot` (Job.cs:680-683).
+- When neither the mailbox route nor the front-door route works, `VisitLot` plans `Lot.PlanToLotEx` (VisitLot.cs:200, 340).
+- `PlanToLotEx` (Lot.cs:7108-7134) tries the lot's entry points first (room 0). If there are none, or that plan fails, it
+  falls back to `Route.PlanToLotCore` (Route.cs:989-1000), a `LotDestination` that can be any point of the lot.
+- On a lot whose rooms the fire job locked, that point can sit behind a Nobody-locked door. The plan then fails with
+  `FailedBecauseDestinationPortalLocked`, and each replan picks another such point.
+
+Player's log: Diego made 81 plans in about 185 ticks, all to goals inside the house (room 16 behind locked portal 14>16). A
+later plan got through, 945 m long. [inferred] The entry-point plan failed or the lot had none, because no entry-point goal
+appears in the log.
+
+Fix (`firejobgoal`, and `firejobgoalhh` for household and selected Sims; the player's firefighter is one): when
+`PlanToLotEx` returns `FailedBecauseDestinationPortalLocked`, the same route is replanned in this order:
+1. to the outside of the lot's front door: EA's `RouteToDoor` destination for `wantToBeOutside`, valid rooms the outdoor
+   side and room 0;
+2. else to the lot's entrance point in room 0;
+3. if both fail, EA's own plan runs again and EA's result is kept.
+
+It is an ordinary route: nothing teleports and no door is unlocked.
+- Counters: [9742] seen, [9743] replanned to the front door, [9744] replanned to the entrance point, [9745] both failed,
+  [9746] would (switch off), [9747] errors.
+
+Checks: `node tools/selftest/fireleads/run.ts` (79 rule rows, wiring by source text, 13 mutants). The in-game repro is
+`fire-leads`:
+- `FireLeadsCheck run` checks the rules: BROKEN when a switch is off, FIXED when it is on.
+- `FireLeadsCheck probe`:
+  1. LargeFires with up to 6 NPCs moved onto the lot first; reads whether Panic is set.
+  2. 20 plans onto that lot by an NPC off the lot, with the lot's entry points hidden for the probe.
+  3. Earthquake: one NPC rubble victim is reset; reads how many piles it has after.
+- `FireLeadsCheck result` gives `place verdict`, `goal verdict` and `rubble verdict`. A verdict can be NOT-REPRODUCED when
+  the native picks did not hit the bug this time.
+
+## 9. Leads (not fixed here)
+
+- A mod that moves a Sim after its reset without going through `OnReset` is not covered by `firerescuecount`.
+- In the player's log the lot's front door (portal 14>0) was locked as well. NPCs in the hall (room 14) could not leave. Not
+  examined here.
