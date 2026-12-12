@@ -1,0 +1,129 @@
+{
+ "note": "wepr-1212: the wish engine PR branch (post/wish-engine-1212, merged onto main) in game: wish-m15-1212 again (save and two reloads with M1 live + M5 on, then four ABBA rewind arms with event_cost). Bin copy BinRewindSlots.",
+ "rewind": "auto",
+ "stopQueueOnFail": false,
+ "agentPackage": "game-copy/rewind-clouded-1207/ts3agent.package",
+ "jobs": [
+  {
+   "asi": "game-copy/rewind-clouded-1207/ts3native.asi",
+   "iniBase": "game-copy/rewind-clouded-1207/ts3native.ini",
+   "fixesPackage": "game-copy/wepr-1212a/ts3fixes.package",
+   "pinReason": "ts3fixes post/wish-engine-1212 (wish engine stack merged onto main), wepr-1212a",
+   "releaseDefaults": true,
+   "noiseCheck": false,
+   "gameArgs": [
+    "-disablestoryprogression"
+   ],
+   "ini": {
+    "Startup.DxDiagCache": 1
+   },
+   "id": "bp-wepr-checks",
+   "save": "Baseline-BP-Spring",
+   "note": "[est 12 min] fresh load: wishm15-saveload (save, reload on, reload off, both switches)",
+   "scriptErrorsMax": 10,
+   "timeoutMin": 30,
+   "run": {
+    "profile": {
+     "minutes": 1,
+     "seed": 12345,
+     "noSamplers": true,
+     "noProf": true,
+     "repros": [
+      {
+       "id": "wishm15-saveload",
+       "minutes": 9
+      }
+     ]
+    }
+   }
+  },
+  {
+   "asi": "game-copy/rewind-clouded-1207/ts3native.asi",
+   "iniBase": "game-copy/rewind-clouded-1207/ts3native.ini",
+   "fixesPackage": "game-copy/wepr-1212a/ts3fixes.package",
+   "pinReason": "ts3fixes post/wish-engine-1212 (wish engine stack merged onto main), wepr-1212a",
+   "releaseDefaults": true,
+   "noiseCheck": false,
+   "gameArgs": [
+    "-disablestoryprogression"
+   ],
+   "ini": {
+    "Startup.DxDiagCache": 1
+   },
+   "id": "bp-wepr-off-1",
+   "save": "Baseline-BP-Spring",
+   "note": "[est 19 min] M1 live and M5 OFF with event_cost timing, the rest EA; fresh load, snapshot after it; ABBA arm 1/4",
+   "scriptErrorsMax": 10,
+   "timeoutMin": 30,
+   "run": {
+    "repro": "wishm15cost-off"
+   }
+  },
+  {
+   "asi": "game-copy/rewind-clouded-1207/ts3native.asi",
+   "iniBase": "game-copy/rewind-clouded-1207/ts3native.ini",
+   "fixesPackage": "game-copy/wepr-1212a/ts3fixes.package",
+   "pinReason": "ts3fixes post/wish-engine-1212 (wish engine stack merged onto main), wepr-1212a",
+   "releaseDefaults": true,
+   "noiseCheck": false,
+   "gameArgs": [
+    "-disablestoryprogression"
+   ],
+   "ini": {
+    "Startup.DxDiagCache": 1
+   },
+   "id": "bp-wepr-on-2",
+   "save": "Baseline-BP-Spring",
+   "note": "[est 11 min] M1 live and M5 ON with event_cost timing, the rest EA; rewound to the load snapshot; ABBA arm 2/4",
+   "scriptErrorsMax": 10,
+   "timeoutMin": 30,
+   "run": {
+    "repro": "wishm15cost-on"
+   }
+  },
+  {
+   "asi": "game-copy/rewind-clouded-1207/ts3native.asi",
+   "iniBase": "game-copy/rewind-clouded-1207/ts3native.ini",
+   "fixesPackage": "game-copy/wepr-1212a/ts3fixes.package",
+   "pinReason": "ts3fixes post/wish-engine-1212 (wish engine stack merged onto main), wepr-1212a",
+   "releaseDefaults": true,
+   "noiseCheck": false,
+   "gameArgs": [
+    "-disablestoryprogression"
+   ],
+   "ini": {
+    "Startup.DxDiagCache": 1
+   },
+   "id": "bp-wepr-on-3",
+   "save": "Baseline-BP-Spring",
+   "note": "[est 11 min] M1 live and M5 ON with event_cost timing, the rest EA; rewound to the load snapshot; ABBA arm 3/4",
+   "scriptErrorsMax": 10,
+   "timeoutMin": 30,
+   "run": {
+    "repro": "wishm15cost-on"
+   }
+  },
+  {
+   "asi": "game-copy/rewind-clouded-1207/ts3native.asi",
+   "iniBase": "game-copy/rewind-clouded-1207/ts3native.ini",
+   "fixesPackage": "game-copy/wepr-1212a/ts3fixes.package",
+   "pinReason": "ts3fixes post/wish-engine-1212 (wish engine stack merged onto main), wepr-1212a",
+   "releaseDefaults": true,
+   "noiseCheck": false,
+   "gameArgs": [
+    "-disablestoryprogression"
+   ],
+   "ini": {
+    "Startup.DxDiagCache": 1
+   },
+   "id": "bp-wepr-off-4",
+   "save": "Baseline-BP-Spring",
+   "note": "[est 11 min] M1 live and M5 OFF with event_cost timing, the rest EA; rewound to the load snapshot; ABBA arm 4/4",
+   "scriptErrorsMax": 10,
+   "timeoutMin": 30,
+   "run": {
+    "repro": "wishm15cost-off"
+   }
+  }
+ ]
+}
