@@ -194103,6 +194103,95 @@
     ]
   },
   {
+    "id": "siminst-who",
+    "bug": "kSimInstantiated fires about 500 times per 10 min of ultra (mod listeners about 1.2 s); real Sim spawns or repeats of the same Sims?",
+    "fix": "SimInstWho (log only): events, distinct Sims, repeats per Sim, sender frame",
+    "save": "Baseline-BP-Spring",
+    "expect": "events, Sims, top repeating Sims and the senders",
+    "steps": [
+      {
+        "cmd": "set_aging",
+        "args": {
+          "enabled": false
+        },
+        "note": "aging off before the clock moves"
+      },
+      {
+        "cmd": "set_motive",
+        "args": {
+          "motive": "Hunger",
+          "sim": "household",
+          "value": 60
+        },
+        "waitS": 1,
+        "note": "keep the household fed"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SimInstWho",
+          "args": [
+            "on"
+          ]
+        },
+        "waitS": 1,
+        "note": "tally on"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "ultra"
+        },
+        "waitS": 299,
+        "note": "5 min of ultra play"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SimInstWho",
+          "args": [
+            "top"
+          ]
+        },
+        "waitS": 1,
+        "max": 4000,
+        "note": "after 5 min"
+      },
+      {
+        "cmd": "set_motive",
+        "args": {
+          "motive": "Hunger",
+          "sim": "household",
+          "value": 60
+        },
+        "waitS": 299,
+        "note": "keep the household fed"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SimInstWho",
+          "args": [
+            "top"
+          ]
+        },
+        "waitS": 1,
+        "max": 4000,
+        "note": "after 10 min"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SimInstWho",
+          "args": [
+            "off"
+          ]
+        },
+        "waitS": 1
+      }
+    ]
+  },
+  {
     "id": "alcohol-drink-cost",
     "bug": "ListenerCost (drink-1212) puts the Alcohol mod's kHadADrink listener at 7.8-9.6 ms a call, max 42-45 ms, with its lot owner lookup already on Household.sHouseholdList",
     "fix": "ts3fixes reflect_call AlcoholDrinkCost (test runs only; gets two Sims drunk): held-cup check, ReturnLotOwner, 3 DrinkingBuffs.Add, one counter-buff swap, for the selected Sim and one Sim outside the household",
