@@ -130,6 +130,9 @@ namespace Ts3Fixes
                 c[site == kNpzAtEvent ? kNpzPassEvent : site == kNpzAtBegin ? kNpzPassBegin : kNpzPassCycle]++;
                 if (minor > 0) c[kNpzMinor]++;
                 if (walkerHh) c[kNpzHousehold]++;
+                ulong wid = sim.ObjectId.Value;
+                if (wid != 0 && wid == sNpzStA) sNpzPassA++;  // the repro's staged pair (TEST-ONLY aid): ties a pass to the meeting
+                else if (wid != 0 && wid == sNpzStB) sNpzPassB++;
                 if (site == kNpzAtCycle && waitMin > 0f) c[kNpzWaitTenths] += (int)Math.Min(100000f, waitMin * 10f);
                 NpzLine("pass " + (site == kNpzAtEvent ? "at the obstacle event" : site == kNpzAtBegin ? "at the wait's begin" : "in the wait after " + waitMin.ToString("0.0") + " sim-min")
                     + ": " + sim.FullName + " (" + ShlWho(sim) + ", " + SwfIa(sim) + ") at " + V(sim.Position) + ", " + sims + " Sim(s), " + minor + " minor object(s) in the way");
@@ -287,6 +290,7 @@ namespace Ts3Fixes
             b.SetPosition(bAt);
             sNpzStA = a.ObjectId.Value; sNpzStB = b.ObjectId.Value;
             NpzSampleStop();
+            sNpzPassA = sNpzPassB = 0;
             sNpzStGoalA = NpzGoalPast(probe, bAt, bEnd); sNpzStGoalB = NpzGoalPast(probe, aAt, aEnd); sNpzStKind = p[0];
             return "meet: staged true (" + p[0] + "): " + a.FullName + " at " + V(aAt) + " to " + V(sNpzStGoalA) + ", " + b.FullName + " at " + V(bAt) + " to "
                 + V(sNpzStGoalB) + ", " + where;
@@ -313,7 +317,7 @@ namespace Ts3Fixes
         // "where" says whether each Sim got to its goal at some point. Its spot at the read is not enough: the all-force run of
         // 89eb467ed had one Sim at 0.0 m when its walk ended (4.1 s) and 1.0 m off at the read, moved by a later route of its own.
         static float sNpzBestA = float.MaxValue, sNpzBestB = float.MaxValue;
-        static int sNpzSamples;
+        static int sNpzSamples, sNpzPassA, sNpzPassB;  // passes with a staged Sim as the walker, from the last meet
         static AlarmHandle sNpzAlarm = AlarmHandle.kInvalidHandle;
         static AlarmManager sNpzAlarmOwner;
 
@@ -366,7 +370,8 @@ namespace Ts3Fixes
             sNpzBestA = Math.Min(sNpzBestA, da); sNpzBestB = Math.Min(sNpzBestB, db);
             return "where (" + sNpzStKind + "): " + a.FullName + " goal_dist " + NpzShow(da) + " (closest " + NpzShow(sNpzBestA) + "), " + b.FullName + " goal_dist "
                 + NpzShow(db) + " (closest " + NpzShow(sNpzBestB) + "), " + sNpzSamples + " samples reached_both=" + (sNpzBestA < 1f && sNpzBestB < 1f)
-                + " at_goals_now=" + (da < 1f && db < 1f);
+                + " at_goals_now=" + (da < 1f && db < 1f) + "; passes as walker: " + a.FullName + " " + sNpzPassA + ", " + b.FullName + " " + sNpzPassB
+                + " pair_passes=" + (sNpzPassA + sNpzPassB);
         }
 
         static string NpzCounters()

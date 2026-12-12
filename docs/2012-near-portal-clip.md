@@ -122,7 +122,11 @@ child walker was 1.2 m short at the 25 s read, still walking, with no route fail
 walk ended 0.0 m from her goal at 4.1 s (both Sims passed at the door), then a later route of her own, with no Go Here plan,
 route failure or push line, left her 1.0 m off for the whole poll. `where` now reads each Sim's closest approach (sampled
 every 0.1 sim-min from `go`) for `reached_both` and gives the spot at the read as `at_goals_now`; a Sim on another level
-reads as its 3D distance marked "other level" (it printed float.MaxValue before).
+reads as its 3D distance marked "other level" (it printed float.MaxValue before). The fourth run (5b79ed6dd, all package) passed
+(off: would 0 -> 4 at the door, 4 -> 8 at the stairs; on: passes 22 -> 25 at the door, 25 -> 26 at the stairs; errors 0;
+reached_both by closest approach in 3 of 4 meets), but the staged Sims wandered (household autonomy stayed on) and no pass
+line named their Go Here. Each meet now turns autonomy off for the pair and back on after it, and `where` gives the passes
+with each staged Sim as the walker (`pair_passes`).
 
 Proof plan: spool-hold jobs `nearportalclip1212-{npc,all}-{off,on}` (Isla Paradiso, the combo-1211n arms + the switch, armed at
 load in both; off = set off at the start): the repro, then a household-routine soak; summarizer
