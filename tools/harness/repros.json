@@ -225294,7 +225294,7 @@
     "bug": "A Clumsy Sim's Propose Marriage animation glitches about halfway through (player report, Paris). SocialInteractionA.Run waits only for the partner's half of the outcome state (RequestStateForActors: actor x without yield, y with yield), then ends and Cleanup disposes the state machine; the FumblePropose proposer half is thought to be longer (docs/2000 §1)",
     "fix": "ts3fixes ProposeBothHalves.cs: proposebothhalves (default off; hook installed only when kProposeBothHalves is True at load), docs/2000",
     "save": "any world with a vacant empty lot (Sunset Valley new game); the bug is not world-specific in code (ProceduralPropose reads only the Clumsy trait), a Paris (France.world) run needs a vacation trip and is not part of this repro",
-    "note": "Built 2026-12-12 from code, NOT RUN. Two pairs going steady in one household: Ann (Clumsy) -> Ben and the control Cal -> Dee. The probe (ProposeBothHalvesCheck watch) samples every tick each Sim's active clips (AnimationUtil.GetActiveClips) while a Propose Marriage social runs, and the social's private mSmc (null after Cleanup's Dispose). Run it twice: package all fixes off (no hook) and package with only kProposeBothHalves True (hook at load). The outcome (Accept / Reject / HarshReject) is EA's roll; liking 100 makes Accept likely, the state is in the session line.",
+    "note": "Built 2026-12-12 from code, NOT RUN. Two pairs going steady (LTR Partner) in one household: Ann (Clumsy, Hopeless Romantic) -> Ben and the control Cal (Hopeless Romantic) -> Dee. Run 2026-12-12 VOID: with Partner and liking 100 alone Propose Marriage was not offered: its SAA row is STC Hot only (no hot conversation after modify_relationship); Hopeless Romantic is in its ActorTraitsEncourage list, which offers it at every Amorous STC for a player order. The probe (ProposeBothHalvesCheck watch) samples every tick each Sim's active clips (AnimationUtil.GetActiveClips) while a Propose Marriage social runs, and the social's private mSmc (null after Cleanup's Dispose). Run it twice: package all fixes off (no hook) and package with only kProposeBothHalves True (hook at load). The outcome (Accept / Reject / HarshReject) is EA's roll; liking 100 makes Accept likely, the state is in the session line.",
     "expect": "off package: 'graph FumblePropose state Accept proposer Ann Wed clumsy yes ...: proposer half <a> ticks, partner half <b> ticks, state machine ended at <c> ticks, proposer clip live at dispose yes' with a > b (the bug); control NormalPropose 'proposer clip live at dispose no' (or yes: then the cut is not Clumsy-only). on package: Fumble 'proposer clip live at dispose no', waited >= 1, ended >= 1, cap 0, errors 0.",
     "noKeepAlive": true,
     "steps": [
@@ -225312,7 +225312,7 @@
               "gender": "Female",
               "traits": [
                 "Clumsy",
-                "Friendly"
+                "HopelessRomantic"
               ]
             },
             {
@@ -225334,7 +225334,7 @@
               "gender": "Male",
               "traits": [
                 "Friendly",
-                "Artistic"
+                "HopelessRomantic"
               ]
             },
             {
@@ -225350,7 +225350,7 @@
             }
           ]
         },
-        "note": "Edit Town: four young adults on a vacant empty lot; Ann is Clumsy, Cal (the control proposer) is not",
+        "note": "Edit Town: four young adults on a vacant empty lot; Ann is Clumsy, Cal (the control proposer) is not; both proposers are Hopeless Romantic: Propose Marriage's only availability row is STC Hot + LTR Partner, and a Hopeless Romantic actor gets it at every Amorous STC (Conversation.GetSocialsForSTC, ActorTraitsEncourage)",
         "waitS": 5
       },
       {

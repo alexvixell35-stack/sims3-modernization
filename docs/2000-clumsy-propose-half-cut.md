@@ -62,8 +62,20 @@ closes the session 75 ticks after the dispose and writes one line:
 `ProposeBothHalvesCheck("result")` returns the counters and every closed session after a
 `proposebothhalves check: hooks live <bool>, rule ok, proposebothhalves <on|off>; ...` head.
 
-Repro `clumsypropose-force` (Sunset Valley new game, empty lot): four young adults in one household, Ann (Clumsy) and Ben
-going steady, Cal and Dee going steady (control, not Clumsy); Ann proposes to Ben, then Cal to Dee, at speed 1. Run it in two
+Repro `clumsypropose-force` (Sunset Valley new game, empty lot): four young adults in one household, Ann (Clumsy, Hopeless
+Romantic) and Ben going steady (LTR `Partner`), Cal (Hopeless Romantic, control, not Clumsy) and Dee going steady; Ann
+proposes to Ben, then Cal to Dee, at speed 1.
+
+Why Hopeless Romantic [verified, decompiled + NRaas copy of EA's social data]: Propose Marriage has one STC availability row,
+STC `Hot` with LTR `Partner` (SAA table); `Conversation.GetSocialsForSTC` offers a player order only the current STC's row
+(the first Amorous STC when the conversation is not Amorous), plus every STC's socials whose `ActorTraitsEncourage` /
+`ActorTraitsRequired` holds one of the actor's traits. Propose's encourage list is Inappropriate, FamilyOriented,
+HopelessRomantic, and its data bits (0x18) do not set DoesSocialOnlyAppearWhenSTCIsCurrent. The first run (Partner, liking
+100, no conversation) did not offer it. Conditions the setup now meets: ages Y/A/E both sides; `CanHaveRomanceWith` (both
+young adults, not related); `TestProposeMarriage`: player order, relationship exists, liking 100 >= 80
+(`kLikingThresholdForMarriageAvailability`), no `Propose` interaction bit (Partner's LTR bits are MakeCommitment);
+`CanGetMarried`: Partner's LTR row has SetsPartner 1, so `ForceChangeState` sets each as the other's partner (the home-world
+branch is skipped), neither married, Marryable (default flag), same household, not ghosts, not the University world. Run it in two
 loads: package with every fix off (no hook) and package with only `kProposeBothHalves` True.
 
 Reading the result: off, Fumble `proposer clip live at dispose yes` with proposer half > partner half proves the cut; `no`
