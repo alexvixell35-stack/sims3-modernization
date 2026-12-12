@@ -300,7 +300,7 @@ namespace Ts3Agent
             // wish listeners (ActiveDreamNode.RunFeedbackFunction grew +1370 in 7 min of active-Sim switching, hunt 2026-11-11):
             // is the node still held by its owner's DreamsAndPromisesManager, or only by the event tracker?
             Dictionary<string, int> dream = new Dictionary<string, int>(), dreamOwners = new Dictionary<string, int>(), dreamOrphans = new Dictionary<string, int>();
-            Dictionary<object, Dictionary<object, bool>> dreamMgrs = new Dictionary<object, Dictionary<object, bool>>();
+            Dictionary<object, Dictionary<object, bool>> dreamMgrs = new Dictionary<object, Dictionary<object, bool>>(), dreamMgrInst = new Dictionary<object, Dictionary<object, bool>>();
             Dictionary<string, int> dreamByTrigger = new Dictionary<string, int>(), dreamGoneSubject = new Dictionary<string, int>(), dreamGlobal = new Dictionary<string, int>();
             foreach (KeyValuePair<ulong, Dictionary<ulong, List<EventListener>>> ev in all)
             {
@@ -322,7 +322,7 @@ namespace Ts3Agent
                         if (dl != null) LcBump(byDelegate, LcMethod(dl.Delegate));
                         if (dl != null && dl.Delegate != null && dl.Delegate.Target != null && dl.Delegate.Target.GetType().Name == "ActiveDreamNode")
                         {
-                            LcDreamListener(dl.Delegate.Target, dream, dreamMgrs, dreamOwners, dreamOrphans, dreamByTrigger, dreamGoneSubject);
+                            LcDreamListener(dl.Delegate.Target, dream, dreamMgrs, dreamMgrInst, dreamOwners, dreamOrphans, dreamByTrigger, dreamGoneSubject);
                             if (kv.Key == 0) LcBump(dreamGlobal, evName);  // docs/580 §17: third-party wish listeners hear every Sim's event
                         }
                         if (so == null) noOwner++;
@@ -378,7 +378,9 @@ namespace Ts3Agent
         // stays until SatisfyTime). dup = active nodes with the same primitive and subject as another. no_listener = active
         // nodes with no event listener. sleeping = repeatable nodes waiting to come back. stale_removal = entries of
         // mPotentialRemovalNodes no longer active (EA's RemoveActiveNode drops only Sim / OutOfWorldSim / Object subjects,
-        // AddActiveNode also adds Pet / SimOrPet ones).
+        // AddActiveNode also adds Pet / SimOrPet ones). "start <function>" = active nodes whose primitive has a
+        // potential start function (one per subject, made up front). "evcheck ..." = active nodes grouped by (trigger
+        // event, check function): groups, nodes in groups of 2+, and the largest group.
         static Dictionary<string, object> LcDreamNodes(Dictionary<object, Dictionary<object, bool>> mgrs)
         {
             Dictionary<string, object> outp = Util.Obj();
@@ -397,6 +399,7 @@ namespace Ts3Agent
                     if (promised != null) foreach (object x in promised) if (x != null) prom[x] = true;
                     Dictionary<string, int> seen = new Dictionary<string, int>();
                     Dictionary<object, bool> act = new Dictionary<object, bool>();
+                    Dictionary<string, int> evcheck = new Dictionary<string, int>();
                     if (active != null) foreach (object o in active)
                     {
                         Sims3.Gameplay.DreamsAndPromises.ActiveDreamNode n = o as Sims3.Gameplay.DreamsAndPromises.ActiveDreamNode;
@@ -414,6 +417,16 @@ namespace Ts3Agent
                             if (ni != null && n.TimeActive > ni.DisplayTime && ni.DisplayTime > 0f) LcBump(c, "hidden past_display");
                         }
                         if (LcGet(n, "mEventListener") == null) LcBump(c, "no_listener");
+                        try
+                        {
+                            Sims3.Gameplay.DreamsAndPromises.DreamNodeInstance qi = n.NodeInstance;
+                            if (qi != null && qi.Primitive != null)
+                            {
+                                if (qi.PotentialStartFunction != null) LcBump(c, "start " + qi.PotentialStartFunction.Method.Name);
+                                LcBump(evcheck, qi.TriggerEvent + "|" + (qi.CheckFunction != null ? qi.CheckFunction.Method.Name : "-"));
+                            }
+                        }
+                        catch (Exception) { LcBump(c, "q45 error"); }
                         string key = "?";
                         try
                         {
@@ -425,6 +438,15 @@ namespace Ts3Agent
                         if (k >= 1) LcBump(c, "dup");
                     }
                     if (sleeping != null) c["sleeping"] = sleeping.Count;
+                    string big = null; int bigN = 0, shared = 0;
+                    foreach (KeyValuePair<string, int> g in evcheck)
+                    {
+                        if (g.Value >= 2) shared += g.Value;
+                        if (g.Value > bigN) { bigN = g.Value; big = g.Key; }
+                    }
+                    c["evcheck groups"] = evcheck.Count;
+                    c["evcheck nodes in groups of 2+"] = shared;
+                    if (big != null) c["evcheck largest " + big] = bigN;
                     if (removal != null) foreach (object v in removal.Values)
                     {
                         IEnumerable l = v as IEnumerable;
@@ -439,7 +461,7 @@ namespace Ts3Agent
 
         // one ActiveDreamNode listener: held by the owner's manager (any of its node collections), or not
         static void LcDreamListener(object node, Dictionary<string, int> state, Dictionary<object, Dictionary<object, bool>> mgrs,
-            Dictionary<string, int> owners, Dictionary<string, int> orphans, Dictionary<string, int> byTrigger, Dictionary<string, int> goneSubject)
+            Dictionary<object, Dictionary<object, bool>> mgrInst, Dictionary<string, int> owners, Dictionary<string, int> orphans, Dictionary<string, int> byTrigger, Dictionary<string, int> goneSubject)
         {
             try
             {
@@ -465,18 +487,37 @@ namespace Ts3Agent
                         if (e != null) foreach (object x in e) if (x != null) held[x] = true;
                     }
                     mgrs[mgr] = held;
+                    Dictionary<object, bool> inst = new Dictionary<object, bool>();
+                    foreach (object x in held.Keys)
+                    {
+                        Sims3.Gameplay.DreamsAndPromises.ActiveDreamNode hn = x as Sims3.Gameplay.DreamsAndPromises.ActiveDreamNode;
+                        if (hn != null && hn.NodeInstance != null) inst[hn.NodeInstance] = true;
+                    }
+                    mgrInst[mgr] = inst;
                 }
                 if (held.ContainsKey(node)) LcBump(state, hh ? "held (household)" : "held (npc)");
                 else
                 {
                     LcBump(state, hh ? "orphan (household)" : "orphan (npc)");
-                    object ni = LcGet(node, "mNodeInstance");
-                    string nm = null;
-                    try { PropertyInfo np = ni == null ? null : ni.GetType().GetProperty("Name"); if (np != null) nm = Convert.ToString(np.GetValue(ni, null)); } catch (Exception) { }
-                    LcBump(orphans, nm ?? LcTypeName(ni));
+                    LcBump(orphans, LcOrphanKey(node as Sims3.Gameplay.DreamsAndPromises.ActiveDreamNode, mgrInst[mgr]));
                 }
             }
             catch (Exception e) { LcBump(state, "error " + e.GetType().Name); }
+        }
+
+        // docs/654 §2 item 3: an orphan's primitive (DreamNodeInstance has no Name, so the old key was only its type name) and
+        // the state that tells how it left its manager: root or child, complete, killed, and "twin held" when the manager still
+        // holds a node of the same instance (a duplicate or a re-made node) or "no twin" (the node left without its listener).
+        static string LcOrphanKey(Sims3.Gameplay.DreamsAndPromises.ActiveDreamNode n, Dictionary<object, bool> inst)
+        {
+            if (n == null) return "not a dream node";
+            Sims3.Gameplay.DreamsAndPromises.DreamNodeInstance ni = n.NodeInstance;
+            if (ni == null) return "no node instance";
+            string k = "?";
+            try { Sims3.Gameplay.DreamsAndPromises.DreamNodePrimitive p = ni.Primitive; k = p != null && p.Name != null ? p.Name : "prim " + ni.PrimitiveId; } catch (Exception) { }
+            k += ni.IsRootNode ? " | root" : " | child";
+            try { if (n.IsComplete) k += " complete"; if (n.WasKilled) k += " killed"; } catch (Exception) { k += " state?"; }
+            return k + (inst.ContainsKey(ni) ? " | twin held" : " | no twin");
         }
 
         // docs/579 §1: the wish's trigger event, and whether its subject Sim still exists anywhere (a leak only if not)
