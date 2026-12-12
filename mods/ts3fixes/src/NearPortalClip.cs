@@ -200,6 +200,25 @@ namespace Ts3Fixes
             return Vector3.Invalid;
         }
 
+        // The walker's goal: 1.0 / 0.7 m past the other Sim's start (away from the lane end `end`), else 0.9 m to a side, so the
+        // Sim still waiting at its start (EA's stair lane lock lets one Sim use the lane at a time) is not on the walker's
+        // route end: nearportalclip keeps Sims at a route's end by design (rule 6), which hid every stairs pass in the first run.
+        static Vector3 NpzGoalPast(Route probe, Vector3 start, Vector3 end)
+        {
+            Vector3 dir = start - end;
+            dir.y = 0f;
+            if (dir.Length() < 0.1f) return start;
+            dir.Normalize();
+            Vector3 side = new Vector3(-dir.z, 0f, dir.x);
+            Vector3[] c = { dir * 1.0f, dir * 0.7f, side * 0.9f, side * -0.9f };
+            for (int i = 0; i < c.Length; i++)
+            {
+                Vector3 p = new Vector3(start.x + c[i].x, start.y, start.z + c[i].z);
+                if (probe.IsPointRoutable(p)) return p;
+            }
+            return start;
+        }
+
         // meet:door:A:B / meet:stairs:A:B: A and B set beyond the two ends of the nearest door lane between two rooms (the
         // laneplanclip-force door) or of the nearest straight stairs' lane on the home lot; then "go" sends each to the other's
         // spot as the player's Go Here, so they meet in the doorway or at a landing.
@@ -210,7 +229,7 @@ namespace Ts3Fixes
             Sim a = LpcFind(p[1]), b = LpcFind(p[2]);
             if (a == null || b == null || a == b) return "meet: Sims not found";
             Route probe = a.CreateRoute();
-            Vector3 aAt, bAt;
+            Vector3 aAt, bAt, aEnd, bEnd;
             string where;
             if (p[0] == "door")
             {
@@ -219,6 +238,8 @@ namespace Ts3Fixes
                 string no = LpcStageDoor(a, probe, out best, out near, out far, out aAt, out bAt);
                 if (no != null) return "meet: " + no;
                 where = best.GetType().Name + " 0x" + best.ObjectId.Value.ToString("X") + " lane " + V(near) + " - " + V(far);
+                bool aNear = (aAt - near).LengthSqr() <= (aAt - far).LengthSqr();
+                aEnd = aNear ? near : far; bEnd = aNear ? far : near;
             }
             else if (p[0] == "stairs")
             {
@@ -245,6 +266,7 @@ namespace Ts3Fixes
                 ax.Normalize();
                 aAt = NpzOut(probe, lo, -ax);
                 bAt = NpzOut(probe, hi, ax);
+                aEnd = lo; bEnd = hi;
                 where = "Stairs 0x" + best.ObjectId.Value.ToString("X") + " bottom " + V(lo) + " top " + V(hi);
             }
             else return "meet: kind door or stairs";
@@ -254,8 +276,9 @@ namespace Ts3Fixes
             a.SetPosition(aAt);
             b.SetPosition(bAt);
             sNpzStA = a.ObjectId.Value; sNpzStB = b.ObjectId.Value;
-            sNpzStGoalA = bAt; sNpzStGoalB = aAt; sNpzStKind = p[0];
-            return "meet: staged true (" + p[0] + "): " + a.FullName + " at " + V(aAt) + ", " + b.FullName + " at " + V(bAt) + ", " + where;
+            sNpzStGoalA = NpzGoalPast(probe, bAt, bEnd); sNpzStGoalB = NpzGoalPast(probe, aAt, aEnd); sNpzStKind = p[0];
+            return "meet: staged true (" + p[0] + "): " + a.FullName + " at " + V(aAt) + " to " + V(sNpzStGoalA) + ", " + b.FullName + " at " + V(bAt) + " to "
+                + V(sNpzStGoalB) + ", " + where;
         }
 
         static bool NpzGo(Sim w, Vector3 goal)

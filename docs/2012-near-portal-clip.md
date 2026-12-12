@@ -110,7 +110,11 @@ kept walker, 9787 tenths of sim-min waited before a pass in a wait; 9788-9789 sp
 
 `NearPortalClipCheck run|result|meet:door:A:B|meet:stairs:A:B|go|where`. Repro `nearportalclip-force` (Isla Paradiso,
 Collins): two household Sims set beyond the two lane ends of the nearest inner door, then of the nearest straight stairs,
-sent to each other's spot at once; arms off (compare) / on in one load. The package must have `kNearPortalClip` on at load.
+sent at once to a spot 1.0 / 0.7 m past the other's start (else 0.9 m to a side); arms off (compare) / on in one load. The
+package must have `kNearPortalClip` on at load. The first run sent each Sim to the other's start: at the stairs EA's lane lock
+lets one Sim use the lane at a time, so the second Sim still stood on the first one's route end and rule 6 kept every stairs
+meeting (2 at the route's end, 1 object, no pass), while the door meet passed twice. That is the rule working (never end a
+route inside a standing Sim) on a staging that could not show a pass, so the goals moved.
 
 Proof plan: spool-hold jobs `nearportalclip1212-{npc,all}-{off,on}` (Isla Paradiso, the combo-1211n arms + the switch, armed at
 load in both; off = set off at the start): the repro, then a household-routine soak; summarizer
