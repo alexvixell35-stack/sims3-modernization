@@ -14,5 +14,6 @@ execFileSync(CSC, ['/nologo', '/optimize+', '/platform:x86', '/langversion:5', `
   join(import.meta.dirname, 'WishEngineTest.cs'), src('WishEngineCore.cs'),
   join(import.meta.dirname, 'WishDispatchTest.cs'), join(import.meta.dirname, 'WishDispatchLiveTest.cs'), src('WishDispatchCore.cs'),
   join(import.meta.dirname, 'WishUpdateTaskTest.cs'), src('WishUpdateTaskCore.cs'),
-  join(import.meta.dirname, 'WishM7CensusTest.cs'), src('WishM7CensusCore.cs')], { stdio: 'inherit' });
+  join(import.meta.dirname, 'WishM7CensusTest.cs'), src('WishM7CensusCore.cs'),
+  join(import.meta.dirname, 'WishSharedShadowTest.cs'), src('WishSharedShadowCore.cs')], { stdio: 'inherit' });
 execFileSync(exe, [], { stdio: 'inherit' });

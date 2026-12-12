@@ -1,0 +1,52 @@
+{
+ "note": "wish-m72s-1212: docs/924 M7.2 shadow (WishSharedShadow, log only), two rewind arms: EA, then M1 live + M5 on. Bin copy BinRewindSlots.",
+ "rewind": "auto",
+ "stopQueueOnFail": false,
+ "agentPackage": "game-copy/rewind-clouded-1207/ts3agent.package",
+ "jobs": [
+  {
+   "asi": "game-copy/rewind-clouded-1207/ts3native.asi",
+   "iniBase": "game-copy/rewind-clouded-1207/ts3native.ini",
+   "fixesPackage": "game-copy/wish-m72s-1212a/ts3fixes.package",
+   "pinReason": "ts3fixes feat/wish-m5-offstack-1212 with the M7.2 shadow, wish-m72s-1212a, every wish switch off by default",
+   "releaseDefaults": true,
+   "noiseCheck": false,
+   "gameArgs": [
+    "-disablestoryprogression"
+   ],
+   "ini": {
+    "Startup.DxDiagCache": 1
+   },
+   "id": "bp-m72s-1",
+   "save": "Baseline-BP-Spring",
+   "note": "[est 19 min] fresh load, snapshot after it: wishm72-shadow (EA), arm 1/2",
+   "scriptErrorsMax": 10,
+   "timeoutMin": 30,
+   "run": {
+    "repro": "wishm72-shadow"
+   }
+  },
+  {
+   "asi": "game-copy/rewind-clouded-1207/ts3native.asi",
+   "iniBase": "game-copy/rewind-clouded-1207/ts3native.ini",
+   "fixesPackage": "game-copy/wish-m72s-1212a/ts3fixes.package",
+   "pinReason": "ts3fixes feat/wish-m5-offstack-1212 with the M7.2 shadow, wish-m72s-1212a, every wish switch off by default",
+   "releaseDefaults": true,
+   "noiseCheck": false,
+   "gameArgs": [
+    "-disablestoryprogression"
+   ],
+   "ini": {
+    "Startup.DxDiagCache": 1
+   },
+   "id": "bp-m72s-2",
+   "save": "Baseline-BP-Spring",
+   "note": "[est 11 min] rewind: wishm72-shadow-on (M1 live + M5), arm 2/2",
+   "scriptErrorsMax": 10,
+   "timeoutMin": 30,
+   "run": {
+    "repro": "wishm72-shadow-on"
+   }
+  }
+ ]
+}

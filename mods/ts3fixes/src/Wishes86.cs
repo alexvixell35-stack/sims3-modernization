@@ -262,6 +262,8 @@ namespace Ts3Fixes
                 WdCalled(this, e);  // wishdispatchshadow (WishDispatch.cs): shared hook, one patch per method; off: one switch read
                 bool timed = SwOn(kSwEventCost);  // WishFeedbackCost.cs: time per wish feedback while event_cost runs
                 uint t0 = timed ? SrcNowUs() : 0u;
+                bool shadow = sWssOn;  // WishSharedShadow.cs: docs/924 M7.2 shadow, log only
+                WssSnap ss = shadow ? WssBefore((ActiveDreamNode)(object)this) : new WssSnap();
                 ListenerAction r = ListenerAction.Keep;
                 try { return r = FeedbackOrig(e); }
                 catch (ResetException) { throw; }
@@ -270,7 +272,11 @@ namespace Ts3Fixes
                     if (!W86FeedbackThrew(W86FeedbackLive(this))) throw;
                     return ListenerAction.Keep;
                 }
-                finally { if (timed) WfcAdd((ActiveDreamNode)(object)this, unchecked(SrcNowUs() - t0), r == ListenerAction.Remove); }
+                finally
+                {
+                    if (timed) WfcAdd((ActiveDreamNode)(object)this, unchecked(SrcNowUs() - t0), r == ListenerAction.Remove);
+                    if (shadow) WssAfter((ActiveDreamNode)(object)this, e, r == ListenerAction.Remove, ss);
+                }
             }
             public ListenerAction FeedbackOrig(Event e) { return ListenerAction.Keep; } // receives ActiveDreamNode.RunFeedbackFunction
         }
