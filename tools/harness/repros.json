@@ -193639,6 +193639,60 @@
     ]
   },
   {
+    "id": "householdquery-cost",
+    "bug": "The Alcohol mod (ani_GetDrunk) finds a lot's owner on every kHadADrink with Queries.GetObjects<Household>; event_cost puts kHadADrink at 2-15 ms a call (single calls 18-70 ms)",
+    "fix": "ts3fixes reflect_call HouseholdQueryCost (log only, no switch): times that lookup against EA's Household.sHouseholdList, 5 runs each",
+    "save": "Baseline-BP-Spring",
+    "expect": "three reads (at the start, after 1 and 2 min of ultra play): microseconds for each way, the household counts and whether the owner was found; no script errors",
+    "steps": [
+      {
+        "cmd": "set_aging",
+        "args": {
+          "enabled": false
+        },
+        "note": "aging off before the clock moves"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HouseholdQueryCost",
+          "args": []
+        },
+        "max": 2000,
+        "waitS": 1,
+        "note": "at the start"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "ultra"
+        },
+        "waitS": 60,
+        "note": "1 min of ultra play"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HouseholdQueryCost",
+          "args": []
+        },
+        "max": 2000,
+        "waitS": 60,
+        "note": "after 1 min"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HouseholdQueryCost",
+          "args": []
+        },
+        "max": 2000,
+        "waitS": 1,
+        "note": "after 2 min"
+      }
+    ]
+  },
+  {
     "id": "wishm15cost-on",
     "bug": "docs/924 M1 live + M5 together: A/B on event time, offers, completions and errors",
     "fix": "ts3fixes `wishdispatchhh` and `wishupdatetaskhh` both ON, every other wish switch off (EA); one arm of a rewind A/B",
