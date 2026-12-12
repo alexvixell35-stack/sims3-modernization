@@ -1148,3 +1148,12 @@ the task, with the simulator ticks in between); `verdict: DIFF` or `verdict: NO 
   about 63 visible copies cost listeners and memory, not a repeated wish on screen; "a player-visible repeat" above was
   wrong. What a copy can still do is complete beside the shown wish and start its own children (the M7.2 shadow saw 55
   repeated "Learn $skill" checks in 10 min, all stateful). M7.1 waits until a census shows such double completions.
+- 2026-12-12 16:29-17:51: `wepr-1212`, this stack merged onto main (branch `post/wish-engine-1212`, build `wepr-1212a`,
+  sha f9487861129b), the `wish-m15-1212` queue again, all 5 arms PASS [measured]. Check arm (save, reload on, reload
+  off): on before the save 2,416 indexed, 0 wish nodes in the tracker; after the reload 2,414 re-armed, verdict INDEX;
+  reloaded off 2,414 back in the tracker, verdict EA; errors 0. Rewind arms, 10 min of ultra each, off / on: time per
+  event 22.0 and 21.9 / 15.7 and 14.2 us (-32%; all four are higher than in `wish-m15-1212`, the off/on ratio is the
+  same); longest `kSimHeartbeat` 5,280 and 10,560 / 552 and 554 us; longest `kUsedObect` 11,584 and 10,160 / 448 and
+  128 us; `kSawEmptyOrDirtyDishes` per call 614 and 602 / 27 and 13 us. Errors 9258, 9278 and 5543 0; tasks lost 0, task
+  drains lost 0; tracker lists dropped 0. Exceptions in the native log off 20 and 19, on 21 and 26, no dumps; 5 of on-3's are one
+  native read at 0x00656277 on the simulator thread, which the off-4 arm (switches off) also hit once.
