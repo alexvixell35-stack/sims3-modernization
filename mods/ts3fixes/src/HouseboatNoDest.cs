@@ -110,7 +110,7 @@ namespace Ts3Fixes
             if (stale) c[s + HouseboatNoDestCore.kCLotStale]++;
             Vector3 start = r.GetPlanStartPoint();
             bool startOk = BuValid(start) && r.IsPointRoutable(start);
-            if (!startOk) c[s + HouseboatNoDestCore.kCStartBad]++;
+            if (BuValid(start) && !startOk) c[s + HouseboatNoDestCore.kCStartBad]++;  // a failed Plan leaves no plan start (Infinity): not counted
             Vector3 dest = r.GetApproximateOriginalDestination();
             bool destOk = BuValid(dest) && r.IsPointRoutable(dest);
             if (BuValid(dest) && !destOk) c[s + HouseboatNoDestCore.kCGoalBad]++;
@@ -124,7 +124,7 @@ namespace Ts3Fixes
             DiagLine(head + plans + " no-destination plans in a row, " + goals + " goals, at " + V(at) + " level " + sim.Level + " room " + sim.RoomId
                 + "; lot current " + HbndLotName(cur) + ", lot at the spot 0x" + lotAt.ToString("X") + " room " + loc.mRoom + " level " + loc.mLevel + (stale ? " (STALE)" : "")
                 + "; routing owner " + (rc == null ? "none" : ReferenceEquals(rc.Owner, sim) ? "ok" : "OTHER") + ", route " + r.Handle.ToString("X8")
-                + " start " + V(start) + (startOk ? " routable" : " NOT routable") + ", spot " + (r.IsPointRoutable(at) ? "routable" : "NOT routable")
+                + " start " + (BuValid(start) ? V(start) + (startOk ? " routable" : " NOT routable") : "unset") + ", spot " + (r.IsPointRoutable(at) ? "routable" : "NOT routable")
                 + ", goal " + V(dest) + " lot 0x" + destLot.ToString("X") + " room " + dloc.mRoom + " level " + dloc.mLevel + (destOk ? " routable" : " NOT routable")
                 + ", gangway state " + r.GetGangwayRouteState() + ", water " + (r.GetOption(Route.RouteOption.EnableWaterPlanning) ? 1 : 0)
                 + " as boat " + (r.GetOption2(Route.RouteOption2.EnablePlanningAsBoat) ? 1 : 0) + ", ignored " + (ign != null ? ign.Length : 0)

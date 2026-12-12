@@ -64,3 +64,13 @@ No walk teleport: the only allowed placement stays the approved unseen-NPC skip-
 `--on` the combo-npc list `+ kHouseboatNoDest` from this branch; agent package from this branch. Must: a `settings on` line
 with `kHouseboatNoDest`; counter 9654 > 0 and 9655 > 0 (the Dreggs are stuck in every IP run of the last 60). Read the
 `houseboatnodest:` lines for Cara / Edward Dregg against §2's table.
+
+## 5. First run (hbnodest1212-ip, 2026-12-12 02:33-03:14, PASS) [measured: 1 load]
+
+The Dregg case did not come back: there were no no-destination plans for the Dreggs, no `unstuck` line, and Cara left on a
+VisitCommunityLot trip. In this load the household has three members (Charlie Dregg too), idle in rooms 0 and 5, not
+room 3. So the stuck state depends on the save the earlier runs loaded [inferred]. 28 dumps for other Sims. Rubisel
+Ichtaca's (Fantasea) shows the houseboat line reads correctly: native houseboat lot yes, parented yes, Docked, gangway and
+jig present, route depth 0. Every dump showed the plan start as `Infinity`: a failed Plan leaves no plan start, so the
+field now prints `unset` and is not counted in 9658 (fixed after the run). The next step is a run on the save the earlier
+IP soaks used, where the Dreggs were stuck.
