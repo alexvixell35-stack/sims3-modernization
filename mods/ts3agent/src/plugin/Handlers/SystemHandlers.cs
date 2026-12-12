@@ -23,6 +23,7 @@ namespace Ts3Agent
             RegisterHitchWatch(); RegisterRoutine(); // HitchWatchHandlers.cs, docs/546 §6
             RegisterAlarmAudit(); // AlarmAuditHandlers.cs, docs/546 row 5
             RegisterDoors(); // DoorHandlers.cs, docs/546 §8
+            RegisterReadLane(); // ReadLaneHandlers.cs, readlane-force (docs/686 §22.8)
             RegisterHoldSims(); // HoldSimsHandlers.cs
             RegisterTombMummy(); // TombMummyHandlers.cs, docs/607 §3 in-game repro
             RegisterOutfitStress(); // OutfitStressHandlers.cs

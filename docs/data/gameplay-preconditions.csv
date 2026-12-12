@@ -337,3 +337,5 @@ stair_stacks,BuildHandlers,Any,"none (read: stair flights of every lot stacked o
 stair_trial,StairTrialHandlers,Live,"Go Here orders past stairs, repeated and timed (on an NPC a cheat or mod is needed)",stress,"the legs' Sims instantiated; goals and starts on routable spots",handler,none
 portal_replan,PortalReplanHandlers,Live,"none: EA's own replan request forced on Sims entering a stair or ladder (in play it comes from a footprint, part or route option change)",stress,,handler,none
 stair_force,StairForceHandlers,Live;Build;Buy,"building, moving and deleting stairs, basements and landing objects with the build tools, plus forced placements, a flight deleted under a Sim and timed crowd / door trials",cheat,"home lot of the active household; polled with result",handler,none
+give_books,ReadLaneHandlers,Live,"moving the lot's books into a Sim's inventory (inventory drag in Live mode)",natural,a Sim on its home lot,handler,live
+lane_end_stage,ReadLaneHandlers,Live,none: teleport of a story's parent onto a door lane end (testingcheats / MasterController),cheat,"parent and child on the child's home lot, a bed passing TestReadToSleep",handler,live
