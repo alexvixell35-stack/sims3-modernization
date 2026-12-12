@@ -769,3 +769,12 @@ the update removed reads as "not listening"; a listener waiting in `EventTracker
   weight-only ranges and ranges whose best end is level 0 (self-check 89/89); the check now counts the ladders as a
   control that must stay 0 both ways. The narrowed build runs in the combined wish queue.
 - 2026-12-11: M1 shadow built (§5.13, `wishdispatchshadow`, counters 9208-9227, build `wish-m1-shadow-1211a`, sha fc6115787b50), NOT RUN.
+- 2026-12-12 00:00: first game run of the M1 shadow, `wish-m14-1211` (local combo build `wish-all-1211d`, every wish
+  fix off), repro `wishdispatchshadow-check`, 10 min of ultra on Baseline-BP-Spring after 47 min of checks in the same
+  load: MATCH at every minute [measured]. 33,409 events compared; EA called 457,581 nodes and the index 457,493, all
+  matched. The 88 EA-only calls are orphans with no twin (See a Vampire on `kSawSim` among them), which M1 drops by
+  construction. Order differences 166, all a repeatable wish re-armed; index-only 12, all "not listening"; unexplained
+  0; errors 0; frames dropped 0. Listeners at the end: 2,772 wish-node listeners in EA's tracker against 502 M1
+  listeners (manager x event, plus third-party events) for the 3 managers indexed. The gate for step 3 is met. For M1
+  live: an active node whose EA listener is gone must stay uncalled, so the index has to follow EA's listening state,
+  not only `mActiveNodes`.
