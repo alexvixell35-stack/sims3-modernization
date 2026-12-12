@@ -393,8 +393,8 @@ namespace Ts3Fixes
                 case "mailroutehh": return EpJoin(EpJoin(EpJoin(EpLive(typeof(IslandMarkerHook), 0), EpLive(typeof(LimoGoHomeHook), 0)), EpLive(typeof(LimoLeaderHook), 0)), EpLive(typeof(MailRouteHook), 0));
                 case "maptagtaskalive": return EpJoin(EpLive(typeof(MtkCtlHook), 1), EpLive(typeof(MtkVisHook), 0));
                 case "mapviewkeep": return EpLive(typeof(MapViewKeepHook), 0);
-                case "medalarmnull": return EpLive(typeof(ManHook), 1);
                 case "markerlotmemo": return EpLive(typeof(MlmHook), 0);
+                case "medalarmnull": return EpLive(typeof(ManHook), 1);
                 case "megaphonerun": return EpLive(typeof(WsMegaHook), 1);
                 case "meltalarm": return EpLive(typeof(B12MaHook), 1, "sMaAlarm", sMaAlarm, null, "sMaHours", sMaHours, typeof(float), "sMaHours", sMaHours, "static");
                 case "menumaven": return EpLive(typeof(MenuMavenHook), 1);
