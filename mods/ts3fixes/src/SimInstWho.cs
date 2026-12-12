@@ -48,24 +48,30 @@ namespace Ts3Fixes
             try
             {
                 sSiwEvents++;
+                Sims3.Gameplay.CAS.SimDescription sd = e is SimDescriptionEvent ? ((SimDescriptionEvent)e).SimDescription : null;
                 Sim s = e.Actor as Sim;
-                ulong id = s != null && s.SimDescription != null ? s.SimDescription.SimDescriptionId : 0;
+                if (sd == null && s != null) sd = s.SimDescription;
+                if (s == null && sd != null) s = sd.CreatedSim;
+                ulong id = sd != null ? sd.SimDescriptionId : 0;
                 int n;
                 sSiwSims.TryGetValue(id, out n);
                 sSiwSims[id] = n + 1;
                 if (n == 0)
-                    sSiwNames[id] = s == null || s.SimDescription == null ? "(no Sim)" : s.SimDescription.FullName + " (" + s.SimDescription.Age
-                        + (s.Household == null ? ", no household" : s.Household == Sims3.Gameplay.CAS.Household.ActiveHousehold ? ", active" : s.Household.IsServiceNpcHousehold ? ", service" : "")
-                        + (s.Service != null ? ", " + s.Service.ServiceType : "") + ")";
-                string from = "?";
+                    sSiwNames[id] = sd == null ? "(no Sim)" : sd.FullName + " (" + sd.Age
+                        + (sd.Household == null ? ", no household" : sd.Household == Sims3.Gameplay.CAS.Household.ActiveHousehold ? ", active" : sd.Household.IsServiceNpcHousehold ? ", service" : "")
+                        + (s != null && s.Service != null ? ", " + s.Service.ServiceType : "") + ")";
+                string from = "";
+                int got = 0;
                 string[] lines = new System.Diagnostics.StackTrace(1, false).ToString().Split('\n');
                 foreach (string ln in lines)
                 {
                     string t = ln.Trim();
-                    if (t.Length == 0 || t.IndexOf("EventSystem") >= 0 || t.IndexOf("Ts3Fixes") >= 0) continue;
-                    from = t.Length > 110 ? t.Substring(0, 110) : t;
-                    break;
+                    if (t.Length == 0 || t.IndexOf("EventSystem") >= 0 || t.IndexOf("Ts3Fixes") >= 0 || t.IndexOf("Instantiat") >= 0 || t.IndexOf("InstOrig") >= 0) continue;
+                    if (t.StartsWith("at ")) t = t.Substring(3);
+                    from += (got > 0 ? " < " : "") + (t.Length > 90 ? t.Substring(0, 90) : t);
+                    if (++got == 3) break;
                 }
+                if (from.Length == 0) from = "?";
                 int m;
                 sSiwFrom.TryGetValue(from, out m);
                 sSiwFrom[from] = m + 1;
