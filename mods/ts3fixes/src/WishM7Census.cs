@@ -28,7 +28,8 @@ namespace Ts3Fixes
                 if (sl != null) foreach (object o in sl) bad += M7Row(rows, mgr, o as ActiveNodeBase, true);
             }
             WishM7CensusCore.Result r = WishM7CensusCore.Tally(rows, (ulong)EventTypeId.kDnPSynchronizeEvent);
-            return WishM7CensusCore.Format(r, 12) + (bad > 0 ? " | nodes not read " + bad : "");
+            return WishM7CensusCore.Format(r, 12) + " | woken nodes put back beside a twin since load (9282, DreamCleanup.cs) " + PatchCounters()[9282]
+                + (bad > 0 ? " | nodes not read " + bad : "");
         }
 
         static int M7Row(List<WishM7CensusCore.Row> rows, int mgr, ActiveNodeBase n, bool sleeping)
