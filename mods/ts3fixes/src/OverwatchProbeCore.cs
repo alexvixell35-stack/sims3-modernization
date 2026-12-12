@@ -31,5 +31,17 @@ namespace Ts3Fixes
 
         // world load: a task killed by the world unload never ran its finally
         public void Clear() { mSim.Clear(); mTask.Clear(); }
+
+        // owprobespawn (docs/2075): Sim.IsPointInLotSafelyRoutable(lot, pos) on a Sim that stands more than kSelfM from pos
+        // checks a spot for someone else (an NPC being placed; EA runs it on PlumbBob.SelectedActor), not the Sim's own spot
+        // (IsInSafeLocation, AttemptToFindSafeLocation start where it stands). Same limit as routefailprobe (RhEntry627.cs).
+        public const float kSelfM = 1.5f;
+        public static bool SpawnProbe(float distFromSim) { return distFromSim > kSelfM; }
+        // 0 = not a spawn probe, 1 = mark it (hidden from Overwatch), 2 = a spawn probe left counted (owprobespawn or owprobeplans off)
+        public static int SpawnVerdict(bool spawnOn, bool plansOn, float distFromSim)
+        {
+            if (!SpawnProbe(distFromSim)) return 0;
+            return spawnOn && plansOn ? 1 : 2;
+        }
     }
 }
