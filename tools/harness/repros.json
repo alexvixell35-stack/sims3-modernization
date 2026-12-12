@@ -192843,7 +192843,7 @@
   {
     "id": "wishm7-census",
     "bug": "docs/924 M7 (step 9): how many live wish nodes each M7 item would remove or share, measured before one is built",
-    "fix": "ts3fixes reflect_call WishM7Census (log only, no switch); every wish switch off (EA); one arm of a rewind pair",
+    "fix": "ts3fixes reflect_call WishM7Census and WishFeedbackCost (log only, no switch); every wish switch off (EA); one arm of a rewind pair",
     "save": "Baseline-BP-Spring",
     "expect": "census at the start, after 3, 6 and 9 min of ultra play and at the end: managers, nodes, listening nodes and (Sim, event) pairs, glue, timers, potential-start nodes, extra copies of one wish, repeated hidden checks; no \"nodes not read\"; no script errors",
     "steps": [
@@ -193008,6 +193008,18 @@
         "note": "time every ProcessEvent from here"
       },
       {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WishFeedbackCost",
+          "args": [
+            "reset"
+          ]
+        },
+        "max": 8000,
+        "waitS": 1,
+        "note": "wish feedback time per primitive, from here (while event_cost runs)"
+      },
+      {
         "cmd": "set_speed",
         "args": {
           "speed": "ultra"
@@ -193143,6 +193155,18 @@
         "max": 8000,
         "waitS": 60,
         "note": "M7 census after 9 min"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WishFeedbackCost",
+          "args": [
+            "top"
+          ]
+        },
+        "max": 8000,
+        "waitS": 1,
+        "note": "wish feedback time per primitive: calls, ms, us per call, max, completions"
       },
       {
         "cmd": "event_cost",

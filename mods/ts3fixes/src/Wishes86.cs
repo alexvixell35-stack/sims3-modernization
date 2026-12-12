@@ -260,13 +260,17 @@ namespace Ts3Fixes
             public ListenerAction FeedbackHook(Event e)
             {
                 WdCalled(this, e);  // wishdispatchshadow (WishDispatch.cs): shared hook, one patch per method; off: one switch read
-                try { return FeedbackOrig(e); }
+                bool timed = SwOn(kSwEventCost);  // WishFeedbackCost.cs: time per wish feedback while event_cost runs
+                uint t0 = timed ? SrcNowUs() : 0u;
+                ListenerAction r = ListenerAction.Keep;
+                try { return r = FeedbackOrig(e); }
                 catch (ResetException) { throw; }
                 catch (Exception)
                 {
                     if (!W86FeedbackThrew(W86FeedbackLive(this))) throw;
                     return ListenerAction.Keep;
                 }
+                finally { if (timed) WfcAdd((ActiveDreamNode)(object)this, unchecked(SrcNowUs() - t0), r == ListenerAction.Remove); }
             }
             public ListenerAction FeedbackOrig(Event e) { return ListenerAction.Keep; } // receives ActiveDreamNode.RunFeedbackFunction
         }
