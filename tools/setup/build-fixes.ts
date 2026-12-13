@@ -510,6 +510,14 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kLotEntryPet value="False" />
     <kHorseLotEntry value="False" />
     <kMiniHomeLot value="True" />
+    <kConsignSkillCurve value="True" />
+    <kConsignSkillCurveHh value="True" />
+    <kStudyBuffBonus value="True" />
+    <kStudyBuffBonusHh value="True" />
+    <kGeniusIqBoost value="True" />
+    <kGeniusIqBoostHh value="True" />
+    <kLunacyChance value="True" />
+    <kLunacyChanceHh value="True" />
     <kVehParkReserve value="False" />
     <kVehGetInLeak value="False" />
     <kVehSeatDestroy value="False" />

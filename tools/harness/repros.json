@@ -233215,5 +233215,106 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "deadtuning-check",
+    "bug": "docs/2024: the consignment, bot shop and potion shop registers build the skill curve of the sale chance from the consign-attempts arrays, so a higher Consignment skill lowers the chance; also the three study buffs' academic performance bonus, the Genius IQ performance multiplier and the Lunacy freak-out chance tunable have no reader",
+    "fix": "ts3fixes DeadTuning.cs: consignskillcurve, studybuffbonus, geniusiqboost, lunacychance (default on) and their hh switches for household and selected Sims (default on: EA bugs, EA's own tunables), docs/2024",
+    "save": "Baseline-BP",
+    "note": "Forced check of fix 1: DeadTuningCheck 'consign' runs the curve step the three daily alarms run and prints each register's skill term at Consignment level 0 / level 5 and its direction. On: rising (EA's skill arrays). With consignskillcurvehh off: falling (EA's curve from the consign-attempts arrays, the bug). The other three fixes are only armed here (their hooks are in the applied log); 'status' prints their hit counts and the tuned values as the game loaded them (lunacy-chance, study-bonus, genius, class-list).",
+    "expect": "on: three registers rising; hh off: three falling; status errors=0 hooks=5/5. 0 script errors.",
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "consignskillcurve": true,
+          "consignskillcurvehh": true,
+          "studybuffbonus": true,
+          "studybuffbonushh": true,
+          "geniusiqboost": true,
+          "geniusiqboosthh": true,
+          "lunacychance": true,
+          "lunacychancehh": true
+        },
+        "note": "all four fixes, household Sims too (the default)",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DeadTuningCheck",
+          "args": [
+            "consign"
+          ]
+        },
+        "note": "on: the skill term rises with the skill",
+        "mustMatch": "deadtuning: consign ConsignmentRegister=[0-9.-]+/[0-9.-]+/rising BotShopRegister=[0-9.-]+/[0-9.-]+/rising PotionShopConsignmentRegister=[0-9.-]+/[0-9.-]+/rising errors=0 "
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "consignskillcurvehh": false
+        },
+        "note": "every sale roll is for an active-household Sim: without hh the fix is off",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DeadTuningCheck",
+          "args": [
+            "consign"
+          ]
+        },
+        "note": "off: EA's curve, the skill term falls with the skill (the bug)",
+        "mustMatch": "deadtuning: consign ConsignmentRegister=[0-9.-]+/[0-9.-]+/falling BotShopRegister=[0-9.-]+/[0-9.-]+/falling PotionShopConsignmentRegister=[0-9.-]+/[0-9.-]+/falling errors=0 "
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "consignskillcurvehh": true
+        },
+        "note": "back to the default",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DeadTuningCheck",
+          "args": [
+            "consign"
+          ]
+        },
+        "note": "on again",
+        "mustMatch": "deadtuning: consign ConsignmentRegister=[0-9.-]+/[0-9.-]+/rising BotShopRegister=[0-9.-]+/[0-9.-]+/rising PotionShopConsignmentRegister=[0-9.-]+/[0-9.-]+/rising errors=0 "
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 30,
+        "note": "30 s live"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DeadTuningCheck",
+          "args": [
+            "status"
+          ]
+        },
+        "note": "all five hooks in place, no error",
+        "mustMatch": "deadtuning: status consign-skill-days=[0-9]+ .* errors=0 hooks=5/5 switches=11111111"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "consignskillcurvehh": true
+        }
+      }
+    ]
   }
 ]
