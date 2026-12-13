@@ -177,6 +177,14 @@ namespace Ts3Fixes
                 l.Sort(FsCmpSim);
                 string refused = "";
                 long now = SimClock.CurrentTicks;
+                // fit: the homes sit at a different distance from the viewers each run (cal-1213n 470 m, cal-1213q 130-280 m),
+                // so R_far is lowered (never raised) until the farthest candidate home clears the T4 band by 30 m
+                string fit = "";
+                int far = -1;
+                foreach (Sim s in l)
+                    if (FwOccultOk(s.SimDescription) && s.SimDescription.LotHome != null) far = Math.Max(far, FsDistCm(s.SimDescription.LotHome.GetCenterPosition()));
+                int wantM = (far - kFt4GapCm - 3000) / 100;
+                if (far > 0 && far <= sFs.C.FarRadiusCm + kFt4GapCm && wantM >= 100) fit = "; R_far fitted: " + FarSimShadow("set FarRadiusM " + wantM);
                 foreach (Sim s in l)
                 {
                     SimDescription d = s.SimDescription;
@@ -196,9 +204,9 @@ namespace Ts3Fixes
                     FocDigest(d, sFocHard, sFocSoft);
                     int same;
                     return "armed: forced go-far of " + d.FullName + " (" + FocNames(d) + (parked ? ", already parked" : "") + "); digest " + sFocHard.Count + " hard + " + sFocSoft.Count + " soft fields: "
-                        + FocDiff(new SortedDictionary<string, string>(StringComparer.Ordinal), sFocHard, true, out same).Replace("(none) -> ", "");
+                        + FocDiff(new SortedDictionary<string, string>(StringComparer.Ordinal), sFocHard, true, out same).Replace("(none) -> ", "") + fit;
                 }
-                return "armed: no far-eligible occult NPC" + (type != null ? " of type " + type : "") + " (candidates " + l.Count + (refused.Length > 0 ? ", refused: " + refused : "") + ")";
+                return "armed: no far-eligible occult NPC" + (type != null ? " of type " + type : "") + " (candidates " + l.Count + (refused.Length > 0 ? ", refused: " + refused : "") + ")" + fit;
             }
             if (sFocId == 0) return w[0] == "wake" ? "armed: nothing to wake (hollow)" : w[0] == "held" || w[0] == "compare" ? "as expected: N/A, nothing was armed (hollow)" : "WRONG: unknown op " + w[0];
             SimDescription t = sFocDesc;

@@ -115,7 +115,7 @@ namespace Ts3Fixes
                 object o = sFhsRef.GetValue(t);
                 Sim s = o as Sim;
                 if (s == null) { SimDescription d = o as SimDescription; if (d != null) s = d.CreatedSim; }
-                if (s == null && Target == null && (sFt4.Count != 0 || ClwAny())) Ft4DueNote(o);  // FS-16: a held placeholder's alarm, rebuilt after the walk
+                if (s == null && Target == null && (sFt4.Count != 0 || ClwAny())) Ft4DueNote(o, t);  // FS-16: a held placeholder's alarm, rebuilt after the walk
                 if (s == null || (Target != null ? s != Target : !FhsAsleep(s)) || (bool)sFhsCleared.GetValue(t, null)) return 0;
                 ulong id = s.ObjectId.Value;
                 Sims[id] = s;

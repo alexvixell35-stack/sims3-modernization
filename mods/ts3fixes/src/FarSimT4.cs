@@ -136,7 +136,10 @@ namespace Ts3Fixes
                 Vector3 p = s.Position;
                 double cam = Math.Min(Ft4DistM(p, CameraController.GetPosition()), Ft4DistM(p, CameraController.GetTarget())), hh = 99999;
                 foreach (Sim h in Household.ActiveHousehold.AllActors) if (h != null && !h.HasBeenDestroyed) hh = Math.Min(hh, Ft4DistM(p, h.Position));
-                DiagLine("farsimt4: golive sim=" + d.FullName + " kind=" + kind + " onscreen=" + World.IsObjectOnScreen(s.ObjectId) + " cam=" + (int)cam + "m household=" + (int)hh + "m rfar=" + sFs.C.FarRadiusCm / 100 + "m");
+                ulong wid = d.SimDescriptionId;
+                int wn; sFt4Wakes.TryGetValue(wid, out wn); sFt4Wakes[wid] = ++wn;
+                string cb; if (sFt4DueCb.TryGetValue(wid, out cb)) sFt4DueCb.Remove(wid); else cb = null;
+                DiagLine("farsimt4: golive sim=" + d.FullName + " kind=" + kind + (cb != null ? " alarm=" + cb : "") + " wakes=" + wn + " onscreen=" + World.IsObjectOnScreen(s.ObjectId) + " cam=" + (int)cam + "m household=" + (int)hh + "m rfar=" + sFs.C.FarRadiusCm / 100 + "m");
             }
             catch (Exception e) { DiagLine("farsimt4: golive unread " + e.GetType().Name); }
         }
@@ -171,11 +174,15 @@ namespace Ts3Fixes
 
         // Hook A (FarHoldSims.cs FhsHeap.Owner): a due alarm whose owner is a held description or its occupation. Collected
         // during the read-only walk, rebuilt right after it, before EA's Simulate fires anything.
-        static void Ft4DueNote(object owner)
+        // log only: the callback of the due alarm that woke a held Sim, and wakes per Sim (cal-1213p: the fairy was rebuilt
+        // by a due alarm minutes after each hold; a Sim woken again and again by one EA alarm costs a rebuild per hold)
+        static readonly Dictionary<ulong, string> sFt4DueCb = new Dictionary<ulong, string>();
+        static readonly Dictionary<ulong, int> sFt4Wakes = new Dictionary<ulong, int>();
+        static void Ft4DueNote(object owner, object timer)
         {
             SimDescription d = owner as SimDescription;
             if (d == null) { Occupation o = owner as Occupation; d = o != null ? o.OwnerDescription : null; }
-            if (d != null && d.CreatedSim == null && (sFt4.Has(d.SimDescriptionId) || (owner == d && ClwHas(d))) && !sFt4Due.Contains(d)) sFt4Due.Add(d);
+            if (d != null && d.CreatedSim == null && (sFt4.Has(d.SimDescriptionId) || (owner == d && ClwHas(d))) && !sFt4Due.Contains(d)) { sFt4Due.Add(d); sFt4DueCb[d.SimDescriptionId] = FhsCbName(timer); }
         }
 
         static void Ft4DueWake()
