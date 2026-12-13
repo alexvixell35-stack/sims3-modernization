@@ -3409,13 +3409,13 @@ namespace Ts3Fixes
                 case "lotentrypet": return Instantiator.kLotEntryPet;  // EA bug fix, off in the v0.3.4 RC (EaBugs500.cs, docs/500)
                 case "horselotentry": return Instantiator.kHorseLotEntry;  // EA bug fix, off in the v0.3.4 RC (EaBugs500b.cs, docs/500)
                 case "traitcommodityload": return Instantiator.kTraitCommodityLoad;  // EA bug fix, ON, never household Sims (TraitAudit.cs, docs/2021)
-                case "traitcommodityloadhh": return Instantiator.kTraitCommodityLoadHh;  // the same for household and selected Sims, off
+                case "traitcommodityloadhh": return Instantiator.kTraitCommodityLoadHh;  // the same for household and selected Sims, on (EA bug, EA's own path)
                 case "traitneuroticstale": return Instantiator.kTraitNeuroticStale;  // EA bug fix, ON, never household Sims (TraitAudit.cs, docs/2021)
-                case "traitneuroticstalehh": return Instantiator.kTraitNeuroticStaleHh;  // the same for household and selected Sims, off
+                case "traitneuroticstalehh": return Instantiator.kTraitNeuroticStaleHh;  // the same for household and selected Sims, on (EA bug, EA's own path)
                 case "traitmarkerinherit": return Instantiator.kTraitMarkerInherit;  // EA bug fix, ON, never household Sims (TraitAudit.cs, docs/2021)
-                case "traitmarkerinherithh": return Instantiator.kTraitMarkerInheritHh;  // the same for household and selected Sims, off
+                case "traitmarkerinherithh": return Instantiator.kTraitMarkerInheritHh;  // the same for household and selected Sims, on (EA bug, EA's own path)
                 case "traitoppositeself": return Instantiator.kTraitOppositeSelf;  // EA bug fix, ON, never household Sims (TraitAudit.cs, docs/2021)
-                case "traitoppositeselfhh": return Instantiator.kTraitOppositeSelfHh;  // the same for household and selected Sims, off
+                case "traitoppositeselfhh": return Instantiator.kTraitOppositeSelfHh;  // the same for household and selected Sims, on (EA bug, EA's own path)
                 case "fakemetaseen": return Instantiator.kFakeMetaSeen;
                 case "fakemetabackoff": return Instantiator.kFakeMetaBackoff;
                 case "placeholderunseen": return Instantiator.kPlaceholderUnseen;

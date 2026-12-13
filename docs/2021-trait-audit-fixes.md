@@ -16,15 +16,17 @@ Every fix changes what a Sim does, so each has two switches (household rule):
 | Switch | Default | Acts on |
 |---|---|---|
 | `traitcommodityload` | on | Sims that are not household, selected or of unknown scope |
-| `traitcommodityloadhh` | off | household and selected Sims too (with `traitcommodityload`) |
+| `traitcommodityloadhh` | on | household and selected Sims too (with `traitcommodityload`) |
 | `traitneuroticstale` | on | as above |
-| `traitneuroticstalehh` | off | as above |
+| `traitneuroticstalehh` | on | as above |
 | `traitmarkerinherit` | on | newborns with no household-scope parent |
-| `traitmarkerinherithh` | off | newborns of the household too |
+| `traitmarkerinherithh` | on | newborns of the household too |
 | `traitoppositeself` | on | as `traitcommodityload` |
-| `traitoppositeselfhh` | off | as `traitcommodityloadhh` |
+| `traitoppositeselfhh` | on | as `traitcommodityloadhh` |
 
-An `...hh` switch alone does nothing. No counters (the contributor ranges are full); the numbers are statics read by
+The `...hh` switches are on by default: each bug is EA's, and each fix restores EA's own intended path (the trait
+lists AddElement fills, the anxiety alarm, EA's do-not-inherit list, a trait other than the old one), so household Sims
+get it too. Turn an `...hh` switch off to keep the household on EA's behavior. An `...hh` switch alone does nothing. No counters (the contributor ranges are full); the numbers are statics read by
 the check.
 
 ## 1. Trait social commodities are lost on every load

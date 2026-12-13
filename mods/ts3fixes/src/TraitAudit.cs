@@ -12,7 +12,7 @@ using Sims3.Gameplay.Utilities;
 namespace Ts3Fixes
 {
     // Trait audit fixes (docs/2021). Four EA defects of the trait code, each behind a base switch (default on, never a
-    // household, selected or unknown-scope Sim) and an `...hh` switch (default off) that widens it to those Sims.
+    // household, selected or unknown-scope Sim) and an `...hh` switch (default on: each is an EA bug and the fix restores EA's own path) that widens it to those Sims.
     // simler90's core has the same code in all four places [verified, decompiled]. Rules: TraitAuditCore.cs,
     // tools/selftest/traitaudit. No counters; the numbers are statics read by TraitAuditCheck.
     //

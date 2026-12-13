@@ -225834,7 +225834,7 @@
   {
     "id": "traitaudit-check",
     "bug": "docs/2021: TraitManager's trait social commodity lists are [Persistable(false)] and not rebuilt at load, so after a load no Sim's traits steer autonomous socials; also a stale Neurotic check handle after a reset, later-pack hidden marker traits inherited by newborns, opposite-trait picks that pick the trait itself",
-    "fix": "ts3fixes TraitAudit.cs: traitcommodityload, traitneuroticstale, traitmarkerinherit, traitoppositeself (default on, never household Sims) and their hh switches (default off), docs/2021",
+    "fix": "ts3fixes TraitAudit.cs: traitcommodityload, traitneuroticstale, traitmarkerinherit, traitoppositeself (default on) and their hh switches for household and selected Sims (default on: EA bugs, EA's own path), docs/2021",
     "save": "Baseline-BP",
     "note": "Load check of bug 1. TraitAuditCheck 'status' prints the world-load snapshot (commodity-empty = Sims with two empty lists whose traits name commodities, counted before the fix ran) and what was rebuilt. The bug is real when commodity-empty > 0; the fix works when commodity-empty-now is 0 with the hh switches on. The harness does not save. The other three fixes are only armed here (their hooks are listed in the applied log); neurotic-stale / opposite-self / hidden-markers-dropped count natural hits.",
     "expect": "traitaudit: status sims=N commodity-empty=X commodity-expected=Y rebuilt=R ... commodity-empty-now=0 errors=0, X > 0 and R >= X when the bug is real. 0 script errors.",

@@ -509,13 +509,13 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kSaunaWooHooPreg value="True" />
     <kLotEntryPet value="False" />
     <kTraitCommodityLoad value="True" />
-    <kTraitCommodityLoadHh value="False" />
+    <kTraitCommodityLoadHh value="True" />
     <kTraitNeuroticStale value="True" />
-    <kTraitNeuroticStaleHh value="False" />
+    <kTraitNeuroticStaleHh value="True" />
     <kTraitMarkerInherit value="True" />
-    <kTraitMarkerInheritHh value="False" />
+    <kTraitMarkerInheritHh value="True" />
     <kTraitOppositeSelf value="True" />
-    <kTraitOppositeSelfHh value="False" />
+    <kTraitOppositeSelfHh value="True" />
     <kHorseLotEntry value="False" />
     <kMiniHomeLot value="True" />
     <kVehParkReserve value="False" />
