@@ -335314,14 +335314,24 @@
         "note": "the next 8 demotes (the 4 forced Sims, the occult one and room for natural parks) skip the 30 sim-min dwell; every other T4 rule applies (FarHome, home lot, adult, no Medical / LawEnforcement, unseen past R_far + 50 m)"
       },
       {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.FarSimT4Check",
-          "args": [
-            "held expect fixed"
-          ]
+        "cmd": "game_state",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.FarSimT4Check",
+            "args": [
+              "held expect fixed"
+            ]
+          },
+          "all": [
+            {
+              "path": "",
+              "matches": "^as expected"
+            }
+          ],
+          "everyS": 10,
+          "maxS": 300
         },
-        "waitS": 1,
         "note": "on: throws unless at least one placeholder is held and each is whole: no Sim object, EA SimPlaceholder on the home lot carrying the description, no far record, no park, no ownership row; errors 0, off home lot 0"
       },
       {
