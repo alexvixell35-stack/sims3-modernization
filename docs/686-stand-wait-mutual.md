@@ -3869,7 +3869,18 @@ Later runs of the same repro [measured]: `pdc-1212f` (same build): EA arm 40 sur
 fix's arm 59 surface tries, 58 refused (1 a `MustRun` put-down, left alone), 3 floor drops kept in hand, 0 plates on
 the floor, errors 0.
 
-Status: built, the fix works in the forced repro (2 runs where the loop came in the fix's arm); default off.
+**Rewind A/B** (`pdc-1213f`, final package; every arm from one snapshot after the load, single-arm repros
+`putdowncancel-force-off` / `-on`; off, on, on, off, off, on, on, off) [measured]:
+
+| arm | surface tries with a cancel reason | refused | floor drops after a cancel | kept in hand | plates on the floor | errors |
+|---|---|---|---|---|---|---|
+| EA (4 arms) | 41, 42, 40, 43 | 0 | 2, 2, 2, 2 | 0 | 2, 2, 2, 2 | 0 |
+| `putdowncancel` + `putdowncancelhh` (4 arms) | 20, 1, 40, 21 | 20, 0, 40, 20 | 1, 0, 2, 1 | 1, 0, 2, 1 | 0, 0, 0, 0 | 0 |
+
+The one fix arm with a single try met no loop (that try was a `MustRun` put-down, left alone).
+
+Status: built; in the rewind A/B every EA arm dropped 2 plates on the floor after 40-43 surface tries, every fix arm
+none; default off.
 
 ## 53. A household at one cake: the Sims at the back of the line give up (`servingsharehhwait`, not kept)
 

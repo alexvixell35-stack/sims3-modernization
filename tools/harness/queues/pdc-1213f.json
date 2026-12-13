@@ -1,0 +1,184 @@
+{
+ "note": "pdc-1213f: putdowncancel rewind A/B (each job from the snapshot after one load): off/on/on/off/off/on/on/off. Package pdc-1213e (putdowncancel only).",
+ "stopQueueOnFail": false,
+ "agentPackage": "game-copy/rewind-clouded-1207/ts3agent.package",
+ "jobs": [
+  {
+   "asi": "game-copy/rewind-clouded-1207/ts3native.asi",
+   "iniBase": "game-copy/rewind-clouded-1207/ts3native.ini",
+   "fixesPackage": "game-copy/pdc-1213e/ts3fixes.package",
+   "pinReason": "ts3fixes post/putdowncancel-1212, pdc-1213e",
+   "releaseDefaults": true,
+   "noiseCheck": false,
+   "gameArgs": [
+    "-disablestoryprogression"
+   ],
+   "ini": {
+    "Startup.DxDiagCache": 1
+   },
+   "id": "sv-pdc1-off",
+   "save": "Baseline-SV-Spring",
+   "note": "[est 4 min] putdowncancel-force-off",
+   "scriptErrorsMax": 20,
+   "timeoutMin": 35,
+   "run": {
+    "repro": "putdowncancel-force-off"
+   }
+  },
+  {
+   "asi": "game-copy/rewind-clouded-1207/ts3native.asi",
+   "iniBase": "game-copy/rewind-clouded-1207/ts3native.ini",
+   "fixesPackage": "game-copy/pdc-1213e/ts3fixes.package",
+   "pinReason": "ts3fixes post/putdowncancel-1212, pdc-1213e",
+   "releaseDefaults": true,
+   "noiseCheck": false,
+   "gameArgs": [
+    "-disablestoryprogression"
+   ],
+   "ini": {
+    "Startup.DxDiagCache": 1
+   },
+   "id": "sv-pdc2-on",
+   "save": "Baseline-SV-Spring",
+   "note": "[est 4 min] putdowncancel-force-on",
+   "scriptErrorsMax": 20,
+   "timeoutMin": 35,
+   "run": {
+    "repro": "putdowncancel-force-on"
+   }
+  },
+  {
+   "asi": "game-copy/rewind-clouded-1207/ts3native.asi",
+   "iniBase": "game-copy/rewind-clouded-1207/ts3native.ini",
+   "fixesPackage": "game-copy/pdc-1213e/ts3fixes.package",
+   "pinReason": "ts3fixes post/putdowncancel-1212, pdc-1213e",
+   "releaseDefaults": true,
+   "noiseCheck": false,
+   "gameArgs": [
+    "-disablestoryprogression"
+   ],
+   "ini": {
+    "Startup.DxDiagCache": 1
+   },
+   "id": "sv-pdc3-on",
+   "save": "Baseline-SV-Spring",
+   "note": "[est 4 min] putdowncancel-force-on",
+   "scriptErrorsMax": 20,
+   "timeoutMin": 35,
+   "run": {
+    "repro": "putdowncancel-force-on"
+   }
+  },
+  {
+   "asi": "game-copy/rewind-clouded-1207/ts3native.asi",
+   "iniBase": "game-copy/rewind-clouded-1207/ts3native.ini",
+   "fixesPackage": "game-copy/pdc-1213e/ts3fixes.package",
+   "pinReason": "ts3fixes post/putdowncancel-1212, pdc-1213e",
+   "releaseDefaults": true,
+   "noiseCheck": false,
+   "gameArgs": [
+    "-disablestoryprogression"
+   ],
+   "ini": {
+    "Startup.DxDiagCache": 1
+   },
+   "id": "sv-pdc4-off",
+   "save": "Baseline-SV-Spring",
+   "note": "[est 4 min] putdowncancel-force-off",
+   "scriptErrorsMax": 20,
+   "timeoutMin": 35,
+   "run": {
+    "repro": "putdowncancel-force-off"
+   }
+  },
+  {
+   "asi": "game-copy/rewind-clouded-1207/ts3native.asi",
+   "iniBase": "game-copy/rewind-clouded-1207/ts3native.ini",
+   "fixesPackage": "game-copy/pdc-1213e/ts3fixes.package",
+   "pinReason": "ts3fixes post/putdowncancel-1212, pdc-1213e",
+   "releaseDefaults": true,
+   "noiseCheck": false,
+   "gameArgs": [
+    "-disablestoryprogression"
+   ],
+   "ini": {
+    "Startup.DxDiagCache": 1
+   },
+   "id": "sv-pdc5-off",
+   "save": "Baseline-SV-Spring",
+   "note": "[est 4 min] putdowncancel-force-off",
+   "scriptErrorsMax": 20,
+   "timeoutMin": 35,
+   "run": {
+    "repro": "putdowncancel-force-off"
+   }
+  },
+  {
+   "asi": "game-copy/rewind-clouded-1207/ts3native.asi",
+   "iniBase": "game-copy/rewind-clouded-1207/ts3native.ini",
+   "fixesPackage": "game-copy/pdc-1213e/ts3fixes.package",
+   "pinReason": "ts3fixes post/putdowncancel-1212, pdc-1213e",
+   "releaseDefaults": true,
+   "noiseCheck": false,
+   "gameArgs": [
+    "-disablestoryprogression"
+   ],
+   "ini": {
+    "Startup.DxDiagCache": 1
+   },
+   "id": "sv-pdc6-on",
+   "save": "Baseline-SV-Spring",
+   "note": "[est 4 min] putdowncancel-force-on",
+   "scriptErrorsMax": 20,
+   "timeoutMin": 35,
+   "run": {
+    "repro": "putdowncancel-force-on"
+   }
+  },
+  {
+   "asi": "game-copy/rewind-clouded-1207/ts3native.asi",
+   "iniBase": "game-copy/rewind-clouded-1207/ts3native.ini",
+   "fixesPackage": "game-copy/pdc-1213e/ts3fixes.package",
+   "pinReason": "ts3fixes post/putdowncancel-1212, pdc-1213e",
+   "releaseDefaults": true,
+   "noiseCheck": false,
+   "gameArgs": [
+    "-disablestoryprogression"
+   ],
+   "ini": {
+    "Startup.DxDiagCache": 1
+   },
+   "id": "sv-pdc7-on",
+   "save": "Baseline-SV-Spring",
+   "note": "[est 4 min] putdowncancel-force-on",
+   "scriptErrorsMax": 20,
+   "timeoutMin": 35,
+   "run": {
+    "repro": "putdowncancel-force-on"
+   }
+  },
+  {
+   "asi": "game-copy/rewind-clouded-1207/ts3native.asi",
+   "iniBase": "game-copy/rewind-clouded-1207/ts3native.ini",
+   "fixesPackage": "game-copy/pdc-1213e/ts3fixes.package",
+   "pinReason": "ts3fixes post/putdowncancel-1212, pdc-1213e",
+   "releaseDefaults": true,
+   "noiseCheck": false,
+   "gameArgs": [
+    "-disablestoryprogression"
+   ],
+   "ini": {
+    "Startup.DxDiagCache": 1
+   },
+   "id": "sv-pdc8-off",
+   "save": "Baseline-SV-Spring",
+   "note": "[est 4 min] putdowncancel-force-off",
+   "scriptErrorsMax": 20,
+   "timeoutMin": 35,
+   "run": {
+    "repro": "putdowncancel-force-off"
+   }
+  }
+ ],
+ "rewind": "auto"
+}
