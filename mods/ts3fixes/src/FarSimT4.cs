@@ -293,6 +293,7 @@ namespace Ts3Fixes
                 sFt4Desc[id] = d; sFt4Ph[id] = p; sFt4Pos[id] = s.Position;
                 Fp.Drop(id, FpOpsFor(s)); sFpSims.Remove(id);  // unhide, SimUpdate back, FS-8 row released while the object id is valid
                 sFt4.Held(id, now);
+                FocNoteHeld(id, now);  // FarOccultCheck: the armed occult Sim was held (a due alarm may rebuild it minutes later)
                 // EA's Sim.Dispose hands the Sim's reserved vehicle to OnReservingSimDisposed: an owned car, bike or boat is parked
                 // on the home lot or, with no free space, sold: SellBase pays the ACTIVE household and destroys it [verified,
                 // decompiled]. 2026-12-05 (fs17-fs18-1204b): two held cars were lost. The reservation leaves the Sim first; Forget

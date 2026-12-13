@@ -36,6 +36,11 @@ namespace Ts3Fixes
         static ulong sFocId;
         static SimDescription sFocDesc;
         static bool sFocHeld;
+        // set by Ft4Demote when the armed Sim is held: a held Sim with a due alarm (its description or occupation) is
+        // rebuilt within minutes (cal-1213p: golive kind 1), so a polled snapshot can miss the whole hold
+        static int sFocHolds;
+        static long sFocHeldAt = -1;
+        static void FocNoteHeld(ulong id, long now) { if (id != 0 && id == sFocId) { sFocHolds++; sFocHeldAt = now; } }
         static SortedDictionary<string, string> sFocHard, sFocSoft;
         // the motives an occult adds or takes away (OccultVampire, OccultFairy, OccultWitch.CreateMotives, Motives.CreateMotives [verified, decompiled])
         static readonly CommodityKind[] kFocMotives = { CommodityKind.Hunger, CommodityKind.VampireThirst, CommodityKind.AuraPower, CommodityKind.MagicFatigue, CommodityKind.AlienBrainPower, CommodityKind.TraitLycanthropyHuman };
@@ -162,7 +167,7 @@ namespace Ts3Fixes
             }
             if (w[0] == "arm")
             {
-                sFocId = 0; sFocDesc = null; sFocHeld = false;
+                sFocId = 0; sFocDesc = null; sFocHeld = false; sFocHolds = 0; sFocHeldAt = -1;
                 string type = w.Length > 1 ? w[1] : null;
                 if (sFs == null || !Ft4On()) return "WRONG: needs the live driver and farsimt4 (farsim + farsimt3 + farhold + farsimt4 on, farsimshadow off, FarSimShadow start)";
                 if (sFsViewers.Count == 0) return "armed: no boundary pass yet (no viewer points)";
@@ -201,7 +206,7 @@ namespace Ts3Fixes
             bool held = sFt4.Has(sFocId);
             if (w[0] == "held")
             {
-                sFocHeld = held && sim == null;
+                sFocHeld = (held && sim == null) || sFocHolds > 0;
                 string why = "";
                 if (sim != null && !sim.HasBeenDestroyed && sFs != null)
                 {
@@ -211,7 +216,7 @@ namespace Ts3Fixes
                     why = "; t4 " + T4.kRName[T4.Eligible(f, held)] + " (far record " + (rec != null ? rec.State.ToString() : "none") + ", at home " + f.AtHome + ", on home lot " + f.OnHomeLot
                         + ", age ok " + f.AgeOk + ", career ok " + f.CareerOk + ", excl " + f.Excl + ", on screen " + f.OnScreen + ", dist " + f.DistCm / 100 + " m of " + (f.FarCm + f.GapCm) / 100 + " m)";
                 }
-                return (sFocHeld ? "as expected: " : "WRONG: ") + t.FullName + " (" + FocNames(t) + ") held " + held + ", has a Sim " + (sim != null) + ", parked " + Fp.Parked(sFocId) + why;
+                return (sFocHeld ? "as expected: " : "WRONG: ") + t.FullName + " (" + FocNames(t) + ") held " + held + ", holds since arm " + sFocHolds + (sFocHeldAt >= 0 ? " (last " + SimClock.ConvertFromTicks(SimClock.CurrentTicks - sFocHeldAt, TimeUnit.Minutes).ToString("0") + " sim-min ago)" : "") + ", has a Sim " + (sim != null) + ", parked " + Fp.Parked(sFocId) + why;
             }
             if (w[0] == "wake")
             {
