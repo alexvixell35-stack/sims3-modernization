@@ -233221,12 +233221,12 @@
     "bug": "player report: the game \"freezes\" after the household moves into an apartment: Household.SetLot fires for the new lot (kLotChosenForActiveHousehold), the move never completes, the sim thread keeps ticking, no script error",
     "fix": "none yet: repro only. Suspects: GameplayMovingModel.Apply -> Lot.MoveSelectableIntoRoommateLot / MoveIn -> MovingSituation.MoveAllActiveSimsToActiveLot never finishes, or Apply's ProgressDialog (\"Processing\") stays open",
     "save": "Baseline-BP",
-    "note": "move_active_household (MoveHouseholdHandlers.cs) makes the Move dialog's model calls for a whole-household move without the dialog, so the simulator is not paused during Apply as it is under the dialog. kind apartment: the lowest-id lot of the dialog's apartment list (target_occupied tells whether NPC roommates live there)",
+    "note": "move_active_household (MoveHouseholdHandlers.cs) makes the Move dialog's model calls for a whole-household move without the dialog, so the simulator is not paused during Apply as it is under the dialog. kind house: the lowest-id free furnished lot of the dialog's house list, as both player moves (an unoccupied lot in a custom world; Bridgeport has no University Life apartment lots, mvr-1213a)",
     "steps": [
       {
         "cmd": "move_active_household",
         "args": {
-          "kind": "apartment"
+          "kind": "house"
         },
         "waitS": 1,
         "note": "queue the move; FAILS when Apply threw or the move was refused (error), or Apply has not returned in 120 s",

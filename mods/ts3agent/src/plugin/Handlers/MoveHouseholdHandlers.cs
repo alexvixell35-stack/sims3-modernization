@@ -43,6 +43,20 @@ namespace Ts3Agent
             sMoveHh[state + "_s"] = Math.Round((DateTime.UtcNow.Ticks - sMoveHhT0) / 1e7, 2);
         }
 
+        // the furnished free houses of MovingDialog.Show (Result.HouseSelect: not empty of objects, no household), lowest lot id first
+        static Lot MoveHhHouse(Household hh)
+        {
+            Lot best = null;
+            foreach (Lot lot in LotManager.AllLots)
+            {
+                if (lot.IsWorldLot || !lot.IsResidentialLot || lot.ResidentialLotSubType == ResidentialLotSubType.kEP10_PrivateLot
+                    || UnchartedIslandMarker.DoesLotHaveUnchartedIslandMarker(lot) || lot.IsApartmentLot || lot.Household != null || lot == hh.LotHome) continue;
+                if (World.LotIsEmpty(lot.LotId) && lot.IsLotEmptyFromObjects()) continue;
+                if (best == null || lot.LotId < best.LotId) best = lot;
+            }
+            return best;
+        }
+
         // the apartment list of MovingDialog.Show (Result.HouseSelect), lowest lot id first so every run picks the same lot
         static Lot MoveHhApartment(Household hh)
         {
@@ -57,7 +71,7 @@ namespace Ts3Agent
             return best;
         }
 
-        // move_active_household {lot: "0x..." | decimal | kind: "apartment", furniture?: false}: queues the move and returns at once;
+        // move_active_household {lot: "0x..." | decimal | name: "part of the lot name or address" | kind: "apartment", furniture?: false}: queues the move and returns at once;
         // poll move_active_household_status (done / error). The whole active household moves; NPC roommates stay as in the dialog.
         static object MoveActiveHousehold(Args a)
         {
@@ -74,11 +88,30 @@ namespace Ts3Agent
                 target = LotManager.GetLot(id);
                 if (target == null) throw new McpException("no lot " + q);
             }
+            else if (a.Has("name"))
+            {
+                // Late Night apartments are plain furnished lots (IsApartmentLot is the University Life roommate type): match the lot's
+                // name or address the way the player sees it, with the house list filter of MovingDialog.Show
+                string q = a.Str("name").ToLowerInvariant();
+                target = null;
+                string seen = "";
+                int n = 0;
+                foreach (Lot lot in LotManager.AllLots)
+                {
+                    if (lot.IsWorldLot || !lot.IsResidentialLot || lot.ResidentialLotSubType == ResidentialLotSubType.kEP10_PrivateLot
+                        || (!lot.IsApartmentLot && lot.Household != null) || lot == hh.LotHome) continue;
+                    string nm = (lot.Name ?? "") + " | " + (lot.Address ?? "");
+                    if (n++ < 16) seen += (seen.Length > 0 ? "; " : "") + nm;
+                    if (target == null && nm.ToLowerInvariant().Contains(q)) target = lot;
+                }
+                if (target == null) throw new McpException("no free residential lot named like '" + a.Str("name") + "' (" + n + " free: " + seen + ")");
+            }
             else
             {
-                if (a.Str("kind", "") != "apartment") throw new McpException("give lot, or kind: \"apartment\"");
-                target = MoveHhApartment(hh);
-                if (target == null) throw new McpException("no apartment lot the household could move into");
+                string kind = a.Str("kind", "");
+                if (kind != "apartment" && kind != "house") throw new McpException("give lot, name, or kind: \"apartment\" | \"house\"");
+                target = kind == "house" ? MoveHhHouse(hh) : MoveHhApartment(hh);
+                if (target == null) throw new McpException("no " + kind + " lot the household could move into");
             }
             if (target == hh.LotHome) throw new McpException("that lot is the household's home already");
             bool furniture = a.Bool("furniture", false);
