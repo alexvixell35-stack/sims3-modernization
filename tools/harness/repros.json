@@ -335205,6 +335205,18 @@
       {
         "cmd": "reflect_call",
         "args": {
+          "path": "Ts3Fixes.Fixes.FarSimShadow",
+          "args": [
+            "set FarRadiusM 400"
+          ]
+        },
+        "waitS": 5,
+        "mustMatch": "R_far 400 m",
+        "note": "R_far 400 m (Bridgeport default 450): T4 holds only a Sim at home past R_far + 50 m, and the occult NPC homes of Baseline-BP sit at 470-500 m of the household (cal-1213n: the fairy parked at 473 m of 500 m and was never held)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
           "path": "Ts3Fixes.Fixes.FarOccultCheck",
           "args": [
             "census"

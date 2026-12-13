@@ -176,6 +176,9 @@ namespace Ts3Fixes
                 {
                     SimDescription d = s.SimDescription;
                     if (!FwOccultOk(d)) { refused += (refused.Length > 0 ? ", " : "") + d.FullName + ": occult rule (switch off, type not in the mask)"; continue; }
+                    // T4 holds only a Sim at home past R_far + gap: a home inside that band parks but is never held (cal-1213n: 473 m of 500 m)
+                    int homeCm = d.LotHome != null ? FsDistCm(d.LotHome.GetCenterPosition()) : -1;
+                    if (homeCm <= sFs.C.FarRadiusCm + kFt4GapCm) { refused += (refused.Length > 0 ? ", " : "") + d.FullName + ": home " + homeCm / 100 + " m, T4 needs over " + (sFs.C.FarRadiusCm + kFt4GapCm) / 100 + " m"; continue; }
                     bool parked = Fp.Parked(d.SimDescriptionId);
                     if (!parked)
                     {
