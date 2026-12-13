@@ -229,7 +229,7 @@ export type Opts = { cwd?: string; atlasRepo?: string; rewindExe?: boolean | 'st
 // a queue that rewinds (top.rewind not off, or a rewindGames job) with a missing or stale rewind-spike.exe: its snapshots refuse (chain c12 12-06)
 export function rewindExeRow(q: any, jobs: any[], exe: boolean | 'stale'): Row | null {
   const used = (q.rewind && q.rewind !== 'off') || jobs.some(j => j.run?.rewindGames);
-  return used && exe !== true ? { job: '(queue)', level: 'FAIL', what: `rewind-spike.exe ${exe === 'stale' ? 'older than its sources or built from other sources' : 'missing'}: run tools\harness\rewind\build.cmd` } : null;
+  return used && exe !== true ? { job: '(queue)', level: 'FAIL', what: `rewind-spike.exe ${exe === 'stale' ? 'older than its sources or built from other sources' : 'missing'}: run tools/harness/rewind/build.cmd` } : null;
 }
 // docs/370 §145 (Rodney 12-08): diagnostics that cost per page-in run in correctness queues only; a queue that measures ms (profile timing
 // jobs, M0 / pagein-cost / timing queues, the -pc ts3fixes arm) refuses with one on

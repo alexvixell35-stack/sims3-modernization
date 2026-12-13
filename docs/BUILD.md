@@ -20,7 +20,7 @@ Paths below use placeholders: `<SteamLibrary>` is your Steam library (default `C
 
 Other C# compiler: `build-fixes.ts`, `build-agent.ts` and `layout-map.ts` take the compiler from `TS3_CSC` when it is set (for example a wrapper around Roslyn `csc.dll` from the .NET SDK on Linux). Releases are still built with the Windows `csc.exe`; a Roslyn build is not yet verified to load in the game's Mono.
 
-`build.cmd` has the Visual Studio path hard-coded (`...\2022\Professional\VC\Auxiliary\Build\vcvars32.bat`). With another edition, edit that line locally (or run `build.cmd` from an "x86 Native Tools Command Prompt" after removing the `call` line). Do not commit the change unless you make it detect the edition.
+`build.cmd` finds Visual Studio itself with `vswhere` (any 2019+ edition that has the C++ x86/x64 tools); it stops with "Visual Studio with the C++ tools not found" otherwise. It takes about 5 minutes: it ends with the helper self-check.
 
 ## Game script DLLs (one-time, from your own game)
 

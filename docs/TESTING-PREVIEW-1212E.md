@@ -3,12 +3,12 @@
 Unfinished work, not a release. "Clouding" means: lots far away are unloaded, and loaded again when they are needed. These tests check that a lot comes back the same.
 
 **Before you start**
-- Steam 1.67 only. Our build has no clouding on retail 1.67.
+- Windows 10 or 11, the only tested setup (Wine / Proton: see below). Steam 1.67 only. Our build has no clouding on retail 1.67.
 - Work on a copy of a save. Back up first: `node tools/harness/backup-docs.ts`.
 - Far Sims off: do not turn on any `kFarSim...` switch.
-- We test on Apex Radiance with its RTX Remix bridge. Use your own Apex install. You need the expansion pack of the world you test. Start with few mods.
+- We test on Apex Radiance with its RTX Remix bridge. Use your own Apex install. You need the expansion pack of the world you test. Start with few mods. Your Apex install must already run in `Game\Bin`. The queue copies in only our four files (put back at the end); it does not install Apex. If your Steam library is not `C:\Program Files (x86)\Steam`, set `TS3_BIN` to your `Game\Bin` folder first (docs/TESTING.md).
 
-**Build:** follow [BUILD.md](BUILD.md), then run `native\ts3native\build.cmd`, `node tools/setup/build-fixes.ts` and `node tools/harness/build-agent.ts`. A normal build has the clouding switches these tests need.
+**Build:** follow [BUILD.md](BUILD.md), then run `native\ts3native\build.cmd` (needs Visual Studio C++ tools, about 5 min), `node tools/setup/build-fixes.ts`, `node tools/harness/build-agent.ts` and `tools\harness\rewind\build.cmd` (the queues refuse to start without `tools/harness/rewind/out/rewind-spike.exe`). The two C# builds need the game assemblies from BUILD.md "Game script DLLs" in `game-copy/assemblies/` (or `TS3_REF_DIR` pointing at them). A normal build has the clouding switches these tests need.
 
 **Register your builds.** Our rows in `docs/data/builds.json` name files that only we have. Copy your four files into `game-copy/` and add a row for each. Use one name everywhere, here `mytest1212e`:
 
@@ -21,11 +21,11 @@ Unfinished work, not a release. "Clouding" means: lots far away are unloaded, an
 
 `node tools/builds.ts add game-copy/ts3native.asi.mytest1212e --name ts3native.asi.mytest1212e --commit <your commit> --lineage preview` (the same for the other three)
 
-**Pin a queue.** Copy the queue file in `tools/harness/queues/` to the new name below, then run this for each copy. It must end with `1 OK, 0 skip, 0 fail` and can take a few minutes:
+**Pin a queue.** Copy the queue file in `tools/harness/queues/` to the new name below, then run it once for each of the four copies (`my-sv-smoke`, `my-sweeps`, `my-saveload`, `my-houseboat`; replace `my-sweeps` in the command). Each run must end with `1 OK, 0 skip, 0 fail` and can take a few minutes:
 
 `node tools/harness/repin.ts mytest1212e --queues my-sweeps --include-pinned`
 
-**Start a test:** `node tools/harness/queue.ts tools/harness/queues/<your copy>.json --only <job>`. Add `--dry-run` to check it without the game. All tests start from the main menu and need no save from us.
+**Start a test:** `node tools/harness/queue.ts tools/harness/queues/<your copy>.json --only <job>`. Add `--dry-run` to check it without the game: it must print no `preflight: FAIL`. The lines `Bin ApexRadiance.asi ... (NOT the fork build)` are normal for you. The backup step copies to `D:\Sims3-backup` when a D: drive exists, else next to your Documents folder. All tests start from the main menu and need no save from us.
 
 | Test | Your copy: copy of | Job | Time limit |
 |---|---|---|---|
@@ -36,6 +36,8 @@ Unfinished work, not a release. "Clouding" means: lots far away are unloaded, an
 | `recloud-ip-houseboat` | `my-houseboat`: `recloud-orphan-fx-rerun1-1206` | `ip-recloud-houseboat-laneb-rr2-1206` | 60 min |
 
 We only dry-ran these queues from this branch; we have not run them in the game from it.
+
+**Wine / Proton:** the guide's steps are written for Windows and were only dry-run there; we have not tried them under Wine. Dalexlol's earlier results (Steam Deck, Wine + DXVK, forced repros, off arm then on arm; see docs/902 and docs/data/results/2026-11-23-dalexlol-*) were run with his own runner, so Wine is not ruled out. As the scripts stand, these are Windows-only: `build.cmd`, `csc.exe` and MSVC builds, `queue.ts`, `cycle.ts`, `status.ts`, `apex-run.ts` (PowerShell, `taskkill`, `tasklist`, `TS3W.exe` handling) and the Frida probe. `verdict.ts`, `backup-docs.ts` and `stuck-scan.ts` use no Windows-only commands, but we have not run them on Linux. If you have your own runner, use the repro steps in docs/TESTING.md section 2 (`tools/harness/repros.json`, the in-game agent on `127.0.0.1:47891`; `repro.ts` also calls Windows process tools, so it may need changes) and send the evidence as before. A run on Wine that fails in these scripts is a finding, not your mistake: please tell us where.
 
 **Good:** the job says `PASS`; in a sweep every `sweep 0x...` line says `PASS census=equal`.
 **Bad:** `FAIL`, a crash, a freeze, a script error, or a lot that comes back empty or with objects missing.
