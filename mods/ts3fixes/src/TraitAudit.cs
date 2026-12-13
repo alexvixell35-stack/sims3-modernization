@@ -1,0 +1,374 @@
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.Reflection;
+using Sims3.Gameplay.Actors;
+using Sims3.Gameplay.ActorSystems;
+using Sims3.Gameplay.CAS;
+using Sims3.Gameplay.Core;
+using Sims3.Gameplay.Socializing;
+using Sims3.Gameplay.Utilities;
+
+namespace Ts3Fixes
+{
+    // Trait audit fixes (docs/2021). Four EA defects of the trait code, each behind a base switch (default on, never a
+    // household, selected or unknown-scope Sim) and an `...hh` switch (default off) that widens it to those Sims.
+    // simler90's core has the same code in all four places [verified, decompiled]. Rules: TraitAuditCore.cs,
+    // tools/selftest/traitaudit. No counters; the numbers are statics read by TraitAuditCheck.
+    //
+    // 1. traitcommodityload / traitcommodityloadhh [verified, decompiled; effect in game inferred]
+    //    TraitManager.mAutonomousCommodities and mAvoidedCommodities are [Persistable(false)]. AddElement fills them,
+    //    RemoveElement takes entries out, the copy constructor copies them; Fixup does not rebuild them. After a load
+    //    every Sim has two empty lists, so SocialComponent.CalculateDesiredSocialCommodity gets no trait commodity and
+    //    SocialScore's IsAvoidedCommodity is always false. Fix: at world load (and again 5 sim-minutes later, and within
+    //    5 sim-minutes of a change of one of the two switches) each SimDescription's lists that lost entries are cleared and refilled from its
+    //    traits the way AddElement fills them (the dictionary trait's two arrays, Undefined skipped, duplicates kept).
+    //    A list that holds everything its traits name is left alone, so the pass is idempotent.
+    // 2. traitneuroticstale / traitneuroticstalehh [verified, decompiled]
+    //    TraitFunctions.CheckForNeuroticAnxiety starts its DeleteOnReset alarm only while Sim.NeuroticCheckHandle is the
+    //    invalid handle, and only the three alarm callbacks (and Dispose) clear the handle. AlarmManager.OnReset drops the
+    //    timer when the Sim is reset inside the delay; the handle stays, it is a saved field, and the Sim never gets
+    //    Feeling Anxious from a sink, stove or fireplace again. Fix: before EA's method, a handle with no timer in
+    //    AlarmManager.Global (a Sim's alarms are always there) is set back to the invalid handle.
+    // 3. traitmarkerinherit / traitmarkerinherithh [verified, decompiled; that each trait is hidden in XML: inferred from
+    //    its AddHiddenElement / AddElement(hidden: true) call sites]
+    //    Genetics.AssignTraits copies every hidden trait of both parents to the newborn unless it is in
+    //    kHiddenTraitsToNotInherit, a list that ends with the Mermaid trait. Later one-Sim markers are missing, so a child
+    //    is born with the parent's Kraken cooldown, dream pod use, mascot uniform right and so on, for life. The array is
+    //    global and the fix is per baby, so it is not extended: after EA's method the markers below that the newborn
+    //    gained in it are removed. The newborn has no household yet; its parents decide the scope.
+    // 4. traitoppositeself / traitoppositeselfhh [verified, decompiled]
+    //    TraitManager.GetDictionaryConflictingTraits(TraitNames) excludes the trait with a reference test against a
+    //    clone, so every trait with set numbers is in its own conflict list. MakeOpposite (clone drone) and
+    //    MakeOppositeDuringGameplay (the OppositeTraits reward) pick from that list: the "opposite" can be the trait
+    //    itself, which is removed, added again and counted as a change. BuffTemporaryTrait tests the guid. Fix: EA's two
+    //    methods in EA's order, picking from the list without the trait's own guid. GetDictionaryConflictingTraits is not
+    //    changed (CAS reads it).
+    public static partial class Fixes
+    {
+        static readonly FieldInfo sTaDesired = typeof(TraitManager).GetField("mAutonomousCommodities", kInstAll);
+        static readonly FieldInfo sTaAvoided = typeof(TraitManager).GetField("mAvoidedCommodities", kInstAll);
+        static readonly FieldInfo sTaTimers = typeof(AlarmManager).GetField("mTimers", kInstAll);
+        static string sTaMissing = "";
+        static int sTaSims = -1, sTaEmpty, sTaExpected, sTaRebuilt, sTaStale, sTaSelf, sTaDropped, sTaErrors, sTaMask = -1, sTaGen;
+
+        // One-Sim state markers added hidden by later packs. Not here: RobotHiddenTrait (bots have no children) and
+        // RecentlyGotUniversityOpportunity (added visible, docs/2021 "Not built").
+        static readonly TraitNames[] kTaMarkers =
+        {
+            TraitNames.KrakenCooldownHiddenTrait, TraitNames.DreamPodHiddenTrait, TraitNames.TimeTravelerHiddenTrait,
+            TraitNames.DescendantHiddenTrait, TraitNames.JuniorMascotHiddenTrait, TraitNames.DaycareProblemChildHiddenTrait,
+            TraitNames.RobotModeOnHiddenTrait, TraitNames.BotHappyModeHiddenTrait, TraitNames.BotSadModeHiddenTrait,
+            TraitNames.BotAngryModeHiddenTrait
+        };
+
+        static void ApplyTraitAudit()
+        {
+            sTaMissing = ((sTaDesired == null ? "TraitManager.mAutonomousCommodities " : "") + (sTaAvoided == null ? "TraitManager.mAvoidedCommodities " : "")
+                + (sTaTimers == null ? "AlarmManager.mTimers " : "") + (sTnDesc == null ? "TraitManager.mSimDescription" : "")).Trim();
+            if (sTaMissing.Length > 0) AppliedLog().Add("traitaudit: not found: " + sTaMissing);
+            if (sTaTimers != null)
+                Patch(typeof(TraitFunctions), "CheckForNeuroticAnxiety", new Type[] { typeof(Sim), typeof(TraitFunctions.NeuroticTraitAnxietyType) }, typeof(TaNeuroticHook), "CheckHook", "CheckOrig");
+            Patch(typeof(Genetics), "AssignTraits", new Type[] { typeof(SimDescription), typeof(SimDescription), typeof(SimDescription), typeof(bool), typeof(float), typeof(Random) }, typeof(TaInheritHook), "AssignHook", "AssignOrig");
+            if (sTnDesc != null)
+            {
+                Patch(typeof(TraitManager), "MakeOpposite", Type.EmptyTypes, typeof(TaOppositeHook), "OppositeHook", "OppositeOrig");
+                Patch(typeof(TraitManager), "MakeOppositeDuringGameplay", new Type[] { typeof(int) }, typeof(TaGameplayHook), "GameplayHook", "GameplayOrig");
+            }
+        }
+
+        static bool TaOn(string name, bool player) { return TraitAuditCore.Applies(ShortcutOn(name), ShortcutOn(name + "hh"), player); }
+
+        // ---- 1. traitcommodityload ---------------------------------------------------------------------------------
+        // Instantiator's world-load handler: the snapshot for TraitAuditCheck, then the first pass.
+        public static void TraitAuditWorldLoad()
+        {
+            sTaSims = 0; sTaEmpty = 0; sTaExpected = 0; sTaRebuilt = 0;
+            TaPass(true);
+            // Every 5 sim-minutes: one more pass after the load (the active household may not be known at world load:
+            // every Sim is then of unknown scope and skipped), then a pass whenever one of the two switches changed.
+            // A one-shot that re-adds itself, no handle kept; a chain carried into the next world ends by its number.
+            int gen = ++sTaGen;
+            bool first = true;
+            AlarmTimerCallback tick = null;
+            tick = delegate
+            {
+                if (gen != sTaGen || AlarmManager.Global == null) return;
+                try { if (first || TaMask() != sTaMask) TaPass(false); } catch (Exception) { sTaErrors++; }
+                first = false;
+                AlarmManager.Global.AddAlarm(5f, TimeUnit.Minutes, tick, "Ts3Fixes.TraitAudit", AlarmType.NeverPersisted, null);
+            };
+            if (AlarmManager.Global != null) AlarmManager.Global.AddAlarm(5f, TimeUnit.Minutes, tick, "Ts3Fixes.TraitAudit", AlarmType.NeverPersisted, null);
+        }
+
+        static int TaMask() { return (ShortcutOn("traitcommodityload") ? 1 : 0) | (ShortcutOn("traitcommodityloadhh") ? 2 : 0); }
+
+        static List<short> TaList(TraitManager tm, FieldInfo f)
+        {
+            List<short> r = new List<short>();
+            List<CommodityTypes> l = f.GetValue(tm) as List<CommodityTypes>;
+            if (l != null) foreach (CommodityTypes c in l) r.Add((short)c);
+            return r;
+        }
+
+        static short[] TaShorts(CommodityTypes[] a)
+        {
+            if (a == null) return null;
+            short[] r = new short[a.Length];
+            for (int i = 0; i < a.Length; i++) r[i] = (short)a[i];
+            return r;
+        }
+
+        // The two arrays of the dictionary trait (what AddElement reads), cached for one pass: [0] desired, [1] avoided.
+        static short[][] TaArrays(TraitNames guid, Dictionary<ulong, short[][]> cache)
+        {
+            short[][] r;
+            if (cache.TryGetValue((ulong)guid, out r)) return r;
+            Trait t = TraitManager.GetTraitFromDictionary(guid);
+            r = t == null ? new short[2][] : new short[][] { TaShorts(t.AutonomousDesiredCommodity), TaShorts(t.AutonomousAvoidedCommodity) };
+            cache[(ulong)guid] = r;
+            return r;
+        }
+
+        static void TaExpected(TraitManager tm, Dictionary<ulong, short[][]> cache, out List<short> desired, out List<short> avoided)
+        {
+            List<short[]> d = new List<short[]>(), a = new List<short[]>();
+            foreach (Trait t in tm.List)
+            {
+                if (t == null) continue;
+                short[][] two = TaArrays(t.Guid, cache);
+                d.Add(two[0]);
+                a.Add(two[1]);
+            }
+            desired = TraitAuditCore.Commodities(d);
+            avoided = TraitAuditCore.Commodities(a);
+        }
+
+        static void TaFill(TraitManager tm, FieldInfo f, List<short> expected)
+        {
+            List<CommodityTypes> l = f.GetValue(tm) as List<CommodityTypes>;
+            if (l == null) { l = new List<CommodityTypes>(); f.SetValue(tm, l); }
+            l.Clear();
+            foreach (short c in expected) l.Add((CommodityTypes)c);
+        }
+
+        static List<SimDescription> TaAllDescs()
+        {
+            List<SimDescription> all = new List<SimDescription>();
+            if (Household.sHouseholdList == null) return all;
+            foreach (Household h in new List<Household>(Household.sHouseholdList)) if (h != null) all.AddRange(h.AllSimDescriptions);
+            return all;
+        }
+
+        // snapshot: count the state before this pass changes anything (world load only). Returns the Sims still empty.
+        static int TaPass(bool snapshot)
+        {
+            if (sTaDesired == null || sTaAvoided == null) return -1;
+            bool on = ShortcutOn("traitcommodityload"), hh = ShortcutOn("traitcommodityloadhh");
+            sTaMask = TaMask();
+            Dictionary<ulong, short[][]> cache = new Dictionary<ulong, short[][]>();
+            int rebuilt = 0, emptyLeft = 0;
+            foreach (SimDescription d in TaAllDescs())
+            {
+                try
+                {
+                    TraitManager tm = d == null ? null : d.TraitManager;
+                    if (tm == null) continue;
+                    List<short> expD, expA, curD = TaList(tm, sTaDesired), curA = TaList(tm, sTaAvoided);
+                    TaExpected(tm, cache, out expD, out expA);
+                    bool empty = TraitAuditCore.EmptyButExpected(curD.Count + curA.Count, expD.Count + expA.Count);
+                    if (snapshot)
+                    {
+                        sTaSims++;
+                        if (expD.Count + expA.Count > 0) sTaExpected++;
+                        if (empty) sTaEmpty++;
+                    }
+                    bool lostD = TraitAuditCore.LostEntries(curD, expD), lostA = TraitAuditCore.LostEntries(curA, expA);
+                    if ((lostD || lostA) && TraitAuditCore.Applies(on, hh, IsPlayerDesc(d)))
+                    {
+                        if (lostD) TaFill(tm, sTaDesired, expD);
+                        if (lostA) TaFill(tm, sTaAvoided, expA);
+                        rebuilt++;
+                    }
+                    else if (empty) emptyLeft++;
+                }
+                catch (Exception) { sTaErrors++; }
+            }
+            sTaRebuilt += rebuilt;
+            if (rebuilt > 0) ShortcutLog("traitcommodityload: trait social commodities rebuilt for " + rebuilt + " Sim(s)");
+            return emptyLeft;
+        }
+
+        // ---- 2. traitneuroticstale ---------------------------------------------------------------------------------
+        static void TaNeuroticClear(Sim a)
+        {
+            if (a == null || a.NeuroticCheckHandle == AlarmHandle.kInvalidHandle) return;
+            AlarmManager am = AlarmManager.Global;
+            IDictionary timers = am == null ? null : sTaTimers.GetValue(am) as IDictionary;
+            if (timers == null || !TraitAuditCore.StaleHandle(true, timers.Contains(a.NeuroticCheckHandle))) return;
+            if (!TaOn("traitneuroticstale", IsPlayerSim(a))) return;
+            a.NeuroticCheckHandle = AlarmHandle.kInvalidHandle;
+            sTaStale++;
+        }
+
+        public class TaNeuroticHook
+        {
+            public static void CheckHook(Sim Actor, TraitFunctions.NeuroticTraitAnxietyType type)
+            {
+                try { TaNeuroticClear(Actor); } catch (Exception) { sTaErrors++; }
+                CheckOrig(Actor, type);
+            }
+            public static void CheckOrig(Sim Actor, TraitFunctions.NeuroticTraitAnxietyType type) { } // receives TraitFunctions.CheckForNeuroticAnxiety's original header
+        }
+
+        // ---- 3. traitmarkerinherit ---------------------------------------------------------------------------------
+        static List<ulong> TaMarkersOf(SimDescription d)
+        {
+            List<ulong> r = new List<ulong>();
+            TraitManager tm = d == null ? null : d.TraitManager;
+            if (tm == null) return r;
+            foreach (TraitNames m in kTaMarkers) if (tm.HasElement(m)) r.Add((ulong)m);
+            return r;
+        }
+
+        static void TaDropMarkers(SimDescription baby, SimDescription dad, SimDescription mom, List<ulong> before)
+        {
+            ulong[] markers = new ulong[kTaMarkers.Length];
+            for (int i = 0; i < markers.Length; i++) markers[i] = (ulong)kTaMarkers[i];
+            List<ulong> gained = TraitAuditCore.Gained(markers, before, TaMarkersOf(baby));
+            if (gained.Count == 0) return;
+            bool hasHh = baby.Household != null;
+            bool player = TraitAuditCore.BabyIsPlayer(hasHh, hasHh && IsPlayerDesc(baby), mom != null, mom != null && IsPlayerDesc(mom), dad != null, dad != null && IsPlayerDesc(dad));
+            if (!TaOn("traitmarkerinherit", player)) return;
+            foreach (ulong g in gained) { baby.TraitManager.RemoveElement((TraitNames)g); sTaDropped++; }
+        }
+
+        public class TaInheritHook
+        {
+            public static Genetics.TraitOutcome AssignHook(SimDescription newSim, SimDescription dad, SimDescription mom, bool interactive, float averageMood, Random pregoRandom)
+            {
+                List<ulong> before = null;
+                try { before = TaMarkersOf(newSim); } catch (Exception) { sTaErrors++; }
+                Genetics.TraitOutcome r = AssignOrig(newSim, dad, mom, interactive, averageMood, pregoRandom);
+                try { if (before != null && newSim != null) TaDropMarkers(newSim, dad, mom, before); } catch (Exception) { sTaErrors++; }
+                return r;
+            }
+            public static Genetics.TraitOutcome AssignOrig(SimDescription newSim, SimDescription dad, SimDescription mom, bool interactive, float averageMood, Random pregoRandom) { return Genetics.TraitOutcome.Average; } // receives Genetics.AssignTraits' original header
+        }
+
+        // ---- 4. traitoppositeself ----------------------------------------------------------------------------------
+        static bool TaOppositeOn(TraitManager tm, out SimDescription sd)
+        {
+            sd = null;
+            try
+            {
+                sd = sTnDesc.GetValue(tm) as SimDescription;
+                return TaOn("traitoppositeself", IsPlayerDesc(sd));  // no description = unknown scope
+            }
+            catch (Exception) { sTaErrors++; return false; }
+        }
+
+        // EA's conflict list without the trait itself.
+        static List<Trait> TaOpposites(TraitManager tm, TraitNames self)
+        {
+            List<Trait> all = tm.GetDictionaryConflictingTraits(self), r = new List<Trait>();
+            ulong[] guids = new ulong[all.Count];
+            for (int i = 0; i < guids.Length; i++) guids[i] = (ulong)all[i].Guid;
+            foreach (int i in TraitAuditCore.NotSelf(guids, (ulong)self)) r.Add(all[i]);
+            sTaSelf += all.Count - r.Count;
+            return r;
+        }
+
+        public class TaOppositeHook
+        {
+            public void OppositeHook()
+            {
+                TraitManager tm = (TraitManager)(object)this;
+                SimDescription sd;
+                if (!TaOppositeOn(tm, out sd)) { OppositeOrig(); return; }
+                // EA's MakeOpposite, the pick list without the trait itself
+                foreach (Trait value in new List<Trait>(tm.List))
+                {
+                    List<Trait> c = TaOpposites(tm, value.Guid);
+                    if (c.Count > 0)
+                    {
+                        Trait trait = c[RandomUtil.GetInt(c.Count - 1)];
+                        tm.RemoveElement(value.Guid);
+                        tm.AddElement(trait.Guid);
+                    }
+                }
+            }
+            public void OppositeOrig() { } // receives TraitManager.MakeOpposite's original header
+        }
+
+        public class TaGameplayHook
+        {
+            public int GameplayHook(int numberToChange)
+            {
+                TraitManager tm = (TraitManager)(object)this;
+                SimDescription sd;
+                if (!TaOppositeOn(tm, out sd) || sd == null) return GameplayOrig(numberToChange);
+                // EA's MakeOppositeDuringGameplay in EA's order, the pick list without the trait itself
+                int num = 0;
+                bool flag = false;
+                foreach (Trait value in new List<Trait>(tm.List))
+                {
+                    List<Trait> c = TaOpposites(tm, value.Guid);
+                    if (c.Count <= 0) continue;
+                    Trait trait = c[RandomUtil.GetInt(c.Count - 1)];
+                    sd.RemoveTrait(value);
+                    if (sd.AddTrait(trait, false, false))
+                    {
+                        num++;
+                        if (num >= numberToChange) break;
+                    }
+                    else sd.AddTrait(value);
+                    flag = true;
+                }
+                Sim actor = sd.CreatedSim;
+                if (flag && actor != null)
+                {
+                    actor.Autonomy.RecreateAllMotives();
+                    actor.SocialComponent.UpdateTopicsForTraits();
+                }
+                return num;
+            }
+            public int GameplayOrig(int numberToChange) { return 0; } // receives TraitManager.MakeOppositeDuringGameplay's original header
+        }
+
+        // ---- check (tools/harness/repros.json traitaudit-check) ----------------------------------------------------------
+        // "status": one line. sims / commodity-empty / commodity-expected are the world-load snapshot, taken before the
+        // first pass: SimDescriptions seen, those with two empty lists whose traits name commodities, those whose traits
+        // name commodities. rebuilt: Sims refilled since the load. commodity-empty-now is counted at the call.
+        public static string TraitAuditCheck(string op)
+        {
+            if (op != "status") return "traitaudit <status>";
+            int now = -1;
+            try { now = TaEmptyNow(); } catch (Exception) { sTaErrors++; }
+            return "traitaudit: status sims=" + sTaSims + " commodity-empty=" + sTaEmpty + " commodity-expected=" + sTaExpected + " rebuilt=" + sTaRebuilt
+                + " neurotic-stale=" + sTaStale + " opposite-self=" + sTaSelf + " hidden-markers-added=" + kTaMarkers.Length
+                + " hidden-markers-dropped=" + sTaDropped + " commodity-empty-now=" + now + " errors=" + sTaErrors
+                + " hooks=" + (EpSwapCount(typeof(TaNeuroticHook)) + EpSwapCount(typeof(TaInheritHook)) + EpSwapCount(typeof(TaOppositeHook)) + EpSwapCount(typeof(TaGameplayHook))) + "/4"
+                + " switches=" + TaSw("traitcommodityload") + TaSw("traitneuroticstale") + TaSw("traitmarkerinherit") + TaSw("traitoppositeself")
+                + (sTaMissing.Length > 0 ? " not-found=" + sTaMissing.Replace(' ', ',') : "");
+        }
+
+        static string TaSw(string name) { return (ShortcutOn(name) ? "1" : "0") + (ShortcutOn(name + "hh") ? "1" : "0"); }
+
+        static int TaEmptyNow()
+        {
+            if (sTaDesired == null || sTaAvoided == null) return -1;
+            Dictionary<ulong, short[][]> cache = new Dictionary<ulong, short[][]>();
+            int n = 0;
+            foreach (SimDescription d in TaAllDescs())
+            {
+                TraitManager tm = d == null ? null : d.TraitManager;
+                if (tm == null) continue;
+                List<short> expD, expA;
+                TaExpected(tm, cache, out expD, out expA);
+                if (TraitAuditCore.EmptyButExpected(TaList(tm, sTaDesired).Count + TaList(tm, sTaAvoided).Count, expD.Count + expA.Count)) n++;
+            }
+            return n;
+        }
+    }
+}
