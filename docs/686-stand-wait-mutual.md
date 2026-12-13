@@ -3862,11 +3862,18 @@ Each arm runs two cycles:
 Each looping put-down was the head kind: 18 surfaces, all refused, then `floor: kept in hand`. Without the fix
 (`pdc-1212a`), the same loop planned 18 walks and then dropped the plate on the floor. The EA arm met the loop less often
 in this run; it depends on when the cancel lands. At the end two Sims still carried a plate: autonomy was off and no
-next action came. Status: built, the fix works in the forced repro; default off.
+next action came.
 
-## 53. A household at one cake: the Sims at the back of the line give up (`servingsharehhwait`)
+Later runs of the same repro [measured]: `pdc-1212f` (same build): EA arm 40 surface tries with a cancel reason,
+2 plates on the floor; the fix's arm met no cancelled put-down. `pdc-1212k` (final package): EA arm met no loop; the
+fix's arm 59 surface tries, 58 refused (1 a `MustRun` put-down, left alone), 3 floor drops kept in hand, 0 plates on
+the floor, errors 0.
 
-Branch `post/putdowncancel-1212`, ts3fixes `ObjShare.cs`, switch **off** by default, with `servingshare` (on in release)
+Status: built, the fix works in the forced repro (2 runs where the loop came in the fix's arm); default off.
+
+## 53. A household at one cake: the Sims at the back of the line give up (`servingsharehhwait`, not kept)
+
+Local branch `exp/servingsharehhwait-1213` (taken out of `post/putdowncancel-1212`), ts3fixes `ObjShare.cs`, switch **off** by default, with `servingshare` (on in release)
 and without `servingsharehh`. Tunable `kServingShareHhWaitMin` = 3 sim-min. Counters 9438-9441.
 
 **The problem** [measured + verified]. `ServingContainerGroup.RunBodyForGrabAServing` walks the Sim near the platter, then
@@ -3931,7 +3938,20 @@ At one take spot a released head still stands on the spot while the next Sim wal
 the third build, `servingsharehhwait` keeps the game's line for a platter on a surface (`Target.Parent` set; counter
 9446). It acts on a platter on the ground, where the take spots are a ring.
 
-Status: built; at a platter on the ground, in two forced A/Bs the longest wait fell from 10.8 / 11.1 to 4.1 / 6.2 sim-min and the sum by about half or more; at a platter on a surface it keeps the game's line; default off.
+**Rewind A/B** (`pdc-1213c`, every arm from one snapshot after the load; the ground platter; off, on, on, off, off, on,
+on, off) [measured]:
+
+| arm | longest wait (sim-min) | sum of waits | plates taken at 60 s |
+|---|---|---|---|
+| EA (4 arms) | 13.9, 12.4, 10.7, 12.1 | 56.4, 60.5, 44.4, 58.0 | 8, 8, 8, 8 |
+| `servingsharehhwait` (4 arms) | 5.1, 4.1, 6.1, 4.1 | 24.1, 21.4, 26.0, 18.6 | 7, 7, 6, 7 |
+
+The waits are shorter, but fewer Sims get a plate. In every on-arm the Sim without a plate had its turn, was released
+as the line's head, walked to the platter while the Sim behind it was taking, and its run ended there with no route
+fail logged [inferred: EA's `Target.InUse` check after the walk, `ExitReason.ObjectInUse`]. The player's order is lost.
+
+Status: not ready; taken out of PR #1081. The code and its repros are on the local branch `exp/servingsharehhwait-1213`.
+A fix has to let a released head take while another Sim is taking, or not release it.
 
 ## 54. Sims waiting their turn at a platter stand near its take spot (`servingwaitring`, tried and dropped)
 

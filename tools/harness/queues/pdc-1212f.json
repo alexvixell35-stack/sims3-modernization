@@ -1,30 +1,8 @@
 {
- "note": "pdc-1212f: second A/B of both repros on the final package pdc-1212e (servingsharehhwait head release after WaitForTurn returned; putdowncancel transition + head kinds).",
+ "note": "pdc-1212f: second A/B of both repros on the final package pdc-1212e (servingsharehhwait head release after WaitForTurn returned; putdowncancel transition + head kinds). [the servingsharehhwait job of this run is in the local branch exp/servingsharehhwait-1213]",
  "stopQueueOnFail": false,
  "agentPackage": "game-copy/rewind-clouded-1207/ts3agent.package",
  "jobs": [
-  {
-   "asi": "game-copy/rewind-clouded-1207/ts3native.asi",
-   "iniBase": "game-copy/rewind-clouded-1207/ts3native.ini",
-   "fixesPackage": "game-copy/pdc-1212e/ts3fixes.package",
-   "pinReason": "ts3fixes post/putdowncancel-1212, pdc-1212e",
-   "releaseDefaults": true,
-   "noiseCheck": false,
-   "gameArgs": [
-    "-disablestoryprogression"
-   ],
-   "ini": {
-    "Startup.DxDiagCache": 1
-   },
-   "id": "bp-svw",
-   "save": "Baseline-BP-Spring",
-   "note": "[est 15 min] servingsharehhwait-force",
-   "scriptErrorsMax": 20,
-   "timeoutMin": 35,
-   "run": {
-    "repro": "servingsharehhwait-force"
-   }
-  },
   {
    "asi": "game-copy/rewind-clouded-1207/ts3native.asi",
    "iniBase": "game-copy/rewind-clouded-1207/ts3native.ini",
