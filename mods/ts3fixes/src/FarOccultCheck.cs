@@ -165,7 +165,7 @@ namespace Ts3Fixes
                 if (sFsViewers.Count == 0) return "armed: no boundary pass yet (no viewer points)";
                 List<Sim> l = new List<Sim>();
                 foreach (Sim s in LotManager.Actors)
-                    if (FocOnlyOccult(s) && FocIsType(s.SimDescription, type) && !s.SimInRabbitHolePosture && !Fp.Parked(s.SimDescription.SimDescriptionId)) l.Add(s);
+                    if (FocOnlyOccult(s) && FocIsType(s.SimDescription, type) && !s.SimInRabbitHolePosture) l.Add(s);  // parked too: with farsimoccult on, an occult NPC may go far by itself first
                 l.Sort(FsCmpSim);
                 string refused = "";
                 long now = SimClock.CurrentTicks;
@@ -173,14 +173,18 @@ namespace Ts3Fixes
                 {
                     SimDescription d = s.SimDescription;
                     if (!FwOccultOk(d)) { refused += (refused.Length > 0 ? ", " : "") + d.FullName + ": occult rule (switch off, type not in the mask)"; continue; }
-                    string no = FscForce(s, now);
-                    if (no != null) { refused += (refused.Length > 0 ? ", " : "") + d.FullName + ": " + no; continue; }
-                    if (s.InteractionQueue != null) s.InteractionQueue.CancelAllInteractions();  // as force-arm: the park needs an idle pass (GF2)
+                    bool parked = Fp.Parked(d.SimDescriptionId);
+                    if (!parked)
+                    {
+                        string no = FscForce(s, now);
+                        if (no != null) { refused += (refused.Length > 0 ? ", " : "") + d.FullName + ": " + no; continue; }
+                        if (s.InteractionQueue != null) s.InteractionQueue.CancelAllInteractions();  // as force-arm: the park needs an idle pass (GF2)
+                    }
                     sFocId = d.SimDescriptionId; sFocDesc = d;
                     sFocHard = new SortedDictionary<string, string>(StringComparer.Ordinal); sFocSoft = new SortedDictionary<string, string>(StringComparer.Ordinal);
                     FocDigest(d, sFocHard, sFocSoft);
                     int same;
-                    return "armed: forced go-far of " + d.FullName + " (" + FocNames(d) + "); digest " + sFocHard.Count + " hard + " + sFocSoft.Count + " soft fields: "
+                    return "armed: forced go-far of " + d.FullName + " (" + FocNames(d) + (parked ? ", already parked" : "") + "); digest " + sFocHard.Count + " hard + " + sFocSoft.Count + " soft fields: "
                         + FocDiff(new SortedDictionary<string, string>(StringComparer.Ordinal), sFocHard, true, out same).Replace("(none) -> ", "");
                 }
                 return "armed: no far-eligible occult NPC" + (type != null ? " of type " + type : "") + " (candidates " + l.Count + (refused.Length > 0 ? ", refused: " + refused : "") + ")";

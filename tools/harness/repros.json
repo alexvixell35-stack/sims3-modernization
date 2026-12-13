@@ -335185,8 +335185,7 @@
         "args": {
           "farsimt3": true,
           "farhold": true,
-          "farsimt4": true,
-          "farsimoccult": true
+          "farsimt4": true
         },
         "waitS": 1,
         "note": "on arm: farsim + farsimt3 + farhold + farsimt4 (docs/355 §8.7)"
@@ -335215,6 +335214,26 @@
         "note": "how many occult or alien NPCs pass every far rule but the occult one, per type (informational, never throws on a count)"
       },
       {
+        "cmd": "patches",
+        "args": {
+          "farsimoccult": true
+        },
+        "waitS": 1,
+        "note": "farsimoccult on only now: on from the start, the occult NPCs went far by themselves before arm (cfo-1213a, 2026-12-13: census 2, arm 0 candidates)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarOccultCheck",
+          "args": [
+            "arm"
+          ]
+        },
+        "waitS": 90,
+        "mustMatch": "armed: forced go-far of ",
+        "note": "forced go-far (the real path, as force-arm) of the lowest-id far-eligible occult or alien NPC; records its digest while it has a Sim (docs/2020 §4). \"arm Vampire\" (any OccultTypes name, or Alien) asks for one type. Hollow when there is none"
+      },
+      {
         "cmd": "reflect_call",
         "args": {
           "path": "Ts3Fixes.Fixes.FarSimCorrectCheck",
@@ -335235,18 +335254,6 @@
         },
         "waitS": 1,
         "note": "on: throws unless at least one forced Sim parked"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.FarOccultCheck",
-          "args": [
-            "arm"
-          ]
-        },
-        "waitS": 90,
-        "mustMatch": "armed: forced go-far of ",
-        "note": "forced go-far (the real path, as force-arm) of the lowest-id far-eligible occult or alien NPC; records its digest while it has a Sim (docs/2020 §4). \"arm Vampire\" (any OccultTypes name, or Alien) asks for one type. Hollow when there is none"
       },
       {
         "cmd": "set_speed",
