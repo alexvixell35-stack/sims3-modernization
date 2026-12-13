@@ -288,6 +288,8 @@ static void TestClouded() {
     }
     // §41.7 born gate: a born id not being paged in skips; the paged-in id, an unknown id and id 0 run the creator
     assert(ClDeferPure(7, l, 2, 0) == 1 && ClDeferPure(7, l, 2, 7) == 0 && ClDeferPure(8, l, 2, 0) == 0 && ClDeferPure(0, l, 2, 0) == 0);
+    // §230: only the lot being paged in is our own load call; no page-in in flight, another lot and id 0 are EA's loads
+    assert(ClOwnLoad(7, 7) && !ClOwnLoad(0, 7) && !ClOwnLoad(7, 8) && !ClOwnLoad(0, 0));
     assert(ClParseList(txt, strlen(txt), l, 1) == 1);  // capped
     // §56 keep: 'k' cloud rows are skipped by the lot parser, read by ClParseCloud; the gate acts only on its own mode
     {
