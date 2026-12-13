@@ -13,6 +13,7 @@ using Sims3.SimIFace;
 using Sims3.SimIFace.CAS;
 using Sims3.UI.Hud;
 using FM = Ts3Fixes.FarSimModel;
+using T4 = Ts3Fixes.FarSimT4Core;
 
 namespace Ts3Fixes
 {
@@ -198,7 +199,16 @@ namespace Ts3Fixes
             if (w[0] == "held")
             {
                 sFocHeld = held && sim == null;
-                return (sFocHeld ? "as expected: " : "WRONG: ") + t.FullName + " (" + FocNames(t) + ") held " + held + ", has a Sim " + (sim != null) + ", parked " + Fp.Parked(sFocId);
+                string why = "";
+                if (sim != null && !sim.HasBeenDestroyed && sFs != null)
+                {
+                    // the T4 demote test as Ft4Frame runs it, so a WRONG names the rule that keeps the Sim from being held
+                    FM.Rec rec = sFs.Find(sFocId);
+                    T4.Facts f = Ft4Facts(sim, rec, SimClock.CurrentTicks);
+                    why = "; t4 " + T4.kRName[T4.Eligible(f, held)] + " (far record " + (rec != null ? rec.State.ToString() : "none") + ", at home " + f.AtHome + ", on home lot " + f.OnHomeLot
+                        + ", age ok " + f.AgeOk + ", career ok " + f.CareerOk + ", excl " + f.Excl + ", on screen " + f.OnScreen + ", dist " + f.DistCm / 100 + " m of " + (f.FarCm + f.GapCm) / 100 + " m)";
+                }
+                return (sFocHeld ? "as expected: " : "WRONG: ") + t.FullName + " (" + FocNames(t) + ") held " + held + ", has a Sim " + (sim != null) + ", parked " + Fp.Parked(sFocId) + why;
             }
             if (w[0] == "wake")
             {
