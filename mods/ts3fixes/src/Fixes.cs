@@ -514,7 +514,7 @@ namespace Ts3Fixes
             ApplyEpBatch6();   // docs/587 EP6 §12.1
             ApplyStoreBatch1();   // docs/587 store §13
             ApplyEaBugs500();   // docs/500, default ON since the 2026-12-10 import (playpenflags, voodoobindwait, saunawoohoopreg, lotentrypet, horselotentry)
-            ApplyTraitAudit();  // docs/2021: traitcommodityload, traitneuroticstale, traitmarkerinherit, traitoppositeself, traittempswap, traitcasrebind, traitcaskeep (+ hh)
+            ApplyTraitAudit();  // docs/2021: traitcommodityload, traitneuroticstale, traitmarkerinherit, traitoppositeself, traittempswap, traitcasrebind, traitcaskeep, traithatesjump, traitcluelesspet, traitdelusional, traitsocialeff (+ hh)
             ApplyFakeMetaSeen();  // docs/854: fakemetaseen / fakemetabackoff (ON since the 2026-12-10 import): fake meta-autonomy NPCs only onto seen / not failing lots
             ApplyPlaceholderUnseen();  // docs/854: placeholderunseen (opt-in, NPC households): children stay placeholders on unseen home lots
             ApplyAwardKeep();  // docs/546 §11, off by default
@@ -3422,6 +3422,14 @@ namespace Ts3Fixes
                 case "traitcasrebindhh": return Instantiator.kTraitCasRebindHh;  // the same for household and selected Sims, on (EA bug, EA's own path)
                 case "traitcaskeep": return Instantiator.kTraitCasKeep;  // EA bug fix, ON, never household Sims (TraitAudit.cs, docs/2021)
                 case "traitcaskeephh": return Instantiator.kTraitCasKeepHh;  // the same for household and selected Sims, on (EA bug, EA's own path)
+                case "traithatesjump": return Instantiator.kTraitHatesJump;  // EA bug fix, ON, never household Sims (TraitAudit.cs, docs/2021)
+                case "traithatesjumphh": return Instantiator.kTraitHatesJumpHh;  // the same for household and selected Sims, on (EA bug, EA's own path)
+                case "traitcluelesspet": return Instantiator.kTraitCluelessPet;  // EA bug fix, ON, never household Sims (TraitAudit.cs, docs/2021)
+                case "traitcluelesspethh": return Instantiator.kTraitCluelessPetHh;  // the same for household and selected Sims, on (EA bug, EA's own path)
+                case "traitdelusional": return Instantiator.kTraitDelusional;  // EA bug fix, ON, never household Sims (TraitAudit.cs, docs/2021)
+                case "traitdelusionalhh": return Instantiator.kTraitDelusionalHh;  // the same for household and selected Sims, on (EA bug, EA's own path)
+                case "traitsocialeff": return Instantiator.kTraitSocialEff;  // EA bug fix, ON, never household Sims (TraitAudit.cs, docs/2021)
+                case "traitsocialeffhh": return Instantiator.kTraitSocialEffHh;  // the same for household and selected Sims, on (EA bug, EA's own path)
                 case "fakemetaseen": return Instantiator.kFakeMetaSeen;
                 case "fakemetabackoff": return Instantiator.kFakeMetaBackoff;
                 case "placeholderunseen": return Instantiator.kPlaceholderUnseen;

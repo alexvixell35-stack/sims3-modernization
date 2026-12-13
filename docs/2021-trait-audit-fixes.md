@@ -1,6 +1,6 @@
 # 2021: Trait audit fixes
 
-2026-12-13. Static audit of EA's trait code, then seven small fixes. Built, self-checked offline, **not run in game**.
+2026-12-13. Static audit of EA's trait code, then eleven small fixes. Built, self-checked offline, **not run in game**.
 
 Marks: **[verified]** = the code path was read end to end in the decompiled game and the effect follows from it.
 **[inferred]** = needs a game check or XML data.
@@ -29,10 +29,19 @@ Every fix changes what a Sim does, so each has two switches (household rule):
 | `traitcasrebindhh` | on | as `traitcommodityloadhh` |
 | `traitcaskeep` | on | as `traitcommodityload`; the Sim is the existing Sim CAS edits |
 | `traitcaskeephh` | on | as `traitcommodityloadhh` |
+| `traithatesjump` | on | as `traitcommodityload`; the pet that gains or loses the trait |
+| `traithatesjumphh` | on | as `traitcommodityloadhh` |
+| `traitcluelesspet` | on | as `traitcommodityload`; the pet that gains the trait |
+| `traitcluelesspethh` | on | as `traitcommodityloadhh` |
+| `traitdelusional` | on | as `traitcommodityload`, decided when the buff ends |
+| `traitdelusionalhh` | on | as `traitcommodityloadhh` |
+| `traitsocialeff` | on | as `traitcommodityload`; the Sim that owns the social component |
+| `traitsocialeffhh` | on | as `traitcommodityloadhh` |
 
 The `...hh` switches are on by default: each bug is EA's, and each fix restores EA's own intended path (the trait
 lists AddElement fills, the anxiety alarm, EA's do-not-inherit list, a trait other than the old one, EA's own
-SimDescription add and remove, the manager's own Sim, the traits the Sim had), so household Sims
+SimDescription add and remove, the manager's own Sim, the traits the Sim had, the skill path's sign, the idle start
+of Sim creation, EA's own effectiveness rebuild), so household Sims
 get it too. Turn an `...hh` switch off to keep the household on EA's behavior. An `...hh` switch alone does nothing. No counters (the contributor ranges are full); the numbers are statics read by
 the check.
 
@@ -196,12 +205,102 @@ the check.
   an age flag (so the trait cap never refuses one) and only two pet reward traits have a conflict set.
 - Traits already lost before the fix do not come back.
 
+## 8. Hates Jumping raises the Jumping skill gain
+
+- `TraitManager.AddTraitSkillGainModifiers` (`TraitManager.cs:1230-1233`): for `HatesJumpingPet`,
+  `AddToSkillGainModifier(Jumping, 1 - HatesJumpingSkillMultiplier)`. The multiplier is 0.6 (`TraitTuning.cs:1334`),
+  so the trait path adds 0.4. **[verified]**
+- `Jumping.OnSkillAddition` (`Jumping.cs:420-422`) subtracts the same amount, the intended x0.6. The sibling
+  `LazyHorse` subtracts on both paths (`TraitManager.cs:1203`, `Racing.cs`). **[verified]**
+- `RemoveTraitSkillGainModifiers` (`:1409-1411`) subtracts 0.4: the mirror of the wrong add. **[verified]**
+- Callers of the trait path: `AddTraitEffects` (`SimDescription.AddTrait`) and `SkillManager.OnLoadFixup`
+  (`SkillManager.cs:318-329`, once, for a Sim saved with no modifier table). **[verified]**
+- Effect: a horse that got the trait through the trait path learns jumping x1.4. With both paths it is x1.0.
+  **[verified]** How many horses that is in a save was not counted. **[inferred]**
+- s90: the three methods are the same. **[verified]**
+- Fix: hooks on the two `TraitManager` methods. After EA's add, 0.8 is subtracted (net -0.4). After EA's removal,
+  0.8 is added (net +0.4) only when the modifier was negative before the removal. A modifier that was zero or
+  positive holds EA's own share from before the fix, and EA's removal alone takes that out: such a horse ends at the
+  same value as without the fix. The skill path is not touched.
+- Not fixed: horses that already have the wrong share keep it (it cannot be told from other sources of the
+  modifier). A removal with the switch off after an add with the switch on leaves -0.8.
+
+## 9. No Clueless idle for a pet that gains the trait in play
+
+- `Sim.AddTraitAlarms` (`Sim.cs:50654-50659`) starts `AbsentMindedAlarm`, `NervousPetAlarm` and `CluelessPetAlarm`
+  when the Sim object is made. `TraitManager.AddTraitEffects` (`TraitManager.cs:1094-1123`) starts the first two
+  only. **[verified]**
+- Each alarm is a one-shot that re-adds itself while the Sim has the trait (`Sim.cs:50725-50742`), never saved.
+  **[verified]**
+- Effect: a pet that gains Clueless in play (reinforcement, a reward) has no blank-stare or panting idle while it
+  routes until its Sim object is rebuilt (load, travel). **[verified]**
+- s90: `AddTraitEffects` and `CluelessPetAlarm` are the same. **[verified]**
+- Fix: hook on `AddTraitEffects(SimDescription, TraitNames, bool)`. After EA's method, for `CluelessPet` and a live
+  Sim that has the trait, `Sim.CluelessPetAlarm()` is called (EA's own start). No second chain: the start is skipped
+  when one of the Sim's alarms in `AlarmManager.Global` already calls `CluelessPetDelegate` (`clueless-running`).
+  EA's own two starts have no such test.
+
+## 10. The Unstable buff leaves the effects of its temporary traits
+
+- `BuffDelusional.OnAddition` (`BuffDelusional.cs:48-99`) stores the visible traits, removes up to four with
+  `TraitManager.RemoveElement` (their effects stay) and adds as many with `AddRandomTrait(n, duringGameplay: true)`,
+  which is `SimDescription.AddTrait` (`TraitManager.cs:860`): the temporary traits get their effects. **[verified]**
+- `OnRemoval` (`:105-128`) removes every visible trait with `RemoveElement` and adds the stored ones with
+  `AddElement`. **[verified]**
+- Effect: the stored traits end as they began. The temporary traits keep their skill gain modifiers, trait motive
+  and social effectiveness entries after they left: a temporary Absent-Minded leaves -0.7 on four skills for good.
+  **[verified]** `OnTimeout` clears the stored list, so a swap that times out is permanent and consistent.
+- s90: `OnRemoval` is the same. **[verified]**
+- Fix: hook on `BuffDelusional.OnRemoval`. Before EA's method, when the stored list is not empty, each visible trait
+  (not Unstable) that is not in the stored list leaves through `SimDescription.RemoveTrait(Trait)`. EA's method then
+  runs unchanged: it removes what is left, adds the stored traits and makes its HUD call. `RemoveTrait` does nothing
+  for the two academic traits; EA's `RemoveElement` takes those as before. No save data.
+- Not fixed: a temporary trait that is also in the stored list (the random pick was a trait just removed) has its
+  effects twice; the stored list does not say which traits were removed.
+
+## 11. Social effectiveness entries of a trait are lost
+
+- `SocialComponent.IncreasedEffectiveness` and `ReducedEffectiveness` (`SocialComponent.cs:138-140`) are lists used
+  as sets: Add skips a duplicate (`:647-690`), Remove deletes the entry. The component is saved, and only its
+  constructor fills the lists from the traits (`:529-534`, `TraitManager.UpdateEffectiveness`). **[verified]**
+- Removers: `BachelorParty.cs:451` (party end), `ReputationStatistics.cs:143` (reputation change),
+  `BuffManager.cs:1311-1318` (buff end), `BuffTeenMoodSwing.cs:43`, and `TraitManager.RemoveEffectiveness`
+  (`TraitManager.cs:1460-1482`) for every entry of a trait that leaves. **[verified]** Which buffs list an entry is
+  XML data. **[inferred]**
+- Effect: a Flirty or Hopeless Romantic Sim loses the `Romance` entry at the end of a bachelor party or when its
+  reputation changes; a Sim with two traits that share an entry (Friendly and Schmoozer) loses the shared entries
+  when one trait leaves. The loss is saved. Reader: `Conversation.cs:801-813`. **[verified]**
+- s90: the two Remove methods and `RemoveEffectiveness` are the same. **[verified]**
+- Fix: hooks on `SocialComponent.RemoveIncreasedEffectiveness` and `RemoveReducedEffectiveness`. After EA's method,
+  when a trait of the Sim still lists the entry (the dictionary trait's list, as `AddEffectiveness` reads it), EA's
+  Add method puts it back. A third hook on `TraitManager.RemoveEffectiveness` names the trait that is leaving for
+  the length of EA's method, because `SimDescription.RemoveTrait` calls it before the trait leaves the list
+  (`SimDescription.cs:4143-4147`): that trait is not counted as an owner.
+- The alarm of fix 1 (world load, 5 sim-minutes later, after a change of one of the two switches) calls EA's
+  `TraitManager.UpdateEffectiveness` for every household SimDescription with a live Sim. It only adds entries the
+  traits list (`eff-restored`). No save format change.
+- Not fixed: the other direction (a trait leaves while a buff or party still needs the shared entry), and the
+  Comedian `Humor` entry (`SimDescription.cs:107`), which no trait lists.
+
+## Not built: trait skill gain modifiers counted twice
+
+- **[verified]**: the trait path (`AddTraitSkillGainModifiers`, from `SimDescription.AddTrait` and once from
+  `SkillManager.OnLoadFixup` for a Sim with no modifier table) adds a trait's share for every linked skill, learned
+  or not. The skill path (`OnSkillAddition` of the skill) adds it again when the skill is learned later and the Sim
+  has the trait. The table is a saved plain sum (`SkillManager.ChangeSkillGainModifier`, `:825-839`). s90 is the same.
+- Not built: 35 files of `Sims3.Gameplay.Skills` write the table, the skill path covers only some of the trait
+  path's pairs (Genius: five skills against every Mental skill), and other sources (opponents, objects, skill
+  levels) use the same sum, so a doubled share in a save cannot be told apart. A hook that drops one of the two adds
+  needs the full (trait, skill) table checked pair by pair; that is not a small fix.
+- Also seen: `RemoveTraitSkillGainModifiers` reads `Actor.SkillManager` (the manager's own Sim, not the argument) in
+  its `AvantGarde` case, which throws when the manager has no live Sim. **[verified]**, not fixed.
+
 ## Check
 
 `Ts3Fixes.Fixes.TraitAuditCheck("status")` answers one line:
 
 ```
-traitaudit: status sims=N commodity-empty=X commodity-expected=Y rebuilt=R neurotic-stale=S opposite-self=O hidden-markers-added=H hidden-markers-dropped=D temp-swaps=T temp-readd-failed=L cas-rebound=B cas-kept=K cas-keep-skipped=J commodity-empty-now=Z errors=E hooks=n/8 switches=...
+traitaudit: status sims=N commodity-empty=X commodity-expected=Y rebuilt=R neurotic-stale=S opposite-self=O hidden-markers-added=H hidden-markers-dropped=D temp-swaps=T temp-readd-failed=L cas-rebound=B cas-kept=K cas-keep-skipped=J jump-fixed=A clueless-started=C clueless-running=G delusional-removed=U eff-kept=F eff-restored=V commodity-empty-now=Z errors=E hooks=n/15 switches=...
 ```
 
 - `sims`, `commodity-empty`, `commodity-expected`: snapshot at world load, before the first pass. `commodity-empty` =
@@ -211,15 +310,20 @@ traitaudit: status sims=N commodity-empty=X commodity-expected=Y rebuilt=R neuro
 - `temp-swaps`: temporary trait swaps the fix made. `temp-readd-failed`: old traits that could not come back.
 - `cas-rebound`: trait managers bound to their own Sim again (hook and pass). `cas-kept`: hidden and reward traits
   added again after EA's CAS clear. `cas-keep-skipped`: ones `AddElement` refused.
-- `hooks`: how many of the eight method swaps went in (fixes 2 to 7; fix 1 has none).
+- `jump-fixed`: Hates Jumping corrections (add and removal). `clueless-started`: Clueless idle chains started;
+  `clueless-running`: starts skipped because a chain ran. `delusional-removed`: temporary traits of the Unstable buff
+  removed with their effects.
+- `eff-kept`: effectiveness entries added again after a Remove. `eff-restored`: entries the pass added.
+- `hooks`: how many of the fifteen method swaps went in (fixes 2 to 11; fix 1 has none).
 - `hidden-markers-added`: marker traits the fix guards (10). `hidden-markers-dropped`: markers removed from newborns.
 
 Bug 1 is real in a save when `commodity-empty` > 0 after its load. Repro `traitaudit-check` (Baseline-BP) loads, turns
-all fourteen switches on, waits 30 s and reads the line. It opens no CAS session, so fixes 6 and 7 are only armed.
+all twenty-two switches on, waits 30 s and reads the line. It opens no CAS session, so fixes 6 and 7 are only armed;
+fixes 8 to 11 count natural hits, and `eff-restored` counts what the load pass added.
 
 ## Not checked
 
-- Nothing ran in game: that the eight hooks swap (the applied log names a refused swap), the load snapshot, the
-  effect on autonomous socials, and a CAS session with fixes 6 and 7.
+- Nothing ran in game: that the fifteen hooks swap (the applied log names a refused swap), the load snapshot, the
+  effect on autonomous socials, a CAS session with fixes 6 and 7, and fixes 8 to 11.
 - The trait XML (`AutonomousDesiredCommodity`, `AutonomousAvoidedCommodity`, which traits are hidden).
 - SimDescriptions outside a household (urnstones, the mini pool) are not visited by fix 1.

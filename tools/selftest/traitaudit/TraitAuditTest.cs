@@ -4,7 +4,8 @@ using Ts3Fixes;
 
 // Offline checks of TraitAuditCore (mods/ts3fixes/src/TraitAudit.cs, docs/2021): the household gate, the trait
 // commodity rebuild, the stale Neurotic handle, the opposite-trait filter, the newborn marker rule, the temporary
-// trait swap mark, the CAS rebind test and the CAS keep list.
+// trait swap mark, the CAS rebind test, the CAS keep list, the Hates Jumping sign, the Clueless idle start, the
+// Unstable buff's temporary traits and the social effectiveness owner rule.
 static class TraitAuditTest
 {
     static int sFail, sRun;
@@ -16,6 +17,8 @@ static class TraitAuditTest
     }
 
     static List<short> L(params short[] a) { return new List<short>(a); }
+
+    static bool Near(float a, float b) { return a - b < 0.0001f && b - a < 0.0001f; }
 
     static bool Same(List<short> a, params short[] b)
     {
@@ -114,6 +117,40 @@ static class TraitAuditTest
         Check(TraitAuditCore.CasRestore(new List<ulong>(), new List<ulong> { 701 }).Count == 0 && TraitAuditCore.CasRestore(null, null).Count == 0, "a Sim with no hidden or reward trait / no list (new Sim, switch off): EA's result");
         Check(TraitAuditCore.CasRestore(new List<ulong> { 700, 700 }, new List<ulong>()).Count == 1, "a guid listed twice is added once");
         Check(TraitAuditCore.CasAddHidden(false) && !TraitAuditCore.CasAddHidden(true), "hidden trait: AddElement hidden; reward trait: not hidden");
+
+        // Hates Jumping: d = 1 - 0.6. EA's trait path adds d, the skill path subtracts it.
+        float d = 0.4f;
+        Check(Near(d + TraitAuditCore.JumpCorrection(true, d, 0f), -d), "add: EA's +0.4 and the correction give -0.4 (x0.6)");
+        Check(Near(-d - d + TraitAuditCore.JumpCorrection(false, d, -d), 0f), "removal after the fix's add (-0.4): back to 0");
+        Check(Near(d - d + TraitAuditCore.JumpCorrection(false, d, d), 0f), "removal after EA's own add (+0.4): EA's removal alone, back to 0");
+        Check(TraitAuditCore.JumpCorrection(false, d, 0f) == 0f, "removal at 0 (EA's add and the skill path cancelled): EA's result");
+        Check(Near(-d - d + TraitAuditCore.JumpCorrection(false, d, -d), 0f) && Near(-2 * d - d + TraitAuditCore.JumpCorrection(false, d, -2 * d), -d), "skill path alone: 0; fix and skill path: one share left, as EA leaves for every doubled trait");
+        Check(Near(TraitAuditCore.JumpCorrection(true, -0.2f, 0f), 0.4f) && Near(TraitAuditCore.JumpCorrection(false, -0.2f, 0.2f), -0.4f) && TraitAuditCore.JumpCorrection(false, -0.2f, -0.2f) == 0f, "a tuned multiplier above 1: the signs follow");
+        Check(TraitAuditCore.JumpCorrection(true, 0f, 0f) == 0f && TraitAuditCore.JumpCorrection(false, 0f, 1f) == 0f, "multiplier 1: nothing");
+
+        // Clueless idle chain
+        Check(TraitAuditCore.StartIdle(true, false), "trait gained in play, no chain: started");
+        Check(!TraitAuditCore.StartIdle(true, true), "a chain still runs: no second chain");
+        Check(!TraitAuditCore.StartIdle(false, false), "no trait: nothing");
+
+        // Unstable buff end: stored 10 11 12; 10 was swapped for 20, the Sim gained 30 during the buff
+        List<ulong> temp = TraitAuditCore.TempTraits(new List<ulong> { 11, 12, 20, 30 }, new List<ulong> { 10, 11, 12 });
+        Check(temp.Count == 2 && temp[0] == 20 && temp[1] == 30, "traits not in the stored list leave with their effects, stored ones keep EA's path");
+        Check(TraitAuditCore.TempTraits(new List<ulong> { 10, 11 }, new List<ulong> { 10, 11, 12 }).Count == 0, "nothing temporary (the random pick was a stored trait): EA's result");
+        Check(TraitAuditCore.TempTraits(null, new List<ulong> { 10 }).Count == 0 && TraitAuditCore.TempTraits(new List<ulong> { 20, 20 }, null).Count == 1, "no visible trait / no stored list, a guid once");
+
+        // social effectiveness: Flirty 40 = { Romance 3, AcceptingOfRomance 4 }, HopelessRomantic 41 = { Romance 3 }
+        int[] flirty = { 3, 4 }, romantic = { 3 };
+        Check(TraitAuditCore.EffOwned(new int[][] { flirty }, 3), "party end removes Romance, Flirty lists it: added again");
+        Check(!TraitAuditCore.EffOwned(new int[][] { null, new int[] { 7 } }, 3), "no trait lists it: stays removed");
+        Check(!TraitAuditCore.EffOwned(null, 3) && !TraitAuditCore.EffOwned(new int[0][], 3), "no traits: stays removed");
+        Check(TraitAuditCore.EffCounts(40, 0) && TraitAuditCore.EffCounts(41, 0), "a removal by a party or buff: every trait counts");
+        Check(!TraitAuditCore.EffCounts(40, 40) && TraitAuditCore.EffCounts(41, 40), "Flirty leaving: Flirty does not count, the other trait does");
+        // Flirty leaves a Sim that also has HopelessRomantic: Romance stays, AcceptingOfRomance goes
+        List<int[]> kept = new List<int[]>();
+        if (TraitAuditCore.EffCounts(40, 40)) kept.Add(flirty);
+        if (TraitAuditCore.EffCounts(41, 40)) kept.Add(romantic);
+        Check(TraitAuditCore.EffOwned(kept, 3) && !TraitAuditCore.EffOwned(kept, 4), "one of two traits sharing an entry leaves: the shared entry stays, its own entry goes");
 
         Console.WriteLine((sFail == 0 ? "ok " : "FAILED ") + (sRun - sFail) + "/" + sRun);
         return sFail == 0 ? 0 : 1;

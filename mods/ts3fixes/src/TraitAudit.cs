@@ -11,9 +11,9 @@ using Sims3.Gameplay.Utilities;
 
 namespace Ts3Fixes
 {
-    // Trait audit fixes (docs/2021). Seven EA defects of the trait code, each behind a base switch (default on, never a
+    // Trait audit fixes (docs/2021). Eleven EA defects of the trait code, each behind a base switch (default on, never a
     // household, selected or unknown-scope Sim) and an `...hh` switch (default on: each is an EA bug and the fix restores EA's own path) that widens it to those Sims.
-    // simler90's core has the same code in all seven places [verified, decompiled]. Rules: TraitAuditCore.cs,
+    // simler90's core has the same code in all eleven places [verified, decompiled]. Rules: TraitAuditCore.cs,
     // tools/selftest/traitaudit. No counters; the numbers are statics read by TraitAuditCheck.
     //
     // 1. traitcommodityload / traitcommodityloadhh [verified, decompiled; effect in game inferred]
@@ -71,6 +71,35 @@ namespace Ts3Fixes
     //    current Sim: the hidden and reward traits are listed before EA's method and each one missing after it is added
     //    again the way EA adds its kept ones (AddElement, hidden for hidden traits; a reward trait goes to RewardTraits
     //    in AddElement). AddElement skips one that conflicts or is not installed. A new Sim in CAS keeps EA's behaviour.
+    // 8. traithatesjump / traithatesjumphh [verified, decompiled]
+    //    TraitManager.AddTraitSkillGainModifiers adds 1 - HatesJumpingSkillMultiplier (0.4) to the Jumping gain modifier
+    //    for HatesJumpingPet; Jumping.OnSkillAddition subtracts the same amount, and the sibling LazyHorse subtracts on
+    //    both paths. A horse that gets the trait through the trait path (SimDescription.AddTrait, or the first load of
+    //    a Sim with no modifier table, SkillManager.OnLoadFixup) learns jumping x1.4, not x0.6.
+    //    RemoveTraitSkillGainModifiers subtracts the amount, the mirror of the wrong add. Fix: after EA's add the
+    //    amount is subtracted twice (net -0.4). After EA's removal it is added twice (net +0.4) only when the modifier
+    //    before the removal was negative: a share EA's own add left (zero or positive) is undone by EA's removal
+    //    alone, so a horse from before the fix ends at the same value as without it. The skill path is not touched.
+    // 9. traitcluelesspet / traitcluelesspethh [verified, decompiled]
+    //    Sim.AddTraitAlarms starts three idle chains (AbsentMinded, NervousPet, CluelessPet) when the Sim object is
+    //    made; AddTraitEffects starts only the first two when the trait is gained in play. A pet that gains CluelessPet
+    //    has no blank-stare idle until its Sim object is rebuilt. Fix: after EA's AddTraitEffects, for CluelessPet and
+    //    a live Sim, Sim.CluelessPetAlarm (EA's own start) unless one of the Sim's alarms already calls
+    //    CluelessPetDelegate (a chain left from an earlier hold of the trait ends only at its next tick).
+    // 10. traitdelusional / traitdelusionalhh [verified, decompiled]
+    //    BuffDelusional (the Unstable trait's buff) adds its temporary traits with AddRandomTrait(n, true), which is
+    //    SimDescription.AddTrait with the trait effects, and ends with TraitManager.RemoveElement, which leaves them:
+    //    skill gain modifiers, the trait motive, the social effectiveness flags. The stored traits never lost theirs
+    //    (RemoveElement at the start, AddElement at the end). Fix: before EA's OnRemoval, each visible trait that is
+    //    not in the stored list leaves through SimDescription.RemoveTrait; EA's method then does the rest as before.
+    //    Not fixed: a temporary trait that is also a stored one (AddRandomTrait picked a trait just removed).
+    // 11. traitsocialeff / traitsocialeffhh [verified, decompiled; the buff lists are XML: inferred]
+    //    SocialComponent.IncreasedEffectiveness / ReducedEffectiveness are saved lists used as sets. A removal by
+    //    BachelorParty, ReputationStatistics, a buff or TraitManager.RemoveEffectiveness takes out the entry a trait
+    //    of the Sim still needs, and only the SocialComponent constructor fills the lists from the traits. Fix: after
+    //    EA's two Remove methods an entry that a trait of the Sim still lists (the trait leaving in
+    //    TraitManager.RemoveEffectiveness not counted) is added again with EA's Add method. The pass of fix 1 also
+    //    calls EA's TraitManager.UpdateEffectiveness for every live Sim: it only adds missing trait entries.
     public static partial class Fixes
     {
         static readonly FieldInfo sTaDesired = typeof(TraitManager).GetField("mAutonomousCommodities", kInstAll);
@@ -80,6 +109,14 @@ namespace Ts3Fixes
         static readonly FieldInfo sTaCasOne = typeof(CASLogic).GetField("sSingleton", kStaticAll);
         static readonly FieldInfo sTaCasExisting = typeof(CASLogic).GetField("mSimDescEditExisting", kInstAll);
         static readonly FieldInfo sTaCasCurrent = typeof(CASLogic).GetField("mCurrentSimData", kInstAll);
+        static readonly FieldInfo sTaAlarmIndex = typeof(AlarmManager).GetField("mGameObjectIndex", kInstAll);
+        static readonly Type sTaTimerType = typeof(AlarmManager).GetNestedType("Timer", BindingFlags.Public | BindingFlags.NonPublic);
+        static readonly FieldInfo sTaTimerCall = sTaTimerType == null ? null : sTaTimerType.GetField("CallBack", kInstAll);
+        static readonly FieldInfo sTaScSim = typeof(SocialComponent).GetField("mSim", kInstAll);
+        static readonly FieldInfo sTaScInc = typeof(SocialComponent).GetField("IncreasedEffectiveness", kInstAll);
+        static readonly FieldInfo sTaScRed = typeof(SocialComponent).GetField("ReducedEffectiveness", kInstAll);
+        static ulong sTaEffLeaving;  // the trait TraitManager.RemoveEffectiveness is taking out right now, 0 = none
+        static int sTaJump, sTaClueless, sTaCluelessRunning, sTaDelusional, sTaEffKept, sTaEffRestored;
         static string sTaMissing = "";
         static int sTaSims = -1, sTaEmpty, sTaExpected, sTaRebuilt, sTaStale, sTaSelf, sTaDropped, sTaErrors, sTaMask = -1, sTaGen, sTaSwaps, sTaSwapLost, sTaRebound, sTaCasKept, sTaCasSkipped;
 
@@ -98,7 +135,10 @@ namespace Ts3Fixes
             sTaMissing = ((sTaDesired == null ? "TraitManager.mAutonomousCommodities " : "") + (sTaAvoided == null ? "TraitManager.mAvoidedCommodities " : "")
                 + (sTaTimers == null ? "AlarmManager.mTimers " : "") + (sTnDesc == null ? "TraitManager.mSimDescription " : "")
                 + (sTaSwapSim == null ? "BuffInstanceTemporaryTrait.mTargetSim " : "") + (sTaCasOne == null ? "CASLogic.sSingleton " : "")
-                + (sTaCasExisting == null ? "CASLogic.mSimDescEditExisting " : "") + (sTaCasCurrent == null ? "CASLogic.mCurrentSimData" : "")).Trim();
+                + (sTaCasExisting == null ? "CASLogic.mSimDescEditExisting " : "") + (sTaCasCurrent == null ? "CASLogic.mCurrentSimData " : "")
+                + (sTaAlarmIndex == null ? "AlarmManager.mGameObjectIndex " : "") + (sTaTimerCall == null ? "AlarmManager.Timer.CallBack " : "")
+                + (sTaScSim == null ? "SocialComponent.mSim " : "") + (sTaScInc == null ? "SocialComponent.IncreasedEffectiveness " : "")
+                + (sTaScRed == null ? "SocialComponent.ReducedEffectiveness" : "")).Trim();
             if (sTaMissing.Length > 0) AppliedLog().Add("traitaudit: not found: " + sTaMissing);
             if (sTaTimers != null)
                 Patch(typeof(TraitFunctions), "CheckForNeuroticAnxiety", new Type[] { typeof(Sim), typeof(TraitFunctions.NeuroticTraitAnxietyType) }, typeof(TaNeuroticHook), "CheckHook", "CheckOrig");
@@ -118,6 +158,16 @@ namespace Ts3Fixes
                 Patch(typeof(SimDescriptionCore), "Set", new Type[] { typeof(SimDescriptionCore) }, typeof(TaRebindHook), "SetHook", "SetOrig");
             if (sTaCasOne != null && sTaCasExisting != null && sTaCasCurrent != null)
                 Patch(typeof(TraitManager), "RemoveAllNonOccultTraitsForCAS", Type.EmptyTypes, typeof(TaCasKeepHook), "RemoveHook", "RemoveOrig");
+            Patch(typeof(TraitManager), "AddTraitSkillGainModifiers", new Type[] { typeof(SimDescription), typeof(TraitNames) }, typeof(TaJumpAddHook), "AddHook", "AddOrig");
+            Patch(typeof(TraitManager), "RemoveTraitSkillGainModifiers", new Type[] { typeof(SimDescription), typeof(TraitNames) }, typeof(TaJumpRemoveHook), "RemoveHook", "RemoveOrig");
+            Patch(typeof(TraitManager), "AddTraitEffects", new Type[] { typeof(SimDescription), typeof(TraitNames), typeof(bool) }, typeof(TaEffectsHook), "EffectsHook", "EffectsOrig");
+            Patch(typeof(BuffDelusional), "OnRemoval", new Type[] { typeof(BuffManager), typeof(BuffInstance) }, typeof(TaDelusionalHook), "RemovalHook", "RemovalOrig");
+            if (sTaScSim != null)
+            {
+                Patch(typeof(SocialComponent), "RemoveIncreasedEffectiveness", new Type[] { typeof(SocialManager.SocialEffectiveness) }, typeof(TaEffIncHook), "IncHook", "IncOrig");
+                Patch(typeof(SocialComponent), "RemoveReducedEffectiveness", new Type[] { typeof(SocialManager.SocialEffectiveness) }, typeof(TaEffRedHook), "RedHook", "RedOrig");
+                Patch(typeof(TraitManager), "RemoveEffectiveness", new Type[] { typeof(SocialComponent), typeof(TraitNames) }, typeof(TaEffTraitHook), "TraitHook", "TraitOrig");
+            }
         }
 
         static bool TaOn(string name, bool player) { return TraitAuditCore.Applies(ShortcutOn(name), ShortcutOn(name + "hh"), player); }
@@ -128,6 +178,7 @@ namespace Ts3Fixes
         {
             sTaSims = 0; sTaEmpty = 0; sTaExpected = 0; sTaRebuilt = 0;
             TaRebindPass();
+            TaEffPass();
             TaPass(true);
             // Every 5 sim-minutes: one more pass after the load (the active household may not be known at world load:
             // every Sim is then of unknown scope and skipped), then a pass whenever one of the two switches changed.
@@ -138,7 +189,7 @@ namespace Ts3Fixes
             tick = delegate
             {
                 if (gen != sTaGen || AlarmManager.Global == null) return;
-                try { if (first || TaMask() != sTaMask) { TaRebindPass(); TaPass(false); } } catch (Exception) { sTaErrors++; }
+                try { if (first || TaMask() != sTaMask) { TaRebindPass(); TaEffPass(); TaPass(false); } } catch (Exception) { sTaErrors++; }
                 first = false;
                 AlarmManager.Global.AddAlarm(5f, TimeUnit.Minutes, tick, "Ts3Fixes.TraitAudit", AlarmType.NeverPersisted, null);
             };
@@ -148,7 +199,8 @@ namespace Ts3Fixes
         static int TaMask()
         {
             return (ShortcutOn("traitcommodityload") ? 1 : 0) | (ShortcutOn("traitcommodityloadhh") ? 2 : 0)
-                | (ShortcutOn("traitcasrebind") ? 4 : 0) | (ShortcutOn("traitcasrebindhh") ? 8 : 0);
+                | (ShortcutOn("traitcasrebind") ? 4 : 0) | (ShortcutOn("traitcasrebindhh") ? 8 : 0)
+                | (ShortcutOn("traitsocialeff") ? 16 : 0) | (ShortcutOn("traitsocialeffhh") ? 32 : 0);
         }
 
         static List<short> TaList(TraitManager tm, FieldInfo f)
@@ -568,6 +620,215 @@ namespace Ts3Fixes
             public void RemoveOrig() { } // receives TraitManager.RemoveAllNonOccultTraitsForCAS's original header
         }
 
+        // ---- 8. traithatesjump -------------------------------------------------------------------------------------
+        // After EA's method. before: the Jumping gain modifier before EA's removal (not read when adding).
+        static void TaJump(SimDescription actor, bool adding, float before)
+        {
+            if (!TaOn("traithatesjump", IsPlayerDesc(actor))) return;
+            float fix = TraitAuditCore.JumpCorrection(adding, 1f - Sims3.Gameplay.TuningValues.TraitTuning.HatesJumpingSkillMultiplier, before);
+            if (fix == 0f) return;
+            actor.SkillManager.AddToSkillGainModifier(Sims3.Gameplay.Skills.SkillNames.Jumping, fix);
+            sTaJump++;
+        }
+
+        public class TaJumpAddHook
+        {
+            public void AddHook(SimDescription actor, TraitNames guid)
+            {
+                AddOrig(actor, guid);
+                try { if (guid == TraitNames.HatesJumpingPet && actor != null && actor.SkillManager != null) TaJump(actor, true, 0f); } catch (Exception) { sTaErrors++; }
+            }
+            public void AddOrig(SimDescription actor, TraitNames guid) { } // receives TraitManager.AddTraitSkillGainModifiers' original header
+        }
+
+        public class TaJumpRemoveHook
+        {
+            public void RemoveHook(SimDescription actor, TraitNames guid)
+            {
+                float before = 0f;
+                bool read = false;
+                try
+                {
+                    if (guid == TraitNames.HatesJumpingPet && actor != null && actor.SkillManager != null)
+                    {
+                        before = actor.SkillManager.GetSkillGainModifier(Sims3.Gameplay.Skills.SkillNames.Jumping);
+                        read = true;
+                    }
+                }
+                catch (Exception) { sTaErrors++; }
+                RemoveOrig(actor, guid);
+                try { if (read) TaJump(actor, false, before); } catch (Exception) { sTaErrors++; }
+            }
+            public void RemoveOrig(SimDescription actor, TraitNames guid) { } // receives TraitManager.RemoveTraitSkillGainModifiers' original header
+        }
+
+        // ---- 9. traitcluelesspet -----------------------------------------------------------------------------------
+        // true = one of the Sim's alarms in the global manager calls the named method of the Sim (an idle chain that
+        // is still running). False when a field is missing: the start then goes ahead, as EA's own two starts do.
+        static bool TaHasAlarm(Sim s, string method)
+        {
+            AlarmManager am = AlarmManager.Global;
+            if (am == null || sTaAlarmIndex == null || sTaTimers == null || sTaTimerCall == null) return false;
+            IDictionary index = sTaAlarmIndex.GetValue(am) as IDictionary, timers = sTaTimers.GetValue(am) as IDictionary;
+            if (index == null || timers == null || !index.Contains(s)) return false;
+            IEnumerable handles = index[s] as IEnumerable;
+            if (handles == null) return false;
+            foreach (object h in handles)
+            {
+                IEnumerable list = timers.Contains(h) ? timers[h] as IEnumerable : null;
+                if (list == null) continue;
+                foreach (object t in list)
+                {
+                    Delegate d = t == null ? null : sTaTimerCall.GetValue(t) as Delegate;
+                    if (d != null && d.Method != null && d.Method.Name == method && object.ReferenceEquals(d.Target, s)) return true;
+                }
+            }
+            return false;
+        }
+
+        static void TaClueless(SimDescription actor)
+        {
+            Sim s = actor.CreatedSim;
+            if (s == null || s.SimDescription == null || s.TraitManager == null) return;
+            bool has = s.TraitManager.HasElement(TraitNames.CluelessPet);
+            if (!has || !TaOn("traitcluelesspet", IsPlayerDesc(actor))) return;
+            bool running = TaHasAlarm(s, "CluelessPetDelegate");
+            if (!TraitAuditCore.StartIdle(has, running)) { sTaCluelessRunning++; return; }
+            s.CluelessPetAlarm();  // EA's start, the one Sim.AddTraitAlarms calls
+            sTaClueless++;
+        }
+
+        public class TaEffectsHook
+        {
+            public void EffectsHook(SimDescription actor, TraitNames guid, bool isTrained)
+            {
+                EffectsOrig(actor, guid, isTrained);
+                try { if (guid == TraitNames.CluelessPet && actor != null) TaClueless(actor); } catch (Exception) { sTaErrors++; }
+            }
+            public void EffectsOrig(SimDescription actor, TraitNames guid, bool isTrained) { } // receives TraitManager.AddTraitEffects' original header
+        }
+
+        // ---- 10. traitdelusional -----------------------------------------------------------------------------------
+        // Before EA's OnRemoval: the temporary traits (visible, not Unstable, not stored) leave with their effects.
+        static void TaDelusionalEnd(BuffManager bm, BuffDelusional.BuffInstanceDelusional i)
+        {
+            Sim a = bm == null ? null : bm.Actor;
+            SimDescription sd = a == null ? null : a.SimDescription;
+            TraitManager tm = sd == null ? null : sd.TraitManager;
+            if (i == null || tm == null || i.mStoredTraits == null || i.mStoredTraits.Count == 0) return;  // EA does nothing then (timed out)
+            if (!TaOn("traitdelusional", IsPlayerSim(a))) return;
+            List<ulong> now = new List<ulong>();
+            foreach (Trait t in tm.List)
+                if (t != null && t.Guid != TraitNames.Unstable && t.IsVisible) now.Add((ulong)t.Guid);
+            foreach (ulong g in TraitAuditCore.TempTraits(now, i.mStoredTraits))
+            {
+                Trait own = tm.GetElement(g);
+                if (own == null) continue;
+                sd.RemoveTrait(own);  // does nothing for the two academic traits: EA's RemoveElement takes those, as before
+                sTaDelusional++;
+            }
+        }
+
+        public class TaDelusionalHook
+        {
+            public void RemovalHook(BuffManager bm, BuffInstance bi)
+            {
+                try { TaDelusionalEnd(bm, bi as BuffDelusional.BuffInstanceDelusional); } catch (Exception) { sTaErrors++; }
+                RemovalOrig(bm, bi);
+            }
+            public void RemovalOrig(BuffManager bm, BuffInstance bi) { } // receives BuffDelusional.OnRemoval's original header
+        }
+
+        // ---- 11. traitsocialeff ------------------------------------------------------------------------------------
+        // The dictionary trait's list (what EA's AddEffectiveness reads) as numbers, null when it has none.
+        static int[] TaEffFlags(TraitNames guid, bool increased)
+        {
+            Trait t = TraitManager.GetTraitFromDictionary(guid);
+            List<SocialManager.SocialEffectiveness> l = t == null ? null : (increased ? t.IncreasedEffectiveness : t.ReducedEffectiveness);
+            if (l == null || l.Count == 0) return null;
+            int[] r = new int[l.Count];
+            for (int i = 0; i < r.Length; i++) r[i] = (int)l[i];
+            return r;
+        }
+
+        // After EA's Remove: the entry comes back when a trait the Sim keeps lists it.
+        static void TaEffKeep(SocialComponent sc, SocialManager.SocialEffectiveness type, bool increased)
+        {
+            Sim s = sTaScSim.GetValue(sc) as Sim;
+            SimDescription sd = s == null ? null : s.SimDescription;
+            TraitManager tm = sd == null ? null : sd.TraitManager;
+            if (tm == null) return;
+            List<int[]> kept = new List<int[]>();
+            foreach (Trait t in tm.List)
+                if (t != null && TraitAuditCore.EffCounts((ulong)t.Guid, sTaEffLeaving)) kept.Add(TaEffFlags(t.Guid, increased));
+            if (!TraitAuditCore.EffOwned(kept, (int)type)) return;
+            if (!TaOn("traitsocialeff", IsPlayerSim(s))) return;
+            if (increased) sc.AddIncreasedEffectiveness(type); else sc.AddReducedEffectiveness(type);
+            sTaEffKept++;
+        }
+
+        public class TaEffIncHook
+        {
+            public void IncHook(SocialManager.SocialEffectiveness type)
+            {
+                IncOrig(type);
+                try { TaEffKeep((SocialComponent)(object)this, type, true); } catch (Exception) { sTaErrors++; }
+            }
+            public void IncOrig(SocialManager.SocialEffectiveness type) { } // receives SocialComponent.RemoveIncreasedEffectiveness' original header
+        }
+
+        public class TaEffRedHook
+        {
+            public void RedHook(SocialManager.SocialEffectiveness type)
+            {
+                RedOrig(type);
+                try { TaEffKeep((SocialComponent)(object)this, type, false); } catch (Exception) { sTaErrors++; }
+            }
+            public void RedOrig(SocialManager.SocialEffectiveness type) { } // receives SocialComponent.RemoveReducedEffectiveness' original header
+        }
+
+        // SimDescription.RemoveTrait calls RemoveEffectiveness before the trait leaves the list: the leaving trait is
+        // named here so the two hooks above do not count it as an owner.
+        public class TaEffTraitHook
+        {
+            public void TraitHook(SocialComponent socialComponent, TraitNames guid)
+            {
+                ulong outer = sTaEffLeaving;
+                sTaEffLeaving = (ulong)guid;
+                try { TraitOrig(socialComponent, guid); }
+                finally { sTaEffLeaving = outer; }
+            }
+            public void TraitOrig(SocialComponent socialComponent, TraitNames guid) { } // receives TraitManager.RemoveEffectiveness' original header
+        }
+
+        static int TaEffCount(SocialComponent sc)
+        {
+            ICollection a = sTaScInc == null ? null : sTaScInc.GetValue(sc) as ICollection, b = sTaScRed == null ? null : sTaScRed.GetValue(sc) as ICollection;
+            return (a == null ? 0 : a.Count) + (b == null ? 0 : b.Count);
+        }
+
+        // World load, 5 sim-minutes later and after a switch change (the alarm of fix 1): EA's own rebuild for every
+        // live Sim. It only adds entries the Sim's traits list and the saved lists lost.
+        static void TaEffPass()
+        {
+            int n = 0;
+            foreach (SimDescription d in TaAllDescs())
+            {
+                try
+                {
+                    Sim s = d == null ? null : d.CreatedSim;
+                    SocialComponent sc = s == null ? null : s.SocialComponent;
+                    if (sc == null || d.TraitManager == null || !TaOn("traitsocialeff", IsPlayerDesc(d))) continue;
+                    int before = TaEffCount(sc);
+                    d.TraitManager.UpdateEffectiveness(sc);
+                    int added = TaEffCount(sc) - before;
+                    if (added > 0) { sTaEffRestored += added; n++; }
+                }
+                catch (Exception) { sTaErrors++; }
+            }
+            if (n > 0) ShortcutLog("traitsocialeff: trait social effectiveness entries added again for " + n + " Sim(s)");
+        }
+
         // ---- check (tools/harness/repros.json traitaudit-check) ----------------------------------------------------------
         // "status": one line. sims / commodity-empty / commodity-expected are the world-load snapshot, taken before the
         // first pass: SimDescriptions seen, those with two empty lists whose traits name commodities, those whose traits
@@ -575,6 +836,10 @@ namespace Ts3Fixes
         // temp-swaps: temporary trait swaps the fix made. temp-readd-failed: old traits that could not come back.
         // cas-rebound: trait managers bound to their own Sim again (hook and pass). cas-kept: hidden and reward traits
         // added again after EA's CAS clear. cas-keep-skipped: ones AddElement refused.
+        // jump-fixed: Hates Jumping corrections (add and removal). clueless-started: Clueless idle chains started;
+        // clueless-running: starts skipped because a chain ran. delusional-removed: temporary traits of the Unstable
+        // buff removed with their effects. eff-kept: effectiveness entries added again after a Remove; eff-restored:
+        // entries the pass added.
         public static string TraitAuditCheck(string op)
         {
             if (op != "status") return "traitaudit <status>";
@@ -582,9 +847,11 @@ namespace Ts3Fixes
             try { now = TaEmptyNow(); } catch (Exception) { sTaErrors++; }
             return "traitaudit: status sims=" + sTaSims + " commodity-empty=" + sTaEmpty + " commodity-expected=" + sTaExpected + " rebuilt=" + sTaRebuilt
                 + " neurotic-stale=" + sTaStale + " opposite-self=" + sTaSelf + " hidden-markers-added=" + kTaMarkers.Length
-                + " hidden-markers-dropped=" + sTaDropped + " temp-swaps=" + sTaSwaps + " temp-readd-failed=" + sTaSwapLost + " cas-rebound=" + sTaRebound + " cas-kept=" + sTaCasKept + " cas-keep-skipped=" + sTaCasSkipped + " commodity-empty-now=" + now + " errors=" + sTaErrors
-                + " hooks=" + (EpSwapCount(typeof(TaNeuroticHook)) + EpSwapCount(typeof(TaInheritHook)) + EpSwapCount(typeof(TaOppositeHook)) + EpSwapCount(typeof(TaGameplayHook)) + EpSwapCount(typeof(TaSwapHook)) + EpSwapCount(typeof(TaSwapEndHook)) + EpSwapCount(typeof(TaRebindHook)) + EpSwapCount(typeof(TaCasKeepHook))) + "/8"
-                + " switches=" + TaSw("traitcommodityload") + TaSw("traitneuroticstale") + TaSw("traitmarkerinherit") + TaSw("traitoppositeself") + TaSw("traittempswap") + TaSw("traitcasrebind") + TaSw("traitcaskeep")
+                + " hidden-markers-dropped=" + sTaDropped + " temp-swaps=" + sTaSwaps + " temp-readd-failed=" + sTaSwapLost + " cas-rebound=" + sTaRebound + " cas-kept=" + sTaCasKept + " cas-keep-skipped=" + sTaCasSkipped
+                + " jump-fixed=" + sTaJump + " clueless-started=" + sTaClueless + " clueless-running=" + sTaCluelessRunning + " delusional-removed=" + sTaDelusional + " eff-kept=" + sTaEffKept + " eff-restored=" + sTaEffRestored + " commodity-empty-now=" + now + " errors=" + sTaErrors
+                + " hooks=" + (EpSwapCount(typeof(TaNeuroticHook)) + EpSwapCount(typeof(TaInheritHook)) + EpSwapCount(typeof(TaOppositeHook)) + EpSwapCount(typeof(TaGameplayHook)) + EpSwapCount(typeof(TaSwapHook)) + EpSwapCount(typeof(TaSwapEndHook)) + EpSwapCount(typeof(TaRebindHook)) + EpSwapCount(typeof(TaCasKeepHook))
+                    + EpSwapCount(typeof(TaJumpAddHook)) + EpSwapCount(typeof(TaJumpRemoveHook)) + EpSwapCount(typeof(TaEffectsHook)) + EpSwapCount(typeof(TaDelusionalHook)) + EpSwapCount(typeof(TaEffIncHook)) + EpSwapCount(typeof(TaEffRedHook)) + EpSwapCount(typeof(TaEffTraitHook))) + "/15"
+                + " switches=" + TaSw("traitcommodityload") + TaSw("traitneuroticstale") + TaSw("traitmarkerinherit") + TaSw("traitoppositeself") + TaSw("traittempswap") + TaSw("traitcasrebind") + TaSw("traitcaskeep") + TaSw("traithatesjump") + TaSw("traitcluelesspet") + TaSw("traitdelusional") + TaSw("traitsocialeff")
                 + (sTaMissing.Length > 0 ? " not-found=" + sTaMissing.Replace(' ', ',') : "");
         }
 

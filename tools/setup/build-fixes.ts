@@ -522,6 +522,14 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kTraitCasRebindHh value="True" />
     <kTraitCasKeep value="True" />
     <kTraitCasKeepHh value="True" />
+    <kTraitHatesJump value="True" />
+    <kTraitHatesJumpHh value="True" />
+    <kTraitCluelessPet value="True" />
+    <kTraitCluelessPetHh value="True" />
+    <kTraitDelusional value="True" />
+    <kTraitDelusionalHh value="True" />
+    <kTraitSocialEff value="True" />
+    <kTraitSocialEffHh value="True" />
     <kHorseLotEntry value="False" />
     <kMiniHomeLot value="True" />
     <kVehParkReserve value="False" />
