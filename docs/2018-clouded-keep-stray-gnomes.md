@@ -30,12 +30,20 @@ interactions, and `MakeStatusConsistent` (creation and hand-tool placement only)
 Switch `kCloudedKeepStrayGnomes` (ON, clouding feature; off = the lot stays whole as before). Pure rule
 `CloudedCore.KeepStrayGnome(switchOn, isGnome, hhExempt)`.
 
-Not changed: a live keep re-cloud (`RecloudKeepKinds`: vehicle, urnstone, gangway only) does not take a gnome lot; after its
-page-in the lot stays loaded, as before.
+The later pass takes the gnome too. The first mark runs while the household is unknown, so every home is deferred (`hhExempt`),
+and a home only clouds at the docs/370 §187 second pass / §217 live keep re-cloud, once the household is known. Both read
+`RecloudKeepKinds` (was vehicle, urnstone, gangway) and an NPC home needs the §42 de-sim lift (`KeepDesim`, was vehicle and
+urnstone). Both now accept "stray gnome": the stray a gnome draws walks to the lot as a Sim and pages the home in, as the ghost
+of a kept urn does. A role kind or a stone beside the gnome still keeps the lot loaded.
+
+Found in game (2026-12-13, new game on Appaloosa Plains): the one gnome lot was an NPC home also pinned by its resident car
+(`pins: resident vehicle,stray gnome`), refused at the first mark (household unknown) and again at the second pass
+(`RecloudKeepKinds` refused the gnome kind) [measured].
 
 ## Checks
 
 - `tools/selftest/keepkinds`: model lot with a gnome, a bench and a tree. Kept: lot born, only the gnome loaded, EA's pick sees it.
   Household lot and switch off: lot whole. Mutants (kind never applies, ignores the switch, ignores the household rule) all caught.
-- In game: the Appaloosa Plains sweep (`ap-clouded-sweep-1208x3`). Expected: `keepkind: lot=... kind=stray gnome`, the mark
+- `tools/selftest/cloudedcensus`: `KeepDesim` and `RecloudKeepKinds` take "stray gnome", alone and beside a vehicle, not beside a role giver or a stone.
+- In game: the Appaloosa Plains sweep (`ap-clouded-sweep-1208x3`), with a household picked before the second pass. Expected: `keepkind: lot=... kind=stray gnome`, the mark
   blockers line without "stray gnome", every gnome lot paged in with census equal (objects out = objects back).

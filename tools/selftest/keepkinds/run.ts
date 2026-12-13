@@ -47,7 +47,7 @@ const mutants: [string, string, string][] = [
   ['keep re-cloud: household Sim on the lot ignored', 'return switchOn && nativeOk && hhKnown && !hhLot && !exemptSimOn && RecloudKeepKinds(kinds);', 'return switchOn && nativeOk && hhKnown && !hhLot && RecloudKeepKinds(kinds);'],
   ['keep re-cloud: kept object destroyed', 'foreach (ulong id in vector) if (kept == null || !kept.ContainsKey(id)) r.Add(id);', 'foreach (ulong id in vector) r.Add(id);'],
   ['keep re-cloud: persisted row written', 'public static int SecondKeepAction(bool gateOk, int pass) { return gateOk && pass == 2 ? kKeepFeed : kKeepNone; }', 'public static int SecondKeepAction(bool gateOk, int pass) { return gateOk ? kKeepRow : kKeepNone; }'],
-  ['keep re-cloud: other kinds kept', 'foreach (string k in kinds.Split(\'+\')) if (k != "vehicle" && k != "urnstone" && k != "gangway") return false;', ''],
+  ['keep re-cloud: other kinds kept', 'foreach (string k in kinds.Split(\'+\')) if (k != "vehicle" && k != "urnstone" && k != "gangway" && k != "stray gnome") return false;', ''],
   ['keep re-cloud: OutWrite keep bit lost', 'public static int RecloudOutSame(bool same, bool keeps) { return (same ? 1 : 0) | (keeps ? 2 : 0); }', 'public static int RecloudOutSame(bool same, bool keeps) { return same ? 1 : 0; }'],
   ['stone kind never applies (stone clouded, second stone)', 'return switchOn && isStone && calm && !hhExempt;', 'return false;'],
   ['stone row never lifts the stone lot (rest not clouded)', 'foreach (string k in kinds.Split(\'+\')) if (k == "weather stone") return kNo;', ''],

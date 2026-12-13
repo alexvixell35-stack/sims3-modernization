@@ -1348,6 +1348,9 @@ static class CloudedCensusTest
         // docs/990 §3.4 keep kind "gangway"
         Check(CloudedCore.KeepGangway(true, true, false, true, false) && !CloudedCore.KeepGangway(false, true, false, true, false) && !CloudedCore.KeepGangway(true, true, true, true, false) && !CloudedCore.KeepGangway(true, true, false, false, false) && !CloudedCore.KeepGangway(true, true, false, true, true) && !CloudedCore.KeepGangway(true, false, false, true, false), "gangway kind: switch, hull bound, Isla Paradiso, household / houseboat scope, gangways only");
         Check(!CloudedCore.KeepDesim("gangway"), "gangway rows drop the de-sim lift");
+        // docs/2018: a stray gnome home keeps the lift and re-clouds live once the household is known; a role kind beside it still keeps the lot
+        Check(CloudedCore.KeepDesim("stray gnome") && CloudedCore.KeepDesim("vehicle+stray gnome") && !CloudedCore.KeepDesim("stray gnome+role giver"), "stray gnome rows keep the de-sim lift");
+        Check(CloudedCore.RecloudKeepKinds("stray gnome") && CloudedCore.RecloudKeepKinds("vehicle+stray gnome") && !CloudedCore.RecloudKeepKinds("stray gnome+weather stone"), "stray gnome re-clouds live, a stone beside it does not");
         // docs/990 §3.6 named-warp step 1
         Check(CloudedCore.WarpHolds(true, true, true, false) && !CloudedCore.WarpHolds(true, true, false, false) && CloudedCore.WarpHolds(false, true, false, false) && CloudedCore.WarpHolds(true, true, false, true) && !CloudedCore.WarpHolds(true, false, true, false), "named warp: named targets hold, sources stop; switch off / exempt lot hold as before; no link no hold");
         Check(CloudedCore.KeepKindLine(0x1AUL, "vehicle", 3, 40) == "keepkind: lot=0x000000000000001A kind=vehicle kept=3 clouded=40" && CloudedCore.KeepKindLine(1, null, 0, 0).Contains("kind=-"), "keepkind line");

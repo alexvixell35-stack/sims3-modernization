@@ -925,19 +925,21 @@ namespace Ts3Fixes
         {
             return warp && (!narrowOn || named || hhExempt);
         }
-        // urns keep the de-sim lift too (an NPC home's family graves; a ghost spawned by a kept urn is a Sim on the lot: page-in)
+        // urns keep the de-sim lift too (an NPC home's family graves; a ghost spawned by a kept urn is a Sim on the lot: page-in);
+        // so does a stray gnome (docs/2018): the stray it draws walks to the lot as a Sim, which pages the home in like the ghost
         public static bool KeepDesim(string kinds)
         {
             if (string.IsNullOrEmpty(kinds)) return false;
-            foreach (string k in kinds.Split('+')) if (k != "vehicle" && k != "urnstone") return false;
+            foreach (string k in kinds.Split('+')) if (k != "vehicle" && k != "urnstone" && k != "stray gnome") return false;
             return true;
         }
-        // docs/370 §217.5 (a) / §217.6: the kinds a live keep re-cloud may keep (1 vehicle, 2 urnstone, 4 gangway); any other kind on the
+        // docs/370 §217.5 (a) / §217.6: the kinds a live keep re-cloud may keep (1 vehicle, 2 urnstone, 4 gangway, docs/2018 stray gnome:
+        // the first mark defers every home while the household is unknown, so a gnome home only clouds here); any other kind on the
         // row (role giver, role set, stone) keeps the lot loaded as before
         public static bool RecloudKeepKinds(string kinds)
         {
             if (string.IsNullOrEmpty(kinds)) return false;
-            foreach (string k in kinds.Split('+')) if (k != "vehicle" && k != "urnstone" && k != "gangway") return false;
+            foreach (string k in kinds.Split('+')) if (k != "vehicle" && k != "urnstone" && k != "gangway" && k != "stray gnome") return false;
             return true;
         }
         // may this lot re-cloud with its keep set now: switch + native gate, household known, not the household's lot (home,
