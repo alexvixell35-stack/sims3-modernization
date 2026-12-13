@@ -8,6 +8,7 @@ namespace Ts3Fixes
     // Far-Sim must-fix M5 (docs/handoff/far-search-1212.md): no occult and no alien is taken far until a repro shows that its round
     // trip is equal. Asked inside Ft4AgeOk (FarSimT4.cs), the one test every take, hold at load and hold at save goes through; a
     // held Sim that becomes an occult is rebuilt by the same test. Ghosts: FsExcl (dying). farsimoccult ON opens it (default off).
+    // Per type (docs/2020 §3): kFarSimOccultTypes names the types that may go far with the switch off (default 0 = none).
     // Not covered: the FS-7 park (farsimt3), where the Sim keeps its body.
     // Counters [9266-9288]: refused takes by first reason (FarSimModel exclusions 1-17, age, occult, career, seen or near), then
     // refused for a timed buff with age, occult and career passing.
@@ -17,7 +18,7 @@ namespace Ts3Fixes
 
         static bool FwOccultOk(SimDescription d)
         {
-            try { return d != null && FW.OccultOk(ShortcutOn("farsimoccult"), d.OccultManager != null, d.OccultManager != null ? (uint)d.OccultManager.CurrentOccultTypes : 0u, d.IsAlien); }
+            try { return d != null && FW.OccultOk(ShortcutOn("farsimoccult"), Instantiator.kFarSimOccultTypes, d.OccultManager != null, d.OccultManager != null ? (uint)d.OccultManager.CurrentOccultTypes : 0u, d.IsAlien); }
             catch (Exception) { return false; }   // unknown = refused
         }
 
@@ -45,7 +46,7 @@ namespace Ts3Fixes
                 if (k[kFwho + i] == 0 && i != FW.kBuff && i < FW.RAge) continue;
                 r += " " + (i < FW.RAge ? FarSimModel.kExclName[i] : i == FW.RAge ? "age" : i == FW.ROccult ? "occult" : i == FW.RCareer ? "career" : i == FW.RSeen ? "seen" : "only-timedBuff") + "=" + k[kFwho + i];
             }
-            return r + " occult-open=" + ShortcutOn("farsimoccult");
+            return r + " occult-open=" + ShortcutOn("farsimoccult") + " occult-mask=0x" + Instantiator.kFarSimOccultTypes.ToString("x");
         }
     }
 }

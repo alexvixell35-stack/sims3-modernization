@@ -134,9 +134,16 @@ static class FarSimSearchTest
         Eq(FS.Fits(FS.KNone, delegate { return true; }), false, "no kind"); Eq(FS.Fits(FS.kK, delegate { return true; }), false, "kind out of range");
 
         // occults: by EA's manager; unknown refused, also with the switch open
-        Eq(FW.OccultOk(false, true, 0, false), true, "plain Sim"); Eq(FW.OccultOk(false, true, 4, false), false, "occult"); Eq(FW.OccultOk(false, true, 0, true), false, "alien");
-        Eq(FW.OccultOk(false, false, 0, false), false, "unknown"); Eq(FW.OccultOk(true, false, 0, false), false, "unknown, switch open");
-        Eq(FW.OccultOk(true, true, 4, false), true, "switch opens occults"); Eq(FW.OccultOk(true, true, 0, true), true, "switch opens aliens");
+        Eq(FW.OccultOk(false, 0, true, 0, false), true, "plain Sim"); Eq(FW.OccultOk(false, 0, true, 4, false), false, "occult"); Eq(FW.OccultOk(false, 0, true, 0, true), false, "alien");
+        Eq(FW.OccultOk(false, 0, false, 0, false), false, "unknown"); Eq(FW.OccultOk(true, 0, false, 0, false), false, "unknown, switch open");
+        Eq(FW.OccultOk(true, 0, true, 4, false), true, "switch opens occults"); Eq(FW.OccultOk(true, 0, true, 0, true), true, "switch opens aliens");
+        // per-type mask (docs/2020 §3): every type of the Sim must be in it; aliens have their own bit; unknown stays refused
+        Eq(FW.OccultOk(false, 4, true, 4, false), true, "mask allows its type"); Eq(FW.OccultOk(false, 4, true, 64, false), false, "mask refuses another type");
+        Eq(FW.OccultOk(false, 4, true, 4 | 64, false), false, "hybrid: one type outside the mask"); Eq(FW.OccultOk(false, 4 | 64, true, 4 | 64, false), true, "hybrid: both in the mask");
+        Eq(FW.OccultOk(false, 4, true, 0, true), false, "occult mask does not open aliens"); Eq(FW.OccultOk(false, FW.kAlienBit, true, 0, true), true, "alien bit opens aliens");
+        Eq(FW.OccultOk(false, FW.kAlienBit, true, 4, false), false, "alien bit does not open occults"); Eq(FW.OccultOk(false, FW.kAlienBit, true, 4, true), false, "alien vampire: needs both bits");
+        Eq(FW.OccultOk(false, FW.kAlienBit | 4, true, 4, true), true, "alien vampire: both bits"); Eq(FW.OccultOk(false, 4, true, 0, false), true, "mask keeps plain Sims");
+        Eq(FW.OccultOk(false, 0xffffffffu, false, 4, false), false, "unknown, full mask");
         Eq(FW.Reason(3, false, false, false), 3, "exclusion first"); Eq(FW.Reason(0, false, false, false), FW.RAge, "age"); Eq(FW.Reason(0, true, false, false), FW.ROccult, "occult");
         Eq(FW.Reason(0, true, true, false), FW.RCareer, "career"); Eq(FW.Reason(0, true, true, true), FW.RSeen, "seen"); Eq(FW.Reason(FW.RAge, true, true, true), FW.RSeen, "exclusion out of range");
         Eq(FW.OnlyBuff(FW.kBuff, true, true, true), true, "only the buff");
