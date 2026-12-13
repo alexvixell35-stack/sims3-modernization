@@ -39,6 +39,10 @@ namespace Ts3Fixes
         // set by Ft4Demote when the armed Sim is held: a held Sim with a due alarm (its description or occupation) is
         // rebuilt within minutes (cal-1213p: golive kind 1), so a polled snapshot can miss the whole hold
         static int sFocHolds;
+        // cal-1213r: the armed fairy got a household tie (FsExcl XTie) before any hold and stayed excluded; held re-arms
+        // another candidate (at most kFocRearmMax times a run) instead of failing on a Sim that may never go far
+        const int kFocRearmMax = 3;
+        static int sFocRearms;
         static long sFocHeldAt = -1;
         static void FocNoteHeld(ulong id, long now) { if (id != 0 && id == sFocId) { sFocHolds++; sFocHeldAt = now; } }
         static SortedDictionary<string, string> sFocHard, sFocSoft;
@@ -189,6 +193,8 @@ namespace Ts3Fixes
                 {
                     SimDescription d = s.SimDescription;
                     if (!FwOccultOk(d)) { refused += (refused.Length > 0 ? ", " : "") + d.FullName + ": occult rule (switch off, type not in the mask)"; continue; }
+                    int ex = FsExcl(s);
+                    if (ex != 0) { refused += (refused.Length > 0 ? ", " : "") + d.FullName + ": excluded " + ex; continue; }
                     // T4 holds only a Sim at home past R_far + gap: a home inside that band parks but is never held (cal-1213n: 473 m of 500 m)
                     int homeCm = d.LotHome != null ? FsDistCm(d.LotHome.GetCenterPosition()) : -1;
                     if (homeCm <= sFs.C.FarRadiusCm + kFt4GapCm) { refused += (refused.Length > 0 ? ", " : "") + d.FullName + ": home " + homeCm / 100 + " m, T4 needs over " + (sFs.C.FarRadiusCm + kFt4GapCm) / 100 + " m"; continue; }
@@ -208,13 +214,19 @@ namespace Ts3Fixes
                 }
                 return "armed: no far-eligible occult NPC" + (type != null ? " of type " + type : "") + " (candidates " + l.Count + (refused.Length > 0 ? ", refused: " + refused : "") + ")" + fit;
             }
-            if (sFocId == 0) return w[0] == "wake" ? "armed: nothing to wake (hollow)" : w[0] == "held" || w[0] == "compare" ? "as expected: N/A, nothing was armed (hollow)" : "WRONG: unknown op " + w[0];
+            if (sFocId == 0) return w[0] == "wake" ? "armed: nothing to wake (hollow)" : w[0] == "held" || w[0] == "compare" ? (sFocRearms > 0 ? "WRONG: the armed Sim got an exclusion and no other candidate could be armed (re-arms " + sFocRearms + ")" : "as expected: N/A, nothing was armed (hollow)") : "WRONG: unknown op " + w[0];
             SimDescription t = sFocDesc;
             Sim sim = t.CreatedSim;
             bool held = sFt4.Has(sFocId);
             if (w[0] == "held")
             {
                 sFocHeld = (held && sim == null) || sFocHolds > 0;
+                int exNow = !sFocHeld && sim != null && !sim.HasBeenDestroyed ? FsExcl(sim) : 0;
+                if (exNow != 0 && sFocRearms < kFocRearmMax)
+                {
+                    sFocRearms++;
+                    return "WRONG: " + t.FullName + " got exclusion " + exNow + " before any hold; re-arm " + sFocRearms + " of " + kFocRearmMax + ": " + FarOccultCheck("arm");
+                }
                 string why = "";
                 if (sim != null && !sim.HasBeenDestroyed && sFs != null)
                 {
