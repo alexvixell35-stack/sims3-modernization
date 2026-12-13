@@ -335222,16 +335222,30 @@
         "note": "farsimoccult on only now: on from the start, the occult NPCs went far by themselves before arm (cfo-1213a, 2026-12-13: census 2, arm 0 candidates)"
       },
       {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.FarOccultCheck",
-          "args": [
-            "arm"
-          ]
+        "cmd": "game_state",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.FarOccultCheck",
+            "args": [
+              "arm"
+            ]
+          },
+          "all": [
+            {
+              "path": "",
+              "matches": "^armed: forced go-far of "
+            }
+          ],
+          "everyS": 15,
+          "maxS": 420
         },
-        "waitS": 90,
-        "mustMatch": "armed: forced go-far of ",
         "note": "forced go-far (the real path, as force-arm) of the lowest-id far-eligible occult or alien NPC; records its digest while it has a Sim (docs/2020 §4). \"arm Vampire\" (any OccultTypes name, or Alien) asks for one type. Hollow when there is none"
+      },
+      {
+        "cmd": "game_state",
+        "waitS": 90,
+        "note": "the forced go-far of the armed occult NPC runs (the arm polls every 15 s up to 420 s: cal-1213i, 2026-12-13, the census found 1 candidate and the arm 2 s later 0)"
       },
       {
         "cmd": "reflect_call",
