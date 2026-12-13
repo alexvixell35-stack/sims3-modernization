@@ -530,6 +530,8 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kTraitDelusionalHh value="True" />
     <kTraitSocialEff value="True" />
     <kTraitSocialEffHh value="True" />
+    <kTraitFestivalTickets value="True" />
+    <kTraitFestivalTicketsHh value="True" />
     <kHorseLotEntry value="False" />
     <kMiniHomeLot value="True" />
     <kVehParkReserve value="False" />

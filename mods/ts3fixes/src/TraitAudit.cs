@@ -11,9 +11,10 @@ using Sims3.Gameplay.Utilities;
 
 namespace Ts3Fixes
 {
-    // Trait audit fixes (docs/2021). Eleven EA defects of the trait code, each behind a base switch (default on, never a
+    // Trait audit fixes (docs/2021). Twelve EA defects of the trait code, each behind a base switch (default on, never a
     // household, selected or unknown-scope Sim) and an `...hh` switch (default on: each is an EA bug and the fix restores EA's own path) that widens it to those Sims.
-    // simler90's core has the same code in all eleven places [verified, decompiled]. Rules: TraitAuditCore.cs,
+    // simler90's core has the same code in all twelve places [verified, decompiled; fix 12's wish function is in the
+    // objects DLL, not compared]. Rules: TraitAuditCore.cs,
     // tools/selftest/traitaudit. No counters; the numbers are statics read by TraitAuditCheck.
     //
     // 1. traitcommodityload / traitcommodityloadhh [verified, decompiled; effect in game inferred]
@@ -100,6 +101,18 @@ namespace Ts3Fixes
     //    EA's two Remove methods an entry that a trait of the Sim still lists (the trait leaving in
     //    TraitManager.RemoveEffectiveness not counted) is added again with EA's Add method. The pass of fix 1 also
     //    calls EA's TraitManager.UpdateEffectiveness for every live Sim: it only adds missing trait entries.
+    // 12. traitfestivaltickets / traitfestivalticketshh [verified, decompiled; that travel and library placement go
+    //    through Inventory.ImportContent, and that no play path makes a new ticket object outside live mode: inferred]
+    //    FestivalTicket.ItemComp_OnAddToInventoryEvent (Sims3GameplayObjects) runs on every Inventory.AddInternal of
+    //    the ticket object. It multiplies NumTickets by FestivalFrequenterTicketMultiplier (2) for a Sim with the
+    //    Festival Frequenter reward trait, sends kCollectedFestivalTickets and merges the other stacks into the added
+    //    one. A stack that is moved to another Sim, or added again by Inventory.ImportContent, is doubled again and
+    //    counted by the ticket wishes again (CollectedFestivalTicketsFeedbackFunction adds NumTickets), and
+    //    EasterEgg sends the event a second time after its TryToAdd, when the object already holds the whole stack.
+    //    Fix: a runtime table of the ticket objects that were handled once (filled at world load; nothing is saved).
+    //    A known object, and any add outside live mode or during travel, gets only EA's merge: no multiplier, no
+    //    event. A new object in live mode gets EA's method. A hook on the feedback function counts a ticket object
+    //    once per wish node. An inventory whose owner is not a Sim keeps EA's method.
     public static partial class Fixes
     {
         static readonly FieldInfo sTaDesired = typeof(TraitManager).GetField("mAutonomousCommodities", kInstAll);
@@ -117,6 +130,11 @@ namespace Ts3Fixes
         static readonly FieldInfo sTaScRed = typeof(SocialComponent).GetField("ReducedEffectiveness", kInstAll);
         static ulong sTaEffLeaving;  // the trait TraitManager.RemoveEffectiveness is taking out right now, 0 = none
         static int sTaJump, sTaClueless, sTaCluelessRunning, sTaDelusional, sTaEffKept, sTaEffRestored;
+        // FestivalTicket is internal to Sims3GameplayObjects
+        static readonly Type sTaTicketType = typeof(Sims3.Gameplay.Objects.DreamsAndPromises.DreamsAndPromisesDelegateFunctions).Assembly.GetType("Sims3.Gameplay.Objects.Miscellaneous.FestivalTicket");
+        static readonly Dictionary<ulong, Sims3.Gameplay.Interfaces.IGameObject> sTaTickets = new Dictionary<ulong, Sims3.Gameplay.Interfaces.IGameObject>();  // ticket objects handled once (runtime only)
+        static readonly Dictionary<Sims3.Gameplay.DreamsAndPromises.ActiveDreamNode, List<ulong>> sTaTicketNodes = new Dictionary<Sims3.Gameplay.DreamsAndPromises.ActiveDreamNode, List<ulong>>();  // ticket ids a wish node counted
+        static int sTaTicketsKept, sTaTicketDeduped;
         static string sTaMissing = "";
         static int sTaSims = -1, sTaEmpty, sTaExpected, sTaRebuilt, sTaStale, sTaSelf, sTaDropped, sTaErrors, sTaMask = -1, sTaGen, sTaSwaps, sTaSwapLost, sTaRebound, sTaCasKept, sTaCasSkipped;
 
@@ -138,7 +156,7 @@ namespace Ts3Fixes
                 + (sTaCasExisting == null ? "CASLogic.mSimDescEditExisting " : "") + (sTaCasCurrent == null ? "CASLogic.mCurrentSimData " : "")
                 + (sTaAlarmIndex == null ? "AlarmManager.mGameObjectIndex " : "") + (sTaTimerCall == null ? "AlarmManager.Timer.CallBack " : "")
                 + (sTaScSim == null ? "SocialComponent.mSim " : "") + (sTaScInc == null ? "SocialComponent.IncreasedEffectiveness " : "")
-                + (sTaScRed == null ? "SocialComponent.ReducedEffectiveness" : "")).Trim();
+                + (sTaScRed == null ? "SocialComponent.ReducedEffectiveness " : "") + (sTaTicketType == null ? "FestivalTicket" : "")).Trim();
             if (sTaMissing.Length > 0) AppliedLog().Add("traitaudit: not found: " + sTaMissing);
             if (sTaTimers != null)
                 Patch(typeof(TraitFunctions), "CheckForNeuroticAnxiety", new Type[] { typeof(Sim), typeof(TraitFunctions.NeuroticTraitAnxietyType) }, typeof(TaNeuroticHook), "CheckHook", "CheckOrig");
@@ -168,6 +186,9 @@ namespace Ts3Fixes
                 Patch(typeof(SocialComponent), "RemoveReducedEffectiveness", new Type[] { typeof(SocialManager.SocialEffectiveness) }, typeof(TaEffRedHook), "RedHook", "RedOrig");
                 Patch(typeof(TraitManager), "RemoveEffectiveness", new Type[] { typeof(SocialComponent), typeof(TraitNames) }, typeof(TaEffTraitHook), "TraitHook", "TraitOrig");
             }
+            if (sTaTicketType != null)
+                Patch(sTaTicketType, "ItemComp_OnAddToInventoryEvent", new Type[] { typeof(Sims3.Gameplay.Interfaces.IGameObject), typeof(Sims3.Gameplay.Inventory) }, typeof(TaTicketHook), "AddHook", "AddOrig");
+            Patch(typeof(Sims3.Gameplay.Objects.DreamsAndPromises.DreamsAndPromisesDelegateFunctions), "CollectedFestivalTicketsFeedbackFunction", new Type[] { typeof(Sims3.Gameplay.EventSystem.Event), typeof(Sims3.Gameplay.DreamsAndPromises.ActiveDreamNode) }, typeof(TaTicketWishHook), "FeedbackHook", "FeedbackOrig");
         }
 
         static bool TaOn(string name, bool player) { return TraitAuditCore.Applies(ShortcutOn(name), ShortcutOn(name + "hh"), player); }
@@ -177,6 +198,7 @@ namespace Ts3Fixes
         public static void TraitAuditWorldLoad()
         {
             sTaSims = 0; sTaEmpty = 0; sTaExpected = 0; sTaRebuilt = 0;
+            try { TaTicketsWorldLoad(); } catch (Exception) { sTaErrors++; }
             TaRebindPass();
             TaEffPass();
             TaPass(true);
@@ -829,6 +851,102 @@ namespace Ts3Fixes
             if (n > 0) ShortcutLog("traitsocialeff: trait social effectiveness entries added again for " + n + " Sim(s)");
         }
 
+        // ---- 12. traitfestivaltickets ------------------------------------------------------------------------------
+        // Known = handled once. The object is kept beside its id so an id that is used again is not taken for it.
+        static bool TaTicketKnown(Sims3.Gameplay.Interfaces.IGameObject t)
+        {
+            Sims3.Gameplay.Interfaces.IGameObject o;
+            return sTaTickets.TryGetValue(t.ObjectId.Value, out o) && object.ReferenceEquals(o, t);
+        }
+
+        // After an add: destroyed objects (merged or spent) leave the table, the added one is known.
+        static void TaTicketMark(Sims3.Gameplay.Interfaces.IGameObject t)
+        {
+            List<ulong> gone = null;
+            foreach (KeyValuePair<ulong, Sims3.Gameplay.Interfaces.IGameObject> p in sTaTickets)
+            {
+                if (!p.Value.HasBeenDestroyed) continue;
+                if (gone == null) gone = new List<ulong>();
+                gone.Add(p.Key);
+            }
+            if (gone != null) foreach (ulong g in gone) sTaTickets.Remove(g);
+            if (!t.HasBeenDestroyed) sTaTickets[t.ObjectId.Value] = t;
+        }
+
+        // World load: every ticket object that exists is known. Queries.GetObjects is the query by type over all
+        // script objects; EA reads InInventory on its results (Commands.cs, the nectar bottle command), so objects
+        // in inventories are in it.
+        static void TaTicketsWorldLoad()
+        {
+            sTaTickets.Clear();
+            sTaTicketNodes.Clear();
+            foreach (Sims3.Gameplay.Interfaces.IFestivalTicket t in Sims3.Gameplay.Queries.GetObjects<Sims3.Gameplay.Interfaces.IFestivalTicket>())
+                if (t != null && !t.HasBeenDestroyed) sTaTickets[t.ObjectId.Value] = t;
+        }
+
+        // EA's handler without the multiplier and the event: the other stacks go into the added one.
+        static void TaTicketMerge(Sims3.Gameplay.Interfaces.IFestivalTicket added, Sim sim, Sims3.Gameplay.Inventory inv)
+        {
+            List<Sims3.Gameplay.Interfaces.IFestivalTicket> list = inv.FindAll<Sims3.Gameplay.Interfaces.IFestivalTicket>(false);
+            if (sim.HasTrait(TraitNames.FestivalFrequenter)) sTaTicketsKept++;
+            if (list.Count <= 1) return;
+            int num = 0;
+            foreach (Sims3.Gameplay.Interfaces.IFestivalTicket item in list)
+            {
+                num += item.NumTickets;
+                if (!object.ReferenceEquals(item, added)) item.Destroy();
+            }
+            added.NumTickets = num;
+        }
+
+        public class TaTicketHook
+        {
+            public void AddHook(Sims3.Gameplay.Interfaces.IGameObject objAdded, Sims3.Gameplay.Inventory inv)
+            {
+                Sim sim = null;
+                Sims3.Gameplay.Interfaces.IFestivalTicket t = null;
+                bool mergeOnly = false;
+                try
+                {
+                    sim = inv == null ? null : inv.Owner as Sim;
+                    t = objAdded as Sims3.Gameplay.Interfaces.IFestivalTicket;
+                    if (sim != null && t != null && TaOn("traitfestivaltickets", IsPlayerSim(sim)))
+                        mergeOnly = !TraitAuditCore.TicketFresh(TaTicketKnown(objAdded), Sims3.Gameplay.GameStates.IsLiveState && !Sims3.Gameplay.GameStates.IsTravelling);
+                }
+                catch (Exception) { sTaErrors++; mergeOnly = false; }
+                if (mergeOnly) TaTicketMerge(t, sim, inv);
+                else AddOrig(objAdded, inv);
+                // known from now on, whatever the switches say (a switch turned on later must not take it for new);
+                // not in a mailbox: the multiplier is still due when the object first reaches a Sim
+                try { if (sim != null && objAdded != null) TaTicketMark(objAdded); } catch (Exception) { sTaErrors++; }
+            }
+            public void AddOrig(Sims3.Gameplay.Interfaces.IGameObject objAdded, Sims3.Gameplay.Inventory inv) { } // receives FestivalTicket.ItemComp_OnAddToInventoryEvent's original header
+        }
+
+        public class TaTicketWishHook
+        {
+            public static Sims3.Gameplay.DreamsAndPromises.FeedbackResult FeedbackHook(Sims3.Gameplay.EventSystem.Event e, Sims3.Gameplay.DreamsAndPromises.ActiveDreamNode node)
+            {
+                bool again = false;
+                try
+                {
+                    Sims3.Gameplay.Interfaces.IFestivalTicket t = e == null ? null : e.TargetObject as Sims3.Gameplay.Interfaces.IFestivalTicket;
+                    if (t != null && node != null && TaOn("traitfestivaltickets", IsPlayerSim(node.Owner)))
+                    {
+                        // shortcut: nodes and ids stay listed until the next world load (a few per session), prune when that shows in memory
+                        List<ulong> counted;
+                        if (!sTaTicketNodes.TryGetValue(node, out counted)) sTaTicketNodes[node] = counted = new List<ulong>();
+                        again = !TraitAuditCore.TicketCountOnce(counted, t.ObjectId.Value);
+                    }
+                }
+                catch (Exception) { sTaErrors++; again = false; }
+                if (!again) return FeedbackOrig(e, node);
+                sTaTicketDeduped++;
+                return new Sims3.Gameplay.DreamsAndPromises.FeedbackResult(false);  // EA's answer for an event that does not count
+            }
+            public static Sims3.Gameplay.DreamsAndPromises.FeedbackResult FeedbackOrig(Sims3.Gameplay.EventSystem.Event e, Sims3.Gameplay.DreamsAndPromises.ActiveDreamNode node) { return null; } // receives DreamsAndPromisesDelegateFunctions.CollectedFestivalTicketsFeedbackFunction's original header
+        }
+
         // ---- check (tools/harness/repros.json traitaudit-check) ----------------------------------------------------------
         // "status": one line. sims / commodity-empty / commodity-expected are the world-load snapshot, taken before the
         // first pass: SimDescriptions seen, those with two empty lists whose traits name commodities, those whose traits
@@ -839,7 +957,8 @@ namespace Ts3Fixes
         // jump-fixed: Hates Jumping corrections (add and removal). clueless-started: Clueless idle chains started;
         // clueless-running: starts skipped because a chain ran. delusional-removed: temporary traits of the Unstable
         // buff removed with their effects. eff-kept: effectiveness entries added again after a Remove; eff-restored:
-        // entries the pass added.
+        // entries the pass added. tickets-kept: adds of a Festival Frequenter's ticket stack that got no second
+        // multiplier. ticket-events-deduped: ticket events a wish node did not count a second time.
         public static string TraitAuditCheck(string op)
         {
             if (op != "status") return "traitaudit <status>";
@@ -848,10 +967,10 @@ namespace Ts3Fixes
             return "traitaudit: status sims=" + sTaSims + " commodity-empty=" + sTaEmpty + " commodity-expected=" + sTaExpected + " rebuilt=" + sTaRebuilt
                 + " neurotic-stale=" + sTaStale + " opposite-self=" + sTaSelf + " hidden-markers-added=" + kTaMarkers.Length
                 + " hidden-markers-dropped=" + sTaDropped + " temp-swaps=" + sTaSwaps + " temp-readd-failed=" + sTaSwapLost + " cas-rebound=" + sTaRebound + " cas-kept=" + sTaCasKept + " cas-keep-skipped=" + sTaCasSkipped
-                + " jump-fixed=" + sTaJump + " clueless-started=" + sTaClueless + " clueless-running=" + sTaCluelessRunning + " delusional-removed=" + sTaDelusional + " eff-kept=" + sTaEffKept + " eff-restored=" + sTaEffRestored + " commodity-empty-now=" + now + " errors=" + sTaErrors
+                + " jump-fixed=" + sTaJump + " clueless-started=" + sTaClueless + " clueless-running=" + sTaCluelessRunning + " delusional-removed=" + sTaDelusional + " eff-kept=" + sTaEffKept + " eff-restored=" + sTaEffRestored + " tickets-kept=" + sTaTicketsKept + " ticket-events-deduped=" + sTaTicketDeduped + " commodity-empty-now=" + now + " errors=" + sTaErrors
                 + " hooks=" + (EpSwapCount(typeof(TaNeuroticHook)) + EpSwapCount(typeof(TaInheritHook)) + EpSwapCount(typeof(TaOppositeHook)) + EpSwapCount(typeof(TaGameplayHook)) + EpSwapCount(typeof(TaSwapHook)) + EpSwapCount(typeof(TaSwapEndHook)) + EpSwapCount(typeof(TaRebindHook)) + EpSwapCount(typeof(TaCasKeepHook))
-                    + EpSwapCount(typeof(TaJumpAddHook)) + EpSwapCount(typeof(TaJumpRemoveHook)) + EpSwapCount(typeof(TaEffectsHook)) + EpSwapCount(typeof(TaDelusionalHook)) + EpSwapCount(typeof(TaEffIncHook)) + EpSwapCount(typeof(TaEffRedHook)) + EpSwapCount(typeof(TaEffTraitHook))) + "/15"
-                + " switches=" + TaSw("traitcommodityload") + TaSw("traitneuroticstale") + TaSw("traitmarkerinherit") + TaSw("traitoppositeself") + TaSw("traittempswap") + TaSw("traitcasrebind") + TaSw("traitcaskeep") + TaSw("traithatesjump") + TaSw("traitcluelesspet") + TaSw("traitdelusional") + TaSw("traitsocialeff")
+                    + EpSwapCount(typeof(TaJumpAddHook)) + EpSwapCount(typeof(TaJumpRemoveHook)) + EpSwapCount(typeof(TaEffectsHook)) + EpSwapCount(typeof(TaDelusionalHook)) + EpSwapCount(typeof(TaEffIncHook)) + EpSwapCount(typeof(TaEffRedHook)) + EpSwapCount(typeof(TaEffTraitHook)) + EpSwapCount(typeof(TaTicketHook)) + EpSwapCount(typeof(TaTicketWishHook))) + "/17"
+                + " switches=" + TaSw("traitcommodityload") + TaSw("traitneuroticstale") + TaSw("traitmarkerinherit") + TaSw("traitoppositeself") + TaSw("traittempswap") + TaSw("traitcasrebind") + TaSw("traitcaskeep") + TaSw("traithatesjump") + TaSw("traitcluelesspet") + TaSw("traitdelusional") + TaSw("traitsocialeff") + TaSw("traitfestivaltickets")
                 + (sTaMissing.Length > 0 ? " not-found=" + sTaMissing.Replace(' ', ',') : "");
         }
 

@@ -148,5 +148,19 @@ namespace Ts3Fixes
             }
             return false;
         }
+
+        // traitfestivaltickets. EA's multiplier and event are for a ticket object that was not handled before and is
+        // added in live mode. A known object (a stack moved to another Sim) and every add at world load, during
+        // travel or in Edit Town (inventory import) get the merge alone.
+        public static bool TicketFresh(bool known, bool live) { return !known && live; }
+
+        // true = the wish node has not counted this ticket object yet (the id is then listed). No list: EA's count.
+        public static bool TicketCountOnce(ICollection<ulong> counted, ulong id)
+        {
+            if (counted == null) return true;
+            if (counted.Contains(id)) return false;
+            counted.Add(id);
+            return true;
+        }
     }
 }

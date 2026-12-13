@@ -5,7 +5,7 @@ using Ts3Fixes;
 // Offline checks of TraitAuditCore (mods/ts3fixes/src/TraitAudit.cs, docs/2021): the household gate, the trait
 // commodity rebuild, the stale Neurotic handle, the opposite-trait filter, the newborn marker rule, the temporary
 // trait swap mark, the CAS rebind test, the CAS keep list, the Hates Jumping sign, the Clueless idle start, the
-// Unstable buff's temporary traits and the social effectiveness owner rule.
+// Unstable buff's temporary traits, the social effectiveness owner rule and the festival ticket rules.
 static class TraitAuditTest
 {
     static int sFail, sRun;
@@ -151,6 +151,25 @@ static class TraitAuditTest
         if (TraitAuditCore.EffCounts(40, 40)) kept.Add(flirty);
         if (TraitAuditCore.EffCounts(41, 40)) kept.Add(romantic);
         Check(TraitAuditCore.EffOwned(kept, 3) && !TraitAuditCore.EffOwned(kept, 4), "one of two traits sharing an entry leaves: the shared entry stays, its own entry goes");
+
+        // festival tickets
+        Check(TraitAuditCore.TicketFresh(false, true), "a new ticket object in live mode: EA's multiplier and event");
+        Check(!TraitAuditCore.TicketFresh(true, true), "a stack moved to another Sim: no second multiplier, no event");
+        Check(!TraitAuditCore.TicketFresh(false, false) && !TraitAuditCore.TicketFresh(true, false), "world load, travel, inventory import: never new");
+        // a Festival Frequenter (x2) is granted 5, then the stack is added again twice: EA 40, the fix 10
+        int ea = 5, fix = 5;
+        bool known = false;
+        for (int i = 0; i < 3; i++)
+        {
+            ea *= 2;
+            if (TraitAuditCore.TicketFresh(known, true)) fix *= 2;
+            known = true;
+        }
+        Check(ea == 40 && fix == 10, "grant and two re-adds: one multiplier");
+        List<ulong> counted = new List<ulong>();
+        Check(TraitAuditCore.TicketCountOnce(counted, 7) && !TraitAuditCore.TicketCountOnce(counted, 7), "the egg's second event for the same ticket object: not counted again");
+        Check(TraitAuditCore.TicketCountOnce(counted, 8) && counted.Count == 2, "the next grant is a new object: counted");
+        Check(TraitAuditCore.TicketCountOnce(null, 7), "no list: EA's count");
 
         Console.WriteLine((sFail == 0 ? "ok " : "FAILED ") + (sRun - sFail) + "/" + sRun);
         return sFail == 0 ? 0 : 1;

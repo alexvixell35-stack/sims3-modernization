@@ -1,6 +1,6 @@
 # 2021: Trait audit fixes
 
-2026-12-13. Static audit of EA's trait code, then eleven small fixes. Built, self-checked offline, **not run in game**.
+2026-12-13. Static audit of EA's trait code, then twelve small fixes. Built, self-checked offline, **not run in game**.
 
 Marks: **[verified]** = the code path was read end to end in the decompiled game and the effect follows from it.
 **[inferred]** = needs a game check or XML data.
@@ -37,6 +37,8 @@ Every fix changes what a Sim does, so each has two switches (household rule):
 | `traitdelusionalhh` | on | as `traitcommodityloadhh` |
 | `traitsocialeff` | on | as `traitcommodityload`; the Sim that owns the social component |
 | `traitsocialeffhh` | on | as `traitcommodityloadhh` |
+| `traitfestivaltickets` | on | as `traitcommodityload`; the Sim that owns the inventory or the wish |
+| `traitfestivalticketshh` | on | as `traitcommodityloadhh` |
 
 The `...hh` switches are on by default: each bug is EA's, and each fix restores EA's own intended path (the trait
 lists AddElement fills, the anxiety alarm, EA's do-not-inherit list, a trait other than the old one, EA's own
@@ -282,6 +284,40 @@ the check.
 - Not fixed: the other direction (a trait leaves while a buff or party still needs the shared entry), and the
   Comedian `Humor` entry (`SimDescription.cs:107`), which no trait lists.
 
+## 12. Festival tickets double and count again on every re-add
+
+- `FestivalTicket.ItemComp_OnAddToInventoryEvent` (`Sims3GameplayObjects`, `FestivalTicket.cs:66-87`) is subscribed
+  to the ticket's `ItemComponent.OnAddToInventoryEvent`, which `Inventory.AddInternal` fires on every add
+  (`Inventory.cs:1215`). For an owner with `FestivalFrequenter` it multiplies `NumTickets` by
+  `TraitTuning.FestivalFrequenterTicketMultiplier` (2), then sends `kCollectedFestivalTickets`, then merges every
+  other ticket object of the inventory into the added one. **[verified]**
+- Every grant makes a new object: `FestivalTicket.GrantFestivalTickets` (`CreateObjectOutOfWorld`, `TryToAdd`), which
+  the booths, contests, the skating rink, the snowball arena and the face painting booth call, and
+  `EasterEgg.cs:247-249`. **[verified]**
+- Re-adds of an existing object: a move to another Sim's inventory, and `Inventory.ImportContent`
+  (`Inventory.cs:1619-1672`, `TryToAdd` per imported object). **[verified]** That travel and a household placed from
+  the library import through it: **[inferred]**. Each re-add doubles the whole merged stack of a Festival Frequenter.
+- `CollectedFestivalTicketsFeedbackFunction` (`DreamsAndPromisesDelegateFunctions.cs:15142-15150`) adds
+  `ticket.NumTickets` to the wish count on every event, so a re-add counts the whole stack again. `EasterEgg` sends
+  the event a second time after `TryToAdd`; by then the object holds the merged stack, so an egg ticket counts the
+  whole stack toward the wish. **[verified]**
+- s90: the handler is the same in its `Sims3GameplayObjects`, `EasterEgg` is the same in its core. **[verified]**
+  The feedback function was not compared.
+- Fix: a hook on the handler. A table of ticket objects that were handled once is kept at runtime (object id and
+  object; nothing is saved, no save format change). It is filled at world load with every ticket object
+  (`Queries.GetObjects<IFestivalTicket>()`, which answers objects in inventories too: EA reads `InInventory` on its
+  results, `Commands.cs:631-636`) and after every add to a Sim's inventory; destroyed objects leave it.
+  - A new object, in live mode and not during travel: EA's method (multiplier, event, merge).
+  - A known object, or any add outside live mode (`GameStates.IsLiveState`) or during travel
+    (`GameStates.IsTravelling`): the merge alone, written as EA's, through `IFestivalTicket`.
+  - An owner that is not a Sim, or a Sim the switches do not cover: EA's method.
+- A second hook on `CollectedFestivalTicketsFeedbackFunction` counts a ticket object once per wish node (a runtime
+  map, cleared at world load); a second event answers `FeedbackResult(false)`. This covers the egg's second event.
+- Both targets are swapped by method body (`Fixes.Patch`), so the ticket's existing event subscription and the
+  delegate `DreamsAndPromisesManager` made at startup run the hook (the same way as `cloudedborn`'s hook on
+  `SimAlreadyLivesInPenthouseCheckFunction`).
+- Not fixed: tickets already doubled in a save, and a ticket object that waits in a mailbox with known stacks.
+
 ## Not built: trait skill gain modifiers counted twice
 
 - **[verified]**: the trait path (`AddTraitSkillGainModifiers`, from `SimDescription.AddTrait` and once from
@@ -300,7 +336,7 @@ the check.
 `Ts3Fixes.Fixes.TraitAuditCheck("status")` answers one line:
 
 ```
-traitaudit: status sims=N commodity-empty=X commodity-expected=Y rebuilt=R neurotic-stale=S opposite-self=O hidden-markers-added=H hidden-markers-dropped=D temp-swaps=T temp-readd-failed=L cas-rebound=B cas-kept=K cas-keep-skipped=J jump-fixed=A clueless-started=C clueless-running=G delusional-removed=U eff-kept=F eff-restored=V commodity-empty-now=Z errors=E hooks=n/15 switches=...
+traitaudit: status sims=N commodity-empty=X commodity-expected=Y rebuilt=R neurotic-stale=S opposite-self=O hidden-markers-added=H hidden-markers-dropped=D temp-swaps=T temp-readd-failed=L cas-rebound=B cas-kept=K cas-keep-skipped=J jump-fixed=A clueless-started=C clueless-running=G delusional-removed=U eff-kept=F eff-restored=V tickets-kept=P ticket-events-deduped=Q commodity-empty-now=Z errors=E hooks=n/17 switches=...
 ```
 
 - `sims`, `commodity-empty`, `commodity-expected`: snapshot at world load, before the first pass. `commodity-empty` =
@@ -314,16 +350,18 @@ traitaudit: status sims=N commodity-empty=X commodity-expected=Y rebuilt=R neuro
   `clueless-running`: starts skipped because a chain ran. `delusional-removed`: temporary traits of the Unstable buff
   removed with their effects.
 - `eff-kept`: effectiveness entries added again after a Remove. `eff-restored`: entries the pass added.
-- `hooks`: how many of the fifteen method swaps went in (fixes 2 to 11; fix 1 has none).
+- `tickets-kept`: adds of a Festival Frequenter's ticket stack that got no second multiplier (re-adds, load and
+  travel imports). `ticket-events-deduped`: ticket events a wish node did not count a second time.
+- `hooks`: how many of the seventeen method swaps went in (fixes 2 to 12; fix 1 has none).
 - `hidden-markers-added`: marker traits the fix guards (10). `hidden-markers-dropped`: markers removed from newborns.
 
 Bug 1 is real in a save when `commodity-empty` > 0 after its load. Repro `traitaudit-check` (Baseline-BP) loads, turns
-all twenty-two switches on, waits 30 s and reads the line. It opens no CAS session, so fixes 6 and 7 are only armed;
-fixes 8 to 11 count natural hits, and `eff-restored` counts what the load pass added.
+all twenty-four switches on, waits 30 s and reads the line. It opens no CAS session, so fixes 6 and 7 are only armed;
+fixes 8 to 12 count natural hits, and `eff-restored` counts what the load pass added.
 
 ## Not checked
 
-- Nothing ran in game: that the fifteen hooks swap (the applied log names a refused swap), the load snapshot, the
-  effect on autonomous socials, a CAS session with fixes 6 and 7, and fixes 8 to 11.
+- Nothing ran in game: that the seventeen hooks swap (the applied log names a refused swap), the load snapshot, the
+  effect on autonomous socials, a CAS session with fixes 6 and 7, and fixes 8 to 12.
 - The trait XML (`AutonomousDesiredCommodity`, `AutonomousAvoidedCommodity`, which traits are hidden).
 - SimDescriptions outside a household (urnstones, the mini pool) are not visited by fix 1.

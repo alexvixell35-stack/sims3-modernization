@@ -225833,10 +225833,10 @@
   },
   {
     "id": "traitaudit-check",
-    "bug": "docs/2021: TraitManager's trait social commodity lists are [Persistable(false)] and not rebuilt at load, so after a load no Sim's traits steer autonomous socials; also a stale Neurotic check handle after a reset, later-pack hidden marker traits inherited by newborns, opposite-trait picks that pick the trait itself, the temporary trait reward swapping traits without their effects and losing the old trait, a CAS accept leaving the trait manager bound to the CAS copy, a CAS trait edit of an existing Sim dropping its hidden and reward traits, the Hates Jumping trait raising the Jumping skill gain on the trait path, no Clueless idle alarm for a pet that gains the trait in play, the Unstable buff leaving the effects of its temporary traits, social effectiveness entries of a trait lost to a party, reputation, buff or second trait",
-    "fix": "ts3fixes TraitAudit.cs: traitcommodityload, traitneuroticstale, traitmarkerinherit, traitoppositeself, traittempswap, traitcasrebind, traitcaskeep, traithatesjump, traitcluelesspet, traitdelusional, traitsocialeff (default on) and their hh switches for household and selected Sims (default on: EA bugs, EA's own path), docs/2021",
+    "bug": "docs/2021: TraitManager's trait social commodity lists are [Persistable(false)] and not rebuilt at load, so after a load no Sim's traits steer autonomous socials; also a stale Neurotic check handle after a reset, later-pack hidden marker traits inherited by newborns, opposite-trait picks that pick the trait itself, the temporary trait reward swapping traits without their effects and losing the old trait, a CAS accept leaving the trait manager bound to the CAS copy, a CAS trait edit of an existing Sim dropping its hidden and reward traits, the Hates Jumping trait raising the Jumping skill gain on the trait path, no Clueless idle alarm for a pet that gains the trait in play, the Unstable buff leaving the effects of its temporary traits, social effectiveness entries of a trait lost to a party, reputation, buff or second trait, a Festival Frequenter's ticket stack doubled and counted by ticket wishes again on every re-add to an inventory",
+    "fix": "ts3fixes TraitAudit.cs: traitcommodityload, traitneuroticstale, traitmarkerinherit, traitoppositeself, traittempswap, traitcasrebind, traitcaskeep, traithatesjump, traitcluelesspet, traitdelusional, traitsocialeff, traitfestivaltickets (default on) and their hh switches for household and selected Sims (default on: EA bugs, EA's own path), docs/2021",
     "save": "Baseline-BP",
-    "note": "Load check of bug 1. TraitAuditCheck 'status' prints the world-load snapshot (commodity-empty = Sims with two empty lists whose traits name commodities, counted before the fix ran) and what was rebuilt. The bug is real when commodity-empty > 0; the fix works when commodity-empty-now is 0 with the hh switches on. The harness does not save. The other ten fixes are only armed here (their hooks are listed in the applied log); neurotic-stale / opposite-self / hidden-markers-dropped / temp-swaps / temp-readd-failed / cas-rebound / cas-kept / cas-keep-skipped / jump-fixed / clueless-started / delusional-removed / eff-kept count natural hits (no CAS session runs here); eff-restored counts the entries the load pass added.",
+    "note": "Load check of bug 1. TraitAuditCheck 'status' prints the world-load snapshot (commodity-empty = Sims with two empty lists whose traits name commodities, counted before the fix ran) and what was rebuilt. The bug is real when commodity-empty > 0; the fix works when commodity-empty-now is 0 with the hh switches on. The harness does not save. The other eleven fixes are only armed here (their hooks are listed in the applied log); neurotic-stale / opposite-self / hidden-markers-dropped / temp-swaps / temp-readd-failed / cas-rebound / cas-kept / cas-keep-skipped / jump-fixed / clueless-started / delusional-removed / eff-kept / tickets-kept / ticket-events-deduped count natural hits (no CAS session runs here); eff-restored counts the entries the load pass added.",
     "expect": "traitaudit: status sims=N commodity-empty=X commodity-expected=Y rebuilt=R ... commodity-empty-now=0 errors=0, X > 0 and R >= X when the bug is real. 0 script errors.",
     "steps": [
       {
@@ -225863,9 +225863,11 @@
           "traitdelusional": true,
           "traitdelusionalhh": true,
           "traitsocialeff": true,
-          "traitsocialeffhh": true
+          "traitsocialeffhh": true,
+          "traitfestivaltickets": true,
+          "traitfestivalticketshh": true
         },
-        "note": "all eleven fixes for household Sims too; the switch change runs the commodity, rebind and effectiveness passes again",
+        "note": "all twelve fixes for household Sims too; the switch change runs the commodity, rebind and effectiveness passes again",
         "waitS": 1
       },
       {
@@ -225900,7 +225902,8 @@
           "traithatesjumphh": false,
           "traitcluelesspethh": false,
           "traitdelusionalhh": false,
-          "traitsocialeffhh": false
+          "traitsocialeffhh": false,
+          "traitfestivalticketshh": false
         },
         "note": "back to the default"
       }
@@ -225919,7 +225922,8 @@
           "traithatesjumphh": false,
           "traitcluelesspethh": false,
           "traitdelusionalhh": false,
-          "traitsocialeffhh": false
+          "traitsocialeffhh": false,
+          "traitfestivalticketshh": false
         }
       }
     ]
