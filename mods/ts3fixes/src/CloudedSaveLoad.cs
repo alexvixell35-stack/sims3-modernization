@@ -456,6 +456,7 @@ namespace Ts3Fixes
             bool future = GameUtils.IsFutureWorld(), vacantOn = CbVacantOn();
             Dictionary<ulong, bool> sp = CbSpawned();   // as the mark: without the random fruit and spawns (docs/370 §104 R2)
             int added = 0, vacant = 0, empty = 0, other = 0, reclouded = 0, npcHomes = 0;
+            sSvVenueRows = sSvVenueRefused = 0;   // docs/2019: this mark's typed venue rows
             bool npcOn = ShortcutOn("cloudedsaveloadnpc") && UdOn(), gate = npcOn && UhOn();   // docs/370 §10.2 NPC homes (docs/410 S6)
             int[] why = new int[64];
             // householdtargets: a lot the household reaches (wish, opportunity, job target) loads whole at the next load: EA drops a wish
@@ -472,6 +473,7 @@ namespace Ts3Fixes
                     CloudedCore.LotFacts f = new CloudedCore.LotFacts();
                     CldFacts(f, lot, hh, active, cam, sims, refs, refsKnown, future);
                     CldScriptFact(f, lot, scriptRefs, scriptKnown);
+                    int venueType = SvVenueType(f, lot);   // docs/2019 cloudedsavevenue: B3 for the save list (an untagged venue stores its type)
                     int community = lot.IsCommunityLot ? CloudedCore.kYes : CloudedCore.kNo;
                     int owned = lot.Household != null || f.PurchasableVenue != CloudedCore.kNo ? CloudedCore.kYes : CloudedCore.kNo;
                     bool vac = CloudedCore.VacantRow(f, vacantOn) && f.Occupied == CloudedCore.kNo;   // vacant home (NPC homes only below, with the far-first gate open)
@@ -488,7 +490,9 @@ namespace Ts3Fixes
                     if (sRcLots.ContainsKey(lot.LotId) || sRcSaved.ContainsKey(lot.LotId)) { reclouded++; continue; }
                     CbLotState st = CbStateMk(lot, lot.LotId, sp, "stage");
                     if (st.Count <= 0) { empty++; continue; }
-                    if (CloudedIc.DeferStage(vac || npc ? 4 : 1, Lo(lot.LotId), Hi(lot.LotId), (uint)st.Count, st.Census, st.Worth) > 0) { added++; if (vac) vacant++; if (npc) { npcHomes++; PatchCounters()[kUhNpcListed]++; } FpMark(lot, lot.LotId, sp); }   // op 4: residential row (native CL_VACANT), as born NPC homes   // docs/370 §145: the save-load lot's identity basis (kCloudedBornIdentity; nothing when off)
+                    int staged = CloudedIc.DeferStage((vac || npc ? 4 : 1) | (venueType << 8), Lo(lot.LotId), Hi(lot.LotId), (uint)st.Count, st.Census, st.Worth);
+                    if (venueType > 0) { if (staged > 0) sSvVenueRows++; else { sSvVenueRefused++; continue; } }   // an old ts3native refuses the typed row (-3): the lot loads whole, as before
+                    if (staged > 0) { added++; if (vac) vacant++; if (npc) { npcHomes++; PatchCounters()[kUhNpcListed]++; } FpMark(lot, lot.LotId, sp); }   // op 4: residential row (native CL_VACANT), as born NPC homes   // docs/370 §145: the save-load lot's identity basis (kCloudedBornIdentity; nothing when off)
                 }
                 catch (Exception x) { ShortcutLog("cloudedsaveload: stage lot 0x" + lot.LotId.ToString("X16") + " threw " + x.GetType().Name + " (not listed)"); }
             }
@@ -498,7 +502,7 @@ namespace Ts3Fixes
             if (empty > 0) mix += (mix.Length > 0 ? ", " : "") + "no objects " + empty;
             if (reclouded > 0) mix += (mix.Length > 0 ? ", " : "") + "re-clouded " + reclouded;
             if (other > 0) mix += (mix.Length > 0 ? ", " : "") + "other " + other;
-            string ln = "cloudedsaveload: mark source=save lots=" + added + " vacant=" + vacant + " refused " + (mix.Length > 0 ? mix : "none") + "; npc-homes=" + npcHomes + (npcOn && !gate ? " (far gate closed)" : "");   // docs/410 S6: appended, so the lots / vacant / refused regexes keep matching
+            string ln = "cloudedsaveload: mark source=save lots=" + added + " vacant=" + vacant + (sSvVenueRows + sSvVenueRefused > 0 ? " venue-typed=" + sSvVenueRows + (sSvVenueRefused > 0 ? " venue-refused-native=" + sSvVenueRefused : "") : "") + " refused " + (mix.Length > 0 ? mix : "none") + "; npc-homes=" + npcHomes + (npcOn && !gate ? " (far gate closed)" : "");   // docs/410 S6: appended, so the lots / vacant / refused regexes keep matching
             ShortcutLog(ln); DiagLine(ln);
             FpMarkSum();   // docs/370 §145: the identity capture price, stage included
         }

@@ -1378,7 +1378,7 @@ static void ClStemKey(const wchar_t* src, char* out, size_t cap) {
 // live, the rest out). Before, the stage, the defer file and the load each kept only CL_VACANT, so a keep lot listed at a save was
 // skipped whole at the reload and paged in whole from the save (kept objects only). A keep row is never deferred: it loads from the
 // save (its kept objects) and its manifest row clouds the rest (why 14). A defer file without the bit (older build) defers as before.
-static DWORD ClDeferRowFlags(DWORD flags) { return flags & (CL_VACANT | CL_KEEPS); }
+static DWORD ClDeferRowFlags(DWORD flags) { return flags & (CL_VACANT | CL_KEEPS | CL_VTYPE); }  // docs/2019: a save row keeps its B3 stored venue type
 static int ClDeferKeepWhy(DWORD rowFlags) { return (rowFlags & CL_KEEPS) ? 14 : 0; }
 // 0 = defer; else the refusal (kClWhy). Household guard: community only, never the active lot, only listed lots.
 // A residential lot only when its staged row says vacant (CloudedCore.VacantRow; household never), as the world-file born rule.
@@ -1560,7 +1560,7 @@ static DWORD __fastcall ClThunk(ClP lot, ClP, DWORD ctx, DWORD table, DWORD set,
         }
         g_clSet[g_clSetN] = g_clDefList[ClFind(g_clDefList, g_clDefListN, id)];
         ClLot& d = g_clSet[g_clSetN++];
-        d.flags &= CL_VACANT, d.defer = CL_SLDEF, d.ext = 0, d.gen = 0, g_clDefN++, g_clGen++;  // N1 index: a deferred row is a set change too; no keep / proxy / page / refill path: the save's own lot
+        d.flags &= CL_VACANT | CL_VTYPE, d.defer = CL_SLDEF, d.ext = 0, d.gen = 0, g_clDefN++, g_clGen++;  // N1 index: a deferred row is a set change too; no keep / proxy / page / refill path: the save's own lot
         InterlockedIncrement(&ts3native_clouded.skipped);
         if (flag) *flag = 0;
         if (g_clVerbose) Log("clouded: saveload defer lot=0x%016I64X objects at save %lu", id, g_clSet[g_clSetN - 1].count);
@@ -3389,10 +3389,11 @@ static int __cdecl ClIcDeferStage(int op, DWORD lo, DWORD hi, DWORD count, DWORD
     if (op == 2) return g_clStageN = -1, 0;
     if (op == 3) return g_clArmed = lo != 0, 0;  // ts3fixes arms it when its hold hook went in and both switches are on
     if (op == 5) return ClCarryStage(ClU(lo, hi), ClU(count, census));  // docs/1001: a carried lot keeps its load row, t0 = census:count (hi:lo)
-    if ((op != 1 && op != 4) || g_clStageN < 0 || g_clStageN >= CL_MAX) return -3;
+    const int kind = op & 0xFF;  // docs/2019: bits 8-15 = the B3 stored venue type of an untagged venue (0 = none)
+    if ((kind != 1 && kind != 4) || g_clStageN < 0 || g_clStageN >= CL_MAX) return -3;
     memset(&g_clStage[g_clStageN], 0, sizeof g_clStage[0]);
     g_clStage[g_clStageN].id = ClU(lo, hi), g_clStage[g_clStageN].count = count, g_clStage[g_clStageN].census = census;
-    g_clStage[g_clStageN].worth = worth, g_clStage[g_clStageN].flags = op == 4 ? CL_VACANT : 0;  // op 4: a vacant home (CloudedCore.VacantRow)
+    g_clStage[g_clStageN].worth = worth, g_clStage[g_clStageN].flags = (kind == 4 ? CL_VACANT : 0) | ((((DWORD)op >> 8) & 0xFFu) << 24);  // kind 4: a vacant home (CloudedCore.VacantRow); CL_VTYPE
     const int sk = ClFind(g_clSet, g_clSetN, g_clStage[g_clStageN].id);  // §218.1: a born keep row of this session keeps its keep bit
     if (sk >= 0 && !(g_clSet[sk].defer & CL_SLDEF)) g_clStage[g_clStageN].flags |= g_clSet[sk].flags & CL_KEEPS;
     return ++g_clStageN;
