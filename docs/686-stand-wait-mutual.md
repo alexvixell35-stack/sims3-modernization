@@ -3773,3 +3773,65 @@ shows how often that happens, before a fix is written.
 Checks: `node tools/selftest/privacyshoo/run.ts` (the watch: waste measured with the fix off, one end per wait, a new round
 detected when EA consumes our `StageComplete`, a returning Sim resets the clear time, scope). In game: pending, party A/B
 on Baseline-BP (`party-small-house-normal`), `privacyshoolog` on in both arms.
+
+## 56. Sims sharing a platter lose their plate when the platter is crowded (`servingshareretry`; `servinggrab` log)
+
+Branch `post/servingsharecrowd-1213`, ts3fixes `ObjShare.cs` + `ObjShareCore.cs`; `servingshareretry` **off** by default.
+Counters 9820-9823. The log line `servinggrab:` (with `linewaitlog`) needs no switch.
+
+**Where it shows** [verified, a player's birthday log 2026-12-12; decompiled]. `Cake.ServeCakeSlice` queues Grab a
+Serving for every Sim in the cake's room at once (PR #1081, §54). `servingshare` (§14, ON for NPCs in the v0.3.4 RC)
+lets every Sim in scope skip the platter's line and the surface's line. §14.5 was measured with 4 Sims; a party is 8 or
+more.
+
+**The bug** [measured]. Every run below: 16 arms from one snapshot (off, on, on, off ...), 8 household Sims and one
+`BowlLarge`, census at 90 s.
+
+| run | platter | arms | plates taken (of 64) | runs that ended with no plate | longest line wait |
+|---|---|---|---|---|---|
+| `sscr-1213a` | ground | the platter's line (`servingsharehh` off) | 62 | 2, in 1 of 8 arms | 9.5-15.1 sim-min |
+| `sscr-1213a` | ground | `servingshare` (`servingsharehh` on) | 53 | 11, in 8 of 8 arms | none |
+| `sscr-1213e` | counter | the platter's line | 44 | 20, in 7 of 8 arms | 13.1-20.8 sim-min, 1 time-out |
+| `sscr-1213e` | counter | `servingshare` | 36 | 28, in 8 of 8 arms | none |
+
+With the lines skipped, every Sim walks to the take spot at once. On the ground that is
+`RouteToObjectRadius(CarryRouteToObjectRadius)` (1 m for `BowlLarge`). On a counter it is
+`SurfaceSlotWithRoutingSlots.RouteToSurfaceSlot`: `PlanToSlot(surface, RoutingSlots)`, one fixed spot. With the spot or
+the ring full, the walk fails 0.6-3.0 m out: `RouteFailed`, or false with no exit reason. Near the counter's spot the
+plans fail with `Replan FailedBecauseNoDestinationSpecified` while another Sim stands on it. The game's run then ends
+before `StandardEntry`, with no plate. One ground case (1.0 m, platter in use, `ObjectInUse`) likely came between
+another Sim's `StandardEntry` and its first `SetActor`, where §14's fix takes it off the use list [inferred].
+
+The platter's line also lost plates on the counter here. §54's rewind A/B (`pdc-1213b`) had 0 failed grab walks in 3
+counter arms of EA's line, so the two counter setups differ [inferred]. This section does not change the line.
+
+**The fix.** `servingshareretry`, same scope as `servingshare` (`servingsharehh` for household Sims). After a shared run
+ends with no plate, `ObjShareCore.Retry` asks:
+- servings left that no other run takes now (a buffet never runs out);
+- no exit reason but `RouteFailed` / `ObjectInUse` (a cancel or a higher-priority order ends the run as before);
+- fewer than `kRetryMax` (2) retries.
+
+Then the Sim waits a random 0.25-0.75 sim-min, and for the Sims taking now, up to `kRetryWaitMinutes` (1 sim-min) in
+all. `RouteFailed` and `ObjectInUse` are taken off and the game's body (`GrabOrig`) runs again. Its failed paths all
+return before `StandardEntry`, so nothing of the first try is left over [verified, decompiled]. Off = compare mode:
+9822 counts runs it would retry.
+
+**Log.** `servinggrab:` (`linewaitlog`): one line per finished Grab a Serving from a platter, shared or the game's:
+took / no plate, servings left, in use, distance, exit reasons. `servingshareretry:` one line per retry.
+
+**Measured** [measured]. `servingshare` + `servingsharehh` on in both arms, `servingshareretry` off / on:
+
+| run | platter | build | no plate, off | no plate, on | plates taken, on (of 64) | objshare errors |
+|---|---|---|---|---|---|---|
+| `sscr-1213c` | ground | no random wait | 14, in 8 of 8 arms | 1, in 1 of 8 arms | 63 | 0 |
+| `sscr-1213d` | counter | no random wait | 21, in 8 of 8 arms | 11, in 4 of 8 arms | 51 | 0 |
+| `sscr-1213f` | counter | final | 27, in 8 of 8 arms | 5, in 2 of 8 arms | 59 | 0 |
+
+- No line waits in any arm (the platter's line: up to 15.1 sim-min on the ground, 20.8 on the counter).
+- In `sscr-1213d`, 33 of 38 retries fired at once, into the same crowd at the counter's one spot. One arm lost 7 of 8
+  plates that way. The random wait came from this. In `sscr-1213f`, 40 retries were made; 4 Sims of one arm ran out of
+  retries.
+
+Checks: `node tools/selftest/objshare/run.ts` (34 checks: retry only a plate-less run with food left, no cancel, at most
+`kRetryMax`); `ObjShareCheck run` controls. Repros `servingshareretry-crowd-off/-on` (ground) and
+`servingshareretry-counter-off/-on` (a counter bought next to the mailbox, the platter put on it).

@@ -225832,6 +225832,1438 @@
     ]
   },
   {
+    "id": "servingshareretry-crowd-off",
+    "bug": "servingshare (ON in the RC for NPCs) with a crowd: 8 Sims at one platter grab at once; the skipped line sends every Sim to RouteToObjectRadius(1 m) together and a walk that fails 1.4-2.1 m out ends the run with no plate (run sscr-1213a: 11 of 64 shared runs in 8 of 8 arms, the game's line 2 of 64; docs/686 §56)",
+    "fix": "ts3fixes ObjShare.cs: servingshareretry (default off): wait for the Sims taking now, run the game's body again, at most twice; docs/686 §56",
+    "expect": "both arms servingshare + servingsharehh (shared runs); off: \"servinggrab: ... run ended with no plate\" lines, servingshareretry would (9822) up; on: tried again (9820) up, took on a retry (9821) up, fewer no-plate runs, errors 0",
+    "save": "Baseline-BP-Spring (any save with a vacant lot; the household is made by the repro)",
+    "note": "Birthday-style rush, 8 household Sims at one platter on the ground, every run shared (servingsharehh). One arm (servingshareretry off) for rewind A/Bs.",
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Feast",
+          "empty_lot": true,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Bea",
+              "last": "Feast",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Bo",
+              "last": "Feast",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "c",
+              "first": "Cy",
+              "last": "Feast",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "d",
+              "first": "Di",
+              "last": "Feast",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "e",
+              "first": "Ed",
+              "last": "Feast",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "f",
+              "first": "Fay",
+              "last": "Feast",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "g",
+              "first": "Gus",
+              "last": "Feast",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "h",
+              "first": "Hal",
+              "last": "Feast",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "note": "Edit Town: eight young adults on a vacant empty lot (make_household takes 2..8 Sims), the size of the birthday household",
+        "waitS": 5
+      },
+      {
+        "cmd": "switch_household",
+        "args": {
+          "household": "Feast"
+        },
+        "note": "Edit Town: Change Active Household",
+        "waitS": 30
+      },
+      {
+        "cmd": "set_aging",
+        "args": {
+          "enabled": false
+        },
+        "note": "aging off"
+      },
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 11
+        },
+        "note": "daylight",
+        "setup": true,
+        "waitS": 1
+      },
+      {
+        "cmd": "autonomy",
+        "args": {
+          "sim": "household",
+          "enabled": false
+        },
+        "note": "nothing but the orders moves the Sims",
+        "setup": true,
+        "waitS": 1
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "note": "speed x1",
+        "waitS": 2
+      },
+      {
+        "cmd": "setup_sims",
+        "args": {
+          "sims": [
+            "Bea Feast",
+            "Bo Feast",
+            "Cy Feast",
+            "Di Feast",
+            "Ed Feast",
+            "Fay Feast",
+            "Gus Feast",
+            "Hal Feast"
+          ],
+          "near": "@type:Mailbox",
+          "autonomy": false,
+          "motives": true
+        },
+        "note": "off: all eight at the mailbox, queues empty, motives up",
+        "max": 600,
+        "waitS": 4
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "servingshare": true,
+          "servingsharehh": true,
+          "servingshareretry": false,
+          "linestalehh": false,
+          "linestalelog": false,
+          "linewaitlog": true,
+          "routefaillog": true
+        },
+        "note": "off: servingshare + servingsharehh, servingshareretry off, linewaitlog + routefaillog"
+      },
+      {
+        "cmd": "mem_mark",
+        "args": {
+          "tag": "servingshareretry-crowd-off"
+        },
+        "note": "log marker"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ObjShareCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "note": "off: counters before",
+        "max": 1800,
+        "waitS": 1
+      },
+      {
+        "cmd": "add_platter",
+        "args": {
+          "near": "@type:Mailbox",
+          "forward": -2.5,
+          "right": 0,
+          "recipe": "MacAndCheese"
+        },
+        "note": "off: a finished group meal (8 servings) on the ground of the front yard, like a cake on a birthday",
+        "max": 300,
+        "waitS": 1
+      },
+      {
+        "cmd": "set_motive",
+        "args": {
+          "sim": "household",
+          "motive": "Hunger",
+          "value": -40
+        },
+        "note": "off: everybody hungry",
+        "max": 60,
+        "waitS": 1
+      },
+      {
+        "cmd": "do_interaction",
+        "args": {
+          "sim": "Bea Feast",
+          "target": "@type:ServingContainerGroup",
+          "interaction": "def:ServingContainerGroup_GrabAServing"
+        },
+        "note": "off: Bea grabs a plate (all eight at once)",
+        "max": 200
+      },
+      {
+        "cmd": "do_interaction",
+        "args": {
+          "sim": "Bo Feast",
+          "target": "@type:ServingContainerGroup",
+          "interaction": "def:ServingContainerGroup_GrabAServing"
+        },
+        "note": "off: Bo grabs a plate (all eight at once)",
+        "max": 200
+      },
+      {
+        "cmd": "do_interaction",
+        "args": {
+          "sim": "Cy Feast",
+          "target": "@type:ServingContainerGroup",
+          "interaction": "def:ServingContainerGroup_GrabAServing"
+        },
+        "note": "off: Cy grabs a plate (all eight at once)",
+        "max": 200
+      },
+      {
+        "cmd": "do_interaction",
+        "args": {
+          "sim": "Di Feast",
+          "target": "@type:ServingContainerGroup",
+          "interaction": "def:ServingContainerGroup_GrabAServing"
+        },
+        "note": "off: Di grabs a plate (all eight at once)",
+        "max": 200
+      },
+      {
+        "cmd": "do_interaction",
+        "args": {
+          "sim": "Ed Feast",
+          "target": "@type:ServingContainerGroup",
+          "interaction": "def:ServingContainerGroup_GrabAServing"
+        },
+        "note": "off: Ed grabs a plate (all eight at once)",
+        "max": 200
+      },
+      {
+        "cmd": "do_interaction",
+        "args": {
+          "sim": "Fay Feast",
+          "target": "@type:ServingContainerGroup",
+          "interaction": "def:ServingContainerGroup_GrabAServing"
+        },
+        "note": "off: Fay grabs a plate (all eight at once)",
+        "max": 200
+      },
+      {
+        "cmd": "do_interaction",
+        "args": {
+          "sim": "Gus Feast",
+          "target": "@type:ServingContainerGroup",
+          "interaction": "def:ServingContainerGroup_GrabAServing"
+        },
+        "note": "off: Gus grabs a plate (all eight at once)",
+        "max": 200
+      },
+      {
+        "cmd": "do_interaction",
+        "args": {
+          "sim": "Hal Feast",
+          "target": "@type:ServingContainerGroup",
+          "interaction": "def:ServingContainerGroup_GrabAServing"
+        },
+        "note": "off: Hal grabs a plate (all eight at once)",
+        "max": 200,
+        "waitS": 90
+      },
+      {
+        "cmd": "add_platter",
+        "args": {
+          "census": true
+        },
+        "note": "off at 90 s: servings left, plates",
+        "max": 900,
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ObjShareCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "note": "off: shared runs, servinggrab lines, servingshareretry counters",
+        "max": 1800,
+        "mustMatch": "errors 0",
+        "waitS": 1
+      },
+      {
+        "cmd": "sell_object",
+        "args": {
+          "target": "@type:ServingContainerGroup"
+        },
+        "note": "off: the platter away",
+        "max": 100,
+        "waitS": 20,
+        "optional": true
+      },
+      {
+        "cmd": "mem_mark",
+        "args": {
+          "tag": "servingshareretry-crowd-off-end"
+        },
+        "note": "log marker"
+      }
+    ]
+  },
+  {
+    "id": "servingshareretry-crowd-on",
+    "bug": "servingshare (ON in the RC for NPCs) with a crowd: 8 Sims at one platter grab at once; the skipped line sends every Sim to RouteToObjectRadius(1 m) together and a walk that fails 1.4-2.1 m out ends the run with no plate (run sscr-1213a: 11 of 64 shared runs in 8 of 8 arms, the game's line 2 of 64; docs/686 §56)",
+    "fix": "ts3fixes ObjShare.cs: servingshareretry (default off): wait for the Sims taking now, run the game's body again, at most twice; docs/686 §56",
+    "expect": "both arms servingshare + servingsharehh (shared runs); off: \"servinggrab: ... run ended with no plate\" lines, servingshareretry would (9822) up; on: tried again (9820) up, took on a retry (9821) up, fewer no-plate runs, errors 0",
+    "save": "Baseline-BP-Spring (any save with a vacant lot; the household is made by the repro)",
+    "note": "Birthday-style rush, 8 household Sims at one platter on the ground, every run shared (servingsharehh). One arm (servingshareretry on) for rewind A/Bs.",
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Feast",
+          "empty_lot": true,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Bea",
+              "last": "Feast",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Bo",
+              "last": "Feast",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "c",
+              "first": "Cy",
+              "last": "Feast",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "d",
+              "first": "Di",
+              "last": "Feast",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "e",
+              "first": "Ed",
+              "last": "Feast",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "f",
+              "first": "Fay",
+              "last": "Feast",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "g",
+              "first": "Gus",
+              "last": "Feast",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "h",
+              "first": "Hal",
+              "last": "Feast",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "note": "Edit Town: eight young adults on a vacant empty lot (make_household takes 2..8 Sims), the size of the birthday household",
+        "waitS": 5
+      },
+      {
+        "cmd": "switch_household",
+        "args": {
+          "household": "Feast"
+        },
+        "note": "Edit Town: Change Active Household",
+        "waitS": 30
+      },
+      {
+        "cmd": "set_aging",
+        "args": {
+          "enabled": false
+        },
+        "note": "aging off"
+      },
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 11
+        },
+        "note": "daylight",
+        "setup": true,
+        "waitS": 1
+      },
+      {
+        "cmd": "autonomy",
+        "args": {
+          "sim": "household",
+          "enabled": false
+        },
+        "note": "nothing but the orders moves the Sims",
+        "setup": true,
+        "waitS": 1
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "note": "speed x1",
+        "waitS": 2
+      },
+      {
+        "cmd": "setup_sims",
+        "args": {
+          "sims": [
+            "Bea Feast",
+            "Bo Feast",
+            "Cy Feast",
+            "Di Feast",
+            "Ed Feast",
+            "Fay Feast",
+            "Gus Feast",
+            "Hal Feast"
+          ],
+          "near": "@type:Mailbox",
+          "autonomy": false,
+          "motives": true
+        },
+        "note": "on: all eight at the mailbox, queues empty, motives up",
+        "max": 600,
+        "waitS": 4
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "servingshare": true,
+          "servingsharehh": true,
+          "servingshareretry": true,
+          "linestalehh": false,
+          "linestalelog": false,
+          "linewaitlog": true,
+          "routefaillog": true
+        },
+        "note": "on: servingshare + servingsharehh, servingshareretry on, linewaitlog + routefaillog"
+      },
+      {
+        "cmd": "mem_mark",
+        "args": {
+          "tag": "servingshareretry-crowd-on"
+        },
+        "note": "log marker"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ObjShareCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "note": "on: counters before",
+        "max": 1800,
+        "waitS": 1
+      },
+      {
+        "cmd": "add_platter",
+        "args": {
+          "near": "@type:Mailbox",
+          "forward": -2.5,
+          "right": 0,
+          "recipe": "MacAndCheese"
+        },
+        "note": "on: a finished group meal (8 servings) on the ground of the front yard, like a cake on a birthday",
+        "max": 300,
+        "waitS": 1
+      },
+      {
+        "cmd": "set_motive",
+        "args": {
+          "sim": "household",
+          "motive": "Hunger",
+          "value": -40
+        },
+        "note": "on: everybody hungry",
+        "max": 60,
+        "waitS": 1
+      },
+      {
+        "cmd": "do_interaction",
+        "args": {
+          "sim": "Bea Feast",
+          "target": "@type:ServingContainerGroup",
+          "interaction": "def:ServingContainerGroup_GrabAServing"
+        },
+        "note": "on: Bea grabs a plate (all eight at once)",
+        "max": 200
+      },
+      {
+        "cmd": "do_interaction",
+        "args": {
+          "sim": "Bo Feast",
+          "target": "@type:ServingContainerGroup",
+          "interaction": "def:ServingContainerGroup_GrabAServing"
+        },
+        "note": "on: Bo grabs a plate (all eight at once)",
+        "max": 200
+      },
+      {
+        "cmd": "do_interaction",
+        "args": {
+          "sim": "Cy Feast",
+          "target": "@type:ServingContainerGroup",
+          "interaction": "def:ServingContainerGroup_GrabAServing"
+        },
+        "note": "on: Cy grabs a plate (all eight at once)",
+        "max": 200
+      },
+      {
+        "cmd": "do_interaction",
+        "args": {
+          "sim": "Di Feast",
+          "target": "@type:ServingContainerGroup",
+          "interaction": "def:ServingContainerGroup_GrabAServing"
+        },
+        "note": "on: Di grabs a plate (all eight at once)",
+        "max": 200
+      },
+      {
+        "cmd": "do_interaction",
+        "args": {
+          "sim": "Ed Feast",
+          "target": "@type:ServingContainerGroup",
+          "interaction": "def:ServingContainerGroup_GrabAServing"
+        },
+        "note": "on: Ed grabs a plate (all eight at once)",
+        "max": 200
+      },
+      {
+        "cmd": "do_interaction",
+        "args": {
+          "sim": "Fay Feast",
+          "target": "@type:ServingContainerGroup",
+          "interaction": "def:ServingContainerGroup_GrabAServing"
+        },
+        "note": "on: Fay grabs a plate (all eight at once)",
+        "max": 200
+      },
+      {
+        "cmd": "do_interaction",
+        "args": {
+          "sim": "Gus Feast",
+          "target": "@type:ServingContainerGroup",
+          "interaction": "def:ServingContainerGroup_GrabAServing"
+        },
+        "note": "on: Gus grabs a plate (all eight at once)",
+        "max": 200
+      },
+      {
+        "cmd": "do_interaction",
+        "args": {
+          "sim": "Hal Feast",
+          "target": "@type:ServingContainerGroup",
+          "interaction": "def:ServingContainerGroup_GrabAServing"
+        },
+        "note": "on: Hal grabs a plate (all eight at once)",
+        "max": 200,
+        "waitS": 90
+      },
+      {
+        "cmd": "add_platter",
+        "args": {
+          "census": true
+        },
+        "note": "on at 90 s: servings left, plates",
+        "max": 900,
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ObjShareCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "note": "on: shared runs, servinggrab lines, servingshareretry counters",
+        "max": 1800,
+        "mustMatch": "errors 0",
+        "waitS": 1
+      },
+      {
+        "cmd": "sell_object",
+        "args": {
+          "target": "@type:ServingContainerGroup"
+        },
+        "note": "on: the platter away",
+        "max": 100,
+        "waitS": 20,
+        "optional": true
+      },
+      {
+        "cmd": "mem_mark",
+        "args": {
+          "tag": "servingshareretry-crowd-on-end"
+        },
+        "note": "log marker"
+      }
+    ]
+  },
+  {
+    "id": "servingshareretry-counter-off",
+    "bug": "servingshare (ON in the RC for NPCs) with a crowd: 8 Sims at one platter grab at once; the skipped line sends every Sim to RouteToObjectRadius(1 m) together and a walk that fails 1.4-2.1 m out ends the run with no plate (run sscr-1213a: 11 of 64 shared runs in 8 of 8 arms, the game's line 2 of 64; docs/686 §56)",
+    "fix": "ts3fixes ObjShare.cs: servingshareretry (default off): wait for the Sims taking now, run the game's body again, at most twice; docs/686 §56",
+    "expect": "both arms servingshare + servingsharehh (shared runs); off: \"servinggrab: ... run ended with no plate\" lines, servingshareretry would (9822) up; on: tried again (9820) up, took on a retry (9821) up, fewer no-plate runs, errors 0",
+    "save": "Baseline-BP-Spring (any save with a vacant lot; the household is made by the repro)",
+    "note": "Birthday-style rush, 8 household Sims at one platter on a counter, every run shared (servingsharehh). One arm (servingshareretry off) for rewind A/Bs.",
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Feast",
+          "empty_lot": true,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Bea",
+              "last": "Feast",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Bo",
+              "last": "Feast",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "c",
+              "first": "Cy",
+              "last": "Feast",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "d",
+              "first": "Di",
+              "last": "Feast",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "e",
+              "first": "Ed",
+              "last": "Feast",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "f",
+              "first": "Fay",
+              "last": "Feast",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "g",
+              "first": "Gus",
+              "last": "Feast",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "h",
+              "first": "Hal",
+              "last": "Feast",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "note": "Edit Town: eight young adults on a vacant empty lot (make_household takes 2..8 Sims), the size of the birthday household",
+        "waitS": 5
+      },
+      {
+        "cmd": "switch_household",
+        "args": {
+          "household": "Feast"
+        },
+        "note": "Edit Town: Change Active Household",
+        "waitS": 30
+      },
+      {
+        "cmd": "set_aging",
+        "args": {
+          "enabled": false
+        },
+        "note": "aging off"
+      },
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 11
+        },
+        "note": "daylight",
+        "setup": true,
+        "waitS": 1
+      },
+      {
+        "cmd": "autonomy",
+        "args": {
+          "sim": "household",
+          "enabled": false
+        },
+        "note": "nothing but the orders moves the Sims",
+        "setup": true,
+        "waitS": 1
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "note": "speed x1",
+        "waitS": 2
+      },
+      {
+        "cmd": "setup_sims",
+        "args": {
+          "sims": [
+            "Bea Feast",
+            "Bo Feast",
+            "Cy Feast",
+            "Di Feast",
+            "Ed Feast",
+            "Fay Feast",
+            "Gus Feast",
+            "Hal Feast"
+          ],
+          "near": "@type:Mailbox",
+          "autonomy": false,
+          "motives": true
+        },
+        "note": "off: all eight at the mailbox, queues empty, motives up",
+        "max": 600,
+        "waitS": 4
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "servingshare": true,
+          "servingsharehh": true,
+          "servingshareretry": false,
+          "linestalehh": false,
+          "linestalelog": false,
+          "linewaitlog": true,
+          "routefaillog": true
+        },
+        "note": "off: servingshare + servingsharehh, servingshareretry off, linewaitlog + routefaillog"
+      },
+      {
+        "cmd": "mem_mark",
+        "args": {
+          "tag": "servingshareretry-counter-off"
+        },
+        "note": "log marker"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ObjShareCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "note": "off: counters before",
+        "max": 1800,
+        "waitS": 1
+      },
+      {
+        "cmd": "add_platter",
+        "args": {
+          "near": "@type:Mailbox",
+          "forward": -2.5,
+          "right": 0,
+          "recipe": "MacAndCheese"
+        },
+        "note": "off: a finished group meal (8 servings) on the ground of the front yard, like a cake on a birthday",
+        "max": 300,
+        "waitS": 1
+      },
+      {
+        "cmd": "buy_object",
+        "args": {
+          "type": "Counter",
+          "name": "counter",
+          "near": "@type:Mailbox",
+          "free": true
+        },
+        "note": "off: a counter by the mailbox (a cake on a counter or table: SurfaceSlot.RouteToSurfaceSlot, one take spot)",
+        "max": 600,
+        "waitS": 1
+      },
+      {
+        "cmd": "put_on",
+        "args": {
+          "surface": "@type:Counter",
+          "target": "@type:ServingContainerGroup"
+        },
+        "note": "off: the platter into a slot of the counter",
+        "max": 60,
+        "waitS": 1
+      },
+      {
+        "cmd": "set_motive",
+        "args": {
+          "sim": "household",
+          "motive": "Hunger",
+          "value": -40
+        },
+        "note": "off: everybody hungry",
+        "max": 60,
+        "waitS": 1
+      },
+      {
+        "cmd": "do_interaction",
+        "args": {
+          "sim": "Bea Feast",
+          "target": "@type:ServingContainerGroup",
+          "interaction": "def:ServingContainerGroup_GrabAServing"
+        },
+        "note": "off: Bea grabs a plate (all eight at once)",
+        "max": 200
+      },
+      {
+        "cmd": "do_interaction",
+        "args": {
+          "sim": "Bo Feast",
+          "target": "@type:ServingContainerGroup",
+          "interaction": "def:ServingContainerGroup_GrabAServing"
+        },
+        "note": "off: Bo grabs a plate (all eight at once)",
+        "max": 200
+      },
+      {
+        "cmd": "do_interaction",
+        "args": {
+          "sim": "Cy Feast",
+          "target": "@type:ServingContainerGroup",
+          "interaction": "def:ServingContainerGroup_GrabAServing"
+        },
+        "note": "off: Cy grabs a plate (all eight at once)",
+        "max": 200
+      },
+      {
+        "cmd": "do_interaction",
+        "args": {
+          "sim": "Di Feast",
+          "target": "@type:ServingContainerGroup",
+          "interaction": "def:ServingContainerGroup_GrabAServing"
+        },
+        "note": "off: Di grabs a plate (all eight at once)",
+        "max": 200
+      },
+      {
+        "cmd": "do_interaction",
+        "args": {
+          "sim": "Ed Feast",
+          "target": "@type:ServingContainerGroup",
+          "interaction": "def:ServingContainerGroup_GrabAServing"
+        },
+        "note": "off: Ed grabs a plate (all eight at once)",
+        "max": 200
+      },
+      {
+        "cmd": "do_interaction",
+        "args": {
+          "sim": "Fay Feast",
+          "target": "@type:ServingContainerGroup",
+          "interaction": "def:ServingContainerGroup_GrabAServing"
+        },
+        "note": "off: Fay grabs a plate (all eight at once)",
+        "max": 200
+      },
+      {
+        "cmd": "do_interaction",
+        "args": {
+          "sim": "Gus Feast",
+          "target": "@type:ServingContainerGroup",
+          "interaction": "def:ServingContainerGroup_GrabAServing"
+        },
+        "note": "off: Gus grabs a plate (all eight at once)",
+        "max": 200
+      },
+      {
+        "cmd": "do_interaction",
+        "args": {
+          "sim": "Hal Feast",
+          "target": "@type:ServingContainerGroup",
+          "interaction": "def:ServingContainerGroup_GrabAServing"
+        },
+        "note": "off: Hal grabs a plate (all eight at once)",
+        "max": 200,
+        "waitS": 90
+      },
+      {
+        "cmd": "add_platter",
+        "args": {
+          "census": true
+        },
+        "note": "off at 90 s: servings left, plates",
+        "max": 900,
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ObjShareCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "note": "off: shared runs, servinggrab lines, servingshareretry counters",
+        "max": 1800,
+        "mustMatch": "errors 0",
+        "waitS": 1
+      },
+      {
+        "cmd": "sell_object",
+        "args": {
+          "target": "@type:ServingContainerGroup"
+        },
+        "note": "off: the platter away",
+        "max": 100,
+        "waitS": 20,
+        "optional": true
+      },
+      {
+        "cmd": "mem_mark",
+        "args": {
+          "tag": "servingshareretry-counter-off-end"
+        },
+        "note": "log marker"
+      }
+    ]
+  },
+  {
+    "id": "servingshareretry-counter-on",
+    "bug": "servingshare (ON in the RC for NPCs) with a crowd: 8 Sims at one platter grab at once; the skipped line sends every Sim to RouteToObjectRadius(1 m) together and a walk that fails 1.4-2.1 m out ends the run with no plate (run sscr-1213a: 11 of 64 shared runs in 8 of 8 arms, the game's line 2 of 64; docs/686 §56)",
+    "fix": "ts3fixes ObjShare.cs: servingshareretry (default off): wait for the Sims taking now, run the game's body again, at most twice; docs/686 §56",
+    "expect": "both arms servingshare + servingsharehh (shared runs); off: \"servinggrab: ... run ended with no plate\" lines, servingshareretry would (9822) up; on: tried again (9820) up, took on a retry (9821) up, fewer no-plate runs, errors 0",
+    "save": "Baseline-BP-Spring (any save with a vacant lot; the household is made by the repro)",
+    "note": "Birthday-style rush, 8 household Sims at one platter on a counter, every run shared (servingsharehh). One arm (servingshareretry on) for rewind A/Bs.",
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Feast",
+          "empty_lot": true,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Bea",
+              "last": "Feast",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Bo",
+              "last": "Feast",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "c",
+              "first": "Cy",
+              "last": "Feast",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "d",
+              "first": "Di",
+              "last": "Feast",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "e",
+              "first": "Ed",
+              "last": "Feast",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "f",
+              "first": "Fay",
+              "last": "Feast",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "g",
+              "first": "Gus",
+              "last": "Feast",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "h",
+              "first": "Hal",
+              "last": "Feast",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "note": "Edit Town: eight young adults on a vacant empty lot (make_household takes 2..8 Sims), the size of the birthday household",
+        "waitS": 5
+      },
+      {
+        "cmd": "switch_household",
+        "args": {
+          "household": "Feast"
+        },
+        "note": "Edit Town: Change Active Household",
+        "waitS": 30
+      },
+      {
+        "cmd": "set_aging",
+        "args": {
+          "enabled": false
+        },
+        "note": "aging off"
+      },
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 11
+        },
+        "note": "daylight",
+        "setup": true,
+        "waitS": 1
+      },
+      {
+        "cmd": "autonomy",
+        "args": {
+          "sim": "household",
+          "enabled": false
+        },
+        "note": "nothing but the orders moves the Sims",
+        "setup": true,
+        "waitS": 1
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "note": "speed x1",
+        "waitS": 2
+      },
+      {
+        "cmd": "setup_sims",
+        "args": {
+          "sims": [
+            "Bea Feast",
+            "Bo Feast",
+            "Cy Feast",
+            "Di Feast",
+            "Ed Feast",
+            "Fay Feast",
+            "Gus Feast",
+            "Hal Feast"
+          ],
+          "near": "@type:Mailbox",
+          "autonomy": false,
+          "motives": true
+        },
+        "note": "on: all eight at the mailbox, queues empty, motives up",
+        "max": 600,
+        "waitS": 4
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "servingshare": true,
+          "servingsharehh": true,
+          "servingshareretry": true,
+          "linestalehh": false,
+          "linestalelog": false,
+          "linewaitlog": true,
+          "routefaillog": true
+        },
+        "note": "on: servingshare + servingsharehh, servingshareretry on, linewaitlog + routefaillog"
+      },
+      {
+        "cmd": "mem_mark",
+        "args": {
+          "tag": "servingshareretry-counter-on"
+        },
+        "note": "log marker"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ObjShareCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "note": "on: counters before",
+        "max": 1800,
+        "waitS": 1
+      },
+      {
+        "cmd": "add_platter",
+        "args": {
+          "near": "@type:Mailbox",
+          "forward": -2.5,
+          "right": 0,
+          "recipe": "MacAndCheese"
+        },
+        "note": "on: a finished group meal (8 servings) on the ground of the front yard, like a cake on a birthday",
+        "max": 300,
+        "waitS": 1
+      },
+      {
+        "cmd": "buy_object",
+        "args": {
+          "type": "Counter",
+          "name": "counter",
+          "near": "@type:Mailbox",
+          "free": true
+        },
+        "note": "on: a counter by the mailbox (a cake on a counter or table: SurfaceSlot.RouteToSurfaceSlot, one take spot)",
+        "max": 600,
+        "waitS": 1
+      },
+      {
+        "cmd": "put_on",
+        "args": {
+          "surface": "@type:Counter",
+          "target": "@type:ServingContainerGroup"
+        },
+        "note": "on: the platter into a slot of the counter",
+        "max": 60,
+        "waitS": 1
+      },
+      {
+        "cmd": "set_motive",
+        "args": {
+          "sim": "household",
+          "motive": "Hunger",
+          "value": -40
+        },
+        "note": "on: everybody hungry",
+        "max": 60,
+        "waitS": 1
+      },
+      {
+        "cmd": "do_interaction",
+        "args": {
+          "sim": "Bea Feast",
+          "target": "@type:ServingContainerGroup",
+          "interaction": "def:ServingContainerGroup_GrabAServing"
+        },
+        "note": "on: Bea grabs a plate (all eight at once)",
+        "max": 200
+      },
+      {
+        "cmd": "do_interaction",
+        "args": {
+          "sim": "Bo Feast",
+          "target": "@type:ServingContainerGroup",
+          "interaction": "def:ServingContainerGroup_GrabAServing"
+        },
+        "note": "on: Bo grabs a plate (all eight at once)",
+        "max": 200
+      },
+      {
+        "cmd": "do_interaction",
+        "args": {
+          "sim": "Cy Feast",
+          "target": "@type:ServingContainerGroup",
+          "interaction": "def:ServingContainerGroup_GrabAServing"
+        },
+        "note": "on: Cy grabs a plate (all eight at once)",
+        "max": 200
+      },
+      {
+        "cmd": "do_interaction",
+        "args": {
+          "sim": "Di Feast",
+          "target": "@type:ServingContainerGroup",
+          "interaction": "def:ServingContainerGroup_GrabAServing"
+        },
+        "note": "on: Di grabs a plate (all eight at once)",
+        "max": 200
+      },
+      {
+        "cmd": "do_interaction",
+        "args": {
+          "sim": "Ed Feast",
+          "target": "@type:ServingContainerGroup",
+          "interaction": "def:ServingContainerGroup_GrabAServing"
+        },
+        "note": "on: Ed grabs a plate (all eight at once)",
+        "max": 200
+      },
+      {
+        "cmd": "do_interaction",
+        "args": {
+          "sim": "Fay Feast",
+          "target": "@type:ServingContainerGroup",
+          "interaction": "def:ServingContainerGroup_GrabAServing"
+        },
+        "note": "on: Fay grabs a plate (all eight at once)",
+        "max": 200
+      },
+      {
+        "cmd": "do_interaction",
+        "args": {
+          "sim": "Gus Feast",
+          "target": "@type:ServingContainerGroup",
+          "interaction": "def:ServingContainerGroup_GrabAServing"
+        },
+        "note": "on: Gus grabs a plate (all eight at once)",
+        "max": 200
+      },
+      {
+        "cmd": "do_interaction",
+        "args": {
+          "sim": "Hal Feast",
+          "target": "@type:ServingContainerGroup",
+          "interaction": "def:ServingContainerGroup_GrabAServing"
+        },
+        "note": "on: Hal grabs a plate (all eight at once)",
+        "max": 200,
+        "waitS": 90
+      },
+      {
+        "cmd": "add_platter",
+        "args": {
+          "census": true
+        },
+        "note": "on at 90 s: servings left, plates",
+        "max": 900,
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ObjShareCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "note": "on: shared runs, servinggrab lines, servingshareretry counters",
+        "max": 1800,
+        "mustMatch": "errors 0",
+        "waitS": 1
+      },
+      {
+        "cmd": "sell_object",
+        "args": {
+          "target": "@type:ServingContainerGroup"
+        },
+        "note": "on: the platter away",
+        "max": 100,
+        "waitS": 20,
+        "optional": true
+      },
+      {
+        "cmd": "mem_mark",
+        "args": {
+          "tag": "servingshareretry-counter-on-end"
+        },
+        "note": "log marker"
+      }
+    ]
+  },
+  {
     "id": "memload-bp",
     "bug": "docs/66 §3: memory breakdown at Bridgeport world load, clouding ON vs OFF (never measured)",
     "fix": "harness only (queue key memAtLoad, tools/harness/mem-at-load.ts)",

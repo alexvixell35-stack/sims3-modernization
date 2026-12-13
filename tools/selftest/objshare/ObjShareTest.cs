@@ -53,6 +53,13 @@ static class ObjShareTest
         Check(ObjShareCore.ServeLeft(1, -2, false), "a bad count is no reservation");
         Check(ObjShareCore.ServeLeft(0, 4, true), "a buffet never runs out");
 
+        // servingshareretry: on, got, otherExit, servingsFree, retriesDone
+        Check(ObjShareCore.Retry(true, false, false, 3, 0) == Go && ObjShareCore.Retry(false, false, false, 3, 0) == W, "no plate, food left: retry (off: would)");
+        Check(ObjShareCore.Retry(true, true, false, 3, 0) == N && ObjShareCore.Retry(false, true, false, 3, 0) == N, "took a serving: nothing");
+        Check(ObjShareCore.Retry(true, false, true, 3, 0) == N, "cancelled or a higher-priority order: the run ends");
+        Check(ObjShareCore.Retry(true, false, false, 0, 0) == N && ObjShareCore.Retry(true, false, false, -1, 0) == N, "nothing left for this Sim: the run ends");
+        Check(ObjShareCore.Retry(true, false, false, 3, ObjShareCore.kRetryMax - 1) == Go && ObjShareCore.Retry(true, false, false, 3, ObjShareCore.kRetryMax) == N, "at most kRetryMax retries");
+
         Console.WriteLine(sFail == 0 ? "objshare selftest: " + sRun + " checks ok" : "objshare selftest: " + sFail + " of " + sRun + " FAILED");
         return sFail == 0 ? 0 : 1;
     }

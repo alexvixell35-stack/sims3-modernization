@@ -68,5 +68,20 @@ namespace Ts3Fixes
             if (takenByOthersNow < 0) takenByOthersNow = 0;
             return servings - takenByOthersNow > 0;
         }
+
+        // ---- servingshareretry ----
+
+        public const int kRetryMax = 2;             // the game's run again at most this often per Grab a Serving
+        public const float kRetryWaitMinutes = 1f;  // before a retry: wait up to this long for the Sims taking now to finish
+        public const float kRetryMinWaitMinutes = 0.25f, kRetryJitterMinutes = 0.5f;  // and at least 0.25-0.75 sim-min (random), so Sims that failed together do not all retry at once
+
+        // A shared run (servingshare) ended. got: it took a serving. otherExit: the Sim has an exit reason besides
+        // RouteFailed / ObjectInUse (a cancel, a higher-priority order). servingsFree: servings left that no other
+        // run takes now. retriesDone: game's runs already repeated for this order. kGo = run the game's body again.
+        public static int Retry(bool on, bool got, bool otherExit, int servingsFree, int retriesDone)
+        {
+            if (got || otherExit || servingsFree <= 0 || retriesDone >= kRetryMax) return kNone;
+            return on ? kGo : kWould;
+        }
     }
 }

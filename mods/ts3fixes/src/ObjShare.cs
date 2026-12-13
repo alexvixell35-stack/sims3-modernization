@@ -48,6 +48,19 @@ namespace Ts3Fixes
     //   Not exact for scope: a Sim out of scope that arrives while a Sim in scope takes finds the platter free.
     //   While a Sim takes, the platter is not "in use" for other interactions (pick up, clean up) for those seconds.
     //
+    // servingshareretry (docs/686 §56, default off; same scope as servingshare)
+    //   [measured] run sscr-1213a (8 household Sims at one platter on the ground, servingsharehh): a shared run ended
+    //   with no plate in every one of 8 arms (11 of 64 runs; the game's line: 2 of 64). The skipped line sends every
+    //   Sim to RouteToObjectRadius(1 m) at once; with the ring full the walk fails (RouteFailed, or false with no exit
+    //   reason) 1.4-2.1 m out, and the game's run ends before StandardEntry.
+    //   Fix: such a run (no plate, servings free that no other run takes now, no exit reason but RouteFailed /
+    //   ObjectInUse) waits a random 0.25-0.75 sim-min and for the Sims taking now (up to kRetryWaitMinutes in all;
+    //   [measured] sscr-1213d: without the random part 33 of 38 retries on a counter fired at once, into the same
+    //   crowd at its one standing spot), takes those two exit reasons off and runs
+    //   the game's body again, at most kRetryMax times. A cancel or a higher-priority order ends it as before.
+    //   servinggrab (linewaitlog): one line per finished run from a platter, shared or not (took / no plate, servings,
+    //   distance, exit reasons). Off = compare mode (9822). Counters 9820-9823.
+    //
     // Scope: the plain switch = Sims the player does not control, hh = household and selected Sims too. Off = compare
     // mode: counted, nothing done. Counters 4470-4493. Check: ObjShareCheck.
     public static partial class Fixes
@@ -57,7 +70,8 @@ namespace Ts3Fixes
             kOjsErrors = 4478,
             kRhsShared = 4479, kRhsWould = 4480, kRhsExempt = 4481, kRhsKept = 4482, kRhsCancelLeft = 4483, kRhsStale = 4484,
             kSvsRuns = 4485, kSvsLineSkips = 4486, kSvsShared = 4487, kSvsWould = 4488, kSvsExempt = 4489, kSvsKept = 4490, kSvsLastGuard = 4491,
-            kLwLineFull = 4492, kLwShort = 4493;
+            kLwLineFull = 4492, kLwShort = 4493,
+            kSvrRetried = 9820, kSvrGot = 9821, kSvrWould = 9822, kSvrGaveUp = 9823;  // servingshareretry (docs/686 §56)
         const int kOjsArmed = 0, kOjsReserved = 1, kOjsTaking = 2, kOjsDone = 3;  // a serving run's steps
 
         sealed class OjsRhWait { public long Start; public int Length, Decision; public ObjectGuid Holder; public bool CpOpen, Unseen; public string View; }  // Unseen / View: docs/686 §37 (UnseenSkip.cs), the view at the start  // CpOpen: crowdport off, held, not counted at the first look
@@ -66,8 +80,8 @@ namespace Ts3Fixes
         static readonly Dictionary<ulong, OjsServe> sOjsServe = new Dictionary<ulong, OjsServe>();  // serving runs in scope, by Sim
         static int sOjsArmed;  // sOjsServe.Count, read by the hot hooks
         static readonly LineCapCore sOjsCap = new LineCapCore(30, 60000, 600);
-        static readonly string[] kOjsSites = { "line wait", "rabbit hole begin", "rabbit hole end", "rabbit hole wait", "serving begin", "serving end", "serving line", "serving take", "food left" };
-        static readonly int[] sOjsSiteErrors = new int[9];
+        static readonly string[] kOjsSites = { "line wait", "rabbit hole begin", "rabbit hole end", "rabbit hole wait", "serving begin", "serving end", "serving line", "serving take", "food left", "serving retry" };
+        static readonly int[] sOjsSiteErrors = new int[10];
         static string sOjsMissing = "", sOjsLast = "", sOjsLastShare = "", sOjsLastError = "";
 
         static void ApplyObjShare()
@@ -415,6 +429,57 @@ namespace Ts3Fixes
             catch (Exception e) { OjsError(8, e); return ea; }
         }
 
+        // linewaitlog: how a Grab a Serving run from a platter ended (docs/686 §56). shared = servingshare's run.
+        static readonly ExitReason[] kOjsGrabExits = { ExitReason.ObjectInUse, ExitReason.RouteFailed, ExitReason.UserCanceled, ExitReason.CanceledByScript, ExitReason.HigherPriorityNext };
+        static void OjsGrabDone(Sim a, ServingContainerGroup target, bool shared, bool got)
+        {
+            try
+            {
+                if (a == null || target == null || !ShortcutOn("linewaitlog") || !sOjsCap.Take(System.Environment.TickCount)) return;
+                Vector3 d = a.Position - target.Position;
+                d.y = 0f;
+                string exits = "";
+                foreach (ExitReason r in kOjsGrabExits) if (a.HasExitReason(r)) exits += " " + r;
+                DiagLine("servinggrab: " + a.FullName + " " + ShlWho(a) + (shared ? ", shared run" : ", game's run")
+                    + (got ? ", took a serving" : ", run ended with no plate") + ", servings left " + target.NumServingsLeft + ", in use " + target.InUse
+                    + ", " + d.Length().ToString("0.0") + " m from the platter" + (got ? "" : ", exit" + (exits.Length > 0 ? exits : " none")));
+            }
+            catch (ResetException) { throw; }
+            catch (Exception) { }
+        }
+
+        // servingshareretry (docs/686 §56): a shared run ended with no plate. True = wait a random 0.25-0.75 sim-min and for
+        // the Sims taking now (up to kRetryWaitMinutes in all), then the caller runs the game's body again.
+        static bool OjsRetry(Sim a, ServingContainerGroup t, OjsServe k, int done)
+        {
+            int[] c = PatchCounters();
+            try
+            {
+                if (a == null || t == null || !t.InWorld) return false;
+                const ExitReason kMine = ExitReason.RouteFailed | ExitReason.ObjectInUse;
+                bool otherExit = a.HasExitReason() && !a.OnlyHasExitReason(ExitReason.RouteFailed) && !a.OnlyHasExitReason(ExitReason.ObjectInUse) && !a.OnlyHasExitReason(kMine);
+                int free = t.Parent is IBuffetTable ? 1 : t.NumServingsLeft - OjsServeTaking(t, k);
+                int d = ObjShareCore.Retry(ShortcutOn("servingshareretry"), false, otherExit, free, done);
+                if (d == ObjShareCore.kWould) c[kSvrWould]++;
+                if (d != ObjShareCore.kGo) return false;
+                c[kSvrRetried]++;
+                a.RemoveExitReason(kMine);
+                k.State = kOjsArmed;
+                long start = SimClock.CurrentTicks;
+                float minWait = ObjShareCore.kRetryMinWaitMinutes + RandomUtil.GetFloat(0f, ObjShareCore.kRetryJitterMinutes);
+                while (OjsMinutes(start) < ObjShareCore.kRetryWaitMinutes && (OjsMinutes(start) < minWait || OjsServeTaking(t, k) > 0 || t.InUse) && !a.HasExitReason())
+                    Simulator.Sleep(10);
+                if (a.HasExitReason() || !t.InWorld) return false;
+                Vector3 v = a.Position - t.Position;
+                v.y = 0f;
+                OjsShareLine("servingshareretry", a.FullName + " " + ShlWho(a) + " tries " + t.GetType().Name + " again (" + (done + 1) + " of " + ObjShareCore.kRetryMax + "), "
+                    + free + " servings free, " + v.Length().ToString("0.0") + " m from it, waited " + OjsMinutes(start).ToString("0.0") + " sim-min");
+                return true;
+            }
+            catch (ResetException) { throw; }
+            catch (Exception e) { OjsError(9, e); return false; }
+        }
+
         // `this` is the game's platter (the same object as Target).
         public abstract class OjsServeHook : ServingContainerGroup
         {
@@ -424,12 +489,23 @@ namespace Ts3Fixes
                 try { k = OjsServeBegin(Actor, Target, bInInventory); }
                 catch (ResetException) { throw; }
                 catch (Exception e) { OjsError(4, e); }
-                if (k == null) return GrabOrig(Actor, Target, instance, bInInventory);
-                try { return GrabOrig(Actor, Target, instance, bInInventory); }
+                if (k == null && (bInInventory || !ShortcutOn("linewaitlog"))) return GrabOrig(Actor, Target, instance, bInInventory);
+                bool got = false;
+                try
+                {
+                    got = GrabOrig(Actor, Target, instance, bInInventory);
+                    int done = 0;
+                    for (; k != null && !got && OjsRetry(Actor, Target, k, done); done++)
+                        if (got = GrabOrig(Actor, Target, instance, bInInventory)) PatchCounters()[kSvrGot]++;
+                    if (done > 0 && !got) PatchCounters()[kSvrGaveUp]++;
+                    return got;
+                }
                 finally
                 {
-                    try { OjsServeEnd(k); }
-                    catch (Exception e) { OjsError(5, e); }
+                    if (k != null)
+                        try { OjsServeEnd(k); }
+                        catch (Exception e) { OjsError(5, e); }
+                    if (!bInInventory) OjsGrabDone(Actor, Target, k != null, got);
                 }
             }
             public bool GrabOrig(Sim Actor, ServingContainerGroup Target, ServingContainerGroup_GrabAServing instance, bool bInInventory) { return false; }  // receives RunBodyForGrabAServing's original body
@@ -457,6 +533,7 @@ namespace Ts3Fixes
                 + ", kept (holder out of scope, horse, rider, carrier) " + c[kRhsKept] + ", would " + c[kRhsWould] + ", exempt " + c[kRhsExempt]
                 + "; servingshare: runs at a busy platter " + c[kSvsRuns] + ", lines skipped " + c[kSvsLineSkips] + ", took with another Sim " + c[kSvsShared] + ", last serving refused " + c[kSvsLastGuard]
                 + ", kept (a Sim out of scope there) " + c[kSvsKept] + ", would " + c[kSvsWould] + ", exempt " + c[kSvsExempt] + ", open runs " + sOjsServe.Count
+                + "; servingshareretry: tried again " + c[kSvrRetried] + ", took on a retry " + c[kSvrGot] + ", no plate after retries " + c[kSvrGaveUp] + ", would " + c[kSvrWould]
                 + "; errors " + c[kOjsErrors] + (sites.Length > 0 ? " (" + sites + "; last: " + sOjsLastError + ")" : "") + "; " + GlMembers(sOjsMissing)
                 + (sOjsLast.Length > 0 ? "; last: " + sOjsLast : "") + (sOjsLastShare.Length > 0 ? "; last share: " + sOjsLastShare : "");
         }
@@ -484,13 +561,17 @@ namespace Ts3Fixes
             bool ctlLog = ObjShareCore.LineOutcome(true, 3f, 10f) == ObjShareCore.kGotTurn && ObjShareCore.LineOutcome(false, 10f, 10f) == ObjShareCore.kTimedOut
                 && ObjShareCore.LineOutcome(false, 3f, 10f) == ObjShareCore.kCancelled && !ObjShareCore.LineLogged(0.4f) && ObjShareCore.LineLogged(0.5f)
                 && ObjShareCore.RhOutcome(2f) == ObjShareCore.kGotTurn && ObjShareCore.RhOutcome(15f) == ObjShareCore.kTimedOut;
-            bool controls = ctlRh && ctlSv && ctlLast && ctlLog;
+            bool ctlRetry = ObjShareCore.Retry(true, false, false, 1, 0) == Go && ObjShareCore.Retry(false, false, false, 1, 0) == ObjShareCore.kWould
+                && ObjShareCore.Retry(true, true, false, 1, 0) == ObjShareCore.kNone && ObjShareCore.Retry(true, false, true, 1, 0) == ObjShareCore.kNone
+                && ObjShareCore.Retry(true, false, false, 0, 0) == ObjShareCore.kNone && ObjShareCore.Retry(true, false, false, 1, ObjShareCore.kRetryMax) == ObjShareCore.kNone;
+            bool controls = ctlRh && ctlSv && ctlLast && ctlLog && ctlRetry;
             bool on = rhOn && svOn, fixedNow = rhFixed && svFixed;
             string verdict = rhOn != svOn ? (controls && sOjsMissing.Length == 0 ? "MIXED (one switch on)" : "UNEXPECTED") : GlVerdict(on, fixedNow, controls, sOjsMissing.Length == 0);
             return "objshare check (rhshare " + (rhOn ? "on" : "off") + ", household " + (ShortcutOn("rhsharehh") ? "on" : "off") + ", servingshare " + (svOn ? "on" : "off") + ", household "
-                + (ShortcutOn("servingsharehh") ? "on" : "off") + ", linewaitlog " + (ShortcutOn("linewaitlog") ? "on" : "off") + "): a held enter slot is walked to=" + rhFixed
+                + (ShortcutOn("servingsharehh") ? "on" : "off") + ", servingshareretry " + (ShortcutOn("servingshareretry") ? "on" : "off") + ", linewaitlog " + (ShortcutOn("linewaitlog") ? "on" : "off") + "): a held enter slot is walked to=" + rhFixed
                 + ", servings are grabbed without the line=" + svFixed + "; control: free slot, out of scope, horse / rider / carrier, holder out of scope, dead holder, stale age=" + ctlRh
                 + ", inventory, scope, a Sim out of scope at the platter=" + ctlSv + ", last serving taken once, buffet never empty=" + ctlLast + ", wait outcomes and the half-minute floor=" + ctlLog
+                + ", retry only a plate-less shared run with food left, no cancel, at most kRetryMax=" + ctlRetry
                 + "; controls ok=" + controls + "; verdict: " + verdict + "; " + OjsCounters();
         }
 
