@@ -166,8 +166,12 @@ namespace Ts3Agent
                     st["confirm_funds"] = model.TargetHouseholdFunds;
                     ThumbnailKey thumb = model.ActiveHouseholdThumb;
                     MoveHhState("applying");
+                    string guardLast;
+                    int guardBefore = MoveGuardCaught(out guardLast);
                     model.Apply();
-                    MoveHhState("applied");
+                    // moveapplyguard (docs/2022) swallows an exception of Apply: it must still read as threw here
+                    if (MoveGuardCaught(out guardLast) > guardBefore) { st["error"] = "moveapplyguard caught: " + guardLast; MoveHhState("threw"); }
+                    else MoveHhState("applied");
                 }
                 catch (Exception e)
                 {
@@ -177,6 +181,23 @@ namespace Ts3Agent
                 st["done"] = true;
             });
             return MoveActiveHouseholdStatus(a);
+        }
+
+        // ts3fixes' moveapplyguard (docs/2022): exceptions of GameplayMovingModel.Apply it caught this session and the last
+        // one's line; -1 when ts3fixes is not loaded.
+        static int MoveGuardCaught(out string last)
+        {
+            last = null;
+            const System.Reflection.BindingFlags kS = System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static;
+            foreach (System.Reflection.Assembly asm in AppDomain.CurrentDomain.GetAssemblies())
+            {
+                Type t = asm.GetType("Ts3Fixes.Fixes", false);
+                System.Reflection.FieldInfo n = t != null ? t.GetField("sMagCaught", kS) : null, l = t != null ? t.GetField("sMagLast", kS) : null;
+                if (n == null || l == null) continue;
+                last = l.GetValue(null) as string;
+                return (int)n.GetValue(null);
+            }
+            return -1;
         }
 
         // move_active_household_status: the last move_active_household (state queued / applying / applied / threw / refused, done, error) plus
@@ -203,6 +224,9 @@ namespace Ts3Agent
             }
             r["moving_in_progress"] = Sims3.Gameplay.Moving.MovingSituation.MovingInProgress;
             r["model_moving"] = GameplayMovingModel.MovingCurrentlyInProgress;
+            string guardLast;
+            r["apply_guard_caught"] = MoveGuardCaught(out guardLast);
+            r["apply_guard_last"] = guardLast;
             int moving = 0;
             List<object> sims = new List<object>();
             if (hh != null)

@@ -225,6 +225,7 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kStairObjPassHh value="False" />
     <kStairReset value="True" />
     <kStairResetHh value="False" />
+    <kMoveApplyGuard value="True" />
     <kSeatReach value="True" />
     <kSeatReachHh value="True" />
     <kSeatSnapHh value="True" />
