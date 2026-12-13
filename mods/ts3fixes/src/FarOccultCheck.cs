@@ -43,7 +43,7 @@ namespace Ts3Fixes
         {
             string r;
             try { r = FocCheck(op ?? ""); }
-            catch (Exception e) { r = "error " + e.GetType().Name + ": " + e.Message; }
+            catch (Exception e) { string st = e.StackTrace ?? ""; r = "error " + e.GetType().Name + ": " + e.Message + " at " + (st.Length > 400 ? st.Substring(0, 400) : st).Replace("\r", "").Replace("\n", " | "); }   // the frames name the step that threw
             r = r + " (" + op + ")";
             DiagLine("faroccult check: " + r);
             if (!r.StartsWith("as expected") && !r.StartsWith("armed")) throw new InvalidOperationException("faroccult check: " + r);
