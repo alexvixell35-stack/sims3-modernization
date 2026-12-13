@@ -1075,7 +1075,9 @@ namespace Ts3Agent
                 sProductOfType[tl] = pk;
             }
             Dictionary<string, object> args = new Dictionary<string, object>();
-            foreach (string k in new string[] { "free", "near", "x", "y", "z", "on_lot", "to_inventory" }) if (a.Has(k)) args[k] = a.Raw(k);
+            // 2026-12-13: must_place, label and kind were dropped here, so a type buy with no free spot went to the family
+            // inventory in silence (29 must_place steps in 6 repros) and "@label:" never named a type buy
+            foreach (string k in new string[] { "free", "near", "x", "y", "z", "on_lot", "to_inventory", "must_place", "label", "kind" }) if (a.Has(k)) args[k] = a.Raw(k);
             args["product"] = pk;
             return BuyObject(new Args(args));
         }
