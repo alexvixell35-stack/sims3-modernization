@@ -17,7 +17,7 @@ Default: **ON proposed**. It changes only what the player sees, nothing in the s
 
 ## Check
 
-Repro `notraittips-check` (Baseline-SV, one load, no rewind needed, because nothing random is involved):
+Repro `notraittips-check` (Baseline-BP, one load, no rewind needed, because nothing random is involved):
 1. After load, `sTraitTipDisplay` has the Natural Cook tip (`13271263770231522448`, the id FridgeShare.cs uses); otherwise the check is hollow.
 2. The id is taken out of `sDisplayedTraitTips`.
 3. On: `ShowTraitTip(id, selected Sim)`, then `HasTraitTipBeenDisplayed(id)` must be false.

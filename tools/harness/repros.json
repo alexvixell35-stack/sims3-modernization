@@ -225835,7 +225835,7 @@
     "id": "notraittips-check",
     "bug": "EA shows a trait tip (\"X is an Evil Sim, which means ...\") once per trait per save, about 40 of them, so a long save keeps showing these new-player hints (docs/2013)",
     "fix": "ts3fixes notraittips (NoTraitTips.cs, docs/2013): TraitTipsManager.ShowTraitTip(ulong, Sim) returns at once while on, nothing added to the saved list",
-    "save": "Baseline-SV",
+    "save": "Baseline-BP",
     "steps": [
       {
         "cmd": "reflect_call",

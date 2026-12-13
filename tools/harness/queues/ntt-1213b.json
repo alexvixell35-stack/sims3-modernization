@@ -16,8 +16,8 @@
       "ini": {
         "Startup.DxDiagCache": 1
       },
-      "id": "sv-notraittips",
-      "save": "Baseline-SV",
+      "id": "bp-notraittips",
+      "save": "Baseline-BP",
       "note": "[est 4 min] notraittips-check",
       "scriptErrorsMax": 20,
       "timeoutMin": 30,
