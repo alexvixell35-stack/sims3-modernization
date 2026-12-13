@@ -127,7 +127,12 @@ namespace Ts3Fixes
 
         // log only: where the viewers were when a held Sim got its body back (the proof that the go-live was not seen)
         static int sFt4GoLines;
-        static void Ft4GoLog(SimDescription d, int kind)
+        // log only: how long each hold lasted before its rebuild (cal-1213q: 39 demotes, 39 rebuilds, held 0); a hold
+        // shorter than kFt4ShortMin saved nothing and cost a rebuild
+        const int kFt4ShortMin = 30;
+        static int sFt4HoldN, sFt4HoldShort;
+        static double sFt4HoldMinSum;
+        static void Ft4GoLog(SimDescription d, int kind, long heldAt)
         {
             if (sFt4GoLines++ >= 200) return;
             try
@@ -138,8 +143,10 @@ namespace Ts3Fixes
                 foreach (Sim h in Household.ActiveHousehold.AllActors) if (h != null && !h.HasBeenDestroyed) hh = Math.Min(hh, Ft4DistM(p, h.Position));
                 ulong wid = d.SimDescriptionId;
                 int wn; sFt4Wakes.TryGetValue(wid, out wn); sFt4Wakes[wid] = ++wn;
+                double heldMin = heldAt >= 0 ? SimClock.ConvertFromTicks(SimClock.CurrentTicks - heldAt, TimeUnit.Minutes) : -1;
+                if (heldMin >= 0) { sFt4HoldN++; sFt4HoldMinSum += heldMin; if (heldMin < kFt4ShortMin) sFt4HoldShort++; }
                 string cb; if (sFt4DueCb.TryGetValue(wid, out cb)) sFt4DueCb.Remove(wid); else cb = null;
-                DiagLine("farsimt4: golive sim=" + d.FullName + " kind=" + kind + (cb != null ? " alarm=" + cb : "") + " wakes=" + wn + " onscreen=" + World.IsObjectOnScreen(s.ObjectId) + " cam=" + (int)cam + "m household=" + (int)hh + "m rfar=" + sFs.C.FarRadiusCm / 100 + "m");
+                DiagLine("farsimt4: golive sim=" + d.FullName + " kind=" + kind + (cb != null ? " alarm=" + cb : "") + " wakes=" + wn + " held=" + heldMin.ToString("0") + "min onscreen=" + World.IsObjectOnScreen(s.ObjectId) + " cam=" + (int)cam + "m household=" + (int)hh + "m rfar=" + sFs.C.FarRadiusCm / 100 + "m");
             }
             catch (Exception e) { DiagLine("farsimt4: golive unread " + e.GetType().Name); }
         }
@@ -159,8 +166,9 @@ namespace Ts3Fixes
                     Ft4Counters();
                     return;
                 }
+                long heldAt = sFt4.HeldAt(d.SimDescriptionId);
                 int r = sFt4.Wake(d.SimDescriptionId, kind, sFt4Ops);
-                if (r == 1) Ft4GoLog(d, kind);
+                if (r == 1) Ft4GoLog(d, kind, heldAt);
                 if (r == 2) { DsClaim(d, null); UdReinstateLater(d, d.LotHome); }   // the record is gone: the bounded reinstate makes the Sim at home
                 if (r == 2 || (r == 1 && sFt4Lines++ < kFt4LogCap))
                 {   // ts3native.log too: bp-tpgate-far 1208k could not tell which rule woke a far take (ring only)
@@ -368,7 +376,8 @@ namespace Ts3Fixes
             if (what.EndsWith("expect broken"))
                 return !ShortcutOn("farsimt4") && sFt4.Count == 0 && sFt4.Demotes == 0 ? "as expected: farsimt4 off, nothing held" : "WRONG: farsimt4 " + ShortcutOn("farsimt4") + ", held " + sFt4.Count + ", demotes " + sFt4.Demotes;
             if (!Ft4On()) return "WRONG: farsimt4 needs farsim + farsimt3 + farhold on, farsimshadow off";
-            string tail = "; held " + sFt4.Count + ", demotes " + sFt4.Demotes + ", rebuilds " + sFt4.Restores + ", conflicts " + sFt4.Conflicts + ", errors " + sFt4.Errors;
+            string tail = "; held " + sFt4.Count + ", demotes " + sFt4.Demotes + ", rebuilds " + sFt4.Restores + ", conflicts " + sFt4.Conflicts + ", errors " + sFt4.Errors
+                + ", holds ended " + sFt4HoldN + " (under " + kFt4ShortMin + " sim-min " + sFt4HoldShort + ", mean " + (sFt4HoldN > 0 ? (sFt4HoldMinSum / sFt4HoldN).ToString("0") : "-") + " sim-min)";
             if (mode == "demote-arm") { sFt4Force = w.Length > 1 ? int.Parse(w[1]) : 4; return "armed: the next " + sFt4Force + " demotes skip the dwell" + tail; }
             if (mode == "held")
             {
