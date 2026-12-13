@@ -233215,5 +233215,60 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "simbotwater-check",
+    "bug": "docs/2025: EA's sites that force one trait ignore TraitManager.AddElement's false answer (wrong hidden flag, a conflicting trait, the trait cap) and make room with a random pick over hidden and reward traits too: a SimBot with Loves To Swim gets no Hydrophobic, angry ghosts never get Hydrophobic or Technophobe, a mummy-curse death or a cursed sarcophagus sleep can take a hidden trait; seven autonomous water tests refuse a SimBot only by the Hydrophobic trait and three later ones (sprinkler, puddle, water balloon) have no gate; a Hydrophobic Sim that becomes a mermaid keeps Hydrophobic",
+    "fix": "ts3fixes SimbotWater.cs: forcedtraitroom, simbotwatergate, hydrophobicwaterplay, mermaidhydrophobic (default on) and their hh switches for household and selected Sims (default on: EA bugs), docs/2025",
+    "save": "Baseline-BP",
+    "note": "Arm check. SimbotWaterCheck 'status' prints hooks=n/20 and the counts of natural hits (forced-landed / forced-removed / forced-blocked / forced-failed / cursed-undone / gate-simbot / gate-hydrophobic / mermaid-dropped). No SimBot, mermaid or angry ghost is made here: the rule itself is checked offline (tools/selftest/simbotwater). gate-hydrophobic counts when a Hydrophobic Sim of the save autonomously tests a sprinkler, puddle or water balloon fight.",
+    "expect": "simbotwater: status ... errors=0 hooks=20/20 switches=11111111. 0 script errors.",
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "forcedtraitroom": true,
+          "forcedtraitroomhh": true,
+          "simbotwatergate": true,
+          "simbotwatergatehh": true,
+          "hydrophobicwaterplay": true,
+          "hydrophobicwaterplayhh": true,
+          "mermaidhydrophobic": true,
+          "mermaidhydrophobichh": true
+        },
+        "note": "the four fixes, household Sims too (the default)",
+        "waitS": 1
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 30,
+        "note": "30 s live"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SimbotWaterCheck",
+          "args": [
+            "status"
+          ]
+        },
+        "note": "all hooks in, no error",
+        "mustMatch": "simbotwater: status forced-landed=[0-9]+ .* errors=0 hooks=20/20 "
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "forcedtraitroomhh": true,
+          "simbotwatergatehh": true,
+          "hydrophobicwaterplayhh": true,
+          "mermaidhydrophobichh": true
+        }
+      }
+    ]
   }
 ]

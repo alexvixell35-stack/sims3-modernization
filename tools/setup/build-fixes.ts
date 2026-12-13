@@ -225,6 +225,14 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kStairObjPassHh value="False" />
     <kStairReset value="True" />
     <kStairResetHh value="False" />
+    <kForcedTraitRoom value="True" />
+    <kForcedTraitRoomHh value="True" />
+    <kSimbotWaterGate value="True" />
+    <kSimbotWaterGateHh value="True" />
+    <kHydrophobicWaterPlay value="True" />
+    <kHydrophobicWaterPlayHh value="True" />
+    <kMermaidHydrophobic value="True" />
+    <kMermaidHydrophobicHh value="True" />
     <kSeatReach value="True" />
     <kSeatReachHh value="True" />
     <kSeatSnapHh value="True" />

@@ -687,6 +687,7 @@ namespace Ts3Fixes
             ApplySib3Fix1205();   // docs/926 (Sib3Fix1205.cs): gypsyfishpick (swaps GypsyCaravan.GetRandomItem(Sim)), relicregalarm (RelicStoreRegister.Dispose), crowdendalarm (CrowdMonster.ProcessEvent), bowlcosmicalarm (BowlingLane.StopTimers), all off by default
             ApplyAlarmSib1205();  // docs/907 (AlarmSib1205.cs): alarmteardown2 (swaps InteractionInstance.Cleanup, Sprinkler.PlayWithSprinkler.Cleanup), household gate alarmteardown2hh, disposebase3 (PinballMachine / PinballMachineDecades / BBallArcade.Dispose), beehivealarm (BeekeepingBox.ProduceHoney), all off by default
             ApplyActDelay();      // ActDelay.cs (docs/684): actdelay probe, pass-through (off)
+            ApplySimbotWater();   // docs/2025 (SimbotWater.cs): forcedtraitroom, simbotwatergate, hydrophobicwaterplay, mermaidhydrophobic (+ hh)
             try { Alloc87Sync(); } catch (Exception) { }  // docs/625: before any save loads, when the tuning turns them on
         }
 
@@ -2376,6 +2377,14 @@ namespace Ts3Fixes
                 case "stairobjpasshh": return Instantiator.kStairObjPassHh;  // the same for household and selected Sims, off (imported off; acts only with stairobjpass)
                 case "stairreset": return Instantiator.kStairReset;  // ON in the v0.3.4 RC StairNear.cs: a stair walk on stairs that are gone or hidden ends (EA failsafe reset); camera stair mode off after a reset mid-walk
                 case "stairresethh": return Instantiator.kStairResetHh;  // the same for household and selected Sims, off (imported off; acts only with stairreset)
+                case "forcedtraitroom": return Instantiator.kForcedTraitRoom;  // EA bug fix, ON, never household Sims (SimbotWater.cs, docs/2025)
+                case "forcedtraitroomhh": return Instantiator.kForcedTraitRoomHh;  // the same for household and selected Sims, on (EA bug)
+                case "simbotwatergate": return Instantiator.kSimbotWaterGate;  // EA bug fix, ON, never household Sims (SimbotWater.cs, docs/2025)
+                case "simbotwatergatehh": return Instantiator.kSimbotWaterGateHh;  // the same for household and selected Sims, on (EA bug)
+                case "hydrophobicwaterplay": return Instantiator.kHydrophobicWaterPlay;  // EA bug fix, ON, never household Sims (SimbotWater.cs, docs/2025)
+                case "hydrophobicwaterplayhh": return Instantiator.kHydrophobicWaterPlayHh;  // the same for household and selected Sims, on (EA bug)
+                case "mermaidhydrophobic": return Instantiator.kMermaidHydrophobic;  // EA bug fix, ON, never household Sims (SimbotWater.cs, docs/2025)
+                case "mermaidhydrophobichh": return Instantiator.kMermaidHydrophobicHh;  // the same for household and selected Sims, on (EA bug)
                 case "whackwatchnull": return Instantiator.kWhackWatchNull;  // ON in the v0.3.4 RC Stab1205.cs (docs/993): WhackASupernatural.Watch ends like EA's loop condition when the player left during the wait (EA NullReferenceException), every Sim
                 case "horsejumploop": return Instantiator.kHorseJumpLoop;  // ON in the v0.3.4 RC Stab1205.cs (docs/993): a cavaletti Jump that never ran is cleaned up without EA's next-jump continuation (unbounded Cleanup re-entry, StackOverflowException), NPC riders
                 case "horsejumploophh": return Instantiator.kHorseJumpLoopHh;  // the same for household and selected riders

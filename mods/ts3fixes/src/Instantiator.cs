@@ -660,6 +660,14 @@ namespace Ts3Fixes
         [Tunable] public static bool kStairObjPassHh = false;  // stairobjpasshh: the same for household and selected Sims (acts only with stairobjpass)
         [Tunable] public static bool kStairReset = true;  // ON in the v0.3.4 RC (fixed-by-us contributor fix, Rodney 2026-12-10); stairreset (docs/876): a stair walk on deleted or hidden stairs ends; camera stair mode reset after a reset mid-walk
         [Tunable] public static bool kStairResetHh = false;  // stairresethh: the same for household and selected Sims (acts only with stairreset)
+        [Tunable] public static bool kForcedTraitRoom = true;  // forcedtraitroom (docs/2025): a forced trait lands by one fixed rule (conflicts go, then one visible trait at the cap, lowest guid; no random pick); never household, selected or unknown-scope Sims
+        [Tunable] public static bool kForcedTraitRoomHh = true;  // forcedtraitroomhh: forcedtraitroom for household and selected Sims too (with forcedtraitroom)
+        [Tunable] public static bool kSimbotWaterGate = true;  // simbotwatergate (docs/2025): autonomous water tests refuse a SimBot by life form, not only by the Hydrophobic trait; never household, selected or unknown-scope Sims
+        [Tunable] public static bool kSimbotWaterGateHh = true;  // simbotwatergatehh: simbotwatergate for household and selected Sims too (with simbotwatergate)
+        [Tunable] public static bool kHydrophobicWaterPlay = true;  // hydrophobicwaterplay (docs/2025): sprinkler play, puddle splash and water balloon fights refuse an autonomous Hydrophobic Sim; never household, selected or unknown-scope Sims
+        [Tunable] public static bool kHydrophobicWaterPlayHh = true;  // hydrophobicwaterplayhh: hydrophobicwaterplay for household and selected Sims too (with hydrophobicwaterplay)
+        [Tunable] public static bool kMermaidHydrophobic = true;  // mermaidhydrophobic (docs/2025): a Sim that becomes a mermaid loses Hydrophobic; never household, selected or unknown-scope Sims
+        [Tunable] public static bool kMermaidHydrophobicHh = true;  // mermaidhydrophobichh: mermaidhydrophobic for household and selected Sims too (with mermaidhydrophobic)
         [Tunable] public static bool kSeatReach = true;  // seatreach: an NPC that cannot reach a seat (chair, stool, sofa, bench) waits a grace, walks there through objects, or (seatsnap) is put on the slot (DoorSeat.cs, docs/686 §39.4)
         [Tunable] public static bool kSeatReachHh = true;  // seatreachhh: the same for household and selected Sims
         [Tunable] public static bool kSeatSnapHh = true;  // seatsnaphh: household, selected and unknown-scope Sims snap onto a seat only when unseen at the Sim and at the seat (camsafe household test); off = they never snap
