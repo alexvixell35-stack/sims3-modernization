@@ -335185,7 +335185,8 @@
         "args": {
           "farsimt3": true,
           "farhold": true,
-          "farsimt4": true
+          "farsimt4": true,
+          "farsimoccult": true
         },
         "waitS": 1,
         "note": "on arm: farsim + farsimt3 + farhold + farsimt4 (docs/355 §8.7)"
@@ -335244,6 +335245,7 @@
           ]
         },
         "waitS": 90,
+        "mustMatch": "armed: forced go-far of ",
         "note": "forced go-far (the real path, as force-arm) of the lowest-id far-eligible occult or alien NPC; records its digest while it has a Sim (docs/2020 §4). \"arm Vampire\" (any OccultTypes name, or Alien) asks for one type. Hollow when there is none"
       },
       {
@@ -335307,6 +335309,7 @@
           ]
         },
         "waitS": 1,
+        "mustMatch": "as expected: (?!N/A).*round trip whole",
         "note": "throws on any hard difference of the digest (occult types, occult class fields, alien DNA, outfit counts, supernatural data, occult motives present); motive values, moodlets and inventory size are listed only"
       }
     ],
