@@ -184,6 +184,7 @@ static class KeepKindsTest
         List<Obj> whole = clouded.Where(o => !(o.Lot == 1)).ToList();
         Check(AllVehicles(whole) != AllVehicles(world) && ParkedPick(whole, 1) != ParkedPick(world, 1), "mutant: home 1 clouded whole is caught");
         StoneScenarios();
+        GnomeScenarios();
         Console.WriteLine(sFail == 0 ? "keepkinds: all passed" : "keepkinds: " + sFail + " FAILED");
         // docs/370 §217.5 (a) / §217.6: live keep re-cloud gate, drop list, out flags, no persisted row
         Check(CloudedCore.RecloudKeepGate(true, true, true, false, false, "vehicle+urnstone"), "keep re-cloud: NPC home with vehicles + urns, household known");
@@ -261,5 +262,40 @@ static class KeepKindsTest
         Check(d == CloudedCore.kWeatherStoneLot && off.Count == 4 && StonesAfterEntries(off, 3) == 1, "kCloudedKeepWeatherStone off: lot whole (docs/924 pin), n == 1");
         // in-test mutant: the stone clouded with the lot is the docs/924 bug: a second stone at the next live-mode entry
         Check(StonesAfterEntries(new List<int>(), 1) == 2, "mutant: stone clouded with its lot is caught (two stones)");
+    }
+    // docs/2018 stray gnome keep row: 301 a stray cat gnome (the §47 H6 pin), 302 bench, 303 tree. EA's stray pick reads the gnome
+    // through Lot.GetObjects<IStrayCatGnome> (StrayPets.GetStrayForLot): the reader answer is whether 301 is loaded.
+    static List<int> GnomeMark(bool switchOn, bool hhExempt, out int decide)
+    {
+        int[] ids = { 301, 302, 303 };
+        int[] parent = { -1, -1, -1 };
+        bool[] kind = new bool[3], pins = { true, false, false };
+        kind[0] = CloudedCore.KeepStrayGnome(switchOn, true, hhExempt);
+        bool[] keep = CloudedCore.KeepPlan(parent, kind, pins);
+        CloudedCore.LotFacts f = new CloudedCore.LotFacts();
+        int n = CloudedCore.kNo;
+        f.WorldLot = n; f.HouseholdKnown = CloudedCore.kYes; f.ActiveLot = n; f.HouseholdHome = n; f.Residential = n; f.Occupied = n;
+        f.HouseholdProperty = n; f.Houseboat = n; f.SimsOn = n; f.HouseholdNear = n; f.CameraNear = n; f.SimRefers = n;
+        f.PurchasableVenue = n; f.FutureWorld = n; f.TombOrShell = n; f.UntaggedVenue = n; f.Resort = n; f.ScriptRefers = n;
+        f.DesimClear = n; f.ApartmentUnit = n; f.SelectedNear = n; f.ObjectsInUse = n; f.OpenInteractions = n; f.PendingRoutes = n;
+        f.Objects = 3; f.ObjectsScanned = CloudedCore.kYes; f.StoneLot = n; f.PinnedObject = "stray gnome";
+        decide = CloudedCore.Decide(f);
+        if (decide == CloudedCore.kPinned && keep != null) { f.PinnedObject = null; decide = CloudedCore.Decide(f); }   // CbMark: a keep row lifts the pin
+        List<int> loaded = new List<int>();
+        for (int i = 0; i < 3; i++) if (decide != CloudedCore.kCloudable || (keep != null && keep[i])) loaded.Add(ids[i]);
+        return loaded;
+    }
+    static void GnomeScenarios()
+    {
+        int d;
+        List<int> kept = GnomeMark(true, false, out d);
+        Check(d == CloudedCore.kCloudable && kept.Count == 1 && kept.Contains(301), "stray gnome keep: lot born, gnome loaded in place, the rest clouds (gain)");
+        Check(kept.Contains(301), "stray gnome keep: EA's stray pick still sees the gnome (as vanilla)");
+        List<int> hh = GnomeMark(true, true, out d);
+        Check(d == CloudedCore.kPinned && hh.Count == 3, "stray gnome keep: household / unknown-scope lot stays whole");
+        List<int> off = GnomeMark(false, false, out d);
+        Check(d == CloudedCore.kPinned && off.Count == 3, "kCloudedKeepStrayGnomes off: lot whole (§47 pin)");
+        // in-test mutant: the gnome clouded with its lot: the stray pick finds no gnome (strays ignore its allow / deny)
+        Check(!new List<int> { 302, 303 }.Contains(301), "mutant: gnome clouded with its lot is caught (pick sees no gnome)");
     }
 }

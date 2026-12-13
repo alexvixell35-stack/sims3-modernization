@@ -894,6 +894,13 @@ namespace Ts3Fixes
         }
         // docs/990 §3.5 / docs/370 §217.1 keep kind "urnstone" (kCloudedKeepUrns): every urn on a lot that is not the household's (or any
         // lot while the household is unknown) is kept; its world-file script half binds as at any load, so no park / transplant runs
+        // docs/2018 keep kind "stray gnome" (kCloudedKeepStrayGnomes): a Pets stray / wildlife gnome (IStrayCatGnome, IStrayDogGnome,
+        // IStrayWildlifeGnome) stays loaded in place on a lot that is not the household's, the rest clouds. EA's lot picks read the gnome
+        // through Lot.GetObjects (StrayPets, WildHorses, StrayGoToLot, NPCAnimal), so a kept gnome answers them as vanilla (§47 pin)
+        public static bool KeepStrayGnome(bool switchOn, bool isGnome, bool hhExempt)
+        {
+            return switchOn && isGnome && !hhExempt;
+        }
         public static bool KeepUrn(bool switchOn, bool isUrn, bool hhExempt)
         {
             return switchOn && isUrn && !hhExempt;

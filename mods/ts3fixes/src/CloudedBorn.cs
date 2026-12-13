@@ -254,6 +254,8 @@ namespace Ts3Fixes
         static bool CbKeepGwOn() { return CbKeepOn() && Instantiator.kCloudedKeepGangways; }
         // docs/414 / docs/370 §215: the WeatherStone (own off switch kCloudedKeepWeatherStone); off = its lot stays whole (StoneLot fact)
         static bool CbKeepStoneOn() { return CbKeepOn() && Instantiator.kCloudedKeepWeatherStone; }
+        // docs/2018: Pets stray / wildlife gnomes (own off switch kCloudedKeepStrayGnomes); off = their lot stays whole (§47 pin)
+        static bool CbKeepGnomeOn() { return CbKeepOn() && Instantiator.kCloudedKeepStrayGnomes; }
         static string[] CbChain(GameObject g)
         {
             List<string> c = new List<string>();
@@ -275,6 +277,8 @@ namespace Ts3Fixes
             if (CloudedCore.KeepUrn(CbKeepUrnOn(), g is Sims3.Gameplay.Objects.Urnstone, hhExempt)) return "urnstone";
             Sims3.Gameplay.Objects.Environment.WeatherStone ws = g as Sims3.Gameplay.Objects.Environment.WeatherStone;   // docs/414 §3.1: the stone stays live in place, sInstance stays bound
             if (ws != null && CloudedCore.KeepStone(CbKeepStoneOn(), true, StoneCalmNow(ws), hhExempt)) return "weather stone";
+            if (CloudedCore.KeepStrayGnome(CbKeepGnomeOn(), g is Sims3.Gameplay.Interfaces.IStrayCatGnome || g is Sims3.Gameplay.Interfaces.IStrayDogGnome
+                || g is Sims3.Gameplay.Interfaces.IStrayWildlifeGnome, hhExempt)) return "stray gnome";   // docs/2018: EA's stray / wildlife lot picks still see it
             Sims3.Gameplay.Objects.Island.Gangway gw = g as Sims3.Gameplay.Objects.Island.Gangway;
             if (gw != null && CloudedCore.KeepGangway(CbKeepGwOn(), true, gw.GetHouseboat() != null, GameUtils.GetCurrentWorld() == WorldName.IslaParadiso, hhExempt || HbHouseholdSails())) return "gangway";
             return CloudedCore.KeepRoleKind(CbKeepSetsOn(), g is Sims3.Gameplay.Interfaces.IRoleGiver, CbChain(g), partners, hhExempt || !lot.IsCommunityLot);   // role sets: community lots only (the role-giver pin rule, CldHookPin)
