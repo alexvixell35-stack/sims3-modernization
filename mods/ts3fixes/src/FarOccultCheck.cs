@@ -120,7 +120,9 @@ namespace Ts3Fixes
         {
             string r = "";
             same = 0;
-            SortedDictionary<string, string> keys = new SortedDictionary<string, string>(a, StringComparer.Ordinal);
+            // not the copy constructor: the game's Mono throws ArgumentOutOfRangeException copying an empty SortedDictionary
+            SortedDictionary<string, string> keys = new SortedDictionary<string, string>(StringComparer.Ordinal);
+            foreach (KeyValuePair<string, string> e in a) keys[e.Key] = null;
             foreach (KeyValuePair<string, string> e in b) keys[e.Key] = null;
             foreach (string k in keys.Keys)
             {
