@@ -769,7 +769,7 @@ namespace Ts3Fixes
         {
             try
             {
-                bool sim = false, suitcase = false, car = false;
+                bool sim = false, suitcase = false, car = false, owned = false;
                 foreach (Sim s in lot.GetObjects<Sim>()) if (s != null && IsPlayerSim(s)) sim = true;
                 foreach (GameObject g in lot.GetObjects<GameObject>())
                 {
@@ -780,8 +780,9 @@ namespace Ts3Fixes
                         Lot o = g.GetOwnerLot();
                         if (o != null && o.Household != null && (hh == null || o.Household == hh)) car = true;
                     }
+                    else if (OhOn() && OhHousehold(g, lot)) owned = true;   // docs/2016 cloudedownedhold: any household-owned object off its own lot holds the lot
                 }
-                return CloudedCore.Held(sim, suitcase, car);
+                return CloudedCore.Held(sim, suitcase, car || owned);
             }
             catch (Exception) { return CloudedCore.kUnknown; }
         }

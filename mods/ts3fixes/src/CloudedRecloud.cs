@@ -873,6 +873,7 @@ namespace Ts3Fixes
                 if (g.HasBeenDestroyed) return at + "already destroyed";
                 if (g.LotCurrent != lot) return at + "its current lot is another lot";
                 if (g.InUse) return at + "in use";
+                if (OhOn() && OhHousehold(g, lot)) return at + "owned by a household lot";   // docs/2016 cloudedownedhold: a household thing stays
                 int hops = 0;
                 for (IGameObject q = g.Parent; q != null; q = q.Parent)
                 {

@@ -1,0 +1,40 @@
+{
+  "note": "cloudedownedhold check (docs/2016) on the preview 31018a6 native build; one job",
+  "rewind": "off",
+  "independentJobs": true,
+  "stopQueueOnFail": false,
+  "agentPackage": "game-copy/coh-1213a/ts3agent.package",
+  "jobs": [
+    {
+      "id": "sv-cloudedownedhold",
+      "needs": [
+        "cloudableLots"
+      ],
+      "note": "docs/2016: a household-owned object on a cloudable lot refuses the re-cloud",
+      "asi": "game-copy/ts3native.asi.mytest31018a6",
+      "iniBase": "game-copy/ts3native.ini.mytest31018a6",
+      "fixesPackage": "game-copy/coh-1213a/ts3fixes.package",
+      "releaseDefaults": true,
+      "noiseCheck": false,
+      "save": "menu",
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "timeoutMin": 45,
+      "ini": {
+        "Clouded.Born": 1,
+        "Startup.DxDiagCache": 1,
+        "Clouded.Verbose": 0,
+        "Clouded.ReserveIds": 1,
+        "Clouded.KeepScriptState": 1
+      },
+      "run": {
+        "repro": "cloudedownedhold-check"
+      },
+      "clearUserDirs": [
+        "ts3native/lw/clouded/skip"
+      ]
+    }
+  ]
+}
