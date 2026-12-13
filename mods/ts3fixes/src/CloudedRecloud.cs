@@ -1932,6 +1932,7 @@ namespace Ts3Fixes
                     + (leftLines.Count > 0 ? " [" + string.Join(", ", leftLines.GetRange(0, Math.Min(8, leftLines.Count)).ToArray()) + "]" : ""));
                 return "recloud: FAIL drop " + line;
             }
+            LeQueue(id, false);   // docs/2014 cloudedlotevents: CloudedLots.LotPagedOut on the next tick (clean drops only)
             return "recloud: " + line;
         }
 

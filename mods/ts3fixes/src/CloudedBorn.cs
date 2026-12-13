@@ -539,6 +539,7 @@ namespace Ts3Fixes
             CbWbdJReset();   // docs/389 N2
             sCbPlaced.Clear();   // §104 R2b
             MpReset();   // docs/376 §11.12 GC-11
+            LeReset();   // docs/2014 cloudedlotevents: queued events end with their world
             sCbTransient.Clear();   // §165 A/D
             CslDrop();   // docs/370 §10.1: a held save load ends with its world
             CxReset();   // docs/389 S2
@@ -1896,6 +1897,7 @@ namespace Ts3Fixes
                 sCbChecks.RemoveAt(i);
                 PcChecks(pk, pt); pk = null;
                 try { CbFinish(k, lot); } catch (Exception x) { SgFinishThrew(k, x); }
+                if (lot != null) LeQueue(k.Id, true);   // docs/2014 cloudedlotevents: CloudedLots.LotPagedIn on the next tick
                 MpQueue(k.Id, lot);   // docs/376 §11.12 GC-11: mods see the paged-in objects, spread over ticks (off unless kCloudedModPlaced)
                 SmLateRun(k.Id, "finish");   // docs/370 sec. 200: M18 again once the lot's script objects exist (after MpQueue: cloudedmodplaced selftest pins CbFinish then MpQueue)
             }
@@ -2460,6 +2462,7 @@ namespace Ts3Fixes
             RhTick();   // docs/370 sec. 52.5 held jobs rebound once their rabbit holes are in
             RhHhTick();   // docs/370 sec. 74 household commute log + late-wait record (no-op when off)
             UdTick();   // docs/370 §42 walk-offs in flight
+            LeStep();   // docs/2014 cloudedlotevents: queued LotPagedIn / LotPagedOut, outside the checks and the drop
             MpStep();   // docs/376 §11.12 GC-11 mod placed-in-lot replay (off unless kCloudedModPlaced)
             SgStep();   // docs/370 §106 spawn gate, class B creates (off unless kCloudedSpawnGate)
             Cb2Step();   // docs/370 §187 second mark pass once the household is known (off unless kCloudedSecondMark)

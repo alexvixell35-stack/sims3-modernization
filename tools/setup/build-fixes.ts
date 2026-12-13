@@ -402,6 +402,7 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kCloudedBornIdentity value="True" />
     <kCloudedPageInCost value="False" />
     <kCloudedSaveMergeMeasure value="False" />
+    <kCloudedLotEvents value="True" />
     <kCloudedModPlaced value="True" />
     <kCloudedSlicedPageIn value="True" />
     <kCloudedPageInEta value="True" />
