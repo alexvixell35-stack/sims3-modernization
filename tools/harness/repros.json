@@ -233215,5 +233215,76 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "move-apartment-bp",
+    "bug": "player report: the game \"freezes\" after the household moves into an apartment: Household.SetLot fires for the new lot (kLotChosenForActiveHousehold), the move never completes, the sim thread keeps ticking, no script error",
+    "fix": "none yet: repro only. Suspects: GameplayMovingModel.Apply -> Lot.MoveSelectableIntoRoommateLot / MoveIn -> MovingSituation.MoveAllActiveSimsToActiveLot never finishes, or Apply's ProgressDialog (\"Processing\") stays open",
+    "save": "Baseline-BP",
+    "note": "move_active_household (MoveHouseholdHandlers.cs) makes the Move dialog's model calls for a whole-household move without the dialog, so the simulator is not paused during Apply as it is under the dialog. kind apartment: the lowest-id lot of the dialog's apartment list (target_occupied tells whether NPC roommates live there)",
+    "steps": [
+      {
+        "cmd": "move_active_household",
+        "args": {
+          "kind": "apartment"
+        },
+        "waitS": 1,
+        "note": "queue the move; FAILS when Apply threw or the move was refused (error), or Apply has not returned in 120 s",
+        "until": {
+          "cmd": "move_active_household_status",
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "failOn": "error",
+          "everyS": 2,
+          "maxS": 120
+        }
+      },
+      {
+        "cmd": "move_active_household_status",
+        "note": "right after Apply: state, funds, modal, where every Sim is",
+        "mustMatch": "\"state\":\"applied\""
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 90,
+        "note": "let the moving situation walk the household to the new lot"
+      },
+      {
+        "cmd": "move_active_household_status",
+        "note": "FAILS unless the home is the target lot, no modal window is open (a stuck Processing dialog) and no Sim is still in the moving situation",
+        "mustMatch": "\"state\":\"applied\"",
+        "until": {
+          "cmd": "move_active_household_status",
+          "all": [
+            {
+              "path": "home_is_target",
+              "equals": true
+            },
+            {
+              "path": "modal",
+              "equals": false
+            },
+            {
+              "path": "moving",
+              "equals": 0
+            },
+            {
+              "path": "moving_in_progress",
+              "equals": false
+            }
+          ],
+          "everyS": 5,
+          "maxS": 60
+        }
+      }
+    ],
+    "expect": "Apply returns (state applied, no error); 90-150 s later the household's home is the target apartment, no modal window is open, moving 0 and moving_in_progress false. A FAIL at step 1 = Apply threw / never returned; at step 4 = the move never completed (the player's freeze): the last answer's modal_title and each Sim's lot / interaction say where it hangs"
   }
 ]
