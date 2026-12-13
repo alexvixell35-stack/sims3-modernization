@@ -66,8 +66,11 @@ export function readStamps(root: string, branch: string): Stamp[] {
   for (const l of list) try { const on = l.split(' ')[1], n = JSON.parse(git('notes', '--ref=gates', 'show', on)); if (n.sha === on) out.push(n); } catch { /* not a gate record */ }
   return out;
 }
+// A public copy of the repo (no tools/public-strip.json: publish-public.ts always removes it) has none of our stamps or lane branches, and a tester
+// pins a build of their own: without any stamp of that branch the rule does not apply there. A stamp that is there is judged as always.
 export function queueGate(root: string, branch: string, pins: Pin[]): { ok: boolean; line: string } {
   const e = gateEnv(root); e.stamps = readStamps(root, branch);
+  if (!existsSync(join(root, 'tools/public-strip.json')) && !e.stamps.some(s => s?.branch === branch)) return { ok: true, line: `${branch} is a branch of the maintainers, no stamp of it in a public copy: not checked` };
   const r = gateOf(branch, pins, e);
   if (r.why !== undefined) return { ok: false, line: r.why };
   const ch = r.built.flatMap(c => e.changed(c, r.sha));
@@ -90,6 +93,9 @@ export function queueGate(root: string, branch: string, pins: Pin[]): { ok: bool
 // mutant: ["only the newest stamp read", "whys.push(`${at}: ${bad.join('; ')}`);", "return { why: bad.join() };"]
 // mutant: ["queue-level agent not checked", "(k === 'agentPackage' ? queueAgent : undefined)", "undefined"]
 // mutant: ["asi none looked up", "v === 'none' || ", ""]
+// mutant: ["private repo skips the gate", "if (!existsSync(join(root, 'tools/public-strip.json')) && ", "if ("]
+// mutant: ["public copy skips a stamp that is there", " && !e.stamps.some(s => s?.branch === branch)) return", ") return"]
+// mutant: ["tester refused", "return { ok: true, line: `${branch} is a branch", "return { ok: false, line: `${branch} is a branch"]
 // mutant: ["note text trusted over its commit", "if (n.sha === on) out.push(n);", "out.push(n);"]
 function selfCheck() {
   const S = 'a'.repeat(40), S2 = 'b'.repeat(40), B = 'merge/x', h = (c: string) => c.repeat(64);
@@ -113,9 +119,11 @@ function selfCheck() {
   const d = mkdtempSync(join(tmpdir(), 'gate-stamp-')), g = (...a: string[]) => execFileSync('git', ['-C', d, '-c', 'user.name=t', '-c', 'user.email=t@t', '-c', 'commit.gpgsign=false', ...a], { encoding: 'utf8', windowsHide: true, timeout: 30_000, stdio: ['ignore', 'pipe', 'ignore'] }).trim();
   try {
     const put = (f: string, t: string) => { mkdirSync(dirname(join(d, f)), { recursive: true }); writeFileSync(join(d, f), t); }, commit = (m: string) => { g('add', 'mods', 'docs'); g('commit', '-qm', m); return g('rev-parse', 'HEAD'); };
-    g('init', '-q', '-b', 'b'); put('mods/a.cs', '1'); put('docs/x', '1'); put('game-copy/asi', 'one'); const pins = () => pinsOf([{ asi: 'game-copy/asi' }], v => join(d, v));
+    g('init', '-q', '-b', 'b'); put('mods/a.cs', '1'); put('docs/x', '1'); put('tools/public-strip.json', '{}'); put('game-copy/asi', 'one'); const pins = () => pinsOf([{ asi: 'game-copy/asi' }], v => join(d, v));
     const c = commit('source'); put('docs/data/builds.json', JSON.stringify({ builds: [{ name: 'asi', kind: 'asi', sha256: pins()[0].sha256, commit: c }] })); const gated = commit('registered');
-    assert.match(queueGate(d, 'b', pins()).line, /^no gate stamp/);
+    assert.deepEqual([queueGate(d, 'b', pins()).ok, queueGate(d, 'b', pins()).line], [false, 'no gate stamp of this branch'], 'the private repo refuses without a stamp');
+    rmSync(join(d, 'tools/public-strip.json')); assert.ok(queueGate(d, 'b', pins()).ok && /public copy: not checked/.test(queueGate(d, 'b', pins()).line), 'a tester starts');
+    put('probe-out/gate/b.json', JSON.stringify({ branch: 'b', sha: 'f'.repeat(40), pass: false })); assert.ok(!queueGate(d, 'b', pins()).ok, 'public copy with a stamp: judged'); put('tools/public-strip.json', '{}');
     put('probe-out/gate/b.json', JSON.stringify({ branch: 'b', sha: gated, at: '1' })); assert.ok(queueGate(d, 'b', pins()).ok, 'tip = gated sha');
     put('mods/a.cs', '2'); const tip = commit('later work'); const moved = queueGate(d, 'b', pins());
     assert.ok(moved.ok && moved.line.includes(gated.slice(0, 10)) && !/changed between/.test(moved.line), 'tip moved on: still the gated sha');

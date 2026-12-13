@@ -21,7 +21,7 @@ import { COMBASE_KEPT, rewindExeState, rewindReady, rewindSession, SETTLE_S, ste
 import { pidOf } from './rewind-smoke.ts';
 import { readSwitches } from './session-reuse.ts';
 import { mustMatchFail, mustMatchOnPoll, mustMatchRetry } from './fixes-require.ts';
-import { classifyRefusal, MENU_LOCKED, MODAL_MAX_S, menuDrop, modalStuck, progressBad, progressSignal, progressStuck, sameStuck, softGate, loadNotSent, softVerdict, untilAll, untilMenuSettled, untilUnlocked } from './repro-loop.ts';
+import { classifyRefusal, MENU_LOCKED, MODAL_MAX_S, menuDrop, modalStuck, noMenuDialog, progressBad, progressSignal, progressStuck, sameStuck, softGate, loadNotSent, softVerdict, untilAll, untilMenuSettled, untilUnlocked } from './repro-loop.ts';
 import { deleteScratch, stageSave } from './scratch-files.ts';
 import { npcLedger } from './npc-ledger.ts';
 import { liveTour } from './live-tour.ts';
@@ -276,6 +276,8 @@ for (const s of (r.steps ?? []).slice(stepFrom, stepTo)) {
 // mutant: ["a silent game counts as answering", "progressStuck(seenPr, { ok: last?.ok,", "progressStuck(seenPr, { ok: true,"]
 // mutant: ["a soft stuck wait reads as met", "${still}`)) { met = false;", "${still}`)) { met = true;"]
 // mutant: ["hollow text dropped from a stuck wait", "if (still && await bad(s, stepNo, `${stamp()} FAIL: ${u.hollow ?", "if (still && await bad(s, stepNo, `${stamp()} FAIL: ${false ?"]
+// mutant: ["no menu dialog fails the step", "&& await noMenuDialog(u, last, ag)) {", "&& false) {"]
+// mutant: ["menu rule only at maxS", "if ((still || same || Date.now()", "if ((Date.now()"]
 // mutant: ["sameMaxS runs on through silence", "if (!last?.ok) seenSame.since = undefined;", ""]
 // mutant: ["native_log signal reads another file", "{ ag, log: join(BIN, 'ts3native.log')", "{ ag, log: join(BIN, 'other.log')"]
 // mutant: ["saves_mark signal reads another folder", "'The Sims 3'), 'Saves') }) : null", "'The Sims 3'), 'Other') }) : null"]
@@ -316,10 +318,11 @@ for (const s of (r.steps ?? []).slice(stepFrom, stepTo)) {
       if (stuck && await bad(s, stepNo, `${stamp()} FAIL: ${s.cmd} until: ${stuck}`)) { met = false; break; }
       // "progress": neither the polled values nor the signal moved for progress.maxS (repro-loop.ts progressStuck)
       const still = pr ? progressStuck(seenPr, { ok: last?.ok, value: u.all.map((x: any) => get(last?.result, x.path)) }, await signal!(), Date.now(), pr) : '';
-      if (still && await bad(s, stepNo, `${stamp()} FAIL: ${u.hollow ? `hollow repro: ${u.hollow}; ` : ''}${s.cmd} until ${JSON.stringify(u.all)}: ${still}`)) { met = false; break; }
       if (!last?.ok) seenSame.since = undefined; // a silent game (load, blocked sim thread) is stallGuard's, as for progress
       // "sameMaxS": the polled value (all[0].path) unchanged that long fails the wait (docs/370 §210), not after maxS
       const same = u.sameMaxS && last?.ok ? sameStuck(seenSame, get(last.result, u.all[0]?.path ?? ''), Date.now(), u.sameMaxS) : '';
+      if ((still || same || Date.now() - t0 > (u.maxS ?? 300) * 1000) && await noMenuDialog(u, last, ag)) { console.log(`${stamp()}   no menu dialog in this game ("Mod Scripts Found" not shown): step passed`); break; }
+      if (still && await bad(s, stepNo, `${stamp()} FAIL: ${u.hollow ? `hollow repro: ${u.hollow}; ` : ''}${s.cmd} until ${JSON.stringify(u.all)}: ${still}`)) { met = false; break; }
       if (same && await bad(s, stepNo, `${stamp()} FAIL: ${s.cmd} until ${JSON.stringify(u.all)}: ${same}`)) { met = false; break; }
       // "retryOn": {"path","matches","maxS"}: a failOn answer whose text at path matches is a transient refusal (P1 page-out of a lot a Sim is routing near): re-send the step every everyS until maxS, then FAIL as before; without failOn the text match alone retries (recloud: a final refusal "in use" re-begins the re-cloud)
       const ro = u.retryOn, rt = ro && (!u.failOn || get(last?.result, u.failOn)) ? String(get(last.result, ro.path) ?? '') : '';

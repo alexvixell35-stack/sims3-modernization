@@ -46,6 +46,23 @@ tight starts). Ledger docs/51 §813. Files: `RecloudTriggerCore.cs` (pure), `Clo
 resident, unknown scope and the live scan's own rule keep it in; nobody is de-simmed. A lot stays in 300 s after any page-in and goes
 out at most 3 times per rolling real hour (ledger §843). Open game check: docs/handoff/integration-1212d.md, Homes.
 
+## 8. Routes near the lot, and the summary line (2026-12-13, branch bugfix/recloud-route-refusal-1213, NOT RUN)
+Run sv-rcauto-visits, 1212d, about 1229 s from the first start [counted in its log]: 127 starts, 29 outs, 97 retries "a Sim routes to the
+lot", 1 stale walk. All 97 were `route=near`: a non-household Sim was routing within 250 m of the lot. None was `route=reach`.
+38 named a wild animal, 59 one of 23 other NPCs. 13 waits ended in an out (median 107 s, longest 699 s, times interpolated between log anchors).
+The near rule is asked only after the job's own walk, so each refusal also froze the lot for about 1.5 s.
+- Needed for safety: a Sim on the lot, using it, with a queued target or route end on it (`RtNpcHold`), or whose planned route crosses it.
+- `kCloudedRecloudRouteCross` (default off): `RtNpcHold` also refuses a planned route that meets the lot's box grown by 5 m (pre-check,
+  facts, commit, every Sim), and `RcRouteClear` lets a non-household near router pass when its route does not. No route, a blind or
+  unreadable route, a rider, a seated Sim in a standing vehicle, or a route longer than its straight segments holds the lot.
+  Household, selected and unknown-scope Sims block as before (`PendingRoutes`). Nobody is cancelled, faded or moved.
+- Always: `recloud-auto: sum min=N out=N refused=N asks/lots: reason=asks/lots; ...`, at most one line per 10 minutes.
+- Pre-mortem: segments that are not straight (length check, ledger §850); a Sim that replans across the lot after the commit meets an
+  out lot as on any other day (`CaArrive`).
+- Rabbit holes (design, not built): `RtNpcHold` counts every Sim with `LotCurrent == lot`, also NPC workers kept inside, so with
+  RabbitHoleCloud=1 the trigger cannot take such a lot while one is inside. Fix: skip `RkStays` Sims at the facts and the commit and
+  `RkHiddenOn` Sims in the pre-check; first prove that a worker who leaves between facts and commit (`RkExit`) stops the job.
+
 ## 2. Static review
 Diff read against §1: every rule maps to one core line, each with a mutant (25 killed, 0 survived). Household-scope Sims are
 only anchors; no household Sim is touched by the trigger itself.

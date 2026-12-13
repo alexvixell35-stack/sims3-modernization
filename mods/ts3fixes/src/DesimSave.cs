@@ -54,12 +54,13 @@ namespace Ts3Fixes
             if (r.Old != null && d.CreatedSim == r.Old) return;   // EA's Instantiate gave back the Sim still fading: the fade alarm will take it, so the claim stays
             sDs.Remove(d.SimDescriptionId);
             DrBuilt(d);
+            sHeldBack[d.SimDescriptionId] = d;   // relinked by HeldBackTick: OnCreation's hook comes here before the Sim is complete
             ClwElder(d);
         }
         // destroyed, but EA's Dispose (it clears CreatedSim) only runs in the next script tick's drain (docs/51 V-631-10): not a Sim for a save
         static bool DsDoomed(SimDescription d) { Sim s = d.CreatedSim; return s != null && !Sims3.SimIFace.Objects.IsValid(s.ObjectId); }
         static bool DsHasSim(SimDescription d) { return d.CreatedSim != null && !DsDoomed(d); }
-        static void DsReset() { sDs.Clear(); sDsResume.Clear(); DvReset(); }
+        static void DsReset() { sDs.Clear(); sDsResume.Clear(); DvReset(); HeldReset(); }
 
         static Lot DsHome(SimDescription d) { return d.LotHome ?? (d.Household == null ? null : d.Household.LotHome); }
 
@@ -129,6 +130,7 @@ namespace Ts3Fixes
             for (int k = 0; k < 3 && new List<DsRec>(sDs.Values).Exists(r => !IsPlayerDesc(r.D) && DsDoomed(r.D)); k++)
                 try { Simulator.Sleep(0); } catch (Exception) { break; }
             UhTick();   // a far take whose Sim just went becomes a far record (its car with it)
+            HeldSaveScan();   // before DvBeforeSave: a giver or father needs its body in the file
             Dictionary<ulong, SimDescription> desc = new Dictionary<ulong, SimDescription>();
             foreach (KeyValuePair<ulong, SimDescription> e in sFt4Desc) desc[e.Key] = e.Value;
             List<ulong> far = new List<ulong>(desc.Keys), gone = new List<ulong>(sDs.Keys);
@@ -149,6 +151,7 @@ namespace Ts3Fixes
                 r.Old = d.CreatedSim; sDsResume[id] = r;
                 return true;
             });
+            if (n.Left == 0 || travel) HeldSaveEnd();   // a refused save writes nothing: nothing to clean
             if (far.Count + gone.Count > 0) Ft4Counters();
             string l = "desimsave: held " + n.Held + " made " + n.Made + " refused " + n.Refused + " simless-by-us " + n.Left + " kind=" + kind + " placeholders-left=" + placeholders
                 + " not-ours scope=" + n.Skip[UD.kRsScope] + " away=" + n.Skip[UD.kRsAway] + " dead=" + n.Skip[UD.kRsDead] + " odd=" + n.Skip[UD.kRsOdd] + " ms=" + ((CbNowUs() - t0) / 1000.0).ToString("F1");

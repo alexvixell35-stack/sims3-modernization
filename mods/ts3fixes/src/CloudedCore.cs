@@ -378,6 +378,9 @@ namespace Ts3Fixes
             return "cloudedborn: born-deferred-unknown-hh n=" + deferred + " held n=" + held + " household " + (hhKnown ? "known" : "unknown");
         }
 
+        // householdtargets: a lot a household wish, opportunity or job reaches is not deferred at the next load; not known = kept in
+        public static bool HouseholdTargetKeep(bool on, bool known, bool reached) { return on && (!known || reached); }
+
         // §167 held facts (shell CldHeld): a household / selected / unknown-scope Sim on the lot, a Suitcase (SU arrival luggage), a
         // vehicle owned by the active household's lot (any household lot while it is unknown)
         public static int Held(bool householdSim, bool suitcase, bool householdCar) { return householdSim || suitcase || householdCar ? kYes : kNo; }

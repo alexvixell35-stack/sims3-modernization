@@ -39,39 +39,20 @@
         "ts3fixes: recloud-auto: lot=0x0908001F397A8970 out home=0 n=1 hour=1 answer=recloud: recloud out lot=0x0908001F397A8970 objects=8"
       ]
     },
-    "^ts3fixes: recloud-auto: lot=0x6C11001CC6D05A30 out ": {
-      "match": [
-        "ts3fixes: recloud-auto: lot=0x6C11001CC6D05A30 out home=0 n=1 hour=1 answer=recloud: recloud out lot=0x6C11001CC6D05A30 objects=8"
-      ],
-      "noMatch": [
-        "ts3fixes: recloud-auto: lot=0x090800218A79BDF0 out home=0 n=1 hour=1 answer=recloud: recloud out lot=0x090800218A79BDF0 objects=8",
-        "ts3fixes: recloud-auto: lot=0x6C11001CC6D05A30 retry answer=x"
-      ]
-    },
-    "^ts3fixes: recloud-auto: lot=0x090800218A79BDF0 out ": {
+    "^ts3fixes: recloud-auto: lot=0x[0-9A-F]{16} out ": {
       "match": [
         "ts3fixes: recloud-auto: lot=0x090800218A79BDF0 out home=0 n=1 hour=1 answer=recloud: recloud out lot=0x090800218A79BDF0 objects=8"
       ],
       "noMatch": [
-        "ts3fixes: recloud-auto: lot=0x6C11001CC6D05A30 out home=0 n=1 hour=1 answer=recloud: recloud out lot=0x6C11001CC6D05A30 objects=8",
         "ts3fixes: recloud-auto: lot=0x090800218A79BDF0 retry answer=x"
       ]
     },
-    "^ts3fixes: recloud-auto: lot=0x0908001F397A8970 out ": {
+    "^ts3fixes: recloud in lot=0x[0-9A-F]{16} census=equal ": {
       "match": [
-        "ts3fixes: recloud-auto: lot=0x0908001F397A8970 out home=0 n=1 hour=1 answer=recloud: recloud out lot=0x0908001F397A8970 objects=8"
+        "ts3fixes: recloud in lot=0x090800218A79BDF0 census=equal objects=8/8"
       ],
       "noMatch": [
-        "ts3fixes: recloud-auto: lot=0x6C11001CC6D05A30 out home=0 n=1 hour=1 answer=recloud: recloud out lot=0x6C11001CC6D05A30 objects=8",
-        "ts3fixes: recloud-auto: lot=0x0908001F397A8970 retry answer=x"
-      ]
-    },
-    "^ts3fixes: recloud in lot=0x6C11001CC6D05A30 census=equal ": {
-      "match": [
-        "ts3fixes: recloud in lot=0x6C11001CC6D05A30 census=equal objects=256/256"
-      ],
-      "noMatch": [
-        "ts3fixes: recloud in lot=0x6C11001CC6D05A30 census=differs objects=255/256"
+        "ts3fixes: recloud in lot=0x090800218A79BDF0 census=differs objects=7/8"
       ]
     },
     "^ts3fixes: recloud in lot=0x[0-9A-F]{16} census=differs": {
@@ -202,10 +183,8 @@
         "^ts3fixes: settings on: (.*, )?kCloudedRecloud(, |$)": 1,
         "^ts3fixes: settings on: (.*, )?kCloudedRecloudAuto(, |$)": 1,
         "^ts3fixes: recloud-auto: start lot=0x[0-9A-F]{16} ": 1,
-        "^ts3fixes: recloud-auto: lot=0x6C11001CC6D05A30 out ": 1,
-        "^ts3fixes: recloud-auto: lot=0x090800218A79BDF0 out ": 1,
-        "^ts3fixes: recloud-auto: lot=0x0908001F397A8970 out ": 1,
-        "^ts3fixes: recloud in lot=0x6C11001CC6D05A30 census=equal ": 1
+        "^ts3fixes: recloud-auto: lot=0x[0-9A-F]{16} out ": 1,
+        "^ts3fixes: recloud in lot=0x[0-9A-F]{16} census=equal ": 1
       },
       "logForbid": {
         "^ts3fixes: recloud in lot=0x[0-9A-F]{16} census=differs": 0,

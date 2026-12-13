@@ -533,15 +533,38 @@ namespace Ts3Fixes
             return !(auto && a.IsSelectable && c.CurLevel.HasCarpool && c.CarpoolEnabled && c.HoursUntilWork >= Career.kHoursBeforeStartCarpoolArrives);
         }
 
+        // the wait for this career's lot is queued or running on its Sim
+        static bool RhHhWaitQueued(Career c)
+        {
+            Sim s = c.OwnerDescription.CreatedSim;
+            if (s == null || s.InteractionQueue == null) return false;
+            foreach (InteractionInstance i in s.InteractionQueue.InteractionList)
+            {
+                RhHhWaitWork w = i as RhHhWaitWork;
+                if (w != null && w.Job == c) return true;
+            }
+            return false;
+        }
+
+        // one fixed line, forbidden in every queue (queue.ts NEVER_LOG): the household lost something because its lot or object is out
+        static void HwMiss(string what, SimDescription d, string why)
+        {
+            string l = "household-miss: " + what + " lost to a lot that is out sim=" + d.FullName + " " + why;
+            ShortcutLog(l); DiagLine(l);
+        }
+
         // Interaction Run (a sim-script task): page in (again, no-op once in) and sleep a frame at a time until the job is bound
         static bool RhHhWaitBound(Career c, Sim s)
         {
             RhHhDemand(c, "wait");
             long t0 = CbNowUs();
+            bool mine = s.SimDescription == c.OwnerDescription, hh = mine && IsPlayerDesc(s.SimDescription), missed = false;
+            bool inTime = hh && !c.ShouldBeAtWork() && CloudedRhHouseholdCore.WaitInTime(c.HoursUntilWork, c.AverageTimeToReachWork);
             while (RhHhParkedOcc(c))
             {
+                if (CloudedRhHouseholdCore.MissedStart(hh, mine, inTime, true, c.ShouldBeAtWork(), missed)) { missed = true; HwMiss(c is School ? "school" : "work", s.SimDescription, "start"); }
                 if (s.HasExitReason(ExitReason.Canceled) || s.HasExitReason(ExitReason.CanceledByScript)) return false;
-                if (CbNowUs() - t0 > kRhCeilingUs) { ShortcutLog("cloudedborn: rhhh wait ceiling sim=" + s.FullName); return false; }
+                if (CbNowUs() - t0 > kRhCeilingUs) { ShortcutLog("cloudedborn: rhhh wait ceiling sim=" + s.FullName); if (hh && !missed) HwMiss(c is School ? "school" : "work", s.SimDescription, "ceiling"); return false; }
                 Simulator.Sleep(1);
             }
             if (c.CareerLoc == null) { ShortcutLog("cloudedborn: rhhh wait unbound sim=" + s.FullName); return false; }   // EA's fixup dropped it

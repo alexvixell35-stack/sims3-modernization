@@ -84,7 +84,7 @@ namespace Ts3Fixes
                 // apartment and houseboat residents: SendSimHome's entry point is not their door
                 bool homeGone = home == null || LotManager.GetLot(home.LotId) != home || d.VirtualLotHome != null || home.IsHouseboatLot();
                 bool special = !d.IsHuman || d.ToddlerOrBelow || d.IsPregnant || d.IsEP11Bot || d.IsServicePerson || d.AssignedRole != null
-                    || d.DeathStyle != SimDescription.DeathType.None || d.IsTravelingForPassport || d.IsAwayForPassport || sFt4Ph.ContainsKey(id) && sFt4Ph[id] != null;
+                    || d.DeathStyle != SimDescription.DeathType.None || d.IsTravelingForPassport || d.IsAwayForPassport || sHeldNeeded.ContainsKey(id) || sFt4Ph.ContainsKey(id) && sFt4Ph[id] != null;
                 FC.Rec r;
                 sFc.TryGetValue(id, out r);
                 int w = DV.Sort(sDvFading.Contains(id), DV.ItemsBlock(sUdStash.ContainsKey(id), DvItemsOn(), DvFamily(d) != null), special, homeGone, sFt4Car.ContainsKey(id), r != null && (r.Handed || r.Pending != 0));

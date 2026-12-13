@@ -215,6 +215,10 @@ export async function cloudedSweep(a: SweepArgs, d: Deps): Promise<{ ok: boolean
     return why;
   };
   await snap();
+  // the preload ring keeps lots near the household in and refuses their re-cloud while they stay near: off for the sweep (own repros test it)
+  const ring = (op: string) => d.ag('reflect_call', { path: 'Ts3Fixes.Fixes.CloudedPreloadCheck', args: [op] });
+  await ring('off');
+  const fromSweep = d.logEnd();
   const scriptErrs = () => d.scriptErrors?.() ?? 0;
   let i = 0;
   const work = [...todo], retried = new Set<string>();   // a transient refusal re-queues its lot once at the end
@@ -248,6 +252,7 @@ export async function cloudedSweep(a: SweepArgs, d: Deps): Promise<{ ok: boolean
       if (lot.hh && (activeHh === null || lot.hh === activeHh)) return mk('SKIP', `household lot (${lot.hh}${activeHh === null ? ', active household unknown' : ''}): held, never re-clouded`);
       const simsOf = async (): Promise<SimRow[] | null> => { if (!a.simCheck || !lot.name) return null; const r = await d.ag('sims_activity'); return r.ok && Array.isArray(r.result) ? r.result : null; };
       const simsBefore = await simsOf();
+      let early = false;
       if (!isRetry) await lane('clouded');
       // 1 page in (born census against the world file); a listed lot already paged in at start skips it; a retry is still paged in (only the re-cloud is asked again)
       if (!isRetry && !pagedIn.has(lot.id)) {
@@ -256,17 +261,22 @@ export async function cloudedSweep(a: SweepArgs, d: Deps): Promise<{ ok: boolean
         const hh = d.logSince(from).includes(`household-born lot=0x${hex}`);
         const still = await settled('reflect_call', { path: 'Ts3Fixes.Fixes.CbIndex', args: [lot.id] });
         if (hh) return mk('SKIP', 'household-born: held, never re-clouded');
-        if (still.ok && Number(still.result) < 0) return mk('SKIP', 'paged in before its turn (fill, move-in or a reader)');
-        return mk('FAIL', `page-in refused: ${one(text(pi))}`);
+        // play paged it in first (a visit, an object, a household Sim near): its own line since the sweep's start is judged, and the
+        // re-cloud and the way back in run as for any lot (tester run 2026-12-13: IP skipped 15 of 18 lots here, AP 3 of 4)
+        if (!(still.ok && Number(still.result) < 0)) return mk('FAIL', `page-in refused: ${one(text(pi))}`);
+        early = true;
       }
       // a lot re-clouded before the sweep (the repro's own recloud step) answers with the "recloud in" line, never "pagein" (CbFinish -> RcFinish)
-      const l1 = isRetry ? 'retry' : await waitLine(from, log => pageInFinalLine(log, hex) ?? recloudInLine(log, hex), pageInMs);
+      const l1 = isRetry ? 'retry' : await waitLine(early ? fromSweep : from, log => pageInFinalLine(log, hex) ?? recloudInLine(log, hex), pageInMs);
       if (!l1) return mk('FAIL', `page-in stalled: no pagein line in ${pageInMs / 1000} s${capNote(d.logSince(0))}`);
       if (!pageInOk(l1) && !(recloudInLine(l1, hex) && recloudInOk(l1))) return mk('FAIL', `page-in ${one(l1.slice(Math.max(0, l1.search(/pagein|recloud in/))), 300)}`);
       }
       if (!isRetry) await lane('in');
       // 2 re-cloud (fromB: any "recloud in" line of this lot after here is its way back in, the sweep's ask or play's)
-      const fromB = d.logEnd(), b = await call(`recloud:${hex}`);
+      const fromB = d.logEnd(), askEnd = d.now() + recloudMs;
+      let b = await call(`recloud:${hex}`);
+      // one job at a time: the game's own (a houseboat unit, the second mark's feed) ends first
+      while (b.ok && /^recloud: REFUSED busy with /.test(text(b)) && d.now() < askEnd) { await d.sleep(poll); b = await call(`recloud:${hex}`); }
       if (!b.ok || !/recloud: begun/.test(text(b))) return mk('FAIL', `re-cloud not begun: ${one(text(b))}`);
       let ans = '';
       const tEnd = d.now() + recloudMs;
@@ -299,7 +309,7 @@ export async function cloudedSweep(a: SweepArgs, d: Deps): Promise<{ ok: boolean
         const simsAfter = await simsOf();
         if (simsAfter) { const sc = stuckSims(simsBefore, simsAfter, lot.name!); if (sc.na) na++; else if (sc.stuck.length) fails.push(`stuck Sims on the lot, same place and interaction across the cycle: ${sc.stuck.slice(0, 4).join(', ')}`); }
       }
-      return mk('PASS', one(l2.slice(l2.indexOf('census=')), 160));
+      return mk('PASS', one(l2.slice(l2.indexOf('census=')), 160) + (early ? ' (first page-in by play)' : ''));
     };
     const r0 = await runLot();
     if (r0 === 'retry') { retried.add(lot.id); work.push(lot); d.out(`sweep 0x${hex}: re-cloud refused, retry later: ${one(refNote, 100)}`); continue; }
@@ -326,6 +336,7 @@ export async function cloudedSweep(a: SweepArgs, d: Deps): Promise<{ ok: boolean
     }
     emit(r);
   }
+  await ring('on');
   if (rw) await (rw as Rw).quit();
   const notReached = todo.length - rows.filter(r => !r.flags.includes('crash')).length;
   const s = summary(world, rows, Math.max(0, notReached), { budgetHit: !stopped && notReached > 0, rewound, rwFails, tainted, rewind: rwNote || 'off', stopped });
@@ -392,7 +403,7 @@ async function selfTest() {
   assert.match('recloud: in asked 1 started 0 pending 1 deferred 1', /started 1| deferred [1-9]/);
   assert.doesNotMatch('recloud: in asked 1 started 0 pending 1 deferred 0', /started 1| deferred [1-9]/);
   // fake world: lot 1 passes, 2 fails census at re-cloud page-in, 3 household, 4 RecloudDecide refuses, 5 stalls page-in,
-  // 6 paged in before its turn, 7 not clouded (not swept); lane step gated off (N/A) and one gated on
+  // 6 paged in by play before its turn (judged like any lot), 7 not clouded (not swept); lane step gated off (N/A) and one gated on
   const lotsW = [1, 2, 3, 4, 5, 6, 7].map(n => ({ id: String(n), household: n === 3 ? 'Goth' : undefined }));
   let log = '', clock = 0;
   const clouded = new Set(['1', '2', '3', '4', '5', '6']), out: string[] = [], hx = (n: number) => hexOf(String(n));
@@ -407,7 +418,7 @@ async function selfTest() {
     const op: string = args.args[0];
     if (op.startsWith('recloud-in:')) {
       const id = String(Number(BigInt('0x' + op.slice(11))));
-      if (id === '6') { clouded.delete('6'); return { ok: true, result: 'recloud: in asked 1 started 0 pending 0' }; }
+      if (id === '6' && clouded.delete('6')) { log += `cloudedborn: pagein lot=0x${hx(6)} why=clouded-create rc=0 ms=5.0 passes=1 objects=9 vanilla=9 random=0 worth=1 vanilla-worth=1 census=equal\n`; return { ok: true, result: 'recloud: in asked 1 started 0 pending 0' }; }
       if (id === '5') return { ok: true, result: 'recloud: in asked 1 started 1 pending 0' };   // never logs: stall
       const h = hx(Number(id));
       if (clouded.has(id)) { clouded.delete(id); log += `cloudedborn: pagein lot=0x${h} why=recloud-in rc=0 ms=5.0 passes=1 objects=9 vanilla=9 random=0 worth=1 vanilla-worth=1 census=equal\n`; }
@@ -426,12 +437,12 @@ async function selfTest() {
     { name: 'catchup', at: 'back', gate: { cmd: 'lane_on', mustMatch: '^on$' }, cmd: 'lane_check', args: { lot: '{lot}' }, mustMatch: 'alarms ok' }];
   const r = await cloudedSweep({ world: 'Fake', pageInS: 10, laneSteps: lane }, deps);
   const k = Object.fromEntries(r.rows.map(x => [x.id, x.kind]));
-  assert.deepEqual(k, { 1: 'PASS', 2: 'FAIL', 3: 'SKIP', 4: 'SKIP', 5: 'FAIL', 6: 'SKIP' }, JSON.stringify(r.rows));
+  assert.deepEqual(k, { 1: 'PASS', 2: 'FAIL', 3: 'SKIP', 4: 'SKIP', 5: 'FAIL', 6: 'PASS' }, JSON.stringify(r.rows));
   assert.match(r.rows.find(x => x.id === '5')!.detail, /page-in stalled/);
-  assert.match(r.rows.find(x => x.id === '6')!.detail, /before its turn/);
+  assert.match(r.rows.find(x => x.id === '6')!.detail, /first page-in by play/);
   assert.match(r.rows.find(x => x.id === '4')!.detail, /rabbit hole/);
   assert.equal(r.rows.find(x => x.id === '1')!.na, 1);              // gate off = N/A, never FAIL
-  assert.match(r.result, /lots 6 PASS 1 FAIL 2 SKIP 3 N\/A \d+ not-reached 0 budget ok/);
+  assert.match(r.result, /lots 6 PASS 2 FAIL 2 SKIP 2 N\/A \d+ not-reached 0 budget ok/);
   assert.ok(out.indexOf(`sweep lot 1/6 0x${hx(1)} start`) < out.findIndex(l => l.startsWith(`sweep 0x${hx(1)}: PASS`)));   // start line before the result
   // a lot re-clouded before the sweep: its first page-in logs "recloud in" (real line, EA smoke 2026-12-08); census=differs there still FAILs
   const rcIn = `recloud in lot=0x${hx(1)} census=equal objects=58/58 same=0 kept=0/0 tokens=28498 byref=0 ms=218.6 passes=3 pose=equal state=equal fields=545`;
@@ -444,6 +455,22 @@ async function selfTest() {
       return { ok: true, result: 'recloud: in asked 1 started 1 pending 1' };
     };
     const rr = await cloudedSweep({ world: 'Fake', pageInS: 10 }, { ...deps, ag: agRc, out: () => {} });
+    assert.deepEqual(rr.rows.map(x => x.kind), [want], JSON.stringify(rr.rows));
+    clouded.clear(); for (const x of keep) clouded.add(x);
+  }
+  // play's own first page-in is judged: census=differs there FAILs; a job of the game's own (real answer, tester run IP 12-13) is waited for
+  for (const [census, busyFor, want] of [['differs', 0, 'FAIL'], ['equal', 2, 'PASS'], ['equal', 999, 'FAIL']] as const) {
+    const keep = [...clouded];
+    clouded.clear(); clouded.add('6');
+    let asks = 0;
+    const agP = async (cmd: string, args?: any): Promise<AgRes> => {
+      const o = args?.args?.[0];
+      if (o === `recloud:${hx(6)}` && asks++ < busyFor) return { ok: true, result: 'recloud: REFUSED busy with recloud-unit:0x08F300536B484D00' };
+      const at = log.length, res = await ag(cmd, args);
+      if (o === `recloud-in:${hx(6)}` && log.slice(at).includes('why=clouded-create')) log = log.slice(0, at) + log.slice(at).replace('census=equal', `census=${census}`);
+      return res;
+    };
+    const rr = await cloudedSweep({ world: 'Fake', pageInS: 10, recloudS: 20 }, { ...deps, ag: agP, out: () => {} });
     assert.deepEqual(rr.rows.map(x => x.kind), [want], JSON.stringify(rr.rows));
     clouded.clear(); for (const x of keep) clouded.add(x);
   }
@@ -525,7 +552,7 @@ async function selfTest() {
   // A: rewind on: lots 1 (script error), 2, 5 are dirty and rewound; 3 / 4 / 6 untouched; 6 still clouded (the rewinds put it back)
   reset(); let ops: string[] = [];
   const ra = await cloudedSweep({ world: 'Fake', pageInS: 10 }, { ...base2, rewind: () => mkRw(() => 0, ops) });
-  assert.deepEqual(Object.fromEntries(ra.rows.map(x => [x.id, x.kind])), { 1: 'FAIL', 2: 'FAIL', 3: 'SKIP', 4: 'SKIP', 5: 'FAIL', 6: 'SKIP' });
+  assert.deepEqual(Object.fromEntries(ra.rows.map(x => [x.id, x.kind])), { 1: 'FAIL', 2: 'FAIL', 3: 'SKIP', 4: 'SKIP', 5: 'FAIL', 6: 'PASS' });
   assert.match(ra.rows[0].detail, /script errors \+1/);
   assert.equal(flagsOf(ra, '1'), 'rewound'); assert.equal(flagsOf(ra, '2'), 'rewound'); assert.equal(flagsOf(ra, '3'), '');
   assert.deepEqual(ops, ['snapshot', 'rewind', 'rewind', 'rewind', 'quit']);
@@ -564,13 +591,13 @@ async function selfTest() {
   assert.equal(sweepState(ptext).open, hx(5)); assert.ok(resumeDue(sweepState(ptext)));
   reset();
   const rd2 = await cloudedSweep({ world: 'Fake', pageInS: 10, resume: true }, base2);
-  assert.deepEqual(rd2.rows.map(x => [x.id, x.kind, x.flags.join(',')]), [['5', 'FAIL', 'crash'], ['6', 'SKIP', 'resumed after crash']]);
-  assert.match(rd2.result, /lots 2 PASS 0 FAIL 1 SKIP 1 N\/A \d+ not-reached 0 budget ok rewound 0 rewind-fails 0 tainted-possible 0 rewind off \(no rewind support in this run\)$/);
+  assert.deepEqual(rd2.rows.map(x => [x.id, x.kind, x.flags.join(',')]), [['5', 'FAIL', 'crash'], ['6', 'PASS', 'resumed after crash']]);
+  assert.match(rd2.result, /lots 2 PASS 1 FAIL 1 SKIP 0 N\/A \d+ not-reached 0 budget ok rewound 0 rewind-fails 0 tainted-possible 0 rewind off \(no rewind support in this run\)$/);
   // E: no rewind session (Bin state not player-rewind): the reason is in the summary, nothing rewound
   reset();
   const re = await cloudedSweep({ world: 'Fake', pageInS: 10 }, { ...base2, rewind: () => 'Bin state is not apex-rewind' });
   assert.match(re.result, /rewound 0 .* rewind off \(Bin state is not apex-rewind\)$/);
-  assert.deepEqual(re.rows.map(x => x.kind), ['FAIL', 'FAIL', 'SKIP', 'SKIP', 'FAIL', 'SKIP']);
+  assert.deepEqual(re.rows.map(x => x.kind), ['FAIL', 'FAIL', 'SKIP', 'SKIP', 'FAIL', 'PASS']);
   // progress parser: a half-written last line (crash mid-write) is skipped
   const st = sweepState('{"t":"begin"}\n{"t":"start","hex":"A"}\n{"t":"done","hex":"A","kind":"PASS"}\n{"t":"rwfail"}\n{"t":"start","hex":"B"}\n{"t":"do');
   assert.deepEqual([st.begun, [...st.done], st.open, st.rwFails, st.ended], [true, ['A'], 'B', 1, false]);

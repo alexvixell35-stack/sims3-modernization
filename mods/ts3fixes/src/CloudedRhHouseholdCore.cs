@@ -81,6 +81,30 @@ namespace Ts3Fixes
             return parked && inWindow && nowHour >= leaveHour && !waiting;
         }
 
+        // Career.RegularWorkDayGoToWorkHandle (EA's go-to-work alarm of a job or a school), switches gotoworkstale and householdtargets.
+        // kPushStale: the career is no longer its owner's job or school, or has no building or level. kPushWaiting: the wait for the lot is
+        // queued already (EA's own check sees only its work interaction). A parked career is pushed: EA's push then gets the stand-in.
+        public const int kPush = 0, kPushStale = 1, kPushWaiting = 2;
+        public static int WorkPush(bool staleOn, bool targetsOn, bool ownersCareer, bool bound, bool hasLevel, bool parked, bool waiting)
+        {
+            if (targetsOn && parked && waiting) return kPushWaiting;
+            if (!staleOn) return kPush;
+            return ownersCareer && hasLevel && (bound || targetsOn && parked) ? kPush : kPushStale;
+        }
+
+        // did this wait begin in time (hours until the shift start at its first frame)? Later = vanilla is late too
+        public static bool WaitInTime(double hoursUntilStart, double avgReachHours)
+        {
+            double lead = avgReachHours > 0 ? Math.Min(avgReachHours, kAlarmLeadMinutes / 60.0) : 0;
+            return hoursUntilStart > 0 && hoursUntilStart >= lead - 5 / 60.0;
+        }
+
+        // the household Sim misses the start of work or school because the lot is out: one line per wait
+        public static bool MissedStart(bool household, bool ownCareer, bool inTime, bool parked, bool shiftRuns, bool logged)
+        {
+            return household && ownCareer && inTime && parked && shiftRuns && !logged;
+        }
+
         public static double LeaveHour(double startHour, double avgReachHours)
         {
             double lead = avgReachHours > 0 ? Math.Min(avgReachHours, kAlarmLeadMinutes / 60.0) : 0;
@@ -142,3 +166,9 @@ namespace Ts3Fixes
         }
     }
 }
+// check for the mutants: --check "node tools/selftest/rhhousehold/run.ts"
+// mutant: ["a left job is pushed","return ownersCareer && hasLevel","return hasLevel"]
+// mutant: ["a job whose lot is out is not pushed","(bound || targetsOn && parked) ?","bound ?"]
+// mutant: ["a second wait is queued","if (targetsOn && parked && waiting) return kPushWaiting;",""]
+// mutant: ["a late leave is logged as ours","&& hoursUntilStart >= lead - 5 / 60.0",""]
+// mutant: ["a missed start of an NPC is logged","return household && ownCareer","return ownCareer"]

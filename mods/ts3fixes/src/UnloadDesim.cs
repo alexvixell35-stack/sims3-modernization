@@ -473,6 +473,7 @@ namespace Ts3Fixes
                 try { UdReinstateLaterTick(); } catch (Exception x) { sUdRsLater.Clear(); UdLog("desim: reinstate later threw " + x.GetType().Name + ": " + x.Message); }
             UhTick();   // docs/385 far takes in flight
             try { DvTick(); } catch (Exception x) { UdLog("directsave: tick threw " + x.GetType().Name); }
+            HeldBackTick();   // a body made without the hook above
             DsResumeTick();   // after a game save: the far takes resume (DesimSave.cs)
             FcTick();   // docs/406 §8.8 far-Sim career step (FarCareer.cs, farcareer)
             TgTick();   // docs/370 §136 far visits arrive
@@ -548,6 +549,7 @@ namespace Ts3Fixes
                 if (s != null && !had) DvGrant((SimDescription)(object)this, s);
                 if (s != null && !had && sUdStash.Count > 0) UdRestore(s);   // a Sim that was there may be fading: its copies are not fresh
                 if (s != null && sFc.Count > 0) FcGoLive((SimDescription)(object)this);   // docs/406 §8.8: far career reattach next frame
+                if (s != null) HeldBackTick();   // HeldRefs.cs: the new body takes over the references kept for it
                 return s;
             }
             public Sim PosOrig(Vector3 position, ResourceKey outfitKey, bool addInitialObjects, bool forceAlwaysAnimate) { return null; } // receives SimDescription.Instantiate(Vector3,ResourceKey,bool,bool)

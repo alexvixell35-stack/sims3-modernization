@@ -68,6 +68,50 @@ namespace Ts3Fixes
         }
 
         // after = SaveAllCore.After of the job's answer (1 stays in, 2 "(retry)"): how long the lot waits before it is asked again
+        // docs/416 sec. 8. The planned route holds the lot: the Sim stands in the box grown by 5 m, or a segment (or the gap between two) meets it,
+        // or the straight segments are shorter than the route says it is (a curve they do not describe). seg = ax, az, bx, bz per segment.
+        public const float kPathPadM = 5f;
+        public static bool PathHolds(float[] seg, float px, float pz, float len, float[] box)
+        {
+            if (seg.Length == 0 || !(len >= 0f)) return true;
+            if (CloudedHouseholdCore.SegHitsBox(px, pz, px, pz, box[0], box[1], box[2], box[3], kPathPadM)) return true;
+            double sum = 0;
+            for (int i = 0; i < seg.Length; i += 4)
+            {
+                if (CloudedHouseholdCore.SegHitsBox(seg[i], seg[i + 1], seg[i + 2], seg[i + 3], box[0], box[1], box[2], box[3], kPathPadM)) return true;
+                if (i > 0 && CloudedHouseholdCore.SegHitsBox(seg[i - 2], seg[i - 1], seg[i], seg[i + 1], box[0], box[1], box[2], box[3], kPathPadM)) return true;
+                double dx = seg[i + 2] - seg[i], dz = seg[i + 3] - seg[i + 1];
+                sum += Math.Sqrt(dx * dx + dz * dz);
+            }
+            return sum < len * 0.95 - 1;
+        }
+
+        // the passive summary: an answer without Sim names and ids (null = the lot went out), and the line itself (asks/different lots)
+        public const double kSumS = 600;
+        public static string Reason(string answer)
+        {
+            if (answer == null) return "out";
+            int at = answer.IndexOf("recloud refused lot=0x");
+            string s = at < 0 ? answer : answer.Substring(Math.Min(answer.Length, at + 40));
+            if (s.StartsWith("recloud: ")) s = s.Substring(9);
+            int end = s.IndexOfAny(new char[] { ':', '(' }), hex = s.IndexOf("0x");
+            if (hex >= 0 && (end < 0 || hex < end)) end = hex;
+            s = (end < 0 ? s : s.Substring(0, end)).Trim();
+            return s.Length == 0 ? "other" : s;
+        }
+        public static string SumLine(Dictionary<string, List<ulong>> by, long minutes)
+        {
+            int outs = 0, refused = 0; string r = "";
+            foreach (KeyValuePair<string, List<ulong>> e in by)
+            {
+                if (e.Key == "out") { outs = e.Value.Count; continue; }
+                Dictionary<ulong, bool> lots = new Dictionary<ulong, bool>();
+                foreach (ulong id in e.Value) lots[id] = true;
+                refused += e.Value.Count; r += (r.Length > 0 ? "; " : "") + e.Key + "=" + e.Value.Count + "/" + lots.Count;
+            }
+            return "sum min=" + minutes + " out=" + outs + " refused=" + refused + " asks/lots: " + (r.Length > 0 ? r : "none");
+        }
+
         public static double CooldownS(int after) { return after == 2 ? 3 * kScanS : kCooldownS; }
 
         // seconds of live time left after the last page-in (<= 0: none); force = the harness "now"

@@ -120,6 +120,27 @@ static class TriggerTest
         Eq(false, w == RecloudTriggerCore.SimWord(7, false, RecloudTriggerCore.kEndFar, false, false, true), "sim word: posture container on the lot");
         Eq(false, RecloudTriggerCore.SimWord(7, true, 0, false, false, false) == RecloudTriggerCore.SimWord(7, false, 0, true, false, false), "sim word: flags distinct");
         Eq(false, RecloudTriggerCore.SimWord(7, false, 0, false, true, false) == RecloudTriggerCore.SimWord(7, false, 0, false, false, true), "sim word: target vs posture distinct");
+        // docs/416 sec. 8: box (100,100)-(140,140); a path is segments ax, az, bx, bz
+        float[] bx = { 100f, 100f, 140f, 140f };
+        Eq(false, RecloudTriggerCore.PathHolds(new float[] { 0, 0, 200, 0 }, 0, 0, 200, bx), "path passes 100 m away: free");
+        Eq(false, RecloudTriggerCore.PathHolds(new float[] { 0, 94, 200, 94 }, 0, 94, 200, bx), "path passes 6 m away: free");
+        Eq(true, RecloudTriggerCore.PathHolds(new float[] { 0, 96, 200, 96 }, 0, 96, 200, bx), "path passes 4 m away: holds");
+        Eq(true, RecloudTriggerCore.PathHolds(new float[] { 0, 120, 200, 120 }, 0, 120, 200, bx), "path over the lot, both ends outside: holds");
+        Eq(true, RecloudTriggerCore.PathHolds(new float[] { 0, 0, 0, 120, 0, 120, 120, 120 }, 0, 0, 240, bx), "second segment ends on the lot: holds");
+        Eq(true, RecloudTriggerCore.PathHolds(new float[] { 0, 120, 90, 120, 160, 120, 200, 120 }, 0, 120, 130, bx), "the gap between two segments crosses: holds");
+        Eq(true, RecloudTriggerCore.PathHolds(new float[] { 0, 0, 50, 0 }, 120, 120, 50, bx), "the Sim stands in the box: holds");
+        Eq(true, RecloudTriggerCore.PathHolds(new float[] { 0, 0, 50, 0 }, 0, 0, 80, bx), "route longer than its segments: holds");
+        Eq(false, RecloudTriggerCore.PathHolds(new float[] { 0, 0, 50, 0 }, 0, 0, 20, bx), "length left shorter than the whole path: free");
+        Eq(true, RecloudTriggerCore.PathHolds(new float[0], 0, 0, 0, bx), "no segments: holds");
+        Eq(true, RecloudTriggerCore.PathHolds(new float[] { 0, 0, 50, 0 }, 0, 0, float.NaN, bx), "length unreadable: holds");
+        Eq("out", RecloudTriggerCore.Reason(null), "reason: out");
+        Eq("a Sim routes to the lot", RecloudTriggerCore.Reason("recloud: recloud refused lot=0x6C11001CC6D05A30: a Sim routes to the lot: sim=A B route=near (retry)"), "reason: job answer");
+        Eq("a Sim is on the lot or heads there", RecloudTriggerCore.Reason("a Sim is on the lot or heads there: A B on the lot (retry)"), "reason: pre-check");
+        Eq("REFUSED lot", RecloudTriggerCore.Reason("recloud: REFUSED lot 0x6C11001CC6D05A30 is held by the preload ring (docs/384 sec. 4)"), "reason: id cut");
+        Eq("other", RecloudTriggerCore.Reason(""), "reason: empty");
+        System.Collections.Generic.Dictionary<string, System.Collections.Generic.List<ulong>> sm = new System.Collections.Generic.Dictionary<string, System.Collections.Generic.List<ulong>>();
+        sm["out"] = new System.Collections.Generic.List<ulong>(new ulong[] { 1, 2 }); sm["x"] = new System.Collections.Generic.List<ulong>(new ulong[] { 3, 3, 4 });
+        Eq("sum min=10 out=2 refused=3 asks/lots: x=3/2", RecloudTriggerCore.SumLine(sm, 10), "summary line");
         Eq("ready", RecloudTriggerCore.Name(R), "name");
         if (fails == 0) Console.WriteLine("recloudtrigger rules ok");
         return fails == 0 ? 0 : 1;

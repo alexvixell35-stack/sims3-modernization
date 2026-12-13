@@ -15,7 +15,7 @@ function run(core: string, tag: string): boolean {
   const c = join(out, `recloudtrigger-core${tag}.cs`), exe = join(out, `recloudtrigger-test${tag}.exe`);
   writeFileSync(c, core);
   execFileSync(CSC, ['/nologo', '/optimize+', '/platform:x86', '/langversion:5', `/out:${exe}`,
-    join(import.meta.dirname, 'TriggerTest.cs'), c, join(SRC, 'CloudedPreloadCore.cs')], { stdio: tag ? 'ignore' : 'inherit' });
+    join(import.meta.dirname, 'TriggerTest.cs'), c, join(SRC, 'CloudedPreloadCore.cs'), join(SRC, 'CloudedHouseholdCore.cs')], { stdio: tag ? 'ignore' : 'inherit' });
   try { execFileSync(exe, [], { stdio: tag ? 'ignore' : 'inherit' }); return true; } catch { return false; }
 }
 
@@ -47,6 +47,10 @@ function shapes(S: Record<string, string>): [string, boolean][] { const { rt, bo
   ['live time: every page-in marks the lot, any cause', /\n\s*RtIn\(id, why\);/.test(born) && /l\.InAt = now;\s*\n\s*if \(!l\.Out\) return;/.test(rt)],
   ['live time and cap hold a lot back like the cooldown', /live = RecloudTriggerCore\.LiveLeftS\(\(now - rl\.InAt\) \/ 1e6, p\.Force\);/.test(rt) && /cap = RecloudTriggerCore\.CapLeftS\(rl\.Outs, now\);/.test(rt) && /Math\.Max\(\(cool - now\) \/ 1e6, Math\.Max\(live, cap\)\)/.test(rt)],
   ['cap: each out is recorded, the last kMaxOutsHour kept; a new world forgets them', /l\.Outs\.Add\(now\);\s*\n\s*if \(l\.Outs\.Count > RecloudTriggerCore\.kMaxOutsHour\) l\.Outs\.RemoveAt\(0\);/.test(rt) && /sRtLots\.Clear\(\);/.test(rt)],
+  ['route cross (docs/416 sec. 8): switch, only a non-household near router of our own job, before the tied rule', /RtCrossOn\(\) \{ return RtOn\(\) && ShortcutOn\("cloudedrecloudroutecross"\); \}/.test(rt) && /kRtRefuse\)[^\n]*\n[^\n]*\n\s*if \(RtCrossOn\(\) && RtOurs\(lot\.LotId\) && !x\.Household && !x\.Reach && !RtCrosses\(x\.S, lot\)\) continue;/.test(rcl)],
+  ['route cross: the hold (pre-check, facts, commit) asks every routing Sim', /if \(r == null && RtCrossOn\(\) && RtCrosses\(s, lot\)\) return/.test(rt)],
+  ['route cross: unreadable, blind or carried holds', /if \(rc == null\) return true;/.test(rt) && /s\.Parent != null && v == null\) return true;/.test(rt) && /if \(!HpBox\([^\n]*\) return true;/.test(rt) && /kBlind\) != 0\) return true;/.test(rt) && /GetSegmentEndPoint\(i, out b\)\) return true;/.test(rt)],
+  ['summary: refusals, job answers and outs noted, at most one line per kSumS', /RtSumAdd\(why, id\);/.test(rt) && /RtSumAdd\(a == 0 \? null : ans, id\);/.test(rt) && /now - sRtSumAt < \(long\)\(RecloudTriggerCore\.kSumS \* 1e6\)\) return;/.test(rt) && /RtSumStep\(now\);/.test(rt)],
   ['no Sim on the lot or heading there: pre-check, before the facts act, at the commit', /string hold = RtNpcHold\(lot\); if \(hold != null\) return hold;/.test(rt) && /if \(RtOurs\(id\)\) why = RtNpcHold\(lot\);[^\n]*\n\s*if \(why == null && KoOurs\(id\)\) why = KoHold\(lot\);[^\n]*\n\s*if \(why != null\) \{ \}\s*\n\s*else if \([^\n]*!ClearArea\(lot, "recloud"/.test(rcl) && /ans\[0\] = st; yield break; \}\s*\n\s*why = RtNpcHold\(lot\);[^\n]*\n\s*\}\s*\n\s*if \(why == null\) FpoGlobalRelease/.test(rcl)],
   ['hold: on the lot, mid-use or queued target, planned route; threw = hold', /s\.LotCurrent == lot \? "on the lot" : RcSimUses\(s, lot\);\s*\n\s*if \(r == null && RtRouteTo\(s, lot\)\) r = "route";/.test(rt) && /catch \(Exception x\) \{ return "Sim check threw "/.test(rt)],
   ['our job never cancels an NPC: routes, object users, arrivals', /if \(RtOurs\(lot\.LotId\)\) return "a Sim routes to the lot:"/.test(rcl) && /if \(RtOurs\(lot\.LotId\)\) foreach \(GameObject g in busy\)/.test(fpo) && /if \(!player && !RtOurs\(lot\.LotId\)\) return false;/.test(fpo) && /if \(RtOurs\(lot\.LotId\) && !IsPlayerSim\(sim\) && FpoArriveCancel\(lot, sim\)\) return;/.test(arr)],
@@ -100,6 +104,14 @@ for (const [n, ok] of shape) if (!ok) { console.log(`FAIL source shape: ${n}`); 
 
 if (process.argv.includes('--mutate')) {
   const muts: [string, string, string][] = [
+    ['path: pad dropped', 'kPathPadM = 5f', 'kPathPadM = 0f'],
+    ['path: no segments is free', 'if (seg.Length == 0 || !(len >= 0f)) return true;', 'if (seg.Length == 0) return false;'],
+    ['path: own position ignored', 'if (CloudedHouseholdCore.SegHitsBox(px, pz, px, pz,', 'if (false && CloudedHouseholdCore.SegHitsBox(px, pz, px, pz,'],
+    ['path: segments ignored', 'if (CloudedHouseholdCore.SegHitsBox(seg[i], ', 'if (false && CloudedHouseholdCore.SegHitsBox(seg[i], '],
+    ['path: gaps ignored', 'if (i > 0 && ', 'if (false && '],
+    ['path: undescribed length is free', 'return sum < len * 0.95 - 1;', 'return false;'],
+    ['summary: names kept in the reason', "new char[] { ':', '(' }", "new char[] { '(' }"],
+    ['summary: lots not told apart', '"/" + lots.Count', '"/" + e.Value.Count'],
     ['gate switch', 'return on && live', 'return live'],
     ['gate paused', '&& !paused ', '&& true '],
     ['gate saving', '&& !saving ', '&& true '],
@@ -215,6 +227,13 @@ if (process.argv.includes('--mutate')) {
     ['rt', 'home block returns for every lot', 'if (r == CloudedCore.kCloudable && home)', 'if (r == CloudedCore.kCloudable)'],
     ['arr', 'a household arrival skips the flush and retry', 'RtOurs(lot.LotId) && !IsPlayerSim(sim) && FpoArriveCancel', 'RtOurs(lot.LotId) && FpoArriveCancel'],
     ['fpo', 'a household user is not refused first', 'if (IsPlayerSim(u)) { c[kFpo + 22]++; return', 'if (false) { c[kFpo + 22]++; return'],
+    ['rcl', 'route cross: household near router passes', '&& !x.Household && !x.Reach && !RtCrosses', '&& !x.Reach && !RtCrosses'],
+    ['rcl', 'route cross: a Sim that reaches the lot passes', '&& !x.Reach && !RtCrosses', '&& !RtCrosses'],
+    ['rcl', 'route cross: without its switch', 'if (RtCrossOn() && RtOurs(lot.LotId)', 'if (RtOurs(lot.LotId)'],
+    ['rt', 'route cross: commit hold dropped', 'if (r == null && RtCrossOn() && RtCrosses(s, lot)) return', 'if (false) return'],
+    ['rt', 'route cross: blind route is free', 'CloudedHouseholdCore.kBlind) != 0) return true;', 'CloudedHouseholdCore.kBlind) != 0) return false;'],
+    ['rt', 'route cross: rider is free', 's.Parent != null && v == null) return true;', 's.Parent != null && v == null) return false;'],
+    ['rt', 'summary: no ten-minute limit', 'now - sRtSumAt < (long)(RecloudTriggerCore.kSumS * 1e6)) return;', 'false) return;'],
     ['rcl', 'no hold before the facts act', 'if (RtOurs(id)) why = RtNpcHold(lot);', ''],
     ['rcl', 'no hold at the commit', 'why = RtNpcHold(lot);   // an NPC', '   // an NPC'],
     ['rcl', 'our job cancels NPC routes', 'if (RtOurs(lot.LotId)) return "a Sim routes', 'if (false) return "a Sim routes'],

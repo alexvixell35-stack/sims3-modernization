@@ -36,7 +36,7 @@
 #   ageupswap deadsimhollow vehfrankentaxi vehgetinleak vehparkreserve vehprotestcar vehseatdestroy
 # leak / save-data fixes, opt-in until measured (changes save data or not proven in game):
 #   casuihandlers deadrefguards firepitchair preferredservice
-#   savecleanupaggressive seasonsdeadsim showstagethrowables simrefsdeadsim
+#   savecleanupaggressive showstagethrowables simrefsdeadsim
 # gameplay fixes not proven yet: opt-in until verified, or built with no recorded in-game off/on verdict:
 #   simresetalarms
 #   wwagonexit burglarreact copbreakleave timetravelleave
@@ -298,5 +298,7 @@
 #   clouddesimreturn clouddesimwake clouddesimtied clouddesimkeep cloudedrecloudhomes
 # set integration-1212d, default off, not yet proven in game: far-Sim rebuild, search, buffs, occults, event crowds (queues far-smoke-1212, event-crowds-1212, liveness-visible-1212):
 #   farrebuildunseen farsimsearch farsimbuffs farsimoccult eventcrowd
+# set integration-1212e, default off in the code, on in its five test variants, not yet proven in game: route crossing in the re-cloud trigger (docs/416 sec. 8, queue integration-1212e-recloud-auto):
+#   cloudedrecloudroutecross
 # the household, selected-Sim and unknown-scope exemption of owresethidden (OverwatchNotice.cs, review 2026-12-03), off:
 #   owresethiddenhhx

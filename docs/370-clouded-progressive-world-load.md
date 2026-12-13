@@ -9948,8 +9948,20 @@ Section 228 is on `research/errortrap-cloud-delete-1213`. Player decision: no co
 - **ErrorTrap `DereferenceSimDescription`** [verified, source]: judges by resident or grave list, only strips references. The held Sims are in that list, and `EtcKeep` refuses the strip while lots are out.
 - **EA** [verified, decompiled]: `OnWorldLoadFinished` disposes a Sim without a household only when it has no death type, it does not look for a grave. `GameStates` disposes a Sim that died while travelling and has no grave; that Sim has a household, whose graves never go out.
 - **Story Progression, Register:** their removals start from households, not from the dead without a grave [source, callers only].
-- **Open:** a second grave made by a MasterController command while the first is out (I-1213-26).
+- **Second grave made by a MasterController command while the first is out (I-1213-26):** guarded, sec. 229.2.
 - **Overwatch `CleanupVehicles`:** no. It destroys loaded vehicles that no loaded residential space, rack or post holds. A vehicle that goes out with its lot is not looked at, and a kept vehicle keeps its holder (sec. 217) [inferred].
 - **ErrorTrap `Checks/*`:** no. The only delete is an object in an inventory without an owner, and that goes through the guarded queue. Roles are dropped only without a Sim, plants are only joined with their seed.
 - **ErrorTrap event-listener controller:** it removes a listener whose target is destroyed, so it would do that to a target our page-out took; `EtcKeep` refuses it while lots are out.
 
+### 229.2 One grave per dead Sim while its lot is out (2026-12-13, `bugfix/grave-lookup-clouded-1213`, NOT RUN in game)
+
+`kCloudedGraveLookup` (on, acts only while clouding is live; `GraveLookup.cs`, rules in `GraveLookupCore.cs`, log `gravelookup:`).
+- **Lookup:** EA `Urnstone.FindGhostsGrave(ulong)` and each NRaas mod's own `Urnstones.FindGhostsGrave` bring the lot of a recorded grave in and answer the real urn. If that is not possible now, they answer no grave (as before this change) and log the reason once per Sim.
+- **Create:** EA `CreateGrave` and NRaas `PrivateCreateGrave` first ask the same question, but only for a Sim without a body. A refusal there means that no second grave is made.
+- **A Sim with a body (a death happening now):** the game's own create always runs, also when an older grave of that Sim is recorded. `GrimReaperSituation.cs:678` uses the result without a null test; the other EA and NRaas callers for a Sim without a body test it [source]. Two graves are then possible, exactly as without our mod.
+- **No refusal without a grave that is out:** the lot in, its check done and no urn there = the game goes on, also during a save.
+- **Right after the page-in** the urn is bound but not initialised until the next script tick, and `GetObject` (`GetProxy`) answers null for it, so the first version would always have refused. The lookup now takes the urn by its object id (`GetObjectPreInit`) and runs EA's `Init(true)` for this one urn; `mbInited` makes the tick's call do nothing. A second lookup in the same tick gets the same urn. A lookup never waits: EA calls it inside loops.
+- **NRaas missing or changed:** no hook and one log line. Both methods are hooked or none.
+- **Static review:** faults found and fixed: refusal of a dying Sim, the always-refused first lookup, refusal during a save when no grave was out, a same-tick second lookup, NRaas half hooked, a grave not placed in the world (Find Grave would put it in an inventory).
+- **Pre-mortem:** EA's `Init` run early could behave differently from the tick's (I-1213-27); "Reconstitute The Dead" stops after 2 s of page-ins per 10 s, the rest needs a second command.
+- **Tests:** `tools/selftest/gravelookup`, 27 of 27 mutants killed.
