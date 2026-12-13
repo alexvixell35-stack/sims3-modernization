@@ -225832,6 +225832,158 @@
     ]
   },
   {
+    "id": "notraittips-check",
+    "bug": "EA shows a trait tip (\"X is an Evil Sim, which means ...\") once per trait per save, about 40 of them, so a long save keeps showing these new-player hints (docs/2013)",
+    "fix": "ts3fixes notraittips (NoTraitTips.cs, docs/2013): TraitTipsManager.ShowTraitTip(ulong, Sim) returns at once while on, nothing added to the saved list",
+    "save": "Baseline-SV",
+    "steps": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Sims3.Gameplay.ActorSystems.TraitTipsManager.sTraitTipDisplay.ContainsKey",
+          "args": [
+            "13271263770231522448"
+          ]
+        },
+        "waitS": 60,
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Sims3.Gameplay.ActorSystems.TraitTipsManager.sTraitTipDisplay.ContainsKey",
+            "args": [
+              "13271263770231522448"
+            ]
+          },
+          "all": [
+            {
+              "path": "",
+              "equals": true
+            }
+          ],
+          "everyS": 5,
+          "maxS": 30
+        },
+        "note": "after the post-load settling: the Natural Cook tip text is loaded (else the check is hollow)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Sims3.Gameplay.ActorSystems.TraitTipsManager.sDisplayedTraitTips.Remove",
+          "args": [
+            "13271263770231522448"
+          ]
+        },
+        "note": "forget a tip this save may have shown already"
+      },
+      {
+        "cmd": "reflect_set",
+        "args": {
+          "path": "Ts3Fixes.Instantiator.kNoTraitTips",
+          "value": true
+        },
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Sims3.Gameplay.ActorSystems.TraitTipsManager.ShowTraitTip",
+          "args": [
+            "13271263770231522448",
+            "@sim"
+          ]
+        },
+        "waitS": 2,
+        "note": "on: no notice"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Sims3.Gameplay.ActorSystems.TraitTipsManager.HasTraitTipBeenDisplayed",
+          "args": [
+            "13271263770231522448"
+          ]
+        },
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Sims3.Gameplay.ActorSystems.TraitTipsManager.HasTraitTipBeenDisplayed",
+            "args": [
+              "13271263770231522448"
+            ]
+          },
+          "all": [
+            {
+              "path": "",
+              "equals": false
+            }
+          ],
+          "everyS": 1,
+          "maxS": 5
+        },
+        "note": "on: not shown, nothing added to the saved list"
+      },
+      {
+        "cmd": "reflect_set",
+        "args": {
+          "path": "Ts3Fixes.Instantiator.kNoTraitTips",
+          "value": false
+        },
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Sims3.Gameplay.ActorSystems.TraitTipsManager.ShowTraitTip",
+          "args": [
+            "13271263770231522448",
+            "@sim"
+          ]
+        },
+        "waitS": 2,
+        "note": "off: EA's notice shows"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Sims3.Gameplay.ActorSystems.TraitTipsManager.HasTraitTipBeenDisplayed",
+          "args": [
+            "13271263770231522448"
+          ]
+        },
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Sims3.Gameplay.ActorSystems.TraitTipsManager.HasTraitTipBeenDisplayed",
+            "args": [
+              "13271263770231522448"
+            ]
+          },
+          "all": [
+            {
+              "path": "",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 5
+        },
+        "note": "off: EA showed it and saved it as shown"
+      },
+      {
+        "cmd": "reflect_set",
+        "args": {
+          "path": "Ts3Fixes.Instantiator.kNoTraitTips",
+          "value": true
+        },
+        "waitS": 1
+      }
+    ],
+    "expect": "the tip text is loaded; on: HasTraitTipBeenDisplayed stays false and no notice shows; off: EA's Natural Cook notice shows and HasTraitTipBeenDisplayed is true; no new script errors",
+    "switches": [
+      "notraittips"
+    ]
+  },
+  {
     "id": "memload-bp",
     "bug": "docs/66 §3: memory breakdown at Bridgeport world load, clouding ON vs OFF (never measured)",
     "fix": "harness only (queue key memAtLoad, tools/harness/mem-at-load.ts)",
