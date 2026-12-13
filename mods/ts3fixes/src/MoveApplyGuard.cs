@@ -1,7 +1,9 @@
 using System;
+using System.Collections.Generic;
 using System.Reflection;
 using System.Text;
 using Sims3.Gameplay;
+using Sims3.Gameplay.Actors;
 using Sims3.Gameplay.Autonomy;
 using Sims3.Gameplay.CAS;
 using Sims3.Gameplay.Core;
@@ -67,6 +69,34 @@ namespace Ts3Fixes
                 + (flag && (live == null || live.Child == null) ? " (LEFT SET: nothing will clear it)" : "");
         }
 
+        // The Sims of every household the move touches, at the throw: a Sim with no InteractionQueue makes EA's
+        // Household.AddSims -> Sim.PushSwitchToOutfitInteraction -> InteractionInstance.set_Hidden throw (fall-1213a)
+        static string MagSims(object model)
+        {
+            try
+            {
+                StringBuilder b = new StringBuilder("sims at the throw:");
+                List<Household> seen = new List<Household>();
+                foreach (object o in new object[] { MagField(model, "mSourceHousehold"), MagField(model, "mPreselectedHousehold"), Household.ActiveHousehold })
+                {
+                    Household h = o as Household;
+                    if (h == null || seen.Contains(h)) continue;
+                    seen.Add(h);
+                    b.Append(" [").Append(h == Household.ActiveHousehold ? "active " : "").Append("'").Append(h.Name).Append("'");
+                    foreach (SimDescription d in h.AllSimDescriptions)
+                    {
+                        Sim s = d.CreatedSim;
+                        b.Append(" ").Append(d.FullName).Append(s == null ? " (no Sim)" : s.HasBeenDestroyed ? " (destroyed)" : s.InteractionQueue == null ? " (NO QUEUE)" : "")
+                            .Append(s != null && s.Household != h ? " (Sim.Household '" + (s.Household != null ? s.Household.Name : "none") + "')" : "").Append(";");
+                    }
+                    b.Append("]");
+                }
+                return b.ToString();
+            }
+            catch (ResetException) { throw; }
+            catch (Exception ex) { return "sims unreadable (" + ex.GetType().Name + ")"; }
+        }
+
         // Type, message and stack of the exception and of every inner exception.
         internal static string MagText(Exception e)
         {
@@ -118,7 +148,7 @@ namespace Ts3Fixes
                 catch (ResetException) { throw; }
                 catch (Exception e)
                 {
-                    try { MagCaught(before, e); } catch (Exception) { }
+                    try { MagCaught(before + ", " + MagSims(this), e); } catch (Exception) { }
                     // EA closes it in Apply's last statement; Close yields once, so a reset may arrive here
                     try { ProgressDialog.Close(); } catch (ResetException) { throw; } catch (Exception) { }
                 }
