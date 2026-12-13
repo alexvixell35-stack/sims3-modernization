@@ -335207,12 +335207,12 @@
         "args": {
           "path": "Ts3Fixes.Fixes.FarSimShadow",
           "args": [
-            "set FarRadiusM 400"
+            "set FarRadiusM 200"
           ]
         },
         "waitS": 5,
-        "mustMatch": "R_far 400 m",
-        "note": "R_far 400 m (Bridgeport default 450): T4 holds only a Sim at home past R_far + 50 m, and the occult NPC homes of Baseline-BP sit at 470-500 m of the household (cal-1213n: the fairy parked at 473 m of 500 m and was never held)"
+        "mustMatch": "R_far 200 m",
+        "note": "R_far 200 m (cal-1213q: the occult NPC homes sat 130-280 m from the nearest viewer that run, 470-500 m in cal-1213n; 200 m puts the T4 band at 250 m and leaves R_live 150 m; the arm fits it lower when the candidates sit closer; cal-1213q: the generic held step saw 0 held for 300 s because the forced Sims homes sat inside the 450 m band). Before: R_far 400 m (Bridgeport default 450): T4 holds only a Sim at home past R_far + 50 m, and the occult NPC homes of Baseline-BP sit at 470-500 m of the household (cal-1213n: the fairy parked at 473 m of 500 m and was never held)"
       },
       {
         "cmd": "reflect_call",
