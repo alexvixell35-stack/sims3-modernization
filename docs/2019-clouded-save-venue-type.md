@@ -22,6 +22,14 @@ So on the second load these lots always loaded whole. Measured 2026-12-13, Bridg
 Pictures Backlot, Wilkins Fabulous Books and Bath, Steve's Business Complex and Restaurant, Mike's Cornerstore). The same rule
 appears in the University and China sweeps (6 each).
 
+Which of them this can cloud (found in game 2026-12-13, cmx-1213c) [measured]: on Bridgeport none. All four untagged
+venues are also rabbit-hole lots (born mark: `keepkind ... kind=rabbit hole`; Steve's also a role giver). At the save mark
+`SvVenueType` typed them (`venue-type mark ... equal=yes`), then `Decide` refused them as `pinned object`: a rabbit hole
+is never out whole (docs/370 §201, native `ClStaysIn`), and a save keeps no keep row (native `ClDeferKeepWhy`: why 14
+loads the lot whole; no keep gate on a save load) [verified, read]. Those lots need the live partial re-cloud of docs/1003
+(`RabbitHoleCloud`, default off), not this. A plain untagged venue is the target: Sunnyside Strand on Sims University
+(no pin, born-clouded as `marked-venue sub=kCommercialUndefined`).
+
 ## The fix
 
 Managed (`CloudedSaveVenue.cs`, `CloudedSaveLoad.cs`):
@@ -42,5 +50,6 @@ Switch `cloudedsavevenue` (`kCloudedSaveVenue`, ON, needs `kCloudedVenues`).
 
 ## Check
 
-Repro `cloudedsavevenue-check`: steps 0-16 of `clouded-saveload-bp`, then `CloudedSaveVenueCheck("status")`. Expected:
-`typed>=1 refused-native=0 pagein-equal>=1 pagein-mismatch=0`.
+Repro `cloudedsavevenue-su` (the check): the same steps on Sims University (vacate step soft). Expected `typed>=1
+refused-native=0 pagein-mismatch=0`; a soft step also wants `pagein-equal>=1` (`saveload-pageone` pages one deferred lot,
+not always the venue). Repro `cloudedsavevenue-check` (Bridgeport) cannot pass: it has no plain untagged venue (above).
