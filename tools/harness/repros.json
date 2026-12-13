@@ -335286,15 +335286,25 @@
         "note": "on: throws unless at least one placeholder is held and each is whole: no Sim object, EA SimPlaceholder on the home lot carrying the description, no far record, no park, no ownership row; errors 0, off home lot 0"
       },
       {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.FarOccultCheck",
-          "args": [
-            "held"
-          ]
+        "cmd": "game_state",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.FarOccultCheck",
+            "args": [
+              "held"
+            ]
+          },
+          "all": [
+            {
+              "path": "",
+              "matches": "^as expected"
+            }
+          ],
+          "everyS": 10,
+          "maxS": 240
         },
-        "waitS": 1,
-        "note": "throws unless the armed occult Sim is a T4 placeholder with no Sim object (N/A when nothing was armed)"
+        "note": "throws unless the armed occult Sim is a T4 placeholder with no Sim object (N/A when nothing was armed); polled up to 240 s (cal-1213c: the single check 5 s after demote-arm found the fairy not yet parked)"
       },
       {
         "cmd": "reflect_call",
