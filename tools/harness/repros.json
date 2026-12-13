@@ -335248,26 +335248,51 @@
         "note": "the forced go-far of the armed occult NPC runs (the arm polls every 15 s up to 420 s: cal-1213i, 2026-12-13, the census found 1 candidate and the arm 2 s later 0)"
       },
       {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.FarSimCorrectCheck",
-          "args": [
-            "force-arm 4"
-          ]
+        "cmd": "game_state",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.FarSimCorrectCheck",
+            "args": [
+              "force-arm 4"
+            ]
+          },
+          "all": [
+            {
+              "path": "",
+              "matches": "forced go-far of [1-9]"
+            }
+          ],
+          "everyS": 20,
+          "maxS": 300
         },
-        "waitS": 90,
-        "note": "forced go-far through the real path; their own park points run GF2-GF7 and the FS-8 hold"
+        "note": "forced go-far through the real path, polled until at least one NPC is armed (cal-1213l, 2026-12-13: 0 of 90 eligible at the first try: timed buffs, no home, not far)"
       },
       {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.FarSimCorrectCheck",
-          "args": [
-            "parked expect fixed"
-          ]
+        "cmd": "game_state",
+        "waitS": 90,
+        "note": "their own park points run GF2-GF7 and the FS-8 hold"
+      },
+      {
+        "cmd": "game_state",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.FarSimCorrectCheck",
+            "args": [
+              "parked expect fixed"
+            ]
+          },
+          "all": [
+            {
+              "path": "",
+              "matches": "^as expected"
+            }
+          ],
+          "everyS": 10,
+          "maxS": 240
         },
-        "waitS": 1,
-        "note": "on: throws unless at least one forced Sim parked"
+        "note": "on: polled until at least one forced Sim parked (the check throws until then)"
       },
       {
         "cmd": "set_speed",
