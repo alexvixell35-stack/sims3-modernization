@@ -3,8 +3,8 @@ using System.Collections.Generic;
 using Ts3Fixes;
 
 // Offline checks of TraitAuditCore (mods/ts3fixes/src/TraitAudit.cs, docs/2021): the household gate, the trait
-// commodity rebuild, the stale Neurotic handle, the opposite-trait filter, the newborn marker rule and the temporary
-// trait swap mark.
+// commodity rebuild, the stale Neurotic handle, the opposite-trait filter, the newborn marker rule, the temporary
+// trait swap mark, the CAS rebind test and the CAS keep list.
 static class TraitAuditTest
 {
     static int sFail, sRun;
@@ -100,6 +100,20 @@ static class TraitAuditTest
         Check(TraitAuditCore.SwapLost(false, false), "re-add failed, trait absent: lost, counted");
         Check(!TraitAuditCore.SwapLost(true, true), "re-add worked: not lost");
         Check(!TraitAuditCore.SwapLost(false, true), "re-add failed because the Sim has the trait again: not lost");
+
+        // CAS accept: the manager copy points at the CAS copy
+        Check(TraitAuditCore.BoundElsewhere(false), "manager bound to another description: rebound");
+        Check(!TraitAuditCore.BoundElsewhere(true), "manager bound to its own description: left");
+
+        // CAS trait edit of an existing Sim: Witch 700 and Vampire 701 hidden, reward 800, visible 10 / 11
+        Check(TraitAuditCore.CasKeep(false) && !TraitAuditCore.CasKeep(true), "hidden and reward traits are listed, visible ones are the UI's");
+        List<ulong> lost = TraitAuditCore.CasRestore(new List<ulong> { 700, 701, 800 }, new List<ulong> { 701 });
+        Check(lost.Count == 2 && lost[0] == 700 && lost[1] == 800, "EA kept Vampire: Witch and the reward come back, in order");
+        Check(TraitAuditCore.CasRestore(new List<ulong> { 700 }, new List<ulong> { 700 }).Count == 0, "nothing lost: nothing added");
+        Check(TraitAuditCore.CasRestore(new List<ulong> { 700, 800 }, new List<ulong>()).Count == 2 && TraitAuditCore.CasRestore(new List<ulong> { 700 }, null).Count == 1, "EA kept nothing / no list after: all come back");
+        Check(TraitAuditCore.CasRestore(new List<ulong>(), new List<ulong> { 701 }).Count == 0 && TraitAuditCore.CasRestore(null, null).Count == 0, "a Sim with no hidden or reward trait / no list (new Sim, switch off): EA's result");
+        Check(TraitAuditCore.CasRestore(new List<ulong> { 700, 700 }, new List<ulong>()).Count == 1, "a guid listed twice is added once");
+        Check(TraitAuditCore.CasAddHidden(false) && !TraitAuditCore.CasAddHidden(true), "hidden trait: AddElement hidden; reward trait: not hidden");
 
         Console.WriteLine((sFail == 0 ? "ok " : "FAILED ") + (sRun - sFail) + "/" + sRun);
         return sFail == 0 ? 0 : 1;

@@ -518,6 +518,10 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kTraitOppositeSelfHh value="True" />
     <kTraitTempSwap value="True" />
     <kTraitTempSwapHh value="True" />
+    <kTraitCasRebind value="True" />
+    <kTraitCasRebindHh value="True" />
+    <kTraitCasKeep value="True" />
+    <kTraitCasKeepHh value="True" />
     <kHorseLotEntry value="False" />
     <kMiniHomeLot value="True" />
     <kVehParkReserve value="False" />

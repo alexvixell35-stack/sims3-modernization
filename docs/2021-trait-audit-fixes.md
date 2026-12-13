@@ -1,6 +1,6 @@
 # 2021: Trait audit fixes
 
-2026-12-13. Static audit of EA's trait code, then five small fixes. Built, self-checked offline, **not run in game**.
+2026-12-13. Static audit of EA's trait code, then seven small fixes. Built, self-checked offline, **not run in game**.
 
 Marks: **[verified]** = the code path was read end to end in the decompiled game and the effect follows from it.
 **[inferred]** = needs a game check or XML data.
@@ -25,10 +25,14 @@ Every fix changes what a Sim does, so each has two switches (household rule):
 | `traitoppositeselfhh` | on | as `traitcommodityloadhh` |
 | `traittempswap` | on | as `traitcommodityload`, decided when the buff swaps the traits |
 | `traittempswaphh` | on | as `traitcommodityloadhh` |
+| `traitcasrebind` | on | as `traitcommodityload`; the Sim is the one CAS wrote to |
+| `traitcasrebindhh` | on | as `traitcommodityloadhh` |
+| `traitcaskeep` | on | as `traitcommodityload`; the Sim is the existing Sim CAS edits |
+| `traitcaskeephh` | on | as `traitcommodityloadhh` |
 
 The `...hh` switches are on by default: each bug is EA's, and each fix restores EA's own intended path (the trait
 lists AddElement fills, the anxiety alarm, EA's do-not-inherit list, a trait other than the old one, EA's own
-SimDescription add and remove), so household Sims
+SimDescription add and remove, the manager's own Sim, the traits the Sim had), so household Sims
 get it too. Turn an `...hh` switch off to keep the household on EA's behavior. An `...hh` switch alone does nothing. No counters (the contributor ranges are full); the numbers are statics read by
 the check.
 
@@ -140,12 +144,64 @@ the check.
   effects were removed at the swap, so the Sim is consistent, and it is never pushed over its trait cap.
 - Not fixed: a save made with the mod and loaded without it ends a marked swap with EA's code.
 
+## 6. A CAS accept leaves the trait manager bound to the CAS copy
+
+- `sys/Sims3.Gameplay.CAS/SimDescriptionCore.cs:685-689`: `Set` does `TraitManager = new TraitManager(sdCore.TraitManager)`.
+  The copy constructor (`TraitManager.cs:296-315`) copies `mSimDescription` from the source. **[verified]**
+- Every in-game CAS mode edits a temporary copy (`CASLogic.SetSimDescription`, `CASLogic.cs:10144-10149`) and the
+  accept runs `mSimDescEditExisting.Set(mCurrentSimData)` (`:9899-9901`). `SimDescription.Set`
+  (`SimDescription.cs:7978-8002`) does not rebind. **[verified]**
+- `TraitManager.SetSimDescription` is called only by the `SimDescription` copy constructor (`:3018`), `Fixup` (load),
+  the travel merge, `AgingManager.cs:1358, 1494` and `CASLogic.cs:4999`. **[verified]**
+- Effect: from the accept (dresser, mirror, stylist, tattoo, surgery, Edit in CAS) until the next load, travel or
+  age-up the Sim's manager points at the discarded copy, which has no `CreatedSim`, so `TraitManager.Actor` is null.
+  The trait-change rewards (`AddReplaceTraitDuringGameplay`, `RandomizeTraitsDuringGameplay`,
+  `MakeOppositeDuringGameplay`) edit the dead copy, a gained trait sends no `TraitGainedEvent` and starts no listener,
+  motive or desire alarm, and the trait cap reads the copy's age. **[verified]** Not seen in game. **[inferred]**
+- s90: `SimDescriptionCore.Set` is the same. **[verified]**
+- Fix: hook on `SimDescriptionCore.Set` (the declaring type's body; `SimDescription.Set` calls it as its base). After
+  EA's method, a `SimDescription` whose manager is bound to another object gets
+  `TraitManager.SetSimDescription(this)`. The alarm of fix 1 (world load, 5 sim-minutes later, after a change of one
+  of the two switches) also rebinds every household SimDescription found bound elsewhere: Sims whose accept ran with
+  the switch off. No save data: the binding is rebuilt at every load.
+- Not fixed here: the copy constructor also drops the trained-trait marks, the listener objects and the club cooldown.
+
+## 7. A trait edit in CAS drops the hidden and reward traits of an existing Sim
+
+- UI: `CASCharacter.ShowTraitsDialogTask` (UI.dll) builds its list from `GetCurrentTraits`, which answers visible
+  traits only (`CASLogic.cs:12375-12386`), and always calls `RequestSetTraits`, on Cancel too. **[verified]**
+- `SetTraitsStep.Apply` (`CASLogic.cs:1408-1411`) calls `ExecuteSetTraits(..., keepSpecialOccultTraits: true)`
+  (`:8971-8985`): `TraitManager.RemoveAllNonOccultTraitsForCAS` (`TraitManager.cs:1852-1868`) keeps the traits of
+  `kOccultTraitsToKeepWhenClearIdentity` (Vampire, Unicorn) and removes all others, then the UI's visible list is
+  added. Randomize traits and Randomize Sim take the same path (`:1402-1405`, `:6139-6140`, `:6211-6212`). **[verified]**
+- On accept the stripped manager is copied to the real Sim (fix 6's `Set`). **[verified]**
+- Effect: an existing Witch, Fairy, Werewolf, Genie, Mummy, Mermaid or PlantSim loses its hidden occult trait, a Sim
+  loses its hidden career and marker traits and every bought lifetime reward trait, with no refund. **[verified]**
+  Which CAS modes show the trait panel besides full Edit in CAS is **[inferred]**.
+- s90: `RemoveAllNonOccultTraitsForCAS` is the same. **[verified]**
+- Fix: hook on `RemoveAllNonOccultTraitsForCAS`. It acts only when `CASLogic.sSingleton` exists, its
+  `mSimDescEditExisting` is set (written only by `LoadSim(SimDescription, ...)`, the edit of a Sim of the world,
+  cleared when the preview Sim is destroyed), the manager is the one of `mCurrentSimData`, and the switch applies to
+  the existing Sim. Before EA's method the traits that are not visible (hidden or reward) are listed; after it each
+  one missing is added with `AddElement(guid, hidden)`, `hidden` true for a hidden trait and false for a reward trait
+  (`AddElement` puts a reward trait in `RewardTraits` and never counts it against the cap). That is the call EA uses
+  for its two kept traits, at the same place, before the visible list is added. `AddElement` refuses a trait that
+  conflicts or whose pack is not installed: `cas-keep-skipped` counts it. EA's keep array is not read by the fix and
+  not changed: what EA keeps is simply not missing afterwards.
+- A new Sim in CAS (`ClearIdentity`, Create a Household) keeps EA's behaviour. An occult change made in CAS still
+  works: `CASSim.AddRemoveOccultTraits` removes the hidden trait with its own call. Undo re-adds from a full list
+  (`SetupOldTraits`) and finds the kept traits already there.
+- **[inferred]**: a kept hidden or reward trait that conflicts with a visible trait picked in the same dialog wins,
+  because it is added first (as EA's Vampire and Unicorn traits are). In the trait XML read here no hidden trait has
+  an age flag (so the trait cap never refuses one) and only two pet reward traits have a conflict set.
+- Traits already lost before the fix do not come back.
+
 ## Check
 
 `Ts3Fixes.Fixes.TraitAuditCheck("status")` answers one line:
 
 ```
-traitaudit: status sims=N commodity-empty=X commodity-expected=Y rebuilt=R neurotic-stale=S opposite-self=O hidden-markers-added=H hidden-markers-dropped=D temp-swaps=T temp-readd-failed=L commodity-empty-now=Z errors=E hooks=n/6 switches=...
+traitaudit: status sims=N commodity-empty=X commodity-expected=Y rebuilt=R neurotic-stale=S opposite-self=O hidden-markers-added=H hidden-markers-dropped=D temp-swaps=T temp-readd-failed=L cas-rebound=B cas-kept=K cas-keep-skipped=J commodity-empty-now=Z errors=E hooks=n/8 switches=...
 ```
 
 - `sims`, `commodity-empty`, `commodity-expected`: snapshot at world load, before the first pass. `commodity-empty` =
@@ -153,15 +209,17 @@ traitaudit: status sims=N commodity-empty=X commodity-expected=Y rebuilt=R neuro
 - `rebuilt`: Sims refilled since the load. `commodity-empty-now`: counted at the call.
 - `neurotic-stale`: stale handles cleared. `opposite-self`: own-trait entries taken out of a pick list.
 - `temp-swaps`: temporary trait swaps the fix made. `temp-readd-failed`: old traits that could not come back.
-- `hooks`: how many of the six method swaps went in (fixes 2 to 5; fix 1 has none).
+- `cas-rebound`: trait managers bound to their own Sim again (hook and pass). `cas-kept`: hidden and reward traits
+  added again after EA's CAS clear. `cas-keep-skipped`: ones `AddElement` refused.
+- `hooks`: how many of the eight method swaps went in (fixes 2 to 7; fix 1 has none).
 - `hidden-markers-added`: marker traits the fix guards (10). `hidden-markers-dropped`: markers removed from newborns.
 
 Bug 1 is real in a save when `commodity-empty` > 0 after its load. Repro `traitaudit-check` (Baseline-BP) loads, turns
-all ten switches on, waits 30 s and reads the line.
+all fourteen switches on, waits 30 s and reads the line. It opens no CAS session, so fixes 6 and 7 are only armed.
 
 ## Not checked
 
-- Nothing ran in game: that the six hooks swap (the applied log names a refused swap), the load snapshot, and the
-  effect on autonomous socials.
+- Nothing ran in game: that the eight hooks swap (the applied log names a refused swap), the load snapshot, the
+  effect on autonomous socials, and a CAS session with fixes 6 and 7.
 - The trait XML (`AutonomousDesiredCommodity`, `AutonomousAvoidedCommodity`, which traits are hidden).
 - SimDescriptions outside a household (urnstones, the mini pool) are not visited by fix 1.

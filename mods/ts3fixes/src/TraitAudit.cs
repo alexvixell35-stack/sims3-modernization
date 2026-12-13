@@ -11,9 +11,9 @@ using Sims3.Gameplay.Utilities;
 
 namespace Ts3Fixes
 {
-    // Trait audit fixes (docs/2021). Five EA defects of the trait code, each behind a base switch (default on, never a
+    // Trait audit fixes (docs/2021). Seven EA defects of the trait code, each behind a base switch (default on, never a
     // household, selected or unknown-scope Sim) and an `...hh` switch (default on: each is an EA bug and the fix restores EA's own path) that widens it to those Sims.
-    // simler90's core has the same code in all five places [verified, decompiled]. Rules: TraitAuditCore.cs,
+    // simler90's core has the same code in all seven places [verified, decompiled]. Rules: TraitAuditCore.cs,
     // tools/selftest/traitaudit. No counters; the numbers are statics read by TraitAuditCheck.
     //
     // 1. traitcommodityload / traitcommodityloadhh [verified, decompiled; effect in game inferred]
@@ -54,14 +54,34 @@ namespace Ts3Fixes
     //    EA's AddElement answers false for it). Only a marked instance is ended the fix's way, and it is ended that way
     //    whatever the switches say then: the end has to undo what the swap did. An unmarked instance (EA's swap) gets
     //    EA's OnRemoval. A trait that cannot come back is counted and logged; no Sim is pushed over its trait cap.
+    // 6. traitcasrebind / traitcasrebindhh [verified, decompiled]
+    //    SimDescriptionCore.Set does TraitManager = new TraitManager(sdCore.TraitManager) and the copy constructor copies
+    //    mSimDescription. CASLogic.SaveSimToWorld calls mSimDescEditExisting.Set(mCurrentSimData), so after every
+    //    accepted CAS edit of an existing Sim (dresser, mirror, stylist, Edit in CAS) the Sim's trait manager points at
+    //    the discarded CAS copy until the next load, travel or age-up: Actor is null, so trait rewards change the dead
+    //    copy and a gained trait sends no event and starts no listener. Fix: after EA's Set a SimDescription whose
+    //    manager is bound to another object gets TraitManager.SetSimDescription(this) (what EA's copy constructor of
+    //    SimDescription and AgingManager do). The pass of fix 1 also rebinds every SimDescription found bound elsewhere.
+    // 7. traitcaskeep / traitcaskeephh [verified, decompiled; UI.dll read for the caller]
+    //    CASLogic.ExecuteSetTraits calls TraitManager.RemoveAllNonOccultTraitsForCAS, which keeps only
+    //    kOccultTraitsToKeepWhenClearIdentity (Vampire, Unicorn), then adds the visible traits the UI passed. Opening
+    //    the trait picker of an existing Sim (Cancel too) or Randomize drops every other hidden trait (Witch, Fairy,
+    //    Werewolf, Genie, career markers) and every lifetime reward trait, and the accept writes that to the real Sim.
+    //    Fix: only while CAS edits an existing Sim (CASLogic.mSimDescEditExisting set) and for the manager of CAS's
+    //    current Sim: the hidden and reward traits are listed before EA's method and each one missing after it is added
+    //    again the way EA adds its kept ones (AddElement, hidden for hidden traits; a reward trait goes to RewardTraits
+    //    in AddElement). AddElement skips one that conflicts or is not installed. A new Sim in CAS keeps EA's behaviour.
     public static partial class Fixes
     {
         static readonly FieldInfo sTaDesired = typeof(TraitManager).GetField("mAutonomousCommodities", kInstAll);
         static readonly FieldInfo sTaAvoided = typeof(TraitManager).GetField("mAvoidedCommodities", kInstAll);
         static readonly FieldInfo sTaTimers = typeof(AlarmManager).GetField("mTimers", kInstAll);
         static readonly FieldInfo sTaSwapSim = typeof(BuffTemporaryTrait.BuffInstanceTemporaryTrait).GetField("mTargetSim", kInstAll);
+        static readonly FieldInfo sTaCasOne = typeof(CASLogic).GetField("sSingleton", kStaticAll);
+        static readonly FieldInfo sTaCasExisting = typeof(CASLogic).GetField("mSimDescEditExisting", kInstAll);
+        static readonly FieldInfo sTaCasCurrent = typeof(CASLogic).GetField("mCurrentSimData", kInstAll);
         static string sTaMissing = "";
-        static int sTaSims = -1, sTaEmpty, sTaExpected, sTaRebuilt, sTaStale, sTaSelf, sTaDropped, sTaErrors, sTaMask = -1, sTaGen, sTaSwaps, sTaSwapLost;
+        static int sTaSims = -1, sTaEmpty, sTaExpected, sTaRebuilt, sTaStale, sTaSelf, sTaDropped, sTaErrors, sTaMask = -1, sTaGen, sTaSwaps, sTaSwapLost, sTaRebound, sTaCasKept, sTaCasSkipped;
 
         // One-Sim state markers added hidden by later packs. Not here: RobotHiddenTrait (bots have no children) and
         // RecentlyGotUniversityOpportunity (added visible, docs/2021 "Not built").
@@ -77,7 +97,8 @@ namespace Ts3Fixes
         {
             sTaMissing = ((sTaDesired == null ? "TraitManager.mAutonomousCommodities " : "") + (sTaAvoided == null ? "TraitManager.mAvoidedCommodities " : "")
                 + (sTaTimers == null ? "AlarmManager.mTimers " : "") + (sTnDesc == null ? "TraitManager.mSimDescription " : "")
-                + (sTaSwapSim == null ? "BuffInstanceTemporaryTrait.mTargetSim" : "")).Trim();
+                + (sTaSwapSim == null ? "BuffInstanceTemporaryTrait.mTargetSim " : "") + (sTaCasOne == null ? "CASLogic.sSingleton " : "")
+                + (sTaCasExisting == null ? "CASLogic.mSimDescEditExisting " : "") + (sTaCasCurrent == null ? "CASLogic.mCurrentSimData" : "")).Trim();
             if (sTaMissing.Length > 0) AppliedLog().Add("traitaudit: not found: " + sTaMissing);
             if (sTaTimers != null)
                 Patch(typeof(TraitFunctions), "CheckForNeuroticAnxiety", new Type[] { typeof(Sim), typeof(TraitFunctions.NeuroticTraitAnxietyType) }, typeof(TaNeuroticHook), "CheckHook", "CheckOrig");
@@ -92,6 +113,11 @@ namespace Ts3Fixes
                 Patch(typeof(BuffTemporaryTrait.BuffInstanceTemporaryTrait), "AddTemporaryTrait", new Type[] { typeof(TraitNames) }, typeof(TaSwapHook), "AddHook", "AddOrig");
                 Patch(typeof(BuffTemporaryTrait), "OnRemoval", new Type[] { typeof(BuffManager), typeof(BuffInstance) }, typeof(TaSwapEndHook), "RemovalHook", "RemovalOrig");
             }
+            // the declaring type's body: SimDescription.Set's base call and every virtual call end in it
+            if (sTnDesc != null)
+                Patch(typeof(SimDescriptionCore), "Set", new Type[] { typeof(SimDescriptionCore) }, typeof(TaRebindHook), "SetHook", "SetOrig");
+            if (sTaCasOne != null && sTaCasExisting != null && sTaCasCurrent != null)
+                Patch(typeof(TraitManager), "RemoveAllNonOccultTraitsForCAS", Type.EmptyTypes, typeof(TaCasKeepHook), "RemoveHook", "RemoveOrig");
         }
 
         static bool TaOn(string name, bool player) { return TraitAuditCore.Applies(ShortcutOn(name), ShortcutOn(name + "hh"), player); }
@@ -101,6 +127,7 @@ namespace Ts3Fixes
         public static void TraitAuditWorldLoad()
         {
             sTaSims = 0; sTaEmpty = 0; sTaExpected = 0; sTaRebuilt = 0;
+            TaRebindPass();
             TaPass(true);
             // Every 5 sim-minutes: one more pass after the load (the active household may not be known at world load:
             // every Sim is then of unknown scope and skipped), then a pass whenever one of the two switches changed.
@@ -111,14 +138,18 @@ namespace Ts3Fixes
             tick = delegate
             {
                 if (gen != sTaGen || AlarmManager.Global == null) return;
-                try { if (first || TaMask() != sTaMask) TaPass(false); } catch (Exception) { sTaErrors++; }
+                try { if (first || TaMask() != sTaMask) { TaRebindPass(); TaPass(false); } } catch (Exception) { sTaErrors++; }
                 first = false;
                 AlarmManager.Global.AddAlarm(5f, TimeUnit.Minutes, tick, "Ts3Fixes.TraitAudit", AlarmType.NeverPersisted, null);
             };
             if (AlarmManager.Global != null) AlarmManager.Global.AddAlarm(5f, TimeUnit.Minutes, tick, "Ts3Fixes.TraitAudit", AlarmType.NeverPersisted, null);
         }
 
-        static int TaMask() { return (ShortcutOn("traitcommodityload") ? 1 : 0) | (ShortcutOn("traitcommodityloadhh") ? 2 : 0); }
+        static int TaMask()
+        {
+            return (ShortcutOn("traitcommodityload") ? 1 : 0) | (ShortcutOn("traitcommodityloadhh") ? 2 : 0)
+                | (ShortcutOn("traitcasrebind") ? 4 : 0) | (ShortcutOn("traitcasrebindhh") ? 8 : 0);
+        }
 
         static List<short> TaList(TraitManager tm, FieldInfo f)
         {
@@ -451,11 +482,99 @@ namespace Ts3Fixes
             public void RemovalOrig(BuffManager bm, BuffInstance bi) { } // receives BuffTemporaryTrait.OnRemoval's original header
         }
 
+        // ---- 6. traitcasrebind -------------------------------------------------------------------------------------
+        static bool TaRebind(SimDescription sd)
+        {
+            TraitManager tm = sd == null ? null : sd.TraitManager;
+            if (tm == null || sTnDesc == null) return false;
+            if (!TraitAuditCore.BoundElsewhere(object.ReferenceEquals(sTnDesc.GetValue(tm), sd))) return false;
+            if (!TaOn("traitcasrebind", IsPlayerDesc(sd))) return false;
+            tm.SetSimDescription(sd);
+            sTaRebound++;
+            return true;
+        }
+
+        // World load, 5 sim-minutes later and after a switch change (the alarm of fix 1): Sims a CAS accept left bound
+        // to the copy while the switch was off. A load rebinds by itself (SimDescription.Fixup), so 0 is normal there.
+        static void TaRebindPass()
+        {
+            if (sTnDesc == null) return;
+            int n = 0;
+            foreach (SimDescription d in TaAllDescs())
+            {
+                try { if (TaRebind(d)) n++; } catch (Exception) { sTaErrors++; }
+            }
+            if (n > 0) ShortcutLog("traitcasrebind: trait manager bound to its own Sim again for " + n + " Sim(s)");
+        }
+
+        public class TaRebindHook
+        {
+            public void SetHook(SimDescriptionCore sdCore)
+            {
+                SetOrig(sdCore);
+                try
+                {
+                    object self = this;
+                    TaRebind(self as SimDescription);  // null for a MiniSimDescription
+                }
+                catch (Exception) { sTaErrors++; }
+            }
+            public void SetOrig(SimDescriptionCore sdCore) { } // receives SimDescriptionCore.Set's original header
+        }
+
+        // ---- 7. traitcaskeep ---------------------------------------------------------------------------------------
+        // The guids of the manager's traits that are not visible (hidden or reward), or null when EA's method runs alone:
+        // no CAS, a new Sim in CAS, a manager that is not the one of CAS's current Sim, or the switch does not apply to
+        // the existing Sim. The singleton field is read, never GetSingleton (it creates one).
+        static List<ulong> TaCasKeepList(TraitManager tm)
+        {
+            object logic = sTaCasOne.GetValue(null);
+            if (logic == null) return null;
+            SimDescription existing = sTaCasExisting.GetValue(logic) as SimDescription;
+            SimDescriptionCore cur = sTaCasCurrent.GetValue(logic) as SimDescriptionCore;
+            if (existing == null || cur == null || !object.ReferenceEquals(cur.TraitManager, tm)) return null;
+            if (!TaOn("traitcaskeep", IsPlayerDesc(existing))) return null;
+            return TaNotVisible(tm);
+        }
+
+        static List<ulong> TaNotVisible(TraitManager tm)
+        {
+            List<ulong> r = new List<ulong>();
+            foreach (Trait t in tm.List) if (t != null && TraitAuditCore.CasKeep(t.IsVisible)) r.Add((ulong)t.Guid);
+            return r;
+        }
+
+        public class TaCasKeepHook
+        {
+            public void RemoveHook()
+            {
+                TraitManager tm = (TraitManager)(object)this;
+                List<ulong> keep = null;
+                try { keep = TaCasKeepList(tm); } catch (Exception) { sTaErrors++; }
+                RemoveOrig();
+                if (keep == null) return;
+                try
+                {
+                    foreach (ulong g in TraitAuditCore.CasRestore(keep, TaNotVisible(tm)))
+                    {
+                        Trait t = TraitManager.GetTraitFromDictionary((TraitNames)g);
+                        // EA's own add of its kept traits; AddElement answers false for a conflict or a pack not installed
+                        if (t != null && tm.AddElement((TraitNames)g, TraitAuditCore.CasAddHidden(t.IsReward))) sTaCasKept++;
+                        else sTaCasSkipped++;
+                    }
+                }
+                catch (Exception) { sTaErrors++; }
+            }
+            public void RemoveOrig() { } // receives TraitManager.RemoveAllNonOccultTraitsForCAS's original header
+        }
+
         // ---- check (tools/harness/repros.json traitaudit-check) ----------------------------------------------------------
         // "status": one line. sims / commodity-empty / commodity-expected are the world-load snapshot, taken before the
         // first pass: SimDescriptions seen, those with two empty lists whose traits name commodities, those whose traits
         // name commodities. rebuilt: Sims refilled since the load. commodity-empty-now is counted at the call.
         // temp-swaps: temporary trait swaps the fix made. temp-readd-failed: old traits that could not come back.
+        // cas-rebound: trait managers bound to their own Sim again (hook and pass). cas-kept: hidden and reward traits
+        // added again after EA's CAS clear. cas-keep-skipped: ones AddElement refused.
         public static string TraitAuditCheck(string op)
         {
             if (op != "status") return "traitaudit <status>";
@@ -463,9 +582,9 @@ namespace Ts3Fixes
             try { now = TaEmptyNow(); } catch (Exception) { sTaErrors++; }
             return "traitaudit: status sims=" + sTaSims + " commodity-empty=" + sTaEmpty + " commodity-expected=" + sTaExpected + " rebuilt=" + sTaRebuilt
                 + " neurotic-stale=" + sTaStale + " opposite-self=" + sTaSelf + " hidden-markers-added=" + kTaMarkers.Length
-                + " hidden-markers-dropped=" + sTaDropped + " temp-swaps=" + sTaSwaps + " temp-readd-failed=" + sTaSwapLost + " commodity-empty-now=" + now + " errors=" + sTaErrors
-                + " hooks=" + (EpSwapCount(typeof(TaNeuroticHook)) + EpSwapCount(typeof(TaInheritHook)) + EpSwapCount(typeof(TaOppositeHook)) + EpSwapCount(typeof(TaGameplayHook)) + EpSwapCount(typeof(TaSwapHook)) + EpSwapCount(typeof(TaSwapEndHook))) + "/6"
-                + " switches=" + TaSw("traitcommodityload") + TaSw("traitneuroticstale") + TaSw("traitmarkerinherit") + TaSw("traitoppositeself") + TaSw("traittempswap")
+                + " hidden-markers-dropped=" + sTaDropped + " temp-swaps=" + sTaSwaps + " temp-readd-failed=" + sTaSwapLost + " cas-rebound=" + sTaRebound + " cas-kept=" + sTaCasKept + " cas-keep-skipped=" + sTaCasSkipped + " commodity-empty-now=" + now + " errors=" + sTaErrors
+                + " hooks=" + (EpSwapCount(typeof(TaNeuroticHook)) + EpSwapCount(typeof(TaInheritHook)) + EpSwapCount(typeof(TaOppositeHook)) + EpSwapCount(typeof(TaGameplayHook)) + EpSwapCount(typeof(TaSwapHook)) + EpSwapCount(typeof(TaSwapEndHook)) + EpSwapCount(typeof(TaRebindHook)) + EpSwapCount(typeof(TaCasKeepHook))) + "/8"
+                + " switches=" + TaSw("traitcommodityload") + TaSw("traitneuroticstale") + TaSw("traitmarkerinherit") + TaSw("traitoppositeself") + TaSw("traittempswap") + TaSw("traitcasrebind") + TaSw("traitcaskeep")
                 + (sTaMissing.Length > 0 ? " not-found=" + sTaMissing.Replace(' ', ',') : "");
         }
 

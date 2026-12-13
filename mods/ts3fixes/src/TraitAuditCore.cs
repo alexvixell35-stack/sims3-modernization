@@ -83,5 +83,27 @@ namespace Ts3Fixes
         // The old trait is lost when the re-add failed and the Sim does not have it (a failed re-add of a trait the Sim
         // got back by itself during the buff is no loss).
         public static bool SwapLost(bool addOk, bool hasNow) { return !addOk && !hasNow; }
+
+        // traitcasrebind. A trait manager whose mSimDescription is not the SimDescription that holds it: EA's copy
+        // constructor copied the pointer of the source (the CAS copy).
+        public static bool BoundElsewhere(bool boundToOwner) { return !boundToOwner; }
+
+        // traitcaskeep. EA's CAS clear keeps the visible traits' fate to the UI list; every trait the UI never holds
+        // (not visible = hidden or reward) is kept across the clear.
+        public static bool CasKeep(bool visible) { return !visible; }
+
+        // The traits listed before EA's clear that the manager does not have after it, in their old order, each once.
+        // One EA kept itself (Vampire, Unicorn) is not added twice.
+        public static List<ulong> CasRestore(ICollection<ulong> before, ICollection<ulong> after)
+        {
+            List<ulong> r = new List<ulong>();
+            if (before == null) return r;
+            foreach (ulong g in before) if ((after == null || !after.Contains(g)) && !r.Contains(g)) r.Add(g);
+            return r;
+        }
+
+        // AddElement's hidden argument must match the trait's group: true for a hidden trait, false for a reward trait
+        // (a reward trait has a CAS group; AddElement puts it in RewardTraits and never counts it against the cap).
+        public static bool CasAddHidden(bool isReward) { return !isReward; }
     }
 }
