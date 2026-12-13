@@ -670,8 +670,8 @@ namespace Ts3Fixes
                 case "tooltipthrottle": return EpLive(typeof(TooltipThrottleHook), 0);
                 case "trainboost": return EpLive(typeof(TbHook), 1, "sTbShape", sTbShape, typeof(float), "sTbSkillMult", sTbSkillMult, typeof(float), "sTbSkillMult", sTbSkillMult, "static", "sTbShapeMult", sTbShapeMult, typeof(float), "sTbShapeMult", sTbShapeMult, "static");
                 case "trainsimgone": return EpLive(typeof(BTgHook), 1);
-                case "traitcommodityload": return EpJoin(EpJoin(EpJoin(EpLive(typeof(TaGameplayHook), 0), EpLive(typeof(TaInheritHook), 1)), EpLive(typeof(TaNeuroticHook), 0)), EpLive(typeof(TaOppositeHook), 0));
-                case "traitcommodityloadhh": return EpJoin(EpJoin(EpJoin(EpLive(typeof(TaGameplayHook), 0), EpLive(typeof(TaInheritHook), 1)), EpLive(typeof(TaNeuroticHook), 0)), EpLive(typeof(TaOppositeHook), 0));
+                case "traitcommodityload": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(TaGameplayHook), 0), EpLive(typeof(TaInheritHook), 1)), EpLive(typeof(TaNeuroticHook), 0)), EpLive(typeof(TaOppositeHook), 0)), EpLive(typeof(TaSwapEndHook), 0)), EpLive(typeof(TaSwapHook), 0, "sTaSwapSim", sTaSwapSim, null));
+                case "traitcommodityloadhh": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(TaGameplayHook), 0), EpLive(typeof(TaInheritHook), 1)), EpLive(typeof(TaNeuroticHook), 0)), EpLive(typeof(TaOppositeHook), 0)), EpLive(typeof(TaSwapEndHook), 0)), EpLive(typeof(TaSwapHook), 0, "sTaSwapSim", sTaSwapSim, null));
                 case "traiticondislike": return EpLive(typeof(B12TiHook), 1);
                 case "traitlistenerremove": return EpLive(typeof(BTlHook), 1);
                 case "trashoutsidefallback": return EpJoin(EpLive(typeof(TofPutHook), 1), EpLive(typeof(TofTestHook), 1));

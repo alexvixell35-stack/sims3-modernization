@@ -516,6 +516,8 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kTraitMarkerInheritHh value="True" />
     <kTraitOppositeSelf value="True" />
     <kTraitOppositeSelfHh value="True" />
+    <kTraitTempSwap value="True" />
+    <kTraitTempSwapHh value="True" />
     <kHorseLotEntry value="False" />
     <kMiniHomeLot value="True" />
     <kVehParkReserve value="False" />

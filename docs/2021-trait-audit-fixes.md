@@ -1,6 +1,6 @@
 # 2021: Trait audit fixes
 
-2026-12-13. Static audit of EA's trait code, then four small fixes. Built, self-checked offline, **not run in game**.
+2026-12-13. Static audit of EA's trait code, then five small fixes. Built, self-checked offline, **not run in game**.
 
 Marks: **[verified]** = the code path was read end to end in the decompiled game and the effect follows from it.
 **[inferred]** = needs a game check or XML data.
@@ -23,9 +23,12 @@ Every fix changes what a Sim does, so each has two switches (household rule):
 | `traitmarkerinherithh` | on | newborns of the household too |
 | `traitoppositeself` | on | as `traitcommodityload` |
 | `traitoppositeselfhh` | on | as `traitcommodityloadhh` |
+| `traittempswap` | on | as `traitcommodityload`, decided when the buff swaps the traits |
+| `traittempswaphh` | on | as `traitcommodityloadhh` |
 
 The `...hh` switches are on by default: each bug is EA's, and each fix restores EA's own intended path (the trait
-lists AddElement fills, the anxiety alarm, EA's do-not-inherit list, a trait other than the old one), so household Sims
+lists AddElement fills, the anxiety alarm, EA's do-not-inherit list, a trait other than the old one, EA's own
+SimDescription add and remove), so household Sims
 get it too. Turn an `...hh` switch off to keep the household on EA's behavior. An `...hh` switch alone does nothing. No counters (the contributor ranges are full); the numbers are statics read by
 the check.
 
@@ -105,27 +108,60 @@ the check.
 - Fix: hooks on the two methods run EA's code in EA's order with the trait's own guid taken out of the pick list. A
   trait whose list is then empty stays. `GetDictionaryConflictingTraits` is not changed (CAS reads it).
 
+## 5. The temporary trait swap skips the trait effects and can lose the old trait
+
+- `sys/Sims3.Gameplay.ActorSystems/BuffTemporaryTrait.cs:47-81`: `BuffInstanceTemporaryTrait.AddTemporaryTrait`
+  (caller: reward type `TemporaryTrait`, `RewardsManager.cs:3548-3564`) removes the conflicting traits, or one random
+  visible trait when there is none, with `TraitManager.RemoveElement`, and adds the new one with
+  `TraitManager.AddElement`. `OnRemoval` (`:94-111`) removes it with `RemoveElement` and re-adds the old ones with
+  `AddElement`. **[verified]**
+- `SimDescription.AddTrait(Trait, bool, bool)` (`SimDescription.cs:4088-4102`) also runs `AddTraitEffects`,
+  `AddEffectiveness`, `IdleManager.NotifyTraitAdded` and `SimTraitsChanged`; `RemoveTrait(Trait)` (`:4136-4153`) runs
+  `RemoveTraitEffects`, `RemoveEffectiveness` and `NotifyTraitRemoved`. Nothing rebuilds the effects later:
+  `AddTraitEffects` has no caller but these and `HudModel.cs:4381`. **[verified]**
+- Effect: the swapped-in trait has no skill gain modifiers, motive, alarms or social effectiveness; the removed traits
+  keep theirs for the whole buff. **[verified]** How visible that is in play was not measured. **[inferred]**
+- `GetRandomVisibleElement` (`TraitManager.cs:761-781`) answers null for a Sim with no visible trait and `:70` reads
+  `.Guid` from it: an exception inside the reward. **[verified]** That such a Sim can get the reward is **[inferred]**.
+- `OnRemoval`'s `AddElement` (`TraitManager.cs:892-927`) answers false for a conflicting trait and at the trait cap,
+  and the result is not read: a Sim that gained a trait during the buff loses the old one for good. **[verified]**
+- s90: both methods are the same. **[verified]**
+- Fix: hooks on the two methods run EA's code in EA's order with `SimDescription.RemoveTrait(Trait)` and
+  `SimDescription.AddTrait(Trait, false, false)` (no failure UI), a null test on the random trait (nothing is removed
+  then) and EA's `OnSimAgeChanged` HUD call. `RemoveTrait` does nothing for the two academic traits, so only a trait
+  that left is listed for the re-add.
+- The mark: a swap the fix made puts `TraitNames.Unknown` first in the instance's saved `TraitsRemoved` list. Only a
+  marked instance is ended the fix's way, and always, whatever the switches say at that time: the end has to undo what
+  the swap did (a swap with effects ended by EA's code leaves the temporary trait's effects on the Sim). An unmarked
+  instance, EA's swap from before the fix or with the switch off, gets EA's `OnRemoval`. Without the mod EA's
+  `AddElement(Unknown)` finds no dictionary trait and answers false. **[inferred]**: that no trait row has guid 0.
+- When the re-add fails and the Sim does not have the trait, the old trait stays off: `temp-readd-failed` counts it and
+  one line (`traittempswap: <Sim> did not get trait <T> back ...`) goes to the applied log and the native log. Its
+  effects were removed at the swap, so the Sim is consistent, and it is never pushed over its trait cap.
+- Not fixed: a save made with the mod and loaded without it ends a marked swap with EA's code.
+
 ## Check
 
 `Ts3Fixes.Fixes.TraitAuditCheck("status")` answers one line:
 
 ```
-traitaudit: status sims=N commodity-empty=X commodity-expected=Y rebuilt=R neurotic-stale=S opposite-self=O hidden-markers-added=H hidden-markers-dropped=D commodity-empty-now=Z errors=E hooks=n/4 switches=...
+traitaudit: status sims=N commodity-empty=X commodity-expected=Y rebuilt=R neurotic-stale=S opposite-self=O hidden-markers-added=H hidden-markers-dropped=D temp-swaps=T temp-readd-failed=L commodity-empty-now=Z errors=E hooks=n/6 switches=...
 ```
 
 - `sims`, `commodity-empty`, `commodity-expected`: snapshot at world load, before the first pass. `commodity-empty` =
   SimDescriptions whose traits name social commodities and whose two lists are empty.
 - `rebuilt`: Sims refilled since the load. `commodity-empty-now`: counted at the call.
 - `neurotic-stale`: stale handles cleared. `opposite-self`: own-trait entries taken out of a pick list.
-- `hooks`: how many of the four method swaps went in (fixes 2, 3 and 4; fix 1 has none).
+- `temp-swaps`: temporary trait swaps the fix made. `temp-readd-failed`: old traits that could not come back.
+- `hooks`: how many of the six method swaps went in (fixes 2 to 5; fix 1 has none).
 - `hidden-markers-added`: marker traits the fix guards (10). `hidden-markers-dropped`: markers removed from newborns.
 
 Bug 1 is real in a save when `commodity-empty` > 0 after its load. Repro `traitaudit-check` (Baseline-BP) loads, turns
-all eight switches on, waits 30 s and reads the line.
+all ten switches on, waits 30 s and reads the line.
 
 ## Not checked
 
-- Nothing ran in game: that the four hooks swap (the applied log names a refused swap), the load snapshot, and the
+- Nothing ran in game: that the six hooks swap (the applied log names a refused swap), the load snapshot, and the
   effect on autonomous socials.
 - The trait XML (`AutonomousDesiredCommodity`, `AutonomousAvoidedCommodity`, which traits are hidden).
 - SimDescriptions outside a household (urnstones, the mini pool) are not visited by fix 1.

@@ -75,5 +75,13 @@ namespace Ts3Fixes
             if (!hasMom && !hasDad) return !babyHasHousehold;
             return (hasMom && momPlayer) || (hasDad && dadPlayer);
         }
+
+        // traittempswap. The fix marks a swap it made with guid 0 (TraitNames.Unknown) as the first entry of the buff
+        // instance's TraitsRemoved; EA's list never starts with it. Only a marked swap moved the trait effects too.
+        public static bool SwapMarked(ulong[] removed) { return removed != null && removed.Length > 0 && removed[0] == 0; }
+
+        // The old trait is lost when the re-add failed and the Sim does not have it (a failed re-add of a trait the Sim
+        // got back by itself during the buff is no loss).
+        public static bool SwapLost(bool addOk, bool hasNow) { return !addOk && !hasNow; }
     }
 }

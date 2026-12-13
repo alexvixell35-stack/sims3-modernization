@@ -3,7 +3,8 @@ using System.Collections.Generic;
 using Ts3Fixes;
 
 // Offline checks of TraitAuditCore (mods/ts3fixes/src/TraitAudit.cs, docs/2021): the household gate, the trait
-// commodity rebuild, the stale Neurotic handle, the opposite-trait filter and the newborn marker rule.
+// commodity rebuild, the stale Neurotic handle, the opposite-trait filter, the newborn marker rule and the temporary
+// trait swap mark.
 static class TraitAuditTest
 {
     static int sFail, sRun;
@@ -89,6 +90,16 @@ static class TraitAuditTest
         Check(TraitAuditCore.BabyIsPlayer(false, false, false, false, false, false), "no parent, no household: unknown = household");
         Check(TraitAuditCore.BabyIsPlayer(true, true, true, false, true, false), "baby already in the active household: household");
         Check(!TraitAuditCore.BabyIsPlayer(true, false, false, false, false, false), "baby in an NPC household, no parent: NPC");
+
+        // temporary trait swap: the mark and the lost-trait rule
+        Check(TraitAuditCore.SwapMarked(new ulong[] { 0, 11 }), "the fix's swap (mark first): ended the fix's way");
+        Check(TraitAuditCore.SwapMarked(new ulong[] { 0 }), "the fix's swap that removed nothing (no visible trait): still marked");
+        Check(!TraitAuditCore.SwapMarked(new ulong[] { 11 }), "EA's swap: EA's OnRemoval");
+        Check(!TraitAuditCore.SwapMarked(new ulong[] { 11, 0 }), "guid 0 not first: not the mark");
+        Check(!TraitAuditCore.SwapMarked(null) && !TraitAuditCore.SwapMarked(new ulong[0]), "no list / a list already cleared: EA's OnRemoval");
+        Check(TraitAuditCore.SwapLost(false, false), "re-add failed, trait absent: lost, counted");
+        Check(!TraitAuditCore.SwapLost(true, true), "re-add worked: not lost");
+        Check(!TraitAuditCore.SwapLost(false, true), "re-add failed because the Sim has the trait again: not lost");
 
         Console.WriteLine((sFail == 0 ? "ok " : "FAILED ") + (sRun - sFail) + "/" + sRun);
         return sFail == 0 ? 0 : 1;

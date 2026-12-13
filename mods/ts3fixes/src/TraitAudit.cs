@@ -11,9 +11,9 @@ using Sims3.Gameplay.Utilities;
 
 namespace Ts3Fixes
 {
-    // Trait audit fixes (docs/2021). Four EA defects of the trait code, each behind a base switch (default on, never a
+    // Trait audit fixes (docs/2021). Five EA defects of the trait code, each behind a base switch (default on, never a
     // household, selected or unknown-scope Sim) and an `...hh` switch (default on: each is an EA bug and the fix restores EA's own path) that widens it to those Sims.
-    // simler90's core has the same code in all four places [verified, decompiled]. Rules: TraitAuditCore.cs,
+    // simler90's core has the same code in all five places [verified, decompiled]. Rules: TraitAuditCore.cs,
     // tools/selftest/traitaudit. No counters; the numbers are statics read by TraitAuditCheck.
     //
     // 1. traitcommodityload / traitcommodityloadhh [verified, decompiled; effect in game inferred]
@@ -44,13 +44,24 @@ namespace Ts3Fixes
     //    itself, which is removed, added again and counted as a change. BuffTemporaryTrait tests the guid. Fix: EA's two
     //    methods in EA's order, picking from the list without the trait's own guid. GetDictionaryConflictingTraits is not
     //    changed (CAS reads it).
+    // 5. traittempswap / traittempswaphh [verified, decompiled; that no trait has guid 0 (TraitNames.Unknown): inferred]
+    //    BuffTemporaryTrait (reward TemporaryTrait) swaps traits with TraitManager.RemoveElement / AddElement only.
+    //    SimDescription.AddTrait's AddTraitEffects, AddEffectiveness and IdleManager.NotifyTraitAdded never run for the
+    //    new trait, the removed traits keep theirs, GetRandomVisibleElement's null is not tested, and OnRemoval's
+    //    AddElement fails silently when the Sim gained a conflicting trait or reached its trait cap during the buff: the
+    //    old trait is lost. Fix: EA's two methods in EA's order with SimDescription.RemoveTrait / AddTrait(t, false,
+    //    false). A swap the fix made is marked with TraitNames.Unknown as the first TraitsRemoved entry (a saved list;
+    //    EA's AddElement answers false for it). Only a marked instance is ended the fix's way, and it is ended that way
+    //    whatever the switches say then: the end has to undo what the swap did. An unmarked instance (EA's swap) gets
+    //    EA's OnRemoval. A trait that cannot come back is counted and logged; no Sim is pushed over its trait cap.
     public static partial class Fixes
     {
         static readonly FieldInfo sTaDesired = typeof(TraitManager).GetField("mAutonomousCommodities", kInstAll);
         static readonly FieldInfo sTaAvoided = typeof(TraitManager).GetField("mAvoidedCommodities", kInstAll);
         static readonly FieldInfo sTaTimers = typeof(AlarmManager).GetField("mTimers", kInstAll);
+        static readonly FieldInfo sTaSwapSim = typeof(BuffTemporaryTrait.BuffInstanceTemporaryTrait).GetField("mTargetSim", kInstAll);
         static string sTaMissing = "";
-        static int sTaSims = -1, sTaEmpty, sTaExpected, sTaRebuilt, sTaStale, sTaSelf, sTaDropped, sTaErrors, sTaMask = -1, sTaGen;
+        static int sTaSims = -1, sTaEmpty, sTaExpected, sTaRebuilt, sTaStale, sTaSelf, sTaDropped, sTaErrors, sTaMask = -1, sTaGen, sTaSwaps, sTaSwapLost;
 
         // One-Sim state markers added hidden by later packs. Not here: RobotHiddenTrait (bots have no children) and
         // RecentlyGotUniversityOpportunity (added visible, docs/2021 "Not built").
@@ -65,7 +76,8 @@ namespace Ts3Fixes
         static void ApplyTraitAudit()
         {
             sTaMissing = ((sTaDesired == null ? "TraitManager.mAutonomousCommodities " : "") + (sTaAvoided == null ? "TraitManager.mAvoidedCommodities " : "")
-                + (sTaTimers == null ? "AlarmManager.mTimers " : "") + (sTnDesc == null ? "TraitManager.mSimDescription" : "")).Trim();
+                + (sTaTimers == null ? "AlarmManager.mTimers " : "") + (sTnDesc == null ? "TraitManager.mSimDescription " : "")
+                + (sTaSwapSim == null ? "BuffInstanceTemporaryTrait.mTargetSim" : "")).Trim();
             if (sTaMissing.Length > 0) AppliedLog().Add("traitaudit: not found: " + sTaMissing);
             if (sTaTimers != null)
                 Patch(typeof(TraitFunctions), "CheckForNeuroticAnxiety", new Type[] { typeof(Sim), typeof(TraitFunctions.NeuroticTraitAnxietyType) }, typeof(TaNeuroticHook), "CheckHook", "CheckOrig");
@@ -74,6 +86,11 @@ namespace Ts3Fixes
             {
                 Patch(typeof(TraitManager), "MakeOpposite", Type.EmptyTypes, typeof(TaOppositeHook), "OppositeHook", "OppositeOrig");
                 Patch(typeof(TraitManager), "MakeOppositeDuringGameplay", new Type[] { typeof(int) }, typeof(TaGameplayHook), "GameplayHook", "GameplayOrig");
+            }
+            if (sTaSwapSim != null)
+            {
+                Patch(typeof(BuffTemporaryTrait.BuffInstanceTemporaryTrait), "AddTemporaryTrait", new Type[] { typeof(TraitNames) }, typeof(TaSwapHook), "AddHook", "AddOrig");
+                Patch(typeof(BuffTemporaryTrait), "OnRemoval", new Type[] { typeof(BuffManager), typeof(BuffInstance) }, typeof(TaSwapEndHook), "RemovalHook", "RemovalOrig");
             }
         }
 
@@ -336,10 +353,109 @@ namespace Ts3Fixes
             public int GameplayOrig(int numberToChange) { return 0; } // receives TraitManager.MakeOppositeDuringGameplay's original header
         }
 
+        // ---- 5. traittempswap --------------------------------------------------------------------------------------
+        static bool TaSwapMarked(List<TraitNames> removed)
+        {
+            if (removed == null) return false;
+            ulong[] g = new ulong[removed.Count];
+            for (int i = 0; i < g.Length; i++) g[i] = (ulong)removed[i];
+            return TraitAuditCore.SwapMarked(g);
+        }
+
+        // EA's HUD call of both methods
+        static void TaSwapHud(Sim s)
+        {
+            Sims3.Gameplay.UI.HudModel hud = Sims3.UI.Responder.Instance.HudModel as Sims3.Gameplay.UI.HudModel;
+            if (s != null && hud != null) hud.OnSimAgeChanged(s.ObjectId);
+        }
+
+        // RemoveTrait does nothing for the two academic traits: only a trait that left is listed for the re-add.
+        static void TaSwapOut(BuffTemporaryTrait.BuffInstanceTemporaryTrait bi, SimDescription sd, TraitNames guid)
+        {
+            Trait own = sd.TraitManager.GetElement((ulong)guid);
+            if (own == null) return;
+            sd.RemoveTrait(own);
+            if (!sd.TraitManager.HasElement(guid)) bi.TraitsRemoved.Add(guid);
+        }
+
+        public class TaSwapHook
+        {
+            public void AddHook(TraitNames trait)
+            {
+                BuffTemporaryTrait.BuffInstanceTemporaryTrait bi = (BuffTemporaryTrait.BuffInstanceTemporaryTrait)(object)this;
+                SimDescription sd = null;
+                bool on = false;
+                try
+                {
+                    sd = sTaSwapSim.GetValue(bi) as SimDescription;
+                    on = sd != null && sd.TraitManager != null && TaOn("traittempswap", IsPlayerDesc(sd));
+                }
+                catch (Exception) { sTaErrors++; }
+                if (!on) { AddOrig(trait); return; }
+                // EA's AddTemporaryTrait in EA's order, with the SimDescription methods so the trait effects follow
+                TraitManager tm = sd.TraitManager;
+                if (tm.HasElement(trait)) return;
+                List<Trait> conflicts = tm.GetDictionaryConflictingTraits(trait);
+                bi.TraitsRemoved = new List<TraitNames>();
+                bi.TraitsRemoved.Add(TraitNames.Unknown);  // the fix's mark, before anything is removed
+                bool found = false;
+                if (conflicts != null)
+                    foreach (Trait item in conflicts)
+                        if (item.Guid != trait && sd.HasTrait(item.Guid)) { found = true; TaSwapOut(bi, sd, item.Guid); }
+                if (!found)
+                {
+                    Trait any = tm.GetRandomVisibleElement();  // null for a Sim with no visible trait: EA throws here
+                    if (any != null) TaSwapOut(bi, sd, any.Guid);
+                }
+                Trait add = TraitManager.GetTraitFromDictionary(trait);
+                if (add != null && tm.CanAddTrait((ulong)trait) && sd.AddTrait(add, false, false)) bi.TraitAdded = trait;
+                sTaSwaps++;
+                TaSwapHud(sd.CreatedSim);
+            }
+            public void AddOrig(TraitNames trait) { } // receives BuffInstanceTemporaryTrait.AddTemporaryTrait's original header
+        }
+
+        public class TaSwapEndHook
+        {
+            public void RemovalHook(BuffManager bm, BuffInstance bi)
+            {
+                BuffTemporaryTrait.BuffInstanceTemporaryTrait i = bi as BuffTemporaryTrait.BuffInstanceTemporaryTrait;
+                Sim actor = bm == null ? null : bm.Actor;
+                SimDescription sd = actor == null ? null : actor.SimDescription;
+                bool marked = false;
+                try { marked = i != null && sd != null && sd.TraitManager != null && TaSwapMarked(i.TraitsRemoved); } catch (Exception) { sTaErrors++; }
+                if (!marked) { RemovalOrig(bm, bi); return; }
+                // EA's OnRemoval in EA's order for a swap the fix made
+                TraitManager tm = sd.TraitManager;
+                if (i.TraitAdded != TraitNames.Unknown)
+                {
+                    Trait own = tm.GetElement((ulong)i.TraitAdded);
+                    if (own != null) sd.RemoveTrait(own);
+                    i.TraitAdded = TraitNames.Unknown;
+                }
+                foreach (TraitNames g in i.TraitsRemoved)
+                {
+                    if (g == TraitNames.Unknown) continue;
+                    Trait t = TraitManager.GetTraitFromDictionary(g);
+                    bool ok = t != null && sd.AddTrait(t, false, false);
+                    if (!TraitAuditCore.SwapLost(ok, tm.HasElement(g))) continue;
+                    // a conflicting trait gained during the buff, or the trait cap: the trait stays off, its effects are off too
+                    sTaSwapLost++;
+                    string line = "traittempswap: " + sd.FullName + " did not get trait " + g + " back after the temporary trait (a conflicting trait or the trait cap)";
+                    ShortcutLog(line);
+                    DiagLine(line);
+                }
+                i.TraitsRemoved.Clear();
+                TaSwapHud(actor);
+            }
+            public void RemovalOrig(BuffManager bm, BuffInstance bi) { } // receives BuffTemporaryTrait.OnRemoval's original header
+        }
+
         // ---- check (tools/harness/repros.json traitaudit-check) ----------------------------------------------------------
         // "status": one line. sims / commodity-empty / commodity-expected are the world-load snapshot, taken before the
         // first pass: SimDescriptions seen, those with two empty lists whose traits name commodities, those whose traits
         // name commodities. rebuilt: Sims refilled since the load. commodity-empty-now is counted at the call.
+        // temp-swaps: temporary trait swaps the fix made. temp-readd-failed: old traits that could not come back.
         public static string TraitAuditCheck(string op)
         {
             if (op != "status") return "traitaudit <status>";
@@ -347,9 +463,9 @@ namespace Ts3Fixes
             try { now = TaEmptyNow(); } catch (Exception) { sTaErrors++; }
             return "traitaudit: status sims=" + sTaSims + " commodity-empty=" + sTaEmpty + " commodity-expected=" + sTaExpected + " rebuilt=" + sTaRebuilt
                 + " neurotic-stale=" + sTaStale + " opposite-self=" + sTaSelf + " hidden-markers-added=" + kTaMarkers.Length
-                + " hidden-markers-dropped=" + sTaDropped + " commodity-empty-now=" + now + " errors=" + sTaErrors
-                + " hooks=" + (EpSwapCount(typeof(TaNeuroticHook)) + EpSwapCount(typeof(TaInheritHook)) + EpSwapCount(typeof(TaOppositeHook)) + EpSwapCount(typeof(TaGameplayHook))) + "/4"
-                + " switches=" + TaSw("traitcommodityload") + TaSw("traitneuroticstale") + TaSw("traitmarkerinherit") + TaSw("traitoppositeself")
+                + " hidden-markers-dropped=" + sTaDropped + " temp-swaps=" + sTaSwaps + " temp-readd-failed=" + sTaSwapLost + " commodity-empty-now=" + now + " errors=" + sTaErrors
+                + " hooks=" + (EpSwapCount(typeof(TaNeuroticHook)) + EpSwapCount(typeof(TaInheritHook)) + EpSwapCount(typeof(TaOppositeHook)) + EpSwapCount(typeof(TaGameplayHook)) + EpSwapCount(typeof(TaSwapHook)) + EpSwapCount(typeof(TaSwapEndHook))) + "/6"
+                + " switches=" + TaSw("traitcommodityload") + TaSw("traitneuroticstale") + TaSw("traitmarkerinherit") + TaSw("traitoppositeself") + TaSw("traittempswap")
                 + (sTaMissing.Length > 0 ? " not-found=" + sTaMissing.Replace(' ', ',') : "");
         }
 
