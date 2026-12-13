@@ -1,0 +1,94 @@
+{
+  "note": "docs/2017 never-clouded control test on the preview 31018a6 native build: A = clouding off (Born=0), B = on (born lots held out 1 sim day), A2 = off again for the noise floor. Compare: node tools/harness/clouded-control.ts A.log B.log A2.log",
+  "rewind": "off",
+  "independentJobs": true,
+  "stopQueueOnFail": false,
+  "agentPackage": "game-copy/cct-1213a/ts3agent.package",
+  "jobs": [
+    {
+      "id": "control-a-off",
+      "note": "vanilla arm: [Clouded] Born=0, every lot loads the EA way; dump at the end",
+      "asi": "game-copy/ts3native.asi.mytest31018a6",
+      "iniBase": "game-copy/ts3native.ini.mytest31018a6",
+      "fixesPackage": "game-copy/cct-1213a/ts3fixes.package",
+      "releaseDefaults": true,
+      "noiseCheck": false,
+      "save": "menu",
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "timeoutMin": 75,
+      "ini": {
+        "Clouded.Born": 0,
+        "Startup.DxDiagCache": 1,
+        "UserDiag.LinesPerPrefix": 8000
+      },
+      "run": {
+        "repro": "clouded-control-sv"
+      },
+      "clearUserDirs": [
+        "ts3native/lw/clouded/skip"
+      ]
+    },
+    {
+      "id": "control-b-on",
+      "needs": [
+        "cloudableLots"
+      ],
+      "note": "B arm: clouding on, born lots held out 1 sim day then paged in; dump at the end",
+      "asi": "game-copy/ts3native.asi.mytest31018a6",
+      "iniBase": "game-copy/ts3native.ini.mytest31018a6",
+      "fixesPackage": "game-copy/cct-1213a/ts3fixes.package",
+      "releaseDefaults": true,
+      "noiseCheck": false,
+      "save": "menu",
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "timeoutMin": 75,
+      "ini": {
+        "Clouded.Born": 1,
+        "Startup.DxDiagCache": 1,
+        "Clouded.Verbose": 0,
+        "Clouded.ReserveIds": 1,
+        "Clouded.KeepScriptState": 1,
+        "UserDiag.LinesPerPrefix": 8000
+      },
+      "run": {
+        "repro": "clouded-control-sv"
+      },
+      "clearUserDirs": [
+        "ts3native/lw/clouded/skip"
+      ]
+    },
+    {
+      "id": "control-a2-off",
+      "note": "vanilla arm: [Clouded] Born=0, every lot loads the EA way; dump at the end",
+      "asi": "game-copy/ts3native.asi.mytest31018a6",
+      "iniBase": "game-copy/ts3native.ini.mytest31018a6",
+      "fixesPackage": "game-copy/cct-1213a/ts3fixes.package",
+      "releaseDefaults": true,
+      "noiseCheck": false,
+      "save": "menu",
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "timeoutMin": 75,
+      "ini": {
+        "Clouded.Born": 0,
+        "Startup.DxDiagCache": 1,
+        "UserDiag.LinesPerPrefix": 8000
+      },
+      "run": {
+        "repro": "clouded-control-sv"
+      },
+      "clearUserDirs": [
+        "ts3native/lw/clouded/skip"
+      ]
+    }
+  ],
+  "name": "clouded-control-1213a"
+}
