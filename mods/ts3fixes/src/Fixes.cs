@@ -514,6 +514,7 @@ namespace Ts3Fixes
             ApplyEpBatch6();   // docs/587 EP6 §12.1
             ApplyStoreBatch1();   // docs/587 store §13
             ApplyEaBugs500();   // docs/500, default ON since the 2026-12-10 import (playpenflags, voodoobindwait, saunawoohoopreg, lotentrypet, horselotentry)
+            ApplySocialRules();  // docs/2023: socialruleties (reply rule ties in a defined order), socialdesiretarget (desired social commodity per target) (+ hh)
             ApplyFakeMetaSeen();  // docs/854: fakemetaseen / fakemetabackoff (ON since the 2026-12-10 import): fake meta-autonomy NPCs only onto seen / not failing lots
             ApplyPlaceholderUnseen();  // docs/854: placeholderunseen (opt-in, NPC households): children stay placeholders on unseen home lots
             ApplyAwardKeep();  // docs/546 §11, off by default
@@ -3407,6 +3408,10 @@ namespace Ts3Fixes
                 case "saunawoohoopreg": return Instantiator.kSaunaWooHooPreg;  // EA bug fix, ON (EaBugs500.cs, docs/500)
                 case "lotentrypet": return Instantiator.kLotEntryPet;  // EA bug fix, off in the v0.3.4 RC (EaBugs500.cs, docs/500)
                 case "horselotentry": return Instantiator.kHorseLotEntry;  // EA bug fix, off in the v0.3.4 RC (EaBugs500b.cs, docs/500)
+                case "socialruleties": return Instantiator.kSocialRuleTies;  // EA bug fix, ON, never household Sims (SocialRules.cs, docs/2023)
+                case "socialruletieshh": return Instantiator.kSocialRuleTiesHh;  // the same for household and selected Sims, on (EA bug, EA's own path)
+                case "socialdesiretarget": return Instantiator.kSocialDesireTarget;  // EA bug fix, ON, never household Sims (SocialRules.cs, docs/2023)
+                case "socialdesiretargethh": return Instantiator.kSocialDesireTargetHh;  // the same for household and selected Sims, on (EA bug, EA's own path)
                 case "fakemetaseen": return Instantiator.kFakeMetaSeen;
                 case "fakemetabackoff": return Instantiator.kFakeMetaBackoff;
                 case "placeholderunseen": return Instantiator.kPlaceholderUnseen;

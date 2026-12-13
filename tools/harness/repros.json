@@ -114142,6 +114142,77 @@
     ]
   },
   {
+    "id": "socialrules-check",
+    "bug": "docs/2023: Conversation.FindMostSuitableRule takes the first suitable reply rule of two lists that SocialRuleLHS.ParseXML sorts with a comparer that answers 0 for equal priorities and an unstable sort, so the order inside a tie is an accident (a tied pair comes out reversed) and a reply the data lists first can never be picked; also SocialComponent's desired social commodity is one saved field per Sim that is computed for one target and reused for every other Sim",
+    "fix": "ts3fixes SocialRules.cs: socialruleties, socialdesiretarget (default on) and their hh switches for household and selected Sims (default on: EA bugs, EA's own path), docs/2023",
+    "save": "any world (pure check)",
+    "note": "SocialRulesCheck 'run' puts every rule list in the order a pick between two non-household Sims uses now and reads the lists back (lists, tied, reorderable, first-rule-changes, in-ea-order). 'status' prints the picks in each order and the desired-commodity recomputations. socialdesiretarget is only armed here (its two hooks are in hooks=3/3). The harness does not save.",
+    "expect": "off: 'verdict: BROKEN' with reorderable > 0 and in-ea-order = reorderable. on: 'verdict: FIXED' with in-ea-order=0. status: errors=0 hooks=3/3. 0 script errors.",
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "socialruleties": false
+        },
+        "note": "off first",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SocialRulesCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "waitS": 2,
+        "note": "off: EA's order"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "socialruleties": true,
+          "socialruletieshh": true,
+          "socialdesiretarget": true,
+          "socialdesiretargethh": true
+        },
+        "note": "on (the default), household Sims too",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SocialRulesCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "waitS": 2,
+        "note": "on: the defined order"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SocialRulesCheck",
+          "args": [
+            "status"
+          ]
+        }
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "socialruleties": true,
+          "socialruletieshh": true,
+          "socialdesiretarget": true,
+          "socialdesiretargethh": true
+        }
+      }
+    ]
+  },
+  {
     "id": "horselotentry-check",
     "bug": "A horse on the ground plans Lot.PlanRouteIntoLot's door route to a door spot off the ground (foundation house) on every GoHome; the plan always fails (Stairs and doors refuse horses) before EA's mailbox fallback (docs/500 §6)",
     "fix": "ts3fixes EaBugs500b.cs: horselotentry (default off), docs/500 §6",
