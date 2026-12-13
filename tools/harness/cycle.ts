@@ -144,7 +144,9 @@ if (values.save) {
   // direct: no menu to wait for (the load already runs); a dialog during the load is the world-load loop's accept below
   let quietSince = Date.now(), sawWarning = direct;
   const t0 = Date.now(), menuGuard = stallGuard('main menu', { port: Number(values.port) });
-  while (!direct && Date.now() - t0 < 330000 && (!sawWarning ? Date.now() - t0 < 300000 : Date.now() - quietSince < 5000)) {
+  // TS3_MODS_WAIT_S: a setup that never shows the dialog (script mods warning off) need not sit 300 s on the menu
+  const modsWaitS = Number(process.env.TS3_MODS_WAIT_S ?? 300), modsWaitMs = (Number.isFinite(modsWaitS) && modsWaitS >= 0 ? modsWaitS : 300) * 1000;
+  while (!direct && Date.now() - t0 < modsWaitMs + 30000 && (!sawWarning ? Date.now() - t0 < modsWaitMs : Date.now() - quietSince < 5000)) {
     const why = await menuGuard();
     if (why) throw new Error(why);
     const d = await agent('auto_dialog');
@@ -155,7 +157,7 @@ if (values.save) {
     }
     await sleep(2000);
   }
-  if (!sawWarning) log('no "Mod Scripts Found" warning within 300 s; loading anyway');
+  if (!sawWarning) log(`no "Mod Scripts Found" warning within ${modsWaitMs / 1000} s; loading anyway`);
   // in-game autopilot clears popups within a frame once in a world (load, Edit Town, live); speed left alone
   await agent('autopilot', { enabled: true, speed: 'none', dialogs: true });
   // On a slow first start (script cache just rebuilt) the reply can time out although the load started
