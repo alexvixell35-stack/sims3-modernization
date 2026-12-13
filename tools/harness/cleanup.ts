@@ -29,11 +29,19 @@
 //   Every delete logs its path relative to its dump dir + size; dry run unless --apply. Never through a junction/symlink, never outside these dirs.
 // leftovers (docs/283 §6; in `all` and the queue.ts end sweep) = temp + probe (gamecopy only by name, Rodney 2026-11-23). Locked/AV-held files: skipped + counted.
 //   temp: %TEMP% (TS3_TEMP) top-level entries whose prefix is in TEMP_CLEAN (frida-, ts3-publish-; creators scanned from
-//     tools/ each run, creator listed) or TEMP_EXTRA (Frida), newest file > --temp-days (2), no link inside, not named by a process.
+//     tools/ each run, creator listed) or TEMP_EXTRA (Frida), newest file > --temp-hours (2; was 2 days: ~456 ts3-publish- dirs a day piled up), no link inside, not named by a process.
 //   probe: RAW_OUT files in probe-out/{profile,queue} > --probe-days (14), not of a running queue, name / job stem not a token in
 //     docs/ (any depth), PLAN.md, README.md. Results (<queue>-<date>.jsonl), logs, json, reports, gifs, scripts never match.
 //   gamecopy: cc-synth/<set> unused > --gc-days (14) and not named by a queue json/chain written < --gc-days; compat-mods/<mod>
-//     once every compat-matrix.csv row for it is 'no overlap' or 'overlap' with a status.
+//     once every compat-matrix.csv row for it is 'no overlap' or 'overlap' with a status. rewind-bridge-*, apex-*, fix-review-* (also in
+//     leftovers): newest file > --gc-days (14) and the name is in no queue json (tools/harness/queues, probe-out/queue, any age), builds.json,
+//     tools/*.ts source (queue.ts reads rewind-bridge-1119/install/fork.json) or running process; no nested repo, no link inside.
+//   probe also: probe-out/mod-audit-* of the main checkout, same age + not-referenced rule.
+//   outside (report only, in leftovers by count): boundless-atlas* and ba-* roots beside the repo, never deleted.
+// worktrees also (2026-12-07): a branch whose commits are all on a remote with a clean tree counts as done once idle > --days (3; idle =
+//   newest of HEAD commit time and the worktree's creation time); the newest --keep-newest (40) such worktrees stay regardless. Its probe-out is
+//   archived (tar.gz, verified) to D:\Sims3-backup\worktree-probe-out\<name>.tar.gz, else probe-out/archive/worktree-probe-out/, instead of blocking.
+//   The dry run reads `git status` of all worktrees in parallel (prefetchStatus).
 // lane --branch <b> (agent-merge finish): game-copy/<builds.json name> copies of that lane. dropped --branch <b>: + its worktree
 //   even unmerged (clean, branch ref must exist and is kept) + its raw probe-out outputs at any age.
 // --min-free-gb N (not gate): do nothing while free >= N GB. Env: TS3_CLEANUP_AUTO_GB, TS3_CLEANUP_MIN_GB, TS3_USER.
@@ -46,6 +54,9 @@ import { parseArgs } from 'node:util';
 import { CDB_MARK, extractStacks, hasStacks } from './dump-stacks.ts';
 import { removeWorktree } from '../worktree-clean.ts';
 import { classify, realProcs, type Proc } from './track.ts';
+import { markRunning, runningIn } from '../selftest-lock.ts';
+import { CONFIG as MERGE_DRIVER } from '../merge-driver.ts';
+import { BASELINE_LIST, baselineGone } from './audit/input-exists.ts';
 import { BASELINE_BACKUP, backup as backupDocs, backupRoots, collect as collectFiles, listBackups, type Entry } from './backup-docs.ts';
 
 const win = process.platform === 'win32';
@@ -68,7 +79,7 @@ export const refRe = (name: string) => new RegExp(`(^|[^\\w-])${name.toLowerCase
 type Ctx = {
   main: string; apply: boolean; days: number; recentH: number; now: number; savesDir: string; log: (m: string) => void;
   procs: Proc[]; gh: (repo: string, branch: string) => string; target?: string;
-  tempDays: number; probeDays: number; gcDays: number; tempDir?: string; rm?: (p: string) => void; harnessOnly?: boolean; backupRoots?: string[];
+  tempH: number; keepNewest?: number; archiveDir?: string; status?: Map<string, string>; newest?: Set<string>; ct?: Map<string, number>; probeDays: number; gcDays: number; tempDir?: string; rm?: (p: string) => void; harnessOnly?: boolean; backupRoots?: string[];
 };
 type Wt = { repo: string; path: string; head: string; branch: string; locked: string | null; ours: boolean };
 
@@ -101,13 +112,16 @@ function ghState(repo: string, branch: string): string {
 }
 
 // Lowercased, /-separated text of everything a running chain or queue may still use.
+// every folder with queue jsons: a moved queue (archive/, lenovo/) keeps what it pins
+// mutant: ["archived queue pins unprotected", "['', 'archive', 'lenovo'].map", "[''].map"]
+const queueDirs = (main: string) => [...['', 'archive', 'lenovo'].map(s => join(main, 'tools', 'harness', 'queues', s)), join(main, 'probe-out', 'queue')];
 export function references(main: string, procs: Proc[]): string {
   const c = classify(procs), qd = join(main, 'probe-out', 'queue'), texts = procs.map(p => p.cmd);
   // a chain.ts chain (chain-<name>.ts, no script file): its state chain-<name>.json names the worktrees of the queues it will run (12-05: an
   // end sweep removed six merged worktrees that waiting chain.ts queues needed)
   const scripts = c.chains.flatMap(ch => [read(join(qd, ch.script)), read(join(qd, ch.script.replace(/.ts$/, '.json')))]);
   const jsons = [...scripts, ...c.queues.map(q => q.cmd)].flatMap(t => t.match(JSON_REF) ?? []).map(j => basename(j.replace(/\\/g, '/')));
-  for (const j of new Set(jsons)) texts.push(read(join(main, 'tools', 'harness', 'queues', j)), read(join(qd, j)));
+  for (const j of new Set(jsons)) texts.push(...queueDirs(main).map(d => read(join(d, j))));
   texts.push(...scripts, read(join(qd, 'job-running')));
   return low(texts.join('\n'));
 }
@@ -135,26 +149,46 @@ function worktrees(repo: string, ours: boolean): Wt[] {
 }
 
 // A worktree's own (git-ignored) probe-out holds queue results and raw dumps that die with it (11-26: nonsim-split-1122 lost its
-// ME-1 band dumps). Digested = file name or job stem is a docs/PLAN token (same rule as doProbe). Returns first undigested file or ''.
-export function undigested(wtPath: string, main: string): string {
-  let docs: Set<string> | null = null;
-  for (const d of ['queue', 'profile']) {
-    let es: string[] = []; try { es = readdirSync(join(wtPath, 'probe-out', d)); } catch { continue; }
-    for (const f of es) {
-      if (!RAW_OUT.test(f) && !/.jsonl$/i.test(f)) continue;
-      docs ??= docTokens(main); const lf = f.toLowerCase();
-      if (!docs.has(lf) && !docs.has(rawStem(f)) && !docs.has(lf.replace(/.jsonl$/, ''))) return `${d}/${f}`;
-    }
-  }
-  return '';
+// ME-1 band dumps). It no longer blocks the removal (undigested files kept ~250 worktrees for weeks): it is archived first, verified.
+export const archiveRoot = (main: string) => (win && existsSync('D:\\Sims3-backup') ? 'D:\\Sims3-backup\\worktree-probe-out' : join(main, 'probe-out', 'archive', 'worktree-probe-out'));
+const tarBin = () => (win ? join(process.env.SystemRoot ?? 'C:\\Windows', 'System32', 'tar.exe') : 'tar'); // Git's GNU tar reads "D:" as a host
+export function archiveProbe(wtPath: string, name: string, x: Ctx): string {
+  let n = 0; try { n = readdirSync(join(wtPath, 'probe-out')).length; } catch { return ''; }
+  if (!n) return '';
+  const dir = x.archiveDir ?? archiveRoot(x.main); mkdirSync(dir, { recursive: true });
+  let tgz = join(dir, `${name}.tar.gz`); if (existsSync(tgz)) tgz = join(dir, `${name}-${new Date(x.now).toISOString().replace(/\D/g, '').slice(0, 14)}.tar.gz`);
+  const t = spawnSync(tarBin(), ['-czf', tgz, '-C', wtPath, 'probe-out'], { windowsHide: true, encoding: 'utf8', timeout: 1800e3 });
+  const v = t.status === 0 ? spawnSync(tarBin(), ['-tzf', tgz], { windowsHide: true, encoding: 'utf8', timeout: 1800e3, maxBuffer: 1 << 30 }) : t;
+  if (t.status !== 0 || v.status !== 0 || !existsSync(tgz)) { rmSync(tgz, { force: true }); return `probe-out archive failed (${(t.stderr || v.stderr || '').toString().trim().split('\n')[0]})`; }
+  x.log(`archived probe-out of ${name} (${n} entries) to ${tgz}`); return '';
 }
+// git status --porcelain of many worktrees at once (a dry run over ~260 worktrees took minutes serially): one child, 8 parallel gits.
+export function prefetchStatus(paths: string[]): Map<string, string> {
+  const out = new Map<string, string>(); if (paths.length < 4) return out;
+  const code = "const {execFile}=require('node:child_process');const ps=JSON.parse(require('fs').readFileSync(0,'utf8'));const o={};let i=0;"
+    + "const nx=()=>{const p=ps[i++];if(!p)return Promise.resolve();return new Promise(r=>execFile('git',['status','--porcelain'],{cwd:p,maxBuffer:1<<28,windowsHide:true,timeout:300e3},(e,s)=>{if(!e)o[p]=String(s);r()})).then(nx)};"
+    + "Promise.all(Array.from({length:8},nx)).then(()=>process.stdout.write(JSON.stringify(o)));";
+  const r = spawnSync(process.execPath, ['-e', code], { windowsHide: true, input: JSON.stringify(paths), encoding: 'utf8', maxBuffer: 1 << 29, timeout: 1800e3 });
+  try { for (const [k, v] of Object.entries(JSON.parse(r.stdout || '{}'))) out.set(k, String(v)); } catch { /* serial fallback in dirtyReal */ }
+  return out;
+}
+// commit times of many heads in ONE git call (a per-worktree `git log` inside a sort comparator took minutes over ~280 worktrees)
+export function commitTimes(repo: string, heads: string[]): Map<string, number> {
+  const m = new Map<string, number>(); if (!heads.length) return m;
+  try { for (const l of git(repo, 'log', '--no-walk=unsorted', '--format=%H %ct', ...heads).split(/\r?\n/)) { const [h, t] = l.split(' '); if (h && t) m.set(h, +t * 1000); } } catch { /* unknown: treated as just now */ }
+  return m;
+}
+const idleSince = (w: { path: string; head: string }, ct: Map<string, number>): number => {
+  let b = 0; try { b = statSync(w.path).birthtimeMs; } catch { /* unknown */ }
+  return Math.max(ct.get(w.head) ?? Date.now(), b);
+};
 
 // Generated by every queue/agent run, never hand work: a merged branch must not stay forever because of them (docs/283).
 const AUTOGEN = /^(docs\/ai-usage\.md|docs\/data\/change-ledger.*\.jsonl|docs\/data\/registry-reservations\.json|tools\/harness\/queues\/.*\.json)$/;
 const SALVAGE = /^(docs\/data\/results\/.*\.md|tools\/harness\/queues\/.*\.json|native\/ts3native\/out-[^/]*\/.*)$/;
 // Real uncommitted work: porcelain minus autogen files, CRLF-only noise and untracked result/queue files (salvaged to main before removal).
-export function dirtyReal(p: string): string {
-  return git(p, 'status', '--porcelain').split(/\r?\n/).filter(Boolean).filter(l => {
+export function dirtyReal(p: string, porcelain?: string): string {
+  return (porcelain ?? git(p, 'status', '--porcelain')).split(/\r?\n/).filter(Boolean).filter(l => {
     const f = l.slice(3).replace(/^"|"$/g, '');
     if (l.startsWith('??')) return !SALVAGE.test(f);
     if (AUTOGEN.test(f)) return false;
@@ -172,6 +206,9 @@ function salvage(w: string, main: string, log: (m: string) => void): void {
 function blocker(w: Wt, x: Ctx, refs: string, named: boolean, dropped = false): string {
   if (w.locked) return `git-locked (${w.locked}): git worktree unlock when the agent is done`;
   if (referenced(refs, w.path)) return 'referenced by a running chain / queue / process';
+  // mutant: ["selftest marker ignored", "if (run) return `selftest running", "if (false) return `selftest running"]
+  // a selftest whose cwd is the worktree is not in any command line: its marker (selftest-lock.ts markRunning) names it
+  const run = runningIn(join(x.main, 'probe-out', 'selftest'), w.path); if (run) return `selftest running in it (${run})`;
   if (!named) {
     const user = userInfo().username, rs = (() => { try { return JSON.parse(read(join(x.main, 'docs', 'data', 'registry-reservations.json'))).reservations ?? []; } catch { return []; } })();
     const r = rs.find((r: any) => r.worktree && low(String(r.worktree).replace('<user>', user)) === low(w.path) && x.now - Date.parse(r.at) < 24 * H);
@@ -179,13 +216,23 @@ function blocker(w: Wt, x: Ctx, refs: string, named: boolean, dropped = false): 
     const gd = (read(join(w.path, '.git')).match(/^gitdir: (.+)$/m) || [])[1]?.trim();
     if (gd && x.now - Math.max(mtime(join(gd, 'logs', 'HEAD')), mtime(join(gd, 'HEAD'))) < x.recentH * H) return `commit/checkout < ${x.recentH} h ago (fresh worktrees look merged)`;
   }
-  if (dirtyReal(w.path)) return 'uncommitted changes';
-  if (!dropped) { const u = undigested(w.path, x.main); if (u) return `probe-out not digested: ${u} (name it in docs/ or PLAN.md, or use dropped)`; }
+  if (dirtyReal(w.path, x.status?.get(w.path))) return 'uncommitted changes';
   // dropped design: unmerged is fine, the branch ref keeps every commit (never deleted here)
   if (dropped) return w.branch && gitOk(w.repo, 'rev-parse', '-q', '--verify', `refs/heads/${w.branch}`) ? '' : 'detached HEAD: no branch keeps its commits';
   const cands = x.target ? [x.target] : w.ours ? ['master'] : ['feature/realtime-gi', 'main', 'master'].flatMap(b => [b, `origin/${b}`]);
   const targets = cands.filter(t => gitOk(w.repo, 'rev-parse', '-q', '--verify', `${t}^{commit}`));
   let done = targets.some(t => gitOk(w.repo, 'merge-base', '--is-ancestor', w.head, t)), how = 'merged';
+  // pushed: every commit is on a remote branch (remote-tracking refs, fetch first for a fresh check), clean (above), idle > --days; the newest N stay
+  if (!done && w.branch && +git(w.repo, 'rev-list', '--count', w.head, '--not', '--remotes') === 0) {
+    const idle = (x.now - idleSince(w, x.ct ?? new Map())) / (24 * H);
+    if (idle <= x.days) return `pushed to a remote, but idle ${idle.toFixed(1)} d <= ${x.days} d`;
+    if (x.newest?.has(w.path)) return `among the newest ${x.keepNewest} worktrees (kept regardless)`;
+    done = true; how = `pushed, idle ${idle.toFixed(1)} d`;
+  }
+  if (!done) { // a PR lookup cannot free a worktree whose commits are on no remote (checked below anyway): skip the ~1.5 s gh call per such worktree
+    const a0 = +git(w.repo, 'rev-list', '--count', w.head, '--not', '--remotes', ...targets);
+    if (a0) return `not merged into ${targets.join(' / ') || '(no target ref)'}; ${a0} commit(s) not on any remote or target (no PR lookup)`;
+  }
   if (!done && w.branch) {
     const url = spawnSync('git', ['remote', 'get-url', 'origin'], { windowsHide: true, cwd: w.repo, encoding: 'utf8', timeout: 300e3 }).stdout ?? '';
     const repo = (url.trim().match(GH_REPO) || [])[1];
@@ -199,10 +246,14 @@ function blocker(w: Wt, x: Ctx, refs: string, named: boolean, dropped = false): 
 }
 
 function doWorktrees(x: Ctx, branch?: string, dropped = false): number {
-  const refs = references(x.main, x.procs); let freed = 0, bad = 0;
-  for (const repo of repos(x.main)) {
+  const T0 = Date.now(), tr = (m: string) => { if (process.env.TS3_CLEANUP_TRACE) console.error(`trace +${Date.now() - T0} ms ${m}`); };
+  const refs = references(x.main, x.procs); let freed = 0, bad = 0; tr('references');
+  for (const repo of repos(x.main)) { tr(`repo ${repo}`);
     let wts: Wt[]; try { wts = worktrees(repo, repo === x.main); } catch (e) { x.log(`skip repo ${repo}: ${(e as Error).message.split('\n')[0]}`); continue; }
     if (branch) wts = wts.filter(w => w.branch === branch);
+    const keepN = x.keepNewest ?? 40, ct = commitTimes(repo, wts.map(w => w.head)), at = new Map(wts.map(w => [w.path, idleSince(w, ct)] as const));
+    const ranked = [...wts].sort((a, b) => at.get(b.path)! - at.get(a.path)!).slice(0, keepN);
+    tr(`ranked ${wts.length}`); x = { ...x, ct, newest: new Set(ranked.map(w => w.path)), keepNewest: keepN, status: prefetchStatus(wts.filter(w => existsSync(w.path)).map(w => w.path)) }; tr('prefetched');
     for (const w of wts) {
       if (!existsSync(w.path)) { x.log(`${x.apply ? '' : 'would '}prune missing ${w.path}`); if (x.apply) git(repo, 'worktree', 'prune'); continue; }
       let why: string; try { why = blocker(w, x, refs, !!branch, dropped); } catch (e) { why = `check failed: ${(e as Error).message.split('\n')[0]}`; }
@@ -210,6 +261,7 @@ function doWorktrees(x: Ctx, branch?: string, dropped = false): number {
       const sz = size(w.path);
       if (!x.apply) { x.log(`would remove ${w.path} [${w.branch || 'detached'}] ${gb(sz)}`); freed += sz; continue; }
       salvage(w.path, x.main, x.log);
+      const ar = archiveProbe(w.path, basename(w.path), x); if (ar) { x.log(`keep ${w.path}: ${ar}`); bad++; continue; }
       const r = removeWorktree(repo, w, true);
       if (r === 'ok') { freed += sz; x.log(`removed ${w.path} ${gb(sz)}`); } else { x.log(`REFUSED ${w.path} (${r})`); bad++; if (r === 'stop') return 1; }
     }
@@ -331,7 +383,7 @@ function doBackups(x: Ctx): number {
 export const saveFamily = (n: string) => TEMP_SAVE.exec(n)?.[1].replace(/-.*$/, '') ?? (/^ApexTest-/.test(n) ? 'ApexTest' : n.replace(/(-r?\d+)+$/, '') || n);
 export function saveRefs(main: string, now: number): Set<string> {
   const ls = (d: string) => { try { return readdirSync(d); } catch { return []; } }, texts: string[] = [read(join(main, 'PLAN.md'))];
-  for (const d of [join(main, 'tools', 'harness', 'queues'), join(main, 'probe-out', 'queue')]) for (const f of ls(d)) if (f.endsWith('.json') && now - mtime(join(d, f)) < 14 * 24 * H) texts.push(read(join(d, f)));
+  for (const d of queueDirs(main)) for (const f of ls(d)) if (f.endsWith('.json') && now - mtime(join(d, f)) < 14 * 24 * H) texts.push(read(join(d, f)));
   for (const f of ls(join(main, 'tools', 'harness'))) if (f.endsWith('.ts') || f === 'repros.json') texts.push(read(join(main, 'tools', 'harness', f)));
   for (const f of ls(join(main, 'docs'))) if (f.endsWith('.md')) texts.push(read(join(main, 'docs', f)));
   const set = new Set<string>();
@@ -435,7 +487,7 @@ function doTemp(x: Ctx, refs: string): number {
   for (const e of es) {
     const k = tempOwner(e, pre.keys()); if (!k) continue;
     const p = join(dir, e), r = scan(p), row = by.get(k) ?? { n: 0, s: 0, kept: 0, why: new Set() }; by.set(k, row);
-    const why = x.now - r.m < x.tempDays * 24 * H ? `newer than ${x.tempDays} d` : r.links ? 'contains a junction/symlink' : referenced(refs, p) ? 'named by a running process / chain' : '';
+    const why = x.now - r.m < x.tempH * H ? `newer than ${x.tempH} h` : r.links ? 'contains a junction/symlink' : referenced(refs, p) ? 'named by a running process / chain' : '';
     if (why) { row.kept++; row.why.add(why); continue; }
     if (x.apply && !tryRm(x, p, held)) { row.kept++; row.why.add('locked (EPERM/EBUSY, AV?)'); continue; }
     row.n++; row.s += r.s; freed += r.s;
@@ -461,6 +513,19 @@ export function docTokens(main: string): Set<string> {
 export const rawStem = (f: string) => f.replace(RAW_OUT, '').toLowerCase();
 // Queue names a running chain/queue/job-running uses: their outputs stay whatever their age.
 const liveQueues = (refs: string) => [...new Set((refs.match(JSON_REF) ?? []).map(j => basename(j.replace(/\\/g, '/')).replace(/\.json$/i, '')))].filter(q => q.length >= 3);
+// probe-out/mod-audit-* of the main checkout (docs/283 §6): same rule as the game-copy experiment copies.
+function doModAudit(x: Ctx, refs: string): number {
+  const po = join(x.main, 'probe-out'), ever = everRefs(x), held = { n: 0 }; let freed = 0, n = 0; let es: string[] = []; try { es = readdirSync(po); } catch { return 0; }
+  for (const f of es) if (/^mod-audit-/i.test(f)) { const p = join(po, f); try { if (lstatSync(p).isSymbolicLink()) continue; } catch { continue; } n++; freed += dropUnused(x, p, ever, refs, held, 'mod audit output'); }
+  x.log(`probe-out: mod-audit-* ${x.apply ? 'freed' : 'would free'} ${gb(freed)} (${n} entries)${held.n ? `, ${held.n} locked` : ''}`); return freed;
+}
+// boundless-atlas* and ba-* roots beside the main checkout (outside .claude): report only, never deleted (their own repos and worktrees).
+export const OUTSIDE = /^(boundless-atlas|ba-)/i;
+function doOutside(x: Ctx, sizes: boolean): number {
+  const par = dirname(x.main); let es: string[] = []; try { es = readdirSync(par).filter(n => OUTSIDE.test(n) && lstatSync(join(par, n)).isDirectory()); } catch { /* none */ }
+  let tot = 0; for (const n of es) { const s = sizes ? scan(join(par, n)).s : 0; tot += s; if (sizes) x.log(`outside: ${join(par, n)} ${gb(s)} (report only)`); }
+  x.log(`outside: ${es.length} boundless-atlas*/ba-* roots in ${par}${sizes ? `, ${gb(tot)}` : ' (sizes: cleanup.ts outside)'}; report only, nothing deleted`); return 0;
+}
 function doProbe(x: Ctx, refs: string, lane?: RegExp): number {
   const docs = docTokens(x.main), live = liveQueues(refs), held = { n: 0 }; let freed = 0, n = 0, linked = 0, young = 0, running = 0;
   for (const d of ['profile', 'queue']) {
@@ -483,7 +548,7 @@ function doProbe(x: Ctx, refs: string, lane?: RegExp): number {
 // Queue jsons written in the last --gc-days (tools/harness/queues, probe-out/queue): a game-copy copy they name may still run.
 function pendingRefs(x: Ctx): string {
   const t: string[] = [];
-  for (const d of [join(x.main, 'tools', 'harness', 'queues'), join(x.main, 'probe-out', 'queue')]) {
+  for (const d of queueDirs(x.main)) {
     let es: string[] = []; try { es = readdirSync(d); } catch { continue; }
     for (const f of es) if (/\.(json|sh)$/.test(f) && x.now - mtime(join(d, f)) < x.gcDays * 24 * H) t.push(read(join(d, f)));
   }
@@ -500,8 +565,32 @@ export function compatDone(csv: string): Map<string, boolean> {
   }
   return out;
 }
-function doGameCopy(x: Ctx, refs: string): number {
+// Names any queue json (any age), builds.json or our own tool source mentions: such a copy may still be rebuilt from or read (queue.ts reads
+// rewind-bridge-1119/install/fork.json). Lowercased text; matched by refRe (whole name, '-' counts as part of a name).
+// Kept as a list of texts (not one string: probe-out/queue holds files of 100+ MB; files over 16 MB are state dumps, not queues).
+function everRefs(x: Ctx): string[] {
+  const rd = (f: string) => { try { return statSync(f).size > 16e6 ? '' : read(f); } catch { return ''; } };
+  const t: string[] = [rd(join(x.main, 'docs', 'data', 'builds.json'))];
+  for (const d of queueDirs(x.main)) { let es: string[] = []; try { es = readdirSync(d); } catch { continue; } for (const f of es) if (/\.(json|sh)$/.test(f)) t.push(rd(join(d, f))); }
+  for (const d of [join(x.main, 'tools'), join(x.main, 'tools', 'harness')]) { let es: string[] = []; try { es = readdirSync(d); } catch { continue; } for (const f of es) if (/\.(ts|cjs|mjs|js)$/.test(f)) t.push(rd(join(d, f))); }
+  return t.map(low);
+}
+// Old and unreferenced: newest file under p older than gcDays, name not in everRefs or running refs, no nested repo, no link inside.
+export const GC_AUTO = /^(rewind-bridge-|apex-|fix-review-)/;
+function dropUnused(x: Ctx, p: string, ever: string[], refs: string, held: { n: number }, what: string): number {
+  if (existsSync(join(p, '.git'))) { x.log(`keep ${p}: nested repo`); return 0; }
+  const nm = basename(p), r = scan(p);
+  if (x.now - r.m < x.gcDays * 24 * H) return 0;
+  if (ever.some(t => refRe(nm).test(t)) || referenced(refs, p)) { x.log(`keep ${p}: named by a queue json, builds.json, tool source or running process`); return 0; }
+  if (r.links) { x.log(`keep ${p}: contains a junction/symlink`); return 0; }
+  if (x.apply && !tryRm(x, p, held)) { x.log(`keep ${p}: locked`); return 0; }
+  x.log(`${x.apply ? 'deleted' : 'would delete'} ${p} ${gb(r.s)} (${what}, unused > ${x.gcDays} d)`); return r.s;
+}
+function doGameCopy(x: Ctx, refs: string, auto = false): number {
   const gc = join(x.main, 'game-copy'), pend = pendingRefs(x), held = { n: 0 }; let freed = 0;
+  { const ever = everRefs(x); let n = 0;
+    try { for (const e of readdirSync(gc, { withFileTypes: true })) if (e.isDirectory() && !e.isSymbolicLink() && GC_AUTO.test(e.name)) { n++; freed += dropUnused(x, join(gc, e.name), ever, refs, held, 'experiment copy'); } } catch { /* no game-copy */ }
+    if (auto) { x.log(`game-copy: ${x.apply ? 'freed' : 'would free'} ${gb(freed)} (rewind-bridge-*, apex-*, fix-review-*: ${n} dirs)${held.n ? `; ${held.n} locked` : ''}`); return freed; } }
   const ls = (d: string) => { try { return readdirSync(d, { withFileTypes: true }).filter(e => e.isDirectory() && !e.isSymbolicLink()).map(e => e.name); } catch { return []; } };
   const drop = (p: string, why: string) => { const r = scan(p); if (r.links) { x.log(`keep ${p}: contains a junction/symlink`); return; }
     if (x.apply && !tryRm(x, p, held)) { x.log(`keep ${p}: locked`); return; } freed += r.s; x.log(`${x.apply ? 'deleted' : 'would delete'} ${p} ${gb(r.s)} (${why})`); };
@@ -548,9 +637,9 @@ function ctxNow(apply: boolean, v: Record<string, any>): Ctx {
   const log = (m: string) => { const l = `${new Date().toISOString().slice(11, 19)} cleanup: ${m}`; console.log(l); try { appendFileSync(join(dir, `${day}.log`), l + '\n'); } catch { /* disk full: console only */ } };
   const user = process.env.TS3_USER ?? join(homedir(), 'Documents', 'Electronic Arts', 'The Sims 3');
   return { main, apply, days: Number(v.days ?? 3), recentH: 2, now: Date.now(), savesDir: join(user, 'Saves'), log, procs: procsNow(), gh: ghState, target: v.target,
-    tempDays: Number(v['temp-days'] ?? 2), probeDays: Number(v['probe-days'] ?? 7), gcDays: Number(v['gc-days'] ?? 14), harnessOnly: !!v['harness-only'] };
+    tempH: Number(v['temp-hours'] ?? 2), keepNewest: Number(v['keep-newest'] ?? 40), probeDays: Number(v['probe-days'] ?? 7), gcDays: Number(v['gc-days'] ?? 14), harnessOnly: !!v['harness-only'] };
 }
-export const MODES = ['all', 'worktrees', 'builds', 'saves', 'temp', 'probe', 'gamecopy', 'backups', 'leftovers', 'lane', 'dropped', 'gate'];
+export const MODES = ['all', 'worktrees', 'builds', 'saves', 'temp', 'probe', 'gamecopy', 'outside', 'backups', 'leftovers', 'lane', 'dropped', 'gate'];
 function runAll(x: Ctx, what: string, branch?: string): number {
   let rc = 0;
   if (what === 'lane' || what === 'dropped') { if (!branch) { x.log(`${what} needs --branch <b>`); return 2; } return doLane(x, references(x.main, x.procs), branch, what === 'dropped'); }
@@ -561,8 +650,11 @@ function runAll(x: Ctx, what: string, branch?: string): number {
   if (what === 'all' || what === 'backups') rc |= doBackups(x);
   const left = what === 'all' || what === 'leftovers', refs = left || ['temp', 'probe', 'gamecopy'].includes(what) ? references(x.main, x.procs) : '';
   if (left || what === 'temp') doTemp(x, refs);
-  if (left || what === 'probe') doProbe(x, refs);
+  if (left || what === 'probe') { doProbe(x, refs); doModAudit(x, refs); }
+  if (left) doGameCopy(x, refs, true);
   if (what === 'gamecopy') doGameCopy(x, refs);
+  if (left) doOutside(x, false);
+  if (what === 'outside') doOutside(x, true);
   return rc;
 }
 
@@ -591,7 +683,7 @@ function selfCheck(): number {
   const d = realpathSync.native(mkdtempSync(join(tmpdir(), 'ts3-cleanup-check-'))), main = join(d, 'repo'), tgt = join(d, 'real-game-copy');
   const g = (cwd: string, ...a: string[]) => git(cwd, '-c', 'user.name=t', '-c', 'user.email=t@example.invalid', '-c', 'core.autocrlf=false', ...a);
   const lines: string[] = [];
-  const ctx = (o: Partial<Ctx> = {}): Ctx => ({ main, apply: true, days: 3, recentH: 0, now: Date.now(), savesDir: join(d, 'Saves'), log: m => lines.push(m), procs: [], gh: () => '', tempDays: 2, probeDays: 14, gcDays: 14, ...o });
+  const ctx = (o: Partial<Ctx> = {}): Ctx => ({ main, apply: true, days: 3, recentH: 0, now: Date.now(), savesDir: join(d, 'Saves'), log: m => lines.push(m), procs: [], gh: () => '', tempH: 2, keepNewest: 0, archiveDir: join(d, 'archive'), probeDays: 14, gcDays: 14, ...o });
   const old = (p: string) => { const t = new Date(Date.now() - 10 * 24 * H); utimesSync(p, t, t); };
   try {
     // backups: newest N of a family stay, baselines and other names are never listed
@@ -655,16 +747,39 @@ function selfCheck(): number {
     assert.ok(!existsSync(wt('merged')), 'merged clean worktree removed');
     assert.ok(existsSync(join(tgt, 'Game', 'TS3W.exe')), 'junction target intact');
     assert.ok(!existsSync(join(main, 'game-copy', 'rb', 'apex-done')), 'separate-repo merged worktree removed with its own git');
-    for (const [n, re] of [['rawout', /probe-out not digested: queue\/qq-1126-hitches\.jsonl/], ['unmerged', /not merged/], ['dirty', /uncommitted/], ['chained', /referenced by a running chain/], ['chaints', /referenced by a running chain/], ['reserved', /agent reservation doc-1/], ['lockedwt', /git-locked/]] as const)
+    for (const [n, re] of [['unmerged', /not merged/], ['dirty', /uncommitted/], ['chained', /referenced by a running chain/], ['chaints', /referenced by a running chain/], ['reserved', /agent reservation doc-1/], ['lockedwt', /git-locked/]] as const)
       assert.ok(existsSync(wt(n)) && lines.some(l => l.includes(wt(n)) && re.test(l)), `kept ${n}`);
-    // digested (named in docs) -> goes
+    // a live selftest marker keeps a merged clean worktree (its cwd only); released -> it goes
+    g(main, 'worktree', 'add', '-q', wt('strun'), '-b', 'b/strun'); g(wt('strun'), 'commit', '--allow-empty', '-qm', 'x'); g(main, 'merge', '-q', 'b/strun');
+    const relRun = markRunning(join(main, 'probe-out', 'selftest'), wt('strun'));
+    lines.length = 0; runAll(ctx(), 'worktrees'); assert.ok(existsSync(wt('strun')) && lines.some(l => l.includes(wt('strun')) && /selftest running in it \(pid /.test(l)), 'kept strun (live selftest marker)');
+    relRun(); lines.length = 0; runAll(ctx(), 'worktrees'); assert.ok(!existsSync(wt('strun')), 'marker released: worktree removed');
+    // probe-out no longer blocks: archived (verified tar.gz) first, then the worktree goes
     lines.length = 0; mkdirSync(join(main, 'docs'), { recursive: true }); writeFileSync(join(main, 'docs', 'r.md'), 'see qq-1126-hitches.jsonl'); runAll(ctx(), 'worktrees');
-    assert.ok(!existsSync(wt('rawout')), 'digested probe-out: worktree removed');
+    assert.ok(!existsSync(wt('rawout')) && existsSync(join(d, 'archive', 'rawout.tar.gz')), 'probe-out archived, worktree removed');
+    assert.ok(spawnSync(win ? 'C:/Windows/System32/tar.exe' : 'tar', ['-tzf', join(d, 'archive', 'rawout.tar.gz')], { encoding: 'utf8', windowsHide: true }).stdout.includes('qq-1126-hitches.jsonl'), 'archive holds the raw file');
     // chain gone: chained worktree goes
     lines.length = 0; runAll(ctx(), 'worktrees'); assert.ok(!existsSync(wt('chained')), 'unreferenced once the chain ended');
     // PR closed per gh: unmerged commit pushed? no remote -> still blocked by unpushed commits
     lines.length = 0; runAll(ctx({ gh: () => 'MERGED' }), 'worktrees');
     assert.ok(existsSync(wt('unmerged')) && lines.some(l => /unmerged.*1 commit\(s\) not on any remote/.test(l)), 'PR merged but commit only local: kept');
+    // pushed rule: all commits on a remote + clean + idle > 3 d = done; newest N stay; dirty / local-only commits stay; prefetched status = serial status
+    { const bare = join(d, 'bare.git'); g(d, 'init', '-q', '--bare', '-b', 'main', bare); g(main, 'remote', 'add', 'dev', bare);
+      const sleep = () => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 60);
+      for (const n of ['pdirty', 'p1', 'p2']) { g(main, 'worktree', 'add', '-q', wt(n), '-b', `b/${n}`); writeFileSync(join(wt(n), `${n}.txt`), n); g(wt(n), 'add', '-A'); g(wt(n), 'commit', '-qm', n); g(main, 'push', '-q', 'dev', `b/${n}`); sleep(); }
+      writeFileSync(join(wt('pdirty'), 'wip.txt'), 'wip');
+      const st = prefetchStatus([wt('pdirty'), wt('p1'), wt('p2'), wt('unmerged')]);
+      assert.ok(st.get(wt('pdirty'))?.includes('wip.txt') && st.get(wt('p1')) === '', 'prefetchStatus = git status per worktree');
+      assert.equal(dirtyReal(wt('pdirty'), st.get(wt('pdirty'))), dirtyReal(wt('pdirty')), 'prefetched status gives the same dirtyReal');
+      const later = Date.now() + 10 * 24 * H;
+      lines.length = 0; runAll(ctx(), 'worktrees');
+      assert.ok(existsSync(wt('p1')) && lines.some(l => l.includes(wt('p1')) && /pushed to a remote, but idle/.test(l)), 'pushed but younger than 3 d: kept');
+      lines.length = 0; runAll(ctx({ now: later, keepNewest: 1 }), 'worktrees');
+      assert.ok(!existsSync(wt('p1')) && existsSync(wt('p2')) && lines.some(l => l.includes(wt('p2')) && /among the newest 1 worktrees/.test(l)), 'pushed + clean + idle > 3 d: removed; newest 1 kept');
+      assert.ok(existsSync(wt('pdirty')) && lines.some(l => l.includes(wt('pdirty')) && /uncommitted/.test(l)), 'pushed but dirty: kept');
+      assert.ok(existsSync(wt('unmerged')) && lines.some(l => /unmerged.*not merged/.test(l)), 'commit on no remote: kept');
+      lines.length = 0; runAll(ctx({ now: later, keepNewest: 0 }), 'worktrees'); assert.ok(!existsSync(wt('p2')), 'keepNewest 0: the newest goes too');
+      assert.ok(gitOk(main, 'rev-parse', '-q', '--verify', 'refs/heads/b/p1'), 'branch kept'); }
     // --branch strict: blocker = exit 1 with reason; named skips the reservation guard
     lines.length = 0; assert.equal(runAll(ctx(), 'worktrees', 'b/unmerged'), 1);
     assert.equal(runAll(ctx(), 'worktrees', 'b/reserved'), 0); assert.ok(!existsSync(wt('reserved')), '--branch ignores the reservation guard');
@@ -784,6 +899,12 @@ frames`); if (keep) writeFileSync(join(D, n, 'keep'), ''); if (aged) old(f); con
     assert.ok(existsSync(join(T, 'claude')) && existsSync(join(T, 'frida-abc')) && existsSync(join(tgt, 'Game', 'TS3W.exe')), 'foreign kept; linked entry kept; junction target intact');
     assert.ok(existsSync(join(T, 'ts3-publish-ref333')) && existsSync(join(T, 'frida-lck444')) && existsSync(join(T, 'jit-replay-old555')), 'named by a process kept; EPERM kept; prefix outside TEMP_CLEAN kept');
     assert.ok(lines.some(l => /1 locked entries skipped/.test(l)), 'locked entry counted');
+    { // age gate is 2 h: 3 h old goes, 1 h old stays
+      const hrs = (n: string, h: number) => { tdir(n, false); const t = new Date(Date.now() - h * H); for (const q of [join(T, n, 'f.bin'), join(T, n)]) utimesSync(q, t, t); };
+      hrs('ts3-publish-3h777', 3); hrs('ts3-publish-1h888', 1); hrs('frida-3h999', 3);
+      lines.length = 0; doTemp(ctx({ tempDir: T }), references(main, tp));
+      assert.ok(!existsSync(join(T, 'ts3-publish-3h777')) && !existsSync(join(T, 'frida-3h999')) && existsSync(join(T, 'ts3-publish-1h888')), 'temp: 3 h old deleted, 1 h old kept');
+      assert.ok(existsSync(join(T, 'ts3-publish-ref333')), 'temp: a dir named by a live process stays however old'); }
 
     // probe-out raw outputs: old + unlinked goes; results, docs-linked, young, running queue stay
     const PP = join(main, 'probe-out', 'profile'), PQ = join(main, 'probe-out', 'queue'); mkdirSync(PP, { recursive: true });
@@ -795,6 +916,12 @@ frames`); if (keep) writeFileSync(join(D, n, 'keep'), ''); if (aged) old(f); con
     assert.ok(existsSync(join(PP, 'q1-2026-11-01-a-hitches.jsonl')) && existsSync(join(PP, 'q1-2026-11-01-b-frames.csv')) && existsSync(join(PQ, 'q1-2026-11-01.jsonl')) && existsSync(join(PQ, 'q-x-2026-11-01-a-shadow.jsonl')), 'linked, young, result, running queue kept');
     assert.ok(lines.some(l => /deleted 1 raw files .*kept 1 linked from docs, 1 younger, 1 of a running queue/.test(l)), 'probe summary line');
 
+    { // probe-out/mod-audit-*: old + not in any queue json goes; young, referenced stay
+      const ma = (n: string, aged = true) => { const p = join(main, 'probe-out', n); mkdirSync(p, { recursive: true }); writeFileSync(join(p, 'r.txt'), 'x'); if (aged) { old(join(p, 'r.txt')); old(p); } };
+      ma('mod-audit-old'); ma('mod-audit-ref'); ma('mod-audit-new', false);
+      mkdirSync(join(main, 'tools', 'harness', 'queues'), { recursive: true }); writeFileSync(join(main, 'tools', 'harness', 'queues', 'ma.json'), JSON.stringify({ note: 'reads probe-out/mod-audit-ref/r.txt' }));
+      lines.length = 0; doModAudit(ctx({ gcDays: 5 }), '');
+      assert.ok(!existsSync(join(main, 'probe-out', 'mod-audit-old')) && existsSync(join(main, 'probe-out', 'mod-audit-ref')) && existsSync(join(main, 'probe-out', 'mod-audit-new')), 'mod-audit: old unreferenced deleted; referenced, young kept'); }
     // game-copy: old unused cc set + compat mods with a recorded verdict go
     const GC = join(main, 'game-copy'), cc = (n: string, aged = true) => { mkdirSync(join(GC, 'cc-synth', n), { recursive: true }); writeFileSync(join(GC, 'cc-synth', n, 'a.package'), 'p'); if (aged) { old(join(GC, 'cc-synth', n, 'a.package')); old(join(GC, 'cc-synth', n)); } };
     cc('cc-old'); cc('cc-pend'); cc('cc-new', false);
@@ -804,8 +931,26 @@ frames`); if (keep) writeFileSync(join(D, n, 'keep'), ''); if (aged) old(f); con
     lines.length = 0; doGameCopy(ctx({ gcDays: 5 }), '');
     assert.ok(!existsSync(join(GC, 'cc-synth', 'cc-old')) && existsSync(join(GC, 'cc-synth', 'cc-pend')) && existsSync(join(GC, 'cc-synth', 'cc-new')), 'cc: old unused deleted; queued, young kept');
     assert.deepEqual(['1-a', '2-b', '3-c', '4-d', '5-none'].map(m => existsSync(join(GC, 'compat-mods', m))), [false, true, false, true, true], 'compat: recorded verdicts deleted, open/unknown/no row kept');
+    { // rewind-bridge-* / apex-* / fix-review-*: 14 d + not referenced by a queue json, builds.json or tool source
+      const gcd = (n: string, aged = true, git = false) => { const p = join(GC, n); mkdirSync(p, { recursive: true }); writeFileSync(join(p, 'f.bin'), 'x'); if (git) mkdirSync(join(p, '.git')); if (aged) { old(join(p, 'f.bin')); old(p); } };
+      for (const n of ['rewind-bridge-9901', 'apex-9902', 'rewind-bridge-9903', 'apex-9904', 'fix-review-9905', 'apex-9906', 'other-9907', 'apex-9909', 'apex-9910']) gcd(n, n !== 'fix-review-9905');
+      gcd('apex-9908', true, true);
+      writeFileSync(join(main, 'tools', 'harness', 'queues', 'gcref.json'), JSON.stringify({ note: 'from game-copy/rewind-bridge-9903/install' }));
+      for (const [s, n] of [['archive', '9909'], ['lenovo', '9910']]) { mkdirSync(join(main, 'tools', 'harness', 'queues', s)); writeFileSync(join(main, 'tools', 'harness', 'queues', s, 'r.json'), `{"asi":"game-copy/apex-${n}/a.asi"}`); }
+      writeFileSync(join(main, 'tools', 'harness', 'gcref.ts'), "const f = join(ROOT, 'game-copy', 'apex-9904', 'x');\n");
+      writeFileSync(join(main, 'docs', 'data', 'builds.json'), JSON.stringify({ builds: [{ name: 'apex-9906' }] }));
+      const procRef: Proc[] = [{ pid: 999003, ppid: 1, name: 'node.exe', cmd: 'node q.ts ' + join(GC, 'apex-9902') }];
+      lines.length = 0; doGameCopy(ctx({ gcDays: 5, apply: false }), references(main, procRef), true);
+      assert.ok(['rewind-bridge-9901'].every(n => existsSync(join(GC, n))) && lines.some(l => /would delete .*rewind-bridge-9901/.test(l)), 'gamecopy dry run lists, deletes nothing');
+      lines.length = 0; doGameCopy(ctx({ gcDays: 5 }), references(main, procRef), true);
+      assert.deepEqual(['rewind-bridge-9901', 'apex-9902', 'rewind-bridge-9903', 'apex-9904', 'fix-review-9905', 'apex-9906', 'other-9907', 'apex-9908', 'apex-9909', 'apex-9910'].map(n => existsSync(join(GC, n))),
+        [false, true, true, true, true, true, true, true, true, true], 'gamecopy prefixes: only old + unreferenced goes (process, queue json (archive/, lenovo/ too), tool source, builds.json, young, foreign name, nested repo stay)'); }
+    { // outside the repo: report only
+      for (const n of ['boundless-atlas', 'ba-far-1126', 'unrelated']) { mkdirSync(join(d, n), { recursive: true }); writeFileSync(join(d, n, 'f.bin'), 'xxxx'); }
+      lines.length = 0; assert.equal(runAll(ctx(), 'outside'), 0);
+      assert.ok(lines.some(l => /outside: .*boundless-atlas /.test(l)) && lines.some(l => /outside: .*ba-far-1126 /.test(l)) && !lines.some(l => /unrelated/.test(l)) && existsSync(join(d, 'ba-far-1126', 'f.bin')), 'outside: boundless-atlas* / ba-* listed, never deleted'); }
     lines.length = 0; runAll(ctx({ apply: false, tempDir: T }), 'leftovers');
-    assert.ok(!lines.some(l => /^game-copy: /.test(l)) && lines.some(l => /^probe-out: /.test(l)) && lines.some(l => /^temp: /.test(l)), 'leftovers = temp + probe, no gamecopy');
+    assert.ok(lines.some(l => /^game-copy: /.test(l)) && lines.some(l => /^probe-out: mod-audit/.test(l)) && lines.some(l => /^outside: /.test(l)) && lines.some(l => /^probe-out: /.test(l)) && lines.some(l => /^temp: /.test(l)), 'leftovers = temp + probe + mod-audit + gamecopy prefixes + outside report');
 
     // lane (merge finish): lane builds go, other lanes and the unmerged worktree stay; dropped: worktree too (branch ref kept) + raw outputs any age
     writeFileSync(join(main, 'docs', 'data', 'builds.json'), JSON.stringify({ builds: [{ name: 'ts3fixes.package.lanex-1123b' }, { name: 'ts3fixes.package.other-1123' }] }));
@@ -833,15 +978,20 @@ frames`); if (keep) writeFileSync(join(D, n, 'keep'), ''); if (aged) old(f); con
 if (import.meta.main) {
   const { values: v, positionals } = parseArgs({ allowPositionals: true, options: {
     apply: { type: 'boolean' }, 'harness-only': { type: 'boolean' }, 'dry-run': { type: 'boolean' }, 'self-check': { type: 'boolean' }, days: { type: 'string' }, branch: { type: 'string' },
-    target: { type: 'string' }, 'min-free-gb': { type: 'string' }, 'auto-gb': { type: 'string' }, 'temp-days': { type: 'string' }, 'probe-days': { type: 'string' }, 'gc-days': { type: 'string' } } });
+    target: { type: 'string' }, 'min-free-gb': { type: 'string' }, 'auto-gb': { type: 'string' }, 'temp-hours': { type: 'string' }, 'keep-newest': { type: 'string' }, 'probe-days': { type: 'string' }, 'gc-days': { type: 'string' } } });
   if (v['self-check']) process.exit(selfCheck());
   const what = positionals[0] ?? 'all';
-  if (!MODES.includes(what)) { console.error(`usage: node tools/harness/cleanup.ts [${MODES.join('|')}] [--apply] [--min-free-gb N] [--days N] [--temp-days N] [--probe-days N] [--gc-days N] [--branch b] [--target ref] | --self-check`); process.exit(2); }
+  if (!MODES.includes(what)) { console.error(`usage: node tools/harness/cleanup.ts [${MODES.join('|')}] [--apply] [--min-free-gb N] [--days N] [--temp-hours N] [--keep-newest N] [--probe-days N] [--gc-days N] [--branch b] [--target ref] | --self-check`); process.exit(2); }
   if (what === 'gate') {
     const auto = Number(v['auto-gb'] ?? process.env.TS3_CLEANUP_AUTO_GB ?? 60), min = Number(v['min-free-gb'] ?? process.env.TS3_CLEANUP_MIN_GB ?? 20);
     const x = ctxNow(true, v); let free = freeBytes(x.main);
     if (free < auto * GB) { x.log(`gate: free ${gb(free)} < ${auto} GB: cleanup --apply`); runAll(x, 'all'); free = freeBytes(x.main); }
     if (free < min * GB) { x.log(`REFUSED: free ${gb(free)} < ${min} GB after cleanup: free space by hand (node tools/harness/cleanup.ts shows what is left), then start again`); process.exit(3); }
+    // docs/1015 F3: the keyed-json merge driver lives in .git/config (shared by every worktree); an unset driver falls back to a silent text merge
+    let cur = ''; try { cur = git(x.main, 'config', '--get', 'merge.keyed-json.driver'); } catch { /* unset: exit 1 */ }
+    if (cur !== MERGE_DRIVER) try { git(x.main, 'config', 'merge.keyed-json.driver', MERGE_DRIVER); x.log('gate: set merge.keyed-json.driver (tools/merge-driver.ts)'); } catch (e) { x.log(`gate: merge driver not set: ${(e as Error).message.split('\n')[0]}`); }
+    // docs/1015 gap 10: a Baseline-* save that was here before and is gone; a warning, the queues that need it are refused by test-audit rule 86
+    try { const g = baselineGone(); if (g.length) x.log(`gate: WARN baseline save(s) gone: ${g.join(', ')}: copy back into game-copy/harness-saves, or take the name off ${BASELINE_LIST}`); } catch (e) { x.log(`gate: baseline save list not checked: ${(e as Error).message.split('\n')[0]}`); }
     x.log(`gate ok: free ${gb(free)} (auto cleanup < ${auto} GB, refuse < ${min} GB)`); process.exit(0);
   }
   const x = ctxNow(!!v.apply && !v['dry-run'], v), free = freeBytes(x.main);

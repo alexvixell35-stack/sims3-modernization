@@ -829,7 +829,8 @@
         "docs/537-monojit-lazy-frames.md (§35-§40)"
       ],
       "reason": "Mono script compiler, more script code runs as native code (exact speedups, same results as the game's interpreter): yield bodies (YieldBodies, docs/537 §36) and yield bodies with exception clauses (YieldBodiesClauses, §37); i8 compare templates and yield-body inlining of 4 small callees (I8Tmpl + YbInline, §39); value-type returns from compiled helper bodies (LazyRetVt with NewVt, VtOps and CoreModMatch, §35). Includes the K_STINARGFP fix (a value-type argument store in compiled helper bodies, found by the LazyRetVt game test). BP correctness (Mode=2 verify MISMATCH 0, Mode=1 save/reload, 0 faults); ON in the development ini too."
-    }
+    },
+    {"id": "dxdiagcache", "status": "verified", "on": {"ini": {"Startup": {"DxDiagCache": "1"}}}, "off": {"ini": {"Startup": {"DxDiagCache": "0"}}}, "evidence": ["docs/data/results/2026-12-04-queue-dxdiag-cache-1204u.md (ddc-off, ddc-on-first, ddc-on-second: 3/3 PASS)", "docs/284-dxdiag-vram-cache.md (§8)"], "reason": "3/3 PASS: DxDiag phase 5.1 s off; miss (mode 3) probed and written, 0 MB, 5.8 s; hit (mode 1) 0 MB in 5 ms, ~5805 ms saved; process start to load 44.6 s -> 38.7 s. Default ON since 2026-12-04."}
   ],
   "knownIssues": [
     "Apex Radiance 4.0.1 with its RTX Remix bridge can crash on a backbuffer error; fixed in Apex PR #89, not released yet.",

@@ -151,6 +151,18 @@ export const rowsOf = (file: string, read?: (f: string) => string): any[] | null
   const t = readLive(file, read);
   return t === null ? null : t.trim().split(/\r?\n/).filter(Boolean).flatMap(l => { try { return [JSON.parse(l)]; } catch { return []; } });
 };
+// the first row of a sampler: true once the file has one, false after maxMs. The time to it depends on the machine (8-12 s normally; over
+// 33 s in full selftest runs beside a game, BelowNormal: "no samples written"), so the self-check waits for the row, not a fixed time
+// mutant: ["first row not awaited", "while (!rowsOf(file)?.length)", "if (!rowsOf(file)?.length)"]
+// mutant: ["no deadline", "if (Date.now() >= end) return false;", "if (Date.now() >= end) return true;"]
+export async function firstRow(file: string, maxMs: number): Promise<boolean> {
+  const end = Date.now() + maxMs;
+  while (!rowsOf(file)?.length) {
+    if (Date.now() >= end) return false;
+    await new Promise(r => setTimeout(r, 100));
+  }
+  return true;
+}
 export const UNREAD = { line: 'machine load: unread (file locked)', ok: false, noise: 'unknown', short: 'noise: unknown (machine load unread)' };
 export const summarize = (file: string, read?: (f: string) => string) => { const rows = rowsOf(file, read); return rows ? summarizeRows(rows) : UNREAD; };
 // early verdict (queue.ts, timing jobs): the NOT comparable rule below over the samples from `from` + 60 s (profiler start-up
@@ -240,10 +252,20 @@ if (import.meta.main) {
     check(readLive(f, () => { throw Object.assign(new Error('x'), { code: 'ENOENT' }); }) === null, 'other error: null');
     rmSync(f);
   }
+  { // a late first row is waited for; none at all ends at the deadline
+    const f = `${process.env.TEMP ?? '.'}/machine-load-late-${process.pid}.jsonl`;
+    check(await firstRow(f, 150) === false, 'firstRow: no row, false at the deadline');
+    setTimeout(() => writeFileSync(f, '{"t":1}\n'), 500);
+    check(await firstRow(f, 20000) && existsSync(f), 'firstRow: late row waited for');
+    rmSync(f);
+  }
   if (process.argv.includes('--verdict-only')) { console.log('self-check PASS (verdict only)'); process.exit(0); }
   const secs = Number(process.argv[2] ?? 30), file = `${process.env.TEMP ?? '.'}/machine-load-selfcheck-${Date.now()}.jsonl`;
   const stop = startMachineLoad(file, 5);
+  // a row takes 8 s on an idle machine and far longer with a game running (Get-Process / CIM / GPU counters stall): wait the asked
+  // time, then until the first row is written (90 s grace) instead of failing "no samples" on a fixed clock
   await new Promise(r => setTimeout(r, (secs + 3) * 1000));
+  await firstRow(file, 90000);
   await stop();
   const s = summarize(file);
   console.log(s.line);

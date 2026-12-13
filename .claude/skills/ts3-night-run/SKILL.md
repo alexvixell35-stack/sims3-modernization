@@ -4,7 +4,7 @@ description: Start or resume unattended game test queues (night runs, chains of 
 ---
 # Night / chained runs
 
-Plain chain of existing queues (no night plan needed; since 2026-11-30, docs/283 section 9): `node tools/harness/chain.ts start <name> [--stop-on-fail] <queue.json | worktree-dir:queue.json>...` (detached, one game at a time, waits for `track.ts status` idle, keeps going after a FAIL); `chain.ts status <name>`, `chain.ts stop <name>`; log `probe-out/queue/chain-<name>.log`. Never hand-write a `chain-*.sh` for this, and no agent waits on it. `queue.ts` refuses the whole queue up front when `game-copy`, a pinned build file or a repro is missing (a worktree gets its junction made).
+Plain chain of existing queues (no night plan needed; since 2026-11-30, docs/283 section 9): `node tools/harness/chain.ts start <name> [--stop-on-fail] <queue.json | worktree-dir:queue.json>...` (detached, one game at a time, waits for `track.ts status` idle, keeps going after a FAIL); To resume part of a queue append queue.ts flags to the spec: `<worktree-dir>:<queue.json>?--only=a,b` or `?--from=<job id>` (also `--no-smoke`, `--stop-on-fail`); never hand-filter a queue JSON. `chain.ts status <name>`, `chain.ts stop <name>`; log `probe-out/queue/chain-<name>.log`. Never hand-write a `chain-*.sh` for this, and no agent waits on it. `queue.ts` refuses the whole queue up front when `game-copy`, a pinned build file or a repro is missing (a worktree gets its junction made).
 
 A night chain is set up with `tools/harness/night-plan.ts` (since 2026-11-24): the rules below are code there, not memory.
 Hand-written chain scripts are no longer the way: they missed the watcher, a junction, a timeoutS, an expectFail and a regex
@@ -85,5 +85,5 @@ Plan file: `{ "night": "night-1125", "cutoff": "07:45", "rgbOffUntil": "09:00", 
 `node tools/harness/night-run.ts --queue-list a.json,b.json --close [--stop-on-fail] [--resume]` (clean machine: closes the
 everyday apps, runs a queue list in the main checkout) stays for one-checkout runs; night-plan.ts is for multi-worktree nights.
 Check progress with the ts3-status skill. Watching a single log: `node tools/harness/watch.ts <log> --match "<verdict re>"
---until "<end re>" --timeout 1800` in a Monitor, never `tail -F`/`tail | grep` in the background (`track.ts reap-watchers` kills leaked ones; `track.ts clean` kills orphan `tail` watchers).
+--until "<end re>" --timeout 1800` in a Monitor, never `tail -F`/`tail | grep` in the background (`track.ts reap-watchers` kills leaked ones; `track.ts clean` kills orphan `tail` watchers). Any other wait (chain end, job end, a stamp, a branch merged, a process gone): one `node tools/harness/waitfor.ts <kind> ...` in a background Bash call, never a `sleep` loop (AGENTS.md "Managed waits only").
 Rewind (docs/270 §30): queues with `"rewind": "auto"` start same-start jobs from a rewind; the chain sets Bin state per queue.

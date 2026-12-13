@@ -545,7 +545,7 @@ static void TestMonoJitDirect() {
     seen = *(volatile DWORD*)(g_jtCtx + 8);
     assert(C.jitTrapHits == 1 && !g_jitTrapOpen);
     CONTEXT cx = {};
-    cx.Eip = TS3A(0x00E52550), cx.Esp = (DWORD)(uintptr_t)&cx;
+    cx.Eip = TS3A(0x00E52540) + 0x10, cx.Esp = (DWORD)(uintptr_t)&cx;
     g_jitSimTid = 0;  // JitTrapHit reads as if from another thread
     JitTrapHit(&cx, 1);
     assert(C.jitTrapHits == 2 && C.jitTrapUnknown == 1);  // the stack walk, off the sim thread: in the census
@@ -561,7 +561,7 @@ static void TestMonoJitDirect() {
     assert(C.jitTrapHits == 6 && C.jitTrapUnknown == 4);  // its run is over: a dead slot, no reader
     g_jitTrapArmState = 0;
     g_jitSimTid = GetCurrentThreadId();
-    assert(JitTrapReader(TS3A(0x00E52550)) && !JitTrapReader(TS3A(0x00E4DC30)));
+    assert(JitTrapReader(TS3A(0x00E52540) + 0x10) && !JitTrapReader(TS3A(0x00E4DC30)));
     assert(JitTrapProbePath("C:\\x\\frida-agent.dll") && !JitTrapProbePath("C:\\x\\ts3native.asi") && !JitTrapProbeThread(GetCurrentThread()));
     g_jtArmed = CreateEventW(NULL, TRUE, FALSE, NULL), g_jtGoRead = CreateEventW(NULL, TRUE, FALSE, NULL);
     HANDLE th = CreateThread(NULL, 0, JtReader, NULL, 0, NULL);
@@ -944,7 +944,7 @@ static void TestMonoJitClauseLazy() {
     static JtMeth m0, m1, mF, mP, mE;
     const LONG bodies0 = C.jitLazyBodies;
     static_assert(offsetof(Ts3nCounters, clOn) == 0x62A8 && offsetof(Ts3nCounters, clVerRuns) == 0x62BC && offsetof(Ts3nCounters, clSpare) == 0x62C0 &&
-                      sizeof(Ts3nCounters) == 6902 * 4, "counters v195 layout after v194 (docs/registry.md)");
+                      sizeof(Ts3nCounters) == 6981 * 4, "counters v195 layout after v194 (docs/registry.md)");
     g_jitClauseOk = true;  // JitOne's allow-list answer (tested below)
     g_jitClauseLazy = false;
     assert(make(m0, c0, 4, cl, 1) && C.jitLazyBodies == bodies0);  // ClauseLazy=0: as before
@@ -1296,7 +1296,7 @@ static void TestMonoJitBoundCall() {
     g_jtLen[0xEC] = 4;
     g_jitBc = (JitBoundStats*)&C.bcOn;
     static_assert(offsetof(Ts3nCounters, bcOn) == 0x6278 && offsetof(Ts3nCounters, bcSpare) == 0x62A0 && sizeof(JitBoundStats) == 12 * 4 &&
-                      sizeof(Ts3nCounters) == 6902 * 4, "counters v194 layout after the v193 hold (docs/registry.md)");
+                      sizeof(Ts3nCounters) == 6981 * 4, "counters v194 layout after the v193 hold (docs/registry.md)");
     const JitBoundEntryFn entry0 = g_jitBoundEntry;
     g_jitBoundEntry = JtE525C0, g_jitBoundInv[0] = (DWORD)(uintptr_t)JtBoundInv, g_jitBoundInv[1] = 0, C.bcOn = 1, g_jitBoundMask = 1;
     // the cache's class and target: a transformed instance method with an EA native body, no lazy body, one int result
@@ -1676,7 +1676,7 @@ static void TestMonoJit() {
     assert(JitTemplates(511) == 30);  // Groups bit 256: the nine C5 rows above and two float compares
     assert(g_opInfo[JT_RET].kind == K_RET && g_opInfo[JT_MYSTERY].kind == K_EXIT);
     {  // T4096 (docs/537 §26): MaxMethods clamp, the fallback to 2048 / 4096 KB when the asked region does not fit, and the counters' place
-        static_assert(offsetof(Ts3nCounters, jitTableFull) == 0x62CC && offsetof(Ts3nCounters, jitMethCap) == 0x62D0 && sizeof(Ts3nCounters) == 6902 * 4,
+        static_assert(offsetof(Ts3nCounters, jitTableFull) == 0x62CC && offsetof(Ts3nCounters, jitMethCap) == 0x62D0 && sizeof(Ts3nCounters) == 6981 * 4,
                       "counters v196 layout after the v189-v195 / v918 gap (docs/registry.md)");
         assert(JitMaxMethods(0) == 512 && JitMaxMethods(3000) == 3000 && JitMaxMethods(1 << 20) == JIT_METH_MAX);
         const size_t code0 = g_jitCodeBytes;
@@ -2105,6 +2105,153 @@ static void TestMonoJit() {
         compiled++;
         g_jitCodeUsed = hUsed0;  // the two bodies sit at the region end; the rest of the selftest stays far below them
         g_jitYRows = false, g_jitYRowP = hyp0, g_jitYRowCnt = hyn0;
+        {  // docs/396 CloudWarm: off by default; the key set (dot rule); a warm body that transforms with no world up, before the first
+           // tick or on another thread is queued (once), not compiled and not refused; the drain waits for a world and CloudWarmDelayMs,
+           // compiles at least one body a tick and logs once when empty; in play on the sim thread a warm body compiles at its first
+           // call; general bodies leave the unused warm KB and slots; warm bodies stop at their own KB; the queue's cap and compaction
+            JitCwInit(L"C:\\ts3native-selftest-no-such.ini");
+            assert(!g_jitCw && !JitCwKey("Ns.Cls.Warm") && !g_jitCwBytes && !g_jitCwSlots);
+            assert(kJitCwRowN > 0 && kJitCwNormRowN == kJitCwRowN && 2 * kJitCwRowN <= JIT_CW_SET);  // the generated table
+            static JitRow crow[2] = {{"Cls.Warm", 8, {0}}, {"Fixes.Spi..ctor", 8, {0}}};
+            memcpy(crow[0].sha, sha, 32), memcpy(crow[1].sha, sha, 32);
+            const JitRow* cp0 = g_jitCwRowP;
+            const int cn0 = g_jitCwRowCnt;
+            const DWORD tid0 = g_jitSimTid;
+            g_jitCwRowP = crow, g_jitCwRowCnt = 2, g_jitCw = true, g_jitCwBytes = 64u << 10, g_jitCwSlots = 4, g_jitCwMeth = 0, g_jitCwUsed = 0;
+            JitCwSetBuild();
+            assert(JitCwKey("Ns.Cls.Warm") && JitCwKey("Cls.Warm") && JitCwKey("Ts3Fixes.Fixes.Spi..ctor") && !JitCwKey("Ns.XCls.Warm") && !JitCwKey("Ns.Cls.Warmer") && !JitCwKey("Warm"));
+            assert(JitListed("Ns.Cls.Warm") && !JitListed("Ns.Cls.Cold"));
+            // the normalized warm rows: size + sha + dot suffix, only with CloudWarm on
+            const JitRow* np0 = g_jitCwNormP;
+            const int nn0 = g_jitCwNormCnt;
+            g_jitCwNormP = crow, g_jitCwNormCnt = 2;
+            assert(JitCwNormHit("Ns.Cls.Warm", sha, crow[0].size) && !JitCwNormHit("Ns.Cls.Warm", sha, crow[0].size + 1) && !JitCwNormHit("Ns.XCls.Warm", sha, crow[0].size));
+            BYTE shaX[32];
+            memcpy(shaX, sha, 32), shaX[31] ^= 1;
+            assert(!JitCwNormHit("Ns.Cls.Warm", shaX, crow[0].size));
+            g_jitCw = false;
+            assert(!JitCwNormHit("Ns.Cls.Warm", sha, crow[0].size));
+            g_jitCw = true, g_jitCwNormP = np0, g_jitCwNormCnt = nn0;
+            static unsigned short pCw[] = {JT_LDC2, JT_RET}, pCw2[] = {JT_LDC2, JT_RET}, pCw3[] = {JT_LDC2, JT_RET}, pCg[] = {JT_LDC2, JT_RET};
+            static JtMeth mCw, mCw2, mCw3, mCg;
+            JtInit(mCw, pCw, 2, "Warm");
+            JtInit(mCw2, pCw2, 2, "Warm");
+            JtInit(mCw3, pCw3, 2, "Warm");
+            JtInit(mCg, pCg, 2);
+            const int mN0 = g_jitMethN;
+            // another thread after the first tick: queued, not "another thread"
+            g_jitSimTid = GetCurrentThreadId() + 1, g_jitCwWorldTest = 1;
+            const LONG otR0 = nOf("another thread");
+            JitPostPass(mCw.rm, &domain);
+            JitPostPass(mCw.rm, &domain);  // a repeat transform: queued once
+            assert(pCw[0] == JT_LDC2 && g_jitMethN == mN0 && g_jitCwDefer == 1 && g_jitCwPendN - g_jitCwPendHead == 1 && C.jitRefused == refused && nOf("another thread") == otR0);
+            g_jitSimTid = 0, g_jitCwWorldTest = 0;  // the load screen
+            JitPostPass(mCw2.rm, &domain);
+            assert(pCw2[0] == JT_LDC2 && g_jitCwDefer == 2 && g_jitCwPendN - g_jitCwPendHead == 2 && C.jitRefused == refused);
+            // the drain: no world = nothing (and the delay clock stays reset); world up: waits CloudWarmDelayMs, then compiles
+            g_jitCwUpT0 = 5, g_jitCwDelayMs = 3000, g_jitCwBudgetUs = 50;
+            JitCwDrain();
+            assert(pCw[0] == JT_LDC2 && !g_jitCwUpT0 && !g_jitCwDrained);
+            g_jitCwWorldTest = 1;
+            JitCwDrain();  // the first tick with a world: starts the delay clock only
+            assert(pCw[0] == JT_LDC2 && g_jitCwUpT0 && !g_jitCwDrained);
+            g_jitCwUpT0 = (GetTickCount() - 4000) | 1;
+            JitCwDrain();
+            assert(pCw[0] == JIT_OP && g_jitCwDrained >= 1 && g_jitCwTickMaxUs > 0);  // at least one a tick
+            for (int k = 0; k < 4 && g_jitCwPendN; k++) JitCwDrain();
+            assert(pCw2[0] == JIT_OP && g_jitCwDrained == 2 && !g_jitCwPendN && !g_jitCwPendHead && g_jitCwEmptyLogged && g_jitCwMeth == 2 && g_jitMethN == mN0 + 2);
+            assert(g_jitCwUsed > 0 && g_jitCwUsed < g_jitCwBytes && !g_jitCwLoadUs && g_jitCwDrainUs >= 0 && !g_jitCwFirst);
+            compiled += 2;
+            // in play on the sim thread: compiled at its first call
+            g_jitSimTid = GetCurrentThreadId();
+            JitPostPass(mCw3.rm, &domain);
+            assert(pCw3[0] == JIT_OP && g_jitCwFirst == 1 && g_jitCwMeth == 3 && g_jitCwDefer == 2 && !g_jitCwLoadUs && C.jitRefused == refused);
+            compiled++;
+            char cwName[256];
+            assert(!JitCwOne({mCw.rm, NULL}, cwName, sizeof(cwName)) && g_jitMethN == mN0 + 3 && g_jitCwMeth == 3);  // compiled once
+            // the drain step keeps JitOne's guards: ForceJIT, an EA native body, a FaultRecover ban (nothing compiled, reason back)
+            static unsigned short pCw6[] = {JT_LDC2, JT_RET};
+            static JtMeth mCw6;
+            JtInit(mCw6, pCw6, 2, "Warm");
+            const BYTE* fj0 = g_jitForceJit;
+            static const BYTE fjOn = 0x74;
+            g_jitForceJit = &fjOn;
+            assert(!strcmp(JitCwOne({mCw6.rm, NULL}, cwName, sizeof(cwName)), "MonoPatcher ForceJIT is on"));
+            g_jitForceJit = fj0;
+            *(DWORD*)(mCw6.rm + 0x24) = 1;
+            assert(!strcmp(JitCwOne({mCw6.rm, NULL}, cwName, sizeof(cwName)), "an EA native body (+0x24)"));
+            *(DWORD*)(mCw6.rm + 0x24) = 0;
+            const int fb0 = g_jitFrBadN;
+            SCpy(g_jitFrBad[g_jitFrBadN++], cwName);
+            assert(!strcmp(JitCwOne({mCw6.rm, NULL}, cwName, sizeof(cwName)), "faulted earlier this session (FaultRecover)"));
+            g_jitFrBadN = fb0;
+            assert(pCw6[0] == JT_LDC2 && g_jitMethN == mN0 + 3 && g_jitCwMeth == 3);
+            // general bodies leave the unused warm KB free; then the unused warm slots
+            const size_t cUsed0 = g_jitCodeUsed;
+            const LONG crR0 = nOf("code region full (CloudWarm)");
+            g_jitCodeUsed = (g_jitCodeBytes - (g_jitCwBytes - g_jitCwUsed) - 256) & ~(size_t)15;
+            JitPostPass(mCg.rm, &domain);
+            assert(pCg[0] == JT_LDC2 && nOf("code region full (CloudWarm)") == crR0 + 1 && C.jitRefused == ++refused);
+            g_jitCodeUsed = cUsed0;
+            g_jitMethN = g_jitMethCap - 1;  // 1 warm slot still unused
+            JitPostPass(mCg.rm, &domain);
+            assert(pCg[0] == JT_LDC2 && nOf("method table full (CloudWarm)") == 1 && C.jitRefused == ++refused);
+            g_jitMethN = mN0 + 3;
+            // a warm body is not held by its own reserve: free = the unused warm KB exactly, it compiles in play
+            static unsigned short pCw5[] = {JT_LDC2, JT_RET};
+            static JtMeth mCw5;
+            JtInit(mCw5, pCw5, 2, "Warm");
+            g_jitCodeUsed = (g_jitCodeBytes - (g_jitCwBytes - g_jitCwUsed)) & ~(size_t)15;
+            const int cwM5 = g_jitCwMeth;
+            JitPostPass(mCw5.rm, &domain);
+            assert(pCw5[0] == JIT_OP && g_jitCwMeth == cwM5 + 1 && C.jitRefused == refused);
+            compiled++;
+            g_jitCodeUsed = cUsed0;
+            // a warm body past its own KB is refused (counted); then no warm room is kept: the general body compiles
+            static unsigned short pCw4[] = {JT_LDC2, JT_RET};
+            static JtMeth mCw4;
+            JtInit(mCw4, pCw4, 2, "Warm");
+            g_jitCwUsed = g_jitCwBytes;
+            const LONG kbR0 = nOf("CloudWarm KB used up");
+            JitPostPass(mCw4.rm, &domain);
+            assert(pCw4[0] == JT_LDC2 && nOf("CloudWarm KB used up") == kbR0 + 1 && g_jitCwRefused == 1 && C.jitRefused == ++refused);
+            g_jitCwWorldTest = 0;  // a queued body's refusal at the drain step counts too; the load-screen clock runs only there
+            assert(!strcmp(JitCwOne({mCw4.rm, NULL}, cwName, sizeof(cwName)), "CloudWarm KB used up") && g_jitCwRefused == 2 && g_jitCwLoadUs >= 0);
+            g_jitSimTid = GetCurrentThreadId(), g_jitCwWorldTest = 1;
+            JitPostPass(mCg.rm, &domain);
+            assert(pCg[0] == JIT_OP && C.jitRefused == refused);
+            compiled++;
+            // the queue: a cap, a refusal past it, compaction of the drained front
+            g_jitCwPendHead = g_jitCwPendN = 0;
+            for (int i = 0; i < JIT_CW_PEND; i++) assert(!JitCwQueue((BYTE*)(uintptr_t)(0x1000 + 16 * i), NULL));
+            assert(!strcmp(JitCwQueue((BYTE*)(uintptr_t)0x900000, NULL), "CloudWarm queue full") && g_jitCwFull == 1);
+            g_jitCwPendHead = 10;
+            assert(!JitCwQueue((BYTE*)(uintptr_t)0x900000, NULL) && g_jitCwPendHead == 0 && g_jitCwPendN == JIT_CW_PEND - 9);
+            assert(!JitCwQueue((BYTE*)(uintptr_t)0x900000, NULL) && g_jitCwPendN == JIT_CW_PEND - 9);  // queued already
+            JitCwSummary("selftest");
+            {  // the ini path: on, the KB / slot caps (a quarter of the region / table), the budget clamp, the delay
+                wchar_t cwIni[MAX_PATH];
+                GetTempPathW(MAX_PATH, cwIni);
+                wcscat_s(cwIni, L"ts3native-selftest-cloudwarm.ini");
+                FILE* fi = NULL;
+                assert(!_wfopen_s(&fi, cwIni, L"w") && fi);
+                fputs("[MonoJit]\nCloudWarm=1\nCloudWarmKB=999999\nCloudWarmSlots=999999\nCloudWarmUs=1\nCloudWarmDelayMs=250\n", fi);
+                fclose(fi);
+                JitCwInit(cwIni);
+                assert(g_jitCw && !g_jitCwPendN && g_jitCwBytes == g_jitCodeBytes / 4 && g_jitCwSlots == g_jitMethCap / 4 && g_jitCwBudgetUs == 50 && g_jitCwDelayMs == 250);
+                assert(JitCwKey(g_jitCwRowP[0].key) && JitCwKey(g_jitCwRowP[g_jitCwRowCnt - 1].key) && !JitCwKey("Ns.Cls.Cold"));
+                assert(!_wfopen_s(&fi, cwIni, L"w") && fi);
+                fputs("[MonoJit]\nCloudWarm=1\nCloudWarmKB=-5\nCloudWarmSlots=-5\nCloudWarmUs=99999\n", fi);
+                fclose(fi);
+                JitCwInit(cwIni);
+                assert(g_jitCw && !g_jitCwBytes && !g_jitCwSlots && g_jitCwBudgetUs == 5000 && g_jitCwDelayMs == 3000);
+                DeleteFileW(cwIni);
+                g_jitCwBudgetUs = 500;
+            }
+            JitCwInit(L"C:\\ts3native-selftest-no-such.ini");  // back to off, state cleared; the key set no longer answers
+            assert(!g_jitCw && !g_jitCwPendN && !g_jitCwDefer && !g_jitCwLoadUs && !JitCwKey("Ns.Cls.Warm") && !JitListed("Ns.Cls.Warm"));
+            g_jitCwRowP = cp0, g_jitCwRowCnt = cn0, g_jitSimTid = tid0, g_jitCwWorldTest = -1, g_jitCwDelayMs = 3000, g_jitCwBudgetUs = 500;
+        }
         // docs/537 §36 YieldBodies: off = not listed; on = listed with the hash, its own reserve; a clause body is refused; the body
         // compiles as region code (the sleep opcode and the ret are exits, never verified); the resume position is an entry; the
         // count lines and counters; a ts3fixes swap stub's name matches its key on the same class only
@@ -2159,7 +2306,7 @@ static void TestMonoJit() {
         {  // docs/537 §37 YieldBodiesClauses: a clause yield body compiles only with the sub-switch (no Wide needed); handler positions
             // keep EA's words and have no entry; a native run ends at a clause boundary and re-enters through JitEnter with the ip
             // stored; a native arrival at a handler word is an exit; filter clauses and boundaries inside an instruction are refused
-            static_assert(offsetof(Ts3nCounters, jitYbcOn) == 0x69E8 && offsetof(Ts3nCounters, jitYbcRefused) == 0x6A00 && sizeof(Ts3nCounters) == 6902 * 4, "counters v218 layout (docs/registry.md)");
+            static_assert(offsetof(Ts3nCounters, jitYbcOn) == 0x69E8 && offsetof(Ts3nCounters, jitYbcRefused) == 0x6A00 && sizeof(Ts3nCounters) == 6981 * 4, "counters v218 layout (docs/registry.md)");
             // word 0 ldc | try 1..3: ldc, add, (leave stand-in: an exit) | finally 4..5: ldc, (endfinally stand-in) | 6 ret
             static unsigned short pC[] = {JT_LDC2, JT_LDC3, JT_ADD, JT_MYSTERY, JT_LDC2, JT_MYSTERY, JT_RET};
             static DWORD clC[6] = {2, 1, 3, 4, 2, 0};

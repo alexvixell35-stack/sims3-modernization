@@ -1,0 +1,166 @@
+{
+  "note": "Crash triage repro for world-ep-fix2l-1210-ea france (EA 1.69, set clouded-1208l-ea169-sp-fix2l-on): the sim thread executed its own main stack at 11:48:08 PHT, 8 s BEFORE the travel_vacation step (travel not involved), right after a managed flush of the in-flight sliced page-in of the SV Library (0x6C11001CC6D05A30) and a nested venue-missed page-in of Fort Gnome (0x0908001FD5991D50). Both arms run the same rounds; a crash in the SlicedPageIn=1 arm only names the nested flush, a crash in both names the nested CloudedBorn page-in. Not run, no chain armed.",
+  "stopQueueOnFail": false,
+  "repin": false,
+  "agentPackage": "game-copy/ts3agent.package.clouded-1208l-ea169-sp-fix2l-on",
+  "regexCases": {
+    "^ts3fixes: settings on: (.*, )?kCloudedBorn(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kCloudedA, kCloudedBorn, kCloudedZ",
+        "ts3fixes: settings on: kCloudedBorn",
+        "ts3fixes: settings on: kCastFill, kCloudedBorn, kCloudedVacant"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kCloudedBornX, kCloudedZ",
+        "ts3fixes: settings on: kCloudedBornX"
+      ]
+    },
+    "^OK   clouded: born version 1 Born=1 ": {
+      "match": [
+        "OK   clouded: born version 1 Born=1 Verbose=0: lot vtable +0x24 slot 0x0106528C 0x00C70320 -> born thunk, read back ok",
+        "OK   clouded: born version 1 Born=1 Verbose=0 KeepObjects=0: lot vtable"
+      ],
+      "noMatch": [
+        "SKIP clouded: born version 1 Born=0 Verbose=0: off (Born=0)",
+        "SKIP clouded: born version 1 Born=0 Verbose=0"
+      ]
+    },
+    "sliced-pagein: flush lot=0x[0-9A-F]{16} why=(managed|sync page-in)": {
+      "match": [
+        "sliced-pagein: flush lot=0x6C11001CC6D05A30 why=managed",
+        "sliced-pagein: flush lot=0x6C11001CC6D05A30 why=sync page-in"
+      ],
+      "noMatch": [
+        "sliced-pagein: flush refused lot=0x6C11001CC6D05A30 why=managed (inside a slice or off the sim thread)",
+        "sliced-pagein: flush lot=0x6C11001CC6D05A30 why=native save"
+      ]
+    },
+    "cloudedborn: venue-missed-tele lot=0x[0-9A-F]{16} sim=": {
+      "match": [
+        "ts3fixes: cloudedborn: venue-missed-tele lot=0x0908001FD5991D50 sim=Keenan Russ"
+      ],
+      "noMatch": [
+        "ts3fixes: cloudedborn: venue-missed lot=0x0908001FD5991D50 sim=Keenan Russ"
+      ]
+    },
+    "^OK   clouded: sliced page-in SlicedPageIn=1 ": {
+      "match": [
+        "OK   clouded: sliced page-in SlicedPageIn=1 (create 0xC71067, progress 0xC7112C, destroy 0xC7122A patched and read back; script context +8/+0xC and lot vtable +0x30 by copy; fiber 64 KB commit / 1 MB reserve, one per session; GC root push chained at the first sliced page-in; icalls PageInBegin/Step/Flush/Sliced, version 1)"
+      ],
+      "noMatch": [
+        "SKIP clouded: sliced page-in SlicedPageIn=1: call sites not patched (create)"
+      ]
+    }
+  },
+  "jobs": [
+    {
+      "id": "sv-sliced-nested-flush-on-1210-ea",
+      "note": "fix2l France rt crash triage (EA, 2026-12-10): repro clouded-sliced-nested-flush-sv, arm SlicedPageIn=1. Stops at the first crash. Not run.",
+      "asi": "game-copy/ts3native.asi.clouded-1208l-ea169-sp-fix2l-on",
+      "iniBase": "game-copy/ts3native.ini.clouded-1208l-ea169-sp-fix2l-on",
+      "fixesPackage": "game-copy/ts3fixes.package.clouded-1208l-ea169-sp-fix2l-on",
+      "releaseDefaults": true,
+      "noiseCheck": false,
+      "save": "menu",
+      "scriptErrorsMax": 0,
+      "timeoutMin": 45,
+      "clearUserDirs": [
+        "ts3native/lw/clouded/skip"
+      ],
+      "ini": {
+        "Clouded.Born": 1,
+        "Clouded.Verbose": 0,
+        "Clouded.ReserveIds": 1,
+        "Clouded.KeepScriptState": 1,
+        "UserDiag.LinesPerPrefix": 8000,
+        "Clouded.SlicedPageIn": 1
+      },
+      "run": {
+        "repro": "clouded-sliced-nested-flush-sv"
+      },
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kCloudedBorn(, |$)": 1,
+        "^OK   clouded: born version 1 Born=1 ": 1,
+        "cloudedborn: venue-missed-tele lot=0x[0-9A-F]{16} sim=": 1,
+        "^OK   clouded: sliced page-in SlicedPageIn=1 ": 1,
+        "sliced-pagein: flush lot=0x[0-9A-F]{16} why=(managed|sync page-in)": 1
+      },
+      "logForbid": {
+        "clouded: native fault": 0,
+        "clouded: fault in": 0,
+        "cloudedborn: .* threw": 0,
+        "clouded: born mark-fail": 0,
+        "[/]Users[/][^<]": 0,
+        "clouded: born mark-refused": 0,
+        "^ts3fixes: cloudedborn: differs lot=": 0,
+        "^ts3fixes: cloudedborn: pagein lot=0x[0-9A-F]{16} why=.* census=differs": 0,
+        "^ts3fixes: cloudedborn: foreign lot=": 0,
+        "cloudedborn: pagein lot=0x[0-9A-F]{16} why=must-load: tomb room or apartment shell": 0,
+        "^ts3fixes: cloudedborn: kept-settle lot=0x[0-9A-F]{16} .* twins=[1-9]": 0,
+        "^ts3fixes: cloudedborn: arch-twins lot=0x[0-9A-F]{16} .* busy=[1-9]": 0,
+        "^ts3fixes: cloudedborn: household-born lot=0x": 0,
+        "^ts3fixes: settings on: (.*, )?kCloudedRecordSkip(, |$)": 0,
+        "^OK   pkglock: ": 0,
+        "sliced-pagein: fault": 0,
+        "cloudedborn: household-held-born lot=": 0,
+        "cloudedborn: household-born lot=": 0,
+        "^ts3fixes: cloudedborn: tomb treasure replay lot=0x[0-9A-F]{16} chests=\\d+ treasure=\\d+ spawn=[1-9]\\d* made=0$": 0,
+        "^ts3fixes: cloudedborn: tomb treasure replay missing TreasureSpawnPoint\\.mSpawnedTreasure": 0
+      }
+    },
+    {
+      "id": "sv-sliced-nested-flush-off-1210-ea",
+      "note": "fix2l France rt crash triage (EA, 2026-12-10): repro clouded-sliced-nested-flush-sv, arm SlicedPageIn=0. Stops at the first crash. Not run.",
+      "asi": "game-copy/ts3native.asi.clouded-1208l-ea169-sp-fix2l-on",
+      "iniBase": "game-copy/ts3native.ini.clouded-1208l-ea169-sp-fix2l-on",
+      "fixesPackage": "game-copy/ts3fixes.package.clouded-1208l-ea169-sp-fix2l-on",
+      "releaseDefaults": true,
+      "noiseCheck": false,
+      "save": "menu",
+      "scriptErrorsMax": 0,
+      "timeoutMin": 45,
+      "clearUserDirs": [
+        "ts3native/lw/clouded/skip"
+      ],
+      "ini": {
+        "Clouded.Born": 1,
+        "Clouded.Verbose": 0,
+        "Clouded.ReserveIds": 1,
+        "Clouded.KeepScriptState": 1,
+        "UserDiag.LinesPerPrefix": 8000,
+        "Clouded.SlicedPageIn": 0
+      },
+      "run": {
+        "repro": "clouded-sliced-nested-flush-sv"
+      },
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kCloudedBorn(, |$)": 1,
+        "^OK   clouded: born version 1 Born=1 ": 1,
+        "cloudedborn: venue-missed-tele lot=0x[0-9A-F]{16} sim=": 1
+      },
+      "logForbid": {
+        "clouded: native fault": 0,
+        "clouded: fault in": 0,
+        "cloudedborn: .* threw": 0,
+        "clouded: born mark-fail": 0,
+        "[/]Users[/][^<]": 0,
+        "clouded: born mark-refused": 0,
+        "^ts3fixes: cloudedborn: differs lot=": 0,
+        "^ts3fixes: cloudedborn: pagein lot=0x[0-9A-F]{16} why=.* census=differs": 0,
+        "^ts3fixes: cloudedborn: foreign lot=": 0,
+        "cloudedborn: pagein lot=0x[0-9A-F]{16} why=must-load: tomb room or apartment shell": 0,
+        "^ts3fixes: cloudedborn: kept-settle lot=0x[0-9A-F]{16} .* twins=[1-9]": 0,
+        "^ts3fixes: cloudedborn: arch-twins lot=0x[0-9A-F]{16} .* busy=[1-9]": 0,
+        "^ts3fixes: cloudedborn: household-born lot=0x": 0,
+        "^ts3fixes: settings on: (.*, )?kCloudedRecordSkip(, |$)": 0,
+        "^OK   pkglock: ": 0,
+        "sliced-pagein: fault": 0,
+        "cloudedborn: household-held-born lot=": 0,
+        "cloudedborn: household-born lot=": 0,
+        "^ts3fixes: cloudedborn: tomb treasure replay lot=0x[0-9A-F]{16} chests=\\d+ treasure=\\d+ spawn=[1-9]\\d* made=0$": 0,
+        "^ts3fixes: cloudedborn: tomb treasure replay missing TreasureSpawnPoint\\.mSpawnedTreasure": 0,
+        "^OK   clouded: sliced page-in SlicedPageIn=1 ": 0
+      }
+    }
+  ]
+}

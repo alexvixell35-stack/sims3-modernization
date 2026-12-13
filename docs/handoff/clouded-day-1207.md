@@ -63,7 +63,7 @@ The SV M0 job FAILed its own step (`reflect_call until atLeast 2 … 1`; `reclou
   - `held` step;
   - MoonDial and AlchemyStation effect restarts (§117).
 - **bugfix/bp-tree-watch-1207 @38d5206b2:** the tree watch, arm C without our mods, preflight allowing `asi:"none"`.
-- **bugfix/bp-tree-drop-who-1207 @87bc3ed99:** TreeDropDiag v2/v3, the merge census rule (§117 on that branch, so check the doc numbering at merge), docs/04 F21.
+- **bugfix/bp-tree-drop-who-1207 @87bc3ed99:** TreeDropDiag v2/v3, the merge census rule (§117 on that branch; renumbered to docs/370 §120 at the clouded-1207 merge, its §112/§116 became §118/§119), docs/04 F21.
 - **bugfix/pagein-cost-1207 @8c24f38e7:** M0 timers and `tools/harness/pagein-cost.ts`.
 - **bugfix/reap-watchers-flake-1207 @92a96c5d0:** the reap-watchers self-check matches only its own marker.
 - **bugfix/cleanup-rules-1207 @239bd0656:**

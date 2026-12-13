@@ -28,6 +28,7 @@ import { dirname, join } from 'node:path';
 import { BIN } from './game-exe.ts';
 import { MAIN_ROOT, QUEUE_DIR } from './hold.ts';
 import { REWIND_ON } from './rewind-smoke.ts';
+import { runsQueue } from './proc-role.ts';
 
 export const USER = process.env.TS3_USER ?? join(homedir(), 'Documents', 'Electronic Arts', 'The Sims 3');
 export const BASELINE_DIR = process.env.TS3_PLAYER_BASELINE ?? 'D:/Sims3-backup/baseline-player-1205';
@@ -139,6 +140,8 @@ export function restore(dir = RECORD_DIR, stores = { saves: SAVE_STORE, worlds: 
 // native/remix-bridge equal to our fork's), so the state is only `rewindMode = True` in both bridge.conf copies. Set by queue.ts
 // after the player record (the record holds both confs), put back by restore() like every config: queue end, exit handler,
 // chain.ts after each queue, the next queue start after a kill.
+export const REWIND_MAX_KEPT_MB = 4096;
+export const REWIND_CAP = /^[ \t]*rewindMaxKeptMB[ \t]*=/m;
 export const REWIND_CONFS = ['bridge.conf', '.trex/bridge.conf'];
 export const rewindPairWhy = (bin = BIN) => ['d3d9.dll', '.trex/NvRemixBridge.exe'].map(f => !existsSync(join(bin, f)) ? `no Bin ${f}` : readFileSync(join(bin, f)).includes('Bridge_Rewind') ? '' : `Bin ${f} has no rewind mode`).filter(Boolean).join(', ');
 export function playerRewindOn(dir = RECORD_DIR): string {
@@ -151,9 +154,16 @@ export function playerRewindOn(dir = RECORD_DIR): string {
     const p = join(r.bin, c);
     if (!REWIND_ON.test(readFileSync(p, 'utf8'))) appendFileSync(p, '\r\nrewindMode = True\r\n');
     if (!REWIND_ON.test(readFileSync(p, 'utf8'))) throw new Error(`Bin ${c}: rewindMode = True not read back`);
+    // a menu-prefix group snapshots at the main menu; the world load then pushed the 1 GB default over (12-06: every group fell back to fresh)
+    if (!REWIND_CAP.test(readFileSync(p, 'utf8'))) appendFileSync(p, `\r\nrewindMaxKeptMB = ${REWIND_MAX_KEPT_MB}\r\n`);
+    if (!REWIND_CAP.test(readFileSync(p, 'utf8'))) throw new Error(`Bin ${c}: rewindMaxKeptMB not read back`);
   }
-  return 'Bin state player-rewind: rewindMode = True in Bin\\bridge.conf and Bin\\.trex\\bridge.conf (the player\'s bridge pair; both put back at the queue end)';
+  return 'Bin state player-rewind: rewindMode = True and rewindMaxKeptMB = 4096 in Bin\\bridge.conf and Bin\\.trex\\bridge.conf (the player\'s bridge pair; both put back at the queue end)';
 }
+
+// ts3probe.py mutes these 8 Options.ini keys before every launch (Rodney accepted it, 2026-12-10): never drift
+const AUDIO_KEYS = /^\s*(voice|soundfx|ambient|music)(level|mute)\s*=/i;
+export const noAudio = (b: Buffer, label: string) => /Options\.ini$/.test(label) ? Buffer.from(b.toString('latin1').split(/(?<=\n)/).filter(l => !AUDIO_KEYS.test(l)).join(''), 'latin1') : b;
 
 // his folder vs the 12-05 snapshot: config bytes + mods-manifest.tsv (size<TAB>date<TAB>./rel); '' lines = equal
 export function check(base = BASELINE_DIR, user = USER, bin = BIN): string[] {
@@ -162,7 +172,7 @@ export function check(base = BASELINE_DIR, user = USER, bin = BIN): string[] {
   for (const [label, p] of configFiles(user, bin)) {
     const s = join(base, label);
     if (!existsSync(s)) continue;
-    if (!existsSync(p)) out.push(`${label} missing`); else if (!readFileSync(p).equals(readFileSync(s))) out.push(`${label} differs from the snapshot`);
+    if (!existsSync(p)) out.push(`${label} missing`); else if (!noAudio(readFileSync(p), label).equals(noAudio(readFileSync(s), label))) out.push(`${label} differs from the snapshot`);
   }
   const mfst = join(base, 'mods-manifest.tsv');
   if (existsSync(mfst)) {
@@ -174,12 +184,15 @@ export function check(base = BASELINE_DIR, user = USER, bin = BIN): string[] {
   }
   return out;
 }
+// "<image>|<command line>" lines of TS3W.exe and of a node that really runs queue.ts (Linux ps: no image, the command line only)
+// mutant: ["baseline busy: queue.ts named only", "runsQueue(l.replace(/^node\\.exe\\|/i, ''))", "/queue\\.ts/.test(l)"]
+export const busyLines = (out: string) => out.split(/\r?\n/).filter(l => /^TS3W\.exe\|/i.test(l) || (process.platform !== 'win32' && /TS3W\.exe/.test(l)) || runsQueue(l.replace(/^node\.exe\|/i, '')));
 const running = (): string => { // TS3W.exe or a queue.ts process, '' when none
   try {
     const out = process.platform === 'win32'
-      ? execFileSync('powershell', ['-NoProfile', '-Command', "Get-CimInstance Win32_Process | Where-Object { $_.Name -eq 'TS3W.exe' -or ($_.Name -eq 'node.exe' -and $_.CommandLine -match 'queue\\.ts') } | ForEach-Object { $_.Name }"], { timeout: 30000, windowsHide: true }).toString()
-      : execFileSync('ps', ['-eo', 'args'], { timeout: 30000, windowsHide: true }).toString().split('\n').filter(l => /TS3W\.exe|queue\.ts/.test(l)).join('\n');
-    return out.trim();
+      ? execFileSync('powershell', ['-NoProfile', '-Command', "Get-CimInstance Win32_Process | Where-Object { $_.Name -eq 'TS3W.exe' -or ($_.Name -eq 'node.exe' -and $_.CommandLine -match 'queue\\.ts') } | ForEach-Object { \"$($_.Name)|$($_.CommandLine)\" }"], { timeout: 30000, windowsHide: true }).toString()
+      : execFileSync('ps', ['-eo', 'args'], { timeout: 30000, windowsHide: true }).toString();
+    return busyLines(out).map(l => l.split('|')[0].slice(0, 200)).join('\n').trim();
   } catch (e) { return `process list failed: ${String(e).split('\n')[0]}`; }
 };
 const stamp = (d = new Date()) => { const p = (n: number) => String(n).padStart(2, '0'); return `${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}`; };
@@ -276,6 +289,11 @@ function selfCheck() {
     writeFileSync(join(base, 'mods-manifest.tsv'), `2\t2026-12-05\t./Packages/his.package\n5\t2026-12-05\t./Packages/gone.package\n`);
     const c = check(base, user, bin);
     assert.ok(c.includes('Bin/dxvk.conf differs from the snapshot') && c.includes('Mods/Packages/gone.package missing') && c.includes('Mods/Packages/ts3agent.package not in the snapshot manifest') && !c.some(x => /Options|his\.package/.test(x)), c.join('; '));
+    // Options.ini: the 8 audio keys never count as drift, every other key does
+    const ob = join(d, 'obase'), ou = join(d, 'ouser'); put(join(ob, 'top', 'Options.ini'), 'fullscreen = 1\r\nmusiclevel = 255\r\nvoicemute = 0\r\n'); put(join(ou, 'Options.ini'), 'fullscreen = 1\r\nmusiclevel = 0\r\nvoicemute = 1\r\n');
+    assert.deepEqual(check(ob, ou, join(d, 'nobin')).filter(x => /Options/.test(x)), [], 'audio-only change is not drift');
+    put(join(ou, 'Options.ini'), 'fullscreen = 0\r\nmusiclevel = 0\r\nvoicemute = 1\r\n');
+    assert.ok(check(ob, ou, join(d, 'nobin')).includes('top/Options.ini differs from the snapshot'), 'other key still drift');
     // Bin state player-rewind: both confs get rewindMode = True after the record, restore() puts the player's bytes back
     const b2 = join(d, 'bin2'), r2 = join(d, 'rec2'), conf = 'client.targetProcess = TS3W.exe\r\n# rewindMode = True\r\n';
     put(join(b2, 'bridge.conf'), conf); put(join(b2, 'd3d9.dll'), 'MZ..Bridge_Rewind..'); put(join(b2, '.trex', 'NvRemixBridge.exe'), 'MZ..Bridge_Rewind..');
@@ -290,6 +308,7 @@ function selfCheck() {
     assert.ok(REWIND_CONFS.every(c => REWIND_ON.test(readFileSync(join(b2, c), 'utf8'))), 'both confs on');
     assert.match(playerRewindOn(r2), /player-rewind/, 'twice: no second line');
     assert.equal(readFileSync(join(b2, 'bridge.conf'), 'utf8').match(/^rewindMode/gm)!.length, 1);
+    assert.ok(REWIND_CONFS.every(c => /^rewindMaxKeptMB = 4096\r?$/m.test(readFileSync(join(b2, c), 'utf8'))) && readFileSync(join(b2, 'bridge.conf'), 'utf8').match(/^rewindMaxKeptMB/gm)!.length === 1, 'cap set once in both confs');
     const rr = restore(r2, { saves: ss, worlds: ws });
     assert.match(rr.line, /2 config file\(s\) put back \(Bin\/bridge\.conf, Bin\/\.trex\/bridge\.conf\)/);
     assert.ok(REWIND_CONFS.every(c => readFileSync(join(b2, c), 'utf8') === conf), 'player confs back byte for byte');
@@ -308,6 +327,13 @@ function selfCheck() {
     assert.match(accept(undefined, base, { user, bin, busy: "", recordDir: join(d, "none"), now: new Date(2026, 11, 7, 6, 46) }), /accepted 3 config files .*_prev-20261207-0646/);
     assert.equal(readFileSync(join(base, 'top', 'Options.ini'), 'utf8'), 'fullscreen = 2'); assert.equal(readdirSync(tmpdir()).filter(n => n.startsWith('ts3-player-accept-')).length, tb, 'temp record removed');
     put(join(user, 'Mods', 'Packages', 'his.package'), 'changed'); assert.throws(() => accept(ar, base, { user }), /no longer equals the record/);
+    // killed queue: Bin conf still holds rewindMode, the pending record holds the player's conf without it; guardStart puts it back, then player-rewind turns on again
+    record(r2, user, b2); put(join(b2, 'bridge.conf'), conf + 'rewindMode = True\r\n'); assert.ok(pending(r2));
+    guardStart(join(d, 'q.json'), join(d, 'root'), { dir: r2, stores: { saves: ss, worlds: ws }, user, bin: b2, base: join(d, 'nobase') });
+    assert.ok(!REWIND_ON.test(readFileSync(join(b2, 'bridge.conf'), 'utf8')), 'the restore put the conf back without rewindMode');
+    assert.match(playerRewindOn(r2), /^Bin state player-rewind/); assert.ok(REWIND_ON.test(readFileSync(join(b2, 'bridge.conf'), 'utf8')), 'player-rewind on after the resume restore');
+    restore(r2, { saves: ss, worlds: ws });
+    assert.deepEqual(busyLines('node.exe|node tools/harness/queue.ts a.json\r\nnode.exe|node tools/harness/gate-check.ts --run-mutants tools/harness/queue.ts\r\nTS3W.exe|"C:/G/TS3W.exe" -w\r\nnode.exe|"C:\\n\\node.exe" tools/harness/lead-queue.ts\r\n').map(l => l.slice(0, 36)), ['node.exe|node tools/harness/queue.ts', 'TS3W.exe|"C:/G/TS3W.exe" -w']);
     console.log('player-baseline self-check: OK');
   } finally { rmSync(d, { recursive: true, force: true }); }
 }

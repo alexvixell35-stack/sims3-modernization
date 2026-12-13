@@ -2,7 +2,7 @@
 // <user>\Saves\<name>.sims3 (+ .backup) whose name starts with "Repro-" (never a Baseline save), and the Boundless Atlas
 // placement sidecars <user>\ts3native\atlas\*.place.jsonl(.tmp). Nothing else can be named.
 //   node tools/harness/scratch-files.ts --self-test
-import { existsSync, readdirSync, rmSync } from 'node:fs';
+import { cpSync, existsSync, readdirSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 
 export function scratchTargets(user: string, args: { saves?: string[]; placement?: boolean }, list: (dir: string) => string[] = d => existsSync(d) ? readdirSync(d) : []): string[] {
@@ -25,6 +25,16 @@ export function deleteScratch(user: string, args: { saves?: string[]; placement?
   return `deleted ${gone.length}${gone.length ? ': ' + gone.join(', ') : ''}`;
 }
 
+// "stage_save" {from, save}: a kept save folder under game-copy copied to Saves/<save>.sims3 (a Repro-* name); never over an existing one
+export function stageSave(user: string, gameCopy: string, args: { from?: string; save?: string }): string {
+  if (!/^evidence-[\w-]+\/[\w-]+\.sims3$/.test(args.from ?? '')) throw new Error(`stage_save: ${args.from} is no game-copy evidence save`);
+  const to = scratchTargets(user, { saves: [args.save ?? ''] })[0], from = join(gameCopy, args.from!);
+  if (!existsSync(from)) throw new Error(`stage_save: ${args.from} missing`);
+  if (existsSync(to)) throw new Error(`stage_save: ${args.save} already exists`);
+  cpSync(from, to, { recursive: true });
+  return `staged ${args.save}`;
+}
+
 if (process.argv[2] === '--self-test') {
   const assert = await import('node:assert/strict');
   const U = 'U';
@@ -33,5 +43,6 @@ if (process.argv[2] === '--self-test') {
   assert.deepEqual(scratchTargets(U, { placement: true }, ls), [join(U, 'ts3native', 'atlas', '0123456789abcdef-89abcdef.place.jsonl'), join(U, 'ts3native', 'atlas', '0123456789abcdef.place.jsonl.tmp')]);
   assert.throws(() => scratchTargets(U, { saves: ['Baseline-SV'] }, ls), /no Repro-\*/);
   assert.throws(() => scratchTargets(U, { saves: ['Repro-..\\x'] }, ls), /no Repro-\*/);
+  for (const a of [{ from: '../x.sims3', save: 'Repro-x' }, { from: 'evidence-1/x.sims3', save: 'Baseline-x' }, { from: 'evidence-1/x.sims3', save: 'Repro-x' }]) assert.throws(() => stageSave(U, U, a), /no game-copy|no Repro|missing/);
   console.log('scratch-files selftest: PASS');
 }

@@ -73,6 +73,14 @@ static class RhHouseholdTest
         Check(CloudedRhHouseholdCore.InWindow(true, 17.02, 9, 8), "end alarm 17:01: open");
         Check(!CloudedRhHouseholdCore.InWindow(true, 17.3, 9, 8), "17:18: closed");
 
+        // docs/370 §130 ProSports game day (first alarm 14:45 sandwich boards, drop-off 22:00)
+        Check(!CloudedRhHouseholdCore.GameDayWindow(false, 18, 14.75, 22), "not a game day: closed");
+        Check(!CloudedRhHouseholdCore.GameDayWindow(true, 13.7, 14.75, 22), "13:42 on a game day: closed");
+        Check(CloudedRhHouseholdCore.GameDayWindow(true, 13.75, 14.75, 22), "first alarm - 1 h: open");
+        Check(CloudedRhHouseholdCore.GameDayWindow(true, 18.75, 14.75, 22), "kick-off: open");
+        Check(CloudedRhHouseholdCore.GameDayWindow(true, 22.2, 14.75, 22), "drop-off + 12 min: open");
+        Check(!CloudedRhHouseholdCore.GameDayWindow(true, 22.3, 14.75, 22), "drop-off + 18 min: closed");
+
         // readers: any F or a missing guard = not ok; W needs no hook
         Check(CloudedRhHouseholdCore.ReadersOk("GSPW", new bool[] { true, true, true, false }), "all classified + guards in: ok");
         Check(!CloudedRhHouseholdCore.ReadersOk("GSPF", new bool[] { true, true, true, true }), "an F reader: not ok");

@@ -1,3 +1,5 @@
+> PREVIEW, NOT A RELEASE. Unfinished clouding source, published for code review and tests by contributors. Use it only on a copy of a save. No build is provided. Not part of v0.3.5.
+
 # Sims 3 modernization
 
 Make The Sims 3 run well on modern PCs: less in-game stutter, fewer Error 12 (out of address space) crashes, and room for heavy store content and custom content (CC). First we collect and measure what the community fixes already do, then we reverse engineer the game and build our own fixes where those fall short: a C# script mod, a native ASI plugin, and the test tools to prove each change.

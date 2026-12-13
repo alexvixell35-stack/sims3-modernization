@@ -258,9 +258,6 @@ static const CallSite kEpSite = {EP_SITE, EP_TARGET, (void*)EpStub};
 static void InstallEditPathRO(const wchar_t* ini) {
     EditPathRoCounters& k = ts3native_editpathro;
     if (!GetPrivateProfileIntW(L"EditPathRO", L"Enabled", 0, ini)) { Log("edit path RO off (Enabled=0)"); return; }
-#ifdef TS3A_TABLE
-    if (ts3a_noaddr) { Log("SKIP edit path RO: no EA 1.69 address, docs/670"); return; }
-#endif
     if (!ts3native_counters.rgEnforce || !ts3native_counters.asyncReady) { Log("SKIP edit path RO: needs [RouteGate] Enforce=1 with the async path"); return; }
     if (!InstallSrWriters()) { Log("SKIP edit path RO: the S2 writer set (W1-W6, W4, tripwires) is not all in place"); return; }
     if (!PatchCalls("edit path RO (0x85FF30 -> RouteFollow_EditPath)", &kEpSite, 1)) return;

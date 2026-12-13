@@ -54,7 +54,8 @@ namespace Ts3Fixes
                 int gate = RabbitHoleDirectCore.DirectGate(DoorSeen(proxy, pos), NoOpBefore(beforeEntering));
                 if (gate == RabbitHoleDirectCore.kRhdRefuse) { c[1447]++; return kRhdPass; }
                 bool fade = gate == RabbitHoleDirectCore.kRhdFade, ok = false;
-                PlaceSim(a, pos, fwd, "rabbithole direct obj " + proxy.ObjectId.Value);
+                if (TgRefuse(a, pos, "rabbithole direct")) { c[1447]++; return kRhdPass; }   // docs/370 136
+            PlaceSim(a, pos, fwd, "rabbithole direct obj " + proxy.ObjectId.Value);
                 try
                 {
                     if (fade) { a.FadeOut(false, false, 0f); c[1452]++; }
@@ -108,7 +109,8 @@ namespace Ts3Fixes
                     if (!TownieUnseen(s, followers) || (s.Position - door).Length() <= kShortcutMinDistance || UcOnScreen(proxy) || !FarFromViewers(door)) return;
                     Vector3 pos, fwd;
                     if (!SafeSpot(s, lot, door, out pos, out fwd, "rhoutside", false)) { c[1455]++; return; }  // asyncOk false: the sync check as in his soak build (master's SafeSpot gained who / asyncOk after his base)
-                    PlaceSim(s, pos, fwd, "rhoutside " + proxy.CatalogName);
+                    if (TgRefuse(s, pos, "rhoutside")) return;   // docs/370 136
+            PlaceSim(s, pos, fwd, "rhoutside " + proxy.CatalogName);
                     c[1454]++;
                 }
                 catch (Exception) { }  // any doubt: EA's whole trip, as before

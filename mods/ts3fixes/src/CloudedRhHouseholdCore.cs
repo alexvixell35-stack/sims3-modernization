@@ -53,6 +53,14 @@ namespace Ts3Fixes
             return CloudedReaderProxyCore.Due(nowHour, startHour, (startHour + dayLengthHours + kEndMarginMinutes / 60.0) % 24.0, kLeadMinutes);
         }
 
+        // docs/370 §130 ProSports game day: the stadium row is in from the first game-day alarm that reads it (career or stadium)
+        // minus the page-in margin to the take-home drop-off plus the end margin; not a game day = closed (the regular window still applies)
+        public static bool GameDayWindow(bool gameDay, double nowHour, double firstAlarmHour, double endHour)
+        {
+            if (!gameDay) return false;
+            return nowHour >= firstAlarmHour - kPageInMarginMinutes / 60.0 && nowHour <= endHour + kEndMarginMinutes / 60.0;
+        }
+
         // page-in time of one shift (hours of day, may be negative = the evening before)
         public static double PageInHour(double startHour) { return startHour - kLeadMinutes / 60.0; }
 
@@ -67,6 +75,12 @@ namespace Ts3Fixes
 
         // vanilla leave hour of one shift: EA's go-to-work alarm fires at start - AverageTimeToReachWork, never earlier than
         // start - 2 h (Career.RegularWorkDayGoToWorkHandle [verified]); our wait counts from here, so it is never over-credited
+        // RhHhTick: a parked household worker whose commute window is open and whose leave hour has passed starts waiting (once)
+        public static bool WaitStarts(bool parked, bool inWindow, double nowHour, double leaveHour, bool waiting)
+        {
+            return parked && inWindow && nowHour >= leaveHour && !waiting;
+        }
+
         public static double LeaveHour(double startHour, double avgReachHours)
         {
             double lead = avgReachHours > 0 ? Math.Min(avgReachHours, kAlarmLeadMinutes / 60.0) : 0;

@@ -26,8 +26,13 @@ static void TestApex() {
     // 2. config: defaults (lot group off), explicit false/true, CRLF, other tables, a longer name with the same prefix
     const int defs = AXF_OBJECT_INDEX | AXF_FAST_CACHE | AXF_MEMORY_GUARD | AXF_RES_LOOKUP | AXF_FILE_LIST | AXF_FAST_MEMORY;
     assert(ApexSwitchesOn(NULL) == defs && ApexSwitchesOn("") == defs);
-    assert(ApexSwitchesOn("[patches.FastCacheCompression]\r\nenabled = false\r\n[patches.LotObjectThrottle]\r\nenabled=true\r\n") ==
+    assert(ApexSwitchesOn("[patches.FastCacheCompression]\r\nenabled = false\r\n[patches.LotDetailRange]\r\nenabled=true\r\n") ==
            ((defs & ~AXF_FAST_CACHE) | AXF_LOT));
+    // docs/1007 §1: the current lot switches set AXF_LOT; the removed names (Apex before 2.7) do not
+    assert(ApexSwitchesOn("[patches.MapViewStreamingBlocker]\nenabled = true\n") == (defs | AXF_LOT) &&
+           ApexSwitchesOn("[patches.LotVisibilityOverride]\nenabled = true\n") == (defs | AXF_LOT));
+    assert(ApexSwitchesOn("[patches.LotObjectThrottle]\nenabled = true\n[patches.LotLodStreaming]\nenabled = true\n"
+                          "[patches.LotActiveThreshold]\nenabled = true\n") == defs);
     assert(ApexSwitchesOn("[patches.AmbientOcclusion]\nenabled = false\n[patches.MemoryGuardX]\nenabled = false\n") == defs);
     assert(ApexSwitchesOn("[patches.MemoryGuard]\n  enabled = false # off\n[patches.ObjectLookupIndex]\nenabled = true\n") ==
            (defs & ~AXF_MEMORY_GUARD));
@@ -52,20 +57,19 @@ static void TestApex() {
     wchar_t ini[MAX_PATH];
     GetTempPathW(MAX_PATH, ini);
     wcscat_s(ini, L"ts3n-selftest-apex.ini");
-    for (const wchar_t* sec : {L"IdCache", L"SaveCompress", L"FootprintIndex", L"LotStream", L"Alloc"}) WritePrivateProfileStringW(sec, L"Enabled", L"1", ini);
+    for (const wchar_t* sec : {L"IdCache", L"SaveCompress", L"FootprintIndex", L"Alloc"}) WritePrivateProfileStringW(sec, L"Enabled", L"1", ini);
     g_apexOn = defs | AXF_LOT;
     const LONG st1 = g_apexStood;
     assert(!ApplyIdCache(ini));
     assert(!ApplySaveCompress(ini));
     assert(!ApplyFootprintIndex(ini));
-    assert(!ApplyLotStream(ini));
     assert(!ApplyAlloc(ini) && !ts3native_counters.allocReady);  // FastMemory owns the EA allocator (docs/148 §6 #9)
-    assert(g_apexStood == st1 + 5 && ts3native_counters.apStood == g_apexStood);
+    assert(g_apexStood == st1 + 4 && ts3native_counters.apStood == g_apexStood);
     DeleteFileW(ini);
     // [Verify] probe sites by owner
     assert(ApexVerifySite(0x939100) == AXF_OBJECT_INDEX && ApexVerifySite(0x939170) == AXF_OBJECT_INDEX && ApexVerifySite(0xC60D30) == AXF_OBJECT_INDEX);
     assert(ApexVerifySite(0x4AFFC0) == AXF_RES_LOOKUP && ApexVerifySite(0x4B1AE0) == AXF_FILE_LIST && ApexVerifySite(0x4B2D00) == (AXF_RES_LOOKUP | AXF_FILE_LIST));
-    assert(ApexVerifySite(0xABFAC0) == AXF_LOT && ApexVerifySite(0x7D2DB0) == AXF_LOT && ApexVerifySite(0x82C6E0) == 0);
+    assert(ApexVerifySite(0xABFAC0) == 0 && ApexVerifySite(0xAC20E0) == 0 && ApexVerifySite(0x7D2DB0) == 0 && ApexVerifySite(0x82C6E0) == 0);  // docs/1007 §1
     g_apexOn = AXF_FILE_LIST;  // ResourceLookupCache off, FileListCache on: RegisterDatabase still stands down
     assert(ApexStandsDown(ApexVerifySite(0x4B2D00), "[Verify] probe registerDb", "t") && !ApexStandsDown(ApexVerifySite(0x4AFFC0), "[Verify] probe pkgSource", "t"));
 

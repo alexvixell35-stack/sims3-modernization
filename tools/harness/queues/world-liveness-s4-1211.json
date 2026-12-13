@@ -1,0 +1,334 @@
+{
+  "note": "DO NOT ARM (until world-liveness-abba-1211 PASSes). docs/1002 sec. 4 follow-up: ON stack with S4 unloaddesimfarblock ON vs OFF, ABBA ON/OFF/OFF/ON, same repro and gate. VERDICT: `node tools/harness/liveness-ratio.ts --dir <dir>` where -on- jobs are S4 on, -off- jobs are S4 off; PASS (every gated ratio >= 0.9) lets S4 ship ON. Pin: ts3fixes.package.liveness-g-1212 (2026-12-11). unloaddesimfarblock is NOT in this tree: it needs the far-sim-takeover lane build; repin fixesPackage to that (or a merged) build before arming, else the fixesOn read-back fails.",
+  "rewind": "off",
+  "rewindReason": "repeats must be independent samples: all four jobs share one start key, so rewind auto would start jobs 2-4 from job 1's snapshot",
+  "stopQueueOnFail": false,
+  "gateBranch": "feature/world-liveness-g-1211",
+  "agentPackage": "game-copy/ts3agent.package.integration-1212b",
+  "regexCases": {
+    "^ts3fixes: livecensus: on \\(docs/1002\\), radius 60 m, sample 10 min, poll 2 min; read-only$": {
+      "match": [
+        "ts3fixes: livecensus: on (docs/1002), radius 60 m, sample 10 min, poll 2 min; read-only"
+      ],
+      "noMatch": [
+        "ts3fixes: livecensus: off",
+        "ts3fixes: livecensus: on (docs/1002), radius 90 m, sample 10 min, poll 2 min; read-only"
+      ]
+    },
+    "^ts3fixes: livecensus (hour|end): days \\d+\\.\\d+ samples [1-9]\\d* near \\d+\\.\\d+ nearPeak \\d+ street \\d+\\.\\d+ streetPeak \\d+ arrivals \\d+ arrivalsPerDay \\d+\\.\\d+ visitStarts \\d+ visitsPerDay \\d+\\.\\d+ venue \\d+\\.\\d+ venueSamples \\d+ actors \\d+\\.\\d+ farHeld \\d+\\.\\d+ errors 0$": {
+      "match": [
+        "ts3fixes: livecensus end: days 2.00 samples 3 near 4.00 nearPeak 6 street 1.33 streetPeak 3 arrivals 5 arrivalsPerDay 2.50 visitStarts 1 visitsPerDay 0.50 venue 6.00 venueSamples 2 actors 32.00 farHeld 6.00 errors 0",
+        "ts3fixes: livecensus hour: days 2.00 samples 3 near 4.00 nearPeak 6 street 1.33 streetPeak 3 arrivals 5 arrivalsPerDay 2.50 visitStarts 1 visitsPerDay 0.50 venue 6.00 venueSamples 2 actors 32.00 farHeld 6.00 errors 0"
+      ],
+      "noMatch": [
+        "ts3fixes: livecensus end: days 2.00 samples 3 near 4.00 nearPeak 6 street 1.33 streetPeak 3 arrivals 5 arrivalsPerDay 2.50 visitStarts 1 visitsPerDay 0.50 venue 6.00 venueSamples 2 actors 32.00 farHeld 6.00 errors 2",
+        "ts3fixes: livecensus end: days 2.00 samples 0 near 4.00 nearPeak 6 street 1.33 streetPeak 3 arrivals 5 arrivalsPerDay 2.50 visitStarts 1 visitsPerDay 0.50 venue 6.00 venueSamples 2 actors 32.00 farHeld 6.00 errors 0",
+        "ts3fixes: livecensus: on (docs/1002)"
+      ]
+    },
+    "^ts3fixes: livecensus.* errors [1-9]": {
+      "match": [
+        "ts3fixes: livecensus end: days 2.00 samples 3 near 4.00 nearPeak 6 street 1.33 streetPeak 3 arrivals 5 arrivalsPerDay 2.50 visitStarts 1 visitsPerDay 0.50 venue 6.00 venueSamples 2 actors 32.00 farHeld 6.00 errors 2"
+      ],
+      "noMatch": [
+        "ts3fixes: livecensus end: days 2.00 samples 3 near 4.00 nearPeak 6 street 1.33 streetPeak 3 arrivals 5 arrivalsPerDay 2.50 visitStarts 1 visitsPerDay 0.50 venue 6.00 venueSamples 2 actors 32.00 farHeld 6.00 errors 0"
+      ]
+    },
+    "^ts3fixes: livecensus: start threw ": {
+      "match": [
+        "ts3fixes: livecensus: start threw NullReferenceException: x"
+      ],
+      "noMatch": [
+        "ts3fixes: livecensus: on (docs/1002), radius 60 m, sample 10 min, poll 2 min; read-only"
+      ]
+    },
+    "clouded: native fault": {
+      "match": [
+        "clouded: native fault 0xC0000005 at 0x00000000, step 'x'."
+      ],
+      "noMatch": [
+        "clouded: born list x lots=1"
+      ]
+    },
+    "clouded: fault in": {
+      "match": [
+        "clouded: fault in teardown (0x00AB5130)"
+      ],
+      "noMatch": [
+        "clouded: born list x lots=1"
+      ]
+    },
+    "cloudedborn: .* threw": {
+      "match": [
+        "cloudedborn: step threw NullReferenceException: x"
+      ],
+      "noMatch": [
+        "cloudedborn: status left 0"
+      ]
+    },
+    "sliced-pagein: fault": {
+      "match": [
+        "sliced-pagein: fault at x"
+      ],
+      "noMatch": [
+        "sliced-pagein: ok"
+      ]
+    },
+    "^ts3fixes: cloudedborn: household-born lot=0x": {
+      "match": [
+        "ts3fixes: cloudedborn: household-born lot=0x0123456789ABCDEF x"
+      ],
+      "noMatch": [
+        "ts3fixes: cloudedborn: marked lot=0x0123456789ABCDEF x"
+      ]
+    },
+    "cloudedborn: household-held-born lot=": {
+      "match": [
+        "ts3fixes: cloudedborn: household-held-born lot=0x1 x"
+      ],
+      "noMatch": [
+        "ts3fixes: cloudedborn: household-born lot=0x1"
+      ]
+    },
+    "^ts3fixes: festival-state: REFUSED": {
+      "match": [
+        "ts3fixes: festival-state: REFUSED lot=0x1 x"
+      ],
+      "noMatch": [
+        "ts3fixes: festival-state: lot=0x7D6F001A00D62480 out=0 markers=1 season=3 target=3 kick=0 x"
+      ]
+    },
+    "^ts3fixes: cloudedborn: festival-in lot=0x[0-9A-F]{16} MISS": {
+      "match": [
+        "ts3fixes: cloudedborn: festival-in lot=0x7D6F001A00D62480 MISS markers=0"
+      ],
+      "noMatch": [
+        "ts3fixes: cloudedborn: festival-in lot=0x7D6F001A00D62480 replay=alarms"
+      ]
+    },
+    "[/]Users[/][^<]": {
+      "match": [
+        "path C:/Users/someone/x"
+      ],
+      "noMatch": [
+        "no path here"
+      ]
+    }
+  },
+  "jobs": [
+    {
+      "id": "lv-s4-on-a",
+      "note": "ON arm: all clouding + far stack + S4 unloaddesimfarblock, livecensus. 45 min window at ultra, 2+ sim days, camera on the household lot. Pass = tools/harness/liveness-ratio.ts.",
+      "asi": "game-copy/ts3native.asi.integration-1212b",
+      "iniBase": "game-copy/ts3native.ini.integration-1212b",
+      "fixesPackage": "game-copy/ts3fixes.package.integration-1212b",
+      "save": "Baseline-BP",
+      "releaseDefaults": true,
+      "noiseCheck": false,
+      "scriptErrorsMax": 0,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "timeoutMin": 75,
+      "ini": {
+        "Clouded.Born": 1,
+        "Clouded.Verbose": 0,
+        "Clouded.ReserveIds": 1,
+        "Clouded.KeepScriptState": 1,
+        "Clouded.SlicedPageIn": 1,
+        "Far.Surface": 1,
+        "UserDiag.LinesPerPrefix": 8000
+      },
+      "run": {
+        "profile": {
+          "minutes": 45,
+          "seed": 12345,
+          "noSamplers": true,
+          "repro": "world-liveness-bp",
+          "fixesOn": "livecensus,cloudedborn,cloudedcatchup,unloaddesim,unloaddesimfar,unloaddesimfarsave,cloudedcreatedetect,cloudedsaveload,cloudedrecloud,cloudedrecloudunits,cloudedstonecleanup,farsim,farhold,farobj,farobjlot,farobjapply,farsimoneinst,farsimnraas,farsimt3,farsimt4,farsimrecord,farsimwork,farsimvenue,farsimvisit,farsimring,farsimplace,farcareer,farrhl1,farsimprebuild,farsimloadbatch,farsimvisitlive,farobjfire,unloaddesimfarblock"
+        }
+      },
+      "logRequire": {
+        "^ts3fixes: livecensus: on \\(docs/1002\\), radius 60 m, sample 10 min, poll 2 min; read-only$": 1,
+        "^ts3fixes: livecensus (hour|end): days \\d+\\.\\d+ samples [1-9]\\d* near \\d+\\.\\d+ nearPeak \\d+ street \\d+\\.\\d+ streetPeak \\d+ arrivals \\d+ arrivalsPerDay \\d+\\.\\d+ visitStarts \\d+ visitsPerDay \\d+\\.\\d+ venue \\d+\\.\\d+ venueSamples \\d+ actors \\d+\\.\\d+ farHeld \\d+\\.\\d+ errors 0$": 1
+      },
+      "logForbid": {
+        "clouded: native fault": 0,
+        "clouded: fault in": 0,
+        "cloudedborn: .* threw": 0,
+        "sliced-pagein: fault": 0,
+        "^ts3fixes: livecensus.* errors [1-9]": 0,
+        "^ts3fixes: livecensus: start threw ": 0,
+        "^ts3fixes: festival-state: REFUSED": 0,
+        "^ts3fixes: cloudedborn: festival-in lot=0x[0-9A-F]{16} MISS": 0,
+        "[/]Users[/][^<]": 0,
+        "^ts3fixes: cloudedborn: household-born lot=0x": 0,
+        "cloudedborn: household-held-born lot=": 0
+      },
+      "clearUserDirs": [
+        "ts3native/lw/clouded/skip"
+      ]
+    },
+    {
+      "id": "lv-s4-off-a",
+      "note": "S4-OFF arm: all clouding + far stack (S4 off), livecensus. 45 min window at ultra, 2+ sim days, camera on the household lot. Pass = tools/harness/liveness-ratio.ts.",
+      "asi": "game-copy/ts3native.asi.integration-1212b",
+      "iniBase": "game-copy/ts3native.ini.integration-1212b",
+      "fixesPackage": "game-copy/ts3fixes.package.integration-1212b",
+      "save": "Baseline-BP",
+      "releaseDefaults": true,
+      "noiseCheck": false,
+      "scriptErrorsMax": 0,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "timeoutMin": 75,
+      "ini": {
+        "Clouded.Born": 1,
+        "Clouded.Verbose": 0,
+        "Clouded.ReserveIds": 1,
+        "Clouded.KeepScriptState": 1,
+        "Clouded.SlicedPageIn": 1,
+        "Far.Surface": 1,
+        "UserDiag.LinesPerPrefix": 8000
+      },
+      "run": {
+        "profile": {
+          "minutes": 45,
+          "seed": 12345,
+          "noSamplers": true,
+          "repro": "world-liveness-bp",
+          "fixesOn": "livecensus,cloudedborn,cloudedcatchup,unloaddesim,unloaddesimfar,unloaddesimfarsave,cloudedcreatedetect,cloudedsaveload,cloudedrecloud,cloudedrecloudunits,cloudedstonecleanup,farsim,farhold,farobj,farobjlot,farobjapply,farsimoneinst,farsimnraas,farsimt3,farsimt4,farsimrecord,farsimwork,farsimvenue,farsimvisit,farsimring,farsimplace,farcareer,farrhl1,farsimprebuild,farsimloadbatch,farsimvisitlive,farobjfire",
+          "fixesOff": "unloaddesimfarblock"
+        }
+      },
+      "logRequire": {
+        "^ts3fixes: livecensus: on \\(docs/1002\\), radius 60 m, sample 10 min, poll 2 min; read-only$": 1,
+        "^ts3fixes: livecensus (hour|end): days \\d+\\.\\d+ samples [1-9]\\d* near \\d+\\.\\d+ nearPeak \\d+ street \\d+\\.\\d+ streetPeak \\d+ arrivals \\d+ arrivalsPerDay \\d+\\.\\d+ visitStarts \\d+ visitsPerDay \\d+\\.\\d+ venue \\d+\\.\\d+ venueSamples \\d+ actors \\d+\\.\\d+ farHeld \\d+\\.\\d+ errors 0$": 1
+      },
+      "logForbid": {
+        "clouded: native fault": 0,
+        "clouded: fault in": 0,
+        "cloudedborn: .* threw": 0,
+        "sliced-pagein: fault": 0,
+        "^ts3fixes: livecensus.* errors [1-9]": 0,
+        "^ts3fixes: livecensus: start threw ": 0,
+        "^ts3fixes: festival-state: REFUSED": 0,
+        "^ts3fixes: cloudedborn: festival-in lot=0x[0-9A-F]{16} MISS": 0,
+        "[/]Users[/][^<]": 0,
+        "^ts3fixes: cloudedborn: household-born lot=0x": 0,
+        "cloudedborn: household-held-born lot=": 0
+      },
+      "clearUserDirs": [
+        "ts3native/lw/clouded/skip"
+      ]
+    },
+    {
+      "id": "lv-s4-off-b",
+      "note": "S4-OFF arm: all clouding + far stack (S4 off), livecensus. 45 min window at ultra, 2+ sim days, camera on the household lot. Pass = tools/harness/liveness-ratio.ts.",
+      "asi": "game-copy/ts3native.asi.integration-1212b",
+      "iniBase": "game-copy/ts3native.ini.integration-1212b",
+      "fixesPackage": "game-copy/ts3fixes.package.integration-1212b",
+      "save": "Baseline-BP",
+      "releaseDefaults": true,
+      "noiseCheck": false,
+      "scriptErrorsMax": 0,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "timeoutMin": 75,
+      "ini": {
+        "Clouded.Born": 1,
+        "Clouded.Verbose": 0,
+        "Clouded.ReserveIds": 1,
+        "Clouded.KeepScriptState": 1,
+        "Clouded.SlicedPageIn": 1,
+        "Far.Surface": 1,
+        "UserDiag.LinesPerPrefix": 8000
+      },
+      "run": {
+        "profile": {
+          "minutes": 45,
+          "seed": 12345,
+          "noSamplers": true,
+          "repro": "world-liveness-bp",
+          "fixesOn": "livecensus,cloudedborn,cloudedcatchup,unloaddesim,unloaddesimfar,unloaddesimfarsave,cloudedcreatedetect,cloudedsaveload,cloudedrecloud,cloudedrecloudunits,cloudedstonecleanup,farsim,farhold,farobj,farobjlot,farobjapply,farsimoneinst,farsimnraas,farsimt3,farsimt4,farsimrecord,farsimwork,farsimvenue,farsimvisit,farsimring,farsimplace,farcareer,farrhl1,farsimprebuild,farsimloadbatch,farsimvisitlive,farobjfire",
+          "fixesOff": "unloaddesimfarblock"
+        }
+      },
+      "logRequire": {
+        "^ts3fixes: livecensus: on \\(docs/1002\\), radius 60 m, sample 10 min, poll 2 min; read-only$": 1,
+        "^ts3fixes: livecensus (hour|end): days \\d+\\.\\d+ samples [1-9]\\d* near \\d+\\.\\d+ nearPeak \\d+ street \\d+\\.\\d+ streetPeak \\d+ arrivals \\d+ arrivalsPerDay \\d+\\.\\d+ visitStarts \\d+ visitsPerDay \\d+\\.\\d+ venue \\d+\\.\\d+ venueSamples \\d+ actors \\d+\\.\\d+ farHeld \\d+\\.\\d+ errors 0$": 1
+      },
+      "logForbid": {
+        "clouded: native fault": 0,
+        "clouded: fault in": 0,
+        "cloudedborn: .* threw": 0,
+        "sliced-pagein: fault": 0,
+        "^ts3fixes: livecensus.* errors [1-9]": 0,
+        "^ts3fixes: livecensus: start threw ": 0,
+        "^ts3fixes: festival-state: REFUSED": 0,
+        "^ts3fixes: cloudedborn: festival-in lot=0x[0-9A-F]{16} MISS": 0,
+        "[/]Users[/][^<]": 0,
+        "^ts3fixes: cloudedborn: household-born lot=0x": 0,
+        "cloudedborn: household-held-born lot=": 0
+      },
+      "clearUserDirs": [
+        "ts3native/lw/clouded/skip"
+      ]
+    },
+    {
+      "id": "lv-s4-on-b",
+      "note": "ON arm: all clouding + far stack + S4 unloaddesimfarblock, livecensus. 45 min window at ultra, 2+ sim days, camera on the household lot. Pass = tools/harness/liveness-ratio.ts.",
+      "asi": "game-copy/ts3native.asi.integration-1212b",
+      "iniBase": "game-copy/ts3native.ini.integration-1212b",
+      "fixesPackage": "game-copy/ts3fixes.package.integration-1212b",
+      "save": "Baseline-BP",
+      "releaseDefaults": true,
+      "noiseCheck": false,
+      "scriptErrorsMax": 0,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "timeoutMin": 75,
+      "ini": {
+        "Clouded.Born": 1,
+        "Clouded.Verbose": 0,
+        "Clouded.ReserveIds": 1,
+        "Clouded.KeepScriptState": 1,
+        "Clouded.SlicedPageIn": 1,
+        "Far.Surface": 1,
+        "UserDiag.LinesPerPrefix": 8000
+      },
+      "run": {
+        "profile": {
+          "minutes": 45,
+          "seed": 12345,
+          "noSamplers": true,
+          "repro": "world-liveness-bp",
+          "fixesOn": "livecensus,cloudedborn,cloudedcatchup,unloaddesim,unloaddesimfar,unloaddesimfarsave,cloudedcreatedetect,cloudedsaveload,cloudedrecloud,cloudedrecloudunits,cloudedstonecleanup,farsim,farhold,farobj,farobjlot,farobjapply,farsimoneinst,farsimnraas,farsimt3,farsimt4,farsimrecord,farsimwork,farsimvenue,farsimvisit,farsimring,farsimplace,farcareer,farrhl1,farsimprebuild,farsimloadbatch,farsimvisitlive,farobjfire,unloaddesimfarblock"
+        }
+      },
+      "logRequire": {
+        "^ts3fixes: livecensus: on \\(docs/1002\\), radius 60 m, sample 10 min, poll 2 min; read-only$": 1,
+        "^ts3fixes: livecensus (hour|end): days \\d+\\.\\d+ samples [1-9]\\d* near \\d+\\.\\d+ nearPeak \\d+ street \\d+\\.\\d+ streetPeak \\d+ arrivals \\d+ arrivalsPerDay \\d+\\.\\d+ visitStarts \\d+ visitsPerDay \\d+\\.\\d+ venue \\d+\\.\\d+ venueSamples \\d+ actors \\d+\\.\\d+ farHeld \\d+\\.\\d+ errors 0$": 1
+      },
+      "logForbid": {
+        "clouded: native fault": 0,
+        "clouded: fault in": 0,
+        "cloudedborn: .* threw": 0,
+        "sliced-pagein: fault": 0,
+        "^ts3fixes: livecensus.* errors [1-9]": 0,
+        "^ts3fixes: livecensus: start threw ": 0,
+        "^ts3fixes: festival-state: REFUSED": 0,
+        "^ts3fixes: cloudedborn: festival-in lot=0x[0-9A-F]{16} MISS": 0,
+        "[/]Users[/][^<]": 0,
+        "^ts3fixes: cloudedborn: household-born lot=0x": 0,
+        "cloudedborn: household-held-born lot=": 0
+      },
+      "clearUserDirs": [
+        "ts3native/lw/clouded/skip"
+      ]
+    }
+  ]
+}

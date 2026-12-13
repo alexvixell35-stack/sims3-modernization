@@ -1,0 +1,386 @@
+{
+  "note": "NOT RUN. van-2 and main-2 are pinned to integration-1212d; hk uses the package -homeskeep; fo and sw wait in docs/handoff/liveness-visible-1212-parts.queue-draft.json until their variants are built. Arm ONLY after a FAIL or CHECK of liveness-visible-1212.json, and only the jobs needed (--only). CHECK: the second pair of that world (van-2, main-2), once; its logs go behind the first ones in liveness-ratio.ts. FAIL: fo, hk, sw of that world show which part empties it (its log alone after --main, against the same vanilla log). [estimate] 25 min per job.",
+  "rewind": "off",
+  "rewindReason": "repeats must be independent samples",
+  "stopQueueOnFail": false,
+  "gateBranch": "merge/integration-1212d",
+  "agentPackage": "game-copy/ts3agent.package.integration-1212d",
+  "regexCases": {
+    "^ts3fixes: settings on: (.*, )?kCloudedBorn(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kCloudedA, kCloudedBorn, kCloudedZ",
+        "ts3fixes: settings on: kCloudedBorn",
+        "ts3fixes: settings on: kCastFill, kCloudedBorn, kCloudedVacant"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kCloudedBornX, kCloudedZ",
+        "ts3fixes: settings on: kCloudedBornX"
+      ]
+    },
+    "clouded: born mark-written lots=[1-9]": {
+      "match": [
+        "clouded: born mark-written lots=12 lw/clouded/skip/x.txt"
+      ],
+      "noMatch": [
+        "clouded: born mark-written lots=0 x",
+        "clouded: born mark-fail lots=3 x"
+      ]
+    },
+    "clouded: born list .* lots=[1-9]": {
+      "match": [
+        "clouded: born list lw/clouded/skip/x.txt lots=12"
+      ],
+      "noMatch": [
+        "clouded: born list lw/clouded/skip/x.txt lots=0 (no list file)"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kCloudedHomesKeepOccupied(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kCloudedBorn, kCloudedHomesKeepOccupied, kCloudedVacant",
+        "ts3fixes: settings on: kCloudedHomesKeepOccupied"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kCloudedHomesKeepOccupiedX",
+        "ts3fixes: settings on: kCloudedBorn"
+      ]
+    },
+    "^ts3fixes: settings on: ": {
+      "match": [
+        "ts3fixes: settings on: kCastFill"
+      ],
+      "noMatch": [
+        "ts3fixes: settings off: kCastFill"
+      ]
+    },
+    "^ts3fixes: liveness hour: ": {
+      "match": [
+        "ts3fixes: liveness hour: checks 40 short 3 wakeT4 2 wakeT3 1 push 2 pushNo 0 vDraws 9 vWakes 1 vPush 1 vPushNo 0 host 0 hostNo 0 clubIds 0 clubRefused 0 errors 2 player 0 pending 1"
+      ],
+      "noMatch": [
+        "ts3fixes: liveness: off"
+      ]
+    },
+    "clouded: native fault": {
+      "match": [
+        "clouded: native fault 0xC0000005 at 0x00000000, step 'x'."
+      ],
+      "noMatch": [
+        "clouded: born list x lots=1"
+      ]
+    },
+    "clouded: fault in": {
+      "match": [
+        "clouded: fault in teardown (0x00AB5130)"
+      ],
+      "noMatch": [
+        "clouded: born list x lots=1"
+      ]
+    },
+    "cloudedborn: .* threw": {
+      "match": [
+        "cloudedborn: step threw NullReferenceException: x"
+      ],
+      "noMatch": [
+        "cloudedborn: status left 0"
+      ]
+    },
+    "sliced-pagein: fault": {
+      "match": [
+        "sliced-pagein: fault at x"
+      ],
+      "noMatch": [
+        "sliced-pagein: ok"
+      ]
+    },
+    "^ts3fixes: festival-state: REFUSED": {
+      "match": [
+        "ts3fixes: festival-state: REFUSED lot=0x1 x"
+      ],
+      "noMatch": [
+        "ts3fixes: festival-state: lot=0x7D6F001A00D62480 out=0 markers=1 season=3 target=3 kick=0 x"
+      ]
+    },
+    "^ts3fixes: cloudedborn: festival-in lot=0x[0-9A-F]{16} MISS": {
+      "match": [
+        "ts3fixes: cloudedborn: festival-in lot=0x7D6F001A00D62480 MISS markers=0"
+      ],
+      "noMatch": [
+        "ts3fixes: cloudedborn: festival-in lot=0x7D6F001A00D62480 replay=alarms"
+      ]
+    },
+    "[/]Users[/][^<]": {
+      "match": [
+        "path C:/Users/someone/x"
+      ],
+      "noMatch": [
+        "no path here"
+      ]
+    },
+    "^ts3fixes: cloudedborn: household-born lot=0x": {
+      "match": [
+        "ts3fixes: cloudedborn: household-born lot=0x0123456789ABCDEF x"
+      ],
+      "noMatch": [
+        "ts3fixes: cloudedborn: marked lot=0x0123456789ABCDEF x"
+      ]
+    },
+    "cloudedborn: household-held-born lot=": {
+      "match": [
+        "ts3fixes: cloudedborn: household-held-born lot=0x1 x"
+      ],
+      "noMatch": [
+        "ts3fixes: cloudedborn: household-born lot=0x1"
+      ]
+    },
+    "^ts3fixes: liveness .* player [1-9]": {
+      "match": [
+        "ts3fixes: liveness hour: checks 40 short 3 wakeT4 2 wakeT3 1 push 2 pushNo 0 vDraws 9 vWakes 1 vPush 1 vPushNo 0 host 0 hostNo 0 clubIds 0 clubRefused 0 errors 0 player 1 pending 1"
+      ],
+      "noMatch": [
+        "ts3fixes: liveness hour: checks 40 short 3 wakeT4 2 wakeT3 1 push 2 pushNo 0 vDraws 9 vWakes 1 vPush 1 vPushNo 0 host 0 hostNo 0 clubIds 0 clubRefused 0 errors 0 player 0 pending 1"
+      ]
+    },
+    "^ts3fixes: liveness .* errors [1-9]": {
+      "match": [
+        "ts3fixes: liveness hour: checks 40 short 3 wakeT4 2 wakeT3 1 push 2 pushNo 0 vDraws 9 vWakes 1 vPush 1 vPushNo 0 host 0 hostNo 0 clubIds 0 clubRefused 0 errors 2 player 0 pending 1"
+      ],
+      "noMatch": [
+        "ts3fixes: liveness hour: checks 40 short 3 wakeT4 2 wakeT3 1 push 2 pushNo 0 vDraws 9 vWakes 1 vPush 1 vPushNo 0 host 0 hostNo 0 clubIds 0 clubRefused 0 errors 0 player 0 pending 1"
+      ]
+    }
+  },
+  "jobs": [
+    {
+      "id": "lvv-bp-van-2",
+      "note": "vanilla: without ts3native and ts3fixes",
+      "asi": "none",
+      "ourMods": false,
+      "save": "menu",
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "noiseCheck": false,
+      "scriptErrorsMax": 0,
+      "timeoutMin": 60,
+      "run": {
+        "repro": "world-liveness-visible-bp"
+      }
+    },
+    {
+      "id": "lvv-bp-main-2",
+      "note": "main: clouding on with clouded homes, far-Sim on with G1-G3",
+      "asi": "game-copy/ts3native.asi.integration-1212d",
+      "iniBase": "game-copy/ts3native.ini.integration-1212d",
+      "fixesPackage": "game-copy/ts3fixes.package.integration-1212d-main",
+      "releaseDefaults": true,
+      "save": "menu",
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "noiseCheck": false,
+      "scriptErrorsMax": 0,
+      "timeoutMin": 60,
+      "run": {
+        "repro": "world-liveness-visible-bp"
+      },
+      "ini": {
+        "Clouded.Born": 1,
+        "Clouded.Verbose": 0,
+        "Clouded.ReserveIds": 1,
+        "Clouded.KeepScriptState": 1,
+        "Clouded.SlicedPageIn": 1,
+        "Far.Surface": 1,
+        "UserDiag.LinesPerPrefix": 8000
+      },
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kCloudedBorn(, |$)": 1,
+        "clouded: born mark-written lots=[1-9]": 1,
+        "clouded: born list .* lots=[1-9]": 1,
+        "^ts3fixes: liveness hour: ": 1
+      },
+      "logForbid": {
+        "clouded: native fault": 0,
+        "clouded: fault in": 0,
+        "cloudedborn: .* threw": 0,
+        "sliced-pagein: fault": 0,
+        "^ts3fixes: festival-state: REFUSED": 0,
+        "^ts3fixes: cloudedborn: festival-in lot=0x[0-9A-F]{16} MISS": 0,
+        "[/]Users[/][^<]": 0,
+        "^ts3fixes: cloudedborn: household-born lot=0x": 0,
+        "cloudedborn: household-held-born lot=": 0,
+        "^ts3fixes: liveness .* player [1-9]": 0,
+        "^ts3fixes: liveness .* errors [1-9]": 0,
+        "^ts3fixes: settings on: (.*, )?kCloudedHomesKeepOccupied(, |$)": 0
+      },
+      "clearUserDirs": [
+        "ts3native/lw/clouded/skip"
+      ]
+    },
+    {
+      "id": "lvv-sv-van-2",
+      "note": "vanilla: without ts3native and ts3fixes",
+      "asi": "none",
+      "ourMods": false,
+      "save": "menu",
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "noiseCheck": false,
+      "scriptErrorsMax": 0,
+      "timeoutMin": 60,
+      "run": {
+        "repro": "world-liveness-visible-sv"
+      }
+    },
+    {
+      "id": "lvv-sv-main-2",
+      "note": "main: clouding on with clouded homes, far-Sim on with G1-G3",
+      "asi": "game-copy/ts3native.asi.integration-1212d",
+      "iniBase": "game-copy/ts3native.ini.integration-1212d",
+      "fixesPackage": "game-copy/ts3fixes.package.integration-1212d-main",
+      "releaseDefaults": true,
+      "save": "menu",
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "noiseCheck": false,
+      "scriptErrorsMax": 0,
+      "timeoutMin": 60,
+      "run": {
+        "repro": "world-liveness-visible-sv"
+      },
+      "ini": {
+        "Clouded.Born": 1,
+        "Clouded.Verbose": 0,
+        "Clouded.ReserveIds": 1,
+        "Clouded.KeepScriptState": 1,
+        "Clouded.SlicedPageIn": 1,
+        "Far.Surface": 1,
+        "UserDiag.LinesPerPrefix": 8000
+      },
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kCloudedBorn(, |$)": 1,
+        "clouded: born mark-written lots=[1-9]": 1,
+        "clouded: born list .* lots=[1-9]": 1,
+        "^ts3fixes: liveness hour: ": 1
+      },
+      "logForbid": {
+        "clouded: native fault": 0,
+        "clouded: fault in": 0,
+        "cloudedborn: .* threw": 0,
+        "sliced-pagein: fault": 0,
+        "^ts3fixes: festival-state: REFUSED": 0,
+        "^ts3fixes: cloudedborn: festival-in lot=0x[0-9A-F]{16} MISS": 0,
+        "[/]Users[/][^<]": 0,
+        "^ts3fixes: cloudedborn: household-born lot=0x": 0,
+        "cloudedborn: household-held-born lot=": 0,
+        "^ts3fixes: liveness .* player [1-9]": 0,
+        "^ts3fixes: liveness .* errors [1-9]": 0,
+        "^ts3fixes: settings on: (.*, )?kCloudedHomesKeepOccupied(, |$)": 0
+      },
+      "clearUserDirs": [
+        "ts3native/lw/clouded/skip"
+      ]
+    },
+    {
+      "id": "lvv-bp-hk",
+      "note": "homes kept (kCloudedHomesKeepOccupied on), the fallback; package -homeskeep: unlike main kCloudedRecloudHomes is off and kCloudedSaveRefuseShort is on (no save in this job)",
+      "asi": "game-copy/ts3native.asi.integration-1212d",
+      "iniBase": "game-copy/ts3native.ini.integration-1212d",
+      "fixesPackage": "game-copy/ts3fixes.package.integration-1212d-homeskeep",
+      "releaseDefaults": true,
+      "save": "menu",
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "noiseCheck": false,
+      "scriptErrorsMax": 0,
+      "timeoutMin": 60,
+      "run": {
+        "repro": "world-liveness-visible-bp"
+      },
+      "ini": {
+        "Clouded.Born": 1,
+        "Clouded.Verbose": 0,
+        "Clouded.ReserveIds": 1,
+        "Clouded.KeepScriptState": 1,
+        "Clouded.SlicedPageIn": 1,
+        "Far.Surface": 1,
+        "UserDiag.LinesPerPrefix": 8000
+      },
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kCloudedBorn(, |$)": 1,
+        "clouded: born mark-written lots=[1-9]": 1,
+        "clouded: born list .* lots=[1-9]": 1,
+        "^ts3fixes: liveness hour: ": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedHomesKeepOccupied(, |$)": 1
+      },
+      "logForbid": {
+        "clouded: native fault": 0,
+        "clouded: fault in": 0,
+        "cloudedborn: .* threw": 0,
+        "sliced-pagein: fault": 0,
+        "^ts3fixes: festival-state: REFUSED": 0,
+        "^ts3fixes: cloudedborn: festival-in lot=0x[0-9A-F]{16} MISS": 0,
+        "[/]Users[/][^<]": 0,
+        "^ts3fixes: cloudedborn: household-born lot=0x": 0,
+        "cloudedborn: household-held-born lot=": 0,
+        "^ts3fixes: liveness .* player [1-9]": 0,
+        "^ts3fixes: liveness .* errors [1-9]": 0
+      },
+      "clearUserDirs": [
+        "ts3native/lw/clouded/skip"
+      ]
+    },
+    {
+      "id": "lvv-sv-hk",
+      "note": "homes kept (kCloudedHomesKeepOccupied on), the fallback; package -homeskeep: unlike main kCloudedRecloudHomes is off and kCloudedSaveRefuseShort is on (no save in this job)",
+      "asi": "game-copy/ts3native.asi.integration-1212d",
+      "iniBase": "game-copy/ts3native.ini.integration-1212d",
+      "fixesPackage": "game-copy/ts3fixes.package.integration-1212d-homeskeep",
+      "releaseDefaults": true,
+      "save": "menu",
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "noiseCheck": false,
+      "scriptErrorsMax": 0,
+      "timeoutMin": 60,
+      "run": {
+        "repro": "world-liveness-visible-sv"
+      },
+      "ini": {
+        "Clouded.Born": 1,
+        "Clouded.Verbose": 0,
+        "Clouded.ReserveIds": 1,
+        "Clouded.KeepScriptState": 1,
+        "Clouded.SlicedPageIn": 1,
+        "Far.Surface": 1,
+        "UserDiag.LinesPerPrefix": 8000
+      },
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kCloudedBorn(, |$)": 1,
+        "clouded: born mark-written lots=[1-9]": 1,
+        "clouded: born list .* lots=[1-9]": 1,
+        "^ts3fixes: liveness hour: ": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedHomesKeepOccupied(, |$)": 1
+      },
+      "logForbid": {
+        "clouded: native fault": 0,
+        "clouded: fault in": 0,
+        "cloudedborn: .* threw": 0,
+        "sliced-pagein: fault": 0,
+        "^ts3fixes: festival-state: REFUSED": 0,
+        "^ts3fixes: cloudedborn: festival-in lot=0x[0-9A-F]{16} MISS": 0,
+        "[/]Users[/][^<]": 0,
+        "^ts3fixes: cloudedborn: household-born lot=0x": 0,
+        "cloudedborn: household-held-born lot=": 0,
+        "^ts3fixes: liveness .* player [1-9]": 0,
+        "^ts3fixes: liveness .* errors [1-9]": 0
+      },
+      "clearUserDirs": [
+        "ts3native/lw/clouded/skip"
+      ]
+    }
+  ]
+}

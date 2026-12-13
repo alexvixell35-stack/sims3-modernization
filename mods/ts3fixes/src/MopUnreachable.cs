@@ -62,7 +62,7 @@ namespace Ts3Fixes
             string miss = SpNames("Terrain+Mopping.mJig", sMuJig, "MopFloor.IsLocationMoppableBySim", sMuMoppable);
             if (miss.Length > 0) { AppliedLog().Add("mopunreachable: not found: " + miss); return; }
             Patch(typeof(Terrain.Mopping), "Run", Type.EmptyTypes, typeof(MopRunHook), "RunHook", "RunOrig");
-            Patch(typeof(Sim.MopFloor), "IsLocationMoppableBySim", new Type[] { typeof(Sim), typeof(Lot), typeof(LotLocation) }, typeof(MopFloorHook), "MoppableHook", "MoppableOrig");
+            sBtReady = Patch(typeof(Sim.MopFloor), "IsLocationMoppableBySim", new Type[] { typeof(Sim), typeof(Lot), typeof(LotLocation) }, typeof(MopFloorHook), "MoppableHook", "MoppableOrig");
         }
 
         static void ApplyPetPuddleTile()
@@ -254,7 +254,7 @@ namespace Ts3Fixes
                 if (tiles == null) return Vector3.Invalid;
                 LotLocation start = default(LotLocation);
                 World.GetLotLocationAtFloor(startPos, ref start);
-                // routefailflagfix (RouteFailFlagCore.RunLeavesLearnedOut): burnttilefloor's learned tiles are out of EA's list, not of this walk
+                // routefailflagfix (RouteFailFlagCore.RunLeavesLearnedOut): burnttilefloor's learned tiles are out of EA's list, not of this walk; a household Sim's walk keeps them (BtWithhold)
                 object self = this;
                 bool bt = RouteFailFlagCore.RunLeavesLearnedOut(ShortcutOn("routefailflagfix"), ShortcutOn("burnttilefloor"), self is Terrain.MopBurnt, Autonomous);
                 int left = 0;
@@ -263,7 +263,7 @@ namespace Ts3Fixes
                     LotLocation l = default(LotLocation);
                     World.GetLotLocationAtFloor(v, ref l);
                     if (l.mRoom != start.mRoom || l.mLevel != start.mLevel || !TestTile(v)) continue;
-                    if (bt && BtLearned(lotId, l)) { left++; continue; }
+                    if (bt && BtWithhold(Actor, LotManager.GetLot(lotId), l)) { left++; continue; }
                     if (skipped != null && MuSkipped(skipped, v)) continue;
                     float dx = v.x - startPos.x, dz = v.z - startPos.z, d = dx * dx + dz * dz;
                     if (Sims3.Gameplay.Queries.GetObjects<IGameObject>(v, 0.7f).Length == 0) { if (d < best) { best = d; free = v; } }
@@ -285,6 +285,7 @@ namespace Ts3Fixes
             public static bool MoppableHook(Sim actor, Lot targetLot, LotLocation location)
             {
                 if (!MoppableOrig(actor, targetLot, location)) return false;
+                if (BtWithhold(actor, targetLot, location)) return false;  // burnttilefloor (BurntTileFloor.cs): hidden burnt tile, non-household Sim
                 try
                 {
                     MuMemo m;

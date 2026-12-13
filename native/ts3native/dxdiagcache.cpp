@@ -1,4 +1,4 @@
-// [Startup] DxDiagCache (docs/284; default 0). Included by ts3native.cpp (needs Log, Matches, Write5, Readable, Clamp,
+// [Startup] DxDiagCache (docs/284; default 1 since 2026-12-04). Included by ts3native.cpp (needs Log, Matches, Write5, Readable, Clamp,
 // ts3native_counters).
 //
 // TS3W's start-up VRAM query VRAM_DxDiag 0x612640 (one caller, DeviceCaps_Probe 0x613EA6, which stores the cdecl return
@@ -56,7 +56,7 @@ static DWORD __cdecl DdcHook(const u8* ident) {
 
 static bool ApplyDxDiagCache(const wchar_t* ini) {
     Ts3nCounters& k = ts3native_counters;
-    int mode = Clamp(GetPrivateProfileIntW(L"Startup", L"DxDiagCache", 0, ini), 0, 3);
+    int mode = Clamp(GetPrivateProfileIntW(L"Startup", L"DxDiagCache", 1, ini), 0, 3);
     if (GetPrivateProfileIntW(L"Rewind", L"Park", 0, ini)) mode = 2;  // test-only rewind runs: never the ping loop
     if (!mode) { Log("DxDiag cache off (DxDiagCache=0)"); return false; }
 #ifdef TS3A_TABLE

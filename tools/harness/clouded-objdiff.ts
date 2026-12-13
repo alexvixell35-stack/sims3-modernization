@@ -24,6 +24,12 @@ export const NONE = /cloudedborn: objdiff lot=(0x[0-9A-F]{16}) via=(\w+) none (.
 export const MORELOTS = /cloudedborn: objdiff more-lots=(\d+)(?: via=(\w+))?/;
 // docs/370 §104: what a check left out of the lot count (R1 native-only effects, R2 spawn-set objects); logged only when any
 export const LEFTOUT = /cloudedborn: left-out lot=(0x[0-9A-F]{16}) via=(\w+) fx=(\d+) spawn=(\d+)\s*$/;
+// docs/370 §202: a tagged kept WeatherStone paired with a marked one the page-in lacks (CbPageInStonePaired)
+export const STONEPAIRED = /cloudedborn: stone-paired lot=(0x[0-9A-F]{16}) kept=(0x[0-9A-F]{16}) mark=(0x[0-9A-F]{16}) mark-live=([01]) pos=(-?\d+\.\d,-?\d+\.\d,-?\d+\.\d)\s*$/;
+// docs/370 §194/§196/§202: a re-cloud census line new since the page-out, paired with its maker (RcFinish stone-made DiagLine)
+export const STONEMADE = /recloud stone-made lot=(0x[0-9A-F]{16}) (\S.*)=(WeatherStone|Meteor|Harness|ObjectSpawner)\.(spawn|part|fx)\s*$/;
+// docs/384 §16 / docs/370 §205: world quit drops a sliced page-in and a sliced re-cloud drop (no flush at quit)
+export const QUITCANCEL = /(?:sliced-pagein: cancelled lot=0x[0-9A-F]{16} why=quit slices=\d+ \(fiber dropped: no post, no creates; freed \d+\)|sliced-pagein: quit-cancel lot=0x[0-9A-F]{16} loading=\d+ queued=\d+ \(no flush at quit\)|recloud: quit-cancel lot=0x[0-9A-F]{16} at=\d+ ticks=\d+ \(no flush at quit\))/;
 export type LeftOut = { world: string; lot: string; via: string; fx: number; spawn: number };
 
 // recurring classes of known causes (docs/370 sec. 17 kept spawns, sec. 41 world builder data, sec. 87/94 global manager and VFX)
@@ -327,6 +333,22 @@ function selfCheck(): void {
   for (const bad of ['cloudedborn: left-out lot=0x5DE5 via=pagein fx=1 spawn=1', 'cloudedborn: left-out lot=0x5DE50057603B9C90 via=pagein fx=x spawn=1',
     'cloudedborn: left-out lot=0x5DE50057603B9C90 via=pagein fx=1', 'cloudedborn: left-out lot=0x5DE50057603B9C90 via=pagein fx=1 spawn=1 more'])
     assert.equal(LEFTOUT.test(bad), false, bad);
+  assert.ok(STONEPAIRED.test('cloudedborn: stone-paired lot=0x6C1100342B1C14A0 kept=0xFFD200F62ACC2C41 mark=0xFFD200F62ACC2C40 mark-live=0 pos=1660.0,104.3,945.1'));
+  for (const bad of ['cloudedborn: stone-paired lot=0x6C11 kept=0xFFD200F62ACC2C41 mark=0xFFD200F62ACC2C40 mark-live=0 pos=1.0,1.0,1.0',
+    'cloudedborn: stone-paired lot=0x6C1100342B1C14A0 kept=0xFFD200F62ACC2C41 mark=0xFFD200F62ACC2C40 mark-live=2 pos=1.0,1.0,1.0',
+    'cloudedborn: stone-paired lot=0x6C1100342B1C14A0 kept=0xFFD200F62ACC2C41 mark=0xFFD200F62ACC2C40 mark-live=0 pos=1.0,1.0'])
+    assert.equal(STONEPAIRED.test(bad), false, bad);
+  assert.ok(STONEMADE.test('ts3fixes: recloud stone-made lot=0x6C1100342B1C14A0 FFD200F62ACC2C41:WeatherStone=Harness.spawn'));
+  assert.ok(STONEMADE.test('recloud stone-made lot=0x6C1100342B1C14A0 FFD200F62ACC2C42:Rock=ObjectSpawner.part'));
+  for (const bad of ['recloud stone-made lot=0x6C1100342B1C14A0 FFD200F62ACC2C41:WeatherStone=Harness.other', 'recloud stone-made lot=0x6C11 X:Y=Harness.spawn',
+    'recloud stone-made lot=0x6C1100342B1C14A0 FFD200F62ACC2C41:WeatherStone=Spawner.spawn'])
+    assert.equal(STONEMADE.test(bad), false, bad);
+  assert.ok(QUITCANCEL.test('sliced-pagein: cancelled lot=0x6C1100342B1C14A0 why=quit slices=4 (fiber dropped: no post, no creates; freed 1)'));
+  assert.ok(QUITCANCEL.test('ts3fixes: sliced-pagein: quit-cancel lot=0x6C1100342B1C14A0 loading=1 queued=2 (no flush at quit)'));
+  assert.ok(QUITCANCEL.test('ts3fixes: recloud: quit-cancel lot=0x6C1100342B1C14A0 at=12 ticks=3 (no flush at quit)'));
+  for (const bad of ['sliced-pagein: flush lot=0x6C1100342B1C14A0 why=quit', 'sliced-pagein: cancelled lot=0x6C1100342B1C14A0 why=quit slices=4 (fiber dropped: no post, no creates; freed x)',
+    'recloud: quit-cancel lot=0x6C11 at=1 ticks=1 (no flush at quit)'])
+    assert.equal(QUITCANCEL.test(bad), false, bad);
   const ng = group(lo.rows);
   assert.deepEqual(ng.map((x) => [x.cls, x.key, x.count, x.lots]), [['<no_script>', '319e4f1d:00000000:0000000000000b86', 2, 2], ['<no_script>', '319e4f1d:00000000:0000000000000b87', 1, 1]]);
   assert.ok(ng.every((x) => x.cause.startsWith('native-only entry by key')));

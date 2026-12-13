@@ -1,0 +1,112 @@
+{
+ "gateBranch": "merge/integration-1212d",
+ "note": "NOT RUN, NOT ARMED, set integration-1212d. Far opportunity search (farsimsearch, docs/handoff/far-search-1212.md), correctness only. A FAIL with \"hollow\" = no far Sim to search for: no answer about the fix.",
+ "rewind": "off",
+ "stopQueueOnFail": false,
+ "agentPackage": "game-copy/ts3agent.package.integration-1212d",
+ "regexCases": {
+  "^ts3native 0[.]36[.][0-9]+-int1212d ": {
+   "match": [
+    "ts3native 0.36.349-int1212d loaded"
+   ],
+   "noMatch": [
+    "ts3native 0.36.348-int1212c loaded"
+   ]
+  },
+  "^FAIL( |$)": {
+   "match": [
+    "FAIL repro farsim-search: step 9"
+   ],
+   "noMatch": [
+    "OK   repro farsim-search",
+    "farhold sim check: FAIL-safe line"
+   ]
+  },
+  "^ts3fixes: settings on: (.*, )?kUnloadDesimFar(, |$)": {
+   "match": [
+    "ts3fixes: settings on: kCloudedBorn, kUnloadDesimFar"
+   ],
+   "noMatch": [
+    "ts3fixes: settings on: kUnloadDesimFarX"
+   ]
+  }
+ },
+ "jobs": [
+  {
+   "id": "bp-far-search",
+   "note": "Control first (far off: EA's list unchanged), then a held far Sim is found by name at its own spot. [est 12 min]",
+   "asi": "game-copy/ts3native.asi.integration-1212d",
+   "iniBase": "game-copy/ts3native.ini.integration-1212d",
+   "fixesPackage": "game-copy/ts3fixes.package.integration-1212d",
+   "releaseDefaults": true,
+   "noiseCheck": false,
+   "gameArgs": [
+    "-disablestoryprogression"
+   ],
+   "scriptErrorsMax": 0,
+   "save": "Baseline-BP",
+   "run": {
+    "profile": {
+     "minutes": 3,
+     "seed": 12345,
+     "noSamplers": true,
+     "noProf": true,
+     "repros": [
+      {
+       "id": "farsim-search-off",
+       "minutes": 2
+      },
+      {
+       "id": "farsim-search",
+       "minutes": 5
+      }
+     ]
+    }
+   },
+   "timeoutMin": 30,
+   "logRequire": {
+    "^ts3native 0[.]36[.][0-9]+-int1212d ": 1
+   },
+   "logForbid": {
+    "^FAIL( |$)": 0
+   }
+  },
+  {
+   "id": "bp-far-search-clouded",
+   "note": "The far Sim's home is clouded: built on a footpath, no page-in. [est 20 min]",
+   "asi": "game-copy/ts3native.asi.integration-1212d",
+   "iniBase": "game-copy/ts3native.ini.integration-1212d",
+   "fixesPackage": "game-copy/ts3fixes.package.integration-1212d",
+   "releaseDefaults": true,
+   "noiseCheck": false,
+   "gameArgs": [
+    "-disablestoryprogression"
+   ],
+   "scriptErrorsMax": 0,
+   "save": "menu",
+   "timeoutMin": 60,
+   "ini": {
+    "Clouded.Born": 1,
+    "Startup.DxDiagCache": 1,
+    "Clouded.Verbose": 0,
+    "Clouded.ReserveIds": 1,
+    "Clouded.KeepScriptState": 1,
+    "UserDiag.LinesPerPrefix": 8000,
+    "Far.Surface": 1
+   },
+   "run": {
+    "repro": "farsim-search-clouded"
+   },
+   "clearUserDirs": [
+    "ts3native/lw/clouded/skip"
+   ],
+   "logRequire": {
+    "^ts3native 0[.]36[.][0-9]+-int1212d ": 1,
+    "^ts3fixes: settings on: (.*, )?kUnloadDesimFar(, |$)": 1
+   },
+   "logForbid": {
+    "^FAIL( |$)": 0
+   }
+  }
+ ]
+}

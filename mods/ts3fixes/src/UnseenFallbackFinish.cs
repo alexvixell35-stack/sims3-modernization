@@ -242,6 +242,7 @@ namespace Ts3Fixes
                 return RouteAction.ActionResult.ContinueAndPopPathAndReplan;  // DoRoute replans from where the Sim stands
             }
             float dist = (f.End - s.Position).Length();
+            if (TgRefuse(s, f.End, "unseenfbfinish route end")) return r;   // docs/370 136: EA walks the rest
             PlaceSim(s, f.End, f.Fwd, "unseenfbfinish route end");
             ShortcutLog(s.FullName + " => route end (unseenfbfinish, " + (int)dist + " m skipped)");
             c[364]++;

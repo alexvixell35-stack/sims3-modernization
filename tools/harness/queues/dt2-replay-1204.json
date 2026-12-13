@@ -1,0 +1,190 @@
+{
+  "note": "dt2-replay-1204 (2026-12-04, written + dry-run, NOT RUN; est ~2 h game time): DT-2 of docs/340 §6.3 (docs/345 D7, docs/921 §8). Two identical jobs on one save; \"rewind\": \"auto\" makes run 2 start from a rewind to the snapshot taken after run 1's load (needs Bin state apex-rewind and an asi with [Rewind]; else both start fresh, logged, and the pair still compares). Each run writes one \"fartrace hour=\" line per sim hour (trace hash and input hash, closed a sim day after the hour). After the queue: node tools/harness/fartrace-pair.ts <run 1 nativeLog> <run 2 nativeLog> (row.nativeLog of the queue jsonl). PASS = every hour with equal inputs has an equal trace and count; FAIL = one does not (the machine is not replayable: find the input, RX-5 list, docs/340 §9) or a line came late; HOLLOW (exit 3) = the inputs differ from the first common hour (EA's own run is timing dependent, docs/341 §0): then the in-game replay mode of docs/921 §8.4 is the next step, not a fix.",
+  "rewind": "auto",
+  "stopQueueOnFail": false,
+  "agentPackage": "game-copy/dt2-1204/ts3agent.package",
+  "jobs": [
+    {
+      "id": "bp-dt2-run1",
+      "note": "[est 55 min] BP, profile 50 min at ultra with repro farsim-trace-pair (farsim, farsimshadow, work, venue, visit, drift, farsimtrace on at the window start). Run 1: its load is the rewind snapshot. PASS = shadow on with the full model, >= 6 fartrace hour lines all late=0, 0 shadow errors, 0 script errors. The pair verdict is fartrace-pair.ts, not this row.",
+      "asi": "game-copy/dt2-1204/ts3native.asi",
+      "iniBase": "game-copy/dt2-1204/ts3native.ini",
+      "fixesPackage": "game-copy/dt2-1204/ts3fixes.package",
+      "pinReason": "dt2-1204 build set: asi + ini of game-copy/fs5-1204 (ts3native 0.36.308-m395, asi sha256 127a3a63, ini d90ab83b; no native change in DT-2) + ts3fixes / ts3agent of feature/dt2-replay-1204 (FarSimRecord.HourHash, switch farsimtrace, record format 2)",
+      "releaseDefaults": true,
+      "save": "Baseline-BP",
+      "gameArgs": [],
+      "noiseCheck": false,
+      "shadowCheck": false,
+      "scriptErrorsMax": 0,
+      "ini": {
+        "UserDiag.LinesPerPrefix": 8000
+      },
+      "run": {
+        "profile": {
+          "minutes": 50,
+          "seed": 12345,
+          "noSamplers": true,
+          "repro": "farsim-trace-pair"
+        }
+      },
+      "timeoutMin": 75,
+      "logRequire": {
+        "^ts3native 0[.]36[.]308-m395 ": 1,
+        "^ts3fixes: farsim: shadow on \\(docs/345\\), model v1, seed [0-9a-f]{16}, work 1 venue 1 visit 1 drift 1, ": 1,
+        "^ts3fixes: fartrace hour=\\d+ lines=\\d+ trace=[0-9a-f]{16} inputs=[0-9a-f]{16} late=0$": 6
+      },
+      "logForbid": {
+        "^ts3fixes: fartrace hour=\\d+ .* late=[1-9]": 0,
+        "^ts3fixes: farsim: shadow totals \\S+: .* errors [1-9]": 0,
+        "^FAIL( |$)": 0
+      },
+      "regexCases": {
+        "^ts3native 0[.]36[.]308-m395 ": {
+          "match": [
+            "ts3native 0.36.308-m395 2026-11-29 22:48:53"
+          ],
+          "noMatch": [
+            "ts3native 0.36.311-m1203m 2026-12-03 20:00:00"
+          ]
+        },
+        "^ts3fixes: farsim: shadow on \\(docs/345\\), model v1, seed [0-9a-f]{16}, work 1 venue 1 visit 1 drift 1, ": {
+          "match": [
+            "ts3fixes: farsim: shadow on (docs/345), model v1, seed 3c7d1a90e25b4f68, work 1 venue 1 visit 1 drift 1, R_live 150 R_far 450 m, pass 5 min; compare only, nothing is parked, moved, held or written"
+          ],
+          "noMatch": [
+            "ts3fixes: farsim: shadow on (docs/345), model v1, seed 3c7d1a90e25b4f68, work 0 venue 0 visit 0 drift 0, R_live 150 R_far 450 m, pass 5 min; compare only, nothing is parked, moved, held or written",
+            "ts3fixes: farsim: shadow on (docs/345), model v2, seed 3c7d1a90e25b4f68, work 1 venue 1 visit 1 drift 1, R_live 150 R_far 450 m, pass 5 min; compare only, nothing is parked, moved, held or written"
+          ]
+        },
+        "^ts3fixes: fartrace hour=\\d+ lines=\\d+ trace=[0-9a-f]{16} inputs=[0-9a-f]{16} late=0$": {
+          "match": [
+            "ts3fixes: fartrace hour=412 lines=37 trace=5b19bf2ce8828ce4 inputs=e220a8397b1dcdaf late=0",
+            "ts3fixes: fartrace hour=413 lines=0 trace=0000000000000000 inputs=2aebc8589dd9f080 late=0"
+          ],
+          "noMatch": [
+            "ts3fixes: fartrace hour=412 lines=37 trace=5b19bf2ce8828ce4 inputs=e220a8397b1dcdaf late=1",
+            "ts3fixes: fartrace hour=412 lines=37 trace=5b19bf2c inputs=e220a8397b1dcdaf late=0",
+            "ts3fixes: farrec E 1834100 7215113988226514 40 5 2 0"
+          ]
+        },
+        "^ts3fixes: fartrace hour=\\d+ .* late=[1-9]": {
+          "match": [
+            "ts3fixes: fartrace hour=412 lines=37 trace=5b19bf2ce8828ce4 inputs=e220a8397b1dcdaf late=2"
+          ],
+          "noMatch": [
+            "ts3fixes: fartrace hour=412 lines=37 trace=5b19bf2ce8828ce4 inputs=e220a8397b1dcdaf late=0"
+          ]
+        },
+        "^ts3fixes: farsim: shadow totals \\S+: .* errors [1-9]": {
+          "match": [
+            "ts3fixes: farsim: shadow totals end: model v1 passes 96 sims 143 records 71 goFar 44 errors 2"
+          ],
+          "noMatch": [
+            "ts3fixes: farsim: shadow totals end: model v1 passes 96 sims 143 records 71 goFar 44 errors 0"
+          ]
+        },
+        "^FAIL( |$)": {
+          "match": [
+            "FAIL repro farsim-trace-pair: step 2"
+          ],
+          "noMatch": [
+            "OK   repro farsim-trace-pair",
+            "farsim: FAIL-safe line"
+          ]
+        }
+      }
+    },
+    {
+      "id": "bp-dt2-run2",
+      "note": "[est 55 min] BP, profile 50 min at ultra with repro farsim-trace-pair (farsim, farsimshadow, work, venue, visit, drift, farsimtrace on at the window start). Run 2: starts from a rewind to run 1's snapshot (same start key). PASS = shadow on with the full model, >= 6 fartrace hour lines all late=0, 0 shadow errors, 0 script errors. The pair verdict is fartrace-pair.ts, not this row.",
+      "asi": "game-copy/dt2-1204/ts3native.asi",
+      "iniBase": "game-copy/dt2-1204/ts3native.ini",
+      "fixesPackage": "game-copy/dt2-1204/ts3fixes.package",
+      "pinReason": "dt2-1204 build set: asi + ini of game-copy/fs5-1204 (ts3native 0.36.308-m395, asi sha256 127a3a63, ini d90ab83b; no native change in DT-2) + ts3fixes / ts3agent of feature/dt2-replay-1204 (FarSimRecord.HourHash, switch farsimtrace, record format 2)",
+      "releaseDefaults": true,
+      "save": "Baseline-BP",
+      "gameArgs": [],
+      "noiseCheck": false,
+      "shadowCheck": false,
+      "scriptErrorsMax": 0,
+      "ini": {
+        "UserDiag.LinesPerPrefix": 8000
+      },
+      "run": {
+        "profile": {
+          "minutes": 50,
+          "seed": 12345,
+          "noSamplers": true,
+          "repro": "farsim-trace-pair"
+        }
+      },
+      "timeoutMin": 75,
+      "logRequire": {
+        "^ts3native 0[.]36[.]308-m395 ": 1,
+        "^ts3fixes: farsim: shadow on \\(docs/345\\), model v1, seed [0-9a-f]{16}, work 1 venue 1 visit 1 drift 1, ": 1,
+        "^ts3fixes: fartrace hour=\\d+ lines=\\d+ trace=[0-9a-f]{16} inputs=[0-9a-f]{16} late=0$": 6
+      },
+      "logForbid": {
+        "^ts3fixes: fartrace hour=\\d+ .* late=[1-9]": 0,
+        "^ts3fixes: farsim: shadow totals \\S+: .* errors [1-9]": 0,
+        "^FAIL( |$)": 0
+      },
+      "regexCases": {
+        "^ts3native 0[.]36[.]308-m395 ": {
+          "match": [
+            "ts3native 0.36.308-m395 2026-11-29 22:48:53"
+          ],
+          "noMatch": [
+            "ts3native 0.36.311-m1203m 2026-12-03 20:00:00"
+          ]
+        },
+        "^ts3fixes: farsim: shadow on \\(docs/345\\), model v1, seed [0-9a-f]{16}, work 1 venue 1 visit 1 drift 1, ": {
+          "match": [
+            "ts3fixes: farsim: shadow on (docs/345), model v1, seed 3c7d1a90e25b4f68, work 1 venue 1 visit 1 drift 1, R_live 150 R_far 450 m, pass 5 min; compare only, nothing is parked, moved, held or written"
+          ],
+          "noMatch": [
+            "ts3fixes: farsim: shadow on (docs/345), model v1, seed 3c7d1a90e25b4f68, work 0 venue 0 visit 0 drift 0, R_live 150 R_far 450 m, pass 5 min; compare only, nothing is parked, moved, held or written",
+            "ts3fixes: farsim: shadow on (docs/345), model v2, seed 3c7d1a90e25b4f68, work 1 venue 1 visit 1 drift 1, R_live 150 R_far 450 m, pass 5 min; compare only, nothing is parked, moved, held or written"
+          ]
+        },
+        "^ts3fixes: fartrace hour=\\d+ lines=\\d+ trace=[0-9a-f]{16} inputs=[0-9a-f]{16} late=0$": {
+          "match": [
+            "ts3fixes: fartrace hour=412 lines=37 trace=5b19bf2ce8828ce4 inputs=e220a8397b1dcdaf late=0",
+            "ts3fixes: fartrace hour=413 lines=0 trace=0000000000000000 inputs=2aebc8589dd9f080 late=0"
+          ],
+          "noMatch": [
+            "ts3fixes: fartrace hour=412 lines=37 trace=5b19bf2ce8828ce4 inputs=e220a8397b1dcdaf late=1",
+            "ts3fixes: fartrace hour=412 lines=37 trace=5b19bf2c inputs=e220a8397b1dcdaf late=0",
+            "ts3fixes: farrec E 1834100 7215113988226514 40 5 2 0"
+          ]
+        },
+        "^ts3fixes: fartrace hour=\\d+ .* late=[1-9]": {
+          "match": [
+            "ts3fixes: fartrace hour=412 lines=37 trace=5b19bf2ce8828ce4 inputs=e220a8397b1dcdaf late=2"
+          ],
+          "noMatch": [
+            "ts3fixes: fartrace hour=412 lines=37 trace=5b19bf2ce8828ce4 inputs=e220a8397b1dcdaf late=0"
+          ]
+        },
+        "^ts3fixes: farsim: shadow totals \\S+: .* errors [1-9]": {
+          "match": [
+            "ts3fixes: farsim: shadow totals end: model v1 passes 96 sims 143 records 71 goFar 44 errors 2"
+          ],
+          "noMatch": [
+            "ts3fixes: farsim: shadow totals end: model v1 passes 96 sims 143 records 71 goFar 44 errors 0"
+          ]
+        },
+        "^FAIL( |$)": {
+          "match": [
+            "FAIL repro farsim-trace-pair: step 2"
+          ],
+          "noMatch": [
+            "OK   repro farsim-trace-pair",
+            "farsim: FAIL-safe line"
+          ]
+        }
+      }
+    }
+  ]
+}

@@ -79,7 +79,7 @@ import { classify } from './shadow-compare-report.ts';
 import { lastLockWaitLineInFile } from './lock-wait-line.ts';
 import { parseArgs } from 'node:util';
 import { loadWorldLive } from './live-wait.ts';
-import { checkRequire, checkRequireDelta, missingAtStart, mustMatchFail, nativeWindowStep, numericFields, parseRequire, stepTally } from './fixes-require.ts';
+import { checkRequire, checkRequireDelta, missingAtStart, mustMatchFail, mustMatchRetry, nativeWindowStep, numericFields, parseRequire, stepTally } from './fixes-require.ts';
 import { checkHitchTasks, parseHitchTasks } from './hitch-tasks.ts';
 import { checkTag, parseRule } from './frame-lead.ts';
 import { HOLLOW, isSetup, runLoop, runSteps, stopLine, untilUnlocked, withRule } from './repro-loop.ts';
@@ -543,6 +543,7 @@ const reproStep = async (s: any) => {
   let r = await call();
   if (s.cmd === 'set_speed') r = await untilUnlocked(call, r, { sleep, now: Date.now, log: l => console.log(`${stamp()} ${l}`),
     dialog: async () => JSON.stringify((await ag('pending_dialogs').catch(() => null))?.result ?? null).slice(0, 300) });
+  const mmr = await mustMatchRetry(s, r, call, sleep); r = mmr.r;  // the `left 0` race: re-read while the fill drains
   // an async_log reply is the record of what the sim thread did (a method touch's outcome, docs/526 section 8): logged whole
   console.log(`${stamp()} repro ${values.repro} step ${s.cmd}${s.note ? ` [${s.note}]` : ''}${isSetup(s) ? ' (setup)' : ''}: ${JSON.stringify(r).slice(0, s.cmd === 'async_log' ? 4000 : (s as any).max ?? 200)}`);
   appendFileSync(`${pre}-repro.jsonl`, JSON.stringify({ t: stamp(), seq, cmd: s.cmd, args: s.args, note: s.note, r }) + '\n'); // full result: the log line is cut
@@ -550,7 +551,7 @@ const reproStep = async (s: any) => {
   // fail fast, as repro.ts: a failed setup step means the rest of the run measures nothing (2026-10-19 bp-ab-wildflowertask
   // ended PASS after wildflower_drain failed); "optional": true steps may fail. The queue closes the game after the job.
   if (!r.ok && !s.optional) await reproFail(`repro step ${s.cmd} failed: ${String(r.error).split('\n')[0].slice(0, 300)}`);
-  const mm = mustMatchFail(s, r); // "mustMatch": the answer must show the case happened (an "N/A" answer is not a PASS)
+  const mm = mmr.fail; // "mustMatch": the answer must show the case happened (an "N/A" answer is not a PASS)
   if (mm) await reproFail(mm);
   // "expectLog": true | ["<logRequire regex>", ...]: queue.ts checks those logRequire lines now and stops the job if one is missing
   if (s.expectLog) console.log(`${stamp()} repro checkpoint ${s.expectLog === true ? '*' : JSON.stringify(s.expectLog)}`);

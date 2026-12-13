@@ -171,6 +171,15 @@ namespace Ts3Fixes
         static readonly Dictionary<ulong, SimDescription> sCiHeld = new Dictionary<ulong, SimDescription>();
         static int sCiUrnOut, sCiUrnIn, sCiUrnDangling;
 
+        static bool CiUrnsHeld(ulong lot) { return sCiUrns.ContainsKey(lot); }
+
+        // world quit: a held description belongs to the world that ends, the next world's urn must never get it
+        static void CiUrnsWorldQuit()
+        {
+            foreach (List<CiUrn> l in sCiUrns.Values) foreach (CiUrn e in l) sCiHeld.Remove(e.Desc.SimDescriptionId);
+            sCiUrns.Clear();
+        }
+
         static readonly FieldInfo sCiGhostAlarm = typeof(Urnstone).GetField("mGhostAlarm", BindingFlags.Instance | BindingFlags.NonPublic);
         static readonly MethodInfo sCiUrnMaterial = typeof(Urnstone).GetMethod("UpdateMaterialState", BindingFlags.Instance | BindingFlags.NonPublic, null, Type.EmptyTypes, null);
 
@@ -180,6 +189,28 @@ namespace Ts3Fixes
             {
                 if (d == null) return true;
                 return CloudedIdentityCore.DeadDescPlayer(Household.ActiveHousehold != null, d.IsDead, d.Household != null, d.CreatedSim != null, IsPlayerDesc(d));
+            }
+            catch (Exception) { return true; }
+        }
+
+        // docs/370 §135: the dead Sim has a relationship with a household, selected or unknown-scope Sim (EA's FindGhostsGrave
+        // only sees live urns). The other side null = a mini description of another world, never a Sim of this household. With no
+        // active household (born mark) any Sim in a household or instantiated counts (unknown scope = household)
+        static bool CiRelPlayer(SimDescription d)
+        {
+            if (d == null) return false;
+            try
+            {
+                bool active = Household.ActiveHousehold != null;
+                Relationship[] rs = Relationship.GetRelationships(d);
+                if (rs == null) return false;
+                foreach (Relationship r in rs)
+                {
+                    SimDescription o = r == null ? null : r.GetOtherSimDescription(d);
+                    if (o == null) continue;
+                    if (active ? CiPlayer(o) : o.Household != null || o.CreatedSim != null) return true;
+                }
+                return false;
             }
             catch (Exception) { return true; }
         }
@@ -208,7 +239,7 @@ namespace Ts3Fixes
                     if (CiPlayer(s.SimDescription)) hauntsPlayer = true; else e.Haunted.Add(s.SimDescription.SimDescriptionId);
                 }
                 string why = CloudedIdentityCore.UrnDecide(u.InInventory, d != null, u.MyGhost != null, claimed, d != null && CiPlayer(d), Sims3.Gameplay.GameStates.IsTravelling, hauntsPlayer,
-                    d != null && d.IsPlayableGhost, UdOn());
+                    d != null && d.IsPlayableGhost, UdOn(), CiRelPlayer(d));
                 if (why == CloudedIdentityCore.kUrnSkip) continue;
                 if (why == CloudedIdentityCore.kUrnGhostDesim) { ghosts.Add(u); continue; }
                 if (why != null) return why + " urn=0x" + u.ObjectId.Value.ToString("X16");
@@ -332,12 +363,28 @@ namespace Ts3Fixes
                 else if (r == h) equal++;
                 else { differs++; CbDiag("clouded-ids: deadrel differs desc=0x" + e.Key.ToString("X16")); }
             }
+            // a Sim still held though its lot is in = its grave is empty; the held set would hide it, so it counts as differs
+            foreach (KeyValuePair<ulong, List<CiUrn>> l in sCiUrns)
+                if (!RcIsOut(l.Key) && !RcSlicing(l.Key)) foreach (CiUrn e in l.Value) { differs++; CbDiag("clouded-ids: deadrel empty grave lot=0x" + l.Key.ToString("X16") + " urn=0x" + e.UrnId.ToString("X16") + " desc=0x" + e.Desc.SimDescriptionId.ToString("X16")); }
             foreach (ulong id in sCiRelRef.Keys) if ((only == 0 || id == only) && !dead.ContainsKey(id)) lost++;
+            // held urns (re-cloud page-out, born-parked, born-script held) keep their ghost alarm for the page-in: present, not lost
+            int heldUrns, heldAlarms = CiHeldUrnAlarms(out heldUrns);
+            urns += heldUrns; ghosts += heldAlarms;
             if (sCiGhostRef < 0 && only == 0) sCiGhostRef = ghosts;
             string res = "clouded-ids: deadrel dead " + (only != 0 ? (dead.ContainsKey(only) ? 1 : 0) : dead.Count) + " new " + fresh + " equal " + equal + " differs " + differs
-                + " disposed " + disposed + " lost " + lost + " urns " + urns + " ghost " + ghosts + " ghost-lost " + Math.Max(0, sCiGhostRef - ghosts) + " hash " + all.ToString("X8");
+                + " disposed " + disposed + " lost " + lost + " urns " + urns + " ghost " + ghosts + " ghost-lost " + CloudedIdentityCore.GhostLost(sCiGhostRef, ghosts - heldAlarms, heldAlarms) + " hash " + all.ToString("X8");
             DiagLine(res);
             return res;
+        }
+
+        // urns held off the world with their dead Sim and ghost alarm (restored at page-in / bind): count, alarms
+        static int CiHeldUrnAlarms(out int urns)
+        {
+            int alarms = 0; urns = 0;
+            foreach (List<CiUrn> l in sCiUrns.Values) foreach (CiUrn e in l) { urns++; if (e.HadAlarm) alarms++; }
+            foreach (BuPark p in sBuParked.Values) if (p.Desc != null) { urns++; if (p.HadAlarm) alarms++; }
+            urns += sBsServed.Count;
+            return alarms + BsHeldUrnAlarms();
         }
 
         static List<string> CiRelLines(SimDescription d)
@@ -365,12 +412,17 @@ namespace Ts3Fixes
         }
 
         // ---- lookups that read urns: answered for held descriptions as if the urn were in (installed only with kCloudedStableIds) ----
+        // Fixes.ApplyTuned (until 2026-12-08 called from ApplyCloudedBorn in Apply, where the tuning read false: never installed)
         static void ApplyCloudedIdentity()
         {
             if (!Instantiator.kCloudedStableIds) return;
-            Patch(typeof(SimDescription), "Find", new Type[] { typeof(ulong) }, typeof(CiFindHook), "FindHook", "FindOrig");
-            Patch(typeof(SimDescription), "GetHomelessSimDescriptionsFromUrnstones", Type.EmptyTypes, typeof(CiFindHook), "HomelessHook", "HomelessOrig");
-            Patch(typeof(Genealogy), "PurgeDistantGenealogyRelations", new Type[] { typeof(List<Pair<Genealogy, int>>) }, typeof(CiFindHook), "PurgeHook", "PurgeOrig");
+            bool ok = Patch(typeof(SimDescription), "Find", new Type[] { typeof(ulong) }, typeof(CiFindHook), "FindHook", "FindOrig");
+            ok &= Patch(typeof(SimDescription), "GetHomelessSimDescriptionsFromUrnstones", Type.EmptyTypes, typeof(CiFindHook), "HomelessHook", "HomelessOrig");
+            ok &= Patch(typeof(SimDescription), "DoesUrnstoneExistForSimDescriptionId", new Type[] { typeof(ulong) }, typeof(CiFindHook), "UrnExistsHook", "UrnExistsOrig");   // §135
+            ok &= Patch(typeof(Genealogy), "PurgeDistantGenealogyRelations", new Type[] { typeof(List<Pair<Genealogy, int>>) }, typeof(CiFindHook), "PurgeHook", "PurgeOrig");
+            TunedLog("kCloudedStableIds", ok, "SimDescription.Find / urnstone lookups / Genealogy.PurgeDistantGenealogyRelations");
+            if (Instantiator.kCloudedBornUrns)   // world-builder grave claims for the mark (CloudedBornUrn.cs BuWbClaims)
+                TunedLog("kCloudedBornUrns", Patch(typeof(Urnstone), "HandleWorldBuilderDeaths", Type.EmptyTypes, typeof(BuWbHook), "Hook", "Orig"), "Urnstone.HandleWorldBuilderDeaths");
         }
 
         static readonly FieldInfo sCiDeadLinks = typeof(SimDescription).GetField("kPreservedGenealogyLinksForDeadSims", BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public);
@@ -384,6 +436,10 @@ namespace Ts3Fixes
                 return d != null || sCiHeld.Count == 0 || !sCiHeld.TryGetValue(id, out h) ? d : h;
             }
             public static SimDescription FindOrig(ulong id) { return null; }
+
+            // docs/370 §135: MiniSimDescription.UpdateOtherMiniRelationship (travel) marks a dead Sim valid only when its urn exists
+            public static bool UrnExistsHook(ulong id) { return UrnExistsOrig(id) || (sCiHeld.Count > 0 && sCiHeld.ContainsKey(id)); }
+            public static bool UrnExistsOrig(ulong id) { return false; }
 
             public static List<SimDescription> HomelessHook()
             {

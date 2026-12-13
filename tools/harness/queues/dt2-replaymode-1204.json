@@ -1,0 +1,258 @@
+{
+  "note": "dt2-replaymode-1204 (2026-12-04, written + dry-run, NOT RUN; est ~2 h game time): DT-2 replay mode of docs/921 §8.4 (docs/340 §6.3, docs/345 D7). Two jobs on one save; \"rewind\": \"auto\" makes run 2 start from a rewind to the snapshot taken after run 1's load. Run 1 (farsimrecord) writes the far-Sim machine's calls and answers to ts3native\\far\\<save key>.rec; run 2 (farsimreplay) feeds the machine that record instead of the live pass and EA's answers, so every hour both runs have must carry equal inputs. Afterwards: node tools/harness/fartrace-pair.ts <run 1 ts3native.log> <run 2 ts3native.log> must PASS with every common hour compared (HOLLOW = the replay did not take; FAIL = the machine is not replayable in TS3's Mono). Optional DT-1 cross-check of run 1: node tools/selftest/farreplay/run.ts <Documents>\\Electronic Arts\\The Sims 3\\ts3native\\far\\<key>.rec",
+  "rewind": "auto",
+  "stopQueueOnFail": false,
+  "agentPackage": "game-copy/dt2rm-1204/ts3agent.package",
+  "jobs": [
+    {
+      "id": "bp-dt2rm-run1",
+      "note": "[est 55 min] BP, profile 50 min at ultra with repro farsim-trace-record (farsim, farsimshadow, work, venue, visit, drift, farsimtrace + farsimrecord on at the window start). Run 1: its load is the rewind snapshot; it writes the record. PASS = shadow on with the full model, the record file opened, no cap or write failure, >= 6 fartrace lines all late=0, 0 script errors.",
+      "asi": "game-copy/dt2rm-1204/ts3native.asi",
+      "iniBase": "game-copy/dt2rm-1204/ts3native.ini",
+      "fixesPackage": "game-copy/dt2rm-1204/ts3fixes.package",
+      "pinReason": "dt2rm-1204 build set: ts3native.asi + ts3native.ini, ts3fixes.package and ts3agent.package all built from feature/dt2-replaymode-1204 (DT-2 + FO-5 native sidecar transport: farsidecar.cpp record writer / reader, [UserDiag] op 52; FarSimRecord replay mode; switch farsimreplay); [Far] Sidecar=1 and [UserDiag] Enabled=1 by this job's ini",
+      "releaseDefaults": true,
+      "save": "Baseline-BP",
+      "gameArgs": [],
+      "noiseCheck": false,
+      "shadowCheck": false,
+      "scriptErrorsMax": 0,
+      "ini": {
+        "Far.Sidecar": 1,
+        "UserDiag.Enabled": 1,
+        "UserDiag.LinesPerPrefix": 8000
+      },
+      "run": {
+        "profile": {
+          "minutes": 50,
+          "seed": 12345,
+          "noSamplers": true,
+          "repro": "farsim-trace-record"
+        }
+      },
+      "timeoutMin": 75,
+      "logRequire": {
+        "^ts3native 0[.]36[.]311-m1203m ": 1,
+        "^ts3fixes: farsim: shadow on \\(docs/345\\), model v1, seed [0-9a-f]{16}, work 1 venue 1 visit 1 drift 1, ": 1,
+        "^ts3fixes: fartrace hour=\\d+ lines=\\d+ trace=[0-9a-f]{16} inputs=[0-9a-f]{16} late=0$": 6,
+        "^far: rec \\S+ \\S+: recording$": 1
+      },
+      "logForbid": {
+        "^ts3fixes: fartrace hour=\\d+ .* late=[1-9]": 0,
+        "^ts3fixes: farsim: shadow totals \\S+: .* errors [1-9]": 0,
+        "^FAIL( |$)": 0,
+        "^far: rec \\S+: (truncated|write failed)": 0,
+        "^far: rec: not opened": 0
+      },
+      "regexCases": {
+        "^ts3fixes: farsim: shadow on \\(docs/345\\), model v1, seed [0-9a-f]{16}, work 1 venue 1 visit 1 drift 1, ": {
+          "match": [
+            "ts3fixes: farsim: shadow on (docs/345), model v1, seed 3c7d1a90e25b4f68, work 1 venue 1 visit 1 drift 1, R_live 150 R_far 450 m, pass 5 min; compare only, nothing is parked, moved, held or written"
+          ],
+          "noMatch": [
+            "ts3fixes: farsim: shadow on (docs/345), model v1, seed 3c7d1a90e25b4f68, work 0 venue 0 visit 0 drift 0, R_live 150 R_far 450 m, pass 5 min; compare only, nothing is parked, moved, held or written",
+            "ts3fixes: farsim: shadow on (docs/345), model v2, seed 3c7d1a90e25b4f68, work 1 venue 1 visit 1 drift 1, R_live 150 R_far 450 m, pass 5 min; compare only, nothing is parked, moved, held or written"
+          ]
+        },
+        "^ts3fixes: fartrace hour=\\d+ lines=\\d+ trace=[0-9a-f]{16} inputs=[0-9a-f]{16} late=0$": {
+          "match": [
+            "ts3fixes: fartrace hour=412 lines=37 trace=5b19bf2ce8828ce4 inputs=e220a8397b1dcdaf late=0",
+            "ts3fixes: fartrace hour=413 lines=0 trace=0000000000000000 inputs=2aebc8589dd9f080 late=0"
+          ],
+          "noMatch": [
+            "ts3fixes: fartrace hour=412 lines=37 trace=5b19bf2ce8828ce4 inputs=e220a8397b1dcdaf late=1",
+            "ts3fixes: fartrace hour=412 lines=37 trace=5b19bf2c inputs=e220a8397b1dcdaf late=0",
+            "ts3fixes: farrec E 1834100 7215113988226514 40 5 2 0"
+          ]
+        },
+        "^ts3fixes: fartrace hour=\\d+ .* late=[1-9]": {
+          "match": [
+            "ts3fixes: fartrace hour=412 lines=37 trace=5b19bf2ce8828ce4 inputs=e220a8397b1dcdaf late=2"
+          ],
+          "noMatch": [
+            "ts3fixes: fartrace hour=412 lines=37 trace=5b19bf2ce8828ce4 inputs=e220a8397b1dcdaf late=0"
+          ]
+        },
+        "^ts3fixes: farsim: shadow totals \\S+: .* errors [1-9]": {
+          "match": [
+            "ts3fixes: farsim: shadow totals end: model v1 passes 96 sims 143 records 71 goFar 44 errors 2"
+          ],
+          "noMatch": [
+            "ts3fixes: farsim: shadow totals end: model v1 passes 96 sims 143 records 71 goFar 44 errors 0"
+          ]
+        },
+        "^FAIL( |$)": {
+          "match": [
+            "FAIL repro farsim-trace-pair: step 2"
+          ],
+          "noMatch": [
+            "OK   repro farsim-trace-pair",
+            "farsim: FAIL-safe line"
+          ]
+        },
+        "^ts3native 0[.]36[.]311-m1203m ": {
+          "match": [
+            "ts3native 0.36.311-m1203m 2026-12-04 20:00:00"
+          ],
+          "noMatch": [
+            "ts3native 0.36.308-m395 2026-11-29 22:48:53"
+          ]
+        },
+        "^far: rec \\S+ \\S+: recording$": {
+          "match": [
+            "far: rec Baseline-BP_0x0a1b2c3d Bridgeport: recording"
+          ],
+          "noMatch": [
+            "far: rec: not opened ('unsaved_Bridgeport Bridgeport')"
+          ]
+        },
+        "^far: rec \\S+: (truncated|write failed)": {
+          "match": [
+            "far: rec Baseline-BP_0x0a1b2c3d: truncated, 512000 lines, 16777180 bytes",
+            "far: rec Baseline-BP_0x0a1b2c3d: write failed, file deleted"
+          ],
+          "noMatch": [
+            "far: rec Baseline-BP_0x0a1b2c3d: end, 512000 lines, 9000000 bytes"
+          ]
+        },
+        "^far: rec: not opened": {
+          "match": [
+            "far: rec: not opened ('unsaved_Bridgeport Bridgeport')"
+          ],
+          "noMatch": [
+            "far: rec Baseline-BP_0x0a1b2c3d Bridgeport: recording"
+          ]
+        }
+      }
+    },
+    {
+      "id": "bp-dt2rm-run2",
+      "note": "[est 55 min] BP, profile 50 min at ultra with repro farsim-trace-replay (farsim, farsimshadow, work, venue, visit, drift, farsimtrace + farsimreplay on at the window start). Run 2: starts from a rewind to run 1's snapshot and replays run 1's record. PASS = \"farsim: replay on\", the record loaded, >= 6 fartrace lines all late=0, 0 script errors; then fartrace-pair.ts on the two logs.",
+      "asi": "game-copy/dt2rm-1204/ts3native.asi",
+      "iniBase": "game-copy/dt2rm-1204/ts3native.ini",
+      "fixesPackage": "game-copy/dt2rm-1204/ts3fixes.package",
+      "pinReason": "dt2rm-1204 build set: ts3native.asi + ts3native.ini, ts3fixes.package and ts3agent.package all built from feature/dt2-replaymode-1204 (DT-2 + FO-5 native sidecar transport: farsidecar.cpp record writer / reader, [UserDiag] op 52; FarSimRecord replay mode; switch farsimreplay); [Far] Sidecar=1 and [UserDiag] Enabled=1 by this job's ini",
+      "releaseDefaults": true,
+      "save": "Baseline-BP",
+      "gameArgs": [],
+      "noiseCheck": false,
+      "shadowCheck": false,
+      "scriptErrorsMax": 0,
+      "ini": {
+        "Far.Sidecar": 1,
+        "UserDiag.Enabled": 1,
+        "UserDiag.LinesPerPrefix": 8000
+      },
+      "run": {
+        "profile": {
+          "minutes": 50,
+          "seed": 12345,
+          "noSamplers": true,
+          "repro": "farsim-trace-replay"
+        }
+      },
+      "timeoutMin": 75,
+      "logRequire": {
+        "^ts3native 0[.]36[.]311-m1203m ": 1,
+        "^ts3fixes: farsim: shadow on \\(docs/345\\), model v1, seed [0-9a-f]{16}, work 1 venue 1 visit 1 drift 1, ": 1,
+        "^ts3fixes: fartrace hour=\\d+ lines=\\d+ trace=[0-9a-f]{16} inputs=[0-9a-f]{16} late=0$": 6,
+        "^ts3fixes: farsim: replay on, record ": 1,
+        "^far: rec \\S+ \\S+: loaded, ": 1
+      },
+      "logForbid": {
+        "^ts3fixes: fartrace hour=\\d+ .* late=[1-9]": 0,
+        "^ts3fixes: farsim: shadow totals \\S+: .* errors [1-9]": 0,
+        "^FAIL( |$)": 0,
+        "^ts3fixes: farsim: replay off": 0,
+        "^far: rec \\S+ \\S+: not loaded": 0
+      },
+      "regexCases": {
+        "^ts3fixes: farsim: shadow on \\(docs/345\\), model v1, seed [0-9a-f]{16}, work 1 venue 1 visit 1 drift 1, ": {
+          "match": [
+            "ts3fixes: farsim: shadow on (docs/345), model v1, seed 3c7d1a90e25b4f68, work 1 venue 1 visit 1 drift 1, R_live 150 R_far 450 m, pass 5 min; compare only, nothing is parked, moved, held or written"
+          ],
+          "noMatch": [
+            "ts3fixes: farsim: shadow on (docs/345), model v1, seed 3c7d1a90e25b4f68, work 0 venue 0 visit 0 drift 0, R_live 150 R_far 450 m, pass 5 min; compare only, nothing is parked, moved, held or written",
+            "ts3fixes: farsim: shadow on (docs/345), model v2, seed 3c7d1a90e25b4f68, work 1 venue 1 visit 1 drift 1, R_live 150 R_far 450 m, pass 5 min; compare only, nothing is parked, moved, held or written"
+          ]
+        },
+        "^ts3fixes: fartrace hour=\\d+ lines=\\d+ trace=[0-9a-f]{16} inputs=[0-9a-f]{16} late=0$": {
+          "match": [
+            "ts3fixes: fartrace hour=412 lines=37 trace=5b19bf2ce8828ce4 inputs=e220a8397b1dcdaf late=0",
+            "ts3fixes: fartrace hour=413 lines=0 trace=0000000000000000 inputs=2aebc8589dd9f080 late=0"
+          ],
+          "noMatch": [
+            "ts3fixes: fartrace hour=412 lines=37 trace=5b19bf2ce8828ce4 inputs=e220a8397b1dcdaf late=1",
+            "ts3fixes: fartrace hour=412 lines=37 trace=5b19bf2c inputs=e220a8397b1dcdaf late=0",
+            "ts3fixes: farrec E 1834100 7215113988226514 40 5 2 0"
+          ]
+        },
+        "^ts3fixes: fartrace hour=\\d+ .* late=[1-9]": {
+          "match": [
+            "ts3fixes: fartrace hour=412 lines=37 trace=5b19bf2ce8828ce4 inputs=e220a8397b1dcdaf late=2"
+          ],
+          "noMatch": [
+            "ts3fixes: fartrace hour=412 lines=37 trace=5b19bf2ce8828ce4 inputs=e220a8397b1dcdaf late=0"
+          ]
+        },
+        "^ts3fixes: farsim: shadow totals \\S+: .* errors [1-9]": {
+          "match": [
+            "ts3fixes: farsim: shadow totals end: model v1 passes 96 sims 143 records 71 goFar 44 errors 2"
+          ],
+          "noMatch": [
+            "ts3fixes: farsim: shadow totals end: model v1 passes 96 sims 143 records 71 goFar 44 errors 0"
+          ]
+        },
+        "^FAIL( |$)": {
+          "match": [
+            "FAIL repro farsim-trace-pair: step 2"
+          ],
+          "noMatch": [
+            "OK   repro farsim-trace-pair",
+            "farsim: FAIL-safe line"
+          ]
+        },
+        "^ts3native 0[.]36[.]311-m1203m ": {
+          "match": [
+            "ts3native 0.36.311-m1203m 2026-12-04 20:00:00"
+          ],
+          "noMatch": [
+            "ts3native 0.36.308-m395 2026-11-29 22:48:53"
+          ]
+        },
+        "^ts3fixes: farsim: replay on, record ": {
+          "match": [
+            "ts3fixes: farsim: replay on, record complete"
+          ],
+          "noMatch": [
+            "ts3fixes: farsim: replay off, the machine runs live: no record from ts3native"
+          ]
+        },
+        "^far: rec \\S+ \\S+: loaded, ": {
+          "match": [
+            "far: rec Baseline-BP_0x0a1b2c3d Bridgeport: loaded, complete, 480000 of 512000 lines served"
+          ],
+          "noMatch": [
+            "far: rec Baseline-BP_0x0a1b2c3d Bridgeport: not loaded (missing)"
+          ]
+        },
+        "^ts3fixes: farsim: replay off": {
+          "match": [
+            "ts3fixes: farsim: replay off, the machine runs live: record of another format, model or Cfg"
+          ],
+          "noMatch": [
+            "ts3fixes: farsim: replay on, record complete"
+          ]
+        },
+        "^far: rec \\S+ \\S+: not loaded": {
+          "match": [
+            "far: rec Baseline-BP_0x0a1b2c3d Bridgeport: not loaded (another key, world or format)"
+          ],
+          "noMatch": [
+            "far: rec Baseline-BP_0x0a1b2c3d Bridgeport: loaded, incomplete, 300 of 400 lines served (cut before the last hour)"
+          ]
+        }
+      }
+    }
+  ]
+}

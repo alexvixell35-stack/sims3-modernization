@@ -1,0 +1,596 @@
+{
+ "note": "EA 1.69 correctness queue for the clouding save barrier (docs/412 §3, branch feature/clouded-save-barrier-1211), set clouded-save-barrier-1211-ea169 (ts3native 0.36.337-cc1211sb, ts3fixes default tuning = kCloudedSaveComplete on; -manifest variant = kCloudedSaveComplete False, same DLL). Save matrix: manifest-mode save + reload, complete-mode save + reload, save-as chain, travel save (vacation out, reload), travel save with a half-done re-cloud drop, save with a forced page-in in flight. Every job requires the per-save line 'save-barrier: passes=N ms=M paged=K kind=... r=0' and forbids 'native net fired' and 'not-settled'; household: forbids household-born / household-held-born, saveload job also reads saveload-hh (household deferred 0). Missing repros (not invented): autosave on a clouded world, save-and-quit then load, mod-off load of a save-complete save, a save while a sliced page-in is in flight (quit-sliced-sv quits, never saves), a manifest-mode travel save. NOT ARMED. No timed (BP 10 min) job: nothing here measures time; the barrier ms are in the log line. EA laptop, Apex + bridge as the EA queues. Job 6 sb-keeprow-defer-sv (docs/370 §218.1): keep row deferred at save, reloaded.",
+ "stopQueueOnFail": false,
+ "repin": false,
+ "agentPackage": "game-copy/ts3agent.package.clouded-save-barrier-1211-ea169",
+ "regexCases": {
+  "^ts3native 0\\.36\\.337-cc1211sb ": {
+   "match": [
+    "ts3native 0.36.337-cc1211sb (x86) loaded",
+    "ts3native 0.36.337-cc1211sb 2026-12-11 17:40:00"
+   ],
+   "noMatch": [
+    "ts3native 0.36.337-cc1208wfold (x86) loaded",
+    "ts3native 0.36.337-cc1211sbx (x86) loaded"
+   ]
+  },
+  "^ts3fixes: settings on: (.*, )?kCloudedBorn(, |$)": {
+   "match": [
+    "ts3fixes: settings on: kCloudedA, kCloudedBorn, kCloudedZ",
+    "ts3fixes: settings on: kCloudedBorn",
+    "ts3fixes: settings on: kCastFill, kCloudedBorn, kCloudedVacant"
+   ],
+   "noMatch": [
+    "ts3fixes: settings on: kCloudedBornX, kCloudedZ",
+    "ts3fixes: settings on: kCloudedBornX"
+   ]
+  },
+  "^ts3fixes: settings on: (.*, )?kCloudedVacant(, |$)": {
+   "match": [
+    "ts3fixes: settings on: kCloudedA, kCloudedVacant, kCloudedZ",
+    "ts3fixes: settings on: kCloudedVacant",
+    "ts3fixes: settings on: kCloudedBorn, kCloudedVacant"
+   ],
+   "noMatch": [
+    "ts3fixes: settings on: kCloudedVacantX, kCloudedZ",
+    "ts3fixes: settings on: kCloudedVacantX, kCloudedBorn"
+   ]
+  },
+  "^ts3fixes: settings on: (.*, )?kCloudedVenues(, |$)": {
+   "match": [
+    "ts3fixes: settings on: kCloudedA, kCloudedVenues, kCloudedZ",
+    "ts3fixes: settings on: kCloudedVenues"
+   ],
+   "noMatch": [
+    "ts3fixes: settings on: kCloudedVenuesX, kCloudedZ"
+   ]
+  },
+  "^ts3fixes: settings on: (.*, )?kCloudedWorldTypes(, |$)": {
+   "match": [
+    "ts3fixes: settings on: kCloudedA, kCloudedWorldTypes, kCloudedZ",
+    "ts3fixes: settings on: kCloudedWorldTypes"
+   ],
+   "noMatch": [
+    "ts3fixes: settings on: kCloudedWorldTypesX, kCloudedZ"
+   ]
+  },
+  "^ts3fixes: settings on: (.*, )?kCloudedDesimStub(, |$)": {
+   "match": [
+    "ts3fixes: settings on: kCloudedA, kCloudedDesimStub, kCloudedZ",
+    "ts3fixes: settings on: kCloudedDesimStub",
+    "ts3fixes: settings on: kCloudedBorn, kCloudedDesimStub"
+   ],
+   "noMatch": [
+    "ts3fixes: settings on: kCloudedDesimStubX, kCloudedZ",
+    "ts3fixes: settings on: kCloudedDesimStubX"
+   ]
+  },
+  "^ts3fixes: settings on: (.*, )?kCloudedOwnables(, |$)": {
+   "match": [
+    "ts3fixes: settings on: kCloudedA, kCloudedOwnables, kCloudedZ",
+    "ts3fixes: settings on: kCloudedOwnables"
+   ],
+   "noMatch": [
+    "ts3fixes: settings on: kCloudedOwnablesX, kCloudedZ"
+   ]
+  },
+  "^ts3fixes: settings on: (.*, )?kCloudedReaderProxy(, |$)": {
+   "match": [
+    "ts3fixes: settings on: kCloudedA, kCloudedReaderProxy, kCloudedZ",
+    "ts3fixes: settings on: kCloudedReaderProxy"
+   ],
+   "noMatch": [
+    "ts3fixes: settings on: kCloudedReaderProxyX, kCloudedZ"
+   ]
+  },
+  "^ts3fixes: settings on: (.*, )?kCloudedRabbitHoleHold(, |$)": {
+   "match": [
+    "ts3fixes: settings on: kCloudedA, kCloudedRabbitHoleHold, kCloudedZ",
+    "ts3fixes: settings on: kCloudedRabbitHoleHold"
+   ],
+   "noMatch": [
+    "ts3fixes: settings on: kCloudedRabbitHoleHoldX, kCloudedZ"
+   ]
+  },
+  "^ts3fixes: settings on: (.*, )?kCloudedCatchUp(, |$)": {
+   "match": [
+    "ts3fixes: settings on: kCloudedA, kCloudedCatchUp, kCloudedZ",
+    "ts3fixes: settings on: kCloudedCatchUp"
+   ],
+   "noMatch": [
+    "ts3fixes: settings on: kCloudedCatchUpX, kCloudedZ"
+   ]
+  },
+  "^ts3fixes: settings on: (.*, )?kCloudedCreateDetect(, |$)": {
+   "match": [
+    "ts3fixes: settings on: kCloudedA, kCloudedCreateDetect, kCloudedZ",
+    "ts3fixes: settings on: kCloudedCreateDetect"
+   ],
+   "noMatch": [
+    "ts3fixes: settings on: kCloudedCreateDetectX, kCloudedZ"
+   ]
+  },
+  "^ts3fixes: settings on: (.*, )?kCloudedBornIdentity(, |$)": {
+   "match": [
+    "ts3fixes: settings on: kCloudedA, kCloudedBornIdentity, kCloudedZ",
+    "ts3fixes: settings on: kCloudedBornIdentity"
+   ],
+   "noMatch": [
+    "ts3fixes: settings on: kCloudedBornIdentityX, kCloudedZ",
+    "ts3fixes: settings on: kCloudedBornUrns"
+   ]
+  },
+  "^ts3fixes: settings on: (.*, )?kCloudedMapTags(, |$)": {
+   "match": [
+    "ts3fixes: settings on: kCloudedA, kCloudedMapTags, kCloudedZ",
+    "ts3fixes: settings on: kCloudedMapTags"
+   ],
+   "noMatch": [
+    "ts3fixes: settings on: kCloudedMapTagsX, kCloudedZ"
+   ]
+  },
+  "^ts3fixes: settings on: (.*, )?kCloudedArrivalDefer(, |$)": {
+   "match": [
+    "ts3fixes: settings on: kCloudedArrivalDefer",
+    "ts3fixes: settings on: kCastFill, kCloudedArrivalDefer, kCloudedBorn"
+   ],
+   "noMatch": [
+    "ts3fixes: settings on: kCloudedArrivalDeferX",
+    "ts3fixes: settings on: kCloudedBorn"
+   ]
+  },
+  "^ts3fixes: settings on: (.*, )?kCloudedNativeEventDefer(, |$)": {
+   "match": [
+    "ts3fixes: settings on: kInstantiator, kCloudedArrivalDefer, kCloudedNativeEventDefer, kCloudedVenueRouteHook",
+    "ts3fixes: settings on: kCloudedNativeEventDefer"
+   ],
+   "noMatch": [
+    "ts3fixes: settings on: kCloudedArrivalDefer, kCloudedNativeEventDeferX",
+    "ts3fixes: settings off: kCloudedNativeEventDefer"
+   ]
+  },
+  "^ts3fixes: settings on: (.*, )?kCloudedRecordSkip(, |$)": {
+   "match": [
+    "ts3fixes: settings on: kCloudedBorn, kCloudedRecordSkip"
+   ],
+   "noMatch": [
+    "ts3fixes: settings on: kCloudedBorn, kCloudedRecordSkipX",
+    "ts3fixes: settings on: kCloudedBorn, kCloudedCatchUp"
+   ]
+  },
+  "^ts3fixes: settings on: (.*, )?kCloudedSaveComplete(, |$)": {
+   "match": [
+    "ts3fixes: settings on: kCloudedA, kCloudedSaveComplete, kCloudedZ",
+    "ts3fixes: settings on: kCloudedSaveComplete"
+   ],
+   "noMatch": [
+    "ts3fixes: settings on: kCloudedSaveCompleteX, kCloudedZ",
+    "ts3fixes: settings on: kCloudedBorn"
+   ]
+  },
+  "clouded: saveload keep-rows manifest=[1-9][0-9]* deferred-refused=[0-9]+ cloud=[1-9]": {
+   "match": [
+    "clouded: saveload keep-rows manifest=3 deferred-refused=2 cloud=41 (keep row + clouded rest, docs/370 §218.1)",
+    "clouded: saveload keep-rows manifest=1 deferred-refused=0 cloud=7 (keep row + clouded rest, docs/370 §218.1)"
+   ],
+   "noMatch": [
+    "clouded: saveload keep-rows manifest=0 deferred-refused=2 cloud=41 (keep row + clouded rest, docs/370 §218.1)",
+    "clouded: saveload keep-rows manifest=2 deferred-refused=1 cloud=0 (keep row + clouded rest, docs/370 §218.1)"
+   ]
+  },
+  "^OK   clouded: born keep objects \\(": {
+   "match": [
+    "OK   clouded: born keep objects (create 0x939B60 at 0xC71067 gated): 1 call sites"
+   ],
+   "noMatch": [
+    "FAIL clouded: born keep objects (create"
+   ]
+  },
+  "clouded: born pages-missing": {
+   "match": [
+    "clouded: born pages-missing: the ledger lists this game and world, its manifest folder is empty"
+   ],
+   "noMatch": [
+    "clouded: born manifest-read lots=3 of 3"
+   ]
+  }
+ },
+ "jobs": [
+  {
+   "id": "sb-manifest-save-sv",
+   "note": "Menu save + reload in manifest mode (kCloudedSaveComplete False): born lots held out + a forced page-in frozen (pageinsave), save mid-fill, main_menu, load_save, savedups twins=0, fill, roundtrip differs 0. Barrier line expected with paged=0 for out lots (manifest rows).",
+   "asi": "game-copy/ts3native.asi.clouded-save-barrier-1211-ea169",
+   "iniBase": "game-copy/ts3native.ini.clouded-save-barrier-1211-ea169",
+   "fixesPackage": "game-copy/ts3fixes.package.clouded-save-barrier-1211-ea169-manifest",
+   "releaseDefaults": true,
+   "noiseCheck": false,
+   "save": "menu",
+   "scriptErrorsMax": 0,
+   "timeoutMin": 120,
+   "ini": {
+    "Clouded.Born": 1,
+    "Clouded.Verbose": 0,
+    "Clouded.ReserveIds": 1,
+    "Clouded.KeepScriptState": 1,
+    "UserDiag.LinesPerPrefix": 8000,
+    "Clouded.SlicedPageIn": 1
+   },
+   "run": {
+    "repro": "clouded-savesafe2-s3-sv"
+   },
+   "logRequire": {
+    "^ts3native 0\\.36\\.337-cc1211sb ": 1,
+    "^ts3fixes: settings on: (.*, )?kCloudedBorn(, |$)": 1,
+    "^OK   clouded: born version 1 Born=1 ": 1,
+    "^ts3fixes: save-barrier: passes=[0-9]+ ms=[0-9.]+ paged=[0-9]+ kind=save r=0$": 1
+   },
+   "logForbid": {
+    "clouded: native fault": 0,
+    "clouded: fault in": 0,
+    "cloudedborn: .* threw": 0,
+    "clouded: born manifest-fail": 0,
+    "clouded: born mark-fail": 0,
+    "[/]Users[/][^<]": 0,
+    "cloudedborn: roundtrip .* differs [1-9]": 0,
+    "clouded: born mark-refused": 0,
+    "^ts3fixes: cloudedborn: differs lot=": 0,
+    "^ts3fixes: cloudedborn: pagein lot=0x[0-9A-F]{16} why=.* census=differs": 0,
+    "^ts3fixes: cloudedborn: foreign lot=": 0,
+    "clouded: born manifest-read .* world file changed": 0,
+    "cloudedborn: pagein lot=0x[0-9A-F]{16} why=must-load: tomb room or apartment shell": 0,
+    "^ts3fixes: cloudedborn: kept-settle lot=0x[0-9A-F]{16} .* twins=[1-9]": 0,
+    "^ts3fixes: cloudedborn: arch-twins lot=0x[0-9A-F]{16} .* busy=[1-9]": 0,
+    "^ts3fixes: cloudedborn: household-born lot=0x": 0,
+    "^ts3fixes: settings on: (.*, )?kCloudedRecordSkip(, |$)": 0,
+    "cloudedborn: roundtrip-diff lot=0x[0-9A-F]{16} objects [0-9]+/[0-9]+ native [0-9]+ sims [0-9]+ diff ": 0,
+    "sliced-pagein: fault": 0,
+    "cloudedborn: household-held-born lot=": 0,
+    "cloudedborn: household-born lot=": 0,
+    "save-barrier: native net fired": 0,
+    "save-barrier: passes=.* not-settled": 0,
+    "save-barrier: not settled": 0,
+    "save-barrier: settle threw": 0,
+    "^ts3fixes: save-barrier: passes=.* r=[1-9]": 0,
+    "^ts3fixes: settings on: (.*, )?kCloudedSaveComplete(, |$)": 0
+   },
+   "clearUserDirs": [
+    "ts3native/lw/clouded/skip"
+   ],
+   "gameArgs": [
+    "-disablestoryprogression"
+   ]
+  },
+  {
+   "id": "sb-complete-save-sv",
+   "note": "Menu save + reload in complete mode (kCloudedSaveComplete on): born lots out + one re-cloud, savecomplete-hold, save, every out lot paged in (status out=0), savecomplete-go, reload with the mod, roundtrip.",
+   "asi": "game-copy/ts3native.asi.clouded-save-barrier-1211-ea169",
+   "iniBase": "game-copy/ts3native.ini.clouded-save-barrier-1211-ea169",
+   "fixesPackage": "game-copy/ts3fixes.package.clouded-save-barrier-1211-ea169",
+   "releaseDefaults": true,
+   "noiseCheck": false,
+   "save": "menu",
+   "scriptErrorsMax": 0,
+   "timeoutMin": 120,
+   "ini": {
+    "Clouded.Born": 1,
+    "Clouded.Verbose": 0,
+    "Clouded.ReserveIds": 1,
+    "Clouded.KeepScriptState": 1,
+    "UserDiag.LinesPerPrefix": 8000,
+    "Clouded.SlicedPageIn": 1
+   },
+   "run": {
+    "repro": "clouded-savecomplete-sv"
+   },
+   "logRequire": {
+    "^ts3native 0\\.36\\.337-cc1211sb ": 1,
+    "^ts3fixes: settings on: (.*, )?kCloudedBorn(, |$)": 1,
+    "^OK   clouded: born version 1 Born=1 ": 1,
+    "^ts3fixes: save-barrier: passes=[0-9]+ ms=[0-9.]+ paged=[0-9]+ kind=save r=0$": 1,
+    "^ts3fixes: settings on: (.*, )?kCloudedRecloud(, |$)": 1,
+    "^ts3fixes: settings on: (.*, )?kCloudedSaveComplete(, |$)": 1
+   },
+   "logForbid": {
+    "clouded: native fault": 0,
+    "clouded: fault in": 0,
+    "cloudedborn: .* threw": 0,
+    "clouded: born manifest-fail": 0,
+    "clouded: born mark-fail": 0,
+    "[/]Users[/][^<]": 0,
+    "cloudedborn: roundtrip .* differs [1-9]": 0,
+    "clouded: born mark-refused": 0,
+    "^ts3fixes: cloudedborn: differs lot=": 0,
+    "^ts3fixes: cloudedborn: pagein lot=0x[0-9A-F]{16} why=.* census=differs": 0,
+    "^ts3fixes: cloudedborn: foreign lot=": 0,
+    "clouded: born manifest-read .* world file changed": 0,
+    "cloudedborn: pagein lot=0x[0-9A-F]{16} why=must-load: tomb room or apartment shell": 0,
+    "^ts3fixes: cloudedborn: kept-settle lot=0x[0-9A-F]{16} .* twins=[1-9]": 0,
+    "^ts3fixes: cloudedborn: arch-twins lot=0x[0-9A-F]{16} .* busy=[1-9]": 0,
+    "^ts3fixes: cloudedborn: household-born lot=0x": 0,
+    "^ts3fixes: settings on: (.*, )?kCloudedRecordSkip(, |$)": 0,
+    "cloudedborn: roundtrip-diff lot=0x[0-9A-F]{16} objects [0-9]+/[0-9]+ native [0-9]+ sims [0-9]+ diff ": 0,
+    "sliced-pagein: fault": 0,
+    "cloudedborn: household-held-born lot=": 0,
+    "cloudedborn: household-born lot=": 0,
+    "save-barrier: native net fired": 0,
+    "save-barrier: passes=.* not-settled": 0,
+    "save-barrier: not settled": 0,
+    "save-barrier: settle threw": 0,
+    "^ts3fixes: save-barrier: passes=.* r=[1-9]": 0
+   },
+   "clearUserDirs": [
+    "ts3native/lw/clouded/skip"
+   ],
+   "gameArgs": [
+    "-disablestoryprogression"
+   ]
+  },
+  {
+   "id": "sb-saveas-sv",
+   "note": "Save-as chain: CloudedSL-sv, -sv2, -sv3 under new names with reloads between (deferred lots page in first), household untouched (saveload-hh), roundtrip against the vanilla census. Complete mode.",
+   "asi": "game-copy/ts3native.asi.clouded-save-barrier-1211-ea169",
+   "iniBase": "game-copy/ts3native.ini.clouded-save-barrier-1211-ea169",
+   "fixesPackage": "game-copy/ts3fixes.package.clouded-save-barrier-1211-ea169",
+   "releaseDefaults": true,
+   "noiseCheck": false,
+   "save": "menu",
+   "scriptErrorsMax": 0,
+   "timeoutMin": 120,
+   "ini": {
+    "Clouded.Born": 1,
+    "Clouded.Verbose": 0,
+    "Clouded.ReserveIds": 1,
+    "Clouded.KeepScriptState": 1,
+    "UserDiag.LinesPerPrefix": 8000,
+    "Clouded.SlicedPageIn": 1,
+    "Clouded.SaveLoad": 1
+   },
+   "run": {
+    "repro": "clouded-saveload-sv"
+   },
+   "logRequire": {
+    "^ts3native 0\\.36\\.337-cc1211sb ": 1,
+    "^ts3fixes: settings on: (.*, )?kCloudedBorn(, |$)": 1,
+    "^OK   clouded: born version 1 Born=1 ": 1,
+    "^ts3fixes: save-barrier: passes=[0-9]+ ms=[0-9.]+ paged=[0-9]+ kind=save r=0$": 1,
+    "^OK   clouded: born version 1 Born=1 SaveLoad=1 ": 1,
+    "cloudedsaveload: household deferred 0 of [1-9][0-9]* ": 1,
+    "^ts3fixes: settings on: (.*, )?kCloudedSaveComplete(, |$)": 1
+   },
+   "logForbid": {
+    "clouded: native fault": 0,
+    "clouded: fault in": 0,
+    "cloudedborn: .* threw": 0,
+    "clouded: born manifest-fail": 0,
+    "clouded: born mark-fail": 0,
+    "[/]Users[/][^<]": 0,
+    "cloudedborn: roundtrip .* differs [1-9]": 0,
+    "clouded: born mark-refused": 0,
+    "^ts3fixes: cloudedborn: differs lot=": 0,
+    "^ts3fixes: cloudedborn: pagein lot=0x[0-9A-F]{16} why=.* census=differs": 0,
+    "^ts3fixes: cloudedborn: foreign lot=": 0,
+    "clouded: born manifest-read .* world file changed": 0,
+    "cloudedborn: pagein lot=0x[0-9A-F]{16} why=must-load: tomb room or apartment shell": 0,
+    "^ts3fixes: cloudedborn: kept-settle lot=0x[0-9A-F]{16} .* twins=[1-9]": 0,
+    "^ts3fixes: cloudedborn: arch-twins lot=0x[0-9A-F]{16} .* busy=[1-9]": 0,
+    "^ts3fixes: cloudedborn: household-born lot=0x": 0,
+    "^ts3fixes: settings on: (.*, )?kCloudedRecordSkip(, |$)": 0,
+    "cloudedborn: roundtrip-diff lot=0x[0-9A-F]{16} objects [0-9]+/[0-9]+ native [0-9]+ sims [0-9]+ diff ": 0,
+    "sliced-pagein: fault": 0,
+    "cloudedborn: household-held-born lot=": 0,
+    "cloudedborn: household-born lot=": 0,
+    "save-barrier: native net fired": 0,
+    "save-barrier: passes=.* not-settled": 0,
+    "save-barrier: not settled": 0,
+    "save-barrier: settle threw": 0,
+    "^ts3fixes: save-barrier: passes=.* r=[1-9]": 0
+   },
+   "clearUserDirs": [
+    "ts3native/lw/clouded/skip"
+   ],
+   "gameArgs": [
+    "-disablestoryprogression"
+   ]
+  },
+  {
+   "id": "sb-travel-save-china",
+   "note": "Travel save: vacation out to China (travel save at departure, kind=travel save) and mid-fill menu save on the born game, reload, fill, roundtrip. Complete mode. Requires both a 'kind=save' and a 'kind=travel save' line (second require below).",
+   "asi": "game-copy/ts3native.asi.clouded-save-barrier-1211-ea169",
+   "iniBase": "game-copy/ts3native.ini.clouded-save-barrier-1211-ea169",
+   "fixesPackage": "game-copy/ts3fixes.package.clouded-save-barrier-1211-ea169",
+   "releaseDefaults": true,
+   "noiseCheck": false,
+   "save": "menu",
+   "scriptErrorsMax": 0,
+   "timeoutMin": 120,
+   "ini": {
+    "Clouded.Born": 1,
+    "Clouded.Verbose": 0,
+    "Clouded.ReserveIds": 1,
+    "Clouded.KeepScriptState": 1,
+    "UserDiag.LinesPerPrefix": 8000,
+    "Clouded.SlicedPageIn": 1
+   },
+   "run": {
+    "repro": "clouded-integ-china"
+   },
+   "logRequire": {
+    "^ts3native 0\\.36\\.337-cc1211sb ": 1,
+    "^ts3fixes: settings on: (.*, )?kCloudedBorn(, |$)": 1,
+    "^OK   clouded: born version 1 Born=1 ": 1,
+    "^ts3fixes: save-barrier: passes=[0-9]+ ms=[0-9.]+ paged=[0-9]+ kind=travel save r=0$": 1,
+    "^ts3fixes: save-barrier: passes=[0-9]+ ms=[0-9.]+ paged=[0-9]+ kind=save r=0$": 1,
+    "^ts3fixes: settings on: (.*, )?kCloudedSaveComplete(, |$)": 1
+   },
+   "logForbid": {
+    "clouded: native fault": 0,
+    "clouded: fault in": 0,
+    "cloudedborn: .* threw": 0,
+    "clouded: born manifest-fail": 0,
+    "clouded: born mark-fail": 0,
+    "[/]Users[/][^<]": 0,
+    "cloudedborn: roundtrip .* differs [1-9]": 0,
+    "clouded: born mark-refused": 0,
+    "^ts3fixes: cloudedborn: differs lot=": 0,
+    "^ts3fixes: cloudedborn: pagein lot=0x[0-9A-F]{16} why=.* census=differs": 0,
+    "^ts3fixes: cloudedborn: foreign lot=": 0,
+    "clouded: born manifest-read .* world file changed": 0,
+    "cloudedborn: pagein lot=0x[0-9A-F]{16} why=must-load: tomb room or apartment shell": 0,
+    "^ts3fixes: cloudedborn: kept-settle lot=0x[0-9A-F]{16} .* twins=[1-9]": 0,
+    "^ts3fixes: cloudedborn: arch-twins lot=0x[0-9A-F]{16} .* busy=[1-9]": 0,
+    "^ts3fixes: cloudedborn: household-born lot=0x": 0,
+    "^ts3fixes: settings on: (.*, )?kCloudedRecordSkip(, |$)": 0,
+    "cloudedborn: roundtrip-diff lot=0x[0-9A-F]{16} objects [0-9]+/[0-9]+ native [0-9]+ sims [0-9]+ diff ": 0,
+    "sliced-pagein: fault": 0,
+    "cloudedborn: household-held-born lot=": 0,
+    "cloudedborn: household-born lot=": 0,
+    "save-barrier: native net fired": 0,
+    "save-barrier: passes=.* not-settled": 0,
+    "save-barrier: not settled": 0,
+    "save-barrier: settle threw": 0,
+    "^ts3fixes: save-barrier: passes=.* r=[1-9]": 0
+   },
+   "clearUserDirs": [
+    "ts3native/lw/clouded/skip"
+   ],
+   "gameArgs": [
+    "-disablestoryprogression"
+   ]
+  },
+  {
+   "id": "sb-travel-recloud-sv",
+   "note": "Travel save while a re-cloud drop is half done (recloud-quithold, recloud:<biggest SV venue>, travel_vacation egypt): the barrier must settle the drop, no crash. Complete mode.",
+   "asi": "game-copy/ts3native.asi.clouded-save-barrier-1211-ea169",
+   "iniBase": "game-copy/ts3native.ini.clouded-save-barrier-1211-ea169",
+   "fixesPackage": "game-copy/ts3fixes.package.clouded-save-barrier-1211-ea169",
+   "releaseDefaults": true,
+   "noiseCheck": false,
+   "save": "menu",
+   "scriptErrorsMax": 0,
+   "timeoutMin": 120,
+   "ini": {
+    "Clouded.Born": 1,
+    "Clouded.Verbose": 0,
+    "Clouded.ReserveIds": 1,
+    "Clouded.KeepScriptState": 1,
+    "UserDiag.LinesPerPrefix": 8000,
+    "Clouded.SlicedPageIn": 1
+   },
+   "run": {
+    "repro": "quit-travel-recloud-sv"
+   },
+   "logRequire": {
+    "^ts3native 0\\.36\\.337-cc1211sb ": 1,
+    "^ts3fixes: settings on: (.*, )?kCloudedBorn(, |$)": 1,
+    "^OK   clouded: born version 1 Born=1 ": 1,
+    "^ts3fixes: save-barrier: passes=[0-9]+ ms=[0-9.]+ paged=[0-9]+ kind=travel save r=0$": 1,
+    "^ts3fixes: settings on: (.*, )?kCloudedSaveComplete(, |$)": 1
+   },
+   "logForbid": {
+    "clouded: native fault": 0,
+    "clouded: fault in": 0,
+    "cloudedborn: .* threw": 0,
+    "clouded: born manifest-fail": 0,
+    "clouded: born mark-fail": 0,
+    "[/]Users[/][^<]": 0,
+    "cloudedborn: roundtrip .* differs [1-9]": 0,
+    "clouded: born mark-refused": 0,
+    "^ts3fixes: cloudedborn: differs lot=": 0,
+    "^ts3fixes: cloudedborn: pagein lot=0x[0-9A-F]{16} why=.* census=differs": 0,
+    "^ts3fixes: cloudedborn: foreign lot=": 0,
+    "clouded: born manifest-read .* world file changed": 0,
+    "cloudedborn: pagein lot=0x[0-9A-F]{16} why=must-load: tomb room or apartment shell": 0,
+    "^ts3fixes: cloudedborn: kept-settle lot=0x[0-9A-F]{16} .* twins=[1-9]": 0,
+    "^ts3fixes: cloudedborn: arch-twins lot=0x[0-9A-F]{16} .* busy=[1-9]": 0,
+    "^ts3fixes: cloudedborn: household-born lot=0x": 0,
+    "^ts3fixes: settings on: (.*, )?kCloudedRecordSkip(, |$)": 0,
+    "cloudedborn: roundtrip-diff lot=0x[0-9A-F]{16} objects [0-9]+/[0-9]+ native [0-9]+ sims [0-9]+ diff ": 0,
+    "sliced-pagein: fault": 0,
+    "cloudedborn: household-held-born lot=": 0,
+    "cloudedborn: household-born lot=": 0,
+    "save-barrier: native net fired": 0,
+    "save-barrier: passes=.* not-settled": 0,
+    "save-barrier: not settled": 0,
+    "save-barrier: settle threw": 0,
+    "^ts3fixes: save-barrier: passes=.* r=[1-9]": 0
+   },
+   "clearUserDirs": [
+    "ts3native/lw/clouded/skip"
+   ],
+   "gameArgs": [
+    "-disablestoryprogression"
+   ]
+  },
+  {
+   "id": "sb-keeprow-defer-sv",
+   "note": "docs/370 §218.1: a born keep lot (KeepObjects=1: rabbit holes / role givers live, the rest out) listed on the defer list at a save, then reloaded. Before the fix the defer row dropped CL_KEEPS: the reload skipped the lot whole and paged it in whole from the save (kept objects only). Now the keep row refuses the defer (why 14), loads its kept objects from the save, and its manifest row clouds the rest. Requires the keep-rows line with a manifest keep row after the reload. Complete mode.",
+   "asi": "game-copy/ts3native.asi.clouded-save-barrier-1211-ea169",
+   "iniBase": "game-copy/ts3native.ini.clouded-save-barrier-1211-ea169",
+   "fixesPackage": "game-copy/ts3fixes.package.clouded-save-barrier-1211-ea169",
+   "releaseDefaults": true,
+   "noiseCheck": false,
+   "save": "menu",
+   "scriptErrorsMax": 0,
+   "timeoutMin": 120,
+   "ini": {
+    "Clouded.Born": 1,
+    "Clouded.Verbose": 0,
+    "Clouded.ReserveIds": 1,
+    "Clouded.KeepScriptState": 1,
+    "UserDiag.LinesPerPrefix": 8000,
+    "Clouded.SlicedPageIn": 1,
+    "Clouded.SaveLoad": 1,
+    "Clouded.KeepObjects": 1
+   },
+   "run": {
+    "repro": "clouded-saveload-sv"
+   },
+   "logRequire": {
+    "^ts3native 0\\.36\\.337-cc1211sb ": 1,
+    "^ts3fixes: settings on: (.*, )?kCloudedBorn(, |$)": 1,
+    "^OK   clouded: born version 1 Born=1 ": 1,
+    "^ts3fixes: save-barrier: passes=[0-9]+ ms=[0-9.]+ paged=[0-9]+ kind=save r=0$": 1,
+    "^OK   clouded: born version 1 Born=1 SaveLoad=1 ": 1,
+    "cloudedsaveload: household deferred 0 of [1-9][0-9]* ": 1,
+    "^ts3fixes: settings on: (.*, )?kCloudedSaveComplete(, |$)": 1,
+    "^OK   clouded: born keep objects \\(": 1,
+    "clouded: saveload keep-rows manifest=[1-9][0-9]* deferred-refused=[0-9]+ cloud=[1-9]": 1
+   },
+   "logForbid": {
+    "clouded: native fault": 0,
+    "clouded: fault in": 0,
+    "cloudedborn: .* threw": 0,
+    "clouded: born manifest-fail": 0,
+    "clouded: born mark-fail": 0,
+    "[/]Users[/][^<]": 0,
+    "cloudedborn: roundtrip .* differs [1-9]": 0,
+    "clouded: born mark-refused": 0,
+    "^ts3fixes: cloudedborn: differs lot=": 0,
+    "^ts3fixes: cloudedborn: pagein lot=0x[0-9A-F]{16} why=.* census=differs": 0,
+    "^ts3fixes: cloudedborn: foreign lot=": 0,
+    "clouded: born manifest-read .* world file changed": 0,
+    "cloudedborn: pagein lot=0x[0-9A-F]{16} why=must-load: tomb room or apartment shell": 0,
+    "^ts3fixes: cloudedborn: kept-settle lot=0x[0-9A-F]{16} .* twins=[1-9]": 0,
+    "^ts3fixes: cloudedborn: arch-twins lot=0x[0-9A-F]{16} .* busy=[1-9]": 0,
+    "^ts3fixes: cloudedborn: household-born lot=0x": 0,
+    "^ts3fixes: settings on: (.*, )?kCloudedRecordSkip(, |$)": 0,
+    "cloudedborn: roundtrip-diff lot=0x[0-9A-F]{16} objects [0-9]+/[0-9]+ native [0-9]+ sims [0-9]+ diff ": 0,
+    "sliced-pagein: fault": 0,
+    "cloudedborn: household-held-born lot=": 0,
+    "cloudedborn: household-born lot=": 0,
+    "save-barrier: native net fired": 0,
+    "save-barrier: passes=.* not-settled": 0,
+    "save-barrier: not settled": 0,
+    "save-barrier: settle threw": 0,
+    "^ts3fixes: save-barrier: passes=.* r=[1-9]": 0,
+    "clouded: born pages-missing": 0
+   },
+   "clearUserDirs": [
+    "ts3native/lw/clouded/skip"
+   ],
+   "gameArgs": [
+    "-disablestoryprogression"
+   ]
+  }
+ ]
+}

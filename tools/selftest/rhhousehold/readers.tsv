@@ -63,11 +63,12 @@ Criminal.RunEvent (Criminal.cs:182)	career event at work	no	W	[I]	-
 LawEnforcement.AddCoworker / HasValidPartner (LawEnforcement.cs:620,695)	at work	no	W	[I]	-
 LawEnforcement.BeeperEventHandler (LawEnforcement.cs:960)	beeper alarm off-shift, Sim at home	no (NRE)	P	[V] pushes WorkInRabbitHole on CareerLoc.Owner directly (bypasses choke) [built 12-05b: EA's handler runs (alarms, TNS); its last step, the CareerLoc.Owner push, is replaced by the stand-in]	lotId
 Medical.BeeperEventHandler (Medical.cs:1071)	emergency beeper off-shift	no (NRE)	P	[V] same, bypasses choke [built 12-05b: as the LawEnforcement beeper]	lotId
-ProSports PlayGame push (ProSports.cs:650)	game-day alarm	via Sim.CareerLocation (null)	G	[V] CreateInstance on createdSim.CareerLocation, bypasses choke [built 12-05b: ProSports never parks (RhHhNoPark, old hold)]	lotId
-ProSports.ScheduleGameDayCarpool (ProSports.cs:746,750)	OnStartup/reschedule	no	G	[I] needs end Lot [built 12-05b: ProSports never parks]	lotId
-ProSports.GamesTillSeasonEnds (ProSports.cs:483)	career panel/tooltips [I]	no (NRE)	G	[V] reads IStadium state from the live RH [built 12-05b: ProSports never parks (live stadium state has no record stand-in)]	-
-ProSports.GameDayEndAlarmHandler / StartGame (ProSports.cs:678,850)	game day at stadium	no	W	[I]	-
-Stadium.PlayerWinPercentage (Stadium.cs:1267)	game in stadium	no	W	[V] this==stadium present	-
+ProSports PlayGame push (ProSports.cs:650)	game-day alarm	via Sim.CareerLocation (null)	G	[V] CreateInstance on createdSim.CareerLocation, bypasses choke [built 12-05b: ProSports never parks (RhHhNoPark, old hold)] [built 12-07 L1 §130: kCloudedRhHhProSports lends / serves / game-day window]	lotId
+ProSports.ScheduleGameDayCarpool (ProSports.cs:746,750)	OnStartup/reschedule	no	G	[I] needs end Lot [built 12-05b: ProSports never parks] [built 12-07 L1 §130: kCloudedRhHhProSports lends / serves / game-day window]	lotId
+ProSports.GamesTillSeasonEnds (ProSports.cs:483)	career panel/tooltips [I]	no (NRE)	G	[V] reads IStadium state from the live RH [built 12-05b: ProSports never parks (live stadium state has no record stand-in)] [built 12-07 L1 §130: kCloudedRhHhProSports lends / serves / game-day window]	-
+ProSports.GameDayEndAlarmHandler / StartGame (ProSports.cs:678,850)	game day at stadium	no	G	[I] [built 12-07 L1 §130: kCloudedRhHhProSports lends / serves / game-day window]	-
+Stadium.PlayerWinPercentage (Stadium.cs:1267)	game in stadium	no	G	[V] this==stadium present [built 12-07 L1 §130: kCloudedRhHhProSports lends / serves / game-day window]	-
+ProSports PlayGame.Definition.Test (ProSports.cs:90)	pie menu at the stadium	no	G	[V] proSports.CareerLoc != the target's location [built 12-07 L1 §130: getter stand-in, frame match]	-
 Restaurant.GetCostForSim (Restaurant.cs:391)	ordering at any restaurant	no (NRE when Culinary level >= discount level)	P	[V] answer = (this is the clouded RH) = false; needs NRE guard [built 12-05 pass 5: lend, sec. 56.9]	ownerGuid
 Tablet.ShowShoppingDialog (Tablet.cs:2210)	bookstore shopping	yes	G	[V] null -> false = vanilla (Sim is at another bookstore)	-
 RabbitHole.BeforeExitRabbitHoleAndRouteAway (RabbitHole.cs:548)	exiting any RH on a fake sick day	no (NRE)	G	[V] answer false (Target is present, clouded RH is not) [built 12-05c: getter hook on Career.get_CareerLoc, caller frame = this generic method, read-only stand-in Owner = object with the parked id]	-

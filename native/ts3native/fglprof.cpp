@@ -550,9 +550,6 @@ static void InstallFglProf(const wchar_t* ini) {
     const bool memo = GetPrivateProfileIntW(L"FglMemo", L"Enabled", 0, ini) != 0;
     const bool inside = GetPrivateProfileIntW(L"FglInside", L"Enabled", 0, ini) != 0;
     if (!prof && !facing && !memo && !inside) { Log("fgl prof off, fgl facing off, fgl memo off, fgl inside off (Enabled=0)"); return; }
-#ifdef TS3A_TABLE
-    if (ts3a_noaddr) { Log("SKIP fgl prof: no EA 1.69 address, docs/671"); return; }
-#endif
     g_fglk.sites = (LONG)(GetPrivateProfileIntW(L"FglProf", L"Sites", (1 << FGL_SITES) - 1, ini) & ((1 << FGL_SITES) - 1));
     const LONG kNeed = (1 << FGL_SITES) - 1 - (1 << FGL_S_TILE_A) - (1 << FGL_S_TILE_B) - (1 << FGL_S_OWN);  // what the proof reads
     if (!prof) g_fglk.sites = kNeed;

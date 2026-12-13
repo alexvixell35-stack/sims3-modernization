@@ -511,9 +511,12 @@ namespace Ts3Agent
         {
             RequireLive();
             int want = (int)a.Long("hour", 12), n = 0;
-            while (SimClock.Hours24 != want && n++ < 24) SimClock.AddOneHour();
+            string day = a.Str("day", "");   // optional weekday name, e.g. "Monday": at most one week forward
+            while ((SimClock.Hours24 != want || (day.Length > 0 && SimClock.CurrentDayOfWeek.ToString() != day)) && n < 168) { n++; SimClock.AddOneHour(); }
+            if (SimClock.Hours24 != want || (day.Length > 0 && SimClock.CurrentDayOfWeek.ToString() != day)) throw new Exception("clock_hour: " + day + " " + want + " not reached");
             Dictionary<string, object> r = Util.Obj();
             r["hour"] = SimClock.Hours24;
+            r["day"] = SimClock.CurrentDayOfWeek.ToString();
             r["steps"] = n;
             return r;
         }

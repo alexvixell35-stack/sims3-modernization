@@ -8,12 +8,14 @@
 //     Else it must be in EXEMPT below with a reason. A switch only ever set off (a precondition) does not count.
 // (2) no repro referenced by a queue (tools/harness/queues/*.json "repro" / "repros") still holds a `<...>` placeholder.
 // (3) EXEMPT names exist (no stale entries) and are not also covered (drop the exemption once a repro lands).
+// (4) repros.json regexes compile and every regexCases regex is one a step checks (fixes-require.ts reproRegexErrors).
 //   node tools/harness/fix-repro-check.ts               check the repo; exit 1 on a gap
 //   node tools/harness/fix-repro-check.ts --self-check  fixtures, then the repo check
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { counterSwitches, nativeNames } from './native-switches.ts';
+import { reproRegexErrors } from './fixes-require.ts';
 
 const ROOT = resolve(import.meta.dirname, '..', '..');
 const read = (p: string) => readFileSync(join(ROOT, p), 'utf8');
@@ -25,6 +27,7 @@ const MONO ='Mono offload, parked: no Mono game runs allowed now (memory mono-pa
 const DEADSIM = 'opt-in, Dalexlol leak stress (#40, al342-al358)';
 // Switches with no repro on purpose. Dead ends: "dead end: <evidence>"; diagnostics; parked work.
 export const EXEMPT: Record<string, string> = {
+  unloaddesimfarwake: 'docs/385 §9 S3, default ON but inert until the far gate opens (farfirst, RX-9 unsigned); covered by the farfirst repros (clouded-tpgate-farfirst-bp, clouded-desimfar-save-farfirst-bp: far state wake-cld=True) and pure rule UnloadDesimCore.WakeCm in tools/selftest/unloaddesim',
   watchdogfailcap: 'PR #584: third route-failing reset refused, pure rule H4Core.WdFailCapRefuses with h4core selftest rows; no forced repro yet',
   watchdogocean: 'PR #584: idle-watchdog ocean-loop skip, judged by Isla Paradiso job counts of [46] resets (13/12/18 before, 0-2 after, local build); no forced repro yet',
   modsubclass: 'needs a third-party mod subclass (NRaas Woohooer EnterRelaxingEx, Shooless UseToiletEx) that no test set installs; offline self-check tools/selftest/modsubclass (docs/948 §2)',
@@ -104,8 +107,6 @@ export const EXEMPT: Record<string, string> = {
   linestale: 'storm proof (docs/686 §29): a stale line head needs another action to cut in front of the turn-taking one or end it without RemoveFromQueue; judged by storm replays with linestalelog, no forced repro yet',
   linestalehh: 'storm proof (docs/686 §29), as linestale: household heads of the same storms',
   linestalelog: 'log only (one linestale: line per stale head, docs/686 §29); on in the linestale storm replays',
-  watchdogfailcap: 'PR #584: third route-failing reset refused, pure rule H4Core.WdFailCapRefuses with h4core selftest rows; no forced repro yet',
-  watchdogocean: 'PR #584: idle-watchdog ocean-loop skip, judged by Isla Paradiso job counts of [46] resets (13/12/18 before, 0-2 after, local build); no forced repro yet',
   rhimportcache: 'load-time cache during the world-file character import (docs/130): measured by new-game load A/B on Sims University, not a forced live-mode repro',
   rhimportcacheverify: DIAG,
   alarmquitremove: 'contributor: default off (docs/909 §7): our global alarms removed at world quit, so a starter does not remove a handle of the manager before; checked on a model of the alarm managers (tools/selftest/alarmquit); forced repro pending (two world loads in one process with one more alarm added before the starters)',
@@ -123,15 +124,19 @@ export const EXEMPT: Record<string, string> = {
   celebimpresshh: 'household scope of celebimpress (docs/701 2.3): the same rule (CelebrityFansCore.ImpressScope, tools/selftest/celebrityfans), needs celebimpress on; repro celebrity-impress-seated covers the NPC arm',
   autographfanhh: 'household scope of autographfan (docs/701): the same rule (CelebrityFansCore.AskTest / FollowEnds, tools/selftest/celebrityfans) behind HhSharedCore.Scope; repro autograph-fan-test covers the NPC arm',
   lanewaitspothh: 'household gate of lanewaitspot (docs/686 §49), same stair_trial A/B; rule LaneWaitSpotCore.Decide in tools/selftest/lanewaitspot',
-  unloaddesim: 'docs/370 §42: judged by queue clouded-desim-gapf-1205 (repros clouded-desim-bp/ip, needs ts3native [Clouded] Born=1 + reflect_call desimhome), not armed until the §42.1 gaps close',
-  cloudedcatchup: 'docs/370 §54: judged by queue clouded-catchup-1205 (repro clouded-catchup-sv: control vs paged-in state lines, needs ts3native [Clouded] Born=1 + reflect_call catchuppick/catchuppage/catchupstate), not armed',
-  cloudedborn: 'docs/370 P2: judged by queue clouded-p2-1204 (born load, fill, save mid-fill, vacant move-in via reflect_call Ts3Fixes.Fixes.CloudedBornCheck npcpick); inert without ts3native [Clouded] Born=1',
-  cloudedrecloud: 'docs/370 §36 RC1b: judged by queue recloud-rc1-1204 (repro recloud-sv: re-cloud 2 lots, page in census=equal, save pages the changed one in, reload census equal); harness ops only, inert without the ts3native re-cloud calls; RC1c exact rule (§36.10): queue recloud-rc1c-1204, repro recloud-sv-move (moved object kept through save and reload)',
+  cloudedrecloudauto: 'docs/416 in-play re-cloud trigger: judged by queues recloud-trigger-c1/c2/c3-1211 and integration-1212d-recloud-auto; queue.ts switches it with the job flag recloudAuto, not a repro step',
+  cloudedrecloudhomes: 'docs/416 sec. 6 NPC homes in the re-cloud trigger (off; on in the -homes variant): judged by the in-play trigger queues, not a repro step',
+  farrebuildunseen: 'docs/handoff/far-rebuild-1212.md M3: default off; no forced trigger yet (clouded-desim-return-far-sv brings NPCs back but leaves this switch off); rule selftest unloaddesim; switched on by test package integration-1212d-main, which the liveness-visible-1212 jobs lvv-bp-main / lvv-sv-main run in play; not run yet',
+  clouddesimwake: 'docs/handoff/far-rebuild-1212.md M4: default off; no forced trigger yet (needs a household call to, or a due ageing of, an NPC the unload stub removed; age_up needs a live Sim); rule selftest unloaddesim; switched on by test package integration-1212d-main, which the liveness-visible-1212 jobs lvv-bp-main / lvv-sv-main run in play; not run yet',
+  clouddesimtied: 'docs/handoff/far-rebuild-1212.md M4: default off; no forced trigger yet (needs a pregnant, romantic, invited or phoned NPC on a lot that unloads); rule selftest unloaddesim; switched on by test package integration-1212d-main, which the liveness-visible-1212 jobs lvv-bp-main / lvv-sv-main run in play; not run yet',
+  farsimbuffs: 'docs/handoff/far-buff-rule-1212.md: default off; no forced trigger yet (needs an NPC with a plain timed moodlet to go far and return); rule and put-back selftest farsimbuffs; switched on by test package integration-1212d-main, which the liveness-visible-1212 jobs lvv-bp-main / lvv-sv-main run in play; not run yet',
+  farsimoccult: 'docs/handoff/far-search-1212.md M5: default off = occults refused, the safe side, and off in every test package; stays off until a round-trip repro exists; rule FarSimWhoCore in selftest farsimsearch',
   cloudedcensus: DIAG + ' (docs/370 P1: must-load census lines at world load, changes nothing; set on at startup by the census package variant, queue clouded-census-1204)',
   ladderkeep: 'docs/992: built from code + logs (37 of 147 ladder uses stopped in the approach and walked it again), not yet run in game; needs a second Sim moving at the ladder foot during the approach (spool job s2230-ladderkeep); rule LadderKeepCore in tools/selftest/ladderkeep',
   ladderkeephh: 'household gate of ladderkeep (docs/992), same rule and selftest',
   spiralkeep: 'docs/992: ladderkeep for spiral stairs, same code path; 1 of 36 spiral uses in the logs; not yet run in game; rule LadderKeepCore in tools/selftest/ladderkeep',
   spiralkeephh: 'household gate of spiralkeep (docs/992), same rule and selftest',
+  rhexitshareclear: 'world-load cleanup of rhexitshare grant times (review 2026-12-03, RhExitShare.cs RhExitShareWorldLoad); no in-game trigger short of a world switch; ON by Rodney 12-03, read back on every review-fixes-1203 job; rule in tools/selftest/rhexitshare',
   spotwaitattr: DIAG + ' (log and counters only, docs/641: slow lot-edge check waits split frame-bound / job-bound; read in natural play with ufplansplit)',
   gohomespot2: 'docs/802 (Dalexlol PR 481): second SafeSpot search for the GoHome shortcut, judged by his Sunset Valley and Bridgeport GoHome runs gm4 vs gm6; no forced repro',
   seatsnaphh: 'household snap gate of seatsnap (docs/686 §47): pure rule DoorSeatCore.HhSnapOk with the four visibility combinations in tools/selftest/doorseat; the forced seat repro doorseat-force is exempt above',
@@ -445,7 +450,8 @@ function repoCheck() {
   const fixes = fixesNames(read('mods/ts3agent/src/plugin/Handlers/PatchHandlers.cs'));
   const native = [...new Set([...nativeNames, ...Object.keys(counterSwitches)])];
   const switches = [...new Set([...fixes, ...native])];
-  const errs = check(switches, JSON.parse(read('tools/harness/repros.json')), JSON.parse(read('tools/harness/feature-repros.json')), readQueues());
+  const repros = JSON.parse(read('tools/harness/repros.json'));
+  const errs = [...check(switches, repros, JSON.parse(read('tools/harness/feature-repros.json')), readQueues()), ...reproRegexErrors(repros)];
   const srcDir = 'mods/ts3fixes/src';
   for (const n of modSwitches(readdirSync(join(ROOT, srcDir)).filter(f => f.endsWith('.cs')).map(f => read(`${srcDir}/${f}`))))
     if (!fixes.includes(n)) errs.push(`${n}: ts3fixes switch missing from the agent's names list (PatchHandlers.cs)`);
@@ -474,3 +480,9 @@ if (import.meta.filename === resolve(process.argv[1] ?? '')) {
   }
   repoCheck();
 }
+// mutant: ["uncovered switch passes","if (!cov.has(n) && !exempt[n]) errs.push","if (false) errs.push"]
+// mutant: ["covered and exempt passes","if (cov.has(n) && exempt[n]) errs.push","if (false) errs.push"]
+// mutant: ["stale exemption passes","if (!switches.includes(n)) errs.push","if (false) errs.push"]
+// mutant: ["off value covers a switch",".filter(([, v]) => onValue(v))",""]
+// mutant: ["unqueued placeholder fails","if (queued.has(r.id) && placeholders(r).length)","if (placeholders(r).length)"]
+// mutant: ["fixesOn without a repro covers","if (rs.length) for","for"]

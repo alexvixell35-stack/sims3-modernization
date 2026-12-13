@@ -594,6 +594,50 @@ Queue `tools/harness/queues/pkglock-abba-proof.json`: 3 runs per arm in ABBA ord
 
 EA's deadlock hit three harness loads on 11-18 (queue retries "EA package-lock deadlock") with the test inis at Mode=0. Rodney: turn the fix on in the test runs, so natural hits are counted and the fix is verified as it goes. `tools/harness/queue.ts` `lightIni()` now adds `PkgLock.Mode=1` + `PkgLock.Detect=1` to every job's Bin ini next to `CrashForensics.Light` / `Startup.DxDiagCache` (branch `feature/natural-hits-1118`, harness only, no build). Same in both arms of every A/B, so no comparison changes; release tests (`releaseDefaults`, `ts3native.asi.rel*`) and worldimage captures run their ini as is; a job's own `PkgLock.*` keys win (`pkglock-abba-proof.json` m0 arms keep Mode 0). PkgLock has no `Enabled` key, so `iniFeaturesOn` / the "features on" row field and every queue's `regexCases` are unchanged [verified: queue.ts `iniFeaturesOn`, grep of tools/harness/queues]. Household: none, resource system only (pkglock.cpp header; the hook sits on the package idle close vtable slot) [verified, code]. Cut-over: the overlay starts with the first queue.ts process launched after the merge, which waits until `track.ts status` shows no job (after chain-1118c / gi-rerun2, ~19:00 PHT); queues already running keep reading their old queue.ts. The counters (`pkCloseDefer` deferred closes = a reader held the database lock, `pkAbbaSeen` = an ABBA seen) feed `tools/release/natural-hits.ts` (docs/279 "Natural evidence").
 
+#### 13.9.12 EA app 1.69.47 address map and the Mode=1 safety verdict (2026-12-09; static, no game run; ledger §730)
+
+Trigger: EA job `as-clouded-store-census-readslice2-1208-ea` (12-08 16:36, `load_world` step from the main menu, `releaseDefaults` so `[PkgLock]` was off) hung. Hang capture (`chain-ea-slack-1208q.log`, `hang-163614-threadstack.json`): thread 10500 (window / main) waits CS `0x0ABA87B8` owned by 3656; 3656 waits CS `0x0ABA8830` owned by 10500 (recursion 2); the two CSs are 0x78 apart = O+0x48 (DL) and O+0xC0 (FL). Main's top game frame `0x4E18FD`, worker's `0x735415` (the capture prints the EA image as `Sims3Launcher.exe`). This is §13.8's cycle on EA [verified: capture + the map below: `0x4E18FD` = EA `Lock_Acquire` + 0x1D = Steam `0x4E170D`; `0x735415` = EA begin access + 0x15 = Steam `0x734725`, the FL `EnterCriticalSection` return].
+
+**Map** (dumpbin on `game-copy/bin/TS3W.exe` vs the EA 1.69.47 memory image `probe-out/ts3-ea169.bin`, image addresses masked, every other operand compared). All six `TS3A` literals of `pkglock.cpp` already had rows in `ts3addr-ea169.h` and the two code byte checks have `ts3bytes-ea169.h` rows; only the two slots carried a written proof (`ea169-overrides.csv`). The four function rows are now pinned there too, with the proof below.
+
+| Steam 1.67 | EA 1.69.47 | What | Proof | Status before |
+|---|---|---|---|---|
+| `0xFFE0E8` | `0x1049668` | O vtable slot 0x18 (close if idle) | slot holds `0x736240`; O vtable `0xFFE0D0` -> `0x1049650` and D vtable `0xFFE078` -> `0x10495F8` slot by slot the same functions (31 slots read) | override row (proven) |
+| `0xFFE0C8` | `0x1049648` | D vtable slot 0x50 (begin access) | slot holds `0x735400`; same vtable read | override row (proven) |
+| `0x7355A0` | `0x736240` | idle close | 55/55 instructions equal (`+0x104` / `+0xE0` prechecks, FL `+0xC0`, interval `+0xF0/F4`, `ret 4`); inner close `0x735320` -> `0x736010` 91/91 | table row, no written proof |
+| `0x734710` | `0x735400` | begin access | 59/59 equal (FL `+0xB8`, reopen under FL takes DL via `0x72C6C0` -> `0x72D480`) | table row, no written proof |
+| `0x4E16F0` | `0x4E18E0` | `Lock_Acquire` | 74/74 equal (kind byte `+0x24`, count `+0x20`, deadline -1 / try path) | table row, no written proof |
+| `0x4E17B0` | `0x4E19A0` | `Lock_Release` | 16/16 equal | table row, no written proof |
+
+Also equal [verified, same method]: DL wrapper `0x72C6C0` -> `0x72D480` 7/7, readers `0x734550` -> `0x735240` 46/46, `0x7351E0` -> `0x735ED0` 110/110, `0x7345D0` -> `0x7352C0` 70/70, end access `0x7347C0` -> `0x7354B0` 27/27, probe open `0x734420` -> `0x735110` 17/17, reopen `0x72D790` -> `0x72E5B0` 75/75, close `0x72C8F0` -> `0x72D6E0` 17/17, and the resource update `0x737560` -> `0x738210` 186/186 (its loop pushes force 0 and calls `[vt+0x18]`). So the lock order, the ABBA and option A's reasoning (§13.9.2-13.9.4) carry over to EA unchanged. No code change: the Steam asi built from the base and from this branch (portable MSVC, `/Brepro`) is byte-identical; the EA asi builds with `/DTS3A_TABLE` and the native selftest passes. Hook sites: `hook-sites.ts --check` ok; no S3SS, S3PP or Apex hook on either slot or in `0x734xxx`-`0x7356xx` (docs/68 row `[PkgLock]`).
+
+**What Mode=1 changes** [verified, `pkglock.cpp`]: one `.rdata` dword (O slot 0x18) points to `PkCloseHook`; no code bytes. When EA's unlocked prechecks say a close may run, the hook tries DL once through EA's own `Lock_Acquire` with deadline 0; busy -> returns 0 (EA's "not idle long enough") and the package closes on a later update; free -> EA's close runs with DL held (DL -> FL -> DL, recursive), then `Lock_Release`. Detect=0 leaves D slot 0x50 untouched. Household rule: not applicable (resource system).
+
+**Proven so far**
+
+| Claim | Build | Kind | Status |
+|---|---|---|---|
+| The ABBA exists in EA's code (FL -> DL in the idle close, DL -> FL in every reader) | Steam 1.67, EA 1.69.47 | static (§13.9.1-2, map above) | verified |
+| It hangs real runs | Steam (4 dumps §13.8, 3 loads 11-18 §13.9.11), EA (1 capture 12-08) | live, Mode 0 | verified |
+| Mode 1 cannot deadlock on this pair and a defer returns EA's own "not yet" value | both (same code) | selftest (a)-(g), 10k-round two-thread test | verified (selftest) |
+| Forced collision: Mode 0 hangs with the ABBA line, Mode 1 defers and loads and saves | Steam 1.67 | live, `pkglock-abba-proof` 3/3 per arm (fixes-1109) | verified |
+| Mode 1 + Detect=1 runs clean in normal play | EA 1.69.47 | live, 6 jobs 12-03 (`ea-smoke-v033-m1203` x2, `release-verify-v033-m1203-ea` x4, harness overlay): deferred 4-32 per job, longest defer run 1, forced 0, ABBA 0; job FAILs there are unrelated (events not fired, DoorFast Mode=2) | verified (log) |
+| Mode 1 + Detect=1 in every Steam harness job since 11-18 | Steam 1.67 | live (§13.9.11) | verified per §13.9.11; counts not read on this machine |
+| Mode 1 prevents a natural hang | either | needs a natural ABBA under Mode 1; rate ~0.2% of menu loads, none counted yet | inferred |
+| The forced repro behaves the same on EA | EA 1.69.47 | `pkglock-abba-proof` never run on EA | inferred (static equality) |
+
+**Known risks**
+- The probe-open variant (§13.9.2: `0x734420` enters FL without DL and takes DL when it reopens) is not covered by Mode 1. `begin unowned` is 1-10 x 10^7 per EA job [verified, log]: slot 0x50 runs without DL far more often than §13.9.4 assumed (I-465-4 is weakened); how many of those reopen a closed file is not counted. Mode 1 does not make it worse: it only removes or delays closes, so reopens can only drop [inferred]. Mode 2 covers it but blocks on DL for every unowned begin; not a candidate without a cost measurement.
+- A deferred package stays open longer: longest run 1 in every EA log (closed on the next update) [verified, log].
+- `force != 0` callers: none in either build (one vtable reference, the update loop pushes 0) and `forced 0` in every log [verified static + log]; others via the vtable not ruled out [inferred].
+- The try goes through our route-gate `LockAcquireHook` on `Lock_Acquire`; it passes locks other than `+0x918` straight through (§13.8) [verified, Steam source]; same code on EA.
+
+**Is Detect=1 alone a safe first step?** It is safe but not the smaller step. Detect=1 with Mode=0 swaps both slots (close and begin), runs a watcher thread and adds an owner read plus, for each unowned begin (10^7-10^8 per job), interlocked tracking-table work [verified, code]; its cost is unmeasured [inferred: small]. It never breaks the cycle, so a player still hangs; it only names the hang in the log. Mode=1 Detect=0 touches one slot and no per-access path, and both slot swaps have already run live on EA (above). Detect=1 alone adds no proof that is still missing.
+
+**EA forced repro queued (2026-12-09, not run):** `tools/harness/queues/pkglock-abba-proof-ea-1209.json` (6 jobs, ABBA m0 m1 m1 m0 m0 m1, Baseline-BP, EA laptop, about 80 min), build set `pkglock-ea169-1209` (EA asi `0.36.319-pkglock1209ea` 1feb3709, version line only vs `b3r1f1208sl`; ts3fixes 70bdabe0, ini 57c0e638, agent b431ab56 = the clouded-b3r1f1208-ea169-fx-nomt bytes). The ReproWiden source (ts3native 0.36.219) is in the branch. Run: `TS3_MACHINE=ea-laptop TS3_LAUNCH=ea node tools/harness/queue.ts tools/harness/queues/pkglock-abba-proof-ea-1209.json --no-smoke`.
+
+**Verdict:** Mode=1 (Detect=0) is safe to turn on for both builds [verified static and Steam forced repro, EA normal play; natural prevention inferred]. Before an EA default flip: one `pkglock-abba-proof` m0 + m1 pair on EA 1.69.47 (deterministic repro, one clean run per arm), then Rodney's call under the rare-crash rule. Shipped defaults unchanged here (Mode=0 Detect=0). Open: count reopens on the unowned begin path before deciding on Mode 2.
+
 ## 14. `bp-leak40-memtravel-x3` 20:15 UTC: AV at `0xD4B154` in a ModelBuilder teardown on world unload, the 4th float-5 hit (2026-11-09, ledger §468; static, no game run)
 
 Job: queue `correctness-1109`, pair master1109 (ts3native 0.36.216, asi b0b0005c, ts3fixes 679b533c), repo ini = release ini (`[CasTrim] Mode=3 Detect=1 CellGuard=1`), `MemDiag` / `UserDiag` on, save-matrix `--travel --cases travel --to france --trips 3 --mem-marks`. Travel save #12 (the third trip out) passed, then on the world unload `ACCESS_VIOLATION reading 0x40a00000` (`State: MEM_RESERVE`) at `0x00D4B154`, main thread 36936. EA report `xcpt <machine> 26-11-09 04.15.11.txt`; log `probe-out/queue/correctness-1109-2026-11-08-bp-leak40-memtravel-x3-2006-ts3native.log` (fault line 3897).

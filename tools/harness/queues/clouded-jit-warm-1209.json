@@ -1,0 +1,709 @@
+{
+  "note": "docs/396 [MonoJit] CloudWarm, correctness only (no timing: Rodney 12-08, clouding judged by counts). NOT RUN, not chained. Sunset Valley sliced page-in with a household visit (repro clouded-sliced-hhvisit-sv, the p2gc-hhvisit-sv-1207 job that PASSed on 1208o 12-09) in three arms: CloudWarm=0 (the build alone, no warm line may appear), CloudWarm=1 Mode=1 (ship JIT + warm rows, Rodney 12-09 budget: CodeKB 14336, CloudWarmKB 3072, CloudWarmSlots 1352 = 1228 rows + 10%; the off arm keeps the 1208o CodeKB 12288; both read back from the docs/527 OK line: read-back line, the load-screen queue drained after the world is up, load-screen compile us 0, no general body starved, the repro's census / sliced lines unchanged), CloudWarm=1 Mode=2 VerifyEvery=4 (the warm bodies run under the verifier: no MISMATCH, no fault; general starvation allowed here, Mode=2 bodies are larger). Household untouched: the base job's forbids stay (clouded-desim household-touched etc.). scriptErrorsMax 0.",
+  "rewind": "auto",
+  "stopQueueOnFail": true,
+  "regexCases": {
+    "^ts3native 0\\.36\\.325-cwarm1209 ": {
+      "match": [
+        "ts3native 0.36.325-cwarm1209 2026-12-09 12:00:00"
+      ],
+      "noMatch": [
+        "ts3native 0.36.323-csl1209 2026-12-09 12:00:00"
+      ]
+    },
+    "^OK   mono jit cloud warm \\(docs/396\\): CloudWarm=1, [1-9][0-9]* rows \\([1-9][0-9]* normalized\\), CloudWarmKB=3072 of the 14336 KB region, CloudWarmSlots=1352, CloudWarmUs=500, CloudWarmDelayMs=3000; no compile on the load screen$": {
+      "match": [
+        "OK   mono jit cloud warm (docs/396): CloudWarm=1, 1228 rows (1228 normalized), CloudWarmKB=3072 of the 14336 KB region, CloudWarmSlots=1352, CloudWarmUs=500, CloudWarmDelayMs=3000; no compile on the load screen"
+      ],
+      "noMatch": [
+        "OK   mono jit cloud warm (docs/396): CloudWarm=1, 1228 rows (1228 normalized), CloudWarmKB=1024 of the 12288 KB region, CloudWarmSlots=1536, CloudWarmUs=500, CloudWarmDelayMs=3000; no compile on the load screen"
+      ]
+    },
+    "^jitwarm: first tick: compiled [0-9]+ ": {
+      "match": [
+        "jitwarm: first tick: compiled 0 (0 drained after the load screen, 0 at first call), refused 2, queued 412, pending 412, queue full 0; code 702 of 2048 KB (CloudWarmKB), 0 of 1536 slots; compile us: load screen 0, drain 61234 (max 612 a tick), first call 880"
+      ],
+      "noMatch": [
+        "jitwarm: save: compiled 0 (0 drained after the load screen, 0 at first call), refused 2, queued 412, pending 412, queue full 0; code 702 of 2048 KB (CloudWarmKB), 0 of 1536 slots; compile us: load screen 0, drain 61234 (max 612 a tick), first call 880"
+      ]
+    },
+    "^jitwarm: queue drained: compiled [1-9][0-9]* \\([1-9][0-9]* drained after the load screen, [0-9]+ at first call\\), refused [0-9]+, queued [1-9][0-9]*, pending 0, ": {
+      "match": [
+        "jitwarm: queue drained: compiled 415 (412 drained after the load screen, 3 at first call), refused 2, queued 412, pending 0, queue full 0; code 702 of 2048 KB (CloudWarmKB), 415 of 1536 slots; compile us: load screen 0, drain 61234 (max 612 a tick), first call 880"
+      ],
+      "noMatch": [
+        "jitwarm: queue drained: compiled 3 (0 drained after the load screen, 3 at first call), refused 2, queued 0, pending 0, queue full 0; code 702 of 2048 KB (CloudWarmKB), 3 of 1536 slots; compile us: load screen 0, drain 61234 (max 612 a tick), first call 880",
+        "jitwarm: first tick: compiled 415 (412 drained after the load screen, 3 at first call), refused 2, queued 412, pending 0, queue full 0; code 702 of 2048 KB (CloudWarmKB), 415 of 1536 slots; compile us: load screen 0, drain 61234 (max 612 a tick), first call 880"
+      ]
+    },
+    "^jitwarm: .*compile us: load screen [1-9]": {
+      "match": [
+        "jitwarm: save: compiled 415 (412 drained after the load screen, 3 at first call), refused 2, queued 412, pending 0, queue full 0; code 702 of 2048 KB (CloudWarmKB), 415 of 1536 slots; compile us: load screen 17, drain 61234 (max 612 a tick), first call 880"
+      ],
+      "noMatch": [
+        "jitwarm: save: compiled 415 (412 drained after the load screen, 3 at first call), refused 2, queued 412, pending 0, queue full 0; code 702 of 2048 KB (CloudWarmKB), 415 of 1536 slots; compile us: load screen 0, drain 61234 (max 612 a tick), first call 880"
+      ]
+    },
+    "^jit: .* refused: CloudWarm queue full": {
+      "match": [
+        "jit: Ts3Fixes.Fixes.CloudedFoo refused: CloudWarm queue full (#1 of this reason)"
+      ],
+      "noMatch": [
+        "jit: Ts3Fixes.Fixes.CloudedFoo refused: CloudWarm KB used up (#1 of this reason)"
+      ]
+    },
+    "^jit: .* refused: (code region|method table) full \\(CloudWarm\\)": {
+      "match": [
+        "jit: Sims3.Gameplay.Core.Lot.Foo refused: code region full (CloudWarm) (#1 of this reason)",
+        "jit: A.B refused: method table full (CloudWarm) (#3 of this reason)"
+      ],
+      "noMatch": [
+        "jit: A.B refused: code region full (#1 of this reason)",
+        "jit: A.B refused: code region full (HotReserve) (#1 of this reason)"
+      ]
+    },
+    "^OK   mono jit \\(docs/527\\): Mode=[0-9]+, .* code region 12288 KB \\(CodeKB\\), 8192 methods \\(MaxMethods\\)": {
+      "match": [
+        "OK   mono jit (docs/527): Mode=1, 412 templates (Groups=511), 116 list rows, VerifyEvery=0, code region 12288 KB (CodeKB), 8192 methods (MaxMethods), Direct=1 (docs/537), Trap=0, VtOps=1"
+      ],
+      "noMatch": [
+        "OK   mono jit (docs/527): Mode=1, 412 templates (Groups=511), 116 list rows, VerifyEvery=0, code region 14336 KB (CodeKB), 8192 methods (MaxMethods), Direct=1 (docs/537), Trap=0, VtOps=1"
+      ]
+    },
+    "^OK   mono jit \\(docs/527\\): Mode=1, ": {
+      "match": [
+        "OK   mono jit (docs/527): Mode=1, 412 templates (Groups=2047), 116 list rows"
+      ],
+      "noMatch": [
+        "OK   mono jit (docs/527): Mode=2, 412 templates (Groups=2047), 116 list rows"
+      ]
+    },
+    "^OK   mono jit \\(docs/527\\): Mode=2, ": {
+      "match": [
+        "OK   mono jit (docs/527): Mode=2, 412 templates (Groups=2047), 116 list rows"
+      ],
+      "noMatch": [
+        "OK   mono jit (docs/527): Mode=1, 412 templates (Groups=2047), 116 list rows"
+      ]
+    },
+    "sliced-pagein: done lot=0x[0-9A-F]{16} rc=(0|-21) slices=([2-9]|\\d{2,}) max-slice-us=[0-9]+ total-us=[0-9]+ objects=[0-9]+ hidden=[1-9][0-9]* restored=[1-9][0-9]* gc-main=[0-9]+ gc-fiber=[0-9]+ gc-stress=[0-9]+$": {
+      "match": [
+        "sliced-pagein: done lot=0x7D6F001A00D62480 rc=0 slices=14 max-slice-us=8123 total-us=912345 objects=694 hidden=690 restored=690 gc-main=0 gc-fiber=3 gc-stress=0",
+        "sliced-pagein: done lot=0x37020057BB38CB80 rc=0 slices=2 max-slice-us=8123 total-us=912345 objects=694 hidden=690 restored=690 gc-main=2 gc-fiber=9 gc-stress=0",
+        "sliced-pagein: done lot=0x6C1100229223EE60 rc=-21 slices=2 max-slice-us=19819 total-us=25662 objects=5 hidden=5 restored=5 gc-main=0 gc-fiber=0 gc-stress=0"
+      ],
+      "noMatch": [
+        "sliced-pagein: done lot=0x7D6F001A00D62480 rc=0 slices=1 max-slice-us=8123 total-us=912345 objects=694 hidden=690 restored=690 gc-main=0 gc-fiber=3 gc-stress=0",
+        "sliced-pagein: done lot=0x7D6F001A00D62480 rc=0 slices=14 max-slice-us=8123 total-us=912345 objects=694 hidden=0 restored=0 gc-main=0 gc-fiber=3 gc-stress=0",
+        "sliced-pagein: done lot=0x7D6F001A00D62480 rc=-99 slices=14 max-slice-us=8123 total-us=912345 objects=694 hidden=690 restored=690 gc-main=0 gc-fiber=3 gc-stress=0",
+        "sliced-pagein: done lot=0x6C1100229223EE60 rc=-99 slices=2 max-slice-us=19819 total-us=25662 objects=5 hidden=5 restored=5 gc-main=0 gc-fiber=0 gc-stress=0"
+      ]
+    },
+    "^OK   clouded: sliced page-in GC root push \\[0x011949CC\\] 0x[0-9A-F]{8} -> ClSlGcPush \\(chained": {
+      "match": [
+        "OK   clouded: sliced page-in GC root push [0x011949CC] 0x00E4EF90 -> ClSlGcPush (chained; pushes the other stack while a body is in flight)"
+      ],
+      "noMatch": [
+        "SKIP clouded: sliced page-in GC root push"
+      ]
+    },
+    "^OK   clouded: sliced page-in SlicedPageIn=1 \\(create 0xC71067, progress 0xC7112C, destroy 0xC7122A patched and read back": {
+      "match": [
+        "OK   clouded: sliced page-in SlicedPageIn=1 (create 0xC71067, progress 0xC7112C, destroy 0xC7122A patched and read back; script context +8/+0xC"
+      ],
+      "noMatch": [
+        "SKIP clouded: sliced page-in SlicedPageIn=1: call sites not patched (create)"
+      ]
+    },
+    "^ts3fixes: sliced-pagein: status p2=1 ": {
+      "match": [
+        "ts3fixes: sliced-pagein: status p2=1 queue=0 flight=0 loading=0"
+      ],
+      "noMatch": [
+        "ts3fixes: sliced-pagein: status p2=0 queue=0 flight=0 loading=0"
+      ]
+    },
+    "^ts3fixes: sliced-pagein: activated lot=0x[0-9A-F]{16} ticks=[0-9]+ max-tick-ms=[0-9.]+ hidden=[1-9][0-9]* restored=[0-9]+ total-ms=[0-9]+ path=sliced$": {
+      "match": [
+        "ts3fixes: sliced-pagein: activated lot=0x7D6F001A00D62480 ticks=40 max-tick-ms=9.4 hidden=694 restored=694 total-ms=1840 path=sliced"
+      ],
+      "noMatch": [
+        "ts3fixes: sliced-pagein: activated lot=0x7D6F001A00D62480 ticks=1 max-tick-ms=612.4 hidden=694 restored=694 total-ms=1840 path=single"
+      ]
+    },
+    "sliced-pagein: refused why=": {
+      "match": [
+        "sliced-pagein: refused why=no fiber lot=0x7D6F001A00D62480 (one-call page-in)"
+      ],
+      "noMatch": [
+        "sliced-pagein: done lot=0x7D6F001A00D62480 rc=0 slices=3 begin"
+      ]
+    },
+    "sliced-pagein: fault lot=": {
+      "match": [
+        "sliced-pagein: fault lot=0x7D6F001A00D62480: fiber dropped"
+      ],
+      "noMatch": [
+        "sliced-pagein: done lot=0x7D6F001A00D62480 rc=0 slices=3 begin"
+      ]
+    },
+    "sliced-pagein: flush refused": {
+      "match": [
+        "sliced-pagein: flush refused lot=0x7D6F001A00D62480 why=save"
+      ],
+      "noMatch": [
+        "sliced-pagein: done lot=0x7D6F001A00D62480 rc=0 slices=3 begin"
+      ]
+    },
+    "sliced-pagein: lot vtable copy not installed": {
+      "match": [
+        "sliced-pagein: lot vtable copy not installed lot=0x7D6F001A00D62480"
+      ],
+      "noMatch": [
+        "sliced-pagein: done lot=0x7D6F001A00D62480 rc=0 slices=3 begin"
+      ]
+    },
+    "^SKIP clouded: sliced page-in": {
+      "match": [
+        "SKIP clouded: sliced page-in SlicedPageIn=1: call sites not patched (create)"
+      ],
+      "noMatch": [
+        "sliced-pagein: done lot=0x7D6F001A00D62480 rc=0 slices=3 begin"
+      ]
+    },
+    "sliced-pagein: done lot=0x[0-9A-F]{16} rc=-(?!21 )": {
+      "match": [
+        "sliced-pagein: done lot=0x7D6F001A00D62480 rc=-99 slices=3 max-slice-us=1 total-us=1 objects=0 hidden=0 restored=0 gc-main=0 gc-fiber=0 gc-stress=0",
+        "sliced-pagein: done lot=0x6C1100229223EE60 rc=-20 slices=2 max-slice-us=1 total-us=1 objects=0 hidden=0 restored=0 gc-main=0 gc-fiber=0 gc-stress=0"
+      ],
+      "noMatch": [
+        "sliced-pagein: done lot=0x6C1100229223EE60 rc=-21 slices=2 max-slice-us=19819 total-us=25662 objects=5 hidden=5 restored=5 gc-main=0 gc-fiber=0 gc-stress=0",
+        "sliced-pagein: done lot=0xF57B0023FE0B9190 rc=0 slices=2 max-slice-us=3813 total-us=8400 objects=2 hidden=2 restored=2 gc-main=0 gc-fiber=0 gc-stress=0",
+        "sliced-pagein: done lot=0x7D6F001A00D62480 rc=0 slices=3 begin"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kCloudedPageInCost(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kCloudedBorn, kCloudedPageInCost, kCloudedSpawnGate"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kCloudedBorn, kCloudedPageInCostX"
+      ]
+    },
+    "^ts3fixes: sliced-pagein: hhvisit lot=0x[0-9A-F]{16} objects=[1-9][0-9]* dist=[0-9]+ queued=True ": {
+      "match": [
+        "ts3fixes: sliced-pagein: hhvisit lot=0x7D6F001A00D62480 objects=694 dist=212 queued=True state=1"
+      ],
+      "noMatch": [
+        "ts3fixes: sliced-pagein: hhvisit lot=0x7D6F001A00D62480 objects=694 dist=212 queued=False state=0"
+      ]
+    },
+    "^OK   clouded: sliced page-in with \\[MonoThread\\] Mode=[1-9][0-9]*: ": {
+      "match": [
+        "OK   clouded: sliced page-in with [MonoThread] Mode=1: a worker's collection pushes the fiber whole and the sim thread's main stack"
+      ],
+      "noMatch": [
+        "SKIP clouded: sliced page-in SlicedPageIn=1 refused why=[MonoThread] Enabled=1 Mode=1 (a worker could collect while the sim thread runs on the fiber): one-call page-ins",
+        "OK   clouded: sliced page-in with [MonoThread] Mode=0: x"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kCloudedBornIdentity(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kCloudedA, kCloudedBornIdentity, kCloudedZ",
+        "ts3fixes: settings on: kCloudedBornIdentity"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kCloudedBornIdentityX, kCloudedZ",
+        "ts3fixes: settings on: kCloudedBornUrns"
+      ]
+    },
+    "^OK   clouded: destroy record DestroyRecord=1 \\(0xD745A0 detoured": {
+      "match": [
+        "OK   clouded: destroy record DestroyRecord=1 (0xD745A0 detoured, ring 4096, ours = sim thread inside the drop window)"
+      ],
+      "noMatch": [
+        "SKIP detour host destroy enqueue 0xD745A0 (clouded destroy record) at 0x00D745A0: prologue differs",
+        "OK   detour host destroy enqueue 0xD745A0 (clouded destroy record) at 0x00D745A0"
+      ]
+    },
+    "^OK   pkglock: \\[PkgLock\\] Mode=1 Detect=0 ReproWiden=0": {
+      "match": [
+        "OK   pkglock: [PkgLock] Mode=1 Detect=0 ReproWiden=0 (docs/539 §13.9): package idle close hooked"
+      ],
+      "noMatch": [
+        "OK   pkglock: [PkgLock] Mode=0 Detect=0 ReproWiden=0 (docs/539 §13.9): package idle close hooked",
+        "OK   pkglock: [PkgLock] Mode=1 Detect=1 ReproWiden=0 (docs/539 §13.9)"
+      ]
+    },
+    "^OK   clouded: sliced page-in SlicedPageIn=1 ": {
+      "match": [
+        "OK   clouded: sliced page-in SlicedPageIn=1 (create 0xC71067, progress 0xC7112C, destroy 0xC7122A patched and read back; script context +8/+0xC and lot vtable +0x30 by copy; fiber 64 KB commit / 1 MB reserve, one per session; GC root push chained at the first sliced page-in; icalls PageInBegin/Step/Flush/Sliced, version 9)"
+      ],
+      "noMatch": [
+        "SKIP clouded: sliced page-in SlicedPageIn=1: call sites not patched (create)",
+        "OK   clouded: sliced page-in SlicedGcStress=1 (GC_gcollect 0xE4A0B0 after each served create and once per slice on the fiber)"
+      ]
+    },
+    "^OK   mono jit \\(docs/527\\): Mode=[0-9]+, .* code region 14336 KB \\(CodeKB\\), 9544 methods \\(MaxMethods\\)": {
+      "match": [
+        "OK   mono jit (docs/527): Mode=1, 412 templates (Groups=511), 116 list rows, VerifyEvery=0, code region 14336 KB (CodeKB), 9544 methods (MaxMethods), Direct=1 (docs/537), Trap=0, VtOps=1",
+        "OK   mono jit (docs/527): Mode=2, 412 templates (Groups=511), 116 list rows, VerifyEvery=0, code region 14336 KB (CodeKB), 9544 methods (MaxMethods), Direct=1 (docs/537), Trap=0, VtOps=1"
+      ],
+      "noMatch": [
+        "OK   mono jit (docs/527): Mode=1, 412 templates (Groups=511), 116 list rows, VerifyEvery=0, code region 12288 KB (CodeKB), 8192 methods (MaxMethods), Direct=1 (docs/537), Trap=0, VtOps=1",
+        "OK   mono jit (docs/527): Mode=1, 412 templates (Groups=511), 116 list rows, VerifyEvery=0, code region 14336 KB (CodeKB), 8192 methods (MaxMethods), Direct=1 (docs/537), Trap=0, VtOps=1",
+        "OK   mono jit (docs/527): Mode=2, 412 templates (Groups=511), 116 list rows, VerifyEvery=0, code region 14336 KB (CodeKB), 8192 methods (MaxMethods), Direct=1 (docs/537), Trap=0, VtOps=1"
+      ]
+    }
+  },
+  "jobs": [
+    {
+      "id": "sv-cwarm-off-1209",
+      "asi": "game-copy/ts3native.asi.clouded-jit-warm-1209",
+      "iniBase": "game-copy/ts3native.ini.clouded-cost-1208o",
+      "fixesPackage": "game-copy/ts3fixes.package.clouded-cost-1208o-sliced",
+      "releaseDefaults": true,
+      "noiseCheck": false,
+      "save": "menu",
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "timeoutMin": 45,
+      "ini": {
+        "Clouded.Born": 1,
+        "Startup.DxDiagCache": 1,
+        "Clouded.Verbose": 0,
+        "Clouded.ReserveIds": 1,
+        "Clouded.KeepScriptState": 1,
+        "UserDiag.LinesPerPrefix": 8000,
+        "Clouded.SlicedPageIn": 1,
+        "Clouded.PageInCost": 1,
+        "Clouded.DestroyRecord": 1,
+        "MonoJit.CloudWarm": 0,
+        "MonoJit.Mode": 1
+      },
+      "run": {
+        "repro": "clouded-sliced-hhvisit-sv"
+      },
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kCloudedBorn(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedDesimStub(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedCreateDetect(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedVacant(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedVenues(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedWorldTypes(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedSaveComplete(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedTimeStatue(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedOwnables(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedReaderProxy(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedRabbitHoleHold(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedFutureReplays(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedHorseJump(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedSpawners(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedWeatherStone(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedShellRecord(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedSmallReplays(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedSpawnerCatchUp(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedCatchUp(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedStableIds(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedBornScriptState(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedBornUrns(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedRecloud(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedMapTags(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedRabbitHoleDeferredQuery(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedRabbitHoleLive(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedRabbitHoleHousehold(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedTombs(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedTombKeys(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedTombTreasure(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedFestivals(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedDiveSites(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedBeaches(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedCensus(, |$)": 1,
+        "^OK   clouded: born version 1 Born=1 ": 1,
+        "^OK   clouded: id reserve .*: 3 call sites$": 1,
+        "^OK   clouded: born script state \\(KeepScriptState=1": 1,
+        "^OK   clouded: born helper creators deferred ": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedTimePortal(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedRecloudUnits(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedRhAway(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedAlarmPark(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedGenericClass(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedHouseholdPlan(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedCeCatchUp(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedMeteorSkip(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedSpawnGate(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedSlicedPageIn(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedPageInEta(, |$)": 1,
+        "^ts3fixes: sliced-pagein: hhvisit lot=0x[0-9A-F]{16} objects=[1-9][0-9]* dist=[0-9]+ queued=True ": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedPageInCost(, |$)": 1,
+        "^ts3fixes: sliced-pagein: status p2=1 ": 1,
+        "^OK   clouded: sliced page-in SlicedPageIn=1 \\(create 0xC71067, progress 0xC7112C, destroy 0xC7122A patched and read back": 1,
+        "^OK   clouded: sliced page-in GC root push \\[0x011949CC\\] 0x[0-9A-F]{8} -> ClSlGcPush \\(chained": 1,
+        "sliced-pagein: done lot=0x[0-9A-F]{16} rc=(0|-21) slices=([2-9]|\\d{2,}) max-slice-us=[0-9]+ total-us=[0-9]+ objects=[0-9]+ hidden=[1-9][0-9]* restored=[1-9][0-9]* gc-main=[0-9]+ gc-fiber=[0-9]+ gc-stress=[0-9]+$": 1,
+        "^ts3fixes: sliced-pagein: activated lot=0x[0-9A-F]{16} ticks=[0-9]+ max-tick-ms=[0-9.]+ hidden=[1-9][0-9]* restored=[0-9]+ total-ms=[0-9]+ path=sliced$": 1,
+        "^OK   clouded: sliced page-in with \\[MonoThread\\] Mode=[1-9][0-9]*: ": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedBornIdentity(, |$)": 1,
+        "^OK   clouded: destroy record DestroyRecord=1 \\(0xD745A0 detoured": 1,
+        "^OK   pkglock: \\[PkgLock\\] Mode=1 Detect=0 ReproWiden=0": 1,
+        "^OK   clouded: sliced page-in SlicedPageIn=1 ": 1,
+        "^ts3native 0\\.36\\.325-cwarm1209 ": 1,
+        "^OK   mono jit \\(docs/527\\): Mode=1, ": 1,
+        "^OK   mono jit \\(docs/527\\): Mode=[0-9]+, .* code region 12288 KB \\(CodeKB\\), 8192 methods \\(MaxMethods\\)": 1
+      },
+      "logForbid": {
+        "clouded: native fault": 0,
+        "clouded: fault in": 0,
+        "cloudedborn: .* threw": 0,
+        "clouded: born manifest-fail": 0,
+        "clouded: born mark-fail": 0,
+        "[/]Users[/][^<]": 0,
+        "cloudedborn: roundtrip .* differs [1-9]": 0,
+        "clouded: born mark-refused": 0,
+        "^ts3fixes: cloudedborn: differs lot=": 0,
+        "^ts3fixes: cloudedborn: pagein lot=0x[0-9A-F]{16} why=.* census=differs": 0,
+        "^ts3fixes: cloudedborn: foreign lot=": 0,
+        "clouded: born manifest-read .* world file changed": 0,
+        "cloudedborn: pagein lot=0x[0-9A-F]{16} why=must-load: tomb room or apartment shell": 0,
+        "^ts3fixes: cloudedborn: kept-settle lot=0x[0-9A-F]{16} .* twins=[1-9]": 0,
+        "^ts3fixes: cloudedborn: arch-twins lot=0x[0-9A-F]{16} .* busy=[1-9]": 0,
+        "^ts3fixes: cloudedborn: household-born lot=0x": 0,
+        "^ts3fixes: cloudedhooks: disagree ": 0,
+        "^ts3fixes: settings on: (.*, )?kCloudedRecordSkip(, |$)": 0,
+        "cloudedborn: roundtrip-diff lot=0x[0-9A-F]{16} objects [0-9]+/[0-9]+ native [0-9]+ sims [0-9]+ diff ": 0,
+        "cloudedborn: spawner \\S+ (threw|FAIL)": 0,
+        "cloudedborn: (ce-catchup|wildflower|meteor draw) .*threw": 0,
+        "^ts3fixes: recloud in lot=0x[0-9A-F]{16} census=differs": 0,
+        "^ts3fixes: recloud: FAIL slice": 0,
+        "^ts3fixes: recloud: drop lot=0x[0-9A-F]{16} FAIL": 0,
+        "sliced-pagein: activated .* path=hard-cap": 0,
+        "cloudedborn: step threw": 0,
+        "sliced-pagein: hh-ceiling": 0,
+        "sliced-pagein: refused why=": 0,
+        "sliced-pagein: fault lot=": 0,
+        "sliced-pagein: flush refused": 0,
+        "sliced-pagein: lot vtable copy not installed": 0,
+        "^SKIP clouded: sliced page-in": 0,
+        "sliced-pagein: done lot=0x[0-9A-F]{16} rc=-(?!21 )": 0,
+        "^ts3fixes: settings on: (.*, )?kCloudedHouseboats(, |$)": 0,
+        "jit verify MISMATCH": 0,
+        "^jit: fault": 0,
+        "jit verify: .* off for the session": 0,
+        "^FAIL mono jit": 0,
+        "^OK   mono jit cloud warm": 0,
+        "^jitwarm: ": 0
+      },
+      "clearUserDirs": [
+        "ts3native/lw/clouded/skip"
+      ],
+      "agentPackage": "game-copy/ts3agent.package.clouded-cost-1208o",
+      "note": "CloudWarm=0: same build, the warm code path idle (no OK line, no jitwarm line); must pass as p2gc-hhvisit-sv-1207 did on 1208o.",
+      "pinReason": "feature/clouded-jit-warm-1209: native.clouded-jit-warm-1209 (0.36.325-cwarm1209 = 1208o native + [MonoJit] CloudWarm, docs/396) with the 1208o ini and ts3fixes clouded-cost-1208o-sliced (the p2gc-hhvisit-sv-1207 pins, PASS 12-09)"
+    },
+    {
+      "id": "sv-cwarm-m1-1209",
+      "asi": "game-copy/ts3native.asi.clouded-jit-warm-1209",
+      "iniBase": "game-copy/ts3native.ini.clouded-cost-1208o",
+      "fixesPackage": "game-copy/ts3fixes.package.clouded-cost-1208o-sliced",
+      "releaseDefaults": true,
+      "noiseCheck": false,
+      "save": "menu",
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "timeoutMin": 45,
+      "ini": {
+        "Clouded.Born": 1,
+        "Startup.DxDiagCache": 1,
+        "Clouded.Verbose": 0,
+        "Clouded.ReserveIds": 1,
+        "Clouded.KeepScriptState": 1,
+        "UserDiag.LinesPerPrefix": 8000,
+        "Clouded.SlicedPageIn": 1,
+        "Clouded.PageInCost": 1,
+        "Clouded.DestroyRecord": 1,
+        "MonoJit.CloudWarm": 1,
+        "MonoJit.CodeKB": 14336,
+        "MonoJit.CloudWarmKB": 3072,
+        "MonoJit.CloudWarmSlots": 1352,
+        "MonoJit.Mode": 1,
+        "MonoJit.MaxMethods": 9544
+      },
+      "run": {
+        "repro": "clouded-sliced-hhvisit-sv"
+      },
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kCloudedBorn(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedDesimStub(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedCreateDetect(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedVacant(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedVenues(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedWorldTypes(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedSaveComplete(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedTimeStatue(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedOwnables(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedReaderProxy(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedRabbitHoleHold(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedFutureReplays(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedHorseJump(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedSpawners(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedWeatherStone(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedShellRecord(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedSmallReplays(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedSpawnerCatchUp(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedCatchUp(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedStableIds(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedBornScriptState(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedBornUrns(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedRecloud(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedMapTags(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedRabbitHoleDeferredQuery(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedRabbitHoleLive(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedRabbitHoleHousehold(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedTombs(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedTombKeys(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedTombTreasure(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedFestivals(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedDiveSites(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedBeaches(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedCensus(, |$)": 1,
+        "^OK   clouded: born version 1 Born=1 ": 1,
+        "^OK   clouded: id reserve .*: 3 call sites$": 1,
+        "^OK   clouded: born script state \\(KeepScriptState=1": 1,
+        "^OK   clouded: born helper creators deferred ": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedTimePortal(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedRecloudUnits(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedRhAway(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedAlarmPark(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedGenericClass(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedHouseholdPlan(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedCeCatchUp(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedMeteorSkip(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedSpawnGate(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedSlicedPageIn(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedPageInEta(, |$)": 1,
+        "^ts3fixes: sliced-pagein: hhvisit lot=0x[0-9A-F]{16} objects=[1-9][0-9]* dist=[0-9]+ queued=True ": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedPageInCost(, |$)": 1,
+        "^ts3fixes: sliced-pagein: status p2=1 ": 1,
+        "^OK   clouded: sliced page-in SlicedPageIn=1 \\(create 0xC71067, progress 0xC7112C, destroy 0xC7122A patched and read back": 1,
+        "^OK   clouded: sliced page-in GC root push \\[0x011949CC\\] 0x[0-9A-F]{8} -> ClSlGcPush \\(chained": 1,
+        "sliced-pagein: done lot=0x[0-9A-F]{16} rc=(0|-21) slices=([2-9]|\\d{2,}) max-slice-us=[0-9]+ total-us=[0-9]+ objects=[0-9]+ hidden=[1-9][0-9]* restored=[1-9][0-9]* gc-main=[0-9]+ gc-fiber=[0-9]+ gc-stress=[0-9]+$": 1,
+        "^ts3fixes: sliced-pagein: activated lot=0x[0-9A-F]{16} ticks=[0-9]+ max-tick-ms=[0-9.]+ hidden=[1-9][0-9]* restored=[0-9]+ total-ms=[0-9]+ path=sliced$": 1,
+        "^OK   clouded: sliced page-in with \\[MonoThread\\] Mode=[1-9][0-9]*: ": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedBornIdentity(, |$)": 1,
+        "^OK   clouded: destroy record DestroyRecord=1 \\(0xD745A0 detoured": 1,
+        "^OK   pkglock: \\[PkgLock\\] Mode=1 Detect=0 ReproWiden=0": 1,
+        "^OK   clouded: sliced page-in SlicedPageIn=1 ": 1,
+        "^ts3native 0\\.36\\.325-cwarm1209 ": 1,
+        "^OK   mono jit \\(docs/527\\): Mode=1, ": 1,
+        "^OK   mono jit cloud warm \\(docs/396\\): CloudWarm=1, [1-9][0-9]* rows \\([1-9][0-9]* normalized\\), CloudWarmKB=3072 of the 14336 KB region, CloudWarmSlots=1352, CloudWarmUs=500, CloudWarmDelayMs=3000; no compile on the load screen$": 1,
+        "^jitwarm: first tick: compiled [0-9]+ ": 1,
+        "^jitwarm: queue drained: compiled [1-9][0-9]* \\([1-9][0-9]* drained after the load screen, [0-9]+ at first call\\), refused [0-9]+, queued [1-9][0-9]*, pending 0, ": 1,
+        "^OK   mono jit \\(docs/527\\): Mode=[0-9]+, .* code region 14336 KB \\(CodeKB\\), 9544 methods \\(MaxMethods\\)": 1
+      },
+      "logForbid": {
+        "clouded: native fault": 0,
+        "clouded: fault in": 0,
+        "cloudedborn: .* threw": 0,
+        "clouded: born manifest-fail": 0,
+        "clouded: born mark-fail": 0,
+        "[/]Users[/][^<]": 0,
+        "cloudedborn: roundtrip .* differs [1-9]": 0,
+        "clouded: born mark-refused": 0,
+        "^ts3fixes: cloudedborn: differs lot=": 0,
+        "^ts3fixes: cloudedborn: pagein lot=0x[0-9A-F]{16} why=.* census=differs": 0,
+        "^ts3fixes: cloudedborn: foreign lot=": 0,
+        "clouded: born manifest-read .* world file changed": 0,
+        "cloudedborn: pagein lot=0x[0-9A-F]{16} why=must-load: tomb room or apartment shell": 0,
+        "^ts3fixes: cloudedborn: kept-settle lot=0x[0-9A-F]{16} .* twins=[1-9]": 0,
+        "^ts3fixes: cloudedborn: arch-twins lot=0x[0-9A-F]{16} .* busy=[1-9]": 0,
+        "^ts3fixes: cloudedborn: household-born lot=0x": 0,
+        "^ts3fixes: cloudedhooks: disagree ": 0,
+        "^ts3fixes: settings on: (.*, )?kCloudedRecordSkip(, |$)": 0,
+        "cloudedborn: roundtrip-diff lot=0x[0-9A-F]{16} objects [0-9]+/[0-9]+ native [0-9]+ sims [0-9]+ diff ": 0,
+        "cloudedborn: spawner \\S+ (threw|FAIL)": 0,
+        "cloudedborn: (ce-catchup|wildflower|meteor draw) .*threw": 0,
+        "^ts3fixes: recloud in lot=0x[0-9A-F]{16} census=differs": 0,
+        "^ts3fixes: recloud: FAIL slice": 0,
+        "^ts3fixes: recloud: drop lot=0x[0-9A-F]{16} FAIL": 0,
+        "sliced-pagein: activated .* path=hard-cap": 0,
+        "cloudedborn: step threw": 0,
+        "sliced-pagein: hh-ceiling": 0,
+        "sliced-pagein: refused why=": 0,
+        "sliced-pagein: fault lot=": 0,
+        "sliced-pagein: flush refused": 0,
+        "sliced-pagein: lot vtable copy not installed": 0,
+        "^SKIP clouded: sliced page-in": 0,
+        "sliced-pagein: done lot=0x[0-9A-F]{16} rc=-(?!21 )": 0,
+        "^ts3fixes: settings on: (.*, )?kCloudedHouseboats(, |$)": 0,
+        "jit verify MISMATCH": 0,
+        "^jit: fault": 0,
+        "jit verify: .* off for the session": 0,
+        "^FAIL mono jit": 0,
+        "^jitwarm: .*compile us: load screen [1-9]": 0,
+        "^jit: .* refused: CloudWarm queue full": 0,
+        "^jit: .* refused: (code region|method table) full \\(CloudWarm\\)": 0
+      },
+      "clearUserDirs": [
+        "ts3native/lw/clouded/skip"
+      ],
+      "agentPackage": "game-copy/ts3agent.package.clouded-cost-1208o",
+      "note": "CloudWarm=1, Mode=1 (ship JIT). Warm bodies transformed on the load screen are queued and compiled after the world is up (queue drained >= 1, pending 0), load-screen compile us 0, no general body refused for the warm reserve, the sliced page-in repro unchanged.",
+      "pinReason": "feature/clouded-jit-warm-1209: native.clouded-jit-warm-1209 (0.36.325-cwarm1209 = 1208o native + [MonoJit] CloudWarm, docs/396) with the 1208o ini and ts3fixes clouded-cost-1208o-sliced (the p2gc-hhvisit-sv-1207 pins, PASS 12-09)"
+    },
+    {
+      "id": "sv-cwarm-m2-1209",
+      "asi": "game-copy/ts3native.asi.clouded-jit-warm-1209",
+      "iniBase": "game-copy/ts3native.ini.clouded-cost-1208o",
+      "fixesPackage": "game-copy/ts3fixes.package.clouded-cost-1208o-sliced",
+      "releaseDefaults": true,
+      "noiseCheck": false,
+      "save": "menu",
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "timeoutMin": 45,
+      "ini": {
+        "Clouded.Born": 1,
+        "Startup.DxDiagCache": 1,
+        "Clouded.Verbose": 0,
+        "Clouded.ReserveIds": 1,
+        "Clouded.KeepScriptState": 1,
+        "UserDiag.LinesPerPrefix": 8000,
+        "Clouded.SlicedPageIn": 1,
+        "Clouded.PageInCost": 1,
+        "Clouded.DestroyRecord": 1,
+        "MonoJit.CloudWarm": 1,
+        "MonoJit.CodeKB": 14336,
+        "MonoJit.CloudWarmKB": 3072,
+        "MonoJit.CloudWarmSlots": 1352,
+        "MonoJit.Mode": 2,
+        "MonoJit.VerifyEvery": 4,
+        "MonoJit.MaxMethods": 9544
+      },
+      "run": {
+        "repro": "clouded-sliced-hhvisit-sv"
+      },
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kCloudedBorn(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedDesimStub(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedCreateDetect(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedVacant(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedVenues(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedWorldTypes(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedSaveComplete(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedTimeStatue(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedOwnables(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedReaderProxy(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedRabbitHoleHold(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedFutureReplays(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedHorseJump(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedSpawners(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedWeatherStone(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedShellRecord(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedSmallReplays(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedSpawnerCatchUp(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedCatchUp(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedStableIds(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedBornScriptState(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedBornUrns(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedRecloud(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedMapTags(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedRabbitHoleDeferredQuery(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedRabbitHoleLive(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedRabbitHoleHousehold(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedTombs(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedTombKeys(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedTombTreasure(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedFestivals(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedDiveSites(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedBeaches(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedCensus(, |$)": 1,
+        "^OK   clouded: born version 1 Born=1 ": 1,
+        "^OK   clouded: id reserve .*: 3 call sites$": 1,
+        "^OK   clouded: born script state \\(KeepScriptState=1": 1,
+        "^OK   clouded: born helper creators deferred ": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedTimePortal(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedRecloudUnits(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedRhAway(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedAlarmPark(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedGenericClass(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedHouseholdPlan(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedCeCatchUp(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedMeteorSkip(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedSpawnGate(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedSlicedPageIn(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedPageInEta(, |$)": 1,
+        "^ts3fixes: sliced-pagein: hhvisit lot=0x[0-9A-F]{16} objects=[1-9][0-9]* dist=[0-9]+ queued=True ": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedPageInCost(, |$)": 1,
+        "^ts3fixes: sliced-pagein: status p2=1 ": 1,
+        "^OK   clouded: sliced page-in SlicedPageIn=1 \\(create 0xC71067, progress 0xC7112C, destroy 0xC7122A patched and read back": 1,
+        "^OK   clouded: sliced page-in GC root push \\[0x011949CC\\] 0x[0-9A-F]{8} -> ClSlGcPush \\(chained": 1,
+        "sliced-pagein: done lot=0x[0-9A-F]{16} rc=(0|-21) slices=([2-9]|\\d{2,}) max-slice-us=[0-9]+ total-us=[0-9]+ objects=[0-9]+ hidden=[1-9][0-9]* restored=[1-9][0-9]* gc-main=[0-9]+ gc-fiber=[0-9]+ gc-stress=[0-9]+$": 1,
+        "^ts3fixes: sliced-pagein: activated lot=0x[0-9A-F]{16} ticks=[0-9]+ max-tick-ms=[0-9.]+ hidden=[1-9][0-9]* restored=[0-9]+ total-ms=[0-9]+ path=sliced$": 1,
+        "^OK   clouded: sliced page-in with \\[MonoThread\\] Mode=[1-9][0-9]*: ": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedBornIdentity(, |$)": 1,
+        "^OK   clouded: destroy record DestroyRecord=1 \\(0xD745A0 detoured": 1,
+        "^OK   pkglock: \\[PkgLock\\] Mode=1 Detect=0 ReproWiden=0": 1,
+        "^OK   clouded: sliced page-in SlicedPageIn=1 ": 1,
+        "^ts3native 0\\.36\\.325-cwarm1209 ": 1,
+        "^OK   mono jit \\(docs/527\\): Mode=2, ": 1,
+        "^OK   mono jit cloud warm \\(docs/396\\): CloudWarm=1, [1-9][0-9]* rows \\([1-9][0-9]* normalized\\), CloudWarmKB=3072 of the 14336 KB region, CloudWarmSlots=1352, CloudWarmUs=500, CloudWarmDelayMs=3000; no compile on the load screen$": 1,
+        "^jitwarm: first tick: compiled [0-9]+ ": 1,
+        "^jitwarm: queue drained: compiled [1-9][0-9]* \\([1-9][0-9]* drained after the load screen, [0-9]+ at first call\\), refused [0-9]+, queued [1-9][0-9]*, pending 0, ": 1,
+        "^OK   mono jit \\(docs/527\\): Mode=[0-9]+, .* code region 14336 KB \\(CodeKB\\), 9544 methods \\(MaxMethods\\)": 1
+      },
+      "logForbid": {
+        "clouded: native fault": 0,
+        "clouded: fault in": 0,
+        "cloudedborn: .* threw": 0,
+        "clouded: born manifest-fail": 0,
+        "clouded: born mark-fail": 0,
+        "[/]Users[/][^<]": 0,
+        "cloudedborn: roundtrip .* differs [1-9]": 0,
+        "clouded: born mark-refused": 0,
+        "^ts3fixes: cloudedborn: differs lot=": 0,
+        "^ts3fixes: cloudedborn: pagein lot=0x[0-9A-F]{16} why=.* census=differs": 0,
+        "^ts3fixes: cloudedborn: foreign lot=": 0,
+        "clouded: born manifest-read .* world file changed": 0,
+        "cloudedborn: pagein lot=0x[0-9A-F]{16} why=must-load: tomb room or apartment shell": 0,
+        "^ts3fixes: cloudedborn: kept-settle lot=0x[0-9A-F]{16} .* twins=[1-9]": 0,
+        "^ts3fixes: cloudedborn: arch-twins lot=0x[0-9A-F]{16} .* busy=[1-9]": 0,
+        "^ts3fixes: cloudedborn: household-born lot=0x": 0,
+        "^ts3fixes: cloudedhooks: disagree ": 0,
+        "^ts3fixes: settings on: (.*, )?kCloudedRecordSkip(, |$)": 0,
+        "cloudedborn: roundtrip-diff lot=0x[0-9A-F]{16} objects [0-9]+/[0-9]+ native [0-9]+ sims [0-9]+ diff ": 0,
+        "cloudedborn: spawner \\S+ (threw|FAIL)": 0,
+        "cloudedborn: (ce-catchup|wildflower|meteor draw) .*threw": 0,
+        "^ts3fixes: recloud in lot=0x[0-9A-F]{16} census=differs": 0,
+        "^ts3fixes: recloud: FAIL slice": 0,
+        "^ts3fixes: recloud: drop lot=0x[0-9A-F]{16} FAIL": 0,
+        "sliced-pagein: activated .* path=hard-cap": 0,
+        "cloudedborn: step threw": 0,
+        "sliced-pagein: hh-ceiling": 0,
+        "sliced-pagein: refused why=": 0,
+        "sliced-pagein: fault lot=": 0,
+        "sliced-pagein: flush refused": 0,
+        "sliced-pagein: lot vtable copy not installed": 0,
+        "^SKIP clouded: sliced page-in": 0,
+        "sliced-pagein: done lot=0x[0-9A-F]{16} rc=-(?!21 )": 0,
+        "^ts3fixes: settings on: (.*, )?kCloudedHouseboats(, |$)": 0,
+        "jit verify MISMATCH": 0,
+        "^jit: fault": 0,
+        "jit verify: .* off for the session": 0,
+        "^FAIL mono jit": 0,
+        "^jitwarm: .*compile us: load screen [1-9]": 0,
+        "^jit: .* refused: CloudWarm queue full": 0
+      },
+      "clearUserDirs": [
+        "ts3native/lw/clouded/skip"
+      ],
+      "agentPackage": "game-copy/ts3agent.package.clouded-cost-1208o",
+      "note": "CloudWarm=1, Mode=2 VerifyEvery=4: every 4th call of a compiled body (warm ones included) checked against EA's interpreter; no MISMATCH, fault or session kill.",
+      "pinReason": "feature/clouded-jit-warm-1209: native.clouded-jit-warm-1209 (0.36.325-cwarm1209 = 1208o native + [MonoJit] CloudWarm, docs/396) with the 1208o ini and ts3fixes clouded-cost-1208o-sliced (the p2gc-hhvisit-sv-1207 pins, PASS 12-09)"
+    }
+  ]
+}

@@ -22,7 +22,7 @@ static bool RkPath(const wchar_t* world, const wchar_t* fmt, ClU64 hash, wchar_t
 }
 static void RkLoadIndex(const wchar_t* world) {
     wchar_t g[MAX_PATH], f[MAX_PATH];
-    g_rkRowN = 0, g_rkMeasure = true;
+    g_rkRowN = 0, g_rkMeasure = true, g_rkGen++;
     if (!RkPath(world, L"glob", 0, g)) return;
     WIN32_FIND_DATAW fd;
     HANDLE h = FindFirstFileW(g, &fd);
@@ -37,6 +37,7 @@ static void RkLoadIndex(const wchar_t* world) {
         else DeleteFileW(f);  // another version of the world file: measured again
     } while (g_rkMeasure && FindNextFileW(h, &fd));
     FindClose(h);
+    g_rkGen++;
 }
 static void RkLoadPick(const wchar_t* world) {
     wchar_t f[MAX_PATH];
@@ -90,7 +91,7 @@ static DWORD RkEaLoad(ClP lot, DWORD ctx, DWORD table, DWORD set, u8* flag) {
     __try {
         r = CL_T4(CL_EA_LOAD, lot, ctx, table, set, flag);
     } __finally {
-        if (g_rkMeasure && g_rkBad) g_rkRowN = g_rkLotFirst;  // no rows for a lot EA did not read record by record
+        if (g_rkMeasure && g_rkBad) g_rkRowN = g_rkLotFirst, g_rkGen++;  // no rows for a lot EA did not read record by record
         g_rkMode = 0, g_rkLot = 0;
     }
     QueryPerformanceCounter(&t1), g_rkLoadTicks.QuadPart += t1.QuadPart - t0.QuadPart;
@@ -114,7 +115,7 @@ static void RkOpen() {
     }
     Log("clouded: recskip open rows=%d measured=%ld skipped=%ld outstanding=%d mismatch=%ld layer-ms=%ld", g_rkRowN, (long)g_rkMeasured, (long)g_rkSkipped, g_rkOutN, (long)g_rkMismatch, ms);
 }
-static void RkQuit() { g_rkFor[0] = 0, g_rkOutN = 0, g_rkPickN = 0, g_rkCensusN = 0, g_rkRowN = 0; }
+static void RkQuit() { g_rkFor[0] = 0, g_rkOutN = 0, g_rkPickN = 0, g_rkCensusN = 0, g_rkRowN = 0, g_rkGen++, ClPairFree(g_rkIx); }
 
 // page every record of the lot that is not live now (ids: all of them when n = 0, else those of ids that are out)
 static int RkPageInImpl(ClU64 id, const ClU64* ids, int n) {
@@ -157,7 +158,7 @@ static int RkPageInImpl(ClU64 id, const ClU64* ids, int n) {
 // the caller destroyed the objects first (ts3fixes: managed teardown after its exemptions); they page back in from the record
 static int RkPageOutImpl(ClU64 id, const ClU64* ids, int n) {
     if (!g_rkOn || !g_rkFor[0]) return -1;
-    const DWORD svc = ((DWORD(__cdecl*)())(uintptr_t)0x00938B50)();  // ObjectService_Get
+    const DWORD svc = ((DWORD(__cdecl*)())(uintptr_t)TS3A(0x00938B50))();  // ObjectService_Get
     int k = 0;
     for (int i = 0; i < n; i++) {
         if (!RkFind(id, ids[i])) return -2;     // not a world-file record of this lot

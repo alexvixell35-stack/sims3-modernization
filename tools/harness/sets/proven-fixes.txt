@@ -124,8 +124,6 @@
 # built 2026-11-19 (docs/661 lot gameplay, contributor PR), default off, NOT RUN in game (pure checks only: barcloseorphan-check, venueintensity-check):
 # built 2026-11-19 (docs/658 CAS audit, contributor PR), default off, NOT RUN in game (castintreset is an unconfirmed candidate; casoccultlog is log only):
 #   casoccultlog castintreset
-# Dalexlol PR 2026-11-20 (docs/202 §3.10), default off: unseenhouseboatview, a scope-rule change never run in game (unseenfbghost, unseenfbnosync, safespotplanyield are ON by default, natural play only, no off/on verdict):
-#   unseenhouseboatview
 # Dalexlol PRs #503 / #490 (import 2026-11-20), default off by choice (gohomeshell: apartment arrivals, test with LotLevelPastEnd; spawnoffworld: Rodney call):
 #   gohomeshell spawnoffworld
 # docs/674 (route worker carve-out 2026-11-20), default off, ran in game on the combo branch only (s163-s166 compare runs):
@@ -151,7 +149,11 @@
 # perf: viewer push ride set from hooks (docs/335 LC-4, 2026-11-23) and its diagnostic shadow, default off, NOT RUN:
 #   viewerridehooks viewerridehookshadow
 # far features (docs/358, 2026-11-26), default off, NOT RUN: FarHold parked-lot hook, FarLight pulse skip, their shadows and the pulse probe:
-#   farhold farholdshadow farobj farobjlight farobjshadow farobjpulseprobe
+#   farfirst unloaddesimfarblock farholdshadow farobj farobjlight farobjshadow farobjpulseprobe
+# far objects FO-4, FO-5, FO-7, FO-11 (docs/358 §9-§18, far stack 2026-12-06), default off, run in the far-stack queues, not a gameplay fix:
+#   farobjlot farobjlotshadow farobjapply farobjfire
+# far-stack step 3 oracle FO-6 (docs/385 §9, fold 1208z), default off, a diagnostic run in the far-stack queues, not a gameplay fix:
+#   fo6oracle
 # elevator waits (docs/686 33-34): elevskip and elevparked are ON by default since the 2026-11-27 Dalexlol #742 import; the household variants stay opt-in:
 #   elevskiphh elevparkedhh
 # elevator / pool, default off, NOT RUN or not proven (docs/686 33-35): household-unseen opt-in, trip log, pool ladder sharing (no pool wait came up in his run):
@@ -183,17 +185,14 @@
 # docs/686 §44 familybath + familybathhh (Dalexlol #773) are ON by default since the 2026-11-28 import (storm A/B s703: 8 Sims, 25 min, 0 errors, 0 snaps; Rodney 2026-11-28); changes an EA privacy rule for household members, never past a player lock; the log line stays off:
 #   familybathlog
 # docs/370 P1 cloudedcensus (2026-12-04): clouded-load must-load census at world load, logs only, NOT RUN:
-#   cloudedcensus
 # docs/370 P2 cloudedborn (2026-12-04): born-paged mark and fill, needs ts3native [Clouded] Born=1, NOT RUN (queue clouded-p2-1204):
-#   cloudedborn
 # docs/370 §36 cloudedrecloud (2026-12-05): re-cloud on demand RC1b, harness ops only, needs the ts3native re-cloud calls, NOT RUN (queue recloud-rc1-1204):
-#   cloudedrecloud
+# docs/370 §78.2 cloudedrecloudunits (2026-12-05): houseboat unit re-cloud (houseboat lot + port lot as one unit), needs cloudedrecloud and the ts3native PagedExt unit word, NOT RUN (queue recloud-hb-unit-1205):
 # docs/370 §42 unloaddesim (2026-12-05): Sim-blocked unload stub, de-instantiates non-household Sims, NOT RUN (queue clouded-desim-gapf-1205, not armed):
-#   unloaddesim
+# docs/385 unloaddesimfar (2026-12-07): far-Sim takes non-household Sims before an unload (FX-1 v2), needs farsimt4 (RX-9 unsigned), NOT RUN (queue clouded-desimfar-1207, not armed):
 # docs/370 §54 cloudedcatchup (2026-12-05): page-in replays a born lot's own alarms (plants, food spoil, ageing), NOT RUN (queue clouded-catchup-1205, not armed):
-#   cloudedcatchup
 # docs/370 sec. 49 cloudedcreatedetect (2026-12-05): diagnostic detector for clouded lots, needs cloudedborn, NOT RUN (queue clouded-createdetect-1205):
-#   cloudedcreatedetect
+# docs/370 10.1 cloudedsaveload (2026-12-04): save-load deferred bind, needs ts3native [Clouded] SaveLoad=1 + cloudedborn, NOT RUN (queue clouded-p2-saveload-1204):
 # post/sib-1205 (docs/982): stale per-Sim list entries left by a reset or a failed Run (EA bugs), built from code, not yet run in game:
 #   sibstalehh
 # post/oldsib-1205 (docs/986): siblings of older proven fixes (walk-style leaks, discarded alarm handle, Dispose without base), built from code, not yet run in game:
@@ -231,6 +230,7 @@
 #   ladderkeephh spiralkeephh
 # cartrip (docs/693), default off at the 2026-12-03 import, not proven: placement proven in game (SV, BP), no CPU gain (docs/693 §5):
 #   cartrip cartriplog
+# 2026-12-10 (Rodney): all clouding switches moved to default ON (cloudedcensus cloudedborn cloudedrecloud cloudedrecloudunits unloaddesim unloaddesimfar cloudedcatchup cloudedcreatedetect cloudedsaveload), so no longer listed.
 # contributor PR #897 balloondepth (docs/970 §6): built from code + log evidence, not yet run in game (forced repro balloondepth-depth-limit queued):
 #   balloondepth
 # docs/983 autqueue (2026-12-04): household entries first in EA's autonomy queue + the queue wait census; default off, A/B s2140 pending:
@@ -288,3 +288,15 @@
 # npcpop siblings (post/npcpop-1204, docs/997 §5-§6), default off, built from code, not yet run in game: null-instantiate guard at the roommate / ghost-spawn sites; services task survives one throwing service; null new service NPC answered as "no Sim":
 # problems near stairs (docs/876, built 2026-12-05 from code, not yet run in game): stairadj, stairobjpass, stairreset off (their hh variants imported off, act only with the base switch):
 #   stairadjhh stairobjpasshh stairresethh
+# world liveness (docs/1002, ledger §829-§830), default off, built from code, not yet run in game (queues world-liveness-correct / -s4 / -abba); livecensus is a read-only test diagnostic:
+#   farsimfloor farsimvisitt4 npcpartyhost clubkeep livecensus
+# direct Sim save (docs/1004), default off, built from code, judged by queue direct-sim-save-1211 (repros directsim-*):
+#   directsimsave directsimitems
+# NRaas compat shims (docs/386 L2-L4), default off, no-op without the NRaas mod, not yet run in game:
+#   overwatchshim storyprogressionshim
+# set integration-1212d, default off, not yet proven in game: the stub return, homes kept and homes re-cloud (docs/416 §6, queues desim-return-1212 and integration-1212d-recloud-auto):
+#   clouddesimreturn clouddesimwake clouddesimtied clouddesimkeep cloudedrecloudhomes
+# set integration-1212d, default off, not yet proven in game: far-Sim rebuild, search, buffs, occults, event crowds (queues far-smoke-1212, event-crowds-1212, liveness-visible-1212):
+#   farrebuildunseen farsimsearch farsimbuffs farsimoccult eventcrowd
+# the household, selected-Sim and unknown-scope exemption of owresethidden (OverwatchNotice.cs, review 2026-12-03), off:
+#   owresethiddenhhx

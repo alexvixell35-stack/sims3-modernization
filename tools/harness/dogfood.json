@@ -10,7 +10,6 @@
   "EqualsFast.SmallEnums",
   "GC.IdleGate",
   "MonoJit.YRows",
-  "Startup.DxDiagCache",
   "Experimental.HouseholdToo",
   "save-data tunables (savedata-fixes)"
  ],

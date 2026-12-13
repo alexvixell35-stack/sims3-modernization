@@ -36,6 +36,7 @@ namespace Ts3Agent
             Dispatcher.Register("make_celebrity", MakeCelebrity);
             Dispatcher.Register("throw_party", ThrowParty);
             Dispatcher.Register("move_household", MoveHousehold);
+            Dispatcher.Register("vacate_home", VacateHome);
             Dispatcher.Register("story_days", StoryDays);
             Dispatcher.Register("story_burst", StoryBurst);
             Dispatcher.Register("story_burst_state", StoryBurstState);
@@ -265,6 +266,86 @@ namespace Ts3Agent
             r["lot"] = lot.Name;
             r["guests"] = guests.Count;
             return r;
+        }
+
+        // vacate_home {count?: 1} (docs/401, bp-saveload): makes NPC homes vacant the way EA's story progression does. MoveInWithPartner.Execute
+        // [verified, decompile]: MidlifeCrisisManager.OnMoved, Household.Remove(sd), Partner.Household.Add(sd), SendSimHome. Remove of the last
+        // member runs Household.HandleLastSimsDeath = MoveOut() + Destroy() [verified], so the old home lot has no household, is residential and
+        // keeps its objects: a vacant home a save-load defer list may hold. Candidates: whole NPC household, every member has a partner in another
+        // NPC household with a home lot. Never the active household, a selectable Sim, a household with a selected / active-lot / player-home /
+        // vacationing / service / dorm / apartment lot; unknown scope (no active household) counts as household and refuses.
+        // force (12-10, 1208v bp-saveload: a fresh Bridgeport has no NPC household whose members all have a partner in another one, candidates 0):
+        // the same EA calls without the partner rule: every member of the smallest eligible NPC household Remove()s from it and Add()s to the
+        // smallest other eligible NPC household with a home lot (room for the members, <= 8); the last Remove vacates the home as above.
+        static object VacateHome(Args a)
+        {
+            RequireLive();
+            Household act = Household.ActiveHousehold;
+            if (act == null) throw new McpException("no active household: scope unknown, refused");
+            int want = (int)a.Long("count", 1);
+            bool force = a.Bool("force", false);
+            Lot activeLot = LotManager.ActiveLot;
+            List<Household> cand = new List<Household>();
+            foreach (Household h in Household.sHouseholdList)
+                if (h != null && h != act && h.NumMembers > 0 && VacateOk(h, act, activeLot) && (force || VacatePartners(h, act, activeLot))) cand.Add(h);
+            cand.Sort(delegate (Household x, Household y) { return x.NumMembers.CompareTo(y.NumMembers); });
+            List<object> done = new List<object>();
+            foreach (Household h in cand)
+            {
+                if (done.Count >= want) break;
+                Household dest = null;
+                if (force)
+                {
+                    if (h.LotHome == null || h.NumMembers == 0) continue;   // an earlier mover emptied it
+                    foreach (Household d in cand)
+                        if (d != h && d.LotHome != null && d.NumMembers > 0 && d.NumMembers + h.NumMembers <= 8 && cand.IndexOf(d) >= want && (dest == null || d.NumMembers < dest.NumMembers)) dest = d;
+                    if (dest == null) continue;
+                }
+                else if (h.LotHome == null || !VacatePartners(h, act, activeLot)) continue;   // an earlier mover changed the partners
+                Lot lot = h.LotHome;
+                string name = h.Name;
+                foreach (SimDescription sd in new List<SimDescription>(h.AllSimDescriptions))
+                {
+                    Household to = force ? dest : sd.Partner.Household;
+                    MidlifeCrisisManager.OnMoved(sd);
+                    sd.Household.Remove(sd);
+                    to.Add(sd);
+                    sd.SendSimHome();
+                }
+                Dictionary<string, object> o = Util.Obj();
+                o["household"] = name; o["lot"] = lot.Name; o["vacant"] = lot.Household == null && lot.IsResidentialLot;
+                done.Add(o);
+            }
+            if (done.Count == 0) throw new McpException("no NPC household " + (force ? "with room in another NPC household" : "whose members all have a partner in another NPC household") + " (candidates " + cand.Count + ")");
+            Dictionary<string, object> r = Util.Obj();
+            r["moved"] = done.Count; r["homes"] = done;
+            return r;
+        }
+
+        static bool VacateOk(Household h, Household act, Lot activeLot)
+        {
+            Lot l = h.LotHome;
+            if (l == null || l == activeLot || !l.IsResidentialLot || l.IsWorldLot || l.IsPlayerHomeLot || l.IsHomeLotOfVacationingFamily || l.IsDormitoryLot || l.IsApartmentLot) return false;
+            if (h.IsServiceNpcHousehold) return false;
+            foreach (SimDescription sd in h.AllSimDescriptions)
+            {
+                if (sd == null || sd.Household != h) return false;
+                Sim s = sd.CreatedSim;
+                if (s != null && (s.IsSelectable || s == PlumbBob.SelectedActor)) return false;
+            }
+            return true;
+        }
+
+        static bool VacatePartners(Household h, Household act, Lot activeLot)
+        {
+            foreach (SimDescription sd in h.AllSimDescriptions)
+            {
+                SimDescription p = sd.Partner;
+                if (p == null || p.Household == null || p.Household == h || p.Household == act || p.Household.LotHome == null || p.Household.IsServiceNpcHousehold) return false;
+                Sim ps = p.CreatedSim;
+                if (ps != null && ps.IsSelectable) return false;
+            }
+            return true;
         }
 
         // move_household {} (issue #40 leak stress): a random townie household with a home lot (never the active household)

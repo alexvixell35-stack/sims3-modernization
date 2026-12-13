@@ -214,6 +214,67 @@ static bool JitEndsWith(const char* full, const char* key) {  // "ns.Class.Metho
     const size_t fl = strlen(full), l = strlen(key);
     return fl >= l && !strcmp(full + fl - l, key) && (fl == l || full[fl - l - 1] == '.');
 }
+// docs/396 [MonoJit] CloudWarm (default 0): kJitCwRows, the clouding-path bodies (tools/jit-cloudwarm.ts census: no clauses, no yield
+// or delegate reach, not call-bound, not BCL), join the list. A warm body that transforms while no world is up (the load screen) or
+// on another thread is not compiled there: it waits in g_jitCwPend and JitTick compiles it on the sim thread, CloudWarmUs a tick,
+// CloudWarmDelayMs after the world came up. Between ticks no frame of a class-N body is live (it cannot be on a suspended task's
+// stack: that needs a yield), so patching its words there is the same step JitSetPatched takes. A warm body that transforms in
+// play on the sim thread (its first call) compiles at once, as any listed body. Room: CloudWarmKB of the region and CloudWarmSlots
+// method slots stay free from general compiles until warm bodies used them; warm bodies stop at their own KB (general room untouched).
+#include "monojit-cloudwarm.h"  // kJitCwRows, kJitCwNormRows (tools/jit-cloudwarm.ts --emit)
+static const JitRow* g_jitCwRowP = kJitCwRows;  // the table in force (the selftest points it at its own rows)
+static int g_jitCwRowCnt = kJitCwRowN;
+static const JitRow* g_jitCwNormP = kJitCwNormRows;  // the normalized rows in force (selftest: its own)
+static int g_jitCwNormCnt = kJitCwNormRowN;
+static bool g_jitCw, g_jitCwNow;      // the switch; JitOne / the drain -> JitCompile: the body being compiled is a warm row
+static size_t g_jitCwBytes, g_jitCwUsed;  // the reserve and the code warm bodies took
+static int g_jitCwSlots, g_jitCwMeth;     // method slots held and used by warm bodies
+static DWORD g_jitCwBudgetUs = 500, g_jitCwDelayMs = 3000, g_jitCwUpT0;  // drain budget a tick; delay after the world is up; when it came up
+struct JitCwPend { BYTE* rm; void* domain; };
+static const int JIT_CW_PEND = 2048;
+static JitCwPend g_jitCwPend[JIT_CW_PEND];
+static int g_jitCwPendHead, g_jitCwPendN;  // FIFO: [head, n)
+static LONG g_jitCwDefer, g_jitCwDrained, g_jitCwFirst, g_jitCwRefused, g_jitCwFull;
+static LONGLONG g_jitCwLoadUs, g_jitCwDrainUs, g_jitCwFirstUs, g_jitCwTickMaxUs;
+static bool g_jitCwEmptyLogged = true;
+// the warm keys in an open-addressing set (JitListed runs for every transform and every call site JitPreTransform walks: a
+// linear scan of ~1k keys there would lengthen the load screen); a lookup hashes each dot-boundary suffix of the name
+static const int JIT_CW_SET = 4096;  // > 2x kJitCwRowN (static_assert below)
+static short g_jitCwSet[JIT_CW_SET];   // row index + 1, 0 = empty
+static DWORD JitCwHash(const char* s) { DWORD h = 2166136261u; while (*s) h = (h ^ (BYTE)*s++) * 16777619u; return h; }
+static void JitCwSetBuild() {
+    memset(g_jitCwSet, 0, sizeof(g_jitCwSet));
+    for (int i = 0; i < g_jitCwRowCnt; i++) {
+        DWORD h = JitCwHash(g_jitCwRowP[i].key) & (JIT_CW_SET - 1);
+        bool dup = false;
+        while (g_jitCwSet[h] && !(dup = !strcmp(g_jitCwRowP[g_jitCwSet[h] - 1].key, g_jitCwRowP[i].key))) h = (h + 1) & (JIT_CW_SET - 1);
+        if (!dup) g_jitCwSet[h] = (short)(i + 1);
+    }
+}
+static bool JitCwKey(const char* full) {  // full ends in a warm key at a dot (JitEndsWith's rule)
+    if (!g_jitCw) return false;
+    for (const char* p = full; *p; p++) {
+        if (p != full && p[-1] != '.') continue;
+        for (DWORD h = JitCwHash(p) & (JIT_CW_SET - 1); g_jitCwSet[h]; h = (h + 1) & (JIT_CW_SET - 1))
+            if (!strcmp(g_jitCwRowP[g_jitCwSet[h] - 1].key, p)) return true;
+    }
+    return false;
+}
+// world manager (clouded.cpp CL_WM_PP) +0x41: a world is loaded (clouded.cpp ClWhy / ClNhdSeen read the same byte)
+static int g_jitCwWorldTest = -1;  // selftest only: 0 / 1 = no world / a world (the game: -1, read the world manager)
+static bool JitCwWorldUp() {
+    if (g_jitCwWorldTest >= 0) return g_jitCwWorldTest != 0;
+    const DWORD pp = TS3A(0x011ECBC4);
+    const DWORD wm = Readable((const void*)(uintptr_t)pp, 4) ? *(const DWORD*)(uintptr_t)pp : 0;
+    return wm && Readable((const void*)(uintptr_t)wm, 0xB4) && *(const volatile u8*)(uintptr_t)(wm + 0x41);
+}
+static LONGLONG JitUsNow() {
+    static LARGE_INTEGER f;
+    LARGE_INTEGER t;
+    if (!f.QuadPart) QueryPerformanceFrequency(&f);
+    QueryPerformanceCounter(&t);
+    return t.QuadPart * 1000000 / f.QuadPart;
+}
 
 static const char* JitMethodName(const u8* rm, char* buf, int n) {  // "ns.Class.Method" (nested types: "Class.Method")
     const u8* mm = *(const u8* const*)(rm + 8);
@@ -237,6 +298,7 @@ static bool JitListed(const char* full) {
     for (int i = 0; g_jitYRows && i < g_jitYRowCnt && !hit; i++) hit = JitYEnds(full, g_jitYRowP[i].key);
     if (!hit) hit = JitYbKey(full) != NULL;
     for (int i = 0; JitLrvRowsOn() && i < kJitLrvRowN && !hit; i++) hit = JitEndsWith(full, kJitLrvRows[i].key);
+    if (!hit) hit = JitCwKey(full);
     if (!hit || !g_jitUserN) return hit;
     for (int i = 0; i < g_jitUserN; i++) if (JitEndsWith(full, g_jitUser[i])) return true;
     return false;
@@ -472,7 +534,7 @@ static const int JIT_METH_MAX = 16384, JIT_METH_OLD = 2048, JIT_POS_PER = 24, JI
 static int g_jitMethCap = JIT_METH_MAX, g_jitPosCap = JIT_METH_MAX * JIT_POS_PER;  // [MonoJit] MaxMethods in force (JitAlloc)
 static size_t g_jitCodeBytes = 2 << 20;  // [MonoJit] CodeKB (JitCodeBytes); the selftest keeps 2 MB
 // R1: refusal reasons tracked, names logged per reason (32 until docs/537 §34: a tester's core-mod log hid the hot names past 32)
-static const int JIT_REF_REASONS = 16, JIT_REF_NAMES = 256;
+static const int JIT_REF_REASONS = 32, JIT_REF_NAMES = 256;  // 32: CloudWarm adds three reasons (docs/396)
 struct JitRefWhy { const char* why; LONG n; };
 static JitRefWhy g_jitRefWhy[JIT_REF_REASONS];  // under g_jitCs
 static int g_jitRefWhyN;
@@ -1538,6 +1600,10 @@ static const char* JitCompile(u8* rm) {
     }
     const bool hotHold = JitHotHold();  // docs/537 §32: a general body leaves the Y rows' room alone (until the deadline)
     if (hotHold && g_jitMethN >= g_jitMethCap - g_jitHotPend) return JitHotHeld("method table full (HotReserve)");
+    // CloudWarm: general bodies leave the warm slots and KB still unused; warm bodies stop at their own KB
+    const size_t cwHold = !g_jitCwNow && g_jitCwBytes > g_jitCwUsed ? g_jitCwBytes - g_jitCwUsed : 0;
+    if (!g_jitCwNow && g_jitCwSlots > g_jitCwMeth && g_jitMethN >= g_jitMethCap - (g_jitCwSlots - g_jitCwMeth)) return "method table full (CloudWarm)";
+    if (g_jitCwNow && g_jitCwUsed >= g_jitCwBytes) return "CloudWarm KB used up";
     if (g_jcn) g_jcn->meth = g_jitMethN;  // count mode: the index this method gets if it compiles
     const bool yb = g_jitYbNow;  // docs/537 §36: region code only
     const bool ybc = yb && rm[0x41] && g_jitYbc;  // docs/537 §37: a clause yield body (no Wide needed: no S5 template is asked for)
@@ -1613,6 +1679,7 @@ static const char* JitCompile(u8* rm) {
         return "code region full";
     }
     if (hotHold && (size_t)(g_jitCodeEnd - (g_jitCode + g_jitCodeUsed)) < need + g_jitHotBytes) return JitHotHeld("code region full (HotReserve)");
+    if (cwHold && (size_t)(g_jitCodeEnd - (g_jitCode + g_jitCodeUsed)) < need + cwHold + (hotHold ? g_jitHotBytes : 0)) return "code region full (CloudWarm)";
     u8* const start = g_jitCode + g_jitCodeUsed;
     JitProt(start, need, PAGE_READWRITE);  // from the end of the last method on: no finished code lives here (its last page flips below)
     u8** const label = g_js->label;
@@ -3190,6 +3257,8 @@ static bool JitHashKnown(const char* full, const char* mn, DWORD size, const BYT
         if (g_jitYbRowP[i].size == size && !memcmp(g_jitYbRowP[i].sha, sha, 32) && JitYEnds(full, g_jitYbRowP[i].key)) return true;
     for (int i = 0; JitLrvRowsOn() && i < kJitLrvRowN; i++)
         if (kJitLrvRows[i].size == size && !memcmp(kJitLrvRows[i].sha, sha, 32) && JitEndsWith(full, kJitLrvRows[i].key)) return true;
+    for (int i = 0; g_jitCw && i < g_jitCwRowCnt; i++)
+        if (g_jitCwRowP[i].size == size && !memcmp(g_jitCwRowP[i].sha, sha, 32) && JitEndsWith(full, g_jitCwRowP[i].key)) return true;
     for (int i = 0; i < kIlpSpecN; i++) {  // a core that carries an [IlPatch] fix in the converter's form (docs/527 §1)
         if (strcmp(mn, kIlpSpecs[i].name)) continue;
         for (DWORD b = 0; b < kIlpSpecs[i].nBuilds; b++) if (!memcmp(kIlpSpecs[i].builds[b].patched, sha, 32)) return true;
@@ -3198,11 +3267,19 @@ static bool JitHashKnown(const char* full, const char* mn, DWORD size, const BYT
 }
 #include "monojit-norm.h"  // docs/537 §34: JnNormSha, JnImageBytes
 // docs/537 §34 [MonoJit] CoreModMatch: the body's token-normalized hash is a row's (same name rule as JitHashKnown)
+static bool JitCwNormHit(const char* full, const BYTE* sha, DWORD size) {  // the warm normalized rows (selftest: g_jitCwNormP)
+    for (int i = 0; g_jitCw && i < g_jitCwNormCnt; i++)
+        if (g_jitCwNormP[i].size == size && !memcmp(g_jitCwNormP[i].sha, sha, 32) && JitEndsWith(full, g_jitCwNormP[i].key)) return true;
+    return false;
+}
 static bool JitNormKnown(const char* full, const BYTE* mm, const BYTE* code, DWORD size) {
     const BYTE* b;
     DWORD n;
     BYTE sha[32];
-    if (!g_jitCoreMod || !JnImageBytes(mm, &b, &n) || !JnNormSha(b, n, code, size, sha)) return false;
+    if ((!g_jitCoreMod && !g_jitCw) || !JnImageBytes(mm, &b, &n) || !JnNormSha(b, n, code, size, sha)) return false;
+    // CloudWarm: a Ts3Fixes rebuild renumbers tokens; an unchanged warm body keeps its normalized hash (without CoreModMatch too)
+    if (JitCwNormHit(full, sha, size)) return true;
+    if (!g_jitCoreMod) return false;
     for (int i = 0; i < g_jitNormRowN; i++)
         if (g_jitNormRows[i].size == size && !memcmp(g_jitNormRows[i].sha, sha, 32) && JitEndsWith(full, g_jitNormRows[i].key)) return true;
     for (int i = 0; g_jitYRows && i < g_jitYNormRowN; i++)
@@ -3211,13 +3288,33 @@ static bool JitNormKnown(const char* full, const BYTE* mm, const BYTE* code, DWO
         if (kJitLrvNormRows[i].size == size && !memcmp(kJitLrvNormRows[i].sha, sha, 32) && JitEndsWith(full, kJitLrvNormRows[i].key)) return true;
     return false;
 }
+// CloudWarm, under g_jitCs: a warm body that may not compile now waits for JitCwDrain (NULL: queued, or queued already)
+static const char* JitCwQueue(BYTE* rm, void* domain) {
+    for (int i = g_jitCwPendHead; i < g_jitCwPendN; i++) if (g_jitCwPend[i].rm == rm) return NULL;
+    if (g_jitCwPendN == JIT_CW_PEND && g_jitCwPendHead) {  // compact: the drained front is free again
+        memmove(g_jitCwPend, g_jitCwPend + g_jitCwPendHead, sizeof(JitCwPend) * (g_jitCwPendN - g_jitCwPendHead));
+        g_jitCwPendN -= g_jitCwPendHead, g_jitCwPendHead = 0;
+    }
+    if (g_jitCwPendN == JIT_CW_PEND) return g_jitCwFull++, "CloudWarm queue full";
+    g_jitCwPend[g_jitCwPendN++] = {rm, domain};
+    g_jitCwDefer++, g_jitCwEmptyLogged = false;
+    return NULL;
+}
+static void JitCwDone(const char* why, size_t used0, LONGLONG us, bool drained) {  // after a warm JitCompile, under g_jitCs
+    if (!JitCwWorldUp()) g_jitCwLoadUs += us;  // the load-screen time: 0 by construction (queued there), kept as the proof
+    if (why) { g_jitCwRefused++; return; }
+    g_jitCwUsed += g_jitCodeUsed - used0, g_jitCwMeth++;
+    if (drained) g_jitCwDrained++, g_jitCwDrainUs += us;
+    else g_jitCwFirst++, g_jitCwFirstUs += us;
+}
 // NULL = compiled or nothing to do; else why not (name and note filled)
 static const char* JitOne(BYTE* rm, void* ctx, char* name, int nameN, char* note, int noteN) {
     if (!*(void**)rm) return NULL;
     JitMethodName(rm, name, nameN);
     if (!JitListed(name)) return NULL;
     if (JitFrBanned(name)) return "faulted earlier this session (FaultRecover)";
-    if (g_jitSimTid && GetCurrentThreadId() != g_jitSimTid) return "another thread";
+    const bool cw = JitCwKey(name);  // CloudWarm: another thread's transform waits for the drain instead (below)
+    if (g_jitSimTid && GetCurrentThreadId() != g_jitSimTid && !cw) return "another thread";
     if (*g_jitForceJit != 0x75) return "MonoPatcher ForceJIT is on";
     for (int i = 0; i < g_jitMethN; i++) if (g_jitMeth[i].rm == rm) return NULL;  // a repeat transform: compiled once
     if (rm[0x41] && !g_jitWide && !(g_jitYbc && JitYbKey(name))) return "exception clauses";  // before the hash and the callees: nothing here for a lazy site either
@@ -3238,6 +3335,8 @@ static const char* JitOne(BYTE* rm, void* ctx, char* name, int nameN, char* note
         }
         if (++g_jitNormHits <= JIT_REF_NAMES) Log("jit: %s matched by the token-normalized IL hash (%lu bytes, CoreModMatch, docs/537 §34)", name, size);
     }
+    // CloudWarm: never on the load screen, never off the sim thread; JitTick compiles it later (JitCwDrain)
+    if (cw && (!g_jitSimTid || GetCurrentThreadId() != g_jitSimTid || !JitCwWorldUp())) return JitCwQueue(rm, ctx ? *(void**)ctx : NULL);
     g_jitClauseOk = rm[0x41] && JitClauseAllowed(name, size, sha);
     g_jitDomain = ctx ? *(void**)ctx : NULL;
     g_jitObjectClass = *g_jitObjectClassP;
@@ -3246,8 +3345,12 @@ static const char* JitOne(BYTE* rm, void* ctx, char* name, int nameN, char* note
     JtTagBegin();
     g_jitHotNow = g_jitHotPend > 0 && JitHotKey(name);
     g_jitYbNow = JitYbKey(name) != NULL;
+    g_jitCwNow = cw;
+    const LONGLONG t0 = cw ? JitUsNow() : 0;
+    const size_t u0 = g_jitCodeUsed;
     const char* why = JitCompile(rm);
-    g_jitHotNow = false, g_jitYbNow = false;
+    if (cw) JitCwDone(why, u0, JitUsNow() - t0, false);
+    g_jitHotNow = false, g_jitYbNow = false, g_jitCwNow = false;
     if (!why) JtTagEnd(g_jitMethN - 1, rm[0x41] ? 1u << 5 : 0);  // [MonoJit] Time: the pieces this method's compile used
     if (why && g_jcn) g_jcn->siteN = s0, g_jcn->bailN = b0;  // count mode: a refused method leaves no rows
     return why;
@@ -3266,7 +3369,7 @@ static const char* JitNormNote() {  // docs/537 §34: the summary's tail with Co
 }
 // one line: every reason with its count, the region and the "code region full" bound; under g_jitCs
 static void JitRefSummary(const char* when) {
-    char line[1024];
+    char line[2048];  // up to JIT_REF_REASONS reasons
     int n = _snprintf_s(line, _TRUNCATE, "jit: refusals by reason (%s):", when);
     for (int r = 0; r < g_jitRefWhyN && n > 0; r++) {
         const int k = _snprintf_s(line + n, sizeof(line) - n, _TRUNCATE, "%s %s %ld", r ? "," : "", g_jitRefWhy[r].why, g_jitRefWhy[r].n);
@@ -3322,6 +3425,15 @@ static void JitHotInit(const wchar_t* ini) {
     Log("OK   mono jit hot reserve (docs/537 §32): HotReserve=1, %lu KB of the %lu KB region, %d method slots, %d positions held for %d %s keys until they compile",
         (unsigned long)(g_jitHotBytes >> 10), (unsigned long)(g_jitCodeBytes >> 10), g_jitHotPend, g_jitHotPos, g_jitHotPend, g_jitHotPend > yKeys ? "YRows / YieldBodies" : "YRows");
 }
+// R1: own cap per reason, under g_jitCs (they shared the compile lines' 256 and lost: docs/537 §20.0)
+static void JitRefLog(const char* name, const char* why, const char* note) {
+    ts3native_counters.jitRefused++;
+    const int r = JitRefSlot(why);
+    if (r == g_jitRefWhyN && r < JIT_REF_REASONS) g_jitRefWhy[g_jitRefWhyN++].why = why;  // reasons are literals: the pointer lives
+    const LONG k = r < g_jitRefWhyN ? ++g_jitRefWhy[r].n : 0;  // 0: a 17th reason, counted in jitRefused only
+    if (k && k <= JIT_REF_NAMES) Log("jit: %s refused: %s%s (#%ld of this reason)", name, why, note, k);
+    else if (k == JIT_REF_NAMES + 1) Log("jit: refused: more than %d \"%s\", names not logged from here on (counts: jitRefused, the per-reason summary)", JIT_REF_NAMES, why);
+}
 static void __cdecl JitPostPass(BYTE* rm, void* ctx) {
     if (g_jitDead) return;
     char name[256] = "?", note[64] = "";
@@ -3335,17 +3447,89 @@ static void __cdecl JitPostPass(BYTE* rm, void* ctx) {
         JitProt(g_jitCode, g_jitCodeBytes, PAGE_EXECUTE_READ);
         Log("jit: fault 0x%08lX while compiling %s: no more compiles this session", GetExceptionCode(), name);
     }
-    g_jitHotNow = false, g_jitYbNow = false;
+    g_jitHotNow = false, g_jitYbNow = false, g_jitCwNow = false;
     if (g_jitHotPend > 0) JitHotSettle(name, why);
-    if (why) {  // R1: own cap per reason (they shared the compile lines' 256 and lost: docs/537 §20.0)
-        ts3native_counters.jitRefused++;
-        const int r = JitRefSlot(why);
-        if (r == g_jitRefWhyN && r < JIT_REF_REASONS) g_jitRefWhy[g_jitRefWhyN++].why = why;  // reasons are literals: the pointer lives
-        const LONG k = r < g_jitRefWhyN ? ++g_jitRefWhy[r].n : 0;  // 0: a 17th reason, counted in jitRefused only
-        if (k && k <= JIT_REF_NAMES) Log("jit: %s refused: %s%s (#%ld of this reason)", name, why, note, k);
-        else if (k == JIT_REF_NAMES + 1) Log("jit: refused: more than %d \"%s\", names not logged from here on (counts: jitRefused, the per-reason summary)", JIT_REF_NAMES, why);
-    }
+    if (why) JitRefLog(name, why, note);
     LeaveCriticalSection(&g_jitCs);
+}
+// CloudWarm (docs/396): one line, at the first tick, after a save and when the queue ran empty; under g_jitCs
+static void JitCwSummary(const char* when) {
+    Log("jitwarm: %s: compiled %ld (%ld drained after the load screen, %ld at first call), refused %ld, queued %ld, pending %d, queue full %ld; code %lu of %lu KB "
+        "(CloudWarmKB), %d of %d slots; compile us: load screen %lld, drain %lld (max %lld a tick), first call %lld",
+        when, g_jitCwDrained + g_jitCwFirst, g_jitCwDrained, g_jitCwFirst, g_jitCwRefused, g_jitCwDefer, g_jitCwPendN - g_jitCwPendHead, g_jitCwFull,
+        (unsigned long)(g_jitCwUsed >> 10), (unsigned long)(g_jitCwBytes >> 10), g_jitCwMeth, g_jitCwSlots, g_jitCwLoadUs, g_jitCwDrainUs, g_jitCwTickMaxUs, g_jitCwFirstUs);
+}
+// one queued warm body, on the sim thread between ticks; its name and hash were checked when it was queued (JitOne). No
+// JitPreTransform here (no transform context): a callee not transformed yet is no lazy site (JitLazySite), the call stays EA's
+static const char* JitCwOne(const JitCwPend& p, char* name, int n) {
+    BYTE* rm = p.rm;
+    if (!*(void**)rm) return NULL;
+    JitMethodName(rm, name, n);
+    if (JitFrBanned(name)) return "faulted earlier this session (FaultRecover)";
+    for (int i = 0; i < g_jitMethN; i++) if (g_jitMeth[i].rm == rm) return NULL;
+    if (*g_jitForceJit != 0x75) return "MonoPatcher ForceJIT is on";
+    if (*(const DWORD*)(rm + 0x24)) return "an EA native body (+0x24)";
+    g_jitClauseOk = false, g_jitDomain = p.domain, g_jitObjectClass = *g_jitObjectClassP;
+    const int s0 = g_jcn ? g_jcn->siteN : 0, b0 = g_jcn ? g_jcn->bailN : 0;
+    JtTagBegin();
+    g_jitHotNow = false, g_jitYbNow = false, g_jitCwNow = true;
+    const LONGLONG t0 = JitUsNow();
+    const size_t u0 = g_jitCodeUsed;
+    const char* why = JitCompile(rm);
+    JitCwDone(why, u0, JitUsNow() - t0, true);
+    g_jitCwNow = false;
+    if (!why) JtTagEnd(g_jitMethN - 1, 0);
+    if (why && g_jcn) g_jcn->siteN = s0, g_jcn->bailN = b0;
+    return why;
+}
+// JitTick: the queued warm bodies, CloudWarmUs a tick (at least one), CloudWarmDelayMs after the world came up, never on the load screen
+static void JitCwDrain() {
+    if (g_jitCwPendHead >= g_jitCwPendN || g_jitDead) return;
+    if (!JitCwWorldUp()) { g_jitCwUpT0 = 0; return; }
+    const DWORD now = GetTickCount();
+    if (!g_jitCwUpT0) g_jitCwUpT0 = now ? now : 1;  // 0 = not up yet (now | 1 could lie a tick ahead: the unsigned age wraps)
+    if (now - g_jitCwUpT0 < g_jitCwDelayMs) return;
+    EnterCriticalSection(&g_jitCs);
+    const LONGLONG t0 = JitUsNow();
+    while (g_jitCwPendHead < g_jitCwPendN && !g_jitDead && JitUsNow() - t0 < (LONGLONG)g_jitCwBudgetUs) {
+        const JitCwPend p = g_jitCwPend[g_jitCwPendHead++];
+        char name[256] = "?";
+        const char* why = NULL;
+        __try {
+            why = JitCwOne(p, name, sizeof(name));
+        } __except (EXCEPTION_EXECUTE_HANDLER) {
+            g_jitDead = true;
+            ts3native_counters.jitFaults++;
+            JitProt(g_jitCode, g_jitCodeBytes, PAGE_EXECUTE_READ);
+            Log("jit: fault 0x%08lX while compiling %s (CloudWarm drain): no more compiles this session", GetExceptionCode(), name);
+        }
+        g_jitCwNow = false;
+        if (why) JitRefLog(name, why, " (CloudWarm drain)");
+    }
+    const LONGLONG dt = JitUsNow() - t0;
+    if (dt > g_jitCwTickMaxUs) g_jitCwTickMaxUs = dt;
+    if (g_jitCwPendHead >= g_jitCwPendN && !g_jitCwEmptyLogged) g_jitCwEmptyLogged = true, g_jitCwPendHead = g_jitCwPendN = 0, JitCwSummary("queue drained");
+    LeaveCriticalSection(&g_jitCs);
+}
+// [MonoJit] CloudWarm=0|1 (default 0), CloudWarmKB (default 2048: the census' 1228 bodies; general bodies keep 10 MB, docs/396 §3), CloudWarmSlots
+// (default 1536), CloudWarmUs (default 500, the drain's budget a tick), CloudWarmDelayMs (default 3000 after the world is up)
+static void JitCwInit(const wchar_t* ini) {
+    g_jitCw = g_jitCwNow = false, g_jitCwBytes = g_jitCwUsed = 0, g_jitCwSlots = g_jitCwMeth = 0, g_jitCwPendHead = g_jitCwPendN = 0, g_jitCwUpT0 = 0;
+    g_jitCwDefer = g_jitCwDrained = g_jitCwFirst = g_jitCwRefused = g_jitCwFull = 0, g_jitCwLoadUs = g_jitCwDrainUs = g_jitCwFirstUs = g_jitCwTickMaxUs = 0, g_jitCwEmptyLogged = true;
+    if (!GetPrivateProfileIntW(L"MonoJit", L"CloudWarm", 0, ini)) return;
+    if (!g_jitCwRowCnt) { Log("SKIP mono jit cloud warm: no rows built in"); return; }
+    const int kb = (int)GetPrivateProfileIntW(L"MonoJit", L"CloudWarmKB", 2048, ini), slots = (int)GetPrivateProfileIntW(L"MonoJit", L"CloudWarmSlots", 1536, ini);
+    g_jitCwBytes = (size_t)(kb < 0 ? 0 : kb) << 10;
+    if (g_jitCwBytes > g_jitCodeBytes / 4) g_jitCwBytes = g_jitCodeBytes / 4;  // never more than a quarter of the region
+    g_jitCwSlots = slots < 0 ? 0 : slots > g_jitMethCap / 4 ? g_jitMethCap / 4 : slots;
+    const int us = (int)GetPrivateProfileIntW(L"MonoJit", L"CloudWarmUs", 500, ini), ms = (int)GetPrivateProfileIntW(L"MonoJit", L"CloudWarmDelayMs", 3000, ini);
+    g_jitCwBudgetUs = (DWORD)(us < 50 ? 50 : us > 5000 ? 5000 : us), g_jitCwDelayMs = (DWORD)(ms < 0 ? 0 : ms);
+    static_assert(JIT_CW_SET >= 2 * (int)(sizeof(kJitCwRows) / sizeof(kJitCwRows[0])) && JIT_CW_SET <= 32767, "warm key set too small: raise JIT_CW_SET");
+    JitCwSetBuild();
+    g_jitCw = true;
+    Log("OK   mono jit cloud warm (docs/396): CloudWarm=1, %d rows (%d normalized), CloudWarmKB=%lu of the %lu KB region, CloudWarmSlots=%d, CloudWarmUs=%lu, CloudWarmDelayMs=%lu; "
+        "no compile on the load screen",
+        g_jitCwRowCnt, kJitCwNormRowN, (unsigned long)(g_jitCwBytes >> 10), (unsigned long)(g_jitCodeBytes >> 10), g_jitCwSlots, g_jitCwBudgetUs, g_jitCwDelayMs);
 }
 static size_t JitCodeBytes(int kb) { return (size_t)(kb < 1024 ? 1024 : kb > 24576 ? 24576 : kb) << 10; }  // [MonoJit] CodeKB, 1-24 MB (kit k2)
 // End of every Simulate iteration (sim thread): names the sim thread, applies jitSwitch
@@ -3361,8 +3545,10 @@ static void __cdecl JitTick() {
         g_jitRefSave = ts3native_counters.saveCount;
         EnterCriticalSection(&g_jitCs);
         if (first || ts3native_counters.jitRefused != g_jitRefLogged) JitRefSummary(first ? "first tick" : "save"), g_jitRefLogged = ts3native_counters.jitRefused;
+        if (g_jitCw) JitCwSummary(first ? "first tick" : "save");
         LeaveCriticalSection(&g_jitCs);
     }
+    if (g_jitCw) JitCwDrain();
     if (g_jitFrOn) JitFrForeignTick();
     const bool on = ts3native_counters.jitSwitch != 0;
     if (on != g_jitPatched) JitSetPatched(on);
@@ -3595,6 +3781,7 @@ static bool ApplyMonoJit(const wchar_t* ini) {
     JitFrInstall(ini);  // docs/537 §29
     g_jitMode = mode;
     JitHotInit(ini);  // docs/537 §32: its own line; the OK line stays as it is (queues read it)
+    JitCwInit(ini);   // docs/396: its own line too
     if ((g_jitCoreMod = GetPrivateProfileIntW(L"MonoJit", L"CoreModMatch", 0, ini) != 0))  // docs/537 §34: its own line too
         Log("OK   mono jit core-mod match (docs/537 §34): CoreModMatch=1, %d normalized rows + %d YRows, form jn1", g_jitNormRowN, g_jitYNormRowN);
     if (i8Tmpl) Log("OK   mono jit i8 templates (docs/537 §39): I8Tmpl=1, %d templates (ldc.i8 and the i8 compare-and-branches, short and long)", i8Tmpl);

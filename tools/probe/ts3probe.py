@@ -230,6 +230,11 @@ class Probe:
                 return session
             except frida.ProcessNotFoundError:
                 time.sleep(0.5)
+            except frida.ProcessNotRespondingError:  # names the next hit: game died at start (code) vs injection refused (running)
+                code = self.proc.poll() if self.proc else None
+                print(f'[ts3probe] FAIL: frida could not inject into {GAME_EXE}: game exit code '
+                      f'{"none (still running)" if code is None else hex(code & 0xFFFFFFFF)}', flush=True)
+                raise
         raise SystemExit(f'{GAME_EXE} did not start within 60 s')
 
     def start(self):
@@ -743,6 +748,11 @@ def ensure_selected_flags(path, flags=None):
 
 AUDIO_OFF = {**{k: '0' for k in ('voicelevel', 'soundfxlevel', 'ambientlevel', 'musiclevel')},
              **{k: '1' for k in ('voicemute', 'soundfxmute', 'ambientmute', 'musicmute')}}
+# EA laptop profile had enableintrotutorial = 1: a new Sunset Valley game ran the intro tutorial and travel_university refused
+# ("the intro tutorial is running", su-clouded-census-1208l-sp-ea 2026-12-09); every unattended launch starts with it off
+# enabletutorial = 1 also opens "Check Out Your Smart Phone!" right after Play (as-lottype-ref-sm2-ea 2026-12-09, EA laptop: camera world then
+# failed 'no pose kept the target', unproven link); off too
+UNATTENDED_OPTS = {**AUDIO_OFF, 'enableintrotutorial': '0', 'enabletutorial': '0'}
 
 
 def set_ini_keys(text, want):
@@ -759,6 +769,47 @@ def ini_values(text, keys):
     return {k: (m.group(1).strip() if (m := re.search(rf'(?im)^[ \t]*{re.escape(k)}[ \t]*=([^\r\n]*)', text)) else None) for k in keys}
 
 
+OPTIONS_STATE = ROOT / 'probe-out' / 'options-orig.json'
+
+
+def drop_ini_keys(text, keys):
+    import re
+    for k in keys:
+        text = re.sub(rf'(?im)^[ \t]*{re.escape(k)}[ \t]*=[^\r\n]*(\r?\n|$)', '', text)
+    return text
+
+
+def save_options_orig(path, text, state=OPTIONS_STATE):
+    """Records the player's own values of the keys unattended runs change (None = key absent) BEFORE the first change. An existing state
+    file is kept: it holds the true originals of a run that crashed before restoring (a later start would only see our values)."""
+    if state.exists():
+        print(f'[ts3probe] Options.ini originals already recorded in {state.name} (an earlier run did not restore): kept', flush=True)
+        return
+    state.parent.mkdir(parents=True, exist_ok=True)
+    orig = ini_values(text, list(UNATTENDED_OPTS))
+    if orig == UNATTENDED_OPTS:  # a past run without a record left our values: the true player values are unknowable, restore is a no-op
+        print('[ts3probe] WARN options-orig: originals equal forced values (a past run did not restore); the player values are unknown, check Options.ini by hand', flush=True)
+    state.write_text(json.dumps({'path': str(path), 'orig': orig}), encoding='utf-8')
+
+
+def restore_options(path=None, state=OPTIONS_STATE):
+    """Puts the recorded original values back (absent keys are removed again) and deletes the state file. True when something was restored.
+    The Steam machine's game folder is the player's setup; the EA laptop's recorded baseline is whatever was there before (muted on purpose)."""
+    if not state.exists():
+        return False
+    rec = json.loads(state.read_text(encoding='utf-8'))
+    path = Path(path or rec['path'])
+    if path.exists():
+        text = path.read_bytes().decode('latin-1')
+        have = {k: v for k, v in rec['orig'].items() if v is not None}
+        new = drop_ini_keys(set_ini_keys(text, have), [k for k, v in rec['orig'].items() if v is None])
+        if new != text:
+            path.write_bytes(new.encode('latin-1'))
+    state.unlink()
+    print(f'[ts3probe] Options.ini restored to the recorded originals ({path.name})', flush=True)
+    return True
+
+
 def ensure_audio_off(path):
     """Unattended runs are silent: audio levels 0, mutes 1 in Options.ini before every launch, read back from disk. The game itself
     rewrites Options.ini (a new `lastdevice` resets every option to its defaults, audio on: docs/236 round 4), so a one-time manual
@@ -768,14 +819,15 @@ def ensure_audio_off(path):
         print(f'[ts3probe] WARN: {path} missing (first start writes it): audio not set for this launch', flush=True)
         return
     old = path.read_bytes().decode('latin-1')  # bytes: keep the game's CRLF
-    new = set_ini_keys(old, AUDIO_OFF)
+    save_options_orig(path, old)
+    new = set_ini_keys(old, UNATTENDED_OPTS)
     if new != old:
         path.write_bytes(new.encode('latin-1'))
-    got = ini_values(path.read_bytes().decode('latin-1'), list(AUDIO_OFF) + ['resolution', 'lastdevice'])
-    bad = {k: got[k] for k in AUDIO_OFF if got[k] != AUDIO_OFF[k]}
+    got = ini_values(path.read_bytes().decode('latin-1'), list(UNATTENDED_OPTS) + ['resolution', 'lastdevice'])
+    bad = {k: got[k] for k in UNATTENDED_OPTS if got[k] != UNATTENDED_OPTS[k]}
     if bad:
         raise SystemExit(f'[ts3probe] Options.ini audio read-back failed: {bad}; launch refused')
-    print(f"[ts3probe] Options.ini audio off ({'set' if new != old else 'already'}, read back ok); resolution {got['resolution']}, "
+    print(f"[ts3probe] Options.ini audio off, intro tutorial off ({'set' if new != old else 'already'}, read back ok); resolution {got['resolution']}, "
           f"lastdevice {got['lastdevice']}", flush=True)
 
 
@@ -888,6 +940,7 @@ def main():
     g.add_argument('path')
     g.add_argument('--port', type=int, default=47891)
     sub.add_parser('session-check', help='launch preflight only: prints the console session line; exit 3 + reason when no display; no game')
+    sub.add_parser('restore-options', help='puts the Options.ini values recorded before the unattended changes back (queue.ts calls it once the game is closed)')
     sub.add_parser('self-check', help='asserts the start-up dialog matcher; no game needed')
     args = ap.parse_args()
     if args.cmd == 'self-check':
@@ -903,6 +956,8 @@ def main():
         out = set_ini_keys(ini, AUDIO_OFF)
         assert ini_values(out, list(AUDIO_OFF) + ['focusmute']) == {**AUDIO_OFF, 'focusmute': '1'} and out.count('musiclevel') == 1
         assert set_ini_keys(out, AUDIO_OFF) == out
+        tut = set_ini_keys('enableintrotutorial = 1\r\nenabletutorial = 1\r\n', UNATTENDED_OPTS)
+        assert ini_values(tut, ['enableintrotutorial', 'enabletutorial']) == {'enableintrotutorial': '0', 'enabletutorial': '0'}
         assert all(STATE_CMD.match(c) for c in ('travel_vacation', 'load_save', 'play_household', 'cas_open', 'main_menu', 'switch_household'))
         assert not any(STATE_CMD.match(c) for c in ('auto_dialog', 'autopilot', 'time', 'game_state', 'pending_dialogs', 'do_interaction'))
         assert [console_holder(*a) for a in ((2, 2), (2, 1), (2, 0xFFFFFFFF))] == ['our session', 'another user', 'nobody']
@@ -920,7 +975,36 @@ def main():
             raise AssertionError('a quote in a save name must be refused')
         except SystemExit:
             pass
+        import tempfile
+        with tempfile.TemporaryDirectory() as td:  # change + restore, crash then restore on next start, key missing originally
+            td = Path(td)
+            ini, st = td / 'Options.ini', td / 'state.json'
+            orig = 'musicmute = 0\r\nsoundfxmute = 1\r\nenableintrotutorial = 1\r\nfocusmute = 1\r\n'  # voicemute etc. absent originally
+            ini.write_bytes(orig.encode())
+            def unattended():
+                save_options_orig(ini, ini.read_bytes().decode('latin-1'), st)
+                ini.write_bytes(set_ini_keys(ini.read_bytes().decode('latin-1'), UNATTENDED_OPTS).encode())
+            unattended()
+            assert ini_values(ini.read_bytes().decode(), ['musicmute', 'enableintrotutorial', 'voicemute']) == {'musicmute': '1', 'enableintrotutorial': '0', 'voicemute': '1'}
+            assert restore_options(ini, st) and not st.exists() and ini.read_bytes().decode() == orig  # byte-exact, added keys removed again
+            unattended(); unattended()  # crash: no restore; the next start must not record our values as the originals
+            assert json.loads(st.read_text())['orig']['musicmute'] == '0'
+            assert restore_options(ini, st) and ini.read_bytes().decode() == orig
+            assert not restore_options(ini, st)  # nothing recorded: no-op
+            # crash survival: a record from a crashed run exists while the file holds our values; the next run keeps it and restores the player's values
+            ini.write_bytes(orig.encode()); unattended()  # crashed run: forced values in the file, record kept
+            kept = st.read_text(); unattended()  # next run: record must be byte-identical, not overwritten with the forced values
+            assert st.read_text() == kept and ini_values(ini.read_bytes().decode(), ['musicmute']) == {'musicmute': '1'}
+            assert restore_options(ini, st) and ini.read_bytes().decode() == orig
+            # originals equal the forced values (past run without a record): recorded as is, restore changes nothing
+            ini.write_bytes(set_ini_keys(orig, UNATTENDED_OPTS).encode()); forced = ini.read_bytes()
+            save_options_orig(ini, forced.decode('latin-1'), st)
+            assert json.loads(st.read_text())['orig'] == UNATTENDED_OPTS
+            assert restore_options(ini, st) and ini.read_bytes() == forced
         print('self-check ok')
+        return
+    if args.cmd == 'restore-options':
+        restore_options()
         return
     if args.cmd == 'session-check':
         line, why = check_session()

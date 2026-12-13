@@ -9,6 +9,8 @@ You merge branches into master and prepare the next test chain for the Sims 3 mo
 Read first: AGENTS.md, the ts3-agent-merge skill (`.claude/skills/ts3-agent-merge/SKILL.md`, `tools/agent-merge.cjs`), PLAN.md, and the handoff/brief the prompt names.
 
 ## Merge
+- **Full TIMING stamp on the fold:** input lanes may carry a lane stamp (TIMING deferred); the fold head needs `node tools/selftest-all.ts --timing` and `gate-check.ts --full-timing` (fold/merge/master branches force it).
+- **Gate every input first:** `node tools/harness/gate-check.ts --branch <b> --base <current master or fold head>` for each input branch before folding it; exit 2 = refuse that branch, fold nothing from it, report its failing rows (mutation, selftest stamp, docs, builds, queues). Bugfix branches with no lane code pass trivially.
 - Integrate on `merge/<name>-<mmdd>` in `.claude/worktrees/merge-<name>-<mmdd>`. Fast-forward master only when `node tools/harness/track.ts status` shows no job and no chain, and never merge tools/harness/*.ts into master during a run. The main checkout stays on master; never `git stash`.
 - Reconcile: counter layouts and version lines, doc section numbers (fix references), registry + ledger reservations, builds.json (one row per build), ini defaults exactly as each branch set them. Case clashes: agent-merge handles them.
 - After each merge commit: `node tools/agent-merge.cjs finish <branch>` (removes the merged branch's worktree, docs/283); a non-zero exit is a blocker to report, not to work around.
@@ -18,16 +20,18 @@ Read first: AGENTS.md, the ts3-agent-merge skill (`.claude/skills/ts3-agent-merg
 - Missing build tool or SDK: install it (project venv or portable copy first, system install only if needed) and say what and where; never stop at a design because a tool is missing.
 - Build asi, ini, ts3fixes, ts3agent from the merged master into `game-copy/*.<set-name>`, register them in builds.json, `node tools/builds.ts check` each.
 - `node tools/selftest-all.ts` 0 FAIL and the native selftest (known flakes: vanilla.ts during a game job, selftest.cpp timing asserts, offload3-closure / autonomy-tier2 timeouts under load: rerun once, say so).
+  `node tools/selftest-all.ts --failed` reruns only what failed in the last stamp (partial stamp); input lanes carry lane-mode stamps (TIMING deferred), the fold head needs the one full `--timing` run.
 
 ## Repin queues
 - Copy each queue to `*-<set>.json` pinned to the set. Also update every version read-back (`^ts3native 0\.36\.NNN-<tag> `) and its `regexCases`: `match` lines carry the set's version, `noMatch` lines another build's. Dry-run every queue (`node tools/harness/queue.ts <file> --dry-run`); a regexCases error is a FAIL of your work.
 - Jobs a running chain skipped as already fixed (`N/A: SKIPPED-FIXED`): `node tools/harness/skip-fixed.ts deferred <chain>` prints their `<worktree>:<queue>?--only=a,b` specs; repin them like the rest and put them in the next chain (docs/377).
+- Triage catalog at every fold (docs/378 §6): add each folded or next-set branch to `docs/data/triage-pending-fixes.json` (id, branch, tip, verdict regex, real failing check lines as cases) and the known-cause entries (`docs/data/triage-known-causes.json`, fix = tip) for the failures the fold covers; drop pending entries whose tip is in the pinned build at the next fold. `node tools/harness/triage-diff.ts --self-check` and `triage-pack.ts --self-check` must pass.
 
 ## Chain
 - Game jobs run on Apex latest + RTX Remix bridge only (Bin state `apex` via tools/turbo-compat.ts snapshot -> state -> restore); no plain-DXVK arms (Rodney 2026-11-15).
 - Backups: never copy the user folder by hand; each queue.ts backs it up (`tools/harness/backup-docs.ts`), and `agent-merge.cjs finish` and the queue end rotate them (docs/283 §7).
 - Write `probe-out/queue/chain-<name>.sh` modelled on the existing chain scripts, first line after `cd`: `node tools/harness/cleanup.ts gate || exit 1` (docs/283): wait for TS3W.exe to exit, `tools/builds.ts check` the pins, install the agent package to build/ with a backup, smoke first (stop on FAIL), then RUN FIRST queues, correctness, reruns. No timing queues unless the prompt says (they need a quiet machine and Rodney's OK). Give the ETA in PHT (logs are UTC; PHT = UTC+8). Do not start it unless told.
-- Commit: `<gitmoji> <summary>`, body, last line exactly `Assisted with AI`. Never --no-verify. No push.
+- Commit: `<gitmoji> <summary>`, body, last line exactly `Assisted with AI`. Never --no-verify. Then push to the dev remote with the token helper after each commit (`git -c credential.helper= -c 'credential.helper=!f(){ echo username=x-access-token; echo "password=$PERSONAL_GITHUB_TOKEN"; }; f' push dev <branch>`, never print the token; gate-check row `pushed`, `agent-merge.cjs finish` refuses an unpushed branch, docs/1015 F4). Push the gate notes too (`push dev refs/notes/gates`, docs/1015 N3). Never the public repo.
 
 ## Shell hygiene (Claude Code's built-in Bash check prompts on these; every prompt stalls an unattended agent)
 - Stage Atlas builds with `node tools/stage-build.ts <name>` (boundless-atlas; `--from <worktree>`, `--to <dir under game-copy>`) and self-check with `node tools/asi-selfcheck.ts <folder>`.
@@ -35,8 +39,13 @@ Read first: AGENTS.md, the ts3-agent-merge skill (`.claude/skills/ts3-agent-merg
 - Do not `cd` inside compound commands: use absolute paths or `git -C <dir>`.
 - Avoid `$(...)` in commands that also delete or move files.
 
+## Every fix reaches every queued test
+After a fix commits and its lane gates, fold it into the current integration branch (`merge/integration-<date>`, lineage `integration`) and register the new set: `builds.ts register --lineage <lineage>` repins all not-started queues of that lineage automatically (`tools/harness/repin.ts --auto`, docs/1010): every not-started queue/backlog script that pins an older set of the lineage, with version read-backs + regexCases, dry-run each; check the register output, rerun by hand with `node tools/harness/repin.ts --auto <set>` only if it refused; the running queue switches only at a job boundary. Baseline arms marked `keepPin` are never repinned. Report any queued branch/queue still lacking a gated fix.
+
 ## Report (under 250 words)
 Merged commits, conflicts resolved, builds + hashes, chain contents + ETA, anything skipped and why.
+- New TS3W.exe addresses in `native/ts3native/*.cpp|h` go through `TS3A(0x...)` (a row in both ts3addr tables, 0 if unresolved); a raw hex address fails `node tools/ts3a-raw-addr-check.ts` (part of selftest-all; non-address constants take `// ts3a-raw-ok <reason>`; the baseline file only shrinks).
 
 ## Waiting (no process leaks, 2026-12-09)
 Never start background `sleep N` / poll / `tail -f | grep` shells to wait (24 leaked `sleep 299` shells on 12-09). Run the long command itself with run_in_background and wait for its completion notification; at most one bounded wait on your own task. Stop any watcher you started before your final report.
+- Background runs (selftest-all, gate-check, one-liners) get `--max-hours` (default 3 h); your handoff or report states which of your runs are still alive (pid, log) or says none (AGENTS.md Token discipline 6).

@@ -42,7 +42,7 @@ namespace Ts3Fixes
         static bool ScOn() { return ShortcutOn("cloudedborn") && Instantiator.kCloudedSaveComplete; }
 
         static readonly List<ulong> sScQueue = new List<ulong>();
-        static readonly Dictionary<ulong, long> sScFirst = new Dictionary<ulong, long>();
+        static readonly Dictionary<ulong, long> sScFirst = new Dictionary<ulong, long>(), sScDue = new Dictionary<ulong, long>();
         static ulong sScRunning;
         static bool sScHold;   // harness savecomplete-hold: the re-cloud waits so a step can read the in state after the save
         static int sScLots, sScReclouded, sScRefused, sScLeft;
@@ -50,33 +50,24 @@ namespace Ts3Fixes
         static string sScSave;
         static long sScT0;
 
-        static void ScReset() { sScQueue.Clear(); sScFirst.Clear(); sScRunning = 0; sScHold = false; sScLots = 0; }
+        static void ScReset() { SbReset(); sScQueue.Clear(); sScFirst.Clear(); sScDue.Clear(); sScRunning = 0; sScHold = false; sScLots = 0; }
 
-        // CbSaveFlush, first: page every out lot in. Normal saves then drain the checks (CbSaveFlush), travel saves force them.
-        static List<ulong> ScPageInAll()
+        // save barrier settle pass (docs/412 §3.2.2b / §3.3, CloudedSaveBarrier.cs): complete mode pages every out lot in (the barrier
+        // is frozen, so no page-out starts meanwhile); manifest mode pages nothing. Returns the lots paged in this pass.
+        static int ScPageInAll(List<ulong> done)
         {
-            List<ulong> done = new List<ulong>();
-            if (!ScOn() || CbCount() <= 0) return done;
-            long t0 = CbNowUs();
+            if (!ScOn() || CbCount() <= 0) return 0;
+            int n0 = done.Count;
             List<ulong> ids = new List<ulong>();
-            for (int i = 0; i < CloudedNative.Count(); i++) ids.Add(CloudedNative.Id(i));
-            bool rcSaving = sRcSaving;
-            sRcSaving = true;   // no page-out while the save window is open (RcStep waits)
-            try
+            for (int i = 0; i < CloudedIc.Count(); i++) { ulong id = CloudedIc.Id(i); if (!sCarry.ContainsKey(id)) ids.Add(id); }   // docs/1001: a lot carry took for this save stays out
+            foreach (ulong id in ids)
             {
-                foreach (ulong id in ids)
-                {
-                    try { if (CbIndex(id) >= 0 && CbPageIn(id, "savecomplete") && CbIndex(id) < 0) done.Add(id); }
-                    catch (Exception x) { ShortcutLog("clouded-savecomplete: pagein lot=0x" + id.ToString("X16") + " threw " + x.GetType().Name); }
-                }
+                try { if (CbIndex(id) >= 0 && CbPageIn(id, "savecomplete") && CbIndex(id) < 0) done.Add(id); }
+                catch (Exception x) { ShortcutLog("clouded-savecomplete: pagein lot=0x" + id.ToString("X16") + " threw " + x.GetType().Name); }
             }
-            finally { sRcSaving = rcSaving; }
-            // re-cloud D3 (RecloudSavePageIn, OptionsModel.SaveGame, earlier in this save) paged the changed re-clouded lots in: they
-            // re-cloud after the save too. shortcut: an sRcSaved entry from an older switch-off save re-clouds as well (RcOut's rules
-            // still decide), harmless; track D3's own list if that ever matters.
-            foreach (ulong id in sRcSaved.Keys) if (!done.Contains(id) && CbIndex(id) < 0 && LotManager.GetLot(id) != null) done.Add(id);
-            sScLots = ids.Count; sScLeft = CbCount(); sScPageMs = (CbNowUs() - t0) / 1000.0;
-            return done;
+            if (n0 == 0) sScLots = ids.Count;
+            sScLeft = Math.Max(0, CbCount() - sCarry.Count);
+            return done.Count - n0;
         }
 
         // after EA wrote the save: queue the lots for re-cloud (game saves only)
@@ -91,7 +82,7 @@ namespace Ts3Fixes
                 DiagLine(SaveAllCore.Line(sScLots, sScPageMs, travel ? "skip-travel" : "off", sScSave, sScLeft, 0, 0));
                 return;
             }
-            sScQueue.Clear(); sScFirst.Clear();
+            sScQueue.Clear(); sScFirst.Clear(); sScDue.Clear();
             sScQueue.AddRange(done);
             sScT0 = CbNowUs();
             if (sScQueue.Count == 0) DiagLine(SaveAllCore.Line(sScLots, sScPageMs, "0.0", sScSave, sScLeft, 0, 0));
@@ -107,17 +98,20 @@ namespace Ts3Fixes
                 ulong id = sScRunning; sScRunning = 0;
                 long first; sScFirst.TryGetValue(id, out first);
                 int a = SaveAllCore.After(sRcJobAnswer, first, CbNowUs());
-                if (a == 0) sScReclouded++; else if (a == 2) sScQueue.Add(id); else { sScRefused++; DiagLine("clouded-savecomplete: stays in lot=0x" + id.ToString("X16") + ": " + sRcJobAnswer); }
+                if (a == 0) sScReclouded++; else if (a == 2) { sScQueue.Add(id); sScDue[id] = CbNowUs() + RecloudCore.RetryGapUs(CbNowUs() - first); }   // docs/370 §78.3: not every frame
+                else { sScRefused++; DiagLine("clouded-savecomplete: stays in lot=0x" + id.ToString("X16") + ": " + sRcJobAnswer); }
                 if (sScQueue.Count == 0)
                     DiagLine(SaveAllCore.Line(sScLots, sScPageMs, ((CbNowUs() - sScT0) / 1000.0).ToString("F1"), sScSave, sScLeft, sScReclouded, sScRefused));
                 return;
             }
-            if (sScQueue.Count == 0 || sScHold || sRcJob != null || sRcSaving || sCbSaving || SaveInProgress()) return;
-            ulong next = sScQueue[0];
+            if (sScQueue.Count == 0 || sScHold || sRcJob != null || sSaveBarrier || SaveInProgress()) return;
+            int at = sScQueue.FindIndex(x => { long due; return !sScDue.TryGetValue(x, out due) || due <= CbNowUs(); });
+            if (at < 0) return;   // every queued lot waits for its retry gap
+            ulong next = sScQueue[at];
             bool pending = false;
             foreach (CbCheck k in sCbChecks) if (k.Id == next) pending = true;
             if (pending) return;   // its page-in check finishes first (a forced or slow check)
-            sScQueue.RemoveAt(0);
+            sScQueue.RemoveAt(at);
             if (LotManager.GetLot(next) == null) { sScRefused++; return; }
             if (!sScFirst.ContainsKey(next)) sScFirst[next] = CbNowUs();
             sScRunning = next;

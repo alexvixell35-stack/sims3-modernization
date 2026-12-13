@@ -48,6 +48,25 @@ export async function waitHold(log: (m: string) => void, dir = QUEUE_DIR, tickMs
   }
   log('hold file removed, going on');
 }
+// docs/236 (2026-12-09): the console belongs to another user (our session Disconnected): no D3D display, every job would refuse at launch.
+// check() = the ts3probe.py session-check answer {line, why}; why null = display ok. Not ok: set a hold "console-inactive: <state line>"
+// (unless another hold exists: Rodney's stays), poll every tickMs (30 s), log every 5 min (waiting is no failure), and clear the hold
+// when the console is back, only if this call set it.
+export async function waitConsole(check: () => { line: string; why: string | null }, log: (m: string) => void, dir = QUEUE_DIR, tickMs = 30000, owner = CHECKOUT) {
+  let r = check();
+  if (!r.why) return;
+  const f = join(dir, 'hold'), reason = `console-inactive: ${r.line.replace(/^console session state: /, '')}`;
+  const mine = !existsSync(f);
+  if (mine) { mkdirSync(dir, { recursive: true }); writeFileSync(f, `${holdText(reason, owner)}\n`); }
+  log(`${reason}; ${mine ? 'hold set' : `another hold stays (${read(f) ?? '?'})`}, no job starts, checking every ${tickMs / 1000} s`);
+  for (let t = 1; r.why; t++) {
+    await sleep(tickMs);
+    r = check();
+    if (t % 10 === 0) log(`console-inactive: waited ${(t * tickMs / 60000).toFixed(1)} min (${r.line})`);
+  }
+  if (mine && (read(f) ?? '').startsWith('console-inactive:')) rmSync(f, { force: true });
+  log(`console back (${r.line}); ${mine ? 'hold cleared' : 'going on'}`);
+}
 // marker "<id> <pid> owner=<checkout>" (owner: experimental.ts reads the job's queue file there, track.ts stop kills only its own)
 export function markJob(id: string, dir = QUEUE_DIR, owner = CHECKOUT) { mkdirSync(dir, { recursive: true }); writeFileSync(join(dir, 'job-running'), `${id} ${process.pid} owner=${owner}\n`); }
 // owner registry <queue dir>/owners/<pid> = checkout (queue.ts at start, removed on exit): track.ts stop kills only its checkout's
@@ -66,6 +85,13 @@ export function clearJob(dir = QUEUE_DIR) { rmSync(join(dir, 'job-running'), { f
 export function runningJob(dir = QUEUE_DIR): string {
   const s = read(join(dir, 'job-running'));
   return s && alive(Number(s.split(' ')[1])) ? s : '';
+}
+
+// A marker whose pid is dead is stale (queue.ts killed by hand): removed, its text returned; undefined when there is none or its job lives.
+export function dropStaleJob(dir = QUEUE_DIR): string | undefined {
+  const s = read(join(dir, 'job-running'));
+  if (!s || runningJob(dir)) return undefined;
+  clearJob(dir); return s;
 }
 
 if (import.meta.main) {
@@ -92,7 +118,7 @@ if (import.meta.main) {
       registerOwner(d, 4242, 'C:\wt'); registerOwner(d); writeFileSync(join(d, 'owners', 'junk'), 'x');
       assert.deepEqual([...readOwners(d)].sort(), [[4242, 'C:\wt'], [process.pid, CHECKOUT]].sort(), 'registry: pid -> checkout, junk skipped');
       writeFileSync(join(d, 'job-running'), 'j1 999999999'); assert.equal(runningJob(d), '', 'dead pid = ended');
-      clearJob(d); assert.equal(runningJob(d), '');
+      assert.match(dropStaleJob(d) ?? '', /^j1 999999999/, 'dead-pid marker is dropped'); assert.ok(!existsSync(join(d, 'job-running')), 'and gone'); markJob('j9', d); assert.equal(dropStaleJob(d), undefined, 'live marker stays'); clearJob(d); assert.equal(runningJob(d), '');
       // one control dir for all checkouts: this checkout's git common dir names the main checkout
       assert.ok(samePath(mainRoot(CHECKOUT), MAIN_ROOT) && existsSync(join(MAIN_ROOT, '.git')), `main root ${MAIN_ROOT} has .git`);
       if (!process.env.TS3_QUEUE_DIR) assert.ok(samePath(QUEUE_DIR, join(MAIN_ROOT, 'probe-out', 'queue')), 'worktree queue dir = main checkout queue dir');
@@ -107,6 +133,19 @@ if (import.meta.main) {
       assert.ok(!mayRelease(holdText('build-window: merge', main), wt, main), 'main hold: worktree may not (the 11-23 bug)');
       assert.ok(!mayRelease('crash triage x @ 2026-11-23T04:57:00Z', wt, main), 'old hold without owner = main');
       assert.ok(mayRelease(holdText('x', main), wt, main, true), '--force');
+      { // console preflight: active -> run; Disc + other user -> hold with reason, cleared on return; another hold is left alone
+        const cd = join(d, 'c'), ok = { line: 'console session state: session 2 Active, console held by our session', why: null };
+        const bad = { line: 'console session state: session 2 Disconnected, console held by another user', why: 'session disconnected from console (another user is active); no display for D3D' };
+        const ll: string[] = []; await waitConsole(() => ok, m => ll.push(m), cd, 0); assert.deepEqual(ll, [], 'active console: no wait, no hold'); assert.ok(!existsSync(join(cd, 'hold')));
+        let n = 0, seen = '';
+        await waitConsole(() => (++n < 4 ? bad : ok), m => ll.push(m), cd, 0, '/co');
+        assert.ok(ll[0].startsWith('console-inactive: session 2 Disconnected, console held by another user; hold set'), ll[0]);
+        assert.ok(!existsSync(join(cd, 'hold')), 'cleared when the console is back'); assert.match(ll.at(-1)!, /console back .*hold cleared/);
+        n = 0; await waitConsole(() => { if (++n === 2) seen = read(join(cd, 'hold')) ?? ''; return n < 4 ? bad : ok; }, () => {}, cd, 0, '/co');
+        assert.match(seen, /^console-inactive: session 2 Disconnected.* @ \d{4}-.*Z owner=\/co$/, 'hold text = reason + time + owner');
+        writeFileSync(join(cd, 'hold'), 'crash triage x'); n = 0; await waitConsole(() => (++n < 3 ? bad : ok), m => ll.push(m), cd, 0);
+        assert.equal(read(join(cd, 'hold')), 'crash triage x', "Rodney's hold stays"); assert.match(ll.at(-1)!, /going on/);
+      }
     } finally { rmSync(d, { recursive: true, force: true }); }
     console.log('self-check ok');
   } else if (cmd === 'on' && rest.length) {
@@ -118,7 +157,7 @@ if (import.meta.main) {
     if (!mayRelease(h, CHECKOUT, MAIN_ROOT, rest.includes('--force'))) { log(`WARN: hold not set by this worktree (${h}), left in place: hold.ts off --force to release`); process.exit(1); }
     rmSync(join(QUEUE_DIR, 'hold'), { force: true }); log('off');
   } else if (cmd === 'wait-job-end') {
-    const dropStale = () => { const s = read(join(QUEUE_DIR, 'job-running')); if (s && !runningJob()) { clearJob(); log(`removed stale job-running (${s}: pid dead)`); } };
+    const dropStale = () => { const s = dropStaleJob(); if (s) log(`removed stale job-running (${s}: pid dead)`); };
     dropStale();
     const job = runningJob();
     if (!job) { log('no job running'); process.exit(0); }

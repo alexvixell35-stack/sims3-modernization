@@ -68,6 +68,7 @@ namespace Ts3Agent
             Dispatcher.Register("enter_live_mode", EnterLiveMode);
             Dispatcher.Register("reflect_call_async", ReflectCallAsync);
             Dispatcher.Register("sims_activity", SimsActivity);
+            RegisterLiveCensus();
             Dispatcher.Register("keep_alive", KeepAlive);
             Dispatcher.Register("decline_requests", DeclineRequests);
             Dispatcher.Register("queues", Queues);
@@ -767,6 +768,7 @@ namespace Ts3Agent
             r["load_file"] = GameStates.LoadFileName; // set by load_save too; save_name stays null until a save
             r["save_in_progress"] = Sims3.Gameplay.UI.Responder.Instance.OptionsModel.SaveGameInProgress;
             r["modal"] = UIManager.GetModalWindow() != null; // repro waits "until modal false" after a save (its own dialog) read a missing key before
+            if ((bool)r["modal"]) r["modal_title"] = ModalTitle(UIManager.GetModalWindow());
             return r;
         }
 
@@ -1004,7 +1006,7 @@ namespace Ts3Agent
                 float hours = (float)a.Double("hours", 6);
                 if (a.Has("season"))
                 {
-                    Season season = (Season)Enum.Parse(typeof(Season), a.Str("season"), true);
+                    Season season = EnabledSeason((Season)Enum.Parse(typeof(Season), a.Str("season"), true), r);
                     Sims3.Gameplay.Seasons.SeasonsManager.ForceRequestSeason(season);
                     r["season_set"] = season.ToString();
                 }
@@ -1051,6 +1053,122 @@ namespace Ts3Agent
             sent["wind"] = Math.Round(ws.WindStrength, 3);
             r["sent"] = sent;
             return r;
+        }
+
+        // season_settings (docs/408, approved test tooling): change which seasons are enabled and their lengths mid-game through
+        // EA's own Options path (IOptionsModel.<Season>Enabled / SetSeasonLength, then ResetWeatherQueue, as OptionsDialog.ApplySeasonChanges
+        // does), so EA's handlers run (ProgressManager.SetSeasonEnabled / SetSeasonLength: next season, shortened end of a disabled
+        // current season, kCurrentSeasonLengthChanged). Never DeviceConfig.SaveOptions: the player's Options.ini stays as it was; a
+        // new world load reads it again. Live mode only (GateHandlers).
+        //   season_settings {}                                       read: current / next / previous season, enabled, lengths, end
+        //   season_settings {"winter":false,"summer_days":3,...}     set (keys summer|fall|winter|spring, <season>_days); refuses
+        //                                                            to disable the last enabled season
+        //   season_settings {"reset":true}                           back to the values before the first set of this session
+        static Dictionary<string, object> sSeasonSettingsOrig;
+        static readonly Season[] kSeasonOrder = { Season.Summer, Season.Fall, Season.Winter, Season.Spring };
+        static object SeasonSettingsCmd(Args a)
+        {
+            if (!GameUtils.IsInstalled(ProductVersion.EP8)) throw new McpException("season_settings needs Seasons (EP8)");
+            const BindingFlags kPriv = BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.Static;
+            object sm = typeof(Sims3.Gameplay.Seasons.SeasonsManager).GetField("sInstance", kPriv).GetValue(null);
+            if (sm == null) throw new McpException("no SeasonsManager in this world");
+            IOptionsModel om = Sims3.Gameplay.UI.Responder.Instance.OptionsModel;
+            Dictionary<string, object> r = Util.Obj();
+            Dictionary<string, object> want = Util.Obj();
+            if (a.Bool("reset", false))
+            {
+                if (sSeasonSettingsOrig == null) { r["reset"] = "nothing to reset"; }
+                else { foreach (KeyValuePair<string, object> kv in sSeasonSettingsOrig) want[kv.Key] = kv.Value; r["reset"] = true; }
+            }
+            else foreach (Season s in kSeasonOrder)
+            {
+                string k = s.ToString().ToLowerInvariant();
+                if (a.Has(k)) want[k] = a.Bool(k, true);
+                if (a.Has(k + "_days")) want[k + "_days"] = (uint)a.Long(k + "_days");
+            }
+            if (want.Count > 0)
+            {
+                int on = 0;
+                foreach (Season s in kSeasonOrder)
+                {
+                    string k = s.ToString().ToLowerInvariant();
+                    object v;
+                    if (want.TryGetValue(k, out v) ? (bool)v : Sims3.Gameplay.Seasons.SeasonsManager.GetSeasonEnabled(s)) on++;
+                }
+                if (on == 0) throw new McpException("refused: at least one season stays enabled (EA's Options dialog needs one)");
+                if (sSeasonSettingsOrig == null)
+                {
+                    sSeasonSettingsOrig = new Dictionary<string, object>();
+                    foreach (Season s in kSeasonOrder)
+                    {
+                        string k = s.ToString().ToLowerInvariant();
+                        sSeasonSettingsOrig[k] = Sims3.Gameplay.Seasons.SeasonsManager.GetSeasonEnabled(s);
+                        sSeasonSettingsOrig[k + "_days"] = Sims3.Gameplay.Seasons.SeasonsManager.GetSeasonLength(s);
+                    }
+                }
+                List<object> changed = new List<object>();
+                foreach (Season s in kSeasonOrder)   // OptionsDialog.ApplySeasonChanges order: per season enabled, then length
+                {
+                    string k = s.ToString().ToLowerInvariant();
+                    object v;
+                    if (want.TryGetValue(k, out v) && (bool)v != Sims3.Gameplay.Seasons.SeasonsManager.GetSeasonEnabled(s))
+                    {
+                        bool en = (bool)v;
+                        switch (s)
+                        {
+                            case Season.Summer: om.SummerEnabled = en; break;
+                            case Season.Fall: om.FallEnabled = en; break;
+                            case Season.Winter: om.WinterEnabled = en; break;
+                            default: om.SpringEnabled = en; break;
+                        }
+                        changed.Add(k + "=" + (en ? "on" : "off"));
+                    }
+                    if (want.TryGetValue(k + "_days", out v))
+                    {
+                        uint d = Convert.ToUInt32(v);
+                        d = (uint)Math.Max(om.MinSeasonDays, Math.Min(om.MaxSeasonDays, (int)d));
+                        if (d != om.GetSeasonLength(s)) { om.SetSeasonLength(s, d); changed.Add(k + "_days=" + d); }
+                    }
+                }
+                if (changed.Count > 0) om.ResetWeatherQueue();
+                if (a.Bool("reset", false)) sSeasonSettingsOrig = null;   // the next set captures again (a new world reads Options.ini)
+                r["changed"] = changed;
+            }
+            object pm = sm.GetType().GetField("mProgressManager", kPriv).GetValue(sm);
+            Season cur = Sims3.Gameplay.Seasons.SeasonsManager.CurrentSeason;
+            r["season"] = cur.ToString();
+            r["current_enabled"] = Sims3.Gameplay.Seasons.SeasonsManager.GetSeasonEnabled(cur);
+            r["next"] = Sims3.Gameplay.Seasons.SeasonsManager.GetNextEnabledSeason(cur).ToString();
+            foreach (string f in new[] { "mNextSeason", "mPreviousSeason", "mExpectedEndTime", "mIsEnding" })
+            {
+                FieldInfo fi = pm != null ? pm.GetType().GetField(f, kPriv) : null;
+                if (fi != null) r[f.Substring(1)] = Convert.ToString(fi.GetValue(pm));
+            }
+            r["days_elapsed"] = Math.Round(Sims3.Gameplay.Seasons.SeasonsManager.DaysElapsed, 2);
+            Dictionary<string, object> en2 = Util.Obj(), len = Util.Obj();
+            foreach (Season s in kSeasonOrder)
+            {
+                en2[s.ToString().ToLowerInvariant()] = Sims3.Gameplay.Seasons.SeasonsManager.GetSeasonEnabled(s);
+                len[s.ToString().ToLowerInvariant()] = (long)Sims3.Gameplay.Seasons.SeasonsManager.GetSeasonLength(s);
+            }
+            r["enabled"] = en2;
+            r["lengths"] = len;
+            r["year_days"] = (long)Sims3.Gameplay.Seasons.SeasonsManager.GetYearLength();
+            return r;
+        }
+
+        // docs/408: Options can disable seasons mid-game; a season a test forces that is now disabled becomes EA's next enabled
+        // one (ProgressManager.GetNextEnabledSeason), as EA's own season walk would (never starts a disabled season)
+        static Season EnabledSeason(Season s, Dictionary<string, object> r)
+        {
+            try
+            {
+                if (Sims3.Gameplay.Seasons.SeasonsManager.GetSeasonEnabled(s)) return s;
+                Season n = Sims3.Gameplay.Seasons.SeasonsManager.GetNextEnabledSeason(s);
+                if (r != null) r["season_mapped"] = s + "->" + n;
+                return n;
+            }
+            catch (Exception) { return s; }
         }
 
         // The skating rink nearest the selected Sim (LOCAL 2026-11-27, EA exit-queue bug hunt): skaters with their current interaction,
@@ -1200,7 +1318,7 @@ namespace Ts3Agent
                 else if (fixedMode)
                 {
                     string s = a.Str("season", "summer").ToLowerInvariant();
-                    Season season = s == "fall" ? Season.Fall : s == "winter" ? Season.Winter : s == "spring" ? Season.Spring : Season.Summer;
+                    Season season = EnabledSeason(s == "fall" ? Season.Fall : s == "winter" ? Season.Winter : s == "spring" ? Season.Spring : Season.Summer, r);
                     Sims3.Gameplay.Seasons.SeasonsManager.ForceRequestSeason(season);
                     // weather (Weather enum name, default sunny) with intensity (Light/Moderate/Heavy) for rain or snow:
                     // heavy rain = thunderstorm (lightning strikes need Heavy). docs/117 rare-scenario repros.
@@ -1239,8 +1357,9 @@ namespace Ts3Agent
                 else if (Sims3.Gameplay.Seasons.SeasonsManager.CurrentSeason == Season.Winter || Sims3.Gameplay.Seasons.SeasonsManager.IsExtremeCold())
                 {
                     changed.Add("winter or extreme cold -> spring");
-                    if (Sims3.Gameplay.Seasons.SeasonsManager.CurrentSeason != Season.Spring)
-                        Sims3.Gameplay.Seasons.SeasonsManager.ForceRequestSeason(Season.Spring);
+                    Season thaw = EnabledSeason(Season.Spring, r);   // docs/408: spring may be disabled in Options
+                    if (Sims3.Gameplay.Seasons.SeasonsManager.CurrentSeason != thaw)
+                        Sims3.Gameplay.Seasons.SeasonsManager.ForceRequestSeason(thaw);
                     // the season switch keeps the running weather: snow or hail would keep it freezing into spring
                     // (2026-10-17 first run: spring, snow, 21.5 degrees); end it with a few hours of sun, then the
                     // spring weather queue takes over

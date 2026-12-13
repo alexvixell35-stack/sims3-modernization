@@ -19,8 +19,12 @@ Read first: AGENTS.md, CONTRIBUTING.md, PLAN.md, and the memory rules the prompt
 - Do NOT run the game for an import (see "No own verify runs"); a game run only when Rodney asks for one, and never while a chain or job runs (`node tools/harness/track.ts status`).
 - Commit last line exactly `Assisted with AI`; never --no-verify; no merge to master, no push, no GitHub comments, closes or merges.
 
+## Every fix reaches every queued test
+Register the import build with its lineage (`builds.ts register --lineage <lineage>`). The report lists `fix reaches: <integration branch or 'needs fold'>` and every queued branch/queue that lacks it (the main agent hands that to the merger). `keepPin` baseline arms are never repinned.
+
 ## Report (under 200 words)
 Per PR: verdict (import / hold / close) with reason, branch + commit + builds, switches and defaults, draft reply text.
 
 ## Waiting (no process leaks, 2026-12-09)
 Never start background `sleep N` / poll / `tail -f | grep` shells to wait (24 leaked `sleep 299` shells on 12-09). Run the long command itself with run_in_background and wait for its completion notification; at most one bounded wait on your own task. Stop any watcher you started before your final report.
+- Background runs (selftest-all, gate-check, one-liners) get `--max-hours` (default 3 h); your handoff or report states which of your runs are still alive (pid, log) or says none (AGENTS.md Token discipline 6).

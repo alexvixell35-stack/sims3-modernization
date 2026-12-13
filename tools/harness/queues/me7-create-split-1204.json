@@ -1,0 +1,348 @@
+{
+ "note": "me7-create-split-1204 (2026-12-04, WRITTEN, NOT RUN; dry run only): ME-7 of docs/340, the native-create split for build spacing. Splits the docs/325 instprobe `native` row (Sim create minus OnCreation / OnStartup) into host, resolve, alloc, compinit, ctor, place, other (exclusive time; parts sum to the row) so FS-12 prebuild and FS-18 build spacing know which part to warm or spread. Smoke + BP / IP / SV 10 min, fresh loads, Bin state apex as inst-probe-1122. Read: the `createsplit #` lines (p50 / p95 per part by phase, join to the instprobe `inst #` line by the window number) and the `createsplit: summary` means. Run from the worktree: node tools/harness/queue.ts tools/harness/queues/me7-create-split-1204.json --no-smoke",
+ "agentPackage": "game-copy/me7-1204/ts3agent.package",
+ "rewind": "off",
+ "stopQueueOnFail": false,
+ "regexCases": {
+  "^OK   inst probe \\(docs/325\\): \\[InstProbe\\] Enabled=1, ": {
+   "match": [
+    "OK   inst probe (docs/325): [InstProbe] Enabled=1, ts3fixes instprobe times each Sim instantiate / destroy by part from game start (instprobe: lines)"
+   ],
+   "noMatch": [
+    "OK   unseen bands (docs/322): edges 50,150,400,1000 m"
+   ]
+  },
+  "^ts3fixes: instprobe: on \\(docs/325\\), native \\[InstProbe\\] Enabled 1, ": {
+   "match": [
+    "ts3fixes: instprobe: on (docs/325), native [InstProbe] Enabled 1, switch instprobe False; measurement only, every hook calls EA unchanged"
+   ],
+   "noMatch": [
+    "ts3fixes: instprobe: on (docs/325), native [InstProbe] Enabled 0, switch instprobe True; measurement only, every hook calls EA unchanged"
+   ]
+  },
+  "^ts3fixes: instprobe: inst #\\d+ \\S+ scope (household|selected|npc|unknown) age \\S+ species \\S+ outfits \\d+ lot \\S+ path (pos|lot|offscreen)( nested)? t \\d+ total [\\d.]+ busy [\\d.]+ spot [\\d.]+ ageup [\\d.]+ create [\\d.]+ \\(native [\\d.]+ oncreation [\\d.]+ onstartup [\\d.]+\\) footprint [\\d.]+ initobj [\\d.]+ rest [\\d.]+ f0 [\\d.]+ f1 [\\d.]+ base [\\d.]+ yielded [01] ms": {
+   "match": [
+    "ts3fixes: instprobe: inst #12 visitor scope npc age YoungAdult species Human outfits 9 lot residential:1234 path pos t 5123456 total 41.20 busy 41.20 spot 0.00 ageup 0.00 create 30.10 (native 18.00 oncreation 7.10 onstartup 5.00) footprint 0.30 initobj 2.00 rest 8.80 f0 60.00 f1 18.00 base 16.70 yielded 0 ms",
+    "ts3fixes: instprobe: inst #3 load scope unknown age Adult species Human outfits 0 lot - path offscreen nested t 99 total 1.00 busy 1.00 spot 0.20 ageup 0.00 create 0.50 (native 0.30 oncreation 0.10 onstartup 0.10) footprint 0.10 initobj 0.00 rest 0.20 f0 1.00 f1 1.00 base 1.00 yielded 1 ms"
+   ],
+   "noMatch": [
+    "ts3fixes: instprobe: destroy steady scope npc age Adult species Human outfits 9 lot world:1 t 5 ms 2.10",
+    "ts3fixes: instprobe: inst #12 visitor scope npc age YoungAdult"
+   ]
+  },
+  "^ts3fixes: instprobe: destroy \\S+ scope ": {
+   "match": [
+    "ts3fixes: instprobe: destroy visitor scope npc age Adult species Human outfits 9 lot residential:12 t 5123 ms 2.10"
+   ],
+   "noMatch": [
+    "ts3fixes: instprobe: startuponly load scope household age Adult species Human outfits 9 lot residential:12 t 5 ms 1.00"
+   ]
+  },
+  "^ts3fixes: instprobe: summary end totals: events [1-9]\\d*, destroys [1-9]\\d*, startuponly \\d+, lines dropped \\d+, errors 0, ": {
+   "match": [
+    "ts3fixes: instprobe: summary end totals: events 37, destroys 10, startuponly 4, lines dropped 0, errors 0, samples dropped 0, native ini 1, switch False"
+   ],
+   "noMatch": [
+    "ts3fixes: instprobe: summary end totals: events 0, destroys 10, startuponly 4, lines dropped 0, errors 0, samples dropped 0, native ini 1, switch False",
+    "ts3fixes: instprobe: summary end totals: events 3, destroys 1, startuponly 0, lines dropped 0, errors 2, samples dropped 0, native ini 1, switch False"
+   ]
+  },
+  "^compat: Apex Radiance found at start \\(.*ApexStandDown=1": {
+   "match": [
+    "compat: Apex Radiance found at start (ApexRadiance.asi mutex), ApexRadiance.toml read, owned switches on: ObjectLookupIndex FastCacheCompression MemoryGuard ResourceLookupCache FileListCache FastMemory; ApexStandDown=1"
+   ],
+   "noMatch": [
+    "compat: Apex Radiance not loaded at start"
+   ]
+  },
+  "^diag: Bin add-ons: ApexRadiance\\.asi \\d+ KB v\\d+\\.\\d+\\.\\d+\\.\\d+, d3d9\\.dll 1\\d{3} KB ": {
+   "match": [
+    "diag: Bin add-ons: ApexRadiance.asi 16268 KB v4.0.13.0, d3d9.dll 1028 KB v10.0.17763.1 (DXVK), MonoPatcher.asi 38 KB, ts3native.asi 1602 KB"
+   ],
+   "noMatch": [
+    "diag: Bin add-ons: d3d9.dll 7672 KB v10.0.17763.1 (DXVK), MonoPatcher.asi 38 KB, ts3native.asi 1537 KB"
+   ]
+  },
+  "^ts3fixes: instprobe: summary \\S+ totals: .*errors [1-9]": {
+   "match": [
+    "ts3fixes: instprobe: summary 5min totals: events 3, destroys 1, startuponly 0, lines dropped 0, errors 2, samples dropped 0, native ini 1, switch False"
+   ],
+   "noMatch": [
+    "ts3fixes: instprobe: summary end totals: events 37, destroys 10, startuponly 4, lines dropped 0, errors 0, samples dropped 0, native ini 1, switch False"
+   ]
+  },
+  "^ts3fixes: instprobe lines capped": {
+   "match": [
+    "ts3fixes: instprobe lines capped at 8000"
+   ],
+   "noMatch": [
+    "ts3fixes: instprobe: summary end totals: events 37, destroys 10, startuponly 4, lines dropped 0, errors 0,"
+   ]
+  },
+  "^ts3native 0\\.36\\.311-m1203m ": {
+   "match": [
+    "ts3native 0.36.311-m1203m 2026-12-04 14:00:00"
+   ],
+   "noMatch": [
+    "ts3native 0.36.306-m1126b 2026-11-26 10:00:00"
+   ]
+  },
+  "^OK   create split \\(ME-7\\): \\[CreateSplit\\] Enabled=1, ": {
+   "match": [
+    "OK   create split (ME-7): [CreateSplit] Enabled=1, ts3fixes instprobe windows split the native row (createsplit # lines; needs [InstProbe] or instprobe)"
+   ],
+   "noMatch": [
+    "OK   create split (ME-7): 5 call sites",
+    "OK   inst probe (docs/325): [InstProbe] Enabled=1, ts3fixes instprobe times each Sim instantiate / destroy by part from game start (instprobe: lines)"
+   ]
+  },
+  "^createsplit #\\d+ native [\\d.]+ ms = host -?[\\d.]+ resolve -?[\\d.]+ alloc -?[\\d.]+ compinit -?[\\d.]+ ctor -?[\\d.]+ place -?[\\d.]+ other -?[\\d.]+ \\(excl [\\d.]+, other by native clock -?[\\d.]+\\) sum [\\d.]+ (ok|over)": {
+   "match": [
+    "createsplit #7 native 18.20 ms = host 1.10 resolve 3.20 alloc 0.40 compinit 9.00 ctor 2.50 place 0.30 other 1.70 (excl 0.00, other by native clock 1.65) sum 18.20 ok",
+    "createsplit #8 native 0.20 ms = host 0.10 resolve 0.05 alloc 0.01 compinit 0.09 ctor 0.00 place 0.00 other -0.05 (excl 0.00, other by native clock 0.01) sum 0.20 over"
+   ],
+   "noMatch": [
+    "createsplit #9 native 1.00 ms = host 0.10 resolve 0.05 alloc 0.01 compinit 0.09 ctor 0.00 place 0.00 other 0.75 (excl 0.00, other by native clock 0.70) sum 1.00 unbalanced",
+    "createsplit: summary windows 3 over 0 unbalanced 0 nested 0 lines dropped 0; mean ms native 10.00 = host 1.00"
+   ]
+  },
+  "^ts3fixes: instprobe: inst #\\d+ .* yielded [01] ms createsplit #\\d+": {
+   "match": [
+    "ts3fixes: instprobe: inst #12 visitor scope npc age YoungAdult species Human outfits 9 lot residential:1234 path pos t 5123456 total 41.20 busy 41.20 spot 0.00 ageup 0.00 create 30.10 (native 18.00 oncreation 7.10 onstartup 5.00) footprint 0.30 initobj 2.00 rest 8.80 f0 60.00 f1 18.00 base 16.70 yielded 0 ms createsplit #7"
+   ],
+   "noMatch": [
+    "ts3fixes: instprobe: inst #12 visitor scope npc age YoungAdult species Human outfits 9 lot residential:1234 path pos t 5123456 total 41.20 busy 41.20 spot 0.00 ageup 0.00 create 30.10 (native 18.00 oncreation 7.10 onstartup 5.00) footprint 0.30 initobj 2.00 rest 8.80 f0 60.00 f1 18.00 base 16.70 yielded 0 ms"
+   ]
+  },
+  "^createsplit: summary windows [1-9]\\d* over \\d+ unbalanced 0 nested \\d+ lines dropped \\d+; mean ms native ": {
+   "match": [
+    "createsplit: summary windows 37 over 1 unbalanced 0 nested 0 lines dropped 0; mean ms native 14.20 = host 1.00 resolve 2.00 alloc 0.50 compinit 8.00 ctor 1.50 place 0.20 other 1.00 (excl 0.00)"
+   ],
+   "noMatch": [
+    "createsplit: summary windows 0 over 0 unbalanced 0 nested 0 lines dropped 0; mean ms native 0.00 = host 0.00",
+    "createsplit: summary windows 5 over 0 unbalanced 2 nested 0 lines dropped 0; mean ms native 3.00 = host 0.10"
+   ]
+  },
+  "^createsplit #\\d+ .* (SUMFAIL|unbalanced)": {
+   "match": [
+    "createsplit #9 native 1.00 ms = host 0.10 resolve 0.05 alloc 0.01 compinit 0.09 ctor 0.00 place 0.00 other 0.75 (excl 0.00, other by native clock 0.70) sum 1.00 unbalanced",
+    "createsplit #9 native 1.00 ms = host 0.10 resolve 0.05 alloc 0.01 compinit 0.09 ctor 0.00 place 0.00 other 0.75 (excl 0.00, other by native clock 0.70) sum 1.10 SUMFAIL"
+   ],
+   "noMatch": [
+    "createsplit #7 native 18.20 ms = host 1.10 resolve 3.20 alloc 0.40 compinit 9.00 ctor 2.50 place 0.30 other 1.70 (excl 0.00, other by native clock 1.65) sum 18.20 ok"
+   ]
+  },
+  "^(SKIP|FAIL) create split": {
+   "match": [
+    "SKIP create split (ME-7): script create resolve, Object_Allocate, Object_InitComponents, script object create: call at 0x00D7BADB is not a call to 0x00937F60, nothing written",
+    "FAIL create split (ME-7): script create resolve, Object_Allocate, Object_InitComponents, script object create: VirtualProtect at 0x0093A21C (err 5)"
+   ],
+   "noMatch": [
+    "OK   create split (ME-7): script create resolve, Object_Allocate, Object_InitComponents, script object create: 5 call sites"
+   ]
+  }
+ },
+ "jobs": [
+  {
+   "id": "me7-bp-smoke",
+   "note": "[est 8 min] SMOKE (must pass before the 10-min jobs): BP 3 min, spawn_sims 3 + remove_sims + InstProbeSummary end. ME-7 (docs/340, docs/325 §4): release defaults + [InstProbe] Enabled=1 + [CreateSplit] Enabled=1, [UserDiag] LinesPerPrefix=8000. Pass: version + instprobe and create split read-backs, >= 1 createsplit # line (sum = row, ok or over) and an instprobe inst line that names its createsplit window, the createsplit summary with windows > 0 and unbalanced 0, the instprobe lines and summary of docs/325, Apex + bridge lines, 0 script errors; no SUMFAIL / unbalanced line, no SKIP / FAIL of the five call sites. Measurement only: every hook calls EA with the same arguments and returns its result; no Sim, lot or save change (household Sims are only labelled).",
+   "asi": "game-copy/me7-1204/ts3native.asi",
+   "iniBase": "game-copy/me7-1204/ts3native.ini",
+   "fixesPackage": "game-copy/me7-1204/ts3fixes.package",
+   "pinReason": "Pinned 2026-12-04 to build set game-copy/me7-1204/ (branch feature/me7-create-split-1204 on main c72e8c62; ts3native 0.36.311-m1203m + [CreateSplit], ts3fixes + createsplit hooks in InstProbe.cs): ts3native.asi sha256 21a0004f360b3c9de94d051c3fc1a26bf14a0b89c8e67ccaa4edacbd78b9d49a, ts3native.ini sha256 f8f164ca144c2cf221ccb252551cd3e0c4bc49199774ba07515c1ab5cff187dc, ts3fixes.package sha256 4859171c1f6c84db5d69b273c21bf38e9cc9b4929d302d7e51fc68fad36a784c, ts3agent.package sha256 2969705c76c027d81112b94b1b811a2a9731567aa1c62aad0a0c8883e3159aba",
+   "releaseDefaults": true,
+   "gameArgs": [
+    "-disablestoryprogression"
+   ],
+   "noiseCheck": false,
+   "shadowCheck": false,
+   "scriptErrorsMax": 0,
+   "ini": {
+    "InstProbe.Enabled": 1,
+    "UserDiag.LinesPerPrefix": 8000,
+    "CreateSplit.Enabled": 1
+   },
+   "logRequire": {
+    "^ts3native 0\\.36\\.311-m1203m ": 1,
+    "^OK   inst probe \\(docs/325\\): \\[InstProbe\\] Enabled=1, ": 1,
+    "^ts3fixes: instprobe: on \\(docs/325\\), native \\[InstProbe\\] Enabled 1, ": 1,
+    "^ts3fixes: instprobe: inst #\\d+ \\S+ scope (household|selected|npc|unknown) age \\S+ species \\S+ outfits \\d+ lot \\S+ path (pos|lot|offscreen)( nested)? t \\d+ total [\\d.]+ busy [\\d.]+ spot [\\d.]+ ageup [\\d.]+ create [\\d.]+ \\(native [\\d.]+ oncreation [\\d.]+ onstartup [\\d.]+\\) footprint [\\d.]+ initobj [\\d.]+ rest [\\d.]+ f0 [\\d.]+ f1 [\\d.]+ base [\\d.]+ yielded [01] ms": 1,
+    "^ts3fixes: instprobe: destroy \\S+ scope ": 1,
+    "^ts3fixes: instprobe: summary end totals: events [1-9]\\d*, destroys [1-9]\\d*, startuponly \\d+, lines dropped \\d+, errors 0, ": 1,
+    "^compat: Apex Radiance found at start \\(.*ApexStandDown=1": 1,
+    "^diag: Bin add-ons: ApexRadiance\\.asi \\d+ KB v\\d+\\.\\d+\\.\\d+\\.\\d+, d3d9\\.dll 1\\d{3} KB ": 1,
+    "^OK   create split \\(ME-7\\): \\[CreateSplit\\] Enabled=1, ": 1,
+    "^createsplit #\\d+ native [\\d.]+ ms = host -?[\\d.]+ resolve -?[\\d.]+ alloc -?[\\d.]+ compinit -?[\\d.]+ ctor -?[\\d.]+ place -?[\\d.]+ other -?[\\d.]+ \\(excl [\\d.]+, other by native clock -?[\\d.]+\\) sum [\\d.]+ (ok|over)": 1,
+    "^ts3fixes: instprobe: inst #\\d+ .* yielded [01] ms createsplit #\\d+": 1,
+    "^createsplit: summary windows [1-9]\\d* over \\d+ unbalanced 0 nested \\d+ lines dropped \\d+; mean ms native ": 1
+   },
+   "logForbid": {
+    "^ts3fixes: instprobe: summary \\S+ totals: .*errors [1-9]": 0,
+    "^ts3fixes: instprobe lines capped": 0,
+    "^createsplit #\\d+ .* (SUMFAIL|unbalanced)": 0,
+    "^(SKIP|FAIL) create split": 0
+   },
+   "save": "Baseline-BP-Spring",
+   "timeoutMin": 18,
+   "run": {
+    "profile": {
+     "seed": 12345,
+     "minutes": 3,
+     "noSamplers": true,
+     "repro": "inst-probe-smoke"
+    }
+   },
+   "stopQueueOnFail": true
+  },
+  {
+   "id": "me7-bp",
+   "note": "[est 15 min] BP 10 min: load from game start, ~2 min steady play, visitor burst (spawn_sims 10 + remove_sims), travel to the farthest community lot, summary. ME-7 (docs/340, docs/325 §4): release defaults + [InstProbe] Enabled=1 + [CreateSplit] Enabled=1, [UserDiag] LinesPerPrefix=8000. Pass: version + instprobe and create split read-backs, >= 1 createsplit # line (sum = row, ok or over) and an instprobe inst line that names its createsplit window, the createsplit summary with windows > 0 and unbalanced 0, the instprobe lines and summary of docs/325, Apex + bridge lines, 0 script errors; no SUMFAIL / unbalanced line, no SKIP / FAIL of the five call sites. Measurement only: every hook calls EA with the same arguments and returns its result; no Sim, lot or save change (household Sims are only labelled).",
+   "asi": "game-copy/me7-1204/ts3native.asi",
+   "iniBase": "game-copy/me7-1204/ts3native.ini",
+   "fixesPackage": "game-copy/me7-1204/ts3fixes.package",
+   "pinReason": "Pinned 2026-12-04 to build set game-copy/me7-1204/ (branch feature/me7-create-split-1204 on main c72e8c62; ts3native 0.36.311-m1203m + [CreateSplit], ts3fixes + createsplit hooks in InstProbe.cs): ts3native.asi sha256 21a0004f360b3c9de94d051c3fc1a26bf14a0b89c8e67ccaa4edacbd78b9d49a, ts3native.ini sha256 f8f164ca144c2cf221ccb252551cd3e0c4bc49199774ba07515c1ab5cff187dc, ts3fixes.package sha256 4859171c1f6c84db5d69b273c21bf38e9cc9b4929d302d7e51fc68fad36a784c, ts3agent.package sha256 2969705c76c027d81112b94b1b811a2a9731567aa1c62aad0a0c8883e3159aba",
+   "releaseDefaults": true,
+   "gameArgs": [
+    "-disablestoryprogression"
+   ],
+   "noiseCheck": false,
+   "shadowCheck": false,
+   "scriptErrorsMax": 0,
+   "ini": {
+    "InstProbe.Enabled": 1,
+    "UserDiag.LinesPerPrefix": 8000,
+    "CreateSplit.Enabled": 1
+   },
+   "logRequire": {
+    "^ts3native 0\\.36\\.311-m1203m ": 1,
+    "^OK   inst probe \\(docs/325\\): \\[InstProbe\\] Enabled=1, ": 1,
+    "^ts3fixes: instprobe: on \\(docs/325\\), native \\[InstProbe\\] Enabled 1, ": 1,
+    "^ts3fixes: instprobe: inst #\\d+ \\S+ scope (household|selected|npc|unknown) age \\S+ species \\S+ outfits \\d+ lot \\S+ path (pos|lot|offscreen)( nested)? t \\d+ total [\\d.]+ busy [\\d.]+ spot [\\d.]+ ageup [\\d.]+ create [\\d.]+ \\(native [\\d.]+ oncreation [\\d.]+ onstartup [\\d.]+\\) footprint [\\d.]+ initobj [\\d.]+ rest [\\d.]+ f0 [\\d.]+ f1 [\\d.]+ base [\\d.]+ yielded [01] ms": 1,
+    "^ts3fixes: instprobe: destroy \\S+ scope ": 1,
+    "^ts3fixes: instprobe: summary end totals: events [1-9]\\d*, destroys [1-9]\\d*, startuponly \\d+, lines dropped \\d+, errors 0, ": 1,
+    "^compat: Apex Radiance found at start \\(.*ApexStandDown=1": 1,
+    "^diag: Bin add-ons: ApexRadiance\\.asi \\d+ KB v\\d+\\.\\d+\\.\\d+\\.\\d+, d3d9\\.dll 1\\d{3} KB ": 1,
+    "^OK   create split \\(ME-7\\): \\[CreateSplit\\] Enabled=1, ": 1,
+    "^createsplit #\\d+ native [\\d.]+ ms = host -?[\\d.]+ resolve -?[\\d.]+ alloc -?[\\d.]+ compinit -?[\\d.]+ ctor -?[\\d.]+ place -?[\\d.]+ other -?[\\d.]+ \\(excl [\\d.]+, other by native clock -?[\\d.]+\\) sum [\\d.]+ (ok|over)": 1,
+    "^ts3fixes: instprobe: inst #\\d+ .* yielded [01] ms createsplit #\\d+": 1,
+    "^createsplit: summary windows [1-9]\\d* over \\d+ unbalanced 0 nested \\d+ lines dropped \\d+; mean ms native ": 1
+   },
+   "logForbid": {
+    "^ts3fixes: instprobe: summary \\S+ totals: .*errors [1-9]": 0,
+    "^ts3fixes: instprobe lines capped": 0,
+    "^createsplit #\\d+ .* (SUMFAIL|unbalanced)": 0,
+    "^(SKIP|FAIL) create split": 0
+   },
+   "save": "Baseline-BP-Spring",
+   "timeoutMin": 25,
+   "run": {
+    "profile": {
+     "seed": 12345,
+     "minutes": 10,
+     "noSamplers": true,
+     "repro": "inst-probe-session"
+    }
+   }
+  },
+  {
+   "id": "me7-ip",
+   "note": "[est 15 min] IP 10 min: load from game start, ~2 min steady play, visitor burst (spawn_sims 10 + remove_sims), travel to the farthest community lot, summary. ME-7 (docs/340, docs/325 §4): release defaults + [InstProbe] Enabled=1 + [CreateSplit] Enabled=1, [UserDiag] LinesPerPrefix=8000. Pass: version + instprobe and create split read-backs, >= 1 createsplit # line (sum = row, ok or over) and an instprobe inst line that names its createsplit window, the createsplit summary with windows > 0 and unbalanced 0, the instprobe lines and summary of docs/325, Apex + bridge lines, 0 script errors; no SUMFAIL / unbalanced line, no SKIP / FAIL of the five call sites. Measurement only: every hook calls EA with the same arguments and returns its result; no Sim, lot or save change (household Sims are only labelled).",
+   "asi": "game-copy/me7-1204/ts3native.asi",
+   "iniBase": "game-copy/me7-1204/ts3native.ini",
+   "fixesPackage": "game-copy/me7-1204/ts3fixes.package",
+   "pinReason": "Pinned 2026-12-04 to build set game-copy/me7-1204/ (branch feature/me7-create-split-1204 on main c72e8c62; ts3native 0.36.311-m1203m + [CreateSplit], ts3fixes + createsplit hooks in InstProbe.cs): ts3native.asi sha256 21a0004f360b3c9de94d051c3fc1a26bf14a0b89c8e67ccaa4edacbd78b9d49a, ts3native.ini sha256 f8f164ca144c2cf221ccb252551cd3e0c4bc49199774ba07515c1ab5cff187dc, ts3fixes.package sha256 4859171c1f6c84db5d69b273c21bf38e9cc9b4929d302d7e51fc68fad36a784c, ts3agent.package sha256 2969705c76c027d81112b94b1b811a2a9731567aa1c62aad0a0c8883e3159aba",
+   "releaseDefaults": true,
+   "gameArgs": [
+    "-disablestoryprogression"
+   ],
+   "noiseCheck": false,
+   "shadowCheck": false,
+   "scriptErrorsMax": 0,
+   "ini": {
+    "InstProbe.Enabled": 1,
+    "UserDiag.LinesPerPrefix": 8000,
+    "CreateSplit.Enabled": 1
+   },
+   "logRequire": {
+    "^ts3native 0\\.36\\.311-m1203m ": 1,
+    "^OK   inst probe \\(docs/325\\): \\[InstProbe\\] Enabled=1, ": 1,
+    "^ts3fixes: instprobe: on \\(docs/325\\), native \\[InstProbe\\] Enabled 1, ": 1,
+    "^ts3fixes: instprobe: inst #\\d+ \\S+ scope (household|selected|npc|unknown) age \\S+ species \\S+ outfits \\d+ lot \\S+ path (pos|lot|offscreen)( nested)? t \\d+ total [\\d.]+ busy [\\d.]+ spot [\\d.]+ ageup [\\d.]+ create [\\d.]+ \\(native [\\d.]+ oncreation [\\d.]+ onstartup [\\d.]+\\) footprint [\\d.]+ initobj [\\d.]+ rest [\\d.]+ f0 [\\d.]+ f1 [\\d.]+ base [\\d.]+ yielded [01] ms": 1,
+    "^ts3fixes: instprobe: destroy \\S+ scope ": 1,
+    "^ts3fixes: instprobe: summary end totals: events [1-9]\\d*, destroys [1-9]\\d*, startuponly \\d+, lines dropped \\d+, errors 0, ": 1,
+    "^compat: Apex Radiance found at start \\(.*ApexStandDown=1": 1,
+    "^diag: Bin add-ons: ApexRadiance\\.asi \\d+ KB v\\d+\\.\\d+\\.\\d+\\.\\d+, d3d9\\.dll 1\\d{3} KB ": 1,
+    "^OK   create split \\(ME-7\\): \\[CreateSplit\\] Enabled=1, ": 1,
+    "^createsplit #\\d+ native [\\d.]+ ms = host -?[\\d.]+ resolve -?[\\d.]+ alloc -?[\\d.]+ compinit -?[\\d.]+ ctor -?[\\d.]+ place -?[\\d.]+ other -?[\\d.]+ \\(excl [\\d.]+, other by native clock -?[\\d.]+\\) sum [\\d.]+ (ok|over)": 1,
+    "^ts3fixes: instprobe: inst #\\d+ .* yielded [01] ms createsplit #\\d+": 1,
+    "^createsplit: summary windows [1-9]\\d* over \\d+ unbalanced 0 nested \\d+ lines dropped \\d+; mean ms native ": 1
+   },
+   "logForbid": {
+    "^ts3fixes: instprobe: summary \\S+ totals: .*errors [1-9]": 0,
+    "^ts3fixes: instprobe lines capped": 0,
+    "^createsplit #\\d+ .* (SUMFAIL|unbalanced)": 0,
+    "^(SKIP|FAIL) create split": 0
+   },
+   "save": "Baseline-IP-Spring",
+   "timeoutMin": 25,
+   "run": {
+    "profile": {
+     "seed": 12345,
+     "minutes": 10,
+     "noSamplers": true,
+     "repro": "inst-probe-session"
+    }
+   }
+  },
+  {
+   "id": "me7-sv",
+   "note": "[est 15 min] SV 10 min: load from game start, ~2 min steady play, visitor burst (spawn_sims 10 + remove_sims), travel to the farthest community lot, summary. ME-7 (docs/340, docs/325 §4): release defaults + [InstProbe] Enabled=1 + [CreateSplit] Enabled=1, [UserDiag] LinesPerPrefix=8000. Pass: version + instprobe and create split read-backs, >= 1 createsplit # line (sum = row, ok or over) and an instprobe inst line that names its createsplit window, the createsplit summary with windows > 0 and unbalanced 0, the instprobe lines and summary of docs/325, Apex + bridge lines, 0 script errors; no SUMFAIL / unbalanced line, no SKIP / FAIL of the five call sites. Measurement only: every hook calls EA with the same arguments and returns its result; no Sim, lot or save change (household Sims are only labelled).",
+   "asi": "game-copy/me7-1204/ts3native.asi",
+   "iniBase": "game-copy/me7-1204/ts3native.ini",
+   "fixesPackage": "game-copy/me7-1204/ts3fixes.package",
+   "pinReason": "Pinned 2026-12-04 to build set game-copy/me7-1204/ (branch feature/me7-create-split-1204 on main c72e8c62; ts3native 0.36.311-m1203m + [CreateSplit], ts3fixes + createsplit hooks in InstProbe.cs): ts3native.asi sha256 21a0004f360b3c9de94d051c3fc1a26bf14a0b89c8e67ccaa4edacbd78b9d49a, ts3native.ini sha256 f8f164ca144c2cf221ccb252551cd3e0c4bc49199774ba07515c1ab5cff187dc, ts3fixes.package sha256 4859171c1f6c84db5d69b273c21bf38e9cc9b4929d302d7e51fc68fad36a784c, ts3agent.package sha256 2969705c76c027d81112b94b1b811a2a9731567aa1c62aad0a0c8883e3159aba",
+   "releaseDefaults": true,
+   "gameArgs": [
+    "-disablestoryprogression"
+   ],
+   "noiseCheck": false,
+   "shadowCheck": false,
+   "scriptErrorsMax": 0,
+   "ini": {
+    "InstProbe.Enabled": 1,
+    "UserDiag.LinesPerPrefix": 8000,
+    "CreateSplit.Enabled": 1
+   },
+   "logRequire": {
+    "^ts3native 0\\.36\\.311-m1203m ": 1,
+    "^OK   inst probe \\(docs/325\\): \\[InstProbe\\] Enabled=1, ": 1,
+    "^ts3fixes: instprobe: on \\(docs/325\\), native \\[InstProbe\\] Enabled 1, ": 1,
+    "^ts3fixes: instprobe: inst #\\d+ \\S+ scope (household|selected|npc|unknown) age \\S+ species \\S+ outfits \\d+ lot \\S+ path (pos|lot|offscreen)( nested)? t \\d+ total [\\d.]+ busy [\\d.]+ spot [\\d.]+ ageup [\\d.]+ create [\\d.]+ \\(native [\\d.]+ oncreation [\\d.]+ onstartup [\\d.]+\\) footprint [\\d.]+ initobj [\\d.]+ rest [\\d.]+ f0 [\\d.]+ f1 [\\d.]+ base [\\d.]+ yielded [01] ms": 1,
+    "^ts3fixes: instprobe: destroy \\S+ scope ": 1,
+    "^ts3fixes: instprobe: summary end totals: events [1-9]\\d*, destroys [1-9]\\d*, startuponly \\d+, lines dropped \\d+, errors 0, ": 1,
+    "^compat: Apex Radiance found at start \\(.*ApexStandDown=1": 1,
+    "^diag: Bin add-ons: ApexRadiance\\.asi \\d+ KB v\\d+\\.\\d+\\.\\d+\\.\\d+, d3d9\\.dll 1\\d{3} KB ": 1,
+    "^OK   create split \\(ME-7\\): \\[CreateSplit\\] Enabled=1, ": 1,
+    "^createsplit #\\d+ native [\\d.]+ ms = host -?[\\d.]+ resolve -?[\\d.]+ alloc -?[\\d.]+ compinit -?[\\d.]+ ctor -?[\\d.]+ place -?[\\d.]+ other -?[\\d.]+ \\(excl [\\d.]+, other by native clock -?[\\d.]+\\) sum [\\d.]+ (ok|over)": 1,
+    "^ts3fixes: instprobe: inst #\\d+ .* yielded [01] ms createsplit #\\d+": 1,
+    "^createsplit: summary windows [1-9]\\d* over \\d+ unbalanced 0 nested \\d+ lines dropped \\d+; mean ms native ": 1
+   },
+   "logForbid": {
+    "^ts3fixes: instprobe: summary \\S+ totals: .*errors [1-9]": 0,
+    "^ts3fixes: instprobe lines capped": 0,
+    "^createsplit #\\d+ .* (SUMFAIL|unbalanced)": 0,
+    "^(SKIP|FAIL) create split": 0
+   },
+   "save": "Baseline-SV-Spring",
+   "timeoutMin": 25,
+   "run": {
+    "profile": {
+     "seed": 12345,
+     "minutes": 10,
+     "noSamplers": true,
+     "repro": "inst-probe-session"
+    }
+   }
+  }
+ ]
+}

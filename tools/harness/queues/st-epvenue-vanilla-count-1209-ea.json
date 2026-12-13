@@ -1,0 +1,17 @@
+{
+ "vanilla": true,
+ "note": "VANILLA baseline (docs/236, harness-baseline rule) for the 1208l EA st census differ on 0xAE66004A85972190 (BigPark, EP venue target: clouded objects=815/251). Game without ts3native and ts3fixes, only the agent package. New game on Sunlit Tides, Play, lot_objects on the lot twice (repro st-epvenue-vanilla-count). Read the two objects= values: about 815 = EA keeps the old objects beside the venue on vanilla too; well under 815 = our B4 page-in left them (static verdict, fixed in clouded-1208l-ea169-sp-fix1 by keeping B4 targets loaded on a new game). Run on the EA laptop: TS3_AGENT_PACKAGE=game-copy/ts3agent.package.clouded-1208l-ea169-sp TS3_MACHINE=ea-laptop TS3_LAUNCH=ea TS3_EXE=Sims3Launcher.exe TS3_BIN=<EA Bin> node tools/harness/queue.ts tools/harness/queues/st-epvenue-vanilla-count-1209-ea.json --no-smoke. Correctness only, about 15 min. Not started.",
+ "stopQueueOnFail": false,
+ "repin": false,
+ "jobs": [
+  {
+   "id": "st-epvenue-vanilla-count",
+   "note": "vanilla new game on Sunlit Tides, count lot 0xAE66004A85972190 after Play (EA PlaceRequiredEPVenues ran in PlayFlowState.Startup)",
+   "asi": "none",
+   "save": "menu",
+   "run": { "repro": "st-epvenue-vanilla-count" },
+   "scriptErrorsMax": 0,
+   "timeoutMin": 30
+  }
+ ]
+}

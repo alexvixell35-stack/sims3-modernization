@@ -66,7 +66,7 @@ namespace Ts3Fixes
 
         // Called from Instantiator's world-quit handler (menu, travel, another save, exit): ts3native [GC] BlackListCapKB
         // puts the lenient black-list cap back for the load screen (gcgrow.cpp; "world:" below makes it strict again).
-        public static void DiagWorldQuit() { try { LotHubWorldQuit(); } catch (Exception) { } RflSummary("world quit"); sRflCmds.Clear(); BtForget(0); AfcClear(); DiagLine("world quit"); }
+        public static void DiagWorldQuit() { FarSurfaceWorld(false); try { LotHubWorldQuit(); } catch (Exception) { } RflSummary("world quit"); sRflCmds.Clear(); BtForget(0); AfcClear(); DiagLine("world quit"); }
 
         // Called from Instantiator's world-load handler.
         public static void DiagWorldLoad()
@@ -77,6 +77,7 @@ namespace Ts3Fixes
             try { DoorGenWorldLoad(); } catch (Exception) { }  // DoorGen.cs: arm ts3native DoorMemoX=3 when switch doorgen is on
             try { DoorShareWorldLoad(); } catch (Exception) { }  // DoorShare.cs (docs/674): after doorgen, which it needs
             try { ActDelayWorldLoad(); } catch (Exception) { }  // ActDelay.cs (docs/684): open records of the world just left
+            try { RhExitShareWorldLoad(); } catch (Exception) { }  // RhExitShare.cs: exit-slot grant times of the world just left (switch rhexitshareclear)
             try { RouteRelaxWorldLoad(); } catch (Exception) { }  // RouteRelax.cs (docs/675): followerlasttry's per-Sim try memo
             try { FglFamilyWorldLoad(); } catch (Exception) { }  // FglFamily.cs (docs/931): fglnmemo entries
             try { LaneAWorldLoad(); } catch (Exception) { }  // LaneA.cs (docs/321 §10, CP-3/CP-4): lot hub consumers, all switches off by default
@@ -98,6 +99,7 @@ namespace Ts3Fixes
             Dictionary<string, bool> d = AppDomain.CurrentDomain.GetData("ts3fixes.switches") as Dictionary<string, bool>;
             if (d != null) foreach (KeyValuePair<string, bool> kv in d) sw.Add(kv.Key + "=" + (kv.Value ? "on" : "off"));
             if (sw.Count > 0) DiagList("test switches (override the settings): ", sw);
+            if (sRsTuned != null) DiagLine(sRsTuned);   // docs/370 §154: the readslice tuned line (AppliedLog never reaches ts3native.log)
 
             // world size
             int lots = 0, residential = 0, occupied = 0;
@@ -128,6 +130,7 @@ namespace Ts3Fixes
                 asm.Add(n.Name + " " + n.Version + " " + ShortMvid(a));
             }
             DiagList("script assemblies (" + asm.Count + "): ", asm);
+            FarSurfaceWorld(true);  // docs/900 FX-1 (FarSurface.cs): last, after the lot hub and the world line; [Far] Surface=0: one question per session, no line
         }
     }
 }

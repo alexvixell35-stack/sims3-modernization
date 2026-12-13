@@ -1,0 +1,238 @@
+{
+  "note": "Does a fall festival fill up with clouding and far-Sim on as it does without our mod? NOT RUN, set integration-1212d. docs/handoff/festival-repro-1212.md. [estimate] smoke 8 min, then 20 min per arm. ORDER: 1) --only ev-smoke; 2) put open= of its festival: line into tools/harness/repros.json, repro event-festival-fall-sv, live_tour place festival, \"from\" (the only place); 3) --only ev-van,ev-on. A job PASS only says that it measured. VERDICT: node tools/harness/liveness-ratio.ts --main probe-out/queue/event-crowds-1212-*-ev-on.log --vanilla probe-out/queue/event-crowds-1212-*-ev-van.log --repro event-festival-fall-sv. HOLLOW: no festival up, or opening hour not sampled in both arms.",
+  "rewind": "off",
+  "rewindReason": "repeats must be independent samples",
+  "stopQueueOnFail": true,
+  "gateBranch": "merge/integration-1212d",
+  "agentPackage": "game-copy/ts3agent.package.integration-1212d",
+  "regexCases": {
+    "^ts3fixes: settings on: (.*, )?kEventCrowd(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kEventCrowd",
+        "ts3fixes: settings on: kEventAwardKeep, kEventCrowd, kEventCrowdRing"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kEventAwardKeep, kEventCrowdRing"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kCloudedBorn(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kCloudedA, kCloudedBorn, kCloudedZ",
+        "ts3fixes: settings on: kCloudedBorn",
+        "ts3fixes: settings on: kCastFill, kCloudedBorn, kCloudedVacant"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kCloudedBornX, kCloudedZ",
+        "ts3fixes: settings on: kCloudedBornX"
+      ]
+    },
+    "clouded: born mark-written lots=[1-9]": {
+      "match": [
+        "clouded: born mark-written lots=12 lw/clouded/skip/x.txt"
+      ],
+      "noMatch": [
+        "clouded: born mark-written lots=0 x",
+        "clouded: born mark-fail lots=3 x"
+      ]
+    },
+    "clouded: born list .* lots=[1-9]": {
+      "match": [
+        "clouded: born list lw/clouded/skip/x.txt lots=12"
+      ],
+      "noMatch": [
+        "clouded: born list lw/clouded/skip/x.txt lots=0 (no list file)"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kCloudedHomesKeepOccupied(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kCloudedBorn, kCloudedHomesKeepOccupied, kCloudedVacant",
+        "ts3fixes: settings on: kCloudedHomesKeepOccupied"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kCloudedHomesKeepOccupiedX",
+        "ts3fixes: settings on: kCloudedBorn"
+      ]
+    },
+    "^ts3fixes: liveness hour: ": {
+      "match": [
+        "ts3fixes: liveness hour: checks 40 short 3 wakeT4 2 wakeT3 1 push 2 pushNo 0 vDraws 9 vWakes 1 vPush 1 vPushNo 0 host 0 hostNo 0 clubIds 0 clubRefused 0 errors 2 player 0 pending 1"
+      ],
+      "noMatch": [
+        "ts3fixes: liveness: off"
+      ]
+    },
+    "clouded: native fault": {
+      "match": [
+        "clouded: native fault 0xC0000005 at 0x00000000, step 'x'."
+      ],
+      "noMatch": [
+        "clouded: born list x lots=1"
+      ]
+    },
+    "clouded: fault in": {
+      "match": [
+        "clouded: fault in teardown (0x00AB5130)"
+      ],
+      "noMatch": [
+        "clouded: born list x lots=1"
+      ]
+    },
+    "cloudedborn: .* threw": {
+      "match": [
+        "cloudedborn: step threw NullReferenceException: x"
+      ],
+      "noMatch": [
+        "cloudedborn: status left 0"
+      ]
+    },
+    "sliced-pagein: fault": {
+      "match": [
+        "sliced-pagein: fault at x"
+      ],
+      "noMatch": [
+        "sliced-pagein: ok"
+      ]
+    },
+    "^ts3fixes: festival-state: REFUSED": {
+      "match": [
+        "ts3fixes: festival-state: REFUSED lot=0x1 x"
+      ],
+      "noMatch": [
+        "ts3fixes: festival-state: lot=0x7D6F001A00D62480 out=0 markers=1 season=3 target=3 kick=0 x"
+      ]
+    },
+    "^ts3fixes: cloudedborn: festival-in lot=0x[0-9A-F]{16} MISS": {
+      "match": [
+        "ts3fixes: cloudedborn: festival-in lot=0x7D6F001A00D62480 MISS markers=0"
+      ],
+      "noMatch": [
+        "ts3fixes: cloudedborn: festival-in lot=0x7D6F001A00D62480 replay=alarms"
+      ]
+    },
+    "[/]Users[/][^<]": {
+      "match": [
+        "path C:/Users/someone/x"
+      ],
+      "noMatch": [
+        "no path here"
+      ]
+    },
+    "^ts3fixes: cloudedborn: household-born lot=0x": {
+      "match": [
+        "ts3fixes: cloudedborn: household-born lot=0x0123456789ABCDEF x"
+      ],
+      "noMatch": [
+        "ts3fixes: cloudedborn: marked lot=0x0123456789ABCDEF x"
+      ]
+    },
+    "cloudedborn: household-held-born lot=": {
+      "match": [
+        "ts3fixes: cloudedborn: household-held-born lot=0x1 x"
+      ],
+      "noMatch": [
+        "ts3fixes: cloudedborn: household-born lot=0x1"
+      ]
+    },
+    "^ts3fixes: liveness .* player [1-9]": {
+      "match": [
+        "ts3fixes: liveness hour: checks 40 short 3 wakeT4 2 wakeT3 1 push 2 pushNo 0 vDraws 9 vWakes 1 vPush 1 vPushNo 0 host 0 hostNo 0 clubIds 0 clubRefused 0 errors 0 player 1 pending 1"
+      ],
+      "noMatch": [
+        "ts3fixes: liveness hour: checks 40 short 3 wakeT4 2 wakeT3 1 push 2 pushNo 0 vDraws 9 vWakes 1 vPush 1 vPushNo 0 host 0 hostNo 0 clubIds 0 clubRefused 0 errors 0 player 0 pending 1"
+      ]
+    },
+    "^ts3fixes: liveness .* errors [1-9]": {
+      "match": [
+        "ts3fixes: liveness hour: checks 40 short 3 wakeT4 2 wakeT3 1 push 2 pushNo 0 vDraws 9 vWakes 1 vPush 1 vPushNo 0 host 0 hostNo 0 clubIds 0 clubRefused 0 errors 2 player 0 pending 1"
+      ],
+      "noMatch": [
+        "ts3fixes: liveness hour: checks 40 short 3 wakeT4 2 wakeT3 1 push 2 pushNo 0 vDraws 9 vWakes 1 vPush 1 vPushNo 0 host 0 hostNo 0 clubIds 0 clubRefused 0 errors 0 player 0 pending 1"
+      ]
+    }
+  },
+  "jobs": [
+    {
+      "id": "ev-smoke",
+      "note": "[est 8 min] vanilla: without ts3native and ts3fixes. Answer = the festival: line: opening and closing hour, wanted crowd, live count",
+      "asi": "none",
+      "ourMods": false,
+      "save": "menu",
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "noiseCheck": false,
+      "scriptErrorsMax": 0,
+      "timeoutMin": 25,
+      "run": {
+        "repro": "event-festival-fall-smoke-sv"
+      }
+    },
+    {
+      "id": "ev-van",
+      "note": "[est 20 min] vanilla: without ts3native and ts3fixes",
+      "asi": "none",
+      "ourMods": false,
+      "save": "menu",
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "noiseCheck": false,
+      "scriptErrorsMax": 0,
+      "timeoutMin": 60,
+      "run": {
+        "repro": "event-festival-fall-sv"
+      }
+    },
+    {
+      "id": "ev-on",
+      "note": "[est 20 min] ours: clouding on with clouded homes, far-Sim on with G1-G3; eventcrowd and npcpartyhost are on in the package",
+      "asi": "game-copy/ts3native.asi.integration-1212d",
+      "iniBase": "game-copy/ts3native.ini.integration-1212d",
+      "fixesPackage": "game-copy/ts3fixes.package.integration-1212d-main",
+      "releaseDefaults": true,
+      "save": "menu",
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "noiseCheck": false,
+      "scriptErrorsMax": 0,
+      "timeoutMin": 60,
+      "run": {
+        "repro": "event-festival-fall-sv"
+      },
+      "ini": {
+        "Clouded.Born": 1,
+        "Clouded.Verbose": 0,
+        "Clouded.ReserveIds": 1,
+        "Clouded.KeepScriptState": 1,
+        "Clouded.SlicedPageIn": 1,
+        "Far.Surface": 1,
+        "UserDiag.LinesPerPrefix": 8000
+      },
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kCloudedBorn(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kEventCrowd(, |$)": 1,
+        "clouded: born mark-written lots=[1-9]": 1,
+        "clouded: born list .* lots=[1-9]": 1,
+        "^ts3fixes: liveness hour: ": 1
+      },
+      "logForbid": {
+        "clouded: native fault": 0,
+        "clouded: fault in": 0,
+        "cloudedborn: .* threw": 0,
+        "sliced-pagein: fault": 0,
+        "^ts3fixes: festival-state: REFUSED": 0,
+        "^ts3fixes: cloudedborn: festival-in lot=0x[0-9A-F]{16} MISS": 0,
+        "[/]Users[/][^<]": 0,
+        "^ts3fixes: cloudedborn: household-born lot=0x": 0,
+        "cloudedborn: household-held-born lot=": 0,
+        "^ts3fixes: liveness .* player [1-9]": 0,
+        "^ts3fixes: liveness .* errors [1-9]": 0,
+        "^ts3fixes: settings on: (.*, )?kCloudedHomesKeepOccupied(, |$)": 0
+      },
+      "clearUserDirs": [
+        "ts3native/lw/clouded/skip"
+      ]
+    }
+  ]
+}

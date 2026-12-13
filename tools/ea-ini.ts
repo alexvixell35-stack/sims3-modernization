@@ -27,9 +27,9 @@ export const ALWAYS_OFF: Record<string, string> = {
 // The other rows came with the merge of main (2026-11-06): on in the Steam ini, off on the port, never run on EA. Each leaves here after its EA smoke.
 // [UnseenRootMotion] Mode left 2026-11-13: all 29 unseenrm.cpp addresses compared on the decrypted exe (code 12 instructions,
 // the steering slot 0x10445C0 -> 0x108F5D0 holds 0x954C70 = TS3A(0x954580)), every byte expectation ok or ported
-// [Diag] ModTimeHz held 0 (2026-12-03, docs/369 §6): the ini-sections refresh stopped zeroing [Diag] for taskseam.cpp, which
-// would ship the Steam 10 on EA for the first time; held until an EA run covers [Diag] ModTime, then this row leaves
-export const RC_ZERO_KEYS: Record<string, string[]> = { Diag: ["ModTimeHz"] };
+// [Diag] ModTimeHz left 2026-12-11 (ea-parity-v034, docs/51 §827): held 0 since 2026-12-03 (docs/369 §6); it only sets the
+// sampler rate of [Diag] ModTime, which ships 0 on both builds, so the Steam 10 is inert until a player turns ModTime on
+export const RC_ZERO_KEYS: Record<string, string[]> = {};
 const rcZeroKey = (sec: string, key: string) => (RC_ZERO_KEYS[sec] ?? []).includes(key);
 // One key of a section that is clean otherwise: its unresolved rows zero that key on EA instead of flagging the whole file (eafix.cpp, wastar.cpp,
 // rtoro.cpp and idlero.cpp hold other, working features). The key comes back by itself once port-run resolves its addresses.
@@ -264,7 +264,7 @@ function selfCheck() {
     ok(handSkipKeys("mapped now, no SKIP line").length === 0, "hand list retires once the SKIP line is gone");
     for (const k of ["SlaveUnlink", "DeadSlaveTrip", "VbFreeDelayMs"]) if (L.skip.has("EaCrashFixes." + k)) ok(new RegExp("^" + k + "=0\\s*$", "m").test(eaFix), "EA rc ini [EaCrashFixes] " + k + " must be 0");
     ok(badFiles("// unresolved: 0x00869360 (docs/51 I-604-8: EA 0x8680B0 likely, inferred) no-ea-1.69-address native/ts3native/n.cpp (docs/670)\n", "", new Map()).has("n.cpp"), "trailer with a note before the kind");
-    ok(/^ModTimeHz=0\s*$/m.test(render(L.ini, () => false, () => false, rcZeroKey, EA_SET)), "EA rc ini holds [Diag] ModTimeHz=0");
+    ok(/^ModTimeHz=10\s*$/m.test(render(L.ini, () => false, () => false, rcZeroKey, EA_SET)), "EA rc ini ships the Steam [Diag] ModTimeHz=10");
     ok(unmapped(["A", "EaDiag", "B"], { B: ["b.cpp"] }).join() === "A", "unmapped section guard");
     console.log("ea-ini self-check: ok");
 }
@@ -298,3 +298,9 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
         if (v.md) writeFileSync(v.md, "| section | shipped Enabled | rc state | reason |\n|---|---|---|---|\n" + plan.map((r) => `| [${r.section}] | ${r.shipped} | ${r.state} | ${r.reason} |`).join("\n") + "\n");
     }
 }
+// mutant: ["dependent section kept","if (!why.has(s) && dep)","if (false && dep)"]
+// mutant: ["flagged header does not flag its includers","for (const g of [f, ...(includes.get(f) ?? [])])","for (const g of [f])"]
+// mutant: ["always-off list ignored","if (ALWAYS_OFF[s]) {","if (false) {"]
+// mutant: ["ignored file zeroes its section"," && !(IGNORE_FILE[s] ?? []).includes(f)",""]
+// mutant: ["unmapped section counts as clean","sections.filter((s) => !map[s] && !EA_ONLY.has(s))","sections.filter((s) => false)"]
+// mutant: ["keyed row flags the whole file","if (!keyed.has(parseInt(m[1], 16))) add(m[2]","add(m[2]"]

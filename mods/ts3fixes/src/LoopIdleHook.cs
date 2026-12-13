@@ -35,6 +35,7 @@ namespace Ts3Fixes
                     }
                 }
                 QwIdleAfter(me);
+                FpIdle(me);  // farsimt3 park point (FarSimPark.cs, FS-7, docs/355 §3.1): after EA's idle call, before its autonomy test
             }
 
             public void IdleOrig() { }  // receives Sim.LoopIdle's original body

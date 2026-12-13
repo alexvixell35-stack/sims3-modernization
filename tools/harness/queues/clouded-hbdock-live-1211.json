@@ -1,0 +1,670 @@
+{
+  "note": "docs/370 §174 live feed (NOT RUN): Isla Paradiso first visit, the first family owns no boat; the live feed takes docked NPC units out, RecloudKeep=1 + KeepObjects=1 read back, in-differ 0, sail alarm kept. Needs the 1208z native + ini; run on Rodney's go.",
+  "stopQueueOnFail": false,
+  "agentPackage": "game-copy/ts3agent.package.clouded-cost-1208z",
+  "regexCases": {
+    "^ts3fixes: settings on: (.*, )?kCloudedBorn(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kCloudedA, kCloudedBorn, kCloudedZ",
+        "ts3fixes: settings on: kCloudedBorn",
+        "ts3fixes: settings on: kCastFill, kCloudedBorn, kCloudedVacant"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kCloudedBornX, kCloudedZ",
+        "ts3fixes: settings on: kCloudedBornX"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kCloudedVacant(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kCloudedA, kCloudedVacant, kCloudedZ",
+        "ts3fixes: settings on: kCloudedVacant",
+        "ts3fixes: settings on: kCloudedBorn, kCloudedVacant"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kCloudedVacantX, kCloudedZ",
+        "ts3fixes: settings on: kCloudedVacantX, kCloudedBorn"
+      ]
+    },
+    "^OK   clouded: born version 1 Born=1 ": {
+      "match": [
+        "OK   clouded: born version 1 Born=1 Verbose=0: lot vtable +0x24 slot 0x0106528C 0x00C70320 -> born thunk, read back ok",
+        "OK   clouded: born version 1 Born=1 Verbose=0 KeepObjects=0: lot vtable",
+        "OK   clouded: born version 1 Born=1 lots=12"
+      ],
+      "noMatch": [
+        "SKIP clouded: born version 1 Born=0 Verbose=0: off (Born=0)",
+        "SKIP clouded: born version 1 Born=0 Verbose=0",
+        "OK   clouded: born version 1 Born=0 lots=0"
+      ]
+    },
+    "clouded: born mark-written lots=[1-9]": {
+      "match": [
+        "clouded: born mark-written lots=12 lw/clouded/skip/x.txt"
+      ],
+      "noMatch": [
+        "clouded: born mark-written lots=0 x",
+        "clouded: born mark-fail lots=3 x"
+      ]
+    },
+    "clouded: born list .* lots=[1-9]": {
+      "match": [
+        "clouded: born list lw/clouded/skip/x.txt lots=12"
+      ],
+      "noMatch": [
+        "clouded: born list lw/clouded/skip/x.txt lots=0 (no list file)"
+      ]
+    },
+    "clouded: native fault": {
+      "match": [
+        "clouded: native fault 0xC0000005 at 0x00000000, step 'x'."
+      ],
+      "noMatch": [
+        "clouded: born list x lots=1"
+      ]
+    },
+    "clouded: fault in": {
+      "match": [
+        "clouded: fault in teardown (0x00AB5130)"
+      ],
+      "noMatch": [
+        "clouded: born list x lots=1"
+      ]
+    },
+    "cloudedborn: .* threw": {
+      "match": [
+        "cloudedborn: step threw NullReferenceException: x"
+      ],
+      "noMatch": [
+        "cloudedborn: status left 0"
+      ]
+    },
+    "clouded: born manifest-fail": {
+      "match": [
+        "clouded: born manifest-fail lots=-1 result=0 clock=0"
+      ],
+      "noMatch": [
+        "clouded: born manifest-written lots=1"
+      ]
+    },
+    "clouded: born mark-fail": {
+      "match": [
+        "clouded: born mark-fail lots=3 x"
+      ],
+      "noMatch": [
+        "clouded: born mark-written lots=3 x"
+      ]
+    },
+    "cloudedborn: roundtrip .* differs [1-9]": {
+      "match": [
+        "cloudedborn: roundtrip listed 31 equal 30 differs 1 pending 0 [x]"
+      ],
+      "noMatch": [
+        "cloudedborn: roundtrip listed 31 equal 31 differs 0 pending 0"
+      ]
+    },
+    "clouded: born mark-refused": {
+      "match": [
+        "clouded: born mark-refused lot=0x6C11001BA64BDAF0 found=1 source=0 .world=0 src vt 0x00FFD790 (only a first-visit .world load is marked)"
+      ],
+      "noMatch": [
+        "clouded: born mark-written lots=12 x.txt"
+      ]
+    },
+    "^ts3fixes: cloudedborn: mark world \\S+ lots [1-9]": {
+      "match": [
+        "ts3fixes: cloudedborn: mark world SunsetValley lots 7 vacant-later True no-count 0 refused: a Sim is on the lot 21, pinned 40; pin world-start fixup class Bed 30"
+      ],
+      "noMatch": [
+        "ts3fixes: cloudedborn: mark world SunsetValley lots 0 vacant-later True"
+      ]
+    },
+    "^ts3fixes: cloudedborn: refused lot=0x[0-9A-F]{16} objects=-?\\d+ rules: ": {
+      "match": [
+        "ts3fixes: cloudedborn: refused lot=0x00000000ABCDEF01 objects=12 rules: a Sim is on the lot; pinned object | pins: Bed,Counter",
+        "ts3fixes: cloudedborn: refused lot=0x00000000ABCDEF01 objects=-1 rules: unknown fact"
+      ],
+      "noMatch": [
+        "ts3fixes: cloudedborn: mark world SunsetValley lots 3"
+      ]
+    },
+    "^ts3fixes: cloudedborn: mark world \\S+ lots \\d+ (?:keep-lots \\d+ proxy-lots \\d+ )?vacant-later \\S+ no-count \\d+ ensure-only \\d+ refused: ": {
+      "match": [
+        "ts3fixes: cloudedborn: mark world SunsetValley lots 6 vacant-later True no-count 0 ensure-only 10 refused: world lot 1",
+        "ts3fixes: cloudedborn: mark world SunsetValley lots 46 keep-lots 0 proxy-lots 19 vacant-later True no-count 0 ensure-only 21 refused: a Sim is on the lot 3"
+      ],
+      "noMatch": [
+        "ts3fixes: cloudedborn: mark world SunsetValley lots 16 vacant-later True no-count 0 refused: world lot 1",
+        "ts3fixes: cloudedborn: mark world SunsetValley lots 46 keep-lots 0 vacant-later True no-count 0 ensure-only 21 refused: a Sim is on the lot 3"
+      ]
+    },
+    "^ts3fixes: cloudedborn: differs lot=": {
+      "match": [
+        "ts3fixes: cloudedborn: differs lot=0x090800218A79BDF0 rc=-21 objects=18/39 census 1a2b3c4d/684e507f worth 4590/4590 classes Bed,Tvx2"
+      ],
+      "noMatch": [
+        "ts3fixes: cloudedborn: pagein lot=0x090800218A79BDF0 why=fill rc=0 ms=3.0 objects=39 vanilla=39 worth=4590 vanilla-worth=4590 census=equal"
+      ]
+    },
+    "^ts3fixes: cloudedborn: pagein lot=0x[0-9A-F]{16} why=.* rc=0 .* census=equal": {
+      "match": [
+        "ts3fixes: cloudedborn: pagein lot=0xF57B0023FE0B9190 why=fill rc=0 ms=2.1 objects=2 vanilla=2 worth=5640 vanilla-worth=5640 census=equal",
+        "ts3fixes: cloudedborn: pagein lot=0x0908001F82494770 why=play flow rc=0 ms=20.2 passes=3 objects=2 vanilla=2 worth=14700 vanilla-worth=14700 census=equal"
+      ],
+      "noMatch": [
+        "ts3fixes: cloudedborn: pagein lot=0xF57B0023FE0B9190 why=fill rc=0 ms=2.1 objects=2 vanilla=2 worth=5000 vanilla-worth=5640 census=differs",
+        "ts3fixes: cloudedborn: pagein lot=0x0908001F82494770 why=play flow rc=0 ms=20.2 objects=4 vanilla=2 worth=14700 vanilla-worth=14700 census=differs"
+      ]
+    },
+    "^ts3fixes: cloudedborn: pagein lot=0x[0-9A-F]{16} why=.* census=differs": {
+      "match": [
+        "ts3fixes: cloudedborn: pagein lot=0x6C11001A7E037850 why=play flow rc=0 ms=60.8 passes=2 objects=4 vanilla=2 worth=6800 vanilla-worth=6800 census=differs"
+      ],
+      "noMatch": [
+        "ts3fixes: cloudedborn: pagein lot=0x6C11001A7E037850 why=play flow rc=0 ms=60.8 passes=2 objects=2 vanilla=2 worth=6800 vanilla-worth=6800 census=equal"
+      ]
+    },
+    "^ts3fixes: cloudedborn: marked lot=0x[0-9A-F]{16} objects=\\d+ random=\\d+ classes ": {
+      "match": [
+        "ts3fixes: cloudedborn: marked lot=0x0908001F397A8970 objects=12 random=14 classes PlantBoxwood,PlantDaisyYellow"
+      ],
+      "noMatch": [
+        "ts3fixes: cloudedborn: marked lot=0x0908001F397A8970 objects=26 classes PlantBoxwood,PlantDaisyYellow,Ingredientx14"
+      ]
+    },
+    "^ts3fixes: cloudedborn: foreign lot=": {
+      "match": [
+        "ts3fixes: cloudedborn: foreign lot=0x0908001D21C2C960 objects=1 classes LotPond",
+        "ts3fixes: cloudedborn: foreign lot=0x0908001F397A8970 objects=2 classes WeatherStone"
+      ],
+      "noMatch": [
+        "clouded: born foreign-objects lot=0x0908001D21C2C960 objects=1: stays born",
+        "ts3fixes: cloudedborn: kept lot=0x0908001F397A8970 spawns=1 hidden=1 classes WeatherStone"
+      ]
+    },
+    "clouded: born manifest-read .* world file changed": {
+      "match": [
+        "clouded: born manifest-read lots=3 of 3 (not empty 0, not found 0) world file changed: refill from the current file born.0000000000004de6.txt"
+      ],
+      "noMatch": [
+        "clouded: born manifest-read lots=3 of 3 (not empty 0, not found 0) born.0000000000004de6.txt"
+      ]
+    },
+    "cloudedborn: pagein lot=0x[0-9A-F]{16} why=must-load: tomb room or apartment shell": {
+      "match": [
+        "ts3fixes: cloudedborn: pagein lot=0x0908001D21C2C960 why=must-load: tomb room or apartment shell rc=-7 ms=11.2 objects=-1"
+      ],
+      "noMatch": [
+        "ts3fixes: cloudedborn: pagein lot=0x0908001D21C2C960 why=fill rc=-7 ms=10.5 objects=-1"
+      ]
+    },
+    "clouded: born pagein-native lot=0x[0-9A-F]{16} rc=(0|-21) .* left=[1-9]": {
+      "match": [
+        "clouded: born pagein-native lot=0x0908001F397A8970 rc=-21 objects=8 vanilla=16 census=ok left=5",
+        "clouded: born pagein-native lot=0xF57B0023FE0B9190 rc=0 objects=2 vanilla=2 census=ok left=3"
+      ],
+      "noMatch": [
+        "clouded: born pagein-native lot=0x0908001F397A8970 rc=-7 objects=8 vanilla=16 census=ok left=5",
+        "clouded: born pagein-native lot=0x0908001FDB5CDC40 rc=-21 objects=12 vanilla=38 census=ok left=0"
+      ]
+    },
+    "^ts3fixes: cloudedborn: kept lot=0x[0-9A-F]{16} spawns=[1-9]": {
+      "match": [
+        "ts3fixes: cloudedborn: kept lot=0xF57B0023FE0B9190 spawns=1 classes WeatherStone",
+        "ts3fixes: cloudedborn: kept lot=0x0908001F397A8970 spawns=1 hidden=1 classes WeatherStone"
+      ],
+      "noMatch": [
+        "ts3fixes: cloudedborn: foreign lot=0xF57B0023FE0B9190 objects=1 classes WeatherStone",
+        "ts3fixes: cloudedborn: kept lot=0x0908001F397A8970 spawns=0 hidden=1 classes ",
+        "ts3fixes: cloudedborn: foreign lot=0x0908001F397A8970 objects=2 classes WeatherStone"
+      ]
+    },
+    "^ts3fixes: cloudedborn: kept-settle lot=0x[0-9A-F]{16} .* twins=[1-9]": {
+      "match": [
+        "ts3fixes: cloudedborn: kept-settle lot=0xF57B0023FE0B9190 moved=0 stuck=0 twins=1"
+      ],
+      "noMatch": [
+        "ts3fixes: cloudedborn: kept-settle lot=0xF57B0023FE0B9190 moved=1 stuck=0 twins=0"
+      ]
+    },
+    "^ts3fixes: cloudedborn: arch-twins lot=0x[0-9A-F]{16} .* busy=[1-9]": {
+      "match": [
+        "ts3fixes: cloudedborn: arch-twins lot=0x6C11001AF257C5D0 arch=1 layer=1 dropped=0 busy=1"
+      ],
+      "noMatch": [
+        "ts3fixes: cloudedborn: arch-twins lot=0x6C11001AF257C5D0 arch=1 layer=1 dropped=1 busy=0"
+      ]
+    },
+    "^ts3fixes: cloudedborn: mark blockers world \\S+ ": {
+      "match": [
+        "ts3fixes: cloudedborn: mark blockers world NewDowntownWorld (every failing rule, lots) a Sim is on the lot 24, a Sim refers to the lot 31, pinned object 76, | pin classes: world builder data 72, "
+      ],
+      "noMatch": [
+        "ts3fixes: cloudedborn: mark world NewDowntownWorld lots 2 vacant-later True no-count 0 refused: world lot 1",
+        "+ urnstone 1, | sole blocker: pinned object rabbit hole 9, "
+      ]
+    },
+    "cloudedborn: mark replays world-builder data yes, spawner (quiet|pin kept)$": {
+      "match": [
+        "ts3fixes: cloudedborn: mark replays world-builder data yes, spawner quiet",
+        "ts3fixes: cloudedborn: mark replays world-builder data yes, spawner pin kept"
+      ],
+      "noMatch": [
+        "ts3fixes: cloudedborn: mark replays world-builder data unknown (pin kept), spawner quiet",
+        "ts3fixes: cloudedborn: mark replays world-builder data none in world, spawner quiet"
+      ]
+    },
+    "^ts3fixes: cloudedborn: household-born lot=0x": {
+      "match": [
+        "ts3fixes: cloudedborn: household-born lot=0x0908001F397A8970 tries=3"
+      ],
+      "noMatch": [
+        "ts3fixes: cloudedborn: pagein lot=0x0908001F397A8970 why=fill rc=0"
+      ]
+    },
+    "^ts3fixes: cloudedhooks: type=[^ ]+ hook=(H[1-9]t?|-) rule=(WF|REC|RP|ENSURE|PIN|ENG|WHOLE)( pin=.+)?$": {
+      "match": [
+        "ts3fixes: cloudedhooks: type=Sims3.Gameplay.Objects.RabbitHoles.CityHall hook=H7 rule=PIN pin=rabbit hole",
+        "ts3fixes: cloudedhooks: type=Sims3.Gameplay.Objects.Plumbing.Toilet hook=H4 rule=WF",
+        "ts3fixes: cloudedhooks: type=X.Y hook=H3t rule=WHOLE"
+      ],
+      "noMatch": [
+        "ts3fixes: cloudedhooks: disagree type=X classlist=none hooks=Crib",
+        "ts3fixes: cloudedhooks: type=X hook=H0 rule=WF"
+      ]
+    },
+    "^ts3fixes: (cloudedborn: mark blockers world \\S+ \\(every failing rule, lots\\) |\\+ ).*\\| sole blocker: ": {
+      "match": [
+        "ts3fixes: cloudedborn: mark blockers world SunsetValley (every failing rule, lots) a Sim is on the lot 37, pinned object 40, | pin classes: Bed 30, Counter 12, | sole blocker: pinned object Bed 4, ",
+        "ts3fixes: + nk 3, urnstone 3, BikeRack 1, | sole blocker: pinned object rabbit hole 2, "
+      ],
+      "noMatch": [
+        "ts3fixes: cloudedborn: mark world SunsetValley lots 7 vacant-later True",
+        "ts3fixes: + nk 3, urnstone 3, BikeRack 1, "
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kCloudedHouseboats(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kCloudedA, kCloudedHouseboats, kCloudedZ",
+        "ts3fixes: settings on: kCloudedHouseboats",
+        "ts3fixes: settings on: kCloudedBorn, kCloudedHouseboats, kCloudedVacant"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kCloudedHouseboatsX, kCloudedZ",
+        "ts3fixes: settings on: kCloudedHouseboatsX"
+      ]
+    },
+    "cloudedhouseboats: .* threw": {
+      "match": [
+        "ts3fixes: cloudedhouseboats: port lot=0x08F300536B484D30 threw NullReferenceException (stays loaded)"
+      ],
+      "noMatch": [
+        "ts3fixes: cloudedhouseboats: candidates units=3"
+      ]
+    },
+    "cloudedhouseboats: pagein unit=\\d+ lots=\\d+ why=.* ok=False": {
+      "match": [
+        "ts3fixes: cloudedhouseboats: pagein unit=2 lots=2 why=fill ok=False"
+      ],
+      "noMatch": [
+        "ts3fixes: cloudedhouseboats: pagein unit=2 lots=2 why=fill ok=True"
+      ]
+    },
+    "cloudedborn: replay (lot=0x[0-9A-F]{16} step [^ ]+ threw |step .+ FAIL )": {
+      "match": [
+        "ts3fixes: cloudedborn: replay lot=0x0908001FDB5CDC40 step Counter threw NullReferenceException: x",
+        "ts3fixes: cloudedborn: replay step tomb FAIL TargetException: Unable to invoke an invalid target. lot=0x6C11001AFEEEF710",
+        "ts3fixes: cloudedborn: replay step EP-B fixups FAIL InvalidOperationException: BarProfessional: NullReferenceException: x lot=0x0908001FDB5CDC40"
+      ],
+      "noMatch": [
+        "ts3fixes: cloudedborn: pagein lot=0x0908001FDB5CDC40 why=x rc=0 census=equal",
+        "ts3fixes: cloudedborn: apartment-replay lot=0x0908001FDB5CDC40 households=1 sims=2",
+        "ts3fixes: cloudedborn: day-replay lot=0x0908001FDB5CDC40 cleanup=unknown-scope"
+      ]
+    },
+    "clouded-catchup: lot=0x[0-9A-F]{16} (threw|FAIL) ": {
+      "match": [
+        "ts3fixes: clouded-catchup: lot=0x090800218A79BDF0 threw TargetException",
+        "ts3fixes: clouded-catchup: lot=0x090800218A79BDF0 FAIL TargetException: Unable to invoke an invalid target."
+      ],
+      "noMatch": [
+        "ts3fixes: clouded-catchup: lot=0x7D6F0019FAF78910 mechanisms=none dt=0.0h fires=0 moved=0 plants=0 plants-without-alarm=0 threw=2",
+        "ts3fixes: clouded-catchup: pick lot=0x0812000000000123 marked=14"
+      ]
+    },
+    "^OK   clouded: houseboat visual HouseboatVisual=1 ": {
+      "match": [
+        "OK   clouded: houseboat visual HouseboatVisual=1 (attach call 0xAEA20F -> 0xAE3CD0 + docked clouded boat: EA link + hull model): 1 call site"
+      ],
+      "noMatch": [
+        "SKIP clouded: houseboat visual HouseboatVisual=1 x"
+      ]
+    },
+    "^OK   clouded: imposter veto ImposterVeto=1": {
+      "match": [
+        "OK   clouded: imposter veto ImposterVeto=1 (0xAE6080 bit 1 dropped)"
+      ],
+      "noMatch": [
+        "clouded: imposter veto ImposterVeto=0"
+      ]
+    },
+    "clouded: hbvis fault": {
+      "match": [
+        "clouded: hbvis fault in the attach step: HouseboatVisual stands down"
+      ],
+      "noMatch": [
+        "clouded: hbvis shown lot=0x1"
+      ]
+    },
+    "clouded: hbvis lot=0x[0-9A-F]{16} hull model key not found": {
+      "match": [
+        "clouded: hbvis lot=0x08F3003CEC427C70 hull model key not found (deck only)"
+      ],
+      "noMatch": [
+        "clouded: hbvis shown lot=0x08F3003CEC427C70 hull=0x1"
+      ]
+    },
+    "cloudedhouseboats: visual capture unit=\\d+ lot=0x[0-9A-F]{16} rc=-[2-9]": {
+      "match": [
+        "ts3fixes: cloudedhouseboats: visual capture unit=1 lot=0x08F3003CEC427C70 rc=-3"
+      ],
+      "noMatch": [
+        "ts3fixes: cloudedhouseboats: visual capture unit=1 lot=0x08F3003CEC427C70 rc=-1",
+        "ts3fixes: cloudedhouseboats: visual capture unit=1 lot=0x08F3003CEC427C70 rc=2"
+      ]
+    },
+    "^ts3native 0.36.343-cc1208z ": {
+      "match": [
+        "ts3native 0.36.343-cc1208z 2026"
+      ],
+      "noMatch": [
+        "ts3native 0.36.323-csl1209 2026"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kCloudedRecloudUnits(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kCloudedRecloud, kCloudedRecloudUnits, kCloudedVacant",
+        "ts3fixes: settings on: kCloudedRecloudUnits",
+        "ts3fixes: settings on: kCloudedBorn, kCloudedRecloudUnits, kCloudedX"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kCloudedRecloud, kCloudedVacant",
+        "ts3fixes: settings on: kCloudedRecloudUnitsX"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kCloudedAlarmCarry(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kCloudedAlarmCarry"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kCloudedAlarmCarryAll"
+      ]
+    },
+    "cloudedhouseboats: visual capture live unit=\\d+ lot=0x[0-9A-F]{16} rc=[1-9]": {
+      "match": [
+        "cloudedhouseboats: visual capture live unit=3 lot=0x0908001F397A8970 rc=4"
+      ],
+      "noMatch": [
+        "cloudedhouseboats: visual capture live unit=3 lot=0x0908001F397A8970 rc=-1"
+      ]
+    },
+    "cloudedhouseboats: visual capture live unit=\\d+ lot=0x[0-9A-F]{16} rc=-[2-9]": {
+      "match": [
+        "cloudedhouseboats: visual capture live unit=3 lot=0x0908001F397A8970 rc=-3"
+      ],
+      "noMatch": [
+        "cloudedhouseboats: visual capture live unit=3 lot=0x0908001F397A8970 rc=-1"
+      ]
+    },
+    "clouded: hbvis live lot=0x[0-9A-F]{16} hull=0x[0-9A-F]{16} key ": {
+      "match": [
+        "clouded: hbvis live lot=0x0908001F397A8970 hull=0x0000000100A2B3C4 key 00000001:00000002:0000000300000004 deck link"
+      ],
+      "noMatch": [
+        "clouded: hbvis mark lot=0x0908001F397A8970 hull=0x0000000100A2B3C4 key 1"
+      ]
+    },
+    "cloudedhouseboats: hull=0x[0-9A-F]{16} departure gate: queued False alarm [0-9]+ min household npc": {
+      "match": [
+        "ts3fixes: cloudedhouseboats: hull=0x0000000100A2B3C4 departure gate: queued False alarm 60 min household npc"
+      ],
+      "noMatch": [
+        "ts3fixes: cloudedhouseboats: hull=0x0000000100A2B3C4 departure gate: queued True alarm none household npc"
+      ]
+    },
+    "cloudedhouseboats: check \\S+ threw": {
+      "match": [
+        "cloudedhouseboats: check pairing threw NullReferenceException"
+      ],
+      "noMatch": [
+        "cloudedhouseboats: pairing hulls=1 ok=1 bad=0 alarm armed=1"
+      ]
+    },
+    "cloudedhouseboats: depart-soon FAIL": {
+      "match": [
+        "cloudedhouseboats: depart-soon FAIL EA alarm members not found"
+      ],
+      "noMatch": [
+        "cloudedhouseboats: depart-soon REFUSED switch off"
+      ]
+    },
+    "recloud unit FAIL": {
+      "match": [
+        "recloud unit FAIL port lot=0x0908001F397A8A10: PagedExt refused"
+      ],
+      "noMatch": [
+        "recloud unit refused port lot=0x0908001F397A8A10: household sails"
+      ]
+    },
+    "SKIP clouded: houseboat visual": {
+      "match": [
+        "SKIP clouded: houseboat visual HouseboatVisual=1 has unresolved address rows on this exe build (stays off)"
+      ],
+      "noMatch": [
+        "OK   clouded: houseboat visual HouseboatVisual=1 (attach call)"
+      ]
+    },
+    "[/]Users[/][^<]": {
+      "match": [
+        "saved to C:/Users/someone/Documents"
+      ],
+      "noMatch": [
+        "saved to <user>/Documents",
+        "/Users/<user>"
+      ]
+    },
+    "cloudedborn: mark replays world-builder data (unknown|none in world)": {
+      "match": [
+        "cloudedborn: mark replays world-builder data unknown (pin kept), spawner quiet"
+      ],
+      "noMatch": [
+        "cloudedborn: mark replays world-builder data yes, spawner quiet"
+      ]
+    },
+    "^OK   clouded: keep re-cloud RecloudKeep=1 ": {
+      "match": [
+        "OK   clouded: keep re-cloud RecloudKeep=1 (page rows with CL_KEEPS, session-only drop ids, ic version 12)"
+      ],
+      "noMatch": [
+        "OK   clouded: keep re-cloud RecloudKeep=0 (off)"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kCloudedRecloudKeep(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kCloudedRecloud, kCloudedRecloudKeep, kCloudedSecondMark"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kCloudedRecloud, kCloudedRecloudKeepX"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kCloudedKeepObjects(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kCloudedKeepObjects, kCloudedBorn"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kCloudedKeepObjectsX"
+      ]
+    },
+    "^ts3fixes: recloud unit out unit=[0-9]+ houseboat=0x[0-9A-F]{16} port=0x[0-9A-F]{16} household=npc": {
+      "match": [
+        "ts3fixes: recloud unit out unit=3 houseboat=0x0908001F397A8970 port=0x0908001F397A8A10 household=npc"
+      ],
+      "noMatch": [
+        "ts3fixes: recloud unit refused port lot=0x0908001F397A8A10: household sails"
+      ]
+    },
+    "cloudedhouseboats: live feed port=0x[0-9A-F]{16} answer recloud: (recloud unit )?out": {
+      "match": [
+        "cloudedhouseboats: live feed port=0x0908001F397A8A10 answer recloud: recloud unit out unit=3 houseboat=0x1"
+      ],
+      "noMatch": [
+        "cloudedhouseboats: live feed port=0x0908001F397A8A10 answer recloud: recloud unit refused"
+      ]
+    },
+    "cloudedhouseboats: live sail alarm kept port=0x[0-9A-F]{16} in [0-9.]+ min": {
+      "match": [
+        "cloudedhouseboats: live sail alarm kept port=0x0908001F397A8A10 in 412.5 min"
+      ],
+      "noMatch": [
+        "cloudedhouseboats: live feed port=0x0908001F397A8A10 answer x"
+      ]
+    },
+    "cloudedhouseboats: candidates units=0 ports refused=[1-9]\\d* household sails True": {
+      "match": [
+        "cloudedhouseboats: candidates units=0 ports refused=12 household sails True"
+      ],
+      "noMatch": [
+        "cloudedhouseboats: candidates units=4 ports refused=0 household sails False"
+      ]
+    },
+    "recloud: in .*unresolved=[1-9]": {
+      "match": [
+        "recloud: in lot=0x1 unresolved=26"
+      ],
+      "noMatch": [
+        "recloud: in lot=0x1 unresolved=0"
+      ]
+    },
+    "in-differ [1-9]": {
+      "match": [
+        "in-ok 2 in-differ 1 refused"
+      ],
+      "noMatch": [
+        "in-ok 2 in-differ 0 refused"
+      ]
+    },
+    "cloudedhouseboats: live feed .* FAIL": {
+      "match": [
+        "cloudedhouseboats: live feed port=0x1 answer recloud unit FAIL x"
+      ],
+      "noMatch": [
+        "cloudedhouseboats: live feed port=0x1 answer recloud: (recloud unit )?out"
+      ]
+    }
+  },
+  "jobs": [
+    {
+      "id": "ip-clouded-hbdock-live",
+      "note": "docs/370 §174 live feed (NOT RUN): Isla Paradiso first visit, the first family owns no boat; the live feed takes docked NPC units out, RecloudKeep=1 + KeepObjects=1 read back, in-differ 0, sail alarm kept. Needs the 1208z native + ini; run on Rodney's go.",
+      "asi": "game-copy/ts3native.asi.clouded-cost-1208z",
+      "iniBase": "game-copy/ts3native.ini.clouded-cost-1208z",
+      "fixesPackage": "game-copy/ts3fixes.package.clouded-houseboat-live-1211",
+      "releaseDefaults": true,
+      "noiseCheck": false,
+      "save": "menu",
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "timeoutMin": 75,
+      "ini": {
+        "Clouded.Born": 1,
+        "Startup.DxDiagCache": 1,
+        "Clouded.Verbose": 0,
+        "Clouded.ReserveIds": 1,
+        "Clouded.KeepScriptState": 1,
+        "Clouded.HouseboatVisual": 1,
+        "Clouded.ImposterVeto": 1,
+        "Clouded.SlicedPageIn": 1,
+        "Clouded.KeepObjects": 1,
+        "Clouded.RecloudKeep": 1
+      },
+      "run": {
+        "repro": "clouded-hbdock-live"
+      },
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kCloudedBorn(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedVacant(, |$)": 1,
+        "^OK   clouded: born version 1 Born=1 ": 1,
+        "clouded: born mark-written lots=[1-9]": 1,
+        "clouded: born list .* lots=[1-9]": 1,
+        "clouded: born pagein-native lot=0x[0-9A-F]{16} rc=(0|-21) .* left=[1-9]": 1,
+        "^ts3fixes: cloudedborn: mark world \\S+ lots [1-9]": 1,
+        "^ts3fixes: cloudedborn: refused lot=0x[0-9A-F]{16} objects=-?\\d+ rules: ": 1,
+        "^ts3fixes: cloudedborn: mark world \\S+ lots \\d+ (?:keep-lots \\d+ proxy-lots \\d+ )?vacant-later \\S+ no-count \\d+ ensure-only \\d+ refused: ": 1,
+        "^ts3fixes: cloudedborn: marked lot=0x[0-9A-F]{16} objects=\\d+ random=\\d+ classes ": 1,
+        "^ts3fixes: cloudedborn: pagein lot=0x[0-9A-F]{16} why=.* rc=0 .* census=equal": 1,
+        "^ts3fixes: cloudedborn: kept lot=0x[0-9A-F]{16} spawns=[1-9]": 1,
+        "^ts3fixes: cloudedborn: mark blockers world \\S+ ": 1,
+        "cloudedborn: mark replays world-builder data yes, spawner (quiet|pin kept)$": 1,
+        "^ts3fixes: cloudedhooks: type=[^ ]+ hook=(H[1-9]t?|-) rule=(WF|REC|RP|ENSURE|PIN|ENG|WHOLE)( pin=.+)?$": 1,
+        "^ts3fixes: (cloudedborn: mark blockers world \\S+ \\(every failing rule, lots\\) |\\+ ).*\\| sole blocker: ": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedHouseboats(, |$)": 1,
+        "^OK   clouded: houseboat visual HouseboatVisual=1 ": 1,
+        "^OK   clouded: imposter veto ImposterVeto=1": 1,
+        "^ts3native 0.36.343-cc1208z ": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedRecloudUnits(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedAlarmCarry(, |$)": 1,
+        "cloudedhouseboats: visual capture live unit=\\d+ lot=0x[0-9A-F]{16} rc=[1-9]": 1,
+        "clouded: hbvis live lot=0x[0-9A-F]{16} hull=0x[0-9A-F]{16} key ": 1,
+        "cloudedhouseboats: hull=0x[0-9A-F]{16} departure gate: queued False alarm [0-9]+ min household npc": 1,
+        "cloudedhouseboats: candidates units=0 ports refused=[1-9]\\d* household sails True": 1,
+        "^ts3fixes: recloud unit out unit=[0-9]+ houseboat=0x[0-9A-F]{16} port=0x[0-9A-F]{16} household=npc": 1,
+        "cloudedhouseboats: live feed port=0x[0-9A-F]{16} answer recloud: (recloud unit )?out": 1,
+        "cloudedhouseboats: live sail alarm kept port=0x[0-9A-F]{16} in [0-9.]+ min": 1,
+        "^OK   clouded: keep re-cloud RecloudKeep=1 ": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedRecloudKeep(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedKeepObjects(, |$)": 1
+      },
+      "logForbid": {
+        "clouded: native fault": 0,
+        "clouded: fault in": 0,
+        "cloudedborn: .* threw": 0,
+        "clouded: born manifest-fail": 0,
+        "clouded: born mark-fail": 0,
+        "[/]Users[/][^<]": 0,
+        "cloudedborn: roundtrip .* differs [1-9]": 0,
+        "clouded: born mark-refused": 0,
+        "^ts3fixes: cloudedborn: differs lot=": 0,
+        "^ts3fixes: cloudedborn: pagein lot=0x[0-9A-F]{16} why=.* census=differs": 0,
+        "^ts3fixes: cloudedborn: foreign lot=": 0,
+        "clouded: born manifest-read .* world file changed": 0,
+        "cloudedborn: pagein lot=0x[0-9A-F]{16} why=must-load: tomb room or apartment shell": 0,
+        "^ts3fixes: cloudedborn: kept-settle lot=0x[0-9A-F]{16} .* twins=[1-9]": 0,
+        "cloudedborn: replay (lot=0x[0-9A-F]{16} step [^ ]+ threw |step .+ FAIL )": 0,
+        "clouded-catchup: lot=0x[0-9A-F]{16} (threw|FAIL) ": 0,
+        "cloudedborn: mark replays world-builder data (unknown|none in world)": 0,
+        "^ts3fixes: cloudedborn: arch-twins lot=0x[0-9A-F]{16} .* busy=[1-9]": 0,
+        "^ts3fixes: cloudedborn: household-born lot=0x": 0,
+        "cloudedhouseboats: .* threw": 0,
+        "cloudedhouseboats: pagein unit=\\d+ lots=\\d+ why=.* ok=False": 0,
+        "clouded: hbvis fault": 0,
+        "clouded: hbvis lot=0x[0-9A-F]{16} hull model key not found": 0,
+        "cloudedhouseboats: visual capture unit=\\d+ lot=0x[0-9A-F]{16} rc=-[2-9]": 0,
+        "cloudedhouseboats: check \\S+ threw": 0,
+        "cloudedhouseboats: depart-soon FAIL": 0,
+        "cloudedhouseboats: visual capture live unit=\\d+ lot=0x[0-9A-F]{16} rc=-[2-9]": 0,
+        "recloud unit FAIL": 0,
+        "SKIP clouded: houseboat visual": 0,
+        "recloud: in .*unresolved=[1-9]": 0,
+        "in-differ [1-9]": 0,
+        "cloudedhouseboats: live feed .* FAIL": 0
+      },
+      "clearUserDirs": [
+        "ts3native/lw/clouded/skip"
+      ]
+    }
+  ],
+  "rewind": "auto",
+  "independentJobs": true,
+  "gateBranch": "feature/clouded-houseboat-live-1211"
+}

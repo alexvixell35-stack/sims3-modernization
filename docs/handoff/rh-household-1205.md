@@ -22,5 +22,5 @@ Branch `gaps/rh-household-1205` (on `gaps/rh-live-1205` 7bde24f6e), worktree `.c
    readers: lend or serve from a record; unknown readers page in. Then drop `RhHhNoPark` and its selftest must.
 2. Queue `clouded-rhhh-1205`: add steps for leave job (quit on a parked Sim), car menu (pie on the household car: stand-in shown, pick ->
    arrives at work), a rabbit-hole visit by a parked Sim on a fake-sick evening (the getter hook: `rhhh rabbit-hole read served`),
-   ProSports Sim, save + reload; `scriptErrorsMax: 0`. Dry-run.
+   ProSports Sim, save + reload; `scriptErrorsMax: 0`. Dry-run. **Done 12-07 (L4)**: queue `clouded-rhhh-steps-1207` (repro `clouded-rhhh-bp` extended, new `clouded-rhhh-bp-save`; car-menu label and quit are optional steps, interaction text [inferred]); save job needs `backup-docs.ts --full` first.
 3. After the first armed run: `rhhh late page-in` / `rhhh read before init` lines; raise `kPageInMarginMinutes` if any wait > 0.

@@ -325,6 +325,7 @@ namespace Ts3Fixes
         {
             public Slot ExitHook(Sim a, Slot slotToUse, Sim horse, SimRabbitHoleState state, bool skipWait)
             {
+                RkExit(this, a);   // docs/1003 (its own switch, [Clouded] RabbitHoleCloud): a seen paged-out lot pages in before the walk-out
                 // off: the game's body alone, nothing asked
                 if (skipWait || sCpMissing.Length > 0 || !ShortcutOn("crowdport")) return ExitOrig(a, slotToUse, horse, state, skipWait);
                 int d = CrowdPortCore.kNone;

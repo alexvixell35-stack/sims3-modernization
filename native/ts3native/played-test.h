@@ -38,4 +38,15 @@ static void TestPlayed() {
     static const char junk[] = "\xFF\xFE\0x\n5";  // binary garbage: skipped, never a crash
     n = PlParse(junk, sizeof(junk) - 1, ids, 4, &bad);
     assert(n == 1 && ids[0] == 5 && bad == 1);
+
+    // docs/924 §4 stone line: a comment to the household parser, read by PlStoneOf (last one wins, bad id = none)
+    txt = "# header\r\n# stone 77\r\n42\n";
+    n = PlParse(txt, strlen(txt), ids, 4, &bad);
+    assert(n == 1 && ids[0] == 42 && bad == 0);
+    assert(PlStoneOf(txt, strlen(txt)) == 77);
+    txt = "# stone 5\n# stone 6\n";
+    assert(PlStoneOf(txt, strlen(txt)) == 6);
+    txt = "# stone x\n#stone 7\n7\n";
+    assert(PlStoneOf(txt, strlen(txt)) == 0);
+    assert(PlStoneOf("", 0) == 0);
 }

@@ -494,3 +494,26 @@ A profile job failed on the clock guard with EA's age-up dialog on top: the auto
 ## fixesRequire by change (2026-11-30)
 
 `fixesRequire` (queue `run.profile.fixesRequire`, repros.json `fixesRequire`, `verify-shortcut.ts --require`) used the absolute `patches` counters, so in a reused session (rewind, save/reload in one process) `foo>=1` passed with the fix never firing in this job. Now each rule is judged on end - start (start read once before the window opens; `fixes-require.ts checkRequireDelta`). Escape hatch: `name:abs>=1` (a total or state, e.g. a cumulative counter or switch read back); names ending `_ready` are install flags and always absolute (same as `flatDelta`). A rule with no start reading, or a counter missing at start, FAILs as UNKNOWN. `nativeRequire` was already a delta (`flatDelta`; `@name` = absolute). Other uses of absolute values stay: `stepsRequire` (tally), `native_check`.
+
+## Options.ini restore and until refusals (2026-12-09)
+
+`ts3probe.py` forces the audio keys (levels 0, mutes 1) and `enableintrotutorial = 0` in Options.ini before every launch. The player's own values are now put back:
+- `save_options_orig` records them (null = key absent) in `probe-out/options-orig.json` before the first change. An existing record is kept: a run that crashed before restoring leaves the true originals there, and the next run (which sees only our forced values) must not overwrite them.
+- `restore-options` (subcommand; `queue.ts` `closeGame` calls it once the game process is gone, since the game rewrites the file on exit) writes the recorded values back byte-exact, removes keys that were absent, deletes the record. The EA laptop's muted baseline is restored to whatever it was before.
+- Limit: if the recorded originals already equal the forced values (a past run without a record), the true player values are unknowable; the record is taken as is, restore changes nothing, and the probe logs `options-orig: originals equal forced values` so a human checks the file.
+- `ts3probe.py self-check` covers change + restore, a crash then restore on the next start (record byte-identical after the second run), a key missing originally, no record, and originals equal to forced values.
+
+`repro.ts` `until` polls that get an ERROR answer classify it with `REFUSALS` in `tools/harness/repro-loop.ts` (first match wins; self-check runs every table line plus real lines of each class):
+
+| class | action | entries (reason) |
+|---|---|---|
+| permanent | FAIL at once with the reason | tutorial running, unknown op, wrong world, feature/switch off, household rule (5) |
+| transient | keep polling | loading/busy/paused/already running, state not reached yet (2) |
+| unknown | keep polling, log `until refused-unknown: <text>` once | anything unlisted |
+
+## Console taken by another user: hold, not fail (2026-12-09)
+
+EA laptop: another Windows user took the console (our session `Disc`), and every job refused at launch (`session disconnected from console (another user is active); no display for D3D`, then `FAIL: UNKNOWN: no ts3native.log copy`), burning whole queues and chains.
+- `queue.ts` runs the `ts3probe.py session-check` (the same check that produces the refusal) before EACH job, which includes the queue's first job. Not ok: `hold.ts` `waitConsole` writes the hold `console-inactive: session N Disconnected, console held by another user @ <UTC> owner=<checkout>`, checks every 30 s (a line every 5 min; waiting is not a failure) and removes the hold when the console is back, only if this preflight set it. A hold that already exists (Rodney's) is never overwritten or removed. Chains gate on the hold file, so they keep waiting. Dry runs skip it.
+- A refusal that still gets through (the console went between the check and the launch) is row VOID "console inactive, no data (rerun)": `verdict.ts` answers VOID / RERUN with no `voidErr` and no `unclear`, so `needsAgent` is false (no triage, no skip-fixed gate); the queue does not stop and the "no ts3native.log copy" FAIL is not added.
+- Self-checks: `hold.ts` (active console: no hold; Disc + other user: hold with reason and owner, cleared on return; another hold left alone), `verdict.ts` (refusal row = VOID, RERUN, no agent), `queue.ts` (`consoleRefusal`). No game run.

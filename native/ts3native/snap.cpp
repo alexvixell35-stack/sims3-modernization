@@ -1107,6 +1107,49 @@ static bool SpCut(const u8* world, bool read = false) {
     return true;
 }
 
+// [RouteSnap] SkipDeadCuts (default 1, docs/94 §25, docs/66 §8.2 of the heap audit, ledger §750): the images have three readers only, all checked live at
+// each START: the P4/P5 clone (Mode / snP4Mode 1-2; p4clone.cpp cuts itself with SpCut(world, true)), the audit (AuditEvery
+// > 0) and a lot strategy (Lots=replay: RpCut runs inside the cut; copy-ref in the tests). With none of them a cut builds
+// images nobody reads (~0.2 ms median, up to 40 ms, 6.5-28 MB under +0x918), so SpSkipCut keeps only what other code
+// depends on: the dirty-set reset (with SpCut's key-record clear), the world / epoch move with its door-table invalidation
+// (DoorFast, AutShadow, p4door.h read g_spEpoch and the door tables, never an image) and g_spKeysDirty. It drops the
+// version, so the first cut after a reader turns on is a full build (no old version: SpBuildVersion's full path).
+static volatile LONG g_spSkipDead = 1;
+static LONG g_spSkipped, g_spSkipFreed;
+static ULONGLONG g_spSkipLogT;
+static LONG SpSkipDeadIni(const wchar_t* ini) { return GetPrivateProfileIntW(L"RouteSnap", L"SkipDeadCuts", 1, ini) ? 1 : 0; }  // default on
+static bool SpHasReader() {
+    const Ts3nCounters& k = ts3native_counters;
+    return k.spMode || k.snP4Mode || g_spAuditEvery || g_spLot != &kSpLotNone;
+}
+static void SpBufFree(SpBuf& b) { if (b.p) HeapFree(g_spHeap, 0, b.p); b.p = NULL, b.n = b.cap = 0; }
+static void SpSkipCut(const u8* world) {
+    Ts3nCounters& k = ts3native_counters;
+    SpLockD();
+    const DWORD f = g_spD.flags;
+    memset(&g_spD, 0, sizeof(g_spD));
+    if (f & (SPD_G | SPD_EPOCH)) SpKeysClear();
+    SpUnlockD();
+    bool epoch = (f & SPD_EPOCH) != 0;
+    if (world != g_spWorld) epoch = true, g_spWorld = world;
+    if (epoch) { g_spEpoch++; k.spEpochs++; SpDoorInvalidateAll(0); g_spKeysDirty = 1; }
+    if (g_spCur || g_spB.p) {  // free the last version and the build scratch (the next reader's cut rebuilds both)
+        SpVerRel(g_spCur);
+        g_spCur = NULL, g_spBnmFor = NULL;
+        SpBufFree(g_spB), SpBufFree(g_spBnmRaw);
+        k.spLots = k.spTiles = k.spTileOut = 0;
+        g_spSkipFreed++;
+    }
+    g_spSkipped++;
+    const ULONGLONG now = GetTickCount64();
+    if (!g_spSkipLogT) g_spSkipLogT = now;
+    else if (now - g_spSkipLogT >= kSpSplitMs) {
+        g_spSkipLogT = now;
+        Log("routesnap cuts built=%ld skipped=%ld (SkipDeadCuts=1, no image reader; versions freed %ld, image KB %ld, epochs %ld)",
+            k.spCuts, g_spSkipped, g_spSkipFreed, k.spKB, k.spEpochs);
+    }
+}
+
 // from SnIcEnter at a route START (sim thread): a cut at most every CutMs, never while an async job runs or waits
 static void SpStart() {
     if (!g_spOn) return;
@@ -1117,6 +1160,7 @@ static void SpStart() {
     if (AsyncBusy()) { k.spCutSkip[0]++; return; }
     const u8* world = *g_spWorldSlot;
     if (!world || !SpD(world + 0x95C)) { k.spCutSkip[1]++; return; }
+    if (g_spSkipDead && !SpHasReader()) { SpSkipCut(world); return; }  // nothing reads images: no +0x918 hold, no build
     static const DWORD kInf = 0xFFFFFFFF;
     void* lock = (void*)(world + 0x918);
     if (g_spAcq(lock, NULL, &kInf) <= 0) { k.spCutSkip[2]++; return; }
@@ -1406,6 +1450,7 @@ static bool ApplySnapImages(const wchar_t* ini) {
     g_spAuditEvery = (DWORD)Clamp(GetPrivateProfileIntW(L"RouteSnap", L"AuditEvery", 20, ini), 0, 100000);
     g_spCapBytes = Clamp(GetPrivateProfileIntW(L"RouteSnap", L"CapMB", 64, ini), 8, 512) << 20;
     g_spLogMis = (DWORD)Clamp(GetPrivateProfileIntW(L"RouteSnap", L"LogMismatch", 32, ini), 0, 10000);
+    g_spSkipDead = SpSkipDeadIni(ini);
     if (!g_qpf.QuadPart) QueryPerformanceFrequency(&g_qpf);
     g_spHeap = g_spHeap ? g_spHeap : HeapCreate(0, 0, 0);
     SpKeysClear();
@@ -1415,6 +1460,9 @@ static bool ApplySnapImages(const wchar_t* ini) {
     Log("%s route snapshot images: Mode=%ld CutMs=%lu AuditEvery=%lu CapMB=%ld (P1 sites: %ld own, %ld shared, %ld skipped)",
         part ? "PART" : "OK  ", k.spMode, g_spCutMs, g_spAuditEvery, g_spCapBytes >> 20, k.snHooks, k.snShared, k.snSkipped);
     ApplyReplay(ini);
+    // after ApplyReplay (Lots=replay sets the strategy); P4 sets snP4Mode later, SpStart checks every reader live anyway
+    Log("route snapshot SkipDeadCuts=%ld (image reader at start: %s; Mode=%ld AuditEvery=%lu Lots=%s)", g_spSkipDead,
+        SpHasReader() ? "yes, cuts build" : g_spSkipDead ? "none, cuts skip the build" : "none, cuts build anyway", k.spMode, g_spAuditEvery, g_spLot->name);
     return true;
 }
 

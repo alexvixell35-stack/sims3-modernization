@@ -19,7 +19,7 @@ namespace Ts3Fixes
     //   our own ops (page-in, replay checks, harness spawn: sCdOwn), the guid and its creator (first stack frame below the
     //   create plumbing) go to a pending list; once the object is in the world its LotCurrent decides (CloudedCore.CreateVerdict).
     // - Every creator, native ones included: the lot vector check. Once a second each born lot's native object count
-    //   (CloudedNative.LotCount, the lot object vector) is compared with the last look; a rise with new script objects reports
+    //   (CloudedIc.LotCount, the lot object vector) is compared with the last look; a rise with new script objects reports
     //   them (path=vector, creator unknown), a rise with none and no Sim on the lot reports a native-only object (path=native).
     // - A hit logs `clouded-create: lot= class= creator= path= phase=` (first kCdFirst per key, then counted), sends each new
     //   (class, creator, path) once per session to lw\clouded\clouded-create-seen.txt (native, never in a save), and queues
@@ -31,7 +31,8 @@ namespace Ts3Fixes
     public static partial class Fixes
     {
         sealed class CdPending { public ObjectGuid Id; public string Creator; public int Age; }
-        const int kCdFirst = 3, kCdMaxAge = 600, kCdPendingMax = 4096, kCdPerFrame = 64, kCdFrames = 14;
+        // shortcut: pending cap 32768 (was 4096; ~1 MB worst case in the 32-bit process), enough for a world session; a full list drops a create but logs it per lot (docs/370 §196); raise if `dropped lot=` shows the cap
+        const int kCdFirst = 3, kCdMaxAge = 600, kCdPendingMax = 32768, kCdPerFrame = 64, kCdFrames = 14;
         static readonly List<CdPending> sCdPending = new List<CdPending>();
         static readonly Dictionary<string, int> sCdKeys = new Dictionary<string, int>();      // "class creator path" -> sightings
         static readonly Dictionary<ulong, bool> sCdHitLots = new Dictionary<ulong, bool>();
@@ -41,12 +42,13 @@ namespace Ts3Fixes
         static readonly Dictionary<ulong, Dictionary<ObjectGuid, bool>> sCdVecObjs = new Dictionary<ulong, Dictionary<ObjectGuid, bool>>();
         static readonly Dictionary<ulong, bool> sCdBorn = new Dictionary<ulong, bool>();
         static int sCdBornN = -1, sCdOwn, sCdTotal, sCdPageIns, sCdDropped;
+        static readonly Dictionary<ulong, int> sCdDropLots = new Dictionary<ulong, int>();   // docs/370 §196: dropped creates per lot (0 = unknown)
         static bool sCdPlay, sCdSeenOff;
         static long sCdNextVec, sCdNextSum;
 
         static void ApplyCloudedCreate()
         {
-            if (!Instantiator.kCloudedCreateDetect) return;
+            if (!Instantiator.kCloudedCreateDetect && !Instantiator.kCloudedSpawnGate) return;   // §106: the spawn gate blocks class B creates through the same swap
             TunedLog("cloudedcreatedetect", Patch(typeof(Sims3.SimIFace.Simulator), "CreateObject", new Type[] { typeof(ResourceKey), typeof(Hashtable), typeof(Sims3.SimIFace.Simulator.ObjectInitParameters) },
                 typeof(CdHooks), "CreateHook", "CreateOrig"), "Simulator.CreateObject");
             TunedLog("cloudedcreatedetect", Patch(typeof(Sims3.SimIFace.Objects), "Clone", new Type[] { typeof(ObjectGuid) }, typeof(CdHooks), "CloneHook", "CloneOrig"), "Objects.Clone");
@@ -57,6 +59,8 @@ namespace Ts3Fixes
             public static ObjectGuid CreateHook(ResourceKey key, Hashtable data, Sims3.SimIFace.Simulator.ObjectInitParameters init)
             {
                 ObjectGuid g = CreateOrig(key, data, init);
+                WsMade(g);
+                SgSaw(g);
                 CdSaw(g);
                 return g;
             }
@@ -64,6 +68,8 @@ namespace Ts3Fixes
             public static ObjectGuid CloneHook(ObjectGuid id)
             {
                 ObjectGuid g = CloneOrig(id);
+                WsMade(g);
+                SgSaw(g);
                 CdSaw(g);
                 return g;
             }
@@ -75,11 +81,13 @@ namespace Ts3Fixes
         {
             try
             {
-                if (!Instantiator.kCloudedCreateDetect || g == ObjectGuid.InvalidObjectGuid || CbCount() <= 0) return;
-                if (sCdOwn > 0) { if (sCdSeen.Count < kCdPendingMax) sCdSeen[g] = true; return; }
-                if (sCdPending.Count >= kCdPendingMax) { sCdDropped++; return; }
+                bool on = Instantiator.kCloudedCreateDetect, valid = g != ObjectGuid.InvalidObjectGuid;
+                int act = CloudedCreateCore.Saw(on, valid, on && valid ? CbCount() : 0, sCdOwn > 0, sCdPending.Count, kCdPendingMax);   // CbCount only past the bool (off = no icall)
+                if (act == CloudedCreateCore.kIgnore) return;
+                if (act == CloudedCreateCore.kOwn) { if (sCdSeen.Count < kCdPendingMax) sCdSeen[g] = true; return; }
+                if (act == CloudedCreateCore.kDrop) { sCdDropped++; CloudedCreateCore.DropNote(sCdDropLots, 0); return; }
                 CdPending p = new CdPending();
-                p.Id = g; p.Creator = CdCreator();
+                p.Id = g; p.Creator = CdCreator(); MgCreatorNote(g, p.Creator);
                 sCdPending.Add(p);
             }
             catch (Exception) { }
@@ -99,14 +107,22 @@ namespace Ts3Fixes
             return CloudedCore.CreatorOf(types, methods);
         }
 
-        // born set as a lookup, rebuilt when the native count changes (it only shrinks within a world)
+        // a re-clouded lot starts a fresh vector baseline: the one from its first clouded life made every object still there
+        // mid-drop a "create" (bp-bornscript-save c1207r1: 79 hits, a clouded-create page-in that flushed the sliced drop)
+        static void CdForget(ulong id) { sCdVec.Remove(id); sCdVecObjs.Remove(id); }
+
+        // born set as a lookup, rebuilt when the native count or (ic version >= 8) the set generation changes: a page-in and a
+        // re-cloud in between keep the count but change the rows (docs/389 N1); older ts3native: Gen() is 0, the count alone decides
+        static uint sCdBornGen;
         static bool CdClouded(ulong id)
         {
             int n = CbCount();
-            if (n != sCdBornN)
+            uint gen = CloudedIc.Gen();
+            if (n != sCdBornN || gen != sCdBornGen)
             {
+                sCdBornGen = gen;
                 sCdBorn.Clear();
-                for (int i = 0; i < n; i++) sCdBorn[CloudedNative.Id(i)] = true;
+                for (int i = 0; i < n; i++) sCdBorn[CloudedIc.Id(i)] = true;
                 sCdBornN = n;
             }
             return id != 0 && sCdBorn.ContainsKey(id);
@@ -122,14 +138,21 @@ namespace Ts3Fixes
             if (CloudedCore.FirstN(sCdKeys, key, kCdFirst)) CbDiag(CloudedCore.CreateLine(lot, cls, creator, path, sCdPlay ? "play" : "load"));
             if (first && !sCdSeenOff)
             {
-                try { CloudedNative.Seen(key); }
-                catch (Exception) { sCdSeenOff = true; CbDiag("clouded-create: seen file off (native has no CloudedNative.Seen)"); }
+                try { CloudedIc.Seen(key); }
+                catch (Exception) { sCdSeenOff = true; CbDiag("clouded-create: seen file off (native has no CloudedIc.Seen)"); }
             }
             if (!sCdPage.Contains(lot)) sCdPage.Add(lot);
         }
 
+        static ulong CdDropLot(GameObject o)
+        {
+            try { return SgLotAt(o.Position); } catch (Exception) { return 0; }
+        }
+
         static void CdSummary(string when)
         {
+            foreach (KeyValuePair<ulong, int> kv in sCdDropLots) CbDiag(CloudedCreateCore.DropLine(kv.Key, kv.Value));
+            sCdDropLots.Clear();
             Dictionary<string, int> top = new Dictionary<string, int>();
             foreach (KeyValuePair<string, int> kv in sCdKeys) top[kv.Key.Replace(' ', '|')] = kv.Value;
             CbDiag(CloudedCore.CreateSummary(when, sCdTotal, sCdKeys.Count, sCdHitLots.Count, sCdPageIns, sCdPending.Count, sCdDropped, CloudedCore.TopTokens(top, 8)));
@@ -137,13 +160,14 @@ namespace Ts3Fixes
 
         static void CdReset()
         {
-            sCdPending.Clear(); sCdKeys.Clear(); sCdHitLots.Clear(); sCdPage.Clear(); sCdSeen.Clear(); sCdVec.Clear(); sCdVecObjs.Clear();
+            sCdPending.Clear(); sCdDropLots.Clear(); sCdKeys.Clear(); sCdHitLots.Clear(); sCdPage.Clear(); sCdSeen.Clear(); sCdVec.Clear(); sCdVecObjs.Clear();
             sCdBornN = -1; sCdTotal = sCdPageIns = sCdDropped = 0; sCdPlay = false; sCdNextVec = sCdNextSum = 0;
         }
 
         // world quit: the last summary, then a clean slate (the own-op depth stays: a quit inside a page-in unwinds it)
         static void CdQuit()
         {
+            SgReset();
             if (!Instantiator.kCloudedCreateDetect) return;
             if (sCdTotal > 0 || sCdPlay) CdSummary("quit");
             CdReset();
@@ -167,7 +191,7 @@ namespace Ts3Fixes
                 ulong id = lot != null && !lot.IsWorldLot ? lot.LotId : 0;
                 int v = CloudedCore.CreateVerdict(alive, sCdSeen.ContainsKey(p.Id), inWorld, id, CdClouded(id), ++p.Age, kCdMaxAge);
                 if (v == CloudedCore.kCdWait) { i++; continue; }
-                if (v == CloudedCore.kCdDrop && alive && !inWorld) sCdDropped++;
+                if (v == CloudedCore.kCdDrop && alive && !inWorld) { sCdDropped++; CloudedCreateCore.DropNote(sCdDropLots, CdDropLot(o)); }
                 if (v == CloudedCore.kCdHit) CdHit(id, o.GetType().Name, p.Creator, "managed", p.Id);
                 sCdPending.RemoveAt(i);
             }
@@ -179,14 +203,14 @@ namespace Ts3Fixes
             CdClouded(0);
             foreach (ulong id in new List<ulong>(sCdBorn.Keys))
             {
-                int c = CloudedNative.LotCount(Lo(id), Hi(id)), prev;
+                int c = CloudedIc.LotCount(Lo(id), Hi(id)), prev;
                 if (!sCdVec.TryGetValue(id, out prev)) prev = -1;
                 sCdVec[id] = c;
                 Lot lot = LotManager.GetLot(id);
                 if (lot == null) continue;
                 Dictionary<ObjectGuid, bool> was;
                 bool baseline = !sCdVecObjs.TryGetValue(id, out was);
-                if (!baseline && (c <= prev || prev < 0)) continue;   // the script objects are listed only on a rise (and once as the baseline)
+                if (!CloudedCreateCore.VectorLook(baseline, prev, c)) continue;   // the script objects are listed only on a rise (and once as the baseline)
                 Dictionary<ObjectGuid, bool> objs = new Dictionary<ObjectGuid, bool>();
                 List<GameObject> fresh = new List<GameObject>();
                 int sims = 0;
@@ -195,7 +219,7 @@ namespace Ts3Fixes
                     if (g == null) continue;
                     if (g is Sim) { sims++; continue; }
                     objs[g.ObjectId] = true;
-                    if (!baseline && !was.ContainsKey(g.ObjectId) && !sCdSeen.ContainsKey(g.ObjectId)) fresh.Add(g);
+                    if (CloudedCreateCore.Fresh(baseline, !baseline && was.ContainsKey(g.ObjectId), sCdSeen.ContainsKey(g.ObjectId))) fresh.Add(g);
                 }
                 sCdVecObjs[id] = objs;
                 int v = CloudedCore.VectorVerdict(baseline ? -1 : prev, c, fresh.Count, sims);
@@ -210,7 +234,7 @@ namespace Ts3Fixes
             while (sCdPage.Count > 0)
             {
                 ulong id = sCdPage[0]; sCdPage.RemoveAt(0);
-                if (!CdClouded(id) || CbBackedOff(id)) continue;
+                if (!CloudedCreateCore.PageOne(CdClouded(id), CbBackedOff(id))) continue;
                 if (CbPageIn(id, "clouded-create")) sCdPageIns++;
                 return true;
             }

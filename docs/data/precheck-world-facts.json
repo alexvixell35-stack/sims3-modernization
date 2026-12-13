@@ -1,0 +1,18 @@
+{
+  "_note": "World facts for the job key needs (tools/harness/precheck.ts, docs/395). suffixWorld: repro id token -> world file name of scanCsv. wbData: false = the world has no world-builder data the careers/rhhh jobs read. Entries are [inferred] until a log line proves them; flip or delete one here, nothing else changes.",
+  "scanCsv": "docs/data/clouded-world-scan-1206-levers.csv",
+  "suffixWorld": {
+    "sv": "Sunset Valley.world",
+    "bp": "Bridgeport.world",
+    "ip": "IslaParadiso.world",
+    "ap": "AppaloosaPlains.world",
+    "ol": "Oasis Landing.world",
+    "tb": "Twinbrook.world"
+  },
+  "wbData": {
+    "Sunset Valley.world": {
+      "value": false,
+      "source": "2026-12-10 Steam careers job report, inferred"
+    }
+  }
+}

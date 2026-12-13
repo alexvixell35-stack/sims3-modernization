@@ -39,7 +39,15 @@ struct Toy {
     for (int i = 0; i < 5000; ++i, Sleep(1)) if (rd<int32_t>(S.p, S.coop + offsetof(RewindCoop, parked)) == 1 && state().tick >= tick) return true;
     return false;
   }
-  ~Toy() { freeSnap(S.s); if (pi.hProcess) { TerminateProcess(pi.hProcess, 0); CloseHandle(pi.hThread); } }
+  ~Toy() {
+    freeSnap(S.s);
+    if (!pi.hProcess) return;
+    TerminateProcess(pi.hProcess, 0); CloseHandle(pi.hThread);
+    WaitForSingleObject(pi.hProcess, 3000);  // then its file B (rewind-toy.cpp) can go
+    char dir[MAX_PATH], pb[MAX_PATH]; GetTempPathA(MAX_PATH, dir);
+    sprintf_s(pb, "%srewind-toy-%lu-b.bin", dir, pi.dwProcessId);
+    DeleteFileA(pb);
+  }
 };
 static bool ok(const Result& r) { if (r.code) r.print(); return r.code == 0; }
 static bool refused(const Result& r, const char* word) {
@@ -102,7 +110,9 @@ static void caseViews(const char* exe) {
   };
   Reg* g = fakeReserved(true);
   r = rewind(t.S, false);
-  CHECK(g && ok(r) && r.stat("viewsSystemGrew") == 1 && r.notes.size() == 1 && r.notes[0].find("window system's") != std::string::npos && t.audit());
+  std::vector<std::string> other;  // the notes besides the per-rewind window-system object lines (docs/270 §45)
+  for (auto& n : r.notes) if (n.rfind("rewind gui:", 0) != 0) other.push_back(n);
+  CHECK(g && ok(r) && r.stat("viewsSystemGrew") == 1 && other.size() == 1 && other[0].find("window system's") != std::string::npos && t.audit());
   if (g) g->state = MEM_COMMIT;
   // any other read-only view still refuses
   g = fakeReserved(false);
@@ -112,6 +122,22 @@ static void caseFiles(const char* exe) {
   Toy t; if (!t.start(exe, "")) return;
   Result s = snapshot(t.S);
   CHECK(ok(s) && s.stat("diskFiles") >= 2);
+  CHECK(closedPins(t.S).code == 0 && closedPins(t.S).stat("closedFiles") == 0);  // docs/270 §43: nothing closed yet
+  CHECK(s.stat("filesByName") >= 2);  // disk files are kept by name, not held open
+  {  // docs/270 §43: a file the target closes after the snapshot opens exclusively for another opener while the snapshot
+     // is held (EA's reopen at the next world load); a rewind reopens it at its value and position
+    char dir[MAX_PATH], pb[MAX_PATH]; GetTempPathA(MAX_PATH, dir);
+    sprintf_s(pb, "%srewind-toy-%lu-b.bin", dir, t.pi.dwProcessId);
+    CHECK(t.cmd(C_FILEB_CLOSE));
+    Result c = closedPins(t.S);
+    CHECK(c.stat("closedFiles") == 1 && c.stat("closedHeld") == 0 && !c.notes.empty() && c.notes[0].find("-b.bin") != std::string::npos);
+    HANDLE x = CreateFileA(pb, GENERIC_READ | GENERIC_WRITE, 0, nullptr, OPEN_EXISTING, 0, nullptr);
+    CHECK(x != INVALID_HANDLE_VALUE);
+    if (x != INVALID_HANDLE_VALUE) CloseHandle(x);
+    Result rb = rewind(t.S, false);
+    CHECK(ok(rb) && rb.stat("filesReopened") == 1 && rb.stat("handlesReinserted") == 1 && t.audit());
+    CHECK(closedPins(t.S).stat("closedFiles") == 0);
+  }
   CHECK(t.cmd(C_FILE_OPEN) && t.cmd(C_FILE_SEEK));
   Result r = rewind(t.S, false);
   CHECK(ok(r) && r.stat("handlesClosed") >= 1 && t.audit());
@@ -122,12 +148,15 @@ static void caseFiles(const char* exe) {
      // duplicate cannot come back with
     CHECK(t.cmd(C_FILE_CLOSE));
     HRec* gone = nullptr;
-    for (auto& h : t.S.s.handles) if (h.pin && h.kind == L"File" && !sameObject(t.S.p, h.value, h.pin)) gone = &h;
+    for (auto& h : t.S.s.handles) if (!h.path.empty() && sameFile(t.S, h) == 0) gone = &h;
     CHECK(gone != nullptr);
-    if (gone) {
-      gone->access ^= FILE_READ_EA;
-      CHECK(refused(rewind(t.S, false), "would not come back") && t.advancing());
-      gone->access ^= FILE_READ_EA;
+    Result c = closedPins(t.S);  // the detector names the closed file
+    CHECK(c.code == 0 && c.stat("closedFiles") == 1 && !c.notes.empty() && c.notes[0].find(" File ") != std::string::npos);
+    if (gone) {  // a file that cannot be reopened by name is refused before any change
+      std::wstring keep = gone->path;
+      gone->path += L".gone";
+      CHECK(refused(rewind(t.S, false), "cannot be reopened by name") && t.advancing());
+      gone->path = keep;
       r = rewind(t.S, false);
       CHECK(ok(r) && r.stat("handlesReinserted") == 1 && t.audit());
     }
@@ -192,9 +221,7 @@ static void caseWaits(const char* exe) {
   CHECK(t.cmd(C_CB_ON));          // the window thread is inside a callback from the kernel
   CHECK(refused(rewind(t.S, false), "user-callback depth") && t.advancing());
   CHECK(t.cmd(C_CB_OFF) && ok(rewind(t.S, false)) && t.audit());
-  CHECK(t.cmd(C_GUI));            // a window made after the snapshot: window-system objects are not rewound
-  CHECK(refused(rewind(t.S, false), "window-system objects changed") && t.advancing());
-  t.S.o.allowGui = true;
+  CHECK(t.cmd(C_GUI));            // a window made after the snapshot: an orphan within the budget (docs/270 §45, case gui)
   CHECK(ok(rewind(t.S, false)) && t.audit());
 }
 static void caseThreads(const char* exe) {
@@ -524,7 +551,9 @@ static void caseCatch(const char* exe) {
     // the shallow wait still shows up for a few us now and then; when the catch hits one, the rewind is exact instead
     if (ok(r)) CHECK(r.stat("threadsCaught") >= 1 && t.state().busyRuns == bs && t.audit() && t.advancing());
     else {
-      CHECK(refused(r, "differs: esp") && r.stat("catchPolls") > 0 && r.stat("threadsCaught") == 0);
+      // threadsCaught is not asserted: under load the catch can hit the shallow wait once (threadsCaught 1) and a later
+      // freeze attempt still sees the deep one; the refusal is the safe answer either way (6 parallel runs, 1 in 6 failed)
+      CHECK(refused(r, "differs: esp") && r.stat("catchPolls") > 0);
       CHECK(t.state().busyRuns > b0 && t.advancing() && t.state().bad == 0);
     } }
   Toy t; if (!t.start(exe, "")) return;  // ~300 us gap per pulse: caught there
@@ -614,11 +643,134 @@ static void caseSpeed(const char* exe) {
     CHECK(ok(q) && q.stat("hashEqual") == 1 && t.advancing() && t.audit());
   }
 }
+// The message-only windows were walked one by one: a window of another process destroyed under the walk ended the list early,
+// and the snapshot missed the target's window (selftest-all 12-13: "other USER objects 4 -> 3", a false refusal under load).
+static void caseWinWalk(const char*) {
+  HWND own = CreateWindowA("STATIC", "", 0, 0, 0, 0, 0, HWND_MESSAGE, nullptr, nullptr, nullptr);
+  volatile bool stop = false;
+  HANDLE h[4];
+  for (HANDLE& x : h) x = CreateThread(nullptr, 0, [](void* p) -> DWORD {
+    while (!*(volatile bool*)p) { HWND w[8]; for (HWND& q : w) q = CreateWindowA("STATIC", "", 0, 0, 0, 0, 0, HWND_MESSAGE, nullptr, nullptr, nullptr); for (HWND q : w) DestroyWindow(q); }
+    return 0; }, (void*)&stop, 0, nullptr);
+  int missed = 0;
+  std::map<DWORD, WORD> out;
+  for (int i = 0; i < 300; ++i) { windows(GetCurrentProcessId(), out); missed += !out.count((DWORD)(ULONG_PTR)own); }
+  stop = true;
+  WaitForMultipleObjects(4, h, TRUE, 10000);
+  for (HANDLE x : h) CloseHandle(x);
+  DestroyWindow(own);
+  if (missed) printf("  note: window missed in %d of 300 walks\n", missed);
+  CHECK(own && missed == 0);
+}
+static void caseGui(const char* exe) {  // window-system objects (docs/270 §45): additions are orphans within a budget, a snapshot object gone is refused
+  { Toy t; if (!t.start(exe, "")) return;
+    Result s = snapshot(t.S);
+    CHECK(ok(s) && s.stat("gdiExact") == 1);  // the GDI handle table adds up to GetGuiResources on this Windows build
+    CHECK(t.cmd(C_GUI) && t.cmd(C_GDI_NEW));
+    Result r = rewind(t.S, false); r.print();
+    CHECK(ok(r) && r.stat("windowAdded") >= 1 && r.stat("GDIAdded") >= 1 && r.stat("windowGone") == 0 && r.stat("GDIGone") == 0 && t.audit());
+    double was = r.stat("windowAdded") + r.stat("GDIAdded");
+    r = rewind(t.S, false);  // nothing new: the first rewind's orphans still count against the budget
+    CHECK(ok(r) && r.stat("windowAdded") + r.stat("GDIAdded") >= was && t.audit()); }
+  { Toy t; if (!t.start(exe, "")) return;  // an object of the snapshot destroyed: restored memory would hold a dead handle
+    CHECK(t.cmd(C_GUI) && t.cmd(C_GDI_NEW) && ok(snapshot(t.S)) && t.cmd(C_GUI_DEL));
+    CHECK(refused(rewind(t.S, false), "window handle(s) of the snapshot gone") && t.advancing());
+    CHECK(ok(snapshot(t.S)) && t.cmd(C_GDI_DEL));
+    CHECK(refused(rewind(t.S, false), "GDI handle(s) of the snapshot gone") && t.advancing()); }
+  { Toy t; if (!t.start(exe, "")) return;  // past the budget
+    t.S.o.gdiBudget = 0; t.S.o.userBudget = 0;
+    CHECK(ok(snapshot(t.S)) && t.cmd(C_GUI));
+    CHECK(refused(rewind(t.S, false), "window handle(s) added since the snapshot") && t.advancing());
+    t.S.o.userBudget = 500;
+    CHECK(t.cmd(C_GDI_NEW) && refused(rewind(t.S, false), "GDI handle(s) added since the snapshot") && t.advancing());
+    t.S.o.allowGui = true;
+    CHECK(ok(rewind(t.S, false)) && t.audit()); }
+  { Toy t; if (!t.start(exe, "")) return;  // count-only objects (docs/270 §47): an icon's GDI bitmaps are not named as the target's
+    CHECK(t.cmd(C_ICON_NEW));
+    Result s = snapshot(t.S);
+    CHECK(ok(s) && s.stat("gdiExact") == 1 && s.stat("gdiOther") >= 1);  // the walk names a subset, the rest is counted
+    CHECK(t.cmd(C_ICON_NEW));  // growth since the snapshot: allowed within the budget
+    Result r = rewind(t.S, false); r.print();
+    CHECK(ok(r) && r.stat("USEROtherGrowth") >= 1 && r.stat("GDIOtherGrowth") >= 1 && t.audit());
+    CHECK(ok(snapshot(t.S)) && t.cmd(C_ICON_DEL));  // an object of the snapshot gone: fewer than at the snapshot
+    CHECK(refused(rewind(t.S, false), "other USER objects") && t.advancing());
+    t.S.o.userBudget = 0;  // the first snapshot's rewind left one icon: carried into the budget
+    CHECK(ok(snapshot(t.S)) && refused(rewind(t.S, false), "count-only) over this process's rewinds, past the budget") && t.advancing()); }
+  { Toy t; if (!t.start(exe, "")) return;  // a first brush: win32k allocates its attribute memory after the snapshot
+    CHECK(ok(snapshot(t.S)) && t.cmd(C_BRUSH_NEW));
+    CHECK(refused(rewind(t.S, false), "is held by the kernel") && t.advancing()); }
+}
+static ULONG_PTR accessAt;  // the 4-page allocation caseAccess changes between the snapshot's map and its copy
+static void accessChange(Sess& S) {
+  DWORD old;
+  VirtualProtectEx(S.p, (void*)(accessAt + 0x1000), 0x1000, PAGE_NOACCESS, &old);
+  VirtualFreeEx(S.p, (void*)(accessAt + 0x2000), 0x1000, MEM_DECOMMIT);
+}
+static void caseAccess(const char* exe) {  // pages that stop reading after the map (live: cannot read region, docs/270 §46)
+  Toy t; if (!t.start(exe, "")) return;
+  accessAt = (ULONG_PTR)VirtualAllocEx(t.S.p, nullptr, 0x4000, MEM_COMMIT | MEM_RESERVE, PAGE_READWRITE);
+  unsigned char pg[0x1000];
+  for (int i = 0; i < 4; ++i) { memset(pg, 0x40 + i, sizeof pg); wvm(t.S.p, accessAt + i * 0x1000, pg, sizeof pg); }
+  testBeforeCopy = accessChange;
+  Result s = snapshot(t.S);
+  testBeforeCopy = nullptr;
+  CHECK(ok(s) && s.stat("regionsResplit") == 1 && s.stat("regionsUnreadable") == 1);
+  memset(pg, 0, sizeof pg);
+  DWORD old;
+  CHECK(wvm(t.S.p, accessAt, pg, sizeof pg) && wvm(t.S.p, accessAt + 0x3000, pg, sizeof pg));
+  CHECK(VirtualAllocEx(t.S.p, (void*)(accessAt + 0x2000), 0x1000, MEM_COMMIT, PAGE_READWRITE) && VirtualProtectEx(t.S.p, (void*)(accessAt + 0x1000), 0x1000, PAGE_READWRITE, &old));
+  Result r = rewind(t.S, false);
+  CHECK(ok(r) && t.audit());
+  MEMORY_BASIC_INFORMATION m{};
+  CHECK(rd<uint32_t>(t.S.p, accessAt) == 0x40404040 && rd<uint32_t>(t.S.p, accessAt + 0x3000) == 0x43434343);
+  CHECK(VirtualQueryEx(t.S.p, (void*)(accessAt + 0x1000), &m, sizeof m) && m.State == MEM_COMMIT && m.Protect == PAGE_NOACCESS);
+  CHECK(VirtualQueryEx(t.S.p, (void*)(accessAt + 0x2000), &m, sizeof m) && m.State == MEM_RESERVE);
+  VirtualProtectEx(t.S.p, (void*)(accessAt + 0x1000), 0x1000, PAGE_READWRITE, &old);
+  CHECK(rd<uint32_t>(t.S.p, accessAt + 0x1000) == 0x41414141);
+}
+static ULONG_PTR freedPriv, freedView;  // caseFreed: a 2-region private allocation and a mapped view, freed in the middle of the copy
+static void freeMidRead(Sess& S, ULONG_PTR base) {  // the tool's thread frees while the target stays frozen (live: a view unmapped, docs/270 §48)
+  if (base == freedPriv + 0x1000) VirtualFreeEx(S.p, (void*)freedPriv, 0, MEM_RELEASE);  // its first region is copied already
+  if (base == freedView) NtUnmapViewOfSection_(S.p, (void*)freedView);
+}
+// mutant: ["blocks above allowed", "above &= x < freedPriv && x < freedView", "above &= x > freedPriv || x > freedView"]
+static void caseFreed(const char* exe) {  // whole allocations freed between the map and their read (live: error 299, page now state 10000)
+  Toy t; if (!t.start(exe, "")) return;
+  DWORD old;
+  // top-down, both: the toy's main loop frees and re-allocates a 64 KB block ~8000 times/s bottom-up (first fit), so a range
+  // taken low (in a block's slot between its free and its alloc, under load) is re-taken by the toy as soon as the snapshot
+  // thaws it, and the re-allocation below fails (selftest-all 12-12: freedPriv 3200000, view 3290000 = 8 blocks apart)
+  freedPriv = (ULONG_PTR)VirtualAllocEx(t.S.p, nullptr, 0x2000, MEM_COMMIT | MEM_RESERVE | MEM_TOP_DOWN, PAGE_READWRITE);
+  CHECK(freedPriv && VirtualProtectEx(t.S.p, (void*)(freedPriv + 0x1000), 0x1000, PAGE_READONLY, &old));  // two regions, one allocation
+  HANDLE sec = CreateFileMappingA(INVALID_HANDLE_VALUE, nullptr, PAGE_READWRITE, 0, 0x2000, nullptr);
+  PVOID vb = nullptr; SIZE_T vs = 0;
+  CHECK(sec && NtMapViewOfSection_(sec, t.S.p, &vb, 0, 0, nullptr, &vs, 2, MEM_TOP_DOWN, PAGE_READWRITE) >= 0);
+  freedView = (ULONG_PTR)vb;
+  { ToyState b = t.state(); bool above = true; for (uint32_t x : b.blk) above &= x < freedPriv && x < freedView; CHECK(above); }  // blocks only move down: out of reach
+  testBeforeRead = freeMidRead;
+  Result s = snapshot(t.S);
+  testBeforeRead = nullptr;
+  s.print();
+  CHECK(ok(s) && s.stat("allocsFreedDuringCopy") == 2);
+  MEMORY_BASIC_INFORMATION m{};
+  // the reverse: memory at both places after the snapshot, where the snapshot holds free space; the rewind frees it again
+  CHECK(VirtualAllocEx(t.S.p, (void*)freedPriv, 0x2000, MEM_COMMIT | MEM_RESERVE, PAGE_READWRITE) == (void*)freedPriv);
+  vb = (void*)freedView; vs = 0;
+  CHECK(NtMapViewOfSection_(sec, t.S.p, &vb, 0, 0, nullptr, &vs, 2, 0, PAGE_READWRITE) >= 0 && (ULONG_PTR)vb == freedView);
+  CloseHandle(sec);
+  CHECK(wr<uint32_t>(t.S.p, freedPriv, 0x5A5A5A5Au) && wr<uint32_t>(t.S.p, freedView, 0x5A5A5A5Au));
+  Result r = rewind(t.S, false); r.print();
+  CHECK(ok(r) && t.audit() && r.stat("allocsFreed") >= 1);
+  CHECK(!VirtualQueryEx(t.S.p, (void*)freedPriv, &m, sizeof m) || m.State == MEM_FREE || rd<uint32_t>(t.S.p, freedPriv) != 0x5A5A5A5Au);  // the toy runs again after a rewind and may reuse the free space: the marker must be gone
+  CHECK(!VirtualQueryEx(t.S.p, (void*)freedView, &m, sizeof m) || m.State == MEM_FREE || rd<uint32_t>(t.S.p, freedView) != 0x5A5A5A5Au);  // the toy runs again after a rewind and may reuse the free space: the marker must be gone
+  CHECK(ok(rewind(t.S, false)) && t.audit());  // a second rewind of the same snapshot: still nothing mapped back
+  CHECK(!VirtualQueryEx(t.S.p, (void*)freedView, &m, sizeof m) || m.State == MEM_FREE || rd<uint32_t>(t.S.p, freedView) != 0x5A5A5A5Au);  // the toy runs again after a rewind and may reuse the free space: the marker must be gone
+}
 static int selftest(const char* exe, const char* only) {
   struct { const char* name; void (*fn)(const char*); } cases[] = {
     {"basic", caseBasic}, {"views", caseViews}, {"files", caseFiles}, {"waits", caseWaits}, {"threads", caseThreads}, {"keepalive", caseKeepalive},
     {"memory", caseMemory}, {"refusals", caseRefusals}, {"parked", caseParked}, {"writewatch", caseWriteWatch},
-    {"rearm", caseRearm}, {"catch", caseCatch}, {"workerpark", caseWorkerPark}, {"watchdog", caseWatchdog},
+    {"rearm", caseRearm}, {"catch", caseCatch}, {"workerpark", caseWorkerPark}, {"watchdog", caseWatchdog}, {"winwalk", caseWinWalk}, {"gui", caseGui}, {"access", caseAccess}, {"freed", caseFreed},
     {"speed", caseSpeed},
   };
   for (auto& c : cases) {

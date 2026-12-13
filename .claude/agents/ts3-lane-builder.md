@@ -26,8 +26,9 @@ Read first: AGENTS.md, PLAN.md ("Where things stand", "Next tasks"), docs/index.
 - Do NOT run the game while a chain or job runs (`node tools/harness/track.ts status`).
 - Backups: never copy the user folder by hand; queue.ts runs `node tools/harness/backup-docs.ts` (a save-path test outside queue.ts: `--full`), docs/283 §7.
 - `node tools/selftest-all.ts` 0 FAIL and the native selftest before each commit (vanilla.ts fails while a game job runs, and selftest.cpp timing asserts can flake under load: rerun once, say so).
+  On a lane branch the TIMING checks are deferred (lane mode); after a fix rerun only `node tools/selftest-all.ts --failed` (plus `--changed`: a partial stamp), and the one full `--timing` run before handoff stays.
 - Docs + PLAN.md in the same commit. No EA files, decompiled code, saves, dumps, personal paths or names in commits.
-- Commit: `<gitmoji> <summary>`, body, last line exactly `Assisted with AI`. Never --no-verify. No merge, push or GitHub comments.
+- Commit: `<gitmoji> <summary>`, body, last line exactly `Assisted with AI`. Never --no-verify. No merge or GitHub comments; push to the dev remote with the token helper after each commit (`git -c credential.helper= -c 'credential.helper=!f(){ echo username=x-access-token; echo "password=$PERSONAL_GITHUB_TOKEN"; }; f' push dev <branch>`, never print the token; gate-check row `pushed`, `agent-merge.cjs finish` refuses an unpushed branch, docs/1015 F4). Never the public repo.
 
 ## Shell hygiene (Claude Code's built-in Bash check prompts on these; every prompt stalls an unattended agent)
 - Stage Atlas builds with `node tools/stage-build.ts <name>` (boundless-atlas; `--from <worktree>`, `--to <dir under game-copy>`) and self-check with `node tools/asi-selfcheck.ts <folder>`.
@@ -35,8 +36,28 @@ Read first: AGENTS.md, PLAN.md ("Where things stand", "Next tasks"), docs/index.
 - Do not `cd` inside compound commands: use absolute paths or `git -C <dir>`.
 - Avoid `$(...)` in commands that also delete or move files.
 
+## Every fix reaches every queued test
+After the fix commits and its lane gates, it must reach the integration build. Register builds with their lineage (`builds.ts register --lineage <lineage>`, repins all not-started queues of that lineage automatically, docs/1010). The final report lists `fix reaches: <integration branch or 'needs fold'>` and every queued branch/queue that lacks the fix (the main agent hands that to the merger). Baseline arms marked `keepPin` are never repinned.
+
 ## Report (under 250 words)
 Per task: built / queued / skipped (why); switches + defaults; builds + hashes; queues (RUN FIRST / correctness / timing); risks; decisions for Rodney.
+- New TS3W.exe addresses in `native/ts3native/*.cpp|h` go through `TS3A(0x...)` (a row in both ts3addr tables, 0 if unresolved); a raw hex address fails `node tools/ts3a-raw-addr-check.ts` (part of selftest-all; non-address constants take `// ts3a-raw-ok <reason>`; the baseline file only shrinks).
 
 ## Waiting (no process leaks, 2026-12-09)
 Never start background `sleep N` / poll / `tail -f | grep` shells to wait (24 leaked `sleep 299` shells on 12-09). Run the long command itself with run_in_background and wait for its completion notification; at most one bounded wait on your own task. Stop any watcher you started before your final report.
+
+## Quality gate (every build lane; AGENTS.md "Build lane quality gate", enforced by `node tools/harness/gate-check.ts --branch <b> --json`)
+1. Tests: selftests with code and mutation coverage for new logic; record the mutant result with `gate-check.ts --record-mutation <file> --killed N [--survived N --equivalent a,b]`.
+2. Static review of the diff against the design doc ("static review" entry in the doc).
+3. A "pre-mortem" list in the doc.
+4. Household, selected-Sim and unknown-scope exemption via the shared predicates (`HhExempt` / `Fixes.HouseholdExempt`).
+5. `node tools/selftest-all.ts` green on the head (full run; it stamps `probe-out/selftest/`).
+6. Build registered in `docs/data/builds.json` as `<kind>.<lane>-<mmdd>`.
+7. Queue dry-run green, `regexCases` for every regex; a queue for your build sets `"gateBranch": "<your branch>"`.
+8. PLAN.md, fix ledger and doc status updated in the same commit.
+9. Hard 200k context cap: past it, commit WIP plus a handoff and stop; a fresh agent finishes the gate.
+Run gate-check before your report; the report says PASS or the failing rows.
+
+## Test tooling autonomy (AGENTS.md; Rodney 2026-12-10)
+Build test-only tooling (repros, ts3agent commands, queues, harness/triage tools, selftests, fixtures, extra logging or counters) on the recommended path without asking, and report it as one line. Conditions: test-only (ts3agent/harness/tools, or shipped code behind a test switch OFF in every shipped ini); recommended path, not a choice between options; refuses household, selectable and unknown-scope Sims; no save-format change, writes only harness test saves after `backup-docs.ts`, never the player baseline (Mods/CC, Options.ini, Apex/S3SS settings, Bin); light gate (regexCases, self-check, queue dry-run, selftest-all green, mutation only for real logic). Ask before anything that changes shipped behaviour or defaults, save data or the baseline, deletes data, posts outside, or needs a choice between options.
+- Background runs (selftest-all, gate-check, one-liners) get `--max-hours` (default 3 h); your handoff or report states which of your runs are still alive (pid, log) or says none (AGENTS.md Token discipline 6).

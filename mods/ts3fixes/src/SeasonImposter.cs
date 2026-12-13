@@ -40,6 +40,22 @@ namespace Ts3Fixes
             Patch(typeof(World), "RegenImposter", new Type[] { typeof(ulong) }, typeof(SeasonImposterHook), "RegenHook", "RegenOrig");
         }
 
+        // docs/382 §8: RegenImposter is Lot_MarkImposterDirty 0xAC3680 (lot+0xBA = 1, renderer kick 0xAE7550), and the rebuild
+        // renders the lot's live objects (LotLODCreator_Render 0xADA460); a clouded or born-paged lot not yet paged in has none, so
+        // the rebuild would bake an empty imposter that the next save writes (Lot_Save -> Lot_BuildImposter). Skipped while the
+        // lot is still in the native clouded set (PagedState >= 0), for the game's calls and our own queued ones; the lot keeps
+        // its stored imposter. Counter [6019] (registry fixes-6019). Only reachable with cloudedborn (no set otherwise).
+        static bool SeasonImposterClouded(ulong lotId)
+        {
+            try
+            {
+                if (CloudedIc.PagedState((uint)lotId, (uint)(lotId >> 32)) < 0) return false;   // CloudedIc: -1 without born live
+            }
+            catch (Exception) { return false; }
+            PatchCounters()[6019]++;
+            return true;
+        }
+
         // True when queued; false = the game's call runs now.
         static bool SeasonImposterDefer(ulong lotId)
         {
@@ -135,6 +151,7 @@ namespace Ts3Fixes
         {
             public static void RegenHook(ulong lotId)
             {
+                if (SeasonImposterClouded(lotId)) return;
                 if (!SeasonImposterDefer(lotId)) RegenOrig(lotId);
             }
             public static void RegenOrig(ulong lotId) { } // receives Sims3.SimIFace.World.RegenImposter(ulong)'s original header

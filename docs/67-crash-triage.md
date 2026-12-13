@@ -1588,6 +1588,14 @@ Next: rerun `bp-seen-smoke` on a build with this fix; a repeat now names the fau
   - **Second owner (I-604-5) [verified disassembly]:** `0xA8963F` allocates a 0x80 owner (`0x4E3F90`), zero-inits it, `0xA89696` calls the copy `0xA89030(alias, src)` (every field incl. `+0x68`/`+0x6C`/`+0x70`/`+0x78` copied raw, no AddRef; only caller), then `0xA896A6` sets byte `+0` = 1 and `0xA896AE` stores it in the map at `[ctx+0x298]` (`0x9B4A70`). Owners are deleted per owner when their instance list `+0x18..+0x1C` empties (`0xA890F0`, `0xA89181`..`0xA891CA`), independently of each other, so an alias can outlive the owning owner and keep drawing the released wrapper: §44's `VB BAD` hits. Writers of `[owner+0x70]` in `0xA80000`-`0xAB0000`: ctor `0xA88064`/`0xA8808D`/`0xA880A2` (new wrapper `0x61A380`), alias zero-init `0xA89684`, the copy `0xA890CE`, the dtor; no later reassignment [verified scan; other `+0x70` writes there are stack slots or other classes].
   - **Alias fix (0.36.299-vbowner2, same switch):** call `0xA89696` retargeted (target checked) to record `(alias, +0x70)` in a 65536-pair table; when an owner with byte `+0` == 0 is deleted, every tracked alias still holding its wrapper gets `+0x70 = 0`, so its later draws bind NULL (what vanilla binds while the freed wrapper is not yet reused, `+0x14` = 0); an alias delete drops its entry. Counters `aliasOn`, `aliases`, `aliasHw`, `aliasCleared`, `aliasFull`; log `ea fix: VbOwnerDelay: first alias +0x70 cleared`. Selftest covers owner-before-alias, alias-before-owner and other-wrapper aliases. Table full = new aliases untracked (logged once; the 2 s wrapper delay still covers them).
 
+### 44.2 EA quit crash with VbFreeDelay: the world-quit flush freed reused blocks (2026-12-10, internal note, `bugfix/quit-cancel-stone-pair-1210`, built, NOT RUN)
+
+- **Seen:** crash at world quit right after `flush at world quit: 117 freed`, in a freed StateController state.
+- **Cause [inferred]:** the quit flush freed ring blocks during teardown; a block EA already freed and reused (EA double delete or a late release) was freed again.
+- **Fix:** the ring is held from world quit to the next world load (`VqPush` drains nothing; a full ring still frees its oldest). Every free checks the block still reads as ours (a wrapper keeps our pin, an owner keeps +0x70 == 0); otherwise it is left (`stale`, a leak, not a double free). A second delete of a queued block is not queued twice (`dups`). Counters appended to `ts3native_vbdelay` (stale, dups, held).
+- **Next run:** quit-cancel queue: no crash at quit with `VbFreeDelayMs>0`, `stale`/`dups` logged if seen.
+- **EA 1.69 (bugfix/ea-1208w-port-1210):** the EA quitdiag detectors (`[EaCrashFixes] StateCtlCheck`, push-time ring fingerprint, ts3native 0.36.333-cc1208tqd, ledger §961) are dropped: StateCtlCheck logged only normal re-entry, and the 1208w ring check above covers the stale entry. ea-quitdiag-1210 reproduced the crash right after `sliced-pagein: quit flush ... objects=41`; the quit now cancels (line `sliced-pagein: cancelled ... why=quit` or `sliced-pagein: quit cancel none in flight`). EA addresses of the fiber free gate: ledger §962.
+
 ## 45. The `apex-401-present-lock-cycle` hangs after #91 (2026-11-19 to 11-23): a second Apex ABBA, LotLightBridge::UpdateHooks vs the D3D9Hooks registration lock (Apex 4.0.6 to 4.0.13; fix PR loinyx/Sims3-ApexRadiance#144)
 
 Static triage of six kill dumps, then a stress repro (Apex only, our pair as Bin had it). Ledger: docs/51 §577.
@@ -1707,3 +1715,36 @@ Trigger for this pass: 14 local logs since 11-24 (11 Bridgeport phase sessions, 
 
 **Verdict.** Host Wine plus libgcc_s at process teardown. Not TS3W, ts3native, DXVK or Apex, and no in-game guard can apply. Nothing to fix. Triage rule: a log whose last exception is `C0000005 ... 0x????804F (info 00000000 FFFFFFFF)` with no earlier non-first-chance fault died for another reason, or was killed. Read the lines before it (§40 for Bridgeport storms).
 
+## 49. France 1212: ~167 s sim-thread stall in the recursive quadtree leaf insert after a big born page-in (EA 1.69.47, detector built, NOT RUN)
+
+Job `ea-identity-keep-1211-1208z-ea` france, build `clouded-1208z-ea169`. Right after `clouded: born pagein-native lot=0xB128002996900480 rc=-21 objects=1829`,
+the managed PostLoad of the paged objects (`StairsPortalComponent.OnLoad < ... < ScriptProxy.PostLoad`) stalled the sim thread ~165 s
+(`play: still waiting` 22 s -> 187 s), heartbeat froze, game killed. The hang capture shows frames `Sims3Launcher+0x266516` / `+0x2667FF`
+repeated: EA `0x666490` = Steam `0x6653A0` leaf insert (ts3addr-ea169 pair), offsets +0x86 / +0x36F [verified: address map]; that the
+leaf insert recurses without end on many objects at one position (AncientCoinPile x many on that lot) is [inferred], see docs/51.
+
+Detector `[Clouded] QtDiag=1` (default 0, log only, `clouded-qtdiag.inl`, installed after every other section): enter taps on
+ApplyInsert `0x665C50` and the leaf insert `0x6653A0`, counted only on the thread that started the page-in. `[SteerRO]` holds both sites
+on these jobs (its W1 / T4 stubs, installed first): QtDiag then taps the W1 stub (`g_qtTap`) and never touches the sites; leaf counts
+stay 0 there (the T4 stub skips its counting path while unarmed). Without SteerRO it detours the free sites with pass-through stubs.
+Windows: `load` (page-in prep .. ClDone) and `post` (ClDone .. next page-in: the managed PostLoad inserts). Lines:
+- `clouded: qt-diag end lot=.. phase=load|post ms ins leaf stack-span same-fp-max` at each window end (stack-span: deepest to
+  shallowest entry slot, recursion depth in bytes);
+- `clouded: qt-diag STALL lot=.. phase in=leaf|apply s eip esp esp-min stack-span per-s ins leaf same-fp fp fp-vt last-leaf-args` from a
+  watcher thread that samples the sim thread once a second (suspend, `GetThreadContext`, resume; nothing else while held) and logs
+  after 5, 10, 20 ... 160 s with eip inside one of the two functions (the France hang never returned to a summary line).
+Next hit tells: deep leaf recursion (depth) vs endless calls at shallow depth vs one footprint inserted again and again (same-fp).
+## 50. China 1212: fatal at world quit, sim esp off its stack in private block 0B110000 after a savecomplete re-cloud of 3 lots (EA 1.69.47, detector built, NOT RUN)
+
+Same job, china. `clouded-savecomplete: ... reclouded=3`, `sliced-pagein: quit cancel none in flight`, then `ea fix: VbFreeDelay flush at
+world quit`; next: sim thread (17864) AV at eip `48BF5C87` (zero bytes, RWX GC heap), `off-stack esp: thread stack 37940000-37A40000, esp
+region base 0B15D000 alloc 0B110000 type 20000`; main thread then calls through an object at `0B15B170` (same block) -> eip `7265646E`
+("nder", text). Same family as §46 (esp off the thread's stack). Suspect [inferred]: the sim thread on a stale or dropped page-in fiber
+stack (SlicedPageIn fiber: `CreateFiberEx` 64 KB / 1 MB, `ConvertThreadToFiberEx` never undone).
+
+Detector (log only, no switch: two lines per world quit, one per fiber creation):
+- `sliced-pagein: fiber <p> stack top <top> alloc <base> (sim tid ..)` the first time a page-in fiber runs: compare `alloc` with the crash's
+  `esp region ... alloc`;
+- `clouded: quit-esp at=clouded-quit|after-vbflush tid sim-tid esp stack=lo-hi on-stack esp-alloc is-fiber cur-fiber main page-fiber
+  fiber-top fiber-alloc live on-fiber in-slice dropped main-top` at ClQuitImpl entry and right after the world-quit VbFreeDelay flush (the
+  crash's last line). The rerun job sets `[CrashForensics] Enabled=1`.

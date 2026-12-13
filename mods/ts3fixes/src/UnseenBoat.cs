@@ -332,7 +332,7 @@ namespace Ts3Fixes
                 if (trip == UbCore.kHouseboat)
                 {
                     Houseboat h = goal.GetHouseboat();
-                    if (h == null || h.CurrentStatus == Houseboat.Status.Routing || !h.PlaceSimAtEntrance(sim)) { c[840]++; if (leave) c[852]++; UbSample(sim, UbCore.LeaveReason(leave, "houseboat entrance"), goal, dest, start, colours, caller); return; }
+                    if (h == null || h.CurrentStatus == Houseboat.Status.Routing || TgRefuse(sim, dest, "unseenboat houseboat") || !h.PlaceSimAtEntrance(sim)) { c[840]++; if (leave) c[852]++; UbSample(sim, UbCore.LeaveReason(leave, "houseboat entrance"), goal, dest, start, colours, caller); return; }
                     PlaceSim(sim, sim.Position, sim.ForwardVector, "unseenboat houseboat");  // footprint off and the moved list; same spot
                     SetOption(RouteOption.EnableWaterPlanning, false);  // as Houseboat.cs after its own PlaceSimAtEntrance
                     SetOption2(RouteOption2.EnablePlanningAsBoat, false);
@@ -346,6 +346,7 @@ namespace Ts3Fixes
                     Vector3 fwd = dest - start;
                     fwd.y = 0f;
                     fwd = fwd.LengthSqr() > 0.01f ? fwd / fwd.Length() : sim.ForwardVector;
+                    if (TgRefuse(sim, place, "unseenboat route goal")) { c[840]++; return; }   // docs/370 136
                     PlaceSim(sim, place, fwd, "unseenboat route goal");
                     if (sUrPlaced.Count >= 256) sUrPlaced.Clear();
                     sUrPlaced[sim.ObjectId.Value] = true;  // §3.9.7 (D): checked when it is seen and plans again

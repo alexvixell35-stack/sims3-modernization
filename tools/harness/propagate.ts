@@ -25,6 +25,7 @@ import { homedir, tmpdir } from 'node:os';
 import { basename, dirname, join, resolve } from 'node:path';
 import { QUEUE_DIR, readOwners } from './hold.ts';
 import { makeSig, type FailSig } from './skip-fixed.ts';
+import { dryRunWhy, launchFlags } from './repin.ts';
 import { asiVersion, loadDb, packageTuning, saveDb, sha256, tuningMap, tuningXmlOf, type Build } from '../builds.ts';
 
 const HERE = import.meta.dirname, ROOT = resolve(HERE, '..', '..');
@@ -258,12 +259,17 @@ function repinLine(l: Line, set: string) {
     for (const vs of Object.values(queuePins(txt))) for (const v of vs) { const m = /^(.*\/)?([a-z0-9]+\.[a-z0-9]+)\.[^/]+$/.exec(v); if (m && existsSync(join(l.cwd, 'game-copy', `${m[2]}.${set}`))) txt = txt.split(v).join(`${m[1] ?? ''}${m[2]}.${set}`); }
     writeFileSync(qf, txt);
   } else repinByScript(l, set);
-  const d = spawnSync(process.execPath, ['tools/harness/queue.ts', l.queue, '--dry-run'], { cwd: l.cwd, encoding: 'utf8', windowsHide: true, timeout: 300000 });
-  if (d.status !== 0) throw new Error(`queue.ts --dry-run: ${`${d.stdout}${d.stderr}`.trim().split('\n').slice(-1)[0]}`);
+  lineDryRun(l, launchFlags(qf, l.cwd, QUEUE_DIR));
+}
+const oneLine = (s: string) => s.trim().replace(/\s*\n\s*/g, ' | ');   // the chain log keeps one RESULT line per queue
+// the line's queue as its chain starts it (--only / --from), one dry-run per flag set; the error keeps the whole stderr
+// mutant: ["line dry-run ignores --only", "'--dry-run', ...fl]", "'--dry-run']"]
+export function lineDryRun(l: Line, sets: string[][], run = (args: string[]): { status: number | null; stdout: string; stderr: string } => spawnSync(process.execPath, args, { cwd: l.cwd, encoding: 'utf8', windowsHide: true, timeout: 300000, maxBuffer: 64 << 20 })) {
+  for (const fl of sets) { const d = run(['tools/harness/queue.ts', l.queue, '--dry-run', ...fl]); if (d.status !== 0) throw new Error(oneLine(dryRunWhy(d, fl))); }
 }
 function repinByScript(l: Line, set: string) {
   const r = spawnSync(process.execPath, ['tools/harness/repin.ts', set, '--queues', l.name], { cwd: l.cwd, encoding: 'utf8', windowsHide: true, timeout: 600000 });
-  if (r.status !== 0) throw new Error(`repin.ts failed: ${`${r.stdout}${r.stderr}`.trim().split('\n').slice(-2).join(' | ')}`);
+  if (r.status !== 0) throw new Error(`repin.ts failed: ${oneLine(`${r.stdout}${r.stderr}`)}`);
   if (!readFileSync(join(l.cwd, l.queue), 'utf8').includes(`.${set}"`)) throw new Error(`repin.ts did not pin ${set}: ${String(r.stdout).trim().split('\n').slice(-2).join(' | ')}`);
 }
 
@@ -437,7 +443,10 @@ function selfTest() {
     w(wt, 'docs/data/builds.json', db('base', 'lane')); w(wt, 'docs/index.md', '# Index\n- 1\n- lane\n'); w(wt, 'other.txt', 'lane\n');
     g(wt, 'add', '-A'); g(wt, 'commit', '-qm', 'lane work');
     const l: Line = { key: 'k', name: 'line', cwd: wt, queue: 'q/line.json', spec: `${wt}:q/line.json`, chain: 'c' };
-    const builds: Needs[] = [], logs: string[] = [];
+    const builds: Needs[] = [], logs: string[] = [], asked: string[] = [];
+    lineDryRun(l, [['--only', 'a'], ['--only', 'b']], a => { asked.push(a.slice(2).join(' ')); return { status: 0, stdout: '', stderr: '' }; });
+    assert.deepEqual(asked, ['--dry-run --only a', '--dry-run --only b']);
+    assert.throws(() => lineDryRun(l, [['--only', 'a']], () => ({ status: 1, stdout: 'plan\n', stderr: 'Error: bad key\n  at f\n  at g\n  at h\n  at i\n' })), /^Error: queue\.ts --dry-run --only a: exit 1 \| Error: bad key \| at f \| at g \| at h \| at i$/);
     const o: Opts = { pdir, log: m => logs.push(m), session: 'https://example.invalid/s', build: (_l, n) => { builds.push(n); return n.native ? { set: `line-p${builds.length}`, built: ['asi'] } : undefined; },
       repin: (x, set) => w(x.cwd, x.queue, JSON.stringify({ jobs: [{ asi: `game-copy/ts3native.asi.${set}` }] })), push: () => 'pushed (stub)' };
     const st: LineState = { fails: {}, blocked: {} };

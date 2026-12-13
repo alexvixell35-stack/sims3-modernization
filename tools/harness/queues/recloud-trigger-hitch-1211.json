@@ -1,0 +1,312 @@
+{
+  "note": "recloud-trigger-1211 TIMING: hitch p99 with the trigger ON vs OFF (ABBA, needs quiet machine) (2026-12-11, docs/416 §4). Branch feature/clouded-recloud-trigger-1211; pair native.clouded-cost-1208y + ts3fixes.recloud-trigger-1211. Bin state apex (Apex latest + RTX Remix bridge). Dry-run clean, NOT RUN, not armed.",
+  "gateBranch": "feature/clouded-recloud-trigger-1211",
+  "stopQueueOnFail": false,
+  "agentPackage": "game-copy/ts3agent.package.recloud-trigger-1211",
+  "regexCases": {
+    "^ts3native 0[.]36[.]341-cc1208y ": {
+      "match": [
+        "ts3native 0.36.341-cc1208y 2026-12-10 21:00:00"
+      ],
+      "noMatch": [
+        "ts3native 0.36.341-cc1208x 2026-12-10 21:00:00"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kCloudedBorn(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kCastFill, kCloudedBorn, kCloudedVacant",
+        "ts3fixes: settings on: kCloudedBorn"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kCloudedBornX"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kCloudedRecloud(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kCloudedBorn, kCloudedRecloud, kCloudedVacant"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kCloudedRecloudAuto, kCloudedBorn"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kCloudedRecloudAuto(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kCloudedRecloud, kCloudedRecloudAuto"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kCloudedRecloud, kCloudedRecloudAutoX"
+      ]
+    },
+    "^ts3fixes: recloud-auto: start lot=0x[0-9A-F]{16} ": {
+      "match": [
+        "ts3fixes: recloud-auto: start lot=0x0908001F397A8970 d-m=812 idle-s=now tight=0"
+      ],
+      "noMatch": [
+        "ts3fixes: recloud-auto: lot=0x0908001F397A8970 out answer=x"
+      ]
+    },
+    "clouded: native fault": {
+      "match": [
+        "clouded: native fault at 0x1"
+      ],
+      "noMatch": [
+        "clouded: native ok"
+      ]
+    },
+    "cloudedborn: .* threw": {
+      "match": [
+        "ts3fixes: cloudedborn: pagein threw NullReferenceException"
+      ],
+      "noMatch": [
+        "ts3fixes: cloudedborn: pagein ok"
+      ]
+    },
+    "recloud-auto: round threw": {
+      "match": [
+        "ts3fixes: recloud-auto: round threw NullReferenceException"
+      ],
+      "noMatch": [
+        "ts3fixes: recloud-auto: start lot=0x1"
+      ]
+    },
+    "^ts3fixes: recloud refused lot=0x[0-9A-F]{16}: sliced walk threw": {
+      "match": [
+        "ts3fixes: recloud refused lot=0x0908001F397A8970: sliced walk threw (unknown scope)"
+      ],
+      "noMatch": [
+        "ts3fixes: recloud refused lot=0x0908001F397A8970: walk stale, x"
+      ]
+    },
+    "^ts3fixes: recloud: FAIL slice": {
+      "match": [
+        "ts3fixes: recloud: FAIL slice lot=0x1"
+      ],
+      "noMatch": [
+        "ts3fixes: recloud: slice ok"
+      ]
+    },
+    "clouded-desim: household-touched": {
+      "match": [
+        "ts3fixes: clouded-desim: household-touched sim=X"
+      ],
+      "noMatch": [
+        "ts3fixes: clouded-desim: far gate open"
+      ]
+    },
+    "^ts3fixes: recloud refused lot=0x[0-9A-F]{16}: (active lot|household|unknown fact)": {
+      "match": [
+        "ts3fixes: recloud refused lot=0x0908001F397A8970: active lot",
+        "ts3fixes: recloud refused lot=0x0908001F397A8970: household home"
+      ],
+      "noMatch": [
+        "ts3fixes: recloud refused lot=0x0908001F397A8970: walk stale, the lot's objects changed"
+      ]
+    },
+    "[/]Users[/][^<]": {
+      "match": [
+        "C:/Users/someone/x"
+      ],
+      "noMatch": [
+        "C:/Users/<user>/x"
+      ]
+    }
+  },
+  "jobs": [
+    {
+      "id": "bp-rtauto-on-a1",
+      "note": "TIMING A: trigger ON (recloudAuto); profile 12 min Baseline-BP; per-arm sim ms/s and hitch p99 / p99.9 / max from the profile files (armMs). Needs quiet machine.",
+      "asi": "game-copy/ts3native.asi.clouded-cost-1208y",
+      "iniBase": "game-copy/ts3native.ini.clouded-cost-1208y",
+      "fixesPackage": "game-copy/ts3fixes.package.recloud-trigger-1211-pc",
+      "pinReason": "native.clouded-cost-1208y (0.36.341-cc1208y, the far-clouding-1208y line this branch is built on) + ts3fixes.recloud-trigger-1211 (builds.json; docs/416 trigger + sliced walk + refusal-input stale stamp + test ops)",
+      "releaseDefaults": true,
+      "noiseCheck": true,
+      "save": "Baseline-BP-Spring",
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "timeoutMin": 30,
+      "ini": {
+        "Clouded.Born": 1,
+        "Startup.DxDiagCache": 1,
+        "Clouded.Verbose": 0,
+        "HitchAttr.Enabled": 1
+      },
+      "run": {
+        "profile": {
+          "minutes": 12,
+          "seed": 12345,
+          "noSamplers": true
+        }
+      },
+      "clearUserDirs": [
+        "ts3native/lw/clouded/skip"
+      ],
+      "logRequire": {
+        "^ts3native 0[.]36[.]341-cc1208y ": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedBorn(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedRecloud(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedRecloudAuto(, |$)": 1,
+        "^ts3fixes: recloud-auto: start lot=0x[0-9A-F]{16} ": 1
+      },
+      "logForbid": {
+        "clouded: native fault": 0,
+        "cloudedborn: .* threw": 0,
+        "recloud-auto: round threw": 0,
+        "^ts3fixes: recloud refused lot=0x[0-9A-F]{16}: sliced walk threw": 0,
+        "^ts3fixes: recloud: FAIL slice": 0,
+        "clouded-desim: household-touched": 0,
+        "^ts3fixes: recloud refused lot=0x[0-9A-F]{16}: (active lot|household|unknown fact)": 0,
+        "[/]Users[/][^<]": 0
+      },
+      "recloudAuto": true
+    },
+    {
+      "id": "bp-rtauto-off-b1",
+      "note": "TIMING B: trigger OFF (queue.ts default); profile 12 min Baseline-BP; per-arm sim ms/s and hitch p99 / p99.9 / max from the profile files (armMs). Needs quiet machine.",
+      "asi": "game-copy/ts3native.asi.clouded-cost-1208y",
+      "iniBase": "game-copy/ts3native.ini.clouded-cost-1208y",
+      "fixesPackage": "game-copy/ts3fixes.package.recloud-trigger-1211-pc",
+      "pinReason": "native.clouded-cost-1208y (0.36.341-cc1208y, the far-clouding-1208y line this branch is built on) + ts3fixes.recloud-trigger-1211 (builds.json; docs/416 trigger + sliced walk + refusal-input stale stamp + test ops)",
+      "releaseDefaults": true,
+      "noiseCheck": true,
+      "save": "Baseline-BP-Spring",
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "timeoutMin": 30,
+      "ini": {
+        "Clouded.Born": 1,
+        "Startup.DxDiagCache": 1,
+        "Clouded.Verbose": 0,
+        "HitchAttr.Enabled": 1
+      },
+      "run": {
+        "profile": {
+          "minutes": 12,
+          "seed": 12345,
+          "noSamplers": true
+        }
+      },
+      "clearUserDirs": [
+        "ts3native/lw/clouded/skip"
+      ],
+      "logRequire": {
+        "^ts3native 0[.]36[.]341-cc1208y ": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedBorn(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedRecloud(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedRecloudAuto(, |$)": 1
+      },
+      "logForbid": {
+        "clouded: native fault": 0,
+        "cloudedborn: .* threw": 0,
+        "recloud-auto: round threw": 0,
+        "^ts3fixes: recloud refused lot=0x[0-9A-F]{16}: sliced walk threw": 0,
+        "^ts3fixes: recloud: FAIL slice": 0,
+        "clouded-desim: household-touched": 0,
+        "^ts3fixes: recloud refused lot=0x[0-9A-F]{16}: (active lot|household|unknown fact)": 0,
+        "[/]Users[/][^<]": 0
+      }
+    },
+    {
+      "id": "bp-rtauto-off-b2",
+      "note": "TIMING B: trigger OFF (queue.ts default); profile 12 min Baseline-BP; per-arm sim ms/s and hitch p99 / p99.9 / max from the profile files (armMs). Needs quiet machine.",
+      "asi": "game-copy/ts3native.asi.clouded-cost-1208y",
+      "iniBase": "game-copy/ts3native.ini.clouded-cost-1208y",
+      "fixesPackage": "game-copy/ts3fixes.package.recloud-trigger-1211-pc",
+      "pinReason": "native.clouded-cost-1208y (0.36.341-cc1208y, the far-clouding-1208y line this branch is built on) + ts3fixes.recloud-trigger-1211 (builds.json; docs/416 trigger + sliced walk + refusal-input stale stamp + test ops)",
+      "releaseDefaults": true,
+      "noiseCheck": true,
+      "save": "Baseline-BP-Spring",
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "timeoutMin": 30,
+      "ini": {
+        "Clouded.Born": 1,
+        "Startup.DxDiagCache": 1,
+        "Clouded.Verbose": 0,
+        "HitchAttr.Enabled": 1
+      },
+      "run": {
+        "profile": {
+          "minutes": 12,
+          "seed": 12345,
+          "noSamplers": true
+        }
+      },
+      "clearUserDirs": [
+        "ts3native/lw/clouded/skip"
+      ],
+      "logRequire": {
+        "^ts3native 0[.]36[.]341-cc1208y ": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedBorn(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedRecloud(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedRecloudAuto(, |$)": 1
+      },
+      "logForbid": {
+        "clouded: native fault": 0,
+        "cloudedborn: .* threw": 0,
+        "recloud-auto: round threw": 0,
+        "^ts3fixes: recloud refused lot=0x[0-9A-F]{16}: sliced walk threw": 0,
+        "^ts3fixes: recloud: FAIL slice": 0,
+        "clouded-desim: household-touched": 0,
+        "^ts3fixes: recloud refused lot=0x[0-9A-F]{16}: (active lot|household|unknown fact)": 0,
+        "[/]Users[/][^<]": 0
+      }
+    },
+    {
+      "id": "bp-rtauto-on-a2",
+      "note": "TIMING A: trigger ON (recloudAuto); profile 12 min Baseline-BP; per-arm sim ms/s and hitch p99 / p99.9 / max from the profile files (armMs). Needs quiet machine.",
+      "asi": "game-copy/ts3native.asi.clouded-cost-1208y",
+      "iniBase": "game-copy/ts3native.ini.clouded-cost-1208y",
+      "fixesPackage": "game-copy/ts3fixes.package.recloud-trigger-1211-pc",
+      "pinReason": "native.clouded-cost-1208y (0.36.341-cc1208y, the far-clouding-1208y line this branch is built on) + ts3fixes.recloud-trigger-1211 (builds.json; docs/416 trigger + sliced walk + refusal-input stale stamp + test ops)",
+      "releaseDefaults": true,
+      "noiseCheck": true,
+      "save": "Baseline-BP-Spring",
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "timeoutMin": 30,
+      "ini": {
+        "Clouded.Born": 1,
+        "Startup.DxDiagCache": 1,
+        "Clouded.Verbose": 0,
+        "HitchAttr.Enabled": 1
+      },
+      "run": {
+        "profile": {
+          "minutes": 12,
+          "seed": 12345,
+          "noSamplers": true
+        }
+      },
+      "clearUserDirs": [
+        "ts3native/lw/clouded/skip"
+      ],
+      "logRequire": {
+        "^ts3native 0[.]36[.]341-cc1208y ": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedBorn(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedRecloud(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedRecloudAuto(, |$)": 1,
+        "^ts3fixes: recloud-auto: start lot=0x[0-9A-F]{16} ": 1
+      },
+      "logForbid": {
+        "clouded: native fault": 0,
+        "cloudedborn: .* threw": 0,
+        "recloud-auto: round threw": 0,
+        "^ts3fixes: recloud refused lot=0x[0-9A-F]{16}: sliced walk threw": 0,
+        "^ts3fixes: recloud: FAIL slice": 0,
+        "clouded-desim: household-touched": 0,
+        "^ts3fixes: recloud refused lot=0x[0-9A-F]{16}: (active lot|household|unknown fact)": 0,
+        "[/]Users[/][^<]": 0
+      },
+      "recloudAuto": true
+    }
+  ]
+}

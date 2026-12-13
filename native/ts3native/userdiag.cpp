@@ -664,6 +664,7 @@ static void UdModulesLines() {
 }
 
 static const char* MdWorldEvent(const char* worldLine);  // memdiag.cpp: "travel,world-switch" / "world-switch" / NULL
+static void ClQuitEsp(const char* at);  // clouded.cpp: docs/67 §50 sim esp vs its stack and the page-in fiber, log only
 static void VqFlush(const char* why);  // eafix.cpp: [EaCrashFixes] VbFreeDelay ring, blocks past their delay freed (docs/67 §44.1)
 static char g_udTxt[480];  // the ts3fixes text line being received (UdTextMsg below)
 static void UdWorldLoad() {  // sim thread, from the ts3fixes "world:" line
@@ -684,7 +685,7 @@ static void UdWorldLoad() {  // sim thread, from the ts3fixes "world:" line
 // ts3fixes text channel (UserDiag.cs): Route.GetOption2 with optHi = 0x87000000 | op << 16, 4 ASCII bytes in optLo.
 // op 0 = begin a line, 1 = append (NUL pads), 2 = end: log it as "ts3fixes: <line>". Answer 1 = accepted; with [UserDiag]
 // off 0, so ts3fixes stops at the first message. Without ts3native the game answers false (no RouteOption2 name there).
-// Every op has a row in docs/registry.md "UserDiag ops" (node tools/registry.ts --self-check). Ops 3-5 memdiag.cpp; op 6 and "played: " lines played.cpp (docs/14 section 8.6); op 7 compaction.cpp (docs/204); op 8 [AutShadow] Unseen.
+// Every op has a row in docs/registry.md "UserDiag ops" (node tools/registry.ts --self-check). Ops 3-5 memdiag.cpp; op 6 and "played: " lines played.cpp (docs/14 section 8.6); ops 51-52 and "far: " lines farsidecar.cpp (docs/343 §9, docs/921 §8.4); op 7 compaction.cpp (docs/204); op 8 [AutShadow] Unseen.
 // docs/247 §11.1: test-only hitch-cause lines (HitchCause.cs, 120 a minute at most) lost to the shared 400: ufplan: and play: use those up.
 static const LONG kUdHitchLines = 6000;
 static const LONG kUdUfPlanLines = 30000;  // ufplan: disk guard (~3 MB); ts3fixes sends at most 120 a minute (UnseenFallback.cs)
@@ -704,15 +705,31 @@ static int g_udTxtN;
 static LONG g_udTxtLines;  // all "other" lines this session (disk guard kUdTxtTotal)
 // Other lines: one cap per prefix (text up to the first ':' or 24 chars) so one chatty sender (ufplansplit, callcensus,
 // syncwait) cannot drop every later fix's lines. Fixed table, no allocation; keys past kUdKeyMax share one bucket.
-static const int kUdKeyMax = 64, kUdKeyLen = 24;
+// 512: a clouded session has ~190 prefixes; at 64 the overflow bucket hit its cap and dropped the clouded summary check line.
+// The key is the prefix plus the first word after it ("cloudedborn: spawngate"): one cap per line kind, so a chatty kind
+// cannot drop a rare one of the same prefix (r1f 2026-12-08: 400 cloudedborn lines of a dozen kinds dropped "cloudedborn:
+// hold left"). 2048 keys: ~190 prefixes x their kinds.
+static const int kUdKeyMax = 2048, kUdPrefixLen = 24, kUdKeyLen = 40;
 static const LONG kUdTxtTotal = 50000;
 static LONG g_udPerKey = 400;  // [UserDiag] LinesPerPrefix
 static char g_udKey[kUdKeyMax][kUdKeyLen + 1];
 static LONG g_udKeyLines[kUdKeyMax + 1];  // [kUdKeyMax] = overflow bucket
 static int g_udKeys;
-static void UdOtherLine(const char* t) {
+// the cap key's length: up to the first ':' (or kUdPrefixLen, as before), then ": <first word>" (stops at ' ', ':', '='); <= kUdKeyLen
+static int UdKeyLen(const char* t) {
     int n = 0;
-    while (n < kUdKeyLen && t[n] && t[n] != ':') n++;
+    while (n < kUdPrefixLen && t[n] && t[n] != ':') n++;
+    if (n < kUdPrefixLen && t[n] == ':') {  // + ": <first word>", key stays <= kUdKeyLen
+        int m = n + 1;
+        while (m < kUdKeyLen && t[m] == ' ') m++;
+        if (t[m] >= '0' && t[m] <= '9') return n;  // a number or id is no line kind (one key per id would fill the table)
+        while (m < kUdKeyLen && t[m] && t[m] != ' ' && t[m] != ':' && t[m] != '=') m++;
+        n = m;
+    }
+    return n;
+}
+static void UdOtherLine(const char* t) {
+    const int n = UdKeyLen(t);
     int k = 0;
     while (k < g_udKeys && (strncmp(g_udKey[k], t, n) || g_udKey[k][n])) k++;
     if (k == g_udKeys && k < kUdKeyMax) memcpy(g_udKey[k], t, n), g_udKey[k][n] = 0, g_udKeys++;
@@ -733,18 +750,22 @@ static u8 MdtOp(DWORD lo, DWORD hi);   // modtime.cpp: op 61, [Diag] ModTime (do
 static u8 PcOp(DWORD lo, DWORD hi);  // pccheck.cpp: op 62, [PcCheck] (docs/299)
 static u8 FglInsideOp(DWORD lo);  // fglprof.cpp: op 48, ts3fixes fglinbound arms / ends the indoors stage's search (docs/682 §9)
 static u8 AdOp(DWORD lo, DWORD hi);  // adaptdiag.cpp: op 63, [AdaptDiag] (docs/316)
+static u8 CsOp(DWORD lo, DWORD hi);  // createsplit.cpp: op 60, [CreateSplit] (ME-7, docs/340)
 static u8 UdTextMsg(DWORD lo, DWORD hi) {
     if (!g_udOn) return 0;
     switch ((hi >> 16) & 0xFF) {
         case 61: return MdtOp(lo, hi);  // docs/298 [Diag] ModTime: on? / sim hour starts / world quit / notice ready? / notice bit
         case 3: case 4: case 5: return MsOp((hi >> 16) & 0xFF);
         case 6: return PlAnswer();  // played.cpp: store ready / household played (docs/14 section 8.6)
+        case 51: return FscOp(lo);  // farsidecar.cpp: open / commit accepted, block used, seed bits (docs/343 §9)
+        case 52: return FrecOp(lo);  // farsidecar.cpp: DT-2 replay record loaded / complete / next bit / writer open (docs/921 §8.4)
         case 7: return CpOp(lo);    // compaction.cpp: [Compaction] verdict and steps (docs/204)
         case 50: return g_ilpTuneIso ? 1 : 0;  // docs/339 ilpatch.cpp: [IlPatch] ilp_tuneisolate armed (ts3fixes late init of ts3agent)
         case 8: return (u8)g_asLiveUnseen;  // autshadow-run.cpp: [AutShadow] Unseen=1 (docs/222); no icalls when [AutShadow] is off
         case 10: case 11: KdScopeSet(lo, ((hi >> 16) & 0xFF) == 10 ? 1 : 2, hi & 0xFFFF); return 1;  // docs/197 §7: UfWhy of route lo, before its START or sync plan; hi 0-15: its routefail interaction id (docs/226)
         case 12: KdScopeClear(lo); GvaPlanEnd(); if (g_pfH == lo) g_pfH = 0; if (g_dsH == lo) g_dsH = 0; return 1;  // docs/631: a sync plan's PlayerFirst mark ends with it too  // docs/197 §7: route lo's plan is over (docs/250 §7.0: gvattr's plan end)
         case 35: return GvaSrcMsg(lo);  // docs/250 §7.0 (gvro.cpp): the next plan's source class and scope, or "gvattr on?"
+        case 60: return CsOp(lo, hi);  // ME-7 [CreateSplit]: on? / open window / close with the native row / push / pop managed part / summary
         case 63: return AdOp(lo, hi);  // docs/316 [AdaptDiag]: activity tag / install check missing / world quit / swapinvokediag wanted
         case 62: return PcOp(lo, hi);  // docs/299 [PcCheck]: problem flag lo set? / sim hour ended / world quit (62: same op as the docs/298 diag branch)
         case 37: PfSet(lo); return g_pfMode ? 1 : 0;  // docs/631 [RouteAsync] PlayerFirst: route lo is the player's (ts3fixes playerfirst), before its START; 1 = honoured
@@ -753,6 +774,7 @@ static u8 UdTextMsg(DWORD lo, DWORD hi) {
         case 40: return DsClassOp(lo, hi);  // docs/674 doorshare.cpp: route lo's Sim class (hi 0-15), before its START; 1 = DoorShare on
         case 48: return FglInsideOp(lo);    // docs/682 §9: lo 1 = this thread's next FindGoodLocation search is the indoors stage, 0 = over; 1 = [FglInside] installed
         case 49: return LhOp(hi & 0xFFFF);  // docs/321 §9 (lotstream.cpp): ts3fixes LotHub.cs lot event queue (pop / id bit / kind / ready)
+        case 56: return FarOp(lo, hi & 0xFFFF);  // docs/900 FX-1 (far.cpp): the far call surface mirror pushed by ts3fixes FarSurface.cs
         case 41: return DsNoteOp(lo, hi);   // docs/674: the door answer just given is shareable (lo = hash of the ask, hi 0-15 = kind)
         case 13: KdScopeSet(lo, 3, hi & 0xFFFF); return 1;  // docs/197 §7: a seen NPC (KdSeenNpcCeilMs); an old package never sends it
         case 14: case 15: case 16: case 17: case 18: case 19: return CtOp((hi >> 16) & 0xFF, lo);
@@ -773,6 +795,7 @@ static u8 UdTextMsg(DWORD lo, DWORD hi) {
             g_udTxt[g_udTxtN] = 0;
             if (!strncmp(g_udTxt, "memsus", 6)) { g_udTxtN = 0; MsLine(g_udTxt); return 1; }  // own lines and cap ([MemDiag] module 2)
             if (!strncmp(g_udTxt, "played: ", 8)) { g_udTxtN = 0; PlLine(g_udTxt + 8); return 1; }  // played.cpp logs what it does
+            if (!strncmp(g_udTxt, "far: ", 5)) { g_udTxtN = 0; return FscLine(g_udTxt + 5) ? 1 : 0; }  // farsidecar.cpp: own lines, not logged per line; 0 = a record line not written
             if (!strncmp(g_udTxt, "savecleanup: ", 13)) {  // per-action save cleanup lines (docs/14 section 8.6): own, larger cap
                 static LONG s_scLines;
                 if (s_scLines++ < 50000) Log("ts3fixes: %s", g_udTxt);
@@ -810,7 +833,7 @@ static u8 UdTextMsg(DWORD lo, DWORD hi) {
             }
             UdOtherLine(g_udTxt);  // per-prefix cap + total disk guard: a looping sender cannot fill the disk or starve others
             if (!strncmp(g_udTxt, "world:", 6)) UdWorldLoad(), UafVerifyAll("world load"), F5wEvent("world load", g_udWorlds), VqFlush("world load"), LotHubFire(LH_WORLD_LOAD, NULL);  // F5wEvent: docs/539 §21; LotHubFire: lotstream.cpp CP-1
-            else if (!strcmp(g_udTxt, "world quit")) InterlockedIncrement(&g_udQuits), LotHubFire(LH_WORLD_QUIT, NULL), GcCapWindow(false, "world quit"), UafVerifyAll("world quit"), F5wEvent("world quit", g_udQuits), VqFlush("world quit");  // gcgrow.cpp: lenient on the load screen
+            else if (!strcmp(g_udTxt, "world quit")) InterlockedIncrement(&g_udQuits), FscClear(), FrecQuit(), LotHubFire(LH_WORLD_QUIT, NULL), GcCapWindow(false, "world quit"), UafVerifyAll("world quit"), F5wEvent("world quit", g_udQuits), VqFlush("world quit"), ClQuitEsp("after-vbflush");  // gcgrow.cpp: lenient on the load screen
             else if (!strncmp(g_udTxt, "mem: ", 5)) MdMark(g_udTxt + 5);  // [MemDiag] event mark (ts3agent mem_mark)
             g_udTxtN = 0;
             return 1;
@@ -870,6 +893,54 @@ static void UdRouteState(char* out, size_t cap) {
               UdJobs(J_PEND), g_discCount, o, g_rgOffSimOpen);
 }
 
+// [UserDiag] SaveMemPeakMs (docs/1001 §9, test queues only; 0 = off): address space before / lowest / after one save, sampled on
+// its own thread from the clouding barrier's freeze (ClIcCarry op 10; without clouding: UdSaveStart) to UdSaveEnd. One line:
+// "save: memory peak: free 1200 > 900 > 1100 MB, largest free 800 > 500 > 700 MB, committed 2100 > 2500 > 2200 MB (before > worst > after), 40 samples"
+static DWORD g_udPeakMs;
+static HANDLE g_udPeakEv, g_udPeakTh;
+struct UdPeak { DWORD n, v[3][3]; };  // [free, largest free, committed][before, worst, after], MB
+static void UdPeakAdd(UdPeak& p, const UdMemStat& s) {
+    const DWORD now[3] = {(DWORD)(s.freeB >> 20), (DWORD)(s.big1 >> 20), (DWORD)(s.commit >> 20)};
+    for (int i = 0; i < 3; i++) {
+        DWORD* v = p.v[i];
+        if (!p.n) v[0] = v[1] = now[i];
+        if (i == 2 ? now[i] > v[1] : now[i] < v[1]) v[1] = now[i];
+        v[2] = now[i];
+    }
+    p.n++;
+}
+static void UdPeakFormat(char* out, size_t cap, const UdPeak& p) {
+    SFmt(out, cap, "save: memory peak: free %lu > %lu > %lu MB, largest free %lu > %lu > %lu MB, committed %lu > %lu > %lu MB (before > worst > after), %lu samples",
+         p.v[0][0], p.v[0][1], p.v[0][2], p.v[1][0], p.v[1][1], p.v[1][2], p.v[2][0], p.v[2][1], p.v[2][2], p.n);
+}
+static DWORD WINAPI UdPeakMain(LPVOID) {
+    UdPeak p = {};
+    const DWORD t0 = GetTickCount();
+    for (bool more = true; more;) {  // one more sample after the stop = "after"; 10 min = a save that never ended
+        more = WaitForSingleObject(g_udPeakEv, p.n ? g_udPeakMs : 0) == WAIT_TIMEOUT && GetTickCount() - t0 < 600000;
+        UdMemStat s;
+        UdMemWalk(s, NULL);
+        UdPeakAdd(p, s);
+    }
+    char line[300];
+    UdPeakFormat(line, sizeof(line), p);
+    Log("%s", line);
+    return 0;
+}
+static int UdSavePeak(bool start) {  // sim thread
+    if (!g_udOn || !g_udPeakMs) return 0;
+    if (!start) { if (g_udPeakEv) SetEvent(g_udPeakEv); return 1; }
+    if (g_udPeakTh) {
+        if (WaitForSingleObject(g_udPeakTh, 0) == WAIT_TIMEOUT) return 1;  // this save's thread runs already
+        CloseHandle(g_udPeakTh), g_udPeakTh = NULL;
+    }
+    if (!g_udPeakEv) g_udPeakEv = CreateEventW(NULL, TRUE, FALSE, NULL);
+    if (!g_udPeakEv) return 0;
+    ResetEvent(g_udPeakEv);
+    g_udPeakTh = CreateThread(NULL, 64 * 1024, UdPeakMain, NULL, STACK_SIZE_PARAM_IS_A_RESERVATION, NULL);
+    return g_udPeakTh != NULL;
+}
+
 static DWORD WINAPI UdDogMain(LPVOID) {
     for (;;) {
         if (WaitForSingleObject(g_udDogEv, g_udDogMs) != WAIT_TIMEOUT) break;
@@ -916,6 +987,7 @@ static void UdSaveStart(int travelSave, int traveling) {
         travelSave & 0xFF ? "travel save" : traveling & 0xFF ? "traveling" : "normal save", (g_udSaveTick - g_udT0) / 60000,
         ts3native_counters.saveMode, ts3native_counters.flushMode, g_fj.thread ? "still running" : "done");
     Log("save: at start %s", rs);
+    UdSavePeak(true);
     UdMemAsk("save: memory at start #%ld", n, travelSave & 0xFF ? "travel-save" : traveling & 0xFF ? "traveling" : NULL);
     MdSaveStart(travelSave & 0xFF);
     if (!g_udDogEv) g_udDogEv = CreateEventW(NULL, TRUE, FALSE, NULL);
@@ -931,6 +1003,7 @@ static void UdSaveEnd(DWORD r) {
     UdPhase(NULL);
     Log("save: end #%ld result %lu after %lu ms", g_udSaves, r, GetTickCount() - g_udSaveTick);
     UdMemAsk("save: memory at end #%ld", g_udSaves);
+    UdSavePeak(false);
     CpSaveEnd(r);
     UafVerifyAll("save end");
     F5wEvent("save end", g_udSaves);  // docs/539 §21  // docs/539 §17 [UafCheck] (no-op when off)
@@ -968,6 +1041,8 @@ static bool ApplyUserDiag(const wchar_t* ini) {
     WCpy(g_udIni, ini);
     const int lowMB = (int)GetPrivateProfileIntW(L"UserDiag", L"LowSpaceMB", 256, ini);
     g_udLowMB = lowMB < 64 ? 64 : lowMB > 1024 ? 1024 : (DWORD)lowMB;
+    g_udPeakMs = GetPrivateProfileIntW(L"UserDiag", L"SaveMemPeakMs", 0, ini);
+    if (g_udPeakMs && g_udPeakMs < 100) g_udPeakMs = 100;
     const int perKey = (int)GetPrivateProfileIntW(L"UserDiag", L"LinesPerPrefix", 400, ini);
     g_udPerKey = perKey < 10 ? 10 : perKey > 10000 ? 10000 : perKey;
     wchar_t exe[MAX_PATH];

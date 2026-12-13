@@ -37,7 +37,9 @@ enum ToyCmd : uint32_t {
   C_FILE_CLOSE, C_THREAD_NEW, C_THREAD_EXIT, C_SIGNAL, C_SPIN_ON, C_BLOCK2, C_UNBLOCK2, C_STACK, C_PROTECT, C_PATCH, C_TP,
   C_TP_BURST, C_ETW_CLOSE, C_CB_ON, C_CB_OFF, C_SYNC_DRAIN, C_SYNC_UP, C_MUTEX, C_GUI, C_SLEEPER_SPIN,
   C_BRIDGE_ON, C_BRIDGE_REFUSE, C_PIPE_CONNECT, C_PIPE_DONE, C_WW_DIRTY, C_GC, C_REARM, C_ADDR_A, C_ADDR_B,
-  C_BUSY_NOGAP, C_BUSY_GAP, C_TP_SLEEP, C_WSA_KEEP, C_GUI_THREAD,
+  C_BUSY_NOGAP, C_BUSY_GAP, C_TP_SLEEP, C_WSA_KEEP, C_GUI_THREAD, C_FILEB_CLOSE,
+  C_GUI_DEL, C_GDI_NEW, C_GDI_DEL, C_BRUSH_NEW,  // window-system objects: destroy the last C_GUI window, make / delete a bitmap (docs/270 §45)
+  C_ICON_NEW, C_ICON_DEL,  // an icon: a USER object plus GDI bitmaps the handle table does not name as ours (docs/270 §47)
 };
 enum ToyBad : uint32_t {  // bits of ToyState.bad
   B_INV = 1, B_BLK = 2, B_ALLOC = 4, B_VIEW_A = 8, B_VIEW_B = 0x10, B_FILE = 0x20, B_RO = 0x40, B_CODE = 0x80, B_TP = 0x100,
@@ -61,5 +63,6 @@ struct ToyState {
   uint32_t hEvtW0, hEvtW1, hEvtW2;           // busy worker: shallow wait, deep wait, never signalled
   volatile uint32_t busy, busyRuns;          // busy: 0 idle, 1 no gap at the shallow wait, 2 a ~300 us gap there
   uint32_t bigPriv, bigPrivMB, bigWW, bigWWMB;  // mode big: game-sized private memory and write-watch heap (restore timing)
+  uint32_t hFileB, posB;  // file B: the only open is a read handle sharing READ (EA's 0x4DB4C0 style), docs/270 §43
 };
 #pragma pack(pop)

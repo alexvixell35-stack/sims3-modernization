@@ -1,0 +1,581 @@
+{
+ "scans": [
+  "docs/data/clouded-world-scan-rivervue-save-1207-levers.csv",
+  "docs/data/clouded-holders-store-1205.csv"
+ ],
+ "queues": [
+  "clouded-sweep-a-1208zf",
+  "clouded-sweep-allworlds-1208x3",
+  "clouded-sweep-b-1208z"
+ ],
+ "worlds": [
+  "aurora skies",
+  "barnacle bay",
+  "dragon valley",
+  "hidden springs",
+  "lucky palms",
+  "lunar lakes",
+  "midnight hollow",
+  "monte vista",
+  "riverview",
+  "roaring heights",
+  "sunlit tides"
+ ],
+ "swept": {
+  "appaloosaplains": [
+   "clouded-sweep-a-1208zf",
+   "clouded-sweep-allworlds-1208x3"
+  ],
+  "bridgeport": [
+   "clouded-sweep-a-1208zf",
+   "clouded-sweep-allworlds-1208x3"
+  ],
+  "china": [
+   "clouded-sweep-a-1208zf",
+   "clouded-sweep-allworlds-1208x3"
+  ],
+  "dragon valley": [
+   "clouded-sweep-a-1208zf"
+  ],
+  "france": [
+   "clouded-sweep-allworlds-1208x3"
+  ],
+  "islaparadiso": [
+   "clouded-sweep-a-1208zf",
+   "clouded-sweep-allworlds-1208x3"
+  ],
+  "moonlight falls": [
+   "clouded-sweep-a-1208zf"
+  ],
+  "oasis landing": [
+   "clouded-sweep-allworlds-1208x3",
+   "clouded-sweep-b-1208z"
+  ],
+  "riverview": [
+   "clouded-sweep-allworlds-1208x3",
+   "clouded-sweep-b-1208z"
+  ],
+  "sims university": [
+   "clouded-sweep-allworlds-1208x3"
+  ],
+  "starlight shores": [
+   "clouded-sweep-allworlds-1208x3"
+  ],
+  "sunset valley": [
+   "clouded-sweep-allworlds-1208x3"
+  ],
+  "twinbrook": [
+   "clouded-sweep-allworlds-1208x3",
+   "clouded-sweep-b-1208z"
+  ]
+ },
+ "features": {
+  "class:DragonValleyEgg": [],
+  "class:MovieSetPiece": [],
+  "class:TipJar": [],
+  "class:WeatherStone": [],
+  "kind:apartment": [
+   "riverview"
+  ],
+  "kind:community": [
+   "aurora skies",
+   "barnacle bay",
+   "dragon valley",
+   "hidden springs",
+   "lucky palms",
+   "lunar lakes",
+   "midnight hollow",
+   "monte vista",
+   "riverview",
+   "roaring heights",
+   "sunlit tides"
+  ],
+  "kind:dock": [
+   "riverview"
+  ],
+  "kind:empty": [
+   "aurora skies",
+   "barnacle bay",
+   "dragon valley",
+   "lucky palms",
+   "lunar lakes",
+   "midnight hollow",
+   "monte vista",
+   "riverview",
+   "roaring heights",
+   "sunlit tides"
+  ],
+  "kind:rabbit hole": [
+   "aurora skies",
+   "barnacle bay",
+   "dragon valley",
+   "hidden springs",
+   "lucky palms",
+   "lunar lakes",
+   "midnight hollow",
+   "monte vista",
+   "riverview",
+   "roaring heights",
+   "sunlit tides"
+  ],
+  "kind:residential": [
+   "aurora skies",
+   "barnacle bay",
+   "dragon valley",
+   "hidden springs",
+   "lucky palms",
+   "lunar lakes",
+   "midnight hollow",
+   "monte vista",
+   "riverview",
+   "roaring heights",
+   "sunlit tides"
+  ],
+  "pin:BikeRack": [
+   "aurora skies",
+   "barnacle bay",
+   "lucky palms",
+   "midnight hollow",
+   "riverview",
+   "roaring heights",
+   "sunlit tides"
+  ],
+  "pin:Crib": [
+   "dragon valley",
+   "hidden springs",
+   "lunar lakes",
+   "monte vista",
+   "riverview",
+   "roaring heights"
+  ],
+  "pin:DigitalFishTank": [
+   "riverview"
+  ],
+  "pin:FishTank": [
+   "riverview"
+  ],
+  "pin:MinorPetBirdLarge": [
+   "riverview"
+  ],
+  "pin:PublicRoomMarker": [
+   "riverview"
+  ],
+  "pin:Scrap": [
+   "riverview"
+  ],
+  "pin:Vehicle": [
+   "barnacle bay",
+   "hidden springs",
+   "lucky palms",
+   "roaring heights",
+   "sunlit tides"
+  ],
+  "pin:Wildflower": [
+   "riverview"
+  ],
+  "pin:rabbit hole": [
+   "aurora skies",
+   "barnacle bay",
+   "dragon valley",
+   "hidden springs",
+   "lucky palms",
+   "lunar lakes",
+   "midnight hollow",
+   "monte vista",
+   "riverview",
+   "roaring heights",
+   "sunlit tides"
+  ],
+  "pin:resident vehicle": [
+   "riverview"
+  ],
+  "pin:role giver": [
+   "riverview"
+  ],
+  "pin:urnstone": [
+   "barnacle bay",
+   "riverview"
+  ],
+  "reason:FishTank": [
+   "riverview"
+  ],
+  "reason:MinorPetBirdLarge": [
+   "riverview"
+  ],
+  "reason:PublicRoomMarker": [
+   "riverview"
+  ],
+  "reason:Scrap": [
+   "riverview"
+  ],
+  "reason:household lives here": [
+   "aurora skies",
+   "barnacle bay",
+   "dragon valley",
+   "hidden springs",
+   "lucky palms",
+   "lunar lakes",
+   "midnight hollow",
+   "monte vista",
+   "riverview",
+   "roaring heights",
+   "sunlit tides"
+  ],
+  "reason:no objects": [
+   "aurora skies",
+   "barnacle bay",
+   "dragon valley",
+   "lucky palms",
+   "lunar lakes",
+   "midnight hollow",
+   "monte vista",
+   "riverview",
+   "sunlit tides"
+  ],
+  "reason:purchasable not known": [
+   "hidden springs",
+   "lucky palms",
+   "midnight hollow",
+   "monte vista",
+   "riverview",
+   "roaring heights",
+   "sunlit tides"
+  ],
+  "reason:purchasable venue type": [
+   "aurora skies",
+   "barnacle bay",
+   "dragon valley",
+   "hidden springs",
+   "lucky palms",
+   "lunar lakes",
+   "midnight hollow",
+   "monte vista",
+   "riverview",
+   "roaring heights",
+   "sunlit tides"
+  ],
+  "reason:rabbit hole": [
+   "riverview"
+  ],
+  "reason:role giver": [
+   "riverview"
+  ],
+  "reason:tomb room or apartment shell": [
+   "roaring heights"
+  ],
+  "reason:untagged venue type": [
+   "barnacle bay",
+   "lucky palms",
+   "lunar lakes",
+   "monte vista",
+   "riverview",
+   "roaring heights",
+   "sunlit tides"
+  ],
+  "reason:urnstone": [
+   "riverview"
+  ],
+  "reason:venue type not in record version": [
+   "riverview"
+  ],
+  "venue:kArtGallery": [
+   "aurora skies",
+   "barnacle bay",
+   "dragon valley",
+   "hidden springs",
+   "lucky palms",
+   "lunar lakes",
+   "midnight hollow",
+   "monte vista",
+   "riverview",
+   "roaring heights",
+   "sunlit tides"
+  ],
+  "venue:kBeach": [
+   "aurora skies",
+   "barnacle bay",
+   "dragon valley",
+   "lucky palms",
+   "lunar lakes",
+   "midnight hollow",
+   "monte vista",
+   "roaring heights",
+   "sunlit tides"
+  ],
+  "venue:kBigPark": [
+   "aurora skies",
+   "barnacle bay",
+   "dragon valley",
+   "hidden springs",
+   "lucky palms",
+   "midnight hollow",
+   "monte vista",
+   "riverview",
+   "roaring heights",
+   "sunlit tides"
+  ],
+  "venue:kCommercialUndefined": [
+   "barnacle bay",
+   "lucky palms",
+   "lunar lakes",
+   "monte vista",
+   "riverview",
+   "roaring heights",
+   "sunlit tides"
+  ],
+  "venue:kEP10_Port": [
+   "riverview"
+  ],
+  "venue:kEP10_Resort": [
+   "riverview"
+  ],
+  "venue:kEP1_BaseCamp": [
+   "riverview"
+  ],
+  "venue:kEP1_ChineseGarden": [
+   "riverview"
+  ],
+  "venue:kEP1_Dojo": [
+   "riverview"
+  ],
+  "venue:kEP1_Market": [
+   "riverview"
+  ],
+  "venue:kEP1_Nectary": [
+   "riverview"
+  ],
+  "venue:kEP2_ConsignmentStore": [
+   "riverview"
+  ],
+  "venue:kEP2_Junkyard": [
+   "riverview"
+  ],
+  "venue:kEP2_Laundromat": [
+   "riverview"
+  ],
+  "venue:kEP2_Salon": [
+   "riverview"
+  ],
+  "venue:kEP3_CocktailLoungeCelebrity": [
+   "riverview"
+  ],
+  "venue:kEP3_DanceClubRave": [
+   "riverview"
+  ],
+  "venue:kEP3_DiveBarCriminal": [
+   "riverview"
+  ],
+  "venue:kEP3_DiveBarIrish": [
+   "riverview"
+  ],
+  "venue:kEP5_CatJungle": [
+   "riverview"
+  ],
+  "venue:kEP5_DogPark": [
+   "riverview"
+  ],
+  "venue:kEP5_EquestrianCenter": [
+   "riverview"
+  ],
+  "venue:kEP5_HorseRanch": [
+   "riverview"
+  ],
+  "venue:kEP6_PrivateVenue": [
+   "riverview"
+  ],
+  "venue:kEP7_PotionShopConsignmentStore": [
+   "riverview"
+  ],
+  "venue:kEP7_WerewolfBar": [
+   "riverview"
+  ],
+  "venue:kEP8_Festival": [
+   "riverview"
+  ],
+  "venue:kEP9_Arcade": [
+   "riverview"
+  ],
+  "venue:kEP9_CoffeeShop": [
+   "riverview"
+  ],
+  "venue:kEP9_GroupSciencePark": [
+   "riverview"
+  ],
+  "venue:kEP9_NerdShop": [
+   "riverview"
+  ],
+  "venue:kEP9_RebelHangout": [
+   "riverview"
+  ],
+  "venue:kEP9_StudentUnion": [
+   "riverview"
+  ],
+  "venue:kFishingSpot": [
+   "aurora skies",
+   "barnacle bay",
+   "dragon valley",
+   "hidden springs",
+   "lucky palms",
+   "lunar lakes",
+   "midnight hollow",
+   "monte vista",
+   "riverview",
+   "roaring heights",
+   "sunlit tides"
+  ],
+  "venue:kGraveyard": [
+   "aurora skies",
+   "barnacle bay",
+   "dragon valley",
+   "hidden springs",
+   "lucky palms",
+   "lunar lakes",
+   "midnight hollow",
+   "monte vista",
+   "riverview",
+   "roaring heights",
+   "sunlit tides"
+  ],
+  "venue:kGym": [
+   "aurora skies",
+   "barnacle bay",
+   "dragon valley",
+   "hidden springs",
+   "lucky palms",
+   "lunar lakes",
+   "midnight hollow",
+   "monte vista",
+   "riverview",
+   "roaring heights",
+   "sunlit tides"
+  ],
+  "venue:kHangout": [
+   "hidden springs",
+   "lucky palms",
+   "midnight hollow",
+   "monte vista",
+   "roaring heights",
+   "sunlit tides"
+  ],
+  "venue:kLibrary": [
+   "barnacle bay",
+   "dragon valley",
+   "hidden springs",
+   "lucky palms",
+   "lunar lakes",
+   "midnight hollow",
+   "monte vista",
+   "riverview",
+   "roaring heights",
+   "sunlit tides"
+  ],
+  "venue:kMisc_NoVisitors": [
+   "aurora skies",
+   "barnacle bay",
+   "dragon valley",
+   "hidden springs",
+   "lucky palms",
+   "lunar lakes",
+   "midnight hollow",
+   "monte vista",
+   "roaring heights",
+   "sunlit tides"
+  ],
+  "venue:kMisc_Visitors": [
+   "aurora skies",
+   "barnacle bay",
+   "dragon valley",
+   "hidden springs",
+   "lunar lakes",
+   "midnight hollow",
+   "monte vista",
+   "riverview",
+   "roaring heights"
+  ],
+  "venue:kPool": [
+   "aurora skies",
+   "barnacle bay",
+   "dragon valley",
+   "hidden springs",
+   "lucky palms",
+   "lunar lakes",
+   "midnight hollow",
+   "monte vista",
+   "riverview",
+   "roaring heights",
+   "sunlit tides"
+  ],
+  "venue:kSmallPark": [
+   "aurora skies",
+   "barnacle bay",
+   "dragon valley",
+   "hidden springs",
+   "lucky palms",
+   "lunar lakes",
+   "midnight hollow",
+   "monte vista",
+   "riverview",
+   "roaring heights",
+   "sunlit tides"
+  ]
+ },
+ "ruleOnly": [
+  "pin:BarProfessional",
+  "pin:BaristaBar",
+  "pin:Bed",
+  "pin:BotShopRegister",
+  "pin:BuffetTable",
+  "pin:BuildableShell",
+  "pin:BuyModeSuite",
+  "pin:ClothingPedestal",
+  "pin:Counter",
+  "pin:ElevatorInterior",
+  "pin:FutureFoodSynthesizer",
+  "pin:Gangway",
+  "pin:HoloGraphicPlantObject",
+  "pin:HorseJump",
+  "pin:Houseboat",
+  "pin:KeystonePanel",
+  "pin:KissingBooth",
+  "pin:MooringPost",
+  "pin:ObjectSpawner",
+  "pin:ParkingSpace",
+  "pin:Piano",
+  "pin:PoolBar",
+  "pin:SeasonalLotMarker",
+  "pin:ShoppingRegister",
+  "pin:ShowStage",
+  "pin:StereoCommunity",
+  "pin:StylingStation",
+  "pin:TV",
+  "pin:TattooChair",
+  "pin:TimePortal",
+  "pin:TombRoomMarker",
+  "pin:TreasureChestEP10",
+  "pin:TreasureSpawnPoint",
+  "pin:TubeElevator",
+  "pin:VelvetRopes",
+  "venue:kEP3_CocktailLoungeAsian",
+  "venue:kEP3_CocktailLoungeVampire",
+  "venue:kEP3_DanceClubLiveMusic",
+  "venue:kEP3_DanceClubPool",
+  "venue:kEP3_DiveBarSports",
+  "venue:kHospital",
+  "venue:kRestaurant"
+ ],
+ "mechanics": {
+  "class:MovieSetPiece": "clouded-1208z-movieset-diag-1212b",
+  "class:WeatherStone": "weatherstonerelisten-check",
+  "class:TipJar": "clouded-busker-tipjar-bp",
+  "class:DragonValleyEgg": "clouded-sweep-dv"
+ },
+ "cover": [
+  "riverview",
+  "roaring heights"
+ ],
+ "uncovered": {
+  "pin:Vehicle": "in barnacle bay, hidden springs, lucky palms, roaring heights, sunlit tides; none swept",
+  "reason:tomb room or apartment shell": "in roaring heights; none swept",
+  "venue:kHangout": "in hidden springs, lucky palms, midnight hollow, monte vista, roaring heights, sunlit tides; none swept"
+ }
+}

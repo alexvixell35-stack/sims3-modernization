@@ -41,7 +41,7 @@ namespace Ts3Fixes
 
         static bool CbBornLot(Lot lot)
         {
-            try { return !sCbTombReplay && lot != null && CbLive() && CloudedNative.Expect(Lo(lot.LotId), Hi(lot.LotId), 0) != 0; }
+            try { return !sCbTombReplay && lot != null && CbLive() && CloudedIc.Expect(Lo(lot.LotId), Hi(lot.LotId), 0) != 0; }
             catch (Exception) { return false; }
         }
 
@@ -74,13 +74,13 @@ namespace Ts3Fixes
         static void CbTombWb(Lot lot)
         {
             TombRoomMarker[] marks = lot.GetObjects<TombRoomMarker>();
-            if (marks.Length == 0 && lot.TombRoomManager == null) return;
+            if (!CloudedTombCore.WbRuns(marks.Length, lot.TombRoomManager != null)) return;
             foreach (TombRoomMarker m in marks) if (m != null) m.LoadWorldBuilderData();
             sCbTombReplay = true;
             try
             {
                 if (TombRoomManager.CreateOrRemoveTombRoomManagerFromLotAsNecessary(lot))
-                    typeof(TombRoomManager).GetMethod("RetrieveTombRoomInfoFromTombRoomMarkers", kCbAny).Invoke(lot.TombRoomManager, null);
+                    CbInvoke0(lot.TombRoomManager, typeof(TombRoomManager).GetMethod("RetrieveTombRoomInfoFromTombRoomMarkers", kCbAny));   // §165 C
             }
             finally { sCbTombReplay = false; }
         }
@@ -94,14 +94,16 @@ namespace Ts3Fixes
                 sCbTombReplay = true;
                 try
                 {
-                    typeof(TombRoomManager).GetMethod("DeleteExtraneousDesiredOpacityEntries", kCbAny).Invoke(mgr, null);
-                    typeof(TombRoomManager).GetMethod("FogAppropriateRooms", kCbAny).Invoke(mgr, null);
+                    // bound delegates, not Invoke: both are swapped (CbTombMgrHook), and Invoke on a swapped method throws TargetException
+                    // (c1205c8 0x6C11001AFEEEF710); the hook sees sCbTombReplay and runs EA's body on mgr, as EA's own callers do
+                    ((CbVoidFn)Bind(typeof(CbVoidFn), mgr, typeof(TombRoomManager).GetMethod("DeleteExtraneousDesiredOpacityEntries", kCbAny)))();
+                    ((CbVoidFn)Bind(typeof(CbVoidFn), mgr, typeof(TombRoomManager).GetMethod("FogAppropriateRooms", kCbAny)))();
                 }
                 finally { sCbTombReplay = false; }
             }
             if (sCbKeyTravel)
                 foreach (KeystonePanel k in lot.GetObjects<KeystonePanel>())
-                    if (k != null && k.KeystoneInfo.Shape == KeystoneMaker.Shape.Named && !string.IsNullOrEmpty(k.AdventureKey))
+                    if (k != null && CloudedTombCore.KeyReset(sCbKeyTravel, k.KeystoneInfo.Shape == KeystoneMaker.Shape.Named, !string.IsNullOrEmpty(k.AdventureKey)))
                         k.OnAdventureReset(sCbKeyUsed.Contains(k.KeystoneInfo.Name));
             if (GameStates.IsNewGame)
             {
@@ -111,7 +113,7 @@ namespace Ts3Fixes
                     if (p == null) continue;
                     object mine = spawned.GetValue(p);
                     foreach (ITreasureSpawnableObject t in Queries.GetObjects<ITreasureSpawnableObject>(p.Position, 0.3f))
-                        if (t != null && t.Position == p.Position && !ReferenceEquals(mine, t)) t.Destroy();
+                        if (t != null && CloudedTombCore.Duplicate(t.Position == p.Position, ReferenceEquals(mine, t))) t.Destroy();
                 }
             }
         }

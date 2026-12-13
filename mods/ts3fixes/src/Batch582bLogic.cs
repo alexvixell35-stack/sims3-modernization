@@ -177,6 +177,7 @@ namespace Ts3Fixes
         {
             public void RemoveHook(SimDescription simDescription, bool deleteHouseholdIfEmpty)
             {
+                FsnTouch(simDescription, FarSimNraasCore.KRemove);  // FS-14: a far Sim wakes first (FarSimNraas.cs)
                 Lot lot = null;
                 List<CommonDoor> held = null;
                 try

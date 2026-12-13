@@ -36,13 +36,110 @@ namespace Ts3Fixes
         static int sCiChecks, sCiEqual, sCiDiffer, sCiAttached, sCiDangling, sCiRefused;
         static int sCiVehBase = -1;   // preferred-vehicle ids naming no object at the first "idsrefs" (vanilla: the mark game, all lots in)
 
-        static void CiMarkClear() { sCiMark.Clear(); sCiRef.Clear(); sCiUrns.Clear(); sCiHeld.Clear(); sCiChecks = sCiEqual = sCiDiffer = sCiAttached = sCiDangling = sCiRefused = 0; sCiVehBase = -1; }
+        // docs/389 S3 row 22: the same ids as a set, for the per-destroy test (List.Contains walked up to 2943 ids per destroy)
+        static readonly Dictionary<ulong, Dictionary<ulong, bool>> sCiMarkSet = new Dictionary<ulong, Dictionary<ulong, bool>>();
+        static void CiMarkClear() { sCiMark.Clear(); sCiMarkSet.Clear(); sCbStations.Clear(); sCbStationLate.Clear(); sCiRef.Clear(); sCiRefCls.Clear(); sCiUrns.Clear(); sCiHeld.Clear(); sCiChecks = sCiEqual = sCiDiffer = sCiAttached = sCiDangling = sCiRefused = 0; sCiVehBase = -1; CiEpReset(); }
+
+        // §170: id in the lot's mark; no mark ids (identity off or not marked) = true, so origin rules keep nothing (fail-closed)
+        static bool CiInMark(ulong lot, ulong v)
+        {
+            Dictionary<ulong, bool> set;
+            return !sCiMarkSet.TryGetValue(lot, out set) || set.ContainsKey(v);
+        }
 
         static void CiMark(ulong lot, List<ulong> ids)
         {
             if (!CiOn() || ids == null) return;
             sCiMark[lot] = new List<ulong>(ids);
+            Dictionary<ulong, bool> set = new Dictionary<ulong, bool>(); foreach (ulong v in ids) set[v] = true; sCiMarkSet[lot] = set;
             CbDiag("clouded-ids: mark lot=0x" + lot.ToString("X16") + " ids=" + ids.Count + " hash=0x" + CloudedIdentityCore.IdHash(ids).ToString("X8"));
+        }
+
+        // docs/370 §102 diag: a world-file-id object (in its lot's mark) that goes through GameObject.Destroy names its lot, class and
+        // callers; non-plant ones logged (max 64, watch ids always), plant disposes counted, total in the check line's summary. No line for a mark id gone after a reload = EA's native load dropped it (no script destroy).
+        static int sCiMarkGone, sCiMarkPlants, sCiMarkLogged, sCiMarkSummed;
+        // shortcut: hardcoded watch ids of the bp-publicroom repro (TreeBamboo, TreePlumbPurple), always logged; drop with the diag
+        static bool CiTreeWatchId(ulong id) { return id == 0x2859003729D21E80UL || id == 0x285900372A34AA10UL; }
+
+        // docs/370 s118: one watched tree's state: position, InWorld, parent, the lot its floor lies on (as EA's CleanupObjectsNotOnLot
+        // decides: World.GetLotLocation of PositionOnFloor) and LotCurrent
+        static string CiTreeState(GameObject g, ulong id)
+        {
+            if (g == null) return "id=0x" + id.ToString("X16") + " object=none";
+            try
+            {
+                Vector3 pos = g.Position, floor = g.PositionOnFloor;
+                string fl = "none";
+                if (floor != Vector3.OutOfWorld && floor != Vector3.Empty) { LotLocation loc = LotLocation.Invalid; fl = "0x" + World.GetLotLocation(floor, ref loc).ToString("X16"); }
+                else fl = floor == Vector3.OutOfWorld ? "oow" : "empty";
+                string par = "none";
+                if (g.Parent != null) { GameObject pg = g.Parent as GameObject; par = pg != null ? "0x" + pg.ObjectId.Value.ToString("X16") : "other"; }
+                return "id=0x" + id.ToString("X16") + " class=" + g.GetType().Name + " pos=" + pos.x.ToString("F1") + "," + pos.y.ToString("F1") + "," + pos.z.ToString("F1")
+                    + " inworld=" + g.InWorld + " destroyed=" + g.HasBeenDestroyed + " parent=" + par + " floorlot=" + fl
+                    + " lotcurrent=" + (g.LotCurrent != null ? "0x" + g.LotCurrent.LotId.ToString("X16") : "none");
+            }
+            catch (Exception x) { return "id=0x" + id.ToString("X16") + " state threw " + x.GetType().Name; }
+        }
+
+        // both watch trees once, at a phase (save, world-start end): "cloudedborn: treewatch <phase> ..."
+        static void CiTreeWatchLog(string phase)
+        {
+            try
+            {
+                foreach (ulong id in new ulong[] { 0x2859003729D21E80UL, 0x285900372A34AA10UL })
+                    CbDiag("cloudedborn: treewatch " + phase + " " + CiTreeState(GameObject.GetObject<GameObject>(new ObjectGuid(id)), id));
+            }
+            catch (Exception) { }
+        }
+
+        static void CiMarkDestroy(GameObject o, ulong id)
+        {
+            if (id != 0 && CiTreeWatchId(id))   // every destroy of a watched tree, whatever its lot or the mark (arm A has no mark)
+            {
+                try { CbDiag("cloudedborn: treewatch destroy " + CiTreeState(o, id) + " by " + Callers()); } catch (Exception) { }
+            }
+            if (id == 0 || sCiMark.Count == 0 || !CiOn()) return;
+            try
+            {
+                Lot lot = o.LotCurrent; Dictionary<ulong, bool> ids;
+                if (lot == null || !sCiMarkSet.TryGetValue(lot.LotId, out ids) || !ids.ContainsKey(id)) return;
+                sCiMarkGone++;
+                string by = Callers();
+                bool watch = CiTreeWatchId(id);
+                int act = CloudedIdentityCore.DestroyLog(watch, by.Contains("Plant.Dispose"), sCiMarkLogged, 64);
+                if (act == CloudedIdentityCore.kDestroyPlant) { sCiMarkPlants++; return; }   // harvested-plant disposes are counted only
+                if (act == CloudedIdentityCore.kDestroyNone) return;
+                sCiMarkLogged++;
+                CbDiag("clouded-ids: mark-destroy lot=0x" + lot.LotId.ToString("X16") + " id=0x" + id.ToString("X16") + " class=" + o.GetType().Name + " n=" + sCiMarkGone + " by " + by);
+            }
+            catch (Exception) { }
+        }
+
+        // §102 diag: gone ids that are still live objects (moved off the lot, e.g. a resident car driven away) as " alive <id>@<lot|none>"; max 4
+        static readonly CloudedIdentityCore.Where sCiWhere = delegate(ulong v)
+        {
+            GameObject g = GameObject.GetObject<GameObject>(new ObjectGuid(v));
+            if (g == null || g.HasBeenDestroyed) return null;
+            return g.LotCurrent != null ? g.LotCurrent.LotId.ToString("X16") : "none";
+        };
+        static string CiAliveGone(List<ulong> want, List<ulong> ids)
+        {
+            return CloudedIdentityCore.AliveGone(want, ids, sCiWhere) + CiNewClasses(want, ids);
+        }
+        // §170 diag: class of each new id (max 8) on the differs / churn lines, " new-classes=Gem,none"
+        static string CiNewClasses(List<ulong> want, List<ulong> ids)
+        {
+            Dictionary<ulong, bool> had = new Dictionary<ulong, bool>();
+            foreach (ulong v in want) had[v] = true;
+            List<string> r = new List<string>();
+            foreach (ulong v in ids)
+            {
+                if (had.ContainsKey(v)) continue;
+                if (r.Count == 8) { r.Add("..."); break; }
+                GameObject g = GameObject.GetObject<GameObject>(new ObjectGuid(v));
+                r.Add(g == null ? "none" : g.GetType().Name);
+            }
+            return r.Count == 0 ? "" : " new-classes=" + string.Join(",", r.ToArray());
         }
 
         // after a page-in's check (when = pagein) or in the round trip: ids against the mark, then the released holders back
@@ -54,6 +151,25 @@ namespace Ts3Fixes
             CiReattach(id);
         }
 
+        // a paged lot is in (page-in rc 0 or -21) whatever its check says: what the page-out released goes back. Once per release: an
+        // attached ref leaves its list. rc = the page-in's answer; after a failed one only what is live gets its reference back
+        static void CiLotIn(ulong id, int rc)
+        {
+            if (CloudedIdentityCore.LotIn(rc)) CiResPageIn(id);   // collision pairs remap the released refs first, as CiPageIn
+            try { CiReattach(id); }
+            catch (Exception x) { DiagLine("clouded-ids: FAIL reattach lot=0x" + id.ToString("X16") + " threw " + x.GetType().Name); }
+        }
+
+        // a page-out op ended or stepped: released refs of a lot that did not go out (refused, aborted, damaged, threw) go back
+        static void CiOutEnd(ulong id)
+        {
+            if (RcSlicing(id) || RcIsOut(id)) return;
+            List<CloudedIdentityCore.Ref> refs;
+            if (!CiUrnsHeld(id) && !(sCiOut.TryGetValue(id, out refs) && refs.Count > 0)) return;
+            DiagLine("clouded-ids: page-out ended with the lot in lot=0x" + id.ToString("X16") + ", released refs go back");
+            CiLotIn(id, -1);
+        }
+
         // ---- docs/370 §65.8 managed half of the native id reserve ([Clouded] ReserveIds=1, native op 13 = hooks in): ids of born
         // and paged-out objects go into the native set so a script create never draws them; a collision at page-in anyway comes
         // back as old -> new pairs, which rewrite the released refs and held urns (Remap). Native absent or ReserveIds=0: no-op.
@@ -63,21 +179,21 @@ namespace Ts3Fixes
         static bool CiResOn()
         {
             if (!CiOn()) return false;
-            if (sCiResLive < 0) { try { sCiResLive = CloudedNative.Reserve(13, 0, 0) == 1 ? 1 : 0; } catch (Exception) { sCiResLive = 0; } }
+            if (sCiResLive < 0) { try { sCiResLive = CloudedIc.Reserve(13, 0, 0) == 1 ? 1 : 0; } catch (Exception) { sCiResLive = 0; } }
             return sCiResLive == 1;
         }
 
         // world load (born = the native born list is open) and quit: the native set starts empty; born lots' mark ids go in
         static void CiResWorld(bool born)
         {
-            sCiRes.Clear(); sCiResLive = -1; sCiResAdded = sCiResFull = sCiRemaps = 0;
+            sCiRes.Clear(); sCiTwinDropped.Clear(); sCiResLive = -1; sCiResAdded = sCiResFull = sCiRemaps = 0;
             if (!CiResOn()) return;
             try
             {
-                CloudedNative.Reserve(0, 0, 0);
+                CloudedIc.Reserve(0, 0, 0);
                 if (!born) return;
-                int n = CloudedNative.Count();
-                for (int i = 0; i < n; i++) { ulong lot = CloudedNative.Id(i); List<ulong> ids; if (sCiMark.TryGetValue(lot, out ids)) CiResAdd(lot, ids); }
+                int n = CloudedIc.Count();
+                for (int i = 0; i < n; i++) { ulong lot = CloudedIc.Id(i); List<ulong> ids; if (sCiMark.TryGetValue(lot, out ids)) CiResAdd(lot, ids); }
                 CbDiag("clouded-ids: reserve world born=" + n + " ids=" + sCiResAdded + " full=" + sCiResFull);
             }
             catch (Exception x) { sCiResLive = 0; DiagLine("clouded-ids: reserve threw " + x.GetType().Name); }
@@ -91,9 +207,35 @@ namespace Ts3Fixes
             if (!sCiRes.TryGetValue(lot, out have)) sCiRes[lot] = have = new List<ulong>();
             foreach (ulong v in ids)
             {
-                int r = CloudedNative.Reserve(1, Lo(v), Hi(v));
+                int r = CloudedIc.Reserve(1, Lo(v), Hi(v));
                 if (r == 1) { have.Add(v); sCiResAdded++; }
                 else if (r < 0) sCiResFull++;   // set full: the page-in remap is the backstop
+            }
+        }
+
+        // docs/370 §211: after a page-in, before the check. A collision pair (old -> new) whose old id is still a live object of the
+        // same class at the same spot on this lot: EA loaded that original before the page-in (France 0xB128002B8215A170 doors,
+        // `before-objects before=4 kept=2`, `differs .. extra DoorDoubleFranceCellar`), so the layer copy is a twin and is destroyed.
+        // Born lots without a household only (a household lot is never touched: the twin stays and the check reads differs).
+        static readonly Dictionary<ulong, bool> sCiTwinDropped = new Dictionary<ulong, bool>();   // copies dropped, until CiResPageIn reads the pair
+        static void CiDropCollisionTwins(Lot lot, ulong id, List<ObjectGuid> dropped)
+        {
+            if (!CiResOn() || lot == null || lot.Household != null) return;
+            int n = 0, twins = 0;
+            try { n = CloudedIc.Reserve(5, 0, 0); } catch (Exception) { return; }
+            for (int k = 0; k < n; k++)
+            {
+                ulong o = CloudedIdentityCore.U64(CloudedIc.Reserve(6, (uint)k, 0), CloudedIc.Reserve(7, (uint)k, 0));
+                ulong nu = CloudedIdentityCore.U64(CloudedIc.Reserve(8, (uint)k, 0), CloudedIc.Reserve(9, (uint)k, 0));
+                GameObject og = GameObject.GetObject<GameObject>(new ObjectGuid(o)), ng = GameObject.GetObject<GameObject>(new ObjectGuid(nu));
+                if (ng == null || ng.HasBeenDestroyed || ng.LotCurrent != lot) continue;
+                bool alive = og != null && !og.HasBeenDestroyed;
+                Vector3 op = alive ? og.Position : Vector3.Empty, np = ng.Position;
+                if (!CloudedIdentityCore.CollisionTwin(alive, alive && og.LotCurrent == lot, alive ? og.GetType().FullName : null, ng.GetType().FullName,
+                    new float[] { op.x, op.y, op.z }, new float[] { np.x, np.y, np.z }, ng.ActorsUsingMe != null && ng.ActorsUsingMe.Count > 0)) continue;
+                try { ng.Destroy(); } catch (Exception) { continue; }
+                sCiTwinDropped[nu] = true; dropped.Add(ng.ObjectId); twins++;
+                CbDiag("clouded-ids: collision twin lot=0x" + id.ToString("X16") + " kept=0x" + o.ToString("X16") + " dropped=0x" + nu.ToString("X16") + " class " + ng.GetType().Name);
             }
         }
 
@@ -104,19 +246,20 @@ namespace Ts3Fixes
             try
             {
                 List<ulong> have;
-                if (sCiRes.TryGetValue(lot, out have)) { foreach (ulong v in have) CloudedNative.Reserve(2, Lo(v), Hi(v)); sCiRes.Remove(lot); }
-                int n = CloudedNative.Reserve(5, 0, 0);
+                if (sCiRes.TryGetValue(lot, out have)) { foreach (ulong v in have) CloudedIc.Reserve(2, Lo(v), Hi(v)); sCiRes.Remove(lot); }
+                int n = CloudedIc.Reserve(5, 0, 0);
                 for (int k = 0; k < n; k++)
                 {
-                    ulong o = CloudedIdentityCore.U64(CloudedNative.Reserve(6, (uint)k, 0), CloudedNative.Reserve(7, (uint)k, 0));
-                    ulong nu = CloudedIdentityCore.U64(CloudedNative.Reserve(8, (uint)k, 0), CloudedNative.Reserve(9, (uint)k, 0));
+                    ulong o = CloudedIdentityCore.U64(CloudedIc.Reserve(6, (uint)k, 0), CloudedIc.Reserve(7, (uint)k, 0));
+                    ulong nu = CloudedIdentityCore.U64(CloudedIc.Reserve(8, (uint)k, 0), CloudedIc.Reserve(9, (uint)k, 0));
+                    if (sCiTwinDropped.Remove(nu)) continue;   // §211: the copy was dropped, the holders keep the original
                     int h = 0;
                     foreach (List<CloudedIdentityCore.Ref> refs in sCiOut.Values) h += CloudedIdentityCore.Remap(refs, o, nu);
                     foreach (List<CiUrn> urns in sCiUrns.Values) foreach (CiUrn e in urns) if (e.UrnId == o) { e.UrnId = nu; h++; }
                     sCiRemaps++;
                     CbDiag(CloudedIdentityCore.RemapLine(o, nu, h));
                 }
-                if (n > 0) CloudedNative.Reserve(10, 0, 0);
+                if (n > 0) CloudedIc.Reserve(10, 0, 0);
             }
             catch (Exception x) { DiagLine("clouded-ids: reserve page-in threw " + x.GetType().Name); }
         }
@@ -130,15 +273,70 @@ namespace Ts3Fixes
             {
                 string d = CloudedIdentityCore.IdDiff(want, ids, 4);
                 if (d.Length == 0) sCiEqual++;
-                else { sCiDiffer++; CbDiag("clouded-ids: differs lot=0x" + id.ToString("X16") + " when=" + when + " " + d); }
+                else if (when == "op" && CiOpChurn(id, want, ids, classes, d)) sCiEqual++;   // live play since the first page-in, no id changed
+                else if (when == "op" && CiEpExempt(id, want, ids)) sCiEqual++;   // EA's new-game venue rebuild (B4 target), not clouding
+                else { sCiDiffer++; CbDiag("clouded-ids: differs lot=0x" + id.ToString("X16") + " when=" + when + " " + d + CiAliveGone(want, ids)); }
                 return true;
             }
-            if (!sCiMark.TryGetValue(id, out want) || !sCbMarkClasses.TryGetValue(id, out markCls) || markCls.Count != want.Count || classes == null || classes.Count != ids.Count) return false;
+            sCiMark.TryGetValue(id, out want); sCbMarkClasses.TryGetValue(id, out markCls);
+            if (!CloudedIdentityCore.PairReady(want, markCls, ids, classes)) return false;
             int kept, remade; List<string> rc = new List<string>();
-            int un = CloudedIdentityCore.Pair(want, markCls, ids, classes, out kept, out remade, rc);
+            List<ulong> pw = want, pi = ids; List<string> pwc = markCls, pic = classes;
+            List<ulong> sDrop = new List<ulong>(), sNew = CbStationsNow(id, want, ids, sDrop);   // §165 E: EA's station assembly
+            if (sNew != null && sNew.Count > 0) { CloudedEpCensusCore.Without(want, markCls, sDrop, out pw, out pwc); CloudedEpCensusCore.Without(ids, classes, sNew, out pi, out pic); }
+            int un = CloudedIdentityCore.Pair(pw, pwc, pi, pic, out kept, out remade, rc);
+            if (sNew != null && sNew.Count > 0) { remade += sNew.Count; rc.Add("station-pieces"); }
             if (un == 0) sCiEqual++; else sCiDiffer++;
             CbDiag("clouded-ids: first lot=0x" + id.ToString("X16") + " when=" + when + " kept=" + kept + " remade=" + remade + " unpaired=" + un + (rc.Count > 0 ? " remade-classes " + string.Join(",", rc.ToArray()) : ""));
             sCiRef[id] = new List<ulong>(ids);
+            sCiRefCls[id] = classes == null ? null : new List<string>(classes);
+            return true;
+        }
+
+        // B4 targets of this load's "ep venue placement" (CbEpVenues) with their type before EA ran: {commercial 0/1, subtype}
+        static Dictionary<ulong, int[]> sCiEpBefore = new Dictionary<ulong, int[]>();
+        static int[] sCiEpSubs = new int[0];
+        static bool sCiEpNew;
+        static int[] sCiEpAlways = new int[0];
+        // world quit: the next load records its own targets (a save load after a new game must not inherit them)
+        static void CiEpReset() { sCiEpBefore = new Dictionary<ulong, int[]>(); sCiEpSubs = new int[0]; sCiEpAlways = new int[0]; sCiEpNew = false; }
+        static void CiEpTargets(List<ulong> targets, int[] venueSubs, bool newGame, int[] alwaysMissing)
+        {
+            sCiEpAlways = alwaysMissing ?? new int[0];
+            Dictionary<ulong, int[]> b = new Dictionary<ulong, int[]>();
+            foreach (ulong id in targets)
+            {
+                Lot l = LotManager.GetLot(id);
+                if (l != null) b[id] = new int[] { l.LotType == LotType.Commercial ? 1 : 0, (int)l.CommercialLotSubType };
+            }
+            sCiEpBefore = b; sCiEpSubs = venueSubs; sCiEpNew = newGame;
+        }
+        static bool CiEpExempt(ulong id, List<ulong> want, List<ulong> ids)
+        {
+            int[] before;
+            Lot l = LotManager.GetLot(id);
+            bool target = sCiEpBefore.TryGetValue(id, out before) && l != null;
+            // new game as EA's own gate saw it at B4 (CloudedIdentityCore.EpVenueNewGame): PlayFlowState.Shutdown sets IsNewGame=false before the op runs
+            if (!target || !CloudedIdentityCore.EpVenueExempt(true, CloudedIdentityCore.EpVenueNewGame(sCiEpNew, Sims3.Gameplay.GameStates.IsNewGame), before[0] == 1, before[1],
+                l.LotType == LotType.Commercial, (int)l.CommercialLotSubType, sCiEpSubs, sCiEpAlways, CloudedIdentityCore.AllGone(want, ids))) return false;
+            string[] g = CloudedIdentityCore.IdDiff(want, ids, 0).Split(' ');   // "gone N new M"
+            CbDiag("ids: ep-venue exempt lot=0x" + id.ToString("X16") + " gone=" + g[1] + " new=" + g[3]);
+            return true;
+        }
+
+        // harness op only (CloudedIdentityCore.OpRemakes): true = the lot's differences since its first page-in are play (moved,
+        // made, died), no remake; logged with the new objects' classes. A page-in / round trip compare stays exact.
+        static readonly Dictionary<ulong, List<string>> sCiRefCls = new Dictionary<ulong, List<string>>();
+        static bool CiOpChurn(ulong id, List<ulong> want, List<ulong> ids, List<string> classes, string d)
+        {
+            List<string> wc; sCiRefCls.TryGetValue(id, out wc);
+            int moved, made, died;
+            if (CloudedIdentityCore.OpRemakes(want, wc, ids, classes, sCiWhere, out moved, out made, out died) > 0) return false;
+            Dictionary<ulong, bool> ws = new Dictionary<ulong, bool>(); foreach (ulong v in want) ws[v] = true;
+            List<string> nc = new List<string>();
+            for (int j = 0; j < ids.Count && nc.Count < 4; j++) if (!ws.ContainsKey(ids[j]) && classes != null && j < classes.Count) nc.Add(classes[j]);
+            CbDiag("clouded-ids: churn lot=0x" + id.ToString("X16") + " when=op moved=" + moved + " made=" + made + " died=" + died + " " + d + CiAliveGone(want, ids)
+                + (nc.Count > 0 ? " new-classes " + string.Join(",", nc.ToArray()) : ""));
             return true;
         }
 
@@ -207,47 +405,100 @@ namespace Ts3Fixes
         // (dropped = the page's ids): every field holding a destroyed object of the page is logged and pinned. Null = clean.
         static string CiStaticScan(Lot lot, Dictionary<ulong, bool> dropped)
         {
+            CiFlushScan();   // a deferred scan of an earlier drop ends first (its pins count for this gate)
             if (dropped == null && sCiStaticPinned.Count == 0) return null;
-            List<Assembly> asms = new List<Assembly>();
-            foreach (Assembly a in AppDomain.CurrentDomain.GetAssemblies()) if (Array.IndexOf(kRcGameplay, a.GetName().Name) >= 0) asms.Add(a);
             string first = null;
-            foreach (FieldInfo f in sCiStaticScan.Get(asms.ToArray(), delegate(FieldInfo x) { return !x.FieldType.IsValueType && CiObjType(x.FieldType); }))
+            foreach (FieldInfo f in CiStaticFieldList())
             {
-                string key = f.DeclaringType.FullName + "." + f.Name;
-                if (dropped == null && !sCiStaticPinned.ContainsKey(key)) continue;
-                object v = null;
-                try { v = f.GetValue(null); } catch (Exception) { }
-                if (v == null) continue;
-                List<object> items = new List<object>();
-                if (v is GameObject) items.Add(v);
-                else if (v is System.Collections.IDictionary) { foreach (System.Collections.DictionaryEntry e in (System.Collections.IDictionary)v) { items.Add(e.Key); items.Add(e.Value); if (items.Count > 5000) break; } }
-                else if (v is System.Collections.IEnumerable && !(v is string)) { foreach (object o in (System.Collections.IEnumerable)v) { items.Add(o); if (items.Count > 5000) break; } }
-                foreach (object o in items)
-                {
-                    GameObject g = o as GameObject;
-                    if (g == null || g is Lot || g is Sim) continue;
-                    bool hit;
-                    try { hit = dropped == null ? !g.HasBeenDestroyed && g.LotCurrent == lot : g.HasBeenDestroyed && dropped.ContainsKey(g.ObjectId.Value); }
-                    catch (Exception) { hit = dropped == null; }   // unreadable: refuse before, never claim dangling after
-                    if (!hit) continue;
-                    if (dropped == null) return "static holder pinned: " + key;
-                    if (!sCiStaticPinned.ContainsKey(key)) { sCiStaticPinned[key] = true; sCiStaticDangling++; }
-                    DiagLine("clouded-ids: static dangling " + key + " lot=0x" + lot.LotId.ToString("X16") + " (pinned from now)");
-                    if (first == null) first = key;
-                    break;
-                }
+                string h = CiStaticField(f, lot, dropped);
+                if (h == null) continue;
+                if (dropped == null) return h;
+                if (first == null) first = h;
             }
             return first;
         }
 
+        static List<FieldInfo> CiStaticFieldList()
+        {
+            List<Assembly> asms = new List<Assembly>();
+            foreach (Assembly a in AppDomain.CurrentDomain.GetAssemblies()) if (Array.IndexOf(kRcGameplay, a.GetName().Name) >= 0) asms.Add(a);
+            return sCiStaticScan.Get(asms.ToArray(), delegate(FieldInfo x) { return !x.FieldType.IsValueType && CiObjType(x.FieldType); });
+        }
+
+        // one field: before the drop (dropped == null) "static holder pinned: key" for a pinned field holding a live object of the lot;
+        // after it the key of a field holding a destroyed object of the page (logged, pinned). Null = clean. No state across fields.
+        static string CiStaticField(FieldInfo f, Lot lot, Dictionary<ulong, bool> dropped)
+        {
+            string key = f.DeclaringType.FullName + "." + f.Name;
+            if (dropped == null && !sCiStaticPinned.ContainsKey(key)) return null;
+            object v = null;
+            try { v = f.GetValue(null); } catch (Exception) { }
+            if (v == null) return null;
+            List<object> items = new List<object>();
+            if (v is GameObject) items.Add(v);
+            else if (v is System.Collections.IDictionary) { foreach (System.Collections.DictionaryEntry e in (System.Collections.IDictionary)v) { items.Add(e.Key); items.Add(e.Value); if (items.Count > 5000) break; } }
+            else if (v is System.Collections.IEnumerable && !(v is string)) { foreach (object o in (System.Collections.IEnumerable)v) { items.Add(o); if (items.Count > 5000) break; } }
+            foreach (object o in items)
+            {
+                GameObject g = o as GameObject;
+                if (g == null || g is Lot || g is Sim) continue;
+                bool hit;
+                try { hit = dropped == null ? !g.HasBeenDestroyed && g.LotCurrent == lot : g.HasBeenDestroyed && dropped.ContainsKey(g.ObjectId.Value); }
+                catch (Exception) { hit = dropped == null; }   // unreadable: refuse before, never claim dangling after
+                if (!hit) continue;
+                if (dropped == null) return "static holder pinned: " + key;
+                if (!sCiStaticPinned.ContainsKey(key)) { sCiStaticPinned[key] = true; sCiStaticDangling++; }
+                DiagLine("clouded-ids: static dangling " + key + " lot=0x" + lot.LotId.ToString("X16") + " (pinned from now)");
+                return key;
+            }
+            return null;
+        }
+
+        // triage 1209 (spawngate max-tick-ms 173.8, inferred RcSliceEnd): after a SLICED drop the after-drop scan (result ignored: it only
+        // logs and pins) resumes in 10 ms steps (CiStaticStep, from CbStep) instead of one call inside the end tick. A pin is set by the
+        // time the next page-out gate runs: CiStaticScan finishes a pending scan first. Same fields, same order, same pins as one call.
+        sealed class CiScanJob { public Lot Lot; public Dictionary<ulong, bool> Dropped; public List<FieldInfo> Fields; public int Next, Ticks, Dangling0; public long BusyUs, MaxTickUs, T0; }
+        static CiScanJob sCiScan;
+
         // after the re-cloud drop (RcOut): statics still holding destroyed page objects
-        static void CiStaticAfterDrop(Lot lot, List<ulong> vector)
+        static void CiStaticAfterDrop(Lot lot, List<ulong> vector, bool defer)
         {
             if (!CiOn() || lot == null || vector == null) return;
+            CiFlushScan();
             Dictionary<ulong, bool> d = new Dictionary<ulong, bool>();
             foreach (ulong v in vector) d[v] = true;
-            try { CiStaticScan(lot, d); } catch (Exception x) { DiagLine("clouded-ids: static scan threw " + x.GetType().Name); }
+            try
+            {
+                if (!defer) { CiStaticScan(lot, d); return; }
+                CiScanJob j = new CiScanJob();
+                j.Lot = lot; j.Dropped = d; j.Fields = CiStaticFieldList(); j.T0 = CbNowUs(); j.Dangling0 = sCiStaticDangling;
+                sCiScan = j;
+            }
+            catch (Exception x) { sCiScan = null; DiagLine("clouded-ids: static scan threw " + x.GetType().Name); }
         }
+
+        // one 10 ms step of the deferred scan (CbStep, unpaused and not saving); true = work left
+        static bool CiStaticStep() { return CiStaticStep(RecloudCore.kSliceBudgetUs); }
+        static bool CiStaticStep(long budgetUs)
+        {
+            CiScanJob j = sCiScan;
+            if (j == null) return false;
+            long t0 = CbNowUs();
+            try
+            {
+                j.Next = RecloudCore.ScanSlice(j.Fields.Count, j.Next, budgetUs, CbNowUs, delegate(int i) { CiStaticField(j.Fields[i], j.Lot, j.Dropped); });
+            }
+            catch (Exception x) { j.Next = j.Fields.Count; DiagLine("clouded-ids: static scan threw " + x.GetType().Name); }
+            long us = CbNowUs() - t0;
+            j.Ticks++; j.BusyUs += us; if (us > j.MaxTickUs) j.MaxTickUs = us;
+            if (j.Next < j.Fields.Count) return true;
+            sCiScan = null;
+            DiagLine(RecloudCore.StaticScanLine(j.Lot.LotId, j.Fields.Count, j.Ticks, (CbNowUs() - j.T0) / 1000.0, j.BusyUs / 1000.0, j.MaxTickUs / 1000.0, sCiStaticDangling - j.Dangling0));
+            return false;
+        }
+
+        // the rest of a deferred scan at once (a gate or the next drop needs its pins; world reset drops it with CiStaticWorldReset)
+        static void CiFlushScan() { while (sCiScan != null) if (!CiStaticStep(long.MaxValue)) break; }
 
         // "Type.field" of every reference from a description (depth 4, BCL collections keep their holder's key) to a non-Sim
         // object on the lot or to a CareerLocation of one. A household / selected / unknown-scope description holding one refuses
@@ -258,7 +509,8 @@ namespace Ts3Fixes
             List<string> hits = new List<string>();
             Dictionary<object, bool> seen = new Dictionary<object, bool>(new RcByRef());
             List<object> kids = new List<object>();
-            int nodes = 0;
+            int nodes = 0; long reads = 0, t0 = CbNowUs();
+            try {
             foreach (SimDescription d in SimDescription.GetSimDescriptionsInWorld())
             {
                 if (d == null) continue;
@@ -271,19 +523,52 @@ namespace Ts3Fixes
                     object[] e = q.Dequeue();
                     object o = e[0]; int depth = (int)e[1]; string via = (string)e[2];
                     if (depth >= 4 || RecloudCore.Leaf(o)) continue;
-                    bool bcl = o is Array || o.GetType().Namespace != null && o.GetType().Namespace.StartsWith("System");
                     if (o is Array) { if (!RecloudCore.Children(o, kids, 100000)) { refuse = "reference walk incomplete (array)"; return hits; } foreach (object v in kids) CiStep(lot, v, depth, via, player, hits, seen, q, ref refuse); }
                     else
-                        foreach (FieldInfo f in RecloudCore.Fields(o.GetType()))
+                    {
+                        CiWalkType wt = CiWalkTypeOf(o.GetType());
+                        for (int k = 0; k < wt.Fields.Length; k++)
                         {
                             object v = null;
-                            try { v = f.GetValue(o); } catch (Exception) { }
-                            CiStep(lot, v, depth, bcl ? via : f.DeclaringType.Name + "." + f.Name, player, hits, seen, q, ref refuse);
+                            try { v = wt.Fields[k].GetValue(o); } catch (Exception) { }
+                            reads++;
+                            CiStep(lot, v, depth, wt.Bcl ? via : wt.Keys[k], player, hits, seen, q, ref refuse);
                         }
+                    }
                     if (refuse != null) return hits;
                 }
             }
             return hits;
+            }
+            finally { CiCost("ciwalk", lot, nodes, reads, CbNowUs() - t0); }
+        }
+
+        // docs/389 S3 row 14: per type once: the walked fields (RecloudCore.Fields minus those whose declared type only holds
+        // leaves: delegates, Type / MemberInfo; CiStep returned on those at once), their "Type.field" keys (one concat per field
+        // per node before) and the BCL verdict (a Namespace StartsWith per node before). Same order, same keys: same walk.
+        sealed class CiWalkType { public FieldInfo[] Fields; public string[] Keys; public bool Bcl; }
+        static readonly Dictionary<Type, CiWalkType> sCiWalkTypes = new Dictionary<Type, CiWalkType>();
+        static CiWalkType CiWalkTypeOf(Type t)
+        {
+            CiWalkType w;
+            if (sCiWalkTypes.TryGetValue(t, out w)) return w;
+            List<FieldInfo> fs = new List<FieldInfo>();
+            foreach (FieldInfo f in RecloudCore.Fields(t)) if (!CloudedIdentityCore.LeafOnlyField(f.FieldType)) fs.Add(f);
+            w = new CiWalkType();
+            w.Fields = fs.ToArray(); w.Keys = new string[w.Fields.Length];
+            for (int k = 0; k < w.Fields.Length; k++) w.Keys[k] = w.Fields[k].DeclaringType.Name + "." + w.Fields[k].Name;
+            w.Bcl = t.IsArray || t.Namespace != null && t.Namespace.StartsWith("System");
+            sCiWalkTypes[t] = w;
+            return w;
+        }
+
+        // docs/389 R2: light cost line, one per call, at most 200 per session (noisy numbers are fine)
+        static int sCiCostLines;
+        static void CiCost(string step, Lot lot, int n, long cmp, long us)
+        {
+            if (sCiCostLines >= 200) return;
+            sCiCostLines++;
+            DiagLine("clouded: cost " + step + " lot=0x" + (lot == null ? 0UL : lot.LotId).ToString("X16") + " n=" + n + " cmp=" + cmp + " icalls=0 us=" + us);
         }
 
         static void CiStep(Lot lot, object v, int depth, string key, bool player, List<string> hits, Dictionary<object, bool> seen, Queue<object[]> q, ref string refuse)
@@ -294,16 +579,17 @@ namespace Ts3Fixes
             CareerLocation cl = v as CareerLocation;
             try
             {
-                if (g != null) on = !(g is Sim) && !g.HasBeenDestroyed && g.LotCurrent == lot;
+                // a Lot is no page object (its LotCurrent is itself; page-out keeps it, as CiStaticScan skips it): an NPC's
+                // SimDescription.mVirtualLotHome refused every apartment re-cloud as "unknown holder" (bp-publicroom c1205d3).
+                // A household / unknown-scope description pointing at the lot still refuses (household untouched).
+                if (g != null) on = CloudedIdentityCore.ObjOn(g is Sim, g is Lot, player, !(g is Sim) && g.HasBeenDestroyed, delegate { return g.LotCurrent == lot; });
                 else if (cl != null) on = cl.Owner != null && cl.Owner.LotCurrent == lot;
             }
             catch (Exception) { on = true; key += " (threw)"; }   // unknown = treated as a holder: refuses unless catalogued
-            if (on)
-            {
-                if (player) { refuse = "household or unknown Sim holds " + key; return; }
-                if (!hits.Contains(key)) hits.Add(key);
-                return;
-            }
+            if (on && RkKeptRef(g, cl)) on = false;   // docs/1003: a kept rabbit hole / door jig stays live, no page holder
+            int step = CloudedIdentityCore.Step(on, player);
+            if (step == CloudedIdentityCore.kStepRefuse) { refuse = "household or unknown Sim holds " + key; return; }
+            if (step == CloudedIdentityCore.kStepHit) { if (!hits.Contains(key)) hits.Add(key); return; }
             if (g != null || v is Lot || v is SimDescription || v is Household || seen.ContainsKey(v)) return;   // other roots walk themselves
             if (!v.GetType().IsValueType) seen[v] = true;
             q.Enqueue(new object[] { v, depth + 1, key });
@@ -320,20 +606,30 @@ namespace Ts3Fixes
         static readonly FieldInfo sCiCareerLoc = typeof(Career).GetField("mCareerLoc", BindingFlags.Instance | BindingFlags.NonPublic);
         const string kCiCareer = "Career.mCareerLoc";
 
-        // descriptor Career.mCareerLoc: every job / school whose building is on the lot. A player description or a live Sim holds
-        // the lot (refuse): household untouched, and a live Sim may read CareerLoc on any frame.
+        // descriptor Career.mCareerLoc: every job / school (current, retired, graduated) whose building is on the lot, a hidden combo
+        // piece by its visible combo building (docs/370 §220.1). A player description or a live Sim holds the lot (refuse): household
+        // untouched, and a live Sim may read CareerLoc on any frame.
+        static Career[] CiJobs(CareerManager cm)
+        {
+            return new Career[] { cm.Occupation as Career, cm.School, cm.RetiredCareer as Career, cm.GraduatedSchool };
+        }
+        static ulong CiLotId(GameObject g) { Lot l = g == null ? null : g.LotCurrent; return l == null ? 0 : l.LotId; }
         static string CiCareersOf(Lot lot, List<CloudedIdentityCore.Ref> refs, List<Career> careers)
         {
             if (sCiCareerLoc == null) return "Career.mCareerLoc field not found";
             foreach (SimDescription d in SimDescription.GetSimDescriptionsInWorld())
             {
                 if (d == null || d.CareerManager == null) continue;
-                foreach (Career c in new Career[] { d.CareerManager.Occupation as Career, d.CareerManager.School })
+                foreach (Career c in CiJobs(d.CareerManager))
                 {
-                    if (c == null || c.CareerLoc == null || c.CareerLoc.Owner == null || c.CareerLoc.Owner.LotCurrent != lot) continue;
+                    RabbitHole o = c == null || c.CareerLoc == null ? null : c.CareerLoc.Owner;
+                    if (o == null) continue;
+                    RabbitHole px = o.RabbitHoleProxy;
+                    ulong site = CloudedIdentityCore.CareerSite(lot.LotId, CiLotId(o), o.ObjectId.Value, CiLotId(px), px == null ? 0 : px.ObjectId.Value);
+                    if (site == 0) continue;
                     if (IsPlayerDesc(d)) return "household or unknown Sim works here";
                     if (d.CreatedSim != null) return "a live Sim works here";
-                    refs.Add(new CloudedIdentityCore.Ref(kCiCareer, d.SimDescriptionId, c.CareerLoc.Owner.ObjectId.Value));
+                    refs.Add(new CloudedIdentityCore.Ref(kCiCareer, d.SimDescriptionId, site));
                     careers.Add(c);
                 }
             }
@@ -354,6 +650,18 @@ namespace Ts3Fixes
             CbDiag("clouded-ids: reattached lot=0x" + lot.ToString("X16") + " refs=" + done + " dangling=" + dangling.Count + " left=" + refs.Count);
         }
 
+        // the building's location for this career; a combo building's own pieces (re-made with it) hold their careers (docs/370 §220.1)
+        static bool CiLoc(RabbitHole rh, ulong guid, out CareerLocation loc)
+        {
+            loc = null;
+            if (rh.CareerLocations != null && rh.CareerLocations.TryGetValue(guid, out loc)) return true;
+            ComboRabbitHole combo = rh as ComboRabbitHole;
+            if (combo != null && combo.ContainedRabbitholes != null)
+                foreach (RabbitHole p in combo.ContainedRabbitholes.Keys)
+                    if (p != null && p.CareerLocations != null && p.CareerLocations.TryGetValue(guid, out loc)) return true;
+            return false;
+        }
+
         // the same binding EA's Career.OnLoadFixup makes from mCareerLocOwnerGuid: the building's location for this career, worker added
         static bool CiAttach(CloudedIdentityCore.Ref r)
         {
@@ -362,11 +670,11 @@ namespace Ts3Fixes
             {
                 SimDescription d = SimDescription.Find(r.Holder);
                 RabbitHole rh = GameObject.GetObject<RabbitHole>(new ObjectGuid(r.Id));
-                if (d == null || d.CareerManager == null || rh == null || rh.CareerLocations == null) return false;
-                foreach (Career c in new Career[] { d.CareerManager.Occupation as Career, d.CareerManager.School })
+                if (d == null || d.CareerManager == null || rh == null) return false;
+                foreach (Career c in CiJobs(d.CareerManager))
                 {
                     CareerLocation loc;
-                    if (c == null || c.CareerLoc != null || !rh.CareerLocations.TryGetValue((ulong)c.Guid, out loc)) continue;
+                    if (c == null || c.CareerLoc != null || !CiLoc(rh, (ulong)c.Guid, out loc)) continue;
                     c.CareerLoc = loc;
                     if (!loc.Workers.Contains(d)) loc.Workers.Add(d);
                     return true;
@@ -382,13 +690,14 @@ namespace Ts3Fixes
         {
             if (!CiOn()) return "clouded-ids: off";
             int lots = 0, equal = 0, pending = 0, careerBad = 0, vehBad = 0;
+            Dictionary<ulong, bool> sp = null;
             foreach (Lot lot in LotManager.AllLots)
             {
                 List<ulong> mark;
                 if (lot == null || !sCiMark.TryGetValue(lot.LotId, out mark)) continue;
-                if (CbIndex(lot.LotId) >= 0) { pending++; continue; }
+                if (CbNotDone(lot.LotId)) { pending++; continue; }
                 lots++;
-                CbLotState st = CbState(lot, lot.LotId);
+                CbLotState st = CbStateMk(lot, lot.LotId, sp ?? (sp = CbSpawned()), null);   // §104 R2: as the mark ids
                 int before = sCiDiffer;
                 if (CiCompare(lot.LotId, st.Ids, st.Classes, "op") && sCiDiffer == before) equal++;
             }
@@ -406,6 +715,7 @@ namespace Ts3Fixes
                 + " pageins " + sCiChecks + "/" + sCiEqual + "/" + sCiDiffer + " attached " + sCiAttached + " dangling " + sCiDangling + " refused " + sCiRefused
                 + " out " + sCiOut.Count + " urns " + sCiUrnOut + "/" + sCiUrnIn + "/" + sCiUrnDangling + " held " + sCiHeld.Count + " ghosts " + sCiGhostDesim + "/" + sCiGhostGaveUp + " reserve " + (sCiResLive == 1 ? sCiResAdded + "/" + sCiResFull : "off") + " remaps " + sCiRemaps + " static-pinned " + sCiStaticPinned.Count + (refs ? " career-unresolved " + careerBad + " vehicle-unresolved " + vehBad + " vehicle-new " + Math.Max(0, vehBad - Math.Max(0, sCiVehBase)) : "");
             DiagLine(r);
+            if (sCiMarkGone != sCiMarkSummed) { sCiMarkSummed = sCiMarkGone; CbDiag("clouded-ids: mark-destroy total " + sCiMarkGone + " plants " + sCiMarkPlants + " logged " + sCiMarkLogged); }
             return r;
         }
 

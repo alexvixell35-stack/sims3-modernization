@@ -19,7 +19,7 @@ namespace Ts3Fixes
         // 6 (2026-12-05): KeepBeside(retry): native-only objects stay beside the layer on a retry
         // 7 (2026-12-05): Houseboat + Gangway pins, CheckAfterReplay
         // 8 (2026-12-05): ArchTwins (architecture-made Stairs / Pool paired with the layer copy at the same spot)
-        // 9 (2026-12-05): HiddenNow (native-only objects counted as they are now, never above the page-in count)
+        // 9 (2026-12-05): HiddenNow (native-only objects counted as they are now, never above the page-in count); retired 2026-12-11 for IdLedger N rows
         // 11 (2026-12-05): UntaggedVenue rule (docs/370 §43.4)
         // 12 (2026-12-05): Decide / AllReasons venuesLater (lever 1, §43): rule 14 lifted for tagged non-resort venues; Resort fact
         // 13 (2026-12-05): B3 stored venue type (kFlagVenueShift / CountedVenueType, docs/370 §60)
@@ -30,7 +30,12 @@ namespace Ts3Fixes
         // 18 (2026-12-05): CloudedReaderProxyCore (kCloudedReaderProxy, docs/370 §52: served pins, due windows, flag 32);
         //                  ClassifyHooks community argument (role givers pin community lots only)
         // 19 (2026-12-05): root creation detector helpers (CreateVerdict, VectorVerdict, CreatorOf, CreateLine, CreateSummary, docs/370 §49)
-        public const int kApiVersion = 19;
+        // 20 (2026-12-09): EpMarkKeep (B4 targets stay loaded on a new game, docs/370 §60)
+        // 21 (2026-12-10): SpawnCandidate / BesideKept / KeptHint (keep identity, docs/370 §56.5)
+        // 22 (2026-12-11): IdLedger / NRowLeft (docs/1000 §4); CountNow takes the N rows left; HiddenNow, HiddenLeft, CarriedHidden gone
+        // 23 (2026-12-11, merge 1208z; 21 on stone-pin): StoneLot fact + kWeatherStoneLot rule, StonePinLot, StoneKeep / StoneDrops (docs/924 §4, docs/370 §212)
+        // 24 (2026-12-11, merge 1208z; 22 on stone-pin): KeepStone / StoneCalm / StoneKeptLift: the stone lot is born as a keep row (docs/414, docs/370 §215 rework)
+        public const int kApiVersion = 24;
 
         public const int kNo = 0, kYes = 1, kUnknown = -1;
 
@@ -58,20 +63,26 @@ namespace Ts3Fixes
             public string PinnedObject;           // null = none found; else "rabbit hole", "urnstone", "class X", "unknown scope X"
             public List<string> Pins;             // every distinct pin found (diagnostics only; Decide reads PinnedObject)
             public int ObjectsScanned = kUnknown; // kYes once every object was looked at
+            // docs/924 §4 (stone pin): kYes = the lot holds a live WeatherStone or is the pinned stone lot (sidecar / mark). Default kNo, not
+            // unknown: the pin only adds a keep-loaded reason (vanilla state); unknown here would make every lot must-load.
+            public int StoneLot = kNo;
         }
 
         // Must-load reasons, in rule order (the first that holds is reported). 0 = cloudable.
         public const int kCloudable = 0, kUnknownFact = 1, kWorldLot = 2, kNoHousehold = 3, kActive = 4, kHome = 5,
             kHouseholdProperty = 6, kHouseboat = 7, kSimsOn = 8, kHouseholdNear = 9, kCameraNear = 10, kSimRefers = 11,
             kFutureWorld = 12, kResidential = 13, kOccupied = 14, kPurchasable = 15, kTombOrShell = 16, kPinned = 17, kNoObjects = 18,
-            kScriptRefers = 19, kUntaggedVenue = 20, kSelectedNear = 21, kObjectsInUse = 22, kOpenInteractions = 23, kPendingRoutes = 24, kReasonCount = 25;
+            kScriptRefers = 19, kUntaggedVenue = 20, kSelectedNear = 21, kObjectsInUse = 22, kOpenInteractions = 23, kPendingRoutes = 24,
+            kHomeUnknownHh = 25, kHouseholdHeld = 26, kChangedSinceMark = 27, kWeatherStoneLot = 28, kReasonCount = 29;   // docs/370 §167, §187; 28 docs/924 §4
 
         static readonly string[] sNames = { "cloudable", "unknown fact", "world lot", "active household unknown", "active lot",
             "household home", "household property", "houseboat", "a Sim is on the lot", "near a household Sim", "near the camera",
             "a Sim refers to the lot", "future world", "residential (story progression needs it)", "a household lives here",
             "purchasable venue type", "tomb room or apartment shell", "pinned object", "no objects",
             "a role, situation or service refers to the lot", "untagged venue type (counted from objects at world load)", "near the selected Sim", "an object on the lot is in use",
-            "an interaction targets the lot or its objects", "a route ends on or crosses the lot" };
+            "an interaction targets the lot or its objects", "a route ends on or crosses the lot",
+            "home-capable lot, household unknown at the mark", "household Sims or household-owned objects on the lot",
+            "lot changed between the first and the second mark", "holds the world's WeatherStone (not kept: born whole; re-cloud: gap K3)" };
 
         public static string Name(int reason) { return reason >= 0 && reason < sNames.Length ? sNames[reason] : "reason " + reason; }
 
@@ -114,10 +125,11 @@ namespace Ts3Fixes
             // reads owner validity at world start, page-in can only read it now) and Wildflower (winter ends loaded flowers'
             // lifespan; a winter that fires while the lot is paged out never reaches its objects).
             // §63: ClothingPedestal, DigitalFishTank, MinorPetBirdLarge moved to RP (per-object fixups, CbSmallReplay; pin without
-            // kCloudedSmallReplays through PinLifted). TimePortal stays: its arrival reader is the travel return spot (§63).
+            // kCloudedSmallReplays through PinLifted). docs/370 §77: TimePortal moved to RP (CbTimePortalReplay; pin without kCloudedTimePortal).
             H3(kRulePin, "BotShopRegister", "ElevatorInterior", "FishTank",
                 "KeystonePanel", "Scrap", "SeasonalLotMarker",
-                "TimePortal", "TraitChip", "TreasureSpawnPoint", "Urnstone", "Wildflower");
+                "TraitChip", "TreasureSpawnPoint", "Urnstone", "Wildflower");
+            H3(kRuleRp, "TimePortal");
             // docs/370 §63 [verified]: TubeElevator.PostWorldInit (shaft geometry + portals per lot) and HoloGraphicPlantObject.PostLoadFixup
             // (destroy a plant with no parent) act on the lot's own objects; CbFutureReplay runs them at page-in. Lifted only with
             // kCloudedFutureReplays (FutureReplaysLift), else they pin as before.
@@ -171,6 +183,7 @@ namespace Ts3Fixes
                 case "Vehicle": case "BikeRack": case "Crib": return OwnablesLift;   // §50: replayed by CbOwnablesReplay
                 case "TubeElevator": case "HoloGraphicPlantObject": return FutureReplaysLift;   // §63: replayed by CbFutureReplay
                 case "DigitalFishTank": case "ClothingPedestal": case "MinorPetBirdLarge": return SmallReplaysLift;   // §63: replayed by CbSmallReplay
+                case "TimePortal": return TimePortalLift;   // §77: replayed by CbTimePortalReplay
                 default: return false;
             }
         }
@@ -188,6 +201,7 @@ namespace Ts3Fixes
             {
                 case "TombRoomMarker": case "KeystonePanel": case "TreasureSpawnPoint": return (SpecialLift & kSpTombs) != 0;
                 case "SeasonalLotMarker": return (SpecialLift & kSpFestivals) != 0;
+                case "Urnstone": case "urnstone": return UrnLift;   // §71.4: one rule for the class list (CldPinOf) and the hooks; lifted = the per-urn hold (BuMarkHold) decides
                 default: return false;
             }
         }
@@ -234,12 +248,23 @@ namespace Ts3Fixes
         public static bool UrnLift;
         // docs/370 §63 (kCloudedFutureReplays, default off): set by cloudedborn's mark. Off: TubeElevator and HoloGraphicPlantObject pin.
         public static bool FutureReplaysLift;
+        // docs/376 GC-2 (kCloudedGenericClass, default off): set by cloudedborn's mark. On: a class level outside EA's catalogue
+        // no longer pins by its hooks (H3/H4/H5 "unknown scope"); the object is judged by BehaviourOf instead (HookResult.Foreign).
+        public static bool GenericLift;
         // docs/370 §63 (kCloudedSmallReplays, default off): DigitalFishTank / ClothingPedestal / MinorPetBirdLarge world-start fixups
         // are per object (own items, own outfits, own flight state); CbSmallReplay runs them at page-in. Off: they pin as before.
         public static bool SmallReplaysLift;
+        // docs/370 §77 (kCloudedTimePortal, default off): set by cloudedborn's mark. Off: TimePortal pins as before.
+        public static bool TimePortalLift;
+        // §77: EA's per-portal PostWorldInit body is replayed at page-in only after EA's own call ran this world (initTravel = its
+        // HasTravelData, -1 = not run yet: EA's call still comes and covers the paged lot)
+        public static bool TimePortalInitDue(int initTravel) { return initTravel >= 0; }
         // docs/370 §63 (kCloudedHorseJump, default off): a born lot's content comes from the world file and never had EA's new-game
         // HorseJump link, whatever this load is; a page-in that is not a re-cloud (kFlagPaged) links them. Off: new game only (§60).
         public static bool WorldStartLinkDue(bool switchOn, bool newGame, uint rowFlags) { return newGame || (switchOn && (rowFlags & kFlagPaged) == 0); }
+        // docs/370 §141: EA's world-builder step (StartupBegin, the readers, StartupComplete's destroy) is a world-start step: a born row
+        // never had it. A re-cloud row's page holds the lot as it was live (its data objects, what EA's readers set), so it gets none.
+        public static bool WbdReplayDue(uint rowFlags) { return (rowFlags & kFlagPaged) == 0; }
 
         // docs/370 §50 [verified reads]: a vehicle on a born lot is read from another lot only through a Sim's LotHome
         // (Sim.GetOwnedAndUsableVehicle, SocialTest car/bike tests, Vehicle.IsOwnershipMeaningful) or a Sim's preferred / reserved
@@ -254,7 +279,7 @@ namespace Ts3Fixes
             return null;
         }
 
-        // mark flag bits (CloudedNative.Mark flags; 2 vacant, 4 refill are taken): 8 = EA's world-start step ran with world-builder
+        // mark flag bits (CloudedIc.Mark flags; 2 vacant, 4 refill are taken): 8 = EA's world-start step ran with world-builder
         // data (WorldBuilderData.HasData), so a page-in replays LoadWorldBuilderData on the lot
         public const uint kFlagWbData = 8;
         // docs/370 §47 B3: bits 24-31 = the counted MetaAutonomyType of an untagged venue lot (0 = none), stored at the mark when
@@ -317,6 +342,104 @@ namespace Ts3Fixes
             return r;
         }
 
+        // B4 at the mark: a lot in this new game's EpVenueTargets list is not clouded (EA bulldozes + rebuilds it at Play). null = not
+        // a placing load or targets unknown: clouded as before.
+        public static bool EpMarkKeep(List<ulong> targets, ulong lot) { return targets != null && targets.Contains(lot); }
+
+        // docs/370 §167 (household rule, after Decide): the mark runs while the active household is unknown (new game before Play,
+        // travel before arrival), and unknown counts as household. A lot that could become that household's home (homeCapable:
+        // residential, houseboat, base camp, dorm, any travel-home kind) is not born, it stays loaded; travelHome (base camp,
+        // dorm, travel-world home kinds) is never born, as any later travelling household may be put there. Known household: its
+        // home or property refuses as rule kHome. Counted as born-deferred-unknown-hh.
+        public static int MarkHomeGate(int r, bool householdKnown, bool homeCapable, bool travelHome, bool householdLot)
+        {
+            if (r != kCloudable) return r;
+            if (travelHome || (!householdKnown && homeCapable)) return kHomeUnknownHh;
+            if (householdKnown && householdLot) return kHome;
+            return kCloudable;
+        }
+
+        // §167: a SaveGame call is a travel-transition save only while worlds change (GameStates.IsTravelling) or a world move is
+        // pending; EA's bIsTravelling is HasTravelData (OptionsModel), true for any save on a travel world
+        public static bool TransitionSave(bool saveArg, bool changingWorlds, bool moving) { return saveArg && (changingWorlds || moving); }
+        // docs/370 §10.2 save barrier: a save-load deferred lot that did not page in would be written as loaded (empty: its objects, and
+        // for an NPC home the household's furniture, lost for good). A normal save first retries the page-in synchronously (SaveRetry,
+        // the save waits up to kSaveRetryMs) and is refused only if lots are still out after that (EA keeps the old file and shows its
+        // save-failed dialog); a travel save cannot be refused (EA never reads its result), it only retries longer. Unknown count = refuse.
+        public static bool SaveRefuse(int leftDeferred, bool travel) { return !travel && leftDeferred != 0; }
+        // Rodney 12-11 "retry, then refuse": past the flush settle (RecloudCore.kFlushSettleUs, 1 s) a page-in that answered "not yet" goes in
+        public const int kSaveRetryMs = 10000, kSaveRetryTravelMs = 30000;
+        // retry while a save has lots out (a known count) and its ceiling is not reached; travel waits longer, it has no refusal after it
+        public static bool SaveRetry(int leftDeferred, bool travel, long waitedMs) { return leftDeferred > 0 && waitedMs < (travel ? kSaveRetryTravelMs : kSaveRetryMs); }
+
+        // §167 read-back of the mark (queues read it): lots kept loaded by the household rule, lots refused by the hard check
+        public static string MarkHomeLine(int deferred, int held, bool hhKnown)
+        {
+            return "cloudedborn: born-deferred-unknown-hh n=" + deferred + " held n=" + held + " household " + (hhKnown ? "known" : "unknown");
+        }
+
+        // §167 held facts (shell CldHeld): a household / selected / unknown-scope Sim on the lot, a Suitcase (SU arrival luggage), a
+        // vehicle owned by the active household's lot (any household lot while it is unknown)
+        public static int Held(bool householdSim, bool suitcase, bool householdCar) { return householdSim || suitcase || householdCar ? kYes : kNo; }
+
+        // docs/370 §167 hard check: a lot holding household Sims or household-owned objects (held kYes) is never born or clouded,
+        // whatever the other rules say; unknown counts as household (refuses).
+        public static int HeldGate(int r, int held)
+        {
+            if (r != kCloudable) return r;
+            return held == kNo ? kCloudable : held == kYes ? kHouseholdHeld : kUnknownFact;
+        }
+
+        // docs/370 §187 second mark pass, once the household is known (Play / arrival done, same load). Home gate, in place of
+        // MarkHomeGate + HeldGate for the lots the first mark deferred: unknown household or a travel-home kind stays deferred, the
+        // household's home or property refuses (kHome), held or unknown-held refuses. Unknown scope counts as household.
+        public static int SecondHomeGate(int r, bool householdKnown, bool travelHome, bool householdLot, int held)
+        {
+            if (r != kCloudable) return r;
+            if (!householdKnown || travelHome) return kHomeUnknownHh;
+            if (householdLot) return kHome;
+            if (held != kNo) return held == kUnknown ? kUnknownFact : kHouseholdHeld;
+            return kCloudable;
+        }
+
+        // §187 row gate: the row is the state read in this pass (rowPass == pass), of a lot that is loaded now (not born, not
+        // re-clouded), and that read equal at the first mark (count, census, worth): the row is what a world-file load gives
+        public static int SecondRowGate(int rowPass, int pass, bool loaded, bool unchanged)
+        {
+            if (rowPass != pass || !loaded) return kUnknownFact;
+            return unchanged ? kCloudable : kChangedSinceMark;
+        }
+
+        // §187 persistence: a row in the native mark list is born at the next load of the world file, and that load (new game,
+        // first travel visit) runs with the household unknown. Pass-1 rows passed §167 with it unknown; a pass-2 row was cleared
+        // only with the household known, so it may be honoured only where the household is known at load: never at a world-file
+        // load. The pass therefore writes no row (CbSecondMark asks with false); unknown counts as household.
+        public static bool RowHonouredAtLoad(int rowPass, bool householdKnownAtLoad) { return rowPass == 1 || householdKnownAtLoad; }
+
+        public static bool SameRead(uint count1, uint census1, uint worth1, uint count2, uint census2, uint worth2) { return count1 == count2 && census1 == census2 && worth1 == worth2; }
+
+        // §187 when the pass runs: switch on, a first mark of this world epoch left deferred lots, household known and at home
+        // (Play done / arrival placed), live mode, no save running
+        public static bool SecondPassDue(bool on, bool pending, bool sameEpoch, bool householdKnown, bool homeSet, bool live, bool saving)
+        {
+            return on && pending && sameEpoch && householdKnown && homeSet && live && !saving;
+        }
+
+        // §187 feed (Rodney 2026-12-09): the pass's candidates go to the §75 re-cloud one at a time, never as a mark row. Due only
+        // with re-cloud on, a candidate left, no re-cloud op running, the household known (unknown counts as household), live mode
+        // and no save; RcOut still runs RecloudDecide (household, selected Sim, unknown scope refuse) on each candidate.
+        public static bool SecondFeedDue(bool recloudOn, bool candidates, bool jobBusy, bool householdKnown, bool live, bool saving)
+        {
+            return recloudOn && candidates && !jobBusy && householdKnown && live && !saving;
+        }
+
+        // §187 read-back (queues read it)
+        public static string SecondPassLine(string world, int n, int skippedHh, int skippedHeld, int skippedChanged, int skippedOther, int deferred)
+        {
+            return "cloudedborn: born-second-pass world " + world + " n=" + n + " skipped-hh=" + skippedHh + " skipped-held=" + skippedHeld
+                + " skipped-changed=" + skippedChanged + " skipped-other=" + skippedOther + " deferred=" + deferred;
+        }
+
         public static int Decide(LotFacts f) { return Decide(f, false); }
 
         // vacantLater (Rodney 2026-12-04): a residential lot no household lives on may load later under fog. The caller
@@ -331,6 +454,7 @@ namespace Ts3Fixes
             // order: identity, household and Sims first (the household exemption), then world state, then the lot's contents
             if (f.WorldLot != kNo) return f.WorldLot == kYes ? kWorldLot : kUnknownFact;
             if (f.HouseholdKnown != kYes) return f.HouseholdKnown == kNo ? kNoHousehold : kUnknownFact;
+            if (f.StoneLot == kYes) return kWeatherStoneLot;   // born: lifted by a keep row that keeps the stone (StoneKeptLift, docs/414)
             int[] rule = { kActive, kHome, kHouseholdProperty, kHouseboat, kSimsOn, kHouseholdNear, kCameraNear, kSimRefers, kScriptRefers, kFutureWorld, kResidential, kOccupied, kPurchasable, kUntaggedVenue, kTombOrShell };
             int[] val = { f.ActiveLot, f.HouseholdHome, f.HouseholdProperty, f.Houseboat, f.SimsOn, f.HouseholdNear, f.CameraNear, f.SimRefers, f.ScriptRefers, f.FutureWorld, f.Residential, f.Occupied, f.PurchasableVenue, f.UntaggedVenue, f.TombOrShell };
             for (int i = 0; i < rule.Length; i++)
@@ -349,6 +473,65 @@ namespace Ts3Fixes
             return kCloudable;
         }
 
+        // Row flag 2 (vacant home) of a cloudable mark: the native born thunk takes a residential lot only with it. Read from the
+        // facts, not as Decide(f, false) != kCloudable: with unloaddesim (DesimClear) the residential rule lifts there too, so no
+        // home got the flag and every residential row was refused at load (clouded-integ-1205 bp: 41 lots why 10).
+        // NPC home (docs/370 §42, clouded-npchome-1205): marked only under the unloaddesim lift (DesimClear), so the row carries
+        // flag 2 too, else native refuses it (why 10). Explicit household exemption here as well as in Decide: household home /
+        // property / active lot never; unknown counts as household. Live, the occupied rule goes to UdLive, or pages in when
+        // unloaddesim is off; vacant-only page-alls (play flow, move dialog, NPC pick) page these in too (conservative).
+        public static bool VacantRow(LotFacts f, bool vacantLater)
+        {
+            if (f == null || f.Residential != kYes) return false;
+            if (f.Occupied == kNo) return vacantLater;
+            return f.Occupied == kYes && f.DesimClear == kYes && f.HouseholdKnown == kYes && f.HouseholdHome == kNo
+                && f.HouseholdProperty == kNo && f.ActiveLot == kNo;
+        }
+
+        // May a page-in of a born lot that has a Household go on (CbClearEnsure)? Only an NPC home (VacantRow, unloaddesim) is born
+        // with a Household; it must page in (play flow pages every home before the picker sets the active household, so the picked
+        // family never lands on an empty lot: clouded-integ-1205b sv-smoke, Villa Alto household-born). The active household's lot,
+        // the active lot and an unknown active-household state (hhKnown false) never: unknown counts as household.
+        public static bool BornHouseholdPageIn(bool hasHousehold, bool hhKnown, bool isActiveHousehold, bool isActiveLot)
+        {
+            return !hasHousehold || (hhKnown && !isActiveHousehold && !isActiveLot);
+        }
+
+        // docs/924 §4 stone pin. Source of the pinned lot, in order: the per-save sidecar (ts3native played store, written at save from
+        // WeatherStone.Instance.LotCurrent), then the first-visit mark ids. The native pre-skip row scan of docs/924 §4.1 is not built
+        // (no pre-skip row reader exists): no source = today's behaviour (EA may spawn a second stone; StoneDrops cleans it up).
+        public const int kStoneSrcNone = 0, kStoneSrcSidecar = 1, kStoneSrcMark = 2;
+        public static ulong StonePinLot(ulong sidecarLot, ulong markLot, out int src)
+        {
+            if (sidecarLot != 0) { src = kStoneSrcSidecar; return sidecarLot; }
+            if (markLot != 0) { src = kStoneSrcMark; return markLot; }
+            src = kStoneSrcNone; return 0;
+        }
+        // the StoneLot fact of one lot: it holds a live stone, or it is the pinned lot (its stone may still be born)
+        public static int StoneLotFact(bool holdsLiveStone, ulong lot, ulong pinnedLot)
+        {
+            return holdsLiveStone || (pinnedLot != 0 && lot == pinnedLot) ? kYes : kNo;
+        }
+        // docs/924 §4.4 old saves with two stones: which stone stays bound. bound = index of sInstance among the live stones
+        // (-1 none); else the first idle one; -1 = none can be bound (all busy): nothing is dropped then.
+        public static int StoneKeep(int bound, bool[] idle)
+        {
+            if (bound >= 0) return bound;
+            if (idle != null) for (int i = 0; i < idle.Length; i++) if (idle[i]) return i;
+            return -1;
+        }
+        // the stones to Destroy(): never the kept one, never a busy one (summoning, in use, a user), never one whose lot scope is
+        // not a known non-household lot (lotScope kNo; household, selected-Sim lot or unknown scope = anything else). No kept
+        // stone: none (a world never loses its last stone to this).
+        public static List<int> StoneDrops(int keep, bool[] idle, int[] lotScope)
+        {
+            List<int> r = new List<int>();
+            if (keep < 0 || idle == null || lotScope == null || idle.Length != lotScope.Length) return r;
+            for (int i = 0; i < idle.Length; i++)
+                if (i != keep && idle[i] && lotScope[i] == kNo) r.Add(i);
+            return r;
+        }
+
         // Re-cloud on demand (docs/370 §75, Rodney 2026-12-04): may this LOADED lot be paged back out under fog? The never-re-cloud
         // list: world lot, household lots (home, property, active lot, houseboat), near household or selected Sims, a Sim on it,
         // a Sim / role / situation / service referring to it (NPC homes: their residents refer to them), objects in use, open
@@ -360,6 +543,7 @@ namespace Ts3Fixes
             if (f == null) return kUnknownFact;
             if (f.WorldLot != kNo) return f.WorldLot == kYes ? kWorldLot : kUnknownFact;
             if (f.HouseholdKnown != kYes) return f.HouseholdKnown == kNo ? kNoHousehold : kUnknownFact;
+            if (f.StoneLot == kYes) return kWeatherStoneLot;   // re-cloud: refused until the native re-cloud keep set exists (gap K3, docs/414 sec. 3.5)
             int[] rule = { kActive, kHome, kHouseholdProperty, kHouseboat, kOccupied, kSimsOn, kHouseholdNear, kSelectedNear, kSimRefers, kScriptRefers,
                 kObjectsInUse, kOpenInteractions, kPendingRoutes };
             int[] val = { f.ActiveLot, f.HouseholdHome, f.HouseholdProperty, f.Houseboat, f.Occupied, f.SimsOn, f.HouseholdNear, f.SelectedNear, f.SimRefers,
@@ -385,6 +569,7 @@ namespace Ts3Fixes
             if (f == null) { r.Add(kUnknownFact); return r; }
             if (f.WorldLot != kNo) { r.Add(f.WorldLot == kYes ? kWorldLot : kUnknownFact); return r; }
             if (f.HouseholdKnown != kYes) { r.Add(f.HouseholdKnown == kNo ? kNoHousehold : kUnknownFact); return r; }
+            if (f.StoneLot == kYes) r.Add(kWeatherStoneLot);
             int[] rule = { kActive, kHome, kHouseholdProperty, kHouseboat, kSimsOn, kHouseholdNear, kCameraNear, kSimRefers, kScriptRefers, kFutureWorld, kResidential, kOccupied, kPurchasable, kUntaggedVenue, kTombOrShell };
             int[] val = { f.ActiveLot, f.HouseholdHome, f.HouseholdProperty, f.Houseboat, f.SimsOn, f.HouseholdNear, f.CameraNear, f.SimRefers, f.ScriptRefers, f.FutureWorld, f.Residential, f.Occupied, f.PurchasableVenue, f.UntaggedVenue, f.TombOrShell };
             for (int i = 0; i < rule.Length; i++)
@@ -414,6 +599,13 @@ namespace Ts3Fixes
         // Distance from (px, pz) to the rectangle of the lot's four corners (any order), 0 inside. Moved from Atlas
         // LotFootprint.RectDist (G-666): corners sorted by angle around their mean, so a crossed list still gives the
         // rectangle. Never farther than the centre distance, so near-lot refusals only get stricter.
+        // docs/1007: the camera-near ring for EA's live Lot LOD distance lodM (WorldManager+0xDC, 70 vanilla, up to 300 with
+        // Apex LotDetailRange). EA ranks by the squared largest-axis distance to the lot rectangle in lot space (or the centre),
+        // at most sqrt 2 below our rectangle distance, so a lot EA may detail is within 1.415 x lodM of RectDist; plus 32 m for
+        // camera travel between two one-second scans. Never below 250 m: vanilla 70 gives 131, so the ring stays exactly 250.
+        public const float kCamNearM = 250f, kLodRectFactor = 1.415f, kLodSlackM = 32f;
+        public static float CameraNearM(int lodM) { return Math.Max(kCamNearM, lodM > 0 ? lodM * kLodRectFactor + kLodSlackM : 0f); }
+
         public static float RectDist(float[] xs, float[] zs, float px, float pz)
         {
             double cx = (xs[0] + xs[1] + xs[2] + xs[3]) / 4.0, cz = (zs[0] + zs[1] + zs[2] + zs[3]) / 4.0;
@@ -454,12 +646,43 @@ namespace Ts3Fixes
         // estimated cost the bank covers may start in a light tick; its measured cost is then taken out (the bank may go
         // negative: later light ticks repay it first). Until P3 splits one page-in over ticks, the cost of one lot lands in
         // one frame; the bank keeps the average spend inside the slack.
-        public const double kSlackTargetMs = 33, kSlackCapMs = 8, kSlackBankMaxMs = 4000;
+        // A 30 fps cadence ticks at ~33.3 ms (EA Aurora Skies census 2026-12-08: the fill ran 1800 calls a minute, never started a lot):
+        // ticks under kSlackHeavyMs earn at least kSlackTrickleMs; only ticks of kSlackHeavyMs and more count as heavy.
+        public const double kSlackTargetMs = 33, kSlackCapMs = 8, kSlackBankMaxMs = 4000, kSlackHeavyMs = 40, kSlackTrickleMs = 0.5;
         public static bool SlackStep(ref double bankMs, double tickMs, double needMs)
         {
-            if (tickMs <= 0 || tickMs >= kSlackTargetMs) { if (bankMs > 0) bankMs = 0; return false; }
-            bankMs = Math.Min(kSlackBankMaxMs, bankMs + Math.Min(kSlackCapMs, kSlackTargetMs - tickMs));
+            if (tickMs <= 0 || tickMs >= kSlackHeavyMs) { if (bankMs > 0) bankMs = 0; return false; }
+            bankMs = Math.Min(kSlackBankMaxMs, bankMs + Math.Max(kSlackTrickleMs, Math.Min(kSlackCapMs, kSlackTargetMs - tickMs)));
             return bankMs >= Math.Max(1.0, Math.Min(needMs, kSlackBankMaxMs));   // a lot past the bank's top still starts once it is full
+        }
+
+        // Fill floor (Rodney 2026-12-08: the fill never starves): with lots pending and the caller's live/unpaused gate open, at least
+        // kSlackFloorLotsPerMin starts a minute at any tick time, also when the slow ticks are our own page-ins (no frame-max back-off).
+        // A start is due when none started for 60/kSlackFloorLotsPerMin s; the first call of a world starts one at once.
+        public const int kSlackFloorLotsPerMin = 3;
+        public const long kSlackFloorGapUs = 60000000L / kSlackFloorLotsPerMin;
+        public static bool SlackFloor(long lastUs, long nowUs) { return lastUs == 0 || nowUs - lastUs >= kSlackFloorGapUs; }
+
+        // SlackStep, then the floor (floorLive: the caller's live gate). true = start one now; floor = started by the floor only (the
+        // caller does not debit the bank: the floor is its own budget). Any start restarts the floor clock (lastUs; 0 = none yet).
+        public static bool SlackGo(ref double bankMs, ref long lastUs, double tickMs, double needMs, long nowUs, bool floorLive, out bool floor)
+        {
+            floor = false;
+            bool go = SlackStep(ref bankMs, tickMs, needMs);
+            if (!go && floorLive && SlackFloor(lastUs, nowUs)) go = floor = true;
+            if (go) lastUs = nowUs;
+            return go;
+        }
+
+        // docs/370 §154 floor-sliced fill: a floor start pages in through the sliced page-in (docs/384 P2, native [Clouded]
+        // SlicedPageIn=1), one slice a frame at any tick time: the slack's preload budget (normalMs, 0 on a heavy tick) but at least
+        // kSlackFloorSliceMs, so a floor lot never stalls. A 726-object lot at 0.85 ms/object is ~155 slices (~9 s at 60 ms ticks),
+        // well inside the 20 s floor gap.
+        public const double kSlackFloorSliceMs = 4;
+        public static double FloorSliceMs(double normalMs) { return Math.Max(normalMs, kSlackFloorSliceMs); }
+        public static string FloorWholeLine(ulong id, int objects, string why, int count)
+        {
+            return "cloudedborn: floor-whole lot=0x" + id.ToString("X16") + " objects=" + objects + " why=" + why + " count=" + count;
         }
 
         // Facts for the mark (the skip list written after a first-visit load): the household, camera and active-lot facts
@@ -469,6 +692,18 @@ namespace Ts3Fixes
             if (f == null || f.WorldLot != kNo) return;
             f.HouseholdKnown = kYes;
             f.ActiveLot = kNo; f.HouseholdHome = kNo; f.HouseholdProperty = kNo; f.HouseholdNear = kNo; f.CameraNear = kNo;
+        }
+
+        // Save load with deferred lots (docs/370 10.1). A reader object waits for its lot's page-in only when it is script
+        // logic whose proxy is known to be unbound; unknown = post-load now, in EA's order (vanilla).
+        public static bool HoldObject(bool scriptLogic, int proxyBound) { return scriptLogic && proxyBound == kNo; }
+
+        // The defer list written at a save (docs/370 10.1, §10.2): live facts cloudable (Decide: household home / property, active lot,
+        // near household or selected Sims, Sims on it or referring to it all refuse; unknown refuses), and either a community lot or a
+        // vacant home (VacantRow with no household: no NPC home, a save load has no de-sim), no household or venue owner. Unknown = not listed.
+        public static bool DeferListable(int decide, int community, int owned, bool vacantHome)
+        {
+            return decide == kCloudable && owned == kNo && (community == kYes || (community == kNo && vacantHome));
         }
 
         // Class census of a lot: FNV-1a over the sorted class names (object ids differ between new games). Atlas Born.ClassCensus.
@@ -499,6 +734,14 @@ namespace Ts3Fixes
         // retry (§22): after the first -7 and its backoff (5 s, script init long done) a native object script still does not see is
         // no layer object either (the layer was never loaded, §19.3), so it stays beside the layer too. rerun14: the reloaded
         // WeatherStone lot read native 2 / script 1 for 20 min and never paged in. Script seeing more than native still refuses.
+        // docs/370 §56.5 keep identity: an object the born keep load created (native Mark op 12) is lot content, never a script
+        // spawn, whatever its kind (rabbit hole, role giver, a slotted child or an object the lot query missed). The page-in's
+        // spawn list, its foreign check and its Mark 5 hint read these three; the hint counts kept objects too (native subtracts
+        // its own identity count, ClHintBeside).
+        public static bool SpawnCandidate(bool ensureOrPond, bool keptId) { return !ensureOrPond && !keptId; }
+        public static int BesideKept(int objects, int kept) { return kept <= 0 ? objects : kept >= objects ? 0 : objects - kept; }
+        public static int KeptHint(int spawns, int kept, int lotCount) { return spawns > 0 && kept >= 0 && spawns + kept == lotCount ? spawns + kept : -1; }
+
         public static bool KeepBeside(int objects, int ensure, int ponds, int spawns, bool retry)
         {
             int seen = ensure + ponds + spawns;
@@ -518,6 +761,26 @@ namespace Ts3Fixes
                 || typeName == "ShowStage" || typeName == "VelvetRopes";
         }
         // kFlagKeeps (16, mark row: born with its kept objects, native CL_KEEPS): one definition, the §55 layout above
+
+        // docs/370 §213/§214 (back in §219.7): a world-builder data object joins a keep row's cloud list when it is on the lot, or off any
+        // lot and standing on it (§41.11 adopt rule)
+        // mutant: ["data object of another lot joins","|| (offAnyLot && standsHere)","|| standsHere"]
+        // mutant: ["any off-lot data object joins","|| (offAnyLot && standsHere)","|| offAnyLot"]
+        // mutant: ["only on-lot data objects join","return onThisLot || (offAnyLot","return onThisLot && (offAnyLot"]
+        public static bool KeepCloudWbd(bool onThisLot, bool offAnyLot, bool standsHere)
+        {
+            return onThisLot || (offAnyLot && standsHere);
+        }
+        // docs/370 §219, docs/413 §4 live-id twin rule (mirror of native ClGateAct gate 2): at a keep-row page-in a record on the
+        // cloud list loads with its id (0); off the list it is a twin of a live kept object (2: id 0, flagged, EA's tail destroys it)
+        // only when its id is live, else it loads with its own id (0): what EA destroyed at world start comes back for the replay.
+        public static int KeepLiveAct(bool onCloudList, bool live) { return live ? 2 : 0; }  // §219.3: a live cloud-list id twins too
+        // §219: on a keep row an object whose id native found live at the page-in is a kept original (lot content), never a spawn
+        public static bool KeepLiveOriginal(uint rowFlags, bool live) { return (rowFlags & kFlagKeeps) != 0 && live; }
+        // docs/1000 §4 ledger roles: W = id read from the lot's stream (world file, page file, save), S = made while the lot was out
+        // (random id, a script maker), N = native-only (no proxy). A stream id with no proxy is still N: it is not a script object.
+        public const char kRoleW = 'W', kRoleS = 'S', kRoleN = 'N';
+        public static char IdRole(bool fromStream, bool hasProxy) { return !hasProxy ? kRoleN : fromStream ? kRoleW : kRoleS; }
 
         // The keep set of one lot, or null when the lot cannot be born with a keep set. Per object i: parent[i] = index of its
         // parent on the lot (-1 none, -2 parent off the lot or unknown), keptKind[i], pins[i] (the mark's hook pin). The set is the
@@ -553,25 +816,209 @@ namespace Ts3Fixes
             return kept < n ? keep : null;
         }
 
-        // docs/370 §33: native-only objects kept at the page-in (§22) as the lot holds them now: native count minus every object
-        // script sees, never more than at the page-in. rerun19: the stone lot kept hidden=2 and later held 1 (script content equal,
-        // census equal), read objects 15/16. A vanilla lot has none (mark: native minus fruit == script classes), so one that
-        // appears after the page-in is counted (differs, fails closed); one that goes away was never lot content.
+        // docs/370 §224: KeepPlan sees only the pins checked object by object (hook pins, vehicle holds). The mark also pins by holds
+        // outside them (§70 special holds, §71.4 urn holds, a world type pin); a keep row clears the lot's pin, so a lot with such a
+        // key gets none. lotPins null = no mark walk (KeepPlan alone decides).
+        // mutant: ["unchecked hold accepted","!checkedKeys.Contains(k)) return false;","!checkedKeys.Contains(k)) return true;"]
+        // mutant: ["nothing checked accepted","if (checkedKeys == null || !checkedKeys.Contains(k))","if (checkedKeys != null && !checkedKeys.Contains(k))"]
+        // mutant: ["no mark walk refuses","if (lotPins == null) return true;","if (lotPins == null) return false;"]
+        public static bool KeepPinsCovered(List<string> lotPins, List<string> checkedKeys)
+        {
+            if (lotPins == null) return true;
+            foreach (string k in lotPins) if (checkedKeys == null || !checkedKeys.Contains(k)) return false;
+            return true;
+        }
+
+        // docs/1000 §4 id ledger of one born / re-clouded lot (docs/370 §219.1): role per id (W stream, S spawn, N native-only) and
+        // aliases (a W id -> the live survivor). Built once per lot at the mark / page-in, flat dictionaries, nothing per frame. It
+        // replaces the hidden counts (§33 HiddenNow, §193 CarriedHidden): an N row is subtracted only while its id is in the lot
+        // vector, still script-less to the lot query and not out by another rule; a reload carries the rows, not a number.
+        public sealed class IdLedger
+        {
+            public readonly Dictionary<ulong, char> Role = new Dictionary<ulong, char>();
+            public readonly Dictionary<ulong, ulong> Alias = new Dictionary<ulong, ulong>();
+            public void Set(ulong id, char role) { Role[id] = role; }
+            public bool Is(ulong id, char role) { char r; return Role.TryGetValue(id, out r) && r == role; }
+            public int Count(char role) { int n = 0; foreach (char r in Role.Values) if (r == role) n++; return n; }
+            public void Drop(char role) { foreach (ulong k in new List<ulong>(Role.Keys)) if (Role[k] == role) Role.Remove(k); }
+            // a carried ledger (save snap, sidecar) under this one: rows this world already has win
+            public void Under(IdLedger o) { if (o == null) return; foreach (KeyValuePair<ulong, char> e in o.Role) if (!Role.ContainsKey(e.Key)) Role[e.Key] = e.Value; foreach (KeyValuePair<ulong, ulong> e in o.Alias) if (!Alias.ContainsKey(e.Key)) Alias[e.Key] = e.Value; }
+        }
+        // one lot vector entry against the N rows: subtracted only when it is an N row, not listed by the lot query now (it became
+        // visible content) and not out by another rule (effect, vector Sim, spirit). A gone N row is simply absent from the vector.
+        public static bool NRowLeft(bool isN, bool listed, bool ruledOut) { return isN && !listed && !ruledOut; }
+        // docs/990 §3.3 / docs/370 §217 keep kind "vehicle" (kCloudedKeepVehicles): every vehicle on an NPC home is kept, its holder
+        // (ParkingSpace / BikeRack / BroomStand parent) follows through KeepPlan's parent closure. EA's away readers (GetVehicle via
+        // LotHome, preferred / reserved picks, boasts) then see the real car. Household, selected or unknown-scope homes never qualify
+        // (hhExempt: the active household lives there, or the active household is not known yet).
+        public static bool KeepVehicle(bool switchOn, bool isVehicle, bool residentHome, bool hhExempt)
+        {
+            return switchOn && isVehicle && residentHome && !hhExempt;
+        }
+        // a keep row of vehicles / urns only keeps the §42 de-sim lift of an NPC home (DesimClear stays); a row with a role giver
+        // drops it (Sims on or bound for it page it in, §56.2)
+        // docs/990 §3.2 / docs/370 §217.2 (kCloudedKeepRoleSets): the partner classes an M5 giver (KeepNeedsOthers) reads on its own
+        // lot, kept with it instead of refusing the row [V decompiled 1.67: Piano.PushRoleStartingInteraction room BandInstruments,
+        // BarAdvanced.GetReviewText the lot's bars, BarProfessional extenders, ShowStage.FindNearestShowFloor / its rig, VelvetRopes
+        // the lot's ropes]. null = not an M5 giver.
+        public static string[] KeepPartners(string typeName)
+        {
+            switch (typeName)
+            {
+                case "Piano": return new[] { "BandInstrument" };
+                case "BarAdvanced": case "BarProfessional": case "PoolBar": return new[] { "BarAdvanced", "BarExtender" };
+                case "ShowStage": return new[] { "ShowFloor", "ShowStageRig" };
+                case "VelvetRopes": return new[] { "VelvetRopes" };
+            }
+            return null;
+        }
+        public static void KeepAddPartners(string[] chain, List<string> into)
+        {
+            foreach (string t in chain) { string[] p = KeepPartners(t); if (p != null) foreach (string x in p) if (!into.Contains(x)) into.Add(x); }
+        }
+        // role kind of one object (chain = its type names, most derived first): a plain giver "role giver" (§56, unchanged); an M5
+        // giver or a partner of an M5 giver on the lot "role set" when the switch is on and the lot is not exempt; else null (an
+        // M5 giver then refuses the row, as before)
+        public static string KeepRoleKind(bool setsOn, bool isGiver, string[] chain, List<string> lotPartners, bool hhExempt)
+        {
+            bool m5 = false;
+            foreach (string t in chain) if (KeepNeedsOthers(t)) m5 = true;
+            if (isGiver && !m5) return "role giver";
+            if (!setsOn || hhExempt) return null;
+            if (isGiver) return "role set";
+            if (lotPartners != null) foreach (string t in chain) if (lotPartners.Contains(t)) return "role set";
+            return null;
+        }
+        // docs/990 §3.5 / docs/370 §217.1 keep kind "urnstone" (kCloudedKeepUrns): every urn on a lot that is not the household's (or any
+        // lot while the household is unknown) is kept; its world-file script half binds as at any load, so no park / transplant runs
+        public static bool KeepUrn(bool switchOn, bool isUrn, bool hhExempt)
+        {
+            return switchOn && isUrn && !hhExempt;
+        }
+        // docs/990 §3.4 / docs/370 §217.3 keep kind "gangway" (kCloudedKeepGangways): the Gangway of an empty port on Isla Paradiso is
+        // kept, so EA's away readers (Lot.GetGangway, IsUnoccupiedPortLot -> Helm.GetValidPortsForHousehold: NPC move, helm pick,
+        // change-port social) answer as vanilla [V decompiled 1.67 Lot.cs:9577-9605]. The docking slot is the gangway's own
+        // (Gangway.CreateAndDockHouseboat GetPositionOfSlot), so nothing else of the port is read. hullBound: a hull names the gangway
+        // (docked: the §174 unit rule; sailing back: it would move onto a clouded lot unseen), never kept. hhExempt also covers the
+        // household or the selected Sim on any houseboat (§172.2 gate 1).
+        public static bool KeepGangway(bool switchOn, bool isGangway, bool hullBound, bool portWorld, bool hhExempt)
+        {
+            return switchOn && isGangway && !hullBound && portWorld && !hhExempt;
+        }
+        // docs/990 §3.6 / docs/370 §217.4 named-warp step 1 (kCloudedNamedWarpTargets): a warp object (Warp: the world holds a named link
+        // of its kind) still holds its lot only when it can be a named target: its own name is set (EA's GetNamedWarpWell /
+        // GetNamedDestination match a source's link against the name of every DiveWell / IUnderwaterCaveDestination, any lot, random
+        // pick) [V decompiled 1.67 DiveWell.cs:1082-1101, UnderwaterCave.cs:1377-1396]. Any set name counts, not only names linked at
+        // the mark: a link set later in build mode can only name an object that has a name. Sources without a name and closest-type
+        // wells (lot-local) stop holding. hhExempt (the household's lot, or the household unknown): every warp object holds as before.
+        public static bool WarpHolds(bool narrowOn, bool warp, bool named, bool hhExempt)
+        {
+            return warp && (!narrowOn || named || hhExempt);
+        }
+        // urns keep the de-sim lift too (an NPC home's family graves; a ghost spawned by a kept urn is a Sim on the lot: page-in)
+        public static bool KeepDesim(string kinds)
+        {
+            if (string.IsNullOrEmpty(kinds)) return false;
+            foreach (string k in kinds.Split('+')) if (k != "vehicle" && k != "urnstone") return false;
+            return true;
+        }
+        // docs/370 §217.5 (a) / §217.6: the kinds a live keep re-cloud may keep (1 vehicle, 2 urnstone, 4 gangway); any other kind on the
+        // row (role giver, role set, stone) keeps the lot loaded as before
+        public static bool RecloudKeepKinds(string kinds)
+        {
+            if (string.IsNullOrEmpty(kinds)) return false;
+            foreach (string k in kinds.Split('+')) if (k != "vehicle" && k != "urnstone" && k != "gangway") return false;
+            return true;
+        }
+        // may this lot re-cloud with its keep set now: switch + native gate, household known, not the household's lot (home,
+        // property, held), no household / selected / unknown-scope Sim on it or living there, only kinds 1, 2, 4. Unknown counts as household.
+        public static bool RecloudKeepGate(bool switchOn, bool nativeOk, bool hhKnown, bool hhLot, bool exemptSimOn, string kinds)
+        {
+            return switchOn && nativeOk && hhKnown && !hhLot && !exemptSimOn && RecloudKeepKinds(kinds);
+        }
+        // the drop list of a keep re-cloud: every vector id not kept (the kept objects stay live, never destroyed)
+        public static List<ulong> RecloudKeepDrop(List<ulong> vector, Dictionary<ulong, bool> kept)
+        {
+            List<ulong> r = new List<ulong>();
+            foreach (ulong id in vector) if (kept == null || !kept.ContainsKey(id)) r.Add(id);
+            return r;
+        }
+        // OutWrite's same word: bit 0 same (ignored, every re-cloud is a page row), bit 1 keep row (native §217.6)
+        public static int RecloudOutSame(bool same, bool keeps) { return (same ? 1 : 0) | (keeps ? 2 : 0); }
+        // what the §187 second pass does with a keep lot: feed the live keep re-cloud (this session) or nothing; never a list row
+        // (a persisted row is honoured at the next world-file load, where the household is unknown again)
+        public const int kKeepNone = 0, kKeepFeed = 1, kKeepRow = 2;
+        public static int SecondKeepAction(bool gateOk, int pass) { return gateOk && pass == 2 ? kKeepFeed : kKeepNone; }
+        // docs/414 §3.1 / docs/370 §215 keep kind "weather stone" (kCloudedKeepWeatherStone): the world's stone stays loaded in place,
+        // the rest of its lot clouds, so WeatherStone.sInstance stays bound and EA never spawns a second stone (docs/924 §1.5). Only a
+        // calm stone (StoneCalm) on a lot that is not exempt; else the StoneLot fact keeps the lot whole as before.
+        public static bool KeepStone(bool switchOn, bool isStone, bool calm, bool hhExempt)
+        {
+            return switchOn && isStone && calm && !hhExempt;
+        }
+        // calm = ReadyForSummoning or Resting with no fog emitters (they are other lot objects the stone destroys at Resting);
+        // fogEmitters < 0 = unread: busy (fails closed)
+        public static bool StoneCalm(bool readyOrResting, int fogEmitters)
+        {
+            return readyOrResting && fogEmitters == 0;
+        }
+        // the StoneLot fact after the keep plan: a row that keeps the stone lifts it (kNo); any other row leaves it
+        public static int StoneKeptLift(int stoneLot, string kinds)
+        {
+            if (string.IsNullOrEmpty(kinds)) return stoneLot;
+            foreach (string k in kinds.Split('+')) if (k == "weather stone") return kNo;
+            return stoneLot;
+        }
+        // one line per keep row at the mark (docs/990 performance rule: the set is decided once, no per-frame work)
+        public static string KeepKindLine(ulong lot, string kinds, int kept, int clouded)
+        {
+            return "keepkind: lot=0x" + lot.ToString("X16") + " kind=" + (string.IsNullOrEmpty(kinds) ? "-" : kinds) + " kept=" + kept + " clouded=" + clouded;
+        }
+
         // docs/370 §41.5: the lot's content count. Kept script spawns (§17) are left out whether lot queries still see them or not:
         // keptOff = kept spawns alive on the lot that GetObjects no longer returns (gapbc SV: the settle move of a WeatherStone left
-        // it in native's lot list only; the round trip then read 27/26). Both the page-in check and the round trip use this.
-        public static int CountNow(int native, int rand, int keptSeen, int keptOff, int hiddenAtPageIn, int visible)
+        // it in native's lot list only; the round trip then read 27/26). nLeft = the ledger's N rows still on the lot (NRowLeft).
+        public static int CountNow(int native, int rand, int keptSeen, int keptOff, int nLeft)
         {
-            return native - rand - keptSeen - keptOff - HiddenNow(hiddenAtPageIn, native, visible + keptOff);
+            return native - rand - keptSeen - keptOff - Math.Max(0, nLeft);
         }
 
         // docs/370 §43.6 G6: how often a daily alarm at hourOfDay fired in (t0, t1] (clock ticks, tph = ticks per hour; tick 0 is
         // a day start). EA's venue cleanup (LotManager.CleanUpLotsAndInventories) runs daily at 3:00; a born lot missed each one.
+        // docs/clouded-mutations-seasons M3: the state of the last of two daily alarms (open fires "on", close fires "off"); wraps midnight
+        public static bool InOpenHours(double hour, double open, double close)
+        {
+            if (open == close) return false;
+            return open < close ? hour >= open && hour < close : hour >= open || hour < close;
+        }
+
+        // M18 late (docs/370 sec. 200): the lot-type helper paged a lot in, but its script objects (and late kept spawns) attach after it ran;
+        // it is re-run on that lot while forbidden objects remain, at most kLotTypeLatePasses times. Unknown scope (not a known non-household lot) never re-runs.
+        public const int kLotTypeLatePasses = 8;
+        public static bool LotTypeRerun(bool knownNonHousehold, int forbidden, int passes) { return knownNonHousehold && forbidden > 0 && passes >= 0 && passes < kLotTypeLatePasses; }
+
         public static int DailyRunsBetween(long t0, long t1, long tph, double hourOfDay)
         {
             if (tph <= 0 || t1 <= t0) return 0;
             double h0 = (double)t0 / tph - hourOfDay, h1 = (double)t1 / tph - hourOfDay;
             return (int)(Math.Floor(h1 / 24.0) - Math.Floor(h0 / 24.0));
+        }
+
+        // docs/370 §161 (clouded season mutations): memory log of world events by clock tick (never saved). Index of the first entry
+        // after t0 (strictly later), or ticks.Count when none; entries are appended in clock order.
+        public static int FirstAfter(List<long> ticks, long t0)
+        {
+            int i = 0;
+            while (i < ticks.Count && ticks[i] <= t0) i++;
+            return i;
+        }
+
+        // M2: vanilla's 3:00 cleanup kicks a festival marker when the season changed since its last swap. A page-in missed that kick
+        // when a season change after t0 was followed by a 3:00 before now. lastChange = tick of the last logged season change (or -1).
+        public static bool KickMissed(long t0, long lastChange, long now, long tph)
+        {
+            if (lastChange < 0 || lastChange <= t0) return false;
+            return DailyRunsBetween(lastChange, now, tph, 3.0) > 0;
         }
 
         // §54: one alarm of a paged-in object as the catch-up sees it. Key = EA's handle; LeftH = real time left now; PeriodH > 0 =
@@ -581,22 +1028,179 @@ namespace Ts3Fixes
         public sealed class CatchUpAlarm
         {
             public object Key; public double LeftH, PeriodH; public bool Allowed; public string Name;
+            public int Steps;   // docs/403: with Once, fire up to Steps times in a row at the first due moment (closed form), not once
+            public bool Producer;   // docs/403 §1b: Steps counts produced batches (ProducerCount, undamped), not a damped negative accumulator
+            public bool Once;   // docs/376 GC-9: a parked lot-local alarm, fired at most once over dt (random-equal), then moved to vanilla's phase
             public double Off, Next;   // set by CatchUpRun: virtual time it was set at, virtual time of its next fire (0 = born, dt = now)
+            public double WindowH;   // docs/370 §54.7: > 0 = replay only the last WindowH of dt (CatchUpWindowH); 0 = all of dt
+            public object Owner; public string NegGroup; public int NegCap;   // §54.7 negative damping: at most NegCap fires per owner and group
+            public double SpanH;   // docs/404 rank 3 / §54.9: > 0 = a once-fired daily alarm is dropped when its last missed fire is older than SpanH (OnceStale)
+            public bool AtOff;   // docs/418 §4.1: already due at its virtual set time (a save-load deferred alarm due at or before the save): fires at Off, not a period later
+        }
+
+        // docs/370 §54.7 plausible catch-up: callbacks whose end state after dt is reached (or forgotten) within a bounded window,
+        // so only the last window of dt is replayed. dt shorter than the window = the full replay (exact for short outages).
+        //   spawner: at capacity it only prunes (3 h) and respawns, the set after 24 h is the stationary one [inferred, I-776-1]
+        //   plant: auto-grow p = 0.5 a stage a day, Planted -> Harvest in ~8 days, then the fruit cycle repeats (240 h) [inferred, I-776-2]
+        //   honey: 5 h per jar, storage limit 5, so 30 h fills it; later fires return at the limit [verified BeekeepingBox.ProduceHoney]
+        //   nectar: GenerateDailyBottles empties and refills the rack, only the last fire survives [verified]
+        public static double CatchUpWindowH(string key)
+        {
+            switch (key)
+            {
+                case "ObjectSpawner.TriggerSpawn": case "ObjectSpawner.DeleteOldestUntakenObject": return 24;
+                case "Plant.EvaluatePlantGrowth": return 240;
+                case "BeekeepingBox.ProduceHoney": return 30;
+                case "NectarRack.GenerateDailyBottles": return 24;
+                default: return 0;
+            }
+        }
+
+        // docs/370 §54.7 fishing spot net state: the three daily alarms (activate, deactivate, deplete) only set flags, so the state at
+        // page-in is the last activate vs the last deactivate, and a deplete after the last activate. left < 0 = alarm absent; left =
+        // real hours to its next fire (a daily alarm, as CatchUpFirst). Returns kFn* bits; the caller calls deactivate or activate,
+        // then deplete (ActivateSpot clears the deplete flag). Tie activate = deactivate: deactivate wins [inferred, I-776-3].
+        // docs/370 §54.7 negative damping: decay steps an object may take in one catch-up (group, cap per object). Spoil: 2 of EA's
+        // 8 h steps (fresh food ends mid-range, never Horrifying from catch-up alone); trash, shreds: one ageing step. 0 = no cap.
+        public static int CatchUpNegCap(string key, out string group)
+        {
+            group = null;
+            switch (key)
+            {
+                case "PreparedFood.ForceSpoil": case "PreparedFood.FoodSpoilageAlarmHandler": group = "spoil"; return 2;
+                case "TrashPile.AlarmCallbackFreshToOld": case "TrashPile.AlarmCallbackOldToAncient": group = "trash"; return 1;
+                case "HarvestableShreds.AlarmCallbackDecay": group = "shreds"; return 1;
+                default: return 0;
+            }
+        }
+
+        // docs/370 §54.8 season jump: a plant growth day replays with the season of the replayed day, not today's. EA season ids
+        // (Sims3.SimIFace.Enums.Season): Summer 1, Fall 2, Winter 4, Spring 8. Plant dormancy is frost > 0.5 [verified Plant.UpdateSeasonalState];
+        // frost follows the season, so a replayed day is dormant when its season is Winter [inferred, I-660-77].
+        public const int kSeasonSummer = 1, kSeasonFall = 2, kSeasonWinter = 4, kSeasonSpring = 8;
+        public static int SeasonBefore(int season)
+        {
+            switch (season) { case kSeasonSummer: return kSeasonSpring; case kSeasonFall: return kSeasonSummer; case kSeasonWinter: return kSeasonFall; default: return kSeasonWinter; }
+        }
+        public static bool IsSeason(int s) { return s == kSeasonSummer || s == kSeasonFall || s == kSeasonWinter || s == kSeasonSpring; }
+        // the season at a tick, from the memory log of season transitions (times ascending, ids = the season that began, prevs = the
+        // season it ended, SeasonTransitionEvent.PreviousSeason) kept since logStart; cur = today's season (live). Before the log
+        // starts the season is unknown: today's (collapse, never a guess). docs/370 §54.8 + season settings live (docs/408):
+        // the player can disable seasons and change lengths in Options mid-game, so EA's order skips disabled seasons
+        // (ProgressManager.GetNextEnabledSeason [verified]) and the season before the first entry is the logged one; the natural
+        // order (SeasonBefore) only when no prevs were logged. A logged season that is now disabled stays: those days were that
+        // season on a loaded lot too. A record that is no season id maps to today's (never throws).
+        public static int SeasonAt(IList<long> times, IList<int> seasons, IList<int> prevs, long logStart, long tick, int cur)
+        {
+            if (times == null || seasons == null || tick < logStart) return cur;
+            int n = Math.Min(times.Count, seasons.Count);
+            if (n == 0) return cur;
+            int s;
+            if (tick < times[0]) s = prevs != null && prevs.Count > 0 ? prevs[0] : SeasonBefore(seasons[0]);
+            else
+            {
+                int k = 0;
+                for (int i = 0; i < n; i++) if (times[i] <= tick) k = i;
+                s = seasons[k];
+            }
+            return IsSeason(s) ? s : cur;
+        }
+        // what one replayed plant growth day does: kSjCall = EA's EvaluatePlantGrowth as today, kSjSkip = no growth (a dormant day),
+        // kSjGrow = the growth step alone (AutoGrow) with the seasonal flags cleared, because today's frost would stop the callback (only when today is dormant).
+        // A greenhouse or indoor plant is sheltered: no dormancy in any season [verified], so its days always call. Without the
+        // auto-grow step (a lot that is not auto-grow) or the season log the day calls as before.
+        public const int kSjCall = 0, kSjSkip = 1, kSjGrow = 2;
+        public static int SeasonJumpAction(bool sheltered, bool seasonKnown, bool thenWinter, bool nowDormant, bool canGrow)
+        {
+            if (sheltered || !seasonKnown) return kSjCall;
+            if (thenWinter) return kSjSkip;
+            return nowDormant && canGrow ? kSjGrow : kSjCall;   // today not dormant: the callback itself flips the flags and grows
+        }
+
+        public const int kFnActivate = 1, kFnDeactivate = 2, kFnDeplete = 4;
+        public static double DailyLastFire(double leftH, double dtH)
+        {
+            if (leftH < 0 || dtH <= 0) return -1;
+            double x = dtH + leftH - 24;
+            while (x > dtH) x -= 24;
+            return x > 0 ? x : -1;
+        }
+        public static int FishNet(double actLeft, double deactLeft, double depLeft, double dtH)
+        {
+            double a = DailyLastFire(actLeft, dtH), d = DailyLastFire(deactLeft, dtH), p = DailyLastFire(depLeft, dtH);
+            int r = 0;
+            if (a > d) r |= kFnActivate;
+            else if (d > 0) r |= kFnDeactivate;
+            if (p > 0 && p > a) r |= kFnDeplete;
+            return r;
         }
 
         // §54: virtual first fire of an alarm set at virtual time off whose real time left is leftH, now = virtual dt. A repeating
         // alarm whose period is whole days keeps its hour of day (AddAlarmDay: phase from the clock, not from when it was set) [verified
         // AlarmManager.AddAlarmDay = AddAlarmRepeating(hours to the hour, 1 day) or weekly timers]; any other alarm runs from when it
         // was set (AddAlarm / AddAlarmRepeating count from the call).
-        public static double CatchUpFirst(double leftH, double periodH, double off, double dtH)
+        public static double CatchUpFirst(double leftH, double periodH, double off, double dtH) { return CatchUpFirst(leftH, periodH, off, dtH, false); }
+        // atOff (docs/418 §4.1): the alarm existed before off and was due at off (Simulate fires due <= now), so a phase landing
+        // exactly on off is a fire at off; else it was set at off (AddAlarmDay counts the next hour) and that phase is a period later.
+        public static double CatchUpFirst(double leftH, double periodH, double off, double dtH, bool atOff)
         {
             if (periodH > 0 && periodH % 24.0 == 0)
             {
                 double f = (leftH + dtH - off) % periodH;   // its real next fire is virtual dtH + leftH
-                if (f <= 0) f += periodH;
+                if (f < 0 || (f == 0 && !atOff)) f += periodH;
                 return off + f;
             }
             return off + leftH;
+        }
+
+        // docs/418 §4.1 (cloudedsaveload): a save-load deferred lot's object alarms come from the save (absolute times; vH = saved
+        // fire - save clock T0, hours) and are parked while the lot is held. At page-in each goes back to the real time left (from
+        // now, dtH after T0) that puts its CatchUpFirst (off 0) fire at vH: a whole-day alarm keeps its saved hour (saved time plus
+        // whole periods, at or after now), any other counts vH from now. Never < 0: no restored alarm is overdue, so EA's one late
+        // fire (AlarmManager.Simulate) never adds a step to the replay. Due at or before the save (vH <= 0) = due at T0, as EA's first
+        // simulate: the replay fires it at virtual 0 (a non-day alarm: Next = 0 <= dt; a whole-day one: CatchUpAlarm.AtOff).
+        public static double CslAlarmLeftH(double vH, double periodH, double dtH)
+        {
+            if (vH < 0) vH = 0;
+            if (periodH > 0 && periodH % 24.0 == 0)
+            {
+                double left = vH - dtH;
+                if (left < 0) left += Math.Ceiling(-left / periodH) * periodH;
+                return left;
+            }
+            return vH;
+        }
+
+        // docs/418 §4.1: a whole-day alarm due at or before the save clock: the replay fires it at virtual 0 (CatchUpAlarm.AtOff), as
+        // EA's first Simulate after the load would. Due a whole period after it is not: its fire at the save moment was already made.
+        public static bool CslDueAtT0(double vH, double periodH)
+        {
+            return periodH > 0 && periodH % 24.0 == 0 && vH <= 0;   // a non-day alarm's Next = vH: 0 already fires (Next <= dt)
+        }
+
+        // docs/418 §4.1: the catch-up / day-replay T0 of a page-in. A save-load deferred lot holds the save's state: its save clock.
+        // Else a born lot of this session's mark or new game (bornT0), else a save manifest's born lot (world-file state since day 0, 3:00).
+        public static long CatchUpT0(long cslT0, long bornT0, long tph) { return cslT0 >= 0 ? cslT0 : bornT0 >= 0 ? bornT0 : 3 * tph; }
+
+        // docs/404 rank 3 (docs/370 §54.9): a missed daily alarm whose effect has an active span (ghost rising 5 h, fireworks show 1 h)
+        // fires at page-in only when its last missed fire is at most spanH old; older = skipped, the next fire is vanilla's. next = the
+        // first virtual fire (0..dtH), period = its period in hours (> 0, whole days), dtH = hours out. spanH <= 0 = no span known.
+        public static bool OnceStale(double next, double periodH, double dtH, double spanH)
+        {
+            if (spanH <= 0 || periodH <= 0 || next > dtH) return false;
+            double last = next + Math.Floor((dtH - next) / periodH) * periodH;
+            return dtH - last > spanH;
+        }
+        public static int StaleSkips;   // test / log counter: once-fires dropped as stale
+        // callback key (ApKey) -> active span in hours; 0 = none known (Urnstone ghost stays kGhostSpawnDuration = 5 h [V, Urnstone.cs], City Hall show kFireworkShowDuration = 60 min [V, CityHall.cs])
+        public static double OnceSpanH(string key)
+        {
+            switch (key)
+            {
+                case "Urnstone.AlarmCallbackSpawnGhost": return 5;
+                case "ScheduleFireworkShow.SetOffFireworks": return 1;
+                default: return 0;
+            }
         }
 
         // §54: replays the allowed alarms of one object in virtual time (0 = the moment the lot was born, dtH = now) in fire order,
@@ -607,20 +1211,77 @@ namespace Ts3Fixes
         public static int CatchUpRun(CatchUpSnapshot snapshot, CatchUpFire fire, double dtH, int cap,
             Dictionary<object, double> shifts, out bool capped)
         {
-            capped = false;
-            Dictionary<object, CatchUpAlarm> known = new Dictionary<object, CatchUpAlarm>();
+            CatchUpState s = new CatchUpState(dtH, cap);
+            CatchUpBegin(s, snapshot);
+            CatchUpStep(s, snapshot, fire, null, 0);
+            CatchUpShifts(s, shifts);
+            capped = s.Capped;
+            return s.Fires;
+        }
+
+        // docs/370 §54.10 catch-up cost: the run as a resumable state (CatchUpRun = Begin, one unbounded Step, Shifts). A Step fires
+        // at least one alarm, then asks more() before each further fire; false = the slice ends with every alarm still to fire in
+        // Known (the caller parks those due soon, CatchUpParkKeys). eH = real hours since Begin (0 inside its frame): an alarm a
+        // callback adds in a later slice was set at the real clock, so a non-day alarm's time left is read back to its length.
+        public delegate bool CatchUpMore();
+        public sealed class CatchUpState
+        {
+            public readonly double DtH; public readonly int Cap;
+            public readonly Dictionary<object, CatchUpAlarm> Known = new Dictionary<object, CatchUpAlarm>();
+            public readonly Dictionary<object, bool> Damped = new Dictionary<object, bool>();   // §54.7: over its negative cap, left as EA set it
+            public readonly Dictionary<object, Dictionary<string, int>> Neg = new Dictionary<object, Dictionary<string, int>>();
+            public int Fires, Slices; public bool Capped, Done;
+            public CatchUpState(double dtH, int cap) { DtH = dtH; Cap = cap; }
+        }
+
+        public static void CatchUpBegin(CatchUpState s, CatchUpSnapshot snapshot)
+        {
+            double dtH = s.DtH;
+            Dictionary<object, CatchUpAlarm> known = s.Known;
             foreach (CatchUpAlarm a in snapshot())
-                if (a.Allowed) { a.Off = 0; a.Next = CatchUpFirst(a.LeftH, a.PeriodH, 0, dtH); known[a.Key] = a; }
-            int fires = 0;
+                if (a.Allowed) { a.Off = a.WindowH > 0 && a.WindowH < dtH ? dtH - a.WindowH : 0; a.Next = CatchUpFirst(a.LeftH, a.PeriodH, a.Off, dtH, a.AtOff && a.Off == 0); known[a.Key] = a; }
+        }
+
+        // true = done (nothing left due, or the cap); false = the budget ended the slice, call again
+        public static bool CatchUpStep(CatchUpState s, CatchUpSnapshot snapshot, CatchUpFire fire, CatchUpMore more, double eH)
+        {
+            if (s.Done) return true;
+            double dtH = s.DtH; int cap = s.Cap;
+            Dictionary<object, CatchUpAlarm> known = s.Known;
+            Dictionary<object, bool> damped = s.Damped;
+            Dictionary<object, Dictionary<string, int>> neg = s.Neg;
+            int fires = s.Fires, slice = 0;
+            bool capped = false;
+            s.Slices++;
             while (true)
             {
                 CatchUpAlarm due = null;
                 foreach (CatchUpAlarm a in known.Values) if (a.Next <= dtH && (due == null || a.Next < due.Next)) due = a;
                 if (due == null) break;
+                if (slice > 0 && more != null && !more()) { s.Fires = fires; return false; }   // §54.10: budget over, resume later
                 if (fires >= cap) { capped = true; break; }
+                if (due.NegCap > 0 && due.Owner != null && due.NegGroup != null)
+                {
+                    Dictionary<string, int> m;
+                    if (!neg.TryGetValue(due.Owner, out m)) neg[due.Owner] = m = new Dictionary<string, int>();
+                    int c; m.TryGetValue(due.NegGroup, out c);
+                    if (c >= due.NegCap) { known.Remove(due.Key); damped[due.Key] = true; continue; }
+                    m[due.NegGroup] = c + 1;
+                }
+                if (due.Once && OnceStale(due.Next, due.PeriodH, dtH, due.SpanH))
+                {
+                    StaleSkips++;   // docs/404 rank 3: the active span is over; wait for vanilla's next fire (phase as GC-9 keeps it)
+                    due.Next += due.PeriodH;
+                    while (due.Next <= dtH) due.Next += due.PeriodH;
+                    continue;
+                }
                 double tau = due.Next;
                 fire(due);
-                if (due.PeriodH > 0) due.Next += due.PeriodH; else known.Remove(due.Key);
+                slice++;
+                if (due.Once && due.Steps > 1 && due.PeriodH > 0)
+                    for (int s2 = (due.Producer ? ProducerCount(dtH - due.Next + due.PeriodH, due.PeriodH, due.Steps) : EndFires(due.Next, due.PeriodH, dtH, due.Steps)) - 1; s2 > 0 && fires < cap; s2--) { fire(due); fires++; }
+                if (due.PeriodH > 0) { due.Next += due.PeriodH; if (due.Once) while (due.Next <= dtH) due.Next += due.PeriodH; }   // GC-9: once, then vanilla's phase
+                else known.Remove(due.Key);
                 fires++;
                 Dictionary<object, bool> seen = new Dictionary<object, bool>();
                 foreach (CatchUpAlarm a in snapshot())
@@ -630,21 +1291,191 @@ namespace Ts3Fixes
                     CatchUpAlarm k;
                     if (known.TryGetValue(a.Key, out k)) { k.LeftH = a.LeftH; continue; }
                     if (a.Key.Equals(due.Key)) continue;   // the one-shot just fired, if the snapshot still lists it
-                    a.Off = tau; a.Next = CatchUpFirst(a.LeftH, a.PeriodH, tau, dtH); known[a.Key] = a;
+                    if (damped.ContainsKey(a.Key)) continue;
+                    if (a.Once) continue;   // GC-9: an alarm a once-fire set stays as EA set it (counts from now): one fire per parked alarm
+                    a.Off = tau; a.Next = CatchUpFirst(CatchUpLeftAt(a.LeftH, a.PeriodH, eH), a.PeriodH, tau, dtH); known[a.Key] = a;
                 }
                 List<object> gone = new List<object>();
                 foreach (object key in known.Keys) if (!seen.ContainsKey(key)) gone.Add(key);
                 foreach (object key in gone) known.Remove(key);
             }
+            s.Fires = fires; s.Capped = capped; s.Done = true;
+            return true;
+        }
+
+        // §54.10: an alarm's time left as read at a resumed slice is from the run's start clock (anchored), so the alarm a callback
+        // just added at the real clock (eH after the start) has eH more than its length. A whole-day alarm keeps its hour of day
+        // (CatchUpFirst reads the phase from the anchored time); any other counts from when it was set: its length.
+        public static double CatchUpLeftAt(double leftH, double periodH, double eH)
+        {
+            if (eH <= 0 || (periodH > 0 && periodH % 24.0 == 0)) return leftH;
+            return Math.Max(0, leftH - eH);
+        }
+
+        public static void CatchUpShifts(CatchUpState s, Dictionary<object, double> shifts)
+        {
+            double dtH = s.DtH;
             if (shifts != null)
-                foreach (CatchUpAlarm a in known.Values)
+                foreach (CatchUpAlarm a in s.Known.Values)
                 {
                     double want = a.Next - dtH;   // > 0 unless capped
                     if (want > 0 && Math.Abs(want - a.LeftH) > 1e-6) shifts[a.Key] = want - a.LeftH;
                 }
-            return fires;
         }
 
+        // §54.10 parking: between slices the lot's own AlarmManager keeps simulating, so an alarm still in the replay whose real fire
+        // comes within kParkWithinH is pushed kParkH later (UpdateAlarmTime) and back at the next slice: no live fire doubles a
+        // virtual one. A run whose real clock moved kDrainAfterH since Begin finishes in that slice (parked time stays bounded).
+        public const double kParkWithinH = 1, kParkH = 2, kDrainAfterH = 0.5;
+        public static List<object> CatchUpParkKeys(CatchUpState s, double eH)
+        {
+            List<object> r = new List<object>();
+            foreach (CatchUpAlarm a in s.Known.Values) if (a.LeftH - eH < kParkWithinH) r.Add(a.Key);
+            return r;
+        }
+        public static bool CatchUpMustDrain(double eH) { return eH >= kDrainAfterH; }
+
+        // §54.10 timer-list cache: one lot's AlarmManager timers as the catch-up read them, keyed by handle with the Timer object as
+        // identity (EA replaces the Timer on UpdateAlarmTime / SetNewAlarmTime and removes the entry on RemoveAlarm, so a changed
+        // or new identity is read again and a key not seen in a pass is evicted: the cache never holds more than the live list).
+        // Off = every TryGet misses (the old per-fire full read). One cache per run, dropped with it.
+        public sealed class CatchUpCache
+        {
+            sealed class Entry { public object Id; public object V; public int Pass; }
+            readonly Dictionary<object, Entry> map = new Dictionary<object, Entry>();
+            int pass;
+            public readonly bool On;
+            public int Hits, Reads, Evicts, Peak, Live;
+            public CatchUpCache(bool on) { On = on; }
+            public void BeginPass() { pass++; Live = 0; }
+            // true = v is what the last read of this timer gave; false = read it again (then Put)
+            public bool TryGet(object key, object ident, out object v)
+            {
+                Live++;
+                Entry e;
+                if (map.TryGetValue(key, out e) && ReferenceEquals(e.Id, ident)) { e.Pass = pass; Hits++; v = e.V; return true; }
+                Reads++; v = null;
+                return false;
+            }
+            public void Put(object key, object ident, object v)
+            {
+                if (!On) return;
+                Entry e;
+                if (!map.TryGetValue(key, out e)) map[key] = e = new Entry();
+                e.Id = ident; e.V = v; e.Pass = pass;
+            }
+            // evicts every key not seen in this pass; evicted (may be null) gets their keys
+            public int EndPass(List<object> evicted)
+            {
+                List<object> drop = new List<object>();
+                foreach (KeyValuePair<object, Entry> kv in map) if (kv.Value.Pass != pass) drop.Add(kv.Key);
+                foreach (object k in drop) { map.Remove(k); if (evicted != null) evicted.Add(k); }
+                Evicts += drop.Count;
+                if (map.Count > Peak) Peak = map.Count;
+                return drop.Count;
+            }
+            public int Count { get { return map.Count; } }
+            public int Leak { get { return Math.Max(0, map.Count - Live); } }   // > 0 = an entry outlived its timer (logged cache-leak=)
+        }
+
+
+        // docs/370 §54.6 (uncloud catch-up 1210): §54.4's open lot-local alarms, each item behind its own switch. On = full replay
+        // (every virtual fire, like §54.2's list); off = the GC-9 once-fire as before. Row: item, then EA declaring type . callback.
+        public static readonly string[][] kCatchUpItems = {
+            new string[] { "fishingspot", "FishingSpot.ActivateSpawner", "FishingSpot.DeactivateSpawner", "FishingSpotData.DepleteSpot" },
+        };
+        // docs/403 (Rodney policy 12-10: a realistic end state, set once, no per-fire replay; negative accumulators damped): row = item, steps,
+        // callbacks. Steps = the hard cap on calls at the single page-in moment; EndFires = elapsed periods x kEndDamp, clamped to it. Hay
+        // depletion and sculpture melt are binary (depleted / melted heap, no partial state): skipped, never fired by catch-up.
+        public static readonly object[][] kEndStateItems = {
+            new object[] { "fishtankdirt", 4, "FishTank.OnIncreaseDirtiness" },
+            // docs/403 §4.8 G2 decay (switch kCloudedGenericDecay, default off; GenericFamily 'D'), damped, below EA's end [verified bodies]:
+            // terrarium: DirtyIncFishtank per period, as the fish tank (minor pet deaths run only on the active household's lot)
+            new object[] { "terrariumdirt", 4, "MinorPetTerrarium.OnIncreaseDirtiness" },
+            // one-shots (a one-shot fires once whatever the steps): chocolate spoiled (dirty + material), ice cream maker dirt step
+            // (re-arms itself; reads the first lot actor's traits only), vomit stink VFX, crystal plant charge step (clamped at 0)
+            new object[] { "chocolatespoil", 1, "ChocolateFountain.OnSpoiled" },
+            new object[] { "icecreamspoil", 1, "IceCreamMaker.IncSpoiledCallback" },
+            new object[] { "vomitstink", 1, "VomitPile.BecomeExtraDisgustingAlarmCallback" },
+            new object[] { "crystalcharge", 1, "CrystalPlant.ReduceChargeCallback" },
+            // docs/403 §4.8 G3 processes (switch kCloudedGenericProcesses, default off; GenericFamily 'T'): finish-once, a one-shot fires once
+            // when its finish was due [verified bodies: object state, VFX and sound only]: clothes on the line dry, dishwasher done,
+            // dirty clothes pile one age step (normal -> old -> ancient -> putrid, never removed), coop chicks gone after 48 h
+            new object[] { "clothesline", 1, "Clothesline.ClothesAreDryCallback" },
+            new object[] { "dishwasher", 1, "Dishwasher.DishwasherFinishedCallback" },
+            new object[] { "clothespile", 1, "ClothingPileDry.OnAgeUp" },
+            new object[] { "coopchicks", 1, "ChickenCoopClassic.RemoveChicks" },
+        };
+        // docs/403 §1b producers (first instance of the generic per-family catch-up, docs/generic-catchup-1210): row = item, storage cap,
+        // callbacks. Batches made while away = ProducerCount (undamped), at most the cap, fired once each through EA's callback at the first
+        // due moment. Coop: AddEggs (05:00 daily, 17:00 too when fed) sets mHasEggs, then counts uncollected batches; the 6th uncollected one
+        // hatches chicks (kEggsSkippedCollectionsToGenerateChicks = 5, Steam 1.67 Sims3StoreObjects [verified]), so cap 5 never hatches
+        // chicks from catch-up alone on a coop that had no eggs.
+        public static readonly object[][] kProducerItems = {
+            new object[] { "coopeggs", 5, "ChickenCoopClassic.AddEggs" },
+            // docs/403 §4.8 G1 (switch kCloudedGenericProducers, default off; GenericFamily 'R'), caps read from EA's bodies [verified]:
+            // junk pile: daily 33% roll to refill an empty pile, a full pile ignores later rolls; 4 rolls ~ 80% full after 4+ days away
+            new object[] { "junkpile", 4, "JunkPile.RollForFillUp" },
+            // PvZ sunflower: a sun every 5 h, each sun destroys itself after 19 h, so at most 3 (4 with a pea shooter) lie around
+            new object[] { "sunflower", 3, "PvZSunFlower.SpawnSun" },
+            // tiberium: one-shot small -> large growth (destroys the small crystal, places the large one); a one-shot fires once
+            new object[] { "tiberium", 1, "Tiberium.TryGrowth" },
+        };
+        // docs/403 §4.8: the generic family of a catch-up item row ('R' producer, 'D' decay, 'T' process), 0 = not a generic row
+        // (fish tank dirt, coop eggs and fishing spots keep their own switches). Each family has its own switch (CxItemOn).
+        public static char GenericFamily(string item)
+        {
+            switch (item)
+            {
+                case "junkpile": case "sunflower": case "tiberium": return 'R';
+                case "terrariumdirt": case "chocolatespoil": case "icecreamspoil": case "vomitstink": case "crystalcharge": return 'D';
+                case "clothesline": case "dishwasher": case "clothespile": case "coopchicks": return 'T';
+                default: return '\0';
+            }
+        }
+        // plausible, not exact: whole intervals elapsed, at most the storage cap; nothing for a non-positive interval or cap
+        public static int ProducerCount(double elapsedH, double intervalH, int cap)
+        {
+            if (cap <= 0 || intervalH <= 0 || elapsedH < intervalH) return 0;
+            double n = Math.Floor(elapsedH / intervalH);
+            return n > cap ? cap : (int)n;
+        }
+        public static bool IsProducer(string key)
+        {
+            if (key == null) return false;
+            foreach (object[] row in kProducerItems)
+                for (int i = 2; i < row.Length; i++) if ((string)row[i] == key) return true;
+            return false;
+        }
+        // the item a "Type.Method" callback key belongs to, or null
+        public static string CatchUpItem(string key)
+        {
+            if (key == null) return null;
+            foreach (string[] row in kCatchUpItems)
+                for (int i = 1; i < row.Length; i++) if (row[i] == key) return row[0];
+            foreach (object[] row in kEndStateItems)
+                for (int i = 2; i < row.Length; i++) if ((string)row[i] == key) return (string)row[0];
+            foreach (object[] row in kProducerItems) for (int i = 2; i < row.Length; i++) if ((string)row[i] == key) return (string)row[0];
+            return null;
+        }
+        // 0 = not an end-state item; else the most calls at the page-in moment
+        public static int EndSteps(string key)
+        {
+            if (key == null) return 0;
+            foreach (object[] row in kEndStateItems)
+                for (int i = 2; i < row.Length; i++) if ((string)row[i] == key) return (int)row[1];
+            foreach (object[] row in kProducerItems) for (int i = 2; i < row.Length; i++) if ((string)row[i] == key) return (int)row[1];
+            return 0;
+        }
+        public const double kEndDamp = 0.5;   // a negative accumulator advances by half the elapsed periods, never past steps
+        // fires of one end-state alarm at the page-in moment: due periods x damping, at most steps
+        public static int EndFires(double nextH, double periodH, double dtH, int steps)
+        {
+            if (steps <= 0 || nextH > dtH) return 0;
+            if (periodH <= 0) return 1;
+            double n = Math.Floor(((dtH - nextH) / periodH + 1) * kEndDamp);
+            return n > steps ? steps : (int)n;
+        }
 
         // docs/370 §59: Sims on the lot sit in the lot vector (script sees them there) but are no lot content; an unreadable count stays -1
         public static int NativeLessSims(int native, int sims)
@@ -652,34 +1483,73 @@ namespace Ts3Fixes
             return native < 0 ? native : Math.Max(0, native - sims);
         }
 
-        public static int HiddenNow(int atPageIn, int native, int visible)
-        {
-            if (atPageIn <= 0 || native < 0 || visible < 0) return 0;
-            return Math.Min(atPageIn, Math.Max(0, native - visible));
-        }
-
         // docs/370 §58: a first-try -7 that is only a lag (script's view of the lot behind its native list, or EnsureLotObjects'
         // placeholders destroyed and not yet off the native list) is tried again on a later frame without counting a failure, up
         // to kSettleMaxTries; then the counted failure, backoff and forced retry run as before (the ceiling). rc1i / rerun19: all 14
         // vacant lots refused at Play, each loaded on the retry 5 s later.
-        public const int kLagNone = 0, kLagView = 1, kLagDestroy = 2, kSettleMaxTries = 60;
+        // kLagHousehold (l3 1208n, BP Floodgate Apartments 0xF5900033BA9E8A30 every BP load): a born lot with a household while the
+        // active household is not known yet (world load: EA's MoveOut at load pages in first) waits for play flow / live, where
+        // CbClearEnsure decides; up to kSettleHouseholdMaxTries uncounted tries, then the counted path (ceiling) as before.
+        public const int kLagNone = 0, kLagView = 1, kLagDestroy = 2, kLagHousehold = 3, kSettleMaxTries = 60, kSettleHouseholdMaxTries = 600;
         public static bool SettleWait(int tries, int lag)
         {
-            return (lag == kLagView || lag == kLagDestroy) && tries >= 0 && tries < kSettleMaxTries;
+            if (tries < 0) return false;
+            if (lag == kLagHousehold) return tries < kSettleHouseholdMaxTries;
+            return (lag == kLagView || lag == kLagDestroy) && tries < kSettleMaxTries;
         }
-        public static string LagName(int lag) { return lag == kLagView ? "view" : lag == kLagDestroy ? "destroy" : "none"; }
+        public static string LagName(int lag) { return lag == kLagView ? "view" : lag == kLagDestroy ? "destroy" : lag == kLagHousehold ? "household" : "none"; }
 
-        // kept spawns of a class the layer also brought (lot classes after the page-in hold it more often than the kept list):
-        // a create-if-missing spawn the layer now duplicates; the page-in reads `differs` (fails closed)
-        public static int SpawnTwins(List<string> lotClasses, List<string> keptClasses)
+        // docs/1000 §4 twin rule (docs/370 §219.2; replaces §17 SpawnTwins by class count and §192 ReplayTwins by class + spot): a
+        // kept spawn (ledger S row) is a twin only when a lot object that is no S row has the same resource key, the same level and
+        // the same spot (SameSpot, 0.05). Each lot object pairs once, in S order. A same-class object of the layer elsewhere (the
+        // China roundtrip coin pile) is no twin. pair[i] = the lot id S row i paired with, 0 none. Positions x, y, z; a null
+        // position never pairs.
+        public static bool SameSpot(float[] a, float[] b)
         {
-            Dictionary<string, int> lot = new Dictionary<string, int>(), kept = new Dictionary<string, int>();
-            foreach (string s in lotClasses) { int n; lot.TryGetValue(s, out n); lot[s] = n + 1; }
-            foreach (string s in keptClasses) { int n; kept.TryGetValue(s, out n); kept[s] = n + 1; }
+            return a != null && b != null && Math.Abs(a[0] - b[0]) <= 0.05f && Math.Abs(a[1] - b[1]) <= 0.05f && Math.Abs(a[2] - b[2]) <= 0.05f;
+        }
+        public static int SpotTwins(ulong[] sIds, string[] sKey, int[] sLv, float[][] sPos, ulong[] lIds, string[] lKey, int[] lLv, float[][] lPos, ulong[] pair)
+        {
+            Dictionary<ulong, bool> s = new Dictionary<ulong, bool>(), used = new Dictionary<ulong, bool>();
+            foreach (ulong k in sIds) s[k] = true;
             int twins = 0;
-            foreach (KeyValuePair<string, int> e in kept) { int n; lot.TryGetValue(e.Key, out n); if (n > e.Value) twins++; }
+            for (int i = 0; i < sIds.Length; i++)
+            {
+                pair[i] = 0;
+                for (int j = 0; j < lIds.Length; j++)
+                {
+                    if (s.ContainsKey(lIds[j]) || used.ContainsKey(lIds[j]) || lKey[j] != sKey[i] || lLv[j] != sLv[i] || !SameSpot(sPos[i], lPos[j])) continue;
+                    used[lIds[j]] = true; pair[i] = lIds[j]; twins++; break;
+                }
+            }
             return twins;
         }
+
+        // docs/370 §220.4: EA's MovieSet.UpdateVisualState destroys the piece in its containment slot and makes a new random theme piece
+        // (a kept spawn, §17), so the marked piece reads missing. A marked MovieSetPiece (m*) that is gone and not on the lot now pairs with
+        // one kept MovieSetPiece (k*) sitting in that slot of the same MovieSet (mPar == kPar). Returns per mark row the kept row or -1.
+        // Only this EA-replaced class: any other missing object, or a piece with no replacement in its own set, still counts (differs).
+        public const string kMovieSetPiece = "Sims3.Gameplay.Objects.Decorations.Mimics.MovieSetPiece";
+        public const uint kMovieSetSlot = 0xA820F8A6;   // EA's Slots.GetContainedObject(ObjectId, 2820733094u) in UpdateVisualState
+        public static int[] MovieSetPair(ulong[] mIds, ulong[] mPar, bool[] mGone, Dictionary<ulong, bool> now, ulong[] kIds, string[] kCls, ulong[] kPar, bool[] kSlotted)
+        {
+            int[] r = new int[mIds.Length];
+            bool[] used = new bool[kIds.Length];
+            for (int i = 0; i < mIds.Length; i++)
+            {
+                r[i] = -1;
+                if (mPar[i] == 0 || !mGone[i] || now.ContainsKey(mIds[i])) continue;
+                for (int j = 0; j < kIds.Length; j++)
+                {
+                    if (used[j] || kCls[j] != kMovieSetPiece || kPar[j] != mPar[i] || !kSlotted[j] || now.ContainsKey(kIds[j])) continue;
+                    used[j] = true; r[i] = j; break;
+                }
+            }
+            return r;
+        }
+        // §220.5b: a set piece that still names the set's slot while the slot holds nothing is put back; an occupied slot is never touched
+        public static bool MovieSetReslot(string cls, uint own, ulong has) { return cls == kMovieSetPiece && own == kMovieSetSlot && has == 0; }
+        public static string MovieSetPairLine(ulong lot, ulong mark, ulong kept, ulong par) { return "cloudedborn: movieset-paired lot=0x" + lot.ToString("X16") + " mark=0x" + mark.ToString("X16") + " kept=0x" + kept.ToString("X16") + " set=0x" + par.ToString("X16"); }
 
         // ---- docs/370 §41: CloudedHooks, the lot-object classifier keyed on hooks (interfaces, world-start initializers,
         // overrides), not class names, so EP, store and CC types get the rule of the hook they carry (§36.0 table H1-H9).
@@ -697,7 +1567,7 @@ namespace Ts3Fixes
             public int Statics, Instance; public bool Cctor;   // declared world-start statics, hook overrides, static constructor
             public HookLevel(string name, bool known, int statics, int instance, bool cctor) { Name = name; Known = known; Statics = statics; Instance = instance; Cctor = cctor; }
         }
-        public sealed class HookResult { public int Rule, Mask; public string Hook, Key; public bool Pins; }   // Mask: bit per rule of every hook matched
+        public sealed class HookResult { public int Rule, Mask; public string Hook, Key; public bool Pins, Foreign; }   // Foreign: GenericLift dropped a non-catalogue hook pin; BehaviourOf decides   // Mask: bit per rule of every hook matched
         public static bool Has(HookResult h, int rule) { return h != null && (h.Mask & (1 << rule)) != 0; }
 
         // H3: object classes that declare a member of EA's PostWorldInitializers list (Steam 1.67, every pack; docs/370 §41.1).
@@ -727,6 +1597,11 @@ namespace Ts3Fixes
 
         // docs/370 §48 B2: shared apartment shell objects, replayed by CbReplayEpB's apartment step when the whole lot pages in
         // (I-660-61: ShellWithDoor / Hybrid PostLoadFixup are empty, the slots flag and NPC doors are kept while out)
+        // EA's Lot.UpdateVirtualResidentialSlots formula (Lot.cs:5301): residential with a PublicRoomMarker, and an NPC door or an
+        // elevator. The flag itself is first computed in PlayFlowModel's start, after the new-game mark (bp-publicroom c1205c10:
+        // 0xF5900033BA9E8B40 read flag false at the mark, PublicRoomMarker stayed pinned); the mark reads it from the objects.
+        public static bool AptSlots(bool residential, bool publicRoom, bool npcDoor, bool elevator) { return residential && publicRoom && (npcDoor || elevator); }
+
         public static bool AptUnitLifted(string key) { return key == "TombRoomMarker" || key == "PublicRoomMarker" || key == "ElevatorInterior" || key == "BuildableShell"; }
 
         // aptUnit: the mark classifies an object on an apartment unit lot (B2); its shell pins are lifted
@@ -742,12 +1617,16 @@ namespace Ts3Fixes
         {
             List<HookResult> m = new List<HookResult>();
             if (HasName(chain, "RabbitHole")) Add(m, kRulePin, "H7", "rabbit hole");
-            if (HasIface(ifaces, "IUrnstone") && !UrnLift) Add(m, kRulePin, "H7", "urnstone");   // §71.4: UrnLift decides per urn (BuMarkHold)
+            if (HasIface(ifaces, "IUrnstone")) Add(m, kRulePin, "H7", "urnstone");   // §71.4: UrnLift decides per urn (BuMarkHold)
             if (HasIface(ifaces, "IHasWorldBuilderData")) Add(m, kRuleRp, "H2", kPinWorldBuilder);
             if (community && HasIface(ifaces, "IRoleGiver")) Add(m, kRulePin, "H7", "role giver");
+            bool foreign = false;
             foreach (HookLevel l in chain)
                 if (!l.Known && (l.Statics > 0 || l.Instance > 0 || l.Cctor))
+                {
+                    if (GenericLift) { foreign = true; continue; }   // docs/376 §3: behaviour, not assembly, decides
                     Add(m, kRulePin, l.Instance > 0 ? "H4" : l.Statics > 0 ? "H3" : "H5", "unknown scope " + l.Name);
+                }
             foreach (string n in kH1Rec) if (HasName(chain, n)) Add(m, kRuleRec, "H1", n);
             if (HasName(chain, "LotPond")) Add(m, kRuleEng, "H1", "LotPond");
             foreach (HookLevel l in chain)
@@ -766,7 +1645,7 @@ namespace Ts3Fixes
             foreach (HookLevel l in chain) if (l.Known && l.Instance > 0) { Add(m, kRuleWF, "H4", l.Name); break; }
             int mask = 0;
             foreach (HookResult h in m) mask |= 1 << h.Rule;
-            foreach (HookResult h in m) h.Mask = mask;
+            foreach (HookResult h in m) { h.Mask = mask; h.Foreign = foreign; }
             foreach (HookResult h in m)
             {
                 if (h.Rule == kRulePin) h.Pins = !(lifts && ((aptUnit && AptUnitLifted(h.Key)) || SpecialLifted(h.Key)));
@@ -775,8 +1654,161 @@ namespace Ts3Fixes
             }
             if (m.Count > 0) return m[0];
             HookResult none = new HookResult(); none.Rule = kRuleWF; none.Hook = "-"; none.Key = chain.Length > 0 ? chain[0].Name : "?"; none.Mask = 1 << kRuleWF;
+            none.Foreign = foreign;
             return none;
         }
+
+        // ---- docs/376 §3 + §11 (clouded = away): the behaviour classifier for an object of a non-catalogue class. Pure: the
+        // live collector (GC-2) fills the facts. First match wins; unknown facts fail closed (Unreadable = pin). Readers are no
+        // holders (§11.1: they get EA's not-there answer). Until GC-9 (alarm end or park) is built every alarm not on the
+        // catch-up list pins; Local only changes the logged reason.
+        public const int kBhHousehold = 0, kBhBusy = 1, kBhUnreadable = 2, kBhListener = 3, kBhTask = 4, kBhStaticRef = 5,
+            kBhTimedOut = 6, kBhTimedLocal = 7, kBhTimedKnown = 8, kBhStatic = 9;
+        static readonly string[] sBhNames = { "HOUSEHOLD", "BUSY", "UNREADABLE", "LISTENER", "TASK", "STATIC-REF", "TIMED-OUT", "TIMED-LOCAL", "TIMED-KNOWN", "STATIC" };
+        public static string BucketName(int b) { return b >= 0 && b < sBhNames.Length ? sBhNames[b] : "bucket " + b; }
+        public sealed class BehaviourFacts
+        {
+            public bool Household, Busy, Unreadable, Recloud, CatchUpOn, ParkOn;   // ParkOn: GC-9 kCloudedAlarmPark (lot-local alarms park)
+            public int Listeners, AlarmsKnown, AlarmsLocal, AlarmsOut;   // B3 listeners; B1/B2 alarms by callback kind
+            public string WorldEvent, TaskField, StaticRef, Why;          // first non-lot-local World event, task field, static field (re-cloud)
+        }
+        public sealed class Behaviour { public int Bucket; public bool Pins; public string Why; }
+        public static Behaviour BehaviourOf(BehaviourFacts f)
+        {
+            Behaviour b = new Behaviour();
+            if (f == null) return Bh(b, kBhUnreadable, true, "unreadable no facts");
+            if (f.Household) return Bh(b, kBhHousehold, true, "household");
+            if (f.Busy) return Bh(b, kBhBusy, true, "busy");
+            if (f.Unreadable) return Bh(b, kBhUnreadable, true, "unreadable " + (f.Why ?? "?"));
+            if (f.Listeners > 0) return Bh(b, kBhListener, true, "listeners " + f.Listeners);
+            if (f.WorldEvent != null) return Bh(b, kBhListener, true, "world event " + f.WorldEvent);
+            if (f.TaskField != null) return Bh(b, kBhTask, true, "task " + f.TaskField);
+            if (f.Recloud && f.StaticRef != null) return Bh(b, kBhStaticRef, true, "static " + f.StaticRef);
+            if (f.AlarmsOut > 0) return Bh(b, kBhTimedOut, true, "alarm reaches outside (" + f.AlarmsOut + ")");
+            if (f.AlarmsLocal > 0) return Bh(b, kBhTimedLocal, !f.ParkOn, f.ParkOn ? "park" : "alarm park off (" + f.AlarmsLocal + ")");
+            if (f.AlarmsKnown > 0) return Bh(b, kBhTimedKnown, !f.CatchUpOn, f.CatchUpOn ? "catch-up" : "catch-up off (" + f.AlarmsKnown + ")");
+            return Bh(b, kBhStatic, false, "static");
+        }
+        static Behaviour Bh(Behaviour b, int bucket, bool pins, string why) { b.Bucket = bucket; b.Pins = pins; b.Why = why; return b; }
+        // logged once per foreign type and for every pinned object: cloudedgeneric: type=<T> asm=<A> bucket=<B>[ pin=<why>]
+        public static string BehaviourLine(string type, string asm, Behaviour b)
+        {
+            return "cloudedgeneric: type=" + type + " asm=" + asm + " bucket=" + BucketName(b.Bucket) + (b.Pins ? " pin=" + b.Why : "");
+        }
+
+        // docs/376 M3 (GC-3): World static events that fire only for a loaded lot being edited or objects placed on a loaded lot
+        // (build/buy hand tool, footprints, walls, lot edit zones). A subscriber to one of these is no holder while its lot is
+        // out; any other World event (world load/quit, routing, sound, destruction, lot add/remove) pins. I-670-12 (docs/51):
+        // every catalogue placed-in-lot subscriber filters to its own ObjectId [verified, 6 store classes]; ObjectLotUpdate (any
+        // object crossing lots/rooms) and LotBounds/LotType (Edit Town, any lot) carry no own-lot filter: they pin.
+        static readonly string[] kLotLocalEvents = { "sOnObjectPlacedInLotEventHandler", "OnPlaceObjectIntoInventoryCallback", "OnLotEditZonesChangedCallback", "OnFootprintChangedCallback",
+            "OnWallsChangedCallback", "OnBuildBuyFeedbackCallback", "OnHideAllBuildBuyFeedbackCallback", "OnUndoRedoStateChangeCallback",
+            "OnEyedropperPickCallback", "OnLotLevelInfoChangeCallback" };
+        public static bool LotLocalEvent(string field) { return field != null && (field.StartsWith("OnHandTool") || Array.IndexOf(kLotLocalEvents, field) >= 0); }
+
+        // ---- docs/376 §11.2 GC-9: does an alarm callback reach outside its lot? Static, per callback method: its IL member
+        // references and those of the callees it follows. Out = the lot stays loaded (rule 5); local = park (rule 2) and one
+        // catch-up fire at page-in. Fail closed: unreadable IL, a static store or the walk cap = out. [inferred I-671-1: the
+        // leaf types below act on the calling object or its own lot only]
+        public const int kReachLeaf = 0, kReachFollow = 1, kReachOut = 2;
+        static readonly string[] kReachOutTypes = { "Sims3.Gameplay.Actors.Sim", "Sims3.Gameplay.CAS.SimDescription", "Sims3.Gameplay.CAS.MiniSimDescription",
+            "Sims3.Gameplay.CAS.Household", "Sims3.Gameplay.Core.LotManager", "Sims3.Gameplay.EventSystem.EventTracker", "Sims3.SimIFace.Simulator",
+            "Sims3.Gameplay.Queries", "Sims3.SimIFace.Queries" };
+        static readonly string[] kReachOutPrefixes = { "Sims3.Gameplay.Actors.Sim+", "Sims3.Gameplay.CAS.Household+", "Sims3.Gameplay.ActorSystems.", "Sims3.Gameplay.Situations.", "Sims3.Gameplay.Opportunities.",
+            "Sims3.Gameplay.Careers.", "Sims3.Gameplay.ActiveCareer.", "Sims3.Gameplay.Services.", "Sims3.Gameplay.Autonomy.", "Sims3.Gameplay.Socializing.",
+            "Sims3.Gameplay.StoryProgression.", "Sims3.Gameplay.Interactions.", "Sims3.Gameplay.Skills.", "Sims3.Gameplay.Academics.", "Sims3.Gameplay.Roles.",
+            "Sims3.Gameplay.MapTags.", "Sims3.UI.", "Sims3.Gameplay.UI." };
+        static readonly string[] kReachLeafTypes = { "Sims3.Gameplay.Abstracts.GameObject", "Sims3.Gameplay.Abstracts.ScriptObject", "Sims3.Gameplay.Core.Lot",
+            "Sims3.Gameplay.Utilities.AlarmManager", "Sims3.Gameplay.Utilities.RandomUtil", "Sims3.Gameplay.Utilities.SimClock",
+            "Sims3.Gameplay.Utilities.Localization", "Sims3.Gameplay.Abstracts.ObjectGuid" };
+        static readonly string[] kReachLeafPrefixes = { "System.", "Sims3.SimIFace.", "Sims3.Gameplay.ObjectComponents.", "Sims3.Gameplay.Core.Lot+" };
+
+        // op: "call" (call, callvirt, newobj), "ftn" (ldftn, ldvirtftn), "stsfld" (stsfld, ldsflda). lotArg: the call takes a Lot
+        // (a typed query of one lot is lot-local).
+        public static int ReachOf(string op, string type, string member, bool lotArg, out string why)
+        {
+            why = null;
+            if (op == "stsfld") { why = "static write " + type + "::" + member; return kReachOut; }
+            if (type == null) { why = "unresolved " + member; return kReachOut; }
+            if (type == "Sims3.Gameplay.Utilities.AlarmManager" && member == "get_Global") { why = "global alarms"; return kReachOut; }
+            bool query = type == "Sims3.Gameplay.Queries" || type == "Sims3.SimIFace.Queries";
+            if (query && lotArg) return kReachLeaf;
+            if (Array.IndexOf(kReachOutTypes, type) >= 0 || StartsAny(type, kReachOutPrefixes)) { why = "reaches " + type + "::" + member; return kReachOut; }
+            if (Array.IndexOf(kReachLeafTypes, type) >= 0 || StartsAny(type, kReachLeafPrefixes)) return kReachLeaf;
+            return kReachFollow;
+        }
+        static bool StartsAny(string s, string[] pre) { foreach (string p in pre) if (s.StartsWith(p, StringComparison.Ordinal)) return true; return false; }
+
+        public sealed class ReachRef { public string Op, Type, Member; public bool LotArg; public object Callee; }
+        public delegate List<ReachRef> ReachRefs(object method);   // null = unreadable (no IL, a token that does not resolve)
+        // Walks root and the callees ReachOf follows (breadth first, each method once). null = local; else why it is out.
+        public static string ReachWalk(object root, ReachRefs refs, int maxDepth, int maxMethods)
+        {
+            Dictionary<object, bool> seen = new Dictionary<object, bool>();
+            List<object> level = new List<object>(); level.Add(root); seen[root] = true;
+            for (int depth = 0; level.Count > 0; depth++)
+            {
+                List<object> next = new List<object>();
+                foreach (object m in level)
+                {
+                    List<ReachRef> rs = refs(m);
+                    if (rs == null) return "unreadable " + m;
+                    foreach (ReachRef r in rs)
+                    {
+                        string why;
+                        int k = ReachOf(r.Op, r.Type, r.Member, r.LotArg, out why);
+                        if (k == kReachOut) return why;
+                        if (k == kReachLeaf || r.Callee == null || seen.ContainsKey(r.Callee)) continue;
+                        if (depth + 1 > maxDepth || seen.Count >= maxMethods) return "walk cap at " + r.Type + "::" + r.Member;
+                        seen[r.Callee] = true; next.Add(r.Callee);
+                    }
+                }
+                level = next;
+            }
+            return null;
+        }
+
+        // Callbacks read in the Steam 1.67 decompile (docs/376 §11.7): +1 = lot-local (park, one catch-up fire), -1 = reaches
+        // outside (household funds, notifications, Sims, global alarms: the lot stays loaded), 0 = not listed (the IL walk decides).
+        static readonly string[] kAlarmLocalRead = { "FishTank.OnIncreaseDirtiness", "FishTank.OnFilthyFishShouldDie", "FishTank.OnHungryFishShouldDie",
+            "FishTank.OnShouldWoohoo", "FishTank.OnShouldPrey", "FishTank.OnShouldReturnToSwim", "FishBowlBase.KillFish", "ChickenCoopClassic.AddEggs",
+            "BotShopRegister.OnMagicHourAlarm", "RelicStoreRegister.UpdateRegisterItems", "BakeSaleTable.UpdateBakedGoodsDemand",
+            "ShoppingPedestal.OnSaleCallback", "ShoppingPedestal.EndSaleCallback", "FishingSpot.ActivateSpawner", "FishingSpot.DeactivateSpawner" };
+        static readonly string[] kAlarmOutRead = { "FishTank.OnShouldFeedAutonomously", "FishBowlBase.StartFeedAutonomouslyBroadcaster",
+            "ChickenCoopClassic.OnEggGoesPutrid", "ChickenCoopClassic.RemoveChicks", "PetFeedingStation.AutoFeedAlarmCallback",
+            "ConsignmentRegister.OnDailyAlarm", "BotShopRegister.OnDailyAlarm", "BakeSaleTable.ReenableAutonomyAndCleanupAlarm", "BakeSaleTable.NPCCleanUpAlarmHandler" };
+        // Has Mono run this class's static constructor? monoType = MonoType* of a class or value type: +0 MonoClass*, +4 bits 16-23
+        // the element type (0x12 class, 0x11 value type; anything else, e.g. a generic instance, = unknown). MonoClass +0xB8 =
+        // runtime info: u16 max domain id at +0, one vtable per domain from +4; vtable +0x18 bit 2 = initialized (offsets as native
+        // satb.cpp SatbVtable / SatbStaticAddr). No vtable in any domain = never initialised (a vtable is made before the
+        // constructor runs). 1 = ran, 0 = never ran, -1 = unknown (a pointer outside user space, too many domains, a read that throws).
+        public delegate int ReadWord(int addr);
+        public static int MonoClassInit(int monoType, ReadWord rd)
+        {
+            if (!UserPtr(monoType)) return -1;
+            int kind = (rd(monoType + 4) >> 16) & 0xFF;
+            if (kind != 0x12 && kind != 0x11) return -1;
+            int klass = rd(monoType);
+            if (!UserPtr(klass)) return -1;
+            int info = rd(klass + 0xB8);
+            if (info == 0) return 0;
+            if (!UserPtr(info)) return -1;
+            int max = rd(info) & 0xFFFF;
+            if (max > 16) return -1;
+            bool any = false;
+            for (int d = 0; d <= max; d++)
+            {
+                int vt = rd(info + 4 + 4 * d);
+                if (vt == 0) continue;
+                if (!UserPtr(vt)) return -1;
+                any = true;
+                if ((rd(vt + 0x18) & 2) == 0) return 0;   // shortcut: one domain answers for all (TS3 runs one script domain)
+            }
+            return any ? 1 : 0;
+        }
+        static bool UserPtr(int p) { uint u = (uint)p; return u >= 0x10000 && u < 0xFFFF0000u && (u & 3) == 0; }
+
+        public static int AlarmRead(string key) { return Array.IndexOf(kAlarmLocalRead, key) >= 0 ? 1 : Array.IndexOf(kAlarmOutRead, key) >= 0 ? -1 : 0; }
         static void Add(List<HookResult> m, int rule, string hook, string key) { HookResult h = new HookResult(); h.Rule = rule; h.Hook = hook; h.Key = key; m.Add(h); }
 
         // the line a type logs once: cloudedhooks: type=<T> hook=<H> rule=<R>
@@ -838,6 +1870,44 @@ namespace Ts3Fixes
             return n;
         }
 
+        // docs/370 §110 diag: the native lot vector at the save snap (a) vs the reload snap (b), by id. Lines "<head> missing|extra
+        // <id>:<key>:<s|n>" (s = script proxy at that end), "<head> noproxy <id>:<key>" (proxy at the save, none at the reload) and
+        // "<head> scriptgone <id> native=yes|no proxy=yes|no" (save script id not alive at the reload); 4 entries a line, at most cap lines
+        public static List<string> NativeIdLines(string head, List<ulong> aIds, List<string> aKeys, List<bool> aPx,
+            List<ulong> bIds, List<string> bKeys, List<bool> bPx, List<ulong> aScript, List<ulong> bScript, int cap)
+        {
+            Dictionary<ulong, int> ai = new Dictionary<ulong, int>(), bi = new Dictionary<ulong, int>();
+            for (int i = 0; i < aIds.Count; i++) ai[aIds[i]] = i;
+            for (int i = 0; i < bIds.Count; i++) bi[bIds[i]] = i;
+            List<string> miss = new List<string>(), extra = new List<string>(), np = new List<string>(), gone = new List<string>();
+            for (int i = 0; i < aIds.Count; i++)
+                if (!bi.ContainsKey(aIds[i])) miss.Add(aIds[i].ToString("X16") + ":" + aKeys[i] + ":" + (aPx[i] ? "s" : "n"));
+            for (int i = 0; i < bIds.Count; i++)
+            {
+                int j;
+                if (!ai.TryGetValue(bIds[i], out j)) extra.Add(bIds[i].ToString("X16") + ":" + bKeys[i] + ":" + (bPx[i] ? "s" : "n"));
+                else if (aPx[j] && !bPx[i]) np.Add(bIds[i].ToString("X16") + ":" + bKeys[i]);
+            }
+            Dictionary<ulong, bool> alive = new Dictionary<ulong, bool>();
+            foreach (ulong id in bScript) alive[id] = true;
+            foreach (ulong id in aScript)
+            {
+                if (alive.ContainsKey(id)) continue;
+                int k; bool nat = bi.TryGetValue(id, out k);
+                gone.Add(id.ToString("X16") + " native=" + (nat ? "yes" : "no") + " proxy=" + (nat && bPx[k] ? "yes" : "no"));
+            }
+            List<string> r = new List<string>();
+            NativeIdEmit(r, head + " missing", miss, cap); NativeIdEmit(r, head + " extra", extra, cap);
+            NativeIdEmit(r, head + " noproxy", np, cap); NativeIdEmit(r, head + " scriptgone", gone, cap);
+            return r;
+        }
+
+        static void NativeIdEmit(List<string> r, string head, List<string> items, int cap)
+        {
+            for (int i = 0; i < items.Count && r.Count < cap; i += 4)
+                r.Add(head + " " + string.Join(" ", items.GetRange(i, Math.Min(4, items.Count - i)).ToArray()));
+        }
+
         // which classes differ between the mark and now (sorted multisets, full names): "missing A x2,B; extra C"; "" when equal
         public static string ClassDiff(List<string> mark, List<string> now)
         {
@@ -852,6 +1922,247 @@ namespace Ts3Fixes
             }
             string r = miss.Count > 0 ? "missing " + ClassList(miss) : "";
             if (extra.Count > 0) r += (r.Length > 0 ? "; " : "") + "extra " + ClassList(extra);
+            return r;
+        }
+
+        // docs/370 §96: one object of a lot's snapshot for the object diff, numbers only (no string is built until a row is logged).
+        // Id 0 = a class-only entry (the world-file mark holds classes, not ids). Class is a reference to a string the snapshot already holds.
+        // Position in tenths. OwnK: 0 none, 1 parent (OwnT:OwnId), 2 other owner lot (OwnId).
+        public class ObjRec
+        {
+            public ulong Id; public string Class = "", KeyStr; public bool HasKey, HasPos; public uint KT, KG; public ulong KI; public int PX, PY, PZ; public byte OwnK; public string OwnT; public ulong OwnId; public int Lv;
+            public bool SameKey(ObjRec o) { return KeyStr == o.KeyStr && HasKey == o.HasKey && KT == o.KT && KG == o.KG && KI == o.KI; }
+            public bool SamePos(ObjRec o) { return HasPos == o.HasPos && PX == o.PX && PY == o.PY && PZ == o.PZ; }
+            public bool SameOwner(ObjRec o) { return OwnK == o.OwnK && OwnT == o.OwnT && OwnId == o.OwnId; }
+            public string KeyText() { return KeyStr != null ? KeyStr : HasKey ? "0x" + KT.ToString("X8") + "-0x" + KG.ToString("X8") + "-0x" + KI.ToString("X16") : "-"; }
+            public string PosText() { return HasPos ? Tenth(PX) + "," + Tenth(PY) + "," + Tenth(PZ) : "-"; }
+            public string OwnText() { return OwnK == 1 ? (OwnT ?? "") + ":" + OwnId.ToString("X16") : OwnK == 2 ? "lot:0x" + OwnId.ToString("X16") : "-"; }
+            static string Tenth(int v) { int m = Math.Abs(v); return (v < 0 ? "-" : "") + (m / 10) + (m % 10 != 0 ? "." + (m % 10) : ""); }
+        }
+
+        static string ObjShort(string c) { int i = c.LastIndexOf('.'); string r = i >= 0 ? c.Substring(i + 1) : c; return r.Length == 0 ? "-" : r.Replace(' ', '_').Replace("<no script>", "NoScript"); }
+        static string ObjRow(ulong lot, string kind, ObjRec r, string fields)
+        {
+            string k = r.KeyText(), o = r.OwnText();
+            return "cloudedborn: objdiff lot=0x" + lot.ToString("X16") + " kind=" + kind + " class=" + ObjShort(r.Class) + " key=" + (k.Length == 0 ? "-" : k.Replace(' ', '_'))
+                + " id=" + (r.Id == 0 ? "?" : "0x" + r.Id.ToString("X16")) + " pos=" + r.PosText() + " owner=" + (o.Length == 0 ? "-" : o.Replace(' ', '_')) + (fields.Length > 0 ? " fields=" + fields : "");
+        }
+
+        // one differing object, sortable without a string: Kind 1 missing, 2 extra, 3 changed; F = changed-field flags (1 key, 2 pos, 4 owner, 8 level, 16 class)
+        struct OdRow { public int Kind, F; public ObjRec R; }
+        static int ShortAt(string c) { return c.LastIndexOf('.') + 1; }
+        static int OdCmp(OdRow x, OdRow y)
+        {
+            if (x.Kind != y.Kind) return x.Kind - y.Kind;
+            int c = string.CompareOrdinal(x.R.Class, ShortAt(x.R.Class), y.R.Class, ShortAt(y.R.Class), int.MaxValue);
+            return c != 0 ? c : x.R.Id.CompareTo(y.R.Id);
+        }
+
+        // docs/370 §96: which objects differ between two snapshots of a lot (a = save / mark side, b = reload / now side).
+        // Same id at both ends = changed when key, pos, owner or level differ; an id at one end only = missing (a only) / extra (b only);
+        // a class-only entry (Id 0) of a is matched to b by class count. Rows are counted and sorted as numbers; only the first cap are formatted.
+        // Lines: summary (with basis=id|classcount), <= cap rows, "more=N". No row (the check differs on census, worth, level or random only):
+        // one "objdiff lot= via= none <none> basis=" line when none != null; empty when none == null.
+        public static List<string> ObjDiff(ulong lot, string via, List<ObjRec> a, List<ObjRec> b, int cap, string basis, string none)
+        {
+            List<OdRow> rows = new List<OdRow>();
+            int miss = 0, extra = 0, chg = 0;
+            Dictionary<ulong, ObjRec> bi = new Dictionary<ulong, ObjRec>();
+            foreach (ObjRec r in b) if (r.Id != 0) bi[r.Id] = r;
+            List<ObjRec> aLeft = new List<ObjRec>();   // class-only entries of a
+            Dictionary<ulong, bool> seen = new Dictionary<ulong, bool>();
+            foreach (ObjRec r in a)
+            {
+                if (r.Id == 0) { aLeft.Add(r); continue; }
+                ObjRec n;
+                if (!bi.TryGetValue(r.Id, out n)) { miss++; rows.Add(new OdRow { Kind = 1, R = r }); continue; }
+                seen[r.Id] = true;
+                int f = (r.SameKey(n) ? 0 : 1) | (r.SamePos(n) ? 0 : 2) | (r.SameOwner(n) ? 0 : 4) | (r.Lv != n.Lv ? 8 : 0) | (r.Class != n.Class ? 16 : 0);
+                if (f == 0) continue;
+                chg++;
+                rows.Add(new OdRow { Kind = 3, F = f, R = n });
+            }
+            List<ObjRec> bLeft = new List<ObjRec>();
+            foreach (ObjRec r in b) if (r.Id == 0 || !seen.ContainsKey(r.Id)) { if (r.Id != 0 && a.Count > 0 && aLeft.Count == 0) { extra++; rows.Add(new OdRow { Kind = 2, R = r }); } else bLeft.Add(r); }
+            // class-count match of the class-only entries
+            foreach (ObjRec r in aLeft)
+            {
+                int k = -1;
+                for (int i = 0; i < bLeft.Count; i++) if (bLeft[i].Class == r.Class && bLeft[i].KeyStr == r.KeyStr) { k = i; break; }   // §104 R3: a "<no script>" entry matches by its key
+                if (k >= 0) bLeft.RemoveAt(k); else { miss++; rows.Add(new OdRow { Kind = 1, R = r }); }
+            }
+            foreach (ObjRec r in bLeft) { extra++; rows.Add(new OdRow { Kind = 2, R = r }); }
+            List<string> res = new List<string>();
+            if (rows.Count == 0)
+            {
+                if (none != null) res.Add("cloudedborn: objdiff lot=0x" + lot.ToString("X16") + " via=" + via + " none " + (none.Length > 0 ? none : "-") + " basis=" + basis);
+                return res;
+            }
+            rows.Sort(OdCmp);
+            res.Add("cloudedborn: objdiff-sum lot=0x" + lot.ToString("X16") + " via=" + via + " basis=" + basis + " missing=" + miss + " extra=" + extra + " changed=" + chg + " rows=" + rows.Count);
+            for (int i = 0; i < rows.Count && i < cap; i++)
+            {
+                OdRow w = rows[i];
+                string fl = (w.F & 1) != 0 ? "key," : ""; if ((w.F & 2) != 0) fl += "pos,"; if ((w.F & 4) != 0) fl += "owner,"; if ((w.F & 8) != 0) fl += "level,"; if ((w.F & 16) != 0) fl += "class,";
+                res.Add(ObjRow(lot, w.Kind == 1 ? "missing" : w.Kind == 2 ? "extra" : "changed", w.R, fl.TrimEnd(',')));
+            }
+            if (rows.Count > cap) res.Add("cloudedborn: objdiff lot=0x" + lot.ToString("X16") + " more=" + (rows.Count - cap));
+            return res;
+        }
+
+        // docs/370 §145 (kCloudedBornIdentity): one object's fingerprint from BOTH sources of a lot, the native lot vector (Src 1) and
+        // the script lot query (Src 2). Spawn 0 none, 1 spawner, 2 spawned by a spawner, 3 one-shot spawn class. InvK 0 none, 1 a Sim's
+        // inventory, 2 an object's inventory. Fl 1 destroyed, 2 native entry without a script target, 4 Sim-held. ParKI / InvKI = the
+        // parent's / inventory owner's product instance (ids change when a page-in remakes the objects; keys and slots do not).
+        public class FpRec : ObjRec
+        {
+            public byte Src, Spawn, InvK, Fl; public string Name, InvT; public ulong InvId, InvKI, ParKI, LotCur; public uint Slot;
+            public bool SamePlace(FpRec o) { return ParKI == o.ParKI && Slot == o.Slot && InvK == o.InvK && InvKI == o.InvKI && LotCur == o.LotCur; }
+            public string Text(ulong lot)
+            {
+                string s = "id=" + (Id == 0 ? "?" : "0x" + Id.ToString("X16")) + " class=" + ObjShort(Class) + " key=" + KeyText().Replace(' ', '_');
+                if (!string.IsNullOrEmpty(Name)) s += " name=" + Safe(Name);
+                s += " src=" + ((Src & 3) == 3 ? "native+script" : (Src & 1) != 0 ? "native" : "script");
+                if (Spawn != 0) s += " spawn=" + (Spawn == 1 ? "spawner" : Spawn == 2 ? "spawned" : "oneshot");
+                if (InvK != 0) s += " inv=" + (InvK == 1 ? "sim:" : "obj:") + Safe(InvT ?? "?") + ":0x" + InvId.ToString("X16");
+                if (OwnK == 1) s += " parent=" + Safe(OwnT ?? "?") + ":0x" + OwnId.ToString("X16") + " slot=0x" + Slot.ToString("X8");
+                s += " lot=" + (LotCur == 0 ? "none" : LotCur == lot ? "this" : "0x" + LotCur.ToString("X16")) + " level=" + Lv + " pos=" + PosText();
+                string fl = ((Fl & 1) != 0 ? ",destroyed" : "") + ((Fl & 2) != 0 ? ",no-target" : "") + ((Fl & 4) != 0 ? ",simheld" : "");
+                if (fl.Length > 0) s += " flags=" + fl.Substring(1);
+                return s;
+            }
+            static string Safe(string t) { return t.Replace(' ', '_').Replace(';', ',').Replace('[', '(').Replace(']', ')'); }
+        }
+
+        // §145: which objects differ between the mark (a) and the page-in (b), matched by identity: same id first, then a remade object
+        // by product key + parent key/slot + inventory owner key + lot + tenth-unit position, then by the same without position (moved).
+        // Unmatched entries listed by the native vector only go to nativeonly (- = only at the mark, + = only now); a matched entry whose
+        // sources changed to or from native-only too (a>b). One line, <= cap entries over all buckets, totals in total=; empty when equal.
+        public static string IdentityDiff(ulong lot, string via, List<FpRec> a, List<FpRec> b, int cap)
+        {
+            IdAcc c = new IdAcc(lot, cap);
+            bool[] ua = new bool[a.Count], ub = new bool[b.Count];
+            Dictionary<ulong, int> bi = new Dictionary<ulong, int>();
+            for (int j = 0; j < b.Count; j++) if (b[j].Id != 0 && !bi.ContainsKey(b[j].Id)) bi[b[j].Id] = j;
+            for (int i = 0; i < a.Count; i++) { int j; if (a[i].Id != 0 && bi.TryGetValue(a[i].Id, out j) && !ub[j]) { ua[i] = ub[j] = true; c.Pair(a[i], b[j]); } }
+            for (int pass = 0; pass < 2; pass++)
+                for (int i = 0; i < a.Count; i++)
+                {
+                    if (ua[i]) continue;
+                    for (int j = 0; j < b.Count; j++)
+                        if (!ub[j] && a[i].SameKey(b[j]) && a[i].SamePlace(b[j]) && (pass == 1 || a[i].SamePos(b[j]))) { ua[i] = ub[j] = true; c.Pair(a[i], b[j]); break; }
+                }
+            for (int i = 0; i < a.Count; i++) if (!ua[i]) c.Add(a[i].Src == 1 ? 3 : 0, a[i].Text(lot) + (a[i].Src == 1 ? " side=-" : ""));
+            for (int j = 0; j < b.Count; j++) if (!ub[j]) c.Add(b[j].Src == 1 ? 3 : 1, b[j].Text(lot) + (b[j].Src == 1 ? " side=+" : ""));
+            return c.Line(via);
+        }
+        // buckets of IdentityDiff: 0 missing, 1 extra, 2 moved, 3 nativeonly
+        class IdAcc
+        {
+            readonly ulong lot; readonly int cap; int shown; readonly int[] n = new int[4];
+            readonly List<string>[] bk = { new List<string>(), new List<string>(), new List<string>(), new List<string>() };
+            public IdAcc(ulong l, int c) { lot = l; cap = c; }
+            public void Add(int k, string t) { n[k]++; if (shown < cap) { bk[k].Add(t); shown++; } }
+            public void Pair(FpRec x, FpRec y)
+            {
+                if ((x.Src == 1) != (y.Src == 1)) { Add(3, y.Text(lot) + " side=" + SrcName(x.Src) + ">" + SrcName(y.Src)); return; }
+                if (x.SamePlace(y) && x.SamePos(y) && x.Lv == y.Lv) return;
+                Add(2, y.Text(lot) + " was=" + (x.OwnK == 1 ? "parent:" + (x.OwnT ?? "?") + ",slot:0x" + x.Slot.ToString("X8") + "," : "") + (x.InvK != 0 ? "inv:" + (x.InvT ?? "?") + "," : "")
+                    + "lot:" + (x.LotCur == lot ? "this" : x.LotCur == 0 ? "none" : "0x" + x.LotCur.ToString("X16")) + ",level:" + x.Lv + ",pos:" + x.PosText());
+            }
+            public string Line(string via)
+            {
+                int t = n[0] + n[1] + n[2] + n[3];
+                if (t == 0) return "";
+                string s = "cloudedborn: objdiff lot=0x" + lot.ToString("X16") + " via=" + via + " basis=identity total=" + t + " shown=" + shown;
+                string[] names = { "missing", "extra", "moved", "nativeonly" };
+                for (int k = 0; k < 4; k++) s += " " + names[k] + "=" + n[k] + "[" + string.Join("; ", bk[k].ToArray()) + "]";
+                return s;
+            }
+        }
+        static string SrcName(byte s) { return (s & 3) == 3 ? "both" : (s & 1) != 0 ? "native" : "script"; }
+        // §145 memory bound: <= kFpLotMax fingerprints per lot (more = the lot keeps the classcount diff), <= kFpTotalMax held over all
+        // marked lots (~100 B each, ~4 MB at the cap); a lot's set is freed at its page-in check, all of them at the next mark
+        public const int kFpLotMax = 1024, kFpTotalMax = 40000;
+        public static bool FpFits(int lotRecs, int heldNow) { return lotRecs <= kFpLotMax && heldNow + lotRecs <= kFpTotalMax; }
+
+        // docs/370 §104 R1: a native-only entry (no script proxy) of the effect type is an owner's VisualEffect or a saved copy of one;
+        // it leaves the lot count at every end, slotted or not (the owner is counted and censused on its own). Only this one type.
+        public const uint kFxType = 0x2DA18F83;
+        public static bool NativeOnlyOut(uint typeId) { return typeId == kFxType; }
+
+        // §104 R3: the mark's native-only keys as class-only records of the page-in compare list (ObjDiff matches them by key)
+        public const string kNoScript = "<no script>";
+        public static void AddNoScript(List<ObjRec> l, List<string> keys)
+        {
+            if (keys == null) return;
+            foreach (string k in keys) { ObjRec r = new ObjRec(); r.Class = kNoScript; r.KeyStr = k; l.Add(r); }
+        }
+
+        // §104 R2: the ids in any spawner's spawn set, with the spawn sets of spawned spawners up to depth levels (3 at the call)
+        public delegate List<KeyValuePair<ulong, object>> SpawnSetOf(object spawner);   // (id, child spawner or null); null = unreadable
+        public static Dictionary<ulong, bool> SpawnWalk(List<object> roots, SpawnSetOf setOf, int depth)
+        {
+            Dictionary<ulong, bool> ids = new Dictionary<ulong, bool>();
+            List<object> level = roots;
+            for (int d = 0; d < depth && level.Count > 0; d++)
+            {
+                List<object> next = new List<object>();
+                foreach (object s in level)
+                {
+                    List<KeyValuePair<ulong, object>> set = setOf(s);
+                    if (set == null) continue;
+                    foreach (KeyValuePair<ulong, object> e in set)
+                    {
+                        if (ids.ContainsKey(e.Key)) continue;
+                        ids[e.Key] = true;
+                        if (e.Value != null) next.Add(e.Value);
+                    }
+                }
+                level = next;
+            }
+            return ids;
+        }
+        // §104 R2: the spawn-set objects leave the parallel id / class / level lists by id; returns how many left (the caller fixes count and census)
+        public static int SpawnOut(List<ulong> ids, List<string> classes, List<string> lv, Dictionary<ulong, bool> spawned)
+        {
+            int n = 0;
+            if (spawned == null || spawned.Count == 0) return 0;
+            for (int i = ids.Count - 1; i >= 0; i--)
+            {
+                if (!spawned.ContainsKey(ids[i])) continue;
+                ids.RemoveAt(i); classes.RemoveAt(i); lv.RemoveAt(i); n++;
+            }
+            return n;
+        }
+        public static string LeftOutLine(ulong lot, string via, int fx, int spawn) { return "cloudedborn: left-out lot=0x" + lot.ToString("X16") + " via=" + via + " fx=" + fx + " spawn=" + spawn; }
+        public static string TreeLeftOutLine(ulong lot, ulong id, ulong twin) { return "cloudedborn: left-out lot=0x" + lot.ToString("X16") + " via=treededupe id=0x" + id.ToString("X16") + " twin=0x" + twin.ToString("X16"); }
+
+        // docs/370 §120: EA's save-time SpeedTree merge (0x95EC10, lot imposter build) destroys members 1..n of a same-model tree
+        // group on a lot; ts3native records each (lot, removed, kept) by id (TreeDropDiag). A saved id missing after the reload is
+        // left out only when a record of this lot names it as removed and its kept twin is alive after the reload; anything else
+        // (no record, twin gone, id still alive) stays a diff. Returns the left-out ids; twins gets each one's kept twin.
+        // A kept twin that a later merge of the same lot removed in turn (a merge chain R -> K -> K2) is followed to the first
+        // tree alive after the reload; that one is the twin. A chain that ends in no live tree (or loops) stays a diff.
+        public static List<ulong> TreeMergeLeftOut(ulong lot, List<ulong> saved, List<ulong> reload, List<ulong> recLot, List<ulong> recRemoved, List<ulong> recKept, List<ulong> twins)
+        {
+            List<ulong> r = new List<ulong>();
+            int n = Math.Min(recRemoved.Count, Math.Min(recLot.Count, recKept.Count));
+            for (int i = 0; i < n; i++)
+            {
+                ulong x = recRemoved[i];
+                if (recLot[i] != lot || r.Contains(x) || !saved.Contains(x) || reload.Contains(x)) continue;
+                ulong k = recKept[i];
+                for (int hop = 0; hop < n && !reload.Contains(k); hop++)
+                {
+                    int j = -1;
+                    for (int q = 0; q < n && j < 0; q++) if (recLot[q] == lot && recRemoved[q] == k) j = q;
+                    if (j < 0) break;
+                    k = recKept[j];
+                }
+                if (!reload.Contains(k)) continue;
+                r.Add(x); twins.Add(k);
+            }
             return r;
         }
 
@@ -881,6 +2192,147 @@ namespace Ts3Fixes
             foreach (KeyValuePair<string, int> p in DiffTokens(mark, now)) r += (r.Length > 0 ? "," : "") + p.Key + (p.Value > 1 ? " x" + p.Value : "");
             return r;
         }
+
+        // round trip gate, ruled entries (docs/376 §11, live EA churn on a paged-in NPC home, never a silent drop): each one needs
+        // a live object as evidence and only covers a class the diff already names.
+        //   spawned: full names of EA spawner products on the lot now (Spirit, SpiritMaker.MakeSpiritFromSpawner): removed from
+        //            now only beyond the mark's count of that class;
+        //   away:    "<full>@L<level>" of the residents' vehicles alive off the lot (rode away with their owner): added to now
+        //            only while the mark holds more of that class than now.
+        // now / nowLv are changed in place; log gets one "spawned X" / "away X" per entry; returns now's count change.
+        public static int RuleRoundTrip(List<string> mark, List<string> now, List<string> nowLv, List<string> spawned, List<string> away, List<string> log)
+        {
+            int delta = 0;
+            foreach (string c in spawned)
+                if (Count(now, c) > Count(mark, c))
+                {
+                    now.Remove(c);
+                    int k = nowLv.FindIndex(delegate(string s) { return s.StartsWith(c + "@L", StringComparison.Ordinal); });
+                    if (k >= 0) nowLv.RemoveAt(k);
+                    log.Add("spawned " + ShortName(c)); delta--;
+                }
+            foreach (string lv in away)
+            {
+                int at = lv.LastIndexOf("@L", StringComparison.Ordinal);
+                string c = at < 0 ? lv : lv.Substring(0, at);
+                if (Count(mark, c) <= Count(now, c)) continue;
+                now.Add(c); nowLv.Add(lv);
+                log.Add("away " + ShortName(c)); delta++;
+            }
+            return delta;
+        }
+        static int Count(List<string> l, string c) { int n = 0; foreach (string s in l) if (s == c) n++; return n; }
+
+        // docs/370 §82: which baseline the round trip gate uses for a lot: the world-file row (no reload of this session's save),
+        // the save-time state (live at the save, snapshot after the reload), or its page-in check after the reload (born at the save).
+        // §82.1: without a reload, a lot paged in this world is judged by its page-in check; the row only for a lot never paged in
+        public const int kRtRow = 0, kRtSave = 1, kRtPageIn = 2;
+        public static int RoundTripBase(bool reloaded, bool loadSnap, bool reloadIn, bool pagedIn)
+        {
+            if (!reloaded) return pagedIn ? kRtPageIn : kRtRow;
+            if (loadSnap) return kRtSave;
+            return reloadIn ? kRtPageIn : kRtRow;
+        }
+
+        // docs/370 §83: the save round trip of a live lot. Objects held in an inventory are not in EA's lot vector after a load
+        // (marks and reloads: 0x6C11001FE4606BD0 278 with 48 shelf books, 0x6C11001B51A4D8B0 259 with 32 toy-box toys) but our
+        // page-ins leave them there (save 326 / 291): they leave the count and class census and are compared instead as the
+        // inventory contents of the lot's objects ("Container>Item" lines), so a duplicated or lost inventory item still differs.
+        // docs/370 §84: what an object is to the lot census, by EA's load rule. kHeldLot = in a lot object's inventory (EA's load
+        // leaves it out of the lot vector: out of count and census); kHeldSim = in a Sim's inventory or carried by a Sim (EA's load
+        // keeps it in the native vector but script queries never list it, c1205c5 PhoneSmart@L0 x4: out of the census only, native
+        // count unchanged); kLotContent = everything else.
+        public const int kLotContent = 0, kHeldLot = 1, kHeldSim = 2;
+        public static int HeldKind(bool inInventory, bool ownerIsSim, bool carriedBySim)
+        {
+            if (carriedBySim || (inInventory && ownerIsSim)) return kHeldSim;
+            return inInventory ? kHeldLot : kLotContent;
+        }
+
+        // docs/370 §220.6 / docs/51 §840: a busker's tip container (BandInstrument.TipJar, Violin.CaseTipJar, PerformanceTips, DJ jar)
+        // is created at the performance start and destroyed in the interaction's Cleanup, so a reload never has it. It counts as
+        // Sim-held only while a Sim on the lot plays the instrument (or runs the interaction) whose private jar field points to it;
+        // a jar whose Sim left stays lot content, and a household / selected / unknown-scope Sim's jar (Exempt) keeps today's rule.
+        public struct TipPlayer { public bool OnLot, Exempt; public ulong Jar; }
+        public static bool TipJarHeld(ulong jar, List<TipPlayer> players)
+        {
+            if (jar == 0 || players == null) return false;
+            foreach (TipPlayer p in players) if (p.OnLot && !p.Exempt && p.Jar == jar) return true;
+            return false;
+        }
+
+        // docs/370 §85: an inventory-held object is in the lot's own vector (counted by the native count) unless its object manager is
+        // the global one (0 reads as global, EA's GameObject.ObjectGroupId)
+        public static bool HeldInVector(ulong manager, ulong global) { return manager != 0 && manager != global; }
+
+        // lever1c 1209 (bp/sv MinorPetBirdLarge): save-side world-lot strays (global manager, no parent, not ICanExistNotOnLot) that
+        // are not on the lot after the reload. EA's LotManager.CleanupObjectsNotOnLot (a post-world initializer, before our load snap)
+        // destroys a world-lot object whose floor position maps to another lot; vanilla loses it too. Strays still there stay compared.
+        public static List<ulong> StraysGone(List<ulong> strays, List<ulong> reloadIds)
+        {
+            List<ulong> r = new List<ulong>();
+            if (strays == null) return r;
+            foreach (ulong id in strays) if (reloadIds == null || !reloadIds.Contains(id)) r.Add(id);
+            return r;
+        }
+
+        // bp-treedrop 1209 (Civic Plaza 0xF5900032D8AD2250 14/15, round trip 15/14, diff none): the hidden ids at a page-in are the
+        // lot vector entries script does not see (§22) less the ones the check already takes out by another rule: an effect
+        // (NativeOnlyOut, §104 R1: a WeatherStone's VisualEffect) or a Sim (NativeLessSims). Counted in both, it left the count twice.
+        public static Dictionary<ulong, bool> HiddenIds(ulong[] v, int n, Dictionary<ulong, bool> seen, Dictionary<ulong, bool> ruled)
+        {
+            Dictionary<ulong, bool> r = new Dictionary<ulong, bool>();
+            for (int i = 0; i < n && v != null && i < v.Length; i++)
+                if (!seen.ContainsKey(v[i]) && !ruled.ContainsKey(v[i])) r[v[i]] = true;
+            return r;
+        }
+
+        // docs/370 §86: EA's world-start initializer LotManager.CleanupObjectsNotOnLot, one object of a paged-in lot (the initializer
+        // ran before the lot was in). Branch order as EA's: an inventory item is put out of the world (kOowStow; a held umbrella
+        // stays); a parented object keeps (chair / plant fixup, kOowParented); out of the world: an IDeletedIfOutOfWorldOnLoad
+        // object not in an inventory and not interactions-disabled is destroyed (c1205c8 0x6C11001B51A4D8B0: 32 world-file toys);
+        // no floor position or a floor on another lot: destroyed unless it may exist off a lot or a Sim holds it. Sims are never
+        // page content (a live Sim on the lot): left to EA (its Sim reset branch is not replayed, household rule).
+        public const int kOowKeep = 0, kOowStow = 1, kOowParented = 2, kOowDestroy = 3;
+        public static int OowCleanup(bool sim, bool inventoryParent, bool heldUmbrella, bool parented, bool outOfWorld, bool deletableOow,
+            bool interactionsDisabled, bool inInventory, bool emptyPos, bool otherLot, bool canExistOffLot, bool simHolds)
+        {
+            if (sim) return kOowKeep;
+            if (inventoryParent) return heldUmbrella ? kOowKeep : kOowStow;
+            if (parented) return kOowParented;
+            if (outOfWorld) return deletableOow && !interactionsDisabled && !inInventory ? kOowDestroy : kOowKeep;
+            if (emptyPos) return kOowDestroy;
+            if (!otherLot || canExistOffLot || simHolds) return kOowKeep;
+            return kOowDestroy;
+        }
+
+        // docs/370 §87: the save round trip's census without the objects whose id the other end holds as Sim content (§84): an NPC's
+        // trash bag on the floor at the save and in the Sim's hand after the reload is the same object (c1205c11 0x6C11001ADE9027C0)
+        public static uint CensusWithout(List<string> classes, List<ulong> ids, List<ulong> simIds, out int moved)
+        {
+            List<string> keep = new List<string>();
+            moved = 0;
+            for (int i = 0; i < classes.Count; i++) if (i < ids.Count && simIds.Contains(ids[i])) moved++; else keep.Add(classes[i]);
+            return ClassCensus(keep);
+        }
+
+        // docs/370 §99: the page-in check's count against the mark. Listed lot content in the global manager (Outside, §94) is not
+        // in the native count; a pre-start page-in's layer load puts it in the lot vector (bp c1205d2: 11 lots objects +1, census
+        // equal). Count + Outside at both ends, as the round trip does; markOut < 0 (mark not from this session): plain count.
+        public static bool PageInCountSame(int count, int outside, int markN, int markOut)
+        {
+            return markOut < 0 ? count == markN : count + outside == markN + markOut;
+        }
+
+        public static bool RoundTripSame(int countA, int heldA, uint censusA, List<string> invA, int countB, int heldB, uint censusB, List<string> invB)
+        {
+            if (countA - heldA != countB - heldB || censusA != censusB || invA == null || invB == null || invA.Count != invB.Count) return false;
+            List<string> a = new List<string>(invA), b = new List<string>(invB);
+            a.Sort(string.CompareOrdinal); b.Sort(string.CompareOrdinal);
+            for (int i = 0; i < a.Count; i++) if (a[i] != b[i]) return false;
+            return true;
+        }
+
         // the session's diff classes, most frequent first: "+Stairs@L1 x2,-Mailbox@L0 x1" (ties by name), at most max tokens
         public static string TopTokens(Dictionary<string, int> d, int max)
         {
@@ -971,9 +2423,40 @@ namespace Ts3Fixes
         // §41.6 (gapbc BP: 5 lots read differs with one replayed data object still on the lot at 2x the cap, gone by the round
         // trip): wait longer; at the ceiling the caller logs wbd-pending, not differs
         public const int kWbdMaxPasses = 10 * kCheckMaxPasses;
+
+        // docs/370 §168: a data object left on a replayed lot goes when this lot's page-in made it (origin known: not in the world
+        // when the page-in started, not a §141 re-cloud keep), whatever the count; never one that was there before. Origin unknown
+        // (no start set): today's strict rule, only when the lot's surplus over its mark is exactly its data objects.
+        public static bool WbdLateKill(bool originKnown, bool madeByPageIn, bool countIsSurplus)
+        {
+            return originKnown ? madeByPageIn : countIsSurplus;
+        }
+
+        // docs/370 §168: an object whose EA owner lot (GameObject.mOwnerLot, persisted, set at its first lot) is another lot is
+        // foreign to this lot's census (an NPC's car parked on a park): out of count, census and worth at every end, as §143 Sim-held.
+        // Owner lot unknown or the same lot: counted. Owner lot of the active household, or any household while the active one is
+        // unknown outside Play Flow: counted (strict).
+        public static bool ForeignOwnedOut(bool ownerKnown, bool ownerIsOtherLot, bool ownerHouseholdExempt)
+        {
+            return ownerKnown && ownerIsOtherLot && !ownerHouseholdExempt;
+        }
         public static bool CheckAfterReplay(int passes, int dataObjectsLeft)
         {
             return dataObjectsLeft <= 0 || passes >= kWbdMaxPasses;
+        }
+
+        // docs/370 §146: a pre-start page-in (venue arrival during the world load, §92) is checked only after EA's world start
+        // (WorldBuilderData.StartupComplete) ran on it: before that the world file's own WorldBuilderDataObject is still in the lot
+        // vector with no script proxy, so the data-object wait cannot see it and the count reads N+1/N (r1f bp: 12 lots, passes=5).
+        // With the StartupComplete hook in, held until world start, at most kPreStartHoldMaxUs from the first hold (crash-guard
+        // ceiling): a pass is one frame, and the load frames ran out the old 600-pass cap minutes before world start (1208o bp
+        // treededupe: all 15 pre-start lots `held=600 started=False`, world start ~190 log lines later). Hook missing: at most
+        // kWbdMaxPasses passes, then checked as before.
+        public const long kPreStartHoldMaxUs = 15L * 60 * 1000 * 1000;
+        public static bool PreStartHold(bool preStart, bool worldStarted, bool hookIn, int held, long heldUs)
+        {
+            if (!preStart || worldStarted) return false;
+            return hookIn ? heldUs < kPreStartHoldMaxUs : held < kWbdMaxPasses;
         }
 
         // docs/370 §53 S3: before EA's save call a normal save waits (one frame per step) while page-in checks are pending, up to

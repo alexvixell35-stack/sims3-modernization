@@ -144,6 +144,8 @@ const blob = (a: Asm, i: number): [number, number] => { const [len, n] = cuint(a
 const asms: Asm[] = [];
 const typeByFull = new Map<string, TypeDef>();
 const methods: Method[] = [];
+// the loaded method of index position gi (same numbering as an index built with the same --asm / --mods); tools/jit-cloudwarm.ts
+export function methodAt(gi: number): Method | undefined { if (!asms.length) loadAll(ASM_DIR); return methods[gi]; }
 
 function typeRefName(a: Asm, row: number): string {
   const r = tbl(a, 1)[row - 1];

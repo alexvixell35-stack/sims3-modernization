@@ -1,6 +1,6 @@
 # 284. DxDiag VRAM cache at start-up (`[Startup] DxDiagCache`)
 
-2026-11-17, branch `feature/dxdiag-skip-1117`, ts3native 0.36.270-ddc1. Built + selftest, NOT RUN. Ledger §504. Counters v207.
+**Status: ON by default since 2026-12-04** (Rodney; branch `feature/dxdiag-default-on-1204`; evidence §8). 2026-11-17, branch `feature/dxdiag-skip-1117`, ts3native 0.36.270-ddc1. Ledger §504. Counters v207.
 Follows docs/270 §39 (who holds the COM proxy that blocks rewind snapshots) and docs/37 C4 (skip DxDiag at start-up).
 
 ## 1. Problem
@@ -34,7 +34,7 @@ inferred for the cause] and `GraphicsRules.sgr` gives `Texture memory: 1024MB <<
 
 ## 3. Switch
 
-`[Startup] DxDiagCache` (ts3native.ini, default 0; `dxdiagcache.cpp`, shared code `dxdiagvram.h`). A 5-byte `jmp` over the
+`[Startup] DxDiagCache` (ts3native.ini, default 1 since 2026-12-04, was 0; `dxdiagcache.cpp`, shared code `dxdiagvram.h`). A 5-byte `jmp` over the
 function's first instruction (12 prologue bytes checked first) to `DdcHook`, which keeps the `CoInitialize(NULL)` ...
 `CoUninitialize()` pair and then:
 
@@ -87,6 +87,8 @@ line; the second Park job's rewind settle shows no "settle ping loop" line in th
 merged for the line).
 
 ## 6. Default
+
+Decided 2026-12-04: `DxDiagCache=1` is the code default and the shipped ini value (§8). Text below is the 11-17 proposal.
 
 Per the clear-gain rule: propose `DxDiagCache=1` in the release ini once the queue shows (a) DeviceConfig.log identical off vs
 hit and (b) ~60 s less to the menu. The answer is the game's own by construction (same strings, same decision), so the risk is
@@ -141,3 +143,17 @@ So the gain holds for the whole session: **+370 to +381 MB free and +354 to +382
 from world load to +30 min, the Linux side stays ~264 MB smaller, and both arms lose address space at the same rate
 (-82 / -93 MB free over 30 min, mostly EA heap growth on the Windows side: `eaCom` 556 -> 664 MB). Tick times match;
 the one 578 ms tick in the hit arm is a single outlier (p99 identical), not a trend. One run per arm.
+
+## 8. Results and default ON (2026-12-04)
+
+Queue `dxdiag-cache-1204u` (m1204u, Sunset Valley new game, `loadProfile`), 3/3 PASS, page `docs/data/results/2026-12-04-queue-dxdiag-cache-1204u.md`. [verified, measured]
+- off (0): DxDiag phase 5.1 s.
+- first on (3, miss): probed and written, `-> 0 MB`, 5.8 s.
+- second on (1, hit): `-> 0 MB`, 5 ms, "~5805 ms saved".
+- process start to load: 44.6 s -> 38.7 s.
+
+Default is now 1 (use the cache, probe on a miss) in `dxdiagcache.cpp` (compiled `GetPrivateProfileIntW` default), `ts3native.ini` and `docs/data/verified-switches.json` (`dxdiagcache`, verified). `[Rewind] Park=1` still forces mode 2. 0 stays the opt-out (the game's own query). EA 1.69: still SKIP (no address).
+
+Gap [inferred]: the sidecar key covers display driver, RAM and Windows build, so a VRAM change with the same driver, RAM and Windows build (e.g. a different VRAM split or a swapped GPU with the same driver) replays the old value until the key changes; refresh with mode 3 or delete `ts3native-vram.ini`.
+
+Harness (2026-12-04): `lightIni` gives releaseDefaults jobs `Startup.DxDiagCache=1` too (was off: clouded rerun9, load-profile sv-reload), `Startup.DxDiagCache` left dogfood `EXCLUDED`. Atlas jobs with `Rewind.Park=1` stay mode 2 by design (no DxDiag at all). A job ini of 0 still wins (the off arm). Needs the harness merge; until then a releaseDefaults queue sets the key in its job ini.

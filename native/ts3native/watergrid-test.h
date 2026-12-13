@@ -2,6 +2,7 @@
 // layout (sized at use: two grid sizes): the fingerprint parts move only with their own data, bad vectors and an unreadable
 // G are refused, the phase hooks pass arguments and results through and time into their rows, the report line fills the
 // export.
+#ifndef TS3A_TABLE
 struct WgFakeVec { u8* b; u8* e; u8* cap; void* alloc; };
 static_assert(sizeof(WgFakeVec) == 16, "EASTL vector shape");
 static DWORD g_wgFakeArg;
@@ -230,3 +231,6 @@ static void TestWaterGrid() {
     printf("water grid prof: fingerprint parts, refusals, hook pass-through and report ok; diff + canonical hash ok; "
            "par pass = serial (1-7 workers), apply, check, fallback ok\n");
 }
+#else
+static void TestWaterGrid() {}
+#endif

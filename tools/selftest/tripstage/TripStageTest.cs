@@ -54,6 +54,10 @@ static class TripStageTest
         Check(TripStageCore.Factor(1f, 1.0001f, 2) <= TripStageCore.kNvMaxFactor, "max clamp");
         Check(TripStageCore.Factor(1e-9f, 1f, 2) >= TripStageCore.kNvMinFactor, "min clamp");
         Check(TripStageCore.Factor(w1, w1, 1) == 1f, "alone in its group: EA's score");
+        Check(TripStageCore.kStageMaxEntry == 24, "at most 24 entry points (design value, TripStage.cs trims to it)");
+        Check(TripStageCore.Factor(1f, 1f, 2) == Math.Min(2f, TripStageCore.kNvMaxFactor), "w equal to the group sum is valid input (boundary w > sumW)");
+        Check(TripStageCore.EntryOk(TripStageCore.kStageFirstM, 0f, 100f) && TripStageCore.EntryOk(100f - TripStageCore.kStageMinGainM, TripStageCore.kStageLateralM, 100f), "entry: both ends of the along and lateral ranges are in");
+        Check(!TripStageCore.EntryOk(TripStageCore.kStageFirstM - 0.5f, 0f, 100f) && !TripStageCore.EntryOk(50f, TripStageCore.kStageLateralM + 0.5f, 100f) && !TripStageCore.EntryOk(50f, -0.5f, 100f) && !TripStageCore.EntryOk(100f - TripStageCore.kStageMinGainM + 0.5f, 0f, 100f), "entry: just outside each range is out");
         Check(TripStageCore.Factor(0f, 1f, 3) == 1f && TripStageCore.Factor(1f, 0f, 3) == 1f && TripStageCore.Factor(float.NaN, 1f, 3) == 1f
             && TripStageCore.Factor(2f, 1f, 3) == 1f, "bad input: EA's score");
 

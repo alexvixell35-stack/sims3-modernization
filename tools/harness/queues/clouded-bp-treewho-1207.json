@@ -1,0 +1,280 @@
+{
+  "name": "clouded-bp-treewho-1207",
+  "note": "docs/370 §119: who drops the two Bridgeport world-builder trees (TreePlumbPurple 0x2859003729D21E80, TreeBamboo 0x285900372A34AA10) across save and reload. One arm, clouding off (Born=0 + ts3fixes 1207b), full TreeDropDiag v2 logging, no GIF, no timing. Steps of clouded-bp-treewatch-rerun1-1207 arm A.",
+  "rewind": "auto",
+  "stopQueueOnFail": false,
+  "agentPackage": "game-copy/ts3agent.package.bp-differs-named-1206",
+  "regexCases": {
+    "^SKIP clouded: born version 1 Born=0 ": {
+      "match": [
+        "SKIP clouded: born version 1 Born=0 Verbose=0 KeepObjects=0: off (Born=0)"
+      ],
+      "noMatch": [
+        "OK   clouded: born version 1 Born=1 Verbose=0 KeepObjects=0: lot vtable +0x24 slot 0x0106528C 0x00C70320 -> born thunk, read back ok"
+      ]
+    },
+    "^treedrop: save lot=0xF59000345CBEA780 objects=[1-9]": {
+      "match": [
+        "treedrop: save lot=0xF59000345CBEA780 objects=83 written=83 failed=0 saving=1"
+      ],
+      "noMatch": [
+        "treedrop: save lot=0xF5900033449658C0 objects=83 written=83 failed=0 saving=1",
+        "treedrop: save lot=0xF59000345CBEA780 objects=0 written=0 failed=0 saving=1"
+      ]
+    },
+    "^treedrop: compare lot=0xF59000345CBEA780 ": {
+      "match": [
+        "treedrop: compare lot=0xF59000345CBEA780 saved=83 loaded=83 missing=0 extra=0 equal missing-ids - extra-ids -",
+        "treedrop: compare lot=0xF59000345CBEA780 saved=83 loaded=82 missing=1 extra=0 differs missing-ids 0x2859003729D21E80 extra-ids -"
+      ],
+      "noMatch": [
+        "treedrop: compare lot=0xF5900033449658C0 saved=83 loaded=83 missing=0 extra=0 equal missing-ids - extra-ids -"
+      ]
+    },
+    "^treedrop: compare lot=0xF59000345CBEA780 saved=\\d+ loaded=\\d+ missing=0 extra=\\d+ equal ": {
+      "match": [
+        "treedrop: compare lot=0xF59000345CBEA780 saved=83 loaded=83 missing=0 extra=0 equal missing-ids - extra-ids -"
+      ],
+      "noMatch": [
+        "treedrop: compare lot=0xF59000345CBEA780 saved=83 loaded=82 missing=1 extra=0 differs missing-ids 0x2859003729D21E80 extra-ids -",
+        "treedrop: compare lot=0xF5900033449658C0 saved=83 loaded=83 missing=0 extra=0 equal missing-ids - extra-ids -"
+      ]
+    },
+    "^treedrop: save lot=0xF5900033449658C0 objects=[1-9]": {
+      "match": [
+        "treedrop: save lot=0xF5900033449658C0 objects=83 written=83 failed=0 saving=1"
+      ],
+      "noMatch": [
+        "treedrop: save lot=0xF59000345CBEA780 objects=83 written=83 failed=0 saving=1",
+        "treedrop: save lot=0xF5900033449658C0 objects=0 written=0 failed=0 saving=1"
+      ]
+    },
+    "^treedrop: compare lot=0xF5900033449658C0 ": {
+      "match": [
+        "treedrop: compare lot=0xF5900033449658C0 saved=83 loaded=83 missing=0 extra=0 equal missing-ids - extra-ids -",
+        "treedrop: compare lot=0xF5900033449658C0 saved=83 loaded=82 missing=1 extra=0 differs missing-ids 0x2859003729D21E80 extra-ids -"
+      ],
+      "noMatch": [
+        "treedrop: compare lot=0xF59000345CBEA780 saved=83 loaded=83 missing=0 extra=0 equal missing-ids - extra-ids -"
+      ]
+    },
+    "^treedrop: compare lot=0xF5900033449658C0 saved=\\d+ loaded=\\d+ (missing=0 extra=\\d+ equal |missing=1 extra=0 differs missing-ids 0xF87500F6[0-9A-F]{8} extra-ids -$)": {
+      "match": [
+        "treedrop: compare lot=0xF5900033449658C0 saved=265 loaded=264 missing=1 extra=0 differs missing-ids 0xF87500F611C19350 extra-ids -",
+        "treedrop: compare lot=0xF5900033449658C0 saved=265 loaded=265 missing=0 extra=0 equal missing-ids - extra-ids -"
+      ],
+      "noMatch": [
+        "treedrop: compare lot=0xF5900033449658C0 saved=265 loaded=264 missing=1 extra=0 differs missing-ids 0x285900372A34AA10 extra-ids -",
+        "treedrop: compare lot=0xF5900033449658C0 saved=265 loaded=263 missing=2 extra=0 differs missing-ids 0xF87500F611C19350,0xF87500F611C19360 extra-ids -",
+        "treedrop: compare lot=0xF5900033449658C0 saved=265 loaded=265 missing=1 extra=1 differs missing-ids 0xF87500F611C19350 extra-ids 0xF87500F611C19400"
+      ]
+    },
+    "^treedrop: total when=load ": {
+      "match": [
+        "treedrop: total when=load save-fails=0 placeholder-destroys=0 lines-dropped=0 passes=2 compares=1 differs=0"
+      ],
+      "noMatch": [
+        "treedrop: total when=save save-fails=0 placeholder-destroys=0 lines-dropped=0 passes=1 compares=0 differs=0"
+      ]
+    },
+    "^ts3fixes: cloudedborn: treewatch save id=0x2859003729D21E80 ": {
+      "match": [
+        "ts3fixes: cloudedborn: treewatch save id=0x2859003729D21E80 class=TreePlumbPurple pos=1.0,2.0,3.0 inworld=True destroyed=False parent=none floorlot=0xF59000345CBEA780 lotcurrent=0xF59000345CBEA780"
+      ],
+      "noMatch": [
+        "ts3fixes: cloudedborn: treewatch save id=0x285900372A34AA10 object=none",
+        "ts3fixes: cloudedborn: treewatch destroy id=0x2859003729D21E80 class=TreeBamboo"
+      ]
+    },
+    "^ts3fixes: cloudedborn: treewatch save id=0x285900372A34AA10 ": {
+      "match": [
+        "ts3fixes: cloudedborn: treewatch save id=0x285900372A34AA10 class=TreePlumbPurple pos=1.0,2.0,3.0 inworld=True destroyed=False parent=none floorlot=0xF59000345CBEA780 lotcurrent=0xF59000345CBEA780"
+      ],
+      "noMatch": [
+        "ts3fixes: cloudedborn: treewatch save id=0x2859003729D21E80 object=none",
+        "ts3fixes: cloudedborn: treewatch destroy id=0x285900372A34AA10 class=TreeBamboo"
+      ]
+    },
+    "^ts3fixes: cloudedborn: treewatch world-start id=0x2859003729D21E80 ": {
+      "match": [
+        "ts3fixes: cloudedborn: treewatch world-start id=0x2859003729D21E80 class=TreePlumbPurple pos=1.0,2.0,3.0 inworld=True destroyed=False parent=none floorlot=0xF59000345CBEA780 lotcurrent=0xF59000345CBEA780"
+      ],
+      "noMatch": [
+        "ts3fixes: cloudedborn: treewatch world-start id=0x285900372A34AA10 object=none",
+        "ts3fixes: cloudedborn: treewatch destroy id=0x2859003729D21E80 class=TreeBamboo"
+      ]
+    },
+    "^ts3fixes: cloudedborn: treewatch world-start id=0x285900372A34AA10 ": {
+      "match": [
+        "ts3fixes: cloudedborn: treewatch world-start id=0x285900372A34AA10 class=TreePlumbPurple pos=1.0,2.0,3.0 inworld=True destroyed=False parent=none floorlot=0xF59000345CBEA780 lotcurrent=0xF59000345CBEA780"
+      ],
+      "noMatch": [
+        "ts3fixes: cloudedborn: treewatch world-start id=0x2859003729D21E80 object=none",
+        "ts3fixes: cloudedborn: treewatch destroy id=0x285900372A34AA10 class=TreeBamboo"
+      ]
+    },
+    "clouded: native fault": {
+      "match": [
+        "clouded: native fault 0xC0000005 at 0x00000000, step 'x'."
+      ],
+      "noMatch": [
+        "clouded: born list x lots=1"
+      ]
+    },
+    "[/]Users[/][^<]": {
+      "match": [
+        "path C:/Users/someone/x",
+        "path C:/Users/someone/Documents"
+      ],
+      "noMatch": [
+        "no path here",
+        "path <user>/Documents"
+      ]
+    },
+    "^OK   clouded: born version ": {
+      "match": [
+        "OK   clouded: born version 1 Born=1 Verbose=0 KeepObjects=0: lot vtable +0x24 slot 0x0106528C 0x00C70320 -> born thunk, read back ok"
+      ],
+      "noMatch": [
+        "SKIP clouded: born version 1 Born=0 Verbose=0 KeepObjects=0: off (Born=0)"
+      ]
+    },
+    "^treedrop: compare lot=0xF59000345CBEA780 saved=\\d+ loaded=\\d+ missing=[1-9]": {
+      "match": [
+        "treedrop: compare lot=0xF59000345CBEA780 saved=83 loaded=82 missing=1 extra=0 differs missing-ids 0xF87500F611C19350 extra-ids -"
+      ],
+      "noMatch": [
+        "treedrop: compare lot=0xF59000345CBEA780 saved=83 loaded=83 missing=0 extra=0 equal missing-ids - extra-ids -"
+      ]
+    },
+    "^treedrop: compare lot=0xF5900033449658C0 saved=\\d+ loaded=\\d+ (missing=([2-9]|\\d\\d)|missing=1 (?!extra=0 differs missing-ids 0xF87500F6[0-9A-F]{8} extra-ids -$))": {
+      "match": [
+        "treedrop: compare lot=0xF5900033449658C0 saved=265 loaded=264 missing=1 extra=0 differs missing-ids 0x285900372A34AA10 extra-ids -",
+        "treedrop: compare lot=0xF5900033449658C0 saved=265 loaded=263 missing=2 extra=0 differs missing-ids 0xF87500F611C19350,0xF87500F611C19360 extra-ids -",
+        "treedrop: compare lot=0xF5900033449658C0 saved=265 loaded=265 missing=1 extra=1 differs missing-ids 0xF87500F611C19350 extra-ids 0xF87500F611C19400"
+      ],
+      "noMatch": [
+        "treedrop: compare lot=0xF5900033449658C0 saved=265 loaded=264 missing=1 extra=0 differs missing-ids 0xF87500F611C19350 extra-ids -",
+        "treedrop: compare lot=0xF5900033449658C0 saved=265 loaded=265 missing=0 extra=0 equal missing-ids - extra-ids -"
+      ]
+    },
+    "^SKIP treedrop: ": {
+      "match": [
+        "SKIP treedrop: diag version 1 TreeDropDiag=1 sites=3 lots 0xF59000345CBEA780 MaxLines 64; load slot 0x0106528C slot holds another module's function"
+      ],
+      "noMatch": [
+        "OK   treedrop: diag version 1 TreeDropDiag=1 sites=7 lots 0xF59000345CBEA780 MaxLines 64; load slot 0x0106528C chained to clouded born"
+      ]
+    },
+    "^ts3fixes: cloudedborn: treewatch .* state threw": {
+      "match": [
+        "ts3fixes: cloudedborn: treewatch save id=0x2859003729D21E80 state threw NullReferenceException"
+      ],
+      "noMatch": [
+        "ts3fixes: cloudedborn: treewatch save id=0x2859003729D21E80 object=none"
+      ]
+    },
+    "^OK   treedrop: diag version 2 TreeDropDiag=1 sites=31 ": {
+      "match": [
+        "OK   treedrop: diag version 2 TreeDropDiag=1 sites=31 lots 0xF59000345CBEA780,0xF5900033449658C0 MaxLines 400; load slot 0x0106528C chained to EA"
+      ],
+      "noMatch": [
+        "OK   treedrop: diag version 2 TreeDropDiag=1 sites=23 lots x",
+        "OK   treedrop: diag version 1 TreeDropDiag=1 sites=7 lots x"
+      ]
+    },
+    "^OK   treedrop: v2 ids 0x2859003729D21E80,0x285900372A34AA10; bind result [(]0x94F08B in 0x94EF80[)] hooked; DestroyById call sites 18/18$": {
+      "match": [
+        "OK   treedrop: v2 ids 0x2859003729D21E80,0x285900372A34AA10; bind result (0x94F08B in 0x94EF80) hooked; DestroyById call sites 18/18"
+      ],
+      "noMatch": [
+        "SKIP treedrop: v2 ids 0x2859003729D21E80,0x285900372A34AA10; bind result (0x94F08B in 0x94EF80) bytes differ, not hooked; DestroyById call sites 18/18",
+        "OK   treedrop: v2 ids 0x2859003729D21E80,0x285900372A34AA10; bind result (0x94F08B in 0x94EF80) hooked; DestroyById call sites 17/18 skipped 0x00D70BAE"
+      ]
+    },
+    "^treedrop: bind #[0-9]+ id=0x2859003729D21E80 index=-?[0-9]+ stack=-?[0-9]+ result=(ok|fail) watched=1$": {
+      "match": [
+        "treedrop: bind #4 id=0x2859003729D21E80 index=812 stack=-1 result=fail watched=1",
+        "treedrop: bind #1200 id=0x2859003729D21E80 index=5 stack=3 result=ok watched=1"
+      ],
+      "noMatch": [
+        "treedrop: bind #4 id=0x2859003729D21E70 index=812 stack=-1 result=fail watched=1",
+        "treedrop: bind #4 id=0x2859003729D21E80 index=812 stack=-1 result=fail watched=0"
+      ]
+    },
+    "^treedrop: bind #[0-9]+ id=0x285900372A34AA10 index=-?[0-9]+ stack=-?[0-9]+ result=(ok|fail) watched=1$": {
+      "match": [
+        "treedrop: bind #9 id=0x285900372A34AA10 index=77 stack=-1 result=ok watched=1"
+      ],
+      "noMatch": [
+        "treedrop: bind #9 id=0x285900372A34A9B0 index=77 stack=-1 result=ok watched=1"
+      ]
+    },
+    "^ts3native 0[.]36[.]313-treedrop1207d ": {
+      "match": [
+        "ts3native 0.36.313-treedrop1207d 2026-01-01 00:00:00"
+      ],
+      "noMatch": [
+        "ts3native 0.36.313-treedrop1207c 2026-01-01 00:00:00"
+      ]
+    }
+  },
+  "jobs": [
+    {
+      "id": "bp-treewho-a-vanilla",
+      "note": "[clouded-bp-treewho-1207] docs/370 §119: arm A of clouded-bp-treewatch-rerun1-1207 (Born=0, clouding off on both sides, no GIF) on TreeDropDiag v2: every script bind result at 0x94F08B (fails of any id, both watched trees always) and every DestroyById call of the two trees (18 call sites, call site + return addresses). Reading: bind result=fail for a tree id = the saved script object came back null and EA marks the object placeholder (0x94F0CB); a destroy line names who removes it natively; bind ok + no destroy + object=none at world-start = a third path.",
+      "asi": "game-copy/ts3native.asi.bp-tree-drop-who-1207",
+      "iniBase": "game-copy/ts3native.ini.clouded-integ-1205c",
+      "fixesPackage": "game-copy/ts3fixes.package.bp-tree-watch-1207b",
+      "pinReason": "ts3native.asi.bp-tree-drop-who-1207 (0.36.313-treedrop1207d: TreeDropDiag v2, bind result + DestroyById of watched ids, docs/370 §119) + ts3fixes.package.bp-tree-watch-1207b (unchanged: arm A of the treewatch reruns, 0 kClouded* on so clouding stays off on the managed side too; treewatch diag, docs/370 §118)",
+      "releaseDefaults": true,
+      "noiseCheck": false,
+      "save": "menu",
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "timeoutMin": 60,
+      "ini": {
+        "Clouded.Born": 0,
+        "Clouded.TreeDropDiag": 1,
+        "Startup.DxDiagCache": 1,
+        "UserDiag.LinesPerPrefix": 8000,
+        "Clouded.TreeDropMaxLines": 400
+      },
+      "run": {
+        "repro": "clouded-bp-treedrop-vanilla"
+      },
+      "logRequire": {
+        "^ts3native 0[.]36[.]313-treedrop1207d ": 1,
+        "^SKIP clouded: born version 1 Born=0 ": 1,
+        "^OK   treedrop: diag version 2 TreeDropDiag=1 sites=31 ": 1,
+        "^treedrop: save lot=0xF59000345CBEA780 objects=[1-9]": 1,
+        "^treedrop: compare lot=0xF59000345CBEA780 ": 1,
+        "^treedrop: compare lot=0xF59000345CBEA780 saved=\\d+ loaded=\\d+ missing=0 extra=\\d+ equal ": 1,
+        "^treedrop: save lot=0xF5900033449658C0 objects=[1-9]": 1,
+        "^treedrop: compare lot=0xF5900033449658C0 ": 1,
+        "^treedrop: compare lot=0xF5900033449658C0 saved=\\d+ loaded=\\d+ (missing=0 extra=\\d+ equal |missing=1 extra=0 differs missing-ids 0xF87500F6[0-9A-F]{8} extra-ids -$)": 1,
+        "^treedrop: total when=load ": 1,
+        "^ts3fixes: cloudedborn: treewatch save id=0x2859003729D21E80 ": 1,
+        "^ts3fixes: cloudedborn: treewatch save id=0x285900372A34AA10 ": 1,
+        "^ts3fixes: cloudedborn: treewatch world-start id=0x2859003729D21E80 ": 1,
+        "^ts3fixes: cloudedborn: treewatch world-start id=0x285900372A34AA10 ": 1,
+        "^OK   treedrop: v2 ids 0x2859003729D21E80,0x285900372A34AA10; bind result [(]0x94F08B in 0x94EF80[)] hooked; DestroyById call sites 18/18$": 1,
+        "^treedrop: bind #[0-9]+ id=0x2859003729D21E80 index=-?[0-9]+ stack=-?[0-9]+ result=(ok|fail) watched=1$": 1,
+        "^treedrop: bind #[0-9]+ id=0x285900372A34AA10 index=-?[0-9]+ stack=-?[0-9]+ result=(ok|fail) watched=1$": 1
+      },
+      "logForbid": {
+        "clouded: native fault": 0,
+        "[/]Users[/][^<]": 0,
+        "^OK   clouded: born version ": 0,
+        "^ts3fixes: cloudedborn: marked lot=": 0,
+        "^ts3fixes: cloudedborn: pagein lot=": 0,
+        "^treedrop: compare lot=0xF59000345CBEA780 saved=\\d+ loaded=\\d+ missing=[1-9]": 0,
+        "^treedrop: compare lot=0xF5900033449658C0 saved=\\d+ loaded=\\d+ (missing=([2-9]|\\d\\d)|missing=1 (?!extra=0 differs missing-ids 0xF87500F6[0-9A-F]{8} extra-ids -$))": 0,
+        "^SKIP treedrop: ": 0,
+        "^ts3fixes: cloudedborn: treewatch .* state threw": 0
+      }
+    }
+  ]
+}

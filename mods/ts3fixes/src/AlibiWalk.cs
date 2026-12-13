@@ -127,6 +127,7 @@ namespace Ts3Fixes
                 from = sim.Position; fwd = sim.ForwardVector;
                 dir.y = 0f;
                 if (dir.LengthSqr() < 1e-4f) dir = fwd;
+                if (TgRefuse(sim, p, "alibiwalk", name)) { AlwNote(name, 0, (int)len); return; }   // docs/370 136
                 PlaceSim(sim, p, dir, "alibiwalk " + name);
                 moved = true;
                 RoutePlanResult res = r.Replan();

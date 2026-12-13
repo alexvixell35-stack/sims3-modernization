@@ -12,6 +12,10 @@
 //   4  compaction begins (log)                             5  world back after a compaction: log, "did it help" (§3.4)
 //   6  compaction skipped / failed (reason in bits 8-15): off for the session
 //   0x10000 | field << 5 | bit: bit 0-15 of field 0 = largest free MB at the verdict, 1 = gain MB of the last compaction
+//   0x20100 | bit (bit 0-8): docs/384 §4 P4 preload ring cap (bits 0-7, from [Clouded] Level / PreloadCap), bit 8 = answered;
+//            read once a world by ts3fixes CloudedPreload.cs (PrCap). Answers with [Compaction] off too.
+//   0x20000  memory gate (docs/376 §11.8, Rodney 12-05): largest free block < ThresholdMB now? Answers with [Compaction] off too
+//            (ts3fixes CloudedHousehold.cs HpTight asks at most every 10 s; a fresh walk each time).
 // Answer false for everything with [Compaction] Enabled=0, [UserDiag] off, or without ts3native: ts3fixes then never compacts.
 // Nothing goes into the save; the state ts3fixes restores lives in its own memory (the process survives the reload).
 
@@ -91,7 +95,31 @@ static void CpAfterSample(DWORD bigMB) {  // memory worker, every periodic sampl
 static const char* const kCpWhy[] = {"?", "state refused after the offer (travel, build/buy, CAS, emergency, dialog)", "no save file details",
                                      "reload threw", "world load failed or another file loaded"};
 
+// Pure (selftest): the docs/376 §11.8 memory gate. Same line as the verdict's "under the threshold" (CpThreshold).
+static bool CpTight(DWORD bigMB, DWORD onMB, bool apexGuard) { return bigMB < CpThreshold(onMB, apexGuard); }
+
+static u8 CpTightOp() {
+    static int s_last = -1;  // log on change only
+    const DWORD big = CpBigMB(), t = CpThreshold(g_cpOnMB, g_cpApexGuard);
+    const bool tight = CpTight(big, g_cpOnMB, g_cpApexGuard);
+    if (s_last != (int)tight) s_last = tight, Log("compaction: memory gate %s (largest free %lu MB, threshold %lu MB)", tight ? "TIGHT" : "loose", big, t);
+    return tight;
+}
+
+// docs/384 §4 P4 + docs/381: the preload ring cap. PreloadCap > 0 wins (max 255); else Level off 0, light 45, aggressive 15,
+// normal or anything else 30 (light 45 is ours, docs/381 names no number).
+static DWORD g_clPreloadCap = 30;
+static DWORD ClPreloadCap(const wchar_t* level, int capOverride) {
+    if (capOverride > 0) return capOverride > 255 ? 255u : (DWORD)capOverride;
+    if (!_wcsicmp(level, L"off")) return 0;
+    if (!_wcsicmp(level, L"light")) return 45;
+    if (!_wcsicmp(level, L"aggressive")) return 15;
+    return 30;
+}
+
 static u8 CpOp(DWORD lo) {
+    if (lo >= 0x20100 && lo <= 0x20108) return lo == 0x20108 ? 1 : (u8)(g_clPreloadCap >> (lo & 7) & 1);  // before the mode gate
+    if (lo == 0x20000) return CpTightOp();  // before the mode gate: works with [Compaction] Enabled=0
     if (!g_cpMode) return 0;
     if (lo >= 0x10000 && lo < 0x10100) {
         const DWORD field = (lo >> 5) & 7, bit = lo & 31;
@@ -147,6 +175,15 @@ static u8 CpOp(DWORD lo) {
 }
 
 static void ApplyCompaction(const wchar_t* ini) {
+    // the threshold also serves the op 0x20000 memory gate, which answers with Compaction off (docs/376 §11.8)
+    g_cpOnMB = GetPrivateProfileIntW(L"Compaction", L"ThresholdMB", 320, ini);
+    {  // docs/384 §4 P4: the preload ring cap (op 0x20100), read with Compaction off too
+        wchar_t lv[32] = L"";
+        GetPrivateProfileStringW(L"Clouded", L"Level", L"normal", lv, 32, ini);
+        g_clPreloadCap = ClPreloadCap(lv, (int)GetPrivateProfileIntW(L"Clouded", L"PreloadCap", 0, ini));
+    }
+    if (g_cpOnMB > 4000) g_cpOnMB = 4000;
+    g_cpApexGuard = g_apexFound && (g_apexOn & AXF_MEMORY_GUARD);
     g_cpMode = GetPrivateProfileIntW(L"Compaction", L"Enabled", 0, ini);
     if (g_cpMode < 0 || g_cpMode > 2) g_cpMode = 0;
     if (!g_cpMode) return;

@@ -992,10 +992,12 @@ static bool ApplySlaveLink(const wchar_t* ini) {
 // memory. VbOwnerDelay tracks aliases (call 0xA89696) and clears +0x70 of every live alias of a wrapper its owner releases:
 // the late alias draw binds NULL, what vanilla binds while the freed wrapper is not reused (+0x14 = 0).
 struct VbDelayCounters { volatile LONG ownerOn, wrappers, owners, ownerZeroed, freed, forced, queued, hw, flushes, aliasOn, aliases, aliasHw,
-                         aliasCleared, aliasFull; };
+                         aliasCleared, aliasFull, stale, dups, held; };
 // Own export block (counters layout unchanged, docs/registry.md): switch read-back, wrappers / owners queued, owners whose +0x70
-// we cleared, blocks freed, freed early (ring full), queued now, most queued at once, world load / quit flushes.
-extern "C" __declspec(dllexport) VbDelayCounters ts3native_vbdelay = {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0};
+// we cleared, blocks freed, freed early (ring full), queued now, most queued at once, world load / quit flushes. Appended
+// (docs/67 §44.2): stale = ring entries no longer ours at their free (left, not freed), dups = a second delete of a queued
+// block (not queued twice), held = 1 from a world quit until the next world load (no frees during teardown).
+extern "C" __declspec(dllexport) VbDelayCounters ts3native_vbdelay = {};
 static DWORD g_vqMs;
 // EA 1.69.47: the owner dtor, the game free and the alias copy are mapped (docs/51 V-604-1, Lenovo session); the VB wrapper
 // dtors are mapped since feature/ea169-parity-a (0x61B500 / 0x61B5D0, docs/51 §588), so EA gets the wrapper delay, owner delay and alias clear.
@@ -1011,9 +1013,25 @@ typedef void*(__fastcall* VqDelFn)(u8* self, void* edx, DWORD flags);
 static VqDelFn g_vqOrig[2], g_voOrig;
 static void(__cdecl* g_vqFree)(void*) = (void(__cdecl*)(void*))(uintptr_t)kVqFree;  // selftest swaps it
 static const DWORD kVqCap = 8192;
-static u8* g_vqPtr[kVqCap];
+static u8* g_vqPtr[kVqCap];  // bit 0 set = a pinned wrapper (blocks are 4-aligned)
 static DWORD g_vqTick[kVqCap], g_vqHead, g_vqN;
 static SRWLOCK g_vqLock = SRWLOCK_INIT;
+static bool g_vqHold;  // docs/67 §44.2: world quit -> world load, VqPush drains nothing (teardown frees no ring block)
+// docs/67 §44.2 (EA quit crash 2026-12-10, a freed StateController state after "flush at world quit: 117 freed"): a block is
+// freed only while it still reads as ours: a wrapper keeps our pin (a late Release only lowers it a little), an owner keeps
+// +0x70 == 0 (we or EA cleared it). Anything else was freed and reused by someone else: left alone (a leak, not a double free).
+static bool VqStillOurs(const u8* p, bool pin) {
+    __try {
+        return pin ? (DWORD)(*(const volatile LONG*)(p + 4) - 0x3F000000) <= 0x01000000u : *(const volatile DWORD*)(p + 0x70) == 0;
+    } __except (EXCEPTION_EXECUTE_HANDLER) {
+        return false;
+    }
+}
+static void VqRelease(u8* e) {  // e: a ring entry (tag bit included)
+    u8* const p = (u8*)((uintptr_t)e & ~(uintptr_t)1);
+    if (VqStillOurs(p, ((uintptr_t)e & 1) != 0)) { g_vqFree(p); return; }
+    if (InterlockedIncrement(&ts3native_vbdelay.stale) <= 5) Log("ea fix: VbFreeDelay: block 0x%08lX no longer ours at its free (%s): left, not freed", (DWORD)(uintptr_t)p, ((uintptr_t)e & 1) ? "pin gone" : "owner +0x70 set");
+}
 // frees up to max blocks whose delay is over, outside the lock
 static DWORD VqDrain(DWORD now, DWORD max) {
     DWORD total = 0;
@@ -1025,7 +1043,7 @@ static DWORD VqDrain(DWORD now, DWORD max) {
             due[n++] = g_vqPtr[g_vqHead], g_vqHead = (g_vqHead + 1) % kVqCap, g_vqN--;
         ts3native_vbdelay.queued = (LONG)g_vqN;
         ReleaseSRWLockExclusive(&g_vqLock);
-        for (DWORD i = 0; i < n; i++) g_vqFree(due[i]);
+        for (DWORD i = 0; i < n; i++) VqRelease(due[i]);
         total += n;
         if (n < 64 || total >= max) break;
     }
@@ -1035,18 +1053,25 @@ static DWORD VqDrain(DWORD now, DWORD max) {
 static void VqPush(u8* self, bool pin) {
     if (pin) *(volatile LONG*)(self + 4) = 0x40000000;  // refcount (0xEC17A0 left 1): a late Release never reaches 0
     const DWORD now = GetTickCount();
-    VqDrain(now, 16);
+    if (!g_vqHold) VqDrain(now, 16);
     u8* early = NULL;
+    u8* const e = (u8*)((uintptr_t)self | (pin ? 1u : 0u));
     AcquireSRWLockExclusive(&g_vqLock);
+    for (DWORD i = 0; i < g_vqN; i++)  // §44.2: a second delete of a queued block (EA double delete) is not queued twice
+        if (((uintptr_t)g_vqPtr[(g_vqHead + i) % kVqCap] & ~(uintptr_t)1) == (uintptr_t)self) {
+            ReleaseSRWLockExclusive(&g_vqLock);
+            if (InterlockedIncrement(&ts3native_vbdelay.dups) <= 5) Log("ea fix: VbFreeDelay: block 0x%08lX deleted again while queued: not queued twice", (DWORD)(uintptr_t)self);
+            return;
+        }
     if (g_vqN == kVqCap) early = g_vqPtr[g_vqHead], g_vqHead = (g_vqHead + 1) % kVqCap, g_vqN--;
     const DWORD t = (g_vqHead + g_vqN) % kVqCap;
-    g_vqPtr[t] = self, g_vqTick[t] = now, g_vqN++;
+    g_vqPtr[t] = e, g_vqTick[t] = now, g_vqN++;
     ts3native_vbdelay.queued = (LONG)g_vqN;
     if ((LONG)g_vqN > ts3native_vbdelay.hw) ts3native_vbdelay.hw = (LONG)g_vqN;
     ReleaseSRWLockExclusive(&g_vqLock);
     if (early) {
         if (InterlockedIncrement(&ts3native_vbdelay.forced) == 1) Log("ea fix: VbFreeDelay: queue full (%lu), freeing early", kVqCap);
-        g_vqFree(early), InterlockedIncrement(&ts3native_vbdelay.freed);
+        VqRelease(early), InterlockedIncrement(&ts3native_vbdelay.freed);
     }
 }
 #ifndef TS3A_RETAIL
@@ -1110,15 +1135,20 @@ static void* __fastcall VoDtor(u8* self, void* edx, DWORD flags) {
     }
     return r;
 }
-// world load / quit (userdiag.cpp, sim thread): every block whose delay is over is freed (the ring otherwise drains only on new deletes)
+// world load (userdiag.cpp, sim thread): every block whose delay is over is freed (the ring otherwise drains only on new deletes).
+// World quit (docs/67 §44.2): nothing freed while the world is torn down; the ring is held (VqPush drains nothing, a full ring
+// still frees its oldest) and released, each block checked, at the next world load.
 static void VqFlush(const char* why) {
     if (!g_vqMs) return;
-    const DWORD n = VqDrain(GetTickCount(), kVqCap);
+    const bool quit = !strcmp(why, "world quit");
+    g_vqHold = quit, ts3native_vbdelay.held = quit ? 1 : 0;
+    const DWORD n = quit ? 0 : VqDrain(GetTickCount(), kVqCap);
     const LONG f = InterlockedIncrement(&ts3native_vbdelay.flushes);
     const VbDelayCounters& k = ts3native_vbdelay;
     if (f <= 50)
         Log("ea fix: VbFreeDelay flush at %s: %lu freed, %ld still queued; totals: %ld wrappers, %ld owners (%ld +0x70 cleared), %ld freed, "
-            "high water %ld, early %ld", why, n, k.queued, k.wrappers, k.owners, k.ownerZeroed, k.freed, k.hw, k.forced);
+            "high water %ld, early %ld, stale %ld, dups %ld%s", why, n, k.queued, k.wrappers, k.owners, k.ownerZeroed, k.freed, k.hw, k.forced,
+            k.stale, k.dups, quit ? "; held until the next world load (teardown frees none)" : "");
 }
 static bool ApplyVbFreeDelay(const wchar_t* ini) {
     g_vqMs = GetPrivateProfileIntW(L"EaCrashFixes", L"VbFreeDelayMs", 0, ini);

@@ -48,9 +48,10 @@ export function contribFrom(rs: Ranges, max: number, n = 1): number {
   return -1;
 }
 export const contribFixFrom = (max: number, n: number) => contribFrom(CONTRIB.fixes, max, n);
-// Maintainer ts3fixes blocks (Rodney 2026-12-05): 0-1999 full, then 6000-6999 (kCounterSlots must reach 7000 in a build that uses them).
+// Maintainer ts3fixes blocks (Rodney 2026-12-05): 0-1999 full, then 6000-6999 (kCounterSlots must reach 7000 in a build that uses them);
+// 9200-9999 added 2026-12-11 (main's decision on feature/world-liveness-g-1211, 6000-6999 full; the Dalexlol import uses up to 9145; kCounterSlots 10000).
 // Everything else above 1999 (contributor blocks and the fork-local 4090-5320 area) counts as contributor side and is never handed to maintainers.
-export const MAINT_FIXES: Ranges = [[0, 1999], [6000, 6999]];
+export const MAINT_FIXES: Ranges = [[0, 1999], [6000, 6999], [9200, 9999]];
 export const isMaintFix = (a: number) => inRanges(a, MAINT_FIXES);
 export const isContribFix = (a: number) => !isMaintFix(a);
 export const isContribVer = (v: number) => v >= CONTRIB.nativeV;
@@ -416,7 +417,7 @@ async function selfCheck() {
     ok(ex1 === 0 && loadRes(t1).map(r => r.from + '-' + r.to).join() === '6000-6000', 'reserve: slots 1981-1999 used in source + 0-1999 full -> maintainer lands at 6000, not 2000+');
     await runIn(t1, ['reserve', 'fixes', '3', '--by', 'u', '--what', 'y']);
     ok(loadRes(t1).map(r => r.from + '-' + r.to).join() === '6000-6000,6001-6003', 'reserve: maintainer run continues past the highest taken in 6000-6999');
-    ok(!isMaintFix(2000) && !isMaintFix(4090) && !isMaintFix(5320) && !isMaintFix(7000) && isMaintFix(1999) && isMaintFix(6000) && isMaintFix(6999) && contribFrom(MAINT_FIXES, 1998, 3) === 6000 && contribFrom(MAINT_FIXES, 6998, 2) === -1, 'maintainer blocks: 0-1999 and 6000-6999 only, a run never straddles or leaves them');
+    ok(!isMaintFix(2000) && !isMaintFix(4090) && !isMaintFix(5320) && !isMaintFix(7000) && isMaintFix(1999) && isMaintFix(6000) && isMaintFix(6999) && contribFrom(MAINT_FIXES, 1998, 3) === 6000 && contribFrom(MAINT_FIXES, 6998, 2) === 9200 && !isMaintFix(9199) && isMaintFix(9200) && contribFrom(MAINT_FIXES, 9998, 2) === -1, 'maintainer blocks: 0-1999, 6000-6999 and 9200-9999 only, a run never straddles or leaves them');
     ok(!CONTRIB.fixes.some(([a, b]) => MAINT_FIXES.some(([c, d]) => a <= d && c <= b)), 'maintainer blocks never overlap a contributor block');
     const rc = await runIn(t1, ['reserve', 'fixes', '2', '--contributor', '--by', 'c', '--what', 'z']);
     ok(rc === 0 && loadRes(t1).some(r => r.by === 'c' && r.from === 2000) && !loadRes(t1).some(r => r.by === 'c' && r.from >= 6000), 'reserve --contributor stays in the contributor blocks while 6000+ rows exist');

@@ -1,0 +1,177 @@
+{
+  "note": "fs16-1204 (2026-12-04, written + dry-run, NOT RUN; est ~30 min game time): FS-16 of docs/340 §6.5 (docs/355 §8.7), T4 placeholder, PENDING RX-9 sign-off (docs/922 is a draft). On arms run farsim + farsimt3 + farhold + farsimt4 (shadow off); each off arm has farsimt3, farhold and farsimt4 off. Gate: every repro PASS (an N/A line is HOLLOW, not PASS); farsimt4 must-0 counters [5370-5373] 0; household counters 0; script errors 0; version read-back; no FAIL lines. Correctness only: run with --no-smoke. Pins: game-copy/fs16-1204/.",
+  "rewind": "auto",
+  "stopQueueOnFail": false,
+  "agentPackage": "game-copy/fs16-1204/ts3agent.package",
+  "jobs": [
+    {
+      "id": "bp-fs16-placeholder",
+      "note": "FS-16: forced go-far, forced demote, then the camera to the home lot rebuilds it through EA's Rematerialize; then a level change on a placeholder rebuilds it first. Never selects an NPC. [est 10 min]",
+      "asi": "game-copy/fs16-1204/ts3native.asi",
+      "iniBase": "game-copy/fs16-1204/ts3native.ini",
+      "fixesPackage": "game-copy/fs16-1204/ts3fixes.package",
+      "pinReason": "asi + ini of the far baseline (ts3native 0.36.308-m395, asi sha256 127a3a63, ini d90ab83b, copied from game-copy/fs11-1204/) in game-copy/fs16-1204/ (a new set: fs11-1204 keeps the FS-11 / FS-14 queue's packages); ts3fixes.package (sha256 8a258ae9) and ts3agent.package (7ee12f6b) built by build-fixes.ts / build-agent.ts from branch feature/fs16-placeholder-1204 (FS-16 commit: FarSimT4.cs on FS-14)",
+      "releaseDefaults": true,
+      "save": "Baseline-BP",
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "run": {
+        "profile": {
+          "minutes": 3,
+          "seed": 12345,
+          "noSamplers": true,
+          "noProf": true,
+          "repros": [
+            {
+              "id": "farsim-fs16-placeholder",
+              "minutes": 5
+            },
+            {
+              "id": "farsim-fs16-level",
+              "minutes": 5
+            }
+          ]
+        }
+      },
+      "timeoutMin": 30,
+      "logRequire": {
+        "^ts3native 0[.]36[.]308-m395 ": 1
+      },
+      "logForbid": {
+        "^FAIL( |$)": 0
+      },
+      "regexCases": {
+        "^ts3native 0[.]36[.]308-m395 ": {
+          "match": [
+            "ts3native 0.36.308-m395 2026-11-29 22:48:53"
+          ],
+          "noMatch": [
+            "ts3native 0.36.311-m1203m 2026-12-03 20:00:00"
+          ]
+        },
+        "^FAIL( |$)": {
+          "match": [
+            "FAIL repro farhold-sim-due: step 6"
+          ],
+          "noMatch": [
+            "farhold sim check: FAIL-safe line",
+            "OK   repro farhold-sim-due"
+          ]
+        }
+      }
+    },
+    {
+      "id": "bp-fs16-save",
+      "note": "FS-16: forced demote, then save_game: every placeholder rebuilt before EA writes (left at save 0). [est 7 min]",
+      "asi": "game-copy/fs16-1204/ts3native.asi",
+      "iniBase": "game-copy/fs16-1204/ts3native.ini",
+      "fixesPackage": "game-copy/fs16-1204/ts3fixes.package",
+      "pinReason": "asi + ini of the far baseline (ts3native 0.36.308-m395, asi sha256 127a3a63, ini d90ab83b, copied from game-copy/fs11-1204/) in game-copy/fs16-1204/ (a new set: fs11-1204 keeps the FS-11 / FS-14 queue's packages); ts3fixes.package (sha256 8a258ae9) and ts3agent.package (7ee12f6b) built by build-fixes.ts / build-agent.ts from branch feature/fs16-placeholder-1204 (FS-16 commit: FarSimT4.cs on FS-14)",
+      "releaseDefaults": true,
+      "save": "Baseline-BP",
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "run": {
+        "profile": {
+          "minutes": 3,
+          "seed": 12345,
+          "noSamplers": true,
+          "noProf": true,
+          "repros": [
+            {
+              "id": "farsim-fs16-save",
+              "minutes": 5
+            }
+          ]
+        }
+      },
+      "timeoutMin": 25,
+      "logRequire": {
+        "^ts3native 0[.]36[.]308-m395 ": 1
+      },
+      "logForbid": {
+        "^FAIL( |$)": 0
+      },
+      "regexCases": {
+        "^ts3native 0[.]36[.]308-m395 ": {
+          "match": [
+            "ts3native 0.36.308-m395 2026-11-29 22:48:53"
+          ],
+          "noMatch": [
+            "ts3native 0.36.311-m1203m 2026-12-03 20:00:00"
+          ]
+        },
+        "^FAIL( |$)": {
+          "match": [
+            "FAIL repro farhold-sim-due: step 6"
+          ],
+          "noMatch": [
+            "farhold sim check: FAIL-safe line",
+            "OK   repro farhold-sim-due"
+          ]
+        }
+      }
+    },
+    {
+      "id": "bp-fs16-hhtoo",
+      "note": "the one HouseholdToo=1 job (docs/271): household Sims are refused as player scope (HouseholdToo is not read by the far code); a forced NPC demote runs beside it. Different ini, so a fresh start. [est 7 min]",
+      "asi": "game-copy/fs16-1204/ts3native.asi",
+      "iniBase": "game-copy/fs16-1204/ts3native.ini",
+      "fixesPackage": "game-copy/fs16-1204/ts3fixes.package",
+      "pinReason": "asi + ini of the far baseline (ts3native 0.36.308-m395, asi sha256 127a3a63, ini d90ab83b, copied from game-copy/fs11-1204/) in game-copy/fs16-1204/ (a new set: fs11-1204 keeps the FS-11 / FS-14 queue's packages); ts3fixes.package (sha256 8a258ae9) and ts3agent.package (7ee12f6b) built by build-fixes.ts / build-agent.ts from branch feature/fs16-placeholder-1204 (FS-16 commit: FarSimT4.cs on FS-14), plus ini Experimental.HouseholdToo=1",
+      "releaseDefaults": true,
+      "save": "Baseline-BP",
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "run": {
+        "profile": {
+          "minutes": 3,
+          "seed": 12345,
+          "noSamplers": true,
+          "noProf": true,
+          "repros": [
+            {
+              "id": "farsim-fs16-household",
+              "minutes": 5
+            }
+          ]
+        }
+      },
+      "timeoutMin": 25,
+      "logRequire": {
+        "^ts3native 0[.]36[.]308-m395 ": 1
+      },
+      "logForbid": {
+        "^FAIL( |$)": 0
+      },
+      "regexCases": {
+        "^ts3native 0[.]36[.]308-m395 ": {
+          "match": [
+            "ts3native 0.36.308-m395 2026-11-29 22:48:53"
+          ],
+          "noMatch": [
+            "ts3native 0.36.311-m1203m 2026-12-03 20:00:00"
+          ]
+        },
+        "^FAIL( |$)": {
+          "match": [
+            "FAIL repro farhold-sim-due: step 6"
+          ],
+          "noMatch": [
+            "farhold sim check: FAIL-safe line",
+            "OK   repro farhold-sim-due"
+          ]
+        }
+      },
+      "ini": {
+        "Experimental.HouseholdToo": 1
+      }
+    }
+  ]
+}

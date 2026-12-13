@@ -4,6 +4,10 @@ Design only: nothing built, nothing run. Static reads for this doc: the census C
 decompiled sources (§6.7). Package SD-2 of docs/340 §6.2. Gate: every census class has a row or an exception.
 Builders: FO-3 .. FO-12, DT-1 / DT-2 (replay). Handoff: `docs/handoff/sd2-far-object-fsm-1126.md`.
 
+Build status (docs/358): FO-3 part 1 and `FarLight` built 2026-11-26; FO-4 (`FarParked` with snapshot, promote on the
+first due timer, owner state flag, seed, trace; switch `farobjlot`) built 2026-12-04, not run, docs/358 §9. FO-5 (save
+flush, sidecar world block without the file, history ring, shadow `farobjlotshadow`) built 2026-12-04, not run, docs/358 §10.
+
 Builds on, and does not repeat: docs/331 (far-object model: classes, exceptions E1-E6, measured split), docs/345
 (far-Sim machine, SD-1: this doc mirrors its structure, units, PRNG and trace), docs/346 (`FarHold` alarm hold hook and
 the 1,339-row census), docs/348 (own-thread objects, lot hub), docs/343 (sidecar), docs/344 (lazy instantiation RE),
@@ -464,6 +468,7 @@ k 0)` = `3ca939b5cab4eeb8`; `range(100)` = 23. Lot-level seed (`objectId` 0) = `
 | 0x30, 0x31, 0x32 | `dirtExtra`, `unfedSkew`, `victim` | fish tanks |
 | 0x38 | `spread` | `PuddleManager` |
 | 0x40, 0x41, 0x42 | `catch`, `spread`, `goOut` | fire |
+| 0x48 | `fruit` | `TreeOfProsperity` (FO-6: EA reshuffles its fruit array with RandomUtil, docs/358 §11) |
 | 0x50 | `houseLights` | `HolidayHouseLights` |
 | 0x58 | `restock` | registers |
 | 0x60 .. 0x6F | traffic (FO-12) | reserved |
@@ -802,6 +807,6 @@ beyond 150 m, household rows apart), scaled by the census counts. docs/322 gives
 - **FO-5**: history ring, sidecar lines of §12, flush, `[Diag] FarObjShadow`.
 - **FO-6**: named models of §6.2 as pure functions with D2, D5, D10, one class at a time; the class-machine CSV is
   its work list.
-- **FO-7**: go-near (§9.2) with the four release actions, the re-arm bracket (D12), compaction, fallback.
+- **FO-7**: go-near (§9.2) with the four release actions, the re-arm bracket (D12), compaction, fallback. Built 2026-12-04 for the closed-form one-shot classes (food, dishes, trash): docs/358 §12.
 - **FO-9**: spawners, harvests, exposure tables, G-F filters (`Wildflower` first). **FO-10**: pause hooks, zombies.
   **FO-11 / FO-12**: fire, traffic, seasons, unchanged.

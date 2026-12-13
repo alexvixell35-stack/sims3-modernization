@@ -586,8 +586,11 @@ static void TestSatbColdPark() {
     // parked, the sim lets it go
     const LONG go0 = g_satbParkGo, tmo0 = g_satbParkTmo;
     g_tspBusy = 0;
-    HANDLE h = CreateThread(NULL, 0, TestSatbParkSim, NULL, 0, NULL);
+    HANDLE h = CreateThread(NULL, 0, TestSatbParkSim, NULL, CREATE_SUSPENDED, NULL);
     assert(h);
+    // the fake sim must get the CPU inside the 250 ms cap on a loaded machine (failed once beside other builds, 12-07)
+    SetThreadPriority(h, THREAD_PRIORITY_TIME_CRITICAL);
+    ResumeThread(h);
     LARGE_INTEGER t0;
     QueryPerformanceCounter(&t0);
     SatbColdPark(3);

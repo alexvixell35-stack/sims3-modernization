@@ -1,0 +1,69 @@
+{
+ "note": "fs5-one-instance-1204 (2026-12-04, written + dry-run, NOT RUN; est ~30 min game time): FS-5 of docs/340 (one-instance guard, switch farsimoneinst, FarInst.cs, default off). Gate: the 2 forced repros PASS (farsim-dup-build, farsim-ageup-build), each its own off arm (EA's #553 NullReferenceException, [5151] +1) then on arm (one Sim, [5150] or [5152] +1), 2 rounds each in one load, plus the ageup repro again with [Experimental] HouseholdToo=1: the queue still refuses the active Sim's description ([5153] +1, no build), because the guard reads IsPlayerDesc and never HouseholdToo. Pass = every result step, 0 script errors, version read-back, no FAIL lines. Pins: game-copy/fs5-1204/ = the far1129 native (0.36.308-m395, as farsim-calib-1204) + ts3fixes / ts3agent built from this branch. Orchestrator: repin to a merged set once FS-5 lands.",
+ "rewind": "auto",
+ "stopQueueOnFail": false,
+ "agentPackage": "game-copy/fs5-1204/ts3agent.package",
+ "jobs": [
+  {
+   "id": "bp-fs5-dup-build",
+   "note": "farsim-dup-build: InstantiateOffScreen + Instantiate(Vector3) on a townie whose deferred age-up sleeps; off arm throws once, on arm one Sim. [est 8 min]",
+   "asi": "game-copy/fs5-1204/ts3native.asi",
+   "iniBase": "game-copy/fs5-1204/ts3native.ini",
+   "fixesPackage": "game-copy/fs5-1204/ts3fixes.package",
+   "pinReason": "asi + ini of the far baseline (game-copy/far1129: ts3native 0.36.308-m395, asi sha256 127a3a63, ini d90ab83b, as farsim-calib-1204) copied to game-copy/fs5-1204/; ts3fixes.package (sha256 747a41b9) and ts3agent.package (cdd6947f) built by build-fixes.ts / build-agent.ts from branch feature/fs5-one-instance-1204 (FarInst.cs, farsimoneinst)",
+   "releaseDefaults": true,
+   "save": "Baseline-BP",
+   "gameArgs": ["-disablestoryprogression"],
+   "scriptErrorsMax": 0,
+   "run": { "profile": { "minutes": 3, "seed": 12345, "noSamplers": true, "noProf": true, "repros": [ { "id": "farsim-dup-build", "minutes": 8 } ] } },
+   "timeoutMin": 30,
+   "logRequire": { "^ts3native 0[.]36[.]308-m395 ": 1 },
+   "logForbid": { "^FAIL( |$)": 0 },
+   "regexCases": {
+    "^ts3native 0[.]36[.]308-m395 ": { "match": ["ts3native 0.36.308-m395 2026-11-29 22:48:53"], "noMatch": ["ts3native 0.36.311-m1203m 2026-12-03 20:00:00"] },
+    "^FAIL( |$)": { "match": ["FAIL repro farsim-dup-build: step 4"], "noMatch": ["farsimoneinst: FAIL-safe line", "OK   repro farsim-dup-build"] }
+   }
+  },
+  {
+   "id": "bp-fs5-ageup-build",
+   "note": "farsim-ageup-build: the age-up's own InstantiateOffScreen + the far queue's FarSimBuild in the same tick; off arm throws once, on arm the queue gets the age-up's Sim without a build; the active Sim's description is refused by the queue in both arms. [est 8 min]",
+   "asi": "game-copy/fs5-1204/ts3native.asi",
+   "iniBase": "game-copy/fs5-1204/ts3native.ini",
+   "fixesPackage": "game-copy/fs5-1204/ts3fixes.package",
+   "pinReason": "as bp-fs5-dup-build (same game start: rewind)",
+   "releaseDefaults": true,
+   "save": "Baseline-BP",
+   "gameArgs": ["-disablestoryprogression"],
+   "scriptErrorsMax": 0,
+   "run": { "profile": { "minutes": 3, "seed": 12345, "noSamplers": true, "noProf": true, "repros": [ { "id": "farsim-ageup-build", "minutes": 8 } ] } },
+   "timeoutMin": 30,
+   "logRequire": { "^ts3native 0[.]36[.]308-m395 ": 1 },
+   "logForbid": { "^FAIL( |$)": 0 },
+   "regexCases": {
+    "^ts3native 0[.]36[.]308-m395 ": { "match": ["ts3native 0.36.308-m395 2026-11-29 22:48:53"], "noMatch": ["ts3native 0.36.311-m1203m 2026-12-03 20:00:00"] },
+    "^FAIL( |$)": { "match": ["FAIL repro farsim-ageup-build: step 4"], "noMatch": ["farsimoneinst: FAIL-safe line", "OK   repro farsim-ageup-build"] }
+   }
+  },
+  {
+   "id": "bp-fs5-ageup-build-hhtoo",
+   "note": "farsim-ageup-build with [Experimental] HouseholdToo=1 (docs/271): same pass rule; the household refusal must hold (the guard never reads HouseholdToo). Different ini, so a fresh start. [est 10 min]",
+   "asi": "game-copy/fs5-1204/ts3native.asi",
+   "iniBase": "game-copy/fs5-1204/ts3native.ini",
+   "fixesPackage": "game-copy/fs5-1204/ts3fixes.package",
+   "pinReason": "as bp-fs5-dup-build, plus ini Experimental.HouseholdToo=1",
+   "releaseDefaults": true,
+   "save": "Baseline-BP",
+   "gameArgs": ["-disablestoryprogression"],
+   "scriptErrorsMax": 0,
+   "ini": { "Experimental.HouseholdToo": 1 },
+   "run": { "profile": { "minutes": 3, "seed": 12345, "noSamplers": true, "noProf": true, "repros": [ { "id": "farsim-ageup-build", "minutes": 8 } ] } },
+   "timeoutMin": 30,
+   "logRequire": { "^ts3native 0[.]36[.]308-m395 ": 1 },
+   "logForbid": { "^FAIL( |$)": 0 },
+   "regexCases": {
+    "^ts3native 0[.]36[.]308-m395 ": { "match": ["ts3native 0.36.308-m395 2026-11-29 22:48:53"], "noMatch": ["ts3native 0.36.311-m1203m 2026-12-03 20:00:00"] },
+    "^FAIL( |$)": { "match": ["FAIL repro farsim-ageup-build: step 4"], "noMatch": ["farsimoneinst: FAIL-safe line", "OK   repro farsim-ageup-build"] }
+   }
+  }
+ ]
+}

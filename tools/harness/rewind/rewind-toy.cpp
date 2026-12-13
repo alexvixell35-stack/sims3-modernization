@@ -253,6 +253,9 @@ static void audit() {
   unsigned word = 0; DWORD got = 0;
   if (SetFilePointer(f, 0, nullptr, FILE_CURRENT) != s.posA || !ReadFile(f, &word, 4, &got, nullptr) || got != 4 || word != s.posA / 4) s.bad |= B_FILE;
   SetFilePointer(f, (LONG)s.posA, nullptr, FILE_BEGIN);
+  f = (HANDLE)(UINT_PTR)s.hFileB;
+  if (SetFilePointer(f, 0, nullptr, FILE_CURRENT) != s.posB || !ReadFile(f, &word, 4, &got, nullptr) || got != 4 || word != s.posB / 4) s.bad |= B_FILE;
+  SetFilePointer(f, (LONG)s.posB, nullptr, FILE_BEGIN);
   if (!signedOk((unsigned*)(UINT_PTR)s.roPage, 1024, s.sigV + 3)) s.bad |= B_RO;
   DWORD old;
   void* na = (void*)(UINT_PTR)s.naPage;
@@ -266,6 +269,7 @@ static void audit() {
   if (n != 2 || WaitForSingleObject((HANDLE)(UINT_PTR)s.hEvtM, 0) != WAIT_OBJECT_0) s.bad |= B_SYNC;
 }
 
+static HWND lastWnd; static HBITMAP lastBmp; static HICON lastIcon; static BYTE iconBits[32];  // C_GUI_DEL / C_GDI_DEL undo the last C_GUI / C_GDI_NEW
 static void run(unsigned c) {
   DWORD old; HANDLE h;
   switch (c) {
@@ -284,6 +288,7 @@ static void run(unsigned c) {
     case C_SCRIBBLE: memset((void*)(UINT_PTR)s.viewA, 0xEE, VIEW); memset((void*)(UINT_PTR)s.viewB, 0xEE, VIEW); break;
     case C_FILE_OPEN: CreateFileA(filePath, GENERIC_READ, 7, nullptr, OPEN_EXISTING, 0, nullptr); break;
     case C_FILE_SEEK: { char buf[256]; DWORD got; ReadFile((HANDLE)(UINT_PTR)s.hFileA, buf, sizeof buf, &got, nullptr); SetFilePointer((HANDLE)(UINT_PTR)s.hFileA, 8192, nullptr, FILE_CURRENT); break; }
+    case C_FILEB_CLOSE: CloseHandle((HANDLE)(UINT_PTR)s.hFileB); break;
     case C_FILE_CLOSE: CloseHandle((HANDLE)(UINT_PTR)s.hFileA); for (int i = 0; i < 3; ++i) CreateEventA(nullptr, 0, 0, nullptr); break;  // the freed value gets reused
     case C_THREAD_NEW: CreateThread(nullptr, 0, idle, nullptr, 0, nullptr); Sleep(50); break;
     case C_GUI_THREAD: CreateThread(nullptr, 0, guiIdle, nullptr, 0, nullptr); Sleep(50); break;
@@ -333,7 +338,13 @@ static void run(unsigned c) {
     case C_REARM: SetEvent((HANDLE)(UINT_PTR)s.hEvtR0); SetEvent((HANDLE)(UINT_PTR)s.hEvtR1); Sleep(50); break;
     case C_BUSY_NOGAP: case C_BUSY_GAP:  // into the deep wait first: each pulse then lets it out to the shallow wait and back
       SetEvent((HANDLE)(UINT_PTR)s.hEvtW0); Sleep(5); s.busy = c == C_BUSY_GAP ? 2 : 1; Sleep(100); break;
-    case C_GUI: CreateWindowA("rewind-toy", "", 0, 0, 0, 0, 0, HWND_MESSAGE, nullptr, GetModuleHandleA(nullptr), nullptr); break;
+    case C_GUI: lastWnd = CreateWindowA("rewind-toy", "", 0, 0, 0, 0, 0, HWND_MESSAGE, nullptr, GetModuleHandleA(nullptr), nullptr); break;
+    case C_GUI_DEL: DestroyWindow(lastWnd); lastWnd = nullptr; break;
+    case C_GDI_NEW: lastBmp = CreateBitmap(1, 1, 1, 1, nullptr); break;  // not a solid brush: gdi32 keeps deleted ones in a cache
+    case C_GDI_DEL: DeleteObject(lastBmp); lastBmp = nullptr; break;
+    case C_ICON_NEW: lastIcon = CreateIcon(nullptr, 16, 16, 1, 1, iconBits, iconBits); break;
+    case C_ICON_DEL: DestroyIcon(lastIcon); lastIcon = nullptr; break;
+    case C_BRUSH_NEW: CreateSolidBrush(RGB(1, 2, 3)); break;  // its attributes live in user-mode memory win32k allocates
     case C_MUTEX: WaitForSingleObject((HANDLE)(UINT_PTR)s.hMtx, 0); break;  // the command thread now owns it
   }
 }
@@ -368,6 +379,15 @@ static void setup(const char* mode) {
   HANDLE r = CreateFileA(filePath, GENERIC_READ, 7, nullptr, OPEN_EXISTING, 0, nullptr);
   s.hFileA = (uint32_t)(UINT_PTR)r; s.posA = 4000;
   SetFilePointer(r, (LONG)s.posA, nullptr, FILE_BEGIN);
+  {  // file B: <temp>\rewind-toy-<pid>-b.bin, written and closed, then one read handle sharing READ only; the selftest deletes it
+    char pb[MAX_PATH]; sprintf_s(pb, "%srewind-toy-%lu-b.bin", dir, GetCurrentProcessId());
+    HANDLE wb = CreateFileA(pb, GENERIC_WRITE, 0, nullptr, CREATE_ALWAYS, 0, nullptr);
+    DWORD putB = 0; WriteFile(wb, words, sizeof words, &putB, nullptr); CloseHandle(wb);
+    HANDLE rb = CreateFileA(pb, GENERIC_READ, FILE_SHARE_READ, nullptr, OPEN_EXISTING, 0, nullptr);
+    s.hFileB = (uint32_t)(UINT_PTR)rb; s.posB = 8000;
+    SetFilePointer(rb, (LONG)s.posB, nullptr, FILE_BEGIN);
+    if (rb == INVALID_HANDLE_VALUE || putB != sizeof words) s.bad |= B_SETUP;
+  }
   HANDLE fm = CreateFileMappingA(r, nullptr, PAGE_READONLY, 0, 0, nullptr);
   s.viewF = (uint32_t)(UINT_PTR)MapViewOfFile(fm, FILE_MAP_READ, 0, 0, 0);
   // view A + A2 (64 KB at offset 64 KB of the same section, handle kept), view B (handle closed: cannot be pinned)

@@ -53,7 +53,10 @@ namespace Ts3Fixes
             new Type[] { typeof(CrRo0) },
             new Type[] { typeof(CrWw0) },
             new Type[] { typeof(CrCa0) },
-            new Type[] { typeof(CrCr0) } };
+            new Type[] { typeof(CrCr0) },
+            new Type[] { typeof(CrRm0), typeof(CrRm1) },
+            new Type[] { typeof(CrSr0) },
+            new Type[] { typeof(CrIp0) } };
 
         internal static void ApplyCompatPrecedence()
         { // reapply-safe: each target once (sCrDone)
@@ -160,6 +163,14 @@ namespace Ts3Fixes
                     args = CrCasRowArgs(type);  // (CASClothingRow, List<the mod's preset type>, bool): the mod's own type, read here
                     if (args == null) return "no static CreateGridItems(CASClothingRow, list, bool), left alone";
                     hook = "CreateHook"; stub = "CreateOrig"; break;
+                case CompatResolveCore.RecoverAllowed:
+                    args = new Type[] { typeof(SimDescription), typeof(bool), typeof(GreyedOutTooltipCallback).MakeByRefType() }; hook = "AllowedHook"; stub = "AllowedOrig"; break;
+                case CompatResolveCore.StuckReset:
+                    args = new Type[] { typeof(Sim), typeof(Vector3), typeof(string) }; hook = "PerformHook"; stub = "PerformOrig"; break;
+                case CompatResolveCore.InspectPass:
+                    args = CrInspectArgs(type);  // (Common.IStatGenerator, Lot, ICollection<SimDescription>, FindLotFlags): the mod's own types
+                    if (args == null) return "no PassesHomeInspection(stats, Lot, ICollection<SimDescription>, flags), left alone";
+                    hook = "PassHook"; stub = "PassOrig"; break;
                 default: return "unknown kind";
             }
             const BindingFlags decl = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly;
@@ -705,6 +716,31 @@ namespace Ts3Fixes
             }
             public static bool AddOrig(ItemGrid grid, object current, ResourceKey key, object context) { return false; }
         }
+        // docs/386 G2 (rerun-open-1209): NRaas RecoverMissingSimTask.Allowed (static, one copy per NRaas assembly): a de-instantiated
+        // NPC whose home is clouded is refused before the mod's body (UdRecoverRefused); else the mod's own answer
+        public class CrRm0 { public static bool AllowedHook(SimDescription sim, bool ignorePlaceholders, ref GreyedOutTooltipCallback callback) { if (UdRecoverRefused(sim, "NRaasOverwatch")) return false; return AllowedOrig(sim, ignorePlaceholders, ref callback); } public static bool AllowedOrig(SimDescription sim, bool ignorePlaceholders, ref GreyedOutTooltipCallback callback) { return false; } }
+        public class CrRm1 { public static bool AllowedHook(SimDescription sim, bool ignorePlaceholders, ref GreyedOutTooltipCallback callback) { if (UdRecoverRefused(sim, "NRaasErrorTrap")) return false; return AllowedOrig(sim, ignorePlaceholders, ref callback); } public static bool AllowedOrig(SimDescription sim, bool ignorePlaceholders, ref GreyedOutTooltipCallback callback) { return false; } }
+
+        // docs/386 L3 (overwatchshim): Overwatch's StuckCheck+ResetTask.Perform (static, StuckCheck.cs:145): an NPC our T3 park
+        // holds is not reset (NcStuckSkip); else the mod's reset
+        public class CrSr0 { public static void PerformHook(Sim sim, Vector3 destination, string suffix) { if (NcStuckSkip(sim)) return; PerformOrig(sim, destination, suffix); } public static void PerformOrig(Sim sim, Vector3 destination, string suffix) { } }
+        // docs/386 L4 (storyprogressionshim): SP's ManagerLot.PassesHomeInspection (instance, ManagerLot.cs:603): a clouded target
+        // lot passes (NcInspectPass); else the mod's body. stats and flags are the mod's own types (object / enum as int).
+        public class CrIp0 { public bool PassHook(object stats, Lot lot, ICollection<SimDescription> sims, int flags) { if (NcInspectPass(lot, sims)) return true; return PassOrig(stats, lot, sims, flags); } public bool PassOrig(object stats, Lot lot, ICollection<SimDescription> sims, int flags) { return false; } }
+
+        static Type[] CrInspectArgs(Type t)
+        {
+            foreach (MethodInfo m in t.GetMethods(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly))
+            {
+                if (m.Name != "PassesHomeInspection" || m.ReturnType != typeof(bool)) continue;
+                ParameterInfo[] p = m.GetParameters();
+                if (p.Length == 4 && !p[0].ParameterType.IsValueType && p[1].ParameterType == typeof(Lot)
+                    && p[2].ParameterType == typeof(ICollection<SimDescription>) && p[3].ParameterType.IsEnum && Enum.GetUnderlyingType(p[3].ParameterType) == typeof(int))
+                    return new Type[] { p[0].ParameterType, p[1].ParameterType, p[2].ParameterType, p[3].ParameterType };
+            }
+            return null;
+        }
+
         public class CrCr0
         {
             public static ArrayList CreateHook(CASClothingRow row, object parts, bool allowTemp)

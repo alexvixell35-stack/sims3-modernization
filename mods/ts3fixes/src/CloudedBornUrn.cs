@@ -32,7 +32,7 @@ namespace Ts3Fixes
     // Household, selected and unknown-scope Sims: a description of any other shape keeps its urn's lot pinned at the mark.
     public static partial class Fixes
     {
-        static bool BuOn() { return CiOn() && Instantiator.kCloudedBornUrns; }
+        static bool BuOn() { return CiOn() && Instantiator.kCloudedBornUrns && !CbKeepUrnOn(); }   // docs/990 §3.5: the urn keep kind replaces this path
 
         sealed class BuPark
         {
@@ -75,15 +75,51 @@ namespace Ts3Fixes
                 if (s == null || s.HasBeenDestroyed) continue;
                 WorldBuilderDeathComponent wb = s.WorldBuilderDeath;
                 if (wb != null && wb.ClaimedGrave == u.ObjectId) claimed = true;
+                if (sBuWbClaimed.ContainsKey(u.ObjectId.Value)) claimed = true;   // EA removed the component before the mark (BuWbClaims)
                 BuffHaunted.BuffInstanceHaunted h = s.BuffManager == null ? null : s.BuffManager.GetElement(BuffNames.Haunted) as BuffHaunted.BuffInstanceHaunted;
                 if (h != null && h.mUrnStone == u) haunts = true;   // a haunt has a live Sim on the other end: kept loaded
             }
             bool player = true;
             try { player = d != null && CloudedIdentityCore.BornDescPlayer(Household.ActiveHousehold != null, d.IsDead, d.Household != null, d.CreatedSim != null, IsPlayerDesc(d)); }
             catch (Exception) { player = true; }
-            string why = CloudedIdentityCore.UrnDecide(u.InInventory, d != null, u.MyGhost != null, claimed, player, Sims3.Gameplay.GameStates.IsTravelling, haunts, d != null && d.IsPlayableGhost, UdOn());
+            string why = CloudedIdentityCore.UrnDecide(u.InInventory, d != null, u.MyGhost != null, claimed, player, Sims3.Gameplay.GameStates.IsTravelling, haunts, d != null && d.IsPlayableGhost, UdOn(), CiRelPlayer(d));
             if (why == CloudedIdentityCore.kUrnSkip) return "urnstone: in an inventory (its holder is born with it)";
             return why;
+        }
+
+        // ---- world-builder deaths (cost1208 mf-clouded-bornurn: game 2 "descs 9" against game 1's 11) ----
+        // EA's world-start Urnstone.HandleWorldBuilderDeaths gives each world-builder corpse its claimed grave and removes the
+        // WorldBuilderDeath component; a grave that is not loaded (ObjectFromId null: a born lot) makes EA remove the Sim from its
+        // household and destroy it, its description lost [verified, decompiled WorldBuilderDeathProcessSim]. The mark runs after
+        // that step, so its claimed check never saw a claim: the claims are read here, before EA's body, and pin their lots at
+        // the mark (UrnDecide "claimed"), so the next new game loads those graves as vanilla does.
+        static readonly Dictionary<ulong, bool> sBuWbClaimed = new Dictionary<ulong, bool>();
+
+        static void BuWbClaims()
+        {
+            sBuWbClaimed.Clear();
+            if (!BuOn()) return;
+            int missing = 0;
+            foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())
+            {
+                WorldBuilderDeathComponent wb = s == null ? null : s.WorldBuilderDeath;
+                if (wb == null) continue;
+                sBuWbClaimed[wb.ClaimedGrave.Value] = true;
+                if (GameObject.GetObject<Urnstone>(wb.ClaimedGrave) != null) continue;
+                missing++;   // a mark list from before this fix (or a stale one) left the grave's lot born: EA destroys this Sim now
+                DiagLine("bornurn: world-builder grave missing urn=0x" + wb.ClaimedGrave.Value.ToString("X16") + " sim=0x" + s.ObjectId.Value.ToString("X16"));
+            }
+            DiagLine("bornurn: world-builder graves " + sBuWbClaimed.Count + " missing " + missing);
+        }
+
+        public class BuWbHook
+        {
+            public static void Hook()
+            {
+                try { BuWbClaims(); } catch (Exception x) { DiagLine("bornurn: world-builder claims threw " + x.GetType().Name); }
+                Orig();
+            }
+            public static void Orig() { } // receives the original body
         }
 
         // ---- born world load ----
@@ -102,7 +138,7 @@ namespace Ts3Fixes
             IDictionary groups = sBuGroups.GetValue(sBuLsm.GetValue(null)) as IDictionary;
             if (groups == null) { DiagLine("bornurn: REFUSED no script groups"); return; }
             Dictionary<ulong, bool> mark = new Dictionary<ulong, bool>();
-            for (int i = 0; i < bornLots; i++) { List<ulong> ids; if (sCiMark.TryGetValue(CloudedNative.Id(i), out ids)) foreach (ulong v in ids) mark[v] = true; }
+            for (int i = 0; i < bornLots; i++) { List<ulong> ids; if (sCiMark.TryGetValue(CloudedIc.Id(i), out ids)) foreach (ulong v in ids) mark[v] = true; }
             List<BuPark> stranded = new List<BuPark>();
             Dictionary<string, int> other = new Dictionary<string, int>();
             foreach (object gv in groups.Values)
@@ -123,21 +159,34 @@ namespace Ts3Fixes
             sBuStranded = stranded.Count;
             // descriptions held by urns that stay bound (the duplicate guard's live side)
             Dictionary<ulong, bool> live = new Dictionary<ulong, bool>();
+            Dictionary<Urnstone, bool> parkedSet = new Dictionary<Urnstone, bool>();   // docs/389 S3: one set, not a stranded scan per urn
+            foreach (BuPark p in stranded) parkedSet[p.Logic] = true;
             foreach (Urnstone u in Sims3.Gameplay.Queries.GetObjects<Urnstone>())
             {
                 if (u == null || u.DeadSimsDescription == null) continue;
-                bool parked = false;
-                foreach (BuPark p in stranded) if (p.Logic == u) { parked = true; break; }
-                if (!parked) live[u.DeadSimsDescription.SimDescriptionId] = true;
+                if (!parkedSet.ContainsKey(u)) live[u.DeadSimsDescription.SimDescriptionId] = true;
             }
-            foreach (BuPark p in stranded) BuParkOne(p, live);
+            // docs/389 S3: the claimed graves once (O(S + U), U x S before). Exact: WorldBuilderDeathComponent.mUrnstoneID is set only
+            // in its constructor and parking creates no Sim [verified, decompiled]. A throw while reading = null: each park reads as before.
+            Dictionary<ulong, bool> claimed = null;
+            try
+            {
+                claimed = new Dictionary<ulong, bool>();
+                foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())
+                {
+                    WorldBuilderDeathComponent wb = s == null ? null : s.WorldBuilderDeath;
+                    if (wb != null) claimed[wb.ClaimedGrave.Value] = true;
+                }
+            }
+            catch (Exception) { claimed = null; }
+            foreach (BuPark p in stranded) BuParkOne(p, live, claimed);
             string l = "bornurn: world load stranded " + sBuStranded + " parked " + sBuPark + " dup " + sBuDup + " failed " + sBuFail + " held " + sCiHeld.Count + " other " + sBuOther;
             foreach (KeyValuePair<string, int> kv in other) l += " " + kv.Key + "=" + kv.Value;   // world-file script halves of other classes on born lots (I-660-60c)
             ShortcutLog(l);
             DiagLine(l);
         }
 
-        static void BuParkOne(BuPark p, Dictionary<ulong, bool> live)
+        static void BuParkOne(BuPark p, Dictionary<ulong, bool> live, Dictionary<ulong, bool> claimed)
         {
             Urnstone u = p.Logic;
             try
@@ -149,11 +198,15 @@ namespace Ts3Fixes
                     p.Served = dup == null;
                     if (dup != null) { sBuDup++; CbDiag("bornurn: " + dup + " desc=0x" + id.ToString("X16") + " urn=0x" + p.Guid.ToString("X16")); }
                 }
-                foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())
-                {
-                    WorldBuilderDeathComponent wb = s == null ? null : s.WorldBuilderDeath;
-                    if (wb != null && wb.ClaimedGrave.Value == p.Guid) { sBuFail++; DiagLine("bornurn: keep urn=0x" + p.Guid.ToString("X16") + " (claimed: Dispose would destroy the Sim)"); return; }
-                }
+                bool isClaimed = false;
+                if (claimed != null) isClaimed = claimed.ContainsKey(p.Guid);
+                else
+                    foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())
+                    {
+                        WorldBuilderDeathComponent wb = s == null ? null : s.WorldBuilderDeath;
+                        if (wb != null && wb.ClaimedGrave.Value == p.Guid) { isClaimed = true; break; }
+                    }
+                if (isClaimed) { sBuFail++; DiagLine("bornurn: keep urn=0x" + p.Guid.ToString("X16") + " (claimed: Dispose would destroy the Sim)"); return; }
                 AlarmHandle a = (AlarmHandle)sCiGhostAlarm.GetValue(u);
                 p.HadAlarm = a != AlarmHandle.kInvalidHandle;
                 if (p.HadAlarm) AlarmManager.Global.RemoveAlarm(a);   // the field keeps its value: a save writes what the world file had
@@ -253,8 +306,7 @@ namespace Ts3Fixes
                 if (all.TryGetValue(u.DeadSimsDescription.SimDescriptionId, out prev) && prev != u.DeadSimsDescription) dupDesc++;
                 all[u.DeadSimsDescription.SimDescriptionId] = u.DeadSimsDescription;
             }
-            foreach (BuPark p in sBuParked.Values) if (p.HadAlarm) alarms++;   // removed while parked, restored at page-in
-            alarms += BsHeldUrnAlarms();   // §64.5: held urns' ghost alarms, parked until the bind
+            int heldUrns; alarms += CiHeldUrnAlarms(out heldUrns);   // parked (§71.4), script-held (§64.5) and re-cloud-held (§65.7) urns: restored at page-in
             foreach (SimDescription d in sCiHeld.Values) if (d != null && !all.ContainsKey(d.SimDescriptionId)) all[d.SimDescriptionId] = d;
             List<ulong> keys = new List<ulong>(all.Keys); keys.Sort();
             List<ulong> h = new List<ulong>();
