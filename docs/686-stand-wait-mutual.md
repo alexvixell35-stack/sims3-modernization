@@ -3933,14 +3933,15 @@ the third build, `servingsharehhwait` keeps the game's line for a platter on a s
 
 Status: built; at a platter on the ground, in two forced A/Bs the longest wait fell from 10.8 / 11.1 to 4.1 / 6.2 sim-min and the sum by about half or more; at a platter on a surface it keeps the game's line; default off.
 
-## 54. Sims waiting their turn at a platter stand on its take spot (`servingwaitring`, `servingwaitringhh`)
+## 54. Sims waiting their turn at a platter stand near its take spot (`servingwaitring`, tried and dropped)
 
-Seen in the counter runs of §53: Sims waiting for a platter on a counter stood next to the one spot the Sim whose turn
-came had to reach.
+Seen in the counter runs of §53: Sims waiting for a platter on a counter stood near the one spot that the Sim whose
+turn came had to reach.
 
 **EA code** [verified, decompiled; simler90's UPDATE242 core has the same IL].
 - `Cake.CelebrateBirthday.ServeCake` sets `mbServeOthersInRoom`. `Cake.GrabServingOnExit` then calls `ServeCakeSlice`,
-  which queues Grab a Serving (UserDirected) for every child-or-older Sim in the cake's room at once.
+  which queues Grab a Serving (UserDirected) for every child-or-older Sim in the cake's room at once. This is the
+  birthday rush.
 - `ServingContainerGroup.RunBodyForGrabAServing` first walks the Sim to
   `PlanToPointRadialRange(Target.Position, CarryRouteToObjectRadius, 2 m, full circle, PreferNearestToRouteOrigin)`.
   The walk's result is not read. Then the Sim waits in the platter's `SimLine`
@@ -3948,33 +3949,29 @@ came had to reach.
 - With its turn, the Sim walks to the take spot: the routing spot of the platter's surface slot
   (`SurfaceSlot.RouteToSurfaceSlot`), or `RouteToObjectRadius(CarryRouteToObjectRadius)` for a platter on the ground.
   A failed walk ends the run without a plate.
-- The waiting ring starts at the take radius (`BowlLarge` 1 m). So waiting Sims stand on or next to the take spot.
+- The waiting ring starts at the take radius (`BowlLarge` 1 m), so waiting Sims may stand next to the take spot.
 
-**Measured** (8 household Sims, a platter on a counter, no switch):
-- `pdc-1212g`: 5 walks near the platter failed (`NoPathToDestination`, blocker a Sim); one Sim timed out after 20.7 sim-min.
-- `pdc-1212i`: the waiting Sims stood 1.0-1.8 m from the platter, three of them 0.5-0.8 m from the take spot
-  [inferred: the spot taken as 0.6 m in front of the platter]. The Sims whose turn came failed 3 walks with
-  `FailedBecauseNoDestinationSpecified`, and 2 Sims timed out after 20.9 and 21.6 sim-min.
+**Tried**: `servingwaitring` / `servingwaitringhh`. When a Grab a Serving was about to wait, a Sim closer than the radius
++ 0.7 m first walked to a ring 0.7-2.2 m beyond the take radius (the hook: `ShareLanes.cs`'s `SimQueue.WaitForTurn`
+swap). A second build spread the goals over six 60-degree cones and skipped points within 0.8 m of another Sim of the
+line. In `pdc-1212k`, the first build had sent two Sims from one side to one ring point: one walk failed with the
+other Sim standing on the goal.
 
-**Fix** (`ServingWaitRing.cs`, counters 9442-9445, default off; household and selected Sims need `servingwaitringhh`).
-- When a Grab a Serving is about to wait (the platter's line has somebody in it), a Sim closer than the take radius
-  + 0.7 m first walks to a ring 0.7-2.2 m beyond the take radius. This is the game's own plan with a larger radius:
-  the nearest point, facing the platter.
-- A failed plan leaves the Sim where it stands, as the game does.
-- The hook is `ShareLanes.cs`'s `SimQueue.WaitForTurn` swap, after servingshare's line skips, so a Sim that does not
-  wait is not moved.
-- Counters: walked back / plan failed (stayed) / already clear / errors.
+**Measured** [measured]:
+- In-load arms (EA first, then the fix; `pdc-1212i`, `-j`, `-1213a`, counter): Sims fed in the arm 2 / 2 / 6 with EA,
+  7 / 7 / 2 with the fix. On the ground (`pdc-1212j`, `-k`, `-1213a`): 8 / 8 / 8 with EA, 8 / 6 / 7 with the fix.
+- Rewind A/B (`pdc-1213b`, local queue; every arm from one snapshot after the load; off, on, on, off, off, on; the second
+  build):
 
-**Repros** `servingwaitring-counter` and `servingwaitring-floor`: 8 household Sims; the platter on a counter, or on
-the ground. Three arms on one load: EA, `servingwaitring` + `servingwaitringhh`, and the same + `servingsharehhwait`.
+| platter | EA: fed / failed grab walks / sum of waits (sim-min) | `servingwaitring`: fed / failed grab walks / sum of waits |
+|---|---|---|
+| counter | 8, 8, 7 / 0, 0, 0 / 71.7, 57.1, 84.8 (one time-out) | 8, 7, 8 / 1, 0, 0 / 89.4, 48.5, 74.6 |
+| ground | 8, 8, 7 / 0, 0, 5 / 55.6, 51.6, 82.0 | 8, 8, 6 / 0, 0, 4 / 64.8, 64.3, 31.5 |
 
-| run | repro | EA | `servingwaitring` | + `servingsharehhwait` |
-|---|---|---|---|---|
-| `pdc-1212i` | counter | waits 9.2-21.0 sim-min, 2 timed out (20.9, 21.6); 2 fed in the arm; 3 route fails | 5 walked back; waits 6.2-18.1; 7 fed; 0 route fails | 5 walked back; 4 heads released; waits 2.1-6.3; 7 fed; 5 route fails (the release, §53) |
-| `pdc-1212j` | counter | waits 2.2-20.7, 1 cancelled, 1 timed out (20.9); 2 fed in the arm; 8 route fails (7 `NoPathToDestination`, 1 `NoDestinationSpecified`) | 4 walked back; waits 3.1-14.2; 7 fed; 2 route fails | 6 walked back; 7 lines kept (surface); waits 4.2-16.3; 8 fed; 1 route fail |
-| `pdc-1212j` | floor | waits 6.6-17.3 (92.4 sim-min in all); 8 fed; 0 route fails | 2 walked back, 5 already clear; waits 1.3-9.8 (46.5); 8 fed; 0 route fails | 1 walked back; 3 heads released; waits 1.1-3.6 (17.6, 6 waits); 7 fed in the arm; 1 route fail (`NoPathToDestination`) |
+The fix walked 1-3 Sims back per arm; the rest stood clear already. From one snapshot, EA's line fed 7-8 of 8 Sims in
+every arm. The in-load EA arms that fed 2 were not reproduced, so the in-load differences came from the arm order or
+the state an arm leaves behind, not from the switch [inferred]. Failed walks at the platter in the bad arms came with
+`BePushed` chains (Sims pushing each other off the spot) and Sims that started on top of each other.
 
-"Fed" counts the Sims that started eating before the arm's end (`EatHeldFood` in the log). The census step reads the
-active Sim's lot, so a census taken while that Sim was off the lot found no platter (`pdc-1212i`, third arm).
-
-Status: built; in two forced runs at a counter, 7 Sims fed in the arm instead of 2, and route fails fell from 3 / 8 to 0 / 2; at a platter on the ground the waits halved in one run; default off.
+Status: dropped; no measured effect in the rewind A/B. The code is not in the branch. Counters 9442-9445 and 9447 are
+free again.

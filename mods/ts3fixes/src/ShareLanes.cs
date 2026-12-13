@@ -398,8 +398,6 @@ namespace Ts3Fixes
                 if (sOjsArmed > 0 && interaction != null && interaction.InstanceActor != null && OjsServeLine(interaction.InstanceActor, this)) return true;
                 // docs/686 §19 (CrowdPort.cs): a crowded elevator's line is answered "timed out" (the game's teleport skip follows) or gets a short timeout
                 if (interaction != null && CpLineHook(interaction, target, this, behavior, ref timeoutInMinutes)) return false;
-                // docs/686 §54 (ServingWaitRing.cs): a Grab a Serving that will wait first steps off the platter's take spot
-                if (interaction != null && behavior != WaitBehavior.NeverWait) SwrStepBack(interaction, this);
                 FglBegin(interaction, this);
                 long start = SimClock.CurrentTicks;
                 int length = MemberCount();
