@@ -994,6 +994,14 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kResumeTns value="True" />
     <kUniTravelFlag value="True" />
     <kReturnHomeAlarms value="True" />
+    <kEarlyDepCap value="True" />
+    <kVacHomeRezone value="True" />
+    <kTripBillsMerge value="True" />
+    <kMidlifeTripMerge value="True" />
+    <kLastTripTime value="True" />
+    <kTripCostReset value="True" />
+    <kDyingTripEnd value="True" />
+    <kPortalBoarding value="True" />
     <kPhoneFixUp value="True" />
     <kPhoneGive value="True" />
     <kWildHerdMother value="True" />

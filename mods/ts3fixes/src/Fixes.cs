@@ -219,6 +219,7 @@ namespace Ts3Fixes
             ApplyPetsLogic();        // docs/572 §13-15 (PetsLogic.cs)
             ApplyPhoneLogic();       // docs/573 §1-6 (PhoneLogic.cs)
             ApplyUniTravelLogic();   // docs/573 §7-9 (UniTravelLogic.cs)
+            ApplyTravelFix1214();    // docs/2052 (TravelFix1214.cs): earlydepcap, vachomerezone, tripbillsmerge, midlifetripmerge, lasttriptime, tripcostreset, dyingtripend, portalboarding
             ApplySmartPhoneGive();   // docs/573 §10-11 (SmartPhoneGive.cs)
             ApplyHouseholdLogic();   // docs/574 §1-3 (HouseholdLogic.cs)
             ApplyWaSkillsLogic();    // docs/574 §4-7 (WaSkillsLogic.cs)
@@ -2902,6 +2903,14 @@ namespace Ts3Fixes
                 case "resumetns": return Instantiator.kResumeTns;
                 case "unitravelflag": return Instantiator.kUniTravelFlag;
                 case "returnhomealarms": return Instantiator.kReturnHomeAlarms;
+                case "earlydepcap": return Instantiator.kEarlyDepCap;  // EA bug fix, ON, household-only by nature: one switch (TravelFix1214.cs, docs/2052)
+                case "vachomerezone": return Instantiator.kVacHomeRezone;  // EA bug fix, ON, household-only by nature: one switch (TravelFix1214.cs, docs/2052)
+                case "tripbillsmerge": return Instantiator.kTripBillsMerge;  // EA bug fix, ON, household-only by nature: one switch (TravelFix1214.cs, docs/2052)
+                case "midlifetripmerge": return Instantiator.kMidlifeTripMerge;  // EA bug fix, ON, household-only by nature: one switch (TravelFix1214.cs, docs/2052)
+                case "lasttriptime": return Instantiator.kLastTripTime;  // EA bug fix, ON, household-only by nature: one switch (TravelFix1214.cs, docs/2052)
+                case "tripcostreset": return Instantiator.kTripCostReset;  // EA bug fix, ON, household-only by nature: one switch (TravelFix1214.cs, docs/2052)
+                case "dyingtripend": return Instantiator.kDyingTripEnd;  // EA bug fix, ON, household-only by nature: one switch (TravelFix1214.cs, docs/2052)
+                case "portalboarding": return Instantiator.kPortalBoarding;  // EA bug fix, ON, household-only by nature: one switch (TravelFix1214.cs, docs/2052)
                 case "phonefixup": return Instantiator.kPhoneFixUp;
                 case "phonegive": return Instantiator.kPhoneGive;
                 case "wildherdmother": return Instantiator.kWildHerdMother;

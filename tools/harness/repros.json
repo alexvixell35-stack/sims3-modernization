@@ -255753,5 +255753,81 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "travelfix1214-check",
+    "bug": "docs/2052: eight EA travel defects: early leavers count nowhere during a trip (household cap of 8 broken); a rezoned vacation home is refunded on every trip and stays on the bills; trip bills (restaurant, bar, Eiffel Tower) are lost on the return; midlife crisis records of a trip are lost and a repeat visit keeps the last trip's; the last-trip day is never set, so 'N days since last trip' wish and challenge nodes are always thrown away; a reset before boarding keeps the trip cost or tuition; a dying Sim on the trip-over night adds the days twice and shows 'trip over' without a return; the time portal's boarding check skips the Sim who travels",
+    "fix": "ts3fixes TravelFix1214.cs: earlydepcap, vachomerezone, tripbillsmerge, midlifetripmerge, lasttriptime, tripcostreset, dyingtripend, portalboarding (default on, one switch each: only the active household travels), docs/2052",
+    "save": "any world (arm and status check)",
+    "note": "TravelFix1214Check 'status' prints the hooks in place and how often each fix acted this session. The fixes are only armed here: no step travels or forces a case. The harness does not save.",
+    "expect": "both status lines: hooks=11/11 missed=none errors=0 not-found=none; the first ends switches=00000000, the second switches=11111111. 0 script errors.",
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "earlydepcap": false,
+          "vachomerezone": false,
+          "tripbillsmerge": false,
+          "midlifetripmerge": false,
+          "lasttriptime": false,
+          "tripcostreset": false,
+          "dyingtripend": false,
+          "portalboarding": false
+        },
+        "note": "off first",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TravelFix1214Check",
+          "args": [
+            "status"
+          ]
+        },
+        "waitS": 1,
+        "note": "off: switches all 0"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "earlydepcap": true,
+          "vachomerezone": true,
+          "tripbillsmerge": true,
+          "midlifetripmerge": true,
+          "lasttriptime": true,
+          "tripcostreset": true,
+          "dyingtripend": true,
+          "portalboarding": true
+        },
+        "note": "on (the default)",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TravelFix1214Check",
+          "args": [
+            "status"
+          ]
+        },
+        "note": "on: hooks=11/11 missed=none, switches all 1"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "earlydepcap": true,
+          "vachomerezone": true,
+          "tripbillsmerge": true,
+          "midlifetripmerge": true,
+          "lasttriptime": true,
+          "tripcostreset": true,
+          "dyingtripend": true,
+          "portalboarding": true
+        }
+      }
+    ]
   }
 ]
