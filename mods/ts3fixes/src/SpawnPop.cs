@@ -131,7 +131,7 @@ namespace Ts3Fixes
             Lot lot = m.LotCurrent;
             if (!SpawnPopCore.RedirectBusy(true, burialGround, u.MyGhost != null, lot != null && u.LotCurrent == lot)) return false;
             List<Urnstone> list = new List<Urnstone>();
-            foreach (Urnstone o in lot.GetObjects<Urnstone>()) if (o != null && o.MyGhost == null) list.Add(o);
+            foreach (Urnstone o in lot.GetObjects<Urnstone>()) if (o != null && o.DeadSimsDescription != null && o.MyGhost == null) list.Add(o);
             if (list.Count > 0) { free = RandomUtil.GetRandomObjectFromList(list); sSpnGhostMoved++; }
             else sSpnGhostNone++;
             return true;
