@@ -113980,6 +113980,93 @@
     ]
   },
   {
+    "id": "reactions-check",
+    "bug": "docs/2029: seven EA reaction and behaviour defects: the vampire danger reaction fires when a Sim leaves the vampire's range; Feeling Shy counts babies, toddlers and Sims in other rooms; an Evil Sim who laughed at a fire away from home panics a pulse later; one musician stopping ends dances to other instruments; Interview plays its question animations only on cancel; the Mourn guard of the grave's heartbroken reaction is never true; after travel the HeartBroken broadcaster sits on the heartbroken Sim instead of the ex",
+    "fix": "ts3fixes Reactions.cs: vampiredangeronenter (default off), shycountfilter, evilfirelaugh, dancetargetexit, interviewanims, mournguard, heartbrokentravel (default on) and their hh switches for household and selected Sims (default on except vampiredangeronenterhh), docs/2029",
+    "save": "any world (arm and status check)",
+    "note": "ReactionsCheck 'status' prints the hooks in place and how often each fix acted this session. The seven fixes are only armed here: no step forces a case. The harness does not save.",
+    "expect": "both status lines: hooks=8/8 errors=0 not-found=none; the first ends switches=00010101010101, the second switches=11111111111111. 0 script errors.",
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "vampiredangeronenter": false,
+          "shycountfilter": false,
+          "evilfirelaugh": false,
+          "dancetargetexit": false,
+          "interviewanims": false,
+          "mournguard": false,
+          "heartbrokentravel": false
+        },
+        "note": "off first",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ReactionsCheck",
+          "args": [
+            "status"
+          ]
+        },
+        "waitS": 1,
+        "note": "off: the switches read 01 each, 00 for vampiredangeronenter (its hh switch defaults off)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "vampiredangeronenter": true,
+          "vampiredangeronenterhh": true,
+          "shycountfilter": true,
+          "shycountfilterhh": true,
+          "evilfirelaugh": true,
+          "evilfirelaughhh": true,
+          "dancetargetexit": true,
+          "dancetargetexithh": true,
+          "interviewanims": true,
+          "interviewanimshh": true,
+          "mournguard": true,
+          "mournguardhh": true,
+          "heartbrokentravel": true,
+          "heartbrokentravelhh": true
+        },
+        "note": "on, household Sims too",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ReactionsCheck",
+          "args": [
+            "status"
+          ]
+        },
+        "note": "on: hooks=8/8, switches all 1"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "vampiredangeronenter": false,
+          "vampiredangeronenterhh": false,
+          "shycountfilter": true,
+          "shycountfilterhh": true,
+          "evilfirelaugh": true,
+          "evilfirelaughhh": true,
+          "dancetargetexit": true,
+          "dancetargetexithh": true,
+          "interviewanims": true,
+          "interviewanimshh": true,
+          "mournguard": true,
+          "mournguardhh": true,
+          "heartbrokentravel": true,
+          "heartbrokentravelhh": true
+        }
+      }
+    ]
+  },
+  {
     "id": "saunawoohoopreg-check",
     "bug": "Sauna WooHoo is offered on a visibly pregnant target: EA tests the actor twice (household-visible) (docs/500)",
     "fix": "ts3fixes EaBugs500.cs: saunawoohoopreg (default off), docs/500",

@@ -511,6 +511,7 @@ namespace Ts3Fixes
             ApplyTutorBalloonAlarm();   // docs/587 EP4 §10.7
             ApplyOneShotVfx();   // docs/587 EP5 §11.1
             ApplyEpBatch5b();   // docs/587 EP5 §11.2
+            ApplyReactions();  // docs/2029: vampiredangeronenter (off), shycountfilter, evilfirelaugh, dancetargetexit, interviewanims, mournguard, heartbrokentravel (+ hh), EA reaction and behaviour bugs
             ApplyEpBatch6();   // docs/587 EP6 §12.1
             ApplyStoreBatch1();   // docs/587 store §13
             ApplyEaBugs500();   // docs/500, default ON since the 2026-12-10 import (playpenflags, voodoobindwait, saunawoohoopreg, lotentrypet, horselotentry)
@@ -3403,6 +3404,20 @@ namespace Ts3Fixes
                 case "deadrefconvo": return Instantiator.kDeadRefConvo;  // EA bug fix, off (DeadRefs.cs phase 15, docs/517 §4)
                 case "takeariskguard": return Instantiator.kTakeARiskGuard;  // EA bug fix, off (TakeARiskGuard.cs, docs/529 §4)
                 case "playpenflags": return Instantiator.kPlaypenFlags;  // EA bug fix, ON (EaBugs500.cs, docs/500)
+                case "vampiredangeronenter": return Instantiator.kVampireDangerOnEnter;  // EA bug fix, OFF (intent unclear), never household Sims (Reactions.cs, docs/2029)
+                case "vampiredangeronenterhh": return Instantiator.kVampireDangerOnEnterHh;  // the same for household and selected Sims, off (with vampiredangeronenter)
+                case "shycountfilter": return Instantiator.kShyCountFilter;  // EA bug fix, ON, never household Sims (Reactions.cs, docs/2029)
+                case "shycountfilterhh": return Instantiator.kShyCountFilterHh;  // the same for household and selected Sims, on (EA bug, EA's own path)
+                case "evilfirelaugh": return Instantiator.kEvilFireLaugh;  // EA bug fix, ON, never household Sims (Reactions.cs, docs/2029)
+                case "evilfirelaughhh": return Instantiator.kEvilFireLaughHh;  // the same for household and selected Sims, on (EA bug, EA's own path)
+                case "dancetargetexit": return Instantiator.kDanceTargetExit;  // EA bug fix, ON, never household Sims (Reactions.cs, docs/2029)
+                case "dancetargetexithh": return Instantiator.kDanceTargetExitHh;  // the same for household and selected Sims, on (EA bug, EA's own path)
+                case "interviewanims": return Instantiator.kInterviewAnims;  // EA bug fix, ON, never household Sims (Reactions.cs, docs/2029)
+                case "interviewanimshh": return Instantiator.kInterviewAnimsHh;  // the same for household and selected Sims, on (EA bug, EA's own path)
+                case "mournguard": return Instantiator.kMournGuard;  // EA bug fix, ON, never household Sims (Reactions.cs, docs/2029)
+                case "mournguardhh": return Instantiator.kMournGuardHh;  // the same for household and selected Sims, on (EA bug, EA's own path)
+                case "heartbrokentravel": return Instantiator.kHeartBrokenTravel;  // EA bug fix, ON, never household Sims (Reactions.cs, docs/2029)
+                case "heartbrokentravelhh": return Instantiator.kHeartBrokenTravelHh;  // the same for household and selected Sims, on (EA bug, EA's own path)
                 case "voodoobindwait": return Instantiator.kVoodooBindWait;  // EA bug fix, ON (EaBugs500.cs, docs/500)
                 case "saunawoohoopreg": return Instantiator.kSaunaWooHooPreg;  // EA bug fix, ON (EaBugs500.cs, docs/500)
                 case "lotentrypet": return Instantiator.kLotEntryPet;  // EA bug fix, off in the v0.3.4 RC (EaBugs500.cs, docs/500)
