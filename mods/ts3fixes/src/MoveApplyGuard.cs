@@ -9,6 +9,7 @@ using Sims3.Gameplay.CAS;
 using Sims3.Gameplay.Core;
 using Sims3.Gameplay.Moving;
 using Sims3.SimIFace;
+using Sims3.SimIFace.CAS;
 using Sims3.UI;
 
 namespace Ts3Fixes
@@ -24,16 +25,25 @@ namespace Ts3Fixes
     // StopModal() and the game can be played and saved. It does NOT roll the half-applied move back (docs/2022 §4).
     // Switch off: EA's Apply is called with no try (EA's behaviour exactly). No counter: sMagCaught / sMagLast are read
     // by MoveApplyGuardCheck and by ts3agent's move_active_household_status.
+    // The throw seen in tests (fall-1213a, mvr-1214a run 2) [verified, log + decompiled]: Household.AddSims calls
+    // Sim.PushSwitchToOutfitInteraction for each Sim moving into the active household; EA's InteractionInstance.Hidden setter
+    // runs InstanceActor?.InteractionQueue.FireQueueChanged(), and a moving Sim with no InteractionQueue throws there, so
+    // AddSims stops half way and the household is left with no active household. While Apply runs (and only then), the
+    // guard skips that outfit push for a Sim with no InteractionQueue (or a destroyed one): the change of clothes is
+    // cosmetic and could not run without a queue anyway. sMagSkipped counts them; the first one per session is logged.
     public static partial class Fixes
     {
         const BindingFlags kMagI = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
         const int kMagMaxLines = 24;   // log lines per caught exception (470 chars each, UserDiag.cs)
         static int sMagCaught;         // exceptions of Apply caught this session
+        static int sMagDepth;          // > 0 while EA's Apply runs under the hook
+        static int sMagSkipped;        // outfit pushes skipped during Apply: a Sim with no InteractionQueue
         static string sMagLast = "";   // state + exception line of the last one
 
         static void ApplyMoveApplyGuard()
         {
             Patch(typeof(GameplayMovingModel), "Apply", Type.EmptyTypes, typeof(MagHook), "ApplyHook", "MagApplyOrig");
+            Patch(typeof(Sim), "PushSwitchToOutfitInteraction", new Type[] { typeof(Sim.ClothesChangeReason), typeof(OutfitCategories) }, typeof(MagPushHook), "PushHook", "MagPushOrig");
         }
 
         static object MagField(object model, string name)
@@ -135,7 +145,7 @@ namespace Ts3Fixes
             bool fmt = text.IndexOf("InvalidOperationException: outer") >= 0 && text.IndexOf("INNER: System.NullReferenceException: inner") >= 0;
             string live = CkLive("moveapplyguard");
             return "moveapplyguard: on=" + ShortcutOn("moveapplyguard") + " live=" + (live == "" ? "ok" : live) + " format=" + (fmt ? "ok" : "BAD")
-                + " caught=" + sMagCaught + " last=" + (sMagLast == "" ? "(none)" : sMagLast);
+                + " caught=" + sMagCaught + " skipped=" + sMagSkipped + " last=" + (sMagLast == "" ? "(none)" : sMagLast);
         }
 
         public class MagHook
@@ -144,6 +154,7 @@ namespace Ts3Fixes
             {
                 if (!ShortcutOn("moveapplyguard")) { MagApplyOrig(); return; }
                 string before = MagState(this);
+                sMagDepth++;
                 try { MagApplyOrig(); }
                 catch (ResetException) { throw; }
                 catch (Exception e)
@@ -152,8 +163,37 @@ namespace Ts3Fixes
                     // EA closes it in Apply's last statement; Close yields once, so a reset may arrive here
                     try { ProgressDialog.Close(); } catch (ResetException) { throw; } catch (Exception) { }
                 }
+                finally { sMagDepth--; }
             }
             public void MagApplyOrig() { } // receives GameplayMovingModel.Apply
+        }
+
+        // Sim.PushSwitchToOutfitInteraction(reason, category): during a move's Apply, a Sim with no InteractionQueue gets no
+        // outfit push (EA's Hidden setter would throw and stop Household.AddSims); everywhere else EA's method as it is.
+        public class MagPushHook
+        {
+            public void PushHook(Sim.ClothesChangeReason reason, OutfitCategories category)
+            {
+                if (sMagDepth > 0 && ShortcutOn("moveapplyguard"))
+                {
+                    Sim me = (object)this as Sim;
+                    if (me == null || me.HasBeenDestroyed || me.InteractionQueue == null)
+                    {
+                        if (sMagSkipped++ == 0)
+                        {
+                            SimDescription d = me == null ? null : me.SimDescription;
+                            string line = "moveapplyguard: skipped EA's outfit push during the move for " + (d == null ? "a Sim with no description" : d.FullName)
+                                + (me != null && me.HasBeenDestroyed ? " (destroyed)" : " (no InteractionQueue)")
+                                + (d != null && d.CreatedSim != me ? ", not its description's Sim" : "") + "; the move goes on (first this session)";
+                            ShortcutLog(line);
+                            DiagLine(line);
+                        }
+                        return;
+                    }
+                }
+                MagPushOrig(reason, category);
+            }
+            public void MagPushOrig(Sim.ClothesChangeReason reason, OutfitCategories category) { } // receives Sim.PushSwitchToOutfitInteraction
         }
     }
 }
