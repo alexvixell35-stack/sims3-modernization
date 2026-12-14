@@ -160,9 +160,13 @@ namespace Ts3Fixes
                     int idx = -1;
                     if ((steps & LifeStageFixCore.kVampireOutfit) == 0 || LsfFindOutfit(sd, outfitKey, out cat, out idx))
                     {
-                        sd.OccultManager.AddOccultType(OccultTypes.Vampire, baby, false, true);  // EA's AgeUp: addOutfit for a baby
-                        SimOutfit o = idx >= 0 ? sd.GetOutfit(cat, idx) : null;
-                        if (o != null) outfitKey = o.Key;
+                        try { sd.OccultManager.AddOccultType(OccultTypes.Vampire, baby, false, true); }  // EA's AgeUp: addOutfit for a baby
+                        finally
+                        {
+                            // the outfits may be re-made before a later step of AddOccultType throws: move the key anyway
+                            SimOutfit o = idx >= 0 ? sd.GetOutfit(cat, idx) : null;
+                            if (o != null) outfitKey = o.Key;
+                        }
                     }
                     else sLsfOutfitSkips++;
                 }
