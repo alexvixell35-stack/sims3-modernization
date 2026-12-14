@@ -28,6 +28,7 @@ namespace Ts3Fixes
         {
             public void PreHook(ref ResourceKey outfitKey)
             {
+                CASAgeGenderFlags lsfAge = LsfAgeBefore((AgingState)(object)this);  // npcageoccult (LifeStageFix.cs, docs/2037): None unless it may act
                 try { PreOrig(ref outfitKey); }
                 catch (Exception e)
                 {
@@ -51,6 +52,7 @@ namespace Ts3Fixes
                     PatchCounters()[2038]++;
                     if (sAuLines++ < 5) ShortcutLog("ageupabort: " + (sd != null ? sd.FullName : "a Sim") + ": the deferred age-up's outfit build was aborted while it was instantiated; created with its current outfit, age-up still deferred");
                 }
+                if (lsfAge != CASAgeGenderFlags.None) LsfAgeAfter((AgingState)(object)this, lsfAge, ref outfitKey);  // EA's AgeUp occult block, only when the age moved
             }
             public void PreOrig(ref ResourceKey outfitKey) { } // receives AgingState.PreInstantiateSim's original header
         }

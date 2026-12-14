@@ -698,6 +698,7 @@ namespace Ts3Fixes
             {
                 DrTravelStep("Pregnancy.StartFromMerge", "enter");
                 MergeOrig(woman, incomingPreg);
+                LsfMergeAfter(woman, incomingPreg);  // tripregnancymerge (LifeStageFix.cs, docs/2037): the trip's pregnancy fields; never throws
                 try { if (woman != null) DdNote(woman.SimDescription); } catch (Exception e) { DrTravelFail("Pregnancy.StartFromMerge", e); }
                 DrTravelStep("Pregnancy.StartFromMerge", "done");
             }
