@@ -113980,6 +113980,103 @@
     ]
   },
   {
+    "id": "petfix-check",
+    "bug": "docs/2038: EA pet and horse defects: an untrained horse throws by mood on every mood change and never by liking, an Ornery horse's threshold is gated away; an untrained horse is mounted from the saddle threshold; a horse's failed favourite-spot roll takes the dog weights (a household Sim's bed); Shoo stops when its route fails; a little dog greets at liking 0 and never growls at Let Sniff Hand; the litter box adds the Skittish multiplier; Feed Treat asks the human's Skittish multiplier; a Lazy horse's Racing share is subtracted twice (never gains Racing)",
+    "fix": "ts3fixes PetFix.cs: horsethrowrider, horsemountltr, horsesleepspot, shoostrayroute, littledoggreet, littledoggrowl, litterboxnausea, feedtreatskittish, lazyracing (default on) and their hh switches for household and selected Sims and pets (default on: EA bugs, EA's own path), docs/2038",
+    "save": "any world (arm and status check)",
+    "note": "PetFixCheck 'status' prints the hooks in place and how often each fix acted this session. The nine fixes are only armed here: no step forces a case. The harness does not save.",
+    "expect": "both status lines: hooks=8/8 mounthook=in errors=0 not-found=none; the first ends switches=010101010101010101, the second switches=111111111111111111. 0 script errors.",
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "horsethrowrider": false,
+          "horsemountltr": false,
+          "horsesleepspot": false,
+          "shoostrayroute": false,
+          "littledoggreet": false,
+          "littledoggrowl": false,
+          "litterboxnausea": false,
+          "feedtreatskittish": false,
+          "lazyracing": false
+        },
+        "note": "off first",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PetFixCheck",
+          "args": [
+            "status"
+          ]
+        },
+        "note": "off: the switches read 01 each",
+        "waitS": 1
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "horsethrowrider": true,
+          "horsethrowriderhh": true,
+          "horsemountltr": true,
+          "horsemountltrhh": true,
+          "horsesleepspot": true,
+          "horsesleepspothh": true,
+          "shoostrayroute": true,
+          "shoostrayroutehh": true,
+          "littledoggreet": true,
+          "littledoggreethh": true,
+          "littledoggrowl": true,
+          "littledoggrowlhh": true,
+          "litterboxnausea": true,
+          "litterboxnauseahh": true,
+          "feedtreatskittish": true,
+          "feedtreatskittishhh": true,
+          "lazyracing": true,
+          "lazyracinghh": true
+        },
+        "note": "on (the default), household Sims and pets too",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PetFixCheck",
+          "args": [
+            "status"
+          ]
+        },
+        "note": "on: hooks=8/8, switches all 1"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "horsethrowrider": true,
+          "horsethrowriderhh": true,
+          "horsemountltr": true,
+          "horsemountltrhh": true,
+          "horsesleepspot": true,
+          "horsesleepspothh": true,
+          "shoostrayroute": true,
+          "shoostrayroutehh": true,
+          "littledoggreet": true,
+          "littledoggreethh": true,
+          "littledoggrowl": true,
+          "littledoggrowlhh": true,
+          "litterboxnausea": true,
+          "litterboxnauseahh": true,
+          "feedtreatskittish": true,
+          "feedtreatskittishhh": true,
+          "lazyracing": true,
+          "lazyracinghh": true
+        }
+      }
+    ]
+  },
+  {
     "id": "saunawoohoopreg-check",
     "bug": "Sauna WooHoo is offered on a visibly pregnant target: EA tests the actor twice (household-visible) (docs/500)",
     "fix": "ts3fixes EaBugs500.cs: saunawoohoopreg (default off), docs/500",
