@@ -338,7 +338,8 @@ namespace Ts3Fixes
         [Tunable] public static bool kMarryMoveInventoryHh = true;   // marrymoveinventoryhh, default ON: marrymoveinventory with the player's household in the move
         [Tunable] public static bool kBoardingMoveIn = true;  // boardingmovein (docs/2042): a boarding-school pupil that stays in its household is not pulled out of school or instantiated by a move; never household Sims
         [Tunable] public static bool kBoardingMoveInHh = true;   // boardingmoveinhh, default ON: boardingmovein for household pupils too
-        [Tunable] public static bool kAutoMoveLotPick = true;  // automovelotpick (docs/2042): the automatic move skips private / player-ownable, apartment and dormitory lots (EA's NPC move-in exclusions); NPC households only
+        [Tunable] public static bool kAutoMoveLotPick = true;  // automovelotpick (docs/2042): the automatic move skips private / player-ownable, apartment and dormitory lots (EA's NPC move-in exclusions); never household, selected or unknown-scope Sims
+        [Tunable] public static bool kAutoMoveLotPickHh = true;   // automovelotpickhh (docs/2048), default ON: automovelotpick for the player's Sims moving out automatically
         [Tunable] public static bool kPrivateLotCarpool = true;  // privatelotcarpool (docs/2042): after Move To This Lot every Sim of the household gets EA's carpool and school-bus reschedule (EA: the leader only); never the active household
         [Tunable] public static bool kPrivateLotCarpoolHh = true;   // privatelotcarpoolhh, default ON: privatelotcarpool for the player's household (every Move To This Lot)
         [Tunable] public static bool kAutoMoveInventory = true;  // automoveinventory (docs/2042): Sims that move out automatically keep their inventory (EA hands it to a staying Sim as for the bin and destroys phones and beepers); never household Sims
@@ -349,6 +350,7 @@ namespace Ts3Fixes
         [Tunable] public static bool kMoveBioKeepHh = true;   // movebiokeephh, default ON: movebiokeep for the player's household (every whole-household move)
         [Tunable] public static bool kMoveFinish = true;  // movefinish (docs/2048): a move's walk that ends with movers off the new lot teleports them there (EA's GoHereWith timeout teleport); a watchdog ends a move stuck past kMoveFinishMinutes and finishes one whose Exit stopped half way; never household, selected or unknown-scope Sims
         [Tunable] public static bool kMoveFinishHh = true;   // movefinishhh, default ON: movefinish for household and selected Sims (most moves are the player's)
+        [Tunable] public static float kMoveFinishNearMeters = 15f;  // movefinish arrival sweep: a mover within this many metres of the new lot (Lot.GetDistanceToLotBoundary) is not teleported; never below 5
         [Tunable] public static float kMoveFinishMinutes = 240f;  // movefinish watchdog: sim-minutes a move may live after it is first seen; never below 240 (EA's 180-minute horse walk timeout + 60 for the wave stage)
         [Tunable] public static bool kMoveReachGuard = true;  // movereachguard (docs/2048): an exception in a move's arrival or wave callback is logged and EA's Exit() ends the move (EA: the move never ends); never household, selected or unknown-scope Sims
         [Tunable] public static bool kMoveReachGuardHh = true;   // movereachguardhh, default ON: movereachguard for the player's moves

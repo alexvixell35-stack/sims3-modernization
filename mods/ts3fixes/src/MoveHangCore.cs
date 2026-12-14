@@ -14,10 +14,36 @@ namespace Ts3Fixes
 
         // ---- movefinish: arrival sweep (MovingSituation.CleanUp) ----
         // A mover gets EA's GoHereWith timeout teleport to the lot's mailbox when the move has a lot, the Sim is not on it,
-        // not in a rabbit hole, not dying and has no teleport queued. EA's CleanUp ends the move wherever the Sims stand.
-        public static bool Teleport(bool hasLot, bool onLot, bool inRabbitHole, bool dying, bool teleportQueued)
+        // not in a rabbit hole, not dying, has no teleport queued and is not being faded out by EA (destroy, or a GoHereWith
+        // failure's own teleport or safe spot). EA's CleanUp ends the move wherever the Sims stand.
+        public static bool Teleport(bool hasLot, bool onLot, bool inRabbitHole, bool dying, bool teleportQueued, bool fading)
         {
-            return hasLot && !onLot && !inRabbitHole && !dying && !teleportQueued;
+            return hasLot && !onLot && !inRabbitHole && !dying && !teleportQueued && !fading;
+        }
+
+        // A mover this close to the lot (Lot.GetDistanceToLotBoundary, metres) has arrived for the sweep: a follower that
+        // stands just past the lot line at a normal arrival keeps its place. The tuning never goes below 5 m.
+        public const float kMinNearMeters = 5f;
+        public static float NearLimit(float tuned) { return Math.Max(tuned, kMinNearMeters); }
+        public static bool NearLot(float distanceToLot, float nearLimit) { return distanceToLot <= nearLimit; }
+
+        // EA's fade-out callbacks that end with the Sim gone or moved by EA (GameObject.FadeOut :3090-3108 puts the callback
+        // on a Global alarm the Sim owns): GameObject.DestroyObjectOnFadeOutCallBack (to the bin, off-screen, leaving the
+        // world), GoHereWithSituation's GoHereFailureHelper / PlaceSimHelper Callback (its own teleport, its safe spot).
+        public static bool FadeCallback(string method, string declaringType)
+        {
+            return method == "DestroyObjectOnFadeOutCallBack"
+                || (method == "Callback" && (declaringType == "GoHereFailureHelper" || declaringType == "PlaceSimHelper"));
+        }
+
+        // How the watchdog ends a live move: the leaf state's own arrival, the callback EA's walk runs on completion and on
+        // failure (1 = ReachedLot, 2 = ReachedOffscreen for a move to an NPC lot with no lot), so Lot.MoveIn, the buffs, the
+        // old lot's cleanup and the fade to the bin still happen; 0 = EA's Exit() (no child state with an arrival, or no
+        // mover to pass it).
+        public static int WatchEnd(bool arrivalLeaf, bool toNpcLot, bool hasLot, bool hasMover)
+        {
+            if (!arrivalLeaf || !hasMover) return 0;
+            return toNpcLot && !hasLot ? 2 : 1;
         }
 
         // ---- movefinish: watchdog ----

@@ -10,9 +10,10 @@ are those of the simler90 decompile. MS = `Sims3.Gameplay.Moving.MovingSituation
 Switches: `movefinish` + `movefinishhh`, `movereachguard` + `movereachguardhh`, `moveflagkeep` (no hh switch), all default
 on. The base switch never acts on a move with a household, selected or unknown-scope Sim in it (per Sim for the teleport
 and the deleted-mover restore); the `hh` switch widens it. Most moves are the player's own, so in play the `hh` switches do
-the work. Tuning `kMoveFinishMinutes` (240, section 1.3). Code: `mods/ts3fixes/src/MoveHang.cs`, rules in
-`MoveHangCore.cs`. Self-check `tools/selftest/movehang` (31 rows), repro `movehang-check`, status op `MoveHangCheck
-status`. No counters, nothing saved, no save format change.
+the work. Tunings `kMoveFinishMinutes` (240, section 1.3) and `kMoveFinishNearMeters` (15, section 1.1). Code:
+`mods/ts3fixes/src/MoveHang.cs`, rules in `MoveHangCore.cs`. Self-check `tools/selftest/movehang` (44 rows), repro
+`movehang-check`, status op `MoveHangCheck status`. No counters, nothing saved, no save format change. Also here:
+`automovelotpickhh` for docs/2042's `automovelotpick` (section 7).
 
 Hooks (8 new swaps, none hooked before in ts3fixes or main): `MovingSituation.CleanUp`, `MovingSituation.OnParticipantDeleted`,
 and six callbacks of its private child states: `ActiveSimsMovingToNPCLot.WaveFinished`, `.ReachedLot`, `.ReachedOffscreen`,
@@ -51,19 +52,26 @@ calls EA's method.
   with no route [inferred: how often].
 
 Fix: `MovingSituation.CleanUp` hook, before EA's body. Each mover that is not on the move's lot (the lot exists, the Sim
-is not in a rabbit hole, not dying, and has no `Terrain.TeleportMeHere` queued) gets EA's own timeout handling
+is not in a rabbit hole, not dying, has no `Terrain.TeleportMeHere` queued, EA is not fading it out, and it is farther
+than `kMoveFinishNearMeters` from the lot) gets EA's own timeout handling
 (`HandleGoHereFailure` -> `GoHereFailureHelper.Callback`, GHW :2284-2306, :1580): `CreateTeleportInteractionInstance` to
 the lot's mailbox (else the lot's position, as MS :484), High priority, `AddNext`. A toddler or baby that is not standing
 gets EA's own case there: `PlaceSimInSafeLocation`. No fade before the teleport: `TeleportMeHere.Run` fades the Sim
 itself (Terrain.cs, `fadeSim: true`). A normal arrival finds every mover on the lot and does nothing.
 
+- Near the lot [verified helper]: EA's own `Lot.GetDistanceToLotBoundary` (Lot.cs :5589-5603, distance to the nearest
+  lot edge). A mover within `kMoveFinishNearMeters` (15 m, never below 5) has arrived for the sweep: a follower that
+  stands just past the lot line at a normal arrival keeps its place. Counted as `near-skips`.
+- Faded out by EA [verified]: `GameObject.FadeOut` with a callback (:3090-3108) puts it on a Global alarm the Sim owns.
+  A mover with such an alarm whose callback is `DestroyObjectOnFadeOutCallBack` (the to-bin and off-screen fades, a Sim
+  leaving the world) or GHW's `GoHereFailureHelper` / `PlaceSimHelper` `Callback` (EA's own failure teleport or safe spot
+  still to come) is left to EA. Read from `AlarmManager.mGameObjectIndex` / `mTimers` / `Timer.CallBack` (private, read
+  only; the same in vanilla).
+
 - [inferred] The leader in a reset: the teleport added during `IQ.OnReset` is stopped by its own loop (it runs up to 3
   times), which runs the teleport's failure callback, EA's `PlaceSimInSafeLocation` -> `SetToResetAndSendHome`: the
   leader is sent to its new home. The followers' queues are not reset; their teleport runs once the walk's cleanup ends
   the GoHereWith.
-- [inferred] A follower that EA's own GoHereWith failure is fading out has no teleport queued yet and gets a second one to
-  the same mailbox; harmless.
-- [inferred] A follower that stands just past the lot line at a normal arrival is teleported to the mailbox.
 
 ### 1.2 A move that never ends [verified code; triggers inferred]
 
@@ -84,7 +92,13 @@ Fix: a watchdog alarm (`AlarmType.NeverPersisted`, every 30 sim-minutes, the fir
 load). It collects every `MovingSituation` in `Situation.sAllSituations` and every one a Sim's role list still holds (the
 only place a load-dropped one is left), and keeps when it first saw each one (this session only).
 
-- Alive past the limit since first seen: EA's `Exit()`. The `CleanUp` hook above teleports the movers off the lot first.
+- Alive past the limit since first seen: the leaf state's own EA arrival, the callback the walk runs on completion and on
+  failure (IQ :1197-1203), with EA's leader (MS :436-453): `ActiveSimsMovingToNPCLot.ReachedLot` (`Lot.MoveIn`) or, for a
+  move to no lot, `ReachedOffscreen` (the fade to the bin); the `ReachedLot` of the three active-lot states (buffs, the old
+  lot's cleanup). Each ends in EA's `Exit()`, and the `CleanUp` hook above teleports the movers off the lot first. It is
+  run through its swapped method, so movereachguard guards it; a throw that still reaches the watchdog is logged the same
+  way. EA's bare `Exit()` only when that arrival threw before exiting, or the move has no child state or no mover.
+  Counted as `watchdog-arrive` / `watchdog-exit` (a throw the guard caught counts as an exit).
 - Exited, never cleaned up: the root `CleanUp` body for each Sim that still holds the role (`RemoveRole`,
   `DecrementAutonomyDisabled`, `ShowSocialsOnSim = true`, `MovingToOtherLot = false`), the arrival sweep, `Dispose` (Exit's
   last step: out of `sAllSituations`) and the moveflagkeep flag rule (section 3). One the load dropped from the list is
@@ -92,10 +106,8 @@ only place a load-dropped one is left), and keeps when it first saw each one (th
   running (a CC object that yields in `CleanUpForMoving`) is never touched. Only Sims that still hold the role are
   restored, so a root `CleanUp` that ran half way is not done twice.
 - An `Exit` that throws leaves the move exited and listed: two passes later it is finished as above.
-- [inferred] EA's `Exit` skips the state's arrival callback: a move to an NPC lot (`ActiveSimsMovingToNPCLot`) ended by
-  the watchdog does not run `Lot.MoveIn` and leaves the new NPC household homeless, and a move to no lot does not fade its
-  Sims out. Both are NPC households (the Sims left the player's household in Apply); EA leaves the same state after its
-  own GoHereWith timeout fails. Follow-up if it is seen: call the leaf's own `ReachedLot` / `ReachedOffscreen` instead.
+- [inferred] A move stuck in the wave stage gets its arrival without the walk: the movers are teleported to the new lot
+  by the sweep, as EA's own timeout would have done after the walk.
 
 ### 1.3 The limit: `kMoveFinishMinutes` = 240
 
@@ -161,12 +173,24 @@ mid-move loads in the game without the mod as EA's save. Uninstalled, a move stu
 
 ## 6. Checks
 
-- `node tools/selftest/movehang/run.ts`: 31 rows; the mutants are EA's behaviour (no teleport, no watchdog, flag cleared,
-  no Exit after a throw).
+- `node tools/selftest/movehang/run.ts`: 44 rows; the mutants are EA's behaviour (no teleport, no watchdog, flag cleared,
+  no Exit after a throw) and the first build's watchdog (Exit without the state's arrival). `tools/selftest/movefix`: 44
+  rows (one for `automovelotpickhh`).
 - Repro `movehang-check` (any world): `MoveHangCheck status` with the switches off then on. Expect `hooks=8/8 missed=none
   alarm=on limit=240 errors=0 not-found=none`, `switches=01010` then `11111`.
 - Status fields: `hooks` (swaps in place / 8 Patch calls), `missed` (each refused swap with Patch's reason), `alarm`,
-  `limit`, `passes`, `moving` (MovingSituations listed now), `watched`, `teleported`, `placed` (toddlers), `ended`
-  (watchdog Exits), `orphans` (root CleanUp bodies), `deleted`, `caught`, `guard-exits`, `flag-kept`, `errors`, `last`.
+  `limit`, `passes`, `moving` (MovingSituations listed now), `watched`, `teleported`, `placed` (toddlers),
+  `near-skips`, `watchdog-arrive` (the state's own arrival), `watchdog-exit` (EA's bare Exit), `orphans` (root CleanUp bodies), `deleted`, `caught`, `guard-exits`, `flag-kept`, `errors`, `last`.
 - Untested in game: every section. A forced test needs a move with the leader reset mid-walk (section 1.1), a move held in
   the wave stage past 4 sim-hours (1.2), and a throwing CC object on the old lot (2).
+
+## 7. `automovelotpickhh` (docs/2042's `automovelotpick`)
+
+Rule of 2026-12-14: every EA-bug fix also covers the player's household, as EA intended, with an `hh` switch that ships
+on. `automovelotpick` acted on NPC households only: `MvfPickLot` returned and `MvfAnyLot` dropped the exclusions when a
+mover was a household, selected or unknown-scope Sim. Both now ask `MvfLotPickOn` (`MoveFix.cs`): the base switch for NPC
+movers, `automovelotpickhh` (default on) when one is a player Sim, the gate of the other `hh` partners
+(`FamilyFixCore.Applies`). `MoveFixCheck status` prints two digits for it (`switches=` 16 digits); repro `movefix-check`
+expects `0101010101010001` off and `1111111111111111` on. `kickoutofflot` is unchanged. Every action of `movefinish` and
+`movereachguard` has its `hh` partner (default on); `moveflagkeep` acts on one global flag that every move, the
+player's included, shares, so it has none.

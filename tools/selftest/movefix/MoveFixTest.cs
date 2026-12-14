@@ -69,6 +69,8 @@ static class MoveFixTest
         Check(EaLot(true, false, true) && !MoveFixCore.AutoMoveLot(true, false, true, false, true, false), "apartment: skipped");
         Check(!MoveFixCore.AutoMoveLot(true, false, true, false, false, true), "dormitory: skipped");
         Check(MoveFixCore.AutoMoveLot(true, false, true, false, false, false), "a plain free house: kept");
+        Check(!FamilyFixCore.Applies(true, false, true) && FamilyFixCore.Applies(true, true, true),
+            "automovelotpickhh (docs/2048): the player's Sims moving out automatically skip them too; the base switch alone keeps EA's pick for them");
         Check(!MoveFixCore.AutoMoveLot(false, false, true, false, false, false) && !MoveFixCore.AutoMoveLot(true, true, true, false, false, false)
             && !MoveFixCore.AutoMoveLot(true, false, false, false, false, false), "EA's own test still applies");
 

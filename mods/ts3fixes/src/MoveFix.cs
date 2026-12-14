@@ -17,7 +17,7 @@ namespace Ts3Fixes
 {
     // Household-move fixes (docs/2042). Seven EA defects in GameplayMovingModel, MovingSituation and RealEstateManager, each
     // behind a base switch (never a household, selected or unknown-scope Sim, nor the active household's move) and an `...hh`
-    // switch that widens it; automovelotpick acts on NPC households only and has no hh switch. simler90's core has the same
+    // switch that widens it (automovelotpickhh since docs/2048). simler90's core has the same
     // code in every place [verified, decompiled]. Rules: MoveFixCore.cs, tools/selftest/movefix. No counters, nothing saved;
     // the numbers are statics read by MoveFixCheck.
     //
@@ -152,8 +152,7 @@ namespace Ts3Fixes
         // EA's loop of MoveActiveSimsToNPCLot (:391-405) with EA's NPC move-in exclusions; no lot left: EA's no-lot outcome.
         static void MvfPickLot(List<Sim> moving, ref Lot lot, ref bool toBin)
         {
-            if (moving == null || moving.Count == 0 || !ShortcutOn("automovelotpick")) return;
-            foreach (Sim s in moving) if (IsPlayerSim(s)) return;  // NPC households only
+            if (moving == null || moving.Count == 0 || !MvfLotPickOn(moving)) return;
             List<Lot> list = new List<Lot>();
             int ea = 0;
             foreach (Lot l in LotManager.AllLots)
@@ -168,6 +167,14 @@ namespace Ts3Fixes
             sMvfLot++;
             if (list.Count > 0) lot = RandomUtil.GetRandomObjectFromList(list);
             else toBin = true;  // EA with an empty list: no lot, the Sims leave off-screen
+        }
+
+        // automovelotpick for these movers; automovelotpickhh when one is a household, selected or unknown-scope Sim (docs/2048)
+        static bool MvfLotPickOn(List<Sim> moving)
+        {
+            bool player = false;
+            if (moving != null) foreach (Sim s in moving) if (IsPlayerSim(s)) { player = true; break; }
+            return FamilyFixCore.Applies(ShortcutOn("automovelotpick"), ShortcutOn("automovelotpickhh"), player);
         }
 
         // ---- 5. privatelotcarpool --------------------------------------------------------------------------------------
@@ -192,9 +199,8 @@ namespace Ts3Fixes
         // No lot for the movers (EA leaves them off-screen and fades them out): EA's hand-over runs after all.
         static bool MvfAnyLot(List<Sim> moving)
         {
-            bool excl = ShortcutOn("automovelotpick");
+            bool excl = MvfLotPickOn(moving);
             int n = moving == null ? 0 : moving.Count;
-            if (moving != null) foreach (Sim s in moving) if (IsPlayerSim(s)) excl = false;
             foreach (Lot l in LotManager.AllLots)
             {
                 if (l.LotType != LotType.Residential || l.Household != null || !l.CanSupportPopulation(n)) continue;
@@ -353,7 +359,7 @@ namespace Ts3Fixes
             return "movefix: status hooks=" + hooks + "/8 marrymovehomevalue=" + sMvfHome + " marrymoveinventory=" + sMvfInv + " boardingmovein=" + sMvfBoard
                 + " automovelotpick=" + sMvfLot + " privatelotcarpool=" + sMvfCarpool + " automoveinventory=" + sMvfKeepInv + " keepinv-givenback=" + sMvfKeepBack + " kickoutofflot=" + sMvfKick
                 + " movebiokeep=" + sMvfBio + " errors=" + sMvfErrors + " not-found=" + (missing.Length == 0 ? "none" : missing.Trim())
-                + " switches=" + MvfSw("marrymovehomevalue") + MvfSw("marrymoveinventory") + MvfSw("boardingmovein") + (ShortcutOn("automovelotpick") ? "1" : "0")
+                + " switches=" + MvfSw("marrymovehomevalue") + MvfSw("marrymoveinventory") + MvfSw("boardingmovein") + MvfSw("automovelotpick")
                 + MvfSw("privatelotcarpool") + MvfSw("automoveinventory") + MvfSw("kickoutofflot") + MvfSw("movebiokeep");
         }
     }

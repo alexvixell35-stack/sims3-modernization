@@ -113908,10 +113908,10 @@
   {
     "id": "movefix-check",
     "bug": "docs/2042: seven EA household-move defects: a marriage that moves the player's whole household into the spouse's home credits the vacated home for an apartment only (and charges packed furniture); an emptied household's family and fridge inventory is disposed (Edit Town moves it); every listed boarding-school pupil is pulled out of school or instantiated, the receiving household's own included; the automatic move picks private, apartment and dormitory lots; Move To This Lot reschedules the leader's carpool only; an automatic move hands the movers' inventory to a staying Sim and destroys phones; a household description is erased by a whole-household move; a move out with nobody on the home lot starts no situation",
-    "fix": "ts3fixes MoveFix.cs (+ FamilyFix.cs's GetHouseholdFunds hook): marrymovehomevalue, marrymoveinventory, boardingmovein, automovelotpick, privatelotcarpool, automoveinventory, movebiokeep (default on) and their hh switches (default on; automovelotpick has none, NPC only); kickoutofflot and kickoutofflothh default off, docs/2042",
+    "fix": "ts3fixes MoveFix.cs (+ FamilyFix.cs's GetHouseholdFunds hook): marrymovehomevalue, marrymoveinventory, boardingmovein, automovelotpick, privatelotcarpool, automoveinventory, movebiokeep (default on) and their hh switches (default on; automovelotpickhh added by docs/2048); kickoutofflot and kickoutofflothh default off, docs/2042",
     "save": "any world (arm and status check)",
     "note": "MoveFixCheck 'status' prints the hooks in place (8: 7 in MoveFix.cs plus FamilyFix's GetHouseholdFunds hook) and how often each fix acted this session. The fixes are only armed here: no step moves a household. The harness does not save.",
-    "expect": "both status lines: hooks=8/8 errors=0 not-found=none; the first ends switches=010101001010001, the second switches=111111111111111. 0 script errors.",
+    "expect": "both status lines: hooks=8/8 errors=0 not-found=none; the first ends switches=0101010101010001, the second switches=1111111111111111. 0 script errors.",
     "steps": [
       {
         "cmd": "patches",
@@ -113937,7 +113937,7 @@
           ]
         },
         "waitS": 1,
-        "note": "off: the switches read 01 per fix (automovelotpick one digit 0, kickoutofflot 00: its hh is off by default)"
+        "note": "off: the switches read 01 per fix (kickoutofflot 00: its hh is off by default)"
       },
       {
         "cmd": "patches",
@@ -113949,6 +113949,7 @@
           "boardingmovein": true,
           "boardingmoveinhh": true,
           "automovelotpick": true,
+          "automovelotpickhh": true,
           "privatelotcarpool": true,
           "privatelotcarpoolhh": true,
           "automoveinventory": true,
@@ -113983,6 +113984,7 @@
           "boardingmovein": true,
           "boardingmoveinhh": true,
           "automovelotpick": true,
+          "automovelotpickhh": true,
           "privatelotcarpool": true,
           "privatelotcarpoolhh": true,
           "automoveinventory": true,

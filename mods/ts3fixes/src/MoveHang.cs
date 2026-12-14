@@ -23,9 +23,10 @@ namespace Ts3Fixes
     //
     // 1. movefinish: MovingSituation.CleanUp ends the move wherever the movers stand (a reset, cancel or failed route of the
     //    leader runs the arrival callback with nobody arrived; the followers stop where they are). Before EA's body every
-    //    mover off the move's lot gets EA's GoHereWith timeout teleport to the lot's mailbox. A watchdog alarm (every 30
-    //    sim-minutes, first pass one sim-minute after a world load) ends a move alive past kMoveFinishMinutes (240, never
-    //    below EA's 180-minute horse walk timeout + 60) with EA's Exit(), and finishes a move whose Exit stopped in a child's
+    //    mover farther than kMoveFinishNearMeters (15) from the move's lot gets EA's GoHereWith timeout teleport to the lot's
+    //    mailbox, unless EA is fading it out. A watchdog alarm (every 30 sim-minutes, first pass one sim-minute after a world
+    //    load) ends a move alive past kMoveFinishMinutes (240, never below EA's 180-minute horse walk timeout + 60) with its
+    //    state's own EA arrival (ReachedLot / ReachedOffscreen, else EA's Exit()), and finishes a move whose Exit stopped in a child's
     //    CleanUp (exited, never cleaned up: roles, autonomy, socials and the moving mark stay on the Sims) with the root
     //    CleanUp body. OnParticipantDeleted restores the three fields of a deleted mover (EA removes the role only).
     // 2. movereachguard: an exception in an arrival or wave callback (four ReachedLot, ReachedOffscreen, WaveFinished) leaves
@@ -42,12 +43,25 @@ namespace Ts3Fixes
         static readonly Type sMvhSomeToActive = typeof(MovingSituation).GetNestedType("SomeActiveSimsMovingToActiveLot", kMvhNested);
         static readonly Type sMvhAllToActive = typeof(MovingSituation).GetNestedType("AllActiveSimsMovingToActiveLot", kMvhNested);
         static readonly Type sMvhNpcsToActive = typeof(MovingSituation).GetNestedType("NPCsMovingToActiveLot", kMvhNested);
+        // each leaf's own arrival, run by the watchdog (MvhWatchEnd); the hooks below are swapped into them
+        static readonly Type[] kMvhCb = { typeof(Sim), typeof(float) };
+        const BindingFlags kMvhInst = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
+        static readonly MethodInfo sMvhNpcLotArrive = sMvhToNpcLot == null ? null : sMvhToNpcLot.GetMethod("ReachedLot", kMvhInst, null, kMvhCb, null);
+        static readonly MethodInfo sMvhOffscreenArrive = sMvhToNpcLot == null ? null : sMvhToNpcLot.GetMethod("ReachedOffscreen", kMvhInst, null, kMvhCb, null);
+        static readonly MethodInfo sMvhSomeArrive = sMvhSomeToActive == null ? null : sMvhSomeToActive.GetMethod("ReachedLot", kMvhInst, null, kMvhCb, null);
+        static readonly MethodInfo sMvhAllArrive = sMvhAllToActive == null ? null : sMvhAllToActive.GetMethod("ReachedLot", kMvhInst, null, kMvhCb, null);
+        static readonly MethodInfo sMvhNpcsArrive = sMvhNpcsToActive == null ? null : sMvhNpcsToActive.GetMethod("ReachedLot", kMvhInst, null, kMvhCb, null);
+        // EA's fade-outs pending on a Sim: AlarmManager's owner index and timers, Timer.CallBack (read only)
+        static readonly FieldInfo sMvhAlarmIndex = typeof(AlarmManager).GetField("mGameObjectIndex", kMvhInst);
+        static readonly FieldInfo sMvhAlarmTimers = typeof(AlarmManager).GetField("mTimers", kMvhInst);
+        static readonly Type sMvhTimer = typeof(AlarmManager).GetNestedType("Timer", kMvhNested);
+        static readonly FieldInfo sMvhTimerCb = sMvhTimer == null ? null : sMvhTimer.GetField("CallBack", kMvhInst);
         // this session only: when the watchdog first saw each move, and the exited ones its last pass saw
         static readonly Dictionary<MovingSituation, long> sMvhSeen = new Dictionary<MovingSituation, long>();
         static readonly List<MovingSituation> sMvhExitSeen = new List<MovingSituation>();
         static AlarmHandle sMvhAlarm = AlarmHandle.kInvalidHandle;
         static int sMvhLogFrom = -1, sMvhLogTo = -1;  // ApplyMoveHang's Patch lines in the applied log
-        static int sMvhSwept, sMvhPlaced, sMvhEnded, sMvhOrphans, sMvhDeleted, sMvhCaught, sMvhGuardExits, sMvhFlagKept, sMvhPasses, sMvhErrors;
+        static int sMvhSwept, sMvhPlaced, sMvhNear, sMvhArrived, sMvhExited, sMvhOrphans, sMvhDeleted, sMvhCaught, sMvhGuardExits, sMvhFlagKept, sMvhPasses, sMvhErrors;
         static string sMvhLast = "";
 
         static string MvhMissing()
@@ -124,13 +138,15 @@ namespace Ts3Fixes
             Lot lot = m.Lot;
             if (lot == null || m.MovingSims == null || !ShortcutOn("movefinish")) return;
             bool hh = ShortcutOn("movefinishhh"), haveDest = false;
+            float near = MoveHangCore.NearLimit(Instantiator.kMoveFinishNearMeters);
             Vector3 dest = Vector3.Invalid;
             foreach (Sim s in new List<Sim>(m.MovingSims))
             {
                 if (s == null || s.HasBeenDestroyed || s.InteractionQueue == null || s.SimDescription == null) continue;
                 if (!MoveHangCore.Teleport(true, s.LotCurrent == lot, s.RabbitHoleCurrent != null || s.SimInRabbitHolePosture, s.IsDying(),
-                    s.InteractionQueue.HasInteractionOfType(typeof(Terrain.TeleportMeHere)))) continue;
+                    s.InteractionQueue.HasInteractionOfType(typeof(Terrain.TeleportMeHere)), MvhFading(s))) continue;
                 if (!FamilyFixCore.Applies(true, hh, IsPlayerSim(s))) continue;
+                if (MoveHangCore.NearLot(lot.GetDistanceToLotBoundary(s.Position), near)) { sMvhNear++; continue; }  // EA's own lot distance
                 if (s.SimDescription.ToddlerOrBelow && !(s.Posture is Sim.StandingPosture))
                 {
                     GoHereWithSituation.PlaceSimInSafeLocation(s, 0f);  // EA's own case for a carried toddler or baby (HandleGoHereFailure)
@@ -146,6 +162,73 @@ namespace Ts3Fixes
                 InteractionInstance tp = GoHereWithSituation.CreateTeleportInteractionInstance(s, dest, new InteractionPriority(InteractionPriorityLevel.High));
                 if (s.InteractionQueue.AddNext(tp)) sMvhSwept++;
             }
+        }
+
+        // Is EA fading the Sim out with a destroy, or with a GoHereWith failure's teleport or safe spot still to come? A
+        // Global alarm the Sim owns with one of those callbacks (GameObject.FadeOut :3090-3108). Read only.
+        static bool MvhFading(Sim s)
+        {
+            AlarmManager am = AlarmManager.Global;
+            if (am == null || sMvhAlarmIndex == null || sMvhAlarmTimers == null || sMvhTimerCb == null) return false;
+            System.Collections.IDictionary index = sMvhAlarmIndex.GetValue(am) as System.Collections.IDictionary;
+            System.Collections.IDictionary timers = sMvhAlarmTimers.GetValue(am) as System.Collections.IDictionary;
+            if (index == null || timers == null || !index.Contains(s)) return false;
+            System.Collections.IEnumerable handles = index[s] as System.Collections.IEnumerable;
+            if (handles == null) return false;
+            foreach (object h in handles)
+            {
+                System.Collections.IEnumerable list = timers.Contains(h) ? timers[h] as System.Collections.IEnumerable : null;
+                if (list == null) continue;
+                foreach (object t in list)
+                {
+                    Delegate cb = t == null ? null : sMvhTimerCb.GetValue(t) as Delegate;
+                    if (cb != null && MoveHangCore.FadeCallback(cb.Method.Name, cb.Method.DeclaringType != null ? cb.Method.DeclaringType.Name : "")) return true;
+                }
+            }
+            return false;
+        }
+
+        // The watchdog's end of a live move: the leaf's own arrival with EA's leader (CreateGoToLotWithFollowersInstance
+        // :436-453), as the walk's failure runs it (IQ :1197-1203); its hook guards it when movereachguard acts. A throw that
+        // reaches here is logged as movereachguard logs one and EA's Exit() ends the move.
+        static void MvhWatchEnd(MovingSituation m, float alive)
+        {
+            string state = MvhState(m);
+            Situation leaf = m.GetLeaf();
+            Type lt = leaf == null ? null : leaf.GetType();
+            Sim leader = null;
+            if (m.MovingSims != null)
+            {
+                if (Sim.ActiveActor != null && m.MovingSims.Contains(Sim.ActiveActor) && Sim.ActiveActor.SimDescription.YoungAdultOrAbove) leader = Sim.ActiveActor;
+                foreach (Sim s in m.MovingSims) if (leader == null && s != null && s.SimDescription != null && s.IsHuman && s.SimDescription.TeenOrAbove) leader = s;
+                foreach (Sim s in m.MovingSims) if (leader == null && s != null) leader = s;
+            }
+            if (leader != null && (leader.HasBeenDestroyed || leader.Household == null)) leader = null;
+            int how = MoveHangCore.WatchEnd(lt != null && (lt == sMvhToNpcLot || lt == sMvhSomeToActive || lt == sMvhAllToActive || lt == sMvhNpcsToActive),
+                lt == sMvhToNpcLot, m.Lot != null, leader != null);
+            MethodInfo arrive = how == 2 ? sMvhOffscreenArrive : how == 0 ? null : lt == sMvhToNpcLot ? sMvhNpcLotArrive
+                : lt == sMvhSomeToActive ? sMvhSomeArrive : lt == sMvhAllToActive ? sMvhAllArrive : sMvhNpcsArrive;
+            if (arrive != null)
+            {
+                int caught = sMvhCaught;
+                try { arrive.Invoke(leaf, new object[] { leader, 0f }); }
+                catch (TargetInvocationException e)
+                {
+                    if (e.InnerException is ResetException) throw e.InnerException;
+                    MvhCaught(m, lt.Name + "." + arrive.Name + " (watchdog)", "EA's Exit() ends the move", e.InnerException ?? e);
+                }
+                if (m.SituationExited)  // a throw after EA's Exit, or one the guard caught (it ran EA's Exit): a watchdog-exit
+                {
+                    bool clean = sMvhCaught == caught;
+                    if (clean) sMvhArrived++; else sMvhExited++;
+                    MvhLine("movefinish: " + state + ": alive " + (int)alive + " sim-minutes since first seen, ended with EA's "
+                        + (clean ? arrive.Name : "Exit after " + arrive.Name + " threw"));
+                    return;
+                }
+            }
+            m.Exit();  // EA's own end; the CleanUp hook teleports the movers off the lot first
+            sMvhExited++;
+            MvhLine("movefinish: " + state + ": alive " + (int)alive + " sim-minutes since first seen, ended with EA's Exit");
         }
 
         // A deleted mover: EA's OnParticipantDeleted (:363-374) removes the role only; the CleanUp fields come back here.
@@ -221,11 +304,8 @@ namespace Ts3Fixes
                 if (act == 0 || !MvhApplies(m, kv.Value, ShortcutOn("movefinishhh"))) continue;
                 try
                 {
-                    if (act == 2) { MvhFinishOrphan(m, kv.Value); continue; }
-                    string state = MvhState(m);
-                    m.Exit();  // EA's own end; the CleanUp hook teleports the movers off the lot first
-                    sMvhEnded++;
-                    MvhLine("movefinish: " + state + ": alive " + (int)alive + " sim-minutes since first seen, ended with EA's Exit");
+                    if (act == 2) MvhFinishOrphan(m, kv.Value);
+                    else MvhWatchEnd(m, alive);
                 }
                 catch (ResetException) { throw; }
                 catch (Exception e) { MvhError(e); }  // an Exit that threw leaves it exited and listed: finished two passes later
@@ -436,7 +516,8 @@ namespace Ts3Fixes
             string missing = MvhMissing();
             return "movehang: status hooks=" + hooks + "/8 missed=" + MvhMissed() + " alarm=" + (sMvhAlarm != AlarmHandle.kInvalidHandle ? "on" : "off")
                 + " limit=" + MoveHangCore.Limit(Instantiator.kMoveFinishMinutes) + " passes=" + sMvhPasses + " moving=" + moving + " watched=" + sMvhSeen.Count
-                + " teleported=" + sMvhSwept + " placed=" + sMvhPlaced + " ended=" + sMvhEnded + " orphans=" + sMvhOrphans + " deleted=" + sMvhDeleted
+                + " teleported=" + sMvhSwept + " placed=" + sMvhPlaced + " near-skips=" + sMvhNear + " watchdog-arrive=" + sMvhArrived
+                + " watchdog-exit=" + sMvhExited + " orphans=" + sMvhOrphans + " deleted=" + sMvhDeleted
                 + " caught=" + sMvhCaught + " guard-exits=" + sMvhGuardExits + " flag-kept=" + sMvhFlagKept + " errors=" + sMvhErrors
                 + " not-found=" + (missing.Length == 0 ? "none" : missing.Trim())
                 + " switches=" + MvhSw("movefinish") + MvhSw("movereachguard") + (ShortcutOn("moveflagkeep") ? "1" : "0")

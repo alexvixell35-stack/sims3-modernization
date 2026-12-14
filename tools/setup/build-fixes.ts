@@ -524,6 +524,7 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kBoardingMoveIn value="True" />
     <kBoardingMoveInHh value="True" />
     <kAutoMoveLotPick value="True" />
+    <kAutoMoveLotPickHh value="True" />
     <kPrivateLotCarpool value="True" />
     <kPrivateLotCarpoolHh value="True" />
     <kAutoMoveInventory value="True" />
@@ -535,6 +536,7 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kMoveFinish value="True" />
     <kMoveFinishHh value="True" />
     <kMoveFinishMinutes value="240" />
+    <kMoveFinishNearMeters value="15" />
     <kMoveReachGuard value="True" />
     <kMoveReachGuardHh value="True" />
     <kMoveFlagKeep value="True" />
