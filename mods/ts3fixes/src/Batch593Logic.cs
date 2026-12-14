@@ -777,7 +777,7 @@ namespace Ts3Fixes
             public void InitHook(PoliceSituation parent)
             {
                 if (RugLeave(parent, ShortcutOn("roundupgone"))) return;  // RoundUpGone.cs
-                if (!RuLeaveOnly(Sim.ActiveActor == null)) { InitOrig(parent); return; }
+                if (!RuLeaveOnly(Sim.ActiveActor == null)) { if (!SvfNightPrank((PoliceSituation.RoundUpTeens)(object)this, parent)) InitOrig(parent); return; }  // ServiceFix.cs policeprankcurfew
                 if (!ShortcutOn("roundupreturn")) { PatchCounters()[3236]++; InitOrig(parent); return; }
                 try { parent.SetState(new PoliceSituation.Leave(parent)); PatchCounters()[3235]++; }
                 catch (Exception) { PatchCounters()[3237]++; }

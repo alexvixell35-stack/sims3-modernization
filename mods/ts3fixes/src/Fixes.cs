@@ -417,6 +417,7 @@ namespace Ts3Fixes
             ApplyFirefighterCount();   // docs/593 V8 B13 §13
             ApplyRepairmanSkill();   // docs/593 V9 B13 §14
             ApplyRoundUpReturn();   // docs/593 V3 B13 §15
+            ApplyServiceFix();   // docs/2040: policeprank, policeprankcurfew, burglarcriminal, maidactiveonly, repoarrivesettle (+ hh), butlerweeklyactive, carpoolreset, maidbonehildaquit, firefightercharge1, EA service NPC bugs
             ApplyButlerPayAlarm();   // docs/593 V1 B13 §16
             ApplyPetHarvestVfx();   // docs/593 H1 B13 §17
             ApplySuatGradeBonus();   // docs/587 EP1 §2 (was inside the line above's comment, never called; docs/604 §5)
@@ -3084,6 +3085,20 @@ namespace Ts3Fixes
                 case "repairmanskill": return Instantiator.kRepairmanSkill;
                 case "roundupreturn": return Instantiator.kRoundUpReturn;
                 case "roundupgone": return Instantiator.kRoundUpGone;
+                case "policeprank": return Instantiator.kPolicePrank;  // EA bug fix, ON, never household Sims (ServiceFix.cs, docs/2040)
+                case "policeprankhh": return Instantiator.kPolicePrankHh;  // the same for household and selected Sims, on (EA bug, EA's own path)
+                case "policeprankcurfew": return Instantiator.kPolicePrankCurfew;  // EA bug fix, ON, never household Sims (ServiceFix.cs, docs/2040)
+                case "policeprankcurfewhh": return Instantiator.kPolicePrankCurfewHh;  // the same for household and selected Sims, on (EA bug, EA's own path)
+                case "burglarcriminal": return Instantiator.kBurglarCriminal;  // EA bug fix, ON, never household Sims (ServiceFix.cs, docs/2040)
+                case "burglarcriminalhh": return Instantiator.kBurglarCriminalHh;  // the same for household and selected Sims, on (EA bug, EA's own path)
+                case "maidactiveonly": return Instantiator.kMaidActiveOnly;  // EA bug fix, OFF (design: rotation play), never household Sims (ServiceFix.cs, docs/2040)
+                case "maidactiveonlyhh": return Instantiator.kMaidActiveOnlyHh;  // the same with no active household known, off (design)
+                case "repoarrivesettle": return Instantiator.kRepoArriveSettle;  // EA bug fix, ON, never household Sims (ServiceFix.cs, docs/2040)
+                case "repoarrivesettlehh": return Instantiator.kRepoArriveSettleHh;  // the same for household and selected Sims, on (EA bug, EA's own path)
+                case "butlerweeklyactive": return Instantiator.kButlerWeeklyActive;  // EA bug fix, ON, households not played only (ServiceFix.cs, docs/2040)
+                case "carpoolreset": return Instantiator.kCarpoolReset;  // EA bug fix, ON, service NPCs only (ServiceFix.cs, docs/2040)
+                case "maidbonehildaquit": return Instantiator.kMaidBonehildaQuit;  // EA bug fix, ON, service NPCs only (ServiceFix.cs, docs/2040)
+                case "firefightercharge1": return Instantiator.kFirefighterCharge1;  // EA bug fix, ON, service NPCs only (ServiceFix.cs, docs/2040)
                 case "petharvestvfx": return Instantiator.kPetHarvestVfx;
                 case "displaycasereset": return Instantiator.kDisplayCaseReset;
                 case "suatgradebonus": return Instantiator.kSuatGradeBonus;

@@ -94006,6 +94006,96 @@
     ]
   },
   {
+    "id": "servicefix-check",
+    "bug": "docs/2040: eight EA service NPC defects: a prank on the active household's home charges the victim the police fee (prank-call path); at curfew hours the police leave the prankster they were called for; a Criminal's household is burgled anyway (the new-burglar fallback skips EA's test); the maid visits homes of households not being played (design); the repo man keeps the rest of the debt when he finds nothing to take; the butler's weekly payment notice shows for any household; a second maid's arrival re-arms the first maid's finish alarm and leaves the old one live; a maid who quits over Bonehilda skips EA's FireSim hand-off; a false alarm runs the firefighter's callback twice",
+    "fix": "ts3fixes ServiceFix.cs: policeprank, policeprankcurfew, burglarcriminal, repoarrivesettle (default on) and maidactiveonly (default off), each with an hh switch for household and selected Sims (same default); butlerweeklyactive, carpoolreset, maidbonehildaquit, firefightercharge1 (default on, service NPCs only), docs/2040",
+    "save": "any world (arm and status check)",
+    "note": "ServiceFixCheck 'status' prints the hooks in place (B13RuHook counted: it runs policeprankcurfew) and how often each fix acted this session. The fixes are only armed here: no step forces a case. The harness does not save.",
+    "expect": "both status lines: hooks=9/9 errors=0 not-found=none; the first ends switches=01010100010000, the second switches=11111111111111. 0 script errors.",
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "policeprank": false,
+          "policeprankcurfew": false,
+          "burglarcriminal": false,
+          "maidactiveonly": false,
+          "repoarrivesettle": false,
+          "butlerweeklyactive": false,
+          "carpoolreset": false,
+          "maidbonehildaquit": false,
+          "firefightercharge1": false,
+          "maidactiveonlyhh": false
+        },
+        "note": "off first (maidactiveonlyhh too: it defaults off)",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ServiceFixCheck",
+          "args": [
+            "status"
+          ]
+        },
+        "waitS": 1,
+        "note": "off: switches 01 01 01 00 01 0 0 0 0"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "policeprank": true,
+          "policeprankhh": true,
+          "policeprankcurfew": true,
+          "policeprankcurfewhh": true,
+          "burglarcriminal": true,
+          "burglarcriminalhh": true,
+          "maidactiveonly": true,
+          "maidactiveonlyhh": true,
+          "repoarrivesettle": true,
+          "repoarrivesettlehh": true,
+          "butlerweeklyactive": true,
+          "carpoolreset": true,
+          "maidbonehildaquit": true,
+          "firefightercharge1": true
+        },
+        "note": "all on, household Sims too",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ServiceFixCheck",
+          "args": [
+            "status"
+          ]
+        },
+        "note": "on: hooks=9/9, switches all 1"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "policeprank": true,
+          "policeprankhh": true,
+          "policeprankcurfew": true,
+          "policeprankcurfewhh": true,
+          "burglarcriminal": true,
+          "burglarcriminalhh": true,
+          "maidactiveonly": false,
+          "maidactiveonlyhh": false,
+          "repoarrivesettle": true,
+          "repoarrivesettlehh": true,
+          "butlerweeklyactive": true,
+          "carpoolreset": true,
+          "maidbonehildaquit": true,
+          "firefightercharge1": true
+        }
+      }
+    ]
+  },
+  {
     "id": "roundupgone-check",
     "bug": "A prankster round-up whose requesting Sim was disposed sends the officer away instead of a NullReferenceException in RoundUpTeens.Init (#814 §1)",
     "fix": "ts3fixes RoundUpGone.cs: roundupgone (default on), #814 §1",
