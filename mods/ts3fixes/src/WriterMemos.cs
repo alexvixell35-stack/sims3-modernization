@@ -31,6 +31,9 @@ namespace Ts3Fixes
     // The memo keeps one buff manager: same manager, same generation, all three absent at the check = 1.
     // Counters: [1060] hits, [1061] misses, [1062] verify mismatches (decaymemoverify: the game's method runs on every hit
     // and must return 1), [1063] buff adds seen.
+    //
+    // BuffAddHook also carries docs/2041's add-time fixes (BuffFix.cs): fulfilledaxis (the axis handed to EA's body) and
+    // zeromoodbuffs (the mood), each behind its own switch, after a few compares that fail for almost every add.
     public static partial class Fixes
     {
         static bool sZdReady, sDecayReady;
@@ -109,6 +112,7 @@ namespace Ts3Fixes
         {
             public bool AddHook(BuffInstance bi)
             {
+                if (bi != null && bi.mAxisEffected == MoodAxis.Fulfilled) BfxAxisInstance((BuffManager)(object)this, bi, false);  // docs/2041 fulfilledaxis (travel re-add)
                 sBuffAddGen++;
                 try { return AddOrig(bi); }
                 finally { sBuffAddGen++; PatchCounters()[1063]++; }  // a decay check made inside the body (OnAddition) must not stay
@@ -117,6 +121,13 @@ namespace Ts3Fixes
 
             public bool AddFullHook(BuffInstance newBuff, BuffNames guid, int moodValue, float timeoutLength, bool timeoutPaused, MoodAxis axisEffected, Origin origin, bool considerDelayTimer, bool travelReaddition)
             {
+                if (newBuff != null)  // docs/2041 fulfilledaxis / zeromoodbuffs: the axis and mood EA's body gets
+                {
+                    if (axisEffected == MoodAxis.Fulfilled || (axisEffected == MoodAxis.None && newBuff.mAxisEffected == MoodAxis.Fulfilled))
+                        axisEffected = BfxAxis((BuffManager)(object)this, axisEffected, newBuff.mAxisEffected);
+                    if (moodValue == int.MaxValue && newBuff.mEffectValue == 0 && (guid == BuffNames.EnjoyingMusic || guid == BuffNames.Rejuvinated || guid == BuffNames.Comfy))
+                        moodValue = BfxZeroMood((BuffManager)(object)this, guid, origin, moodValue, newBuff.mEffectValue);
+                }
                 sBuffAddGen++;
                 try { return AddFullOrig(newBuff, guid, moodValue, timeoutLength, timeoutPaused, axisEffected, origin, considerDelayTimer, travelReaddition); }
                 finally { sBuffAddGen++; PatchCounters()[1063]++; }

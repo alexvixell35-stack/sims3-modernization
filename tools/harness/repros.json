@@ -113980,6 +113980,94 @@
     ]
   },
   {
+    "id": "bufffix-check",
+    "bug": "docs/2041: six EA buff and moodlet defects: Fulfilled-axis moodlets never move the mood bar (EA's mood sums stop at axis 4); Jukebox / MP3 player Enjoying Music, the science test subject's Rejuvenated and the pet bed's Comfy are worth 0; Meditate never takes off a negative mental moodlet (no buff has a category); Warm Self drops the fireplace's Cozy Fire source and re-adds it at 0; only service Sims react to a singed Sim; storing buffs for travel runs Power Nap's motive refill, Depleted Magic's MagicFatigue reset and Botinitus' Become Plant Sim",
+    "fix": "ts3fixes BuffFix.cs (+ WriterMemos.cs AddBuff hooks): fulfilledaxis, zeromoodbuffs, cozyfirerestore, travelbuffsideeffects (on/on), singedreact (on, hh off), meditatementalcat (off/off), docs/2041",
+    "save": "any world (arm and status check)",
+    "note": "BuffFixCheck 'status' prints the hooks in place and how often each fix acted this session. The six fixes are only armed here: no step forces a case. The harness does not save.",
+    "expect": "both status lines: hooks=11/11 errors=0 not-found=none; the first ends switches=010101010101, the second switches=111111111111. 0 script errors.",
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "fulfilledaxis": false,
+          "fulfilledaxishh": true,
+          "zeromoodbuffs": false,
+          "zeromoodbuffshh": true,
+          "meditatementalcat": false,
+          "meditatementalcathh": true,
+          "cozyfirerestore": false,
+          "cozyfirerestorehh": true,
+          "singedreact": false,
+          "singedreacthh": true,
+          "travelbuffsideeffects": false,
+          "travelbuffsideeffectshh": true
+        },
+        "note": "base switches off, hh on",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BuffFixCheck",
+          "args": [
+            "status"
+          ]
+        },
+        "waitS": 1,
+        "note": "off: the switches read 01 each"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "fulfilledaxis": true,
+          "fulfilledaxishh": true,
+          "zeromoodbuffs": true,
+          "zeromoodbuffshh": true,
+          "meditatementalcat": true,
+          "meditatementalcathh": true,
+          "cozyfirerestore": true,
+          "cozyfirerestorehh": true,
+          "singedreact": true,
+          "singedreacthh": true,
+          "travelbuffsideeffects": true,
+          "travelbuffsideeffectshh": true
+        },
+        "note": "all on, household Sims too",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BuffFixCheck",
+          "args": [
+            "status"
+          ]
+        },
+        "note": "on: hooks=11/11, switches all 1"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "fulfilledaxis": true,
+          "fulfilledaxishh": true,
+          "zeromoodbuffs": true,
+          "zeromoodbuffshh": true,
+          "meditatementalcat": false,
+          "meditatementalcathh": false,
+          "cozyfirerestore": true,
+          "cozyfirerestorehh": true,
+          "singedreact": true,
+          "singedreacthh": false,
+          "travelbuffsideeffects": true,
+          "travelbuffsideeffectshh": true
+        }
+      }
+    ]
+  },
+  {
     "id": "saunawoohoopreg-check",
     "bug": "Sauna WooHoo is offered on a visibly pregnant target: EA tests the actor twice (household-visible) (docs/500)",
     "fix": "ts3fixes EaBugs500.cs: saunawoohoopreg (default off), docs/500",
