@@ -287,7 +287,7 @@ namespace Ts3Fixes
                 {
                     SimDescription otherSimDescription = relationship.GetOtherSimDescription(simDescription);
                     Household household = otherSimDescription.Household;
-                    if (!otherSimDescription.Child || household == null || household.IsSpecialHousehold || household == simDescription.Household || otherSimDescription.IsDead) continue;
+                    if (!otherSimDescription.Child || household == null || household == Household.NpcHousehold || household == simDescription.Household || otherSimDescription.IsDead) continue;
                     foreach (Genealogy parent in otherSimDescription.Genealogy.Parents)
                     {
                         SimDescription simDescription2 = parent.SimDescription;
@@ -314,7 +314,7 @@ namespace Ts3Fixes
                     {
                         SimDescription otherSimDescription2 = relationship3.GetOtherSimDescription(simDescription4);
                         Household household2 = otherSimDescription2.Household;
-                        if (household2 == null || household2.IsSpecialHousehold || household2 == simDescription4.Household) continue;
+                        if (household2 == null || household2 == Household.NpcHousehold || household2 == simDescription4.Household) continue;
                         foreach (SimDescription simDescription6 in household2.CurrentMembers.SimDescriptionList)
                         {
                             if (simDescription6 == otherSimDescription2 || !simDescription6.Child || !simDescription6.Genealogy.Parents.Contains(otherSimDescription2.Genealogy) || otherSimDescription2.IsDead || relationship3.LTR.Liking < PlayDateManager.kParentalLikingMinimumThreshold) continue;
