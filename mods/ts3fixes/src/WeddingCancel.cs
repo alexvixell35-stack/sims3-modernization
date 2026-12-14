@@ -59,6 +59,7 @@ namespace Ts3Fixes
             public void InitHook(WeddingCeremony parent)
             {
                 InitOrig(parent);
+                Fixes.DfJilt(this, parent);  // jiltbreakup (DatingFix.cs, docs/2050): its own switches, before the weddingcancel fast path
                 if (!ShortcutOn("weddingcancel")) return;  // fast path: switch off
                 try
                 {

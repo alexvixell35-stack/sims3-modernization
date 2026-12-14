@@ -233215,5 +233215,91 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "datingfix-check",
+    "bug": "docs/2050: eight EA dating and break-up defects: a date an NPC asked for is led by the NPC and never scored (no Great / Bad Date, cooldown, date count or liking); Cancel Wedding leaves the pair Fiance(e) without partners; dates between two household Sims get no Great / Bad Date; joining a group sets Fun and Social to 10; an attracted NPC calls for dates at any liking, as an enemy or in the bad-date cooldown; Declare Nemesis on a partner, fiance(e) or spouse is a hidden break-up; the phone's Ask on Date exempts the receiver's Hopeless Romantic, not the caller's; a loaded wedding ceremony loses its ring-Sim-died and arch listeners",
+    "fix": "ts3fixes DatingFix.cs: datenpcask, jiltbreakup, dateresult, groupmotiveraise, ceremonylisten (default on) and their hh switches for household and selected Sims (default on: EA bugs, EA's own path), attractioncallgate, nemesispartner, phonedatecooldown (default on, an NPC call gate and two menu tests), docs/2050",
+    "save": "any world (arm and status check)",
+    "note": "DatingFixCheck 'status' prints the hooks in place and how often each fix acted this session. The fixes are only armed here: no step forces a case. The harness does not save.",
+    "expect": "both status lines: hooks=7/7 missed=none wc-hook=1 errors=0 not-found=none; the first ends switches=0101010101000, the second switches=1111111111111. 0 script errors.",
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "datenpcask": false,
+          "jiltbreakup": false,
+          "dateresult": false,
+          "groupmotiveraise": false,
+          "ceremonylisten": false,
+          "attractioncallgate": false,
+          "nemesispartner": false,
+          "phonedatecooldown": false
+        },
+        "note": "off first",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DatingFixCheck",
+          "args": [
+            "status"
+          ]
+        },
+        "waitS": 1,
+        "note": "off: the pairs read 01, the singles 0"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "datenpcask": true,
+          "datenpcaskhh": true,
+          "jiltbreakup": true,
+          "jiltbreakuphh": true,
+          "dateresult": true,
+          "dateresulthh": true,
+          "groupmotiveraise": true,
+          "groupmotiveraisehh": true,
+          "ceremonylisten": true,
+          "ceremonylistenhh": true,
+          "attractioncallgate": true,
+          "nemesispartner": true,
+          "phonedatecooldown": true
+        },
+        "note": "on (the default), household Sims too",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DatingFixCheck",
+          "args": [
+            "status"
+          ]
+        },
+        "note": "on: hooks=7/7 missed=none, switches all 1"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "datenpcask": true,
+          "datenpcaskhh": true,
+          "jiltbreakup": true,
+          "jiltbreakuphh": true,
+          "dateresult": true,
+          "dateresulthh": true,
+          "groupmotiveraise": true,
+          "groupmotiveraisehh": true,
+          "ceremonylisten": true,
+          "ceremonylistenhh": true,
+          "attractioncallgate": true,
+          "nemesispartner": true,
+          "phonedatecooldown": true
+        }
+      }
+    ]
   }
 ]

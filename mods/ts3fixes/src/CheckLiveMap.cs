@@ -30,6 +30,7 @@ namespace Ts3Fixes
                 case "asyncreplanforeign": return EpLive(typeof(RouteBackoffHook), 4);
                 case "asyncroute": return EpLive(typeof(RouteBackoffHook), 4);
                 case "attractionalarm": return EpLive(typeof(RagHook), 0, "sRagParent", sRagParent, null);
+                case "attractioncallgate": return EpLive(typeof(DfCallHook), 1, "sDfCallChance", sDfCallChance, typeof(float), "sDfCallChance", sDfCallChance, "static", "sDfCallChance", sDfCallChance, null);
                 case "autlastsearch": return EpLive(typeof(AutPushHook), 0);
                 case "autographfan": return EpJoin(EpLive(typeof(CfAskLoopHook), 1), EpLive(typeof(CfAskTestHook), 1));
                 case "autographfanhh": return EpJoin(EpLive(typeof(CfAskLoopHook), 1), EpLive(typeof(CfAskTestHook), 1));
@@ -131,6 +132,8 @@ namespace Ts3Fixes
                 case "celebimpresshh": return EpLive(typeof(CiHook), 2);
                 case "celebwaitreact": return EpLive(typeof(CfReactHook), 0);
                 case "celebwaitreacthh": return EpLive(typeof(CfReactHook), 0);
+                case "ceremonylisten": return EpLive(typeof(DfCeremonyHook), 1);
+                case "ceremonylistenhh": return EpLive(typeof(DfCeremonyHook), 1);
                 case "ceremonyspot": return EpJoin(EpLive(typeof(CeremonySpotHook), 1), EpLive(typeof(EventCrowdRingHook), 1));
                 case "chessdefeated": return EpLive(typeof(B12CdHook), 1, "sCdRank", sCdRank, typeof(int), "sCdBest", sCdBest, typeof(int), "sCdWho", sCdWho, null, "sCdBest", sCdBest, null);
                 case "chestuselist": return EpLive(typeof(ChestUseListHook), 0);
@@ -158,6 +161,10 @@ namespace Ts3Fixes
                 case "dancefloorlistdiag": return EpLive(typeof(DanceFloorDiagHook), 1);
                 case "dancefloorlistguard": return EpLive(typeof(DanceFloorDiagHook), 1);
                 case "datadiscputback": return EpJoin(EpLive(typeof(DdpAddHook), 1), EpLive(typeof(DdpDumpHook), 1));
+                case "datenpcask": return EpLive(typeof(DfStartHook), 1);
+                case "datenpcaskhh": return EpLive(typeof(DfStartHook), 1);
+                case "dateresult": return EpLive(typeof(DfScoreHook), 1, "sDfShowResult", sDfShowResult, 3);
+                case "dateresulthh": return EpLive(typeof(DfScoreHook), 1, "sDfShowResult", sDfShowResult, 3);
                 case "datingprofile": return EpLive(typeof(DatingProfileHook), 1, "sDatingProfile", sDatingProfile, null);
                 case "daycareliking": return EpLive(typeof(B12DlHook), 1);
                 case "daycarequit": return EpLive(typeof(DqHook), 1, "sDqSituation", sDqSituation, null, "sDqManagers", sDqManagers, null);
@@ -293,6 +300,8 @@ namespace Ts3Fixes
                 case "gotoworkstale": return EpLive(typeof(GoToWorkStaleHook), 1);
                 case "gradvisitors": return EpLive(typeof(GradVisitorHook), 0);
                 case "groupchatpriority": return EpJoin(EpJoin(EpLive(typeof(GcpChatHook), 0), EpLive(typeof(GcpMountedHook), 0)), EpLive(typeof(GcpSeatedHook), 0));
+                case "groupmotiveraise": return EpLive(typeof(DfAddHook), 1);
+                case "groupmotiveraisehh": return EpLive(typeof(DfAddHook), 1);
                 case "grouptalkstale": return EpLive(typeof(GtHook), 2, "sGtField", sGtField, null, "sGtMembers", sGtMembers, "get");
                 case "guitargnomeboost": return EpLive(typeof(BGgHook), 1);
                 case "gypsyfishpick": return EpJoin(EpJoin(EpLive(typeof(S3CrowdHook), 0), EpLive(typeof(S3FishHook), 0, "sS3Fish", sS3Fish, null, "sS3Fish", sS3Fish, "static")), EpLive(typeof(S3RelicHook), 0));
@@ -336,6 +345,8 @@ namespace Ts3Fixes
                 case "invnotyet": return EpLive(typeof(InvNotYetHook), 1);
                 case "jazzparam": return EpLive(typeof(JazzParamHook), 1);
                 case "jetpackflyingbuff": return EpLive(typeof(JetpackBuffHook), 1);
+                case "jiltbreakup": return EpLive(typeof(WcHook), 1, "sWcJilter", sWcJilter, null, "sWcAlarm", sWcAlarm, null, "sWcWait", sWcWait, typeof(float), "sWcWait", sWcWait, "static");
+                case "jiltbreakuphh": return EpLive(typeof(WcHook), 1, "sWcJilter", sWcJilter, null, "sWcAlarm", sWcAlarm, null, "sWcWait", sWcWait, typeof(float), "sWcWait", sWcWait, "static");
                 case "jobyield": return EpLive(typeof(RouteBackoffHook), 4);
                 case "jobyieldfp": return EpJoin(EpLive(typeof(FpYieldHook), 3), EpLive(typeof(RouteBackoffHook), 4));
                 case "jobyieldready": return EpLive(typeof(RouteBackoffHook), 4);
@@ -403,6 +414,7 @@ namespace Ts3Fixes
                 case "nearestlotlazy": return EpLive(typeof(NearestLotHook), 0);
                 case "nearvenue": return EpLive(typeof(NvLotHook), 1);
                 case "nemesisnoromance": return EpLive(typeof(BInHook), 1, "sInCreate", sInCreate, 2);
+                case "nemesispartner": return EpLive(typeof(DfNemesisHook), 1);
                 case "newcartest": return EpJoin(EpLive(typeof(NcCarHook), 0), EpLive(typeof(NcTestHook), 2));
                 case "newspaperdef": return EpLive(typeof(B12NdHook), 1);
                 case "nocommercialcar": return EpLive(typeof(BNcHook), 1, "sNcCar", sNcCar, null);
@@ -451,6 +463,7 @@ namespace Ts3Fixes
                 case "petwakebed": return EpLive(typeof(PwCleanupHook), 1, "sPwBed", sPwBed, null);
                 case "phonecallrearm": return EpLive(typeof(PhCallRearmHook), 0, "sPhInterval", sPhInterval, typeof(int), "sPhInterval", sPhInterval, "static");
                 case "phonecallschedule": return EpLive(typeof(PhCallScheduleHook), 0, "sPhWindow", sPhWindow, typeof(int), "sPhWindow", sPhWindow, "static", "sPhAlarm", sPhAlarm, null);
+                case "phonedatecooldown": return EpLive(typeof(DfPhoneHook), 1);
                 case "phonefixup": return EpLive(typeof(PhoneFixUpHook), 1);
                 case "phonegive": return EpLive(typeof(PhoneGiveHook), 1);
                 case "photoboothfunds": return EpLive(typeof(PbHook), 2);

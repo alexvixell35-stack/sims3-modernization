@@ -173,6 +173,7 @@ namespace Ts3Fixes
             ApplyDaycareQuit();       // docs/562 §2 (DaycareQuit.cs)
             ApplyPrivateEyeCase();    // docs/562 §5 (PrivateEyeCase.cs)
             ApplyWeddingCancel();    // docs/563 §1 (WeddingCancel.cs)
+            ApplyDating();           // docs/2050 (DatingFix.cs): datenpcask, jiltbreakup, dateresult, groupmotiveraise, ceremonylisten (+ hh), attractioncallgate, nemesispartner, phonedatecooldown; after ApplyWeddingCancel: jiltbreakup rides on its WcHook
             ApplyGhostSpawnArgs();    // docs/563 §2 (GhostSpawnArgs.cs)
             ApplyMoveInPartner();    // docs/563 §3 (MoveInPartner.cs)
             ApplyReaperFlow();    // docs/563 §4 (ReaperFlow.cs)
@@ -2566,6 +2567,19 @@ namespace Ts3Fixes
                 case "daycarequit": return Instantiator.kDaycareQuit;
                 case "privateeyecase": return Instantiator.kPrivateEyeCase;
                 case "weddingcancel": return Instantiator.kWeddingCancel;
+                case "datenpcask": return Instantiator.kDateNpcAsk;  // EA bug fix, ON, never household Sims (DatingFix.cs, docs/2050)
+                case "datenpcaskhh": return Instantiator.kDateNpcAskHh;  // the same for household and selected Sims, on (EA bug, EA's own path)
+                case "jiltbreakup": return Instantiator.kJiltBreakUp;  // EA bug fix, ON, never household Sims (DatingFix.cs, docs/2050)
+                case "jiltbreakuphh": return Instantiator.kJiltBreakUpHh;  // the same for household and selected Sims, on (EA bug, EA's own path)
+                case "dateresult": return Instantiator.kDateResult;  // EA bug fix, ON, never household Sims (DatingFix.cs, docs/2050)
+                case "dateresulthh": return Instantiator.kDateResultHh;  // the same for household and selected Sims, on (EA bug, EA's own path)
+                case "groupmotiveraise": return Instantiator.kGroupMotiveRaise;  // EA bug fix, ON, never household Sims (DatingFix.cs, docs/2050)
+                case "groupmotiveraisehh": return Instantiator.kGroupMotiveRaiseHh;  // the same for household and selected Sims, on (EA bug, EA's own path)
+                case "ceremonylisten": return Instantiator.kCeremonyListen;  // EA bug fix, ON, never household Sims (DatingFix.cs, docs/2050)
+                case "ceremonylistenhh": return Instantiator.kCeremonyListenHh;  // the same for household and selected Sims, on (EA bug, EA's own path)
+                case "attractioncallgate": return Instantiator.kAttractionCallGate;  // EA bug fix, ON (DatingFix.cs, docs/2050)
+                case "nemesispartner": return Instantiator.kNemesisPartner;  // EA bug fix, ON (DatingFix.cs, docs/2050)
+                case "phonedatecooldown": return Instantiator.kPhoneDateCooldown;  // EA bug fix, ON (DatingFix.cs, docs/2050)
                 case "ghostspawnargs": return Instantiator.kGhostSpawnArgs;
                 case "moveinpartner": return Instantiator.kMoveInPartner;
                 case "reaperflow": return Instantiator.kReaperFlow;

@@ -216,6 +216,7 @@ tools/selftest/unstuck/run.ts
 tools/selftest/venuememo/run.ts
 tools/selftest/viewlenient/run.ts
 tools/selftest/weddingcleanup/run.ts
+tools/selftest/datingfix/run.ts
 tools/selftest/wildlotskip/run.ts
 tools/selftest/woohoosnap/run.ts
 tools/setup/content-health.ts
