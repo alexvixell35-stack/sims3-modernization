@@ -113980,6 +113980,86 @@
     ]
   },
   {
+    "id": "traitscan-check",
+    "bug": "docs/2027: six EA trait defects: a newborn's inherited trait is drawn with another trait's weight (grandparent / parent weight list built positives first, decoded negatives first); 11 visible traits with RandomWeight 0 are never rolled; losing Loves to Swim never takes back its scuba gain modifier; Good / Mean Spirited, Genius / Clueless pet, Loyal / Independent pet, Friendly / Shy pet and Loves the Cold / Heat can be rolled together; the Couch Potato workout gate is missing on Go Jogging and Jog Here; Hydrophobic dogs play in puddles autonomously",
+    "fix": "ts3fixes TraitScan.cs: traitinheritweight, traitrandomweight, lovestoswimscuba, traitrollconflicts, couchpotatojog, hydrophobicpetpuddle (default on) and the hh switches for household and selected Sims (default on: EA bugs, EA's own path; traitrandomweight has none), docs/2027",
+    "save": "any world (arm and status check)",
+    "note": "TraitScanCheck 'status' prints the hooks in place, the medians traitrandomweight uses and how often each fix acted this session. The six fixes are only armed here: no step forces a case. The harness does not save.",
+    "expect": "both status lines: hooks=12/12 errors=0 not-found=none, medians 10 for the human traits and 5 for ShyPet; the first ends switches=01001010101, the second switches=11111111111. 0 script errors.",
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "traitinheritweight": false,
+          "traitrandomweight": false,
+          "lovestoswimscuba": false,
+          "traitrollconflicts": false,
+          "couchpotatojog": false,
+          "hydrophobicpetpuddle": false
+        },
+        "note": "off first",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TraitScanCheck",
+          "args": [
+            "status"
+          ]
+        },
+        "waitS": 1,
+        "note": "off: the pair switches read 01, traitrandomweight 0"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "traitinheritweight": true,
+          "traitinheritweighthh": true,
+          "traitrandomweight": true,
+          "lovestoswimscuba": true,
+          "lovestoswimscubahh": true,
+          "traitrollconflicts": true,
+          "traitrollconflictshh": true,
+          "couchpotatojog": true,
+          "couchpotatojoghh": true,
+          "hydrophobicpetpuddle": true,
+          "hydrophobicpetpuddlehh": true
+        },
+        "note": "on (the default), household Sims too",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TraitScanCheck",
+          "args": [
+            "status"
+          ]
+        },
+        "note": "on: hooks=12/12, switches all 1"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "traitinheritweight": true,
+          "traitinheritweighthh": true,
+          "traitrandomweight": true,
+          "lovestoswimscuba": true,
+          "lovestoswimscubahh": true,
+          "traitrollconflicts": true,
+          "traitrollconflictshh": true,
+          "couchpotatojog": true,
+          "couchpotatojoghh": true,
+          "hydrophobicpetpuddle": true,
+          "hydrophobicpetpuddlehh": true
+        }
+      }
+    ]
+  },
+  {
     "id": "saunawoohoopreg-check",
     "bug": "Sauna WooHoo is offered on a visibly pregnant target: EA tests the actor twice (household-visible) (docs/500)",
     "fix": "ts3fixes EaBugs500.cs: saunawoohoopreg (default off), docs/500",

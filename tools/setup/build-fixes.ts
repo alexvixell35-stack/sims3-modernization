@@ -505,6 +505,17 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kDeadRefConvo value="True" />
     <kTakeARiskGuard value="True" />
     <kPlaypenFlags value="True" />
+    <kTraitInheritWeight value="True" />
+    <kTraitInheritWeightHh value="True" />
+    <kTraitRandomWeight value="True" />
+    <kLovesToSwimScuba value="True" />
+    <kLovesToSwimScubaHh value="True" />
+    <kTraitRollConflicts value="True" />
+    <kTraitRollConflictsHh value="True" />
+    <kCouchPotatoJog value="True" />
+    <kCouchPotatoJogHh value="True" />
+    <kHydrophobicPetPuddle value="True" />
+    <kHydrophobicPetPuddleHh value="True" />
     <kVoodooBindWait value="True" />
     <kSaunaWooHooPreg value="True" />
     <kLotEntryPet value="False" />

@@ -1,0 +1,110 @@
+# 2027: six EA trait defects
+
+2026-12-14. Static: decompiled game code (the same in simler90's core) and the trait XML (instance 905E2204EBCAC0B6 in
+GameplayData.package). Built, not run in game.
+
+Marks: **[verified]** = code read end to end; **[inferred]** = follows from the code, not checked in game.
+
+Switches (all default on): `traitinheritweight`, `traitrandomweight`, `lovestoswimscuba`, `traitrollconflicts`,
+`couchpotatojog`, `hydrophobicpetpuddle`; each but `traitrandomweight` has an `...hh` switch. The base switch never acts
+when a household, selected or unknown-scope Sim is involved; the `hh` switch widens it to them (each is an EA bug and the
+fix keeps EA's own path). Code: `mods/ts3fixes/src/TraitScan.cs`, rules in `TraitScanCore.cs`, self-check
+`tools/selftest/traitscan` (33 rows), repro `traitscan-check`, status op `TraitScanCheck`. No counters, nothing saved, no
+Sim's existing traits change.
+
+Scope of a trait roll: a newborn has no household while its traits are rolled, so its parents give the scope (any parent
+in scope = household). A Sim made with no parents (a generated townie, service Sim, adopted pet) has no household yet: it
+is unknown scope, so only the `hh` switch covers it. With the defaults both are on.
+
+## 1. `traitinheritweight`: an inherited trait is drawn with another trait's weight [verified]
+
+- `Genetics.SelectGeneticTrait`, grandparent and parent branches (when no negative trait was picked yet): the weight list
+  is built `AddWeights(pos)` then `AddWeights(neg)`, but the index is decoded negatives first (`index < neg.Count` is
+  `neg[index]`, else `pos[index - neg.Count]`). The random branch builds negatives first and is right.
+- Effect: a parent with Insane (weight 1) next to two positive traits (20 each) passes Insane at 20 in 41, not 1 in 41;
+  the positive traits trade weights among themselves.
+- Fix: the hook runs EA's body with the two lists built negatives first (the decode order). Everything else is EA's,
+  including `AddTraitToBaby` (called through reflection) and the two private tunables (read each call).
+- Scope: `InheritTraits` (the only caller) passes the parents' scope; `hh` for household parents.
+
+## 2. `traitrandomweight`: 11 visible traits are never rolled [verified data, inferred intent]
+
+- The XML's first (default) row has `RandomWeight 0`. These visible, non-reward traits leave the column empty:
+  EnvironmentallyConscious, Perceptive, BornSalesman, Eccentric, Dramatic (Ambitions), Shy, XFactor (Late Night),
+  Rebellious (Generations), ShyPet (Pets), LovesTheCold, LovesTheHeat (Seasons). Every other visible personality trait has
+  a weight (1 to 20); every other pet trait has 5.
+- Readers: `Genetics.AddWeights` (newborn genetics), `Genetics.AssignTraits` remainder roll (generated Sims, the rest of
+  a newborn's traits), `GeneticsPet.AddGeneticTraitToPet`. `RandomUtil.GetWeightedIndex` never returns a 0-weight entry
+  that has a positive one before it, so these traits are never rolled and never inherited.
+- Fix: while one of those EA methods runs (the roll scope of section 4), each listed trait whose weight is 0 weighs the
+  median weight of the visible traits that share an age/species flag with it; when the outermost roll ends EA's 0 is
+  written back. The weight is a field of a private struct in `Trait`, written through reflection; the status line counts
+  writes that did not take (`weight-fails`).
+- Medians from the shipped XML: 10 for the ten human traits (89 weighted human traits), 5 for ShyPet. The status line
+  prints the medians the game computed.
+- Not listed: UntrainedHorse (a horse's training state, `CanBeLearnedRandomly` False). Shy also has
+  `CanBeLearnedRandomly` False, so it stays out of the random roll; its weight only lets a Shy parent pass it on, as EA's
+  other non-random personality traits (Brooding, LovesToSwim, Sailor and more, weight 5) do. Custom traits are never
+  touched.
+- One switch: it changes only the game's own rolls and no existing Sim.
+
+## 3. `lovestoswimscuba`: the scuba gain of Loves to Swim is never taken back [verified]
+
+- `TraitManager.AddTraitSkillGainModifiers` adds `kLovesToSwimScubaDivingSkillMultiplier - 1` (0.5) to the ScubaDiving
+  gain modifier; `RemoveTraitSkillGainModifiers` has no LovesToSwim case. The modifier dictionary is saved (it is only
+  rebuilt on load when it is null), so each loss and re-add stacks another +50%.
+- Fix: after EA's method, for LovesToSwim, the same amount is subtracted with EA's `SubtractFromSkillGainModifier`, only
+  while the modifier still holds at least that much (never below what was added; no double removal). The one hook is on
+  the method EA calls from `RemoveTraitEffects`.
+- A modifier that already stacked in a save stays (no Sim data is rewritten); it shrinks only as the trait is lost again.
+
+## 4. `traitrollconflicts`: contradicting traits rolled together [verified]
+
+- Pairs without a shared conflict set: Good (sets 14, 37, 49) / Mean Spirited (47); GeniusPet / CluelessPet;
+  LoyalPet / IndependentPet; FriendlyPet (1002) / ShyPet; LovesTheCold / LovesTheHeat. Good avoids the Insulting
+  commodity Mean Spirited desires; `HealthManager` picks Heat over Cold, `Motive` applies both.
+- `TraitManager.IsConflictingTrait` only asks `DoTraitsConflict` when the new trait has set numbers; eight of the ten
+  traits have none, so a `DoTraitsConflict` postfix would never be asked. The fix is a postfix on `IsConflictingTrait`.
+- Scope (game picks only): `Genetics.InheritTraits` (newborn genetics, also inside an interactive birth),
+  `Genetics.AssignTraits` when not interactive (generated Sims, the rest of a newborn's traits), `GeneticsPet.AssignTraits`
+  (pets, random and newborn), `TraitManager.AddRandomTrait` and `RandomizeTraitsDuringGameplay` (random trait gifts:
+  Delusional, Frankenstein, clones, adoption pets, service Sims, the brain machine, the randomize reward). Inside the
+  scope, and only for the Sim being rolled, `IsConflictingTrait` also answers true for the partner of a pair the Sim has,
+  so EA's own filters skip it. CAS, the newborn trait picker and any player pick are outside the scope.
+
+## 5. `couchpotatojog`: the Couch Potato workout gate is missing on jogging [verified]
+
+- `AthleticGameObject.WorkOut.Definition.Test` refuses a Couch Potato whose mood is below
+  `TraitTuning.CouchPotatoMoodForWorkOut` (autonomous and user-directed, with the `CouchPotatoTraitGreyedTooltip`).
+  `Terrain.GoJogging` and `Terrain.JogHere` test Fatigued and vampires only.
+- Fix: after EA's Test passes, the same test with the same tunable; the tooltip is EA's WorkOut string.
+
+## 6. `hydrophobicpetpuddle`: Hydrophobic dogs play in puddles [verified]
+
+- `Sim.PlayInPuddle` and `Terrain.PlayInPuddle` refuse an autonomous NeatPet only. After EA's Test passes, an autonomous
+  HydrophobicPet is refused as well; user-directed play stays.
+- No overlap with docs/2025 (`fix/simbot-water-1213`): its `hydrophobicwaterplay` hooks `Sprinkler.PlayWithSprinkler`,
+  `Sim.AutonomousSplashInPuddle` and the water balloon fight for human Hydrophobic Sims, not the pet puddle tests.
+
+## Not built
+
+- `nomessesshower`: Makes No Messes is checked in `Bathtub`, `Shower.cs:124` and `AllInOneBathroom.cs:352`, not in the
+  main shower exit (`Shower.cs:567`) and `AllInOneBathroom.cs:298`. The trait is hidden (maids, resort maintenance), the
+  case needs a Slob maid, and a fix needs a copy of a long `Run` or a scoped `PuddleManager.AddPuddle` filter. Low
+  priority, not small.
+- Pet sprinkler (`Sprinkler.PlayWithSprinklerPet`): no trait gate at all in EA, so there is no EA gate to extend.
+- Night Owl homework Fun: `DoHomework`, `GetHelpWithHomework` and `DoHomeworkWith` apply `NightOwlFunModifier` past
+  bedtime, `CopyHomework` and `HelpWithHomework` do not (Workaholic is in all five). A real sibling gap, Fun only; a fix
+  needs a copy of `Run`.
+- Checked, no gap: Terrarium (Coward is in Watch's liking and the environment score; Radiation Experiment and Release
+  are not watch actions), TV Watch Home Movie (a disc picker, so user-directed; it queues WatchTV, which has the AntiTV handling),
+  Shuffleboard / Dartboard (Party Animal only flavours the loop cheers; Join / PlayWith push the loops), PetBowl (PiggyPet
+  is in the eat paths, not in the human fill actions).
+- Snow: `Sim.cs:60691` and `SeasonsManager.cs:4062` test LovesTheHeat only (design unclear).
+
+## Status line
+
+`TraitScanCheck status`: `hooks=n/12`, per fix how often it acted this session (`traitinheritweight` = weight lists
+built in decode order, `traitrandomweight` = rolls with the weights in place, `weight-fails`, `lovestoswimscuba` = gains
+taken back, `traitrollconflicts` = pair conflicts answered, `couchpotatojog` / `hydrophobicpetpuddle` = tests refused),
+`errors`, `not-found`, `medians` and `switches` (11 digits: inherit pair, randomweight, then the four pairs).
