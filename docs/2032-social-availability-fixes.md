@@ -14,7 +14,20 @@ in `SocialAvailCore.cs`, self-check `tools/selftest/socialavail` (36 rows), repr
 `ActionData.Test` is already swapped by `CallCensus.cs` (`CcActionData`). Fixes 2 and 4 run after EA's method inside
 that hook (one swap per method); its count and timing are unchanged.
 
-## 1. `saaallgroups`: "Gr All" rows hide Default's socials [code verified, effect inferred]
+## 1. `saaallgroups`: "Gr All" rows hide Default's socials [code verified, measured in game]
+
+Measured 2026-12-14 (Baseline-BP, all packs installed; `SocialAvailCheck status` reads EA's live table): 15 relationship
+groups exist only because of "Gr All" rows. Socials in EA's table for that group / in Default:
+
+| STC | Relationship groups | EA group / Default |
+|---|---|---|
+| OK | Disliked, Distant Friend, Ex, Ex Spouse, Enemy, Old Enemies | 9 / 48 |
+| Friendly | Disliked, Distant Friend | 9 / 52 |
+| Very Friendly | Disliked, Distant Friend | 8 / 41 |
+| Flirty | Stranger, Disliked, Distant Friend, Enemy, Old Enemies | 1 / 13 |
+
+In a 20-minute ultra soak (Baseline-BP-Spring) the fix merged Default into a lookup 1120 times.
+
 
 - `ActionAvailabilityData.ProcessRowInternal`: a row whose `Gr` cell is `All` adds the groups 1 to 17 (every
   relationship state) and `All` to the grouping. Every action of that row, and of the rows after it without a `Gr`
