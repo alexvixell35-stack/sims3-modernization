@@ -14,6 +14,7 @@ using Sims3.SimIFace.CAS;
 using Sims3.UI.Hud;
 using FM = Ts3Fixes.FarSimModel;
 using T4 = Ts3Fixes.FarSimT4Core;
+using FB = Ts3Fixes.FarBuffCore;
 
 namespace Ts3Fixes
 {
@@ -43,6 +44,26 @@ namespace Ts3Fixes
         // another candidate (at most kFocRearmMax times a run) instead of failing on a Sim that may never go far
         const int kFocRearmMax = 3;
         static int sFocRearms;
+        // a timed moodlet (exclusion 14) comes and goes: the forced arm clears it on the NPC and waits, at most this often a run
+        // (cal-1213r: the fairy got one before the hold; fall-1213b: the re-arm then found no other candidate far enough away)
+        const int kFocClearMax = 5;
+        static int sFocClears;
+
+        // The NPC's moodlets that FarBuff.cs FbClass counts (the same per-buff test), removed; returns how many.
+        static int FocClearTimedBuffs(Sim s)
+        {
+            if (s.BuffManager == null) return 0;
+            List<BuffNames> g = new List<BuffNames>();
+            foreach (BuffInstance b in s.BuffManager.Buffs)
+            {
+                if (b == null) continue;
+                int o = b.mBuff == null ? 4 : FbOver(b.mBuff.GetType(), true) | FbOver(b.GetType(), false);
+                if (b.mBuff != null && b.mBuff.AttemptAutoSolve && b.mBuff.SolveCommodity != CommodityKind.None) o |= 2;
+                if (FB.One(b.TimeoutCount, (o & 4) == 0, (o & 1) != 0, (o & 2) != 0) != FB.kNone) g.Add(b.Guid);
+            }
+            foreach (BuffNames n in g) s.BuffManager.RemoveElement(n);
+            return g.Count;
+        }
         static long sFocHeldAt = -1;
         static void FocNoteHeld(ulong id, long now) { if (id != 0 && id == sFocId) { sFocHolds++; sFocHeldAt = now; } }
         static SortedDictionary<string, string> sFocHard, sFocSoft;
@@ -222,6 +243,11 @@ namespace Ts3Fixes
             {
                 sFocHeld = (held && sim == null) || sFocHolds > 0;
                 int exNow = !sFocHeld && sim != null && !sim.HasBeenDestroyed ? FsExcl(sim) : 0;
+                if (exNow == FM.XTimedBuff && sFocClears < kFocClearMax && !IsPlayerSim(sim))
+                {
+                    sFocClears++;
+                    return "waiting: " + t.FullName + " has a timed moodlet (exclusion 14): cleared " + FocClearTimedBuffs(sim) + " (clear " + sFocClears + " of " + kFocClearMax + ")";
+                }
                 if (exNow != 0 && sFocRearms < kFocRearmMax)
                 {
                     sFocRearms++;
