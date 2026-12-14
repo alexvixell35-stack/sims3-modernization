@@ -8,7 +8,7 @@ Marks: **[verified]** = code read end to end; **[inferred]** = follows from the 
 Switches (all default on), one pair per fix: `careerclonefresh`, `reportsalarmkeep`, `skillstipendload`, `xplossbuffs`,
 `overmaxgoal`, `embezzleclamp`, each with an `...hh` switch. The base switch never acts for a household, selected or
 unknown-scope Sim; the `hh` switch widens it to them (each is an EA bug and the fix keeps EA's own path). Code:
-`mods/ts3fixes/src/CareerFix.cs`, rules in `CareerFixCore.cs`, self-check `tools/selftest/careerfix` (47 rows), repro
+`mods/ts3fixes/src/CareerFix.cs`, rules in `CareerFixCore.cs`, self-check `tools/selftest/careerfix` (53 rows), repro
 `careerfix-check`, status op `CareerFixCheck`. No counters, no save format change, nothing saved by the mod.
 
 **`overmaxgoal` makes the game harder for the player** (section 5): EA's bug makes overmax about 15% cheaper than tuned.
@@ -41,6 +41,13 @@ Several fixes touch code EA runs for household Sims only (`xplossbuffs`: EA retu
   the static careers and the other Sims' careers. A career that holds a container together with another holder gets a
   copy of its current contents (nothing lost). The static career keeps its object; without `hh` a household Sim's career
   keeps its object too, and the NPCs that shared it get copies. The last holder of an object keeps it.
+- Daycare's `mWeekendPhoneCallAlarmHandles` and `mDaycareChildManagers` hold per-career entries: `RemoveWeekendCallAlarms`
+  removes every handle in the list, and each child manager names its Daycare (`mDaycare`). A shared one is copied per
+  career with that career's entries only: the handles whose alarm callback is on this career (the global alarm
+  manager's timer, as `mermaidtimer` reads it) and the managers whose `mDaycare` is this career. Every Daycare in scope
+  takes its own; only the static career or an out-of-scope household Sim keeps the shared object. A handle whose alarm
+  is gone is dropped (removing it did nothing). If the alarm manager's or the manager's field is not found, that
+  container is left as EA has it (`not-found` in the status).
 - Status: `shared-at-load=<n>` (careers found sharing at the last world load, -1 = no scan yet), `shared-now=<n>` (found
   by this call), `unshared=<n>` (careers given copies, load + status), `fresh-clones=<n>`.
 - **[inferred]** Whether a save keeps the shared object shared after a reload depends on the persistence keeping object
@@ -73,6 +80,12 @@ Several fixes touch code EA runs for household Sims only (`xplossbuffs`: EA retu
   vacation or future world. EA's method removes the alarm it holds before adding one, so a Sim never has two. The handle
   saved with the career is stale after a load; `AlarmManager` saves its counter, so removing it cannot hit another alarm.
 - Scope: the career's owner. Only the active household is paid (EA's callback), so `hh` does the visible work.
+- EA's leak, fixed here too [verified]: `mWeeklyStipendAlarm` is touched only in `SetupWeeklyStipendAlarm`.
+  `LeaveJob`, `LeaveJobNow` and `CleanUpAlarmHandles` never remove it, and `WeeklyStipendAlarmCallback` does not ask
+  whether the owner still has this career. A quit, fired or retired Bot Builder keeps being paid every week, and a new
+  self-employed job pays twice. EA leaks it for a job joined in the same session; the re-arm at load would extend it
+  to every career armed then. After EA's `SkillBasedCareer.LeaveJob` the hook removes the alarm (`RemoveAlarm`, handle
+  back to invalid), same scope and switches. Status: `stipend-dropped=<n>`.
 
 ## 4. `xplossbuffs`: Jobtastic and Basil scale career xp losses [verified]
 

@@ -26,6 +26,9 @@ namespace Ts3Fixes
             return skillBased && !quit && !vacation && !futureWorld && stipend > 0f;
         }
 
+        // After EA's SkillBasedCareer.LeaveJob a live stipend alarm is removed (EA leaves it: the old career keeps paying).
+        public static bool DropStipendAlarm(bool on, bool hhOn, bool player, bool live) { return live && Applies(on, hhOn, player); }
+
         // ---- 4. xplossbuffs ----
         // The product of the Jobtastic and Basil multipliers XpBasedCareer.UpdateXp applies without a sign test.
         public static float BuffFactor(bool jobtastic, float jobtasticMult, bool basil, float basilMult)

@@ -1,4 +1,5 @@
 using System;
+using System.Collections;
 using System.Collections.Generic;
 using System.Reflection;
 using System.Runtime.CompilerServices;
@@ -28,6 +29,8 @@ namespace Ts3Fixes
     //    themselves. The owner is not set yet at Clone (unknown scope), so (a) needs the hh switch. (b) At world load and in
     //    the status call, a career that holds a container together with the static career or another Sim's career gets a
     //    copy of its contents. The static career keeps its object, and so does a household Sim's career without hh.
+    //    Daycare's weekend phone-alarm list and child managers are copied per career with its own entries only (alarm
+    //    callback on this career; manager's mDaycare is this career), so one Daycare no longer removes another's alarms.
     // 2. reportsalarmkeep: Journalism.UpdateReportsAndReviewsAlarm / LawEnforcement.UpdateReportsAlarm, called by SetLevel,
     //    add the daily alarm when there is none and remove it when there is one: every second promotion removes it. When
     //    EA's call removed a live alarm and the Sim can still interview, EA's method runs once more and adds it at the new
@@ -35,7 +38,9 @@ namespace Ts3Fixes
     // 3. skillstipendload: SkillBasedCareer's weekly stipend alarm is NeverPersisted and armed only for a new job. After
     //    XpBasedCareer.OnLoadFixup and Occupation.OnOwnerBecameSelectable, EA's private SetupWeeklyStipendAlarm runs for a
     //    current job with a stipend outside a vacation or future world (ActiveCareer does the same for its own alarm).
-    //    SetupWeeklyStipendAlarm removes the alarm it holds first, so a Sim never has two.
+    //    SetupWeeklyStipendAlarm removes the alarm it holds first, so a Sim never has two. EA never removes the alarm
+    //    when the job ends; after EA's SkillBasedCareer.LeaveJob the hook removes it (a quit career paid on, also the
+    //    same-session case).
     // 4. xplossbuffs: XpBasedCareer.UpdateXp multiplies by the Jobtastic and Basil multipliers whatever the sign; every
     //    other modifier waits for xp >= 0 or kApplyXpBonusToXpLoss. A hook before EA's method divides a loss by them first.
     // 5. overmaxgoal: XpBasedCareer.GetCurrentLevelGoalXp adds kOvermaxXpRequiredToLevelUpInitialMultiplier (1.17) to the
@@ -55,11 +60,14 @@ namespace Ts3Fixes
         static readonly FieldInfo sCrxJnHandle = typeof(Journalism).GetField("mUpdateReportsandReviewsHandle", kInstAll);
         static readonly FieldInfo sCrxLeHandle = typeof(LawEnforcement).GetField("mUpdateReportsHandle", kInstAll);
         static readonly MethodInfo sCrxStipend = typeof(SkillBasedCareer).GetMethod("SetupWeeklyStipendAlarm", kInstAll);
+        static readonly FieldInfo sCrxStipendAlarm = typeof(SkillBasedCareer).GetField("mWeeklyStipendAlarm", kInstAll);
+        static readonly FieldInfo sCrxTimers = typeof(AlarmManager).GetField("mTimers", kInstAll);
+        static readonly FieldInfo sCrxDcKidOwner = typeof(DaycareChildManager).GetField("mDaycare", kInstAll);
         static readonly FieldInfo sCrxJobtastic = typeof(XpBasedCareer).GetField("kJobtasticMultiple", kStaticAll);
         static readonly FieldInfo sCrxEmbMin = typeof(Political).GetField("kEmbezzleMin", kStaticAll);
         static readonly FieldInfo sCrxEmbMax = typeof(Political).GetField("kEmbezzleMax", kStaticAll);
         static string sCrxMissing = "";
-        static int sCrxSharedAtLoad = -1, sCrxUnshared, sCrxFresh, sCrxAlarm, sCrxStipendArmed, sCrxXp, sCrxGoal, sCrxEmbezzle, sCrxErrors;
+        static int sCrxSharedAtLoad = -1, sCrxUnshared, sCrxFresh, sCrxAlarm, sCrxStipendArmed, sCrxStipendDropped, sCrxXp, sCrxGoal, sCrxEmbezzle, sCrxErrors;
 
         static void CrxFields(Type t, params string[] names)
         {
@@ -88,6 +96,9 @@ namespace Ts3Fixes
             if (sCrxJnHandle == null) sCrxMissing += " Journalism.mUpdateReportsandReviewsHandle";
             if (sCrxLeHandle == null) sCrxMissing += " LawEnforcement.mUpdateReportsHandle";
             if (sCrxStipend == null) sCrxMissing += " SkillBasedCareer.SetupWeeklyStipendAlarm";
+            if (sCrxStipendAlarm == null) sCrxMissing += " SkillBasedCareer.mWeeklyStipendAlarm";
+            if (sCrxTimers == null) sCrxMissing += " AlarmManager.mTimers (Daycare phone alarms left as EA has them)";
+            if (sCrxDcKidOwner == null) sCrxMissing += " DaycareChildManager.mDaycare (Daycare children left as EA has them)";
             if (sCrxJobtastic == null) sCrxMissing += " XpBasedCareer.kJobtasticMultiple";
             if (sCrxEmbMin == null || sCrxEmbMax == null) sCrxMissing += " Political.kEmbezzleMin/Max";
             if (sCrxMissing.Length != 0) AppliedLog().Add("careerfix: not found:" + sCrxMissing);
@@ -101,6 +112,7 @@ namespace Ts3Fixes
                 Patch(typeof(XpBasedCareer), "OnLoadFixup", new Type[] { typeof(bool) }, typeof(CrxLoadHook), "LoadHook", "LoadOrig");
                 Patch(typeof(Occupation), "OnOwnerBecameSelectable", Type.EmptyTypes, typeof(CrxSelectHook), "SelectHook", "SelectOrig");
             }
+            if (sCrxStipendAlarm != null) Patch(typeof(SkillBasedCareer), "LeaveJob", new Type[] { typeof(bool), typeof(Career.LeaveJobReason) }, typeof(CrxLeaveHook), "LeaveHook", "LeaveOrig");
             if (sCrxJobtastic != null) Patch(typeof(XpBasedCareer), "UpdateXp", new Type[] { typeof(float), typeof(bool) }, typeof(CrxXpHook), "XpHook", "XpOrig");
             Patch(typeof(XpBasedCareer), "GetCurrentLevelGoalXp", Type.EmptyTypes, typeof(CrxGoalHook), "GoalHook", "GoalOrig");
             if (sCrxEmbMin != null && sCrxEmbMax != null) Patch(typeof(Political.EventTakeCampaignFunds), "RunEvent", new Type[] { typeof(Career) }, typeof(CrxEmbezzleHook), "RunHook", "RunOrig");
@@ -122,6 +134,40 @@ namespace Ts3Fixes
             Array a = v as Array;
             if (a != null) return copy ? a.Clone() : Array.CreateInstance(a.GetType().GetElementType(), a.Length);
             return copy ? Activator.CreateInstance(v.GetType(), new object[] { v }) : Activator.CreateInstance(v.GetType());
+        }
+
+        // The Daycare containers that hold per-career entries (EA's RemoveWeekendCallAlarms removes every handle in its
+        // list; a child manager names its Daycare): a shared one is copied per career with that career's entries only.
+        static bool CrxPerOwner(FieldInfo f) { return f.DeclaringType == typeof(Daycare) && (f.Name == "mWeekendPhoneCallAlarmHandles" || f.Name == "mDaycareChildManagers"); }
+
+        // The handle's first timer in the global manager has a callback on `owner` (OccultFix's mermaidtimer test).
+        static bool CrxAlarmOwnedBy(IDictionary timers, AlarmHandle h, object owner)
+        {
+            IList l = timers != null && timers.Contains(h) ? timers[h] as IList : null;
+            object first = l != null && l.Count > 0 ? l[0] : null;
+            FieldInfo cbf = first != null ? first.GetType().GetField("CallBack", kInstAll) : null;
+            Delegate cb = cbf != null ? cbf.GetValue(first) as Delegate : null;
+            return cb != null && ReferenceEquals(cb.Target, owner);
+        }
+
+        // A copy of a per-owner container with the owner's entries only; null when the owner test is not there (the
+        // container is then left as EA has it).
+        static object CrxOwnedCopy(FieldInfo f, object v, Occupation owner)
+        {
+            List<AlarmHandle> handles = v as List<AlarmHandle>;
+            if (handles != null)
+            {
+                IDictionary timers = sCrxTimers == null || AlarmManager.Global == null ? null : sCrxTimers.GetValue(AlarmManager.Global) as IDictionary;
+                if (timers == null) return null;
+                List<AlarmHandle> mine = new List<AlarmHandle>();
+                foreach (AlarmHandle h in handles) if (CrxAlarmOwnedBy(timers, h, owner)) mine.Add(h);
+                return mine;
+            }
+            Dictionary<ulong, DaycareChildManager> kids = v as Dictionary<ulong, DaycareChildManager>;
+            if (kids == null || sCrxDcKidOwner == null) return null;
+            Dictionary<ulong, DaycareChildManager> own = new Dictionary<ulong, DaycareChildManager>();
+            foreach (KeyValuePair<ulong, DaycareChildManager> kv in kids) if (kv.Value != null && ReferenceEquals(sCrxDcKidOwner.GetValue(kv.Value), owner)) own[kv.Key] = kv.Value;
+            return own;
         }
 
         static void CrxFresh(Occupation o)
@@ -201,8 +247,11 @@ namespace Ts3Fixes
                     int n = 0;
                     if (v == null || !holders.TryGetValue(v, out n)) continue;
                     if (!CareerFixCore.NeedsCopy(n, false, inScope)) continue;
-                    f.SetValue(o, CrxNew(v, true));
-                    holders[v] = n - 1;
+                    bool perOwner = CrxPerOwner(f);
+                    object copy = perOwner ? CrxOwnedCopy(f, v, o) : CrxNew(v, true);
+                    if (copy == null) continue;
+                    f.SetValue(o, copy);
+                    if (!perOwner) holders[v] = n - 1;  // per-owner copies: every holder in scope takes its own entries, none keeps the union
                     any = true;
                 }
                 if (any) copied++;
@@ -317,6 +366,32 @@ namespace Ts3Fixes
             public void SelectOrig() { } // receives Occupation.OnOwnerBecameSelectable's original body
         }
 
+        // EA never removes the stipend alarm: LeaveJob, LeaveJobNow and CleanUpAlarmHandles leave it, and the callback does
+        // not ask whether the owner still has this career. A quit, fired or retired career keeps paying (twice after a
+        // new self-employed job). After EA's LeaveJob the alarm goes, the same-session case included.
+        static void CrxStipendDrop(SkillBasedCareer s, bool player)
+        {
+            if (s == null || !ShortcutOn("skillstipendload")) return;
+            AlarmHandle h = (AlarmHandle)sCrxStipendAlarm.GetValue(s);
+            if (!CareerFixCore.DropStipendAlarm(true, ShortcutOn("skillstipendloadhh"), player, h != AlarmHandle.kInvalidHandle)) return;
+            AlarmManager.Global.RemoveAlarm(h);
+            sCrxStipendAlarm.SetValue(s, AlarmHandle.kInvalidHandle);
+            sCrxStipendDropped++;
+        }
+
+        public class CrxLeaveHook
+        {
+            public void LeaveHook(bool showTNS, Career.LeaveJobReason reason)
+            {
+                SkillBasedCareer s = (SkillBasedCareer)(object)this;
+                bool player = true;
+                try { player = IsPlayerDesc(s.OwnerDescription); } catch (Exception) { sCrxErrors++; player = true; }
+                LeaveOrig(showTNS, reason);
+                try { CrxStipendDrop(s, player); } catch (Exception) { sCrxErrors++; }
+            }
+            public void LeaveOrig(bool showTNS, Career.LeaveJobReason reason) { } // receives SkillBasedCareer.LeaveJob's original body
+        }
+
         // ---- 4. xplossbuffs ---------------------------------------------------------------------------------------
         static float CrxXpInput(XpBasedCareer c, float xp)
         {
@@ -396,7 +471,7 @@ namespace Ts3Fixes
         // ---- check -------------------------------------------------------------------------------------------------
         static string CrxSw(string name) { return (ShortcutOn(name) ? "1" : "0") + (ShortcutOn(name + "hh") ? "1" : "0"); }
 
-        // 'status': hooks in place (9 on a full install); careers found sharing a container at the last world load
+        // 'status': hooks in place (10 on a full install); careers found sharing a container at the last world load
         // (-1: no scan yet) and in this call, careers given their own copies (load + status), clones given fresh
         // containers, and per fix how often it acted this session. The status call unshares as the load does.
         public static string CareerFixCheck(string op)
@@ -405,9 +480,9 @@ namespace Ts3Fixes
             int now = 0, copied = 0;
             try { if (ShortcutOn("careerclonefresh")) { now = CrxUnshare(out copied); sCrxUnshared += copied; } } catch (Exception) { sCrxErrors++; }
             int hooks = EpSwapCount(typeof(CrxCloneHook)) + EpSwapCount(typeof(CrxJnAlarmHook)) + EpSwapCount(typeof(CrxLeAlarmHook)) + EpSwapCount(typeof(CrxLoadHook))
-                + EpSwapCount(typeof(CrxSelectHook)) + EpSwapCount(typeof(CrxXpHook)) + EpSwapCount(typeof(CrxGoalHook)) + EpSwapCount(typeof(CrxEmbezzleHook));
-            return "careerfix: status hooks=" + hooks + "/9 shared-at-load=" + sCrxSharedAtLoad + " shared-now=" + now + " unshared=" + sCrxUnshared
-                + " fresh-clones=" + sCrxFresh + " reportsalarmkeep=" + sCrxAlarm + " skillstipendload=" + sCrxStipendArmed + " xplossbuffs=" + sCrxXp
+                + EpSwapCount(typeof(CrxSelectHook)) + EpSwapCount(typeof(CrxLeaveHook)) + EpSwapCount(typeof(CrxXpHook)) + EpSwapCount(typeof(CrxGoalHook)) + EpSwapCount(typeof(CrxEmbezzleHook));
+            return "careerfix: status hooks=" + hooks + "/10 shared-at-load=" + sCrxSharedAtLoad + " shared-now=" + now + " unshared=" + sCrxUnshared
+                + " fresh-clones=" + sCrxFresh + " reportsalarmkeep=" + sCrxAlarm + " skillstipendload=" + sCrxStipendArmed + " stipend-dropped=" + sCrxStipendDropped + " xplossbuffs=" + sCrxXp
                 + " overmaxgoal=" + sCrxGoal + " embezzleclamp=" + sCrxEmbezzle + " errors=" + sCrxErrors
                 + " not-found=" + (sCrxMissing.Length == 0 ? "none" : sCrxMissing.Trim())
                 + " switches=" + CrxSw("careerclonefresh") + CrxSw("reportsalarmkeep") + CrxSw("skillstipendload") + CrxSw("xplossbuffs")

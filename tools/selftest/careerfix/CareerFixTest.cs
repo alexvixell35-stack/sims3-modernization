@@ -106,6 +106,17 @@ static class CareerFixTest
         Check(!CareerFixCore.ArmStipend(true, false, true, false, 50f) && !CareerFixCore.ArmStipend(true, false, false, true, 50f), "vacation or future world: not armed");
         Check(!CareerFixCore.ArmStipend(false, false, false, false, 50f), "not a SkillBasedCareer: not armed");
         Check(!CareerFixCore.ArmStipend(true, false, false, false, float.NaN), "NaN stipend: not armed");
+        // leave: a household Bot Builder quits and takes a new self-employed job with a stipend, one week passes
+        int eaAlarms = 1, fixAlarms = 1;
+        if (CareerFixCore.DropStipendAlarm(false, false, true, true)) eaAlarms--;
+        if (CareerFixCore.DropStipendAlarm(true, true, true, true)) fixAlarms--;
+        eaAlarms++; fixAlarms++;  // the new job's SetAttributesForNewJob arms its own
+        Check(eaAlarms == 2, "mutant (EA): the old career keeps its alarm, the Sim is paid twice a week");
+        Check(fixAlarms == 1, "fix: the old alarm goes at LeaveJob, paid once");
+        Check(!CareerFixCore.DropStipendAlarm(true, false, true, true), "base switch alone: a household Sim's alarm stays (EA)");
+        Check(CareerFixCore.DropStipendAlarm(true, false, false, true), "base switch: an NPC's alarm goes");
+        Check(!CareerFixCore.DropStipendAlarm(true, true, true, false), "no live alarm: nothing to remove");
+        Check(!CareerFixCore.DropStipendAlarm(false, true, false, true), "switch off: nothing removed");
 
         // 4. xplossbuffs (Jobtastic 2, Basil 1.05)
         float both = CareerFixCore.BuffFactor(true, 2f, true, 1.05f);

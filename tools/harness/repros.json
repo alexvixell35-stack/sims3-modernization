@@ -113985,7 +113985,7 @@
     "fix": "ts3fixes CareerFix.cs: careerclonefresh, reportsalarmkeep, skillstipendload, xplossbuffs, overmaxgoal, embezzleclamp (default on) and their hh switches for household and selected Sims (default on: EA bugs, EA's own path), docs/2035",
     "save": "any world with working Sims (arm and status check)",
     "note": "CareerFixCheck 'status' prints the hooks in place, shared-at-load (careers found sharing a container with the static career or another Sim's at the last world load; -1 = no scan), shared-now and unshared (careers given their own copies, load + status), and how often each fix acted this session. The status call unshares as the load does (not while careerclonefresh is off). The other five fixes are only armed here: no step forces a case. The harness does not save.",
-    "expect": "every status line: hooks=9/9 errors=0 not-found=none; switches=111111111111 at load, 010101010101 off, 111111111111 on; shared-at-load >= 0; the last line shared-now=0. 0 script errors.",
+    "expect": "every status line: hooks=10/10 errors=0 not-found=none; switches=111111111111 at load, 010101010101 off, 111111111111 on; shared-at-load >= 0; the last line shared-now=0. 0 script errors.",
     "steps": [
       {
         "cmd": "reflect_call",
@@ -114050,7 +114050,7 @@
           ]
         },
         "waitS": 1,
-        "note": "on: hooks=9/9, switches all 1"
+        "note": "on: hooks=10/10, switches all 1"
       },
       {
         "cmd": "reflect_call",
