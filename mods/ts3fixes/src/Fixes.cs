@@ -511,6 +511,7 @@ namespace Ts3Fixes
             ApplyTutorBalloonAlarm();   // docs/587 EP4 §10.7
             ApplyOneShotVfx();   // docs/587 EP5 §11.1
             ApplyEpBatch5b();   // docs/587 EP5 §11.2
+            ApplySocialRel();  // docs/2026: ltrgainloss, kissmakeupliking, petbffactor, stcdecayoffender, contextswitchfun, petbonushuman, dislikeschildrenvisit (+ hh), EA social and relationship bugs
             ApplyEpBatch6();   // docs/587 EP6 §12.1
             ApplyStoreBatch1();   // docs/587 store §13
             ApplyEaBugs500();   // docs/500, default ON since the 2026-12-10 import (playpenflags, voodoobindwait, saunawoohoopreg, lotentrypet, horselotentry)
@@ -3403,6 +3404,20 @@ namespace Ts3Fixes
                 case "deadrefconvo": return Instantiator.kDeadRefConvo;  // EA bug fix, off (DeadRefs.cs phase 15, docs/517 §4)
                 case "takeariskguard": return Instantiator.kTakeARiskGuard;  // EA bug fix, off (TakeARiskGuard.cs, docs/529 §4)
                 case "playpenflags": return Instantiator.kPlaypenFlags;  // EA bug fix, ON (EaBugs500.cs, docs/500)
+                case "ltrgainloss": return Instantiator.kLtrGainLoss;  // EA bug fix, ON, never household Sims (SocialRel.cs, docs/2026)
+                case "ltrgainlosshh": return Instantiator.kLtrGainLossHh;  // the same for household and selected Sims, on (EA bug, EA's own path)
+                case "kissmakeupliking": return Instantiator.kKissMakeupLiking;  // EA bug fix, ON, never household Sims (SocialRel.cs, docs/2026)
+                case "kissmakeuplikinghh": return Instantiator.kKissMakeupLikingHh;  // the same for household and selected Sims, on (EA bug, EA's own path)
+                case "petbffactor": return Instantiator.kPetBffActor;  // EA bug fix, ON, never household Sims (SocialRel.cs, docs/2026)
+                case "petbffactorhh": return Instantiator.kPetBffActorHh;  // the same for household and selected Sims, on (EA bug, EA's own path)
+                case "stcdecayoffender": return Instantiator.kStcDecayOffender;  // EA bug fix, ON, never household Sims (SocialRel.cs, docs/2026)
+                case "stcdecayoffenderhh": return Instantiator.kStcDecayOffenderHh;  // the same for household and selected Sims, on (EA bug, EA's own path)
+                case "contextswitchfun": return Instantiator.kContextSwitchFun;  // EA bug fix, ON, never household Sims (SocialRel.cs, docs/2026)
+                case "contextswitchfunhh": return Instantiator.kContextSwitchFunHh;  // the same for household and selected Sims, on (EA bug, EA's own path)
+                case "petbonushuman": return Instantiator.kPetBonusHuman;  // EA bug fix, ON, never household Sims (SocialRel.cs, docs/2026)
+                case "petbonushumanhh": return Instantiator.kPetBonusHumanHh;  // the same for household and selected Sims, on (EA bug, EA's own path)
+                case "dislikeschildrenvisit": return Instantiator.kDislikesChildrenVisit;  // EA bug fix, OFF (intent unclear), never household Sims (SocialRel.cs, docs/2026)
+                case "dislikeschildrenvisithh": return Instantiator.kDislikesChildrenVisitHh;  // the same for household and selected Sims, on (EA bug, EA's own path)
                 case "voodoobindwait": return Instantiator.kVoodooBindWait;  // EA bug fix, ON (EaBugs500.cs, docs/500)
                 case "saunawoohoopreg": return Instantiator.kSaunaWooHooPreg;  // EA bug fix, ON (EaBugs500.cs, docs/500)
                 case "lotentrypet": return Instantiator.kLotEntryPet;  // EA bug fix, off in the v0.3.4 RC (EaBugs500.cs, docs/500)

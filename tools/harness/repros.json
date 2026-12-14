@@ -113980,6 +113980,93 @@
     ]
   },
   {
+    "id": "socialrel-check",
+    "bug": "docs/2026: seven EA social and relationship defects: gain multipliers (Nurturing, Super Nanny, Store room sets) scale relationship losses and the midnight decay; Kiss And Make Up / Rebound Kiss roll the liking anew; a pet's autonomous BFF removes the BFF of the wrong Sim; the short-term context decay makes Sim A or the active Sim the offender; the Fun gain / loss for a context switch never fires; pet acceptance bonuses apply to human targets; the Dislikes Children zero is overwritten on visits and at parties",
+    "fix": "ts3fixes SocialRel.cs: ltrgainloss, kissmakeupliking, petbffactor, stcdecayoffender, contextswitchfun, petbonushuman, dislikeschildrenvisit (default on) and their hh switches for household and selected Sims (default on: EA bugs, EA's own path), docs/2026",
+    "save": "any world (arm and status check)",
+    "note": "SocialRelCheck 'status' prints the hooks in place and how often each fix acted this session. The seven fixes are only armed here: no step forces a case. The harness does not save.",
+    "expect": "both status lines: hooks=9/9 errors=0 not-found=none; the first ends switches=01010101010101, the second switches=11111111111111. 0 script errors.",
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "ltrgainloss": false,
+          "kissmakeupliking": false,
+          "petbffactor": false,
+          "stcdecayoffender": false,
+          "contextswitchfun": false,
+          "petbonushuman": false,
+          "dislikeschildrenvisit": false
+        },
+        "note": "off first",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SocialRelCheck",
+          "args": [
+            "status"
+          ]
+        },
+        "waitS": 1,
+        "note": "off: the switches read 01 each"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "ltrgainloss": true,
+          "ltrgainlosshh": true,
+          "kissmakeupliking": true,
+          "kissmakeuplikinghh": true,
+          "petbffactor": true,
+          "petbffactorhh": true,
+          "stcdecayoffender": true,
+          "stcdecayoffenderhh": true,
+          "contextswitchfun": true,
+          "contextswitchfunhh": true,
+          "petbonushuman": true,
+          "petbonushumanhh": true,
+          "dislikeschildrenvisit": true,
+          "dislikeschildrenvisithh": true
+        },
+        "note": "on (the default), household Sims too",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SocialRelCheck",
+          "args": [
+            "status"
+          ]
+        },
+        "note": "on: hooks=9/9, switches all 1"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "ltrgainloss": true,
+          "ltrgainlosshh": true,
+          "kissmakeupliking": true,
+          "kissmakeuplikinghh": true,
+          "petbffactor": true,
+          "petbffactorhh": true,
+          "stcdecayoffender": true,
+          "stcdecayoffenderhh": true,
+          "contextswitchfun": true,
+          "contextswitchfunhh": true,
+          "petbonushuman": true,
+          "petbonushumanhh": true,
+          "dislikeschildrenvisit": true,
+          "dislikeschildrenvisithh": true
+        }
+      }
+    ]
+  },
+  {
     "id": "saunawoohoopreg-check",
     "bug": "Sauna WooHoo is offered on a visibly pregnant target: EA tests the actor twice (household-visible) (docs/500)",
     "fix": "ts3fixes EaBugs500.cs: saunawoohoopreg (default off), docs/500",
