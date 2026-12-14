@@ -233215,5 +233215,87 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "schoolparent-check",
+    "bug": "docs/2046: six EA school and parenting defects: the boarding-school trait swap never happens for a student with full trait slots; trouble points left after forgiveness vanish (decay from tick 0); a child's after-school recital is offered again after every school day; the parents-like-each-other play date checks the child against the other parent, not the other child; the failing and honor-roll school notices come once per school; GetSleepDreamManagerForSim returns null the first time",
+    "fix": "ts3fixes SchoolParent.cs: boardingtraitswap, forgivedecay, recitalreoffer, playdatepair, schoolwarnreset, dreammanagerfirst (default on) and their hh switches for household and selected Sims (default on: EA bugs, EA's own path), docs/2046",
+    "save": "any world (arm and status check)",
+    "note": "SchoolParentCheck 'status' prints the hooks in place and how often each fix acted this session. The six fixes are only armed here: no step forces a case. The harness does not save.",
+    "expect": "both status lines: hooks=6/6 errors=0 not-found=none; the first ends switches=010101010101, the second switches=111111111111. 0 script errors.",
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "boardingtraitswap": false,
+          "forgivedecay": false,
+          "recitalreoffer": false,
+          "playdatepair": false,
+          "schoolwarnreset": false,
+          "dreammanagerfirst": false
+        },
+        "note": "off first",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SchoolParentCheck",
+          "args": [
+            "status"
+          ]
+        },
+        "waitS": 1,
+        "note": "off: the switches read 01 each"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "boardingtraitswap": true,
+          "boardingtraitswaphh": true,
+          "forgivedecay": true,
+          "forgivedecayhh": true,
+          "recitalreoffer": true,
+          "recitalreofferhh": true,
+          "playdatepair": true,
+          "playdatepairhh": true,
+          "schoolwarnreset": true,
+          "schoolwarnresethh": true,
+          "dreammanagerfirst": true,
+          "dreammanagerfirsthh": true
+        },
+        "note": "on (the default), household Sims too",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SchoolParentCheck",
+          "args": [
+            "status"
+          ]
+        },
+        "note": "on: hooks=6/6, switches all 1"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "boardingtraitswap": true,
+          "boardingtraitswaphh": true,
+          "forgivedecay": true,
+          "forgivedecayhh": true,
+          "recitalreoffer": true,
+          "recitalreofferhh": true,
+          "playdatepair": true,
+          "playdatepairhh": true,
+          "schoolwarnreset": true,
+          "schoolwarnresethh": true,
+          "dreammanagerfirst": true,
+          "dreammanagerfirsthh": true
+        }
+      }
+    ]
   }
 ]

@@ -64,6 +64,8 @@ namespace Ts3Fixes
                 case "blanktns": return EpLive(typeof(BtnHook), 1, "sBtnFormat", sBtnFormat, null);
                 case "blogorphan": return EpLive(typeof(WlNode), 0, "sWlListener", sWlListener, null);
                 case "boardingschoolmoney": return EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(BDbBubbleHook), 1), EpLive(typeof(BDbFogHook), 1)), EpLive(typeof(BDbJunkHook), 1)), EpLive(typeof(BDbPetBedHook), 1)), EpLive(typeof(BDbRegisterHook), 1));
+                case "boardingtraitswap": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(ScpBoardingHook), 1, "sScpBsChance", sScpBsChance, typeof(int), "sScpBsChance", sScpBsChance, "static", "sScpBsChance", sScpBsChance, null), EpLive(typeof(ScpDreamHook), 1)), EpLive(typeof(ScpForgiveHook), 1)), EpLive(typeof(ScpPlayDateHook), 1)), EpLive(typeof(ScpRecitalHook), 1)), EpLive(typeof(ScpWarnHook), 1));
+                case "boardingtraitswaphh": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(ScpBoardingHook), 1, "sScpBsChance", sScpBsChance, typeof(int), "sScpBsChance", sScpBsChance, "static", "sScpBsChance", sScpBsChance, null), EpLive(typeof(ScpDreamHook), 1)), EpLive(typeof(ScpForgiveHook), 1)), EpLive(typeof(ScpPlayDateHook), 1)), EpLive(typeof(ScpRecitalHook), 1)), EpLive(typeof(ScpWarnHook), 1));
                 case "boatgetoutdiag": return EpLive(typeof(BoatGetOutDiagHook), 1);
                 case "boatgetoutguard": return EpLive(typeof(BoatGetOutDiagHook), 1);
                 case "boatlandstuck": return EpLive(typeof(BoatLandStuckHook), 1);
@@ -192,6 +194,8 @@ namespace Ts3Fixes
                 case "doorshare": return EpJoin(EpLive(typeof(DoorShareCbHook), 0), EpLive(typeof(DoorShareLotHook), 2));
                 case "dragoncurserun": return EpLive(typeof(WsCurseHook), 1);
                 case "dreamcleanup": return EpLive(typeof(DcHook), 1, "sDcRemoval", sDcRemoval, null);
+                case "dreammanagerfirst": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(ScpBoardingHook), 1, "sScpBsChance", sScpBsChance, typeof(int), "sScpBsChance", sScpBsChance, "static", "sScpBsChance", sScpBsChance, null), EpLive(typeof(ScpDreamHook), 1)), EpLive(typeof(ScpForgiveHook), 1)), EpLive(typeof(ScpPlayDateHook), 1)), EpLive(typeof(ScpRecitalHook), 1)), EpLive(typeof(ScpWarnHook), 1));
+                case "dreammanagerfirsthh": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(ScpBoardingHook), 1, "sScpBsChance", sScpBsChance, typeof(int), "sScpBsChance", sScpBsChance, "static", "sScpBsChance", sScpBsChance, null), EpLive(typeof(ScpDreamHook), 1)), EpLive(typeof(ScpForgiveHook), 1)), EpLive(typeof(ScpPlayDateHook), 1)), EpLive(typeof(ScpRecitalHook), 1)), EpLive(typeof(ScpWarnHook), 1));
                 case "dreamrootorphan": return EpLive(typeof(WlNode), 0, "sWlListener", sWlListener, null);
                 case "drivertaskasync": return EpLive(typeof(RouteBackoffHook), 4);
                 case "eanullguards": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(BoatParkGoneHook), 1), EpLive(typeof(BookHandPutDownHook), 1)), EpLive(typeof(BookHandQueueHook), 1, "sBhActor", sBhActor, null)), EpLive(typeof(BribeHook), 1, "sBribeTable", sBribeTable, null)), EpLive(typeof(CarryHook), 1)), EpLive(typeof(ConvTurnHook), 1)), EpLive(typeof(FireworksFizzleHook), 0)), EpLive(typeof(GraduationAttendHook), 1)), EpLive(typeof(GraduationCityHallHook), 1)), EpLive(typeof(MotivesHook), 1, "sMnhHousehold", sMnhHousehold, null)), EpLive(typeof(OutfitClearHook), 2)), EpLive(typeof(SwAbuseHook), 1)), EpLive(typeof(SwAdoptHook), 1)), EpLive(typeof(SwPetAdoptHook), 1)), EpLive(typeof(SwPutUpHook), 1)), EpLive(typeof(ThrowHook), 3)), EpLive(typeof(TopicHook), 4));
@@ -266,6 +270,8 @@ namespace Ts3Fixes
                 case "followveh": return EpLive(typeof(FvRouteHook), 1);
                 case "followvehhh": return EpLive(typeof(FvRouteHook), 1);
                 case "foodtraygrill": return EpLive(typeof(B12FtgHook), 1);
+                case "forgivedecay": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(ScpBoardingHook), 1, "sScpBsChance", sScpBsChance, typeof(int), "sScpBsChance", sScpBsChance, "static", "sScpBsChance", sScpBsChance, null), EpLive(typeof(ScpDreamHook), 1)), EpLive(typeof(ScpForgiveHook), 1)), EpLive(typeof(ScpPlayDateHook), 1)), EpLive(typeof(ScpRecitalHook), 1)), EpLive(typeof(ScpWarnHook), 1));
+                case "forgivedecayhh": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(ScpBoardingHook), 1, "sScpBsChance", sScpBsChance, typeof(int), "sScpBsChance", sScpBsChance, "static", "sScpBsChance", sScpBsChance, null), EpLive(typeof(ScpDreamHook), 1)), EpLive(typeof(ScpForgiveHook), 1)), EpLive(typeof(ScpPlayDateHook), 1)), EpLive(typeof(ScpRecitalHook), 1)), EpLive(typeof(ScpWarnHook), 1));
                 case "freshclothingresume": return EpLive(typeof(BFcHook), 1, "sFcMap", sFcMap, null);
                 case "fridgeff": return EpJoin(EpLive(typeof(FfHaveHook), 1, "sFfThing", sFfThing, null), EpLive(typeof(FfLeftHook), 0, "sFfChosen", sFfChosen, null));
                 case "fridgefflog": return EpJoin(EpLive(typeof(FfHaveHook), 1, "sFfThing", sFfThing, null), EpLive(typeof(FfLeftHook), 0, "sFfChosen", sFfChosen, null));
@@ -463,6 +469,8 @@ namespace Ts3Fixes
                 case "placeholderunseen": return EpLive(typeof(PhCheckHook), 1);
                 case "plantdormantflip": return EpLive(typeof(B13PfHook), 1, "sPfLeafless", sPfLeafless, 0, "sPfFrost", sPfFrost, typeof(float), "sPfFrost", sPfFrost, "static", "sPfLeaves", sPfLeaves, typeof(float), "sPfLeaves", sPfLeaves, "static", "sPfDormant", sPfDormant, typeof(bool), "sPfDormant", sPfDormant, null, "sPfFrosted", sPfFrosted, 0, "sPfDelete", sPfDelete, 0);
                 case "plantdormanttime": return EpLive(typeof(B13PtHook), 1, "sPfDormant", sPfDormant, typeof(bool), "sPtLast", sPtLast, null);
+                case "playdatepair": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(ScpBoardingHook), 1, "sScpBsChance", sScpBsChance, typeof(int), "sScpBsChance", sScpBsChance, "static", "sScpBsChance", sScpBsChance, null), EpLive(typeof(ScpDreamHook), 1)), EpLive(typeof(ScpForgiveHook), 1)), EpLive(typeof(ScpPlayDateHook), 1)), EpLive(typeof(ScpRecitalHook), 1)), EpLive(typeof(ScpWarnHook), 1));
+                case "playdatepairhh": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(ScpBoardingHook), 1, "sScpBsChance", sScpBsChance, typeof(int), "sScpBsChance", sScpBsChance, "static", "sScpBsChance", sScpBsChance, null), EpLive(typeof(ScpDreamHook), 1)), EpLive(typeof(ScpForgiveHook), 1)), EpLive(typeof(ScpPlayDateHook), 1)), EpLive(typeof(ScpRecitalHook), 1)), EpLive(typeof(ScpWarnHook), 1));
                 case "playpenflags": return EpJoin(EpJoin(EpLive(typeof(E500OutsideHook), 0), EpLive(typeof(E500SocialHook), 0)), EpLive(typeof(E500TakeOutHook), 0, "sE5Pick1", sE5Pick1, typeof(ulong)));
                 case "plumbotfacelistener": return EpLive(typeof(PlumbotFaceHook), 0, "sPfOwner", sPfOwner, null);
                 case "pondclearscan": return EpLive(typeof(PcsHook), 1);
@@ -502,6 +510,8 @@ namespace Ts3Fixes
                 case "reactioncopy": return EpLive(typeof(BRcHook), 1);
                 case "reactiongrumpy": return EpLive(typeof(BRgHook), 1, "sRgType", sRgType, null);
                 case "reaperflow": return EpJoin(EpLive(typeof(RfChessHook), 0), EpLive(typeof(RfVendingHook), 0));
+                case "recitalreoffer": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(ScpBoardingHook), 1, "sScpBsChance", sScpBsChance, typeof(int), "sScpBsChance", sScpBsChance, "static", "sScpBsChance", sScpBsChance, null), EpLive(typeof(ScpDreamHook), 1)), EpLive(typeof(ScpForgiveHook), 1)), EpLive(typeof(ScpPlayDateHook), 1)), EpLive(typeof(ScpRecitalHook), 1)), EpLive(typeof(ScpWarnHook), 1));
+                case "recitalreofferhh": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(ScpBoardingHook), 1, "sScpBsChance", sScpBsChance, typeof(int), "sScpBsChance", sScpBsChance, "static", "sScpBsChance", sScpBsChance, null), EpLive(typeof(ScpDreamHook), 1)), EpLive(typeof(ScpForgiveHook), 1)), EpLive(typeof(ScpPlayDateHook), 1)), EpLive(typeof(ScpRecitalHook), 1)), EpLive(typeof(ScpWarnHook), 1));
                 case "relremovesafe": return EpLive(typeof(RrsHook), 1);
                 case "reltablesapart": return EpLive(typeof(RelTablesApartHook), 1);
                 case "repairmanskill": return EpLive(typeof(B13RsHook), 1, "sRsMin", sRsMin, typeof(int), "sRsMin", sRsMin, "static", "sRsMax", sRsMax, typeof(int), "sRsMax", sRsMax, "static");
@@ -542,6 +552,8 @@ namespace Ts3Fixes
                 case "savedstacks": return EpLive(typeof(SavedStackHook), 1);
                 case "scarepriority": return EpJoin(EpJoin(EpLive(typeof(SpMegaHook), 0), EpLive(typeof(SpScareHook), 0)), EpLive(typeof(SpShockHook), 0));
                 case "scavengernolot": return EpLive(typeof(BScHook), 1);
+                case "schoolwarnreset": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(ScpBoardingHook), 1, "sScpBsChance", sScpBsChance, typeof(int), "sScpBsChance", sScpBsChance, "static", "sScpBsChance", sScpBsChance, null), EpLive(typeof(ScpDreamHook), 1)), EpLive(typeof(ScpForgiveHook), 1)), EpLive(typeof(ScpPlayDateHook), 1)), EpLive(typeof(ScpRecitalHook), 1)), EpLive(typeof(ScpWarnHook), 1));
+                case "schoolwarnresethh": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(ScpBoardingHook), 1, "sScpBsChance", sScpBsChance, typeof(int), "sScpBsChance", sScpBsChance, "static", "sScpBsChance", sScpBsChance, null), EpLive(typeof(ScpDreamHook), 1)), EpLive(typeof(ScpForgiveHook), 1)), EpLive(typeof(ScpPlayDateHook), 1)), EpLive(typeof(ScpRecitalHook), 1)), EpLive(typeof(ScpWarnHook), 1));
                 case "sciencefxstop": return EpLive(typeof(B12SfHook), 1, "sSfSet", sSfSet, null, "sSfStop", sSfStop, 0);
                 case "sculptpose": return EpLive(typeof(SpHook), 1, "sSpSculptee", sSpSculptee, null, "sSpSculptor", sSpSculptor, null);
                 case "seasickpaused": return EpLive(typeof(SeasickHook), 1);
