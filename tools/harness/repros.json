@@ -1,5 +1,60 @@
 [
   {
+    "id": "moneyfix1214-check",
+    "bug": "docs/2047: an Interior Designer renovation over budget (kAllowPlayerToUseFamilyFundsToGoOverBudget, shipped True) counts the overspend twice: the buy-mode funds readout (Renovation.AvailableFunds) and the World funds query the catalog asks return budget left + family funds after ChangeBalance already took the overspend from the family funds (budget 1000, family 5000, spend 1500: 4000 shown, 4500 real); CouldChangeBalance locks family-inventory items by FamilyFunds + delta - mBalance (too strict under budget, too loose over it)",
+    "fix": "ts3fixes MoneyFix1214.cs: designerfunds (default on; one switch, no hh pair: only the player's renovating Sim reaches these paths), docs/2047",
+    "save": "any world (arm and status check)",
+    "note": "MoneyFix1214Check 'status' prints the hooks in place and how often a funds readout or lock test differed from EA's this session. The fix is only armed here: no step enters renovation buy mode. The harness does not save.",
+    "expect": "both status lines: hooks=3/3 missed=none errors=0 overbudget-tunable=1 not-found=none; the first ends switches=0, the second switches=1. 0 script errors.",
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "designerfunds": false
+        },
+        "note": "off first",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MoneyFix1214Check",
+          "args": [
+            "status"
+          ]
+        },
+        "waitS": 1,
+        "note": "off: switches=0"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "designerfunds": true
+        },
+        "note": "on (the default)",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MoneyFix1214Check",
+          "args": [
+            "status"
+          ]
+        },
+        "note": "on: hooks=3/3 missed=none, switches=1"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "designerfunds": true
+        }
+      }
+    ]
+  },
+  {
     "id": "rewind-s1-smoke-sv",
     "bug": "docs/270 §43 two-level snapshots: S1 = Sunset Valley first-visit load after Play (no skip list, born clouds no lot)",
     "fix": "harness only (queue.ts rewindAt S1)",
