@@ -532,6 +532,12 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kKickOutOffLotHh value="False" />
     <kMoveBioKeep value="True" />
     <kMoveBioKeepHh value="True" />
+    <kMoveFinish value="True" />
+    <kMoveFinishHh value="True" />
+    <kMoveFinishMinutes value="240" />
+    <kMoveReachGuard value="True" />
+    <kMoveReachGuardHh value="True" />
+    <kMoveFlagKeep value="True" />
     <kLotEntryPet value="False" />
     <kHorseLotEntry value="False" />
     <kMiniHomeLot value="True" />

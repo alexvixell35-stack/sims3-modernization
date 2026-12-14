@@ -113996,6 +113996,71 @@
     ]
   },
   {
+    "id": "movehang-check",
+    "bug": "docs/2048: a household move's walk (MovingSituation) that ends or never ends: a reset, cancel or failed route of the leader ends the move with every mover where it stands (the move counts as done, the household on the street or at the old house); a move stuck in the wave stage, or whose Exit stopped in a child's CleanUp, keeps autonomy off, socials hidden and the moving mark on its Sims for good (Build/Buy, Edit Town, travel and Move refused); an exception in an arrival or wave callback leaves the move alive with nothing to end it; a deleted mover keeps its socials hidden; the marriage move's first group clears the move-in-progress flag while the second still walks",
+    "fix": "ts3fixes MoveHang.cs: movefinish (arrival sweep with EA's GoHereWith timeout teleport, a 30 sim-minute watchdog alarm that ends a move alive past kMoveFinishMinutes 240 with EA's Exit and finishes an exited, never cleaned-up one, the deleted mover's fields), movereachguard (try/catch/finally with EA's Exit around the six arrival and wave callbacks), each with an hh switch (all default on), and moveflagkeep (default on, no hh), docs/2048",
+    "save": "any world (arm and status check)",
+    "note": "MoveHangCheck 'status' prints the hooks in place (8: the 8 Patch calls of ApplyMoveHang), the swaps refused (missed=), the watchdog alarm and its limit, and how often each fix acted this session. The fixes are only armed here: no step moves a household. The harness does not save.",
+    "expect": "both status lines: hooks=8/8 missed=none alarm=on limit=240 errors=0 not-found=none; the first has switches=01010, the second switches=11111. 0 script errors.",
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "movefinish": false,
+          "movereachguard": false,
+          "moveflagkeep": false
+        },
+        "note": "off first",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MoveHangCheck",
+          "args": [
+            "status"
+          ]
+        },
+        "waitS": 1,
+        "note": "off: the switches read 01 per fix with an hh switch (the hh switch alone does nothing), moveflagkeep 0"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "movefinish": true,
+          "movefinishhh": true,
+          "movereachguard": true,
+          "movereachguardhh": true,
+          "moveflagkeep": true
+        },
+        "note": "on, household Sims too",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MoveHangCheck",
+          "args": [
+            "status"
+          ]
+        },
+        "note": "on: hooks=8/8 missed=none, switches all 1"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "movefinish": true,
+          "movefinishhh": true,
+          "movereachguard": true,
+          "movereachguardhh": true,
+          "moveflagkeep": true
+        }
+      }
+    ]
+  },
+  {
     "id": "playpenflags-check",
     "bug": "A playpen busy mark (pick-up, outside play, toddler sync) stays set after a reset or exception mid-run, so the toddler and later adults wait for good (household-visible) (docs/500)",
     "fix": "ts3fixes EaBugs500.cs: playpenflags (default off), docs/500",
