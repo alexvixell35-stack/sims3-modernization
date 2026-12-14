@@ -197,9 +197,10 @@ namespace Ts3Fixes
             public CcActionData() : base(null, CommodityTypes.Undefined, ProductVersion.BaseGame, null, false) { }
             public InteractionTestResult TestHook(Sim actor, Sim other, bool isAutonomous, ActiveTopic topic, ref GreyedOutTooltipCallback greyedOutTooltipCallback, ChecksToSkip checksToSkip, bool needsCustomTest)
             {
-                if (!CcOn()) return TestOrig(actor, other, isAutonomous, topic, ref greyedOutTooltipCallback, checksToSkip, needsCustomTest);
+                // akttfix, frankentopicbot (SocialAvail.cs, docs/2032) ride on this hook: one swap per method
+                if (!CcOn()) return SavTestAfter(this, actor, other, checksToSkip, TestOrig(actor, other, isAutonomous, topic, ref greyedOutTooltipCallback, checksToSkip, needsCustomTest));
                 CcCount(13); uint t = CcT0();
-                try { return TestOrig(actor, other, isAutonomous, topic, ref greyedOutTooltipCallback, checksToSkip, needsCustomTest); } finally { CcTime(13, t); }
+                try { return SavTestAfter(this, actor, other, checksToSkip, TestOrig(actor, other, isAutonomous, topic, ref greyedOutTooltipCallback, checksToSkip, needsCustomTest)); } finally { CcTime(13, t); }
             }
             public InteractionTestResult TestOrig(Sim actor, Sim other, bool isAutonomous, ActiveTopic topic, ref GreyedOutTooltipCallback greyedOutTooltipCallback, ChecksToSkip checksToSkip, bool needsCustomTest) { return InteractionTestResult.Pass; } // receives ActionData.Test's original header
         }

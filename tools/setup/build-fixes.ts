@@ -505,6 +505,14 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kDeadRefConvo value="True" />
     <kTakeARiskGuard value="True" />
     <kPlaypenFlags value="True" />
+    <kSaaAllGroups value="True" />
+    <kSaaAllGroupsHh value="True" />
+    <kAkttFix value="True" />
+    <kAkttFixHh value="True" />
+    <kJuicedRomance value="True" />
+    <kJuicedRomanceHh value="True" />
+    <kFrankenTopicBot value="True" />
+    <kFrankenTopicBotHh value="True" />
     <kVoodooBindWait value="True" />
     <kSaunaWooHooPreg value="True" />
     <kLotEntryPet value="False" />

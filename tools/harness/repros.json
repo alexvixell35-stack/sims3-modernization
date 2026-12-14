@@ -113980,6 +113980,78 @@
     ]
   },
   {
+    "id": "socialavail-check",
+    "bug": "docs/2032: four EA social availability defects: a relationship group that only \"Gr All\" rows of the availability table made (EP10: Disliked, Distant Friend, Ex, Enemy... in Ok, Friendly, Very Friendly, Flirty) gets only those rows' social, not Default's list; a social that needs the target to have a trait (Applaud Vegetarianism, Compliment Cleverness...) skips that test when the actor has the trait; Juiced Kiss / Juiced Make Out have no romance gate (teen and adult); Show Off Features, Talk About Oil Brands and Boast About Computing Power need a bot chip but keep the Frankenstein test no plumbot passes",
+    "fix": "ts3fixes SocialAvail.cs: saaallgroups, akttfix, juicedromance, frankentopicbot (default on) and their hh switches for household and selected Sims (default on: EA bugs, EA's own path), docs/2032",
+    "save": "any world (arm and status check)",
+    "note": "SocialAvailCheck 'status' prints the hooks in place, the availability table check (the groups only All rows made, with EA's live counts: group socials/Default socials) and how often each fix acted this session. No step forces a case. The harness does not save.",
+    "expect": "both status lines: hooks=4/4 build=ok errors=0. allonly and table= are read from EA's live table: the static scan predicts allonly=15 and ok 3/45 (Disliked, DistantFriend, ExSpouse, Ex, Enemy, OldEnemies), friendly 3/48 and veryfriendly 2/37 (Disliked, DistantFriend), flirty 1/14 (Stranger, Disliked, DistantFriend, Enemy, OldEnemies); allonly=0 or other numbers disprove it. The first line ends switches=01010101, the second switches=11111111. 0 script errors.",
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "saaallgroups": false,
+          "akttfix": false,
+          "juicedromance": false,
+          "frankentopicbot": false
+        },
+        "note": "off first",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SocialAvailCheck",
+          "args": [
+            "status"
+          ]
+        },
+        "waitS": 1,
+        "note": "off: the switches read 01 each; the table check is filled on this first call"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "saaallgroups": true,
+          "saaallgroupshh": true,
+          "akttfix": true,
+          "akttfixhh": true,
+          "juicedromance": true,
+          "juicedromancehh": true,
+          "frankentopicbot": true,
+          "frankentopicbothh": true
+        },
+        "note": "on (the default), household Sims too",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SocialAvailCheck",
+          "args": [
+            "status"
+          ]
+        },
+        "note": "on: hooks=4/4, switches all 1"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "saaallgroups": true,
+          "saaallgroupshh": true,
+          "akttfix": true,
+          "akttfixhh": true,
+          "juicedromance": true,
+          "juicedromancehh": true,
+          "frankentopicbot": true,
+          "frankentopicbothh": true
+        }
+      }
+    ]
+  },
+  {
     "id": "saunawoohoopreg-check",
     "bug": "Sauna WooHoo is offered on a visibly pregnant target: EA tests the actor twice (household-visible) (docs/500)",
     "fix": "ts3fixes EaBugs500.cs: saunawoohoopreg (default off), docs/500",
