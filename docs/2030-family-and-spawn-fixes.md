@@ -10,8 +10,8 @@ Switches, one pair per fix: `marrymovefunds`, `movesharegiver`, `inlawmarriedonl
 `paparazzizeroweight`, each with an `...hh` switch. All default on except `marrymovefundshh` (section 1). The base switch
 never acts when a household, selected or unknown-scope Sim, or the active household's money, is involved; the `hh`
 switch widens it. Code: `mods/ts3fixes/src/FamilyFix.cs`, rules in `FamilyFixCore.cs`, the two side-uncle hooks of
-uncleguard in `RelAlarmGuard.cs` call it. Self-check `tools/selftest/familyfix` (40 rows), repro `familyfix-check`,
-status op `FamilyFixCheck`. No counters, nothing saved, no save format change.
+uncleguard in `RelAlarmGuard.cs` call it. Self-check `tools/selftest/familyfix` (45 rows), repro `familyfix-check`,
+status op `FamilyFixCheck` (`status`, and the read-only `funds` probe, section 8). No counters, nothing saved, no save format change.
 
 Shipped tuning (base game XML): `kMaxMoneyTransferredNormal` 5000, `kMaxMoneyTransferredRich` 20000 (C# 50000 /
 100000), `GameEntryMovingModel.kMovePerPersonPrecentage` 0.3 (C# 0.1), `kMinMoneyTransferred` 0 (C# 1000),
@@ -135,18 +135,42 @@ Shipped tuning (base game XML): `kMaxMoneyTransferredNormal` 5000, `kMaxMoneyTra
 
 ## 8. Checks
 
-- `node tools/selftest/familyfix/run.ts`: 40 rows (household gate, each rule, EA's formulas as mutants with the shipped
-  tuning).
+- `node tools/selftest/familyfix/run.ts`: 45 rows (household gate, each rule, EA's formulas as mutants with the shipped
+  tuning, the funds probe's test).
 - Repro `familyfix-check`: switches off, `FamilyFixCheck status`, switches on, `status`. Expected: `hooks=8/8
   errors=0 not-found=none`.
 - `FamilyFixCheck status`: per fix, how often it acted this session (`marrymovefunds` counts source-funds calls on the
   real funds, the dialog asks more than once per move).
+- `FamilyFixCheck funds` (read only, in the repro with `"max": 6000`): proves sections 1 and 2 without a wedding.
+  - Picks a selectable young adult or older of the active household and an NPC young adult or older of another
+    household with a home lot, 2+ members and more than `kMaxMoneyTransferredNormal` (`pick=qualified`; else the
+    richest such household, `pick=richest`, funds as they are). No funds are changed.
+  - Builds EA's models as EA's callers do: `new GameplayMovingModel(actor, npc)` as `SocialCallback.OnMoveInWith`
+    (:1708, called by `OnMarried` :1429) and `new GameplayMovingModel(npc, activeHousehold)` as
+    `OnAskToMoveInAccepted` (:3024). Both callers first run simler's `Other.AskToMoveInAgeUpFix`, which the probe leaves
+    out (it can age a Sim up).
+  - Read only [verified]: the two constructor branches that change the world are `BuildTravelHousehold` (an active
+    travel household: unpacks MiniSims into it) and `BuildForeignHousehold` (a tourist family: creates a household and
+    moves the tourists); the probe skips on vacation, while travelling, in a travel world and for a tourist family. The
+    rest of both constructors only reads the households and fills the model's own lists. `GetHouseholdFunds` (and
+    `GetTargetLotCost`, `GetMaxMoneyTransferred`, `CountSimsIncludingPregnancy`, `NumActorMembersCountingPregnancy`)
+    only read and set the model's `mNewSourceFunds` / `mNewTargetFunds`. `CalculatePlayerFunds` is not reached (the
+    source is never the active household).
+  - Asks `GetHouseholdFunds(true)` and `(false)`, as `MoveDialogBase` (:382-383) does, with `marrymovefunds`,
+    `movesharegiver` and their `hh` switches forced off, then on; the switch table is put back in `finally`. The
+    models are dropped with `OnDialogCancelled` (MoveDialog's Cancel) and `OnCanceled` (its declined confirm), both
+    no-ops on these models.
+  - One line, no names: `npc=<household name length> pick= members= funds= cap= tgt-members= tgt-funds= ea-src= ea-tgt=
+    fix-src= fix-tgt= ok= | move ea-src= ea-tgt= fix-src= fix-tgt= ok=`. `ok`: what the NPC family loses
+    (`funds - src`) is what the active household gains (`tgt - tgt-funds`).
+  - Expected: `move ok=true` with the fixes. The marriage line reads `ok=false` while `funds` is above `cap`, with or
+    without the fixes: the family loses EA's source-side transfer (capped at 5000 / 20000), the household gains its
+    share of the capped base (for a family of 2 or 3: 0.3 x 5000 = 1500). Section 2, Not changed.
 
 ## 9. Still inferred
 
 - The in-game effect of all five fixes: nothing was run in game.
 - That each hook goes in (`hooks=8/8`): the targets resolve at build time, the swap itself runs in game.
-- §1: the marriage dialog asks `GetHouseholdFunds(true)` before Apply (EA's `DoMarriageMove` relies on it too).
 - §2: the size of the change in play (needs a household of 4+ on one side).
 - §5: how often the total is 0, and which lot is first in `AllLots`.
 - §7: that two residential entries never coexist.

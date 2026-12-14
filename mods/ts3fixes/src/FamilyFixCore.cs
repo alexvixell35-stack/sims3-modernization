@@ -39,6 +39,9 @@ namespace Ts3Fixes
         // EA's source side when the source household gives: what is left, never below 0.
         public static int SourceAfterGive(int baseFunds, int transfer) { return Math.Max(baseFunds - transfer, 0); }
 
+        // The funds probe's test (FamilyFixCheck "funds"): what the source family loses is what the target household gains.
+        public static bool FundsOk(int funds, int newSource, int targetFunds, int newTarget) { return newTarget - targetFunds == funds - newSource; }
+
         // ---- 3. inlawmarriedonly ----
         // A link through a sibling's partner makes an in-law (uncle or aunt by marriage, sibling-in-law) only when that
         // partner is a spouse. EA: direct || spouseLink (Genealogy.Spouse is also the steady and the engaged partner).

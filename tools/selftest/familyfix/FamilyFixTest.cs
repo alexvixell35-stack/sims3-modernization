@@ -73,6 +73,16 @@ static class FamilyFixTest
         Check(FamilyFixCore.Transfer(1, 0.1f, 500, 5000, 1000) == 500 && FamilyFixCore.Transfer(1, 0.1f, 5000, 5000, 1000) == 1000, "EA's floor: min(kMin, funds)");
         Check(FamilyFixCore.Transfer(1, 0.3f, 0, 5000, 0) == 0, "no money: nothing moves");
 
+        // the funds probe's test: Ask to Move In (real base 10000, a family of 2 gives 1 to a household of 5 with 8000)
+        Check(!FamilyFixCore.FundsOk(10000, 10000 - lost, 8000, 8000 + eaGain), "mutant (EA): the family loses 3000, the household gains 2000");
+        Check(FamilyFixCore.FundsOk(10000, 10000 - lost, 8000, 8000 + lost), "fix: what the family loses the household gains");
+        // a marriage above the cap (30000, 3 members, into a household of 2 with 8000): the family loses EA's source-side
+        // transfer (5000), the household gains its share of the capped base (0.3 * 5000 = 1500), with or without the fixes
+        int capGain = FamilyFixCore.Transfer(1, FamilyFixCore.Share(0.3f, true, 3), Math.Min(30000, 5000), 5000, 0);
+        Check(capGain == 1500 && !FamilyFixCore.FundsOk(30000, FixMarrySource(30000, 5000, 3, 1), 8000, 8000 + capGain), "marriage above the cap: not conserved (docs/2030 §2, Not changed)");
+        Check(!FamilyFixCore.FundsOk(30000, EaMarrySource(30000, false, 5000, 3, 1), 8000, 8000 + capGain), "mutant (EA): the family loses 30000, the household gains 1500");
+        Check(FamilyFixCore.FundsOk(3000, FixMarrySource(3000, 5000, 3, 1), 8000, 8000 + FamilyFixCore.Transfer(1, 0.3f, 3000, 5000, 0)), "marriage under the cap: conserved");
+
         // 3. inlawmarriedonly
         Check(FamilyFixCore.InLawLink(false, true, false) == false, "fix: a steady / engaged partner of an aunt is no uncle");
         Check(EaLink(false, true), "mutant (EA): sibling == x || sibling.Spouse == x makes him one");

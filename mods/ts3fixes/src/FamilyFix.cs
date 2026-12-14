@@ -311,15 +311,121 @@ namespace Ts3Fixes
             public float LevelOrig(Lot lot) { return 0f; } // receives RolePaparazzi.CalculateLotCelebrityLevel's original header
         }
 
+        // ---- funds probe (read only) -----------------------------------------------------------------------------------
+        // EA's own moving models, built as SocialCallback.OnMoveInWith (the marriage, from OnMarried) and
+        // OnAskToMoveInAccepted build them (without simler's AskToMoveInAgeUpFix, which may age a Sim up), asked
+        // GetHouseholdFunds(true / false) as MoveDialogBase does, with the four money switches off, then on. Read only:
+        // with no travel household and no tourist family EA's constructors only read the households and fill the model's
+        // own lists (BuildTravelHousehold / BuildForeignHousehold are the two branches that would change the world, both
+        // ruled out first), and GetHouseholdFunds writes only the model's mNewSourceFunds / mNewTargetFunds. The models are
+        // dropped with OnDialogCancelled (MoveDialog's Cancel) and OnCanceled (its declined confirm). No names in the line.
+        static readonly string[] kFfmMoney = { "marrymovefunds", "marrymovefundshh", "movesharegiver", "movesharegiverhh" };
+
+        static void FfmForce(bool on)
+        {
+            SwTable();
+            foreach (string s in kFfmMoney) sSwitches[s] = on;
+            SwitchesChanged();
+        }
+
+        static bool FfmAdult(Sim s)
+        {
+            return s != null && !s.HasBeenDestroyed && s.SimDescription != null && s.SimDescription.IsHuman && s.SimDescription.YoungAdultOrAbove;
+        }
+
+        // An NPC young adult or older of another household with a home lot and 2+ members: the first one whose household has
+        // more than kMaxMoneyTransferredNormal (qualified), else the one of the richest such household.
+        static Sim FfmNpc(Household act, out bool qualified)
+        {
+            qualified = false;
+            Sim best = null;
+            int bestFunds = int.MinValue;
+            foreach (Household h in Household.sHouseholdList)
+            {
+                if (h == null || h == act || h.IsSpecialHousehold || h.LotHome == null || h.NumMembers < 2) continue;
+                Sim pick = null;
+                foreach (Sim s in h.Sims) if (FfmAdult(s) && !s.IsSelectable) { pick = s; break; }
+                if (pick == null) continue;
+                if (h.FamilyFunds > GameplayMovingModel.kMaxMoneyTransferredNormal) { qualified = true; return pick; }
+                if (h.FamilyFunds > bestFunds) { best = pick; bestFunds = h.FamilyFunds; }
+            }
+            return best;
+        }
+
+        // EA's new source and target funds of the model after GetHouseholdFunds(true) and (false).
+        static void FfmAsk(GameplayMovingModel m, int[] r, int at)
+        {
+            m.GetHouseholdFunds(true);
+            r[at] = (int)sFfmNewSource.GetValue(m);
+            m.GetHouseholdFunds(false);
+            r[at + 1] = (int)sFfmNewTarget.GetValue(m);
+        }
+
+        static string FfmFunds()
+        {
+            string missing = FfmMissing();
+            if (missing.Length > 0) return "familyfix: funds not-found=" + missing.Trim();
+            if (EpSwapCount(typeof(FfmFundsHook)) == 0) return "familyfix: funds skipped, GetHouseholdFunds hook not in place";
+            Household act = Household.ActiveHousehold;
+            if (act == null || act.LotHome == null) return "familyfix: funds skipped, no active household with a home lot";
+            if (act.IsTravelHousehold || GameStates.IsOnVacation || GameStates.IsTravelling || GameUtils.IsAnyTravelBasedWorld())
+                return "familyfix: funds skipped, travel (EA's constructor would unpack the travel household)";
+            Sim actor = null;
+            foreach (Sim s in act.Sims) if (FfmAdult(s) && s.IsSelectable) { actor = s; break; }
+            if (actor == null) return "familyfix: funds skipped, no selectable young adult or older";
+            bool qualified = false;
+            Sim npc = FfmNpc(act, out qualified);
+            Household src = npc == null ? null : npc.Household;
+            if (src == null || src.IsTouristHousehold) return "familyfix: funds skipped, no NPC household with a home lot, 2+ members and a young adult or older";
+            int funds = src.FamilyFunds, tgtFunds = act.FamilyFunds;
+            int cap = npc.IsRich ? GameplayMovingModel.kMaxMoneyTransferredRich : GameplayMovingModel.kMaxMoneyTransferredNormal;
+            int members = src.NumActorMembersCountingPregnancy, tgtMembers = act.NumActorMembersCountingPregnancy;
+            int[] r = new int[8];  // marriage ea src, tgt, fix src, tgt; ask-to-move-in the same
+            Dictionary<string, bool> saved = new Dictionary<string, bool>();
+            GameplayMovingModel marry = null, move = null;
+            SwTable();
+            foreach (string s in kFfmMoney) { bool v = false; if (sSwitches.TryGetValue(s, out v)) saved[s] = v; }
+            try
+            {
+                marry = new GameplayMovingModel(actor, npc);
+                move = new GameplayMovingModel(npc, act);
+                FfmForce(false);
+                FfmAsk(marry, r, 0);
+                FfmAsk(move, r, 4);
+                FfmForce(true);
+                FfmAsk(marry, r, 2);
+                FfmAsk(move, r, 6);
+            }
+            finally
+            {
+                SwTable();
+                foreach (string s in kFfmMoney) { bool v = false; if (saved.TryGetValue(s, out v)) sSwitches[s] = v; else sSwitches.Remove(s); }
+                SwitchesChanged();
+                if (marry != null) { marry.OnDialogCancelled(); marry.OnCanceled(); }
+                if (move != null) { move.OnDialogCancelled(); move.OnCanceled(); }
+            }
+            string name = src.Name;
+            return "familyfix: funds npc=" + (name == null ? 0 : name.Length) + " pick=" + (qualified ? "qualified" : "richest") + " members=" + members
+                + " funds=" + funds + " cap=" + cap + " tgt-members=" + tgtMembers + " tgt-funds=" + tgtFunds
+                + " ea-src=" + r[0] + " ea-tgt=" + r[1] + " fix-src=" + r[2] + " fix-tgt=" + r[3] + " ok=" + FamilyFixCore.FundsOk(funds, r[2], tgtFunds, r[3])
+                + " | move ea-src=" + r[4] + " ea-tgt=" + r[5] + " fix-src=" + r[6] + " fix-tgt=" + r[7] + " ok=" + FamilyFixCore.FundsOk(funds, r[6], tgtFunds, r[7]);
+        }
+
         // ---- check -----------------------------------------------------------------------------------------------------
         static string FfmSw(string name) { return (ShortcutOn(name) ? "1" : "0") + (ShortcutOn(name + "hh") ? "1" : "0"); }
 
         // 'status': hooks in place (8 on a full install, the 2 side-uncle swaps are uncleguard's) and, per fix, how often it
         // acted this session: source-funds calls on the real funds, transfers redone with the giver's share, in-law answers
         // turned false, parent relationships raised to Friend, paparazzo lots kept or moved to a community lot.
+        // 'funds': the read-only probe above, one line.
         public static string FamilyFixCheck(string op)
         {
-            if (op != "status") return "familyfix <status>";
+            if (op == "funds")
+            {
+                try { return FfmFunds(); }
+                catch (Exception e) { sFfmErrors++; return "familyfix: funds error " + e.GetType().Name; }
+            }
+            if (op != "status") return "familyfix <status|funds>";
             int hooks = EpSwapCount(typeof(FfmFundsHook)) + EpSwapCount(typeof(FfmGenealogyHook)) + EpSwapCount(typeof(RagUncle))
                 + EpSwapCount(typeof(FfmBirthHook)) + EpSwapCount(typeof(FfmPapHook));
             string missing = FfmMissing();
