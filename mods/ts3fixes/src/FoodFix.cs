@@ -396,14 +396,18 @@ namespace Ts3Fixes
 
         // EA's Recipe.UseUpIngredientsForOneServing, the same apart from the fridge (the employer's, not the butler's
         // service household's); its first test ran in FodButlerFridge.
-        static bool FodUseUp(Recipe recipe, Sim sim, Sims3.Gameplay.Inventory fridge, ref List<Ingredient> chosenIngredients)
+        // ingrpickfirst (pick, FoodData.cs): the items per slot by FddPick when it differs from EA's BuildIngredientList.
+        static bool FodUseUp(Recipe recipe, Sim sim, Sims3.Gameplay.Inventory fridge, bool pick, ref List<Ingredient> chosenIngredients)
         {
             Sims3.Gameplay.Inventory inventory = fridge;
             Sims3.Gameplay.Inventory inventory2 = sim.Inventory;
             List<Ingredient> toRemoveFromFridge = new List<Ingredient>();
             List<Ingredient> toRemoveFromSim = new List<Ingredient>();
             List<IngredientData> remainingIngredients = null;
-            int num = recipe.CalculateCost(Recipe.GetCookableIngredients(inventory2), Recipe.GetCookableIngredients(inventory), ref toRemoveFromSim, ref toRemoveFromFridge, out remainingIngredients);
+            List<Ingredient> fromSim = Recipe.GetCookableIngredients(inventory2), fromFridge = Recipe.GetCookableIngredients(inventory);
+            int num;
+            if (!pick || !FddPick(recipe, fromSim, fromFridge, toRemoveFromSim, toRemoveFromFridge, out remainingIngredients, out num))
+                num = recipe.CalculateCost(fromSim, fromFridge, ref toRemoveFromSim, ref toRemoveFromFridge, out remainingIngredients);
             if (num == int.MinValue)
             {
                 return false;
@@ -470,9 +474,11 @@ namespace Ts3Fixes
             public bool UseHook(Sim sim, ref List<Ingredient> chosenIngredients)
             {
                 Sims3.Gameplay.Inventory fridge = null;
+                bool pick = false;
                 try { fridge = FodButlerFridge(sim); } catch (Exception) { sFodErrors++; fridge = null; }
+                try { pick = FddPickOn(sim, ref fridge); } catch (Exception) { sFddErrors++; pick = false; }  // ingrpickfirst (FoodData.cs)
                 if (fridge == null) return UseOrig(sim, ref chosenIngredients);
-                return FodUseUp((Recipe)(object)this, sim, fridge, ref chosenIngredients);
+                return FodUseUp((Recipe)(object)this, sim, fridge, pick, ref chosenIngredients);
             }
             public bool UseOrig(Sim sim, ref List<Ingredient> chosenIngredients) { return false; } // receives Recipe.UseUpIngredientsForOneServing's original header
         }

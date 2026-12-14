@@ -233315,5 +233315,96 @@
         }
       }
     ]
+  },
+  {
+    "id": "fooddata-check",
+    "bug": "docs/2049: EA food data and leftovers defects: stand ice creams not vegetarian, bar menus list \"Crepes\" (key \"Crepe\"), TofuDog / TriTipTofuSteak prepped with hot dog / steak props (VegetarianDimSum with fish), six recipes at the placeholder VenueCost 8, Banana nectar value 0, four stand foods never spoil, bar menu foods with no serving flag, MacAndCheese / AutumnSalad / BellagianWaffles adult-only by a column typo; cooking takes the first ingredient match (a general slot eats a specific slot's item, valuables and inedible items go in); registers sell adult-only food to teens, children and pregnant Sims; leftovers put away on an owned lot with no fridge inventory are destroyed",
+    "fix": "ts3fixes FoodData.cs: icecreamveg, barcrepes, tofuprep, venuecostfix, banananectar, neverspoil, barfoodflags, adultonlytypo (data, default on, applied at world load while the value is EA's shipped one); ingrpickfirst (rides FoodFix.cs's UseUpIngredientsForOneServing swap), registeradultonly, putawaydestroy (default on) and their hh switches for household and selected Sims (default on: EA bugs, EA's own path)",
+    "save": "any world (arm and status check)",
+    "note": "FoodDataCheck 'status' prints the hooks in place, how often each code fix acted this session and per data item fixed/skipped/errors since the game started (the world load before the first step applied them; switching a data item off later does not undo it). The fixes are only armed here: no step forces a case. The harness does not save.",
+    "expect": "both status lines: hooks=3/3 missed=none use-hook=1 errors=0 not-found=none, each data item x/0/0 (full install: icecreamveg=4 barcrepes=9 tofuprep=3 venuecostfix=6 banananectar=1 neverspoil=4 barfoodflags=19 adultonlytypo=3; fewer with packs missing); the first ends switches=00000000010101, the second switches=11111111111111. 0 script errors.",
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "icecreamveg": false,
+          "barcrepes": false,
+          "tofuprep": false,
+          "venuecostfix": false,
+          "banananectar": false,
+          "neverspoil": false,
+          "barfoodflags": false,
+          "adultonlytypo": false,
+          "ingrpickfirst": false,
+          "registeradultonly": false,
+          "putawaydestroy": false
+        },
+        "note": "off first",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FoodDataCheck",
+          "args": [
+            "status"
+          ]
+        },
+        "waitS": 1,
+        "note": "off: data items 0, the pairs read 01"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "icecreamveg": true,
+          "barcrepes": true,
+          "tofuprep": true,
+          "venuecostfix": true,
+          "banananectar": true,
+          "neverspoil": true,
+          "barfoodflags": true,
+          "adultonlytypo": true,
+          "ingrpickfirst": true,
+          "ingrpickfirsthh": true,
+          "registeradultonly": true,
+          "registeradultonlyhh": true,
+          "putawaydestroy": true,
+          "putawaydestroyhh": true
+        },
+        "note": "on (the default), household Sims too",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FoodDataCheck",
+          "args": [
+            "status"
+          ]
+        },
+        "note": "on: hooks=3/3 missed=none, switches all 1"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "icecreamveg": true,
+          "barcrepes": true,
+          "tofuprep": true,
+          "venuecostfix": true,
+          "banananectar": true,
+          "neverspoil": true,
+          "barfoodflags": true,
+          "adultonlytypo": true,
+          "ingrpickfirst": true,
+          "ingrpickfirsthh": true,
+          "registeradultonly": true,
+          "registeradultonlyhh": true,
+          "putawaydestroy": true,
+          "putawaydestroyhh": true
+        }
+      }
+    ]
   }
 ]
