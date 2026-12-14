@@ -601,6 +601,7 @@ namespace Ts3Fixes
             ApplyMopClaim();           // docs/686 §43 (MopClaim.cs): mopclaim / mopclaimhh / mopclaimlog, mopclaim ON, mopclaimhh and mopclaimlog off (the probe counts either way); swaps Terrain.PuddleInteraction.GetClosestPuddle, Terrain.Mopping.Run
             ApplySibFix();             // docs/950 (SibFix.cs): turnrealwalk, the reproduced docs/905 sibling lead
             ApplyFamilyBath();    // docs/686 §44 (FamilyBath.cs): familybath / familybathhh / familybathlog, familybath and familybathhh ON, familybathlog off (changes an EA rule for household members, never past a player lock); swaps GenericPrivacySituation.OtherSimCanIgnorePrivacy
+            ApplyGenFix1214();  // docs/2053 (GenFix1214.cs): bodyhairmom, magicairoccult, plantcloneoutcome, ON (EA bugs, hh twins ON)
             ApplyCloudedBorn();    // docs/370 P2 (CloudedBorn.cs): cloudedborn, off; world-load handler + pre-hooks Lot.MoveIn, LotManager.SelectRandomLotForNPCMoveIn, RealEstateManager.ChooseLot, MovingDialog.Show (inert without native born lots)
             ApplyCloudedVenues();  // docs/370 sec. 43 (CloudedVenues.cs): kCloudedVenues, off; destination page-in hooks
             ApplyCloudedProxy();   // docs/370 sec. 52 (CloudedProxy.cs): pre-hook CareerManager.OnLoadFixup (rabbit-hole job hold; inert without a born proxy row)
@@ -3568,6 +3569,12 @@ namespace Ts3Fixes
                 case "travelbuffsideeffectshh": return Instantiator.kTravelBuffSideEffectsHh;  // the same for household and selected Sims, on (EA bug, EA's own path)
                 case "voodoobindwait": return Instantiator.kVoodooBindWait;  // EA bug fix, ON (EaBugs500.cs, docs/500)
                 case "saunawoohoopreg": return Instantiator.kSaunaWooHooPreg;  // EA bug fix, ON (EaBugs500.cs, docs/500)
+                case "bodyhairmom": return Instantiator.kBodyHairMom;  // EA bug fix, ON (GenFix1214.cs, docs/2053): Genetics.MakeDescendant mom body hair no longer overwritten by dad
+                case "bodyhairmomhh": return Instantiator.kBodyHairMomHh;  // household Sims too, ON (GenFix1214.cs, docs/2053)
+                case "magicairoccult": return Instantiator.kMagicAirOccult;  // EA bug fix, ON (GenFix1214.cs, docs/2053): Magic in the Air random occult mutation reaches human babies
+                case "magicairocculthh": return Instantiator.kMagicAirOccultHh;  // household Sims too, ON (GenFix1214.cs, docs/2053)
+                case "plantcloneoutcome": return Instantiator.kPlantCloneOutcome;  // EA bug fix, ON (GenFix1214.cs, docs/2053): science-lab PlantSim clone: Good reads Normal traits, Bad reads Evil
+                case "plantcloneoutcomehh": return Instantiator.kPlantCloneOutcomeHh;  // household Sims too, ON (GenFix1214.cs, docs/2053)
                 case "lotentrypet": return Instantiator.kLotEntryPet;  // EA bug fix, off in the v0.3.4 RC (EaBugs500.cs, docs/500)
                 case "horselotentry": return Instantiator.kHorseLotEntry;  // EA bug fix, off in the v0.3.4 RC (EaBugs500b.cs, docs/500)
                 case "fakemetaseen": return Instantiator.kFakeMetaSeen;

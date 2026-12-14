@@ -340,6 +340,12 @@ namespace Ts3Fixes
         [Tunable] public static bool kTravelBuffSideEffectsHh = true;   // travelbuffsideeffectshh: travelbuffsideeffects for household and selected Sims too (with travelbuffsideeffects)
         [Tunable] public static bool kVoodooBindWait = true;      // ON by default (2026-12-10 import, docs/500): voodoo Bind's wait for a sleeping Sim ends on cancel or when the sleeper is gone (EaBugs500.cs)
         [Tunable] public static bool kSaunaWooHooPreg = true;     // ON by default (2026-12-10 import, docs/500): sauna WooHoo is not offered on a visibly pregnant target (EA tested the actor twice) (EaBugs500.cs)
+        [Tunable] public static bool kBodyHairMom = true;  // bodyhairmom (docs/2053): Genetics.MakeDescendant mom body hair no longer overwritten by dad
+        [Tunable] public static bool kBodyHairMomHh = true;  // bodyhairmomhh (docs/2053): the same for household Sims
+        [Tunable] public static bool kMagicAirOccult = true;  // magicairoccult (docs/2053): Magic in the Air random occult mutation reaches human babies
+        [Tunable] public static bool kMagicAirOccultHh = true;  // magicairocculthh (docs/2053): the same for household Sims
+        [Tunable] public static bool kPlantCloneOutcome = true;  // plantcloneoutcome (docs/2053): science-lab PlantSim clone: Good reads Normal traits, Bad reads Evil
+        [Tunable] public static bool kPlantCloneOutcomeHh = true;  // plantcloneoutcomehh (docs/2053): the same for household Sims
         [Tunable] public static bool kLotEntryPet = false;        // off by default (v0.3.4 RC 2026-12-10: fired in natural play only, no off/on check), docs/500: a horse's or pet's failed door plan does not validate Lot.PlanRouteIntoLot's cache for everyone (EaBugs500.cs)
         [Tunable] public static bool kHorseLotEntry = false;      // off by default (v0.3.4 RC 2026-12-10: fired in natural play only, no off/on check), docs/500 §6: a non-player horse on the ground skips Lot.PlanRouteIntoLot's door plan to an off-ground door spot no portal lets horses reach, and runs EA's mailbox fallback at once (EaBugs500b.cs)
         [Tunable] public static bool kMiniHomeLot = true;         // EA bug fix, on (small fix + one repro): a household move (Household.SetLot) also updates the members' MiniSimDescription home lot, stale ones repaired at world load; fixes "Move In With" wishes for a Sim already in the household (MiniHomeLot.cs, docs/266)

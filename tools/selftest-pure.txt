@@ -144,6 +144,7 @@ tools/selftest/makebedboth/run.ts
 tools/selftest/maptag/run.ts
 tools/selftest/menumaven/run.ts
 tools/selftest/minihomelot/run.ts
+tools/selftest/genfix1214/run.ts
 tools/selftest/mopclaim/run.ts
 tools/selftest/nearestlot/run.ts
 tools/selftest/nextplan/run.ts
