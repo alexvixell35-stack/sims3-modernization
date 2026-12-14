@@ -543,6 +543,8 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kTravelBuffSideEffectsHh value="True" />
     <kVoodooBindWait value="True" />
     <kSaunaWooHooPreg value="True" />
+    <kImpressDecayOnce value="True" />
+    <kImpressDecayOnceHh value="True" />
     <kLotEntryPet value="False" />
     <kHorseLotEntry value="False" />
     <kMiniHomeLot value="True" />
