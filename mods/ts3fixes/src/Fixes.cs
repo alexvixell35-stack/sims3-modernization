@@ -512,6 +512,7 @@ namespace Ts3Fixes
             ApplyOneShotVfx();   // docs/587 EP5 §11.1
             ApplyEpBatch5b();   // docs/587 EP5 §11.2
             ApplyEpBatch6();   // docs/587 EP6 §12.1
+            ApplyAutonomyFix();  // docs/2034: funexittest, bedtimeenergydesire, resortpoolhygiene, decayfreezerestore (+ hh), EA autonomy and motive bugs
             ApplyStoreBatch1();   // docs/587 store §13
             ApplyEaBugs500();   // docs/500, default ON since the 2026-12-10 import (playpenflags, voodoobindwait, saunawoohoopreg, lotentrypet, horselotentry)
             ApplyFakeMetaSeen();  // docs/854: fakemetaseen / fakemetabackoff (ON since the 2026-12-10 import): fake meta-autonomy NPCs only onto seen / not failing lots
@@ -3405,6 +3406,14 @@ namespace Ts3Fixes
                 case "playpenflags": return Instantiator.kPlaypenFlags;  // EA bug fix, ON (EaBugs500.cs, docs/500)
                 case "voodoobindwait": return Instantiator.kVoodooBindWait;  // EA bug fix, ON (EaBugs500.cs, docs/500)
                 case "saunawoohoopreg": return Instantiator.kSaunaWooHooPreg;  // EA bug fix, ON (EaBugs500.cs, docs/500)
+                case "funexittest": return Instantiator.kFunExitTest;  // EA bug fix, ON, never household Sims (AutonomyFix.cs, docs/2034)
+                case "funexittesthh": return Instantiator.kFunExitTestHh;  // the same for household and selected Sims, on (EA bug, EA's own path)
+                case "bedtimeenergydesire": return Instantiator.kBedtimeEnergyDesire;  // EA bug fix, ON, never household Sims (AutonomyFix.cs, docs/2034)
+                case "bedtimeenergydesirehh": return Instantiator.kBedtimeEnergyDesireHh;  // the same for household and selected Sims, on (EA bug, EA's own path)
+                case "resortpoolhygiene": return Instantiator.kResortPoolHygiene;  // EA bug fix, ON, never household Sims (AutonomyFix.cs, docs/2034)
+                case "resortpoolhygienehh": return Instantiator.kResortPoolHygieneHh;  // the same for household and selected Sims, on (EA bug, EA's own path)
+                case "decayfreezerestore": return Instantiator.kDecayFreezeRestore;  // EA bug fix, ON, never household Sims (AutonomyFix.cs, docs/2034)
+                case "decayfreezerestorehh": return Instantiator.kDecayFreezeRestoreHh;  // the same for household and selected Sims, on (EA bug, EA's own path)
                 case "lotentrypet": return Instantiator.kLotEntryPet;  // EA bug fix, off in the v0.3.4 RC (EaBugs500.cs, docs/500)
                 case "horselotentry": return Instantiator.kHorseLotEntry;  // EA bug fix, off in the v0.3.4 RC (EaBugs500b.cs, docs/500)
                 case "fakemetaseen": return Instantiator.kFakeMetaSeen;

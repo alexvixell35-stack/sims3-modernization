@@ -507,6 +507,14 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kPlaypenFlags value="True" />
     <kVoodooBindWait value="True" />
     <kSaunaWooHooPreg value="True" />
+    <kFunExitTest value="True" />
+    <kFunExitTestHh value="True" />
+    <kBedtimeEnergyDesire value="True" />
+    <kBedtimeEnergyDesireHh value="True" />
+    <kResortPoolHygiene value="True" />
+    <kResortPoolHygieneHh value="True" />
+    <kDecayFreezeRestore value="True" />
+    <kDecayFreezeRestoreHh value="True" />
     <kLotEntryPet value="False" />
     <kHorseLotEntry value="False" />
     <kMiniHomeLot value="True" />

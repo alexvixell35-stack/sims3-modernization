@@ -114061,6 +114061,78 @@
     ]
   },
   {
+    "id": "autonomyfix-check",
+    "bug": "docs/2034: four EA autonomy and motive defects: the autonomous FunExit test blocks at the user-directed human limits while the exit uses the autonomous (human or pet) ones, and the normal fun exit leaves for a motive the interaction itself satisfies; at bedtime every Energy change, zero or negative included, gets the full sleep desire; the -20/h Hygiene loss of an unchlorinated resort pool never runs (the swim posture freezes Hygiene); SetDecay / RestoreDecay(s) end the decay freeze of Pristine, Stuffed, Sanguine Snack, Short Out and Fairy Aura Failure while the buff stays",
+    "fix": "ts3fixes AutonomyFix.cs: funexittest, bedtimeenergydesire, resortpoolhygiene, decayfreezerestore (default on) and their hh switches for household and selected Sims (default on: EA bugs, EA's own path), docs/2034",
+    "save": "any world (arm and status check)",
+    "note": "AutonomyFixCheck 'status' prints the hooks in place, the observe-only A/B counters (fun-quick-exits human / pet, bed-picks, other-energy-picks) and how often each fix acted this session; 'reset' zeroes them (one A/B arm). The four fixes are only armed here: no step forces a case. The harness does not save.",
+    "expect": "both status lines: hooks=9/9 errors=0 not-found=none; the first ends switches=01010101, the second switches=11111111. 0 script errors.",
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "funexittest": false,
+          "bedtimeenergydesire": false,
+          "resortpoolhygiene": false,
+          "decayfreezerestore": false
+        },
+        "note": "off first",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.AutonomyFixCheck",
+          "args": [
+            "status"
+          ]
+        },
+        "waitS": 1,
+        "note": "off: the switches read 01 each"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "funexittest": true,
+          "funexittesthh": true,
+          "bedtimeenergydesire": true,
+          "bedtimeenergydesirehh": true,
+          "resortpoolhygiene": true,
+          "resortpoolhygienehh": true,
+          "decayfreezerestore": true,
+          "decayfreezerestorehh": true
+        },
+        "note": "on (the default), household Sims too",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.AutonomyFixCheck",
+          "args": [
+            "status"
+          ]
+        },
+        "note": "on: hooks=9/9, switches all 1"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "funexittest": true,
+          "funexittesthh": true,
+          "bedtimeenergydesire": true,
+          "bedtimeenergydesirehh": true,
+          "resortpoolhygiene": true,
+          "resortpoolhygienehh": true,
+          "decayfreezerestore": true,
+          "decayfreezerestorehh": true
+        }
+      }
+    ]
+  },
+  {
     "id": "lotentrypet-check",
     "bug": "A horse's or pet's failed door plan validates Lot.PlanRouteIntoLot's cache, so every later Sim plans to the mailbox (household-visible) (docs/500)",
     "fix": "ts3fixes EaBugs500.cs: lotentrypet (default off), docs/500",

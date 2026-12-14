@@ -108,6 +108,7 @@ namespace Ts3Fixes
             {
                 try { UpdateBody(simMinutesPassed, sim); }
                 finally { if (SwOn(kSwBuffBufCheck)) BbCheck(sim); }  // Autonomy.Update calls UpdateBuffs right after this
+                if (sim != null && sim.Posture is Sims3.Gameplay.Pools.SwimmingInPool) AfxPoolHygieneSafe(sim, simMinutesPassed);  // resortpoolhygiene (AutonomyFix.cs, docs/2034): one hook per method
             }
             void UpdateBody(float simMinutesPassed, Sim sim)
             {
