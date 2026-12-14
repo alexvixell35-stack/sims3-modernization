@@ -7,7 +7,7 @@ Marks: **[verified]** = code read end to end; **[inferred]** = follows from the 
 
 Switches, one pair per fix: `vampiredangeronenter`, `shycountfilter`, `evilfirelaugh`, `dancetargetexit`,
 `interviewanims`, `mournguard`, `heartbrokentravel`, each with an `...hh` switch. All default on except
-`vampiredangeronenter` and its `hh` switch (section 1). The base switch never acts when a household, selected or
+`vampiredangeronenter` (section 1) and `shycountfilter` (section 2), with their `hh` switches. The base switch never acts when a household, selected or
 unknown-scope Sim is involved; the `hh` switch widens it to them (each is an EA bug and the fix keeps EA's own path).
 Code: `mods/ts3fixes/src/Reactions.cs`, rules in `ReactionsCore.cs`, self-check `tools/selftest/reactions` (34 rows),
 repro `reactions-check`, status op `ReactionsCheck`. No counters, nothing saved, no new alarms.
@@ -45,6 +45,8 @@ True; vampire (`kVampireReactionParams`) radius 3, room only, repeat 5, `TimeDur
 - **[inferred]** EA's comment on the unused `kFeelingShyDistance` reads "Everyone around a sim that are below friend
   status and within this distance will contribute", which supports the unfiltered count. The filter is EA's Loner rule
   applied by analogy; the case for it is babies / toddlers (never a friend group) and walls.
+- **Default OFF** (with `shycountfilterhh`): EA's comment backs the unfiltered count, so the filter waits for the
+  maintainer's call.
 
 ## 3. `evilfirelaugh`: Evil Sims laugh at a fire, then panic a pulse later [verified]
 

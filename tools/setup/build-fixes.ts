@@ -507,8 +507,8 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kPlaypenFlags value="True" />
     <kVampireDangerOnEnter value="False" />
     <kVampireDangerOnEnterHh value="False" />
-    <kShyCountFilter value="True" />
-    <kShyCountFilterHh value="True" />
+    <kShyCountFilter value="False" />
+    <kShyCountFilterHh value="False" />
     <kEvilFireLaugh value="True" />
     <kEvilFireLaughHh value="True" />
     <kDanceTargetExit value="True" />

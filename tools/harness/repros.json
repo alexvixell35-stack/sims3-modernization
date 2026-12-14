@@ -113985,7 +113985,7 @@
     "fix": "ts3fixes Reactions.cs: vampiredangeronenter (default off), shycountfilter, evilfirelaugh, dancetargetexit, interviewanims, mournguard, heartbrokentravel (default on) and their hh switches for household and selected Sims (default on except vampiredangeronenterhh), docs/2029",
     "save": "any world (arm and status check)",
     "note": "ReactionsCheck 'status' prints the hooks in place and how often each fix acted this session. The seven fixes are only armed here: no step forces a case. The harness does not save.",
-    "expect": "both status lines: hooks=8/8 errors=0 not-found=none; the first ends switches=00010101010101, the second switches=11111111111111. 0 script errors.",
+    "expect": "both status lines: hooks=8/8 errors=0 not-found=none; the first ends switches=00000101010101, the second switches=11111111111111. 0 script errors.",
     "steps": [
       {
         "cmd": "patches",
@@ -114050,8 +114050,8 @@
         "args": {
           "vampiredangeronenter": false,
           "vampiredangeronenterhh": false,
-          "shycountfilter": true,
-          "shycountfilterhh": true,
+          "shycountfilter": false,
+          "shycountfilterhh": false,
           "evilfirelaugh": true,
           "evilfirelaughhh": true,
           "dancetargetexit": true,
