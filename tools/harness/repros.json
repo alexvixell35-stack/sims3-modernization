@@ -233215,5 +233215,77 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "mathscan-check",
+    "bug": "docs/2028: four EA chance-scale and weight-list bugs: the consignment positive-feedback chance (0-1 tuning, 0-100 roll: 0.2%-0.7%); the heckle-fail chance added as 0.1 points at five 0-100 sites (Sing-a-Gram, Box of Danger, Box of Mystery); the UFO space gem reward picked with the 5 metal weights (5 of the 10 gems never come); the horse thought balloon chance (75, a percent, in a 0-1 roll: always)",
+    "fix": "ts3fixes MathScan.cs: consignfeedbackscale, hecklefailscale, ufogemweights, horsethoughtballoon (default on) and their hh switches for household and selected Sims (default on: EA bugs, EA's own path), docs/2028",
+    "save": "any world (arm and status check)",
+    "note": "MathScanCheck 'status' prints the hooks in place, how often each fix acted this session and the tuning values the game loaded. The four fixes are only armed here: no step forces a case. The harness does not save.",
+    "expect": "both status lines: hooks=6/6 errors=0 not-found=none consign=0.2/0.6,0.2/0.6,0.2/0.6 bornsalesman=0.3/0.7 heckle=0.1 ufo-gems=10/10 balloon=75 (shipped tuning); the first ends switches=01010101, the second switches=11111111. 0 script errors.",
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "consignfeedbackscale": false,
+          "hecklefailscale": false,
+          "ufogemweights": false,
+          "horsethoughtballoon": false
+        },
+        "note": "off first",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MathScanCheck",
+          "args": [
+            "status"
+          ]
+        },
+        "waitS": 1,
+        "note": "off: the switches read 01 each"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "consignfeedbackscale": true,
+          "consignfeedbackscalehh": true,
+          "hecklefailscale": true,
+          "hecklefailscalehh": true,
+          "ufogemweights": true,
+          "ufogemweightshh": true,
+          "horsethoughtballoon": true,
+          "horsethoughtballoonhh": true
+        },
+        "note": "on (the default), household Sims too",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MathScanCheck",
+          "args": [
+            "status"
+          ]
+        },
+        "note": "on: hooks=6/6, switches all 1"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "consignfeedbackscale": true,
+          "consignfeedbackscalehh": true,
+          "hecklefailscale": true,
+          "hecklefailscalehh": true,
+          "ufogemweights": true,
+          "ufogemweightshh": true,
+          "horsethoughtballoon": true,
+          "horsethoughtballoonhh": true
+        }
+      }
+    ]
   }
 ]

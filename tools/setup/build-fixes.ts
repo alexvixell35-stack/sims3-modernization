@@ -505,6 +505,14 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kDeadRefConvo value="True" />
     <kTakeARiskGuard value="True" />
     <kPlaypenFlags value="True" />
+    <kConsignFeedbackScale value="True" />
+    <kConsignFeedbackScaleHh value="True" />
+    <kHeckleFailScale value="True" />
+    <kHeckleFailScaleHh value="True" />
+    <kUfoGemWeights value="True" />
+    <kUfoGemWeightsHh value="True" />
+    <kHorseThoughtBalloon value="True" />
+    <kHorseThoughtBalloonHh value="True" />
     <kVoodooBindWait value="True" />
     <kSaunaWooHooPreg value="True" />
     <kLotEntryPet value="False" />
