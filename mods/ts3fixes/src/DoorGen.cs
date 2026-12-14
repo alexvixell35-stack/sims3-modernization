@@ -407,6 +407,7 @@ namespace Ts3Fixes
             {
                 OccultTypes b = sDoorGenOn && sNpDedupWork ? NpOccultMask(this) : OccultTypes.None;
                 bool r = RemOrig(t);
+                OccVampTrait(this, t);  // docs/2036 vampcuretrait (OccultFix.cs): a cured vampire loses VampireHiddenTrait
                 if (sDoorGenOn && (!sNpDedupWork || NpOccultBump(b, NpOccultMask(this)))) DoorGenBump(DoorShareCore.kSrcOccult, 0);
                 return r;
             }

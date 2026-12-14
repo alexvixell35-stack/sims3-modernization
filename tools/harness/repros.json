@@ -114061,6 +114061,94 @@
     ]
   },
   {
+    "id": "occultfix-check",
+    "bug": "docs/2036: EA occult defects: a cured vampire keeps VampireHiddenTrait (story progression, children, teens) and turns back at the next live-mode start; The Cure leaves a vampire or werewolf bite that turns the Sim later; a Zombie / PermaZombie swap clears IsZombie; a Werewolf buff that ends without the transformation to human leaves the wolf pitch, and Practice Fight's wolf form gets an old or never-saved pitch back; a household Sim is sent home when its zombie buff ends; Brain Freeze's shipped chances (0.5 / 0.1) are read as percent; every load and instantiation restarts a mermaid's 24-hour Diving Deficiency timer",
+    "fix": "ts3fixes OccultFix.cs: vampcuretrait, zombieflagswap, werewolfvoice, mermaidtimer (default on) and their hh switches (on), curebite and curebitehh (default OFF), zombiegohomehh (on, household and selected Sims only), brainfreezechance (default OFF), docs/2036",
+    "save": "any world (arm and status check)",
+    "note": "OccultFixCheck 'status' prints the hooks in place and how often each fix acted this session. The fixes are only armed here: no step forces a case. The harness does not save.",
+    "expect": "both status lines: hooks=12/12 errors=0 not-found=none; the first ends switches=010101010100, the second switches=111111111111. 0 script errors.",
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "vampcuretrait": false,
+          "vampcuretraithh": true,
+          "curebite": false,
+          "curebitehh": true,
+          "zombieflagswap": false,
+          "zombieflagswaphh": true,
+          "werewolfvoice": false,
+          "werewolfvoicehh": true,
+          "mermaidtimer": false,
+          "mermaidtimerhh": true,
+          "zombiegohomehh": false,
+          "brainfreezechance": false
+        },
+        "note": "off first (hh switches on, so the base switch alone decides)",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.OccultFixCheck",
+          "args": [
+            "status"
+          ]
+        },
+        "waitS": 1,
+        "note": "off: the pairs read 01, the two single switches 0"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "vampcuretrait": true,
+          "vampcuretraithh": true,
+          "curebite": true,
+          "curebitehh": true,
+          "zombieflagswap": true,
+          "zombieflagswaphh": true,
+          "werewolfvoice": true,
+          "werewolfvoicehh": true,
+          "mermaidtimer": true,
+          "mermaidtimerhh": true,
+          "zombiegohomehh": true,
+          "brainfreezechance": true
+        },
+        "note": "on, household Sims too, the two default-OFF fixes included",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.OccultFixCheck",
+          "args": [
+            "status"
+          ]
+        },
+        "note": "on: hooks=12/12, switches all 1"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "vampcuretrait": true,
+          "vampcuretraithh": true,
+          "curebite": false,
+          "curebitehh": false,
+          "zombieflagswap": true,
+          "zombieflagswaphh": true,
+          "werewolfvoice": true,
+          "werewolfvoicehh": true,
+          "mermaidtimer": true,
+          "mermaidtimerhh": true,
+          "zombiegohomehh": true,
+          "brainfreezechance": false
+        }
+      }
+    ]
+  },
+  {
     "id": "lotentrypet-check",
     "bug": "A horse's or pet's failed door plan validates Lot.PlanRouteIntoLot's cache, so every later Sim plans to the mailbox (household-visible) (docs/500)",
     "fix": "ts3fixes EaBugs500.cs: lotentrypet (default off), docs/500",
