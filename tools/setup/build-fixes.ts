@@ -507,6 +507,16 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kPlaypenFlags value="True" />
     <kVoodooBindWait value="True" />
     <kSaunaWooHooPreg value="True" />
+    <kMarryMoveFunds value="True" />
+    <kMarryMoveFundsHh value="False" />
+    <kMoveShareGiver value="True" />
+    <kMoveShareGiverHh value="True" />
+    <kInLawMarriedOnly value="True" />
+    <kInLawMarriedOnlyHh value="True" />
+    <kNewbornParentLtr value="True" />
+    <kNewbornParentLtrHh value="True" />
+    <kPaparazziZeroWeight value="True" />
+    <kPaparazziZeroWeightHh value="True" />
     <kLotEntryPet value="False" />
     <kHorseLotEntry value="False" />
     <kMiniHomeLot value="True" />

@@ -514,6 +514,7 @@ namespace Ts3Fixes
             ApplyEpBatch6();   // docs/587 EP6 §12.1
             ApplyStoreBatch1();   // docs/587 store §13
             ApplyEaBugs500();   // docs/500, default ON since the 2026-12-10 import (playpenflags, voodoobindwait, saunawoohoopreg, lotentrypet, horselotentry)
+            ApplyFamilyFix();  // docs/2030: marrymovefunds, movesharegiver, inlawmarriedonly, newbornparentltr, paparazzizeroweight (+ hh), EA family-tie, moving-money and paparazzi bugs
             ApplyFakeMetaSeen();  // docs/854: fakemetaseen / fakemetabackoff (ON since the 2026-12-10 import): fake meta-autonomy NPCs only onto seen / not failing lots
             ApplyPlaceholderUnseen();  // docs/854: placeholderunseen (opt-in, NPC households): children stay placeholders on unseen home lots
             ApplyAwardKeep();  // docs/546 §11, off by default
@@ -3405,6 +3406,16 @@ namespace Ts3Fixes
                 case "playpenflags": return Instantiator.kPlaypenFlags;  // EA bug fix, ON (EaBugs500.cs, docs/500)
                 case "voodoobindwait": return Instantiator.kVoodooBindWait;  // EA bug fix, ON (EaBugs500.cs, docs/500)
                 case "saunawoohoopreg": return Instantiator.kSaunaWooHooPreg;  // EA bug fix, ON (EaBugs500.cs, docs/500)
+                case "marrymovefunds": return Instantiator.kMarryMoveFunds;  // EA bug fix, ON, never the player's household money (FamilyFix.cs, docs/2030)
+                case "marrymovefundshh": return Instantiator.kMarryMoveFundsHh;  // the same when the family is or becomes the player's household, OFF (lifts EA's cap on what the player gets)
+                case "movesharegiver": return Instantiator.kMoveShareGiver;  // EA bug fix, ON, never the player's household money (FamilyFix.cs, docs/2030)
+                case "movesharegiverhh": return Instantiator.kMoveShareGiverHh;  // the same with the player's household in the move, on (EA bug, EA's own path)
+                case "inlawmarriedonly": return Instantiator.kInLawMarriedOnly;  // EA bug fix, ON, never household Sims (FamilyFix.cs, docs/2030)
+                case "inlawmarriedonlyhh": return Instantiator.kInLawMarriedOnlyHh;  // the same for household and selected Sims, on (EA bug, EA's own path)
+                case "newbornparentltr": return Instantiator.kNewbornParentLtr;  // EA bug fix, ON, never household Sims (FamilyFix.cs, docs/2030)
+                case "newbornparentltrhh": return Instantiator.kNewbornParentLtrHh;  // the same for household and selected Sims, on (EA bug, EA's own path)
+                case "paparazzizeroweight": return Instantiator.kPaparazziZeroWeight;  // EA bug fix, ON, never household Sims (FamilyFix.cs, docs/2030)
+                case "paparazzizeroweighthh": return Instantiator.kPaparazziZeroWeightHh;  // the same for household and selected Sims, on (EA bug, EA's own path)
                 case "lotentrypet": return Instantiator.kLotEntryPet;  // EA bug fix, off in the v0.3.4 RC (EaBugs500.cs, docs/500)
                 case "horselotentry": return Instantiator.kHorseLotEntry;  // EA bug fix, off in the v0.3.4 RC (EaBugs500b.cs, docs/500)
                 case "fakemetaseen": return Instantiator.kFakeMetaSeen;

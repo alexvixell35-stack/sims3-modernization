@@ -99,14 +99,14 @@ namespace Ts3Fixes
             }
             public static bool FatherHook(Genealogy uncle, Genealogy nephew)
             {
-                if (nephew != null && AnyNull(nephew)) { PatchCounters()[2248]++; if (ShortcutOn("uncleguard")) return Side(uncle, nephew, false); }
-                return FatherOrig(uncle, nephew);
+                if (nephew != null && AnyNull(nephew)) { PatchCounters()[2248]++; if (ShortcutOn("uncleguard")) return FfmInLaw(Side(uncle, nephew, false), uncle, nephew, 1); }
+                return FfmInLaw(FatherOrig(uncle, nephew), uncle, nephew, 1);  // inlawmarriedonly (FamilyFix.cs, docs/2030)
             }
             public static bool FatherOrig(Genealogy uncle, Genealogy nephew) { return false; }
             public static bool MotherHook(Genealogy uncle, Genealogy nephew)
             {
-                if (nephew != null && AnyNull(nephew)) { PatchCounters()[2248]++; if (ShortcutOn("uncleguard")) return Side(uncle, nephew, true); }
-                return MotherOrig(uncle, nephew);
+                if (nephew != null && AnyNull(nephew)) { PatchCounters()[2248]++; if (ShortcutOn("uncleguard")) return FfmInLaw(Side(uncle, nephew, true), uncle, nephew, 2); }
+                return FfmInLaw(MotherOrig(uncle, nephew), uncle, nephew, 2);  // inlawmarriedonly (FamilyFix.cs, docs/2030)
             }
             public static bool MotherOrig(Genealogy uncle, Genealogy nephew) { return false; }
         }

@@ -1,0 +1,63 @@
+using System;
+
+namespace Ts3Fixes
+{
+    // Game-independent rules of the family-tie, moving-money and paparazzi fixes (FamilyFix.cs, docs/2030).
+    // Self-check: tools/selftest/familyfix.
+    public static class FamilyFixCore
+    {
+        // Household rule: the base switch acts on non-household Sims only; the hh switch widens it to household, selected
+        // and unknown-scope Sims (and the active household's money). The hh switch alone does nothing.
+        public static bool Applies(bool on, bool hhOn, bool player) { return on && (hhOn || !player); }
+
+        // ---- 1. marrymovefunds ----
+        // The marriage constructor stores Math.Min(FamilyFunds, cap) (0 for a homeless family) as the source base, and the
+        // source side of GetHouseholdFunds subtracts the transfer from it. The real funds go in for the source side when the
+        // move is a marriage that DoMarriageMove applies (not a tourist family, not the NPC service household) and they
+        // differ from EA's base.
+        public static bool MarryBaseSwap(bool marriage, bool foreign, bool npcHousehold, int familyFunds, int eaBase)
+        {
+            return marriage && !foreign && !npcHousehold && familyFunds != eaBase;
+        }
+
+        // ---- 2. movesharegiver ----
+        // EA's per-person share: the tunable, capped at 1 / members of the household it counts; the tunable alone when there
+        // is no household (EA's own fallback). 0 members gives 1/0 = infinity, so the tunable, as in EA.
+        public static float Share(float perPerson, bool hasHousehold, int members)
+        {
+            return hasHousehold ? Math.Min(perPerson, 1f / (float)members) : perPerson;
+        }
+
+        // EA's transfer arithmetic, the same in every money-moving branch of GameplayMovingModel.GetHouseholdFunds.
+        public static int Transfer(int moved, float share, int funds, int max, int min)
+        {
+            int t = (int)((float)moved * share * (float)funds);
+            t = Math.Min(t, max);
+            return Math.Max(t, Math.Min(min, funds));
+        }
+
+        // EA's source side when the source household gives: what is left, never below 0.
+        public static int SourceAfterGive(int baseFunds, int transfer) { return Math.Max(baseFunds - transfer, 0); }
+
+        // ---- 3. inlawmarriedonly ----
+        // A link through a sibling's partner makes an in-law (uncle or aunt by marriage, sibling-in-law) only when that
+        // partner is a spouse. EA: direct || spouseLink (Genealogy.Spouse is also the steady and the engaged partner).
+        public static bool InLawLink(bool direct, bool spouseLink, bool married) { return direct || (spouseLink && married); }
+
+        // ---- 4. newbornparentltr ----
+        // EA's LongTermRelationship.ForceIncreaseState test: raise only a state below the target (enum order), never lower.
+        public static bool RaiseState(int current, int target) { return current < target; }
+
+        // ---- 5. paparazzizeroweight ----
+        public const int kPapEa = 0, kPapStay = 1, kPapCommunity = 2;
+
+        // GetRandomHighCelebrityLevelLot: with every weight 0 EA's weighted pick returns the first lot of LotManager.AllLots.
+        // Then the paparazzo keeps the lot it is on, else goes to a random community lot; EA's lot when there is none.
+        public static int PapChoice(float totalWeight, bool hasCurrentLot, int communityLots)
+        {
+            if (totalWeight > 0f) return kPapEa;  // NaN or a negative total is the same degenerate case
+            if (hasCurrentLot) return kPapStay;
+            return communityLots > 0 ? kPapCommunity : kPapEa;
+        }
+    }
+}

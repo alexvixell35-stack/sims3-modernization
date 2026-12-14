@@ -113818,6 +113818,83 @@
     ]
   },
   {
+    "id": "familyfix-check",
+    "bug": "docs/2030: five EA family-tie, moving-money and paparazzi defects: a marriage move zeroes the NPC family's funds above the 5000 / 20000 cap; the two sides of a move-in use different per-person shares (the receiving household's count on one side); steady and engaged partners are labelled uncle, aunt or sibling-in-law; parents get no relationship with a newborn (only the mother after a home birth); with every lot weight 0 every paparazzo goes to the first lot of LotManager.AllLots",
+    "fix": "ts3fixes FamilyFix.cs: marrymovefunds, movesharegiver, inlawmarriedonly, newbornparentltr, paparazzizeroweight (default on) and their hh switches for household and selected Sims (default on, marrymovefundshh off: it lifts EA's cap on what the player gets), docs/2030",
+    "save": "any world (arm and status check)",
+    "note": "FamilyFixCheck 'status' prints the hooks in place (8, two of them uncleguard's side-uncle swaps) and how often each fix acted this session. The five fixes are only armed here: no step forces a case. The harness does not save.",
+    "expect": "both status lines: hooks=8/8 errors=0 not-found=none; the first ends switches=0001010101, the second switches=1111111111. 0 script errors.",
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "marrymovefunds": false,
+          "movesharegiver": false,
+          "inlawmarriedonly": false,
+          "newbornparentltr": false,
+          "paparazzizeroweight": false
+        },
+        "note": "off first",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FamilyFixCheck",
+          "args": [
+            "status"
+          ]
+        },
+        "waitS": 1,
+        "note": "off: the switches read 00 for marrymovefunds, 01 for the others"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "marrymovefunds": true,
+          "marrymovefundshh": true,
+          "movesharegiver": true,
+          "movesharegiverhh": true,
+          "inlawmarriedonly": true,
+          "inlawmarriedonlyhh": true,
+          "newbornparentltr": true,
+          "newbornparentltrhh": true,
+          "paparazzizeroweight": true,
+          "paparazzizeroweighthh": true
+        },
+        "note": "on, household Sims and the player's household money too",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FamilyFixCheck",
+          "args": [
+            "status"
+          ]
+        },
+        "note": "on: hooks=8/8, switches all 1"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "marrymovefunds": true,
+          "marrymovefundshh": false,
+          "movesharegiver": true,
+          "movesharegiverhh": true,
+          "inlawmarriedonly": true,
+          "inlawmarriedonlyhh": true,
+          "newbornparentltr": true,
+          "newbornparentltrhh": true,
+          "paparazzizeroweight": true,
+          "paparazzizeroweighthh": true
+        }
+      }
+    ]
+  },
+  {
     "id": "playpenflags-check",
     "bug": "A playpen busy mark (pick-up, outside play, toddler sync) stays set after a reset or exception mid-run, so the toddler and later adults wait for good (household-visible) (docs/500)",
     "fix": "ts3fixes EaBugs500.cs: playpenflags (default off), docs/500",
