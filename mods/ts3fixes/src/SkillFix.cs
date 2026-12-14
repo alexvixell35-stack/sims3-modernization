@@ -301,6 +301,10 @@ namespace Ts3Fixes
 
         // ---- 2. logiclevelinit -------------------------------------------------------------------------------------
         // EA's level-1 block of LogicSkill.SkillLeveledUp (LogicSkill.cs:822-838), before EA's call at the start level
+        // LogicSkill.FindSuitableChessRankOpponent is swapped (DeadRefsDescRev.cs DdChessHook): MethodInfo.Invoke then throws
+        // TargetException, so the call goes through Bind (DelegateBind.cs; the method is private and not virtual)
+        delegate void SkfChessFn();
+
         static void SkfLogicLevelOne(LogicSkill s)
         {
             if (sSkfLogicNew != s) return;
@@ -318,7 +322,7 @@ namespace Ts3Fixes
             }
             sSkfLogicRate.SetValue(s, sSkfLogicBaseRate.GetValue(null));
             sSkfLogicHw.SetValue(s, sSkfLogicBaseHw.GetValue(null));
-            if (sSkfLogicChess != null) sSkfLogicChess.Invoke(s, null);
+            if (sSkfLogicChess != null) ((SkfChessFn)Bind(typeof(SkfChessFn), s, sSkfLogicChess))();
             sSkfLogicInit++;
         }
 
