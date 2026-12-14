@@ -97,7 +97,7 @@ Keep the hardware line even if you think it does not matter: results from differ
 
 ## Code review expectations
 
-- Reviewers check: no EA or third-party code, claims labelled, numbers from the harness with the same save, switch default off, counters registered, docs and plan updated, scripts portable (Windows, Ubuntu, macOS for anything that does not need the game; Windows-only tools say why in their header).
+- Reviewers check: no EA or third-party code, claims labelled, numbers from the harness with the same save, switch default off (outside contributors; our own clouding switches default ON), counters registered, docs and plan updated, scripts portable (Windows, Ubuntu, macOS for anything that does not need the game; Windows-only tools say why in their header).
 - Native patches: name the patch site and the bytes you expect there; refuse to patch (log and skip) when they differ. Keep the selftest passing (`build.cmd` runs it with `/W4 /WX`).
 - C# patches: one `[Tunable]` and one switch per fix, so `ag.mjs patches '{"<switch>":false}'` turns it off at runtime.
 - Harness tools: a `--self-check` (or `--dry-run`) mode for the logic that does not need the game.

@@ -46,6 +46,9 @@ import { parseArgs } from 'node:util';
 import { CDB_MARK, extractStacks, hasStacks } from './dump-stacks.ts';
 import { removeWorktree } from '../worktree-clean.ts';
 import { classify, realProcs, type Proc } from './track.ts';
+import { markRunning, runningIn } from '../selftest-lock.ts';
+import { CONFIG as MERGE_DRIVER } from '../merge-driver.ts';
+import { BASELINE_LIST, baselineGone } from './audit/input-exists.ts';
 import { BASELINE_BACKUP, backup as backupDocs, backupRoots, collect as collectFiles, listBackups, type Entry } from './backup-docs.ts';
 
 const win = process.platform === 'win32';
@@ -172,6 +175,9 @@ function salvage(w: string, main: string, log: (m: string) => void): void {
 function blocker(w: Wt, x: Ctx, refs: string, named: boolean, dropped = false): string {
   if (w.locked) return `git-locked (${w.locked}): git worktree unlock when the agent is done`;
   if (referenced(refs, w.path)) return 'referenced by a running chain / queue / process';
+  // mutant: ["selftest marker ignored", "if (run) return `selftest running", "if (false) return `selftest running"]
+  // a selftest whose cwd is the worktree is not in any command line: its marker (selftest-lock.ts markRunning) names it
+  const run = runningIn(join(x.main, 'probe-out', 'selftest'), w.path); if (run) return `selftest running in it (${run})`;
   if (!named) {
     const user = userInfo().username, rs = (() => { try { return JSON.parse(read(join(x.main, 'docs', 'data', 'registry-reservations.json'))).reservations ?? []; } catch { return []; } })();
     const r = rs.find((r: any) => r.worktree && low(String(r.worktree).replace('<user>', user)) === low(w.path) && x.now - Date.parse(r.at) < 24 * H);
@@ -657,6 +663,11 @@ function selfCheck(): number {
     assert.ok(!existsSync(join(main, 'game-copy', 'rb', 'apex-done')), 'separate-repo merged worktree removed with its own git');
     for (const [n, re] of [['rawout', /probe-out not digested: queue\/qq-1126-hitches\.jsonl/], ['unmerged', /not merged/], ['dirty', /uncommitted/], ['chained', /referenced by a running chain/], ['chaints', /referenced by a running chain/], ['reserved', /agent reservation doc-1/], ['lockedwt', /git-locked/]] as const)
       assert.ok(existsSync(wt(n)) && lines.some(l => l.includes(wt(n)) && re.test(l)), `kept ${n}`);
+    // a live selftest marker keeps a merged clean worktree (its cwd only); released -> it goes
+    g(main, 'worktree', 'add', '-q', wt('strun'), '-b', 'b/strun'); g(wt('strun'), 'commit', '--allow-empty', '-qm', 'x'); g(main, 'merge', '-q', 'b/strun');
+    const relRun = markRunning(join(main, 'probe-out', 'selftest'), wt('strun'));
+    lines.length = 0; runAll(ctx(), 'worktrees'); assert.ok(existsSync(wt('strun')) && lines.some(l => l.includes(wt('strun')) && /selftest running in it \(pid /.test(l)), 'kept strun (live selftest marker)');
+    relRun(); lines.length = 0; runAll(ctx(), 'worktrees'); assert.ok(!existsSync(wt('strun')), 'marker released: worktree removed');
     // digested (named in docs) -> goes
     lines.length = 0; mkdirSync(join(main, 'docs'), { recursive: true }); writeFileSync(join(main, 'docs', 'r.md'), 'see qq-1126-hitches.jsonl'); runAll(ctx(), 'worktrees');
     assert.ok(!existsSync(wt('rawout')), 'digested probe-out: worktree removed');
@@ -842,6 +853,11 @@ if (import.meta.main) {
     const x = ctxNow(true, v); let free = freeBytes(x.main);
     if (free < auto * GB) { x.log(`gate: free ${gb(free)} < ${auto} GB: cleanup --apply`); runAll(x, 'all'); free = freeBytes(x.main); }
     if (free < min * GB) { x.log(`REFUSED: free ${gb(free)} < ${min} GB after cleanup: free space by hand (node tools/harness/cleanup.ts shows what is left), then start again`); process.exit(3); }
+    // docs/1015 F3: the keyed-json merge driver lives in .git/config (shared by every worktree); an unset driver falls back to a silent text merge
+    let cur = ''; try { cur = git(x.main, 'config', '--get', 'merge.keyed-json.driver'); } catch { /* unset: exit 1 */ }
+    if (cur !== MERGE_DRIVER) try { git(x.main, 'config', 'merge.keyed-json.driver', MERGE_DRIVER); x.log('gate: set merge.keyed-json.driver (tools/merge-driver.ts)'); } catch (e) { x.log(`gate: merge driver not set: ${(e as Error).message.split('\n')[0]}`); }
+    // docs/1015 gap 10: a Baseline-* save that was here before and is gone; a warning, the queues that need it are refused by test-audit rule 86
+    try { const g = baselineGone(); if (g.length) x.log(`gate: WARN baseline save(s) gone: ${g.join(', ')}: copy back into game-copy/harness-saves, or take the name off ${BASELINE_LIST}`); } catch (e) { x.log(`gate: baseline save list not checked: ${(e as Error).message.split('\n')[0]}`); }
     x.log(`gate ok: free ${gb(free)} (auto cleanup < ${auto} GB, refuse < ${min} GB)`); process.exit(0);
   }
   const x = ctxNow(!!v.apply && !v['dry-run'], v), free = freeBytes(x.main);

@@ -34,9 +34,12 @@ import { defaultBranch } from './default-branch.ts';
 
 const ROOT = resolve(import.meta.dirname, '..');
 // built from pieces so this file survives its own scrub
+// mutant: ["made-up name scrubbed", "Public|Default|someone)", "Public|Default)"]
+// mutant: ["kept name matches as a prefix", "Public|Default|someone)(?:[^\\w~.-]|$))", "Public|Default|someone))"]
 const SCRUB: [RegExp, string][] = [[new RegExp('rod' + 'ne\\b', 'gi'), '<user>'], [new RegExp('LAPTOP' + '-M15', 'gi'), '<pc>'], [new RegExp('ALRPan' + 'tonial1', 'gi'), '<pc2>'], [new RegExp('RPan' + 'tonial', 'gi'), '<user>'], // host before user: the host name contains the user name
-  // any Windows home folder: back/forward/doubled slashes, 8.3 names (ABC~1); Public/Default stay, <user> and other <placeholders> never match
-  [/(C:[\\/]+Users[\\/]+)(?!(?:Public|Default)(?:[^\w~.-]|$))[^\\/\s"'<>:*?|%$`{}()]+/gi, '$1<user>']];
+  // any Windows home folder: back/forward/doubled slashes, 8.3 names (ABC~1); Public/Default stay, <user> and other <placeholders> never match.
+  // `someone` is the made-up name for test data (queue regexCases, self-check paths): it stays, or the scrubbed copy fails its own checks (PR 1060)
+  [/(C:[\\/]+Users[\\/]+)(?!(?:Public|Default|someone)(?:[^\w~.-]|$))[^\\/\s"'<>:*?|%$`{}()]+/gi, '$1<user>']];
 const SECRETS: [string, RegExp][] = [
   ['GitHub token', /\b(?:gh[pousr]_[A-Za-z0-9]{36,}|github_pat_[A-Za-z0-9_]{22,})/],
   ['Slack token', /\bxox[bp]-[A-Za-z0-9-]{10,}/],
@@ -399,8 +402,9 @@ function selfCheck(): void {
     assert.equal(scrub(`c:/users/${n}/x C:/Users/${n}`), 'c:/users/<user>/x C:/Users/<user>', 'forward-slash home');
     assert.equal(scrub(`"${D}${n}${B}${B}x"`), `"${D}<user>${B}${B}x"`, 'doubled-backslash home');
     assert.equal(scrub(`${L}AB${'C'}~1${B}x`), `${L}<user>${B}x`, '8.3 short name');
-    const keep = `${L}Public${B}x ${L}Public ${L}<user>${B}x C:/Users/Default/x`;
-    assert.equal(scrub(keep), keep, 'Public, Default and scrubbed paths stay');
+    const keep = `${L}Public${B}x ${L}Public ${L}<user>${B}x C:/Users/Default/x C:/Users/someone/x c:/users/someone/y`;
+    assert.equal(scrub(keep), keep, 'Public, Default, someone and scrubbed paths stay');
+    assert.equal(scrub(`${L}someone${n}${B}x`), `${L}<user>${B}x`, 'name that starts with someone');
     assert.equal(scrub(`${L}Public${n}${B}x`), `${L}<user>${B}x`, 'name that starts with Public');
     assert.equal(leftovers(`${L}${n}`).length, 1, 'real-looking home is a leftover');
     assert.deepEqual(leftovers(keep), [], 'Public and scrubbed paths are not leftovers');

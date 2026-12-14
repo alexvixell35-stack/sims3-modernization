@@ -70,6 +70,13 @@ type Resolved = { wt: string; q: string; name: string; est: number; agent: strin
 // ---------------------------------------------------------------- pure parts (covered by --self-check)
 // repro steps whose reply can outlast the 8 s default (profile-world.ts ag): place_objects (vbowner 11-24), travel (Rodney); the
 // others: most of their repros.json steps already set timeoutS [verified: counted 2026-11-24, e.g. place_objects 62/99]
+// mutant: ["timeoutS check inverted", "&& !o.timeoutS)", "&& o.timeoutS)"]
+// mutant: ["est upper bound ignored", "Number(m[2] ?? m[1])", "Number(m[1])"]
+// mutant: ["path dotdot allowed", "&& !p.split('/').includes('..')", "&& true"]
+// mutant: ["rewind off treated as auto", "rewind !== 'auto' ? { state: 'apex'", "rewind === 'auto' ? { state: 'apex'"]
+// mutant: ["stock state needs fork", "!STOCK_STATES.has(c.state) && forkProblem", "STOCK_STATES.has(c.state) && forkProblem"]
+// mutant: ["fast fail threshold", "o.minutes < 0.25 * o.est", "o.minutes < 2.5 * o.est"]
+// mutant: ["queue timeout floor", "Math.max(30, 2 * est)", "Math.max(30, est)"]
 export const SLOW_STEPS = /^(place_objects|remove_objects|wear_parts|restore_outfit|travel_\w+|load_save|load_world|fresh_world)$/;
 export function slowStepsWithoutTimeout(entry: unknown): string[] {
   const out: string[] = [];
@@ -343,7 +350,7 @@ ts() { date +%H:%M; }
 mk() { node --no-warnings tools/harness/track.ts marker "$(ts) $C: $*" </dev/null >/dev/null 2>&1; echo "$(ts) $*" | tee -a $L; }
 wake() { echo "$(ts) $*" >> $W; }
 TC="node --no-warnings tools/turbo-compat.ts"
-nogame() { while tasklist 2>/dev/null </dev/null | grep -qi TS3W.exe; do sleep 20; done; }
+nogame() { node --no-warnings tools/harness/waitfor.ts no-proc TS3W.exe --image --poll 20 --timeout 24h --label nogame-$C </dev/null >/dev/null 2>&1; }   # managed wait (docs/1009): ends with this script, no sleep.exe
 ${rgbUntil ? `RGB="${posix(alienfx)}"
 ( while [ $(date +%s) -lt ${rgbUntil} ]; do "$RGB" lowlevel setall=0,0,0 setdim=0 </dev/null >/dev/null 2>&1; sleep 120; done ) &
 RGBPID=$!` : 'RGBPID='}
@@ -521,6 +528,8 @@ function selfCheck() {
   assert.ok(!/case "\$st"/.test(sh), 'no apex|apex-rewind whitelist forcing apex');
   assert.ok(sh.indexOf('$TC state $D $st') < sh.indexOf('queue.ts $q "$@"') && sh.indexOf('queue.ts $q "$@"') < sh.indexOf('$TC state $D apex >'), 'state before the queue, apex after');
   assert.match(sh, /RUNS=".*\|20\|40\|off\|0\|0"/); assert.match(sh, /setall=0,0,0 setdim=0/); assert.match(sh, /trap restore EXIT/); assert.match(sh, /--rerun-ids "\$xf"/); assert.ok(sh.includes('queue.ts $q "$@" > $O/$C-$name$tag.out 2>'), 'fresh .out per run: a rerun chain of the same night must not rerun old FAIL ids');
+  // nogame is one managed wait (docs/1009), never a tasklist/sleep shell loop
+  assert.ok(/\nnogame\(\) \{ node [^\n]*waitfor\.ts no-proc TS3W\.exe --image /.test(sh) && !/grep -qi TS3W\.exe; do sleep/.test(sh), 'nogame = waitfor.ts');
   // chain lock: taken before nogame / wait-job-end, released by the EXIT traps
   assert.ok(sh.indexOf('$NP --lock $N') > 0 && sh.indexOf('$NP --lock $N') < sh.indexOf('\nnogame;'), 'lock before the nogame wait');
   assert.match(sh, /restore\(\) \{[^}]*\$NP --unlock \$N/);

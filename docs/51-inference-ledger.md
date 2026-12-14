@@ -7179,6 +7179,7 @@ Lane G `thread-census-1120` bp-thread-census, first attempt (pid 12184, start 09
 | I-574-2 | 100 §13.1 | Two fresh loads of one save build the same G (cells, passability, body table) | the build reads only load-time state (§3.2) [inferred]; footprint marks are history (§12.1) and hashed apart | same runs: cells/pass hash of load-1 vs load-2 per world | equal | differ: G depends on load order, option A drops | open |
 | I-574-3 | 100 §13.1 | Each cell's value is the order-free OR of its 16 samples, so a row-split parallel pass gives the same cells | flags OR-ed, land only clears the body byte (§3.2 step 2) [verified there]; the per-sample callees `0xC6BBC0`, `0xC29EE0`, `0xC60E70`, `0xB74D10`, `0xC68990` only read [inferred, unread] | static read of the five callees (locks, caches, TLS), then a B build's fingerprint = the game's on the same load | no writes, hash equal every load | a writer or a lock: B needs its own copies or drops | open |
 | I-574-4 | 100 §13.2 | `lotInternalShorelineMaps` keeps its size at `G+0x78` | the two other trees: size at tree start + 0x14 (`+0x40`, `+0x5C`) [verified docs/100 §2] | probe hash line: third tree size plausible (0 on worlds without lot water, small otherwise) | plausible | garbage: read `0x672110`'s inserts for the field | open |
+| I-574-5 | 574 §9 | In v0.3.0 to v0.3.4 NPC children and teens stayed out of school on every school day | the skipped push is the only path that sends them, and the only bus is for selectable Sims [verified in source]; no run of those builds was read for it | count `GoToSchoolInRabbitHole` starts of NPCs over one school morning, old and new package | old 0, new > 0 | old > 0 | open |
 
 ## 586. Compat precedence for the six mods with no hook (2026-11-23, docs/328 §7.5; build compat-resolve-1122f, not run)
 
@@ -8395,3 +8396,27 @@ Update 2026-11-29 (Rodney): ErrorTrapSpread is slow by design (a small per-tick 
 |---|---|---|---|---|---|---|---|
 | I-677-1 | 370 §77.2 | A rewind to the snapshot after the born-clouded load puts a swept lot's clouded / paged state back (native lot layer, `CbIndex` skip-list row, ts3fixes statics), so a rewound lot is clouded again and later lots see the snapshot world | rewind restores all writable memory of TS3W (docs/270 §8); lot state lives in process memory | first sweep run with a FAIL lot: `CbIndex` of the rewound lot >= 0, next lot PASS as in a fresh session | CbIndex >= 0 | CbIndex < 0 or the next lot sees the dirt | inferred |
 | I-677-2 | 370 §77.2 | `main_menu` + the repro's born-game load steps in the same session give the same clouded lot set as the job's first load (the mark game's skip lists stay) | the repro already does mark game -> main menu -> born game in one session | `clouded at start` count equal after an in-session reload | equal | differs | inferred |
+
+## 800. Menu-prefix rewind groups (2026-12-06, docs/270 §42; harness only, not run)
+
+| Id | Doc | Claim | Evidence so far | Test | Pass | Fail | Status |
+|---|---|---|---|---|---|---|---|
+| I-800-1 | 270 §42 | A rewind to the snapshot after game 1's Play (cut 4), then `main_menu` and the born-game load, gives the same born lots as a fresh run of the same repro | rewind restores all writable memory (§8); the skip files are put back from the snapshot copy | c13 `sv-smoke-rewind-c1205c13` born status lines vs `sv-smoke-c1205c` | equal born lot count and PASS | differs or the reload after a rewind fails | inferred |
+| I-800-2 | 270 §42 | The rewind tool restores process memory only, so the clouded skip files under the user folder must be copied with the snapshot and put back | the tool snapshots TS3W's writable memory and thread contexts (§8), not files | a group job after a recloud job sees the snapshot's skip files (put-back log line, born count equal) | equal | the later job sees the earlier job's files | inferred |
+
+## 801. Two-level rewind snapshots S1 / S2 / S2b (2026-12-06, docs/270 §43; harness only, not run)
+
+| Id | Doc | Claim | Evidence so far | Test | Pass | Fail | Status |
+|---|---|---|---|---|---|---|---|
+| I-801-1 | 270 §43 | The managed `recloud` op works in the first-visit game (after the mark), so `recloud_all` reaches S2 from S1 | the op needs `CbEnsureTask` and a lot `RecloudDecide` accepts (CloudedRecloud.cs); the mark rows exist after game 1's load | c14 `sv-s2-smoke-c1205c14-a` step 6 | `recloud_all: out [1-9]` | `REFUSED clouded native not live` or out 0 | inferred |
+| I-801-2 | 270 §43 | A re-clouded lot's page file stays on disk after its page-in, so a rewind to S2 can page the same lots in again | the only page delete outside temp files is the prune of rows not kept (clouded.cpp `recloud page pruned`) | c14 `sv-s2-smoke-c1205c14-b` recloud-in | `started [1-9]`, nothing pending | page-in refused or rc < 0 | inferred |
+| I-801-3 | 270 §43 | The S1 state (first-visit load, skip list cleared, Born=1) equals a Born=0 load for the lots | docs/370 §10: no skip list -> every lot kept, the mark only writes the list; status `left 0` | lot census S1 vs a Born=0 load of SV | equal lot/object counts | a lot differs | inferred |
+| I-801-4 | 270 §43 | The rewind tool holds one snapshot per serve process, so S1 and S2 cannot coexist in one session (the bridge server side not read) | rewind-spike.cpp keeps one `Snap S.s` and calls `freeSnap(S.s)` at every snapshot | source read | - | - | verified |
+
+## 802. Clouded test speed: per-world snapshots (2026-12-11, docs/410; harness only, not run)
+
+| Id | Doc | Claim | Evidence so far | Test | Pass | Fail | Status |
+|---|---|---|---|---|---|---|---|
+| I-802-1 | 410 §1 | No rewind snapshot survives a game start (process memory in rewind-spike serve), so per-world snapshots are per queue run | docs/270 design (in-process restore) | a queue run: the first job per world is fresh, later ones rewind | later jobs `start: rewind` | a snapshot reused across launches | inferred |
+| I-802-2 | 410 §1 | Each later job of a world saves ~5-8 min (one or two cold loads, measured §0) minus ~8 s | §0 medians, docs/270 §26 | next clouded chain written by snapshot-worlds.ts | row start rewind, minutes down | refusals / fresh fallbacks | inferred |
+| I-1015-1 | 1015 §8 | The carry rerun set (`--changed` selection + selftest-cache.ts planInputs import graph, unlistable inputs rerun) reaches every check whose result a diff can change | planner rules (imports, quoted repo paths, join chains, bare top-level names); 12-12 trial on the parked scope branch | each carried stamp later followed by a full run on the same tree (merge to master) | the full run has no FAIL that the carry passed | a check FAILs in the full run on a tree whose carried stamp was green | inferred |

@@ -1350,6 +1350,11 @@ const compile = (srcDir: string, out: string, extraRefs: string[] = []) => (lint
     '/nowarn:414,169,649', `/out:${out}`, ...REFS.map(r => `/reference:${refPath(r)}`), ...extraRefs.map(r => `/reference:${r}`),
     // file names relative to cwd: absolute paths from a worktree overflow Windows' 32 K command line
     ...readdirSync(srcDir).filter(f => f.endsWith('.cs'))], { windowsHide: true, stdio: 'inherit', cwd: srcDir }));
+// builds.json tuning (and queue.ts tuningPinMiss) reads this XML only: a default-ON tunable missing here reads as off
+// (far-rh-l1-1210 12-10: kFarCareer / kFarRhL1 absent, repin dry-run refused, pins hand-edited)
+for (const f of readdirSync(src).filter(f => f.endsWith('.cs')))
+  for (const m of readFileSync(join(src, f), 'utf8').matchAll(/\[Tunable\]\s*public static bool (k\w+)\s*=\s*true\s*;/g))
+    if (!TUNING_XML.includes(`<${m[1]} value=`)) throw new Error(`${f}: [Tunable] ${m[1]} = true is not in TUNING_XML: add <${m[1]} value="True" />`);
 compile(src, dll);
 // what only the game's Mono finds: unresolved refs and name-only GetMethod lookups that are ambiguous in the game's
 // assemblies (one in a static initializer killed every fix in r43). Local-only: skipped without game-copy.
