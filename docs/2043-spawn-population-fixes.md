@@ -77,7 +77,7 @@ why). Code: `mods/ts3fixes/src/SpawnPop.cs`, rules in `SpawnPopCore.cs`, self-ch
   1 / free, the same as a pick among the free urns only. EA's chance and delay stay.
 - No method is swapped twice: `ghostspawnargs` (GhostSpawnArgs.cs) hooks the 4-argument overload, `instnullguard`
   (NpcPop2.cs) the 5-argument one; this hooks the 1-argument one, which calls them.
-- NPC only: the ghost spawned is an NPC (NPC household). The guard only stops a spawn on an urn whose Sim is out; for
+- Scope, no `hh` switch: the ghost spawned is an NPC (NPC household). The guard only stops a spawn on an urn whose Sim is out; for
   a playable ghost whose urn stands there it keeps EA from pulling the Sim into the NPC household **[inferred, rare]**.
 
 ## 4. Looked at, not built
