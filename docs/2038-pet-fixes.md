@@ -5,10 +5,10 @@ body by body). Built, not run in game.
 
 Marks: **[verified]** = code read end to end; **[inferred]** = follows from the code, not checked in game.
 
-Switches (all default on), one pair per fix: `horsethrowrider`, `horsemountltr`, `horsesleepspot`, `shoostrayroute`,
-`littledoggreet`, `littledoggrowl`, `litterboxnausea`, `feedtreatskittish`, `lazyracing`, each with an `...hh` switch.
-The base switch never acts when a household, selected or unknown-scope Sim or pet is involved; the `hh` switch widens
-it to them (each is an EA bug and the fix keeps EA's own path). Code: `mods/ts3fixes/src/PetFix.cs`, rules in
+Switches (all default on except `horsethrowriderhh`, §1), one pair per fix: `horsethrowrider`, `horsemountltr`,
+`horsesleepspot`, `shoostrayroute`, `littledoggreet`, `littledoggrowl`, `litterboxnausea`, `feedtreatskittish`,
+`lazyracing`, each with an `...hh` switch. The base switch never acts when a household, selected or unknown-scope Sim
+or pet is involved; the `hh` switch widens it to them (each is an EA bug and the fix keeps EA's own path). Code: `mods/ts3fixes/src/PetFix.cs`, rules in
 `PetFixCore.cs`, self-check `tools/selftest/petfix` (53 rows), repro `petfix-check`, status op `PetFixCheck`. No
 counters, nothing of ours saved. §1 and §9 change EA's own saved state the way EA's code does (see there).
 
@@ -40,7 +40,9 @@ Numbers below are the shipped tuning XML (the C# defaults differ for several of 
   30%; Ornery = mood <= 25 and 40%. A throw is queued as `PushThrowRider` does, with EA's forced definition
   (`ThrowRider.Definition(forceThrow: true)`, as `BuffOnFire` and `PetStartleBehavior` use it). Every other horse runs
   EA's method.
-- **Balance change, both ways (shipped on).** An untrained horse no longer throws for a bad mood, and does throw at a
+- **Defaults: `horsethrowrider` on (NPC horses and riders), `horsethrowriderhh` OFF.** On the player's horses this is
+  a big balance change (below); the player decides whether to turn `horsethrowriderhh` on.
+- **Balance change, both ways.** An untrained horse no longer throws for a bad mood, and does throw at a
   liking of 80 or less in any mood. The roll is per mood change (each change of the whole-number mood or its flavour;
   for the selected Sim every update), so such a horse throws its rider within minutes of riding, -30 liking each
   (`kLTRDelta`). A new untrained horse is ridden for long only at a liking over 80. An Ornery horse throws from mood 25

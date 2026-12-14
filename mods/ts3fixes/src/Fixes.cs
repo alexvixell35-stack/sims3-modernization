@@ -3405,7 +3405,7 @@ namespace Ts3Fixes
                 case "takeariskguard": return Instantiator.kTakeARiskGuard;  // EA bug fix, off (TakeARiskGuard.cs, docs/529 §4)
                 case "playpenflags": return Instantiator.kPlaypenFlags;  // EA bug fix, ON (EaBugs500.cs, docs/500)
                 case "horsethrowrider": return Instantiator.kHorseThrowRider;  // EA bug fix, ON, never household Sims or pets (PetFix.cs, docs/2038)
-                case "horsethrowriderhh": return Instantiator.kHorseThrowRiderHh;  // the same for household and selected Sims and pets, on (EA bug, EA's own path)
+                case "horsethrowriderhh": return Instantiator.kHorseThrowRiderHh;  // the same for household and selected Sims and pets, OFF (balance change for the player's horses: the user decides)
                 case "horsemountltr": return Instantiator.kHorseMountLtr;  // EA bug fix, ON, never household Sims or pets (PetFix.cs, docs/2038)
                 case "horsemountltrhh": return Instantiator.kHorseMountLtrHh;  // the same for household and selected Sims and pets, on (EA bug, EA's own path)
                 case "horsesleepspot": return Instantiator.kHorseSleepSpot;  // EA bug fix, ON, never household Sims or pets (PetFix.cs, docs/2038)

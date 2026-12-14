@@ -506,7 +506,7 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kTakeARiskGuard value="True" />
     <kPlaypenFlags value="True" />
     <kHorseThrowRider value="True" />
-    <kHorseThrowRiderHh value="True" />
+    <kHorseThrowRiderHh value="False" />
     <kHorseMountLtr value="True" />
     <kHorseMountLtrHh value="True" />
     <kHorseSleepSpot value="True" />

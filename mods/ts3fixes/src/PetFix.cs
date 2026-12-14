@@ -30,7 +30,8 @@ namespace Ts3Fixes
     //    horse's mood and its percent chance (30) through RandomChance01, so it pushes a throw on every mood change, and
     //    ThrowRider's Test then throws only at mood <= -30. The Ornery threshold (25) is gated back to -30 by the same
     //    Test. For those two branches the hook runs EA's rule as tuned (liking, percent; Ornery's own mood) and queues
-    //    EA's forced ThrowRider; every other horse runs EA's method.
+    //    EA's forced ThrowRider; every other horse runs EA's method. horsethrowriderhh is OFF by default: on the
+    //    player's horses this is a big balance change (an untrained horse at liking <= 80 throws within minutes).
     // 2. horsemountltr: Sim.Mount.Run refuses an untrained horse below the SADDLE threshold (25); the mount threshold
     //    (50) is read nowhere. Mount.Run is RideRunHook's swap (UnseenViewers.cs): around EA's Run the saddle field holds
     //    the mount value, only when that changes EA's answer (liking in [saddle, mount)).

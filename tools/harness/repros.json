@@ -113985,7 +113985,7 @@
     "fix": "ts3fixes PetFix.cs: horsethrowrider, horsemountltr, horsesleepspot, shoostrayroute, littledoggreet, littledoggrowl, litterboxnausea, feedtreatskittish, lazyracing (default on) and their hh switches for household and selected Sims and pets (default on: EA bugs, EA's own path), docs/2038",
     "save": "any world (arm and status check)",
     "note": "PetFixCheck 'status' prints the hooks in place and how often each fix acted this session. The nine fixes are only armed here: no step forces a case. The harness does not save.",
-    "expect": "both status lines: hooks=8/8 mounthook=in errors=0 not-found=none; the first ends switches=010101010101010101, the second switches=111111111111111111. 0 script errors.",
+    "expect": "both status lines: hooks=8/8 mounthook=in errors=0 not-found=none; the first ends switches=000101010101010101 (horsethrowriderhh is off by default), the second switches=111111111111111111. 0 script errors.",
     "steps": [
       {
         "cmd": "patches",
@@ -114011,7 +114011,7 @@
             "status"
           ]
         },
-        "note": "off: the switches read 01 each",
+        "note": "off: the switches read 01 each, 00 for horsethrowrider (hh off by default)",
         "waitS": 1
       },
       {
@@ -114036,7 +114036,7 @@
           "lazyracing": true,
           "lazyracinghh": true
         },
-        "note": "on (the default), household Sims and pets too",
+        "note": "on (the default, horsethrowriderhh too though it is off by default), household Sims and pets too",
         "waitS": 1
       },
       {
@@ -114055,7 +114055,7 @@
         "cmd": "patches",
         "args": {
           "horsethrowrider": true,
-          "horsethrowriderhh": true,
+          "horsethrowriderhh": false,
           "horsemountltr": true,
           "horsemountltrhh": true,
           "horsesleepspot": true,
