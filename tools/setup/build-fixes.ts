@@ -504,6 +504,17 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kPartnerPullIdle value="False" />
     <kDeadRefConvo value="True" />
     <kTakeARiskGuard value="True" />
+    <kActivityBoostSave value="True" />
+    <kActivityBoostSaveHh value="True" />
+    <kLogicLevelInit value="True" />
+    <kLogicLevelInitHh value="True" />
+    <kScoutGardenBoost value="True" />
+    <kScoutGardenBoostHh value="True" />
+    <kRecipeTeach value="False" />
+    <kRecipeTeachHh value="False" />
+    <kPartyGuestDup value="True" />
+    <kRockBandTravel value="True" />
+    <kRockBandTravelHh value="True" />
     <kPlaypenFlags value="True" />
     <kVoodooBindWait value="True" />
     <kSaunaWooHooPreg value="True" />

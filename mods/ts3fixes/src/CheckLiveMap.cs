@@ -11,6 +11,8 @@ namespace Ts3Fixes
             switch (sw)
             {
                 case "actdelay": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(AdFglHook), 1), EpLive(typeof(AdInstHook), 2)), EpLive(typeof(AdOutfitHook), 1)), EpLive(typeof(AdQueueHook), 2)), EpLive(typeof(AdRouteHook), 1)), EpLive(typeof(AdSmcHook), 1)), EpLive(typeof(AdStartSyncHook), 1));
+                case "activityboostsave": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(SkfGardenHook), 2), EpLive(typeof(SkfLogicHook), 2)), EpLive(typeof(SkfModHook), 1)), EpLive(typeof(SkfRecipeHook), 1)), EpLive(typeof(SkfShapeHook), 1)), EpLive(typeof(SkfTravelHook), 1));
+                case "activityboostsavehh": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(SkfGardenHook), 2), EpLive(typeof(SkfLogicHook), 2)), EpLive(typeof(SkfModHook), 1)), EpLive(typeof(SkfRecipeHook), 1)), EpLive(typeof(SkfShapeHook), 1)), EpLive(typeof(SkfTravelHook), 1));
                 case "ageupabort": return EpLive(typeof(AgeUpAbortHook), 1, "sAuTask", sAuTask, null, "sAuDeferred", sAuDeferred, typeof(bool), "sAuDesc", sAuDesc, null);
                 case "ageupdupinst": return EpLive(typeof(AgeUpDupInstHook), 1);
                 case "ageupkeepoutfits": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(AgeUpOutfitHook), 1, "sSbtFailed", sSbtFailed, typeof(bool), "sSbtNew", sSbtNew, null, "sSbtDesc", sSbtDesc, null, "sSbtFailure", sSbtFailure, null), EpLive(typeof(BoatParkGoneHook), 1)), EpLive(typeof(BookHandPutDownHook), 1)), EpLive(typeof(BookHandQueueHook), 1, "sBhActor", sBhActor, null)), EpLive(typeof(BribeHook), 1, "sBribeTable", sBribeTable, null)), EpLive(typeof(CarryHook), 1)), EpLive(typeof(ConvTurnHook), 1)), EpLive(typeof(FireworksFizzleHook), 0)), EpLive(typeof(GraduationAttendHook), 1)), EpLive(typeof(GraduationCityHallHook), 1)), EpLive(typeof(OutfitClearHook), 2)), EpLive(typeof(SwAbuseHook), 1)), EpLive(typeof(SwAdoptHook), 1)), EpLive(typeof(SwPetAdoptHook), 1)), EpLive(typeof(SwPutUpHook), 1)), EpLive(typeof(ThrowHook), 3)), EpLive(typeof(TopicHook), 4));
@@ -359,6 +361,8 @@ namespace Ts3Fixes
                 case "lightningweights": return EpLive(typeof(B13LwHook), 1, "sLwWeights", sLwWeights, null, "sLwWeights", sLwWeights, "static");
                 case "linewaitlog": return EpJoin(EpJoin(EpLive(typeof(LdsQueueHook), 0), EpLive(typeof(ShlAcquireHook), 0)), EpLive(typeof(ShlLaneHook), 0));
                 case "littercap": return EpLive(typeof(LitterCapHook), 1);
+                case "logiclevelinit": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(SkfGardenHook), 2), EpLive(typeof(SkfLogicHook), 2)), EpLive(typeof(SkfModHook), 1)), EpLive(typeof(SkfRecipeHook), 1)), EpLive(typeof(SkfShapeHook), 1)), EpLive(typeof(SkfTravelHook), 1));
+                case "logiclevelinithh": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(SkfGardenHook), 2), EpLive(typeof(SkfLogicHook), 2)), EpLive(typeof(SkfModHook), 1)), EpLive(typeof(SkfRecipeHook), 1)), EpLive(typeof(SkfShapeHook), 1)), EpLive(typeof(SkfTravelHook), 1));
                 case "lookatcopy": return EpLive(typeof(B12LaHook), 1);
                 case "lotentrypet": return EpLive(typeof(E500LotEntryHook), 0);
                 case "lotmgrcallbacks": return EpLive(typeof(LmcLoadHook), 2);
@@ -432,6 +436,7 @@ namespace Ts3Fixes
                 case "paparazzicooldown": return EpLive(typeof(PpcHook), 2);
                 case "paparazziradius": return EpLive(typeof(PrHook), 1, "sPrJig", sPrJig, null);
                 case "partycleanupnull": return EpLive(typeof(BPcHapHook), 1, "sPcMotives", sPcMotives, null);
+                case "partyguestdup": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(SkfGardenHook), 2), EpLive(typeof(SkfLogicHook), 2)), EpLive(typeof(SkfModHook), 1)), EpLive(typeof(SkfPartyHook), 3)), EpLive(typeof(SkfRecipeHook), 1)), EpLive(typeof(SkfShapeHook), 1)), EpLive(typeof(SkfTravelHook), 1));
                 case "partylotlistener": return EpJoin(EpLive(typeof(BPlHappenHook), 1), EpLive(typeof(BPlWaitHook), 1));
                 case "partymotive": return EpLive(typeof(PfRemoveHook), 1, "sPfMotives", sPfMotives, null);
                 case "partyoutcome": return EpLive(typeof(PfOutcomeHook), 2);
@@ -502,6 +507,8 @@ namespace Ts3Fixes
                 case "reactioncopy": return EpLive(typeof(BRcHook), 1);
                 case "reactiongrumpy": return EpLive(typeof(BRgHook), 1, "sRgType", sRgType, null);
                 case "reaperflow": return EpJoin(EpLive(typeof(RfChessHook), 0), EpLive(typeof(RfVendingHook), 0));
+                case "recipeteach": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(SkfGardenHook), 2), EpLive(typeof(SkfLogicHook), 2)), EpLive(typeof(SkfModHook), 1)), EpLive(typeof(SkfRecipeHook), 1)), EpLive(typeof(SkfShapeHook), 1)), EpLive(typeof(SkfTravelHook), 1));
+                case "recipeteachhh": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(SkfGardenHook), 2), EpLive(typeof(SkfLogicHook), 2)), EpLive(typeof(SkfModHook), 1)), EpLive(typeof(SkfRecipeHook), 1)), EpLive(typeof(SkfShapeHook), 1)), EpLive(typeof(SkfTravelHook), 1));
                 case "relremovesafe": return EpLive(typeof(RrsHook), 1);
                 case "reltablesapart": return EpLive(typeof(RelTablesApartHook), 1);
                 case "repairmanskill": return EpLive(typeof(B13RsHook), 1, "sRsMin", sRsMin, typeof(int), "sRsMin", sRsMin, "static", "sRsMax", sRsMax, typeof(int), "sRsMax", sRsMax, "static");
@@ -520,6 +527,8 @@ namespace Ts3Fixes
                 case "rhentryrelaxnear": return EpLive(typeof(RheEnterHook), 1);
                 case "rhexitunseen": return EpLive(typeof(RhxSkipHook), 1);
                 case "rinkexit": return EpLive(typeof(RinkExitHook), 2, "sRxQueue", sRxQueue, null);
+                case "rockbandtravel": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(SkfGardenHook), 2), EpLive(typeof(SkfLogicHook), 2)), EpLive(typeof(SkfModHook), 1)), EpLive(typeof(SkfRecipeHook), 1)), EpLive(typeof(SkfShapeHook), 1)), EpLive(typeof(SkfTravelHook), 1));
+                case "rockbandtravelhh": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(SkfGardenHook), 2), EpLive(typeof(SkfLogicHook), 2)), EpLive(typeof(SkfModHook), 1)), EpLive(typeof(SkfRecipeHook), 1)), EpLive(typeof(SkfShapeHook), 1)), EpLive(typeof(SkfTravelHook), 1));
                 case "rolenullguard": return EpJoin(EpJoin(EpJoin(EpLive(typeof(BRnDrinkHook), 1), EpLive(typeof(BRnSnackHook), 1)), EpLive(typeof(BRnSocialHook), 1)), EpLive(typeof(BRnWaiterHook), 2));
                 case "rolenullpurge": return EpLive(typeof(RoleNullPurgeHook), 1);
                 case "roleunprotect": return EpLive(typeof(B12RuHook), 1, "sRuSim", sRuSim, null, "sRuFlag", sRuFlag, typeof(bool), "sRuFlag", sRuFlag, null);
@@ -543,6 +552,8 @@ namespace Ts3Fixes
                 case "scarepriority": return EpJoin(EpJoin(EpLive(typeof(SpMegaHook), 0), EpLive(typeof(SpScareHook), 0)), EpLive(typeof(SpShockHook), 0));
                 case "scavengernolot": return EpLive(typeof(BScHook), 1);
                 case "sciencefxstop": return EpLive(typeof(B12SfHook), 1, "sSfSet", sSfSet, null, "sSfStop", sSfStop, 0);
+                case "scoutgardenboost": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(SkfGardenHook), 2), EpLive(typeof(SkfLogicHook), 2)), EpLive(typeof(SkfModHook), 1)), EpLive(typeof(SkfRecipeHook), 1)), EpLive(typeof(SkfShapeHook), 1)), EpLive(typeof(SkfTravelHook), 1));
+                case "scoutgardenboosthh": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(SkfGardenHook), 2), EpLive(typeof(SkfLogicHook), 2)), EpLive(typeof(SkfModHook), 1)), EpLive(typeof(SkfRecipeHook), 1)), EpLive(typeof(SkfShapeHook), 1)), EpLive(typeof(SkfTravelHook), 1));
                 case "sculptpose": return EpLive(typeof(SpHook), 1, "sSpSculptee", sSpSculptee, null, "sSpSculptor", sSpSculptor, null);
                 case "seasickpaused": return EpLive(typeof(SeasickHook), 1);
                 case "seasondup": return EpJoin(EpLive(typeof(LfDnp), 0), EpLive(typeof(LfSeason), 0));

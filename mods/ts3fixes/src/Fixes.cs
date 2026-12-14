@@ -513,6 +513,7 @@ namespace Ts3Fixes
             ApplyEpBatch5b();   // docs/587 EP5 §11.2
             ApplyEpBatch6();   // docs/587 EP6 §12.1
             ApplyStoreBatch1();   // docs/587 store §13
+            ApplySkillFix();  // docs/2039: activityboostsave, logiclevelinit, scoutgardenboost, recipeteach (off), rockbandtravel (+ hh), partyguestdup, EA skill and situation bugs
             ApplyEaBugs500();   // docs/500, default ON since the 2026-12-10 import (playpenflags, voodoobindwait, saunawoohoopreg, lotentrypet, horselotentry)
             ApplyFakeMetaSeen();  // docs/854: fakemetaseen / fakemetabackoff (ON since the 2026-12-10 import): fake meta-autonomy NPCs only onto seen / not failing lots
             ApplyPlaceholderUnseen();  // docs/854: placeholderunseen (opt-in, NPC households): children stay placeholders on unseen home lots
@@ -3402,6 +3403,17 @@ namespace Ts3Fixes
                 case "deadrefcooking": return Instantiator.kDeadRefCooking;  // EA bug fix, off (DeadRefs.cs phase 14, docs/205 §4)
                 case "deadrefconvo": return Instantiator.kDeadRefConvo;  // EA bug fix, off (DeadRefs.cs phase 15, docs/517 §4)
                 case "takeariskguard": return Instantiator.kTakeARiskGuard;  // EA bug fix, off (TakeARiskGuard.cs, docs/529 §4)
+                case "activityboostsave": return Instantiator.kActivityBoostSave;  // EA bug fix, ON, never household Sims (SkillFix.cs, docs/2039)
+                case "activityboostsavehh": return Instantiator.kActivityBoostSaveHh;  // the same for household and selected Sims, on (EA bug, EA's own path)
+                case "logiclevelinit": return Instantiator.kLogicLevelInit;  // EA bug fix, ON, never household Sims (SkillFix.cs, docs/2039)
+                case "logiclevelinithh": return Instantiator.kLogicLevelInitHh;  // the same for household and selected Sims, on (EA bug, EA's own path)
+                case "scoutgardenboost": return Instantiator.kScoutGardenBoost;  // EA bug fix, ON, never household Sims (SkillFix.cs, docs/2039)
+                case "scoutgardenboosthh": return Instantiator.kScoutGardenBoostHh;  // the same for household and selected Sims, on (EA bug, EA's own path)
+                case "recipeteach": return Instantiator.kRecipeTeach;  // EA bug fix, OFF (intent unclear), never household Sims (SkillFix.cs, docs/2039)
+                case "recipeteachhh": return Instantiator.kRecipeTeachHh;  // the same for household and selected Sims, off
+                case "partyguestdup": return Instantiator.kPartyGuestDup;  // EA bug fix, ON, NPC parties only (SkillFix.cs, docs/2039)
+                case "rockbandtravel": return Instantiator.kRockBandTravel;  // EA bug fix, ON, never household Sims (SkillFix.cs, docs/2039)
+                case "rockbandtravelhh": return Instantiator.kRockBandTravelHh;  // the same for household and selected Sims, on (EA bug, EA's own path)
                 case "playpenflags": return Instantiator.kPlaypenFlags;  // EA bug fix, ON (EaBugs500.cs, docs/500)
                 case "voodoobindwait": return Instantiator.kVoodooBindWait;  // EA bug fix, ON (EaBugs500.cs, docs/500)
                 case "saunawoohoopreg": return Instantiator.kSaunaWooHooPreg;  // EA bug fix, ON (EaBugs500.cs, docs/500)

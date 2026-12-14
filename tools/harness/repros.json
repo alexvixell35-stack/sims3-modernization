@@ -113980,6 +113980,86 @@
     ]
   },
   {
+    "id": "skillfix-check",
+    "bug": "docs/2039: EA skill and situation defects: activity skill-gain / body-shape boosts saved for good when a save is made mid-activity; Logic or Gardening learned above level 1 skips its level-1 steps (school and homework base rates, chess-rank opponent, Genius / Perceptive / Absent-Minded lines, starter seeds); Scouting overwrites a higher Child Gardening boost; Ask for Recipe lists recipes the teacher does not know; an NPC party's guest top-up adds guests already in the list; RockBand drops its gig table on a trip",
+    "fix": "ts3fixes SkillFix.cs: activityboostsave, logiclevelinit, scoutgardenboost, partyguestdup, rockbandtravel (default on), recipeteach (default off) and their hh switches for household and selected Sims (default on except recipeteachhh; partyguestdup has none, NPC parties only), docs/2039",
+    "save": "any world (arm and status check)",
+    "note": "SkillFixCheck 'status' prints the hooks in place, the boost activities found, the live boosts and how often each fix acted this session. The fixes are only armed here: no step forces a case. The harness does not save, so the save strip (saves= stripped=) stays 0 unless the player saves.",
+    "expect": "both status lines: hooks=11/11 sites=9/9 errors=0 not-found=none; the first ends switches=01010100001, the second switches=11111111111. 0 script errors.",
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "activityboostsave": false,
+          "logiclevelinit": false,
+          "scoutgardenboost": false,
+          "recipeteach": false,
+          "partyguestdup": false,
+          "rockbandtravel": false
+        },
+        "note": "off first",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SkillFixCheck",
+          "args": [
+            "status"
+          ]
+        },
+        "waitS": 1,
+        "note": "off: switches=01010100001 (recipeteachhh is off by default)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "activityboostsave": true,
+          "activityboostsavehh": true,
+          "logiclevelinit": true,
+          "logiclevelinithh": true,
+          "scoutgardenboost": true,
+          "scoutgardenboosthh": true,
+          "recipeteach": true,
+          "recipeteachhh": true,
+          "partyguestdup": true,
+          "rockbandtravel": true,
+          "rockbandtravelhh": true
+        },
+        "note": "on, household Sims too, recipeteach too",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SkillFixCheck",
+          "args": [
+            "status"
+          ]
+        },
+        "note": "on: hooks=11/11, switches all 1"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "activityboostsave": true,
+          "activityboostsavehh": true,
+          "logiclevelinit": true,
+          "logiclevelinithh": true,
+          "scoutgardenboost": true,
+          "scoutgardenboosthh": true,
+          "recipeteach": false,
+          "recipeteachhh": false,
+          "partyguestdup": true,
+          "rockbandtravel": true,
+          "rockbandtravelhh": true
+        }
+      }
+    ]
+  },
+  {
     "id": "saunawoohoopreg-check",
     "bug": "Sauna WooHoo is offered on a visibly pregnant target: EA tests the actor twice (household-visible) (docs/500)",
     "fix": "ts3fixes EaBugs500.cs: saunawoohoopreg (default off), docs/500",
