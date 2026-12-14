@@ -100,13 +100,17 @@ Culinary discount levels 7 (own restaurant) and 9 (all restaurants), discount 0.
 - Scope: the Sim. Not touched: `BuffGoodNectar.OnAddition` raises a live meal's value without the mood pair; `mooddrift`
   (docs/191) already corrects that drift.
 
-## 8. `restaurantcompanionmeal`: a vampire dining companion gets Meal [verified]
+## 8. `restaurantcompanionmeal`: a vampire dining companion gets no Sated [verified, corrected 12-14]
 
 - Host: `EatHere.AddMealBuffAndSolveHunger` gives a vampire Sated (and no Meal), anyone else Meal unless Divine Meal.
 - Companions: `RestaurantInteraction.AddCostAndBuffsForOtherSims` sets the vampire thirst motive (updated for vampires)
-  but always adds Meal. (The Divine Meal test is already in `BuffMeal.ShouldAdd`.)
+  and adds Meal for everyone. For a vampire that Meal never lands: `BuffMeal.ShouldAdd` calls `Buff.ShouldAdd`, which
+  refuses a buff whose `DisallowedOccults` holds the Sim's occult type, and the shipped Meal buff has
+  `DisallowedOccults = Vampire`. So the vampire companion's thirst is met but it gets no moodlet, where the host gets
+  Sated. (First write-up said the companion gets Meal; the forced check `companionmeal` showed EA's own refusal.)
 - Fix: `BuffMeal.ShouldAdd` for a vampire whose current interaction is `EatInRestaurantWith` (the only Meal source while
-  a companion sits in the restaurant, EA's own test before the buff) adds Sated as the host branch does and refuses Meal.
+  a companion sits in the restaurant, EA's own test before the buff) adds Sated as the host branch does; Meal stays
+  refused, as EA refuses it.
   The hook sits on the buff because `RestaurantInteraction<T>` is a generic class (no swap of one here).
 - Scope: the companion. Not covered: a carried child (its interaction is not `EatInRestaurantWith`).
 

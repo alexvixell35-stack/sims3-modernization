@@ -52,9 +52,10 @@ namespace Ts3Fixes
     //    RhHhCostHook (CloudedRabbitHoleHousehold.cs), which carries this fix.
     // 7. nectarmealstack: BuffMeal.OnAddition adds the nectar bonus to the meal twice, the nectar's never. The second
     //    bonus is moved to the nectar (BuffGoodNectar.OnAddition, the mirror, gives each one).
-    // 8. restaurantcompanionmeal: RestaurantInteraction.AddCostAndBuffsForOtherSims gives a vampire companion Meal; the
-    //    host path (EatHere.AddMealBuffAndSolveHunger) gives Sated. BuffMeal.ShouldAdd for a vampire in
-    //    EatInRestaurantWith adds Sated and refuses Meal.
+    // 8. restaurantcompanionmeal: RestaurantInteraction.AddCostAndBuffsForOtherSims adds Meal, which Buff.ShouldAdd refuses
+    //    for a vampire (Meal's DisallowedOccults = Vampire), so a vampire companion gets no moodlet; the host path
+    //    (EatHere.AddMealBuffAndSolveHunger) gives Sated. BuffMeal.ShouldAdd for a vampire in EatInRestaurantWith adds
+    //    Sated; Meal stays refused as in EA.
     // 9. favfoodrange: SimDescription.RandomizePreferences picks index 1 .. n-1 of the installed food list; index 0 is a
     //    food (Bellagian Waffles), not None. It gets its 1/n share.
     // 10. butlerfridge: Recipe.UseUpIngredientsForOneServing reads the cook's household fridge; a butler's is the service
