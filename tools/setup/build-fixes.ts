@@ -507,8 +507,8 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kPlaypenFlags value="True" />
     <kVoodooBindWait value="True" />
     <kSaunaWooHooPreg value="True" />
-    <kFunExitTest value="True" />
-    <kFunExitTestHh value="True" />
+    <kFunExitTest value="False" />
+    <kFunExitTestHh value="False" />
     <kBedtimeEnergyDesire value="True" />
     <kBedtimeEnergyDesireHh value="True" />
     <kResortPoolHygiene value="True" />

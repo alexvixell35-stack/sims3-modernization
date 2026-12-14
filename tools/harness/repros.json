@@ -114063,7 +114063,7 @@
   {
     "id": "autonomyfix-check",
     "bug": "docs/2034: four EA autonomy and motive defects: the autonomous FunExit test blocks at the user-directed human limits while the exit uses the autonomous (human or pet) ones, and the normal fun exit leaves for a motive the interaction itself satisfies; at bedtime every Energy change, zero or negative included, gets the full sleep desire; the -20/h Hygiene loss of an unchlorinated resort pool never runs (the swim posture freezes Hygiene); SetDecay / RestoreDecay(s) end the decay freeze of Pristine, Stuffed, Sanguine Snack, Short Out and Fairy Aura Failure while the buff stays",
-    "fix": "ts3fixes AutonomyFix.cs: funexittest, bedtimeenergydesire, resortpoolhygiene, decayfreezerestore (default on) and their hh switches for household and selected Sims (default on: EA bugs, EA's own path), docs/2034",
+    "fix": "ts3fixes AutonomyFix.cs: bedtimeenergydesire, resortpoolhygiene, decayfreezerestore (default on), funexittest (default off) and their hh switches for household and selected Sims (default on: EA bugs, EA's own path), docs/2034",
     "save": "any world (arm and status check)",
     "note": "AutonomyFixCheck 'status' prints the hooks in place, the observe-only A/B counters (fun-quick-exits human / pet, bed-picks, other-energy-picks) and how often each fix acted this session; 'reset' zeroes them (one A/B arm). The four fixes are only armed here: no step forces a case. The harness does not save.",
     "expect": "both status lines: hooks=9/9 errors=0 not-found=none; the first ends switches=01010101, the second switches=11111111. 0 script errors.",

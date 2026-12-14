@@ -4,7 +4,7 @@
 
 Marks: **[verified]** = code read end to end; **[inferred]** = follows from the code, not checked in game.
 
-Switches (all default on), one pair per fix: `funexittest`, `bedtimeenergydesire`, `resortpoolhygiene`,
+Switches (default on except `funexittest`, see §1), one pair per fix: `funexittest`, `bedtimeenergydesire`, `resortpoolhygiene`,
 `decayfreezerestore`, each with an `...hh` switch. The base switch never acts for a household, selected or
 unknown-scope Sim; the `hh` switch widens it to them (each is an EA bug and the fix keeps EA's own path). Code:
 `mods/ts3fixes/src/AutonomyFix.cs`, rules in `AutonomyFixCore.cs`, self-check `tools/selftest/autonomyfix` (44 rows),
@@ -15,6 +15,12 @@ Numbers below are the shipped tuning (Motives XML `B56101E9CA0B1309`, Autonomy X
 `F8D47557A2E45D9E`). Interaction tuning (ITUN: FunExit flags, advertised and actual outputs) was not available.
 
 ## 1. `funexittest`: the autonomous FunExit test and the exit disagree [verified]
+
+**Default OFF (both switches).** In the rewind A/B (4 arms, about 25 min each) the symptom, a fun interaction picked
+and left at once, never showed in any arm (`fun-quick-exits-human=0`, `-pet=0`, with the fix off and on), while the
+fix acted 19,620-43,752 times per arm. A split rerun (this fix alone vs the other three, twice each) passed all four
+arms, so the two crashes seen in the first A/B are not tied to it. The code reading stands, but a fix that changes
+autonomy this often with no visible symptom needs an in-game case first.
 
 - Test: `InteractionDefinition.Test`, autonomous only: `tradeoff.FunExit && Motives.FunInteractionTest(funMaxed: false)`
   blocks the pick. `FunInteractionTest` compares with `kFunExit*` (user-directed, human values) for every species;
