@@ -95636,6 +95636,67 @@
     ]
   },
   {
+    "id": "spawnpop-check",
+    "bug": "docs/2043: three EA spawn and population defects (NPC only): NPCAnimal.ScoreLot never weights the first preferred commercial lot type, so deer and raccoons score a big park 1 instead of its tuned weight; story progression's six occult shares divide the occults Collect counts by every household's humans (service NPCs, tourists, aliens, mermaids, servobots, urn ghosts included); the mausoleum field trip spawns a ghost from an urn whose ghost is already out",
+    "fix": "ts3fixes SpawnPop.cs: npcanimalbigpark, occultpopdenom, mausoleumghostguard (default on, NPC only, no hh switch), docs/2043",
+    "save": "any world (arm and status check)",
+    "note": "SpawnPopCheck 'status' prints the hooks in place, how often each fix acted this session and, per occult, n with EA's and the fixed denominator and share at the last evaluation (story progression's next tick fills them). No step forces a case. The harness does not save.",
+    "expect": "both status lines: hooks=9/9 errors=0 not-found=none; the first ends switches=000, the second switches=111. 0 script errors.",
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "npcanimalbigpark": false,
+          "occultpopdenom": false,
+          "mausoleumghostguard": false
+        },
+        "note": "off first",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SpawnPopCheck",
+          "args": [
+            "status"
+          ]
+        },
+        "waitS": 1,
+        "note": "off: switches=000"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "npcanimalbigpark": true,
+          "occultpopdenom": true,
+          "mausoleumghostguard": true
+        },
+        "note": "on (the default)",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SpawnPopCheck",
+          "args": [
+            "status"
+          ]
+        },
+        "note": "on: hooks=9/9, switches=111"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "npcanimalbigpark": true,
+          "occultpopdenom": true,
+          "mausoleumghostguard": true
+        }
+      }
+    ]
+  },
+  {
     "id": "harvesterunripe-check",
     "bug": "The Harvester no longer harvests unripe or dead plants (household-visible) (docs/587 EP4 §10.3)",
     "fix": "ts3fixes EpBatch4bLogic.cs: harvesterunripe (default off), docs/587 EP4 §10.3",
