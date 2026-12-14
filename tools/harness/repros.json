@@ -113980,6 +113980,129 @@
     ]
   },
   {
+    "id": "seasonfix1214-check",
+    "bug": "docs/2045: EA Seasons defects: the kissing booth pays the NPC customer, not the selectable attendant; the love tester's vampire + human and witch + human rules never fire (HasOccultType(None)); the gift pile's shipped shares sum to 1.3 (general gifts unreachable), and OpenNextGift indexes an empty ready list; a snow day is no day off (\"skipped school\") and its flag stays set until the next school morning; the snowball hit chance reads the target's negative traits; the inside/outside event repeats every update under sun protection (allergy rolls); a vaccination session routes the whole request again after the sick NPCs",
+    "fix": "ts3fixes SeasonFix1214.cs: kissboothpay, lovetesteroccult, giftpileempty, snowdayoff, snowballhitchance, insideoutsidespam (default on) and their hh switches for household and selected Sims (default on: EA bugs, EA's own path); giftodds and giftoddshh (default off: design call); vaccinationfill (default on, NPCs only, no hh switch), docs/2045",
+    "save": "any world (arm and status check)",
+    "note": "SeasonFix1214Check 'status' prints the hooks in place and how often each fix acted this session. The fixes are only armed here: no step forces a case. The harness does not save.",
+    "expect": "three status lines: hooks=10/10 errors=0 not-found=none; the first ends switches=010100010101010 (giftoddshh is off by default), the second switches=111111111111111, the third (defaults) switches=111100111111111. 0 script errors.",
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "kissboothpay": false,
+          "lovetesteroccult": false,
+          "giftodds": false,
+          "giftpileempty": false,
+          "snowdayoff": false,
+          "snowballhitchance": false,
+          "insideoutsidespam": false,
+          "vaccinationfill": false
+        },
+        "waitS": 1,
+        "note": "off first"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SeasonFix1214Check",
+          "args": [
+            "status"
+          ]
+        },
+        "waitS": 1,
+        "note": "off: the switches read 01 each (giftodds 00), vaccinationfill 0"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "kissboothpay": true,
+          "kissboothpayhh": true,
+          "lovetesteroccult": true,
+          "lovetesterocculthh": true,
+          "giftodds": true,
+          "giftoddshh": true,
+          "giftpileempty": true,
+          "giftpileemptyhh": true,
+          "snowdayoff": true,
+          "snowdayoffhh": true,
+          "snowballhitchance": true,
+          "snowballhitchancehh": true,
+          "insideoutsidespam": true,
+          "insideoutsidespamhh": true,
+          "vaccinationfill": true
+        },
+        "waitS": 1,
+        "note": "on, household Sims too (giftodds as well)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SeasonFix1214Check",
+          "args": [
+            "status"
+          ]
+        },
+        "waitS": 1,
+        "note": "on: hooks=10/10, switches all 1"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "kissboothpay": true,
+          "kissboothpayhh": true,
+          "lovetesteroccult": true,
+          "lovetesterocculthh": true,
+          "giftodds": false,
+          "giftoddshh": false,
+          "giftpileempty": true,
+          "giftpileemptyhh": true,
+          "snowdayoff": true,
+          "snowdayoffhh": true,
+          "snowballhitchance": true,
+          "snowballhitchancehh": true,
+          "insideoutsidespam": true,
+          "insideoutsidespamhh": true,
+          "vaccinationfill": true
+        },
+        "waitS": 1,
+        "note": "the defaults (giftodds and giftoddshh off)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SeasonFix1214Check",
+          "args": [
+            "status"
+          ]
+        },
+        "note": "defaults"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "kissboothpay": true,
+          "kissboothpayhh": true,
+          "lovetesteroccult": true,
+          "lovetesterocculthh": true,
+          "giftodds": false,
+          "giftoddshh": false,
+          "giftpileempty": true,
+          "giftpileemptyhh": true,
+          "snowdayoff": true,
+          "snowdayoffhh": true,
+          "snowballhitchance": true,
+          "snowballhitchancehh": true,
+          "insideoutsidespam": true,
+          "insideoutsidespamhh": true,
+          "vaccinationfill": true
+        }
+      }
+    ]
+  },
+  {
     "id": "saunawoohoopreg-check",
     "bug": "Sauna WooHoo is offered on a visibly pregnant target: EA tests the actor twice (household-visible) (docs/500)",
     "fix": "ts3fixes EaBugs500.cs: saunawoohoopreg (default off), docs/500",
