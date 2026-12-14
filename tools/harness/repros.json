@@ -233215,5 +233215,105 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "foodfix-check",
+    "bug": "docs/2044: ten EA food defects: enhancing food drops the Menu Maven / EfficientChip tier and the Star Chef factor; a Menu Maven meal's buff strength stays at the lower tier; Natural Cook learns no recipe of level 2+ by eating (shipped rate 0.50); a vegetarian retches at a meat-free recipe cooked by a non-vegetarian; an autonomous food-stand buy gives a vegetarian meat; the Culinary all-restaurants discount is lost above its level; a meal on Good Nectar takes the nectar's bonus twice; a vampire dining companion gets Meal instead of Sated; generated Sims never get the first favorite food; a butler never cooks with the employer's fridge",
+    "fix": "ts3fixes FoodFix.cs: foodenhancekeep, menumavenbuff, naturalcooklearn, vegretchtest, foodstandveg, culinarydiscount, nectarmealstack, restaurantcompanionmeal, butlerfridge (default on) and their hh switches for household and selected Sims (default on: EA bugs, EA's own path), favfoodrange (default on, generation only), docs/2044",
+    "save": "any world (arm and status check)",
+    "note": "FoodFixCheck 'status' prints the hooks in place and how often each fix acted this session. The fixes are only armed here: no step forces a case. The harness does not save.",
+    "expect": "both status lines: hooks=13/13 errors=0 not-found=none; the first ends switches=0101010101010101010, the second switches=1111111111111111111. 0 script errors.",
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "foodenhancekeep": false,
+          "menumavenbuff": false,
+          "naturalcooklearn": false,
+          "vegretchtest": false,
+          "foodstandveg": false,
+          "culinarydiscount": false,
+          "nectarmealstack": false,
+          "restaurantcompanionmeal": false,
+          "butlerfridge": false,
+          "favfoodrange": false
+        },
+        "note": "off first",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FoodFixCheck",
+          "args": [
+            "status"
+          ]
+        },
+        "waitS": 1,
+        "note": "off: the pairs read 01, favfoodrange 0"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "foodenhancekeep": true,
+          "foodenhancekeephh": true,
+          "menumavenbuff": true,
+          "menumavenbuffhh": true,
+          "naturalcooklearn": true,
+          "naturalcooklearnhh": true,
+          "vegretchtest": true,
+          "vegretchtesthh": true,
+          "foodstandveg": true,
+          "foodstandveghh": true,
+          "culinarydiscount": true,
+          "culinarydiscounthh": true,
+          "nectarmealstack": true,
+          "nectarmealstackhh": true,
+          "restaurantcompanionmeal": true,
+          "restaurantcompanionmealhh": true,
+          "butlerfridge": true,
+          "butlerfridgehh": true,
+          "favfoodrange": true
+        },
+        "note": "on (the default), household Sims too",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FoodFixCheck",
+          "args": [
+            "status"
+          ]
+        },
+        "note": "on: hooks=13/13, switches all 1"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "foodenhancekeep": true,
+          "foodenhancekeephh": true,
+          "menumavenbuff": true,
+          "menumavenbuffhh": true,
+          "naturalcooklearn": true,
+          "naturalcooklearnhh": true,
+          "vegretchtest": true,
+          "vegretchtesthh": true,
+          "foodstandveg": true,
+          "foodstandveghh": true,
+          "culinarydiscount": true,
+          "culinarydiscounthh": true,
+          "nectarmealstack": true,
+          "nectarmealstackhh": true,
+          "restaurantcompanionmeal": true,
+          "restaurantcompanionmealhh": true,
+          "butlerfridge": true,
+          "butlerfridgehh": true,
+          "favfoodrange": true
+        }
+      }
+    ]
   }
 ]
