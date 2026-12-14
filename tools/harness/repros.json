@@ -113980,6 +113980,63 @@
     ]
   },
   {
+    "id": "leftovers-check",
+    "bug": "docs/2033: every shipped social rule has a Trait element, so Relationship.ConsiderLearningAboutTargetSim takes its target-trait arm with an empty list, learns nothing and never reaches the effectiveness and random-trait arms (Chat's 25% random trait never fires)",
+    "fix": "ts3fixes Leftovers.cs: traitlearnempty (default on) and traitlearnemptyhh for household and selected Sims (default on: EA bug, EA's own path; EA runs the method for the active Sim only), docs/2033",
+    "save": "any world (arm and status check)",
+    "note": "LeftoversCheck 'status' prints the hook in place and how often the target-trait arm was skipped this session. The fix is only armed here: no step forces a social. The harness does not save.",
+    "expect": "both status lines: hooks=1/1 errors=0 not-found=none; the first ends switches=01, the second switches=11. 0 script errors.",
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "traitlearnempty": false
+        },
+        "note": "off first",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LeftoversCheck",
+          "args": [
+            "status"
+          ]
+        },
+        "waitS": 1,
+        "note": "off: the switches read 01"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "traitlearnempty": true,
+          "traitlearnemptyhh": true
+        },
+        "note": "on (the default), household Sims too",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LeftoversCheck",
+          "args": [
+            "status"
+          ]
+        },
+        "note": "on: hooks=1/1, switches=11"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "traitlearnempty": true,
+          "traitlearnemptyhh": true
+        }
+      }
+    ]
+  },
+  {
     "id": "saunawoohoopreg-check",
     "bug": "Sauna WooHoo is offered on a visibly pregnant target: EA tests the actor twice (household-visible) (docs/500)",
     "fix": "ts3fixes EaBugs500.cs: saunawoohoopreg (default off), docs/500",

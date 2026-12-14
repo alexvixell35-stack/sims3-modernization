@@ -509,6 +509,8 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kSaunaWooHooPreg value="True" />
     <kLotEntryPet value="False" />
     <kHorseLotEntry value="False" />
+    <kTraitLearnEmpty value="True" />
+    <kTraitLearnEmptyHh value="True" />
     <kMiniHomeLot value="True" />
     <kVehParkReserve value="False" />
     <kVehGetInLeak value="False" />

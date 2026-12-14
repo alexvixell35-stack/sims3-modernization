@@ -671,6 +671,8 @@ namespace Ts3Fixes
                 case "trainboost": return EpLive(typeof(TbHook), 1, "sTbShape", sTbShape, typeof(float), "sTbSkillMult", sTbSkillMult, typeof(float), "sTbSkillMult", sTbSkillMult, "static", "sTbShapeMult", sTbShapeMult, typeof(float), "sTbShapeMult", sTbShapeMult, "static");
                 case "trainsimgone": return EpLive(typeof(BTgHook), 1);
                 case "traiticondislike": return EpLive(typeof(B12TiHook), 1);
+                case "traitlearnempty": return EpLive(typeof(LftLearnHook), 1, "sLftTargetTraits", sLftTargetTraits, null);
+                case "traitlearnemptyhh": return EpLive(typeof(LftLearnHook), 1, "sLftTargetTraits", sLftTargetTraits, null);
                 case "traitlistenerremove": return EpLive(typeof(BTlHook), 1);
                 case "trashoutsidefallback": return EpJoin(EpLive(typeof(TofPutHook), 1), EpLive(typeof(TofTestHook), 1));
                 case "trashpileimport": return EpLive(typeof(BTpHook), 1, "sTpAlarm", sTpAlarm, null, "sTpBroad", sTpBroad, null);
