@@ -46,7 +46,7 @@ namespace Ts3Fixes
     {
         static readonly FieldInfo sMvfPre = typeof(GameplayMovingModel).GetField("mPreselectedHousehold", kInstAll);
         static MvfCtx sMvfCtx;
-        static int sMvfHome, sMvfInv, sMvfBoard, sMvfLot, sMvfCarpool, sMvfKeepInv, sMvfKick, sMvfBio, sMvfErrors;
+        static int sMvfHome, sMvfInv, sMvfBoard, sMvfLot, sMvfCarpool, sMvfKeepInv, sMvfKeepBack, sMvfKick, sMvfBio, sMvfErrors;
 
         // What one GameplayMovingModel.Apply needs; read before EA's body runs (Apply clears the lists and households at its end).
         class MvfCtx
@@ -55,6 +55,8 @@ namespace Ts3Fixes
             public Dictionary<ISimDescription, bool> SrcList, TgtList;
             public bool AutoMove, HasTargetLot, KickOut, NpcLot;
             public List<SimDescription> Movers;
+            public List<KeyValuePair<Sim, Sim>> Kept;  // automoveinventory: hand-overs skipped, given back if no lot is found
+            public bool GiveBack;
         }
 
         static string MvfMissing()
@@ -187,16 +189,45 @@ namespace Ts3Fixes
             if (any) sMvfCarpool++;
         }
 
+        // No lot for the movers (EA leaves them off-screen and fades them out): EA's hand-over runs after all.
+        static bool MvfAnyLot(List<Sim> moving)
+        {
+            bool excl = ShortcutOn("automovelotpick");
+            int n = moving == null ? 0 : moving.Count;
+            if (moving != null) foreach (Sim s in moving) if (IsPlayerSim(s)) excl = false;
+            foreach (Lot l in LotManager.AllLots)
+            {
+                if (l.LotType != LotType.Residential || l.Household != null || !l.CanSupportPopulation(n)) continue;
+                if (excl && !MoveFixCore.AutoMoveLot(true, false, true, l.IsReservedForPlayer, l.IsApartmentLot, l.IsDormitoryLot)) continue;
+                return true;
+            }
+            return false;
+        }
+        static void MvfGiveBack(MvfCtx c)
+        {
+            List<KeyValuePair<Sim, Sim>> kept = c.Kept;
+            c.Kept = null;
+            c.GiveBack = true;
+            try
+            {
+                foreach (KeyValuePair<Sim, Sim> p in kept)
+                    if (p.Key != null && p.Value != null && p.Key.Inventory != null) { p.Key.MoveInventoryItemsToSim(p.Value); sMvfKeepBack++; }
+            }
+            finally { c.GiveBack = false; }
+        }
+
         // ---- 6. automoveinventory --------------------------------------------------------------------------------------
         static bool MvfKeepInventory(Sim moving, Sim toGiveTo)
         {
             MvfCtx c = sMvfCtx;
-            if (c == null || moving == null || toGiveTo == null || !ShortcutOn("automoveinventory")) return false;
+            if (c == null || c.GiveBack || moving == null || toGiveTo == null || !ShortcutOn("automoveinventory")) return false;
             SimDescription md = moving.SimDescription, gd = toGiveTo.SimDescription;
             if (md == null || gd == null) return false;
             if (!MoveFixCore.KeepInventory(c.AutoMove, c.HasTargetLot, c.TgtList != null && c.TgtList.ContainsKey(md), c.SrcList != null && c.SrcList.ContainsKey(gd))) return false;
             if (!FamilyFixCore.Applies(true, ShortcutOn("automoveinventoryhh"), IsPlayerSim(moving) || IsPlayerSim(toGiveTo))) return false;
             sMvfKeepInv++;
+            if (c.Kept == null) c.Kept = new List<KeyValuePair<Sim, Sim>>();
+            c.Kept.Add(new KeyValuePair<Sim, Sim>(moving, toGiveTo));
             return true;
         }
 
@@ -301,6 +332,9 @@ namespace Ts3Fixes
                 if (c != null) c.NpcLot = true;
                 try { if (targetLot == null && !bToBin) MvfPickLot(movingSims, ref lot, ref toBin); }
                 catch (Exception) { sMvfErrors++; lot = targetLot; toBin = bToBin; }
+                try { if (c != null && c.Kept != null && c.Kept.Count > 0 && (toBin || (lot == null && !MvfAnyLot(movingSims)))) MvfGiveBack(c); }
+                catch (ResetException) { throw; }
+                catch (Exception) { sMvfErrors++; }
                 LotOrig(lot, movingSims, newSims, toBin);
             }
             public static void LotOrig(Lot targetLot, List<Sim> movingSims, List<Sim> newSims, bool bToBin) { } // receives MovingSituation.MoveActiveSimsToNPCLot's original header
@@ -317,7 +351,7 @@ namespace Ts3Fixes
             int hooks = EpSwapCount(typeof(FfmFundsHook)) + EpSwapCount(typeof(MvfModelHook)) + EpSwapCount(typeof(MvfObjHook)) + EpSwapCount(typeof(MvfStaticHook));
             string missing = MvfMissing();
             return "movefix: status hooks=" + hooks + "/8 marrymovehomevalue=" + sMvfHome + " marrymoveinventory=" + sMvfInv + " boardingmovein=" + sMvfBoard
-                + " automovelotpick=" + sMvfLot + " privatelotcarpool=" + sMvfCarpool + " automoveinventory=" + sMvfKeepInv + " kickoutofflot=" + sMvfKick
+                + " automovelotpick=" + sMvfLot + " privatelotcarpool=" + sMvfCarpool + " automoveinventory=" + sMvfKeepInv + " keepinv-givenback=" + sMvfKeepBack + " kickoutofflot=" + sMvfKick
                 + " movebiokeep=" + sMvfBio + " errors=" + sMvfErrors + " not-found=" + (missing.Length == 0 ? "none" : missing.Trim())
                 + " switches=" + MvfSw("marrymovehomevalue") + MvfSw("marrymoveinventory") + MvfSw("boardingmovein") + (ShortcutOn("automovelotpick") ? "1" : "0")
                 + MvfSw("privatelotcarpool") + MvfSw("automoveinventory") + MvfSw("kickoutofflot") + MvfSw("movebiokeep");

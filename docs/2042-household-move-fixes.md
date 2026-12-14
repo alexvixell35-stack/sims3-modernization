@@ -122,6 +122,8 @@ method; the hooks of Apply's callees act only while an Apply runs and only on th
   inventory goes with them.
 - Scope: the movers are still the player's Sims at that point: the `hh` switch acts.
 
+- No lot found (EA's own pick finds none, or `automovelotpick` excludes every candidate): EA leaves the movers off-screen and fades them out, so the skipped hand-overs are run with EA's `MoveInventoryItemsToSim` before the situation starts (status `keepinv-givenback`). Found in review.
+
 ## 7. `kickoutofflot`: a move out with nobody on the home lot does nothing (default OFF) [verified code; behaviour off the lot inferred]
 
 - Apply (:1172-1258): the movers of the split branch (`list4`) are the Sims that pass `ShouldMove` (on the home lot, or
