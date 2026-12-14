@@ -26,6 +26,19 @@ static class FamilyFixTest
         return FamilyFixCore.SourceAfterGive(funds, FamilyFixCore.Transfer(moved, FamilyFixCore.Share(0.3f, true, members), funds, cap, 0));
     }
 
+    // EA's marriage target side when the NPC family gives: the share counts the receiving household, of the capped base
+    static int EaMarryTarget(int funds, bool homeless, int cap, int receiverMembers, int moved, int targetFunds)
+    {
+        int eaBase = homeless ? 0 : Math.Min(funds, cap);
+        return targetFunds + FamilyFixCore.Transfer(moved, FamilyFixCore.Share(0.3f, true, receiverMembers), eaBase, cap, 0);
+    }
+
+    // the fix: the household gains the source side's transfer (the giver's share of the real funds, EA's cap)
+    static int FixMarryTarget(int funds, int cap, int giverMembers, int moved, int targetFunds)
+    {
+        return targetFunds + FamilyFixCore.Transfer(moved, FamilyFixCore.Share(0.3f, true, giverMembers), funds, cap, 0);
+    }
+
     // EA's in-law test on a sibling: no partner type
     static bool EaLink(bool direct, bool spouseLink) { return direct || spouseLink; }
 
@@ -76,12 +89,22 @@ static class FamilyFixTest
         // the funds probe's test: Ask to Move In (real base 10000, a family of 2 gives 1 to a household of 5 with 8000)
         Check(!FamilyFixCore.FundsOk(10000, 10000 - lost, 8000, 8000 + eaGain), "mutant (EA): the family loses 3000, the household gains 2000");
         Check(FamilyFixCore.FundsOk(10000, 10000 - lost, 8000, 8000 + lost), "fix: what the family loses the household gains");
-        // a marriage above the cap (30000, 3 members, into a household of 2 with 8000): the family loses EA's source-side
-        // transfer (5000), the household gains its share of the capped base (0.3 * 5000 = 1500), with or without the fixes
-        int capGain = FamilyFixCore.Transfer(1, FamilyFixCore.Share(0.3f, true, 3), Math.Min(30000, 5000), 5000, 0);
-        Check(capGain == 1500 && !FamilyFixCore.FundsOk(30000, FixMarrySource(30000, 5000, 3, 1), 8000, 8000 + capGain), "marriage above the cap: not conserved (docs/2030 §2, Not changed)");
-        Check(!FamilyFixCore.FundsOk(30000, EaMarrySource(30000, false, 5000, 3, 1), 8000, 8000 + capGain), "mutant (EA): the family loses 30000, the household gains 1500");
-        Check(FamilyFixCore.FundsOk(3000, FixMarrySource(3000, 5000, 3, 1), 8000, 8000 + FamilyFixCore.Transfer(1, 0.3f, 3000, 5000, 0)), "marriage under the cap: conserved");
+        // marriage target side (marrymovefunds + hh): the household gains EA's source-side transfer of the real funds.
+        // Measured in play (ball-1214e): a family of 4 with 66128 (rich cap 20000) gives 1 to a household of 2 with 25919.
+        Check(EaMarrySource(66128, false, 20000, 4, 1) == 3468 && EaMarryTarget(66128, false, 20000, 2, 1, 25919) == 31919,
+            "mutant (EA), as measured: src 3468, tgt 31919 (the family loses 62660, the household gains 6000)");
+        Check(FixMarrySource(66128, 20000, 4, 1) == 49596 && EaMarryTarget(66128, false, 20000, 4, 1, 25919) == 30919,
+            "mutant (0050d1e54, giver's share of the capped base), as measured: src 49596, tgt 30919 (11532 lost)");
+        Check(FixMarryTarget(66128, 20000, 4, 1, 25919) == 42451 && FamilyFixCore.FundsOk(66128, 49596, 25919, 42451),
+            "fix: tgt 42451, the household gains the 16532 the family loses");
+        Check(FixMarryTarget(30000, 5000, 3, 1, 8000) == 13000 && EaMarryTarget(30000, false, 5000, 2, 1, 8000) == 9500
+            && FamilyFixCore.FundsOk(30000, FixMarrySource(30000, 5000, 3, 1), 8000, 13000), "normal cap: the household gains up to 5000 (EA 0.3 x 5000 = 1500)");
+        Check(EaMarryTarget(4000, true, 5000, 2, 1, 8000) == 8000 && FixMarryTarget(4000, 5000, 2, 1, 8000) == 9200
+            && FamilyFixCore.FundsOk(4000, FixMarrySource(4000, 5000, 2, 1), 8000, 9200), "homeless family: EA's household gains 0, the fix the 1200 the family loses");
+        Check(FamilyFixCore.FundsOk(3000, FixMarrySource(3000, 5000, 3, 1), 8000, FixMarryTarget(3000, 5000, 3, 1, 8000)), "marriage under the cap: conserved");
+        Check(FamilyFixCore.MarryTargetReal(true, false, false) && !FamilyFixCore.MarryTargetReal(false, false, false)
+            && !FamilyFixCore.MarryTargetReal(true, true, false) && !FamilyFixCore.MarryTargetReal(true, false, true),
+            "target side: marriages only, not a tourist family or the NPC service household");
 
         // 3. inlawmarriedonly
         Check(FamilyFixCore.InLawLink(false, true, false) == false, "fix: a steady / engaged partner of an aunt is no uncle");

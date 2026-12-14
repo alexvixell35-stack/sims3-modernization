@@ -17,8 +17,12 @@ namespace Ts3Fixes
         // differ from EA's base.
         public static bool MarryBaseSwap(bool marriage, bool foreign, bool npcHousehold, int familyFunds, int eaBase)
         {
-            return marriage && !foreign && !npcHousehold && familyFunds != eaBase;
+            return MarryTargetReal(marriage, foreign, npcHousehold) && familyFunds != eaBase;
         }
+
+        // The target side of the same marriages gains EA's source-side transfer of the real funds (under the cap too: EA's
+        // target share counts the receiving household).
+        public static bool MarryTargetReal(bool marriage, bool foreign, bool npcHousehold) { return marriage && !foreign && !npcHousehold; }
 
         // ---- 2. movesharegiver ----
         // EA's per-person share: the tunable, capped at 1 / members of the household it counts; the tunable alone when there

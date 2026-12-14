@@ -113820,10 +113820,10 @@
   {
     "id": "familyfix-check",
     "bug": "docs/2030: five EA family-tie, moving-money and paparazzi defects: a marriage move zeroes the NPC family's funds above the 5000 / 20000 cap; the two sides of a move-in use different per-person shares (the receiving household's count on one side); steady and engaged partners are labelled uncle, aunt or sibling-in-law; parents get no relationship with a newborn (only the mother after a home birth); with every lot weight 0 every paparazzo goes to the first lot of LotManager.AllLots",
-    "fix": "ts3fixes FamilyFix.cs: marrymovefunds, movesharegiver, inlawmarriedonly, newbornparentltr, paparazzizeroweight (default on) and their hh switches for household and selected Sims (default on, marrymovefundshh off: it lifts EA's cap on what the player gets), docs/2030",
+    "fix": "ts3fixes FamilyFix.cs: marrymovefunds, movesharegiver, inlawmarriedonly, newbornparentltr, paparazzizeroweight (default on) and their hh switches for household and selected Sims (default on; marrymovefundshh also makes the player's household gain what the NPC family loses in a marriage), docs/2030",
     "save": "any world (arm and status check)",
     "note": "FamilyFixCheck 'status' prints the hooks in place (8, two of them uncleguard's side-uncle swaps) and how often each fix acted this session. The five fixes are only armed here; the last step asks EA's moving models for the funds of a marriage and an Ask to Move In (read only, nothing applied). The harness does not save.",
-    "expect": "both status lines: hooks=8/8 errors=0 not-found=none; the first ends switches=0001010101, the second switches=1111111111. The funds line (read only, no names; skipped on vacation or with no NPC family): pick=qualified, fix-src = funds - EA's source-side transfer and fix-src > ea-src (marrymovefunds); move ok=true (movesharegiver); marriage ok=false while funds is above cap (the household gains its share of the capped base, docs/2030 section 2, not changed). 0 script errors.",
+    "expect": "both status lines: hooks=8/8 errors=0 not-found=none; the first ends switches=0101010101, the second switches=1111111111. The funds line (read only, no names; skipped on vacation or with no NPC family): pick=qualified, fix-src = funds - EA's source-side transfer and fix-src > ea-src (marrymovefunds); marriage ok=true (marrymovefunds + hh: fix-tgt - tgt-funds = funds - fix-src); move ok=true (movesharegiver). Ball-1214e's pair (66128, 4 members, cap 20000; 25919, 2 members): ea-src=3468 ea-tgt=31919 fix-src=49596 fix-tgt=42451. 0 script errors.",
     "steps": [
       {
         "cmd": "patches",
@@ -113846,7 +113846,7 @@
           ]
         },
         "waitS": 1,
-        "note": "off: the switches read 00 for marrymovefunds, 01 for the others"
+        "note": "off: the switches read 01 for each fix (base off, hh at its default on)"
       },
       {
         "cmd": "patches",
@@ -113892,7 +113892,7 @@
         "cmd": "patches",
         "args": {
           "marrymovefunds": true,
-          "marrymovefundshh": false,
+          "marrymovefundshh": true,
           "movesharegiver": true,
           "movesharegiverhh": true,
           "inlawmarriedonly": true,

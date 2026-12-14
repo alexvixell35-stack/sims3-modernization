@@ -1,13 +1,13 @@
 # 2030: EA family-tie, moving-money and spawning defects
 
-2026-12-14. Static: decompiled game code (simler90's core; the code is the same as EA's in every place below). Built, not
-run in game.
+2026-12-14. Static: decompiled game code (simler90's core; the code is the same as EA's in every place below). Built;
+in game only the read-only funds probe has run (section 1's numbers).
 
 Marks: **[verified]** = code read end to end; **[inferred]** = follows from the code, not checked in game. Line numbers
 are those of the decompile of the game's Sims3GameplaySystems / Sims3GameplayObjects.
 
 Switches, one pair per fix: `marrymovefunds`, `movesharegiver`, `inlawmarriedonly`, `newbornparentltr`,
-`paparazzizeroweight`, each with an `...hh` switch. All default on except `marrymovefundshh` (section 1). The base switch
+`paparazzizeroweight`, each with an `...hh` switch. All default on. The base switch
 never acts when a household, selected or unknown-scope Sim, or the active household's money, is involved; the `hh`
 switch widens it. Code: `mods/ts3fixes/src/FamilyFix.cs`, rules in `FamilyFixCore.cs`, the two side-uncle hooks of
 uncleguard in `RelAlarmGuard.cs` call it. Self-check `tools/selftest/familyfix` (45 rows), repro `familyfix-check`,
@@ -26,19 +26,41 @@ Shipped tuning (base game XML): `kMaxMoneyTransferredNormal` 5000, `kMaxMoneyTra
 - `GetHouseholdFunds(true)` (:1372), branch "the target gains Sims" (:1428-1433): the transfer is computed from the
   real `FamilyFunds`, capped at 5000 / 20000, then `mNewSourceFunds = Math.Max(mSourceHouseholdFunds - transfer, 0)`
   takes it from the capped base. `DoMarriageMove` (:717) writes that into the family.
+- `GetHouseholdFunds(false)`, branch "the source gives" (:1484-1489): the target gains a share of
+  `mSourceHouseholdFunds`, the capped base, with the receiving household's share (section 2). EA's tunables are named
+  `kMaxMoneyTransferred*`: the cap limits the transfer. Taking a share of the capped base a second time is the second
+  defect: the household gains much less than the family loses.
 - Seen in play: an NPC family with 30000 and three members marries one member into the player's household and keeps 0;
   the player's household gains only its capped share. A homeless family always ends at 0.
+- Measured in game (funds probe, section 8; ball-1214e, Baseline-BP): an NPC family of 4 with 66128 (rich, cap 20000),
+  one member marrying into a player household of 2 with 25919.
+  - EA: the family ends with 3468, the household with 31919. The family loses 62660, the household gains 6000.
+  - 0050d1e54 (source side fixed, target with the giver's share of the capped base): 49596 and 30919. The family
+    loses 16532, the household gains 5000: 11532 still destroyed.
+  - Ask to Move In, same pair: 49596 and 42451, conserved (`ok=true`).
 - Fix: a hook on `GetHouseholdFunds`. For the source side of a marriage that `DoMarriageMove` applies (not a tourist
   family, not the NPC service household) it puts the family's real funds into `mSourceHouseholdFunds`, runs EA's
   method, and puts EA's base back. The transfer is EA's to the coin (it never reads that field); every source branch
-  (the family keeps, gives or gets money) now starts from its real funds. The target side is not touched.
+  (the family keeps, gives or gets money) now starts from its real funds.
+- Fix, target side (`marrymovefunds` + `marrymovefundshh`): after EA's method, in the branch "the source gives" of the
+  same marriages, the household gains EA's source-side transfer: `Transfer(moved, giver's share, real FamilyFunds,
+  GetMaxMoneyTransferred(source), kMinMoneyTransferred)`, that is min(share x real funds, cap), floored as EA does.
+  That is exactly what the family loses. The other target branches keep EA's result (and section 2's fix). In the
+  measured case: family 49596, household 42451, both lines of the probe `ok=true`.
 - Scope: the money of the source family. The base switch acts only when that family is not and does not become the
   player's household (`mSourceHouseholdActive`, the active household, a player Sim moved to its side).
-- `marrymovefundshh`, default **off**: the same when the player's Sims join the NPC family (the "active household"
-  button of the marriage dialog, or player Sims moved to its side). There the cap is what limits the money the player's
-  household inherits from a rich family, so lifting it is a balance change, not only a repair.
+- `marrymovefundshh`, default **on** (EA-bug fixes ship with `hh` on).
+  - Before (9e26e1594, 0050d1e54; default off): only the source side when the player's Sims join the NPC family (the
+    "active household" button of the marriage dialog, or player Sims moved to its side).
+  - Now: that, plus the target side of every marriage. The player's household is the target of every marriage, so
+    the base switch never acts there.
+  - Balance: the player's household now inherits up to the cap (5000 normal / 20000 rich; below it the giver's share
+    of the real funds), where EA gave the share of the cap (at most 0.3 x 5000 = 1500 / 0.3 x 20000 = 6000). When
+    the player's Sims join the NPC family, that family keeps all its funds instead of the capped base (EA carries the
+    player household's own funds over uncapped in that move).
 - Not changed: Ask to Move In from a homeless NPC family also leaves it at 0 (`GameplayMovingModel(Sim, Household)`
-  :178 stores 0 for a homeless source); not a marriage, not built.
+  :178 stores 0 for a homeless source); not a marriage, not built. The target branch where the whole family moves in
+  (:1457-1468) clamps the capped base plus the lot value to the cap: a cap on one transfer, as the tunable says; kept.
 
 ## 2. `movesharegiver`: the two sides of a move use different per-person shares [verified]
 
@@ -55,9 +77,11 @@ Shipped tuning (base game XML): `kMaxMoneyTransferredNormal` 5000, `kMaxMoneyTra
 - Scope: the player's household is in every marriage and Ask to Move In, so the base switch (never with the player's
   household in the move) almost never acts; `movesharegiverhh` (on) does the work. The player's household gains or
   loses the giver's share.
-- Not changed: in a marriage the target side still takes its share of the capped base and the source side of the real
-  funds (section 1's cap, EA's limit on what the player gets). `GameEntryMovingModel.GetHouseholdFunds` (Edit Town,
-  :206 / :249) has the same share pattern; Edit Town only, not built.
+- In a marriage the target branch "the source gives" is section 1's (`marrymovefunds` + `hh`): the giver's share of
+  the real funds. With `marrymovefundshh` off, this fix alone gives the giver's share of the capped base (30919 in
+  section 1's case).
+- Not changed: `GameEntryMovingModel.GetHouseholdFunds` (Edit Town, :206 / :249) has the same share pattern; Edit Town
+  only, not built.
 
 ## 3. `inlawmarriedonly`: steady and engaged partners are labelled uncle, aunt or sibling-in-law [verified]
 
@@ -135,12 +159,12 @@ Shipped tuning (base game XML): `kMaxMoneyTransferredNormal` 5000, `kMaxMoneyTra
 
 ## 8. Checks
 
-- `node tools/selftest/familyfix/run.ts`: 45 rows (household gate, each rule, EA's formulas as mutants with the shipped
+- `node tools/selftest/familyfix/run.ts`: 49 rows (household gate, each rule, EA's formulas as mutants with the shipped
   tuning, the funds probe's test).
 - Repro `familyfix-check`: switches off, `FamilyFixCheck status`, switches on, `status`. Expected: `hooks=8/8
   errors=0 not-found=none`.
 - `FamilyFixCheck status`: per fix, how often it acted this session (`marrymovefunds` counts source-funds calls on the
-  real funds, the dialog asks more than once per move).
+  real funds and target-side results it changed; the dialog asks more than once per move).
 - `FamilyFixCheck funds` (read only, in the repro with `"max": 6000`): proves sections 1 and 2 without a wedding.
   - Picks a selectable young adult or older of the active household and an NPC young adult or older of another
     household with a home lot, 2+ members and more than `kMaxMoneyTransferredNormal` (`pick=qualified`; else the
@@ -163,13 +187,14 @@ Shipped tuning (base game XML): `kMaxMoneyTransferredNormal` 5000, `kMaxMoneyTra
   - One line, no names: `npc=<household name length> pick= members= funds= cap= tgt-members= tgt-funds= ea-src= ea-tgt=
     fix-src= fix-tgt= ok= | move ea-src= ea-tgt= fix-src= fix-tgt= ok=`. `ok`: what the NPC family loses
     (`funds - src`) is what the active household gains (`tgt - tgt-funds`).
-  - Expected: `move ok=true` with the fixes. The marriage line reads `ok=false` while `funds` is above `cap`, with or
-    without the fixes: the family loses EA's source-side transfer (capped at 5000 / 20000), the household gains its
-    share of the capped base (for a family of 2 or 3: 0.3 x 5000 = 1500). Section 2, Not changed.
+  - Expected: both `ok=true` with the fixes on. Section 1's case: `ea-src=3468 ea-tgt=31919 fix-src=49596
+    fix-tgt=42451 ok=true | move ... fix-src=49596 fix-tgt=42451 ok=true`. EA's marriage line never conserves above
+    the cap.
 
 ## 9. Still inferred
 
-- The in-game effect of all five fixes: nothing was run in game.
+- The in-game effect of all five fixes: only the funds probe ran in game (before section 1's target-side fix); no
+  wedding, birth, in-law label or paparazzi pick was watched. The new target-side numbers are the selftest's.
 - That each hook goes in (`hooks=8/8`): the targets resolve at build time, the swap itself runs in game.
 - §2: the size of the change in play (needs a household of 4+ on one side).
 - §5: how often the total is 0, and which lot is first in `AllLots`.

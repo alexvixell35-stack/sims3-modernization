@@ -25,8 +25,10 @@ namespace Ts3Fixes
     // 1. marrymovefunds: the marriage move keeps Math.Min(FamilyFunds, kMaxMoneyTransferredNormal / Rich) as the NPC
     //    family's base and subtracts EA's transfer from it: a family with 30000 and three members ends with 0. For the
     //    source side of GetHouseholdFunds the hook hands EA's own method the real funds (the field is put back after), so
-    //    the transfer is EA's to the coin. hh (default off): the source family is or becomes the player's household; there
-    //    the cap is what keeps a rich NPC family's money from the player.
+    //    the transfer is EA's to the coin. EA's target side then adds the share of the capped base again (6000 of a family's
+    //    16532 in play): with hh the player's household gains EA's source-side transfer instead, what the family loses.
+    //    hh (default on): that target side (the player's household is the target of every marriage), and the source side
+    //    when the family is or becomes the player's household.
     // 2. movesharegiver: GetHouseholdFunds caps the per-person share at 1 / members of the source household on the source
     //    side and of the target household on the target side, whoever gives. In the two branches where that is the
     //    receiving household, the hook redoes EA's transfer with the giving household's share. The player's household is
@@ -108,10 +110,14 @@ namespace Ts3Fixes
 
         // After EA's GetHouseholdFunds: the two branches where EA's share counts the receiving household are redone with the
         // giving household's share (EA's transfer arithmetic, EA's caps); every other branch keeps EA's result.
+        // marrymovefunds, target side of a marriage where the NPC family gives: the household gains EA's source-side transfer
+        // (the giver's share of the family's real funds, EA's cap and floor), what the family loses (section 1 of docs/2030).
         static int FfmShareFix(object m, bool isSource, int ea, Household src, Lot tgtLot, Dictionary<ISimDescription, bool> srcList,
             Dictionary<ISimDescription, bool> tgtList, int srcFunds, int tgtFunds, bool srcActive)
         {
-            if (src == null || srcList == null || tgtList == null || !ShortcutOn("movesharegiver")) return ea;
+            if (src == null || srcList == null || tgtList == null) return ea;
+            bool share = ShortcutOn("movesharegiver"), marry = false;
+            if (!share && !ShortcutOn("marrymovefunds")) return ea;
             if (!(bool)sFfmMarriage.GetValue(m) && src == Household.ActiveHousehold) return ea;  // EA's CalculatePlayerFunds path
             Household tgt = tgtLot == null ? null : tgtLot.Household;
             float k = GameEntryMovingModel.kMovePerPersonPrecentage;
@@ -135,15 +141,23 @@ namespace Ts3Fixes
                 eaShare = FamilyFixCore.Share(k, tgt != null, tgtCount);
                 want = FamilyFixCore.Share(k, true, srcCount);
                 moved = srcCount - num7; funds = srcFunds; max = FfmMax(src);
+                // the player's household is the target of every marriage: the base switch never acts here, the hh switch does
+                marry = FamilyFixCore.MarryTargetReal((bool)sFfmMarriage.GetValue(m), (bool)sFfmForeign.GetValue(m), src == Household.NpcHousehold)
+                    && FamilyFixCore.Applies(ShortcutOn("marrymovefunds"), ShortcutOn("marrymovefundshh"), true);
+                if (marry) funds = src.FamilyFunds;
             }
-            if (want == eaShare) return ea;
-            bool player = srcActive || Household.ActiveHousehold == null || src == Household.ActiveHousehold || (tgt != null && tgt == Household.ActiveHousehold)
-                || FfmAnyPlayer(srcList) || FfmAnyPlayer(tgtList);
-            if (!FamilyFixCore.Applies(ShortcutOn("movesharegiver"), ShortcutOn("movesharegiverhh"), player)) return ea;
+            if (!marry)
+            {
+                if (!share || want == eaShare) return ea;
+                bool player = srcActive || Household.ActiveHousehold == null || src == Household.ActiveHousehold || (tgt != null && tgt == Household.ActiveHousehold)
+                    || FfmAnyPlayer(srcList) || FfmAnyPlayer(tgtList);
+                if (!FamilyFixCore.Applies(share, ShortcutOn("movesharegiverhh"), player)) return ea;
+            }
             t = FamilyFixCore.Transfer(moved, want, funds, max, GameEntryMovingModel.kMinMoneyTransferred);
             r = isSource ? srcFunds + t : tgtFunds + t;
+            if (r == ea) return ea;
             (isSource ? sFfmNewSource : sFfmNewTarget).SetValue(m, r);
-            sFfmShare++;
+            if (marry) sFfmMarry++; else sFfmShare++;
             return r;
         }
 

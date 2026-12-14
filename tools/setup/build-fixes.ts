@@ -508,7 +508,7 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kVoodooBindWait value="True" />
     <kSaunaWooHooPreg value="True" />
     <kMarryMoveFunds value="True" />
-    <kMarryMoveFundsHh value="False" />
+    <kMarryMoveFundsHh value="True" />
     <kMoveShareGiver value="True" />
     <kMoveShareGiverHh value="True" />
     <kInLawMarriedOnly value="True" />

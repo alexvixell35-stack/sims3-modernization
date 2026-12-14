@@ -3407,7 +3407,7 @@ namespace Ts3Fixes
                 case "voodoobindwait": return Instantiator.kVoodooBindWait;  // EA bug fix, ON (EaBugs500.cs, docs/500)
                 case "saunawoohoopreg": return Instantiator.kSaunaWooHooPreg;  // EA bug fix, ON (EaBugs500.cs, docs/500)
                 case "marrymovefunds": return Instantiator.kMarryMoveFunds;  // EA bug fix, ON, never the player's household money (FamilyFix.cs, docs/2030)
-                case "marrymovefundshh": return Instantiator.kMarryMoveFundsHh;  // the same when the family is or becomes the player's household, OFF (lifts EA's cap on what the player gets)
+                case "marrymovefundshh": return Instantiator.kMarryMoveFundsHh;  // EA bug fix, ON: the player's household gains what the family loses, and the source side when the family is or becomes the player's household
                 case "movesharegiver": return Instantiator.kMoveShareGiver;  // EA bug fix, ON, never the player's household money (FamilyFix.cs, docs/2030)
                 case "movesharegiverhh": return Instantiator.kMoveShareGiverHh;  // the same with the player's household in the move, on (EA bug, EA's own path)
                 case "inlawmarriedonly": return Instantiator.kInLawMarriedOnly;  // EA bug fix, ON, never household Sims (FamilyFix.cs, docs/2030)
