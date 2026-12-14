@@ -177,6 +177,9 @@ namespace Ts3Fixes
                     r = FundsOrig(isSource);
                     try { r = FfmShareFix(self, isSource, r, mSourceHousehold, mTargetLot, mSourceSimList, mTargetSimList, mSourceHouseholdFunds, mTargetHouseholdFunds, mSourceHouseholdActive); }
                     catch (Exception) { sFfmErrors++; }
+                    // marrymovehomevalue (MoveFix.cs, docs/2042): the vacated home of the player's household is credited, EA's GetTargetLotCost
+                    try { if (isSource && MvfHomeValueOn(self, mSourceHousehold, mSourceSimList, mTargetSimList, mTargetLot)) r = MvfHomeValueSet(self, r + GetTargetLotCost()); }
+                    catch (Exception) { sMvfErrors++; }
                 }
                 finally { if (swap) mSourceHouseholdFunds = eaBase; }
                 return r;

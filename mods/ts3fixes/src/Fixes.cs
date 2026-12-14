@@ -515,6 +515,7 @@ namespace Ts3Fixes
             ApplyStoreBatch1();   // docs/587 store §13
             ApplyEaBugs500();   // docs/500, default ON since the 2026-12-10 import (playpenflags, voodoobindwait, saunawoohoopreg, lotentrypet, horselotentry)
             ApplyFamilyFix();  // docs/2030: marrymovefunds, movesharegiver, inlawmarriedonly, newbornparentltr, paparazzizeroweight (+ hh), EA family-tie, moving-money and paparazzi bugs
+            ApplyMoveFix();  // docs/2042: marrymovehomevalue, marrymoveinventory, boardingmovein, automovelotpick, privatelotcarpool, automoveinventory, kickoutofflot, movebiokeep (+ hh), EA household-move bugs
             ApplyFakeMetaSeen();  // docs/854: fakemetaseen / fakemetabackoff (ON since the 2026-12-10 import): fake meta-autonomy NPCs only onto seen / not failing lots
             ApplyPlaceholderUnseen();  // docs/854: placeholderunseen (opt-in, NPC households): children stay placeholders on unseen home lots
             ApplyAwardKeep();  // docs/546 §11, off by default
@@ -3416,6 +3417,21 @@ namespace Ts3Fixes
                 case "newbornparentltrhh": return Instantiator.kNewbornParentLtrHh;  // the same for household and selected Sims, on (EA bug, EA's own path)
                 case "paparazzizeroweight": return Instantiator.kPaparazziZeroWeight;  // EA bug fix, ON, never household Sims (FamilyFix.cs, docs/2030)
                 case "paparazzizeroweighthh": return Instantiator.kPaparazziZeroWeightHh;  // the same for household and selected Sims, on (EA bug, EA's own path)
+                case "marrymovehomevalue": return Instantiator.kMarryMoveHomeValue;  // EA bug fix, ON, never household Sims or the active household's move (MoveFix.cs, docs/2042)
+                case "marrymovehomevaluehh": return Instantiator.kMarryMoveHomeValueHh;  // the same for household and selected Sims, on (EA bug, EA's own path)
+                case "marrymoveinventory": return Instantiator.kMarryMoveInventory;  // EA bug fix, ON, never household Sims or the active household's move (MoveFix.cs, docs/2042)
+                case "marrymoveinventoryhh": return Instantiator.kMarryMoveInventoryHh;  // the same for household and selected Sims, on (EA bug, EA's own path)
+                case "boardingmovein": return Instantiator.kBoardingMoveIn;  // EA bug fix, ON, never household Sims or the active household's move (MoveFix.cs, docs/2042)
+                case "boardingmoveinhh": return Instantiator.kBoardingMoveInHh;  // the same for household and selected Sims, on (EA bug, EA's own path)
+                case "automovelotpick": return Instantiator.kAutoMoveLotPick;  // EA bug fix, ON, NPC households only (MoveFix.cs, docs/2042)
+                case "privatelotcarpool": return Instantiator.kPrivateLotCarpool;  // EA bug fix, ON, never household Sims or the active household's move (MoveFix.cs, docs/2042)
+                case "privatelotcarpoolhh": return Instantiator.kPrivateLotCarpoolHh;  // the same for household and selected Sims, on (EA bug, EA's own path)
+                case "automoveinventory": return Instantiator.kAutoMoveInventory;  // EA bug fix, ON, never household Sims or the active household's move (MoveFix.cs, docs/2042)
+                case "automoveinventoryhh": return Instantiator.kAutoMoveInventoryHh;  // the same for household and selected Sims, on (EA bug, EA's own path)
+                case "kickoutofflot": return Instantiator.kKickOutOffLot;  // EA bug fix, OFF (hang risk unproven), never household Sims (MoveFix.cs, docs/2042)
+                case "kickoutofflothh": return Instantiator.kKickOutOffLotHh;  // the same for the active household's move, off
+                case "movebiokeep": return Instantiator.kMoveBioKeep;  // EA bug fix, ON, never household Sims or the active household's move (MoveFix.cs, docs/2042)
+                case "movebiokeephh": return Instantiator.kMoveBioKeepHh;  // the same for household and selected Sims, on (EA bug, EA's own path)
                 case "lotentrypet": return Instantiator.kLotEntryPet;  // EA bug fix, off in the v0.3.4 RC (EaBugs500.cs, docs/500)
                 case "horselotentry": return Instantiator.kHorseLotEntry;  // EA bug fix, off in the v0.3.4 RC (EaBugs500b.cs, docs/500)
                 case "fakemetaseen": return Instantiator.kFakeMetaSeen;
