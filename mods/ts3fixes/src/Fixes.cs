@@ -511,6 +511,7 @@ namespace Ts3Fixes
             ApplyTutorBalloonAlarm();   // docs/587 EP4 §10.7
             ApplyOneShotVfx();   // docs/587 EP5 §11.1
             ApplyEpBatch5b();   // docs/587 EP5 §11.2
+            ApplyCareerFix();  // docs/2035: careerclonefresh, reportsalarmkeep, skillstipendload, xplossbuffs, overmaxgoal, embezzleclamp (+ hh), EA career bugs
             ApplyEpBatch6();   // docs/587 EP6 §12.1
             ApplyStoreBatch1();   // docs/587 store §13
             ApplyEaBugs500();   // docs/500, default ON since the 2026-12-10 import (playpenflags, voodoobindwait, saunawoohoopreg, lotentrypet, horselotentry)
@@ -3403,6 +3404,18 @@ namespace Ts3Fixes
                 case "deadrefconvo": return Instantiator.kDeadRefConvo;  // EA bug fix, off (DeadRefs.cs phase 15, docs/517 §4)
                 case "takeariskguard": return Instantiator.kTakeARiskGuard;  // EA bug fix, off (TakeARiskGuard.cs, docs/529 §4)
                 case "playpenflags": return Instantiator.kPlaypenFlags;  // EA bug fix, ON (EaBugs500.cs, docs/500)
+                case "careerclonefresh": return Instantiator.kCareerCloneFresh;  // EA bug fix, ON, never household Sims (CareerFix.cs, docs/2035)
+                case "careerclonefreshhh": return Instantiator.kCareerCloneFreshHh;  // the same for household and selected Sims, on (EA bug, EA's own path)
+                case "reportsalarmkeep": return Instantiator.kReportsAlarmKeep;  // EA bug fix, ON, never household Sims (CareerFix.cs, docs/2035)
+                case "reportsalarmkeephh": return Instantiator.kReportsAlarmKeepHh;  // the same for household and selected Sims, on (EA bug, EA's own path)
+                case "skillstipendload": return Instantiator.kSkillStipendLoad;  // EA bug fix, ON, never household Sims (CareerFix.cs, docs/2035)
+                case "skillstipendloadhh": return Instantiator.kSkillStipendLoadHh;  // the same for household and selected Sims, on (EA bug, EA's own path)
+                case "xplossbuffs": return Instantiator.kXpLossBuffs;  // EA bug fix, ON, never household Sims (CareerFix.cs, docs/2035)
+                case "xplossbuffshh": return Instantiator.kXpLossBuffsHh;  // the same for household and selected Sims, on (EA bug, EA's own path)
+                case "overmaxgoal": return Instantiator.kOvermaxGoal;  // EA bug fix, ON, never household Sims (CareerFix.cs, docs/2035)
+                case "overmaxgoalhh": return Instantiator.kOvermaxGoalHh;  // the same for household and selected Sims, on (EA bug, EA's own path)
+                case "embezzleclamp": return Instantiator.kEmbezzleClamp;  // EA bug fix, ON, never household Sims (CareerFix.cs, docs/2035)
+                case "embezzleclamphh": return Instantiator.kEmbezzleClampHh;  // the same for household and selected Sims, on (EA bug, EA's own path)
                 case "voodoobindwait": return Instantiator.kVoodooBindWait;  // EA bug fix, ON (EaBugs500.cs, docs/500)
                 case "saunawoohoopreg": return Instantiator.kSaunaWooHooPreg;  // EA bug fix, ON (EaBugs500.cs, docs/500)
                 case "lotentrypet": return Instantiator.kLotEntryPet;  // EA bug fix, off in the v0.3.4 RC (EaBugs500.cs, docs/500)

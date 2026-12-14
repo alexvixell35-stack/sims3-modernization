@@ -113980,6 +113980,110 @@
     ]
   },
   {
+    "id": "careerfix-check",
+    "bug": "docs/2035: six EA career defects: Career.Clone / ActiveCareer.Clone share the static career's metric lists and arrays with every Sim of the job (Business, Education, Journalism, Law Enforcement, Fortune Teller, Private Eye, Daycare: each Sim's daily alarm shifts the one array); every second promotion removes the Journalism / Law Enforcement reports alarm; the self-employed weekly stipend alarm is never armed again after a load; Jobtastic and Basil scale career xp losses; the overmax goal adds its initial multiplier (overmax ~15% cheaper than tuned); the campaign-fund theft takes at least 50 and drives the fund negative",
+    "fix": "ts3fixes CareerFix.cs: careerclonefresh, reportsalarmkeep, skillstipendload, xplossbuffs, overmaxgoal, embezzleclamp (default on) and their hh switches for household and selected Sims (default on: EA bugs, EA's own path), docs/2035",
+    "save": "any world with working Sims (arm and status check)",
+    "note": "CareerFixCheck 'status' prints the hooks in place, shared-at-load (careers found sharing a container with the static career or another Sim's at the last world load; -1 = no scan), shared-now and unshared (careers given their own copies, load + status), and how often each fix acted this session. The status call unshares as the load does (not while careerclonefresh is off). The other five fixes are only armed here: no step forces a case. The harness does not save.",
+    "expect": "every status line: hooks=9/9 errors=0 not-found=none; switches=111111111111 at load, 010101010101 off, 111111111111 on; shared-at-load >= 0; the last line shared-now=0. 0 script errors.",
+    "steps": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CareerFixCheck",
+          "args": [
+            "status"
+          ]
+        },
+        "waitS": 1,
+        "note": "on at load (the default): shared-at-load is the in-game count, unshared what the load and this call copied"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "careerclonefresh": false,
+          "reportsalarmkeep": false,
+          "skillstipendload": false,
+          "xplossbuffs": false,
+          "overmaxgoal": false,
+          "embezzleclamp": false
+        },
+        "note": "off",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CareerFixCheck",
+          "args": [
+            "status"
+          ]
+        },
+        "waitS": 1,
+        "note": "off: the switches read 01 each, unshared unchanged"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "careerclonefresh": true,
+          "careerclonefreshhh": true,
+          "reportsalarmkeep": true,
+          "reportsalarmkeephh": true,
+          "skillstipendload": true,
+          "skillstipendloadhh": true,
+          "xplossbuffs": true,
+          "xplossbuffshh": true,
+          "overmaxgoal": true,
+          "overmaxgoalhh": true,
+          "embezzleclamp": true,
+          "embezzleclamphh": true
+        },
+        "note": "on (the default), household Sims too",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CareerFixCheck",
+          "args": [
+            "status"
+          ]
+        },
+        "waitS": 1,
+        "note": "on: hooks=9/9, switches all 1"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CareerFixCheck",
+          "args": [
+            "status"
+          ]
+        },
+        "note": "on again: shared-now=0 (everything in scope was unshared)"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "careerclonefresh": true,
+          "careerclonefreshhh": true,
+          "reportsalarmkeep": true,
+          "reportsalarmkeephh": true,
+          "skillstipendload": true,
+          "skillstipendloadhh": true,
+          "xplossbuffs": true,
+          "xplossbuffshh": true,
+          "overmaxgoal": true,
+          "overmaxgoalhh": true,
+          "embezzleclamp": true,
+          "embezzleclamphh": true
+        }
+      }
+    ]
+  },
+  {
     "id": "saunawoohoopreg-check",
     "bug": "Sauna WooHoo is offered on a visibly pregnant target: EA tests the actor twice (household-visible) (docs/500)",
     "fix": "ts3fixes EaBugs500.cs: saunawoohoopreg (default off), docs/500",
