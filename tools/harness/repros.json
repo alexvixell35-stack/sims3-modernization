@@ -113980,6 +113980,82 @@
     ]
   },
   {
+    "id": "ltwfix-check",
+    "bug": "docs/2031: EA lifetime wish defects: the cash LTW's progress text shows the base number, not the target; a boarding school graduate without a wish manager gets the no-cancel LTW picker and an exception, one with an LTW is asked again; the LTW slot is never retested, so an active-career 'Level 10' LTW of a Sim already at level 10 never completes; TryAddLifetimeWish calls itself without end when no LTW can be picked; the 'Raise $n children' and 'Have $n friends' progress texts skip their checks' guards; 'Reach level 5 in 4 careers' counts the current level, not the highest",
+    "fix": "ts3fixes LtwFix.cs: ltwcashcount, bsltwguard, ltwretest, ltwrecurse, ltwcountnull, ltwcareerhighest (default on) and the hh switches of bsltwguard, ltwretest, ltwcareerhighest for household and selected Sims (default on: EA bugs, EA's own path), docs/2031",
+    "save": "any world (arm and status check)",
+    "note": "LtwFixCheck 'status' prints the hooks in place and how often each fix acted this session. The fixes are only armed here: no step forces a case. The harness does not save.",
+    "expect": "both status lines: hooks=9/9 errors=0 not-found=none; the first ends switches=001010001, the second switches=111111111. 0 script errors.",
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "ltwcashcount": false,
+          "bsltwguard": false,
+          "ltwretest": false,
+          "ltwrecurse": false,
+          "ltwcountnull": false,
+          "ltwcareerhighest": false
+        },
+        "note": "off first",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LtwFixCheck",
+          "args": [
+            "status"
+          ]
+        },
+        "waitS": 1,
+        "note": "off: the base switches read 0, the hh switches 1"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "ltwcashcount": true,
+          "bsltwguard": true,
+          "bsltwguardhh": true,
+          "ltwretest": true,
+          "ltwretesthh": true,
+          "ltwrecurse": true,
+          "ltwcountnull": true,
+          "ltwcareerhighest": true,
+          "ltwcareerhighesthh": true
+        },
+        "note": "on (the default), household Sims too",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LtwFixCheck",
+          "args": [
+            "status"
+          ]
+        },
+        "note": "on: hooks=9/9, switches all 1"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "ltwcashcount": true,
+          "bsltwguard": true,
+          "bsltwguardhh": true,
+          "ltwretest": true,
+          "ltwretesthh": true,
+          "ltwrecurse": true,
+          "ltwcountnull": true,
+          "ltwcareerhighest": true,
+          "ltwcareerhighesthh": true
+        }
+      }
+    ]
+  },
+  {
     "id": "saunawoohoopreg-check",
     "bug": "Sauna WooHoo is offered on a visibly pregnant target: EA tests the actor twice (household-visible) (docs/500)",
     "fix": "ts3fixes EaBugs500.cs: saunawoohoopreg (default off), docs/500",

@@ -505,6 +505,15 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kDeadRefConvo value="True" />
     <kTakeARiskGuard value="True" />
     <kPlaypenFlags value="True" />
+    <kLtwCashCount value="True" />
+    <kBsLtwGuard value="True" />
+    <kBsLtwGuardHh value="True" />
+    <kLtwRetest value="True" />
+    <kLtwRetestHh value="True" />
+    <kLtwRecurse value="True" />
+    <kLtwCountNull value="True" />
+    <kLtwCareerHighest value="True" />
+    <kLtwCareerHighestHh value="True" />
     <kVoodooBindWait value="True" />
     <kSaunaWooHooPreg value="True" />
     <kLotEntryPet value="False" />
