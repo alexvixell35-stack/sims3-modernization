@@ -233222,7 +233222,7 @@
     "fix": "ts3fixes FoodFix.cs: foodenhancekeep, menumavenbuff, naturalcooklearn, vegretchtest, foodstandveg, culinarydiscount, nectarmealstack, restaurantcompanionmeal, butlerfridge (default on) and their hh switches for household and selected Sims (default on: EA bugs, EA's own path), favfoodrange (default on, generation only), docs/2044",
     "save": "any world (arm and status check)",
     "note": "FoodFixCheck 'status' prints the hooks in place and how often each fix acted this session. The fixes are only armed here: no step forces a case. The harness does not save.",
-    "expect": "both status lines: hooks=13/13 errors=0 not-found=none; the first ends switches=0101010101010101010, the second switches=1111111111111111111. 0 script errors.",
+    "expect": "both status lines: hooks=12/12 missed=none errors=0 not-found=none; the first ends switches=0101010101010101010, the second switches=1111111111111111111. 0 script errors.",
     "steps": [
       {
         "cmd": "patches",
@@ -233286,7 +233286,7 @@
             "status"
           ]
         },
-        "note": "on: hooks=13/13, switches all 1"
+        "note": "on: hooks=12/12 missed=none, switches all 1"
       }
     ],
     "cleanup": [

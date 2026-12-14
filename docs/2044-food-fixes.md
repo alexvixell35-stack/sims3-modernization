@@ -143,12 +143,13 @@ Culinary discount levels 7 (own restaurant) and 9 (all restaurants), discount 0.
 ## 12. Checks
 
 - `node tools/selftest/foodfix/run.ts`: 66 rows (household gate, each rule, EA's formulas as mutants).
-- Repro `foodfix-check`: switches off, `FoodFixCheck status`, switches on, `status`. Expected: `hooks=13/13 errors=0
-  not-found=none`.
-- `FoodFixCheck status`: per fix, how often it acted this session, and which file swapped `GetCostForSim`.
+- Repro `foodfix-check`: switches off, `FoodFixCheck status`, switches on, `status`. Expected: `hooks=12/12 missed=none
+  errors=0 not-found=none`.
+- `FoodFixCheck status`: the 12 swaps in place, each refused one with Patch's reason from the applied log
+  (`missed=`), per fix how often it acted this session, and which file swapped `GetCostForSim`.
 
 ## 13. Still inferred
 
 - The in-game effect of all ten fixes: nothing was run in game.
-- That each hook goes in (`hooks=13/13`): the targets resolve at build time, the swap itself runs in game.
+- That each hook goes in (`hooks=12/12`): the targets resolve at build time, the swap itself runs in game.
 - Sections 1 and 10 as marked; section 8's single source of Meal during `EatInRestaurantWith`.

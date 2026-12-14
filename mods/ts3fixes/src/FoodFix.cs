@@ -68,6 +68,7 @@ namespace Ts3Fixes
         const string kFodTopic = "Disgusted By Meat";
         static int sFodCook;  // > 0 inside SetQualityAndFoodPoints (its own UpdateQuality calls stay EA's)
         static bool sFodCostOwn;  // GetCostForSim swapped here (RhHhCostHook), not by CloudedRabbitHoleHousehold
+        static int sFodLogFrom = -1, sFodLogTo = -1;  // ApplyFood's Patch lines in the applied log (Patch adds one per call)
         static int sFodKeep, sFodMaven, sFodLearn, sFodRetch, sFodTopic, sFodStand, sFodDiscount, sFodNectar, sFodSated, sFodFav, sFodFridge, sFodErrors;
 
         // after ApplyCloudedRabbitHoleHousehold: GetCostForSim is swapped once, by whichever runs (sHkCost)
@@ -76,6 +77,7 @@ namespace Ts3Fixes
             if (sFodStarMult == null) AppliedLog().Add("foodenhancekeep: not found: CookingProcess.kStarChefBuffStrengthMultiplier (Star Chef meals left to EA)");
             if (sFodLearnRate == null) AppliedLog().Add("naturalcooklearn: not found: TraitTuning.kNaturalCookTraitChanceToLearnRecipe");
             if (sFodCompanion == null) AppliedLog().Add("restaurantcompanionmeal: not found: EatInRestaurantWith");
+            sFodLogFrom = AppliedLog().Count;
             Patch(typeof(CookingProcess), "SetQualityAndFoodPoints", new Type[] { typeof(Sim), typeof(CookingProcess), typeof(ICookingAppliance) }, typeof(FodCookHook), "CookHook", "CookOrig");
             Patch(typeof(CookingProcess), "UpdateQuality", Type.EmptyTypes, typeof(FodQualityHook), "QualityHook", "QualityOrig");
             if (sFodLearnRate != null) Patch(typeof(Recipe), "LearnFromEating", new Type[] { typeof(Sim) }, typeof(FodLearnHook), "LearnHook", "LearnOrig");
@@ -89,6 +91,7 @@ namespace Ts3Fixes
             if (sFodCompanion != null) Patch(typeof(BuffMeal), "ShouldAdd", new Type[] { typeof(BuffManager), typeof(MoodAxis), typeof(int) }, typeof(FodMealHook), "ShouldHook", "ShouldOrig");
             Patch(typeof(SimDescription), "RandomizePreferences", Type.EmptyTypes, typeof(FodPrefHook), "PrefHook", "PrefOrig");
             Patch(typeof(Recipe), "UseUpIngredientsForOneServing", new Type[] { typeof(Sim), typeof(List<Ingredient>).MakeByRefType() }, typeof(FodFridgeHook), "UseHook", "UseOrig");
+            sFodLogTo = AppliedLog().Count;
         }
 
         // ---- 1. foodenhancekeep / 2. menumavenbuff ------------------------------------------------------------------
@@ -475,9 +478,25 @@ namespace Ts3Fixes
         }
 
         // ---- check -------------------------------------------------------------------------------------------------
+        // the swaps Patch refused, with its reason ("Target.Method: reason"; "; " between them)
+        static string FodMissed()
+        {
+            if (sFodLogFrom < 0 || sFodLogTo < sFodLogFrom) return "not-applied";
+            List<object> log = AppliedLog();
+            List<string> m = new List<string>();
+            for (int i = sFodLogFrom; i < sFodLogTo && i < log.Count; i++)
+            {
+                string s = log[i] as string;
+                if (s != null && !s.EndsWith(": ok")) m.Add(s);
+            }
+            return m.Count == 0 ? "none" : string.Join("; ", m.ToArray());
+        }
+
         static string FodSw(string name) { return (ShortcutOn(name) ? "1" : "0") + (ShortcutOn(name + "hh") ? "1" : "0"); }
 
-        // 'status': hooks in place (13 on a full install) and, per fix, how often it acted this session: enhanced meals
+        // 'status': hooks in place (12 on a full install: the 12 Patch calls of ApplyFood, GetCostForSim maybe swapped by
+        // CloudedRabbitHoleHousehold), the swaps refused (missed=, with Patch's reason) and, per fix, how often it
+        // acted this session: enhanced meals
         // that kept the preparer's tier, Menu Maven strengths, learn calls at the fixed rate, retches skipped, topics
         // taken back, stand items dropped, discounts, nectar bonuses moved, companions Sated, waffle picks, butler
         // fridge uses.
@@ -489,7 +508,7 @@ namespace Ts3Fixes
                 + EpSwapCount(typeof(FodFridgeHook));
             string missing = (sFodStarMult == null ? " CookingProcess.kStarChefBuffStrengthMultiplier" : "") + (sFodLearnRate == null ? " TraitTuning.kNaturalCookTraitChanceToLearnRecipe" : "")
                 + (sFodCompanion == null ? " EatInRestaurantWith" : "");
-            return "foodfix: status hooks=" + hooks + "/13 cost-hook=" + (sFodCostOwn ? "food" : sHkCost ? "rhhh" : "none")
+            return "foodfix: status hooks=" + hooks + "/12 missed=" + FodMissed() + " cost-hook=" + (sFodCostOwn ? "food" : sHkCost ? "rhhh" : "none")
                 + " foodenhancekeep=" + sFodKeep + " menumavenbuff=" + sFodMaven + " naturalcooklearn=" + sFodLearn + " vegretchtest=" + sFodRetch
                 + " meat-topics=" + sFodTopic + " foodstandveg=" + sFodStand + " culinarydiscount=" + sFodDiscount + " nectarmealstack=" + sFodNectar
                 + " restaurantcompanionmeal=" + sFodSated + " favfoodrange=" + sFodFav + " butlerfridge=" + sFodFridge + " errors=" + sFodErrors
