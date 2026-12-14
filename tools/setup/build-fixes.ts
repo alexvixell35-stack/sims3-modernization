@@ -529,7 +529,7 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kVenueCostFix value="True" />
     <kBananaNectar value="True" />
     <kNeverSpoil value="True" />
-    <kBarFoodFlags value="True" />
+    <kBarFoodFlags value="False" />
     <kAdultOnlyTypo value="True" />
     <kIngrPickFirst value="True" />
     <kIngrPickFirstHh value="True" />

@@ -3429,7 +3429,7 @@ namespace Ts3Fixes
                 case "venuecostfix": return Instantiator.kVenueCostFix;  // EA data fix, ON, world load (FoodData.cs, docs/2049)
                 case "banananectar": return Instantiator.kBananaNectar;  // EA data fix, ON, world load (FoodData.cs, docs/2049)
                 case "neverspoil": return Instantiator.kNeverSpoil;  // EA data fix, ON, world load (FoodData.cs, docs/2049)
-                case "barfoodflags": return Instantiator.kBarFoodFlags;  // EA data fix, ON, world load (FoodData.cs, docs/2049)
+                case "barfoodflags": return Instantiator.kBarFoodFlags;  // EA data fix, OFF (EA put these foods on the menus on purpose), world load (FoodData.cs, docs/2049)
                 case "adultonlytypo": return Instantiator.kAdultOnlyTypo;  // EA data fix, ON, world load (FoodData.cs, docs/2049)
                 case "ingrpickfirst": return Instantiator.kIngrPickFirst;  // EA bug fix, ON, never household Sims (FoodData.cs, docs/2049)
                 case "ingrpickfirsthh": return Instantiator.kIngrPickFirstHh;  // the same for household and selected Sims, on (EA bug, EA's own path)

@@ -18,7 +18,7 @@ Code: `mods/ts3fixes/src/FoodData.cs`, rules in `FoodDataCore.cs`, self-check `t
 | `venuecostfix` | on | data | `mVenueCost` of six recipes |
 | `banananectar` | on | data | `IngredientData.NectarValue` of Banana |
 | `neverspoil` | on | data | `mCanSpoil` of EP9Empanada, PineappleSpear, FriedPlantains, CubanSandwich |
-| `barfoodflags` | on | data | `Bartending.BarData.mFoods` of every venue |
+| `barfoodflags` | off | data | `Bartending.BarData.mFoods` of every venue |
 | `adultonlytypo` | on | data | `mAdultOnly` of MacAndCheese, AutumnSalad, BellagianWaffles (found here, not in the hunter's report) |
 | `ingrpickfirst` + `hh` | on / on | code | `Recipe.UseUpIngredientsForOneServing`: the existing `FodFridgeHook` (FoodFix.cs), no new swap |
 | `registeradultonly` + `hh` | on / on | code | `ShoppingRegister.BuyAndEatFood`, `FoodStoreRegister.ItemDictionary` |
@@ -102,6 +102,9 @@ once, at startup). Code items: the base switch never acts for a household, selec
   would also offer them in the synthesizer, buffet and Sim menus that test the flags, without prep data.
 - Cost: NPCs at these venues lose 1-4 of their 8-12 foods; every venue keeps at least 6. A mod that gives one of these
   foods a serving flag keeps it on the menu.
+- Default OFF: EA listed these foods on the venue menus on purpose, so removing them takes away food EA meant to be
+  there. The fuller fix (let the player order them as single servings) needs prep data these recipes lack. The switch
+  stays for players who prefer the player and NPC menus to match.
 
 ## 7b. `adultonlytypo`: children and teens cannot eat Mac and Cheese, Autumn Salad or Bellagian Waffles [data and code verified; in game inferred]
 
