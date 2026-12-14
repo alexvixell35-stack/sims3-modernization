@@ -31,6 +31,7 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kWalkStyleComparer value="True" />
     <kVirtualHomeShortcut value="True" />
     <kNoRouteFailWalkOffscreen value="True" />
+    <kNoTraitTips value="True" />
     <kStuckWatchdog value="True" />
     <kStuckWatchdogIdle value="True" />
     <kStuckWatchdogOcean value="True" />
