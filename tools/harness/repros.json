@@ -335363,7 +335363,7 @@
             }
           ],
           "everyS": 10,
-          "maxS": 240
+          "maxS": 600
         },
         "note": "throws unless the armed occult Sim is a T4 placeholder with no Sim object (N/A when nothing was armed); polled up to 240 s (cal-1213c: the single check 5 s after demote-arm found the fairy not yet parked)"
       },

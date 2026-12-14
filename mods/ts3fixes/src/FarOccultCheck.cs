@@ -248,6 +248,8 @@ namespace Ts3Fixes
                     sFocClears++;
                     return "waiting: " + t.FullName + " has a timed moodlet (exclusion 14): cleared " + FocClearTimedBuffs(sim) + " (clear " + sFocClears + " of " + kFocClearMax + ")";
                 }
+                // a situation (6) or a pending event (11) ends on its own: wait on the same Sim (cfo-1214a: the only fairy got 6, no other candidate)
+                if (exNow == FM.XSituation || exNow == FM.XPendingEvent) return "waiting: " + t.FullName + " has exclusion " + exNow + " (a situation or pending event, it ends on its own)";
                 if (exNow != 0 && sFocRearms < kFocRearmMax)
                 {
                     sFocRearms++;
