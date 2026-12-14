@@ -245,6 +245,7 @@ namespace Ts3Fixes
             public void SimHook(float minPassed)
             {
                 if (ShortcutOn("wildlotskip")) WlsWalkGuard(((NPCAnimal)(object)this).SimInRole);
+                ScRoleTick((NPCAnimal)(object)this);  // straycap (StrayCap.cs, docs/2051): a deer or raccoon over the cap ends its role
                 SimOrig(minPassed);
             }
             public void SimOrig(float minPassed) { } // NPCAnimal.SimulateRole
@@ -263,6 +264,7 @@ namespace Ts3Fixes
                     }
                     catch (Exception) { PatchCounters()[4630]++; }
                 }
+                ScHerdTick();  // straycap (StrayCap.cs, docs/2051): wild horses over the cap go home first
                 HerdOrig();
             }
             public void HerdOrig() { } // WildHorsePool.HerdBehaviorCallback

@@ -94,6 +94,7 @@ namespace Ts3Fixes
             public static void HelperHook()
             {
                 if (ShortcutOn("strayleave")) SlScan();
+                ScStrayTick();  // straycap (StrayCap.cs, docs/2051): strays over the cap go home first
                 HelperOrig();
             }
             public static void HelperOrig() { } // receives StrayPets.StrayPetHelper's original body

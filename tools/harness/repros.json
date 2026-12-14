@@ -95697,6 +95697,61 @@
     ]
   },
   {
+    "id": "straycap-check",
+    "bug": "docs/2051: the stray and wild animal caps of EA's pet pool config (PetPoolConfig.Range[1], which NRaas Register's \"Maximum ...\" settings overwrite) are not authoritative: the hourly stray visit picks any free pool stray, WildHorsePool.HerdBehaviorCallback re-spawns every pool horse not in the world each tick, SpawnNPCUnicorn and GetNPCAnimalDescription ignore the cap, deer and raccoons keep their role after the cap drops, and animals Register could not delete stay in the pet household outside every pool",
+    "fix": "ts3fixes StrayCap.cs: straycap (default on, pet-household animals only, no hh switch): spawn gates in GetStrayForLot / SpawnWildHorse / SpawnNPCUnicorn / GetNPCAnimalDescription, over-cap trims inside EA's own ticks (strayleave's StrayPetHelper and wildlotskip's HerdBehaviorCallback / SimulateRole hooks), one orphan sweep a sim-minute after each world load, docs/2051",
+    "save": "any world (arm and status check)",
+    "note": "StrayCapCheck 'status' prints the hooks in place (4 own swaps), the three EA ticks the trims ride, whether this load's pass ran, and per type cap, pool members, instantiated, spawns blocked, sent home over the cap, orphans sent home; NRaas Register's live maximums when it is installed (read only). With stock caps every count but cap/pool/inst stays 0. No step forces a case. The harness does not save.",
+    "expect": "both status lines: hooks=4/4 missed=none rides=3/3 load-pass done=1 errors=0; the first ends switch=0, the second switch=1. 0 script errors.",
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "straycap": false
+        },
+        "note": "off first",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.StrayCapCheck",
+          "args": [
+            "status"
+          ]
+        },
+        "waitS": 1,
+        "note": "off: switch=0 (load-pass done=1 from the load, the switch was on then)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "straycap": true
+        },
+        "note": "on (the default)",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.StrayCapCheck",
+          "args": [
+            "status"
+          ]
+        },
+        "note": "on: hooks=4/4 missed=none rides=3/3, switch=1"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "straycap": true
+        }
+      }
+    ]
+  },
+  {
     "id": "harvesterunripe-check",
     "bug": "The Harvester no longer harvests unripe or dead plants (household-visible) (docs/587 EP4 §10.3)",
     "fix": "ts3fixes EpBatch4bLogic.cs: harvesterunripe (default off), docs/587 EP4 §10.3",
