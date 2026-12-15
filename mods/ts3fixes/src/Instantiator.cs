@@ -339,6 +339,10 @@ namespace Ts3Fixes
         [Tunable] public static bool kTravelBuffSideEffects = true;  // travelbuffsideeffects (docs/2041): storing buffs for travel skips Power Nap's motive refill and Botinitus' Become Plant Sim (Depleted Magic stays EA's); never household, selected or unknown-scope Sims
         [Tunable] public static bool kTravelBuffSideEffectsHh = true;   // travelbuffsideeffectshh: travelbuffsideeffects for household and selected Sims too (with travelbuffsideeffects)
         [Tunable] public static bool kVoodooBindWait = true;      // ON by default (2026-12-10 import, docs/500): voodoo Bind's wait for a sleeping Sim ends on cancel or when the sleeper is gone (EaBugs500.cs)
+        [Tunable] public static bool kFairyGiftWeights = true;  // fairygiftweights (docs/2059): asking a low-level fairy for a gift no longer zeroes the gift weights for the whole session
+        [Tunable] public static bool kFairyGiftWeightsHh = true;  // fairygiftweightshh (docs/2059): the same for household Sims
+        [Tunable] public static bool kFairyPartyMood = true;  // fairypartymood (docs/2059): the fairy house party mood average counts guests only, and the last guest too
+        [Tunable] public static bool kFairyPartyMoodHh = true;  // fairypartymoodhh (docs/2059): the same for household Sims
         [Tunable] public static bool kSaunaWooHooPreg = true;     // ON by default (2026-12-10 import, docs/500): sauna WooHoo is not offered on a visibly pregnant target (EA tested the actor twice) (EaBugs500.cs)
         [Tunable] public static bool kLotEntryPet = false;        // off by default (v0.3.4 RC 2026-12-10: fired in natural play only, no off/on check), docs/500: a horse's or pet's failed door plan does not validate Lot.PlanRouteIntoLot's cache for everyone (EaBugs500.cs)
         [Tunable] public static bool kHorseLotEntry = false;      // off by default (v0.3.4 RC 2026-12-10: fired in natural play only, no off/on check), docs/500 §6: a non-player horse on the ground skips Lot.PlanRouteIntoLot's door plan to an off-ground door spot no portal lets horses reach, and runs EA's mailbox fallback at once (EaBugs500b.cs)

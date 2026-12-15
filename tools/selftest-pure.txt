@@ -119,6 +119,7 @@ tools/selftest/elevatorlightrig/run.ts
 tools/selftest/elevparked/run.ts
 tools/selftest/elevskip/run.ts
 tools/selftest/envlistexact/run.ts
+tools/selftest/fryfix1215/run.ts
 tools/selftest/errortrapspread/run.ts
 tools/selftest/eventcost/run.ts
 tools/selftest/facilityplan/run.ts

@@ -230,6 +230,8 @@ namespace Ts3Fixes
                 case "failreplan": return EpLive(typeof(RouteOptionsHook), 2);
                 case "failreplanboat": return EpLive(typeof(RouteBackoffHook), 4);
                 case "fairyauratimer": return EpLive(typeof(FairyAuraHook), 1);
+                case "fairygiftweights": return EpJoin(EpLive(typeof(Fy15GiftHook), 2), EpLive(typeof(Fy15PartyHook), 1, "sFy15Mood", sFy15Mood, null));
+                case "fairypartymood": return EpJoin(EpLive(typeof(Fy15GiftHook), 2), EpLive(typeof(Fy15PartyHook), 1, "sFy15Mood", sFy15Mood, null));
                 case "fakemetabackoff": return EpLive(typeof(FakeMetaFindHook), 1);
                 case "fakemetaseen": return EpLive(typeof(FakeMetaFindHook), 1);
                 case "famcursorleak": return EpLive(typeof(CplHook), 0, "sCplDashRemove", sCplDashRemove, 1, "sBilDict", sBilDict, null, "sBilDict", sBilDict, "static", "sBilHandle", sBilHandle, "get", "sBilDeregister", sBilDeregister, 1);

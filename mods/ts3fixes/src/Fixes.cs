@@ -603,6 +603,7 @@ namespace Ts3Fixes
             ApplyFamilyBath();    // docs/686 §44 (FamilyBath.cs): familybath / familybathhh / familybathlog, familybath and familybathhh ON, familybathlog off (changes an EA rule for household members, never past a player lock); swaps GenericPrivacySituation.OtherSimCanIgnorePrivacy
             ApplyCloudedBorn();    // docs/370 P2 (CloudedBorn.cs): cloudedborn, off; world-load handler + pre-hooks Lot.MoveIn, LotManager.SelectRandomLotForNPCMoveIn, RealEstateManager.ChooseLot, MovingDialog.Show (inert without native born lots)
             ApplyCloudedVenues();  // docs/370 sec. 43 (CloudedVenues.cs): kCloudedVenues, off; destination page-in hooks
+            ApplyFairyFix1215();  // docs/2059 (FairyFix1215.cs): fairygiftweights, fairypartymood, ON (EA bugs, hh twins ON)
             ApplyCloudedProxy();   // docs/370 sec. 52 (CloudedProxy.cs): pre-hook CareerManager.OnLoadFixup (rabbit-hole job hold; inert without a born proxy row)
             ApplyCloudedRabbitHoleHousehold();   // docs/370 sec. 74 (CloudedRabbitHoleHousehold.cs): job-building reader guards + on-demand page-in (inert while nothing is parked)
             ApplyCloudedRabbitHoleLive();   // docs/370 sec. 68 (CloudedRabbitHoleLive.cs): rabbit-hole query / job-list page-in, GetJob held-Sim guard (inert while no rabbit-hole row is out)
@@ -3567,6 +3568,10 @@ namespace Ts3Fixes
                 case "travelbuffsideeffects": return Instantiator.kTravelBuffSideEffects;  // EA bug fix, ON, never household Sims (BuffFix.cs, docs/2041)
                 case "travelbuffsideeffectshh": return Instantiator.kTravelBuffSideEffectsHh;  // the same for household and selected Sims, on (EA bug, EA's own path)
                 case "voodoobindwait": return Instantiator.kVoodooBindWait;  // EA bug fix, ON (EaBugs500.cs, docs/500)
+                case "fairygiftweights": return Instantiator.kFairyGiftWeights;  // EA bug fix, ON (FairyFix1215.cs, docs/2059): asking a low-level fairy for a gift no longer zeroes the gift weights for the whole session
+                case "fairygiftweightshh": return Instantiator.kFairyGiftWeightsHh;  // household Sims too, ON (FairyFix1215.cs, docs/2059)
+                case "fairypartymood": return Instantiator.kFairyPartyMood;  // EA bug fix, ON (FairyFix1215.cs, docs/2059): the fairy house party mood average counts guests only, and the last guest too
+                case "fairypartymoodhh": return Instantiator.kFairyPartyMoodHh;  // household Sims too, ON (FairyFix1215.cs, docs/2059)
                 case "saunawoohoopreg": return Instantiator.kSaunaWooHooPreg;  // EA bug fix, ON (EaBugs500.cs, docs/500)
                 case "lotentrypet": return Instantiator.kLotEntryPet;  // EA bug fix, off in the v0.3.4 RC (EaBugs500.cs, docs/500)
                 case "horselotentry": return Instantiator.kHorseLotEntry;  // EA bug fix, off in the v0.3.4 RC (EaBugs500b.cs, docs/500)

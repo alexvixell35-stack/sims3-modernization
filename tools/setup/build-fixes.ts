@@ -542,6 +542,10 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kTravelBuffSideEffects value="True" />
     <kTravelBuffSideEffectsHh value="True" />
     <kVoodooBindWait value="True" />
+    <kFairyGiftWeights value="True" />
+    <kFairyGiftWeightsHh value="True" />
+    <kFairyPartyMood value="True" />
+    <kFairyPartyMoodHh value="True" />
     <kSaunaWooHooPreg value="True" />
     <kLotEntryPet value="False" />
     <kHorseLotEntry value="False" />
