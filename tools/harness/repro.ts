@@ -20,8 +20,8 @@ import { recloudAll } from './recloud-all.ts';
 import { COMBASE_KEPT, rewindExeState, rewindReady, rewindSession, SETTLE_S, stepRange } from './queue-rewind.ts';
 import { pidOf } from './rewind-smoke.ts';
 import { readSwitches } from './session-reuse.ts';
-import { mustMatchFail, mustMatchRetry } from './fixes-require.ts';
-import { condMet, softGate, softVerdict, untilUnlocked } from './repro-loop.ts';
+import { mustMatchFail, mustMatchRetry, verdictFail } from './fixes-require.ts';
+import { armWait, condMet, ignoredKeys, sameStuck, showKeys as show, softGate, softVerdict, untilUnlocked } from './repro-loop.ts';
 import { deleteScratch } from './scratch-files.ts';
 import { homedir } from 'node:os';
 import { probeReader, readLine } from './read-chain.ts';
@@ -31,10 +31,10 @@ const LIB = JSON.parse(readFileSync(join(ROOT, 'tools', 'harness', 'repros.json'
 const [cmd, id] = process.argv.slice(2);
 const sleep = (ms: number) => new Promise(r => setTimeout(r, ms));
 const stamp = () => new Date().toISOString().slice(11, 19);
-const ag = async (c: string, args?: object): Promise<any> => {
-  const q = new URLSearchParams({ cmd: c, timeout: '8000' });
+const ag = async (c: string, args?: object, timeoutS = 8): Promise<any> => { // timeoutS: a step's own reply timeout, as profile-world.ts
+  const q = new URLSearchParams({ cmd: c, timeout: String(timeoutS * 1000) });
   if (args) q.set('args', JSON.stringify(args));
-  try { return await (await fetch(`http://127.0.0.1:47891/agent?${q}`, { signal: AbortSignal.timeout(20000) })).json(); } catch (e) { return { ok: false, error: String(e) }; }
+  try { return await (await fetch(`http://127.0.0.1:47891/agent?${q}`, { signal: AbortSignal.timeout(Math.max(20000, timeoutS * 1000 + 5000)) })).json(); } catch (e) { return { ok: false, error: String(e) }; }
 };
 
 if (cmd === 'list' || !cmd) {
@@ -64,6 +64,9 @@ if (cmd === 'run-many') {
     expect: 'every repro passes' };
 } else r = LIB.find(x => x.id === id);
 if ((cmd !== 'run' && cmd !== 'run-many') || !r) { console.error('usage: repro.ts list | run <id> | run-many <id,id,...> [--no-load] [--set ...]'); process.exit(2); }
+// mutant: ["an ignored step key runs", "if (ignored.length)", "if (false)"]
+const ignored = ignoredKeys(r, 'repro'); // a key this runner passes over makes a hollow PASS
+if (ignored.length) { console.error(`FAIL: repro ${r.id}: keys repro.ts ignores: ${ignored.join('; ')}`); process.exit(2); }
 
 // clouded_sweep rewind isolation + crash-safe progress (clouded-sweep.ts, docs/370 §77.2): the game-side deps; a resume job
 // (queue.ts <id>-resumeN) passes --sweep-resume
@@ -91,16 +94,16 @@ function sweepDeps(a: any): Partial<SweepDeps> {
     // args.reload: the born-clouded load steps (main_menu, load_world, picker_play, ...): cmd + args, optional until / mustMatch
     reload: Array.isArray(a.reload) ? async () => {
       for (const s of a.reload) {
-        const res = await ag(s.cmd, s.args), mm = mustMatchFail(s, res);
+        const res = await ag(s.cmd, s.args, s.timeoutS), mm = mustMatchFail(s, res);
         if (!res?.ok && !s.until) return `${s.cmd}: ${res?.error ?? 'failed'}`;
         if (mm) return mm;
         if (s.waitS) await sleep(s.waitS * 1000);
         if (!s.until) continue;
         const u = s.until, t0 = Date.now(), get = (o: any, p: string) => p ? p.split('.').reduce((x, k) => x?.[k], o) : o;
         for (;;) {
-          const x = await ag(u.cmd, u.args ?? {});
+          const x = await ag(u.cmd, u.args ?? {}, u.timeoutS);
           if (x?.ok && u.all.every((c: any) => condMet(c, get(x.result, c.path)))) break;
-          if (Date.now() - t0 > (u.maxS ?? 300) * 1000) return `${s.cmd} until not met in ${u.maxS ?? 300} s`;
+          if (Date.now() - t0 > (u.maxS ?? 300) * 1000) return `${u.hollow ? `hollow repro: ${u.hollow}; ` : ''}${s.cmd} until not met in ${u.maxS ?? 300} s`;
           await sleep((u.everyS ?? 5) * 1000);
         }
       }
@@ -163,7 +166,7 @@ const softFails: string[] = [];
 const fail = async (msg: string) => {
   if (softFails.length) console.log(`${stamp()} soft failures before this stop (${softFails.length}): ${softFails.join(' | ').slice(0, 1500)}`);
   console.log(msg);
-  for (const c of r.cleanup ?? []) { const res = await ag(c.cmd, c.args); console.log(`${stamp()} cleanup ${c.cmd}: ${res.ok ? JSON.stringify(res.result).slice(0, c.max ?? 160) : 'ERROR ' + res.error}`); }
+  for (const c of r.cleanup ?? []) { const res = await ag(c.cmd, c.args); console.log(`${stamp()} cleanup ${c.cmd}: ${res.ok ? JSON.stringify(res.result).slice(0, c.max ?? 160) : 'ERROR ' + res.error}`); if (c.waitS && res.ok) await sleep(c.waitS * 1000); }
   process.exit(1);
 };
 const bad = async (s: any, i: number, msg: string): Promise<boolean> => { // true = soft: recorded, the caller goes on
@@ -191,6 +194,11 @@ for (const s of (r.steps ?? []).slice(stepFrom, stepTo)) {
   const args = s.keysFromPrev && prev?.items ? { ...s.args, keys: prev.items.map((x: any) => x.key) } : s.args;
   // "delete_scratch" runs here, not in the game: removes Repro-* scratch saves and Atlas placement sidecars (scratch-files.ts)
   // "clouded_sweep" runs here too: the per-world page-in / re-cloud loop over every clouded lot (clouded-sweep.ts, docs/370 §77)
+  // "waitUntil" (+ minS, maxS, sameMaxS): repro-loop.ts armWait, counted from before the step; a cap is a FAIL here
+  const guardW = s.waitUntil ? stallGuard(`${s.cmd} waitUntil`) : null;
+  const armed = await armWait({ ...s, args }, { ag: (c, a, ms) => ag(c, a as object, ms && ms / 1000), step: async () => null, now: Date.now, halted: () => false,
+    sleep: async ms => { const why = await guardW?.(); if (why) await fail(`${stamp()} FAIL: ${why}`); await sleep(ms); } }, [], true)
+    .catch(async (e: Error) => { await fail(`${stamp()} FAIL: ${e.message}`); throw e; });
   const res0 = s.cmd === 'clouded_sweep'
     ? await cloudedSweep({ ...(args ?? {}), resume: process.argv.includes('--sweep-resume') || args?.resume }, { ...sweepDeps(args ?? {}), ag, out: l => console.log(`${stamp()} ${l}`), sleep, now: Date.now, logSince: from => logTail(1 << 22, from),
       logEnd: () => { try { return statSync(join(BIN, 'ts3native.log')).size; } catch { return 0; } } })
@@ -198,24 +206,29 @@ for (const s of (r.steps ?? []).slice(stepFrom, stepTo)) {
     ? await recloudAll(args ?? {}, { ag, sleep, now: Date.now, out: l => console.log(`${stamp()} ${l}`) })
     : s.cmd === 'delete_scratch'
     ? (() => { try { return { ok: true, result: deleteScratch(process.env.TS3_USER ?? join(homedir(), 'Documents', 'Electronic Arts', 'The Sims 3'), args ?? {}) }; } catch (e) { return { ok: false, error: String(e) }; } })()
-    : await ag(s.cmd, args);
+    : await ag(s.cmd, args, s.timeoutS);
   // set_speed while a dialog locks the speed (recloud-rc1i 2026-12-05: Smart Phone tutorial right after Play): retry as profile-world.ts
-  const res = s.cmd === 'set_speed' ? await untilUnlocked(() => ag(s.cmd, args), res0, { sleep, now: Date.now, log: l => console.log(`${stamp()} ${l}`),
+  const res = s.cmd === 'set_speed' ? await untilUnlocked(() => ag(s.cmd, args, s.timeoutS), res0, { sleep, now: Date.now, log: l => console.log(`${stamp()} ${l}`),
     dialog: async () => JSON.stringify((await ag('pending_dialogs').catch(() => null))?.result ?? null).slice(0, 300) }) : res0;
   // "show": "<prefix>" prints only the result keys with that prefix (the 160-char cut hid the compaction_* counters, 2026-11-02); "max": chars logged
-  const show = (v: any, prefix?: string) => prefix && v && typeof v === 'object' && !Array.isArray(v)
-    ? Object.fromEntries(Object.entries(v).filter(([k]) => k.startsWith(prefix))) : v;
-  console.log(`${stamp()} step ${s.cmd} ${JSON.stringify(args ?? {}).slice(0, 200)}: ${res.ok ? JSON.stringify(show(res.result, s.show)).slice(0, s.max ?? (s.show ? 1200 : 160)) : 'ERROR ' + res.error}`);
+  const shown = res.ok ? JSON.stringify(show(res.result, s.show)) : '', cutAt = s.max ?? (s.show ? 1200 : 160);
+  const vm = /verdict: [A-Z][A-Z ]*[A-Z]/.exec(shown), vTail = vm && vm.index + vm[0].length > cutAt ? ` ... ${vm[0]}` : ''; // a cut verdict stays readable
+  console.log(`${stamp()} step ${s.cmd} ${JSON.stringify(args ?? {}).slice(0, 200)}: ${res.ok ? shown.slice(0, cutAt) + vTail : 'ERROR ' + res.error}`);
   // a step with "until" lets the poll decide: its own command may get no reply when the game is between worlds (the
   // compaction's direct route after a save or an answered offer, 2026-11-02 20:23 / 20:36); the poll tolerates a silent agent
   // "expectError": "<text>": the step must fail with that text (negative check: the arm without the mod proves the action can fail)
   if (s.expectError) { if (res.ok || !String(res.error).includes(s.expectError)) await bad(s, stepNo, `FAIL: step should fail with '${s.expectError}'`); continue; }
   if (!res.ok && !s.optional && !s.until) await bad(s, stepNo, 'FAIL: step failed');
   // "mustMatch": the answer must match (as profile-world.ts), e.g. a read-back of a value
-  const { r: resF, fail: mm } = await mustMatchRetry(s, res, () => ag(s.cmd, args), sleep);  // the `left 0` race: re-read while the fill drains
+  const { r: resF, fail: mm } = await mustMatchRetry(s, res, () => ag(s.cmd, args, s.timeoutS), sleep);  // the `left 0` race: re-read while the fill drains
   if (mm) await bad(s, stepNo, 'FAIL: ' + mm);
+  // mutant: ["expected verdict not tested", "if (vf) await bad(s, stepNo, 'FAIL: ' + vf);", ""]
+  const vf = verdictFail(r.expect, resF);
+  if (vf) await bad(s, stepNo, 'FAIL: ' + vf);
   if (resF.ok) prev = resF.result;
-  if (s.waitS) await sleep(s.waitS * 1000);
+  // mutant: ["waitUntil not waited for", "const waited = await armed.wait()", "const waited = await Promise.resolve({ t0: 0, why: 'signal' })"]
+  const waited = await armed.wait().catch(async (e: Error) => { await bad(s, stepNo, `${stamp()} FAIL: ${e.message}`); return null; });
+  if (waited && s.waitUntil) console.log(`${stamp()}   waitUntil met after ${((Date.now() - waited.t0) / 1000).toFixed(0)} s`);
   // "until": poll an agent command until every condition holds (fail-fast: give up after maxS with a FAIL), e.g. the
   // warm-up waits for temperature instead of a fixed time and the save step for save_in_progress false (2026-10-17);
   // "hollow": "<text>": a timed-out poll says the condition under test never happened (FAIL: hollow repro: <text>)
@@ -224,16 +237,23 @@ for (const s of (r.steps ?? []).slice(stepFrom, stepTo)) {
     const u = s.until, t0 = Date.now(), get = (o: any, path: string) => path ? path.split('.').reduce((x, k) => x?.[k], o) : o;  // path "": the whole answer (a bare reflect_call value)
     const ok = (res: any) => res?.ok && u.all.every((c: any) => condMet(c, get(res.result, c.path)));
     let last: any = null, met = true;
+    const seenSame: { v?: string; since?: number } = {};
     const guard = stallGuard(`${s.cmd} until`); // progress every 30 s, two misses fail (docs/236 #18)
-    while (!ok(last = await ag(u.cmd, u.args ?? {}))) {
+    while (!ok(last = await ag(u.cmd, u.args ?? {}, u.timeoutS))) {
       const why = await guard();
       if (why) await fail(`${stamp()} FAIL: ${why}`);
+      // mutant: ["sameMaxS ignored", "if (same && await bad(", "if (false && await bad("]
+      // mutant: ["sameMaxS runs on through silence", "if (!last?.ok) seenSame.since = undefined;", ""]
+      if (!last?.ok) seenSame.since = undefined; // a silent game (load, blocked sim thread) is stallGuard's
+      // "sameMaxS": the polled value (all[0].path) unchanged that long fails the wait, not after maxS
+      const same = u.sameMaxS && last?.ok ? sameStuck(seenSame, get(last.result, u.all[0]?.path ?? ''), Date.now(), u.sameMaxS) : '';
+      if (same && await bad(s, stepNo, `${stamp()} FAIL: ${s.cmd} until ${JSON.stringify(u.all)}: ${same}`)) { met = false; break; }
       // "retryOn": {"path","matches","maxS"}: a failOn answer whose text at path matches is a transient refusal (P1 page-out of a lot a Sim is routing near): re-send the step every everyS until maxS, then FAIL as before
       const ro = u.retryOn, rt = ro && u.failOn && get(last?.result, u.failOn) ? String(get(last.result, ro.path) ?? '') : '';
       if (ro && rt && new RegExp(ro.matches).test(rt) && Date.now() - t0 <= (ro.maxS ?? 60) * 1000) {
         console.log(`${stamp()}   retry: ${rt.slice(0, 200)}`);
         await sleep((u.everyS ?? 5) * 1000);
-        await ag(s.cmd, args);
+        await ag(s.cmd, args, s.timeoutS);
         await sleep(2000); // let State leave the refused answer
         continue;
       }

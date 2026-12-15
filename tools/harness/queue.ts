@@ -325,7 +325,7 @@ import { parseHitchTasks } from './hitch-tasks.ts';
 import { timingDeferredProblem, treeStamp } from '../selftest-lock.ts';
 import { parseRule } from './frame-lead.ts';
 import { abFixesClash } from './native-switches.ts';
-import { checkLoop, ruleText, STOP_LINE, withRule, type Loop } from './repro-loop.ts';
+import { checkLoop, ignoredKeys, ruleText, STOP_LINE, withRule, type Loop } from './repro-loop.ts';
 import { drift, driftLine, failMode, logCopy, parseReuse, readSwitches, REUSE_DEFAULTS, reproItems, restoreSwitches, reuseBlock, snapshot, stableKey, subTag, type Extra, type ReproItem, type ReuseOpts, type WorldSnap } from './session-reuse.ts';
 import { agentOpsFrom, reachProblems } from './reach-check.ts';
 import { hookNeeded } from './world-coverage.ts';
@@ -1727,6 +1727,8 @@ function publishAtEnd(queueName: string): void {
 // Preflight (2026-11-30, before the game is touched, --dry-run too): game-copy junction in a worktree, every pinned build file, every repro id.
 // One line per problem, the whole queue refused up front (a worktree without its junction failed job by job: "asi missing: game-copy/ts3native.asi.x").
 export const PIN_FILE_KEYS = ['asi', 'iniBase', 'fixesPackage', 'agentPackage', 'd3d9Dll', 'defaultIni', 'optionsIni', 's3ppIni'] as const;
+// names a repro's save_game steps write (the dry run counts them as present for later jobs of the same queue)
+export function savesWrittenBy(steps: any[] | undefined): string[] { return (steps ?? []).filter(s => s.cmd === 'save_game' && s.args?.name).map(s => String(s.args.name)); }
 export function preflightProblems(jobs: Job[], o: { root: string; mainRoot: string; exists: (p: string) => boolean; link: (target: string, path: string) => void; reproIds: (j: Job) => string[]; knownRepros: Set<string>; log?: (m: string) => void; kind?: (p: string) => 'none' | 'link' | 'other'; real?: (p: string) => string; unlink?: (p: string) => void; mkdir?: (p: string) => void }): string[] {
   const out: string[] = [], gc = resolve(o.root, 'game-copy'), mainGc = resolve(o.mainRoot, 'game-copy'), wt = resolve(o.root) !== resolve(o.mainRoot);
   // 2026-12-05: 62 worktrees lost their game-copy junction, 26 their build/ -> every job died in 0 min on copyfile. Heal both before the first job.
@@ -1743,7 +1745,7 @@ export function preflightProblems(jobs: Job[], o: { root: string; mainRoot: stri
     if (!o.exists(bd) && o.mkdir) { try { o.mkdir(bd); o.log?.(`preflight: build/ created: ${bd}`); } catch (e: any) { out.push(`build/ missing in ${o.root} and mkdir failed: ${e.message}`); } }
   } else if (!o.exists(gc)) out.push(`game-copy missing in ${o.root} (no main checkout game-copy to link to)`);
   for (const j of jobs) {
-    const pins: [string, unknown][] = PIN_FILE_KEYS.filter(k => !(k === 'asi' && j.asi === 'tested')).map(k => [k, (j as any)[k]]);
+    const pins: [string, unknown][] = PIN_FILE_KEYS.filter(k => !(k === 'asi' && (j.asi === 'tested' || j.asi === 'none'))).map(k => [k, (j as any)[k]]);
     pins.push(['extraAsi.asi', j.extraAsi?.asi]);
     for (const [k, v] of pins) if (typeof v === 'string' && v && !o.exists(resolve(o.root, v))) out.push(`${j.id}: ${k} missing: ${v}`);
     for (const id of o.reproIds(j)) if (!o.knownRepros.has(id)) out.push(`${j.id}: repro ${id} not in tools/harness/repros.json`);
@@ -1759,6 +1761,10 @@ if (values['self-check']) {
     const mk = (extra: Record<string, unknown>) => ({ id: 'j', asi: 'game-copy/ts3native.asi.ok', save: 'S', run: { repro: 'r1' }, ...extra }) as unknown as Job;
     const o = (root: string, ex: Set<string>) => ({ root, mainRoot: '/main', exists: (p: string) => ex.has(norm(p)), link: (t: string, p: string) => { made.push(norm(p)); ex.add(norm(p)); }, reproIds: (j: Job) => [j.run.repro ?? ''].filter(Boolean), knownRepros: new Set(['r1']) });
     assert.deepEqual(preflightProblems([mk({})], o('/main', new Set(have))), []);
+    assert.deepEqual(savesWrittenBy([{ cmd: 'save_game', args: { name: 'X' } }, { cmd: 'save_game' }, { cmd: 'load_save', args: { name: 'Y' } }]), ['X'], 'only save_game with a name');
+    assert.deepEqual(savesWrittenBy(undefined), []);
+    assert.deepEqual(preflightProblems([mk({ asi: 'game-copy/missing.asi' })], o('/main', new Set(have))), ['j: asi missing: game-copy/missing.asi'], 'a missing asi still refuses');
+    assert.deepEqual(preflightProblems([mk({ asi: 'none', ourMods: false })], o('/main', new Set(have))), [], 'asi none is no file');
     const wt = new Set(['/main/game-copy', '/main/game-copy/ts3native.asi.ok']), r1 = preflightProblems([mk({})], { ...o('/main/wt', wt), exists: (p: string) => wt.has(norm(p)) || norm(p) === '/main/wt/game-copy/ts3native.asi.ok' });
     assert.deepEqual(r1, []); assert.deepEqual(made, ['/main/wt/game-copy'], 'junction created in the worktree');
     const bare = preflightProblems([mk({ asi: 'game-copy/ts3native.asi.npm671-1129a', iniBase: 'game-copy/x.ini', run: { repro: 'nope' } })], o('/main', new Set(have)));
@@ -3239,6 +3245,11 @@ for (const j of jobs) {
     if (need > (j.timeoutMin ?? 60)) { console.error(`${j.id}: timeoutMin ${j.timeoutMin ?? 60} < ${need.toFixed(1)} min: repro ${j.run.profile.repro} fixed waits run past the window end (repro-loop.ts runSteps) plus ${REPRO_LOAD_MIN} min load`); process.exit(2); }
   }
   try { if (loopOf(j)) { checkLoop(loopOf(j)); if (j.run.profile!.ab || j.run.profile!.untilCompares) throw new Error('a loop repro takes no profile.ab / untilCompares'); } } catch (e: any) { console.error(`${j.id}: repro ${j.run.profile!.repro}: ${e.message}`); process.exit(2); }
+  // a step key the job's runner passes over: a hollow PASS (save-removal-timers-day 2026-12-14); refused here, so --dry-run shows it
+  for (const [id, runner] of [[j.run.repro, 'repro'], [j.run.profile?.repro, 'prof'], ...(itemsOf(j) ?? []).map(i => [i.id, 'prof'])] as [string | undefined, 'repro' | 'prof'][]) {
+    const e = REPROS.find(r => r.id === id), ig = e ? ignoredKeys(e, runner) : [];
+    if (ig.length) { console.error(`${j.id}: repro ${id}: keys the runner ignores: ${ig.join('; ')}`); process.exit(2); }
+  }
   for (const it of itemsOf(j) ?? []) {
     if (!REPROS.some(r => r.id === it.id)) { console.error(`${j.id}: profile.repros: no repro ${it.id} in tools/harness/repros.json`); process.exit(2); }
     try { if (loopOfId(it.id)) checkLoop(loopOfId(it.id)); } catch (e: any) { console.error(`${j.id}: repro ${it.id}: ${e.message}`); process.exit(2); }
@@ -3254,15 +3265,18 @@ for (const j of jobs) {
 // docs/410 §4 (--dry-run only): static reachability per job: save / world / agent ops exist, hollow-repro risk. ERROR stops the dry run (exit 2), WARN is printed.
 if (values['dry-run']) {
   const agentOps = agentOpsFrom(join(ROOT, 'mods', 'ts3agent', 'src')); let errs = 0;
+  // saves an earlier job's repro writes (save_game); "savesFromEarlierQueue" = saves an earlier queue of the chain writes (dry run only; a missing one still N/As the job at start)
+  const made = new Set<string>(((queueJson.savesFromEarlierQueue as string[] | undefined) ?? []).map(saveFile));
   for (const j of jobs) {
     const ids = [j.run.repro, j.run.profile?.repro, ...(itemsOf(j) ?? []).map(it => it.id)].filter((x): x is string => !!x);
     const sv = saveOf(j);
     for (const id of ids.length ? ids : [undefined]) {
-      for (const r of reachProblems(sv, id ? REPROS.find(x => x.id === id)?.steps : undefined, { agentOps, saveOk: n => hashSave(join(SAVES, saveFile(n))) !== 'missing' || existsSync(join(SAVE_STORE, saveFile(n))) /* staged at the start */,
+      for (const r of reachProblems(sv, id ? REPROS.find(x => x.id === id)?.steps : undefined, { agentOps, saveOk: n => hashSave(join(SAVES, saveFile(n))) !== 'missing' || existsSync(join(SAVE_STORE, saveFile(n))) /* staged at the start */ || made.has(saveFile(n)),
         worldOk: w => worldInstalled(w, USER, dirname(dirname(BIN))) || existsSync(join(WORLD_STORE, w)) || (!!j.atlasSet && w === setWorld(j.atlasSet)) })) {
         console.log(`reach: ${r.level} ${j.id}${id ? ` (${id})` : ''}: ${r.msg}`); if (r.level === 'ERROR' && !(pinsOptional && /^world .* not installed/.test(r.msg))) errs++;
       }
     }
+    for (const id of ids) for (const n of savesWrittenBy(REPROS.find(x => x.id === id)?.steps)) made.add(saveFile(n));
   }
   console.log(`reach: ${errs} error(s)`); if (errs) process.exit(2);
 }

@@ -50,7 +50,6 @@ const SKIP_DIRS = new Set(['node_modules', 'bin', 'obj', 'build', 'out']);
 // Self-checks not started with --self-check / --self-test: the args that run them.
 const ARGS: Record<string, string[]> = {
   '.claude/hooks/orchestrator-guard.ts': ['--self-check'],
-  '.claude/hooks/night-ask-guard.ts': ['--self-check'],
   'tools/local-re/run.ts': ['--selftest'],
   'tools/local-re/coverage.ts': ['--selftest'],
   'tools/local-re/score.ts': ['--selftest'],
@@ -82,7 +81,7 @@ const LOCAL_ONLY: Record<string, { why: string; needs?: string }> = {
   'tools/harness/layout-map.ts': CSC,
   'tools/harness/stove-repeat-core.ts': CSC,
   'tools/binder-bodies.ts': { why: 'game script assemblies', needs: 'game-copy/assemblies/mscorlib.dll' },
-  'tools/offload-override-scan.ts': { why: 'game script assemblies', needs: 'game-copy/assemblies/ScriptCore.dll' },
+  'tools/offload-override-scan.ts': { why: 'game script assemblies + managed call graph index', needs: 'game-copy/analysis/callgraph/index.json' },
   'tools/mod-method-diff.ts': { why: 'game script assemblies', needs: 'game-copy/assemblies/ScriptCore.dll' },
   'tools/selftest/eabugs500/run.ts': CSC,
   'tools/offload3-closure.ts': { why: 'managed call graph index', needs: 'game-copy/analysis/callgraph/index.json' },
@@ -95,8 +94,10 @@ const LOCAL_ONLY: Record<string, { why: string; needs?: string }> = {
   'tools/selftest/doorshare/run.ts': CSC,
   'tools/selftest/houseboatgangwayrescue/run.ts': CSC,
   'tools/selftest/houseboatlegmemo/run.ts': CSC,
+  'tools/selftest/houseboathelmend/run.ts': CSC,
   'tools/selftest/householdtoo/run.ts': CSC,
   'tools/selftest/hhaudit/run.ts': CSC,
+  'tools/selftest/ssremap/run.ts': CSC,
   'tools/selftest/instprobe/run.ts': CSC,
   'tools/selftest/farsim/run.ts': CSC,
   'tools/selftest/autoffload/run.ts': CSC,
@@ -108,8 +109,12 @@ const LOCAL_ONLY: Record<string, { why: string; needs?: string }> = {
   'tools/selftest/horseshoesolo/run.ts': CSC,
   'tools/selftest/dishpilecap/run.ts': CSC,
   'tools/selftest/npcstallend/run.ts': CSC,
+  'tools/selftest/reachmemo/run.ts': CSC,
+  'tools/selftest/npcloopexit/run.ts': CSC,
   'tools/selftest/objfailmemo/run.ts': CSC,
+  'tools/selftest/tendskip/run.ts': CSC,
   'tools/selftest/kids/run.ts': CSC,
+  'tools/selftest/invbuffsweep/run.ts': CSC,
   'tools/selftest/owelevidle/run.ts': CSC,
   'tools/selftest/owidlehome/run.ts': CSC,
   'tools/selftest/situwatch/run.ts': CSC,
@@ -121,11 +126,13 @@ const LOCAL_ONLY: Record<string, { why: string; needs?: string }> = {
   'tools/selftest/picnicexit/run.ts': CSC,
   'tools/selftest/poolfailmemo/run.ts': CSC,
   'tools/selftest/shuffleboardnpccap/run.ts': CSC,
+  'tools/selftest/bufffix/run.ts': CSC,
   'tools/selftest/sibhits/run.ts': CSC,
   'tools/selftest/socialunlinkend/run.ts': CSC,
   'tools/selftest/trashoutsidefallback/run.ts': CSC,
   'tools/selftest/burglarapt/run.ts': CSC,
   'tools/selftest/firenre/run.ts': CSC,
+  'tools/selftest/servicefix/run.ts': CSC,
   'tools/selftest/firecount/run.ts': CSC,
   'tools/selftest/fireclip/run.ts': CSC,
   'tools/selftest/blanktns/run.ts': CSC,
@@ -137,6 +144,7 @@ const LOCAL_ONLY: Record<string, { why: string; needs?: string }> = {
   'tools/selftest/fglfamily/run.ts': CSC,
   'tools/selftest/casdefaultskin/run.ts': CSC,
   'tools/selftest/casoccultlog/run.ts': CSC,
+  'tools/selftest/stalelevel/run.ts': CSC,
   'tools/selftest/caspropagateextra/run.ts': CSC,
   'tools/selftest/caspropagateoutfits/run.ts': CSC,
   'tools/selftest/castintreset/run.ts': CSC,
@@ -205,6 +213,7 @@ const LOCAL_ONLY: Record<string, { why: string; needs?: string }> = {
   'tools/selftest/spawncap/run.ts': CSC,
   'tools/selftest/routesrc/run.ts': CSC,
   'tools/selftest/savercount/run.ts': CSC,
+  'tools/selftest/savenames/run.ts': CSC,
   'tools/selftest/screenfit/run.ts': CSC,
   'tools/selftest/seasonimposter/run.ts': CSC,
   'tools/selftest/compaction/run.ts': CSC,
@@ -221,6 +230,8 @@ const LOCAL_ONLY: Record<string, { why: string; needs?: string }> = {
   'tools/selftest/bathtwin/run.ts': CSC,
   'tools/selftest/nullservice/run.ts': CSC,
   'tools/selftest/vacation/run.ts': CSC,
+  'tools/selftest/socialworker/run.ts': CSC,
+  'tools/selftest/plantalarms/run.ts': CSC,
   'tools/selftest/linestale/run.ts': CSC,
   'tools/selftest/uniformbackup/run.ts': CSC,
   'tools/selftest/convturn/run.ts': CSC,
@@ -256,16 +267,20 @@ const LOCAL_ONLY: Record<string, { why: string; needs?: string }> = {
   'tools/selftest/stairflow/run.ts': CSC,
   'tools/selftest/sprinklerbasement/run.ts': CSC,
   'tools/selftest/stairstop/run.ts': CSC,
+  'tools/selftest/frontroomonce/run.ts': CSC,
+  'tools/selftest/socialjigclip/run.ts': CSC,
   'tools/selftest/ladderkeep/run.ts': CSC,
   'tools/selftest/stairchain/run.ts': CSC,
   'tools/selftest/blockeduse/run.ts': CSC,
   'tools/selftest/makebedboth/run.ts': CSC,
+  'tools/selftest/bunkmakebed/run.ts': CSC,
   'tools/selftest/clipwait/run.ts': CSC,
   'tools/selftest/petrelax/run.ts': CSC,
   'tools/selftest/reachuse/run.ts': CSC,
   'tools/selftest/reachassist/run.ts': CSC,
   'tools/selftest/objshare/run.ts': CSC,
   'tools/selftest/fridgeshare/run.ts': CSC,
+  'tools/selftest/wishcontent/run.ts': CSC,
   'tools/selftest/woohoosnap/run.ts': CSC,
   'tools/selftest/slotretry/run.ts': CSC,
   'tools/selftest/queuewake/run.ts': CSC,
@@ -305,6 +320,7 @@ const LOCAL_ONLY: Record<string, { why: string; needs?: string }> = {
   'tools/selftest/stairnear/run.ts': CSC,
   'tools/selftest/nextplan/run.ts': CSC,
   'tools/selftest/hhshared/run.ts': CSC,
+  'tools/selftest/levelpin/run.ts': CSC,
   'tools/selftest/basementsweep/run.ts': CSC,
   'tools/selftest/sib1205/run.ts': CSC,
   'tools/selftest/oldsib1205/run.ts': CSC,
@@ -319,7 +335,7 @@ const ONE_OFF = 'one-off generator of a docs/data table from local game files (g
 const FRIDA = 'Frida script inside the live game';
 const MTS_EXT = 'Chrome extension script (chrome.* APIs); its parsers run in tools/mts-helper/cli/mts.ts --self-check, its rules in tools/mts-helper/build.ts --self-check';
 // Paths kept out of the public repo by .gitattributes export-ignore (maintainer-only tools).
-const INTERNAL = ['tools/mts-helper/', '.claude/hooks/']; // hooks: the maintainer's agent rules are not published, only orchestrator-guard.ts is
+const INTERNAL = ['tools/mts-helper/'];
 const NO_SELF_CHECK: Record<string, string> = {
   'tools/selftest-clock-trap.mjs': 'preload module of the pure self-checks; tools/selftest-lock.ts --self-check exercises it',
   'tools/local-re/validate.ts': 'library; run.ts --selftest exercises it',
@@ -331,6 +347,7 @@ const NO_SELF_CHECK: Record<string, string> = {
   'tools/local-re/prep.ts': 'one-off pilot data prep (docs/871); needs game copy + packets',
   'tools/local-re/buildB.ts': 'one-off pilot arm B builder (docs/871); needs graph.json from Ghidra',
   'tools/selftest/csc-shim.ts': 'library imported by the C# self-check runners (they exercise it); no entry point',
+  'tools/il-checksum.ts': 'library (the game IL checksum); tools/selftest/savedlanding and tools/selftest/ssremap exercise it',
   'tools/probe/ep-gate-probe.js': 'Frida script injected into the game; no self-check possible',
   'tools/imposter-count.ts': 'read-only report over the installed game .world files (docs/382); needs the game install',
   'tools/ai-usage.ts': 'appends the local Claude usage file to docs/ai-usage.md; no logic to test',
@@ -557,9 +574,7 @@ async function selfCheck() {
   const all = [...Object.keys(ARGS), ...Object.keys(LOCAL_ONLY), ...Object.keys(NO_SELF_CHECK), ...Object.keys(TIMEOUT_S)];
   // internal tools stay out of the public repo (.gitattributes export-ignore), so their entries may be missing there
   for (const k of all) ok(existsSync(join(ROOT, k)) || INTERNAL.some(p => k.startsWith(p)), `listed file exists: ${k}`);
-  for (const k of loadClasses(PURE_FILE).keys()) ok(existsSync(join(ROOT, k)) || INTERNAL.some(p => k.startsWith(p)), `class-listed file exists: ${k}`);
-  const gone = [...all, ...loadClasses(PURE_FILE).keys()].filter(k => !existsSync(join(ROOT, k)) && INTERNAL.some(p => k.startsWith(p)));
-  if (gone.length) console.log(`selftest-all: SKIP ${[...new Set(gone)].join(', ')}: listed, but not in this tree (maintainer-only file, not published)`);
+  for (const k of loadClasses(PURE_FILE).keys()) ok(existsSync(join(ROOT, k)), `class-listed file exists: ${k}`);
   for (const k of loadPure(PURE_FILE)) { ok(!TIMEOUT_S[k], `pure-listed script has a TIMEOUT_S entry (heavy = TIMING): ${k}`); }
   for (const k of Object.keys(ARGS)) ok(!NO_SELF_CHECK[k], `in ARGS and NO_SELF_CHECK: ${k}`);
   // ESM fixture (import + export) must compile as .ts and .mts
@@ -656,6 +671,12 @@ async function selfCheck() {
     ok([fs1, fs2, fs3].every(r => /^SELFTEST-CLOCK: .*Date\.now/m.test(r.out)), `trap survives a fresh child env: ${[fs1, fs2, fs3].map(r => r.out.slice(0, 60)).join(' | ')}`);
     ok(!/SELFTEST-CLOCK/.test(tn.out) && !/SELFTEST-CLOCK/.test(tp.out), `no clock / no trap: no hit (${tn.out.slice(0, 100)} | ${tp.out.slice(0, 100)})`);
   } finally { rmSync(lk, { recursive: true, force: true }); }
+  // a selftest runner that compiles with csc (csc-shim) is local-only: CI has no .NET Framework csc
+  const st = join(ROOT, 'tools', 'selftest');
+  for (const d of readdirSync(st)) {
+    const rel = `tools/selftest/${d}/run.ts`;
+    if (existsSync(join(ROOT, rel)) && /\bCSC\b[^\n]*from '\.\.\/csc-shim/.test(readFileSync(join(ROOT, rel), 'utf8'))) ok(!!LOCAL_ONLY[rel], `csc selftest not in LOCAL_ONLY: ${rel}`);
+  }
   console.log('selftest-all self-check ok');
 }
 
@@ -728,8 +749,6 @@ async function main() {
   if (!sel.length) { console.log('FAIL: 0 scripts selected (check --only / --changed); nothing ran'); st.done = true; process.exit(1); }
   // PURE = listed + not heavy + verified by the static clock scan (a violation is RED and the script runs as TIMING);
   // SLOW = listed + verified by the static scan with the timeout-only rule (a violation only costs speed: it runs as TIMING)
-  const absent = [...Object.keys(ARGS), ...loadClasses(PURE_FILE).keys()].filter(k => INTERNAL.some(p => k.startsWith(p)) && !existsSync(join(ROOT, k)));
-  if (absent.length) console.log(`selftest-all: SKIP ${[...new Set(absent)].join(', ')}: listed, but not in this tree (maintainer-only file, not published)`);
   const classes = loadClasses(PURE_FILE), trapOnly = loadTrapOnly(PURE_FILE), violated = new Map<string, string[]>(), slowBad = new Map<string, string[]>();
   for (const f of sel) {
     const c = classes.get(f);

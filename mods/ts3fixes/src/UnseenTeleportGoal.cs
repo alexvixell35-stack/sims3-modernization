@@ -194,6 +194,7 @@ namespace Ts3Fixes
             PartnerPullWorldLoad();  // partnerpull (PartnerPull.cs, docs/686 §21): its 0.5 sim-minute pass, same ride
             ReactOverlayWorldLoad();  // reactoverlay (ReactOverlay.cs, docs/686 §26): its 0.1 sim-minute pass, same ride
             NextPlanWorldLoad();   // nextplan (NextPlan.cs, docs/686 §38): gaps, claims and picks of the old world dropped
+            PetIdleWorldLoad();    // petidlerearm (PetIdle.cs, docs/891): every pet's standing idle machine checked once, same ride
         }
 
         // returns "moved m, left l" (the harness reads it)

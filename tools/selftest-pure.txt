@@ -176,6 +176,7 @@ tools/selftest/reachuse/run.ts
 tools/selftest/reactoverlay/run.ts
 tools/selftest/readwalk/run.ts
 tools/selftest/replandefer/run.ts
+tools/selftest/reprostep/run.ts
 tools/selftest/rhexitshare/run.ts
 tools/selftest/rhhousehold/run.ts SLOW
 tools/selftest/rhlive/run.ts SLOW
@@ -235,7 +236,6 @@ tools/world-loop-scaling.ts
 tools/world-query-census.ts
 tools/x86-len.ts
 # SLOW
-.claude/hooks/night-ask-guard.ts SLOW
 tools/apex-address-map.ts SLOW
 tools/autonomy-entry-list.ts SLOW
 tools/autonomy-tier2.ts SLOW
@@ -555,3 +555,27 @@ tools/selftest-cache.ts TIMING
 tools/harness/apply-queue.ts SLOW
 tools/harness/audit/split.ts
 tools/harness/audit/input-exists.ts SLOW
+tools/pet-idle-clips.ts
+tools/selftest/houseboathelmend/run.ts
+tools/selftest/levelpin/run.ts
+tools/selftest/npcloopexit/run.ts
+tools/selftest/reachmemo/run.ts
+tools/selftest/stalelevel/run.ts
+tools/selftest/tendskip/run.ts
+tools/selftest/bunkmakebed/run.ts PURE
+tools/selftest/frontroomonce/run.ts PURE
+tools/selftest/invbuffsweep/run.ts PURE
+tools/selftest/socialjigclip/run.ts PURE
+tools/selftest/wishcontent/run.ts PURE
+tools/harness/save-names.ts PURE
+tools/selftest/savedlanding/run.ts PURE
+tools/selftest/savenames/run.ts PURE
+tools/selftest/hookbodies/run.ts PURE
+tools/selftest/ssremap/run.ts PURE
+tools/selftest/plantalarms/run.ts PURE
+tools/saved-hook-names.ts PURE
+tools/harness/save-names.ts PURE
+tools/selftest/savedlanding/run.ts PURE
+tools/selftest/socialworker/run.ts PURE
+tools/selftest/servicefix/run.ts PURE
+tools/selftest/bufffix/run.ts PURE

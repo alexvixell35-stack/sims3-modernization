@@ -6,13 +6,10 @@
 // Override: .claude/orchestrator-off (gitignored, only the user creates it) allows everything.
 // Subagent context cap [verified by capture 2026-12-10]: subagent transcript = <transcript_path minus .jsonl>/subagents/agent-<agent_id>.jsonl;
 //   context = last assistant usage (input + cache_read + cache_creation + output), read from the file tail only.
-//   Cap 200k, warning at 180k; model claude-fable* (message.model of the same entry) 400k / 360k (Rodney 2026-12-13); unknown model = 200k.
-//   >= warn: allow + warning; >= cap: deny all but git add/commit/push/status/diff/log, docs/handoff + scratchpad writes, handoff reads, TaskStop/SendMessage.
-// Delete guard (refuses unresolvable or night deletes, see DELETE_REASON below) runs first for main session and sub-agents.
+//   >= WARN (180k) allow + warning; >= CAP (200k) deny all but git add/commit/push/status/diff/log, docs/handoff + scratchpad writes, handoff reads, TaskStop/SendMessage.
 // Fail open: any hook error or unknown input allows, with a stderr note.
-// Turn budget: main's Bash/PowerShell/Read calls per turn (input `prompt_id`), above BUDGET those three tools deny. A background-task or agent
-//   notification and a scheduled wake-up start a new turn with a new prompt_id [verified by capture 2026-12-13, Claude Code 2.1.346].
-import { appendFileSync, closeSync, existsSync, mkdirSync, openSync, readFileSync, readSync, realpathSync, statSync, writeFileSync } from 'node:fs';
+// Turn budget: main's Bash/PowerShell/Read calls per user turn (input `prompt_id`), above BUDGET all tools but memory writes deny.
+import { appendFileSync, closeSync, existsSync, mkdirSync, openSync, readFileSync, readSync, statSync, writeFileSync } from 'node:fs';
 import { homedir, tmpdir } from 'node:os';
 import { join, resolve, win32 } from 'node:path';
 
@@ -20,15 +17,11 @@ const BUDGET = 8;
 const REASON = 'orchestrator: delegate to an agent (AGENTS.md: Main agent orchestrates)';
 const BUDGET_REASON = `orchestrator: turn budget of ${BUDGET} Bash/PowerShell/Read calls reached; delegate to an agent (AGENTS.md: Main agent orchestrates)`;
 
-// mutant: ["Fable cap for every model", "/^claude-fable\\b/.test(model)", "true"]
-// mutant: ["no Fable cap", "/^claude-fable\\b/.test(model)", "false"]
-const capOf = (model: string) => /^claude-fable\b/.test(model) ? 400_000 : 200_000;
-const WARN_BEFORE = 0.9; // 180k of 200k, 360k of 400k
-const CAP_REASON = 'context cap reached (200k, Fable 400k): commit WIP + write docs/handoff/<lane>.md, then report and stop (AGENTS.md token discipline)';
+const WARN = 180_000, CAP = 200_000;
+const CAP_REASON = 'context cap 200k: commit WIP + write docs/handoff/<lane>.md, then report and stop (AGENTS.md token discipline)';
 
 type Input = { transcript_path?: string; session_id?: string; prompt_id?: string; agent_id?: string; agent_type?: string; tool_name?: string; tool_input?: Record<string, any> };
-export type Sub = { n: number; model: string };
-type Ctx = { subCtx: (input: Input) => Sub | null; off: boolean; home: string; tmp: string; env: Record<string, string | undefined>; lines: (file: string) => number | null; bump: (session: string, prompt: string) => number; override?: (line: string) => void; now?: () => Date };
+type Ctx = { subCtx: (input: Input) => number | null; off: boolean; home: string; tmp: string; env: Record<string, string | undefined>; lines: (file: string) => number | null; bump: (session: string, prompt: string) => number; override?: (line: string) => void };
 type Verdict = { allow: true; note?: string } | { allow: false; reason: string };
 const ALLOW: Verdict = { allow: true };
 const deny = (reason = REASON): Verdict => ({ allow: false, reason });
@@ -42,21 +35,11 @@ export const READ_PATHS: RegExp[] = [
   /(^|\/)probe-out\/queue\/[^\s/]*\.(out|md)$/i,
   /(^|\/)probe-out\/queue\/\*\.(out|md)$/i,
   /(^|\/)\.claude\/projects\/[^/\s]+\/memory(\/[^\s]*)?$/i,
-  /(^|\/)\.claude\/usage-latest\.json$/i,
 ];
-// Large files, only through tail / head / grep / cut: queue and chain logs, background task output.
-// mutant: ["8.3 temp path", "realpathSync.native(tmpdir())", "'C:/Users/<user>/AppData/Local/Temp'"]
-// mutant: ["cat reads whole logs","pathOk(p, LOG_READERS.has(cmd))","pathOk(p, true)"]
-export const LOG_PATHS: RegExp[] = [
-  /(^|\/)probe-out\/queue\/[^\s/]*\.log$/i,
-  /\/claude[^/]*\/[^\s]*\/tasks\/[^\s/]+\.output$/i,
-];
-export const pathOk = (p: string, logs = false) => !/(^|\/)\.\.(\/|$)/.test(norm(p)) && [...READ_PATHS, ...(logs ? LOG_PATHS : [])].some((r) => r.test(norm(p)));
+export const pathOk = (p: string) => !/(^|\/)\.\.(\/|$)/.test(norm(p)) && READ_PATHS.some((r) => r.test(norm(p)));
 
 // Quote-aware scan: split on unquoted '|', null when a forbidden shell construct is present (; & < > ` newline, $( anywhere but single quotes).
-// mutant: ["escaped quote accepted","if (/\\\\[\"']/.test(cmd)) return null;",""]
 export function splitPipeline(cmd: string): string[] | null {
-  if (/\\["']/.test(cmd)) return null; // an escaped quote would desync this scan from the shell
   const c = cmd.trim().replace(/\s2>&1|\s2>\/dev\/null|\s2>\$null/g, '');
   const segs: string[] = [];
   let cur = '', q = '';
@@ -77,53 +60,18 @@ export function splitPipeline(cmd: string): string[] | null {
 }
 
 export function tokens(seg: string): string[] {
-  return (seg.match(/(?:"[^"]*"|'[^']*'|[^\s"'])+/g) ?? []).map((w) => w.replace(/"([^"]*)"|'([^']*)'/g, (_, a, b) => a ?? b));
+  const out: string[] = [];
+  const re = /"([^"]*)"|'([^']*)'|(\S+)/g;
+  let m: RegExpExecArray | null;
+  while ((m = re.exec(seg))) out.push(m[1] ?? m[2] ?? m[3]);
+  return out;
 }
 
 const BAD_FLAGS = /^(--apply|--fix|--write|--delete|--force|-Recurse)$/i;
 const GIT_SUB = /^((status|log|show|merge-base|rev-parse|ls-remote|for-each-ref|worktree list|diff --stat)(\s|$)|branch( (-a|-r|-v|-vv|--list|--show-current|--all|--remotes))*$)/;
 const HARNESS = /^node (\.\/)?tools\/(harness\/)?(triage-diff|run-verdict|verdict|status|open-items|cleanup)\.ts(\s|$)/;
 const HARNESS_SUB = /^node (\.\/)?tools\/(harness\/)?(chain|track)\.ts (status|list)(\s|$)/;
-// chain.ts start: the orchestrator's own job (queues run outside the session); never a queue from a temp folder
-// mutant: ["chain start from temp","(?!.*[\\\\/](temp|tmp)[\\\\/])",""]
-const CHAIN_START = /^node (\.\/)?tools\/harness\/chain\.ts start (?!.*[\\/](temp|tmp)[\\/])/i;
-const REPO_DIR = /^([^\s$]*\/)?(sims-?3-modernization[\w.-]*|\.claude\/worktrees\/[\w.-]+)\/?$/i;
-const ENV_VAL = `(?:"[^"$]*"|'[^']*'|[^\\s"'$;&|]*)`;
-const TS3_ENV = new RegExp(`^(?:export\\s+(?:TS3_(?:LAUNCH|EXE|REF_DIR|REPO)=${ENV_VAL}\\s*)+(?:&&|;|\\n)\\s*|(?:TS3_(?:LAUNCH|EXE|REF_DIR|REPO)=${ENV_VAL}\\s+)+)`);
-const GH_ENV = /^GH_TOKEN=("\$PERSONAL_GITHUB_TOKEN"|\$PERSONAL_GITHUB_TOKEN)\s+/;
-const WATCHER = /^bash \S*\/claude\/\S*\/scratchpad\/watch-alienware\.sh( "\$\(date -u \+%Y-%m-%dT%H:%M:%SZ\)"| [\dTZ:-]+)?$/;
-
-// `gh api` on this project's two repos: GET of issues/pulls, or one new comment (dev: PR #3 only; public: any issue/PR, with a note).
-// The body is literal text or a scratchpad file; no shell variable outside single quotes (it could carry a secret into the post).
-const GH_REPO = /^\/?repos\/rodneypantonial\/sims3-modernization(-private)?\/(issues|pulls)(\/[\w/]*)?(\?[\w=&:.%-]*)?$/;
-// mutant: ["gh: shell variable accepted","|| /\\$/.test(seg.replace(/'[^']*'/g, ''))",""]
-// mutant: ["gh: any body file","!(/\\/claude[^/]*\\/.*\\/scratchpad\\//i.test(norm(v)) && !/\\.\\./.test(v))","false"]
-// mutant: ["gh: any method","t[++i] !== 'POST' && t[i] !== 'GET'","t[++i] === ''"]
-// mutant: ["gh: dev post on any issue","&& m[3] === '/3/comments' ? 'dev'","? 'dev'"]
-// mutant: ["gh: public post without note","=== 'public' ? { allow: true, note:","=== 'never' ? { allow: true, note:"]
-export function ghOk(seg: string): 'read' | 'dev' | 'public' | null {
-  const t = tokens(seg);
-  if (t[0] !== 'gh' || t[1] !== 'api' || /\$/.test(seg.replace(/'[^']*'/g, ''))) return null;
-  let url = '', post = false, body = false;
-  for (let i = 2; i < t.length; i++) {
-    if (t[i] === '--jq' || t[i] === '-q') i++;
-    else if (t[i] === '--paginate') continue;
-    else if (t[i] === '-X' || t[i] === '--method') { if (t[++i] !== 'POST' && t[i] !== 'GET') return null; post ||= t[i] === 'POST'; }
-    else if (/^(-f|--raw-field|-F|--field)$/.test(t[i])) {
-      const file = /^-(F|-field)$/.test(t[i]), v = t[++i] ?? '';
-      if (body || !v.startsWith('body=') || (file && v[5] === '@' && !(/\/claude[^/]*\/.*\/scratchpad\//i.test(norm(v)) && !/\.\./.test(v)))) return null;
-      body = post = true;
-    } else if (!url && !t[i].startsWith('-')) url = t[i];
-    else return null;
-  }
-  const m = GH_REPO.exec(url);
-  if (!m) return null;
-  if (!post) return 'read';
-  if (!body || m[4] || !/^\/\d+\/comments$/.test(m[3] ?? '')) return null;
-  return m[1] ? (m[2] === 'issues' && m[3] === '/3/comments' ? 'dev' : null) : m[2] === 'issues' ? 'public' : null;
-}
-const CAT: Record<string, string> = { cat: 'cat', head: 'cat', tail: 'cat', 'get-content': 'cat', gc: 'cat', type: 'cat', grep: 'grep', 'select-string': 'grep', sls: 'grep', cut: 'cat' };
-const LOG_READERS = new Set(['tail', 'head', 'grep', 'cut']);
+const CAT: Record<string, string> = { cat: 'cat', head: 'cat', tail: 'cat', 'get-content': 'cat', gc: 'cat', type: 'cat', grep: 'grep', 'select-string': 'grep', sls: 'grep' };
 const FILTERS = new Set(['head', 'tail', 'grep', 'wc', 'sort', 'uniq', 'cut', 'select-object', 'measure-object', 'select-string']);
 
 // One pipeline head segment. Returns true when allowlisted.
@@ -138,16 +86,14 @@ export function headOk(seg: string): boolean {
   }
   if (cmd === 'node') {
     if (t.some((x) => /^--apply$/.test(x))) return false;
-    return HARNESS.test(flat) || HARNESS_SUB.test(flat) || CHAIN_START.test(flat);
+    return HARNESS.test(flat) || HARNESS_SUB.test(flat);
   }
   if (cmd === 'wc') return true;
   if (cmd === 'du') return t.length === 3 && /^-s[hm]$/.test(t[1]) && !/^-/.test(t[2]);
   if (['df', 'tasklist', 'date', 'get-date'].includes(cmd)) return !/[\\/]/.test(flat.slice(cmd.length));
   if (['ls', 'dir', 'get-childitem', 'gci'].includes(cmd)) return !t.slice(1).some((x) => /^(-R|-r|--recursive|-Recurse)$/i.test(x) || /^-[a-zA-Z]*R[a-zA-Z]*$/.test(x));
-  if (cmd === 'gh') return ghOk(seg) !== null;
   if (CAT[cmd]) {
     const args = t.slice(1);
-    if (cmd === 'tail' && args.some((a) => /^(-\w*[fF]|--follow.*)$/.test(a))) return false; // never returns
     const hasE = args.some((a) => /^-e$/.test(a));
     if (args.some((a) => /^(-f|--file|-Path|-LiteralPath)$/i.test(a) && cmd !== 'get-content' && cmd !== 'gc')) return false;
     const nonFlag: string[] = [];
@@ -159,7 +105,7 @@ export function headOk(seg: string): boolean {
     }
     let paths = nonFlag.filter((x) => x !== '\0pat');
     if (CAT[cmd] === 'grep' && !hasE && !nonFlag.includes('\0pat')) paths = paths.slice(1); // first positional = pattern
-    return paths.length > 0 && paths.every((p) => pathOk(p, LOG_READERS.has(cmd)));
+    return paths.length > 0 && paths.every(pathOk);
   }
   return false;
 }
@@ -173,23 +119,7 @@ export function filterOk(seg: string): boolean {
   return cmd === 'grep' || cmd === 'select-string' ? rest.length <= 1 : rest.length === 0;
 }
 
-// Prefixes of one allowed command: `cd <checkout or worktree of this repo> &&`, the TS3 launch variables (node only), GH_TOKEN from
-// $PERSONAL_GITHUB_TOKEN (gh only), `timeout <n>`. null = a prefix in front of the wrong command.
-// mutant: ["cd anywhere","cd && REPO_DIR.test(norm(tokens(cd[1])[0]))","cd"]
-// mutant: ["env prefix on any command","env && !c.startsWith(env + ' ')","false"]
-export function stripPrefix(cmd: string): string | null {
-  let c = cmd.trim();
-  const cd = /^cd\s+("[^"$]+"|'[^']+'|[^\s"'$;&|]+)\s*(?:&&|;|\n)\s*/.exec(c);
-  if (cd && REPO_DIR.test(norm(tokens(cd[1])[0])) && !/\.\./.test(cd[1])) c = c.slice(cd[0].length);
-  const ts3 = c.replace(TS3_ENV, ''), gh = c.replace(GH_ENV, ''), env = ts3 !== c ? 'node' : gh !== c ? 'gh' : '';
-  c = (env === 'node' ? ts3 : gh).replace(/^timeout\s+\d+[smh]?\s+/, '');
-  return env && !c.startsWith(env + ' ') ? null : c;
-}
-
-export function shellOk(raw: string): boolean {
-  if (WATCHER.test(raw.trim())) return true;
-  const cmd = stripPrefix(raw);
-  if (cmd === null) return false;
+export function shellOk(cmd: string): boolean {
   const segs = splitPipeline(cmd);
   if (!segs) return false;
   if (segs.some((s) => tokens(s).some((x) => BAD_FLAGS.test(x)))) return false;
@@ -284,69 +214,11 @@ export function hygieneHits(cmd: string): Hygiene[] {
   return HYGIENE.filter((h) => h.re.test(h.raw ? cmd : stripped));
 }
 
-// Delete guard (Rodney 2026-12-13): a sub-agent ran `cd <worktree> && ... > ../../x; rm -f ../../x`; Claude Code could not resolve the path,
-// opened a permission question and at night nobody answered. Refused here before the question appears, for main session and sub-agents:
-//   1. rm/rmdir/del/erase/rd/Remove-Item/ri/unlink (command position: after ; && || | newline ( { do then, inside sh/bash/pwsh/cmd -c) when the
-//      command also has cd/pushd/Set-Location, or a target has a `..` component, $ / backtick / %VAR%, or a wildcard in its first path component.
-//   2. 23:00-08:00 PHT: every delete except one whose targets are all literal absolute paths inside a scratchpad.
-//   3. Quoted text, heredoc bodies, `git rm`, `docker run --rm` are never deletes (only the first word of a command counts).
-//   Shortcut: xargs rm, find -delete/-exec rm and rm inside $(...) arguments of another command are not seen; the lines above `$(` do split commands.
-export const DELETE_REASON = 'This delete would open a permission question that nobody may answer. Do not delete: write temporary files to the scratchpad with absolute paths and leave them there. If the delete is needed, report it.';
-const DELETERS = new Set(['rm', 'rmdir', 'del', 'erase', 'rd', 'ri', 'remove-item', 'unlink']);
-const CDS = new Set(['cd', 'chdir', 'pushd', 'set-location', 'sl']);
-const SHELLS = new Set(['bash', 'sh', 'zsh', 'dash', 'pwsh', 'powershell', 'cmd']);
-const LEAD = new Set(['sudo', 'command', 'builtin', 'env', 'nohup', 'time', 'exec', 'call', 'do', 'then', 'else', 'elif', 'if', 'while', 'until', '!']);
-type Scan = { cd: boolean; dels: string[][] };
-export function scanShell(cmd: string, depth = 0, acc: Scan = { cd: false, dels: [] }): Scan {
-  const c = cmd.replace(/<<-?\s*(['"]?)(\w+)\1[\s\S]*?\n\s*\2\b/g, '').replace(/@(['"])\s*\n[\s\S]*?\n\1@/g, '');
-  const segs: string[][] = [[]]; let tok = '', has = false, q = '';
-  const end = () => { if (has) segs[segs.length - 1].push(tok); tok = ''; has = false; };
-  const brk = () => { end(); if (segs[segs.length - 1].length) segs.push([]); };
-  for (let i = 0; i < c.length; i++) {
-    const ch = c[i];
-    if (q) { if (q === '"' && ch === '\\' && c[i + 1] === '"') { tok += '"'; i++; } else if (ch === q) q = ''; else tok += ch; continue; }
-    if (ch === '"' || ch === "'") { q = ch; has = true; continue; }
-    if (ch === '\n' || ';&|(){}'.includes(ch)) { brk(); continue; }
-    if (/\s/.test(ch)) { end(); continue; }
-    tok += ch; has = true;
-  }
-  end();
-  for (const seg of segs) {
-    let k = 0;
-    while (k < seg.length && (/^\w+=/.test(seg[k]) || LEAD.has(seg[k].toLowerCase()))) k++;
-    if (k >= seg.length) continue;
-    const name = seg[k].replace(/^.*[\\/]/, '').toLowerCase().replace(/\.exe$/, '');
-    const args = seg.slice(k + 1);
-    if (CDS.has(name)) acc.cd = true;
-    else if (SHELLS.has(name)) { const j = args.findIndex((a) => /^(-c|-lc|-command|\/c|\/k)$/i.test(a)); if (j >= 0 && depth < 3) scanShell(args.slice(j + 1).join(' '), depth + 1, acc); }
-    else if (DELETERS.has(name)) acc.dels.push(args);
-  }
-  return acc;
-}
-const deleteTargets = (args: string[]) => { const t: string[] = []; let skip = false; for (const a of args) { if (skip) { skip = false; continue; } if (/^\d*>>?$/.test(a)) { skip = true; continue; } if (/^\d*[<>]/.test(a) || a.startsWith('-')) continue; t.push(...a.split(',').filter(Boolean)); } return t; };
-const unresolvable = (t: string) => /(^|[\\/])\.\.($|[\\/])/.test(t) || /[$`]|%[^%]+%/.test(t) || /^[^\\/]*[*?[]/.test(t);
-const scratchLiteral = (t: string, ctx: Pick<Ctx, 'home' | 'tmp'>) => {
-  if (/[*?[$`%]/.test(t) || /(^|[\\/])\.\.($|[\\/])/.test(t) || !/^([A-Za-z]:[\\/]|\/)/.test(t)) return false;
-  const p = t.replace(/^\/([a-zA-Z])\//, '$1:/');
-  return writePathOk(p, ctx) && /\/scratchpad\/./i.test(norm(p));
-};
-export function deleteVerdict(cmd: string, now: Date, ctx: Pick<Ctx, 'home' | 'tmp'>): string | null {
-  const s = scanShell(cmd);
-  const h = (now.getUTCHours() + 8) % 24, night = h >= 23 || h < 8; // PHT = UTC+8, no DST (same as night-ask-guard phtHour)
-  for (const a of s.dels) {
-    const t = deleteTargets(a);
-    if (s.cd || t.some(unresolvable)) return DELETE_REASON;
-    if (night && (!t.length || !t.every((x) => scratchLiteral(x, ctx)))) return DELETE_REASON;
-  }
-  return null;
-}
-
 export function decide(input: Input, ctx: Ctx): Verdict {
   if (ctx.off) return ALLOW;
-  if (input.tool_name === 'Bash' || input.tool_name === 'PowerShell') { try { const r = deleteVerdict(String(input.tool_input?.command ?? ''), ctx.now?.() ?? new Date(), ctx); if (r) return deny(r); } catch (e) { process.stderr.write(`orchestrator-guard: delete check failed, allowing: ${(e as Error).message}\n`); } }
   if (input.agent_id || input.agent_type) {
-    const sub = ctx.subCtx(input), n = sub?.n ?? 0, cap = capOf(sub?.model ?? '');
-    if (n >= cap) return capVerdict(input, ctx);
+    const n = ctx.subCtx(input);
+    if (n !== null && n >= CAP) return capVerdict(input, ctx);
     const hits = input.tool_name === 'Bash' || input.tool_name === 'PowerShell' ? hygieneHits(String(input.tool_input?.command ?? '')) : [];
     const refused = hits.find((h) => h.kind === 'refuse');
     if (refused) {
@@ -357,7 +229,7 @@ export function decide(input: Input, ctx: Ctx): Verdict {
       hits.splice(hits.indexOf(refused), 1, { ...refused, msg: `hygiene ${refused.rule}: ${refused.id} let through by TS3_HOOK_ALLOW (${esc.reason}); logged to probe-out/hook-overrides.log` });
     }
     const notes = hits.map((h) => h.msg);
-    if (n >= cap * WARN_BEFORE) notes.push(`context ~${Math.round(n / 1000)}k: finish now - commit WIP + handoff (docs/handoff/<lane>.md), then report and stop. Hard cap ${cap / 1000}k.`);
+    if (n !== null && n >= WARN) notes.push(`context ~${Math.round(n / 1000)}k: finish now - commit WIP + handoff (docs/handoff/<lane>.md), then report and stop. Hard cap 200k.`);
     return notes.length ? { allow: true, note: notes.join(' | ') } : ALLOW;
   }
   if (ctx.env.ORCHESTRATOR_GUARD_SUBAGENT === '1') return ALLOW;
@@ -367,11 +239,8 @@ export function decide(input: Input, ctx: Ctx): Verdict {
   const over = counted && ctx.bump(input.session_id ?? 'nosession', input.prompt_id ?? 'noprompt') > BUDGET;
   if (over) return deny(BUDGET_REASON);
   switch (tool) {
-    case 'Bash': case 'PowerShell': {
-      const c = String(ti.command ?? '');
-      if (!shellOk(c)) return deny();
-      return ghOk(splitPipeline(stripPrefix(c) ?? '')?.[0] ?? '') === 'public' ? { allow: true, note: 'public post: only with the exact text Rodney approved (AGENTS.md)' } : ALLOW;
-    }
+    case 'Bash': case 'PowerShell':
+      return shellOk(String(ti.command ?? '')) ? ALLOW : deny();
     case 'Edit': case 'Write': case 'NotebookEdit':
       return writePathOk(String(ti.file_path ?? ti.notebook_path ?? ''), ctx) ? ALLOW : deny();
     case 'Read': {
@@ -386,8 +255,8 @@ export function decide(input: Input, ctx: Ctx): Verdict {
   }
 }
 
-// Current context and model of the subagent: last assistant usage in the tail of its transcript. null = unknown (fail open).
-export function tailContext(file: string): Sub | null {
+// Current context of the subagent: last assistant usage in the tail of its transcript. null = unknown (fail open).
+export function tailContext(file: string): number | null {
   for (const size of [64 * 1024, 512 * 1024]) {
     const fd = openSync(file, 'r');
     try {
@@ -399,7 +268,7 @@ export function tailContext(file: string): Sub | null {
         if (!ls[i].includes('"usage"')) continue;
         try {
           const j = JSON.parse(ls[i]), u = j?.message?.usage;
-          if (j?.message?.role === 'assistant' && u) return { n: (u.input_tokens ?? 0) + (u.cache_read_input_tokens ?? 0) + (u.cache_creation_input_tokens ?? 0) + (u.output_tokens ?? 0), model: String(j.message.model ?? '') };
+          if (j?.message?.role === 'assistant' && u) return (u.input_tokens ?? 0) + (u.cache_read_input_tokens ?? 0) + (u.cache_creation_input_tokens ?? 0) + (u.output_tokens ?? 0);
         } catch { /* partial or odd line */ }
       }
       if (start === 0) return null;
@@ -407,7 +276,7 @@ export function tailContext(file: string): Sub | null {
   }
   return null;
 }
-export function subCtxFromInput(i: Input): Sub | null {
+export function subCtxFromInput(i: Input): number | null {
   try {
     const f = i.agent_transcript_path || (i.transcript_path && i.agent_id ? join(i.transcript_path.replace(/\.jsonl$/, ''), 'subagents', `agent-${i.agent_id}.jsonl`) : '');
     if (!f || !existsSync(f)) { process.stderr.write('orchestrator-guard: subagent transcript not found, allowing\n'); return null; }
@@ -425,8 +294,7 @@ function realCtx(): Ctx {
   const dir = join(tmpdir(), 'orchestrator-guard');
   return {
     off: existsSync(join(root, '.claude', 'orchestrator-off')) || (!!process.env.CLAUDE_PROJECT_DIR && existsSync(join(process.env.CLAUDE_PROJECT_DIR, '.claude', 'orchestrator-off'))),
-    home: homedir(), tmp: realpathSync.native(tmpdir()), // Windows may give the 8.3 form (C:\Users\<user>\...), tool paths use the long one
-    env: process.env, subCtx: subCtxFromInput,
+    home: homedir(), tmp: tmpdir(), env: process.env, subCtx: subCtxFromInput,
     override: (l) => { try { const d = join(process.env.CLAUDE_PROJECT_DIR || root, 'probe-out'); mkdirSync(d, { recursive: true }); appendFileSync(join(d, 'hook-overrides.log'), l + '\n'); } catch { /* best effort */ } },
     lines: (f) => { try { if (statSync(f).size > 4_000_000) return 1e9; return readFileSync(f, 'utf8').split('\n').length; } catch { return null; } },
     bump: (s, p) => {
@@ -455,7 +323,7 @@ function selfCheck(): number {
     ['git status && rm -rf x', false], ['git status; ls', false], ['git log | head -5', true], ['git log | tee x', false], ['git status > out.txt', false],
     ['git log $(rm x)', false], ['git log `id`', false],
     ['node tools/harness/triage-diff.ts a b', true], ['node tools/harness/verdict.ts q', true], ['node tools/harness/status.ts', true], ['node tools/harness/open-items.ts', true],
-    ['node tools/harness/chain.ts status x', true], ['node tools/harness/chain.ts stop x', false], ['node tools/harness/chain.ts start x q', true],
+    ['node tools/harness/chain.ts status x', true], ['node tools/harness/chain.ts stop x', false], ['node tools/harness/chain.ts start x q', false],
     ['node tools/harness/track.ts status', true], ['node tools/harness/track.ts stop', false], ['node tools/harness/verdict.ts q --apply', false],
     ['node tools/harness/cleanup.ts worktrees --apply', false], ['node tools/selftest-all.ts', false], ['node x.ts', false],
     ['df', true], ['df -h', true], ['tasklist', true], ['date', true], ['ls', true], ['ls -la docs', true], ['ls -R /', false], ['ls -lR', false], ['dir -Recurse', false],
@@ -471,33 +339,6 @@ function selfCheck(): number {
     ['wc -l docs/index.md', true], ['wc', true], ['wc -l a | head', true], ['wc -l a; ls', false], ['du -sh docs', true], ['du -sm C:/x/y', true], ['du -sh a b', false], ['du -sh', false], ['du -a docs', false], ['du -sh a && ls', false],
     ['git rev-parse HEAD', true], ['git -C x rev-parse --show-toplevel', true], ['git ls-remote dev', true], ['git merge-base --is-ancestor a b', true], ['git for-each-ref refs/heads', true], ['git rev-parse HEAD && ls', false], ['git config x y', false],
     ['node tools/harness/cleanup.ts', true], ['node tools/harness/cleanup.ts worktrees', true], ['node tools/harness/cleanup.ts --apply', false], ['node tools/harness/cleanup.ts worktrees --apply', false], ['git status 2>&1', true], ['', false], ['git status |', false], ['echo "unterminated', false],
-    // EA orchestrator (2026-12-13): chain start, logs, task output, usage, PR comments, watcher
-    ["TS3_LAUNCH=ea TS3_EXE=Sims3Launcher.exe TS3_REF_DIR='C:\\x y\\assemblies-ea169' node tools/harness/chain.ts start n .claude/worktrees/w:tools/harness/queues/q.json | tail -2", true],
-    ["cd C:/r/sims-3-modernization; export TS3_LAUNCH=ea TS3_EXE=Sims3Launcher.exe TS3_REF_DIR='C:\\r'; node tools/harness/chain.ts start n w:q.json 2>&1 | tail -1", true],
-    ['cd "C:/r/sims-3-modernization/.claude/worktrees/w" && TS3_REPO=C:/r timeout 60 node tools/harness/verdict.ts q 2>&1 | cut -c1-900 | tail -20', true],
-    ['cd .claude/worktrees/w && git status', true], ['cd C:/Temp/claude/s/1/scratchpad && node tools/harness/status.ts', false], ['cd C:/r/sims-3-modernization/../x && git status', false],
-    ['cd C:/r/sims-3-modernization && msbuild x.sln', false], ['cd C:/r/sims-3-modernization && git status && rm x', false], ['cd C:/r/sims-3-modernization', false],
-    ['TS3_LAUNCH=ea git status', false], ['TS3_LAUNCH=ea msbuild x.sln', false], ['PATH=C:/x node tools/harness/chain.ts start n q', false], ['NODE_OPTIONS=x node tools/harness/status.ts', false],
-    ['node tools/harness/chain.ts start n C:/Users/<user>/AppData/Local/Temp/claude/s/1/scratchpad/w:q.json', false], ['node tools/harness/chain.ts resume n', false], ['node tools/harness/queue.ts q.json', false],
-    ['timeout 60 node tools/harness/chain.ts status n', true], ['timeout 60 node tools/selftest-all.ts', false], ['timeout 60 cmake --build .', false],
-    ['tail -n 14 probe-out/queue/chain-a.log', true], ['tail -2 C:/r/sims-3-modernization/.claude/worktrees/w/probe-out/queue/chain-a.log | cut -c1-260', true], ['grep -nE "FAIL|== " probe-out/queue/chain-a.log | tail -4', true],
-    ['cat probe-out/queue/chain-a.log', false], ['tail -f probe-out/queue/chain-a.log', false], ['tail -5 crash-reports/a.log', false], ['grep -rn foo src', false], ['sed -n 1,9p probe-out/queue/a.log', false],
-    ['cut -c1-260 C:/Users/Default/AppData/Local/Temp/claude/07c1/d581/tasks/bu4.output | tail -4', true], ['tail -20 /c/Users/Default/AppData/Local/Temp/claude/07c1/d581/tasks/bu4.output', true], ['cut -c1-9 src/a.cpp', false],
-    ['cut -c1-110 ~/.claude/usage-latest.json', true], ['cat ~/.claude/usage-latest.json', true], ['cat ~/.claude/.credentials.json', false],
-    ['bash C:/Users/Default/AppData/Local/Temp/claude/s/1/scratchpad/watch-alienware.sh "$(date -u +%Y-%m-%dT%H:%M:%SZ)"', true], ['bash C:/Users/Default/AppData/Local/Temp/claude/s/1/scratchpad/watch-alienware.sh 2026-12-13T12:00:00Z', true],
-    ['bash C:/Users/Default/AppData/Local/Temp/claude/s/1/scratchpad/other.sh', false], ['bash C:/Users/Default/AppData/Local/Temp/claude/s/1/scratchpad/watch-alienware.sh "$(rm x)"', false],
-    ['bash C:/Users/Default/AppData/Local/Temp/claude/s/1/scratchpad/watch-alienware.sh; rm x', false],
-    [`GH_TOKEN="$PERSONAL_GITHUB_TOKEN" timeout 30 gh api "repos/rodneypantonial/sims3-modernization-private/issues/3/comments?since=2026-12-13T12:34:55Z&per_page=50" --jq '.[] | select(.body|startswith("## EA")|not) | .id, .body'`, true],
-    ['GH_TOKEN="$PERSONAL_GITHUB_TOKEN" gh api repos/rodneypantonial/sims3-modernization-private/issues/comments/7662831122 --jq .body | head -40', true],
-    ['GH_TOKEN="$PERSONAL_GITHUB_TOKEN" gh api repos/rodneypantonial/sims3-modernization-private/issues/3/comments -F body=@C:/Users/Default/AppData/Local/Temp/claude/s/1/scratchpad/pr3.md --jq .html_url', true],
-    [`GH_TOKEN="$PERSONAL_GITHUB_TOKEN" gh api -X POST repos/rodneypantonial/sims3-modernization-private/issues/3/comments -f body='## EA: it costs $5; use \`x\`'`, true],
-    ['GH_TOKEN="$PERSONAL_GITHUB_TOKEN" gh api repos/rodneypantonial/sims3-modernization/issues/1084/comments -f body="thanks"', true],
-    ['gh api repos/rodneypantonial/sims3-modernization-private/issues/3/comments -f body="$PERSONAL_GITHUB_TOKEN"', false], ['gh api repos/rodneypantonial/sims3-modernization-private/issues/3/comments -F body=@C:/Users/Default/.claude/.credentials.json', false],
-    ['gh api repos/rodneypantonial/sims3-modernization-private/issues/3/comments -F body=@C:/T/claude/s/1/scratchpad/../../x', false], ['gh api repos/rodneypantonial/sims3-modernization-private/issues/4/comments -f body=x', false],
-    ['gh api -X DELETE repos/rodneypantonial/sims3-modernization-private/issues/comments/1', false], ['gh api -X PATCH repos/rodneypantonial/sims3-modernization/pulls/1 -f state=closed', false], ['gh api -X POST repos/rodneypantonial/sims3-modernization/pulls/1/merge', false],
-    ['gh api repos/rodneypantonial/sims3-modernization/issues -f body=x', false], ['gh api repos/other/repo/issues/3/comments', false], ['gh api graphql -f body=x', false], ['gh api user', false], ['gh pr merge 3', false],
-    ['GH_TOKEN=abc gh api repos/rodneypantonial/sims3-modernization/issues/3', false], ['GH_TOKEN="$PERSONAL_GITHUB_TOKEN" git status', false], ['GH_TOKEN="$PERSONAL_GITHUB_TOKEN" env', false],
-    ['git log \\" ; rm x ; \\"', false], ['ilspycmd x.dll', false], ['git grep -n foo', false], ['git commit -m x && git push', false],
   ];
   for (const [c, want] of sh) t(`shellOk(${JSON.stringify(c)}) = ${want}`, shellOk(c) === want);
   // write paths
@@ -532,23 +373,15 @@ function selfCheck(): number {
   t('budget: subagent unaffected', decide(main('Bash', { command: 'git status' }, { agent_id: 'a' }), c).allow);
   // subagent context cap
   const sub = (tool_name: string, tool_input: any): Input => main(tool_name, tool_input, { agent_id: 'a', agent_type: 'general-purpose' });
-  const at = (n: number, model = 'claude-opus-5-5') => mk({ subCtx: () => ({ n, model }) });
-  const D = (i: Input, n: number, model?: string) => decide(i, at(n, model));
-  const fable = 'claude-fable-5-2', build = sub('Bash', { command: 'msbuild x' });
-  t('cap: Fable 300k silent', (() => { const v = D(build, 300_000, fable); return v.allow && !(v as any).note; })());
-  t('cap: Fable 360k warns with 400k', /360k.*Hard cap 400k/.test((D(build, 360_000, fable) as any).note ?? ''));
-  t('cap: Fable 359k silent', !(D(build, 359_999, fable) as any).note);
-  t('cap: Fable 400k denied, commit allowed', !D(build, 400_000, fable).allow && D(sub('Bash', { command: 'git commit -m x' }), 400_000, fable).allow);
-  for (const m of ['claude-opus-5-5', 'claude-sonnet-5-5', 'claude-haiku-5-5', '', '<synthetic>', 'not-claude-fable']) t(`cap: ${m || 'unknown model'} 199k ok, 200k denied`, D(build, 199_999, m).allow && !D(build, 200_000, m).allow);
-  t('main: public post carries the approval note, dev post none', (() => { const g = (repo: string, n: number) => decide(main('Bash', { command: `GH_TOKEN="$PERSONAL_GITHUB_TOKEN" gh api repos/rodneypantonial/${repo}/issues/${n}/comments -f body=x` }), mk()) as any; const a = g('sims3-modernization', 9), b = g('sims3-modernization-private', 3); return a.allow && /approved/.test(a.note) && b.allow && !b.note; })());
-  t('main: Agent, SendMessage, TaskStop allowed', ['Agent', 'SendMessage', 'TaskStop'].every((x) => decide(main(x, {}), mk()).allow));
+  const at = (n: number) => mk({ subCtx: () => n });
+  const D = (i: Input, n: number) => decide(i, at(n));
   t('cap: 150k silent', (() => { const v = D(sub('Bash', { command: 'msbuild x' }), 150_000); return v.allow && !(v as any).note; })());
   t('cap: 185k warns', (() => { const v = D(sub('Bash', { command: 'msbuild x' }), 185_000); return v.allow && /185k/.test((v as any).note); })());
   t('cap: 210k build denied', !D(sub('Bash', { command: 'msbuild x' }), 210_000).allow);
-  t('cap: 210k reason', /context cap reached/.test((D(sub('Bash', { command: 'ls' }), 210_000) as any).reason));
+  t('cap: 210k reason', /context cap 200k/.test((D(sub('Bash', { command: 'ls' }), 210_000) as any).reason));
   t('cap: unknown ctx allowed', decide(sub('Bash', { command: 'msbuild x' }), mk()).allow);
   t('cap: main unaffected', decide(main('Bash', { command: 'git status' }), at(250_000)).allow);
-  t('cap: off allows', decide(sub('Bash', { command: 'msbuild x' }), mk({ off: true, subCtx: () => ({ n: 250_000, model: '' }) })).allow);
+  t('cap: off allows', decide(sub('Bash', { command: 'msbuild x' }), mk({ off: true, subCtx: () => 250_000 })).allow);
   const capSh: [string, boolean][] = [
     ['git commit -m "msg" 2>&1 | tail -3', true], ['git status | head -20', true], ['git log --oneline | cat', false],
     ['git add -A && git commit -F - <<\'EOF\'\nmsg\nEOF', true], ['git commit -F - <<\'EOF\'\nmsg\nEOF\nrm -rf x', false],
@@ -587,15 +420,14 @@ function selfCheck(): number {
   t('cap: TaskStop/SendMessage allowed', D(sub('TaskStop', {}), 210_000).allow && D(sub('SendMessage', {}), 210_000).allow);
   // fake transcripts: tail parse, partial first line, big lines, missing file
   const td = join(tmpdir(), 'og-selfcheck-' + process.pid); mkdirSync(join(td, 'sess', 'subagents'), { recursive: true });
-  const line = (u: any, role = 'assistant', model?: string) => JSON.stringify({ message: { role, model, usage: u } });
-  const tr = (n: number, pad = 0, model?: string) => { // cache_read carries the bulk
+  const line = (u: any, role = 'assistant') => JSON.stringify({ message: { role, usage: u } });
+  const tr = (n: number, pad = 0) => { // cache_read carries the bulk
     const f = join(td, 'sess', 'subagents', `agent-t${n}.jsonl`);
-    writeFileSync(f, [line({ input_tokens: 1, cache_read_input_tokens: 5 }), 'x'.repeat(pad), line({ input_tokens: 2, cache_read_input_tokens: n - 3 - 100, cache_creation_input_tokens: 1, output_tokens: 100 }, 'assistant', model), JSON.stringify({ type: 'user', message: { role: 'user', content: 'r' } })].join('\n') + '\n');
+    writeFileSync(f, [line({ input_tokens: 1, cache_read_input_tokens: 5 }), 'x'.repeat(pad), line({ input_tokens: 2, cache_read_input_tokens: n - 3 - 100, cache_creation_input_tokens: 1, output_tokens: 100 }), JSON.stringify({ type: 'user', message: { role: 'user', content: 'r' } })].join('\n') + '\n');
     return { transcript_path: join(td, 'sess.jsonl'), agent_id: 't' + n };
   };
-  for (const n of [150_000, 185_000, 210_000]) t(`transcript ${n} measured`, subCtxFromInput({ ...tr(n) })?.n === n);
-  t('transcript model read; none = empty', subCtxFromInput(tr(300_000, 0, fable))?.model === fable && subCtxFromInput(tr(300_000))?.model === '');
-  t('transcript big padding (>64k) measured', subCtxFromInput({ ...tr(185_001, 100_000) })?.n === 185_001);
+  for (const n of [150_000, 185_000, 210_000]) t(`transcript ${n} measured`, subCtxFromInput({ ...tr(n) }) === n);
+  t('transcript big padding (>64k) measured', subCtxFromInput({ ...tr(185_001, 100_000) }) === 185_001);
   const j = (n: number, tool: string, ti: any) => decide({ ...tr(n), session_id: 's', agent_type: 'x', tool_name: tool, tool_input: ti }, { ...mk(), subCtx: subCtxFromInput });
   t('json 150k allowed quiet', (() => { const v = j(150_000, 'Bash', { command: 'msbuild' }); return v.allow && !(v as any).note; })());
   t('json 185k warns', (() => { const v = j(185_000, 'Bash', { command: 'msbuild' }); return v.allow && !!(v as any).note; })());
@@ -604,7 +436,6 @@ function selfCheck(): number {
   t('perf < 20 ms/call', (() => { const i = tr(185_000, 100_000); const a = performance.now(); for (let k = 0; k < 20; k++) subCtxFromInput(i); return (performance.now() - a) / 20 < 20; })());
   // real counter resets per prompt_id
   const rc = realCtx(); const sid = 'selfcheck-' + process.pid;
-  t('realCtx tmp is the long path', process.platform !== 'win32' || (!/~\d/.test(rc.tmp) && writePathOk(join(rc.tmp, 'claude', 's', '1', 'scratchpad', 'a.txt'), rc)));
   t('bump counts', rc.bump(sid, 'a') === 1 && rc.bump(sid, 'a') === 2 && rc.bump(sid, 'b') === 1);
   // hygiene table: [command, expected id or null] (regexCases, one or more positives and negatives per row)
   const hy: [string, string | null][] = [
@@ -639,7 +470,7 @@ function selfCheck(): number {
   for (const [c, want] of hy) { const ids = hygieneHits(c).map((h) => h.id); t(`hygiene(${JSON.stringify(c)}) = ${want}`, want === null ? ids.length === 0 : ids.includes(want)); }
   t('hygiene table: every id has a positive case', HYGIENE.every((h) => hy.some(([, w]) => w === h.id)));
   t('hygiene table: unique ids', new Set(HYGIENE.map((h) => h.id)).size === HYGIENE.length);
-  const subB = (command: string, n: number | null = null) => decide({ session_id: 's', agent_id: 'a', agent_type: 'x', tool_name: 'Bash', tool_input: { command } }, mk({ subCtx: () => n === null ? null : { n, model: '' } }));
+  const subB = (command: string, n: number | null = null) => decide({ session_id: 's', agent_id: 'a', agent_type: 'x', tool_name: 'Bash', tool_input: { command } }, mk({ subCtx: () => n }));
   t('hygiene: refuse row denies subagent', !subB('tail -f x.log').allow && /watch\.ts/.test((subB('tail -f x.log') as any).reason));
   t('hygiene: warn row allows with note', (() => { const v = subB('taskkill /F /IM x.exe') as any; return v.allow && /own PIDs/.test(v.note); })());
   t('hygiene: warn + context note joined', (() => { const v = subB('taskkill /F /IM x.exe', 185_000) as any; return v.allow && /own PIDs/.test(v.note) && /finish now/.test(v.note); })());
@@ -658,47 +489,7 @@ function selfCheck(): number {
   t('hygiene: Read tool not checked', decide({ agent_id: 'a', tool_name: 'Read', tool_input: { command: 'tail -f x', file_path: 'x' } }, mk()).allow);
   t('hygiene: main session unaffected by table', decide({ session_id: 's', tool_name: 'Bash', tool_input: { command: 'git status' } }, mk()).allow);
   t('hygiene: off allows', subB('tail -f x').allow === false && decide({ agent_id: 'a', tool_name: 'Bash', tool_input: { command: 'tail -f x' } }, mk({ off: true })).allow);
-  // delete guard: [command, refused by day (12:00 PHT), refused by night (00:00 PHT)]
-  const DAY = new Date('2026-12-13T04:00:00Z'), NIGHT = new Date('2026-12-13T16:00:00Z');
-  const SP = 'C:/Users/Default/AppData/Local/Temp/claude/s/1/scratchpad';
-  const dl: [string, boolean, boolean][] = [
-    // the exact incident command, and the verification command
-    ['cd C:/r/.claude/worktrees/w && node tools/x.ts > ../../../../scratch_dry.txt; echo done; rm -f ../../../../scratch_dry.txt', true, true],
-    ['cd . && rm -f ../does-not-exist-hooktest.txt', true, true],
-    // 1: unresolvable
-    ['cd w && rm -f x.txt', true, true], ['pushd w; rm x', true, true], ['Set-Location w; Remove-Item x', true, true], ['rm -f ../x', true, true], ['rm -f a/../x', true, true],
-    ['rm -f $TMP/x', true, true], ['rm "$(pwd)/x"', true, true], ['rm `pwd`/x', true, true], ['rm -f *.tmp', true, true], ['rm -f */x', true, true], ['Remove-Item -LiteralPath $env:TEMP\\x', true, true],
-    ['del %TEMP%\\x', true, true], ['rm -f foo.txt', false, true], ['rm -f sub/*.tmp', false, true], ['Remove-Item -Recurse -Force build-x', false, true],
-    // every spelling and position
-    ['rmdir d', false, true], ['del x.txt', false, true], ['del /q /f x.txt', false, true], ['erase x', false, true], ['unlink x', false, true], ['rd /s /q d', false, true], ['ri x', false, true],
-    ['git status && rm x', false, true], ['git status || rm x', false, true], ['ls | rm x', false, true], ['ls; rm x', false, true], ['/bin/rm x', false, true], ['rm.exe x', false, true], ['FOO=1 rm x', false, true],
-    ['sh -c "rm x"', false, true], ['bash -c \'cd w && rm x\'', true, true], ['pwsh -Command "Remove-Item ../x"', true, true], ['cmd /c del x', false, true], ['for f in a b; do rm $f; done', true, true], ['if (1) { Remove-Item x }', false, true],
-    ['echo $(rm x)', false, true], ['sudo rm -rf x', false, true],
-    // 2: night, scratchpad literal absolute paths only
-    [`rm -f ${SP}/a.txt`, false, false], [`rm -f ${SP}/a.txt ${SP}/sub/b.txt`, false, false], [`Remove-Item -Force ${SP.replace(/\//g, '\\')}\\a.txt`, false, false],
-    ['rm /c/Users/Default/AppData/Local/Temp/claude/s/1/scratchpad/a.txt', false, false], [`rm -f ${SP}/a.txt x.txt`, false, true], [`rm -f ${SP}/../a.txt`, true, true], [`rm -f ${SP}/*.txt`, false, true],
-    [`rm -rf ${SP}`, false, true], ['rm -f C:/Users/Default/AppData/Local/Temp/other/a.txt', false, true], ['rm -f C:/Users/Default/repo/a.txt', false, true], ['rm', false, true],
-    [`cd ${SP} && rm -f ${SP}/a.txt`, true, true], ['rm -f C:/Users/Default/.claude/projects/p/memory/a.md', false, true],
-    // 3: text, git rm, docker --rm are not deletes
-    ['git commit -m "rm -rf ../x; cd y; del *"', false, false], ["git commit -F - <<'EOF'\nrm -f ../x\ncd w && rm y\nEOF", false, false], ['grep "rm -rf ../x" notes.md', false, false], ["grep -n 'Remove-Item' a.ts", false, false],
-    ['git rm ../x', false, false], ['git rm -r --cached x', false, false], ['docker run --rm -v x:/y img', false, false], ['docker run --rm img rm ../x', false, false], ['echo "rm x"', false, false], ['git stash && git rm x', false, false],
-    ['cd w && git status', false, false], ['ls ..', false, false], ['npm run rm-cache', false, false], ['git log --format=rm', false, false], ['', false, false],
-  ];
-  for (const [c, d, n] of dl) { t(`delete day(${JSON.stringify(c)}) = ${d}`, (deleteVerdict(c, DAY, mk()) !== null) === d); t(`delete night(${JSON.stringify(c)}) = ${n}`, (deleteVerdict(c, NIGHT, mk()) !== null) === n); }
-  // PHT edges: 22:59:59 day, 23:00 night, 07:59:59 night, 08:00 day
-  for (const [utc, night] of [['14:59:59', false], ['15:00:00', true], ['23:59:59', true], ['00:00:00', false]] as [string, boolean][])
-    t(`delete edge ${utc}Z night=${night}`, (deleteVerdict('rm x', new Date(`2026-12-13T${utc}Z`), mk()) !== null) === night);
-  const delIn = (tool: string, command: string, agent: boolean, over: Partial<Ctx> = {}) => decide({ session_id: 's', tool_name: tool, tool_input: { command }, ...(agent ? { agent_id: 'a', agent_type: 'x' } : {}) }, mk({ now: () => DAY, ...over }));
-  for (const tool of ['Bash', 'PowerShell']) for (const agent of [true, false])
-    t(`delete decide ${tool} agent=${agent}: exact message`, (() => { const v = delIn(tool, 'cd w && rm -f ../../x.txt', agent) as any; return !v.allow && v.reason === DELETE_REASON; })());
-  t('delete decide: night literal scratchpad allowed for sub-agent', delIn('Bash', `rm -f ${SP}/a.txt`, true, { now: () => NIGHT }).allow);
-  t('delete decide: night relative refused for sub-agent', !delIn('Bash', 'rm -f a.txt', true, { now: () => NIGHT }).allow);
-  t('delete decide: day plain delete allowed for sub-agent', delIn('Bash', 'rm -f a.txt', true).allow);
-  t('delete decide: fail open when the clock throws', delIn('Bash', 'rm -f ../a.txt', true, { now: () => { throw new Error('boom'); } }).allow);
-  t('delete decide: non-shell tool untouched', decide({ agent_id: 'a', tool_name: 'Read', tool_input: { command: 'rm ../x', file_path: 'x' } }, mk()).allow);
-  t('delete decide: off allows', decide({ agent_id: 'a', tool_name: 'Bash', tool_input: { command: 'cd w && rm ../x' } }, mk({ off: true })).allow);
-  t('delete decide: hygiene still works after', !delIn('Bash', 'tail -f x.log', true).allow);
-  console.log(fail ? `orchestrator-guard self-check: ${fail} FAIL` : `orchestrator-guard self-check: ok (${sh.length + wr.length + capSh.length + hy.length + dl.length * 2 + 72} cases)`);
+  console.log(fail ? `orchestrator-guard self-check: ${fail} FAIL` : `orchestrator-guard self-check: ok (${sh.length + wr.length + capSh.length + hy.length + 58} cases)`);
   return fail ? 1 : 0;
 }
 

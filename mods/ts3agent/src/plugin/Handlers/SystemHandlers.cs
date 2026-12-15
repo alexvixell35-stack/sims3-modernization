@@ -21,6 +21,7 @@ namespace Ts3Agent
             RegisterCareerLadder(); // CareerLadderHandlers.cs
             RegisterAutCensus(); // AutCensusHandlers.cs, docs/546 row 2
             RegisterHitchWatch(); RegisterRoutine(); // HitchWatchHandlers.cs, docs/546 §6
+            RegisterSaveCensus(); // SaveCensusHandlers.cs, docs/1016
             RegisterAlarmAudit(); // AlarmAuditHandlers.cs, docs/546 row 5
             RegisterDoors(); // DoorHandlers.cs, docs/546 §8
             RegisterHoldSims(); // HoldSimsHandlers.cs
@@ -31,6 +32,8 @@ namespace Ts3Agent
             RegisterBoatGetOutStress(); // BoatGetOutStressHandlers.cs
             RegisterBoatNoPathRepro(); // BoatNoPathReproHandlers.cs, docs/851
             RegisterRouteStorm(); // RouteStormHandlers.cs, docs/668
+            RegisterWindowReach(); // WindowReachHandlers.cs, docs/714 §6
+            RegisterSchoolCensus(); // SchoolCensusHandlers.cs, docs/574 §9
             RegisterSimHealth(); // SimHealthHandlers.cs: soak health census
             RegisterInteractionSweep(); // InteractionSweepHandlers.cs, docs/268
             RegisterFightOrphan(); // FightOrphanHandlers.cs, repro ip-fight-orphan

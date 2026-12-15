@@ -537,6 +537,32 @@ namespace Ts3Fixes
         {
             public bool ObstHook(RouteContext context, ref List<ObjectGuid> obstacles, bool bForceReplan)
             {
+                Sim sim = null;
+                FollowRouteAction fa = null;
+                try
+                {
+                    sim = sSpsSim.GetValue(this) as Sim;
+                    fa = sSpsAction.GetValue(this) as FollowRouteAction;
+                    if (sim != null && obstacles != null && obstacles.Count > 0 && sim.SimRoutingComponent != null && !sim.SimRoutingComponent.ShouldIgnoreAllObstacles)
+                    {
+                        Route route = fa == null ? null : fa.RouteToBeFollowed;
+                        bool counted = false;
+                        // stairstop / doorstop (StairStop.cs, docs/697, docs/737) first: the walk to a stair or door lane start
+                        if (!StpObst(sim, fa, obstacles) && !PrxPass(sim, route, obstacles, false))
+                            SpsPass(sim, route, obstacles, kSpsAtEvent, ref counted);  // petrelax (PetRelax.cs, §11) before simpass: small pets
+                    }
+                }
+                catch (ResetException) { throw; }
+                catch (Exception e) { ShlError(6, e); }
+                bool r = ObstOrig(context, ref obstacles, bForceReplan);
+                StpDoorAfter(sim, fa, r);  // doorstop seen: the door stop the game's handler just queued
+                return r;
+            }
+
+            // SpsSteerHook.ObstHook as released in v0.3.4, kept unused: a Sim saved asleep in it lands here by its IL checksum (SsRemap,
+            // docs/handoff/old-hook-bodies-1214.md). Frozen: its code stays as released (tools/selftest/hookbodies checks it; comments and spacing may change).
+            public bool ObstHook_v034(RouteContext context, ref List<ObjectGuid> obstacles, bool bForceReplan)
+            {
                 try
                 {
                     Sim sim = sSpsSim.GetValue(this) as Sim;

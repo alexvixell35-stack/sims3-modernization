@@ -18,7 +18,8 @@
 #ifdef TS3N_RFTEST
 #define TS3NATIVE_VERSION "0.36.189-rftest1"  // docs/89 §18: repro ops 30-34, never a release
 #else
-#define TS3NATIVE_VERSION "0.36.338-rc1211b"  // v0.3.4 RC set rc-v034-1211b: rc-v034-1210 + [DirWatchGuard] log path scrubbed (docs/890); rc1210 = (release/v034-rc: dev/master 26516094d + contributor PRs with in-game evidence, probe-out/pr-review-1210/RC-ON-LIST.md; clouding off)
+#define TS3NATIVE_VERSION "0.36.350-v035rc1"  // v0.3.5 contributor release set (release/v035: dev master 58bc891e3 + import/v035-a + import/v035-b + #1021, #1003 fire hunks cut; clouding off; docs/handoff/release-v035.md)
+// was "0.36.338-rc1211b"  // v0.3.4 RC set rc-v034-1211b: rc-v034-1210 + [DirWatchGuard] log path scrubbed (docs/890); rc1210 = (release/v034-rc: dev/master 26516094d + contributor PRs with in-game evidence, probe-out/pr-review-1210/RC-ON-LIST.md; clouding off)
 // was "0.36.312-c1205b"  // clouded integ set c1205b (gaps/clouded-integ-1205b: 11 clouded lanes merged, docs/handoff/clouded-integ-1205b.md)
 // was "0.36.311-m1203m"  // master set m1203m: v0.3.3 (m1203d) + public PR waves 1+2 (integration/prs-1203) + rewind-census + chain console fixes; counters v229, 6902 int32
 // was "0.36.309-m1203"  // master set m1203 (stable v0.3.3 gate set: m1201 + yieldrefuse.cpp fix; counters v229, 6902 int32)
@@ -3711,6 +3712,7 @@ static void DiscRfLog();  // discourage.cpp (docs/89 §18)
 // docs/183 §7 (jobyield.cpp): [RouteAsync] JobYieldFollowed and the minute line's counts (the sim thread writes them)
 static LONG g_jyFollowed;
 static LONG g_jyParkedN, g_jyBackN, g_jyDropN, g_jyLostN, g_jyActiveN;  // records parked / put back / dropped / expired or no slot; asks on a followed route
+static LONG g_jyOwnAsks, g_jyOwnDone, g_jyOwnDrainDue;  // docs/664 readyowndone (JOBBUSY op 3, jobyield.cpp JyReadyBusy); sim thread only
 static void PfLog();      // docs/631 §5 (below)
 static void MaybeLogCounters(ULONGLONG now) {
     LONG64 next = g_nextLog;
@@ -3779,6 +3781,9 @@ static void MaybeLogCounters(ULONGLONG now) {
             c.swN[1], c.swUs[1] / 1000, c.swYieldable[1], c.swN[2], c.swUs[2] / 1000, c.swYieldable[2], c.swN[3],
             c.swUs[3] / 1000, c.swYieldable[3], c.swN[4], c.swUs[4] / 1000, c.swYieldable[4], c.swN[5], c.swUs[5] / 1000,
             c.swYieldable[5], c.swMaxUs / 1000, c.jyMode, c.jyAsks, c.jyBusy, g_jyParkedN, g_jyBackN, g_jyDropN, g_jyLostN, g_jyActiveN);
+    if (c.asyncReady && g_jyOwnAsks)  // docs/664 readyowndone (ts3fixes), its own line: the line above keeps its format
+        Log("route jobs ready own: asks %ld, own job done and READY let through %ld, of those with a footprint drain due (kept busy) %ld",
+            g_jyOwnAsks, g_jyOwnDone, g_jyOwnDrainDue);
     if (c.avReady)  // docs/137
         Log("avoid RO: mode %ld shadow %ld hit %ld miss %ld (site %ld) B %ld fallbacks %ld/%ld/%ld/%ld/%ld/%ld/%ld/%ld/%ld/%ld T-AV %ld "
             "shadow %ld (mismatch %ld B %ld query %ld order %ld simscan %ld) writeInRo %ld", c.avMode, c.avShadow, c.avTakenHit,
@@ -5541,7 +5546,8 @@ static void SwNote(int site, LONG us, bool yieldable, DWORD handle, bool own) {
 // docs/183 JOBBUSY (ts3fixes RouteBackoff.cs StepAside, GetOption2 with optHi 0x85000000; bit 63 has no name, so the game and
 // older builds answer false and the plan goes on as before): jobyield.cpp. op 0 = poll (true = a job runs that this plan
 // would wait for here, and the caller may sleep a tick instead), 1 = the caller stops stepping aside and plans now, 2 = the
-// caller left its sleep by an exception.
+// caller left its sleep by an exception; 3 = AsyncWait's READY gate on the plan's own route (docs/664 readyowndone: not busy
+// once that route's job is done, unless READY would force a footprint drain).
 static const DWORD kJobBusyHi = 0x85000000;
 static u8 JyBusy(DWORD handle, DWORD op);
 static void JyDrop(DWORD handle);
@@ -6295,7 +6301,7 @@ static bool ArOwnGateOk(DWORD handle) {
 }
 static u8 __cdecl GetOptionHook(DWORD handle, DWORD optLo, DWORD optHi, DWORD options2) {
     if ((u8)options2 && optHi == kWouldHi) return ArWould(handle, optLo);
-    if ((u8)options2 && optHi == kJobBusyHi && optLo <= 2) return JyBusy(handle, optLo);  // docs/183
+    if ((u8)options2 && optHi == kJobBusyHi && optLo <= 3) return JyBusy(handle, optLo);  // docs/183; op 3 = docs/664 readyowndone
     if ((u8)options2 && optHi == 0x83000000 && (optLo == 1 || optLo == 2 || optLo == 4)) return UfMsg(handle, optLo);  // docs/202; 4 = VIEW? (KdCutCamRecheck=2)
     if ((u8)options2 && optHi == 0x83000000 && (optLo & 0xFFFF00FF) == 3) return GvuMsg(handle, optLo >> 8 & 0xFF);  // docs/250 §7.3 B2 DEFER?
     if ((u8)options2 && (optHi & 0xFF00FFFF) == 0x83000000 && (optHi >> 16 & 0xFF) >= 3) return UfCamMsg(optLo, optHi);  // docs/202 §2.1
@@ -7016,6 +7022,7 @@ static void RewindPoolParkInit(const wchar_t* ini) {
 #include "unseenanim.cpp"    // docs/144 §3.4: [UnseenAnim] U-A1 (after unseen.cpp: classifier, household table)
 #include "unseenrm.cpp"      // docs/228: [UnseenRootMotion] (after unseenanim.cpp: pass hook, classifier, visible list)
 #include "unseentable.cpp"   // docs/227 §6: [UnseenTable] (after unseen.cpp: classifier; simloop.cpp SimPumpAdd; autshadow-run.cpp g_asAddIc)
+#include "levelpin.cpp"     // docs/699: [LevelPin] (after unseentable.cpp; routegate.cpp g_rtSimTidSlot, autshadow-run.cpp g_asAddIc)
 #include "clouded.cpp"  // docs/370 P2: [Clouded] Born (after autshadow-run.cpp g_asAddIc, savewrite.cpp, unseen.cpp viewer code 38)
 
 // the world A* cost-function stubs: [RouteBudget] on, or a deadline feature with [RouteBudget] off (budgetMode then stays 0:
@@ -7319,6 +7326,7 @@ static void Run(HMODULE self) {
         keepLog = ApplyNonSimSplit(ini) || keepLog;  // docs/329: [Diag] NonSimSplit (off; needs the task seam just above)
         keepLog = ApplyUnseenRootMotion(ini) || keepLog;   // docs/228: needs [UnseenAnim]'s pass hook (applied just above)
         keepLog = ApplyUnseenTable(ini) || keepLog;  // docs/227 §6: no call sites; a sim-pump callback and the UnObjClass hook
+        keepLog = ApplyLevelPin(ini) || keepLog;  // docs/699: no call sites; a sim-pump callback registers one internal call
         keepLog = ApplyRouteJobPhases(ini) || keepLog;  // docs/150 §7: after every owner of a phase site (observe only)
         keepLog = ApplyCellMemoProbe(ini) || keepLog;   // docs/150 §12: after [RouteJobPhases] (its job window and cell A* frame)
         keepLog = ApplyHitchSum(ini) || keepLog;        // docs/666 §5: after [RouteJobPhases] (SyncPlans) and [HitchAttr] Holders (log only, off)

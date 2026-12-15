@@ -2931,3 +2931,4 @@ Budget per usage window (PLAN.md "Action plan"): lanes G + M 30%, lane H 50%, of
 | 2026-12-05 | 15:11 | 5h -, 7d 66% | G | sv-player-baseline-smoke | |
 | 2026-12-05 | 15:28 | 5h -, 7d 67% | G | sv-player-baseline-smoke | |
 | 2026-12-05 | 19:17 | 5h -, 7d 74% | G | as-clouded-store-census | |
+| 2026-12-14 | 16:59 | 5h 77%, 7d 68% | G | srm3-make-van-ea | |

@@ -89,6 +89,19 @@ export function familyCounters(row: any, log?: string): Map<string, Record<strin
 // work done in a family: the sum of its work counters (errors / refusals and bare _calls counters do not count); calls only = 0, no counters = undefined
 const workSum = (o: Record<string, number>) => { const w = Object.entries(o).filter(([k]) => !NOT_WORK.test(k) && !CALLS.test(k)); return w.length ? w.reduce((a, [, v]) => a + v, 0) : Object.keys(o).some(k => CALLS.test(k)) ? 0 : undefined; };
 
+// switches whose counters have no name in the agent's patches answer: their repro reads them itself (value_mark / value_check) and the job log holds
+// the changes. switch -> the marks that must have risen. A rerun appends to the same log, so only the part after the last profile start counts.
+// mutant: ["earlier run in the log proves", ".split(/^.*\\bprofile-world\\.ts --tag .*$/m).at(-1)!, last =", ".split(/(?!)/m).at(-1)!, last ="]
+// mutant: ["one risen mark is enough", "Math.min(...v as number[])", "Math.max(...v as number[])"]
+// mutant: ["missing mark ignored", "v?.every(x => x !== undefined) ?", "v?.some(x => x !== undefined) ?"]
+const STEP_PROOF: Record<string, string[]> = { readyowndone: ['asks', 'through', 'native'] }; // docs/664 §8: [6036], [6037], the native let-through line
+export function stepProof(sw: string, log?: string): number | undefined {
+  const run = (log ?? '').split(/^.*\bprofile-world\.ts --tag .*$/m).at(-1)!, last = new Map<string, number>();
+  for (const m of run.matchAll(/ step value_check\b.*"name":"(\w+)",.*"change":(-?\d+)/g)) last.set(m[1], Number(m[2]));
+  const v = STEP_PROOF[sw]?.map(n => last.get(n));
+  return v?.every(x => x !== undefined) ? Math.min(...v as number[]) : undefined;
+}
+
 // the switches of one job, each judged: verdict lines "PASS: <switch>-check: ..." plus the counter families the job names
 export function switchVerdicts(row: any, job: any, log?: string, hasProof = false): SwitchV[] {
   const lines: string[] = row?.verdict ?? [], jobText = norm(JSON.stringify(job ?? {}));
@@ -109,6 +122,7 @@ export function switchVerdicts(row: any, job: any, log?: string, hasProof = fals
     if (!cur) sw.set(key, { sw: key, kind: hollow ? 'HOLLOW' : 'PASS', why });
     else if (cur.kind === 'PASS' && hollow) sw.set(key, { sw: key, kind: 'HOLLOW', why });
   }
+  for (const f of reported) { const v = fams.has(f) ? undefined : stepProof(f, log); if (v !== undefined) sw.set(f, v > 0 ? { sw: f, kind: 'PASS', why: '' } : { sw: f, kind: 'HOLLOW', why: `${f}: a repro counter stayed 0` }); }
   // a family named by --fixes-report with no counter series at all (prefix differs from the switch name, one mark only, no fixActivity): cannot be judged
   for (const f of reported) if (!fams.has(f) && ![...sw.keys()].some(k => norm(k).includes(norm(f)) || norm(f).includes(norm(k))) && !hasProof)
     sw.set(f, { sw: f, kind: 'HOLLOW', why: `family ${f}: no counters found (prefix differs, or one mark only) and no proof counter maps it`, unclear: true });
@@ -322,6 +336,15 @@ function selfTest() {
   const log = 'x mark sr-pre fixes: barsvc_served=0 barsvc_errors=22\nx mark sr-end fixes: barsvc_served=0 barsvc_errors=31\n';
   assert.equal(J({ verdict: ['PASS: x'] }, { id: 'a', run: { script: ['x.ts', '--fixes-report', 'etspread,barsvc'] } }, log).kind, 'HOLLOW');
   assert.equal(J({ verdict: ['PASS: x'] }, { id: 'a', run: { script: ['x.ts', '--fixes-report', 'barsvc'] } }, log.replace('served=0 barsvc_errors=31', 'served=4 barsvc_errors=31')).kind, 'PASS');
+  // a switch without counter names: the value_check marks of its repro in the job log (readyowndone, run of 2026-12-13 17:30)
+  const vc = (n: string, c: number) => `09:36:29 repro readyowndone-crowd step value_check: {"ok":true,"result":{"name":"${n}","value":1367,"change":${c}}}\n`;
+  const start = 'x $ node profile-world.ts --tag q --minutes 9\n', on = vc('asks', 594) + vc('through', 380) + vc('native', 89);
+  const ro = (l?: string) => J({ verdict: ['PASS: profile 9 min', 'PASS: repro events fired'] }, prof({ repro: 'readyowndone-crowd', fixesReport: 'readyowndone' }), l).kind;
+  assert.equal(ro(start + vc('asks', 0) + vc('native', 0) + on), 'PASS', 'off arm 0, on arm risen');
+  assert.equal(ro(start + vc('asks', 594) + vc('through', 380) + vc('native', 0)), 'HOLLOW', 'one mark stayed 0');
+  assert.equal(ro(start + on + start + vc('asks', 594)), 'HOLLOW', 'marks of an earlier run in the same log prove nothing');
+  assert.equal(ro(), 'HOLLOW', 'no log, no proof');
+  assert.equal(stepProof('readyowndone', start + vc('asks', 594)), undefined, 'a mark that never came is unknown, not 0');
   // several switches in one job, judged one by one
   const multi = J({ verdict: ['PASS: aa-check: profile 2 min', 'PASS: bb-check: profile 2 min', 'PASS: cc-loop: loop cap reached: 0 events after 9 min, rule not met'] }, { id: 'a', run: {} });
   assert.deepEqual(multi.switches.map(s => `${s.sw}:${s.kind}`), ['aa:PASS', 'bb:PASS', 'cc-loop:HOLLOW']);

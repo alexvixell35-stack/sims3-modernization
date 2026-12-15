@@ -6,6 +6,9 @@
 # One switch per line; `node tools/harness/proven-fixes.ts` checks the file and prints it for EARLYFIX / `ag patches`.
 # Built 2026-11-15 from the 207 default-off switches (Fixes.cs ShortcutOn names -> Instantiator k* = false).
 
+# +1 2026-12-09: reachmemofirehh, s2606 reachmemo-fire 3 off/on cycles, medians EA plan calls 80 -> 17, planner ms 5,971 -> 1,487, every reachable fire put out, 0 errors (docs/721 §4).
+reachmemofirehh
+
 # Built 2026-11-15 from the 215 default-off switches (+8 docs/575-577, soak verdicts BROKEN/FIXED) (Fixes.cs ShortcutOn names -> Instantiator k* = false).
 # +23 2026-11-15: phase-20261115-2043 smallfix.txt, off BROKEN / on FIXED with controls ok (docs/582 batches 3-5, docs/575-577 sandwichalarm).
 # +13 2026-11-15: phase-20261115-2218 smallfix.txt (s56), off BROKEN / on FIXED (docs/582 batches 5b-7, residentspawnslot).
@@ -41,6 +44,10 @@
 #   simresetalarms
 #   wwagonexit burglarreact copbreakleave timetravelleave
 #   firegreet
+# docs/891 (v0.3.5 import: petidlerearm and petidleversion moved to default ON, off/on repros PASS on the contributor machine; petreactionclips changes pet reaction rows, no off/on verdict, stays off):
+#   petreactionclips
+# measurement / diagnostics (docs/891 section 7, log only, off):
+#   petidletrace
 # rinkexit (EA skater exit-queue ghost) is ON by default since the 2026-11-28 Dalexlol #765 import, so no longer listed
 # surfline (EA surf-line ghost id) is ON by default since the 2026-11-28 Dalexlol #766 import, so no longer listed
 # skateoccult (EA autonomous occult skater time-out) is ON by default since the 2026-11-28 Dalexlol #769 import (natural off/on runs, two seeds), so no longer listed
@@ -59,6 +66,15 @@
 #   reachusehh reachuselog
 #   reachuse2hh reachuse2log
 # reachuse2 (#990) moved to default ON in the v0.3.4 RC (offline-proven, fridge case proven in game s2713), so no longer listed
+#   reachmorehh
+#   reachdoorhh reachprophh
+# v0.3.5 RC review 2026-12-12 (import B): reachdoor off (fire doorway path not proven, s2426 partial); wishdateroothh / wishpetgatehh off (rewrite persisted household wish state at load, no save matrix):
+#   reachdoor wishdateroothh wishpetgatehh
+#   reachplayhh
+# docs/737 portals (post/portals-1207): doorstop moved to default ON in the v0.3.5 RC (proven s2480); the rest default off: doorstophh (household walks on past Sims at the door), doorseatopen and frontroomonce not proven (no real case found in 3 and 4 worlds):
+#   doorstophh doorseatopen frontroomonce frontroomoncehh
+# docs/761 socialjigclip: moved to default ON in the v0.3.5 RC (proven s2637); household variant off (a clip walk through the jig footprint):
+#   socialjigcliphh
 #   linewaitlog rhsharehh servingsharehh
 #   showertogetherhh showerpeehh showersharelog
 #   viewlenienthh viewlenientlog
@@ -124,6 +140,8 @@
 # built 2026-11-19 (docs/661 lot gameplay, contributor PR), default off, NOT RUN in game (pure checks only: barcloseorphan-check, venueintensity-check):
 # built 2026-11-19 (docs/658 CAS audit, contributor PR), default off, NOT RUN in game (castintreset is an unconfirmed candidate; casoccultlog is log only):
 #   casoccultlog castintreset
+# docs/699 stalelevel (player log 1210c), default off, NOT RUN in game (no repro reaches a pinned level); hudselectkeep (forced repro hudselectkeep-check) moved to default ON in v0.3.5; stalelevellog is log only:
+#   stalelevel stalelevelhh stalelevellog
 # Dalexlol PR 2026-11-20 (docs/202 §3.10), default off: unseenhouseboatview, a scope-rule change never run in game (unseenfbghost, unseenfbnosync, safespotplanyield are ON by default, natural play only, no off/on verdict):
 #   unseenhouseboatview
 # Dalexlol PRs #503 / #490 (import 2026-11-20), default off by choice (gohomeshell: apartment arrivals, test with LotLevelPastEnd; spawnoffworld: Rodney call):
@@ -231,6 +249,33 @@
 #   ladderkeephh spiralkeephh
 # cartrip (docs/693), default off at the 2026-12-03 import, not proven: placement proven in game (SV, BP), no CPU gain (docs/693 §5):
 #   cartrip cartriplog
+# fridgeskip (docs/895 §6), proven in game s2803, moved to default ON in v0.3.5; the household variant was not run, off:
+#   fridgeskiphh
+# tendskip (docs/895 §1) moved to default ON in v0.3.5 (offline-proven, tendclip run clipr1210a shares its core); the household variant was not run, off:
+#   tendskiphh
+# tendclip (docs/895 §2) proven in game 2026-12-10 by forced repro tendclip-check (run clipr1210a: off would=1 clip=0, plant kept its weeds; on clip=1 kept=0 errors=0, plant tended), moved to default ON in v0.3.5; tendcliphh (selected Sim and household) was not run, off:
+#   tendcliphh
+# docs/711 (#1037): houseboathelmend proven (Isla Paradiso A/B s2846/s2847, s2852/s2853), moved to default ON in v0.3.5; houseboatwait not proven (the stall is not in that wait); houseboatwaitlog is log only:
+#   houseboatwait houseboatwaitlog
+# built 2026-12-10 from code (player log 1210c, docs/699), default off, NOT RUN in game; needs ts3native [LevelPin] Enabled=1 (native built by CI):
+#   levelpin levelpinhh
+# service fixes (docs/2040, #1115), default off: maidactiveonly by design (the hh variant has no effect on the maid), carpoolreset and maidbonehildaquit without an in-game result:
+#   maidactiveonly maidactiveonlyhh carpoolreset maidbonehildaquit
+# singedreacthh (docs/2041, #1116), default off: household witnesses' routed reactions are not checked in game:
+#   singedreacthh
+# reachmemofire (docs/721), NPC gate of reachmemofirehh (same hook), not proven yet (no gain shown), off:
+#   reachmemofire
+# reachmemodish (docs/721 §6, #1025) proven in game s2665 (repro reachmemo-dish), moved to default ON in v0.3.5; the household variant was not run, off:
+#   reachmemodishhh
+# windowreachmemo (docs/714, #1019) proven in game s2591 (forced probe repro), moved to default ON in v0.3.5; the household variant was not run, off:
+#   windowreachmemohh
+# npcloopexit (docs/719, #1028) proven (natural soak s2791-s2794, forced repro s2795), moved to default ON in v0.3.5; posturecastguard has no in-game case (its forced repro pcgforce1211 was VOID), off:
+#   posturecastguard posturecastguardhh
+# npcstallendlog (docs/719 §9), default off, log only (npcstallend cancel step log), built 2026-12-11, NOT RUN:
+#   npcstallendlog
+# turnrealwalk (docs/950 §2, #895) proven by forced-state repro s1351/s1352 (off/on), moved to default ON in v0.3.5; no natural in-game case yet:
+# basementgreet (docs/748, #1017) proven in game s2532, moved to default ON in v0.3.5; basementgreethh (household, not run) stays off:
+#   basementgreethh
 # contributor PR #897 balloondepth (docs/970 §6): built from code + log evidence, not yet run in game (forced repro balloondepth-depth-limit queued):
 #   balloondepth
 # docs/983 autqueue (2026-12-04): household entries first in EA's autonomy queue + the queue wait census; default off, A/B s2140 pending:
@@ -283,8 +328,16 @@
 #   objfailmemohh
 # flagwait / flagwaithh (docs/939 §5), default off, built from code, not yet run in game (hook check flagwait-check; self-check tools/selftest/kids):
 #   flagwaithh
+# moodlet grid UI perf (post/buffgridtick-1212, #1078; post/buffgridreuse-1212, #1079), default ON in v0.3.5, not an EA gameplay fix, so not listed: buffgridtick, buffgridreuse
 # npcpop (post/npcpop-1204, docs/997), default off, built from code, not yet run in game: no-op DoorGen bumps skipped; SendSimHome null-Sim guard; role / instantiation churn census (log only):
 #   sendhomenullhh npcpopcensus
 # npcpop siblings (post/npcpop-1204, docs/997 §5-§6), default off, built from code, not yet run in game: null-instantiate guard at the roommate / ghost-spawn sites; services task survives one throwing service; null new service NPC answered as "no Sim":
 # problems near stairs (docs/876, built 2026-12-05 from code, not yet run in game): stairadj, stairobjpass, stairreset off (their hh variants imported off, act only with the base switch):
 #   stairadjhh stairobjpasshh stairresethh
+# docs/723 bunkmakebed + bunkmakebedhh: forced repro bunkmakebed1212 PASSED; moved to default ON in the v0.3.5 RC (no longer listed)
+# docs/923 wish content fixes (PR #1013), v0.3.5 RC: the 12 switches with an in-game off BROKEN / on FIXED check (sections 1 and 9 to 19 of docs/923:
+# all except the one below) and six more on offline tests only (wishfortunebranch, wishfightwinner, wishcaninelittle, wishfashionadvice,
+# wishgolfrange, wishmealsubject) are default ON in v0.3.5 (no longer listed). Off until an in-game check shows the fix:
+#   wishlifetimeload
+# preplancbgreet (#1039): moved to default ON in the v0.3.5 RC (forced repros ungreeted-frontdoor s2870 and ungreeted-celebrity: off enters, on stays outside), so no longer listed
+# readyowndone (#1040): default ON in v0.3.5, in-game proof PASS on EA 1.69 (docs/664 §8), so no longer listed

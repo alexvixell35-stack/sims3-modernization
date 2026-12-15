@@ -6,7 +6,9 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 // Ops the harness (repro.ts) or ts3native answer itself, so no ts3agent Register("...") exists for them (counted 2026-12-11).
-export const LOCAL_OPS = new Set(['recloud_all', 'window_minimize', 'window_restore', 'native_set', 'native_mark', 'native_check', 'power_cells', 'screenshot', 'delete_scratch', 'clouded_sweep']);
+// mutant: ["value steps not local", "'value_mark', 'value_check', ", ""]
+// mutant: ["missing save passes", "&& !ctx.saveOk(save)", "&& false"]
+export const LOCAL_OPS = new Set(['recloud_all', 'window_minimize', 'window_restore', 'native_set', 'native_mark', 'native_check', 'value_mark', 'value_check', 'power_cells', 'screenshot', 'delete_scratch', 'clouded_sweep']);
 // steps whose answer is a check of in-world state; right after picker_play the world may still be settling
 export const CHECK_OPS = new Set(['reflect_call', 'reflect_get', 'native_check', 'list_sims', 'list_objects', 'lot_info', 'sim_where', 'clock_state', 'household_where']);
 
@@ -54,7 +56,7 @@ function selfCheck() {
   assert.deepEqual(reachProblems('Gone', ok, ctx).map(r => r.level), ['ERROR'], 'save missing');
   assert.match(reachProblems('menu', [{ cmd: 'load_world', args: { file: 'B.world' } }], ctx)[0].msg, /world B\.world not installed/);
   assert.match(reachProblems('menu', [{ cmd: 'nope_op' }], ctx)[0].msg, /nope_op not registered/);
-  assert.equal(reachProblems('menu', [{ cmd: 'screenshot' }], ctx).length, 0, 'harness-local op is fine');
+  assert.equal(reachProblems('menu', [{ cmd: 'screenshot' }, { cmd: 'value_mark' }, { cmd: 'value_check' }], ctx).length, 0, 'harness-local op is fine');
   const hollow = reachProblems('menu', [{ cmd: 'picker_play' }, { cmd: 'reflect_call' }], ctx);
   assert.deepEqual(hollow.map(r => r.level), ['WARN'], 'check right after play, no until');
   assert.equal(reachProblems('menu', [{ cmd: 'picker_play' }, { cmd: 'reflect_call', until: {} }], ctx).length, 0, 'until-wait: no warn');

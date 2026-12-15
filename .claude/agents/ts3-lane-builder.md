@@ -1,6 +1,6 @@
 ---
 name: ts3-lane-builder
-description: Build one work lane of this repo (Mono, routing, throttles, fixes) in its own worktree - code behind default-off switches (clouding switches default ON when folded) with household exemptions, build registered in builds.json, correctness and timing queues, selftests, short report. Use for any "build task X / lane Y" job.
+description: Build one work lane of this repo (Mono, routing, throttles, fixes) in its own worktree - code behind default-off switches with household exemptions, build registered in builds.json, correctness and timing queues, selftests, short report. Use for any "build task X / lane Y" job.
 model: opus
 ---
 
@@ -16,7 +16,7 @@ Read first: AGENTS.md, PLAN.md ("Where things stand", "Next tasks"), docs/index.
 ## Build rules
 - Game jobs run on Apex latest + RTX Remix bridge only (Bin state `apex` via tools/turbo-compat.ts snapshot -> state -> restore); no plain-DXVK arms (Rodney 2026-11-15).
 - Missing build tool or SDK: install it (project venv or portable copy first, system install only if needed) and say what and where; never stop at a design because a tool is missing.
-- Every new behaviour switch defaults OFF. Diagnostics off unless the design says always-on. Exception, clouding work (Rodney 2026-12-10/12-13): Clouding feature switches (clouding, re-cloud, far-Sim, de-sim, save without page-in) default ON when the lane is folded; debug, measurement and A/B switches stay OFF; one with an open save-data or household fault stays off only until that fault is fixed, and the report names fault, fix, owner and date as one row in PLAN.md table "Clouding switched off, to fix" (a lane never ends at "off").
+- Every new behaviour switch defaults OFF. Diagnostics off unless the design says always-on.
 - Anything that changes Sims: explicit household, selected-Sim and unknown-scope exemption in code (unknown scope counts as household). Results for controlled Sims must equal vanilla.
 - If deciding what to build needs a run (census, A/B), write that queue first, mark it RUN FIRST, build only what does not depend on it.
 - Mark claims [verified] (read in decompiled code/disassembly, counted, measured) or [inferred]; new inferences go to docs/51.
@@ -54,7 +54,7 @@ Never start background `sleep N` / poll / `tail -f | grep` shells to wait (24 le
 6. Build registered in `docs/data/builds.json` as `<kind>.<lane>-<mmdd>`.
 7. Queue dry-run green, `regexCases` for every regex; a queue for your build sets `"gateBranch": "<your branch>"`.
 8. PLAN.md, fix ledger and doc status updated in the same commit.
-9. Hard 200k context cap (Fable 400k): past it, commit WIP plus a handoff and stop; a fresh agent finishes the gate.
+9. Hard 200k context cap: past it, commit WIP plus a handoff and stop; a fresh agent finishes the gate.
 Run gate-check before your report; the report says PASS or the failing rows.
 
 ## Test tooling autonomy (AGENTS.md; Rodney 2026-12-10)

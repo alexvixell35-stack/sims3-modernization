@@ -147,12 +147,13 @@ namespace Ts3Fixes
         static ulong SrLotId(Sim s) { Lot l = s.LotCurrent; return l != null && !l.IsWorldLot ? l.LotId : 0UL; }
 
         // ReachUseCore.kStand* of place `at` against the partner at `to`: in reach (flat), same level, no wall of either Sim's lot between.
-        static int SrStand(Vector3 at, Vector3 to, ulong lotA, ulong lotB, float max)
+        // who: the Sim that would stand there (reachdoor's scope: the goal room's door openings are no wall, ReachDoor.cs).
+        static int SrStand(Sim who, Vector3 at, Vector3 to, ulong lotA, ulong lotB, float max)
         {
             float flat = BuFlat(at, to), dy = at.y - to.y;
             int st = ReachUseCore.Stand(flat, dy, false, max, kRuMaxDy);
             if (st != ReachUseCore.kStandOk) return st;
-            bool wall = (lotA != 0UL && RuWall(lotA, at, to)) || (lotB != 0UL && lotB != lotA && RuWall(lotB, at, to));
+            bool wall = (lotA != 0UL && RdWall(kRdSiteSocial, who, lotA, at, to)) || (lotB != 0UL && lotB != lotA && RdWall(kRdSiteSocial, who, lotB, at, to));
             return ReachUseCore.Stand(flat, dy, wall, max, kRuMaxDy);
         }
 
@@ -178,7 +179,7 @@ namespace Ts3Fixes
             Vector3 to = partner.Position;
             ulong lotP = SrLotId(partner);
             return RuNearPlan(walker, to, SocialReachCore.kWalkMin, SocialReachCore.kWalkMax, lotP, safeFromNonSimTask, RouteOrientationPreference.TowardsObject,
-                delegate(Vector3 at) { return SrStand(at, to, lotP, lotP, SocialReachCore.kWalkMax + kRuArriveSlack); }, out stand);
+                delegate(Vector3 at) { return SrStand(walker, at, to, lotP, lotP, SocialReachCore.kWalkMax + kRuArriveSlack); }, out stand);
         }
 
         // ---- a. a failed plan in DoRoute ----
@@ -210,7 +211,7 @@ namespace Ts3Fixes
             bool turn = BuValid(goal) && BuFlat(goal, at) <= SocialReachCore.kTurnSlack;
             bool helper = !starter && si.SocialJig != null && !turn;  // the game's placement jig (a social with its own jig is no talk social)
             bool inPosture = RuInPosture(sim);
-            int stand = SrStand(at, partner.Position, SrLotId(sim), SrLotId(partner), SocialReachCore.kTalkMax);
+            int stand = SrStand(sim, at, partner.Position, SrLotId(sim), SrLotId(partner), SocialReachCore.kTalkMax);
             int step = SocialReachCore.Step(site, stand, inPosture, false, turn, helper);
             SrCase s = new SrCase();
             s.Partner = partner; s.Site = site;
@@ -241,7 +242,7 @@ namespace Ts3Fixes
             bool walked = s.Near != null;
             if (walked)
             {
-                int stand = SrStand(at, to, SrLotId(sim), SrLotId(partner), SocialReachCore.kTalkMax);
+                int stand = SrStand(sim, at, to, SrLotId(sim), SrLotId(partner), SocialReachCore.kTalkMax);
                 if (stand != ReachUseCore.kStandOk)
                 {
                     c[kSrStopped]++;
@@ -287,7 +288,7 @@ namespace Ts3Fixes
             Route cur = simA.IsRouting && simA.RoutingComponent != null ? simA.RoutingComponent.GetCurrentRoute() : null;
             if (cur != null) { Vector3 end = cur.GetDestPoint(); if (BuValid(end)) { pa = end; moving = true; } }
             bool inPosture = RuInPosture(simA);
-            int stand = SrStand(pa, pb, SrLotId(simA), SrLotId(simB), SocialReachCore.kTalkMax);
+            int stand = SrStand(simA, pa, pb, SrLotId(simA), SrLotId(simB), SocialReachCore.kTalkMax);
             int step = SocialReachCore.Step(SocialReachCore.kPlace, stand, inPosture, moving, false, false);
             Route near = null;
             if (step == SocialReachCore.kWalk)
@@ -409,7 +410,7 @@ namespace Ts3Fixes
                     lot.IsWorldLot ? 0UL : lot.LotId, lot.IsWorldLot ? null : new int[] { o.RoomId }).Succeeded();
                 if (gameOk) continue;
                 closed++;
-                int stand = SrStand(sel.Position, o.Position, lotS, SrLotId(o), SocialReachCore.kTalkMax);
+                int stand = SrStand(sel, sel.Position, o.Position, lotS, SrLotId(o), SocialReachCore.kTalkMax);
                 int step = SocialReachCore.Step(SocialReachCore.kPlace, stand, RuInPosture(sel), false, false, false);
                 Route near = null;
                 if (step == SocialReachCore.kWalk) { int ns; near = SrNearPlan(sel, o, false, out ns); if (near == null) stand = ns; }

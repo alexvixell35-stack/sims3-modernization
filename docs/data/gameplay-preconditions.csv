@@ -146,6 +146,7 @@ sim_where,ReproHandlers,Any,none (read; fails when the Sim left the sim_strand s
 strand_many,HitchReproHandlers,Live,none,stress,,handler,live
 sim_visit_lot,ReproHandlers,Live,Go Here / Visit Lot on a lot,natural,active household Sim; townies go by autonomy or invitation,handler + R-HH-4,live
 sim_route_to,ReproHandlers,Live,Go Here,natural,active household Sim,handler,live
+window_reach,WindowReachHandlers,Live,none (forced extinguish plans without a fire),stress,WindowReachMemoCheck pick first,handler,live
 route_replan,ReproHandlers,Live,none (forced replan),stress,,handler,live
 sim_portal_trip,ReproHandlers,Live,taking a portal / sewer hole (Supernatural / ITF),natural,a portal on the lot,handler,live
 thumbnails,ReproHandlers,Any,none (thumbnail cache churn),stress,,handler,none
@@ -325,8 +326,14 @@ slot_close,ForcedReproHandlers,Live,"none: puts one object on an object's routin
 trigger_battery,TriggerBatteryHandlers,Live,"none: cheap live triggers for ts3fixes fixes that never fired in a test run, each setting up the bug's precondition with EA's API (docs/653)",stress,"NPC couples / Sims of non-active households; the active Sim for the speed triggers",handler,live
 hang_spin,HangStackHandlers,Live,none (TEST-ONLY: a script task freezes the sim thread for sec; docs/885),stress,forced freeze for the [HangStack] capture test only,handler,none
 hang_native,HangStackHandlers,Live,none (TEST-ONLY: a script task loops GC.Collect for sec; docs/885),stress,forced freeze for the [HangStack] capture test only,handler,none
+garden_plant,GardenHandlers,Live,"none: a garden plant (seed, growth level) put on the selected Sim's lot for the tendskip repro; a player plants seeds from inventory",cheat,selected Sim on a lot,handler,none
+plant_alarm,PlantAlarmHandlers,Live,"none: the growth alarm of a planted plant taken away by force (repro plant-alarm-repair); mark and read only count",stress,garden_plant in the same session,handler,live
 opp_accept,LotsSpecialHandlers,Live,accepting an adventure / opportunity offered on a vacation (job board or phone),natural,EP World Adventures; the Sim is in the active household; the opportunity is available for that Sim (docs/370 §59.6),handler,live
 opp_state,LotsSpecialHandlers,Any,none (read: the last opp_accept phase and id),harness,,handler,none
 scuba_dive,LotsSpecialHandlers,Live,Go Here to a dive lot then Scuba Dive Here on the buoy,natural,EP Island Paradise; active household Sim; a dive lot with a scuba buoy (docs/370 §59.6),handler + R-HH-4,live
 scuba_state,LotsSpecialHandlers,Any,none (read: Sim on a dive lot; scuba interaction seen),harness,,handler,none
 start_room_fire,StoryHandlers,Live,"none: fires come from cooking at low skill / fireplaces / candles / lightning (a whole room at once is a test setup; docs/629)",cheat,home lot,handler,live
+ungreeted_go_in,UngreetedReproHandlers,Live,"none: picks an adult NPC not greeted on the active home, stands it outdoors on that lot, sets locked home doors to Anybody (restore puts the locks back) and orders it into a household Sim's room (test set-up, docs/185 §5.2)",cheat,"an active household with a home lot; instantiates an adult of another household when none is instantiated (new game)",handler,live
+social_jig,ForcedReproHandlers,Live,"none: puts a social jig in the world the way EA socials do (CreateObjectOutOfWorld, RegisterParticipants, AddToWorld); clear destroys objects near the place (test set-up, docs/761 §4; moveobjects cheat)",cheat,,handler,live
+school_census,SchoolCensusHandlers,Live,none (read),harness,,handler,live
+save_census,SaveCensusHandlers,Live,none (read; docs/1016),harness,,handler,live

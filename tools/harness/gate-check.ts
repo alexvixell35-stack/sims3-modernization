@@ -34,6 +34,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
 import { acquireHeavy, armMaxHours, needsFullTiming, parseMaxHours, releaseAll, timingDeferredProblem } from '../selftest-lock.ts';
 import { guardExit, killTree, track } from '../proctree.ts';
+import { isSteamGame } from './game-exe.ts';
 import { inflightDir, runMutantsCli, textHash } from './run-mutants.ts';
 
 type Status = 'PASS' | 'FAIL' | 'WARN';
@@ -133,6 +134,15 @@ export function selectQueues(a: { changed: string[]; all: string[]; text: (q: st
 // other branches) `git diff base...branch` picks one of them and lists every queue the base already holds.
 export const changedQueues = (changes: Change[], oid: (p: string) => string | undefined, baseOid: (p: string) => string | undefined) =>
   changes.filter(x => live(x) && /^tools\/harness\/queues\/[^/]+\.json$/.test(x.path) && (!oid(x.path) || oid(x.path) !== baseOid(x.path))).map(x => x.path);
+
+// A queue marked "edition": "steam" or "ea" pins packages that exist only on that edition's machine: the gate of the other edition leaves it out.
+// No mark = both. The mark is the queue's own top-level key, so a queue stays in the gate until somebody sets it on purpose.
+// mutant: ["edition mark ignored", "return (e !== 'steam' && e !== 'ea') || (e === 'steam') === steam;", "return true;"]
+// mutant: ["edition mark reversed", "(e === 'steam') === steam", "(e === 'steam') !== steam"]
+export const forEdition = (text: string | undefined, steam = isSteamGame()): boolean => {
+  let e: unknown; try { e = JSON.parse(text ?? '')?.edition; } catch { /* the dry run reports a broken file */ }
+  return (e !== 'steam' && e !== 'ea') || (e === 'steam') === steam;
+};
 
 // every item run once, at most `jobs` at a time
 export async function runPool<T>(items: T[], jobs: number, one: (x: T) => Promise<void>): Promise<void> {
@@ -303,7 +313,7 @@ function build(root: string, branch: string, base: string, allQueues = false, jo
   const oids = (ref: string) => new Map(git(root, 'ls-tree', ref, 'tools/harness/queues/').split('\n').filter(Boolean).map(l => { const [m, p] = l.split('\t'); return [p, m.split(' ')[2]]; }));
   const ours = oids(branch), theirs = oids(base);
   const queues = selectQueues({ changed: changedQueues(changes, p => ours.get(p), p => theirs.get(p)), all: allQ, text: q => qtext().get(q) ?? '',
-    builds: changedBy('docs/data/builds.json', 'builds', 'name', true), repros: changedBy('tools/harness/repros.json', undefined, 'id'), allQueues });
+    builds: changedBy('docs/data/builds.json', 'builds', 'name', true), repros: changedBy('tools/harness/repros.json', undefined, 'id'), allQueues }).filter(q => forEdition(qtext().get(q)));
   return {
     head, tree, slug: slugOf(branch), changes, read: show, added,
     blob: p => git(root, 'rev-parse', `${branch}:${p}`).trim(),
@@ -437,6 +447,10 @@ async function selfCheck() {
   // 4c base: a queue the base's tip already holds byte for byte is not this branch's change; a differing or new one is
   const cq = [...ch('tools/harness/queues/same.json', 'tools/harness/queues/edited.json', 'tools/harness/queues/new.json', 'PLAN.md'), { status: 'D', path: 'tools/harness/queues/gone.json' }];
   ok(changedQueues(cq, p => ({ same: '1', edited: '2', new: '3' } as any)[/(\w+)\.json/.exec(p)?.[1] ?? ''], p => ({ same: '1', edited: '1' } as any)[/(\w+)\.json/.exec(p)?.[1] ?? '']).map(p => p.slice(21)).join() === 'edited.json,new.json', 'queues changed against the base tip');
+  // 4c2 edition mark: left out on the other edition only
+  ok(forEdition('{"edition":"steam"}', true) && !forEdition('{"edition":"steam"}', false), 'a Steam queue: gate of Steam only');
+  ok(forEdition('{"edition":"ea"}', false) && !forEdition('{"edition":"ea"}', true), 'an EA queue: gate of EA only');
+  ok([true, false].every(s => forEdition('{"jobs":[]}', s) && forEdition('{"edition":"xx"}', s) && forEdition('{bad', s) && forEdition(undefined, s)), 'no or unknown mark: every gate');
   // 4d parallel run: every queue runs, at most 4 at once, and a failure keeps its own verdict
   const d = mkdtempSync(join(tmpdir(), 'gate-check-'));
   try {

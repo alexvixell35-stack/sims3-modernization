@@ -3,7 +3,7 @@
 // Lock: <main checkout>/probe-out/selftest/lock (JSON: pid, worktree, start). A holder whose pid is dead is stale and is taken over.
 // Stamp: <main checkout>/probe-out/selftest/<sha>.json (the gate-check lane had no stamp format yet; reuse this one).
 import { execFileSync, spawnSync } from 'node:child_process';
-import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, renameSync, rmSync, statSync, unlinkSync, writeFileSync, openSync, closeSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, renameSync, rmSync, statSync, unlinkSync, writeFileSync, openSync, closeSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { basename, dirname, join, resolve } from 'node:path';
 
@@ -451,7 +451,7 @@ function selfCheck() {
     ok(/^pid \d+ since /.test(runningIn(rd, wtA)) && runningIn(rd, wtB) === '' && runningIn(rd, wtA, () => false) === '', 'marker: live / other root / dead pid');
     relM(); ok(runningIn(rd, wtA) === '' && readdirSync(join(rd, 'running')).length === 0, 'marker removed on release');
     // a plain dir inside a repo is a foreign checkout; the repo itself is not
-    const fr = mkdtempSync(join(tmpdir(), 'selftest-lock-fr-')); mkdirSync(join(fr, 'sub'), { recursive: true }); execFileSync('git', ['init', '-q', fr]);
+    const fr = realpathSync.native(mkdtempSync(join(tmpdir(), 'selftest-lock-fr-'))); mkdirSync(join(fr, 'sub'), { recursive: true }); execFileSync('git', ['init', '-q', fr]);
     const frSub = foreignCheckout(join(fr, 'sub')), frTop = foreignCheckout(fr); rmSync(fr, { recursive: true, force: true });
     ok(frTop === '' && low(frSub) === low(fr), `foreign checkout: ${frSub}`);
     // a slot file mid-delete by another run (Windows EPERM on create) is busy, not fatal: the next open succeeds

@@ -13,6 +13,7 @@
 // gets only base..commit cherry-picked (-x), so a fix cut from master never drags master into a lane. A conflict aborts only that fix; fixes merged
 // before it are still built, repinned and committed. A queue whose jobs all carry a pinReason is repinned by text (repin.ts skips it).
 // Scope: a fix applies to a line when scope is "all" or a token is part of the queue name or the worktree's branch.
+// A release/* branch is the tested product: a fix reaches it only when a token is that branch's full name.
 // Conflicts: tools/agent-merge.cjs first, then builds.json (union by name), docs/index.md + *.jsonl (keep both), the
 // TS3NATIVE_VERSION define (ours; the rebuild sets it again). Still conflicted: merge --abort, ticket probe-out/propagate/<line>-<fix>.md,
 // one headless `claude -p --model sonnet` (PROPAGATE_AGENT_CMD=<script.js> replaces it: node <script> <worktree> <commit> <ticket>),
@@ -51,10 +52,11 @@ const abortOp = (cwd: string) => { if (existsSync(join(gitDir(cwd), 'CHERRY_PICK
 const conflicted = (cwd: string) => git(cwd, 'diff', '--name-only', '--diff-filter=U').split('\n').filter(Boolean);
 const alive = (pid: number) => { try { process.kill(pid, 0); return true; } catch (e: any) { return e.code === 'EPERM'; } };
 const short = (c: string) => c.slice(0, 9);
-const trailers = (session?: string) => ['Assisted with AI', ...(session ? [/^Claude-Session:/.test(session) ? session : `Claude-Session: ${session}`] : [])].join('\n');
+const trailers = (session?: string) => ['Assisted with AI', ...(session ? [/^Session:/.test(session) ? session : `Session: ${session}`] : [])].join('\n');
 
 export const readLedger = (f = LEDGER): Fix[] => existsSync(f) ? readFileSync(f, 'utf8').split('\n').filter(l => l.trim()).map(l => JSON.parse(l)) : [];
-export const inScope = (fix: Fix, l: { name: string }, branch = '') => fix.scope.split(',').map(s => s.trim()).filter(Boolean).some(s => s === 'all' || l.name.includes(s) || branch.includes(s));
+// mutant: ["a release line takes every fix", "branch.startsWith('release/') ? s === branch : ", ""]
+export const inScope = (fix: Fix, l: { name: string }, branch = '') => fix.scope.split(',').map(s => s.trim()).filter(Boolean).some(s => branch.startsWith('release/') ? s === branch : s === 'all' || l.name.includes(s) || branch.includes(s));
 const loadState = (pdir: string): PState => { try { return JSON.parse(readFileSync(join(pdir, 'state.json'), 'utf8')); } catch { return { lines: {} }; } };
 const saveState = (pdir: string, s: PState) => { mkdirSync(pdir, { recursive: true }); writeFileSync(join(pdir, 'state.json'), JSON.stringify(s, null, 1)); };
 const lineState = (s: PState, key: string) => (s.lines[key] ??= { fails: {}, blocked: {} });
@@ -411,6 +413,7 @@ function selfTest() {
   assert.equal(resolveHunks('<<<<<<< HEAD\nx\n||||||| base\no\n=======\ny\nx\n>>>>>>> f\n', unionPick), 'x\ny\n', 'diff3 base dropped, union keeps order');
   assert.equal(resolveHunks('<<<<<<< HEAD\nint a;\n=======\nint b;\n>>>>>>> f', versionPick), null);
   assert.ok(inScope({ scope: 'clouded' } as Fix, { name: 'clouded-integ-1205b' }) && inScope({ scope: 'all' } as Fix, { name: 'x' }) && !inScope({ scope: 'clouded' } as Fix, { name: 'world-census' }) && inScope({ scope: 'x,npchome' } as Fix, { name: 'q' }, 'bugfix/clouded-npchome-row'));
+  for (const [scope, want] of [['all', false], ['v035', false], ['release', false], ['all,release/v035', true]] as const) assert.equal(inScope({ scope } as Fix, { name: 'release-verify-v035' }, 'release/v035'), want, `release line, scope ${scope}`);
   { const row = (name: string, kind = 'asi') => ({ name, kind, sha256: '0', created: 'x' }) as unknown as Build, d = [row('ts3native.ini.s', 'ini'), row('native.s'), row('ts3native.asi.t')];
     assert.equal(findAsiRow(d, 's')?.name, 'native.s', 'short-named asi row found'); assert.equal(findAsiRow(d, 't')?.name, 'ts3native.asi.t'); assert.equal(findAsiRow(d, 'u'), undefined); }
   assert.equal(versionSlug('clouded-integ-1205b', 2), 'cloudedinteg1205bp2'); assert.equal(versionSlug('1205-x', 1), 'p1205xp1');
@@ -455,7 +458,7 @@ function selfTest() {
     assert.match(r, /merged \w{9}; set line-p1 \(asi\); pushed/, r); assert.equal(builds[0].native, true);
     assert.ok(isAncestor(wt, f1.commit) && !isAncestor(wt, fOut.commit), 'out-of-scope fix not merged');
     assert.match(readFileSync(join(wt, 'q/line.json'), 'utf8'), /line-p1/); assert.equal(st.lastGood, g(wt, 'rev-parse', 'HEAD'));
-    assert.match(g(wt, 'log', '-1', '--format=%B'), /Assisted with AI\nClaude-Session: https:\/\/example\.invalid\/s\s*$/, 'trailers last');
+    assert.match(g(wt, 'log', '-1', '--format=%B'), /Assisted with AI\nSession: https:\/\/example\.invalid\/s\s*$/, 'trailers last');
     // ancestor skip: nothing merged, no build
     r = propagateLine(l, [f1], st, o); assert.match(r, /up to date/); assert.equal(builds.length, 1);
     // known conflicts: builds.json union by name, index.md keep both
