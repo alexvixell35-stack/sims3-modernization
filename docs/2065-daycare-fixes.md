@@ -1,6 +1,6 @@
 # 2065: daycare removing one child clears another child's problem-child mark
 
-2026-12-15. Static: decompiled game code (simler90's core; vanilla has the same code). Built, not run in game.
+2026-12-15. Static: decompiled game code (simler90's core; vanilla has the same code). In game: forced probe PASS (ball-1214l18, 2026-12-15).
 
 Switches (default on): `problemchildclear` + `problemchildclearhh` (EA bug, so the household's daycare too). Code: `mods/ts3fixes/src/DaycareFix1215.cs`, rule in
 `DaycareFix1215Core.cs`, self-check `tools/selftest/dcrfix1215`, status op `DaycareFix1215Check`. No counters, nothing saved. Checked against the mod first:
