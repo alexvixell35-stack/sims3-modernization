@@ -542,6 +542,12 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kTravelBuffSideEffects value="True" />
     <kTravelBuffSideEffectsHh value="True" />
     <kVoodooBindWait value="True" />
+    <kSculptSimCost value="True" />
+    <kSculptSimCostHh value="True" />
+    <kTimeMachinePast value="True" />
+    <kTimeMachinePastHh value="True" />
+    <kSculptScrapOrphan value="True" />
+    <kSculptScrapOrphanHh value="True" />
     <kSaunaWooHooPreg value="True" />
     <kLotEntryPet value="False" />
     <kHorseLotEntry value="False" />

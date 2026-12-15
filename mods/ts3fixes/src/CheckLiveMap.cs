@@ -582,6 +582,8 @@ namespace Ts3Fixes
                 case "scavengernolot": return EpLive(typeof(BScHook), 1);
                 case "sciencefxstop": return EpLive(typeof(B12SfHook), 1, "sSfSet", sSfSet, null, "sSfStop", sSfStop, 0);
                 case "sculptpose": return EpLive(typeof(SpHook), 1, "sSpSculptee", sSpSculptee, null, "sSpSculptor", sSpSculptor, null);
+                case "sculptscraporphan": return EpJoin(EpJoin(EpLive(typeof(Inv15PastHook), 1), EpLive(typeof(Inv15ScrapHook), 0, "sInv15Scraps", sInv15Scraps, null)), EpLive(typeof(Inv15SculptHook), 1));
+                case "sculptsimcost": return EpJoin(EpJoin(EpLive(typeof(Inv15PastHook), 1), EpLive(typeof(Inv15ScrapHook), 0, "sInv15Scraps", sInv15Scraps, null)), EpLive(typeof(Inv15SculptHook), 1));
                 case "seasickpaused": return EpLive(typeof(SeasickHook), 1);
                 case "seasondup": return EpJoin(EpLive(typeof(LfDnp), 0), EpLive(typeof(LfSeason), 0));
                 case "seasonimposter": return EpLive(typeof(SeasonImposterHook), 1);
@@ -709,6 +711,7 @@ namespace Ts3Fixes
                 case "termlenguard": return EpLive(typeof(TlCourseHook), 2);
                 case "tileguard": return EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(TgCreateHook), 0), EpLive(typeof(TgMedHook), 0)), EpLive(typeof(TgNauseaHook), 0, "sTgNauseaJig", sTgNauseaJig, null)), EpLive(typeof(TgRainbowHook), 0)), EpLive(typeof(TgVisitHook), 0, "sTgGuest", sTgGuest, null));
                 case "tileguardhh": return EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(TgCreateHook), 0), EpLive(typeof(TgMedHook), 0)), EpLive(typeof(TgNauseaHook), 0, "sTgNauseaJig", sTgNauseaJig, null)), EpLive(typeof(TgRainbowHook), 0)), EpLive(typeof(TgVisitHook), 0, "sTgGuest", sTgGuest, null));
+                case "timemachinepast": return EpJoin(EpJoin(EpLive(typeof(Inv15PastHook), 1), EpLive(typeof(Inv15ScrapHook), 0, "sInv15Scraps", sInv15Scraps, null)), EpLive(typeof(Inv15SculptHook), 1));
                 case "timeralarmleak": return EpLive(typeof(W86TimerHook), 1);
                 case "timetravelleave": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(SwBurAlarmHook), 0), EpLive(typeof(SwBurPetHook), 1)), EpLive(typeof(SwCopKegHook), 0)), EpLive(typeof(SwCopTeenHook), 0)), EpLive(typeof(SwTtLeaveHook), 0)), EpLive(typeof(SwWwHook), 0));
                 case "tipsnpcend": return EpLive(typeof(TneLoopHook), 1);

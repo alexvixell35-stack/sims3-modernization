@@ -339,6 +339,12 @@ namespace Ts3Fixes
         [Tunable] public static bool kTravelBuffSideEffects = true;  // travelbuffsideeffects (docs/2041): storing buffs for travel skips Power Nap's motive refill and Botinitus' Become Plant Sim (Depleted Magic stays EA's); never household, selected or unknown-scope Sims
         [Tunable] public static bool kTravelBuffSideEffectsHh = true;   // travelbuffsideeffectshh: travelbuffsideeffects for household and selected Sims too (with travelbuffsideeffects)
         [Tunable] public static bool kVoodooBindWait = true;      // ON by default (2026-12-10 import, docs/500): voodoo Bind's wait for a sleeping Sim ends on cancel or when the sleeper is gone (EaBugs500.cs)
+        [Tunable] public static bool kSculptSimCost = true;  // sculptsimcost (docs/2061): Sculpt Sim charges the material cost the menu shows
+        [Tunable] public static bool kSculptSimCostHh = true;  // sculptsimcosthh (docs/2061): the same for household Sims
+        [Tunable] public static bool kTimeMachinePast = true;  // timemachinepast (docs/2061): a failed time-altering past event no longer counts as one
+        [Tunable] public static bool kTimeMachinePastHh = true;  // timemachinepasthh (docs/2061): the same for household Sims
+        [Tunable] public static bool kSculptScrapOrphan = true;  // sculptscraporphan (docs/2061): the metal scrap a sculpture used up is destroyed, not left in the scene
+        [Tunable] public static bool kSculptScrapOrphanHh = true;  // sculptscraporphanhh (docs/2061): the same for household Sims
         [Tunable] public static bool kSaunaWooHooPreg = true;     // ON by default (2026-12-10 import, docs/500): sauna WooHoo is not offered on a visibly pregnant target (EA tested the actor twice) (EaBugs500.cs)
         [Tunable] public static bool kLotEntryPet = false;        // off by default (v0.3.4 RC 2026-12-10: fired in natural play only, no off/on check), docs/500: a horse's or pet's failed door plan does not validate Lot.PlanRouteIntoLot's cache for everyone (EaBugs500.cs)
         [Tunable] public static bool kHorseLotEntry = false;      // off by default (v0.3.4 RC 2026-12-10: fired in natural play only, no off/on check), docs/500 §6: a non-player horse on the ground skips Lot.PlanRouteIntoLot's door plan to an off-ground door spot no portal lets horses reach, and runs EA's mailbox fallback at once (EaBugs500b.cs)

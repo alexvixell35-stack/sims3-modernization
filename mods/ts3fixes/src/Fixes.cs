@@ -603,6 +603,7 @@ namespace Ts3Fixes
             ApplyFamilyBath();    // docs/686 §44 (FamilyBath.cs): familybath / familybathhh / familybathlog, familybath and familybathhh ON, familybathlog off (changes an EA rule for household members, never past a player lock); swaps GenericPrivacySituation.OtherSimCanIgnorePrivacy
             ApplyCloudedBorn();    // docs/370 P2 (CloudedBorn.cs): cloudedborn, off; world-load handler + pre-hooks Lot.MoveIn, LotManager.SelectRandomLotForNPCMoveIn, RealEstateManager.ChooseLot, MovingDialog.Show (inert without native born lots)
             ApplyCloudedVenues();  // docs/370 sec. 43 (CloudedVenues.cs): kCloudedVenues, off; destination page-in hooks
+            ApplyInventingFix1215();  // docs/2061 (InventingFix1215.cs): sculptsimcost, timemachinepast, sculptscraporphan, ON (EA bugs, hh twins ON)
             ApplyCloudedProxy();   // docs/370 sec. 52 (CloudedProxy.cs): pre-hook CareerManager.OnLoadFixup (rabbit-hole job hold; inert without a born proxy row)
             ApplyCloudedRabbitHoleHousehold();   // docs/370 sec. 74 (CloudedRabbitHoleHousehold.cs): job-building reader guards + on-demand page-in (inert while nothing is parked)
             ApplyCloudedRabbitHoleLive();   // docs/370 sec. 68 (CloudedRabbitHoleLive.cs): rabbit-hole query / job-list page-in, GetJob held-Sim guard (inert while no rabbit-hole row is out)
@@ -3567,6 +3568,12 @@ namespace Ts3Fixes
                 case "travelbuffsideeffects": return Instantiator.kTravelBuffSideEffects;  // EA bug fix, ON, never household Sims (BuffFix.cs, docs/2041)
                 case "travelbuffsideeffectshh": return Instantiator.kTravelBuffSideEffectsHh;  // the same for household and selected Sims, on (EA bug, EA's own path)
                 case "voodoobindwait": return Instantiator.kVoodooBindWait;  // EA bug fix, ON (EaBugs500.cs, docs/500)
+                case "sculptsimcost": return Instantiator.kSculptSimCost;  // EA bug fix, ON (InventingFix1215.cs, docs/2061): Sculpt Sim charges the material cost the menu shows
+                case "sculptsimcosthh": return Instantiator.kSculptSimCostHh;  // household Sims too, ON (InventingFix1215.cs, docs/2061)
+                case "timemachinepast": return Instantiator.kTimeMachinePast;  // EA bug fix, ON (InventingFix1215.cs, docs/2061): a failed time-altering past event no longer counts as one
+                case "timemachinepasthh": return Instantiator.kTimeMachinePastHh;  // household Sims too, ON (InventingFix1215.cs, docs/2061)
+                case "sculptscraporphan": return Instantiator.kSculptScrapOrphan;  // EA bug fix, ON (InventingFix1215.cs, docs/2061): the metal scrap a sculpture used up is destroyed, not left in the scene
+                case "sculptscraporphanhh": return Instantiator.kSculptScrapOrphanHh;  // household Sims too, ON (InventingFix1215.cs, docs/2061)
                 case "saunawoohoopreg": return Instantiator.kSaunaWooHooPreg;  // EA bug fix, ON (EaBugs500.cs, docs/500)
                 case "lotentrypet": return Instantiator.kLotEntryPet;  // EA bug fix, off in the v0.3.4 RC (EaBugs500.cs, docs/500)
                 case "horselotentry": return Instantiator.kHorseLotEntry;  // EA bug fix, off in the v0.3.4 RC (EaBugs500b.cs, docs/500)
