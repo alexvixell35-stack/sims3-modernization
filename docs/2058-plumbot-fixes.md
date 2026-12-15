@@ -1,6 +1,6 @@
 # 2058: two EA servobot (plumbot) bugs (move chip ghosts, Broke Emotion mode traits)
 
-2026-12-15. Static: decompiled game code (simler90's core; vanilla has the same calls). Built, not run in game.
+2026-12-15. Static: decompiled game code (simler90's core; vanilla has the same calls). In game: forced probes PASS (ball-1214l19, 2026-12-15).
 
 Switches (all default on, each with a `...hh` twin on, EA bugs so household bots too): `botmovechip`, `brokeemotionmode`. Code:
 `mods/ts3fixes/src/PlumbotFix1215.cs`, rules in `PlumbotFix1215Core.cs`, self-check `tools/selftest/botfix1215`, status op `PlumbotFix1215Check`.
