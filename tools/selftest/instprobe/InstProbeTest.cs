@@ -35,6 +35,7 @@ static class InstProbeTest
             "split: total busy spot ageup create native oncreation onstartup footprint initobj rest");
         int[] q = InstProbeCore.Split(10, 10, 0, 30, 20, 20, 0, 0);
         Check(q[5] == 0 && q[10] == 0 && q[2] == 0, "split never goes below 0 (timer jitter, nested create)");
+        Check(InstProbeCore.NativeUs(50, 15, 10) == p[5] && InstProbeCore.NativeUs(30, 20, 20) == 0, "createsplit row (ME-7) = the native part");
         int[] big = InstProbeCore.Split(uint.MaxValue, uint.MaxValue, 0, 0, 0, 0, 0, 0);
         Check(big[0] == int.MaxValue && big[10] == int.MaxValue, "split clips to int");
         Check(InstProbeCore.kParts[0] == "total" && InstProbeCore.kParts[10] == "rest" && InstProbeCore.kParts[13] == "f1x", "part names line up with Split");

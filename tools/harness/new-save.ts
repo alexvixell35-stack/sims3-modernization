@@ -2,7 +2,8 @@
 // Usage: node tools/harness/new-save.ts --world "Bridgeport.world" --save Baseline-BP-fresh [--household Name] [--members 2]
 // Without --household it picks the first household with --members Sims (sorted by name, so it is repeatable).
 import { parseArgs } from 'node:util';
-import { GUARD_MS, stallGuard } from './game-alive.ts';
+import { stallGuard } from './game-alive.ts';
+import { saveAndCheck } from './save-written.ts';
 
 const { values } = parseArgs({ options: {
   world: { type: 'string' }, save: { type: 'string' }, household: { type: 'string' },
@@ -71,16 +72,9 @@ await until('live mode', 180, async () => (await agent('game_state')).result?.su
 await clearDialogs();
 
 await agent('set_speed', { speed: 'pause' });
-const saved = await agent('save_game', { name: values.save });
-if (!saved.ok) throw new Error(`save_game: ${saved.error}`);
-// Fail fast (Rodney 2026-10-16): the agent answers, no save in progress and no async_log line, twice ~30 s apart = the
-// save never ran or ended without its line. The generic guard cannot see that: the heartbeat moves while paused.
 const saveGuard = stallGuard('save', { port: Number(values.port) });
-let idle = 0, idleAt = Date.now() + GUARD_MS;
-await until('saved', 240, async () => {
-  const st = await agent('game_state');
-  const done = st.result?.save_in_progress === false && (await agent('async_log')).result.some((l: string) => l.includes(`save ${values.save} -> `));
-  if (!done && Date.now() >= idleAt) { idleAt = Date.now() + GUARD_MS; idle = st.ok && st.result?.save_in_progress === false ? idle + 1 : 0; }
-  return done;
-}, async () => (await saveGuard()) || (idle >= 2 ? `save ${values.save}: not in progress and no async_log line for ~${2 * GUARD_MS / 1000} s (fail-fast guard)` : ''));
+// the agent waits for an open popup before it saves; nothing else clears dialogs in this script
+const saved = await saveAndCheck({ ag: agent, log }, values.save, { guard: async () => { await clearDialogs(); return saveGuard(); } });
+// mutant: ["failed save does not stop", "if (saved.error) throw", "if (false) throw"]
+if (saved.error) throw new Error(`save_game: ${saved.error}`);
 log(`created ${values.save}.sims3 in ${values.world} with the ${pick.name} household`);

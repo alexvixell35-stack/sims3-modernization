@@ -75,8 +75,8 @@ namespace Ts3Fixes
         static int sDdScanUs, sDdKinds; // sDdKinds: the untrusted mask of the open delta run
         static EventListener sDdPregListener;
         // ours, reviewed: the sweep body (removals only), the noted test writers, TakeARiskCheck (restores the list it swaps, then
-        // notes), the static initializer (its GetField("mDad") is sPregDad, whose only SetValue is DescriptionHolders' removal)
-        static readonly string[] kDdAllowed = { "Ts3Fixes.Fixes::DescriptionHolders", "Ts3Fixes.Fixes::DdSetPregnancy", "Ts3Fixes.Fixes::TakeARiskCheck", "Ts3Fixes.Fixes::.cctor" };
+        // notes), HeldDads (HeldRefs.cs: the father's new body, then notes), the static initializer (its GetField("mDad") is sPregDad, whose only SetValue is DescriptionHolders' removal)
+        static readonly string[] kDdAllowed = { "Ts3Fixes.Fixes::DescriptionHolders", "Ts3Fixes.Fixes::DdSetPregnancy", "Ts3Fixes.Fixes::HeldDads", "Ts3Fixes.Fixes::TakeARiskCheck", "Ts3Fixes.Fixes::.cctor" };
         static float sDdFullH;
         static Dictionary<ulong, bool> sDdTaken, sDdLeft, sDdDuringDesc, sDdDuringSim;
 
@@ -361,7 +361,7 @@ namespace Ts3Fixes
             }
             Pregnancy preg = (kinds & DescWriterScan.KPregnancy) != 0 ? d.Pregnancy : null;
             Sim dad = preg != null && sPregDad != null ? sPregDad.GetValue(preg) as Sim : null;
-            if (dad != null && dad.HasBeenDestroyed && !(sDdDuringSim != null && sDdDuringSim.ContainsKey(dad.ObjectId.Value))) n++;
+            if (dad != null && dad.HasBeenDestroyed && !HeldGone(dad) && !(sDdDuringSim != null && sDdDuringSim.ContainsKey(dad.ObjectId.Value))) n++;
             return n;
         }
         static bool DdGoneUnexplained(SimDescription r)

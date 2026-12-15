@@ -50,6 +50,7 @@ namespace Ts3Fixes
                 Vector3 fwd = dest - h;
                 fwd.y = 0f;
                 fwd = fwd.LengthSqr() > 0.01f ? fwd / fwd.Length() : sim.ForwardVector;
+                if (TgRefuse(sim, h, "staged", kind)) return false;   // docs/370 136 clouded teleport gate: the game's own trip
                 PlaceSim(sim, h, fwd, "staged " + kind + " lot " + (lot != null ? lot.LotId : 0UL));
                 StageNoteLoop(sim);
                 c[kCStPlaced]++;

@@ -24,6 +24,7 @@ namespace Ts3Fixes
         {
             public void LeaveHook(bool showTNS, Career.LeaveJobReason reason)
             {
+                FsnTouch(((Career)(object)this).OwnerDescription, FarSimNraasCore.KLeave);  // FS-14: a far Sim wakes first (FarSimNraas.cs)
                 LeaveOrig(showTNS, reason);
                 if (sLeaveOnExit == null || sLeaveJobNow == null || !ShortcutOn("leavejobdispose")) return;
                 Career c = (Career)(object)this;

@@ -1,0 +1,104 @@
+{
+  "note": "fo15-1204 (docs/358 §17, FO-15, WRITTEN, NOT RUN): world-lot and lot-less objects (docs/340 row FO-15, gate repros PASS). Every class stays live (decision table docs/358 §17.1); three jobs check it while lots are parked: the world lot never far, lot-less timers on time (census of AlarmManager.Global, the data for docs/346 Q2), lot-less vehicles moving. Gate: queue PASS, farobjWlLate 0, farobjWlWorldBad 0, farobjWlErrors 0, farobjLate 0, farobjParkedHousehold 0. Build set game-copy/fo15-1204/. Repin to the current master set before a game run.",
+  "agentPackage": "game-copy/fo15-1204/ts3agent.package",
+  "rewind": "auto",
+  "stopQueueOnFail": false,
+  "jobs": [
+    {
+      "id": "bp-fo15-worldlot-never",
+      "note": "[est 8 min] repro farobj-worldlot-never: the world lot is never parked or FarLight; the global manager has no late timer.",
+      "asi": "game-copy/fo15-1204/ts3native.asi",
+      "iniBase": "game-copy/fo15-1204/ts3native.ini",
+      "fixesPackage": "game-copy/fo15-1204/ts3fixes.package",
+      "pinReason": "fo15-1204 stage (branch feature/fo15-worldlot-1204): ts3fixes.package and ts3agent.package built from the branch tip; ts3native.asi / .ini copied from the fo12-1204 stage (no native change).",
+      "releaseDefaults": true,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "minCounters": 1,
+      "shadowCheck": false,
+      "scriptErrorsMax": 0,
+      "noiseCheck": false,
+      "save": "Baseline-BP-Spring",
+      "timeoutMin": 24,
+      "run": {
+        "profile": {
+          "seed": 12345,
+          "minutes": 8,
+          "noSamplers": true,
+          "fixesOn": "farobj,farobjlight,farobjlot,farhold",
+          "repro": "farobj-worldlot-never",
+          "fixesRequire": "farobjPark>=1,farobjWlLate<=0,farobjWlWorldBad<=0,farobjWlErrors<=0,farobjLate<=0,farobjParkedHousehold<=0,farobjOrphans<=0,farobjHhPulseSkip<=0,farobjErrors<=0,farobjTrafficErrors<=0,farobjApplyDiff<=0,farobjGoNearFallback<=0,farHubErrors<=0,farHoldErrors<=0,ownerConflict<=0,farobjWlCensus>=1",
+          "fixesReport": "farobj,farHold,farHub,ownerConflict"
+        }
+      },
+      "logForbid": {
+        "^ts3fixes: farobj: HOUSEHOLD CHECK MISSED": 0
+      }
+    },
+    {
+      "id": "bp-fo15-lotless-live",
+      "note": "[est 10 min] repro farobj-worldlot-lotless: lot-less object timers fire on time while lots are parked; census logged.",
+      "asi": "game-copy/fo15-1204/ts3native.asi",
+      "iniBase": "game-copy/fo15-1204/ts3native.ini",
+      "fixesPackage": "game-copy/fo15-1204/ts3fixes.package",
+      "pinReason": "fo15-1204 stage (branch feature/fo15-worldlot-1204): ts3fixes.package and ts3agent.package built from the branch tip; ts3native.asi / .ini copied from the fo12-1204 stage (no native change).",
+      "releaseDefaults": true,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "minCounters": 1,
+      "shadowCheck": false,
+      "scriptErrorsMax": 0,
+      "noiseCheck": false,
+      "save": "Baseline-BP-Spring",
+      "timeoutMin": 24,
+      "run": {
+        "profile": {
+          "seed": 12345,
+          "minutes": 8,
+          "noSamplers": true,
+          "fixesOn": "farobj,farobjlight,farobjlot,farhold",
+          "repro": "farobj-worldlot-lotless",
+          "fixesRequire": "farobjPark>=1,farobjWlLate<=0,farobjWlWorldBad<=0,farobjWlErrors<=0,farobjLate<=0,farobjParkedHousehold<=0,farobjOrphans<=0,farobjHhPulseSkip<=0,farobjErrors<=0,farobjTrafficErrors<=0,farobjApplyDiff<=0,farobjGoNearFallback<=0,farHubErrors<=0,farHoldErrors<=0,ownerConflict<=0,farobjWlCensus>=2,farobjWlLotless>=1",
+          "fixesReport": "farobj,farHold,farHub,ownerConflict"
+        }
+      },
+      "logForbid": {
+        "^ts3fixes: farobj: HOUSEHOLD CHECK MISSED": 0
+      }
+    },
+    {
+      "id": "bp-fo15-roaming",
+      "note": "[est 8 min] repro farobj-worldlot-roaming: lot-less vehicles keep moving while lots are parked.",
+      "asi": "game-copy/fo15-1204/ts3native.asi",
+      "iniBase": "game-copy/fo15-1204/ts3native.ini",
+      "fixesPackage": "game-copy/fo15-1204/ts3fixes.package",
+      "pinReason": "fo15-1204 stage (branch feature/fo15-worldlot-1204): ts3fixes.package and ts3agent.package built from the branch tip; ts3native.asi / .ini copied from the fo12-1204 stage (no native change).",
+      "releaseDefaults": true,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "minCounters": 1,
+      "shadowCheck": false,
+      "scriptErrorsMax": 0,
+      "noiseCheck": false,
+      "save": "Baseline-BP-Spring",
+      "timeoutMin": 24,
+      "run": {
+        "profile": {
+          "seed": 12345,
+          "minutes": 8,
+          "noSamplers": true,
+          "fixesOn": "farobj,farobjlight,farobjlot,farhold",
+          "repro": "farobj-worldlot-roaming",
+          "fixesRequire": "farobjPark>=1,farobjWlLate<=0,farobjWlWorldBad<=0,farobjWlErrors<=0,farobjLate<=0,farobjParkedHousehold<=0,farobjOrphans<=0,farobjHhPulseSkip<=0,farobjErrors<=0,farobjTrafficErrors<=0,farobjApplyDiff<=0,farobjGoNearFallback<=0,farHubErrors<=0,farHoldErrors<=0,ownerConflict<=0,farobjWlRoamMoved>=1",
+          "fixesReport": "farobj,farHold,farHub,ownerConflict"
+        }
+      },
+      "logForbid": {
+        "^ts3fixes: farobj: HOUSEHOLD CHECK MISSED": 0
+      }
+    }
+  ]
+}

@@ -90,8 +90,8 @@ static class FarSimTest
 
         // D8: model version bump changes the seed; old S / D / E lines are discarded, W and K stay
         Check(FM.Seed(0x9c41d2e07b53a611UL, 7215113988226514UL, 2) != seed, "version bump: seed differs");
-        Check(!FM.KeepLine("{\"t\":\"S\",\"id\":\"1\"}", 2) && !FM.KeepLine("{\"t\":\"D\",\"id\":\"1\"}", 2) && !FM.KeepLine("{\"t\":\"E\",\"ticks\":\"1\"}", 2), "other fs: S D E dropped");
-        Check(FM.KeepLine("{\"t\":\"K\",\"k\":\"t3EdgeM\",\"v\":300,\"src\":\"ME-4\"}", 2) && FM.KeepLine("{\"t\":\"W\",\"w\":\"x\"}", 2) && FM.KeepLine("{\"t\":\"S\",\"id\":\"1\"}", FM.kModelVersion), "K and W kept; same fs keeps S");
+        Check(!FM.KeepLine("{\"t\":\"S\",\"id\":\"1\"}", FM.kModelVersion + 1) && !FM.KeepLine("{\"t\":\"D\",\"id\":\"1\"}", FM.kModelVersion + 1) && !FM.KeepLine("{\"t\":\"E\",\"ticks\":\"1\"}", FM.kModelVersion + 1), "other fs: S D E dropped");
+        Check(FM.KeepLine("{\"t\":\"K\",\"k\":\"t3EdgeM\",\"v\":300,\"src\":\"ME-4\"}", FM.kModelVersion + 1) && FM.KeepLine("{\"t\":\"W\",\"w\":\"x\"}", FM.kModelVersion + 1) && FM.KeepLine("{\"t\":\"S\",\"id\":\"1\"}", FM.kModelVersion), "K and W kept; same fs keeps S");
 
         // table: 24 rows, numbered in order
         Check(FM.kTable.Length == 24, "24 transitions");
@@ -104,7 +104,8 @@ static class FarSimTest
 
         // plan: at most 12 blocks, sorted, first block at midnight, minutes add up, both switch sets
         In pin = new In();
-        int maxBlocks = 0;
+        int maxBlocks = 0, twoTrips = 0;
+        long venueMin = 0;
         bool planOk = true;
         for (int v = 0; v < 2 && planOk; v++)
         {
@@ -121,10 +122,14 @@ static class FarSimTest
                     ok &= sum == kTpd;
                     if (v == 0) for (int i = 0; i < p.Count; i++) ok &= p[i].State == FM.FarHome || p[i].State == FM.FarSleep;
                     if (v == 0) ok &= FM.MinutesIn(c, p, day, FM.FarSleep) >= 480 - 90 && FM.MinutesIn(c, p, day, FM.FarSleep) <= 480 + 180;
+                    if (v == 1) { int nv = 0; for (int i = 0; i < p.Count; i++) if (p[i].State == FM.FarVenue) nv++; if (nv >= 2) twoTrips++; venueMin += FM.MinutesIn(c, p, day, FM.FarVenue); }
                     if (!ok) { planOk = false; Check(false, "plan shape id " + id + " day " + day + " switches " + v + " blocks " + p.Count + " ticks " + sum); }
                 }
         }
         Check(maxBlocks > 6 && maxBlocks <= FM.kMaxBlocks, "plans use up to " + maxBlocks + " blocks (<= 12)");
+        // v2 venue rule (docs/911 §3): two trips in one free block happen, and the venue share is near EA's (FS-4: 21-35%)
+        Check(twoTrips > 0 && venueMin / 4000 >= 180 && venueMin / 4000 <= 420, "venue: " + twoTrips + " two-trip days, " + venueMin / 4000 + " min a day at a venue");
+        Console.WriteLine("farsim selftest: venue " + venueMin / 4000 + " min a day, " + twoTrips + " of 4000 plan days with two trips");
         Check(FM.TravelMin(0, 160) == 20 && FM.TravelMin(100000, 1500) == 87 && FM.TravelMin(100000, 160) == 720, "travel time: min 20, x 1.3 rounded up, capped at 12 h");
 
         // D2 / D3: same seed twice, shuffled order, DueBudget 1 / 8 / unlimited: one hash
@@ -198,6 +203,13 @@ static class FarSimTest
             Check(!FM.ParseS("{\"t\":\"D\",\"id\":\"1\",\"k\":\"relDrift\",\"v\":3}", out id, out ti, out ep, out rev) && !FM.ParseS(null, out id, out ti, out ep, out rev), "other lines are not S lines");
             one.Why = FM.WDue;
             Check(FM.ELine(one) == "{\"t\":\"E\",\"ticks\":\"1834100\",\"id\":\"7215113988226514\",\"ti\":40,\"from\":\"FarWork\",\"to\":\"FarHome\",\"why\":\"due\"}", "E line: " + FM.ELine(one));
+            // RX-5: the world seed is pure in its inputs (a reload of the same save seeds the same) and changes with each one
+            ulong w0 = Ts3Fixes.FarSeedCore.WorldSeed("Bridgeport", 1834200, 212);
+            Check(w0 == Ts3Fixes.FarSeedCore.WorldSeed("Bridgeport", 1834200, 212), "seed: equal inputs, equal seed");
+            Check(w0 != Ts3Fixes.FarSeedCore.WorldSeed("Bridgeport", 1834201, 212) && w0 != Ts3Fixes.FarSeedCore.WorldSeed("Bridgeport", 1834200, 213)
+                && w0 != Ts3Fixes.FarSeedCore.WorldSeed("IslaParadiso", 1834200, 212) && w0 != Ts3Fixes.FarSeedCore.WorldSeed(null, 0, 0), "seed: changes with ticks, Sim count and world");
+            Check(FM.WLine("Bridgeport.world", 1834200, 212, 0x9c41d2e07b53a611UL) == "{\"t\":\"W\",\"w\":\"Bridgeport.world\",\"ticks\":\"1834200\",\"sims\":212,\"seed\":\"9c41d2e07b53a611\",\"mv\":{\"fs\":" + FM.kModelVersion + "}}",
+                "W line (DT-1 record header) carries the seed: " + FM.WLine("Bridgeport.world", 1834200, 212, 0x9c41d2e07b53a611UL));
             Check(FM.DLine(5, 9, "relDrift", -3) == "{\"t\":\"D\",\"id\":\"5\",\"to\":\"9\",\"k\":\"relDrift\",\"v\":-3}" && FM.DLine(5, 0, "skillDrift:Logic", 2) == "{\"t\":\"D\",\"id\":\"5\",\"k\":\"skillDrift:Logic\",\"v\":2}", "D lines");
         }
 
@@ -251,6 +263,8 @@ static class FarSimTest
             m.Boundary(3, T(3), 0, 1000, false, false, true, 50); m.GoLiveDone(3, T(3), true);
             Far(m, 3, T(4));
             Check(m.N[FM.CFlap] == 1 && m.Find(3).Ep == 2, "flap counted: a go-far inside FlapWindowMin of the last go-live (" + m.N[FM.CFlap] + ")");
+            Check(m.InFlapWindow(m.Find(3), T(12)) && !m.InFlapWindow(m.Find(3), T(13)) && !m.InFlapWindow(null, T(4)) && !m.InFlapWindow(m.Find(2), T(61)),
+                "flap window: 10 min after the go-live at T(3); no record or no go-live: never");
             Check(c.NearCm == 15000, "ring 0: near radius = LiveRadiusM");
             c.RingCm = 99999;
             Check(c.NearCm == 40000, "ring clamped: R_live + ring <= R_far - 50 m");
@@ -311,6 +325,78 @@ static class FarSimTest
             inp.LateExclId = 60; inp.LateExcl = FM.XUnknownScope;
             v2.Audit(noon + c.Ticks(4));
             Check(v2.N[FM.CHouseholdInFar] == 1 && v2.StoodDown && v2.Find(60).State == FM.PendingLive, "V2: unknown scope in a far state is counted and stands the machine down");
+            // the stand-down names its cause (docs/handoff/far-standdown-1213.md): every counted Sim is kept with counter, state, scope
+            // answer and the call that counted it, and the sink runs before the promote
+            Check(m.Hits.Count == 1 && m.Hits[0].Counter == FM.CHhCaughtInFar && m.Hits[0].Id == 50 && FM.ScopeExcl(m.Hits[0].Excl) && m.Hits[0].Excl == FM.XHousehold
+                && m.Hits[0].State >= FM.FarHome && m.Hits[0].State <= FM.VisitProposed && m.Hits[0].Via == "drain" && m.DownReason == "audit", "EP3 hit: counter, id, far state, scope answer, via drain");
+            Check(v2.Hits.Count == 1 && v2.Hits[0].Counter == FM.CHouseholdInFar && v2.Hits[0].Id == 60 && v2.Hits[0].Excl == FM.XUnknownScope && v2.Hits[0].State >= FM.FarHome
+                && v2.Hits[0].Via == "audit" && v2.DownReason == "audit", "V2 hit: counter, id, far state, unknown scope, via audit");
+            {
+                // the park's abandon path: a forced event settles a due entry first; the hit names the forced reason
+                FM.Machine f = new FM.Machine(c, inp);
+                inp.LateExclId = 0;
+                Far(f, 70, noon); Far(f, 71, noon);
+                int sinkFar = -1, sinkHits = -1; string sinkWhy = null, note = null;
+                f.OnHit = delegate(FM.Hit h) { h.Note = "n" + h.Id; };
+                f.OnStandDown = delegate(string why, long now) { sinkWhy = why; sinkHits = f.Hits.Count; sinkFar = f.Find(71).State; note = f.Hits[0].Note; };
+                inp.LateExclId = 70; inp.LateExcl = FM.XUnknownScope;
+                f.Forced(70, 3L * kTpd / 2, FM.WEaPush);
+                Check(f.N[FM.CHhCaughtInFar] == 1 && f.Hits.Count == 1 && f.Hits[0].Id == 70 && f.Hits[0].Via == "forced eaPush" && f.Hits[0].Tick <= 3L * kTpd / 2, "forced settle: hit names the forced reason");
+                Check(!f.StoodDown && sinkWhy == null, "no stand-down before the audit");
+                f.GoLiveDone(70, 3L * kTpd / 2, false);   // as the park's abandon path (FpDone)
+                f.Audit(3L * kTpd / 2);
+                Check(f.StoodDown && sinkWhy == "audit" && sinkHits == 1 && note == "n70", "stand-down sink: reason, hits and the note of the count");
+                Check(sinkFar >= FM.FarHome && sinkFar <= FM.VisitProposed && f.Find(71).State == FM.PendingLive, "the sink runs before the promote");
+                f.Audit(3L * kTpd / 2 + 1);
+                Check(sinkHits == 1 && f.N[FM.CStoodDown] == 1, "one stand-down a world");
+                // the T4 demote (FarSimT4.cs Ft4Demote) drops the record with the Sim: a later forced event, drain or audit finds
+                // nothing to ask, so a destroyed Sim cannot be read as unknown scope
+                {
+                    FM.Machine d = new FM.Machine(c, inp);
+                    inp.LateExclId = 0;
+                    Far(d, 80, noon); Far(d, 81, noon);
+                    inp.LateExclId = 80; inp.LateExcl = FM.XUnknownScope;   // what the half-disposed Sim would answer
+                    d.Gone(80);
+                    d.Forced(80, 3L * kTpd / 2, FM.WEaPush);
+                    d.Drain(3L * kTpd / 2, 0);
+                    d.Audit(3L * kTpd / 2);
+                    Check(d.Find(80) == null && !d.StoodDown && d.Hits.Count == 0 && d.N[FM.CHhCaughtInFar] == 0 && d.N[FM.CHouseholdInFar] == 0 && d.N[FM.CGone] == 1,
+                        "demoted Sim: record gone, nothing counted, no stand-down");
+                    Check(d.Find(81) != null && d.Find(81).State >= FM.FarHome && d.Find(81).State <= FM.VisitProposed, "the other far Sim stays far");
+                    // household protection is not weaker: a Sim whose record still exists and that IS household, selected or of
+                    // unknown scope stands the machine down, through the drain, a forced event and the audit
+                    foreach (int x in new int[] { FM.XHousehold, FM.XSelected, FM.XUnknownScope })
+                    {
+                        for (int route = 0; route < 3; route++)
+                        {
+                            FM.Machine g2 = new FM.Machine(c, inp);
+                            inp.LateExclId = 0;
+                            Far(g2, 90, noon); Far(g2, 91, noon);
+                            inp.LateExclId = 90; inp.LateExcl = x;
+                            long t = 3L * kTpd / 2;
+                            if (route == 0) g2.Drain(t, 0); else if (route == 1) g2.Forced(90, t, FM.WEaPush);
+                            if (route != 2 && g2.Find(90).State == FM.PendingLive) g2.GoLiveDone(90, t, true);
+                            g2.Audit(t);
+                            string what = FM.kExclName[x] + " route " + route;
+                            Check(g2.StoodDown && g2.Hits.Count == 1 && g2.Hits[0].Id == 90 && g2.Hits[0].Excl == x
+                                && g2.Hits[0].Counter == (route == 2 ? FM.CHouseholdInFar : FM.CHhCaughtInFar), "still stands down: " + what);
+                            Check(g2.Find(90).State != FM.Live && (g2.Find(90).State < FM.FarHome || g2.Find(90).State > FM.VisitProposed) && g2.Find(91).State == FM.PendingLive, "scope Sim out of far, the rest promoted: " + what);
+                        }
+                    }
+                    inp.LateExclId = 0;
+                }
+                // a direct stand-down (clamp, replay) carries its own reason and no Sim
+                FM.Machine g = new FM.Machine(c, inp);
+                string gWhy = null;
+                g.OnStandDown = delegate(string why, long now) { gWhy = why; };
+                g.StandDown(noon, "clamp");
+                Check(g.StoodDown && gWhy == "clamp" && g.DownReason == "clamp" && g.Hits.Count == 0, "direct stand-down: reason, no Sim");
+                // the list is capped, the cut is counted
+                FM.Machine cap = new FM.Machine(c, inp);
+                for (int i = 0; i < FM.Machine.kHitCap + 3; i++) cap.AddHit(FM.CDriftHousehold, (ulong)(900 + i), FM.XHousehold, noon, "drift");
+                Check(cap.Hits.Count == FM.Machine.kHitCap && cap.HitsCut == 3 && cap.Hits[0].State == -1, "hit cap: the first kHitCap kept, the rest counted; no record = state -1");
+                inp.LateExclId = 0;
+            }
             // reset clears the stand-down and every table; drops reach the sink
             m.Reset();
             Check(m.Count == 0 && m.N[FM.CRecords] == 0 && m.N[FM.CDueSize] == 0 && m.N[FM.CPlanCache] == 0 && !m.StoodDown && drops > 0, "reset: tables empty");
@@ -438,10 +524,11 @@ static class FarSimTest
             Check(t.Line("x") == "farsim: shadow err x need:Hunger n 0 meanabs 0 bias 0 max 0 buckets le5:0 le10:0 le20:0 le40:0 over:0", "empty err line");
             FM.Confusion cf = new FM.Confusion();
             cf.Add(FM.FarHome, FM.EaHome); cf.Add(FM.FarHome, FM.EaVenue); cf.Add(FM.FarSleep, FM.EaSleep); cf.Add(FM.VisitProposed, FM.EaHome); cf.Add(FM.Live, FM.EaHome); cf.Add(FM.FarHome, 99);
+            cf.Add(FM.FarSleep, FM.EaHome); cf.Add(FM.FarSleep, FM.EaTransit);  // home and sleep are one class (docs/911 §2.1)
             List<string> ls = cf.Lines("end");
             Check(ls.Count == 8, "7 state rows and the total");
             Check(ls[0] == "farsim: shadow state end FarHome ea home:1 sleep:0 transit:0 work:0 school:0 venue:1 visit:0 other:0", "state row: " + ls[0]);
-            Check(ls[7] == "farsim: shadow state end total n 4 agree 3 pct 75", "state total: " + ls[7]);
+            Check(ls[7] == "farsim: shadow state end total n 6 agree 4 pct 66", "state total: " + ls[7]);
         }
 
         Console.WriteLine(sFail == 0 ? "farsim selftest: PASS" : "farsim selftest: " + sFail + " FAIL");

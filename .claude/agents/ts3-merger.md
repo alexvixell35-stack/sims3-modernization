@@ -25,6 +25,7 @@ Read first: AGENTS.md, the ts3-agent-merge skill (`.claude/skills/ts3-agent-merg
 ## Repin queues
 - Copy each queue to `*-<set>.json` pinned to the set. Also update every version read-back (`^ts3native 0\.36\.NNN-<tag> `) and its `regexCases`: `match` lines carry the set's version, `noMatch` lines another build's. Dry-run every queue (`node tools/harness/queue.ts <file> --dry-run`); a regexCases error is a FAIL of your work.
 - Jobs a running chain skipped as already fixed (`N/A: SKIPPED-FIXED`): `node tools/harness/skip-fixed.ts deferred <chain>` prints their `<worktree>:<queue>?--only=a,b` specs; repin them like the rest and put them in the next chain (docs/377).
+- Triage catalog at every fold (docs/378 §6): add each folded or next-set branch to `docs/data/triage-pending-fixes.json` (id, branch, tip, verdict regex, real failing check lines as cases) and the known-cause entries (`docs/data/triage-known-causes.json`, fix = tip) for the failures the fold covers; drop pending entries whose tip is in the pinned build at the next fold. `node tools/harness/triage-diff.ts --self-check` and `triage-pack.ts --self-check` must pass.
 
 ## Chain
 - Game jobs run on Apex latest + RTX Remix bridge only (Bin state `apex` via tools/turbo-compat.ts snapshot -> state -> restore); no plain-DXVK arms (Rodney 2026-11-15).
@@ -43,6 +44,7 @@ After a fix commits and its lane gates, fold it into the current integration bra
 
 ## Report (under 250 words)
 Merged commits, conflicts resolved, builds + hashes, chain contents + ETA, anything skipped and why.
+- New TS3W.exe addresses in `native/ts3native/*.cpp|h` go through `TS3A(0x...)` (a row in both ts3addr tables, 0 if unresolved); a raw hex address fails `node tools/ts3a-raw-addr-check.ts` (part of selftest-all; non-address constants take `// ts3a-raw-ok <reason>`; the baseline file only shrinks).
 
 ## Waiting (no process leaks, 2026-12-09)
 Never start background `sleep N` / poll / `tail -f | grep` shells to wait (24 leaked `sleep 299` shells on 12-09). Run the long command itself with run_in_background and wait for its completion notification; at most one bounded wait on your own task. Stop any watcher you started before your final report.

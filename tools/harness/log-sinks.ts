@@ -350,7 +350,7 @@ function selfCheck(): void {
   assert.equal(rv('^ts3fixes: settings on: (.*, )?kFollowVeh(, |$)'), 'diag'); assert.equal(rv('^yieldrefuse: EA yield refused #\\d+'), 'file'); assert.equal(rv('^diag: mem #\\d+ mark ev=base '), 'file');
   assert.equal(repoUserDiag(), true, 'the repo ini ships [UserDiag] Enabled=1');
   assert.equal(rv('^ts3fixes: deadrefdescrev scan: .* pins 1 hooked / 1 no-hook / 0 mismatch / 0 refused'), 'diag', 'a buffered line of the repo');
-  assert.equal(rv('^ts3fixes: zzqx never written'), 'unwritten'); assert.equal(rv('removal first: mode 1'), 'file'); assert.equal(rv('stove-oven: arm 0 CookInOven seen'), 'file', 'a ts3agent marker line');
+  assert.equal(rv('^ts3fixes: zzqx jjvw qqkz'), 'unwritten'); assert.equal(rv('removal first: mode 1'), 'file'); assert.equal(rv('stove-oven: arm 0 CookInOven seen'), 'file', 'a ts3agent marker line');
   console.log('log-sinks self-check ok');
 }
 

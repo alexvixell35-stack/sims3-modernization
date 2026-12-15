@@ -1,0 +1,136 @@
+{
+  "note": "fo10-1204 (docs/358 §14-§15, FO-9 exposure tables + FO-10, WRITTEN, NOT RUN): one forced repro per FO-10 case (door privacy wake, zombie wake, own-thread park block) plus the FO-9 exposure dump. Gate: queue PASS, farobjForcedBad 0, farobjParkedThread 0, farobjExposureBad 0, farobjParkedHousehold 0. Build set game-copy/fo10-1204/. Repin to the current master set before a game run.",
+  "agentPackage": "game-copy/fo10-1204/ts3agent.package",
+  "rewind": "auto",
+  "stopQueueOnFail": false,
+  "jobs": [
+    {
+      "id": "bp-fo10-door-wake",
+      "note": "[est 10 min] repro farobj-door-wake: queued door privacy work wakes a parked lot; EA's body clears it.",
+      "asi": "game-copy/fo10-1204/ts3native.asi",
+      "iniBase": "game-copy/fo10-1204/ts3native.ini",
+      "fixesPackage": "game-copy/fo10-1204/ts3fixes.package",
+      "pinReason": "fo10-1204 stage (branch feature/fo8-fo9-1204): ts3fixes.package and ts3agent.package built from the branch tip; ts3native.asi / .ini copied from the fo89-1204 stage (no native change).",
+      "releaseDefaults": true,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "minCounters": 1,
+      "shadowCheck": false,
+      "scriptErrorsMax": 0,
+      "noiseCheck": false,
+      "save": "Baseline-BP-Spring",
+      "timeoutMin": 22,
+      "run": {
+        "profile": {
+          "seed": 12345,
+          "minutes": 8,
+          "noSamplers": true,
+          "fixesOn": "farobj,farobjlight,farobjlot,farhold",
+          "repro": "farobj-door-wake",
+          "fixesRequire": "farobjForced>=1,farobjForcedBad<=0,farobjDoorWake>=1,farobjParkedHousehold<=0,farobjOrphans<=0,farobjLate<=0,farobjHhPulseSkip<=0,farobjErrors<=0,farHubErrors<=0,farHoldErrors<=0,ownerConflict<=0",
+          "fixesReport": "farobj,farHold,farHub,farSidecar,ownerConflict"
+        }
+      },
+      "logForbid": {
+        "^ts3fixes: farobj: HOUSEHOLD CHECK MISSED": 0
+      }
+    },
+    {
+      "id": "bp-fo10-zombie-wake",
+      "note": "[est 10 min] repro farobj-zombie-wake: a full-moon zombie teleported onto a parked lot wakes it.",
+      "asi": "game-copy/fo10-1204/ts3native.asi",
+      "iniBase": "game-copy/fo10-1204/ts3native.ini",
+      "fixesPackage": "game-copy/fo10-1204/ts3fixes.package",
+      "pinReason": "fo10-1204 stage (branch feature/fo8-fo9-1204): ts3fixes.package and ts3agent.package built from the branch tip; ts3native.asi / .ini copied from the fo89-1204 stage (no native change).",
+      "releaseDefaults": true,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "minCounters": 1,
+      "shadowCheck": false,
+      "scriptErrorsMax": 0,
+      "noiseCheck": false,
+      "save": "Baseline-BP-Spring",
+      "timeoutMin": 22,
+      "run": {
+        "profile": {
+          "seed": 12345,
+          "minutes": 8,
+          "noSamplers": true,
+          "fixesOn": "farobj,farobjlight,farobjlot,farhold",
+          "repro": "farobj-zombie-wake",
+          "fixesRequire": "farobjForced>=1,farobjForcedBad<=0,farobjSimArrive>=1,farobjParkedHousehold<=0,farobjOrphans<=0,farobjLate<=0,farobjHhPulseSkip<=0,farobjErrors<=0,farHubErrors<=0,farHoldErrors<=0,ownerConflict<=0",
+          "fixesReport": "farobj,farHold,farHub,farSidecar,ownerConflict"
+        }
+      },
+      "logForbid": {
+        "^ts3fixes: farobj: HOUSEHOLD CHECK MISSED": 0
+      }
+    },
+    {
+      "id": "bp-fo10-ownthread-block",
+      "note": "[est 10 min] repro farobj-ownthread-block: a BirdCage keeps the far community lot from parking.",
+      "asi": "game-copy/fo10-1204/ts3native.asi",
+      "iniBase": "game-copy/fo10-1204/ts3native.ini",
+      "fixesPackage": "game-copy/fo10-1204/ts3fixes.package",
+      "pinReason": "fo10-1204 stage (branch feature/fo8-fo9-1204): ts3fixes.package and ts3agent.package built from the branch tip; ts3native.asi / .ini copied from the fo89-1204 stage (no native change).",
+      "releaseDefaults": true,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "minCounters": 1,
+      "shadowCheck": false,
+      "scriptErrorsMax": 0,
+      "noiseCheck": false,
+      "save": "Baseline-BP-Spring",
+      "timeoutMin": 22,
+      "run": {
+        "profile": {
+          "seed": 12345,
+          "minutes": 8,
+          "noSamplers": true,
+          "fixesOn": "farobj,farobjlight,farobjlot,farhold",
+          "repro": "farobj-ownthread-block",
+          "fixesRequire": "farobjBlockThread>=1,farobjParkedThread<=0,farobjParkedHousehold<=0,farobjOrphans<=0,farobjLate<=0,farobjHhPulseSkip<=0,farobjErrors<=0,farHubErrors<=0,farHoldErrors<=0,ownerConflict<=0",
+          "fixesReport": "farobj,farHold,farHub,farSidecar,ownerConflict"
+        }
+      },
+      "logForbid": {
+        "^ts3fixes: farobj: HOUSEHOLD CHECK MISSED": 0
+      }
+    },
+    {
+      "id": "bp-fo9-exposure",
+      "note": "[est 12 min] repro farobj-exposure: the exposure table of the seeded parked lot.",
+      "asi": "game-copy/fo10-1204/ts3native.asi",
+      "iniBase": "game-copy/fo10-1204/ts3native.ini",
+      "fixesPackage": "game-copy/fo10-1204/ts3fixes.package",
+      "pinReason": "fo10-1204 stage (branch feature/fo8-fo9-1204): ts3fixes.package and ts3agent.package built from the branch tip; ts3native.asi / .ini copied from the fo89-1204 stage (no native change).",
+      "releaseDefaults": true,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "minCounters": 1,
+      "shadowCheck": false,
+      "scriptErrorsMax": 0,
+      "noiseCheck": false,
+      "save": "Baseline-BP-Spring",
+      "timeoutMin": 24,
+      "run": {
+        "profile": {
+          "seed": 12345,
+          "minutes": 8,
+          "noSamplers": true,
+          "fixesOn": "farobj,farobjlight,farobjlot,farhold,farobjapply",
+          "repro": "farobj-exposure",
+          "fixesRequire": "farobjExposureRows>=1,farobjExposureBad<=0,farobjSeeded>=1,farobjApplyDiff<=0,farobjGoNearFallback<=0,farobjParkedHousehold<=0,farobjOrphans<=0,farobjLate<=0,farobjHhPulseSkip<=0,farobjErrors<=0,farHubErrors<=0,farHoldErrors<=0,ownerConflict<=0",
+          "fixesReport": "farobj,farHold,farHub,farSidecar,ownerConflict"
+        }
+      },
+      "logForbid": {
+        "^ts3fixes: farobj: HOUSEHOLD CHECK MISSED": 0
+      }
+    }
+  ]
+}

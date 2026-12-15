@@ -41,7 +41,6 @@ namespace Ts3Agent
         static readonly List<SlSim> sSlSims = new List<SlSim>();
         static readonly Dictionary<string, object> sSlFailed = new Dictionary<string, object>();
         static readonly Dictionary<string, object> sSlFrames = new Dictionary<string, object>();
-        static readonly List<SimDescription> sSlFailedSims = new List<SimDescription>();  // save_census splits them by household
         static Dictionary<string, object> sSlMethods, sSlChecksums;
         static int[] sSlCounters0;
         static List<object> sSlHooks;
@@ -111,7 +110,6 @@ namespace Ts3Agent
                 sSlFailed[n] = sSlFailed.ContainsKey(n) ? (int)sSlFailed[n] + 1 : 1;
                 Sim s = t as Sim;
                 SimDescription d = s != null ? s.SimDescription : null;
-                if (s != null) sSlFailedSims.Add(d);
                 Household ah = Household.ActiveHousehold;
                 if (s != null && (ah == null || d == null || d.Household == ah))
                     SlLog(d != null ? d.FullName : "(no description)", "stackfail", SlType(s.InteractionQueue != null ? s.CurrentInteraction : null) + " " + SgActions(s), SlStack());

@@ -1,0 +1,193 @@
+{
+ "note": "fs7-gofar-1204 (2026-12-04, written + dry-run, NOT RUN; est ~35 min game time): FS-7 of docs/340 (go-far at the park point and go-live of docs/355 §3-4; switch farsimt3, FarSimPark.cs, default off). FarHoldSim refuses every Sim until FS-8, so no Sim parks in game: the jobs force the go-far lines GF1 / GF2 / GF3, the T4 gate (hold refused, nothing written), GF5 undo at each park step (test hold local to the check, never sleeps), the restore checks + line-8 fallback, and the save flush. The park / unpark / wake / timeout path runs offline with a fake hold (tools/selftest/farsimpark). Gate: every repro PASS (off arm: no live driver, nothing parked; on arm: the line refuses, the Sim stays whole, [5177] 0), 0 script errors, version read-back, no FAIL lines. Pins: game-copy/fs7-1204/. Orchestrator: repin to a merged set once FS-7 lands.",
+ "rewind": "auto",
+ "stopQueueOnFail": false,
+ "agentPackage": "game-copy/fs7-1204/ts3agent.package",
+ "jobs": [
+  {
+   "id": "bp-fs7-gofar-lines",
+   "note": "GF1, GF2, GF3, T4 gate, GF5 abort, restore checks + fallback: off arm then on arm each, in one load. [est 20 min]",
+   "asi": "game-copy/fs7-1204/ts3native.asi",
+   "iniBase": "game-copy/fs7-1204/ts3native.ini",
+   "fixesPackage": "game-copy/fs7-1204/ts3fixes.package",
+   "pinReason": "asi + ini of the far baseline (ts3native 0.36.308-m395, asi sha256 127a3a63, ini d90ab83b, copied from game-copy/fs67-1204/) in game-copy/fs7-1204/ (a new set: fs67-1204 keeps the FS-6 queue's pinned packages); ts3fixes.package (sha256 df8c4669) and ts3agent.package (739d77ab) built by build-fixes.ts / build-agent.ts from branch feature/fs6-fs7-1204 (FS-7 commit: FarSimPark.cs)",
+   "releaseDefaults": true,
+   "save": "Baseline-BP",
+   "gameArgs": [
+    "-disablestoryprogression"
+   ],
+   "scriptErrorsMax": 0,
+   "run": {
+    "profile": {
+     "minutes": 3,
+     "seed": 12345,
+     "noSamplers": true,
+     "noProf": true,
+     "repros": [
+      {
+       "id": "farsim-gf1-scope",
+       "minutes": 3
+      },
+      {
+       "id": "farsim-gf2-own-task",
+       "minutes": 3
+      },
+      {
+       "id": "farsim-gf3-seen",
+       "minutes": 3
+      },
+      {
+       "id": "farsim-t4-gate",
+       "minutes": 3
+      },
+      {
+       "id": "farsim-gf5-abort",
+       "minutes": 3
+      },
+      {
+       "id": "farsim-golive-checks",
+       "minutes": 3
+      }
+     ]
+    }
+   },
+   "timeoutMin": 40,
+   "logRequire": {
+    "^ts3native 0[.]36[.]308-m395 ": 1
+   },
+   "logForbid": {
+    "^FAIL( |$)": 0
+   },
+   "regexCases": {
+    "^ts3native 0[.]36[.]308-m395 ": {
+     "match": [
+      "ts3native 0.36.308-m395 2026-11-29 22:48:53"
+     ],
+     "noMatch": [
+      "ts3native 0.36.311-m1203m 2026-12-03 20:00:00"
+     ]
+    },
+    "^FAIL( |$)": {
+     "match": [
+      "FAIL repro farsim-gf1-scope: step 6"
+     ],
+     "noMatch": [
+      "farsimt3 park check: FAIL-safe line",
+      "OK   repro farsim-gf1-scope"
+     ]
+    }
+   }
+  },
+  {
+   "id": "bp-fs7-park-save",
+   "note": "save round trip: live passes, an EA save through the flush hook, nothing parked after it. [est 7 min]",
+   "asi": "game-copy/fs7-1204/ts3native.asi",
+   "iniBase": "game-copy/fs7-1204/ts3native.ini",
+   "fixesPackage": "game-copy/fs7-1204/ts3fixes.package",
+   "pinReason": "asi + ini of the far baseline (ts3native 0.36.308-m395, asi sha256 127a3a63, ini d90ab83b, copied from game-copy/fs67-1204/) in game-copy/fs7-1204/ (a new set: fs67-1204 keeps the FS-6 queue's pinned packages); ts3fixes.package (sha256 df8c4669) and ts3agent.package (739d77ab) built by build-fixes.ts / build-agent.ts from branch feature/fs6-fs7-1204 (FS-7 commit: FarSimPark.cs)",
+   "releaseDefaults": true,
+   "save": "Baseline-BP",
+   "gameArgs": [
+    "-disablestoryprogression"
+   ],
+   "scriptErrorsMax": 0,
+   "run": {
+    "profile": {
+     "minutes": 3,
+     "seed": 12345,
+     "noSamplers": true,
+     "noProf": true,
+     "repros": [
+      {
+       "id": "farsim-park-save",
+       "minutes": 3
+      }
+     ]
+    }
+   },
+   "timeoutMin": 40,
+   "logRequire": {
+    "^ts3native 0[.]36[.]308-m395 ": 1
+   },
+   "logForbid": {
+    "^FAIL( |$)": 0
+   },
+   "regexCases": {
+    "^ts3native 0[.]36[.]308-m395 ": {
+     "match": [
+      "ts3native 0.36.308-m395 2026-11-29 22:48:53"
+     ],
+     "noMatch": [
+      "ts3native 0.36.311-m1203m 2026-12-03 20:00:00"
+     ]
+    },
+    "^FAIL( |$)": {
+     "match": [
+      "FAIL repro farsim-park-save: step 6"
+     ],
+     "noMatch": [
+      "farsimt3 park check: FAIL-safe line",
+      "OK   repro farsim-park-save"
+     ]
+    }
+   }
+  },
+  {
+   "id": "bp-fs7-gf1-hhtoo",
+   "note": "farsim-gf1-scope with [Experimental] HouseholdToo=1 (docs/271): the household refusal must hold (GF1 and the claim never read HouseholdToo). Different ini, so a fresh start. [est 8 min]",
+   "asi": "game-copy/fs7-1204/ts3native.asi",
+   "iniBase": "game-copy/fs7-1204/ts3native.ini",
+   "fixesPackage": "game-copy/fs7-1204/ts3fixes.package",
+   "pinReason": "as bp-fs7-gofar-lines, plus ini Experimental.HouseholdToo=1",
+   "releaseDefaults": true,
+   "save": "Baseline-BP",
+   "gameArgs": [
+    "-disablestoryprogression"
+   ],
+   "scriptErrorsMax": 0,
+   "ini": {
+    "Experimental.HouseholdToo": 1
+   },
+   "run": {
+    "profile": {
+     "minutes": 3,
+     "seed": 12345,
+     "noSamplers": true,
+     "noProf": true,
+     "repros": [
+      {
+       "id": "farsim-gf1-scope",
+       "minutes": 3
+      }
+     ]
+    }
+   },
+   "timeoutMin": 40,
+   "logRequire": {
+    "^ts3native 0[.]36[.]308-m395 ": 1
+   },
+   "logForbid": {
+    "^FAIL( |$)": 0
+   },
+   "regexCases": {
+    "^ts3native 0[.]36[.]308-m395 ": {
+     "match": [
+      "ts3native 0.36.308-m395 2026-11-29 22:48:53"
+     ],
+     "noMatch": [
+      "ts3native 0.36.311-m1203m 2026-12-03 20:00:00"
+     ]
+    },
+    "^FAIL( |$)": {
+     "match": [
+      "FAIL repro farsim-gf1-scope: step 6"
+     ],
+     "noMatch": [
+      "farsimt3 park check: FAIL-safe line",
+      "OK   repro farsim-gf1-scope"
+     ]
+    }
+   }
+  }
+ ]
+}

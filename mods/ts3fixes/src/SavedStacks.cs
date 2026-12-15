@@ -19,8 +19,7 @@ namespace Ts3Fixes
     public static partial class Fixes
     {
         static readonly List<MethodBase> sStubs = new List<MethodBase>();
-        static SsSumTable sStubBySum;  // SsRemapCore.cs
-        static Dictionary<IntPtr, RuntimeMethodHandle> sSsHandles;
+        static Dictionary<uint, RuntimeMethodHandle> sStubBySum;
         static int sStubsSummed;  // trip subclasses patch again at world load
         static WeakReference sSsDone;
         // TaskStateCollection.mMethodList (List<MethodEntry>) and the private struct's handle/checksum; null = no remap
@@ -46,13 +45,13 @@ namespace Ts3Fixes
             sStubs.Add(stub);
         }
 
-        static void SsAddSum(MethodBase m, int[] c, bool own)
+        static void SsAddSum(MethodBase m, int[] c)
         {
             uint sum;
-            RuntimeMethodHandle h = m.MethodHandle;
-            if (!TaskControl.GetMethodChecksum(h, out sum)) { c[762]++; return; }
-            sSsHandles[h.Value] = h;
-            if (own) sStubBySum.AddOwn(sum, h.Value); else sStubBySum.AddStub(sum, h.Value);  // two bodies, one sum: refused, as EA does
+            RuntimeMethodHandle had;
+            if (!TaskControl.GetMethodChecksum(m.MethodHandle, out sum)) c[762]++;
+            else if (sStubBySum.TryGetValue(sum, out had)) { if (had.Value != m.MethodHandle.Value) sStubBySum[sum] = default(RuntimeMethodHandle); }  // two bodies, one sum: refuse, as EA does
+            else sStubBySum[sum] = m.MethodHandle;
         }
 
         static void SsRemap(TaskStateCollection ts)
@@ -60,20 +59,21 @@ namespace Ts3Fixes
             int[] c = PatchCounters();
             if (sStubBySum == null || sStubsSummed != sStubs.Count)
             {
-                sStubBySum = new SsSumTable();
-                sSsHandles = new Dictionary<IntPtr, RuntimeMethodHandle>();
+                sStubBySum = new Dictionary<uint, RuntimeMethodHandle>();
                 sStubsSummed = sStubs.Count;
-                foreach (MethodBase s in sStubs) SsAddSum(s, c, false);
-                // our own frames too: a lambda or a helper the game's name lookup cannot find again, or a released hook body kept
-                // unused as <Method>_v<release>. A hook has its target's sum (the target took its header), so a stub's sum stays.
-                sStubBySum.SealStubs();
+                foreach (MethodBase s in sStubs) SsAddSum(s, c);
+                // our own frames too: a lambda or a helper the game's name lookup cannot find again. A hook has its target's
+                // sum (the target took its header), so a sum already there stays.
+                Dictionary<uint, bool> taken = new Dictionary<uint, bool>();
+                foreach (uint k in sStubBySum.Keys) taken[k] = true;
                 foreach (Type t in typeof(Fixes).Assembly.GetTypes())
                 {
                     if (t.IsGenericType) continue;
                     foreach (MethodInfo m in t.GetMethods(kSsAll))
                     {
+                        uint sum;
                         if (m.IsAbstract || m.IsGenericMethod) continue;
-                        SsAddSum(m, c, true);
+                        if (!TaskControl.GetMethodChecksum(m.MethodHandle, out sum) || !taken.ContainsKey(sum)) SsAddSum(m, c);
                     }
                 }
             }
@@ -82,9 +82,9 @@ namespace Ts3Fixes
             {
                 object e = list[i];  // a boxed copy: set its handle, then write it back
                 if (((RuntimeMethodHandle)sSsHandle.GetValue(e)).Value != IntPtr.Zero) continue;
-                IntPtr to = sStubBySum.Find((uint)sSsSum.GetValue(e));
-                if (to == IntPtr.Zero) { c[761]++; continue; }
-                sSsHandle.SetValue(e, sSsHandles[to]);
+                RuntimeMethodHandle stub;
+                if (!sStubBySum.TryGetValue((uint)sSsSum.GetValue(e), out stub) || stub.Value == IntPtr.Zero) { c[761]++; continue; }
+                sSsHandle.SetValue(e, stub);
                 list[i] = e;
                 c[760]++;
             }

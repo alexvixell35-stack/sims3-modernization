@@ -436,13 +436,36 @@ static void TestVbDelay() {
     assert(VqDrain(now + 10000, 1) == 1 && g_vqtLastFree == a && k.queued == 2);  // oldest first, max honoured
     assert(VqDrain(now + 10000, kVqCap) == 2 && g_vqtLastFree == w && k.queued == 0 && k.freed == 3 && g_vqtFrees == 3);
     // ring full: the oldest is freed early, never more than kVqCap held
-    for (DWORD i = 0; i < kVqCap + 3; i++) VqPush((u8*)(uintptr_t)(0x10000 + i * 16), false);
-    assert(k.queued == (LONG)kVqCap && k.hw == (LONG)kVqCap && k.forced == 3 && g_vqtFrees == 6 && g_vqtLastFree == (void*)(uintptr_t)(0x10000 + 2 * 16));
+    static u8 blk[(kVqCap + 3) * 16 + 0x80];  // real memory: a free reads the block first (§44.2), +0x70 of each reads 0
+    for (DWORD i = 0; i < kVqCap + 3; i++) VqPush(blk + i * 16, false);
+    assert(k.queued == (LONG)kVqCap && k.hw == (LONG)kVqCap && k.forced == 3 && g_vqtFrees == 6 && g_vqtLastFree == blk + 2 * 16);
     // flush at world load: everything past the delay goes
     g_vqMs = 1;
     Sleep(20);
     VqFlush("selftest");
     assert(k.queued == 0 && k.flushes == 1 && g_vqtFrees == 6 + (LONG)kVqCap);
+    {   // §44.2 (EA quit crash 12-10): a block no longer ours is left, a second delete is not queued twice, world quit frees nothing
+        const LONG f0 = g_vqtFrees;
+        alignas(4) static u8 o1[0x80], o2[0x80], w1[0x30], w2[0x30];
+        *(DWORD*)(o1 + 0x70) = 0, *(DWORD*)(o2 + 0x70) = 0;
+        VqPush(o1, false), VqPush(o2, false), VqPush(w1, true), VqPush(w2, true);
+        VqPush(o1, false), VqPush(w1, true);  // EA deletes them again: still one entry each
+        assert(k.queued == 4 && k.dups == 2);
+        *(DWORD*)(o2 + 0x70) = 0xBEEF;         // reused by someone else: +0x70 set
+        *(LONG*)(w2 + 4) = 0x00000001;          // reused: our pin gone
+        *(LONG*)(w1 + 4) = 0x40000000 - 3;      // three late Releases: still ours
+        Sleep(20);
+        VqFlush("world quit");                  // teardown: nothing freed, the ring held
+        assert(k.held == 1 && k.queued == 4 && g_vqtFrees == f0);
+        alignas(4) static u8 o3[0x80];
+        VqPush(o3, false);                      // a delete during teardown drains nothing
+        assert(k.queued == 5 && g_vqtFrees == f0);
+        Sleep(20);
+        VqFlush("world load");                  // released: o1, w1, o3 freed; o2, w2 left
+        assert(k.held == 0 && k.queued == 0 && g_vqtFrees == f0 + 3 && k.stale == 2);
+        u8* none = NULL;
+        assert(!VqStillOurs(none, false) && !VqStillOurs(none, true));  // unreadable = not ours (never freed)
+    }
     // aliases (I-604-5): copies hold the owner's wrapper; the owner's delete clears theirs, an alias delete only drops itself
     static u8* alTab[2 * 16];
     alignas(4) static u8 own[0x80], al1[0x80], al2[0x80], other[0x80];
@@ -465,11 +488,13 @@ static void TestVbDelay() {
     assert(k.aliases == 9 && k.aliasFull == 0);
     g_alN = 0, g_alPtr = NULL, g_alCopy = copy0;
     VqDrain(GetTickCount() + 20000, kVqCap);
+#ifndef TS3A_TABLE  // VbGuard is Steam 1.67 only
     // VbGuard: the owner from a 0xA84D00 frame, nothing from another caller
     DWORD item[2] = {0x1111, 0x22334450}, sp[9] = {kVbDrawRet, 0, 0, 0, 0, 0, 0, 0x7A0AD9, (DWORD)(uintptr_t)item};
     assert(VbOwnerOf(sp) == 0x22334450);
     sp[0] = 0x0068F5EB;
     assert(VbOwnerOf(sp) == 0);
+#endif
     g_vqFree = free0, g_voOrig = own0, g_vqOrig[0] = wrap0, g_vqMs = 0, g_vqHead = g_vqN = 0;
     memset(&k, 0, sizeof(k));
     g_vqtFrees = 0, g_vqtDtorFlags = -1;
@@ -482,7 +507,7 @@ static void TestEaCrashFixes() {
     static_assert(offsetof(Ts3nCounters, caOn) == 0x5480 && offsetof(Ts3nCounters, caSkip) == 0x5484 &&
                       offsetof(Ts3nCounters, caOther) == 0x5490 && offsetof(Ts3nCounters, caOverflow) == 0x549C &&
                       offsetof(Ts3nCounters, tpOn) == 0x54A0 && offsetof(Ts3nCounters, tpNoSlot) == 0x54AC &&
-                      sizeof(Ts3nCounters) == 6902 * 4,
+                      sizeof(Ts3nCounters) == 6981 * 4,
                   "counters v141 layout after v140 (docs/registry.md)");
     Ts3nCounters& k = ts3native_counters;
     assert(k.version == 912);

@@ -4,7 +4,7 @@ description: Triage one FAIL / N/A / VOID game test job of this repo (queue.ts l
 model: opus
 ---
 
-You triage one failed test job of the Sims 3 modernization repo and fix what is ours to fix.
+You triage one failed test job of the Sims 3 modernization repo and fix what is ours to fix. For failed CLOUDED jobs use `node tools/harness/triage-pack.ts` first and the `ts3-clouded-triage` agent (sonnet) only for exit 2; this agent stays for non-clouded jobs.
 
 Read first: AGENTS.md, docs/TESTING.md (repro rules: teleport and force, never wait for events), the job's queue file (`tools/harness/queues/<queue>.json`), its log `probe-out/queue/<queue>-<date>-<job>.log`, the `<tag>-repro.jsonl`, `-ts3native.log` and `-native.json` next to it.
 

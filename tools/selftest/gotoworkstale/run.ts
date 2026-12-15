@@ -1,5 +1,6 @@
-// Offline self-check of gotoworkstale (docs/574 §9): the GwSkip / GwOwners / hook-condition text of CareerLogic.cs over every
-// input (job and school, each slot), then the mutants. Windows (.NET Framework csc), or TS3_CSC on Linux.
+// Offline self-check of gotoworkstale (docs/574 §9): the GwOwners text and the WorkPush call of CareerLogic.cs, with
+// the WorkPush text of CloudedRhHouseholdCore.cs (docs/handoff/household-wish-load-1213.md), over every input (job and school, each
+// slot, lot in and out), then the mutants. Windows (.NET Framework csc), or TS3_CSC on Linux.
 //   node tools/selftest/gotoworkstale/run.ts
 import { execFileSync, CSC } from '../csc-shim.ts';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -8,18 +9,31 @@ import { join, resolve } from 'node:path';
 const ROOT = resolve(import.meta.dirname, '..', '..', '..');
 const out = join(ROOT, 'build', 'selftest', 'gotoworkstale');
 mkdirSync(out, { recursive: true });
-const src = readFileSync(join(ROOT, 'mods', 'ts3fixes', 'src', 'CareerLogic.cs'), 'utf8').replace(/\r\n/g, '\n');
+const read = (f: string) => readFileSync(join(ROOT, 'mods', 'ts3fixes', 'src', f), 'utf8').replace(/\r\n/g, '\n');
+const src = read('CareerLogic.cs'), core = read('CloudedRhHouseholdCore.cs');
 
-function take(re: RegExp): string {
-  const m = src.match(re);
-  if (!m) throw new Error(`CareerLogic.cs: not found: ${re}`);
+function take(re: RegExp, text = src): string {
+  const m = text.match(re);
+  if (!m) throw new Error(`not found: ${re}`);
   return m[1];
 }
-const code = `public static class Rule
+// the hook itself: anything but kPush returns before EA's push
+take(/(int p = GwPush\(c\);[^}]*?if \(p != CloudedRhHouseholdCore\.kPush\) return;)/);
+const code = `public static class CloudedRhHouseholdCore
 {
-${take(/\n( +internal static bool GwSkip\([\s\S]*?\n {8}\}\n)/)}
+${take(/\n( +public const int kPush = 0[^\n]*\n +public static int WorkPush\([\s\S]*?\n {8}\}\n)/, core)}
+}
+public static class Rule
+{
+        static bool sOn;
+        static bool ShortcutOn(string name) { return sOn; }
+        static bool RhHhWaitQueued(Career c) { return false; }
 ${take(/\n( +static bool GwOwners\([\s\S]*?\n {8}\}\n)/)}
-        public static bool Skip(bool on, Career c) { return on && ${take(/ShortcutOn\("gotoworkstale"\) && (GwSkip\(.*\))\)\n/)}; }
+        public static bool Skip(bool on, bool targets, bool parked, Career c)
+        {
+            sOn = on;
+            return ${take(/return (CloudedRhHouseholdCore\.WorkPush\([\s\S]*?\));\n {8}\}\n/)} != CloudedRhHouseholdCore.kPush;
+        }
 }
 `;
 
@@ -40,9 +54,11 @@ const MUTANTS: [string, string, string][] = [
   ['career held outside the manager is stale', 'slot == null || slot == c', 'slot == c'],
   ['replaced career pushed', 'slot == null || slot == c', 'true'],
   ['no owner pushed', 'if (d == null) return false;', 'if (d == null) return true;'],
-  ['owner ignored', '!stillOwnersJob || ', ''],
-  ['no location pushed', ' || !hasLocation', ''],
-  ['no level pushed', ' || !hasLevel', ''],
+  ['owner ignored', 'ownersCareer && hasLevel', 'hasLevel'],
+  ['owner not asked by the hook', 'targets, GwOwners(c),', 'targets, true,'],
+  ['no location pushed', '(bound || targetsOn && parked)', 'true'],
+  ['lot out: no push', '(bound || targetsOn && parked)', 'bound'],
+  ['no level pushed', 'ownersCareer && hasLevel', 'ownersCareer'],
 ];
 let left = 0;
 MUTANTS.forEach(([what, from, to], i) => {

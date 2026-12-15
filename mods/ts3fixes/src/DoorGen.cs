@@ -321,8 +321,10 @@ namespace Ts3Fixes
             public void UngreetOrig(Lot lot, ObjectGuid sim) { }
             public void AddHook(SimDescription d)
             {
+                FsnTouch(d, FarSimNraasCore.KAdd);
                 bool was = false;
                 if (sDoorGenOn && sNpDedupWork) { try { was = d != null && ((Household)(object)this).Contains(d); } catch (Exception) { was = false; } }
+                FsnTouch(d, FarSimNraasCore.KAdd);
                 AddOrig(d);
                 if (sDoorGenOn && (!sNpDedupWork || NpAddBump(was))) DoorGenBump(DoorShareCore.kSrcHousehold, 0);
             }
@@ -387,7 +389,8 @@ namespace Ts3Fixes
                 Household h = d.Household;
                 DiagLine("doorgen: " + what + " " + d.FullName + " 0x" + s.ObjectId.Value.ToString("X16") + " household "
                     + (h == null ? "none" : h.IsPetHousehold ? "pet" : h.IsServiceNpcHousehold ? "service" : h.IsTouristHousehold ? "tourist" : h.IsActive ? "active" : "other")
-                    + ", stray " + d.IsStray + ", service " + (d.Service != null ? d.Service.ServiceType.ToString() : "none"));
+                    + ", stray " + d.IsStray + ", service " + (d.Service != null ? d.Service.ServiceType.ToString() : "none")
+                    + (h == null ? " by " + Callers() : ""));   // sv-clouded-proxy 1208k: who takes a Sim out of its household
             }
             catch (Exception) { }
         }

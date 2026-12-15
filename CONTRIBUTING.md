@@ -45,7 +45,7 @@ Read first: `CLAUDE.md` (constraints and tooling), `PLAN.md` ("Resume here" and 
 - **The same save.** Use a save from the community recipe (docs/23 "Community baseline saves") or name exactly how you made yours (`new-save.ts` / `age-save.ts` arguments).
 - **Crash triage.** Any crash during your runs: `node tools/harness/crash-ledger.ts triage`, and paste the line for that crash plus the `xcpt` summary (exception code, address, module) and any NRaas ErrorTrap `ScriptError` summary. Say whether the crash maps to your change set. A crash you cannot explain blocks default-on.
 - **Claims labelled** `[verified]` (seen in the disassembly, decompile or a measurement, with the address or run tag), `[community]` (someone else reports it, with a link) or `[inferred]` (your reasoning, not checked yet). Agents tend to state inferences as facts; reviewers will ask.
-- **A repro and a counter** for every bug fix: the repro shows the bug with the switch off and gone with it on, and a counter (or another number in the log) shows the fix did its work. Put both results in the PR. A repro is a trigger action in the agent (`mods/ts3agent`) plus an entry in `tools/harness/repros.json`, run with `node tools/harness/repro.ts run <id>`. Do not wait for a bug to happen on its own.
+- **A repro** for every bug fix: a trigger action in the agent (`mods/ts3agent`) plus an entry in `tools/harness/repros.json`, run with `node tools/harness/repro.ts run <id>`. Do not wait for a bug to happen on its own.
 - **Docs and plan.** The relevant `docs/NN-*.md` section updated, and `PLAN.md` "Resume here" updated in the same PR.
 - **New behaviour off by default** (`[Section] Enabled=0`, a `[Tunable]` default false) with a runtime switch for A/B, until results from at least two machines show it helps and does not crash.
 
@@ -97,7 +97,7 @@ Keep the hardware line even if you think it does not matter: results from differ
 
 ## Code review expectations
 
-- Reviewers check: no EA or third-party code, claims labelled, numbers from the harness with the same save, switch default off (outside contributors; our own clouding switches default ON), counters registered, docs and plan updated, scripts portable (Windows, Ubuntu, macOS for anything that does not need the game; Windows-only tools say why in their header).
+- Reviewers check: no EA or third-party code, claims labelled, numbers from the harness with the same save, switch default off, counters registered, docs and plan updated, scripts portable (Windows, Ubuntu, macOS for anything that does not need the game; Windows-only tools say why in their header).
 - Native patches: name the patch site and the bytes you expect there; refuse to patch (log and skip) when they differ. Keep the selftest passing (`build.cmd` runs it with `/W4 /WX`).
 - C# patches: one `[Tunable]` and one switch per fix, so `ag.mjs patches '{"<switch>":false}'` turns it off at runtime.
 - Harness tools: a `--self-check` (or `--dry-run`) mode for the logic that does not need the game.

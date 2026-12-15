@@ -73,5 +73,26 @@ namespace Ts3Fixes
         }
 
         public void Clear() { mMemo.Clear(); }
+
+        // a clouded lot paged in: its pools were created again under their old ids (ObjFailMemoCore.ForgetObjects); returns the pairs dropped
+        public int ForgetPools(Dictionary<ulong, bool> objs)
+        {
+            if (objs == null || objs.Count == 0 || mMemo.Count == 0) return 0;
+            List<Key> gone = new List<Key>();
+            foreach (KeyValuePair<Key, Entry> kv in mMemo) if (objs.ContainsKey(kv.Key.Pool)) gone.Add(kv.Key);
+            for (int i = 0; i < gone.Count; i++) mMemo.Remove(gone[i]);
+            return gone.Count;
+        }
     }
 }
+// mutants for gate-check --run-mutants (check: node tools/selftest/poolfailmemo/run.ts)
+// mutant: ["poolfail: exempt Sim recorded","if (exempt) return kExempt;",""]
+// mutant: ["poolfail: exempt Sim refused","return exempt ? kPassExempt : kRefuse;","return kRefuse;"]
+// mutant: ["poolfail: user pick refused","if (!autonomous || mMemo.Count == 0","if (mMemo.Count == 0"]
+// mutant: ["poolfail: success recorded","if (!Fails(result) || sim == 0","if (sim == 0"]
+// mutant: ["poolfail: no destination ignored","result == kNoPath || result == kNoDestination;","result == kNoPath;"]
+// mutant: ["poolfail: never ends","if (e.From <= now && now < e.Until) return true;","if (e.From <= now) return true;"]
+// mutant: ["poolfail: clock that went back","if (e.From <= now && now < e.Until) return true;","if (now < e.Until) return true;"]
+// mutant: ["poolfail: full table keeps growing","if (mMemo.Count >= kMax) mMemo.Clear();",""]
+// mutant: ["poolfail: page-in forgets nothing","if (objs.ContainsKey(kv.Key.Pool)) gone.Add(kv.Key);",""]
+// mutant: ["poolfail: page-in forgets all","if (objs.ContainsKey(kv.Key.Pool)) gone.Add(kv.Key);","gone.Add(kv.Key);"]

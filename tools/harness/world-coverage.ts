@@ -40,7 +40,9 @@ export function parseCsv(text: string): Record<string, string>[] {
 }
 
 // ---- features ---------------------------------------------------------------------------------------------------------
-export const worldKey = (w: string) => w.replace(/\.world$/i, '').trim().toLowerCase();
+// store csv rows carry EA's internal world name (Rivervue_0x00000000.nhd = Riverview.world): drop the id suffix, map the alias
+const WORLD_ALIAS: Record<string, string> = { rivervue: 'riverview' };
+export const worldKey = (w: string) => { const k = w.replace(/\.world$/i, '').replace(/_0x[0-9a-f]+\.nhd$/i, '').trim().toLowerCase(); return WORLD_ALIAS[k] ?? k; };
 const split = (s: string) => (s || '').replace(/"/g, '').split(/[;,|]/).map(x => x.trim()).filter(Boolean);
 const reasonKey = (r: string) => /^community: purchasable not known/.test(r) ? 'purchasable not known' : r.replace(/^community: venue type not in this record version$/, 'venue type not in record version');
 
@@ -222,6 +224,7 @@ function selfCheck() {
     ['gap:Plant', 'gap:Tree', 'kind:rabbit hole', 'pin:BikeRack', 'pin:Crib', 'pin:Crib', 'venue:kGym']);
   assert.deepEqual(lotFeatures({ lot_kind: 'community', venue: '', pin_reasons_today: 'rabbit hole ;purchasable venue type' }, false), ['kind:community', 'pin:rabbit hole', 'reason:purchasable venue type']);
   assert.deepEqual(lotFeatures({ kind: 'empty', reason: 'community: purchasable not known for kHangout' }, false), ['kind:empty', 'reason:purchasable not known']);
+  assert.equal(worldKey('Rivervue_0x00000000.nhd'), 'riverview'); assert.equal(worldKey('Riverview.world'), 'riverview'); assert.equal(worldKey('Lucky Palms_0x0A1B.nhd'), 'lucky palms');
   // table: worlds normalized, sorted
   const t = buildTable([{ world: 'B.world', kind: 'k1', venue: 'v1' }, { world: 'a', kind: 'k1' }, { world: 'C', kind: 'k2', venue: 'v1' }]);
   assert.deepEqual(t, { 'kind:k1': ['a', 'b'], 'kind:k2': ['c'], 'venue:v1': ['b', 'c'] });

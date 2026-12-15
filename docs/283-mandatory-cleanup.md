@@ -124,6 +124,21 @@ Not ours, never touched: `%TEMP%\claude` (17 GB), `remoteIpMoProxy_*` (PowerShel
 - **Backups:** nothing rotated them. New mode `backups` (part of `all`): `ts3-save-backups/*-full` newest 2 (newest 1 since §7), `Documents/ts3-backup-gate-*` newest 1, `game-copy/backups/*` newest 1; other names (baseline saves) are never touched.
 - **probe-out:** default age 14 d -> 7 d (docs-linked files still stay). Gate: auto sweep < 60 GB (was 30), refuse < 20 GB (was 15).
 
+### 6.4 Rule changes 2026-12-07 (branch `bugfix/cleanup-rules-1207`)
+
+On 2026-12-07 C: was at 122 GB free with ~28 GB of old worktrees, ~16 GB of `ts3-publish-*` / `frida-*` in %TEMP% (973 dirs, ~456 made in the last 24 h) and ~16 GB of `rewind-bridge-1115`. Why the sweeps missed them [verified: dry runs]: temp kept everything under 2 days; worktrees stayed on "probe-out not digested" or "no merged PR" although their branch was long pushed; `game-copy` experiment copies had no rule.
+
+| Rule | Change |
+|---|---|
+| `temp` | age gate 2 h (`--temp-hours`, was `--temp-days 2`); live-process check, link check and the two prefixes unchanged |
+| `tools/publish-public.ts` | the producer: `publish()` made its `ts3-publish-XXXX` dir and never removed it on an error, on a dry run, or in its own self-check (4 leaks per `--self-check`, which `selftest-all` runs in every agent and queue). Now removed in a `finally` on every error and on `--yes`; only a successful dry run keeps the clone (the CLI prints its path). Self-check asserts the temp root holds nothing after failures |
+| `worktrees` | a branch whose commits are all on a remote (remote-tracking refs; `git fetch` first for a fresh answer), tree clean, idle > `--days` (3; idle = newer of HEAD commit time and worktree creation) counts as done; the newest `--keep-newest` (40) stay regardless. A worktree's `probe-out` no longer blocks: it is archived first (tar.gz, verified with `tar -tzf`) to `D:\Sims3-backup\worktree-probe-out\<name>.tar.gz`, else `probe-out/archive/worktree-probe-out/`; an archive error keeps the worktree. Dry run: `git status` of every worktree runs in parallel (`prefetchStatus`) and the per-worktree `gh pr list` is skipped when the commits are on no remote (it could not free the worktree anyway) |
+| `gamecopy` (also in `leftovers`) | `game-copy/rewind-bridge-*`, `apex-*`, `fix-review-*`: newest file older than `--gc-days` (14) and the name in no queue json (`tools/harness/queues`, `probe-out/queue`, any age), `docs/data/builds.json`, `tools/*.ts` source (`queue.ts` reads `rewind-bridge-1119/install/fork.json`) or running process; nested repos and copies with a link inside stay |
+| `probe` | `probe-out/mod-audit-*` of the main checkout: the same age + not-referenced rule |
+| `outside` (count in `leftovers`) | report only: `boundless-atlas*` and `ba-*` roots beside the repo, sizes with `cleanup.ts outside`; never deleted |
+
+Self-check: 3 h temp dir goes and a 1 h one stays; the publish self-check leaves nothing; pushed worktree kept at < 3 d, removed at 10 d, newest N kept, dirty and local-only commits kept, branch ref kept; probe-out archived and readable; prefetched status equals serial status; game-copy prefix cases (process, queue json, tool source, builds.json, young, foreign name, nested repo); mod-audit; outside report.
+
 ## 7. One user-folder backup: `backup-docs.ts` (2026-11-29)
 
 Rule (CLAUDE.md, Rodney 2026-11-29): before a test, back up from `Documents\Electronic Arts\The Sims 3\` only `Saves`, `Mods`, `CurrentGame.sims3` and the top-level `.ini`/`.xml` files; a full copy only before a save-path patch test. Agents had made ad-hoc copies (22 GB full copies, duplicate 15 GB Saves copies on C:) and filled the disk. Nobody backs up by hand any more:

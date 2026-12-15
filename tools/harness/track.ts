@@ -24,6 +24,8 @@ import { tmpdir } from 'node:os';
 import { basename, dirname, join, resolve } from 'node:path';
 import { stopState } from './chain-resume.ts';
 import { GAME_EXE } from './game-exe.ts';
+import { findOrphans } from './reap-watchers.ts';
+import { isQueue, runsScript } from './proc-role.ts';
 import { CHECKOUT, MAIN_ROOT, QUEUE_DIR, holdOwner, holdText, mayRelease, readOwners, samePath } from './hold.ts';
 import { pending as modsPending, restoreMods, snapshotMods } from './mods-restore.ts';
 
@@ -39,13 +41,25 @@ const read = (f: string) => { try { return readFileSync(f, 'utf8').trim(); } cat
 const ageMin = (f: string) => { try { return Math.max(0, Date.now() - statSync(f).mtimeMs) / 60000; } catch { return -1; } };
 const sleep = (ms: number) => new Promise(r => setTimeout(r, ms));
 
+// Windows PowerShell 5.1 ConvertTo-Json leaves raw control chars (e.g. 0x15) in long command lines: JSON.parse threw "Bad control character".
+export const parseProcJson = (out: string): any[] => JSON.parse(out.replace(/[\x00-\x1f]/g, ' '));
+// Process list as JSON rows. 2026-12-10: `track.ts stop --after-job` died with "Command failed: powershell ..." (non-zero exit): PowerShell exits 1
+// when the last pipeline hit any error (a process gone mid-listing, a null CreationDate), even with full output. Null-safe date, errors silenced,
+// forced exit 0, and a failed run still yields its stdout when that holds JSON; up to 3 tries.
+export const PROC_PS = `$ErrorActionPreference='SilentlyContinue'; Get-CimInstance Win32_Process | Select-Object ProcessId,ParentProcessId,Name,CommandLine,@{n='S';e={if ($_.CreationDate) { $_.CreationDate.ToString('s') }}},@{n='C';e={($_.KernelModeTime+$_.UserModeTime)/1e7}} | ConvertTo-Json -Compress; exit 0`;
+export function winProcRows(run: (ps: string) => string = ps => execFileSync('powershell', ['-NoProfile', '-Command', ps], { windowsHide: true, timeout: 30000, maxBuffer: 256 << 20 }).toString()): any[] {
+  let last: unknown;
+  for (let i = 0; i < 3; i++) {
+    let out = '';
+    try { out = run(PROC_PS); } catch (e: any) { last = e; out = e?.stdout ? String(e.stdout) : ''; }
+    if (out.trim()) { try { const r = parseProcJson(out); return Array.isArray(r) ? r : [r]; } catch (e) { last = e; } }
+  }
+  throw last instanceof Error ? last : new Error('process list: no output');
+}
 export function realProcs(): Proc[] {
-  const ps = `Get-CimInstance Win32_Process | Select-Object ProcessId,ParentProcessId,Name,CommandLine,@{n='S';e={$_.CreationDate.ToString('s')}} | ConvertTo-Json -Compress`;
-  const out = execFileSync('powershell', ['-NoProfile', '-Command', ps], { windowsHide: true, timeout: 30000, maxBuffer: 64 << 20 }).toString();
+  const rows = winProcRows();
   const mp = msysParents();
-  // Windows PowerShell's ConvertTo-Json leaves some control characters raw inside strings, and a process whose command line holds
-  // one (2026-12-04: an agent's bash -c) made JSON.parse throw, so cleanup.ts gate refused three queues for "disk space". Blank them.
-  return (JSON.parse(out.replace(/[\u0000-\u001f]/g, ' ')) as any[]).map(p => ({ pid: p.ProcessId, ppid: p.ParentProcessId, name: p.Name ?? '', cmd: p.CommandLine ?? '', start: p.S, mppid: mp.get(p.ProcessId) }));
+  return rows.map(p => ({ pid: p.ProcessId, ppid: p.ParentProcessId, name: p.Name ?? '', cmd: p.CommandLine ?? '', start: p.S, mppid: mp.get(p.ProcessId) }));
 }
 // 2026-11-18 chain-1117j deadlock: `$(timeout 30 node track.ts status)` in a child chain: the $( ) subshell forks, execs timeout and
 // exits, so timeout.exe's Windows parent is dead and the Windows walk never reached the chain scripts. MSYS ps keeps the parent link.
@@ -66,7 +80,6 @@ const GIT_USR = 'C:\\Program Files\\Git\\usr\\bin', msys = (exe: string) => (pro
 const msysEnv = (): NodeJS.ProcessEnv => { const e = Object.fromEntries(Object.entries(process.env).filter(([k]) => !/^path$/i.test(k))); return { ...e, Path: `${GIT_USR};${process.env.PATH ?? ''}` }; };
 // mutant: ["kill from PATH", "execFileSync(msys('kill'), [", "execFileSync('kill', ["]
 const realTerm = (pid: number) => { try { execFileSync(msys('kill'), ['-W', '-s', 'TERM', String(pid)], { windowsHide: true, stdio: 'ignore', timeout: 15000 }); return true; } catch { return false; } };
-const isQueue = (p: Proc) => /^node(\.exe)?$/i.test(p.name) && /harness[\\/]queue\.ts/.test(p.cmd) && !/--self-check|--dry-run/.test(p.cmd);
 // pids under root by Windows or MSYS parent (a subshell's exec breaks the Windows link); a "child" started before its parent is a reused pid
 export function descendants(all: Proc[], root: number) {
   const by = new Map(all.map(p => [p.pid, p])), out = new Set([root]);
@@ -80,7 +93,8 @@ export function descendants(all: Proc[], root: number) {
 // backlog/ and backlog/started/: waiters run in place from backlog/, the watchdog's own starts from started/ (idle-watchdog.ts, docs/409)
 // mutant: ["wait-chain shell counted as chain", " && !/\\bwait-chain\\b/.test(p.cmd));", ");"]
 // mutant: ["nohup parent via mppid ignored", "q.pid === p.ppid || (!!p.mppid && q.pid === p.mppid)", "q.pid === p.ppid"]
-// mutant: ["queue self-check counted", " && !/--self-check|--dry-run/.test(p.cmd);", ";"]
+// mutant: ["queue named in another script counted", "p.pid !== self && isQueue(p)", "p.pid !== self && /queue\\.ts/.test(p.cmd) && !/--self-check|--dry-run/.test(p.cmd)"]
+// mutant: ["chain named in another script counted", "runsScript(p.cmd, 'chain') && ", ""]
 // mutant: ["tail parent not a shell", "q.pid === p.ppid && /bash|sh|node/i.test(q.name)", "q.pid === p.ppid"]
 // mutant: ["ancestor mppid not walked", "todo.push(q.ppid, q.mppid ?? 0)", "todo.push(q.ppid)"]
 // mutant: ["tail filter dropped", "/^tail(\\.exe)?$/i.test(p.name) && /-F/.test(p.cmd)", "/^tail(\\.exe)?$/i.test(p.name)"]
@@ -95,7 +109,7 @@ export function classify(all: Proc[], self = process.pid) {
   const bashes = ps.filter(p => /^(bash|sh)(\.exe)?$/i.test(p.name) && CHAIN.test(p.cmd) && !/\bwait-chain\b/.test(p.cmd));
   // nohup'd scripts show as a bash with a bash parent running the same script: keep the outermost; an exec'd subshell has only an MSYS parent link
   // chain.ts (docs/283): a detached `node chain.ts run <name>` is a chain too, listed as chain-<name>.ts
-  const nodeChains = ps.filter(p => /^node(\.exe)?$/i.test(p.name) && /harness[\\/]chain\.ts"?\s+run\s+[\w.-]+/.test(p.cmd)).map(p => ({ ...p, script: `chain-${/chain\.ts"?\s+run\s+([\w.-]+)/.exec(p.cmd)![1]}.ts` }));
+  const nodeChains = ps.filter(p => /^node(\.exe)?$/i.test(p.name) && runsScript(p.cmd, 'chain') && /harness[\\/]chain\.ts"?\s+run\s+[\w.-]+/.test(p.cmd)).map(p => ({ ...p, script: `chain-${/chain\.ts"?\s+run\s+([\w.-]+)/.exec(p.cmd)![1]}.ts` }));
   const shChains = bashes.filter(p => !bashes.some(q => q.pid === p.ppid || (!!p.mppid && q.pid === p.mppid))).map(p => ({ ...p, script: basename(CHAIN.exec(p.cmd)![1].replace(/\\/g, '/')) }));
   const chains = [...shChains, ...nodeChains];
   const queues = ps.filter(p => p.pid !== self && isQueue(p))
@@ -146,8 +160,8 @@ export function clean(e: Env, c = classify(e.procs())) {
   const lock = join(e.dir, 'main.lock'), age = ageMin(lock);
   if (age >= 0 && (age > 30 || !c.builds.length)) { rmSync(lock, { recursive: true, force: true }); did.push(`removed main.lock (${age.toFixed(0)} min, ${c.builds.length ? 'old' : 'no build running'})`); }
   for (const pid of readOwners(e.dir).keys()) if (!c.alive(pid)) rmSync(join(e.dir, 'owners', String(pid)), { force: true }); // a reused pid must not inherit an owner
-  const orphans = c.tails.filter(t => t.orphan);
-  for (const t of orphans) e.kill(t.pid);
+  const orphans = findOrphans(e.procs());   // reap-watchers.ts: tail/grep/sleep with a dead parent, old queue-log tails
+  for (const pid of orphans) e.kill(pid);
   if (orphans.length) did.push(`killed ${orphans.length} orphan tail watcher(s)`);
   return did;
 }
@@ -375,6 +389,15 @@ if (import.meta.main) {
     const assert = (await import('node:assert')).strict;
     const d = mkdtempSync(join(tmpdir(), 'track-'));
     try {
+      assert.equal(parseProcJson('[{"ProcessId":7,"CommandLine":"a\u0015b"}]')[0].CommandLine, 'a b');   // raw 0x15 in a command line
+      assert.equal(parseProcJson('[{"ProcessId":7,"CommandLine":"plain \\\\n ok"}]')[0].ProcessId, 7);   // already-escaped input unchanged
+      // winProcRows: non-zero exit with usable stdout is kept; a single process (bare object) becomes a row; empty output retries then throws; PROC_PS is null-safe
+      let tries = 0;
+      assert.equal(winProcRows(() => { tries++; const e: any = new Error('Command failed: powershell'); e.stdout = '[{"ProcessId":7,"S":null}]'; throw e; })[0].ProcessId, 7);
+      assert.equal(tries, 1);
+      assert.equal(winProcRows(() => '{"ProcessId":9}')[0].ProcessId, 9);
+      tries = 0; assert.throws(() => winProcRows(() => { tries++; return ''; })); assert.equal(tries, 3);
+      assert.ok(/if \(\$_\.CreationDate\)/.test(PROC_PS) && /exit 0$/.test(PROC_PS));
       let ps: Proc[] = [
         { pid: 10, ppid: 1, name: 'bash.exe', cmd: 'bash probe-out/queue/chain-mono.sh' },
         { pid: 11, ppid: 10, name: 'bash.exe', cmd: 'bash probe-out/queue/chain-mono.sh' },
@@ -393,6 +416,8 @@ if (import.meta.main) {
       assert.deepEqual(classify([{ pid: 92, ppid: 1, name: 'bash.exe', cmd: 'bash probe-out/queue/backlog/05-rc-rerun.sh' }], 0).chains.map(p => [p.pid, p.script]), [[92, '05-rc-rerun.sh']], 'waiter run in place from backlog/ counts');
       assert.deepEqual(c.tails.map(t => t.orphan), [true, false]);
       assert.deepEqual(classify([{ pid: 83, ppid: 1, name: 'node.exe', cmd: 'node tools/harness/queue.ts --queue q --self-check' }, { pid: 84, ppid: 1, name: 'node.exe', cmd: 'node tools/harness/queue.ts --queue q --dry-run' }], 0).queues, [], 'queue.ts self-check/dry-run is not a queue');
+      { const named = classify([{ pid: 87, ppid: 1, name: 'node.exe', cmd: 'node tools/harness/gate-check.ts --run-mutants tools/harness/queue.ts' }, { pid: 88, ppid: 1, name: 'node.exe', cmd: 'node tools/harness/waitfor.ts no-proc harness/queue.ts --label "harness/chain.ts run n1"' },
+        { pid: 89, ppid: 1, name: 'node.exe', cmd: 'node C:/r/.claude/worktrees/w/tools/harness/queue.ts q.json' }], 0); assert.deepEqual([named.queues.map(p => p.pid), named.chains], [[89], []], 'a script that only names queue.ts or chain.ts is neither; a worktree queue is one'); }
       assert.deepEqual(classify([{ pid: 85, ppid: 1, name: 'tail.exe', cmd: 'tail -n 5 probe-out/queue/a.log' }, { pid: 86, ppid: 1, name: 'tail.exe', cmd: 'tail -n 0 -F other/a.log' }], 0).tails, [], 'only tail -F on probe-out/queue');
       assert.deepEqual(classify([{ pid: 87, ppid: 88, name: 'cmd.exe', cmd: 'cmd' }, { pid: 89, ppid: 87, name: 'tail.exe', cmd: 'tail -n 0 -F probe-out/queue/a.log' }], 0).tails.map(t => t.orphan), [true], 'parent that is no shell: orphan');
       // caller chain: bash 30 (cmd names the script) -> node 31 = self: neither listed

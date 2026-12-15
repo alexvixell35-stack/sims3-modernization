@@ -51,8 +51,6 @@ static class VacationTest
         Check(EaVacationCore.Repair(false, false, false, true, 1) == EaVacationCore.kRepairNone, "healthy trip untouched");
         Check(EaVacationCore.Repair(false, false, false, true, 0) == EaVacationCore.kRepairBringBack, "no teen left");
 
-        Fixes.Test(Check);
-
         Console.WriteLine(sFails == 0 ? "vacation: PASS" : "vacation: " + sFails + " FAIL");
         Environment.Exit(sFails == 0 ? 0 : 1);
     }

@@ -128,6 +128,14 @@ async function selfCheck(mutants: boolean) {
       const old = { rewind: 'auto', jobs: [J('a', { asi: 'game-copy/ts3native.asi.s1', logRequire: { '^ts3native 0.36.1-s1 ': 1 } })] };
       assert.ok(ids(pins.check(ctx('write', Q('q', old)), E())).includes('v:superseded'));
       assert.ok(!ids(pins.check(ctx('write', Q('q', { ...old, jobs: [{ ...old.jobs[0], pinReason: 'baseline' }] })), E())).includes('v:superseded')); }],
+    ['7 a tuning variant is not superseded by its own set, but by a newer set or a rebuild', () => {
+      const P = 'ts3fixes.package.', S = { lineage: 'int', srcDigest: 'd2' }, on = B(`${P}s2-on`, { ...S, created: '2026-12-02T05:40:51' }), plain = B(`${P}s2`, { ...S, created: '2026-12-02T05:41:03' });
+      const hit = (pin: string, ...builds: any[]) => pins.check(ctx('write', Q('q', { rewind: 'auto', jobs: [{ id: 'a', fixesPackage: `game-copy/${P}${pin}` }] })), E({ builds, base: null })).filter(f => f.rule === 'superseded').map(f => f.msg);
+      assert.deepEqual(hit('s2-on', on, plain), []);
+      assert.deepEqual(hit('s2', { ...on, created: '2026-12-02T06:00:00' }, plain), []);
+      assert.match(hit('s2-on', on, plain, B(`${P}s4`, { ...S, srcDigest: 'd3', created: '2026-12-03' }))[0], /has s4 /);
+      assert.equal(hit('s2', plain, B(`${P}s2-fix`, { ...S, srcDigest: 'd4', created: '2026-12-03' })).length, 1, 'a fix build named after the set has another source');
+      assert.equal(hit('s2b', { ...on, name: `${P}s2b` }, B(`${P}s2c`, { ...S, created: '2026-12-03' })).length, 1, 'same source, another set'); }],
     ['3 stale version read-back (escaped dots too)', () => {
       const f = pins.check(ctx('write', Q('q', { rewind: 'auto', jobs: [J('a', { logRequire: { '^ts3native 0\\.36\\.1-s1 ': 1 } })] })), E());
       assert.deepEqual(ids(f), ['v:stale-version']); assert.match(f[0].msg, /names 0\.36\.1-s1, the pinned ts3native\.asi\.s2 is 0\.36\.2-s2/); }],

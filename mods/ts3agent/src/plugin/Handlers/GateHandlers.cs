@@ -30,7 +30,6 @@ namespace Ts3Agent
             Dispatcher.Register("go_here", Gate(kLiveOnly, GoHere));
             Dispatcher.Register("sim_visit_lot", Gate(kLiveOnly, SimVisitLot));
             Dispatcher.Register("sim_route_to", Gate(kLiveOnly, SimRouteTo));
-            Dispatcher.Register("ungreeted_go_in", Gate(kLiveOnly, UngreetedGoIn));
             Dispatcher.Register("place_sim", Gate(kLiveOnly, PlaceSim));
             Dispatcher.Register("setup_sims", Gate(kLiveOnly, SetupSims));
             Dispatcher.Register("sim_go_home", Gate(kLiveOnly, SimGoHome));
@@ -60,6 +59,7 @@ namespace Ts3Agent
             Dispatcher.Register("place_object", Gate(kLiveOrBuy, PlaceObject));
             Dispatcher.Register("replace_object", Gate(kLiveOrBuy, ReplaceObject));
             Dispatcher.Register("weather", Gate(kLiveOnly, WeatherCmd));
+            Dispatcher.Register("season_settings", Gate(kLiveOnly, SeasonSettingsCmd));   // docs/408
         }
     }
 }

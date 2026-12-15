@@ -1,0 +1,356 @@
+{
+  "gateBranch": "bugfix/rcauto-1214",
+  "note": "EA 1.69, correctness only, NOT RUN. Rerun of the three recloud-auto jobs after the blind-route fix (docs/416 sec. 8). The pins still name set fold-mbx-1214b-ea169, which does NOT hold the fix: build the set of bugfix/rcauto-1214 (or the fold it is merged into) and repin ts3fixes, asi, ini and agent first. Read the recloud-auto: step max lines for the slow step. Run with TS3_LAUNCH=ea TS3_EXE=Sims3Launcher.exe.",
+  "rewind": "off",
+  "stopQueueOnFail": false,
+  "independentJobs": true,
+  "agentPackage": "game-copy/ts3agent.package.fold-mbx-1214b-ea169",
+  "regexCases": {
+    "^ts3fixes: settings on: (.*, )?kEventCrowd(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kCloudedBorn, kEventCrowd, kUnloadDesim",
+        "ts3fixes: settings on: kEventCrowd",
+        "ts3fixes: settings on: kCastFill, kEventCrowd"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kEventCrowdX, kUnloadDesim",
+        "ts3fixes: settings on: kEventCrowdRing, kUnloadDesim",
+        "ts3fixes: settings off: kEventCrowd"
+      ]
+    },
+    "clouded: native fault": {
+      "match": [
+        "clouded: native fault 0xC0000005 at 0x00000000, step 'x'."
+      ],
+      "noMatch": [
+        "clouded: born list x lots=1"
+      ]
+    },
+    "cloudedborn: .* threw": {
+      "match": [
+        "cloudedborn: step threw NullReferenceException: x"
+      ],
+      "noMatch": [
+        "cloudedborn: status left 0"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kCloudedDesimReturn(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kCloudedBorn, kCloudedDesimReturn, kUnloadDesim",
+        "ts3fixes: settings on: kCloudedDesimReturn",
+        "ts3fixes: settings on: kCastFill, kCloudedDesimReturn"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kCloudedDesimReturnX, kUnloadDesim",
+        "ts3fixes: settings on: kCloudedDesimReturnCount=8, kUnloadDesim",
+        "ts3fixes: settings off: kCloudedDesimReturn"
+      ]
+    },
+    "clouded-desim: household-touched": {
+      "match": [
+        "ts3fixes: clouded-desim: household-touched sim=Ann Bee (refused)"
+      ],
+      "noMatch": [
+        "ts3fixes: clouded-desim: fade sim=Ann Bee kind=Human/Adult stash=0"
+      ]
+    },
+    "^ts3fixes: recloud in lot=0x[0-9A-F]{16} census=differs": {
+      "match": [
+        "ts3fixes: recloud in lot=0x0812000000000123 census=differs objects=14/13"
+      ],
+      "noMatch": [
+        "ts3fixes: recloud in lot=0x0812000000000123 census=equal objects=13/13"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kCloudedRecloudAuto(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kCloudedBorn, kCloudedRecloudAuto, kCloudedVacant"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kCloudedBorn, kCloudedRecloudAutoX"
+      ]
+    },
+    "^ts3fixes: recloud-auto: start lot=0x[0-9A-F]{16} ": {
+      "match": [
+        "ts3fixes: recloud-auto: start lot=0x0908001F397A8970 d-m=493 idle-s=130 tight=0 out-m=370 cam-m=390"
+      ],
+      "noMatch": [
+        "ts3fixes: recloud-auto: lot=0x0908001F397A8970 out home=0 n=1 hour=1 answer=recloud: recloud out lot=0x0908001F397A8970 objects=8"
+      ]
+    },
+    "^ts3fixes: recloud-auto: lot=0x[0-9A-F]{16} out ": {
+      "match": [
+        "ts3fixes: recloud-auto: lot=0x090800218A79BDF0 out home=0 n=1 hour=1 answer=recloud: recloud out lot=0x090800218A79BDF0 objects=8"
+      ],
+      "noMatch": [
+        "ts3fixes: recloud-auto: lot=0x090800218A79BDF0 retry answer=x"
+      ]
+    },
+    "^ts3fixes: recloud-auto: in lot=0x[0-9A-F]{16} .*n-in=(9|[1-9][0-9]+) ": {
+      "match": [
+        "ts3fixes: recloud-auto: in lot=0x6C11001CC6D05A30 home=0 n-out=9 n-in=9 out-s=300 why=near a household Sim",
+        "ts3fixes: recloud-auto: in lot=0x6C11001CC6D05A30 home=0 n-out=12 n-in=12 out-s=300 why=near a household Sim"
+      ],
+      "noMatch": [
+        "ts3fixes: recloud-auto: in lot=0x6C11001CC6D05A30 home=0 n-out=8 n-in=8 out-s=300 why=near a household Sim",
+        "ts3fixes: recloud-auto: in lot=0x6C11001CC6D05A30 home=0 n-out=1 n-in=1 out-s=300 why=near a household Sim"
+      ]
+    },
+    "^ts3fixes: recloud-auto: lot=0x[0-9A-F]{16} out .*hour=([4-9]|[1-9][0-9]+) ": {
+      "match": [
+        "ts3fixes: recloud-auto: lot=0x6C11001CC6D05A30 out home=0 n=4 hour=4 answer=recloud: recloud out lot=0x6C11001CC6D05A30 objects=8",
+        "ts3fixes: recloud-auto: lot=0x6C11001CC6D05A30 out home=0 n=10 hour=10 answer=recloud: recloud out lot=0x6C11001CC6D05A30 objects=8"
+      ],
+      "noMatch": [
+        "ts3fixes: recloud-auto: lot=0x6C11001CC6D05A30 out home=0 n=4 hour=3 answer=recloud: recloud out lot=0x6C11001CC6D05A30 objects=8"
+      ]
+    },
+    "^ts3fixes: recloud refused lot=0x[0-9A-F]{16}: (active lot|household|unknown fact)": {
+      "match": [
+        "ts3fixes: recloud refused lot=0x6C11001CC6D05A30: household home"
+      ],
+      "noMatch": [
+        "ts3fixes: recloud refused lot=0x6C11001CC6D05A30: walk stale, x"
+      ]
+    },
+    "recloud-auto: round threw": {
+      "match": [
+        "ts3fixes: recloud-auto: round threw NullReferenceException"
+      ],
+      "noMatch": [
+        "ts3fixes: recloud-auto: start lot=0x1"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kCloudedRecloudHomes(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kCloudedBorn, kCloudedRecloudHomes, kCloudedVacant"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kCloudedBorn, kCloudedRecloudHomesX"
+      ]
+    },
+    "census=differs": {
+      "match": [
+        "ts3fixes: recloud in lot=0x0908001F397A8970 census=differs objects=14/13",
+        "ts3fixes: cloudedborn: pagein lot=0x1 why=fill rc=0 census=differs"
+      ],
+      "noMatch": [
+        "ts3fixes: recloud in lot=0x0908001F397A8970 census=equal objects=13/13"
+      ]
+    },
+    "^ts3native 0[.]36[.]365-mbx1214 ": {
+      "match": [
+        "ts3native 0.36.365-mbx1214 loaded"
+      ],
+      "noMatch": [
+        "ts3native 0.36.360-int1212d loaded",
+        "ts3native 0.35.364-int1212e loaded",
+        " ts3native 0.36.365-mbx1214 loaded"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kDesimRefs(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kA, kDesimRefs, kZ",
+        "ts3fixes: settings on: kDesimRefs",
+        "ts3fixes: settings on: kA, kDesimRefs"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kA, kDesimRefsX, kZ",
+        "ts3fixes: settings on: kA, kZ"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kDesimSitKeep(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kA, kDesimSitKeep, kZ",
+        "ts3fixes: settings on: kDesimSitKeep",
+        "ts3fixes: settings on: kA, kDesimSitKeep"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kA, kDesimSitKeepX, kZ",
+        "ts3fixes: settings on: kA, kZ"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kPlayWaitGuard(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kA, kPlayWaitGuard, kZ",
+        "ts3fixes: settings on: kPlayWaitGuard",
+        "ts3fixes: settings on: kA, kPlayWaitGuard"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kA, kPlayWaitGuardX, kZ",
+        "ts3fixes: settings on: kA, kZ"
+      ]
+    },
+    "^ts3fixes: recloud-auto: step max us=[0-9]+ at=(begin|scan|walk|refs|check|after|job|job-drop) route-walk-us=[0-9]+": {
+      "match": [
+        "ts3fixes: recloud-auto: step max us=44288 at=check route-walk-us=41000",
+        "ts3fixes: recloud-auto: step max us=6880 at=job route-walk-us=0"
+      ],
+      "noMatch": [
+        "ts3fixes: recloud-auto: pre-check: every ready lot refused",
+        "ts3fixes: recloud-auto: step max us=44288 at= route-walk-us=0"
+      ]
+    }
+  },
+  "jobs": [
+    {
+      "id": "sv-rcauto-hh",
+      "note": "Recloud-auto, no household-scope lot ever out (hh-out=0), at least 3 starts. No save, no travel.",
+      "asi": "game-copy/ts3native.asi.fold-mbx-1214b-ea169",
+      "iniBase": "game-copy/ts3native.ini.fold-mbx-1214b-ea169",
+      "fixesPackage": "game-copy/ts3fixes.package.fold-mbx-1214b-ea169",
+      "releaseDefaults": true,
+      "noiseCheck": false,
+      "rewind": false,
+      "save": "menu",
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "timeoutMin": 21,
+      "recloudAuto": true,
+      "ini": {
+        "Clouded.Born": 1,
+        "Startup.DxDiagCache": 1,
+        "Clouded.Verbose": 0,
+        "UserDiag.LinesPerPrefix": 8000,
+        "Far.Surface": 1
+      },
+      "run": {
+        "repro": "recloud-auto-hh-sv"
+      },
+      "clearUserDirs": [
+        "ts3native/lw/clouded/skip"
+      ],
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kCloudedRecloudAuto(, |$)": 1,
+        "^ts3fixes: recloud-auto: start lot=0x[0-9A-F]{16} ": 1,
+        "^ts3native 0[.]36[.]365-mbx1214 ": 1,
+        "^ts3fixes: settings on: (.*, )?kDesimRefs(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kDesimSitKeep(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kEventCrowd(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedDesimReturn(, |$)": 1,
+        "^ts3fixes: recloud-auto: step max us=[0-9]+ at=(begin|scan|walk|refs|check|after|job|job-drop) route-walk-us=[0-9]+": 1
+      },
+      "logForbid": {
+        "^ts3fixes: recloud in lot=0x[0-9A-F]{16} census=differs": 0,
+        "^ts3fixes: recloud-auto: in lot=0x[0-9A-F]{16} .*n-in=(9|[1-9][0-9]+) ": 0,
+        "^ts3fixes: recloud-auto: lot=0x[0-9A-F]{16} out .*hour=([4-9]|[1-9][0-9]+) ": 0,
+        "^ts3fixes: recloud refused lot=0x[0-9A-F]{16}: (active lot|household|unknown fact)": 0,
+        "clouded: native fault": 0,
+        "cloudedborn: .* threw": 0,
+        "recloud-auto: round threw": 0,
+        "clouded-desim: household-touched": 0,
+        "^ts3fixes: settings on: (.*, )?kCloudedRecloudHomes(, |$)": 0,
+        "^ts3fixes: settings on: (.*, )?kPlayWaitGuard(, |$)": 0
+      },
+      "agentPackage": "game-copy/ts3agent.package.fold-mbx-1214b-ea169"
+    },
+    {
+      "id": "sv-rcauto-stale",
+      "note": "Recloud-auto, walk-stale refusal when the camera moves onto the lot, never paged out under the camera. No save, no travel.",
+      "asi": "game-copy/ts3native.asi.fold-mbx-1214b-ea169",
+      "iniBase": "game-copy/ts3native.ini.fold-mbx-1214b-ea169",
+      "fixesPackage": "game-copy/ts3fixes.package.fold-mbx-1214b-ea169",
+      "releaseDefaults": true,
+      "noiseCheck": false,
+      "rewind": false,
+      "save": "menu",
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "timeoutMin": 21,
+      "recloudAuto": true,
+      "ini": {
+        "Clouded.Born": 1,
+        "Startup.DxDiagCache": 1,
+        "Clouded.Verbose": 0,
+        "UserDiag.LinesPerPrefix": 8000,
+        "Far.Surface": 1
+      },
+      "run": {
+        "repro": "recloud-auto-stale-sv"
+      },
+      "clearUserDirs": [
+        "ts3native/lw/clouded/skip"
+      ],
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kCloudedRecloudAuto(, |$)": 1,
+        "^ts3fixes: recloud-auto: start lot=0x[0-9A-F]{16} ": 1,
+        "^ts3native 0[.]36[.]365-mbx1214 ": 1,
+        "^ts3fixes: settings on: (.*, )?kDesimRefs(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kDesimSitKeep(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kEventCrowd(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedDesimReturn(, |$)": 1,
+        "^ts3fixes: recloud-auto: step max us=[0-9]+ at=(begin|scan|walk|refs|check|after|job|job-drop) route-walk-us=[0-9]+": 1
+      },
+      "logForbid": {
+        "^ts3fixes: recloud in lot=0x[0-9A-F]{16} census=differs": 0,
+        "^ts3fixes: recloud-auto: in lot=0x[0-9A-F]{16} .*n-in=(9|[1-9][0-9]+) ": 0,
+        "^ts3fixes: recloud-auto: lot=0x[0-9A-F]{16} out .*hour=([4-9]|[1-9][0-9]+) ": 0,
+        "^ts3fixes: recloud refused lot=0x[0-9A-F]{16}: (active lot|household|unknown fact)": 0,
+        "clouded: native fault": 0,
+        "cloudedborn: .* threw": 0,
+        "recloud-auto: round threw": 0,
+        "clouded-desim: household-touched": 0,
+        "^ts3fixes: settings on: (.*, )?kCloudedRecloudHomes(, |$)": 0,
+        "^ts3fixes: settings on: (.*, )?kPlayWaitGuard(, |$)": 0
+      },
+      "agentPackage": "game-copy/ts3agent.package.fold-mbx-1214b-ea169"
+    },
+    {
+      "id": "sv-rcauto-rabbithole",
+      "note": "Recloud-auto, a lot with rabbit-hole workers goes out, they stay inside, no household Sim in an out lot. No save, no travel.",
+      "asi": "game-copy/ts3native.asi.fold-mbx-1214b-ea169",
+      "iniBase": "game-copy/ts3native.ini.fold-mbx-1214b-ea169",
+      "fixesPackage": "game-copy/ts3fixes.package.fold-mbx-1214b-ea169",
+      "releaseDefaults": true,
+      "noiseCheck": false,
+      "rewind": false,
+      "save": "menu",
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "timeoutMin": 22,
+      "recloudAuto": true,
+      "ini": {
+        "Clouded.Born": 1,
+        "Startup.DxDiagCache": 1,
+        "Clouded.Verbose": 0,
+        "UserDiag.LinesPerPrefix": 8000,
+        "Far.Surface": 1
+      },
+      "run": {
+        "repro": "recloud-auto-rabbithole-sv"
+      },
+      "clearUserDirs": [
+        "ts3native/lw/clouded/skip"
+      ],
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kCloudedRecloudAuto(, |$)": 1,
+        "^ts3fixes: recloud-auto: start lot=0x[0-9A-F]{16} ": 1,
+        "^ts3native 0[.]36[.]365-mbx1214 ": 1,
+        "^ts3fixes: settings on: (.*, )?kDesimRefs(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kDesimSitKeep(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kEventCrowd(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedDesimReturn(, |$)": 1,
+        "^ts3fixes: recloud-auto: step max us=[0-9]+ at=(begin|scan|walk|refs|check|after|job|job-drop) route-walk-us=[0-9]+": 1
+      },
+      "logForbid": {
+        "^ts3fixes: recloud in lot=0x[0-9A-F]{16} census=differs": 0,
+        "^ts3fixes: recloud-auto: in lot=0x[0-9A-F]{16} .*n-in=(9|[1-9][0-9]+) ": 0,
+        "^ts3fixes: recloud-auto: lot=0x[0-9A-F]{16} out .*hour=([4-9]|[1-9][0-9]+) ": 0,
+        "^ts3fixes: recloud refused lot=0x[0-9A-F]{16}: (active lot|household|unknown fact)": 0,
+        "clouded: native fault": 0,
+        "cloudedborn: .* threw": 0,
+        "recloud-auto: round threw": 0,
+        "clouded-desim: household-touched": 0,
+        "^ts3fixes: settings on: (.*, )?kCloudedRecloudHomes(, |$)": 0,
+        "^ts3fixes: settings on: (.*, )?kPlayWaitGuard(, |$)": 0
+      },
+      "agentPackage": "game-copy/ts3agent.package.fold-mbx-1214b-ea169"
+    }
+  ]
+}

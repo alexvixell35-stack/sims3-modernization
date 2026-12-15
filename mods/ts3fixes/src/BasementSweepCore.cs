@@ -31,21 +31,6 @@ namespace Ts3Fixes
             return r;
         }
 
-        // A basement level of a lot: below 0 and not below the lot's lowest display level (shared by the fixes here).
-        public static bool IsBasementLevel(int level, int lowest)
-        {
-            return level < 0 && level >= lowest && level >= kDeepest;
-        }
-
-        // basementgreet(hh): EA's Sim.RoomChanged greets a visitor who walks inside a residential lot it does not own
-        // (GreetSimOnLot) only when `Level >= 0`, so one who comes in on a basement level (a walk-out basement door) stays
-        // ungreeted until it reaches level 0. A swimming Sim is on level -1 too (pool water): inWater keeps EA's skip for it.
-        public static int DecideGreet(bool on, int level, int lowest, bool inWater)
-        {
-            if (inWater || !IsBasementLevel(level, lowest)) return kEa;
-            return on ? kRun : kWould;
-        }
-
         // A point the fixed list returned on a basement level is kept only inside a room (room id > 0): an "outside" tile
         // there is under ground.
         public static bool KeepBasementPoint(int level, int roomId)
@@ -64,9 +49,3 @@ namespace Ts3Fixes
         }
     }
 }
-// mutant: ["caller floor list overridden","if (callerFloors || !insideValid || lowest >= 0) return kEa;","if (!insideValid || lowest >= 0) return kEa;"]
-// mutant: ["outdoor pick gets a basement","if (callerFloors || !insideValid || lowest >= 0) return kEa;","if (callerFloors || lowest >= 0) return kEa;"]
-// mutant: ["greet switch ignored","if (inWater || !IsBasementLevel(level, lowest)) return kEa;\n            return on ? kRun : kWould;","if (inWater || !IsBasementLevel(level, lowest)) return kEa;\n            return kRun;"]
-// mutant: ["swimmer greeted","if (inWater || !IsBasementLevel(level, lowest)) return kEa;","if (!IsBasementLevel(level, lowest)) return kEa;"]
-// mutant: ["underground tile kept","return level >= 0 || roomId > 0;","return true;"]
-// mutant: ["snow on an outdoor sprinkler","if (!seasons || !snow || !ready || !sheltered) return kEa;","if (!seasons || !snow || !ready) return kEa;"]

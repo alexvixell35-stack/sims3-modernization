@@ -1,10 +1,10 @@
 {
-  "note": "Runtime-spawned classes no world file holds: feature -> repro id or queue id that exercises it (checked to exist; a missing id counts as uncovered). world-coverage.ts, docs/982.",
+  "note": "Runtime-spawned classes no world file holds: feature -> repro id or queue id that exercises it (checked to exist; a missing id counts as uncovered). world-coverage.ts, docs/982. DragonValleyEgg: the egg_state steps of repro clouded-sweep-dv.",
   "mechanics": {
     "class:MovieSetPiece": "clouded-1208z-movieset-diag-1212b",
     "class:WeatherStone": "weatherstonerelisten-check",
-    "class:TipJar": "tipjar-clouded-census-todo",
-    "class:DragonValleyEgg": "dragon-egg-clouded-todo"
+    "class:TipJar": "clouded-busker-tipjar-bp",
+    "class:DragonValleyEgg": "clouded-sweep-dv"
   },
   "split": {
     "main": ["bp", "ip", "ap", "china", "mf"],

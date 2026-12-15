@@ -1,0 +1,11 @@
+{
+  "note": "The far-Sim -on set (docs/handoff/far-sim-1212d.md). on: the False tunings build-fixes.ts --on turns True (kEventCrowd and kCloudedDesimReturn left the list on 2026-12-13: on by default) (node tools/selftest/faron/run.ts --print-on). ini: ts3native.ini keys the package cannot set. switchesOn / switchesOff: what Fixes.SwDefault must answer in that package. tools/selftest/faron/run.ts checks all of it.",
+  "on": ["kFarFirst", "kFarSimFloor", "kFarSimVisitT4", "kFarSimAway", "kNpcPartyHostWake", "kClubKeep", "kFarSimBuffs", "kFarSimSearch", "kFarRebuildUnseen",
+    "kCloudedDesimWake", "kCloudedDesimTied"],
+  "ini": { "Far.Surface": 1, "Clouded.KeepObjects": 1, "Clouded.RecloudKeep": 1 },
+  "switchesOn": ["farfirst", "farsim", "farsimt3", "farsimt4", "farsimoneinst", "farhold", "farsimring", "farsimnraas",
+    "unloaddesim", "unloaddesimfar", "unloaddesimfarsave", "unloaddesimfarwake", "cloudedsaveloadnpc", "farcareer", "farrhl1", "farsimbuffs", "farsimsearch",
+    "farsimfloor", "farsimvisitt4", "farsimaway", "npcpartyhost", "clubkeep", "eventcrowd", "clouddesimreturn", "clouddesimwake", "clouddesimtied", "farrebuildunseen", "cloudedrecloudauto"],
+  "switchesOff": ["farsimshadow", "unloaddesimfarblock", "farsimoccult", "directsimsave", "directsimitems", "clouddesimkeep", "cloudedrecloudhomes"],
+  "tunablesOn": ["kEventCrowd", "kCloudedDesimReturn", "kCloudedHbSailLive", "kCloudedHbSail", "kCloudedBorn", "kCloudedDesimStub", "kFarSimNraas", "kDesimRefs", "kDesimSitKeep"]
+}

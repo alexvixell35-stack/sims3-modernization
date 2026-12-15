@@ -172,7 +172,9 @@ namespace Ts3Fixes
         // made while the buff was up) lose the alarm. Vanilla never removes it; it would push BeDowntrodden for good.
         static void BuffStatePass()
         {
-            if (!ShortcutOn("buffstate") || sBsAmIndex == null) return;
+            if (!ShortcutOn("buffstate")) return;
+            BsDropGone();
+            if (sBsAmIndex == null) return;
             foreach (Sim s in new List<Sim>(LotManager.Actors))
             {
                 try
@@ -182,6 +184,21 @@ namespace Ts3Fixes
                 }
                 catch (Exception) { PatchCounters()[2434]++; }
             }
+        }
+
+        // PR #3 comment 7666799662 item 5: the per-Sim tables hold the Sim object; a Sim removed with the buff still on (clouding,
+        // a far take, death) never runs OnRemoval and its body stayed referenced until the next world load. Only destroyed Sims go;
+        // a live Sim, household or not, keeps its entry, so nothing changes for a Sim that exists.
+        static readonly Predicate<Sim> sBsGone = delegate (Sim s) { return s == null || s.HasBeenDestroyed; };
+        static void BsDropGone()
+        {
+            try
+            {
+                int n = BuffSharedStateCore.DropGone(sBsVoodoo, sBsGone) + BuffSharedStateCore.DropGone(sBsDragon, sBsGone)
+                    + BuffSharedStateCore.DropGone(sBsHyp, sBsGone) + BuffSharedStateCore.DropGone(sBsQueasy, sBsGone);
+                if (n > 0) DiagLine("buffstate: dropped " + n + " table entries of removed Sims");
+            }
+            catch (Exception) { PatchCounters()[2434]++; }
         }
 
         // ---- Voodoo / dragon curse (same body, own field) ----

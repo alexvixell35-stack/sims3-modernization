@@ -162,3 +162,85 @@ Code: the 22 rows are filled in `ts3addr-ea169.h` (and `docs/data/ea169-override
 scope), so the Steam and retail asi compile as before and `tools/ea-ini.ts` keeps `[Interp]` for EA. EA read-back: the
 Steam OK line with EA addresses, `OK   interp depth ([Interp] Depth128): 128 frames per activation (was 63), C frame
 0x99A4 bytes (was 0x4C74), 22 fields 0x00E53F03-0x00E598C2; pauses refused above depth 64`. Ledger docs/51 §658.
+
+## 9. Stack guard `[Interp] StackGuardKB` (2026-12-03, review of wave 2, default 0, not run in game)
+
+Closes the open point of §7: no guard against a real C stack overflow on the sim thread.
+
+**Headroom estimate** [verified: frame sizes, callers; inferred: glue and base use]:
+
+- Calls do not nest in C inside one activation (docs/130). A new activation of ves_exec starts only at a native->managed
+  call. ves_exec has exactly two callers in the Steam exe: `interp_mono_invoke_with_state` at `0xE5A489` and the n2m path
+  at `0xD8A956` (every E8/E9 to `0xE53EB0`) [verified].
+- Each activation reserves its whole C frame at entry through `_chkstk`, however deep its script calls go. That is
+  0x4C74 = 19,572 B in vanilla and 0x99A4 = 39,332 B with Depth128. On top of that come the caller's frame
+  (`0xE59FD0` keeps `jmp_buf` and locals in ebp-0x6C, about 0.1 KB) and the native glue between two activations, about
+  1-4 KB (icall, EA wrappers, our hooks; inferred). Per nested activation that is about 40-44 KB with Depth128, against
+  about 20-24 KB vanilla.
+- Using 128 frames inside one activation costs no extra C stack: the records sit in the fixed frame. The risk is the
+  number of nested activations, and Depth128 halves that budget whether or not the deep records are used.
+- Sim thread reservation: 1 MB (the PE default; `[ThreadStack]` skips `SimulatorThread_Proc` 0x76B470). S3SS's
+  OversizedThreadStackFix rewrites only the file-watcher thread (docs/66 §6); that S3SS has no other sim-thread stack
+  setting is inferred. Less about 64 KB for the thread's base frames and the guard pages leaves room for about
+  22 nested activations with Depth128, against about 45 in vanilla.
+- Observed [contributor measurement]: the stack never passed 512 KB committed in 15.7 h, so at most about 12 nested
+  Depth128 activations so far. The fixed 512 KB reading looks like EA's initial commit (inferred), so the real peak may
+  be lower.
+- Not known: the deepest native subcall made from inside one activation. Examples are GC marking and synchronous engine
+  calls. The guard margin covers it.
+
+**Guard** (`interpdepth.cpp` `IdExecGuard`, `ApplyInterpStackGuard`): both callers' `call 0xE53EB0` are retargeted with
+`PatchCalls` (both must be E8 to ves_exec, else SKIP, nothing written).
+
+- A fresh activation (`state+0x140 == -1`) is refused when `esp - TEB.DeallocationStack < frame + StackGuardKB`, where
+  frame is 0x99A4 with Depth128 and 0x4C74 without. The frame size is read at run time, so the guard also works with
+  Depth128 off.
+- The refusal is EA's own depth error. A new `StackOverflowException` from EA's builder, with EA's message string, both
+  taken from the operands of EA's depth-error block `0xE59414` (36 bytes byte-checked, operands masked), is left in the
+  task state's exception out `+0x0C`. ves_exec is not entered.
+- Both callers read `+0x0C` after the call (`0xE5A4E9`, `0xD8A95B`) and handle it like any exception that escaped the
+  invoked method: a catch slot, an `exc` out pointer or the unhandled path. No `longjmp` and no native frame is skipped.
+- Resumes pass through: they start at the scheduler with a shallow stack, and refusing one would drop its saved frames.
+- Not covered: `[MonoThread]` M5's n2m worker, which calls ves_exec directly on its own thread with its own depth cap of
+  32.
+- Cost: one TEB read and one compare per activation. `0xD8A8E0` is a hot n2m path (docs/537 §20), so this cost is
+  real but small; it is not measured.
+- Log: `interp depth: stack guard refused an activation, N KB left above the reservation, M so far` (the first 16
+  refusals, then powers of two).
+
+**Switch** `[Interp] StackGuardKB=0` (off). Valid values are 16..512; 128 is suggested. With Depth128 that refuses at
+about 167 KB left, at about 84% of the reservation.
+
+**Builds**:
+
+- Steam 1.67: yes.
+- EA 1.69.47: rows `0xE59414` -> `0xE59464` (the uniform +0x50 of §8), plus the call sites `0xE5A489` -> `0xE5A4D9`
+  and `0xD8A956` -> `0xD8AAB6` (inferred from their functions' table rows; the install byte check refuses a wrong row).
+  All three are in `docs/data/ea169-overrides.csv`.
+- Retail: 0 rows; it logs SKIP.
+
+**Selftest**: `TestInterpStackGuard`, with fakes for ves_exec, the builder, the domain and the string:
+
+- the headroom rule at its edge;
+- enough headroom: EA's call is made;
+- short: refused, the exception with its message lands in `+0x0C`, ves_exec is not entered;
+- a resume passes even when short.
+
+**First game run (review-fixes-1203 rf-bp-lanewait-stackguard, 2026-12-03, m1203rv)**: the forced repro (`stackguard_repro`
+depth 200) killed the game: exit 0xC0000005, no `stack guard refused` line, the next start wrote only a "hard exit" report (no
+exception reached the filter). Cause [verified static, Steam exe]: the refusal itself re-entered the guard. EA's builder
+`0xE777E0` makes the exception with `mono_object_new` `0xEA36F0` and runs its .ctor through `0xEA1C30` ->
+`call [0x1195B60]` (runtime_invoke `0xE5A600`, which sets `state+0x140 = -1` at `0xE5A650`) -> `0xE59FD0` -> `0xE5A489`:
+a fresh activation on the same short stack, refused again, so the builder ran again, endlessly, until the stack was gone.
+The log line comes after the builder, so none was written. Fix (0.36.312-m1203rv2): a per-thread TLS flag is set while the
+builder runs; that one .ctor activation passes (the StackGuardKB margin is its room). Selftest: the fake builder re-enters
+the guard as EA's does.
+
+**Not proven**: the EA call-site rows (no EA exe on this machine), and a game run of the m1203rv2 fix.
+
+**Test plan**:
+
+- A smoke with `StackGuardKB=128` and Depth128 on: install OK line, 0 refusals in natural play, read-back of the ini.
+- A forced repro: a script that recurses through a native->managed call (e.g. a delegate through `runtime_invoke`) until
+  refused, with the switch on vs off. Off should crash with a stack overflow; on should give a ScriptError
+  StackOverflowException.

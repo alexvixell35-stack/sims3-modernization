@@ -40,6 +40,9 @@ namespace Ts3Fixes
             kRxsWould = 5134, kRxsExempt = 5135, kRxsKept = 5136, kRxsBackToGame = 5137, kRxsErrors = 5138, kRxsGameMaxTenths = 5139;
 
         static readonly Dictionary<ulong, long> sRxsGrant = new Dictionary<ulong, long>();  // rabbit hole + exit slot -> sim ticks the slot was last given
+        // review 2026-12-03 (switch rhexitshareclear, on): the keys are ObjectIds of the world just left; a reused id would carry
+        // a grant time ahead of the new world's clock (Ready false until the 15-minute give-up). UserDiag.DiagWorldLoad calls this.
+        public static void RhExitShareWorldLoad() { if (ShortcutOn("rhexitshareclear")) sRxsGrant.Clear(); }
         static readonly LineCapCore sRxsCap = new LineCapCore(30, 60000, 600);
         static readonly int[] sRxsSiteErrors = new int[3];
         static readonly string[] kRxsSites = { "decide", "share", "grant" };

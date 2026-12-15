@@ -160,12 +160,14 @@
         "cloudedborn: status left 0 marks 1"
       ]
     },
-    "^ts3fixes: cloudedborn: mark world \\S+ lots \\d+ vacant-later \\S+ no-count \\d+ ensure-only \\d+ refused: ": {
+    "^ts3fixes: cloudedborn: mark world \\S+ lots \\d+ (?:keep-lots \\d+ proxy-lots \\d+ )?vacant-later \\S+ no-count \\d+ ensure-only \\d+ refused: ": {
       "match": [
-        "ts3fixes: cloudedborn: mark world SunsetValley lots 6 vacant-later True no-count 0 ensure-only 10 refused: world lot 1"
+        "ts3fixes: cloudedborn: mark world SunsetValley lots 6 vacant-later True no-count 0 ensure-only 10 refused: world lot 1",
+        "ts3fixes: cloudedborn: mark world SunsetValley lots 46 keep-lots 0 proxy-lots 19 vacant-later True no-count 0 ensure-only 21 refused: a Sim is on the lot 3"
       ],
       "noMatch": [
-        "ts3fixes: cloudedborn: mark world SunsetValley lots 16 vacant-later True no-count 0 refused: world lot 1"
+        "ts3fixes: cloudedborn: mark world SunsetValley lots 16 vacant-later True no-count 0 refused: world lot 1",
+        "ts3fixes: cloudedborn: mark world SunsetValley lots 46 keep-lots 0 vacant-later True no-count 0 ensure-only 21 refused: a Sim is on the lot 3"
       ]
     },
     "^ts3fixes: cloudedborn: differs lot=": {
@@ -500,7 +502,7 @@
         "^ts3fixes: cloudedborn: mark world \\S+ lots [1-9]": 1,
         "^ts3fixes: cloudedborn: refused lot=0x[0-9A-F]{16} objects=-?\\d+ rules: ": 1,
         "cloudedborn: counters marks \\d+ .* sitpending \\d+": 1,
-        "^ts3fixes: cloudedborn: mark world \\S+ lots \\d+ vacant-later \\S+ no-count \\d+ ensure-only \\d+ refused: ": 1,
+        "^ts3fixes: cloudedborn: mark world \\S+ lots \\d+ (?:keep-lots \\d+ proxy-lots \\d+ )?vacant-later \\S+ no-count \\d+ ensure-only \\d+ refused: ": 1,
         "^ts3fixes: cloudedborn: marked lot=0x[0-9A-F]{16} objects=\\d+ random=\\d+ classes ": 1,
         "^ts3fixes: cloudedborn: pagein lot=0x[0-9A-F]{16} why=.* rc=0 .* census=equal": 1,
         "cloudedborn: hold left [1-9]": 1,
@@ -574,7 +576,7 @@
         "^ts3fixes: cloudedborn: mark world \\S+ lots [1-9]": 1,
         "^ts3fixes: cloudedborn: refused lot=0x[0-9A-F]{16} objects=-?\\d+ rules: ": 1,
         "cloudedborn: counters marks \\d+ .* sitpending \\d+": 1,
-        "^ts3fixes: cloudedborn: mark world \\S+ lots \\d+ vacant-later \\S+ no-count \\d+ ensure-only \\d+ refused: ": 1,
+        "^ts3fixes: cloudedborn: mark world \\S+ lots \\d+ (?:keep-lots \\d+ proxy-lots \\d+ )?vacant-later \\S+ no-count \\d+ ensure-only \\d+ refused: ": 1,
         "^ts3fixes: cloudedborn: marked lot=0x[0-9A-F]{16} objects=\\d+ random=\\d+ classes ": 1,
         "^ts3fixes: cloudedborn: pagein lot=0x[0-9A-F]{16} why=.* rc=0 .* census=equal": 1,
         "cloudedborn: hold left [1-9]": 1,
@@ -648,7 +650,7 @@
         "^ts3fixes: cloudedborn: mark world \\S+ lots [1-9]": 1,
         "^ts3fixes: cloudedborn: refused lot=0x[0-9A-F]{16} objects=-?\\d+ rules: ": 1,
         "cloudedborn: counters marks \\d+ .* sitpending \\d+": 1,
-        "^ts3fixes: cloudedborn: mark world \\S+ lots \\d+ vacant-later \\S+ no-count \\d+ ensure-only \\d+ refused: ": 1,
+        "^ts3fixes: cloudedborn: mark world \\S+ lots \\d+ (?:keep-lots \\d+ proxy-lots \\d+ )?vacant-later \\S+ no-count \\d+ ensure-only \\d+ refused: ": 1,
         "^ts3fixes: cloudedborn: marked lot=0x[0-9A-F]{16} objects=\\d+ random=\\d+ classes ": 1,
         "^ts3fixes: cloudedborn: pagein lot=0x[0-9A-F]{16} why=.* rc=0 .* census=equal": 1,
         "cloudedborn: hold left [1-9]": 1,
@@ -722,7 +724,7 @@
         "^ts3fixes: cloudedborn: mark world \\S+ lots [1-9]": 1,
         "^ts3fixes: cloudedborn: refused lot=0x[0-9A-F]{16} objects=-?\\d+ rules: ": 1,
         "cloudedborn: counters marks \\d+ .* sitpending \\d+": 1,
-        "^ts3fixes: cloudedborn: mark world \\S+ lots \\d+ vacant-later \\S+ no-count \\d+ ensure-only \\d+ refused: ": 1,
+        "^ts3fixes: cloudedborn: mark world \\S+ lots \\d+ (?:keep-lots \\d+ proxy-lots \\d+ )?vacant-later \\S+ no-count \\d+ ensure-only \\d+ refused: ": 1,
         "^ts3fixes: cloudedborn: marked lot=0x[0-9A-F]{16} objects=\\d+ random=\\d+ classes ": 1,
         "^ts3fixes: cloudedborn: pagein lot=0x[0-9A-F]{16} why=.* rc=0 .* census=equal": 1,
         "cloudedborn: hold left [1-9]": 1,
@@ -796,7 +798,7 @@
         "^ts3fixes: cloudedborn: mark world \\S+ lots [1-9]": 1,
         "^ts3fixes: cloudedborn: refused lot=0x[0-9A-F]{16} objects=-?\\d+ rules: ": 1,
         "cloudedborn: counters marks \\d+ .* sitpending \\d+": 1,
-        "^ts3fixes: cloudedborn: mark world \\S+ lots \\d+ vacant-later \\S+ no-count \\d+ ensure-only \\d+ refused: ": 1,
+        "^ts3fixes: cloudedborn: mark world \\S+ lots \\d+ (?:keep-lots \\d+ proxy-lots \\d+ )?vacant-later \\S+ no-count \\d+ ensure-only \\d+ refused: ": 1,
         "^ts3fixes: cloudedborn: marked lot=0x[0-9A-F]{16} objects=\\d+ random=\\d+ classes ": 1,
         "^ts3fixes: cloudedborn: pagein lot=0x[0-9A-F]{16} why=.* rc=0 .* census=equal": 1,
         "cloudedborn: hold left [1-9]": 1,
@@ -870,7 +872,7 @@
         "^ts3fixes: cloudedborn: mark world \\S+ lots [1-9]": 1,
         "^ts3fixes: cloudedborn: refused lot=0x[0-9A-F]{16} objects=-?\\d+ rules: ": 1,
         "cloudedborn: counters marks \\d+ .* sitpending \\d+": 1,
-        "^ts3fixes: cloudedborn: mark world \\S+ lots \\d+ vacant-later \\S+ no-count \\d+ ensure-only \\d+ refused: ": 1,
+        "^ts3fixes: cloudedborn: mark world \\S+ lots \\d+ (?:keep-lots \\d+ proxy-lots \\d+ )?vacant-later \\S+ no-count \\d+ ensure-only \\d+ refused: ": 1,
         "^ts3fixes: cloudedborn: marked lot=0x[0-9A-F]{16} objects=\\d+ random=\\d+ classes ": 1,
         "^ts3fixes: cloudedborn: pagein lot=0x[0-9A-F]{16} why=.* rc=0 .* census=equal": 1,
         "cloudedborn: hold left [1-9]": 1,
@@ -944,7 +946,7 @@
         "^ts3fixes: cloudedborn: mark world \\S+ lots [1-9]": 1,
         "^ts3fixes: cloudedborn: refused lot=0x[0-9A-F]{16} objects=-?\\d+ rules: ": 1,
         "cloudedborn: counters marks \\d+ .* sitpending \\d+": 1,
-        "^ts3fixes: cloudedborn: mark world \\S+ lots \\d+ vacant-later \\S+ no-count \\d+ ensure-only \\d+ refused: ": 1,
+        "^ts3fixes: cloudedborn: mark world \\S+ lots \\d+ (?:keep-lots \\d+ proxy-lots \\d+ )?vacant-later \\S+ no-count \\d+ ensure-only \\d+ refused: ": 1,
         "^ts3fixes: cloudedborn: marked lot=0x[0-9A-F]{16} objects=\\d+ random=\\d+ classes ": 1,
         "^ts3fixes: cloudedborn: pagein lot=0x[0-9A-F]{16} why=.* rc=0 .* census=equal": 1,
         "cloudedborn: hold left [1-9]": 1,
@@ -1018,7 +1020,7 @@
         "^ts3fixes: cloudedborn: mark world \\S+ lots [1-9]": 1,
         "^ts3fixes: cloudedborn: refused lot=0x[0-9A-F]{16} objects=-?\\d+ rules: ": 1,
         "cloudedborn: counters marks \\d+ .* sitpending \\d+": 1,
-        "^ts3fixes: cloudedborn: mark world \\S+ lots \\d+ vacant-later \\S+ no-count \\d+ ensure-only \\d+ refused: ": 1,
+        "^ts3fixes: cloudedborn: mark world \\S+ lots \\d+ (?:keep-lots \\d+ proxy-lots \\d+ )?vacant-later \\S+ no-count \\d+ ensure-only \\d+ refused: ": 1,
         "^ts3fixes: cloudedborn: marked lot=0x[0-9A-F]{16} objects=\\d+ random=\\d+ classes ": 1,
         "^ts3fixes: cloudedborn: pagein lot=0x[0-9A-F]{16} why=.* rc=0 .* census=equal": 1,
         "cloudedborn: hold left [1-9]": 1,
@@ -1092,7 +1094,7 @@
         "^ts3fixes: cloudedborn: mark world \\S+ lots [1-9]": 1,
         "^ts3fixes: cloudedborn: refused lot=0x[0-9A-F]{16} objects=-?\\d+ rules: ": 1,
         "cloudedborn: counters marks \\d+ .* sitpending \\d+": 1,
-        "^ts3fixes: cloudedborn: mark world \\S+ lots \\d+ vacant-later \\S+ no-count \\d+ ensure-only \\d+ refused: ": 1,
+        "^ts3fixes: cloudedborn: mark world \\S+ lots \\d+ (?:keep-lots \\d+ proxy-lots \\d+ )?vacant-later \\S+ no-count \\d+ ensure-only \\d+ refused: ": 1,
         "^ts3fixes: cloudedborn: marked lot=0x[0-9A-F]{16} objects=\\d+ random=\\d+ classes ": 1,
         "^ts3fixes: cloudedborn: pagein lot=0x[0-9A-F]{16} why=.* rc=0 .* census=equal": 1,
         "cloudedborn: hold left [1-9]": 1,
@@ -1166,7 +1168,7 @@
         "^ts3fixes: cloudedborn: mark world \\S+ lots [1-9]": 1,
         "^ts3fixes: cloudedborn: refused lot=0x[0-9A-F]{16} objects=-?\\d+ rules: ": 1,
         "cloudedborn: counters marks \\d+ .* sitpending \\d+": 1,
-        "^ts3fixes: cloudedborn: mark world \\S+ lots \\d+ vacant-later \\S+ no-count \\d+ ensure-only \\d+ refused: ": 1,
+        "^ts3fixes: cloudedborn: mark world \\S+ lots \\d+ (?:keep-lots \\d+ proxy-lots \\d+ )?vacant-later \\S+ no-count \\d+ ensure-only \\d+ refused: ": 1,
         "^ts3fixes: cloudedborn: marked lot=0x[0-9A-F]{16} objects=\\d+ random=\\d+ classes ": 1,
         "^ts3fixes: cloudedborn: pagein lot=0x[0-9A-F]{16} why=.* rc=0 .* census=equal": 1,
         "cloudedborn: hold left [1-9]": 1,
@@ -1240,7 +1242,7 @@
         "^ts3fixes: cloudedborn: mark world \\S+ lots [1-9]": 1,
         "^ts3fixes: cloudedborn: refused lot=0x[0-9A-F]{16} objects=-?\\d+ rules: ": 1,
         "cloudedborn: counters marks \\d+ .* sitpending \\d+": 1,
-        "^ts3fixes: cloudedborn: mark world \\S+ lots \\d+ vacant-later \\S+ no-count \\d+ ensure-only \\d+ refused: ": 1,
+        "^ts3fixes: cloudedborn: mark world \\S+ lots \\d+ (?:keep-lots \\d+ proxy-lots \\d+ )?vacant-later \\S+ no-count \\d+ ensure-only \\d+ refused: ": 1,
         "^ts3fixes: cloudedborn: marked lot=0x[0-9A-F]{16} objects=\\d+ random=\\d+ classes ": 1,
         "^ts3fixes: cloudedborn: pagein lot=0x[0-9A-F]{16} why=.* rc=0 .* census=equal": 1,
         "cloudedborn: hold left [1-9]": 1,

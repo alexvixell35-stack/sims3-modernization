@@ -1,0 +1,1124 @@
+{
+ "gateBranch": "bugfix/far-newrepros-1212",
+ "note": "DRAFT, NOT ARMED, NOT RUN, correctness only, placeholder pins (repin.ts sets the pins and the version regex). The pinned ts3fixes and ts3agent packages must be built from a merge that holds bugfix/far-newrepros-1212 (FarReproCheck, switch_household @fixes:) and bugfix/far-mustfix-1212 (party put-back line, slot 9228); the plain integration-1212d packages do not have them. One job per repro: each turns on only the default-off switches it proves and reads them back in its own check lines. sv-far-switch-race is expected to FAIL until the F9 fix is merged. Docs: docs/handoff/far-newrepros-1212.md.",
+ "rewind": "off",
+ "stopQueueOnFail": false,
+ "independentJobs": true,
+ "agentPackage": "game-copy/ts3agent.package.integration-1212d",
+ "regexCases": {
+  "^ts3native 0[.]36[.][0-9]+-int1212d ": {
+   "match": [
+    "ts3native 0.36.12-int1212d build 2026-12-13 (EA 1.69)"
+   ],
+   "noMatch": [
+    "ts3native 0.36.12-int1212c build 2026-12-12",
+    "ts3native 0.35.4-int1212d build"
+   ]
+  },
+  "far repro check: as expected: .+ body True, forced go-far answered \"excluded tie\", far or parked False, household held 0 [(]tie-keep expect fixed[)]$": {
+   "match": [
+    "ts3fixes: far repro check: as expected: Ann Bee body True, forced go-far answered \"excluded tie\", far or parked False, household held 0 (tie-keep expect fixed)"
+   ],
+   "noMatch": [
+    "ts3fixes: far repro check: as expected: Ann Bee body True, forced go-far answered \"excluded tie\", far or parked False, household held 0 (tie expect fixed)",
+    "ts3fixes: far repro check: WRONG: Ann Bee body True, forced go-far answered \"excluded tie\", far or parked True, household held 0 (tie-keep expect fixed)"
+   ]
+  },
+  "far repro check: as expected: .+ without the tie: parked (True|False), held (True|False), far record (True|False), household held 0 [(]tie-control expect fixed[)]$": {
+   "match": [
+    "ts3fixes: far repro check: as expected: Ann Bee without the tie: parked True, held False, far record False, household held 0 (tie-control expect fixed)"
+   ],
+   "noMatch": [
+    "ts3fixes: far repro check: WRONG: Ann Bee without the tie: parked False, held False, far record False, household held 0 (tie-control expect fixed)",
+    "ts3fixes: far repro check: as expected: Ann Bee without the tie: parked True, held False, far record False, household held 1 (tie-control expect fixed)"
+   ]
+  },
+  "^ts3fixes: clouded-desim: far buffcensus far-old=[0-9]+ far-new=[0-9]+ buff-end=[0-9]+ buff-other=[0-9]+ buff-carry=[0-9]+ rule-on=0$": {
+   "match": [
+    "ts3fixes: clouded-desim: far buffcensus far-old=4 far-new=6 buff-end=1 buff-other=0 buff-carry=2 rule-on=0"
+   ],
+   "noMatch": [
+    "ts3fixes: clouded-desim: far buffcensus far-old=4 far-new=6 buff-end=1 buff-other=0 buff-carry=2 rule-on=1"
+   ]
+  },
+  "^FAIL( |$)": {
+   "match": [
+    "FAIL repro far-tie-bp: step 4"
+   ],
+   "noMatch": [
+    "OK   repro far-tie-bp",
+    "far repro check: FAIL-safe line"
+   ]
+  },
+  "far repro check: (WRONG|error)": {
+   "match": [
+    "ts3fixes: far repro check: WRONG: Ann Bee body True, forced go-far answered \"accepted\", far or parked True, household held 0 (tie expect fixed)",
+    "ts3fixes: far repro check: error NullReferenceException: Object reference not set to an instance of an object (buff-arm)"
+   ],
+   "noMatch": [
+    "ts3fixes: far repro check: as expected: Ann Bee body True, forced go-far answered \"excluded tie\", far or parked False, household held 0 (tie expect fixed)",
+    "ts3fixes: far repro check: armed: woke Ann Bee, has a Sim True (buff-wake-arm)"
+   ]
+  },
+  "clouded-desim: household-touched": {
+   "match": [
+    "ts3fixes: clouded-desim: household-touched sim=Ann Bee"
+   ],
+   "noMatch": [
+    "ts3fixes: clouded-desim: far-take sim=Ann Bee lot=0x0908001F397A8970 reason=2"
+   ]
+  },
+  "far census .* twice=[1-9]": {
+   "match": [
+    "ts3fixes: clouded-desim: far census npc=61 held=0 far=0 nobody=3 twice=1 household=2 why eligible=4"
+   ],
+   "noMatch": [
+    "ts3fixes: clouded-desim: far census npc=61 held=0 far=0 nobody=3 twice=0 household=2 why eligible=4"
+   ]
+  },
+  "far repro check: as expected: .+ put back [+][1-9][0-9]*, errors [+]0; end-effect Sim kept its body True and its moodlet True, household held 0 [(]buff-back expect fixed[)]$": {
+   "match": [
+    "ts3fixes: far repro check: as expected: Ann Bee back True with Fascinated left 2790 min, want 2795 (was 2880, away 85), put back +1, errors +0; end-effect Sim kept its body True and its moodlet True, household held 0 (buff-back expect fixed)"
+   ],
+   "noMatch": [
+    "ts3fixes: far repro check: as expected: Ann Bee back True with Fascinated left 2790 min, want 2795 (was 2880, away 85), put back +0, errors +0; end-effect Sim kept its body True and its moodlet True, household held 0 (buff-back expect fixed)",
+    "ts3fixes: far repro check: WRONG: Ann Bee back True with Fascinated left -1 min, want 2795 (was 2880, away 85), put back +1, errors +0; end-effect Sim kept its body True and its moodlet True, household held 0 (buff-back expect fixed)"
+   ]
+  },
+  "^ts3fixes: clouded-desim: far buffcensus far-old=[0-9]+ far-new=[0-9]+ buff-end=[0-9]+ buff-other=[0-9]+ buff-carry=[0-9]+ rule-on=1$": {
+   "match": [
+    "ts3fixes: clouded-desim: far buffcensus far-old=4 far-new=6 buff-end=1 buff-other=0 buff-carry=2 rule-on=1"
+   ],
+   "noMatch": [
+    "ts3fixes: clouded-desim: far buffcensus far-old=4 far-new=6 buff-end=1 buff-other=0 buff-carry=2 rule-on=0"
+   ]
+  },
+  "far repro check: as expected: farrebuild: state unseen=0 .* spot=0 waits=0 least=0 .*[(]rebuild expect broken[)]$": {
+   "match": [
+    "ts3fixes: far repro check: as expected: farrebuild: state unseen=0 wake=0 tied=0 spot=0 waits=0 least=0 claims-woken=0 claim-failed=0 tied-lots=0 elders=0 old=0 claims=0 household-held=0 (rebuild expect broken)"
+   ],
+   "noMatch": [
+    "ts3fixes: far repro check: WRONG: farrebuild: state unseen=1 wake=0 tied=0 spot=0 waits=0 least=0 claims-woken=0 claim-failed=0 tied-lots=0 elders=0 old=0 claims=0 household-held=0 (rebuild expect broken)"
+   ]
+  },
+  "far repro check: as expected: farrebuild: state unseen=1 .* spot=[1-9][0-9]* waits=[0-9]+ least=0 .* household-held=0 [(]rebuild expect fixed[)]$": {
+   "match": [
+    "ts3fixes: far repro check: as expected: farrebuild: state unseen=1 wake=0 tied=0 spot=1 waits=0 least=0 claims-woken=0 claim-failed=0 tied-lots=0 elders=0 old=0 claims=0 household-held=0 (rebuild expect fixed)"
+   ],
+   "noMatch": [
+    "ts3fixes: far repro check: as expected: farrebuild: state unseen=1 wake=0 tied=0 spot=1 waits=0 least=1 claims-woken=0 claim-failed=0 tied-lots=0 elders=0 old=0 claims=0 household-held=0 (rebuild expect fixed)",
+    "ts3fixes: far repro check: WRONG: farrebuild: state unseen=1 wake=0 tied=0 spot=0 waits=0 least=0 claims-woken=0 claim-failed=0 tied-lots=0 elders=0 old=0 claims=0 household-held=0 (rebuild expect fixed)"
+   ]
+  },
+  "far repro check: as expected: farrebuild: state unseen=1 .* waits=[1-9][0-9]* least=[0-9]+ .* household-held=0 [(]rebuild-wait expect fixed[)]$": {
+   "match": [
+    "ts3fixes: far repro check: as expected: farrebuild: state unseen=1 wake=0 tied=0 spot=2 waits=1 least=0 claims-woken=0 claim-failed=0 tied-lots=0 elders=0 old=0 claims=0 household-held=0 (rebuild-wait expect fixed)"
+   ],
+   "noMatch": [
+    "ts3fixes: far repro check: WRONG: farrebuild: state unseen=1 wake=0 tied=0 spot=2 waits=0 least=0 claims-woken=0 claim-failed=0 tied-lots=0 elders=0 old=0 claims=0 household-held=0 (rebuild-wait expect fixed)"
+   ]
+  },
+  "far repro check: as expected: far hosts offered [1-9][0-9]*, kept by EA's list 0, put back 0, player 0, npcpartyhost False, household held 0 [(]party-back expect broken[)]$": {
+   "match": [
+    "ts3fixes: far repro check: as expected: far hosts offered 2, kept by EA's list 0, put back 0, player 0, npcpartyhost False, household held 0 (party-back expect broken)"
+   ],
+   "noMatch": [
+    "ts3fixes: far repro check: WRONG: far hosts offered 2, kept by EA's list 2, put back 2, player 0, npcpartyhost True, household held 0 (party-back expect broken)"
+   ]
+  },
+  "far repro check: as expected: far hosts offered [1-9][0-9]*, kept by EA's list [1-9][0-9]*, put back [1-9][0-9]*, player 0, npcpartyhost True, household held 0 [(]party-back expect fixed[)]$": {
+   "match": [
+    "ts3fixes: far repro check: as expected: far hosts offered 2, kept by EA's list 2, put back 2, player 0, npcpartyhost True, household held 0 (party-back expect fixed)"
+   ],
+   "noMatch": [
+    "ts3fixes: far repro check: WRONG: far hosts offered 2, kept by EA's list 0, put back 0, player 0, npcpartyhost True, household held 0 (party-back expect fixed)",
+    "ts3fixes: far repro check: as expected: far hosts offered 2, kept by EA's list 2, put back 2, player 1, npcpartyhost True, household held 0 (party-back expect fixed)"
+   ]
+  },
+  "^ts3fixes: npcparty: far hosts put back [1-9][0-9]* type=NpcParty total=[1-9][0-9]*$": {
+   "match": [
+    "ts3fixes: npcparty: far hosts put back 2 type=NpcParty total=2",
+    "ts3fixes: npcparty: far hosts put back 1 type=NpcParty total=13"
+   ],
+   "noMatch": [
+    "ts3fixes: npcparty: far hosts put back 0 type=NpcParty total=0",
+    "ts3fixes: npcparty: far hosts put back 2 type=NpcParty total=-1",
+    "ts3fixes: npcparty: far hosts put back 2 type=HouseParty total=2"
+   ]
+  },
+  "^ts3fixes: settings on: (.*, )?kCloudedBornIdentity(, |$)": {
+   "match": [
+    "ts3fixes: settings on: kCloudedA, kCloudedBornIdentity, kCloudedZ",
+    "ts3fixes: settings on: kCloudedBornIdentity",
+    "ts3fixes: settings on: kCloudedBornIdentity, kCloudedSaveLoad"
+   ],
+   "noMatch": [
+    "ts3fixes: settings on: kCloudedBornIdentityX, kCloudedZ",
+    "ts3fixes: settings on: kCloudedBornUrns"
+   ]
+  },
+  "^ts3fixes: settings on: (.*, )?kCloudedBorn(, |$)": {
+   "match": [
+    "ts3fixes: settings on: kCloudedA, kCloudedBorn, kCloudedZ",
+    "ts3fixes: settings on: kCloudedBorn",
+    "ts3fixes: settings on: kCastFill, kCloudedBorn, kCloudedVacant"
+   ],
+   "noMatch": [
+    "ts3fixes: settings on: kCloudedBornX, kCloudedZ",
+    "ts3fixes: settings on: kCloudedBornX"
+   ]
+  },
+  "far repro check: as expected: .+ body True, lot loaded True, taken False, lots kept [+][1-9][0-9]* [(].*romance:[1-9][0-9]*.*[)], household held 0 [(]tied expect fixed[)]$": {
+   "match": [
+    "ts3fixes: far repro check: as expected: Ann Bee body True, lot loaded True, taken False, lots kept +1 (pregnant:0,carried:0,phone:0,romance:1,guest:0,household-heading:0,unknown:0), household held 0 (tied expect fixed)"
+   ],
+   "noMatch": [
+    "ts3fixes: far repro check: WRONG: Ann Bee body False, lot loaded False, taken True, lots kept +0 (pregnant:0,carried:0,phone:0,romance:0,guest:0,household-heading:0,unknown:0), household held 0 (tied expect fixed)",
+    "ts3fixes: far repro check: as expected: Ann Bee body True, lot loaded True, taken False, lots kept +1 (pregnant:0,carried:0,phone:0,romance:1,guest:0,household-heading:0,unknown:0), household held 0 (tied-control expect fixed)"
+   ]
+  },
+  "far repro check: as expected: .+ body (True|False), lot loaded False, taken True, .*, household held 0 [(]tied-control expect fixed[)]$": {
+   "match": [
+    "ts3fixes: far repro check: as expected: Ann Bee body False, lot loaded False, taken True, lots kept +1 (pregnant:0,carried:0,phone:0,romance:1,guest:0,household-heading:0,unknown:0), household held 0 (tied-control expect fixed)"
+   ],
+   "noMatch": [
+    "ts3fixes: far repro check: WRONG: Ann Bee body True, lot loaded True, taken False, lots kept +2 (pregnant:0,carried:0,phone:0,romance:2,guest:0,household-heading:0,unknown:0), household held 0 (tied-control expect fixed)",
+    "ts3fixes: far repro check: as expected: Ann Bee body True, lot loaded True, taken False, lots kept +1 (pregnant:0,carried:0,phone:0,romance:1,guest:0,household-heading:0,unknown:0), household held 0 (tied expect fixed)"
+   ]
+  },
+  "far repro check: as expected: .+ has a Sim True, bodies 1, claims woken [+][1-9][0-9]*, failed [+]0, still a claim False, household held 0 [(]claim expect fixed[)]$": {
+   "match": [
+    "ts3fixes: far repro check: as expected: Ann Bee has a Sim True, bodies 1, claims woken +1, failed +0, still a claim False, household held 0 (claim expect fixed)"
+   ],
+   "noMatch": [
+    "ts3fixes: far repro check: WRONG: Ann Bee has a Sim True, bodies 2, claims woken +1, failed +0, still a claim False, household held 0 (claim expect fixed)"
+   ]
+  },
+  "clouded: native fault": {
+   "match": [
+    "clouded: native fault 0xC0000005 at 0x00000000, step 'x'."
+   ],
+   "noMatch": [
+    "clouded: born list x lots=1"
+   ]
+  },
+  "clouded: fault in": {
+   "match": [
+    "clouded: fault in teardown (0x00AB5130)"
+   ],
+   "noMatch": [
+    "clouded: born list x lots=1"
+   ]
+  },
+  "cloudedborn: .* threw": {
+   "match": [
+    "cloudedborn: step threw NullReferenceException: x"
+   ],
+   "noMatch": [
+    "cloudedborn: status left 0"
+   ]
+  },
+  "clouded: born manifest-fail": {
+   "match": [
+    "clouded: born manifest-fail lots=-1 result=0 clock=0"
+   ],
+   "noMatch": [
+    "clouded: born manifest-written lots=1"
+   ]
+  },
+  "clouded: born mark-fail": {
+   "match": [
+    "clouded: born mark-fail lots=3 x"
+   ],
+   "noMatch": [
+    "clouded: born mark-written lots=3 x"
+   ]
+  },
+  "[/]Users[/][^<]": {
+   "match": [
+    "path C:/Users/someone/x",
+    "path C:/Users/someone/Documents"
+   ],
+   "noMatch": [
+    "no path here",
+    "path <user>/Documents"
+   ]
+  },
+  "cloudedborn: roundtrip .* differs [1-9]": {
+   "match": [
+    "cloudedborn: roundtrip listed 31 equal 30 differs 1 pending 0 [x]"
+   ],
+   "noMatch": [
+    "cloudedborn: roundtrip listed 31 equal 31 differs 0 pending 0"
+   ]
+  },
+  "clouded: born mark-refused": {
+   "match": [
+    "clouded: born mark-refused lot=0x6C11001BA64BDAF0 found=1 source=0 .world=0 src vt 0x00FFD790 (only a first-visit .world load is marked)"
+   ],
+   "noMatch": [
+    "clouded: born mark-written lots=12 x.txt"
+   ]
+  },
+  "^ts3fixes: cloudedborn: differs lot=": {
+   "match": [
+    "ts3fixes: cloudedborn: differs lot=0x090800218A79BDF0 rc=-21 objects=18/39 census 1a2b3c4d/684e507f worth 4590/4590 classes Bed,Tvx2"
+   ],
+   "noMatch": [
+    "ts3fixes: cloudedborn: pagein lot=0x090800218A79BDF0 why=fill rc=0 ms=3.0 objects=39 vanilla=39 worth=4590 vanilla-worth=4590 census=equal"
+   ]
+  },
+  "^ts3fixes: cloudedborn: pagein lot=0x[0-9A-F]{16} why=.* census=differs": {
+   "match": [
+    "ts3fixes: cloudedborn: pagein lot=0x6C11001A7E037850 why=play flow rc=0 ms=60.8 passes=2 objects=4 vanilla=2 worth=6800 vanilla-worth=6800 census=differs"
+   ],
+   "noMatch": [
+    "ts3fixes: cloudedborn: pagein lot=0x6C11001A7E037850 why=play flow rc=0 ms=60.8 passes=2 objects=2 vanilla=2 worth=6800 vanilla-worth=6800 census=equal"
+   ]
+  },
+  "^ts3fixes: cloudedborn: foreign lot=": {
+   "match": [
+    "ts3fixes: cloudedborn: foreign lot=0x0908001D21C2C960 objects=1 classes LotPond",
+    "ts3fixes: cloudedborn: foreign lot=0x0908001F397A8970 objects=2 classes WeatherStone"
+   ],
+   "noMatch": [
+    "clouded: born foreign-objects lot=0x0908001D21C2C960 objects=1: stays born",
+    "ts3fixes: cloudedborn: kept lot=0x0908001F397A8970 spawns=1 hidden=1 classes WeatherStone"
+   ]
+  },
+  "clouded: born manifest-read .* world file changed": {
+   "match": [
+    "clouded: born manifest-read lots=3 of 3 (not empty 0, not found 0) world file changed: refill from the current file born.0000000000004de6.txt"
+   ],
+   "noMatch": [
+    "clouded: born manifest-read lots=3 of 3 (not empty 0, not found 0) born.0000000000004de6.txt"
+   ]
+  },
+  "cloudedborn: pagein lot=0x[0-9A-F]{16} why=must-load: tomb room or apartment shell": {
+   "match": [
+    "ts3fixes: cloudedborn: pagein lot=0x0908001D21C2C960 why=must-load: tomb room or apartment shell rc=-7 ms=11.2 objects=-1"
+   ],
+   "noMatch": [
+    "ts3fixes: cloudedborn: pagein lot=0x0908001D21C2C960 why=fill rc=-7 ms=10.5 objects=-1"
+   ]
+  },
+  "^ts3fixes: cloudedborn: kept-settle lot=0x[0-9A-F]{16} .* twins=[1-9]": {
+   "match": [
+    "ts3fixes: cloudedborn: kept-settle lot=0xF57B0023FE0B9190 moved=0 stuck=0 twins=1"
+   ],
+   "noMatch": [
+    "ts3fixes: cloudedborn: kept-settle lot=0xF57B0023FE0B9190 moved=1 stuck=0 twins=0"
+   ]
+  },
+  "^ts3fixes: cloudedborn: arch-twins lot=0x[0-9A-F]{16} .* busy=[1-9]": {
+   "match": [
+    "ts3fixes: cloudedborn: arch-twins lot=0x6C11001AF257C5D0 arch=1 layer=1 dropped=0 busy=1"
+   ],
+   "noMatch": [
+    "ts3fixes: cloudedborn: arch-twins lot=0x6C11001AF257C5D0 arch=1 layer=1 dropped=1 busy=0"
+   ]
+  },
+  "^ts3fixes: cloudedborn: household-born lot=0x": {
+   "match": [
+    "ts3fixes: cloudedborn: household-born lot=0x0908001F397A8970 tries=3"
+   ],
+   "noMatch": [
+    "ts3fixes: cloudedborn: pagein lot=0x0908001F397A8970 why=fill rc=0"
+   ]
+  },
+  "^ts3fixes: settings on: (.*, )?kCloudedRecordSkip(, |$)": {
+   "match": [
+    "ts3fixes: settings on: kCloudedBorn, kCloudedRecordSkip"
+   ],
+   "noMatch": [
+    "ts3fixes: settings on: kCloudedBorn, kCloudedRecordSkipX",
+    "ts3fixes: settings on: kCloudedBorn, kCloudedCatchUp"
+   ]
+  },
+  "cloudedborn: roundtrip-diff lot=0x[0-9A-F]{16} objects [0-9]+/[0-9]+ native [0-9]+ sims [0-9]+ diff ": {
+   "match": [
+    "ts3fixes: cloudedborn: roundtrip-diff lot=0x0908001F397A8970 objects 41/43 native 40 sims 0 diff +Chair@L1 x2"
+   ],
+   "noMatch": [
+    "ts3fixes: cloudedborn: roundtrip listed 12 equal 12 differs 0 pending 0"
+   ]
+  },
+  "cloudedborn: holder [^ ]+ FAIL": {
+   "match": [
+    "ts3fixes: cloudedborn: holder piano FAIL no born community piano"
+   ],
+   "noMatch": [
+    "ts3fixes: cloudedborn: holder piano ok pushed X"
+   ]
+  },
+  "cloudedborn: (weather stone|penthouse check) threw": {
+   "match": [
+    "ts3fixes: cloudedborn: weather stone threw NullReferenceException"
+   ],
+   "noMatch": [
+    "ts3fixes: cloudedborn: holder stone ok"
+   ]
+  },
+  "cloudedborn: time portal replay missing": {
+   "match": [
+    "ts3fixes: cloudedborn: time portal replay missing UpdateState/State"
+   ],
+   "noMatch": [
+    "ts3fixes: cloudedborn: time portal replay lot=0x1 portals=1"
+   ]
+  },
+  "cloudedborn: travel arrival threw": {
+   "match": [
+    "ts3fixes: cloudedborn: travel arrival threw NullReferenceException"
+   ],
+   "noMatch": [
+    "ts3fixes: cloudedborn: travel arrival lot=0x1 frames=0 paged"
+   ]
+  },
+  "^ts3fixes: bornscript: .*threw": {
+   "match": [
+    "ts3fixes: bornscript: bind threw NullReferenceException obj=0x2859003729D21E80"
+   ],
+   "noMatch": [
+    "ts3fixes: bornscript: lot=0xF5900033F6B258B0 not bound (page file)"
+   ]
+  },
+  "cloudedsaveload: ERROR": {
+   "match": [
+    "cloudedsaveload: ERROR 2 deferred lots did not page in before the save (saved as loaded; not refused)"
+   ],
+   "noMatch": [
+    "cloudedsaveload: staged 3"
+   ]
+  },
+  "cloudedsaveload: load-now": {
+   "match": [
+    "cloudedsaveload: load-now lots 14 failed 0 (list for another game or clock, or switch off)"
+   ],
+   "noMatch": [
+    "cloudedsaveload: hold lots 14 objects 230"
+   ]
+  },
+  "cloudedsaveload: .*threw": {
+   "match": [
+    "cloudedsaveload: end-load threw NullReferenceException: x",
+    "cloudedsaveload: before save threw InvalidCastException"
+   ],
+   "noMatch": [
+    "cloudedsaveload: hold lots 1 objects 2"
+   ]
+  },
+  "clouded: saveload defer-match NO": {
+   "match": [
+    "clouded: saveload defer-match NO list guid=1 ticks=2 load guid=1 ticks=3 deferred=4"
+   ],
+   "noMatch": [
+    "clouded: saveload defer-match yes list guid=1 ticks=2 load guid=1 ticks=2 deferred=4"
+   ]
+  },
+  "cloudedborn: saveload-roundtrip .* differs [1-9]": {
+   "match": [
+    "cloudedborn: saveload-roundtrip listed 14 equal 13 differs 1 pending 0 [0x1 objects 3/4 census a/b]"
+   ],
+   "noMatch": [
+    "cloudedborn: saveload-roundtrip listed 14 equal 14 differs 0 pending 0"
+   ]
+  },
+  "cloudedsaveload: household deferred [1-9]": {
+   "match": [
+    "cloudedsaveload: household deferred 1 of 14 (household lots 2) 0x1"
+   ],
+   "noMatch": [
+    "cloudedsaveload: household deferred 0 of 14 (household lots 2)"
+   ]
+  },
+  "cloudedsaveload: household check (unknown|unavailable)": {
+   "match": [
+    "cloudedsaveload: household check unknown (no active household)",
+    "cloudedsaveload: household check unavailable"
+   ],
+   "noMatch": [
+    "cloudedsaveload: household deferred 0 of 1 (household lots 2)"
+   ]
+  },
+  "clouded: saveload defer-list-fail": {
+   "match": [
+    "clouded: saveload defer-list-fail lots=3 clock=1 x"
+   ],
+   "noMatch": [
+    "clouded: saveload defer-list-written lots=3 clock=1 x"
+   ]
+  },
+  "cloudedsaveload: mark refused source": {
+   "match": [
+    "cloudedsaveload: mark refused source rc -2 lot 0x6C11001BA64BDAF0 (no list staged; the next load loads every lot)"
+   ],
+   "noMatch": [
+    "cloudedsaveload: mark source=save lots=12 vacant=1 refused none"
+   ]
+  },
+  "clouded: saveload source snapshot FAILED": {
+   "match": [
+    "clouded: saveload source snapshot FAILED size=1 us=2 x.nhd (copy failed: page-ins read the original, pinned)"
+   ],
+   "noMatch": [
+    "clouded: saveload source snapshot ok size=1 us=2 x.nhd"
+   ]
+  },
+  "SKIP clouded: saveload source recorder": {
+   "match": [
+    "SKIP clouded: saveload source recorder (DBPF vtable 0x00FB2600 slot +0x18 -> .nhd open): slot not mapped"
+   ],
+   "noMatch": [
+    "OK   clouded: saveload source recorder (DBPF vtable 0x00FB2600 slot +0x18 -> .nhd open): read back ok"
+   ]
+  },
+  "cloudedsaveload: pageone .* (in no|equal no)": {
+   "match": [
+    "cloudedsaveload: pageone lot=0x6C11001BA64BDAF0 in no",
+    "cloudedsaveload: pageone lot=0x6C11001BA64BDAF0 in yes equal no objects 1/2 census a/b"
+   ],
+   "noMatch": [
+    "cloudedsaveload: pageone lot=0x6C11001BA64BDAF0 in yes equal yes objects 2/2 census a/a"
+   ]
+  },
+  "clouded: saveload reserve-refused no-ids=[1-9]": {
+   "match": [
+    "clouded: saveload reserve-refused no-ids=2 full=0 (loaded whole"
+   ],
+   "noMatch": [
+    "clouded: saveload reserve-refused no-ids=0 full=1 ("
+   ]
+  },
+  "clouded: saveload reserve-refused no-ids=0 full=[1-9]": {
+   "match": [
+    "clouded: saveload reserve-refused no-ids=0 full=3 ("
+   ],
+   "noMatch": [
+    "clouded: saveload reserve-refused no-ids=0 full=0 ("
+   ]
+  },
+  "clouded: identity remap-fail": {
+   "match": [
+    "clouded: identity remap-fail lot=0x1 old=0x2 (no fresh id)"
+   ],
+   "noMatch": [
+    "clouded: identity collision lot=0x1"
+   ]
+  },
+  "clouded: identity collisions=[1-9]": {
+   "match": [
+    "clouded: identity collisions=3 fails=0 (page-in"
+   ],
+   "noMatch": [
+    "clouded: identity collisions=0 fails=0 ("
+   ]
+  },
+  "^ts3fixes: desimreturn: make failed ": {
+   "match": [
+    "ts3fixes: desimreturn: make failed sim=Ann Bee no Sim try=1"
+   ],
+   "noMatch": [
+    "ts3fixes: desimreturn: made sim=Ann Bee lot=0x0908001F397A8970"
+   ]
+  },
+  "^ts3fixes: desimreturn: tick threw ": {
+   "match": [
+    "ts3fixes: desimreturn: tick threw NullReferenceException: x"
+   ],
+   "noMatch": [
+    "ts3fixes: desimreturn: make failed sim=Ann Bee threw NullReferenceException try=1"
+   ]
+  },
+  "far repro check: as expected: .+: members ([1-9][0-9]*) bodies \\1 at-home \\1 twins 0 far 0 claims 0 fading 0 parked 0 .* active 1 home-loaded 1 paused-at-removal 0 [(]switch expect fixed[)]$": {
+   "match": [
+    "ts3fixes: far repro check: as expected: Alto: members 3 bodies 3 at-home 3 twins 0 far 0 claims 0 fading 0 parked 0 job-diff 0 rel-diff 0 inv-diff 0 skill-trait-diff 0 motives 3 active 1 home-loaded 1 paused-at-removal 0 (switch expect fixed)"
+   ],
+   "noMatch": [
+    "ts3fixes: far repro check: as expected: Alto: members 3 bodies 3 at-home 3 twins 0 far 0 claims 0 fading 0 parked 0 job-diff 0 rel-diff 0 inv-diff 0 skill-trait-diff 0 motives 3 active 1 home-loaded 1 paused-at-removal 1 (switch expect fixed)",
+    "ts3fixes: far repro check: WRONG: Alto: members 3 bodies 2 at-home 2 twins 0 far 0 claims 0 fading 0 parked 0 job-diff 0 rel-diff 0 inv-diff 0 skill-trait-diff 0 motives 2 active 1 home-loaded 1 paused-at-removal 0 (switch expect fixed)"
+   ]
+  },
+  "far repro check: armed: farrebuild: state .* household-held=0 [(]rebuild[)]$": {
+   "match": [
+    "ts3fixes: far repro check: armed: farrebuild: state unseen=0 wake=0 tied=0 spot=0 waits=0 least=0 claims-woken=0 claim-failed=0 tied-lots=0 elders=0 old=0 claims=2 household-held=0 (rebuild)"
+   ],
+   "noMatch": [
+    "ts3fixes: far repro check: armed: farrebuild: state unseen=0 wake=0 tied=0 spot=0 waits=0 least=0 claims-woken=0 claim-failed=0 tied-lots=0 elders=0 old=0 claims=2 household-held=1 (rebuild)"
+   ]
+  },
+  "far repro check: as expected: .+: members ([1-9][0-9]*) bodies \\1 at-home \\1 twins 0 far 0 claims 0 fading 0 parked 0 .* active 1 home-loaded 1 paused-at-removal 1 [(]switch expect fixed[)]$": {
+   "match": [
+    "ts3fixes: far repro check: as expected: Alto: members 3 bodies 3 at-home 3 twins 0 far 0 claims 0 fading 0 parked 0 job-diff 0 rel-diff 0 inv-diff 0 skill-trait-diff 0 motives 3 active 1 home-loaded 1 paused-at-removal 1 (switch expect fixed)"
+   ],
+   "noMatch": [
+    "ts3fixes: far repro check: as expected: Alto: members 3 bodies 3 at-home 3 twins 0 far 0 claims 0 fading 0 parked 0 job-diff 0 rel-diff 0 inv-diff 0 skill-trait-diff 0 motives 3 active 1 home-loaded 1 paused-at-removal 0 (switch expect fixed)",
+    "ts3fixes: far repro check: WRONG: Alto: members 3 bodies 2 at-home 2 twins 0 far 0 claims 0 fading 0 parked 0 job-diff 0 rel-diff 0 inv-diff 0 skill-trait-diff 0 motives 2 active 1 home-loaded 1 paused-at-removal 1 (switch expect fixed)"
+   ]
+  },
+  "far repro check: as expected: brought [1-9][0-9]*; eventcrowd: state on=1 events=[1-9][0-9]* ours=[0-9]+ nospot=[0-9]+ errors=0 player=0 ": {
+   "match": [
+    "ts3fixes: far repro check: as expected: brought 1; eventcrowd: state on=1 events=1 ours=3 nospot=0 errors=0 player=0 | eventcrowd: lot=0x0908001F397A8970 venue=FallFestival target=8 live-before=2 back-far=1 back-removed=0 back-parked=0 back-homeless=0 at-opening=3 refused=0 player=0 need=8 open=1, household held 0 (festival expect fixed)"
+   ],
+   "noMatch": [
+    "ts3fixes: far repro check: WRONG: brought 0; eventcrowd: state on=1 events=1 ours=3 nospot=0 errors=0 player=0 | eventcrowd: lot=0x0908001F397A8970 venue=FallFestival target=8 live-before=2 back-far=0 back-removed=0 back-parked=0 back-homeless=0 at-opening=3 refused=0 player=0 need=8 open=1, household held 0 (festival expect fixed)",
+    "ts3fixes: far repro check: as expected: brought 1; eventcrowd: state on=1 events=1 ours=3 nospot=0 errors=0 player=1 | eventcrowd: lot=0x0908001F397A8970 venue=FallFestival target=8 live-before=2 back-far=1 back-removed=0 back-parked=0 back-homeless=0 at-opening=3 refused=0 player=1 need=8 open=1, household held 0 (festival expect fixed)"
+   ]
+  },
+  "^ts3fixes: farsim: stood down ": {
+   "match": [
+    "ts3fixes: farsim: stood down reason=audit tick=108388 householdInFar=0 hhCaught=1 drift=0 ownerConflict=0 sims=1 more=0",
+    "ts3fixes: farsim: stood down sim: counted=hhCaught id=7215113988226514 state=FarHome scope=unknownScope via=forced eaPush tick=108388 name=Agnes Crumplebottom fact=noAutonomy inPass=1 destroyed=0 desc=1 body=0 autonomy=0 household=1 active=0 parked=0 held=1",
+    "ts3fixes: farsim: stood down reason=clamp tick=5 householdInFar=0 hhCaught=0 drift=0 ownerConflict=0 sims=0 more=0",
+    "ts3fixes: farsim: stood down reason=nraas tick=5 householdInFar=0 hhCaught=0 drift=0 ownerConflict=0 sims=0 more=0"
+   ],
+   "noMatch": [
+    "ts3fixes: farsim: hour far=0 held=0 goFar=3 demotes=1 takes=0 stood=1",
+    "ts3fixes: farsim: shadow household end: householdInFar 0 hhCaughtInFar 0 driftHousehold 0 ownerConflict 0 fViolations 0 illegal 0 stoodDown 0 hhBlockedAtGoFar 0 scopePromoted 0",
+    "ts3fixes: clouded-desim: far gate open"
+   ]
+  },
+  "far gate closed \\(first missing stood down\\)": {
+   "match": [
+    "ts3fixes: clouded-desim: far gate closed (first missing stood down)",
+    "clouded-desim: far gate closed (first missing stood down)"
+   ],
+   "noMatch": [
+    "ts3fixes: clouded-desim: far gate open",
+    "ts3fixes: clouded-desim: far gate closed (first missing farsimoneinst)",
+    "ts3fixes: clouded-desim: far gate closed (first missing far driver)"
+   ]
+  },
+  "^ts3fixes: farsim: hour .* stood=1$": {
+   "match": [
+    "ts3fixes: farsim: hour far=0 held=0 goFar=3 demotes=1 takes=0 stood=1"
+   ],
+   "noMatch": [
+    "ts3fixes: farsim: hour far=3 held=1 goFar=3 demotes=1 takes=0 stood=0",
+    "ts3fixes: farsim: hour far=1 held=0 goFar=1 demotes=0 takes=0 stood=10",
+    "ts3fixes: farsim: stood down reason=audit tick=1 householdInFar=0 hhCaught=1 drift=0 ownerConflict=0 sims=1 more=0"
+   ]
+  }
+ },
+ "jobs": [
+  {
+   "id": "bp-far-tie",
+   "note": "Far stack on (farsim, farsimt3, farhold, farsimt4). A best friend of the selected Sim is refused as \"excluded tie\" and keeps its body for 180 s at ultra; control: the same NPC goes far without the tie. farcensus prints the old / new moodlet rule counts (9365-9369) with the rule off. Household: forced go-far of every household Sim refused. [est 13 min]",
+   "asi": "game-copy/ts3native.asi.integration-1212d",
+   "iniBase": "game-copy/ts3native.ini.integration-1212d",
+   "fixesPackage": "game-copy/ts3fixes.package.integration-1212d",
+   "releaseDefaults": true,
+   "noiseCheck": false,
+   "gameArgs": [
+    "-disablestoryprogression"
+   ],
+   "scriptErrorsMax": 0,
+   "save": "Baseline-BP",
+   "run": {
+    "profile": {
+     "minutes": 3,
+     "seed": 12345,
+     "noSamplers": true,
+     "noProf": true,
+     "repros": [
+      {
+       "id": "far-tie-bp",
+       "minutes": 8
+      }
+     ]
+    }
+   },
+   "timeoutMin": 30,
+   "logRequire": {
+    "^ts3native 0[.]36[.][0-9]+-int1212d ": 1,
+    "far repro check: as expected: .+ body True, forced go-far answered \"excluded tie\", far or parked False, household held 0 [(]tie-keep expect fixed[)]$": 1,
+    "far repro check: as expected: .+ without the tie: parked (True|False), held (True|False), far record (True|False), household held 0 [(]tie-control expect fixed[)]$": 1,
+    "^ts3fixes: clouded-desim: far buffcensus far-old=[0-9]+ far-new=[0-9]+ buff-end=[0-9]+ buff-other=[0-9]+ buff-carry=[0-9]+ rule-on=0$": 1
+   },
+   "logForbid": {
+    "^FAIL( |$)": 0,
+    "far repro check: (WRONG|error)": 0,
+    "clouded-desim: household-touched": 0,
+    "far census .* twice=[1-9]": 0,
+    "^ts3fixes: farsim: stood down ": 0,
+    "far gate closed \\(first missing stood down\\)": 0,
+    "^ts3fixes: farsim: hour .* stood=1$": 0
+   }
+  },
+  {
+   "id": "bp-far-buffs",
+   "note": "farsimbuffs on. A plain timed moodlet is carried over the far hold and comes back run down (9327 +1, 9329 +0); an end-effect moodlet still refuses the Sim. farcensus prints the rule counts with the rule on. Household: T4 household check refused. [est 11 min]",
+   "asi": "game-copy/ts3native.asi.integration-1212d",
+   "iniBase": "game-copy/ts3native.ini.integration-1212d",
+   "fixesPackage": "game-copy/ts3fixes.package.integration-1212d",
+   "releaseDefaults": true,
+   "noiseCheck": false,
+   "gameArgs": [
+    "-disablestoryprogression"
+   ],
+   "scriptErrorsMax": 0,
+   "save": "Baseline-BP",
+   "run": {
+    "profile": {
+     "minutes": 3,
+     "seed": 12345,
+     "noSamplers": true,
+     "noProf": true,
+     "repros": [
+      {
+       "id": "far-buffs-bp",
+       "minutes": 6
+      }
+     ]
+    }
+   },
+   "timeoutMin": 30,
+   "logRequire": {
+    "^ts3native 0[.]36[.][0-9]+-int1212d ": 1,
+    "far repro check: as expected: .+ put back [+][1-9][0-9]*, errors [+]0; end-effect Sim kept its body True and its moodlet True, household held 0 [(]buff-back expect fixed[)]$": 1,
+    "^ts3fixes: clouded-desim: far buffcensus far-old=[0-9]+ far-new=[0-9]+ buff-end=[0-9]+ buff-other=[0-9]+ buff-carry=[0-9]+ rule-on=1$": 1
+   },
+   "logForbid": {
+    "^FAIL( |$)": 0,
+    "far repro check: (WRONG|error)": 0,
+    "clouded-desim: household-touched": 0,
+    "far census .* twice=[1-9]": 0,
+    "^ts3fixes: farsim: stood down ": 0,
+    "far gate closed \\(first missing stood down\\)": 0,
+    "^ts3fixes: farsim: hour .* stood=1$": 0
+   }
+  },
+  {
+   "id": "bp-far-rebuild-unseen",
+   "note": "farrebuildunseen off first (9300-9302 stay 0), then on: an alarm wake builds at an unseen spot (9300 >= 1, least visible 9302 = 0: above 0 is a finding, far-review must-fix 6), an approach wake waits (9301 >= 1). Household held 0. [est 11 min]",
+   "asi": "game-copy/ts3native.asi.integration-1212d",
+   "iniBase": "game-copy/ts3native.ini.integration-1212d",
+   "fixesPackage": "game-copy/ts3fixes.package.integration-1212d",
+   "releaseDefaults": true,
+   "noiseCheck": false,
+   "gameArgs": [
+    "-disablestoryprogression"
+   ],
+   "scriptErrorsMax": 0,
+   "save": "Baseline-BP",
+   "run": {
+    "profile": {
+     "minutes": 3,
+     "seed": 12345,
+     "noSamplers": true,
+     "noProf": true,
+     "repros": [
+      {
+       "id": "far-rebuild-unseen-bp",
+       "minutes": 6
+      }
+     ]
+    }
+   },
+   "timeoutMin": 30,
+   "logRequire": {
+    "^ts3native 0[.]36[.][0-9]+-int1212d ": 1,
+    "far repro check: as expected: farrebuild: state unseen=0 .* spot=0 waits=0 least=0 .*[(]rebuild expect broken[)]$": 1,
+    "far repro check: as expected: farrebuild: state unseen=1 .* spot=[1-9][0-9]* waits=[0-9]+ least=0 .* household-held=0 [(]rebuild expect fixed[)]$": 1,
+    "far repro check: as expected: farrebuild: state unseen=1 .* waits=[1-9][0-9]* least=[0-9]+ .* household-held=0 [(]rebuild-wait expect fixed[)]$": 1
+   },
+   "logForbid": {
+    "^FAIL( |$)": 0,
+    "far repro check: (WRONG|error)": 0,
+    "clouded-desim: household-touched": 0,
+    "far census .* twice=[1-9]": 0,
+    "^ts3fixes: farsim: stood down ": 0,
+    "far gate closed \\(first missing stood down\\)": 0,
+    "^ts3fixes: farsim: hour .* stood=1$": 0
+   }
+  },
+  {
+   "id": "bp-far-partyback",
+   "note": "npcpartyhost off first (EA drops every far host), then on: the hook puts far hosts back (slot 9228 and its log line, needs dev bugfix/far-mustfix-1212 6076839f6 in the pinned build), then one forced NPC party with a far host. FORCED: no player step starts an NPC party. Player hosts 0, household held 0. [est 10 min]",
+   "asi": "game-copy/ts3native.asi.integration-1212d",
+   "iniBase": "game-copy/ts3native.ini.integration-1212d",
+   "fixesPackage": "game-copy/ts3fixes.package.integration-1212d",
+   "releaseDefaults": true,
+   "noiseCheck": false,
+   "gameArgs": [
+    "-disablestoryprogression"
+   ],
+   "scriptErrorsMax": 0,
+   "save": "Baseline-BP",
+   "run": {
+    "profile": {
+     "minutes": 3,
+     "seed": 12345,
+     "noSamplers": true,
+     "noProf": true,
+     "repros": [
+      {
+       "id": "far-partyback-bp",
+       "minutes": 5
+      }
+     ]
+    }
+   },
+   "timeoutMin": 30,
+   "logRequire": {
+    "^ts3native 0[.]36[.][0-9]+-int1212d ": 1,
+    "far repro check: as expected: far hosts offered [1-9][0-9]*, kept by EA's list 0, put back 0, player 0, npcpartyhost False, household held 0 [(]party-back expect broken[)]$": 1,
+    "far repro check: as expected: far hosts offered [1-9][0-9]*, kept by EA's list [1-9][0-9]*, put back [1-9][0-9]*, player 0, npcpartyhost True, household held 0 [(]party-back expect fixed[)]$": 1,
+    "^ts3fixes: npcparty: far hosts put back [1-9][0-9]* type=NpcParty total=[1-9][0-9]*$": 1
+   },
+   "logForbid": {
+    "^FAIL( |$)": 0,
+    "far repro check: (WRONG|error)": 0,
+    "clouded-desim: household-touched": 0,
+    "far census .* twice=[1-9]": 0,
+    "^ts3fixes: farsim: stood down ": 0,
+    "far gate closed \\(first missing stood down\\)": 0,
+    "^ts3fixes: farsim: hour .* stood=1$": 0
+   }
+  },
+  {
+   "id": "sv-far-claims-tied",
+   "note": "clouddesimreturn + farrebuildunseen + clouddesimwake + clouddesimtied on (read back: unseen=1 wake=1 tied=1). An NPC in a romance with the selected Sim keeps its body and its lot stays loaded (9305); control without the tie: lot out, Sim taken; a claim of the stub is woken by EA's own career call (9303 +1, 9304 +0). Household never offered (must0=0), household held 0. [est 25 min]",
+   "asi": "game-copy/ts3native.asi.integration-1212d",
+   "iniBase": "game-copy/ts3native.ini.integration-1212d",
+   "fixesPackage": "game-copy/ts3fixes.package.integration-1212d",
+   "releaseDefaults": true,
+   "noiseCheck": false,
+   "gameArgs": [
+    "-disablestoryprogression"
+   ],
+   "scriptErrorsMax": 0,
+   "save": "menu",
+   "timeoutMin": 60,
+   "ini": {
+    "Clouded.Born": 1,
+    "Startup.DxDiagCache": 1,
+    "Clouded.Verbose": 0,
+    "Clouded.KeepScriptState": 1,
+    "UserDiag.LinesPerPrefix": 8000,
+    "Clouded.SaveLoad": 1,
+    "Far.Surface": 1
+   },
+   "run": {
+    "repro": "far-claims-tied-sv"
+   },
+   "clearUserDirs": [
+    "ts3native/lw/clouded/skip"
+   ],
+   "logRequire": {
+    "^ts3native 0[.]36[.][0-9]+-int1212d ": 1,
+    "^ts3fixes: settings on: (.*, )?kCloudedBornIdentity(, |$)": 1,
+    "^ts3fixes: settings on: (.*, )?kCloudedBorn(, |$)": 1,
+    "far repro check: as expected: .+ body True, lot loaded True, taken False, lots kept [+][1-9][0-9]* [(].*romance:[1-9][0-9]*.*[)], household held 0 [(]tied expect fixed[)]$": 1,
+    "far repro check: as expected: .+ body (True|False), lot loaded False, taken True, .*, household held 0 [(]tied-control expect fixed[)]$": 1,
+    "far repro check: as expected: .+ has a Sim True, bodies 1, claims woken [+][1-9][0-9]*, failed [+]0, still a claim False, household held 0 [(]claim expect fixed[)]$": 1
+   },
+   "logForbid": {
+    "clouded: native fault": 0,
+    "clouded: fault in": 0,
+    "cloudedborn: .* threw": 0,
+    "clouded: born manifest-fail": 0,
+    "clouded: born mark-fail": 0,
+    "[/]Users[/][^<]": 0,
+    "cloudedborn: roundtrip .* differs [1-9]": 0,
+    "clouded: born mark-refused": 0,
+    "^ts3fixes: cloudedborn: differs lot=": 0,
+    "^ts3fixes: cloudedborn: pagein lot=0x[0-9A-F]{16} why=.* census=differs": 0,
+    "^ts3fixes: cloudedborn: foreign lot=": 0,
+    "clouded: born manifest-read .* world file changed": 0,
+    "cloudedborn: pagein lot=0x[0-9A-F]{16} why=must-load: tomb room or apartment shell": 0,
+    "^ts3fixes: cloudedborn: kept-settle lot=0x[0-9A-F]{16} .* twins=[1-9]": 0,
+    "^ts3fixes: cloudedborn: arch-twins lot=0x[0-9A-F]{16} .* busy=[1-9]": 0,
+    "^ts3fixes: cloudedborn: household-born lot=0x": 0,
+    "^ts3fixes: settings on: (.*, )?kCloudedRecordSkip(, |$)": 0,
+    "cloudedborn: roundtrip-diff lot=0x[0-9A-F]{16} objects [0-9]+/[0-9]+ native [0-9]+ sims [0-9]+ diff ": 0,
+    "cloudedborn: holder [^ ]+ FAIL": 0,
+    "cloudedborn: (weather stone|penthouse check) threw": 0,
+    "cloudedborn: time portal replay missing": 0,
+    "cloudedborn: travel arrival threw": 0,
+    "^ts3fixes: bornscript: .*threw": 0,
+    "cloudedsaveload: ERROR": 0,
+    "cloudedsaveload: load-now": 0,
+    "cloudedsaveload: .*threw": 0,
+    "clouded: saveload defer-match NO": 0,
+    "cloudedborn: saveload-roundtrip .* differs [1-9]": 0,
+    "cloudedsaveload: household deferred [1-9]": 0,
+    "cloudedsaveload: household check (unknown|unavailable)": 0,
+    "clouded: saveload defer-list-fail": 0,
+    "cloudedsaveload: mark refused source": 0,
+    "clouded: saveload source snapshot FAILED": 0,
+    "SKIP clouded: saveload source recorder": 0,
+    "cloudedsaveload: pageone .* (in no|equal no)": 0,
+    "clouded: saveload reserve-refused no-ids=[1-9]": 0,
+    "clouded: saveload reserve-refused no-ids=0 full=[1-9]": 0,
+    "clouded: identity remap-fail": 0,
+    "clouded: identity collisions=[1-9]": 0,
+    "^ts3fixes: desimreturn: make failed ": 0,
+    "^ts3fixes: desimreturn: tick threw ": 0,
+    "clouded-desim: household-touched": 0,
+    "far repro check: (WRONG|error)": 0,
+    "far census .* twice=[1-9]": 0,
+    "^ts3fixes: farsim: stood down ": 0,
+    "far gate closed \\(first missing stood down\\)": 0,
+    "^ts3fixes: farsim: hour .* stood=1$": 0
+   }
+  },
+  {
+   "id": "sv-far-switch-household",
+   "note": "Return table F10. clouddesimreturn + far stack on. A family whose home is clouded (members far, removed or parked) becomes the played household through Edit Town's own switch: every member one body at home, no far record, claim or park left, job, relationships, inventory, skills and traits as before; checked twice (at once, after 30 s). The household played before is checked untouched before the switch. [est 20 min]",
+   "asi": "game-copy/ts3native.asi.integration-1212d",
+   "iniBase": "game-copy/ts3native.ini.integration-1212d",
+   "fixesPackage": "game-copy/ts3fixes.package.integration-1212d",
+   "releaseDefaults": true,
+   "noiseCheck": false,
+   "gameArgs": [
+    "-disablestoryprogression"
+   ],
+   "scriptErrorsMax": 0,
+   "save": "menu",
+   "timeoutMin": 60,
+   "ini": {
+    "Clouded.Born": 1,
+    "Startup.DxDiagCache": 1,
+    "Clouded.Verbose": 0,
+    "Clouded.KeepScriptState": 1,
+    "UserDiag.LinesPerPrefix": 8000,
+    "Clouded.SaveLoad": 1,
+    "Far.Surface": 1
+   },
+   "run": {
+    "repro": "far-switch-household-sv"
+   },
+   "clearUserDirs": [
+    "ts3native/lw/clouded/skip"
+   ],
+   "logRequire": {
+    "^ts3native 0[.]36[.][0-9]+-int1212d ": 1,
+    "^ts3fixes: settings on: (.*, )?kCloudedBornIdentity(, |$)": 1,
+    "^ts3fixes: settings on: (.*, )?kCloudedBorn(, |$)": 1,
+    "far repro check: as expected: .+: members ([1-9][0-9]*) bodies \\1 at-home \\1 twins 0 far 0 claims 0 fading 0 parked 0 .* active 1 home-loaded 1 paused-at-removal 0 [(]switch expect fixed[)]$": 2,
+    "far repro check: armed: farrebuild: state .* household-held=0 [(]rebuild[)]$": 1
+   },
+   "logForbid": {
+    "clouded: native fault": 0,
+    "clouded: fault in": 0,
+    "cloudedborn: .* threw": 0,
+    "clouded: born manifest-fail": 0,
+    "clouded: born mark-fail": 0,
+    "[/]Users[/][^<]": 0,
+    "cloudedborn: roundtrip .* differs [1-9]": 0,
+    "clouded: born mark-refused": 0,
+    "^ts3fixes: cloudedborn: differs lot=": 0,
+    "^ts3fixes: cloudedborn: pagein lot=0x[0-9A-F]{16} why=.* census=differs": 0,
+    "^ts3fixes: cloudedborn: foreign lot=": 0,
+    "clouded: born manifest-read .* world file changed": 0,
+    "cloudedborn: pagein lot=0x[0-9A-F]{16} why=must-load: tomb room or apartment shell": 0,
+    "^ts3fixes: cloudedborn: kept-settle lot=0x[0-9A-F]{16} .* twins=[1-9]": 0,
+    "^ts3fixes: cloudedborn: arch-twins lot=0x[0-9A-F]{16} .* busy=[1-9]": 0,
+    "^ts3fixes: cloudedborn: household-born lot=0x": 0,
+    "^ts3fixes: settings on: (.*, )?kCloudedRecordSkip(, |$)": 0,
+    "cloudedborn: roundtrip-diff lot=0x[0-9A-F]{16} objects [0-9]+/[0-9]+ native [0-9]+ sims [0-9]+ diff ": 0,
+    "cloudedborn: holder [^ ]+ FAIL": 0,
+    "cloudedborn: (weather stone|penthouse check) threw": 0,
+    "cloudedborn: time portal replay missing": 0,
+    "cloudedborn: travel arrival threw": 0,
+    "^ts3fixes: bornscript: .*threw": 0,
+    "cloudedsaveload: ERROR": 0,
+    "cloudedsaveload: load-now": 0,
+    "cloudedsaveload: .*threw": 0,
+    "clouded: saveload defer-match NO": 0,
+    "cloudedborn: saveload-roundtrip .* differs [1-9]": 0,
+    "cloudedsaveload: household deferred [1-9]": 0,
+    "cloudedsaveload: household check (unknown|unavailable)": 0,
+    "clouded: saveload defer-list-fail": 0,
+    "cloudedsaveload: mark refused source": 0,
+    "clouded: saveload source snapshot FAILED": 0,
+    "SKIP clouded: saveload source recorder": 0,
+    "cloudedsaveload: pageone .* (in no|equal no)": 0,
+    "clouded: saveload reserve-refused no-ids=[1-9]": 0,
+    "clouded: saveload reserve-refused no-ids=0 full=[1-9]": 0,
+    "clouded: identity remap-fail": 0,
+    "clouded: identity collisions=[1-9]": 0,
+    "^ts3fixes: desimreturn: make failed ": 0,
+    "^ts3fixes: desimreturn: tick threw ": 0,
+    "clouded-desim: household-touched": 0,
+    "far repro check: (WRONG|error)": 0,
+    "far census .* twice=[1-9]": 0,
+    "^ts3fixes: farsim: stood down ": 0,
+    "far gate closed \\(first missing stood down\\)": 0,
+    "^ts3fixes: farsim: hour .* stood=1$": 0
+   }
+  },
+  {
+   "id": "sv-far-switch-race",
+   "note": "Return table F9. EXPECTED TO FAIL until the F9 fix is in the pinned build (a FAIL with bodies below members is the bug shown; PASS proves the fix). Far stack off, clouddesimreturn on: the game is paused at the first stub removal in the marked family (inside the one sim minute of fade), the player switches to it, then time runs. [est 18 min]",
+   "asi": "game-copy/ts3native.asi.integration-1212d",
+   "iniBase": "game-copy/ts3native.ini.integration-1212d",
+   "fixesPackage": "game-copy/ts3fixes.package.integration-1212d",
+   "releaseDefaults": true,
+   "noiseCheck": false,
+   "gameArgs": [
+    "-disablestoryprogression"
+   ],
+   "scriptErrorsMax": 0,
+   "save": "menu",
+   "timeoutMin": 60,
+   "ini": {
+    "Clouded.Born": 1,
+    "Startup.DxDiagCache": 1,
+    "Clouded.Verbose": 0,
+    "Clouded.KeepScriptState": 1,
+    "UserDiag.LinesPerPrefix": 8000,
+    "Clouded.SaveLoad": 1,
+    "Far.Surface": 1
+   },
+   "run": {
+    "repro": "far-switch-race-sv"
+   },
+   "clearUserDirs": [
+    "ts3native/lw/clouded/skip"
+   ],
+   "logRequire": {
+    "^ts3native 0[.]36[.][0-9]+-int1212d ": 1,
+    "^ts3fixes: settings on: (.*, )?kCloudedBornIdentity(, |$)": 1,
+    "^ts3fixes: settings on: (.*, )?kCloudedBorn(, |$)": 1,
+    "far repro check: as expected: .+: members ([1-9][0-9]*) bodies \\1 at-home \\1 twins 0 far 0 claims 0 fading 0 parked 0 .* active 1 home-loaded 1 paused-at-removal 1 [(]switch expect fixed[)]$": 1,
+    "far repro check: armed: farrebuild: state .* household-held=0 [(]rebuild[)]$": 1
+   },
+   "logForbid": {
+    "clouded: native fault": 0,
+    "clouded: fault in": 0,
+    "cloudedborn: .* threw": 0,
+    "clouded: born manifest-fail": 0,
+    "clouded: born mark-fail": 0,
+    "[/]Users[/][^<]": 0,
+    "cloudedborn: roundtrip .* differs [1-9]": 0,
+    "clouded: born mark-refused": 0,
+    "^ts3fixes: cloudedborn: differs lot=": 0,
+    "^ts3fixes: cloudedborn: pagein lot=0x[0-9A-F]{16} why=.* census=differs": 0,
+    "^ts3fixes: cloudedborn: foreign lot=": 0,
+    "clouded: born manifest-read .* world file changed": 0,
+    "cloudedborn: pagein lot=0x[0-9A-F]{16} why=must-load: tomb room or apartment shell": 0,
+    "^ts3fixes: cloudedborn: kept-settle lot=0x[0-9A-F]{16} .* twins=[1-9]": 0,
+    "^ts3fixes: cloudedborn: arch-twins lot=0x[0-9A-F]{16} .* busy=[1-9]": 0,
+    "^ts3fixes: cloudedborn: household-born lot=0x": 0,
+    "^ts3fixes: settings on: (.*, )?kCloudedRecordSkip(, |$)": 0,
+    "cloudedborn: roundtrip-diff lot=0x[0-9A-F]{16} objects [0-9]+/[0-9]+ native [0-9]+ sims [0-9]+ diff ": 0,
+    "cloudedborn: holder [^ ]+ FAIL": 0,
+    "cloudedborn: (weather stone|penthouse check) threw": 0,
+    "cloudedborn: time portal replay missing": 0,
+    "cloudedborn: travel arrival threw": 0,
+    "^ts3fixes: bornscript: .*threw": 0,
+    "cloudedsaveload: ERROR": 0,
+    "cloudedsaveload: load-now": 0,
+    "cloudedsaveload: .*threw": 0,
+    "clouded: saveload defer-match NO": 0,
+    "cloudedborn: saveload-roundtrip .* differs [1-9]": 0,
+    "cloudedsaveload: household deferred [1-9]": 0,
+    "cloudedsaveload: household check (unknown|unavailable)": 0,
+    "clouded: saveload defer-list-fail": 0,
+    "cloudedsaveload: mark refused source": 0,
+    "clouded: saveload source snapshot FAILED": 0,
+    "SKIP clouded: saveload source recorder": 0,
+    "cloudedsaveload: pageone .* (in no|equal no)": 0,
+    "clouded: saveload reserve-refused no-ids=[1-9]": 0,
+    "clouded: saveload reserve-refused no-ids=0 full=[1-9]": 0,
+    "clouded: identity remap-fail": 0,
+    "clouded: identity collisions=[1-9]": 0,
+    "^ts3fixes: desimreturn: make failed ": 0,
+    "^ts3fixes: desimreturn: tick threw ": 0,
+    "clouded-desim: household-touched": 0,
+    "far repro check: (WRONG|error)": 0,
+    "far census .* twice=[1-9]": 0,
+    "^ts3fixes: farsim: stood down ": 0,
+    "far gate closed \\(first missing stood down\\)": 0,
+    "^ts3fixes: farsim: hour .* stood=1$": 0
+   }
+  },
+  {
+   "id": "sv-far-eventcrowd",
+   "note": "eventcrowd on with the far stack (read back: eventcrowd state on=1). Fall forced, the camera on the festival lot as a player looks at it; the crowd code brings at least one NPC (far, removed, parked or homeless), errors 0, player 0, household held 0. Needs Seasons. Hollow FAIL when the festival lot never opens. [est 30 min]",
+   "asi": "game-copy/ts3native.asi.integration-1212d",
+   "iniBase": "game-copy/ts3native.ini.integration-1212d",
+   "fixesPackage": "game-copy/ts3fixes.package.integration-1212d",
+   "releaseDefaults": true,
+   "noiseCheck": false,
+   "gameArgs": [
+    "-disablestoryprogression"
+   ],
+   "scriptErrorsMax": 0,
+   "save": "menu",
+   "timeoutMin": 60,
+   "ini": {
+    "Clouded.Born": 1,
+    "Startup.DxDiagCache": 1,
+    "Clouded.Verbose": 0,
+    "Clouded.KeepScriptState": 1,
+    "UserDiag.LinesPerPrefix": 8000,
+    "Clouded.SaveLoad": 1,
+    "Far.Surface": 1
+   },
+   "run": {
+    "repro": "far-eventcrowd-sv"
+   },
+   "clearUserDirs": [
+    "ts3native/lw/clouded/skip"
+   ],
+   "logRequire": {
+    "^ts3native 0[.]36[.][0-9]+-int1212d ": 1,
+    "^ts3fixes: settings on: (.*, )?kCloudedBornIdentity(, |$)": 1,
+    "^ts3fixes: settings on: (.*, )?kCloudedBorn(, |$)": 1,
+    "far repro check: as expected: brought [1-9][0-9]*; eventcrowd: state on=1 events=[1-9][0-9]* ours=[0-9]+ nospot=[0-9]+ errors=0 player=0 ": 1
+   },
+   "logForbid": {
+    "clouded: native fault": 0,
+    "clouded: fault in": 0,
+    "cloudedborn: .* threw": 0,
+    "clouded: born manifest-fail": 0,
+    "clouded: born mark-fail": 0,
+    "[/]Users[/][^<]": 0,
+    "cloudedborn: roundtrip .* differs [1-9]": 0,
+    "clouded: born mark-refused": 0,
+    "^ts3fixes: cloudedborn: differs lot=": 0,
+    "^ts3fixes: cloudedborn: pagein lot=0x[0-9A-F]{16} why=.* census=differs": 0,
+    "^ts3fixes: cloudedborn: foreign lot=": 0,
+    "clouded: born manifest-read .* world file changed": 0,
+    "cloudedborn: pagein lot=0x[0-9A-F]{16} why=must-load: tomb room or apartment shell": 0,
+    "^ts3fixes: cloudedborn: kept-settle lot=0x[0-9A-F]{16} .* twins=[1-9]": 0,
+    "^ts3fixes: cloudedborn: arch-twins lot=0x[0-9A-F]{16} .* busy=[1-9]": 0,
+    "^ts3fixes: cloudedborn: household-born lot=0x": 0,
+    "^ts3fixes: settings on: (.*, )?kCloudedRecordSkip(, |$)": 0,
+    "cloudedborn: roundtrip-diff lot=0x[0-9A-F]{16} objects [0-9]+/[0-9]+ native [0-9]+ sims [0-9]+ diff ": 0,
+    "cloudedborn: holder [^ ]+ FAIL": 0,
+    "cloudedborn: (weather stone|penthouse check) threw": 0,
+    "cloudedborn: time portal replay missing": 0,
+    "cloudedborn: travel arrival threw": 0,
+    "^ts3fixes: bornscript: .*threw": 0,
+    "cloudedsaveload: ERROR": 0,
+    "cloudedsaveload: load-now": 0,
+    "cloudedsaveload: .*threw": 0,
+    "clouded: saveload defer-match NO": 0,
+    "cloudedborn: saveload-roundtrip .* differs [1-9]": 0,
+    "cloudedsaveload: household deferred [1-9]": 0,
+    "cloudedsaveload: household check (unknown|unavailable)": 0,
+    "clouded: saveload defer-list-fail": 0,
+    "cloudedsaveload: mark refused source": 0,
+    "clouded: saveload source snapshot FAILED": 0,
+    "SKIP clouded: saveload source recorder": 0,
+    "cloudedsaveload: pageone .* (in no|equal no)": 0,
+    "clouded: saveload reserve-refused no-ids=[1-9]": 0,
+    "clouded: saveload reserve-refused no-ids=0 full=[1-9]": 0,
+    "clouded: identity remap-fail": 0,
+    "clouded: identity collisions=[1-9]": 0,
+    "^ts3fixes: desimreturn: make failed ": 0,
+    "^ts3fixes: desimreturn: tick threw ": 0,
+    "clouded-desim: household-touched": 0,
+    "far repro check: (WRONG|error)": 0,
+    "far census .* twice=[1-9]": 0,
+    "^ts3fixes: farsim: stood down ": 0,
+    "far gate closed \\(first missing stood down\\)": 0,
+    "^ts3fixes: farsim: hour .* stood=1$": 0
+   }
+  }
+ ]
+}

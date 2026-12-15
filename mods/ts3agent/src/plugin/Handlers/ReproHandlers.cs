@@ -23,6 +23,7 @@ namespace Ts3Agent
             Dispatcher.Register("place_sim", PlaceSim);
             Dispatcher.Register("setup_sims", SetupSims);
             Dispatcher.Register("sim_go_home", SimGoHome);
+            Dispatcher.Register("npc_home_recloud", NpcHomeRecloud);   // docs/405 §5 native-defer repro (test-only)
             Dispatcher.Register("sim_strand", SimStrand);
             Dispatcher.Register("sim_where", SimWhere);
             Dispatcher.Register("strand_box", StrandBox);          // TEST-ONLY STRESS: counter ring room (bp-idle-unroutable v8)
@@ -36,7 +37,6 @@ namespace Ts3Agent
             Dispatcher.Register("sim_gone_watch", SimGoneWatch);
             Dispatcher.Register("sim_gone_load", SimGoneLoad); // SimGoneLoad.cs
             Dispatcher.Register("sim_route_to", SimRouteTo);
-            Dispatcher.Register("ungreeted_go_in", UngreetedGoIn); // UngreetedReproHandlers.cs, repro ungreeted-frontdoor
             Dispatcher.Register("route_replan", RouteReplan);
             Dispatcher.Register("sim_portal_trip", SimPortalTrip);
             Dispatcher.Register("thumbnails", Thumbnails);
@@ -447,7 +447,7 @@ namespace Ts3Agent
             return r;
         }
 
-        // setup_sims {sims: [name | id | "picked:N"], lot?, near?: object id, a root ("@type:<class>" nearest, "@far" lot) or type name on `lot` (e.g. "DanceFloor"), forward?, right?, from_wall? (with an "@" near: PlaceNear offsets), x?, z?, y?,
+        // setup_sims {sims: [name | id | "picked:N"], lot?, near?: object id, a root ("@type:<class>" nearest, "@far" lot) or type name on `lot` (e.g. "DanceFloor"), x?, z?, y?,
         //   teleport?: true, motives?: true, moodlets?: true, autonomy?: true (false: off, tracked as the autonomy command)}: the standard Sim setup for repros (AGENTS.md "Repro Sim setup"; counts as
         //   realistic play, only the waiting is skipped): cancel each Sim's queue, teleport it to the spot unless it already stands
         //   within 2 m on that lot (teleport false when the walk there is what the repro tests), max its shown motives and clear its
@@ -468,8 +468,7 @@ namespace Ts3Agent
                     foreach (GameObject o in lot.GetObjects<GameObject>())
                         if (o.GetType().Name.IndexOf(q, StringComparison.OrdinalIgnoreCase) >= 0) { near = o; break; }
                 if (near == null) throw new McpException("setup_sims: no object " + q + (lot != null ? " on " + lot.Name : " (pass lot to search by type name)"));
-                spot = near is Lot ? ((Lot)near).GetCenterPosition()
-                    : a.Has("forward") || a.Has("right") ? PlaceNear(a) : near.Position;   // offsets along near's facing (PlaceNear)
+                spot = near is Lot ? ((Lot)near).GetCenterPosition() : near.Position;
             }
             else if (a.Has("x")) spot = new Vector3((float)a.Double("x"), 0f, (float)a.Double("z"));
             else throw new McpException("setup_sims: pass near or x/z");
@@ -786,6 +785,63 @@ namespace Ts3Agent
         }
 
         // sim_go_home {sim}: the game's own Sim.MakeSimGoHome (GoHome, or the virtual-home trip for homeless townies)
+        // npc_home_recloud {phase: "choose" | "recloud" | "recloud-here", sim?} (docs/405 §5, test-only): the native-event-defer repro needs a visitor NPC whose home is
+        // clouded while it walks off another lot. choose: of the pick_sims picks, the first NPC (not in the active household, not selectable,
+        // with its own home lot that is not the household's) becomes picked:1. recloud: asks the harness op "recloud:0x<its home>" (every
+        // re-cloud gate applies; household / selected / unknown-scope Sims are refused here, never forced); poll the answer with
+        // CloudedBornCheck "recloud-poll".
+        static object NpcHomeRecloud(Args a)
+        {
+            string phase = a.Str("phase", "recloud");
+            Household hh = Household.ActiveHousehold;
+            Dictionary<string, object> r = Util.Obj();
+            if (phase == "choose")
+            {
+                for (int i = 0; i < Util.Picked.Count; i++)
+                {
+                    SimDescription sd = SimDescription.Find(Util.Picked[i]);
+                    if (!NpcHomeOk(sd, hh)) continue;
+                    ulong id = Util.Picked[i]; Util.Picked.RemoveAt(i); Util.Picked.Insert(0, id);
+                    r["chosen"] = sd.FullName; r["home"] = Util.LotName(sd.LotHome); r["homeId"] = "0x" + sd.LotHome.LotId.ToString("X16");
+                    return r;
+                }
+                throw new McpException("npc_home_recloud: none of " + Util.Picked.Count + " picks is an NPC with its own home lot");
+            }
+            SimDescription d = Util.FindSimDescription(a, "sim");
+            if (!NpcHomeOk(d, hh)) throw new McpException("npc_home_recloud: " + d.FullName + " refused (household, selectable or no own home lot)");
+            Lot target = d.LotHome;
+            if (phase == "recloud-here")   // docs/405 §9 destroy-gate repro: the lot the visitor stands on is dropped under it
+            {
+                target = d.CreatedSim.LotCurrent;
+                if (target == null || target.IsWorldLot || (hh != null && (target == hh.LotHome || target.Household == hh)))
+                    throw new McpException("npc_home_recloud: " + d.FullName + " stands on no lot outside the household (recloud-here refused)");
+            }
+            string op = "recloud:0x" + target.LotId.ToString("X16");
+            string ans = null;
+            foreach (Assembly asm in AppDomain.CurrentDomain.GetAssemblies())
+            {
+                Type t = asm.GetType("Ts3Fixes.Fixes", false);
+                MethodInfo m = t != null ? t.GetMethod("CloudedBornCheck", BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Static) : null;
+                if (m == null) continue;
+                ans = (string)m.Invoke(null, new object[] { op });
+                break;
+            }
+            if (ans == null) throw new McpException("npc_home_recloud: Ts3Fixes.Fixes.CloudedBornCheck not found");
+            r["sim"] = d.FullName; r["homeId"] = "0x" + d.LotHome.LotId.ToString("X16"); r["lotId"] = "0x" + target.LotId.ToString("X16"); r["op"] = op; r["answer"] = ans;
+            return r;
+        }
+
+        static bool NpcHomeOk(SimDescription sd, Household hh)
+        {
+            try
+            {
+                if (sd == null || sd.Household == null || sd.Household == hh || sd.CreatedSim == null || sd.CreatedSim.IsSelectable) return false;
+                Lot home = sd.LotHome;
+                return home != null && !home.IsWorldLot && (hh == null || home != hh.LotHome) && home.Household == sd.Household;
+            }
+            catch (Exception) { return false; }   // unreadable = unknown scope: refused
+        }
+
         static object SimGoHome(Args a)
         {
             Sim s = Util.FindSim(a, "sim");
@@ -929,7 +985,7 @@ namespace Ts3Agent
             return r;
         }
 
-        // sim_route_to {sim, x, z} or {sim, near, forward?, right?, from_wall?} (PlaceNear) or {sim, target, radius?: 1}: plan a route for any Sim to a point or to an object (any
+        // sim_route_to {sim, x, z} or {sim, target, radius?: 1}: plan a route for any Sim to a point or to an object (any
         // FindTarget form, e.g. "@upstairs" for a plan across levels) or {sim, to: pond|ocean|far}, options?, options2? (go_here only drives the active Sim); a route-failure
         // trigger for the backoff / route-fail repros (the plan goes through the patched planner). Plans only: walking must
         // run in the Sim's own task, not the agent's. The route is kept as "@route" for reflect_call "@route.Replan".
@@ -957,7 +1013,6 @@ namespace Ts3Agent
                 if (t is Lot) route.PlanToPointRadius(((Lot)t).GetCenterPosition(), (float)a.Double("radius", 1.0));
                 else route.PlanToPointRadius(t, t.Position, (float)a.Double("radius", 1.0));
             }
-            else if (a.Has("near")) { Vector3 np = PlaceNear(a); np.y = World.GetTerrainHeight(np.x, np.z); route.PlanToPoint(np); }  // {near, forward?, right?, from_wall?}: lot-free points
             else if (a.Has("to")) { Vector3 tp = RequireRarePoint(s, a.Str("to")); route.PlanToPoint(IsSealed(a) ? tp : WalkableClick(s, tp)); }  // "pond", "ocean", "far"; a lot centre can be a pond or a building (WalkableClick, ControlHandlers); "sealed" stays unreachable
             else
             {

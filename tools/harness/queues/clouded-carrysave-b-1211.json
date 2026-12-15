@@ -1,0 +1,656 @@
+{
+  "name": "clouded-carrysave-b-1211",
+  "note": "Clouded carry-save (docs/1001, builds asi|ini|fixes|agent.clouded-carry-save-1212, Apex + bridge Bin state apex). Correctness only (switch read-back, scriptErrorsMax 0, household deferred 0). NOT RUN. Switches: [Clouded] CarrySave=1 and CarrySaveArmed=1 (ini overrides; shipped default of Armed is 0), ts3fixes shortcut cloudedcarrysave (kCloudedCarrySave, on in the package). Read-backs: counters 6285-6288 via patches (cloudedcarry_carried/fallback/refused/kb, ts3agent .clouded-carry-save-1212); (a) carry_diff byte-diffs the carried 0x4D1A5589 record / 0x05ED1226 / 0xB125533A; (c) carry-t0 T0 read-back. (b) mod-off load: job 1 carry-saves CloudedCS-b1, job 2 loads it with cloudedcarrysave off and CarrySave=0. 2026-12-11: save-complete skips carried lots (docs/1005 section 1); a carried lot that pages in during a save fails the job.",
+  "gateBranch": "bugfix/carry-layout-1212",
+  "rewind": "off",
+  "rewindReason": "no job can rewind (every job loads a save in-session); off keeps the chain in Bin state apex, as before",
+  "rewindGroupBySave": true,
+  "stopQueueOnFail": false,
+  "agentPackage": "game-copy/ts3agent.package.integration-1212b",
+  "regexCases": {
+    "^ts3fixes: settings on: (.*, )?kCloudedSaveLoad(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kCloudedBorn, kCloudedSaveLoad, kCloudedVacant",
+        "ts3fixes: settings on: kCloudedSaveLoad"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kCloudedSaveLoadX"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kCloudedBorn(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kCloudedA, kCloudedBorn, kCloudedZ",
+        "ts3fixes: settings on: kCloudedBorn",
+        "ts3fixes: settings on: kCastFill, kCloudedBorn, kCloudedVacant"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kCloudedBornX, kCloudedZ",
+        "ts3fixes: settings on: kCloudedBornX"
+      ]
+    },
+    "^OK   clouded: born version 1 Born=1 SaveLoad=1 ": {
+      "match": [
+        "OK   clouded: born version 1 Born=1 SaveLoad=1 Verbose=0 KeepObjects=0: lot vtable"
+      ],
+      "noMatch": [
+        "OK   clouded: born version 1 Born=1 SaveLoad=0 Verbose=0 KeepObjects=0: x"
+      ]
+    },
+    "clouded: saveload defer-list-written lots=[1-9]": {
+      "match": [
+        "clouded: saveload defer-list-written lots=14 clock=00000000000a1234 lw/clouded/defer/Sunset_Valley.txt"
+      ],
+      "noMatch": [
+        "clouded: saveload defer-list-written lots=0 clock=0"
+      ]
+    },
+    "clouded: saveload defer list .* lots=[1-9]": {
+      "match": [
+        "clouded: saveload defer list lw/clouded/defer/Sunset_Valley.txt lots=14 guid=1 ticks=2"
+      ],
+      "noMatch": [
+        "clouded: saveload defer list lw/clouded/defer/Sunset_Valley.txt lots=0 guid=0 ticks=0 (no list file)"
+      ]
+    },
+    "clouded: saveload defer-match yes ": {
+      "match": [
+        "clouded: saveload defer-match yes list guid=1 ticks=2 load guid=1 ticks=2 deferred=14"
+      ],
+      "noMatch": [
+        "clouded: saveload defer-match NO list guid=1 ticks=2 load guid=1 ticks=3 deferred=14"
+      ]
+    },
+    "cloudedsaveload: hold lots [1-9]\\d* objects [1-9]": {
+      "match": [
+        "ts3fixes: cloudedsaveload: hold lots 14 objects 230"
+      ],
+      "noMatch": [
+        "ts3fixes: cloudedsaveload: hold lots 0 objects 0",
+        "ts3fixes: cloudedsaveload: hold lots 14 objects 0"
+      ]
+    },
+    "cloudedsaveload: household deferred 0 of [1-9][0-9]* ": {
+      "match": [
+        "cloudedsaveload: household deferred 0 of 14 (household lots 2)"
+      ],
+      "noMatch": [
+        "cloudedsaveload: household deferred 1 of 14 (household lots 2) 0x0908001F397A8970",
+        "cloudedsaveload: household deferred 0 of 0 (household lots 2)"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kCloudedCarrySave(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kCloudedA, kCloudedCarrySave, kCloudedZ",
+        "ts3fixes: settings on: kCloudedCarrySave"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kCloudedCarrySaveX, kCloudedZ"
+      ]
+    },
+    "^OK   clouded: carry-save CarrySave=1, per-lot write 0x00AB4A06 \\(lot vt \\+0x28\\) -> carry thunk: read back ok": {
+      "match": [
+        "OK   clouded: carry-save CarrySave=1, per-lot write 0x00AB4A06 (lot vt +0x28) -> carry thunk: read back ok"
+      ],
+      "noMatch": [
+        "SKIP clouded: carry-save CarrySave=1, per-lot write 0x00AB4A06 (lot vt +0x28) -> carry thunk: no site",
+        "SKIP clouded: carry-save CarrySave=0 (every deferred lot pages in at a save)"
+      ]
+    },
+    "clouded: carry lot=0x[0-9A-F]{16} ready objects=[1-9][0-9]* keys=[0-9]+ bytes=[0-9]+": {
+      "match": [
+        "clouded: carry lot=0x0000000100000001 ready objects=12 keys=3 bytes=4096"
+      ],
+      "noMatch": [
+        "clouded: carry lot=0x0000000100000001 not ready why=3 (page-in)",
+        "clouded: carry lot=0x0000000100000001 ready objects=0 keys=0 bytes=0"
+      ]
+    },
+    "^OK   clouded: carry write lot=0x[0-9A-F]{16} objects=[1-9][0-9]* ": {
+      "match": [
+        "OK   clouded: carry write lot=0x0000000100000001 objects=12 keys=3 bytes=4096"
+      ],
+      "noMatch": [
+        "FAIL clouded: carry write lot=0x0000000100000001 objects=12 keys=3 bytes=4096",
+        "OK   clouded: carry write lot=0x0000000100000001 objects=0 keys=3 bytes=4096"
+      ]
+    },
+    "clouded carry: saved lots=[1-9][0-9]*": {
+      "match": [
+        "clouded carry: saved lots=3 r=0"
+      ],
+      "noMatch": [
+        "clouded carry: saved lots=0 r=0"
+      ]
+    },
+    "clouded: native fault": {
+      "match": [
+        "clouded: native fault 0xC0000005 at 0x00000000, step 'x'."
+      ],
+      "noMatch": [
+        "clouded: born list x lots=1"
+      ]
+    },
+    "clouded: fault in": {
+      "match": [
+        "clouded: fault in teardown (0x00AB5130)"
+      ],
+      "noMatch": [
+        "clouded: born list x lots=1"
+      ]
+    },
+    "cloudedborn: .* threw": {
+      "match": [
+        "cloudedborn: step threw NullReferenceException: x"
+      ],
+      "noMatch": [
+        "cloudedborn: status left 0"
+      ]
+    },
+    "clouded: born manifest-fail": {
+      "match": [
+        "clouded: born manifest-fail lots=-1 result=0 clock=0"
+      ],
+      "noMatch": [
+        "clouded: born manifest-written lots=1"
+      ]
+    },
+    "clouded: born mark-fail": {
+      "match": [
+        "clouded: born mark-fail lots=3 x"
+      ],
+      "noMatch": [
+        "clouded: born mark-written lots=3 x"
+      ]
+    },
+    "[/]Users[/][^<]": {
+      "match": [
+        "path C:/Users/someone/x",
+        "path C:/Users/someone/Documents"
+      ],
+      "noMatch": [
+        "no path here",
+        "path <user>/Documents"
+      ]
+    },
+    "cloudedborn: roundtrip .* differs [1-9]": {
+      "match": [
+        "cloudedborn: roundtrip listed 31 equal 30 differs 1 pending 0 [x]"
+      ],
+      "noMatch": [
+        "cloudedborn: roundtrip listed 31 equal 31 differs 0 pending 0"
+      ]
+    },
+    "clouded: born mark-refused": {
+      "match": [
+        "clouded: born mark-refused lot=0x6C11001BA64BDAF0 found=1 source=0 .world=0 src vt 0x00FFD790 (only a first-visit .world load is marked)"
+      ],
+      "noMatch": [
+        "clouded: born mark-written lots=12 x.txt"
+      ]
+    },
+    "^ts3fixes: cloudedborn: differs lot=": {
+      "match": [
+        "ts3fixes: cloudedborn: differs lot=0x090800218A79BDF0 rc=-21 objects=18/39 census 1a2b3c4d/684e507f worth 4590/4590 classes Bed,Tvx2"
+      ],
+      "noMatch": [
+        "ts3fixes: cloudedborn: pagein lot=0x090800218A79BDF0 why=fill rc=0 ms=3.0 objects=39 vanilla=39 worth=4590 vanilla-worth=4590 census=equal"
+      ]
+    },
+    "^ts3fixes: cloudedborn: pagein lot=0x[0-9A-F]{16} why=.* census=differs": {
+      "match": [
+        "ts3fixes: cloudedborn: pagein lot=0x6C11001A7E037850 why=play flow rc=0 ms=60.8 passes=2 objects=4 vanilla=2 worth=6800 vanilla-worth=6800 census=differs"
+      ],
+      "noMatch": [
+        "ts3fixes: cloudedborn: pagein lot=0x6C11001A7E037850 why=play flow rc=0 ms=60.8 passes=2 objects=2 vanilla=2 worth=6800 vanilla-worth=6800 census=equal"
+      ]
+    },
+    "^ts3fixes: cloudedborn: foreign lot=": {
+      "match": [
+        "ts3fixes: cloudedborn: foreign lot=0x0908001D21C2C960 objects=1 classes LotPond",
+        "ts3fixes: cloudedborn: foreign lot=0x0908001F397A8970 objects=2 classes WeatherStone"
+      ],
+      "noMatch": [
+        "clouded: born foreign-objects lot=0x0908001D21C2C960 objects=1: stays born",
+        "ts3fixes: cloudedborn: kept lot=0x0908001F397A8970 spawns=1 hidden=1 classes WeatherStone"
+      ]
+    },
+    "clouded: born manifest-read .* world file changed": {
+      "match": [
+        "clouded: born manifest-read lots=3 of 3 (not empty 0, not found 0) world file changed: refill from the current file born.0000000000004de6.txt"
+      ],
+      "noMatch": [
+        "clouded: born manifest-read lots=3 of 3 (not empty 0, not found 0) born.0000000000004de6.txt"
+      ]
+    },
+    "cloudedborn: pagein lot=0x[0-9A-F]{16} why=must-load: tomb room or apartment shell": {
+      "match": [
+        "ts3fixes: cloudedborn: pagein lot=0x0908001D21C2C960 why=must-load: tomb room or apartment shell rc=-7 ms=11.2 objects=-1"
+      ],
+      "noMatch": [
+        "ts3fixes: cloudedborn: pagein lot=0x0908001D21C2C960 why=fill rc=-7 ms=10.5 objects=-1"
+      ]
+    },
+    "^ts3fixes: cloudedborn: kept-settle lot=0x[0-9A-F]{16} .* twins=[1-9]": {
+      "match": [
+        "ts3fixes: cloudedborn: kept-settle lot=0xF57B0023FE0B9190 moved=0 stuck=0 twins=1"
+      ],
+      "noMatch": [
+        "ts3fixes: cloudedborn: kept-settle lot=0xF57B0023FE0B9190 moved=1 stuck=0 twins=0"
+      ]
+    },
+    "^ts3fixes: cloudedborn: arch-twins lot=0x[0-9A-F]{16} .* busy=[1-9]": {
+      "match": [
+        "ts3fixes: cloudedborn: arch-twins lot=0x6C11001AF257C5D0 arch=1 layer=1 dropped=0 busy=1"
+      ],
+      "noMatch": [
+        "ts3fixes: cloudedborn: arch-twins lot=0x6C11001AF257C5D0 arch=1 layer=1 dropped=1 busy=0"
+      ]
+    },
+    "^ts3fixes: cloudedborn: household-born lot=0x": {
+      "match": [
+        "ts3fixes: cloudedborn: household-born lot=0x0908001F397A8970 tries=3"
+      ],
+      "noMatch": [
+        "ts3fixes: cloudedborn: pagein lot=0x0908001F397A8970 why=fill rc=0"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kCloudedRecordSkip(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kCloudedBorn, kCloudedRecordSkip"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kCloudedBorn, kCloudedRecordSkipX",
+        "ts3fixes: settings on: kCloudedBorn, kCloudedCatchUp"
+      ]
+    },
+    "cloudedborn: roundtrip-diff lot=0x[0-9A-F]{16} objects [0-9]+/[0-9]+ native [0-9]+ sims [0-9]+ diff ": {
+      "match": [
+        "ts3fixes: cloudedborn: roundtrip-diff lot=0x0908001F397A8970 objects 41/43 native 40 sims 0 diff +Chair@L1 x2"
+      ],
+      "noMatch": [
+        "ts3fixes: cloudedborn: roundtrip listed 12 equal 12 differs 0 pending 0"
+      ]
+    },
+    "cloudedborn: holder [^ ]+ FAIL": {
+      "match": [
+        "ts3fixes: cloudedborn: holder piano FAIL no born community piano"
+      ],
+      "noMatch": [
+        "ts3fixes: cloudedborn: holder piano ok pushed X"
+      ]
+    },
+    "cloudedborn: (weather stone|penthouse check) threw": {
+      "match": [
+        "ts3fixes: cloudedborn: weather stone threw NullReferenceException"
+      ],
+      "noMatch": [
+        "ts3fixes: cloudedborn: holder stone ok"
+      ]
+    },
+    "cloudedborn: time portal replay missing": {
+      "match": [
+        "ts3fixes: cloudedborn: time portal replay missing UpdateState/State"
+      ],
+      "noMatch": [
+        "ts3fixes: cloudedborn: time portal replay lot=0x1 portals=1"
+      ]
+    },
+    "cloudedborn: travel arrival threw": {
+      "match": [
+        "ts3fixes: cloudedborn: travel arrival threw NullReferenceException"
+      ],
+      "noMatch": [
+        "ts3fixes: cloudedborn: travel arrival lot=0x1 frames=0 paged"
+      ]
+    },
+    "^ts3fixes: bornscript: .*threw": {
+      "match": [
+        "ts3fixes: bornscript: bind threw NullReferenceException obj=0x2859003729D21E80"
+      ],
+      "noMatch": [
+        "ts3fixes: bornscript: lot=0xF5900033F6B258B0 not bound (page file)"
+      ]
+    },
+    "cloudedsaveload: ERROR": {
+      "match": [
+        "cloudedsaveload: ERROR 2 deferred lots did not page in before the save (saved as loaded; not refused)"
+      ],
+      "noMatch": [
+        "cloudedsaveload: staged 3"
+      ]
+    },
+    "cloudedsaveload: load-now": {
+      "match": [
+        "cloudedsaveload: load-now lots 14 failed 0 (list for another game or clock, or switch off)"
+      ],
+      "noMatch": [
+        "cloudedsaveload: hold lots 14 objects 230"
+      ]
+    },
+    "cloudedsaveload: .*threw": {
+      "match": [
+        "cloudedsaveload: end-load threw NullReferenceException: x",
+        "cloudedsaveload: before save threw InvalidCastException"
+      ],
+      "noMatch": [
+        "cloudedsaveload: hold lots 1 objects 2"
+      ]
+    },
+    "clouded: saveload defer-match NO": {
+      "match": [
+        "clouded: saveload defer-match NO list guid=1 ticks=2 load guid=1 ticks=3 deferred=4"
+      ],
+      "noMatch": [
+        "clouded: saveload defer-match yes list guid=1 ticks=2 load guid=1 ticks=2 deferred=4"
+      ]
+    },
+    "cloudedborn: saveload-roundtrip .* differs [1-9]": {
+      "match": [
+        "cloudedborn: saveload-roundtrip listed 14 equal 13 differs 1 pending 0 [0x1 objects 3/4 census a/b]"
+      ],
+      "noMatch": [
+        "cloudedborn: saveload-roundtrip listed 14 equal 14 differs 0 pending 0"
+      ]
+    },
+    "cloudedsaveload: household deferred [1-9]": {
+      "match": [
+        "cloudedsaveload: household deferred 1 of 14 (household lots 2) 0x1"
+      ],
+      "noMatch": [
+        "cloudedsaveload: household deferred 0 of 14 (household lots 2)"
+      ]
+    },
+    "cloudedsaveload: household check (unknown|unavailable)": {
+      "match": [
+        "cloudedsaveload: household check unknown (no active household)",
+        "cloudedsaveload: household check unavailable"
+      ],
+      "noMatch": [
+        "cloudedsaveload: household deferred 0 of 1 (household lots 2)"
+      ]
+    },
+    "clouded: saveload defer-list-fail": {
+      "match": [
+        "clouded: saveload defer-list-fail lots=3 clock=1 x"
+      ],
+      "noMatch": [
+        "clouded: saveload defer-list-written lots=3 clock=1 x"
+      ]
+    },
+    "^FAIL clouded: carry write lot=0x[0-9A-F]{16} ": {
+      "match": [
+        "FAIL clouded: carry write lot=0x0000000100000001 emit=0 patch=0: EA wrote the live (empty) lot, save marked failed",
+        "FAIL clouded: carry write lot=0x0000000100000001 objects=12 keys=3 bytes=4096"
+      ],
+      "noMatch": [
+        "OK   clouded: carry write lot=0x0000000100000001 objects=12 keys=3 bytes=4096"
+      ]
+    },
+    "clouded carry: refuse lot=": {
+      "match": [
+        "clouded carry: refuse lot=0x0000000100000001 tries=2 (still out, never written empty)"
+      ],
+      "noMatch": [
+        "clouded carry: page in lot=0x0000000100000001 why=touched try=1"
+      ]
+    },
+    "clouded carry: pick threw": {
+      "match": [
+        "clouded carry: pick threw NullReferenceException"
+      ],
+      "noMatch": [
+        "clouded carry: saved lots=3 r=0"
+      ]
+    },
+    "^SKIP clouded: carry-save": {
+      "match": [
+        "SKIP clouded: carry-save CarrySave=0 (every deferred lot pages in at a save)",
+        "SKIP clouded: carry-save CarrySave=1 but CarrySaveArmed=0 (thunk not installed, every deferred lot pages in at a save)"
+      ],
+      "noMatch": [
+        "OK   clouded: carry-save CarrySave=1, per-lot write 0x00AB4A06 (lot vt +0x28) -> carry thunk: read back ok"
+      ]
+    },
+    "cloudedborn: saveload-roundtrip listed ([1-9][0-9]*) equal \\1 differs 0 pending 0": {
+      "match": [
+        "cloudedborn: saveload-roundtrip listed 14 equal 14 differs 0 pending 0"
+      ],
+      "noMatch": [
+        "cloudedborn: saveload-roundtrip listed 14 equal 13 differs 1 pending 0",
+        "cloudedborn: saveload-roundtrip listed 0 equal 0 differs 0 pending 0",
+        "cloudedborn: saveload-roundtrip listed 14 equal 1 differs 0 pending 13"
+      ]
+    },
+    "clouded: carry write lot=": {
+      "match": [
+        "OK   clouded: carry write lot=0x0000000100000001 objects=1"
+      ],
+      "noMatch": [
+        "clouded: carry lot=0x0000000100000001 ready objects=1"
+      ]
+    },
+    "^ts3native 0.36.347-int1212b ": {
+      "match": [
+        "ts3native 0.36.347-int1212b loaded"
+      ],
+      "noMatch": [
+        "ts3native 0.36.342-cc1208y loaded",
+        "ts3native 0.36.343-carry1212z loaded"
+      ]
+    },
+    "(?=.*\"cloudedcarry_carried\":[1-9])(?=.*\"cloudedcarry_refused\":0[,}])": {
+      "match": [
+        "{\"x\":1,\"cloudedcarry_carried\":3,\"cloudedcarry_refused\":0,\"y\":2}"
+      ],
+      "noMatch": [
+        "{\"cloudedcarry_carried\":0,\"cloudedcarry_refused\":0}",
+        "{\"cloudedcarry_carried\":2,\"cloudedcarry_refused\":10}"
+      ]
+    },
+    "\"cloudedcarry_carried\":0[,}]": {
+      "match": [
+        "{\"cloudedcarry_carried\":0,\"z\":1}"
+      ],
+      "noMatch": [
+        "{\"cloudedcarry_carried\":10}"
+      ]
+    },
+    "clouded carry: carried lot paged in lot=": {
+      "match": [
+        "clouded carry: carried lot paged in lot=0x0908001D21C2C960 why=savecomplete"
+      ],
+      "noMatch": [
+        "clouded carry: page in lot=0x0908001D21C2C960 why=travel try=1"
+      ]
+    }
+  },
+  "jobs": [
+    {
+      "id": "bp-carrysave-b1-write",
+      "note": "[carrysave-b] job 1: carry save CloudedCS-b1.",
+      "asi": "game-copy/ts3native.asi.integration-1212b",
+      "iniBase": "game-copy/ts3native.ini.integration-1212b",
+      "fixesPackage": "game-copy/ts3fixes.package.integration-1212b",
+      "releaseDefaults": true,
+      "noiseCheck": false,
+      "save": "menu",
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "timeoutMin": 60,
+      "ini": {
+        "Clouded.Born": 1,
+        "Startup.DxDiagCache": 1,
+        "Clouded.Verbose": 0,
+        "Clouded.ReserveIds": 1,
+        "Clouded.KeepScriptState": 1,
+        "UserDiag.LinesPerPrefix": 8000,
+        "Clouded.SaveLoad": 1,
+        "Clouded.CarrySave": 1,
+        "Clouded.CarrySaveArmed": 1,
+        "UserDiag.SaveMemPeakMs": 250
+      },
+      "run": {
+        "repro": "clouded-carrysave-b1-bp"
+      },
+      "logRequire": {
+        "^ts3native 0.36.347-int1212b ": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedSaveLoad(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedBorn(, |$)": 1,
+        "^OK   clouded: born version 1 Born=1 SaveLoad=1 ": 1,
+        "clouded: saveload defer-list-written lots=[1-9]": 1,
+        "clouded: saveload defer list .* lots=[1-9]": 1,
+        "clouded: saveload defer-match yes ": 1,
+        "cloudedsaveload: hold lots [1-9]\\d* objects [1-9]": 1,
+        "cloudedsaveload: household deferred 0 of [1-9][0-9]* ": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedCarrySave(, |$)": 1,
+        "^OK   clouded: carry-save CarrySave=1, per-lot write 0x00AB4A06 \\(lot vt \\+0x28\\) -> carry thunk: read back ok": 1,
+        "clouded: carry lot=0x[0-9A-F]{16} ready objects=[1-9][0-9]* keys=[0-9]+ bytes=[0-9]+": 1,
+        "^OK   clouded: carry write lot=0x[0-9A-F]{16} objects=[1-9][0-9]* ": 1,
+        "clouded carry: saved lots=[1-9][0-9]*": 1
+      },
+      "logForbid": {
+        "clouded: native fault": 0,
+        "clouded: fault in": 0,
+        "cloudedborn: .* threw": 0,
+        "clouded: born manifest-fail": 0,
+        "clouded: born mark-fail": 0,
+        "[/]Users[/][^<]": 0,
+        "cloudedborn: roundtrip .* differs [1-9]": 0,
+        "clouded: born mark-refused": 0,
+        "^ts3fixes: cloudedborn: differs lot=": 0,
+        "^ts3fixes: cloudedborn: pagein lot=0x[0-9A-F]{16} why=.* census=differs": 0,
+        "^ts3fixes: cloudedborn: foreign lot=": 0,
+        "clouded: born manifest-read .* world file changed": 0,
+        "cloudedborn: pagein lot=0x[0-9A-F]{16} why=must-load: tomb room or apartment shell": 0,
+        "^ts3fixes: cloudedborn: kept-settle lot=0x[0-9A-F]{16} .* twins=[1-9]": 0,
+        "^ts3fixes: cloudedborn: arch-twins lot=0x[0-9A-F]{16} .* busy=[1-9]": 0,
+        "^ts3fixes: cloudedborn: household-born lot=0x": 0,
+        "^ts3fixes: settings on: (.*, )?kCloudedRecordSkip(, |$)": 0,
+        "cloudedborn: roundtrip-diff lot=0x[0-9A-F]{16} objects [0-9]+/[0-9]+ native [0-9]+ sims [0-9]+ diff ": 0,
+        "cloudedborn: holder [^ ]+ FAIL": 0,
+        "cloudedborn: (weather stone|penthouse check) threw": 0,
+        "cloudedborn: time portal replay missing": 0,
+        "cloudedborn: travel arrival threw": 0,
+        "^ts3fixes: bornscript: .*threw": 0,
+        "cloudedsaveload: ERROR": 0,
+        "cloudedsaveload: load-now": 0,
+        "cloudedsaveload: .*threw": 0,
+        "clouded: saveload defer-match NO": 0,
+        "cloudedborn: saveload-roundtrip .* differs [1-9]": 0,
+        "cloudedsaveload: household deferred [1-9]": 0,
+        "cloudedsaveload: household check (unknown|unavailable)": 0,
+        "clouded: saveload defer-list-fail": 0,
+        "^FAIL clouded: carry write lot=0x[0-9A-F]{16} ": 0,
+        "clouded carry: refuse lot=": 0,
+        "clouded carry: pick threw": 0,
+        "clouded carry: carried lot paged in lot=": 0
+      },
+      "clearUserDirs": [
+        "ts3native/lw/clouded/skip"
+      ],
+      "memAtLoad": true
+    },
+    {
+      "id": "bp-carrysave-b2-modoff",
+      "note": "[carrysave-b] job 2: cloudedcarrysave off + CarrySave=0, load CloudedCS-b1, lot loads clean, scriptErrors 0, no carry write.",
+      "asi": "game-copy/ts3native.asi.integration-1212b",
+      "iniBase": "game-copy/ts3native.ini.integration-1212b",
+      "fixesPackage": "game-copy/ts3fixes.package.integration-1212b",
+      "releaseDefaults": true,
+      "noiseCheck": false,
+      "save": "menu",
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "timeoutMin": 60,
+      "ini": {
+        "Clouded.Born": 1,
+        "Startup.DxDiagCache": 1,
+        "Clouded.Verbose": 0,
+        "Clouded.ReserveIds": 1,
+        "Clouded.KeepScriptState": 1,
+        "UserDiag.LinesPerPrefix": 8000,
+        "Clouded.SaveLoad": 1,
+        "Clouded.CarrySave": 0,
+        "Clouded.CarrySaveArmed": 0,
+        "UserDiag.SaveMemPeakMs": 250
+      },
+      "run": {
+        "repro": "clouded-carrysave-b2-off-bp"
+      },
+      "logRequire": {
+        "^ts3native 0.36.347-int1212b ": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedSaveLoad(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedBorn(, |$)": 1,
+        "^OK   clouded: born version 1 Born=1 SaveLoad=1 ": 1,
+        "clouded: saveload defer-list-written lots=[1-9]": 1,
+        "clouded: saveload defer list .* lots=[1-9]": 1,
+        "clouded: saveload defer-match yes ": 1,
+        "cloudedsaveload: hold lots [1-9]\\d* objects [1-9]": 1,
+        "cloudedsaveload: household deferred 0 of [1-9][0-9]* ": 1,
+        "^SKIP clouded: carry-save": 1,
+        "cloudedborn: saveload-roundtrip listed ([1-9][0-9]*) equal \\1 differs 0 pending 0": 1
+      },
+      "logForbid": {
+        "clouded: native fault": 0,
+        "clouded: fault in": 0,
+        "cloudedborn: .* threw": 0,
+        "clouded: born manifest-fail": 0,
+        "clouded: born mark-fail": 0,
+        "[/]Users[/][^<]": 0,
+        "cloudedborn: roundtrip .* differs [1-9]": 0,
+        "clouded: born mark-refused": 0,
+        "^ts3fixes: cloudedborn: differs lot=": 0,
+        "^ts3fixes: cloudedborn: pagein lot=0x[0-9A-F]{16} why=.* census=differs": 0,
+        "^ts3fixes: cloudedborn: foreign lot=": 0,
+        "clouded: born manifest-read .* world file changed": 0,
+        "cloudedborn: pagein lot=0x[0-9A-F]{16} why=must-load: tomb room or apartment shell": 0,
+        "^ts3fixes: cloudedborn: kept-settle lot=0x[0-9A-F]{16} .* twins=[1-9]": 0,
+        "^ts3fixes: cloudedborn: arch-twins lot=0x[0-9A-F]{16} .* busy=[1-9]": 0,
+        "^ts3fixes: cloudedborn: household-born lot=0x": 0,
+        "^ts3fixes: settings on: (.*, )?kCloudedRecordSkip(, |$)": 0,
+        "cloudedborn: roundtrip-diff lot=0x[0-9A-F]{16} objects [0-9]+/[0-9]+ native [0-9]+ sims [0-9]+ diff ": 0,
+        "cloudedborn: holder [^ ]+ FAIL": 0,
+        "cloudedborn: (weather stone|penthouse check) threw": 0,
+        "cloudedborn: time portal replay missing": 0,
+        "cloudedborn: travel arrival threw": 0,
+        "^ts3fixes: bornscript: .*threw": 0,
+        "cloudedsaveload: ERROR": 0,
+        "cloudedsaveload: load-now": 0,
+        "cloudedsaveload: .*threw": 0,
+        "clouded: saveload defer-match NO": 0,
+        "cloudedborn: saveload-roundtrip .* differs [1-9]": 0,
+        "cloudedsaveload: household deferred [1-9]": 0,
+        "cloudedsaveload: household check (unknown|unavailable)": 0,
+        "clouded: saveload defer-list-fail": 0,
+        "^FAIL clouded: carry write lot=0x[0-9A-F]{16} ": 0,
+        "clouded carry: refuse lot=": 0,
+        "clouded carry: pick threw": 0,
+        "clouded: carry write lot=": 0,
+        "clouded carry: carried lot paged in lot=": 0
+      },
+      "clearUserDirs": [
+        "ts3native/lw/clouded/skip"
+      ],
+      "memAtLoad": true
+    },
+    {
+      "id": "bp-carrysave-b3-nomods",
+      "asi": "none",
+      "ourMods": false,
+      "noiseCheck": false,
+      "save": "menu",
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "timeoutMin": 45,
+      "run": {
+        "repro": "clouded-carrysave-b3-nomods-bp"
+      }
+    }
+  ]
+}

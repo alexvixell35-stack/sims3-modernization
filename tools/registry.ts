@@ -2,8 +2,7 @@
 // ts3fixes counter slots, plus docs/51 inference-ledger section numbers. Parallel worktrees see each other through docs/data/registry-reservations.json in the
 // MAIN checkout (found via `git rev-parse --git-common-dir`), guarded by an O_EXCL lock file next to its registry.md.
 //   node tools/registry.ts reserve native <n-int32> --by <who> --what <text>
-//   node tools/registry.ts reserve fixes <n-slots> --by <who> --what <text> [--at <from>]   --at: that exact block (past the full
-//        registry blocks), refused when a reservation, a registry.md row or any worktree's ts3fixes source holds a slot of it
+//   node tools/registry.ts reserve fixes <n-slots> --by <who> --what <text>
 //   node tools/registry.ts reserve ledger --for <topic> [--by <who>]      next free docs/51 `## N.` section (max of the
 //        headings in this worktree's and the main checkout's docs/51 and of every ledger reservation, + 1); docs/51 not touched
 //        --n <N>: that exact section (one already written, e.g. renumbered at a merge); refused if a reservation holds it
@@ -49,9 +48,10 @@ export function contribFrom(rs: Ranges, max: number, n = 1): number {
   return -1;
 }
 export const contribFixFrom = (max: number, n: number) => contribFrom(CONTRIB.fixes, max, n);
-// Maintainer ts3fixes blocks (Rodney 2026-12-05): 0-1999 full, then 6000-6999 (kCounterSlots must reach 7000 in a build that uses them).
+// Maintainer ts3fixes blocks (Rodney 2026-12-05): 0-1999 full, then 6000-6999 (kCounterSlots must reach 7000 in a build that uses them);
+// 9200-9999 added 2026-12-11 (main's decision on feature/world-liveness-g-1211, 6000-6999 full; the Dalexlol import uses up to 9145; kCounterSlots 10000).
 // Everything else above 1999 (contributor blocks and the fork-local 4090-5320 area) counts as contributor side and is never handed to maintainers.
-export const MAINT_FIXES: Ranges = [[0, 1999], [6000, 6999]];
+export const MAINT_FIXES: Ranges = [[0, 1999], [6000, 6999], [9200, 9999]];
 export const isMaintFix = (a: number) => inRanges(a, MAINT_FIXES);
 export const isContribFix = (a: number) => !isMaintFix(a);
 export const isContribVer = (v: number) => v >= CONTRIB.nativeV;
@@ -255,22 +255,7 @@ function reserve(args: string[], c: boolean) {
     const u = docs.map(d => scanDoc(readFileSync(d, 'utf8')));
     let fixesMax = Math.max(...u.map(x => c ? x.cFixesMax : x.fixesMax)), nativeVer = Math.max(...u.map(x => c ? x.cNativeVer : x.nativeVer)), nativeEnd = Math.max(...u.map(x => x.nativeEnd));
     for (const r of res) if (r.kind === 'fixes') { if (isContribFix(r.from) === c) fixesMax = Math.max(fixesMax, r.to); } else if (r.kind === 'native') { if (isContribVer(r.version!) === c) nativeVer = Math.max(nativeVer, r.version!); nativeEnd = Math.max(nativeEnd, r.to); }
-    const atText = opt(args, '--at');
-    if (atText != null) {
-      // --at <from>: a block past the full registry blocks (the 9200+ area every branch took by hand before). Refused when
-      // any slot is reserved, in a docs/registry.md row, or used by ts3fixes source in any worktree of this checkout.
-      const from = Number(atText);
-      if (kind !== 'fixes' || !(Number.isInteger(from) && from >= 0)) throw new Error('--at <from>: reserve fixes only, a slot number');
-      const roots3 = [wt, main];
-      try { for (const m of execFileSync('git', ['-C', main, 'worktree', 'list', '--porcelain'], { encoding: 'utf8', windowsHide: true, stdio: ['ignore', 'pipe', 'ignore'] }).matchAll(/^worktree (.+)$/gm)) roots3.push(m[1]); } catch { /* no git */ }
-      const hit = (a: number, b: number) => a <= from + n - 1 && from <= b;
-      const busy: string[] = res.filter(x => x.kind === 'fixes' && hit(x.from, x.to)).map(x => `${x.id} (${x.by})`);
-      for (const d of docs) { const L = readFileSync(d, 'utf8').split(/\r?\n/), [s, e] = section(L, FIX_HEAD); for (let i = s; s >= 0 && i < e; i++) { const r2 = fixRow(L[i]); if (r2 && hit(r2[0], r2[1])) busy.push(`registry.md row ${r2[0]}-${r2[1]}`); } }
-      for (const n2 of srcOf([...new Set(roots3)].filter(existsSync))) if (hit(n2, n2)) busy.push(`slot ${n2} in source`);
-      // mutant: ["taken block handed out", "if (busy.length) throw", "if (false) throw"]
-      if (busy.length) throw new Error(`--at ${from}: ${from}-${from + n - 1} is taken: ${[...new Set(busy)].join(', ')}`);
-      fixesMax = from - 1;
-    } else if (kind === 'fixes') {
+    if (kind === 'fixes') {
       for (const n2 of srcOf([wt, main])) if (c ? isContribFix(n2) && n2 < 4200 : isMaintFix(n2)) fixesMax = Math.max(fixesMax, n2);
       if (!c) {
         const from = contribFrom(MAINT_FIXES, fixesMax, n);
@@ -378,9 +363,6 @@ async function selfCheck() {
     ok(doc.split('\n').filter(isNext).length === 2 && doc.includes('## ts3native `ts3native_mtprobe` export'), 'one next row per table, later sections kept');
     await new Promise<void>(r => spawn(process.execPath, [self, 'release', 'fixes-285', '--root', d], { windowsHide: true, stdio: 'ignore' }).on('exit', () => r()));
     ok(!loadRes(d).some(r => r.id === 'fixes-285') && readFileSync(join(d, 'docs', 'registry.md'), 'utf8').includes('| **285+** | next free |'), 'release of the top fixes range frees it');
-    const at1 = await run(['reserve', 'fixes', '3', '--at', '99900', '--by', 'at', '--what', 'exact']), at2 = await run(['reserve', 'fixes', '2', '--at', '99902', '--by', 'at', '--what', 'overlap']);
-    ok(at1 === 0 && at2 !== 0 && loadRes(d).some(r => r.id === 'fixes-99900' && r.to === 99902) && !loadRes(d).some(r => r.what === 'overlap'), '--at: free block 99900-99902 reserved, a block that overlaps it refused');
-    await run(['release', 'fixes-99900']);
     const dup = fixNext(doc.replace('| v113 |', '| v112 |'));
     ok(scanDoc(dup).collisions.some(c => c.includes('v112 taken 2')), 'fix-next reports a version taken twice');
     // contributor ranges: own numbers, maintainer numbers unaffected (and the other way round)
@@ -435,7 +417,7 @@ async function selfCheck() {
     ok(ex1 === 0 && loadRes(t1).map(r => r.from + '-' + r.to).join() === '6000-6000', 'reserve: slots 1981-1999 used in source + 0-1999 full -> maintainer lands at 6000, not 2000+');
     await runIn(t1, ['reserve', 'fixes', '3', '--by', 'u', '--what', 'y']);
     ok(loadRes(t1).map(r => r.from + '-' + r.to).join() === '6000-6000,6001-6003', 'reserve: maintainer run continues past the highest taken in 6000-6999');
-    ok(!isMaintFix(2000) && !isMaintFix(4090) && !isMaintFix(5320) && !isMaintFix(7000) && isMaintFix(1999) && isMaintFix(6000) && isMaintFix(6999) && contribFrom(MAINT_FIXES, 1998, 3) === 6000 && contribFrom(MAINT_FIXES, 6998, 2) === -1, 'maintainer blocks: 0-1999 and 6000-6999 only, a run never straddles or leaves them');
+    ok(!isMaintFix(2000) && !isMaintFix(4090) && !isMaintFix(5320) && !isMaintFix(7000) && isMaintFix(1999) && isMaintFix(6000) && isMaintFix(6999) && contribFrom(MAINT_FIXES, 1998, 3) === 6000 && contribFrom(MAINT_FIXES, 6998, 2) === 9200 && !isMaintFix(9199) && isMaintFix(9200) && contribFrom(MAINT_FIXES, 9998, 2) === -1, 'maintainer blocks: 0-1999, 6000-6999 and 9200-9999 only, a run never straddles or leaves them');
     ok(!CONTRIB.fixes.some(([a, b]) => MAINT_FIXES.some(([c, d]) => a <= d && c <= b)), 'maintainer blocks never overlap a contributor block');
     const rc = await runIn(t1, ['reserve', 'fixes', '2', '--contributor', '--by', 'c', '--what', 'z']);
     ok(rc === 0 && loadRes(t1).some(r => r.by === 'c' && r.from === 2000) && !loadRes(t1).some(r => r.by === 'c' && r.from >= 6000), 'reserve --contributor stays in the contributor blocks while 6000+ rows exist');

@@ -52,6 +52,17 @@ static class FarHoldTest
         Check(FarHoldCore.Lots == 0 && FarHoldCore.Sims == 0 && FarHoldCore.LotsHigh == 100 && FarHoldCore.Parks == 20000 && FarHoldCore.Releases == 20000 && FarHoldCore.OwnerConflict == 0, "churn: sizes 0, every add released");
         FarHoldCore.Reset();
         Check(FarHoldCore.Parks == 0 && FarHoldCore.PassThroughs == 0, "reset");
+        // FO-4 state flag (docs/358 §9): a park with far-object state is released only by the far-object machine
+        FarHoldCore.Reset();
+        Check(FarHoldCore.ParkLotModel(5) && FarHoldCore.IsModel(5) && FarHoldCore.IsLotParked(5) && FarHoldCore.ModelLots == 1 && (FarHoldCore.LotOwner(5) & ~FarHoldCore.Model) == FO, "model park carries the state flag");
+        Check(!FarHoldCore.ReleaseLot(5) && FarHoldCore.ForeignRelease == 1 && FarHoldCore.IsLotParked(5), "a plain release of a model park is refused");
+        Check(FarHoldCore.ParkLot(5, FO) && FarHoldCore.OwnerConflict == 0 && FarHoldCore.IsModel(5), "the same owner tag again: still the model's");
+        Check(FarHoldCore.ReleaseLotModel(5) && !FarHoldCore.IsLotParked(5) && FarHoldCore.ModelLots == 0 && !FarHoldCore.ReleaseLotModel(5), "the model releases its own park");
+        Check(FarHoldCore.ParkLot(6, FO) && !FarHoldCore.IsModel(6) && !FarHoldCore.ReleaseLotModel(6) && FarHoldCore.IsLotParked(6), "the model cannot release a park without the flag");
+        Check(FarHoldCore.ParkLotModel(6) && FarHoldCore.IsModel(6) && FarHoldCore.Lots == 1, "a flagless FO row is taken over by the model");
+        FarHoldCore.ParkLotModel(7);
+        Check(FarHoldCore.ReleaseAll("selftest") == 2 && FarHoldCore.ModelLots == 0 && !FarHoldCore.IsModel(7), "release all clears the flags");
+        FarHoldCore.Reset();
         Console.WriteLine(fails == 0 ? "farhold selftest: ok" : "farhold selftest: " + fails + " failed");
         return fails == 0 ? 0 : 1;
     }

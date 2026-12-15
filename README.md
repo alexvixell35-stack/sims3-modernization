@@ -1,3 +1,5 @@
+> **Preview branch `preview/clouding-1216`, not a release.** Clouding with the far-Sim set ON, occult far Sims (#1091), load-now (#1092), the household EA bug fix twins ON and `[Experimental] HouseholdToo=1` (this branch only). Test on copies of your saves.
+
 # Sims 3 modernization
 
 Make The Sims 3 run well on modern PCs: less in-game stutter, fewer Error 12 (out of address space) crashes, and room for heavy store content and custom content (CC). First we collect and measure what the community fixes already do, then we reverse engineer the game and build our own fixes where those fall short: a C# script mod, a native ASI plugin, and the test tools to prove each change.
@@ -6,7 +8,7 @@ Target: The Sims 3 **Steam** edition, patch 1.67, all expansion and stuff packs,
 
 **Just want to play with the fixes?** Download the latest [release](https://github.com/rodneypantonial/sims3-modernization/releases) and follow [docs/PLAYERS.md](docs/PLAYERS.md): what's switched on, and how to install it in a few steps.
 
-**Save safety:** we put no data of our own in your saves (anything a feature must remember per save goes in a separate small text file). A save can still hold the names of some of our functions. Your saves keep loading without the mods (save portability test of v0.3.0). Back up your saves before you update or remove the mods, and if you come from an older version, load and save once with v0.3.5 before you remove them. Every fix has its own switch (`ts3native.ini` sections, one `ts3fixes` tuning value per fix). A few on-by-default EA bug fixes do clean the game's own leftovers, such as references to Sims who are gone, and the game saves that cleaner state as usual; the bigger save clean-ups are off. Details: [docs/PLAYERS.md, Save safety](docs/PLAYERS.md#save-safety).
+**Save safety:** nothing of ours is stored in your saves (anything a feature must remember per save goes in a separate small text file); you can remove the mods any time and your saves keep loading (save portability test of v0.3.0); every fix has its own switch (`ts3native.ini` sections, one `ts3fixes` tuning value per fix). A few on-by-default EA bug fixes do clean the game's own leftovers, such as references to Sims who are gone, and the game saves that cleaner state as usual; the bigger save clean-ups are off. Details: [docs/PLAYERS.md, Save safety](docs/PLAYERS.md#save-safety).
 
 **Questions?** [docs/FAQ.md](docs/FAQ.md): save safety, what the switches change, NRaas / S3SS / S3PP overlap, Apex Radiance, how we measure, antivirus flags and known mod conflicts.
 

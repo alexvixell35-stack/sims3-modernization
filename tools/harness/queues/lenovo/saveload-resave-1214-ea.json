@@ -1,0 +1,1383 @@
+{
+  "gateBranch": "bugfix/saveload-resave-1214",
+  "note": "EA 1.69, correctness only, NOT RUN. Set savedefer3-1214-ea169 (asi, ini, ts3fixes, ts3agent). Order: A guid of the defer list changed (load-now, the job that lost scripts), W workday resave with clouding on, S smoke (stops the queue on a FAIL), T two games of the same world, H furnished NPC homes held over save, load, save, load, W with clouding off (control). \"defer-match NO\" is expected exactly once in A (the job changes the guid) and forbidden elsewhere. \"saves are refused\" is forbidden outright, which is stricter than \"no save written after it\". No travel. Run with TS3_LAUNCH=ea TS3_EXE=Sims3Launcher.exe. Saves only under Repro-* names (backup-docs runs at the start). A run cut off by the window is a FAIL, never a PASS.",
+  "rewind": "off",
+  "stopQueueOnFail": false,
+  "agentPackage": "game-copy/ts3agent.package.savedefer3-1214-ea169",
+  "regexCases": {
+    "^ts3fixes: settings on: (.*, )?kCloudedBornIdentity(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kCloudedA, kCloudedBornIdentity, kCloudedZ",
+        "ts3fixes: settings on: kCloudedBornIdentity",
+        "ts3fixes: settings on: kCloudedBornIdentity, kCloudedSaveLoad"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kCloudedBornIdentityX, kCloudedZ",
+        "ts3fixes: settings on: kCloudedBornUrns"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kCloudedBorn(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kCloudedA, kCloudedBorn, kCloudedZ",
+        "ts3fixes: settings on: kCloudedBorn",
+        "ts3fixes: settings on: kCastFill, kCloudedBorn, kCloudedVacant"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kCloudedBornX, kCloudedZ",
+        "ts3fixes: settings on: kCloudedBornX"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kCloudedSaveLoad(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kCloudedBorn, kCloudedSaveLoad, kCloudedVacant",
+        "ts3fixes: settings on: kCloudedSaveLoad"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kCloudedSaveLoadX"
+      ]
+    },
+    "^OK   clouded: born version 1 Born=1 SaveLoad=1 ": {
+      "match": [
+        "OK   clouded: born version 1 Born=1 SaveLoad=1 Verbose=0 KeepObjects=0: lot vtable"
+      ],
+      "noMatch": [
+        "OK   clouded: born version 1 Born=1 SaveLoad=0 Verbose=0 KeepObjects=0: x"
+      ]
+    },
+    "clouded: saveload defer-list-written lots=[1-9]": {
+      "match": [
+        "clouded: saveload defer-list-written lots=14 clock=00000000000a1234 lw/clouded/defer/Sunset_Valley.txt"
+      ],
+      "noMatch": [
+        "clouded: saveload defer-list-written lots=0 clock=0"
+      ]
+    },
+    "clouded: saveload defer list .* lots=[1-9]": {
+      "match": [
+        "clouded: saveload defer list lw/clouded/defer/Sunset_Valley.txt lots=14 guid=1 ticks=2"
+      ],
+      "noMatch": [
+        "clouded: saveload defer list lw/clouded/defer/Sunset_Valley.txt lots=0 guid=0 ticks=0 (no list file)"
+      ]
+    },
+    "cloudedsaveload: mark source=save lots=[1-9]\\d* vacant=\\d+ refused ": {
+      "match": [
+        "ts3fixes: cloudedsaveload: mark source=save lots=14 vacant=3 refused household home 1, sims on lot 6"
+      ],
+      "noMatch": [
+        "ts3fixes: cloudedsaveload: mark source=save lots=0 vacant=0 refused none"
+      ]
+    },
+    "clouded: saveload defer-match yes ": {
+      "match": [
+        "clouded: saveload defer-match yes list guid=1 ticks=2 load guid=1 ticks=2 deferred=14"
+      ],
+      "noMatch": [
+        "clouded: saveload defer-match NO list guid=1 ticks=2 load guid=1 ticks=3 deferred=14"
+      ]
+    },
+    "cloudedsaveload: hold lots [1-9]\\d* objects [1-9]": {
+      "match": [
+        "ts3fixes: cloudedsaveload: hold lots 14 objects 230"
+      ],
+      "noMatch": [
+        "ts3fixes: cloudedsaveload: hold lots 0 objects 0",
+        "ts3fixes: cloudedsaveload: hold lots 14 objects 0"
+      ]
+    },
+    "clouded: saveload in lot=0x[0-9A-F]{16} bound [1-9]": {
+      "match": [
+        "clouded: saveload in lot=0x0908001F397A8970 bound 21 of 21 save indexes"
+      ],
+      "noMatch": [
+        "clouded: saveload in lot=0x0908001F397A8970 bound 0 of 0 save indexes"
+      ]
+    },
+    "cloudedborn: saveload-roundtrip listed ([1-9][0-9]*) equal \\1 differs 0 pending 0": {
+      "match": [
+        "cloudedborn: saveload-roundtrip listed 14 equal 14 differs 0 pending 0"
+      ],
+      "noMatch": [
+        "cloudedborn: saveload-roundtrip listed 14 equal 13 differs 1 pending 0",
+        "cloudedborn: saveload-roundtrip listed 0 equal 0 differs 0 pending 0",
+        "cloudedborn: saveload-roundtrip listed 14 equal 1 differs 0 pending 13"
+      ]
+    },
+    "cloudedsaveload: household deferred 0 of [1-9][0-9]* ": {
+      "match": [
+        "cloudedsaveload: household deferred 0 of 14 (household lots 2)"
+      ],
+      "noMatch": [
+        "cloudedsaveload: household deferred 1 of 14 (household lots 2) 0x0908001F397A8970",
+        "cloudedsaveload: household deferred 0 of 0 (household lots 2)"
+      ]
+    },
+    "^OK   pkglock: \\[PkgLock\\] Mode=1 Detect=0 ReproWiden=0": {
+      "match": [
+        "OK   pkglock: [PkgLock] Mode=1 Detect=0 ReproWiden=0 (docs/539 §13.9): package idle close hooked"
+      ],
+      "noMatch": [
+        "OK   pkglock: [PkgLock] Mode=0 Detect=0 ReproWiden=0 (docs/539 §13.9): package idle close hooked",
+        "OK   pkglock: [PkgLock] Mode=1 Detect=1 ReproWiden=0 (docs/539 §13.9)"
+      ]
+    },
+    "^OK   clouded: sliced page-in SlicedPageIn=1 ": {
+      "match": [
+        "OK   clouded: sliced page-in SlicedPageIn=1 (create 0xC71067, progress 0xC7112C, destroy 0xC7122A patched and read back; script context +8/+0xC and lot vtable +0x30 by copy; fiber 64 KB commit / 1 MB reserve, one per session; GC root push chained at the first sliced page-in; icalls PageInBegin/Step/Flush/Sliced, version 9)"
+      ],
+      "noMatch": [
+        "SKIP clouded: sliced page-in SlicedPageIn=1: call sites not patched (create)",
+        "OK   clouded: sliced page-in SlicedGcStress=1 (GC_gcollect 0xE4A0B0 after each served create and once per slice on the fiber)"
+      ]
+    },
+    "^OK   clouded: saveload source recorder \\(DBPF vtable 0x00FB2600 slot \\+0x18 -> \\.nhd open\\): read back ok": {
+      "match": [
+        "OK   clouded: saveload source recorder (DBPF vtable 0x00FB2600 slot +0x18 -> .nhd open): read back ok"
+      ],
+      "noMatch": [
+        "SKIP clouded: saveload source recorder (DBPF vtable 0x00FB2600 slot +0x18 -> .nhd open): DBPF open slot does not point into TS3W.exe (another module's hook)"
+      ]
+    },
+    "clouded: saveload source open .*\\.nhd \\(read, no world up\\)": {
+      "match": [
+        "clouded: saveload source open Saves\\CloudedSL-sv.sims3\\Sunset Valley_0x0859db43ad4b8f2e.nhd (read, no world up): the page-in source of this load's deferred lots"
+      ],
+      "noMatch": [
+        "clouded: saveload source open x.world (read, no world up)"
+      ]
+    },
+    "clouded: saveload source snapshot ok size=[1-9]": {
+      "match": [
+        "clouded: saveload source snapshot ok size=31457280 us=41200 Saves\\CloudedSL-sv.sims3\\Sunset Valley_0x0859db43ad4b8f2e.nhd"
+      ],
+      "noMatch": [
+        "clouded: saveload source snapshot FAILED size=0 us=3 x.nhd (the .nhd changed since the load: page-ins refuse -4)"
+      ]
+    },
+    "cloudedsaveload: pageone lot=0x[0-9A-F]{16} in yes equal yes ": {
+      "match": [
+        "cloudedsaveload: pageone lot=0x6C11001BA64BDAF0 in yes equal yes objects 41/41 census 1a2b3c4d/1a2b3c4d"
+      ],
+      "noMatch": [
+        "cloudedsaveload: pageone lot=0x6C11001BA64BDAF0 in yes equal no objects 40/41 census 1a2b3c4d/1a2b3c4e",
+        "cloudedsaveload: pageone none deferred"
+      ]
+    },
+    "^ts3native 0\\.36\\.366-savedefer2 ": {
+      "match": [
+        "ts3native 0.36.366-savedefer2 loaded"
+      ],
+      "noMatch": [
+        "ts3native 0.36.366-savemark1214b loaded",
+        "ts3native 0.36.348-int1212c loaded",
+        "ts3native 0.36.349-int1212d loaded"
+      ]
+    },
+    "clouded: saveload defer list .* ids=[1-9]": {
+      "match": [
+        "clouded: saveload defer list lots=3 ids=120"
+      ],
+      "noMatch": [
+        "clouded: saveload defer list lots=3 ids=0"
+      ]
+    },
+    "clouded: identity collisions=0 fails=0 ": {
+      "match": [
+        "clouded: identity collisions=0 fails=0 (page-in lot=0x1; expected 0)"
+      ],
+      "noMatch": [
+        "clouded: identity collisions=2 fails=0 (page-in"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kCloudedSaveComplete(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kCloudedA, kCloudedSaveComplete, kCloudedZ",
+        "ts3fixes: settings on: kCloudedSaveComplete"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kCloudedSaveCompleteX, kCloudedZ",
+        "ts3fixes: settings on: kCloudedBornUrns"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kCloudedRecloud(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kCloudedA, kCloudedRecloud, kCloudedZ",
+        "ts3fixes: settings on: kCloudedRecloud"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kCloudedRecloudX, kCloudedZ",
+        "ts3fixes: settings on: kCloudedBornUrns"
+      ]
+    },
+    "clouded: native fault": {
+      "match": [
+        "clouded: native fault 0xC0000005 at 0x00000000, step 'x'."
+      ],
+      "noMatch": [
+        "clouded: born list x lots=1"
+      ]
+    },
+    "clouded: fault in": {
+      "match": [
+        "clouded: fault in teardown (0x00AB5130)"
+      ],
+      "noMatch": [
+        "clouded: born list x lots=1"
+      ]
+    },
+    "cloudedborn: .* threw": {
+      "match": [
+        "cloudedborn: step threw NullReferenceException: x"
+      ],
+      "noMatch": [
+        "cloudedborn: status left 0"
+      ]
+    },
+    "clouded: born manifest-fail": {
+      "match": [
+        "clouded: born manifest-fail lots=-1 result=0 clock=0"
+      ],
+      "noMatch": [
+        "clouded: born manifest-written lots=1"
+      ]
+    },
+    "clouded: born mark-fail": {
+      "match": [
+        "clouded: born mark-fail lots=3 x"
+      ],
+      "noMatch": [
+        "clouded: born mark-written lots=3 x"
+      ]
+    },
+    "[/]Users[/][^<]": {
+      "match": [
+        "path C:/Users/someone/x",
+        "path C:/Users/someone/Documents"
+      ],
+      "noMatch": [
+        "no path here",
+        "path <user>/Documents"
+      ]
+    },
+    "cloudedborn: roundtrip .* differs [1-9]": {
+      "match": [
+        "cloudedborn: roundtrip listed 31 equal 30 differs 1 pending 0 [x]"
+      ],
+      "noMatch": [
+        "cloudedborn: roundtrip listed 31 equal 31 differs 0 pending 0"
+      ]
+    },
+    "clouded: born mark-refused": {
+      "match": [
+        "clouded: born mark-refused lot=0x6C11001BA64BDAF0 found=1 source=0 .world=0 src vt 0x00FFD790 (only a first-visit .world load is marked)"
+      ],
+      "noMatch": [
+        "clouded: born mark-written lots=12 x.txt"
+      ]
+    },
+    "^ts3fixes: cloudedborn: differs lot=": {
+      "match": [
+        "ts3fixes: cloudedborn: differs lot=0x090800218A79BDF0 rc=-21 objects=18/39 census 1a2b3c4d/684e507f worth 4590/4590 classes Bed,Tvx2"
+      ],
+      "noMatch": [
+        "ts3fixes: cloudedborn: pagein lot=0x090800218A79BDF0 why=fill rc=0 ms=3.0 objects=39 vanilla=39 worth=4590 vanilla-worth=4590 census=equal"
+      ]
+    },
+    "^ts3fixes: cloudedborn: pagein lot=0x[0-9A-F]{16} why=.* census=differs": {
+      "match": [
+        "ts3fixes: cloudedborn: pagein lot=0x6C11001A7E037850 why=play flow rc=0 ms=60.8 passes=2 objects=4 vanilla=2 worth=6800 vanilla-worth=6800 census=differs"
+      ],
+      "noMatch": [
+        "ts3fixes: cloudedborn: pagein lot=0x6C11001A7E037850 why=play flow rc=0 ms=60.8 passes=2 objects=2 vanilla=2 worth=6800 vanilla-worth=6800 census=equal"
+      ]
+    },
+    "^ts3fixes: cloudedborn: foreign lot=": {
+      "match": [
+        "ts3fixes: cloudedborn: foreign lot=0x0908001D21C2C960 objects=1 classes LotPond",
+        "ts3fixes: cloudedborn: foreign lot=0x0908001F397A8970 objects=2 classes WeatherStone"
+      ],
+      "noMatch": [
+        "clouded: born foreign-objects lot=0x0908001D21C2C960 objects=1: stays born",
+        "ts3fixes: cloudedborn: kept lot=0x0908001F397A8970 spawns=1 hidden=1 classes WeatherStone"
+      ]
+    },
+    "clouded: born manifest-read .* world file changed": {
+      "match": [
+        "clouded: born manifest-read lots=3 of 3 (not empty 0, not found 0) world file changed: refill from the current file born.0000000000004de6.txt"
+      ],
+      "noMatch": [
+        "clouded: born manifest-read lots=3 of 3 (not empty 0, not found 0) born.0000000000004de6.txt"
+      ]
+    },
+    "cloudedborn: pagein lot=0x[0-9A-F]{16} why=must-load: tomb room or apartment shell": {
+      "match": [
+        "ts3fixes: cloudedborn: pagein lot=0x0908001D21C2C960 why=must-load: tomb room or apartment shell rc=-7 ms=11.2 objects=-1"
+      ],
+      "noMatch": [
+        "ts3fixes: cloudedborn: pagein lot=0x0908001D21C2C960 why=fill rc=-7 ms=10.5 objects=-1"
+      ]
+    },
+    "^ts3fixes: cloudedborn: kept-settle lot=0x[0-9A-F]{16} .* twins=[1-9]": {
+      "match": [
+        "ts3fixes: cloudedborn: kept-settle lot=0xF57B0023FE0B9190 moved=0 stuck=0 twins=1"
+      ],
+      "noMatch": [
+        "ts3fixes: cloudedborn: kept-settle lot=0xF57B0023FE0B9190 moved=1 stuck=0 twins=0"
+      ]
+    },
+    "^ts3fixes: cloudedborn: arch-twins lot=0x[0-9A-F]{16} .* busy=[1-9]": {
+      "match": [
+        "ts3fixes: cloudedborn: arch-twins lot=0x6C11001AF257C5D0 arch=1 layer=1 dropped=0 busy=1"
+      ],
+      "noMatch": [
+        "ts3fixes: cloudedborn: arch-twins lot=0x6C11001AF257C5D0 arch=1 layer=1 dropped=1 busy=0"
+      ]
+    },
+    "^ts3fixes: cloudedborn: household-born lot=0x": {
+      "match": [
+        "ts3fixes: cloudedborn: household-born lot=0x0908001F397A8970 tries=3"
+      ],
+      "noMatch": [
+        "ts3fixes: cloudedborn: pagein lot=0x0908001F397A8970 why=fill rc=0"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kCloudedRecordSkip(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kCloudedBorn, kCloudedRecordSkip"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kCloudedBorn, kCloudedRecordSkipX",
+        "ts3fixes: settings on: kCloudedBorn, kCloudedCatchUp"
+      ]
+    },
+    "cloudedborn: roundtrip-diff lot=0x[0-9A-F]{16} objects [0-9]+/[0-9]+ native [0-9]+ sims [0-9]+ diff ": {
+      "match": [
+        "ts3fixes: cloudedborn: roundtrip-diff lot=0x0908001F397A8970 objects 41/43 native 40 sims 0 diff +Chair@L1 x2"
+      ],
+      "noMatch": [
+        "ts3fixes: cloudedborn: roundtrip listed 12 equal 12 differs 0 pending 0"
+      ]
+    },
+    "cloudedborn: holder [^ ]+ FAIL": {
+      "match": [
+        "ts3fixes: cloudedborn: holder piano FAIL no born community piano"
+      ],
+      "noMatch": [
+        "ts3fixes: cloudedborn: holder piano ok pushed X"
+      ]
+    },
+    "cloudedborn: (weather stone|penthouse check) threw": {
+      "match": [
+        "ts3fixes: cloudedborn: weather stone threw NullReferenceException"
+      ],
+      "noMatch": [
+        "ts3fixes: cloudedborn: holder stone ok"
+      ]
+    },
+    "cloudedborn: time portal replay missing": {
+      "match": [
+        "ts3fixes: cloudedborn: time portal replay missing UpdateState/State"
+      ],
+      "noMatch": [
+        "ts3fixes: cloudedborn: time portal replay lot=0x1 portals=1"
+      ]
+    },
+    "cloudedborn: travel arrival threw": {
+      "match": [
+        "ts3fixes: cloudedborn: travel arrival threw NullReferenceException"
+      ],
+      "noMatch": [
+        "ts3fixes: cloudedborn: travel arrival lot=0x1 frames=0 paged"
+      ]
+    },
+    "^ts3fixes: bornscript: .*threw": {
+      "match": [
+        "ts3fixes: bornscript: bind threw NullReferenceException obj=0x2859003729D21E80"
+      ],
+      "noMatch": [
+        "ts3fixes: bornscript: lot=0xF5900033F6B258B0 not bound (page file)"
+      ]
+    },
+    "cloudedsaveload: ERROR": {
+      "match": [
+        "cloudedsaveload: ERROR 2 deferred lots did not page in before the save (saved as loaded; not refused)"
+      ],
+      "noMatch": [
+        "cloudedsaveload: staged 3"
+      ]
+    },
+    "cloudedsaveload: load-now": {
+      "match": [
+        "cloudedsaveload: load-now lots 14 failed 0 (list for another game or clock, or switch off)"
+      ],
+      "noMatch": [
+        "cloudedsaveload: hold lots 14 objects 230"
+      ]
+    },
+    "cloudedsaveload: .*threw": {
+      "match": [
+        "cloudedsaveload: end-load threw NullReferenceException: x",
+        "cloudedsaveload: before save threw InvalidCastException"
+      ],
+      "noMatch": [
+        "cloudedsaveload: hold lots 1 objects 2"
+      ]
+    },
+    "clouded: saveload defer-match NO": {
+      "match": [
+        "clouded: saveload defer-match NO list guid=1 ticks=2 load guid=1 ticks=3 deferred=4"
+      ],
+      "noMatch": [
+        "clouded: saveload defer-match yes list guid=1 ticks=2 load guid=1 ticks=2 deferred=4"
+      ]
+    },
+    "cloudedborn: saveload-roundtrip .* differs [1-9]": {
+      "match": [
+        "cloudedborn: saveload-roundtrip listed 14 equal 13 differs 1 pending 0 [0x1 objects 3/4 census a/b]"
+      ],
+      "noMatch": [
+        "cloudedborn: saveload-roundtrip listed 14 equal 14 differs 0 pending 0"
+      ]
+    },
+    "cloudedsaveload: household deferred [1-9]": {
+      "match": [
+        "cloudedsaveload: household deferred 1 of 14 (household lots 2) 0x1"
+      ],
+      "noMatch": [
+        "cloudedsaveload: household deferred 0 of 14 (household lots 2)"
+      ]
+    },
+    "cloudedsaveload: household check (unknown|unavailable)": {
+      "match": [
+        "cloudedsaveload: household check unknown (no active household)",
+        "cloudedsaveload: household check unavailable"
+      ],
+      "noMatch": [
+        "cloudedsaveload: household deferred 0 of 1 (household lots 2)"
+      ]
+    },
+    "clouded: saveload defer-list-fail": {
+      "match": [
+        "clouded: saveload defer-list-fail lots=3 clock=1 x"
+      ],
+      "noMatch": [
+        "clouded: saveload defer-list-written lots=3 clock=1 x"
+      ]
+    },
+    "cloudedsaveload: mark refused source": {
+      "match": [
+        "cloudedsaveload: mark refused source rc -2 lot 0x6C11001BA64BDAF0 (no list staged; the next load loads every lot)"
+      ],
+      "noMatch": [
+        "cloudedsaveload: mark source=save lots=12 vacant=1 refused none"
+      ]
+    },
+    "clouded: saveload source snapshot FAILED": {
+      "match": [
+        "clouded: saveload source snapshot FAILED size=1 us=2 x.nhd (copy failed: page-ins read the original, pinned)"
+      ],
+      "noMatch": [
+        "clouded: saveload source snapshot ok size=1 us=2 x.nhd"
+      ]
+    },
+    "SKIP clouded: saveload source recorder": {
+      "match": [
+        "SKIP clouded: saveload source recorder (DBPF vtable 0x00FB2600 slot +0x18 -> .nhd open): slot not mapped"
+      ],
+      "noMatch": [
+        "OK   clouded: saveload source recorder (DBPF vtable 0x00FB2600 slot +0x18 -> .nhd open): read back ok"
+      ]
+    },
+    "cloudedsaveload: pageone .* (in no|equal no)": {
+      "match": [
+        "cloudedsaveload: pageone lot=0x6C11001BA64BDAF0 in no",
+        "cloudedsaveload: pageone lot=0x6C11001BA64BDAF0 in yes equal no objects 1/2 census a/b"
+      ],
+      "noMatch": [
+        "cloudedsaveload: pageone lot=0x6C11001BA64BDAF0 in yes equal yes objects 2/2 census a/a"
+      ]
+    },
+    "clouded: saveload reserve-refused no-ids=[1-9]": {
+      "match": [
+        "clouded: saveload reserve-refused no-ids=2 full=0 (loaded whole"
+      ],
+      "noMatch": [
+        "clouded: saveload reserve-refused no-ids=0 full=1 ("
+      ]
+    },
+    "clouded: saveload reserve-refused no-ids=0 full=[1-9]": {
+      "match": [
+        "clouded: saveload reserve-refused no-ids=0 full=3 ("
+      ],
+      "noMatch": [
+        "clouded: saveload reserve-refused no-ids=0 full=0 ("
+      ]
+    },
+    "clouded: identity remap-fail": {
+      "match": [
+        "clouded: identity remap-fail lot=0x1 old=0x2 (no fresh id)"
+      ],
+      "noMatch": [
+        "clouded: identity collision lot=0x1"
+      ]
+    },
+    "clouded: identity collisions=[1-9]": {
+      "match": [
+        "clouded: identity collisions=3 fails=0 (page-in"
+      ],
+      "noMatch": [
+        "clouded: identity collisions=0 fails=0 ("
+      ]
+    },
+    "^ts3fixes: save-guard: lot=0x": {
+      "match": [
+        "ts3fixes: save-guard: lot=0x6C11001CBF267060 lost=3 source=82 first 0000000000000001:Bed kind=save (save refused: EA keeps the old file)"
+      ],
+      "noMatch": [
+        "ts3fixes: save-guard: off=0 fail=0"
+      ]
+    },
+    "\\(save refused: EA keeps the old file\\)": {
+      "match": [
+        "kind=save (save refused: EA keeps the old file)"
+      ],
+      "noMatch": [
+        "kind=travel (travel: not refused)"
+      ]
+    },
+    "bound 0 of ": {
+      "match": [
+        "clouded: saveload in lot=0x6C11001B58EF05C0 bound 0 of 4 save indexes"
+      ],
+      "noMatch": [
+        "clouded: saveload in lot=0x6C11001B58EF05C0 bound 10 of 10 save indexes"
+      ]
+    },
+    "bound (\\d+) of (?!\\1 )\\d+ save indexes": {
+      "match": [
+        "clouded: saveload in lot=0x6C11001B58EF05C0 bound 3 of 12 save indexes"
+      ],
+      "noMatch": [
+        "clouded: saveload in lot=0x6C11001B58EF05C0 bound 12 of 12 save indexes"
+      ]
+    },
+    "has objects without their saved scripts": {
+      "match": [
+        "ts3fixes: save-guard: ERROR lot=0x6C11001B58EF05C0 has objects without their saved scripts (x): counts as out, saves are refused until the world is loaded again"
+      ],
+      "noMatch": [
+        "ts3fixes: save-guard: lot=0x6C11001B58EF05C0 kept paged"
+      ]
+    },
+    "clouded: saveload defer-list-written .* nhd=0{16} ": {
+      "match": [
+        "clouded: saveload defer-list-written lots=3 ids-lots=3 ids=9 clock=0000000000000002 nhd=0000000000000000 mark-us=0 x"
+      ],
+      "noMatch": [
+        "clouded: saveload defer-list-written lots=3 ids-lots=3 ids=9 clock=0000000000000002 nhd=0859DB43AD4B8F2E mark-us=5 x"
+      ]
+    },
+    "defer list dropped": {
+      "match": [
+        "clouded: saveload defer list dropped lots=3 guid=1 ticks=2: written for another save of this world"
+      ],
+      "noMatch": [
+        "clouded: saveload defer list lw/clouded/defer/Sunset_Valley.txt lots=3 ids=9 guid=1 ticks=2"
+      ]
+    },
+    "cloudedsaveload: load-now lots [1-9]\\d* failed 0": {
+      "match": [
+        "cloudedsaveload: load-now lots 5 failed 0 (x)"
+      ],
+      "noMatch": [
+        "cloudedsaveload: load-now lots 0 failed 0 (x)",
+        "cloudedsaveload: load-now lots 5 failed 2 (x)"
+      ]
+    },
+    "clouded: saveload in lot=0x[0-9A-F]{16} bound ([1-9]\\d*) of \\1 save indexes": {
+      "match": [
+        "clouded: saveload in lot=0x6C11001B58EF05C0 bound 12 of 12 save indexes"
+      ],
+      "noMatch": [
+        "clouded: saveload in lot=0x6C11001B58EF05C0 bound 0 of 12 save indexes",
+        "clouded: saveload in lot=0x6C11001B58EF05C0 bound 3 of 12 save indexes"
+      ]
+    },
+    "cloudedsaveload: load-now lots \\d+ failed [1-9]": {
+      "match": [
+        "cloudedsaveload: load-now lots 5 failed 2 (x)"
+      ],
+      "noMatch": [
+        "cloudedsaveload: load-now lots 5 failed 0 (x)"
+      ]
+    },
+    "ERROR saveload load-now": {
+      "match": [
+        "clouded: ERROR saveload load-now lot=0x6C11001B58EF05C0 bound 0 of 4 save indexes, 9 objects: x"
+      ],
+      "noMatch": [
+        "clouded: saveload in lot=0x6C11001B58EF05C0 bound 4 of 4 save indexes"
+      ]
+    },
+    "ensure-held .* state=unbound": {
+      "match": [
+        "ts3fixes: cloudedborn: ensure-held lot=0x6C11001B58EF05C0 at=5 state=unbound noscript=0"
+      ],
+      "noMatch": [
+        "ts3fixes: cloudedborn: ensure-held lot=0x6C11001B58EF05C0 at=5 state=held noscript=0"
+      ]
+    },
+    "errortrapcloud: .*threw": {
+      "match": [
+        "ts3fixes: errortrapcloud: read threw NullReferenceException, its lists stay"
+      ],
+      "noMatch": [
+        "ts3fixes: errortrapcloud: load scan done, kept=0 objects=0 sims=0 listeners=0 reason=none"
+      ]
+    },
+    "A serious error has occurred": {
+      "match": [
+        "Dialog: A serious error has occurred while loading 'x.sims3'."
+      ],
+      "noMatch": [
+        "ts3fixes: ap click: Loading..."
+      ]
+    },
+    "clouded: born pagein-native lot=0x[0-9A-F]{16} rc=-21 ": {
+      "match": [
+        "clouded: born pagein-native lot=0x6C11001B93EA37D0 rc=-21 objects=96 vanilla=98 census=ok defer=0x0 left=2"
+      ],
+      "noMatch": [
+        "clouded: born pagein-native lot=0x6C11001BA64BDAF0 rc=0 objects=58 vanilla=58 census=ok defer=0x0 left=0"
+      ]
+    },
+    "merge threw KeyNotFoundException": {
+      "match": [
+        "ts3fixes: errortrapcloud: merge threw KeyNotFoundException"
+      ],
+      "noMatch": [
+        "errortrapcloud: load scan done, kept=3"
+      ]
+    },
+    "^SKIP clouded: born version 1 Born=0 ": {
+      "match": [
+        "SKIP clouded: born version 1 Born=0 SaveLoad=0: off (Born=0)"
+      ],
+      "noMatch": [
+        "OK   clouded: born version 1 Born=1 SaveLoad=1 x"
+      ]
+    },
+    "clouded: saveload defer-list-written ": {
+      "match": [
+        "clouded: saveload defer-list-written lots=3 x"
+      ],
+      "noMatch": [
+        "clouded: saveload defer list x lots=3"
+      ]
+    },
+    "cloudedsaveload: mark source=save lots=[1-9]\\d* vacant=\\d+ refused .*; npc-homes=[1-9]\\d*$": {
+      "match": [
+        "ts3fixes: cloudedsaveload: mark source=save lots=14 vacant=3 refused household home 1, sims on lot 6; npc-homes=4"
+      ],
+      "noMatch": [
+        "ts3fixes: cloudedsaveload: mark source=save lots=14 vacant=3 refused none; npc-homes=0",
+        "ts3fixes: cloudedsaveload: mark source=save lots=14 vacant=3 refused none; npc-homes=0 (far gate closed)"
+      ]
+    },
+    "desim: reinstate count made=\\d+ failed=0 .* far-held=[1-9]\\d*": {
+      "match": [
+        "ts3fixes: desim: reinstate count made=2 failed=0 travel-return=False scope=4 clouded=0 away=0 dead=0 odd=1 far-held=3"
+      ],
+      "noMatch": [
+        "ts3fixes: desim: reinstate count made=2 failed=0 travel-return=False scope=4 clouded=3 away=0 dead=0 odd=1 far-held=0",
+        "ts3fixes: desim: reinstate count made=2 failed=1 travel-return=False far-held=3"
+      ]
+    },
+    "clouded-desim: far-held-load sim=.+ lot=0x[0-9A-F]{16}$": {
+      "match": [
+        "ts3fixes: clouded-desim: far-held-load sim=Ann Bee lot=0x0908001F397A8970"
+      ],
+      "noMatch": [
+        "ts3fixes: clouded-desim: far-held sim=Ann Bee lot=0x0908001F397A8970"
+      ]
+    },
+    "clouded-desim: far state on=True .* farfirst=True wake-cld=True/\\d+ at-home=True/\\d+ npc-homes=True listed=\\d+ load-held=\\d+": {
+      "match": [
+        "ts3fixes: clouded-desim: far state on=True gate=open save-keep=True kept=0 offered=1 pending=0 held=1 refused scope=0 excl=0 age-career=0 seen=0 timeouts=0 cancels=0 confirms=1 must0=0 errors=0 inflight=0 ordered=1 order-bad=0 farfirst=True wake-cld=True/2 at-home=True/1 npc-homes=True listed=3 load-held=0"
+      ],
+      "noMatch": [
+        "ts3fixes: clouded-desim: far state on=True gate=open save-keep=True kept=0 offered=1 pending=0 held=1 inflight=0 ordered=1 order-bad=0 farfirst=False wake-cld=True/2 at-home=True/1 npc-homes=True listed=3 load-held=0",
+        "ts3fixes: clouded-desim: far state on=False gate=far driver save-keep=True farfirst=True wake-cld=True/0 at-home=True/0 npc-homes=True listed=0 load-held=0"
+      ]
+    },
+    "cloudedsaveload: npc-digest homes ([1-9][0-9]*) equal \\1 differs 0$": {
+      "match": [
+        "cloudedsaveload: npc-digest homes 7 equal 7 differs 0"
+      ],
+      "noMatch": [
+        "cloudedsaveload: npc-digest homes 7 equal 6 differs 1 [x]",
+        "cloudedsaveload: npc-digest homes 0 equal 0 differs 0"
+      ]
+    },
+    "cloudedsaveload: npc-digest marked homes [1-9][0-9]*$": {
+      "match": [
+        "cloudedsaveload: npc-digest marked homes 3"
+      ],
+      "noMatch": [
+        "cloudedsaveload: npc-digest marked homes 0"
+      ]
+    },
+    "clouded-desim: household-touched": {
+      "match": [
+        "ts3fixes: clouded-desim: household-touched sim=Ann Bee (refused)"
+      ],
+      "noMatch": [
+        "ts3fixes: clouded-desim: fade sim=Ann Bee kind=Human/Adult stash=0"
+      ]
+    },
+    "farsimt4: .*must be 0": {
+      "match": [
+        "ts3fixes: farsimt4: 1 description(s) with no Sim after the save flush (must be 0)"
+      ],
+      "noMatch": [
+        "ts3fixes: farsimt4: Ann Bee is a placeholder on the home lot (T4)"
+      ]
+    },
+    "desim: reinstate count made=[0-9]+ failed=[1-9]": {
+      "match": [
+        "ts3fixes: desim: reinstate count made=2 failed=1 travel-return=0"
+      ],
+      "noMatch": [
+        "ts3fixes: desim: reinstate count made=2 failed=0"
+      ]
+    },
+    "desim: reinstate (retry )?threw": {
+      "match": [
+        "ts3fixes: desim: reinstate threw NullReferenceException: x",
+        "desim: reinstate retry threw X"
+      ],
+      "noMatch": [
+        "ts3fixes: desim: reinstate count made=1 failed=0"
+      ]
+    },
+    "cloudedsaveload: ERROR \\d+ deferred lots did not page in": {
+      "match": [
+        "cloudedsaveload: ERROR 2 deferred lots did not page in before the save (save refused: EA keeps the old file)"
+      ],
+      "noMatch": [
+        "cloudedsaveload: mark source=save lots=3 vacant=0 refused none; npc-homes=1"
+      ]
+    },
+    "clouded: saveload in lot=0x[0-9A-F]{16} bound (\\d{3,}) of \\1 save indexes": {
+      "match": [
+        "clouded: saveload in lot=0x00000000000000A1 bound 214 of 214 save indexes"
+      ],
+      "noMatch": [
+        "clouded: saveload in lot=0x00000000000000A1 bound 3 of 3 save indexes",
+        "clouded: saveload in lot=0x00000000000000A1 bound 213 of 214 save indexes"
+      ]
+    },
+    "saves are refused": {
+      "match": [
+        "save-guard: ERROR lot=0x00000000000000A1 has objects without their saved scripts (load-now did not bind its scripts): counts as out, saves are refused until the world is loaded again",
+        "save-guard: ERROR lot=0x00000000000000A1 loaded only in part rc=-21: its page is kept, the rest is tried again, saves are refused until it is in"
+      ],
+      "noMatch": [
+        "cloudedsaveload: load-now lots 4 failed 0 (list for another game or clock, or switch off)"
+      ]
+    },
+    "scripts are missing": {
+      "match": [
+        "clouded: ERROR saveload load-now lot=0x00000000000000A1 bound 0 of 0 save indexes, 3 objects: their saved scripts are missing, the lot counts as out"
+      ],
+      "noMatch": [
+        "clouded: saveload in lot=0x00000000000000A1 bound 3 of 3 save indexes"
+      ]
+    },
+    "clouded: saveload ids-differ ": {
+      "match": [
+        "clouded: saveload ids-differ lot=0x00000000000000A1 saved 3, of them on the lot 2, objects on the lot 3"
+      ],
+      "noMatch": [
+        "clouded: saveload in lot=0x00000000000000A1 bound 3 of 3 save indexes"
+      ]
+    },
+    "saved-ids lost=[1-9]": {
+      "match": [
+        "saved-ids lost=1 source=3"
+      ],
+      "noMatch": [
+        "saved-ids lost=0 source=3"
+      ]
+    }
+  },
+  "jobs": [
+    {
+      "id": "sv-mbx-guid",
+      "needs": [
+        "deferrableHomes"
+      ],
+      "asi": "game-copy/ts3native.asi.savedefer3-1214-ea169",
+      "iniBase": "game-copy/ts3native.ini.savedefer3-1214-ea169",
+      "fixesPackage": "game-copy/ts3fixes.package.savedefer3-1214-ea169",
+      "releaseDefaults": true,
+      "noiseCheck": false,
+      "save": "menu",
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "ini": {
+        "Clouded.Born": 1,
+        "Startup.DxDiagCache": 1,
+        "Clouded.Verbose": 0,
+        "Clouded.KeepScriptState": 1,
+        "UserDiag.LinesPerPrefix": 8000,
+        "Clouded.SaveLoad": 1
+      },
+      "clearUserDirs": [
+        "ts3native/lw/clouded/skip"
+      ],
+      "scriptErrorsReport": [
+        "^(?![\\s\\S]*(-- Exception --|#\\d+: 0x))[\\s\\S]*Destroyed Object Found: Sims3\\.Gameplay\\.Actors\\.Sim \\("
+      ],
+      "note": "[est 25 min, not measured] A: the guid of the defer list changed, its save mark kept: the lots load now. Required: load-now lots N failed 0 (N > 0), bound N of N (N > 0). The save after it holds one mailbox and one trash can per lot. \"defer-match NO\" exactly once (min 1, max 1): the changed guid; the load of save 2 must match.",
+      "timeoutMin": 60,
+      "run": {
+        "repro": "save-mbx-guid-sv"
+      },
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kCloudedBornIdentity(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedBorn(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedSaveLoad(, |$)": 1,
+        "^OK   clouded: born version 1 Born=1 SaveLoad=1 ": 1,
+        "^ts3native 0\\.36\\.366-savedefer2 ": 1,
+        "clouded: saveload defer-list-written lots=[1-9]": 1,
+        "clouded: saveload defer list .* lots=[1-9]": 1,
+        "cloudedsaveload: mark source=save lots=[1-9]\\d* vacant=\\d+ refused ": 1,
+        "clouded: saveload defer-match yes ": 1,
+        "cloudedsaveload: load-now lots [1-9]\\d* failed 0": 1,
+        "clouded: saveload in lot=0x[0-9A-F]{16} bound ([1-9]\\d*) of \\1 save indexes": 1,
+        "clouded: saveload defer-match NO": 1
+      },
+      "logForbid": {
+        "clouded: native fault": 0,
+        "clouded: fault in": 0,
+        "cloudedborn: .* threw": 0,
+        "clouded: born manifest-fail": 0,
+        "clouded: born mark-fail": 0,
+        "[/]Users[/][^<]": 0,
+        "cloudedborn: roundtrip .* differs [1-9]": 0,
+        "clouded: born mark-refused": 0,
+        "^ts3fixes: cloudedborn: differs lot=": 0,
+        "^ts3fixes: cloudedborn: pagein lot=0x[0-9A-F]{16} why=.* census=differs": 0,
+        "^ts3fixes: cloudedborn: foreign lot=": 0,
+        "clouded: born manifest-read .* world file changed": 0,
+        "cloudedborn: pagein lot=0x[0-9A-F]{16} why=must-load: tomb room or apartment shell": 0,
+        "^ts3fixes: cloudedborn: kept-settle lot=0x[0-9A-F]{16} .* twins=[1-9]": 0,
+        "^ts3fixes: cloudedborn: arch-twins lot=0x[0-9A-F]{16} .* busy=[1-9]": 0,
+        "^ts3fixes: cloudedborn: household-born lot=0x": 0,
+        "^ts3fixes: settings on: (.*, )?kCloudedRecordSkip(, |$)": 0,
+        "cloudedborn: roundtrip-diff lot=0x[0-9A-F]{16} objects [0-9]+/[0-9]+ native [0-9]+ sims [0-9]+ diff ": 0,
+        "cloudedborn: holder [^ ]+ FAIL": 0,
+        "cloudedborn: (weather stone|penthouse check) threw": 0,
+        "cloudedborn: time portal replay missing": 0,
+        "cloudedborn: travel arrival threw": 0,
+        "^ts3fixes: bornscript: .*threw": 0,
+        "cloudedsaveload: ERROR": 0,
+        "cloudedsaveload: .*threw": 0,
+        "clouded: saveload defer-match NO": 1,
+        "cloudedborn: saveload-roundtrip .* differs [1-9]": 0,
+        "cloudedsaveload: household deferred [1-9]": 0,
+        "cloudedsaveload: household check (unknown|unavailable)": 0,
+        "clouded: saveload defer-list-fail": 0,
+        "cloudedsaveload: mark refused source": 0,
+        "clouded: saveload source snapshot FAILED": 0,
+        "SKIP clouded: saveload source recorder": 0,
+        "cloudedsaveload: pageone .* (in no|equal no)": 0,
+        "clouded: saveload reserve-refused no-ids=[1-9]": 0,
+        "clouded: saveload reserve-refused no-ids=0 full=[1-9]": 0,
+        "clouded: identity remap-fail": 0,
+        "clouded: identity collisions=[1-9]": 0,
+        "^ts3fixes: save-guard: lot=0x": 0,
+        "\\(save refused: EA keeps the old file\\)": 0,
+        "bound 0 of ": 0,
+        "bound (\\d+) of (?!\\1 )\\d+ save indexes": 0,
+        "cloudedsaveload: load-now lots \\d+ failed [1-9]": 0,
+        "ERROR saveload load-now": 0,
+        "ensure-held .* state=unbound": 0,
+        "has objects without their saved scripts": 0,
+        "defer list dropped": 0,
+        "saves are refused": 0,
+        "scripts are missing": 0,
+        "clouded: saveload ids-differ ": 0,
+        "saved-ids lost=[1-9]": 0
+      }
+    },
+    {
+      "id": "sv-workday-resave-on",
+      "note": "[est 15 min, not measured] W job B (branch test/workday-repro-ea-1213): clouding on, three saves of Baseline-SV each loaded again. Short lots in the saves are a note for the report, not a verdict; whether the saves load is the repro verdict. rc=-21 and the merge line are forbidden.",
+      "asi": "game-copy/ts3native.asi.savedefer3-1214-ea169",
+      "iniBase": "game-copy/ts3native.ini.savedefer3-1214-ea169",
+      "fixesPackage": "game-copy/ts3fixes.package.savedefer3-1214-ea169",
+      "releaseDefaults": true,
+      "noiseCheck": false,
+      "save": "Baseline-SV",
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "timeoutMin": 45,
+      "clearUserDirs": [
+        "ts3native/lw/clouded/skip",
+        "ts3native/lw/clouded/defer"
+      ],
+      "ini": {
+        "Clouded.Born": 1,
+        "Startup.DxDiagCache": 1,
+        "Clouded.Verbose": 0,
+        "Clouded.KeepScriptState": 1,
+        "UserDiag.LinesPerPrefix": 8000,
+        "Clouded.SaveLoad": 1
+      },
+      "run": {
+        "repro": "workday-resave-sv"
+      },
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kCloudedBorn(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedSaveLoad(, |$)": 1,
+        "^OK   clouded: born version 1 Born=1 SaveLoad=1 ": 1,
+        "clouded: saveload defer-list-written lots=[1-9]": 1,
+        "clouded: saveload defer list .* lots=[1-9]": 1,
+        "clouded: saveload defer-match yes ": 1,
+        "cloudedsaveload: hold lots [1-9]\\d* objects [1-9]": 1,
+        "^ts3native 0\\.36\\.366-savedefer2 ": 1
+      },
+      "logForbid": {
+        "clouded: native fault": 0,
+        "clouded: fault in": 0,
+        "cloudedborn: .* threw": 0,
+        "clouded: born manifest-fail": 0,
+        "clouded: born mark-fail": 0,
+        "[/]Users[/][^<]": 0,
+        "cloudedborn: roundtrip .* differs [1-9]": 0,
+        "clouded: born mark-refused": 0,
+        "^ts3fixes: cloudedborn: foreign lot=": 0,
+        "clouded: born manifest-read .* world file changed": 0,
+        "cloudedborn: pagein lot=0x[0-9A-F]{16} why=must-load: tomb room or apartment shell": 0,
+        "^ts3fixes: cloudedborn: kept-settle lot=0x[0-9A-F]{16} .* twins=[1-9]": 0,
+        "^ts3fixes: cloudedborn: arch-twins lot=0x[0-9A-F]{16} .* busy=[1-9]": 0,
+        "^ts3fixes: cloudedborn: household-born lot=0x": 0,
+        "^ts3fixes: settings on: (.*, )?kCloudedRecordSkip(, |$)": 0,
+        "cloudedborn: roundtrip-diff lot=0x[0-9A-F]{16} objects [0-9]+/[0-9]+ native [0-9]+ sims [0-9]+ diff ": 0,
+        "cloudedborn: holder [^ ]+ FAIL": 0,
+        "cloudedborn: (weather stone|penthouse check) threw": 0,
+        "cloudedborn: time portal replay missing": 0,
+        "cloudedborn: travel arrival threw": 0,
+        "^ts3fixes: bornscript: .*threw": 0,
+        "cloudedsaveload: ERROR": 0,
+        "cloudedsaveload: load-now": 0,
+        "cloudedsaveload: .*threw": 0,
+        "clouded: saveload defer-match NO": 0,
+        "cloudedborn: saveload-roundtrip .* differs [1-9]": 0,
+        "cloudedsaveload: household deferred [1-9]": 0,
+        "cloudedsaveload: household check (unknown|unavailable)": 0,
+        "clouded: saveload defer-list-fail": 0,
+        "cloudedsaveload: mark refused source": 0,
+        "clouded: saveload source snapshot FAILED": 0,
+        "SKIP clouded: saveload source recorder": 0,
+        "cloudedsaveload: pageone .* (in no|equal no)": 0,
+        "clouded: saveload reserve-refused no-ids=[1-9]": 0,
+        "clouded: saveload reserve-refused no-ids=0 full=[1-9]": 0,
+        "clouded: identity remap-fail": 0,
+        "clouded: identity collisions=[1-9]": 0,
+        "^ts3fixes: save-guard: lot=0x": 0,
+        "\\(save refused: EA keeps the old file\\)": 0,
+        "errortrapcloud: .*threw": 0,
+        "A serious error has occurred": 0,
+        "clouded: born pagein-native lot=0x[0-9A-F]{16} rc=-21 ": 0,
+        "merge threw KeyNotFoundException": 0,
+        "saves are refused": 0,
+        "scripts are missing": 0,
+        "clouded: saveload ids-differ ": 0,
+        "saved-ids lost=[1-9]": 0
+      }
+    },
+    {
+      "id": "sv-mbx-smoke",
+      "needs": [
+        "deferrableHomes"
+      ],
+      "asi": "game-copy/ts3native.asi.savedefer3-1214-ea169",
+      "iniBase": "game-copy/ts3native.ini.savedefer3-1214-ea169",
+      "fixesPackage": "game-copy/ts3fixes.package.savedefer3-1214-ea169",
+      "releaseDefaults": true,
+      "noiseCheck": false,
+      "save": "menu",
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "ini": {
+        "Clouded.Born": 1,
+        "Startup.DxDiagCache": 1,
+        "Clouded.Verbose": 0,
+        "Clouded.KeepScriptState": 1,
+        "UserDiag.LinesPerPrefix": 8000,
+        "Clouded.SaveLoad": 1
+      },
+      "clearUserDirs": [
+        "ts3native/lw/clouded/skip"
+      ],
+      "scriptErrorsReport": [
+        "^(?![\\s\\S]*(-- Exception --|#\\d+: 0x))[\\s\\S]*Destroyed Object Found: Sims3\\.Gameplay\\.Actors\\.Sim \\("
+      ],
+      "note": "[est 25 min, not measured] S (stops the queue on a FAIL): the save with unloaded lots is proven on disk, loads again, one mailbox and one trash can per lot. Forbidden: bound 0, objects without scripts, a dropped defer list.",
+      "timeoutMin": 75,
+      "run": {
+        "repro": "save-mbx-smoke-sv"
+      },
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kCloudedBornIdentity(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedBorn(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedSaveLoad(, |$)": 1,
+        "^OK   clouded: born version 1 Born=1 SaveLoad=1 ": 1,
+        "clouded: saveload defer-list-written lots=[1-9]": 1,
+        "clouded: saveload defer list .* lots=[1-9]": 1,
+        "cloudedsaveload: mark source=save lots=[1-9]\\d* vacant=\\d+ refused ": 1,
+        "clouded: saveload defer-match yes ": 1,
+        "cloudedsaveload: hold lots [1-9]\\d* objects [1-9]": 1,
+        "clouded: saveload in lot=0x[0-9A-F]{16} bound [1-9]": 1,
+        "cloudedborn: saveload-roundtrip listed ([1-9][0-9]*) equal \\1 differs 0 pending 0": 1,
+        "cloudedsaveload: household deferred 0 of [1-9][0-9]* ": 1,
+        "^OK   pkglock: \\[PkgLock\\] Mode=1 Detect=0 ReproWiden=0": 1,
+        "^OK   clouded: sliced page-in SlicedPageIn=1 ": 1,
+        "^OK   clouded: saveload source recorder \\(DBPF vtable 0x00FB2600 slot \\+0x18 -> \\.nhd open\\): read back ok": 1,
+        "clouded: saveload source open .*\\.nhd \\(read, no world up\\)": 1,
+        "clouded: saveload source snapshot ok size=[1-9]": 1,
+        "cloudedsaveload: pageone lot=0x[0-9A-F]{16} in yes equal yes ": 1,
+        "^ts3native 0\\.36\\.366-savedefer2 ": 1,
+        "clouded: saveload defer list .* ids=[1-9]": 1,
+        "clouded: identity collisions=0 fails=0 ": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedSaveComplete(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedRecloud(, |$)": 1
+      },
+      "logForbid": {
+        "clouded: native fault": 0,
+        "clouded: fault in": 0,
+        "cloudedborn: .* threw": 0,
+        "clouded: born manifest-fail": 0,
+        "clouded: born mark-fail": 0,
+        "[/]Users[/][^<]": 0,
+        "cloudedborn: roundtrip .* differs [1-9]": 0,
+        "clouded: born mark-refused": 0,
+        "^ts3fixes: cloudedborn: differs lot=": 0,
+        "^ts3fixes: cloudedborn: pagein lot=0x[0-9A-F]{16} why=.* census=differs": 0,
+        "^ts3fixes: cloudedborn: foreign lot=": 0,
+        "clouded: born manifest-read .* world file changed": 0,
+        "cloudedborn: pagein lot=0x[0-9A-F]{16} why=must-load: tomb room or apartment shell": 0,
+        "^ts3fixes: cloudedborn: kept-settle lot=0x[0-9A-F]{16} .* twins=[1-9]": 0,
+        "^ts3fixes: cloudedborn: arch-twins lot=0x[0-9A-F]{16} .* busy=[1-9]": 0,
+        "^ts3fixes: cloudedborn: household-born lot=0x": 0,
+        "^ts3fixes: settings on: (.*, )?kCloudedRecordSkip(, |$)": 0,
+        "cloudedborn: roundtrip-diff lot=0x[0-9A-F]{16} objects [0-9]+/[0-9]+ native [0-9]+ sims [0-9]+ diff ": 0,
+        "cloudedborn: holder [^ ]+ FAIL": 0,
+        "cloudedborn: (weather stone|penthouse check) threw": 0,
+        "cloudedborn: time portal replay missing": 0,
+        "cloudedborn: travel arrival threw": 0,
+        "^ts3fixes: bornscript: .*threw": 0,
+        "cloudedsaveload: ERROR": 0,
+        "cloudedsaveload: load-now": 0,
+        "cloudedsaveload: .*threw": 0,
+        "clouded: saveload defer-match NO": 0,
+        "cloudedborn: saveload-roundtrip .* differs [1-9]": 0,
+        "cloudedsaveload: household deferred [1-9]": 0,
+        "cloudedsaveload: household check (unknown|unavailable)": 0,
+        "clouded: saveload defer-list-fail": 0,
+        "cloudedsaveload: mark refused source": 0,
+        "clouded: saveload source snapshot FAILED": 0,
+        "SKIP clouded: saveload source recorder": 0,
+        "cloudedsaveload: pageone .* (in no|equal no)": 0,
+        "clouded: saveload reserve-refused no-ids=[1-9]": 0,
+        "clouded: saveload reserve-refused no-ids=0 full=[1-9]": 0,
+        "clouded: identity remap-fail": 0,
+        "clouded: identity collisions=[1-9]": 0,
+        "^ts3fixes: save-guard: lot=0x": 0,
+        "\\(save refused: EA keeps the old file\\)": 0,
+        "bound 0 of ": 0,
+        "bound (\\d+) of (?!\\1 )\\d+ save indexes": 0,
+        "has objects without their saved scripts": 0,
+        "defer list dropped": 0,
+        "clouded: saveload defer-list-written .* nhd=0{16} ": 0,
+        "saves are refused": 0,
+        "scripts are missing": 0,
+        "clouded: saveload ids-differ ": 0,
+        "saved-ids lost=[1-9]": 0
+      },
+      "stopQueueOnFail": true
+    },
+    {
+      "id": "sv-mbx-twogames",
+      "needs": [
+        "deferrableHomes"
+      ],
+      "asi": "game-copy/ts3native.asi.savedefer3-1214-ea169",
+      "iniBase": "game-copy/ts3native.ini.savedefer3-1214-ea169",
+      "fixesPackage": "game-copy/ts3fixes.package.savedefer3-1214-ea169",
+      "releaseDefaults": true,
+      "noiseCheck": false,
+      "save": "menu",
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "ini": {
+        "Clouded.Born": 1,
+        "Startup.DxDiagCache": 1,
+        "Clouded.Verbose": 0,
+        "Clouded.KeepScriptState": 1,
+        "UserDiag.LinesPerPrefix": 8000,
+        "Clouded.SaveLoad": 1
+      },
+      "clearUserDirs": [
+        "ts3native/lw/clouded/skip"
+      ],
+      "scriptErrorsReport": [
+        "^(?![\\s\\S]*(-- Exception --|#\\d+: 0x))[\\s\\S]*Destroyed Object Found: Sims3\\.Gameplay\\.Actors\\.Sim \\("
+      ],
+      "note": "[est 35 min, not measured] T: two games of the same world, one after the other; the second is saved, loaded, saved and loaded again. One mailbox and one trash can per lot in every save; the list of game 2 matches (not dropped).",
+      "timeoutMin": 75,
+      "run": {
+        "repro": "save-mbx-twogames-sv"
+      },
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kCloudedBornIdentity(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedBorn(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedSaveLoad(, |$)": 1,
+        "^OK   clouded: born version 1 Born=1 SaveLoad=1 ": 1,
+        "^ts3native 0\\.36\\.366-savedefer2 ": 1,
+        "clouded: saveload defer-list-written lots=[1-9]": 1,
+        "clouded: saveload defer list .* lots=[1-9]": 1,
+        "cloudedsaveload: mark source=save lots=[1-9]\\d* vacant=\\d+ refused ": 1,
+        "clouded: saveload defer-match yes ": 1
+      },
+      "logForbid": {
+        "clouded: native fault": 0,
+        "clouded: fault in": 0,
+        "cloudedborn: .* threw": 0,
+        "clouded: born manifest-fail": 0,
+        "clouded: born mark-fail": 0,
+        "[/]Users[/][^<]": 0,
+        "cloudedborn: roundtrip .* differs [1-9]": 0,
+        "clouded: born mark-refused": 0,
+        "^ts3fixes: cloudedborn: differs lot=": 0,
+        "^ts3fixes: cloudedborn: pagein lot=0x[0-9A-F]{16} why=.* census=differs": 0,
+        "^ts3fixes: cloudedborn: foreign lot=": 0,
+        "clouded: born manifest-read .* world file changed": 0,
+        "cloudedborn: pagein lot=0x[0-9A-F]{16} why=must-load: tomb room or apartment shell": 0,
+        "^ts3fixes: cloudedborn: kept-settle lot=0x[0-9A-F]{16} .* twins=[1-9]": 0,
+        "^ts3fixes: cloudedborn: arch-twins lot=0x[0-9A-F]{16} .* busy=[1-9]": 0,
+        "^ts3fixes: cloudedborn: household-born lot=0x": 0,
+        "^ts3fixes: settings on: (.*, )?kCloudedRecordSkip(, |$)": 0,
+        "cloudedborn: roundtrip-diff lot=0x[0-9A-F]{16} objects [0-9]+/[0-9]+ native [0-9]+ sims [0-9]+ diff ": 0,
+        "cloudedborn: holder [^ ]+ FAIL": 0,
+        "cloudedborn: (weather stone|penthouse check) threw": 0,
+        "cloudedborn: time portal replay missing": 0,
+        "cloudedborn: travel arrival threw": 0,
+        "^ts3fixes: bornscript: .*threw": 0,
+        "cloudedsaveload: ERROR": 0,
+        "cloudedsaveload: load-now": 0,
+        "cloudedsaveload: .*threw": 0,
+        "clouded: saveload defer-match NO": 0,
+        "cloudedborn: saveload-roundtrip .* differs [1-9]": 0,
+        "cloudedsaveload: household deferred [1-9]": 0,
+        "cloudedsaveload: household check (unknown|unavailable)": 0,
+        "clouded: saveload defer-list-fail": 0,
+        "cloudedsaveload: mark refused source": 0,
+        "clouded: saveload source snapshot FAILED": 0,
+        "SKIP clouded: saveload source recorder": 0,
+        "cloudedsaveload: pageone .* (in no|equal no)": 0,
+        "clouded: saveload reserve-refused no-ids=[1-9]": 0,
+        "clouded: saveload reserve-refused no-ids=0 full=[1-9]": 0,
+        "clouded: identity remap-fail": 0,
+        "clouded: identity collisions=[1-9]": 0,
+        "^ts3fixes: save-guard: lot=0x": 0,
+        "\\(save refused: EA keeps the old file\\)": 0,
+        "bound 0 of ": 0,
+        "bound (\\d+) of (?!\\1 )\\d+ save indexes": 0,
+        "has objects without their saved scripts": 0,
+        "defer list dropped": 0,
+        "saves are refused": 0,
+        "scripts are missing": 0,
+        "clouded: saveload ids-differ ": 0,
+        "saved-ids lost=[1-9]": 0
+      }
+    },
+    {
+      "id": "sv-mbx-npchome",
+      "needs": [
+        "deferrableHomes"
+      ],
+      "asi": "game-copy/ts3native.asi.savedefer3-1214-ea169",
+      "iniBase": "game-copy/ts3native.ini.savedefer3-1214-ea169",
+      "fixesPackage": "game-copy/ts3fixes.package.savedefer3-1214-ea169",
+      "releaseDefaults": true,
+      "noiseCheck": false,
+      "save": "menu",
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "ini": {
+        "Clouded.Born": 1,
+        "Startup.DxDiagCache": 1,
+        "Clouded.Verbose": 0,
+        "Clouded.KeepScriptState": 1,
+        "UserDiag.LinesPerPrefix": 8000,
+        "Clouded.SaveLoad": 1
+      },
+      "clearUserDirs": [
+        "ts3native/lw/clouded/skip"
+      ],
+      "scriptErrorsReport": [
+        "^(?![\\s\\S]*(-- Exception --|#\\d+: 0x))[\\s\\S]*Destroyed Object Found: Sims3\\.Gameplay\\.Actors\\.Sim \\("
+      ],
+      "note": "[est 30 min, not measured] H: furnished NPC homes are held over save, load, save, load. Household data, native count, class census and worth per lot must equal session 1; every save is read from disk for objects without their script. The far arm is on in this session only, it is what lists NPC homes.",
+      "timeoutMin": 75,
+      "run": {
+        "repro": "save-mbx-npchome-sv"
+      },
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kCloudedBornIdentity(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedBorn(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedSaveLoad(, |$)": 1,
+        "^OK   clouded: born version 1 Born=1 SaveLoad=1 ": 1,
+        "clouded: saveload defer-list-written lots=[1-9]": 1,
+        "clouded: saveload defer list .* lots=[1-9]": 1,
+        "cloudedsaveload: mark source=save lots=[1-9]\\d* vacant=\\d+ refused ": 1,
+        "clouded: saveload defer-match yes ": 1,
+        "cloudedsaveload: hold lots [1-9]\\d* objects [1-9]": 1,
+        "clouded: saveload in lot=0x[0-9A-F]{16} bound [1-9]": 1,
+        "cloudedborn: saveload-roundtrip listed ([1-9][0-9]*) equal \\1 differs 0 pending 0": 1,
+        "cloudedsaveload: household deferred 0 of [1-9][0-9]* ": 1,
+        "^OK   pkglock: \\[PkgLock\\] Mode=1 Detect=0 ReproWiden=0": 1,
+        "^OK   clouded: sliced page-in SlicedPageIn=1 ": 1,
+        "^OK   clouded: saveload source recorder \\(DBPF vtable 0x00FB2600 slot \\+0x18 -> \\.nhd open\\): read back ok": 1,
+        "clouded: saveload source open .*\\.nhd \\(read, no world up\\)": 1,
+        "clouded: saveload source snapshot ok size=[1-9]": 1,
+        "^ts3native 0\\.36\\.366-savedefer2 ": 1,
+        "clouded: saveload defer list .* ids=[1-9]": 1,
+        "clouded: identity collisions=0 fails=0 ": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedSaveComplete(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedRecloud(, |$)": 1,
+        "cloudedsaveload: mark source=save lots=[1-9]\\d* vacant=\\d+ refused .*; npc-homes=[1-9]\\d*$": 1,
+        "desim: reinstate count made=\\d+ failed=0 .* far-held=[1-9]\\d*": 1,
+        "clouded-desim: far-held-load sim=.+ lot=0x[0-9A-F]{16}$": 1,
+        "clouded-desim: far state on=True .* farfirst=True wake-cld=True/\\d+ at-home=True/\\d+ npc-homes=True listed=\\d+ load-held=\\d+": 1,
+        "cloudedsaveload: npc-digest homes ([1-9][0-9]*) equal \\1 differs 0$": 1,
+        "cloudedsaveload: npc-digest marked homes [1-9][0-9]*$": 1,
+        "clouded: saveload in lot=0x[0-9A-F]{16} bound (\\d{3,}) of \\1 save indexes": 1
+      },
+      "logForbid": {
+        "clouded: native fault": 0,
+        "clouded: fault in": 0,
+        "cloudedborn: .* threw": 0,
+        "clouded: born manifest-fail": 0,
+        "clouded: born mark-fail": 0,
+        "[/]Users[/][^<]": 0,
+        "cloudedborn: roundtrip .* differs [1-9]": 0,
+        "clouded: born mark-refused": 0,
+        "^ts3fixes: cloudedborn: differs lot=": 0,
+        "^ts3fixes: cloudedborn: pagein lot=0x[0-9A-F]{16} why=.* census=differs": 0,
+        "^ts3fixes: cloudedborn: foreign lot=": 0,
+        "clouded: born manifest-read .* world file changed": 0,
+        "cloudedborn: pagein lot=0x[0-9A-F]{16} why=must-load: tomb room or apartment shell": 0,
+        "^ts3fixes: cloudedborn: kept-settle lot=0x[0-9A-F]{16} .* twins=[1-9]": 0,
+        "^ts3fixes: cloudedborn: arch-twins lot=0x[0-9A-F]{16} .* busy=[1-9]": 0,
+        "^ts3fixes: cloudedborn: household-born lot=0x": 0,
+        "^ts3fixes: settings on: (.*, )?kCloudedRecordSkip(, |$)": 0,
+        "cloudedborn: roundtrip-diff lot=0x[0-9A-F]{16} objects [0-9]+/[0-9]+ native [0-9]+ sims [0-9]+ diff ": 0,
+        "cloudedborn: holder [^ ]+ FAIL": 0,
+        "cloudedborn: (weather stone|penthouse check) threw": 0,
+        "cloudedborn: time portal replay missing": 0,
+        "cloudedborn: travel arrival threw": 0,
+        "^ts3fixes: bornscript: .*threw": 0,
+        "cloudedsaveload: ERROR": 0,
+        "cloudedsaveload: load-now": 0,
+        "cloudedsaveload: .*threw": 0,
+        "clouded: saveload defer-match NO": 0,
+        "cloudedborn: saveload-roundtrip .* differs [1-9]": 0,
+        "cloudedsaveload: household deferred [1-9]": 0,
+        "cloudedsaveload: household check (unknown|unavailable)": 0,
+        "clouded: saveload defer-list-fail": 0,
+        "cloudedsaveload: mark refused source": 0,
+        "clouded: saveload source snapshot FAILED": 0,
+        "SKIP clouded: saveload source recorder": 0,
+        "cloudedsaveload: pageone .* (in no|equal no)": 0,
+        "clouded: saveload reserve-refused no-ids=[1-9]": 0,
+        "clouded: saveload reserve-refused no-ids=0 full=[1-9]": 0,
+        "clouded: identity remap-fail": 0,
+        "clouded: identity collisions=[1-9]": 0,
+        "^ts3fixes: save-guard: lot=0x": 0,
+        "\\(save refused: EA keeps the old file\\)": 0,
+        "bound 0 of ": 0,
+        "bound (\\d+) of (?!\\1 )\\d+ save indexes": 0,
+        "has objects without their saved scripts": 0,
+        "defer list dropped": 0,
+        "clouded: saveload defer-list-written .* nhd=0{16} ": 0,
+        "clouded-desim: household-touched": 0,
+        "farsimt4: .*must be 0": 0,
+        "desim: reinstate count made=[0-9]+ failed=[1-9]": 0,
+        "desim: reinstate (retry )?threw": 0,
+        "cloudedsaveload: ERROR \\d+ deferred lots did not page in": 0,
+        "saves are refused": 0,
+        "scripts are missing": 0,
+        "clouded: saveload ids-differ ": 0,
+        "saved-ids lost=[1-9]": 0
+      }
+    },
+    {
+      "id": "sv-workday-resave-off",
+      "note": "[est 13 min, not measured] W job C: the same steps with clouding off (control). Short lots only as a note.",
+      "asi": "game-copy/ts3native.asi.savedefer3-1214-ea169",
+      "iniBase": "game-copy/ts3native.ini.savedefer3-1214-ea169",
+      "fixesPackage": "game-copy/ts3fixes.package.savedefer3-1214-ea169",
+      "releaseDefaults": true,
+      "noiseCheck": false,
+      "save": "Baseline-SV",
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "timeoutMin": 45,
+      "clearUserDirs": [
+        "ts3native/lw/clouded/skip",
+        "ts3native/lw/clouded/defer"
+      ],
+      "ini": {
+        "Clouded.Born": 0,
+        "Startup.DxDiagCache": 1,
+        "Clouded.Verbose": 0,
+        "Clouded.KeepScriptState": 1,
+        "UserDiag.LinesPerPrefix": 8000,
+        "Clouded.SaveLoad": 0
+      },
+      "run": {
+        "repro": "workday-resave-sv-off"
+      },
+      "logRequire": {
+        "^SKIP clouded: born version 1 Born=0 ": 1,
+        "^ts3native 0\\.36\\.366-savedefer2 ": 1
+      },
+      "logForbid": {
+        "A serious error has occurred": 0,
+        "merge threw KeyNotFoundException": 0,
+        "clouded: saveload defer-list-written ": 0,
+        "saves are refused": 0,
+        "scripts are missing": 0,
+        "clouded: saveload ids-differ ": 0,
+        "saved-ids lost=[1-9]": 0
+      }
+    }
+  ]
+}

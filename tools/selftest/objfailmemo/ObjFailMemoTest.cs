@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using Ts3Fixes;
 
 // Offline self-check of ObjFailMemoCore (docs/650).
@@ -62,6 +63,17 @@ static class ObjFailMemoTest
         Check(Rec(m, 4, 9, false, NoPath, 0, 110) == ObjFailMemoCore.kBlocked, "unknown attempt keys count each time");
         // a block that ended is restarted by new fails, not refused
         Check(Rec(m, 4, 9, false, NoPath, 31, 110 + Block) == ObjFailMemoCore.kCounted && m.Test(4, 9, true, false, 110 + Block) == ObjFailMemoCore.kPass, "ended block: counts again from zero");
+
+        // a clouded lot paged in (ForgetObjects): pairs of its objects go, counts and blocks; other objects stay
+        m.Clear();
+        Rec(m, 1, 50, false, NoPath, 0, 100); Rec(m, 1, 50, false, NoPath, 0, 101);   // blocked pair on the lot
+        Rec(m, 2, 51, false, NoPath, 0, 100);                                         // counted pair on the lot
+        Rec(m, 1, 60, false, NoPath, 0, 100); Rec(m, 1, 60, false, NoPath, 0, 101);   // blocked pair on another lot
+        Dictionary<ulong, bool> lotObjs = new Dictionary<ulong, bool>(); lotObjs[50] = true; lotObjs[51] = true; lotObjs[1] = true;   // 1: a Sim id is never matched as an object
+        Check(m.ForgetObjects(lotObjs) == 2 && m.Count == 1 && m.BlockedCount == 1, "page-in: the lot's pairs forgotten, blocked count kept right");
+        Check(m.Test(1, 50, true, false, 102) == ObjFailMemoCore.kPass && m.Test(1, 60, true, false, 102) == ObjFailMemoCore.kRefuse, "page-in: the returned object is free, another lot's block stays");
+        Check(Rec(m, 1, 50, false, NoPath, 0, 103) == ObjFailMemoCore.kCounted, "page-in: the returned object counts from zero");
+        Check(m.ForgetObjects(null) == 0 && m.ForgetObjects(new Dictionary<ulong, bool>()) == 0, "page-in: no ids, nothing forgotten");
 
         // bounded table: stale windows pruned; a table of live blocks is wiped, never grows
         m.Clear();

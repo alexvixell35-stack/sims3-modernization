@@ -10,6 +10,8 @@ import { type Build, type Env, envFor, finding, folderPin, jobsOf, PIN_KEYS, pin
 // mutant: ["lane gate not enforced", "inBase && !inBase.has(p) && !gate", "false"]
 // mutant: ["pinReason ignored for lineage", "b.lineage && !j.pinReason", "b.lineage"]
 // mutant: ["stale version ignored", "v !== asi.version", "false"]
+// mutant: ["tuning variant counted as a newer set", "&& !sameSet(x, b))", ")"]
+// mutant: ["variant with other source exempt", "!!a.srcDigest && a.srcDigest === b.srcDigest &&", ""]
 // mutant: ["newer must be strictly newer", "(x.created ?? '') > (b.created ?? '')", "true"]
 
 export const rules = [
@@ -20,6 +22,9 @@ export const rules = [
   { id: 'fix-missing', n: 8, moments: 'write,start,register', source: 'AGENTS.md 4b, docs/377' },
 ];
 const VER = /^\^?ts3native ((?:\\?[\w.+-])+) /; // `^ts3native 0.36.343-cc1208z ` read-back keys (repin.ts moves them)
+// one set, two tunings: <set> and <set>-<variant> built from the same source (srcDigest). Their build times differ by seconds and say
+// nothing about which is newer (integration-1212b was built 12 s after integration-1212b-on). A rebuild has another srcDigest.
+const sameSet = (a: Build, b: Build) => !!a.srcDigest && a.srcDigest === b.srcDigest && (setTag(a.name).startsWith(`${setTag(b.name)}-`) || setTag(b.name).startsWith(`${setTag(a.name)}-`));
 const unesc = (s: string) => s.replace(/\\(.)/g, '$1');
 
 export function check(ctx: AuditCtx, e: Env): Finding[] {
@@ -42,7 +47,7 @@ export function check(ctx: AuditCtx, e: Env): Finding[] {
         if (!b) { once(`6 ${p}`, () => finding('unregistered-pin', 'violation', q.name, `${p} is not in docs/data/builds.json | fix: node tools/builds.ts add game-copy/${p} --name ${p} (or repin to a registered set)`, e, false)); continue; }
         if (inBase && !inBase.has(p) && !gate) once(`16 ${p}`, () => finding('lane-gate', 'violation', q.name, `${p} is registered on this branch only (not at ${ctx.base}) and the queue names no gateBranch | fix: add "gateBranch": "<lane branch>" (or "gateWaived": "<reason>")`, e));
         if (b.lineage && !j.pinReason && q.json?.repin !== false) {
-          const newer = e.builds.filter(x => x.lineage === b.lineage && x.name.replace(setTag(x.name), '') === p.replace(setTag(p), '') && (x.created ?? '') > (b.created ?? '')).sort((a, c) => (c.created ?? '').localeCompare(a.created ?? ''))[0];
+          const newer = e.builds.filter(x => x.lineage === b.lineage && x.name.replace(setTag(x.name), '') === p.replace(setTag(p), '') && (x.created ?? '') > (b.created ?? '') && !sameSet(x, b)).sort((a, c) => (c.created ?? '').localeCompare(a.created ?? ''))[0];
           if (newer) once(`7 ${p}`, () => finding('superseded', 'violation', q.name, `pins ${setTag(p)}, lineage ${b.lineage} has ${setTag(newer.name)} | fix: node tools/harness/repin.ts ${setTag(newer.name)} --queues ${q.name}`, e));
         }
       }

@@ -182,18 +182,26 @@ namespace Ts3Fixes
         {
             public bool SaveHook(bool synchronous, bool forceUseSaveName, bool forceSaveAs)
             {
+                // save guard R6.1: refused before any pre-work, else our tail would undo the running save's (BuSaveDetach)
+                if (SbBusy() && !CloudedSaveGuardCore.Ignored(false, SgSaveKind())) { ShortcutLog("save-barrier: refused before its pre-work, another save is still running"); return false; }
                 try { PatchCounters(); DisposeSpreadFlush(); } catch (Exception) { } // never block a save
                 try { SeasonImposterFlush(); } catch (Exception) { } // seasonimposter: the save holds fresh imposters (SeasonImposter.cs)
                 try { PreferredServiceSweep(); } catch (Exception) { } // preferredservice (EaFixes.cs)
                 try { FirePitChairSweep(); } catch (Exception) { } // firepitchair (EaFixes.cs)
                 try { OdFlushAll(); } catch (Exception) { } // unseenoutfitdefer: every waiting outfit is on its Sim before the save (UnseenOutfitDefer.cs)
                 try { DeadRefSavePass(); } catch (Exception) { } // deadrefsweep: cheap final pass, the rest is spread hourly (DeadRefs.cs)
-                try { RecloudSavePageIn(); } catch (Exception) { } // re-cloud D3: changed re-clouded lots page in before EA writes (CloudedRecloud.cs; no-op without re-clouded lots)
-                try { BsSavePageIn(); } catch (Exception) { } // born script state: born lots page in while a world-file logic is held (CloudedBornScript.cs)
+                SaveFreeze("options"); // docs/412 §3.1: no clouding step starts in EA's pre-write yield (G3); the save barrier (LoadSaveManager forwarders) settles
+                try { BsSavePageIn(); } catch (Exception) { } // born script state: logs what is still held; pages nothing in (docs/370 §64.6, CloudedBornScript.cs)
+                try { FpSaveFlush(); } catch (Exception) { } // farsimt3: every parked Sim unparked and woken, no task saved inside our sleep (FarSimPark.cs)
+                try { FarSaveFlush(); } catch (Exception) { } // farobjlot: no lot is parked while EA writes (FarSidecar.cs, docs/358 §10)
                 try { BuSaveAttach(); } catch (Exception) { } // born cemeteries: parked urn logics ride in the write as vanilla's (CloudedBornUrn.cs)
-                bool saved = SaveOrig(synchronous, forceUseSaveName, forceSaveAs);
+                bool saved;
+                try { saved = SaveOrig(synchronous, forceUseSaveName, forceSaveAs); }
+                finally { if (!SbBusy()) SaveThaw(); } // not for a save refused inside a running one; a save cancelled before EA's write (G3 gate) thaws too; a travel save stays frozen
+                try { FarSaveDone(saved); } catch (Exception) { } // far sidecar block of this save (FarSidecar.cs)
                 try { BuSaveDetach(); } catch (Exception) { } // no-op while EA's save is still in progress (CbStep detaches later)
                 try { PlayedSyncKey(); } catch (Exception) { } // Save As: the played-household sidecar follows the new name (PlayedHouseholds.cs)
+                try { if (saved) StoneSidecarSave(); } catch (Exception) { } // docs/924 §4: the stone lot into the same per-save sidecar (CloudedWeatherStone.cs)
                 return saved;
             }
             public bool SaveOrig(bool synchronous, bool forceUseSaveName, bool forceSaveAs) { return false; } // OptionsModel.SaveGame(bool, bool, bool)

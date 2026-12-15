@@ -19,7 +19,7 @@
 //   - " in GC heap sect N" after the eip region when eip lies in a Boehm heap section (GC_heap_sects 0x122D714 {start, bytes},
 //     GC_n_heap_sects [0x11F2FC0], docs/198 §3.2): heap bytes run as code are a managed object's or a free GC cell's;
 //   - "  heapcall #N: handled, continued" 3 s after a logged line when the process still runs and no unhandled-exception
-//     report started (g_crBusy): some __except swallowed it and the game went on (one timer-queue timer per logged line);
+//     report started (g_crBusy, or an EA "xcpt *.txt" newer than the line: then "  heapcall #N: fatal (process died / crash report)"): some __except swallowed it and the game went on (one timer-queue timer per logged line);
 //   - counter hcdAv656277 (v226, +0x6B8C): AVs at TS3W 0x656277, the in-module AV of Apex 4.1.0's stale bake lamp (a vtable
 //     +0x20 call on a light deleted in Buy mode, BakeTest via TerrainStamps::Update), so a queue can forbid it
 //     (nativeRequire "@hcdAv656277<=0"). EA 1.69.47 has the three rows since 2026-12-03 (docs/260 §10); retail has 0 rows.
@@ -35,6 +35,7 @@ static const DWORD* g_hcdSects = (const DWORD*)(uintptr_t)TS3A(0x0122D714);  // 
 static DWORD g_hcdAvEip = TS3A(0x00656277);  // Apex 4.1.0 stale bake lamp AV site (docs/260 §9); 0 = not counted
 static DWORD g_hcdAliveMs = 3000;            // "handled, continued" check delay; 0 = no timer (selftest)
 static DWORD g_hcdTid[2][64];                // [wild][#-1]: the faulting thread of each logged line
+static FILETIME g_hcdFt[2][64];              // [wild][#-1]: when that line was logged (an EA xcpt report newer than this = the game died)
 
 // " \"path\"" when the 4 bytes of v (little-endian) are printable ASCII, as the 0x68746170 / 0x6867694C vtable slots were
 static int HcdAscii(DWORD v, char* out, size_t cap) {
@@ -82,11 +83,28 @@ static int HcdGcSect(DWORD v) {
         if (v - g_hcdSects[2 * i] < g_hcdSects[2 * i + 1]) return (int)i;
     return -1;
 }
+// 2026-12-10: EA's own unhandled-exception filter (installed after ours, never chains to ours) writes "xcpt *.txt" and the game lingers
+// (report, minidump) past 3 s with g_crBusy still 0: "handled, continued" was printed for a crash. A report newer than the fault = fatal.
+static bool HcdXcptReportSince(const FILETIME& since) {
+    wchar_t pat[MAX_PATH];
+    if (!g_crUser[0] || !PathFmt(pat, L"%s\\xcpt*.txt", g_crUser)) return false;
+    WIN32_FIND_DATAW f;
+    const HANDLE fh = FindFirstFileW(pat, &f);
+    if (fh == INVALID_HANDLE_VALUE) return false;
+    bool found = false;
+    do if (CompareFileTime(&f.ftLastWriteTime, &since) >= 0) found = true; while (!found && FindNextFileW(fh, &f));
+    FindClose(fh);
+    return found;
+}
 // a logged line g_hcdAliveMs later: alive, no unhandled-exception report = an __except swallowed it and the game went on
 static void HcdAlive(UINT_PTR p) {
     const int wild = (int)(p >> 16);
     const LONG n = (LONG)(p & 0xFFFF);
-    if (g_crBusy || n < 1 || n > 64) return;
+    if (n < 1 || n > 64) return;
+    if (g_crBusy || HcdXcptReportSince(g_hcdFt[wild][n - 1])) {
+        Log("  heapcall #%ld%s: fatal (process died / crash report)", n, wild ? " wild" : "");
+        return;
+    }
     const DWORD tid = g_hcdTid[wild][n - 1];
     DWORD ec = 0;
     const HANDLE t = OpenThread(THREAD_QUERY_LIMITED_INFORMATION, FALSE, tid);
@@ -195,6 +213,7 @@ static void HcdOnXcpt(const EXCEPTION_POINTERS* x) {
     Log("%s", b);
     if (wild) HcdDump(x);
     g_hcdTid[wild][n - 1] = GetCurrentThreadId();
+    GetSystemTimeAsFileTime(&g_hcdFt[wild][n - 1]);
     HANDLE tm;  // shortcut: fired one-shot timers are never deleted (56 per process at most)
     if (g_hcdAliveMs && !CreateTimerQueueTimer(&tm, NULL, HcdAliveTimer, (PVOID)(UINT_PTR)((wild ? 1u << 16 : 0u) | (DWORD)n), g_hcdAliveMs,
                                                0, WT_EXECUTEONLYONCE))

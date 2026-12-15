@@ -80,6 +80,7 @@ namespace Ts3Fixes
             {
                 AddedOrig();
                 if (sQwMarks.Count != 0) QwAdded(this);
+                if (sFpCore != null && sFpCore.Count != 0) FpPushed(this);  // FS-8 eaPush: a parked Sim got an interaction (FarSimPark.cs)
             }
 
             public void AddedOrig() { }  // receives InteractionInstance.OnAddedToQueue's body (or the hook stacked before ours)

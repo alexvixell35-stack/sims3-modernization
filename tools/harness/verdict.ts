@@ -23,6 +23,7 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { basename, dirname, join, resolve } from 'node:path';
 import { classify, jsonlRowsChecked } from './run-verdict.ts';
 import { sweepRows } from './clouded-sweep.ts';
+import { PRE_RE } from './precheck.ts';
 
 const HERE = join(import.meta.dirname, '..', '..');
 const mainRoot = (() => { try { return dirname(execFileSync('git', ['rev-parse', '--path-format=absolute', '--git-common-dir'], { windowsHide: true, cwd: HERE, encoding: 'utf8', timeout: 15000 }).trim()); } catch { return HERE; } })();
@@ -31,7 +32,7 @@ const baseRoots = () => [...new Set([process.env.TS3_REPO, HERE, mainRoot, ...wo
 
 export type Kind = 'PASS' | 'FAIL' | 'HOLLOW' | 'VOID' | 'MISMATCH';
 export type SwitchV = { sw: string; kind: Kind; why: string; unclear?: boolean };
-export type JobVerdict = { queue: string; job: string; kind: Kind; suggest: string; switch: string; why: string; unclear?: boolean; voidErr?: boolean; measuring?: boolean; switches: SwitchV[]; sweep?: string[] };
+export type JobVerdict = { queue: string; job: string; kind: Kind; suggest: string; switch: string; why: string; unclear?: boolean; voidErr?: boolean; measuring?: boolean; switches: SwitchV[]; sweep?: string[]; pre?: boolean };
 export const SUGGEST: Record<Kind, string> = { PASS: 'suggest ON', FAIL: 'suggest OFF', MISMATCH: 'suggest OFF', HOLLOW: 'RERUN', VOID: 'RERUN' };
 // mutant: ["lower bound zero counts", "Number(m[3]) >= (m[2] === '>' ? 0 : 1)", "Number(m[3]) >= 0"]
 // mutant: ["timeout not a fail", "row.crashed || row.timedOut || (row.pass === true", "row.crashed || (row.pass === true"]
@@ -89,19 +90,6 @@ export function familyCounters(row: any, log?: string): Map<string, Record<strin
 // work done in a family: the sum of its work counters (errors / refusals and bare _calls counters do not count); calls only = 0, no counters = undefined
 const workSum = (o: Record<string, number>) => { const w = Object.entries(o).filter(([k]) => !NOT_WORK.test(k) && !CALLS.test(k)); return w.length ? w.reduce((a, [, v]) => a + v, 0) : Object.keys(o).some(k => CALLS.test(k)) ? 0 : undefined; };
 
-// switches whose counters have no name in the agent's patches answer: their repro reads them itself (value_mark / value_check) and the job log holds
-// the changes. switch -> the marks that must have risen. A rerun appends to the same log, so only the part after the last profile start counts.
-// mutant: ["earlier run in the log proves", ".split(/^.*\\bprofile-world\\.ts --tag .*$/m).at(-1)!, last =", ".split(/(?!)/m).at(-1)!, last ="]
-// mutant: ["one risen mark is enough", "Math.min(...v as number[])", "Math.max(...v as number[])"]
-// mutant: ["missing mark ignored", "v?.every(x => x !== undefined) ?", "v?.some(x => x !== undefined) ?"]
-const STEP_PROOF: Record<string, string[]> = { readyowndone: ['asks', 'through', 'native'] }; // docs/664 §8: [6036], [6037], the native let-through line
-export function stepProof(sw: string, log?: string): number | undefined {
-  const run = (log ?? '').split(/^.*\bprofile-world\.ts --tag .*$/m).at(-1)!, last = new Map<string, number>();
-  for (const m of run.matchAll(/ step value_check\b.*"name":"(\w+)",.*"change":(-?\d+)/g)) last.set(m[1], Number(m[2]));
-  const v = STEP_PROOF[sw]?.map(n => last.get(n));
-  return v?.every(x => x !== undefined) ? Math.min(...v as number[]) : undefined;
-}
-
 // the switches of one job, each judged: verdict lines "PASS: <switch>-check: ..." plus the counter families the job names
 export function switchVerdicts(row: any, job: any, log?: string, hasProof = false): SwitchV[] {
   const lines: string[] = row?.verdict ?? [], jobText = norm(JSON.stringify(job ?? {}));
@@ -122,7 +110,6 @@ export function switchVerdicts(row: any, job: any, log?: string, hasProof = fals
     if (!cur) sw.set(key, { sw: key, kind: hollow ? 'HOLLOW' : 'PASS', why });
     else if (cur.kind === 'PASS' && hollow) sw.set(key, { sw: key, kind: 'HOLLOW', why });
   }
-  for (const f of reported) { const v = fams.has(f) ? undefined : stepProof(f, log); if (v !== undefined) sw.set(f, v > 0 ? { sw: f, kind: 'PASS', why: '' } : { sw: f, kind: 'HOLLOW', why: `${f}: a repro counter stayed 0` }); }
   // a family named by --fixes-report with no counter series at all (prefix differs from the switch name, one mark only, no fixActivity): cannot be judged
   for (const f of reported) if (!fams.has(f) && ![...sw.keys()].some(k => norm(k).includes(norm(f)) || norm(f).includes(norm(k))) && !hasProof)
     sw.set(f, { sw: f, kind: 'HOLLOW', why: `family ${f}: no counters found (prefix differs, or one mark only) and no proof counter maps it`, unclear: true });
@@ -140,6 +127,9 @@ function proofValue(n: string, row: any): number | undefined {
   return vals.length ? Math.max(...vals) : undefined;
 }
 const BAD_LINE = /^(FAIL|STOP)\b|FAIL:|ERROR/, NOT_A_FAIL = /^(PASS|note:|REPORT:|first attempt|\(failed as expected\)|\(hung as expected\))/;
+// a hollow line names the case that never happened ("hollow repro: <text>", a "HOLLOW" tool verdict); a bare /hollow/i also hit
+// world names ("Midnight Hollow.world") and switch names (deadsimhollow_sims)
+export const HOLLOW_LINE = /\bhollow repro\b|(^|: )HOLLOW\b|\bHOLLOW-PRE\b/;
 const quiet = (s: string) => /noisy machine|machine load|cancel/i.test(s);
 const EXPLAINED = /noisy machine|machine load|NOT comparable|^FAIL: profile \d+ min|\brun void\b|child stopped|cancel|events not fired|log rules not checked/i; // FAIL lines a noise stop writes itself
 const same = (a: unknown, b: unknown) => String(a).replace(/\\/g, '/') === String(b).replace(/\\/g, '/');
@@ -157,12 +147,15 @@ export function judge(queue: string, row: any, job?: any, log?: string): JobVerd
   const misKeys = Object.entries(d).filter(([k, v]) => misKey(k) && v > 0).map(([k, v]) => `${k}=${v}`);
   const misL = lines.find(l => misLine(l) && !/^PASS/.test(l) && !NOT_A_FAIL.test(l));
   if (misKeys.length || misL) return mk('MISMATCH', misKeys.length ? misKeys.join(', ') : misL!);
+  if (row.error && /no display for D3D/.test(String(row.error))) return mk('VOID', `console inactive, no data: ${String(row.error).split('\n')[0]}`); // docs/236: RERUN, no triage (no voidErr, not unclear)
   if (row.error && NEVER_RAN.test(String(row.error))) return mk('VOID', `never reached the game: ${String(row.error).split('\n')[0]}`, { voidErr: true });
   // a crash, a timeout or a real FAIL line always wins, also over a noise / cancel / void line in the same row
   const failLines = lines.filter(l => BAD_LINE.test(l) && !NOT_A_FAIL.test(l));
   if (row.crashed || row.timedOut || (row.pass === true && failLines.length)) return mk('FAIL', [row.crashed && `crash${row.crash ? `: ${String(row.crash).split('\n')[0].slice(0, 120)}` : ''}`, row.timedOut && 'timed out', ...failLines].filter(Boolean).join('; '));
   const base = classify(row);
-  const hollowLine = lines.find(l => /hollow/i.test(l));
+  const hollowLine = lines.find(l => HOLLOW_LINE.test(l));
+  // precheck.ts (docs/400): the world cannot test the job (offline fact or in-game abort): hollow by harness choice, not a clouding FAIL, no agent
+  if (hollowLine && PRE_RE.test(hollowLine)) return mk('HOLLOW', hollowLine.replace(/^(N\/A|FAIL): /, ''), { pre: true });
   if (hollowLine) return mk('HOLLOW', hollowLine);
   if (base.v === 'VOID') {
     const noise = lines.some(quiet), real = failLines.filter(l => !EXPLAINED.test(l));
@@ -211,8 +204,10 @@ export function findJsonl(name: string, roots: string[], date?: string): { file?
   return top.length > 1 ? { problem: `ambiguous: ${top.length} same-date results files in several checkouts (${top.map(h => h.f).join(' | ')}); pass the .jsonl path` } : { file: top[0].f };
 }
 export const newestJsonl = (name: string, roots: string[], date?: string): string | undefined => findJsonl(name, roots, date).file;
+// mutant: ["archived queue json not found", "['', 'archive', 'lenovo']) { const f", "['']) { const f"]
 export function loadQueueJson(name: string, roots: string[]): any {
-  for (const r of roots) { const f = join(r, 'tools', 'harness', 'queues', `${name}.json`); if (existsSync(f)) try { return JSON.parse(readFileSync(f, 'utf8')); } catch { /* next */ } }
+  // archive/, lenovo/: results of a moved queue keep their pin and counter rules
+  for (const r of roots) for (const s of ['', 'archive', 'lenovo']) { const f = join(r, 'tools', 'harness', 'queues', s, `${name}.json`); if (existsSync(f)) try { return JSON.parse(readFileSync(f, 'utf8')); } catch { /* next */ } }
   return undefined;
 }
 export function chainQueues(name: string, roots: string[]): string[] | undefined {
@@ -220,7 +215,7 @@ export function chainQueues(name: string, roots: string[]): string[] | undefined
     const f = join(r, 'probe-out', 'queue', `chain-${name}.json`);
     if (!existsSync(f)) continue;
     const j = JSON.parse(readFileSync(f, 'utf8')), l = Array.isArray(j) ? j : (j.queues ?? j.jobs ?? []);
-    // chain.ts writes the queue as a path (tools/harness/queues/<name>.json, maybe ?job=...): the jsonl is named after the queue name
+    // chain.ts writes the queue as a path (tools/harness/queues/<name>.json, maybe ?only=...): the results jsonl is named by <name> (12-12: every chain verdict was VOID)
     return l.map((x: any) => typeof x === 'string' ? x : x.queue ?? x.name).filter(Boolean).map((q: string) => basename(q.split('?')[0]).replace(/\.json$/, ''));
   }
   return undefined;
@@ -261,7 +256,7 @@ export function verdictQueue(name: string, jsonl: string | undefined, qj: any, p
   return out;
 }
 // no agent for PASS and plain VOID; FAIL, MISMATCH, HOLLOW, VOID with errors and anything unclear need one
-export const needsAgent = (v: JobVerdict[]) => v.some(x => x.kind === 'FAIL' || x.kind === 'MISMATCH' || x.kind === 'HOLLOW' || x.unclear || (x.kind === 'VOID' && x.voidErr));
+export const needsAgent = (v: JobVerdict[]) => v.some(x => x.kind === 'FAIL' || x.kind === 'MISMATCH' || (x.kind === 'HOLLOW' && !x.pre) || x.unclear || (x.kind === 'VOID' && x.voidErr));
 
 export function resolve3(arg: string): { name: string; queues: Src[] } {
   const roots = baseRoots();
@@ -307,8 +302,19 @@ function selfTest() {
   assert.equal(J({ pass: false, verdict: ['VOID: runInvalid: noisy machine (other CPU 14% >= 10%); noise high'] }).kind, 'VOID');
   assert.equal(J({ pass: false, error: 'asi missing: x (refused before touching the game)' }).voidErr, true);
   assert.equal(judge('q', undefined, { id: 'z' }).kind, 'VOID');
+  { const c = J({ pass: false, error: 'session disconnected from console (another user is active); no display for D3D; refused before the game started', verdict: ['VOID: console inactive, no data (rerun): x', 'FAIL: UNKNOWN: no ts3native.log copy'] }); assert.deepEqual([c.kind, c.suggest, !!c.voidErr, !!c.unclear, needsAgent([c])], ['VOID', SUGGEST.VOID, false, false, false], 'console refusal: RERUN, no triage'); }
   assert.equal(J({ na: true, verdict: ['N/A: vanilla'] }).kind, 'VOID');
   assert.equal(J({ pass: false, verdict: ['FAIL: hollow repro: the P4 internal calls were never registered'] }).kind, 'HOLLOW');
+  // precheck.ts (docs/400): HOLLOW-PRE (in-game abort = FAIL row, offline = N/A row) is hollow + harness, no agent, never a FAIL
+  { const a = J({ pass: false, verdict: ['FAIL: HOLLOW-PRE deferrableHomes>=1: got 0 (cloudedsaveload: mark source=save lots=0 vacant=0); child stopped'] }), b = J({ na: true, verdict: ['N/A: HOLLOW-PRE PRECHECK-FAIL wbData Sunset Valley.world: no world-builder data (x)'] });
+    for (const v of [a, b]) { assert.equal(v.kind, 'HOLLOW'); assert.equal(v.pre, true); assert.ok(!needsAgent([v]), 'no agent for a pre-check abort'); assert.ok(!/^(FAIL|N[/]A): /.test(v.why)); }
+    assert.ok(needsAgent([J({ pass: false, verdict: ['FAIL: hollow repro: x'] })]), 'an ordinary hollow still needs an agent'); }
+  assert.ok(HOLLOW_LINE.test('FAIL: HOLLOW-PRE wbData: got 0 (x)'));
+  // real lines: a world named Hollow or a deadsimhollow counter is not a hollow verdict (mh-clouded-sweep 2026-12-08)
+  assert.ok(HOLLOW_LINE.test('step 13 reflect_call: hollow repro: no spawn') && HOLLOW_LINE.test('fartrace-pair: HOLLOW'));
+  assert.ok(!HOLLOW_LINE.test('summary: clouded-sweep Midnight Hollow.world: lots 16 PASS 9 FAIL 0 SKIP 7 N/A 0 not-reached 0 budget ok rewound 0 rewind-fails 0 tainted-possible 0 rewind off'));
+  assert.ok(!HOLLOW_LINE.test('PASS deadsim on: 3 trips, switches on read back, deadsimhollow_sims > 0'));
+  assert.equal(J({ pass: true, verdict: ['summary: clouded-sweep Midnight Hollow.world: lots 16 PASS 9 FAIL 0 SKIP 7 N/A 0 not-reached 0 budget ok'] }).kind, 'PASS');
   const prof = (p: any) => ({ id: 'a', run: { profile: { minutes: 5, ...p } } });
   const zero = { fixActivity: { counters: { doormirror_builds: { before: 0, after: 0 }, other_x: { before: 0, after: 9 } } }, verdict: ['PASS: profile'] };
   assert.equal(J(zero, prof({ fixesRequire: 'doormirror_builds>=1' })).kind, 'HOLLOW');
@@ -336,15 +342,6 @@ function selfTest() {
   const log = 'x mark sr-pre fixes: barsvc_served=0 barsvc_errors=22\nx mark sr-end fixes: barsvc_served=0 barsvc_errors=31\n';
   assert.equal(J({ verdict: ['PASS: x'] }, { id: 'a', run: { script: ['x.ts', '--fixes-report', 'etspread,barsvc'] } }, log).kind, 'HOLLOW');
   assert.equal(J({ verdict: ['PASS: x'] }, { id: 'a', run: { script: ['x.ts', '--fixes-report', 'barsvc'] } }, log.replace('served=0 barsvc_errors=31', 'served=4 barsvc_errors=31')).kind, 'PASS');
-  // a switch without counter names: the value_check marks of its repro in the job log (readyowndone, run of 2026-12-13 17:30)
-  const vc = (n: string, c: number) => `09:36:29 repro readyowndone-crowd step value_check: {"ok":true,"result":{"name":"${n}","value":1367,"change":${c}}}\n`;
-  const start = 'x $ node profile-world.ts --tag q --minutes 9\n', on = vc('asks', 594) + vc('through', 380) + vc('native', 89);
-  const ro = (l?: string) => J({ verdict: ['PASS: profile 9 min', 'PASS: repro events fired'] }, prof({ repro: 'readyowndone-crowd', fixesReport: 'readyowndone' }), l).kind;
-  assert.equal(ro(start + vc('asks', 0) + vc('native', 0) + on), 'PASS', 'off arm 0, on arm risen');
-  assert.equal(ro(start + vc('asks', 594) + vc('through', 380) + vc('native', 0)), 'HOLLOW', 'one mark stayed 0');
-  assert.equal(ro(start + on + start + vc('asks', 594)), 'HOLLOW', 'marks of an earlier run in the same log prove nothing');
-  assert.equal(ro(), 'HOLLOW', 'no log, no proof');
-  assert.equal(stepProof('readyowndone', start + vc('asks', 594)), undefined, 'a mark that never came is unknown, not 0');
   // several switches in one job, judged one by one
   const multi = J({ verdict: ['PASS: aa-check: profile 2 min', 'PASS: bb-check: profile 2 min', 'PASS: cc-loop: loop cap reached: 0 events after 9 min, rule not met'] }, { id: 'a', run: {} });
   assert.deepEqual(multi.switches.map(s => `${s.sw}:${s.kind}`), ['aa:PASS', 'bb:PASS', 'cc-loop:HOLLOW']);
@@ -398,6 +395,8 @@ function selfTest() {
     fs.writeFileSync(join(t, 'probe-out/queue/qq-2026-11-29.jsonl'), rows.map(r => JSON.stringify(r)).join('\n') + '\n');
     fs.writeFileSync(join(t, 'probe-out/queue/qq-2026-11-28.jsonl'), '{"job":"a","pass":false,"verdict":["FAIL: old"]}\n');
     fs.writeFileSync(join(t, 'docs/data/results/2026-11-29-queue-qq.md'), '# q');
+    fs.mkdirSync(join(t, 'tools/harness/queues/archive')); fs.writeFileSync(join(t, 'tools/harness/queues/archive/old.json'), '{"jobs":[{"id":"z"}]}');
+    assert.equal(loadQueueJson('old', [t])?.jobs[0].id, 'z', 'an archived queue still gives its rules');
     fs.writeFileSync(join(t, 'tools/harness/queues/qq.json'), JSON.stringify({ jobs: [{ id: 'a' }, { id: 'b' }, { id: 'c' }] }));
     fs.writeFileSync(join(t, 'probe-out/queue/chain-nightx.json'), JSON.stringify({ queues: ['qq', 'qq2'] }));
     const r = resolve3(join(t, 'docs/data/results/2026-11-29-queue-qq.md'));
@@ -405,6 +404,8 @@ function selfTest() {
     assert.deepEqual(v.map(x => `${x.job}:${x.kind}`), ['a:PASS', 'b:PASS', 'c:VOID']); // last row per job; c has no row
     assert.equal(newestJsonl('qq', [t]), join(t, 'probe-out/queue/qq-2026-11-29.jsonl'));
     assert.deepEqual(chainQueues('nightx', [t]), ['qq', 'qq2']);
+    fs.writeFileSync(join(t, 'probe-out/queue/chain-nighty.json'), JSON.stringify({ queues: [{ spec: 'tools/harness/queues/qq.json?only=a', queue: 'tools/harness/queues/qq.json' }] }));
+    assert.deepEqual(chainQueues('nighty', [t]), ['qq']); // chain.ts rows carry the queue path
     fs.writeFileSync(join(t, 'probe-out/queue/chain-pathx.json'), JSON.stringify({ queues: [{ queue: 'tools/harness/queues/qq.json' }, 'tools/harness/queues/qq2.json?only=a'] }));
     assert.deepEqual(chainQueues('pathx', [t]), ['qq', 'qq2']); // chain.ts stores queue paths
     assert.equal(chainQueues('nope', [t]), undefined);

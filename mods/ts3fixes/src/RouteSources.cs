@@ -197,7 +197,7 @@ namespace Ts3Fixes
             if (!LaneSnapUnseen(sim)) { c[1472]++; return false; }
             if (route.GetPathData(1u).PathType != PathType.SimPath) { c[1473]++; return false; }
             Sims3.Gameplay.Core.Lot ls = Sims3.Gameplay.Core.LotManager.GetLotAtPoint(s);
-            if (!((ls == null || HouseboatOk(ls)) && !BelowGroundOutdoors(s) && route.IsPointRoutable(s) && UfGoalUnseen(s))) { c[1474]++; return false; }
+            if (!((ls == null || HouseboatOk(ls)) && !BelowGroundOutdoors(s) && route.IsPointRoutable(s) && UfGoalUnseen(s)) || TgRefuse(sim, s, "legsnap")) { c[1474]++; return false; }
             PlaceSim(sim, s, sim.ForwardVector, "legsnap");
             c[1475]++;
             return true;
@@ -370,7 +370,7 @@ namespace Ts3Fixes
                 if (!BpPlace(true, player, selected, unseen, parented, false)) { c[3742]++; return false; }
                 Vector3 slot = target.GetPositionOfSlot(Slot.RoutingSlot_2), fwd = target.GetForwardOfSlot(Slot.RoutingSlot_2);
                 bool slotSeen = UcOnScreen(target) || !FarFromViewers(slot);
-                if (slotSeen) { c[3743]++; return false; }
+                if (slotSeen || TgRefuse(actor, slot, "bouncerplace")) { c[3743]++; return false; }
                 PlaceSim(actor, slot, fwd, "bouncerplace");
                 c[run ? 3741 : 3740]++;
                 return true;

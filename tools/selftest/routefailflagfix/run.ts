@@ -19,7 +19,7 @@ const ROOT = resolve(import.meta.dirname, '..', '..', '..');
     [mop, 'int step = MuStep(true, r == 1 || r == 2, RouteFailFlagCore.MopCancelled(rff, r == 1, actor.HasExitReason(), rff && actor.OnlyHasExitReason(ExitReason.RouteFailed)));'],
     [mop, 'if (rff) actor.RemoveExitReason(ExitReason.RouteFailed);'],
     [mop, 'bool bt = RouteFailFlagCore.RunLeavesLearnedOut(ShortcutOn("routefailflagfix"), ShortcutOn("burnttilefloor"), self is Terrain.MopBurnt, Autonomous);'],
-    [mop, 'if (bt && BtLearned(lotId, l)) { left++; continue; }'],
+    [mop, 'if (bt && BtWithhold(Actor, LotManager.GetLot(lotId), l)) { left++; continue; }'],
   ];
   const miss = want.filter(([code, line]) => code.filter(l => l === line).length !== 1).map(([, line]) => line);
   const stray = [...wd, ...mop].filter(l => l.includes('sRouteFails.Remove(follower') && !l.includes('OkClears(') || l.includes('RemoveExitReason(') && !l.startsWith('if (rff)'));

@@ -823,6 +823,14 @@
         "FAIL clouded: born keep objects (create"
       ]
     },
+    "^diag: world load #1, .* ts3native 0\\.36\\.343-cc1208z": {
+      "match": [
+        "diag: world load #1, uptime 1 min, ts3native 0.36.343-cc1208z"
+      ],
+      "noMatch": [
+        "diag: world load #1, uptime 1 min, ts3native 0.36.338-cc1208x"
+      ]
+    },
     "^ts3native 0[.]36[.]343-cc1208z ": {
       "match": [
         "ts3native 0.36.343-cc1208z 2026-12-11 10:00:00"
@@ -1068,7 +1076,7 @@
         "^ts3fixes: settings on: (.*, )?kCloudedRabbitHoleLive(, |$)": 1,
         "^ts3fixes: settings on: (.*, )?kCloudedRabbitHoleHousehold(, |$)": 1,
         "^ts3fixes: settings on: (.*, )?kCloudedBornIdentity(, |$)": 1,
-        "^diag: world load #1, .* ts3native 0\\.36\\.338-cc1208x": 1,
+        "^diag: world load #1, .* ts3native 0\\.36\\.343-cc1208z": 1,
         "^OK   clouded: born version 1 Born=1 SaveLoad=\\d Verbose=\\d KeepObjects=1:": 1,
         "cloudedborn: rhsettle rabbit-holes=[1-9]\\d* locations=[1-9]\\d* rows-out=0 .* owner-gone=0 unbound=0 waiting=0 ok=True": 1,
         "^OK   clouded: born keep objects \\(": 1,
@@ -1218,7 +1226,8 @@
       "agentPackage": "game-copy/ts3agent.package.clouded-cost-1208z",
       "foldGroup": "g1",
       "soloRepro": "clouded-venuetype-sv",
-      "rewindAt": "Final"
+      "rewindAt": "Final",
+      "rewind": false
     },
     {
       "id": "sv-fold-smoke-identity",
@@ -1311,7 +1320,8 @@
       "agentPackage": "game-copy/ts3agent.package.clouded-cost-1208z",
       "foldGroup": "g1",
       "soloRepro": "clouded-born-sv",
-      "rewindAt": "Final"
+      "rewindAt": "Final",
+      "rewind": false
     }
   ]
 }

@@ -13,8 +13,8 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const sha = (s: string) => createHash('sha256').update(s).digest('hex');
-const SIG = 'export function matchRule(re: string, cands: Cand[], relaxed = false)';
-type Raw = (re: string, cands: object[], relaxed: boolean) => { v: string; why?: string };
+const SIG = 'export function matchRule(re: string, cands: Cand[], relaxed = false, budget?: number)';   // preflight.ts's line, to the letter: a changed signature switches the memo off (the self-check then fails)
+type Raw = (re: string, cands: object[], relaxed: boolean, budget?: number) => { v: string; why?: string };
 
 // text of a file and of every relative import below it
 export function codeText(file: string, seen = new Set<string>()): string {
@@ -30,17 +30,17 @@ export function memoizer(dir: string, code: string) {
     if (!f) {
       f = { path: join(dir, sha(`${process.version}\0${sha(code)}\0${JSON.stringify(cands)}`).slice(0, 40) + '.jsonl'), known: new Map() };
       let t = ''; try { t = readFileSync(f.path, 'utf8'); } catch { /* first run */ }
-      for (const l of t.split('\n')) try { const x = JSON.parse(l); if (typeof x.r?.v === 'string' && typeof x.re === 'string') f.known.set(`${!!x.relaxed}\0${x.re}`, x.r); } catch { /* torn line: computed again */ }
+      for (const l of t.split('\n')) try { const x = JSON.parse(l); if (typeof x.r?.v === 'string' && typeof x.re === 'string') f.known.set(`${!!x.relaxed}\0${x.budget ?? ''}\0${x.re}`, x.r); } catch { /* torn line: computed again */ }
       files.set(cands, f);
     }
     return f;
   };
-  return (raw: Raw, re: string, cands: object[], relaxed: boolean) => {
-    const f = open(cands), k = `${!!relaxed}\0${re}`, hit = f.known.get(k);
+  return (raw: Raw, re: string, cands: object[], relaxed: boolean, budget?: number) => {   // budget changes the verdict: part of the key
+    const f = open(cands), k = `${!!relaxed}\0${budget ?? ''}\0${re}`, hit = f.known.get(k);
     if (hit) return hit;
-    const r = raw(re, cands, relaxed);
+    const r = raw(re, cands, relaxed, budget);
     f.known.set(k, r);
-    try { mkdirSync(dir, { recursive: true }); appendFileSync(f.path, `\n${JSON.stringify({ re, relaxed: !!relaxed, r })}\n`); } catch { /* cache only */ }
+    try { mkdirSync(dir, { recursive: true }); appendFileSync(f.path, `\n${JSON.stringify({ re, relaxed: !!relaxed, budget, r })}\n`); } catch { /* cache only */ }
     return r;
   };
 }
@@ -48,7 +48,7 @@ export function memoizer(dir: string, code: string) {
 export function transform(src: string): string | undefined {
   if (src.split(SIG).length !== 2) return undefined;
   return src.replace(SIG, SIG.replace('export function matchRule', 'function matchRule__raw')) +
-    `\n${SIG}: { v: Verdict; why?: string } { return (globalThis as any).__ts3DryRunMemo(matchRule__raw, re, cands, relaxed); }\n`;
+    `\n${SIG}: { v: Verdict; why?: string } { return (globalThis as any).__ts3DryRunMemo(matchRule__raw, re, cands, relaxed, budget); }\n`;
 }
 
 function install(dir: string) {
@@ -78,6 +78,7 @@ function selfCheck() {
     ok(calls(() => memoizer(d, 'code2')(raw, 'x', a, false)) === 1, 'changed preflight code = computed');
     ok(calls(() => memoizer(d, 'code')(raw, 'y', a, false)) === 1, 'changed regex = computed');
     ok(calls(() => memoizer(d, 'code')(raw, 'x', a, true)) === 1, 'changed relaxed flag = computed');
+    ok(calls(() => memoizer(d, 'code')(raw, 'x', a, true, 1)) === 1 && calls(() => memoizer(d, 'code')(raw, 'x', a, true, 1)) === 0, 'changed budget = computed, then a hit');
     const m = memoizer(d, 'code'); ok(calls(() => { m(raw, 'z', a, false); m(raw, 'z', b, false); }) === 2, 'two builds in one process stay apart');
     ok(calls(() => { try { m(() => { n++; throw new Error('x'); }, 'boom', a, false); } catch { /* expected */ } m(raw, 'boom', a, false); }) === 2, 'a throw is not cached');
     writeFileSync(join(d, 'i.ts'), "import './j.ts';\nimport { x } from './k.ts';"); writeFileSync(join(d, 'j.ts'), 'JJ'); writeFileSync(join(d, 'k.ts'), "import { y } from './j.ts'; KK");
@@ -98,3 +99,11 @@ console.log(JSON.stringify(['^load \\\\w+ done', 'never there', '(', 'load x'].m
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) { if (process.argv.includes('--self-check')) selfCheck(); }
 else if (process.env.TS3_DRYRUN_MEMO) install(process.env.TS3_DRYRUN_MEMO);
+// mutants for gate-check --run-mutants (check: its --self-check)
+// mutant: ["imports not in the key","return t + [...t.matchAll(","return t + [...''.matchAll("]
+// mutant: ["build strings not in the key","\\0${JSON.stringify(cands)}`","`"]
+// mutant: ["preflight code not in the key","\\0${sha(code)}\\0","\\0"]
+// mutant: ["relaxed not in the key","k = `${!!relaxed}\\0","k = `\\0"]
+// mutant: ["budget not in the key","k = `${!!relaxed}\\0${budget ?? ''}\\0","k = `${!!relaxed}\\0\\0"]
+// mutant: ["never a hit","if (hit) return hit;",""]
+// mutant: ["unknown preflight.ts rewritten","if (src.split(SIG).length !== 2) return undefined;",""]

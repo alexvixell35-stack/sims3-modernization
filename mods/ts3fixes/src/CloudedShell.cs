@@ -49,9 +49,9 @@ namespace Ts3Fixes
         {
             if (!CbShellOn() || CbCount() <= 0) return;
             System.Collections.Generic.List<ulong> ids = new System.Collections.Generic.List<ulong>();
-            for (int i = 0; i < CloudedNative.Count(); i++) ids.Add(CloudedNative.Id(i));
+            for (int i = 0; i < CloudedIc.Count(); i++) ids.Add(CloudedIc.Id(i));
             foreach (ulong id in ids)
-                if (CloudedCore.ShellPenthouse(CloudedNative.Expect(Lo(id), Hi(id), 5)) && CbPageIn(id, "penthouse check")) sCbShellPaged++;
+                if (CloudedCore.ShellPenthouse(CloudedIc.Expect(Lo(id), Hi(id), 5)) && CbPageIn(id, "penthouse check")) sCbShellPaged++;
         }
 
         public class CbShellHook

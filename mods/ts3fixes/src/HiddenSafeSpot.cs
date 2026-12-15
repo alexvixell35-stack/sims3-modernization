@@ -35,9 +35,9 @@ namespace Ts3Fixes
             if (w[0] == "scan") return HssScan(null);
             if (w[0] == "run") return HssRun(w.Length > 1 ? w[1] : "auto");
             if (w[0] == "barslots") return HssBarSlots();
-            if (w[0] == "owreset") return HssOwReset();
+            if (w[0] == "owreset") return HssOwReset(w.Length > 1 && w[1] == "hh");
             if (w[0] == "owresult") return HssOwResult();
-            return "hiddensafespot <scan|barslots|run [lot hex|auto]|owreset|owresult>";
+            return "hiddensafespot <scan|barslots|run [lot hex|auto]|owreset [hh]|owresult>";
         }
 
         // barslots: every routing slot of every bar (customer and bartender sides) with its room; a slot in a hidden room or
@@ -74,15 +74,16 @@ namespace Ts3Fixes
         // owreset / owresult (repro owreset-hidden-room): the exact NRaas path owresethidden fixes. owreset picks a bartender
         // (a Bartender role Sim, else an adult NPC), takes a spot inside a hidden room on its bar's lot (else any lot) and
         // calls Overwatch's own StuckCheck.ResetTask.Perform(sim, spot, "Unroutable") as its route-fail check does with the
-        // failed route's destination; the task runs one sim-minute later. owresult then says where the Sim stands:
+        // failed route's destination; the task runs one sim-minute later ("owreset hh": an active-household Sim instead, decision
+        // 2026-12-03 docs/552 sec 13). owresult then says where the Sim stands:
         // BROKEN = in a hidden or closed room (Overwatch's FindRoutableLocation kept it there), FIXED = outside.
         static Sim sHssOwSim;
         static int sHssOwRoom;
         static Lot sHssOwLot;
         static int[] sHssOwC0;
-        static object HssOwReset()
+        static object HssOwReset(bool hh)
         {
-            string sw = "owresethidden " + (ShortcutOn("owresethidden") ? "on" : "off");
+            string sw = "owresethidden " + (ShortcutOn("owresethidden") ? "on" : "off") + ", owresethiddenhhx " + (ShortcutOn("owresethiddenhhx") ? "on" : "off");
             if (sOwnPerform == null) return "hiddensafespot owreset: N/A (NRaas Overwatch StuckCheck.ResetTask not found), " + sw;
             List<KeyValuePair<Lot, HiddenRoomMarker>> rooms = new List<KeyValuePair<Lot, HiddenRoomMarker>>();
             HssScan(rooms);
@@ -90,11 +91,11 @@ namespace Ts3Fixes
             foreach (Sim s in LotManager.Actors)
             {
                 if (s == null || s.HasBeenDestroyed || s.SimDescription == null || !s.InWorld || s.Parent != null || s.SimInRabbitHolePosture) continue;
-                if (!IsNpcSim(s) || !s.IsHuman || !s.SimDescription.TeenOrAbove || s.SimDescription.IsTombMummy || s == sHssOwSim) continue;
+                if ((hh ? !IsPlayerSim(s) : !IsNpcSim(s)) || !s.IsHuman || !s.SimDescription.TeenOrAbove || s.SimDescription.IsTombMummy || s == sHssOwSim) continue;
                 bool bart = s.SimDescription.AssignedRole is Bartending.Bartender;
                 if (sim == null || (bart && !(sim.SimDescription.AssignedRole is Bartending.Bartender))) sim = s;
             }
-            if (sim == null) return "hiddensafespot owreset: no adult NPC, " + sw;
+            if (sim == null) return "hiddensafespot owreset: no adult " + (hh ? "household Sim" : "NPC") + ", " + sw;
             Lot barLot = sim.SimDescription.AssignedRole != null && sim.SimDescription.AssignedRole.RoleGivingObject != null ? sim.SimDescription.AssignedRole.RoleGivingObject.LotCurrent : null;
             KeyValuePair<Lot, HiddenRoomMarker> pick = default(KeyValuePair<Lot, HiddenRoomMarker>);
             int pickRank = -1;
@@ -109,7 +110,7 @@ namespace Ts3Fixes
             sHssOwSim = sim; sHssOwRoom = pick.Value.RoomId; sHssOwLot = pick.Key;
             sHssOwC0 = (int[])PatchCounters().Clone();
             sOwnPerform.Invoke(null, new object[] { sim, spot, "Unroutable" });
-            return "hiddensafespot owreset: " + sim.FullName + (sim.SimDescription.AssignedRole is Bartending.Bartender ? " (bartender of " + (barLot != null ? barLot.Name : "?") + ")" : " (npc)")
+            return "hiddensafespot owreset: " + sim.FullName + (sim.SimDescription.AssignedRole is Bartending.Bartender ? " (bartender of " + (barLot != null ? barLot.Name : "?") + ")" : hh ? " (household)" : " (npc)")
                 + " now room " + sim.RoomId + " on " + (sim.LotCurrent != null ? sim.LotCurrent.Name : "?") + "; Overwatch ResetTask queued with its failed-route destination in hidden room " + sHssOwRoom
                 + " on " + pick.Key.Name + " @" + Math.Round(spot.x, 1) + "," + Math.Round(spot.z, 1) + "; " + sw + "; read owresult after 1+ sim-minute";
         }

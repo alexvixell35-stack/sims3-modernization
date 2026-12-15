@@ -176,6 +176,28 @@
       "noMatch": [
         "ts3fixes: clouded-create: summary when=quit total=0"
       ]
+    },
+    "cloudedborn: replay (lot=0x[0-9A-F]{16} step [^ ]+ threw |step .+ FAIL )": {
+      "match": [
+        "ts3fixes: cloudedborn: replay lot=0x0908001FDB5CDC40 step Counter threw NullReferenceException: x",
+        "ts3fixes: cloudedborn: replay step tomb FAIL TargetException: Unable to invoke an invalid target. lot=0x6C11001AFEEEF710",
+        "ts3fixes: cloudedborn: replay step EP-B fixups FAIL InvalidOperationException: BarProfessional: NullReferenceException: x lot=0x0908001FDB5CDC40"
+      ],
+      "noMatch": [
+        "ts3fixes: cloudedborn: pagein lot=0x0908001FDB5CDC40 why=x rc=0 census=equal",
+        "ts3fixes: cloudedborn: apartment-replay lot=0x0908001FDB5CDC40 households=1 sims=2",
+        "ts3fixes: cloudedborn: day-replay lot=0x0908001FDB5CDC40 cleanup=unknown-scope"
+      ]
+    },
+    "clouded-catchup: lot=0x[0-9A-F]{16} (threw|FAIL) ": {
+      "match": [
+        "ts3fixes: clouded-catchup: lot=0x090800218A79BDF0 threw TargetException",
+        "ts3fixes: clouded-catchup: lot=0x090800218A79BDF0 FAIL TargetException: Unable to invoke an invalid target."
+      ],
+      "noMatch": [
+        "ts3fixes: clouded-catchup: lot=0x7D6F0019FAF78910 mechanisms=none dt=0.0h fires=0 moved=0 plants=0 plants-without-alarm=0 threw=2",
+        "ts3fixes: clouded-catchup: pick lot=0x0812000000000123 marked=14"
+      ]
     }
   },
   "jobs": [
@@ -278,7 +300,8 @@
         "^ts3fixes: cloudedborn: foreign lot=": 0,
         "clouded: born manifest-read .* world file changed": 0,
         "cloudedborn: pagein lot=0x[0-9A-F]{16} why=must-load: tomb room or apartment shell": 0,
-        "cloudedborn: replay lot=0x[0-9A-F]{16} step [^ ]+ threw ": 0,
+        "cloudedborn: replay (lot=0x[0-9A-F]{16} step [^ ]+ threw |step .+ FAIL )": 0,
+        "clouded-catchup: lot=0x[0-9A-F]{16} (threw|FAIL) ": 0,
         "cloudedborn: mark replays world-builder data (unknown|none in world)": 0,
         "^ts3fixes: cloudedborn: household-born lot=0x": 0,
         "^ts3fixes: clouded-create: seen file off": 0
@@ -333,7 +356,8 @@
         "^ts3fixes: cloudedborn: foreign lot=": 0,
         "clouded: born manifest-read .* world file changed": 0,
         "cloudedborn: pagein lot=0x[0-9A-F]{16} why=must-load: tomb room or apartment shell": 0,
-        "cloudedborn: replay lot=0x[0-9A-F]{16} step [^ ]+ threw ": 0,
+        "cloudedborn: replay (lot=0x[0-9A-F]{16} step [^ ]+ threw |step .+ FAIL )": 0,
+        "clouded-catchup: lot=0x[0-9A-F]{16} (threw|FAIL) ": 0,
         "cloudedborn: mark replays world-builder data (unknown|none in world)": 0,
         "^ts3fixes: cloudedborn: household-born lot=0x": 0,
         "^ts3fixes: clouded-create: seen file off": 0

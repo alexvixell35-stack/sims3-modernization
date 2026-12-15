@@ -99,7 +99,7 @@ namespace Ts3Fixes
         static string BtM(float m) { return m.ToString("0.0", CultureInfo.InvariantCulture); }
 
         // the household rule for the Sim: false = EA's behaviour
-        static bool BtTownie(Sim s) { return !IsPlayerSim(s) && s.Household != null; }
+        static bool BtTownie(Sim s) { return BoatTripCore.Townie(IsPlayerSim(s), s.Household != null); }
 
         static bool BtRealLot(Vector3 p)
         {
@@ -237,7 +237,7 @@ namespace Ts3Fixes
             {
                 RouteAction ra = sim != null && sim.RoutingComponent != null ? sim.RoutingComponent.GetCurrentRouteAction() : null;
                 if (ra == null || ra.GetType() != sVlGiBoatType) return pos;
-                scope = BtTownie(sim) && BoatTownie(boat);
+                scope = BoatTripCore.Scope(BtTownie(sim), BoatTownie(boat));
             }
             catch (Exception __swx) { VlThrew("boattrip", __swx); }
             if (!scope) return pos;
@@ -248,7 +248,7 @@ namespace Ts3Fixes
                 BtSweepSoon();
                 bool lotWater = BtRealLot(pos);
                 if (lotWater) BtDeadLot(pos);
-                if (!lotWater && !BtBoatNear(pos, boat)) return pos;
+                if (!BoatTripCore.MoveSpot(lotWater, !lotWater && BtBoatNear(pos, boat))) return pos;
                 Vector3 cell;
                 float d;
                 bool same;
@@ -300,12 +300,13 @@ namespace Ts3Fixes
                 try
                 {
                     // destroyed, in an inventory, moored: EA finished the trip. A household Sim with it or a new owner: never ours.
-                    if (VlGone(b) || !VlLoose(b) || !BoatTownie(b)) { sBtBoats.Remove(p.Key); continue; }
+                    bool gone = VlGone(b), loose = !gone && VlLoose(b);
+                    if (BoatTripCore.SweepDrop(gone, loose, loose && BoatTownie(b))) { sBtBoats.Remove(p.Key); continue; }
                     bool hh, other;
                     VlWho(b, null, out hh, out other);
                     var inWater = b.PassengersInTheWater;
-                    if (other || b.Driver != null || b.SimIsGettingIn || b.DriverInTheWaterSimId != 0UL || (inWater != null && inWater.Count > 0)
-                        || (b.RoutingComponent != null && b.RoutingComponent.IsRouting))
+                    if (BoatTripCore.SweepBusy(other, b.Driver != null, b.SimIsGettingIn, b.DriverInTheWaterSimId != 0UL, inWater != null && inWater.Count > 0,
+                        b.RoutingComponent != null && b.RoutingComponent.IsRouting))
                     {
                         t.At = now;
                         continue;
@@ -322,8 +323,8 @@ namespace Ts3Fixes
                         VlRelease(b);
                         act = "taxi released";
                     }
-                    else if (bo != null && s != null && !s.HasBeenDestroyed && BtTownie(s) && s.Inventory != null
-                        && (bo.GeneratedOwnableForNpc || (s.LotHome != null && b.GetOwnerLot() == s.LotHome)))
+                    else if (bo != null && s != null && !s.HasBeenDestroyed && BoatTripCore.SweepPark(true, true, BtTownie(s), s.Inventory != null,
+                        bo.GeneratedOwnableForNpc, s.LotHome != null && b.GetOwnerLot() == s.LotHome))
                     {
                         bool gen = bo.GeneratedOwnableForNpc;
                         bo.Park(null, s);
@@ -402,19 +403,19 @@ namespace Ts3Fixes
                 if (boat != null)
                 {
                     s = boat.Driver;
-                    if (s != null) return BtTownie(s) && BoatTownie(boat);
+                    if (s != null) return BoatTripCore.Scope(BtTownie(s), BoatTownie(boat));
                     // no driver yet (the boat's plan before its Sim sits, e.g. EnterHouseboatThroughBoat on a dead-water lot,
                     // which gets a new boat each try): the Sim whose task plans it. Its own task only, so the household rule
                     // reads that Sim; a household Sim on or in the boat keeps it EA's (BoatTownie). Tracked, so the leftover
                     // sweep parks or releases it once idle. Steps 3/4 need a seated driver and stay out.
                     IScriptProxy tp = Simulator.GetProxy(Simulator.CurrentTask);
                     s = tp != null ? tp.Target as Sim : null;
-                    if (s == null || !BtTownie(s) || !BoatTownie(boat)) { s = null; return false; }
+                    if (s == null || !BoatTripCore.Scope(BtTownie(s), BoatTownie(boat))) { s = null; return false; }
                     BtTrack(boat, s);
                     return true;
                 }
                 s = o as Sim;
-                return s != null && BtTownie(s) && !(s.Posture is SittingInBoat) && GetOption2(Sims3.SimIFace.Route.RouteOption2.EnablePlanningAsBoat);
+                return s != null && BoatTripCore.SimFollower(BtTownie(s), s.Posture is SittingInBoat, GetOption2(Sims3.SimIFace.Route.RouteOption2.EnablePlanningAsBoat));
             }
 
             // a step's plan worked: the stuck watchdog already counted the failed plan before the step ran
@@ -439,7 +440,7 @@ namespace Ts3Fixes
             // returns. Called from RouteBackoffHook.PlanHook / PlanFromPointHook with the switch on.
             RoutePlanResult BtAfter(int kind, Vector3 from, RoutePlanResult r, uint t0)
             {
-                if ((kind & 1) != 0 || r.mType == RoutePlanResultType.Succeeded || r.mDistanceTotal > 0f) return r;
+                if (BoatTripCore.PlanPasses(kind, r.mType == RoutePlanResultType.Succeeded, r.mDistanceTotal)) return r;
                 Sim sim = null;
                 Boat boat = null;
                 Vector3 goal = Vector3.Invalid;
@@ -470,7 +471,7 @@ namespace Ts3Fixes
                     {
                         // step 1
                         Boat other = BtBlockerBoat(r.mBlockerObjectId, boat);
-                        if (other != null && BoatTownie(other))  // household rule: never drive through a household or unknown-owner boat
+                        if (BoatTripCore.Step1(other != null, other != null && BoatTownie(other)))  // household rule: never drive through a household or unknown-owner boat
                         {
                             AddObjectToIgnoreForRoute(other.ObjectId);
                             planned = true;
@@ -484,7 +485,8 @@ namespace Ts3Fixes
                             RemoveObjectToIgnoreForRoute(other.ObjectId);
                         }
                         // step 2: the boat jumps to the cell, so only for an unseen driver; a seen boat goes on to step 3
-                        if (BtRealLot(start) && UfWhy(sim) == 0)
+                        bool realLot = BtRealLot(start);
+                        if (BoatTripCore.Step2(realLot, realLot ? UfWhy(sim) : -1))  // UfWhy only when it can decide (it is timed and sets state)
                         {
                             BtDeadLot(start);
                             Vector3 cell;
@@ -536,7 +538,8 @@ namespace Ts3Fixes
                                     }
                                 }
                             }
-                            if (sim.Posture is SittingInBoat && boat.Driver == sim && !boat.HasBeenDestroyed && UfWhy(sim) == 0)  // step 4 puts the Sim ashore up to 120 m on: unseen only
+                            bool seated = sim.Posture is SittingInBoat, drives = boat.Driver == sim, sunk = boat.HasBeenDestroyed;
+                            if (BoatTripCore.Step4(seated, drives, sunk, seated && drives && !sunk ? UfWhy(sim) : -1))  // step 4 puts the Sim ashore up to 120 m on: unseen only
                             {
                                 Vector3 shore;
                                 if (BtShore(sim, boat.Position, goal, out shore))
@@ -647,7 +650,7 @@ namespace Ts3Fixes
                     // an unseen Sim leaves the dead-water lot for another shore and plans from there (a seen Sim stays: no pop in view)
                     Vector3 shore;
                     if (UfWhy(sim) == 0 && Simulator.CurrentTask == sim.ObjectId && !(sim.RoutingComponent != null && sim.RoutingComponent.IsRouting)
-                        && BtShore(sim, at, goal, out shore))
+                        && BtShore(sim, at, goal, out shore) && !TgRefuse(sim, shore, "boattrip shore"))
                     {
                         c[4071]++;
                         PlaceSim(sim, shore, sim.ForwardVector, "boattrip shore");

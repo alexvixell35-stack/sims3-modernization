@@ -45,9 +45,18 @@ namespace Ts3Fixes
         //                wait for the texter; given up = the mod's body is skipped (EA's steps were never reached either).
         //   CasAdd / CasRow: casrowleak on a mod's static copy of CASClothingCategory.AddGridItem and its own row filler
         //                (NRaas MasterController): the empty row it neither adds nor disposes is disposed, as on EA's.
+        //   RecoverAllowed: unloaddesim (docs/386 G2, rerun-open-1209) before NRaas Common's RecoverMissingSimTask.Allowed copy in
+        //                Overwatch (RecoverMissingSims alarm, InstantationCheck) and ErrorTrap (CheckRecovery 1 sim-minute after a
+        //                load): a de-instantiated NPC whose home is clouded (or far-held) is not rebuilt on its terrain-only home
+        //                (UnloadDesimCore.RecoverRefused); household / selected / unknown scope: the mod's own answer.
+        //   StuckReset:  overwatchshim (docs/386 L3) before Overwatch's StuckCheck+ResetTask.Perform: an NPC our T3 park holds is not
+        //                reset (NraasCompatCore.StuckSkip); any other Sim: the mod's reset.
+        //   InspectPass: storyprogressionshim (docs/386 L4) before SP's ManagerLot.PassesHomeInspection(stats, lot, sims, flags): a
+        //                clouded target lot passes, as a lot with no objects does (NraasCompatCore.InspectPass); else the mod's body.
         public const int Cleanup = 0, SurveyLot = 1, PortalStart = 2, HarvestCopy = 3, WishCopy = 4, OccultAdd = 5, OccultRemove = 6, BoatRun = 7, BirthHave = 8, BirthCleanup = 9,
-            VisitRun = 10, ElevReset = 11, BreakRun = 12, BreakCleanup = 13, QuitGuard = 14, RouteOpts = 15, WooHootyWait = 16, CasAdd = 17, CasRow = 18;
-        public static readonly int[] Slots = { 12, 1, 1, 2, 1, 24, 24, 1, 2, 2, 4, 1, 3, 3, 1, 1, 1, 1, 1 };  // hook classes per kind in CompatResolve.cs (VisitRun: report only)
+            VisitRun = 10, ElevReset = 11, BreakRun = 12, BreakCleanup = 13, QuitGuard = 14, RouteOpts = 15, WooHootyWait = 16, CasAdd = 17, CasRow = 18, RecoverAllowed = 19,
+            StuckReset = 20, InspectPass = 21;
+        public static readonly int[] Slots = { 12, 1, 1, 2, 1, 24, 24, 1, 2, 2, 4, 1, 3, 3, 1, 1, 1, 1, 1, 2, 1, 1 };  // hook classes per kind in CompatResolve.cs (VisitRun: report only)
 
         public sealed class Target
         {
@@ -134,6 +143,10 @@ namespace Ts3Fixes
             new Target(OccultRemove, "doorgen", "NRaasTagger", "NRaas.CommonSpace.Helpers.OccultTypeHelper", "Remove", "NRaasTagger"),
             new Target(OccultRemove, "doorgen", "NRaasTraveler", "NRaas.CommonSpace.Helpers.OccultTypeHelper", "Remove", "NRaasTraveler"),
             new Target(OccultRemove, "doorgen", "NRaasWoohooer", "NRaas.CommonSpace.Helpers.OccultTypeHelper", "Remove", "NRaasWoohooer"),
+            new Target(RecoverAllowed, "unloaddesim", "NRaasOverwatch", "NRaas.CommonSpace.Tasks.RecoverMissingSimTask", "Allowed", "NRaas Overwatch"),
+            new Target(RecoverAllowed, "unloaddesim", "NRaasErrorTrap", "NRaas.CommonSpace.Tasks.RecoverMissingSimTask", "Allowed", "NRaas ErrorTrap"),
+            new Target(StuckReset, "overwatchshim", "NRaasOverwatch", "NRaas.OverwatchSpace.Alarms.StuckCheck+ResetTask", "Perform", "NRaas Overwatch"),
+            new Target(InspectPass, "storyprogressionshim", "NRaasStoryProgression", "NRaas.StoryProgressionSpace.Managers.ManagerLot", "PassesHomeInspection", "NRaas StoryProgression"),
         };
 
         // Hook slot of table entry i: its index among the entries of its kind; -1 when the kind has no slot left.

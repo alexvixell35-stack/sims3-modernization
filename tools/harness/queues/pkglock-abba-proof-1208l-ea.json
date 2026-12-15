@@ -1,0 +1,214 @@
+{
+ "note": "PkgLock ABBA proof (pkglock-abba-proof-ea-1209, 6 jobs m0 m1 m1 m0 m0 m1, Bridgeport, pkg-abba repro) on clouded-1208l-ea169. PASS on both arms is the gate for [PkgLock] Mode=1 in the EA ship ini. Run: TS3_MACHINE=ea-laptop TS3_LAUNCH=ea node tools/harness/queue.ts tools/harness/queues/pkglock-abba-proof-1208l-ea.json --no-smoke. build set clouded-1208l-ea169 (EA app 1.69.47): EA asi of ea/clouded-1208l (= Steam merge/clouded-cost-1208l @35ec6dabc native, version 0.36.322-cc1208k, /DTS3A_TABLE portable MSVC), ts3fixes on EA 1.69 refs with the tunings of ts3fixes.package.clouded-cost-1208l key by key (kCloudedMapTags on as Steam ships it, kCloudedHouseboats off), EA ship ini = tools/ea-ini.ts rc ini + the 1208l [Clouded] keys (DestroyRecord=1, LotJournal=1) with [PkgLock] Mode=0 Detect=0 until the EA ABBA proof passes, agent bytes = Steam 1208l agent. EA laptop, TS3_MACHINE=ea-laptop TS3_LAUNCH=ea, correctness only, plain DXVK, no Apex / bridge / S3SS, no rewind.",
+ "stopQueueOnFail": false,
+ "repin": false,
+ "agentPackage": "game-copy/ts3agent.package.clouded-1208l-ea169",
+ "regexCases": {
+  "^ts3native 0.36.322-cc1208k ": {
+   "match": [
+    "ts3native 0.36.322-cc1208k 2026-12-09 18:00:00"
+   ],
+   "noMatch": [
+    "ts3native 0.36.319-pkglock1209ea 2026-12-08 18:00:00",
+    "ts3native 0.36.319-pkglock1209ea 2026-12-09 18:00:00",
+    "ts3native 0.36.319-b3r1f1208sl 2026-12-08 18:00:00",
+    "ts3native 0.36.319-b3r1f1208fe 2026-12-06 03:30:00",
+    "ts3native 0.36.319-pkglock1209 2026-12-09 18:00:00"
+   ]
+  }
+ },
+ "jobs": [
+  {
+   "id": "bp-pkg-abba-m0-1-1208l-ea",
+   "note": "repro OFF arm run 1: Mode=0 (EA order) + ReproWiden=50 + Detect=1, 30 save-list reads at the menu. PASS = the hang caught (expectHang) with an idle-close ABBA line",
+   "asi": "game-copy/ts3native.asi.clouded-1208l-ea169",
+   "iniBase": "game-copy/ts3native.ini.clouded-1208l-ea169",
+   "fixesPackage": "game-copy/ts3fixes.package.clouded-1208l-ea169",
+   "pinReason": "build set clouded-1208l-ea169: EA asi 0.36.322-cc1208k of ea/clouded-1208l (ReproWiden present), ts3fixes / ini / agent of the same set; the arm sets [PkgLock] per job. Ported from pkglock-abba-proof-ea-1209.",
+   "save": "Baseline-BP",
+   "releaseDefaults": true,
+   "ini": {
+    "PkgLock.Mode": 0,
+    "PkgLock.Detect": 1,
+    "PkgLock.ReproWiden": 50
+   },
+   "agentArm": "pkg_abba_repro",
+   "expectHang": "pkg-abba",
+   "logRequire": {
+    "^ts3native 0.36.322-cc1208k ": 1,
+    "^OK   pkglock: \\[PkgLock\\] Mode=0 Detect=1 ReproWiden=50": 1,
+    "\\[PkgLock\\] ABBA: .*in idle close": 1
+   },
+   "noiseCheck": false,
+   "gameArgs": [
+    "-disablestoryprogression"
+   ],
+   "run": {
+    "repro": "pkg-abba"
+   },
+   "timeoutMin": 12,
+   "logForbid": {}
+  },
+  {
+   "id": "bp-pkg-abba-m1-1-1208l-ea",
+   "note": "repro ON arm run 1: Mode=1 + ReproWiden=50 + Detect=1, the same 30 menu reads. PASS = 30 of 30 reads, ReproWiden defer line (deferred >= 1 in the window), no ABBA line, BP loads, 4 min, save",
+   "asi": "game-copy/ts3native.asi.clouded-1208l-ea169",
+   "iniBase": "game-copy/ts3native.ini.clouded-1208l-ea169",
+   "fixesPackage": "game-copy/ts3fixes.package.clouded-1208l-ea169",
+   "pinReason": "build set clouded-1208l-ea169: EA asi 0.36.322-cc1208k of ea/clouded-1208l (ReproWiden present), ts3fixes / ini / agent of the same set; the arm sets [PkgLock] per job. Ported from pkglock-abba-proof-ea-1209.",
+   "save": "Baseline-BP",
+   "releaseDefaults": true,
+   "ini": {
+    "PkgLock.Mode": 1,
+    "PkgLock.Detect": 1,
+    "PkgLock.ReproWiden": 50
+   },
+   "agentArm": "pkg_abba_repro",
+   "logRequire": {
+    "^ts3native 0.36.322-cc1208k ": 1,
+    "^OK   pkglock: \\[PkgLock\\] Mode=1 Detect=1 ReproWiden=50": 1,
+    "^pkglock: ReproWiden defer: tid \\d+ owns O\\+0x48 .*Mode 1 idle close deferred": 1
+   },
+   "logForbid": {
+    "\\[PkgLock\\] ABBA:": 0,
+    "^SKIP pkglock": 0
+   },
+   "noiseCheck": false,
+   "gameArgs": [
+    "-disablestoryprogression"
+   ],
+   "run": {
+    "repro": "pkg-abba"
+   },
+   "timeoutMin": 15
+  },
+  {
+   "id": "bp-pkg-abba-m1-2-1208l-ea",
+   "note": "repro ON arm run 2 (same as m1-1)",
+   "asi": "game-copy/ts3native.asi.clouded-1208l-ea169",
+   "iniBase": "game-copy/ts3native.ini.clouded-1208l-ea169",
+   "fixesPackage": "game-copy/ts3fixes.package.clouded-1208l-ea169",
+   "pinReason": "build set clouded-1208l-ea169: EA asi 0.36.322-cc1208k of ea/clouded-1208l (ReproWiden present), ts3fixes / ini / agent of the same set; the arm sets [PkgLock] per job. Ported from pkglock-abba-proof-ea-1209.",
+   "save": "Baseline-BP",
+   "releaseDefaults": true,
+   "ini": {
+    "PkgLock.Mode": 1,
+    "PkgLock.Detect": 1,
+    "PkgLock.ReproWiden": 50
+   },
+   "agentArm": "pkg_abba_repro",
+   "logRequire": {
+    "^ts3native 0.36.322-cc1208k ": 1,
+    "^OK   pkglock: \\[PkgLock\\] Mode=1 Detect=1 ReproWiden=50": 1,
+    "^pkglock: ReproWiden defer: tid \\d+ owns O\\+0x48 .*Mode 1 idle close deferred": 1
+   },
+   "logForbid": {
+    "\\[PkgLock\\] ABBA:": 0,
+    "^SKIP pkglock": 0
+   },
+   "noiseCheck": false,
+   "gameArgs": [
+    "-disablestoryprogression"
+   ],
+   "run": {
+    "repro": "pkg-abba"
+   },
+   "timeoutMin": 15
+  },
+  {
+   "id": "bp-pkg-abba-m0-2-1208l-ea",
+   "note": "repro OFF arm run 2 (same as m0-1)",
+   "asi": "game-copy/ts3native.asi.clouded-1208l-ea169",
+   "iniBase": "game-copy/ts3native.ini.clouded-1208l-ea169",
+   "fixesPackage": "game-copy/ts3fixes.package.clouded-1208l-ea169",
+   "pinReason": "build set clouded-1208l-ea169: EA asi 0.36.322-cc1208k of ea/clouded-1208l (ReproWiden present), ts3fixes / ini / agent of the same set; the arm sets [PkgLock] per job. Ported from pkglock-abba-proof-ea-1209.",
+   "save": "Baseline-BP",
+   "releaseDefaults": true,
+   "ini": {
+    "PkgLock.Mode": 0,
+    "PkgLock.Detect": 1,
+    "PkgLock.ReproWiden": 50
+   },
+   "agentArm": "pkg_abba_repro",
+   "expectHang": "pkg-abba",
+   "logRequire": {
+    "^ts3native 0.36.322-cc1208k ": 1,
+    "^OK   pkglock: \\[PkgLock\\] Mode=0 Detect=1 ReproWiden=50": 1,
+    "\\[PkgLock\\] ABBA: .*in idle close": 1
+   },
+   "noiseCheck": false,
+   "gameArgs": [
+    "-disablestoryprogression"
+   ],
+   "run": {
+    "repro": "pkg-abba"
+   },
+   "timeoutMin": 12,
+   "logForbid": {}
+  },
+  {
+   "id": "bp-pkg-abba-m0-3-1208l-ea",
+   "note": "repro OFF arm run 3 (same as m0-1)",
+   "asi": "game-copy/ts3native.asi.clouded-1208l-ea169",
+   "iniBase": "game-copy/ts3native.ini.clouded-1208l-ea169",
+   "fixesPackage": "game-copy/ts3fixes.package.clouded-1208l-ea169",
+   "pinReason": "build set clouded-1208l-ea169: EA asi 0.36.322-cc1208k of ea/clouded-1208l (ReproWiden present), ts3fixes / ini / agent of the same set; the arm sets [PkgLock] per job. Ported from pkglock-abba-proof-ea-1209.",
+   "save": "Baseline-BP",
+   "releaseDefaults": true,
+   "ini": {
+    "PkgLock.Mode": 0,
+    "PkgLock.Detect": 1,
+    "PkgLock.ReproWiden": 50
+   },
+   "agentArm": "pkg_abba_repro",
+   "expectHang": "pkg-abba",
+   "logRequire": {
+    "^ts3native 0.36.322-cc1208k ": 1,
+    "^OK   pkglock: \\[PkgLock\\] Mode=0 Detect=1 ReproWiden=50": 1,
+    "\\[PkgLock\\] ABBA: .*in idle close": 1
+   },
+   "noiseCheck": false,
+   "gameArgs": [
+    "-disablestoryprogression"
+   ],
+   "run": {
+    "repro": "pkg-abba"
+   },
+   "timeoutMin": 12,
+   "logForbid": {}
+  },
+  {
+   "id": "bp-pkg-abba-m1-3-1208l-ea",
+   "note": "repro ON arm run 3 (same as m1-1)",
+   "asi": "game-copy/ts3native.asi.clouded-1208l-ea169",
+   "iniBase": "game-copy/ts3native.ini.clouded-1208l-ea169",
+   "fixesPackage": "game-copy/ts3fixes.package.clouded-1208l-ea169",
+   "pinReason": "build set clouded-1208l-ea169: EA asi 0.36.322-cc1208k of ea/clouded-1208l (ReproWiden present), ts3fixes / ini / agent of the same set; the arm sets [PkgLock] per job. Ported from pkglock-abba-proof-ea-1209.",
+   "save": "Baseline-BP",
+   "releaseDefaults": true,
+   "ini": {
+    "PkgLock.Mode": 1,
+    "PkgLock.Detect": 1,
+    "PkgLock.ReproWiden": 50
+   },
+   "agentArm": "pkg_abba_repro",
+   "logRequire": {
+    "^ts3native 0.36.322-cc1208k ": 1,
+    "^OK   pkglock: \\[PkgLock\\] Mode=1 Detect=1 ReproWiden=50": 1,
+    "^pkglock: ReproWiden defer: tid \\d+ owns O\\+0x48 .*Mode 1 idle close deferred": 1
+   },
+   "logForbid": {
+    "\\[PkgLock\\] ABBA:": 0,
+    "^SKIP pkglock": 0
+   },
+   "noiseCheck": false,
+   "gameArgs": [
+    "-disablestoryprogression"
+   ],
+   "run": {
+    "repro": "pkg-abba"
+   },
+   "timeoutMin": 15
+  }
+ ]
+}

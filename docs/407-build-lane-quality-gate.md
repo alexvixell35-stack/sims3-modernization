@@ -13,8 +13,11 @@ A pass writes `probe-out/gate/<branch>.json {sha}`.
 
 ## Wiring
 - ts3-merger agent and ts3-agent-merge skill run it on every input branch before folding; exit 2 = refuse that branch.
-- queue.ts: a queue with `"gateBranch": "<branch>"` refuses to start (live only, not `--dry-run`) unless the stamp sha equals the branch tip; `"gateWaived": "<reason>"` overrides. Queues without `gateBranch` are not checked (the build's source branch cannot be derived from the pinned set name), so lanes set it and the merger gates fold inputs.
+- queue.ts: a queue with `"gateBranch": "<branch>"` refuses to start (live only, not `--dry-run`) unless a gate stamp of that branch covers the pinned set (since 2026-12-13, no code freeze: `tools/harness/gate-stamp.ts`): `builds.json` at the stamp's sha lists every pinned file by sha256, built from a commit that is part of that sha. The branch tip may move on; a rebuilt, unregistered or commit-less set, a missing stamp or a FAIL stamp is refused. Every pin counts, so a control arm built on another lane needs a `gateBranch` whose gated sha contains it; `"gateWaived": "<reason>"` overrides. Queues without `gateBranch` are not checked (the build's source branch cannot be derived from the pinned set name), so lanes set it and the merger gates fold inputs.
 - ts3-lane-builder agent carries the 9-step checklist.
+
+## Rule: player options at apply time (2026-12-10, docs/409 row 9, 15, rule 4)
+Any far-model, catch-up or clouding life event or day plan (age, death, move, occult, pregnancy, career day, NPC day plan) reads EA's own option at the moment it is applied, never cached: no field, no value copied at start, no read in a setup pass. The option can change mid-game (free will, Seasons holiday calendar, story progression, aging). A pure core takes the option as a parameter or a probe delegate; the game side calls EA's getter inside the call. Pin it with a shape test (no field, getter inside the body) and a mutant that caches it. Household, selected and unknown-scope Sims are excluded before the option is read.
 
 ## Pre-mortem
 - Stamp written from a dirty tree that differs after the commit: tree key mismatches, gate fails (safe side).

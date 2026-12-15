@@ -7,6 +7,7 @@
 //      fragments). Regex and line language are intersected as NFAs (regex-intersect.ts). Required rule with no match = FAIL; one
 //      that matches only by running its words through a %s / {n} value = WARN; forbid rule with no possible match = WARN (a
 //      silent no-op) unless listed in preflightGone (queue or job: regexes of messages expected to be gone).
+//      preflightExternal (queue or job): regexes of lines another module writes into the log (Apex Radiance); WARN not checkable, never FAIL.
 //   b. pins: extraAsi.sha256 against the file, every modSet set.json files[].sha256 against the package; the asi's and the
 //      package's build commits (version line "commit <sha>", Atlas >= 0.3.21+commit stamp) must agree.
 //   c. atlasRequires (queue or job): Atlas commits the build must contain. Proof: the commit stamp in the asi / package /
@@ -25,6 +26,10 @@ import { basename, dirname, join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import { csFormatToRegex, escapeRe, isCsFormat, lineNfa, literalWords, minWildLetters, printfToRegex, ruleAnchor, ruleLetters, ruleNfa, rulePairs, ruleWords, Unsupported, WILD } from './regex-intersect.ts';
 import { s3saImages } from '../extract-assemblies.ts';
+import { agentDbProblem, loadDb, packageTuning, type Build } from '../builds.ts';
+import { rewindExeState } from './queue-rewind.ts';
+import { EXE as REWIND_EXE } from './rewind-smoke.ts';
+import { offlineFails } from './precheck.ts';
 
 const HERE = import.meta.dirname, ROOT = resolve(HERE, '..', '..');
 export type Level = 'OK' | 'WARN' | 'FAIL';
@@ -81,10 +86,8 @@ function source(file: string, kind: 'native' | 'managed'): Src {
 type Cand = { text: string; lineRe: string; managed: boolean };
 function candidates(srcs: Src[], manifest: Manifest | null): Cand[] {
   if (manifest) return manifest.formats.map(f => {
-    const body = f.kind === 'printf' || !f.kind ? printfToRegex(f.format) : isCsFormat(f.format) ? csFormatToRegex(f.format) : escapeRe(f.format);
-    // mutant: ["manifest regex ignored", "lineRe: f.regex ?? (f.prefix", "lineRe: (f.prefix"]
-    // a manifest regex is the whole line, anchored, and starts with the prefix itself: with the prefix in front again it matched no line
-    return { text: f.format, lineRe: f.regex ?? (f.prefix ? escapeRe(f.prefix) : WILD + '*') + body, managed: !!f.partial || f.kind === 'concat' };
+    const body = f.regex ?? (f.kind === 'printf' || !f.kind ? printfToRegex(f.format) : isCsFormat(f.format) ? csFormatToRegex(f.format) : escapeRe(f.format));
+    return { text: f.format, lineRe: (f.prefix ? escapeRe(f.prefix) : WILD + '*') + body, managed: !!f.partial || f.kind === 'concat' };
   });
   return srcs.flatMap(s => s.strings.map(t => s.kind === 'native' ? { text: t, lineRe: WILD + '*' + printfToRegex(t), managed: false }
     : { text: t, lineRe: isCsFormat(t) ? csFormatToRegex(t) : escapeRe(t), managed: true }));
@@ -98,7 +101,12 @@ type Verdict = 'strict' | 'loose' | 'none' | 'unsupported';
 const texts = new WeakMap<Cand[], string>(), textOf = (c: Cand[]) => { let t = texts.get(c); if (t === undefined) texts.set(c, t = c.map(x => x.text).join('\n')); return t; };
 // relaxed: concatenation without the one-string anchor gate (a line joined at run time from pieces, "p1: RESULT " + "PASS drop " + n);
 // used only to lower a FAIL to WARN, never to pass a rule
-export function matchRule(re: string, cands: Cand[], relaxed = false): { v: Verdict; why?: string } {
+// Mutants (node tools/harness/run-mutants.ts tools/harness/preflight.ts):
+// mutant: ["over-budget joined search passes without the pieces","if (r.v !== 'none' && pieceCover(re, bin) >= PIECE_COVER) return","if (r.v !== 'none') return"]
+// mutant: ["over-budget joined search is a no-match","if (r.v !== 'none' && pieceCover","if ((r.v === 'strict' || r.v === 'loose') && pieceCover"]
+// mutant: ["a word in no build string passes","if (gone.some(w => /^[a-z]+$/.test(w))) return { v: 'none'","if (false) return { v: 'none'"]
+// mutant: ["a match through values only is strict","return best <= COVER * total ? { v: 'strict' }","return best <= total ? { v: 'strict' }"]
+export function matchRule(re: string, cands: Cand[], relaxed = false, budget?: number): { v: Verdict; why?: string } {
   let r; try { r = ruleNfa(re); } catch (e) { return { v: 'unsupported', why: (e as Error).message }; }
   const words = ruleWords(re), pool = cands.filter(c => hasWord(c.text, words));
   // a lower-case rule word that no string of the build holds was removed or reworded ("Rd registry census"); CamelCase and
@@ -113,7 +121,7 @@ export function matchRule(re: string, cands: Cand[], relaxed = false): { v: Verd
   let best = Infinity;
   try {
     for (const c of pool.filter(c => !c.managed || isCsFormat(c.text))) {
-      const k = minWildLetters(r, lineNfa(c.lineRe)); if (k < Infinity) best = Math.min(best, Math.max(0, k - tagLetters));
+      const k = minWildLetters(r, lineNfa(c.lineRe), null, budget); if (k < Infinity) best = Math.min(best, Math.max(0, k - tagLetters));
       if (best === 0) break;
     }
     // managed concatenation: (fragment | value)*, fragments = pool strings plus short glue (", ", ")", " "). Fragments in any
@@ -121,7 +129,7 @@ export function matchRule(re: string, cands: Cand[], relaxed = false): { v: Verd
     const anchor = ruleAnchor(re), mtext = cands.filter(c => c.managed);
     const frags = [...new Set([...pool, ...cands.filter(c => c.managed && c.text.length <= 3)].filter(c => c.managed).map(c => c.lineRe))];
     if (best > 0 && frags.length && (relaxed || !anchor || mtext.some(c => c.text.includes(anchor)))) {
-      const k = minWildLetters(r, lineNfa(`(?:${[...frags.map(f => `(?:${f})`), VALUE].join('|')})*`)); if (k < Infinity) best = Math.min(best, Math.max(0, k - tagLetters));   // the module tag comes from the logger here too
+      const k = minWildLetters(r, lineNfa(`(?:${[...frags.map(f => `(?:${f})`), VALUE].join('|')})*`), null, budget); if (k < Infinity) best = Math.min(best, Math.max(0, k - tagLetters));   // the module tag comes from the logger here too
     }
   } catch (e) { if (e instanceof Unsupported) return { v: 'unsupported', why: e.message }; throw e; }
   if (process.env.PREFLIGHT_DEBUG) console.error(`cover ${best}/${total} /${re}/`);
@@ -134,17 +142,19 @@ export function matchRule(re: string, cands: Cand[], relaxed = false): { v: Verd
 // managed pieces joined in code: "p1: RESULT " + r, "Fog tile " + name + ": stage " + StageName(s)) cannot be checked = WARN,
 // but only when every lower-case rule word is in the build's own strings; a word no string holds ("Rd registry census") = FAIL.
 export type Partial = { where: string; segs: unknown[] };
-export function requireLevel(re: string, cands: Cand[], bin: Cand[], partials: Partial[] = [], lf: LF | null = null): { level: Level; why: string } {
+export function requireLevel(re: string, cands: Cand[], bin: Cand[], partials: Partial[] = [], lf: LF | null = null, relaxedBudget?: number): { level: Level; why: string } {
   const m = matchRule(re, cands);
   if (m.v === 'strict') return { level: 'OK', why: '' };
   if (m.v === 'loose') return { level: 'WARN', why: 'matches only through a %s/{n} value (moved or reworded string?)' };
   if (m.v === 'unsupported') return { level: 'WARN', why: `not checked (${m.why})` };
   const fail = { level: 'FAIL' as Level, why: `matches no format in the pinned build${m.why ? ` (${m.why})` : ''}` };
-  const r = matchRule(re, bin, true);
+  const r = matchRule(re, bin, true, relaxedBudget);
+  if (process.env.PREFLIGHT_DEBUG) console.error(`relaxed ${r.v} (${r.why ?? ''}) /${re}/`);
   if (r.v === 'none' && r.why?.startsWith('no build string')) return { ...fail, why: `matches no format in the pinned build (${r.why})` };
   const p = lf ? partials.find(x => { try { return lf.ruleMatches(re, x.segs); } catch { return false; } }) : undefined;
   if (p) return { level: 'WARN', why: `matches only a run-time-built (partial) format ${p.where}: not checkable` };
-  if ((r.v === 'strict' || r.v === 'loose') && pieceCover(re, bin) >= PIECE_COVER) return { level: 'WARN', why: 'matches no whole format, only string pieces the build joins at run time: not checkable' };
+  // relaxed search over budget (a long line of many joined pieces, "far repro check: " + r) is not a "no match": the pieces decide alone
+  if (r.v !== 'none' && pieceCover(re, bin) >= PIECE_COVER) return { level: 'WARN', why: r.v === 'unsupported' ? `matches no whole format; pieces the build joins at run time hold it, the joined search was not run (${r.why}): not checkable` : 'matches no whole format, only string pieces the build joins at run time: not checkable' };
   return fail;
 }
 // share of the rule's adjacent word pairs a joined line explains: one build string holds the pair as written ("PASS drop"), or the
@@ -222,17 +232,43 @@ const pathIn = (root: string, p: string) => { const a = resolve(root, p); if (ex
 export const atlasRepo = () => process.env.ATLAS_REPO ?? resolve(mainRoot, '..', 'boundless-atlas');
 
 const PIN_PATH_KEYS = ['asi', 'iniBase', 'fixesPackage', 'agentPackage', 'd3d9Dll', 'defaultIni', 'optionsIni', 's3ppIni'];
-export type Opts = { cwd?: string; atlasRepo?: string };
+export type Opts = { cwd?: string; atlasRepo?: string; rewindExe?: boolean | 'stale'; db?: Build[] };
+// a queue that rewinds (top.rewind not off, or a rewindGames job) with a missing or stale rewind-spike.exe: its snapshots refuse (chain c12 12-06)
+export function rewindExeRow(q: any, jobs: any[], exe: boolean | 'stale'): Row | null {
+  const used = (q.rewind && q.rewind !== 'off') || jobs.some(j => j.run?.rewindGames);
+  return used && exe !== true ? { job: '(queue)', level: 'FAIL', what: `rewind-spike.exe ${exe === 'stale' ? 'older than its sources or built from other sources' : 'missing'}: run tools\harness\rewind\build.cmd` } : null;
+}
+// docs/370 §145 (Rodney 12-08): diagnostics that cost per page-in run in correctness queues only; a queue that measures ms (profile timing
+// jobs, M0 / pagein-cost / timing queues, the -pc ts3fixes arm) refuses with one on
+export const TIMING_OFF = ['kCloudedBornIdentity'];
+export const measuresMs = (queueFile: string, j: any): boolean => (!!j.run?.profile && j.noiseCheck !== false) || j.measuresMs === true
+  || /pagein-cost|(^|[-_])m0([-_.]|$)|timing/i.test(basename(queueFile)) || /-pc$/.test(String(j.fixesPackage ?? ''));
+export function timingDiagProblem(timing: boolean, tuning: Record<string, unknown>): string | null {
+  const on = TIMING_OFF.filter(k => tuning[k] === true || String(tuning[k]).toLowerCase() === 'true');
+  return timing && on.length ? `timing queue with diagnostic ${on.join(', ')} on (docs/370 §145: correctness queues only)` : null;
+}
+const tuningOf = new Map<string, Record<string, unknown> | null>();
 const requireLevelRaw = requireLevel, matchRuleRaw = matchRule;
 const candCache = new Map<string, [Cand[], Cand[] | null]>(), verdicts = new Map<string, Map<string, any>>(); // per process: pins are files on disk
 export function preflight(queueFile: string, o: Opts = {}): Row[] {
   const q = JSON.parse(readFileSync(queueFile, 'utf8')), jobs: any[] = Array.isArray(q) ? q : q.jobs, top = Array.isArray(q) ? {} : q;
   const root = o.cwd ?? repoOf(queueFile), repo = o.atlasRepo ?? atlasRepo(), rows: Row[] = [];
+  const rw = rewindExeRow(top, jobs, o.rewindExe ?? rewindExeState(REWIND_EXE)); if (rw) rows.push(rw);
   for (const j of jobs) {
     const add = (level: Level, what: string) => rows.push({ job: j.id, level, what });
-    const gone: string[] = [...(top.preflightGone ?? []), ...(j.preflightGone ?? [])];
+    const gone: string[] = [...(top.preflightGone ?? []), ...(j.preflightGone ?? [])], ext: string[] = [...(top.preflightExternal ?? []), ...(j.preflightExternal ?? [])];
     // a2. every pinned file reachable from the queue's cwd (or, for game-copy/, from the main checkout: queue.ts relinks the junction at start)
-    for (const k of PIN_PATH_KEYS) { const v = j[k] ?? (k === 'agentPackage' ? top.agentPackage : undefined); if (typeof v === 'string' && v && !(k === 'asi' && (v === 'tested' || v === 'none')) && !existsSync(pathIn(root, v))) add('FAIL', `pin: ${k} ${v} not reachable from ${root}`); }
+    for (const k of PIN_PATH_KEYS) { const v = j[k] ?? (k === 'agentPackage' ? top.agentPackage : undefined); if (typeof v === 'string' && v && !(k === 'asi' && (v === 'tested' || (v === 'none' && (j.ourMods === false || top.vanilla === true)))) && !existsSync(pathIn(root, v))) add('FAIL', `pin: ${k} ${v} not reachable from ${root}`); }
+    // a2b. docs/400 needs: a world fact the repo already knows refutes the job (WARN: queue.ts runs the job as N/A HOLLOW-PRE, the queue goes on)
+    try { for (const f of offlineFails(j)) add('WARN', f); } catch (e) { add('WARN', `needs: ${(e as Error).message}`); }
+    // a3. agentPackage against builds.json: the same refusal queue.ts's installAgent makes at the job (2026-12-06: dry-run passed, the job refused)
+    { const ap = j.agentPackage ?? top.agentPackage;
+      if (typeof ap === 'string' && ap && existsSync(pathIn(root, ap))) { const dbp = agentDbProblem(o.db ?? loadDb(), ap, createHash('sha256').update(readFileSync(pathIn(root, ap))).digest('hex')); if (dbp.refuse) add('FAIL', `pin: agentPackage ${ap} ${dbp.text}`); } }
+    // a4. §145: no per-page-in diagnostic in a queue that measures ms
+    { const fp = j.fixesPackage;
+      if (typeof fp === 'string' && fp && existsSync(pathIn(root, fp))) {
+        const pp = pathIn(root, fp); if (!tuningOf.has(pp)) { try { tuningOf.set(pp, packageTuning(readFileSync(pp)).tuning); } catch { tuningOf.set(pp, null); } }
+        const t = tuningOf.get(pp), p = t ? timingDiagProblem(measuresMs(queueFile, j), t) : null; if (p) add('FAIL', `pin: fixesPackage ${fp}: ${p}`); } }
     // b. pins
     let atlasSrcs: Src[] = [], manifest: Manifest | null = null, asiStrings: string[] = [], pkgStrings: string[] = [];
     if (j.extraAsi?.asi) {
@@ -281,10 +317,12 @@ export function preflight(queueFile: string, o: Opts = {}): Row[] {
       const partials: Partial[] = lf ? rs.manifest!.formats.filter(f => f.partial).map(f => ({ where: `${f.file ?? '?'}:${(f as any).line ?? '?'}`, segs: lf.segsOf(f) })) : [];
       for (const [re, min] of Object.entries(rs.req)) {
         if (min <= 0) continue;
+        if (ext.includes(re)) { add('WARN', `${rs.log} require /${re}/ is written by another module: not checkable`); continue; }
         const v = requireLevel(re, cands, bin, partials, lf);
         add(v.level, `${rs.log} require /${re}/${v.why ? ' ' + v.why : ''}`);
       }
       for (const re of Object.keys(rs.forb)) {
+        if (ext.includes(re)) { add('WARN', `${rs.log} forbid /${re}/ is written by another module: not checkable`); continue; }
         const m = matchRule(re, cands), joined = m.v === 'none' && /run-time|joins at run time/.test(requireLevel(re, cands, bin, partials, lf).why);
         if (joined) add('OK', `${rs.log} forbid /${re}/ (can match a run-time-built line)`);
         else if (m.v !== 'strict' && m.v !== 'unsupported' && !gone.includes(re)) add('WARN', `${rs.log} forbid /${re}/ ${m.v === 'none' ? 'matches no format in the build' : 'matches only through a %s/{n} value'}: likely a silent no-op (preflightGone lists expected ones)`);
@@ -327,6 +365,14 @@ export const failed = (rows: Row[]) => rows.some(r => r.level === 'FAIL');
 
 // ---- self-check: fixtures for a stale regex, a moved string, a wrong sha, a missing commit, a forbid with no match ----
 function selfCheck() {
+  // §145: identity diag on = FAIL only in a queue that measures ms
+  assert.ok(measuresMs('q/clouded-pagein-cost-1207-clouded-1207r1f.json', {}) && measuresMs('q/x.json', { fixesPackage: 'game-copy/ts3fixes.package.clouded-1207r1f-pc' }) && measuresMs('x.json', { run: { profile: '10m' } }));
+  assert.ok(measuresMs('q/chain-m0.json', {}) && !measuresMs('q/clouded-bornscript-save-1207-clouded-1207r1f.json', { fixesPackage: 'game-copy/ts3fixes.package.clouded-1207r1f' }) && !measuresMs('x.json', { run: { profile: '10m' }, noiseCheck: false }));
+  assert.ok(!measuresMs('q/clouded-pcgate-1207.json', { fixesPackage: 'game-copy/ts3fixes.package.x-pcx' }) && !measuresMs('q/m0re.json', {}), 'pc / m0 only as whole tokens');
+  assert.match(timingDiagProblem(true, { kCloudedBornIdentity: true })!, /kCloudedBornIdentity on/); assert.equal(timingDiagProblem(false, { kCloudedBornIdentity: true }), null);
+  assert.equal(timingDiagProblem(true, { kCloudedBornIdentity: false }), null); assert.equal(timingDiagProblem(true, {}), null); assert.ok(timingDiagProblem(true, { kCloudedBornIdentity: 'True' }));
+  assert.equal(rewindExeRow({ rewind: 'auto' }, [], 'stale')?.level, 'FAIL'); assert.equal(rewindExeRow({}, [{ run: { rewindGames: {} } }], false)?.level, 'FAIL');
+  assert.equal(rewindExeRow({ rewind: 'auto' }, [], true), null); assert.equal(rewindExeRow({}, [{}], 'stale'), null); assert.equal(rewindExeRow({ rewind: 'off' }, [], false), null);
   const d = mkdtempSync(join(tmpdir(), 'preflight-'));
   try {
     const asiBytes = Buffer.concat([Buffer.from([0, 1, 2]), Buffer.from('atlas 0.3.21 p1=%d built Dec  4 2026 10:00:00, %s link stamp 0x%08X, commit abc1234\0', 'latin1'),
@@ -343,9 +389,14 @@ function selfCheck() {
     const job = (x: any) => ({ id: 'j', asi: 'tested', extraAsi: { asi: 'b/atlas.asi', sha256: h, ...x } });
     const run = (jobs: any[], top: any = {}) => preflight((writeFileSync(join(d, 'q.json'), JSON.stringify({ ...top, jobs })), join(d, 'q.json')), { cwd: d, atlasRepo: d });
     { const rr = preflight((writeFileSync(join(d, 'q2.json'), JSON.stringify({ agentPackage: 'game-copy/ts3agent.package.zz', jobs: [{ id: 'p', asi: 'tested' }] })), join(d, 'q2.json')), { cwd: d, atlasRepo: d });
-      assert.ok(rr.some(r => r.level === 'FAIL' && /pin: agentPackage game-copy\/ts3agent\.package\.zz not reachable/.test(r.what)), 'unreachable pinned package refuses');
-      assert.ok(!preflight((writeFileSync(join(d, 'q3.json'), JSON.stringify({ jobs: [{ id: 'n', asi: 'none', ourMods: false }] })), join(d, 'q3.json')), { cwd: d, atlasRepo: d }).some(r => /pin: asi/.test(r.what)), 'asi none is no file');
-      assert.ok(preflight((writeFileSync(join(d, 'q4.json'), JSON.stringify({ jobs: [{ id: 'm', asi: 'game-copy/zz.asi' }] })), join(d, 'q4.json')), { cwd: d, atlasRepo: d }).some(r => r.level === 'FAIL' && /pin: asi game-copy\/zz\.asi/.test(r.what)), 'a missing asi still refuses'); }
+      assert.ok(rr.some(r => r.level === 'FAIL' && /pin: agentPackage game-copy\/ts3agent\.package\.zz not reachable/.test(r.what)), 'unreachable pinned package refuses'); }
+    { const pin = (j: any) => preflight((writeFileSync(join(d, 'q3.json'), JSON.stringify({ jobs: [j] })), join(d, 'q3.json')), { cwd: d, atlasRepo: d }).some(r => r.level === 'FAIL' && /pin: asi none not reachable/.test(r.what));
+      assert.ok(!pin({ id: 'c', asi: 'none', ourMods: false }), 'ourMods false asi none: no pin'); assert.ok(pin({ id: 'c', asi: 'none' }), 'asi none without ourMods false stays a pin'); }
+    { const ag = join(d, 'ts3agent.package.zq'); writeFileSync(ag, 'agent-bytes'); const ah = createHash('sha256').update('agent-bytes').digest('hex');
+      const qa = (db: Build[]) => preflight((writeFileSync(join(d, 'q3.json'), JSON.stringify({ agentPackage: 'ts3agent.package.zq', jobs: [{ id: 'p', asi: 'tested' }] })), join(d, 'q3.json')), { cwd: d, atlasRepo: d, db });
+      const ent = (sha256: string) => [{ name: 'ts3agent.package.zq', kind: 'ts3agent', sha256, created: 'x' } as unknown as Build];
+      assert.ok(qa(ent('0'.repeat(64))).some(r => r.level === 'FAIL' && /pin: agentPackage .* is not ts3agent\.package\.zq of builds\.json/.test(r.what)), 'sha mismatch vs builds.json FAILs');
+      assert.ok(!qa(ent(ah)).some(r => /agentPackage/.test(r.what)), 'matching sha ok'); assert.ok(!qa([]).some(r => /agentPackage/.test(r.what)), 'unregistered only warns in queue.ts: no FAIL'); }
     const lv = (rows: Row[], what: RegExp) => rows.find(r => what.test(r.what))?.level;
     const r1 = run([job({ logRequire: {
       '^atlas 0\\.3\\.21 p1=\\d+ built .*, TS3W\\.exe link stamp 0x[0-9A-F]{8}$': 1,   // stale: commit field appended
@@ -367,6 +418,9 @@ function selfCheck() {
     assert.equal(lv(r1, /self-check: FAIL/), 'OK', 'forbid that can match');
     assert.equal(lv(r1, /gone line/), 'OK', 'preflightGone');
     assert.equal(lv(r1, /pin: extraAsi/), 'OK');
+    { const lr = { logRequire: { '^apex only line$': 1 }, logForbid: { '^apex only forbid$': 0 } };
+      const e0 = run([job(lr)]), e1 = run([job(lr)], { preflightExternal: ['^apex only line$', '^apex only forbid$'] });
+      assert.equal(lv(e0, /apex only line/), 'FAIL', 'a line no build writes fails'); assert.equal(lv(e1, /apex only line/), 'WARN', 'preflightExternal: not checkable'); assert.equal(lv(e1, /apex only forbid/), 'WARN'); }
     const r2 = run([{ ...job({}), extraAsi: { asi: 'b/atlas.asi', sha256: '0'.repeat(64) } }]);
     assert.equal(lv(r2, /pin: extraAsi/), 'FAIL', 'wrong sha'); assert.ok(failed(r2));
     // managed: concatenated fragments, a "{0}" format, '_' for non-ASCII
@@ -375,10 +429,6 @@ function selfCheck() {
     assert.equal(matchRule('Sims in the dropped column \\d+ \\(household scope 0\\), refused \\d+', cands).v, 'none', 'stale managed');
     assert.equal(matchRule('rings script ready \\(rings-7\\)', cands).v, 'strict');
     assert.equal(matchRule('rings script ready \\(rings-6\\)', cands).v, 'none');
-    // manifest entry with prefix and regex (boundless-atlas log-formats.json): the regex alone is the line
-    const whole = candidates([], { formats: [{ kind: 'native', prefix: 'atlas:mw native ', format: 'atlas:mw native %d (Track=%d), %d internal calls registered', regex: '^atlas:mw native -?\\d+ \\(Track=-?\\d+\\), -?\\d+ internal calls registered$' }] });
-    assert.equal(matchRule('^atlas:mw native 6 \\(Track=1\\), 9 internal calls registered$', whole).v, 'strict', 'manifest regex is the whole line');
-    assert.equal(matchRule('^atlas:mw native 6 \\(Track=1\\), 9 hooks$', whole).v, 'none', 'reworded manifest line');
     assert.equal(matchRule('^load \\w+ done in \\d+ ms$', cands).v, 'strict');
     // run-time-built lines: pieces joined in code = WARN, a word no build string holds = FAIL (2026-12-04 false FAILs)
     const pieces = candidates([{ file: 'p', kind: 'managed', strings: ['p1: RESULT ', 'PASS drop ', 'FAIL drop left ', 'Fog tile ', ': stage ', 'general', ' (lots pending '] }], null);
@@ -386,6 +436,11 @@ function selfCheck() {
     assert.equal(requireLevel(String.raw`Fog tile -?\d+,-?\d+: stage general`, pieces, pieces).level, 'WARN', 'joined Fog tile line');
     assert.equal(requireLevel(String.raw`^atlas:rebase Rd registry census: \d+ root types with positions`, pieces, pieces).level, 'FAIL', 'dead census rule');
     assert.equal(requireLevel(String.raw`^p1: RESULT PASS drop [1-9]\d* refused$`, pieces, pieces).level, 'FAIL', 'word in no string');
+    // relaxed search over its budget (2026-12-13 far-newrepros: 11 false FAILs): the pieces decide, a dead line stays FAIL
+    assert.equal(matchRule(String.raw`^p1: RESULT PASS drop [1-9]\d*$`, pieces, true, 1).v, 'unsupported');
+    { const v = requireLevel(String.raw`^p1: RESULT PASS drop [1-9]\d*$`, pieces, pieces, [], null, 1);
+      assert.ok(v.level === 'WARN' && /^matches no whole format; pieces .*search budget exceeded/.test(v.why), 'over budget, pieces hold the line: WARN'); }
+    assert.equal(requireLevel(String.raw`^atlas:rebase Rd registry census: \d+ root types with positions`, pieces, pieces, [], null, 1).level, 'FAIL', 'over budget, dead line: FAIL');
     // values between pieces ("ok") and generic one-word fragments: joins explain the first, not the second
     const frag = candidates([{ file: 'p', kind: 'managed', strings: ['atlas:save bracket SaveGame ', ', SaveTravel ', ', travel start ', 'ok',
       'Rd registry: type index ', 'registry ', 'census', 'root', ' types', 'with', 'positions', ', depth ', 'seen', ': ', ', ', 'atlas:rebase hub: '] }], null);

@@ -9,6 +9,7 @@ import { spawn, execFileSync } from 'node:child_process';
 import { copyFileSync, mkdirSync, readFileSync, writeFileSync, appendFileSync, existsSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
+import { runsQueue } from './harness/proc-role.ts';
 
 const ARM_ENV: Record<string, Record<string, string>> = {
   stock: {},
@@ -32,7 +33,8 @@ export function parseLog(text: string): RunResult {
 }
 
 // a word or dash-separated part of the job name, so "stable" or "saved-stacks" do not hold the loop
-export const isTimingJob = (cmd: string) => /queue\.ts/.test(cmd) && /(^|[-_\/\\.\s])(ab|timing)([-_.\s]|$)/i.test(cmd);
+// mutant: ["timing job: queue.ts only named","runsQueue(cmd) && /(^|[-_\\/\\\\.\\s])(ab|timing)","/queue\\\\.ts/.test(cmd) && /(^|[-_\\/\\\\.\\s])(ab|timing)"]
+export const isTimingJob = (cmd: string) => runsQueue(cmd) && /(^|[-_\/\\.\s])(ab|timing)([-_.\s]|$)/i.test(cmd);
 
 function timingJobRunning(): string {
   if (process.platform !== 'win32') return '';
@@ -51,6 +53,7 @@ function selfCheck() {
   console.assert(isTimingJob('node tools/harness/queue.ts q/tool-timing-1.json'));
   console.assert(!isTimingJob('node tools/harness/queue.ts tools/harness/queues/saved-stacks-matrix2.json --no-smoke'));
   console.assert(!isTimingJob('node tools/foo-ab.ts'));
+  console.assert(!isTimingJob('node tools/harness/waitfor.ts no-proc harness/queue.ts --label x-ab'), 'queue.ts named only');
   console.log('monohost-stress self-check ok');
 }
 

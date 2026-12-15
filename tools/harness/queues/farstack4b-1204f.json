@@ -1,0 +1,1064 @@
+{
+  "note": "farstack4b-1204f (2026-12-05, NOT RUN): farstack4b-1204e read the timers (apply True, read True: the kInstAll mData lookup works) but natural play left no food, dish or trash timer on the 25-28 parked far lots, so farobj-apply-skip was hollow (rows 0) and stopped the queue. Same packages; the sims job, with farobj-apply-skip last in it, now runs last, after the seeded proof farobj-apply-classes. | farstack4b-1204e (2026-12-05, NOT RUN): rerun of farstack4b-1204d. 1204d stopped at its first repro, farobj-apply-skip, hollow with \"farapply: counts; apply True, read False, rows 0\": the TargetException fix read Timer.mData with GetField(\"mData\"), and mData is private in the game's assembly (the reference DLLs show it public) [verified, decompiled game-copy/assemblies]. The lookup now passes kInstAll. refs-resolve-check now reports such lookups (s3 PR #952; it finds this one and nothing else). Package cc593396; the eb87d1cf package stays as ts3fixes.package.pre-mdataflags. Expected: read True, rows > 0, farobj-apply-skip not hollow. Was: farstack4b-1204d (2026-12-05, NOT RUN): rerun of farstack4b-1204c with the FarApply TargetException fix. FarApply read Timer.YieldRequired through reflection, but GameSpeed78.cs swaps Timer.get_YieldRequired (AzTimerHook), so every read threw TargetException (farstack4b-1204c: first error row class step 1 TargetException, refused 90357, rows 0). The fix reads the bit from Timer.mData (0x40) [verified, decompiled]; the farobj self-test now refuses a reflection read of any getter ts3fixes swaps. Package 3c272c56 (the diagnostic one stays as ts3fixes.package.pre-yieldfix). Was: farstack4b-1204d (2026-12-05, NOT RUN): diagnostic rerun of farstack4b-1204c. 1204c failed farobj-apply-skip hollow: farapply refused 90357 rows, first error row class step 1 TargetException, and thousands of timer reads threw. This package names the exception message and the object type in that first error; expected to fail the same way. Old package: ts3fixes.package.pre-diag. farstack4b-1204c (2026-12-05, written + dry-run, NOT RUN): farstack4b-1204b from farobj-apply-skip on. That repro could not pass (its farapply regex sat on the farpark step) and its run showed two product defects (no food row was ever a skip row; 14225 timer reads threw unnamed): repro and ts3fixes fixed. Six Sims-job repros passed in rerun b and are dropped. The four later jobs never ran and are unchanged. farstack4b-1204b (2026-12-04, written + dry-run, NOT RUN): farstack4b-1204 after the farhold-sim-save fix (the check compared one NPC's timer count across 30 s of running clock; the repro now pauses the game and the check refuses a compare on a moved clock), without repros 1-7 of bp-farstack4b-sims (passed, not rerun). The four later jobs never ran and are unchanged. farstack4b-1204 (2026-12-04, written + dry-run, NOT RUN): what farstack4-1204 dropped, except DT-2 (both replay-mode runs need > 24 sim h: run dt2-replaymode-1204 on its own) and the IP shadow (ip-farstack3-shadow, a 36-min natural run). Build set game-copy/farstack4b-1204/ (byte copies of the farstack4-1204 build; FS-5's change is repros, docs and a comment). 5 jobs, est 113 min. Left out for now: farsim-dup-build / farsim-ageup-build as BROKEN/FIXED pairs (now guard checks, on arm only, in bp-farstack4b-sims). Run from the prw-farstack4b worktree.",
+  "rewind": "auto",
+  "stopQueueOnFail": true,
+  "agentPackage": "game-copy/farstack4b-1204/ts3agent.package",
+  "regexCases": {
+    "^ts3native 0\\.36\\.311-m1203m ": {
+      "match": [
+        "ts3native 0.36.311-m1203m 2026-12-04 14:00:00"
+      ],
+      "noMatch": [
+        "ts3native 0.36.306-m1126b 2026-11-26 10:00:00"
+      ]
+    },
+    "^ts3fixes: far surface: error ": {
+      "match": [
+        "ts3fixes: far surface: error NullReferenceException in ScopeOfSim"
+      ],
+      "noMatch": [
+        "ts3fixes: far surface: counts all: mirror generations 1 rows 160 drops 0 dead False; answered 170, not available 11, park refused 0, callbacks 0, dropped 0, wrong thread 0, mismatches 0, errors 0"
+      ]
+    },
+    "^ts3fixes: far surface: counts .*(park refused [1-9]|callbacks [1-9]|dropped [1-9]|wrong thread [1-9]|errors [1-9])": {
+      "match": [
+        "ts3fixes: far surface: counts mismatch: mirror generations 2 rows 320 drops 0 dead False; answered 340, not available 22, park refused 0, callbacks 0, dropped 0, wrong thread 0, mismatches 1, errors 2"
+      ],
+      "noMatch": [
+        "ts3fixes: far surface: counts all: mirror generations 1 rows 160 drops 0 dead False; answered 170, not available 11, park refused 0, callbacks 0, dropped 0, wrong thread 0, mismatches 0, errors 0",
+        "ts3fixes: far surface: counts all: mirror generations 0 rows 0 drops 0 dead False; answered 0, not available 0, park refused 0, callbacks 0, dropped 0, wrong thread 0, mismatches 0, errors 0"
+      ]
+    },
+    "^ts3fixes: far surface: check .* not-household-or-unknown [1-9]": {
+      "match": [
+        "ts3fixes: far surface: check all: on 1, v 1 fs 2 fo 0, selected Selected, household Household, gone id Unknown, npc 8/8 Other, lots 142 not-household-or-unknown 3, home lot Household, object Household, generation set, eval no inputs False, advance False, park home False, release False, parked False, held False, seed 0, save 0, miss False, trace 1, unregister False"
+      ],
+      "noMatch": [
+        "ts3fixes: far surface: check all: on 1, v 1 fs 2 fo 0, selected Selected, household Household, gone id Unknown, npc 8/8 Other, lots 142 not-household-or-unknown 0, home lot Household, object Household, generation set, eval no inputs False, advance False, park home False, release False, parked False, held False, seed 0, save 0, miss False, trace 1, unregister False",
+        "ts3fixes: far surface: check all: on 0, v 0 fs 0 fo 0, selected Unknown, household Unknown, gone id Unknown, npc 0/8 Other, lots 142 not-household-or-unknown 0, home lot Unknown, object Unknown, generation 0, eval no inputs False, advance False, park home False, release False, parked False, held False, seed 0, save 0, miss False, trace 1, unregister False"
+      ]
+    },
+    "^ts3fixes: far surface: check .*(park home True|release True|parked True|held True)": {
+      "match": [
+        "ts3fixes: far surface: check mismatch: on 1, v 1 fs 2 fo 0, selected Selected, household Household, gone id Unknown, npc 8/8 Other, lots 142 not-household-or-unknown 0, home lot Household, object Household, generation set, eval no inputs False, advance False, park home True, release False, parked False, held False, seed 0, save 0, miss False, trace 1, unregister False"
+      ],
+      "noMatch": [
+        "ts3fixes: far surface: check all: on 1, v 1 fs 2 fo 0, selected Selected, household Household, gone id Unknown, npc 8/8 Other, lots 142 not-household-or-unknown 0, home lot Household, object Household, generation set, eval no inputs False, advance False, park home False, release False, parked False, held False, seed 0, save 0, miss False, trace 1, unregister False",
+        "ts3fixes: far surface: check all: on 0, v 0 fs 0 fo 0, selected Unknown, household Unknown, gone id Unknown, npc 0/8 Other, lots 142 not-household-or-unknown 0, home lot Unknown, object Unknown, generation 0, eval no inputs False, advance False, park home False, release False, parked False, held False, seed 0, save 0, miss False, trace 1, unregister False"
+      ]
+    },
+    "^ts3fixes: far surface: quit callbacks=[1-9]": {
+      "match": [
+        "ts3fixes: far surface: quit callbacks=1"
+      ],
+      "noMatch": [
+        "ts3fixes: far surface: quit callbacks=0"
+      ]
+    },
+    "^FAIL( |$)": {
+      "match": [
+        "FAIL repro farsim-gf1-scope: step 6",
+        "FAIL repro farsim-park-save: step 6",
+        "FAIL repro farsim-dup-build: step 4",
+        "FAIL repro farsim-ageup-build: step 4",
+        "FAIL repro farsim-own-clamp: step 5"
+      ],
+      "noMatch": [
+        "farsimt3 park check: FAIL-safe line",
+        "OK   repro farsim-gf1-scope",
+        "OK   repro farsim-park-save",
+        "farsimoneinst: FAIL-safe line",
+        "OK   repro farsim-dup-build",
+        "OK   repro farsim-ageup-build",
+        "farsimt3 check: FAIL-safe line",
+        "OK   repro farsim-own-clamp"
+      ]
+    },
+    "^ts3fixes: farobj: HOUSEHOLD CHECK MISSED": {
+      "match": [
+        "ts3fixes: farobj: HOUSEHOLD CHECK MISSED on parked lot 0x5A1D3C0011223344, promoted",
+        "ts3fixes: farobj: HOUSEHOLD CHECK MISSED on lot 0x5A1D3C0011223344, record dropped"
+      ],
+      "noMatch": [
+        "ts3fixes: farobj: counts; on True, light True, shadow False, probe False, hooks True, records 12 (high 14)",
+        "ts3fixes: farpark: counts; lot True, read True, parked 3 (high 5)"
+      ]
+    },
+    "^far: \\S+ \\S+: [btv]\\w+ \\(": {
+      "match": [
+        "far: Baseline-BP-Spring.sims3 BridgePort: bad (0 world blocks kept for the next write)",
+        "far: Baseline-BP-Spring.sims3 BridgePort: version (0 world blocks kept for the next write)",
+        "far: Baseline-BP-Spring.sims3 BridgePort: toobig (0 world blocks kept for the next write)"
+      ],
+      "noMatch": [
+        "far: Baseline-BP-Spring.sims3 BridgePort: ok (1 world blocks kept for the next write)",
+        "far: Baseline-BP-Spring.sims3 BridgePort: stale (1 world blocks kept for the next write)",
+        "far: Baseline-BP-Spring.sims3 BridgePort: missing (0 world blocks kept for the next write)",
+        "far: Baseline-BP-Spring.sims3 BridgePort: written, 14 lines, 2101 bytes, 1 world blocks"
+      ]
+    },
+    "^far: \\S+ \\S+: not written ": {
+      "match": [
+        "far: Baseline-BP-Spring.sims3 BridgePort: not written (block refused or empty)"
+      ],
+      "noMatch": [
+        "far: Baseline-BP-Spring.sims3 BridgePort: written, 14 lines, 2101 bytes, 1 world blocks"
+      ]
+    },
+    "^far: \\S+: put refused ": {
+      "match": [
+        "far: Baseline-BP-Spring.sims3: put refused (household id): {\"t\":\"E\",\"ticks\":\"1834100\",\"id\":\"77\""
+      ],
+      "noMatch": [
+        "far: Baseline-BP-Spring.sims3 BridgePort: written, 14 lines, 2101 bytes, 1 world blocks"
+      ]
+    },
+    "^OK   inst probe \\(docs/325\\): \\[InstProbe\\] Enabled=1, ": {
+      "match": [
+        "OK   inst probe (docs/325): [InstProbe] Enabled=1, ts3fixes instprobe times each Sim instantiate / destroy by part from game start (instprobe: lines)"
+      ],
+      "noMatch": [
+        "OK   unseen bands (docs/322): edges 50,150,400,1000 m"
+      ]
+    },
+    "^ts3fixes: instprobe: on \\(docs/325\\), native \\[InstProbe\\] Enabled 1, ": {
+      "match": [
+        "ts3fixes: instprobe: on (docs/325), native [InstProbe] Enabled 1, switch instprobe False; measurement only, every hook calls EA unchanged"
+      ],
+      "noMatch": [
+        "ts3fixes: instprobe: on (docs/325), native [InstProbe] Enabled 0, switch instprobe True; measurement only, every hook calls EA unchanged"
+      ]
+    },
+    "^ts3fixes: instprobe: inst #\\d+ \\S+ scope (household|selected|npc|unknown) age \\S+ species \\S+ outfits \\d+ lot \\S+ path (pos|lot|offscreen)( nested)? t \\d+ total [\\d.]+ busy [\\d.]+ spot [\\d.]+ ageup [\\d.]+ create [\\d.]+ \\(native [\\d.]+ oncreation [\\d.]+ onstartup [\\d.]+\\) footprint [\\d.]+ initobj [\\d.]+ rest [\\d.]+ f0 [\\d.]+ f1 [\\d.]+ base [\\d.]+ yielded [01] ms": {
+      "match": [
+        "ts3fixes: instprobe: inst #12 visitor scope npc age YoungAdult species Human outfits 9 lot residential:1234 path pos t 5123456 total 41.20 busy 41.20 spot 0.00 ageup 0.00 create 30.10 (native 18.00 oncreation 7.10 onstartup 5.00) footprint 0.30 initobj 2.00 rest 8.80 f0 60.00 f1 18.00 base 16.70 yielded 0 ms",
+        "ts3fixes: instprobe: inst #3 load scope unknown age Adult species Human outfits 0 lot - path offscreen nested t 99 total 1.00 busy 1.00 spot 0.20 ageup 0.00 create 0.50 (native 0.30 oncreation 0.10 onstartup 0.10) footprint 0.10 initobj 0.00 rest 0.20 f0 1.00 f1 1.00 base 1.00 yielded 1 ms"
+      ],
+      "noMatch": [
+        "ts3fixes: instprobe: destroy steady scope npc age Adult species Human outfits 9 lot world:1 t 5 ms 2.10",
+        "ts3fixes: instprobe: inst #12 visitor scope npc age YoungAdult"
+      ]
+    },
+    "^ts3fixes: instprobe: destroy \\S+ scope ": {
+      "match": [
+        "ts3fixes: instprobe: destroy visitor scope npc age Adult species Human outfits 9 lot residential:12 t 5123 ms 2.10"
+      ],
+      "noMatch": [
+        "ts3fixes: instprobe: startuponly load scope household age Adult species Human outfits 9 lot residential:12 t 5 ms 1.00"
+      ]
+    },
+    "^ts3fixes: instprobe: summary end totals: events [1-9]\\d*, destroys [1-9]\\d*, startuponly \\d+, lines dropped \\d+, errors 0, ": {
+      "match": [
+        "ts3fixes: instprobe: summary end totals: events 37, destroys 10, startuponly 4, lines dropped 0, errors 0, samples dropped 0, native ini 1, switch False"
+      ],
+      "noMatch": [
+        "ts3fixes: instprobe: summary end totals: events 0, destroys 10, startuponly 4, lines dropped 0, errors 0, samples dropped 0, native ini 1, switch False",
+        "ts3fixes: instprobe: summary end totals: events 3, destroys 1, startuponly 0, lines dropped 0, errors 2, samples dropped 0, native ini 1, switch False"
+      ]
+    },
+    "^compat: Apex Radiance found at start \\(.*ApexStandDown=1": {
+      "match": [
+        "compat: Apex Radiance found at start (ApexRadiance.asi mutex), ApexRadiance.toml read, owned switches on: ObjectLookupIndex FastCacheCompression MemoryGuard ResourceLookupCache FileListCache FastMemory; ApexStandDown=1"
+      ],
+      "noMatch": [
+        "compat: Apex Radiance not loaded at start"
+      ]
+    },
+    "^diag: Bin add-ons: ApexRadiance\\.asi \\d+ KB v\\d+\\.\\d+\\.\\d+\\.\\d+, d3d9\\.dll 1\\d{3} KB ": {
+      "match": [
+        "diag: Bin add-ons: ApexRadiance.asi 16268 KB v4.0.13.0, d3d9.dll 1028 KB v10.0.17763.1 (DXVK), MonoPatcher.asi 38 KB, ts3native.asi 1602 KB"
+      ],
+      "noMatch": [
+        "diag: Bin add-ons: d3d9.dll 7672 KB v10.0.17763.1 (DXVK), MonoPatcher.asi 38 KB, ts3native.asi 1537 KB"
+      ]
+    },
+    "^ts3fixes: instprobe: summary \\S+ totals: .*errors [1-9]": {
+      "match": [
+        "ts3fixes: instprobe: summary 5min totals: events 3, destroys 1, startuponly 0, lines dropped 0, errors 2, samples dropped 0, native ini 1, switch False"
+      ],
+      "noMatch": [
+        "ts3fixes: instprobe: summary end totals: events 37, destroys 10, startuponly 4, lines dropped 0, errors 0, samples dropped 0, native ini 1, switch False"
+      ]
+    },
+    "^ts3fixes: instprobe lines capped": {
+      "match": [
+        "ts3fixes: instprobe lines capped at 8000"
+      ],
+      "noMatch": [
+        "ts3fixes: instprobe: summary end totals: events 37, destroys 10, startuponly 4, lines dropped 0, errors 0,"
+      ]
+    },
+    "^OK   create split \\(ME-7\\): \\[CreateSplit\\] Enabled=1, ": {
+      "match": [
+        "OK   create split (ME-7): [CreateSplit] Enabled=1, ts3fixes instprobe windows split the native row (createsplit # lines; needs [InstProbe] or instprobe)"
+      ],
+      "noMatch": [
+        "OK   create split (ME-7): 5 call sites",
+        "OK   inst probe (docs/325): [InstProbe] Enabled=1, ts3fixes instprobe times each Sim instantiate / destroy by part from game start (instprobe: lines)"
+      ]
+    },
+    "^createsplit #\\d+ native [\\d.]+ ms = host -?[\\d.]+ resolve -?[\\d.]+ alloc -?[\\d.]+ compinit -?[\\d.]+ ctor -?[\\d.]+ place -?[\\d.]+ other -?[\\d.]+ \\(excl [\\d.]+, other by native clock -?[\\d.]+\\) sum [\\d.]+ (ok|over)": {
+      "match": [
+        "createsplit #7 native 18.20 ms = host 1.10 resolve 3.20 alloc 0.40 compinit 9.00 ctor 2.50 place 0.30 other 1.70 (excl 0.00, other by native clock 1.65) sum 18.20 ok",
+        "createsplit #8 native 0.20 ms = host 0.10 resolve 0.05 alloc 0.01 compinit 0.09 ctor 0.00 place 0.00 other -0.05 (excl 0.00, other by native clock 0.01) sum 0.20 over"
+      ],
+      "noMatch": [
+        "createsplit #9 native 1.00 ms = host 0.10 resolve 0.05 alloc 0.01 compinit 0.09 ctor 0.00 place 0.00 other 0.75 (excl 0.00, other by native clock 0.70) sum 1.00 unbalanced",
+        "createsplit: summary windows 3 over 0 unbalanced 0 nested 0 lines dropped 0; mean ms native 10.00 = host 1.00"
+      ]
+    },
+    "^ts3fixes: instprobe: inst #\\d+ .* yielded [01] ms createsplit #\\d+": {
+      "match": [
+        "ts3fixes: instprobe: inst #12 visitor scope npc age YoungAdult species Human outfits 9 lot residential:1234 path pos t 5123456 total 41.20 busy 41.20 spot 0.00 ageup 0.00 create 30.10 (native 18.00 oncreation 7.10 onstartup 5.00) footprint 0.30 initobj 2.00 rest 8.80 f0 60.00 f1 18.00 base 16.70 yielded 0 ms createsplit #7"
+      ],
+      "noMatch": [
+        "ts3fixes: instprobe: inst #12 visitor scope npc age YoungAdult species Human outfits 9 lot residential:1234 path pos t 5123456 total 41.20 busy 41.20 spot 0.00 ageup 0.00 create 30.10 (native 18.00 oncreation 7.10 onstartup 5.00) footprint 0.30 initobj 2.00 rest 8.80 f0 60.00 f1 18.00 base 16.70 yielded 0 ms"
+      ]
+    },
+    "^createsplit: summary windows [1-9]\\d* over \\d+ unbalanced 0 nested \\d+ lines dropped \\d+; mean ms native ": {
+      "match": [
+        "createsplit: summary windows 37 over 1 unbalanced 0 nested 0 lines dropped 0; mean ms native 14.20 = host 1.00 resolve 2.00 alloc 0.50 compinit 8.00 ctor 1.50 place 0.20 other 1.00 (excl 0.00)"
+      ],
+      "noMatch": [
+        "createsplit: summary windows 0 over 0 unbalanced 0 nested 0 lines dropped 0; mean ms native 0.00 = host 0.00",
+        "createsplit: summary windows 5 over 0 unbalanced 2 nested 0 lines dropped 0; mean ms native 3.00 = host 0.10"
+      ]
+    },
+    "^createsplit #\\d+ .* (SUMFAIL|unbalanced)": {
+      "match": [
+        "createsplit #9 native 1.00 ms = host 0.10 resolve 0.05 alloc 0.01 compinit 0.09 ctor 0.00 place 0.00 other 0.75 (excl 0.00, other by native clock 0.70) sum 1.00 unbalanced",
+        "createsplit #9 native 1.00 ms = host 0.10 resolve 0.05 alloc 0.01 compinit 0.09 ctor 0.00 place 0.00 other 0.75 (excl 0.00, other by native clock 0.70) sum 1.10 SUMFAIL"
+      ],
+      "noMatch": [
+        "createsplit #7 native 18.20 ms = host 1.10 resolve 3.20 alloc 0.40 compinit 9.00 ctor 2.50 place 0.30 other 1.70 (excl 0.00, other by native clock 1.65) sum 18.20 ok"
+      ]
+    },
+    "^(SKIP|FAIL) create split": {
+      "match": [
+        "SKIP create split (ME-7): script create resolve, Object_Allocate, Object_InitComponents, script object create: call at 0x00D7BADB is not a call to 0x00937F60, nothing written",
+        "FAIL create split (ME-7): script create resolve, Object_Allocate, Object_InitComponents, script object create: VirtualProtect at 0x0093A21C (err 5)"
+      ],
+      "noMatch": [
+        "OK   create split (ME-7): script create resolve, Object_Allocate, Object_InitComponents, script object create: 5 call sites"
+      ]
+    }
+  },
+  "jobs": [
+    {
+      "id": "bp-farstack4b-objects",
+      "note": "[est 16 min] One load on Bridgeport Spring, 4 windows: FO-4 park-promote, FO-9 exposure, FO-10 zombie wake, FO-12 puddle wake. Each item keeps its source job's fixesRequire. Job fixesOn and [Far] Sidecar=1 as bp-farstack4-objects (the FO-8 corrected set; FO-9 exposure's source had farobjapply on). Windows cut to the repro's steps + 1 min.",
+      "asi": "game-copy/farstack4b-1204/ts3native.asi",
+      "iniBase": "game-copy/farstack4b-1204/ts3native.ini",
+      "fixesPackage": "game-copy/farstack4b-1204/ts3fixes.package",
+      "pinReason": "local/farstack4b-1204 = local/farstack4-1204 989537b5 + FS-5 guard-check repros (feature/fs5-one-instance-1204 475039cb: repros.json, a FarInst.cs comment, the docs/340 FS-5 row), merged --no-ff, never pushed. No code change after farstack4-1204, so game-copy/farstack4b-1204/ holds byte copies of the game-copy/farstack4-1204/ build (ts3native, ts3fixes, ts3agent). Run from the prw-farstack4b worktree: the FS-5 repros there run the on arm only. Rerun b: ts3fixes.package (sha256 0d4317e5) rebuilt in this worktree at the farhold-sim-save check fix (FarHoldSims.cs check and FarHoldSimCore.SaveWhy, harness check only; on top of the cherry-picked park fixes 58340287 and 48cbce52); the old package is kept as ts3fixes.package.pre-holdsave. ts3native.asi, ts3native.ini and ts3agent.package unchanged. Rerun c: ts3fixes.package (sha256 b9aa1b5d) rebuilt at the far-object apply fix (FarApply.cs / FarObjApply.cs: the row class from the owner's type; FarObj.cs: a row that cannot be classified no longer makes the lot unreadable, the first error is named); the old package is kept as ts3fixes.package.pre-applyfix.",
+      "releaseDefaults": true,
+      "save": "Baseline-BP-Spring",
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "minCounters": 1,
+      "shadowCheck": false,
+      "noiseCheck": false,
+      "scriptErrorsMax": 0,
+      "timeoutMin": 40,
+      "ini": {
+        "Far.Sidecar": 1,
+        "UserDiag.Enabled": 1,
+        "Interp.Depth128": 1
+      },
+      "rewind": false,
+      "run": {
+        "profile": {
+          "seed": 12345,
+          "minutes": 3,
+          "noSamplers": true,
+          "fixesOn": "farobj,farobjlight,farobjlot,farobjapply,farhold",
+          "fixesReport": "farobj,farHold,farHub,farSidecar,ownerConflict",
+          "repros": [
+            {
+              "id": "farobj-park-promote",
+              "minutes": 4,
+              "fixesRequire": "farobjPark>=1,farobjPromoteDue>=1,farHoldForeignRelease>=1,farobjParkedLots<=0,farobjApplyDiff<=0,farobjGoNearFallback<=0,farobjApplyLeft<=0,farobjParkedHousehold<=0,farobjOrphans<=0,farobjLate<=0,farobjHhPulseSkip<=0,farobjErrors<=0,farHubErrors<=0,farHoldErrors<=0,ownerConflict<=0"
+            },
+            {
+              "id": "farobj-exposure",
+              "minutes": 4,
+              "fixesRequire": "farobjExposureRows>=1,farobjExposureBad<=0,farobjSeeded>=1,farobjApplyDiff<=0,farobjGoNearFallback<=0,farobjParkedHousehold<=0,farobjOrphans<=0,farobjLate<=0,farobjHhPulseSkip<=0,farobjErrors<=0,farHubErrors<=0,farHoldErrors<=0,ownerConflict<=0"
+            },
+            {
+              "id": "farobj-zombie-wake",
+              "minutes": 3,
+              "fixesRequire": "farobjForced>=1,farobjForcedBad<=0,farobjSimArrive>=1,farobjParkedHousehold<=0,farobjOrphans<=0,farobjLate<=0,farobjHhPulseSkip<=0,farobjErrors<=0,farHubErrors<=0,farHoldErrors<=0,ownerConflict<=0"
+            },
+            {
+              "id": "farobj-season-puddle-wake",
+              "minutes": 3,
+              "fixesRequire": "farobjPark>=1,farobjPromoteWrite>=1,farobjLate<=0,farobjParkedHousehold<=0,farobjOrphans<=0,farobjHhPulseSkip<=0,farobjErrors<=0,farobjTrafficErrors<=0,farobjVehHhParked<=0,farobjVehGone<=0,farobjTrafficAlarmParked<=0,farobjApplyDiff<=0,farobjGoNearFallback<=0,farHubErrors<=0,farHoldErrors<=0,ownerConflict<=0"
+            }
+          ]
+        }
+      },
+      "logRequire": {
+        "^ts3native 0\\.36\\.311-m1203m ": 1
+      },
+      "logForbid": {
+        "^ts3fixes: farobj: HOUSEHOLD CHECK MISSED": 0,
+        "^far: \\S+ \\S+: [btv]\\w+ \\(": 0,
+        "^far: \\S+ \\S+: not written ": 0,
+        "^far: \\S+: put refused ": 0,
+        "^FAIL( |$)": 0
+      },
+      "earlyGates": [
+        {
+          "afterSec": 120,
+          "counter": "fixes:farHoldErrors",
+          "op": "<=",
+          "value": 0,
+          "why": "farhold errors (must stay 0)"
+        },
+        {
+          "afterSec": 120,
+          "counter": "fixes:farSurfErrors",
+          "op": "<=",
+          "value": 0,
+          "why": "far call surface errors (must stay 0)"
+        },
+        {
+          "afterSec": 120,
+          "counter": "fixes:farobjParkedHousehold",
+          "op": "<=",
+          "value": 0,
+          "why": "a household lot was parked (must stay 0)"
+        }
+      ],
+      "regexCases": {
+        "^ts3native 0\\.36\\.311-m1203m ": {
+          "match": [
+            "ts3native 0.36.311-m1203m 2026-12-04 14:00:00"
+          ],
+          "noMatch": [
+            "ts3native 0.36.306-m1126b 2026-11-26 10:00:00"
+          ]
+        },
+        "^ts3fixes: farobj: HOUSEHOLD CHECK MISSED": {
+          "match": [
+            "ts3fixes: farobj: HOUSEHOLD CHECK MISSED on parked lot 0x5A1D3C0011223344, promoted",
+            "ts3fixes: farobj: HOUSEHOLD CHECK MISSED on lot 0x5A1D3C0011223344, record dropped"
+          ],
+          "noMatch": [
+            "ts3fixes: farobj: counts; on True, light True, shadow False, probe False, hooks True, records 12 (high 14)",
+            "ts3fixes: farpark: counts; lot True, read True, parked 3 (high 5)"
+          ]
+        },
+        "^far: \\S+ \\S+: [btv]\\w+ \\(": {
+          "match": [
+            "far: Baseline-BP-Spring.sims3 BridgePort: bad (0 world blocks kept for the next write)",
+            "far: Baseline-BP-Spring.sims3 BridgePort: version (0 world blocks kept for the next write)",
+            "far: Baseline-BP-Spring.sims3 BridgePort: toobig (0 world blocks kept for the next write)"
+          ],
+          "noMatch": [
+            "far: Baseline-BP-Spring.sims3 BridgePort: ok (1 world blocks kept for the next write)",
+            "far: Baseline-BP-Spring.sims3 BridgePort: stale (1 world blocks kept for the next write)",
+            "far: Baseline-BP-Spring.sims3 BridgePort: missing (0 world blocks kept for the next write)",
+            "far: Baseline-BP-Spring.sims3 BridgePort: written, 14 lines, 2101 bytes, 1 world blocks"
+          ]
+        },
+        "^far: \\S+ \\S+: not written ": {
+          "match": [
+            "far: Baseline-BP-Spring.sims3 BridgePort: not written (block refused or empty)"
+          ],
+          "noMatch": [
+            "far: Baseline-BP-Spring.sims3 BridgePort: written, 14 lines, 2101 bytes, 1 world blocks"
+          ]
+        },
+        "^far: \\S+: put refused ": {
+          "match": [
+            "far: Baseline-BP-Spring.sims3: put refused (household id): {\"t\":\"E\",\"ticks\":\"1834100\",\"id\":\"77\""
+          ],
+          "noMatch": [
+            "far: Baseline-BP-Spring.sims3 BridgePort: written, 14 lines, 2101 bytes, 1 world blocks"
+          ]
+        },
+        "^FAIL( |$)": {
+          "match": [
+            "FAIL repro farsim-gf1-scope: step 6",
+            "FAIL repro farsim-park-save: step 6",
+            "FAIL repro farsim-dup-build: step 4",
+            "FAIL repro farsim-ageup-build: step 4",
+            "FAIL repro farsim-own-clamp: step 5"
+          ],
+          "noMatch": [
+            "farsimt3 park check: FAIL-safe line",
+            "OK   repro farsim-gf1-scope",
+            "OK   repro farsim-park-save",
+            "farsimoneinst: FAIL-safe line",
+            "OK   repro farsim-dup-build",
+            "OK   repro farsim-ageup-build",
+            "farsimt3 check: FAIL-safe line",
+            "OK   repro farsim-own-clamp"
+          ]
+        }
+      },
+      "scriptErrorsReport": [
+        "===== WishVariety (status|wish log)"
+      ]
+    },
+    {
+      "id": "bp-farstack4b-hhtoo",
+      "note": "[est 10 min] The only HouseholdToo=1 job (fo8-correct-1204's bp-fo8-hhtoo needs it): farobj-apply-classes under [Experimental] HouseholdToo=1, the fixesRequire of that job.",
+      "asi": "game-copy/farstack4b-1204/ts3native.asi",
+      "iniBase": "game-copy/farstack4b-1204/ts3native.ini",
+      "fixesPackage": "game-copy/farstack4b-1204/ts3fixes.package",
+      "pinReason": "local/farstack4b-1204 = local/farstack4-1204 989537b5 + FS-5 guard-check repros (feature/fs5-one-instance-1204 475039cb: repros.json, a FarInst.cs comment, the docs/340 FS-5 row), merged --no-ff, never pushed. No code change after farstack4-1204, so game-copy/farstack4b-1204/ holds byte copies of the game-copy/farstack4-1204/ build (ts3native, ts3fixes, ts3agent). Run from the prw-farstack4b worktree: the FS-5 repros there run the on arm only. Rerun b: ts3fixes.package (sha256 0d4317e5) rebuilt in this worktree at the farhold-sim-save check fix (FarHoldSims.cs check and FarHoldSimCore.SaveWhy, harness check only; on top of the cherry-picked park fixes 58340287 and 48cbce52); the old package is kept as ts3fixes.package.pre-holdsave. ts3native.asi, ts3native.ini and ts3agent.package unchanged. Rerun c: ts3fixes.package (sha256 b9aa1b5d) rebuilt at the far-object apply fix (FarApply.cs / FarObjApply.cs: the row class from the owner's type; FarObj.cs: a row that cannot be classified no longer makes the lot unreadable, the first error is named); the old package is kept as ts3fixes.package.pre-applyfix.",
+      "releaseDefaults": true,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "minCounters": 1,
+      "shadowCheck": false,
+      "scriptErrorsMax": 0,
+      "noiseCheck": false,
+      "save": "Baseline-BP-Spring",
+      "timeoutMin": 30,
+      "run": {
+        "profile": {
+          "seed": 12345,
+          "minutes": 3,
+          "noSamplers": true,
+          "fixesOn": "farobj,farobjlight,farobjlot,farobjapply,farhold",
+          "fixesReport": "farobj,farHold,farHub,farSidecar,ownerConflict",
+          "repros": [
+            {
+              "id": "farobj-apply-classes",
+              "minutes": 8,
+              "fixesRequire": "farobjSeeded>=1,farobjSeedBad<=0,farSidecarHouseholdRefused<=0,farobjApplyDiff<=0,farobjGoNearFallback<=0,farobjApplyLeft<=0,farobjParkedHousehold<=0,farobjOrphans<=0,farobjLate<=0,farobjHhPulseSkip<=0,farobjErrors<=0,farHubErrors<=0,farHoldErrors<=0,ownerConflict<=0"
+            }
+          ]
+        }
+      },
+      "logForbid": {
+        "^ts3fixes: farobj: HOUSEHOLD CHECK MISSED": 0
+      },
+      "ini": {
+        "Experimental.HouseholdToo": 1,
+        "UserDiag.Enabled": 1,
+        "Interp.Depth128": 1
+      },
+      "rewind": false,
+      "earlyGates": [
+        {
+          "afterSec": 120,
+          "counter": "fixes:farHoldErrors",
+          "op": "<=",
+          "value": 0,
+          "why": "farhold errors (must stay 0)"
+        },
+        {
+          "afterSec": 120,
+          "counter": "fixes:farSurfErrors",
+          "op": "<=",
+          "value": 0,
+          "why": "far call surface errors (must stay 0)"
+        }
+      ],
+      "regexCases": {
+        "^ts3fixes: farobj: HOUSEHOLD CHECK MISSED": {
+          "match": [
+            "ts3fixes: farobj: HOUSEHOLD CHECK MISSED on parked lot 0x5A1D3C0011223344, promoted",
+            "ts3fixes: farobj: HOUSEHOLD CHECK MISSED on lot 0x5A1D3C0011223344, record dropped"
+          ],
+          "noMatch": [
+            "ts3fixes: farobj: counts; on True, light True, shadow False, probe False, hooks True, records 12 (high 14)",
+            "ts3fixes: farpark: counts; lot True, read True, parked 3 (high 5)"
+          ]
+        }
+      },
+      "scriptErrorsReport": [
+        "===== WishVariety (status|wish log)"
+      ]
+    },
+    {
+      "id": "ip-farstack4b-me7",
+      "note": "[est 11 min] ME-7 create split, one session window on Isla Paradiso Spring (me7-create-split-1204's me7-ip).",
+      "asi": "game-copy/farstack4b-1204/ts3native.asi",
+      "iniBase": "game-copy/farstack4b-1204/ts3native.ini",
+      "fixesPackage": "game-copy/farstack4b-1204/ts3fixes.package",
+      "pinReason": "local/farstack4b-1204 = local/farstack4-1204 989537b5 + FS-5 guard-check repros (feature/fs5-one-instance-1204 475039cb: repros.json, a FarInst.cs comment, the docs/340 FS-5 row), merged --no-ff, never pushed. No code change after farstack4-1204, so game-copy/farstack4b-1204/ holds byte copies of the game-copy/farstack4-1204/ build (ts3native, ts3fixes, ts3agent). Run from the prw-farstack4b worktree: the FS-5 repros there run the on arm only. Rerun b: ts3fixes.package (sha256 0d4317e5) rebuilt in this worktree at the farhold-sim-save check fix (FarHoldSims.cs check and FarHoldSimCore.SaveWhy, harness check only; on top of the cherry-picked park fixes 58340287 and 48cbce52); the old package is kept as ts3fixes.package.pre-holdsave. ts3native.asi, ts3native.ini and ts3agent.package unchanged. Rerun c: ts3fixes.package (sha256 b9aa1b5d) rebuilt at the far-object apply fix (FarApply.cs / FarObjApply.cs: the row class from the owner's type; FarObj.cs: a row that cannot be classified no longer makes the lot unreadable, the first error is named); the old package is kept as ts3fixes.package.pre-applyfix.",
+      "releaseDefaults": true,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "noiseCheck": false,
+      "shadowCheck": false,
+      "scriptErrorsMax": 0,
+      "ini": {
+        "InstProbe.Enabled": 1,
+        "UserDiag.LinesPerPrefix": 8000,
+        "CreateSplit.Enabled": 1,
+        "UserDiag.Enabled": 1,
+        "Interp.Depth128": 1
+      },
+      "logRequire": {
+        "^ts3native 0\\.36\\.311-m1203m ": 1,
+        "^OK   inst probe \\(docs/325\\): \\[InstProbe\\] Enabled=1, ": 1,
+        "^ts3fixes: instprobe: on \\(docs/325\\), native \\[InstProbe\\] Enabled 1, ": 1,
+        "^ts3fixes: instprobe: inst #\\d+ \\S+ scope (household|selected|npc|unknown) age \\S+ species \\S+ outfits \\d+ lot \\S+ path (pos|lot|offscreen)( nested)? t \\d+ total [\\d.]+ busy [\\d.]+ spot [\\d.]+ ageup [\\d.]+ create [\\d.]+ \\(native [\\d.]+ oncreation [\\d.]+ onstartup [\\d.]+\\) footprint [\\d.]+ initobj [\\d.]+ rest [\\d.]+ f0 [\\d.]+ f1 [\\d.]+ base [\\d.]+ yielded [01] ms": 1,
+        "^ts3fixes: instprobe: destroy \\S+ scope ": 1,
+        "^ts3fixes: instprobe: summary end totals: events [1-9]\\d*, destroys [1-9]\\d*, startuponly \\d+, lines dropped \\d+, errors 0, ": 1,
+        "^compat: Apex Radiance found at start \\(.*ApexStandDown=1": 1,
+        "^diag: Bin add-ons: ApexRadiance\\.asi \\d+ KB v\\d+\\.\\d+\\.\\d+\\.\\d+, d3d9\\.dll 1\\d{3} KB ": 1,
+        "^OK   create split \\(ME-7\\): \\[CreateSplit\\] Enabled=1, ": 1,
+        "^createsplit #\\d+ native [\\d.]+ ms = host -?[\\d.]+ resolve -?[\\d.]+ alloc -?[\\d.]+ compinit -?[\\d.]+ ctor -?[\\d.]+ place -?[\\d.]+ other -?[\\d.]+ \\(excl [\\d.]+, other by native clock -?[\\d.]+\\) sum [\\d.]+ (ok|over)": 1,
+        "^ts3fixes: instprobe: inst #\\d+ .* yielded [01] ms createsplit #\\d+": 1,
+        "^createsplit: summary windows [1-9]\\d* over \\d+ unbalanced 0 nested \\d+ lines dropped \\d+; mean ms native ": 1
+      },
+      "logForbid": {
+        "^ts3fixes: instprobe: summary \\S+ totals: .*errors [1-9]": 0,
+        "^ts3fixes: instprobe lines capped": 0,
+        "^createsplit #\\d+ .* (SUMFAIL|unbalanced)": 0,
+        "^(SKIP|FAIL) create split": 0
+      },
+      "save": "Baseline-IP-Spring",
+      "timeoutMin": 25,
+      "run": {
+        "profile": {
+          "seed": 12345,
+          "minutes": 3,
+          "noSamplers": true,
+          "repros": [
+            {
+              "id": "inst-probe-session",
+              "minutes": 9
+            }
+          ]
+        }
+      },
+      "rewind": false,
+      "earlyGates": [
+        {
+          "afterSec": 120,
+          "counter": "fixes:farHoldErrors",
+          "op": "<=",
+          "value": 0,
+          "why": "farhold errors (must stay 0)"
+        },
+        {
+          "afterSec": 120,
+          "counter": "fixes:farSurfErrors",
+          "op": "<=",
+          "value": 0,
+          "why": "far call surface errors (must stay 0)"
+        }
+      ],
+      "regexCases": {
+        "^ts3native 0\\.36\\.311-m1203m ": {
+          "match": [
+            "ts3native 0.36.311-m1203m 2026-12-04 14:00:00"
+          ],
+          "noMatch": [
+            "ts3native 0.36.306-m1126b 2026-11-26 10:00:00"
+          ]
+        },
+        "^OK   inst probe \\(docs/325\\): \\[InstProbe\\] Enabled=1, ": {
+          "match": [
+            "OK   inst probe (docs/325): [InstProbe] Enabled=1, ts3fixes instprobe times each Sim instantiate / destroy by part from game start (instprobe: lines)"
+          ],
+          "noMatch": [
+            "OK   unseen bands (docs/322): edges 50,150,400,1000 m"
+          ]
+        },
+        "^ts3fixes: instprobe: on \\(docs/325\\), native \\[InstProbe\\] Enabled 1, ": {
+          "match": [
+            "ts3fixes: instprobe: on (docs/325), native [InstProbe] Enabled 1, switch instprobe False; measurement only, every hook calls EA unchanged"
+          ],
+          "noMatch": [
+            "ts3fixes: instprobe: on (docs/325), native [InstProbe] Enabled 0, switch instprobe True; measurement only, every hook calls EA unchanged"
+          ]
+        },
+        "^ts3fixes: instprobe: inst #\\d+ \\S+ scope (household|selected|npc|unknown) age \\S+ species \\S+ outfits \\d+ lot \\S+ path (pos|lot|offscreen)( nested)? t \\d+ total [\\d.]+ busy [\\d.]+ spot [\\d.]+ ageup [\\d.]+ create [\\d.]+ \\(native [\\d.]+ oncreation [\\d.]+ onstartup [\\d.]+\\) footprint [\\d.]+ initobj [\\d.]+ rest [\\d.]+ f0 [\\d.]+ f1 [\\d.]+ base [\\d.]+ yielded [01] ms": {
+          "match": [
+            "ts3fixes: instprobe: inst #12 visitor scope npc age YoungAdult species Human outfits 9 lot residential:1234 path pos t 5123456 total 41.20 busy 41.20 spot 0.00 ageup 0.00 create 30.10 (native 18.00 oncreation 7.10 onstartup 5.00) footprint 0.30 initobj 2.00 rest 8.80 f0 60.00 f1 18.00 base 16.70 yielded 0 ms",
+            "ts3fixes: instprobe: inst #3 load scope unknown age Adult species Human outfits 0 lot - path offscreen nested t 99 total 1.00 busy 1.00 spot 0.20 ageup 0.00 create 0.50 (native 0.30 oncreation 0.10 onstartup 0.10) footprint 0.10 initobj 0.00 rest 0.20 f0 1.00 f1 1.00 base 1.00 yielded 1 ms"
+          ],
+          "noMatch": [
+            "ts3fixes: instprobe: destroy steady scope npc age Adult species Human outfits 9 lot world:1 t 5 ms 2.10",
+            "ts3fixes: instprobe: inst #12 visitor scope npc age YoungAdult"
+          ]
+        },
+        "^ts3fixes: instprobe: destroy \\S+ scope ": {
+          "match": [
+            "ts3fixes: instprobe: destroy visitor scope npc age Adult species Human outfits 9 lot residential:12 t 5123 ms 2.10"
+          ],
+          "noMatch": [
+            "ts3fixes: instprobe: startuponly load scope household age Adult species Human outfits 9 lot residential:12 t 5 ms 1.00"
+          ]
+        },
+        "^ts3fixes: instprobe: summary end totals: events [1-9]\\d*, destroys [1-9]\\d*, startuponly \\d+, lines dropped \\d+, errors 0, ": {
+          "match": [
+            "ts3fixes: instprobe: summary end totals: events 37, destroys 10, startuponly 4, lines dropped 0, errors 0, samples dropped 0, native ini 1, switch False"
+          ],
+          "noMatch": [
+            "ts3fixes: instprobe: summary end totals: events 0, destroys 10, startuponly 4, lines dropped 0, errors 0, samples dropped 0, native ini 1, switch False",
+            "ts3fixes: instprobe: summary end totals: events 3, destroys 1, startuponly 0, lines dropped 0, errors 2, samples dropped 0, native ini 1, switch False"
+          ]
+        },
+        "^compat: Apex Radiance found at start \\(.*ApexStandDown=1": {
+          "match": [
+            "compat: Apex Radiance found at start (ApexRadiance.asi mutex), ApexRadiance.toml read, owned switches on: ObjectLookupIndex FastCacheCompression MemoryGuard ResourceLookupCache FileListCache FastMemory; ApexStandDown=1"
+          ],
+          "noMatch": [
+            "compat: Apex Radiance not loaded at start"
+          ]
+        },
+        "^diag: Bin add-ons: ApexRadiance\\.asi \\d+ KB v\\d+\\.\\d+\\.\\d+\\.\\d+, d3d9\\.dll 1\\d{3} KB ": {
+          "match": [
+            "diag: Bin add-ons: ApexRadiance.asi 16268 KB v4.0.13.0, d3d9.dll 1028 KB v10.0.17763.1 (DXVK), MonoPatcher.asi 38 KB, ts3native.asi 1602 KB"
+          ],
+          "noMatch": [
+            "diag: Bin add-ons: d3d9.dll 7672 KB v10.0.17763.1 (DXVK), MonoPatcher.asi 38 KB, ts3native.asi 1537 KB"
+          ]
+        },
+        "^OK   create split \\(ME-7\\): \\[CreateSplit\\] Enabled=1, ": {
+          "match": [
+            "OK   create split (ME-7): [CreateSplit] Enabled=1, ts3fixes instprobe windows split the native row (createsplit # lines; needs [InstProbe] or instprobe)"
+          ],
+          "noMatch": [
+            "OK   create split (ME-7): 5 call sites",
+            "OK   inst probe (docs/325): [InstProbe] Enabled=1, ts3fixes instprobe times each Sim instantiate / destroy by part from game start (instprobe: lines)"
+          ]
+        },
+        "^createsplit #\\d+ native [\\d.]+ ms = host -?[\\d.]+ resolve -?[\\d.]+ alloc -?[\\d.]+ compinit -?[\\d.]+ ctor -?[\\d.]+ place -?[\\d.]+ other -?[\\d.]+ \\(excl [\\d.]+, other by native clock -?[\\d.]+\\) sum [\\d.]+ (ok|over)": {
+          "match": [
+            "createsplit #7 native 18.20 ms = host 1.10 resolve 3.20 alloc 0.40 compinit 9.00 ctor 2.50 place 0.30 other 1.70 (excl 0.00, other by native clock 1.65) sum 18.20 ok",
+            "createsplit #8 native 0.20 ms = host 0.10 resolve 0.05 alloc 0.01 compinit 0.09 ctor 0.00 place 0.00 other -0.05 (excl 0.00, other by native clock 0.01) sum 0.20 over"
+          ],
+          "noMatch": [
+            "createsplit #9 native 1.00 ms = host 0.10 resolve 0.05 alloc 0.01 compinit 0.09 ctor 0.00 place 0.00 other 0.75 (excl 0.00, other by native clock 0.70) sum 1.00 unbalanced",
+            "createsplit: summary windows 3 over 0 unbalanced 0 nested 0 lines dropped 0; mean ms native 10.00 = host 1.00"
+          ]
+        },
+        "^ts3fixes: instprobe: inst #\\d+ .* yielded [01] ms createsplit #\\d+": {
+          "match": [
+            "ts3fixes: instprobe: inst #12 visitor scope npc age YoungAdult species Human outfits 9 lot residential:1234 path pos t 5123456 total 41.20 busy 41.20 spot 0.00 ageup 0.00 create 30.10 (native 18.00 oncreation 7.10 onstartup 5.00) footprint 0.30 initobj 2.00 rest 8.80 f0 60.00 f1 18.00 base 16.70 yielded 0 ms createsplit #7"
+          ],
+          "noMatch": [
+            "ts3fixes: instprobe: inst #12 visitor scope npc age YoungAdult species Human outfits 9 lot residential:1234 path pos t 5123456 total 41.20 busy 41.20 spot 0.00 ageup 0.00 create 30.10 (native 18.00 oncreation 7.10 onstartup 5.00) footprint 0.30 initobj 2.00 rest 8.80 f0 60.00 f1 18.00 base 16.70 yielded 0 ms"
+          ]
+        },
+        "^createsplit: summary windows [1-9]\\d* over \\d+ unbalanced 0 nested \\d+ lines dropped \\d+; mean ms native ": {
+          "match": [
+            "createsplit: summary windows 37 over 1 unbalanced 0 nested 0 lines dropped 0; mean ms native 14.20 = host 1.00 resolve 2.00 alloc 0.50 compinit 8.00 ctor 1.50 place 0.20 other 1.00 (excl 0.00)"
+          ],
+          "noMatch": [
+            "createsplit: summary windows 0 over 0 unbalanced 0 nested 0 lines dropped 0; mean ms native 0.00 = host 0.00",
+            "createsplit: summary windows 5 over 0 unbalanced 2 nested 0 lines dropped 0; mean ms native 3.00 = host 0.10"
+          ]
+        },
+        "^ts3fixes: instprobe: summary \\S+ totals: .*errors [1-9]": {
+          "match": [
+            "ts3fixes: instprobe: summary 5min totals: events 3, destroys 1, startuponly 0, lines dropped 0, errors 2, samples dropped 0, native ini 1, switch False"
+          ],
+          "noMatch": [
+            "ts3fixes: instprobe: summary end totals: events 37, destroys 10, startuponly 4, lines dropped 0, errors 0, samples dropped 0, native ini 1, switch False"
+          ]
+        },
+        "^ts3fixes: instprobe lines capped": {
+          "match": [
+            "ts3fixes: instprobe lines capped at 8000"
+          ],
+          "noMatch": [
+            "ts3fixes: instprobe: summary end totals: events 37, destroys 10, startuponly 4, lines dropped 0, errors 0,"
+          ]
+        },
+        "^createsplit #\\d+ .* (SUMFAIL|unbalanced)": {
+          "match": [
+            "createsplit #9 native 1.00 ms = host 0.10 resolve 0.05 alloc 0.01 compinit 0.09 ctor 0.00 place 0.00 other 0.75 (excl 0.00, other by native clock 0.70) sum 1.00 unbalanced",
+            "createsplit #9 native 1.00 ms = host 0.10 resolve 0.05 alloc 0.01 compinit 0.09 ctor 0.00 place 0.00 other 0.75 (excl 0.00, other by native clock 0.70) sum 1.10 SUMFAIL"
+          ],
+          "noMatch": [
+            "createsplit #7 native 18.20 ms = host 1.10 resolve 3.20 alloc 0.40 compinit 9.00 ctor 2.50 place 0.30 other 1.70 (excl 0.00, other by native clock 1.65) sum 18.20 ok"
+          ]
+        },
+        "^(SKIP|FAIL) create split": {
+          "match": [
+            "SKIP create split (ME-7): script create resolve, Object_Allocate, Object_InitComponents, script object create: call at 0x00D7BADB is not a call to 0x00937F60, nothing written",
+            "FAIL create split (ME-7): script create resolve, Object_Allocate, Object_InitComponents, script object create: VirtualProtect at 0x0093A21C (err 5)"
+          ],
+          "noMatch": [
+            "OK   create split (ME-7): script create resolve, Object_Allocate, Object_InitComponents, script object create: 5 call sites"
+          ]
+        }
+      },
+      "scriptErrorsReport": [
+        "===== WishVariety (status|wish log)"
+      ]
+    },
+    {
+      "id": "sv-farstack4b-me7",
+      "note": "[est 11 min] ME-7 create split, one session window on Sunset Valley Spring (me7-create-split-1204's me7-sv).",
+      "asi": "game-copy/farstack4b-1204/ts3native.asi",
+      "iniBase": "game-copy/farstack4b-1204/ts3native.ini",
+      "fixesPackage": "game-copy/farstack4b-1204/ts3fixes.package",
+      "pinReason": "local/farstack4b-1204 = local/farstack4-1204 989537b5 + FS-5 guard-check repros (feature/fs5-one-instance-1204 475039cb: repros.json, a FarInst.cs comment, the docs/340 FS-5 row), merged --no-ff, never pushed. No code change after farstack4-1204, so game-copy/farstack4b-1204/ holds byte copies of the game-copy/farstack4-1204/ build (ts3native, ts3fixes, ts3agent). Run from the prw-farstack4b worktree: the FS-5 repros there run the on arm only. Rerun b: ts3fixes.package (sha256 0d4317e5) rebuilt in this worktree at the farhold-sim-save check fix (FarHoldSims.cs check and FarHoldSimCore.SaveWhy, harness check only; on top of the cherry-picked park fixes 58340287 and 48cbce52); the old package is kept as ts3fixes.package.pre-holdsave. ts3native.asi, ts3native.ini and ts3agent.package unchanged. Rerun c: ts3fixes.package (sha256 b9aa1b5d) rebuilt at the far-object apply fix (FarApply.cs / FarObjApply.cs: the row class from the owner's type; FarObj.cs: a row that cannot be classified no longer makes the lot unreadable, the first error is named); the old package is kept as ts3fixes.package.pre-applyfix.",
+      "releaseDefaults": true,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "noiseCheck": false,
+      "shadowCheck": false,
+      "scriptErrorsMax": 0,
+      "ini": {
+        "InstProbe.Enabled": 1,
+        "UserDiag.LinesPerPrefix": 8000,
+        "CreateSplit.Enabled": 1,
+        "UserDiag.Enabled": 1,
+        "Interp.Depth128": 1
+      },
+      "logRequire": {
+        "^ts3native 0\\.36\\.311-m1203m ": 1,
+        "^OK   inst probe \\(docs/325\\): \\[InstProbe\\] Enabled=1, ": 1,
+        "^ts3fixes: instprobe: on \\(docs/325\\), native \\[InstProbe\\] Enabled 1, ": 1,
+        "^ts3fixes: instprobe: inst #\\d+ \\S+ scope (household|selected|npc|unknown) age \\S+ species \\S+ outfits \\d+ lot \\S+ path (pos|lot|offscreen)( nested)? t \\d+ total [\\d.]+ busy [\\d.]+ spot [\\d.]+ ageup [\\d.]+ create [\\d.]+ \\(native [\\d.]+ oncreation [\\d.]+ onstartup [\\d.]+\\) footprint [\\d.]+ initobj [\\d.]+ rest [\\d.]+ f0 [\\d.]+ f1 [\\d.]+ base [\\d.]+ yielded [01] ms": 1,
+        "^ts3fixes: instprobe: destroy \\S+ scope ": 1,
+        "^ts3fixes: instprobe: summary end totals: events [1-9]\\d*, destroys [1-9]\\d*, startuponly \\d+, lines dropped \\d+, errors 0, ": 1,
+        "^compat: Apex Radiance found at start \\(.*ApexStandDown=1": 1,
+        "^diag: Bin add-ons: ApexRadiance\\.asi \\d+ KB v\\d+\\.\\d+\\.\\d+\\.\\d+, d3d9\\.dll 1\\d{3} KB ": 1,
+        "^OK   create split \\(ME-7\\): \\[CreateSplit\\] Enabled=1, ": 1,
+        "^createsplit #\\d+ native [\\d.]+ ms = host -?[\\d.]+ resolve -?[\\d.]+ alloc -?[\\d.]+ compinit -?[\\d.]+ ctor -?[\\d.]+ place -?[\\d.]+ other -?[\\d.]+ \\(excl [\\d.]+, other by native clock -?[\\d.]+\\) sum [\\d.]+ (ok|over)": 1,
+        "^ts3fixes: instprobe: inst #\\d+ .* yielded [01] ms createsplit #\\d+": 1,
+        "^createsplit: summary windows [1-9]\\d* over \\d+ unbalanced 0 nested \\d+ lines dropped \\d+; mean ms native ": 1
+      },
+      "logForbid": {
+        "^ts3fixes: instprobe: summary \\S+ totals: .*errors [1-9]": 0,
+        "^ts3fixes: instprobe lines capped": 0,
+        "^createsplit #\\d+ .* (SUMFAIL|unbalanced)": 0,
+        "^(SKIP|FAIL) create split": 0
+      },
+      "save": "Baseline-SV-Spring",
+      "timeoutMin": 25,
+      "run": {
+        "profile": {
+          "seed": 12345,
+          "minutes": 3,
+          "noSamplers": true,
+          "repros": [
+            {
+              "id": "inst-probe-session",
+              "minutes": 9
+            }
+          ]
+        }
+      },
+      "rewind": false,
+      "earlyGates": [
+        {
+          "afterSec": 120,
+          "counter": "fixes:farHoldErrors",
+          "op": "<=",
+          "value": 0,
+          "why": "farhold errors (must stay 0)"
+        },
+        {
+          "afterSec": 120,
+          "counter": "fixes:farSurfErrors",
+          "op": "<=",
+          "value": 0,
+          "why": "far call surface errors (must stay 0)"
+        }
+      ],
+      "regexCases": {
+        "^ts3native 0\\.36\\.311-m1203m ": {
+          "match": [
+            "ts3native 0.36.311-m1203m 2026-12-04 14:00:00"
+          ],
+          "noMatch": [
+            "ts3native 0.36.306-m1126b 2026-11-26 10:00:00"
+          ]
+        },
+        "^OK   inst probe \\(docs/325\\): \\[InstProbe\\] Enabled=1, ": {
+          "match": [
+            "OK   inst probe (docs/325): [InstProbe] Enabled=1, ts3fixes instprobe times each Sim instantiate / destroy by part from game start (instprobe: lines)"
+          ],
+          "noMatch": [
+            "OK   unseen bands (docs/322): edges 50,150,400,1000 m"
+          ]
+        },
+        "^ts3fixes: instprobe: on \\(docs/325\\), native \\[InstProbe\\] Enabled 1, ": {
+          "match": [
+            "ts3fixes: instprobe: on (docs/325), native [InstProbe] Enabled 1, switch instprobe False; measurement only, every hook calls EA unchanged"
+          ],
+          "noMatch": [
+            "ts3fixes: instprobe: on (docs/325), native [InstProbe] Enabled 0, switch instprobe True; measurement only, every hook calls EA unchanged"
+          ]
+        },
+        "^ts3fixes: instprobe: inst #\\d+ \\S+ scope (household|selected|npc|unknown) age \\S+ species \\S+ outfits \\d+ lot \\S+ path (pos|lot|offscreen)( nested)? t \\d+ total [\\d.]+ busy [\\d.]+ spot [\\d.]+ ageup [\\d.]+ create [\\d.]+ \\(native [\\d.]+ oncreation [\\d.]+ onstartup [\\d.]+\\) footprint [\\d.]+ initobj [\\d.]+ rest [\\d.]+ f0 [\\d.]+ f1 [\\d.]+ base [\\d.]+ yielded [01] ms": {
+          "match": [
+            "ts3fixes: instprobe: inst #12 visitor scope npc age YoungAdult species Human outfits 9 lot residential:1234 path pos t 5123456 total 41.20 busy 41.20 spot 0.00 ageup 0.00 create 30.10 (native 18.00 oncreation 7.10 onstartup 5.00) footprint 0.30 initobj 2.00 rest 8.80 f0 60.00 f1 18.00 base 16.70 yielded 0 ms",
+            "ts3fixes: instprobe: inst #3 load scope unknown age Adult species Human outfits 0 lot - path offscreen nested t 99 total 1.00 busy 1.00 spot 0.20 ageup 0.00 create 0.50 (native 0.30 oncreation 0.10 onstartup 0.10) footprint 0.10 initobj 0.00 rest 0.20 f0 1.00 f1 1.00 base 1.00 yielded 1 ms"
+          ],
+          "noMatch": [
+            "ts3fixes: instprobe: destroy steady scope npc age Adult species Human outfits 9 lot world:1 t 5 ms 2.10",
+            "ts3fixes: instprobe: inst #12 visitor scope npc age YoungAdult"
+          ]
+        },
+        "^ts3fixes: instprobe: destroy \\S+ scope ": {
+          "match": [
+            "ts3fixes: instprobe: destroy visitor scope npc age Adult species Human outfits 9 lot residential:12 t 5123 ms 2.10"
+          ],
+          "noMatch": [
+            "ts3fixes: instprobe: startuponly load scope household age Adult species Human outfits 9 lot residential:12 t 5 ms 1.00"
+          ]
+        },
+        "^ts3fixes: instprobe: summary end totals: events [1-9]\\d*, destroys [1-9]\\d*, startuponly \\d+, lines dropped \\d+, errors 0, ": {
+          "match": [
+            "ts3fixes: instprobe: summary end totals: events 37, destroys 10, startuponly 4, lines dropped 0, errors 0, samples dropped 0, native ini 1, switch False"
+          ],
+          "noMatch": [
+            "ts3fixes: instprobe: summary end totals: events 0, destroys 10, startuponly 4, lines dropped 0, errors 0, samples dropped 0, native ini 1, switch False",
+            "ts3fixes: instprobe: summary end totals: events 3, destroys 1, startuponly 0, lines dropped 0, errors 2, samples dropped 0, native ini 1, switch False"
+          ]
+        },
+        "^compat: Apex Radiance found at start \\(.*ApexStandDown=1": {
+          "match": [
+            "compat: Apex Radiance found at start (ApexRadiance.asi mutex), ApexRadiance.toml read, owned switches on: ObjectLookupIndex FastCacheCompression MemoryGuard ResourceLookupCache FileListCache FastMemory; ApexStandDown=1"
+          ],
+          "noMatch": [
+            "compat: Apex Radiance not loaded at start"
+          ]
+        },
+        "^diag: Bin add-ons: ApexRadiance\\.asi \\d+ KB v\\d+\\.\\d+\\.\\d+\\.\\d+, d3d9\\.dll 1\\d{3} KB ": {
+          "match": [
+            "diag: Bin add-ons: ApexRadiance.asi 16268 KB v4.0.13.0, d3d9.dll 1028 KB v10.0.17763.1 (DXVK), MonoPatcher.asi 38 KB, ts3native.asi 1602 KB"
+          ],
+          "noMatch": [
+            "diag: Bin add-ons: d3d9.dll 7672 KB v10.0.17763.1 (DXVK), MonoPatcher.asi 38 KB, ts3native.asi 1537 KB"
+          ]
+        },
+        "^OK   create split \\(ME-7\\): \\[CreateSplit\\] Enabled=1, ": {
+          "match": [
+            "OK   create split (ME-7): [CreateSplit] Enabled=1, ts3fixes instprobe windows split the native row (createsplit # lines; needs [InstProbe] or instprobe)"
+          ],
+          "noMatch": [
+            "OK   create split (ME-7): 5 call sites",
+            "OK   inst probe (docs/325): [InstProbe] Enabled=1, ts3fixes instprobe times each Sim instantiate / destroy by part from game start (instprobe: lines)"
+          ]
+        },
+        "^createsplit #\\d+ native [\\d.]+ ms = host -?[\\d.]+ resolve -?[\\d.]+ alloc -?[\\d.]+ compinit -?[\\d.]+ ctor -?[\\d.]+ place -?[\\d.]+ other -?[\\d.]+ \\(excl [\\d.]+, other by native clock -?[\\d.]+\\) sum [\\d.]+ (ok|over)": {
+          "match": [
+            "createsplit #7 native 18.20 ms = host 1.10 resolve 3.20 alloc 0.40 compinit 9.00 ctor 2.50 place 0.30 other 1.70 (excl 0.00, other by native clock 1.65) sum 18.20 ok",
+            "createsplit #8 native 0.20 ms = host 0.10 resolve 0.05 alloc 0.01 compinit 0.09 ctor 0.00 place 0.00 other -0.05 (excl 0.00, other by native clock 0.01) sum 0.20 over"
+          ],
+          "noMatch": [
+            "createsplit #9 native 1.00 ms = host 0.10 resolve 0.05 alloc 0.01 compinit 0.09 ctor 0.00 place 0.00 other 0.75 (excl 0.00, other by native clock 0.70) sum 1.00 unbalanced",
+            "createsplit: summary windows 3 over 0 unbalanced 0 nested 0 lines dropped 0; mean ms native 10.00 = host 1.00"
+          ]
+        },
+        "^ts3fixes: instprobe: inst #\\d+ .* yielded [01] ms createsplit #\\d+": {
+          "match": [
+            "ts3fixes: instprobe: inst #12 visitor scope npc age YoungAdult species Human outfits 9 lot residential:1234 path pos t 5123456 total 41.20 busy 41.20 spot 0.00 ageup 0.00 create 30.10 (native 18.00 oncreation 7.10 onstartup 5.00) footprint 0.30 initobj 2.00 rest 8.80 f0 60.00 f1 18.00 base 16.70 yielded 0 ms createsplit #7"
+          ],
+          "noMatch": [
+            "ts3fixes: instprobe: inst #12 visitor scope npc age YoungAdult species Human outfits 9 lot residential:1234 path pos t 5123456 total 41.20 busy 41.20 spot 0.00 ageup 0.00 create 30.10 (native 18.00 oncreation 7.10 onstartup 5.00) footprint 0.30 initobj 2.00 rest 8.80 f0 60.00 f1 18.00 base 16.70 yielded 0 ms"
+          ]
+        },
+        "^createsplit: summary windows [1-9]\\d* over \\d+ unbalanced 0 nested \\d+ lines dropped \\d+; mean ms native ": {
+          "match": [
+            "createsplit: summary windows 37 over 1 unbalanced 0 nested 0 lines dropped 0; mean ms native 14.20 = host 1.00 resolve 2.00 alloc 0.50 compinit 8.00 ctor 1.50 place 0.20 other 1.00 (excl 0.00)"
+          ],
+          "noMatch": [
+            "createsplit: summary windows 0 over 0 unbalanced 0 nested 0 lines dropped 0; mean ms native 0.00 = host 0.00",
+            "createsplit: summary windows 5 over 0 unbalanced 2 nested 0 lines dropped 0; mean ms native 3.00 = host 0.10"
+          ]
+        },
+        "^ts3fixes: instprobe: summary \\S+ totals: .*errors [1-9]": {
+          "match": [
+            "ts3fixes: instprobe: summary 5min totals: events 3, destroys 1, startuponly 0, lines dropped 0, errors 2, samples dropped 0, native ini 1, switch False"
+          ],
+          "noMatch": [
+            "ts3fixes: instprobe: summary end totals: events 37, destroys 10, startuponly 4, lines dropped 0, errors 0, samples dropped 0, native ini 1, switch False"
+          ]
+        },
+        "^ts3fixes: instprobe lines capped": {
+          "match": [
+            "ts3fixes: instprobe lines capped at 8000"
+          ],
+          "noMatch": [
+            "ts3fixes: instprobe: summary end totals: events 37, destroys 10, startuponly 4, lines dropped 0, errors 0,"
+          ]
+        },
+        "^createsplit #\\d+ .* (SUMFAIL|unbalanced)": {
+          "match": [
+            "createsplit #9 native 1.00 ms = host 0.10 resolve 0.05 alloc 0.01 compinit 0.09 ctor 0.00 place 0.00 other 0.75 (excl 0.00, other by native clock 0.70) sum 1.00 unbalanced",
+            "createsplit #9 native 1.00 ms = host 0.10 resolve 0.05 alloc 0.01 compinit 0.09 ctor 0.00 place 0.00 other 0.75 (excl 0.00, other by native clock 0.70) sum 1.10 SUMFAIL"
+          ],
+          "noMatch": [
+            "createsplit #7 native 18.20 ms = host 1.10 resolve 3.20 alloc 0.40 compinit 9.00 ctor 2.50 place 0.30 other 1.70 (excl 0.00, other by native clock 1.65) sum 18.20 ok"
+          ]
+        },
+        "^(SKIP|FAIL) create split": {
+          "match": [
+            "SKIP create split (ME-7): script create resolve, Object_Allocate, Object_InitComponents, script object create: call at 0x00D7BADB is not a call to 0x00937F60, nothing written",
+            "FAIL create split (ME-7): script create resolve, Object_Allocate, Object_InitComponents, script object create: VirtualProtect at 0x0093A21C (err 5)"
+          ],
+          "noMatch": [
+            "OK   create split (ME-7): script create resolve, Object_Allocate, Object_InitComponents, script object create: 5 call sites"
+          ]
+        }
+      },
+      "scriptErrorsReport": [
+        "===== WishVariety (status|wish log)"
+      ]
+    },
+    {
+      "id": "bp-farstack4b-sims",
+      "note": "[rerun d: farobj-apply-skip moved last, the job moved last. farstack4b-1204e: the mData fix works (read True), but no parked far lot had a food, dish or trash timer (rows 0, parked 25-28 lots), so the repro was hollow and the daytime rule stopped the queue before the seeded proof (farobj-apply-classes, hhtoo job) ran.] [rerun c: farobj-apply-skip (failed in rerun b) and the two repros after it, which never ran; farhold-sim-save, FS-10 camera / contact / drift, own-clamp and farsim-park-save passed in farstack4b-1204b on 2026-12-05 and are not rerun] [est 16 min] [1204b: repros 8-16 of the round] One load, 16 windows: FS-7 gf2 / gf3 / gf5, FS-8 due / retime / work / level / save, FS-10 camera / contact / drift, own-clamp, farsim-park-save (FS-10's save round trip source), FO-7 apply-skip (Baseline-BP as in round 3), then the FS-5 guard checks last (they leave two townies aged and instantiated): farsim-dup-build and farsim-ageup-build, on arm only since 12-04 (two EA build paths end in #553, never a second Sim). Windows cut to the repro's steps + 1 min (min 3, never above the source).",
+      "asi": "game-copy/farstack4b-1204/ts3native.asi",
+      "iniBase": "game-copy/farstack4b-1204/ts3native.ini",
+      "fixesPackage": "game-copy/farstack4b-1204/ts3fixes.package",
+      "pinReason": "local/farstack4b-1204 = local/farstack4-1204 989537b5 + FS-5 guard-check repros (feature/fs5-one-instance-1204 475039cb: repros.json, a FarInst.cs comment, the docs/340 FS-5 row), merged --no-ff, never pushed. No code change after farstack4-1204, so game-copy/farstack4b-1204/ holds byte copies of the game-copy/farstack4-1204/ build (ts3native, ts3fixes, ts3agent). Run from the prw-farstack4b worktree: the FS-5 repros there run the on arm only. Rerun b: ts3fixes.package (sha256 0d4317e5) rebuilt in this worktree at the farhold-sim-save check fix (FarHoldSims.cs check and FarHoldSimCore.SaveWhy, harness check only; on top of the cherry-picked park fixes 58340287 and 48cbce52); the old package is kept as ts3fixes.package.pre-holdsave. ts3native.asi, ts3native.ini and ts3agent.package unchanged. Rerun c: ts3fixes.package (sha256 b9aa1b5d) rebuilt at the far-object apply fix (FarApply.cs / FarObjApply.cs: the row class from the owner's type; FarObj.cs: a row that cannot be classified no longer makes the lot unreadable, the first error is named); the old package is kept as ts3fixes.package.pre-applyfix.",
+      "releaseDefaults": true,
+      "save": "Baseline-BP",
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "minCounters": 1,
+      "shadowCheck": false,
+      "noiseCheck": false,
+      "scriptErrorsMax": 0,
+      "timeoutMin": 100,
+      "ini": {
+        "UserDiag.Enabled": 1,
+        "MonoThread.Enabled": 1,
+        "Interp.Depth128": 1,
+        "Far.Surface": 1
+      },
+      "run": {
+        "profile": {
+          "seed": 12345,
+          "minutes": 3,
+          "noSamplers": true,
+          "noProf": true,
+          "fixesReport": "farSurf,farHold,ownerConflict,farobj,farHub",
+          "repros": [
+            {
+              "id": "farsim-dup-build",
+              "minutes": 5
+            },
+            {
+              "id": "farsim-ageup-build",
+              "minutes": 5
+            },
+            {
+              "id": "farobj-apply-skip",
+              "minutes": 4,
+              "fixesRequire": "farobjPark>=1,farobjApplyDiff<=0,farobjGoNearFallback<=0,farobjApplyLeft<=0,farobjParkedHousehold<=0,farobjOrphans<=0,farobjLate<=0,farobjHhPulseSkip<=0,farobjErrors<=0,farHubErrors<=0,farHoldErrors<=0,ownerConflict<=0"
+            }
+          ]
+        }
+      },
+      "logRequire": {
+        "^ts3native 0\\.36\\.311-m1203m ": 1
+      },
+      "logForbid": {
+        "^ts3fixes: far surface: error ": 0,
+        "^ts3fixes: far surface: counts .*(park refused [1-9]|callbacks [1-9]|dropped [1-9]|wrong thread [1-9]|errors [1-9])": 0,
+        "^ts3fixes: far surface: check .* not-household-or-unknown [1-9]": 0,
+        "^ts3fixes: far surface: check .*(park home True|release True|parked True|held True)": 0,
+        "^ts3fixes: far surface: quit callbacks=[1-9]": 0,
+        "^FAIL( |$)": 0,
+        "^ts3fixes: farobj: HOUSEHOLD CHECK MISSED": 0
+      },
+      "earlyGates": [
+        {
+          "afterSec": 120,
+          "counter": "fixes:farHoldErrors",
+          "op": "<=",
+          "value": 0,
+          "why": "farhold errors (must stay 0)"
+        },
+        {
+          "afterSec": 120,
+          "counter": "fixes:farSurfErrors",
+          "op": "<=",
+          "value": 0,
+          "why": "far call surface errors (must stay 0)"
+        }
+      ],
+      "regexCases": {
+        "^ts3native 0\\.36\\.311-m1203m ": {
+          "match": [
+            "ts3native 0.36.311-m1203m 2026-12-04 14:00:00"
+          ],
+          "noMatch": [
+            "ts3native 0.36.306-m1126b 2026-11-26 10:00:00"
+          ]
+        },
+        "^ts3fixes: far surface: error ": {
+          "match": [
+            "ts3fixes: far surface: error NullReferenceException in ScopeOfSim"
+          ],
+          "noMatch": [
+            "ts3fixes: far surface: counts all: mirror generations 1 rows 160 drops 0 dead False; answered 170, not available 11, park refused 0, callbacks 0, dropped 0, wrong thread 0, mismatches 0, errors 0"
+          ]
+        },
+        "^ts3fixes: far surface: counts .*(park refused [1-9]|callbacks [1-9]|dropped [1-9]|wrong thread [1-9]|errors [1-9])": {
+          "match": [
+            "ts3fixes: far surface: counts mismatch: mirror generations 2 rows 320 drops 0 dead False; answered 340, not available 22, park refused 0, callbacks 0, dropped 0, wrong thread 0, mismatches 1, errors 2"
+          ],
+          "noMatch": [
+            "ts3fixes: far surface: counts all: mirror generations 1 rows 160 drops 0 dead False; answered 170, not available 11, park refused 0, callbacks 0, dropped 0, wrong thread 0, mismatches 0, errors 0",
+            "ts3fixes: far surface: counts all: mirror generations 0 rows 0 drops 0 dead False; answered 0, not available 0, park refused 0, callbacks 0, dropped 0, wrong thread 0, mismatches 0, errors 0"
+          ]
+        },
+        "^ts3fixes: far surface: check .* not-household-or-unknown [1-9]": {
+          "match": [
+            "ts3fixes: far surface: check all: on 1, v 1 fs 2 fo 0, selected Selected, household Household, gone id Unknown, npc 8/8 Other, lots 142 not-household-or-unknown 3, home lot Household, object Household, generation set, eval no inputs False, advance False, park home False, release False, parked False, held False, seed 0, save 0, miss False, trace 1, unregister False"
+          ],
+          "noMatch": [
+            "ts3fixes: far surface: check all: on 1, v 1 fs 2 fo 0, selected Selected, household Household, gone id Unknown, npc 8/8 Other, lots 142 not-household-or-unknown 0, home lot Household, object Household, generation set, eval no inputs False, advance False, park home False, release False, parked False, held False, seed 0, save 0, miss False, trace 1, unregister False",
+            "ts3fixes: far surface: check all: on 0, v 0 fs 0 fo 0, selected Unknown, household Unknown, gone id Unknown, npc 0/8 Other, lots 142 not-household-or-unknown 0, home lot Unknown, object Unknown, generation 0, eval no inputs False, advance False, park home False, release False, parked False, held False, seed 0, save 0, miss False, trace 1, unregister False"
+          ]
+        },
+        "^ts3fixes: far surface: check .*(park home True|release True|parked True|held True)": {
+          "match": [
+            "ts3fixes: far surface: check mismatch: on 1, v 1 fs 2 fo 0, selected Selected, household Household, gone id Unknown, npc 8/8 Other, lots 142 not-household-or-unknown 0, home lot Household, object Household, generation set, eval no inputs False, advance False, park home True, release False, parked False, held False, seed 0, save 0, miss False, trace 1, unregister False"
+          ],
+          "noMatch": [
+            "ts3fixes: far surface: check all: on 1, v 1 fs 2 fo 0, selected Selected, household Household, gone id Unknown, npc 8/8 Other, lots 142 not-household-or-unknown 0, home lot Household, object Household, generation set, eval no inputs False, advance False, park home False, release False, parked False, held False, seed 0, save 0, miss False, trace 1, unregister False",
+            "ts3fixes: far surface: check all: on 0, v 0 fs 0 fo 0, selected Unknown, household Unknown, gone id Unknown, npc 0/8 Other, lots 142 not-household-or-unknown 0, home lot Unknown, object Unknown, generation 0, eval no inputs False, advance False, park home False, release False, parked False, held False, seed 0, save 0, miss False, trace 1, unregister False"
+          ]
+        },
+        "^ts3fixes: far surface: quit callbacks=[1-9]": {
+          "match": [
+            "ts3fixes: far surface: quit callbacks=1"
+          ],
+          "noMatch": [
+            "ts3fixes: far surface: quit callbacks=0"
+          ]
+        },
+        "^FAIL( |$)": {
+          "match": [
+            "FAIL repro farsim-ageup-build: step 4"
+          ],
+          "noMatch": [
+            "farsimoneinst: FAIL-safe line",
+            "OK   repro farsim-ageup-build"
+          ]
+        },
+        "^ts3fixes: farobj: HOUSEHOLD CHECK MISSED": {
+          "match": [
+            "ts3fixes: farobj: HOUSEHOLD CHECK MISSED on parked lot 0x5A1D3C0011223344, promoted",
+            "ts3fixes: farobj: HOUSEHOLD CHECK MISSED on lot 0x5A1D3C0011223344, record dropped"
+          ],
+          "noMatch": [
+            "ts3fixes: farobj: counts; on True, light True, shadow False, probe False, hooks True, records 12 (high 14)",
+            "ts3fixes: farpark: counts; lot True, read True, parked 3 (high 5)"
+          ]
+        }
+      },
+      "scriptErrorsReport": [
+        "===== WishVariety (status|wish log)"
+      ]
+    }
+  ]
+}

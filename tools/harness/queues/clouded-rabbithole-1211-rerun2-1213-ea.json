@@ -1,0 +1,451 @@
+{
+ "name": "clouded-rabbithole-1211-rerun2-1213-ea",
+ "note": "EA COPY. NOT ARMED, WAITS FOR A BUILD: pins name the set int1212e-ea169 (version line 0.36.362-int1212e), which is not built. The build must contain bugfix/clouded-deeds-1213; a set with another name: node tools/harness/repin.ts <set> --queues clouded-rabbithole-1211-rerun2-1213-ea. RabbitHoleCloud=1 goes into the shipped ini only after all three jobs pass on Steam and on EA (branch feature/rabbitholecloud-on-1213). Rerun of clouded-rabbithole-1211-rerun1-1212 (sv-rh-on FAIL: our rule refused every lot with only hidden NPC workers inside, docs/1003).  Sunset Valley, correctness, no timing. Count comparison ON vs OFF is read from the rhwork lines of both jobs. Job sv-rh-auto (no forced re-cloud) proves docs/1003 sec. 7.",
+ "gateBranch": "bugfix/clouded-deeds-1213",
+ "stopQueueOnFail": false,
+ "agentPackage": "game-copy/ts3agent.package.int1212e-ea169",
+ "jobs": [
+  {
+   "id": "sv-rh-on",
+   "note": "ON arm (RabbitHoleCloud=1): CORRECTNESS (Bin state apex, ~45 min): repro recloud-rabbithole-sv. Game 1 marks, game 2 born and filled, then: household Sim at work keeps the lot (REFUSED, counter 9237); the lot with the most NPC workers re-clouds partially (rabbit hole + jigs live, NPCs stay inside, log recloud rh-keep inside-npc) and stays out while they are inside; a household commute and any worker walking out page it in (recloud in-why, 9246/9247); page-in census=equal, no duplicates; rabbit-hole ids and every NPC job (career, level, pay, hours) unchanged (rhdiff differs 0); workers/students still come and go (rhwork sampling vs the other arm: inside-sum and distinct within ~20%); churn = paged-in per sim day from the rhstatus line (day, paged-in, paged-in-sim). The harness forces the out step (normal play only re-clouds after a game save or the second pass). Household untouched: RkBegin refuses on household / selected / unknown-scope Sim inside; the OFF arm shows no rh-keep line.",
+   "asi": "game-copy/ts3native.asi.int1212e-ea169",
+   "iniBase": "game-copy/ts3native.ini.int1212e-ea169",
+   "fixesPackage": "game-copy/ts3fixes.package.int1212e-ea169",
+   "releaseDefaults": true,
+   "noiseCheck": false,
+   "save": "menu",
+   "gameArgs": [
+    "-disablestoryprogression"
+   ],
+   "scriptErrorsMax": 0,
+   "timeoutMin": 90,
+   "ini": {
+    "Clouded.Born": 1,
+    "Clouded.KeepObjects": 1,
+    "Clouded.RabbitHoleCloud": 1,
+    "Startup.DxDiagCache": 1,
+    "Clouded.Verbose": 0,
+    "Clouded.RecloudKeep": 1
+   },
+   "run": {
+    "repro": "recloud-rabbithole-sv"
+   },
+   "logRequire": {
+    "^ts3native 0[.]36[.]362-int1212eea[0-9]+ ": 1,
+    "^ts3fixes: settings on: (.*, )?kCloudedBorn(, |$)": 1,
+    "^ts3fixes: settings on: (.*, )?kCloudedRecloud(, |$)": 1,
+    "^ts3fixes: settings on: (.*, )?kCloudedKeepObjects(, |$)": 1,
+    "^OK   clouded: born version [0-9]+ Born=1 SaveLoad=[0-9] Verbose=0 KeepObjects=1 RabbitHoleCloud=1:": 1,
+    "^ts3fixes: recloud: rhsnap holes [1-9][0-9]* jobs [0-9]+$": 1,
+    "^ts3fixes: recloud: rhwork samples (2[5-9]|[3-9][0-9]) inside-sum [0-9]+ distinct [0-9]+$": 1,
+    "^ts3fixes: recloud rh-keep lot=0x[0-9A-F]{16} kept=[1-9][0-9]* inside-npc=[0-9]+$": 1,
+    "^ts3fixes: recloud out lot=0x[0-9A-F]{16} objects=[1-9][0-9]* .* left=0 ": 1,
+    "^ts3fixes: recloud in lot=0x[0-9A-F]{16} census=equal ": 1,
+    "^ts3fixes: recloud in-why lot=0x[0-9A-F]{16} why=": 1,
+    "^ts3fixes: recloud refused lot=0x[0-9A-F]{16}: rabbit-hole cloud kept: [1-9][0-9]* household, selected or unknown-scope Sim": 1,
+    "^ts3fixes: recloud: rhdiff holes same [1-9][0-9]* differs 0 jobs same [0-9]+ differs 0 gone [0-9]+$": 1,
+    "^ts3fixes: recloud: rhstatus on 1 day [0-9.]+ armed [1-9][0-9]* player-inside [1-9][0-9]* kept-other [0-9]+ inside-npc [0-9]+ kept-objects [1-9][0-9]* arm-failed 0 exit-pagein [0-9]+ errors 0 paged-in [1-9][0-9]* paged-in-sim [0-9]+$": 1,
+    "^OK   clouded: keep re-cloud RecloudKeep=1 \\(page rows with CL_KEEPS, session-only drop ids, ic version [0-9]+\\)$": 1,
+    "^ts3fixes: settings on: (.*, )?kCloudedRecloudKeep(, |$)": 1
+   },
+   "logForbid": {
+    "^ts3fixes: recloud: rhdiff holes same [0-9]+ differs [1-9]": 0,
+    "^ts3fixes: recloud: rhdiff .* jobs same [0-9]+ differs [1-9]": 0,
+    "^ts3fixes: recloud: rhstatus .* (arm-failed [1-9]|errors [1-9])": 0,
+    "^ts3fixes: recloud:? .*(unresolved|Dangling|walk-incomplete|problem:)": 0,
+    "^ts3fixes: recloud in lot=.*census=differs": 0,
+    "census=differs": 0,
+    "cloudedborn: .* threw": 0,
+    "clouded: native fault": 0,
+    "clouded: fault in": 0,
+    "[/]Users[/][^<]": 0
+   },
+   "clearUserDirs": [
+    "ts3native/lw/clouded/skip"
+   ]
+  },
+  {
+   "id": "sv-rh-off",
+   "note": "repro recloud-rabbithole-sv-off (no NPC worker re-cloud step: with the switch off the harness pick finds no hidden worker). OFF arm (RabbitHoleCloud=0, the count baseline: same repro, rabbit-hole re-clouds refused): CORRECTNESS (Bin state apex, ~45 min): repro recloud-rabbithole-sv. Game 1 marks, game 2 born and filled, then: household Sim at work keeps the lot (REFUSED, counter 9237); the lot with the most NPC workers re-clouds partially (rabbit hole + jigs live, NPCs stay inside, log recloud rh-keep inside-npc) and stays out while they are inside; a household commute and any worker walking out page it in (recloud in-why, 9246/9247); page-in census=equal, no duplicates; rabbit-hole ids and every NPC job (career, level, pay, hours) unchanged (rhdiff differs 0); workers/students still come and go (rhwork sampling vs the other arm: inside-sum and distinct within ~20%); churn = paged-in per sim day from the rhstatus line (day, paged-in, paged-in-sim). The harness forces the out step (normal play only re-clouds after a game save or the second pass). Household untouched: RkBegin refuses on household / selected / unknown-scope Sim inside; the OFF arm shows no rh-keep line.",
+   "asi": "game-copy/ts3native.asi.int1212e-ea169",
+   "iniBase": "game-copy/ts3native.ini.int1212e-ea169",
+   "fixesPackage": "game-copy/ts3fixes.package.int1212e-ea169",
+   "releaseDefaults": true,
+   "noiseCheck": false,
+   "save": "menu",
+   "gameArgs": [
+    "-disablestoryprogression"
+   ],
+   "scriptErrorsMax": 0,
+   "timeoutMin": 90,
+   "ini": {
+    "Clouded.Born": 1,
+    "Clouded.KeepObjects": 1,
+    "Clouded.RabbitHoleCloud": 0,
+    "Startup.DxDiagCache": 1,
+    "Clouded.Verbose": 0,
+    "Clouded.RecloudKeep": 1
+   },
+   "run": {
+    "repro": "recloud-rabbithole-sv-off"
+   },
+   "logRequire": {
+    "^ts3native 0[.]36[.]362-int1212eea[0-9]+ ": 1,
+    "^ts3fixes: settings on: (.*, )?kCloudedBorn(, |$)": 1,
+    "^ts3fixes: settings on: (.*, )?kCloudedRecloud(, |$)": 1,
+    "^ts3fixes: settings on: (.*, )?kCloudedKeepObjects(, |$)": 1,
+    "^OK   clouded: born version [0-9]+ Born=1 SaveLoad=[0-9] Verbose=0 KeepObjects=1 RabbitHoleCloud=0:": 1,
+    "^ts3fixes: recloud: rhsnap holes [1-9][0-9]* jobs [0-9]+$": 1,
+    "^ts3fixes: recloud: rhwork samples (2[5-9]|[3-9][0-9]) inside-sum [0-9]+ distinct [0-9]+$": 1,
+    "^ts3fixes: recloud: rhstatus on 0 day [0-9.]+ armed 0 player-inside 0 ": 1,
+    "^OK   clouded: keep re-cloud RecloudKeep=1 \\(page rows with CL_KEEPS, session-only drop ids, ic version [0-9]+\\)$": 1,
+    "^ts3fixes: settings on: (.*, )?kCloudedRecloudKeep(, |$)": 1
+   },
+   "logForbid": {
+    "^ts3fixes: recloud rh-keep lot=": 0,
+    "census=differs": 0,
+    "cloudedborn: .* threw": 0,
+    "clouded: native fault": 0,
+    "clouded: fault in": 0,
+    "[/]Users[/][^<]": 0
+   },
+   "clearUserDirs": [
+    "ts3native/lw/clouded/skip"
+   ]
+  },
+  {
+   "id": "sv-rh-auto",
+   "note": "RabbitHoleCloud=1, NORMAL PLAY: CORRECTNESS (Bin state apex, ~25 min), repro recloud-auto-rabbithole-sv. The in-play trigger itself takes out a lot with hidden NPC workers; the household Sim at work keeps its lot. Deeds (docs/1003 sec. 7): no \"household deed: object\" line, every rabbit hole of the world resolves.",
+   "asi": "game-copy/ts3native.asi.int1212e-ea169",
+   "iniBase": "game-copy/ts3native.ini.int1212e-ea169",
+   "fixesPackage": "game-copy/ts3fixes.package.int1212e-ea169",
+   "releaseDefaults": true,
+   "noiseCheck": false,
+   "save": "menu",
+   "gameArgs": [
+    "-disablestoryprogression"
+   ],
+   "scriptErrorsMax": 0,
+   "timeoutMin": 60,
+   "ini": {
+    "Clouded.Born": 1,
+    "Clouded.KeepObjects": 1,
+    "Clouded.RabbitHoleCloud": 1,
+    "Startup.DxDiagCache": 1,
+    "Clouded.Verbose": 0,
+    "Clouded.RecloudKeep": 1
+   },
+   "run": {
+    "repro": "recloud-auto-rabbithole-sv"
+   },
+   "logRequire": {
+    "^ts3native 0[.]36[.]362-int1212eea[0-9]+ ": 1,
+    "^ts3fixes: settings on: (.*, )?kCloudedBorn(, |$)": 1,
+    "^ts3fixes: settings on: (.*, )?kCloudedRecloud(, |$)": 1,
+    "^ts3fixes: settings on: (.*, )?kCloudedKeepObjects(, |$)": 1,
+    "^OK   clouded: born version [0-9]+ Born=1 SaveLoad=[0-9] Verbose=0 KeepObjects=1 RabbitHoleCloud=1:": 1,
+    "^ts3fixes: recloud: rhsnap holes [1-9][0-9]* jobs [0-9]+$": 1,
+    "^OK   clouded: keep re-cloud RecloudKeep=1 \\(page rows with CL_KEEPS, session-only drop ids, ic version [0-9]+\\)$": 1,
+    "^ts3fixes: settings on: (.*, )?kCloudedRecloudKeep(, |$)": 1,
+    "^ts3fixes: settings on: (.*, )?kCloudedRecloudAuto(, |$)": 1,
+    "^ts3fixes: recloud rh-keep lot=0x[0-9A-F]{16} kept=[1-9][0-9]* inside-npc=[1-9][0-9]*$": 1,
+    "^ts3fixes: recloud-auto: lot=0x[0-9A-F]{16} out ": 1
+   },
+   "logForbid": {
+    "^ts3fixes: recloud: rhdiff holes same [0-9]+ differs [1-9]": 0,
+    "^ts3fixes: recloud: rhdiff .* jobs same [0-9]+ differs [1-9]": 0,
+    "^ts3fixes: recloud: rhstatus .* (arm-failed [1-9]|errors [1-9])": 0,
+    "^ts3fixes: recloud:? .*(unresolved|Dangling|walk-incomplete|problem:)": 0,
+    "^ts3fixes: recloud in lot=.*census=differs": 0,
+    "census=differs": 0,
+    "cloudedborn: .* threw": 0,
+    "clouded: native fault": 0,
+    "clouded: fault in": 0,
+    "[/]Users[/][^<]": 0,
+    "^ts3fixes: household deed: object 0x[0-9A-F]{16} not found": 0,
+    "^ts3fixes: recloud refused lot=0x[0-9A-F]{16}: Sim check threw": 0
+   },
+   "clearUserDirs": [
+    "ts3native/lw/clouded/skip"
+   ],
+   "recloudAuto": true
+  }
+ ],
+ "regexCases": {
+  "^ts3native 0[.]36[.]362-int1212eea[0-9]+ ": {
+   "match": [
+    "ts3native 0.36.362-int1212eea1 loaded"
+   ],
+   "noMatch": [
+    "ts3native 0.36.362-int1212e loaded"
+   ]
+  },
+  "^ts3fixes: settings on: (.*, )?kCloudedBorn(, |$)": {
+   "match": [
+    "ts3fixes: settings on: kCastFill, kCloudedBorn, kCloudedVacant"
+   ],
+   "noMatch": [
+    "ts3fixes: settings on: kCloudedBornX"
+   ]
+  },
+  "^ts3fixes: settings on: (.*, )?kCloudedKeepObjects(, |$)": {
+   "match": [
+    "ts3fixes: settings on: kCloudedBorn, kCloudedKeepObjects, kCloudedRecloud"
+   ],
+   "noMatch": [
+    "ts3fixes: settings on: kCloudedKeepObjectsX"
+   ]
+  },
+  "^ts3fixes: settings on: (.*, )?kCloudedRecloud(, |$)": {
+   "match": [
+    "ts3fixes: settings on: kCloudedBorn, kCloudedRecloud"
+   ],
+   "noMatch": [
+    "ts3fixes: settings on: kCloudedRecloudX"
+   ]
+  },
+  "^OK   clouded: born version [0-9]+ Born=1 SaveLoad=[0-9] Verbose=0 KeepObjects=1 RabbitHoleCloud=1:": {
+   "match": [
+    "OK   clouded: born version 13 Born=1 SaveLoad=1 Verbose=0 KeepObjects=1 RabbitHoleCloud=1: lot vtable"
+   ],
+   "noMatch": [
+    "OK   clouded: born version 13 Born=1 SaveLoad=1 Verbose=0 KeepObjects=1 RabbitHoleCloud=0: lot vtable"
+   ]
+  },
+  "^ts3fixes: recloud: rhsnap holes [1-9][0-9]* jobs [0-9]+$": {
+   "match": [
+    "ts3fixes: recloud: rhsnap holes 14 jobs 120"
+   ],
+   "noMatch": [
+    "ts3fixes: recloud: rhsnap holes 0 jobs 3"
+   ]
+  },
+  "^ts3fixes: recloud: rhwork samples (2[5-9]|[3-9][0-9]) inside-sum [0-9]+ distinct [0-9]+$": {
+   "match": [
+    "ts3fixes: recloud: rhwork samples 25 inside-sum 40 distinct 12"
+   ],
+   "noMatch": [
+    "ts3fixes: recloud: rhwork samples 9 inside-sum 4 distinct 3"
+   ]
+  },
+  "^ts3fixes: recloud rh-keep lot=0x[0-9A-F]{16} kept=[1-9][0-9]* inside-npc=[0-9]+$": {
+   "match": [
+    "ts3fixes: recloud rh-keep lot=0x0908001F397A8970 kept=3 inside-npc=2"
+   ],
+   "noMatch": [
+    "ts3fixes: recloud rh-keep lot=0x0908001F397A8970 kept=0 inside-npc=2"
+   ]
+  },
+  "^ts3fixes: recloud out lot=0x[0-9A-F]{16} objects=[1-9][0-9]* .* left=0 ": {
+   "match": [
+    "ts3fixes: recloud out lot=0x0908001F397A8970 objects=40 census=0x1A2B3C4D same=0 kept=3 (detached 0, layout 0) destroyed=37 gone=0 left=0 tokens x"
+   ],
+   "noMatch": [
+    "ts3fixes: recloud out lot=0x0908001F397A8970 objects=40 census=0x1A2B3C4D same=0 kept=3 destroyed=36 gone=0 left=1 tokens x"
+   ]
+  },
+  "^ts3fixes: recloud in lot=0x[0-9A-F]{16} census=equal ": {
+   "match": [
+    "ts3fixes: recloud in lot=0x0908001F397A8970 census=equal objects=40/40 same=0"
+   ],
+   "noMatch": [
+    "ts3fixes: recloud in lot=0x0908001F397A8970 census=differs objects=41/40"
+   ]
+  },
+  "^ts3fixes: recloud in-why lot=0x[0-9A-F]{16} why=": {
+   "match": [
+    "ts3fixes: recloud in-why lot=0x0908001F397A8970 why=SimsOn"
+   ],
+   "noMatch": [
+    "ts3fixes: recloud in lot=0x0908001F397A8970 census=equal"
+   ]
+  },
+  "^ts3fixes: recloud refused lot=0x[0-9A-F]{16}: rabbit-hole cloud kept: [1-9][0-9]* household, selected or unknown-scope Sim": {
+   "match": [
+    "ts3fixes: recloud refused lot=0x0908001F397A8970: rabbit-hole cloud kept: 1 household, selected or unknown-scope Sim(s) inside"
+   ],
+   "noMatch": [
+    "ts3fixes: recloud refused lot=0x0908001F397A8970: rabbit-hole cloud kept: map tag"
+   ]
+  },
+  "^ts3fixes: recloud: rhdiff holes same [1-9][0-9]* differs 0 jobs same [0-9]+ differs 0 gone [0-9]+$": {
+   "match": [
+    "ts3fixes: recloud: rhdiff holes same 14 differs 0 jobs same 118 differs 0 gone 2"
+   ],
+   "noMatch": [
+    "ts3fixes: recloud: rhdiff holes same 13 differs 1 jobs same 118 differs 0 gone 2",
+    "ts3fixes: recloud: rhdiff holes same 14 differs 0 jobs same 100 differs 3 gone 0"
+   ]
+  },
+  "^ts3fixes: recloud: rhstatus on 1 day [0-9.]+ armed [1-9][0-9]* player-inside [1-9][0-9]* kept-other [0-9]+ inside-npc [0-9]+ kept-objects [1-9][0-9]* arm-failed 0 exit-pagein [0-9]+ errors 0 paged-in [1-9][0-9]* paged-in-sim [0-9]+$": {
+   "match": [
+    "ts3fixes: recloud: rhstatus on 1 day 3.20 armed 1 player-inside 1 kept-other 0 inside-npc 2 kept-objects 3 arm-failed 0 exit-pagein 0 errors 0 paged-in 1 paged-in-sim 1"
+   ],
+   "noMatch": [
+    "ts3fixes: recloud: rhstatus on 1 day 3.20 armed 0 player-inside 1 kept-other 0 inside-npc 2 kept-objects 3 arm-failed 0 exit-pagein 0 errors 0 paged-in 1 paged-in-sim 1",
+    "ts3fixes: recloud: rhstatus on 1 day 3.20 armed 1 player-inside 1 kept-other 0 inside-npc 2 kept-objects 3 arm-failed 1 exit-pagein 0 errors 0 paged-in 1 paged-in-sim 1"
+   ]
+  },
+  "^ts3fixes: recloud: rhdiff holes same [0-9]+ differs [1-9]": {
+   "match": [
+    "ts3fixes: recloud: rhdiff holes same 13 differs 1 jobs same 118 differs 0 gone 2"
+   ],
+   "noMatch": [
+    "ts3fixes: recloud: rhdiff holes same 14 differs 0 jobs same 118 differs 0 gone 2"
+   ]
+  },
+  "^ts3fixes: recloud: rhdiff .* jobs same [0-9]+ differs [1-9]": {
+   "match": [
+    "ts3fixes: recloud: rhdiff holes same 14 differs 0 jobs same 100 differs 3 gone 0"
+   ],
+   "noMatch": [
+    "ts3fixes: recloud: rhdiff holes same 14 differs 0 jobs same 118 differs 0 gone 2"
+   ]
+  },
+  "^ts3fixes: recloud: rhstatus .* (arm-failed [1-9]|errors [1-9])": {
+   "match": [
+    "ts3fixes: recloud: rhstatus on 1 day 3.20 armed 1 player-inside 1 kept-other 0 inside-npc 2 kept-objects 3 arm-failed 1 exit-pagein 0 errors 0 paged-in 1 paged-in-sim 1"
+   ],
+   "noMatch": [
+    "ts3fixes: recloud: rhstatus on 1 day 3.20 armed 1 player-inside 1 kept-other 0 inside-npc 2 kept-objects 3 arm-failed 0 exit-pagein 0 errors 0 paged-in 1 paged-in-sim 1"
+   ]
+  },
+  "^ts3fixes: recloud:? .*(unresolved|Dangling|walk-incomplete|problem:)": {
+   "match": [
+    "ts3fixes: recloud: lot 0x1 Dangling ref"
+   ],
+   "noMatch": [
+    "ts3fixes: recloud in lot=0x1 census=equal"
+   ]
+  },
+  "^ts3fixes: recloud in lot=.*census=differs": {
+   "match": [
+    "ts3fixes: recloud in lot=0x0908001F397A8970 census=differs objects=41/40"
+   ],
+   "noMatch": [
+    "ts3fixes: recloud in lot=0x0908001F397A8970 census=equal"
+   ]
+  },
+  "census=differs": {
+   "match": [
+    "ts3fixes: recloud in lot=0x1 census=differs"
+   ],
+   "noMatch": [
+    "census=equal"
+   ]
+  },
+  "cloudedborn: .* threw": {
+   "match": [
+    "cloudedborn: rhlive threw X"
+   ],
+   "noMatch": [
+    "cloudedborn: status left 0"
+   ]
+  },
+  "clouded: native fault": {
+   "match": [
+    "clouded: native fault in x"
+   ],
+   "noMatch": [
+    "clouded: born version"
+   ]
+  },
+  "clouded: fault in": {
+   "match": [
+    "clouded: fault in OutWrite"
+   ],
+   "noMatch": [
+    "clouded: born version"
+   ]
+  },
+  "[/]Users[/][^<]": {
+   "match": [
+    "C:/Users/<user>/y"
+   ],
+   "noMatch": [
+    "<user>/x"
+   ]
+  },
+  "^OK   clouded: born version [0-9]+ Born=1 SaveLoad=[0-9] Verbose=0 KeepObjects=1 RabbitHoleCloud=0:": {
+   "match": [
+    "OK   clouded: born version 13 Born=1 SaveLoad=1 Verbose=0 KeepObjects=1 RabbitHoleCloud=0: lot vtable"
+   ],
+   "noMatch": [
+    "OK   clouded: born version 13 Born=1 SaveLoad=1 Verbose=0 KeepObjects=1 RabbitHoleCloud=1: lot vtable"
+   ]
+  },
+  "^ts3fixes: recloud: rhstatus on 0 day [0-9.]+ armed 0 player-inside 0 ": {
+   "match": [
+    "ts3fixes: recloud: rhstatus on 0 day 3.20 armed 0 player-inside 0 kept-other 0"
+   ],
+   "noMatch": [
+    "ts3fixes: recloud: rhstatus on 1 day 3.20 armed 0 player-inside 0"
+   ]
+  },
+  "^ts3fixes: recloud rh-keep lot=": {
+   "match": [
+    "ts3fixes: recloud rh-keep lot=0x0908001F397A8970 kept=3 inside-npc=2"
+   ],
+   "noMatch": [
+    "ts3fixes: recloud in lot=0x0908001F397A8970 census=equal"
+   ]
+  },
+  "^OK   clouded: keep re-cloud RecloudKeep=1 \\(page rows with CL_KEEPS, session-only drop ids, ic version [0-9]+\\)$": {
+   "match": [
+    "OK   clouded: keep re-cloud RecloudKeep=1 (page rows with CL_KEEPS, session-only drop ids, ic version 14)"
+   ],
+   "noMatch": [
+    "OK   clouded: keep re-cloud RecloudKeep=0 (off)"
+   ]
+  },
+  "^ts3fixes: settings on: (.*, )?kCloudedRecloudKeep(, |$)": {
+   "match": [
+    "ts3fixes: settings on: kCloudedRecloud, kCloudedRecloudKeep, kCloudedSecondMark"
+   ],
+   "noMatch": [
+    "ts3fixes: settings on: kCloudedRecloud, kCloudedRecloudKeepX"
+   ]
+  },
+  "^ts3fixes: settings on: (.*, )?kCloudedRecloudAuto(, |$)": {
+   "match": [
+    "ts3fixes: settings on: kCloudedRecloud, kCloudedRecloudAuto"
+   ],
+   "noMatch": [
+    "ts3fixes: settings on: kCloudedRecloud"
+   ]
+  },
+  "^ts3fixes: recloud rh-keep lot=0x[0-9A-F]{16} kept=[1-9][0-9]* inside-npc=[1-9][0-9]*$": {
+   "match": [
+    "ts3fixes: recloud rh-keep lot=0x0908001F397A8970 kept=5 inside-npc=3"
+   ],
+   "noMatch": [
+    "ts3fixes: recloud rh-keep lot=0x0908001F397A8970 kept=5 inside-npc=0"
+   ]
+  },
+  "^ts3fixes: recloud-auto: lot=0x[0-9A-F]{16} out ": {
+   "match": [
+    "ts3fixes: recloud-auto: lot=0x0908001F397A8970 out home=0 n=1"
+   ],
+   "noMatch": [
+    "ts3fixes: recloud-auto: lot=0x0908001F397A8970 stays answer=x"
+   ]
+  },
+  "^ts3fixes: household deed: object 0x[0-9A-F]{16} not found": {
+   "match": [
+    "ts3fixes: household deed: object 0x0908001F397A8970 not found, every lot counts as the household's"
+   ],
+   "noMatch": [
+    "ts3fixes: household deeds read"
+   ]
+  },
+  "^ts3fixes: recloud refused lot=0x[0-9A-F]{16}: Sim check threw": {
+   "match": [
+    "ts3fixes: recloud refused lot=0x0908001F397A8970: Sim check threw X (unknown scope)"
+   ],
+   "noMatch": [
+    "ts3fixes: recloud refused lot=0x0908001F397A8970: occupied"
+   ]
+  }
+ },
+ "rewind": "off"
+}

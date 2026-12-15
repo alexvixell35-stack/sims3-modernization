@@ -1,0 +1,153 @@
+{
+  "note": "docs/370 sec. 161 catch-up (kCloudedSeasonReplay, default off; M6 M8 M10 M12 M13 M16 on re-cloud), CORRECTNESS, NOT RUN, NOT chained (catch-up, testing focus is exactness). Season fall, re-cloud a plain venue (festival lots refused by M4 and skipped by the pick), season winter + one melt event while out, recloud-in. Pass: switch read-back x3, day-replay and season-step lines with path=recloud, seasons>=1 winter=1 melts>=1, no threw / missing, scriptErrorsMax 0, census equal, household untouched. EA job: repin to an EA kit built from this branch.",
+  "stopQueueOnFail": false,
+  "agentPackage": "game-copy/ts3agent.package.clouded-cost-1208n",
+  "regexCases": {
+    "^ts3fixes: settings on: (.*, )?kCloudedSeasonReplay(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kCloudedBorn, kCloudedSeasonReplay"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kCloudedSeasonReplayX"
+      ]
+    },
+    "^ts3fixes: recloud refused lot=0x[0-9A-F]{16}: festival ": {
+      "match": [
+        "ts3fixes: recloud refused lot=0x7D6F001A00D62480: festival (markers=1 sub=kEP8_Festival)",
+        "ts3fixes: recloud refused lot=0xF59000345CBEAA20: festival (markers=0 sub=kEP8_Festival)"
+      ],
+      "noMatch": [
+        "ts3fixes: recloud refused lot=0x7D6F001A00D62480: object 00000000000000FF: script init pending",
+        "ts3fixes: recloud out lot=0xF59000345CBEAA20 objects=20 census=0x1234ABCD same=0 festival"
+      ]
+    },
+    "^ts3fixes: recloud refused lot=0x[0-9A-F]{16}: (active lot|household|unknown fact)": {
+      "match": [
+        "ts3fixes: recloud refused lot=0x0908001F397A8970: household"
+      ],
+      "noMatch": [
+        "ts3fixes: recloud refused lot=0x7D6F001A00D62480: festival (markers=1 sub=kEP8_Festival)"
+      ]
+    },
+    "^ts3fixes: cloudedborn: season-step lot=0x[0-9A-F]{16} seasons=[1-9][0-9]* winter=1 melts=[1-9][0-9]* .* path=recloud$": {
+      "match": [
+        "ts3fixes: cloudedborn: season-step lot=0x0908001F397A8970 seasons=1 winter=1 melts=1 wildflowers=0 leafpiles=2 melt-objs=0 booths=0 snow=1 path=recloud"
+      ],
+      "noMatch": [
+        "ts3fixes: cloudedborn: season-step lot=0x0908001F397A8970 seasons=0 winter=0 melts=0 wildflowers=0 leafpiles=0 melt-objs=0 booths=0 snow=1 path=recloud",
+        "ts3fixes: cloudedborn: season-step lot=0x0908001F397A8970 seasons=1 winter=1 melts=1 wildflowers=0 leafpiles=0 melt-objs=0 booths=0 snow=1 path=born"
+      ]
+    },
+    "^ts3fixes: cloudedborn: day-replay lot=0x[0-9A-F]{16} cleanup=.* path=recloud$": {
+      "match": [
+        "ts3fixes: cloudedborn: day-replay lot=0x0908001F397A8970 cleanup=none flags=none bar=none path=recloud"
+      ],
+      "noMatch": [
+        "ts3fixes: cloudedborn: day-replay lot=0x0908001F397A8970 cleanup=none flags=none bar=none"
+      ]
+    },
+    "season-step lot=0x[0-9A-F]{16} (household|unknown-scope)": {
+      "match": [
+        "ts3fixes: cloudedborn: season-step lot=0x0908001F397A8970 household path=recloud"
+      ],
+      "noMatch": [
+        "ts3fixes: cloudedborn: season-step lot=0x0908001F397A8970 seasons=1 winter=1 melts=1 wildflowers=0 leafpiles=0 melt-objs=0 booths=0 snow=1 path=recloud"
+      ]
+    }
+  },
+  "jobs": [
+    {
+      "id": "sv-seasonmut",
+      "note": "[seasonmut-1209] catch-up, Sunset Valley (repro clouded-seasonmut-sv).",
+      "asi": "game-copy/ts3native.asi.clouded-cost-1208n",
+      "iniBase": "game-copy/ts3native.ini.clouded-cost-1208n",
+      "fixesPackage": "game-copy/ts3fixes.package.seasonmut-1209-season",
+      "releaseDefaults": true,
+      "noiseCheck": false,
+      "save": "menu",
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "timeoutMin": 60,
+      "ini": {
+        "Clouded.Born": 1,
+        "Startup.DxDiagCache": 1,
+        "Clouded.Verbose": 0
+      },
+      "run": {
+        "repro": "clouded-seasonmut-sv"
+      },
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kCloudedBorn(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedRecloud(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedSeasonReplay(, |$)": 1,
+        "^OK   clouded: born version 1 Born=1 ": 1,
+        "^ts3fixes: cloudedborn: season-step lot=0x[0-9A-F]{16} seasons=[1-9][0-9]* winter=1 melts=[1-9][0-9]* .* path=recloud$": 1,
+        "^ts3fixes: cloudedborn: day-replay lot=0x[0-9A-F]{16} cleanup=.* path=recloud$": 1
+      },
+      "logForbid": {
+        "cloudedborn: .* threw": 0,
+        "clouded: native fault": 0,
+        "clouded: fault in": 0,
+        "census=differs": 0,
+        "^ts3fixes: cloudedborn: differs lot=": 0,
+        "^ts3fixes: recloud.* (FAIL|fail) ": 0,
+        "^ts3fixes: recloud refused lot=0x[0-9A-F]{16}: (active lot|household|unknown fact)": 0,
+        "clouded-desim: household-touched": 0,
+        "[/]Users[/][^<]": 0,
+        "ChangeLotTypeHelper.*(REFUSED|not patched|PATCHED TWICE)": 0,
+        "season-step .*(threw|missing)": 0,
+        "season-step lot=0x[0-9A-F]{16} (household|unknown-scope)": 0
+      },
+      "clearUserDirs": [
+        "ts3native/lw/clouded/skip"
+      ]
+    },
+    {
+      "id": "as-seasonmut-ea",
+      "note": "[seasonmut-1209] catch-up, EA, Aurora Skies (repro clouded-seasonmut-as). EA kit to repin.",
+      "asi": "game-copy/ts3native.asi.clouded-1208l-ea169",
+      "iniBase": "game-copy/ts3native.ini.clouded-1208l-ea169",
+      "fixesPackage": "game-copy/ts3fixes.package.seasonmut-1209-season-ea169",
+      "releaseDefaults": true,
+      "noiseCheck": false,
+      "save": "menu",
+      "scriptErrorsMax": 0,
+      "timeoutMin": 60,
+      "ini": {
+        "Clouded.Born": 1,
+        "Startup.DxDiagCache": 1,
+        "Clouded.Verbose": 0
+      },
+      "run": {
+        "repro": "clouded-seasonmut-as"
+      },
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kCloudedBorn(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedRecloud(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedSeasonReplay(, |$)": 1,
+        "^OK   clouded: born version 1 Born=1 ": 1,
+        "^ts3fixes: cloudedborn: season-step lot=0x[0-9A-F]{16} seasons=[1-9][0-9]* winter=1 melts=[1-9][0-9]* .* path=recloud$": 1,
+        "^ts3fixes: cloudedborn: day-replay lot=0x[0-9A-F]{16} cleanup=.* path=recloud$": 1
+      },
+      "logForbid": {
+        "cloudedborn: .* threw": 0,
+        "clouded: native fault": 0,
+        "clouded: fault in": 0,
+        "census=differs": 0,
+        "^ts3fixes: cloudedborn: differs lot=": 0,
+        "^ts3fixes: recloud.* (FAIL|fail) ": 0,
+        "^ts3fixes: recloud refused lot=0x[0-9A-F]{16}: (active lot|household|unknown fact)": 0,
+        "clouded-desim: household-touched": 0,
+        "[/]Users[/][^<]": 0,
+        "ChangeLotTypeHelper.*(REFUSED|not patched|PATCHED TWICE)": 0,
+        "season-step .*(threw|missing)": 0,
+        "season-step lot=0x[0-9A-F]{16} (household|unknown-scope)": 0
+      },
+      "clearUserDirs": [
+        "ts3native/lw/clouded/skip"
+      ]
+    }
+  ]
+}

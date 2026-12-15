@@ -1,0 +1,175 @@
+{
+ "note": "routesnap-skipcuts-correct-1209 (PREPARED, NOT RUN; correctness only, noiseCheck false, Bin state apex; do not chain while the clouded exactness chains run): [RouteSnap] SkipDeadCuts (docs/94 §25, docs/66 §8.2). SV 10 min speed 3 skip ON vs OFF (same seed, routing-heavy natural play) + BP 10 min ON. Checks: version + SkipDeadCuts read-back, \"routesnap cuts built=0 skipped>0\" and spCuts 0 / no live version (ON), spCuts>0 (OFF), door mirror filled (spDoor.1) and DoorFast shadow never contradicted (dfMisA/dfMisB 0) in every arm, no audit mismatch, no CapMB switch-off, scriptErrorsMax 0. Household untouched by construction (no Sim state is read or written; route results do not read the images). After the run compare ON vs OFF with verdict.ts: dfAsks/dfMatch/dfLotNo shares, route plan counters, /memory largest free (ON should keep ~6-13 MB more).",
+ "stopQueueOnFail": false,
+ "rewind": "off",
+ "regexCases": {
+  "^ts3native 0.36.323-skipcuts1209 ": {
+   "match": [
+    "ts3native 0.36.323-skipcuts1209 2026-12-09 12:00:00"
+   ],
+   "noMatch": [
+    "ts3native 0.36.323-csl1209 2026-12-09 12:00:00"
+   ]
+  },
+  "^route snapshot SkipDeadCuts=1 \\(image reader at start: none, cuts skip the build; Mode=0 AuditEvery=0 Lots=none\\)": {
+   "match": [
+    "route snapshot SkipDeadCuts=1 (image reader at start: none, cuts skip the build; Mode=0 AuditEvery=0 Lots=none)"
+   ],
+   "noMatch": [
+    "route snapshot SkipDeadCuts=0 (image reader at start: none, cuts build anyway; Mode=0 AuditEvery=0 Lots=none)",
+    "route snapshot SkipDeadCuts=1 (image reader at start: yes, cuts build; Mode=0 AuditEvery=20 Lots=none)"
+   ]
+  },
+  "^route snapshot SkipDeadCuts=0 \\(image reader at start: none, cuts build anyway; Mode=0 AuditEvery=0 Lots=none\\)": {
+   "match": [
+    "route snapshot SkipDeadCuts=0 (image reader at start: none, cuts build anyway; Mode=0 AuditEvery=0 Lots=none)"
+   ],
+   "noMatch": [
+    "route snapshot SkipDeadCuts=1 (image reader at start: none, cuts skip the build; Mode=0 AuditEvery=0 Lots=none)"
+   ]
+  },
+  "^routesnap cuts built=0 skipped=[1-9][0-9]* ": {
+   "match": [
+    "routesnap cuts built=0 skipped=812 (SkipDeadCuts=1, no image reader; versions freed 1, image KB 0, epochs 2)"
+   ],
+   "noMatch": [
+    "routesnap cuts built=640 skipped=0 (SkipDeadCuts=1, no image reader; versions freed 0, image KB 0, epochs 2)",
+    "routesnap cuts built=0 skipped=0 (SkipDeadCuts=1, no image reader; versions freed 0, image KB 0, epochs 1)"
+   ]
+  },
+  "snap audit MISMATCH": {
+   "match": [
+    "snap audit MISMATCH R key 0x0000000000000000: image 10 bytes"
+   ],
+   "noMatch": [
+    "snap cut split (300 s, 10 cuts"
+   ]
+  },
+  "^snap: images use [0-9]+ KB, above CapMB": {
+   "match": [
+    "snap: images use 70000 KB, above CapMB: switched off"
+   ],
+   "noMatch": [
+    "snap cut cost (300 s): wall cut 0.10"
+   ]
+  }
+ },
+ "jobs": [
+  {
+   "id": "sv-skipcuts-on",
+   "note": "[est 15 min] SV 10 min speed 3, SkipDeadCuts=1: no image build, door tables and epochs as before",
+   "asi": "game-copy/ts3native.asi.routesnap-skipcuts-1209",
+   "iniBase": "game-copy/ts3native.ini.clouded-cost-1208o",
+   "fixesPackage": "game-copy/ts3fixes.package.clouded-cost-1208o",
+   "agentPackage": "game-copy/ts3agent.package.clouded-cost-1208o",
+   "pinReason": "native.routesnap-skipcuts-1209 = clouded-cost-1208o (f726afe15) + [RouteSnap] SkipDeadCuts; ini, ts3fixes and ts3agent of set clouded-cost-1208o (managed side unchanged)",
+   "releaseDefaults": true,
+   "noiseCheck": false,
+   "gameArgs": [
+    "-disablestoryprogression"
+   ],
+   "minCounters": 1,
+   "scriptErrorsMax": 0,
+   "timeoutMin": 25,
+   "save": "Baseline-SV-Spring",
+   "ini": {
+    "RouteSnap.SkipDeadCuts": 1,
+    "Crash.Log": 1
+   },
+   "run": {
+    "profile": {
+     "minutes": 10,
+     "seed": 12345,
+     "noSamplers": true
+    }
+   },
+   "logRequire": {
+    "^ts3native 0.36.323-skipcuts1209 ": 1,
+    "^route snapshot SkipDeadCuts=1 \\(image reader at start: none, cuts skip the build; Mode=0 AuditEvery=0 Lots=none\\)": 1,
+    "^routesnap cuts built=0 skipped=[1-9][0-9]* ": 1
+   },
+   "logForbid": {
+    "snap audit MISMATCH": 0,
+    "^snap: images use [0-9]+ KB, above CapMB": 0
+   },
+   "nativeRequire": "spCuts<=0,@spVersionsLive<=0,spDoor.1>=1,dfAsks>=1,dfMisA<=0,dfMisB<=0"
+  },
+  {
+   "id": "sv-skipcuts-off",
+   "note": "[est 15 min] SV 10 min speed 3, SkipDeadCuts=0: the old path (cut images built every START), same seed for the ON/OFF compare",
+   "asi": "game-copy/ts3native.asi.routesnap-skipcuts-1209",
+   "iniBase": "game-copy/ts3native.ini.clouded-cost-1208o",
+   "fixesPackage": "game-copy/ts3fixes.package.clouded-cost-1208o",
+   "agentPackage": "game-copy/ts3agent.package.clouded-cost-1208o",
+   "pinReason": "native.routesnap-skipcuts-1209 = clouded-cost-1208o (f726afe15) + [RouteSnap] SkipDeadCuts; ini, ts3fixes and ts3agent of set clouded-cost-1208o (managed side unchanged)",
+   "releaseDefaults": true,
+   "noiseCheck": false,
+   "gameArgs": [
+    "-disablestoryprogression"
+   ],
+   "minCounters": 1,
+   "scriptErrorsMax": 0,
+   "timeoutMin": 25,
+   "save": "Baseline-SV-Spring",
+   "ini": {
+    "RouteSnap.SkipDeadCuts": 0,
+    "Crash.Log": 1
+   },
+   "run": {
+    "profile": {
+     "minutes": 10,
+     "seed": 12345,
+     "noSamplers": true
+    }
+   },
+   "logRequire": {
+    "^ts3native 0.36.323-skipcuts1209 ": 1,
+    "^route snapshot SkipDeadCuts=0 \\(image reader at start: none, cuts build anyway; Mode=0 AuditEvery=0 Lots=none\\)": 1
+   },
+   "logForbid": {
+    "snap audit MISMATCH": 0,
+    "^snap: images use [0-9]+ KB, above CapMB": 0
+   },
+   "nativeRequire": "spCuts>=1,spDoor.1>=1,dfAsks>=1,dfMisA<=0,dfMisB<=0"
+  },
+  {
+   "id": "bp-skipcuts-on",
+   "note": "[est 15 min] BP 10 min speed 3, SkipDeadCuts=1 (BP 10 min correctness rule)",
+   "asi": "game-copy/ts3native.asi.routesnap-skipcuts-1209",
+   "iniBase": "game-copy/ts3native.ini.clouded-cost-1208o",
+   "fixesPackage": "game-copy/ts3fixes.package.clouded-cost-1208o",
+   "agentPackage": "game-copy/ts3agent.package.clouded-cost-1208o",
+   "pinReason": "native.routesnap-skipcuts-1209 = clouded-cost-1208o (f726afe15) + [RouteSnap] SkipDeadCuts; ini, ts3fixes and ts3agent of set clouded-cost-1208o (managed side unchanged)",
+   "releaseDefaults": true,
+   "noiseCheck": false,
+   "gameArgs": [
+    "-disablestoryprogression"
+   ],
+   "minCounters": 1,
+   "scriptErrorsMax": 0,
+   "timeoutMin": 25,
+   "save": "Baseline-BP-Spring",
+   "ini": {
+    "RouteSnap.SkipDeadCuts": 1,
+    "Crash.Log": 1
+   },
+   "run": {
+    "profile": {
+     "minutes": 10,
+     "seed": 12345,
+     "noSamplers": true
+    }
+   },
+   "logRequire": {
+    "^ts3native 0.36.323-skipcuts1209 ": 1,
+    "^route snapshot SkipDeadCuts=1 \\(image reader at start: none, cuts skip the build; Mode=0 AuditEvery=0 Lots=none\\)": 1,
+    "^routesnap cuts built=0 skipped=[1-9][0-9]* ": 1
+   },
+   "logForbid": {
+    "snap audit MISMATCH": 0,
+    "^snap: images use [0-9]+ KB, above CapMB": 0
+   },
+   "nativeRequire": "spCuts<=0,@spVersionsLive<=0,spDoor.1>=1,dfAsks>=1,dfMisA<=0,dfMisB<=0"
+  }
+ ]
+}

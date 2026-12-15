@@ -63,11 +63,12 @@ const TARGET_VARS: Record<string, string> = {
   'ErrorTrapSpread.cs:inv': 'mod:ErrorTrap', 'OverwatchNotice.cs:reset': 'mod:Overwatch', 'OverwatchProbe.cs:sc': 'mod:Overwatch',
   'GameSpeed78.cs:sAzTimer': 'AlarmManager+Timer', 'Scan84.cs:sBpwType': 'BarAdvanced+PutDownCarriedObjectHelper', 'Scan84.cs:sSwrType': 'TraitFunctions+SwipeSomething', 'Scan84.cs:t': 'OccultUnicorn+UnicornSpawn', 'Scan84.cs:add': 'DataDiscStorage+AddAllDataDiscs', 'Scan84.cs:dump': 'DataDiscStorage+DumpAllDataDiscs', 'HitchCause.cs:simReset': 'mod:Overwatch', 'HitchCause.cs:inst': 'mod:Overwatch', 'HitchCause.cs:cp': 'mod:Overwatch', 'HitchCause.cs:place': 'mod:Overwatch', 'OverwatchSpread.cs:sOwType': 'mod:Overwatch', 'OverwatchSpread.cs:alarmBase': 'mod:Overwatch', 'OverwatchStuck.cs:simEx': 'mod:Overwatch', 'OverwatchStuck.cs:simTypes': 'mod:Overwatch',
   'GameSpeed78.cs:sAzTimer': 'AlarmManager+Timer', 'SpawnerMapTag79.cs:sMtkVisType': 'Sims3.UI.MapTagController+MapTagVisibilityUpdate', 'HitchCause.cs:simReset': 'mod:Overwatch', 'HitchCause.cs:inst': 'mod:Overwatch', 'HitchCause.cs:cp': 'mod:Overwatch', 'HitchCause.cs:place': 'mod:Overwatch', 'OverwatchSpread.cs:sOwType': 'mod:Overwatch', 'OverwatchSpread.cs:alarmBase': 'mod:Overwatch', 'OverwatchStuck.cs:simEx': 'mod:Overwatch', 'OverwatchStuck.cs:simTypes': 'mod:Overwatch',
-  'SelectListenKeep.cs:vt': 'Sims3.Gameplay.UI.VisitorTracker',
   'SimFestKeep.cs:sSfPresent': 'ShowStage+EmceePresentSimFestAward', 'JoyrideCostume.cs:jd': 'GoForJoyride+Definition',
   'SituWatch.cs:sSwWwPrepare': 'Sims3.Gameplay.Situations.WelcomeWagonSituation+Prepare', 'SituWatch.cs:sSwTeenTalk': 'Sims3.Gameplay.Situations.PoliceBreakTeenPartySituation+TalkToTeen', 'SituWatch.cs:sSwKegTalk': 'Sims3.Gameplay.Situations.PoliceBreakJuiceKeggerPartySituation+TalkToStudent',
   'JoyrideCostume.cs:rd': 'RouteAndGetToCostumeForJoyride+Definition', 'SyncWaitLog.cs:si': 'SocialInteraction',
   'WeddingArchKeep.cs:sWaSlotRoute': 'WeddingArch+RouteToWeddingArchSlot', 'BoardingRefund.cs:sBsCarState': 'BoardingSchoolPickUpSituation+CreateCarAndRoute',
+  'VehicleLeaks.cs:sVlGiCarType': 'Sims3.Gameplay.Routing.GetInVehicleRouteAction', 'VehicleLeaks.cs:sVlGiBoatType': 'Sims3.Gameplay.Routing.GetInBoatRouteAction',
+  'VehicleLeaks.cs:sVlFrankIntro': 'Sims3.Gameplay.ActorSystems.OccultFrankenstein+MyBestFriendIntroduction',
   'SplashRoof.cs:ia': 'Sim+AutonomousSplashInPuddle', 'PuddleReach.cs:sPrDef': 'Sim+AutonomousSplashInPuddle+Definition', 'BurntTileFloor.cs:def': 'Sim+MopBurntTiles+Definition', 'ShuffleboardBroadcast.cs:play': 'Shuffleboard+Play', 'CookClickListener.cs:cp': 'CookingProcess', 'ErrorTrapDerefDiag.cs:dm': 'mod:ErrorTrap', 'BubblePipeGuard.cs:sBbBlow': 'BubbleBar+BlowBubbles', 'PrivateEyeCase.cs:sPeMail': 'PrivateEyeInteractions+LookThroughMail', 'MoveInPartner.cs:sMipType': 'MoveInWithPartner', 'ReaperFlow.cs:sRfChessDef': 'GrimReaperSituation+ChessChallenge+Definition',
   'EpBatch1aLogic.cs:sSuTest': 'Sims3.Gameplay.Objects.Miscellaneous.UniversityWelcomeKit+TakeAptitudeTest', 'EpBatch1aLogic.cs:sHeType': 'Sims3.Gameplay.Objects.FoodObjects.EatHarvestablePet',
   'EpBatch1bLogic.cs:sBrRide': 'Sims3.Gameplay.Objects.Entertainment.MechanicalBull+RideBull', 'EpBatch1bLogic.cs:sBbDef': 'Sims3.Gameplay.Objects.Misc.BalancingBall+BalanceBall+Definition',
@@ -89,7 +90,7 @@ const TARGET_VARS: Record<string, string> = {
 const kNoStub = new Set<string>();
 // hooks whose OWN body yields while the original does not (the call graph only follows the original): CbSaveFlush drains page-ins with
 // Simulator.Sleep(0) before EA's save runs, on every normal save (docs/370 §53)
-const kHookYields = new Map<string, string>([['CbSaveHook.SaveGameHook', 'hook body: CbSaveFlush > Simulator::Sleep (page-in drain before the save)'], ['CbSaveHook.SaveTravelHook', 'hook body: CbSaveFlush > Simulator::Sleep (page-in drain before the save)']]);
+const kHookYields = new Map<string, string>([['CbSaveHook.SaveGameHook', 'hook body: SbRun > SbPass > CbSaveFlush > Simulator::Sleep (page-in drain before the save)'], ['CbSaveHook.SaveTravelHook', 'hook body: SbRun > SbPass > CbSaveFlush > Simulator::Sleep (page-in drain before the save)']]);
 
 // top-level commas only
 export function splitArgs(s: string): string[] {
@@ -109,12 +110,13 @@ export function splitArgs(s: string): string[] {
 export function parsePatches(text: string, file: string): Patch[] {
   const out: Patch[] = [];
   const clean = text.replace(/^\s*\/\/.*$/gm, '');
-  for (const m of clean.matchAll(/(?<![\w.])(?:Patch|Hook)\(/g)) {
+  for (const m of clean.matchAll(/(?<![\w.])(?:Patch|Hook|NevBind)\(/g)) {
     if (/static\s+\w+\s+$/.test(clean.slice(Math.max(0, m.index! - 30), m.index))) continue;
     let d = 1, i = m.index! + m[0].length;
     for (let q = false; d > 0 && i < clean.length; i++) { if (clean[i] === '"') q = !q; if (!q && clean[i] === '(') d++; if (!q && clean[i] === ')') d--; }
     const a = splitArgs(clean.slice(m.index! + m[0].length, i - 1).replace(/\s+/g, ' '));
     if (m[0].startsWith('Hook')) a.shift();
+    if (m[0].startsWith('NevBind')) a.splice(-2); // NevBind(target, m, args, hook, rep, stub, tag, bound)
     if (a.length !== 5 && a.length !== 6) continue;
     if (!a[1].startsWith('"')) continue; // forwarder: Patch(target, method, ...)
     const [hookE, rep, stub] = a.slice(-3);
@@ -284,6 +286,16 @@ export function dupPatches(patches: Patch[]): string[] {
   return [...n].filter(([, f]) => f.length > 1).map(([k, f]) => `${k} is patched ${f.length} times (${f.join(', ')}): the second swap is refused at run time, drop one`);
 }
 
+// Methods that must carry exactly ONE swap: a second hook on them is a merge that stacked two owners (fold 1208z: Steam's
+// kHbDockDoubleBookFix hook and Lenovo's hull-to-port hook on SetPortGangway; the check runs inside CbPortHook.PortHook)
+export const kOneSwap = ['Houseboat.SetPortGangway'];
+export function oneSwap(patches: Patch[], methods: string[] = kOneSwap): string[] {
+  return methods.flatMap((m) => {
+    const hooks = patches.filter((p) => `${p.target}.${p.method}`.endsWith(m));
+    return hooks.length === 1 ? [] : [`${m} has ${hooks.length} swaps (${hooks.map((p) => `${p.hook} in ${p.file}`).join(', ') || 'none'}): exactly one expected, fold the second into the first`];
+  });
+}
+
 // An Apply method called from more than one place must return early on a second call (`if (sX...) return;` near its top) or
 // carry `// reapply-safe: <why>`: a second run swaps its hooks again (2026-11-18 load stall). Calls through `Fixes.` count.
 export function reapplyUnguarded(files: Record<string, string>): string[] {
@@ -323,7 +335,7 @@ function csFiles(dir: string): string[] {
 
 function runGate(): number {
   const fixes = Object.fromEntries(readdirSync(SRC).filter((f) => f.endsWith('.cs')).map((f) => [f, readFileSync(join(SRC, f), 'utf8')]));
-  const bad = [...gate(sourcePatches(SRC), parseCsv(readFileSync(CSV, 'utf8'))), ...dupApplies(fixes['Fixes.cs']), ...dupPatches(sourcePatches(SRC)), ...reapplyUnguarded(fixes),
+  const bad = [...gate(sourcePatches(SRC), parseCsv(readFileSync(CSV, 'utf8'))), ...dupApplies(fixes['Fixes.cs']), ...dupPatches(sourcePatches(SRC)), ...oneSwap(sourcePatches(SRC)), ...reapplyUnguarded(fixes),
     ...Object.entries(fixes).filter(([f]) => f !== 'DelegateBind.cs').flatMap(([f, t]) => rawDelegates(t, f, false)),
     ...csFiles(AGENT_SRC).flatMap((f) => rawDelegates(readFileSync(f, 'utf8'), f.slice(AGENT_SRC.length + 1), true))];
   for (const b of bad) console.log(`FAIL ${b}`);
@@ -354,6 +366,10 @@ function selfCheck(): void {
   const aba = parsePatches('Patch(typeof(T), "M", typeof(A), "H", "O");\nPatch(typeof(T), "M", typeof(B), "H", "O");\nPatch(typeof(T), "M", typeof(A), "H", "O");', 'X.cs');
   assert.match(dupPatches(aba)[0], /^A\.H on T\.M is patched 2 times/);   // A,B,A
   assert.deepEqual(dupPatches(aba.slice(0, 2)), []);                     // A,B stacked is fine
+  const gw = parsePatches('Patch(typeof(Sims3.Gameplay.Objects.Island.Houseboat), "SetPortGangway", typeof(A), "H", "O");\nPatch(typeof(Houseboat), "SetPortGangway", typeof(B), "H", "O");', 'X.cs');
+  assert.deepEqual(oneSwap(gw.slice(0, 1)), []);                         // one swap, full type name
+  assert.match(oneSwap(gw)[0], /^Houseboat\.SetPortGangway has 2 swaps/);  // the 1208z double hook
+  assert.match(oneSwap([])[0], /has 0 swaps/);                           // dropped by a merge
   const callers = { 'A.cs': 'static void ApplyX() {\n  Patch(x);\n}\nvoid R() { ApplyX(); }', 'B.cs': 'void Q() { Fixes.ApplyX(); }' };
   assert.match(reapplyUnguarded(callers)[0], /^ApplyX is called from 2 places/);
   assert.deepEqual(reapplyUnguarded({ ...callers, 'A.cs': callers['A.cs'].replace('{\n', '{\n  if (sXDone) return;\n') }), []);
@@ -398,10 +414,3 @@ function selfCheck(): void {
 if (process.argv.includes('--self-check')) selfCheck();
 else if (process.argv.includes('--recompute')) process.exit(await recompute(process.argv.includes('--check'), process.argv.includes('--prune')));
 else process.exit(runGate());
-// mutant: ["Apply called twice passes",".filter(([, c]) => c > 1).map(([k, c]) => `${k} is called",".filter(([, c]) => c > 2).map(([k, c]) => `${k} is called"]
-// mutant: ["same swap twice passes",".filter(([, f]) => f.length > 1).map(([k, f]) => `${k} is patched",".filter(([, f]) => f.length > 2).map(([k, f]) => `${k} is patched"]
-// mutant: ["second call without a guard passes","f.length > 1 && body.has(k) &&","f.length > 2 && body.has(k) &&"]
-// mutant: ["swap without a stub passes","if (!p.stub && !kNoStub.has(p.hook)) bad.push(","if (false) bad.push("]
-// mutant: ["stale row passes","for (const r of rows) if (!now.has(key(r))) bad.push(","for (const r of rows) if (false) bad.push("]
-// mutant: ["hand proof overwritten","const fresh = opt.graph && machineProof(r.proof);","const fresh = opt.graph;"]
-// mutant: ["comment delegate reported","|| l.slice(0, at).includes('//')) return;",") return;"]

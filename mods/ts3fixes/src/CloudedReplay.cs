@@ -50,7 +50,7 @@ namespace Ts3Fixes
         // residents (Household.FindSuitableServiceAndTownieAccomodations walks AllHabitableShellLots), a saved change; AssignNPCDoors
         // would find no doors and drop every door mapping. Both keep the saved data while the lot is out; the page-in runs them.
         // GetAssociatedNPCDoor (virtual-home routes, Instantiate of a virtual resident at its door) pages the lot in first.
-        static int sCbAptKept;
+        static int sCbAptKept, sCbAptFlagLines;
         static bool CbOut(Lot lot) { return lot != null && CbCount() > 0 && CbIndex(lot.LotId) >= 0; }
         public class CbAptHooks
         {
@@ -89,14 +89,18 @@ namespace Ts3Fixes
             public static Sims3.Gameplay.EventSystem.ListenerAction SelOrig(Sims3.Gameplay.EventSystem.Event e) { return Sims3.Gameplay.EventSystem.ListenerAction.Keep; } // receives TreasureChestEP10.OnHouseholdChanged's original body
         }
 
-        static void CbWorldStartReplay(Lot lot, uint flags)
+        static int CbWorldStartReplay(Lot lot, uint flags)
         {
             ulong id = lot.LotId;
-            string step = "begin";
-            try
+            long t0 = CbNowUs();   // docs/389 R2: one cost line per replay (row 15 stays world queries, docs/390 §2)
+            int fail = 0;
+            CbReplayStep(id, "CleanupObjectsNotOnLot", ref fail, delegate
             {
-                // Bed.PostLoadFixup: an end table held in a bed's containment slot is unparented and set at the slot
-                step = "Bed";
+                CbOowCleanup(lot);
+            });
+            // Bed.PostLoadFixup: an end table held in a bed's containment slot is unparented and set at the slot
+            CbReplayStep(id, "Bed", ref fail, delegate
+            {
                 foreach (TableEnd t in Queries.GetObjects<TableEnd>())
                 {
                     Bed bed = t == null || t.LotCurrent != lot ? null : t.Parent as Bed;
@@ -109,16 +113,20 @@ namespace Ts3Fixes
                             break;
                         }
                 }
-                // Counter.PostWorldLoadFixup: a sink in the food-prep slot moves to the sink slot
-                step = "Counter";
+            });
+            // Counter.PostWorldLoadFixup: a sink in the food-prep slot moves to the sink slot
+            CbReplayStep(id, "Counter", ref fail, delegate
+            {
                 foreach (Counter c in Queries.GetObjects<Counter>())
                     if (c != null && c.LotCurrent == lot)
                     {
                         Sink sink = c.GetContainedObject(c.MapSlot(Cabinetry.kContainmentSlotFoodPrepBase)) as Sink;
                         if (sink != null) sink.ParentToSlot(c, c.MapSlot(Cabinetry.kSinkSlotBase));
                     }
-                // ParkingSpace.PostWorldLoadFixup: the parked vehicle becomes the reserved one
-                step = "ParkingSpace";
+            });
+            // ParkingSpace.PostWorldLoadFixup: the parked vehicle becomes the reserved one
+            CbReplayStep(id, "ParkingSpace", ref fail, delegate
+            {
                 FieldInfo psRes = typeof(ParkingSpace).GetField("mReservedVehicle", kCbAny);
                 foreach (ParkingSpace ps in Queries.GetObjects<ParkingSpace>())
                     if (ps != null && ps.LotCurrent == lot)
@@ -126,8 +134,10 @@ namespace Ts3Fixes
                         IUsesParkingSpace v = ps.GetParkedVehicle();
                         if (v != null && v != ps.ReservedVehicle) psRes.SetValue(ps, v);
                     }
-                // MooringPost.PostWorldLoadFixup: reserve the moored boat, its idle, tether and water footprint; no boat: footprint off
-                step = "MooringPost";
+            });
+            // MooringPost.PostWorldLoadFixup: reserve the moored boat, its idle, tether and water footprint; no boat: footprint off
+            CbReplayStep(id, "MooringPost", ref fail, delegate
+            {
                 FieldInfo mpRes = typeof(MooringPost).GetField("mReservedVehicle", kCbAny);
                 MethodInfo tether = typeof(MooringPost).GetMethod("StartTetherEffect", kCbAny), fpOn = typeof(MooringPost).GetMethod("EnableWaterFootprint", kCbAny),
                     fpOff = typeof(MooringPost).GetMethod("DisableWaterFootprint", kCbAny);
@@ -144,9 +154,11 @@ namespace Ts3Fixes
                     }
                     else fpOff.Invoke(mp, null);
                 }
-                // docs/370 §41.8: the per-object H3 target initializers, on this lot's objects only (EA runs them world-wide at world
-                // start: GameObject.ValidateDataDrivenObjects, CookingProcess.PostWorldRecipeCheck, UberBoxPedestal.AdoptObjects)
-                step = "H3 targets";
+            });
+            // docs/370 §41.8: the per-object H3 target initializers, on this lot's objects only (EA runs them world-wide at world
+            // start: GameObject.ValidateDataDrivenObjects, CookingProcess.PostWorldRecipeCheck, UberBoxPedestal.AdoptObjects)
+            CbReplayStep(id, "H3 targets", ref fail, delegate
+            {
                 foreach (GameObject g in lot.GetObjects<GameObject>())
                 {
                     if (g == null || g.HasBeenDestroyed) continue;
@@ -161,15 +173,19 @@ namespace Ts3Fixes
                     Sims3.Gameplay.InteractionsShared.IArtPedestal ap = g as Sims3.Gameplay.InteractionsShared.IArtPedestal;
                     if (ap != null) ap.AddInteractionsToDisplayedObject();
                 }
-                // docs/370 §41.8: three per-object world-start statics, on this lot's objects only. Each reads only the object and
-                // its slots or lot (no season, alarm, random or household state), so page-in time gives vanilla's world-start result.
-                // Potion.CheckVfxState: a potion held in a chemistry lab's slot 0 stops its visual effect
-                step = "Potion";
+            });
+            // docs/370 §41.8: three per-object world-start statics, on this lot's objects only. Each reads only the object and
+            // its slots or lot (no season, alarm, random or household state), so page-in time gives vanilla's world-start result.
+            // Potion.CheckVfxState: a potion held in a chemistry lab's slot 0 stops its visual effect
+            CbReplayStep(id, "Potion", ref fail, delegate
+            {
                 foreach (ChemistryLab cl in Queries.GetObjects<ChemistryLab>())
                     if (cl != null && cl.LotCurrent == lot) { Potion po = cl.GetContainedObject(Slot.ContainmentSlot_0) as Potion; if (po != null) po.StopVisualFX(); }
-                // SculptingStation.StartUpInits: the sculpture on the station (slot 0, or a Sim sculpture's target) and the one in
-                // slot 1 get the station's sell / continue / scrap interactions (OnAddedToStation is private)
-                step = "SculptingStation";
+            });
+            // SculptingStation.StartUpInits: the sculpture on the station (slot 0, or a Sim sculpture's target) and the one in
+            // slot 1 get the station's sell / continue / scrap interactions (OnAddedToStation is private)
+            CbReplayStep(id, "SculptingStation", ref fail, delegate
+            {
                 MethodInfo curSc = typeof(SculptingStation).GetMethod("GetCurrentSculpture", kCbAny), onAdded = typeof(SculptingStation).GetMethod("OnAddedToStation", kCbAny);
                 foreach (SculptingStation ss in Queries.GetObjects<SculptingStation>())
                 {
@@ -178,19 +194,27 @@ namespace Ts3Fixes
                     if (s0 != null && s0.SculptureComponent != null) onAdded.Invoke(ss, new object[] { s0 });
                     if (s1 != null && s1.SculptureComponent != null) onAdded.Invoke(ss, new object[] { s1 });
                 }
-                // SlidingBookcase.PostWorldStartup: an unexplored bookcase fogs its back room (lights in it off). Before the world
-                // builder step, as EA's StartupComplete is the last initializer (its light defaults run after the fog). The global fog
-                // fade time it sets (1 s) is set again by every fog-marker writer before use (bookcase, TombRoomManager) [verified].
-                step = "SlidingBookcase";
+            });
+            // SlidingBookcase.PostWorldStartup: an unexplored bookcase fogs its back room (lights in it off). Before the world
+            // builder step, as EA's StartupComplete is the last initializer (its light defaults run after the fog). The global fog
+            // fade time it sets (1 s) is set again by every fog-marker writer before use (bookcase, TombRoomManager) [verified].
+            CbReplayStep(id, "SlidingBookcase", ref fail, delegate
+            {
                 foreach (SlidingBookcase sb in Queries.GetObjects<SlidingBookcase>())
                     if (sb != null && sb.LotCurrent == lot) sb.FogIfUnexplored();
-                step = "world builder data";
-                CbWorldBuilderReplay(lot, (flags & CloudedCore.kFlagWbData) != 0);
-                // docs/370 §47 B2: tomb opacity cleanup + fog, keystone panels, treasure dedupe
-                step = "tomb";
+            });
+            CbReplayStep(id, "world builder data", ref fail, delegate
+            {
+                if (CloudedCore.WbdReplayDue(flags)) CbWorldBuilderReplay(lot, (flags & CloudedCore.kFlagWbData) != 0); else CbWbdKeepPaged(lot);
+            });
+            // docs/370 §47 B2: tomb opacity cleanup + fog, keystone panels, treasure dedupe
+            CbReplayStep(id, "tomb", ref fail, delegate
+            {
                 CbTombAfter(lot);
-                // TV.PostWorldInit (EP4 initializer): a TV left on the home-movie channel plays it again
-                step = "TV";
+            });
+            // TV.PostWorldInit (EP4 initializer): a TV left on the home-movie channel plays it again
+            CbReplayStep(id, "TV", ref fail, delegate
+            {
                 if (GameUtils.IsInstalled(ProductVersion.EP4))
                 {
                     FieldInfo chan = typeof(TV).GetField("mPlayingChannel", kCbAny);
@@ -199,26 +223,89 @@ namespace Ts3Fixes
                     foreach (TV tv in Queries.GetObjects<TV>())
                         if (tv != null && tv.LotCurrent == lot && tv.IsTurnedOn() && (chan.GetValue(tv) as string) == kHome) play.Invoke(tv, new object[] { kHome });
                 }
-                // docs/370 §47: HorseJump.PostWorldLoadStartup (new game only) links jumps whose end and start slots meet, on the
-                // jump's own lot. EA's CheckForConnectingJumps reads the active lot when one is set (none at a new game's world
-                // start [inferred, I-660-53]); at page-in the active lot is the household's, so the link runs on LotCurrent here.
-                step = "HorseJump";
+            });
+            // docs/370 §47: HorseJump.PostWorldLoadStartup (new game only) links jumps whose end and start slots meet, on the
+            // jump's own lot. EA's CheckForConnectingJumps reads the active lot when one is set (none at a new game's world
+            // start [inferred, I-660-53]); at page-in the active lot is the household's, so the link runs on LotCurrent here.
+            CbReplayStep(id, "HorseJump", ref fail, delegate
+            {
                 if (CloudedCore.WorldStartLinkDue(CbHorseJumpOn(), GameStates.IsNewGame, flags)) CbLinkHorseJumps(lot);   // §63: save loads too
-                step = "future";
+            });
+            CbReplayStep(id, "future", ref fail, delegate
+            {
                 if (CloudedCore.FutureReplaysLift) CbFutureReplay(lot);
-                step = "small replays";
+            });
+            CbReplayStep(id, "small replays", ref fail, delegate
+            {
                 if (CloudedCore.SmallReplaysLift) CbSmallReplay(lot);
-                step = "vacation pre-spawn";
+            });
+            CbReplayStep(id, "time portal", ref fail, delegate
+            {
+                CbTimePortalReplay(lot, flags);   // docs/370 §77 (kCloudedTimePortal)
+            });
+            CbReplayStep(id, "vacation pre-spawn", ref fail, delegate
+            {
                 if (CbSpawnersOn() && (flags & CloudedCore.kFlagPaged) == 0) CbVacationPreSpawn(lot);   // §63: born rows only, not re-cloud rows
-                // docs/370 §47 BuffetTable.PostLoadFixup runs once, inside CbReplayEpB (§48)
-                step = "EP-B fixups";
+            });
+            // docs/370 §47 BuffetTable.PostLoadFixup runs once, inside CbReplayEpB (§48)
+            CbReplayStep(id, "EP-B fixups", ref fail, delegate
+            {
                 CbReplayEpB(lot);
-                CbOwnablesReplay(lot, ref step);
-                CbSpecialReplay(lot, ref step);   // docs/370 sec. 70
-            }
-            catch (Exception x) { DiagLine("cloudedborn: replay lot=0x" + id.ToString("X16") + " step " + step + " threw " + x.GetType().Name + ": " + x.Message); }
+            });
+            CbOwnablesReplay(lot, ref fail);
+            CbSpecialReplay(lot, flags, ref fail);   // docs/370 sec. 70
+            CiCost("replay", lot, 0, 0, CbNowUs() - t0);
+            return fail;
         }
 
+
+        // docs/370 §86: EA's world-start LotManager.CleanupObjectsNotOnLot on this lot's objects (CloudedCore.OowCleanup has the
+        // branches); vanilla ran it on the world file's objects before the mark, so a page-in that skips it keeps strays EA destroys
+        static void CbOowCleanup(Lot lot)
+        {
+            int stowed = 0, destroyed = 0;
+            List<string> gone = new List<string>();
+            foreach (GameObject g in lot.GetObjects<GameObject>())
+            {
+                if (g == null || g.HasBeenDestroyed) continue;
+                try
+                {
+                    Vector3 floor = g.PositionOnFloor;
+                    bool otherLot = false, simHolds = false;
+                    if (floor != Vector3.OutOfWorld && floor != Vector3.Empty)
+                    {
+                        LotLocation loc = LotLocation.Invalid;
+                        otherLot = World.GetLotLocation(floor, ref loc) != lot.LotId;
+                    }
+                    for (IGameObject p = g.Parent; p != null; p = p.Parent) if (p is Sims3.Gameplay.Actors.Sim) { simHolds = true; break; }
+                    Sims3.Gameplay.Objects.Umbrella u = g as Sims3.Gameplay.Objects.Umbrella;
+                    int kind = CloudedCore.OowCleanup(g is Sims3.Gameplay.Actors.Sim, g.ItemComp != null && g.ItemComp.InventoryParent != null, u != null && u.BeingHeld, g.Parent != null,
+                        floor == Vector3.OutOfWorld, g is IDeletedIfOutOfWorldOnLoad, g.InteractionsDisabled, g.InInventory, floor == Vector3.Empty, otherLot, g is ICanExistNotOnLot, simHolds);
+                    if (kind == CloudedCore.kOowStow)
+                    {
+                        g.UnParent(); g.RemoveFromWorld(); g.SetPosition(Vector3.OutOfWorld);
+                        if (!g.InInventory) g.AddFlags(GameObject.FlagField.InInventory);
+                        stowed++;
+                    }
+                    else if (kind == CloudedCore.kOowParented)
+                    {
+                        IChairDining cd = g as IChairDining;   // EA's private LotManager.ChairDiningFixup
+                        if (cd != null && cd.IsParentedToSurface()) cd.EnableScootedOutPlacementFootprint();
+                        Sims3.Gameplay.Objects.Gardening.Plant pl = g as Sims3.Gameplay.Objects.Gardening.Plant;
+                        if (pl != null) pl.UpdateVisuals();
+                    }
+                    else if (kind == CloudedCore.kOowDestroy)
+                    {
+                        if (gone.Count < 8) gone.Add(g.GetType().Name);
+                        g.Destroy();
+                        destroyed++;
+                    }
+                }
+                catch (Exception x) { DiagLine("cloudedborn: oow-cleanup lot=0x" + lot.LotId.ToString("X16") + " object threw " + x.GetType().Name); }
+            }
+            if (stowed + destroyed > 0)
+                CbDiag("cloudedborn: oow-cleanup lot=0x" + lot.LotId.ToString("X16") + " stowed=" + stowed + " destroyed=" + destroyed + (gone.Count > 0 ? " [" + string.Join(", ", gone.ToArray()) + "]" : ""));
+        }
 
         // docs/370 §63: EA's two EP11 per-object world-start steps on this lot's objects. TubeElevator.PostWorldInit runs its public
         // per-lot body (shaft geometry + tube portals) on every lot of a new game; a born lot's content is world-file content that
@@ -268,11 +355,24 @@ namespace Ts3Fixes
             {
                 if (s == null || s.HasBeenDestroyed || s.TuningObjectSpawner == null) continue;
                 System.Collections.ICollection c = set.GetValue(s) as System.Collections.ICollection;
+                Dictionary<ulong, bool> before = CbSpawnSetIds(c);
                 for (int j = 0; j < n && c != null && c.Count < s.TuningObjectSpawner.MaxSpawnCapacity; j++) s.ForceAnUnscheduledSpawnAttempt();
-                alarm.Invoke(s, null);
+                foreach (ulong m in CbSpawnSetIds(set.GetValue(s) as System.Collections.ICollection).Keys)   // §202: what these attempts made
+                    if (!before.ContainsKey(m) && sSpMadeBy.Count < 256) sSpMadeBy[m] = s.ObjectId.Value;
+                CbInvoke0(s, alarm);   // §165 C
                 done++;
             }
             if (done > 0) DiagLine("cloudedborn: vacation pre-spawn lot=0x" + lot.LotId.ToString("X16") + " spawners=" + done);
+        }
+
+        // mObjectSet (Dictionary<IGameObject, SpawnedObjectData>) keys as ids
+        static Dictionary<ulong, bool> CbSpawnSetIds(System.Collections.ICollection c)
+        {
+            Dictionary<ulong, bool> r = new Dictionary<ulong, bool>();
+            System.Collections.IDictionary d = c as System.Collections.IDictionary;
+            if (d == null) return r;
+            foreach (object k in d.Keys) { IGameObject g = k as IGameObject; if (g != null) r[g.ObjectId.Value] = true; }
+            return r;
         }
 
         // EA's CheckForConnectingJumps loop for each jump of the lot, in lot order (first previous and first next match win)
@@ -317,12 +417,12 @@ namespace Ts3Fixes
                 {
                     StereoCommunity s = g as StereoCommunity;
                     if (s == null) continue;
-                    stop.Invoke(s, null);
+                    CbInvoke0(s, stop);
                     float on = (float)onH.GetValue(s), off = (float)offH.GetValue(s);   // EA passes the fields by ref
                     if (!Sims3.Gameplay.Skills.Bartending.TryGetHoursOfOperation(s.LotCurrent, ref on, ref off)) { on = (float)dOn.GetValue(null); off = (float)dOff.GetValue(null); }
                     onH.SetValue(s, on); offH.SetValue(s, off);
-                    start.Invoke(s, null);
-                    auto.Invoke(s, null);
+                    CbInvoke0(s, start);
+                    CbInvoke0(s, auto);
                 }
                 // BuffetTable.PostLoadFixup: served recipes and serving containers re-checked
                 step = "BuffetTable";
@@ -362,7 +462,7 @@ namespace Ts3Fixes
                 step = "VelvetRopes";
                 MethodInfo vr = typeof(Sims3.Gameplay.Objects.Miscellaneous.VelvetRopes).GetMethod("OnCreationAlarmCallback", kCbAny);
                 foreach (GameObject g in objs)
-                    if (g is Sims3.Gameplay.Objects.Miscellaneous.VelvetRopes) vr.Invoke(g, null);
+                    if (g is Sims3.Gameplay.Objects.Miscellaneous.VelvetRopes) CbInvoke0(g, vr);
                 // docs/370 §48 B1: TreasureChestEP10's household-select listener resets every loaded chest; the lot's chests missed
                 // every call since the lot left the world (born: this session's world load)
                 step = "TreasureChestEP10";
@@ -372,7 +472,7 @@ namespace Ts3Fixes
                 {
                     MethodInfo reset = typeof(Sims3.Gameplay.Objects.Miscellaneous.TreasureChestEP10).GetMethod("ResetToUnopened", kCbAny);
                     foreach (GameObject g in objs)
-                        if (g is Sims3.Gameplay.Objects.Miscellaneous.TreasureChestEP10) { reset.Invoke(g, null); chests++; }
+                        if (g is Sims3.Gameplay.Objects.Miscellaneous.TreasureChestEP10) { CbInvoke0(g, reset); chests++; }
                     if (chests > 0) DiagLine("cloudedborn: chest-reset lot=0x" + lot.LotId.ToString("X16") + " chests=" + chests + " sel=" + sCbChestSel + " base=" + bas);
                 }
                 sCbChestBase.Remove(lot.LotId);
@@ -381,6 +481,9 @@ namespace Ts3Fixes
                 // (ElevatorInterior.PostWorldLoadFixup's per-lot body), the wall mailbox of each virtual household (Lot.VirtualMoveIn's
                 // call, idempotent) and the NPC doors (EA's Household.FindSuitableServiceAndTownieAccomodations step, skipped while out)
                 step = "apartment";
+                // CbFinish's re-derive comes after this step; a lot born at a new game's play-flow start never had its flag set (the
+                // slots hook kept it while out), so the step read false and skipped (bp c1205c10 PublicRoomMarker lot). Same call, first.
+                lot.UpdateVirtualResidentialSlots();
                 if (lot.HasVirtualResidentialSlots)
                 {
                     typeof(Lot).GetMethod("CacheRoomObjects", kCbAny).MakeGenericMethod(typeof(IPortalConnectionObject)).Invoke(lot, null);
@@ -392,17 +495,34 @@ namespace Ts3Fixes
                     DiagLine("cloudedborn: apartment-replay lot=0x" + lot.LotId.ToString("X16") + " households=" + hh + " sims=" + lot.VirtualSlotsFilled);
                 }
             }
-            catch (Exception x) { DiagLine("cloudedborn: replay lot=0x" + lot.LotId.ToString("X16") + " step " + step + " threw " + x.GetType().Name + ": " + x.Message); }
+            // to the step runner (CbReplayStep "EP-B fixups"): logged in its FAIL form with the sub-step, counted, census failed
+            catch (Exception x) { throw new InvalidOperationException(step + ": " + x.GetType().Name + ": " + x.Message, x); }
         }
 
         // docs/370 §50 (kCloudedOwnables lifts these pins at the mark): EA's three per-object world-start statics, on this lot's objects.
         // Lots marked without the switch hold none of these objects, so the steps find nothing there.
         delegate void CbVoidFn();   // the game mscorlib (2.0) has no plain Action
-        static void CbOwnablesReplay(Lot lot, ref string step)
+
+        // one page-in replay step: its exception is logged and counted (the page-in's census is then failed, CbFinish), and the
+        // next steps still run (c1205c8 0x6C11001AFEEEF710: a throw in "tomb" skipped TV..special replays)
+        static void CbReplayStep(ulong id, string step, ref int fail, CbVoidFn f)
         {
+            try { f(); }
+            catch (Exception x)
+            {
+                fail++;
+                DiagLine("cloudedborn: replay step " + step + " FAIL " + x.GetType().Name + ": " + x.Message + " lot=0x" + id.ToString("X16"));
+            }
+        }
+
+        static void CbOwnablesReplay(Lot lot, ref int fail)
+        {
+            ulong id = lot.LotId;
             // Vehicle.PostWorldLoadFixup: map tags of the occupants' household, fog/snow look (EP8), hover effect of a vehicle in use (EP11)
-            step = "Vehicle";
+            CbReplayStep(id, "Vehicle", ref fail, delegate
+            {
             MethodInfo fog = typeof(Vehicle).GetMethod("OnStartupFogSnow", kCbAny), hover = typeof(Vehicle).GetMethod("CreateHoverEffectHelper", kCbAny);
+            FieldInfo hoverHelper = typeof(Vehicle).GetField("mHoverEffectHelper", kCbAny);   // docs/990 §3.3: a kept vehicle already has its helper
             bool ep8 = GameUtils.IsInstalled(ProductVersion.EP8), ep11 = GameUtils.IsInstalled(ProductVersion.EP11);
             foreach (Vehicle v in Queries.GetObjects<Vehicle>())
             {
@@ -418,10 +538,12 @@ namespace Ts3Fixes
                 }
                 // bound delegates, not Invoke: ts3fixes swaps CreateHoverEffectHelper (Batch582), and Invoke on a swapped method throws
                 if (ep8) ((CbVoidFn)Bind(typeof(CbVoidFn), v, fog))();
-                if (ep11 && v.InUse) ((CbVoidFn)Bind(typeof(CbVoidFn), v, hover))();
+                if (ep11 && v.InUse && (hoverHelper == null || hoverHelper.GetValue(v) == null)) ((CbVoidFn)Bind(typeof(CbVoidFn), v, hover))();
             }
+            });
             // BikeRack.PostWorldLoadFixup: each bike slot's contained bicycle becomes the reserved one
-            step = "BikeRack";
+            CbReplayStep(id, "BikeRack", ref fail, delegate
+            {
             FieldInfo bikes = typeof(BikeRack).GetField("mReservedBikes", kCbAny), slots = typeof(BikeRack).GetField("kBikeSlots", kCbAny);
             foreach (BikeRack r in Queries.GetObjects<BikeRack>())
             {
@@ -430,8 +552,10 @@ namespace Ts3Fixes
                 Slot[] sl = (Slot[])slots.GetValue(null);
                 for (int i = 0; i < sl.Length; i++) res[i] = r.GetContainedObject(sl[i]) as Bicycle;
             }
+            });
             // Crib.PostWorldLoad: a held stuffed animal that is gone (or no stuffed animal) is cleared, else parented again without fade
-            step = "Crib";
+            CbReplayStep(id, "Crib", ref fail, delegate
+            {
             FieldInfo held = typeof(Crib).GetField("mContainedStuffedAnimal", kCbAny);
             MethodInfo parent = typeof(Crib).GetMethod("ParentStuffedAnimal", kCbAny);
             foreach (Crib c in Queries.GetObjects<Crib>())
@@ -444,6 +568,7 @@ namespace Ts3Fixes
                 if (sa == null) held.SetValue(c, ObjectGuid.InvalidObjectGuid);
                 else parent.Invoke(c, new object[] { sa, false });
             }
+            });
         }
 
         // WorldBuilderData.StartupBegin's per-lot steps, then (EA's HasData was true at the mark) the data readers between
@@ -471,11 +596,18 @@ namespace Ts3Fixes
             foreach (WorldBuilderData.WorldBuilderDataObject o in mine) if (o != null && !o.HasBeenDestroyed) left.Add(o);
             if (left.Count > 1) { foreach (WorldBuilderData.WorldBuilderDataObject o in left) Simulator.DestroyObject(o.ObjectId); left.Clear(); }
             // EA's replacement creates the new data object at LotCurrent: an adopted one off any lot is left as it is (logged)
-            int oldInst = 0;
+            int oldInst = 0, replaced = 0;
+            Dictionary<ObjectGuid, bool> pre = new Dictionary<ObjectGuid, bool>();
+            foreach (WorldBuilderData.WorldBuilderDataObject o in Queries.GetObjects<WorldBuilderData.WorldBuilderDataObject>()) if (o != null) pre[o.ObjectId] = true;
             foreach (WorldBuilderData.WorldBuilderDataObject o in left)
                 if (o.LotCurrent == lot) o.ReplaceWithCorrectInstanceIfNecessary(); else if (o.GetResourceKey() != CbWbdKey) oldInst++;
             left.RemoveAll(o => o == null || o.HasBeenDestroyed);
-            if (adopted > 0 || oldInst > 0) DiagLine("cloudedborn: replay lot=0x" + lot.LotId.ToString("X16") + " wbd-adopted=" + adopted + " old-instance=" + oldInst + " others=" + others);
+            // EA's replacement (new object at the lot's position, the data moved to it) gets its LotCurrent in a later pass: neither the
+            // readers' lot lookup nor the destroy below saw it, so it settled on the lot after the replay (bp c1205c10: one per lot,
+            // 11 lots wbd-pending rc=-21). It is this lot's data object from here on.
+            foreach (WorldBuilderData.WorldBuilderDataObject o in Queries.GetObjects<WorldBuilderData.WorldBuilderDataObject>())
+                if (o != null && !o.HasBeenDestroyed && !pre.ContainsKey(o.ObjectId)) { left.Add(o); mine.Add(o); replaced++; }
+            if (adopted > 0 || oldInst > 0 || replaced > 0) DiagLine("cloudedborn: replay lot=0x" + lot.LotId.ToString("X16") + " wbd-adopted=" + adopted + " old-instance=" + oldInst + " replaced=" + replaced + " others=" + others);
             if (hasData)
             {
                 FieldInfo mode = wb.GetField("sMode", kCbAny), c1 = wb.GetField("sWorldBuilderDataObjectCache", kCbAny),
@@ -531,6 +663,21 @@ namespace Ts3Fixes
             // StartupComplete destroys every data object (with or without data); the mark never saw them
             foreach (WorldBuilderData.WorldBuilderDataObject o in Queries.GetObjects<WorldBuilderData.WorldBuilderDataObject>())
                 if (o != null && !o.HasBeenDestroyed && (o.LotCurrent == lot || mine.Contains(o))) o.Destroy();
+        }
+
+        // docs/370 §141: a re-cloud page row's data objects are the ones the lot had live (vanilla keeps a data object streamed after
+        // StartupComplete; junkyard 0x6C11001C94514660 census=differs missing WorldBuilderDataObject, replay old-instance=1 = destroyed by
+        // DestroyIfEmpty). They stay, and the §41.9 sweep (data objects first seen between a page-in and its replay) leaves them.
+        static void CbWbdKeepPaged(Lot lot)
+        {
+            int kept = 0;
+            foreach (WorldBuilderData.WorldBuilderDataObject o in Queries.GetObjects<WorldBuilderData.WorldBuilderDataObject>())
+            {
+                if (o == null || o.HasBeenDestroyed) continue;
+                if (o.LotCurrent != lot && !((o.LotCurrent == null || o.LotCurrent.IsWorldLot) && LotManager.GetLotAtPoint(o.Position) == lot)) continue;
+                sCbWbdOurs.Remove(o.ObjectId); sCbWbdForeign[o.ObjectId] = true; sCbWbdKept[o.ObjectId] = true; kept++;   // §168: never a late kill
+            }
+            if (kept > 0) DiagLine("cloudedborn: replay lot=0x" + lot.LotId.ToString("X16") + " wbd re-cloud page kept=" + kept);
         }
 
         // EA's three data-keyed readers in EA's order, each restricted to keys whose object is on this lot. Each key's loader is EA's

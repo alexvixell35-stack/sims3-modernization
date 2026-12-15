@@ -1,11 +1,12 @@
 // docs/410 §1: one rewind snapshot per world. A rewind snapshot lives in the running game (rewind-spike serve keeps one Snap in
 // memory; a new TS3W.exe has other threads, handles and heap), so a snapshot cannot be kept on disk between game starts. What makes
-// "one snapshot per world" is the queue: every job of a world sits in one rewind group (docs/270 §42 menu-prefix key, §43 S1/S2b),
+// "one snapshot per world" is the queue: every job of a world sits in one rewind group (docs/270 §42 menu-prefix key, §51 S1/S2b),
 // the group's first job loads the world cold and snapshots it, every later job of that world rewinds (~8 s) instead of a cold load
 // (~5-8 min measured, docs/410 §0). A world with no snapshot yet (its first job, or a refused / failed rewind) loads cold.
 //   node tools/harness/snapshot-worlds.ts <queue.json> [<queue.json> ...]   per-world plan: jobs, cold loads now and grouped, saving
 //   node tools/harness/snapshot-worlds.ts <queue.json> --out <file>          also write the queue with "rewind": "auto",
-//                                                                             "rewindGroupBySave": true and "independentJobs": true
+//                                                                             "rewindGroupBySave": true and "independentJobs": true (not when a
+//                                                                             job loads another job's save)
 //   ... --repros <repros.json>                                                other branch's repro list (default: this tree's)
 //   node tools/harness/snapshot-worlds.ts --self-check
 // Several queue files are planned as one list (--out takes one). The plan is static; queue.ts --dry-run prints the real grouping
@@ -53,10 +54,37 @@ export function planLines(p: PlanJob[]): string[] {
   out.push(`total: ${p.length} jobs, ${worlds.length} world(s), cold loads ${now} -> ${after} (${saved} rewinds, ~${Math.round(saved * (perLoad - REWIND_S) / 60)} min saved at ${perLoad} s per cold start)`);
   return out;
 }
-export function withFlags(q: any): any {
+// jobs that load a save another job of the queue writes (and that they did not write themselves before): they need that job's result
+// mutant: ["own save before the load counted as a need", " && !writes.has(name(s.args?.file))", ""]
+// mutant: ["a job needs its own save", "k !== i && ", ""]
+// mutant: ["job start save ignored", "j.save && j.save !== 'menu' ? [", "false ? ["]
+// mutant: ["world of a job with a save read from its steps", "j.save && j.save !== 'menu' ? String", "false ? String"]
+// mutant: ["save extension kept", ".replace(/\\.sims3$/i, '')", ""]
+// mutant: ["save name case matters", ".toLowerCase()", ""]
+export function saveDeps(jobs: any[], repros: Map<string, any>): string[] {
+  const name = (s: any) => String(s ?? '').replace(/\.sims3$/i, '').toLowerCase();
+  const io = jobs.map(j => {
+    const writes = new Set<string>(), needs = new Set<string>(j.save && j.save !== 'menu' ? [name(j.save)] : []);
+    for (const s of repros.get(j.run?.repro)?.steps ?? []) {
+      if (s?.cmd === 'save_game') writes.add(name(s.args?.name));
+      else if (s?.cmd === 'load_save' && !writes.has(name(s.args?.file))) needs.add(name(s.args?.file));
+    }
+    return { id: j.id, writes, needs };
+  });
+  return io.flatMap((x, i) => [...x.needs].flatMap(n => io.filter((y, k) => k !== i && y.writes.has(n)).map(y => `${x.id} loads ${n} of ${y.id}`)));
+}
+// a stated queue opt-out ("rewind": "off" + rewindReason) stays; independentJobs only when no job needs another job's save
+// mutant: ["opt-out without a reason stays", "o.rewind === 'off' && o.rewindReason", "o.rewind === 'off'"]
+// mutant: ["stated opt-out overwritten", "if (!(o.rewind === 'off' && o.rewindReason))", "if (true)"]
+// mutant: ["grouping not set", "o.rewindGroupBySave = true;", ""]
+// mutant: ["save dependency ignored", "if (saveDeps(o.jobs, repros).length)", "if (false)"]
+// mutant: ["independentJobs beside a queue-level stop", "else if (o.stopQueueOnFail !== true)", "else if (true)"]
+export function withFlags(q: any, repros = new Map<string, any>()): any {
   const o = Array.isArray(q) ? { jobs: q } : { ...q };
-  o.rewind = 'auto'; o.rewindGroupBySave = true;
-  if (o.stopQueueOnFail !== true) o.independentJobs = true;
+  if (!(o.rewind === 'off' && o.rewindReason)) o.rewind = 'auto';
+  o.rewindGroupBySave = true;
+  if (saveDeps(o.jobs, repros).length) delete o.independentJobs;
+  else if (o.stopQueueOnFail !== true) o.independentJobs = true;
   return o;
 }
 
@@ -102,6 +130,18 @@ function selfCheck() {
   assert.match(planLines(p)[0], /^SV\.world: 4 job\(s\), 2 snapshot key\(s\), cold loads 3 -> 2$/);
   assert.deepEqual(withFlags({ jobs: [], stopQueueOnFail: true }), { jobs: [], stopQueueOnFail: true, rewind: 'auto', rewindGroupBySave: true }, 'no independentJobs beside a queue-level stop');
   assert.deepEqual(withFlags([]), { jobs: [], rewind: 'auto', rewindGroupBySave: true, independentJobs: true });
+  assert.equal(withFlags({ jobs: [], rewind: 'off', rewindReason: 'repeats' }).rewind, 'off', 'a stated opt-out stays');
+  assert.equal(withFlags({ jobs: [], rewind: 'off' }).rewind, 'auto');
+  const save = (name: string) => ({ cmd: 'save_game', args: { name } }), ls = (n: string) => ({ cmd: 'load_save', args: { file: `${n}.sims3` } });
+  const sr = new Map<string, any>([['w', { steps: [save('A'), ls('A')] }], ['l', { steps: [ls('a')] }], ['late', { steps: [ls('A'), save('A')] }]]);
+  assert.deepEqual(saveDeps([job('1', 'w'), job('2', 'l')], sr), ['2 loads a of 1']);
+  assert.deepEqual(saveDeps([job('1', 'w'), job('2', 'w')], sr), [], 'each job writes the save before it loads it');
+  assert.deepEqual(saveDeps([job('1', 'w'), job('2', 'late')], sr), ['2 loads a of 1'], 'a save after the load does not count');
+  assert.equal(worldOf({ save: 'A' }, [{ cmd: 'load_world', args: { file: 'B' } }]), 'A', 'the job start save names the world');
+  assert.deepEqual(saveDeps([job('1', 'w'), job('2', 'x', { save: 'A' })], sr), ['2 loads a of 1'], 'the job start save counts');
+  assert.deepEqual(saveDeps([job('2', 'late')], sr), [], 'a save no other job writes is a fixture');
+  assert.equal('independentJobs' in withFlags({ independentJobs: true, jobs: [job('1', 'w'), job('2', 'l')] }, sr), false);
+  assert.equal(withFlags({ jobs: [job('1', 'w'), job('2', 'w')] }, sr).independentJobs, true);
   console.log('snapshot-worlds self-check ok');
 }
 
@@ -114,6 +154,9 @@ if (import.meta.main) {
     const qs = positionals.map(f => JSON.parse(readFileSync(resolve(f), 'utf8')));
     const jobs = qs.flatMap(q => Array.isArray(q) ? q : q.jobs);
     for (const l of planLines(planJobs(jobs, repros))) console.log(l);
-    if (values.out) { writeFileSync(resolve(values.out), JSON.stringify(withFlags(qs[0]), null, 1) + '\n'); console.log(`wrote ${values.out}: rewind auto, rewindGroupBySave, independentJobs; dry-run it with queue.ts --dry-run`); }
+    if (values.out) { writeFileSync(resolve(values.out), JSON.stringify(withFlags(qs[0], repros), null, 1) + '\n');
+      for (const d of saveDeps(jobs, repros)) console.log(`no independentJobs: ${d}`);
+      console.log(`wrote ${values.out}: rewind, rewindGroupBySave, independentJobs where allowed; dry-run it with queue.ts --dry-run`);
+    }
   }
 }

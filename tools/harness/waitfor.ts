@@ -27,6 +27,7 @@ import { join, resolve } from 'node:path';
 import { killTree } from '../proctree.ts';
 import { dropStaleJob, MAIN_ROOT, QUEUE_DIR, runningJob } from './hold.ts';
 import { listProcs, reap as reapLegacy, type P } from './reap-watchers.ts';
+import { runsQueue, runsScript } from './proc-role.ts';
 
 const MUT = process.env.WAITFOR_MUTANT ?? '';   // self-check mutants only
 // mutant: ["partial stamp counted", "n.endsWith('.json') && !n.endsWith('.partial.json') && n.startsWith(a[0])", "n.endsWith('.json') && n.startsWith(a[0])"]
@@ -67,12 +68,16 @@ export function chainProbe(state: { pid?: number; ended?: string; stopped?: stri
   if (state.stopped) return { met: true, note: `stopped ${state.stopped}` };
   return state.pid && !isAlive(state.pid) ? { met: false, fail: `chain pid ${state.pid} gone without ending` } : { met: false };
 }
-// pids matching a no-proc pattern, never `self`, its ancestors or other waits
+// pids matching a no-proc pattern, never `self`, its ancestors or other waits. A pattern that is a script (harness/queue.ts) asks what a node process
+// really runs: a mutant run that only names it is no hit (12-13: a chain waited 4 minutes on one), nor is queue.ts --self-check / --dry-run
+// mutant: ["script named in another command line hits", "!script || !/^node(\\.exe)?$/i.test(p.name) || ", "true || "]
+// mutant: ["backslash path missed", "replace(/\\\\/g, '/')", "trim()"]
 export function procHits(ps: P[], pat: string, image: boolean, self = process.pid): number[] {
   const by = new Map(ps.map(p => [p.pid, p])), mine = new Set<number>();
   for (let q = by.get(self); q && !mine.has(q.pid); q = by.get(q.ppid)) mine.add(q.pid);
-  const lc = pat.toLowerCase();
-  return ps.filter(p => !mine.has(p.pid) && !/waitfor\.ts/.test(p.cmd) && (image ? p.name.toLowerCase() === lc : p.cmd.toLowerCase().includes(lc))).map(p => p.pid);
+  const norm = (s: string) => s.toLowerCase().replace(/\\/g, '/'), lc = pat.toLowerCase(), script = /(?:^|[\\/])([\w-]+)\.ts$/.exec(pat)?.[1];
+  const runs = (p: P) => !script || !/^node(\.exe)?$/i.test(p.name) || (script === 'queue' ? runsQueue(p.cmd) : runsScript(p.cmd, script));
+  return ps.filter(p => !mine.has(p.pid) && !/waitfor\.ts/.test(p.cmd) && (image ? p.name.toLowerCase() === lc : norm(p.cmd).includes(norm(pat)) && runs(p))).map(p => p.pid);
 }
 
 const readText = (f: string) => { try { return readFileSync(f, 'utf8'); } catch { return undefined; } };
@@ -233,6 +238,8 @@ async function selfCheck() {
     { pid: 3, ppid: 1, name: 'node.exe', cmd: 'node tools/harness/waitfor.ts no-proc TS3W.exe' }, { pid: 4, ppid: 9, name: 'bash.exe', cmd: 'bash -c "grep TS3W.exe"' }];
   assert.deepEqual(procHits(ps, 'TS3W.exe', true, 3), [2], 'image: exact name only');
   assert.deepEqual(procHits(ps, 'ts3w.exe', false, 4), [2], 'cmdline: not self, not other waits');
+  const qs: P[] = ['tools/harness/queue.ts a.json', 'tools\\harness\\queue.ts b.json', 'tools/harness/gate-check.ts --run-mutants tools/harness/queue.ts', 'tools/harness/queue.ts --self-check', 'tools/harness/queue.ts a.json --dry-run', 'tools/harness/chain.ts run n'].map((c, i) => ({ pid: 21 + i, ppid: 1, name: 'node.exe', cmd: `node ${c}` }));
+  assert.deepEqual(procHits(qs, 'harness/queue.ts', false, 3), [21, 22], 'script pattern: the script that runs, not one that names it'); assert.deepEqual(procHits(qs, 'harness/chain.ts', false, 3), [26]); assert.deepEqual(procHits(qs, 'run-mutants', false, 3), [23], 'any other text as before');
   const T = '2026-12-12T00:00:00', loops: P[] = [{ pid: 10, ppid: 77, name: 'bash.exe', cmd: 'bash -c "until grep -q x l; do sleep 5; done"', start: T },
     { pid: 11, ppid: 12, name: 'bash.exe', cmd: 'bash -c "while true; do sleep 9; done"', start: T }, { pid: 12, ppid: 0, name: 'node.exe', cmd: 'claude', start: '2026-12-11T00:00:00' },
     { pid: 13, ppid: 77, name: 'bash.exe', cmd: 'bash x.sh', start: T }, { pid: 16, ppid: 77, name: 'bash.exe', cmd: 'bash -c "until node tools/harness/waitfor.ts x; do sleep 60; done; node tools/harness/chain.ts start c"', start: T }, { pid: 14, ppid: 15, name: 'sh', cmd: 'sh -c "while :; do sleep 1; done"', start: T },

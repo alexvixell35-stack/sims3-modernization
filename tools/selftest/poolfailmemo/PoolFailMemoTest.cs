@@ -49,6 +49,14 @@ static class PoolFailMemoTest
         m.Record(3000, 9, false, NoPath, 5000, hour);
         Check(m.Count == 1 && m.Live(3000, 9, 5000), "full of live entries: cleared, new one kept");
 
+        // a clouded lot paged in (ForgetPools): its pools' pairs go, others stay
+        m.Clear();
+        m.Record(1, 70, false, NoPath, 5000, hour); m.Record(2, 70, false, NoPath, 5000, hour); m.Record(1, 80, false, NoPath, 5000, hour);
+        System.Collections.Generic.Dictionary<ulong, bool> lotObjs = new System.Collections.Generic.Dictionary<ulong, bool>(); lotObjs[70] = true; lotObjs[1] = true;
+        Check(m.ForgetPools(lotObjs) == 2 && m.Count == 1, "page-in: the lot's pool pairs forgotten");
+        Check(m.Test(1, 70, true, false, 5001) == PoolFailMemoCore.kPass && m.Test(1, 80, true, false, 5001) == PoolFailMemoCore.kRefuse, "page-in: the returned pool is free, another pool's entry stays");
+        Check(m.ForgetPools(null) == 0, "page-in: no ids, nothing forgotten");
+
         Console.WriteLine(sFails == 0 ? "poolfailmemo selftest: ok" : "poolfailmemo selftest: " + sFails + " FAIL");
         Environment.Exit(sFails == 0 ? 0 : 1);
     }

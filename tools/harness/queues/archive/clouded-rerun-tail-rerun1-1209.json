@@ -1,0 +1,2577 @@
+{
+  "name": "clouded-rerun-tail-rerun1-1209",
+  "note": "rerun1 (bugfix/rerun-tail-1209, builds rerun-tail-1209: ts3native 0.36.327-rt1209 ClStemKey, ts3fixes preload walk plans its point + walk-poll, careers-stored line) of the open tail of chain clouded-cost-1208 (1208o): spawner-sv-s9, sv-saveload, preload-ring-sv hollow, bp-clouded-arrive, sv-clouded-proxy. Packages: tuning key by key equal to the 1208o variant each job used (same tuningDigest); ini and agent unchanged (clouded-cost-1208o).",
+  "rewind": "auto",
+  "stopQueueOnFail": false,
+  "agentPackage": "game-copy/ts3agent.package.clouded-cost-1208v",
+  "regexCases": {
+    "^OK   clouded: born helper creators deferred ": {
+      "match": [
+        "OK   clouded: born helper creators deferred (stairs 0xB22B00 x2, pool 0xB6D8F0 x3, platform 0xB57F20 x4): 9 call sites"
+      ],
+      "noMatch": [
+        "SKIP clouded: born helper creators deferred (stairs 0xB22B00 x2, pool 0xB6D8F0 x3, platform 0xB57F20 x4): call at 0x00ACE1F5 is not a call to 0x00B22B00, nothing written"
+      ]
+    },
+    "^OK   clouded: born version 1 Born=1 ": {
+      "match": [
+        "OK   clouded: born version 1 Born=1 Verbose=0: lot vtable +0x24 slot 0x0106528C 0x00C70320 -> born thunk, read back ok"
+      ],
+      "noMatch": [
+        "SKIP clouded: born version 1 Born=0 Verbose=0: off (Born=0)"
+      ]
+    },
+    "clouded: born mark-written lots=[1-9]": {
+      "match": [
+        "clouded: born mark-written lots=12 lw/clouded/skip/x.txt"
+      ],
+      "noMatch": [
+        "clouded: born mark-written lots=0 x",
+        "clouded: born mark-fail lots=3 x"
+      ]
+    },
+    "clouded: born list .* lots=[1-9]": {
+      "match": [
+        "clouded: born list lw/clouded/skip/x.txt lots=12"
+      ],
+      "noMatch": [
+        "clouded: born list lw/clouded/skip/x.txt lots=0 (no list file)"
+      ]
+    },
+    "clouded: native fault": {
+      "match": [
+        "clouded: native fault 0xC0000005 at 0x00000000, step 'x'."
+      ],
+      "noMatch": [
+        "clouded: born list x lots=1"
+      ]
+    },
+    "clouded: fault in": {
+      "match": [
+        "clouded: fault in teardown (0x00AB5130)"
+      ],
+      "noMatch": [
+        "clouded: born list x lots=1"
+      ]
+    },
+    "cloudedborn: .* threw": {
+      "match": [
+        "cloudedborn: step threw NullReferenceException: x"
+      ],
+      "noMatch": [
+        "cloudedborn: status left 0"
+      ]
+    },
+    "clouded: born manifest-fail": {
+      "match": [
+        "clouded: born manifest-fail lots=-1 result=0 clock=0"
+      ],
+      "noMatch": [
+        "clouded: born manifest-written lots=1"
+      ]
+    },
+    "clouded: born mark-fail": {
+      "match": [
+        "clouded: born mark-fail lots=3 x"
+      ],
+      "noMatch": [
+        "clouded: born mark-written lots=3 x"
+      ]
+    },
+    "cloudedborn: roundtrip listed [1-9][0-9]* equal [1-9][0-9]* differs 0 pending 0": {
+      "match": [
+        "[t] cloudedborn: roundtrip listed 31 equal 31 differs 0 pending 0"
+      ],
+      "noMatch": [
+        "cloudedborn: roundtrip listed 0 equal 0 differs 0 pending 0",
+        "cloudedborn: roundtrip listed 31 equal 30 differs 1 pending 0 [0x1 objects 3/4 census 0/0]",
+        "cloudedborn: roundtrip listed 31 equal 29 differs 0 pending 2"
+      ]
+    },
+    "cloudedborn: roundtrip .* differs [1-9]": {
+      "match": [
+        "cloudedborn: roundtrip listed 31 equal 30 differs 1 pending 0 [x]"
+      ],
+      "noMatch": [
+        "cloudedborn: roundtrip listed 31 equal 31 differs 0 pending 0"
+      ]
+    },
+    "clouded: born mark-refused": {
+      "match": [
+        "clouded: born mark-refused lot=0x6C11001BA64BDAF0 found=1 source=0 .world=0 src vt 0x00FFD790 (only a first-visit .world load is marked)"
+      ],
+      "noMatch": [
+        "clouded: born mark-written lots=12 x.txt"
+      ]
+    },
+    "^ts3fixes: cloudedborn: mark world \\S+ lots [1-9]": {
+      "match": [
+        "ts3fixes: cloudedborn: mark world SunsetValley lots 7 vacant-later True no-count 0 refused: a Sim is on the lot 21, pinned 40; pin world-start fixup class Bed 30"
+      ],
+      "noMatch": [
+        "ts3fixes: cloudedborn: mark world SunsetValley lots 0 vacant-later True"
+      ]
+    },
+    "^ts3fixes: cloudedborn: refused lot=0x[0-9A-F]{16} objects=-?\\d+ rules: ": {
+      "match": [
+        "ts3fixes: cloudedborn: refused lot=0x00000000ABCDEF01 objects=12 rules: a Sim is on the lot; pinned object | pins: Bed,Counter",
+        "ts3fixes: cloudedborn: refused lot=0x00000000ABCDEF01 objects=-1 rules: unknown fact"
+      ],
+      "noMatch": [
+        "ts3fixes: cloudedborn: mark world SunsetValley lots 3"
+      ]
+    },
+    "cloudedborn: counters marks \\d+ .* sitpending \\d+": {
+      "match": [
+        "cloudedborn: counters marks 1 ok 5 failed 0 forced 2 unknown 0 differs 0 sitpending 0"
+      ],
+      "noMatch": [
+        "cloudedborn: status left 0 marks 1"
+      ]
+    },
+    "^ts3fixes: cloudedborn: mark world \\S+ lots \\d+ (?:keep-lots \\d+ proxy-lots \\d+ )?vacant-later \\S+ no-count \\d+ ensure-only \\d+ refused: ": {
+      "match": [
+        "ts3fixes: cloudedborn: mark world SunsetValley lots 6 vacant-later True no-count 0 ensure-only 10 refused: world lot 1",
+        "ts3fixes: cloudedborn: mark world SunsetValley lots 46 keep-lots 0 proxy-lots 19 vacant-later True no-count 0 ensure-only 21 refused: a Sim is on the lot 3"
+      ],
+      "noMatch": [
+        "ts3fixes: cloudedborn: mark world SunsetValley lots 16 vacant-later True no-count 0 refused: world lot 1",
+        "ts3fixes: cloudedborn: mark world SunsetValley lots 46 keep-lots 0 vacant-later True no-count 0 ensure-only 21 refused: a Sim is on the lot 3"
+      ]
+    },
+    "^ts3fixes: cloudedborn: differs lot=": {
+      "match": [
+        "ts3fixes: cloudedborn: differs lot=0x090800218A79BDF0 rc=-21 objects=18/39 census 1a2b3c4d/684e507f worth 4590/4590 classes Bed,Tvx2"
+      ],
+      "noMatch": [
+        "ts3fixes: cloudedborn: pagein lot=0x090800218A79BDF0 why=fill rc=0 ms=3.0 objects=39 vanilla=39 worth=4590 vanilla-worth=4590 census=equal"
+      ]
+    },
+    "^ts3fixes: cloudedborn: pagein lot=0x[0-9A-F]{16} why=.* rc=0 .* census=equal": {
+      "match": [
+        "ts3fixes: cloudedborn: pagein lot=0xF57B0023FE0B9190 why=fill rc=0 ms=2.1 objects=2 vanilla=2 worth=5640 vanilla-worth=5640 census=equal",
+        "ts3fixes: cloudedborn: pagein lot=0x0908001F82494770 why=play flow rc=0 ms=20.2 passes=3 objects=2 vanilla=2 worth=14700 vanilla-worth=14700 census=equal"
+      ],
+      "noMatch": [
+        "ts3fixes: cloudedborn: pagein lot=0xF57B0023FE0B9190 why=fill rc=0 ms=2.1 objects=2 vanilla=2 worth=5000 vanilla-worth=5640 census=differs",
+        "ts3fixes: cloudedborn: pagein lot=0x0908001F82494770 why=play flow rc=0 ms=20.2 objects=4 vanilla=2 worth=14700 vanilla-worth=14700 census=differs"
+      ]
+    },
+    "^ts3fixes: cloudedborn: pagein lot=0x[0-9A-F]{16} why=.* census=differs": {
+      "match": [
+        "ts3fixes: cloudedborn: pagein lot=0x6C11001A7E037850 why=play flow rc=0 ms=60.8 passes=2 objects=4 vanilla=2 worth=6800 vanilla-worth=6800 census=differs"
+      ],
+      "noMatch": [
+        "ts3fixes: cloudedborn: pagein lot=0x6C11001A7E037850 why=play flow rc=0 ms=60.8 passes=2 objects=2 vanilla=2 worth=6800 vanilla-worth=6800 census=equal"
+      ]
+    },
+    "^ts3fixes: cloudedborn: marked lot=0x[0-9A-F]{16} objects=\\d+ random=\\d+ classes ": {
+      "match": [
+        "ts3fixes: cloudedborn: marked lot=0x0908001F397A8970 objects=12 random=14 classes PlantBoxwood,PlantDaisyYellow"
+      ],
+      "noMatch": [
+        "ts3fixes: cloudedborn: marked lot=0x0908001F397A8970 objects=26 classes PlantBoxwood,PlantDaisyYellow,Ingredientx14"
+      ]
+    },
+    "^ts3fixes: cloudedborn: foreign lot=": {
+      "match": [
+        "ts3fixes: cloudedborn: foreign lot=0x0908001D21C2C960 objects=1 classes LotPond",
+        "ts3fixes: cloudedborn: foreign lot=0x0908001F397A8970 objects=2 classes WeatherStone"
+      ],
+      "noMatch": [
+        "clouded: born foreign-objects lot=0x0908001D21C2C960 objects=1: stays born",
+        "ts3fixes: cloudedborn: kept lot=0x0908001F397A8970 spawns=1 hidden=1 classes WeatherStone"
+      ]
+    },
+    "clouded: born manifest-read .* world file changed": {
+      "match": [
+        "clouded: born manifest-read lots=3 of 3 (not empty 0, not found 0) world file changed: refill from the current file born.0000000000004de6.txt"
+      ],
+      "noMatch": [
+        "clouded: born manifest-read lots=3 of 3 (not empty 0, not found 0) born.0000000000004de6.txt"
+      ]
+    },
+    "cloudedborn: pagein lot=0x[0-9A-F]{16} why=must-load: tomb room or apartment shell": {
+      "match": [
+        "ts3fixes: cloudedborn: pagein lot=0x0908001D21C2C960 why=must-load: tomb room or apartment shell rc=-7 ms=11.2 objects=-1"
+      ],
+      "noMatch": [
+        "ts3fixes: cloudedborn: pagein lot=0x0908001D21C2C960 why=fill rc=-7 ms=10.5 objects=-1"
+      ]
+    },
+    "clouded: born pagein-native lot=0x[0-9A-F]{16} rc=(0|-21) .* left=[1-9]": {
+      "match": [
+        "clouded: born pagein-native lot=0x0908001F397A8970 rc=-21 objects=8 vanilla=16 census=ok left=5",
+        "clouded: born pagein-native lot=0xF57B0023FE0B9190 rc=0 objects=2 vanilla=2 census=ok left=3"
+      ],
+      "noMatch": [
+        "clouded: born pagein-native lot=0x0908001F397A8970 rc=-7 objects=8 vanilla=16 census=ok left=5",
+        "clouded: born pagein-native lot=0x0908001FDB5CDC40 rc=-21 objects=12 vanilla=38 census=ok left=0"
+      ]
+    },
+    "^ts3fixes: cloudedborn: kept lot=0x[0-9A-F]{16} spawns=[1-9]": {
+      "match": [
+        "ts3fixes: cloudedborn: kept lot=0xF57B0023FE0B9190 spawns=1 classes WeatherStone",
+        "ts3fixes: cloudedborn: kept lot=0x0908001F397A8970 spawns=1 hidden=1 classes WeatherStone"
+      ],
+      "noMatch": [
+        "ts3fixes: cloudedborn: foreign lot=0xF57B0023FE0B9190 objects=1 classes WeatherStone",
+        "ts3fixes: cloudedborn: kept lot=0x0908001F397A8970 spawns=0 hidden=1 classes ",
+        "ts3fixes: cloudedborn: foreign lot=0x0908001F397A8970 objects=2 classes WeatherStone"
+      ]
+    },
+    "^ts3fixes: cloudedborn: kept-settle lot=0x[0-9A-F]{16} .* twins=[1-9]": {
+      "match": [
+        "ts3fixes: cloudedborn: kept-settle lot=0xF57B0023FE0B9190 moved=0 stuck=0 twins=1"
+      ],
+      "noMatch": [
+        "ts3fixes: cloudedborn: kept-settle lot=0xF57B0023FE0B9190 moved=1 stuck=0 twins=0"
+      ]
+    },
+    "cloudedborn: hold left [1-9]": {
+      "match": [
+        "ts3fixes: cloudedborn: hold left 4"
+      ],
+      "noMatch": [
+        "ts3fixes: cloudedborn: hold left 0"
+      ]
+    },
+    "^ts3fixes: cloudedborn: spawn lot=0x[0-9A-F]{16} class ": {
+      "match": [
+        "ts3fixes: cloudedborn: spawn lot=0xF57B0023FE0B9190 class WeatherStone left 4",
+        "ts3fixes: cloudedborn: spawn lot=0xF5900032D8AD2250 class WeatherStone existing left 1"
+      ],
+      "noMatch": [
+        "cloudedborn: spawn none placed"
+      ]
+    },
+    "^ts3fixes: cloudedborn: arch-twins lot=0x[0-9A-F]{16} .* busy=[1-9]": {
+      "match": [
+        "ts3fixes: cloudedborn: arch-twins lot=0x6C11001AF257C5D0 arch=1 layer=1 dropped=0 busy=1"
+      ],
+      "noMatch": [
+        "ts3fixes: cloudedborn: arch-twins lot=0x6C11001AF257C5D0 arch=1 layer=1 dropped=1 busy=0"
+      ]
+    },
+    "^ts3fixes: clouded summary: world=\\S+ lots=[1-9][0-9]* equal=\\d+ differs=\\d+ pending=\\d+ kept=\\d+ hidden=\\d+ twins=\\d+ unpaired=\\d+ classes=": {
+      "match": [
+        "ts3fixes: clouded summary: world=IslaParadiso lots=24 equal=22 differs=2 pending=0 kept=1 hidden=2 twins=0 unpaired=1 classes=+Stairs@L1 x2",
+        "ts3fixes: clouded summary: world=SunsetValley lots=17 equal=17 differs=0 pending=0 kept=0 hidden=0 twins=0 unpaired=0 classes=none"
+      ],
+      "noMatch": [
+        "ts3fixes: clouded summary: world=IslaParadiso lots=0 equal=0 differs=0 pending=0 kept=0 hidden=0 twins=0 unpaired=0 classes=none",
+        "ts3fixes: clouded summary: lots=24 equal=22"
+      ]
+    },
+    "^ts3fixes: cloudedborn: household-born lot=0x": {
+      "match": [
+        "ts3fixes: cloudedborn: household-born lot=0x0908001F397A8970 tries=3"
+      ],
+      "noMatch": [
+        "ts3fixes: cloudedborn: pagein lot=0x0908001F397A8970 why=fill rc=0"
+      ]
+    },
+    "^ts3fixes: cloudedhooks: type=[^ ]+ hook=(H[1-9]t?|-) rule=(WF|REC|RP|ENSURE|PIN|ENG|WHOLE)( pin=.+)?$": {
+      "match": [
+        "ts3fixes: cloudedhooks: type=Sims3.Gameplay.Objects.RabbitHoles.CityHall hook=H7 rule=PIN pin=rabbit hole",
+        "ts3fixes: cloudedhooks: type=Sims3.Gameplay.Objects.Plumbing.Toilet hook=H4 rule=WF",
+        "ts3fixes: cloudedhooks: type=X.Y hook=H3t rule=WHOLE"
+      ],
+      "noMatch": [
+        "ts3fixes: cloudedhooks: disagree type=X classlist=none hooks=Crib",
+        "ts3fixes: cloudedhooks: type=X hook=H0 rule=WF"
+      ]
+    },
+    "^ts3fixes: (cloudedborn: mark blockers world \\S+ \\(every failing rule, lots\\) |\\+ ).*\\| sole blocker: ": {
+      "match": [
+        "ts3fixes: cloudedborn: mark blockers world SunsetValley (every failing rule, lots) a Sim is on the lot 37, pinned object 40, | pin classes: Bed 30, Counter 12, | sole blocker: pinned object Bed 4, ",
+        "ts3fixes: + nk 3, urnstone 3, BikeRack 1, | sole blocker: pinned object rabbit hole 2, "
+      ],
+      "noMatch": [
+        "ts3fixes: cloudedborn: mark world SunsetValley lots 7 vacant-later True",
+        "ts3fixes: + nk 3, urnstone 3, BikeRack 1, "
+      ]
+    },
+    "^ts3fixes: cloudedborn: pairing lot=0x[0-9A-F]{16} path=defer defer=0x[0-9A-F]+$": {
+      "match": [
+        "ts3fixes: cloudedborn: pairing lot=0x08F3005343EB3F30 path=defer defer=0x107"
+      ],
+      "noMatch": [
+        "ts3fixes: cloudedborn: pairing lot=0x08F3005343EB3F30 path=position defer=0x107 gates=1",
+        "ts3fixes: cloudedborn: pairing lot=0x08F3005343EB3F30 path=none defer=0x0"
+      ]
+    },
+    "cloudedborn: roundtrip-diff lot=0x[0-9A-F]{16} objects [0-9]+/[0-9]+ native [0-9]+ sims [0-9]+ diff ": {
+      "match": [
+        "ts3fixes: cloudedborn: roundtrip-diff lot=0x0908001F397A8970 objects 41/43 native 40 sims 0 diff +Chair@L1 x2"
+      ],
+      "noMatch": [
+        "ts3fixes: cloudedborn: roundtrip listed 12 equal 12 differs 0 pending 0"
+      ]
+    },
+    "clouded-desim: household-touched": {
+      "match": [
+        "ts3fixes: clouded-desim: household-touched sim=Ann Bee (refused)"
+      ],
+      "noMatch": [
+        "ts3fixes: clouded-desim: walkoff sim=Ann Bee lot=0x08F3005343EB3F30 ms=900 result=destroyed unseen"
+      ]
+    },
+    "[/]Users[/][^<]": {
+      "match": [
+        "path C:/Users/someone/x",
+        "path C:/Users/someone/Documents"
+      ],
+      "noMatch": [
+        "no path here",
+        "path <user>/Documents"
+      ]
+    },
+    "census=differs": {
+      "match": [
+        "ts3fixes: recloud in lot=0x0908001F397A8970 census=differs objects=14/13",
+        "ts3fixes: cloudedborn: pagein lot=0x1 why=fill rc=0 census=differs"
+      ],
+      "noMatch": [
+        "ts3fixes: recloud in lot=0x0908001F397A8970 census=equal objects=13/13"
+      ]
+    },
+    "^ts3fixes: recloud:? .*(unresolved|Dangling|walk-incomplete|problem:)": {
+      "match": [
+        "ts3fixes: recloud in lot=0x1 census=equal objects=1/1 same=0 kept=0/0 tokens=9 byref=0 ms=1.0 passes=1 unresolved=2 first 1:x",
+        "ts3fixes: recloud: in lot=0x0908001F397A8970 Dangling Sims3.Gameplay.Objects.Lamp",
+        "ts3fixes: recloud in lot=0x1 census=equal objects=1/1 problem: kept 1/2 layout diff 1"
+      ],
+      "noMatch": [
+        "ts3fixes: recloud in lot=0x1 census=equal objects=1/1 same=0 kept=0/0 tokens=9 byref=0 ms=1.0 passes=1"
+      ]
+    },
+    "^ts3fixes: recloud.* (FAIL|fail) ": {
+      "match": [
+        "ts3fixes: recloud: out lot=0x1 FAIL write -20 tokens x",
+        "ts3fixes: recloud: out lot=0x1 fail write -21 (lot untouched)",
+        "ts3fixes: recloud: drop lot=0x1 FAIL outside destroyed 1, kept destroyed 0, left 0"
+      ],
+      "noMatch": [
+        "ts3fixes: recloud out lot=0x1 objects=2 census=0x00000001 same=0 kept=0"
+      ]
+    },
+    "^ts3fixes: recloud reload .*census=differs|reload equal \\d+ differs [1-9]": {
+      "match": [
+        "ts3fixes: recloud: status out 0 reload equal 1 differs 1 pending 0"
+      ],
+      "noMatch": [
+        "ts3fixes: recloud: status out 0 reload equal 2 differs 0 pending 0"
+      ]
+    },
+    "^ts3fixes: recloud refused lot=0x[0-9A-F]{16}: (active lot|household|unknown fact)": {
+      "match": [
+        "ts3fixes: recloud refused lot=0x0908001F397A8970: household home lot"
+      ],
+      "noMatch": [
+        "ts3fixes: recloud refused lot=0x0908001F397A8970: a Sim is on the lot"
+      ]
+    },
+    "pose=differs|pose equal [0-9]+ differs [1-9]": {
+      "match": [
+        "ts3fixes: recloud reload lot=0x0908001F397A8970 census=equal objects=13/13 ids=same pose=differs",
+        "ts3fixes: recloud: status out 0 reload equal 1 differs 0 pending 0 damaged 0 counters outs 2 pose equal 0 differs 1"
+      ],
+      "noMatch": [
+        "ts3fixes: recloud reload lot=0x0908001F397A8970 census=equal objects=13/13 ids=same pose=equal",
+        "ts3fixes: recloud: status out 0 reload equal 1 differs 0 pending 0 damaged 0 counters outs 2 pose equal 1 differs 0"
+      ]
+    },
+    "clouded: recloud same ignored": {
+      "match": [
+        "clouded: recloud same ignored lot=0x0908001F397A8970: every re-clouded lot is a page row (exact rule)"
+      ],
+      "noMatch": [
+        "clouded: recloud page-written lot=0x0908001F397A8970 gen=1 objects=13"
+      ]
+    },
+    "^ts3fixes: cloudedborn: pagein lot=0x[0-9A-F]{16} why=play flow rc=-": {
+      "match": [
+        "ts3fixes: cloudedborn: pagein lot=0x6C11001B933089B0 why=play flow rc=-7 ms=9.5 objects=-1 vanilla=157 worth=0 vanilla-worth=60112 census=none"
+      ],
+      "noMatch": [
+        "ts3fixes: cloudedborn: pagein lot=0x6C11001B933089B0 why=play flow rc=0 ms=194.2 passes=61 objects=157 vanilla=157 random=0 worth=60112 vanilla-worth=60112 census=equal",
+        "ts3fixes: cloudedborn: pagein lot=0x0908001F397A8970 why=fill rc=-7 ms=3.0 objects=-1 vanilla=16 worth=0 vanilla-worth=5377 census=none"
+      ]
+    },
+    "^ts3fixes: cloudedborn: pagein-forced-retry lot=0x[0-9A-F]{16} failed=[0-9]+ why=play flow": {
+      "match": [
+        "ts3fixes: cloudedborn: pagein-forced-retry lot=0x6C11001BA64BDAF0 failed=1 why=play flow"
+      ],
+      "noMatch": [
+        "ts3fixes: cloudedborn: pagein-forced-retry lot=0x0908001F397A8970 failed=1 why=fill",
+        "ts3fixes: cloudedborn: settled lot=0x6C11001BA64BDAF0 tries=1 lag=destroy why=play flow"
+      ]
+    },
+    "^OK   clouded: id reserve .*: 3 call sites$": {
+      "match": [
+        "OK   clouded: id reserve (draws 0x93968B/0x9396D7 -> redraw on clouded ids, page-in ReserveId 0x939B94 -> remap): 3 call sites"
+      ],
+      "noMatch": [
+        "SKIP clouded: id reserve (draws 0x93968B/0x9396D7 -> redraw on clouded ids, page-in ReserveId 0x939B94 -> remap): call at 0x0093968B is not a call to 0x007CFC00, nothing written",
+        "OK   clouded: id reserve (x): 2 call sites"
+      ]
+    },
+    "cloudedborn: holder [^ ]+ FAIL": {
+      "match": [
+        "ts3fixes: cloudedborn: holder piano FAIL no born community piano"
+      ],
+      "noMatch": [
+        "ts3fixes: cloudedborn: holder piano ok pushed X"
+      ]
+    },
+    "cloudedborn: holder piano ok": {
+      "match": [
+        "ts3fixes: cloudedborn: holder piano ok x"
+      ],
+      "noMatch": [
+        "ts3fixes: cloudedborn: holder piano FAIL x"
+      ]
+    },
+    "cloudedborn: holder use-check ok": {
+      "match": [
+        "ts3fixes: cloudedborn: holder use-check ok x"
+      ],
+      "noMatch": [
+        "ts3fixes: cloudedborn: holder use-check FAIL x"
+      ]
+    },
+    "cloudedborn: holder stone ok": {
+      "match": [
+        "ts3fixes: cloudedborn: holder stone ok x"
+      ],
+      "noMatch": [
+        "ts3fixes: cloudedborn: holder stone FAIL x"
+      ]
+    },
+    "cloudedborn: holder tube ok": {
+      "match": [
+        "ts3fixes: cloudedborn: holder tube ok x"
+      ],
+      "noMatch": [
+        "ts3fixes: cloudedborn: holder tube FAIL x"
+      ]
+    },
+    "cloudedborn: holder spawner ok": {
+      "match": [
+        "ts3fixes: cloudedborn: holder spawner ok x"
+      ],
+      "noMatch": [
+        "ts3fixes: cloudedborn: holder spawner FAIL x"
+      ]
+    },
+    "^ts3fixes: recloud out lot=0x[0-9A-F]{16} objects=[1-9][0-9]* census=0x[0-9A-F]{8} same=0 ": {
+      "match": [
+        "ts3fixes: recloud out lot=0x0908001F397A8970 objects=13 census=0x1A2B3C4D same=0 kept=0 (detached 0, layout 0) destroyed=13 gone=0 left=0 tokens object 4000"
+      ],
+      "noMatch": [
+        "ts3fixes: recloud out lot=0x0908001F397A8970 objects=13 census=0x1A2B3C4D same=1 kept=0",
+        "ts3fixes: recloud refused lot=0x0908001F397A8970: a Sim is on the lot"
+      ]
+    },
+    "^ts3fixes: recloud out lot=0x[0-9A-F]{16} objects=[1-9][0-9]* .* left=0 ": {
+      "match": [
+        "ts3fixes: recloud out lot=0x0908001F397A8970 objects=13 census=0x1A2B3C4D same=1 kept=2 (detached 2, layout 3) destroyed=13 gone=0 left=0 tokens object 4000"
+      ],
+      "noMatch": [
+        "ts3fixes: recloud out lot=0x0908001F397A8970 objects=13 census=0x1A2B3C4D same=1 kept=0 (detached 0, layout 0) destroyed=12 gone=0 left=1 tokens x"
+      ]
+    },
+    "^ts3fixes: recloud in lot=0x[0-9A-F]{16} census=equal ": {
+      "match": [
+        "ts3fixes: recloud in lot=0xF59000345CBEAA20 census=equal objects=619/619 same=0 kept=0/0 tokens=25114 byref=0 ms=351.3 passes=61 pose=differs state=differs fields=6036"
+      ],
+      "noMatch": [
+        "ts3fixes: recloud in-why lot=0xF59000345CBEAA20 why=must-load: pinned object (after flush)",
+        "ts3fixes: recloud in lot=0x08F30052956C2AA0 census=differs objects=497/501 same=0 kept=0/0 tokens=0 byref=0 ms=415.1 passes=61 pose=differs state=equal fields=4859"
+      ]
+    },
+    "^ts3fixes: recloud save page-in lot=0x[0-9A-F]{16} objects=[1-9][0-9]* ms=[0-9.]+$": {
+      "match": [
+        "ts3fixes: recloud save page-in lot=0x0908001F397A8970 objects=14 ms=35.2"
+      ],
+      "noMatch": [
+        "ts3fixes: recloud save page-in lot=0x0908001F397A8970 objects=14 ms=35.2 rc-fail",
+        "ts3fixes: recloud save keep lot=0x0908001F397A8970 state=16 same=1"
+      ]
+    },
+    "^ts3fixes: recloud reload lot=0x[0-9A-F]{16} census=equal ": {
+      "match": [
+        "ts3fixes: recloud reload lot=0x0908001F397A8970 census=equal objects=14/14 ids=same"
+      ],
+      "noMatch": [
+        "ts3fixes: recloud reload lot=0x0908001F397A8970 census=differs objects=13/14 ids=changed"
+      ]
+    },
+    "^ts3fixes: recloud: move lot=0x[0-9A-F]{16} class [^ ]+ from .* turned$": {
+      "match": [
+        "ts3fixes: recloud: move lot=0xF57B0023FE0B9190 class Bookshelf from 12.30,40.10 to 13.80,40.10 turned"
+      ],
+      "noMatch": [
+        "ts3fixes: recloud: move none placed (born baselines 4)"
+      ]
+    },
+    "^ts3fixes: recloud in lot=0x[0-9A-F]{16} census=equal .* pose=equal": {
+      "match": [
+        "ts3fixes: recloud in lot=0x0908001F397A8970 census=equal objects=13/13 same=0 kept=0/0 tokens=4200 byref=0 ms=12.0 passes=2 pose=equal"
+      ],
+      "noMatch": [
+        "ts3fixes: recloud in lot=0x0908001F397A8970 census=equal objects=13/13 same=0 kept=0/0 tokens=4200 byref=0 ms=12.0 passes=2 pose=differs"
+      ]
+    },
+    "^ts3fixes: recloud reload lot=0x[0-9A-F]{16} census=equal .* pose=equal$": {
+      "match": [
+        "ts3fixes: recloud reload lot=0x0908001F397A8970 census=equal objects=13/13 ids=same pose=equal"
+      ],
+      "noMatch": [
+        "ts3fixes: recloud reload lot=0x0908001F397A8970 census=equal objects=13/13 ids=same pose=differs"
+      ]
+    },
+    "^ts3fixes: recloud: status out 0 reload equal 1 differs 0 pending 0 damaged 0 .* pose equal 1 differs 0$": {
+      "match": [
+        "ts3fixes: recloud: status out 0 reload equal 1 differs 0 pending 0 damaged 0 counters outs 2 in-ok 1 in-differ 0 refused 0 written 2 read 0 pose equal 1 differs 0"
+      ],
+      "noMatch": [
+        "ts3fixes: recloud: status out 0 reload equal 1 differs 0 pending 0 damaged 0 counters outs 2 in-ok 1 in-differ 0 refused 0 written 2 read 0 pose equal 0 differs 1",
+        "ts3fixes: recloud: status out 0 reload equal 2 differs 0 pending 0 damaged 0 counters outs 4 in-ok 2 in-differ 0 refused 0 written 1 read 0"
+      ]
+    },
+    "^ts3fixes: recloud stage=done ms=[0-9.]+$": {
+      "match": [
+        "ts3fixes: recloud stage=done ms=212.4"
+      ],
+      "noMatch": [
+        "ts3fixes: recloud stage=facts objects=13 ms=40.1",
+        "ts3fixes: recloud stage=done ms="
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kCloudedBorn(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kCastFill, kCloudedBorn, kCloudedVacant",
+        "ts3fixes: settings on: kCloudedBorn"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kCloudedBornX"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kCloudedDesimStub(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kCloudedBorn, kCloudedVacant, kCloudedDesimStub"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kCloudedBorn, kCloudedDesimStubX"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kCloudedHouseboats(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kCloudedA, kCloudedHouseboats, kCloudedZ",
+        "ts3fixes: settings on: kCloudedHouseboats",
+        "ts3fixes: settings on: kCloudedBorn, kCloudedHouseboats, kCloudedVacant"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kCloudedHouseboatsX, kCloudedZ",
+        "ts3fixes: settings on: kCloudedHouseboatsX"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kCloudedCreateDetect(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kCloudedA, kCloudedCreateDetect, kCloudedZ",
+        "ts3fixes: settings on: kCloudedCreateDetect"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kCloudedCreateDetectX, kCloudedZ"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kCloudedVacant(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kCloudedBorn, kCloudedVacant"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kCloudedVacantX, kCloudedBorn"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kCloudedVenues(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kCloudedBorn, kCloudedVenues, kCloudedDesimStub"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kCloudedBorn, kCloudedVenuesX"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kCloudedWorldTypes(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kCloudedA, kCloudedWorldTypes, kCloudedZ",
+        "ts3fixes: settings on: kCloudedWorldTypes"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kCloudedWorldTypesX, kCloudedZ"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kCloudedSaveComplete(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kCloudedA, kCloudedSaveComplete, kCloudedZ",
+        "ts3fixes: settings on: kCloudedSaveComplete"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kCloudedSaveCompleteX, kCloudedZ"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kCloudedTimeStatue(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kCloudedA, kCloudedTimeStatue, kCloudedZ",
+        "ts3fixes: settings on: kCloudedTimeStatue"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kCloudedTimeStatueX, kCloudedZ"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kCloudedOwnables(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kCloudedBorn, kCloudedOwnables"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kCloudedOwnablesX"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kCloudedReaderProxy(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kCloudedReaderProxy, kCloudedRabbitHoleHold"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kCloudedReaderProxyX"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kCloudedRabbitHoleHold(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kCloudedReaderProxy, kCloudedRabbitHoleHold"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kCloudedRabbitHoleHoldX"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kCloudedFutureReplays(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kCloudedA, kCloudedFutureReplays, kCloudedZ",
+        "ts3fixes: settings on: kCloudedFutureReplays"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kCloudedFutureReplaysX, kCloudedZ"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kCloudedHorseJump(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kCloudedA, kCloudedHorseJump, kCloudedZ",
+        "ts3fixes: settings on: kCloudedHorseJump"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kCloudedHorseJumpX, kCloudedZ"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kCloudedSpawners(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kCloudedA, kCloudedSpawners, kCloudedZ",
+        "ts3fixes: settings on: kCloudedSpawners"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kCloudedSpawnersX, kCloudedZ"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kCloudedWeatherStone(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kCloudedA, kCloudedWeatherStone, kCloudedZ",
+        "ts3fixes: settings on: kCloudedWeatherStone"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kCloudedWeatherStoneX, kCloudedZ"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kCloudedShellRecord(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kCloudedA, kCloudedShellRecord, kCloudedZ",
+        "ts3fixes: settings on: kCloudedShellRecord"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kCloudedShellRecordX, kCloudedZ"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kCloudedSmallReplays(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kCloudedA, kCloudedSmallReplays, kCloudedZ",
+        "ts3fixes: settings on: kCloudedSmallReplays"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kCloudedSmallReplaysX, kCloudedZ"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kCloudedSpawnerCatchUp(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kCloudedA, kCloudedSpawnerCatchUp, kCloudedZ",
+        "ts3fixes: settings on: kCloudedSpawnerCatchUp"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kCloudedSpawnerCatchUpX, kCloudedZ"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kCloudedCatchUp(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kCloudedA, kCloudedCatchUp, kCloudedZ",
+        "ts3fixes: settings on: kCloudedCatchUp"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kCloudedCatchUpX, kCloudedZ"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kCloudedStableIds(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kCloudedA, kCloudedStableIds, kCloudedZ",
+        "ts3fixes: settings on: kCloudedStableIds"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kCloudedStableIdsX, kCloudedZ"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kCloudedBornScriptState(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kCloudedA, kCloudedBornScriptState, kCloudedZ",
+        "ts3fixes: settings on: kCloudedBornScriptState"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kCloudedBornScriptStateX, kCloudedZ"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kCloudedBornUrns(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kCloudedA, kCloudedBornUrns, kCloudedZ",
+        "ts3fixes: settings on: kCloudedBornUrns"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kCloudedBornUrnsX, kCloudedZ"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kCloudedRecloud(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kCloudedA, kCloudedRecloud, kCloudedZ",
+        "ts3fixes: settings on: kCloudedRecloud",
+        "ts3fixes: settings on: kCloudedBorn, kCloudedRecloud, kCloudedVacant"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kCloudedRecloudX, kCloudedZ",
+        "ts3fixes: settings on: kCloudedRecloudX, kCloudedBorn"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kCloudedMapTags(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kCloudedA, kCloudedMapTags, kCloudedZ",
+        "ts3fixes: settings on: kCloudedMapTags"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kCloudedMapTagsX, kCloudedZ"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kCloudedRabbitHoleDeferredQuery(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kCloudedA, kCloudedRabbitHoleDeferredQuery, kCloudedZ",
+        "ts3fixes: settings on: kCloudedRabbitHoleDeferredQuery"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kCloudedRabbitHoleDeferredQueryX, kCloudedZ"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kCloudedRabbitHoleLive(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kCloudedA, kCloudedRabbitHoleLive, kCloudedZ",
+        "ts3fixes: settings on: kCloudedRabbitHoleLive"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kCloudedRabbitHoleLiveX, kCloudedZ"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kCloudedRabbitHoleHousehold(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kCloudedA, kCloudedRabbitHoleHousehold, kCloudedZ",
+        "ts3fixes: settings on: kCloudedRabbitHoleHousehold"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kCloudedRabbitHoleHouseholdX, kCloudedZ"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kCloudedTombs(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kCloudedA, kCloudedTombs, kCloudedZ",
+        "ts3fixes: settings on: kCloudedTombs"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kCloudedTombsX, kCloudedZ"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kCloudedTombKeys(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kCloudedA, kCloudedTombKeys, kCloudedZ",
+        "ts3fixes: settings on: kCloudedTombKeys"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kCloudedTombKeysX, kCloudedZ"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kCloudedTombTreasure(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kCloudedA, kCloudedTombTreasure, kCloudedZ",
+        "ts3fixes: settings on: kCloudedTombTreasure"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kCloudedTombTreasureX, kCloudedZ"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kCloudedFestivals(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kCloudedA, kCloudedFestivals, kCloudedZ",
+        "ts3fixes: settings on: kCloudedFestivals"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kCloudedFestivalsX, kCloudedZ"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kCloudedDiveSites(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kCloudedA, kCloudedDiveSites, kCloudedZ",
+        "ts3fixes: settings on: kCloudedDiveSites"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kCloudedDiveSitesX, kCloudedZ"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kCloudedBeaches(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kCloudedA, kCloudedBeaches, kCloudedZ",
+        "ts3fixes: settings on: kCloudedBeaches"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kCloudedBeachesX, kCloudedZ"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kCloudedCensus(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kCloudedA, kCloudedCensus, kCloudedZ",
+        "ts3fixes: settings on: kCloudedCensus"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kCloudedCensusX, kCloudedZ"
+      ]
+    },
+    "^OK   clouded: born script state \\(KeepScriptState=1": {
+      "match": [
+        "OK   clouded: born script state (KeepScriptState=1, queue call 0x9503F3 -> 0x94FCE0): 1 call sites"
+      ],
+      "noMatch": [
+        "SKIP clouded: born script state (KeepScriptState=1, queue call 0x9503F3 -> 0x94FCE0): 0 call sites"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kCloudedTimePortal(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kCloudedA, kCloudedTimePortal, kCloudedZ",
+        "ts3fixes: settings on: kCloudedTimePortal"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kCloudedTimePortalX",
+        "ts3fixes: settings on: kCloudedA"
+      ]
+    },
+    "cloudedborn: time portal replay lot=0x37020058F6654360 portals=[1-9]": {
+      "match": [
+        "ts3fixes: cloudedborn: time portal replay lot=0x37020058F6654360 portals=1 init=True travel=0 restart=False changes=0"
+      ],
+      "noMatch": [
+        "ts3fixes: cloudedborn: time portal replay lot=0x37020058F6654360 portals=0 init=True",
+        "ts3fixes: cloudedborn: time portal replay lot=0x6C110028E5F5AA30 portals=1"
+      ]
+    },
+    "cloudedborn: time portal replay missing": {
+      "match": [
+        "ts3fixes: cloudedborn: time portal replay missing UpdateState/State"
+      ],
+      "noMatch": [
+        "ts3fixes: cloudedborn: time portal replay lot=0x1 portals=1"
+      ]
+    },
+    "cloudedborn: travel arrival threw": {
+      "match": [
+        "ts3fixes: cloudedborn: travel arrival threw NullReferenceException"
+      ],
+      "noMatch": [
+        "ts3fixes: cloudedborn: travel arrival lot=0x1 frames=0 paged"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kCloudedRhAway(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kCloudedBorn, kCloudedRhAway"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kCloudedBorn, kCloudedRhAwayX"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kCloudedRecordSkip(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kCloudedBorn, kCloudedRecordSkip"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kCloudedBorn, kCloudedRecordSkipX",
+        "ts3fixes: settings on: kCloudedBorn, kCloudedCatchUp"
+      ]
+    },
+    "^ts3fixes: cloudedgeneric: type=[^ ]+ asm=[^ ]+ bucket=": {
+      "match": [
+        "ts3fixes: cloudedgeneric: type=Sims3.Store.Objects.WishingWell asm=Sims3StoreObjectsWishingWell bucket=TIMED-OUT pin=alarm reaches outside (1) obj=0x0000000012345678",
+        "ts3fixes: cloudedgeneric: type=X.Y asm=Z bucket=STATIC obj=0x1 recloud"
+      ],
+      "noMatch": [
+        "ts3fixes: cloudedhooks: type=X hook=H4 rule=PIN",
+        "ts3fixes: cloudedgeneric: type= asm=Z bucket=STATIC"
+      ]
+    },
+    "^ts3fixes: cloudedgeneric: .* pin=unreadable (alarm reflection|alarm timers|event tracker|event listeners|snapshot threw|threw)": {
+      "match": [
+        "ts3fixes: cloudedgeneric: type=A.B asm=C bucket=UNREADABLE pin=unreadable event tracker obj=0x1",
+        "ts3fixes: cloudedgeneric: type=A.B asm=C bucket=UNREADABLE pin=unreadable threw NullReferenceException obj=0x1"
+      ],
+      "noMatch": [
+        "ts3fixes: cloudedgeneric: type=A.B asm=C bucket=UNREADABLE pin=unreadable parent chain obj=0x1",
+        "ts3fixes: cloudedgeneric: type=A.B asm=C bucket=STATIC obj=0x1"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kCloudedGenericClass(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kCloudedBorn, kCloudedGenericClass",
+        "ts3fixes: settings on: kCloudedGenericClass, kCloudedCensus"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kCloudedBorn, kCloudedGenericClassX",
+        "ts3fixes: settings on: kCloudedBorn"
+      ]
+    },
+    "clouded-catchup: pick lot=0x[0-9A-F]{16}": {
+      "match": [
+        "ts3fixes: clouded-catchup: pick lot=0x0812000000000123 marked=14"
+      ],
+      "noMatch": [
+        "ts3fixes: clouded-catchup: pick lot=none marked=14"
+      ]
+    },
+    "^ts3fixes: clouded-catchup: lot=0x[0-9A-F]{16} mechanisms=(\\S*,)?Plant\\.EvaluatePlantGrowth:[1-9]": {
+      "match": [
+        "ts3fixes: clouded-catchup: lot=0x0812000000000123 mechanisms=HarvestPlant.DeleteHarvestables:1,Plant.EvaluatePlantGrowth:6 dt=52.0h fires=7 moved=3 plants=3 plants-without-alarm=0",
+        "ts3fixes: clouded-catchup: lot=0x0812000000000123 mechanisms=Plant.EvaluatePlantGrowth:2 dt=50.1h fires=2 moved=0 plants=1 plants-without-alarm=0"
+      ],
+      "noMatch": [
+        "ts3fixes: clouded-catchup: lot=0x0812000000000123 mechanisms=none dt=52.0h unknown-scope",
+        "ts3fixes: clouded-catchup: lot=0x0812000000000123 mechanisms=PreparedFood.ForceSpoil:3 dt=52.0h fires=3"
+      ]
+    },
+    "^ts3fixes: cloudedborn: pagein lot=0x[0-9A-F]{16} why=catchup rc=0 .* census=equal": {
+      "match": [
+        "ts3fixes: cloudedborn: pagein lot=0x0812000000000123 why=catchup rc=0 ms=4.1 passes=3 objects=20 vanilla=20 random=0 worth=100 vanilla-worth=100 census=equal"
+      ],
+      "noMatch": [
+        "ts3fixes: cloudedborn: pagein lot=0x0812000000000123 why=fill rc=0 ms=4.1 census=equal",
+        "ts3fixes: cloudedborn: pagein lot=0x0812000000000123 why=catchup rc=0 ms=4.1 census=differs"
+      ]
+    },
+    "clouded-catchup: state lot=0x[0-9A-F]{16} plants=[1-9].* born=False .* on=True": {
+      "match": [
+        "ts3fixes: clouded-catchup: state lot=0x0812000000000123 plants=3 stages=Growing:1,Mature:2 dead=0 weeds=0 fruit=0 food=0 spoiled=0 born=False day=2.50 on=True"
+      ],
+      "noMatch": [
+        "ts3fixes: clouded-catchup: state lot=0x0812000000000123 no-lot born=True day=2.50 on=True",
+        "ts3fixes: clouded-catchup: state lot=0x0812000000000123 plants=0 stages=none dead=0 weeds=0 fruit=0 food=0 spoiled=0 born=True day=2.50 on=True"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kCloudedAlarmPark(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kCloudedAlarmPark",
+        "ts3fixes: settings on: kCloudedA, kCloudedAlarmPark, kCloudedZ"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kCloudedAlarmParkX, kCloudedBorn"
+      ]
+    },
+    "^ts3fixes: cloudedalarm: cb=\\S+ asm=\\S+ verdict=(local|out)( why=.+)?$": {
+      "match": [
+        "ts3fixes: cloudedalarm: cb=FishTank.OnIncreaseDirtiness asm=Sims3GameplayObjects verdict=local",
+        "ts3fixes: cloudedalarm: cb=ConsignmentRegister.OnDailyAlarm asm=Sims3GameplayObjects verdict=out why=read reaches outside"
+      ],
+      "noMatch": [
+        "ts3fixes: cloudedalarm: cb=X.Y asm=A verdict=maybe",
+        "cloudedalarm: cb=X.Y asm=A verdict=local"
+      ]
+    },
+    "cloudedalarm: .*why=walk threw": {
+      "match": [
+        "ts3fixes: cloudedalarm: cb=A.B asm=M verdict=out why=walk threw NullReferenceException"
+      ],
+      "noMatch": [
+        "ts3fixes: cloudedalarm: cb=A.B asm=M verdict=out why=walk cap at X::y"
+      ]
+    },
+    "clouded-catchup: lot=0x[0-9A-F]{16} threw ": {
+      "match": [
+        "ts3fixes: clouded-catchup: lot=0x0908001F397A8970 threw InvalidCastException"
+      ],
+      "noMatch": [
+        "ts3fixes: clouded-catchup: lot=0x0908001F397A8970 mechanisms=none dt=3.0h fires=0 moved=0 plants=0 plants-without-alarm=0 threw=0"
+      ]
+    },
+    "^ts3fixes: recloud in .* (nulled|changed)=[1-9]": {
+      "match": [
+        "ts3fixes: recloud in lot=0x0908001F397A8970 census=equal objects=13/13 same=0 kept=0/0 tokens=4200 byref=0 ms=12.0 passes=2 pose=equal nulled=1 changed=0 repaired=1 [PlantDef]",
+        "ts3fixes: recloud in lot=0x0908001F397A8970 census=equal objects=13/13 same=0 pose=equal nulled=0 changed=3 repaired=0 []"
+      ],
+      "noMatch": [
+        "ts3fixes: recloud in lot=0x0908001F397A8970 census=equal objects=13/13 same=0 kept=0/0 tokens=4200 byref=0 ms=12.0 passes=2 pose=equal",
+        "ts3fixes: recloud out lot=0x0908001F397A8970 objects=13 nulled=1"
+      ]
+    },
+    "Plant\\.StartVFX": {
+      "match": [
+        "System.NullReferenceException at Sims3.Gameplay.Objects.Gardening.Plant.StartVFX()",
+        "ScriptError at Sims3.Gameplay.Objects.Gardening.Plant.StartVFX"
+      ],
+      "noMatch": [
+        "Plant.StopVFX",
+        "ts3fixes: recloud in lot=0x0908001F397A8970 census=equal"
+      ]
+    },
+    "^ts3fixes: recloud refused lot=0x[0-9A-F]{16}: houseboat unit .ext word not carried.$": {
+      "match": [
+        "ts3fixes: recloud refused lot=0x0908001F397A8970: houseboat unit (ext word not carried)"
+      ],
+      "noMatch": [
+        "ts3fixes: recloud refused lot=0x0908001F397A8970: active lot",
+        "ts3fixes: recloud: houseboat unit lot=0x0908001F397A8970 refused (ext word not carried through re-cloud)"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kCloudedHouseholdPlan(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kCloudedBorn, kCloudedHouseholdPlan",
+        "ts3fixes: settings on: kCloudedHouseholdPlan"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kCloudedHouseholdPlanX"
+      ]
+    },
+    "^ts3fixes: clouded-household: pagein lot=0x[0-9A-F]{16} why=route (?!unreadable$)": {
+      "match": [
+        "ts3fixes: clouded-household: pagein lot=0x00000000000000A1 why=route Bella Goth"
+      ],
+      "noMatch": [
+        "ts3fixes: clouded-household: pagein lot=0x00000000000000A1 why=route unreadable",
+        "ts3fixes: clouded-household: pagein lot=0x00000000000000A1 why=camera eye"
+      ]
+    },
+    "^ts3fixes: clouded-household: pagein lot=0x[0-9A-F]{16} why=camera eye$": {
+      "match": [
+        "ts3fixes: clouded-household: pagein lot=0x00000000000000A1 why=camera eye"
+      ],
+      "noMatch": [
+        "ts3fixes: clouded-household: pagein lot=0x00000000000000A1 why=route x"
+      ]
+    },
+    "^compaction: memory gate (TIGHT|loose) \\(largest free [0-9]+ MB, threshold [0-9]+ MB\\)": {
+      "match": [
+        "compaction: memory gate loose (largest free 900 MB, threshold 320 MB)",
+        "compaction: memory gate TIGHT (largest free 200 MB, threshold 320 MB)"
+      ],
+      "noMatch": [
+        "compaction: verdict no after save #1"
+      ]
+    },
+    "^ts3fixes: clouded-household: .* threw ": {
+      "match": [
+        "ts3fixes: clouded-household: hhroute threw NullReferenceException: x"
+      ],
+      "noMatch": [
+        "ts3fixes: clouded-household: forget lot=0x1 wishes=0 total=0"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kCloudedRecloudUnits(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kCloudedRecloud, kCloudedRecloudUnits, kCloudedVacant",
+        "ts3fixes: settings on: kCloudedRecloudUnits"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kCloudedRecloud, kCloudedVacant",
+        "ts3fixes: settings on: kCloudedRecloudUnitsX"
+      ]
+    },
+    "^ts3fixes: recloud unit out unit=[0-9]+ houseboat=0x[0-9A-F]{16} port=0x[0-9A-F]{16} ": {
+      "match": [
+        "ts3fixes: recloud unit out unit=3 houseboat=0x0908001F397A8970 port=0x0908001F397A8A10 household=none"
+      ],
+      "noMatch": [
+        "ts3fixes: recloud unit refused port lot=0x0908001F397A8A10: household sails"
+      ]
+    },
+    "^ts3fixes: recloud unit hull 0x[0-9A-F]{16} detached from houseboat lot=0x[0-9A-F]{16}$": {
+      "match": [
+        "ts3fixes: recloud unit hull 0x00000000ABCDEF01 detached from houseboat lot=0x0908001F397A8970"
+      ],
+      "noMatch": [
+        "ts3fixes: recloud unit rebind houseboat lot=0x0908001F397A8970 hull=0x00000000ABCDEF01 id=same"
+      ]
+    },
+    "^ts3fixes: recloud unit rebind houseboat lot=0x[0-9A-F]{16} hull=0x[0-9A-F]{16} id=same$": {
+      "match": [
+        "ts3fixes: recloud unit rebind houseboat lot=0x0908001F397A8970 hull=0x00000000ABCDEF01 id=same"
+      ],
+      "noMatch": [
+        "ts3fixes: recloud unit rebind houseboat lot=0x0908001F397A8970 hull=0x00000000ABCDEF01 id=new",
+        "ts3fixes: recloud unit rebind houseboat lot=0x0908001F397A8970 FAIL threw NullReferenceException"
+      ]
+    },
+    "^ts3fixes: recloud unit .*(FAIL|fail)": {
+      "match": [
+        "ts3fixes: recloud unit FAIL port lot=0x0908001F397A8A10: PagedExt refused",
+        "ts3fixes: recloud unit rebind houseboat lot=0x0908001F397A8970 FAIL threw NullReferenceException"
+      ],
+      "noMatch": [
+        "ts3fixes: recloud unit out unit=3 houseboat=0x0908001F397A8970 port=0x0908001F397A8A10 household=none"
+      ]
+    },
+    "recloud in .* (nulled|changed)=[1-9]": {
+      "match": [
+        "ts3fixes: recloud in lot=0x0908001F397A8970 census=equal objects=13/13 same=0 kept=0/0 tokens=40 byref=0 ms=1.0 passes=2 pose=equal nulled=0 changed=2 repaired=0 [Plant.PlantDef changed x2]"
+      ],
+      "noMatch": [
+        "ts3fixes: recloud in lot=0x0908001F397A8970 census=equal objects=13/13 same=0 kept=0/0 tokens=40 byref=0 ms=1.0 passes=2 pose=equal"
+      ]
+    },
+    "^ts3fixes: cloudedborn: npc-homes world \\S+ marked [1-9]\\d* unloaddesim True$": {
+      "match": [
+        "ts3fixes: cloudedborn: npc-homes world Bridgeport marked 12 unloaddesim True"
+      ],
+      "noMatch": [
+        "ts3fixes: cloudedborn: npc-homes world Bridgeport marked 0 unloaddesim True",
+        "ts3fixes: cloudedborn: npc-homes world Bridgeport marked 3 unloaddesim False"
+      ]
+    },
+    "clouded: born open guid=.* thunk why \\[.*, 10 [1-9]\\d*, ": {
+      "match": [
+        "clouded: born open guid=yes set=7 thunk why [1 0, 2 0, 3 0, 4 2, 5 0, 6 34, 7 0, 8 0, 9 0, 10 41, 11 0] skipped 7 calls 80 src vt 0x00000000"
+      ],
+      "noMatch": [
+        "clouded: born open guid=yes set=40 thunk why [1 0, 2 0, 3 0, 4 2, 5 0, 6 34, 7 0, 8 0, 9 0, 10 0, 11 0] skipped 40 calls 80 src vt 0x00000000"
+      ]
+    },
+    "clouded-desim: (lot|pagein-for|walkoff|state|fade)": {
+      "match": [
+        "ts3fixes: clouded-desim: lot=0x0000000000000012 sims=2 walkoff=0 refs=occupied"
+      ],
+      "noMatch": [
+        "ts3fixes: clouded-desim: household-touched sim=X (refused)"
+      ]
+    },
+    "^ts3native 0.36.335-cc1208v ": {
+      "match": [
+        "ts3native 0.36.335-cc1208v (built Dec  9 2026) loaded"
+      ],
+      "noMatch": [
+        "ts3native 0.36.317-cc1208 (built Dec  8 2026) loaded"
+      ]
+    },
+    "^\\[Rewind\\] Park on: ": {
+      "match": [
+        "[Rewind] Park on: the route worker parks in its idle wait when Local\\rewind-ts3n-123 asks"
+      ],
+      "noMatch": [
+        "FAIL [Rewind] Park: mapping x (err 5)"
+      ]
+    },
+    "^\\[Rewind\\] Offline on: ": {
+      "match": [
+        "[Rewind] Offline on: 12 wininet imports of TS3W.exe turned away, 1 left (InternetCrackUrlA only expected) (no internet session, no wininet pool work for EA online code)"
+      ],
+      "noMatch": [
+        "[Rewind] Offline off"
+      ]
+    },
+    "cloudedborn: ce-catchup lot=0x[0-9A-F]{16} spawners=[1-9]\\d* changed=1": {
+      "match": [
+        "cloudedborn: ce-catchup lot=0x37020058F6654360 spawners=3 changed=1 n=1"
+      ],
+      "noMatch": [
+        "cloudedborn: ce-catchup lot=0x37020058F6654360 spawners=0 changed=0 n=1",
+        "cloudedborn: ce-catchup lot=0x37020058F6654360 spawners=3 changed=0 n=1"
+      ]
+    },
+    "cloudedborn: spawner ce-dirty ok": {
+      "match": [
+        "cloudedborn: spawner ce-dirty ok from kUtopiaState"
+      ],
+      "noMatch": [
+        "cloudedborn: spawner ce-dirty FAIL no cause-effect data"
+      ]
+    },
+    "cloudedborn: spawner meteor ok": {
+      "match": [
+        "cloudedborn: spawner meteor ok born 12 draws 3"
+      ],
+      "noMatch": [
+        "cloudedborn: spawner meteor FAIL born 12 draws 0"
+      ]
+    },
+    "cloudedborn: meteor draw loaded-only lot=0x[0-9A-F]{16}": {
+      "match": [
+        "cloudedborn: meteor draw loaded-only lot=0x37020058F6654360 n=2"
+      ],
+      "noMatch": [
+        "cloudedborn: meteor draw loaded-only lot=none n=2",
+        "cloudedborn: meteor draw threw X: y"
+      ]
+    },
+    "cloudedborn: wildflower skip lot=0x[0-9A-F]{16}": {
+      "match": [
+        "cloudedborn: wildflower skip lot=0x6C11001AFEEEF710 n=1"
+      ],
+      "noMatch": [
+        "cloudedborn: wildflower lot=0x6C11001AFEEEF710 threw X: y"
+      ]
+    },
+    "cloudedborn: spawner wildflower ok lot=0x[0-9A-F]{16}": {
+      "match": [
+        "cloudedborn: spawner wildflower ok lot=0x6C11001AFEEEF710 can-spawn True"
+      ],
+      "noMatch": [
+        "cloudedborn: spawner wildflower FAIL no born community lot"
+      ]
+    },
+    "cloudedborn: spawner pagein-due ok lot=0x[0-9A-F]{16}": {
+      "match": [
+        "cloudedborn: spawner pagein-due ok lot=0x6C11001AFEEEF710"
+      ],
+      "noMatch": [
+        "cloudedborn: spawner pagein-due FAIL no lot"
+      ]
+    },
+    "cloudedborn: wildflower placed lot=0x[0-9A-F]{16} ok=1": {
+      "match": [
+        "cloudedborn: wildflower placed lot=0x6C11001AFEEEF710 ok=1 n=1"
+      ],
+      "noMatch": [
+        "cloudedborn: wildflower placed lot=0x6C11001AFEEEF710 ok=0 n=1"
+      ]
+    },
+    "cloudedborn: spawner party ok started": {
+      "match": [
+        "cloudedborn: spawner party ok started"
+      ],
+      "noMatch": [
+        "cloudedborn: spawner party FAIL no host"
+      ]
+    },
+    "cloudedborn: npc party home lot=0x[0-9A-F]{16} why=\\S.* paged=1": {
+      "match": [
+        "cloudedborn: npc party home lot=0x6C1100337D1DB570 why=bonfire party paged=1 n=1"
+      ],
+      "noMatch": [
+        "cloudedborn: npc party home lot=0x6C1100337D1DB570 why=bonfire party paged=0 n=1"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kCloudedCeCatchUp(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kCloudedBorn, kCloudedCeCatchUp"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kCloudedBorn, kCloudedCeCatchUpX"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kCloudedMeteorSkip(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kCloudedMeteorSkip, kCloudedBorn"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kCloudedBorn"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kCloudedWildflowerSkip(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kCloudedBorn, kCloudedWildflowerSkip"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kCloudedBorn"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kCloudedShopStock(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kCloudedShopStock, kCloudedBorn"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kCloudedBorn"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kCloudedNpcParty(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kCloudedBorn, kCloudedNpcParty"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kCloudedBorn"
+      ]
+    },
+    "cloudedborn: spawner \\S+ (threw|FAIL)": {
+      "match": [
+        "cloudedborn: spawner meteor FAIL threw X: y"
+      ],
+      "noMatch": [
+        "cloudedborn: spawner meteor ok born 1 draws 1"
+      ]
+    },
+    "cloudedborn: (ce-catchup|wildflower|meteor draw) .*threw": {
+      "match": [
+        "cloudedborn: ce-catchup lot=0x1 threw X: y"
+      ],
+      "noMatch": [
+        "cloudedborn: ce-catchup lot=0x1 spawners=1 changed=1 n=1"
+      ]
+    },
+    "^ts3fixes: cloudedborn: wbd-late lot=0x[0-9A-F]{16} destroyed=[1-9]": {
+      "match": [
+        "ts3fixes: cloudedborn: wbd-late lot=0xF5900033BA9E8AF0 destroyed=1 passes=600"
+      ],
+      "noMatch": [
+        "ts3fixes: cloudedborn: wbd-pending lot=0xF5900033BA9E8AF0 left=1 passes=600 objects=92/91",
+        "ts3fixes: cloudedborn: wbd-late lot=0xF5900033BA9E8AF0 destroyed=0 passes=600"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kCloudedBornIdentity(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kCloudedA, kCloudedBornIdentity, kCloudedZ",
+        "ts3fixes: settings on: kCloudedBornIdentity"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kCloudedBornIdentityX, kCloudedZ",
+        "ts3fixes: settings on: kCloudedBornUrns"
+      ]
+    },
+    "^OK   pkglock: \\[PkgLock\\] Mode=1 Detect=0 ReproWiden=0": {
+      "match": [
+        "OK   pkglock: [PkgLock] Mode=1 Detect=0 ReproWiden=0 (docs/539 §13.9): package idle close hooked"
+      ],
+      "noMatch": [
+        "OK   pkglock: [PkgLock] Mode=0 Detect=0 ReproWiden=0 (docs/539 §13.9): package idle close hooked",
+        "OK   pkglock: [PkgLock] Mode=1 Detect=1 ReproWiden=0 (docs/539 §13.9)"
+      ]
+    },
+    "^OK   clouded: sliced page-in SlicedPageIn=1 ": {
+      "match": [
+        "OK   clouded: sliced page-in SlicedPageIn=1 (create 0xC71067, progress 0xC7112C, destroy 0xC7122A patched and read back; script context +8/+0xC and lot vtable +0x30 by copy; fiber 64 KB commit / 1 MB reserve, one per session; GC root push chained at the first sliced page-in; icalls PageInBegin/Step/Flush/Sliced, version 9)"
+      ],
+      "noMatch": [
+        "SKIP clouded: sliced page-in SlicedPageIn=1: call sites not patched (create)",
+        "OK   clouded: sliced page-in SlicedGcStress=1 (GC_gcollect 0xE4A0B0 after each served create and once per slice on the fiber)"
+      ]
+    },
+    "clouded: born manifest-written lots=[1-9]": {
+      "match": [
+        "clouded: born manifest-written lots=5 result=0 clock=00000000000a"
+      ],
+      "noMatch": [
+        "clouded: born manifest-fail lots=-1 result=0 clock=0"
+      ]
+    },
+    "clouded: born manifest-read lots=": {
+      "match": [
+        "clouded: born manifest-read lots=4 of 4 (not empty 0, not found 0) x"
+      ],
+      "noMatch": [
+        "clouded: born manifest-written lots=4"
+      ]
+    },
+    "cloudedborn: roundtrip listed ([1-9][0-9]*) equal \\1 differs 0 pending 0 ": {
+      "match": [
+        "ts3fixes: cloudedborn: roundtrip listed 50 equal 50 differs 0 pending 0 ruled 0 via save 50 pagein 0 row 0"
+      ],
+      "noMatch": [
+        "ts3fixes: cloudedborn: roundtrip listed 50 equal 48 differs 0 pending 0 ruled 0 via save 50 pagein 0 row 0",
+        "ts3fixes: cloudedborn: roundtrip listed 50 equal 49 differs 1 pending 0 ruled 0"
+      ]
+    },
+    "^ts3fixes: bornscript: world load held [1-9]\\d* alarms parked \\d+ urns served \\d+ failed 0$": {
+      "match": [
+        "ts3fixes: bornscript: world load held 12 alarms parked 24 urns served 0 failed 0"
+      ],
+      "noMatch": [
+        "ts3fixes: bornscript: world load held 0 alarms parked 0 urns served 0 failed 0",
+        "ts3fixes: bornscript: world load held 12 alarms parked 24 urns served 0 failed 2"
+      ]
+    },
+    "^ts3fixes: bornscript: held classes \\S+x[1-9]": {
+      "match": [
+        "ts3fixes: bornscript: held classes FishBowlx1 SculptureVaseOrchidsx2"
+      ],
+      "noMatch": [
+        "ts3fixes: bornscript: held classes"
+      ]
+    },
+    "^ts3fixes: bornscript: save page-in held (\\d+) -> \\1 lots=0 born-left=[1-9]\\d*$": {
+      "match": [
+        "ts3fixes: bornscript: save page-in held 12 -> 12 lots=0 born-left=3"
+      ],
+      "noMatch": [
+        "ts3fixes: bornscript: save page-in held 12 -> 12",
+        "ts3fixes: bornscript: save page-in held 12 -> 12 lots=0 born-left=0",
+        "ts3fixes: bornscript: save page-in held 12 -> 9 lots=0 born-left=3"
+      ]
+    },
+    "^ts3fixes: bornscript: save page-in held \\d+ -> \\d+ lots=[1-9]": {
+      "match": [
+        "ts3fixes: bornscript: save page-in held 12 -> 12 lots=3 born-left=0"
+      ],
+      "noMatch": [
+        "ts3fixes: bornscript: save page-in held 12 -> 12 lots=0 born-left=3"
+      ]
+    },
+    "cloudedborn: pagein lot=0x[0-9A-F]{16} why=save: born script state ": {
+      "match": [
+        "ts3fixes: cloudedborn: pagein lot=0xF5900033F11ED750 why=save: born script state rc=0 ms=28.9 passes=33 objects=11 vanilla=11 random=0 worth=9341 vanilla-worth=9341 census=equal"
+      ],
+      "noMatch": [
+        "ts3fixes: cloudedborn: pagein lot=0xF5900033F6B25920 why=play flow rc=0 ms=93.1 passes=61 objects=46 vanilla=46 random=0 worth=15985 vanilla-worth=15985 census=equal"
+      ]
+    },
+    "^ts3fixes: bornscript: .*threw": {
+      "match": [
+        "ts3fixes: bornscript: bind threw NullReferenceException obj=0x2859003729D21E80"
+      ],
+      "noMatch": [
+        "ts3fixes: bornscript: lot=0xF5900033F6B258B0 not bound (page file)"
+      ]
+    },
+    "cloudedborn: (weather stone|penthouse check) threw": {
+      "match": [
+        "ts3fixes: cloudedborn: weather stone threw NullReferenceException"
+      ],
+      "noMatch": [
+        "ts3fixes: cloudedborn: holder stone ok"
+      ]
+    },
+    "cloudedborn: (apartment-replay|apartment-flag) lot=0xF5900033BA9E8B40 ": {
+      "match": [
+        "ts3fixes: cloudedborn: apartment-flag lot=0xF5900033BA9E8B40 flag=False prestart=True",
+        "ts3fixes: cloudedborn: apartment-replay lot=0xF5900033BA9E8B40 households=0 sims=0"
+      ],
+      "noMatch": [
+        "ts3fixes: cloudedborn: apartment-replay lot=0xF5900033BA9E8AF0 households=0 sims=0",
+        "ts3fixes: cloudedborn: apartment-slots kept lot=0xF5900033BA9E8B40 flag=False"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kCloudedSaveLoad(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kCloudedBorn, kCloudedSaveLoad, kCloudedVacant",
+        "ts3fixes: settings on: kCloudedSaveLoad"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kCloudedSaveLoadX"
+      ]
+    },
+    "^OK   clouded: born version 1 Born=1 SaveLoad=1 ": {
+      "match": [
+        "OK   clouded: born version 1 Born=1 SaveLoad=1 Verbose=0 KeepObjects=0: lot vtable"
+      ],
+      "noMatch": [
+        "OK   clouded: born version 1 Born=1 SaveLoad=0 Verbose=0 KeepObjects=0: x"
+      ]
+    },
+    "clouded: saveload defer-list-written lots=[1-9]": {
+      "match": [
+        "clouded: saveload defer-list-written lots=14 clock=00000000000a1234 lw/clouded/defer/Sunset_Valley.txt"
+      ],
+      "noMatch": [
+        "clouded: saveload defer-list-written lots=0 clock=0"
+      ]
+    },
+    "clouded: saveload defer list .* lots=[1-9]": {
+      "match": [
+        "clouded: saveload defer list lw/clouded/defer/Sunset_Valley.txt lots=14 guid=1 ticks=2"
+      ],
+      "noMatch": [
+        "clouded: saveload defer list lw/clouded/defer/Sunset_Valley.txt lots=0 guid=0 ticks=0 (no list file)"
+      ]
+    },
+    "cloudedsaveload: mark source=save lots=[1-9]\\d* vacant=\\d+ refused ": {
+      "match": [
+        "ts3fixes: cloudedsaveload: mark source=save lots=14 vacant=3 refused household home 1, sims on lot 6"
+      ],
+      "noMatch": [
+        "ts3fixes: cloudedsaveload: mark source=save lots=0 vacant=0 refused none"
+      ]
+    },
+    "clouded: saveload defer-match yes ": {
+      "match": [
+        "clouded: saveload defer-match yes list guid=1 ticks=2 load guid=1 ticks=2 deferred=14"
+      ],
+      "noMatch": [
+        "clouded: saveload defer-match NO list guid=1 ticks=2 load guid=1 ticks=3 deferred=14"
+      ]
+    },
+    "cloudedsaveload: hold lots [1-9]\\d* objects [1-9]": {
+      "match": [
+        "ts3fixes: cloudedsaveload: hold lots 14 objects 230"
+      ],
+      "noMatch": [
+        "ts3fixes: cloudedsaveload: hold lots 0 objects 0",
+        "ts3fixes: cloudedsaveload: hold lots 14 objects 0"
+      ]
+    },
+    "clouded: saveload in lot=0x[0-9A-F]{16} bound [1-9]": {
+      "match": [
+        "clouded: saveload in lot=0x0908001F397A8970 bound 21 of 21 save indexes"
+      ],
+      "noMatch": [
+        "clouded: saveload in lot=0x0908001F397A8970 bound 0 of 0 save indexes"
+      ]
+    },
+    "cloudedborn: saveload-roundtrip listed ([1-9][0-9]*) equal \\1 differs 0 pending 0": {
+      "match": [
+        "cloudedborn: saveload-roundtrip listed 14 equal 14 differs 0 pending 0"
+      ],
+      "noMatch": [
+        "cloudedborn: saveload-roundtrip listed 14 equal 13 differs 1 pending 0",
+        "cloudedborn: saveload-roundtrip listed 0 equal 0 differs 0 pending 0",
+        "cloudedborn: saveload-roundtrip listed 14 equal 1 differs 0 pending 13"
+      ]
+    },
+    "cloudedsaveload: household deferred 0 of [1-9][0-9]* ": {
+      "match": [
+        "cloudedsaveload: household deferred 0 of 14 (household lots 2)"
+      ],
+      "noMatch": [
+        "cloudedsaveload: household deferred 1 of 14 (household lots 2) 0x0908001F397A8970",
+        "cloudedsaveload: household deferred 0 of 0 (household lots 2)"
+      ]
+    },
+    "cloudedsaveload: ERROR": {
+      "match": [
+        "cloudedsaveload: ERROR 2 deferred lots did not page in before the save (saved as loaded; not refused)"
+      ],
+      "noMatch": [
+        "cloudedsaveload: staged 3"
+      ]
+    },
+    "cloudedsaveload: load-now": {
+      "match": [
+        "cloudedsaveload: load-now lots 14 failed 0 (list for another game or clock, or switch off)"
+      ],
+      "noMatch": [
+        "cloudedsaveload: hold lots 14 objects 230"
+      ]
+    },
+    "cloudedsaveload: .*threw": {
+      "match": [
+        "cloudedsaveload: end-load threw NullReferenceException: x",
+        "cloudedsaveload: before save threw InvalidCastException"
+      ],
+      "noMatch": [
+        "cloudedsaveload: hold lots 1 objects 2"
+      ]
+    },
+    "clouded: saveload defer-match NO": {
+      "match": [
+        "clouded: saveload defer-match NO list guid=1 ticks=2 load guid=1 ticks=3 deferred=4"
+      ],
+      "noMatch": [
+        "clouded: saveload defer-match yes list guid=1 ticks=2 load guid=1 ticks=2 deferred=4"
+      ]
+    },
+    "cloudedborn: saveload-roundtrip .* differs [1-9]": {
+      "match": [
+        "cloudedborn: saveload-roundtrip listed 14 equal 13 differs 1 pending 0 [0x1 objects 3/4 census a/b]"
+      ],
+      "noMatch": [
+        "cloudedborn: saveload-roundtrip listed 14 equal 14 differs 0 pending 0"
+      ]
+    },
+    "cloudedsaveload: household deferred [1-9]": {
+      "match": [
+        "cloudedsaveload: household deferred 1 of 14 (household lots 2) 0x1"
+      ],
+      "noMatch": [
+        "cloudedsaveload: household deferred 0 of 14 (household lots 2)"
+      ]
+    },
+    "cloudedsaveload: household check (unknown|unavailable)": {
+      "match": [
+        "cloudedsaveload: household check unknown (no active household)",
+        "cloudedsaveload: household check unavailable"
+      ],
+      "noMatch": [
+        "cloudedsaveload: household deferred 0 of 1 (household lots 2)"
+      ]
+    },
+    "clouded: saveload defer-list-fail": {
+      "match": [
+        "clouded: saveload defer-list-fail lots=3 clock=1 x"
+      ],
+      "noMatch": [
+        "clouded: saveload defer-list-written lots=3 clock=1 x"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kCloudedSpawnGate(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kCloudedA, kCloudedSpawnGate, kCloudedZ",
+        "ts3fixes: settings on: kCloudedSpawnGate"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kCloudedSpawnGateX, kCloudedZ",
+        "ts3fixes: settings on: kCloudedSpawners"
+      ]
+    },
+    "^ts3fixes: recloud in lot=0x7D6F001A00D62480 census=equal": {
+      "match": [
+        "ts3fixes: recloud in lot=0x7D6F001A00D62480 census=equal objects=726/726 same=1 kept=0/0"
+      ],
+      "noMatch": [
+        "ts3fixes: recloud in lot=0x7D6F001A00D62480 census=differs objects=725/726",
+        "ts3fixes: recloud in lot=0x0000000000000001 census=equal objects=1/1"
+      ]
+    },
+    "^ts3fixes: recloud out lot=0x7D6F001A00D62480 objects=[0-9]+ .* left=0 ": {
+      "match": [
+        "ts3fixes: recloud out lot=0x7D6F001A00D62480 objects=726 kept=0 left=0 ms=12.0"
+      ],
+      "noMatch": [
+        "ts3fixes: recloud out lot=0x7D6F001A00D62480 objects=726 kept=0 left=3 ms=12.0"
+      ]
+    },
+    "^ts3fixes: cloudedhooks: disagree ": {
+      "match": [
+        "ts3fixes: cloudedhooks: disagree type=X classlist=none hooks=Crib"
+      ],
+      "noMatch": [
+        "ts3fixes: cloudedhooks: type=X.Y hook=H3t rule=WHOLE"
+      ]
+    },
+    "^ts3fixes: recloud in lot=0x[0-9A-F]{16} census=differs": {
+      "match": [
+        "ts3fixes: recloud in lot=0xF59000345CBEAE40 census=differs objects=96/97 same=0 kept=16/16 tokens=25902 byref=0 ms=264.5"
+      ],
+      "noMatch": [
+        "ts3fixes: recloud in lot=0xF59000345CBEAE40 census=equal objects=97/97 same=0 kept=16/16 tokens=25902 byref=0 ms=264.5 passes=61 pose=equal state=equal fields=1003 nulled=4 changed=0 repaired=0 [ChairSectional.mBuildBuySuite x4]"
+      ]
+    },
+    "^ts3fixes: recloud: FAIL slice": {
+      "match": [
+        "ts3fixes: recloud: FAIL slice threw NullReferenceException: x"
+      ],
+      "noMatch": [
+        "ts3fixes: recloud: sliced lot=0x1"
+      ]
+    },
+    "^ts3fixes: recloud: drop lot=0x[0-9A-F]{16} FAIL": {
+      "match": [
+        "ts3fixes: recloud: drop lot=0x7D6F001A00D62480 FAIL outside destroyed 0, kept destroyed 0, left 56"
+      ],
+      "noMatch": [
+        "ts3fixes: recloud drop-born lot=0x7D6F001A00D62480 seen=56 owner-less-fx=56 dropped=56"
+      ]
+    },
+    "pagein-cost: act lot=0x[0-9A-F]{16} threw ": {
+      "match": [
+        "ts3fixes: pagein-cost: act lot=0x7D6F001A00D62480 threw NullReferenceException"
+      ],
+      "noMatch": [
+        "ts3fixes: pagein-cost lot=0x37020057BB38CB80 objects=726 path=recloud open=1.20 script-read=48.10 create=120.55 drain=33.02 init-frames=3 init-ms=95.40 checks=12.30 finish=40.10 census=22.00 catchup=5.50 tail=0.80 frame-max=61.20 over16=4 total=410.20 f0=24.10 init-work=88.00 names-scene=3.10 ea-script=170.20 checks-max=6.10 passes=4 pagein=210.00 act=9.80 act-n=700"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kCloudedPreload(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kCloudedA, kCloudedPreload, kCloudedZ",
+        "ts3fixes: settings on: kCloudedPreload",
+        "ts3fixes: settings on: kCloudedBorn, kCloudedPreload"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kCloudedPreloadX, kCloudedZ",
+        "ts3fixes: settings on: kCloudedPreloadX"
+      ]
+    },
+    "clouded-preload: cap 30 \\(ini\\)": {
+      "match": [
+        "ts3fixes: clouded-preload: cap 30 (ini)"
+      ],
+      "noMatch": [
+        "clouded-preload: cap 30 (no native answer, default)",
+        "clouded-preload: cap 15 (ini)"
+      ]
+    },
+    "clouded-preload: start lot=0x[0-9A-F]{16} why=(hh|dest|cam) eta-s=[0-9.]+ d-m=[0-9]+": {
+      "match": [
+        "clouded-preload: start lot=0x7D6F001A00D62480 why=hh eta-s=29.5 d-m=309",
+        "clouded-preload: start lot=0x7D6F001A00D62480 why=dest eta-s=120.0 d-m=40"
+      ],
+      "noMatch": [
+        "clouded-preload: start lot=0x7D6F why=hh eta-s=1 d-m=1",
+        "clouded-preload: start lot=0x7D6F001A00D62480 why=npc eta-s=1.0 d-m=1"
+      ]
+    },
+    "clouded-preload: done lot=0x[0-9A-F]{16} ms=[0-9]+ arrived=0 hh-m=(2[5-9][0-9]|[3-9][0-9]{2}) sel-routing=1": {
+      "match": [
+        "clouded-preload: done lot=0x7D6F001A00D62480 ms=1840 arrived=0 hh-m=301 sel-routing=1",
+        "clouded-preload: done lot=0x7D6F001A00D62480 ms=0 arrived=0 hh-m=250 sel-routing=1"
+      ],
+      "noMatch": [
+        "clouded-preload: done lot=0x7D6F001A00D62480 ms=1840 arrived=1 hh-m=301 sel-routing=1",
+        "clouded-preload: done lot=0x7D6F001A00D62480 ms=1840 arrived=0 hh-m=249 sel-routing=1",
+        "clouded-preload: done lot=0x7D6F001A00D62480 ms=1840 arrived=0 hh-m=-1 sel-routing=1",
+        "clouded-preload: done lot=0x7D6F001A00D62480 ms=1840 arrived=0 hh-m=301 sel-routing=0",
+        "clouded-preload: done lot=0x7D6F001A00D62480 ms=1840 arrived=0 hh-m=1000 sel-routing=1"
+      ]
+    },
+    "recloud in lot=0x[0-9A-F]{16} census=equal": {
+      "match": [
+        "recloud in lot=0x7D6F001A00D62480 census=equal objects=726/726"
+      ],
+      "noMatch": [
+        "recloud in lot=0x7D6F001A00D62480 census=differs objects=1/2"
+      ]
+    },
+    "clouded-preload: cancel lot=": {
+      "match": [
+        "clouded-preload: cancel lot=0x7D6F001A00D62480 why=turned-away"
+      ],
+      "noMatch": [
+        "clouded-preload: done lot=0x7D6F001A00D62480"
+      ]
+    },
+    "clouded-preload: scan threw": {
+      "match": [
+        "clouded-preload: scan threw NullReferenceException"
+      ],
+      "noMatch": [
+        "clouded-preload: start lot=0x7D6F001A00D62480"
+      ]
+    },
+    "^ts3fixes: cloudedborn: fp lot=0x[0-9A-F]{16} at=recloud-out objects=[0-9]+ us=[0-9]+": {
+      "match": [
+        "ts3fixes: cloudedborn: fp lot=0x7D6F001A00D62480 at=recloud-out objects=412 us=3810 held=412"
+      ],
+      "noMatch": [
+        "ts3fixes: cloudedborn: fp lot=0x7D6F001A00D62480 at=recloud-out objects=-1 us=3810 over held=0",
+        "ts3fixes: cloudedborn: fp lot=0x7D6F001A00D62480 at=pagein objects=412 us=3810"
+      ]
+    },
+    "^ts3fixes: cloudedborn: fp lot=0x[0-9A-F]{16} at=recloud-in objects=[0-9]+ us=[0-9]+ out-objects=[0-9]+ out-us=[0-9]+": {
+      "match": [
+        "ts3fixes: cloudedborn: fp lot=0x7D6F001A00D62480 at=recloud-in objects=397 us=3500 out-objects=412 out-us=3810"
+      ],
+      "noMatch": [
+        "ts3fixes: cloudedborn: fp lot=0x7D6F001A00D62480 at=recloud-in objects=-1 us=3500 out-objects=412 out-us=3810",
+        "ts3fixes: cloudedborn: fp lot=0x7D6F001A00D62480 at=recloud-out objects=397 us=3500"
+      ]
+    },
+    "^OK   clouded: destroy record DestroyRecord=1 \\(0xD745A0 detoured": {
+      "match": [
+        "OK   clouded: destroy record DestroyRecord=1 (0xD745A0 detoured, ring 4096, ours = sim thread inside the drop window)"
+      ],
+      "noMatch": [
+        "SKIP detour host destroy enqueue 0xD745A0 (clouded destroy record) at 0x00D745A0: prologue differs",
+        "OK   detour host destroy enqueue 0xD745A0 (clouded destroy record) at 0x00D745A0"
+      ]
+    },
+    "^ts3fixes: cloudedborn: mark blockers world \\S+ ": {
+      "match": [
+        "ts3fixes: cloudedborn: mark blockers world NewDowntownWorld (every failing rule, lots) a Sim is on the lot 24, a Sim refers to the lot 31, pinned object 76, | pin classes: world builder data 72, "
+      ],
+      "noMatch": [
+        "ts3fixes: cloudedborn: mark world NewDowntownWorld lots 2 vacant-later True no-count 0 refused: world lot 1",
+        "+ urnstone 1, | sole blocker: pinned object rabbit hole 9, "
+      ]
+    },
+    "cloudedborn: mark replays world-builder data yes, spawner (quiet|pin kept)$": {
+      "match": [
+        "ts3fixes: cloudedborn: mark replays world-builder data yes, spawner quiet",
+        "ts3fixes: cloudedborn: mark replays world-builder data yes, spawner pin kept"
+      ],
+      "noMatch": [
+        "ts3fixes: cloudedborn: mark replays world-builder data unknown (pin kept), spawner quiet",
+        "ts3fixes: cloudedborn: mark replays world-builder data none in world, spawner quiet"
+      ]
+    },
+    "cloudedborn: counters marks [1-9]": {
+      "match": [
+        "cloudedborn: counters marks 12 ok 12 failed 0 forced 0 unknown 0 differs 0 sitpending 0"
+      ],
+      "noMatch": [
+        "cloudedborn: counters marks 0 ok 0 failed 0 forced 0 unknown 0 differs 0 sitpending 0"
+      ]
+    },
+    "^ts3fixes: clouded-arrive: hhdest why=queue\\s+VisitLot\\s+sim=.+ lot=0x[0-9A-F]{16} scope=household action=pagein": {
+      "match": [
+        "ts3fixes: clouded-arrive: hhdest why=queue VisitLot sim=Ann Lee lot=0x0908001F824947A0 scope=household action=pagein"
+      ],
+      "noMatch": [
+        "ts3fixes: clouded-arrive: hhdest why=queue VisitLot sim=Ann Lee lot=0x0908001F824947A0 scope=npc action=pagein"
+      ]
+    },
+    "clouded-arrive: (clouded|unloading) why=harness sim=.+ lot=0x[0-9A-F]{16} scope=npc action=pagein ms=[\\d.]+": {
+      "match": [
+        "ts3fixes: clouded-arrive: clouded why=harness sim=Bo Npc lot=0x0908001F824947A0 scope=npc action=pagein ms=31.2"
+      ],
+      "noMatch": [
+        "ts3fixes: clouded-arrive: clouded why=arrival sim=Bo Npc lot=0x0908001F824947A0 scope=npc action=pagein ms=31.2"
+      ]
+    },
+    "^ts3fixes: clouded-arrive: (clouded|unloading) why=harness sim=.+ lot=0x[0-9A-F]{16} scope=household action=pagein ms=[\\d.]+": {
+      "match": [
+        "ts3fixes: clouded-arrive: unloading why=harness sim=Ann Lee lot=0x0908001F824947A0 scope=household action=pagein ms=0.4"
+      ],
+      "noMatch": [
+        "ts3fixes: clouded-arrive: clouded why=harness sim=Ann Lee lot=0x0908001F824947A0 scope=npc action=pagein ms=0.4"
+      ]
+    },
+    "cloudedborn: replay (lot=0x[0-9A-F]{16} step [^ ]+ threw |step .+ FAIL )": {
+      "match": [
+        "ts3fixes: cloudedborn: replay lot=0x0908001FDB5CDC40 step Counter threw NullReferenceException: x",
+        "ts3fixes: cloudedborn: replay step tomb FAIL TargetException: Unable to invoke an invalid target. lot=0x6C11001AFEEEF710",
+        "ts3fixes: cloudedborn: replay step EP-B fixups FAIL InvalidOperationException: BarProfessional: NullReferenceException: x lot=0x0908001FDB5CDC40"
+      ],
+      "noMatch": [
+        "ts3fixes: cloudedborn: pagein lot=0x0908001FDB5CDC40 why=x rc=0 census=equal",
+        "ts3fixes: cloudedborn: apartment-replay lot=0x0908001FDB5CDC40 households=1 sims=2",
+        "ts3fixes: cloudedborn: day-replay lot=0x0908001FDB5CDC40 cleanup=unknown-scope"
+      ]
+    },
+    "clouded-catchup: lot=0x[0-9A-F]{16} (threw|FAIL) ": {
+      "match": [
+        "ts3fixes: clouded-catchup: lot=0x090800218A79BDF0 threw TargetException",
+        "ts3fixes: clouded-catchup: lot=0x090800218A79BDF0 FAIL TargetException: Unable to invoke an invalid target."
+      ],
+      "noMatch": [
+        "ts3fixes: clouded-catchup: lot=0x7D6F0019FAF78910 mechanisms=none dt=0.0h fires=0 moved=0 plants=0 plants-without-alarm=0 threw=2",
+        "ts3fixes: clouded-catchup: pick lot=0x0812000000000123 marked=14"
+      ]
+    },
+    "^ts3fixes: cloudedborn: venue-missed lot=": {
+      "match": [
+        "ts3fixes: cloudedborn: venue-missed lot=0x0908001F824947A0 sim=A B"
+      ],
+      "noMatch": [
+        "ts3fixes: cloudedborn: pagein lot=0x0908001F824947A0 why=venue queue VisitCommunityLot"
+      ]
+    },
+    "^ts3fixes: cloudedborn: untagged recount lot=": {
+      "match": [
+        "ts3fixes: cloudedborn: untagged recount lot=0x0908001F824947A0 type SmallPark"
+      ],
+      "noMatch": [
+        "ts3fixes: cloudedborn: marked-venue lot=0x0908001F824947A0 sub=kBigPark type=BigPark"
+      ]
+    },
+    "clouded-arrive: threw": {
+      "match": [
+        "ts3fixes: clouded-arrive: threw NullReferenceException lot=0x0908001F824947A0"
+      ],
+      "noMatch": [
+        "ts3fixes: clouded-arrive: clouded why=harness"
+      ]
+    },
+    "clouded-arrive: .* scope=household action=far-next-tick": {
+      "match": [
+        "clouded-arrive: clouded why=x sim=A lot=0x1 scope=household action=far-next-tick ms=0.0"
+      ],
+      "noMatch": [
+        "clouded-arrive: clouded why=x sim=A lot=0x1 scope=npc action=far-next-tick ms=0.0"
+      ]
+    },
+    "clouded-desim: (far-take|walk|fade).* sim=": {
+      "match": [
+        "ts3fixes: clouded-desim: far-take sim=Bo Npc lot=0x0908001F824947A0 reason=6"
+      ],
+      "noMatch": [
+        "ts3fixes: clouded-desim: far-fallback sim=Bo Npc why=seen (stub)"
+      ]
+    },
+    "^ts3fixes: (cloudedborn: pagein lot=0x[0-9A-F]{16} why=arrive harness rc=0 .* census=equal|recloud in-why lot=0x[0-9A-F]{16} why=arrive harness$)": {
+      "match": [
+        "ts3fixes: recloud in-why lot=0xF59000345CBEAE40 why=arrive harness",
+        "ts3fixes: cloudedborn: pagein lot=0x0908001F824947A0 why=arrive harness rc=0 objects=55 ms=31 census=equal"
+      ],
+      "noMatch": [
+        "ts3fixes: recloud in-why lot=0xF59000345CBEAE40 why=arrive deferred",
+        "ts3fixes: cloudedborn: pagein lot=0x0908001F824947A0 why=arrive harness rc=0 objects=55 ms=31 census=differs"
+      ]
+    },
+    "^ts3fixes: (cloudedborn: pagein|recloud in-why) lot=0x[0-9A-F]{16} why=venue ": {
+      "match": [
+        "ts3fixes: recloud in-why lot=0xF59000345CBEAE40 why=venue queue VisitLot",
+        "ts3fixes: cloudedborn: pagein lot=0x0908001F824947A0 why=venue queue VisitLot rc=0 objects=5 census=equal"
+      ],
+      "noMatch": [
+        "ts3fixes: recloud in-why lot=0xF59000345CBEAE40 why=arrive harness",
+        "ts3fixes: cloudedborn: pagein lot=0x0908001F824947A0 why=play flow rc=0 objects=5 census=equal"
+      ]
+    },
+    "cloudedborn: npcpick lot ": {
+      "match": [
+        "[t] cloudedborn: npcpick lot 0x00000000ABCDEF01 forced 2 left 7"
+      ],
+      "noMatch": [
+        "cloudedborn: status left 0"
+      ]
+    },
+    "^ts3fixes: cloudedborn: pagein lot=0x0908001FDB5CDC40 why=.* rc=0 .* census=equal": {
+      "match": [
+        "ts3fixes: cloudedborn: pagein lot=0x0908001FDB5CDC40 why=fill rc=0 ms=9.1 passes=3 objects=31 vanilla=31 random=19 worth=7000 vanilla-worth=7000 census=equal"
+      ],
+      "noMatch": [
+        "ts3fixes: cloudedborn: pagein lot=0x0908001FDB5CDC40 why=fill rc=-7 ms=8.9 objects=-1 vanilla=50 worth=0 vanilla-worth=7824 census=none"
+      ]
+    },
+    "^ts3fixes: cloudedborn: pagein lot=0xF57B0023FE0B9190 why=.* rc=0 .* census=equal": {
+      "match": [
+        "ts3fixes: cloudedborn: pagein lot=0xF57B0023FE0B9190 why=must-load: near a household Sim rc=0 ms=9.2 passes=2 objects=2 vanilla=2 random=0 worth=5640 vanilla-worth=5640 census=equal"
+      ],
+      "noMatch": [
+        "ts3fixes: cloudedborn: pagein lot=0xF57B0023FE0B9190 why=must-load: near a household Sim rc=-7 ms=9.2 objects=-1 vanilla=2 worth=0 vanilla-worth=5640 census=none"
+      ]
+    },
+    "^ts3fixes: cloudedborn: arch-twins lot=0x[0-9A-F]{16} arch=[1-9][0-9]* layer=[0-9]+ dropped=[1-9][0-9]* busy=0": {
+      "match": [
+        "ts3fixes: cloudedborn: arch-twins lot=0x6C11001AF257C5D0 arch=5 layer=5 dropped=5 busy=0"
+      ],
+      "noMatch": [
+        "ts3fixes: cloudedborn: arch-twins lot=0x6C11001AF257C5D0 arch=5 layer=5 dropped=0 busy=0",
+        "ts3fixes: cloudedborn: arch-twins lot=0x6C11001AF257C5D0 arch=1 layer=1 dropped=1 busy=1"
+      ]
+    },
+    "cloudedborn: replay (lot=0x[0-9A-F]{16} (step [^ ]+ threw |data-keyed readers skipped)|step .+ FAIL )": {
+      "match": [
+        "ts3fixes: cloudedborn: replay lot=0x0908001FDB5CDC40 step Counter threw NullReferenceException: x",
+        "ts3fixes: cloudedborn: replay lot=0x0908001FDB5CDC40 data-keyed readers skipped: 3 data objects of other lots",
+        "ts3fixes: cloudedborn: replay step tomb FAIL TargetException: Unable to invoke an invalid target. lot=0x6C11001AFEEEF710",
+        "ts3fixes: cloudedborn: replay step EP-B fixups FAIL InvalidOperationException: BarProfessional: NullReferenceException: x lot=0x0908001FDB5CDC40"
+      ],
+      "noMatch": [
+        "ts3fixes: cloudedborn: pagein lot=0x0908001FDB5CDC40 why=x rc=0 census=equal",
+        "ts3fixes: cloudedborn: apartment-replay lot=0x0908001FDB5CDC40 households=1 sims=2",
+        "ts3fixes: cloudedborn: day-replay lot=0x0908001FDB5CDC40 cleanup=unknown-scope"
+      ]
+    },
+    "^ts3fixes: cloudedborn: mark world \\S+ lots (1[0-9]|[2-9][0-9]|[1-9][0-9]{2,}) ": {
+      "match": [
+        "ts3fixes: cloudedborn: mark world NewDowntownWorld lots 12 vacant-later True no-count 0"
+      ],
+      "noMatch": [
+        "ts3fixes: cloudedborn: mark world NewDowntownWorld lots 9 vacant-later True no-count 0"
+      ]
+    },
+    "^ts3fixes: cloudedborn: mark world \\S+ lots (2[5-9]|[3-9][0-9]|[1-9][0-9]{2,}) ": {
+      "match": [
+        "ts3fixes: cloudedborn: mark world IslaParadiso lots 31 vacant-later True"
+      ],
+      "noMatch": [
+        "ts3fixes: cloudedborn: mark world IslaParadiso lots 24 vacant-later True"
+      ]
+    },
+    "clouded-desim: lot=0x[0-9A-F]{16} sims=[1-9]": {
+      "match": [
+        "ts3fixes: clouded-desim: lot=0x08F3005343EB3F30 sims=3 walkoff=1 refs=born"
+      ],
+      "noMatch": [
+        "ts3fixes: clouded-desim: lot=0x08F3005343EB3F30 sims=0 walkoff=0 refs=born"
+      ]
+    },
+    "clouded-desim: gohome-check sim=.* paged=True instantiated=True": {
+      "match": [
+        "clouded-desim: gohome-check sim=Leighton Sekemoto lot=0x6C11001B58EF05C0 paged=True instantiated=True gohome=True via=natural",
+        "clouded-desim: gohome-check sim=Sam Sekemoto lot=0x6C11001B58EF05C0 paged=True instantiated=True gohome=True via=lot"
+      ],
+      "noMatch": [
+        "clouded-desim: gohome-check none (gone 3)",
+        "clouded-desim: gohome-check sim=Sam Sekemoto lot=0x6C11001B58EF05C0 paged=False instantiated=True gohome=True via=lot"
+      ]
+    },
+    "^ts3fixes: cloudedborn: mark world \\S+ lots \\d+ keep-lots \\d+ proxy-lots \\d+ vacant-later \\S+ no-count \\d+ ensure-only \\d+ refused: ": {
+      "match": [
+        "ts3fixes: cloudedborn: mark world Bridgeport lots 30 keep-lots 0 proxy-lots 9 vacant-later True no-count 0 ensure-only 4 refused: x 1"
+      ],
+      "noMatch": [
+        "ts3fixes: cloudedborn: mark world Bridgeport lots 30 keep-lots 0 vacant-later True no-count 0 ensure-only 4 refused: x 1"
+      ]
+    },
+    "^ts3fixes: cloudedborn: mark world \\S+ lots \\d+ keep-lots \\d+ proxy-lots [1-9]": {
+      "match": [
+        "ts3fixes: cloudedborn: mark world Bridgeport lots 30 keep-lots 0 proxy-lots 9 vacant-later True"
+      ],
+      "noMatch": [
+        "ts3fixes: cloudedborn: mark world Bridgeport lots 30 keep-lots 0 proxy-lots 0 vacant-later True"
+      ]
+    },
+    "^ts3fixes: cloudedborn: proxy lot=0x[0-9A-F]{16} objects=\\d+ record=0x[0-9A-F]{8} pins=": {
+      "match": [
+        "ts3fixes: cloudedborn: proxy lot=0x6C110033F0DC7D60 objects=40 record=0x01A0D080 pins=role giver"
+      ],
+      "noMatch": [
+        "ts3fixes: cloudedborn: proxy due lot=0x6C110033F0DC7D60 why=role window hour=9.00"
+      ]
+    },
+    "cloudedborn: careers stored [1-9]": {
+      "match": [
+        "cloudedborn: careers stored 120 held 0"
+      ],
+      "noMatch": [
+        "cloudedborn: careers stored 0 held 0",
+        "cloudedborn: careers REFUSED no baseline"
+      ]
+    },
+    "cloudedborn: careers equal [1-9][0-9]* differs 0 missing 0 jobs [1-9][0-9]* held 0( regen [0-9]+ picks [0-9]+)?$": {
+      "match": [
+        "cloudedborn: careers equal 98 differs 0 missing 0 jobs 62 held 0 regen 2 picks 8",
+        "[t] cloudedborn: careers equal 120 differs 0 missing 0 jobs 40 held 0"
+      ],
+      "noMatch": [
+        "cloudedborn: careers equal 119 differs 1 missing 0 jobs 40 held 0 first 0x1 a -> b",
+        "cloudedborn: careers equal 120 differs 0 missing 0 jobs 40 held 3"
+      ]
+    },
+    "cloudedborn: rabbit-hole rebind jobs=[1-9][0-9]* bound=[1-9][0-9]* dropped=0$": {
+      "match": [
+        "ts3fixes: cloudedborn: rabbit-hole rebind jobs=12 bound=12 dropped=0"
+      ],
+      "noMatch": [
+        "cloudedborn: rabbit-hole rebind jobs=12 bound=11 dropped=1",
+        "cloudedborn: rabbit-hole rebind jobs=12 bound=12 dropped=0 ceiling"
+      ]
+    },
+    "^ts3fixes: cloudedborn: proxy due lot=0x[0-9A-F]{16} why=rabbit hole ": {
+      "match": [
+        "ts3fixes: cloudedborn: proxy due lot=0xF59000329F015050 why=rabbit hole hour=8.00"
+      ],
+      "noMatch": [
+        "ts3fixes: cloudedborn: proxy due lot=0xF59000329F015050 why=role window hour=8.00"
+      ]
+    },
+    "cloudedborn: careers .*differs [1-9]": {
+      "match": [
+        "cloudedborn: careers equal 1 differs 2 missing 0"
+      ],
+      "noMatch": [
+        "cloudedborn: careers equal 3 differs 0 missing 0"
+      ]
+    },
+    "cloudedborn: careers REFUSED": {
+      "match": [
+        "cloudedborn: careers REFUSED no baseline"
+      ],
+      "noMatch": [
+        "cloudedborn: careers stored 3 held 0"
+      ]
+    },
+    "cloudedborn: rabbit-hole rebind .*dropped=[1-9]": {
+      "match": [
+        "cloudedborn: rabbit-hole rebind jobs=3 bound=2 dropped=1"
+      ],
+      "noMatch": [
+        "cloudedborn: rabbit-hole rebind jobs=3 bound=3 dropped=0"
+      ]
+    },
+    "cloudedborn: rabbit-hole rebind .* ceiling": {
+      "match": [
+        "cloudedborn: rabbit-hole rebind jobs=3 bound=3 dropped=0 ceiling"
+      ],
+      "noMatch": [
+        "cloudedborn: rabbit-hole rebind jobs=3 bound=3 dropped=0"
+      ]
+    }
+  },
+  "jobs": [
+    {
+      "id": "spawner-sv-s9-1206-c1205d4r1",
+      "note": "[rerun-tail-1209 rerun1, was ts3fixes.package.clouded-cost-1208q] [clouded-cost-1208 copy of clouded-integ-1205d4-rerun1-1207-clouded-1207r1f] [S9, Sunset Valley spring] cloudedborn + kCloudedWildflowerSkip. Forced: test_env spring, wildflower op, pagein-due op. Not forced: EA's own grow alarm.",
+      "asi": "game-copy/ts3native.asi.clouded-cost-1208v",
+      "iniBase": "game-copy/ts3native.ini.clouded-cost-1208v",
+      "fixesPackage": "game-copy/ts3fixes.package.clouded-cost-1208v",
+      "releaseDefaults": true,
+      "noiseCheck": false,
+      "save": "menu",
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "timeoutMin": 90,
+      "ini": {
+        "Clouded.Born": 1,
+        "Startup.DxDiagCache": 1,
+        "Clouded.Verbose": 0,
+        "Clouded.ReserveIds": 1,
+        "Clouded.KeepScriptState": 1
+      },
+      "run": {
+        "repro": "clouded-spawner-sv"
+      },
+      "logRequire": {
+        "^ts3native 0.36.335-cc1208v ": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedBorn(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedDesimStub(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedCreateDetect(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedVacant(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedVenues(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedWorldTypes(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedSaveComplete(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedTimeStatue(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedOwnables(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedReaderProxy(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedRabbitHoleHold(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedFutureReplays(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedHorseJump(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedSpawners(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedWeatherStone(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedShellRecord(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedSmallReplays(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedSpawnerCatchUp(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedCatchUp(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedStableIds(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedBornScriptState(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedBornUrns(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedRecloud(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedMapTags(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedRabbitHoleDeferredQuery(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedRabbitHoleLive(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedRabbitHoleHousehold(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedTombs(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedTombKeys(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedTombTreasure(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedFestivals(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedDiveSites(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedBeaches(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedCensus(, |$)": 1,
+        "^OK   clouded: born version 1 Born=1 ": 1,
+        "^OK   clouded: id reserve .*: 3 call sites$": 1,
+        "^OK   clouded: born script state \\(KeepScriptState=1": 1,
+        "^OK   clouded: born helper creators deferred ": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedTimePortal(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedRecloudUnits(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedRhAway(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedAlarmPark(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedGenericClass(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedHouseholdPlan(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedWildflowerSkip(, |$)": 1,
+        "cloudedborn: wildflower skip lot=0x[0-9A-F]{16}": 1,
+        "cloudedborn: spawner wildflower ok lot=0x[0-9A-F]{16}": 1,
+        "cloudedborn: spawner pagein-due ok lot=0x[0-9A-F]{16}": 1,
+        "cloudedborn: wildflower placed lot=0x[0-9A-F]{16} ok=1": 1,
+        "cloudedborn: roundtrip listed [1-9][0-9]* equal [1-9][0-9]* differs 0 pending 0": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedBornIdentity(, |$)": 1,
+        "^OK   pkglock: \\[PkgLock\\] Mode=1 Detect=0 ReproWiden=0": 1,
+        "^OK   clouded: sliced page-in SlicedPageIn=1 ": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedHouseboats(, |$)": 1
+      },
+      "logForbid": {
+        "clouded: native fault": 0,
+        "clouded: fault in": 0,
+        "cloudedborn: .* threw": 0,
+        "clouded: born manifest-fail": 0,
+        "clouded: born mark-fail": 0,
+        "[/]Users[/][^<]": 0,
+        "cloudedborn: roundtrip .* differs [1-9]": 0,
+        "clouded: born mark-refused": 0,
+        "^ts3fixes: cloudedborn: differs lot=": 0,
+        "^ts3fixes: cloudedborn: pagein lot=0x[0-9A-F]{16} why=.* census=differs": 0,
+        "^ts3fixes: cloudedborn: foreign lot=": 0,
+        "clouded: born manifest-read .* world file changed": 0,
+        "cloudedborn: pagein lot=0x[0-9A-F]{16} why=must-load: tomb room or apartment shell": 0,
+        "^ts3fixes: cloudedborn: kept-settle lot=0x[0-9A-F]{16} .* twins=[1-9]": 0,
+        "^ts3fixes: cloudedborn: arch-twins lot=0x[0-9A-F]{16} .* busy=[1-9]": 0,
+        "^ts3fixes: cloudedborn: household-born lot=0x": 0,
+        "^ts3fixes: settings on: (.*, )?kCloudedRecordSkip(, |$)": 0,
+        "cloudedborn: roundtrip-diff lot=0x[0-9A-F]{16} objects [0-9]+/[0-9]+ native [0-9]+ sims [0-9]+ diff ": 0,
+        "cloudedborn: spawner \\S+ (threw|FAIL)": 0,
+        "cloudedborn: (ce-catchup|wildflower|meteor draw) .*threw": 0
+      },
+      "clearUserDirs": [
+        "ts3native/lw/clouded/skip"
+      ],
+      "stopQueueOnFail": true,
+      "rerunOf": "clouded-integ-1205d4-rerun1-1207-cost1208/spawner-sv-s9-1206-c1205d4r1"
+    },
+    {
+      "id": "sv-saveload",
+      "note": "[rerun-tail-1209 rerun1, was ts3fixes.package.clouded-cost-1208q-s2] [clouded-cost-1208 copy of clouded-saveload-1208-clouded-1208s2] [clouded-saveload-1208] new game Sunset Valley -> census + save -> save load with deferred lots -> save (all page in) -> round trip equal -> reload -> 120 s live -> save. Pass = defer-match yes, hold > 0, bound > 0, round trip differs 0, household deferred 0, deferred 0 after each save.",
+      "asi": "game-copy/ts3native.asi.clouded-cost-1208v",
+      "iniBase": "game-copy/ts3native.ini.clouded-cost-1208v",
+      "fixesPackage": "game-copy/ts3fixes.package.clouded-cost-1208v",
+      "releaseDefaults": true,
+      "noiseCheck": false,
+      "save": "menu",
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "timeoutMin": 75,
+      "ini": {
+        "Clouded.Born": 1,
+        "Startup.DxDiagCache": 1,
+        "Clouded.Verbose": 0,
+        "Clouded.ReserveIds": 1,
+        "Clouded.KeepScriptState": 1,
+        "UserDiag.LinesPerPrefix": 8000,
+        "Clouded.SaveLoad": 1
+      },
+      "run": {
+        "repro": "clouded-saveload-sv"
+      },
+      "logRequire": {
+        "^ts3native 0.36.335-cc1208v ": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedBornIdentity(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedBorn(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedSaveLoad(, |$)": 1,
+        "^OK   clouded: born version 1 Born=1 SaveLoad=1 ": 1,
+        "clouded: saveload defer-list-written lots=[1-9]": 1,
+        "clouded: saveload defer list .* lots=[1-9]": 1,
+        "cloudedsaveload: mark source=save lots=[1-9]\\d* vacant=\\d+ refused ": 1,
+        "clouded: saveload defer-match yes ": 1,
+        "cloudedsaveload: hold lots [1-9]\\d* objects [1-9]": 1,
+        "clouded: saveload in lot=0x[0-9A-F]{16} bound [1-9]": 1,
+        "cloudedborn: saveload-roundtrip listed ([1-9][0-9]*) equal \\1 differs 0 pending 0": 1,
+        "cloudedsaveload: household deferred 0 of [1-9][0-9]* ": 1,
+        "^OK   pkglock: \\[PkgLock\\] Mode=1 Detect=0 ReproWiden=0": 1,
+        "^OK   clouded: sliced page-in SlicedPageIn=1 ": 1
+      },
+      "logForbid": {
+        "clouded: native fault": 0,
+        "clouded: fault in": 0,
+        "cloudedborn: .* threw": 0,
+        "clouded: born manifest-fail": 0,
+        "clouded: born mark-fail": 0,
+        "[/]Users[/][^<]": 0,
+        "cloudedborn: roundtrip .* differs [1-9]": 0,
+        "clouded: born mark-refused": 0,
+        "^ts3fixes: cloudedborn: differs lot=": 0,
+        "^ts3fixes: cloudedborn: pagein lot=0x[0-9A-F]{16} why=.* census=differs": 0,
+        "^ts3fixes: cloudedborn: foreign lot=": 0,
+        "clouded: born manifest-read .* world file changed": 0,
+        "cloudedborn: pagein lot=0x[0-9A-F]{16} why=must-load: tomb room or apartment shell": 0,
+        "^ts3fixes: cloudedborn: kept-settle lot=0x[0-9A-F]{16} .* twins=[1-9]": 0,
+        "^ts3fixes: cloudedborn: arch-twins lot=0x[0-9A-F]{16} .* busy=[1-9]": 0,
+        "^ts3fixes: cloudedborn: household-born lot=0x": 0,
+        "^ts3fixes: settings on: (.*, )?kCloudedRecordSkip(, |$)": 0,
+        "cloudedborn: roundtrip-diff lot=0x[0-9A-F]{16} objects [0-9]+/[0-9]+ native [0-9]+ sims [0-9]+ diff ": 0,
+        "cloudedborn: holder [^ ]+ FAIL": 0,
+        "cloudedborn: (weather stone|penthouse check) threw": 0,
+        "cloudedborn: time portal replay missing": 0,
+        "cloudedborn: travel arrival threw": 0,
+        "^ts3fixes: bornscript: .*threw": 0,
+        "cloudedsaveload: ERROR": 0,
+        "cloudedsaveload: load-now": 0,
+        "cloudedsaveload: .*threw": 0,
+        "clouded: saveload defer-match NO": 0,
+        "cloudedborn: saveload-roundtrip .* differs [1-9]": 0,
+        "cloudedsaveload: household deferred [1-9]": 0,
+        "cloudedsaveload: household check (unknown|unavailable)": 0,
+        "clouded: saveload defer-list-fail": 0
+      },
+      "clearUserDirs": [
+        "ts3native/lw/clouded/skip"
+      ],
+      "rerunOf": "clouded-saveload-1208-cost1208/sv-saveload"
+    },
+    {
+      "id": "preload-ring-sv-1207",
+      "note": "[rerun-tail-1209 rerun1, was ts3fixes.package.clouded-cost-1208q-sliced] [clouded-cost-1208 copy of clouded-preload-ring-1207-clouded-1207r2k] docs/384 §4 P4 correctness: the preload ring pages a re-clouded community lot in while the selected Sim walks toward it, before the household reaches the 250 m must-load radius (done line hh-m >= 250 and the Sim still routing: in before the must-load could fire); player pause 60 s: not gated (gated=0), counters flat (docs/384 §13.2); census equal; scriptErrorsMax 0. Apex baseline. NOT RUN.",
+      "asi": "game-copy/ts3native.asi.clouded-cost-1208v",
+      "iniBase": "game-copy/ts3native.ini.clouded-cost-1208v",
+      "fixesPackage": "game-copy/ts3fixes.package.clouded-cost-1208v",
+      "releaseDefaults": true,
+      "noiseCheck": false,
+      "save": "menu",
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "timeoutMin": 60,
+      "ini": {
+        "Clouded.Born": 1,
+        "Startup.DxDiagCache": 1,
+        "Clouded.Verbose": 0,
+        "Clouded.ReserveIds": 1,
+        "Clouded.KeepScriptState": 1,
+        "UserDiag.LinesPerPrefix": 8000,
+        "Clouded.Level": "normal",
+        "Clouded.PreloadCap": 0,
+        "Clouded.DestroyRecord": 1
+      },
+      "run": {
+        "repro": "clouded-preload-ring-sv"
+      },
+      "logRequire": {
+        "^ts3native 0.36.335-cc1208v ": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedPreload(, |$)": 1,
+        "clouded-preload: cap 30 \\(ini\\)": 1,
+        "clouded-preload: start lot=0x[0-9A-F]{16} why=(hh|dest|cam) eta-s=[0-9.]+ d-m=[0-9]+": 1,
+        "clouded-preload: done lot=0x[0-9A-F]{16} ms=[0-9]+ arrived=0 hh-m=(2[5-9][0-9]|[3-9][0-9]{2}) sel-routing=1": 1,
+        "recloud in lot=0x[0-9A-F]{16} census=equal": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedBorn(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedDesimStub(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedCreateDetect(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedVacant(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedVenues(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedWorldTypes(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedSaveComplete(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedTimeStatue(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedOwnables(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedReaderProxy(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedRabbitHoleHold(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedFutureReplays(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedHorseJump(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedSpawners(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedWeatherStone(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedShellRecord(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedSmallReplays(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedSpawnerCatchUp(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedCatchUp(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedStableIds(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedBornScriptState(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedBornUrns(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedRecloud(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedMapTags(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedRabbitHoleDeferredQuery(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedRabbitHoleLive(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedRabbitHoleHousehold(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedTombs(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedTombKeys(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedTombTreasure(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedFestivals(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedDiveSites(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedBeaches(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedCensus(, |$)": 1,
+        "^OK   clouded: born version 1 Born=1 ": 1,
+        "^OK   clouded: id reserve .*: 3 call sites$": 1,
+        "^OK   clouded: born script state \\(KeepScriptState=1": 1,
+        "^OK   clouded: born helper creators deferred ": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedTimePortal(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedRecloudUnits(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedRhAway(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedAlarmPark(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedGenericClass(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedHouseholdPlan(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedCeCatchUp(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedMeteorSkip(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedSpawnGate(, |$)": 1,
+        "^ts3fixes: recloud in lot=0x7D6F001A00D62480 census=equal": 3,
+        "^ts3fixes: recloud out lot=0x7D6F001A00D62480 objects=[0-9]+ .* left=0 ": 3,
+        "cloudedborn: roundtrip listed [1-9][0-9]* equal [1-9][0-9]* differs 0 pending 0": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedBornIdentity(, |$)": 1,
+        "^ts3fixes: cloudedborn: fp lot=0x[0-9A-F]{16} at=recloud-out objects=[0-9]+ us=[0-9]+": 1,
+        "^ts3fixes: cloudedborn: fp lot=0x[0-9A-F]{16} at=recloud-in objects=[0-9]+ us=[0-9]+ out-objects=[0-9]+ out-us=[0-9]+": 1,
+        "^OK   clouded: destroy record DestroyRecord=1 \\(0xD745A0 detoured": 1,
+        "^OK   pkglock: \\[PkgLock\\] Mode=1 Detect=0 ReproWiden=0": 1,
+        "^OK   clouded: sliced page-in SlicedPageIn=1 ": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedHouseboats(, |$)": 1
+      },
+      "logForbid": {
+        "clouded: native fault": 0,
+        "clouded: fault in": 0,
+        "cloudedborn: .* threw": 0,
+        "clouded: born manifest-fail": 0,
+        "clouded: born mark-fail": 0,
+        "[/]Users[/][^<]": 0,
+        "cloudedborn: roundtrip .* differs [1-9]": 0,
+        "clouded: born mark-refused": 0,
+        "^ts3fixes: cloudedborn: differs lot=": 0,
+        "^ts3fixes: cloudedborn: pagein lot=0x[0-9A-F]{16} why=.* census=differs": 0,
+        "^ts3fixes: cloudedborn: foreign lot=": 0,
+        "clouded: born manifest-read .* world file changed": 0,
+        "cloudedborn: pagein lot=0x[0-9A-F]{16} why=must-load: tomb room or apartment shell": 0,
+        "^ts3fixes: cloudedborn: kept-settle lot=0x[0-9A-F]{16} .* twins=[1-9]": 0,
+        "^ts3fixes: cloudedborn: arch-twins lot=0x[0-9A-F]{16} .* busy=[1-9]": 0,
+        "^ts3fixes: cloudedborn: household-born lot=0x": 0,
+        "^ts3fixes: cloudedhooks: disagree ": 0,
+        "^ts3fixes: settings on: (.*, )?kCloudedRecordSkip(, |$)": 0,
+        "cloudedborn: roundtrip-diff lot=0x[0-9A-F]{16} objects [0-9]+/[0-9]+ native [0-9]+ sims [0-9]+ diff ": 0,
+        "cloudedborn: spawner \\S+ (threw|FAIL)": 0,
+        "cloudedborn: (ce-catchup|wildflower|meteor draw) .*threw": 0,
+        "^ts3fixes: recloud in lot=0x[0-9A-F]{16} census=differs": 0,
+        "^ts3fixes: recloud: FAIL slice": 0,
+        "^ts3fixes: recloud: drop lot=0x[0-9A-F]{16} FAIL": 0,
+        "pagein-cost: act lot=0x[0-9A-F]{16} threw ": 0,
+        "clouded-preload: scan threw": 0,
+        "clouded-preload: cancel lot=": 0
+      },
+      "clearUserDirs": [
+        "ts3native/lw/clouded/skip"
+      ],
+      "agentPackage": "game-copy/ts3agent.package.clouded-cost-1208v",
+      "rerunOf": "clouded-preload-ring-1207-cost1208/preload-ring-sv-1207"
+    },
+    {
+      "id": "bp-clouded-arrive",
+      "note": "[rerun-tail-1209 rerun1, was ts3fixes.package.clouded-cost-1208q-arrive] [clouded-cost-1208 copy of clouded-arrive-1208] docs/391 MP-1 cloudedarrive + MP-2 household destination, principle smoke (not chained): clouded-1207r1f tuning with kCloudedVenues and kCloudedVenueRouteHook off. Household VisitLot to a clouded lot pages in at the queue insert (H2, lever off); a scripted NPC SetPosition and a GoHere-like forced household teleport onto re-clouded lots page in at H8 (Sim.InternalOnSetLotCurrent), one clouded-arrive line each; page-ins census=equal; no de-sim of the placed Sims.",
+      "asi": "game-copy/ts3native.asi.clouded-cost-1208v",
+      "iniBase": "game-copy/ts3native.ini.clouded-cost-1208v",
+      "fixesPackage": "game-copy/ts3fixes.package.clouded-cost-1208v-arrive",
+      "releaseDefaults": true,
+      "noiseCheck": false,
+      "save": "menu",
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "timeoutMin": 45,
+      "ini": {
+        "Clouded.Born": 1,
+        "Startup.DxDiagCache": 1,
+        "Clouded.Verbose": 0
+      },
+      "run": {
+        "repro": "clouded-arrive-bp"
+      },
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kCloudedBorn(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedVacant(, |$)": 1,
+        "^OK   clouded: born version 1 Born=1 ": 1,
+        "clouded: born mark-written lots=[1-9]": 1,
+        "clouded: born list .* lots=[1-9]": 1,
+        "clouded: born pagein-native lot=0x[0-9A-F]{16} rc=(0|-21) .* left=[1-9]": 1,
+        "^ts3fixes: cloudedborn: mark world \\S+ lots [1-9]": 1,
+        "^ts3fixes: cloudedborn: refused lot=0x[0-9A-F]{16} objects=-?\\d+ rules: ": 1,
+        "cloudedborn: counters marks \\d+ .* sitpending \\d+": 1,
+        "^ts3fixes: cloudedborn: mark world \\S+ lots \\d+ (?:keep-lots \\d+ proxy-lots \\d+ )?vacant-later \\S+ no-count \\d+ ensure-only \\d+ refused: ": 1,
+        "^ts3fixes: cloudedborn: marked lot=0x[0-9A-F]{16} objects=\\d+ random=\\d+ classes ": 1,
+        "^ts3fixes: cloudedborn: pagein lot=0x[0-9A-F]{16} why=.* rc=0 .* census=equal": 1,
+        "^ts3fixes: cloudedborn: mark blockers world \\S+ ": 1,
+        "cloudedborn: mark replays world-builder data yes, spawner (quiet|pin kept)$": 1,
+        "cloudedborn: counters marks [1-9]": 1,
+        "^ts3fixes: clouded summary: world=\\S+ lots=[1-9][0-9]* equal=\\d+ differs=\\d+ pending=\\d+ kept=\\d+ hidden=\\d+ twins=\\d+ unpaired=\\d+ classes=": 1,
+        "^ts3fixes: cloudedhooks: type=[^ ]+ hook=(H[1-9]t?|-) rule=(WF|REC|RP|ENSURE|PIN|ENG|WHOLE)( pin=.+)?$": 1,
+        "^ts3fixes: (cloudedborn: mark blockers world \\S+ \\(every failing rule, lots\\) |\\+ ).*\\| sole blocker: ": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedDesimStub(, |$)": 1,
+        "^ts3fixes: clouded-arrive: hhdest why=queue\\s+VisitLot\\s+sim=.+ lot=0x[0-9A-F]{16} scope=household action=pagein": 1,
+        "clouded-arrive: (clouded|unloading) why=harness sim=.+ lot=0x[0-9A-F]{16} scope=npc action=pagein ms=[\\d.]+": 1,
+        "^ts3fixes: clouded-arrive: (clouded|unloading) why=harness sim=.+ lot=0x[0-9A-F]{16} scope=household action=pagein ms=[\\d.]+": 1,
+        "^ts3fixes: (cloudedborn: pagein lot=0x[0-9A-F]{16} why=arrive harness rc=0 .* census=equal|recloud in-why lot=0x[0-9A-F]{16} why=arrive harness$)": 1,
+        "^ts3fixes: (cloudedborn: pagein|recloud in-why) lot=0x[0-9A-F]{16} why=venue ": 1
+      },
+      "logForbid": {
+        "clouded: native fault": 0,
+        "clouded: fault in": 0,
+        "cloudedborn: .* threw": 0,
+        "clouded: born manifest-fail": 0,
+        "clouded: born mark-fail": 0,
+        "[/]Users[/][^<]": 0,
+        "cloudedborn: roundtrip .* differs [1-9]": 0,
+        "clouded: born mark-refused": 0,
+        "^ts3fixes: cloudedborn: differs lot=": 0,
+        "^ts3fixes: cloudedborn: pagein lot=0x[0-9A-F]{16} why=.* census=differs": 0,
+        "^ts3fixes: cloudedborn: foreign lot=": 0,
+        "clouded: born manifest-read .* world file changed": 0,
+        "cloudedborn: pagein lot=0x[0-9A-F]{16} why=must-load: tomb room or apartment shell": 0,
+        "^ts3fixes: cloudedborn: kept-settle lot=0x[0-9A-F]{16} .* twins=[1-9]": 0,
+        "cloudedborn: replay (lot=0x[0-9A-F]{16} step [^ ]+ threw |step .+ FAIL )": 0,
+        "clouded-catchup: lot=0x[0-9A-F]{16} (threw|FAIL) ": 0,
+        "cloudedborn: mark replays world-builder data (unknown|none in world)": 0,
+        "^ts3fixes: cloudedborn: arch-twins lot=0x[0-9A-F]{16} .* busy=[1-9]": 0,
+        "^ts3fixes: cloudedborn: household-born lot=0x": 0,
+        "^ts3fixes: cloudedborn: venue-missed lot=": 0,
+        "^ts3fixes: cloudedborn: untagged recount lot=": 0,
+        "clouded-desim: household-touched": 0,
+        "^ts3fixes: settings on: (.*, )?kCloudedVenues(, |$)": 0,
+        "clouded-arrive: threw": 0,
+        "clouded-arrive: .* scope=household action=far-next-tick": 0,
+        "clouded-desim: (far-take|walk|fade).* sim=": 0,
+        "^ts3fixes: recloud in lot=0x[0-9A-F]{16} census=differs": 0
+      },
+      "clearUserDirs": [
+        "ts3native/lw/clouded/skip"
+      ],
+      "rerunOf": "clouded-arrive-rerun2-1209/bp-clouded-arrive"
+    },
+    {
+      "id": "sv-clouded-proxy",
+      "note": "[rerun-tail-1209 rerun1, was ts3fixes.package.clouded-cost-1208q] [clouded-cost-1208 copy of clouded-proxy-1205-rerun1-1208] docs/370 sec. 52 reader proxy on SV",
+      "asi": "game-copy/ts3native.asi.clouded-cost-1208v",
+      "iniBase": "game-copy/ts3native.ini.clouded-cost-1208v",
+      "fixesPackage": "game-copy/ts3fixes.package.clouded-cost-1208v",
+      "releaseDefaults": true,
+      "noiseCheck": false,
+      "save": "menu",
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "timeoutMin": 60,
+      "ini": {
+        "Clouded.Born": 1,
+        "Startup.DxDiagCache": 1,
+        "Clouded.Verbose": 0
+      },
+      "run": {
+        "repro": "clouded-proxy-sv"
+      },
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kCloudedBorn(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedVacant(, |$)": 1,
+        "^OK   clouded: born version 1 Born=1 ": 1,
+        "clouded: born mark-written lots=[1-9]": 1,
+        "clouded: born list .* lots=[1-9]": 1,
+        "cloudedborn: npcpick lot ": 1,
+        "cloudedborn: roundtrip listed [1-9][0-9]* equal [1-9][0-9]* differs 0 pending 0": 1,
+        "clouded: born pagein-native lot=0x[0-9A-F]{16} rc=(0|-21) .* left=[1-9]": 1,
+        "^ts3fixes: cloudedborn: refused lot=0x[0-9A-F]{16} objects=-?\\d+ rules: ": 1,
+        "cloudedborn: counters marks \\d+ .* sitpending \\d+": 1,
+        "^ts3fixes: cloudedborn: marked lot=0x[0-9A-F]{16} objects=\\d+ random=\\d+ classes ": 1,
+        "^ts3fixes: cloudedborn: pagein lot=0x[0-9A-F]{16} why=.* rc=0 .* census=equal": 1,
+        "^ts3fixes: cloudedborn: kept lot=0x[0-9A-F]{16} spawns=[1-9]": 1,
+        "cloudedborn: hold left [1-9]": 1,
+        "^ts3fixes: cloudedborn: spawn lot=0x[0-9A-F]{16} class ": 1,
+        "^ts3fixes: cloudedborn: mark blockers world \\S+ ": 1,
+        "cloudedborn: mark replays world-builder data yes, spawner (quiet|pin kept)$": 1,
+        "cloudedborn: counters marks [1-9]": 1,
+        "^ts3fixes: cloudedborn: arch-twins lot=0x[0-9A-F]{16} arch=[1-9][0-9]* layer=[0-9]+ dropped=[1-9][0-9]* busy=0": 1,
+        "^ts3fixes: clouded summary: world=\\S+ lots=[1-9][0-9]* equal=\\d+ differs=\\d+ pending=\\d+ kept=\\d+ hidden=\\d+ twins=\\d+ unpaired=\\d+ classes=": 1,
+        "^ts3fixes: cloudedhooks: type=[^ ]+ hook=(H[1-9]t?|-) rule=(WF|REC|RP|ENSURE|PIN|ENG|WHOLE)( pin=.+)?$": 1,
+        "^ts3fixes: (cloudedborn: mark blockers world \\S+ \\(every failing rule, lots\\) |\\+ ).*\\| sole blocker: ": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedDesimStub(, |$)": 1,
+        "^ts3fixes: cloudedborn: mark world \\S+ lots (1[0-9]|[2-9][0-9]|[1-9][0-9]{2,}) ": 1,
+        "clouded-desim: lot=0x[0-9A-F]{16} sims=[1-9]": 1,
+        "clouded-desim: gohome-check sim=.* paged=True instantiated=True": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedOwnables(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedReaderProxy(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedRabbitHoleHold(, |$)": 1,
+        "^ts3fixes: cloudedborn: mark world \\S+ lots \\d+ keep-lots \\d+ proxy-lots \\d+ vacant-later \\S+ no-count \\d+ ensure-only \\d+ refused: ": 1,
+        "cloudedborn: careers stored [1-9]": 1,
+        "cloudedborn: careers equal [1-9][0-9]* differs 0 missing 0 jobs [1-9][0-9]* held 0( regen [0-9]+ picks [0-9]+)?$": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedBornIdentity(, |$)": 1
+      },
+      "logForbid": {
+        "clouded: native fault": 0,
+        "clouded: fault in": 0,
+        "cloudedborn: .* threw": 0,
+        "clouded: born manifest-fail": 0,
+        "clouded: born mark-fail": 0,
+        "[/]Users[/][^<]": 0,
+        "cloudedborn: roundtrip .* differs [1-9]": 0,
+        "clouded: born mark-refused": 0,
+        "^ts3fixes: cloudedborn: differs lot=": 0,
+        "^ts3fixes: cloudedborn: pagein lot=0x[0-9A-F]{16} why=.* census=differs": 0,
+        "^ts3fixes: cloudedborn: foreign lot=": 0,
+        "clouded: born manifest-read .* world file changed": 0,
+        "cloudedborn: pagein lot=0x[0-9A-F]{16} why=must-load: tomb room or apartment shell": 0,
+        "^ts3fixes: cloudedborn: kept-settle lot=0x[0-9A-F]{16} .* twins=[1-9]": 0,
+        "cloudedborn: replay (lot=0x[0-9A-F]{16} step [^ ]+ threw |step .+ FAIL )": 0,
+        "clouded-catchup: lot=0x[0-9A-F]{16} (threw|FAIL) ": 0,
+        "cloudedborn: mark replays world-builder data (unknown|none in world)": 0,
+        "^ts3fixes: cloudedborn: arch-twins lot=0x[0-9A-F]{16} .* busy=[1-9]": 0,
+        "^ts3fixes: cloudedborn: household-born lot=0x": 0,
+        "clouded-desim: household-touched": 1,
+        "cloudedborn: careers .*differs [1-9]": 0,
+        "cloudedborn: careers REFUSED": 0,
+        "cloudedborn: rabbit-hole rebind .*dropped=[1-9]": 0,
+        "cloudedborn: rabbit-hole rebind .* ceiling": 0
+      },
+      "clearUserDirs": [
+        "ts3native/lw/clouded/skip"
+      ],
+      "rerunOf": "clouded-proxy-1205-rerun2-1209/sv-clouded-proxy"
+    }
+  ]
+}

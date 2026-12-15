@@ -1,0 +1,17 @@
+{
+  "set": "nraas-1211",
+  "out": "game-copy/mod-sets/nraas-1211",
+  "note": "docs/386 §12 NRaas compat queues (nraas-compat-1211). Sources copied 2026-12-11 into game-copy/compat-mods/nraas-1211: Overwatch from the test install (read only, V123 by sha256 = NRaas_Overwatch_V123.zip), StoryProgression + modules and Woohooer from game-copy/mod-sets/downloads/nraas-1122 (fetched by hand 2026-11-22).",
+  "sources": { "nraas": "game-copy/compat-mods/nraas-1211" },
+  "mods": [
+    { "name": "NRaas Overwatch", "page": "https://www.nraas.net/community/Overwatch", "version": "V123", "status": "in-test-install", "why": "already in the test Mods (sha256 f2efcae8a6d0ba09...): StuckCheck / ResetCheck / CleanupVehicles alarms, docs/386 L2 L3" },
+    { "name": "NRaas StoryProgression", "page": "https://www.nraas.net/community/StoryProgression", "version": "V269", "status": "include", "from": "nraas", "files": ["NRaas_StoryProgression_V269.zip"], "why": "ManagerLot.PassesHomeInspection, docs/386 L4" },
+    { "name": "NRaas StoryProgression Population module", "page": "https://www.nraas.net/community/StoryProgression", "version": "V269", "status": "include", "from": "nraas", "files": ["NRaas_StoryProgression_Population_V269.zip"], "why": "move-in / out-of-nest scenarios that call the home inspection" },
+    { "name": "NRaas StoryProgression Career module", "page": "https://www.nraas.net/community/StoryProgression", "version": "V269", "status": "include", "from": "nraas", "files": ["NRaas_StoryProgression_Career_V269.zip"], "why": "full SP set (career scans act on live Sims only)" },
+    { "name": "NRaas StoryProgression Money module", "page": "https://www.nraas.net/community/StoryProgression", "version": "V269", "status": "include", "from": "nraas", "files": ["NRaas_StoryProgression_Money_V269.zip"], "why": "full SP set" },
+    { "name": "NRaas StoryProgression Relationship module", "page": "https://www.nraas.net/community/StoryProgression", "version": "V267", "status": "include", "from": "nraas", "files": ["NRaas_StoryProgression_Relationship_V267.zip"], "why": "full SP set" },
+    { "name": "NRaas StoryProgression Skill module", "page": "https://www.nraas.net/community/StoryProgression", "version": "V269", "status": "include", "from": "nraas", "files": ["NRaas_StoryProgression_Skill_V269.zip"], "why": "full SP set" },
+    { "name": "NRaas StoryProgression Extra module", "page": "https://www.nraas.net/community/StoryProgression", "version": "V266", "status": "include", "from": "nraas", "files": ["NRaas_StoryProgression_Extra_V266.zip"], "why": "full SP set" },
+    { "name": "NRaas Woohooer", "page": "https://www.nraas.net/community/Woohooer", "version": "V130", "status": "include", "from": "nraas", "files": ["NRaas_Woohooer_V130.zip"], "why": "live-only scans (STCDesire, ScanRoom): liveness arm, no shim (docs/386 §12.3)" }
+  ]
+}

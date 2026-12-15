@@ -83,8 +83,8 @@ namespace Ts3Fixes
             if (sCbVenueBypass || lot == null || !CbLive()) return 0;
             if (lot.LotType == LotType.Residential || lot.CommercialLotSubType != CommercialLotSubType.kCommercialUndefined) return 0;
             uint lo = Lo(lot.LotId), hi = Hi(lot.LotId);
-            if (CloudedNative.Expect(lo, hi, 0) == 0) return 0;   // not born
-            return CloudedCore.StoredVenue(CloudedNative.Expect(lo, hi, 3));
+            if (CloudedIc.Expect(lo, hi, 0) == 0) return 0;   // not born
+            return CloudedCore.StoredVenue(CloudedIc.Expect(lo, hi, 3));
         }
 
         // page-in: EA's count on the real objects (hook bypassed) against the stored type; the queue's B3 equality line

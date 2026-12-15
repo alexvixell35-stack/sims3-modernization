@@ -147,7 +147,7 @@ namespace Ts3Fixes
                 if (w != HouseboatGangwayRescueCore.kOk) { HgrRefused(w, exempt ? null : sim.FullName, busy); return; }
                 sHgr.Done(id, now);
                 Vector3 from = sim.Position;
-                bool placed = hb.PlaceSimAtEntrance(sim);  // EA's RouteOntoHouseboat, no-boat branch
+                bool placed = !TgRefuse(sim, hb.Position, "houseboatgangwayrescue") && hb.PlaceSimAtEntrance(sim);   // docs/370 136 gate first  // EA's RouteOntoHouseboat, no-boat branch
                 if (placed)
                 {
                     Route cur = sim.RoutingComponent != null ? sim.RoutingComponent.GetCurrentRoute() : null;

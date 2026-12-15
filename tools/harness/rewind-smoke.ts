@@ -107,7 +107,13 @@ export function serve(pid: number, flags: string[], exe = EXE) {
   };
 }
 
+/** The failed checks of a toy selftest with their case; they go into the error line, because selftest-all shows only the last 15 lines. */
+// mutant: ["failed toy check not named", "/^\\s+FAIL/.test(l)", "false"]
+const toyFails = (out: string) => { let c = ''; const f: string[] = []; for (const l of out.split(/\r?\n/)) { if (l.startsWith('case ')) c = l; else if (/^\s+FAIL/.test(l)) f.push(`${c}: ${l.trim()}`); } return f.join(' | ') || `no FAIL line, ended in "${c}"`; };
+
 async function selfCheck() {
+  assert.equal(toyFails('case basic\r\n  ok   a\r\ncase gui\r\n  FAIL ok(r) && t.audit()\r\nFAIL\r\n'), 'case gui: FAIL ok(r) && t.audit()');
+  assert.equal(toyFails('case basic\n  ok   a\ncase files\n'), 'no FAIL line, ended in "case files"');
   assert.equal(parseRow('result {"op":"rewind","code":2,"why":["thread 9840 is in NtDelayExecution; at the snapshot it was running"],"ms":{"park":0.0},"stats":{"freezeAttempts":16}}')?.why.length, 1);
   assert.equal(parseRow('  ok   ok(r) && r.stat("viewsRemapped") == 2'), null);
   assert.equal(parseRow('case basic'), null);
@@ -166,9 +172,9 @@ async function selfCheck() {
     try { out = execFileSync(tExe, ['selftest', tToy], { windowsHide: true, encoding: 'utf8', timeout: 240000, stdio: ['ignore', 'pipe', 'pipe'], env }); break; }
     catch (e: any) {
       console.error(String(e.stdout ?? '').split('\n').filter((l: string) => /FAIL|error|result/.test(l)).join('\n'));
-      if (attempt >= 2 || !busy) throw new Error(`toy selftest failed: ${e.message.split('\n')[0]}`);
+      if (attempt >= 2 || !busy) throw new Error(`toy selftest failed (attempt ${attempt}, exit ${e.status ?? e.signal}): ${toyFails(String(e.stdout ?? ''))}`);
       killUnder(tmp);   // a timed-out selftest leaves its toys behind (execFileSync kills only the selftest exe)
-      console.error('WARN rewind-smoke: toy selftest failed with a game running (loaded machine), one more attempt');
+      console.error('WARN rewind-smoke: toy selftest failed with a game running (loaded machine), one more attempt: ' + toyFails(String(e.stdout ?? '')));
     }
   }
   const oks = out.split('\n').filter(l => l.startsWith('  ok')).length;

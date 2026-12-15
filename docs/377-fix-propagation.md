@@ -11,18 +11,18 @@ On 2026-12-05 a whole chain failed again on bugs that were already fixed: its la
 `docs/data/fix-ledger.jsonl` holds one row per fix: `{at, branch, commit, kind: game|harness|setup, scope, note}`.
 
 - **Who writes it:** triage agents call `node tools/harness/propagate.ts add <branch> --kind <k> --scope <s> [--commit <c>] [--note <t>]`. The row goes into the main checkout's ledger. `--commit` pins the fix commit; it defaults to the branch tip. Pin it when the branch tip is a lane-only repin commit.
-- **Scope:** a fix applies to a line when its scope is `all`, or when a comma-separated token is part of the queue name or the worktree's branch name. For example, `clouded` matches `clouded-integ-1205b` and `clouded-npchome-1205`. A `release/*` branch is the exception: it takes a fix only when a token is the full branch name (`release/v035`), because every commit there ends the gate stamp and changes the tested product.
+- **Scope:** a fix applies to a line when its scope is `all`, or when a comma-separated token is part of the queue name or the worktree's branch name. For example, `clouded` matches `clouded-integ-1205b` and `clouded-npchome-1205`.
 - **Merge order:** fixes merge in ledger order.
 
 ## Run
 
-`node tools/harness/propagate.ts run [--dry-run] [--line <spec|name>] [--no-agent] [--session <url>]`
+`node tools/harness/propagate.ts run [--dry-run] [--line <spec|name>] [--no-agent]`
 
 1. **Lines:** the tool reads `probe-out/queue/chain-*.json`. Each queue with status `wait` in a live chain is a line. It skips:
    - a queue whose worktree has a running queue,
    - a queue in the main checkout (propagate those by hand),
    - a worktree with a merge in progress or uncommitted tracked changes.
-2. **Merges:** for each in-scope fix that is not yet an ancestor (`git merge-base --is-ancestor`), the tool runs `git merge --no-edit` with a gitmoji message. The message ends with `Assisted with AI` and, from `--session` or `PROPAGATE_SESSION`, the `Session:` line.
+2. **Merges:** for each in-scope fix that is not yet an ancestor (`git merge-base --is-ancestor`), the tool runs `git merge --no-edit` with a gitmoji message. The message ends with `Assisted with AI` (no tool trailers).
 3. **Known conflicts:** first `tools/agent-merge.cjs` (counters, registry, docs/51, PLAN rows, the tuning XML). Then:
    - `docs/data/builds.json`: union of the entries by name,
    - `docs/index.md` and `*.jsonl`: keep both sides,

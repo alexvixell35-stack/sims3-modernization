@@ -16,9 +16,11 @@ static const ApexSwitch kApexSwitch[] = {
     // the EA allocator (spin count, big-block release worker, trim): Apex owns it (docs/148 §6 #9, §7); enabledByDefault = true,
     // Steam only [verified apex-src-3.0.0 performance_patches.cpp FastMemoryPatch]
     {"FastMemory", AXF_FAST_MEMORY, true},
-    // the lot streaming group: enabledByDefault = false in performance_patches.cpp [verified]
-    {"LotLodStreaming", AXF_LOT, false},   {"LotObjectThrottle", AXF_LOT, false}, {"LotVisibilityOverride", AXF_LOT, false},
-    {"LotActiveThreshold", AXF_LOT, false}, {"LotDetailRange", AXF_LOT, false}};
+    // the lot streaming group (docs/1007 §1): enabledByDefault = false, names from patches/performance.h [verified Apex main
+    // df11618b8, 2026-12-10]. LotDetailRange writes WorldManager+0xDC, MapViewStreamingBlocker WorldManager+0x258,
+    // LotVisibilityOverride the 8 bytes at 0xC6301D in the lot metric 0xC62D80: data or bytes no module of ours hooks, so the bit
+    // is detection only (apOn) and stands nothing down. LotLodStreaming / LotObjectThrottle / LotActiveThreshold are gone.
+    {"LotDetailRange", AXF_LOT, false}, {"MapViewStreamingBlocker", AXF_LOT, false}, {"LotVisibilityOverride", AXF_LOT, false}};
 
 static const wchar_t* g_apexModules[2] = {L"ApexRadiance.asi", L"zzApexRadiance.asi"};  // selftest swaps them
 static wchar_t g_apexToml[MAX_PATH];  // "" = not found: every switch at its default
@@ -155,7 +157,8 @@ static int ApexVerifySite(DWORD at) {
     case TS3A(0x004AFFC0): return AXF_RES_LOOKUP;
     case TS3A(0x004B2D00): return AXF_RES_LOOKUP | AXF_FILE_LIST;
     case TS3A(0x004B1AE0): return AXF_FILE_LIST;
-    case TS3A(0x00ABFAC0): case TS3A(0x00AC1130): case TS3A(0x00AC20E0): case TS3A(0x00C6C290): case TS3A(0x007D2DB0): return AXF_LOT;
+    // 0xABFAC0 / 0xAC1130 / 0xAC20E0 / 0xC6C290 / 0x7D2DB0: no current Apex lot switch hooks them (docs/1007 §1); only Apex's
+    // developer-mode frame profiler times 0xABFAC0 / 0xAC20E0 / 0xC6C290 and it skips a target whose bytes differ
     default: return 0;
     }
 }

@@ -40,8 +40,8 @@ export function check(ctx: AuditCtx, e: Env, readScript = (p: string) => existsS
       continue;
     }
     const j0 = q.json ?? {}, jobs = jobsOf(j0); // rule 1 (regexCases) stays in queue.ts parse, which this dry-run already ran
-    if (Array.isArray(j0) || j0.rewind === undefined) V('rewind', q.name, 'no queue-level "rewind" | fix: "rewind": "auto"');
-    else if (j0.rewind === false && typeof j0.rewindReason !== 'string') V('rewind', q.name, '"rewind": false without "rewindReason" | fix: "rewind": "auto", or give the reason');
+    if (Array.isArray(j0) || j0.rewind === undefined) V('rewind', q.name, 'no queue-level "rewind" | fix: "rewind": "auto", or the opt-out "rewind": "off" with "rewindReason"');
+    else if (j0.rewind === false && typeof j0.rewindReason !== 'string') V('rewind', q.name, '"rewind": false without "rewindReason" | fix: "rewind": "auto", or the opt-out "rewind": "off" with "rewindReason" (queue.ts refuses false)');
     if (/clouded/i.test(q.name) && jobs.length > 1 && !j0.rewindGroupBySave && !jobs.some((j: any) => j.foldGroup))
       V('clouded-group', q.name, `clouded queue of ${jobs.length} jobs without rewindGroupBySave (one snapshot per world) | fix: node tools/harness/snapshot-worlds.ts ${q.path} --out ${q.path}`);
     if (j0.independentJobs) for (const j of jobs) if (SMOKE_ID.test(j.id) && j.stopQueueOnFail !== true)

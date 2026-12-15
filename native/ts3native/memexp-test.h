@@ -10,6 +10,21 @@ static int __cdecl MxtCoeOrig(DWORD, int) { g_mxtOrigCalls++; return 1; }
 // cost of one pass on a game-sized fake heap: 6,000 blocks of 32-byte objects (768k live), 4,000 classes, 30% of the
 // objects with a non-vtable first word spread over the whole 4 GB (the in-game census paid one VirtualQuery per such
 // page, 2-8 s per pass). Target <= ~50 ms per pass without the graph (docs/199 §7.1).
+// The bench's garbage words point anywhere in this process, and the page cache keeps an answer for a whole pass: another thread that
+// frees a page meanwhile makes the read fault (Steam selftest 2026-12-14, MxVt). MxOnGc catches that and drops the pass; the bench
+// runs it again with a fresh page cache, up to 5 times.
+static bool MxtTry(void (*pass)()) {
+    __try { pass(); } __except (GetExceptionCode() == EXCEPTION_ACCESS_VIOLATION ? EXCEPTION_EXECUTE_HANDLER : EXCEPTION_CONTINUE_SEARCH) { return false; }
+    return true;
+}
+static int g_mxtFaults;
+static void MxtPass(void (*pass)()) {
+    for (int i = 0; i < 5; i++) {
+        if (MxtTry(pass)) return;
+        g_mxtFaults++, memset(g_mxPage, 0, 1 << 18);
+    }
+    assert(!"mem experiments: five passes in a row faulted");
+}
 static void TestMemExpBench() {
     const DWORD NB = 6000, NC = 4000, CH = 4u << 20;
     u8* raw = (u8*)VirtualAlloc(NULL, NB * 4096 + CH * 2, MEM_COMMIT | MEM_RESERVE, PAGE_READWRITE);
@@ -57,20 +72,23 @@ static void TestMemExpBench() {
     u8* savedP = g_mxPage;
     g_mx = {top, &head, &invalid, &gcNo, &hs, &w, &bf, &incr, &dg};
     g_mxs = st, g_mxPage = pg;
+    static int faultOnce;
+    MxtPass([] { if (!faultOnce++) *(volatile int*)0x10 = 1; });
+    assert(faultOnce == 2 && g_mxtFaults == 1);  // a faulted pass runs again
     double cen[3], gr = 0;
     LONG q = 0;
     for (int pass = 0; pass < 3; pass++) {
         LARGE_INTEGER t0;
         QueryPerformanceCounter(&t0);
         const LONG q0 = g_mxQueries;
-        MxCensus();
+        MxtPass(MxCensus);
         cen[pass] = UsSince(t0) / 1000.0, q = g_mxQueries - q0;
         for (int i = 0; i < st->nCls; i++) MxRank(st->cls[i], 0.15);
         if (pass == 2) {
             QueryPerformanceCounter(&t0);
             for (int i = 0; i < 8; i++) st->cls[i * 97].last = 0;  // 8 growing classes: the graph has targets
             MxPickTargets(8);
-            MxGraph();
+            MxtPass(MxGraph);
             gr = UsSince(t0) / 1000.0;
         }
     }
@@ -86,7 +104,7 @@ static void TestMemExpBench() {
 
 static void TestMemExp() {
     static_assert(offsetof(Ts3nCounters, tyMode) == 0x52F0 && offsetof(Ts3nCounters, sqMode) == 0x52F4 &&
-                      offsetof(Ts3nCounters, sqForced) == 0x5350 && offsetof(Ts3nCounters, mxSpare) == 0x5354 && sizeof(Ts3nCounters) == 6902 * 4,
+                      offsetof(Ts3nCounters, sqForced) == 0x5350 && offsetof(Ts3nCounters, mxSpare) == 0x5354 && sizeof(Ts3nCounters) == 6981 * 4,
                   "counters v137 layout after v136 (docs/registry.md)");
     // fake heap: 16 blocks of 4 KB in one 4 MB bottom index
     u8* heap = (u8*)VirtualAlloc(NULL, 0x10000, MEM_COMMIT | MEM_RESERVE, PAGE_READWRITE);

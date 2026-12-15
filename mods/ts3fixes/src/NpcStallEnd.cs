@@ -32,14 +32,11 @@ namespace Ts3Fixes
     // Household rule: HouseholdExempt and IsPlayerSim (household, selected, selectable, unknown scope) are never touched.
     // Counters [4100] ended, [4101] exempt, [4102] skipped (allowed kind or busy), [4103] errors, [4104] cancels that did not
     // take, [4105] left to outfitwaitend (outfit wait), [4106] cleared outfit waits ended (OutfitWait.cs), [4107] passes.
-    // Each stall is counted once. Log "npcstallend: <name> <definition> stuck H sim-h, ended; ea3h: ..." (why EA's own 3 h
-    // exit did not fire, NpcLoopExit.cs NleWhy, docs/719), capped.
-    // The pass also runs with only houseboatwaitlog on, then it tracks and logs (HbhStall, HouseboatWait.cs) and cancels nothing.
-    // With houseboathelmend on it also asks HbeTry (HouseboatWait.cs, docs/711 §7) for an unseen NPC's still Helm+ReturnToPort.
+    // Each stall is counted once. Log "npcstallend: <name> <definition> stuck H sim-h, ended", capped.
     public static partial class Fixes
     {
         const int kNse = 4100;
-        sealed class NseTrack { public WeakReference Head; public Vector3 Pos; public long Since; public int Verdict = -1; public bool Tried, HelmDone, HelmEndDone; }
+        sealed class NseTrack { public WeakReference Head; public Vector3 Pos; public long Since; public int Verdict = -1; public bool Tried; }
         static readonly Dictionary<ulong, NseTrack> sNse = new Dictionary<ulong, NseTrack>();
         static readonly Dictionary<ulong, int> sNseOutfitWait = new Dictionary<ulong, int>();  // Sim object id -> outfit waits in progress (OutfitWait.cs)
         static AlarmHandle sNseAlarm = AlarmHandle.kInvalidHandle;
@@ -67,7 +64,6 @@ namespace Ts3Fixes
         static void NpcStallWorldLoad()
         {
             sNse.Clear(); sNseOutfitWait.Clear();
-            NslWorldLoad();
             if (AlarmManager.Global == null) return;
             if (sNseAlarm != AlarmHandle.kInvalidHandle) AlarmManager.Global.RemoveAlarm(sNseAlarm);
             sNseAlarm = AlarmManager.Global.AddAlarmRepeating(10f, TimeUnit.Minutes, delegate { try { NsePass(); } catch (Exception) { PatchCounters()[kNse + 3]++; } },
@@ -76,17 +72,15 @@ namespace Ts3Fixes
 
         static void NsePass()
         {
-            bool on = ShortcutOn("npcstallend"), helmLog = ShortcutOn("houseboatwaitlog");  // houseboatwaitlog: the helm step log only (HouseboatWait.cs)
-            bool helmEnd = ShortcutOn("houseboathelmend");  // houseboathelmend: an unseen NPC's still Helm+ReturnToPort (HouseboatWait.cs, docs/711 §7)
-            if (!on && !helmLog && !helmEnd) { if (sNse.Count > 0) sNse.Clear(); return; }
+            if (!ShortcutOn("npcstallend")) { if (sNse.Count > 0) sNse.Clear(); return; }
             int[] c = PatchCounters();
-            if (on) c[kNse + 7]++;
+            c[kNse + 7]++;
             long now = SimClock.CurrentTicks;
             double limit = NpcStallEndCore.Limit(Instantiator.kNpcStallEndHours);
             Dictionary<ulong, bool> live = new Dictionary<ulong, bool>();
             foreach (Sim s in new List<Sim>(LotManager.Actors))
             {
-                try { if (s != null && !s.HasBeenDestroyed && s.SimDescription != null) { live[s.ObjectId.Value] = true; NseSim(s, now, limit, c, on, helmLog); } }
+                try { if (s != null && !s.HasBeenDestroyed && s.SimDescription != null) { live[s.ObjectId.Value] = true; NseSim(s, now, limit, c); } }
                 catch (Exception) { c[kNse + 3]++; }
             }
             List<ulong> gone = null;
@@ -94,7 +88,7 @@ namespace Ts3Fixes
             if (gone != null) foreach (ulong id in gone) sNse.Remove(id);
         }
 
-        static void NseSim(Sim s, long now, double limit, int[] c, bool on, bool helmLog)
+        static void NseSim(Sim s, long now, double limit, int[] c)
         {
             ulong id = s.ObjectId.Value;
             InteractionInstance head = s.InteractionQueue != null ? s.InteractionQueue.GetHeadInteraction() : null;
@@ -108,9 +102,7 @@ namespace Ts3Fixes
                 return;
             }
             double hours = SimClock.ConvertFromTicks(now - t.Since, TimeUnit.Hours);
-            if (helmLog && !t.HelmDone) t.HelmDone = HbhStall(s, head, hours, false);
-            if (!t.HelmEndDone && ShortcutOn("houseboathelmend") && HbeTry(s, head, hours, ref t.HelmEndDone)) return;  // ended: the instance is gone
-            if (!on || hours <= limit) return;
+            if (hours <= limit) return;
             bool exempt = HouseholdExempt(s) || IsPlayerSim(s);  // household rule: unknown scope counts as household
             string def = NseDefName(head);
             bool busy = false;
@@ -126,13 +118,9 @@ namespace Ts3Fixes
             {
                 t.Tried = true;
                 t.Verdict = v;
-                if (helmLog) HbhStall(s, head, hours, true);  // log only, before the cancel changes the state
-                string why = NleWhy(s, head);  // docs/719: why EA's own 3 h exit did not fire (read before the cancel)
-                NslRec step = NslBefore(s, head, def);  // npcstallendlog (docs/719 §9): the cancel's step log, log only
                 s.InteractionQueue.CancelInteraction(head, false);  // EA's cancel: CanceledByScript, the interaction's own exit
-                NslAfter(step, s, head);
                 c[kNse]++;
-                NseLog(s.FullName + " " + def + " stuck " + hours.ToString("0.0") + " sim-h, ended" + why);
+                NseLog(s.FullName + " " + def + " stuck " + hours.ToString("0.0") + " sim-h, ended");
                 return;
             }
             if (t.Verdict == v) return;  // each stall counted once per verdict

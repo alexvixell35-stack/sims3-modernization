@@ -99,9 +99,6 @@ static __declspec(naked) void DwgStub() {
 
 static void InstallDirWatchGuard(const wchar_t* ini) {
     if (!GetPrivateProfileIntW(L"DirWatchGuard", L"Enabled", 0, ini)) return;
-#ifdef TS3A_TABLE
-    if (ts3a_noaddr) { Log("SKIP dir watch guard: no address on this build, docs/890"); return; }
-#endif
     if (!Matches((const void*)(uintptr_t)DWG_SITE, kDwgSite, sizeof(kDwgSite)) ||
         !Matches((const void*)(uintptr_t)DWG_READ, kDwgRead, sizeof(kDwgRead)) ||
         !Matches((const void*)(uintptr_t)DWG_COPY, kDwgCopy, sizeof(kDwgCopy))) {

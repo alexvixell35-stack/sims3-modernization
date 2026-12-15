@@ -59,10 +59,11 @@ static int RkDrop(RkKey* a, int n, ClU64 lot, ClU64 obj) {  // returns the new c
         if (a[i].obj == obj && a[i].lot == lot) return a[i] = a[n - 1], n - 1;
     return n;
 }
+static ClPairIx g_rkIx;  // docs/389 N1 (d): (lot, obj) -> row
+static DWORD g_rkGen;    // bumped at every g_rkRow rewrite that can keep the count (index load, lot rows dropped, quit)
 static const RkRow* RkFind(ClU64 lot, ClU64 obj) {
-    for (int i = 0; i < g_rkRowN; i++)
-        if (g_rkRow[i].obj == obj && g_rkRow[i].lot == lot) return &g_rkRow[i];
-    return NULL;
+    const int i = ClPairFind(g_rkIx, g_rkRow, g_rkRowN, g_rkGen, lot, obj);
+    return i < 0 ? NULL : &g_rkRow[i];
 }
 static int RkLotRows(ClU64 lot) {
     int n = 0;
@@ -124,7 +125,7 @@ static int RkParsePick(const char* p, size_t n, ClU64 size, ClU64 time, RkKey* o
 // continue: nothing pushed, index++). Tell 0x7D8240 (thiscall ctx) -> int, seek 0x7D8260 (thiscall ctx, pos, origin 0 =
 // absolute), read = ctx+8 vtable +0x30 (thiscall buf, n) -> bytes read. Only a non-zero create return read the record to its end
 // (EA's live-id and error returns stop early): a 0 return while measuring marks the lot's rows unusable.
-static const DWORD RK_TELL = 0x007D8240, RK_SEEK = 0x007D8260, RK_FIND = 0x00939560;
+static const DWORD RK_TELL = TS3A(0x007D8240), RK_SEEK = TS3A(0x007D8260), RK_FIND = TS3A(0x00939560);
 static int RkTell(DWORD ctx) { return (int)CL_T0(RK_TELL, ctx); }
 static void RkSeek(DWORD ctx, int pos) { CL_T2(RK_SEEK, ctx, pos, 0); }
 static bool RkHashAt(DWORD ctx, DWORD start, DWORD len, ClU64* h) {  // reads [start, start+len); leaves the reader at the end

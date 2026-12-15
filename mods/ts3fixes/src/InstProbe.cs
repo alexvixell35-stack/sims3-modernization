@@ -28,16 +28,22 @@ namespace Ts3Fixes
     // another task's instantiation can run inside it; each task attributes parts to its own open record only.
     // Counters: [1530] instantiations timed, [1531] destroys timed, [1532] OnStartup outside an instantiation (load-from-save
     // Sims), [1533] per-event lines dropped over the cap, [1534] probe errors, [1535] 1 = ts3native [InstProbe] Enabled=1 seen.
+    // createsplit (ME-7 of docs/340, docs/325 §4): with ts3native [CreateSplit] Enabled=1 (UserDiag op 60, asked once) each
+    // timed create is a native window: ts3native times the native parts and splits the `native` row by part (createsplit #
+    // lines); this side names Simulator.CreateObject (host), GetInitializedScriptObject (place) and the OnCreation / OnStartup
+    // it already subtracts (excl). Counters: [5330] windows opened, [5331] closed with the parts inside the row, [5332] closed
+    // over or unbalanced, [5333] 1 = native [CreateSplit] seen.
     public static partial class Fixes
     {
         const int kIpPartNone = 0, kIpPartCreate = 1, kIpPartFoot = 2, kIpPartInit = 3, kIpPartAge = 4;
+        const int kCspOp = 60, kCspHost = 1, kCspPlace = 6, kCspExcl = 7;  // createsplit.cpp CsOp and its CS_* parts
         const int kIpLineCap = 4000, kIpSummaryMs = 300000;
 
         sealed class IpEv
         {
             public SimDescription Desc;
             public string Path, Head, Phase;
-            public uint TOuter, TInner, InnerUs, TotalUs, AgeupUs, CreateUs, OnCreUs, OnStartUs, FootUs, InitUs;
+            public uint TOuter, TInner, InnerUs, TotalUs, AgeupUs, CreateUs, OnCreUs, OnStartUs, FootUs, InitUs, CsWin;
             public long Tick0, AgeTicks, Ticks;
             public int Part, Frames, F0, F1, Seq;
             public bool Made, Nested;
@@ -49,7 +55,8 @@ namespace Ts3Fixes
         static readonly List<string> sIpQueue = new List<string>();  // destroy / startuponly lines for the frame task
         static readonly InstProbeCore.Stats sIpStats = new InstProbeCore.Stats();
         static readonly int[] sIpRing = new int[256];
-        static int sIpRingN, sIpRingAt, sIpNative = -1, sIpLoadEnd, sIpLines, sIpSeq, sIpBeat, sIpSumAt, sIpGen;
+        static int sIpRingN, sIpRingAt, sIpNative = -1, sIpLoadEnd, sIpLines, sIpSeq, sIpBeat, sIpSumAt, sIpGen, sCspOn = -1;
+        static uint sCspWin;
         static bool sIpLoaded, sIpTaskUp, sIpSaid;
         static string sIpMark;
 
@@ -67,6 +74,8 @@ namespace Ts3Fixes
             if (typeof(Sim).GetMethod("Destroy", all, null, Type.EmptyTypes, null) != null) Patch(typeof(Sim), "Destroy", Type.EmptyTypes, typeof(IpSimHook), "DestroyHook", "DestroyOrig");
             Patch(typeof(SimRoutingComponent), "EnableDynamicFootprint", Type.EmptyTypes, typeof(IpFootHook), "EnableHook", "EnableOrig");
             Patch(typeof(SimRoutingComponent), "ForceUpdateDynamicFootprint", Type.EmptyTypes, typeof(IpFootHook), "ForceHook", "ForceOrig");
+            Patch(typeof(Simulator), "CreateObject", new Type[] { typeof(ResourceKey), typeof(Hashtable), typeof(Simulator.ObjectInitParameters) }, typeof(IpCsHook), "EngHook", "EngOrig");
+            Patch(typeof(GlobalFunctions), "GetInitializedScriptObject", new Type[] { typeof(ObjectGuid), typeof(Simulator.ObjectInitParameters), typeof(ResourceKey) }, typeof(IpCsHook), "PlaceHook", "PlaceOrig");
             World.OnWorldLoadFinishedEventHandler += delegate { try { IpWorldLoaded(); } catch (Exception) { } };
         }
 
@@ -78,6 +87,33 @@ namespace Ts3Fixes
                 if (sIpNative == 1) PatchCounters()[1535] = 1;
             }
             return sIpNative == 1 || ShortcutOn("instprobe");
+        }
+
+        static bool CspOn()
+        {
+            if (sCspOn < 0)
+            {
+                try { sCspOn = DiagSend(kCspOp, 0, 0) ? 1 : 0; } catch (Exception) { sCspOn = 0; }
+                if (sCspOn == 1) PatchCounters()[5333] = 1;
+            }
+            return sCspOn == 1;
+        }
+
+        // push (true) / pop a managed part into this record's native window
+        static void CspPart(IpEv e, int part, bool push)
+        {
+            if (e != null && e.CsWin != 0) DiagSend(kCspOp, (uint)part, (ushort)(push ? 3 : 4));
+        }
+
+        // after the create's own timing: the row the instprobe line prints as `native`, ts3native splits it by part
+        static void CspClose(IpEv e)
+        {
+            try
+            {
+                bool ok = DiagSend(kCspOp, (uint)InstProbeCore.NativeUs(e.CreateUs, e.OnCreUs, e.OnStartUs), 2);
+                PatchCounters()[ok ? 5331 : 5332]++;
+            }
+            catch (Exception) { PatchCounters()[1534]++; }
         }
 
         static uint IpNow() { return SrcNowUs(); }
@@ -219,6 +255,7 @@ namespace Ts3Fixes
             string tail = "instprobe: summary " + (string.IsNullOrEmpty(why) ? "now" : why) + " totals: events " + PatchCounters()[1530] + ", destroys " + PatchCounters()[1531] + ", startuponly " + PatchCounters()[1532]
                 + ", lines dropped " + PatchCounters()[1533] + ", errors " + PatchCounters()[1534] + ", samples dropped " + sIpStats.Dropped + ", native ini " + sIpNative + ", switch " + ShortcutOn("instprobe");
             DiagLine(tail);
+            if (sCspOn == 1) DiagSend(kCspOp, 0, 5);  // ts3native's createsplit: summary line
             return string.Join(" | ", ls.ToArray()) + " | " + tail;
         }
 
@@ -300,7 +337,8 @@ namespace Ts3Fixes
                 + " total " + InstProbeCore.Ms(p[0]) + " busy " + InstProbeCore.Ms(p[1]) + " spot " + InstProbeCore.Ms(p[2]) + " ageup " + InstProbeCore.Ms(p[3])
                 + " create " + InstProbeCore.Ms(p[4]) + " (native " + InstProbeCore.Ms(p[5]) + " oncreation " + InstProbeCore.Ms(p[6]) + " onstartup " + InstProbeCore.Ms(p[7])
                 + ") footprint " + InstProbeCore.Ms(p[8]) + " initobj " + InstProbeCore.Ms(p[9]) + " rest " + InstProbeCore.Ms(p[10])
-                + " f0 " + InstProbeCore.Ms(e.F0) + " f1 " + InstProbeCore.Ms(e.F1) + " base " + InstProbeCore.Ms(baseUs) + " yielded " + (yielded ? 1 : 0) + " ms");
+                + " f0 " + InstProbeCore.Ms(e.F0) + " f1 " + InstProbeCore.Ms(e.F1) + " base " + InstProbeCore.Ms(baseUs) + " yielded " + (yielded ? 1 : 0) + " ms"
+                + (e.CsWin != 0 ? " createsplit #" + e.CsWin : ""));
         }
 
         public class IpInstHook
@@ -375,11 +413,47 @@ namespace Ts3Fixes
                 IpEv e = sIpOpenN > 0 ? IpTop() : null;
                 if (e == null || e.Part != kIpPartNone || e.TInner == 0 || e.CreateUs != 0) return CowOrig(instanceName, version, initPos, level, initFwd, overrides, initData);
                 e.Part = kIpPartCreate;
+                try
+                {
+                    uint w = CspOn() ? (++sCspWin == 0 ? ++sCspWin : sCspWin) : 0;
+                    if (w != 0 && DiagSend(kCspOp, w, 1)) { e.CsWin = w; PatchCounters()[5330]++; }
+                }
+                catch (Exception) { PatchCounters()[1534]++; }
                 uint t0 = IpNow();
                 try { return CowOrig(instanceName, version, initPos, level, initFwd, overrides, initData); }
-                finally { uint us = unchecked(IpNow() - t0); e.CreateUs = us == 0 ? 1u : us; e.Part = kIpPartNone; }
+                finally
+                {
+                    uint us = unchecked(IpNow() - t0); e.CreateUs = us == 0 ? 1u : us; e.Part = kIpPartNone;
+                    if (e.CsWin != 0) CspClose(e);
+                }
             }
             public static IGameObject CowOrig(string instanceName, ProductVersion version, Vector3 initPos, int level, Vector3 initFwd, Hashtable overrides, Simulator.ObjectInitParameters initData) { return null; } // receives GlobalFunctions.CreateObjectWithOverrides
+        }
+
+        // createsplit: the two managed parts of a create window (only while the record's own create runs)
+        public class IpCsHook
+        {
+            static IpEv Open() { IpEv e = sIpOpenN > 0 ? IpTop() : null; return e != null && e.CsWin != 0 && e.Part == kIpPartCreate ? e : null; }
+
+            public static ObjectGuid EngHook(ResourceKey key, Hashtable data, Simulator.ObjectInitParameters initData)
+            {
+                IpEv e = Open();
+                if (e == null) return EngOrig(key, data, initData);
+                CspPart(e, kCspHost, true);
+                try { return EngOrig(key, data, initData); }
+                finally { CspPart(e, kCspHost, false); }
+            }
+            public static ObjectGuid EngOrig(ResourceKey key, Hashtable data, Simulator.ObjectInitParameters initData) { return ObjectGuid.InvalidObjectGuid; } // receives Simulator.CreateObject(ResourceKey, Hashtable, ObjectInitParameters)
+
+            public static IGameObject PlaceHook(ObjectGuid handle, Simulator.ObjectInitParameters initData, ResourceKey key)
+            {
+                IpEv e = Open();
+                if (e == null) return PlaceOrig(handle, initData, key);
+                CspPart(e, kCspPlace, true);
+                try { return PlaceOrig(handle, initData, key); }
+                finally { CspPart(e, kCspPlace, false); }
+            }
+            public static IGameObject PlaceOrig(ObjectGuid handle, Simulator.ObjectInitParameters initData, ResourceKey key) { return null; } // receives GlobalFunctions.GetInitializedScriptObject
         }
 
         public class IpSimHook
@@ -388,9 +462,10 @@ namespace Ts3Fixes
             {
                 IpEv e = sIpOpenN > 0 ? IpTop() : null;
                 if (e == null || e.Part != kIpPartCreate || e.OnCreUs != 0) { CreOrig(); return; }
+                CspPart(e, kCspExcl, true);
                 uint t0 = IpNow();
                 try { CreOrig(); }
-                finally { uint us = unchecked(IpNow() - t0); e.OnCreUs = us == 0 ? 1u : us; }
+                finally { uint us = unchecked(IpNow() - t0); e.OnCreUs = us == 0 ? 1u : us; CspPart(e, kCspExcl, false); }
             }
             public void CreOrig() { } // receives Sim.OnCreation
 
@@ -399,9 +474,10 @@ namespace Ts3Fixes
                 IpEv e = sIpOpenN > 0 ? IpTop() : null;
                 if (e != null && e.Part == kIpPartCreate && e.OnStartUs == 0)
                 {
+                    CspPart(e, kCspExcl, true);
                     uint t0 = IpNow();
                     try { StartOrig(); }
-                    finally { uint us = unchecked(IpNow() - t0); e.OnStartUs = us == 0 ? 1u : us; }
+                    finally { uint us = unchecked(IpNow() - t0); e.OnStartUs = us == 0 ? 1u : us; CspPart(e, kCspExcl, false); }
                     return;
                 }
                 bool alone = false;

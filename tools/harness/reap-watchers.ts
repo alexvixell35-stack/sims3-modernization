@@ -10,6 +10,7 @@ import { execFileSync, spawn } from 'node:child_process';
 import { existsSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { basename, dirname, join, resolve } from 'node:path';
+import { winProcRows } from './track.ts';
 import { killTree as killWholeTree } from '../proctree.ts';
 import { dropStaleJob, QUEUE_DIR } from './hold.ts';
 
@@ -22,9 +23,7 @@ const LIVE_PARENT = /harness[\\/](queue|chain)\.ts/;
 
 export function listProcs(): P[] {
   if (WIN) {
-    const ps = `Get-CimInstance Win32_Process | Select-Object ProcessId,ParentProcessId,Name,CommandLine,@{n='S';e={$_.CreationDate.ToString('s')}},@{n='C';e={($_.KernelModeTime+$_.UserModeTime)/1e7}} | ConvertTo-Json -Compress`;
-    const out = execFileSync('powershell', ['-NoProfile', '-Command', ps], { windowsHide: true, timeout: 30000, maxBuffer: 64 << 20 }).toString();
-    return (JSON.parse(out) as any[]).map(p => ({ pid: p.ProcessId, ppid: p.ParentProcessId, name: p.Name ?? '', cmd: p.CommandLine ?? '', start: p.S, cpu: p.C }));
+    return winProcRows().map(p => ({ pid: p.ProcessId, ppid: p.ParentProcessId, name: p.Name ?? '', cmd: p.CommandLine ?? '', start: p.S, cpu: p.C }));
   }
   return parsePs(execFileSync('ps', ['-eo', 'pid=,ppid=,lstart=,args='], { windowsHide: true, timeout: 30000, maxBuffer: 64 << 20, env: { ...process.env, LC_ALL: 'C' } }).toString());
 }

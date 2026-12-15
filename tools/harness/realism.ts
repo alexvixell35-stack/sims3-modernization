@@ -17,8 +17,7 @@ export type Label = typeof LABELS[number];
 export type Row = { command: string; states: string[]; realism: string; player_action: string; preconditions: string; gate: string };
 const RANK: Record<string, number> = { harness: 0, natural: 0, cas: 0, cheat: 1, stress: 2 };
 // repro steps the harness runs itself (probe and window calls, not agent commands): no game action
-// mutant: ["value steps count as stress", "'value_mark', 'value_check', ", ""]
-const PROBE = new Set(['native_set', 'native_mark', 'native_check', 'value_mark', 'value_check', 'window_restore', 'window_minimize', 'screenshot']);
+const PROBE = new Set(['native_set', 'native_mark', 'native_check', 'window_restore', 'window_minimize', 'screenshot']);
 
 // minimal CSV: quoted fields may hold commas
 export function parseCsv(text: string): Record<string, string>[] {
@@ -132,7 +131,6 @@ function selfCheck() {
   assert.equal(worst([stepLabel({ cmd: 'go_here' }), stepLabel({ cmd: 'buy_object', args: { free: true } })]), 'cheat');
   assert.equal(stepLabel({ cmd: 'make_household', args: { funds: 30000 } }), 'cheat');
   assert.equal(stepLabel({ cmd: 'make_household', args: {} }), 'natural');
-  assert.equal(stepLabel({ cmd: 'value_check' }), 'natural', 'harness window step');
   assert.equal(labelRepro({ steps: [{ cmd: 'spawn_sims', args: { count: 30 } }, { cmd: 'crowd_go' }] }).label, 'stress');
   // start-of-game paths: menu -> picker -> CAS -> back to the picker -> lot -> Play -> live; a picker step in live mode is not
   const cas = [{ cmd: 'load_world', args: { state: 'PlayFlow' } }, { cmd: 'picker_cas' }, { cmd: 'cas_close' }, { cmd: 'picker_lot' }, { cmd: 'picker_nav' }, { cmd: 'save_game' }];

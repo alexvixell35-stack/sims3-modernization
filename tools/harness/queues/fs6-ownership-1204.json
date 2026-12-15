@@ -1,0 +1,28 @@
+{
+ "note": "fs6-ownership-1204 (2026-12-04, written + dry-run, NOT RUN; est ~12 min game time): FS-6 of docs/340 (ownership table, T2 hand-off tier, dwell clock and clamps of docs/355 §2.3-2.5 / §2.9; switch farsimt3, FarSimOwn.cs, default off). Gate: the forced repro farsim-own-clamp PASS (2 rounds off/on in one load: off = no live driver and no row; on = household claim refused, foreign release refused, live ring 25 m and 1-minute pass, ring cut to 20 m, stand-down at LiveRadiusM 260; household owned [5164] and half built [5166] 0). Pass = every result step, 0 script errors, version read-back, no FAIL lines. The dwell clock and flap 0 are offline (tools/selftest/farsimown). Pins: game-copy/fs67-1204/ = the far1129 native (0.36.308-m395, as fs5-1204) + ts3fixes / ts3agent built from this branch. Orchestrator: repin to a merged set once FS-6 lands.",
+ "rewind": "auto",
+ "stopQueueOnFail": false,
+ "agentPackage": "game-copy/fs67-1204/ts3agent.package",
+ "jobs": [
+  {
+   "id": "bp-fs6-own-clamp",
+   "note": "farsim-own-clamp: off arm then on arm (live driver, claim / release / clamp / stand-down), twice. [est 8 min]",
+   "asi": "game-copy/fs67-1204/ts3native.asi",
+   "iniBase": "game-copy/fs67-1204/ts3native.ini",
+   "fixesPackage": "game-copy/fs67-1204/ts3fixes.package",
+   "pinReason": "asi + ini of the far baseline (game-copy/far1129 via fs5-1204: ts3native 0.36.308-m395, asi sha256 127a3a63, ini d90ab83b) copied to game-copy/fs67-1204/; ts3fixes.package (sha256 e7c6eb12) and ts3agent.package (739d77ab) built by build-fixes.ts / build-agent.ts from branch feature/fs6-fs7-1204 (FarSimOwn.cs, farsimt3)",
+   "releaseDefaults": true,
+   "save": "Baseline-BP",
+   "gameArgs": ["-disablestoryprogression"],
+   "scriptErrorsMax": 0,
+   "run": { "profile": { "minutes": 3, "seed": 12345, "noSamplers": true, "noProf": true, "repros": [ { "id": "farsim-own-clamp", "minutes": 8 } ] } },
+   "timeoutMin": 30,
+   "logRequire": { "^ts3native 0[.]36[.]308-m395 ": 1 },
+   "logForbid": { "^FAIL( |$)": 0 },
+   "regexCases": {
+    "^ts3native 0[.]36[.]308-m395 ": { "match": ["ts3native 0.36.308-m395 2026-11-29 22:48:53"], "noMatch": ["ts3native 0.36.311-m1203m 2026-12-03 20:00:00"] },
+    "^FAIL( |$)": { "match": ["FAIL repro farsim-own-clamp: step 5"], "noMatch": ["farsimt3 check: FAIL-safe line", "OK   repro farsim-own-clamp"] }
+   }
+  }
+ ]
+}

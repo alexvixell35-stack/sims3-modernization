@@ -1,0 +1,49 @@
+site	dll	queried type	class	verdict	reason	householdCanReach
+Sims3.Gameplay.GameEntryMaptagManager.GetCurrentMapTags	Sims3GameplaySystems.dll	RabbitHole	2	PLAN	game-entry map-tag UI builds a tag per rabbit hole [verified]	yes
+Sims3.Gameplay.Abstracts.RabbitHole.NukeZombieRabbitHoles	Sims3GameplaySystems.dll	RabbitHole	4	AWAY	no managed/NRaas/exe-name caller; skip = EA's no-rabbit-hole state [verified]	no
+Sims3.Gameplay.Abstracts.RabbitHole.InitAmbientSounds	Sims3GameplaySystems.dll	RabbitHole	4	PLAN	no caller, but touches selectable Sims' ambient sounds; unsure [verified]	maybe
+Sims3.Gameplay.Academics.AcademicCareer.OnLevelUp	Sims3GameplaySystems.dll	GetRabbitHolesOfType(rabbitHoleType)	3	PLAN	household Sim's academic level-up picks location from joined types [verified]	yes
+Sims3.Gameplay.Academics.CollegeGraduation.GetGraduationRabbitHole	Sims3GameplaySystems.dll	GetRabbitHolesOfType(Annex)	2	PLAN	graduation rabbit hole for household graduates; [0] guarded by Count [verified]	yes
+Sims3.Gameplay.ActiveCareer.ActiveCareers.PrivateEye.EnsureLawEnforcementWorkers	Sims3GameplaySystems.dll	IPoliceStation	4	PLAN	new private-eye job (household can take) forces police coworkers [verified]	yes
+Sims3.Gameplay.Actors.Sim+GoToTheatre+Definition.Test	Sims3GameplaySystems.dll	GetRabbitHolesOfType(Theatre)	2	PLAN	household GoToTheatre test reads [0]; guarded by Count [verified]	yes
+Sims3.Gameplay.Actors.Sim+NPCUseHoverTrain+Definition.Test	Sims3GameplaySystems.dll	IHoverTrainStation	1	AWAY	Test: autonomous and !IsSelectable only; <2 stations = EA false [verified]	no
+Sims3.Gameplay.Actors.Sim+NPCUseHoverTrain.Run	Sims3GameplaySystems.dll	IHoverTrainStation	3	AWAY	NPC-only interaction (Test gate); fewer stations = EA small-world path [verified]	no
+Sims3.Gameplay.ActorSystems.Pregnancy.HaveTheBaby	Sims3GameplaySystems.dll	GetRabbitHolesOfType(Hospital)	3	PLAN	closest hospital to mom's home; mom may be household [verified]	yes
+Sims3.Gameplay.Careers.AfterschoolActivity.IsCurrentlyInAfterschoolActivity	Sims3GameplaySystems.dll	ISchoolRabbitHole	2	PLAN	actor may be household; lot match against school lots [verified]	yes
+Sims3.Gameplay.Careers.Occupation.InitializeBaseJobCreationSpec	Sims3GameplaySystems.dll	GetRabbitHolesOfType(rabbitHoleType2)	3	PLAN	job creation spec: household may take the job [verified]	yes
+Sims3.Gameplay.Careers.Occupation.InitializeBaseJobCreationSpec	Sims3GameplaySystems.dll	GetRabbitHolesOfType(rabbitHoleType)	3	PLAN	job creation spec: household may take the job [verified]	yes
+Sims3.Gameplay.Careers.Occupation.TryCreateJobCreationSpec	Sims3GameplaySystems.dll	GetRabbitHolesOfType(rabbitHoleType2)	3	PLAN	job creation by type + lot; household may take the job [verified]	yes
+Sims3.Gameplay.Careers.Occupation.TryCreateJobCreationSpec	Sims3GameplaySystems.dll	RabbitHole	3	PLAN	job creation by type + lot; household may take the job [verified]	yes
+Sims3.Gameplay.Careers.School.GetHoursUntilWorkString	Sims3GameplaySystems.dll	ISchoolRabbitHole	2	PLAN	UI hours-until-school string, compares Sim's lot [verified]	yes
+Sims3.Gameplay.Careers.School.ShowGraduationMessageCallback	Sims3GameplaySystems.dll	ISchoolRabbitHole	1	PLAN	Length==0 marks graduates NoSchool, household included [verified]	yes
+Sims3.Gameplay.Careers.School.StartGraduationCallback	Sims3GameplaySystems.dll	ICityHall	2	PLAN	graduation at City Hall lot; [0] guarded by Count [verified]	yes
+Sims3.Gameplay.Core.PurchaseVenue.Run	Sims3GameplaySystems.dll	RabbitHole	3	PLAN	player buys venue; looks up City Hall [verified]	yes
+Sims3.Gameplay.MapTags.MapTagManager.Reset	Sims3GameplaySystems.dll	GetRabbitHolesOfType(CityHall)	4	PLAN	MapTagManager.Reset = household map tags [verified]	yes
+Sims3.Gameplay.MapTags.MapTagManager.Reset	Sims3GameplaySystems.dll	RabbitHole	4	PLAN	MapTagManager.Reset = household map tags [verified]	yes
+Sims3.Gameplay.Objects.Vehicles.CarOwnable+GoShopping.Run	Sims3GameplaySystems.dll	ShoppingRabbitHole	3	PLAN	household car GoShopping picks store [verified]	yes
+Sims3.Gameplay.Opportunities.Opportunity.CheckRequirement	Sims3GameplaySystems.dll	GetRabbitHolesOfType((RabbitHoleType)	1	PLAN	opportunity requirement for household Sim [verified]	yes
+Sims3.Gameplay.Opportunities.OpportunityManager.GetLotTarget	Sims3GameplaySystems.dll	GetRabbitHolesOfType((RabbitHoleType)	3	PLAN	opportunity lot target for household opportunity [verified]	yes
+Sims3.Gameplay.Opportunities.OpportunityManager.GetSetupObject	Sims3GameplaySystems.dll	GetRabbitHolesOfType(value4)	3	PLAN	opportunity setup object for household actor [verified]	yes
+Sims3.Gameplay.Rewards.RewardsManager+OccupationRewardInfo.CallbackOnCompletion	Sims3GameplaySystems.dll	GetRabbitHolesOfType(CityHall)	2	PLAN	reward notice to actor (TNS if selectable) [verified]	yes
+Sims3.Gameplay.Situations.ImprovedProtestSituation.ScheduleTodaysprotest	Sims3GameplaySystems.dll	ICityHall	2	AWAY	daily alarm NPC protest, !IsSelectable protester; no City Hall = EA path [verified]	no
+Sims3.Gameplay.UI.RealEstateModel.GetPropertiesForSale	Sims3GameplaySystems.dll	RabbitHole	2	PLAN	real-estate UI for active household [verified]	yes
+Sims3.Gameplay.WorldBuilderUtil.CharacterImportCommands.OutputRabbitHoleBasedCareerLocationIds	Sims3GameplaySystems.dll	RabbitHole	4	PLAN	dev/cheat export must list every career location [verified]	no
+Sims3.Gameplay.Objects.Electronics.Computer+RegisterAsSelfEmployedComputer.Run	Sims3GameplayObjects.dll	CityHall	3	PLAN	register self-employed at City Hall; [0] guarded by Length [verified]	yes
+Sims3.Gameplay.Objects.Electronics.Phone+CallRegisterAsSelfEmployed.OnPhoneFinished	Sims3GameplayObjects.dll	CityHall	3	PLAN	register self-employed at City Hall; [0] guarded by Length [verified]	yes
+Sims3.Gameplay.Objects.Miscellaneous.ImprovedProtestHelperObject.FindMapTagPickerInfo	Sims3GameplayObjects.dll	ICityHall	2	PLAN	map-tag picker UI for protest helper [verified]	yes
+Sims3.Gameplay.Objects.Miscellaneous.RegisterAsSelfEmployedNewspaper.DoFindJob	Sims3GameplayObjects.dll	CityHall	3	PLAN	register self-employed at City Hall; [0] guarded by Length [verified]	yes
+Sims3.Gameplay.Objects.Miscellaneous.Voucher.FindNearestScienceLab	Sims3GameplayObjects.dll	ScienceLab	3	PLAN	nearest science lab for voucher user [verified]	yes
+Sims3.Gameplay.Objects.RabbitHoles.Stadium.StartNewGame	Sims3GameplayObjects.dll	GetRabbitHolesOfType(Stadium)	4	PLAN	resets ProSports season records of stadium workers, household too [verified]	yes
+Sims3.Gameplay.Objects.RabbitHoles.Subway+PlayForTips+Definition.AddInteractions	Sims3GameplayObjects.dll	Subway	3	PLAN	player pie menu, closest subway [verified]	yes
+Sims3.Gameplay.Objects.RabbitHoles.Subway+TravelTo+Definition.Test	Sims3GameplayObjects.dll	Subway	1	PLAN	subway TravelTo test, household pie menu [verified]	yes
+Sims3.Gameplay.Objects.RabbitHoles.Subway+TravelTo+Definition.AddInteractions	Sims3GameplayObjects.dll	Subway	3	PLAN	subway destination pie menu for household [verified]	yes
+Sims3.Gameplay.Objects.RabbitHoles.Subway+TravelTo+ItemDefinition.Test	Sims3GameplayObjects.dll	Subway	2	PLAN	destination still listed check, household pie menu [verified]	yes
+Sims3.Gameplay.Objects.RabbitHoles.Subway+TravelTo.Run	Sims3GameplayObjects.dll	Subway	3	PLAN	household subway travel, closest station [verified]	yes
+Sims3.Gameplay.Objects.RabbitHoles.Subway+TravelToWith+Definition.Test	Sims3GameplayObjects.dll	Subway	1	PLAN	subway TravelToWith test, household pie menu [verified]	yes
+Sims3.Gameplay.Objects.RabbitHoles.Subway+TravelToWith+Definition.AddInteractions	Sims3GameplayObjects.dll	Subway	3	PLAN	subway TravelToWith destination menu [verified]	yes
+Sims3.Gameplay.Objects.RabbitHoles.Subway+TravelToWith+ItemDefinition.Test	Sims3GameplayObjects.dll	Subway	2	PLAN	destination still listed check, household pie menu [verified]	yes
+Sims3.Gameplay.Objects.RabbitHoles.Subway+TravelToWith.Run	Sims3GameplayObjects.dll	Subway	3	PLAN	household subway travel with group [verified]	yes
+Sims3.Gameplay.Objects.Rewards.Teleporter+TeleportToShop.PreTeleport	Sims3GameplayObjects.dll	ShoppingRabbitHole	3	PLAN	teleporter to shop, household object [verified]	yes
+Sims3.Store.Objects.RoutineMachine+TeleportToShop.PreTeleport	Sims3StoreObjects.dll	ShoppingRabbitHole	3	PLAN	routine machine teleport to shop [verified]	yes
+Sims3.Store.Objects.Tablet+ShopForBooksOnTablet.Run	Sims3StoreObjects.dll	Bookstore	3	PLAN	tablet book shopping; [0] guarded by Length [verified]	yes
+Sims3.Store.Objects.Tablet+ShopForBooksOnTablet.RunFromInventory	Sims3StoreObjects.dll	Bookstore	3	PLAN	tablet book shopping; [0] guarded by Length [verified]	yes

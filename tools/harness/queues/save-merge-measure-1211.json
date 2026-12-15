@@ -1,0 +1,210 @@
+{
+  "name": "save-merge-measure-1211",
+  "note": "docs/1005 stage 0b measure for the in-process save merge: kCloudedSaveMergeMeasure (built into ts3fixes.package.save-merge-1211, off in code and every other package), Bridgeport + Sunset Valley, save, re-cloud, save again. Report only, no timing (scan = slow reflection). Pins: 1208z asi + ini + agent, fixes save-merge-1211. Page-file bytes per lot are not logged: take the page file sizes after the run (docs/1005 §8). NOT RUN.",
+  "rewind": "off",
+  "stopQueueOnFail": false,
+  "agentPackage": "game-copy/ts3agent.package.clouded-cost-1208z",
+  "regexCases": {
+    "^ts3fixes: settings on: (.*, )?kCloudedSaveMergeMeasure(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kCloudedBorn, kCloudedSaveMergeMeasure, kCloudedSaveLoad",
+        "ts3fixes: settings on: kCloudedSaveMergeMeasure"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kCloudedSaveMergeMeasureX, kCloudedBorn",
+        "ts3fixes: settings on: kCloudedBorn"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kCloudedBorn(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kCastFill, kCloudedBorn, kCloudedVacant",
+        "ts3fixes: settings on: kCloudedBorn"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kCloudedBornX, kCloudedZ"
+      ]
+    },
+    "^ts3native 0.36.343-cc1208z ": {
+      "match": [
+        "ts3native 0.36.343-cc1208z (x86)"
+      ],
+      "noMatch": [
+        "ts3native 0.36.343-cc1208y "
+      ]
+    },
+    "savemerge save=1 kind=game lots=[1-9][0-9]* page=[0-9]+ never-loaded=[0-9]+ deferred=[0-9]+ linked=[0-9]+ unknown=[0-9]+": {
+      "match": [
+        "savemerge save=1 kind=game lots=14 page=0 never-loaded=12 deferred=0 linked=0 unknown=0 npchomes=2 with-sims=1"
+      ],
+      "noMatch": [
+        "savemerge save=1 kind=game lots=0 page=0 never-loaded=0 deferred=0 linked=0 unknown=0",
+        "savemerge save=2 kind=game lots=14 page=3 never-loaded=0 deferred=0 linked=0 unknown=0"
+      ]
+    },
+    "savemerge save=2 kind=game lots=[1-9][0-9]* page=[1-9][0-9]* ": {
+      "match": [
+        "savemerge save=2 kind=game lots=14 page=9 never-loaded=0 deferred=0 linked=2 unknown=1"
+      ],
+      "noMatch": [
+        "savemerge save=2 kind=game lots=14 page=0 never-loaded=14 deferred=0 linked=0 unknown=0",
+        "savemerge save=1 kind=game lots=14 page=9 never-loaded=0 deferred=0"
+      ]
+    },
+    "savemerge lot=0x[0-9A-F]{16} save=2 state=page .* link=(yes|no) ": {
+      "match": [
+        "savemerge lot=0x0000000100000001 save=2 state=page kind=community residents=0 sims=0 link=no fields=0 alarms=0 objects=40 by=-",
+        "savemerge lot=0x0000000100000001 save=2 state=page kind=npchome residents=3 sims=0 link=yes fields=2 alarms=0 objects=40 by=Sim.x"
+      ],
+      "noMatch": [
+        "savemerge lot=0x0000000100000001 save=2 state=page kind=community residents=0 sims=0 link=unknown fields=-1",
+        "savemerge lot=0x0000000100000001 save=2 state=never-loaded kind=empty residents=0 sims=0 link=- fields=-1",
+        "savemerge lot=0x0000000100000001 save=1 state=page kind=community residents=0 sims=0 link=no fields=0"
+      ]
+    },
+    "savemerge scan lot=0x[0-9A-F]{16} objects=[1-9][0-9]* links=[0-9]+ alarms=[0-9]+ ms=": {
+      "match": [
+        "savemerge scan lot=0x0000000100000001 objects=40 links=0 alarms=0 ms=1.5"
+      ],
+      "noMatch": [
+        "savemerge scan lot=0x0000000100000001 threw NullReferenceException"
+      ]
+    },
+    "savemerge .* threw": {
+      "match": [
+        "savemerge scan lot=0x0000000100000001 threw NullReferenceException",
+        "savemerge save=2 threw InvalidCastException"
+      ],
+      "noMatch": [
+        "savemerge save=2 kind=game lots=14 page=9"
+      ]
+    },
+    "savemerge lot=0x[0-9A-F]{16} .* kind=household ": {
+      "match": [
+        "savemerge lot=0x0000000100000001 save=2 state=page kind=household residents=3 sims=3 link=no"
+      ],
+      "noMatch": [
+        "savemerge lot=0x0000000100000001 save=2 state=page kind=npchome residents=3 sims=0 link=no"
+      ]
+    },
+    "clouded: native fault": {
+      "match": [
+        "clouded: native fault 0xC0000005 at 0x00000000, step 'x'."
+      ],
+      "noMatch": [
+        "clouded: born list x lots=1"
+      ]
+    },
+    "[/]Users[/][^<]": {
+      "match": [
+        "path C:/Users/someone/x"
+      ],
+      "noMatch": [
+        "path D:/tmp/x"
+      ]
+    },
+    "cloudedborn: .* threw": {
+      "match": [
+        "cloudedborn: step threw NullReferenceException: x"
+      ],
+      "noMatch": [
+        "cloudedborn: status left 0"
+      ]
+    }
+  },
+  "jobs": [
+    {
+      "id": "smm-bp",
+      "note": "[Bridgeport] stage 0b measure, report only (docs/1005 §6). Two saves: save 1 right after a born load (mostly never-loaded), save 2 after the fill and a re-cloud of every eligible lot (state page). Pass = switch on, save totals for both saves, >=1 page lot with a measured link (yes|no) at save 2, no savemerge threw, no household lot, scriptErrorsMax 0. Numbers go to docs/1005 §8; kill criterion linked / page > 1/2. Never timing: the page-out scan is slow reflection.",
+      "asi": "game-copy/ts3native.asi.clouded-cost-1208z",
+      "iniBase": "game-copy/ts3native.ini.clouded-cost-1208z",
+      "fixesPackage": "game-copy/ts3fixes.package.save-merge-1211",
+      "releaseDefaults": true,
+      "noiseCheck": false,
+      "save": "menu",
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "timeoutMin": 90,
+      "ini": {
+        "Clouded.Born": 1,
+        "Startup.DxDiagCache": 1,
+        "Clouded.Verbose": 0,
+        "Clouded.ReserveIds": 1,
+        "Clouded.KeepScriptState": 1,
+        "UserDiag.LinesPerPrefix": 8000,
+        "UserDiag.SaveMemPeakMs": 250,
+        "Clouded.SaveLoad": 1
+      },
+      "run": {
+        "repro": "save-merge-measure-bp"
+      },
+      "logRequire": {
+        "^ts3native 0.36.343-cc1208z ": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedSaveMergeMeasure(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedBorn(, |$)": 1,
+        "savemerge save=1 kind=game lots=[1-9][0-9]* page=[0-9]+ never-loaded=[0-9]+ deferred=[0-9]+ linked=[0-9]+ unknown=[0-9]+": 1,
+        "savemerge save=2 kind=game lots=[1-9][0-9]* page=[1-9][0-9]* ": 1,
+        "savemerge lot=0x[0-9A-F]{16} save=2 state=page .* link=(yes|no) ": 1,
+        "savemerge scan lot=0x[0-9A-F]{16} objects=[1-9][0-9]* links=[0-9]+ alarms=[0-9]+ ms=": 1
+      },
+      "logForbid": {
+        "savemerge .* threw": 0,
+        "savemerge lot=0x[0-9A-F]{16} .* kind=household ": 0,
+        "clouded: native fault": 0,
+        "cloudedborn: .* threw": 0,
+        "[/]Users[/][^<]": 0
+      },
+      "clearUserDirs": [
+        "ts3native/lw/clouded/skip"
+      ]
+    },
+    {
+      "id": "smm-sv",
+      "note": "[Sunset Valley] stage 0b measure, report only (docs/1005 §6). Two saves: save 1 right after a born load (mostly never-loaded), save 2 after the fill and a re-cloud of every eligible lot (state page). Pass = switch on, save totals for both saves, >=1 page lot with a measured link (yes|no) at save 2, no savemerge threw, no household lot, scriptErrorsMax 0. Numbers go to docs/1005 §8; kill criterion linked / page > 1/2. Never timing: the page-out scan is slow reflection.",
+      "asi": "game-copy/ts3native.asi.clouded-cost-1208z",
+      "iniBase": "game-copy/ts3native.ini.clouded-cost-1208z",
+      "fixesPackage": "game-copy/ts3fixes.package.save-merge-1211",
+      "releaseDefaults": true,
+      "noiseCheck": false,
+      "save": "menu",
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "timeoutMin": 90,
+      "ini": {
+        "Clouded.Born": 1,
+        "Startup.DxDiagCache": 1,
+        "Clouded.Verbose": 0,
+        "Clouded.ReserveIds": 1,
+        "Clouded.KeepScriptState": 1,
+        "UserDiag.LinesPerPrefix": 8000,
+        "UserDiag.SaveMemPeakMs": 250,
+        "Clouded.SaveLoad": 1
+      },
+      "run": {
+        "repro": "save-merge-measure-sv"
+      },
+      "logRequire": {
+        "^ts3native 0.36.343-cc1208z ": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedSaveMergeMeasure(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedBorn(, |$)": 1,
+        "savemerge save=1 kind=game lots=[1-9][0-9]* page=[0-9]+ never-loaded=[0-9]+ deferred=[0-9]+ linked=[0-9]+ unknown=[0-9]+": 1,
+        "savemerge save=2 kind=game lots=[1-9][0-9]* page=[1-9][0-9]* ": 1,
+        "savemerge lot=0x[0-9A-F]{16} save=2 state=page .* link=(yes|no) ": 1,
+        "savemerge scan lot=0x[0-9A-F]{16} objects=[1-9][0-9]* links=[0-9]+ alarms=[0-9]+ ms=": 1
+      },
+      "logForbid": {
+        "savemerge .* threw": 0,
+        "savemerge lot=0x[0-9A-F]{16} .* kind=household ": 0,
+        "clouded: native fault": 0,
+        "cloudedborn: .* threw": 0,
+        "[/]Users[/][^<]": 0
+      },
+      "clearUserDirs": [
+        "ts3native/lw/clouded/skip"
+      ]
+    }
+  ]
+}

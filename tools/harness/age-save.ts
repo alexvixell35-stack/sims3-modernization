@@ -6,7 +6,8 @@
 import { rmSync, writeFileSync, mkdirSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
-import { GUARD_MS, stallGuard } from './game-alive.ts';
+import { stallGuard } from './game-alive.ts';
+import { saveAndCheck } from './save-written.ts';
 
 // Marker the watchdog reads: a save pauses the clock, which must not count as a stall.
 const SAVING = join(resolve(import.meta.dirname, '..', '..'), 'probe-out', 'saving');
@@ -65,25 +66,10 @@ async function saveAsInner(name: string): Promise<void> {
   await agent('autopilot', { enabled: false }); // it would unpause the save
   await agent('set_speed', { speed: 'pause' });
   await dismissDialogs();
-  const r = await agent('save_game', { name });
-  if (!r.ok) { console.log(`${stamp()} save ${name} not started: ${r.error}`); return; }
-  // fail fast (Rodney 2026-10-16): every 30 s the save must be in progress or the game busy with it (generic guard: process,
-  // probe, heartbeat/commit/log moving); the agent answering with no save in progress and no line twice = it never ran.
-  // A guard failure prints no "saved" line, so queue.ts records no checkpoint (and no final save: FAIL).
-  const g = stallGuard(`save ${name}`, { port: Number(values.port) });
-  let idle = 0, idleAt = Date.now() + GUARD_MS;
-  for (let i = 0; i < 120; i++) { // the save itself runs as a game task
-    const log = await agent('async_log').catch(e => ({ ok: false, error: String(e) }) as Reply);
-    if (log.ok && log.result.some((l: string) => l.includes(`save ${name} -> `))) break;
-    if (Date.now() >= idleAt) {
-      idleAt = Date.now() + GUARD_MS;
-      const st = await agent('game_state').catch(() => null);
-      idle = st?.ok && st.result?.save_in_progress === false ? idle + 1 : 0;
-    }
-    const why = (await g()) || (idle >= 2 ? `not in progress and no async_log line for ~${2 * GUARD_MS / 1000} s (fail-fast guard)` : '');
-    if (why) { console.log(`${stamp()} save ${name} FAILED: ${why}`); return; }
-    await sleep(2000);
-  }
+  // a save that is not on disk prints no "saved" line, so queue.ts records no checkpoint (and no final save: FAIL)
+  const v = await saveAndCheck({ ag: agent, log: l => console.log(`${stamp()} ${l}`) }, name, { guard: stallGuard(`save ${name}`, { port: Number(values.port) }) });
+  // mutant: ["failed save still says saved", "if (v.error) {", "if (false) {"]
+  if (v.error) { console.log(`${stamp()} save ${name} FAILED: ${v.error}`); return; }
   console.log(`${stamp()} saved ${name}`);
 }
 

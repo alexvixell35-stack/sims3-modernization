@@ -12,6 +12,7 @@ import { basename, join } from 'node:path';
 import { parseArgs } from 'node:util';
 import assert from 'node:assert/strict';
 import { BIN, gameRunning } from './game-exe.ts';
+import { saveAndCheck } from './save-written.ts';
 
 // a crash line of ts3native's [Crash] Log=1 handler: an AV (or wild call) at a TS3W.exe code address or inside ntdll
 // (the player crash: "exception C0000005 at 0x77xxxxxx (ntdll.dll+0x40185)"), or [QuitDiag]'s crash line
@@ -91,15 +92,9 @@ if (import.meta.main ?? process.argv[1]?.endsWith('quit-cycle.ts')) {
   // 2. save under a new name (never the Baseline save): the save runs as a game task; the game does not answer meanwhile
   await ag('autopilot', { enabled: false });
   await ag('set_speed', { speed: 'pause' });
-  const sv = await ag('save_game', { name });
-  if (!sv?.ok) { console.log(`FAIL: save_game ${name}: ${sv?.error ?? 'no answer'}`); process.exit(1); }
-  let saved = false;
-  for (const t0 = Date.now(); Date.now() - t0 < 180_000 && !saved;) {
-    await sleep(2000);
-    const st = await ag('game_state');
-    saved = !!st?.ok && st.result?.save_in_progress !== true;
-  }
-  if (!saved) { console.log(`FAIL: save ${name} did not finish in 180 s`); process.exit(1); }
+  const sv = await saveAndCheck({ ag, log: l => console.log(`${stamp()} ${l}`) }, name);
+  // mutant: ["failed save does not stop", "if (sv.error) {", "if (false) {"]
+  if (sv.error) { console.log(`FAIL: save_game ${name}: ${sv.error}`); process.exit(1); }
   console.log(`${stamp()} saved ${name}`);
   await sleep(5000);  // the player quit some seconds after the save
   // 3. the run's "after" numbers while the game still answers

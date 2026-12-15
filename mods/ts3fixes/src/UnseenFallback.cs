@@ -887,7 +887,8 @@ namespace Ts3Fixes
             Vector3 e = lot.EntryPoint();
             e.y = World.GetTerrainHeight(e.x, e.z);
             if (!sim.CreateRoute().IsPointRoutable(e)) return true;
-            PlaceSim(sim, e, sim.ForwardVector, "unseenroute repair");
+            if (TgRefuse(sim, e, "unseenroute repair")) return true;   // docs/370 136 gate
+                    PlaceSim(sim, e, sim.ForwardVector, "unseenroute repair");
             c[656]++;
             UrEv("placement", sim.ObjectId.Value);
             ShortcutLog(sim.FullName + " => repair (unseenroute, unreachable spot on " + lot.Name + ")");
@@ -978,7 +979,7 @@ namespace Ts3Fixes
         {
             if (idx <= g.LastStep) return false;
             Vector3 p = g.P[idx], f = p - sim.Position;
-            if (!UfOutdoorGround(p) || !g.Routable(p)) return false;
+            if (!UfOutdoorGround(p) || !g.Routable(p) || TgRefuse(sim, p, "unseenfbghost step")) return false;
             f.y = 0f;
             PlaceSim(sim, p, f.LengthSqr() > 0.01f ? f / f.Length() : sim.ForwardVector, "unseenfbghost step");
             g.LastStep = idx;
@@ -993,6 +994,7 @@ namespace Ts3Fixes
             {
                 Vector3 f = g.P[si] - sim.Position;
                 f.y = 0f;
+                if (TgRefuse(sim, g.P[si], "unseenfbghost snap")) return;
                 PlaceSim(sim, g.P[si], f.LengthSqr() > 0.01f ? f / f.Length() : sim.ForwardVector, "unseenfbghost snap");
                 g.LastStep = si;
             }
@@ -1451,6 +1453,7 @@ namespace Ts3Fixes
                 Vector3 fwd = dest - start;
                 fwd.y = 0f;
                 fwd = fwd.LengthSqr() > 0.01f ? fwd / fwd.Length() : sim.ForwardVector;
+                if (TgRefuse(sim, place, "unseenfbpre route goal")) { c[316]++; return 0; }
                 PlaceSim(sim, place, fwd, "unseenfbpre route goal");
                 if (relaxed)
                 {
@@ -1625,6 +1628,7 @@ namespace Ts3Fixes
                 Vector3 fwd = dest - h;
                 fwd.y = 0f;
                 fwd = fwd.LengthSqr() > 0.01f ? fwd / fwd.Length() : sim.ForwardVector;
+                if (TgRefuse(sim, h, "unseenfbarrive hand-off")) { c[316]++; return 0; }
                 PlaceSim(sim, h, fwd, "unseenfbarrive hand-off");
                 c[319]++;
                 ShortcutLog(sim.FullName + " => hand-off (unseenfbarrive, " + (int)(h - start).Length() + " m skipped, held " + (int)minutes + " sim-min)");
@@ -1683,6 +1687,7 @@ namespace Ts3Fixes
                 Vector3 fwd = dest - h;
                 fwd.y = 0f;
                 fwd = fwd.LengthSqr() > 0.01f ? fwd / fwd.Length() : sim.ForwardVector;
+                if (TgRefuse(sim, dest, "unseenfbleave route goal")) { c[316]++; return false; }
                 PlaceSim(sim, dest, fwd, "unseenfbleave route goal");
                 c[321]++;
                 ShortcutLog(sim.FullName + " => route goal (unseenfbleave, " + (int)(dest - h).Length() + " m skipped, held " + (int)minutes + " sim-min)");
@@ -1823,6 +1828,7 @@ namespace Ts3Fixes
                 Vector3 fwd = dest - h;
                 fwd.y = 0f;
                 fwd = fwd.LengthSqr() > 0.01f ? fwd / fwd.Length() : sim.ForwardVector;
+                if (TgRefuse(sim, h, "unseenfbghost hand-off")) { c[316]++; return false; }
                 PlaceSim(sim, h, fwd, "unseenfbghost hand-off");
                 ShortcutLog(sim.FullName + " => hand-off (unseenfbghost, cut plan, " + (int)(h - start).Length() + " m, held " + (int)minutes + " sim-min)");
                 bool marked = UfSend(1), cut = false;
@@ -1861,6 +1867,7 @@ namespace Ts3Fixes
                     c[316]++;
                     return false;
                 }
+                if (TgRefuse(sim, dest, "unseenfb route goal")) { c[316]++; return false; }
                 PlaceSim(sim, dest, sim.ForwardVector, "unseenfb route goal");
                 UfTpNote(sim, dest);
                 c[307]++;

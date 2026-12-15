@@ -40,6 +40,7 @@ namespace Ts3Fixes
         {
             public void DisposeHook()
             {
+                try { UdHouseGone((Household)(object)this); } catch (Exception) { }   // items of NPCs without a body that moved out of it
                 try
                 {
                     Household h = (Household)(object)this;

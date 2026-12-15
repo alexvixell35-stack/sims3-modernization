@@ -40,6 +40,7 @@ namespace Ts3Agent
             Dispatcher.Register("go_here", GoHere);
             Dispatcher.Register("cheat", Cheat);
             Dispatcher.Register("save_game", SaveGame);
+            Dispatcher.Register("save_result", SaveResult);
             Dispatcher.Register("pending_dialogs", PendingDialogs);
             Dispatcher.Register("respond_dialog", RespondDialog);
             Dispatcher.Register("catalog_search", CatalogSearch);
@@ -72,14 +73,19 @@ namespace Ts3Agent
 
         public delegate void Work();
 
+        static void LogAsync(string line)
+        {
+            lock (sAsyncLog)
+            {
+                sAsyncLog.Add(SimClock.CurrentTime().ToString() + " " + line);
+                if (sAsyncLog.Count > 30) sAsyncLog.RemoveAt(0);
+            }
+        }
+
         static void RunAsync(string label, Work work)
         {
             // the start too: a task that never returns (abip 2026-11-18: one leads ~700 hitches a run, label unknown) shows here
-            lock (sAsyncLog)
-            {
-                sAsyncLog.Add(SimClock.CurrentTime().ToString() + " " + label + " started");
-                if (sAsyncLog.Count > 30) sAsyncLog.RemoveAt(0);
-            }
+            LogAsync(label + " started");
             Simulator.AddObject(new Sims3.Gameplay.OneShotFunctionTask(delegate
             {
                 string result;
@@ -87,11 +93,7 @@ namespace Ts3Agent
                 try { work(); result = "ok"; }
                 catch (Exception e) { result = "error: " + DescribeError(e); }
                 finally { HwAgent.End(span); }
-                lock (sAsyncLog)
-                {
-                    sAsyncLog.Add(SimClock.CurrentTime().ToString() + " " + label + " -> " + result);
-                    if (sAsyncLog.Count > 30) sAsyncLog.RemoveAt(0);
-                }
+                LogAsync(label + " -> " + result);
             }));
         }
 
@@ -404,12 +406,7 @@ namespace Ts3Agent
             throw new McpException("no lot matching '" + q + "' (see list_lots)");
         }
 
-        // labels as the repro wrote them; "@label:" lower-cases its query, so the lookup ignores case ("@label:BedA" found BedA's
-        // label never before)
-        static readonly Dictionary<string, ulong> sBuyLabels = new Dictionary<string, ulong>(StringComparer.OrdinalIgnoreCase);
-        // buy_object's objects, newest last: "@type:<class>" takes the newest one of that class on the selected Sim's lot
-        // before the Sim's nearest (a repro that buys a lamp means that lamp, not a candle the Sim stands closer to)
-        static readonly List<ulong> sBought = new List<ulong>();
+        static readonly Dictionary<string, ulong> sBuyLabels = new Dictionary<string, ulong>();
 
         // Targets: object id, sim name/id, "lot:<id or name>", "home", "terrain".
         static GameObject FindTarget(Args a, string key)
@@ -450,17 +447,10 @@ namespace Ts3Agent
             return false;
         }
 
-        // "@type:<class>" (ReflectHandlers): the newest buy_object object of that class on the selected Sim's lot, else the in-world
-        // object of that class nearest the selected Sim (any one when none is selected)
+        // "@type:<class>" (ReflectHandlers): the in-world object of that class nearest the selected Sim (any one when none is selected)
         internal static GameObject NearestOfType(string name)
         {
             Sim me = PlumbBob.SelectedActor;
-            for (int k = sBought.Count - 1; k >= 0; k--)
-            {
-                GameObject g = GameObject.GetObject(new ObjectGuid(sBought[k]));
-                if (g == null || !g.InWorld || g.HasBeenDestroyed || !IsOfTypeName(g.GetType(), name)) continue;
-                if (me == null || (me.LotCurrent != null && g.LotCurrent == me.LotCurrent)) return g;
-            }
             GameObject best = null;
             float bestD = float.MaxValue;
             foreach (GameObject o in Sims3.Gameplay.Queries.GetObjects<GameObject>())
@@ -806,24 +796,97 @@ namespace Ts3Agent
             return r;
         }
 
+        // The last save_game request, read by save_result. EA refuses a save while a popup is open and SaveGame(false, ...) returns
+        // true all the same, so the save runs synchronously on its own task and its answer is kept here. Whether the file was written
+        // is checked by the harness on disk (tools/harness/save-written.ts): this mscorlib has no directory access.
+        const int kSavePopupWaitMs = 45000; // below the callers' 2 x 30 s "not in progress" guards
+        static string sSaveName, sSaveState = "none", sSaveError;
+        static bool sSavePopup;
+        static int sSaveReqAt;
+
+        // the request still waits for a popup to close; bounded, so a lost task never reads as a save in progress for good
+        static bool SaveWaiting()
+        {
+            return sSaveState == "waiting" && System.Environment.TickCount - sSaveReqAt < kSavePopupWaitMs + 5000;
+        }
+
+        static string BareSaveName(string name)
+        {
+            return name.EndsWith(".sims3", StringComparison.OrdinalIgnoreCase) ? name.Substring(0, name.Length - 6) : name;
+        }
+
+        // the list behind EA's own SaveFileNameExists
+        static bool SaveFileListed(string name)
+        {
+            foreach (string f in new WorldFileSearch(1u))
+                if (string.Equals(BareSaveName(f), BareSaveName(name), StringComparison.OrdinalIgnoreCase)) return true;
+            return false;
+        }
+
         static object SaveGame(Args a)
         {
             IOptionsModel om = Sims3.Gameplay.UI.Responder.Instance.OptionsModel;
-            if (om.SaveGameInProgress) throw new McpException("a save is already in progress");
-            WindowBase modal = UIManager.GetModalWindow();
-            if (modal != null)
-                throw new McpException("close the open dialog before saving: " + string.Join(" | ", ((List<string>)DescribeDialog(modal)["text"]).ToArray()));
-            if (!om.CanSaveGame()) throw new McpException("the game cannot save right now");
-            if (a.Has("name")) om.SaveName = a.Str("name");
-            if (string.IsNullOrEmpty(om.SaveName))
-                throw new McpException("this game has no save name yet; pass name=\"...\"");
+            if (om.SaveGameInProgress || SaveWaiting()) throw new McpException("a save is already in progress");
             // forceUseSaveName: without it the game ignores SaveName and overwrites the currently loaded file.
             bool asNew = a.Has("name");
+            string name = asNew ? a.Str("name") : om.SaveName;
+            if (string.IsNullOrEmpty(name))
+                throw new McpException("this game has no save name yet; pass name=\"...\"");
+            if (UIManager.GetModalWindow() == null && !om.CanSaveGame()) throw new McpException("the game cannot save right now");
+            sSaveName = name;
+            sSaveError = null;
+            sSavePopup = false;
+            sSaveReqAt = System.Environment.TickCount;
+            sSaveState = "waiting";
+            LogAsync("save " + name + " started");
+            // not RunAsync: its HwAgent span would count the save's hitches as harness time
+            Simulator.AddObject(new Sims3.Gameplay.OneShotFunctionTask(delegate
+            {
+                string error = "the save task was reset";
+                try { RunSave(om, name, asNew); error = null; }
+                catch (ResetException) { throw; }
+                catch (Exception e) { error = DescribeError(e); }
+                finally
+                {
+                    sSaveError = error;
+                    sSaveState = error == null ? "ok" : "error";
+                    LogAsync("save " + name + " -> " + (error == null ? "ok" : "error: " + error));
+                }
+            }));
+            Dictionary<string, object> r = Util.Obj();
+            r["saving"] = name;
+            return r;
+        }
+
+        static void RunSave(IOptionsModel om, string name, bool asNew)
+        {
+            for (WindowBase modal; (modal = UIManager.GetModalWindow()) != null; Simulator.Sleep(0))
+            {
+                if (System.Environment.TickCount - sSaveReqAt < kSavePopupWaitMs) continue;
+                sSavePopup = true;
+                throw new McpException("a popup stayed open for " + kSavePopupWaitMs / 1000 + " s, the save was not started: "
+                    + string.Join(" | ", ((List<string>)DescribeDialog(modal)["text"]).ToArray()));
+            }
+            if (om.SaveGameInProgress) throw new McpException("another save started first");
+            if (!om.CanSaveGame()) throw new McpException("the game cannot save right now");
+            if (asNew) om.SaveName = name;
             sAgentSavePending = true; // save_watch labels this save "agent" (SaverHandlers.cs), never a Saver save
             sAgentSaveAt = System.Environment.TickCount;
-            RunAsync("save " + om.SaveName, delegate { om.SaveGame(false, asNew, false); });
+            sSaveState = "saving";
+            // synchronous: a popup or the error dialog of a refused save keeps this call (and SaveGameInProgress) open until it is closed
+            if (!om.SaveGame(true, asNew, false)) throw new McpException("the game refused the save (popup open or saving disabled)");
+            if (!SaveFileListed(name)) throw new McpException("the game lists no save '" + name + "' after saving");
+        }
+
+        // state: none, waiting (for a popup to close), saving, ok, error. age_ms since the request tells an older save's answer apart.
+        static object SaveResult(Args a)
+        {
             Dictionary<string, object> r = Util.Obj();
-            r["saving"] = om.SaveName;
+            r["name"] = sSaveName;
+            r["state"] = sSaveState;
+            r["error"] = sSaveError;
+            r["popup"] = sSavePopup;
+            r["age_ms"] = System.Environment.TickCount - sSaveReqAt;
             return r;
         }
 
@@ -1087,9 +1150,7 @@ namespace Ts3Agent
                 sProductOfType[tl] = pk;
             }
             Dictionary<string, object> args = new Dictionary<string, object>();
-            // 2026-12-13: must_place, label and kind were dropped here, so a type buy with no free spot went to the family
-            // inventory in silence (29 must_place steps in 6 repros) and "@label:" never named a type buy
-            foreach (string k in new string[] { "free", "near", "x", "y", "z", "on_lot", "to_inventory", "must_place", "label", "kind" }) if (a.Has(k)) args[k] = a.Raw(k);
+            foreach (string k in new string[] { "free", "near", "x", "y", "z", "on_lot", "to_inventory" }) if (a.Has(k)) args[k] = a.Raw(k);
             args["product"] = pk;
             return BuyObject(new Args(args));
         }
@@ -1196,9 +1257,6 @@ namespace Ts3Agent
             r["price"] = free ? 0 : price;
             r["where"] = where;
             if (a.Has("label")) sBuyLabels[a.Str("label")] = go.ObjectId.Value;
-            sBought.Remove(go.ObjectId.Value);
-            if (sBought.Count >= 64) sBought.RemoveAt(0);
-            sBought.Add(go.ObjectId.Value);
             if (where == "placed")
             {
                 r["position"] = Pos(go.Position);
@@ -1399,7 +1457,7 @@ namespace Ts3Agent
             GameObject o = FindTarget(a, "target");
             if (o is Sim || o is Lot) throw new McpException("use go_here to move sims");
             Vector3 pos;
-            if (a.Has("near")) pos = FindTarget(a, "near").Position;
+            if (a.Has("near")) { GameObject nt = FindTarget(a, "near"); pos = nt is Lot ? ((Lot)nt).GetCenterPosition() : nt.Position; }  // a lot: its centre, not its corner (docs/370 §215.4)
             else pos = new Vector3((float)a.Double("x"), (float)a.Double("y", 0), (float)a.Double("z"));
             Vector3 fwd = o.ForwardVector;
             if (!GlobalFunctions.FindGoodLocationNearby(o, ref pos, ref fwd))
@@ -1417,6 +1475,7 @@ namespace Ts3Agent
             r["mode"] = buy ? "buy" : "live";
             r["moved"] = Util.ObjectName(o);
             r["position"] = Pos(o.Position);
+            r["lot"] = o.LotCurrent == null ? "0" : Util.Id(o.LotCurrent.LotId);   // the lot the object belongs to after the move (repro mustMatch)
             return r;
         }
     }

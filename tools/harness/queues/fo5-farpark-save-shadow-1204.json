@@ -1,0 +1,164 @@
+{
+  "note": "fo5-farpark-save-shadow-1204 (docs/358 §10, FO-5, WRITTEN, NOT RUN): shadow before live, the save round trip, one HouseholdToo=1 job and a second world. Gate (docs/340 FO-5): queue PASS, farobjParkedHousehold 0, save equal. 'Save equal' as built here: every lot manager's timers (lot id, due, period) are equal before and after park + flush + save with the clock paused, farobjSaveWhileParked 0, and a park never changes EA's queue; a compare of two .sims3 files (on arm against off arm: object count, ids, script records, docs/350 D6) is not built. Pass everywhere: 0 script errors, farobjParkedHousehold 0, farobjOrphans 0, farobjLate 0, farSidecarHouseholdRefused 0, ownerConflict 0, no error counter. The sidecar file is not written (no ts3native transport yet): blocks are built and counted. Run fo4-farpark-correct-1204 first. Bin state apex. Est ~60 min.",
+  "agentPackage": "game-copy/fo45-1204/ts3agent.package",
+  "rewind": "auto",
+  "stopQueueOnFail": false,
+  "regexCases": {
+    "^ts3fixes: farobj: HOUSEHOLD CHECK MISSED": {
+      "match": [
+        "ts3fixes: farobj: HOUSEHOLD CHECK MISSED on parked lot 0x5A1D3C0011223344, promoted",
+        "ts3fixes: farobj: HOUSEHOLD CHECK MISSED on lot 0x5A1D3C0011223344, record dropped"
+      ],
+      "noMatch": [
+        "ts3fixes: farobj: counts; on True, light True, shadow False, probe False, hooks True, records 12 (high 14)",
+        "ts3fixes: farpark: counts; lot True, read True, parked 3 (high 5)"
+      ]
+    },
+    "^ts3fixes: farsidecar: flush before save, \\d+ lots left FarHold, still parked 0$": {
+      "match": [
+        "ts3fixes: farsidecar: flush before save, 4 lots left FarHold, still parked 0"
+      ],
+      "noMatch": [
+        "ts3fixes: farsidecar: flush before save, 4 lots left FarHold, still parked 1",
+        "ts3fixes: farsidecar: save, block of 12 lines, crc 5f0a91c3, refused 0, not written (no transport)"
+      ]
+    }
+  },
+  "jobs": [
+    {
+      "id": "bp-farpark-shadow",
+      "note": "[est 16 min] shadow before live: BP 10 min natural play with farobjlotshadow (records and timer snapshots, nothing parked). Pass: would-parks >= 1, no real park, no manager skipped. Read: farobjShadowPark, farobjShadowDiff (would-parks whose timers changed with nothing due: what the live count check or farobjLate would meet), farobjBlock, farSidecarHistory.",
+      "asi": "game-copy/fo45-1204/ts3native.asi",
+      "iniBase": "game-copy/fo45-1204/ts3native.ini",
+      "fixesPackage": "game-copy/fo45-1204/ts3fixes.package",
+      "pinReason": "fo45-1204 stage (branch feature/fo4-fo5-1204): ts3fixes.package and ts3agent.package built from the branch tip (build-fixes.ts, build-agent.ts; farobjlot and the FO-5 switches default off, turned on here by fixesOn or the repro). ts3native.asi / .ini: copies of the farcalib1204 stage, no native change in FO-4 / FO-5. Repin to the current master set before a game run (tools/harness/repin.ts)",
+      "releaseDefaults": true,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "minCounters": 1,
+      "shadowCheck": false,
+      "scriptErrorsMax": 0,
+      "noiseCheck": false,
+      "save": "Baseline-BP-Spring",
+      "timeoutMin": 27,
+      "run": {
+        "profile": {
+          "seed": 12345,
+          "minutes": 10,
+          "noSamplers": true,
+          "fixesOn": "farobj,farobjlight,farobjlotshadow,farhold",
+          "repro": "far-readback",
+          "fixesRequire": "farHubSteps>=100,farobjPasses>=2,farobjShadowPark>=1,farobjPark<=0,farHoldSkipped<=0,farHoldLots<=0,farobjParkedHousehold<=0,farobjOrphans<=0,farobjLate<=0,farobjHhPulseSkip<=0,farobjErrors<=0,farHubErrors<=0,farHoldErrors<=0,ownerConflict<=0",
+          "fixesReport": "farobj,farHold,farHub,farSidecar,ownerConflict"
+        }
+      },
+      "logForbid": {
+        "^ts3fixes: farobj: HOUSEHOLD CHECK MISSED": 0
+      }
+    },
+    {
+      "id": "bp-farpark-save",
+      "note": "[est 16 min] save round trip, repro farobj-park-save: parked lots, pause, timers marked, save, timers equal, block built with no household line, reload, lots park again. This job opts out of rewind (it reloads a save).",
+      "asi": "game-copy/fo45-1204/ts3native.asi",
+      "iniBase": "game-copy/fo45-1204/ts3native.ini",
+      "fixesPackage": "game-copy/fo45-1204/ts3fixes.package",
+      "pinReason": "fo45-1204 stage (branch feature/fo4-fo5-1204): ts3fixes.package and ts3agent.package built from the branch tip (build-fixes.ts, build-agent.ts; farobjlot and the FO-5 switches default off, turned on here by fixesOn or the repro). ts3native.asi / .ini: copies of the farcalib1204 stage, no native change in FO-4 / FO-5. Repin to the current master set before a game run (tools/harness/repin.ts)",
+      "releaseDefaults": true,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "minCounters": 1,
+      "shadowCheck": false,
+      "scriptErrorsMax": 0,
+      "noiseCheck": false,
+      "save": "Baseline-BP-Spring",
+      "timeoutMin": 25,
+      "run": {
+        "profile": {
+          "seed": 12345,
+          "minutes": 8,
+          "noSamplers": true,
+          "fixesOn": "farobj,farobjlight,farobjlot,farhold",
+          "repro": "farobj-park-save",
+          "fixesRequire": "farobjPark>=1,farobjFlushLots>=1,farobjSaveWhileParked<=0,farSidecarBlocks>=1,farSidecarLines>=1,farSidecarHouseholdRefused<=0,farHubLoads>=1,farHubQuits>=1,farobjParkedHousehold<=0,farobjOrphans<=0,farobjLate<=0,farobjHhPulseSkip<=0,farobjErrors<=0,farHubErrors<=0,farHoldErrors<=0,ownerConflict<=0",
+          "fixesReport": "farobj,farHold,farHub,farSidecar,ownerConflict"
+        }
+      },
+      "logForbid": {
+        "^ts3fixes: farobj: HOUSEHOLD CHECK MISSED": 0
+      },
+      "rewind": false,
+      "logRequire": {
+        "^ts3fixes: farsidecar: flush before save, \\d+ lots left FarHold, still parked 0$": 1
+      }
+    },
+    {
+      "id": "bp-farpark-hhtoo",
+      "note": "[est 9 min] [Experimental] HouseholdToo=1 with repro farobj-park-promote: a park is a skip, so the switch must change nothing. Pass as without it: parks >= 1, 'parkhome .. parked False', farobjParkedHousehold 0, farSidecarHouseholdRefused 0.",
+      "asi": "game-copy/fo45-1204/ts3native.asi",
+      "iniBase": "game-copy/fo45-1204/ts3native.ini",
+      "fixesPackage": "game-copy/fo45-1204/ts3fixes.package",
+      "pinReason": "fo45-1204 stage (branch feature/fo4-fo5-1204): ts3fixes.package and ts3agent.package built from the branch tip (build-fixes.ts, build-agent.ts; farobjlot and the FO-5 switches default off, turned on here by fixesOn or the repro). ts3native.asi / .ini: copies of the farcalib1204 stage, no native change in FO-4 / FO-5. Repin to the current master set before a game run (tools/harness/repin.ts)",
+      "releaseDefaults": true,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "minCounters": 1,
+      "shadowCheck": false,
+      "scriptErrorsMax": 0,
+      "noiseCheck": false,
+      "save": "Baseline-BP-Spring",
+      "timeoutMin": 20,
+      "run": {
+        "profile": {
+          "seed": 12345,
+          "minutes": 4,
+          "noSamplers": true,
+          "fixesOn": "farobj,farobjlight,farobjlot,farhold",
+          "repro": "farobj-park-promote",
+          "fixesRequire": "farobjPark>=1,farobjPromoteDue>=1,farHoldForeignRelease>=1,farobjParkedLots<=0,farSidecarHouseholdRefused<=0,farobjParkedHousehold<=0,farobjOrphans<=0,farobjLate<=0,farobjHhPulseSkip<=0,farobjErrors<=0,farHubErrors<=0,farHoldErrors<=0,ownerConflict<=0",
+          "fixesReport": "farobj,farHold,farHub,farSidecar,ownerConflict"
+        }
+      },
+      "logForbid": {
+        "^ts3fixes: farobj: HOUSEHOLD CHECK MISSED": 0
+      },
+      "ini": {
+        "Experimental.HouseholdToo": 1
+      }
+    },
+    {
+      "id": "sv-farpark-live",
+      "note": "[est 16 min] SV 10 min natural play with farobjlot live, after the shadow job. Read: farobjPark, farobjPromoteDue, farobjPromoteWrite, farobjHhCaughtParked, farobjBlock, farSidecarHistory.",
+      "asi": "game-copy/fo45-1204/ts3native.asi",
+      "iniBase": "game-copy/fo45-1204/ts3native.ini",
+      "fixesPackage": "game-copy/fo45-1204/ts3fixes.package",
+      "pinReason": "fo45-1204 stage (branch feature/fo4-fo5-1204): ts3fixes.package and ts3agent.package built from the branch tip (build-fixes.ts, build-agent.ts; farobjlot and the FO-5 switches default off, turned on here by fixesOn or the repro). ts3native.asi / .ini: copies of the farcalib1204 stage, no native change in FO-4 / FO-5. Repin to the current master set before a game run (tools/harness/repin.ts)",
+      "releaseDefaults": true,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "minCounters": 1,
+      "shadowCheck": false,
+      "scriptErrorsMax": 0,
+      "noiseCheck": false,
+      "save": "Baseline-SV-Spring",
+      "timeoutMin": 27,
+      "run": {
+        "profile": {
+          "seed": 12345,
+          "minutes": 10,
+          "noSamplers": true,
+          "fixesOn": "farobj,farobjlight,farobjlot,farhold",
+          "repro": "far-readback",
+          "fixesRequire": "farHubSteps>=100,farobjPasses>=2,farobjSaveWhileParked<=0,farSidecarHouseholdRefused<=0,farobjParkedHousehold<=0,farobjOrphans<=0,farobjLate<=0,farobjHhPulseSkip<=0,farobjErrors<=0,farHubErrors<=0,farHoldErrors<=0,ownerConflict<=0",
+          "fixesReport": "farobj,farHold,farHub,farSidecar,ownerConflict"
+        }
+      },
+      "logForbid": {
+        "^ts3fixes: farobj: HOUSEHOLD CHECK MISSED": 0
+      }
+    }
+  ]
+}

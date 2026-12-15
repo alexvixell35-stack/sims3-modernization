@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Reflection;
 using Sims3.Gameplay.Abstracts;
+using Sims3.Gameplay.Actors;
 using Sims3.Gameplay.CAS;
 using Sims3.Gameplay.Core;
 using Sims3.Gameplay.Interfaces;
@@ -48,7 +49,169 @@ namespace Ts3Fixes
             World.OnWorldQuitEventHandler += CwtWorldQuit;
         }
 
-        static void CwtWorldQuit(object sender, EventArgs e) { sCwtPass = -1; sCwtBornAtPass.Clear(); sCwtReplayed = 0; sCwtPick.Clear(); sCwtCeDirty = null; sCwtServed = 0; }
+        static void CwtWorldQuit(object sender, EventArgs e) { sCwtPass = -1; sCwtBornAtPass.Clear(); sCwtReplayed = 0; sCwtPick.Clear(); sCwtCeDirty = null; sCwtServed = 0; sCwtStateChanged = false; sCwtPassDeltas.Clear(); SwWorldQuit(); }
+
+        // docs/370 §99: a lot paged in before a dirty arrival pass (NPC-home proxy lots page in at the load, c1205d3 OL
+        // 0x5DE500574031EB30) still waits for its page-in check when EA's pass clears + repopulates the cause-effect spawners
+        // live (vanilla does the same). The check judges the world-file content, so two things leave its state (CbFinish only;
+        // the round trip and saves see the lot as it is):
+        // - what EA's pass body made or removed on every lot with a pending check, by id (snapshot around PassOrig);
+        // - §99.1, widened by §104 R2 to every spawner and to the mark too (CbSpawnOut): every object in any spawn set. rerun1: a
+        //   world-lot CE spawner (not on the checked lot) spread TrashPile / InsectSpawner* / InsectJig onto 5 proxy lots after the
+        //   pass window (no pass-delta); OL rerun2: a plain InsectSpawner's InsectJig. Spawn-set objects are out of the pass snapshots.
+        // Worth is left as is: the lot worth read equal with those objects there (120109/120109 with the extra TrashPile).
+        class CwtObj { public string Cls, Lv; }
+        class CwtDelta { public List<ulong> New = new List<ulong>(); public List<CwtObj> Gone = new List<CwtObj>(); }
+        static readonly Dictionary<ulong, CwtDelta> sCwtPassDeltas = new Dictionary<ulong, CwtDelta>();
+
+        static Dictionary<ulong, CwtObj> CwtLotObjs(Lot lot, ulong id, Dictionary<ulong, bool> spawned)
+        {
+            Dictionary<ulong, CwtObj> d = new Dictionary<ulong, CwtObj>();
+            List<ObjectGuid> keep; sCbKept.TryGetValue(id, out keep);
+            List<CloudedCore.TipPlayer> tips = CbTipPlayers(lot);   // §220.6: same tip-jar rule as CbState
+            foreach (GameObject g in lot.GetObjects<GameObject>())
+            {
+                // the objects CbState puts into the class census, nothing else
+                if (g == null || g is Sim || g is PlumbBob || (keep != null && keep.Contains(g.ObjectId)) || CbRandomObj(g) || CbHeldKind(g, tips) == CloudedCore.kHeldSim || spawned.ContainsKey(g.ObjectId.Value)) continue;   // §104 R2: spawn-set objects are out at the mark too
+                CwtObj o = new CwtObj(); o.Cls = g.GetType().FullName; o.Lv = o.Cls + "@L" + g.Level;
+                d[g.ObjectId.Value] = o;
+            }
+            return d;
+        }
+
+        // before EA's pass: every lot with a pending page-in check (a world-lot spawner reaches lots that hold none)
+        static Dictionary<ulong, Dictionary<ulong, CwtObj>> CwtPassSnap()
+        {
+            Dictionary<ulong, Dictionary<ulong, CwtObj>> r = new Dictionary<ulong, Dictionary<ulong, CwtObj>>();
+            Dictionary<ulong, bool> sp = null;
+            foreach (CbCheck k in sCbChecks)
+            {
+                Lot lot = LotManager.GetLot(k.Id);
+                if (lot != null && !r.ContainsKey(k.Id)) r[k.Id] = CwtLotObjs(lot, k.Id, sp ?? (sp = CbSpawned()));
+            }
+            DiagLine("cloudedworldtypes: pass-delta snap lots=" + r.Count + " pending=" + sCbChecks.Count);
+            return r;
+        }
+
+        static void CwtPassDelta(Dictionary<ulong, Dictionary<ulong, CwtObj>> before)
+        {
+            Dictionary<ulong, bool> sp = null;
+            foreach (KeyValuePair<ulong, Dictionary<ulong, CwtObj>> p in before)
+            {
+                Lot lot = LotManager.GetLot(p.Key);
+                if (lot == null) continue;
+                Dictionary<ulong, CwtObj> now = CwtLotObjs(lot, p.Key, sp ?? (sp = CbSpawned()));
+                CwtDelta dl = new CwtDelta();
+                foreach (ulong o in now.Keys) if (!p.Value.ContainsKey(o)) dl.New.Add(o);
+                foreach (KeyValuePair<ulong, CwtObj> o in p.Value) if (!now.ContainsKey(o.Key)) dl.Gone.Add(o.Value);
+                if (dl.New.Count + dl.Gone.Count == 0) continue;
+                sCwtPassDeltas[p.Key] = dl;
+                DiagLine("cloudedworldtypes: pass-delta lot=0x" + p.Key.ToString("X16") + " new=" + dl.New.Count + " gone=" + dl.Gone.Count);
+            }
+        }
+
+        // docs/370 §104 R2 (extends §99.1 from the CauseEffectSpawner tree to every spawner): ids in any ObjectSpawner's spawn set
+        // (InsectSpawner -> InsectJig, CE spawners) and in the sets of the spawners those spawned, 3 levels deep. Read once per pass.
+        static Dictionary<ulong, bool> CbSpawned()
+        {
+            FieldInfo set = typeof(ObjectSpawner).GetField("mObjectSet", BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public);
+            if (set == null) { DiagLine("cloudedborn: spawned set unread (ObjectSpawner.mObjectSet)"); return new Dictionary<ulong, bool>(); }
+            List<object> roots = new List<object>();
+            foreach (ObjectSpawner s in Queries.GetObjects<ObjectSpawner>()) if (s != null && !s.HasBeenDestroyed) roots.Add(s);
+            Dictionary<ulong, bool> r = CloudedCore.SpawnWalk(roots, delegate(object sp)
+            {
+                System.Collections.IDictionary d = set.GetValue(sp) as System.Collections.IDictionary;
+                if (d == null) return null;
+                List<KeyValuePair<ulong, object>> l = new List<KeyValuePair<ulong, object>>();
+                foreach (object k in d.Keys)
+                {
+                    IGameObject o = k as IGameObject;
+                    if (o != null && !o.HasBeenDestroyed) l.Add(new KeyValuePair<ulong, object>(o.ObjectId.Value, o as ObjectSpawner));
+                }
+                return l;
+            }, 3);
+            // §104 R2b: objects a spawner placed (ObjectSpawner.TryPlaceSpawnedObjectInWorld) that are in no set now: the jig of
+            // InsectSpawner.ForceSpawnInsects (CauseEffectSpawner.SpawnObject, never added to a set) and the spawns of a spawner
+            // CauseEffectSpawner.ClearSpawnedObjects destroyed (their jigs stay). Taken (in an inventory) still differs.
+            List<ulong> dead = null;
+            foreach (KeyValuePair<ulong, IGameObject> p in sCbPlaced)
+            {
+                if (p.Value == null || p.Value.HasBeenDestroyed) { (dead ?? (dead = new List<ulong>())).Add(p.Key); continue; }
+                if (!p.Value.InInventory) r[p.Key] = true;
+            }
+            if (dead != null) foreach (ulong k in dead) sCbPlaced.Remove(k);
+            return r;
+        }
+
+        // by id at creation, every world session (cleared at world quit); fed by SpkPlaceHook.PlaceHook
+        static readonly Dictionary<ulong, IGameObject> sCbPlaced = new Dictionary<ulong, IGameObject>();
+        static void CbSpawnPlaced(ObjectSpawner sp, IGameObject o)
+        {
+            if (sp == null || o == null || !ShortcutOn("cloudedborn")) return;
+            try { sCbPlaced[o.ObjectId.Value] = o; } catch (Exception) { }
+        }
+
+        // §104 R2: at the mark and at every check against it, the spawn-set objects leave count, class census and level list by id
+        // (the spawner itself stays; a spawn out of every set is its own class and still differs). Worth: their values leave it too
+        // (docs/370 §167: China Abandoned Barn, the replayed SeedSpawnerChina draws differed only in worth, 14812 / 14174), as
+        // CbState already does for random objects.
+        static void CbSpawnOut(CbLotState st, Dictionary<ulong, bool> spawned)
+        {
+            // §232: count and worth only for a spawn in the lot's own list (CloudedCore.SpawnOutParts); unresolved reads as in the list, value 0, as before
+            Dictionary<ulong, int> inList = new Dictionary<ulong, int>();
+            if (spawned != null) foreach (ulong i in st.Ids)
+                    if (spawned.ContainsKey(i))
+                    {
+                        bool vec = true; int v = 0;
+                        try { ObjectGuid o = new ObjectGuid(i); vec = CloudedCore.HeldInVector(World.GetManagerIdForObject(o), World.GlobalObjectManagerId.Value); GameObject g = GameObject.GetObject<GameObject>(o); if (g != null) v = g.Value; } catch (Exception) { }
+                        if (vec) inList[i] = v;
+                    }
+            int cut, value, outside;
+            CloudedCore.SpawnOutParts(st.Ids, spawned, inList, st.OutIds, st.StrayIds, out cut, out value, out outside);
+            int n = CloudedCore.SpawnOut(st.Ids, st.Classes, st.Lv, spawned);
+            if (n == 0) return;
+            st.Spawn += n; st.Count -= cut; st.Outside -= outside; st.Census = CloudedCore.ClassCensus(st.Classes);
+            st.Worth = (uint)((int)st.Worth - value);
+        }
+        // CbState for a compare against the mark row: R2 applied, R1 / R2 counts logged when any left out
+        static int sCbPartsLines;   // §170 diag cap per process
+        static CbLotState CbStateMk(Lot lot, ulong id, Dictionary<ulong, bool> spawned, string via) { return CbStateMk(lot, id, spawned, via, null); }
+        // carriedN: the save's ledger for a lot judged by its page-in after the reload (§193 -> docs/1000 N rows)
+        static CbLotState CbStateMk(Lot lot, ulong id, Dictionary<ulong, bool> spawned, string via, CloudedCore.IdLedger carriedN)
+        {
+            CbLotState st = CbState(lot, id, null, carriedN);
+            CbSpawnOut(st, spawned ?? CbSpawned());
+            if (via != null && st.Fx + st.Spawn > 0) CbDiag(CloudedCore.LeftOutLine(id, via, st.Fx, st.Spawn));   // null = a repeated wait probe, not a check
+            // §170 diag: what the count holds beyond the listed ids and no-script keys (mark N vs page-in with equal hash), same line at both ends
+            int residual = st.Count - st.Ids.Count - st.NoScript.Count;
+            if (via != null && (residual != 0 || st.SimHeldVec > 0 || st.Unlisted.Count > 0 || st.Late > 0 || st.CutOut > 0) && sCbPartsLines < 300)
+            {
+                sCbPartsLines++;
+                CbDiag("cloudedborn: parts lot=0x" + id.ToString("X16") + " at=" + via + " objects=" + st.Count + " raw=" + st.Raw + " ids=" + st.Ids.Count + " noscript=" + st.NoScript.Count + " residual=" + residual
+                    + " native=" + st.Native + " fx=" + st.Fx + " random=" + st.Rand + " late=" + st.Late + " spawn=" + st.Spawn + " outside=" + st.Outside + " held=" + st.Held + " simheld=" + st.SimHeld + "/" + st.SimHeldVec + " simheld-worth=" + st.SimHeldVal
+                    + (st.SimHeldKeys.Count > 0 ? "[" + string.Join(",", st.SimHeldKeys.ToArray()) + "]" : "") + " worth=" + st.Worth + " unlisted=" + st.Unlisted.Count + "[" + string.Join("; ", st.Unlisted.ToArray()) + "]" + (st.CutOut > 0 ? " cut-outside=" + st.CutOut : "") + (st.Late > 0 ? " late-objs=[" + string.Join("; ", st.LateObjs.ToArray()) + "]" : ""));
+            }
+            return st;
+        }
+
+        // CbFinish: the check's state without EA's pass changes (count, class census, levels; their ids out of the pairing)
+        // keep: the save guard looks before CbFinish does, the delta stays for CbFinish
+        static void CwtPassAdjust(ulong id, CbLotState st, bool keep = false)
+        {
+            CwtDelta dl;
+            if (sCwtPassDeltas.TryGetValue(id, out dl) && !keep) sCwtPassDeltas.Remove(id);   // once: a later re-cloud and page-in is judged as it is
+            int nNew = 0;
+            for (int i = st.Ids.Count - 1; i >= 0; i--)
+            {
+                if (dl == null || !dl.New.Contains(st.Ids[i])) continue;
+                nNew++;
+                st.Ids.RemoveAt(i); st.Classes.RemoveAt(i); st.Lv.RemoveAt(i); st.Count--;
+            }
+            if (dl != null) foreach (CwtObj o in dl.Gone) { st.Classes.Add(o.Cls); st.Lv.Add(o.Lv); st.Count++; }
+            if (nNew == 0 && (dl == null || dl.Gone.Count == 0)) return;
+            st.Census = CloudedCore.ClassCensus(st.Classes);
+            DiagLine("cloudedworldtypes: pass-delta applied lot=0x" + id.ToString("X16") + " new=" + nNew + " gone=" + (dl != null ? dl.Gone.Count : 0));
+        }
 
         static object CwtCePd()
         {
@@ -104,7 +267,7 @@ namespace Ts3Fixes
             if (!sCwtPick.TryGetValue(id, out rec)) rec = null;
             return CloudedWorldTypes.Row(sCwtCeLots.ContainsKey(id), sCwtPickHooked && rec != null, rec != null ? rec[0] : -1, rec != null && rec[1] != 0) | CtsRow(id);   // §72 statue types (never on a pick lot)
         }
-        static uint CwtRowOf(ulong id) { return CloudedNative.Expect(Lo(id), Hi(id), 5); }   // §55 ext word
+        static uint CwtRowOf(ulong id) { return CloudedIc.Expect(Lo(id), Hi(id), 5); }   // §55 ext word
         // the live scan's rule 12: a born residential lot stays cloudable only when its row carries the pick record
         static bool CwtLivePickServed(ulong id) { return sCwtPickHooked && CloudedWorldTypes.RowPick(CwtRowOf(id)); }
 
@@ -153,7 +316,7 @@ namespace Ts3Fixes
                         { r.RemoveFromWorld(); r.Destroy(); }
                     step = "fires";
                     MethodInfo fires = typeof(Lot).GetMethod("RemoveAllFires", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic, null, Type.EmptyTypes, null);
-                    fires.Invoke(lot, null);
+                    CbInvoke0(lot, fires);   // §165 C
                 }
                 step = "CleanUpForMoving";
                 lot.CleanUpForMoving();
@@ -182,23 +345,29 @@ namespace Ts3Fixes
                             bool dirty = (bool)d.GetValue(pd);
                             bool dys = ((CauseEffectService)(object)this).GetCurrentCauseEffectWorldState() == CauseEffectWorldState.kDystopiaState;
                             pass = !dirty ? 0 : dys ? 2 : 1;
+                            // docs/380 S5: EA's spawner clear + repopulate runs only when Previous != Current
+                            FieldInfo pv = pd.GetType().GetField("PreviousCauseEffectWorldState"), cu = pd.GetType().GetField("CurrentCauseEffectWorldState");
+                            sCwtStateChanged = pv != null && cu != null && !Equals(pv.GetValue(pd), cu.GetValue(pd));
                         }
                         // lever 3c: EA's spawner clear + repopulate runs on live objects only (CloudedWorldTypes.PassPageIn)
                         List<ulong> ids = new List<ulong>();
-                        for (int i = 0; i < CloudedNative.Count(); i++) ids.Add(CloudedNative.Id(i));
+                        for (int i = 0; i < CloudedIc.Count(); i++) ids.Add(CloudedIc.Id(i));
                         int paged = 0;
                         foreach (ulong id in ids)
-                            if (CloudedWorldTypes.PassPageIn(pass != 0, CwtRowOf(id))) { CbPageIn(id, "cause-effect pass"); paged++; }
+                            if (CloudedWorldTypes.PassPageIn(pass != 0, CwtCeKeepBorn(CwtRowOf(id)))) { CbPageIn(id, "cause-effect pass"); paged++; }
                         if (paged > 0) DiagLine("cloudedworldtypes: pass paged-in=" + paged + " (spawner lots or rows without lever bits, dirty=" + (pass != 0) + ")");
                         sCwtBornAtPass.Clear();
-                        for (int i = 0; i < CloudedNative.Count(); i++) sCwtBornAtPass[CloudedNative.Id(i)] = true;
+                        for (int i = 0; i < CloudedIc.Count(); i++) sCwtBornAtPass[CloudedIc.Id(i)] = true;
                         // shortcut: dirty unread (EA field renamed) = no replay, logged; born lots then miss EA's cleanup pass.
                         // Upgrade to a mark-time refusal if this line is ever seen.
                         if (pass < 0) DiagLine("cloudedworldtypes: arrival pass state unknown, no replay");
                     }
                 }
                 catch (Exception x) { DiagLine("cloudedworldtypes: pass hook threw " + x.GetType().Name); pass = -1; }
+                Dictionary<ulong, Dictionary<ulong, CwtObj>> before = null;
+                try { if (pass > 0 && sCwtStateChanged) before = CwtPassSnap(); } catch (Exception x) { DiagLine("cloudedworldtypes: pass-delta snap threw " + x.GetType().Name); }
                 PassOrig();
+                try { if (before != null) CwtPassDelta(before); } catch (Exception x) { DiagLine("cloudedworldtypes: pass-delta threw " + x.GetType().Name); }
                 sCwtPass = pass;
                 if (pass >= 0) DiagLine("cloudedworldtypes: arrival pass=" + pass + " born=" + sCwtBornAtPass.Count);
             }
@@ -247,7 +416,7 @@ namespace Ts3Fixes
         static void CwtPickFallback()
         {
             List<ulong> ids = new List<ulong>();
-            for (int i = 0; i < CloudedNative.Count(); i++) ids.Add(CloudedNative.Id(i));
+            for (int i = 0; i < CloudedIc.Count(); i++) ids.Add(CloudedIc.Id(i));
             foreach (ulong id in ids) { Lot lot = LotManager.GetLot(id); if (lot != null && lot.LotType == LotType.Residential) CbPageIn(id, "descendant pick fallback"); }
         }
     }

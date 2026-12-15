@@ -12,7 +12,8 @@ namespace Ts3Fixes
     // Problem-report lines for starting a family (v0.2.0/v0.2.1 reports: the family picker's Play arrow grays out and the
     // family never loads). In ts3native.log as "ts3fixes: play: ..." and "ts3fixes: hold: ...": when the game picks the lot
     // for the active household, every 5 s for 60 s whether the household is active yet, and if not each of its Sims with
-    // their interaction and whether our unseen-fallback hold has them. Logging only.
+    // their interaction and whether our unseen-fallback hold has them. Logging only. From the active family to the end of the
+    // loading screen: PlayWait.cs ("play: wait" lines, playwaitguard).
     public static partial class Fixes
     {
         static EventListener sPlayTraceListener;
@@ -94,6 +95,7 @@ namespace Ts3Fixes
         {
             if (sPlayHooksTried) return;
             sPlayHooksTried = true;
+            PwApply();
             try { Patch(typeof(PlayFlowModel), "PlayExisting", new Type[] { typeof(ulong) }, typeof(PlayHooks), "PlayExistingHook", "PlayExistingOrig"); } catch (Exception) { }
             try { Patch(typeof(PlayFlowModel), "PlayBinHousehold", new Type[] { typeof(Sims3.UI.GameEntry.IExportBinContents), typeof(ulong), typeof(bool) }, typeof(PlayHooks), "PlayBinHook", "PlayBinOrig"); } catch (Exception) { }
             // the picker's Play arrow: EnableNavButtons(false), then a OneShotFunctionTask(PlayGame) that calls PlayExisting
@@ -229,6 +231,7 @@ namespace Ts3Fixes
             public void PlayExistingHook(ulong lotId)
             {
                 DiagLine("play: Play pressed (existing family), lot " + lotId + ", live " + GameStates.IsLiveState + ", holds " + UfHolds().Count);
+                PwLotWhole(lotId);
                 try { PlayExistingOrig(lotId); DiagLine("play: PlayExisting returned"); }
                 catch (Exception e) { DiagLine("play: PlayExisting threw " + e.GetType().Name + ": " + e.Message); throw; }
             }
@@ -236,6 +239,7 @@ namespace Ts3Fixes
             public void PlayBinHook(Sims3.UI.GameEntry.IExportBinContents bin, ulong lotId, bool buyFurnished)
             {
                 DiagLine("play: Play pressed (bin family), lot " + lotId + ", furnished " + buyFurnished);
+                PwLotWhole(lotId);
                 try { PlayBinOrig(bin, lotId, buyFurnished); DiagLine("play: PlayBinHousehold returned"); }
                 catch (Exception e) { DiagLine("play: PlayBinHousehold threw " + e.GetType().Name + ": " + e.Message); throw; }
             }
@@ -257,14 +261,15 @@ namespace Ts3Fixes
                 Household hh = lot != null ? lot.Household : null;
                 DiagLine("play: lot chosen " + (lot != null ? lot.Name : "?") + ", household " + (hh != null ? hh.Name : "?") + ", live " + GameStates.IsLiveState
                     + ", holds " + UfHolds().Count);
-                Simulator.AddObject(new LoopTask(delegate { PlayWatch(hh); }));
+                ulong lotId = lot != null ? lot.LotId : 0;
+                Simulator.AddObject(new LoopTask(delegate { PlayWatch(hh, lotId); }));
             }
             catch (Exception) { }
             return ListenerAction.Keep;
         }
 
         // real-time polls (the clock may be paused): stops once the household is active, after 60 s, or on a new world
-        static void PlayWatch(Household hh)
+        static void PlayWatch(Household hh, ulong lotId)
         {
             int t0 = System.Environment.TickCount, next = t0 + 5000;
             while (unchecked(System.Environment.TickCount - t0) < 60000)
@@ -273,6 +278,7 @@ namespace Ts3Fixes
                 if (Household.ActiveHousehold != null && Household.ActiveHousehold == hh)
                 {
                     DiagLine("play: household active after " + (System.Environment.TickCount - t0) + " ms");
+                    PwWatch(hh, lotId, t0);
                     return;
                 }
                 if (unchecked(System.Environment.TickCount - next) < 0) continue;
@@ -289,6 +295,7 @@ namespace Ts3Fixes
                 DiagLine(b.ToString());
             }
             DiagLine("play: gave up watching after 60 s");
+            PwWatch(hh, lotId, t0);
         }
 
         // a hold start or end: the first kUfHoldLogMax per session, and every one that matters for a family start

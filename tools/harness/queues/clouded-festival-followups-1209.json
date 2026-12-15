@@ -1,0 +1,402 @@
+{
+  "note": "docs/398 festival follow-ups (bugfix/clouded-festival-followups-1209): speed-aware page-in lead, late kick in a yielding task; same repros as clouded-festival-1209 (docs/370 sec. 164), CORRECTNESS, NOT RUN, NOT chained. docs/370 sec. 164 festival lots clouding (feature/clouded-festival-1209), CORRECTNESS, Bin state apex, NOT RUN, NOT chained (dry-run clean). Sunset Valley: EA places the Seasons festival grounds on the first Seasons load. Fix arm (kCloudedFestivalLots + kCloudedSeasonReplay + kCloudedAlarmCarry(+All) on 1208o tunings): case 1 census round trip + a festival that starts while the lot is out (kick pending pages it in before 3:00, replay=alarms, vanilla 3:00 kick on the loaded lot), case 2 window page-in at 12:00 (mid-festival), case 3 STRESS festival-nodue: a season change + 3:00 while out, late page-in replays the kick. Vanilla arm (Born=0, same package family with the switch off): the same clock / season steps on a loaded lot; pass = both arms show the same festival-state sequence (season / target / kick / venue lines required in both), census=equal x3, no MISS / lost eggs, scriptErrorsMax 0, household untouched. RUN FIRST item inside: the festival hours (EP8 Venues XML not in game-copy; marker default 8-23): festival-out logs open/close; re-clouds happen at 0:00 (after the 8:00 notice and the close hour); a window open at 0:00 refuses them (hollow, the poll answer names it). Season numbers are not pinned (day 0 of a season shows the Construction set when the marker has one): the kick flags, the snapshot answers and the cross-arm equality of the festival-state lines (by hand) are the measure.",
+  "stopQueueOnFail": false,
+  "agentPackage": "game-copy/ts3agent.package.clouded-cost-1208v",
+  "regexCases": {
+    "^ts3fixes: settings on: (.*, )?kCloudedBorn(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kCloudedBorn"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kCloudedBornX"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kCloudedRecloud(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kCloudedBorn, kCloudedRecloud, kCloudedCensus"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kCloudedBorn, kCloudedCensus"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kCloudedSeasonReplay(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kCloudedBorn, kCloudedSeasonReplay, kCloudedCensus"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kCloudedBorn, kCloudedCensus"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kCloudedAlarmCarry(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kCloudedBorn, kCloudedAlarmCarry, kCloudedCensus"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kCloudedBorn, kCloudedCensus"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kCloudedFestivalLots(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kCloudedBorn, kCloudedFestivalLots, kCloudedCensus"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kCloudedBorn, kCloudedCensus"
+      ]
+    },
+    "^OK   clouded: born version 1 Born=1 ": {
+      "match": [
+        "OK   clouded: born version 1 Born=1 lots=12"
+      ],
+      "noMatch": [
+        "OK   clouded: born version 1 Born=0 lots=0"
+      ]
+    },
+    "^ts3fixes: cloudedborn: festival-out lot=0x[0-9A-F]{16} season=[1-4] venue=\\w+Festival open=": {
+      "match": [
+        "ts3fixes: cloudedborn: festival-out lot=0x7D6F001A00D62480 season=3 venue=FallFestival open=8 close=23"
+      ],
+      "noMatch": [
+        "ts3fixes: cloudedborn: festival-in lot=0x7D6F001A00D62480 MISS markers=0"
+      ]
+    },
+    "^ts3fixes: cloudedborn: festival-due lot=0x[0-9A-F]{16} kick hour=": {
+      "match": [
+        "ts3fixes: cloudedborn: festival-due lot=0x7D6F001A00D62480 kick hour=0.02"
+      ],
+      "noMatch": [
+        "ts3fixes: cloudedborn: festival-due lot=0x7D6F001A00D62480 window hour=12.00"
+      ]
+    },
+    "^ts3fixes: cloudedborn: festival-due lot=0x[0-9A-F]{16} window hour=": {
+      "match": [
+        "ts3fixes: cloudedborn: festival-due lot=0x7D6F001A00D62480 window hour=12.00"
+      ],
+      "noMatch": [
+        "ts3fixes: cloudedborn: festival-due lot=0x7D6F001A00D62480 job hour=4.00"
+      ]
+    },
+    "^ts3fixes: cloudedborn: festival-in lot=0x[0-9A-F]{16} replay=alarms season=[1-5]/[1-5] kick=1 missed=0 vis=": {
+      "match": [
+        "ts3fixes: cloudedborn: festival-in lot=0x7D6F001A00D62480 replay=alarms season=3/3 kick=1 missed=0 vis=shown:40,hidden:160,fixed:0 eggs=none"
+      ],
+      "noMatch": [
+        "ts3fixes: cloudedborn: festival-in lot=0x7D6F001A00D62480 replay=alarms season=4/4 kick=0 missed=0 vis=shown:40,hidden:160,fixed:0 eggs=none"
+      ]
+    },
+    "^ts3fixes: cloudedborn: festival-in lot=0x[0-9A-F]{16} replay=alarms season=[1-5]/[1-5] kick=0 missed=0 vis=": {
+      "match": [
+        "ts3fixes: cloudedborn: festival-in lot=0x7D6F001A00D62480 replay=alarms season=4/4 kick=0 missed=0 vis=shown:40,hidden:160,fixed:0 eggs=none"
+      ],
+      "noMatch": [
+        "ts3fixes: cloudedborn: festival-in lot=0x7D6F001A00D62480 replay=alarms season=3/3 kick=1 missed=0 vis=shown:40,hidden:160,fixed:0 eggs=none"
+      ]
+    },
+    "^ts3fixes: cloudedborn: festival-in lot=0x[0-9A-F]{16} replay=kick season=[1-5]/[1-5] kick=1 missed=1 vis=": {
+      "match": [
+        "ts3fixes: cloudedborn: festival-in lot=0x7D6F001A00D62480 replay=kick season=4/4 kick=1 missed=1 vis=shown:40,hidden:160,fixed:0 eggs=none"
+      ],
+      "noMatch": [
+        "ts3fixes: cloudedborn: festival-in lot=0x7D6F001A00D62480 replay=alarms season=3/3 kick=1 missed=0 vis=shown:40,hidden:160,fixed:0 eggs=none"
+      ]
+    },
+    "^ts3fixes: cloudedborn: festival-kick lot=0x[0-9A-F]{16} kicked=1$": {
+      "match": [
+        "ts3fixes: cloudedborn: festival-kick lot=0x7D6F001A00D62480 kicked=1"
+      ],
+      "noMatch": [
+        "ts3fixes: cloudedborn: festival-kick lot=0x7D6F001A00D62480 kicked=0"
+      ]
+    },
+    "^ts3fixes: recloud in lot=0x[0-9A-F]{16} census=equal ": {
+      "match": [
+        "ts3fixes: recloud in lot=0x7D6F001A00D62480 census=equal objects=726/726 same=0"
+      ],
+      "noMatch": [
+        "ts3fixes: recloud in lot=0x7D6F001A00D62480 census=differs objects=711/726 same=0"
+      ]
+    },
+    "^ts3fixes: festival-state: lot=0x[0-9A-F]{16} out=1 markers=0 season=[1-5] target=[1-5] kick=0 venue=[A-Za-z]+ window=0 snap=1 ": {
+      "match": [
+        "ts3fixes: festival-state: lot=0x7D6F001A00D62480 out=1 markers=0 season=3 target=3 kick=0 venue=FallFestival window=0 snap=1 hour=4.02 name=Fall Festival"
+      ],
+      "noMatch": [
+        "ts3fixes: festival-state: lot=0x7D6F001A00D62480 out=0 markers=1 season=3 target=3 kick=0 venue=FallFestival window=0 snap=0 hour=4.00 name=Central Park"
+      ]
+    },
+    "^ts3fixes: festival-state: lot=0x[0-9A-F]{16} out=0 markers=1 season=[1-5] target=[1-5] kick=0 venue=[A-Za-z]+ window=0 ": {
+      "match": [
+        "ts3fixes: festival-state: lot=0x7D6F001A00D62480 out=0 markers=1 season=3 target=3 kick=0 venue=FallFestival window=0 snap=0 hour=4.00 name=Central Park"
+      ],
+      "noMatch": [
+        "ts3fixes: festival-state: lot=0x7D6F001A00D62480 out=0 markers=1 season=3 target=4 kick=1 venue=FallFestival window=0 snap=0 hour=0.10 name=Fall Festival"
+      ]
+    },
+    "^ts3fixes: festival-state: lot=0x[0-9A-F]{16} out=0 markers=1 season=[1-5] target=[1-5] kick=1 ": {
+      "match": [
+        "ts3fixes: festival-state: lot=0x7D6F001A00D62480 out=0 markers=1 season=3 target=4 kick=1 venue=FallFestival window=0 snap=0 hour=0.10 name=Fall Festival"
+      ],
+      "noMatch": [
+        "ts3fixes: festival-state: lot=0x7D6F001A00D62480 out=0 markers=1 season=3 target=3 kick=0 venue=FallFestival window=0 snap=0 hour=4.00 name=Central Park"
+      ]
+    },
+    "^ts3fixes: festival-state: lot=0x[0-9A-F]{16} out=0 markers=1 season=[1-5] target=[1-5] kick=0 venue=[A-Za-z]+ window=1 ": {
+      "match": [
+        "ts3fixes: festival-state: lot=0x7D6F001A00D62480 out=0 markers=1 season=4 target=4 kick=0 venue=WinterFestival window=1 snap=0 hour=4.00 name=Winter Festival"
+      ],
+      "noMatch": [
+        "ts3fixes: festival-state: lot=0x7D6F001A00D62480 out=0 markers=1 season=4 target=4 kick=0 venue=WinterFestival window=0 snap=0 hour=4.00 name=Winter Festival"
+      ]
+    },
+    "^ts3fixes: festival-state: lot=0x[0-9A-F]{16} out=0 markers=1 season=[1-5] target=[1-5] kick=0 ": {
+      "match": [
+        "ts3fixes: festival-state: lot=0x7D6F001A00D62480 out=0 markers=1 season=1 target=1 kick=0 venue=SpringFestival window=0 snap=0 hour=4.10 name=Spring Festival"
+      ],
+      "noMatch": [
+        "ts3fixes: festival-state: lot=0x7D6F001A00D62480 out=0 markers=1 season=3 target=4 kick=1 venue=FallFestival window=0 snap=0 hour=0.10 name=Fall Festival"
+      ]
+    },
+    "cloudedborn: .* threw": {
+      "match": [
+        "ts3fixes: cloudedborn: lot-type page-in threw NullReferenceException"
+      ],
+      "noMatch": [
+        "ts3fixes: cloudedborn: festival-in lot=0x7D6F001A00D62480 replay=alarms season=3/3 kick=1 missed=0 vis=shown:40,hidden:160,fixed:0 eggs=none"
+      ]
+    },
+    "clouded: native fault": {
+      "match": [
+        "clouded: native fault at 0x1234"
+      ],
+      "noMatch": [
+        "clouded: native ok"
+      ]
+    },
+    "clouded: fault in": {
+      "match": [
+        "clouded: fault in page-in"
+      ],
+      "noMatch": [
+        "clouded: page-in ok"
+      ]
+    },
+    "census=differs": {
+      "match": [
+        "ts3fixes: recloud in lot=0x7D6F001A00D62480 census=differs objects=711/726 same=0"
+      ],
+      "noMatch": [
+        "ts3fixes: recloud in lot=0x7D6F001A00D62480 census=equal objects=726/726 same=0"
+      ]
+    },
+    "^ts3fixes: cloudedborn: differs lot=": {
+      "match": [
+        "ts3fixes: cloudedborn: differs lot=0x7D6F001A00D62480 objects=1/2"
+      ],
+      "noMatch": [
+        "ts3fixes: cloudedborn: festival-out lot=0x7D6F001A00D62480"
+      ]
+    },
+    "^ts3fixes: recloud.* (FAIL|fail) ": {
+      "match": [
+        "ts3fixes: recloud: FAIL catch-up lot=0x7D6F001A00D62480 (x)"
+      ],
+      "noMatch": [
+        "ts3fixes: recloud in lot=0x7D6F001A00D62480 census=equal objects=726/726 same=0"
+      ]
+    },
+    "^ts3fixes: recloud refused lot=0x[0-9A-F]{16}: (active lot|household|unknown fact)": {
+      "match": [
+        "ts3fixes: recloud refused lot=0x7D6F001A00D62480: household"
+      ],
+      "noMatch": [
+        "ts3fixes: recloud refused lot=0x7D6F001A00D62480: festival window (markers=1 sub=kEP8_Festival)"
+      ]
+    },
+    "clouded-desim: household-touched": {
+      "match": [
+        "ts3fixes: clouded-desim: household-touched sim=1"
+      ],
+      "noMatch": [
+        "ts3fixes: clouded-desim: ok"
+      ]
+    },
+    "[/]Users[/][^<]": {
+      "match": [
+        "path C:/Users/<user>/Documents"
+      ],
+      "noMatch": [
+        "path <user>/Documents"
+      ]
+    },
+    "festival-(in|out) lot=0x[0-9A-F]{16} MISS": {
+      "match": [
+        "ts3fixes: cloudedborn: festival-in lot=0x7D6F001A00D62480 MISS markers=0"
+      ],
+      "noMatch": [
+        "ts3fixes: cloudedborn: festival-in lot=0x7D6F001A00D62480 replay=alarms season=3/3 kick=1 missed=0 vis=shown:40,hidden:160,fixed:0 eggs=none"
+      ]
+    },
+    "lost:[1-9]": {
+      "match": [
+        "ts3fixes: cloudedborn: festival-in lot=0x7D6F001A00D62480 replay=alarms season=1/1 kick=0 missed=0 vis=shown:1,hidden:2,fixed:0 eggs=12,remapped:10,lost:2"
+      ],
+      "noMatch": [
+        "ts3fixes: cloudedborn: festival-in lot=0x7D6F001A00D62480 replay=alarms season=3/3 kick=1 missed=0 vis=shown:40,hidden:160,fixed:0 eggs=none"
+      ]
+    },
+    "festival-state: REFUSED": {
+      "match": [
+        "ts3fixes: festival-state: REFUSED no lot any"
+      ],
+      "noMatch": [
+        "ts3fixes: festival-state: lot=0x7D6F001A00D62480 out=0 markers=1 season=3 target=3 kick=0 venue=FallFestival window=0 snap=0 hour=4.00 name=Central Park"
+      ]
+    },
+    "(get_Name|GetMetaAutonomyVenueType).*(REFUSED|not patched|PATCHED TWICE)": {
+      "match": [
+        "ts3fixes: patch Lot.get_Name not patched"
+      ],
+      "noMatch": [
+        "ts3fixes: patch Lot.get_Name ok"
+      ]
+    },
+    "festival-kick lot=0x[0-9A-F]{16} deferred dropped": {
+      "match": [
+        "ts3fixes: cloudedborn: festival-kick lot=0x0000000000AB12CD deferred dropped markers=0"
+      ],
+      "noMatch": [
+        "ts3fixes: cloudedborn: festival-kick lot=0x0000000000AB12CD deferred yielding=1"
+      ]
+    },
+    "festival-kick lot=0x[0-9A-F]{16} deferred yielding=0": {
+      "match": [
+        "ts3fixes: cloudedborn: festival-kick lot=0x0000000000AB12CD deferred yielding=0"
+      ],
+      "noMatch": [
+        "ts3fixes: cloudedborn: festival-kick lot=0x0000000000AB12CD deferred yielding=1"
+      ]
+    },
+    "festival deferred kick threw": {
+      "match": [
+        "ts3fixes: cloudedborn: festival deferred kick threw NullReferenceException: x"
+      ],
+      "noMatch": [
+        "ts3fixes: cloudedborn: festival-kick lot=0x0000000000AB12CD kicked=1"
+      ]
+    }
+  },
+  "jobs": [
+    {
+      "id": "sv-festival-fix",
+      "note": "[festival-1209] fix arm, Sunset Valley (repro clouded-festival-sv).",
+      "asi": "game-copy/ts3native.asi.clouded-cost-1208v",
+      "iniBase": "game-copy/ts3native.ini.clouded-cost-1208v",
+      "releaseDefaults": true,
+      "noiseCheck": false,
+      "save": "menu",
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "clearUserDirs": [
+        "ts3native/lw/clouded/skip"
+      ],
+      "fixesPackage": "game-copy/ts3fixes.package.clouded-cost-1208v",
+      "timeoutMin": 60,
+      "ini": {
+        "Clouded.Born": 1,
+        "Startup.DxDiagCache": 1,
+        "Clouded.Verbose": 0
+      },
+      "run": {
+        "repro": "clouded-festival-sv"
+      },
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kCloudedBorn(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedRecloud(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedSeasonReplay(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedAlarmCarry(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedFestivalLots(, |$)": 1,
+        "^OK   clouded: born version 1 Born=1 ": 1,
+        "^ts3fixes: cloudedborn: festival-out lot=0x[0-9A-F]{16} season=[1-4] venue=\\w+Festival open=": 3,
+        "^ts3fixes: cloudedborn: festival-due lot=0x[0-9A-F]{16} kick hour=": 2,
+        "^ts3fixes: cloudedborn: festival-due lot=0x[0-9A-F]{16} window hour=": 1,
+        "^ts3fixes: cloudedborn: festival-in lot=0x[0-9A-F]{16} replay=alarms season=[1-5]/[1-5] kick=1 missed=0 vis=": 1,
+        "^ts3fixes: cloudedborn: festival-in lot=0x[0-9A-F]{16} replay=alarms season=[1-5]/[1-5] kick=0 missed=0 vis=": 1,
+        "^ts3fixes: cloudedborn: festival-in lot=0x[0-9A-F]{16} replay=kick season=[1-5]/[1-5] kick=1 missed=1 vis=": 1,
+        "^ts3fixes: cloudedborn: festival-kick lot=0x[0-9A-F]{16} kicked=1$": 1,
+        "^ts3fixes: recloud in lot=0x[0-9A-F]{16} census=equal ": 3,
+        "^ts3fixes: festival-state: lot=0x[0-9A-F]{16} out=1 markers=0 season=[1-5] target=[1-5] kick=0 venue=[A-Za-z]+ window=0 snap=1 ": 1,
+        "^ts3fixes: festival-state: lot=0x[0-9A-F]{16} out=0 markers=1 season=[1-5] target=[1-5] kick=0 venue=[A-Za-z]+ window=0 ": 1,
+        "^ts3fixes: festival-state: lot=0x[0-9A-F]{16} out=0 markers=1 season=[1-5] target=[1-5] kick=1 ": 1,
+        "^ts3fixes: festival-state: lot=0x[0-9A-F]{16} out=0 markers=1 season=[1-5] target=[1-5] kick=0 venue=[A-Za-z]+ window=1 ": 1,
+        "^ts3fixes: festival-state: lot=0x[0-9A-F]{16} out=0 markers=1 season=[1-5] target=[1-5] kick=0 ": 4
+      },
+      "logForbid": {
+        "cloudedborn: .* threw": 0,
+        "clouded: native fault": 0,
+        "clouded: fault in": 0,
+        "census=differs": 0,
+        "^ts3fixes: cloudedborn: differs lot=": 0,
+        "^ts3fixes: recloud.* (FAIL|fail) ": 0,
+        "^ts3fixes: recloud refused lot=0x[0-9A-F]{16}: (active lot|household|unknown fact)": 0,
+        "clouded-desim: household-touched": 0,
+        "[/]Users[/][^<]": 0,
+        "festival-(in|out) lot=0x[0-9A-F]{16} MISS": 0,
+        "lost:[1-9]": 0,
+        "festival-state: REFUSED": 0,
+        "(get_Name|GetMetaAutonomyVenueType).*(REFUSED|not patched|PATCHED TWICE)": 0,
+        "festival-kick lot=0x[0-9A-F]{16} deferred dropped": 0,
+        "festival-kick lot=0x[0-9A-F]{16} deferred yielding=0": 0,
+        "festival deferred kick threw": 0
+      }
+    },
+    {
+      "id": "sv-festival-vanilla",
+      "note": "[festival-1209] vanilla arm, Sunset Valley (repro clouded-festival-vanilla-sv; Clouded.Born=0, switch off).",
+      "asi": "game-copy/ts3native.asi.clouded-cost-1208v",
+      "iniBase": "game-copy/ts3native.ini.clouded-cost-1208v",
+      "releaseDefaults": true,
+      "noiseCheck": false,
+      "save": "menu",
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "clearUserDirs": [
+        "ts3native/lw/clouded/skip"
+      ],
+      "fixesPackage": "game-copy/ts3fixes.package.clouded-cost-1208v",
+      "timeoutMin": 40,
+      "ini": {
+        "Clouded.Born": 0,
+        "Startup.DxDiagCache": 1,
+        "Clouded.Verbose": 0
+      },
+      "run": {
+        "repro": "clouded-festival-vanilla-sv"
+      },
+      "logRequire": {
+        "^ts3fixes: festival-state: lot=0x[0-9A-F]{16} out=0 markers=1 season=[1-5] target=[1-5] kick=0 venue=[A-Za-z]+ window=0 ": 1,
+        "^ts3fixes: festival-state: lot=0x[0-9A-F]{16} out=0 markers=1 season=[1-5] target=[1-5] kick=1 ": 1,
+        "^ts3fixes: festival-state: lot=0x[0-9A-F]{16} out=0 markers=1 season=[1-5] target=[1-5] kick=0 venue=[A-Za-z]+ window=1 ": 1,
+        "^ts3fixes: festival-state: lot=0x[0-9A-F]{16} out=0 markers=1 season=[1-5] target=[1-5] kick=0 ": 4,
+        "^ts3fixes: settings on: (.*, )?kCloudedFestivalLots(, |$)": 1
+      },
+      "logForbid": {
+        "cloudedborn: .* threw": 0,
+        "clouded: native fault": 0,
+        "clouded: fault in": 0,
+        "census=differs": 0,
+        "^ts3fixes: cloudedborn: differs lot=": 0,
+        "^ts3fixes: recloud.* (FAIL|fail) ": 0,
+        "^ts3fixes: recloud refused lot=0x[0-9A-F]{16}: (active lot|household|unknown fact)": 0,
+        "clouded-desim: household-touched": 0,
+        "[/]Users[/][^<]": 0,
+        "festival-(in|out) lot=0x[0-9A-F]{16} MISS": 0,
+        "lost:[1-9]": 0,
+        "festival-state: REFUSED": 0,
+        "(get_Name|GetMetaAutonomyVenueType).*(REFUSED|not patched|PATCHED TWICE)": 0
+      }
+    }
+  ]
+}

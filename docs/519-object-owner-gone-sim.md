@@ -59,3 +59,25 @@ with `{ sim, null }`, and `AddComponentInternal` finds the constructor by `list.
 null thief throws `NullReferenceException` before any component exists [verified: the repro's first run, 2026-11-02
 00:33; static read of `AddComponentInternal`]. Whether any EA interaction still reaches `SetRewardGiver` is not checked
 here; the seed adds the component with the one-argument constructor and sets the owner by reflection.
+
+## 5. A Sim we hold without a body (`HeldRefs.cs`, 2026-12-13, not run)
+
+The clouding unload stub and far-Sim remove a Sim's body and bring it back. The sweep took that for a Sim that left: the
+giver's component was removed for good, and a pregnancy's `mDad` became null and stayed null.
+
+- **Predicate** `HeldBodiless`: a stub claim (`sDs`), a claim that just ended (`sHeldBack`) or a far-Sim record (`FcHeld`), on a valid, living description. Both branches skip the drop while it is true.
+- **Return:** the old sweep did not prove the relink: `CheckForDad` ran once, when the father had no body, and the delta walk visits an object once per gone Sim. Now `DsBuilt` notes the Sim and `HeldBackTick` sets both references to the new body, also for a mother whose `Continue` ran while the father was held, and gives the "Pregnant" topic again under EA's rule.
+- **Save:** EA writes `DadDescriptionId` and links the father at a load (`Pregnancy.Continue`) if he has a body [verified in code]. The giver has no id in the component, and no mod data may go into a save, so givers and fathers never take the direct save: `DsMake` gives them a body, the relink runs, then EA writes. A Sim that cannot get one (role, genie, no home) loses the reference in that save; a theft keeps its history.
+- **Report:** one line per load, `heldrefs: skips N ...`, at the first pass that kept something; `Fixes.HeldRefsState()` gives the running numbers.
+
+Pre-mortem: the save scan walks every object once (its time is in the `heldrefs: save scan` line); the old body stays in memory while held; objects on a lot that is out are not walked.
+
+Static review: the delta-verify counts (`OwnerGone`, `DdGoneRefs`) leave held Sims out, `HeldDads` notes the index after a write.
+
+## 6. `seasonsdeadsim` is on (2026-12-13)
+
+Read in code: EA makes a new `Motives` for each body, and that registers its own listener, so a listener of a removed body is never needed. One fault fixed: a Sim that still has its object but is not its description's Sim at that moment lost its live listener; household, selected and unknown-scope Sims now keep it.
+
+## 7. `clouddesimtied` in the 1212e test packages (2026-12-13)
+
+On in the test packages only; the code default and the release list stay off. The rule knows pregnancy of the NPC itself, romance with the household, guests, invitations and a possible phone call. It does not know fatherhood, so a father can still lose his body; section 5 links him to the new one.

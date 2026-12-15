@@ -232,12 +232,16 @@
         "ts3fixes: clouded-desim: walkoff sim=Ann Bee lot=0x08F3005343EB3F30 ms=900 result=destroyed unseen"
       ]
     },
-    "cloudedborn: replay lot=0x[0-9A-F]{16} step [^ ]+ threw ": {
+    "cloudedborn: replay (lot=0x[0-9A-F]{16} step [^ ]+ threw |step .+ FAIL )": {
       "match": [
-        "ts3fixes: cloudedborn: replay lot=0x0908001F397A8970 step UpdateSeason threw NullReferenceException: x"
+        "ts3fixes: cloudedborn: replay lot=0x0908001FDB5CDC40 step Counter threw NullReferenceException: x",
+        "ts3fixes: cloudedborn: replay step tomb FAIL TargetException: Unable to invoke an invalid target. lot=0x6C11001AFEEEF710",
+        "ts3fixes: cloudedborn: replay step EP-B fixups FAIL InvalidOperationException: BarProfessional: NullReferenceException: x lot=0x0908001FDB5CDC40"
       ],
       "noMatch": [
-        "ts3fixes: cloudedborn: replay lot=0x0908001F397A8970 wbd-adopted=1 old-instance=0 others=0"
+        "ts3fixes: cloudedborn: pagein lot=0x0908001FDB5CDC40 why=x rc=0 census=equal",
+        "ts3fixes: cloudedborn: apartment-replay lot=0x0908001FDB5CDC40 households=1 sims=2",
+        "ts3fixes: cloudedborn: day-replay lot=0x0908001FDB5CDC40 cleanup=unknown-scope"
       ]
     },
     "[/]Users[/][^<]": {
@@ -415,6 +419,16 @@
         "cloudedborn: adventure key ask site=pre-accept lot=0x00000000000A1B2C pagein=ok keys-ready=no",
         "cloudedborn: adventure key ask site=pre-accept lot=0x00000000000A1B2C pagein=failed keys-ready=yes"
       ]
+    },
+    "clouded-catchup: lot=0x[0-9A-F]{16} (threw|FAIL) ": {
+      "match": [
+        "ts3fixes: clouded-catchup: lot=0x090800218A79BDF0 threw TargetException",
+        "ts3fixes: clouded-catchup: lot=0x090800218A79BDF0 FAIL TargetException: Unable to invoke an invalid target."
+      ],
+      "noMatch": [
+        "ts3fixes: clouded-catchup: lot=0x7D6F0019FAF78910 mechanisms=none dt=0.0h fires=0 moved=0 plants=0 plants-without-alarm=0 threw=2",
+        "ts3fixes: clouded-catchup: pick lot=0x0812000000000123 marked=14"
+      ]
     }
   },
   "jobs": [
@@ -476,7 +490,8 @@
         "cloudedborn: pagein lot=0x[0-9A-F]{16} why=must-load: tomb room or apartment shell": 0,
         "^ts3fixes: cloudedborn: household-born lot=0x": 0,
         "clouded-desim: household-touched": 0,
-        "cloudedborn: replay lot=0x[0-9A-F]{16} step [^ ]+ threw ": 0,
+        "cloudedborn: replay (lot=0x[0-9A-F]{16} step [^ ]+ threw |step .+ FAIL )": 0,
+        "clouded-catchup: lot=0x[0-9A-F]{16} (threw|FAIL) ": 0,
         "[/]Users[/][^<]": 0,
         "cloudedborn: adventure key ask threw": 0,
         "cloudedborn: adventure key ask .*keys-ready=no": 0
@@ -545,7 +560,8 @@
         "cloudedborn: pagein lot=0x[0-9A-F]{16} why=must-load: tomb room or apartment shell": 0,
         "^ts3fixes: cloudedborn: household-born lot=0x": 0,
         "clouded-desim: household-touched": 0,
-        "cloudedborn: replay lot=0x[0-9A-F]{16} step [^ ]+ threw ": 0,
+        "cloudedborn: replay (lot=0x[0-9A-F]{16} step [^ ]+ threw |step .+ FAIL )": 0,
+        "clouded-catchup: lot=0x[0-9A-F]{16} (threw|FAIL) ": 0,
         "[/]Users[/][^<]": 0,
         "cloudedborn: adventure key ask threw": 0,
         "cloudedborn: adventure key ask .*keys-ready=no": 0,
@@ -610,7 +626,8 @@
         "cloudedborn: pagein lot=0x[0-9A-F]{16} why=must-load: tomb room or apartment shell": 0,
         "^ts3fixes: cloudedborn: household-born lot=0x": 0,
         "clouded-desim: household-touched": 0,
-        "cloudedborn: replay lot=0x[0-9A-F]{16} step [^ ]+ threw ": 0,
+        "cloudedborn: replay (lot=0x[0-9A-F]{16} step [^ ]+ threw |step .+ FAIL )": 0,
+        "clouded-catchup: lot=0x[0-9A-F]{16} (threw|FAIL) ": 0,
         "[/]Users[/][^<]": 0,
         "cloudedborn: adventure key ask threw": 0,
         "cloudedborn: adventure key ask .*keys-ready=no": 0

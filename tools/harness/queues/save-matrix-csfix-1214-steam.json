@@ -1,0 +1,132 @@
+{
+  "note": "save-matrix-csfix-1214-steam (2026-12-15, written, NOT RUN): the Steam 1.67 save matrix on the clouding build csfix-1214-steam167b (native 0.36.366-savedefer3, clouding on: Clouded.Born and Clouded.SaveLoad), BP, SV and IP, fixes shipped. Duet's queue save-matrix-v035-saves-1214-steam (duet/steam-save-matrix 0e383d217) repinned from steam-v035-1213b to this build; it plays after the save tests of saveload-resave-1214-steam. Clouding build, proven on Steam only: no EA twin. Pass rules as in the original.",
+  "stopQueueOnFail": true,
+  "agentPackage": "game-copy/ts3agent.package.clouding-1216-steam167",
+  "gateBranch": "test/clouded-save-fix-steam-1214",
+  "edition": "steam",
+  "rewind": "off",
+  "regexCases": {
+    "^ts3fixes: settings on: (.*, )?kCloudedBorn(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kCloudedA, kCloudedBorn, kCloudedZ",
+        "ts3fixes: settings on: kCloudedBorn",
+        "ts3fixes: settings on: kCastFill, kCloudedBorn, kCloudedVacant"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kCloudedBornX, kCloudedZ",
+        "ts3fixes: settings on: kCloudedBornX"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kCloudedSaveLoad(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kCloudedBorn, kCloudedSaveLoad, kCloudedVacant",
+        "ts3fixes: settings on: kCloudedSaveLoad"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kCloudedSaveLoadX"
+      ]
+    },
+    "^ts3native 0\\.36\\.366-savedefer3 ": {
+      "match": [
+        "ts3native 0.36.366-savedefer3 loaded"
+      ],
+      "noMatch": [
+        "ts3native 0.36.366-savemark1214b loaded",
+        "ts3native 0.36.348-int1212c loaded",
+        "ts3native 0.36.349-int1212d loaded"
+      ]
+    }
+  },
+  "jobs": [
+    {
+      "id": "bp-savematrix-csfix-1214-steam",
+      "note": "[est 45 to 60 min] Full save matrix in release mode on Baseline-BP-Spring (docs/TESTING.md). Pass: every case passes, reload included (both loads run by queue.ts), 0 crashes, no new script error.",
+      "asi": "game-copy/ts3native.asi.csfix-1214-steam167b",
+      "iniBase": "game-copy/ts3native.ini.csfix-1214-steam167b",
+      "fixesPackage": "game-copy/ts3fixes.package.csfix-1214-steam167b",
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "matrix": []
+      },
+      "saveMatrix": {
+        "fixes": "shipped"
+      },
+      "minCounters": 79,
+      "timeoutMin": 90,
+      "scriptErrorsMax": 0,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kCloudedBorn(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedSaveLoad(, |$)": 1,
+        "^ts3native 0\\.36\\.366-savedefer3 ": 1
+      },
+      "pinReason": "csfix-1214-steam167b: test/clouded-save-fix-steam-1214, asi, ini, ts3fixes and agent of one set (clouding on)",
+      "ini": {
+        "Clouded.Born": 1,
+        "Clouded.SaveLoad": 1
+      }
+    },
+    {
+      "id": "sv-savematrix-csfix-1214-steam",
+      "note": "[est 45 to 60 min] Full save matrix in release mode on Baseline-SV-Spring (docs/TESTING.md). Pass: every case passes, reload included (both loads run by queue.ts), 0 crashes, no new script error.",
+      "asi": "game-copy/ts3native.asi.csfix-1214-steam167b",
+      "iniBase": "game-copy/ts3native.ini.csfix-1214-steam167b",
+      "fixesPackage": "game-copy/ts3fixes.package.csfix-1214-steam167b",
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "save": "Baseline-SV-Spring",
+      "run": {
+        "matrix": []
+      },
+      "saveMatrix": {
+        "fixes": "shipped"
+      },
+      "minCounters": 79,
+      "timeoutMin": 90,
+      "scriptErrorsMax": 0,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kCloudedBorn(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedSaveLoad(, |$)": 1,
+        "^ts3native 0\\.36\\.366-savedefer3 ": 1
+      },
+      "pinReason": "csfix-1214-steam167b: test/clouded-save-fix-steam-1214, asi, ini, ts3fixes and agent of one set (clouding on)",
+      "ini": {
+        "Clouded.Born": 1,
+        "Clouded.SaveLoad": 1
+      }
+    },
+    {
+      "id": "ip-savematrix-csfix-1214-steam",
+      "note": "[est 45 to 60 min] Full save matrix in release mode on Baseline-IP-Spring (docs/TESTING.md). Pass: every case passes, reload included (both loads run by queue.ts), 0 crashes, no new script error.",
+      "asi": "game-copy/ts3native.asi.csfix-1214-steam167b",
+      "iniBase": "game-copy/ts3native.ini.csfix-1214-steam167b",
+      "fixesPackage": "game-copy/ts3fixes.package.csfix-1214-steam167b",
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "save": "Baseline-IP-Spring",
+      "run": {
+        "matrix": []
+      },
+      "saveMatrix": {
+        "fixes": "shipped"
+      },
+      "minCounters": 79,
+      "timeoutMin": 90,
+      "scriptErrorsMax": 0,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kCloudedBorn(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedSaveLoad(, |$)": 1,
+        "^ts3native 0\\.36\\.366-savedefer3 ": 1
+      },
+      "pinReason": "csfix-1214-steam167b: test/clouded-save-fix-steam-1214, asi, ini, ts3fixes and agent of one set (clouding on)",
+      "ini": {
+        "Clouded.Born": 1,
+        "Clouded.SaveLoad": 1
+      }
+    }
+  ]
+}

@@ -1,0 +1,285 @@
+{
+  "note": "clouded-catchup-timed-1210: docs/404 ranks 1, 2, 5 (docs/370 sec. 54.9), switches kCloudedNpcParty, kCloudedHolidayLights, kWeatherStoneBind (ON in source and sets). CORRECTNESS, NOT RUN, NOT CHAINED (exact-pagein-first): timed-parties starts costume / feast / pool / house NPC parties (host home must page in, paged=1); timed-stone counts WeatherStone objects over two save reloads (stones 1 instance 1; EA bug otherwise 2, 3); timed-lights lights one NPC home and reads the engine state after the natural re-cloud passes (I-777-1: holidaylights lines). Ranks 3 (stale once-fire: needs a full-moon graveyard page-in at noon, natural, line stale-skipped=N in clouded-catchup lines) and 4 (protest: no forced op, University protest is natural) have no forced repro. Build ts3fixes.catchup-timed-1210 (stage as game-copy/ts3fixes.package.clouded-cost-1208w).",
+  "stopQueueOnFail": false,
+  "agentPackage": "game-copy/ts3agent.package.clouded-cost-1208x",
+  "regexCases": {
+    "^ts3fixes: settings on: (.*, )?kCloudedBorn(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kCloudedA, kCloudedBorn, kCloudedZ",
+        "ts3fixes: settings on: kCloudedBorn",
+        "ts3fixes: settings on: kCastFill, kCloudedBorn, kCloudedVacant"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kCloudedBornX, kCloudedZ",
+        "ts3fixes: settings on: kCloudedBornX"
+      ]
+    },
+    "^OK   clouded: born version 1 Born=1 ": {
+      "match": [
+        "OK   clouded: born version 1 Born=1 Verbose=0: lot vtable +0x24 slot 0x0106528C 0x00C70320 -> born thunk, read back ok",
+        "OK   clouded: born version 1 Born=1 Verbose=0 KeepObjects=0: lot vtable"
+      ],
+      "noMatch": [
+        "SKIP clouded: born version 1 Born=0 Verbose=0: off (Born=0)",
+        "SKIP clouded: born version 1 Born=0 Verbose=0"
+      ]
+    },
+    "clouded: born mark-written lots=[1-9]": {
+      "match": [
+        "clouded: born mark-written lots=12 lw/clouded/skip/x.txt"
+      ],
+      "noMatch": [
+        "clouded: born mark-written lots=0 x",
+        "clouded: born mark-fail lots=3 x"
+      ]
+    },
+    "^ts3fixes: cloudedborn: (npc party happening|party host home|npc party home) lot=0x[0-9A-F]{16} .*paged=1": {
+      "match": [
+        "ts3fixes: cloudedborn: npc party happening lot=0x0812000000000123 paged=1 n=3",
+        "ts3fixes: cloudedborn: party host home lot=0x0812000000000123 paged=1 n=1"
+      ],
+      "noMatch": [
+        "ts3fixes: cloudedborn: npc party happening lot=0x0812000000000123 paged=0 n=3",
+        "ts3fixes: cloudedborn: npc party happening lot=none paged=1"
+      ]
+    },
+    "weatherstonebind: bound the loaded stone n=[1-9]": {
+      "match": [
+        "ts3fixes: weatherstonebind: bound the loaded stone n=1"
+      ],
+      "noMatch": [
+        "ts3fixes: weatherstonebind: second stone destroyed n=1",
+        "ts3fixes: weatherstonebind: bound the loaded stone n=0"
+      ]
+    },
+    "^ts3fixes: cloudedborn: holidaylights (out|in) lot=0x[0-9A-F]{16} engine=[01] recorded=1": {
+      "match": [
+        "ts3fixes: cloudedborn: holidaylights out lot=0x0812000000000123 engine=1 recorded=1",
+        "ts3fixes: cloudedborn: holidaylights in lot=0x0812000000000123 engine=0 recorded=1 reapplied=1"
+      ],
+      "noMatch": [
+        "ts3fixes: cloudedborn: holidaylights in lot=0x0812000000000123 engine=1 recorded=0 reapplied=0"
+      ]
+    },
+    "^ts3native 0.36.338-cc1208x ": {
+      "match": [
+        "ts3native 0.36.338-cc1208x (Steam 1.67)"
+      ],
+      "noMatch": [
+        "ts3native 0.36.334-cc1208u (Steam 1.67)"
+      ]
+    }
+  },
+  "jobs": [
+    {
+      "id": "timed-parties",
+      "note": "[clouded-catchup-timed-1210] repro clouded-timed-parties",
+      "releaseDefaults": true,
+      "noiseCheck": false,
+      "save": "menu",
+      "scriptErrorsMax": 0,
+      "timeoutMin": 60,
+      "ini": {
+        "Clouded.Born": 1,
+        "Clouded.Verbose": 0,
+        "Clouded.ReserveIds": 1,
+        "Clouded.KeepScriptState": 1,
+        "UserDiag.LinesPerPrefix": 8000,
+        "Clouded.SlicedPageIn": 1,
+        "Startup.DxDiagCache": 1
+      },
+      "run": {
+        "repro": "clouded-timed-parties"
+      },
+      "logRequire": {
+        "^ts3native 0.36.338-cc1208x ": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedBorn(, |$)": 1,
+        "^OK   clouded: born version 1 Born=1 ": 1,
+        "clouded: born mark-written lots=[1-9]": 1,
+        "^ts3fixes: cloudedborn: (npc party happening|party host home|npc party home) lot=0x[0-9A-F]{16} .*paged=1": 1
+      },
+      "logForbid": {
+        "clouded: native fault": 0,
+        "clouded: fault in": 0,
+        "cloudedborn: .* threw": 0,
+        "clouded: born manifest-fail": 0,
+        "clouded: born mark-fail": 0,
+        "[/]Users[/][^<]": 0,
+        "cloudedborn: roundtrip .* differs [1-9]": 0,
+        "clouded: born mark-refused": 0,
+        "^ts3fixes: cloudedborn: differs lot=": 0,
+        "^ts3fixes: cloudedborn: pagein lot=0x[0-9A-F]{16} why=.* census=differs": 0,
+        "^ts3fixes: cloudedborn: foreign lot=": 0,
+        "clouded: born manifest-read .* world file changed": 0,
+        "cloudedborn: pagein lot=0x[0-9A-F]{16} why=must-load: tomb room or apartment shell": 0,
+        "^ts3fixes: cloudedborn: kept-settle lot=0x[0-9A-F]{16} .* twins=[1-9]": 0,
+        "^ts3fixes: cloudedborn: arch-twins lot=0x[0-9A-F]{16} .* busy=[1-9]": 0,
+        "^ts3fixes: cloudedborn: household-born lot=0x": 0,
+        "^ts3fixes: settings on: (.*, )?kCloudedRecordSkip(, |$)": 0,
+        "cloudedborn: roundtrip-diff lot=0x[0-9A-F]{16} objects [0-9]+/[0-9]+ native [0-9]+ sims [0-9]+ diff ": 0,
+        "sliced-pagein: fault": 0,
+        "cloudedborn: household-held-born lot=": 0,
+        "cloudedborn: household-born lot=": 0,
+        "^ts3fixes: cloudedborn: tomb treasure replay lot=0x[0-9A-F]{16} chests=\\d+ treasure=\\d+ spawn=[1-9]\\d* made=0$": 0,
+        "^ts3fixes: cloudedborn: tomb treasure replay missing TreasureSpawnPoint\\.mSpawnedTreasure": 0,
+        "clouded-desim: household-touched": 0,
+        "clouded-catchup: .*(threw|reflect-failed|no-alarm-manager)": 0,
+        "clouded-catchup: lot=0x[0-9A-F]{16} .*(unknown-scope|household)": 0,
+        "clouded-catchup: lot=0x[0-9A-F]{16} .* capped": 0,
+        "^ts3fixes: clouded-catchup: lot=0x[0-9A-F]{16} .* lost=([3-9][0-9]|2[6-9]|[0-9]{3,})": 0,
+        "^ts3fixes: clouded-catchup: lot=0x[0-9A-F]{16} .* threw=": 0,
+        "clouded-catchup: state lot=.* fruit-off-harvest=[1-9]": 0,
+        "clouded-catchup: state lot=.* fires=[1-9]": 0
+      },
+      "clearUserDirs": [
+        "ts3native/lw/clouded/skip"
+      ],
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "asi": "game-copy/ts3native.asi.clouded-cost-1208x",
+      "iniBase": "game-copy/ts3native.ini.clouded-cost-1208x",
+      "fixesPackage": "game-copy/ts3fixes.package.clouded-cost-1208x"
+    },
+    {
+      "id": "timed-stone",
+      "note": "[clouded-catchup-timed-1210] repro clouded-timed-stone",
+      "releaseDefaults": true,
+      "noiseCheck": false,
+      "save": "menu",
+      "scriptErrorsMax": 0,
+      "timeoutMin": 60,
+      "ini": {
+        "Clouded.Born": 1,
+        "Clouded.Verbose": 0,
+        "Clouded.ReserveIds": 1,
+        "Clouded.KeepScriptState": 1,
+        "UserDiag.LinesPerPrefix": 8000,
+        "Clouded.SlicedPageIn": 1,
+        "Startup.DxDiagCache": 1
+      },
+      "run": {
+        "repro": "clouded-timed-stone"
+      },
+      "logRequire": {
+        "^ts3native 0.36.338-cc1208x ": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedBorn(, |$)": 1,
+        "^OK   clouded: born version 1 Born=1 ": 1,
+        "clouded: born mark-written lots=[1-9]": 1,
+        "weatherstonebind: bound the loaded stone n=[1-9]": 1
+      },
+      "logForbid": {
+        "clouded: native fault": 0,
+        "clouded: fault in": 0,
+        "cloudedborn: .* threw": 0,
+        "clouded: born manifest-fail": 0,
+        "clouded: born mark-fail": 0,
+        "[/]Users[/][^<]": 0,
+        "cloudedborn: roundtrip .* differs [1-9]": 0,
+        "clouded: born mark-refused": 0,
+        "^ts3fixes: cloudedborn: differs lot=": 0,
+        "^ts3fixes: cloudedborn: pagein lot=0x[0-9A-F]{16} why=.* census=differs": 0,
+        "^ts3fixes: cloudedborn: foreign lot=": 0,
+        "clouded: born manifest-read .* world file changed": 0,
+        "cloudedborn: pagein lot=0x[0-9A-F]{16} why=must-load: tomb room or apartment shell": 0,
+        "^ts3fixes: cloudedborn: kept-settle lot=0x[0-9A-F]{16} .* twins=[1-9]": 0,
+        "^ts3fixes: cloudedborn: arch-twins lot=0x[0-9A-F]{16} .* busy=[1-9]": 0,
+        "^ts3fixes: cloudedborn: household-born lot=0x": 0,
+        "^ts3fixes: settings on: (.*, )?kCloudedRecordSkip(, |$)": 0,
+        "cloudedborn: roundtrip-diff lot=0x[0-9A-F]{16} objects [0-9]+/[0-9]+ native [0-9]+ sims [0-9]+ diff ": 0,
+        "sliced-pagein: fault": 0,
+        "cloudedborn: household-held-born lot=": 0,
+        "cloudedborn: household-born lot=": 0,
+        "^ts3fixes: cloudedborn: tomb treasure replay lot=0x[0-9A-F]{16} chests=\\d+ treasure=\\d+ spawn=[1-9]\\d* made=0$": 0,
+        "^ts3fixes: cloudedborn: tomb treasure replay missing TreasureSpawnPoint\\.mSpawnedTreasure": 0,
+        "clouded-desim: household-touched": 0,
+        "clouded-catchup: .*(threw|reflect-failed|no-alarm-manager)": 0,
+        "clouded-catchup: lot=0x[0-9A-F]{16} .*(unknown-scope|household)": 0,
+        "clouded-catchup: lot=0x[0-9A-F]{16} .* capped": 0,
+        "^ts3fixes: clouded-catchup: lot=0x[0-9A-F]{16} .* lost=([3-9][0-9]|2[6-9]|[0-9]{3,})": 0,
+        "^ts3fixes: clouded-catchup: lot=0x[0-9A-F]{16} .* threw=": 0,
+        "clouded-catchup: state lot=.* fruit-off-harvest=[1-9]": 0,
+        "clouded-catchup: state lot=.* fires=[1-9]": 0
+      },
+      "clearUserDirs": [
+        "ts3native/lw/clouded/skip"
+      ],
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "asi": "game-copy/ts3native.asi.clouded-cost-1208x",
+      "iniBase": "game-copy/ts3native.ini.clouded-cost-1208x",
+      "fixesPackage": "game-copy/ts3fixes.package.clouded-cost-1208x"
+    },
+    {
+      "id": "timed-lights",
+      "note": "[clouded-catchup-timed-1210] repro clouded-timed-lights",
+      "releaseDefaults": true,
+      "noiseCheck": false,
+      "save": "menu",
+      "scriptErrorsMax": 0,
+      "timeoutMin": 60,
+      "ini": {
+        "Clouded.Born": 1,
+        "Clouded.Verbose": 0,
+        "Clouded.ReserveIds": 1,
+        "Clouded.KeepScriptState": 1,
+        "UserDiag.LinesPerPrefix": 8000,
+        "Clouded.SlicedPageIn": 1,
+        "Startup.DxDiagCache": 1
+      },
+      "run": {
+        "repro": "clouded-timed-lights"
+      },
+      "logRequire": {
+        "^ts3native 0.36.338-cc1208x ": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedBorn(, |$)": 1,
+        "^OK   clouded: born version 1 Born=1 ": 1,
+        "clouded: born mark-written lots=[1-9]": 1,
+        "^ts3fixes: cloudedborn: holidaylights (out|in) lot=0x[0-9A-F]{16} engine=[01] recorded=1": 1
+      },
+      "logForbid": {
+        "clouded: native fault": 0,
+        "clouded: fault in": 0,
+        "cloudedborn: .* threw": 0,
+        "clouded: born manifest-fail": 0,
+        "clouded: born mark-fail": 0,
+        "[/]Users[/][^<]": 0,
+        "cloudedborn: roundtrip .* differs [1-9]": 0,
+        "clouded: born mark-refused": 0,
+        "^ts3fixes: cloudedborn: differs lot=": 0,
+        "^ts3fixes: cloudedborn: pagein lot=0x[0-9A-F]{16} why=.* census=differs": 0,
+        "^ts3fixes: cloudedborn: foreign lot=": 0,
+        "clouded: born manifest-read .* world file changed": 0,
+        "cloudedborn: pagein lot=0x[0-9A-F]{16} why=must-load: tomb room or apartment shell": 0,
+        "^ts3fixes: cloudedborn: kept-settle lot=0x[0-9A-F]{16} .* twins=[1-9]": 0,
+        "^ts3fixes: cloudedborn: arch-twins lot=0x[0-9A-F]{16} .* busy=[1-9]": 0,
+        "^ts3fixes: cloudedborn: household-born lot=0x": 0,
+        "^ts3fixes: settings on: (.*, )?kCloudedRecordSkip(, |$)": 0,
+        "cloudedborn: roundtrip-diff lot=0x[0-9A-F]{16} objects [0-9]+/[0-9]+ native [0-9]+ sims [0-9]+ diff ": 0,
+        "sliced-pagein: fault": 0,
+        "cloudedborn: household-held-born lot=": 0,
+        "cloudedborn: household-born lot=": 0,
+        "^ts3fixes: cloudedborn: tomb treasure replay lot=0x[0-9A-F]{16} chests=\\d+ treasure=\\d+ spawn=[1-9]\\d* made=0$": 0,
+        "^ts3fixes: cloudedborn: tomb treasure replay missing TreasureSpawnPoint\\.mSpawnedTreasure": 0,
+        "clouded-desim: household-touched": 0,
+        "clouded-catchup: .*(threw|reflect-failed|no-alarm-manager)": 0,
+        "clouded-catchup: lot=0x[0-9A-F]{16} .*(unknown-scope|household)": 0,
+        "clouded-catchup: lot=0x[0-9A-F]{16} .* capped": 0,
+        "^ts3fixes: clouded-catchup: lot=0x[0-9A-F]{16} .* lost=([3-9][0-9]|2[6-9]|[0-9]{3,})": 0,
+        "^ts3fixes: clouded-catchup: lot=0x[0-9A-F]{16} .* threw=": 0,
+        "clouded-catchup: state lot=.* fruit-off-harvest=[1-9]": 0,
+        "clouded-catchup: state lot=.* fires=[1-9]": 0
+      },
+      "clearUserDirs": [
+        "ts3native/lw/clouded/skip"
+      ],
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "asi": "game-copy/ts3native.asi.clouded-cost-1208x",
+      "iniBase": "game-copy/ts3native.ini.clouded-cost-1208x",
+      "fixesPackage": "game-copy/ts3fixes.package.clouded-cost-1208x"
+    }
+  ]
+}

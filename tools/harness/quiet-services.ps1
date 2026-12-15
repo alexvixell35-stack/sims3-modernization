@@ -12,7 +12,7 @@ next to this script. Fields: services (service names), processes (regex of lefto
 apps (process names closed only by a manual `quiet -Apps`). install copies it, so edit, then install again.
 
 Flag probe-out/quiet-services.flag (gitignored, no admin needed):
-  first word "updates"      -> services on, except while the game (Steam, retail or EA app exe) or a queue.ts runs
+  first word "updates"      -> services on, except while TS3W.exe or a queue.ts runs
   anything else / no file   -> services off
   Set-Content probe-out\quiet-services.flag updates    /    Remove-Item probe-out\quiet-services.flag
 
@@ -89,7 +89,7 @@ function Invoke-Restore {
 function Invoke-Sync {
   $on = (Test-Path $Flag) -and ((Get-Content $Flag -Raw) -match '^\s*updates\b')
   # never start vendor services under a running game or queue (the game closes between queue jobs)
-  $busy = (Get-Process -Name TS3W, TS3, Sims3Launcher -ErrorAction SilentlyContinue) -or (Get-CimInstance Win32_Process -Filter "Name='node.exe'" | Where-Object CommandLine -Match 'queue\.ts')
+  $busy = (Get-Process TS3W -ErrorAction SilentlyContinue) -or (Get-CimInstance Win32_Process -Filter "Name='node.exe'" | Where-Object CommandLine -Match 'queue\.ts')
   if ($on -and -not $busy) { Invoke-Restore } elseif (-not $on) { Invoke-Quiet }
 }
 

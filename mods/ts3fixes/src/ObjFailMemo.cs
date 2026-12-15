@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Runtime.CompilerServices;
 using Sims3.Gameplay.Abstracts;
 using Sims3.Gameplay.Actors;
@@ -38,6 +39,19 @@ namespace Ts3Fixes
     public static partial class Fixes
     {
         static readonly ObjFailMemoCore sOfm = new ObjFailMemoCore();
+
+        // PR #3 comment 7666799662 item 4: called when a clouded lot paged in (CbPageIn). Both fail memos key by object id, and the
+        // lot's objects come back under their old ids: pairs recorded before the lot left would refuse the new objects for up to
+        // an hour. Forgetting only gives EA's own answer back (vanilla); household Sims are never in either memo.
+        static void FailMemoPageIn(ulong lot)
+        {
+            if (sOfm.Count == 0 && sPfm.Count == 0) return;
+            Dictionary<ulong, bool> objs = new Dictionary<ulong, bool>();
+            int n = CloudedIc.LotCount(Lo(lot), Hi(lot));
+            for (int i = 0; i < n; i++) objs[CloudedIc.LotObject(Lo(lot), Hi(lot), i)] = true;
+            int a = sOfm.ForgetObjects(objs), b = sPfm.ForgetPools(objs);
+            if (a + b > 0) DiagLine("failmemo: page-in lot=0x" + lot.ToString("X16") + " forgot objfailmemo " + a + " poolfailmemo " + b);
+        }
         static int sOfmMinute = -1, sOfmLogged;
 
         static void OfmLog(string s)

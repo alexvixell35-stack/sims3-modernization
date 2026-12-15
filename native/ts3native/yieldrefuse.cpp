@@ -10,6 +10,15 @@
 // and ip. Logging only: the stolen bytes (mov ebx,[ebp-8]; push 0x108E7CC) run unchanged, the exception is EA's.
 // Lines: MaxLines (default 16) a session, then counted only (yrLinesDropped). Why: a once-seen quit / world-switch ScriptError
 // (Services.Simulate sim_sleep from ScriptProxy.Simulate, 2026-11-26 sv-switch-warm-2 and 2026-11-29 jit-final-1129).
+// The records start at ebp + g_idRecBase (interpdepth.h): ebp-0x4C74, or ebp-0x99A4 with [Interp] Depth128 on (before
+// 2026-12-04 the hook read the EA offset there and every line said "records: (unreadable)").
+// §40.2 (2026-12-04): which EA run cleared +0x148. Only these write it 0 on a task state [verified disassembly TS3W 1.67]:
+// RunTask 0xD7F000's reset path 0xD7F059 (the entry's reset byte, set by SetObjectToReset / DestroyObject: the run gets a
+// ResetException in state+0xC), teardown 0xD7F210 at 0xD7F23A (the same, run at once) and the state 0xD800BC makes for a new
+// or restored object's first run (yieldable only after that run). Each clears and then runs the state at once, and a state
+// with the flag clear cannot pause, so the writer belongs to this slice. The line adds the return addresses of the calls
+// that start a slice found on the C stack (innermost first) and state+0xC's class: a RunTask with a ResetException there =
+// 0xD7F059, a teardown 0xD7F210 = 0xD7F23A, the call at 0xD800FC = 0xD800BC.
 static const DWORD YR_THROW = TS3A(0x00E593B7);
 static const u8 kYrThrow[8] = {0x8B, 0x5D, 0xF8, 0x68, 0xCC, 0xE7, 0x08, 0x01};  // mov ebx,[ebp-8]; push 0x108E7CC (the message)
 static const int kYrRecStride = 0x130, kYrRecMax = 16;
@@ -69,23 +78,70 @@ static int YrDescribe(const u8* state, const u8* recs, const u8* frame, DWORD ip
     }
     return cause;
 }
-static void __cdecl YrOnRefuse(const u8* state, const u8* recs, const u8* frame, DWORD ip) {
+// §40.2 runs: return addresses of the calls that start a script slice (0 = no row on this build, never matched)
+static const DWORD kYrRunRet[7] = {TS3A(0x00D7FA74) ? TS3A(0x00D7FA74) + 5 : 0, TS3A(0x00D7FB53) ? TS3A(0x00D7FB53) + 5 : 0,
+                                   TS3A(0x00D7FE01) ? TS3A(0x00D7FE01) + 5 : 0, TS3A(0x00D800FC) ? TS3A(0x00D800FC) + 5 : 0,
+                                   TS3A(0x00D80449), TS3A(0x00D804E3), TS3A(0x00D8069C)};
+static const char* const kYrRunName[7] = {"RunTask (call 0xD7FA74)", "RunTask (call 0xD7FB53)", "RunTask (call 0xD7FE01)",
+                                          "first run of a new or restored object (call 0xD800FC, state 0xD800BC)",
+                                          "teardown 0xD7F210 (call 0xD80444 in 0xD803B0)", "teardown 0xD7F210 (call 0xD804DE)",
+                                          "teardown 0xD7F210 (call 0xD80697, host loop 0xD80620)"};
+// The decoder (selftested): the slice starts found in [lo, hi), innermost first (up to 4, each with its offset from lo), and
+// state+0xC's class; returns the innermost's kYrRunRet index or -1.
+// shortcut: a match is a stack word, not a walked frame: a stale one in an unset local can show before the live one; the
+// offsets tell them apart (the live caller sits above the interpreter's whole frame); walk ebp frames if that misleads.
+static int YrRun(const DWORD* lo, const DWORD* hi, const u8* state, char* out, size_t n) {
+    int run = -1, found = 0;
+    size_t w = 0;
+    out[0] = 0;
+    auto put = [&](const char* f, ...) {
+        if (w >= n) return;
+        va_list a;
+        va_start(a, f);
+        const int r = _vsnprintf_s(out + w, n - w, _TRUNCATE, f, a);
+        va_end(a);
+        w = r < 0 ? n : w + (size_t)r;
+    };
+    put("; run");
+    __try {
+        for (const DWORD* p = lo; found < 4 && p < hi; p++)
+            for (int i = 0; i < 7; i++)
+                if (kYrRunRet[i] && *p == kYrRunRet[i]) {
+                    if (run < 0) run = i;
+                    put("%s %s at +0x%X", found++ ? "," : "", kYrRunName[i], (unsigned)((p - lo) * 4));
+                    break;
+                }
+        if (!found) put(" not found on the stack");
+        const u8* const exc = *(const u8* const*)(state + 0xC);
+        const u8* const kl = exc ? **(const u8* const* const*)exc : NULL;  // MonoObject -> vtable -> klass
+        const char* const ns = kl ? *(const char* const*)(kl + 0x38) : NULL;
+        const char* const cn = kl ? *(const char* const*)(kl + 0x34) : NULL;
+        if (!exc) put("; state+0xC empty");
+        else put("; state+0xC %s%s%s", ns && *ns ? ns : "", ns && *ns ? "." : "", cn ? cn : "?");
+    } __except (EXCEPTION_EXECUTE_HANDLER) {
+        put("%s; state+0xC unreadable", found ? "" : " (stack unreadable)");
+    }
+    return run;
+}
+static int g_yrLastCause = -1, g_yrLastRun = -2;  // the last refusal's decode (selftest)
+static void __cdecl YrOnRefuse(const u8* state, const u8* ebp, const u8* frame, DWORD ip) {
     Ts3nCounters& k = ts3native_counters;
     const LONG nr = InterlockedIncrement(&k.yrRefusals);
-    char line[2048];
+    char line[2048], run[512];
     int at;
-    const int cause = YrDescribe(state, recs, frame, ip, line, sizeof(line), &at);
+    const int cause = YrDescribe(state, ebp + g_idRecBase, frame, ip, line, sizeof(line), &at);
+    const DWORD* const lo = (const DWORD*)&nr;  // this frame up to the stack base: every live caller
+    g_yrLastCause = cause, g_yrLastRun = YrRun(lo, (const DWORD*)__readfsdword(4), state, run, sizeof(run));
     if (cause == YR_FLAG) InterlockedIncrement(&k.yrFlagClear);
     if (InterlockedIncrement(&g_yrLines) > g_yrMaxLines) { InterlockedIncrement(&k.yrLinesDropped); return; }
-    Log("yieldrefuse: EA yield refused #%ld (thread %lu): %s", nr, GetCurrentThreadId(), line);
+    Log("yieldrefuse: EA yield refused #%ld (thread %lu): %s%s", nr, GetCurrentThreadId(), line, run);
 }
 static __declspec(naked) void YrThrowHook() {  // at 0xE593B7: ebp = the interpreter frame, edi = ip
     __asm {
         pushad
         push edi
         push dword ptr [ebp - 8]
-        lea eax, [ebp - 0x4C74]
-        push eax
+        push ebp                        // records at ebp + g_idRecBase (YrOnRefuse)
         push dword ptr [ebp + 8]
         call YrOnRefuse
         add esp, 16

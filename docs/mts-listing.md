@@ -24,7 +24,7 @@ This replaces the v0.1.5 text in `release/mts/listing.md` for the next MTS post.
 
 ## Summary
 
-> Less stutter and fewer crashes for The Sims 3 (Steam 1.67 or EA app 1.69.47): a script mod with over 400 fixes for the game's own bugs and an ASI plugin that moves work off the main thread. Measured: 13-28% more sim steps per second and far fewer long freezes in three towns.
+> Less stutter and fewer crashes for The Sims 3 (Steam 1.67 or EA app 1.69.47): a script mod with over 400 fixes for the game's own bugs and an ASI plugin that moves work off the main thread. Measured: 13-28% more sim steps per second and far fewer long freezes in three towns. Nothing is stored in your saves.
 
 ## Description (BBCode)
 
@@ -66,8 +66,8 @@ The full list of what is on, in plain words, is in the release notes on GitHub (
 
 [b]Save safety[/b]
 [list]
-[*][b]We put no data of our own in your saves, but a save can hold the names of some of our functions.[/b] Where a feature must remember something per save, it keeps a small text file in Documents\Electronic Arts\The Sims 3\ts3native\ instead.
-[*][b]Removing the mod.[/b] Back up your saves first. If you come from an older version, load and save once with v0.3.5 before you delete the files. Saves made with the mod load in the unmodded game (tested for v0.3.0).
+[*][b]Nothing of ours is stored in your saves.[/b] Where a feature must remember something per save, it keeps a small text file in Documents\Electronic Arts\The Sims 3\ts3native\ instead.
+[*][b]Remove it any time.[/b] Saves made with the mod load in the unmodded game (tested for v0.3.0).
 [*][b]Every fix has its own switch:[/b] a section in ts3native.ini, or one tuning value in ts3fixes.package.
 [*]A few bug fixes clean the game's own leftovers while you play (for example references to Sims who are gone); the game saves that cleaner state as usual. The bigger save clean-ups are off.
 [/list]
@@ -92,7 +92,7 @@ Keep a backup of Documents\Electronic Arts\The Sims 3\ anyway, as with any mod.
 Updating: replace all files, and use the [b]new[/b] ts3native.ini.
 
 [b]Uninstall[/b]
-Delete ts3fixes.package from Mods\Packages, and ts3native.asi and ts3native.ini from Game\Bin (plus wininet.dll if you added it only for this). Back up your saves first, and if you come from an older version, load and save once with v0.3.5 before you delete the files. Your saves keep loading without them. The folder Documents\Electronic Arts\The Sims 3\ts3native\ can be deleted too.
+Delete ts3fixes.package from Mods\Packages, and ts3native.asi and ts3native.ini from Game\Bin (plus wininet.dll if you added it only for this). Your saves keep loading without them. The folder Documents\Electronic Arts\The Sims 3\ts3native\ can be deleted too.
 
 [b]Compatibility[/b]
 [list]

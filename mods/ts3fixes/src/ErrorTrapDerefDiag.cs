@@ -47,7 +47,9 @@ namespace Ts3Fixes
                 {
                     try { EtdLog(obj, references as IEnumerable); } catch (Exception) { PatchCounters()[2416]++; }
                 }
-                return PerformOrig(obj, references, perform, reportFound);
+                if (perform && EtcKeep(obj, false)) return false;   // docs/370 sec. 229 (ErrorTrapCloud.cs)
+                bool free = PerformOrig(obj, references, perform, reportFound);
+                return free && (perform || !EtcKeep(obj, true));
             }
             public static bool PerformOrig(object obj, object references, bool perform, bool reportFound) { return false; } // receives ErrorTrap's DereferenceManager.Perform
         }

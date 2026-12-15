@@ -30,9 +30,9 @@ namespace Ts3Fixes
     //     [380] extra entries removed, [381] stale entries re-picked, [382] entries swept at save.
     //   socialworkeronlot (#87): the four social worker situations (child abuse, adoption, pet adoption, pet put-up) go
     //     WaitToRoute.Init -> RouteToLot.Init at once when the worker is already on the lot, inside the situation's
-    //     constructor, and the visit then sleeps (child abuse: ShiftKidsToNewHouseholds) where Mono cannot yield. Fix: the
-    //     on-lot visit waits 1 sim-minute in WaitToRoute on EA's own saved alarm, marked as yielding (SwOnLot.cs).
-    //     [383] visits that waited, [384] not used since v0.3.5 (EA's CleanUp removes the alarm of an ended visit).
+    //     constructor, and the visit then sleeps (child abuse: ShiftKidsToNewHouseholds) where Mono cannot yield. Fix: that
+    //     on-lot RouteToLot.Init runs 1 sim-minute later from a yielding alarm, if the situation is still in that state.
+    //     [383] visits deferred, [384] deferred visits dropped (situation moved on or ended).
     //   eanullguards (#88, four of five): VelvetRopes.ChargeSimForBribe with no bribe table (NightlyCleanUp nulls it) = false;
     //     ActiveTopic.AddToSim(null Sim, ...) returns like the first overload does without a SocialComponent; Motives.
     //     CreateMotives for a householdless pet swallows the NRE of its last statement (Household.UpdateMotivesToLookAfterPets);
@@ -59,6 +59,7 @@ namespace Ts3Fixes
         static readonly FieldInfo sBribeTable = typeof(VelvetRopes).GetField("mBribeDictionary", kInstAll);
         static readonly FieldInfo sTestChair = typeof(FirePit).GetField("mTestChair", kInstAll);
         static List<IGameObject> sThrowMade;  // non-null while a throwables call runs
+        static bool sSwRunning;               // our deferred RouteToLot.Init: the hook passes it to the game
         static readonly FieldInfo sSbtFailed = typeof(SimBuilderTask).GetField("Failed", kInstAll);
         static readonly FieldInfo sSbtFailure = typeof(SimBuilderTask).GetField("FailureException", kInstAll);
         static readonly FieldInfo sSbtDesc = typeof(SimBuilderTask).GetField("SimDescription", kInstAll);
@@ -68,7 +69,10 @@ namespace Ts3Fixes
         {
             Patch(typeof(Service), "RemovePreferredSim", typeof(PreferredServiceHook), "RemoveHook", "RemoveOrig");
             // v0.2.6: not patched. The swap drops the virtual flag, so a callvirt naming Service.FindSimForAssignment skips every override (docs/67 §33).
-            ApplySocialWorkerOnLot();
+            Patch(typeof(SocialWorkerChildAbuseSituation.RouteToLot), "Init", typeof(SwAbuseHook), "InitHook", "InitOrig");
+            Patch(typeof(SocialWorkerAdoptionSituation.RouteToLot), "Init", typeof(SwAdoptHook), "InitHook", "InitOrig");
+            Patch(typeof(SocialWorkerPetAdoptionSituation.RouteToLot), "Init", typeof(SwPetAdoptHook), "InitHook", "InitOrig");
+            Patch(typeof(SocialWorkerPetPutUpSituation.RouteToLot), "Init", typeof(SwPutUpHook), "InitHook", "InitOrig");
             Patch(typeof(VelvetRopes), "ChargeSimForBribe", typeof(BribeHook), "ChargeHook", "ChargeOrig");
             Patch(typeof(ActiveTopic), "AddToSim", new Type[] { typeof(Sim), typeof(string) }, typeof(TopicHook), "Add2Hook", "Add2Orig");
             Patch(typeof(ActiveTopic), "AddToSim", new Type[] { typeof(Sim), typeof(string), typeof(SimDescription) }, typeof(TopicHook), "Add3Hook", "Add3Orig");
@@ -115,6 +119,10 @@ namespace Ts3Fixes
             Patch(typeof(Sims3.Gameplay.Careers.MetricSkillX), "MetricDescription", typeof(MetricSkillMissingHook), "DescHook", "DescOrig");  // MetricSkillMissing.cs, docs/532
             ApplyViewerRideHooks();  // UnseenViewers.cs, docs/335 viewerridehooks
             ApplyFarHold();  // FarHold.cs + FarHub.cs, docs/358 (farhold, off)
+            ApplyFarHoldSims();  // FarHoldSims.cs, FS-8 (farhold): Sim hold, level-change guard
+            ApplyFarSimLive();  // FarSimLive.cs, FS-9: observation hooks, travel flush (far machine only)
+            ApplyFarSimSearch();  // FarSimSearch.cs (farsimsearch): opportunity searches find far Sims
+            ApplyFarSimNraas();  // FarSimNraas.cs, FS-14 (farsimnraas): story entry points wake a far Sim first
             ApplyFarObj();   // FarObj.cs, docs/358 (farobj / farobjlight, off): after doorprivacynull, so a skipped door update skips its copy too
             ApplyPoolNoLane();  // PoolNoLane.cs
             ApplyAutonomyFailCooldown();  // AutonomyFailCooldown.cs
@@ -298,6 +306,49 @@ namespace Ts3Fixes
                 return FindOrig(lot);
             }
             public SimDescription FindOrig(Lot lot) { return null; } // receives Service.FindSimForAssignment's original header
+        }
+
+        // ---- socialworkeronlot (#87) ----
+
+        // True when the on-lot RouteToLot.Init was moved to a yielding alarm; false = run it now. init runs the hook's InitOrig:
+        // reflection cannot invoke the swapped Init (Mono's InternalInvoke checks the target against the hook class: "Unable
+        // to invoke an invalid target", RefTable.cs), so the hook hands over a compiled call.
+        static bool SwDefer(Situation child, Situation parent, Sim worker, AlarmTimerCallback init)
+        {
+            if (sSwRunning || worker == null || child.Lot == null || worker.LotCurrent != child.Lot || !ShortcutOn("socialworkeronlot")) return false;
+            AlarmManager am = AlarmManager.Global;
+            AlarmTimerCallback later = delegate
+            {
+                if (parent.SituationExited || child.SituationExited || parent.Child != child) { PatchCounters()[384]++; return; }
+                sSwRunning = true;
+                try { init(); }
+                finally { sSwRunning = false; }
+            };
+            AlarmHandle h = am.AddAlarm(1f, TimeUnit.Minutes, later, "Ts3Fixes socialworkeronlot", AlarmType.DeleteOnReset, worker);
+            am.AlarmWillYield(h);
+            PatchCounters()[383]++;
+            return true;
+        }
+
+        public class SwAbuseHook
+        {
+            public void InitHook(SocialWorkerChildAbuseSituation parent) { if (!SwDefer((object)this as Situation, parent, parent.Worker, delegate { InitOrig(parent); })) InitOrig(parent); }
+            public void InitOrig(SocialWorkerChildAbuseSituation parent) { } // receives RouteToLot.Init's original header
+        }
+        public class SwAdoptHook
+        {
+            public void InitHook(SocialWorkerAdoptionSituation parent) { if (!SwDefer((object)this as Situation, parent, parent.Worker, delegate { InitOrig(parent); })) InitOrig(parent); }
+            public void InitOrig(SocialWorkerAdoptionSituation parent) { }
+        }
+        public class SwPetAdoptHook
+        {
+            public void InitHook(SocialWorkerPetAdoptionSituation parent) { if (!SwDefer((object)this as Situation, parent, parent.Worker, delegate { InitOrig(parent); })) InitOrig(parent); }
+            public void InitOrig(SocialWorkerPetAdoptionSituation parent) { }
+        }
+        public class SwPutUpHook
+        {
+            public void InitHook(SocialWorkerPetPutUpSituation parent) { if (!SwDefer((object)this as Situation, parent, parent.Worker, delegate { InitOrig(parent); })) InitOrig(parent); }
+            public void InitOrig(SocialWorkerPetPutUpSituation parent) { }
         }
 
         // ---- eanullguards (#88) ----

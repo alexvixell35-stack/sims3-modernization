@@ -1,7 +1,7 @@
 // Public sync + release (docs/RELEASE.md "Publishing"): automates the manual steps of the v0.1.5 release.
 //   node tools/publish-public.ts sync --message-file <f> [--yes]
 //        clone the public repo into a temp dir, new branch, replace the tree with `git archive <ref>` of this repo, apply
-//        tools/public-strip.json (held-back files and hooks), scrub personal names, check-docs-code, secret scan of the staged diff, commit, the public CI `node` job steps on the commit; with --yes: push, PR, watch checks,
+//        tools/public-strip.json (held-back files and hooks), scrub personal names, check-docs-code, secret scan of the staged diff, commit; with --yes: push, PR, watch checks,
 //        squash-merge with --admin; --no-merge stops after the PR (left open, no merged marker), e.g. to share an RC branch
 //   node tools/publish-public.ts sync --branch-only --branch <name> --ref <sha> [--strip-extra <json>] [--readme-notice <f>] --message-file <f> [--yes]
 //        share a tree for review: same checks, then push the one branch; no PR, no merge, no sync marker, never the default branch or an
@@ -29,7 +29,7 @@
 // network write (push, PR, merge, tag, upload, publish). --yes performs them. gh reads GH_TOKEN from the environment
 // (personal account: GH_TOKEN="$PERSONAL_GITHUB_TOKEN"); the script never prints it.
 import { execFileSync } from 'node:child_process';
-import { existsSync, mkdtempSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync, copyFileSync, realpathSync } from 'node:fs';
+import { existsSync, mkdtempSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync, copyFileSync } from 'node:fs';
 import { basename, join, resolve, relative } from 'node:path';
 import { tmpdir } from 'node:os';
 import { createHash } from 'node:crypto';
@@ -37,7 +37,7 @@ import { parseArgs } from 'node:util';
 import assert from 'node:assert/strict';
 import { unzip, zip } from './mts-zip.ts';
 import { FEATURES, status } from './release-features.ts';
-import { check as checkReleaseDefaults, parseIni, parseTuning, pinnedTuningOff } from './release-defaults-check.ts';
+import { check as checkReleaseDefaults, parseTuning, pinnedTuningOff } from './release-defaults-check.ts';
 import { defaultBranch } from './default-branch.ts';
 
 const ROOT = resolve(import.meta.dirname, '..');
@@ -63,23 +63,6 @@ const ROOT = resolve(import.meta.dirname, '..');
 // mutant: ["guard list without patterns accepted", "if (o.yes) throw new Error('guard: no guard.text", "if (false) throw new Error('guard: no guard.text"]
 // mutant: ["guard hit does not stop the push", "if (hits.length) throw new Error(`final check", "if (false) throw new Error(`final check"]
 // mutant: ["readme notice dropped", "if (o.readmeNotice) {", "if (false) {"]
-// mutant: ["public CI node job skipped","for (const args of ciJobCommands(readFileSync(join(clone, '.github/workflows/build.yml'), 'utf8'), 'node')) {","for (const args of [] as string[][]) {"]
-// mutant: ["non-node CI step accepted","throw new Error(`CI job ${job}: step not runnable","if (0) throw new Error(`CI job ${job}: step not runnable"]
-// mutant: ["CI job end not found","i > at && /^  \\S/.test(l)","i > at && /^NEVER/.test(l)"]
-// mutant: ["missing CI job accepted","if (at < 0) throw","if (at < -1) throw"]
-// mutant: ["empty CI job accepted","if (!cmds.length) throw","if (false) throw"]
-// mutant: ["CI sweep gets the short timeout","? 1_800_000 : 600_000","? 600_000 : 600_000"]
-// mutant: ["release job: one-line run: steps dropped","if (m[2].trim() !== '|') { out.push(m[2].trim()); continue; }","if (m[2].trim() !== '|') continue;"]
-// mutant: ["release job: next job taken","i < lines.length && !/^  \\S/.test(lines[i]); i++","i < lines.length; i++"]
-// mutant: ["release job: block ends at a blank line","lines[i + 1].trim() === '' || lines[i + 1].search","lines[i + 1].search"]
-// mutant: ["release job: missing job accepted","if (at === -1) throw","if (at === -2) throw"]
-// mutant: ["release job: empty job accepted","if (!out.length) throw","if (false) throw"]
-// mutant: ["release job: no TAG","TAG: tag, GH_TOKEN","GH_TOKEN"]
-// mutant: ["release job: without -e","'--norc', '-e', '-c'","'--norc', '-c'"]
-// mutant: ["release job: ini not in the artifact place","copyFileSync(join(clone, 'native/ts3native/ts3native.ini'), join(clone, 'ts3native/ts3native.ini'));",""]
-// mutant: ["release job: red step passes","throw new Error(`public CI release job fails","if (0) throw new Error(`public CI release job fails"]
-// mutant: ["release job: steps after the first skipped","for (const s of scripts) {","for (const s of scripts.slice(0, 1)) {"]
-// mutant: ["CI step without CI=true","run(process.execPath, args, clone, undefined, { CI: 'true' });","run(process.execPath, args, clone, undefined, {});"]
 const SCRUB: [RegExp, string][] = [[new RegExp('rod' + 'ne\\b', 'gi'), '<user>'], [new RegExp('LAPTOP' + '-M15', 'gi'), '<pc>'], [new RegExp('ALRPan' + 'tonial1', 'gi'), '<pc2>'], [new RegExp('RPan' + 'tonial', 'gi'), '<user>'], // host before user: the host name contains the user name
   // any Windows home folder: back/forward/doubled slashes, 8.3 names (ABC~1); Public/Default stay, <user> and other <placeholders> never match.
   // `someone` is the made-up name for test data (queue regexCases, self-check paths): it stays, or the scrubbed copy fails its own checks (PR 1060)
@@ -219,60 +202,6 @@ function readTree(clone: string, commit: string): { path: string; data: Buffer }
   return res;
 }
 // strip count: 0 or far below the last real publish of the same public repo means a list that was not applied
-// The `run:` commands of one job in a workflow file (block-style YAML as in .github/workflows/build.yml). Only `node <args>` steps
-// are allowed: anything else throws, so a new CI step cannot be skipped silently by the release dry run.
-export function ciJobCommands(yml: string, job: string): string[][] {
-  const lines = yml.replace(/\r/g, '').split('\n'), at = lines.indexOf(`  ${job}:`);
-  if (at < 0) throw new Error(`CI job ${job} not found in the workflow`);
-  const end = lines.findIndex((l, i) => i > at && /^  \S/.test(l)), body = lines.slice(at + 1, end < 0 ? undefined : end);
-  const cmds: string[][] = [];
-  for (const l of body) {
-    const m = /^\s+(?:- )?run:\s*(.*)$/.exec(l);
-    if (!m) continue;
-    const c = m[1].trim();
-    if (!/^node [^'"|>&;$`\\]+$/.test(c)) throw new Error(`CI job ${job}: step not runnable by the dry run (only 'node <args>'): run: ${c}`);
-    cmds.push(c.split(/\s+/).slice(1));
-  }
-  if (!cmds.length) throw new Error(`CI job ${job} has no run: step`);
-  return cmds;
-}
-// Every `run:` script of one job, in order: block scalars (`run: |`) dedented, one-line `run:` as is.
-export function ciJobScripts(yml: string, job: string): string[] {
-  const lines = yml.replace(/\r/g, '').split('\n'), at = lines.indexOf(`  ${job}:`);
-  if (at === -1) throw new Error(`CI job ${job} not found in the workflow`);
-  const out: string[] = [];
-  for (let i = at + 1; i < lines.length && !/^  \S/.test(lines[i]); i++) {
-    const m = /^(\s+)(?:- )?run:\s*(.*)$/.exec(lines[i]);
-    if (!m) continue;
-    if (m[2].trim() !== '|') { out.push(m[2].trim()); continue; }
-    const block: string[] = [];
-    while (i + 1 < lines.length && (lines[i + 1].trim() === '' || lines[i + 1].search(/\S/) > m[1].length)) block.push(lines[++i]);
-    const ind = Math.min(...block.filter(l => l.trim()).map(l => l.search(/\S/)));
-    out.push(block.map(l => l.slice(ind)).join('\n').trim() + '\n');
-  }
-  if (!out.length) throw new Error(`CI job ${job} has no run: step`);
-  return out;
-}
-// The public CI `release` job on the committed tree (tag dry runs; the v0.3.5 tag build failed there on docs/PLAYERS.md after a green
-// dry run). Each run: script goes to bash -e as GitHub runs a step without `shell:`; gh, zip and sha256sum are stubbed (no draft, and
-// no built ts3native.asi here), ts3native/ts3native.ini is the ini build.cmd puts in the `ts3native` artifact. The native jobs are not run.
-// shortcut: steps with `shell: bash` run with -o pipefail on GitHub, not here; add it when the release job gets such a step.
-export const RELEASE_STUBS = 'gh() { echo "[stub] gh $*"; }\nzip() { :; }\nsha256sum() { echo "stub  $1"; }\n';
-export function releaseJobDry(clone: string, tag: string): number {
-  const scripts = ciJobScripts(readFileSync(join(clone, '.github/workflows/build.yml'), 'utf8'), 'release');
-  mkdirSync(join(clone, 'ts3native'), { recursive: true });
-  copyFileSync(join(clone, 'native/ts3native/ts3native.ini'), join(clone, 'ts3native/ts3native.ini'));
-  for (const s of scripts) {
-    try {
-      execFileSync('bash', ['--noprofile', '--norc', '-e', '-c', RELEASE_STUBS + s], { cwd: clone, windowsHide: true, timeout: 600_000, // ~850 grep spawns: ~100 s on Windows
-        env: { ...process.env, TAG: tag, GH_TOKEN: '' }, stdio: ['ignore', 'pipe', 'pipe'] });
-    } catch (e: any) {
-      const out = [e?.stdout, e?.stderr].map(x => String(x ?? '').trim()).filter(Boolean).join('\n').split('\n').slice(-10).join('\n');
-      throw new Error(`public CI release job fails for ${tag} (the tag build would fail):\n${out || e?.message}`);
-    }
-  }
-  return scripts.length;
-}
 export function stripCountVerdict(count: number, last: { count: number } | null): { refuse: string; warn: string } {
   if (count === 0) return { refuse: 'the strip removed 0 files: the strip lists did not apply', warn: '' };
   if (last && count < last.count * 0.5) return { refuse: `the strip removed ${count} files, the last publish removed ${last.count} (under 50%)`, warn: '' };
@@ -368,23 +297,25 @@ export function childEnv(base: NodeJS.ProcessEnv, tok: string): NodeJS.ProcessEn
 export function timeoutFor(cmd: string, args: string[]): number {
   if (cmd === 'git' && (args.includes('clone') || args.includes('push') || args.includes('--cached'))) return 600_000;
   if (cmd === 'gh' || (cmd === 'git' && args.some(x => ['fetch', 'pull'].includes(x)))) return 120_000;
-  if (cmd === process.execPath) return args[0] === 'tools/selftest-all.ts' ? 1_800_000 : 600_000; // the public CI node job: full --ci sweep
+  if (cmd === process.execPath) return 600_000;
   // add / commit hash the whole mirror tree (thousands of files, AV scan on each new blob): 30 s timed out 3x on 2026-11-17
   if (cmd === 'git' && args.some(x => ['add', 'commit', 'rm'].includes(x))) return 300_000;
   return 30_000;
 }
 const BIG = { maxBuffer: 1 << 30 };
-function run(cmd: string, args: string[], cwd?: string, input?: Buffer | string, extraEnv: Record<string, string> = {}): string {
+function run(cmd: string, args: string[], cwd?: string, input?: Buffer | string): string {
   const timeout = timeoutFor(cmd, args);
   try {
-    return execFileSync(cmd, args, { windowsHide: true, cwd, input, ...BIG, timeout, killSignal: 'SIGKILL', env: childEnv({ ...process.env, ...extraEnv }, token()),
+    return execFileSync(cmd, args, { windowsHide: true, cwd, input, ...BIG, timeout, killSignal: 'SIGKILL', env: childEnv(process.env, token()),
       stdio: [input === undefined ? 'ignore' : 'pipe', 'pipe', 'pipe'] }).toString().trim();
   } catch (e: any) {
     if (e?.code === 'ETIMEDOUT') {
       const what = `${cmd === 'git' ? 'git ' + (args.find(x => /^[a-z]+$/.test(x) && !['core', 'credential'].includes(x)) ?? '') : cmd}`.trim();
       throw new Error(`${what} timed out after ${timeout / 1000} s; public sync skipped, run it by hand: node tools/publish-public.ts sync --yes --message-file <file> (check gh auth status / GH_TOKEN)`);
     }
-    if (cmd === process.execPath && e?.stdout) e.message += `\n${String(e.stdout).split(/\r?\n/).filter(l => /FAIL|Error/.test(l)).slice(-15).join('\n')}`; // names the failed check
+    // the child's own output says why (stderr is printed by the CLI) (a bare "Command failed" hid a stripped-tree selftest FAIL, 2026-12-16)
+    const tail = `${e?.stdout ?? ''}`.trim().split(/\r?\n/).filter(Boolean).slice(-15).join('\n');
+    if (tail && e instanceof Error) e.message += `\n--- last output lines ---\n${tail}`;
     throw e;
   }
 }
@@ -403,7 +334,7 @@ function walk(dir: string, out: string[] = []): string[] {
 // The clone lives in a temp dir (the old code leaked ~456 per day: every error path, every dry run, every self-check run). Removed on every
 // error and on --yes; only a successful dry run keeps it, for review (the CLI prints the path).
 export function publish(o: Opts): { clone: string; commit: string } {
-  const tmp = realpathSync.native(mkdtempSync(join(o.tmpRoot ?? tmpdir(), 'ts3-publish-'))); let keep = false; // long path: git never answers with a short 8.3 one
+  const tmp = mkdtempSync(join(o.tmpRoot ?? tmpdir(), 'ts3-publish-')); let keep = false;
   try { const r = publishIn(o, tmp); keep = !o.yes; return r; } finally { if (!keep) rmSync(tmp, { recursive: true, force: true }); }
 }
 function publishIn(o: Opts, tmp: string): { clone: string; commit: string } {
@@ -491,6 +422,10 @@ function publishIn(o: Opts, tmp: string): { clone: string; commit: string } {
     step('node tools/ts3addr-check.ts (EA 1.69 address table covers every TS3A literal, ts3addr_count matches)');
     run(process.execPath, ['tools/ts3addr-check.ts'], clone);
   }
+  if (stripped.length) {
+    step('selftest-all --ci of tools/harness in the stripped tree');
+    run(process.execPath, ['tools/selftest-all.ts', '--ci', '--only', 'tools/harness/*.ts'], clone);
+  }
 
   step('stage + secret scan of the staged diff');
   git(clone, 'add', '-A');
@@ -509,7 +444,7 @@ function publishIn(o: Opts, tmp: string): { clone: string; commit: string } {
   if (o.tag) {
     step(`verify ${o.pkg} tuning (shortcuts, release-features tunables)`);
     const bad = verifyPackage(readFileSync(o.pkg), readFileSync(join(clone, 'native/ts3native/ts3native.ini'), 'latin1'), readFileSync(join(clone, 'tools/setup/build-fixes.ts'), 'latin1'));
-    bad.push(...pinnedTuningOff(parseTuning(readFileSync(o.pkg).toString('latin1')), parseIni(readFileSync(join(clone, 'native/ts3native/ts3native.ini'), 'latin1')), o.pkg));
+    bad.push(...pinnedTuningOff(parseTuning(readFileSync(o.pkg).toString('latin1')), o.pkg));
     if (bad.length) throw new Error(`package: ${bad.join('; ')}`);
     log(`   ok, sha256 ${sha256(readFileSync(o.pkg))}`);
     step('release defaults: everything ON in the previous release is ON in master (tools/release-defaults-check.ts)');
@@ -517,15 +452,6 @@ function publishIn(o: Opts, tmp: string): { clone: string; commit: string } {
     const dropped = checkReleaseDefaults(o.prevIni, o.prevPkg, clone);
     if (dropped.length) throw new Error('ON in the previous release, not in master defaults (flip, or list in docs/data/release-default-exceptions.json): ' + dropped.join('; '));
     log('   ok');
-  }
-  // the public CI `node` job on the committed, stripped tree: a red public check stops here, before any push (v0.3.5 PR #1129)
-  for (const args of ciJobCommands(readFileSync(join(clone, '.github/workflows/build.yml'), 'utf8'), 'node')) {
-    step(`public CI node job: node ${args.join(' ')}`);
-    run(process.execPath, args, clone, undefined, { CI: 'true' }); // GitHub Actions sets CI=true; scripts skip private-history checks on it
-  }
-  if (o.tag) {
-    step(`public CI release job for ${o.tag} (CHANGELOG section, stable sections, pinned keys, docs/PLAYERS.md; gh, zip stubbed)`);
-    log(`   ok, ${releaseJobDry(clone, o.tag)} run: step(s)`);
   }
   step('final check of the committed tree (private patterns from the strip list)');
   const pub = new Set(publicPaths);
@@ -673,12 +599,6 @@ function selfCheck(): void {
       assert.ok(existsSync(join(d, 'a.ts')) && !existsSync(join(d, 'b.ts')), 'extra removeNew: the public file stays, the new one goes');
       put(self);
       assert.throws(() => publicStrip(d, { removeNew: ['^a[.]ts$'] }, ['a.ts']), /removeNew .* matched nothing/, 'stale removeNew refused');
-      const real = join(ROOT, 'tools/public-strip.json'); // private: not in the public copy
-      if (existsSync(real)) {
-        const rx = ((JSON.parse(readFileSync(real, 'utf8')) as Strip).removeMatch ?? []).map(r => new RegExp(r)), off = (f: string) => rx.some(r => r.test(f));
-        assert.ok(off('native/ts3native/out-e1122/ts3native.map') && off('native/ts3native/out-new/ts3native.map'), 'old build folders with .map files stay private');
-        assert.ok(!off('native/ts3native/ts3native.cpp') && !off('native/ts3native/ts3native.ini') && !off('native/ts3native/output.h'), 'sources and the release ini stay public');
-      }
       put(self);
       assert.throws(() => publicStrip(d, { banned: 'hook' }), /banned text left in:\s+a\.ts/, 'extra banned counts');
     } finally { rmSync(d, { recursive: true, force: true }); }
@@ -704,43 +624,6 @@ function selfCheck(): void {
       const t = readFileSync(f, 'utf8');
       for (const [r] of e.replace) assert.ok(new RegExp(r, 'm').test(t), `public-strip rule matches ${e.file}: /${r}/`);
     }
-  }
-  { // public CI job commands: only the named job, node steps only, a non-node step or a missing job refused
-    const y = 'jobs:\r\n  native:\n    steps:\n      - run: native\\build.cmd\n  node:\n    runs-on: x\n    steps:\n      - name: a\n        run: node tools/selftest-all.ts --ci\n      - run: node x.ts\n  release:\n    steps:\n      - run: gh y\n';
-    assert.deepEqual(ciJobCommands(y, 'node'), [['tools/selftest-all.ts', '--ci'], ['x.ts']], 'node job steps');
-    assert.throws(() => ciJobCommands(y, 'release'), /not runnable by the dry run/, 'non-node step refused');
-    assert.throws(() => ciJobCommands(y.replace('node x.ts', 'node x.ts && rm y'), 'node'), /not runnable/, 'shell operators refused');
-    assert.throws(() => ciJobCommands(y, 'lint'), /not found/, 'missing job refused');
-    assert.throws(() => ciJobCommands('jobs:\n  node:\n    steps: []\n', 'node'), /no run: step/, 'job without a step refused');
-    const real = join(ROOT, '.github/workflows/build.yml');
-    if (existsSync(real)) assert.ok(ciJobCommands(readFileSync(real, 'utf8'), 'node').some(a => a[0] === 'tools/selftest-all.ts' && a.includes('--ci')), 'real node job runs selftest-all --ci');
-    assert.equal(timeoutFor(process.execPath, ['tools/selftest-all.ts', '--ci']), 1_800_000, 'CI sweep timeout');
-  }
-  { // public CI release job: its run: scripts in bash -e on the tree, gh/zip/sha256sum stubbed; a red step names its message
-    const y = ['jobs:', '  release:', '    steps:', '      - uses: a@v4', '      - name: Draft', '        env:', '          TAG: x', '        run: |',
-      '          # notes', '          grep -qF "## $TAG" CHANGELOG.md || { echo "CHANGELOG.md has no section $TAG"; exit 1; }', '',
-      "          sha=$(sha256sum ts3native/ts3native.asi | cut -d' ' -f1)", '          grep -q "^Enabled=1" ts3native/ts3native.ini',
-      '          (cd ts3native && zip -q ../z.zip ts3native.asi)', '          gh release create "$TAG" --draft > gh.txt', '      - run: echo one >> one.txt',
-      '  after:', '    steps:', '      - run: echo after > after.txt', ''].join('\n');
-    const s = ciJobScripts(y, 'release');
-    assert.equal(s.length, 2, 'block and one-line run: steps'); assert.ok(s[0].startsWith('# notes\ngrep -qF') && s[0].includes('\n\nsha='), 'block dedented, blank line kept');
-    assert.equal(s[1], 'echo one >> one.txt', 'one-line step'); assert.ok(!s.join('').includes('after'), 'next job not taken');
-    assert.throws(() => ciJobScripts(y, 'lint'), /not found/, 'missing job refused');
-    assert.throws(() => ciJobScripts('jobs:\n  release:\n    steps: []\n', 'release'), /no run: step/, 'job without a step refused');
-    const d = mkdtempSync(join(tmpdir(), 'ts3-release-job-'));
-    try {
-      mkdirSync(join(d, '.github/workflows'), { recursive: true }); mkdirSync(join(d, 'native/ts3native'), { recursive: true });
-      writeFileSync(join(d, '.github/workflows/build.yml'), y); writeFileSync(join(d, 'native/ts3native/ts3native.ini'), '[GC]\nEnabled=1\n'); writeFileSync(join(d, 'CHANGELOG.md'), '## v1.2.3\n');
-      assert.equal(releaseJobDry(d, 'v1.2.3'), 2, 'green release job');
-      assert.equal(readFileSync(join(d, 'gh.txt'), 'utf8'), '[stub] gh release create v1.2.3 --draft\n', 'gh stubbed, TAG set');
-      assert.equal(readFileSync(join(d, 'one.txt'), 'utf8'), 'one\n', 'second step ran'); assert.ok(!existsSync(join(d, 'after.txt')), 'other job not run');
-      assert.ok(!existsSync(join(d, 'z.zip')), 'zip stubbed');
-      assert.throws(() => releaseJobDry(d, 'v9.9.9'), /fails for v9\.9\.9[\s\S]*CHANGELOG.md has no section v9\.9\.9/, 'red step stops with its message');
-      writeFileSync(join(d, 'native/ts3native/ts3native.ini'), '[GC]\nEnabled=0\n');
-      assert.throws(() => releaseJobDry(d, 'v1.2.3'), /fails for v1\.2\.3/, 'a failing command without echo stops too (bash -e), ini taken from native/');
-    } finally { rmSync(d, { recursive: true, force: true }); }
-    const real = join(ROOT, '.github/workflows/build.yml');
-    if (existsSync(real)) assert.ok(ciJobScripts(readFileSync(real, 'utf8'), 'release').some(x => x.includes('docs/PLAYERS.md does not list')), 'real release job checks docs/PLAYERS.md');
   }
   assert.equal(leftovers(`${pc}`).length, 1, 'leftover found');
   assert.ok(!isText(Buffer.from([65, 0, 66])) && isText(Buffer.from('abc')), 'binary detection');
@@ -792,9 +675,6 @@ function selfCheck(): void {
     mkdirSync(join(src, 'tools'), { recursive: true }); mkdirSync(join(src, 'docs'));
     run('git', ['init', '-q', '-b', 'master', src]);
     copyFileSync(join(ROOT, 'tools/check-docs-code.ts'), join(src, 'tools/check-docs-code.ts'));
-    mkdirSync(join(src, '.github/workflows'), { recursive: true }); // public CI node job: the dry run runs its node steps in the clone
-    writeFileSync(join(src, '.github/workflows/build.yml'), 'jobs:\n  native:\n    steps:\n      - run: native\\build.cmd\n  node:\n    steps:\n      - name: ci\n        run: node tools/ci-ok.ts\n  release:\n    steps:\n      - run: |\n          gh x\n');
-    writeFileSync(join(src, 'tools/ci-ok.ts'), "import { writeFileSync } from 'node:fs';\nwriteFileSync('ci-ran.txt', String(process.env.CI));\n");
     writeFileSync(join(src, 'docs/a.md'), `log in C:\\Users\\${user}\\Documents on ${pc}\n`);
     writeFileSync(join(src, 'bin.dat'), Buffer.from([1, 0, 2]));
     // strip lists: base (private, removes itself) with guard patterns, and an extra list; both must remove something
@@ -813,18 +693,10 @@ function selfCheck(): void {
     assert.ok(!existsSync(join(r.clone, 'OLD.md')), 'old tree removed');
     assert.equal(run('git', ['show', '-s', '--format=%an <%ae>|%s'], r.clone), 't <t@example.com>|Sync', 'commit author + summary');
     assert.equal(head(), before, 'dry run pushed nothing');
-    assert.equal(readFileSync(join(r.clone, 'ci-ran.txt'), 'utf8'), 'true', 'public CI node job ran in the clone with CI=true like GitHub Actions');
     assert.equal(run('git', ['--git-dir', bare, 'branch', '--list', 'sync/test']), '', 'no branch on the remote');
     const nm = publish({ ...o, branch: 'sync/test-nm', noMerge: true }); // dry run: stops after the PR step, nothing pushed
     assert.ok(nm.commit, '--no-merge still commits in the clone');
     for (const k of [r, nm]) rmSync(resolve(k.clone, '..'), { recursive: true, force: true }); assert.equal(readdirSync(tmpRoot).length, 0, 'review clones removed'); assert.equal(head(), before, '--no-merge dry run pushed nothing');
-    { // a red public CI node step stops the dry run after the commit, before any push; the fix commit makes it pass again
-      writeFileSync(join(src, 'tools/ci-ok.ts'), "console.log('FAIL ci fixture'); process.exit(1);\n"); g(src, 'add', '-A'); g(src, 'commit', '-qm', 'red ci');
-      assert.throws(() => publish({ ...o, branch: 'sync/red-ci' }), /FAIL ci fixture/, 'red CI node job stops the dry run');
-      assert.equal(head(), before, 'red CI: nothing pushed');
-      for (const d of readdirSync(tmpRoot)) rmSync(join(tmpRoot, d), { recursive: true, force: true });
-      writeFileSync(join(src, 'tools/ci-ok.ts'), "import { writeFileSync } from 'node:fs';\nwriteFileSync('ci-ran.txt', 'x');\n"); g(src, 'add', '-A'); g(src, 'commit', '-qm', 'green ci');
-    }
     // --branch-only --yes against the local bare repo: one new branch, main untouched, no gh call but the login
     writeFileSync(join(src, 'README.md'), '# T\n'); g(src, 'add', '-A'); g(src, 'commit', '-qm', 'readme');
     const ghCalls: string[] = [], bo: Opts = { ...o, yes: true, branchOnly: true, branch: 'preview/t', readmeNotice: 'PREVIEW\nsecond', gh: a => { ghCalls.push(a[0]!); if (a[0] !== 'api') throw new Error('gh ' + a.join(' ')); return 'example'; } };

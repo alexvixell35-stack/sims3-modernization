@@ -3,6 +3,7 @@
 // command line names a chain script (track.ts CHAIN would count it as a running chain and deadlock idle(), 2026-11-18).
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
+import { runsScript } from '../proc-role.ts';
 import type { AuditCtx, Finding } from './types.ts';
 // mutant: ["audit() dead (docs/1014 #9; check: node tools/harness/test-audit.ts --self-check)","if (process.env.TS3_AUDIT_PROCS) return check(ctx.queues, JSON.parse(process.env.TS3_AUDIT_PROCS));","if (process.env.TS3_AUDIT_PROCS) return [];"]
 import { isTiming, jobsOf } from './lint-util.ts';
@@ -15,12 +16,12 @@ export const rules = [
 // mutant: ["dotnet any command","/\\s(build|msbuild|publish)\\b/i.test(p.cmd)","true"]
 // mutant: ["ancestors kept","ps = withoutAncestors(ps0, self);","ps = ps0;"]
 // mutant: ["chain itself a launcher","/\\s-c\\s/.test(p.cmd) && ",""]
-// mutant: ["gate-check not heavy","(?:selftest-all|gate-check)\\.ts","(?:selftest-all)\\.ts"]
+// mutant: ["gate-check not heavy","runsScript(p.cmd, 'selftest-all', 'gate-check')","runsScript(p.cmd, 'selftest-all')"]
 export type Proc = { pid: number; name: string; cmd: string; ppid?: number };
 // copy of track.ts CHAIN (selftest compares the source)
 export const CHAIN = /([\w.-]*(?:chain-[\w.-]*|mono-loop[\w.-]*|probe-out[\\/]queue[\\/](?:backlog[\\/](?:started[\\/])?)?[\w.-]+)\.sh)(?![\w.-])/;
 export const buildHeavy = (ps: Proc[]): Proc[] => ps.filter(p => /^(cl|link|csc|msbuild)\.exe$/i.test(p.name) || (/^dotnet(\.exe)?$/i.test(p.name) && /\s(build|msbuild|publish)\b/i.test(p.cmd))
-  || (/^node(\.exe)?$/i.test(p.name) && /(?:selftest-all|gate-check)\.ts/.test(p.cmd)));
+  || (/^node(\.exe)?$/i.test(p.name) && runsScript(p.cmd, 'selftest-all', 'gate-check')));
 // a real chain runs `bash <script>.sh`; a launcher that names the script inside `-c "<text>"` is the trap
 export const chainLikeLaunchers = (ps: Proc[]): Proc[] => ps.filter(p => /^(bash|sh)(\.exe)?$/i.test(p.name) && /\s-c\s/.test(p.cmd) && CHAIN.test(p.cmd));
 
@@ -61,6 +62,7 @@ if (process.argv.includes('--self-check') && /lint-machine\.ts$/.test(process.ar
   assert.equal(check([tq], [P('node.exe', 'node tools/selftest-all.ts --only x')]).length, 1);
   assert.equal(check([tq], [P('dotnet.exe', 'dotnet --version')]).length, 0, 'not a build');
   assert.equal(check([tq], [P('node.exe', 'node tools/harness/gate-check.ts --branch x')]).length, 1);
+  assert.equal(check([tq], [P('node.exe', 'node tools/harness/waitfor.ts no-proc selftest-all.ts')]).length, 0, 'names it only');
   assert.equal(check([cq], [P('cl.exe', 'cl.exe')]).length, 0, 'correctness queue may overlap builds');
   assert.equal(check([tq], []).length, 0);
   assert.equal(chainLikeLaunchers([P('bash.exe', 'bash -c "until x; do :; done; bash probe-out/queue/chain-foo.sh"')]).length, 1);

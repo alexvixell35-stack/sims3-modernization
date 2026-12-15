@@ -3,13 +3,19 @@
 // Windows (.NET Framework csc).
 //   node tools/selftest/bookhand/run.ts
 import { execFileSync, CSC } from '../csc-shim.ts';
-import { mkdirSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, rmSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 
 const ROOT = resolve(import.meta.dirname, '..', '..', '..');
-const out = join(ROOT, 'build', 'selftest');
-mkdirSync(out, { recursive: true });
+const base = join(ROOT, 'build', 'selftest');
+mkdirSync(base, { recursive: true });
+// own folder per run: two selftest-all runs at once (agents, a game job) shared one fixed exe path and failed on the locked file
+const out = mkdtempSync(join(base, 'bookhand-'));
 const exe = join(out, 'bookhand-test.exe');
-execFileSync(CSC, ['/nologo', '/optimize+', '/platform:x86', '/langversion:5', `/out:${exe}`,
-  join(import.meta.dirname, 'BookHandTest.cs'), join(ROOT, 'mods', 'ts3fixes', 'src', 'BookHandCore.cs')], { stdio: 'inherit' });
-execFileSync(exe, [], { stdio: 'inherit' });
+try {
+  execFileSync(CSC, ['/nologo', '/optimize+', '/platform:x86', '/langversion:5', `/out:${exe}`,
+    join(import.meta.dirname, 'BookHandTest.cs'), join(ROOT, 'mods', 'ts3fixes', 'src', 'BookHandCore.cs')], { stdio: 'inherit' });
+  execFileSync(exe, [], { stdio: 'inherit' });
+} finally {
+  rmSync(out, { recursive: true, force: true });
+}

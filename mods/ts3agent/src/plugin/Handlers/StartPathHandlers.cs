@@ -72,6 +72,14 @@ namespace Ts3Agent
 
         static string sPickerTarget; // household picker_play / picker_bin chose
 
+        static string ModalTitle(WindowBase modal)
+        {
+            List<string> texts = new List<string>();
+            CollectTexts(modal, texts, 0);
+            string t = string.Join(" | ", texts.ToArray()).Replace("\r", " ").Replace("\n", " ");
+            return modal.GetType().Name + ": " + (t.Length > 160 ? t.Substring(0, 160) : t);
+        }
+
         // picker_state: {sub_state, controller, model_ready, flow, flow_state, modal, ui_tasks, active_household, live, target,
         // target_active}. live = LiveModeState with an active household (the start paths' pass condition).
         static object PickerState(Args a)
@@ -87,7 +95,9 @@ namespace Ts3Agent
             r["model_ready"] = m != null && m.IsInitialized;
             r["flow"] = f != null ? f.GetType().Name : null;
             r["flow_state"] = FlowState(f);
-            r["modal"] = UIManager.GetModalWindow() != null;
+            WindowBase modal = UIManager.GetModalWindow();
+            r["modal"] = modal != null;
+            if (modal != null) r["modal_title"] = ModalTitle(modal); // repro.ts fails a load_world wait on a dialog that stays up (c13 sv-smoke: World.OnWorldLoadFailed waited 900 s)
             r["ui_tasks"] = UIManager.TaskCount;
             r["active_household"] = h != null ? h.Name : null;
             r["live"] = st == "LiveModeState" && h != null;
@@ -109,15 +119,22 @@ namespace Ts3Agent
 
         // picker_play {name?}: the in-world flow: the household's info panel "approve" (HouseholdSelectApproved) and the Play
         // arrow (OnNavigation Play -> PlayGame single task -> PlayFlowModel.PlayExisting). Default: the first household by name
-        // with a home lot, humans and not the active one.
+        // with a home lot, humans and not the active one. min_humans N: only households with N+ human teen-or-older members.
         static object PickerPlay(Args a)
         {
             PlayFlowController c = Picker();
             string name = a.Str("name", null);
+            int minHumans = (int)a.Long("min_humans", 0);
             Household target = null;
             foreach (Household h in Household.sHouseholdList)
             {
                 if (h == null || h.LotHome == null || h.IsSpecialHousehold || h.IsServiceNpcHousehold || h == Household.ActiveHousehold || h.NumMembers == 0) continue;
+                if (minHumans > 0)
+                {
+                    int n = 0;
+                    foreach (SimDescription sd in h.SimDescriptions) if (sd != null && sd.IsHuman && sd.TeenOrAbove) n++;
+                    if (n < minHumans) continue;
+                }
                 if (name != null ? !string.Equals(h.Name, name, StringComparison.OrdinalIgnoreCase) : target != null && string.CompareOrdinal(h.Name, target.Name) >= 0) continue;
                 target = h;
                 if (name != null) break;

@@ -141,12 +141,12 @@ reflect_find_types,ReflectHandlers,Any,none (read),harness,,handler,none
 place_sim,ReproHandlers,Live,none: teleport (testingcheats / MasterController),cheat,,handler,live
 setup_sims,ReproHandlers,Live,"none: repro Sim setup (AGENTS.md): queues cancelled, teleport to the spot (teleport false: no move), motives maxed, moodlets cleared; skips only the waiting, the Sims then do the real actions",natural,,handler,live
 sim_go_home,ReproHandlers,Live,Go Home (active Sim) / autonomous for townies,natural,,handler,live
+npc_home_recloud,ReproHandlers,Live,none (harness: re-clouds the home of an NPC; docs/405 §5 native-defer repro),harness,,handler,none
 sim_strand,ReproHandlers,Live,none: stands a Sim on an unroutable spot,stress,,handler,live
 sim_where,ReproHandlers,Any,none (read; fails when the Sim left the sim_strand spot),harness,,handler,none
 strand_many,HitchReproHandlers,Live,none,stress,,handler,live
 sim_visit_lot,ReproHandlers,Live,Go Here / Visit Lot on a lot,natural,active household Sim; townies go by autonomy or invitation,handler + R-HH-4,live
 sim_route_to,ReproHandlers,Live,Go Here,natural,active household Sim,handler,live
-window_reach,WindowReachHandlers,Live,none (forced extinguish plans without a fire),stress,WindowReachMemoCheck pick first,handler,live
 route_replan,ReproHandlers,Live,none (forced replan),stress,,handler,live
 sim_portal_trip,ReproHandlers,Live,taking a portal / sewer hole (Supernatural / ITF),natural,a portal on the lot,handler,live
 thumbnails,ReproHandlers,Any,none (thumbnail cache churn),stress,,handler,none
@@ -184,6 +184,7 @@ start_fire,StoryHandlers,Live,none: fires come from cooking at low skill / firep
 pregnancy_advance,StoryHandlers,Live,Try for Baby then 72 sim hours (to=pregnant is the conception; labor / birth jump timers = cheat),cheat,woman YA/Adult; partner YA+; household room (R-LIFE-3),handler + R-LIFE-3,live
 set_aging,StoryHandlers,Live,Options > Game Options (aging on/off and lifespan),natural,,handler + R-LIFE-1,live
 world_census,StoryHandlers,Live,none (read),harness,,handler,live
+live_census,LiveCensusHandlers,Live,none (read-only sample of the NPCs a player can see around a point or lot),harness,,handler,live
 story_day_state,StoryHandlers,Live,none (read),harness,,handler,live
 go_to_work,StoryHandlers,Live,Go To Work / the carpool,natural,work or school day and hour (ShouldBeAtWork),handler + R-DAY-1,live
 sim_fix_need,StoryHandlers,Live,clicking the matching object (or autonomy),natural,,handler,live
@@ -263,6 +264,7 @@ social_round,SocialRoundHandlers,Live,none: a round of EA socials between townie
 make_celebrity,StoryHandlers,Live,none for townies (EA force-set-level cheat path; level 0 removes the status),cheat,townies only: active household skipped (issue #40 leak stress),handler,live
 throw_party,StoryHandlers,Live,none: a townie throws a house party with townie guests,cheat,townies only: active household skipped (issue #40 leak stress),handler,live
 move_household,StoryHandlers,Live,Edit Town move of a townie household to a free furnished house,cheat,townies only: active household skipped (issue #40 leak stress),handler,live
+vacate_home,StoryHandlers,Live,none: EA story progression MoveInWithPartner on demand (an NPC household moves in with its partners; its home turns vacant),cheat,townies only: active household / selectable Sims / unknown scope refused (docs/401),handler,live
 story_days,StoryHandlers,Live,none: EA story progression days on demand (mode and actions per day set),cheat,refused while the active household accepts roommates (issue #40 leak stress),handler,live
 story_burst,StoryHandlers,Live,none: EA story action step repeated without the daily cap and category cooldowns,stress,townies only: active household skipped (issue #40 leak stress),handler,live
 story_burst_state,StoryHandlers,Any,none (read),harness,,handler,none
@@ -326,14 +328,22 @@ slot_close,ForcedReproHandlers,Live,"none: puts one object on an object's routin
 trigger_battery,TriggerBatteryHandlers,Live,"none: cheap live triggers for ts3fixes fixes that never fired in a test run, each setting up the bug's precondition with EA's API (docs/653)",stress,"NPC couples / Sims of non-active households; the active Sim for the speed triggers",handler,live
 hang_spin,HangStackHandlers,Live,none (TEST-ONLY: a script task freezes the sim thread for sec; docs/885),stress,forced freeze for the [HangStack] capture test only,handler,none
 hang_native,HangStackHandlers,Live,none (TEST-ONLY: a script task loops GC.Collect for sec; docs/885),stress,forced freeze for the [HangStack] capture test only,handler,none
-garden_plant,GardenHandlers,Live,"none: a garden plant (seed, growth level) put on the selected Sim's lot for the tendskip repro; a player plants seeds from inventory",cheat,selected Sim on a lot,handler,none
-plant_alarm,PlantAlarmHandlers,Live,"none: the growth alarm of a planted plant taken away by force (repro plant-alarm-repair); mark and read only count",stress,garden_plant in the same session,handler,live
 opp_accept,LotsSpecialHandlers,Live,accepting an adventure / opportunity offered on a vacation (job board or phone),natural,EP World Adventures; the Sim is in the active household; the opportunity is available for that Sim (docs/370 §59.6),handler,live
 opp_state,LotsSpecialHandlers,Any,none (read: the last opp_accept phase and id),harness,,handler,none
 scuba_dive,LotsSpecialHandlers,Live,Go Here to a dive lot then Scuba Dive Here on the buoy,natural,EP Island Paradise; active household Sim; a dive lot with a scuba buoy (docs/370 §59.6),handler + R-HH-4,live
 scuba_state,LotsSpecialHandlers,Any,none (read: Sim on a dive lot; scuba interaction seen),harness,,handler,none
+season_settings,HarnessHandlers,Live,Options > Seasons: enable or disable seasons and set their lengths (the same EA options path),cheat,needs Seasons (EP8); never SaveOptions; refuses to disable the last enabled season,handler + docs/408,live
 start_room_fire,StoryHandlers,Live,"none: fires come from cooking at low skill / fireplaces / candles / lightning (a whole room at once is a test setup; docs/629)",cheat,home lot,handler,live
-ungreeted_go_in,UngreetedReproHandlers,Live,"none: picks an adult NPC not greeted on the active home, stands it outdoors on that lot, sets locked home doors to Anybody (restore puts the locks back) and orders it into a household Sim's room (test set-up, docs/185 §5.2)",cheat,"an active household with a home lot; instantiates an adult of another household when none is instantiated (new game)",handler,live
-social_jig,ForcedReproHandlers,Live,"none: puts a social jig in the world the way EA socials do (CreateObjectOutOfWorld, RegisterParticipants, AddToWorld); clear destroys objects near the place (test set-up, docs/761 §4; moveobjects cheat)",cheat,,handler,live
-school_census,SchoolCensusHandlers,Live,none (read),harness,,handler,live
-save_census,SaveCensusHandlers,Live,none (read; docs/1016),harness,,handler,live
+busk_probe,BuskEggHandlers,Live,a non-household NPC plays a tip-capable instrument (queues its tip interaction; test-only; docs/375 sec. 6),harness,,handler,live
+egg_state,BuskEggHandlers,Live,none (read: dragon egg hatch fields; docs/375 sec. 6),harness,,handler,live
+desim_save,DesimSaveHandlers,Live,"none: NPCs faded out the way clouding does (ts3fixes-eligible only, never household / selected / unknown scope), then a timed Repro-* save in the same slice (docs/1004)",cheat,in a world; no save running; Repro-* names only,handler,none
+npc_records,NpcRecordsHandlers,Any,none (read: one row per resident of a household with a home lot; npc-ledger.ts save/load read-back),harness,,handler,none
+npc_items,NpcRecordsHandlers,Any,none (read: NPC items per household by type; docs/1004),harness,,handler,none
+stackguard_repro,StackGuardReproHandlers,Any,none (TEST-ONLY: native->managed MethodInfo.Invoke recursion on the sim thread until [Interp] StackGuardKB refuses; docs/873 §9),stress,forced C stack exhaustion for the [Interp] StackGuardKB repro only; guard off = native crash,handler,none
+tomb_door_lock,DoorHandlers,Live,none: test-only force of EA's tomb-door lock effect (each tomb-room door to Nobody and back to its own lock; docs/370 §217.7),harness,a community lot id (refuses household / selected-Sim / unknown-scope lots),handler,none
+belong_items,BelongingsHandlers,Any,none (read),harness,,handler,none
+belong_seed,BelongingsHandlers,Live,none: items put into the inventories of a household's Sims (a harvestable / fish / gem / potion / book / phone each),cheat,in a world; live mode,handler,live
+belong_home,BelongingsHandlers,Live,none: the household's Sims are placed on the home lot and reset (testing the belongings of NPCs that go home),cheat,in a world; live mode,handler,live
+belong_opp,BelongingsHandlers,Live,none: an opportunity of the active household is started for an NPC the test picks,cheat,in a world; live mode,handler,live
+belong_opp_state,BelongingsHandlers,Any,none (read),harness,,handler,none
+save_result,ControlHandlers,Any,none (read: state of the last save request),harness,,handler,none

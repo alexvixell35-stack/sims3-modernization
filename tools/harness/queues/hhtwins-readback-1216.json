@@ -1,0 +1,95 @@
+{
+ "gateBranch": "merge/clouding-1216",
+ "note": "hhtwins-readback-1216 (2026-12-16, NOT RUN): switch read-back for the R6 household twins (docs/271 §5) on set clouding-1216-steam167. Job 1: the 19 EA-fix twins answer ON with the shipped ini (HouseholdToo=0) and the 9 realistic twins answer OFF. Job 2: [Experimental] HouseholdToo=1 (the preview/clouding-1216 setting) turns the 9 realistic twins ON. Correctness only, ~8 min each.",
+ "rewind": "auto",
+ "stopQueueOnFail": false,
+ "agentPackage": "game-copy/ts3agent.package.clouding-1216-steam167",
+ "regexCases": {
+  "^ts3native 0\\.36\\.366-cc1216 ": {
+   "match": [
+    "ts3native 0.36.366-cc1216 loaded"
+   ],
+   "noMatch": [
+    "ts3native 0.36.366-savemark1214b loaded",
+    "ts3native 0.36.348-int1212c loaded",
+    "ts3native 0.36.349-int1212d loaded",
+    "ts3native 0.36.366-savedefer3 loaded"
+   ]
+  },
+  "^FAIL( |$)": {
+   "match": [
+    "FAIL repro farsim-search: step 9"
+   ],
+   "noMatch": [
+    "OK   repro farsim-search",
+    "farhold sim check: FAIL-safe line"
+   ]
+  }
+ },
+ "jobs": [
+  {
+   "id": "bp-hhtwins-readback-1216",
+   "note": "[est 8 min] 19 EA-fix twins ON, 9 realistic twins OFF (HouseholdToo=0 from the shipped ini). Pass: every repro step mustMatch, version read-back, 0 FAIL lines.",
+   "asi": "game-copy/ts3native.asi.clouding-1216-steam167",
+   "iniBase": "game-copy/ts3native.ini.clouding-1216-steam167",
+   "fixesPackage": "game-copy/ts3fixes.package.clouding-1216-steam167",
+   "releaseDefaults": true,
+   "noiseCheck": false,
+   "gameArgs": [
+    "-disablestoryprogression"
+   ],
+   "scriptErrorsMax": 0,
+   "save": "Baseline-BP",
+   "timeoutMin": 25,
+   "logRequire": {
+    "^ts3native 0\\.36\\.366-cc1216 ": 1
+   },
+   "logForbid": {
+    "^FAIL( |$)": 0
+   },
+   "run": {
+    "profile": {
+     "minutes": 3,
+     "noSamplers": true,
+     "noProf": true,
+     "repros": [
+      "hhtwins-readback",
+      "hhtoo-twins-readback-off"
+     ]
+    }
+   }
+  },
+  {
+   "id": "bp-hhtoo-twins-readback-1216",
+   "note": "[est 8 min] [Experimental] HouseholdToo=1: the 9 realistic twins answer ON. Pass: every repro step mustMatch, version read-back, 0 FAIL lines.",
+   "asi": "game-copy/ts3native.asi.clouding-1216-steam167",
+   "iniBase": "game-copy/ts3native.ini.clouding-1216-steam167",
+   "fixesPackage": "game-copy/ts3fixes.package.clouding-1216-steam167",
+   "releaseDefaults": true,
+   "noiseCheck": false,
+   "gameArgs": [
+    "-disablestoryprogression"
+   ],
+   "scriptErrorsMax": 0,
+   "save": "Baseline-BP",
+   "timeoutMin": 25,
+   "logRequire": {
+    "^ts3native 0\\.36\\.366-cc1216 ": 1
+   },
+   "logForbid": {
+    "^FAIL( |$)": 0
+   },
+   "ini": {
+    "Experimental.HouseholdToo": 1
+   },
+   "run": {
+    "profile": {
+     "minutes": 3,
+     "noSamplers": true,
+     "noProf": true,
+     "repro": "hhtoo-twins-readback"
+    }
+   }
+  }
+ ]
+}
