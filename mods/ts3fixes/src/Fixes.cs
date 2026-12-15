@@ -535,6 +535,7 @@ namespace Ts3Fixes
             ApplyEpBatch6();   // docs/587 EP6 §12.1
             ApplyStoreBatch1();   // docs/587 store §13
             ApplyEaBugs500();   // docs/500, default ON since the 2026-12-10 import (playpenflags, voodoobindwait, saunawoohoopreg, lotentrypet, horselotentry)
+            ApplyDaycareFix1215();  // docs/2065 (DaycareFix1215.cs): problemchildclear, ON (EA bug, hh twin ON)
             ApplyFakeMetaSeen();  // docs/854: fakemetaseen / fakemetabackoff (ON since the 2026-12-10 import): fake meta-autonomy NPCs only onto seen / not failing lots
             ApplyPlaceholderUnseen();  // docs/854: placeholderunseen (opt-in, NPC households): children stay placeholders on unseen home lots
             ApplyAwardKeep();  // docs/546 §11, off by default
@@ -3568,6 +3569,8 @@ namespace Ts3Fixes
                 case "travelbuffsideeffectshh": return Instantiator.kTravelBuffSideEffectsHh;  // the same for household and selected Sims, on (EA bug, EA's own path)
                 case "voodoobindwait": return Instantiator.kVoodooBindWait;  // EA bug fix, ON (EaBugs500.cs, docs/500)
                 case "saunawoohoopreg": return Instantiator.kSaunaWooHooPreg;  // EA bug fix, ON (EaBugs500.cs, docs/500)
+                case "problemchildclear": return Instantiator.kProblemChildClear;  // EA bug fix, ON (DaycareFix1215.cs, docs/2065): removing a daycare child no longer clears another child's problem-child id
+                case "problemchildclearhh": return Instantiator.kProblemChildClearHh;  // household daycare too, ON (DaycareFix1215.cs, docs/2065)
                 case "lotentrypet": return Instantiator.kLotEntryPet;  // EA bug fix, off in the v0.3.4 RC (EaBugs500.cs, docs/500)
                 case "horselotentry": return Instantiator.kHorseLotEntry;  // EA bug fix, off in the v0.3.4 RC (EaBugs500b.cs, docs/500)
                 case "fakemetaseen": return Instantiator.kFakeMetaSeen;
