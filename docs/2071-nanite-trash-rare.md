@@ -1,6 +1,6 @@
 # 2071: a Rare or ExtraordinarilyUnusual nanite terrarium cleaned on a trash pile can turn into a LiteNanite
 
-2026-12-15. Static: decompiled game code (simler90's core; vanilla has the same calls). Built, not run in game.
+2026-12-15. Static: decompiled game code (simler90's core; vanilla has the same calls). In game: forced probe PASS (ball-1214l17, 2026-12-15).
 
 Switches (default on): `nanitetrashrare` + `nanitetrashrarehh` (EA bug, so household Sims too). Code: `mods/ts3fixes/src/NaniteFix1215.cs`, rules in
 `NaniteFix1215Core.cs`, self-check `tools/selftest/nanitefix1215`, status op `NaniteFix1215Check`. No counters, nothing saved.
