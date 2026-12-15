@@ -15,3 +15,5 @@ no hook on `Occupation.IsSimGoingToWork` / `Career.IsMissingWork`; `Batch589Logi
    Hook: `Occupation.IsSimGoingToWork` calls EA's body; when that says false and the queue head differs from the running interaction, EA's same three tests run on the head
    (the outer `GetInCarpool`). Twin off: the owner of the occupation decides. Cost: nothing when EA already says true or head = running; else one head read plus type tests
    (the UI calls this on refresh). No allocation, no polling.
+
+In-game result (2026-12-16, local build ball-1214l29, Baseline-BP-Spring, field trip of a household child started with EA's FieldTripSituation.Create, sampled every sim minute): switch off, 17 sim minutes with `MissingWork` true during the trip (running interaction `GetInCarPassenger` while walking to the bus); switch on, 0 minutes, the rest of the trip unchanged (bus ride, `RabbitHoleFieldTrip` at the Cineplex, ride home).
