@@ -340,8 +340,6 @@ namespace Ts3Fixes
         [Tunable] public static bool kTravelBuffSideEffectsHh = true;   // travelbuffsideeffectshh: travelbuffsideeffects for household and selected Sims too (with travelbuffsideeffects)
         [Tunable] public static bool kVoodooBindWait = true;      // ON by default (2026-12-10 import, docs/500): voodoo Bind's wait for a sleeping Sim ends on cancel or when the sleeper is gone (EaBugs500.cs)
         [Tunable] public static bool kSaunaWooHooPreg = true;     // ON by default (2026-12-10 import, docs/500): sauna WooHoo is not offered on a visibly pregnant target (EA tested the actor twice) (EaBugs500.cs)
-        [Tunable] public static bool kSoccerSkillIndex = true;  // soccerskillindex (docs/2064): EA bug fix, ON (SeasonsFix1215.cs, docs/2064): the shoot-out reads the success chance for the right skill difference
-        [Tunable] public static bool kSoccerSkillIndexHh = true;  // soccerskillindexhh (docs/2064): household Sims too, ON (SeasonsFix1215.cs, docs/2064)
         [Tunable] public static bool kSpringDanceMail = true;  // springdancemail (docs/2064): EA bug fix, ON (SeasonsFix1215.cs, docs/2064): a failed ticket grant no longer destroys the mailed dance sculpture or drops the win event
         [Tunable] public static bool kSpringDanceMailHh = true;  // springdancemailhh (docs/2064): household Sims too, ON (SeasonsFix1215.cs, docs/2064)
         [Tunable] public static bool kLotEntryPet = false;        // off by default (v0.3.4 RC 2026-12-10: fired in natural play only, no off/on check), docs/500: a horse's or pet's failed door plan does not validate Lot.PlanRouteIntoLot's cache for everyone (EaBugs500.cs)
