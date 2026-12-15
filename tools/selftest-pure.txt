@@ -118,6 +118,7 @@ tools/selftest/easpread/run.ts
 tools/selftest/elevatorlightrig/run.ts
 tools/selftest/elevparked/run.ts
 tools/selftest/elevskip/run.ts
+tools/selftest/rsrfix1215/run.ts
 tools/selftest/envlistexact/run.ts
 tools/selftest/errortrapspread/run.ts
 tools/selftest/eventcost/run.ts

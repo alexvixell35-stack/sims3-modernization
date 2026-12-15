@@ -548,6 +548,10 @@ namespace Ts3Fixes
                 case "resetinusefree": return EpJoin(EpJoin(EpLive(typeof(PutDownInUseHook), 1), EpLive(typeof(ResetInUseHook), 1, "sIuActor", sIuActor, null)), EpLive(typeof(VoodooPutDownInUseHook), 0));
                 case "residentspawnslot": return EpLive(typeof(BRsHook), 1);
                 case "residentspawnwalk": return EpLive(typeof(BRsHook), 1);
+                case "resortbankruptclose": return EpLive(typeof(Rsr15Hook), 0, "sRsrClosed", sRsrClosed, typeof(bool));
+                case "resortbankruptclosehh": return EpLive(typeof(Rsr15Hook), 0, "sRsrClosed", sRsrClosed, typeof(bool));
+                case "resortcheckinwarn": return EpLive(typeof(Rsr15Hook), 0, "sRsrClosed", sRsrClosed, typeof(bool));
+                case "resortcheckinwarnhh": return EpLive(typeof(Rsr15Hook), 0, "sRsrClosed", sRsrClosed, typeof(bool));
                 case "resortweddingalarm": return EpLive(typeof(ResortWeddingHook), 0, "sRwAlarm", sRwAlarm, null);
                 case "resumetns": return EpLive(typeof(ResumeTnsHook), 0, "sRtDegree", sRtDegree, null);
                 case "retryscope": return EpLive(typeof(RouteBackoffHook), 4);
