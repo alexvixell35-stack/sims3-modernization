@@ -535,6 +535,7 @@ namespace Ts3Fixes
             ApplyEpBatch6();   // docs/587 EP6 §12.1
             ApplyStoreBatch1();   // docs/587 store §13
             ApplyEaBugs500();   // docs/500, default ON since the 2026-12-10 import (playpenflags, voodoobindwait, saunawoohoopreg, lotentrypet, horselotentry)
+            ApplyTombFix1215();  // docs/2062 (TombFix1215.cs): disarmskill, canopicjars, mummyleak, ON (EA bugs, hh twins ON)
             ApplyFakeMetaSeen();  // docs/854: fakemetaseen / fakemetabackoff (ON since the 2026-12-10 import): fake meta-autonomy NPCs only onto seen / not failing lots
             ApplyPlaceholderUnseen();  // docs/854: placeholderunseen (opt-in, NPC households): children stay placeholders on unseen home lots
             ApplyAwardKeep();  // docs/546 §11, off by default
@@ -3568,6 +3569,11 @@ namespace Ts3Fixes
                 case "travelbuffsideeffectshh": return Instantiator.kTravelBuffSideEffectsHh;  // the same for household and selected Sims, on (EA bug, EA's own path)
                 case "voodoobindwait": return Instantiator.kVoodooBindWait;  // EA bug fix, ON (EaBugs500.cs, docs/500)
                 case "saunawoohoopreg": return Instantiator.kSaunaWooHooPreg;  // EA bug fix, ON (EaBugs500.cs, docs/500)
+                case "disarmskill": return Instantiator.kDisarmSkill;  // EA bug fix, ON (TombFix1215.cs, docs/2062): the trap disarm failure chance uses the Sim's Handiness level, not a constant 2
+                case "disarmskillhh": return Instantiator.kDisarmSkillHh;  // household Sims too, ON (TombFix1215.cs, docs/2062)
+                case "canopicjars": return Instantiator.kCanopicJars;  // EA bug fix, ON (TombFix1215.cs, docs/2062): the summon takes exactly 5 canopic jars, a 6th no longer strands 5 in use
+                case "canopicjarshh": return Instantiator.kCanopicJarsHh;  // household Sims too, ON (TombFix1215.cs, docs/2062)
+                case "mummyleak": return Instantiator.kMummyLeak;  // EA bug fix, ON (TombFix1215.cs, docs/2062): a sarcophagus's destroyed tomb mummy leaves the NPC household too
                 case "lotentrypet": return Instantiator.kLotEntryPet;  // EA bug fix, off in the v0.3.4 RC (EaBugs500.cs, docs/500)
                 case "horselotentry": return Instantiator.kHorseLotEntry;  // EA bug fix, off in the v0.3.4 RC (EaBugs500b.cs, docs/500)
                 case "fakemetaseen": return Instantiator.kFakeMetaSeen;
