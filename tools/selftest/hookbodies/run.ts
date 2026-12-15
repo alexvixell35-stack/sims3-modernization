@@ -6,7 +6,7 @@
 // Methods: every hook entry method the patch table names (`typeof(Hook), "Method", "Stub")` in mods/ts3fixes/src, the stub
 // included), and every method of the hooks that can sleep on a stack: Fixes.sSmAllowed in SaveStackHooks.cs plus EXTRA below.
 // A changed method FAILs unless the class keeps the base body under another name (`PlanHook_v034`: normalized source equal but for
-// the name, per overload; SsRemap lands the old frame there by checksum, docs/handoff/old-hook-bodies-1214.md) or allow.txt lists
+// the name, per overload; SsRemap lands the old frame there by checksum, docs/1021-old-hook-bodies.md) or allow.txt lists
 // it (`Class.Method[@ref]  reason`). A const the body names with another value is a changed body (inlined operand). Local types
 // (the checksum skips locals): a struct of ours that the locals use changed its fields, or an allowed body declares other local
 // types: FAIL unless `Class.Method#locals` is allowed. A method new since the base passes. A missing base ref FAILs, except
@@ -153,7 +153,7 @@ export function methodText(cs: Cls[] | undefined, name: string): string | null {
 }
 
 // The method of the class that keeps the released body `decl` of `name` under another name (the landing place of an old
-// frame: SsRemap finds it by the IL checksum, docs/handoff/old-hook-bodies-1214.md): its normalized declaration equals `decl` but for the name.
+// frame: SsRemap finds it by the IL checksum, docs/1021-old-hook-bodies.md): its normalized declaration equals `decl` but for the name.
 export function keptAs(cs: Cls[] | undefined, name: string, decl: string): string | null {
   if (!cs) return null;
   for (const m of methodNames(cs)) {
@@ -451,7 +451,7 @@ function selfCheck(): void {
   ok(v.changed.length === 0 && v.added.join() === 'AHook.Rule', 'new method passes');
   ok(parseAllow('# c\n\nA.B  why not\n').get('A.B') === 'why not', 'allow parse');
   ok(parseAllow('A.B@v1  r\nA.C  s\nA.D#locals@v1  t\n', 'v2').size === 1 && parseAllow('A.B@v1  r\nA.D#locals@v1  t\n', 'v1').get('A.D#locals') === 't', 'allow line for one base');
-  // kept released body (docs/handoff/old-hook-bodies-1214.md): an edited body passes when the released one stays as another method
+  // kept released body (docs/1021-old-hook-bodies.md): an edited body passes when the released one stays as another method
   const edited = base.replace('public bool Orig(int r) { return false; }', 'public bool Orig(int r) { return true; }');
   const keptSrc = edited.replace('public bool Orig(int r) { return true; }', 'public bool Orig(int r) { return true; }\n      public bool Orig_v1(int r) {  return false; } // kept');
   v = both(keptSrc, base);

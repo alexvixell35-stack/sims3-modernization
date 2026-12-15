@@ -2,7 +2,7 @@
 #   Class.Method[#locals][@<base ref>]  reason (who reviewed it, and what an old save with a Sim asleep in it does on load)
 #   #locals: the local types or a struct they use differ (the checksum does not see that); @ref: only against --base=<ref>
 # A changed body passes without a line when the released body is kept as another method of the class (e.g. PlanHook_v034).
-# v0.3.4 -> v0.3.5 (reviewed 2026-12-14, docs/handoff/old-hook-bodies-1214.md; the rest of that diff keeps its released body as <Method>_v034):
+# v0.3.4 -> v0.3.5 (reviewed 2026-12-14, docs/1021-old-hook-bodies.md; the rest of that diff keeps its released body as <Method>_v034):
 SlResetHook.ResetHook@v0.3.4  target moved: v0.3.4 hooked Situation.OnReset(Sim), v0.3.5 hooks SituationComponent.OnReset(); the old hook frame and its stub frame (Situation.OnReset's IL, not in sStubs now) have no landing place, and a reset handler is not expected to sleep [inferred]; such a Sim resets once
 SlResetHook.ResetOrig@v0.3.4  the stub of the old target Situation.OnReset(Sim) (see ResetHook): a stub's own body is never run, its frame carries the game's IL checksum
 SwAbuseHook.InitHook@v0.3.4  v0.3.4 body deferred InitOrig through SwDefer and an anonymous delegate; SwDefer is gone (v0.3.5: SwHold plus the WaitToRoute hooks), the four Sw*Hook.InitHook bodies have one IL checksum (SsRemap refuses a shared sum) and the delegate frame is a compiler-generated closure; such a social worker resets once (not a household Sim)

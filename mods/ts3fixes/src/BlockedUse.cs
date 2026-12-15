@@ -450,7 +450,7 @@ namespace Ts3Fixes
             }
 
             // BuRouteHook.RouteBlocked as released in v0.3.4, kept unused: a Sim saved asleep in it lands here by its IL checksum (SsRemap,
-            // docs/handoff/old-hook-bodies-1214.md). Frozen: its code stays as released (tools/selftest/hookbodies checks it; comments and spacing may change).
+            // docs/1021-old-hook-bodies.md). Frozen: its code stays as released (tools/selftest/hookbodies checks it; comments and spacing may change).
             int RouteBlocked_v034(Route r, bool afterWalk)
             {
                 Sim sim = OwnerSim;
@@ -530,7 +530,7 @@ namespace Ts3Fixes
             }
 
             // BuRouteHook.RouteUse as released in v0.3.4, kept unused: a Sim saved asleep in it lands here by its IL checksum (SsRemap,
-            // docs/handoff/old-hook-bodies-1214.md). Frozen: its code stays as released (tools/selftest/hookbodies checks it; comments and spacing may change).
+            // docs/1021-old-hook-bodies.md). Frozen: its code stays as released (tools/selftest/hookbodies checks it; comments and spacing may change).
             int RouteUse_v034(Sim sim, Route r, bool afterWalk)
             {
                 // woohoosnap / pairsnap (WooHooSnap.cs, docs/686 §20): a WooHoo partner's or a paired social's failed plan

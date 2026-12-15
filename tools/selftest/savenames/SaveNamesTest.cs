@@ -6,6 +6,7 @@ using ScriptCore;
 using Ts3Fixes;
 
 public delegate void Cb(Ea e);
+public delegate void Act();  // FollowSubPathRouteAction.PerformAction()
 
 // The game's class. After a swap reflection names the hook's class and parameter types for the game's method: the methods of
 // the hook classes below stand for that. They derive from Ea so that a delegate on one object can be made for either.
@@ -170,6 +171,8 @@ static class Test
         Is(M(typeof(Sims3.Gameplay.Actors.Sim), "LoopIdle"), SaveNames.Resolve("Ts3Fixes.Fixes+RwIdleHook", "LoopIdle", Type.EmptyTypes), "a retired hook class leads to the game's method");
         Is(M(typeof(Sims3.Gameplay.Interactions.InteractionInstance), "RunInteractionWithoutCleanup"), SaveNames.Resolve("Ts3Fixes.Fixes+VnInst", "RunInteractionWithoutCleanup", Type.EmptyTypes), "the venue hook of v0.3.4 leads to the game's method");
         Is(M(typeof(Sims3.Gameplay.ActorSystems.InteractionQueue), "InsertInteraction"), SaveNames.Resolve("Ts3Fixes.Fixes+VnQueue", "InsertInteraction", Type.EmptyTypes), "a venue hook that is not installed leads to the game's method");
+        // UnseenFallbackFinish.cs (docs/1016 section 13.1): builds up to v0.3.5 always had UfFinishActionHook; since then only with unseenfbfinish on
+        Is(M(typeof(Sims3.Gameplay.Routing.FollowSubPathRouteAction), "PerformAction"), SaveNames.Resolve("Ts3Fixes.Fixes+UfFinishActionHook", "PerformAction", Type.EmptyTypes), "UfFinishActionHook: the retired hook class leads to the game's method");
 
         Swap(run, "RunHook", E, "Run", E);
         Swap(stat, "RunHook", E, "Stat", E);
@@ -264,6 +267,21 @@ static class Test
         Mark();   // the entry after one without a class is still found
         Is("RunHook.Run@1", Load(Today(false, (object)new Raw[] { OldRaw(null, "Run", E), OldRaw("RunHook", "Run", E) }), sMod), "list with an entry without a class");
         Counts("list with an entry without a class", 0, 1, 1, 0);
+
+        // A save made with UfFinishActionHook installed names the hook class for FollowSubPathRouteAction.PerformAction; this build has the
+        // hook retired (unseenfbfinish off): the delegate lands on the game's method, on the same target. Without the mod the game loses it.
+        Sims3.Gameplay.Routing.FollowSubPathRouteAction act = new Sims3.Gameplay.Routing.FollowSubPathRouteAction(50);
+        MethodInfo perform = M(typeof(Sims3.Gameplay.Routing.FollowSubPathRouteAction), "PerformAction");
+        foreach (bool one in new bool[] { true, false })
+        {
+            string k = "UfFinishActionHook " + (one ? "single" : "multicast") + ": ";
+            PersistWriter uf = Today(one, (object)new Raw[] { new Raw { Target = act, Method = new Before(perform, new Gone("Ts3Fixes.Fixes+UfFinishActionHook"), "PerformAction") } });
+            Is(true, uf.Classes.Contains("Ts3Fixes.Fixes+UfFinishActionHook"), k + "the save names the hook class");
+            Mark();
+            Is("FollowSubPathRouteAction.PerformAction@50", Text(new PersistReader(uf, sMod) { DelegateType = typeof(Act) }.Load()[0]), k + "loaded with the hook retired, the game's method");
+            Counts(k + "loaded with the hook retired", 0, 1, 0, 0);
+            Is("nothing", Text(new PersistReader(uf, sBare) { DelegateType = typeof(Act) }.Load()[0]), k + "without the mod the game has no such class");
+        }
 
         Cb all = Make(sA, run) + Make(sB, plain) + Make(sB, mine) + Make(null, stat);
         RoundTrip("mixed list", false, all, 2, "RunHook.Run@1 + Ea.Plain@2 + Own.Mine@2 + RunHook.Stat", "Ea.Run@1 + Ea.Plain@2 + Ea.Stat");

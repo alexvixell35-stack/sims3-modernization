@@ -13,6 +13,8 @@
 //   node tools/harness/save-matrix.ts --list            cases and what each checks
 //   node tools/harness/save-matrix.ts --reload-check    second half of case `reload`, after loading its ON save (printed commands)
 //   node tools/harness/save-matrix.ts --reload-check --off   same for its OFF save in a second load; the later check compares both
+//   --script-on savestackmap[,name]   turns ts3fixes switches on before the first case and reads them back there and at the end: a
+//     default-off save fix gets its matrix before it ships on. Exit 1 when one does not answer true.
 //   node tools/harness/save-matrix.ts --self-check      log parsing and diff filtering, no game
 //   --fixes shipped: release mode (queue job key "saveMatrix": {"fixes": "shipped"}). The save fixes stay as the shipped ini and
 //     ts3fixes defaults set them (never switched); "fixes" in every case = the shipped routing features [RouteAsync]
@@ -41,7 +43,7 @@ import { vanilla } from './vanilla.ts';
 const { values } = parseArgs({ options: {
   cases: { type: 'string' }, list: { type: 'boolean' }, 'self-check': { type: 'boolean' }, travel: { type: 'boolean' },
   to: { type: 'string', default: 'france' }, direct: { type: 'boolean' }, stay: { type: 'boolean' }, 'reload-check': { type: 'boolean' }, off: { type: 'boolean' }, 'case-timeout': { type: 'string', default: '900' },
-  trips: { type: 'string', default: '1' }, 'mem-marks': { type: 'boolean' }, port: { type: 'string', default: '47891' }, 'clear-recovery': { type: 'boolean' }, fixes: { type: 'string', default: 'all' },
+  trips: { type: 'string', default: '1' }, 'mem-marks': { type: 'boolean' }, port: { type: 'string', default: '47891' }, 'clear-recovery': { type: 'boolean' }, fixes: { type: 'string', default: 'all' }, 'script-on': { type: 'string', default: '' },
 } });
 if (!['all', 'shipped'].includes(values.fixes!)) { console.error(`--fixes must be all or shipped, not ${values.fixes}`); process.exit(2); }
 const SHIPPED = values.fixes === 'shipped';
@@ -65,6 +67,9 @@ const log = (m: string) => console.log(`${stamp()} ${m}`);
 const SAVE_FIXES = ['fastreftable', 'cachedreflection', 'footprint', 'compress', 'flush'] as const;
 const ROUTE_FIXES = ['routeasync', 'discourage'] as const; // --fixes shipped
 type Fix = typeof SAVE_FIXES[number] | typeof ROUTE_FIXES[number];
+// the --script-on switches that the agent's `patches` answer does not show as on
+export const scriptNotOn = (names: string[], p: any) => names.filter(n => p?.[n] !== true);
+// mutant: ["a switch that stayed off passes","names.filter(n => p?.[n] !== true)","names.filter(n => false)"]
 export function fixSet(shipped: boolean): readonly Fix[] { return shipped ? ROUTE_FIXES : SAVE_FIXES; }
 
 // Why a save fix is not in this game, from ts3native.log (rewritten per game start) and ts3fixes.applied. `broken` = it
@@ -325,6 +330,7 @@ if (values['self-check']) {
     assert.deepEqual(frozenNeeds(a, b), ['Tiara Hygiene 68.4', 'Bob Hunger 70']);
     assert.deepEqual(frozenNeeds({ Bob: { Hunger: 60 } }, { Bob: { Hunger: 70 } }), []);
     assert.ok(!frozenNeeds(a, { ...b, Tiara: { Hygiene: 70, Hunger: 85 } }).includes('Tiara Hygiene 70')); } // changed value is not frozen
+  assert.deepEqual(scriptNotOn(['a', 'b', 'c'], { a: true, b: false }), ['b', 'c']); assert.deepEqual(scriptNotOn(['a'], undefined), ['a']); assert.deepEqual(scriptNotOn(['a'], { a: true }), []);
   console.log('self-check ok');
   process.exit(0);
 }
@@ -1077,6 +1083,14 @@ if (want.some(id => id === 'identical' || id === 'per-fix') && !want.includes('c
 want = CASES.map(c => c.id).filter(id => want.includes(id)); // fixed order: control first, travel last
 
 await probeReady();
+const SCRIPT_ON = values['script-on']!.split(',').filter(Boolean);
+const scriptOn = async (when: string, set: boolean) => {
+  if (!SCRIPT_ON.length) return;
+  const off = scriptNotOn(SCRIPT_ON, (await ag('patches', set ? Object.fromEntries(SCRIPT_ON.map(n => [n, true])) : undefined)).result);
+  log(`script switches ${when}: ${off.length ? `NOT ON: ${off.join(', ')}` : `${SCRIPT_ON.join(', ')} on`}`);
+  if (off.length) process.exit(1);
+};
+await scriptOn('at start', true);
 const ap0 = (await ag('autopilot')).result, speed0 = (await ag('time')).result?.speed, fix0 = await counters();
 if (SHIPPED) log(`release mode (--fixes shipped): save fixes as shipped, not switched: fastreftable ${fix0.fastreftable}, cachedreflection ${fix0.cachedreflection}, footprint mode ${fix0.footprintMode}, compress mode ${fix0.native?.compressMode ?? '-'}, flush mode ${fix0.native?.flushMode ?? '-'}; switched: ${FIXES.join(', ')}; routegate: no runtime switch (on in both sides)`);
 log(`${world}, save ${st.result.save_name}, build ${build}; fixes ${values.fixes}; available: ${FIXES.map(f => `${f} ${ready[f] ? 'yes' : 'NO'}`).join(', ')}; speed ${speed0}`);
@@ -1102,6 +1116,7 @@ for (const id of want) {
   if (err && /case timeout/.test(err)) { log('case timed out: stopping, game state unknown'); break; }
 }
 
+await scriptOn('at the end', false);
 // leave the game as found: fixes, build mode, speed, autopilot
 try {
   if (/Build|Buy/.test((await ag('game_state')).result?.sub_state ?? '')) await ag('build_mode', { on: false });

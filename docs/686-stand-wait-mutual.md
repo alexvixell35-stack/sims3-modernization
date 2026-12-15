@@ -3773,3 +3773,14 @@ shows how often that happens, before a fix is written.
 Checks: `node tools/selftest/privacyshoo/run.ts` (the watch: waste measured with the fix off, one end per wait, a new round
 detected when EA consumes our `StageComplete`, a returning Sim resets the clear time, scope). In game: pending, party A/B
 on Baseline-BP (`party-small-house-normal`), `privacyshoolog` on in both arms.
+
+## 52. Household twins on (2026-12-15, `redemptor/household-on-1215`, offline only, NOT RUN)
+
+Rodney's 12-15 decision: bugfixes and contributor fixes apply to household Sims too. Defaults changed in `Instantiator.cs` and the
+shipped tuning in `tools/setup/build-fixes.ts` for the twins of this doc's families: `kStandWaitFixHousehold`, `kStandWaitSocialHh`,
+`kStandWaitNoDestHh`, `kShareLanesHousehold`, `kLadderShareHousehold`, `kSpiralShareHousehold`, `kLaneWaitSpotHousehold`,
+`kRhShareHousehold`, `kRhExitShareHh` (§50), `kMopClaimHh` (§43 household repro s702c), `kElevHoldHousehold`, `kElevParkedHousehold`,
+`kStairFlowHousehold`, `kStairChainHousehold`, `kStairStopHh`, `kDoorStopHh`, `kLadderKeepHousehold`, `kSpiralKeepHousehold` now ON.
+`kSimPassHousehold`, `kAngleEntryHousehold`, `kClipWaitHousehold`, `kPoolShareHousehold` and `kPrivacyShooHousehold` (§51, new repro
+`privacyshoo-household-force`) wait for a household run; `kCrowdPortHousehold`, `kElevSkipHousehold`, `kStairResetHh` keep the exemption
+(teleport / reset). New twin `stairwaitendhh` (`kStairWaitEndHh`, off). Full table: `docs/handoff/household-on-1215.md`.

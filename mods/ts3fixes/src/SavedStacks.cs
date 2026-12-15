@@ -55,9 +55,15 @@ namespace Ts3Fixes
             if (own) sStubBySum.AddOwn(sum, h.Value); else sStubBySum.AddStub(sum, h.Value);  // two bodies, one sum: refused, as EA does
         }
 
-        static void SsRemap(TaskStateCollection ts)
+        // Does a load find this very body by its sum? No for two bodies with one sum (savestackmap).
+        static bool SsFinds(RuntimeMethodHandle h, uint sum)
         {
-            int[] c = PatchCounters();
+            SsTable(PatchCounters());
+            return sStubBySum.Find(sum) == h.Value;
+        }
+
+        static void SsTable(int[] c)
+        {
             if (sStubBySum == null || sStubsSummed != sStubs.Count)
             {
                 sStubBySum = new SsSumTable();
@@ -77,6 +83,12 @@ namespace Ts3Fixes
                     }
                 }
             }
+        }
+
+        static void SsRemap(TaskStateCollection ts)
+        {
+            int[] c = PatchCounters();
+            SsTable(c);
             IList list = (IList)sSsMethodList.GetValue(ts);
             for (int i = 0; i < list.Count; i++)
             {

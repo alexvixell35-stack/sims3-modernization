@@ -307,9 +307,9 @@ export function enabledSections(ini: string): string[] {
   return on;
 }
 
-// 0.36.295-rc1119b -> 0.36.295; other versions unchanged
-// RC builds carry -rc<date> or the master build tag -m<date> (0.36.305-m1124d); CI builds the tag as the base version
-export const rcBase = (v: string) => v.replace(/-(rc|m)\d[0-9a-z]*$/, '');
+// 0.36.295-rc1119b -> 0.36.295, 0.36.350-v035rc1 -> 0.36.350; other versions unchanged
+// RC builds carry -rc<date>, the release RC -v<NNN>rc<N> (0.36.350-v035rc1) or the master build tag -m<date> (0.36.305-m1124d); CI builds the tag as the base version
+export const rcBase = (v: string) => v.replace(/-(v\d+rc|rc|m)\d[0-9a-z]*$/, '');
 
 // the draft's ts3native-<tag>.zip: asi version, ini = tested ini; returns the enabled sections
 export function verifyZip(z: Buffer, nativeVersion: string, testedIni: Buffer): string[] {
@@ -765,6 +765,20 @@ function selfCheck(): void {
   assert.equal(rcBase('0.36.295-beta1'), '0.36.295-beta1', 'other suffix kept');
   assert.equal(rcBase('0.36.305-m1124d'), '0.36.305', 'master build tag stripped');
   assert.equal(rcBase('0.36.305-m'), '0.36.305-m', 'bare -m kept');
+  // regexCases rcBase -vNNNrcN (docs/data/builds.json 0.36.350-v035rc1): match '0.36.350-v035rc1', '0.36.350-v035rc12', 'v0.3.5-v035rc1', 'v0.3.5-rc2', 'v0.2.13-rc1';
+  // non-match 'v0.3.5', '0.36.350-v035rc', '0.36.350-v035', 'v0.2.13-exp.20261118'
+  assert.equal(rcBase('0.36.350-v035rc1'), '0.36.350', 'release RC suffix stripped (real builds.json version)');
+  assert.equal(rcBase('0.36.350-v035rc12'), '0.36.350', 'two-digit release RC stripped');
+  assert.equal(rcBase('v0.3.5'), 'v0.3.5', 'release tag kept');
+  assert.equal(rcBase('v0.3.5-v035rc1'), 'v0.3.5', 'release RC suffix stripped from a tag');
+  assert.equal(rcBase('v0.3.5-rc2'), 'v0.3.5', 'plain rc stripped from a tag');
+  assert.equal(rcBase('v0.2.13-rc1'), 'v0.2.13', 'real RC tag stripped');
+  assert.equal(rcBase('0.36.350-v035rc'), '0.36.350-v035rc', 'bare -vNNNrc kept');
+  assert.equal(rcBase('0.36.350-v035'), '0.36.350-v035', '-vNNN without rc kept');
+  assert.equal(rcBase('v0.2.13-exp.20261118'), 'v0.2.13-exp.20261118', 'experimental tag kept');
+  // real asi line 'ts3native 0.36.350-v035rc1 2026-12-12 13:21:55': the asi regex reads 0.36.350, so only the stripped base matches it
+  assert.deepEqual(verifyZip(z('0.36.350-v035rc1'), '0.36.350-v035rc1', ini), ['[GC]', '[RouteAsync]'], 'tested release RC asi ok');
+  assert.throws(() => verifyZip(z('0.36.338-rc1211b'), '0.36.350-v035rc1', ini), /asi version 0.36.338/, 'older RC asi refused for a release RC');
   assert.deepEqual(verifyZip(z('0.36.295'), '0.36.295-rc1119b', ini), ['[GC]', '[RouteAsync]'], 'CI base build of an RC tag ok');
   assert.deepEqual(verifyZip(z('0.36.295-rc1119b'), '0.36.295-rc1119b', ini), ['[GC]', '[RouteAsync]'], 'tested RC asi ok');
   assert.throws(() => verifyZip(z('0.36.294'), '0.36.295-rc1119b', ini), /asi version 0.36.294/, 'other base refused for an RC');

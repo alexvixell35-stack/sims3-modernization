@@ -224,6 +224,7 @@ tools/setup/publicize.ts
 tools/sigmap.ts
 tools/static/check-live-map.ts
 tools/static/game-data-check.ts
+tools/static/household-sleep-hooks.ts
 tools/static/reflect-members-check.ts
 tools/static/refs-resolve-check.ts
 tools/static/ui-subscription-scan.ts
@@ -355,6 +356,7 @@ tools/player/build-kit-ab.ts SLOW
 tools/portal-answer-check.ts SLOW
 tools/probe/g11-check.mjs SLOW
 tools/release-defaults-check.ts SLOW
+tools/release/pre-gate.ts SLOW
 tools/report-crash.ts SLOW
 tools/satb-ic-classes.ts SLOW
 tools/script-leak-scan.ts SLOW
@@ -421,6 +423,7 @@ tools/model/p5-lock-model.ts TIMING
 tools/publish-public.ts TIMING
 tools/registry.ts TIMING
 tools/release/natural-hits.ts TIMING
+tools/release/release-combine.ts TIMING
 tools/selftest-all.ts TIMING
 tools/selftest-lock.ts TIMING
 tools/selftest/autlive/run.ts TIMING
@@ -529,6 +532,7 @@ tools/selftest/stab1205/run.ts PURE
 tools/selftest/stairchain/run.ts PURE
 tools/selftest/stairnear/run.ts PURE
 tools/selftest/stairstop/run.ts PURE
+tools/selftest/stairwaitend/run.ts PURE
 tools/selftest/standwaitnodest/run.ts PURE
 tools/selftest/vhomefadewalk/run.ts PURE
 tools/swap-stack-audit.ts PURE-TRAP
@@ -567,15 +571,19 @@ tools/selftest/frontroomonce/run.ts PURE
 tools/selftest/invbuffsweep/run.ts PURE
 tools/selftest/socialjigclip/run.ts PURE
 tools/selftest/wishcontent/run.ts PURE
-tools/harness/save-names.ts PURE
-tools/selftest/savedlanding/run.ts PURE
 tools/selftest/savenames/run.ts PURE
 tools/selftest/hookbodies/run.ts PURE
-tools/selftest/ssremap/run.ts PURE
-tools/selftest/plantalarms/run.ts PURE
+tools/selftest/savestackglue/run.ts PURE
+tools/selftest/savestackmap/run.ts PURE
+tools/selftest/walkhand/run.ts PURE
 tools/saved-hook-names.ts PURE
 tools/harness/save-names.ts PURE
+tools/harness/save-stackmap-verdict.ts PURE
+tools/harness/walk-target.ts PURE
 tools/selftest/savedlanding/run.ts PURE
+tools/selftest/ssremap/run.ts PURE
+tools/selftest/plantalarms/run.ts PURE
 tools/selftest/socialworker/run.ts PURE
 tools/selftest/servicefix/run.ts PURE
 tools/selftest/bufffix/run.ts PURE
+# R7 build-laptop CI tools (redemptor/ci-build-1216, docs/1022): the trap is the proof; self-check paths use injected clocks and fakes.

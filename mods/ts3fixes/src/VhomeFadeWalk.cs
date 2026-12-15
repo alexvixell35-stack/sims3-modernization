@@ -53,6 +53,7 @@ namespace Ts3Fixes
         // destroyed while its task sleeps), so an entry can outlive its run: capped, and dead Sims are never acted on.
         internal static bool VfwEnter(Sim sim, Lot target)
         {
+            WhOpenVh(sim);  // vhomewalk's count before EA's Run, for the walk-style hand-over at a save (WalkHand.cs); VirtualHomeHook is the only caller
             if (!sVfwPatched || sim == null) return false;
             if (sVfwCtx.Count >= 64) sVfwCtx.Clear();
             sVfwCtx[Simulator.CurrentTask.Value] = new KeyValuePair<Sim, Lot>(sim, target);

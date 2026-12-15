@@ -160,9 +160,9 @@ export type StepDone = { r: any; secs: number; why: 'fixed' | 'signal' | 'cap' |
 export type Runner = 'repro' | 'prof' | 'loop' | 'reload';
 const WAIT_KEYS = 'waitUntil minS maxS sameMaxS between', BASE_KEYS = 'cmd args note setup waitS timeoutS mustMatch hollow until';
 const PROF_KEYS = `${BASE_KEYS} ${WAIT_KEYS} optional max show pausesClock tally`;
-const STEP_KEYS: Record<Runner, string> = { repro: `${BASE_KEYS} ${WAIT_KEYS} optional max show keysFromPrev expectError probe soft snapshot`,
+const STEP_KEYS: Record<Runner, string> = { repro: `${BASE_KEYS} ${WAIT_KEYS} optional max show keysFromPrev expectError probe soft snapshot keep`,
   prof: PROF_KEYS, loop: `${PROF_KEYS} count`, reload: BASE_KEYS };
-const UNTIL_KEYS: Record<Runner, string> = { repro: 'cmd args all everyS maxS timeoutS hollow failOn show sameMaxS retryOn', prof: 'cmd args all everyS maxS timeoutS hollow failOn show sameMaxS',
+const UNTIL_KEYS: Record<Runner, string> = { repro: 'cmd args all everyS maxS timeoutS hollow failOn show sameMaxS retryOn moves', prof: 'cmd args all everyS maxS timeoutS hollow failOn show sameMaxS',
   loop: 'cmd args all everyS maxS timeoutS hollow failOn show sameMaxS', reload: 'cmd args all everyS maxS timeoutS hollow' };
 const CLEANUP_KEYS: Partial<Record<Runner, string>> = { repro: 'cmd args max waitS optional note', prof: 'cmd args max waitS optional note' };
 const COMPARE = ['equals', 'atLeast', 'atMost', 'matches'];
@@ -187,6 +187,7 @@ export function ignoredKeys(e: any, runner: 'repro' | 'prof'): string[] {
     }
     if (s.until) {
       keys(s.until, UNTIL_KEYS[run], `${where} until`);
+      if (s.until.moves !== undefined) keys(s.until.moves, 'times minM x z', `${where} until.moves`); // walk-target.ts movesSeen
       for (const c of s.until.all ?? []) {
         keys(c, `path ${COMPARE.join(' ')}`, `${where} until.all`);
         const cmp = COMPARE.filter(k => c[k] !== undefined);
@@ -665,6 +666,9 @@ if (import.meta.url === `file:///${process.argv[1]?.replace(/\\/g, '/').replace(
     assert.deepEqual(ig({ cmd: 'a', hollow: 't' }), ['step 0 a: hollow without mustMatch']);
     assert.deepEqual(ig({ cmd: 'a', until: { cmd: 'b', all: [{ path: 'x', atLeast: 1, atMost: 3 }] } }), ['step 0 a until.all x: only one of atLeast, atMost is tested']);
     assert.deepEqual(ig({ cmd: 'a', until: { cmd: 'b', all: [], every: 3 } }), ['step 0 a until: every']);
+    assert.deepEqual(ig({ cmd: 'a', keep: { l: 'lot' }, until: { cmd: 'b', all: [], moves: { times: 2, minM: 0.05 } } }), []); // walk-target.ts
+    assert.deepEqual(ig({ cmd: 'a', until: { cmd: 'b', all: [], moves: { time: 2 } } }), ['step 0 a until.moves: time']);
+    assert.deepEqual(ig({ cmd: 'a', keep: { l: 'lot' } }, 'prof'), ['step 0 a: keep']);
     assert.deepEqual(ig({ cmd: 'a', expectError: 'no', waitS: 3 }), ['step 0 a: until / mustMatch / waitUntil / waitS after expectError']);
     assert.deepEqual(ig({ cmd: 'clouded_sweep', args: { reload: [{ cmd: 'load_world', soft: true }] } }), ['step 0 clouded_sweep reload 0 load_world: soft']);
     assert.match(ig({ cmd: 'a', waitUntil: { simMinutes: 4 } })[0], /maxS/);

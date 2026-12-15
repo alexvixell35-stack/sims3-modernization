@@ -100,7 +100,7 @@ namespace Ts3Fixes
             catch (Exception) { Errors++; return m; }
         }
 
-        static bool Same(Type[] a, Type[] b)
+        internal static bool Same(Type[] a, Type[] b)
         {
             if (a == null || b == null || a.Length != b.Length) return false;
             for (int i = 0; i < a.Length; i++) if (a[i] != b[i]) return false;

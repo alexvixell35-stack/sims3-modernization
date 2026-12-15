@@ -7,7 +7,7 @@ namespace Ts3Fixes
     // dropped at one of our methods by its IL checksum. Checked offline by tools/selftest/ssremap. A method is its handle value.
     // Stubs go in first (the game's original IL); then every method of our assembly, except one whose sum a stub already has (a
     // hook carries its target's sum). Two methods with one sum: refused (IntPtr.Zero), as EA's own name+sum lookup would be
-    // ambiguous. An unused method (a released hook body kept as <Method>_v<release>, docs/handoff/old-hook-bodies-1214.md) needs
+    // ambiguous. An unused method (a released hook body kept as <Method>_v<release>, docs/1021-old-hook-bodies.md) needs
     // no mark: it is one of our methods like any other.
     // mutant: ["twins taken", "else if (had != m) mBySum[sum] = IntPtr.Zero;", "else mBySum[sum] = m;"]
     // mutant: ["one method listed twice refused", "else if (had != m) mBySum[sum] = IntPtr.Zero;", "else mBySum[sum] = IntPtr.Zero;"]

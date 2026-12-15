@@ -60,7 +60,7 @@ namespace Ts3Fixes
             }
 
             // RouteBackoffHook.PlanHook as released in v0.3.4, kept unused: a Sim saved asleep in it lands here by its IL checksum (SsRemap,
-            // docs/handoff/old-hook-bodies-1214.md). Frozen: its code stays as released (tools/selftest/hookbodies checks it; comments and spacing may change).
+            // docs/1021-old-hook-bodies.md). Frozen: its code stays as released (tools/selftest/hookbodies checks it; comments and spacing may change).
             public RoutePlanResult PlanHook_v034()
             {
                 DoorMirror.SyncRoute(this, Vector3.Invalid); // doormirror: push the start/goal lots' doors to ts3native (DoorMirror.cs)
@@ -342,7 +342,7 @@ namespace Ts3Fixes
             }
 
             // RouteBackoffHook.AsyncWait as released in v0.3.4, kept unused: a Sim saved asleep in it lands here by its IL checksum (SsRemap,
-            // docs/handoff/old-hook-bodies-1214.md). Frozen: its code stays as released (tools/selftest/hookbodies checks it; comments and spacing may change).
+            // docs/1021-old-hook-bodies.md). Frozen: its code stays as released (tools/selftest/hookbodies checks it; comments and spacing may change).
             void AsyncWait_v034()
             {
                 int[] c = PatchCounters();
@@ -416,7 +416,7 @@ namespace Ts3Fixes
             }
 
             // RouteBackoffHook.PreCb as released in v0.3.4, kept unused: a Sim saved asleep in it lands here by its IL checksum (SsRemap,
-            // docs/handoff/old-hook-bodies-1214.md). Frozen: its code stays as released (tools/selftest/hookbodies checks it; comments and spacing may change).
+            // docs/1021-old-hook-bodies.md). Frozen: its code stays as released (tools/selftest/hookbodies checks it; comments and spacing may change).
             bool PreCb_v034(int kind, ref bool pre, bool force)
             {
                 if (pre || !(force || ShortcutOn("preplancb") || WdA1Here() || SpotAsyncHere())) return true;

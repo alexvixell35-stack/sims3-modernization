@@ -34,6 +34,7 @@ namespace Sims3.Gameplay.ActorSystems { public class InteractionQueue { public v
 namespace Sims3.Gameplay.Services { public class Service { public void CreateSituation() { } } public class ServiceSituation { public void DoRouteToLot() { } } }
 namespace Sims3.Gameplay.UI { public class RealEstateModel { public void GetPropertiesForSale() { } } }
 namespace Sims3.Gameplay.Careers { public class Gig { public void PrepareVenueForShow() { } } }
+namespace Sims3.Gameplay.Routing { public class FollowSubPathRouteAction : global::Ea { public FollowSubPathRouteAction(int i) : base(i) { } public void PerformAction() { } } }  // an Ea: a saved target (code 3)
 namespace Sims3.Gameplay.Abstracts { public class RabbitHole { public void RouteNearEntranceAndEnterRabbitHole() { } } }
 namespace Sims3.Gameplay.DreamsAndPromises { public class ActiveTimerNode { public void RemoveListenerFromTracker() { } } }
 
@@ -163,6 +164,7 @@ namespace ScriptCore
         readonly Game mGame;
         readonly PersistWriter mFrom;
         public bool ThrowLive;
+        public Type DelegateType = typeof(Cb);  // the delegate type the reader makes (a no-argument method needs another one)
 
         public PersistReader(PersistWriter from, Game g)
         {
@@ -216,7 +218,7 @@ namespace ScriptCore
             }
             else if (code == 5 && mode != 2)
             {
-                Type cb = typeof(Cb);
+                Type cb = DelegateType;
                 mObjects[i] = !mGame.Mod ? (mFrom.One ? DelegateFormatter.Ea(mReader, this, cb) : MulticastDelegateFormatter.Ea(mReader, this, cb))
                     : mFrom.One ? new Fixes.SnOneHook().PrecreateHook(mReader, this, cb) : new Fixes.SnManyHook().PrecreateHook(mReader, this, cb);
                 Test.Is(mFrom.DelegateEnd[i], mReader.Position, "stream ends after the delegate");

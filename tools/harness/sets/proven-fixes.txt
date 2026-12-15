@@ -19,9 +19,12 @@ reachmemofirehh
 
 # 2026-12-10, moved to default ON in the v0.3.4 RC (fixed-by-us contributor fixes: each PR fixed by us, offline selftest + mutants; so no longer listed): safespotradius (#901), shorememo (#908), castquick castcolornow (#857), inusesweep siteatchair napseat tileguard (#918), portalask boxstallwait (#923), fglnmemo fglnadjroom fglnsaneany fglsocialmid fglropfloor (#911), elevhold bathtwin (#914), showstagerelease npcshowautonomy (#929), beeperend skipworkstale medalarmnull (#934), ladderkeep spiralkeep (#939), tvdisclisten fryertarget lineswitchaio weatherstonestuck fertilitybuff (#916), doorbumpdedup instnullguard servicesloopguard servicerobotnull sendhomenull (#925), penwait flagwait (#927), portalbeamgone waterjumpgone watchfirefail (#944), stairchain (#957), stairadj stairobjpass stairreset (#955), whackwatchnull horsejumploop (#941), linestale (#784), vhomefadewalk servicefadewalk (#1026). Their hh, log and census switches stay off below.
 
+# 2026-12-16, moved to default ON with the household twins (docs/handoff/household-on-1215.md, Rodney 12-15/12-16; so no longer listed): autographfanhh basementgreethh bathtwinhh beeperendhh blockedusehh boxstallwaithh celebimpresshh celebwaitreacthh doorstophh elevholdhh elevparkedhh fertilitybuffhh fglnadjroomhh fglnsaneanyhh fglropfloorhh fglsocialmidhh flagwaithh fridgelinehh fryertargethh horsejumploophh inusesweephh ladderfootshoohh ladderkeephh laddersharehh lanewaitspothh linestalehh lineswitchhh mopclaimhh napseathh npcshowautonomyhh penwaithh portalaskhh reachmorehh reachprophh reachuse2hh reachusehh rhexitsharehh rhsharehh sendhomenullhh servingsharehh sharelaneshh showstagereleasehh sibstalehh sinkfreehh siteatchairhh socialjigcliphh socialreachhh spiralkeephh spiralsharehh stairadjhh stairchainhh stairflowhh stairobjpasshh stairstophh standwaitfixhh standwaitnodesthh standwaitsocialhh tendcliphh tileguardhh tvdisclistenhh unstuckhh viewlenienthh weatherstonestuckhh.
+
 # ---- excluded (default off, not in the set), by reason
+# stairwaitendhh (docs/612 §2, household twin of stairwaitend), built 2026-12-16, not yet run in game (household repro stairwaitendhh-landing pending):
+#   stairwaitendhh
 # docs/967 sibhits (post/sibhits-1204), default off, built from code, not yet run in game (exempt from forced repro, see fix-repro-check):
-#   tvdisclistenhh fryertargethh weatherstonestuckhh fertilitybuffhh
 # docs/686 §46 fridgeshare + fridgesharehh (Dalexlol #768) are ON by default since the 2026-11-28 import (8-Sim A/B and 12-min storm: 0 errors, 0 snaps, 0 clips; gain not proven; Rodney 2026-11-28); household and selected Sims are never unseen (no off-screen instant grab); the log line stays off:
 #   fridgesharelog
 # doormirror moved to default ON 2026-11-29 with [DoorFast] Mode=2 (#395, ip-doorfast-shadow PASS, docs/269), so no longer listed.
@@ -52,39 +55,33 @@ reachmemofirehh
 # surfline (EA surf-line ghost id) is ON by default since the 2026-11-28 Dalexlol #766 import, so no longer listed
 # skateoccult (EA autonomous occult skater time-out) is ON by default since the 2026-11-28 Dalexlol #769 import (natural off/on runs, two seeds), so no longer listed
 #   fglinbound fglinboundhh
-#   standwaitfixhh standwaitlog standwaitsocialhh reactoverlayhh reactoverlaylog
-#   standwaitnodesthh
+#   standwaitlog reactoverlayhh reactoverlaylog
 # standwaitnodest (#913) moved to default ON in the v0.3.4 RC (offline-proven: selftest 9/9, no household reach), so no longer listed
-#   sharelaneshh laddersharehh spiralsharehh simpass simpasshh angleentry angleentryhh lanewaitlog
-#   stairflowhh stairtimelog
+#   simpass simpasshh angleentry angleentryhh lanewaitlog
+#   stairtimelog
 # chained stairs (docs/877, built 2026-12-05 from code, not yet run in game): stairchain off (stairchainhh imported off, acts only with stairchain):
-#   stairchainhh
-#   blockedusehh
 #   makebedbothhh makebedbothlog
 #   petrelaxhh petrelaxlog
 #   clipwait clipwaithh clipwaitlog
-#   reachusehh reachuselog
-#   reachuse2hh reachuse2log
+#   reachuselog
+#   reachuse2log
 # reachuse2 (#990) moved to default ON in the v0.3.4 RC (offline-proven, fridge case proven in game s2713), so no longer listed
-#   reachmorehh
-#   reachdoorhh reachprophh
+#   reachdoorhh
 # v0.3.5 RC review 2026-12-12 (import B): reachdoor off (fire doorway path not proven, s2426 partial); wishdateroothh / wishpetgatehh off (rewrite persisted household wish state at load, no save matrix):
 #   reachdoor wishdateroothh wishpetgatehh
 #   reachplayhh
 # docs/737 portals (post/portals-1207): doorstop moved to default ON in the v0.3.5 RC (proven s2480); the rest default off: doorstophh (household walks on past Sims at the door), doorseatopen and frontroomonce not proven (no real case found in 3 and 4 worlds):
-#   doorstophh doorseatopen frontroomonce frontroomoncehh
+#   doorseatopen frontroomonce frontroomoncehh
 # docs/761 socialjigclip: moved to default ON in the v0.3.5 RC (proven s2637); household variant off (a clip walk through the jig footprint):
-#   socialjigcliphh
-#   linewaitlog rhsharehh servingsharehh
+#   linewaitlog
 #   showertogetherhh showerpeehh showersharelog
-#   viewlenienthh viewlenientlog
-#   socialreachhh socialreachlog
-#   unstuckhh unstucklog
-#   lineswitchhh lineswitchlog linestalehh
-#   fridgelinehh fridgelinefill
+#   viewlenientlog
+#   socialreachlog
+#   unstucklog
+#   lineswitchlog
+#   fridgelinefill
 #   woohoosnaplog pairsnaplog
 #   crowdporthh crowdportlog
-#   rhexitsharehh
 # contributor PR #805: rhexitshare (NPC) moved to default ON at the 2026-12-03 import; rhexitsharehh (household and selected Sims) stays off like rhsharehh
 #   awardkeep boatgetoutguard bsrefund convturn eanullguards indoorcap
 #   ageupdupinst boatroutenull motivesnohousehold overwatchresetgone stagedarrival
@@ -104,7 +101,6 @@ reachmemofirehh
 # partyoutcome: the registry row proves partymotive only; partyoutcome stays idle beside the core mod (docs/554):
 #   partyoutcome
 # built 2026-11-15, in-game off/on test pending (docs/575-577); move to the set once proven:
-#   
 #   trashpileimport catgymwatch badsecretkey traitlistenerremove portasknohome lecturebroadcaster residentspawnwalk midlifewishsave betrayednullsim topictestnull opptrackerrelisten traitremovenull homeworkcopyold laundrymoodeach partycleanupnull safelocunhide midlifeuiending nemesisnoromance
 # built 2026-11-17 (docs/611, LotCallbacks80.cs), in-game off/on test pending (r68 Check verdict bug, re-run on r69):
 
@@ -134,7 +130,7 @@ reachmemofirehh
 # docs/500 (PR #583): fired in a 40-min natural run only, no off/on check, default off in the v0.3.4 RC:
 #   lotentrypet horselotentry
 # household variant of stairstop (#963) and the two off parts of #496 (no in-game proof): default off in the v0.3.4 RC:
-#   stairstophh fakemetabackoff placeholderunseen
+#   fakemetabackoff placeholderunseen
 # built 2026-12-07 (docs/712 load hitch, post/loadhitch-1207), default off, NOT RUN in game (needs the CI ts3native with ImageShaAsync):
 # imageshaasync (#1006) moved to default ON in the v0.3.4 RC (offline-proven, native selftest), so no longer listed
 # built 2026-11-19 (docs/661 lot gameplay, contributor PR), default off, NOT RUN in game (pure checks only: barcloseorphan-check, venueintensity-check):
@@ -153,7 +149,6 @@ reachmemofirehh
 # compat (docs/328 §7.5, 2026-11-23): GoHere trips for the unseen fallback, default off, pending (bp-gohere-ab FAIL on a read-back, rerun); modquitguard is ON by default since 2026-11-23 (both arms PASS), so no longer listed
 #   unseenfbgohere
 # docs/183 §9 (ladder foot 2026-11-21): ladderfootshoo is ON by default since the 2026-11-22 import (forced case in game, retry ok, errors 0). Household and selected Sims as planner / asked Sim stay opt-in, no household run:
-#   ladderfootshoohh
 # docs/684 (2026-11-20), default off: read-only probe for test runs (ran s223-s226 on the contributor's combo branch), not a fix:
 #   actdelay
 # docs/686 §7 (2026-11-21, contributor PR post/standwaitlocked-1123), default off, NOT RUN: a stand-and-wait at a privacy-locked room ends after 2 cycles; household behind standwaitlockedhh:
@@ -171,7 +166,7 @@ reachmemofirehh
 # far features (docs/358, 2026-11-26), default off, NOT RUN: FarHold parked-lot hook, FarLight pulse skip, their shadows and the pulse probe:
 #   farhold farholdshadow farobj farobjlight farobjshadow farobjpulseprobe
 # elevator waits (docs/686 33-34): elevskip and elevparked are ON by default since the 2026-11-27 Dalexlol #742 import; the household variants stay opt-in:
-#   elevskiphh elevparkedhh
+#   elevskiphh
 # elevator / pool, default off, NOT RUN or not proven (docs/686 33-35): household-unseen opt-in, trip log, pool ladder sharing (no pool wait came up in his run):
 #   elevskiphhunseen elevtriplog poolshare poolsharehh
 # camsafe (docs/690) is ON by default since the 2026-11-27 Dalexlol #748 import; its diagnostic stays off:
@@ -190,14 +185,14 @@ reachmemofirehh
 # docs/686 §45 cleandefer (2026-11-27): a toilet clean waits while Sims wait for the toilet; storm A/B only, default off:
 #   cleandeferlog
 # docs/686 section 40 sinkfree (NPC dish cleanup at a free sink, Dalexlol #763) is ON by default since the 2026-11-28 import; household and log variants stay opt-in (household exempt, not proven):
-#   sinkfreehh sinkfreelog
+#   sinkfreelog
 # docs/686 section 22 readwalk (Dalexlol #710) is ON by default since the 2026-11-28 import; its log line stays off:
 #   readwalklog
 # docs/686 2026-11-29 (Rodney): woohoosnap, woohoosnaphh, pairsnap, pairsnaphh, queuewake, partnerpull, standwaitfix, standwaitsocial, privacyroom, bathroomwait, nextplan, nextplanhh, facilityplan, facilityplanhh are ON by default, so no longer listed; their household opt-ins (except woohoosnaphh / pairsnaphh, an explicit exception) and logs stay:
 # docs/686 §42 seatclash + seatclashhh (Dalexlol #771) are ON by default since the 2026-11-28 import (forced repro: push wait, 5 off cases of 15 sim-min, 0 in 113 on); the log line and seatclasharrive (taken on arrival, not proven) stay off:
 #   seatclashlog seatclasharrive
 # docs/686 §43 mopclaim (Dalexlol #772) is ON by default since the 2026-11-28 import (forced repro: failed walk or shrug 9/16 off, 2/14 on); the household variant is not shown in the repro, so it stays opt-in; the log line stays off:
-#   mopclaimhh mopclaimlog
+#   mopclaimlog
 # docs/686 §44 familybath + familybathhh (Dalexlol #773) are ON by default since the 2026-11-28 import (storm A/B s703: 8 Sims, 25 min, 0 errors, 0 snaps; Rodney 2026-11-28); changes an EA privacy rule for household members, never past a player lock; the log line stays off:
 #   familybathlog
 # docs/370 P1 cloudedcensus (2026-12-04): clouded-load must-load census at world load, logs only, NOT RUN:
@@ -213,7 +208,6 @@ reachmemofirehh
 # docs/370 sec. 49 cloudedcreatedetect (2026-12-05): diagnostic detector for clouded lots, needs cloudedborn, NOT RUN (queue clouded-createdetect-1205):
 #   cloudedcreatedetect
 # post/sib-1205 (docs/982): stale per-Sim list entries left by a reset or a failed Run (EA bugs), built from code, not yet run in game:
-#   sibstalehh
 # post/oldsib-1205 (docs/986): siblings of older proven fixes (walk-style leaks, discarded alarm handle, Dispose without base), built from code, not yet run in game:
 #   gnomegrabwalk snoopleak oldsibhh disposebase2
 # post/emptypick-1205 (docs/957): empty random picks EA null-checks (serenade, ping-pong, cave woohoo, pet snuggle, drill-hole convicts), built from code, not yet run in game:
@@ -230,7 +224,7 @@ reachmemofirehh
 # so no longer listed; watchdogbusydefer and safespotnospot stay default off: their 2026-11-29 repros were hollow (no off/on verdict yet):
 #   watchdogbusydefer safespotnospot
 # post/stab-1205 (docs/993): whackwatchnull and horsejumploop / horsejumploophh are EA bug fixes built from code + 1 soak script error each, not yet run in game; errfirstlog is diagnostics only:
-#   horsejumploophh errfirstlog
+#   errfirstlog
 # contributor PR #826 followveh followvehhh: moved to default ON at the 2026-12-03 import (forced repro BROKEN to FIXED), so no longer listed
 # contributor PR #806 owresethidden: moved to default ON at the 2026-12-03 import (forced repro owreset-hidden-room off 3/3 trapped, on 0/3), so no longer listed
 # contributor PR #832 dnpsubjzero: moved to default ON at the 2026-12-03 import (result-identical, 71-98 ms per game-start frame); lwishlog is diagnostics only, default off:
@@ -244,9 +238,7 @@ reachmemofirehh
 # contributor PR #799 castfill: moved to default ON at the 2026-12-03 import (Create a Style pattern bins 5-8x faster, measured s718/s719), so no longer listed
 # castquick castcolornow (CastFill.cs, docs/930): default off, Create a Style 25 ms fill budget + finished colour pick applied at once (measured, not player-proven):
 # contributor PR #793 lanewaitspot (NPC): moved to default ON at the 2026-12-03 import (stair_trial A/B s716: dropped orders 9/20 to 0/20, all sets 2/120 to 0/120); the household variant stays off (household Sims stay vanilla):
-#   lanewaitspothh
 # ladderkeep spiralkeep (docs/992, post/ladder-1205), default off: built from code + logs, not yet run in game. ladderkeephh is default off here too (the contributor had it ON; imported off, household Sims stay vanilla until a household run).
-#   ladderkeephh spiralkeephh
 # cartrip (docs/693), default off at the 2026-12-03 import, not proven: placement proven in game (SV, BP), no CPU gain (docs/693 §5):
 #   cartrip cartriplog
 # fridgeskip (docs/895 §6), proven in game s2803, moved to default ON in v0.3.5; the household variant was not run, off:
@@ -254,7 +246,6 @@ reachmemofirehh
 # tendskip (docs/895 §1) moved to default ON in v0.3.5 (offline-proven, tendclip run clipr1210a shares its core); the household variant was not run, off:
 #   tendskiphh
 # tendclip (docs/895 §2) proven in game 2026-12-10 by forced repro tendclip-check (run clipr1210a: off would=1 clip=0, plant kept its weeds; on clip=1 kept=0 errors=0, plant tended), moved to default ON in v0.3.5; tendcliphh (selected Sim and household) was not run, off:
-#   tendcliphh
 # docs/711 (#1037): houseboathelmend proven (Isla Paradiso A/B s2846/s2847, s2852/s2853), moved to default ON in v0.3.5; houseboatwait not proven (the stall is not in that wait); houseboatwaitlog is log only:
 #   houseboatwait houseboatwaitlog
 # built 2026-12-10 from code (player log 1210c, docs/699), default off, NOT RUN in game; needs ts3native [LevelPin] Enabled=1 (native built by CI):
@@ -275,7 +266,6 @@ reachmemofirehh
 #   npcstallendlog
 # turnrealwalk (docs/950 §2, #895) proven by forced-state repro s1351/s1352 (off/on), moved to default ON in v0.3.5; no natural in-game case yet:
 # basementgreet (docs/748, #1017) proven in game s2532, moved to default ON in v0.3.5; basementgreethh (household, not run) stays off:
-#   basementgreethh
 # contributor PR #897 balloondepth (docs/970 §6): built from code + log evidence, not yet run in game (forced repro balloondepth-depth-limit queued):
 #   balloondepth
 # docs/983 autqueue (2026-12-04): household entries first in EA's autonomy queue + the queue wait census; default off, A/B s2140 pending:
@@ -294,7 +284,6 @@ reachmemofirehh
 #   firecliphh
 # fireclip (#992) moved to default ON in the v0.3.4 RC (offline-proven; needs reachuse2), so no longer listed
 # celebrity fans (docs/701), default off, built 2026-12-09, NOT RUN in game:
-#   celebwaitreacthh autographfanhh celebimpresshh
 # celebwaitreact, autographfan, celebimpress (#1020) moved to default ON in the v0.3.4 RC (proven in game s2630/s2660), so no longer listed
 # docs/960 hotcallcensus (post/hotcall-1204): read-only caller census of World_FindGoodLocation / Query_GetObjects, default off, diagnostics only:
 #   hotcallcensus
@@ -307,33 +296,27 @@ reachmemofirehh
 # routefailflagfix (fix/plan-loops-1204, 2026-12-05): the watchdog's failed-plan count and mopunreachable's skip after EA's route-fail turn / RouteFailed, default off, NOT RUN (queue plan-loops-1204c):
 #   routefailflagfix
 # hhwait (post/hhwait-1204, docs/952-953), default off, built from code, not yet run in game: held elevator cars launch when nobody can still board / wait a little for a joiner; a Sim turned away from a private bathroom walks on to a free twin:
-#   elevholdhh bathtwinhh
 # inusesweep (docs/961), default off, built from code, not yet run in game:
-#   inusesweephh inusesweeplog
+#   inusesweeplog
 # siteatchair / napseat / tileguard / resetcleanuplog (docs/961 §7), default off, built from code, not yet run in game:
-#   siteatchairhh napseathh tileguardhh resetcleanuplog
+#   resetcleanuplog
 # docs/931 FindGoodLocation family (post/fgl-1204), default off: fglcensus is measurement only; fglnmemo / fglnadjroom and their household gates wait for a storm off/on verdict:
-#   fglcensus fglnmemohh fglnadjroomhh fglnsaneanyhh fglsocialmidhh fglropfloorhh
+#   fglcensus fglnmemohh
 # contributor branch post/career2-1204 beeperend, beeperendhh, skipworkstale, medalarmnull (docs/978, docs/979): built from code, not yet run in game:
-#   beeperendhh
 # contributor branch post/epcareer-1204 (docs/973): built from code, not yet run in game:
-#   showstagereleasehh npcshowautonomyhh
 # portalask (docs/987 §2), default off, built from code, not yet run in game:
-#   portalaskhh portalasklog
+#   portalasklog
 # boxstallwait (docs/987 §5), default off, built from code, not yet run in game:
-#   boxstallwaithh
 # penwait / penwaithh, objfailmemohh (docs/939), default off, built from code, not yet run in game
 # (hook check penwait-check, natural repro objfailmemohh-natural; logic self-check tools/selftest/kids):
-#   penwaithh
 #   objfailmemohh
 # flagwait / flagwaithh (docs/939 §5), default off, built from code, not yet run in game (hook check flagwait-check; self-check tools/selftest/kids):
-#   flagwaithh
 # moodlet grid UI perf (post/buffgridtick-1212, #1078; post/buffgridreuse-1212, #1079), default ON in v0.3.5, not an EA gameplay fix, so not listed: buffgridtick, buffgridreuse
 # npcpop (post/npcpop-1204, docs/997), default off, built from code, not yet run in game: no-op DoorGen bumps skipped; SendSimHome null-Sim guard; role / instantiation churn census (log only):
-#   sendhomenullhh npcpopcensus
+#   npcpopcensus
 # npcpop siblings (post/npcpop-1204, docs/997 §5-§6), default off, built from code, not yet run in game: null-instantiate guard at the roommate / ghost-spawn sites; services task survives one throwing service; null new service NPC answered as "no Sim":
 # problems near stairs (docs/876, built 2026-12-05 from code, not yet run in game): stairadj, stairobjpass, stairreset off (their hh variants imported off, act only with the base switch):
-#   stairadjhh stairobjpasshh stairresethh
+#   stairresethh
 # docs/723 bunkmakebed + bunkmakebedhh: forced repro bunkmakebed1212 PASSED; moved to default ON in the v0.3.5 RC (no longer listed)
 # docs/923 wish content fixes (PR #1013), v0.3.5 RC: the 12 switches with an in-game off BROKEN / on FIXED check (sections 1 and 9 to 19 of docs/923:
 # all except the one below) and six more on offline tests only (wishfortunebranch, wishfightwinner, wishcaninelittle, wishfashionadvice,

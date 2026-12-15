@@ -2932,3 +2932,15 @@ Budget per usage window (PLAN.md "Action plan"): lanes G + M 30%, lane H 50%, of
 | 2026-12-05 | 15:28 | 5h -, 7d 67% | G | sv-player-baseline-smoke | |
 | 2026-12-05 | 19:17 | 5h -, 7d 74% | G | as-clouded-store-census | |
 | 2026-12-14 | 16:59 | 5h 77%, 7d 68% | G | srm3-make-van-ea | |
+| 2026-12-15 | 03:23 | 5h 22%, 7d 83% | G | ssm5-try-ea | |
+| 2026-12-15 | 05:25 | 5h 5%, 7d 84% | G | ssm-make-off-ea | |
+| 2026-12-15 | 05:28 | 5h 6%, 7d 84% | G | ssm-load-off-removed-ea | |
+| 2026-12-15 | 05:35 | 5h 6%, 7d 84% | G | ssm-make-van-ea | |
+| 2026-12-15 | 05:38 | 5h 6%, 7d 84% | G | ssm-load-van-ea | |
+| 2026-12-15 | 05:41 | 5h 6%, 7d 84% | G | ssm-load-off-kept-ea | |
+| 2026-12-15 | 05:48 | 5h 6%, 7d 84% | G | ssm-make-on-ea | |
+| 2026-12-15 | 05:51 | 5h 7%, 7d 84% | G | ssm-load-on-removed-ea | |
+| 2026-12-15 | 05:55 | 5h 7%, 7d 84% | G | ssm-load-on-kept-ea | |
+| 2026-12-15 | 06:14 | 5h 9%, 7d 84% | G | ssw-on-removed-a-ea | |
+| 2026-12-15 | 06:16 | 5h 9%, 7d 84% | G | ssw-on-removed-b-ea | |
+| 2026-12-15 | 06:19 | 5h 9%, 7d 84% | G | ssw-van-ea | |

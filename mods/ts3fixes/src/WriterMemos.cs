@@ -119,7 +119,7 @@ namespace Ts3Fixes
             }
 
             // BuffAddHook.AddHook as released in v0.3.4, kept unused: a Sim saved asleep in it lands here by its IL checksum (SsRemap,
-            // docs/handoff/old-hook-bodies-1214.md). Frozen: its code stays as released (tools/selftest/hookbodies checks it; comments and spacing may change).
+            // docs/1021-old-hook-bodies.md). Frozen: its code stays as released (tools/selftest/hookbodies checks it; comments and spacing may change).
             public bool AddHook_v034(BuffInstance bi)
             {
                 sBuffAddGen++;
@@ -143,7 +143,7 @@ namespace Ts3Fixes
             }
 
             // BuffAddHook.AddFullHook as released in v0.3.4, kept unused: a Sim saved asleep in it lands here by its IL checksum (SsRemap,
-            // docs/handoff/old-hook-bodies-1214.md). Frozen: its code stays as released (tools/selftest/hookbodies checks it; comments and spacing may change).
+            // docs/1021-old-hook-bodies.md). Frozen: its code stays as released (tools/selftest/hookbodies checks it; comments and spacing may change).
             public bool AddFullHook_v034(BuffInstance newBuff, BuffNames guid, int moodValue, float timeoutLength, bool timeoutPaused, MoodAxis axisEffected, Origin origin, bool considerDelayTimer, bool travelReaddition)
             {
                 sBuffAddGen++;

@@ -13,7 +13,7 @@ namespace Ts3Fixes
     // Sims leave a rabbit hole together through one door (docs/686 §50). A player's wish: several Sims go in and come
     // out of one rabbit hole at once through the same entrance, clipping at the door is fine.
     //
-    // [verified, decompiled RabbitHole.AnimateExitRabbitHole / GetExitSlot] every Sim that leaves asks GetExitSlot for
+    // [disassembly-verified, RabbitHole.AnimateExitRabbitHole / GetExitSlot] every Sim that leaves asks GetExitSlot for
     // an exit slot. A slot is reserved (ReservedExitSlots) from that moment until the Sim has faded in on it, the door
     // has opened, the walk-out animation has played and the door has closed (AnimateExitRabbitHole's finally). With
     // every exit slot reserved, the next Sim sleeps 30 ticks a round until one is free (one Sim per slot and walk-out,

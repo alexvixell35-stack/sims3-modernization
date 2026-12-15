@@ -1,5 +1,5 @@
 // savedstacks' remap (SavedStacks.cs SsRemap, pure core SsRemapCore.cs): a saved frame of a hook body that a release changed lands on
-// the released body kept unused as <Method>_v<release> (docs/handoff/old-hook-bodies-1214.md).
+// the released body kept unused as <Method>_v<release> (docs/1021-old-hook-bodies.md).
 //   node tools/selftest/ssremap/run.ts                          compile and run the core; fixture builds give real IL checksums
 //   node tools/selftest/ssremap/run.ts --dll <new Ts3Fixes.dll> --old <old Ts3Fixes.dll>   also the built mods: every kept
 //        <M>_v<tag> of the new DLL has the checksum the old DLL's <M> has, and no other method of the new DLL has it

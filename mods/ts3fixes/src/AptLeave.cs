@@ -240,7 +240,7 @@ namespace Ts3Fixes
             }
 
             // AlRoomHook.RoomHook as released in v0.3.4, kept unused: a Sim saved asleep in it lands here by its IL checksum (SsRemap,
-            // docs/handoff/old-hook-bodies-1214.md). Frozen: its code stays as released (tools/selftest/hookbodies checks it; comments and spacing may change).
+            // docs/1021-old-hook-bodies.md). Frozen: its code stays as released (tools/selftest/hookbodies checks it; comments and spacing may change).
             public void RoomHook_v034(int roomId, int previousRoomId, Lot previousLot)
             {
                 Sim sim = (Sim)(object)this;

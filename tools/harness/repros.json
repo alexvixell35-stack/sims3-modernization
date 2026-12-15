@@ -176965,7 +176965,8 @@
           ],
           "maxS": 300,
           "everyS": 1,
-          "hollow": "the six never all got inside City Hall"
+          "hollow": "the six never all got inside City Hall",
+          "sameMaxS": 150
         }
       },
       {
@@ -177058,7 +177059,8 @@
           ],
           "maxS": 300,
           "everyS": 1,
-          "hollow": "the six never all came out of City Hall"
+          "hollow": "the six never all came out of City Hall",
+          "sameMaxS": 150
         }
       },
       {
@@ -177234,7 +177236,8 @@
           ],
           "maxS": 300,
           "everyS": 1,
-          "hollow": "the six never all got inside City Hall"
+          "hollow": "the six never all got inside City Hall",
+          "sameMaxS": 150
         }
       },
       {
@@ -177327,7 +177330,8 @@
           ],
           "maxS": 300,
           "everyS": 1,
-          "hollow": "the six never all came out of City Hall"
+          "hollow": "the six never all came out of City Hall",
+          "sameMaxS": 150
         }
       },
       {
@@ -226604,7 +226608,7 @@
             "poll"
           ]
         },
-        "note": "on: the walk, then EA's fade (after the walk, unseen, or the 30 sim-minute cap)",
+        "note": "on: the walk, then EA's fade (after the walk, unseen, or the 30 sim-minute cap). Progress guard: the whole poll answer (max_moved sampled every 0.25 sim-minute, walk counters) unchanged for 90 s fails the wait; the 30 sim-minute cap (about 30 s at normal speed) fades the Sim well before that",
         "max": 2500,
         "waitS": 1,
         "until": {
@@ -226617,12 +226621,13 @@
           },
           "all": [
             {
-              "path": "gone",
-              "equals": true
+              "path": "",
+              "matches": "\"gone\":true"
             }
           ],
           "everyS": 2,
-          "maxS": 300
+          "maxS": 300,
+          "sameMaxS": 90
         },
         "timeoutS": 360
       },
@@ -227772,7 +227777,8 @@
             }
           ],
           "everyS": 1,
-          "maxS": 90
+          "maxS": 90,
+          "sameMaxS": 60
         }
       },
       {
@@ -227795,7 +227801,8 @@
           ],
           "everyS": 0.25,
           "maxS": 90,
-          "hollow": "the active Sim never entered a straight stair walk (off arm)"
+          "hollow": "the active Sim never entered a straight stair walk (off arm)",
+          "sameMaxS": 60
         }
       },
       {
@@ -227850,7 +227857,8 @@
             }
           ],
           "everyS": 1,
-          "maxS": 90
+          "maxS": 90,
+          "sameMaxS": 60
         }
       },
       {
@@ -227873,7 +227881,8 @@
           ],
           "everyS": 0.25,
           "maxS": 90,
-          "hollow": "the active Sim never entered a straight stair walk (on arm)"
+          "hollow": "the active Sim never entered a straight stair walk (on arm)",
+          "sameMaxS": 60
         }
       },
       {
@@ -250088,6 +250097,2476 @@
         "note": "nothing to repair: the same alarms, one each; the growth is in the save"
       }
     ]
+  },
+  {
+    "id": "stairwaitendhh-check",
+    "bug": "A household, selected or unknown-scope Sim stuck in a stair wait (Stairs+StairsPortalComponent.OnPortalStart sleeps until the native stair callback; no deadline) keeps waiting: stairwaitend ends NPC waits at EA's 30 sim-min failsafe with a reset and keeps household waits (docs/612 §2; Dalexlol #1134 asks a 5 sim-min walk-through, never a reset)",
+    "fix": "ts3fixes StairDup82.cs + StairWaitEndCore.cs: stairwaitendhh (default off, acts only with stairwaitend), docs/handoff/household-on-1215.md",
+    "save": "any world (pure rule check; the live path is stairwaitendhh-landing)",
+    "note": "UNVERIFIED (2026-12-15, offline only, never run). StairWaitEndHhCheck run evaluates StairWaitEndCore.HhPass with controls (base off, NPC, awake entry, 0.1 sim-min early -> EA; twin off -> would) and that a 31 sim-min household wait is still no reset; result shows counters 9549-9551 (fixes-9549) (the regexes name no slot number, so a renumber keeps them valid).",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. 'controls ok=True' and 'members found=True' in both.",
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "stairwaitend": true,
+          "stairwaitendhh": false
+        },
+        "note": "off first (stairwaitend at its default ON)",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.StairWaitEndHhCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "note": "off: EA's household wait",
+        "waitS": 2,
+        "mustMatch": "stairwaitendhh check \\(switch off\\): .*; verdict: BROKEN;"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "stairwaitend": true,
+          "stairwaitendhh": true
+        },
+        "note": "on",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.StairWaitEndHhCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "note": "on: the walk-through rule",
+        "waitS": 2,
+        "mustMatch": "stairwaitendhh check \\(switch on\\): .*; verdict: FIXED;"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.StairWaitEndHhCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "note": "counters",
+        "waitS": 2
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "stairwaitendhh": false
+        },
+        "note": "back to the default",
+        "waitS": 1
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "stairwaitend": true,
+          "stairwaitendhh": false
+        }
+      }
+    ],
+    "regexCases": {
+      "stairwaitendhh check \\(switch on\\): .*; verdict: FIXED;": {
+        "match": [
+          "stairwaitendhh check (switch on): household wait walks through after 5.0 sim-min, no reset=True; control: base off / NPC / awake / early -> EA, twin off -> would=True; controls ok=True; verdict: FIXED; stairwaitendhh: household walk-throughs 9549=0, would (stairwaitendhh off) 9550=0, errors 9551=0; members found=True"
+        ],
+        "noMatch": [
+          "stairwaitendhh check (switch off): household wait walks through after 5.0 sim-min, no reset=False; control: base off / NPC / awake / early -> EA, twin off -> would=True; controls ok=True; verdict: BROKEN; stairwaitendhh: household walk-throughs 9549=0, would (stairwaitendhh off) 9550=0, errors 9551=0; members found=True",
+          "stairwaitendhh check (switch on): household wait walks through after 5.0 sim-min, no reset=True; control: base off / NPC / awake / early -> EA, twin off -> would=True; controls ok=True; verdict: UNEXPECTED; stairwaitendhh: household walk-throughs 9549=0, would (stairwaitendhh off) 9550=0, errors 9551=0; members found=True"
+        ]
+      },
+      "stairwaitendhh check \\(switch off\\): .*; verdict: BROKEN;": {
+        "match": [
+          "stairwaitendhh check (switch off): household wait walks through after 5.0 sim-min, no reset=False; control: base off / NPC / awake / early -> EA, twin off -> would=True; controls ok=True; verdict: BROKEN; stairwaitendhh: household walk-throughs 9549=0, would (stairwaitendhh off) 9550=0, errors 9551=0; members found=True"
+        ],
+        "noMatch": [
+          "stairwaitendhh check (switch on): household wait walks through after 5.0 sim-min, no reset=True; control: base off / NPC / awake / early -> EA, twin off -> would=True; controls ok=True; verdict: FIXED; stairwaitendhh: household walk-throughs 9549=0, would (stairwaitendhh off) 9550=0, errors 9551=0; members found=True",
+          "stairwaitendhh check (switch off): household wait walks through after 5.0 sim-min, no reset=False; control: base off / NPC / awake / early -> EA, twin off -> would=True; controls ok=True; verdict: UNEXPECTED; stairwaitendhh: household walk-throughs 9549=0, would (stairwaitendhh off) 9550=0, errors 9551=0; members found=True"
+        ]
+      }
+    }
+  },
+  {
+    "id": "stairwaitendhh-landing",
+    "bug": "A household, selected or unknown-scope Sim stuck in a stair wait (Stairs+StairsPortalComponent.OnPortalStart sleeps until the native stair callback; no deadline) keeps waiting: stairwaitend ends NPC waits at EA's 30 sim-min failsafe with a reset and keeps household waits (docs/612 §2; Dalexlol #1134 asks a 5 sim-min walk-through, never a reset)",
+    "fix": "ts3fixes StairDup82.cs + StairWaitEndCore.cs: stairwaitendhh (default off, acts only with stairwaitend), docs/handoff/household-on-1215.md",
+    "save": "IslaParadiso.world fresh start, largest household (Collins) active: the load of standwait-landing-crowd (the four Collins Sims on the third-floor landing of Colonial Casa)",
+    "area": [
+      930.5,
+      1202
+    ],
+    "note": "UNVERIFIED (2026-12-15, offline only, never run). Two arms in one load, off then on, the steps of standwait-landing-crowd arms 2 (four goals 0.5 m apart) with 150 s of play per arm (~5 sim-min at x1 is about 5 real minutes: the arm runs at normal speed, so the arm waits long enough only with set_speed fast; it is set below). Every household stair wait that is still asleep after 5 sim-min counts 9550 (off) or 9549 (on, the game's ignore-obstacles timer started). The jam does not form in every load: an off arm with 9550=0 proves nothing (N/A), rerun. Read per arm: the counters, HiddenRoomCheck level per Sim, no reset (no 'Reset' of a Collins Sim in ts3native.log, 3446 unchanged).",
+    "expect": "off arm: 9550 >= 1 when a household stair wait passed 5 sim-min, 9549 = 0, Sims may still be upstairs. on arm: 9549 >= 1, every Sim at level 0 by the end of the arm, errors 0, 3446 (NPC resets) unchanged, no Sim reset.",
+    "steps": [
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "fast"
+        },
+        "waitS": 2,
+        "note": "fast: 5 sim-min pass within the arm"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "stairwaitend": true,
+          "stairwaitendhh": false,
+          "standwaitfix": true,
+          "standwaitfixhh": false,
+          "sharelaneshh": false,
+          "spiralsharehh": false,
+          "laddersharehh": false,
+          "stairstophh": false,
+          "simpasshh": false,
+          "clipwaithh": false
+        },
+        "note": "arm off: stairwaitendhh off; the household lane, stop and stand-wait twins off in both arms so the stair wait itself is what differs",
+        "waitS": 1
+      },
+      {
+        "cmd": "mem_mark",
+        "args": {
+          "tag": "stairwaitendhh-off"
+        },
+        "note": "log marker stairwaitendhh-off"
+      },
+      {
+        "cmd": "setup_sims",
+        "args": {
+          "sims": [
+            "Rosemarie Collins"
+          ],
+          "x": 929.4,
+          "y": 61,
+          "z": 1201.5,
+          "autonomy": false
+        },
+        "note": "off Rosemarie place",
+        "max": 400
+      },
+      {
+        "cmd": "setup_sims",
+        "args": {
+          "sims": [
+            "Omar Collins"
+          ],
+          "x": 932.4,
+          "y": 61,
+          "z": 1203.1,
+          "autonomy": false
+        },
+        "note": "off Omar place",
+        "max": 400
+      },
+      {
+        "cmd": "setup_sims",
+        "args": {
+          "sims": [
+            "Cristobel Collins"
+          ],
+          "x": 931.4,
+          "y": 61,
+          "z": 1203.5,
+          "autonomy": false
+        },
+        "note": "off Cristobel place",
+        "max": 400
+      },
+      {
+        "cmd": "setup_sims",
+        "args": {
+          "sims": [
+            "Christopher Collins"
+          ],
+          "x": 929.9,
+          "y": 61,
+          "z": 1202.1,
+          "autonomy": false
+        },
+        "note": "off Christopher place",
+        "max": 400,
+        "waitS": 8
+      },
+      {
+        "cmd": "go_here",
+        "args": {
+          "sim": "Rosemarie Collins",
+          "x": 936.4,
+          "y": 55,
+          "z": 1206.5
+        },
+        "note": "off Rosemarie go (four goals 0.5 m apart: the jam of standwait-landing-crowd arms 2)",
+        "max": 300
+      },
+      {
+        "cmd": "go_here",
+        "args": {
+          "sim": "Omar Collins",
+          "x": 936.9,
+          "y": 55,
+          "z": 1206.5
+        },
+        "note": "off Omar go (four goals 0.5 m apart: the jam of standwait-landing-crowd arms 2)",
+        "max": 300
+      },
+      {
+        "cmd": "go_here",
+        "args": {
+          "sim": "Cristobel Collins",
+          "x": 936.4,
+          "y": 55,
+          "z": 1207
+        },
+        "note": "off Cristobel go (four goals 0.5 m apart: the jam of standwait-landing-crowd arms 2)",
+        "max": 300
+      },
+      {
+        "cmd": "go_here",
+        "args": {
+          "sim": "Christopher Collins",
+          "x": 936.9,
+          "y": 55,
+          "z": 1207
+        },
+        "note": "off Christopher go (four goals 0.5 m apart: the jam of standwait-landing-crowd arms 2)",
+        "max": 300,
+        "waitS": 150
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HiddenRoomCheck",
+          "args": [
+            "sim 374A00554313DD00"
+          ]
+        },
+        "note": "off Rosemarie after (level 0 = down)",
+        "waitS": 0,
+        "max": 900
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HiddenRoomCheck",
+          "args": [
+            "sim 374A00554313DD10"
+          ]
+        },
+        "note": "off Omar after (level 0 = down)",
+        "waitS": 0,
+        "max": 900
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HiddenRoomCheck",
+          "args": [
+            "sim 374A00554313DD20"
+          ]
+        },
+        "note": "off Cristobel after (level 0 = down)",
+        "waitS": 0,
+        "max": 900
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HiddenRoomCheck",
+          "args": [
+            "sim 374A00554313DCF0"
+          ]
+        },
+        "note": "off Christopher after (level 0 = down)",
+        "waitS": 0,
+        "max": 900
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.StairWaitEndHhCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "note": "off: counters after the arm (9549 walk-throughs on, 9550 would off)",
+        "waitS": 2
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.StairWaitEndCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "note": "off: stairwaitend counters (3448 household waits past 30 sim-min kept, never 3446 for them)",
+        "waitS": 2
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "stairwaitend": true,
+          "stairwaitendhh": true,
+          "standwaitfix": true,
+          "standwaitfixhh": false,
+          "sharelaneshh": false,
+          "spiralsharehh": false,
+          "laddersharehh": false,
+          "stairstophh": false,
+          "simpasshh": false,
+          "clipwaithh": false
+        },
+        "note": "arm on: stairwaitendhh on; the household lane, stop and stand-wait twins off in both arms so the stair wait itself is what differs",
+        "waitS": 1
+      },
+      {
+        "cmd": "mem_mark",
+        "args": {
+          "tag": "stairwaitendhh-on"
+        },
+        "note": "log marker stairwaitendhh-on"
+      },
+      {
+        "cmd": "setup_sims",
+        "args": {
+          "sims": [
+            "Rosemarie Collins"
+          ],
+          "x": 929.4,
+          "y": 61,
+          "z": 1201.5,
+          "autonomy": false
+        },
+        "note": "on Rosemarie place",
+        "max": 400
+      },
+      {
+        "cmd": "setup_sims",
+        "args": {
+          "sims": [
+            "Omar Collins"
+          ],
+          "x": 932.4,
+          "y": 61,
+          "z": 1203.1,
+          "autonomy": false
+        },
+        "note": "on Omar place",
+        "max": 400
+      },
+      {
+        "cmd": "setup_sims",
+        "args": {
+          "sims": [
+            "Cristobel Collins"
+          ],
+          "x": 931.4,
+          "y": 61,
+          "z": 1203.5,
+          "autonomy": false
+        },
+        "note": "on Cristobel place",
+        "max": 400
+      },
+      {
+        "cmd": "setup_sims",
+        "args": {
+          "sims": [
+            "Christopher Collins"
+          ],
+          "x": 929.9,
+          "y": 61,
+          "z": 1202.1,
+          "autonomy": false
+        },
+        "note": "on Christopher place",
+        "max": 400,
+        "waitS": 8
+      },
+      {
+        "cmd": "go_here",
+        "args": {
+          "sim": "Rosemarie Collins",
+          "x": 936.4,
+          "y": 55,
+          "z": 1206.5
+        },
+        "note": "on Rosemarie go (four goals 0.5 m apart: the jam of standwait-landing-crowd arms 2)",
+        "max": 300
+      },
+      {
+        "cmd": "go_here",
+        "args": {
+          "sim": "Omar Collins",
+          "x": 936.9,
+          "y": 55,
+          "z": 1206.5
+        },
+        "note": "on Omar go (four goals 0.5 m apart: the jam of standwait-landing-crowd arms 2)",
+        "max": 300
+      },
+      {
+        "cmd": "go_here",
+        "args": {
+          "sim": "Cristobel Collins",
+          "x": 936.4,
+          "y": 55,
+          "z": 1207
+        },
+        "note": "on Cristobel go (four goals 0.5 m apart: the jam of standwait-landing-crowd arms 2)",
+        "max": 300
+      },
+      {
+        "cmd": "go_here",
+        "args": {
+          "sim": "Christopher Collins",
+          "x": 936.9,
+          "y": 55,
+          "z": 1207
+        },
+        "note": "on Christopher go (four goals 0.5 m apart: the jam of standwait-landing-crowd arms 2)",
+        "max": 300,
+        "waitS": 150
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HiddenRoomCheck",
+          "args": [
+            "sim 374A00554313DD00"
+          ]
+        },
+        "note": "on Rosemarie after (level 0 = down)",
+        "waitS": 0,
+        "max": 900
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HiddenRoomCheck",
+          "args": [
+            "sim 374A00554313DD10"
+          ]
+        },
+        "note": "on Omar after (level 0 = down)",
+        "waitS": 0,
+        "max": 900
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HiddenRoomCheck",
+          "args": [
+            "sim 374A00554313DD20"
+          ]
+        },
+        "note": "on Cristobel after (level 0 = down)",
+        "waitS": 0,
+        "max": 900
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HiddenRoomCheck",
+          "args": [
+            "sim 374A00554313DCF0"
+          ]
+        },
+        "note": "on Christopher after (level 0 = down)",
+        "waitS": 0,
+        "max": 900
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.StairWaitEndHhCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "note": "on: counters after the arm (9549 walk-throughs on, 9550 would off)",
+        "waitS": 2
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.StairWaitEndCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "note": "on: stairwaitend counters (3448 household waits past 30 sim-min kept, never 3446 for them)",
+        "waitS": 2
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.StairWaitEndHhCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "note": "end: walk-throughs >= 1 (on arm), errors 0",
+        "waitS": 2,
+        "mustMatch": "household walk-throughs \\d+=[1-9]\\d*, .*errors \\d+=0;"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "stairwaitend": true,
+          "stairwaitendhh": false,
+          "standwaitfix": true,
+          "standwaitfixhh": true,
+          "sharelaneshh": true,
+          "spiralsharehh": true,
+          "laddersharehh": true,
+          "stairstophh": true,
+          "simpasshh": false,
+          "clipwaithh": false
+        }
+      },
+      {
+        "cmd": "autonomy",
+        "args": {
+          "enabled": true
+        }
+      }
+    ],
+    "regexCases": {
+      "household walk-throughs \\d+=[1-9]\\d*, .*errors \\d+=0;": {
+        "match": [
+          "stairwaitendhh: household walk-throughs 9549=3, would (stairwaitendhh off) 9550=2, errors 9551=0; members found=True"
+        ],
+        "noMatch": [
+          "stairwaitendhh: household walk-throughs 9549=0, would (stairwaitendhh off) 9550=2, errors 9551=0; members found=True",
+          "stairwaitendhh: household walk-throughs 9549=3, would (stairwaitendhh off) 9550=2, errors 9551=1; members found=True"
+        ]
+      }
+    }
+  },
+  {
+    "id": "privacyshoo-household-force",
+    "bug": "GenericPrivacySituation.ClearRoom waits the whole 7 sim-min (kWaitBetweenShooAttempts) for a Sim on the shoo list whose current interaction already aims outside the room: it is put on the list without the exit callback, so the wait does not end when the room is empty (docs/686 §51). Dalexlol #1134 names privacyshoo for a household run first (base off).",
+    "fix": "ts3fixes PrivacyShoo.cs: privacyshoo + privacyshoohh (both default off), privacyshoolog, docs/686 §51",
+    "save": "Sunset Valley new game: the Bunch house (the default active household; ToiletCheap and ToiletModerate on one lot, as lineswitch-force)",
+    "note": "UNVERIFIED (2026-12-15, offline only, never run). Jack uses the moderate toilet, is cancelled after 8 s and sent to the cheap toilet (heading out of the room); at once Lisa uses the moderate toilet, so her ClearRoom shoos Jack while his interaction aims outside the room. privacyshoolog writes one 'privacyshoo:' line per ClearRoom in both arms. If both toilets are in one room Jack is not heading out: the off arm then shows 'room clear while waiting 0.00' and the run is N/A (not triggered), not FAIL. Household Sims, so privacyshoohh is the switch under test.",
+    "expect": "off arm: a 'privacyshoo: Lisa Bunch (household) ...' line with about 7 sim-min to the outcome, 'room clear while waiting' > 0 and 'ended by us 0'. on arm: the same line with 'ended by us 1' (or more) and fewer sim-min to the outcome; nobody moved or cancelled by us; 0 script errors.",
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 20
+        },
+        "note": "evening: everybody home",
+        "waitS": 1,
+        "max": 300,
+        "setup": true
+      },
+      {
+        "cmd": "autonomy",
+        "args": {
+          "sim": "household",
+          "enabled": false
+        },
+        "note": "nothing but the orders moves the Sims",
+        "waitS": 1,
+        "max": 300,
+        "setup": true
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "note": "speed x1",
+        "waitS": 2,
+        "max": 300
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "privacyshoolog": true,
+          "privacyshoo": false,
+          "privacyshoohh": false
+        },
+        "note": "arm off: privacyshoo + privacyshoohh off, privacyshoolog on",
+        "waitS": 1
+      },
+      {
+        "cmd": "cancel_interactions",
+        "args": {
+          "sim": "Jack Bunch"
+        },
+        "note": "queues empty",
+        "waitS": 2,
+        "max": 60,
+        "optional": true
+      },
+      {
+        "cmd": "cancel_interactions",
+        "args": {
+          "sim": "Lisa Bunch"
+        },
+        "note": "queues empty",
+        "waitS": 2,
+        "max": 60,
+        "optional": true
+      },
+      {
+        "cmd": "set_motive",
+        "args": {
+          "sim": "Jack Bunch",
+          "motive": "Bladder",
+          "value": -60
+        },
+        "note": "off: Jack needs the toilet",
+        "waitS": 1,
+        "max": 300
+      },
+      {
+        "cmd": "set_motive",
+        "args": {
+          "sim": "Lisa Bunch",
+          "motive": "Bladder",
+          "value": -80
+        },
+        "note": "off: Lisa needs it",
+        "waitS": 1,
+        "max": 300
+      },
+      {
+        "cmd": "mem_mark",
+        "args": {
+          "tag": "privacyshoohh-off"
+        },
+        "note": "log marker privacyshoohh-off",
+        "waitS": 0,
+        "max": 300
+      },
+      {
+        "cmd": "do_interaction",
+        "args": {
+          "sim": "Jack Bunch",
+          "target": "@type:ToiletModerate",
+          "interaction": "use"
+        },
+        "note": "off: Jack walks into the moderate toilet's room",
+        "waitS": 8,
+        "max": 300
+      },
+      {
+        "cmd": "cancel_interactions",
+        "args": {
+          "sim": "Jack Bunch"
+        },
+        "note": "off: Jack stops",
+        "waitS": 0,
+        "max": 60
+      },
+      {
+        "cmd": "do_interaction",
+        "args": {
+          "sim": "Jack Bunch",
+          "target": "@type:ToiletCheap",
+          "interaction": "use"
+        },
+        "note": "off: Jack heads out to the cheap toilet",
+        "waitS": 0,
+        "max": 300
+      },
+      {
+        "cmd": "do_interaction",
+        "args": {
+          "sim": "Lisa Bunch",
+          "target": "@type:ToiletModerate",
+          "interaction": "use"
+        },
+        "note": "off: Lisa takes the moderate toilet: her ClearRoom shoos Jack, who is heading out",
+        "waitS": 45,
+        "max": 300
+      },
+      {
+        "cmd": "queues",
+        "args": {},
+        "note": "off: who uses what",
+        "waitS": 30,
+        "max": 800
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "privacyshoolog": true,
+          "privacyshoo": true,
+          "privacyshoohh": true
+        },
+        "note": "arm on: privacyshoo + privacyshoohh on, privacyshoolog on",
+        "waitS": 1
+      },
+      {
+        "cmd": "cancel_interactions",
+        "args": {
+          "sim": "Jack Bunch"
+        },
+        "note": "queues empty",
+        "waitS": 2,
+        "max": 60,
+        "optional": true
+      },
+      {
+        "cmd": "cancel_interactions",
+        "args": {
+          "sim": "Lisa Bunch"
+        },
+        "note": "queues empty",
+        "waitS": 2,
+        "max": 60,
+        "optional": true
+      },
+      {
+        "cmd": "set_motive",
+        "args": {
+          "sim": "Jack Bunch",
+          "motive": "Bladder",
+          "value": -60
+        },
+        "note": "on: Jack needs the toilet",
+        "waitS": 1,
+        "max": 300
+      },
+      {
+        "cmd": "set_motive",
+        "args": {
+          "sim": "Lisa Bunch",
+          "motive": "Bladder",
+          "value": -80
+        },
+        "note": "on: Lisa needs it",
+        "waitS": 1,
+        "max": 300
+      },
+      {
+        "cmd": "mem_mark",
+        "args": {
+          "tag": "privacyshoohh-on"
+        },
+        "note": "log marker privacyshoohh-on",
+        "waitS": 0,
+        "max": 300
+      },
+      {
+        "cmd": "do_interaction",
+        "args": {
+          "sim": "Jack Bunch",
+          "target": "@type:ToiletModerate",
+          "interaction": "use"
+        },
+        "note": "on: Jack walks into the moderate toilet's room",
+        "waitS": 8,
+        "max": 300
+      },
+      {
+        "cmd": "cancel_interactions",
+        "args": {
+          "sim": "Jack Bunch"
+        },
+        "note": "on: Jack stops",
+        "waitS": 0,
+        "max": 60
+      },
+      {
+        "cmd": "do_interaction",
+        "args": {
+          "sim": "Jack Bunch",
+          "target": "@type:ToiletCheap",
+          "interaction": "use"
+        },
+        "note": "on: Jack heads out to the cheap toilet",
+        "waitS": 0,
+        "max": 300
+      },
+      {
+        "cmd": "do_interaction",
+        "args": {
+          "sim": "Lisa Bunch",
+          "target": "@type:ToiletModerate",
+          "interaction": "use"
+        },
+        "note": "on: Lisa takes the moderate toilet: her ClearRoom shoos Jack, who is heading out",
+        "waitS": 45,
+        "max": 300
+      },
+      {
+        "cmd": "queues",
+        "args": {},
+        "note": "on: who uses what",
+        "waitS": 30,
+        "max": 800
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "privacyshoo": false,
+          "privacyshoohh": false,
+          "privacyshoolog": false
+        },
+        "note": "back to the defaults",
+        "waitS": 1
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "privacyshoo": false,
+          "privacyshoohh": false,
+          "privacyshoolog": false
+        }
+      },
+      {
+        "cmd": "autonomy",
+        "args": {
+          "sim": "household",
+          "enabled": true
+        }
+      }
+    ]
+  },
+  {
+    "id": "save-stackmap-make-van",
+    "bug": "a save made with our mod holds our hook frames on the stacks of sleeping Sims (docs/1016): without our package those Sims start over at the load",
+    "fix": "savestackmap (default off): the save gets the stack the unmodded game would write",
+    "save": "Baseline-BP",
+    "memory": false,
+    "note": "The unmodded reference. Setup shortcuts: make_household, clock_hour, garden_plant, set_motive. The base save is only read.",
+    "steps": [
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": true,
+          "speed": "none",
+          "dialogs": true
+        },
+        "waitS": 2,
+        "note": "popups cleared as they open; no forced speed (repro.ts starts at ultra)"
+      },
+      {
+        "cmd": "test_env",
+        "setup": true,
+        "args": {
+          "mode": "fixed",
+          "season": "summer",
+          "moon_phase": 4,
+          "weather_hours": 72
+        },
+        "waitS": 5,
+        "note": "Baseline-BP is in winter: frost makes plants dormant, and EA refuses Tend Garden on a dormant plant"
+      },
+      {
+        "cmd": "set_speed",
+        "setup": true,
+        "args": {
+          "speed": "ultra"
+        },
+        "waitS": 10,
+        "until": {
+          "cmd": "test_env",
+          "args": {
+            "mode": "read"
+          },
+          "all": [
+            {
+              "path": "temperature",
+              "atLeast": 35
+            },
+            {
+              "path": "snow_level",
+              "equals": "None"
+            },
+            {
+              "path": "weather",
+              "equals": "Sunny"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 300,
+          "sameMaxS": 120
+        },
+        "note": "warm up as make-spring-bp does"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 3
+      },
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "SaveSm",
+          "empty_lot": true,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Gale",
+              "last": "SaveSm",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": []
+            },
+            {
+              "key": "b",
+              "first": "Bo",
+              "last": "SaveSm",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": []
+            }
+          ]
+        },
+        "timeoutS": 60,
+        "waitS": 5,
+        "note": "Edit Town: two-Sim household on a vacant empty lot; keeps the lot id it reports ({{madeLot}}: the switch, the Sims and the walk are checked against it)",
+        "keep": {
+          "madeLot": "lot_id"
+        }
+      },
+      {
+        "cmd": "switch_household",
+        "args": {
+          "household": "SaveSm"
+        },
+        "timeoutS": 60,
+        "waitS": 30,
+        "note": "Edit Town: Change Active Household; the active household must then live on the made lot (waitS 30: the Edit Town exit, kept as it was)",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "@household.LotHome.LotId.ToString"
+          },
+          "all": [
+            {
+              "path": "",
+              "equals": "{{madeLot}}"
+            }
+          ],
+          "everyS": 2,
+          "maxS": 30,
+          "hollow": "the active household does not live on the lot make_household made"
+        }
+      },
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 11
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "same clock in every arm, the town is awake"
+      },
+      {
+        "cmd": "autonomy",
+        "args": {
+          "sim": "household",
+          "enabled": false
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "the household does only what it is told"
+      },
+      {
+        "cmd": "setup_sims",
+        "setup": true,
+        "args": {
+          "sims": [
+            "Gale SaveSm",
+            "Bo SaveSm"
+          ],
+          "near": "@household.LotHome",
+          "motives": false,
+          "moodlets": false,
+          "autonomy": false
+        },
+        "waitS": 10,
+        "note": "EA teleport to the middle of the home lot: after switch_household both stand on the street and garden_plant refuses (seen in removal1-1214, 2026-12-14)",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "@household.AllActors[0].LotCurrent.LotId.ToString"
+          },
+          "all": [
+            {
+              "path": "",
+              "equals": "{{madeLot}}"
+            }
+          ],
+          "everyS": 2,
+          "maxS": 20,
+          "hollow": "the first household Sim is not on the made lot after setup_sims"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "@household.AllActors[1].LotCurrent.LotId.ToString"
+        },
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "@household.AllActors[1].LotCurrent.LotId.ToString"
+          },
+          "all": [
+            {
+              "path": "",
+              "equals": "{{madeLot}}"
+            }
+          ],
+          "everyS": 2,
+          "maxS": 20,
+          "hollow": "the second household Sim is not on the made lot after setup_sims"
+        },
+        "note": "both Sims of the two-Sim household stand on the made lot (the step above checks the first one), so garden_plant and the walk start there"
+      },
+      {
+        "cmd": "garden_plant",
+        "args": {
+          "tiles": [
+            [
+              5,
+              5
+            ],
+            [
+              7,
+              5
+            ],
+            [
+              5,
+              7
+            ],
+            [
+              7,
+              7
+            ]
+          ],
+          "seed": "Tomato",
+          "weeds": true,
+          "skill": 3
+        },
+        "setup": true,
+        "max": 1500,
+        "waitS": 2,
+        "note": "work for the household Sim"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 125,
+        "note": "two Sim hours of normal play: the town Sims sleep in real interactions"
+      },
+      {
+        "cmd": "set_motive",
+        "args": {
+          "sim": "household",
+          "motive": "all",
+          "value": 100
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "full needs, else EA refuses Tend Garden"
+      },
+      {
+        "cmd": "do_interaction",
+        "args": {
+          "sim": "Gale SaveSm",
+          "target": "@plant0",
+          "interaction": "tend garden"
+        },
+        "waitS": 4,
+        "note": "second case: a household Sim is busy with a plant while the game saves; the step ends once sim_where shows Tend Garden as her interaction",
+        "until": {
+          "cmd": "sim_where",
+          "args": {
+            "sim": "Gale SaveSm"
+          },
+          "all": [
+            {
+              "path": "interaction",
+              "matches": "[Tt]end ?[Gg]arden"
+            }
+          ],
+          "everyS": 1,
+          "maxS": 20,
+          "hollow": "Gale SaveSm is not in Tend Garden"
+        }
+      },
+      {
+        "cmd": "walk_target",
+        "args": {
+          "sim": "Bo SaveSm",
+          "lot": "@household.LotHome",
+          "lotId": "{{madeLot}}",
+          "minM": 12,
+          "tries": 5,
+          "draws": 24,
+          "deadlineS": 30
+        },
+        "note": "a player's Go Here to a point on the made lot that the game's planner routes for Bo (walk-target.ts: farthest of 24 GetRandomPosition draws first, at most 5 route tests, each logged, route at least 12 m). The far lot of the first try was not routable for him (findings c7707532475: FailedBecauseNoDestinationSpecified). 12 m: about 3.5 s from the order to the pause (3 polls at 0.5 s plus answers, then the pause) x 1.3 reserve x 2.5 m/s, the fastest documented walk (docs/202, inferred; no measured speed in the repo, [guess]); the farthest draw usually gives more. The walk sleeps in SimRoutingComponent.DoRoute under our BuRouteHook.RouteHook (mods/ts3fixes/src/BlockedUse.cs): a certain frame of ours on a household stack"
+      },
+      {
+        "cmd": "sim_where",
+        "args": {
+          "sim": "Bo SaveSm"
+        },
+        "until": {
+          "cmd": "sim_where",
+          "args": {
+            "sim": "Bo SaveSm"
+          },
+          "all": [
+            {
+              "path": "routing",
+              "equals": true
+            }
+          ],
+          "moves": {
+            "times": 2,
+            "minM": 0.05
+          },
+          "everyS": 0.5,
+          "maxS": 30,
+          "hollow": "Bo SaveSm is not really walking (routing with a position that changed on two polls in a row)"
+        },
+        "note": "really walking: routing, and the position changed on two polls in a row (repro.ts until.moves logs the measured speed). 30 s is a cap: the step ends at the poll that sees the second move; with the Tend Garden wait (20 s) and walk_target (30 s) a hollow case ends within 2 minutes"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "pause"
+        },
+        "waitS": 2,
+        "note": "nothing moves between the count and the save"
+      },
+      {
+        "cmd": "sim_where",
+        "args": {
+          "sim": "Bo SaveSm"
+        },
+        "until": {
+          "cmd": "sim_where",
+          "args": {
+            "sim": "Bo SaveSm"
+          },
+          "all": [
+            {
+              "path": "routing",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 5,
+          "hollow": "the household Sim no longer walks at the save"
+        },
+        "note": "still on the way in the paused game (nothing can change while paused: one poll decides)"
+      },
+      {
+        "cmd": "sim_where",
+        "args": {
+          "sim": "Gale SaveSm"
+        },
+        "until": {
+          "cmd": "sim_where",
+          "args": {
+            "sim": "Gale SaveSm"
+          },
+          "all": [
+            {
+              "path": "interaction",
+              "matches": "[Tt]end ?[Gg]arden"
+            }
+          ],
+          "everyS": 1,
+          "maxS": 5,
+          "hollow": "Gale SaveSm is no longer in Tend Garden at the save"
+        },
+        "note": "still tending in the paused game (one poll decides)"
+      },
+      {
+        "cmd": "save_census",
+        "args": {},
+        "max": 400000,
+        "waitS": 1,
+        "note": "restart counts of the load (sim_gone_load)"
+      },
+      {
+        "cmd": "sims_activity",
+        "args": {},
+        "max": 400000,
+        "waitS": 1,
+        "note": "every Sim and what it does"
+      },
+      {
+        "cmd": "object_types",
+        "args": {},
+        "max": 20000,
+        "waitS": 1,
+        "note": "number of objects in the town"
+      },
+      {
+        "cmd": "save_game",
+        "args": {
+          "name": "SaveSm-van"
+        },
+        "waitS": 60,
+        "note": "the save under test"
+      }
+    ],
+    "expect": "every step answers and the save SaveSm-van is written; the loads are compared by save-stackmap-verdict.ts"
+  },
+  {
+    "id": "save-stackmap-make-off",
+    "bug": "a save made with our mod holds our hook frames on the stacks of sleeping Sims (docs/1016): without our package those Sims start over at the load",
+    "fix": "savestackmap (default off): the save gets the stack the unmodded game would write",
+    "save": "Baseline-BP",
+    "memory": false,
+    "note": "Our mod, switch off: what a save holds today. The dump (log only) shows our frames on the stacks. Same steps as the reference.",
+    "steps": [
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": true,
+          "speed": "none",
+          "dialogs": true
+        },
+        "waitS": 2,
+        "note": "popups cleared as they open; no forced speed (repro.ts starts at ultra)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "savestackmap": false,
+          "savestackdump": true
+        },
+        "max": 2000,
+        "waitS": 1,
+        "note": "the switch under test, read back (the answer lists both switches)",
+        "mustMatch": "(?=[^]*\"savestackmap\":false)(?=[^]*\"savestackdump\":true)"
+      },
+      {
+        "cmd": "test_env",
+        "setup": true,
+        "args": {
+          "mode": "fixed",
+          "season": "summer",
+          "moon_phase": 4,
+          "weather_hours": 72
+        },
+        "waitS": 5,
+        "note": "Baseline-BP is in winter: frost makes plants dormant, and EA refuses Tend Garden on a dormant plant"
+      },
+      {
+        "cmd": "set_speed",
+        "setup": true,
+        "args": {
+          "speed": "ultra"
+        },
+        "waitS": 10,
+        "until": {
+          "cmd": "test_env",
+          "args": {
+            "mode": "read"
+          },
+          "all": [
+            {
+              "path": "temperature",
+              "atLeast": 35
+            },
+            {
+              "path": "snow_level",
+              "equals": "None"
+            },
+            {
+              "path": "weather",
+              "equals": "Sunny"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 300,
+          "sameMaxS": 120
+        },
+        "note": "warm up as make-spring-bp does"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 3
+      },
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "SaveSm",
+          "empty_lot": true,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Gale",
+              "last": "SaveSm",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": []
+            },
+            {
+              "key": "b",
+              "first": "Bo",
+              "last": "SaveSm",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": []
+            }
+          ]
+        },
+        "timeoutS": 60,
+        "waitS": 5,
+        "note": "Edit Town: two-Sim household on a vacant empty lot; keeps the lot id it reports ({{madeLot}}: the switch, the Sims and the walk are checked against it)",
+        "keep": {
+          "madeLot": "lot_id"
+        }
+      },
+      {
+        "cmd": "switch_household",
+        "args": {
+          "household": "SaveSm"
+        },
+        "timeoutS": 60,
+        "waitS": 30,
+        "note": "Edit Town: Change Active Household; the active household must then live on the made lot (waitS 30: the Edit Town exit, kept as it was)",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "@household.LotHome.LotId.ToString"
+          },
+          "all": [
+            {
+              "path": "",
+              "equals": "{{madeLot}}"
+            }
+          ],
+          "everyS": 2,
+          "maxS": 30,
+          "hollow": "the active household does not live on the lot make_household made"
+        }
+      },
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 11
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "same clock in every arm, the town is awake"
+      },
+      {
+        "cmd": "autonomy",
+        "args": {
+          "sim": "household",
+          "enabled": false
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "the household does only what it is told"
+      },
+      {
+        "cmd": "setup_sims",
+        "setup": true,
+        "args": {
+          "sims": [
+            "Gale SaveSm",
+            "Bo SaveSm"
+          ],
+          "near": "@household.LotHome",
+          "motives": false,
+          "moodlets": false,
+          "autonomy": false
+        },
+        "waitS": 10,
+        "note": "EA teleport to the middle of the home lot: after switch_household both stand on the street and garden_plant refuses (seen in removal1-1214, 2026-12-14)",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "@household.AllActors[0].LotCurrent.LotId.ToString"
+          },
+          "all": [
+            {
+              "path": "",
+              "equals": "{{madeLot}}"
+            }
+          ],
+          "everyS": 2,
+          "maxS": 20,
+          "hollow": "the first household Sim is not on the made lot after setup_sims"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "@household.AllActors[1].LotCurrent.LotId.ToString"
+        },
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "@household.AllActors[1].LotCurrent.LotId.ToString"
+          },
+          "all": [
+            {
+              "path": "",
+              "equals": "{{madeLot}}"
+            }
+          ],
+          "everyS": 2,
+          "maxS": 20,
+          "hollow": "the second household Sim is not on the made lot after setup_sims"
+        },
+        "note": "both Sims of the two-Sim household stand on the made lot (the step above checks the first one), so garden_plant and the walk start there"
+      },
+      {
+        "cmd": "garden_plant",
+        "args": {
+          "tiles": [
+            [
+              5,
+              5
+            ],
+            [
+              7,
+              5
+            ],
+            [
+              5,
+              7
+            ],
+            [
+              7,
+              7
+            ]
+          ],
+          "seed": "Tomato",
+          "weeds": true,
+          "skill": 3
+        },
+        "setup": true,
+        "max": 1500,
+        "waitS": 2,
+        "note": "work for the household Sim"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 125,
+        "note": "two Sim hours of normal play: the town Sims sleep in real interactions"
+      },
+      {
+        "cmd": "set_motive",
+        "args": {
+          "sim": "household",
+          "motive": "all",
+          "value": 100
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "full needs, else EA refuses Tend Garden"
+      },
+      {
+        "cmd": "do_interaction",
+        "args": {
+          "sim": "Gale SaveSm",
+          "target": "@plant0",
+          "interaction": "tend garden"
+        },
+        "waitS": 4,
+        "note": "second case: a household Sim is busy with a plant while the game saves; the step ends once sim_where shows Tend Garden as her interaction",
+        "until": {
+          "cmd": "sim_where",
+          "args": {
+            "sim": "Gale SaveSm"
+          },
+          "all": [
+            {
+              "path": "interaction",
+              "matches": "[Tt]end ?[Gg]arden"
+            }
+          ],
+          "everyS": 1,
+          "maxS": 20,
+          "hollow": "Gale SaveSm is not in Tend Garden"
+        }
+      },
+      {
+        "cmd": "walk_target",
+        "args": {
+          "sim": "Bo SaveSm",
+          "lot": "@household.LotHome",
+          "lotId": "{{madeLot}}",
+          "minM": 12,
+          "tries": 5,
+          "draws": 24,
+          "deadlineS": 30
+        },
+        "note": "a player's Go Here to a point on the made lot that the game's planner routes for Bo (walk-target.ts: farthest of 24 GetRandomPosition draws first, at most 5 route tests, each logged, route at least 12 m). The far lot of the first try was not routable for him (findings c7707532475: FailedBecauseNoDestinationSpecified). 12 m: about 3.5 s from the order to the pause (3 polls at 0.5 s plus answers, then the pause) x 1.3 reserve x 2.5 m/s, the fastest documented walk (docs/202, inferred; no measured speed in the repo, [guess]); the farthest draw usually gives more. The walk sleeps in SimRoutingComponent.DoRoute under our BuRouteHook.RouteHook (mods/ts3fixes/src/BlockedUse.cs): a certain frame of ours on a household stack"
+      },
+      {
+        "cmd": "sim_where",
+        "args": {
+          "sim": "Bo SaveSm"
+        },
+        "until": {
+          "cmd": "sim_where",
+          "args": {
+            "sim": "Bo SaveSm"
+          },
+          "all": [
+            {
+              "path": "routing",
+              "equals": true
+            }
+          ],
+          "moves": {
+            "times": 2,
+            "minM": 0.05
+          },
+          "everyS": 0.5,
+          "maxS": 30,
+          "hollow": "Bo SaveSm is not really walking (routing with a position that changed on two polls in a row)"
+        },
+        "note": "really walking: routing, and the position changed on two polls in a row (repro.ts until.moves logs the measured speed). 30 s is a cap: the step ends at the poll that sees the second move; with the Tend Garden wait (20 s) and walk_target (30 s) a hollow case ends within 2 minutes"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "pause"
+        },
+        "waitS": 2,
+        "note": "nothing moves between the count and the save"
+      },
+      {
+        "cmd": "sim_where",
+        "args": {
+          "sim": "Bo SaveSm"
+        },
+        "until": {
+          "cmd": "sim_where",
+          "args": {
+            "sim": "Bo SaveSm"
+          },
+          "all": [
+            {
+              "path": "routing",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 5,
+          "hollow": "the household Sim no longer walks at the save"
+        },
+        "note": "still on the way in the paused game (nothing can change while paused: one poll decides)"
+      },
+      {
+        "cmd": "sim_where",
+        "args": {
+          "sim": "Gale SaveSm"
+        },
+        "until": {
+          "cmd": "sim_where",
+          "args": {
+            "sim": "Gale SaveSm"
+          },
+          "all": [
+            {
+              "path": "interaction",
+              "matches": "[Tt]end ?[Gg]arden"
+            }
+          ],
+          "everyS": 1,
+          "maxS": 5,
+          "hollow": "Gale SaveSm is no longer in Tend Garden at the save"
+        },
+        "note": "still tending in the paused game (one poll decides)"
+      },
+      {
+        "cmd": "save_census",
+        "args": {},
+        "max": 400000,
+        "waitS": 1,
+        "note": "restart counts of the load (sim_gone_load)"
+      },
+      {
+        "cmd": "sims_activity",
+        "args": {},
+        "max": 400000,
+        "waitS": 1,
+        "note": "every Sim and what it does"
+      },
+      {
+        "cmd": "object_types",
+        "args": {},
+        "max": 20000,
+        "waitS": 1,
+        "note": "number of objects in the town"
+      },
+      {
+        "cmd": "save_game",
+        "args": {
+          "name": "SaveSm-off"
+        },
+        "waitS": 60,
+        "note": "the save under test"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "savestackmap": false,
+          "savestackdump": false
+        },
+        "waitS": 1,
+        "note": "switches back"
+      }
+    ],
+    "expect": "every step answers and the save SaveSm-off is written; the loads are compared by save-stackmap-verdict.ts"
+  },
+  {
+    "id": "save-stackmap-make-on",
+    "bug": "a save made with our mod holds our hook frames on the stacks of sleeping Sims (docs/1016): without our package those Sims start over at the load",
+    "fix": "savestackmap (default off): the save gets the stack the unmodded game would write",
+    "save": "Baseline-BP",
+    "memory": false,
+    "note": "Our mod, switch on. The dump (log only) compares every position with the real save in the same run. Same steps as the reference.",
+    "steps": [
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": true,
+          "speed": "none",
+          "dialogs": true
+        },
+        "waitS": 2,
+        "note": "popups cleared as they open; no forced speed (repro.ts starts at ultra)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "savestackmap": true,
+          "savestackdump": true
+        },
+        "max": 2000,
+        "waitS": 1,
+        "note": "the switch under test, read back (the answer lists both switches)",
+        "mustMatch": "(?=[^]*\"savestackmap\":true)(?=[^]*\"savestackdump\":true)"
+      },
+      {
+        "cmd": "test_env",
+        "setup": true,
+        "args": {
+          "mode": "fixed",
+          "season": "summer",
+          "moon_phase": 4,
+          "weather_hours": 72
+        },
+        "waitS": 5,
+        "note": "Baseline-BP is in winter: frost makes plants dormant, and EA refuses Tend Garden on a dormant plant"
+      },
+      {
+        "cmd": "set_speed",
+        "setup": true,
+        "args": {
+          "speed": "ultra"
+        },
+        "waitS": 10,
+        "until": {
+          "cmd": "test_env",
+          "args": {
+            "mode": "read"
+          },
+          "all": [
+            {
+              "path": "temperature",
+              "atLeast": 35
+            },
+            {
+              "path": "snow_level",
+              "equals": "None"
+            },
+            {
+              "path": "weather",
+              "equals": "Sunny"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 300,
+          "sameMaxS": 120
+        },
+        "note": "warm up as make-spring-bp does"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 3
+      },
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "SaveSm",
+          "empty_lot": true,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Gale",
+              "last": "SaveSm",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": []
+            },
+            {
+              "key": "b",
+              "first": "Bo",
+              "last": "SaveSm",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": []
+            }
+          ]
+        },
+        "timeoutS": 60,
+        "waitS": 5,
+        "note": "Edit Town: two-Sim household on a vacant empty lot; keeps the lot id it reports ({{madeLot}}: the switch, the Sims and the walk are checked against it)",
+        "keep": {
+          "madeLot": "lot_id"
+        }
+      },
+      {
+        "cmd": "switch_household",
+        "args": {
+          "household": "SaveSm"
+        },
+        "timeoutS": 60,
+        "waitS": 30,
+        "note": "Edit Town: Change Active Household; the active household must then live on the made lot (waitS 30: the Edit Town exit, kept as it was)",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "@household.LotHome.LotId.ToString"
+          },
+          "all": [
+            {
+              "path": "",
+              "equals": "{{madeLot}}"
+            }
+          ],
+          "everyS": 2,
+          "maxS": 30,
+          "hollow": "the active household does not live on the lot make_household made"
+        }
+      },
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 11
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "same clock in every arm, the town is awake"
+      },
+      {
+        "cmd": "autonomy",
+        "args": {
+          "sim": "household",
+          "enabled": false
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "the household does only what it is told"
+      },
+      {
+        "cmd": "setup_sims",
+        "setup": true,
+        "args": {
+          "sims": [
+            "Gale SaveSm",
+            "Bo SaveSm"
+          ],
+          "near": "@household.LotHome",
+          "motives": false,
+          "moodlets": false,
+          "autonomy": false
+        },
+        "waitS": 10,
+        "note": "EA teleport to the middle of the home lot: after switch_household both stand on the street and garden_plant refuses (seen in removal1-1214, 2026-12-14)",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "@household.AllActors[0].LotCurrent.LotId.ToString"
+          },
+          "all": [
+            {
+              "path": "",
+              "equals": "{{madeLot}}"
+            }
+          ],
+          "everyS": 2,
+          "maxS": 20,
+          "hollow": "the first household Sim is not on the made lot after setup_sims"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "@household.AllActors[1].LotCurrent.LotId.ToString"
+        },
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "@household.AllActors[1].LotCurrent.LotId.ToString"
+          },
+          "all": [
+            {
+              "path": "",
+              "equals": "{{madeLot}}"
+            }
+          ],
+          "everyS": 2,
+          "maxS": 20,
+          "hollow": "the second household Sim is not on the made lot after setup_sims"
+        },
+        "note": "both Sims of the two-Sim household stand on the made lot (the step above checks the first one), so garden_plant and the walk start there"
+      },
+      {
+        "cmd": "garden_plant",
+        "args": {
+          "tiles": [
+            [
+              5,
+              5
+            ],
+            [
+              7,
+              5
+            ],
+            [
+              5,
+              7
+            ],
+            [
+              7,
+              7
+            ]
+          ],
+          "seed": "Tomato",
+          "weeds": true,
+          "skill": 3
+        },
+        "setup": true,
+        "max": 1500,
+        "waitS": 2,
+        "note": "work for the household Sim"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 125,
+        "note": "two Sim hours of normal play: the town Sims sleep in real interactions"
+      },
+      {
+        "cmd": "set_motive",
+        "args": {
+          "sim": "household",
+          "motive": "all",
+          "value": 100
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "full needs, else EA refuses Tend Garden"
+      },
+      {
+        "cmd": "do_interaction",
+        "args": {
+          "sim": "Gale SaveSm",
+          "target": "@plant0",
+          "interaction": "tend garden"
+        },
+        "waitS": 4,
+        "note": "second case: a household Sim is busy with a plant while the game saves; the step ends once sim_where shows Tend Garden as her interaction",
+        "until": {
+          "cmd": "sim_where",
+          "args": {
+            "sim": "Gale SaveSm"
+          },
+          "all": [
+            {
+              "path": "interaction",
+              "matches": "[Tt]end ?[Gg]arden"
+            }
+          ],
+          "everyS": 1,
+          "maxS": 20,
+          "hollow": "Gale SaveSm is not in Tend Garden"
+        }
+      },
+      {
+        "cmd": "walk_target",
+        "args": {
+          "sim": "Bo SaveSm",
+          "lot": "@household.LotHome",
+          "lotId": "{{madeLot}}",
+          "minM": 12,
+          "tries": 5,
+          "draws": 24,
+          "deadlineS": 30
+        },
+        "note": "a player's Go Here to a point on the made lot that the game's planner routes for Bo (walk-target.ts: farthest of 24 GetRandomPosition draws first, at most 5 route tests, each logged, route at least 12 m). The far lot of the first try was not routable for him (findings c7707532475: FailedBecauseNoDestinationSpecified). 12 m: about 3.5 s from the order to the pause (3 polls at 0.5 s plus answers, then the pause) x 1.3 reserve x 2.5 m/s, the fastest documented walk (docs/202, inferred; no measured speed in the repo, [guess]); the farthest draw usually gives more. The walk sleeps in SimRoutingComponent.DoRoute under our BuRouteHook.RouteHook (mods/ts3fixes/src/BlockedUse.cs): a certain frame of ours on a household stack"
+      },
+      {
+        "cmd": "sim_where",
+        "args": {
+          "sim": "Bo SaveSm"
+        },
+        "until": {
+          "cmd": "sim_where",
+          "args": {
+            "sim": "Bo SaveSm"
+          },
+          "all": [
+            {
+              "path": "routing",
+              "equals": true
+            }
+          ],
+          "moves": {
+            "times": 2,
+            "minM": 0.05
+          },
+          "everyS": 0.5,
+          "maxS": 30,
+          "hollow": "Bo SaveSm is not really walking (routing with a position that changed on two polls in a row)"
+        },
+        "note": "really walking: routing, and the position changed on two polls in a row (repro.ts until.moves logs the measured speed). 30 s is a cap: the step ends at the poll that sees the second move; with the Tend Garden wait (20 s) and walk_target (30 s) a hollow case ends within 2 minutes"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "pause"
+        },
+        "waitS": 2,
+        "note": "nothing moves between the count and the save"
+      },
+      {
+        "cmd": "sim_where",
+        "args": {
+          "sim": "Bo SaveSm"
+        },
+        "until": {
+          "cmd": "sim_where",
+          "args": {
+            "sim": "Bo SaveSm"
+          },
+          "all": [
+            {
+              "path": "routing",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 5,
+          "hollow": "the household Sim no longer walks at the save"
+        },
+        "note": "still on the way in the paused game (nothing can change while paused: one poll decides)"
+      },
+      {
+        "cmd": "sim_where",
+        "args": {
+          "sim": "Gale SaveSm"
+        },
+        "until": {
+          "cmd": "sim_where",
+          "args": {
+            "sim": "Gale SaveSm"
+          },
+          "all": [
+            {
+              "path": "interaction",
+              "matches": "[Tt]end ?[Gg]arden"
+            }
+          ],
+          "everyS": 1,
+          "maxS": 5,
+          "hollow": "Gale SaveSm is no longer in Tend Garden at the save"
+        },
+        "note": "still tending in the paused game (one poll decides)"
+      },
+      {
+        "cmd": "save_census",
+        "args": {},
+        "max": 400000,
+        "waitS": 1,
+        "note": "restart counts of the load (sim_gone_load)"
+      },
+      {
+        "cmd": "sims_activity",
+        "args": {},
+        "max": 400000,
+        "waitS": 1,
+        "note": "every Sim and what it does"
+      },
+      {
+        "cmd": "object_types",
+        "args": {},
+        "max": 20000,
+        "waitS": 1,
+        "note": "number of objects in the town"
+      },
+      {
+        "cmd": "save_game",
+        "args": {
+          "name": "SaveSm-on"
+        },
+        "waitS": 60,
+        "note": "the save under test"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "savestackmap": false,
+          "savestackdump": false
+        },
+        "waitS": 1,
+        "note": "switches back"
+      }
+    ],
+    "expect": "every step answers and the save SaveSm-on is written; the loads are compared by save-stackmap-verdict.ts"
+  },
+  {
+    "id": "save-stackmap-load-who",
+    "bug": "a save made with our mod holds our hook frames on the stacks of sleeping Sims (docs/1016): without our package those Sims start over at the load",
+    "fix": "savestackmap (default off): the save gets the stack the unmodded game would write",
+    "save": "any SaveSm-<arm> save (the queue job names it)",
+    "memory": false,
+    "note": "Reads only, for the open point of chain ssm6 (2026-12-15): a Sim that is in the save is not in the world after the load. Is the Sim object gone (a taxi driver goes back to the pool of drivers) or the description too? Needs the job key agentArm sim_gone_load.",
+    "steps": [
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": true,
+          "speed": "none",
+          "dialogs": true
+        },
+        "waitS": 0,
+        "note": "popups cleared as they open; no forced speed"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 0,
+        "note": "the loaded stacks go on at once"
+      },
+      {
+        "cmd": "list_sims",
+        "args": {
+          "scope": "world"
+        },
+        "max": 400000,
+        "waitS": 0,
+        "note": "read 1: every Sim description, with or without a Sim in the world (the answer stops at 500)"
+      },
+      {
+        "cmd": "sim_details",
+        "args": {
+          "sim": "Raymundo Saavedra"
+        },
+        "waitS": 0,
+        "note": "read 1: the taxi driver of both saves; fails when he has no description any more"
+      },
+      {
+        "cmd": "sims_activity",
+        "args": {},
+        "max": 400000,
+        "waitS": 0,
+        "note": "read 1: every Sim in the world"
+      },
+      {
+        "cmd": "vehicle_census",
+        "args": {},
+        "max": 60000,
+        "waitS": 4,
+        "note": "read 1: cars and their drivers"
+      },
+      {
+        "cmd": "sim_details",
+        "args": {
+          "sim": "Raymundo Saavedra"
+        },
+        "waitS": 0,
+        "note": "read 2: the taxi driver of both saves; fails when he has no description any more"
+      },
+      {
+        "cmd": "sims_activity",
+        "args": {},
+        "max": 400000,
+        "waitS": 0,
+        "note": "read 2: every Sim in the world"
+      },
+      {
+        "cmd": "vehicle_census",
+        "args": {},
+        "max": 60000,
+        "waitS": 4,
+        "note": "read 2: cars and their drivers"
+      },
+      {
+        "cmd": "sim_details",
+        "args": {
+          "sim": "Raymundo Saavedra"
+        },
+        "waitS": 0,
+        "note": "read 3: the taxi driver of both saves; fails when he has no description any more"
+      },
+      {
+        "cmd": "sims_activity",
+        "args": {},
+        "max": 400000,
+        "waitS": 0,
+        "note": "read 3: every Sim in the world"
+      },
+      {
+        "cmd": "vehicle_census",
+        "args": {},
+        "max": 60000,
+        "waitS": 4,
+        "note": "read 3: cars and their drivers"
+      },
+      {
+        "cmd": "sim_details",
+        "args": {
+          "sim": "Raymundo Saavedra"
+        },
+        "waitS": 0,
+        "note": "read 4: the taxi driver of both saves; fails when he has no description any more"
+      },
+      {
+        "cmd": "sims_activity",
+        "args": {},
+        "max": 400000,
+        "waitS": 0,
+        "note": "read 4: every Sim in the world"
+      },
+      {
+        "cmd": "vehicle_census",
+        "args": {},
+        "max": 60000,
+        "waitS": 4,
+        "note": "read 4: cars and their drivers"
+      },
+      {
+        "cmd": "sim_details",
+        "args": {
+          "sim": "Raymundo Saavedra"
+        },
+        "waitS": 0,
+        "note": "read 5: the taxi driver of both saves; fails when he has no description any more"
+      },
+      {
+        "cmd": "sims_activity",
+        "args": {},
+        "max": 400000,
+        "waitS": 0,
+        "note": "read 5: every Sim in the world"
+      },
+      {
+        "cmd": "vehicle_census",
+        "args": {},
+        "max": 60000,
+        "waitS": 4,
+        "note": "read 5: cars and their drivers"
+      },
+      {
+        "cmd": "sim_details",
+        "args": {
+          "sim": "Raymundo Saavedra"
+        },
+        "waitS": 0,
+        "note": "read 6: the taxi driver of both saves; fails when he has no description any more"
+      },
+      {
+        "cmd": "sims_activity",
+        "args": {},
+        "max": 400000,
+        "waitS": 0,
+        "note": "read 6: every Sim in the world"
+      },
+      {
+        "cmd": "vehicle_census",
+        "args": {},
+        "max": 60000,
+        "waitS": 4,
+        "note": "read 6: cars and their drivers"
+      },
+      {
+        "cmd": "list_sims",
+        "args": {
+          "scope": "world"
+        },
+        "max": 400000,
+        "waitS": 0,
+        "note": "read 7: every Sim description, with or without a Sim in the world (the answer stops at 500)"
+      },
+      {
+        "cmd": "sim_details",
+        "args": {
+          "sim": "Raymundo Saavedra"
+        },
+        "waitS": 0,
+        "note": "read 7: the taxi driver of both saves; fails when he has no description any more"
+      },
+      {
+        "cmd": "sims_activity",
+        "args": {},
+        "max": 400000,
+        "waitS": 0,
+        "note": "read 7: every Sim in the world"
+      },
+      {
+        "cmd": "vehicle_census",
+        "args": {},
+        "max": 60000,
+        "waitS": 1,
+        "note": "read 7: cars and their drivers"
+      },
+      {
+        "cmd": "save_census",
+        "args": {},
+        "max": 400000,
+        "waitS": 1,
+        "note": "restart counts of the load (sim_gone_load)"
+      }
+    ],
+    "expect": "every step answers; the taxi driver still has his description in every read"
+  },
+  {
+    "id": "save-stackmap-load",
+    "bug": "a save made with our mod holds our hook frames on the stacks of sleeping Sims (docs/1016): without our package those Sims start over at the load",
+    "fix": "savestackmap (default off): the save gets the stack the unmodded game would write",
+    "save": "any SaveSm-<arm> save (the queue job names it)",
+    "memory": false,
+    "note": "Needs the job key agentArm sim_gone_load: it counts the Sims the load starts over. Compared by save-stackmap-verdict.ts, not here.",
+    "steps": [
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": true,
+          "speed": "none",
+          "dialogs": true
+        },
+        "waitS": 2,
+        "note": "popups cleared as they open; no forced speed"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "pause"
+        },
+        "waitS": 3,
+        "note": "nothing moves while the town is counted"
+      },
+      {
+        "cmd": "save_census",
+        "args": {},
+        "max": 400000,
+        "waitS": 1,
+        "note": "restart counts of the load (sim_gone_load)"
+      },
+      {
+        "cmd": "sims_activity",
+        "args": {},
+        "max": 400000,
+        "waitS": 1,
+        "note": "every Sim and what it does"
+      },
+      {
+        "cmd": "list_sims",
+        "args": {
+          "scope": "world"
+        },
+        "max": 400000,
+        "waitS": 1,
+        "note": "every Sim description, with or without a Sim in the world (the answer stops at 500; Bridgeport has 278)"
+      },
+      {
+        "cmd": "object_types",
+        "args": {},
+        "max": 20000,
+        "waitS": 1,
+        "note": "number of objects in the town"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 60,
+        "note": "one Sim hour: the loaded stacks run on (script errors, crashes)"
+      }
+    ],
+    "expect": "every step answers, no new script error in the hour after the load"
+  },
+  {
+    "id": "save-stackmap-load-off",
+    "bug": "a save made with our mod holds our hook frames on the stacks of sleeping Sims (docs/1016): without our package those Sims start over at the load",
+    "fix": "savestackmap (default off): the save gets the stack the unmodded game would write",
+    "save": "SaveSm-off",
+    "memory": false,
+    "note": "The switch-off save without our mod. Needs the job key agentArm sim_gone_load. Stops the queue when no household Sim or no other Sim starts over: then the later jobs could prove nothing. Compared by save-stackmap-verdict.ts.",
+    "steps": [
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": true,
+          "speed": "none",
+          "dialogs": true
+        },
+        "waitS": 2,
+        "note": "popups cleared as they open; no forced speed"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "pause"
+        },
+        "waitS": 3,
+        "note": "nothing moves while the town is counted"
+      },
+      {
+        "cmd": "save_census",
+        "args": {},
+        "max": 400000,
+        "waitS": 1,
+        "note": "restart counts of the load (sim_gone_load); they are final when the load is done, one poll decides",
+        "until": {
+          "cmd": "save_census",
+          "args": {},
+          "all": [
+            {
+              "path": "reset_household",
+              "atLeast": 1
+            },
+            {
+              "path": "reset_other",
+              "atLeast": 1
+            }
+          ],
+          "everyS": 1,
+          "maxS": 5,
+          "hollow": "the save with the switch off restarts no household Sim or no other Sim"
+        }
+      },
+      {
+        "cmd": "sims_activity",
+        "args": {},
+        "max": 400000,
+        "waitS": 1,
+        "note": "every Sim and what it does"
+      },
+      {
+        "cmd": "object_types",
+        "args": {},
+        "max": 20000,
+        "waitS": 1,
+        "note": "number of objects in the town"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 60,
+        "note": "one Sim hour: the loaded stacks run on (script errors, crashes)"
+      }
+    ],
+    "expect": "at least one household Sim and one other Sim start over at the load"
+  },
+  {
+    "id": "save-stack-dump",
+    "bug": "a save holds our hook frames on sleeping Sim stacks (docs/1016): without our package those Sims are reset once at load",
+    "fix": "savestackdump (log only, default off): first step of savestackmap, compares the saved positions of real stacks with the formula the map will use",
+    "save": "Baseline-BP",
+    "memory": false,
+    "note": "Correctness only, one save. Two Sim hours at normal speed so that Sims sleep in real interactions, then one save as SaveStackDump; the base save is only read. Nothing is forced.",
+    "steps": [
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": true,
+          "speed": "none",
+          "dialogs": true
+        },
+        "waitS": 2,
+        "note": "popups cleared as they open; no forced speed"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "savestackdump": true,
+          "savestackmap": false
+        },
+        "waitS": 1,
+        "note": "the switch of the dump, off by default"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 125,
+        "note": "two Sim hours of normal play (about one Sim minute a second)"
+      },
+      {
+        "cmd": "save_game",
+        "args": {
+          "name": "SaveStackDump"
+        },
+        "waitS": 60,
+        "note": "the save whose stacks are logged"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "savestackdump": false
+        },
+        "waitS": 1,
+        "note": "switch back"
+      }
+    ],
+    "expect": "ts3native.log holds savestackdump lines of frames other than #0 that fit, none that is OFF, and session totals with off=0"
   },
   {
     "id": "sweep-ep1",
