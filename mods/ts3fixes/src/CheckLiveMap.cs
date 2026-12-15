@@ -296,6 +296,8 @@ namespace Ts3Fixes
                 case "genealogycycle": return EpLive(typeof(GgHook), 4, "sGgAnc", sGgAnc, null);
                 case "geniebanish": return EpLive(typeof(GbHook), 0);
                 case "ghostspawnargs": return EpLive(typeof(GsHook), 1);
+                case "giganorphan": return EpLive(typeof(Sw15TimeoutHook), 0);
+                case "giganorphanhh": return EpLive(typeof(Sw15TimeoutHook), 0);
                 case "gigmaster": return EpLive(typeof(B12GmHook), 1, "sGmNeed", sGmNeed, typeof(int), "sGmNeed", sGmNeed, "static");
                 case "gigpullaudience": return EpLive(typeof(GigPullHook), 0);
                 case "gigwaitleave": return EpJoin(EpLive(typeof(GwSingerHook), 0), EpLive(typeof(GwStylistHook), 0));
