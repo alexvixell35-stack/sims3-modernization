@@ -1,6 +1,6 @@
 # 2066: dog digging picks rocks, gems and metals without skill interpolation
 
-2026-12-15. Static: decompiled game code (simler90's core; vanilla has the same code). Built, not run in game.
+2026-12-15. Static: decompiled game code (simler90's core; vanilla has the same code). In game: forced probe PASS (ball-1214l18, 2026-12-15).
 
 Switches (default on): `dogdigweight` + `dogdigweighthh` (EA bug, so household dogs too). Code: `mods/ts3fixes/src/PetFix1215.cs`, rule in `PetFix1215Core.cs`,
 self-check `tools/selftest/petfix1215`, status op `PetFix1215Check`. No counters, nothing saved. Checked against the mod first: `DogHuntingSkill` is not patched anywhere
