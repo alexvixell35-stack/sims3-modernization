@@ -541,6 +541,8 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kSingedReactHh value="False" />
     <kTravelBuffSideEffects value="True" />
     <kTravelBuffSideEffectsHh value="True" />
+    <kOppSharedItems value="True" />
+    <kOppSharedItemsHh value="True" />
     <kVoodooBindWait value="True" />
     <kSaunaWooHooPreg value="True" />
     <kLotEntryPet value="False" />

@@ -602,6 +602,7 @@ namespace Ts3Fixes
             ApplySibFix();             // docs/950 (SibFix.cs): turnrealwalk, the reproduced docs/905 sibling lead
             ApplyFamilyBath();    // docs/686 §44 (FamilyBath.cs): familybath / familybathhh / familybathlog, familybath and familybathhh ON, familybathlog off (changes an EA rule for household members, never past a player lock); swaps GenericPrivacySituation.OtherSimCanIgnorePrivacy
             ApplyCloudedBorn();    // docs/370 P2 (CloudedBorn.cs): cloudedborn, off; world-load handler + pre-hooks Lot.MoveIn, LotManager.SelectRandomLotForNPCMoveIn, RealEstateManager.ChooseLot, MovingDialog.Show (inert without native born lots)
+            ApplyOppFix1215();  // docs/2060 (OppFix1215.cs): oppshareditems, ON (EA bug, hh twin ON)
             ApplyCloudedVenues();  // docs/370 sec. 43 (CloudedVenues.cs): kCloudedVenues, off; destination page-in hooks
             ApplyCloudedProxy();   // docs/370 sec. 52 (CloudedProxy.cs): pre-hook CareerManager.OnLoadFixup (rabbit-hole job hold; inert without a born proxy row)
             ApplyCloudedRabbitHoleHousehold();   // docs/370 sec. 74 (CloudedRabbitHoleHousehold.cs): job-building reader guards + on-demand page-in (inert while nothing is parked)
@@ -3558,6 +3559,8 @@ namespace Ts3Fixes
                 case "playpenflags": return Instantiator.kPlaypenFlags;  // EA bug fix, ON (EaBugs500.cs, docs/500)
                 case "fulfilledaxis": return Instantiator.kFulfilledAxis;  // EA bug fix, ON, never household Sims (BuffFix.cs, docs/2041)
                 case "fulfilledaxishh": return Instantiator.kFulfilledAxisHh;  // the same for household and selected Sims, ON
+                case "oppshareditems": return Instantiator.kOppSharedItems;  // EA bug fix, ON (OppFix1215.cs, docs/2060): two Sims with the same item-collecting opportunity no longer share the required count and progress
+                case "oppshareditemshh": return Instantiator.kOppSharedItemsHh;  // household Sims too, ON (OppFix1215.cs, docs/2060)
                 case "zeromoodbuffs": return Instantiator.kZeroMoodBuffs;  // EA bug fix, ON, never household Sims (BuffFix.cs, docs/2041)
                 case "zeromoodbuffshh": return Instantiator.kZeroMoodBuffsHh;  // the same for household and selected Sims, ON
                 case "meditatementalcat": return Instantiator.kMeditateMentalCat;  // EA bug fix, ON (the Mental list is our choice), never household Sims (BuffFix.cs, docs/2041)
