@@ -373,6 +373,8 @@ namespace Ts3Fixes
                 case "lightningweights": return EpLive(typeof(B13LwHook), 1, "sLwWeights", sLwWeights, null, "sLwWeights", sLwWeights, "static");
                 case "linewaitlog": return EpJoin(EpJoin(EpLive(typeof(LdsQueueHook), 1), EpLive(typeof(ShlAcquireHook), 0)), EpLive(typeof(ShlLaneHook), 1));
                 case "littercap": return EpLive(typeof(LitterCapHook), 1);
+                case "longdistancelearn": return EpJoin(EpJoin(EpLive(typeof(R15DecayHook), 1), EpLive(typeof(R15HeroHook), 1)), EpLive(typeof(R15RefundHook), 1, "sR15Desc", sR15Desc, null, "sR15Life", sR15Life, typeof(float), "sR15Spend", sR15Spend, typeof(float), "sR15Life", sR15Life, null, "sR15Spend", sR15Spend, null));
+                case "longdistancelearnhh": return EpJoin(EpJoin(EpLive(typeof(R15DecayHook), 1), EpLive(typeof(R15HeroHook), 1)), EpLive(typeof(R15RefundHook), 1, "sR15Desc", sR15Desc, null, "sR15Life", sR15Life, typeof(float), "sR15Spend", sR15Spend, typeof(float), "sR15Life", sR15Life, null, "sR15Spend", sR15Spend, null));
                 case "lookatcopy": return EpLive(typeof(B12LaHook), 1);
                 case "lotentrypet": return EpLive(typeof(E500LotEntryHook), 0);
                 case "lotmgrcallbacks": return EpLive(typeof(LmcLoadHook), 2);
@@ -434,6 +436,7 @@ namespace Ts3Fixes
                 case "nullservice": return EpLive(typeof(NullServiceHook), 2);
                 case "nullsituation": return EpLive(typeof(B13NsHook), 2);
                 case "observatorymsg": return EpLive(typeof(ObsHook), 1);
+                case "officeheroboth": return EpJoin(EpJoin(EpLive(typeof(R15DecayHook), 1), EpLive(typeof(R15HeroHook), 1)), EpLive(typeof(R15RefundHook), 1, "sR15Desc", sR15Desc, null, "sR15Life", sR15Life, typeof(float), "sR15Spend", sR15Spend, typeof(float), "sR15Life", sR15Life, null, "sR15Spend", sR15Spend, null));
                 case "oldsibhh": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(BDb2BowlHook), 1), EpLive(typeof(BDb2FvRegisterHook), 1)), EpLive(typeof(BDb2PedestalHook), 1)), EpLive(typeof(BDb2RepellentHook), 1)), EpLive(typeof(OsGrabCleanupHook), 0)), EpLive(typeof(OsGrabRunHook), 0)), EpLive(typeof(OsSnoopCleanupHook), 0)), EpLive(typeof(OsSnoopRunHook), 0, "sOsSnoopStyle", sOsSnoopStyle, null, "sOsSnoopStyle", sOsSnoopStyle, "static"));
                 case "oppcategoryprotect": return EpLive(typeof(BOaHook), 1, "sOaShared", sOaShared, null, "sOaShared", sOaShared, "static", "sOaValues", sOaValues, null);
                 case "oppchainworld": return EpLive(typeof(BOcHook), 1, "sOcReqWorld", sOcReqWorld, 0);
@@ -552,6 +555,7 @@ namespace Ts3Fixes
                 case "resumetns": return EpLive(typeof(ResumeTnsHook), 0, "sRtDegree", sRtDegree, null);
                 case "retryscope": return EpLive(typeof(RouteBackoffHook), 4);
                 case "rewardgiver": return EpLive(typeof(RewardGiverHook), 1, "sObjComponents", sObjComponents, null);
+                case "rewardrefund": return EpJoin(EpJoin(EpLive(typeof(R15DecayHook), 1), EpLive(typeof(R15HeroHook), 1)), EpLive(typeof(R15RefundHook), 1, "sR15Desc", sR15Desc, null, "sR15Life", sR15Life, typeof(float), "sR15Spend", sR15Spend, typeof(float), "sR15Life", sR15Life, null, "sR15Spend", sR15Spend, null));
                 case "rhentryrelax": return EpLive(typeof(RheEnterHook), 1);
                 case "rhentryrelaxnear": return EpLive(typeof(RheEnterHook), 1);
                 case "rhexitunseen": return EpLive(typeof(RhxSkipHook), 1);

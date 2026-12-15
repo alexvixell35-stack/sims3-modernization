@@ -342,6 +342,12 @@ namespace Ts3Fixes
         [Tunable] public static bool kSaunaWooHooPreg = true;     // ON by default (2026-12-10 import, docs/500): sauna WooHoo is not offered on a visibly pregnant target (EA tested the actor twice) (EaBugs500.cs)
         [Tunable] public static bool kLotEntryPet = false;        // off by default (v0.3.4 RC 2026-12-10: fired in natural play only, no off/on check), docs/500: a horse's or pet's failed door plan does not validate Lot.PlanRouteIntoLot's cache for everyone (EaBugs500.cs)
         [Tunable] public static bool kHorseLotEntry = false;      // off by default (v0.3.4 RC 2026-12-10: fired in natural play only, no off/on check), docs/500 §6: a non-player horse on the ground skips Lot.PlanRouteIntoLot's door plan to an off-ground door spot no portal lets horses reach, and runs EA's mailbox fallback at once (EaBugs500b.cs)
+        [Tunable] public static bool kOfficeHeroBoth = true;  // officeheroboth (docs/2056): UpdateLiking: the Office Hero multiplier also when the hero is Sim B
+        [Tunable] public static bool kOfficeHeroBothHh = true;  // officeherobothhh (docs/2056): the same for household Sims
+        [Tunable] public static bool kRewardRefund = true;  // rewardrefund (docs/2056): a swapped reward trait refunds its Score once (no Happily Ever After doubling, no lifetime inflation)
+        [Tunable] public static bool kRewardRefundHh = true;  // rewardrefundhh (docs/2056): the same for household Sims
+        [Tunable] public static bool kLongDistanceLearn = true;  // longdistancelearn (docs/2056): a Long Distance Friend still learns household and blood-relative info about the pairs it owns
+        [Tunable] public static bool kLongDistanceLearnHh = true;  // longdistancelearnhh (docs/2056): the same for household Sims
         [Tunable] public static bool kMiniHomeLot = true;         // EA bug fix, on (small fix + one repro): a household move (Household.SetLot) also updates the members' MiniSimDescription home lot, stale ones repaired at world load; fixes "Move In With" wishes for a Sim already in the household (MiniHomeLot.cs, docs/266)
         [Tunable] public static bool kVehParkReserve = false;     // opt-in until measured: parking-space / mooring-post reservations to a destroyed vehicle or an NPC car now in an inventory cleared at EA's pick and hourly (VehicleLeaks.cs, docs/544 S1)
         [Tunable] public static bool kVehGetInLeak = false;       // opt-in until measured: a get-in that throws or ends early no longer leaves its taxi or NPC car in the street (VehicleLeaks.cs, docs/544 S2)

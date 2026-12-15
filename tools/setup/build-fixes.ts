@@ -545,6 +545,12 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kSaunaWooHooPreg value="True" />
     <kLotEntryPet value="False" />
     <kHorseLotEntry value="False" />
+    <kOfficeHeroBoth value="True" />
+    <kOfficeHeroBothHh value="True" />
+    <kRewardRefund value="True" />
+    <kRewardRefundHh value="True" />
+    <kLongDistanceLearn value="True" />
+    <kLongDistanceLearnHh value="True" />
     <kMiniHomeLot value="True" />
     <kVehParkReserve value="False" />
     <kVehGetInLeak value="False" />

@@ -598,6 +598,7 @@ namespace Ts3Fixes
             ApplyFollowVeh();     // docs/886 (FollowVeh.cs): followveh / followvehhh, off by default; swaps SimRoutingComponent.DoRouteWithFollowers
             ApplyStab1205();      // docs/993 (Stab1205.cs): whackwatchnull (swaps WhackASupernatural.Watch.Run), horsejumploop / horsejumploophh (swaps HorseJump.Jump.Cleanup), all off by default. errfirstlog lives in ErrorTrapLoopHook
             ApplySeatClash();          // docs/686 §42 (SeatClash.cs): seatclash / seatclashhh / seatclashlog, seatclash and seatclashhh ON, seatclashlog and seatclasharrive off (the probe counts either way); swaps ChairDining / ChairBarStool.RouteToForSitting, ChairDining.CanScootBack (after doorseat's: theirs answers first), GameObject.PushSimsFromFootprint, EatingSurfaceImpl.GetClosestFreeSlotPair
+            ApplyRewardFix1215();  // docs/2056 (RewardFix1215.cs): officeheroboth, rewardrefund, longdistancelearn, ON (EA bugs, hh twins ON)
             ApplyMopClaim();           // docs/686 §43 (MopClaim.cs): mopclaim / mopclaimhh / mopclaimlog, mopclaim ON, mopclaimhh and mopclaimlog off (the probe counts either way); swaps Terrain.PuddleInteraction.GetClosestPuddle, Terrain.Mopping.Run
             ApplySibFix();             // docs/950 (SibFix.cs): turnrealwalk, the reproduced docs/905 sibling lead
             ApplyFamilyBath();    // docs/686 §44 (FamilyBath.cs): familybath / familybathhh / familybathlog, familybath and familybathhh ON, familybathlog off (changes an EA rule for household members, never past a player lock); swaps GenericPrivacySituation.OtherSimCanIgnorePrivacy
@@ -3569,6 +3570,12 @@ namespace Ts3Fixes
                 case "voodoobindwait": return Instantiator.kVoodooBindWait;  // EA bug fix, ON (EaBugs500.cs, docs/500)
                 case "saunawoohoopreg": return Instantiator.kSaunaWooHooPreg;  // EA bug fix, ON (EaBugs500.cs, docs/500)
                 case "lotentrypet": return Instantiator.kLotEntryPet;  // EA bug fix, off in the v0.3.4 RC (EaBugs500.cs, docs/500)
+                case "officeheroboth": return Instantiator.kOfficeHeroBoth;  // EA bug fix, ON (RewardFix1215.cs, docs/2056): UpdateLiking: the Office Hero multiplier also when the hero is Sim B
+                case "officeherobothhh": return Instantiator.kOfficeHeroBothHh;  // household Sims too, ON (RewardFix1215.cs, docs/2056)
+                case "rewardrefund": return Instantiator.kRewardRefund;  // EA bug fix, ON (RewardFix1215.cs, docs/2056): a swapped reward trait refunds its Score once (no Happily Ever After doubling, no lifetime inflation)
+                case "rewardrefundhh": return Instantiator.kRewardRefundHh;  // household Sims too, ON (RewardFix1215.cs, docs/2056)
+                case "longdistancelearn": return Instantiator.kLongDistanceLearn;  // EA bug fix, ON (RewardFix1215.cs, docs/2056): a Long Distance Friend still learns household and blood-relative info about the pairs it owns
+                case "longdistancelearnhh": return Instantiator.kLongDistanceLearnHh;  // household Sims too, ON (RewardFix1215.cs, docs/2056)
                 case "horselotentry": return Instantiator.kHorseLotEntry;  // EA bug fix, off in the v0.3.4 RC (EaBugs500b.cs, docs/500)
                 case "fakemetaseen": return Instantiator.kFakeMetaSeen;
                 case "fakemetabackoff": return Instantiator.kFakeMetaBackoff;
