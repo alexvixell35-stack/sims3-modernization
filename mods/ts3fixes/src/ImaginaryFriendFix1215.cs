@@ -36,19 +36,27 @@ namespace Ts3Fixes
             {
                 BuffCuddleTimeImaginaryDoll.BuffInstanceCuddleTimeImaginaryDoll self = (BuffCuddleTimeImaginaryDoll.BuffInstanceCuddleTimeImaginaryDoll)(object)this;
                 IImaginaryDoll doll = null;
+                bool need = false, done = false;
+                string answer = string.Empty;
                 try
                 {
                     doll = sI15Doll == null ? null : sI15Doll.GetValue(self) as IImaginaryDoll;
-                    if (doll != null) return NameOrig();
-                    if (!ShortcutOn("cuddledollload")) return NameOrig();  // EA's throw, as before
-                    SimDescription owner = null;
-                    doll = I15FindDoll(self, out owner);
-                    if (doll != null && !(ShortcutOn("cuddledollloadhh") || !IsPlayerDesc(owner))) return NameOrig();  // household Sim, hh off
-                    string name = doll == null ? null : doll.GetLocalizedName();
-                    if (doll != null) { self.SetDoll(doll); sI15Found++; } else sI15Empty++;
-                    return ImaginaryFriendFix1215Core.Name(doll != null, name);
+                    need = doll == null && sI15Doll != null && ShortcutOn("cuddledollload");  // mDoll set: EA's path; switch off: EA's throw
+                    if (need)
+                    {
+                        SimDescription owner = null;
+                        doll = I15FindDoll(self, out owner);
+                        if (doll == null) { done = true; sI15Empty++; }
+                        else if (ShortcutOn("cuddledollloadhh") || !IsPlayerDesc(owner))  // household Sim with hh off: EA's throw
+                        {
+                            answer = ImaginaryFriendFix1215Core.Name(true, doll.GetLocalizedName());
+                            self.SetDoll(doll);
+                            done = true; sI15Found++;
+                        }
+                    }
                 }
-                catch (Exception) { sI15Errors++; return string.Empty; }
+                catch (Exception) { sI15Errors++; done = need; answer = string.Empty; }
+                return done ? answer : NameOrig();  // outside the try: EA's own NullReferenceException must reach the caller
             }
             public object NameOrig() { return null; } // receives BuffInstanceCuddleTimeImaginaryDoll.get_DescriptionParameter3's original body
         }
