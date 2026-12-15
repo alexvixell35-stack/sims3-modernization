@@ -53,17 +53,9 @@ namespace Ts3Fixes
             sPtLogTo = AppliedLog().Count;
         }
 
-        // EA's GetHuntable bodies in one place; byType = the CollectedRgmType overload
-        static IGameObject Pt15Pick(DogHuntingSkill skill, bool byType, CollectedRgmType type)
+        // the rock / gem / metal entries of EA's two bodies, in RockGemMetalBase.sData order (also the probe's entry point); on = the fix
+        static void Pt15Rgm(DogHuntingSkill skill, List<WeightedHuntingData> weightedData, bool byType, CollectedRgmType type, bool on)
         {
-            sPtPicks++;
-            Sim owner = skill.SkillOwner == null ? null : skill.SkillOwner.CreatedSim;
-            bool on = Pt15On(owner);
-            List<WeightedHuntingData> weightedData = new List<WeightedHuntingData>();
-            if (!(bool)sPtShould.Invoke(skill, null)) return (IGameObject)sPtFail.Invoke(skill, null);
-            object[] fragArgs = new object[] { weightedData };
-            sPtFrag.Invoke(skill, fragArgs);
-            weightedData = (List<WeightedHuntingData>)fragArgs[0];
             foreach (KeyValuePair<RockGemMetal, RockGemMetalData> d in RockGemMetalBase.sData)
             {
                 if (byType && d.Value.Type != type) continue;
@@ -74,6 +66,19 @@ namespace Ts3Fixes
                 if (minW != h.MaxWeight) sPtFixedEntries++;
                 weightedData.Add(new WeightedHuntingData((ulong)d.Key, skill.SkillLevel, h.MinSkillLevel, h.MaxSkillLevel, minW, h.MaxWeight, bonus));
             }
+        }
+
+        // EA's GetHuntable bodies in one place; byType = the CollectedRgmType overload
+        static IGameObject Pt15Pick(DogHuntingSkill skill, bool byType, CollectedRgmType type)
+        {
+            sPtPicks++;
+            Sim owner = skill.SkillOwner == null ? null : skill.SkillOwner.CreatedSim;
+            List<WeightedHuntingData> weightedData = new List<WeightedHuntingData>();
+            if (!(bool)sPtShould.Invoke(skill, null)) return (IGameObject)sPtFail.Invoke(skill, null);
+            object[] fragArgs = new object[] { weightedData };
+            sPtFrag.Invoke(skill, fragArgs);
+            weightedData = (List<WeightedHuntingData>)fragArgs[0];
+            Pt15Rgm(skill, weightedData, byType, type, Pt15On(owner));
             WeightedHuntingData pick = RandomUtil.GetWeightedRandomObjectFromList(weightedData);
             return (IGameObject)sPtMake.Invoke(skill, new object[] { pick });
         }
