@@ -1,6 +1,6 @@
 # 2068: the werewolf bite's once-bitten buff turns ghosts and pregnant Sims
 
-2026-12-15. Static: decompiled game code (simler90's core; vanilla has the same code). Built, not run in game.
+2026-12-15. Static: decompiled game code (simler90's core; vanilla has the same code). In game: forced probe PASS (ball-1214l18, 2026-12-15).
 
 Switches (default on): `werewolfbiteelig` + `werewolfbiteelighh` (EA bug, so a household Sim too). Code: `mods/ts3fixes/src/WerewolfFix1215.cs`, rules in `WerewolfFix1215Core.cs`,
 self-check `tools/selftest/wwffix1215`, status op `WerewolfFix1215Check`. No counters, nothing saved. Checked against the mod first: nothing hooks `BuffOnceBittenTwiceShy`
