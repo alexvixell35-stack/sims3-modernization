@@ -338,6 +338,8 @@ namespace Ts3Fixes
         [Tunable] public static bool kSingedReactHh = false;   // singedreacthh (default OFF: household Sims would get routed reactions, A/B first): singedreact for household and selected witnesses too (with singedreact)
         [Tunable] public static bool kTravelBuffSideEffects = true;  // travelbuffsideeffects (docs/2041): storing buffs for travel skips Power Nap's motive refill and Botinitus' Become Plant Sim (Depleted Magic stays EA's); never household, selected or unknown-scope Sims
         [Tunable] public static bool kTravelBuffSideEffectsHh = true;   // travelbuffsideeffectshh: travelbuffsideeffects for household and selected Sims too (with travelbuffsideeffects)
+        [Tunable] public static bool kCuddleDollLoad = true;  // cuddledollload (docs/2057): the Cuddle Time with imaginary doll moodlet tooltip no longer throws after a load (doll name found again)
+        [Tunable] public static bool kCuddleDollLoadHh = true;  // cuddledollloadhh (docs/2057): the same for household Sims
         [Tunable] public static bool kVoodooBindWait = true;      // ON by default (2026-12-10 import, docs/500): voodoo Bind's wait for a sleeping Sim ends on cancel or when the sleeper is gone (EaBugs500.cs)
         [Tunable] public static bool kSaunaWooHooPreg = true;     // ON by default (2026-12-10 import, docs/500): sauna WooHoo is not offered on a visibly pregnant target (EA tested the actor twice) (EaBugs500.cs)
         [Tunable] public static bool kLotEntryPet = false;        // off by default (v0.3.4 RC 2026-12-10: fired in natural play only, no off/on check), docs/500: a horse's or pet's failed door plan does not validate Lot.PlanRouteIntoLot's cache for everyone (EaBugs500.cs)
