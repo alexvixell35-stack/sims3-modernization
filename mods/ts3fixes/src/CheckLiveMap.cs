@@ -10,6 +10,7 @@ namespace Ts3Fixes
         {
             switch (sw)
             {
+                case "academiccoworkers": return EpJoin(EpJoin(EpLive(typeof(U15AidHook), 1, "sU15Prob", sU15Prob, typeof(bool), "sU15Aid", sU15Aid, null, "sU15Prob", sU15Prob, null), EpLive(typeof(U15ClassHook), 1)), EpLive(typeof(U15ToneHook), 3, "sU15Last", sU15Last, null));
                 case "actdelay": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(AdFglHook), 1), EpLive(typeof(AdInstHook), 2)), EpLive(typeof(AdOutfitHook), 1)), EpLive(typeof(AdQueueHook), 2)), EpLive(typeof(AdRouteHook), 1)), EpLive(typeof(AdSmcHook), 1)), EpLive(typeof(AdStartSyncHook), 1));
                 case "ageupabort": return EpLive(typeof(AgeUpAbortHook), 1, "sAuTask", sAuTask, null, "sAuDeferred", sAuDeferred, typeof(bool), "sAuDesc", sAuDesc, null);
                 case "ageupdupinst": return EpLive(typeof(AgeUpDupInstHook), 1);
@@ -141,6 +142,7 @@ namespace Ts3Fixes
                 case "ceremonyspot": return EpJoin(EpLive(typeof(CeremonySpotHook), 1), EpLive(typeof(EventCrowdRingHook), 1));
                 case "chessdefeated": return EpLive(typeof(B12CdHook), 1, "sCdRank", sCdRank, typeof(int), "sCdBest", sCdBest, typeof(int), "sCdWho", sCdWho, null, "sCdBest", sCdBest, null);
                 case "chestuselist": return EpLive(typeof(ChestUseListHook), 0);
+                case "classsocializetime": return EpJoin(EpJoin(EpLive(typeof(U15AidHook), 1, "sU15Prob", sU15Prob, typeof(bool), "sU15Aid", sU15Aid, null, "sU15Prob", sU15Prob, null), EpLive(typeof(U15ClassHook), 1)), EpLive(typeof(U15ToneHook), 3, "sU15Last", sU15Last, null));
                 case "cleandefer": return EpLive(typeof(CdHook), 1);
                 case "cleandeferhh": return EpLive(typeof(CdHook), 1);
                 case "cleandeferlog": return EpLive(typeof(CdHook), 1);
@@ -580,6 +582,7 @@ namespace Ts3Fixes
                 case "savestackmap": return EpLive(typeof(SmWriteHook), 1);
                 case "scarepriority": return EpJoin(EpJoin(EpLive(typeof(SpMegaHook), 0), EpLive(typeof(SpScareHook), 0)), EpLive(typeof(SpShockHook), 0));
                 case "scavengernolot": return EpLive(typeof(BScHook), 1);
+                case "scholarshipprobation": return EpJoin(EpJoin(EpLive(typeof(U15AidHook), 1, "sU15Prob", sU15Prob, typeof(bool), "sU15Aid", sU15Aid, null, "sU15Prob", sU15Prob, null), EpLive(typeof(U15ClassHook), 1)), EpLive(typeof(U15ToneHook), 3, "sU15Last", sU15Last, null));
                 case "sciencefxstop": return EpLive(typeof(B12SfHook), 1, "sSfSet", sSfSet, null, "sSfStop", sSfStop, 0);
                 case "sculptpose": return EpLive(typeof(SpHook), 1, "sSpSculptee", sSpSculptee, null, "sSpSculptor", sSpSculptor, null);
                 case "seasickpaused": return EpLive(typeof(SeasickHook), 1);

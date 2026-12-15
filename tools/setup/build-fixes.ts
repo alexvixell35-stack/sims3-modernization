@@ -543,6 +543,12 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kTravelBuffSideEffectsHh value="True" />
     <kVoodooBindWait value="True" />
     <kSaunaWooHooPreg value="True" />
+    <kClassSocializeTime value="True" />
+    <kClassSocializeTimeHh value="True" />
+    <kScholarshipProbation value="True" />
+    <kScholarshipProbationHh value="True" />
+    <kAcademicCoworkers value="True" />
+    <kAcademicCoworkersHh value="True" />
     <kLotEntryPet value="False" />
     <kHorseLotEntry value="False" />
     <kMiniHomeLot value="True" />
