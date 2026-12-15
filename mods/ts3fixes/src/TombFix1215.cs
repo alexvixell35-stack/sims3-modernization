@@ -86,6 +86,21 @@ namespace Ts3Fixes
             catch (Exception) { sTb15Errors++; }
         }
 
+        // Disarm.Run starts for this Sim: register it (true) when the fix is on for it; Tb15Release ends it
+        static bool Tb15Claim(Sim who)
+        {
+            if (who == null || sTb15F0 == null || sTb15F10 == null || !Tb15On("disarmskill", "disarmskillhh", who)) return false;
+            if (!sTb15HaveOrig)
+            {
+                sTb15Orig0 = (float)sTb15F0.GetValue(null);
+                sTb15Orig10 = (float)sTb15F10.GetValue(null);
+                sTb15HaveOrig = true;
+            }
+            sTb15Claims.Add(who);
+            sTb15Claimed++;
+            return true;
+        }
+
         static void Tb15Release(Sim who)
         {
             sTb15Claims.Remove(who);
@@ -101,18 +116,7 @@ namespace Ts3Fixes
                 try
                 {
                     who = ((InteractionInstance)(object)this).InstanceActor as Sim;
-                    if (who != null && sTb15F0 != null && sTb15F10 != null && Tb15On("disarmskill", "disarmskillhh", who))
-                    {
-                        if (!sTb15HaveOrig)
-                        {
-                            sTb15Orig0 = (float)sTb15F0.GetValue(null);
-                            sTb15Orig10 = (float)sTb15F10.GetValue(null);
-                            sTb15HaveOrig = true;
-                        }
-                        sTb15Claims.Add(who);
-                        claimed = true;
-                        sTb15Claimed++;
-                    }
+                    claimed = Tb15Claim(who);
                 }
                 catch (Exception) { sTb15Errors++; claimed = false; }
                 try { return RunOrig(); }
