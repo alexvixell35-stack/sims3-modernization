@@ -641,6 +641,7 @@ namespace Ts3Fixes
                 case "snowfightjoinwait": return EpLive(typeof(SnowFightHook), 0);
                 case "snublistener": return EpLive(typeof(BSnlHook), 1);
                 case "soakedstat": return EpLive(typeof(SoakReAddHook), 1);
+                case "soccerskillindex": return EpJoin(EpJoin(EpLive(typeof(Ssn15DanceHook), 0), EpLive(typeof(Ssn15GrantHook), 0)), EpLive(typeof(Ssn15ShootHook), 0));
                 case "socialfinish": return EpLive(typeof(SfHook), 1);
                 case "socialnoeffect": return EpJoin(EpLive(typeof(BSnHook), 1, "sSnEffect", sSnEffect, null), EpLive(typeof(SocialNoEffectHook), 1, "sSnEffect", sSnEffect, null));
                 case "socialworkeronlot": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(SwAbuseHook), 1), EpLive(typeof(SwAbuseWaitHook), 1)), EpLive(typeof(SwAdoptHook), 1)), EpLive(typeof(SwAdoptWaitHook), 1)), EpLive(typeof(SwPetAdoptHook), 1)), EpLive(typeof(SwPetAdoptWaitHook), 1)), EpLive(typeof(SwPutUpHook), 1)), EpLive(typeof(SwPutUpWaitHook), 1));
@@ -674,6 +675,7 @@ namespace Ts3Fixes
                 case "sppensionprompt": return EpLive(typeof(BSpAcquireHook), 2);
                 case "sprecheck": return EpLive(typeof(BSpTryHook), 1, "sRcUpdate", sRcUpdate, 0, "sRcDemo", sRcDemo, null, "sRcTarget", sRcTarget, typeof(float), "sRcTarget", sRcTarget, "static", "sRcMult", sRcMult, null, "sRcDrop", sRcDrop, typeof(float), "sRcDrop", sRcDrop, "static", "sRcNotify", sRcNotify, 1, "sRcTun", sRcTun, null, "sRcLast", sRcLast, null);
                 case "sprelcount": return EpLive(typeof(BSpCollectHook), 1, "sCoLot", sCoLot, null, "sCoHh", sCoHh, null, "sCoSim", sCoSim, null, "sCoAll", sCoAll, null);
+                case "springdancemail": return EpJoin(EpJoin(EpLive(typeof(Ssn15DanceHook), 0), EpLive(typeof(Ssn15GrantHook), 0)), EpLive(typeof(Ssn15ShootHook), 0));
                 case "sprinklerbasement": return EpLive(typeof(SprinklerBasementHook), 1);
                 case "sprinklersnowshelter": return EpJoin(EpLive(typeof(RandPosBasementHook), 1), EpLive(typeof(SprinklerSnowHook), 1));
                 case "sproommatejob": return EpLive(typeof(BSpRoommateHook), 1, "sRjSd", sRjSd, null);
