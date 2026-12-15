@@ -1,6 +1,6 @@
 # 2070: Gatherer trait's gem cut quality bonus is dropped on both normal cut paths
 
-2026-12-15. Static: decompiled game code (simler90's core; vanilla has the same calls). Built, not run in game.
+2026-12-15. Static: decompiled game code (simler90's core; vanilla has the same calls). In game: forced probe PASS (ball-1214l17, 2026-12-15). The shipped tuning has GathererTraitGemCutQualityModifier = 5 (code default 1), added to the cut multiplier as in EA's own CutGemWithRandomCut path: an Emerald cut (x1.25) is worth x6.25 for a Gatherer, x1.25 for others.
 
 Switches (default on): `gemcutgatherer` + `gemcutgathererhh` (EA bug, so household Sims too). Code: `mods/ts3fixes/src/GemFix1215.cs`, rules in
 `GemFix1215Core.cs`, self-check `tools/selftest/gemfix1215`, status op `GemFix1215Check`. No counters, nothing saved.
