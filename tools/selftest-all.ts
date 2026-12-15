@@ -155,6 +155,7 @@ const LOCAL_ONLY: Record<string, { why: string; needs?: string }> = {
   'tools/selftest/optionsnoopapply/run.ts': CSC,
   'tools/selftest/algosweep/run.ts': CSC,
   'tools/selftest/nearestlot/run.ts': CSC,
+  'tools/selftest/botfix1215/run.ts': CSC,
   'tools/selftest/stuttersweep/run.ts': CSC,
   'tools/selftest/farthestpick/run.ts': CSC,
   'tools/selftest/focusrules/run.ts': CSC,
