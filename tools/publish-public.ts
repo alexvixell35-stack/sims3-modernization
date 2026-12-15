@@ -69,6 +69,16 @@ const ROOT = resolve(import.meta.dirname, '..');
 // mutant: ["missing CI job accepted","if (at < 0) throw","if (at < -1) throw"]
 // mutant: ["empty CI job accepted","if (!cmds.length) throw","if (false) throw"]
 // mutant: ["CI sweep gets the short timeout","? 1_800_000 : 600_000","? 600_000 : 600_000"]
+// mutant: ["release job: one-line run: steps dropped","if (m[2].trim() !== '|') { out.push(m[2].trim()); continue; }","if (m[2].trim() !== '|') continue;"]
+// mutant: ["release job: next job taken","i < lines.length && !/^  \\S/.test(lines[i]); i++","i < lines.length; i++"]
+// mutant: ["release job: block ends at a blank line","lines[i + 1].trim() === '' || lines[i + 1].search","lines[i + 1].search"]
+// mutant: ["release job: missing job accepted","if (at === -1) throw","if (at === -2) throw"]
+// mutant: ["release job: empty job accepted","if (!out.length) throw","if (false) throw"]
+// mutant: ["release job: no TAG","TAG: tag, GH_TOKEN","GH_TOKEN"]
+// mutant: ["release job: without -e","'--norc', '-e', '-c'","'--norc', '-c'"]
+// mutant: ["release job: ini not in the artifact place","copyFileSync(join(clone, 'native/ts3native/ts3native.ini'), join(clone, 'ts3native/ts3native.ini'));",""]
+// mutant: ["release job: red step passes","throw new Error(`public CI release job fails","if (0) throw new Error(`public CI release job fails"]
+// mutant: ["release job: steps after the first skipped","for (const s of scripts) {","for (const s of scripts.slice(0, 1)) {"]
 // mutant: ["CI step without CI=true","run(process.execPath, args, clone, undefined, { CI: 'true' });","run(process.execPath, args, clone, undefined, {});"]
 const SCRUB: [RegExp, string][] = [[new RegExp('rod' + 'ne\\b', 'gi'), '<user>'], [new RegExp('LAPTOP' + '-M15', 'gi'), '<pc>'], [new RegExp('ALRPan' + 'tonial1', 'gi'), '<pc2>'], [new RegExp('RPan' + 'tonial', 'gi'), '<user>'], // host before user: the host name contains the user name
   // any Windows home folder: back/forward/doubled slashes, 8.3 names (ABC~1); Public/Default stay, <user> and other <placeholders> never match.
@@ -225,6 +235,43 @@ export function ciJobCommands(yml: string, job: string): string[][] {
   }
   if (!cmds.length) throw new Error(`CI job ${job} has no run: step`);
   return cmds;
+}
+// Every `run:` script of one job, in order: block scalars (`run: |`) dedented, one-line `run:` as is.
+export function ciJobScripts(yml: string, job: string): string[] {
+  const lines = yml.replace(/\r/g, '').split('\n'), at = lines.indexOf(`  ${job}:`);
+  if (at === -1) throw new Error(`CI job ${job} not found in the workflow`);
+  const out: string[] = [];
+  for (let i = at + 1; i < lines.length && !/^  \S/.test(lines[i]); i++) {
+    const m = /^(\s+)(?:- )?run:\s*(.*)$/.exec(lines[i]);
+    if (!m) continue;
+    if (m[2].trim() !== '|') { out.push(m[2].trim()); continue; }
+    const block: string[] = [];
+    while (i + 1 < lines.length && (lines[i + 1].trim() === '' || lines[i + 1].search(/\S/) > m[1].length)) block.push(lines[++i]);
+    const ind = Math.min(...block.filter(l => l.trim()).map(l => l.search(/\S/)));
+    out.push(block.map(l => l.slice(ind)).join('\n').trim() + '\n');
+  }
+  if (!out.length) throw new Error(`CI job ${job} has no run: step`);
+  return out;
+}
+// The public CI `release` job on the committed tree (tag dry runs; the v0.3.5 tag build failed there on docs/PLAYERS.md after a green
+// dry run). Each run: script goes to bash -e as GitHub runs a step without `shell:`; gh, zip and sha256sum are stubbed (no draft, and
+// no built ts3native.asi here), ts3native/ts3native.ini is the ini build.cmd puts in the `ts3native` artifact. The native jobs are not run.
+// shortcut: steps with `shell: bash` run with -o pipefail on GitHub, not here; add it when the release job gets such a step.
+export const RELEASE_STUBS = 'gh() { echo "[stub] gh $*"; }\nzip() { :; }\nsha256sum() { echo "stub  $1"; }\n';
+export function releaseJobDry(clone: string, tag: string): number {
+  const scripts = ciJobScripts(readFileSync(join(clone, '.github/workflows/build.yml'), 'utf8'), 'release');
+  mkdirSync(join(clone, 'ts3native'), { recursive: true });
+  copyFileSync(join(clone, 'native/ts3native/ts3native.ini'), join(clone, 'ts3native/ts3native.ini'));
+  for (const s of scripts) {
+    try {
+      execFileSync('bash', ['--noprofile', '--norc', '-e', '-c', RELEASE_STUBS + s], { cwd: clone, windowsHide: true, timeout: 600_000, // ~850 grep spawns: ~100 s on Windows
+        env: { ...process.env, TAG: tag, GH_TOKEN: '' }, stdio: ['ignore', 'pipe', 'pipe'] });
+    } catch (e: any) {
+      const out = [e?.stdout, e?.stderr].map(x => String(x ?? '').trim()).filter(Boolean).join('\n').split('\n').slice(-10).join('\n');
+      throw new Error(`public CI release job fails for ${tag} (the tag build would fail):\n${out || e?.message}`);
+    }
+  }
+  return scripts.length;
 }
 export function stripCountVerdict(count: number, last: { count: number } | null): { refuse: string; warn: string } {
   if (count === 0) return { refuse: 'the strip removed 0 files: the strip lists did not apply', warn: '' };
@@ -476,6 +523,10 @@ function publishIn(o: Opts, tmp: string): { clone: string; commit: string } {
     step(`public CI node job: node ${args.join(' ')}`);
     run(process.execPath, args, clone, undefined, { CI: 'true' }); // GitHub Actions sets CI=true; scripts skip private-history checks on it
   }
+  if (o.tag) {
+    step(`public CI release job for ${o.tag} (CHANGELOG section, stable sections, pinned keys, docs/PLAYERS.md; gh, zip stubbed)`);
+    log(`   ok, ${releaseJobDry(clone, o.tag)} run: step(s)`);
+  }
   step('final check of the committed tree (private patterns from the strip list)');
   const pub = new Set(publicPaths);
   const hits = guardHits(readTree(clone, commit), guard, pub);
@@ -664,6 +715,32 @@ function selfCheck(): void {
     const real = join(ROOT, '.github/workflows/build.yml');
     if (existsSync(real)) assert.ok(ciJobCommands(readFileSync(real, 'utf8'), 'node').some(a => a[0] === 'tools/selftest-all.ts' && a.includes('--ci')), 'real node job runs selftest-all --ci');
     assert.equal(timeoutFor(process.execPath, ['tools/selftest-all.ts', '--ci']), 1_800_000, 'CI sweep timeout');
+  }
+  { // public CI release job: its run: scripts in bash -e on the tree, gh/zip/sha256sum stubbed; a red step names its message
+    const y = ['jobs:', '  release:', '    steps:', '      - uses: a@v4', '      - name: Draft', '        env:', '          TAG: x', '        run: |',
+      '          # notes', '          grep -qF "## $TAG" CHANGELOG.md || { echo "CHANGELOG.md has no section $TAG"; exit 1; }', '',
+      "          sha=$(sha256sum ts3native/ts3native.asi | cut -d' ' -f1)", '          grep -q "^Enabled=1" ts3native/ts3native.ini',
+      '          (cd ts3native && zip -q ../z.zip ts3native.asi)', '          gh release create "$TAG" --draft > gh.txt', '      - run: echo one >> one.txt',
+      '  after:', '    steps:', '      - run: echo after > after.txt', ''].join('\n');
+    const s = ciJobScripts(y, 'release');
+    assert.equal(s.length, 2, 'block and one-line run: steps'); assert.ok(s[0].startsWith('# notes\ngrep -qF') && s[0].includes('\n\nsha='), 'block dedented, blank line kept');
+    assert.equal(s[1], 'echo one >> one.txt', 'one-line step'); assert.ok(!s.join('').includes('after'), 'next job not taken');
+    assert.throws(() => ciJobScripts(y, 'lint'), /not found/, 'missing job refused');
+    assert.throws(() => ciJobScripts('jobs:\n  release:\n    steps: []\n', 'release'), /no run: step/, 'job without a step refused');
+    const d = mkdtempSync(join(tmpdir(), 'ts3-release-job-'));
+    try {
+      mkdirSync(join(d, '.github/workflows'), { recursive: true }); mkdirSync(join(d, 'native/ts3native'), { recursive: true });
+      writeFileSync(join(d, '.github/workflows/build.yml'), y); writeFileSync(join(d, 'native/ts3native/ts3native.ini'), '[GC]\nEnabled=1\n'); writeFileSync(join(d, 'CHANGELOG.md'), '## v1.2.3\n');
+      assert.equal(releaseJobDry(d, 'v1.2.3'), 2, 'green release job');
+      assert.equal(readFileSync(join(d, 'gh.txt'), 'utf8'), '[stub] gh release create v1.2.3 --draft\n', 'gh stubbed, TAG set');
+      assert.equal(readFileSync(join(d, 'one.txt'), 'utf8'), 'one\n', 'second step ran'); assert.ok(!existsSync(join(d, 'after.txt')), 'other job not run');
+      assert.ok(!existsSync(join(d, 'z.zip')), 'zip stubbed');
+      assert.throws(() => releaseJobDry(d, 'v9.9.9'), /fails for v9\.9\.9[\s\S]*CHANGELOG.md has no section v9\.9\.9/, 'red step stops with its message');
+      writeFileSync(join(d, 'native/ts3native/ts3native.ini'), '[GC]\nEnabled=0\n');
+      assert.throws(() => releaseJobDry(d, 'v1.2.3'), /fails for v1\.2\.3/, 'a failing command without echo stops too (bash -e), ini taken from native/');
+    } finally { rmSync(d, { recursive: true, force: true }); }
+    const real = join(ROOT, '.github/workflows/build.yml');
+    if (existsSync(real)) assert.ok(ciJobScripts(readFileSync(real, 'utf8'), 'release').some(x => x.includes('docs/PLAYERS.md does not list')), 'real release job checks docs/PLAYERS.md');
   }
   assert.equal(leftovers(`${pc}`).length, 1, 'leftover found');
   assert.ok(!isText(Buffer.from([65, 0, 66])) && isText(Buffer.from('abc')), 'binary detection');
