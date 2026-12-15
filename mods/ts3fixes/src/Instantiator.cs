@@ -961,6 +961,8 @@ namespace Ts3Fixes
         [Tunable] public static bool kTermLenGuard = true;  // termlenguard (docs/692 §2): EA's unguarded academic-performance multiplier tables (term length kInvalid in a world-file Sims University game, 3-4 week terms, 0 courses) multiply by 1 instead of throwing and resetting the Sim
         [Tunable] public static bool kFightBroadcastEnd = true;    // fightbroadcastend (docs/589 B11 §3): a fight's reaction broadcaster ends with the social when the fight never reaches AfterFight
         [Tunable] public static bool kReactionCopy = true;    // reactioncopy (docs/589 B11 §4): each nearby Sim starts a one-shot reaction from the caller's reaction, not an earlier Sim's trait reaction
+        [Tunable] public static bool kCarpoolGoingWork = true;  // carpoolgoingwork (docs/2072): EA bug fix, ON: the walk to the school bus / carpool car counts as going to work or school
+        [Tunable] public static bool kCarpoolGoingWorkHh = true;  // carpoolgoingworkhh (docs/2072): household too, ON
         [Tunable] public static bool kCarpoolSchoolSkip = true;    // carpoolschoolskip (docs/589 B11 §5): a school child skipping the bus (horse, own lot) goes to school instead of crashing the pickup
         [Tunable] public static bool kTvSyncAlarm = true;    // tvsyncalarm (docs/589 B11 §6): a TV channel change resets the sync-event alarm handles so viewer reactions re-arm
         [Tunable] public static bool kPhotoFunds = true;    // photofunds (docs/589 B11 §7): a phone photo with short funds takes the funds instead of adding them

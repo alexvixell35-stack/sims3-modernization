@@ -754,6 +754,8 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kFightBroadcastEnd value="True" />
     <kReactionCopy value="True" />
     <kCarpoolSchoolSkip value="True" />
+    <kCarpoolGoingWork value="True" />
+    <kCarpoolGoingWorkHh value="True" />
     <kTvSyncAlarm value="True" />
     <kPhotoFunds value="True" />
     <kLtrHistoryBits value="True" />

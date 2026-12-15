@@ -119,6 +119,7 @@ namespace Ts3Fixes
             // commodmapfast / commodmapshadow (CommodMapFast.cs, docs/313), default off: exact one-pass RemoveObject
             Patch(typeof(Sims3.Gameplay.Autonomy.CommodityInteractionMap), "RemoveObject", new Type[] { typeof(Sims3.Gameplay.Interfaces.IGameObject) }, typeof(CmfHook), "RemoveHook", "RemoveOrig");
             ApplyRefTable();
+            ApplyCarpoolGoing1215();  // docs/2072 (CarpoolGoing1215.cs): carpoolgoingwork, ON (EA bug, hh twin ON)
             ApplySaveNames();  // before ApplyCachedReflection: its probe compiles the serializer
             ApplySaveStacks();  // savestackmap, savestackdump (SaveStackHooks.cs, docs/1016): the task writer and its readers
             ApplyCachedReflection();
@@ -3125,6 +3126,8 @@ namespace Ts3Fixes
                 case "termlenguard": return Instantiator.kTermLenGuard;  // TermLenGuard.cs (docs/692 §2): academic multipliers with an out-of-range term length / course load count as 1 instead of throwing (Sim reset), every Sim, off
                 case "fightbroadcastend": return Instantiator.kFightBroadcastEnd;
                 case "reactioncopy": return Instantiator.kReactionCopy;
+                case "carpoolgoingwork": return Instantiator.kCarpoolGoingWork;  // EA bug fix, ON (CarpoolGoing1215.cs, docs/2072)
+                case "carpoolgoingworkhh": return Instantiator.kCarpoolGoingWorkHh;  // household too, ON (CarpoolGoing1215.cs, docs/2072)
                 case "carpoolschoolskip": return Instantiator.kCarpoolSchoolSkip;
                 case "tvsyncalarm": return Instantiator.kTvSyncAlarm;
                 case "photofunds": return Instantiator.kPhotoFunds;
