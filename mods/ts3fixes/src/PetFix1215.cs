@@ -25,7 +25,7 @@ namespace Ts3Fixes
     public static partial class Fixes
     {
         static MethodInfo sPtShould, sPtFrag, sPtBonus, sPtMake, sPtFail;
-        static int sPtLogFrom = -1, sPtLogTo = -1, sPtPicks, sPtFixedEntries, sPtErrors;
+        static int sPtLogFrom = -1, sPtLogTo = -1, sPt15Picks, sPtFixedEntries, sPtErrors;
 
         static bool Pt15On(Sim a)
         {
@@ -71,7 +71,7 @@ namespace Ts3Fixes
         // EA's GetHuntable bodies in one place; byType = the CollectedRgmType overload
         static IGameObject Pt15Pick(DogHuntingSkill skill, bool byType, CollectedRgmType type)
         {
-            sPtPicks++;
+            sPt15Picks++;
             Sim owner = skill.SkillOwner == null ? null : skill.SkillOwner.CreatedSim;
             List<WeightedHuntingData> weightedData = new List<WeightedHuntingData>();
             if (!(bool)sPtShould.Invoke(skill, null)) return (IGameObject)sPtFail.Invoke(skill, null);
@@ -123,7 +123,7 @@ namespace Ts3Fixes
         {
             if (op != "status") return "petfix1215 <status>";
             return "petfix1215: status hooks=" + (EpSwapCount(typeof(Pt15HuntHook)) + EpSwapCount(typeof(Pt15HuntTypeHook))) + "/2 missed=" + Pt15Missed()
-                + " picks=" + sPtPicks + " fixedentries=" + sPtFixedEntries + " errors=" + sPtErrors
+                + " picks=" + sPt15Picks + " fixedentries=" + sPtFixedEntries + " errors=" + sPtErrors
                 + " switches=" + (ShortcutOn("dogdigweight") ? "1" : "0");
         }
     }
