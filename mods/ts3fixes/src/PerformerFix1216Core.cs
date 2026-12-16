@@ -1,6 +1,6 @@
 namespace Ts3Fixes
 {
-    // Game-independent rule of PerformerFix1216.cs (docs/2070). Self-check: tools/selftest/pnsfix1216.
+    // Game-independent rule of PerformerFix1216.cs (docs/2073). Self-check: tools/selftest/pnsfix1216.
     public static class PerformerFix1216Core
     {
         // PerformerSituation.ShowSituation.Failed (StartShow could not run) sends the situation to LeaveLot, which bills the household

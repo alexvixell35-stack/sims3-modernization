@@ -1,4 +1,4 @@
-# 2070: a hired performer whose show could not start still bills the household and says "all done"
+# 2073: a hired performer whose show could not start still bills the household and says "all done"
 
 2026-12-16. Static: decompiled game code. Built, not run in game.
 

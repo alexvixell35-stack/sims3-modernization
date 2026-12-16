@@ -8,7 +8,7 @@ using Sims3.Gameplay.Core;
 
 namespace Ts3Fixes
 {
-    // docs/2070, one EA Late Night bug. performernoshow + performernoshowhh (default on, EA bug: household too). Rule in PerformerFix1216Core.cs.
+    // docs/2073, one EA Late Night bug. performernoshow + performernoshowhh (default on, EA bug: household too). Rule in PerformerFix1216Core.cs.
     //  performernoshow  PerformerSituation.ShowSituation.Init forces StartShow with callbacks Arrived / Failed. Failed does
     //                   Parent.SetState(new LeaveLot<PerformerSituation>(Parent)): LeaveLot.Init calls ChargeForService (bills the active
     //                   household the full Cost while !mbHasCharged) and CleanUp shows NPCLeavingMessage(NPCJobDone), "all done, that'll be X",
