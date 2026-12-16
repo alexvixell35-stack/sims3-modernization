@@ -497,7 +497,8 @@ namespace Ts3Fixes
             List<Door> locked = new List<Door>();
             object saved = sFlEntryPnts.GetValue(lot);
             int[] c = PatchCounters();
-            int carLocked = 0, carOk = 0, carOther = 0;
+            int carLocked = 0, carOk = 0, carOther = 0, skipped = 0;
+            string planErr = null;
             int nRooms = 0, nLocked = 0, ok = 0, other = 0, rp0 = c[kFjgDoor] + c[kFjgEntrance], seen0 = c[kFjgSeen], failed0 = c[kFjgFailed];
             try
             {
@@ -505,21 +506,14 @@ namespace Ts3Fixes
                 sFlEntryPnts.SetValue(lot, new Vector3[0]);
                 for (int i = 0; i < 20; i++)
                 {
-                    Route r = npc.CreateRoute();
-                    RoutePlanResult res = lot.PlanToLotEx(r);
-                    if (res.mType == RoutePlanResultType.FailedBecauseDestinationPortalLocked) nLocked++;
-                    else if (res.Succeeded()) ok++;
-                    else other++;
+                    int k = FlPlanOnce(npc, lot, false, ref planErr);
+                    if (k == 1) nLocked++; else if (k == 0) ok++; else if (k == 2) other++; else skipped++;
                 }
                 // The firefighter's own plan (RespondToEmegency.Run): Lot.PlanToLot with planning as a car.
                 for (int i = 0; i < 20; i++)
                 {
-                    Route r = npc.CreateRoute();
-                    r.SetOption(Route.RouteOption.EnablePlanningAsCar, true);
-                    RoutePlanResult res = lot.PlanToLot(r);
-                    if (res.mType == RoutePlanResultType.FailedBecauseDestinationPortalLocked) carLocked++;
-                    else if (res.Succeeded()) carOk++;
-                    else carOther++;
+                    int k = FlPlanOnce(npc, lot, true, ref planErr);
+                    if (k == 1) carLocked++; else if (k == 0) carOk++; else if (k == 2) carOther++; else skipped++;
                 }
             }
             finally
@@ -531,6 +525,7 @@ namespace Ts3Fixes
             return "goal: " + npc.FullName + " (" + (int)Math.Sqrt(far) + " m away) onto " + lot.Name + " (point inside in room " + room + ", " + locked.Count + " doors locked Nobody over " + nRooms
                 + " rooms, front door included, entry points hidden): 20 PlanToLotEx plans: locked goal " + nLocked + ", ok " + ok + ", other " + other
                 + "; 20 PlanToLot plans as a car (the firefighter's trip): locked goal " + carLocked + ", ok " + carOk + ", other " + carOther
+                + (skipped > 0 ? "; plans not made " + skipped + (planErr != null ? " (" + planErr + ")" : " (no route: the NPC left the world or was reset)") : "")
                 + "; hook seen " + (c[kFjgSeen] - seen0) + ", replanned by the hook " + rp + ", hook failed " + (c[kFjgFailed] - failed0)
                 + "; goal verdict: " + (locked.Count == 0 ? "NOT-REPRODUCED" : FireLeadsCore.GoalVerdict(nLocked + carLocked, rp));
         }
@@ -544,7 +539,8 @@ namespace Ts3Fixes
             rooms = new List<int>();
             List<Door> doors = new List<Door>();
             if (room == 0) return doors;
-            IPortalConnectionObject[] all = lot.GetObjects<IPortalConnectionObject>();
+            IPortalConnectionObject[] all = lot == null ? null : lot.GetObjects<IPortalConnectionObject>();
+            if (all == null) return doors;
             rooms.Add(room);
             for (int k = 0; k < rooms.Count; k++)
             {
@@ -559,10 +555,28 @@ namespace Ts3Fixes
                 }
             }
             // Doors also by their two sides, in case a door's portal connections do not name the room.
-            foreach (Door d in lot.GetObjects<Door>())
+            Door[] byside = lot.GetObjects<Door>();
+            if (byside != null) foreach (Door d in byside)
                 if (d != null && !doors.Contains(d) && (rooms.Contains(d.GetRoomIdOfDoorSide(CommonDoor.tSide.Front)) && d.GetRoomIdOfDoorSide(CommonDoor.tSide.Front) != 0
                     || rooms.Contains(d.GetRoomIdOfDoorSide(CommonDoor.tSide.Back)) && d.GetRoomIdOfDoorSide(CommonDoor.tSide.Back) != 0)) doors.Add(d);
             return doors;
+        }
+
+        // One probe plan onto lot: 0 ok, 1 locked goal, 2 other failure, -1 not made (the NPC has no route: out of the world or
+        // mid-reset, e.g. moved by the place task of the fire probe just before; or the plan threw, first exception in err).
+        static int FlPlanOnce(Sim npc, Lot lot, bool asCar, ref string err)
+        {
+            if (npc == null || npc.HasBeenDestroyed || !npc.InWorld) return -1;
+            try
+            {
+                Route r = npc.CreateRoute();
+                if (r == null) return -1;
+                if (asCar) r.SetOption(Route.RouteOption.EnablePlanningAsCar, true);
+                RoutePlanResult res = asCar ? lot.PlanToLot(r) : lot.PlanToLotEx(r);
+                return res.mType == RoutePlanResultType.FailedBecauseDestinationPortalLocked ? 1 : res.Succeeded() ? 0 : 2;
+            }
+            catch (ResetException) { throw; }
+            catch (Exception e) { if (err == null) err = FlExc(e); return -1; }
         }
 
         // Locks a room as the fire job locks a trap room (FireFightingJob.LockDoorsInRoom: every unlocked door Nobody, front

@@ -253,6 +253,12 @@ this order:
 2. else to the lot's entrance point in room 0;
 3. if both fail, EA's own plan runs again and EA's result is kept.
 
+Status: a guard backed by the player's log only. Staging did not reproduce it. In the fourth pair's off arm, 17 doors were
+locked Nobody (front door included) and the entry points were hidden. All 40 plans still came back ok: 20 `PlanToLotEx`
+and 20 car `PlanToLot` plans, from the NPC farthest from the lot. The probe's plans are null-safe: a plan the NPC cannot
+make (no route, mid-reset) or one that throws is counted as "not made". The fourth pair's on arm hit such a throw in the
+probe, not in the hook (hook errors 0).
+
 It is an ordinary route: nothing teleports and no door is unlocked.
 - Counters: [9742] seen, [9743] replanned to the front door, [9744] replanned to the entrance point, [9745] both failed,
   [9746] would (switch off), [9747] errors.
