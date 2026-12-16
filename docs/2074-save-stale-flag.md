@@ -1,6 +1,6 @@
 # 2074: a save cut off by travel leaves "save in progress" on in the vacation world
 
-2026-12-16. Static: decompiled game code (simler90's core). Built, not run in game.
+2026-12-16. Static: decompiled game code (simler90's core). Run in game 2026-12-16 (below): PASS.
 
 Switch (default on): `savestaleflag` (one switch, no hh twin: it is session UI state, not a household's). Code: `mods/ts3fixes/src/SaveStaleFlag1216.cs`, rule in `SaveStaleFlag1216Core.cs`,
 self-check `tools/selftest/ssffix1216`, status op `SaveStaleFlagCheck` (switch, cleared count, current flag). Counter: `sSsfCleared` (static, in the status op). Nothing saved.
@@ -14,3 +14,5 @@ self-check `tools/selftest/ssffix1216`, status op `SaveStaleFlagCheck` (switch, 
    Fix: once per world load, in the world-load-finished handler (`CbWorldLoaded`, next to the other world-start passes), when the flag is true it is set to false (reflection on the private field, FieldInfo cached),
    `sSsfCleared` counts it, and one line is logged: `ts3fixes: savestaleflag: cleared a stale save-in-progress flag at world start (world=<name>)`.
    At that point no save of the new world can have started. No polling, no alarm. Switch off: nothing.
+
+**In game** (2026-12-16, local runs on preview/clouding-1216, the player's NRaas Traveler with its prompt-to-save on): the four vacation jobs of the clouded sweep (`china-`, `france-`, `egypt-`, `su-clouded-sweep-1208x3`: load Sunset Valley, play, `travel_vacation` 5 days, then `main_menu` after the arrival). Without the fix (queues `cc16-sweep` and `cc16-aptravel`): 8 of 8 jobs stuck, `main_menu` answered `a save is in progress` and `save_in_progress` stayed true for 600 s. With the fix (queue `cc16-travelfix`, same build plus this commit): 0 of 4 stuck; each ts3native.log has `ts3fixes: savestaleflag: cleared a stale save-in-progress flag at world start (world=China|France|University|Egypt)`. The jobs then went on to their own clouding checks (egypt PASS; china, france and su failed later clouding checks that the stuck save had hidden before).
