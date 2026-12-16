@@ -1,6 +1,6 @@
 # 2073: a hired performer whose show could not start still bills the household and says "all done"
 
-2026-12-16. Static: decompiled game code. Built, not run in game.
+2026-12-16. Static: decompiled game code. Run in game 2026-12-16 (below): PASS.
 
 Switches (default on): `performernoshow` + `performernoshowhh` (EA bug; only the active household is ever charged, so the hh twin does the real work: it decides when the lot's `EffectiveHousehold` is the active one, the base switch for every other lot, where only the notice is suppressed). Code:
 `mods/ts3fixes/src/PerformerFix1216.cs`, rule in `PerformerFix1216Core.cs`, self-check `tools/selftest/pnsfix1216`, status op `PerformerFix1216Check`. Statics `sPns*`.
@@ -16,3 +16,5 @@ Also checked, nothing added: other services' failure paths do not bill. Maid / r
 The EP4 dancer's stereo failure shows `CantReachObject` and does not go to `LeaveLot`.
 
 Save safety: nothing saved, no counters. The two flags are runtime fields of a situation.
+
+**In game** (2026-12-16, local run bp-forced-fx-l53, Bridgeport, the full local build): `performernoshow` PASS. A failed show start is hard to get on demand, so the check builds the state `Failed` runs in: a `PerformerSituation` made without its constructor (Magician, the active household's home lot, `Cost` 450, no worker) and a `ShowSituation` under it. Then EA's `ShowSituation.Failed` runs on it, once with the switch off and once on. Off: the household paid 450 and the leaving-notice flag stayed unset (so the "all done" notice would show). On: it paid nothing, both flags were set by the hook. In both arms EA's `LeaveLot` callback then threw on the missing worker, after the charge step; the funds were put back after each arm.
