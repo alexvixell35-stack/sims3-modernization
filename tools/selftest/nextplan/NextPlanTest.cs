@@ -77,6 +77,27 @@ static class NextPlanTest
         Check(NextPlanCore.ClaimFactor(NextPlanCore.kHigh, 1f, 0.5f, 0.2f) == 0.2f, "high: EA's in-use factor");
         Check(NextPlanCore.ClaimFactor(NextPlanCore.kHigh, 0.1f, 0.5f, 0.2f) == 0.1f, "never raises a lower factor");
 
+        // pass hold (docs/2076): our pass holds an Autonomy with its task; another task's search is refused, the same task's goes on
+        NextPlanCore.PassHold ph = new NextPlanCore.PassHold();
+        object autA = new object(), autB = new object();
+        Check(ph.Count == 0 && !ph.Refuse(autA, 1), "hold: empty refuses nothing");
+        ph.Enter(autA, 10);
+        Check(ph.Refuse(autA, 20), "hold: another task's search of the held Autonomy is refused (the manager during our yield)");
+        Check(!ph.Refuse(autA, 10), "hold: the pass's own task goes on (nested RunAutonomy inside our search)");
+        Check(!ph.Refuse(autB, 20), "hold: another Sim's Autonomy is not held");
+        ph.Enter(autB, 30);
+        ph.Exit(autA, 10);
+        Check(!ph.Refuse(autA, 20) && ph.Refuse(autB, 10) && ph.Count == 1, "hold: two passes at once, exits interleaved");
+        ph.Exit(autB, 99);
+        Check(ph.Count == 1, "hold: an unmatched exit is a no-op");
+        bool threw = false;
+        try { ph.Enter(autA, 40); try { throw new InvalidOperationException("search threw"); } finally { ph.Exit(autA, 40); } }
+        catch (InvalidOperationException) { threw = true; }
+        Check(threw && !ph.Refuse(autA, 41), "hold: released when the search throws (try/finally as in NpPass)");
+        ph.Clear();
+        Check(ph.Count == 0 && !ph.Refuse(autB, 10), "hold: world load clears it");
+        Check(!ph.Refuse(new object(), 0), "hold: equal-looking keys are not the held one (reference identity)");
+
         NextPlanCore.Hist h = new NextPlanCore.Hist();
         Check(h.P(50) == 0 && h.Text() == "n=0", "empty histogram");
         for (int i = 1; i <= 100; i++) h.Add(i * 10);

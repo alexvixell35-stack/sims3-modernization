@@ -2719,6 +2719,9 @@ never ran. NOT PROVEN: needs a forced repro (`poolshare-check`) or a storm on a 
   `ElevatorPortalComponent.OnPortalStart`, `ElevatorDoorsPortalComponent.OnApproachingPortalObject`); `fix-repro-check.ts`.
 ## 38. The next action is picked at once when the queue runs empty (`nextplan`, `nextplanhh`, `nextplanlog`; 2026-11-26, `post/nextplan-1126`, built, nextplan + nextplanhh ON since 2026-11-29 (§48), storm A/B s660)
 
+Pass hold (2026-12-12, docs/2076): while the pass's search yields, another task's search of the same Autonomy is refused
+(the "List has changed" errors in a player log).
+
 User (2026-11-26): "we shouldn't notice the sims stopped waiting"; the next plan should be one "that would make more sense
 combining with others".
 

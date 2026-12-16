@@ -531,6 +531,7 @@ namespace Ts3Agent
                 r["disposespread_gone"] = c[286]; r["disposespread_full"] = c[287]; r["disposespread_dropped"] = c[288]; r["disposespread_max_wait_ticks"] = c[289];
             }
             if (c.Length > 292) { r["owstucknotice_held"] = c[290]; r["owstucknotice_summaries"] = c[291]; r["owstucknotice_named"] = c[292]; } // overwatchstucknotice (OverwatchNotice.cs, docs/145 §13)
+            if (c.Length > 9813) r["nextplan_hold_refused"] = c[9813];  // nextplan pass hold (NextPlan.cs, docs/2076)
             if (c.Length > 294) { r["owprobeplans_hidden"] = c[293]; r["owprobeplans_runs"] = c[294]; } // owprobeplans (OverwatchProbe.cs, docs/163 §9)
             if (c.Length > 296) { r["preplancb_precalls"] = c[295]; r["preplancb_doors_restored"] = c[296]; } // preplancb (RouteBackoff.cs PreCb, docs/185 §5)
             if (c.Length > 301) { r["stuckcheckcap_marked"] = c[297]; r["stuckcheck_noplan"] = c[298]; r["stuckcheck_notstuck"] = c[299]; r["stuckcheck_rearmed"] = c[300]; r["stuckcheck_reset"] = c[301]; } // stuck-check outcomes per check (FewerPlans.cs StuckCheckRun, docs/163 §10)
