@@ -175,6 +175,34 @@ namespace Ts3Fixes
 
         public void Clear() { mByTarget.Clear(); mBySim.Clear(); mNextSweep = 0; }
 
+        // ---- pass hold (docs/2076) ----
+        // Our pass runs EA's TryFindBestAction on the Sim's own task, and the search yields. A second RunAutonomy on the
+        // same Autonomy from another task in that time (the AutonomyManager after AutonomyManager.AddWhileInteracting)
+        // runs SetSearchType(Autonomy) over ours, so EA's interrupt flag is set and then eaten by the second search's own
+        // yield, and its ClearScoring empties the scorer lists our search is iterating ("List has changed"). The hold
+        // marks the Autonomy (any key object) with the pass's task for the length of the pass; the RunAutonomy swap
+        // refuses a search of that Autonomy from any other task. Same-task (nested) calls go on as EA's.
+        public sealed class PassHold
+        {
+            readonly List<object> mKey = new List<object>();
+            readonly List<ulong> mTask = new List<ulong>();
+            public int Count { get { return mKey.Count; } }
+            public void Enter(object key, ulong task) { mKey.Add(key); mTask.Add(task); }
+            public void Exit(object key, ulong task)
+            {
+                for (int i = mKey.Count - 1; i >= 0; i--)  // RemoveRange, not RemoveAt (docs/67 §22.9, as OverwatchProbeCore)
+                    if (ReferenceEquals(mKey[i], key) && mTask[i] == task) { mKey.RemoveRange(i, 1); mTask.RemoveRange(i, 1); return; }
+            }
+            // true = a search of key from this task must not start now: one of our passes holds it from another task
+            public bool Refuse(object key, ulong task)
+            {
+                for (int i = mKey.Count - 1; i >= 0; i--)
+                    if (ReferenceEquals(mKey[i], key)) return mTask[i] != task;
+                return false;
+            }
+            public void Clear() { mKey.Clear(); mTask.Clear(); }  // world load: a pass the unload killed never ran its finally
+        }
+
         // ---- gap histogram ----
         public sealed class Hist
         {

@@ -48,7 +48,8 @@ namespace Ts3Fixes
     // search (EA's delay class or not) and the search, in real ms and sim-min; same-target picks (claimed / in use by
     // another Sim); household autonomous actions done per sim-hour. actdelay measures pick -> move.
     // Switches: nextplan (NPCs), nextplanhh (household and selected Sims too), nextplanlog (one line per pass, capped).
-    // Off = compare mode (would counts; claims tracked, not applied). Counters 4940-4959. Check: NextPlanCheck.
+    // Off = compare mode (would counts; claims tracked, not applied). Counters 4940-4959, 9813 (docs/2076). Check: NextPlanCheck.
+    // Pass hold (docs/2076): while our pass searches, a search of the same Autonomy from another task is refused (RunHook).
     // Swaps (stacked, with a stub): Sim.LoopIdle (its step in LoopIdleHook.cs), GameObject.GetInUseAutonomyMultiplier, InteractionInstance.OnAddedToQueue,
     // InteractionInstance.OnRemovedFromQueue, Autonomy.RunAutonomy(bool).
     public static partial class Fixes
@@ -60,6 +61,8 @@ namespace Ts3Fixes
 
         sealed class NpGap { public int Ms0, SearchAt = -1, SearchMs; public long T0; public bool Hh, Delayed, Passed; }
         static readonly NextPlanCore sNp = new NextPlanCore();
+        static readonly NextPlanCore.PassHold sNpHold = new NextPlanCore.PassHold();  // docs/2076: Autonomy -> task of our running pass
+        const int kNpHoldRefused = 9813;  // docs/2076 (reservation fixes-9810): searches of a held Autonomy from another task, refused
         static readonly Dictionary<ulong, NpGap> sNpGaps = new Dictionary<ulong, NpGap>();         // by Sim: open gap
         static readonly Dictionary<ulong, InteractionInstance> sNpOurs = new Dictionary<ulong, InteractionInstance>();  // by Sim
         static readonly Dictionary<Type, bool> sNpSingle = new Dictionary<Type, bool>();           // type -> single-use
@@ -103,7 +106,7 @@ namespace Ts3Fixes
         // world load: the old world's Sims, instances and objects are gone
         static void NextPlanWorldLoad()
         {
-            sNpGaps.Clear(); sNpOurs.Clear(); sNp.Clear(); sNpLots.Clear(); sNpStart = 0;
+            sNpGaps.Clear(); sNpOurs.Clear(); sNp.Clear(); sNpLots.Clear(); sNpHold.Clear(); sNpStart = 0;
             foreach (NextPlanCore.Hist[] hs in sNpHist) foreach (NextPlanCore.Hist h in hs) h.Reset();  // diagnostic tables: reset like the NextPlanReset path
             sNpSameHh[0] = sNpSameHh[1] = 0;
             for (int i = 0; i < 3; i++) { sNpLevelClaims[i] = 0; sNpLevelDown[i] = 0; }
@@ -161,12 +164,18 @@ namespace Ts3Fixes
             // yielded: the flag clears only after TryFindBestAction), or a search of another kind (social, posture, generic) of
             // this Sim has yielded: a second search on the same Autonomy shares its scorer and best-score table with that one
             // (RunAutonomy's ClearScoring frees the other's table; "List has changed" on the scorer's ArrayLists). EA's pass
-            // comes anyway. Search type Autonomy alone is not asked: EA leaves it set after an interrupted search.
+            // comes anyway. Search type Autonomy alone is not asked: EA leaves it set after an interrupted search. The other
+            // direction (a search started while our pass has yielded) is the pass hold below (docs/2076).
             if (a.InAutonomyManagerQueue || a.CurrentSearchType > AutonomySearchType.Autonomy) { c[kNpSkipped]++; return false; }
             if (!NpOn(me, g.Hh)) { c[kNpWould]++; return false; }
             if (!g.Hh) sNpBudgetLeft--;
             c[kNpPass]++;
-            a.TryFindBestAction();  // EA's pass: RunAutonomy(addToQueue) -> ConsiderPerformingAutonomousAction -> InteractionQueue.Add
+            // docs/2076: the search yields; for its length no other task starts a search of this Autonomy (NpAutHook
+            // refuses it), so the scorer lists it iterates are not cleared under it
+            ulong task = Simulator.CurrentTask.Value;
+            sNpHold.Enter(a, task);
+            try { a.TryFindBestAction(); }  // EA's pass: RunAutonomy(addToQueue) -> ConsiderPerformingAutonomousAction -> InteractionQueue.Add
+            finally { sNpHold.Exit(a, task); }
             InteractionInstance h = q.Count > 0 ? q.GetHeadInteraction() : null;
             if (h == null) { c[kNpNothing]++; return false; }
             c[kNpQueued]++;
@@ -317,10 +326,12 @@ namespace Ts3Fixes
             catch (Exception) { return ""; }
         }
 
-        static void NpError(Exception e)
+        static void NpError(Exception e, Sim s)
         {
             int n = PatchCounters()[kNpErrors]++;
-            sNpLastError = "nextplan: error: " + e.GetType().Name + ": " + e.Message + NpWhere(e);
+            string who = "?";
+            try { if (s != null) who = s.FullName + " 0x" + s.ObjectId.Value.ToString("X"); } catch (Exception) { }
+            sNpLastError = "nextplan: error (" + who + "): " + e.GetType().Name + ": " + e.Message + NpWhere(e);
             if (n < 3) DiagLine(sNpLastError);
         }
 
@@ -331,7 +342,7 @@ namespace Ts3Fixes
             bool queued = false;
             try { if (sNpGaps.Count != 0) queued = NpPass(me); }
             catch (ResetException) { throw; }
-            catch (Exception e) { NpError(e); }
+            catch (Exception e) { NpError(e, me); }
             return queued;
         }
 
@@ -342,7 +353,7 @@ namespace Ts3Fixes
                 float m = PickOrig(actor);
                 try { return sNp.Count == 0 ? m : NpPick(this, actor, m, GetRoutePendingAutonomyMultiplier(), kAutonomyMultiplierForObjectSelectionWhenInUse); }
                 catch (ResetException) { throw; }
-                catch (Exception e) { NpError(e); return m; }
+                catch (Exception e) { NpError(e, actor); return m; }
             }
             public float PickOrig(Sim actor) { return 1f; }  // receives GameObject.GetInUseAutonomyMultiplier (or the hook before ours)
         }
@@ -354,14 +365,14 @@ namespace Ts3Fixes
                 AddedOrig();
                 try { NpAdded(this); }
                 catch (ResetException) { throw; }
-                catch (Exception e) { NpError(e); }
+                catch (Exception e) { NpError(e, InstanceActor); }
             }
             public void AddedOrig() { }
             public void RemovedHook(bool isHeadInteraction)
             {
                 try { NpRemoved(this, isHeadInteraction); }
                 catch (ResetException) { throw; }
-                catch (Exception e) { NpError(e); }
+                catch (Exception e) { NpError(e, InstanceActor); }
                 RemovedOrig(isHeadInteraction);
             }
             public void RemovedOrig(bool isHeadInteraction) { }
@@ -372,10 +383,14 @@ namespace Ts3Fixes
             public bool RunHook(bool addToQueue)
             {
                 Autonomy a = (Autonomy)(object)this;
+                // docs/2076: one of our passes is searching this Autonomy on another task and has yielded: a second search
+                // now would clear its scorer lists. Refused, as EA ends a search it interrupts (no pick, false); the pass
+                // adds EA's pick itself. Only while nextplan is on (the hold is set only by a pass that runs).
+                if (sNpHold.Count != 0 && sNpHold.Refuse(a, Simulator.CurrentTask.Value)) { PatchCounters()[kNpHoldRefused]++; return false; }
                 int t0 = System.Environment.TickCount;
-                if (sNpGaps.Count != 0) { try { NpSearch(a, t0, false); } catch (ResetException) { throw; } catch (Exception e) { NpError(e); } }
+                if (sNpGaps.Count != 0) { try { NpSearch(a, t0, false); } catch (ResetException) { throw; } catch (Exception e) { NpError(e, a.Actor as Sim); } }
                 bool r = RunOrig(addToQueue);
-                if (sNpGaps.Count != 0) { try { NpSearch(a, t0, true); } catch (ResetException) { throw; } catch (Exception e) { NpError(e); } }
+                if (sNpGaps.Count != 0) { try { NpSearch(a, t0, true); } catch (ResetException) { throw; } catch (Exception e) { NpError(e, a.Actor as Sim); } }
                 return r;
             }
             public bool RunOrig(bool addToQueue) { return false; }  // receives Autonomy.RunAutonomy(bool)
@@ -425,7 +440,7 @@ namespace Ts3Fixes
                 + ", other skips " + c[kNpSkipped] + "; claims " + c[kNpClaims] + " (open " + sNp.Count + ", expired " + c[kNpExpired] + ", table full " + sNp.Full
                 + "), claimed objects scored down " + c[kNpClaimLow] + " (would " + c[kNpClaimWould] + "); same-target picks: claimed by another Sim " + c[kNpSameClaimed]
                 + ", in use by another Sim " + c[kNpSameInUse] + "; picks measured " + c[kNpPicks] + ", searches timed " + c[kNpSearches] + "; lines " + c[kNpLines]
-                + "; errors " + c[kNpErrors] + (sNpLastError.Length > 0 ? " (last: " + sNpLastError + ")" : "") + "; " + GlMembers(sNpMissing)
+                + "; other searches refused during a pass " + c[kNpHoldRefused] + "; errors " + c[kNpErrors] + (sNpLastError.Length > 0 ? " (last: " + sNpLastError + ")" : "") + "; " + GlMembers(sNpMissing)
                 + (sNpLast.Length > 0 ? "; last: " + sNpLast : "");
         }
 
