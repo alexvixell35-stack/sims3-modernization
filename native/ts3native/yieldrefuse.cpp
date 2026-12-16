@@ -3,7 +3,8 @@
 // (reached from opcode 0x1A6 sim_sleep at 0xE593A7 and from 0x1A7 / CheckYieldingContext at 0xE5450C / 0xE5454C), after its
 // may-yield test 0xE53550(state, records) said no [verified disassembly TS3W 1.67]:
 //   - state+0x148 (yieldable) clear, or
-//   - for any record i in 0..state+0x140 (stride 0x130, the frame records at ebp-0x4C74): +0x128 != 0 (a finally running) or the
+//   - for any record i in 0..state+0x140 (stride 0x130, the frame records at ebp-0x4C74, ebp-0x99A4 with [Interp] Depth128:
+//     g_idRecBase, interpdepth.h): +0x128 != 0 (a finally running) or the
 //     record's method is ".ctor" / ".cctor" (name = [[[rec+0]+4]+8]+0x18, our JitMethodName of the RuntimeMethod [[rec+0]+4]).
 // The detour at 0xE593B7 re-runs that test on the same state and records and logs, once per refusal, the condition that fired
 // with its record index, the depth, and each record's +0x128 and method (first 16), plus the throwing frame's method ([ebp-8])
@@ -16,6 +17,7 @@ static const int kYrRecStride = 0x130, kYrRecMax = 16;
 static void* g_yrT;
 static LONG g_yrMaxLines = 16;
 static volatile LONG g_yrLines;
+static volatile LONG g_yrLastCause = -1, g_yrLastAt = -1;  // the last refusal's cause and record (selftest reads them)
 
 enum { YR_NONE = 0, YR_FLAG = 1, YR_FINALLY = 2, YR_CTOR = 3, YR_BAD = 4 };
 static const char* YrCauseName(int c) {
@@ -75,6 +77,7 @@ static void __cdecl YrOnRefuse(const u8* state, const u8* recs, const u8* frame,
     char line[2048];
     int at;
     const int cause = YrDescribe(state, recs, frame, ip, line, sizeof(line), &at);
+    g_yrLastCause = cause, g_yrLastAt = at;
     if (cause == YR_FLAG) InterlockedIncrement(&k.yrFlagClear);
     if (InterlockedIncrement(&g_yrLines) > g_yrMaxLines) { InterlockedIncrement(&k.yrLinesDropped); return; }
     Log("yieldrefuse: EA yield refused #%ld (thread %lu): %s", nr, GetCurrentThreadId(), line);
@@ -84,7 +87,8 @@ static __declspec(naked) void YrThrowHook() {  // at 0xE593B7: ebp = the interpr
         pushad
         push edi
         push dword ptr [ebp - 8]
-        lea eax, [ebp - 0x4C74]
+        mov eax, g_idRecBase  // record 0: ebp-0x4C74, or ebp-0x99A4 with [Interp] Depth128 (docs/873); the literal read
+        add eax, ebp          // garbage there and faulted inside YrDescribe's __try (player log 2026-12-12)
         push eax
         push dword ptr [ebp + 8]
         call YrOnRefuse

@@ -1289,3 +1289,14 @@ Code: `ts3addr-ea169.h` row filled; the SKIP in `ApplyYieldRefuseDiag` is retail
 as an EA SKIP: the EA ini keeps `[YieldRefuseDiag]`. Read-back on EA: `OK   detour yield refusal throw (yieldrefusediag)
 at 0x00E59407` and `OK   yield refusal diag (docs/537 §40): EA yield refusals logged with cause, depth and records
 (MaxLines 16), logging only`. Ledger docs/51 §648.
+
+### 40.2 Records follow `[Interp] Depth128` (2026-12-12) [verified: code; built, NOT RUN, native built by CI]
+
+`YrThrowHook` passed the records as `lea eax, [ebp-0x4C74]`, EA's base. With `[Interp] Depth128` on (docs/873) the
+interpreter's C frame is `0x99A4` bytes and record 0 sits at `ebp-0x99A4` (`g_idRecBase`, `interpdepth.h`), so the hook
+read 0x4D30 bytes into the wrong part of the frame. In a player log (2026-12-12, Depth128 on), two refusals faulted
+inside `YrDescribe`'s `__try` (`C0000005` at a ts3native address, caught, `records: (unreadable)`) and two more wrote
+garbage records (`fin=1065353215`, unprintable names). The cause half of each line (`state+0x148 clear`) was right:
+it reads only the state. The hook now loads `g_idRecBase` and adds `ebp`, like `mintcall.cpp` and `monojit.cpp`.
+Logging only; no switch. Selftest `TestYieldRefuseDiag` §7a runs the hook on a fake frame at both bases with a
+finally set only at the active one (cause `record +0x128 set` at record 0 for each).

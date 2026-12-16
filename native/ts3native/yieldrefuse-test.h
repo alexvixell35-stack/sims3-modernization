@@ -67,12 +67,34 @@ static void TestYieldRefuseDiag() {
     assert(strstr(line, "[5] fin=0 ?"));
     // 6. unreadable state pointer
     assert(YrDescribe((const u8*)(uintptr_t)0x10, recs, NULL, 0, line, sizeof(line), &at) == YR_BAD && strstr(line, "(unreadable)"));
-    // 7. the hook on a fake frame: [ebp+8] state, [ebp-8] frame, records at ebp-0x4C74, edi = ip; counters and the line cap
-    static u8 frame[0x4C74 + 0x20];
-    u8* const ebp = frame + 0x4C74 + 0x8;
+    // 7. the hook on a fake frame: [ebp+8] state, [ebp-8] frame, records at ebp + g_idRecBase, edi = ip; counters and the line cap
+    static u8 frame[0x99A4 + 0x20];
+    u8* const ebp = frame + 0x99A4 + 0x8;
+    const long base0 = g_idRecBase;
+    // 7a. the records follow [Interp] Depth128 (docs/873): EA's base -0x4C74 and Depth128's -0x99A4. A finally set only in
+    //     the record at the active base gives YR_FINALLY at record 0; the hook used the literal -0x4C74 (garbage records
+    //     and caught faults with Depth128 on, player log 2026-12-12)
+    for (int pass = 0; pass < 2; pass++) {
+        const long base = pass ? -0x99A4 : -0x4C74, other = pass ? -0x4C74 : -0x99A4;
+        memset(frame, 0, sizeof(frame)), memset(state, 0, sizeof(state));
+        *(u8**)(ebp + 8) = state, *(u8**)(ebp - 8) = invRun;
+        state[0x148] = 1, *(int*)(state + 0x140) = 0;  // yieldable, one record
+        *(u8**)(ebp + base) = invRun, *(DWORD*)(ebp + base + 0x128) = 7;
+        *(u8**)(ebp + other) = invRun;  // fin 0 at the other base
+        g_idRecBase = base;
+        void* const tA = g_yrT;
+        const LONG mA = g_yrMaxLines, lA = g_yrLines, rA = k.yrRefusals, fA = k.yrFlagClear, dA = k.yrLinesDropped;
+        g_yrT = (void*)&YrtLand, g_yrLines = 0, g_yrMaxLines = 0;  // counted only, no line
+        YrtCall(ebp, 0x37);
+        assert(g_yrLastCause == YR_FINALLY && g_yrLastAt == 0);
+        g_yrT = tA, g_yrMaxLines = mA, g_yrLines = lA;
+        k.yrRefusals = rA, k.yrFlagClear = fA, k.yrLinesDropped = dA;
+    }
+    g_idRecBase = base0;
+    memset(frame, 0, sizeof(frame));
     *(u8**)(ebp + 8) = state, *(u8**)(ebp - 8) = invRun;
     memset(state, 0, sizeof(state)), *(int*)(state + 0x140) = 0;  // flag clear
-    *(u8**)(ebp - 0x4C74) = invRun;
+    *(u8**)(ebp + g_idRecBase) = invRun;
     void* const t0 = g_yrT;
     const LONG max0 = g_yrMaxLines, lines0 = g_yrLines, r0 = k.yrRefusals, f0 = k.yrFlagClear, d0 = k.yrLinesDropped;
     g_yrT = (void*)&YrtLand, g_yrLines = 0, g_yrMaxLines = 1;
