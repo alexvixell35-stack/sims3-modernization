@@ -1,0 +1,16 @@
+# 2074: a save cut off by travel leaves "save in progress" on in the vacation world
+
+2026-12-16. Static: decompiled game code (simler90's core). Built, not run in game.
+
+Switch (default on): `savestaleflag` (one switch, no hh twin: it is session UI state, not a household's). Code: `mods/ts3fixes/src/SaveStaleFlag1216.cs`, rule in `SaveStaleFlag1216Core.cs`,
+self-check `tools/selftest/ssffix1216`, status op `SaveStaleFlagCheck` (switch, cleared count, current flag). Counter: `sSsfCleared` (static, in the status op). Nothing saved.
+
+1. **savestaleflag** [verified]. `Sims3.Gameplay.UI.OptionsModel` (one instance per session, `Responder.Instance.OptionsModel`) has `private bool mSaveInProgress`, read through `SaveGameInProgress`.
+   `SaveGame(synchronous, forceUseSaveName, forceSaveAs)` sets it true; the synchronous path clears it after `SaveGameSynchronous` returns, the async path clears it at the end of the queued `SaveGameTask`.
+   While it is true, EA's `Mirror` change-appearance, `Sim` (Sim.cs, two interactions), `VanityDresser`, `Dresser`, `TattooChair`, `ClothingPedestal`, `FairyHouse` and `TravelOutfitCleaner` refuse or exit [verified].
+   The test harness's `main_menu` refuses with "a save is in progress" (4 of 4 vacation jobs, every run) [verified, game logs].
+   NRaas Traveler (`NRaas.Traveler.SaveGame`, prompt-to-save on) calls `OptionsModel.SaveGame(false, true, true)` (async) right before a vacation trip [verified, decompiled].
+   The travel world switch happens inside that save, so the save task dies with the old world and the flag is never cleared [inferred]. In the vacation world the flag then stays true until the player's next completed save.
+   Fix: once per world load, in the world-load-finished handler (`CbWorldLoaded`, next to the other world-start passes), when the flag is true it is set to false (reflection on the private field, FieldInfo cached),
+   `sSsfCleared` counts it, and one line is logged: `ts3fixes: savestaleflag: cleared a stale save-in-progress flag at world start (world=<name>)`.
+   At that point no save of the new world can have started. No polling, no alarm. Switch off: nothing.
