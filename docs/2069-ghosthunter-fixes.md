@@ -1,6 +1,6 @@
 # 2069: a failed Ghostly Presence setup leaves Scan for Ghosts on the terrain
 
-2026-12-15. Static: decompiled game code (simler90's core; vanilla has the same code). Built, not run in game.
+2026-12-15. Static: decompiled game code (simler90's core; vanilla has the same code). Run in game 2026-12-16 (below): PASS.
 
 Switches (default on): `ghosthunterscan` + `ghosthunterscanhh` (EA bug; the job is the active Sim's career, so the twin off turns the fix off for the player's Sims). Code:
 `mods/ts3fixes/src/GhostHunterFix1215.cs`, rule in `GhostHunterFix1215Core.cs`, self-check `tools/selftest/ghhfix1215`, status op `GhostHunterFix1215Check`. No counters, nothing saved.
@@ -13,3 +13,5 @@ Checked against the mod first: only `AptJobTargets.cs` touches `GhostHunterJob` 
    Hook: `SetupTasks`: read the count before for a GhostlyPresence job; if the call returned false and raised it by one, lower it and, when it reaches 0, `Terrain.Singleton.RemoveInteractionByType(ScanForGhosts.Singleton)`.
    Load: `NumberOfInstances` carries no persistence attribute, so a load starts it at 0 and `OnLoadFixup` raises it once per live job; there is no stale value at load to repair, no load pass added.
    A leak made earlier in the same session (before the hook) is not healed. Switch off: EA's body.
+
+**In game** (2026-12-16, local run bp-forced-fx-l52, Bridgeport, the full local build): `ghosthunterscan` PASS. A Ghostly Presence job whose setup fails is hard to get on demand, so the check builds one: a `GhostHunterJob` made without its constructor, its specification naming the `GhostlyPresence` job id, a Sim's career and an empty lot (no lights, no Sims, no household), so `Job.SetupTasks` makes no task. Then EA's `SetupTasks` runs on it, once with the switch off and once on. Off: it returns false and `ScanForGhosts.NumberOfInstances` stays up by one. On: it returns false and the count is back where it was; the hook lowered it once. After each arm the check destroys the job's emitters, removes its alarms and puts the count and the terrain interaction back.
