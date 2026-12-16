@@ -1,0 +1,18 @@
+# 2070: a hired performer whose show could not start still bills the household and says "all done"
+
+2026-12-16. Static: decompiled game code. Built, not run in game.
+
+Switches (default on): `performernoshow` + `performernoshowhh` (EA bug; only the active household is ever charged, so the hh twin does the real work: it decides when the lot's `EffectiveHousehold` is the active one, the base switch for every other lot, where only the notice is suppressed). Code:
+`mods/ts3fixes/src/PerformerFix1216.cs`, rule in `PerformerFix1216Core.cs`, self-check `tools/selftest/pnsfix1216`, status op `PerformerFix1216Check`. Statics `sPns*`.
+
+1. **performernoshow** [verified]. `PerformerSituation.ShowSituation.Init` forces the `StartShow` interaction with callbacks `Arrived` / `Failed`. `private void Failed(Sim s, float x)` does
+   `Parent.SetState(new LeaveLot<PerformerSituation>(Parent));`. `LeaveLot.Init` calls `parent.ChargeForService(OnServiceDone)`, which bills the household the full `Cost` (450) when `!mbHasCharged`
+   (and `Lot.EffectiveHousehold.IsActive`); the ShowSituation's CleanUp calls `Parent.CleanUpShow()` -> `NPCLeavingMessage(LeavingReason.NPCJobDone)`, the "Looks like I'm all done here. That'll be X" notice.
+   So a DJ / singer / magician / performance artist who could not start the show (StartShow failed) still charges the player and claims the job is done.
+   Hook: `Failed`: when the switch applies, set the parent's private `ServiceSituation.mbHasCharged` and `mbTriggeredLeavingMessage` to true, count it, then EA's body. `ChargeForService` sets
+   `mbHasCharged` itself and still invokes its callback when it skips the charge, so the performer leaves normally; `NPCLeavingMessage` shows nothing once the flag is set. Switch off: EA's body only.
+
+Also checked, nothing added: other services' failure paths do not bill. Maid / repairman / bartender `TimeToRoute` is the normal end after the job (the charge is owed). `RouteToLot` route failure only exits, no charge.
+The EP4 dancer's stereo failure shows `CantReachObject` and does not go to `LeaveLot`.
+
+Save safety: nothing saved, no counters. The two flags are runtime fields of a situation.

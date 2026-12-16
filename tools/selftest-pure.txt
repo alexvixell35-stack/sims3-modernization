@@ -115,6 +115,7 @@ tools/selftest/doormirror/run.ts
 tools/selftest/doorseat/run.ts
 tools/selftest/doorshare/run.ts
 tools/selftest/easpread/run.ts
+tools/selftest/pnsfix1216/run.ts
 tools/selftest/elevatorlightrig/run.ts
 tools/selftest/elevparked/run.ts
 tools/selftest/elevskip/run.ts
