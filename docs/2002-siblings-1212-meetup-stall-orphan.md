@@ -80,6 +80,11 @@ True, posture Standing`, a `kept (seen)` record names ufplan's why, and the box 
 arms on the fork's harness (a second wall of counters 2 tiles out; sealed when his plans out all fail). The
 upstream agent's strand_box has neither: here the repro keeps the single immediate box.
 
+Run 3 (2026-12-17, VOID): the follower read unseen 4 s after meet_force moved the camera, but his first plans had already
+failed with the camera on the box lot (`kept (seen: why 4 active or camera lot ...)`). Now `camera_away {sim, m: 150}` moves
+the camera to the nearest lot 150 m or more from the box, never the active household's lot, and answers `box_lot_active`;
+the seen gate runs after it and before `meet_force`.
+
 Pre-mortem:
 - `GetApproximateOriginalDestination` of a radial-range route is assumed to be the ring's centre (the meeting point); if it
   is not, the 3 m spot is still near where EA wanted the Sim, but EA's radius test may not pass on a failed replan (the
@@ -113,7 +118,10 @@ stall's start back past the limit; the next pass judges it. Off: 9615 and 9617 c
 the wait is gone. `NpcStallEndCheck("where:<full name>")` reads the head, situations, role and the tracked verdict.
 
 Run 2 (2026-12-17): proved in both arms. Off: the orphaned wait stayed at 3.92 sim-h, `verdict exempt`, `off: would
-end 1`; on: `orphans ended 1`, then the Sim's head was Go Home; errors 0 / 0 in both.
+end 1`; on: `orphans ended 1`, then the Sim's head was Go Home; errors 0 / 0 in both. Run 3's off arm read `orphans ended 2` (rerun
+1): with the switch off, `DecideOrphan` answers exempt and nothing is ended, so these were town orphans ended in the
+passes between the load, where the fork's package had the orphan switch on, and the repro's `patches` step. The off arm
+needs the orphan switch off at load.
 
 ## 4. Leads (not built)
 

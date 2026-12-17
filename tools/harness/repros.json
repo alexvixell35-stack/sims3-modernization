@@ -225327,6 +225327,14 @@
           "seen: Ann Lee, why 5 on screen, townie unseen False, posture Standing"
         ]
       },
+      "^(?=.*\"camera_lot\":)(?=.*\"box_lot_active\":false)": {
+        "match": [
+          "{\"camera_m\":160.7,\"box_lot_active\":false,\"camera_lot\":\"Bay Park\"}"
+        ],
+        "noMatch": [
+          "{\"camera_m\":160.7,\"box_lot_active\":true,\"camera_lot\":\"Bay Park\"}"
+        ]
+      },
       "\"camera_lot\":.*\"queued\":true": {
         "match": [
           "{\"camera_lot\":\"Bay Park\",\"camera_m\":163.2,\"queued\":true,\"leader\":\"Bo Day\"}"
@@ -225508,17 +225516,15 @@
         "note": "setup gate: on the boxed spot, not routing, standing"
       },
       {
-        "cmd": "meet_force",
+        "cmd": "camera_away",
         "args": {
-          "leader": "picked:2",
-          "follower": "picked:1",
-          "offM": 8,
-          "minM": 60,
-          "cameraAwayM": 150
+          "sim": "picked:1",
+          "m": 150
         },
         "waitS": 2,
-        "mustMatch": "\"camera_lot\":.*\"queued\":true",
-        "note": "TEST-ONLY: the leader stood 8 m from the box, then EA's own GoToLot (NonCriticalNPCBehavior, not autonomous) to the nearest community lot >= 60 m away with Followers = [follower]: DoRouteWithFollowers -> LeaderGoHereWith -> GoHereWithSituation pushes FollowerMeetUpAtPoint on the follower; after its 20-50 s wait it plans to the meeting point (radius branch, up to 3 tries) from inside the box and fails. cameraAwayM 150 (run 2: the follower read seen, kept (seen)): the camera onto a lot 150 m or more from the pair first"
+        "mustMatch": "^(?=.*\"camera_lot\":)(?=.*\"box_lot_active\":false)",
+        "hollow": "the box lot is the active household's lot (box_lot_active true)",
+        "note": "TEST-ONLY: the camera onto the nearest lot 150 m or more from the boxed follower, never the active household's lot, so neither the camera lot nor the active lot is the box lot (run 3: kept as why 4 active or camera lot)"
       },
       {
         "cmd": "fix_check",
@@ -225528,7 +225534,7 @@
           "sim": "picked:1"
         },
         "waitS": 0,
-        "note": "gate: the follower is an unseen standing Sim as the fix reads him (UfWhy 0, TownieUnseen, standing) before his meet-up plan",
+        "note": "gate: the follower is an unseen standing Sim as the fix reads him (UfWhy 0, TownieUnseen, standing) before his meet-up plan (run 3: the camera was still on the box lot when his first plans failed, why 4 active or camera lot, so the camera moves and this gate runs before meet_force)",
         "until": {
           "cmd": "fix_check",
           "args": {
@@ -225544,9 +225550,22 @@
           ],
           "everyS": 2,
           "maxS": 20,
-          "hollow": "the follower still reads seen with the camera away (the seen: line names ufplan's why, the townie camera rule and the posture)"
+          "hollow": "the follower still reads seen with the camera away (why 4: the box lot is the active household's lot or the camera's; the seen: line names ufplan's why, the townie camera rule and the posture)"
         },
         "max": 2000
+      },
+      {
+        "cmd": "meet_force",
+        "args": {
+          "leader": "picked:2",
+          "follower": "picked:1",
+          "offM": 8,
+          "minM": 60,
+          "cameraAwayM": 150
+        },
+        "waitS": 2,
+        "mustMatch": "\"camera_lot\":.*\"queued\":true",
+        "note": "TEST-ONLY: the leader stood 8 m from the box, then EA's own GoToLot (NonCriticalNPCBehavior, not autonomous) to the nearest community lot >= 60 m away with Followers = [follower]: DoRouteWithFollowers -> LeaderGoHereWith -> GoHereWithSituation pushes FollowerMeetUpAtPoint on the follower; after its 20-50 s wait it plans to the meeting point (radius branch, up to 3 tries) from inside the box and fails. cameraAwayM 150 (run 2: the follower read seen, kept (seen)): the camera onto a lot 150 m or more from the pair first"
       },
       {
         "cmd": "fix_check",
@@ -225651,6 +225670,14 @@
         "noMatch": [
           "seen: Ann Lee, why 0 unseen, townie unseen False, posture Standing",
           "seen: Ann Lee, why 5 on screen, townie unseen False, posture Standing"
+        ]
+      },
+      "^(?=.*\"camera_lot\":)(?=.*\"box_lot_active\":false)": {
+        "match": [
+          "{\"camera_m\":160.7,\"box_lot_active\":false,\"camera_lot\":\"Bay Park\"}"
+        ],
+        "noMatch": [
+          "{\"camera_m\":160.7,\"box_lot_active\":true,\"camera_lot\":\"Bay Park\"}"
         ]
       },
       "\"camera_lot\":.*\"queued\":true": {
@@ -225842,17 +225869,15 @@
         "note": "setup gate: on the boxed spot, not routing, standing"
       },
       {
-        "cmd": "meet_force",
+        "cmd": "camera_away",
         "args": {
-          "leader": "picked:2",
-          "follower": "picked:1",
-          "offM": 8,
-          "minM": 60,
-          "cameraAwayM": 150
+          "sim": "picked:1",
+          "m": 150
         },
         "waitS": 2,
-        "mustMatch": "\"camera_lot\":.*\"queued\":true",
-        "note": "TEST-ONLY: the leader stood 8 m from the box, then EA's own GoToLot (NonCriticalNPCBehavior, not autonomous) to the nearest community lot >= 60 m away with Followers = [follower]: DoRouteWithFollowers -> LeaderGoHereWith -> GoHereWithSituation pushes FollowerMeetUpAtPoint on the follower; after its 20-50 s wait it plans to the meeting point (radius branch, up to 3 tries) from inside the box and fails. cameraAwayM 150 (run 2: the follower read seen, kept (seen)): the camera onto a lot 150 m or more from the pair first"
+        "mustMatch": "^(?=.*\"camera_lot\":)(?=.*\"box_lot_active\":false)",
+        "hollow": "the box lot is the active household's lot (box_lot_active true)",
+        "note": "TEST-ONLY: the camera onto the nearest lot 150 m or more from the boxed follower, never the active household's lot, so neither the camera lot nor the active lot is the box lot (run 3: kept as why 4 active or camera lot)"
       },
       {
         "cmd": "fix_check",
@@ -225862,7 +225887,7 @@
           "sim": "picked:1"
         },
         "waitS": 0,
-        "note": "gate: the follower is an unseen standing Sim as the fix reads him (UfWhy 0, TownieUnseen, standing) before his meet-up plan",
+        "note": "gate: the follower is an unseen standing Sim as the fix reads him (UfWhy 0, TownieUnseen, standing) before his meet-up plan (run 3: the camera was still on the box lot when his first plans failed, why 4 active or camera lot, so the camera moves and this gate runs before meet_force)",
         "until": {
           "cmd": "fix_check",
           "args": {
@@ -225878,9 +225903,22 @@
           ],
           "everyS": 2,
           "maxS": 20,
-          "hollow": "the follower still reads seen with the camera away (the seen: line names ufplan's why, the townie camera rule and the posture)"
+          "hollow": "the follower still reads seen with the camera away (why 4: the box lot is the active household's lot or the camera's; the seen: line names ufplan's why, the townie camera rule and the posture)"
         },
         "max": 2000
+      },
+      {
+        "cmd": "meet_force",
+        "args": {
+          "leader": "picked:2",
+          "follower": "picked:1",
+          "offM": 8,
+          "minM": 60,
+          "cameraAwayM": 150
+        },
+        "waitS": 2,
+        "mustMatch": "\"camera_lot\":.*\"queued\":true",
+        "note": "TEST-ONLY: the leader stood 8 m from the box, then EA's own GoToLot (NonCriticalNPCBehavior, not autonomous) to the nearest community lot >= 60 m away with Followers = [follower]: DoRouteWithFollowers -> LeaderGoHereWith -> GoHereWithSituation pushes FollowerMeetUpAtPoint on the follower; after its 20-50 s wait it plans to the meeting point (radius branch, up to 3 tries) from inside the box and fails. cameraAwayM 150 (run 2: the follower read seen, kept (seen)): the camera onto a lot 150 m or more from the pair first"
       },
       {
         "cmd": "fix_check",
