@@ -235,7 +235,7 @@ namespace Ts3Fixes
                     + ", off: would end " + c[kNseOrphan + 5] + ", skipped " + c[kNse + 2] + ", errors " + c[kNse + 3] + " / " + c[kNseOrphan + 6];
             bool age = what.StartsWith("age:", StringComparison.Ordinal);
             if (!age && !what.StartsWith("where:", StringComparison.Ordinal)) return "npcstallend check: result | where:<full name> | age:<full name>";
-            Sim s = LpcFind(what.Substring(age ? 4 : 6));
+            Sim s = UsmSim(what.Substring(age ? 4 : 6));
             if (s == null) return (age ? "age" : "where") + ": Sim not found";
             InteractionInstance head = s.InteractionQueue != null ? s.InteractionQueue.GetHeadInteraction() : null;
             NseTrack t;

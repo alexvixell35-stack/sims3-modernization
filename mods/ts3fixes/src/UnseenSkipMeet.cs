@@ -85,6 +85,14 @@ namespace Ts3Fixes
             l.Add(what);
         }
 
+        // a live Sim by full name, null when none (the harness checks' did: / where: / age: arguments)
+        static Sim UsmSim(string name)
+        {
+            foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())
+                if (s != null && !s.HasBeenDestroyed && s.FullName == name) return s;
+            return null;
+        }
+
         // RouteBackoff.cs: the plan from the placed spot (UswReplan) answered
         static void UsmNoteReplan(Route route, RoutePlanResult r)
         {
@@ -240,7 +248,7 @@ namespace Ts3Fixes
         {
             if (what != null && what.StartsWith("did:", StringComparison.Ordinal))
             {
-                Sim who = LpcFind(what.Substring(4));
+                Sim who = UsmSim(what.Substring(4));
                 List<string> l;
                 return who == null ? "did: Sim not found" : "did: " + (sUsmDid.TryGetValue(who.ObjectId.Value, out l) && l.Count > 0 ? string.Join(" | did: ", l.ToArray()) : "nothing")
                     + "; now at " + who.Position.x.ToString("0.0") + "," + who.Position.z.ToString("0.0") + ", " + (who.CurrentInteraction != null ? who.CurrentInteraction.GetType().Name : "no interaction");

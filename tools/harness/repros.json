@@ -234586,12 +234586,13 @@
           "age: not set (not tracked yet): Ann Lee, head Sims3.Gameplay.Actors.Sim+WaitToBeTalkedTo+Definition priority UserDirected target Bo Day, situations 0, role none, routing no, not tracked"
         ]
       },
-      "head \\S*WaitToBeTalkedTo\\S* priority UserDirected.*, situations 0, .*tracked [\\d.]+ sim-h, verdict none": {
+      "head \\S*WaitToBeTalkedTo\\S* priority UserDirected.*, situations 0, role none, .*tracked [\\d.]+ sim-h, verdict none": {
         "match": [
           "where: Ann Lee, head Sims3.Gameplay.Actors.Sim+WaitToBeTalkedTo+Definition priority UserDirected target Bo Day, situations 0, role none, routing no, tracked 0.17 sim-h, verdict none"
         ],
         "noMatch": [
-          "where: Ann Lee, head Sims3.Gameplay.Actors.Sim+WaitToBeTalkedTo+Definition priority UserDirected target Bo Day, situations 1, role none, routing no, tracked 0.17 sim-h, verdict none"
+          "where: Ann Lee, head Sims3.Gameplay.Actors.Sim+WaitToBeTalkedTo+Definition priority UserDirected target Bo Day, situations 1, role none, routing no, tracked 0.17 sim-h, verdict none",
+          "where: Ann Lee, head Sims3.Gameplay.Actors.Sim+WaitToBeTalkedTo+Definition priority UserDirected target Bo Day, situations 0, role Bartender, routing no, tracked 0.17 sim-h, verdict none"
         ]
       }
     },
@@ -234725,12 +234726,12 @@
           "all": [
             {
               "path": "result",
-              "matches": "head \\S*WaitToBeTalkedTo\\S* priority UserDirected.*, situations 0, .*tracked [\\d.]+ sim-h, verdict none"
+              "matches": "head \\S*WaitToBeTalkedTo\\S* priority UserDirected.*, situations 0, role none, .*tracked [\\d.]+ sim-h, verdict none"
             }
           ],
           "everyS": 5,
           "maxS": 180,
-          "hollow": "the wait was never tracked with no situation (another interaction took the head, the Sim moved, or a situation holds him: the where: line says which)"
+          "hollow": "the wait was never tracked with no situation and no role (another interaction took the head, the Sim moved, a situation holds him, or he has a role: the where: line says which)"
         },
         "max": 2000
       },
@@ -234838,12 +234839,13 @@
           "age: not set (not tracked yet): Ann Lee, head Sims3.Gameplay.Actors.Sim+WaitToBeTalkedTo+Definition priority UserDirected target Bo Day, situations 0, role none, routing no, not tracked"
         ]
       },
-      "head \\S*WaitToBeTalkedTo\\S* priority UserDirected.*, situations 0, .*tracked [\\d.]+ sim-h, verdict none": {
+      "head \\S*WaitToBeTalkedTo\\S* priority UserDirected.*, situations 0, role none, .*tracked [\\d.]+ sim-h, verdict none": {
         "match": [
           "where: Ann Lee, head Sims3.Gameplay.Actors.Sim+WaitToBeTalkedTo+Definition priority UserDirected target Bo Day, situations 0, role none, routing no, tracked 0.17 sim-h, verdict none"
         ],
         "noMatch": [
-          "where: Ann Lee, head Sims3.Gameplay.Actors.Sim+WaitToBeTalkedTo+Definition priority UserDirected target Bo Day, situations 1, role none, routing no, tracked 0.17 sim-h, verdict none"
+          "where: Ann Lee, head Sims3.Gameplay.Actors.Sim+WaitToBeTalkedTo+Definition priority UserDirected target Bo Day, situations 1, role none, routing no, tracked 0.17 sim-h, verdict none",
+          "where: Ann Lee, head Sims3.Gameplay.Actors.Sim+WaitToBeTalkedTo+Definition priority UserDirected target Bo Day, situations 0, role Bartender, routing no, tracked 0.17 sim-h, verdict none"
         ]
       }
     },
@@ -234977,12 +234979,12 @@
           "all": [
             {
               "path": "result",
-              "matches": "head \\S*WaitToBeTalkedTo\\S* priority UserDirected.*, situations 0, .*tracked [\\d.]+ sim-h, verdict none"
+              "matches": "head \\S*WaitToBeTalkedTo\\S* priority UserDirected.*, situations 0, role none, .*tracked [\\d.]+ sim-h, verdict none"
             }
           ],
           "everyS": 5,
           "maxS": 180,
-          "hollow": "the wait was never tracked with no situation (another interaction took the head, the Sim moved, or a situation holds him: the where: line says which)"
+          "hollow": "the wait was never tracked with no situation and no role (another interaction took the head, the Sim moved, a situation holds him, or he has a role: the where: line says which)"
         },
         "max": 2000
       },
