@@ -23,7 +23,7 @@
 //   repo names, session links, folders...) live only in the private strip list; a hit means no push (reports "file: kind", never the value).
 //   Prints the count of files stripped; 0, or under 50% of the last real publish (probe-out/publish-strip-last.json), refuses: --accept-low-strip.
 //   --ref <private ref> (master) --branch <name> --message <m> | --message-file <f> (first line = commit summary + PR title,
-//   rest = PR body) --author-name/--author-email (default: git config) --ini <tested ts3native.ini>
+//   rest = PR body) --author-name/--author-email (default: the GitHub noreply address, never git config) --ini <tested ts3native.ini>
 //   (native/ts3native/out/ts3native.ini) --package <ts3fixes.package> (build/ts3fixes.package)
 // Default is a dry run: every step is printed, local steps run in the temp clone, and the script stops before the first
 // network write (push, PR, merge, tag, upload, publish). --yes performs them. gh reads GH_TOKEN from the environment
@@ -185,6 +185,10 @@ export function publicStrip(clone: string, extra?: Strip, publicPaths: string[] 
   if (left.length) throw new Error(`public-strip: banned text left in:\n${left.join('\n')}`);
   return [...edited];
 }
+
+// Public commits carry only a GitHub noreply address (2026-12-17: the default was the private git config e-mail).
+export const PUBLIC_AUTHOR = { name: 'rodneypantonial', email: '45840128+rodneypantonial@users.noreply.github.com' };
+export function badCommitEmails(lines: string): string[] { return [...new Set(lines.split(/\r?\n/).map(l => l.trim()).filter(l => l && !/@users\.noreply\.github\.com$/i.test(l)))]; }
 
 // --- last check on the exact pushed tree (2026-12-13: a --branch-only push without --strip-extra made 181 private files public) ---
 // guard patterns live only in the private strip list (tools/public-strip.json, removed from the public tree): { guard: { paths: [[kind, regex on
@@ -503,6 +507,8 @@ function publishIn(o: Opts, tmp: string): { clone: string; commit: string } {
   step(`commit as ${o.authorName} <${o.authorEmail}>`);
   writeFileSync(join(tmp, 'msg.txt'), o.message);
   git(clone, '-c', `user.name=${o.authorName}`, '-c', `user.email=${o.authorEmail}`, 'commit', '-q', '-F', join(tmp, 'msg.txt'));
+  const bad = badCommitEmails(git(clone, 'log', '--format=%ae%n%ce', `${git(clone, 'rev-parse', 'origin/HEAD')}..HEAD`));
+  if (bad.length) throw new Error(`outgoing commit author/committer must be a GitHub noreply address, got: ${bad.join(', ')} (--author-email, or unset GIT_COMMITTER_EMAIL)`);
   const commit = git(clone, 'rev-parse', 'HEAD');
   log(`   ${commit} ${o.message.split('\n')[0]}`);
 
@@ -585,6 +591,11 @@ export function assetAs(file: string, name: string, dir: string): string {
 // --- self-check (offline) ---
 
 function selfCheck(): void {
+  { // noreply-only authors
+    assert.deepEqual(badCommitEmails(`${PUBLIC_AUTHOR.email}\n${PUBLIC_AUTHOR.email}\n`), []);
+    assert.deepEqual(badCommitEmails('1+a@users.noreply.github.com\nme@example.com\r\nme@example.com'), ['me@example.com']);
+    assert.ok(/^\d+\+[\w-]+@users\.noreply\.github\.com$/.test(PUBLIC_AUTHOR.email));
+  }
   { // asset upload name
     const d = mkdtempSync(join(tmpdir(), 'ts3-asset-check-')), f = join(d, 'ts3fixes.package.m1203d');
     writeFileSync(f, 'x');
@@ -819,14 +830,15 @@ function selfCheck(): void {
     const head = () => run('git', ['--git-dir', bare, 'rev-parse', 'main']);
     const before = head();
     const o: Opts = { yes: false, repo: 'example/public', remote: bare, src, ref: 'master', branch: 'sync/test', message: 'Sync\n\nbody',
-      authorName: 't', authorEmail: 't@example.com', ini: '', pkg: '', quiet: true, stripExtra: { remove: ['docs/extra'] }, stripMarker: join(tmp, 'strip-last.json') };
+      authorName: 't', authorEmail: '1+t@users.noreply.github.com', ini: '', pkg: '', quiet: true, stripExtra: { remove: ['docs/extra'] }, stripMarker: join(tmp, 'strip-last.json') };
     const tmpRoot = join(tmp, 'tmproot'); mkdirSync(tmpRoot); o.tmpRoot = tmpRoot;
     const r = publish(o);
     assert.equal(readdirSync(tmpRoot).length, 1, 'dry run keeps exactly its clone dir for review');
     assert.equal(readFileSync(join(r.clone, 'docs/a.md'), 'utf8'), 'log in C:\\Users\\<user>\\Documents on <pc>\n', 'clone scrubbed');
     assert.ok(!existsSync(join(r.clone, 'OLD.md')), 'old tree removed');
-    assert.equal(run('git', ['show', '-s', '--format=%an <%ae>|%s'], r.clone), 't <t@example.com>|Sync', 'commit author + summary');
+    assert.equal(run('git', ['show', '-s', '--format=%an <%ae>|%s'], r.clone), 't <1+t@users.noreply.github.com>|Sync', 'commit author + summary');
     assert.equal(head(), before, 'dry run pushed nothing');
+    assert.throws(() => publish({ ...o, authorEmail: 'me@example.com', tmpRoot: undefined }), /must be a GitHub noreply address/, 'a private author e-mail is refused');
     assert.equal(readFileSync(join(r.clone, 'ci-ran.txt'), 'utf8'), 'true', 'public CI node job ran in the clone with CI=true like GitHub Actions');
     assert.equal(run('git', ['--git-dir', bare, 'branch', '--list', 'sync/test']), '', 'no branch on the remote');
     const nm = publish({ ...o, branch: 'sync/test-nm', noMerge: true }); // dry run: stops after the PR step, nothing pushed
@@ -934,7 +946,7 @@ if (import.meta.filename === resolve(process.argv[1] ?? '')) {
       const message = a['message-file'] ? readFileSync(a['message-file'], 'utf8').trim() : a.message;
       if (!message) throw new Error('--message or --message-file is required (first line = commit summary and PR title)');
       const cfg = (k: string) => { try { return run('git', ['config', k], ROOT); } catch { return ''; } };
-      const authorName = a['author-name'] ?? cfg('user.name'), authorEmail = a['author-email'] ?? cfg('user.email');
+      const authorName = a['author-name'] ?? PUBLIC_AUTHOR.name, authorEmail = a['author-email'] ?? PUBLIC_AUTHOR.email;
       if (!authorName || !authorEmail) throw new Error('no author: pass --author-name/--author-email or set git config');
       const tag = p[0] === 'release' ? p[1] : undefined;
       // the extra strip list: --strip-extra, else the usual one of this checkout; an unreadable path stops here, a missing one stops a real push

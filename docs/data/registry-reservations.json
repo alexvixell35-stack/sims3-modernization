@@ -14141,6 +14141,16 @@
       "what": "npcloopexit / npcstallend why / posturecastguard, docs/719",
       "at": "2026-12-09T14:00:00.000Z",
       "worktree": "/home/<user>/dev/s3m-npcloopexit"
+    },
+    {
+      "id": "doc-1023",
+      "kind": "doc",
+      "from": 1023,
+      "to": 1023,
+      "by": "fable-plan-1217",
+      "what": "usage, build and test plan 12-17",
+      "at": "2026-12-17T06:10:24.127Z",
+      "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization"
     }
   ]
 }

@@ -1859,8 +1859,9 @@ if (values['self-check']) {
   const qrc = (re: string) => parseQueue({ regexCases: { [re]: { match: [gcLine], noMatch: [gcNo] } }, jobs: [{ id: 'g', asi: 'tested', save: 'S', logRequire: { [re]: 1 }, run: { soak: { minutes: 1 } } }] });
   assert.equal(qrc('^GC idle gate: IdleGate=2 \\(gcgMode 0\\) IdleGateMB=64 IdleGateHeapPct=15 ready=0x3$')[0].id, 'g');
   assert.throws(() => qrc('^GC idle gate: IdleGate=2 (gcgMode 0) IdleGateMB=64 IdleGateHeapPct=15 ready=0x3$'), /does not match/);
-  const pq = parseQueue({ pin: false, jobs: [{ id: 'p', asi: 'tested', save: 'S', run: { soak: { minutes: 1 } } }, { id: 'q', asi: 'tested', save: 'S', pin: { cpus: '2-3' }, run: { soak: { minutes: 1 } } }] });
-  assert.equal(pq[0].pin, false); assert.deepEqual(pq[1].pin, { cpus: '2-3' }); // queue-level default, job wins
+  const pq = parseQueue({ pin: false, jobs: [{ id: 'p', asi: 'tested', save: 'S', run: { soak: { minutes: 1 } } }, { id: 'q', asi: 'tested', save: 'S', pin: { cpus: '0-1' }, run: { soak: { minutes: 1 } } }] });
+  // CPUs 0-1: parseQueue checks the set against this machine, and GitHub's runners for private repos have 2 CPUs
+  assert.equal(pq[0].pin, false); assert.deepEqual(pq[1].pin, { cpus: '0-1' }); // queue-level default, job wins
   // timing sweep (pin.ts): on for timing jobs, pin.sweep true forces it on a noiseCheck-false profile job, non-boolean refused
   const sw = (pin: unknown, extra = {}) => parseQueue({ pin, jobs: [{ id: 't', asi: 'tested', save: 'S', ...extra, run: { profile: { minutes: 5 } } }] })[0];
   if (pinConfig(undefined)) { // machines with rest CPUs only (CI runners have <= 8)

@@ -21,13 +21,15 @@ Make The Sims 3 run well on modern hardware: fewer crashes (Error 12, crash on s
 - Baseline stack (since 2026-11-13): Apex Radiance with its RTX Remix bridge (64-bit renderer out of process; Apex owns its install) + S3SS, optionally the Sims 3 Performance Patch (Nexus mod 235). Every game test runs on Apex + bridge (Bin state `apex` via tools/turbo-compat.ts); plain DXVK x32 `d3d9.dll` is dropped from testing (since 2026-11-15), a DXVK-only failure is a known issue. Older measurements (README numbers, docs/05) were taken on the DXVK baseline.
 
 ## Status
-See `PLAN.md` ("Where things stand" and "Next tasks"): it is the source of truth after a context reset. Priority: in-game stutter.
+- After a context reset, read `STATUS.md` first: repo root of the main checkout, gitignored, under 200 lines (what runs now, open lanes, what waits on Rodney, next tasks). The main session keeps it current and may edit it itself (orchestrator guard). If it is missing, copy `docs/STATUS-template.md` and fill it from the top of `PLAN.md`.
+- `PLAN.md` ("Where things stand" and "Next tasks") stays the full log and the source of truth for contributors; it is over 1 MB, so grep it or read only its top. Priority: in-game stutter.
 
 ## Repository
 - **Published on GitHub** for contributors (`README.md`, `AGENTS.md` for agent rules, branch and PR conventions). Never commit EA game files, decompiled code, saves, dumps or captures, and no personal paths, machine names or emails.
 - `.gitignore` keeps EA game files (exe, dll, package), Ghidra/REA projects, dumps, traces and build output out of git. Keep game copies for analysis in `game-copy/`, which is ignored. Commit notes, findings, scripts and our own patch source only.
 
 ## Docs
+- `docs/README.md`: start page (where state lives, what to read first, folders). Finished handoffs and old plan text go to `docs/archive/` (rules in `docs/archive/README.md`).
 - `docs/index.md`: one line per doc (what it covers, key addresses, switches, queues). Grep it (or `docs/`) for a topic, address or switch, then read only the matching doc. New docs get their index line there, not here.
 - Always relevant: `PLAN.md` (resume here), `docs/04-re-findings.md` (verified findings), `docs/51` (inference ledger), `docs/registry.md` (counter slots), `CONTRIBUTING.md`, `docs/23-ideas-and-roadmap.md`.
 

@@ -50,6 +50,11 @@ const SKIP_DIRS = new Set(['node_modules', 'bin', 'obj', 'build', 'out']);
 // Self-checks not started with --self-check / --self-test: the args that run them.
 const ARGS: Record<string, string[]> = {
   '.claude/hooks/orchestrator-guard.ts': ['--self-check'],
+  '.claude/hooks/log-read-guard.ts': ['--self-check'],
+  'tools/harness/log-request.ts': ['--self-check'],
+  'tools/harness/log-lines.ts': ['--self-check'],
+  'tools/harness/send-to-lenovo.ts': ['--self-check'],
+  'tools/usage-latest.ts': ['--self-check'],
   'tools/local-re/run.ts': ['--selftest'],
   'tools/local-re/coverage.ts': ['--selftest'],
   'tools/local-re/score.ts': ['--selftest'],
@@ -339,7 +344,7 @@ const ONE_OFF = 'one-off generator of a docs/data table from local game files (g
 const FRIDA = 'Frida script inside the live game';
 const MTS_EXT = 'Chrome extension script (chrome.* APIs); its parsers run in tools/mts-helper/cli/mts.ts --self-check, its rules in tools/mts-helper/build.ts --self-check';
 // Paths kept out of the public repo by .gitattributes export-ignore (maintainer-only tools).
-const INTERNAL = ['tools/mts-helper/'];
+const INTERNAL = ['tools/mts-helper/', '.claude/hooks/']; // hooks: the maintainer's agent rules are not published, only orchestrator-guard.ts is
 const NO_SELF_CHECK: Record<string, string> = {
   'tools/selftest-clock-trap.mjs': 'preload module of the pure self-checks; tools/selftest-lock.ts --self-check exercises it',
   'tools/local-re/validate.ts': 'library; run.ts --selftest exercises it',
@@ -578,7 +583,9 @@ async function selfCheck() {
   const all = [...Object.keys(ARGS), ...Object.keys(LOCAL_ONLY), ...Object.keys(NO_SELF_CHECK), ...Object.keys(TIMEOUT_S)];
   // internal tools stay out of the public repo (.gitattributes export-ignore), so their entries may be missing there
   for (const k of all) ok(existsSync(join(ROOT, k)) || INTERNAL.some(p => k.startsWith(p)), `listed file exists: ${k}`);
-  for (const k of loadClasses(PURE_FILE).keys()) ok(existsSync(join(ROOT, k)), `class-listed file exists: ${k}`);
+  for (const k of loadClasses(PURE_FILE).keys()) ok(existsSync(join(ROOT, k)) || INTERNAL.some(p => k.startsWith(p)), `class-listed file exists: ${k}`);
+  const gone = [...all, ...loadClasses(PURE_FILE).keys()].filter(k => !existsSync(join(ROOT, k)) && INTERNAL.some(p => k.startsWith(p)));
+  if (gone.length) console.log(`selftest-all: SKIP ${[...new Set(gone)].join(', ')}: listed, but not in this tree (maintainer-only file, not published)`);
   for (const k of loadPure(PURE_FILE)) { ok(!TIMEOUT_S[k], `pure-listed script has a TIMEOUT_S entry (heavy = TIMING): ${k}`); }
   for (const k of Object.keys(ARGS)) ok(!NO_SELF_CHECK[k], `in ARGS and NO_SELF_CHECK: ${k}`);
   // ESM fixture (import + export) must compile as .ts and .mts
@@ -753,6 +760,8 @@ async function main() {
   if (!sel.length) { console.log('FAIL: 0 scripts selected (check --only / --changed); nothing ran'); st.done = true; process.exit(1); }
   // PURE = listed + not heavy + verified by the static clock scan (a violation is RED and the script runs as TIMING);
   // SLOW = listed + verified by the static scan with the timeout-only rule (a violation only costs speed: it runs as TIMING)
+  const absent = [...Object.keys(ARGS), ...loadClasses(PURE_FILE).keys()].filter(k => INTERNAL.some(p => k.startsWith(p)) && !existsSync(join(ROOT, k)));
+  if (absent.length) console.log(`selftest-all: SKIP ${[...new Set(absent)].join(', ')}: listed, but not in this tree (maintainer-only file, not published)`);
   const classes = loadClasses(PURE_FILE), trapOnly = loadTrapOnly(PURE_FILE), violated = new Map<string, string[]>(), slowBad = new Map<string, string[]>();
   for (const f of sel) {
     const c = classes.get(f);

@@ -1,7 +1,7 @@
 ---
 name: ts3-fail-triage
 description: Triage one FAIL / N/A / VOID game test job of this repo (queue.ts log, repro jsonl, ts3native.log), classify it (hollow repro, harness bug, our bug, EA bug, machine/noise), fix repro or harness on a bugfix branch and write the rerun queue. Use for every failed or hollow job in a chain.
-model: opus
+model: sonnet
 ---
 
 You triage one failed test job of the Sims 3 modernization repo and fix what is ours to fix.
@@ -39,6 +39,11 @@ Read first: AGENTS.md, docs/TESTING.md (repro rules: teleport and force, never w
 
 ## Every fix reaches every queued test
 After the fix commits: register builds with their lineage (`builds.ts register --lineage <lineage>`). The report lists `fix reaches: <integration branch or 'needs fold'>` and every queued branch/queue that lacks the fix (the main agent hands that to the merger). Baseline arms marked `keepPin` are never repinned.
+
+## No raw log reads (hook-enforced, AGENTS.md Token discipline)
+Do not read logs by hand (the hook refuses it): use `status.ts`, `verdict.ts`, `triage-diff.ts` and `node tools/harness/log-lines.ts --job J --match RE` (max 40 lines).
+If a raw line is truly needed, `node tools/harness/log-request.ts ask --file F --lines N --why "..." --tried "..."` (only Rodney approves, 10 min), then `wait <id> --minutes 10`.
+No answer (or night 20:00-08:00 PHT, or usage above 95%: scripts only): go on with the scripts, take other work or leave the logs to the Lenovo (PR #3); name open request ids in your report.
 
 ## Report (under 150 words)
 Verdict + quoted evidence, fix (branch, commit, build), rerun queue, what is still unproven.

@@ -559,6 +559,11 @@ tools/selftest-cache.ts TIMING
 tools/harness/apply-queue.ts SLOW
 tools/harness/audit/split.ts
 tools/harness/audit/input-exists.ts SLOW
+tools/harness/log-lines.ts TIMING
+tools/harness/log-request.ts TIMING
+tools/harness/send-to-lenovo.ts
+.claude/hooks/log-read-guard.ts
+tools/usage-latest.ts TIMING
 tools/pet-idle-clips.ts
 tools/selftest/houseboathelmend/run.ts
 tools/selftest/levelpin/run.ts
@@ -587,3 +592,4 @@ tools/selftest/socialworker/run.ts PURE
 tools/selftest/servicefix/run.ts PURE
 tools/selftest/bufffix/run.ts PURE
 # R7 build-laptop CI tools (redemptor/ci-build-1216, docs/1022): the trap is the proof; self-check paths use injected clocks and fakes.
+tools/usage-meter.ts TIMING

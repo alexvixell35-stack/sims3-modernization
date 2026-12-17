@@ -133,6 +133,7 @@ The EA app edition (TS3.exe 1.69.47, PE timestamp `6707155C`, SizeOfImage `0xEB5
 
 Several agents (or people) can work at once if they do not share mutable state:
 
+- **Project hooks** (`.claude/settings.json`, shared by every agent and contributor): `.claude/hooks/log-read-guard.ts` refuses reading more than 50 lines of raw game logs by hand (rule in AGENTS.md; check with `node .claude/hooks/log-read-guard.ts --self-check`; opt out with an empty `.claude/log-guard-off`).
 - **One git worktree per agent** (`git worktree add ../ts3-42 -b feature/42-topic`, or your agent's worktree isolation). Never let two agents edit one checkout.
 - **Only one agent drives the game.** Game tests are serial: one probe server on 127.0.0.1:47891, one installed `Game\Bin`, one Mods folder. Other agents research, write code and docs meanwhile.
 - **Do not edit `mods/` or `tools/setup/` in the checkout that runs the game while `cycle.ts --restart` or an installer step can run**: the restart rebuilds and installs the mods from that source, so a half-edited file ends up in the game and the run measures the wrong build. `native/` is rebuilt only by `install-fixes.ts install --only native-patches`, and the installed `.asi` is locked while the game runs.

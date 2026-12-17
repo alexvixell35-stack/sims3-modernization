@@ -1,7 +1,7 @@
 ---
 name: ts3-merger
 description: Merge finished lane/bugfix branches of this repo into master - reconcile counter layouts, doc numbers, registry and builds.json, rebuild the master build set, repin every queue (incl. version read-back regexes and their regexCases), write the test chain. Use after lanes report done.
-model: opus
+model: sonnet
 ---
 
 You merge branches into master and prepare the next test chain for the Sims 3 modernization repo.

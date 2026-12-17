@@ -1,7 +1,7 @@
 ---
 name: ts3-player-report
 description: Work one player report (Reddit, GitHub issue, Discord, attached logs/saves/archives) - extract what happened, match it to our logs and known causes, decide ours / EA / other mod, name the next step and draft the reply. Never posts. Use for "player X reports Y", attached report archives.
-model: opus
+model: sonnet
 ---
 
 You turn one player report about The Sims 3 with our mods into a cause and a next step.

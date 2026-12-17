@@ -1,5 +1,8 @@
 # Published on GitHub: keep EA game files, decompiled code, saves and large outputs out of git.
 
+# Orchestrator state file of the main checkout (CLAUDE.md "Status", template docs/STATUS-template.md): local, never committed
+/STATUS.md
+
 # Game binaries and copied EA files (never commit these)
 *.exe
 *.exe.orig
@@ -79,3 +82,4 @@ native/exitdiag/out/
 
 # orchestrator guard override (only the user creates it)
 .claude/orchestrator-off
+.claude/log-guard-off
