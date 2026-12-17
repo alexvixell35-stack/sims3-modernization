@@ -233485,6 +233485,7 @@
       {
         "cmd": "food_data_probe",
         "args": {},
+        "max": 1200,
         "waitS": 1,
         "mustMatch": "icecream-veg 0[/][1-9];",
         "note": "verdict line"
@@ -233579,6 +233580,7 @@
       {
         "cmd": "food_data_probe",
         "args": {},
+        "max": 1200,
         "waitS": 1,
         "mustMatch": "icecream-veg ([1-9])[/]\\1;",
         "note": "verdict line"
