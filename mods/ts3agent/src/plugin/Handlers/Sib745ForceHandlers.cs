@@ -11,6 +11,7 @@ using Sims3.SimIFace;
 namespace Ts3Agent
 {
     // TEST-ONLY setup of the docs/745 forced repros (unseenskipmeet-force-{off,on}, npcstallendorphan-force-{off,on}):
+    //   camera_away {sim, m?: 150}: see CameraAwayCmd.
     //   meet_force {leader, follower, offM?: 8, minM?: 60, cameraAwayM?: 0}: the leader stood offM metres from the follower (who stands boxed by
     //     strand_box), then the game's own GoToLot to the nearest community lot at least minM away with Followers = [follower]
     //     (as route_storm's follow kind: DoRouteWithFollowers -> LeaderGoHereWith -> GoHereWithSituation -> the follower's
@@ -24,8 +25,40 @@ namespace Ts3Agent
         static void RegisterSib745Force()
         {
             Dispatcher.Register("meet_force", MeetForce);
+            Dispatcher.Register("camera_away", CameraAwayCmd);
             Dispatcher.Register("wait_talk", WaitTalk);
             Dispatcher.Register("fix_check", FixCheck);
+        }
+
+        // camera_away {sim, m?: 150}: the camera onto the lot centre nearest m metres or more from the Sim, never the active
+        // household's lot (unseenskipmeet-force run 3: the camera still sat on the box lot when the first meet-up plans failed,
+        // why 4 active or camera lot). Answers camera_lot, camera_m and box_lot_active (the Sim's lot is the active household's).
+        static object CameraAwayCmd(Args a)
+        {
+            RequireLive();
+            Sim s = Util.FindSim(a, "sim");
+            Dictionary<string, object> r = Util.Obj();
+            CameraAway(s.Position, s.Position, (float)a.Double("m", 150), r, "camera_away");
+            r["box_lot_active"] = s.LotCurrent != null && s.LotCurrent == Household.ActiveHouseholdLot;
+            return r;
+        }
+
+        static void CameraAway(Vector3 p1, Vector3 p2, float away, Dictionary<string, object> r, string who)
+        {
+            Lot cl = null;
+            float cd = float.MaxValue;
+            foreach (Lot l in LotManager.AllLots)
+            {
+                if (l == null || l.IsWorldLot || l == Household.ActiveHouseholdLot) continue;
+                float d1 = (l.Position - p1).Length(), d2 = (l.Position - p2).Length();
+                if (d1 >= away && d2 >= away && d1 < cd) { cd = d1; cl = l; }
+            }
+            if (cl == null) throw new McpException(who + ": no lot " + away + " m or more away for the camera");
+            if (CameraController.GetObjectFollowId() != 0UL) CameraController.DisableObjectFollow();
+            Vector3 c = cl.Position;
+            CameraController.SetPositionAndTarget(new Vector3(c.x, c.y + 30f, c.z - 30f), c);
+            r["camera_lot"] = cl.Name;
+            r["camera_m"] = Math.Round(cd, 1);
         }
 
         static object MeetForce(Args a)
@@ -72,23 +105,7 @@ namespace Ts3Agent
             // cameraAwayM metres or more from the follower, the leader and the active Sim's way there excluded (the camera's own
             // object follow dropped first, as the camera command does)
             float away = (float)a.Double("cameraAwayM", 0);
-            if (away > 0)
-            {
-                Lot cl = null;
-                float cd = float.MaxValue;
-                foreach (Lot l in LotManager.AllLots)
-                {
-                    if (l == null || l.IsWorldLot) continue;
-                    float d1 = (l.Position - f).Length(), d2 = (l.Position - spot).Length();
-                    if (d1 >= away && d2 >= away && d1 < cd) { cd = d1; cl = l; }
-                }
-                if (cl == null) throw new McpException("meet_force: no lot " + away + " m or more from the pair for the camera");
-                if (CameraController.GetObjectFollowId() != 0UL) CameraController.DisableObjectFollow();
-                Vector3 c = cl.Position;
-                CameraController.SetPositionAndTarget(new Vector3(c.x, c.y + 30f, c.z - 30f), c);
-                r["camera_lot"] = cl.Name;
-                r["camera_m"] = Math.Round(cd, 1);
-            }
+            if (away > 0) CameraAway(f, spot, away, r, "meet_force");
             r["queued"] = leader.InteractionQueue.Add(g);
             r["leader"] = leader.FullName;
             r["follower"] = follower.FullName;
