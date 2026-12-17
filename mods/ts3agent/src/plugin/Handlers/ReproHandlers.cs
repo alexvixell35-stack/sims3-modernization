@@ -608,6 +608,7 @@ namespace Ts3Agent
         // adds them]; only then is it removed and the next tile ringed. The step answers sealed true, or pending true with the ring
         // up; the repro polls strand_box {poll: true} until sealed (at most `rings` rings per sequence, then the error as before).
         // Townies only: refuses household, selected or unknown-scope Sims and the active household's lot.
+        // walls: 2 (sib1217force run 2: 61 of 62 single rings leaked): a second wall of counters 2 tiles out.
         // plansOnly: true (unseenskipmeet-force, sib1217force run 1: 60 of 60 rings still_safe on East Tradewinds Shipping Co.):
         // the centre need not read unsafe to IsPointInLotSafelyRoutable; the ring seals when his own plans out all fail.
         // strand_box_end removes every counter it placed (repro cleanup). v7 found the open-ground strand spot left within 30 s
@@ -623,6 +624,7 @@ namespace Ts3Agent
             public Dictionary<string, int> Refused = new Dictionary<string, int>();
             public string FirstLeak;
             public bool PlansOnly;  // plansOnly: the centre need not read unsafe (IsPointInLotSafelyRoutable), only his plans out must fail
+            public bool TwoWalls;  // walls: 2: a second ring of counters 2 tiles out (16 tiles; those on the lot and routable), a gap in one wall no longer leaks
         }
         static SbState sSb;
         static ulong sSbDoneSim;
@@ -654,6 +656,7 @@ namespace Ts3Agent
                 sSb = new SbState();
                 sSb.SimId = s.SimDescription.SimDescriptionId;
                 sSb.PlansOnly = a.Bool("plansOnly", false);
+                sSb.TwoWalls = a.Long("walls", 1) >= 2;
                 foreach (string k in new string[] { "short", "still_safe", "leaked", "no_goal" }) sSb.Refused[k] = 0;
             }
             SbState st = sSb;
@@ -697,6 +700,28 @@ namespace Ts3Agent
                     box.Add(go.ObjectId.Value);
                 }
                 if (ring.Made.Count < 8) { st.Refused["short"]++; SbRemove(ring, box); continue; }
+                if (st.TwoWalls)
+                {
+                    // sib1217force run 2: one wall leaked on 61 of 62 rings (walk-only plans 12 m out succeeded); the outer wall
+                    // covers the inner one's gaps. Best effort: a tile off the lot or already blocked gets no counter.
+                    Route outer = s.CreateRoute();
+                    for (int dx = -2; dx <= 2; dx++) for (int dz = -2; dz <= 2; dz++)
+                        {
+                            if (Math.Abs(dx) < 2 && Math.Abs(dz) < 2) continue;
+                            Vector3 q = Plus(Plus(ring.P, ring.Ex, dx), ring.Ez, dz);
+                            q.y = World.GetTerrainHeight(q.x, q.z);
+                            if (LotManager.GetLotAtPoint(q) != lot || !outer.IsPointRoutable(q)) continue;
+                            Vector3 f = Math.Abs(dz) == 2 ? ring.Ez * (dz > 0 ? -1f : 1f) : ring.Ex * (dx > 0 ? -1f : 1f);
+                            f.Normalize();
+                            GameObject go = Sims3.Gameplay.GlobalFunctions.CreateObjectOutOfWorld(counter.ProductResourceKey) as GameObject;
+                            if (go == null) break;
+                            go.SetPosition(q);
+                            go.SetForward(f);
+                            go.AddToWorld();
+                            ring.Made.Add(go);
+                            box.Add(go.ObjectId.Value);
+                        }
+                }
                 if (st.LiveFirst < 0)
                 {
                     int live = 0;
