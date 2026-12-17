@@ -114068,6 +114068,182 @@
     ]
   },
   {
+    "id": "bufffix-force-off",
+    "bug": "docs/2041 §1, §2, §4: Fulfilled-axis moodlets never move the mood bar; the Jukebox / MP3 player Enjoying Music and the pet bed's Comfy are worth 0; Warm Self drops the fireplace's Cozy Fire source and does not give its mood back",
+    "fix": "ts3fixes BuffFix.cs + WriterMemos.cs BuffAddHook: fulfilledaxis, zeromoodbuffs, cozyfirerestore (+ hh), switches read per call",
+    "save": "any world (a household in live mode)",
+    "switches": [
+      "fulfilledaxis",
+      "fulfilledaxishh",
+      "zeromoodbuffs",
+      "zeromoodbuffshh",
+      "cozyfirerestore",
+      "cozyfirerestorehh"
+    ],
+    "note": "Forced, off arm (UNVERIFIED: built from code, not run). One read, no scene: buff_mood_probe (TEST-ONLY agent) adds each moodlet to the selected Sim with the exact EA call of its source (TraitFunctions FeelingImportant / FromBeingTraitAvantGarde, SocialCallback SharedGreatIdea, Jukebox FromJukeBox, PortableMp3Player FromPortableMP3Player, PetBed Comfy FromSleepingInPetBed, Fireplace CozyFire 10 with a source id then Fireplace Warm Self's Warmed, then Warmed removed) and reads the instance's axis and value and the change of MoodManager.mTargetMoodAxis[0..4] (the slots UpdateMoodLerp sums) in the same call; each moodlet is taken off again. Case check (ilspycmd): AddBuff keeps the data value for int.MaxValue (0 for these rows), MoodManager.AddEffect writes slot 5 for Fulfilled, which UpdateMoodLerp never sums; BuffWarmed.OnAddition calls RemoveElement(CozyFire) with the ref counts cleared, so OnRemoval's BuffActiveCount is 0. The selected Sim is a household Sim, so the hh switches are set with the base ones. Verdict line: buff_mood_probe's line.",
+    "expect": "off: FeelingImportant axis Fulfilled bar 0; jukebox, mp3 and pet bed value 0 bar 0; Cozy Fire gone after Warmed ends",
+    "regexCases": {
+      "important FeelingImportant axis Fulfilled value [1-9]\\d* bar 0;": {
+        "match": [
+          "buff_mood_probe: Ann Lee (household): important FeelingImportant axis Fulfilled value 10 bar 0; idea SharedGreatIdea axis Fulfilled value 5 bar 0; jukebox EnjoyingMusic axis Happy value 0 bar 0; mp3 EnjoyingMusic axis Happy value 0 bar 0; petbed Comfy axis Uncomfortable value 0 bar 0; cozy warmed yes cozy-while-warm no after-warm gone value 0 bar-vs-before -10"
+        ],
+        "noMatch": [
+          "buff_mood_probe: Ann Lee (household): important FeelingImportant axis Happy value 10 bar 10; idea SharedGreatIdea axis Happy value 5 bar 5; jukebox EnjoyingMusic axis Happy value 10 bar 10; mp3 EnjoyingMusic axis Happy value 10 bar 10; petbed Comfy axis Uncomfortable value 30 bar 30; cozy warmed yes cozy-while-warm no after-warm back value 10 bar-vs-before 0"
+        ]
+      },
+      "jukebox EnjoyingMusic axis \\w+ value 0 bar 0; mp3 EnjoyingMusic axis \\w+ value 0 bar 0; petbed Comfy axis \\w+ value 0 bar 0;": {
+        "match": [
+          "buff_mood_probe: Ann Lee (household): important FeelingImportant axis Fulfilled value 10 bar 0; idea SharedGreatIdea axis Fulfilled value 5 bar 0; jukebox EnjoyingMusic axis Happy value 0 bar 0; mp3 EnjoyingMusic axis Happy value 0 bar 0; petbed Comfy axis Uncomfortable value 0 bar 0; cozy warmed yes cozy-while-warm no after-warm gone value 0 bar-vs-before -10"
+        ],
+        "noMatch": [
+          "buff_mood_probe: Ann Lee (household): important FeelingImportant axis Happy value 10 bar 10; idea SharedGreatIdea axis Happy value 5 bar 5; jukebox EnjoyingMusic axis Happy value 10 bar 10; mp3 EnjoyingMusic axis Happy value 10 bar 10; petbed Comfy axis Uncomfortable value 30 bar 30; cozy warmed yes cozy-while-warm no after-warm back value 10 bar-vs-before 0",
+          "buff_mood_probe: Ann Lee (household): important FeelingImportant axis Happy value 10 bar 10; idea SharedGreatIdea axis Happy value 5 bar 5; jukebox EnjoyingMusic axis Happy value 10 bar 10; mp3 EnjoyingMusic axis Happy value 10 bar 10; petbed Comfy not added (returned False); cozy warmed yes cozy-while-warm no after-warm back value 10 bar-vs-before 0"
+        ]
+      },
+      "cozy warmed yes cozy-while-warm no after-warm (gone|back) value 0 ": {
+        "match": [
+          "buff_mood_probe: Ann Lee (household): important FeelingImportant axis Fulfilled value 10 bar 0; idea SharedGreatIdea axis Fulfilled value 5 bar 0; jukebox EnjoyingMusic axis Happy value 0 bar 0; mp3 EnjoyingMusic axis Happy value 0 bar 0; petbed Comfy axis Uncomfortable value 0 bar 0; cozy warmed yes cozy-while-warm no after-warm gone value 0 bar-vs-before -10"
+        ],
+        "noMatch": [
+          "buff_mood_probe: Ann Lee (household): important FeelingImportant axis Happy value 10 bar 10; idea SharedGreatIdea axis Happy value 5 bar 5; jukebox EnjoyingMusic axis Happy value 10 bar 10; mp3 EnjoyingMusic axis Happy value 10 bar 10; petbed Comfy axis Uncomfortable value 30 bar 30; cozy warmed yes cozy-while-warm no after-warm back value 10 bar-vs-before 0"
+        ]
+      }
+    },
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "fulfilledaxis": false,
+          "fulfilledaxishh": false,
+          "zeromoodbuffs": false,
+          "zeromoodbuffshh": false,
+          "cozyfirerestore": false,
+          "cozyfirerestorehh": false
+        },
+        "waitS": 1,
+        "note": "off: base and hh switches of the three fixes (read per call, hooks are in place at load)"
+      },
+      {
+        "cmd": "buff_mood_probe",
+        "args": {},
+        "waitS": 1,
+        "mustMatch": "important FeelingImportant axis Fulfilled value [1-9]\\d* bar 0;",
+        "note": "verdict line"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BuffFixCheck",
+          "args": [
+            "status"
+          ]
+        },
+        "note": "hooks=11/11 and the fix counters (fulfilledaxis, zeromoodbuffs, cozyfirerestore >= 1 on)"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "fulfilledaxis": true,
+          "fulfilledaxishh": true,
+          "zeromoodbuffs": true,
+          "zeromoodbuffshh": true,
+          "cozyfirerestore": true,
+          "cozyfirerestorehh": true
+        }
+      }
+    ]
+  },
+  {
+    "id": "bufffix-force-on",
+    "bug": "docs/2041 §1, §2, §4: Fulfilled-axis moodlets never move the mood bar; the Jukebox / MP3 player Enjoying Music and the pet bed's Comfy are worth 0; Warm Self drops the fireplace's Cozy Fire source and does not give its mood back",
+    "fix": "ts3fixes BuffFix.cs + WriterMemos.cs BuffAddHook: fulfilledaxis, zeromoodbuffs, cozyfirerestore (+ hh), switches read per call",
+    "save": "any world (a household in live mode)",
+    "switches": [
+      "fulfilledaxis",
+      "fulfilledaxishh",
+      "zeromoodbuffs",
+      "zeromoodbuffshh",
+      "cozyfirerestore",
+      "cozyfirerestorehh"
+    ],
+    "note": "Forced, on arm (UNVERIFIED: built from code, not run). One read, no scene: buff_mood_probe (TEST-ONLY agent) adds each moodlet to the selected Sim with the exact EA call of its source (TraitFunctions FeelingImportant / FromBeingTraitAvantGarde, SocialCallback SharedGreatIdea, Jukebox FromJukeBox, PortableMp3Player FromPortableMP3Player, PetBed Comfy FromSleepingInPetBed, Fireplace CozyFire 10 with a source id then Fireplace Warm Self's Warmed, then Warmed removed) and reads the instance's axis and value and the change of MoodManager.mTargetMoodAxis[0..4] (the slots UpdateMoodLerp sums) in the same call; each moodlet is taken off again. Case check (ilspycmd): AddBuff keeps the data value for int.MaxValue (0 for these rows), MoodManager.AddEffect writes slot 5 for Fulfilled, which UpdateMoodLerp never sums; BuffWarmed.OnAddition calls RemoveElement(CozyFire) with the ref counts cleared, so OnRemoval's BuffActiveCount is 0. The selected Sim is a household Sim, so the hh switches are set with the base ones. Verdict line: buff_mood_probe's line.",
+    "expect": "on: FeelingImportant axis Happy bar = value; jukebox and mp3 value 10, pet bed 30, bar = value; Cozy Fire back with its value after Warmed ends, bar as before Warmed",
+    "regexCases": {
+      "important FeelingImportant axis Happy value [1-9]\\d* bar [1-9]\\d*;": {
+        "match": [
+          "buff_mood_probe: Ann Lee (household): important FeelingImportant axis Happy value 10 bar 10; idea SharedGreatIdea axis Happy value 5 bar 5; jukebox EnjoyingMusic axis Happy value 10 bar 10; mp3 EnjoyingMusic axis Happy value 10 bar 10; petbed Comfy axis Uncomfortable value 30 bar 30; cozy warmed yes cozy-while-warm no after-warm back value 10 bar-vs-before 0"
+        ],
+        "noMatch": [
+          "buff_mood_probe: Ann Lee (household): important FeelingImportant axis Fulfilled value 10 bar 0; idea SharedGreatIdea axis Fulfilled value 5 bar 0; jukebox EnjoyingMusic axis Happy value 0 bar 0; mp3 EnjoyingMusic axis Happy value 0 bar 0; petbed Comfy axis Uncomfortable value 0 bar 0; cozy warmed yes cozy-while-warm no after-warm gone value 0 bar-vs-before -10"
+        ]
+      },
+      "jukebox EnjoyingMusic axis \\w+ value [1-9]\\d* bar [1-9]\\d*; mp3 EnjoyingMusic axis \\w+ value [1-9]\\d* bar [1-9]\\d*; petbed Comfy axis \\w+ value [1-9]\\d* bar [1-9]\\d*;": {
+        "match": [
+          "buff_mood_probe: Ann Lee (household): important FeelingImportant axis Happy value 10 bar 10; idea SharedGreatIdea axis Happy value 5 bar 5; jukebox EnjoyingMusic axis Happy value 10 bar 10; mp3 EnjoyingMusic axis Happy value 10 bar 10; petbed Comfy axis Uncomfortable value 30 bar 30; cozy warmed yes cozy-while-warm no after-warm back value 10 bar-vs-before 0"
+        ],
+        "noMatch": [
+          "buff_mood_probe: Ann Lee (household): important FeelingImportant axis Fulfilled value 10 bar 0; idea SharedGreatIdea axis Fulfilled value 5 bar 0; jukebox EnjoyingMusic axis Happy value 0 bar 0; mp3 EnjoyingMusic axis Happy value 0 bar 0; petbed Comfy axis Uncomfortable value 0 bar 0; cozy warmed yes cozy-while-warm no after-warm gone value 0 bar-vs-before -10",
+          "buff_mood_probe: Ann Lee (household): important FeelingImportant axis Happy value 10 bar 10; idea SharedGreatIdea axis Happy value 5 bar 5; jukebox EnjoyingMusic axis Happy value 10 bar 10; mp3 EnjoyingMusic axis Happy value 10 bar 10; petbed Comfy not added (returned False); cozy warmed yes cozy-while-warm no after-warm back value 10 bar-vs-before 0"
+        ]
+      },
+      "cozy warmed yes cozy-while-warm no after-warm back value [1-9]\\d* bar-vs-before 0$": {
+        "match": [
+          "buff_mood_probe: Ann Lee (household): important FeelingImportant axis Happy value 10 bar 10; idea SharedGreatIdea axis Happy value 5 bar 5; jukebox EnjoyingMusic axis Happy value 10 bar 10; mp3 EnjoyingMusic axis Happy value 10 bar 10; petbed Comfy axis Uncomfortable value 30 bar 30; cozy warmed yes cozy-while-warm no after-warm back value 10 bar-vs-before 0"
+        ],
+        "noMatch": [
+          "buff_mood_probe: Ann Lee (household): important FeelingImportant axis Fulfilled value 10 bar 0; idea SharedGreatIdea axis Fulfilled value 5 bar 0; jukebox EnjoyingMusic axis Happy value 0 bar 0; mp3 EnjoyingMusic axis Happy value 0 bar 0; petbed Comfy axis Uncomfortable value 0 bar 0; cozy warmed yes cozy-while-warm no after-warm gone value 0 bar-vs-before -10"
+        ]
+      }
+    },
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "fulfilledaxis": true,
+          "fulfilledaxishh": true,
+          "zeromoodbuffs": true,
+          "zeromoodbuffshh": true,
+          "cozyfirerestore": true,
+          "cozyfirerestorehh": true
+        },
+        "waitS": 1,
+        "note": "on: base and hh switches of the three fixes (read per call, hooks are in place at load)"
+      },
+      {
+        "cmd": "buff_mood_probe",
+        "args": {},
+        "waitS": 1,
+        "mustMatch": "important FeelingImportant axis Happy value [1-9]\\d* bar [1-9]\\d*;",
+        "note": "verdict line"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BuffFixCheck",
+          "args": [
+            "status"
+          ]
+        },
+        "note": "hooks=11/11 and the fix counters (fulfilledaxis, zeromoodbuffs, cozyfirerestore >= 1 on)"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "fulfilledaxis": true,
+          "fulfilledaxishh": true,
+          "zeromoodbuffs": true,
+          "zeromoodbuffshh": true,
+          "cozyfirerestore": true,
+          "cozyfirerestorehh": true
+        }
+      }
+    ]
+  },
+  {
     "id": "saunawoohoopreg-check",
     "bug": "Sauna WooHoo is offered on a visibly pregnant target: EA tests the actor twice (household-visible) (docs/500)",
     "fix": "ts3fixes EaBugs500.cs: saunawoohoopreg (default off), docs/500",
