@@ -225891,7 +225891,7 @@
       "npcstallend",
       "npcstallendorphan"
     ],
-    "note": "Forced, off arm (UNVERIFIED: built from code, not run). Two settled townies, autonomy off; picked:1 gets EA's call-over wait (wait_talk, TEST-ONLY: Sim.WaitToBeTalkedTo, target picked:2, UserDirected, as SocialInteraction.CallOver pushes it) and the caller never comes. Case check (ilspycmd): WaitToBeTalkedTo.Run loops until CanceledByScript; nothing else ends it. npcstallend's pass (every 10 sim-minutes) tracks the head instance and position; past the limit an instance above Autonomous priority is exempt, and with no situation on the Sim its exempt kind is orphan (NpcStallEndCore.ExemptKind). The 3 sim-hour wait is skipped by the TEST-ONLY aid NpcStallEndCheck(\"age:<name>\") (the tracked start set back past the limit, nothing else). Verdict lines: NpcStallEndCheck result and where:<name>. Hollow: the wait never tracked with 0 situations (the where: line names the head, situations and role).",
+    "note": "Forced, off arm (UNVERIFIED in game: run 1217's off arm picked a Sim in a situation and its anchored where: check could not match the JSON answer; both fixed). wait_talk {pick: true} (TEST-ONLY) takes two settled townies in no situation, autonomy off, and gives one EA's call-over wait (Sim.WaitToBeTalkedTo, target the other, UserDirected, as SocialInteraction.CallOver pushes it); the caller never comes. Case check (ilspycmd): WaitToBeTalkedTo.Run loops until CanceledByScript; nothing else ends it. npcstallend's pass (every 10 sim-minutes) tracks the head instance and position; past the limit an instance above Autonomous priority is exempt, and with no situation on the Sim its exempt kind is orphan (NpcStallEndCore.ExemptKind). Gate: the wait is the head, tracked, situations 0, role none. The 3 sim-hour wait is skipped by the TEST-ONLY aid NpcStallEndCheck(\"age:<name>\") (the tracked start set back past the limit, nothing else). Verdict lines: NpcStallEndCheck result and where:<name> (fix_check answers {\"result\": text}: its regexes anchor on '\"result\":\"').",
     "expect": "off: result pushed with no situation >= 1, off: would end >= 1, orphans ended 0, errors 0 / 0; where: still WaitToBeTalkedTo, verdict exempt",
     "regexCases": {
       "orphan switch off\\): .*pushed with no situation [1-9]\\d*\\), orphans ended 0, off: would end [1-9]\\d*, skipped \\d+, errors 0 / 0": {
@@ -225903,20 +225903,21 @@
           "npcstallend (switch on, orphan switch off): passes 14, ended 0, exempt 3 (household 2, player joint 0, pushed in a situation 1, pushed with no situation 0), orphans ended 0, off: would end 0, skipped 4, errors 0 / 0"
         ]
       },
-      "^where: .*head \\S*WaitToBeTalkedTo\\S* priority UserDirected.*verdict exempt": {
+      "\"result\":\"where: [^\"]*head \\S*WaitToBeTalkedTo\\S* priority UserDirected[^\"]*verdict exempt": {
         "match": [
-          "where: Ann Lee, head Sims3.Gameplay.Actors.Sim+WaitToBeTalkedTo+Definition priority UserDirected target Bo Day, situations 0, role none, routing no, tracked 3.30 sim-h, verdict exempt"
+          "{\"result\":\"where: Ann Lee, head Sims3.Gameplay.Actors.Sim+WaitToBeTalkedTo+Definition priority UserDirected target Bo Day, situations 0, role none, routing no, tracked 3.30 sim-h, verdict exempt\"}"
         ],
         "noMatch": [
-          "where: Ann Lee, no head interaction, situations 0, role none, routing no, not tracked"
+          "{\"result\":\"where: Ann Lee, no head interaction, situations 0, role none, routing no, not tracked\"}",
+          "{\"result\":\"where: Ann Lee, head Sims3.Gameplay.Socializing.SocialInteractionA+Definition priority Autonomous, situations 0, role none, routing no, tracked 0.02 sim-h, verdict none\"}"
         ]
       },
-      "age: set back past the [\\d.]+ sim-h limit": {
+      "\"result\":\"age: set back past the [\\d.]+ sim-h limit: .*head \\S*WaitToBeTalkedTo": {
         "match": [
-          "age: set back past the 3 sim-h limit: Ann Lee, head Sims3.Gameplay.Actors.Sim+WaitToBeTalkedTo+Definition priority UserDirected target Bo Day, situations 0, role none, routing no, tracked 3.25 sim-h, verdict none"
+          "{\"result\":\"age: set back past the 3 sim-h limit: Ann Lee, head Sims3.Gameplay.Actors.Sim+WaitToBeTalkedTo+Definition priority UserDirected target Bo Day, situations 0, role none, routing no, tracked 3.25 sim-h, verdict none\"}"
         ],
         "noMatch": [
-          "age: not set (not tracked yet): Ann Lee, head Sims3.Gameplay.Actors.Sim+WaitToBeTalkedTo+Definition priority UserDirected target Bo Day, situations 0, role none, routing no, not tracked"
+          "{\"result\":\"age: not set (not tracked yet): Ann Lee, no head interaction, situations 1, role none, routing no, not tracked\"}"
         ]
       },
       "head \\S*WaitToBeTalkedTo\\S* priority UserDirected.*, situations 0, role none, .*tracked [\\d.]+ sim-h, verdict none": {
@@ -225924,16 +225925,16 @@
           "where: Ann Lee, head Sims3.Gameplay.Actors.Sim+WaitToBeTalkedTo+Definition priority UserDirected target Bo Day, situations 0, role none, routing no, tracked 0.17 sim-h, verdict none"
         ],
         "noMatch": [
-          "where: Ann Lee, head Sims3.Gameplay.Actors.Sim+WaitToBeTalkedTo+Definition priority UserDirected target Bo Day, situations 1, role none, routing no, tracked 0.17 sim-h, verdict none",
+          "where: Ann Lee, no head interaction, situations 1, role none, routing no, not tracked",
           "where: Ann Lee, head Sims3.Gameplay.Actors.Sim+WaitToBeTalkedTo+Definition priority UserDirected target Bo Day, situations 0, role Bartender, routing no, tracked 0.17 sim-h, verdict none"
         ]
       }
     },
     "cleanup": [
       {
-        "cmd": "cancel_interactions",
+        "cmd": "wait_talk",
         "args": {
-          "sim": "picked:1"
+          "end": true
         }
       },
       {
@@ -225979,37 +225980,6 @@
         }
       },
       {
-        "cmd": "pick_sims",
-        "setup": true,
-        "args": {
-          "age": "youngadult,adult",
-          "count": 2,
-          "townies": true,
-          "noPets": true
-        },
-        "waitS": 1,
-        "mustMatch": "\"count\":[2-9]",
-        "hollow": "fewer than 2 townies",
-        "note": "picked:1 waits to be talked to, picked:2 the caller who never comes (a role makes the stall busy: the tracked gate needs role none)"
-      },
-      {
-        "cmd": "autonomy",
-        "args": {
-          "sim": "picked:1",
-          "enabled": false
-        },
-        "waitS": 1
-      },
-      {
-        "cmd": "autonomy",
-        "args": {
-          "sim": "picked:2",
-          "enabled": false
-        },
-        "waitS": 1,
-        "note": "the caller stays idle: the social that would end the wait never starts"
-      },
-      {
         "cmd": "patches",
         "args": {
           "npcstallend": true,
@@ -226020,40 +225990,31 @@
         "note": "arm off: npcstallend on (its 10 sim-minute pass tracks the stall), npcstallendorphan off (counts exempt orphan 9615 and would end 9617) (read at runtime); watchdogidle off: no other fix ends the wait"
       },
       {
-        "cmd": "place_sim",
-        "args": {
-          "sim": "picked:1",
-          "x": 389.4,
-          "z": 1360.1
-        },
-        "waitS": 2,
-        "note": "East Tradewinds Shipping Co. (unseen; any spot works: the pass looks at every NPC)"
-      },
-      {
         "cmd": "wait_talk",
         "args": {
-          "sim": "picked:1",
-          "caller": "picked:2"
+          "pick": true
         },
         "waitS": 3,
+        "setup": true,
         "mustMatch": "\"queued\":true",
-        "note": "TEST-ONLY: EA's call-over wait as SocialInteraction.CallOver pushes it (Sim.WaitToBeTalkedTo on the called Sim, target the caller, UserDirected, not autonomous); it loops until CanceledByScript, here with no social coming and no situation behind it"
+        "hollow": "fewer than 2 settled townies in no situation in the world",
+        "note": "TEST-ONLY: two settled townies (no role, a home lot) in no situation, standing, autonomy off for both (wait_talk's own pick: sib1217forceoff's picked Sim was in a situation and lost the wait); then EA's call-over wait as SocialInteraction.CallOver pushes it (Sim.WaitToBeTalkedTo on the called Sim, target the caller, UserDirected, not autonomous); it loops until CanceledByScript, here with no social coming and no situation behind it"
       },
       {
         "cmd": "fix_check",
         "args": {
           "method": "NpcStallEndCheck",
           "arg": "where:",
-          "sim": "picked:1"
+          "waitSim": true
         },
         "waitS": 0,
-        "note": "the pass tracks the wait (head WaitToBeTalkedTo, no situation)",
+        "note": "gate: the push is the head interaction and the pass tracks it, with no situation and no role",
         "until": {
           "cmd": "fix_check",
           "args": {
             "method": "NpcStallEndCheck",
             "arg": "where:",
-            "sim": "picked:1"
+            "waitSim": true
           },
           "all": [
             {
@@ -226063,7 +226024,7 @@
           ],
           "everyS": 5,
           "maxS": 180,
-          "hollow": "the wait was never tracked with no situation and no role (another interaction took the head, the Sim moved, a situation holds him, or he has a role: the where: line says which)"
+          "hollow": "the wait was never tracked as the head with no situation and no role (another interaction took the head, the Sim moved, a situation holds him, or he has a role: the where: line says which)"
         },
         "max": 2000
       },
@@ -226072,11 +226033,11 @@
         "args": {
           "method": "NpcStallEndCheck",
           "arg": "age:",
-          "sim": "picked:1"
+          "waitSim": true
         },
         "waitS": 0,
         "max": 2000,
-        "mustMatch": "age: set back past the [\\d.]+ sim-h limit",
+        "mustMatch": "\"result\":\"age: set back past the [\\d.]+ sim-h limit: .*head \\S*WaitToBeTalkedTo",
         "note": "TEST-ONLY aid: the tracked stall's start set back past kNpcStallEndHours (3 sim-h do not fit a short load); the next pass judges it as after a real 3 sim-h stall"
       },
       {
@@ -226084,7 +226045,7 @@
         "args": {
           "method": "NpcStallEndCheck",
           "arg": "where:",
-          "sim": "picked:1"
+          "waitSim": true
         },
         "waitS": 0,
         "note": "the next 10 sim-minute pass judged it",
@@ -226093,7 +226054,7 @@
           "args": {
             "method": "NpcStallEndCheck",
             "arg": "where:",
-            "sim": "picked:1"
+            "waitSim": true
           },
           "all": [
             {
@@ -226125,11 +226086,11 @@
         "args": {
           "method": "NpcStallEndCheck",
           "arg": "where:",
-          "sim": "picked:1"
+          "waitSim": true
         },
         "waitS": 20,
         "max": 2000,
-        "mustMatch": "^where: .*head \\S*WaitToBeTalkedTo\\S* priority UserDirected.*verdict exempt",
+        "mustMatch": "\"result\":\"where: [^\"]*head \\S*WaitToBeTalkedTo\\S* priority UserDirected[^\"]*verdict exempt",
         "note": "off: EA's outcome: still waiting to be talked to (judged exempt, left alone), 20 s after the verdict"
       }
     ]
@@ -226143,7 +226104,7 @@
       "npcstallend",
       "npcstallendorphan"
     ],
-    "note": "Forced, on arm (UNVERIFIED: built from code, not run). Two settled townies, autonomy off; picked:1 gets EA's call-over wait (wait_talk, TEST-ONLY: Sim.WaitToBeTalkedTo, target picked:2, UserDirected, as SocialInteraction.CallOver pushes it) and the caller never comes. Case check (ilspycmd): WaitToBeTalkedTo.Run loops until CanceledByScript; nothing else ends it. npcstallend's pass (every 10 sim-minutes) tracks the head instance and position; past the limit an instance above Autonomous priority is exempt, and with no situation on the Sim its exempt kind is orphan (NpcStallEndCore.ExemptKind). The 3 sim-hour wait is skipped by the TEST-ONLY aid NpcStallEndCheck(\"age:<name>\") (the tracked start set back past the limit, nothing else). Verdict lines: NpcStallEndCheck result and where:<name>. Hollow: the wait never tracked with 0 situations (the where: line names the head, situations and role).",
+    "note": "Forced, on arm (UNVERIFIED in game: run 1217's off arm picked a Sim in a situation and its anchored where: check could not match the JSON answer; both fixed). wait_talk {pick: true} (TEST-ONLY) takes two settled townies in no situation, autonomy off, and gives one EA's call-over wait (Sim.WaitToBeTalkedTo, target the other, UserDirected, as SocialInteraction.CallOver pushes it); the caller never comes. Case check (ilspycmd): WaitToBeTalkedTo.Run loops until CanceledByScript; nothing else ends it. npcstallend's pass (every 10 sim-minutes) tracks the head instance and position; past the limit an instance above Autonomous priority is exempt, and with no situation on the Sim its exempt kind is orphan (NpcStallEndCore.ExemptKind). Gate: the wait is the head, tracked, situations 0, role none. The 3 sim-hour wait is skipped by the TEST-ONLY aid NpcStallEndCheck(\"age:<name>\") (the tracked start set back past the limit, nothing else). Verdict lines: NpcStallEndCheck result and where:<name> (fix_check answers {\"result\": text}: its regexes anchor on '\"result\":\"').",
     "expect": "on: result orphans ended >= 1, errors 0 / 0; where: the wait is gone",
     "regexCases": {
       "orphan switch on\\): .*orphans ended [1-9]\\d*, off: would end \\d+, skipped \\d+, errors 0 / 0": {
@@ -226155,20 +226116,21 @@
           "npcstallend (switch on, orphan switch on): passes 14, ended 0, exempt 3 (household 2, player joint 0, pushed in a situation 1, pushed with no situation 0), orphans ended 0, off: would end 0, skipped 4, errors 0 / 0"
         ]
       },
-      "^where: (?!.*head \\S*WaitToBeTalkedTo)": {
+      "\"result\":\"where: (?![^\"]*WaitToBeTalkedTo)": {
         "match": [
-          "where: Ann Lee, no head interaction, situations 0, role none, routing no, not tracked"
+          "{\"result\":\"where: Ann Lee, no head interaction, situations 0, role none, routing no, not tracked\"}",
+          "{\"result\":\"where: Ann Lee, head Sims3.Gameplay.Socializing.SocialInteractionA+Definition priority Autonomous, situations 0, role none, routing no, tracked 0.02 sim-h, verdict none\"}"
         ],
         "noMatch": [
-          "where: Ann Lee, head Sims3.Gameplay.Actors.Sim+WaitToBeTalkedTo+Definition priority UserDirected target Bo Day, situations 0, role none, routing no, tracked 3.30 sim-h, verdict exempt"
+          "{\"result\":\"where: Ann Lee, head Sims3.Gameplay.Actors.Sim+WaitToBeTalkedTo+Definition priority UserDirected target Bo Day, situations 0, role none, routing no, tracked 3.30 sim-h, verdict exempt\"}"
         ]
       },
-      "age: set back past the [\\d.]+ sim-h limit": {
+      "\"result\":\"age: set back past the [\\d.]+ sim-h limit: .*head \\S*WaitToBeTalkedTo": {
         "match": [
-          "age: set back past the 3 sim-h limit: Ann Lee, head Sims3.Gameplay.Actors.Sim+WaitToBeTalkedTo+Definition priority UserDirected target Bo Day, situations 0, role none, routing no, tracked 3.25 sim-h, verdict none"
+          "{\"result\":\"age: set back past the 3 sim-h limit: Ann Lee, head Sims3.Gameplay.Actors.Sim+WaitToBeTalkedTo+Definition priority UserDirected target Bo Day, situations 0, role none, routing no, tracked 3.25 sim-h, verdict none\"}"
         ],
         "noMatch": [
-          "age: not set (not tracked yet): Ann Lee, head Sims3.Gameplay.Actors.Sim+WaitToBeTalkedTo+Definition priority UserDirected target Bo Day, situations 0, role none, routing no, not tracked"
+          "{\"result\":\"age: not set (not tracked yet): Ann Lee, no head interaction, situations 1, role none, routing no, not tracked\"}"
         ]
       },
       "head \\S*WaitToBeTalkedTo\\S* priority UserDirected.*, situations 0, role none, .*tracked [\\d.]+ sim-h, verdict none": {
@@ -226176,16 +226138,16 @@
           "where: Ann Lee, head Sims3.Gameplay.Actors.Sim+WaitToBeTalkedTo+Definition priority UserDirected target Bo Day, situations 0, role none, routing no, tracked 0.17 sim-h, verdict none"
         ],
         "noMatch": [
-          "where: Ann Lee, head Sims3.Gameplay.Actors.Sim+WaitToBeTalkedTo+Definition priority UserDirected target Bo Day, situations 1, role none, routing no, tracked 0.17 sim-h, verdict none",
+          "where: Ann Lee, no head interaction, situations 1, role none, routing no, not tracked",
           "where: Ann Lee, head Sims3.Gameplay.Actors.Sim+WaitToBeTalkedTo+Definition priority UserDirected target Bo Day, situations 0, role Bartender, routing no, tracked 0.17 sim-h, verdict none"
         ]
       }
     },
     "cleanup": [
       {
-        "cmd": "cancel_interactions",
+        "cmd": "wait_talk",
         "args": {
-          "sim": "picked:1"
+          "end": true
         }
       },
       {
@@ -226231,37 +226193,6 @@
         }
       },
       {
-        "cmd": "pick_sims",
-        "setup": true,
-        "args": {
-          "age": "youngadult,adult",
-          "count": 2,
-          "townies": true,
-          "noPets": true
-        },
-        "waitS": 1,
-        "mustMatch": "\"count\":[2-9]",
-        "hollow": "fewer than 2 townies",
-        "note": "picked:1 waits to be talked to, picked:2 the caller who never comes (a role makes the stall busy: the tracked gate needs role none)"
-      },
-      {
-        "cmd": "autonomy",
-        "args": {
-          "sim": "picked:1",
-          "enabled": false
-        },
-        "waitS": 1
-      },
-      {
-        "cmd": "autonomy",
-        "args": {
-          "sim": "picked:2",
-          "enabled": false
-        },
-        "waitS": 1,
-        "note": "the caller stays idle: the social that would end the wait never starts"
-      },
-      {
         "cmd": "patches",
         "args": {
           "npcstallend": true,
@@ -226272,40 +226203,31 @@
         "note": "arm on: npcstallend on (its 10 sim-minute pass tracks the stall), npcstallendorphan on (read at runtime); watchdogidle off: no other fix ends the wait"
       },
       {
-        "cmd": "place_sim",
-        "args": {
-          "sim": "picked:1",
-          "x": 389.4,
-          "z": 1360.1
-        },
-        "waitS": 2,
-        "note": "East Tradewinds Shipping Co. (unseen; any spot works: the pass looks at every NPC)"
-      },
-      {
         "cmd": "wait_talk",
         "args": {
-          "sim": "picked:1",
-          "caller": "picked:2"
+          "pick": true
         },
         "waitS": 3,
+        "setup": true,
         "mustMatch": "\"queued\":true",
-        "note": "TEST-ONLY: EA's call-over wait as SocialInteraction.CallOver pushes it (Sim.WaitToBeTalkedTo on the called Sim, target the caller, UserDirected, not autonomous); it loops until CanceledByScript, here with no social coming and no situation behind it"
+        "hollow": "fewer than 2 settled townies in no situation in the world",
+        "note": "TEST-ONLY: two settled townies (no role, a home lot) in no situation, standing, autonomy off for both (wait_talk's own pick: sib1217forceoff's picked Sim was in a situation and lost the wait); then EA's call-over wait as SocialInteraction.CallOver pushes it (Sim.WaitToBeTalkedTo on the called Sim, target the caller, UserDirected, not autonomous); it loops until CanceledByScript, here with no social coming and no situation behind it"
       },
       {
         "cmd": "fix_check",
         "args": {
           "method": "NpcStallEndCheck",
           "arg": "where:",
-          "sim": "picked:1"
+          "waitSim": true
         },
         "waitS": 0,
-        "note": "the pass tracks the wait (head WaitToBeTalkedTo, no situation)",
+        "note": "gate: the push is the head interaction and the pass tracks it, with no situation and no role",
         "until": {
           "cmd": "fix_check",
           "args": {
             "method": "NpcStallEndCheck",
             "arg": "where:",
-            "sim": "picked:1"
+            "waitSim": true
           },
           "all": [
             {
@@ -226315,7 +226237,7 @@
           ],
           "everyS": 5,
           "maxS": 180,
-          "hollow": "the wait was never tracked with no situation and no role (another interaction took the head, the Sim moved, a situation holds him, or he has a role: the where: line says which)"
+          "hollow": "the wait was never tracked as the head with no situation and no role (another interaction took the head, the Sim moved, a situation holds him, or he has a role: the where: line says which)"
         },
         "max": 2000
       },
@@ -226324,11 +226246,11 @@
         "args": {
           "method": "NpcStallEndCheck",
           "arg": "age:",
-          "sim": "picked:1"
+          "waitSim": true
         },
         "waitS": 0,
         "max": 2000,
-        "mustMatch": "age: set back past the [\\d.]+ sim-h limit",
+        "mustMatch": "\"result\":\"age: set back past the [\\d.]+ sim-h limit: .*head \\S*WaitToBeTalkedTo",
         "note": "TEST-ONLY aid: the tracked stall's start set back past kNpcStallEndHours (3 sim-h do not fit a short load); the next pass judges it as after a real 3 sim-h stall"
       },
       {
@@ -226336,7 +226258,7 @@
         "args": {
           "method": "NpcStallEndCheck",
           "arg": "where:",
-          "sim": "picked:1"
+          "waitSim": true
         },
         "waitS": 0,
         "note": "the next 10 sim-minute pass judged it",
@@ -226345,7 +226267,7 @@
           "args": {
             "method": "NpcStallEndCheck",
             "arg": "where:",
-            "sim": "picked:1"
+            "waitSim": true
           },
           "all": [
             {
@@ -226377,11 +226299,11 @@
         "args": {
           "method": "NpcStallEndCheck",
           "arg": "where:",
-          "sim": "picked:1"
+          "waitSim": true
         },
         "waitS": 0,
         "max": 2000,
-        "mustMatch": "^where: (?!.*head \\S*WaitToBeTalkedTo)",
+        "mustMatch": "\"result\":\"where: (?![^\"]*WaitToBeTalkedTo)",
         "note": "on: the wait is gone (EA's cancel: CanceledByScript ends its loop)"
       }
     ]
