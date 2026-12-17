@@ -12,15 +12,23 @@ using Sims3.SimIFace;
 
 namespace Ts3Agent
 {
-    // TEST-ONLY setup of the forced repro boatgetout-force-{off,on} (docs/2007 §3, ts3fixes boatroutenull GetOutIntoWater):
-    // EA's own water taxi (Vehicle.CreateTaxiBoat, "BoatTaxiBoat") on the sea by the shore nearest the active Sim, two NPCs of
-    // one household board it with EA's Board Boat (the first is the driver, the second a passenger: BoatTaxi seats passengers
-    // in Slot.None), then the passenger gets EA's Get Out Into Water (GetOutOfBoat.GetOutIntoWaterSingleton): GetOut ->
-    // GetOutIntoWater with no specific position -> GetRoutingSlotForSeatSlot(Slot.None) -> a random pick of the boat's
-    // routing slots, which throws "The list is empty" on a model with none (switch off) or is answered false (switch on).
-    //   boat_taxi_getout {setup: true} | {poll: true} (advances: driver boards, passenger boards, get out pushed, done) | {end: true}
-    // The answer's "line" reads the game state and ts3fixes' counters 9662-9664; script errors are counted through NRaas
-    // ErrorTrap's ScriptCore.ExceptionTrap.OnScriptError when it is installed ("n/a" otherwise).
+    // TEST-ONLY setup of the forced repro boatgetout-force-{off,on} (docs/2007 §3, ts3fixes boatroutenull GetOutIntoWater).
+    // The soak hit (hbnodest1212-ip: "boatlandstuck: pass threw ArgumentException: The list is empty") was a GetOut that
+    // reached GetOutIntoWater with a seat EA does not map and an empty GetRoutingSlots(). Only BoatTaxi seats in Slot.None
+    // (AddToVehiclePassenger), and a live taxi has 4 routing slots (forced run 1217: routing_slots 4), so the list is empty
+    // because GetRoutingSlots() reads Slots.GetRoutingSlotNames(ObjectId) of a destroyed boat: the natural boatroutenull
+    // state (docs/51 I-636-3: a Sim seated in a disposed boat, "destroyed True"). Staging:
+    //   EA's water taxi (Vehicle.CreateTaxiBoat) by the shore nearest the active Sim, owned by the home lot of two NPCs of one
+    //   household; both board with EA's Board Boat (the first drives, ContainmentSlot_1; the second sits in Slot.None); the
+    //   driver gets out with EA's Get Out Of Boat (the taxi stays: a passenger is left, BoatTaxi.ShouldRelease); the taxi is
+    //   destroyed under the passenger (GameObject.Destroy destroys only objects in containment slots: none is left); then,
+    //   in a one-shot task, EA's Boat.GetOut(passenger, land spot, bOnReset false, tryWaterFirst true, no houseboat, no water
+    //   spot), the call GetOutOfBoat.Run makes for a passenger who swims: GetOutIntoWater(a, Vector3.Invalid) ->
+    //   GetRoutingSlotForSeatSlot(Slot.None) -> RandomUtil.GetRandomObjectFromList(empty) throws (switch off) or answers
+    //   false and GetOut goes on to land (switch on).
+    //   boat_taxi_getout {setup: true} | {poll: true} (one stage per poll) | {end: true}
+    // The answer's "line" reads the game state, the exception the GetOut call threw (caught here) and ts3fixes' counters
+    // 9662-9664 as deltas from setup; script errors through NRaas ErrorTrap's OnScriptError when installed ("n/a" otherwise).
     public static partial class Handlers
     {
         static void RegisterBoatTaxiGetOut()
@@ -32,7 +40,6 @@ namespace Ts3Agent
         static Sim sBtgDriver, sBtgPassenger;
         static string sBtgStage = "none", sBtgFirstError;
         static int sBtgErrors, sBtgBase0, sBtgBase1, sBtgBase2, sBtgPolls;
-        static bool sBtgPushed;
         static FieldInfo sBtgTrapField;
         static Delegate sBtgTrapHook;
         static string sBtgTrap = "n/a";
@@ -50,7 +57,7 @@ namespace Ts3Agent
         static object BtgSetup()
         {
             BtgEnd();
-            sBtgStage = "none"; sBtgFirstError = null; sBtgErrors = 0; sBtgPushed = false; sBtgPolls = 0;
+            sBtgStage = "none"; sBtgFirstError = null; sBtgErrors = 0; sBtgPolls = 0; sBtgThrew = null; sBtgSlotsAfter = -1; sBtgCalled = sBtgReturned = false;
             // two NPCs of one non-active household with a home lot, teen or older, humans, nothing in hand (Board Boat's owner test:
             // the boat's owner lot is their home)
             Dictionary<Household, List<Sim>> by = new Dictionary<Household, List<Sim>>();
@@ -101,7 +108,11 @@ namespace Ts3Agent
             return sib != null && sib.Container == sBtgBoat;
         }
 
-        // one step per poll: driver boards, passenger boards, Get Out Into Water pushed, done (the passenger left the interaction)
+        static string sBtgThrew;
+        static int sBtgSlotsAfter = -1;
+        static bool sBtgCalled, sBtgReturned;
+        static Vector3 sBtgLand;
+
         static object BtgPoll()
         {
             Dictionary<string, object> r = Util.Obj();
@@ -110,36 +121,70 @@ namespace Ts3Agent
             InteractionPriority prio = new InteractionPriority(InteractionPriorityLevel.UserDirected);
             Slot ds, ps;
             bool dIn = BtgAboard(sBtgDriver, out ds), pIn = BtgAboard(sBtgPassenger, out ps);
-            if (sBtgStage == "placed" || sBtgStage == "driver boarding")
+            switch (sBtgStage)
             {
-                if (dIn) sBtgStage = "driver aboard";
-                else if (sBtgDriver.InteractionQueue.Count == 0 && !sBtgBoat.HasBeenDestroyed)
-                {
-                    r["queued"] = sBtgDriver.InteractionQueue.Add(Boat.BoardBoat.Singleton.CreateInstance(sBtgBoat, sBtgDriver, prio, false, true));
-                    sBtgStage = "driver boarding";
-                }
+                case "placed":
+                case "driver boarding":
+                    if (dIn) sBtgStage = "driver aboard";
+                    else if (sBtgDriver.InteractionQueue.Count == 0)
+                    {
+                        r["queued"] = sBtgDriver.InteractionQueue.Add(Boat.BoardBoat.Singleton.CreateInstance(sBtgBoat, sBtgDriver, prio, false, true));
+                        sBtgStage = "driver boarding";
+                    }
+                    break;
+                case "driver aboard":
+                case "passenger boarding":
+                    if (pIn) sBtgStage = "passenger aboard";
+                    else if (sBtgPassenger.InteractionQueue.Count == 0)
+                    {
+                        r["queued"] = sBtgPassenger.InteractionQueue.Add(Boat.BoardBoat.Singleton.CreateInstance(sBtgBoat, sBtgPassenger, prio, false, true));
+                        sBtgStage = "passenger boarding";
+                    }
+                    break;
+                case "passenger aboard":
+                    if (!pIn) { sBtgStage = "passenger left before the stage"; break; }
+                    if (ps != Slot.None) { sBtgStage = "passenger seat " + ps + ", not Slot.None"; break; }
+                    if (!dIn) { sBtgStage = "driver out"; break; }
+                    if (sBtgDriver.InteractionQueue.Count == 0)
+                        r["queued"] = sBtgDriver.InteractionQueue.Add(Boat.GetOutOfBoat.Singleton.CreateInstance(sBtgBoat, sBtgDriver, prio, false, true));
+                    break;
+                case "driver out":
+                    if (!pIn) { sBtgStage = "passenger left before the stage"; break; }
+                    sBtgPassenger.InteractionQueue.CancelAllInteractions();
+                    if (!BgsLandNear(sBtgBoat.Position, sBtgDriver.Position, out sBtgLand)) sBtgLand = sBtgDriver.Position;
+                    sBtgBoat.Destroy();  // TEST-ONLY: the natural state, a Sim seated in a destroyed boat
+                    Slot[] after = null;
+                    try { after = sBtgBoat.GetRoutingSlots(); } catch (Exception) { }
+                    sBtgSlotsAfter = after != null ? after.Length : -1;
+                    sBtgStage = "taxi destroyed";
+                    break;
+                case "taxi destroyed":
+                    if (!(sBtgPassenger.Posture is SittingInBoat)) { sBtgStage = "passenger left the boat posture before the call"; break; }
+                    sBtgCalled = true;
+                    Boat b = sBtgBoat;
+                    Sim p = sBtgPassenger;
+                    Vector3 land = sBtgLand;
+                    Simulator.AddObject(new Sims3.Gameplay.OneShotFunctionTask(delegate
+                    {
+                        try { b.GetOut(p, land, false, true, null, Vector3.Invalid); }
+                        catch (ResetException) { throw; }
+                        catch (Exception e)
+                        {
+                            string st = e.StackTrace ?? "";
+                            sBtgThrew = e.GetType().Name + ": " + e.Message + (st.IndexOf("GetRoutingSlotForSeatSlot", StringComparison.Ordinal) >= 0 ? " in GetRoutingSlotForSeatSlot" : "");
+                        }
+                        finally { sBtgReturned = true; }
+                    }));
+                    sBtgStage = "get out called";
+                    break;
+                case "get out called":
+                    if (sBtgReturned) sBtgStage = "done";
+                    break;
             }
-            if (sBtgStage == "driver aboard" || sBtgStage == "passenger boarding")
-            {
-                if (pIn) sBtgStage = "passenger aboard";
-                else if (sBtgPassenger.InteractionQueue.Count == 0 && !sBtgBoat.HasBeenDestroyed)
-                {
-                    r["queued"] = sBtgPassenger.InteractionQueue.Add(Boat.BoardBoat.Singleton.CreateInstance(sBtgBoat, sBtgPassenger, prio, false, true));
-                    sBtgStage = "passenger boarding";
-                }
-            }
-            if (sBtgStage == "passenger aboard" && !sBtgPushed)
-            {
-                sBtgPushed = true;
-                r["queued"] = sBtgPassenger.InteractionQueue.Add(Boat.GetOutOfBoat.GetOutIntoWaterSingleton.CreateInstance(sBtgBoat, sBtgPassenger, prio, false, true));
-                sBtgStage = "get out pushed";
-            }
-            else if (sBtgStage == "get out pushed" && !(sBtgPassenger.CurrentInteraction is Boat.GetOutOfBoat) && sBtgPassenger.InteractionQueue.Count == 0)
-                sBtgStage = "done";
             pIn = BtgAboard(sBtgPassenger, out ps);
             r["stage"] = sBtgStage;
             r["polls"] = sBtgPolls;
-            r["driver_aboard"] = dIn;
+            r["driver_aboard"] = BtgAboard(sBtgDriver, out ds);
             r["passenger_aboard"] = pIn;
             r["passenger_seat"] = pIn ? ps.ToString() : null;
             r["line"] = BtgLine();
@@ -151,16 +196,18 @@ namespace Ts3Agent
             Sim p = sBtgPassenger;
             Slot seat;
             bool aboard = BtgAboard(p, out seat);
-            Slot[] slots = sBtgBoat != null && !sBtgBoat.HasBeenDestroyed ? sBtgBoat.GetRoutingSlots() : null;
-            float sea = World.GetSeaLevel();
-            bool land = p != null && !aboard && World.GetTerrainHeight(p.Position.x, p.Position.z) > sea;
+            bool gone = sBtgBoat != null && sBtgBoat.HasBeenDestroyed;
+            Slot[] slots = null;
+            if (sBtgBoat != null && !gone) try { slots = sBtgBoat.GetRoutingSlots(); } catch (Exception) { }
+            int nSlots = gone ? sBtgSlotsAfter : slots != null ? slots.Length : -1;
+            bool land = p != null && !(p.Posture is SittingInBoat) && World.GetTerrainHeight(p.Position.x, p.Position.z) > World.GetSeaLevel();
             bool? on = ModOn("boatroutenull");
             int f = BtgCounter(9662), e = BtgCounter(9663), w = BtgCounter(9664);
             return "boat_taxi_getout: " + (p != null ? p.FullName : "none") + " (npc) " + sBtgStage + ", " + (sBtgBoat != null ? sBtgBoat.GetType().Name : "no boat")
-                + ", routing slots " + (slots != null ? slots.Length.ToString() : "n/a") + ": posture " + (p != null && p.Posture != null ? p.Posture.GetType().Name : "none")
-                + (aboard ? ", aboard seat " + seat : "") + ", on land " + (land ? "yes" : "no") + ", script errors " + (sBtgTrapHook != null ? sBtgErrors.ToString() : "n/a")
-                + (sBtgFirstError != null ? " (" + sBtgFirstError + ")" : "") + "; boatroutenull " + (on == true ? "on" : on == false ? "off" : "unknown")
-                + ": answered false " + (f - sBtgBase0) + ", would " + (w - sBtgBase2) + ", errors " + (e - sBtgBase1);
+                + (gone ? " destroyed" : "") + ", routing slots " + (nSlots >= 0 ? nSlots.ToString() : "n/a") + ": posture " + (p != null && p.Posture != null ? p.Posture.GetType().Name : "none")
+                + (aboard ? ", seat " + seat : "") + ", on land " + (land ? "yes" : "no") + ", EA's GetOut " + (!sBtgCalled ? "not called" : !sBtgReturned ? "running" : sBtgThrew != null ? "threw " + sBtgThrew : "returned")
+                + ", script errors " + (sBtgTrapHook != null ? sBtgErrors.ToString() : "n/a") + (sBtgFirstError != null ? " (" + sBtgFirstError + ")" : "")
+                + "; boatroutenull " + (on == true ? "on" : on == false ? "off" : "unknown") + ": answered false " + (f - sBtgBase0) + ", would " + (w - sBtgBase2) + ", errors " + (e - sBtgBase1);
         }
 
         static object BtgEnd()
@@ -170,13 +217,13 @@ namespace Ts3Agent
             BtgTrapOff();
             foreach (Sim s in new Sim[] { sBtgPassenger, sBtgDriver })
             {
-                Slot seat;
-                try { if (s != null && !s.HasBeenDestroyed && s.Posture is SittingInBoat && !BtgAboard(s, out seat)) s.SetObjectToReset(); }  // EA's thrown GetOut left the boat posture
-                catch (Exception) { }
                 try
                 {
-                    if (s != null && BtgAboard(s, out seat))
+                    if (s == null || s.HasBeenDestroyed || !(s.Posture is SittingInBoat)) continue;
+                    Slot seat;
+                    if (sBtgBoat != null && !sBtgBoat.HasBeenDestroyed && BtgAboard(s, out seat))
                         s.InteractionQueue.Add(Boat.GetOutOfBoat.Singleton.CreateInstance(sBtgBoat, s, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true));
+                    else s.SetObjectToReset();  // left in the boat posture of a destroyed taxi (EA's thrown GetOut): EA's reset
                 }
                 catch (Exception) { }
             }
