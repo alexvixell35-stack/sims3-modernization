@@ -114126,6 +114126,7 @@
       {
         "cmd": "buff_mood_probe",
         "args": {},
+        "max": 1200,
         "waitS": 1,
         "mustMatch": "important FeelingImportant axis Fulfilled value [1-9]\\d* bar 0;",
         "note": "verdict line"
@@ -114214,6 +114215,7 @@
       {
         "cmd": "buff_mood_probe",
         "args": {},
+        "max": 1200,
         "waitS": 1,
         "mustMatch": "important FeelingImportant axis Happy value [1-9]\\d* bar [1-9]\\d*;",
         "note": "verdict line"
