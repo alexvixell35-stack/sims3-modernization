@@ -126,11 +126,15 @@ specific water position, the seat is not one EA maps, the boat type keeps EA's `
 `GetRoutingSlots()` is empty, `GetOutIntoWater` answers false before its body, its own answer when no water spot is
 found. `GetOut` then takes its land branch (`GetOutOntoLand` at the shoreline spot `GetOutOfBoat.Run` passed in), as
 after any failed water exit. Every Sim (an exception becomes EA's failed answer); no teleport beyond EA's own land exit.
-Counters [9662] answered false, [9663] errors (EA's body ran), 9664 spare. Rule: `BoatRouteNullCore.WaterEntry`;
+Counters [9662] answered false, [9663] errors (EA's body ran), [9664] compare mode (armed, switch off after: the case met, EA's body runs). Rule: `BoatRouteNullCore.WaterEntry`;
 self-check `tools/selftest/boatroutenull` (6 more hand mutants, 14 in all).
 
 Pre-mortem: if `GetOutOntoLand` also fails (no valid shoreline spot), EA's GetOut pops the posture where the boat is,
 the same end EA gives a failed water and land exit. Siblings (leads, no hit in our logs): `DrillHole` (two random picks
 of `GetRoutingSlots()` on EA's own fixed model); rabbit-hole `EnterSlots` picks are guarded in `RabbitHoleDirect.cs`.
-Forced repro not feasible (needs a water-taxi passenger who can swim, a Go Home from the water and a boat model with
-no routing slots in one short load); a held soak job on Isla Paradiso is the proof route.
+Forced repro `boatgetout-force-off` / `-on` (built 2026-12-17, not yet run; Isla Paradiso): agent `boat_taxi_getout`
+(TEST-ONLY) makes EA's own water taxi (`Vehicle.CreateTaxiBoat`) by the shore, two NPCs of one household board it with
+EA's Board Boat (the second sits in `Slot.None`), then the passenger gets EA's Get Out Into Water. Setup gate: the taxi
+model's `GetRoutingSlots()` is empty; if it is not, the run is HOLLOW and names it (the soak hit's boat model is
+inferred). Off (armed at load, switch set off after): [9664] counts the case and EA's pick throws; on: [9662] and the
+passenger goes on to land, script errors 0.

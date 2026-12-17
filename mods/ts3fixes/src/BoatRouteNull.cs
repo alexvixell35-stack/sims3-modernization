@@ -129,8 +129,9 @@ namespace Ts3Fixes
         // boatroutenull on (hook installed only then) that case answers false before EA's body, GetOutIntoWater's own result
         // when no water spot is found: GetOut then takes its land branch (GetOutOntoLand at the shoreline spot
         // GetOutOfBoat.Run passed in) as for any failed water exit. Every Sim: an exception becomes EA's failed answer.
-        // Counters [9662] answered false, [9663] errors (EA's body runs).
-        const int kBrnWater = 9662, kBrnWaterErr = 9663;
+        // Counters [9662] answered false, [9663] errors (EA's body runs), [9664] compare mode: the case met with the switch set
+        // off after an armed load (EA's body runs and throws).
+        const int kBrnWater = 9662, kBrnWaterErr = 9663, kBrnWaterWould = 9664;
 
         public class BrnWaterHook
         {
@@ -153,6 +154,12 @@ namespace Ts3Fixes
                 Slot[] slots = b.GetRoutingSlots();
                 bool on = ShortcutOn("boatroutenull");
                 int at = BoatRouteNullCore.WaterEntry(on, specificPosition != Vector3.Invalid, BrnSeatMapped(b, seat), slots != null ? slots.Length : 0);
+                if (at == BoatRouteNullCore.kWould)
+                {
+                    PatchCounters()[kBrnWaterWould]++;
+                    VlLog("boatroutenull", "boatroutenull: off: would return false: " + a.FullName + " (" + (IsPlayerSim(a) ? "household" : "npc") + ") GetOutIntoWater from "
+                        + b.GetType().Name + " " + b.ObjectId.Value.ToString("X16") + " seat " + seat + ", the boat has no routing slots (EA's pick runs)");
+                }
                 if (at != BoatRouteNullCore.kFail) return false;
                 PatchCounters()[kBrnWater]++;
                 VlLog("boatroutenull", "boatroutenull: " + a.FullName + " (" + (IsPlayerSim(a) ? "household" : "npc") + ") GetOutIntoWater from " + b.GetType().Name
