@@ -30,6 +30,7 @@ namespace Ts3Agent
             RegisterThumbCensus(); // ThumbCensusHandlers.cs
             RegisterBoatGone(); // BoatGoneHandlers.cs
             RegisterBoatGetOutStress(); // BoatGetOutStressHandlers.cs
+            RegisterSib745Force(); // Sib745ForceHandlers.cs, docs/745 forced repros (TEST-ONLY)
             RegisterBoatNoPathRepro(); // BoatNoPathReproHandlers.cs, docs/851
             RegisterRouteStorm(); // RouteStormHandlers.cs, docs/668
             RegisterSimHealth(); // SimHealthHandlers.cs: soak health census

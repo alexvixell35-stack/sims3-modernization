@@ -41,6 +41,11 @@ if (!place.includes('sc.Ground = UfOutdoorGround(pos);') || !place.includes('sc.
 if (!place.includes('!IsPlayerSim(sim) && ReferenceEquals(sim.CurrentInteraction, ii) && g.IsRunning')) fail('the case must be asked again after the spot search');
 if (!place.includes('k.Nested = sUswTasks.Count > 0 && sUswTasks.ContainsKey(')) fail('our own replan (unseenskipwalk\'s mark) must not place again');
 if (!place.includes('catch (ResetException) { throw; }')) fail('a reset must pass through');
+// compare mode (forced repro unseenskipmeet-force-off, docs/745 §2): off counts the spot (9830) and returns before any move
+const offAt = place.indexOf('if (!on)'), offEnd = place.indexOf('return false;', offAt), moveAt = place.indexOf('PlaceSim(sim, pos, fwd');
+if (offAt < 0 || moveAt < 0 || offEnd > moveAt || !place.slice(offAt, offEnd).includes('c[UnseenSkipMeetCore.kWouldSlot]++;')) fail('off must count would place and return before PlaceSim');
+if (!glue.includes('return UsmPlaceFor(this, failed, ShortcutOn("unseenskipmeet"));')) fail('the hook must pass the live switch');
+if (!plan.includes('UsmNoteReplan(this, r);')) fail('the replan result must be recorded for the did: check');
 const grp = glue.slice(glue.indexOf('static GoHereWithSituation UsmGroup('), glue.indexOf('static bool UsmPlayerInGroup('));
 if (!grp.includes('!(radius is bool) || !(bool)radius') || !grp.includes('!(hover is bool) || (bool)hover') || !grp.includes('g.BoatWillBeUsed') || !grp.includes('is SwimHereWith'))
   fail('special legs (non-radius, unread flags, hover, boat, swim) must be kept');

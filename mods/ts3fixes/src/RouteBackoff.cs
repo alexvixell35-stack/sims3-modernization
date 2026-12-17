@@ -57,7 +57,10 @@ namespace Ts3Fixes
                 if (sUswInstalled && r.mType != RoutePlanResultType.Succeeded && UswPlace(r)) r = UswReplan();
                 // unseenskipmeet (UnseenSkipMeet.cs, docs/745 §2), armed only when its tuning was on at load: an unseen NPC follower's failed meet-up plan
                 else if (sUsmInstalled && r.mType != RoutePlanResultType.Succeeded && UsmPlace(r))
+                {
                     r = UswReplan(UnseenSkipMeetCore.kSlot + UnseenSkipMeetCore.kCReplanOk, UnseenSkipMeetCore.kSlot + UnseenSkipMeetCore.kCReplanFail);
+                    UsmNoteReplan(this, r);
+                }
                 return r;
             }
 

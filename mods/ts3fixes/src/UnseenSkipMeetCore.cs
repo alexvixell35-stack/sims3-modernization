@@ -89,6 +89,35 @@ namespace Ts3Fixes
         public const int kCCases = 0, kCPlaced = 1, kCReplanOk = 2, kCReplanFail = 3, kCSeen = 4, kCDestSeen = 5, kCGroup = 6, kCKind = 7,
             kCGoal = 8, kCLoop = 9, kCNoSpot = 10, kCErrors = 11;
 
+        // compare mode (switch set off after an armed load): a spot that would be taken (docs/registry.md 9830, reservation fixes-9830)
+        public const int kWouldSlot = 9830;
+
+        // names for the did: lines
+        public static string DecideName(int d)
+        {
+            switch (d)
+            {
+                case kSeen: return "seen";
+                case kGroup: return "group";
+                case kKind: return "kind";
+                case kGoal: return "goal";
+                case kDestSeen: return "point seen";
+                case kLoop: return "loop";
+                default: return "none";
+            }
+        }
+        public static string SpotName(int s)
+        {
+            switch (s)
+            {
+                case kSpotNone: return "none";
+                case kSpotSeen: return "seen";
+                case kSpotBad: return "bad";
+                case kSpotStale: return "stale";
+                default: return "ok";
+            }
+        }
+
         // the counter of an answer that is not kGo (-1: none)
         public static int DecideCounter(int d)
         {
