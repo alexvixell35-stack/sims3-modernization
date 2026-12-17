@@ -132,9 +132,11 @@ self-check `tools/selftest/boatroutenull` (6 more hand mutants, 14 in all).
 Pre-mortem: if `GetOutOntoLand` also fails (no valid shoreline spot), EA's GetOut pops the posture where the boat is,
 the same end EA gives a failed water and land exit. Siblings (leads, no hit in our logs): `DrillHole` (two random picks
 of `GetRoutingSlots()` on EA's own fixed model); rabbit-hole `EnterSlots` picks are guarded in `RabbitHoleDirect.cs`.
-Forced repro `boatgetout-force-off` / `-on` (built 2026-12-17, not yet run; Isla Paradiso): agent `boat_taxi_getout`
-(TEST-ONLY) makes EA's own water taxi (`Vehicle.CreateTaxiBoat`) by the shore, two NPCs of one household board it with
-EA's Board Boat (the second sits in `Slot.None`), then the passenger gets EA's Get Out Into Water. Setup gate: the taxi
-model's `GetRoutingSlots()` is empty; if it is not, the run is HOLLOW and names it (the soak hit's boat model is
-inferred). Off (armed at load, switch set off after): [9664] counts the case and EA's pick throws; on: [9662] and the
-passenger goes on to land, script errors 0.
+Forced repro `boatgetout-force-off` / `-on` (not yet passed; Isla Paradiso). Run 1217 showed a live water taxi has 4
+routing slots, so the list is empty only for a destroyed boat (`GetRoutingSlots()` reads `Slots.GetRoutingSlotNames` of
+the object id): the natural boatroutenull state of a Sim seated in a disposed boat. The soak hit came through
+boatlandstuck's `GetOut` (`boatlandstuck: pass threw ArgumentException: The list is empty`). Agent `boat_taxi_getout`
+(TEST-ONLY): EA's water taxi, two NPCs of one household board it (the second in `Slot.None`), the driver gets out (the taxi
+stays for the passenger), the taxi is destroyed under the passenger, then EA's `Boat.GetOut(passenger, land spot,
+tryWaterFirst: true)` in a one-shot task. Gate: routing slots 0 after the destroy. Off: [9664] and EA's throw (caught and
+named by the stage); on: [9662], GetOut returns and the passenger is on land.
