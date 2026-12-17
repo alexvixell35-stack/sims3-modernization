@@ -608,6 +608,8 @@ namespace Ts3Agent
         // adds them]; only then is it removed and the next tile ringed. The step answers sealed true, or pending true with the ring
         // up; the repro polls strand_box {poll: true} until sealed (at most `rings` rings per sequence, then the error as before).
         // Townies only: refuses household, selected or unknown-scope Sims and the active household's lot.
+        // plansOnly: true (unseenskipmeet-force, sib1217force run 1: 60 of 60 rings still_safe on East Tradewinds Shipping Co.):
+        // the centre need not read unsafe to IsPointInLotSafelyRoutable; the ring seals when his own plans out all fail.
         // strand_box_end removes every counter it placed (repro cleanup). v7 found the open-ground strand spot left within 30 s
         // by EA's autonomous Move Away (rc1119 2117 cancel answer), so the 60 sim-minute idle rule never judged him.
         sealed class SbRing
@@ -620,6 +622,7 @@ namespace Ts3Agent
             public ulong SimId; public SbRing Pending; public int Rings, Samples, LiveFirst = -1;
             public Dictionary<string, int> Refused = new Dictionary<string, int>();
             public string FirstLeak;
+            public bool PlansOnly;  // plansOnly: the centre need not read unsafe (IsPointInLotSafelyRoutable), only his plans out must fail
         }
         static SbState sSb;
         static ulong sSbDoneSim;
@@ -650,6 +653,7 @@ namespace Ts3Agent
                 if (sSb != null && sSb.Pending != null) SbRemove(sSb.Pending, box);
                 sSb = new SbState();
                 sSb.SimId = s.SimDescription.SimDescriptionId;
+                sSb.PlansOnly = a.Bool("plansOnly", false);
                 foreach (string k in new string[] { "short", "still_safe", "leaked", "no_goal" }) sSb.Refused[k] = 0;
             }
             SbState st = sSb;
@@ -748,7 +752,7 @@ namespace Ts3Agent
         // sealed (counted in st.Refused when count: the final judgment of a ring, not the at-once look at a ring left up).
         static List<object> SbJudge(Sim s, Lot lot, SbRing ring, SbState st, bool count)
         {
-            if (s.IsPointInLotSafelyRoutable(lot, ring.P)) { if (count) st.Refused["still_safe"]++; return null; }
+            if (!st.PlansOnly && s.IsPointInLotSafelyRoutable(lot, ring.P)) { if (count) st.Refused["still_safe"]++; return null; }
             s.InteractionQueue.CancelAllInteractions();
             s.SetPosition(ring.P);
             if (s.Posture != s.Standing) s.Posture = s.Standing;
