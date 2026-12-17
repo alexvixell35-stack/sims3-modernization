@@ -73,6 +73,13 @@ meet-up plan that reaches the fix leaves a record per Sim (`UnseenSkipMeetCheck(
 256 Sims): `off: would place` / `placed` / `kept (<gate>)` / `replan <result>`. Off shows EA's outcome (still in the box,
 the meet-up failed); on shows `placed` and the replan.
 
+Run 2 (2026-12-17, VOID): the off arm's box sealed but the fix kept the case as seen (the follower was in view),
+and the on arm's single wall leaked on 61 of 62 rings. Since then `meet_force {cameraAwayM: 150}` moves the camera to a lot
+150 m or more from the pair, a gate waits for `UnseenSkipMeetCheck("seen:<name>")` to read `why 0 unseen, townie unseen
+True, posture Standing`, a `kept (seen)` record names ufplan's why, and the box is `strand_box {plansOnly, walls: 2}` in both
+arms on the fork's harness (a second wall of counters 2 tiles out; sealed when his plans out all fail). The
+upstream agent's strand_box has neither: here the repro keeps the single immediate box.
+
 Pre-mortem:
 - `GetApproximateOriginalDestination` of a radial-range route is assumed to be the ring's centre (the meeting point); if it
   is not, the 3 m spot is still near where EA wanted the Sim, but EA's radius test may not pass on a failed replan (the
@@ -104,6 +111,9 @@ whose caller never comes (agent `wait_talk`, TEST-ONLY). It loops until `Cancele
 The 3 sim-hour wait cannot fit a short load, so the TEST-ONLY aid `NpcStallEndCheck("age:<full name>")` sets the tracked
 stall's start back past the limit; the next pass judges it. Off: 9615 and 9617 count it and the wait stays; on: 9616 and
 the wait is gone. `NpcStallEndCheck("where:<full name>")` reads the head, situations, role and the tracked verdict.
+
+Run 2 (2026-12-17): proved in both arms. Off: the orphaned wait stayed at 3.92 sim-h, `verdict exempt`, `off: would
+end 1`; on: `orphans ended 1`, then the Sim's head was Go Home; errors 0 / 0 in both.
 
 ## 4. Leads (not built)
 

@@ -93,6 +93,15 @@ namespace Ts3Fixes
             return null;
         }
 
+        // why a Sim is not an unseen standing Sim (the kept (seen) record and the check's seen: line): ufplan's why, the townie
+        // camera rule, the posture (read only)
+        static string UsmWhyText(Sim sim, int why)
+        {
+            string[] names = { "unseen", "not live", "gone", "household", "active or camera lot", "on screen", "near viewers", "held", "social seen" };
+            return "why " + why + " " + (why >= 0 && why < names.Length ? names[why] : "?") + ", townie unseen " + TownieUnseen(sim, null)
+                + ", posture " + (sim.Posture != null ? sim.Posture.GetType().Name : "none");
+        }
+
         // RouteBackoff.cs: the plan from the placed spot (UswReplan) answered
         static void UsmNoteReplan(Route route, RoutePlanResult r)
         {
@@ -178,7 +187,7 @@ namespace Ts3Fixes
                 if (d != UnseenSkipMeetCore.kGo)
                 {
                     if (on) c[s0 + UnseenSkipMeetCore.DecideCounter(d)]++;
-                    UsmDid(sim, (on ? "" : "off: ") + "kept (" + UnseenSkipMeetCore.DecideName(d) + "): " + sim.FullName + ", plan " + failed.mType);
+                    UsmDid(sim, (on ? "" : "off: ") + "kept (" + UnseenSkipMeetCore.DecideName(d) + (d == UnseenSkipMeetCore.kSeen ? ": " + UsmWhyText(sim, k.Why) : "") + "): " + sim.FullName + ", plan " + failed.mType);
                     return false;
                 }
 
@@ -243,9 +252,15 @@ namespace Ts3Fixes
         }
 
         // Harness check (agent "check unseenskipmeet"): the rules as the game build sees them. "did:<full name>": this fix's
-        // outcomes for that Sim's failed meet-up plans (read only; the forced repro unseenskipmeet-force-{off,on}).
+        // outcomes for that Sim's failed meet-up plans; "seen:<full name>": the Sim half of the case now (why, townie camera
+        // rule, posture). Read only (the forced repro unseenskipmeet-force-{off,on}).
         public static object UnseenSkipMeetCheck(string what)
         {
+            if (what != null && what.StartsWith("seen:", StringComparison.Ordinal))
+            {
+                Sim who = UsmSim(what.Substring(5));
+                return who == null ? "seen: Sim not found" : "seen: " + who.FullName + ", " + UsmWhyText(who, UfWhy(who));
+            }
             if (what != null && what.StartsWith("did:", StringComparison.Ordinal))
             {
                 Sim who = UsmSim(what.Substring(4));

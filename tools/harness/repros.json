@@ -225318,6 +225318,23 @@
           "OK unseenskipmeet: go True, household True, player in group True, kind True, spot True, far spot True; armed True, switch True, cases 2, placed 1, replan ok 1 / failed 0, off: would place 0, errors 0"
         ]
       },
+      "why 0 unseen, townie unseen True, posture Standing": {
+        "match": [
+          "seen: Ann Lee, why 0 unseen, townie unseen True, posture Standing"
+        ],
+        "noMatch": [
+          "seen: Ann Lee, why 0 unseen, townie unseen False, posture Standing",
+          "seen: Ann Lee, why 5 on screen, townie unseen False, posture Standing"
+        ]
+      },
+      "\"camera_lot\":.*\"queued\":true": {
+        "match": [
+          "{\"camera_lot\":\"Bay Park\",\"camera_m\":163.2,\"queued\":true,\"leader\":\"Bo Day\"}"
+        ],
+        "noMatch": [
+          "{\"queued\":true,\"leader\":\"Bo Day\"}"
+        ]
+      },
       "did: (off: )?(would place|placed|kept)": {
         "match": [
           "did: off: kept (point seen): Ann Lee, plan FailedBecauseNoPathToDestination; now at 389.4,1360.1, FollowerMeetUpAtPoint"
@@ -225358,7 +225375,7 @@
           "hour": 10
         },
         "waitS": 3,
-        "note": "10:00, sunny (no umbrella posture, no night Go Home), as bp-idle-unroutable",
+        "note": "10:00, sunny (no umbrella posture, no night Go Home), as strandrefail-box",
         "until": {
           "cmd": "test_env",
           "args": {
@@ -225428,7 +225445,7 @@
           "z": 1360.1
         },
         "waitS": 2,
-        "note": "East Tradewinds Shipping Co. (Bridgeport world lot, unseen: bp-idle-unroutable's lot)"
+        "note": "East Tradewinds Shipping Co. (Bridgeport world lot, unseen: strandrefail-box's lot)"
       },
       {
         "cmd": "cancel_interactions",
@@ -225496,11 +225513,40 @@
           "leader": "picked:2",
           "follower": "picked:1",
           "offM": 8,
-          "minM": 60
+          "minM": 60,
+          "cameraAwayM": 150
         },
         "waitS": 2,
-        "mustMatch": "\"queued\":true",
-        "note": "TEST-ONLY: the leader stood 8 m from the box, then EA's own GoToLot (NonCriticalNPCBehavior, not autonomous) to the nearest community lot >= 60 m away with Followers = [follower]: DoRouteWithFollowers -> LeaderGoHereWith -> GoHereWithSituation pushes FollowerMeetUpAtPoint on the follower; after its 20-50 s wait it plans to the meeting point (radius branch, up to 3 tries) from inside the box and fails"
+        "mustMatch": "\"camera_lot\":.*\"queued\":true",
+        "note": "TEST-ONLY: the leader stood 8 m from the box, then EA's own GoToLot (NonCriticalNPCBehavior, not autonomous) to the nearest community lot >= 60 m away with Followers = [follower]: DoRouteWithFollowers -> LeaderGoHereWith -> GoHereWithSituation pushes FollowerMeetUpAtPoint on the follower; after its 20-50 s wait it plans to the meeting point (radius branch, up to 3 tries) from inside the box and fails. cameraAwayM 150 (run 2: the follower read seen, kept (seen)): the camera onto a lot 150 m or more from the pair first"
+      },
+      {
+        "cmd": "fix_check",
+        "args": {
+          "method": "UnseenSkipMeetCheck",
+          "arg": "seen:",
+          "sim": "picked:1"
+        },
+        "waitS": 0,
+        "note": "gate: the follower is an unseen standing Sim as the fix reads him (UfWhy 0, TownieUnseen, standing) before his meet-up plan",
+        "until": {
+          "cmd": "fix_check",
+          "args": {
+            "method": "UnseenSkipMeetCheck",
+            "arg": "seen:",
+            "sim": "picked:1"
+          },
+          "all": [
+            {
+              "path": "result",
+              "matches": "why 0 unseen, townie unseen True, posture Standing"
+            }
+          ],
+          "everyS": 2,
+          "maxS": 20,
+          "hollow": "the follower still reads seen with the camera away (the seen: line names ufplan's why, the townie camera rule and the posture)"
+        },
+        "max": 2000
       },
       {
         "cmd": "fix_check",
@@ -225598,6 +225644,23 @@
           "OK unseenskipmeet: go True, household True, player in group True, kind True, spot True, far spot True; armed True, switch True, cases 2, placed 1, replan ok 1 / failed 0, off: would place 0, errors 1"
         ]
       },
+      "why 0 unseen, townie unseen True, posture Standing": {
+        "match": [
+          "seen: Ann Lee, why 0 unseen, townie unseen True, posture Standing"
+        ],
+        "noMatch": [
+          "seen: Ann Lee, why 0 unseen, townie unseen False, posture Standing",
+          "seen: Ann Lee, why 5 on screen, townie unseen False, posture Standing"
+        ]
+      },
+      "\"camera_lot\":.*\"queued\":true": {
+        "match": [
+          "{\"camera_lot\":\"Bay Park\",\"camera_m\":163.2,\"queued\":true,\"leader\":\"Bo Day\"}"
+        ],
+        "noMatch": [
+          "{\"queued\":true,\"leader\":\"Bo Day\"}"
+        ]
+      },
       "did: (off: )?(would place|placed|kept)": {
         "match": [
           "did: off: kept (point seen): Ann Lee, plan FailedBecauseNoPathToDestination; now at 389.4,1360.1, FollowerMeetUpAtPoint"
@@ -225646,7 +225709,7 @@
           "hour": 10
         },
         "waitS": 3,
-        "note": "10:00, sunny (no umbrella posture, no night Go Home), as bp-idle-unroutable",
+        "note": "10:00, sunny (no umbrella posture, no night Go Home), as strandrefail-box",
         "until": {
           "cmd": "test_env",
           "args": {
@@ -225716,7 +225779,7 @@
           "z": 1360.1
         },
         "waitS": 2,
-        "note": "East Tradewinds Shipping Co. (Bridgeport world lot, unseen: bp-idle-unroutable's lot)"
+        "note": "East Tradewinds Shipping Co. (Bridgeport world lot, unseen: strandrefail-box's lot)"
       },
       {
         "cmd": "cancel_interactions",
@@ -225784,11 +225847,40 @@
           "leader": "picked:2",
           "follower": "picked:1",
           "offM": 8,
-          "minM": 60
+          "minM": 60,
+          "cameraAwayM": 150
         },
         "waitS": 2,
-        "mustMatch": "\"queued\":true",
-        "note": "TEST-ONLY: the leader stood 8 m from the box, then EA's own GoToLot (NonCriticalNPCBehavior, not autonomous) to the nearest community lot >= 60 m away with Followers = [follower]: DoRouteWithFollowers -> LeaderGoHereWith -> GoHereWithSituation pushes FollowerMeetUpAtPoint on the follower; after its 20-50 s wait it plans to the meeting point (radius branch, up to 3 tries) from inside the box and fails"
+        "mustMatch": "\"camera_lot\":.*\"queued\":true",
+        "note": "TEST-ONLY: the leader stood 8 m from the box, then EA's own GoToLot (NonCriticalNPCBehavior, not autonomous) to the nearest community lot >= 60 m away with Followers = [follower]: DoRouteWithFollowers -> LeaderGoHereWith -> GoHereWithSituation pushes FollowerMeetUpAtPoint on the follower; after its 20-50 s wait it plans to the meeting point (radius branch, up to 3 tries) from inside the box and fails. cameraAwayM 150 (run 2: the follower read seen, kept (seen)): the camera onto a lot 150 m or more from the pair first"
+      },
+      {
+        "cmd": "fix_check",
+        "args": {
+          "method": "UnseenSkipMeetCheck",
+          "arg": "seen:",
+          "sim": "picked:1"
+        },
+        "waitS": 0,
+        "note": "gate: the follower is an unseen standing Sim as the fix reads him (UfWhy 0, TownieUnseen, standing) before his meet-up plan",
+        "until": {
+          "cmd": "fix_check",
+          "args": {
+            "method": "UnseenSkipMeetCheck",
+            "arg": "seen:",
+            "sim": "picked:1"
+          },
+          "all": [
+            {
+              "path": "result",
+              "matches": "why 0 unseen, townie unseen True, posture Standing"
+            }
+          ],
+          "everyS": 2,
+          "maxS": 20,
+          "hollow": "the follower still reads seen with the camera away (the seen: line names ufplan's why, the townie camera rule and the posture)"
+        },
+        "max": 2000
       },
       {
         "cmd": "fix_check",
@@ -225962,7 +226054,7 @@
           "hour": 10
         },
         "waitS": 3,
-        "note": "10:00, sunny (no umbrella posture, no night Go Home), as bp-idle-unroutable",
+        "note": "10:00, sunny (no umbrella posture, no night Go Home), as strandrefail-box",
         "until": {
           "cmd": "test_env",
           "args": {
@@ -226175,7 +226267,7 @@
           "hour": 10
         },
         "waitS": 3,
-        "note": "10:00, sunny (no umbrella posture, no night Go Home), as bp-idle-unroutable",
+        "note": "10:00, sunny (no umbrella posture, no night Go Home), as strandrefail-box",
         "until": {
           "cmd": "test_env",
           "args": {

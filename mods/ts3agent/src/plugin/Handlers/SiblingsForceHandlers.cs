@@ -11,7 +11,7 @@ using Sims3.SimIFace;
 namespace Ts3Agent
 {
     // TEST-ONLY setup of the docs/2002 forced repros (unseenskipmeet-force-{off,on}, npcstallendorphan-force-{off,on}):
-    //   meet_force {leader, follower, offM?: 8, minM?: 60}: the leader stood offM metres from the follower (who stands boxed by
+    //   meet_force {leader, follower, offM?: 8, minM?: 60, cameraAwayM?: 0}: the leader stood offM metres from the follower (who stands boxed by
     //     strand_box), then the game's own GoToLot to the nearest community lot at least minM away with Followers = [follower]
     //     (as route_storm's follow kind: DoRouteWithFollowers -> LeaderGoHereWith -> GoHereWithSituation -> the follower's
     //     FollowerMeetUpAtPoint, which plans from inside the box and fails)
@@ -68,6 +68,27 @@ namespace Ts3Agent
             if (g == null) throw new McpException("meet_force: GoToLot not made");
             g.Followers = new List<Sim>(new Sim[] { follower });
             Dictionary<string, object> r = Util.Obj();
+            // cameraAwayM (sib1217force run 2: the follower read seen, "kept (seen)"): the camera onto the lot centre nearest
+            // cameraAwayM metres or more from the follower, the leader and the active Sim's way there excluded (the camera's own
+            // object follow dropped first, as the camera command does)
+            float away = (float)a.Double("cameraAwayM", 0);
+            if (away > 0)
+            {
+                Lot cl = null;
+                float cd = float.MaxValue;
+                foreach (Lot l in LotManager.AllLots)
+                {
+                    if (l == null || l.IsWorldLot) continue;
+                    float d1 = (l.Position - f).Length(), d2 = (l.Position - spot).Length();
+                    if (d1 >= away && d2 >= away && d1 < cd) { cd = d1; cl = l; }
+                }
+                if (cl == null) throw new McpException("meet_force: no lot " + away + " m or more from the pair for the camera");
+                if (CameraController.GetObjectFollowId() != 0UL) CameraController.DisableObjectFollow();
+                Vector3 c = cl.Position;
+                CameraController.SetPositionAndTarget(new Vector3(c.x, c.y + 30f, c.z - 30f), c);
+                r["camera_lot"] = cl.Name;
+                r["camera_m"] = Math.Round(cd, 1);
+            }
             r["queued"] = leader.InteractionQueue.Add(g);
             r["leader"] = leader.FullName;
             r["follower"] = follower.FullName;
