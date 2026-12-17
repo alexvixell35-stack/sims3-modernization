@@ -225290,6 +225290,251 @@
     ]
   },
   {
+    "id": "boatgetout-force-off",
+    "bug": "a water-taxi passenger who gets out into the water with no specific spot throws ArgumentException 'The list is empty' in Boat.GetRoutingSlotForSeatSlot (seat Slot.None, a boat model with no routing slots), after GetOut has faded him out; the Sim is left in the boat posture until a reset (docs/2007 §3)",
+    "fix": "ts3fixes boatroutenull, GetOutIntoWater part (BoatRouteNull.cs, default off; swap only with kBoatRouteNull on at load): that case answers false before EA's body, GetOut takes its land branch; off after an armed load = compare mode (9664)",
+    "save": "any world: a new Isla Paradiso game (Island Paradise installed)",
+    "switches": [
+      "boatroutenull"
+    ],
+    "note": "Forced, off arm (UNVERIFIED: built from code, not run). boat_taxi_getout (TEST-ONLY) makes EA's own water taxi and has two NPCs of one household board it with EA's Board Boat (the first the driver in ContainmentSlot_1, the second a passenger in Slot.None: BoatTaxi.AddToVehiclePassenger), then pushes EA's Get Out Into Water on the passenger. Case check (ilspycmd): GetOutIntoWaterSingleton -> GetOutOfBoat.Run -> GetOut(..., tryWaterFirst: true) -> GetOutIntoWater(a, Vector3.Invalid) -> GetRoutingSlotForSeatSlot(Slot.None) -> RandomUtil.GetRandomObjectFromList(GetRoutingSlots()), which throws on an empty list. Setup gate: the taxi model's GetRoutingSlots() is empty (routing_slots 0); [inferred] the soak hit's boat was a water taxi, and if this model has routing slots the case cannot be made this way (HOLLOW, named). Verdict line: boat_taxi_getout's line (game state and ts3fixes counters 9662-9664 as deltas from setup; script errors through NRaas ErrorTrap's OnScriptError when installed, n/a otherwise).",
+    "expect": "off: would >= 1, answered false 0, errors 0; EA's ArgumentException 'The list is empty' (script errors >= 1 with ErrorTrap, a ScriptError xml otherwise)",
+    "regexCases": {
+      "boatroutenull off: answered false 0, would [1-9]\\d*, errors 0": {
+        "match": [
+          "boat_taxi_getout: Ann Lee (npc) done, BoatTaxiBoat, routing slots 0: posture Standing, on land yes, script errors 1 (ArgumentException: The list is empty in GetRoutingSlotForSeatSlot); boatroutenull off: answered false 0, would 1, errors 0",
+          "boat_taxi_getout: Ann Lee (npc) done, BoatTaxiBoat, routing slots 0: posture Standing, on land yes, script errors n/a; boatroutenull off: answered false 0, would 1, errors 0"
+        ],
+        "noMatch": [
+          "boat_taxi_getout: Ann Lee (npc) done, BoatTaxiBoat, routing slots 0: posture Standing, on land yes, script errors 0; boatroutenull on: answered false 1, would 0, errors 0",
+          "boat_taxi_getout: Ann Lee (npc) done, BoatTaxiBoat, routing slots 0: posture Standing, on land yes, script errors 0; boatroutenull off: answered false 0, would 0, errors 0"
+        ]
+      },
+      "\"routing_slots\":0[,}]": {
+        "match": [
+          "{\"boat\":\"BoatTaxi\",\"routing_slots\":0,\"driver\":\"Bo Lee\"}"
+        ],
+        "noMatch": [
+          "{\"boat\":\"BoatTaxi\",\"routing_slots\":4,\"driver\":\"Bo Lee\"}",
+          "{\"boat\":\"BoatTaxi\",\"routing_slots\":-1,\"driver\":\"Bo Lee\"}"
+        ]
+      }
+    },
+    "cleanup": [
+      {
+        "cmd": "boat_taxi_getout",
+        "args": {
+          "end": true
+        }
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "boatroutenull": false
+        }
+      }
+    ],
+    "steps": [
+      {
+        "cmd": "test_env",
+        "args": {
+          "mode": "fixed",
+          "season": "spring",
+          "weather": "sunny",
+          "weather_hours": 12,
+          "hour": 10
+        },
+        "waitS": 3,
+        "note": "10:00, sunny"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "boatroutenull": false
+        },
+        "waitS": 1,
+        "note": "arm off: boatroutenull set off after an armed load: compare mode, the case is counted (9664) and EA's body runs and throws"
+      },
+      {
+        "cmd": "boat_taxi_getout",
+        "args": {
+          "setup": true
+        },
+        "waitS": 2,
+        "setup": true,
+        "mustMatch": "\"routing_slots\":0[,}]",
+        "hollow": "the water taxi model has routing slots (routing_slots > 0): EA's random pick cannot throw, the case is not reachable with this model",
+        "note": "TEST-ONLY: EA's water taxi (Vehicle.CreateTaxiBoat, BoatTaxiBoat) on the sea by the shore nearest the active Sim, owned by the home lot of two NPCs of one household (Board Boat's owner test), both set on the shore"
+      },
+      {
+        "cmd": "boat_taxi_getout",
+        "args": {},
+        "waitS": 0,
+        "note": "one step per poll: driver boards (EA Board Boat), passenger boards (Slot.None), the passenger's EA Get Out Into Water (GetOutOfBoat.GetOutIntoWaterSingleton), done",
+        "until": {
+          "cmd": "boat_taxi_getout",
+          "args": {},
+          "all": [
+            {
+              "path": "stage",
+              "equals": "done"
+            }
+          ],
+          "everyS": 3,
+          "maxS": 300,
+          "hollow": "the passenger never got aboard and out (the stage names where it stopped: boarding refused, or the get-out never ran)"
+        },
+        "max": 2000
+      },
+      {
+        "cmd": "boat_taxi_getout",
+        "args": {},
+        "waitS": 5,
+        "max": 2000,
+        "mustMatch": "boatroutenull off: answered false 0, would [1-9]\\d*, errors 0",
+        "note": "off: the case counted (verdict line; ts3fixes logs 'off: would return false') and EA's pick ran: ArgumentException 'The list is empty' in GetRoutingSlotForSeatSlot (script errors >= 1 when NRaas ErrorTrap is installed)"
+      },
+      {
+        "cmd": "boat_taxi_getout",
+        "args": {
+          "end": true
+        },
+        "waitS": 2
+      }
+    ]
+  },
+  {
+    "id": "boatgetout-force-on",
+    "bug": "a water-taxi passenger who gets out into the water with no specific spot throws ArgumentException 'The list is empty' in Boat.GetRoutingSlotForSeatSlot (seat Slot.None, a boat model with no routing slots), after GetOut has faded him out; the Sim is left in the boat posture until a reset (docs/2007 §3)",
+    "fix": "ts3fixes boatroutenull, GetOutIntoWater part (BoatRouteNull.cs, default off; swap only with kBoatRouteNull on at load): that case answers false before EA's body, GetOut takes its land branch; off after an armed load = compare mode (9664)",
+    "save": "any world: a new Isla Paradiso game (Island Paradise installed)",
+    "switches": [
+      "boatroutenull"
+    ],
+    "note": "Forced, on arm (UNVERIFIED: built from code, not run). boat_taxi_getout (TEST-ONLY) makes EA's own water taxi and has two NPCs of one household board it with EA's Board Boat (the first the driver in ContainmentSlot_1, the second a passenger in Slot.None: BoatTaxi.AddToVehiclePassenger), then pushes EA's Get Out Into Water on the passenger. Case check (ilspycmd): GetOutIntoWaterSingleton -> GetOutOfBoat.Run -> GetOut(..., tryWaterFirst: true) -> GetOutIntoWater(a, Vector3.Invalid) -> GetRoutingSlotForSeatSlot(Slot.None) -> RandomUtil.GetRandomObjectFromList(GetRoutingSlots()), which throws on an empty list. Setup gate: the taxi model's GetRoutingSlots() is empty (routing_slots 0); [inferred] the soak hit's boat was a water taxi, and if this model has routing slots the case cannot be made this way (HOLLOW, named). Verdict line: boat_taxi_getout's line (game state and ts3fixes counters 9662-9664 as deltas from setup; script errors through NRaas ErrorTrap's OnScriptError when installed, n/a otherwise).",
+    "expect": "on: answered false >= 1, would 0, errors 0, script errors 0 or n/a; the passenger out of the boat",
+    "regexCases": {
+      "boatroutenull on: answered false [1-9]\\d*, would 0, errors 0": {
+        "match": [
+          "boat_taxi_getout: Ann Lee (npc) done, BoatTaxiBoat, routing slots 0: posture Standing, on land yes, script errors 0; boatroutenull on: answered false 1, would 0, errors 0"
+        ],
+        "noMatch": [
+          "boat_taxi_getout: Ann Lee (npc) done, BoatTaxiBoat, routing slots 0: posture Standing, on land yes, script errors 1 (ArgumentException: The list is empty in GetRoutingSlotForSeatSlot); boatroutenull off: answered false 0, would 1, errors 0",
+          "boat_taxi_getout: Ann Lee (npc) done, BoatTaxiBoat, routing slots 0: posture Standing, on land yes, script errors 0; boatroutenull off: answered false 0, would 0, errors 0",
+          "boat_taxi_getout: Ann Lee (npc) done, BoatTaxiBoat, routing slots 0: posture Standing, on land yes, script errors 0; boatroutenull on: answered false 1, would 0, errors 1"
+        ]
+      },
+      "script errors (0|n/a)[;,]": {
+        "match": [
+          "boat_taxi_getout: Ann Lee (npc) done, BoatTaxiBoat, routing slots 0: posture Standing, on land yes, script errors 0; boatroutenull on: answered false 1, would 0, errors 0",
+          "boat_taxi_getout: Ann Lee (npc) done, BoatTaxiBoat, routing slots 0: posture Standing, on land yes, script errors n/a; boatroutenull on: answered false 1, would 0, errors 0"
+        ],
+        "noMatch": [
+          "boat_taxi_getout: Ann Lee (npc) done, BoatTaxiBoat, routing slots 0: posture Standing, on land yes, script errors 1 (ArgumentException: The list is empty in GetRoutingSlotForSeatSlot); boatroutenull off: answered false 0, would 1, errors 0"
+        ]
+      },
+      "\"routing_slots\":0[,}]": {
+        "match": [
+          "{\"boat\":\"BoatTaxi\",\"routing_slots\":0,\"driver\":\"Bo Lee\"}"
+        ],
+        "noMatch": [
+          "{\"boat\":\"BoatTaxi\",\"routing_slots\":4,\"driver\":\"Bo Lee\"}",
+          "{\"boat\":\"BoatTaxi\",\"routing_slots\":-1,\"driver\":\"Bo Lee\"}"
+        ]
+      }
+    },
+    "cleanup": [
+      {
+        "cmd": "boat_taxi_getout",
+        "args": {
+          "end": true
+        }
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "boatroutenull": false
+        }
+      }
+    ],
+    "steps": [
+      {
+        "cmd": "test_env",
+        "args": {
+          "mode": "fixed",
+          "season": "spring",
+          "weather": "sunny",
+          "weather_hours": 12,
+          "hour": 10
+        },
+        "waitS": 3,
+        "note": "10:00, sunny"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "boatroutenull": true
+        },
+        "waitS": 1,
+        "note": "arm on: boatroutenull on (the package arms the GetOutIntoWater swap at load)"
+      },
+      {
+        "cmd": "boat_taxi_getout",
+        "args": {
+          "setup": true
+        },
+        "waitS": 2,
+        "setup": true,
+        "mustMatch": "\"routing_slots\":0[,}]",
+        "hollow": "the water taxi model has routing slots (routing_slots > 0): EA's random pick cannot throw, the case is not reachable with this model",
+        "note": "TEST-ONLY: EA's water taxi (Vehicle.CreateTaxiBoat, BoatTaxiBoat) on the sea by the shore nearest the active Sim, owned by the home lot of two NPCs of one household (Board Boat's owner test), both set on the shore"
+      },
+      {
+        "cmd": "boat_taxi_getout",
+        "args": {},
+        "waitS": 0,
+        "note": "one step per poll: driver boards (EA Board Boat), passenger boards (Slot.None), the passenger's EA Get Out Into Water (GetOutOfBoat.GetOutIntoWaterSingleton), done",
+        "until": {
+          "cmd": "boat_taxi_getout",
+          "args": {},
+          "all": [
+            {
+              "path": "stage",
+              "equals": "done"
+            }
+          ],
+          "everyS": 3,
+          "maxS": 300,
+          "hollow": "the passenger never got aboard and out (the stage names where it stopped: boarding refused, or the get-out never ran)"
+        },
+        "max": 2000
+      },
+      {
+        "cmd": "boat_taxi_getout",
+        "args": {},
+        "waitS": 5,
+        "max": 2000,
+        "mustMatch": "boatroutenull on: answered false [1-9]\\d*, would 0, errors 0",
+        "note": "on: GetOutIntoWater answered false, GetOut went on to land (verdict line; ts3fixes logs 'the boat has no routing slots, returned false (GetOut goes on to land)')"
+      },
+      {
+        "cmd": "boat_taxi_getout",
+        "args": {},
+        "waitS": 0,
+        "max": 2000,
+        "mustMatch": "script errors (0|n/a)[;,]",
+        "note": "on: no script error while staged"
+      },
+      {
+        "cmd": "boat_taxi_getout",
+        "args": {
+          "end": true
+        },
+        "waitS": 2
+      }
+    ]
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
