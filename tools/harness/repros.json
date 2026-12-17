@@ -225305,15 +225305,25 @@
           "boat_taxi_getout: Ann Lee (npc) taxi destroyed, BoatTaxi destroyed, routing slots 0: posture SittingInBoat, seat None, on land no, EA's GetOut not called, script errors 0; boatroutenull off: answered false 0, would 0, errors 0"
         ],
         "noMatch": [
-          "boat_taxi_getout: Ann Lee (npc) taxi destroyed, BoatTaxi destroyed, routing slots 4: posture SittingInBoat, seat None, on land no, EA's GetOut not called, script errors 0; boatroutenull off: answered false 0, would 0, errors 0"
+          "boat_taxi_getout: Ann Lee (npc) taxi destroyed, BoatTaxi destroyed, routing slots 4: posture SittingInBoat, seat None, on land no, EA's GetOut not called, script errors 0; boatroutenull off: answered false 0, would 0, errors 0",
+          "boat_taxi_getout: Ann Lee (npc) taxi destroyed, BoatTaxi, routing slots 0: posture SittingInBoat, seat None, on land no, EA's GetOut not called, script errors 0; boatroutenull off: answered false 0, would 0, errors 0"
         ]
       },
-      "\"boat\":\"BoatTaxi\"": {
+      "\"boat\":\"BoatTaxi\".*\"hands_free\":true": {
         "match": [
-          "{\"boat\":\"BoatTaxi\",\"routing_slots\":4,\"driver\":\"Bo Lee\"}"
+          "{\"boat\":\"BoatTaxi\",\"routing_slots\":4,\"driver\":\"Bo Lee\",\"trap\":\"hooked\",\"hands_free\":true}"
         ],
         "noMatch": [
-          "{\"error\":\"boat_taxi_getout: no sea within 400 m of the active Sim\"}"
+          "{\"boat\":\"BoatTaxi\",\"routing_slots\":4,\"driver\":\"Bo Lee\",\"trap\":\"hooked\",\"hands_free\":false}"
+        ]
+      },
+      "script errors (0|n/a)[;,]": {
+        "match": [
+          "boat_taxi_getout: Ann Lee (npc) done, BoatTaxi destroyed, routing slots 0: posture Standing, on land yes, EA's GetOut returned, script errors 0; boatroutenull on: answered false 1, would 0, errors 0",
+          "boat_taxi_getout: Ann Lee (npc) done, BoatTaxi destroyed, routing slots 0: posture SittingInBoat, on land no, EA's GetOut threw ArgumentException: The list is empty. in GetRoutingSlotForSeatSlot, script errors 0; boatroutenull off: answered false 0, would 1, errors 0"
+        ],
+        "noMatch": [
+          "boat_taxi_getout: Ann Lee (npc) done, BoatTaxi destroyed, routing slots 0: posture Standing, on land yes, EA's GetOut returned, script errors 4 (ApplicationException: Ann Lee attempted to exit carry with no carry state machine. @ CarryUtils.ExitCarry < CarrySystem.ExitCarry (stage driver boarding)); boatroutenull on: answered false 1, would 0, errors 0"
         ]
       },
       "EA's GetOut threw ArgumentException: The list is empty\\.? in GetRoutingSlotForSeatSlot, .*; boatroutenull off: answered false 0, would [1-9]\\d*, errors 0": {
@@ -225368,8 +225378,8 @@
         },
         "waitS": 2,
         "setup": true,
-        "mustMatch": "\"boat\":\"BoatTaxi\"",
-        "hollow": "no water taxi made (Island Paradise missing, no sea near the active Sim, or no NPC household with two fitting Sims: the error names it)",
+        "mustMatch": "\"boat\":\"BoatTaxi\".*\"hands_free\":true",
+        "hollow": "no water taxi made (Island Paradise missing, no sea near the active Sim, or no NPC household with two fitting Sims: the error names it), or a Sim holds an object after the teleport (hands_free false: EA's boarding would throw in CarrySystem, run 2)",
         "note": "TEST-ONLY: EA's water taxi (Vehicle.CreateTaxiBoat) on the sea by the shore nearest the active Sim, owned by the home lot of two NPCs of one household (Board Boat's owner test), both set on the shore"
       },
       {
@@ -225431,6 +225441,14 @@
       },
       {
         "cmd": "boat_taxi_getout",
+        "args": {},
+        "waitS": 0,
+        "max": 2000,
+        "mustMatch": "script errors (0|n/a)[;,]",
+        "note": "no script error while staged (any Sim; the first one is named with its top frames and the stage; EA's GetOut throw in the off arm is caught by the stage, not a script error)"
+      },
+      {
+        "cmd": "boat_taxi_getout",
         "args": {
           "end": true
         },
@@ -225455,15 +225473,25 @@
           "boat_taxi_getout: Ann Lee (npc) taxi destroyed, BoatTaxi destroyed, routing slots 0: posture SittingInBoat, seat None, on land no, EA's GetOut not called, script errors 0; boatroutenull off: answered false 0, would 0, errors 0"
         ],
         "noMatch": [
-          "boat_taxi_getout: Ann Lee (npc) taxi destroyed, BoatTaxi destroyed, routing slots 4: posture SittingInBoat, seat None, on land no, EA's GetOut not called, script errors 0; boatroutenull off: answered false 0, would 0, errors 0"
+          "boat_taxi_getout: Ann Lee (npc) taxi destroyed, BoatTaxi destroyed, routing slots 4: posture SittingInBoat, seat None, on land no, EA's GetOut not called, script errors 0; boatroutenull off: answered false 0, would 0, errors 0",
+          "boat_taxi_getout: Ann Lee (npc) taxi destroyed, BoatTaxi, routing slots 0: posture SittingInBoat, seat None, on land no, EA's GetOut not called, script errors 0; boatroutenull off: answered false 0, would 0, errors 0"
         ]
       },
-      "\"boat\":\"BoatTaxi\"": {
+      "\"boat\":\"BoatTaxi\".*\"hands_free\":true": {
         "match": [
-          "{\"boat\":\"BoatTaxi\",\"routing_slots\":4,\"driver\":\"Bo Lee\"}"
+          "{\"boat\":\"BoatTaxi\",\"routing_slots\":4,\"driver\":\"Bo Lee\",\"trap\":\"hooked\",\"hands_free\":true}"
         ],
         "noMatch": [
-          "{\"error\":\"boat_taxi_getout: no sea within 400 m of the active Sim\"}"
+          "{\"boat\":\"BoatTaxi\",\"routing_slots\":4,\"driver\":\"Bo Lee\",\"trap\":\"hooked\",\"hands_free\":false}"
+        ]
+      },
+      "script errors (0|n/a)[;,]": {
+        "match": [
+          "boat_taxi_getout: Ann Lee (npc) done, BoatTaxi destroyed, routing slots 0: posture Standing, on land yes, EA's GetOut returned, script errors 0; boatroutenull on: answered false 1, would 0, errors 0",
+          "boat_taxi_getout: Ann Lee (npc) done, BoatTaxi destroyed, routing slots 0: posture SittingInBoat, on land no, EA's GetOut threw ArgumentException: The list is empty. in GetRoutingSlotForSeatSlot, script errors 0; boatroutenull off: answered false 0, would 1, errors 0"
+        ],
+        "noMatch": [
+          "boat_taxi_getout: Ann Lee (npc) done, BoatTaxi destroyed, routing slots 0: posture Standing, on land yes, EA's GetOut returned, script errors 4 (ApplicationException: Ann Lee attempted to exit carry with no carry state machine. @ CarryUtils.ExitCarry < CarrySystem.ExitCarry (stage driver boarding)); boatroutenull on: answered false 1, would 0, errors 0"
         ]
       },
       "EA's GetOut returned, .*; boatroutenull on: answered false [1-9]\\d*, would 0, errors 0": {
@@ -225526,8 +225554,8 @@
         },
         "waitS": 2,
         "setup": true,
-        "mustMatch": "\"boat\":\"BoatTaxi\"",
-        "hollow": "no water taxi made (Island Paradise missing, no sea near the active Sim, or no NPC household with two fitting Sims: the error names it)",
+        "mustMatch": "\"boat\":\"BoatTaxi\".*\"hands_free\":true",
+        "hollow": "no water taxi made (Island Paradise missing, no sea near the active Sim, or no NPC household with two fitting Sims: the error names it), or a Sim holds an object after the teleport (hands_free false: EA's boarding would throw in CarrySystem, run 2)",
         "note": "TEST-ONLY: EA's water taxi (Vehicle.CreateTaxiBoat) on the sea by the shore nearest the active Sim, owned by the home lot of two NPCs of one household (Board Boat's owner test), both set on the shore"
       },
       {
@@ -225594,6 +225622,14 @@
         "max": 2000,
         "mustMatch": "on land yes, EA's GetOut returned",
         "note": "on: EA's land branch put the passenger on land"
+      },
+      {
+        "cmd": "boat_taxi_getout",
+        "args": {},
+        "waitS": 0,
+        "max": 2000,
+        "mustMatch": "script errors (0|n/a)[;,]",
+        "note": "no script error while staged (any Sim; the first one is named with its top frames and the stage; EA's GetOut throw in the off arm is caught by the stage, not a script error)"
       },
       {
         "cmd": "boat_taxi_getout",

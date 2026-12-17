@@ -91,7 +91,9 @@ boatlandstuck's `GetOut` (`boatlandstuck: pass threw ArgumentException: The list
 (TEST-ONLY): EA's water taxi, two NPCs of one household board it (the second in `Slot.None`), the driver gets out (the taxi
 stays for the passenger), the taxi is destroyed under the passenger, then EA's `Boat.GetOut(passenger, land spot,
 tryWaterFirst: true)` in a one-shot task. Gate: routing slots 0 after the destroy. Off: [9664] and EA's throw (caught and
-named by the stage); on: [9662], GetOut returns and the passenger is on land.
+named by the stage); on: [9662], GetOut returns and the passenger is on land. Run 2: the gate wording (the line now says
+destroyed from our own destroy call: HasBeenDestroyed still read false a poll later, with the routing slots already 0),
+and an object left in hand by the teleport made EA's boarding throw in CarrySystem (now a setup gate: hands free).
 
 ## 4. Soak runs with the switch on [measured: one load per arm]
 

@@ -57,7 +57,7 @@ namespace Ts3Agent
         static object BtgSetup()
         {
             BtgEnd();
-            sBtgStage = "none"; sBtgFirstError = null; sBtgErrors = 0; sBtgPolls = 0; sBtgThrew = null; sBtgSlotsAfter = -1; sBtgCalled = sBtgReturned = false;
+            sBtgStage = "none"; sBtgFirstError = null; sBtgErrors = 0; sBtgPolls = 0; sBtgThrew = null; sBtgSlotsAfter = -1; sBtgCalled = sBtgReturned = sBtgDestroyed = false;
             // two NPCs of one non-active household with a home lot, teen or older, humans, nothing in hand (Board Boat's owner test:
             // the boat's owner lot is their home)
             Dictionary<Household, List<Sim>> by = new Dictionary<Household, List<Sim>>();
@@ -65,7 +65,7 @@ namespace Ts3Agent
             {
                 if (!BgsNpc(s) || s.HasBeenDestroyed || !s.InWorld || s.LotHome == null || s.Posture is SittingInVehicle || s.Posture is SittingInBoat) continue;
                 SimDescription d = s.SimDescription;
-                if (!d.IsHuman || !d.TeenOrAbove || d.IsPregnant || s.GetObjectInRightHand() != null) continue;
+                if (!d.IsHuman || !d.TeenOrAbove || d.IsPregnant || !BtgHandsFree(s)) continue;  // run 2 on arm: a carried object made EA's boarding throw "exit carry with no carry state machine"
                 List<Sim> l;
                 if (!by.TryGetValue(s.Household, out l)) by[s.Household] = l = new List<Sim>();
                 l.Add(s);
@@ -98,7 +98,14 @@ namespace Ts3Agent
             r["boat_at"] = Pos(pos);
             r["land_m"] = Math.Round((land - pos).Length(), 1);
             r["trap"] = sBtgTrap;
+            r["hands_free"] = BtgHandsFree(sBtgDriver) && BtgHandsFree(sBtgPassenger);  // after the teleport (a cancelled carry can leave an object in hand)
             return r;
+        }
+
+        // nothing in either hand and no carry state machine (EA's vehicle entry puts a carried object away through CarrySystem)
+        static bool BtgHandsFree(Sim s)
+        {
+            return s.GetObjectInRightHand() == null && s.GetObjectInLeftHand() == null && s.CarryStateMachine == null;
         }
 
         static bool BtgAboard(Sim s, out Slot seat)
@@ -110,7 +117,7 @@ namespace Ts3Agent
 
         static string sBtgThrew;
         static int sBtgSlotsAfter = -1;
-        static bool sBtgCalled, sBtgReturned;
+        static bool sBtgCalled, sBtgReturned, sBtgDestroyed;
         static Vector3 sBtgLand;
 
         static object BtgPoll()
@@ -152,6 +159,7 @@ namespace Ts3Agent
                     if (!pIn) { sBtgStage = "passenger left before the stage"; break; }
                     sBtgPassenger.InteractionQueue.CancelAllInteractions();
                     if (!BgsLandNear(sBtgBoat.Position, sBtgDriver.Position, out sBtgLand)) sBtgLand = sBtgDriver.Position;
+                    sBtgDestroyed = true;
                     sBtgBoat.Destroy();  // TEST-ONLY: the natural state, a Sim seated in a destroyed boat
                     Slot[] after = null;
                     try { after = sBtgBoat.GetRoutingSlots(); } catch (Exception) { }
@@ -196,10 +204,11 @@ namespace Ts3Agent
             Sim p = sBtgPassenger;
             Slot seat;
             bool aboard = BtgAboard(p, out seat);
-            bool gone = sBtgBoat != null && sBtgBoat.HasBeenDestroyed;
+            bool gone = sBtgDestroyed;  // our Destroy call (run 2: HasBeenDestroyed still read false at the next poll, the routing slots already 0)
             Slot[] slots = null;
             if (sBtgBoat != null && !gone) try { slots = sBtgBoat.GetRoutingSlots(); } catch (Exception) { }
-            int nSlots = gone ? sBtgSlotsAfter : slots != null ? slots.Length : -1;
+            if (gone && sBtgBoat != null && !sBtgBoat.HasBeenDestroyed) try { slots = sBtgBoat.GetRoutingSlots(); } catch (Exception) { }
+            int nSlots = slots != null ? slots.Length : gone ? sBtgSlotsAfter : -1;
             bool land = p != null && !(p.Posture is SittingInBoat) && World.GetTerrainHeight(p.Position.x, p.Position.z) > World.GetSeaLevel();
             bool? on = ModOn("boatroutenull");
             int f = BtgCounter(9662), e = BtgCounter(9663), w = BtgCounter(9664);
@@ -221,13 +230,13 @@ namespace Ts3Agent
                 {
                     if (s == null || s.HasBeenDestroyed || !(s.Posture is SittingInBoat)) continue;
                     Slot seat;
-                    if (sBtgBoat != null && !sBtgBoat.HasBeenDestroyed && BtgAboard(s, out seat))
+                    if (sBtgBoat != null && !sBtgDestroyed && !sBtgBoat.HasBeenDestroyed && BtgAboard(s, out seat))
                         s.InteractionQueue.Add(Boat.GetOutOfBoat.Singleton.CreateInstance(sBtgBoat, s, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true));
                     else s.SetObjectToReset();  // left in the boat posture of a destroyed taxi (EA's thrown GetOut): EA's reset
                 }
                 catch (Exception) { }
             }
-            try { if (sBtgBoat != null && !sBtgBoat.HasBeenDestroyed && sBtgBoat.Occupants.Length == 0) sBtgBoat.Destroy(); } catch (Exception) { }
+            try { if (sBtgBoat != null && !sBtgDestroyed && !sBtgBoat.HasBeenDestroyed && sBtgBoat.Occupants.Length == 0) sBtgBoat.Destroy(); } catch (Exception) { }
             sBtgBoat = null;
             r["ended"] = true;
             return r;
@@ -262,9 +271,11 @@ namespace Ts3Agent
             {
                 sBtgErrors++;
                 if (sBtgFirstError != null || e == null) return;
-                string st = e.StackTrace ?? "";
-                int at = st.IndexOf("GetRoutingSlotForSeatSlot", StringComparison.Ordinal);
-                sBtgFirstError = e.GetType().Name + ": " + e.Message + (at >= 0 ? " in GetRoutingSlotForSeatSlot" : "");
+                string st = (e.StackTrace ?? "").Replace("\r", "");
+                string[] fr = st.Split('\n');
+                string top = "";
+                for (int i = 0, n = 0; i < fr.Length && n < 4; i++) { string f = fr[i].Trim(); if (f.Length == 0) continue; top += (n > 0 ? " < " : "") + f.Replace("at ", ""); n++; }
+                sBtgFirstError = e.GetType().Name + ": " + e.Message + (st.IndexOf("GetRoutingSlotForSeatSlot", StringComparison.Ordinal) >= 0 ? " in GetRoutingSlotForSeatSlot" : "") + " @ " + top + " (stage " + sBtgStage + ")";
             }
             catch (Exception) { }
         }
