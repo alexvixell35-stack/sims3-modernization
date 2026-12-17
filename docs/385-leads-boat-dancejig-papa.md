@@ -141,4 +141,7 @@ stays for the passenger), the taxi is destroyed under the passenger, then EA's `
 tryWaterFirst: true)` in a one-shot task. Gate: routing slots 0 after the destroy. Off: [9664] and EA's throw (caught and
 named by the stage); on: [9662], GetOut returns and the passenger is on land. Run 2: the gate wording (the line now says
 destroyed from our own destroy call: HasBeenDestroyed still read false a poll later, with the routing slots already 0),
-and an object left in hand by the teleport made EA's boarding throw in CarrySystem (now a setup gate: hands free).
+and an object left in hand by the teleport made EA's boarding throw in CarrySystem (now a setup gate: hands free). Run 3: off proved
+EA's throw; on, the taxi read 0 routing slots 2 s after setup, before anyone boarded, and every BoardBoat was refused (no
+boatroutenull site runs before a Sim sits in a boat; its counters were 0). Setup now queues the driver's boarding itself, and
+a taxi lost before boarding is remade (twice at most) and named in the line.

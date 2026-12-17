@@ -76,13 +76,9 @@ namespace Ts3Agent
             sBtgDriver = pair[0]; sBtgPassenger = pair[1];
             Vector3 shore, dir;
             if (!BgsShore(Util.ActiveSim().Position, out shore, out dir)) throw new McpException("boat_taxi_getout: no sea within 400 m of the active Sim");
-            Boat boat = Vehicle.CreateTaxiBoat();
-            if (boat == null) throw new McpException("boat_taxi_getout: Vehicle.CreateTaxiBoat made nothing (Island Paradise not installed?)");
-            typeof(GameObject).GetField("mOwnerLot", BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public).SetValue(boat, sBtgDriver.LotHome);
             Vector3 pos = shore + dir * 12f, fwd = Vector3.UnitZ;
-            if (!GlobalFunctions.FindGoodLocationNearby(boat, ref pos, ref fwd)) { boat.Destroy(); throw new McpException("boat_taxi_getout: no water spot for the taxi"); }
-            boat.SetPosition(pos); boat.SetForward(fwd); boat.AddToWorld();
-            sBtgBoat = boat;
+            Boat boat = BtgMakeBoat(ref pos, ref fwd);
+            sBtgBoat = boat; sBtgBoatPos = pos; sBtgBoatFwd = fwd; sBtgRemade = 0;
             Vector3 land;
             if (!BgsLandNear(pos, shore, out land)) land = shore;
             SetupSimsAt(new List<Sim> { sBtgDriver, sBtgPassenger }, null, land, true, true, true, false);
@@ -91,6 +87,10 @@ namespace Ts3Agent
             sBtgStage = "placed";
             Slot[] slots = boat.GetRoutingSlots();
             Dictionary<string, object> r = Util.Obj();
+            // the driver's boarding queued here, not a poll later (run 3's on arm: the taxi read 0 routing slots 2 s after setup and
+            // every BoardBoat was refused; the poll also remakes a taxi lost before anyone boards, twice at most)
+            r["queued"] = sBtgDriver.InteractionQueue.Add(Boat.BoardBoat.Singleton.CreateInstance(boat, sBtgDriver, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true));
+            sBtgStage = "driver boarding";
             r["boat"] = boat.GetType().Name;
             r["routing_slots"] = slots != null ? slots.Length : -1;
             r["driver"] = sBtgDriver.FullName;
@@ -108,6 +108,24 @@ namespace Ts3Agent
             return s.GetObjectInRightHand() == null && s.GetObjectInLeftHand() == null && s.CarryStateMachine == null;
         }
 
+        static Boat BtgMakeBoat(ref Vector3 pos, ref Vector3 fwd)
+        {
+            Boat boat = Vehicle.CreateTaxiBoat();
+            if (boat == null) throw new McpException("boat_taxi_getout: Vehicle.CreateTaxiBoat made nothing (Island Paradise not installed?)");
+            typeof(GameObject).GetField("mOwnerLot", BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public).SetValue(boat, sBtgDriver.LotHome);
+            if (!GlobalFunctions.FindGoodLocationNearby(boat, ref pos, ref fwd)) { boat.Destroy(); throw new McpException("boat_taxi_getout: no water spot for the taxi"); }
+            boat.SetPosition(pos); boat.SetForward(fwd); boat.AddToWorld();
+            return boat;
+        }
+
+        // the taxi is gone without our destroy (read only)
+        static bool BtgLost()
+        {
+            if (sBtgBoat == null || sBtgDestroyed) return false;
+            if (sBtgBoat.HasBeenDestroyed || !sBtgBoat.InWorld) return true;
+            try { Slot[] s = sBtgBoat.GetRoutingSlots(); return s == null || s.Length == 0; } catch (Exception) { return true; }
+        }
+
         static bool BtgAboard(Sim s, out Slot seat)
         {
             SittingInBoat sib = s != null ? s.Posture as SittingInBoat : null;
@@ -118,6 +136,8 @@ namespace Ts3Agent
         static string sBtgThrew;
         static int sBtgSlotsAfter = -1;
         static bool sBtgCalled, sBtgReturned, sBtgDestroyed;
+        static Vector3 sBtgBoatPos, sBtgBoatFwd;
+        static int sBtgRemade;
         static Vector3 sBtgLand;
 
         static object BtgPoll()
@@ -132,6 +152,17 @@ namespace Ts3Agent
             {
                 case "placed":
                 case "driver boarding":
+                    if (!dIn && !pIn && BtgLost() && sBtgRemade < 2)
+                    {
+                        r["lost"] = "destroyed " + sBtgBoat.HasBeenDestroyed + ", in world " + sBtgBoat.InWorld;
+                        try { if (!sBtgBoat.HasBeenDestroyed) sBtgBoat.Destroy(); } catch (Exception) { }
+                        sBtgDriver.InteractionQueue.CancelAllInteractions();
+                        Vector3 bp = sBtgBoatPos, bf = sBtgBoatFwd;
+                        sBtgBoat = BtgMakeBoat(ref bp, ref bf);
+                        sBtgRemade++;
+                        r["remade"] = sBtgRemade;
+                        break;
+                    }
                     if (dIn) sBtgStage = "driver aboard";
                     else if (sBtgDriver.InteractionQueue.Count == 0)
                     {
@@ -213,7 +244,7 @@ namespace Ts3Agent
             bool? on = ModOn("boatroutenull");
             int f = BtgCounter(9662), e = BtgCounter(9663), w = BtgCounter(9664);
             return "boat_taxi_getout: " + (p != null ? p.FullName : "none") + " (npc) " + sBtgStage + ", " + (sBtgBoat != null ? sBtgBoat.GetType().Name : "no boat")
-                + (gone ? " destroyed" : "") + ", routing slots " + (nSlots >= 0 ? nSlots.ToString() : "n/a") + ": posture " + (p != null && p.Posture != null ? p.Posture.GetType().Name : "none")
+                + (gone ? " destroyed" : BtgLost() ? " lost (destroyed " + sBtgBoat.HasBeenDestroyed + ", in world " + sBtgBoat.InWorld + ")" : "") + (sBtgRemade > 0 ? " (remade " + sBtgRemade + ")" : "") + ", routing slots " + (nSlots >= 0 ? nSlots.ToString() : "n/a") + ": posture " + (p != null && p.Posture != null ? p.Posture.GetType().Name : "none")
                 + (aboard ? ", seat " + seat : "") + ", on land " + (land ? "yes" : "no") + ", EA's GetOut " + (!sBtgCalled ? "not called" : !sBtgReturned ? "running" : sBtgThrew != null ? "threw " + sBtgThrew : "returned")
                 + ", script errors " + (sBtgTrapHook != null ? sBtgErrors.ToString() : "n/a") + (sBtgFirstError != null ? " (" + sBtgFirstError + ")" : "")
                 + "; boatroutenull " + (on == true ? "on" : on == false ? "off" : "unknown") + ": answered false " + (f - sBtgBase0) + ", would " + (w - sBtgBase2) + ", errors " + (e - sBtgBase1);

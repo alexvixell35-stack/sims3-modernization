@@ -233936,7 +233936,7 @@
           "boat_taxi_getout: Ann Lee (npc) taxi destroyed, BoatTaxi, routing slots 0: posture SittingInBoat, seat None, on land no, EA's GetOut not called, script errors 0; boatroutenull off: answered false 0, would 0, errors 0"
         ]
       },
-      "\"boat\":\"BoatTaxi\".*\"hands_free\":true": {
+      "^(?=.*\"boat\":\"BoatTaxi\")(?=.*\"hands_free\":true)": {
         "match": [
           "{\"boat\":\"BoatTaxi\",\"routing_slots\":4,\"driver\":\"Bo Lee\",\"trap\":\"hooked\",\"hands_free\":true}"
         ],
@@ -234005,7 +234005,7 @@
         },
         "waitS": 2,
         "setup": true,
-        "mustMatch": "\"boat\":\"BoatTaxi\".*\"hands_free\":true",
+        "mustMatch": "^(?=.*\"boat\":\"BoatTaxi\")(?=.*\"hands_free\":true)",
         "hollow": "no water taxi made (Island Paradise missing, no sea near the active Sim, or no NPC household with two fitting Sims: the error names it), or a Sim holds an object after the teleport (hands_free false: EA's boarding would throw in CarrySystem, run 2)",
         "note": "TEST-ONLY: EA's water taxi (Vehicle.CreateTaxiBoat) on the sea by the shore nearest the active Sim, owned by the home lot of two NPCs of one household (Board Boat's owner test), both set on the shore"
       },
@@ -234104,7 +234104,7 @@
           "boat_taxi_getout: Ann Lee (npc) taxi destroyed, BoatTaxi, routing slots 0: posture SittingInBoat, seat None, on land no, EA's GetOut not called, script errors 0; boatroutenull off: answered false 0, would 0, errors 0"
         ]
       },
-      "\"boat\":\"BoatTaxi\".*\"hands_free\":true": {
+      "^(?=.*\"boat\":\"BoatTaxi\")(?=.*\"hands_free\":true)": {
         "match": [
           "{\"boat\":\"BoatTaxi\",\"routing_slots\":4,\"driver\":\"Bo Lee\",\"trap\":\"hooked\",\"hands_free\":true}"
         ],
@@ -234181,7 +234181,7 @@
         },
         "waitS": 2,
         "setup": true,
-        "mustMatch": "\"boat\":\"BoatTaxi\".*\"hands_free\":true",
+        "mustMatch": "^(?=.*\"boat\":\"BoatTaxi\")(?=.*\"hands_free\":true)",
         "hollow": "no water taxi made (Island Paradise missing, no sea near the active Sim, or no NPC household with two fitting Sims: the error names it), or a Sim holds an object after the teleport (hands_free false: EA's boarding would throw in CarrySystem, run 2)",
         "note": "TEST-ONLY: EA's water taxi (Vehicle.CreateTaxiBoat) on the sea by the shore nearest the active Sim, owned by the home lot of two NPCs of one household (Board Boat's owner test), both set on the shore"
       },
