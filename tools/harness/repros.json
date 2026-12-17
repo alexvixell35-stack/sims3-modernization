@@ -233406,5 +233406,193 @@
         }
       }
     ]
+  },
+  {
+    "id": "fooddata-force-off",
+    "bug": "docs/2049: shipped food data typos: stand ice creams not vegetarian, bar menus list Crepes (key Crepe), TofuDog / TriTipTofuSteak load the meat recipes' prep files and VegetarianDimSum shows fish props, six recipes keep the placeholder VenueCost 8, Banana has no nectar value, four stand foods never spoil, three foods are adult-only by a column typo",
+    "fix": "ts3fixes FoodData.cs FoodDataWorldLoad: icecreamveg, barcrepes, tofuprep, venuecostfix, banananectar, neverspoil, adultonlytypo (world-load data items, no hh)",
+    "save": "any world: a new game; the data is global",
+    "switches": [
+      "icecreamveg",
+      "barcrepes",
+      "tofuprep",
+      "venuecostfix",
+      "banananectar",
+      "neverspoil",
+      "adultonlytypo"
+    ],
+    "note": "Forced, off arm (UNVERIFIED: built from code, not run). No scene: food_data_probe (TEST-ONLY agent) reads the loaded data through EA's accessors (Recipe.IsVegetarian / CanSpoil / AdultOnly / VenueValue / RecipeClassName / FoodTrayArrangement / CuttingBoardPrepSteps, IngredientData.NectarValue, Bartending.sData's bar menus) and changes nothing. The items are applied in FoodDataWorldLoad at world load when their switch is on, so the off arm needs a package with them False at load (not a runtime patches step). Counts are over installed recipes (n/m); an absent recipe reads '-'. Verdict line: food_data_probe's line. The cooking-code items (ingrpickfirst, registeradultonly, putawaydestroy) need a register or a cook and are not in this repro. Package: the off package: built with kIceCreamVeg=False,kBarCrepes=False,kTofuPrep=False,kVenueCostFix=False,kBananaNectar=False,kNeverSpoil=False,kAdultOnlyTypo=False (the items apply once at world load, a runtime switch cannot undo them).",
+    "expect": "off: EA's shipped values (ice cream 0 vegetarian, Crepes on bar menus, tofu recipes with the meat class, dim sum fish props, venue cost 8, banana nectar 0, spoil 0, adult-only all); on: the fixed values",
+    "regexCases": {
+      "icecream-veg 0/[1-9];": {
+        "match": [
+          "food_data_probe: icecream-veg 0/4; bar-menus 12 Crepes=9 Crepe=0 crepes-key no; tofu-class TofuDog=HotDog TriTipTofuSteak=TriTipSteak dimsum-fish-props 3; venuecost 8,8,8,8,8,8; banana-nectar 0; can-spoil 0/4; adult-only 3/3"
+        ],
+        "noMatch": [
+          "food_data_probe: icecream-veg 4/4; bar-menus 12 Crepes=0 Crepe=9 crepes-key no; tofu-class TofuDog=TofuDog TriTipTofuSteak=TriTipTofuSteak dimsum-fish-props 0; venuecost 60,60,80,80,80,15; banana-nectar 7; can-spoil 4/4; adult-only 0/3"
+        ]
+      },
+      "bar-menus \\d+ Crepes=[1-9]\\d* ": {
+        "match": [
+          "food_data_probe: icecream-veg 0/4; bar-menus 12 Crepes=9 Crepe=0 crepes-key no; tofu-class TofuDog=HotDog TriTipTofuSteak=TriTipSteak dimsum-fish-props 3; venuecost 8,8,8,8,8,8; banana-nectar 0; can-spoil 0/4; adult-only 3/3"
+        ],
+        "noMatch": [
+          "food_data_probe: icecream-veg 4/4; bar-menus 12 Crepes=0 Crepe=9 crepes-key no; tofu-class TofuDog=TofuDog TriTipTofuSteak=TriTipTofuSteak dimsum-fish-props 0; venuecost 60,60,80,80,80,15; banana-nectar 7; can-spoil 4/4; adult-only 0/3"
+        ]
+      },
+      "tofu-class TofuDog=HotDog TriTipTofuSteak=TriTipSteak dimsum-fish-props [1-9]": {
+        "match": [
+          "food_data_probe: icecream-veg 0/4; bar-menus 12 Crepes=9 Crepe=0 crepes-key no; tofu-class TofuDog=HotDog TriTipTofuSteak=TriTipSteak dimsum-fish-props 3; venuecost 8,8,8,8,8,8; banana-nectar 0; can-spoil 0/4; adult-only 3/3"
+        ],
+        "noMatch": [
+          "food_data_probe: icecream-veg 4/4; bar-menus 12 Crepes=0 Crepe=9 crepes-key no; tofu-class TofuDog=TofuDog TriTipTofuSteak=TriTipTofuSteak dimsum-fish-props 0; venuecost 60,60,80,80,80,15; banana-nectar 7; can-spoil 4/4; adult-only 0/3"
+        ]
+      },
+      "venuecost (?:(?:8|-),){5}(?:8|-);": {
+        "match": [
+          "food_data_probe: icecream-veg 0/4; bar-menus 12 Crepes=9 Crepe=0 crepes-key no; tofu-class TofuDog=HotDog TriTipTofuSteak=TriTipSteak dimsum-fish-props 3; venuecost 8,8,8,8,8,8; banana-nectar 0; can-spoil 0/4; adult-only 3/3"
+        ],
+        "noMatch": [
+          "food_data_probe: icecream-veg 4/4; bar-menus 12 Crepes=0 Crepe=9 crepes-key no; tofu-class TofuDog=TofuDog TriTipTofuSteak=TriTipTofuSteak dimsum-fish-props 0; venuecost 60,60,80,80,80,15; banana-nectar 7; can-spoil 4/4; adult-only 0/3"
+        ]
+      },
+      "banana-nectar 0;": {
+        "match": [
+          "food_data_probe: icecream-veg 0/4; bar-menus 12 Crepes=9 Crepe=0 crepes-key no; tofu-class TofuDog=HotDog TriTipTofuSteak=TriTipSteak dimsum-fish-props 3; venuecost 8,8,8,8,8,8; banana-nectar 0; can-spoil 0/4; adult-only 3/3"
+        ],
+        "noMatch": [
+          "food_data_probe: icecream-veg 4/4; bar-menus 12 Crepes=0 Crepe=9 crepes-key no; tofu-class TofuDog=TofuDog TriTipTofuSteak=TriTipTofuSteak dimsum-fish-props 0; venuecost 60,60,80,80,80,15; banana-nectar 7; can-spoil 4/4; adult-only 0/3"
+        ]
+      },
+      "can-spoil 0/[1-9];": {
+        "match": [
+          "food_data_probe: icecream-veg 0/4; bar-menus 12 Crepes=9 Crepe=0 crepes-key no; tofu-class TofuDog=HotDog TriTipTofuSteak=TriTipSteak dimsum-fish-props 3; venuecost 8,8,8,8,8,8; banana-nectar 0; can-spoil 0/4; adult-only 3/3"
+        ],
+        "noMatch": [
+          "food_data_probe: icecream-veg 4/4; bar-menus 12 Crepes=0 Crepe=9 crepes-key no; tofu-class TofuDog=TofuDog TriTipTofuSteak=TriTipTofuSteak dimsum-fish-props 0; venuecost 60,60,80,80,80,15; banana-nectar 7; can-spoil 4/4; adult-only 0/3"
+        ]
+      },
+      "adult-only ([1-9])/\\1$": {
+        "match": [
+          "food_data_probe: icecream-veg 0/4; bar-menus 12 Crepes=9 Crepe=0 crepes-key no; tofu-class TofuDog=HotDog TriTipTofuSteak=TriTipSteak dimsum-fish-props 3; venuecost 8,8,8,8,8,8; banana-nectar 0; can-spoil 0/4; adult-only 3/3"
+        ],
+        "noMatch": [
+          "food_data_probe: icecream-veg 4/4; bar-menus 12 Crepes=0 Crepe=9 crepes-key no; tofu-class TofuDog=TofuDog TriTipTofuSteak=TriTipTofuSteak dimsum-fish-props 0; venuecost 60,60,80,80,80,15; banana-nectar 7; can-spoil 4/4; adult-only 0/3"
+        ]
+      }
+    },
+    "steps": [
+      {
+        "cmd": "food_data_probe",
+        "args": {},
+        "waitS": 1,
+        "mustMatch": "icecream-veg 0/[1-9];",
+        "note": "verdict line"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FoodDataCheck",
+          "args": [
+            "status"
+          ]
+        },
+        "note": "per item fixed/skipped/errors and the switches read at load"
+      }
+    ]
+  },
+  {
+    "id": "fooddata-force-on",
+    "bug": "docs/2049: shipped food data typos: stand ice creams not vegetarian, bar menus list Crepes (key Crepe), TofuDog / TriTipTofuSteak load the meat recipes' prep files and VegetarianDimSum shows fish props, six recipes keep the placeholder VenueCost 8, Banana has no nectar value, four stand foods never spoil, three foods are adult-only by a column typo",
+    "fix": "ts3fixes FoodData.cs FoodDataWorldLoad: icecreamveg, barcrepes, tofuprep, venuecostfix, banananectar, neverspoil, adultonlytypo (world-load data items, no hh)",
+    "save": "any world: a new game; the data is global",
+    "switches": [
+      "icecreamveg",
+      "barcrepes",
+      "tofuprep",
+      "venuecostfix",
+      "banananectar",
+      "neverspoil",
+      "adultonlytypo"
+    ],
+    "note": "Forced, on arm (UNVERIFIED: built from code, not run). No scene: food_data_probe (TEST-ONLY agent) reads the loaded data through EA's accessors (Recipe.IsVegetarian / CanSpoil / AdultOnly / VenueValue / RecipeClassName / FoodTrayArrangement / CuttingBoardPrepSteps, IngredientData.NectarValue, Bartending.sData's bar menus) and changes nothing. The items are applied in FoodDataWorldLoad at world load when their switch is on, so the off arm needs a package with them False at load (not a runtime patches step). Counts are over installed recipes (n/m); an absent recipe reads '-'. Verdict line: food_data_probe's line. The cooking-code items (ingrpickfirst, registeradultonly, putawaydestroy) need a register or a cook and are not in this repro. Package: the default package (the seven items True at load).",
+    "expect": "off: EA's shipped values (ice cream 0 vegetarian, Crepes on bar menus, tofu recipes with the meat class, dim sum fish props, venue cost 8, banana nectar 0, spoil 0, adult-only all); on: the fixed values",
+    "regexCases": {
+      "icecream-veg ([1-9])/\\1;": {
+        "match": [
+          "food_data_probe: icecream-veg 4/4; bar-menus 12 Crepes=0 Crepe=9 crepes-key no; tofu-class TofuDog=TofuDog TriTipTofuSteak=TriTipTofuSteak dimsum-fish-props 0; venuecost 60,60,80,80,80,15; banana-nectar 7; can-spoil 4/4; adult-only 0/3"
+        ],
+        "noMatch": [
+          "food_data_probe: icecream-veg 0/4; bar-menus 12 Crepes=9 Crepe=0 crepes-key no; tofu-class TofuDog=HotDog TriTipTofuSteak=TriTipSteak dimsum-fish-props 3; venuecost 8,8,8,8,8,8; banana-nectar 0; can-spoil 0/4; adult-only 3/3"
+        ]
+      },
+      "bar-menus \\d+ Crepes=0 Crepe=[1-9]\\d* ": {
+        "match": [
+          "food_data_probe: icecream-veg 4/4; bar-menus 12 Crepes=0 Crepe=9 crepes-key no; tofu-class TofuDog=TofuDog TriTipTofuSteak=TriTipTofuSteak dimsum-fish-props 0; venuecost 60,60,80,80,80,15; banana-nectar 7; can-spoil 4/4; adult-only 0/3"
+        ],
+        "noMatch": [
+          "food_data_probe: icecream-veg 0/4; bar-menus 12 Crepes=9 Crepe=0 crepes-key no; tofu-class TofuDog=HotDog TriTipTofuSteak=TriTipSteak dimsum-fish-props 3; venuecost 8,8,8,8,8,8; banana-nectar 0; can-spoil 0/4; adult-only 3/3"
+        ]
+      },
+      "tofu-class TofuDog=TofuDog TriTipTofuSteak=TriTipTofuSteak dimsum-fish-props 0;": {
+        "match": [
+          "food_data_probe: icecream-veg 4/4; bar-menus 12 Crepes=0 Crepe=9 crepes-key no; tofu-class TofuDog=TofuDog TriTipTofuSteak=TriTipTofuSteak dimsum-fish-props 0; venuecost 60,60,80,80,80,15; banana-nectar 7; can-spoil 4/4; adult-only 0/3"
+        ],
+        "noMatch": [
+          "food_data_probe: icecream-veg 0/4; bar-menus 12 Crepes=9 Crepe=0 crepes-key no; tofu-class TofuDog=HotDog TriTipTofuSteak=TriTipSteak dimsum-fish-props 3; venuecost 8,8,8,8,8,8; banana-nectar 0; can-spoil 0/4; adult-only 3/3"
+        ]
+      },
+      "venuecost (?:60|-),(?:60|-),(?:80|-),(?:80|-),(?:80|-),(?:15|-);": {
+        "match": [
+          "food_data_probe: icecream-veg 4/4; bar-menus 12 Crepes=0 Crepe=9 crepes-key no; tofu-class TofuDog=TofuDog TriTipTofuSteak=TriTipTofuSteak dimsum-fish-props 0; venuecost 60,60,80,80,80,15; banana-nectar 7; can-spoil 4/4; adult-only 0/3"
+        ],
+        "noMatch": [
+          "food_data_probe: icecream-veg 0/4; bar-menus 12 Crepes=9 Crepe=0 crepes-key no; tofu-class TofuDog=HotDog TriTipTofuSteak=TriTipSteak dimsum-fish-props 3; venuecost 8,8,8,8,8,8; banana-nectar 0; can-spoil 0/4; adult-only 3/3"
+        ]
+      },
+      "banana-nectar 7;": {
+        "match": [
+          "food_data_probe: icecream-veg 4/4; bar-menus 12 Crepes=0 Crepe=9 crepes-key no; tofu-class TofuDog=TofuDog TriTipTofuSteak=TriTipTofuSteak dimsum-fish-props 0; venuecost 60,60,80,80,80,15; banana-nectar 7; can-spoil 4/4; adult-only 0/3"
+        ],
+        "noMatch": [
+          "food_data_probe: icecream-veg 0/4; bar-menus 12 Crepes=9 Crepe=0 crepes-key no; tofu-class TofuDog=HotDog TriTipTofuSteak=TriTipSteak dimsum-fish-props 3; venuecost 8,8,8,8,8,8; banana-nectar 0; can-spoil 0/4; adult-only 3/3"
+        ]
+      },
+      "can-spoil ([1-9])/\\1;": {
+        "match": [
+          "food_data_probe: icecream-veg 4/4; bar-menus 12 Crepes=0 Crepe=9 crepes-key no; tofu-class TofuDog=TofuDog TriTipTofuSteak=TriTipTofuSteak dimsum-fish-props 0; venuecost 60,60,80,80,80,15; banana-nectar 7; can-spoil 4/4; adult-only 0/3"
+        ],
+        "noMatch": [
+          "food_data_probe: icecream-veg 0/4; bar-menus 12 Crepes=9 Crepe=0 crepes-key no; tofu-class TofuDog=HotDog TriTipTofuSteak=TriTipSteak dimsum-fish-props 3; venuecost 8,8,8,8,8,8; banana-nectar 0; can-spoil 0/4; adult-only 3/3"
+        ]
+      },
+      "adult-only 0/[1-9]$": {
+        "match": [
+          "food_data_probe: icecream-veg 4/4; bar-menus 12 Crepes=0 Crepe=9 crepes-key no; tofu-class TofuDog=TofuDog TriTipTofuSteak=TriTipTofuSteak dimsum-fish-props 0; venuecost 60,60,80,80,80,15; banana-nectar 7; can-spoil 4/4; adult-only 0/3"
+        ],
+        "noMatch": [
+          "food_data_probe: icecream-veg 0/4; bar-menus 12 Crepes=9 Crepe=0 crepes-key no; tofu-class TofuDog=HotDog TriTipTofuSteak=TriTipSteak dimsum-fish-props 3; venuecost 8,8,8,8,8,8; banana-nectar 0; can-spoil 0/4; adult-only 3/3"
+        ]
+      }
+    },
+    "steps": [
+      {
+        "cmd": "food_data_probe",
+        "args": {},
+        "waitS": 1,
+        "mustMatch": "icecream-veg ([1-9])/\\1;",
+        "note": "verdict line"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FoodDataCheck",
+          "args": [
+            "status"
+          ]
+        },
+        "note": "per item fixed/skipped/errors and the switches read at load"
+      }
+    ]
   }
 ]
