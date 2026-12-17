@@ -47,6 +47,8 @@ namespace Ts3Fixes
         static FieldInfo sUsmUseRadius, sUsmHoverTrain;
         // SimDescriptionId -> sim tick of the last placement (the loop guard)
         static readonly Dictionary<ulong, long> sUsmLast = new Dictionary<ulong, long>();
+        // Sim object id -> what this fix did with that Sim's failed meet-up plans (last 8, read by the check's did: aid)
+        static readonly Dictionary<ulong, List<string>> sUsmDid = new Dictionary<ulong, List<string>>();
 
         static void ApplyUnseenSkipMeet()
         {
@@ -55,7 +57,7 @@ namespace Ts3Fixes
             const BindingFlags f = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly;
             sUsmUseRadius = typeof(GoHereWithHoldingInteraction).GetField("mbUseRadius", f);
             sUsmHoverTrain = typeof(GoHereWithHoldingInteraction).GetField("mUseHoverTrain", f);
-            World.OnWorldQuitEventHandler += delegate { sUsmLast.Clear(); };
+            World.OnWorldQuitEventHandler += delegate { sUsmLast.Clear(); sUsmDid.Clear(); };
             sUsmInstalled = true;
             AppliedLog().Add("unseenskipmeet: armed in Route.Plan's hook (radius field " + (sUsmUseRadius != null ? "ok" : "missing: never a case")
                 + ", hover field " + (sUsmHoverTrain != null ? "ok" : "missing: never a case") + ")");
@@ -66,6 +68,37 @@ namespace Ts3Fixes
             if (sUsmLogged >= 200) return;
             sUsmLogged++;
             DiagLine("unseenskipmeet: " + s);
+        }
+
+        // one outcome of a failed meet-up plan of this Sim (bounded: 256 Sims, 8 lines each)
+        static void UsmDid(Sim sim, string what)
+        {
+            if (sim == null) return;
+            ulong id = sim.ObjectId.Value;
+            List<string> l;
+            if (!sUsmDid.TryGetValue(id, out l))
+            {
+                if (sUsmDid.Count >= 256) sUsmDid.Clear();
+                sUsmDid[id] = l = new List<string>();
+            }
+            if (l.Count >= 8) l.RemoveAt(0);
+            l.Add(what);
+        }
+
+        // a live Sim by full name, null when none (the harness checks' did: / where: / age: arguments)
+        static Sim UsmSim(string name)
+        {
+            foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())
+                if (s != null && !s.HasBeenDestroyed && s.FullName == name) return s;
+            return null;
+        }
+
+        // RouteBackoff.cs: the plan from the placed spot (UswReplan) answered
+        static void UsmNoteReplan(Route route, RoutePlanResult r)
+        {
+            IScriptProxy proxy = route.Follower;
+            Sim sim = proxy != null ? proxy.Target as Sim : null;
+            if (sim != null) UsmDid(sim, "replan " + r.mType + ": " + sim.FullName);
         }
 
         // the group of a meet-up in its radius branch, null when ii is not one (or a field could not be read)
@@ -100,12 +133,13 @@ namespace Ts3Fixes
             // After a failed Route.Plan (kind 0): true = the follower was placed by its meeting point, the caller plans again.
             bool UsmPlace(RoutePlanResult failed)
             {
-                if (!ShortcutOn("unseenskipmeet")) return false;  // read here too: the switch's live check (CheckLiveMap) is this hook
-                return UsmPlaceFor(this, failed);
+                // read here too: the switch's live check (CheckLiveMap) is this hook. Off (armed at load, set off after): compare mode,
+                // the case and the spot are judged and a spot that would be taken is counted (9830), nothing moves
+                return UsmPlaceFor(this, failed, ShortcutOn("unseenskipmeet"));
             }
         }
 
-        static bool UsmPlaceFor(Route route, RoutePlanResult failed)
+        static bool UsmPlaceFor(Route route, RoutePlanResult failed, bool on)
         {
             int[] c = PatchCounters();
             const int s0 = UnseenSkipMeetCore.kSlot;
@@ -140,8 +174,13 @@ namespace Ts3Fixes
                 k.Loop = UnseenSkipMeetCore.Loop(sUsmLast.TryGetValue(id, out last), last, now, kUswLoopTicks);
                 int d = UnseenSkipMeetCore.Decide(k);
                 if (d == UnseenSkipMeetCore.kNone) return false;
-                c[s0 + UnseenSkipMeetCore.kCCases]++;
-                if (d != UnseenSkipMeetCore.kGo) { c[s0 + UnseenSkipMeetCore.DecideCounter(d)]++; return false; }
+                if (on) c[s0 + UnseenSkipMeetCore.kCCases]++;
+                if (d != UnseenSkipMeetCore.kGo)
+                {
+                    if (on) c[s0 + UnseenSkipMeetCore.DecideCounter(d)]++;
+                    UsmDid(sim, (on ? "" : "off: ") + "kept (" + UnseenSkipMeetCore.DecideName(d) + "): " + sim.FullName + ", plan " + failed.mType);
+                    return false;
+                }
 
                 World.FindGoodLocationParams p = new World.FindGoodLocationParams(goal);
                 p.MaximumSearchRadius = UnseenSkipMeetCore.kMeetMaxM;
@@ -164,12 +203,26 @@ namespace Ts3Fixes
                     sc.Unseen = FarFromViewers(pos) && UfGoalUnseen(pos);
                 }
                 int sp = UnseenSkipMeetCore.Spot(sc);
-                if (sp != UnseenSkipMeetCore.kSpotOk) { c[s0 + UnseenSkipMeetCore.SpotCounter(sp)]++; return false; }
+                if (sp != UnseenSkipMeetCore.kSpotOk)
+                {
+                    if (on) c[s0 + UnseenSkipMeetCore.SpotCounter(sp)]++;
+                    UsmDid(sim, (on ? "" : "off: ") + "kept (spot " + UnseenSkipMeetCore.SpotName(sp) + "): " + sim.FullName + ", plan " + failed.mType);
+                    return false;
+                }
+                string where = " at " + pos.x.ToString("0.0") + "," + pos.z.ToString("0.0") + ", " + sc.DistM.ToString("0.0") + " m from the meeting point "
+                    + goal.x.ToString("0.0") + "," + goal.z.ToString("0.0");
+                if (!on)
+                {
+                    c[UnseenSkipMeetCore.kWouldSlot]++;
+                    UsmDid(sim, "off: would place: " + sim.FullName + ", plan " + failed.mType + where);
+                    return false;
+                }
 
                 if (sUsmLast.Count >= kUswMaxSims) sUsmLast.Clear();
                 sUsmLast[id] = now;
                 PlaceSim(sim, pos, fwd, "unseenskipmeet");
                 c[s0 + UnseenSkipMeetCore.kCPlaced]++;
+                UsmDid(sim, "placed: " + sim.FullName + ", plan " + failed.mType + where);
                 try  // the Sim is moved: a throw in the log lines must not leave it there with EA's old failed plan
                 {
                     string leader = g.Leader != null ? g.Leader.FullName : "none";
@@ -189,9 +242,17 @@ namespace Ts3Fixes
             }
         }
 
-        // Harness check (agent "check unseenskipmeet"): the rules as the game build sees them.
+        // Harness check (agent "check unseenskipmeet"): the rules as the game build sees them. "did:<full name>": this fix's
+        // outcomes for that Sim's failed meet-up plans (read only; the forced repro unseenskipmeet-force-{off,on}).
         public static object UnseenSkipMeetCheck(string what)
         {
+            if (what != null && what.StartsWith("did:", StringComparison.Ordinal))
+            {
+                Sim who = UsmSim(what.Substring(4));
+                List<string> l;
+                return who == null ? "did: Sim not found" : "did: " + (sUsmDid.TryGetValue(who.ObjectId.Value, out l) && l.Count > 0 ? string.Join(" | did: ", l.ToArray()) : "nothing")
+                    + "; now at " + who.Position.x.ToString("0.0") + "," + who.Position.z.ToString("0.0") + ", " + (who.CurrentInteraction != null ? who.CurrentInteraction.GetType().Name : "no interaction");
+            }
             UnseenSkipMeetCore.Case k = new UnseenSkipMeetCore.Case();
             k.Failed = k.OwnTask = k.Meet = k.Npc = k.Standing = k.Plain = k.GoalValid = k.GoalUnseen = true;
             bool go = UnseenSkipMeetCore.Decide(k) == UnseenSkipMeetCore.kGo;
@@ -211,7 +272,8 @@ namespace Ts3Fixes
             const int s0 = UnseenSkipMeetCore.kSlot;
             return (ok ? "OK" : "FAIL") + " unseenskipmeet: go " + go + ", household " + ctlHousehold + ", player in group " + ctlGroup + ", kind " + ctlKind
                 + ", spot " + spot + ", far spot " + ctlFar + "; armed " + sUsmInstalled + ", switch " + ShortcutOn("unseenskipmeet")
-                + ", cases " + c[s0] + ", placed " + c[s0 + 1] + ", replan ok " + c[s0 + 2] + " / failed " + c[s0 + 3] + ", errors " + c[s0 + 11];
+                + ", cases " + c[s0] + ", placed " + c[s0 + 1] + ", replan ok " + c[s0 + 2] + " / failed " + c[s0 + 3] + ", off: would place " + c[UnseenSkipMeetCore.kWouldSlot]
+                + ", errors " + c[s0 + 11];
         }
     }
 }

@@ -61,9 +61,17 @@ meet-up), groupwaitbound (the leader's wait ends sooner because the follower rep
 only). Differs from EA: the follower arrives without the walk; EA would have tried two more random points and then failed.
 
 Counters 9600-9611 (docs/registry.md). Agent check `UnseenSkipMeetCheck`. Offline: `node tools/selftest/unseenskipmeet/run.ts`
-(44 checks, 29 hand mutants, wiring by source text). No forced repro: the case needs an NPC group nobody sees with a meeting
-point out of view (fix-repro-check EXEMPT); judged by a soak arm: counters 9600-9611 and the `FollowerMeetUpAtPoint`
-`routefail job:` lines tagged `unseen`.
+(44 checks, 29 hand mutants, wiring by source text). Judged in the soaks by counters 9600-9611 and the
+`FollowerMeetUpAtPoint` `routefail job:` lines tagged `unseen`.
+
+Forced repro `unseenskipmeet-force-off` / `-on` (built 2026-12-17, not yet run; Bridgeport): two settled townies, the
+follower boxed by `strand_box`'s 8 counters on East Tradewinds Shipping Co. (unseen), the leader stood 8 m away, then
+EA's own `GoToLot` with `Followers` = [follower] (agent `meet_force`, TEST-ONLY). The follower's `FollowerMeetUpAtPoint`
+plans from the box and fails. Compare mode: with the switch armed at load and set off after, the case and the spot are
+judged and a spot that would be taken is counted (9830, `UnseenSkipMeetCore.kWouldSlot`); nothing moves. Every failed
+meet-up plan that reaches the fix leaves a record per Sim (`UnseenSkipMeetCheck("did:<full name>")`, 8 lines per Sim,
+256 Sims): `off: would place` / `placed` / `kept (<gate>)` / `replan <result>`. Off shows EA's outcome (still in the box,
+the meet-up failed); on shows `placed` and the replan.
 
 Pre-mortem:
 - `GetApproximateOriginalDestination` of a radial-range route is assumed to be the ring's centre (the meeting point); if it
@@ -87,9 +95,15 @@ The last kind is EA's own NPC behaviour while the situation lives, but nothing e
   Off: 9617 counts the stalls it would end. Errors 9618.
 
 Household Sims and joint activities with them stay exempt in every case. Offline: `node tools/selftest/npcstallend/run.ts`
-(the new rules, an exhaustive "only an orphan is ever ended" check, 6 hand mutants). No forced repro (a 3 sim-hour stall
-of a pushed instance whose situation ended cannot be made in a short load; fix-repro-check EXEMPT): read 9612-9617 in the
-next soaks first; turn the switch on in an arm only if 9615 / 9617 are not zero.
+(the new rules, an exhaustive "only an orphan is ever ended" check, 6 hand mutants). Read 9612-9617 in the soaks
+too.
+
+Forced repro `npcstallendorphan-force-off` / `-on` (built 2026-12-17, not yet run; Bridgeport): EA's call-over wait
+(`Sim.WaitToBeTalkedTo`, pushed at UserDirected by `SocialInteraction.CallOver`, target the caller) on a settled townie
+whose caller never comes (agent `wait_talk`, TEST-ONLY). It loops until `CanceledByScript` with no situation behind it.
+The 3 sim-hour wait cannot fit a short load, so the TEST-ONLY aid `NpcStallEndCheck("age:<full name>")` sets the tracked
+stall's start back past the limit; the next pass judges it. Off: 9615 and 9617 count it and the wait stays; on: 9616 and
+the wait is gone. `NpcStallEndCheck("where:<full name>")` reads the head, situations, role and the tracked verdict.
 
 ## 4. Leads (not built)
 

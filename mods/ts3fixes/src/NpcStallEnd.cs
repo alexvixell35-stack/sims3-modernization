@@ -215,6 +215,40 @@ namespace Ts3Fixes
             catch (Exception) { PatchCounters()[kNseOrphan + 6]++; return true; }
         }
 
+        // Harness check (read only, except the TEST-ONLY age: aid of the forced repro npcstallendorphan-force-{off,on}, docs/2002 §3).
+        //   result | where:<full name> | age:<full name>
+        // age: sets the tracked stall's start back past the limit (the 3 sim-hour wait cannot fit a short load); the next 10
+        // sim-minute pass judges the stall as it would after a real 3 sim-hour stall. Nothing else changes.
+        public static object NpcStallEndCheck(string what)
+        {
+            int[] c = PatchCounters();
+            if (what == null || what == "result")
+                return "npcstallend (switch " + (ShortcutOn("npcstallend") ? "on" : "off") + ", orphan switch " + (ShortcutOn("npcstallendorphan") ? "on" : "off")
+                    + "): passes " + c[kNse + 7] + ", ended " + c[kNse] + ", exempt " + c[kNse + 1] + " (household " + c[kNseOrphan] + ", player joint " + c[kNseOrphan + 1]
+                    + ", pushed in a situation " + c[kNseOrphan + 2] + ", pushed with no situation " + c[kNseOrphan + 3] + "), orphans ended " + c[kNseOrphan + 4]
+                    + ", off: would end " + c[kNseOrphan + 5] + ", skipped " + c[kNse + 2] + ", errors " + c[kNse + 3] + " / " + c[kNseOrphan + 6];
+            bool age = what.StartsWith("age:", StringComparison.Ordinal);
+            if (!age && !what.StartsWith("where:", StringComparison.Ordinal)) return "npcstallend check: result | where:<full name> | age:<full name>";
+            Sim s = UsmSim(what.Substring(age ? 4 : 6));
+            if (s == null) return (age ? "age" : "where") + ": Sim not found";
+            InteractionInstance head = s.InteractionQueue != null ? s.InteractionQueue.GetHeadInteraction() : null;
+            NseTrack t;
+            bool tracked = sNse.TryGetValue(s.ObjectId.Value, out t) && t.Head != null && head != null && ReferenceEquals(t.Head.Target, head);
+            long now = SimClock.CurrentTicks;
+            double limit = NpcStallEndCore.Limit(Instantiator.kNpcStallEndHours);
+            if (age && tracked && t.Verdict < 0) t.Since = now - SimClock.ConvertToTicks((float)(limit + 0.25), TimeUnit.Hours);
+            SimDescription d = s.SimDescription;
+            int sits = -1;
+            try { SituationComponent sc = s.Autonomy != null ? s.Autonomy.SituationComponent : null; sits = sc != null && sc.Situations != null ? sc.Situations.Count : -1; }
+            catch (Exception) { }
+            string head1 = head == null ? "no head interaction" : "head " + NseDefName(head) + " priority " + head.GetPriority().Level + (head.Target is Sim ? " target " + ((Sim)head.Target).FullName : "");
+            string state = s.FullName + ", " + head1 + ", situations " + sits + ", role " + (d != null && d.AssignedRole != null ? d.AssignedRole.GetType().Name : "none")
+                + ", routing " + (s.IsRouting ? "yes" : "no") + ", " + (tracked ? "tracked " + SimClock.ConvertFromTicks(now - t.Since, TimeUnit.Hours).ToString("0.00") + " sim-h, verdict "
+                + (t.Verdict < 0 ? "none" : t.Verdict == NpcStallEndCore.kEnd ? "ended" : t.Verdict == NpcStallEndCore.kExempt ? "exempt" : t.Verdict.ToString()) : "not tracked");
+            if (!age) return "where: " + state;
+            return tracked && t.Verdict < 0 ? "age: set back past the " + limit.ToString("0.#") + " sim-h limit: " + state : "age: not set (" + (tracked ? "already judged" : "not tracked yet") + "): " + state;
+        }
+
         static string NseDefName(InteractionInstance head)
         {
             try
