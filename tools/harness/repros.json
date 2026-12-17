@@ -114084,6 +114084,154 @@
     ]
   },
   {
+    "id": "careerclonefresh-force-off",
+    "bug": "docs/2035 §1: every Sim of a job shares the static career's metric lists (Career.Clone is a MemberwiseClone that keeps field-initialised containers such as Business.mMeetingsOnLastNDays)",
+    "fix": "ts3fixes CareerFix.cs CrxCloneHook: careerclonefresh (+ careerclonefreshhh: the owner is set after Clone, unknown scope)",
+    "save": "any world with a Business workplace (Sunset Valley's city hall)",
+    "switches": [
+      "careerclonefresh",
+      "careerclonefreshhh"
+    ],
+    "note": "Forced, off arm (UNVERIFIED: built from code, not run). career_share_probe (TEST-ONLY agent) hires two instantiated human NPC adults with no job (not in the active household, not service Sims) into Business with EA's join (Sim.AcquireOccupation at the nearest workplace) and reads by reference whether their careers hold the same mMeetingsOnLastNDays array and whether each holds the static career's. Case check (ilspycmd): CareerManager hires with staticOccupation.Clone(); Career.Clone starts with MemberwiseClone and re-allocates only tones, coworkers, the event manager and the hours table; Business does not override Clone. The switches are set before the hires; CareerFixCheck 'status' runs only after the read, because with the switch on it unshares. Verdict line: career_share_probe's line. Stipend after a quit is not in this repro (needs a Bot Builder career set up).",
+    "expect": "off: pair-shared yes, static-shared yes/yes; on: pair-shared no, static-shared no/no",
+    "regexCases": {
+      "career_share_probe: Business .*: pair-shared yes, static-shared yes/yes \\(mMeetingsOnLastNDays\\)": {
+        "match": [
+          "career_share_probe: Business Ann Lee, Bo Lee: pair-shared yes, static-shared yes/yes (mMeetingsOnLastNDays)"
+        ],
+        "noMatch": [
+          "career_share_probe: Business Ann Lee, Bo Lee: pair-shared no, static-shared no/no (mMeetingsOnLastNDays)",
+          "career_share_probe: Business Ann Lee, Bo Lee: pair-shared yes, static-shared yes/yes (mMeetingsOnLastNDays, null)"
+        ]
+      }
+    },
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "careerclonefresh": false,
+          "careerclonefreshhh": false
+        },
+        "waitS": 1,
+        "note": "off: both switches (CrxFresh reads them per clone)"
+      },
+      {
+        "cmd": "career_share_probe",
+        "args": {},
+        "waitS": 2,
+        "mustMatch": "career_share_probe: Business .*: pair-shared yes, static-shared yes/yes \\(mMeetingsOnLastNDays\\)",
+        "note": "verdict line"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CareerFixCheck",
+          "args": [
+            "status"
+          ]
+        },
+        "note": "after the read: hooks and fresh-clones (>= 2 on)"
+      },
+      {
+        "cmd": "career_share_probe",
+        "args": {
+          "end": true
+        },
+        "waitS": 1,
+        "note": "the two hired Sims quit"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "career_share_probe",
+        "args": {
+          "end": true
+        }
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "careerclonefresh": true,
+          "careerclonefreshhh": true
+        }
+      }
+    ]
+  },
+  {
+    "id": "careerclonefresh-force-on",
+    "bug": "docs/2035 §1: every Sim of a job shares the static career's metric lists (Career.Clone is a MemberwiseClone that keeps field-initialised containers such as Business.mMeetingsOnLastNDays)",
+    "fix": "ts3fixes CareerFix.cs CrxCloneHook: careerclonefresh (+ careerclonefreshhh: the owner is set after Clone, unknown scope)",
+    "save": "any world with a Business workplace (Sunset Valley's city hall)",
+    "switches": [
+      "careerclonefresh",
+      "careerclonefreshhh"
+    ],
+    "note": "Forced, on arm (UNVERIFIED: built from code, not run). career_share_probe (TEST-ONLY agent) hires two instantiated human NPC adults with no job (not in the active household, not service Sims) into Business with EA's join (Sim.AcquireOccupation at the nearest workplace) and reads by reference whether their careers hold the same mMeetingsOnLastNDays array and whether each holds the static career's. Case check (ilspycmd): CareerManager hires with staticOccupation.Clone(); Career.Clone starts with MemberwiseClone and re-allocates only tones, coworkers, the event manager and the hours table; Business does not override Clone. The switches are set before the hires; CareerFixCheck 'status' runs only after the read, because with the switch on it unshares. Verdict line: career_share_probe's line. Stipend after a quit is not in this repro (needs a Bot Builder career set up).",
+    "expect": "off: pair-shared yes, static-shared yes/yes; on: pair-shared no, static-shared no/no",
+    "regexCases": {
+      "career_share_probe: Business .*: pair-shared no, static-shared no/no \\(mMeetingsOnLastNDays\\)": {
+        "match": [
+          "career_share_probe: Business Ann Lee, Bo Lee: pair-shared no, static-shared no/no (mMeetingsOnLastNDays)"
+        ],
+        "noMatch": [
+          "career_share_probe: Business Ann Lee, Bo Lee: pair-shared yes, static-shared yes/yes (mMeetingsOnLastNDays)",
+          "career_share_probe: Business Ann Lee, Bo Lee: pair-shared no, static-shared no/no (mMeetingsOnLastNDays, null)"
+        ]
+      }
+    },
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "careerclonefresh": true,
+          "careerclonefreshhh": true
+        },
+        "waitS": 1,
+        "note": "on: both switches (CrxFresh reads them per clone)"
+      },
+      {
+        "cmd": "career_share_probe",
+        "args": {},
+        "waitS": 2,
+        "mustMatch": "career_share_probe: Business .*: pair-shared no, static-shared no/no \\(mMeetingsOnLastNDays\\)",
+        "note": "verdict line"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CareerFixCheck",
+          "args": [
+            "status"
+          ]
+        },
+        "note": "after the read: hooks and fresh-clones (>= 2 on)"
+      },
+      {
+        "cmd": "career_share_probe",
+        "args": {
+          "end": true
+        },
+        "waitS": 1,
+        "note": "the two hired Sims quit"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "career_share_probe",
+        "args": {
+          "end": true
+        }
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "careerclonefresh": true,
+          "careerclonefreshhh": true
+        }
+      }
+    ]
+  },
+  {
     "id": "saunawoohoopreg-check",
     "bug": "Sauna WooHoo is offered on a visibly pregnant target: EA tests the actor twice (household-visible) (docs/500)",
     "fix": "ts3fixes EaBugs500.cs: saunawoohoopreg (default off), docs/500",
