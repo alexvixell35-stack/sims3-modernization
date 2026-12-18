@@ -440,6 +440,7 @@ namespace Ts3Fixes
                 case "outerwearautoloop": return EpLive(typeof(OwTestHook), 3);
                 case "outerwearrestore": return EpLive(typeof(OwRunHook), 1);
                 case "outfitmissing": return EpLive(typeof(OutfitMissingHook), 1, "sSohNoChange", sSohNoChange, null);
+                case "outfitwaitcap": return EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(OwcBotHook), 1), EpLive(typeof(OwcRiseHook), 1)), EpLive(typeof(OwcToadHook), 1)), EpLive(typeof(OwcWolfHook), 1)), EpLive(typeof(OwcZombieHook), 0));
                 case "outfitwaitend": return EpLive(typeof(OutfitWaitHook), 1, "sSohSim", sSohSim, null, "sSohDisposed", sSohDisposed, typeof(bool), "sSohStarted", sSohStarted, typeof(bool), "sSohNoChange", sSohNoChange, typeof(bool), "sSohReady", sSohReady, typeof(bool), "sSohAborted", sSohAborted, null);
                 case "outfitwaitpoll": return EpJoin(EpLive(typeof(OutfitWaitHook), 1, "sSohSim", sSohSim, null, "sSohDisposed", sSohDisposed, typeof(bool), "sSohStarted", sSohStarted, typeof(bool), "sSohNoChange", sSohNoChange, typeof(bool), "sSohReady", sSohReady, typeof(bool), "sSohAborted", sSohAborted, null), EpLive(typeof(SwapCbHook), 1));
                 case "overwatchresetgone": return EpLive(typeof(OverwatchResetGoneHook), 1);
