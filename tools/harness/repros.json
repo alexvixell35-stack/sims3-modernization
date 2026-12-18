@@ -255753,5 +255753,60 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "cascategoryreset-check",
+    "bug": "docs/2079: a CAS clothing panel opens on the last sub-tab browsed (Formal shows shoes): EA resets the static sub-tab only in the category-bar click, never at panel load",
+    "fix": "ts3fixes CasCategoryReset.cs: cascategoryreset (default off) resets the sub-tab to Tops at panel load and before EA's click handler",
+    "save": "any world (arm and status check)",
+    "note": "Arms the switch and reads the hook and counters back. The live case: browse the Shoes sub-tab in CAS, leave, then a dresser's Plan Outfit, Formal (off: formal shoes; on: Tops or Outfits, resets +1).",
+    "expect": "status lines: hooks=1/1 load=1/1 errors=0; switch=0 then switch=1. 0 script errors.",
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "cascategoryreset": false
+        },
+        "note": "off first",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CasCategoryResetCheck",
+          "args": [
+            "off"
+          ]
+        },
+        "waitS": 1,
+        "note": "off: switch=0"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "cascategoryreset": true
+        },
+        "note": "on",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CasCategoryResetCheck",
+          "args": [
+            "on"
+          ]
+        },
+        "note": "on: hooks=1/1 switch=1"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "cascategoryreset": false
+        }
+      }
+    ]
   }
 ]
