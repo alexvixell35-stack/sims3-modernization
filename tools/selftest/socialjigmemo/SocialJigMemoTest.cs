@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using Ts3Fixes;
 
-// Offline self-check of SocialJigMemoCore (docs/1027).
+// Offline self-check of SocialJigMemoCore (docs/2081).
 static class SocialJigMemoTest
 {
     static int sFails;

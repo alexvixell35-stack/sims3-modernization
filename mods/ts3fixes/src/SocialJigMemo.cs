@@ -7,7 +7,7 @@ using Sims3.SimIFace;
 
 namespace Ts3Fixes
 {
-    // socialjigmemo (docs/1027, default off, built from code, not yet run in game). Player log 2026-12-12: one script slice of a
+    // socialjigmemo (docs/2081, default off, built from code, not yet run in game). Player log 2026-12-12: one script slice of a
     // household Sim's SocialInteractionB made 225 failed sync plans (177 no destination, 48 no path), the same jig spots
     // planned over and over; hitch ~0.4-0.6 s.
     // [verified, decompiled] SocialInteraction.SetupTwoPersonSocial (partner's task, when the partner stands too close to a

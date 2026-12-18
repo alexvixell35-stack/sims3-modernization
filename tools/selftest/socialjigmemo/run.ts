@@ -1,4 +1,4 @@
-// Offline self-check of socialjigmemo (mods/ts3fixes/src/SocialJigMemoCore.cs, docs/1027): keys,
+// Offline self-check of socialjigmemo (mods/ts3fixes/src/SocialJigMemoCore.cs, docs/2081): keys,
 // stored result types, the bound, and a model of the three-step placement loop (same pick with and without the memo).
 // Windows (.NET Framework csc), or Linux with TS3_CSC (csc-shim).
 //   node tools/selftest/socialjigmemo/run.ts

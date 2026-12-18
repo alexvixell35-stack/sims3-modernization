@@ -570,7 +570,7 @@ namespace Ts3Fixes
         {
             public Route JigAHook(Route r, Sim actorA, ObjectGuid simObjIdToIgnore, Vector3 routeFromPoint)
             {
-                SjmKey k = r != null ? SjmKeyOf(this, actorA, 0, simObjIdToIgnore, routeFromPoint) : null;  // socialjigmemo (docs/1027)
+                SjmKey k = r != null ? SjmKeyOf(this, actorA, 0, simObjIdToIgnore, routeFromPoint) : null;  // socialjigmemo (docs/2081)
                 object known = SjmAsk(k);
                 if (known != null) { SimA = actorA; r.PlanResult = (RoutePlanResult)known; return r; }  // as EA's body: SimA set, the plan's failure
                 Route res = JigAOrig(r, actorA, simObjIdToIgnore, routeFromPoint);
@@ -582,7 +582,7 @@ namespace Ts3Fixes
 
             public Route JigBHook(Sim actorB, ObjectGuid simObjIdToIgnore, Vector3 routeFromPoint)
             {
-                SjmKey k = SjmKeyOf(this, actorB, 1, simObjIdToIgnore, routeFromPoint);  // socialjigmemo (docs/1027)
+                SjmKey k = SjmKeyOf(this, actorB, 1, simObjIdToIgnore, routeFromPoint);  // socialjigmemo (docs/2081)
                 object known = SjmAsk(k);
                 if (known != null)
                 {

@@ -1,4 +1,4 @@
-# 1027: socialjigmemo, repeated failed jig-slot plans in one two-person placement
+# 2081: socialjigmemo, repeated failed jig-slot plans in one two-person placement
 
 Status: built from code, not yet run in game. Switch `socialjigmemo` (ts3fixes, default off). Counters 9920-9925
 (9926-9927 spare). Offline self-check: `node tools/selftest/socialjigmemo/run.ts`.

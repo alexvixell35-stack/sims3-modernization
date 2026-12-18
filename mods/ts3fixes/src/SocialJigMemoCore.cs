@@ -3,7 +3,7 @@ using System.Collections.Generic;
 
 namespace Ts3Fixes
 {
-    // Game-independent rule of socialjigmemo (SocialJigMemo.cs, docs/1027). Self-check: tools/selftest/socialjigmemo.
+    // Game-independent rule of socialjigmemo (SocialJigMemo.cs, docs/2081). Self-check: tools/selftest/socialjigmemo.
     // One memo lives for one two-person placement (one SetupTwoPersonSocial call). It keeps the jig-slot plans of that
     // placement that failed with no destination (RoutePlanResultType 10) or no path (16), keyed by the jig, the slot role and
     // the exact (1 cm) jig position, jig forward, start of the walking Sim and position of the other Sim. The same key asked

@@ -88,7 +88,7 @@ namespace Ts3Fixes
         {
             public bool SetupHook(Sim simA, Sim simB, SocialInteraction socialA)
             {
-                SjmOpen(simA, simB);  // socialjigmemo (SocialJigMemo.cs, docs/1027): one memo per placement; no new local here (saved task frames)
+                SjmOpen(simA, simB);  // socialjigmemo (SocialJigMemo.cs, docs/2081): one memo per placement; no new local here (saved task frames)
                 if (SjmClose(simB, SetupOrig(simA, simB, socialA))) return true;
                 try { return SrPlace((SocialInteraction)(object)this, simA, simB, socialA); }
                 catch (ResetException) { throw; }
