@@ -58096,6 +58096,61 @@
     "expect": "Moar's Run runs; active Sim and the picked Sim arrive on the lot; no new script error"
   },
   {
+    "id": "revivemarry-check",
+    "bug": "docs/2090: Urnstone.GhostToSim restores Contactable but not Marryable after FinalizeSimDeath cleared both, so a revived Sim can never get engaged or married",
+    "fix": "ts3fixes ReviveMarry.cs: revivemarry (default off) sets Marryable back after EA's GhostToSim for a human Sim who is alive again and not a lamp-bound genie",
+    "save": "any world (arm and status check)",
+    "note": "Arms the switch and reads the hook and counters back. The live case: kill a human NPC (Urnstone.KillSim), bring the ghost back with GhostToSim (Ambrosia or the grave's resurrect), then Marryable is false with the switch off and true with it on (restored +1), and Propose is offered only with it on.",
+    "expect": "status lines: hooks=1/1 errors=0; switch=0 then switch=1. 0 script errors.",
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "revivemarry": false
+        },
+        "note": "off first",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ReviveMarryCheck",
+          "args": [
+            "off"
+          ]
+        },
+        "waitS": 1,
+        "note": "off: switch=0"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "revivemarry": true
+        },
+        "note": "on",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ReviveMarryCheck",
+          "args": [
+            "on"
+          ]
+        },
+        "note": "on: switch=1"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "revivemarry": false
+        }
+      }
+    ]
+  },
+  {
     "id": "compat-moar-absent",
     "bug": "compat negative: without the mod the Moar repro action must fail, or a PASS of compat-moar-* proves nothing",
     "fix": "none: negative check of compat_visit",
