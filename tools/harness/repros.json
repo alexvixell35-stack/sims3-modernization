@@ -252569,6 +252569,92 @@
     "expect": "ts3native.log holds savestackdump lines of frames other than #0 that fit, none that is OFF, and session totals with off=0"
   },
   {
+    "id": "romancestate-check",
+    "bug": "docs/2083: romantic relationships without a RomanceVisibilityState read as not romantic (AreRomantic false); EA's repair EnsureRomanceVisibilityStatesForRomanticLtrs is never called, and Clean Slate throws on a spouse relationship without a state",
+    "fix": "ts3fixes RomanceState.cs: census line after every world load; romancestate (default off) makes EA's state for NPC pairs, romancestatehh (default off) runs EA's whole repair and guards Clean Slate",
+    "save": "any world with romantic couples (arm and census check)",
+    "note": "Arms the switches, runs the pass now and reads the census back. Built from code, not yet run in game: the first run is the census (how many romantic pairs lack a state on a fresh and a long-played save).",
+    "expect": "status lines: rep=1/1 slate=1/1 errors=0; off: made=0, would >= 0; on: made = the would of the off line (NPC pairs), nostate drops on the next pass. 0 script errors.",
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "romancestate": false,
+          "romancestatehh": false
+        },
+        "note": "off first",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RomanceStatePassNow",
+          "args": [
+            "off"
+          ]
+        },
+        "waitS": 1,
+        "note": "off: census, would"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "romancestate": true
+        },
+        "note": "on (NPC pairs)",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RomanceStatePassNow",
+          "args": [
+            "on"
+          ]
+        },
+        "waitS": 1,
+        "note": "on: made"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RomanceStatePassNow",
+          "args": [
+            "again"
+          ]
+        },
+        "note": "again: NPC nostate gone"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "romancestatehh": true
+        },
+        "note": "hh: EA's whole repair (household couples too)",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RomanceStatePassNow",
+          "args": [
+            "hh"
+          ]
+        },
+        "note": "hh: ea=1, next pass nostate=0"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "romancestate": false,
+          "romancestatehh": false
+        }
+      }
+    ]
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",

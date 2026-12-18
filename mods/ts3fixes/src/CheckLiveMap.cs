@@ -556,6 +556,8 @@ namespace Ts3Fixes
                 case "rolenullpurge": return EpLive(typeof(RoleNullPurgeHook), 1);
                 case "roleunprotect": return EpLive(typeof(B12RuHook), 1, "sRuSim", sRuSim, null, "sRuFlag", sRuFlag, typeof(bool), "sRuFlag", sRuFlag, null);
                 case "romancecooldown": return EpLive(typeof(B12RcHook), 1, "sRcStc", sRcStc, null, "sRcStc", sRcStc, "static");
+                case "romancestate": return EpLive(typeof(RsRepHook), 1);
+                case "romancestatehh": return EpJoin(EpLive(typeof(RsRepHook), 1), EpLive(typeof(RsSlateHook), 1, "sRsState", sRsState, null, "sRsBrandNew", sRsBrandNew, 0));
                 case "roundupgone": return EpLive(typeof(B13RuHook), 1);
                 case "roundupreturn": return EpLive(typeof(B13RuHook), 1);
                 case "routableasync": return EpLive(typeof(RouteBackoffHook), 4);
