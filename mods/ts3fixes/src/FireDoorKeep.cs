@@ -116,6 +116,8 @@ namespace Ts3Fixes
                 if (was == null) return;
                 try { FdkRecord((object)this as FireFightingJob, was); }
                 catch (Exception) { PatchCounters()[2190]++; }
+                try { FtdRecord((object)this as FireFightingJob, traversedRooms, was); }  // firetrapdoors (FireTrapDoors.cs, docs/1028): one trap per top-level call
+                catch (Exception) { PatchCounters()[9935]++; }
             }
             public void LockOrig(int roomId, List<int> traversedRooms) { }
 
@@ -125,6 +127,7 @@ namespace Ts3Fixes
                 Dictionary<Door, FdkState> pre = null;
                 try { pre = FdkRead(job); }
                 catch (Exception) { PatchCounters()[2190]++; }
+                FtdForgetJob(job);  // firetrapdoors (docs/1028): the job's end owns its doors from here
                 CleanOrig();
                 if (pre == null) return;
                 try { FdkCleanUp(job, pre); }
