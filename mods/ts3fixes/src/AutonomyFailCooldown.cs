@@ -179,7 +179,7 @@ namespace Ts3Fixes
         {
             public float ScoreHook(AutonomyT autonomy, AutonomySearchType autonomySearchType, InteractionFlags flags)
             {
-                if (sAfcUntilMax != 0 && AfcRefuse((InteractionObjectPair)(object)this, autonomy, flags)) return 0f;
+                if ((sAfcUntilMax != 0 || sAfcAnySticky) && AfcRefuse((InteractionObjectPair)(object)this, autonomy, flags)) return 0f;
                 return ScoreOrig(autonomy, autonomySearchType, flags);
             }
             public float ScoreOrig(AutonomyT autonomy, AutonomySearchType autonomySearchType, InteractionFlags flags) { return 0f; } // InteractionObjectPair.TestAndCalculateScore
@@ -189,7 +189,32 @@ namespace Ts3Fixes
         static readonly Dictionary<ulong, long> sAfcLock = new Dictionary<ulong, long>();
         const float kAfcLockMin = 10f;
 
-        static void AfcClear() { sAfcRows.Clear(); sAfcDefRows.Clear(); sAfcPlanFail.Clear(); sAfcPusher.Clear(); sAfcLock.Clear(); sAfcUntilMax = 0; }
+        static void AfcClear() { sAfcRows.Clear(); sAfcDefRows.Clear(); sAfcPlanFail.Clear(); sAfcPusher.Clear(); sAfcLock.Clear(); sAfcUntilMax = 0; sAfcAnySticky = false; }
+
+        // ---- afcsticky (tuning kAfcSticky, default off; docs/2080; needs autonomyfailcooldown) ----
+        // A (Sim, definition, target) row whose cooldowns end in the same route failures (AfcRow.kStickAfter cooldowns in a
+        // row, no success between) is held, not cooled again: its autonomous offers are refused until the target's place
+        // changes (moved, or its lot edited in build/buy: Lot.TimeOfLastBuildBuy) or a run succeeds. Player-directed picks
+        // never pass this scoring call. 12-17 player log: two household Sims picked PlayWithSprinkler on one sprinkler whose
+        // slot a soil plot blocked, every sim-hour for 4+ hours (FailedBecauseNoPathToDestination, blocker Soil).
+        // Counters [9915] holds started, [9916] offers refused by a hold, [9917] holds ended (place changed), [9918] would
+        // hold (switch off), [9919] errors.
+        static bool sAfcAnySticky;  // any hold started this world (in memory only, cleared with the rows)
+
+        static long AfcPlace(IGameObject t)
+        {
+            Lot lot = t.LotCurrent;
+            Vector3 p = t.Position;
+            return AfcRow.PlaceKey(p.x, p.z, t.Level, lot != null ? lot.TimeOfLastBuildBuy.Ticks : 0L);
+        }
+
+        // Agent check (repro afcsticky-check): switches and counters.
+        public static string AfcStickyCheck(string what)
+        {
+            int[] c = PatchCounters();
+            return "afcsticky " + what + ": switch=" + (ShortcutOn("afcsticky") ? 1 : 0) + " cooldown=" + (ShortcutOn("autonomyfailcooldown") ? 1 : 0)
+                + " holds=" + c[9915] + " refused=" + c[9916] + " ended=" + c[9917] + " would=" + c[9918] + " errors=" + c[9919];
+        }
 
         static AfcDefRow AfcDefFind(List<AfcDefRow> rows, object def)
         {
@@ -248,7 +273,7 @@ namespace Ts3Fixes
             try
             {
                 long now = SimClock.CurrentTicks;
-                if (now >= sAfcUntilMax) return false;
+                if (now >= sAfcUntilMax && !sAfcAnySticky) return false;
                 if (a.OverrideInteractionParameters.HasValue) flags |= a.OverrideInteractionParameters.Value.Flags;  // as EA's body does
                 if (!AfcRow.AutonomousOffer((flags & InteractionFlags.Autonomous) != 0, (flags & InteractionFlags.UserDirected) != 0)) return false;
                 Sim s = a.Actor;
@@ -263,6 +288,17 @@ namespace Ts3Fixes
                 if (t == null || d == null) return false;
                 AfcRow r = rows != null ? AfcFind(rows, d.GetType(), t.ObjectId.Value) : null;
                 bool cool = r != null && r.Cooling(now, AfcLen());
+                bool held = false;
+                if (!cool && r != null && r.Sticky)
+                {
+                    try
+                    {
+                        held = r.Held(AfcPlace(t));
+                        if (!held) PatchCounters()[9917]++;
+                    }
+                    catch (Exception) { PatchCounters()[9919]++; }
+                    cool = held && ShortcutOn("afcsticky");
+                }
                 if (!cool && drows != null)
                 {
                     AfcDefRow dr = AfcDefFind(drows, d.GetType());
@@ -272,6 +308,7 @@ namespace Ts3Fixes
                 // household, selected or unknown-scope Sims are refused as NPCs (docs/1024), counted apart
                 int v = AfcRow.Verdict(ShortcutOn("autonomyfailcooldown"), IsPlayerSim(s), ShortcutOn("autonomyfailcooldownhh"));
                 PatchCounters()[AfcRow.VerdictCounter(v)]++;
+                if (held && AfcRow.Refused(v)) PatchCounters()[9916]++;
                 return AfcRow.Refused(v);
             }
             catch (Exception) { PatchCounters()[1365]++; return false; }
@@ -391,6 +428,14 @@ namespace Ts3Fixes
                 bool all = AfcDefFail(sid, dt, t.ObjectId.Value, now, out dr);
                 if (!one && !all) return;
                 if (one && r.Until > sAfcUntilMax) sAfcUntilMax = r.Until;
+                int hold = AfcRow.kHoldNone;
+                if (one)
+                {
+                    try { hold = r.Hold(ShortcutOn("afcsticky"), AfcPlace(t)); }
+                    catch (Exception) { c[9919]++; }
+                    if (hold == AfcRow.kHoldStarted) { c[9915]++; sAfcAnySticky = true; }
+                    else if (hold == AfcRow.kHoldWould) c[9918]++;
+                }
                 if (all && dr.Until > sAfcUntilMax) sAfcUntilMax = dr.Until;
                 if (one) c[hh ? 5472 : 1363]++;
                 if (all) c[hh ? 5473 : 1367]++;
@@ -398,6 +443,11 @@ namespace Ts3Fixes
                 string last = " (last " + (planFail ? pf.Value.ToString() : "RouteFailed") + "), " + (hh ? "household, " : "") + "autonomous offers "
                     + AfcRow.VerdictText(AfcRow.Verdict(ShortcutOn("autonomyfailcooldown"), hh, ShortcutOn("autonomyfailcooldownhh")));
                 // "routefail" prefix: ts3native's own line cap (header); no ", route " in the line, so no job fields are appended
+                if (hold == AfcRow.kHoldStarted && sAfcLogged < kAfcLines)
+                {
+                    sAfcLogged++;
+                    DiagLine("routefail autonomyfailcooldown: " + who + ": " + r.Cools + " cooldowns in a row ended in failed routes" + last + ", held until the target moves or its lot is edited (afcsticky)");
+                }
                 if (one && sAfcLogged < kAfcLines)
                 {
                     sAfcLogged++;

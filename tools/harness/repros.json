@@ -255753,5 +255753,60 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "afcsticky-check",
+    "bug": "docs/2080: a target whose route is blocked for good is picked and failed again after every autonomyfailcooldown cooldown (player log: PlayWithSprinkler, slot blocked by a soil plot, every sim-hour for 4+ hours)",
+    "fix": "ts3fixes AutonomyFailCooldown.cs: afcsticky (default off, needs autonomyfailcooldown) holds the row after 2 cooldowns in a row until the target moves, its lot is edited or a run succeeds",
+    "save": "any world (arm and status check)",
+    "note": "Arms the switch (autonomyfailcooldown, needed for the live case, is not changed) and reads both and the counters back. The live case: a sprinkler with a soil plot on its play slot; on: holds +1 after the second cooldown, refused counts up, no more StuckCheck lines; moving the soil plot ends the hold.",
+    "expect": "status lines: switch=0 then switch=1 errors=0. 0 script errors.",
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "afcsticky": false
+        },
+        "note": "off first",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.AfcStickyCheck",
+          "args": [
+            "off"
+          ]
+        },
+        "waitS": 1,
+        "note": "off: switch=0"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "afcsticky": true
+        },
+        "note": "on",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.AfcStickyCheck",
+          "args": [
+            "on"
+          ]
+        },
+        "note": "on: switch=1"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "afcsticky": false
+        }
+      }
+    ]
   }
 ]

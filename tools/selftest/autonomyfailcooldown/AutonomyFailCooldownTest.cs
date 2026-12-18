@@ -174,6 +174,32 @@ static class AutonomyFailCooldownTest
         // what "as before" is for an NPC's mop head: EA's DeQueue(true) of a recorded pusher's continuation is the pusher row's success
         Check(AfcRow.Row(true, AfcRow.OwnRow(true, false, true), true, false, true) == AfcRow.kPusher, "NPC, switch off: a 'succeeded' failed MopBurnt of a recorded pusher still ends as that row's success");
         Check(AfcRow.Row(true, AfcRow.OwnRow(true, false, true), false, false, true) == AfcRow.kNone, "NPC, switch off: a 'succeeded' failed MopBurnt without a pusher still has no row");
+        // afcsticky (docs/2080): kStickAfter cooldowns in a row, no success between, hold until the place changes
+        {
+            AfcRow h = new AfcRow();
+            long place = AfcRow.PlaceKey(979.0f, 992.5f, 0, 1234L);
+            Check(h.Fail(0, 60, 120) == false && h.Fail(10, 60, 120) && h.Cools == 1, "sticky: first cooldown counted");
+            Check(h.Hold(true, place) == AfcRow.kHoldNone && !h.Sticky, "sticky: one cooldown never holds");
+            h.Fail(200, 60, 120); h.Fail(210, 60, 120);
+            Check(h.Cools == 2, "sticky: second cooldown in a row");
+            Check(h.Hold(false, place) == AfcRow.kHoldWould && !h.Sticky, "sticky: switch off, would");
+            Check(h.Hold(true, place) == AfcRow.kHoldStarted && h.Sticky, "sticky: on, hold started");
+            Check(h.Hold(true, place) == AfcRow.kHoldNone, "sticky: an existing hold is not started twice");
+            Check(h.Held(place), "sticky: same place, held after the cooldown ended");
+            Check(!h.Held(AfcRow.PlaceKey(980.0f, 992.5f, 0, 1234L)) && !h.Sticky && h.Cools == 0, "sticky: target moved 1 m, released and count reset");
+            h.Fail(400, 60, 120); h.Fail(410, 60, 120); h.Fail(600, 60, 120); h.Fail(610, 60, 120); h.Hold(true, place);
+            Check(!h.Held(AfcRow.PlaceKey(979.0f, 992.5f, 0, 9999L)), "sticky: lot edited in build/buy, released");
+            h.Fail(800, 60, 120); h.Fail(810, 60, 120); h.Fail(900, 60, 120); h.Fail(910, 60, 120); h.Hold(true, place);
+            Check(!h.Held(AfcRow.PlaceKey(979.0f, 992.5f, 1, 1234L)), "sticky: other level, released");
+            h.Fail(1000, 60, 120); h.Fail(1010, 60, 120); h.Fail(1100, 60, 120); h.Fail(1110, 60, 120); h.Hold(true, place);
+            h.Ok();
+            Check(!h.Sticky && h.Cools == 0 && !h.Held(place), "sticky: a success ends the hold");
+            AfcRow g = new AfcRow();
+            g.Fail(0, 60, 120); g.Fail(10, 60, 120); g.Ok(); g.Fail(200, 60, 120); g.Fail(210, 60, 120);
+            Check(g.Cools == 1 && g.Hold(true, place) == AfcRow.kHoldNone, "sticky: a success between cooldowns resets the count");
+            Check(AfcRow.PlaceKey(979.04f, 992.5f, 0, 0) == AfcRow.PlaceKey(979.0f, 992.5f, 0, 0), "sticky: under 5 cm is the same place");
+        }
+
         Console.WriteLine(sFail == 0 ? "autonomyfailcooldown self-test: OK" : "autonomyfailcooldown self-test: " + sFail + " FAILED");
         return sFail == 0 ? 0 : 1;
     }

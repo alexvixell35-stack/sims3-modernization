@@ -14,19 +14,60 @@ namespace Ts3Fixes
         public long F0;       // the earlier failure, valid when N == 1
         public int N;
         public long Until;    // end of the cooldown, 0 = none
+        // afcsticky (docs/2080): cooldowns started in a row with no success between, and the hold that follows them
+        public int Cools;
+        public bool Sticky;
+        public long Place;    // the target's place when the hold started (position, level, its lot's last build/buy)
 
         // a route failure at now; true = this failure started the cooldown
         public bool Fail(long now, long win, long len)
         {
             if (N == 1 && now - F0 > win) N = 0;
-            if (N == 1) { Until = now + len; N = 0; return true; }
+            if (N == 1) { Until = now + len; N = 0; Cools++; return true; }
             F0 = now;
             N = 1;
             return false;
         }
 
         // a run that succeeded: the target works again
-        public void Ok() { N = 0; Until = 0; }
+        public void Ok() { N = 0; Until = 0; Cools = 0; Sticky = false; }
+
+        // afcsticky: the target failed again right after its cooldown (kStickAfter cooldowns in a row, no success between).
+        // A cooldown only waits a fixed time; when the way is blocked for good (an object on the target's slot, an upstairs
+        // Sim with no route down) every cooldown ends in the same failures. The row is then held until the target's place
+        // changes (moved, or its lot edited in build/buy mode) or a run of it succeeds. No tuning: EA's own data (the
+        // route failures, the target's position and Lot.TimeOfLastBuildBuy). Returns 0 nothing, 1 hold started, 2 would
+        // (switch off).
+        public const int kStickAfter = 2;
+        public const int kHoldNone = 0, kHoldStarted = 1, kHoldWould = 2;
+        // mutant: ["first cooldown holds","Cools < kStickAfter","Cools < 1"]
+        // mutant: ["off holds","if (!on) return kHoldWould;","if (false) return kHoldWould;"]
+        public int Hold(bool on, long place)
+        {
+            if (Sticky || Cools < kStickAfter) return kHoldNone;
+            if (!on) return kHoldWould;
+            Sticky = true;
+            Place = place;
+            return kHoldStarted;
+        }
+
+        // is the row held for the target's place now? A changed place ends the hold and the count (the way may be open).
+        // mutant: ["moved still held","place == Place) return true;","true) return true;"]
+        public bool Held(long place)
+        {
+            if (!Sticky) return false;
+            if (place == Place) return true;
+            Sticky = false;
+            Cools = 0;
+            return false;
+        }
+
+        // the place key: target position (decimetres), level and its lot's last build/buy tick
+        public static long PlaceKey(float x, float z, int level, long lastBuildBuy)
+        {
+            long px = (long)Math.Round(x * 10f), pz = (long)Math.Round(z * 10f);
+            return unchecked(((px * 73856093L) ^ (pz * 19349663L) ^ ((long)level * 83492791L)) * 31L + lastBuildBuy);
+        }
 
         // inside the cooldown, and it ends no more than len ahead (a clock that went back never keeps a Sim out longer)
         public bool Cooling(long now, long len) { return Until != 0 && now < Until && Until - now <= len; }

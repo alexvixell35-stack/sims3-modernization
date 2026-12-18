@@ -1,7 +1,7 @@
 // Offline self-check of the game-independent part of autonomyfailcooldown (mods/ts3fixes/src/AutonomyFailCooldownCore.cs).
-// Windows (.NET Framework csc).
+// Windows (.NET Framework csc), or Linux with TS3_CSC (csc-shim).
 //   node tools/selftest/autonomyfailcooldown/run.ts
-import { execFileSync } from 'node:child_process';
+import { execFileSync, CSC } from '../csc-shim.ts';
 import { mkdirSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 
@@ -22,7 +22,6 @@ const ROOT = resolve(import.meta.dirname, '..', '..', '..');
     process.exit(1);
   }
 }
-const CSC = 'C:/Windows/Microsoft.NET/Framework/v4.0.30319/csc.exe';
 const out = join(ROOT, 'build', 'selftest');
 mkdirSync(out, { recursive: true });
 const exe = join(out, 'autonomyfailcooldown-test.exe');
