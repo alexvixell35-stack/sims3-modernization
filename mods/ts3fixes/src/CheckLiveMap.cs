@@ -845,6 +845,9 @@ namespace Ts3Fixes
                 case "zdemptyoutverify": return EpJoin(EpLive(typeof(BuffAddHook), 0), EpLive(typeof(ZdHook), 0, "sZdTableField", sZdTableField, null));
                 case "zeromoodbuffs": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(BfxLoadHook), 1), EpLive(typeof(BfxMentalHook), 1)), EpLive(typeof(BfxNapHook), 1)), EpLive(typeof(BfxPlantHook), 1)), EpLive(typeof(BfxSingedHook), 1)), EpLive(typeof(BfxStoreHook), 1));
                 case "zeromoodbuffshh": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(BfxLoadHook), 1), EpLive(typeof(BfxMentalHook), 1)), EpLive(typeof(BfxNapHook), 1)), EpLive(typeof(BfxPlantHook), 1)), EpLive(typeof(BfxSingedHook), 1)), EpLive(typeof(BfxStoreHook), 1));
+                case "zombieflagsync": return EpLive(typeof(ZfFlagHook), 0, "sZfOwner", sZfOwner, null);
+                case "zombieflagsynchh": return EpLive(typeof(ZfFlagHook), 0, "sZfOwner", sZfOwner, null);
+                case "zombiestereoleak": return EpLive(typeof(ZfStereoHook), 0);
                 default: return "";
             }
         }
