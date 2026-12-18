@@ -15,10 +15,12 @@ namespace Ts3Fixes
     // BuffsChange, which reads the Sim's buffs again and calls SimDisplay.OnBuffsChanged), so the game's "is this still the
     // selected Sim" test decides. (Calling the private OnBuffsChanged by reflection fails in game: TargetException, bgt-1212b.) Other PopulateBuffGrid callers (a Sim switch, a panel opening) stay immediate. The task runs
     // while the game is paused too (a simulator task, not an alarm). Counters [kBgtQueued] rebuilds queued, [kBgtFolded]
-    // calls folded into a queued one, [kBgtFailed] queued rebuilds that threw (the grid then waits for the next change).
+    // calls folded into a queued one, [kBgtFailed] queued rebuilds that threw, found no HudModel, or had not run 250 ms
+    // after they were queued (the grid is then rebuilt at once on the next change).
     public static partial class Fixes
     {
         const int kBgtQueued = 9283, kBgtFolded = 9284, kBgtFailed = 9285;  // contributor block 9200-9999 (registry, #1054)
+        const uint kBgtStaleUs = 250000;  // a queued rebuild older than this (real time) is not folded onto (ChangedHook)
         static bool sBuffGridTickReady;
         static string sBgtLastError;  // the last queued rebuild's exception, for BuffGridTickCheck
 
@@ -33,23 +35,39 @@ namespace Ts3Fixes
             static SimInfo sInfo;         // the SimInfo the queued task updates (the last one this frame)
             static ObjectGuid sTask;      // the queued task: a world quit kills it unrun, so a plain "queued" flag would stay set and the panel would never rebuild again
             static bool sRunning;
+            static uint sQueuedUs;        // real time the queued task was added
 
             public void ChangedHook(SimInfo info)
             {
                 if (sRunning || !sBuffGridTickReady || !ShortcutOn("buffgridtick")) { ChangedOrig(info); return; }
                 int[] c = PatchCounters();
+                if (TaskAlive(sTask))
+                {
+                    // Fold only onto a task queued less than kBgtStaleUs ago. A task that has not run by then (held, skipped or
+                    // stuck) is dropped and the grid is rebuilt now, so the panel never waits for it (stale moodlets, 1218).
+                    if (unchecked(SrcNowUs() - sQueuedUs) < kBgtStaleUs) { sInfo = info; c[kBgtFolded]++; return; }
+                    sTask = ObjectGuid.InvalidObjectGuid;
+                    sInfo = null;
+                    c[kBgtFailed]++;
+                    sBgtLastError = "queued rebuild did not run within " + (kBgtStaleUs / 1000) + " ms; rebuilt at once";
+                    ChangedOrig(info);
+                    return;
+                }
                 sInfo = info;
-                if (TaskAlive(sTask)) { c[kBgtFolded]++; return; }
                 c[kBgtQueued]++;
+                sQueuedUs = SrcNowUs();
                 sTask = Simulator.AddObject(new LoopTask(Run));
             }
 
             static void Run()
             {
                 SimInfo i = sInfo;
+                if (i == null) return;  // dropped by ChangedHook (it rebuilt at once) or already run
                 sInfo = null; sTask = ObjectGuid.InvalidObjectGuid;
-                Sims3.Gameplay.UI.HudModel hm = Sims3.Gameplay.UI.Responder.Instance == null ? null : Sims3.Gameplay.UI.Responder.Instance.HudModel as Sims3.Gameplay.UI.HudModel;
-                if (i == null || hm == null) return;
+                // the model SimInfo.OnBuffsChanged itself calls, through the interface (a cast to the gameplay HudModel would
+                // drop the rebuild silently if the model is another IHudModel)
+                IHudModel hm = Sims3.Gameplay.UI.Responder.Instance == null ? null : Sims3.Gameplay.UI.Responder.Instance.HudModel;
+                if (hm == null) { PatchCounters()[kBgtFailed]++; sBgtLastError = "no HudModel"; return; }
                 sRunning = true;
                 try { hm.UpdateSimInfo(i, SimUpdateContext.BuffsChange); }  // -> SimDisplay.OnBuffsChanged -> ChangedHook, which passes it on while sRunning
                 catch (Exception e)
