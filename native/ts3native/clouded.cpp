@@ -346,40 +346,26 @@ static const char* ClSwap(DWORD at, DWORD want, DWORD put) {
 
 // ---- files ----
 
-// The game's user folder: <Personal>\Electronic Arts\The Sims 3 (apex.cpp UserSims3Dir, what SHGetFolderPath(CSIDL_PERSONAL)
-// returns), else <Common Documents>\Electronic Arts\The Sims 3. Wine/Proton installs whose Personal folder does not exist keep the
-// user folder in C:\users\Public\Documents, and the old Personal-only lookup refused every lot there with no log line ("born lots -1").
+// The game's user folder: apex.cpp UserSims3Dir (Personal, else Common Documents, which Wine/Proton installs use; it logs which).
+// The old Personal-only lookup refused every lot there with no log line ("born lots -1").
 static bool ClRoot() {
     if (g_clRoot[0]) return true;
     static LONG s_logged;
-    wchar_t p[MAX_PATH] = L"", pub[MAX_PATH] = L"", doc[MAX_PATH] = L"";
+    wchar_t p[MAX_PATH] = L"";
     UserSims3Dir(p);
-    const char* from = "Personal";
-    if (!p[0] || GetFileAttributesW(p) == INVALID_FILE_ATTRIBUTES) {
-        DWORD cb = sizeof doc;
-        if (RegGetValueW(HKEY_LOCAL_MACHINE, L"Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\User Shell Folders",
-                         L"Common Documents", RRF_RT_REG_SZ | RRF_RT_REG_EXPAND_SZ, NULL, doc, &cb) != ERROR_SUCCESS || !doc[0]) {
-            const DWORD n = ExpandEnvironmentStringsW(L"%PUBLIC%\\Documents", doc, MAX_PATH);
-            if (!n || n > MAX_PATH || doc[0] == L'%') doc[0] = 0;
-        }
-        if (doc[0] && _snwprintf_s(pub, MAX_PATH, _TRUNCATE, L"%s\\Electronic Arts\\The Sims 3", doc) < 0) pub[0] = 0;
-        if (!pub[0] || GetFileAttributesW(pub) == INVALID_FILE_ATTRIBUTES) {  // never create the game's own folder
-            if (!InterlockedExchange(&s_logged, 1))
-                Log("clouded: no user folder: neither '%S' nor '%S' exists; clouding stays off", p[0] ? p : L"(Personal unset)",
-                    pub[0] ? pub : L"(Common Documents unset)");
-            return false;
-        }
-        wcscpy_s(p, pub), from = "Common Documents";
+    if (!p[0] || GetFileAttributesW(p) == INVALID_FILE_ATTRIBUTES) {  // never create the game's own folder
+        if (!InterlockedExchange(&s_logged, 1)) Log("clouded: no user folder ('%S' missing); clouding stays off", p[0] ? p : L"(unset)");
+        return false;
     }
     static const wchar_t* const kParts[] = {L"\\ts3native", L"\\lw", L"\\clouded"};
     for (const wchar_t* part : kParts) wcscat_s(p, part), CreateDirectoryW(p, NULL);
     wcscat_s(p, L"\\");
     if (GetFileAttributesW(p) == INVALID_FILE_ATTRIBUTES) {
-        if (!InterlockedExchange(&s_logged, 1)) Log("clouded: cannot create '%S' (%s folder); clouding stays off", p, from);
+        if (!InterlockedExchange(&s_logged, 1)) Log("clouded: cannot create '%S'; clouding stays off", p);
         return false;
     }
     wcscpy_s(g_clRoot, p);
-    Log("clouded: user folder from %s: '%S'", from, p);
+    Log("clouded: folder '%S'", p);
     return true;
 }
 static u8* ClReadAll(const wchar_t* path, DWORD* len) {

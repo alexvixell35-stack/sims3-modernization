@@ -33,12 +33,26 @@ static void ApexCounters(bool late) {
     if (late) k.apLate = 1;
 }
 
-// <Documents>\Electronic Arts\The Sims 3 (the folder SHGetFolderPath(CSIDL_PERSONAL) returns; OneDrive moves it)
+// <docs>\Electronic Arts\The Sims 3: the Personal one when it exists, else the Common Documents one when that exists, else the
+// Personal one (the old answer, so callers that test or create it behave as before). Wine/Proton installs whose Personal folder
+// does not exist keep the game's user folder under C:\users\Public\Documents. Returns 0 Personal, 1 Common Documents, -1 neither.
+static int UserSims3Pick(wchar_t* out, const wchar_t* personal, const wchar_t* common) {
+    wchar_t a[MAX_PATH] = L"", b[MAX_PATH] = L"";
+    if (personal && personal[0]) PathFmt(a, L"%s\\Electronic Arts\\The Sims 3", personal);  // "" when too long
+    if (common && common[0]) PathFmt(b, L"%s\\Electronic Arts\\The Sims 3", common);
+    const int r = a[0] && GetFileAttributesW(a) != INVALID_FILE_ATTRIBUTES ? 0
+                  : b[0] && GetFileAttributesW(b) != INVALID_FILE_ATTRIBUTES ? 1 : -1;
+    wcscpy_s(out, MAX_PATH, r == 1 ? b : a);
+    return r;
+}
+// The game's user folder (SHGetFolderPath(CSIDL_PERSONAL), OneDrive moves it; else Common Documents, see UserSims3Pick).
+// One log line names the folder the first time it is found (or that neither exists).
 static void UserSims3Dir(wchar_t* out) {
-    wchar_t docs[MAX_PATH];
+    static const wchar_t kKey[] = L"Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\User Shell Folders";
+    static volatile LONG s_logged;
+    wchar_t docs[MAX_PATH], pub[MAX_PATH] = L"";
     DWORD sz = sizeof(docs);
-    if (RegGetValueW(HKEY_CURRENT_USER, L"Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\User Shell Folders", L"Personal",
-                     RRF_RT_REG_SZ | RRF_RT_REG_EXPAND_SZ, NULL, docs, &sz) != ERROR_SUCCESS) {
+    if (RegGetValueW(HKEY_CURRENT_USER, kKey, L"Personal", RRF_RT_REG_SZ | RRF_RT_REG_EXPAND_SZ, NULL, docs, &sz) != ERROR_SUCCESS) {
         // docs/323 L9 refuted [measured, TestOverflowSmall]: these flags succeed on Windows 11 and return the expanded folder
         wchar_t prof[MAX_PATH];
         const DWORD n = GetEnvironmentVariableW(L"USERPROFILE", prof, MAX_PATH);
@@ -46,7 +60,16 @@ static void UserSims3Dir(wchar_t* out) {
         if (!prof[0]) docs[0] = 0;  // no profile: "" below, never a drive-root path
         else PathFmt(docs, L"%s\\Documents", prof);  // docs/323: was wcscat_s, a kill past MAX_PATH
     }
-    PathFmt(out, MAX_PATH, L"%s\\Electronic Arts\\The Sims 3", docs);  // "" when too long
+    sz = sizeof(pub);
+    if (RegGetValueW(HKEY_LOCAL_MACHINE, kKey, L"Common Documents", RRF_RT_REG_SZ | RRF_RT_REG_EXPAND_SZ, NULL, pub, &sz) != ERROR_SUCCESS) {
+        const DWORD n = ExpandEnvironmentStringsW(L"%PUBLIC%\\Documents", pub, MAX_PATH);
+        if (!n || n > MAX_PATH || pub[0] == L'%') pub[0] = 0;  // no %PUBLIC%: no Common Documents candidate
+    }
+    const int r = UserSims3Pick(out, docs, pub);
+    if (g_log != INVALID_HANDLE_VALUE && !InterlockedExchange(&s_logged, 1)) {  // the first call can come before the log opens
+        if (r < 0) Log("user folder: neither Personal '%S' nor Common Documents '%S' has Electronic Arts\\The Sims 3; using '%S'", docs, pub, out);
+        else Log("user folder from %s: '%S'", r ? "Common Documents" : "Personal", out);
+    }
 }
 // g_apexToml = <user>\Apex Radiance\ApexRadiance.toml; "" when missing or too long (docs/323 L4: was wcscat_s, a kill)
 static void ApexTomlPath() {

@@ -15089,6 +15089,7 @@ int main(int argc, char** argv) {
     TestOverflowPaths();  // docs/323 lane A
     TestOverflowCalls();  // docs/323 lane B
     TestOverflowSmall();  // docs/323 lane F (L9)
+    TestUserSims3Pick();  // apex.cpp UserSims3Dir: Common Documents fallback (Wine/Proton)
     TestSavedFrames();
     TestCompaction();
     TestRcTrim();

@@ -182,6 +182,41 @@ static void TestOverflowCalls() {
     printf("overflow calls ok (SFmt / SCpy / SCat / WCpy / WCat equal text and fail-soft, mono fault text cut, CdCode cut)\n");
 }
 
+// UserSims3Pick (apex.cpp): Personal user folder first, then Common Documents (Wine/Proton), else the Personal path as before
+static void TestUserSims3Pick() {
+    wchar_t tmp[MAX_PATH], root[MAX_PATH], pers[MAX_PATH], pub[MAX_PATH], gp[MAX_PATH], gc[MAX_PATH], out[MAX_PATH];
+    const DWORD n = GetTempPathW(MAX_PATH, tmp);
+    assert(n && n < MAX_PATH - 64);
+    assert(PathFmt(root, L"%sus3pick-%lu", tmp, GetCurrentProcessId()));
+    assert(PathFmt(pers, L"%s\\pers", root) && PathFmt(pub, L"%s\\pub", root));
+    assert(PathFmt(gp, L"%s\\Electronic Arts\\The Sims 3", pers) && PathFmt(gc, L"%s\\Electronic Arts\\The Sims 3", pub));
+    auto mk = [](const wchar_t* docs) {  // <docs>\Electronic Arts\The Sims 3
+        wchar_t d[MAX_PATH];
+        PathFmt(d, L"%s\\Electronic Arts", docs);
+        CreateDirectoryW(docs, NULL), CreateDirectoryW(d, NULL);
+        PathFmt(d, L"%s\\Electronic Arts\\The Sims 3", docs);
+        assert(CreateDirectoryW(d, NULL) || GetLastError() == ERROR_ALREADY_EXISTS);
+    };
+    auto rm = [](const wchar_t* docs) {
+        wchar_t d[MAX_PATH];
+        PathFmt(d, L"%s\\Electronic Arts\\The Sims 3", docs), RemoveDirectoryW(d);
+        PathFmt(d, L"%s\\Electronic Arts", docs), RemoveDirectoryW(d);
+        RemoveDirectoryW(docs);
+    };
+    CreateDirectoryW(root, NULL);
+    // neither exists: the Personal path (old answer; callers test or create it as before)
+    assert(UserSims3Pick(out, pers, pub) == -1 && !wcscmp(out, gp));
+    assert(UserSims3Pick(out, L"", pub) == -1 && !out[0]);  // no Personal and no folder: "" (never a drive-root path)
+    mk(pub);  // only Common Documents (the Wine/Proton case)
+    assert(UserSims3Pick(out, pers, pub) == 1 && !wcscmp(out, gc));
+    assert(UserSims3Pick(out, L"", pub) == 1 && !wcscmp(out, gc));
+    assert(UserSims3Pick(out, pers, L"") == -1 && !wcscmp(out, gp));
+    mk(pers);  // both: Personal wins (what the game itself uses on Windows)
+    assert(UserSims3Pick(out, pers, pub) == 0 && !wcscmp(out, gp));
+    rm(pers), rm(pub), RemoveDirectoryW(root);
+    printf("usersims3 pick ok (Personal first, then Common Documents, else the Personal path)\n");
+}
+
 // lane F: L9 (does UserSims3Dir read the shell folder, moved or not?); L3 / L6 are in equalsfast-test.h / fsro-test.h
 static void TestOverflowSmall() {
     static const wchar_t kKey[] = L"Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\User Shell Folders";
@@ -195,7 +230,9 @@ static void TestOverflowSmall() {
     if (RegGetValueW(HKEY_CURRENT_USER, kKey, L"Personal", RRF_RT_REG_SZ | RRF_RT_REG_EXPAND_SZ | RRF_NOEXPAND, NULL, raw, &sz) == ERROR_SUCCESS) {
         assert(ExpandEnvironmentStringsW(raw, exp, MAX_PATH) && PathFmt(want, L"%s\\Electronic Arts\\The Sims 3", exp));
         UserSims3Dir(got);
-        assert(!_wcsicmp(got, want));  // the shell folder itself, moved or not
+        // the shell folder itself, moved or not (unless only the Common Documents user folder exists: TestUserSims3Pick)
+        if (GetFileAttributesW(want) != INVALID_FILE_ATTRIBUTES || GetFileAttributesW(got) == INVALID_FILE_ATTRIBUTES)
+            assert(!_wcsicmp(got, want));
     }
     printf("overflow small ok (UserSims3Dir = the expanded shell Documents folder; L9 not a bug)\n");
 
