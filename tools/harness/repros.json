@@ -166501,6 +166501,61 @@
     ]
   },
   {
+    "id": "traitweights-check",
+    "bug": "docs/2092: Genetics.SelectGeneticTrait builds a grandparent or parent pair's weight list positive-first and reads the drawn index negative-first, so each inherited trait is drawn with another trait's RandomWeight",
+    "fix": "ts3fixes TraitWeights.cs: traitweights (default off) adds the pair's negative weights first, the order EA reads them in",
+    "save": "any world (arm and status check)",
+    "note": "Arms the switch and reads the hooks and counters back. The live case: any average-mood birth whose parents or grandparents have both positive and negative traits (would +1 off, reordered +1 on); the distribution itself is shown offline (docs/2092 §1).",
+    "expect": "status lines: hooks=2/2 errors=0; switch=0 then switch=1. 0 script errors.",
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "traitweights": false
+        },
+        "note": "off first",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TraitWeightsCheck",
+          "args": [
+            "off"
+          ]
+        },
+        "waitS": 1,
+        "note": "off: switch=0"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "traitweights": true
+        },
+        "note": "on",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TraitWeightsCheck",
+          "args": [
+            "on"
+          ]
+        },
+        "note": "on: switch=1"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "traitweights": false
+        }
+      }
+    ]
+  },
+  {
     "id": "atlas-poc-gate-wn2-1128",
     "memory": true,
     "bug": "Atlas 4096 PoC final gate (2026-11-28): load WN2, move a household in past 2048 m on both axes, switch, lot: routes into two other quadrants, 5 min play, save, reload",
