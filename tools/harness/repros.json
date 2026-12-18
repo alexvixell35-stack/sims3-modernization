@@ -255753,5 +255753,60 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "vacimportdefer-check",
+    "bug": "docs/2078: EA cancels a travel opportunity whose Sim target of the destination is not instantiated yet when TravelFixup runs",
+    "fix": "ts3fixes EaVacation.cs: vacimportfix (default off) defers that import until the Sim is instantiated or 30 sim-minutes, then imports it by description",
+    "save": "any world (arm and status check)",
+    "note": "Arms the switch and reads the hook, waiting imports and counters back. The live case needs a trip to a destination where an accepted opportunity's Sim target lives and is not loaded on arrival.",
+    "expect": "status lines: hooks=1/1 errors=0; switch=0 then switch=1. 0 script errors.",
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "vacimportfix": false
+        },
+        "note": "off first",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.VacImportDeferCheck",
+          "args": [
+            "off"
+          ]
+        },
+        "waitS": 1,
+        "note": "off: switch=0"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "vacimportfix": true
+        },
+        "note": "on",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.VacImportDeferCheck",
+          "args": [
+            "on"
+          ]
+        },
+        "note": "on: hooks=1/1 switch=1"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "vacimportfix": false
+        }
+      }
+    ]
   }
 ]

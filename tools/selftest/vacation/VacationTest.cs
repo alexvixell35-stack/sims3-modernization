@@ -32,6 +32,19 @@ static class VacationTest
         }
         Check(EaVacationCore.RefreshId(true, true, true, false, false, false), "stale id after TryResumeOpportunity");
         Check(!EaVacationCore.RefreshId(true, true, true, true, false, false), "id finds a live object target: kept");
+
+        // vacimportfix defer (docs/2078): DeferVerdict(idValid, sameWorld, curFound, descFound, descDead, simLive, final)
+        const int Now = EaVacationCore.kImportNow, Defer = EaVacationCore.kImportDefer, NotHere = EaVacationCore.kImportNotHere;
+        Check(EaVacationCore.DeferVerdict(true, true, false, true, false, false, false) == Defer, "defer: same-world id finds nothing, Sim alive but not instantiated");
+        Check(EaVacationCore.DeferVerdict(true, true, false, true, false, false, true) == NotHere, "final try: imported as a Sim of another world");
+        Check(EaVacationCore.DeferVerdict(true, true, false, true, true, false, false) == Now, "dead Sim: EA's cancel");
+        Check(EaVacationCore.DeferVerdict(true, true, false, false, false, false, false) == Now, "description gone: EA's cancel");
+        Check(EaVacationCore.DeferVerdict(true, true, false, true, false, true, false) == Now, "Sim instantiated: RefreshId's case");
+        Check(EaVacationCore.DeferVerdict(true, true, true, true, false, false, false) == Now, "id finds an object: EA / RefreshId");
+        Check(EaVacationCore.DeferVerdict(true, false, false, true, false, false, false) == Now, "other world: EA's own cross-world import");
+        Check(EaVacationCore.DeferVerdict(false, true, false, true, false, false, false) == Now, "no id: EA");
+        Check(EaVacationCore.Combine(Now, Defer) == Defer && EaVacationCore.Combine(Defer, NotHere) == Defer, "either side waits: defer");
+        Check(EaVacationCore.Combine(NotHere, Now) == NotHere && EaVacationCore.Combine(Now, Now) == Now, "combine not-here / now");
         Check(!EaVacationCore.RefreshId(true, false, true, false, false, false), "other world: EA's own path");
 
         Check(!EaVacationCore.ExpiryApplies(0), "tick 0 = no time-based timeout");

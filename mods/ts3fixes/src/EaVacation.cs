@@ -78,7 +78,7 @@ namespace Ts3Fixes
             Patch(typeof(CountListenerExclusive), "RestoreState", typeof(VacListenerHook), "ExclusiveHook", "ExclusiveOrig");
             Patch(typeof(TotaledListener), "RestoreState", typeof(VacListenerHook), "TotaledHook", "TotaledOrig");
             Patch(typeof(OpportunityManager), "AddOpportunityFromTravel", typeof(VacImportHook), "AddHook", "AddOrig");
-            World.OnWorldQuitEventHandler += delegate { sVacQuitting = true; };
+            World.OnWorldQuitEventHandler += delegate { sVacQuitting = true; sVacDefer.Clear(); sVacDeferListener = null; };
         }
 
         static Household VacHousehold(ParentsLeavingTownSituation s)
@@ -401,6 +401,110 @@ namespace Ts3Fixes
             PatchCounters()[479]++;
         }
 
+        // ---- vacimportfix defer (docs/2078) ----
+        // TravelFixup runs when the travelling Sim's managers are set up; an NPC of the destination who is a Sim target or
+        // source may not be instantiated yet, so its exported id finds nothing and EA cancels the opportunity at once with
+        // "cannot complete the opportunity because one of the targets is no longer available". The import call is kept and
+        // run again when that Sim is instantiated (kSimInstantiated), or once more after kVacDeferMin sim-minutes as the final
+        // try: then a description that is still alive is imported as EA imports a Sim of another world (id dropped, target
+        // kept by its description), and a gone or dead one gets EA's cancel. In memory only (a save inside the wait does not
+        // keep the deferred import: the window is at most kVacDeferMin). Counters [9905] imports deferred, [9906] retried on
+        // the Sim's instantiation, [9907] final tries, [9908] ids dropped (not-here import), [9909] errors.
+        const float kVacDeferMin = 30f;
+        sealed class VacDeferred
+        {
+            public OpportunityManager Mgr; public OpportunityHistory.OpportunityExportInfo Info; public OpportunityNames Guid;
+            public OpportunityManager.OpportunityPropagateInfo Src, Tgt; public List<OpportunityNames> Chain; public bool AllowReject;
+            public ulong TargetDesc, SourceDesc; public AlarmHandle Alarm = AlarmHandle.kInvalidHandle;
+        }
+        static readonly List<VacDeferred> sVacDefer = new List<VacDeferred>();
+        static EventListener sVacDeferListener;
+        static bool sVacFinal;  // set around the final try's import call
+
+        static int VacDeferOf(Opportunity.SourceOrTargetInfo info, ulong descId)
+        {
+            if (info == null || descId == 0) return EaVacationCore.kImportNow;
+            bool idValid = info.ObjectId != ObjectGuid.InvalidObjectGuid;
+            bool sameWorld = info.WorldId == GameUtils.GetCurrentWorld();
+            GameObject cur = idValid && sameWorld ? GlobalFunctions.ConvertGuidToObject<GameObject>(info.ObjectId) : null;
+            SimDescription d = SimDescription.Find(descId);
+            bool dead = d != null && d.DeathStyle != SimDescription.DeathType.None;
+            bool live = d != null && d.CreatedSim != null && !d.CreatedSim.HasBeenDestroyed;
+            return EaVacationCore.DeferVerdict(idValid, sameWorld, cur != null, d != null, dead, live, sVacFinal);
+        }
+
+        static void VacNotHere(Opportunity.SourceOrTargetInfo info, ulong descId)
+        {
+            if (VacDeferOf(info, descId) != EaVacationCore.kImportNotHere) return;
+            info.ObjectId = ObjectGuid.InvalidObjectGuid;  // EA's import then takes the propagate info's description (TravelFixup)
+            PatchCounters()[9908]++;
+        }
+
+        static bool VacDeferAdd(OpportunityManager mgr, OpportunityHistory.OpportunityExportInfo info, OpportunityNames guid,
+            OpportunityManager.OpportunityPropagateInfo src, OpportunityManager.OpportunityPropagateInfo tgt, List<OpportunityNames> chain, bool allowReject)
+        {
+            try
+            {
+                if (mgr == null || mgr.Actor == null || sVacQuitting) return false;
+                VacDeferred v = new VacDeferred();
+                v.Mgr = mgr; v.Info = info; v.Guid = guid; v.Src = src; v.Tgt = tgt; v.AllowReject = allowReject;
+                v.Chain = chain != null ? new List<OpportunityNames>(chain) : null;
+                v.TargetDesc = info.TargetSimDescriptionId; v.SourceDesc = info.SourceSimDescriptionId;
+                v.Alarm = AlarmManager.Global.AddAlarm(kVacDeferMin, TimeUnit.Minutes, delegate { VacDeferRun(v, true); },
+                    "ts3fixes vacimportfix defer", AlarmType.NeverPersisted, mgr.Actor);  // our code: never in a save
+                sVacDefer.Add(v);
+                if (sVacDeferListener == null) sVacDeferListener = EventTracker.AddListener(EventTypeId.kSimInstantiated, VacDeferInstantiated);
+                PatchCounters()[9905]++;
+                ShortcutLog("vacimportfix defer: " + guid + " for " + mgr.Actor.FullName + ": a Sim target of this world is not instantiated yet, import deferred");
+                return true;
+            }
+            catch (Exception) { PatchCounters()[9909]++; return false; }
+        }
+
+        static ListenerAction VacDeferInstantiated(Event e)
+        {
+            try
+            {
+                Sim s = e != null ? e.TargetObject as Sim : null;
+                ulong id = s != null && s.SimDescription != null ? s.SimDescription.SimDescriptionId : 0;
+                if (id != 0)
+                {
+                    foreach (VacDeferred v in sVacDefer.ToArray())
+                    {
+                        if (v.TargetDesc != id && v.SourceDesc != id) continue;
+                        PatchCounters()[9906]++;
+                        VacDeferRun(v, false);
+                    }
+                }
+            }
+            catch (Exception) { PatchCounters()[9909]++; }
+            if (sVacDefer.Count > 0) return ListenerAction.Keep;
+            sVacDeferListener = null;
+            return ListenerAction.Remove;
+        }
+
+        // one more import call; an import that still waits on another Sim defers again (a new entry)
+        static void VacDeferRun(VacDeferred v, bool final)
+        {
+            if (!sVacDefer.Remove(v)) return;
+            AlarmManager.Global.RemoveAlarm(v.Alarm);
+            if (v.Mgr == null || v.Mgr.Actor == null || v.Mgr.Actor.HasBeenDestroyed || sVacQuitting) return;
+            if (final) PatchCounters()[9907]++;
+            bool was = sVacFinal;
+            sVacFinal = final;
+            try { v.Mgr.AddOpportunityFromTravel(v.Info, v.Guid, v.Src, v.Tgt, v.Chain, v.AllowReject); }
+            catch (Exception) { PatchCounters()[9909]++; }
+            finally { sVacFinal = was; }
+        }
+
+        // Agent check (repro vacimportdefer-check): the switch, the deferred imports waiting now and the counters.
+        public static string VacImportDeferCheck(string what)
+        {
+            int[] c = PatchCounters();
+            return "vacimportfix defer " + what + ": hooks=" + EpSwapCount(typeof(VacImportHook)) + "/1 switch=" + (ShortcutOn("vacimportfix") ? 1 : 0)
+                + " waiting=" + sVacDefer.Count + " deferred=" + c[9905] + " retried=" + c[9906] + " final=" + c[9907] + " notHere=" + c[9908] + " errors=" + c[9909];
+        }
+
         public class VacImportHook
         {
             public bool AddHook(OpportunityHistory.OpportunityExportInfo exportInfo, OpportunityNames guid, OpportunityManager.OpportunityPropagateInfo source, OpportunityManager.OpportunityPropagateInfo target, List<OpportunityNames> opportunityChain, bool allowReject)
@@ -410,6 +514,16 @@ namespace Ts3Fixes
                 try
                 {
                     if (exportInfo == null || !ShortcutOn("vacimportfix")) return AddOrig(exportInfo, guid, source, target, opportunityChain, allowReject);
+                    // defer (docs/2078): a Sim target or source of this world that is not instantiated yet
+                    int dv = EaVacationCore.Combine(VacDeferOf(exportInfo.OriginalTarget, exportInfo.TargetSimDescriptionId),
+                        VacDeferOf(exportInfo.OriginalSource, exportInfo.SourceSimDescriptionId));
+                    if (dv == EaVacationCore.kImportDefer
+                        && VacDeferAdd((OpportunityManager)(object)this, exportInfo, guid, source, target, opportunityChain, allowReject)) return true;
+                    if (dv == EaVacationCore.kImportNotHere)
+                    {
+                        VacNotHere(exportInfo.OriginalTarget, exportInfo.TargetSimDescriptionId);
+                        VacNotHere(exportInfo.OriginalSource, exportInfo.SourceSimDescriptionId);
+                    }
                     VacRefresh(exportInfo.OriginalTarget, exportInfo.TargetSimDescriptionId);
                     VacRefresh(exportInfo.OriginalSource, exportInfo.SourceSimDescriptionId);
                     if (EaVacationCore.ExpiryApplies(exportInfo.ExpirationTime.Ticks)) return AddOrig(exportInfo, guid, source, target, opportunityChain, allowReject);
