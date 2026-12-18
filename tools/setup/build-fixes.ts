@@ -41,6 +41,7 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kStuckWatchdogFailCap value="False" />
     <kRouteFailureBackoff value="True" />
     <kSaveCleanup value="False" />
+    <kCakeCarrier value="False" />
     <kSnapshotCap value="0" />
     <kSaveCleanupAggressive value="False" />
     <kAggressiveSnapshotKeep value="10" />

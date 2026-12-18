@@ -12,6 +12,7 @@ namespace Ts3Fixes
         [Tunable] protected static bool kInstantiator = false;
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops
+        [Tunable] public static bool kCakeCarrier = false;  // cakecarrier (docs/2091): a baby's or toddler's cake birthday is carried by the human teen-or-above Sim with the highest liking when EA's pick (any species) is a pet that cannot carry
         [Tunable] public static bool kLotTripShortcut = true;      // ... at parks, venues and other homes
         [Tunable] public static bool kBroadcasterThrottle = true;  // off-screen reaction broadcasters pulse less often
         [Tunable] public static bool kWalkStyleComparer = true;    // faster walk-style lookups (same result)
