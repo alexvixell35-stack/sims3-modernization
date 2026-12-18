@@ -324,3 +324,9 @@ reachmemofirehh
 #   wishlifetimeload
 # preplancbgreet (#1039): moved to default ON in the v0.3.5 RC (forced repros ungreeted-frontdoor s2870 and ungreeted-celebrity: off enters, on stays outside), so no longer listed
 # readyowndone (#1040): default ON in v0.3.5, in-game proof PASS on EA 1.69 (docs/664 §8), so no longer listed
+# fairywingsnull (docs/2095): built from code 2026-12-18, not yet run in game
+#   fairywingsnull
+# ghostreturnalarm (docs/2095): built from code 2026-12-18, not yet run in game
+#   ghostreturnalarm
+# rewardoccultswap (docs/2095): built from code 2026-12-18, not yet run in game
+#   rewardoccultswap

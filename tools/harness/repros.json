@@ -252569,6 +252569,171 @@
     "expect": "ts3native.log holds savestackdump lines of frames other than #0 that fit, none that is OFF, and session totals with off=0"
   },
   {
+    "id": "fairywingsnull-check",
+    "bug": "docs/2095: OccultFairy.ShowHumanAndHideTrueForm NREs on mWings.Start() when the wings effect is null (its mirror Hide... tests it): plumbbob stays hidden, the true-form prop leaks",
+    "fix": "ts3fixes OccultGuards.cs: fairywingsnull (default off) runs EA's steps with GrantWings when mWings is null",
+    "save": "any world (arm and status check)",
+    "note": "Arms the switch and reads the hooks back. Live case: a fairy adult, set OccultFairy.mWings to null by reflection, run a true-form interaction (Frolic, fairy house Enter/Exit). Off: script error, plumbbob hidden, accessoryFairyTrueForm left. On: wings guarded +1, clean exit.",
+    "expect": "status line: hooks=3/3 errors 0; the switch digit 0 then 1. 0 script errors.",
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "fairywingsnull": false
+        },
+        "note": "off first",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.OccultGuardsCheck",
+          "args": [
+            "off"
+          ]
+        },
+        "waitS": 1,
+        "note": "off"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "fairywingsnull": true
+        },
+        "note": "on",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.OccultGuardsCheck",
+          "args": [
+            "on"
+          ]
+        },
+        "note": "on: hooks=3/3"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "fairywingsnull": false
+        }
+      }
+    ]
+  },
+  {
+    "id": "ghostreturnalarm-check",
+    "bug": "docs/2095: a resurrected ghost (genie wish, wand reanimate, Ambrosia on a spawned ghost) keeps its persisted Return To Grave alarm: the urn removes it through its lot's manager, GhostToSim never removes it",
+    "fix": "ts3fixes OccultGuards.cs: ghostreturnalarm (default off) removes the held global handle through the Sim's RemoveAlarm before EA's GhostToSim",
+    "save": "any world (arm and status check)",
+    "note": "Arms the switch and reads the hooks back. Live case: genie Resurrect wish on an urn, then the alarm census. Off: 'Ghost - Return To Grave' still listed on the resurrected Sim, fires at +5 h. On: ghost removed +1, alarm gone.",
+    "expect": "status line: hooks=3/3 errors 0; the switch digit 0 then 1. 0 script errors.",
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "ghostreturnalarm": false
+        },
+        "note": "off first",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.OccultGuardsCheck",
+          "args": [
+            "off"
+          ]
+        },
+        "waitS": 1,
+        "note": "off"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "ghostreturnalarm": true
+        },
+        "note": "on",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.OccultGuardsCheck",
+          "args": [
+            "on"
+          ]
+        },
+        "note": "on: hooks=3/3"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "ghostreturnalarm": false
+        }
+      }
+    ]
+  },
+  {
+    "id": "rewardoccultswap-check",
+    "bug": "docs/2095: RewardsManager.GiveRewards AddOccult removes every occult, then AddOccultType can fail (pregnant or ghost to vampire, alien, proprietor, stylist target, no EP7): the Sim ends with no occult",
+    "fix": "ts3fixes OccultGuards.cs: rewardoccultswap (default off) drops such a reward from a copy of the list before EA's body",
+    "save": "any world (arm and status check)",
+    "note": "Arms the switch and reads the hooks back. Live case: a pregnant werewolf adult, call RewardsManager.GiveRewards with one AddOccult(Vampire) RewardInfo. Off: CurrentOccultTypes None. On: still a werewolf, reward dropped +1.",
+    "expect": "status line: hooks=3/3 errors 0; the switch digit 0 then 1. 0 script errors.",
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "rewardoccultswap": false
+        },
+        "note": "off first",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.OccultGuardsCheck",
+          "args": [
+            "off"
+          ]
+        },
+        "waitS": 1,
+        "note": "off"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "rewardoccultswap": true
+        },
+        "note": "on",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.OccultGuardsCheck",
+          "args": [
+            "on"
+          ]
+        },
+        "note": "on: hooks=3/3"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "rewardoccultswap": false
+        }
+      }
+    ]
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
