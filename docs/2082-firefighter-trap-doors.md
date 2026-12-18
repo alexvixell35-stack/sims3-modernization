@@ -1,4 +1,4 @@
-# 1028: Firefighter trap doors stay locked after the trapped Sim is gone, `firetrapdoors`
+# 2082: Firefighter trap doors stay locked after the trapped Sim is gone, `firetrapdoors`
 
 2026-12-18 (UTC), static (EA code read in a local decompile, not committed). Fix built from code, default off, **not yet run
 in game**. Follows docs/864 (`firedoorkeep`, the job's end) and docs/2001 (`firerescuecount`, PR #1064: the count and the

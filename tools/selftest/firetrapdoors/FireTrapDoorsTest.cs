@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using Ts3Fixes;
 
-// Offline checks of FtdCore (firetrapdoors, docs/1028).
+// Offline checks of FtdCore (firetrapdoors, docs/2082).
 static class FireTrapDoorsTest
 {
     static int sFail, sRun;

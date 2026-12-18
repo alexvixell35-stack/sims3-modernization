@@ -2,7 +2,7 @@ using System.Collections.Generic;
 
 namespace Ts3Fixes
 {
-    // Game-independent decisions of firetrapdoors (FireTrapDoors.cs, docs/1028), kept free of game types so the offline
+    // Game-independent decisions of firetrapdoors (FireTrapDoors.cs, docs/2082), kept free of game types so the offline
     // self-test (tools/selftest/firetrapdoors) compiles it alone (with FireDoorKeepCore.cs for FdkState).
     public static class FtdCore
     {

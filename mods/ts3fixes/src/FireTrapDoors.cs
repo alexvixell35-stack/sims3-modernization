@@ -10,7 +10,7 @@ using Sims3.SimIFace;
 
 namespace Ts3Fixes
 {
-    // firetrapdoors (tuning kFireTrapDoors, off by default; docs/1028). EA bug fix in the firefighter's large-fire emergency
+    // firetrapdoors (tuning kFireTrapDoors, off by default; docs/2082). EA bug fix in the firefighter's large-fire emergency
     // (Ambitions): the doors locked to trap a Sim stay locked after that Sim has left the trap, so other Sims are shut in or
     // out (the lot's front door included) until the job ends.
     //

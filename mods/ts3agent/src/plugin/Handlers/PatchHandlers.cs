@@ -697,7 +697,7 @@ namespace Ts3Agent
             }
             if (c.Length > 987) { r["autoff_env_pick_overdue"] = c[985]; r["autoff_env_asked_expired"] = c[986]; r["autoff_env_never_asked"] = c[987]; } // AutOffload.cs env pickup loss (docs/208 §11)
             if (c.Length > 1048) { r["autoff_env_pick_scoped"] = c[1047]; r["autoff_bcast_pick_scoped"] = c[1048]; } // AutOffload.cs autoffunseen pick scope (docs/208 §12)
-            if (c.Length > 9935) { r["firetrapdoors_recorded"] = c[9930]; r["firetrapdoors_released"] = c[9931]; r["firetrapdoors_doors_back"] = c[9932]; r["firetrapdoors_doors_kept"] = c[9933]; r["firetrapdoors_would"] = c[9934]; r["firetrapdoors_errors"] = c[9935]; } // FireTrapDoors.cs (docs/1028)
+            if (c.Length > 9935) { r["firetrapdoors_recorded"] = c[9930]; r["firetrapdoors_released"] = c[9931]; r["firetrapdoors_doors_back"] = c[9932]; r["firetrapdoors_doors_kept"] = c[9933]; r["firetrapdoors_would"] = c[9934]; r["firetrapdoors_errors"] = c[9935]; } // FireTrapDoors.cs (docs/2082)
             if (c.Length > 1114) // EnvBcProbes.cs (docs/274 R1 envlistmemo, R2 bcposdry): dry probes, counts only
             {
                 string[] el = { "envlistmemo_calls", "envlistmemo_first", "envlistmemo_hit", "envlistmemo_hit_wrong", "envlistmemo_miss_same", "envlistmemo_miss_diff",
