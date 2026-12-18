@@ -122094,6 +122094,61 @@
     ]
   },
   {
+    "id": "adoptexit-check",
+    "bug": "docs/2093: SocialWorkerAdoptionSituation+RouteToLot.OnRoute (fire on the lot) and ImprovedProtestSituation+ProtestOutcomeBrokenUpByPolice.Init (no organizer) call Exit() without return, so the adoption still starts during the fire and the police step throws on a null Sim",
+    "fix": "ts3fixes AdoptExit.cs: adoptexit (default off) returns after EA's early-exit branch in both steps",
+    "save": "any world (arm and status check)",
+    "note": "Arms the switch and reads the hooks and counters back. The live adoption case: phone to adopt with an adult at home and start a fire on the lot (FireManager.AddFire on a stove) just before the worker arrives: off, the adoption picker opens after the fire notice (would +1); on, she drives away and comes back later (adoptstopped +1).",
+    "expect": "status lines: hooks=2/2 errors=0; switch=0 then switch=1. 0 script errors.",
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "adoptexit": false
+        },
+        "note": "off first",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.AdoptExitCheck",
+          "args": [
+            "off"
+          ]
+        },
+        "waitS": 1,
+        "note": "off: switch=0"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "adoptexit": true
+        },
+        "note": "on",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.AdoptExitCheck",
+          "args": [
+            "on"
+          ]
+        },
+        "note": "on: switch=1"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "adoptexit": false
+        }
+      }
+    ]
+  },
+  {
     "id": "vb-owner-delete-stress",
     "bug": "2026-11-22 tester crash with VbFreeDelay on: the draw owner of 0xA85DF0 was freed and reused while a queued draw 0xA84D00 still read its +0x70 (bridge SetStreamSource AV on a string); docs/67 §44.1",
     "fix": "[EaCrashFixes] VbOwnerDelay=1 (0.36.299-vbowner1, needs VbFreeDelayMs > 0): owner freed VbFreeDelayMs after its dtor, +0x70 cleared",
