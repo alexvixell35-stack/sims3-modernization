@@ -37,6 +37,7 @@ node tools/docs-find.ts --switch "[RouteAsync] JobYield"
 | Answer a player | [FAQ.md](FAQ.md), [COMPATIBILITY.md](COMPATIBILITY.md) |
 | Memory and Error 12 | [MEMORY-RESEARCH.md](MEMORY-RESEARCH.md), [66-address-space-budget.md](66-address-space-budget.md) |
 | Reverse engineering reference | [re/](re/README.md): symbols, structs, patch points, dead ends |
+| Toggle REA / Chrome tools for this project (no AI) | `node tools/claude-tools.ts status \| rea on\|off \| chrome on\|off`; saved REA entry in gitignored `.claude/local/rea-server.json`; `--self-check` |
 
 ## Folders
 

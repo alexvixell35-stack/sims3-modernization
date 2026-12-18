@@ -104,6 +104,7 @@ instead of sleeps, fixed interleavings) and then go back to plain `assert`.
 4. **docs/PLAYERS.md** names every enabled section and every ts3fixes True tunable (CI fails otherwise).
 5. **Gains wording OK** for players (no claim beyond what the runs show).
 6. **Shortcuts on in the attached package** (test queues may switch them off at runtime; the release never ships them off): `grep -aoE '<k(GoHome|BuildingTrip|LotTrip|VirtualHome)Shortcut value="[A-Za-z]+"' build/ts3fixes.package` shows all four `True`, and the package hash matches the table above.
+7. **Retired modules listed**: every module renamed or removed since the last release has an entry (name, where, released SHA-256 hashes) in `docs/data/retired-modules.json`, then `node tools/gen-retired-modules.ts --write` (docs/1025).
 
 ## Publishing (after the OKs; never from the private repo)
 

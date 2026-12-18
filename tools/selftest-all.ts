@@ -15,6 +15,9 @@
 //   --max-hours <h>                             wall-clock limit (default 3, 0 = off): TIMEOUT line, exit 3, process tree killed
 //   --timing / --defer-timing                  run / skip the TIMING checks; default: skipped on a lane branch (stamp timing: 'deferred' + list), run on
 //                                              master/main/release/*/fold*/merge* (selftest-lock.ts needsFullTiming); folds, releases and timing queues need a full stamp
+//   --full-timing                               run every TIMING check; default on a TIMING run: only the ones the diff since the nearest stamp
+//                                              with TIMING run reaches, the rest carry (stamp timingCarriedFrom, docs/1015 §11; no such stamp or a
+//                                              selftest-machinery diff = every TIMING check)
 //   --no-lock                                   do not take the machine-wide lock (CI); --lock-timeout <min>  wait for it at most N min (default 60)
 // Classes in tools/selftest-pure.txt (tools/selftest-lock.ts): PURE (no clock; verified by a static clock-API scan + runtime trap
 // tools/selftest-clock-trap.mjs, a violation is RED) run first, no lock, cores/2 in parallel at BelowNormal priority. SLOW (the clock only
@@ -38,7 +41,7 @@ import { pathToFileURL } from 'node:url';
 import { dirname, join, matchesGlob, relative, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import { guardExit, killTree, track } from './proctree.ts';
-import { armMaxHours, deferTiming, isPartial, loadTrapOnly, trapOnlyViolations, parseMaxHours, changedFiles, classOf, TIMING_CMD, workTree, loadClasses, loadPure, pool, pureViolations, releaseAll, runPhases, selectChanged, sharedDir, slowViolations, writeStamp, markRunning, findCarryBase, carryRefusal, carrySelect, treeMoved, foreignCheckout, unclassified, suggestClass, lastFailed } from './selftest-lock.ts';
+import { armMaxHours, deferTiming, isPartial, loadTrapOnly, trapOnlyViolations, parseMaxHours, changedFiles, classOf, TIMING_CMD, workTree, loadClasses, loadPure, pool, pureViolations, releaseAll, runPhases, selectChanged, sharedDir, slowViolations, writeStamp, markRunning, findCarryBase, carryRefusal, carrySelect, timingCarry, treeMoved, foreignCheckout, unclassified, suggestClass, lastFailed } from './selftest-lock.ts';
 import { planInputs, treeIndex } from './selftest-cache.ts';
 
 process.removeAllListeners('warning'); // stripTypeScriptTypes is experimental: its warning is noise here
@@ -51,6 +54,7 @@ const SKIP_DIRS = new Set(['node_modules', 'bin', 'obj', 'build', 'out']);
 const ARGS: Record<string, string[]> = {
   '.claude/hooks/orchestrator-guard.ts': ['--self-check'],
   '.claude/hooks/log-read-guard.ts': ['--self-check'],
+  '.claude/hooks/auto-handoff.ts': ['--self-check'],
   'tools/harness/log-request.ts': ['--self-check'],
   'tools/harness/log-lines.ts': ['--self-check'],
   'tools/harness/send-to-lenovo.ts': ['--self-check'],
@@ -347,6 +351,7 @@ const MTS_EXT = 'Chrome extension script (chrome.* APIs); its parsers run in too
 const INTERNAL = ['tools/mts-helper/', '.claude/hooks/']; // hooks: the maintainer's agent rules are not published, only orchestrator-guard.ts is
 const NO_SELF_CHECK: Record<string, string> = {
   'tools/selftest-clock-trap.mjs': 'preload module of the pure self-checks; tools/selftest-lock.ts --self-check exercises it',
+  'tools/selftest-trace-hook.mjs': 'preload module of tools/selftest-trace.ts; its --self-check exercises it',
   'tools/local-re/validate.ts': 'library; run.ts --selftest exercises it',
   'tools/harness/audit/types.ts': 'type-only plugin contract of tools/harness/test-audit.ts; no code',
   'tools/harness/audit/env.ts': 'audit plugin library; tools/harness/test-audit.ts --self-check exercises it',
@@ -692,7 +697,7 @@ async function selfCheck() {
 }
 
 async function main() {
-  const { values } = parseArgs({ options: { ci: { type: 'boolean' }, only: { type: 'string', multiple: true }, list: { type: 'boolean' }, 'self-check': { type: 'boolean' }, timing: { type: 'boolean' }, 'defer-timing': { type: 'boolean' }, changed: { type: 'boolean' }, base: { type: 'string' }, 'no-lock': { type: 'boolean' }, 'max-hours': { type: 'string' }, 'lock-timeout': { type: 'string' }, 'no-pure': { type: 'boolean' }, failed: { type: 'boolean' }, carry: { type: 'boolean' } } });
+  const { values } = parseArgs({ options: { ci: { type: 'boolean' }, only: { type: 'string', multiple: true }, list: { type: 'boolean' }, 'self-check': { type: 'boolean' }, timing: { type: 'boolean' }, 'defer-timing': { type: 'boolean' }, changed: { type: 'boolean' }, base: { type: 'string' }, 'no-lock': { type: 'boolean' }, 'max-hours': { type: 'string' }, 'lock-timeout': { type: 'string' }, 'no-pure': { type: 'boolean' }, failed: { type: 'boolean' }, carry: { type: 'boolean' }, 'full-timing': { type: 'boolean' } } });
   if (values['self-check']) return selfCheck();
   armMaxHours('selftest-all', parseMaxHours(values['max-hours']));   // default 3 h wall clock, 0 = off
   const foreign = foreignCheckout(ROOT);
@@ -724,7 +729,7 @@ async function main() {
     const ch = execFileSync('git', ['-C', ROOT, 'diff', '--name-only', anc.tree, startTree], { encoding: 'utf8', windowsHide: true, maxBuffer: 64 << 20 }).split(/\r?\n/).filter(Boolean);
     const refused = carryRefusal(ch);
     if (refused.length) { console.log(`FAIL --carry refused: the diff since ${anc.sha.slice(0, 10)} touches the selftest machinery (${refused.join(', ')}); run without --carry; nothing ran`); process.exit(2); }
-    const ix = treeIndex(ROOT), pick = new Set(carrySelect(sel, ch, src, f => { const p = planInputs(ROOT, f, ix); return { never: p.never, inputs: p.inputs.map(([q]) => q) }; }));
+    const ix = treeIndex(ROOT), pick = new Set(carrySelect(sel, ch, src, f => { const p = planInputs(ROOT, f, ix); return { never: p.never, inputs: p.inputs.map(([q]) => q), traced: p.traced }; }));
     carry = { from: anc.sha, tree: anc.tree, carried: sel.filter(f => !pick.has(f)), changed: ch.length, depth: (anc.stamp.carryDepth ?? 0) + 1 };
     console.log(`--carry from ${anc.sha.slice(0, 10)} (tree ${anc.tree.slice(0, 10)}, ${anc.stamp.timing === 'run' ? 'TIMING run' : 'TIMING deferred'}): ${ch.length} changed files -> rerun ${pick.size} of ${sel.length} scripts, carry ${carry.carried.length}`);
     sel = sel.filter(f => pick.has(f));
@@ -792,7 +797,22 @@ async function main() {
   // lane runs defer TIMING checks (they wait for the measurement step); the stamp says so and lists them (selftest-lock.ts deferTiming)
   const deferred = deferT ? sel.filter(f => args.get(f) && cls(f) === 'TIMING') : [];
   if (deferred.length) console.log(`timing: deferred ${deferred.length} TIMING checks (lane run on ${branchNow}; folds, releases and timing queues need them: ${TIMING_CMD})`);
-  const checks = sel.filter(f => args.get(f) && !deferred.includes(f));
+  // docs/1015 §11 scoped TIMING: a full set (no --carry/--changed/--failed/--only) that runs TIMING reruns only the TIMING checks the diff since
+  // the nearest stamp with TIMING run reaches; the rest carry their PASS. --full-timing, no such stamp or a machinery diff: every TIMING check
+  let tcarry: { from: string; carried: string[]; depth: number } | undefined;
+  if (!deferT && !carry && !values['full-timing'] && !values.changed && !values.failed && !values.only?.length && startTree) {
+    const timingAll = sel.filter(f => args.get(f) && cls(f) === 'TIMING');
+    try {
+      const anc = findCarryBase(ROOT, join(workTree(ROOT).main, 'probe-out', 'selftest'), true);
+      const ch = anc ? execFileSync('git', ['-C', ROOT, 'diff', '--name-only', anc.tree, startTree], { encoding: 'utf8', windowsHide: true, maxBuffer: 64 << 20 }).split(/\r?\n/).filter(Boolean) : [];
+      const ix = treeIndex(ROOT);
+      const t = timingCarry(timingAll, anc, ch, fs => carrySelect(fs, ch, src, f => { const p = planInputs(ROOT, f, ix); return { never: p.never, inputs: p.inputs.map(([q]) => q), traced: p.traced }; }));
+      if (t) tcarry = { ...t, depth: (anc!.stamp.carryDepth ?? 0) + 1 };
+      console.log(t ? `timing: scoped, ${timingAll.length - t.carried.length} of ${timingAll.length} TIMING checks rerun, ${t.carried.length} carried from ${t.from.slice(0, 10)} (${ch.length} changed files; --full-timing runs all)`
+        : `timing: full, all ${timingAll.length} TIMING checks (${anc ? 'the diff touches the selftest machinery' : 'no ancestor stamp with TIMING run'})`);
+    } catch (e) { tcarry = undefined; console.log(`timing: full, all ${timingAll.length} TIMING checks (scope failed: ${(e as Error).message.split('\n')[0]})`); }
+  }
+  const checks = sel.filter(f => args.get(f) && !deferred.includes(f) && !tcarry?.carried.includes(f));
   const notPass: string[] = []; // named again in the summary, so a FAIL is never only in the middle of the log
   const counts: Record<string, number> = { PASS: 0, FAIL: 0, TIMEOUT: 0, SKIP: 0 };
   st.want = checks.length; st.ran = () => counts.PASS + counts.FAIL + counts.TIMEOUT + counts.SKIP;
@@ -868,8 +888,8 @@ async function main() {
   const carried = carriedArgs.filter(f => !(deferT && cls(f) === 'TIMING')).length;
   // a carry on a lane defers TIMING for the carried checks too (a deferred ancestor never ran them)
   const deferredAll = carry && deferT ? [...deferred, ...carriedArgs.filter(f => cls(f) === 'TIMING')].sort() : deferred;
-  stampResult(startTree, { pass: counts.PASS + carried, fail: counts.FAIL + bad.length, timeout: counts.TIMEOUT, unlisted: unlisted.length, partial: carry ? values.ci === true : isPartial(values, sel.length, files.length),
-    ...(carry ? { carriedFrom: carry.from, carriedTree: carry.tree, carryDepth: carry.depth, carried, rerun: sel, changedFiles: carry.changed } : {}), pureViolations: clockUse, pure: nPure, slow: nSlow, timingN: checks.length - nPure - nSlow, timing: deferredAll.length ? 'deferred' : 'run', deferred: deferredAll });
+  stampResult(startTree, { pass: counts.PASS + carried + (tcarry?.carried.length ?? 0), fail: counts.FAIL + bad.length, timeout: counts.TIMEOUT, unlisted: unlisted.length, partial: carry ? values.ci === true : isPartial(values, sel.length, files.length),
+    ...(carry ? { carriedFrom: carry.from, carriedTree: carry.tree, carryDepth: carry.depth, carried, rerun: sel, changedFiles: carry.changed } : {}), ...(tcarry ? { timingCarriedFrom: tcarry.from, timingCarried: tcarry.carried, carryDepth: tcarry.depth } : {}), pureViolations: clockUse, pure: nPure, slow: nSlow, timingN: checks.length - nPure - nSlow, timing: deferredAll.length ? 'deferred' : 'run', deferred: deferredAll });
   if (bad.length || counts.FAIL || counts.TIMEOUT || unlisted.length || clockUse) process.exit(1);
 }
 

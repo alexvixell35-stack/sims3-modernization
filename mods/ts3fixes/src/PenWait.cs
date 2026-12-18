@@ -95,7 +95,7 @@ namespace Ts3Fixes
             if (sPenPick1 == null) return false;
             bool on = ShortcutOn("penwait"), hh = ShortcutOn("penwaithh");
             if (!on && !hh) return false;
-            if (HhSharedCore.Scope(true, true, IsPlayerSim(toddler), on, hh) == HhSharedCore.kGo) return true;
+            if (HhSharedCore.Scope(true, true, false, on, hh) == HhSharedCore.kGo) return true;
             PatchCounters()[6848]++;
             return false;
         }

@@ -9,7 +9,8 @@
 //  1 selftest   probe-out/selftest/<head sha>.json written by tools/selftest-all.ts (0 FAIL, full run); no stamp for the head = stale
 //              a lane stamp with TIMING deferred passes; --full-timing (or a master/main/release/fold/merge branch) needs TIMING run
 //              a carried stamp (selftest-all.ts --carry, docs/1015 F1) passes lane, fold and merge gates; a --full-timing gate against
-//              master/main (the merge to master) or on master/main/release/* needs a fresh full stamp (freshStamp)
+//              master/main (the merge to master) or on master/main/release/* needs a fresh full stamp (freshStamp); a scoped-TIMING stamp
+//              (timingCarriedFrom, docs/1015 §11: all non-TIMING fresh, unreached TIMING carried) counts as fresh
 //  2 mutation   each new/changed core file (mods/*/src/*Core.cs, tools/**/*.ts logic) has a selftest touching it and a stamp
 //               probe-out/mutation/<blob sha>.json (record-mutation): killed >= 1, survived 0 unless listed in "equivalent"; a .ts with an inline
 //               record needs ran: true under --full-timing (docs/1014 #4; a word match on "mutants" no longer counts)
@@ -32,7 +33,7 @@ import { dirname, join, resolve } from 'node:path';
 import { stripTypeScriptTypes } from 'node:module';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
-import { acquireHeavy, armMaxHours, needsFullTiming, parseMaxHours, releaseAll, timingDeferredProblem } from '../selftest-lock.ts';
+import { acquireHeavy, armMaxHours, claimSingle, sharedDir, needsFullTiming, parseMaxHours, releaseAll, timingDeferredProblem } from '../selftest-lock.ts';
 import { guardExit, killTree, track } from '../proctree.ts';
 import { isSteamGame } from './game-exe.ts';
 import { inflightDir, runMutantsCli, textHash } from './run-mutants.ts';
@@ -51,6 +52,7 @@ export type Ctx = {
   buildsAdded: string[];
   dryRun: (queue: string) => { ok: boolean; out: string };
   queuesToRun?: () => string[];                            // scoped dry-run set (see selectQueues); default: the changed queues
+  skipped?: () => { path: string; edition: string }[];     // selected queues of the other edition: listed as SKIP, never dry-run here
   prefetch?: (qs: string[]) => Promise<void>;              // runs the dry-runs in parallel into dryRun's cache
   selftestText: () => string;                              // all tools/selftest/** text, for "has a selftest touching it"
   audit: () => { status: number | null; out: string };     // test-audit.ts --at gate on the branch worktree (gateAudit)
@@ -72,7 +74,7 @@ export function checkSelftest(c: Ctx): Row {
   const deferredP = timingDeferredProblem(s);
   if (deferredP && c.fullTiming) return { check: 'selftest', status: 'FAIL', detail: [`${deferredP} (fold, merge-to-master and release gates need the full set)`] };
   if (s.carriedFrom && c.freshStamp) return { check: 'selftest', status: 'FAIL', detail: [`selftest stamp is carried from ${String(s.carriedFrom).slice(0, 10)} (${s.rerun?.length ?? '?'} rerun): the merge to master and release gates need a fresh full run: node tools/selftest-all.ts --timing`] };
-  return { check: 'selftest', status: 'PASS', detail: [`${s.pass} PASS on tree ${c.tree.slice(0, 10)}${s.carriedFrom ? ` (carried from ${String(s.carriedFrom).slice(0, 10)}, ${s.rerun?.length ?? '?'} rerun)` : ''}${deferredP ? `; TIMING deferred (${s.deferred?.length ?? '?'} checks, lane stamp: accepted)` : ''}`] };
+  return { check: 'selftest', status: 'PASS', detail: [`${s.pass} PASS on tree ${c.tree.slice(0, 10)}${s.carriedFrom ? ` (carried from ${String(s.carriedFrom).slice(0, 10)}, ${s.rerun?.length ?? '?'} rerun)` : ''}${s.timingCarriedFrom ? `; TIMING scoped (${s.timingCarried?.length ?? '?'} carried from ${String(s.timingCarriedFrom).slice(0, 10)})` : ''}${deferredP ? `; TIMING deferred (${s.deferred?.length ?? '?'} checks, lane stamp: accepted)` : ''}`] };
 }
 
 // mutant: ["hand record passes full-timing", "if (m.ran !== true && c.fullTiming)", "if (m.selfReported && c.fullTiming)"]
@@ -135,13 +137,23 @@ export function selectQueues(a: { changed: string[]; all: string[]; text: (q: st
 export const changedQueues = (changes: Change[], oid: (p: string) => string | undefined, baseOid: (p: string) => string | undefined) =>
   changes.filter(x => live(x) && /^tools\/harness\/queues\/[^/]+\.json$/.test(x.path) && (!oid(x.path) || oid(x.path) !== baseOid(x.path))).map(x => x.path);
 
-// A queue marked "edition": "steam" or "ea" pins packages that exist only on that edition's machine: the gate of the other edition leaves it out.
-// No mark = both. The mark is the queue's own top-level key, so a queue stays in the gate until somebody sets it on purpose.
-// mutant: ["edition mark ignored", "return (e !== 'steam' && e !== 'ea') || (e === 'steam') === steam;", "return true;"]
+// A queue marked "edition": "steam" or "ea" pins packages that exist only on that edition's machine: the gate of the other edition leaves it out
+// and lists it as SKIP (prove on one edition only: an EA proof counts for Steam and the other way round). No mark: the edition of its pinned
+// game-copy files when all of them end in -steam167 or all in -ea169. No mark and mixed or no such pins = unknown = both (fail closed).
+// mutant: ["pins ignored", "if (eds.size === 1) return eds.has('steam167') ? 'steam' : 'ea';", ""]
+// mutant: ["mixed pins pick one", "if (eds.size === 1) return", "if (eds.size >= 1) return"]
+export const queueEdition = (text: string | undefined): 'steam' | 'ea' | undefined => {
+  let e: unknown; try { e = JSON.parse(text ?? '')?.edition; } catch { return undefined; /* the dry run reports a broken file */ }
+  if (e === 'steam' || e === 'ea') return e;
+  const eds = new Set([...(text ?? '').matchAll(/"game-copy\/[^"]*-(steam167|ea169)"/g)].map(m => m[1]));
+  if (eds.size === 1) return eds.has('steam167') ? 'steam' : 'ea';
+  return undefined;
+};
+// mutant: ["edition mark ignored", "return !e || (e === 'steam') === steam;", "return true;"]
 // mutant: ["edition mark reversed", "(e === 'steam') === steam", "(e === 'steam') !== steam"]
 export const forEdition = (text: string | undefined, steam = isSteamGame()): boolean => {
-  let e: unknown; try { e = JSON.parse(text ?? '')?.edition; } catch { /* the dry run reports a broken file */ }
-  return (e !== 'steam' && e !== 'ea') || (e === 'steam') === steam;
+  const e = queueEdition(text);
+  return !e || (e === 'steam') === steam;
 };
 
 // every item run once, at most `jobs` at a time
@@ -169,7 +181,8 @@ export function checkBuild(c: Ctx): Row {
   if (nat && !c.buildsAdded.some(l => l.includes(c.slug))) miss.push(`native/mods changed but docs/data/builds.json gained no row naming "${c.slug}" (<kind>.<lane>-<mmdd>)`);
   const qs = (c.queuesToRun ? c.queuesToRun() : c.changes.filter(x => live(x) && /^tools\/harness\/queues\/[^/]+\.json$/.test(x.path)).map(x => x.path)).map(path => ({ path }));
   for (const q of qs) { const r = c.dryRun(q.path); if (!r.ok) miss.push(`${q.path}: --dry-run failed: ${r.out.split('\n').filter(Boolean).slice(-2).join(' | ').slice(0, 220)}`); }
-  return { check: 'build+queues', status: miss.length ? 'FAIL' : 'PASS', detail: miss.length ? miss : [`${nat ? 'builds.json row ok; ' : ''}${qs.length} queue(s) dry-run ok`] };
+  const skip = (c.skipped?.() ?? []).map(s => `${s.path}: SKIP (other edition: ${s.edition})`);
+  return { check: 'build+queues', status: miss.length ? 'FAIL' : 'PASS', detail: [...(miss.length ? miss : [`${nat ? 'builds.json row ok; ' : ''}${qs.length} queue(s) dry-run ok`]), ...skip] };
 }
 
 const RISK = /\b(cap|skip|throttle|teleport|defer)\w*/i, EXEMPT = /HhExempt|HouseholdExempt|householdtoo/i;
@@ -312,15 +325,16 @@ function build(root: string, branch: string, base: string, allQueues = false, jo
   })();
   const oids = (ref: string) => new Map(git(root, 'ls-tree', ref, 'tools/harness/queues/').split('\n').filter(Boolean).map(l => { const [m, p] = l.split('\t'); return [p, m.split(' ')[2]]; }));
   const ours = oids(branch), theirs = oids(base);
-  const queues = selectQueues({ changed: changedQueues(changes, p => ours.get(p), p => theirs.get(p)), all: allQ, text: q => qtext().get(q) ?? '',
-    builds: changedBy('docs/data/builds.json', 'builds', 'name', true), repros: changedBy('tools/harness/repros.json', undefined, 'id'), allQueues }).filter(q => forEdition(qtext().get(q)));
+  const picked = selectQueues({ changed: changedQueues(changes, p => ours.get(p), p => theirs.get(p)), all: allQ, text: q => qtext().get(q) ?? '',
+    builds: changedBy('docs/data/builds.json', 'builds', 'name', true), repros: changedBy('tools/harness/repros.json', undefined, 'id'), allQueues });
+  const queues = picked.filter(q => forEdition(qtext().get(q))), skipped = picked.filter(q => !queues.includes(q)).map(path => ({ path, edition: queueEdition(qtext().get(path))! }));
   return {
     head, tree, slug: slugOf(branch), changes, read: show, added,
     blob: p => git(root, 'rev-parse', `${branch}:${p}`).trim(),
     stamp: (kind, key) => { try { return JSON.parse(readFileSync(join(main, 'probe-out', kind, `${key}.json`), 'utf8')); } catch { return undefined; } },
     buildsAdded: added('docs/data/builds.json').map(a => a.text),
     dryRun: q => dry.get(q) ?? { ok: false, out: `dry-run of ${q} not run (prefetch missing)` },
-    queuesToRun: () => queues,
+    queuesToRun: () => queues, skipped: () => skipped,
     prefetch: async qs => {
       const wt = worktreeOf(root, branch);
       if (!wt) { for (const q of qs) dry.set(q, { ok: false, out: `no worktree has ${branch} checked out: cannot dry-run ${q}` }); return; }
@@ -404,6 +418,8 @@ async function selfCheck() {
     ok(ln.status === 'PASS' && /carried from c0ffee1234, 1 rerun/.test(ln.detail[0]) && fo.status === 'PASS', `carried stamp: lane + fold gates pass: ${ln.detail} | ${fo.detail}`);
     ok(ms.status === 'FAIL' && /fresh full run/.test(ms.detail[0]), `carried stamp: master merge refuses: ${ms.detail}`);
     ok(checkSelftest(mk({ stamp: () => ({ pass: 90, fail: 0, timing: 'run' }), fullTiming: true, freshStamp: true })).status === 'PASS', 'fresh full stamp passes the master merge');
+    // docs/1015 §11: scoped TIMING (every non-TIMING check fresh, unreached TIMING carried) passes every gate, named in the detail
+    { const r = checkSelftest(mk({ stamp: () => ({ pass: 90, fail: 0, timing: 'run', timingCarriedFrom: 'beef001234ab', timingCarried: ['a', 'b'] }), fullTiming: true, freshStamp: true })); ok(r.status === 'PASS' && /TIMING scoped \(2 carried from beef001234\)/.test(r.detail[0]), `scoped TIMING stamp passes the master merge: ${r.detail}`); }
     ok(freshStampGate(true, 'feature/x-1212', 'master') && freshStampGate(true, 'release/1.2', 'fold/x') && !freshStampGate(true, 'feature/x', 'fold/clouding-1212') && !freshStampGate(false, 'feature/x', 'master') && !freshStampGate(true, 'fold/a', 'abc123'), 'freshStampGate: master base or release branch, full-timing only'); }
   ok(checkSelftest(mk({ stamp: () => ({ pass: 90, fail: 0, pureViolations: 1 }) })).status === 'FAIL', 'pure violation stamp fails');
   // 2 mutation
@@ -451,6 +467,17 @@ async function selfCheck() {
   ok(forEdition('{"edition":"steam"}', true) && !forEdition('{"edition":"steam"}', false), 'a Steam queue: gate of Steam only');
   ok(forEdition('{"edition":"ea"}', false) && !forEdition('{"edition":"ea"}', true), 'an EA queue: gate of EA only');
   ok([true, false].every(s => forEdition('{"jobs":[]}', s) && forEdition('{"edition":"xx"}', s) && forEdition('{bad', s) && forEdition(undefined, s)), 'no or unknown mark: every gate');
+  { const st = '{"agentPackage":"game-copy/ts3agent.package.x-steam167","jobs":[{"fixesPackage":"game-copy/ts3fixes.package.y-steam167"}]}', ea = '{"asi":"game-copy/ts3native.asi.x-ea169"}';
+    ok(queueEdition(st) === 'steam' && queueEdition(ea) === 'ea', 'unmarked queue: edition of its pins');
+    ok(!forEdition(st, false) && forEdition(ea, false), 'EA machine: Steam-pinned queue skipped, own-edition queue kept');
+    ok(forEdition(st, true) && !forEdition(ea, true), 'Steam machine: the mirror');
+    const mixed = '{"a":"game-copy/a-steam167","b":"game-copy/b-ea169"}';
+    ok([true, false].every(s => forEdition(mixed, s) && forEdition('{"a":"game-copy/a-retail167"}', s)), 'mixed or unknown pins: every gate (fail closed)');
+    ok(queueEdition('{"edition":"ea","a":"game-copy/a-steam167"}') === 'ea', 'the mark wins over pins');
+    const row = checkBuild(mk({ queuesToRun: () => ['q/ea.json'], skipped: () => [{ path: 'q/st.json', edition: 'steam' }], dryRun: q => ({ ok: q === 'q/ea.json', out: '' }) }));
+    ok(row.status === 'PASS' && row.detail.includes('q/st.json: SKIP (other edition: steam)') && row.detail[0].includes('1 queue(s) dry-run ok'), `skipped queue listed, own queue dry-run: ${row.detail}`);
+    const bad = checkBuild(mk({ queuesToRun: () => ['q/ea.json'], skipped: () => [{ path: 'q/st.json', edition: 'steam' }], dryRun: () => ({ ok: false, out: 'x' }) }));
+    ok(bad.status === 'FAIL' && bad.detail[0].startsWith('q/ea.json') && bad.detail.at(-1) === 'q/st.json: SKIP (other edition: steam)', 'own queue still fails, skip still listed'); }
   // 4d parallel run: every queue runs, at most 4 at once, and a failure keeps its own verdict
   const d = mkdtempSync(join(tmpdir(), 'gate-check-'));
   try {
@@ -543,6 +570,11 @@ async function main() {
     return;
   }
   if (!v.branch) { console.error('usage: gate-check.ts --branch <b> [--base <ref>] [--json] [--all-queues] [--jobs N] [--full-timing] | --max-hours H (default 3, 0 = off) | --run-mutants <file> | --record-mutation <file> --killed N (hand-entered) | --self-check'); process.exit(2); }
+  { // one gate-check per branch at a time: a second start is refused and names its holder
+    const hrs = parseMaxHours(v['max-hours']), busy = claimSingle(sharedDir(root), `gate-check-${v.branch}`, { maxAgeMs: hrs > 0 ? (hrs + 1) * 3_600_000 : undefined, cmd: process.argv.slice(1).join(' ') + (process.env.GATE_LOG ? ` [log ${process.env.GATE_LOG}]` : '') });
+    if (busy) { console.error(`gate-check: ${v.branch} already has a gate-check running (pid ${busy.holder.pid} since ${busy.holder.start}: ${busy.holder.cmd ?? '?'}). Wait for it or read its output; not starting a second one.`); process.exit(4); }
+    guardExit(releaseAll);   // released on any exit, also a crash before the dry-runners arm it
+  }
   const base = v.base ?? 'master';
   const c = build(root, v.branch, base, v['all-queues'], +(v.jobs ?? 4));
   c.fullTiming = !!v['full-timing'] || needsFullTiming(v.branch);

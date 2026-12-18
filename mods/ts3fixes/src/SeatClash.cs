@@ -175,7 +175,7 @@ namespace Ts3Fixes
 
         static int ScScope(Sim s)
         {
-            return HhSharedCore.Scope(true, LswHuman(s), IsPlayerSim(s), ShortcutOn("seatclash"), ShortcutOn("seatclashhh"));
+            return HhSharedCore.Scope(true, LswHuman(s), false, ShortcutOn("seatclash"), ShortcutOn("seatclashhh"));
         }
 
         static string ScHead(Sim s, GameObject seat)

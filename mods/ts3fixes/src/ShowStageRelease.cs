@@ -104,7 +104,7 @@ namespace Ts3Fixes
                 bool live = !actor.HasBeenDestroyed && actor.SimDescription != null;
                 InteractionInstance cur = live && actor.InteractionQueue != null ? actor.InteractionQueue.GetCurrentInteraction() : null;
                 bool other = cur != show && SsrIsShow(cur) && cur.Target == stage;
-                bool household = !live || HouseholdExempt(actor);
+                bool household = !live;  // docs/1024: EA bug fix for every Sim
                 bool on = ShortcutOn("showstagerelease"), onHh = ShortcutOn("showstagereleasehh");
                 int d = EpCareerCore.StageDecide(on, onHh, held, other, household);
                 if (d == EpCareerCore.kStageWould) c[kSsrWould]++;

@@ -73,6 +73,7 @@ tools/harness/local-state-asi.json
 __pycache__/
 *.pyc
 .claude/settings.local.json*
+.claude/local/
 .claude/scheduled_tasks.lock
 native/exitdiag/out/
 

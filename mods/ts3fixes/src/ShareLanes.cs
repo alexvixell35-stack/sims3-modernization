@@ -152,7 +152,7 @@ namespace Ts3Fixes
             if (sShlMissing.Length > 0) AppliedLog().Add("sharelanes: not found: " + sShlMissing);
         }
 
-        static bool ShlScope(Sim s, bool hhOn) { return hhOn || !IsPlayerSim(s); }  // not HouseholdExempt: HouseholdToo never lifts lane skips, clip-through or path changes
+        static bool ShlScope(Sim s, bool hhOn) { return true; }  // docs/1024: relaxed routing applies to every Sim
 
         static string ShlWho(Sim s) { return s == PlumbBob.SelectedActor ? "selected" : s.IsInActiveHousehold ? "household" : "npc"; }
 

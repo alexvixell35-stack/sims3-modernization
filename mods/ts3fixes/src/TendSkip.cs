@@ -30,8 +30,8 @@ namespace Ts3Fixes
     // to the same object answers at once as EA's failed route does (RouteFailed, false), with no plan and no balloon.
     // The run then ends its chores on that plant and goes on to the next plant as EA's loop does. The player's pick is
     // still tried first and keeps EA's full answer; no other target is chosen than EA's loop would choose.
-    // Scope: tendskip = Sims the player does not control; tendskiphh = household and selected Sims, only with tendskip
-    // on (Tend Garden is user-directed only, so in practice this is the household switch). Off = compare mode:
+    // Scope: tendskip = every Sim, household and selected too (docs/1024: a skip of a failed re-plan, no teleport, fake
+    // or save change; tendskiphh and tendcliphh are no longer read by the callers). Off = compare mode:
     // counted as "would". Installed only when tendskip is on at load (ApplyTuned).
     // Counters 8420-8424: skipped / would / exempt / remembered / errors. Check: TendSkipCheck.
     //
@@ -91,7 +91,7 @@ namespace Ts3Fixes
         {
             if (sTs.Count == 0 || !sTs.Skip(sim.ObjectId.Value, run, obj.ObjectId.Value)) return false;
             int[] c = PatchCounters();
-            int d = TendSkipCore.Decide(ShortcutOn("tendskip"), ShortcutOn("tendskiphh"), IsPlayerSim(sim));
+            int d = TendSkipCore.Decide(ShortcutOn("tendskip"), ShortcutOn("tendskiphh"), false);
             string what = sim.FullName + " " + sim.CurrentInteraction.GetType().Name + " -> " + obj.GetType().Name + " 0x" + obj.ObjectId.Value.ToString("X");
             if (d == TendSkipCore.kWould) { c[kTsWould]++; TsLine("would skip (off): " + what + ", its route failed earlier in this run"); return false; }
             if (d == TendSkipCore.kExempt) { c[kTsExempt]++; return false; }
@@ -156,7 +156,7 @@ namespace Ts3Fixes
                 if (sim == null || sim.HasBeenDestroyed || plant == null || plant.HasBeenDestroyed || !BuSimOk(sim)) return HhSharedCore.kNone;
                 Lot lot = plant.LotCurrent;
                 if (lot == null || lot.IsWorldLot) return HhSharedCore.kNone;
-                return TendClipCore.Scope(sim.IsHuman, IsPlayerSim(sim), ShortcutOn("tendclip"), ShortcutOn("tendcliphh"));
+                return TendClipCore.Scope(sim.IsHuman, false, ShortcutOn("tendclip"), ShortcutOn("tendcliphh"));
             }
             catch (ResetException) { throw; }
             catch (Exception) { PatchCounters()[kTcErrors]++; return HhSharedCore.kNone; }
@@ -269,14 +269,14 @@ namespace Ts3Fixes
                 && !m.Skip(1, 7, 9) && m.Failed(1, 7, 9) && !m.Skip(1, 7, 10) && !m.Skip(1, 8, 9) && m.Count == 0;
             m.Failed(1, 7, 9);
             bool repeat = m.Skip(1, 7, 9);
-            int d = TendSkipCore.Decide(ShortcutOn("tendskip"), ShortcutOn("tendskiphh"), true);
+            int d = TendSkipCore.Decide(ShortcutOn("tendskip"), ShortcutOn("tendskiphh"), false);
             bool fixedNow = repeat && d == TendSkipCore.kGo;
             controls &= TendClipCore.Scope(true, true, false, true) == HhSharedCore.kWould && TendClipCore.Scope(true, true, true, false) == HhSharedCore.kExempt
                 && TendClipCore.Scope(true, false, true, false) == HhSharedCore.kGo && TendClipCore.EndOk(0.9f, 0f, false, false)
                 && !TendClipCore.EndOk(3f, 0f, false, false) && !TendClipCore.EndOk(0.9f, 0f, true, false) && !TendClipCore.EndOk(0.9f, 0f, false, true)
                 && !TendClipCore.Ignorable(true, false, false, false, true, false, 0) && !TendClipCore.Ignorable(false, false, true, false, true, false, 0)
                 && !TendClipCore.Ignorable(false, false, false, false, true, false, TendClipCore.kMaxIgnored);
-            int dc = TendClipCore.Scope(true, true, ShortcutOn("tendclip"), ShortcutOn("tendcliphh"));
+            int dc = TendClipCore.Scope(true, false, ShortcutOn("tendclip"), ShortcutOn("tendcliphh"));
             return "tendskip check: controls ok=" + controls + ", tendclip household decision " + dc + ", members found=" + sTsPatched + ", household decision " + d + ", verdict: " + (fixedNow ? "FIXED" : "BROKEN");
         }
     }

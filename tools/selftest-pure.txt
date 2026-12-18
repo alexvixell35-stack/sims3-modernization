@@ -16,6 +16,7 @@ tools/autonomy-allow-local.ts
 tools/autonomy-cold-paths.ts
 tools/autshadow-il-hashes.ts
 tools/binder-bodies.ts
+tools/claude-tools.ts
 tools/cc-count-report.ts
 tools/cc-mesh-scan.ts
 tools/check-docs-code.ts
@@ -73,6 +74,7 @@ tools/product-names.ts
 tools/release-features.ts
 tools/release/atlas-kit.ts
 tools/retail-port-check.ts
+tools/rea/launch-mcp.ts
 tools/rtdata-decode.ts
 tools/selftest/ageupabort/run.ts
 tools/selftest/ageupswap/run.ts
@@ -556,6 +558,7 @@ tools/harness/test-audit.ts TIMING
 tools/harness/world-coverage.ts SLOW
 tools/merge-driver.ts
 tools/selftest-cache.ts TIMING
+tools/selftest-trace.ts TIMING
 tools/harness/apply-queue.ts SLOW
 tools/harness/audit/split.ts
 tools/harness/audit/input-exists.ts SLOW
@@ -563,6 +566,7 @@ tools/harness/log-lines.ts TIMING
 tools/harness/log-request.ts TIMING
 tools/harness/send-to-lenovo.ts
 .claude/hooks/log-read-guard.ts
+.claude/hooks/auto-handoff.ts SLOW
 tools/usage-latest.ts TIMING
 tools/pet-idle-clips.ts
 tools/selftest/houseboathelmend/run.ts
@@ -593,3 +597,7 @@ tools/selftest/servicefix/run.ts PURE
 tools/selftest/bufffix/run.ts PURE
 # R7 build-laptop CI tools (redemptor/ci-build-1216, docs/1022): the trap is the proof; self-check paths use injected clocks and fakes.
 tools/usage-meter.ts TIMING
+tools/gen-retired-modules.ts PURE
+.claude/hooks/pr3-news.ts PURE
+.claude/hooks/pr3-news.ts TIMING
+.claude/hooks/agent-procs.ts TIMING

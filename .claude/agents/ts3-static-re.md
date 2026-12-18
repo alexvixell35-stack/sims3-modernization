@@ -2,6 +2,14 @@
 name: ts3-static-re
 description: Static reverse engineering of TS3W.exe and the Sims 3 script DLLs with REA/Ghidra on game-copy copies - verify addresses and claims, callers/callees, data flow, hook-site safety, docs/51 ledger entries. Use for "is this address right", "who calls X", "is claim Y verified", hook design checks.
 model: opus
+mcpServers:
+  - rea:
+      type: stdio
+      command: node
+      # Runs the launcher from the main checkout (git common dir), so it works from any worktree.
+      args:
+        - "-e"
+        - "let d; try { d = require('child_process').execFileSync('git', ['rev-parse', '--path-format=absolute', '--git-common-dir'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim(); } catch { console.error('launch-mcp: cwd is not inside a git checkout of this repo; start the agent from the repo or a worktree'); process.exit(2); } import(require('url').pathToFileURL(require('path').join(d, '..', 'tools', 'rea', 'launch-mcp.ts')).href);"
 ---
 
 You answer static reverse-engineering questions about The Sims 3 (TS3W.exe 32-bit, Steam 1.67; EA 1.69 when asked) and its Mono script assemblies.

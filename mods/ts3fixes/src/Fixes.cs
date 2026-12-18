@@ -4500,13 +4500,21 @@ namespace Ts3Fixes
         static bool TownieUnseen(Sims3.Gameplay.Actors.Sim sim, List<Sims3.Gameplay.Actors.Sim> followers, bool hiddenOk)
         {
             long t = UcBegin(kUcTownie, sim != null ? sim.ObjectId.Value : 0);  // docs/227 probe
-            bool r = TownieUnseenBody(sim, followers, hiddenOk);
+            bool r = TownieUnseenBody(sim, followers, hiddenOk, false);
             UcEnd(kUcTownie, t);
             return r;
         }
-        static bool TownieUnseenBody(Sims3.Gameplay.Actors.Sim sim, List<Sims3.Gameplay.Actors.Sim> followers, bool hiddenOk)
+        // docs/1024 §1: the same test without the household line, for route choices (no teleport, no faked result)
+        static bool TownieUnseenCut(Sims3.Gameplay.Actors.Sim sim)
         {
-            if (IsPlayerSim(sim)) return false;  // household rule (PlayerSims.cs)
+            long t = UcBegin(kUcTownie, sim != null ? sim.ObjectId.Value : 0);  // docs/227 probe
+            bool r = TownieUnseenBody(sim, null, false, true);
+            UcEnd(kUcTownie, t);
+            return r;
+        }
+        static bool TownieUnseenBody(Sims3.Gameplay.Actors.Sim sim, List<Sims3.Gameplay.Actors.Sim> followers, bool hiddenOk, bool cut)
+        {
+            if (!cut && IsPlayerSim(sim)) return false;  // household rule (PlayerSims.cs)
             if (followers != null && followers.Count > 0) return false;
             if (sim.Posture != sim.Standing || sim.IsInRidingPosture || sim.IsInBeingRiddenPosture) return false;
             // docs/267 F2: Late Night hidden rooms too (allowHidden), same EA lookup as the tomb-only one

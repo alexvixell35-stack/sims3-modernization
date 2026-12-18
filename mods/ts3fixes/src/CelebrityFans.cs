@@ -21,8 +21,8 @@ namespace Ts3Fixes
     // That Sim then never reacts to the celebrity again (the list is saved with the Sim). Fix: when the Sim comes into the
     // celebrity's broadcaster again with nothing pending (CelebrityFansCore.WaitStale), it leaves the list through EA's
     // RemoveSimFromWaitingToReactList, and EA's OnEntered runs as usual (its 2-hour reaction memory still applies).
-    // Scope: celebwaitreact = celebrity and reactor both outside the player's control, celebwaitreacthh = either one a
-    // household or selected Sim. Gone reactors are DeadRefs.cs's (docs/523).
+    // Scope: celebwaitreact = every pair, household and selected Sims too (docs/1024 §1; celebwaitreacthh, once the
+    // household gate, is dead). Gone reactors are DeadRefs.cs's (docs/523).
     //
     // autographfan / autographfanhh [verified, decompiled Sim.AskForAutograph]: the fan's individual ask
     // (Celebrity.OnSimReactedPositive -> Sim.PushAskForAutograph, which tests the autographer first) is queued through
@@ -31,8 +31,8 @@ namespace Ts3Fixes
     // so fans never ask a career celebrity for an autograph on their own. Fix: the test reads the target. With it, the ask's
     // loop (SingleAskForAutographLoop) follows the autographer within 5 m; when the autographer is gone or in a rabbit hole
     // the individual ask ends the EA way (CanceledByScript -> EA's FailSequence) instead of re-routing each pass until its
-    // timers end. Scope: autographfan = fan and autographer both NPCs, autographfanhh = either one a household or selected
-    // Sim.
+    // timers end. Scope: autographfan = every pair, household too (docs/1024 §1; autographfanhh is
+    // dead).
     //
     // Counters: [8280] stale waits cleared, [8281] exempt (household, hh off), [8282] would clear (switches off),
     // [8283] celebwaitreact errors; [8284] asks queued by the fixed test, [8285] exempt, [8286] would, [8287] individual
@@ -56,12 +56,12 @@ namespace Ts3Fixes
             Patch(typeof(Sim.AskForAutograph), "SingleAskForAutographLoop", Type.EmptyTypes, typeof(CfAskLoopHook), "LoopHook", "LoopOrig");
         }
 
-        // One scope for both fixes (HhSharedCore.Scope): the base switch for NPC pairs, the hh switch when either Sim is
-        // a household or selected Sim. Counts go / exempt / would in the slots given.
+        // One scope for both fixes (HhSharedCore.Scope): the base switch for every pair, household and selected Sims too
+        // (docs/1024 §1; the hh switch is dead). Counts go / exempt / would in the slots given.
         static bool CfGo(Sim a, Sim b, string sw, string swHh, int goSlot, int exemptSlot, int wouldSlot)
         {
-            bool on = ShortcutOn(sw), hh = ShortcutOn(swHh);
-            int scope = HhSharedCore.Scope(true, true, IsPlayerSim(a) || IsPlayerSim(b), on, on && hh);  // hh needs the base
+            bool on = ShortcutOn(sw);  // docs/1024 §1: EA bug fixes, household pairs too; swHh is dead
+            int scope = HhSharedCore.Scope(true, true, IsPlayerSim(a) || IsPlayerSim(b), on, on);
             int[] n = PatchCounters();
             if (scope == HhSharedCore.kGo) { n[goSlot]++; return true; }
             n[scope == HhSharedCore.kExempt ? exemptSlot : wouldSlot]++;

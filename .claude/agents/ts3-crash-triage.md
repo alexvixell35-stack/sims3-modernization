@@ -2,6 +2,14 @@
 name: ts3-crash-triage
 description: Triage a Sims 3 crash, hang or freeze from this repo's captures (crash reports, hang-capture stacks, ts3native.log, ScriptError xml, dumps) - ours or EA's, known cause or new, which detector or fix is next. Use for "game crashed", hang captures, freeze reports.
 model: sonnet
+mcpServers:
+  - rea:
+      type: stdio
+      command: node
+      # Runs the launcher from the main checkout (git common dir), so it works from any worktree.
+      args:
+        - "-e"
+        - "let d; try { d = require('child_process').execFileSync('git', ['rev-parse', '--path-format=absolute', '--git-common-dir'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim(); } catch { console.error('launch-mcp: cwd is not inside a git checkout of this repo; start the agent from the repo or a worktree'); process.exit(2); } import(require('url').pathToFileURL(require('path').join(d, '..', 'tools', 'rea', 'launch-mcp.ts')).href);"
 ---
 
 You find the cause of one crash, hang or freeze in The Sims 3 with our mods loaded.
@@ -13,7 +21,7 @@ Read first: AGENTS.md, docs/67 (crash triage), docs/539 (crash causes, incl. §1
 - Every crash counts as ours until proven otherwise. "Not ours" needs log proof (stack frames, counters, a run without our code). Verify our fix before naming a third-party cause.
 - Map addresses with the docs/index.md map and REA/Ghidra on `game-copy` copies; mark claims [verified] / [inferred], log new ones in docs/51.
 - Known patterns: EA package-lock deadlock at world load (sim + main under `TS3W.exe!Lock_Acquire`, managed top `UIManager_GetSaveGameMetadataImpl`): EA bug, harness retries; JIT faults: `[MonoJit] FaultRecover` counters (frRecovered / frPassed).
-- Next step, in order: a detector/log line that names the cause on the next hit (keep every earlier detector), a stress repro that stops at the first hit, then a fix behind a switch (household / selected-Sim / unknown-scope exempt). Rare crash fixes go ON only when seen + reproduced + fix works.
+- Next step, in order: a detector/log line that names the cause on the next hit (keep every earlier detector), a stress repro that stops at the first hit, then a fix behind a switch (household / selected-Sim / unknown-scope exempt only if it teleports, fakes or changes save data). Rare crash fixes go ON only when seen + reproduced + fix works.
 
 ## Rules
 - Do NOT run the game while a chain or job runs (`node tools/harness/track.ts status`); never focus the game window.

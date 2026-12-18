@@ -18,19 +18,18 @@ namespace Ts3Fixes
     // routing and stands on a world lot; Run has no exit of its own [verified, decompiled Boat.cs]. EA's way out,
     // Boat.ReturnToShore (drive to the shore by the boat's previous lot or the Sim's home, then get out), is apparently never
     // picked by autonomy for these NPCs [inferred: no ReturnToShore in the logged streaks].
-    // This fix: before BoatAround.Run of a non-exempt NPC driver, BoatRoamCapCore keeps its streak (runs, first run's sim time,
+    // This fix: before BoatAround.Run of a driver, BoatRoamCapCore keeps its streak (runs, first run's sim time,
     // boat). When the streak is long enough (kBoatRoamCapRoams roams or kBoatRoamCapHours since the first run), in the night
     // window (kBoatRoamCapNightFrom..To; SimClock.IsNightTime starts at sunset, too early for an evening sail) or with energy or
     // bladder below kBoatRoamCapMotive, the run does not roam: EA's Boat.ReturnToShore is pushed as the run's continuation at the
     // run's priority and the run ends. ReturnToShore's own early exits (posture, BoatOwnable, no lot, an invalid shore point by
     // its own GetLotPositionForRoute) are checked first; any of them, a refused push, a return that fails or never runs: EA's
     // roam runs as before, and the next try waits kBoatRoamCapBackoffHours. Never a teleport, never a deleted boat.
-    // Household rule: Fixes.HouseholdExempt, and IsPlayerSim as well since this cuts an interaction (HouseholdToo never lifts a
-    // cut, docs/271); unknown scope and the selected Sim count as household (IsPlayerSim), and so does a boat with any
-    // household passenger. Diagnostics: a service or role NPC (Service, CreatedByService, AssignedRole) or a run from an
+    // Household rule (docs/1024 §1): no exemption; the cut is no teleport, fake or save change, so household drivers and
+    // passengers get it too. Diagnostics: a service or role NPC (Service, CreatedByService, AssignedRole) or a run from an
     // AlarmOneShot task is logged once per Sim per sim-hour, capped or not.
     // Counters [1392] runs capped (no roam), [1393] returns pushed, [1394] returns failed (precheck, push, run, never ran),
-    // [1395] exempt runs, [1396] errors, [1397] returns that reached the shore, [1398] service / role / alarm-task boating
+    // [1395] unused since docs/1024, [1396] errors, [1397] returns that reached the shore, [1398] service / role / alarm-task boating
     // logged, [1399] caps by the night window or a low motive (of 1392).
     public static partial class Fixes
     {
@@ -70,16 +69,6 @@ namespace Ts3Fixes
             return t;
         }
 
-        // the driver or any occupant is household scope (unknown, selected, selectable or the active household)
-        static bool BrcExempt(Sim sim, Boat boat)
-        {
-            if (HouseholdExempt(sim) || IsPlayerSim(sim)) return true;
-            Sim[] occ = boat.Occupants;
-            if (occ != null)
-                for (int i = 0; i < occ.Length; i++)
-                    if (occ[i] != null && IsPlayerSim(occ[i])) return true;
-            return false;
-        }
 
         static float BrcMotive(Sim sim, CommodityKind k)
         {
@@ -132,7 +121,6 @@ namespace Ts3Fixes
             Boat boat = ba != null ? ba.Target : null;
             if (sim == null || boat == null || sim.SimDescription == null) return false;
             int[] c = PatchCounters();
-            if (BrcExempt(sim, boat)) { c[1395]++; return false; }
             long now = SimClock.CurrentTicks;
             BrcServiceNote(sim, boat, now);
             ulong id = sim.ObjectId.Value;

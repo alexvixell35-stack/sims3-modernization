@@ -110,7 +110,7 @@ namespace Ts3Fixes
 
         static int RaScope(Sim sim, ReachPolicy p)
         {
-            return ReachAssistCore.Scope(sim.IsHuman, IsPlayerSim(sim), p.Switch != null && ShortcutOn(p.Switch), p.HhSwitch != null && ShortcutOn(p.HhSwitch));
+            return ReachAssistCore.Scope(sim.IsHuman, false, p.Switch != null && ShortcutOn(p.Switch), p.HhSwitch != null && ShortcutOn(p.HhSwitch));
         }
 
         static void RaCountTask(int task)

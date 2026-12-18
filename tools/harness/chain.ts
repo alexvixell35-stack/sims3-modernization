@@ -26,6 +26,7 @@ import { GAME_EXE, gameRunning } from './game-exe.ts';
 import { checkLine, guardStart, restore as playerRestore } from './player-baseline.ts';
 import { pendingNext } from './repin.ts';
 import { guardNow, jobIdsOf, markStopped, prepare } from './chain-resume.ts';
+import { guardExit, killTree, track } from '../proctree.ts';
 
 const HERE = import.meta.dirname, ROOT = resolve(HERE, '..', '..');
 const stamp = () => new Date().toISOString().replace('T', ' ').slice(0, 19);
@@ -142,7 +143,7 @@ function restartGuard(log: string) {
   for (const l of w) { console.error(l); writeFileSync(log, `${stamp()} ${l}\n`, { flag: 'a' }); }
 }
 function killPid(pid: number) { // by PID only, with its children
-  try { if (process.platform === 'win32') execFileSync('taskkill', ['/T', '/F', '/PID', String(pid)], { windowsHide: true, stdio: 'ignore', timeout: 15000 }); else process.kill(pid, 'SIGTERM'); return true; } catch { return false; }
+  try { return killTree(pid); } catch { return false; }
 }
 
 function realDeps(name: string): Deps {
@@ -173,7 +174,7 @@ function realDeps(name: string): Deps {
         if (gameRunning()) { say(`player record kept: ${GAME_EXE} still runs (the next queue start or node tools/harness/player-baseline.ts restore puts it back)`); res(code || 1); return; }
         try { const r = playerRestore(); say(r.line); say(checkLine()); res(r.problems.length || r.diffs.length ? code || 1 : code); } catch (e) { say(`PLAYER RESTORE FAILED: ${(e as Error).message} (node tools/harness/player-baseline.ts restore)`); res(code || 1); }
       };
-      const c = spawn(process.execPath, ['tools/harness/queue.ts', q.queue, ...(q.flags ?? [])], { windowsHide: true, cwd: q.cwd, stdio: ['ignore', 'inherit', 'inherit'], env: { ...process.env, TS3_PLAYER_GUARD: '0' } });
+      const c = track(spawn(process.execPath, ['tools/harness/queue.ts', q.queue, ...(q.flags ?? [])], { windowsHide: true, cwd: q.cwd, stdio: ['ignore', 'inherit', 'inherit'], env: { ...process.env, TS3_PLAYER_GUARD: '0' } }));
       if (c.pid) onPid(c.pid);
       c.on('error', e => { say(`spawn failed: ${e.message}`); end(127); });
       c.on('exit', (code, sig) => end(code ?? (sig ? 128 : 1)));
@@ -280,6 +281,7 @@ ${SP}'a', ['b'], {
   const name = rest[0], p = paths(name), s = readState(p.state);
   if (!s) { console.error(`no state ${p.state}`); process.exit(2); }
   s.pid = process.pid; writeState(p.state, s);
+  guardExit();   // the queue child (and its game helpers) die with the chain: exit, SIGINT/SIGTERM
   await runChain(s, realDeps(name));
 } else if (cmd === 'start') {
   const ai = rest.indexOf('--after'), after = ai >= 0 ? rest.splice(ai, 2)[1]?.split(',').filter(Boolean) ?? [] : [];

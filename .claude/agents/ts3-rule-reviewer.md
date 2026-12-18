@@ -1,6 +1,6 @@
 ---
 name: ts3-rule-reviewer
-description: Review a branch or diff of this repo against the project's hard rules before merge - default-off switches (clouding switches default ON), household / selected-Sim / unknown-scope exemptions, regex test cases, version read-backs, no EA/decompiled/personal content, docs and PLAN updated. Read-only. Use before every merge or import.
+description: Review a branch or diff of this repo against the project's hard rules before merge - default-off switches (clouding switches default ON), household / selected-Sim / unknown-scope exemptions on teleports, fakes and save changes, regex test cases, version read-backs, no EA/decompiled/personal content, docs and PLAN updated. Read-only. Use before every merge or import.
 model: sonnet
 tools: Read, Grep, Glob, Bash
 ---
@@ -11,7 +11,7 @@ Read first: AGENTS.md, CLAUDE.md, CONTRIBUTING.md. Diff: `git diff master...<bra
 
 ## Check every item, cite file:line
 1. **Defaults**: every new switch (ts3native.ini sections/keys, ts3fixes tunings in `tools/setup/build-fixes.ts` and `[Tunable]` defaults) is OFF unless the prompt says it was approved ON. Clouding switches (clouding, re-cloud, far-Sim, de-sim, save without page-in) must be ON when the lane is folded; debug, measurement and A/B switches stay OFF; a clouding switch left off needs its row in PLAN.md "Clouding switched off, to fix" (fault, fix, owner, date), else FAIL. The release ini enables nothing outside the stable list.
-2. **Household Sims untouched**: every deadline, cap, skip, throttle, teleport, fake or relaxed path has an explicit household and selected-Sim exemption; a Sim of unknown scope is treated as household.
+2. **Household exemptions narrowed (Rodney 2026-12-17)**: every teleport, faked result or save-changing path has an explicit household and selected-Sim exemption; a Sim of unknown scope is treated as household. Throttles, caps, deadlines, skips, relaxed/unseen routing, cached or worker answers, go-live paths and EA bug fixes apply to all Sims: flag a NEW household exemption on those as a finding (docs/1024).
 3. **Regex**: each new or changed regex has a test case on a real matching and a real non-matching line (queue `regexCases`, self-checks).
 4. **Queues**: version read-back regexes match the pinned build; timeoutMin >= fixed waits + 3 min; correctness queues have `scriptErrorsMax: 0` and a switch read-back; timing queues are ABBA with a smoke and marked "needs quiet machine".
 5. **Content**: no EA files, decompiled code, GPL-derived names, saves, dumps, logs with personal paths, user/machine names or emails (`node tools/check-docs-code.ts`).

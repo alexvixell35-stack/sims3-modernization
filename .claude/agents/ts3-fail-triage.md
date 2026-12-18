@@ -17,7 +17,7 @@ Read first: AGENTS.md, docs/TESTING.md (repro rules: teleport and force, never w
 
 ## Fix
 - Hollow repro / harness bug: fix the repro (tools/harness/repros.json, agent handlers in mods/ts3agent) or the queue so the condition is forced; never change fix behaviour to make a test pass. Regex changes get test cases on a real matching and a real non-matching line.
-- Our bug: smallest root-cause fix, behind the existing switch; household, selected-Sim and unknown-scope Sims stay untouched (a Sim of unknown scope counts as household).
+- Our bug: smallest root-cause fix, behind the existing switch; household, selected-Sim and unknown-scope Sims exempt only from teleports, faked results and save-changing paths (a Sim of unknown scope counts as household; docs/1024).
 - EA bug: no code unless asked; note it as evidence (which switch would cover it).
 - Write the rerun queue `tools/harness/queues/<name>-rerunN-<date>.json` and dry-run it (`node tools/harness/queue.ts <file> --dry-run`).
 - After the fix commit is pushed: `node tools/harness/propagate.ts add <branch> --kind game|harness|setup --scope <tokens> --queue <the failed queue.json> --job <job id> --fail "<the FAIL text, verbatim from the queue log>"` (add `--any-world` when the cause is not world specific). It writes the `fixed` signature that lets skip-fixed.ts skip the same hard-step failure in later jobs of a running chain (docs/377). A soft step never skips, only marks known.

@@ -154,7 +154,7 @@ namespace Ts3Fixes
                     bool other = t is DeepFryerVegas && !object.ReferenceEquals(t, this);
                     if (other)
                     {
-                        bool hh = ShObjHousehold((GameObject)(object)this) || HouseholdExempt(e.Actor as Sim);
+                        bool hh = false;  // docs/1024: EA bug fix for every Sim
                         if (SibHitsCore.FryerSkip(ShortcutOn("fryertarget"), ShortcutOn("fryertargethh"), hh, true))
                         {
                             PatchCounters()[kShFryerSkip]++;
@@ -195,7 +195,7 @@ namespace Ts3Fixes
                 if (!stuck) return;
                 ulong id = (ulong)sWsWho.GetValue(stone);
                 SimDescription d = id == 0 ? null : SimDescription.Find(id);
-                bool hh = d == null || IsPlayerDesc(d);
+                bool hh = false;  // docs/1024: EA bug fix for every Sim
                 if (!SibHitsCore.WsAct(ShortcutOn("weatherstonestuck"), ShortcutOn("weatherstonestuckhh"), hh, stuck))
                 {
                     if (hh && ShortcutOn("weatherstonestuck")) PatchCounters()[kShWsHhSkip]++;
@@ -255,7 +255,7 @@ namespace Ts3Fixes
                 {
                     Sim a = bm == null ? null : bm.Actor;
                     if (a != null && a.TraitManager != null && a.SimDescription != null
-                        && SibHitsCore.Free(ShortcutOn("buffstate")) && SibHitsCore.Gate(ShortcutOn("fertilitybuff"), ShortcutOn("fertilitybuffhh"), IsPlayerSim(a)))
+                        && SibHitsCore.Free(ShortcutOn("buffstate")) && SibHitsCore.Gate(ShortcutOn("fertilitybuff"), ShortcutOn("fertilitybuffhh"), false))
                     {
                         ours = true;
                         ShFbListen();

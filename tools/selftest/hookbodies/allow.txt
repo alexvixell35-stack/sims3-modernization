@@ -11,3 +11,32 @@ SwPetAdoptHook.InitHook@v0.3.4  as SwAbuseHook.InitHook
 SwPutUpHook.InitHook@v0.3.4  as SwAbuseHook.InitHook
 SlResetHook.ResetHook#locals@v0.3.4  its old frames are lost anyway (see SlResetHook.ResetHook): no frame of v0.3.4 resumes in the new body
 VnInst.RunOrig@v0.3.4  v0.3.4's RunOrig was the stub of InteractionInstance.RunInteractionWithoutCleanup: its own body never ran, its saved frame carries the game's IL checksum, which the same-named method here does not have, so savedstacks resumes it in the game's method (ApplyCloudedVenues adds that to sStubs, switch or not; docs/1016; the hook frame lands in VnInst.RunInteractionWithoutCleanup, tools/selftest/savedlanding); reviewed 2026-12-15
+# Household exemption audit (docs/1024, reviewed 2026-12-17): each body below only dropped or narrowed a household / selected / unknown-scope exemption (the lane's own diff); a Sim asleep in it restarts once on first load after the update, same as any changed hook body [inferred]
+CfmHook.CarpetHook  household-exemption audit, docs/1024: exemption test dropped or moved to UfWhyCut/SafeUfWhyCut; a Sim asleep in it resets once on load
+PrHook.RouteHook  household-exemption audit, docs/1024: exemption test dropped or moved to UfWhyCut/SafeUfWhyCut; a Sim asleep in it resets once on load
+PoolNoLaneHook.TestHook  household-exemption audit, docs/1024: exemption test dropped or moved to UfWhyCut/SafeUfWhyCut; a Sim asleep in it resets once on load
+PoolNoLaneHook.DTestHook  household-exemption audit, docs/1024: exemption test dropped or moved to UfWhyCut/SafeUfWhyCut; a Sim asleep in it resets once on load
+PaPlanHook.PlanHook  household-exemption audit, docs/1024: exemption test dropped or moved to UfWhyCut/SafeUfWhyCut; a Sim asleep in it resets once on load
+RmFireHook.PlanHook  household-exemption audit, docs/1024: exemption test dropped or moved to UfWhyCut/SafeUfWhyCut; a Sim asleep in it resets once on load
+ShFryerHook.GotHook  household-exemption audit, docs/1024: exemption test dropped or moved to UfWhyCut/SafeUfWhyCut; a Sim asleep in it resets once on load
+ShFbHook.AddHook  household-exemption audit, docs/1024: exemption test dropped or moved to UfWhyCut/SafeUfWhyCut; a Sim asleep in it resets once on load
+SraHook.ResetHook  household-exemption audit, docs/1024: exemption test dropped or moved to UfWhyCut/SafeUfWhyCut; a Sim asleep in it resets once on load
+HjJumpHook.CleanupHook  household-exemption audit, docs/1024: exemption test dropped or moved to UfWhyCut/SafeUfWhyCut; a Sim asleep in it resets once on load
+RhxSkipHook.SkipHook  household-exemption audit, docs/1024: exemption test dropped or moved to UfWhyCut/SafeUfWhyCut; a Sim asleep in it resets once on load
+TneLoopHook.LoopHook  household-exemption audit, docs/1024: exemption test dropped or moved to UfWhyCut/SafeUfWhyCut; a Sim asleep in it resets once on load
+TofPutHook.PutHook  household-exemption audit, docs/1024: exemption test dropped or moved to UfWhyCut/SafeUfWhyCut; a Sim asleep in it resets once on load
+TofTestHook.TestHook  household-exemption audit, docs/1024: exemption test dropped or moved to UfWhyCut/SafeUfWhyCut; a Sim asleep in it resets once on load
+UnseenParkHook.AddHook  household-exemption audit, docs/1024: exemption test dropped or moved to UfWhyCut/SafeUfWhyCut; a Sim asleep in it resets once on load
+NpcExitHook.ExitHook  household-exemption audit, docs/1024: exemption test dropped or moved to UfWhyCut/SafeUfWhyCut; a Sim asleep in it resets once on load
+VenueIntensityHook.IntensityHook  household-exemption audit, docs/1024: exemption test dropped or moved to UfWhyCut/SafeUfWhyCut; a Sim asleep in it resets once on load
+WrmHook.PlanHook  household-exemption audit, docs/1024: exemption test dropped or moved to UfWhyCut/SafeUfWhyCut; a Sim asleep in it resets once on load
+RouteBackoffHook.BtmPre  household-exemption audit, docs/1024: exemption test dropped or moved to UfWhyCut/SafeUfWhyCut; a Sim asleep in it resets once on load
+RouteBackoffHook.AsyncKindStart  household-exemption audit, docs/1024: exemption test dropped or moved to UfWhyCut/SafeUfWhyCut; a Sim asleep in it resets once on load
+RouteBackoffHook.IaSim  household-exemption audit, docs/1024: exemption test dropped or moved to UfWhyCut/SafeUfWhyCut; a Sim asleep in it resets once on load
+RouteBackoffHook.UrxBegin  household-exemption audit, docs/1024: exemption test dropped or moved to UfWhyCut/SafeUfWhyCut; a Sim asleep in it resets once on load
+RouteBackoffHook.UblRefused  household-exemption audit, docs/1024: exemption test dropped or moved to UfWhyCut/SafeUfWhyCut; a Sim asleep in it resets once on load
+RouteBackoffHook.UfPlanBody  household-exemption audit, docs/1024: exemption test dropped or moved to UfWhyCut/SafeUfWhyCut; a Sim asleep in it resets once on load
+RhxSkipHook.SkipHook#locals  as RhxSkipHook.SkipHook: household-exemption audit docs/1024 changed a local type; the body restarts once on load
+TneLoopHook.LoopHook#locals  as TneLoopHook.LoopHook: household-exemption audit docs/1024 changed a local type; the body restarts once on load
+WrmHook.PlanHook#locals  as WrmHook.PlanHook: household-exemption audit docs/1024 changed a local type; the body restarts once on load
+RouteBackoffHook.UfPlanBody#locals  as RouteBackoffHook.UfPlanBody: household-exemption audit docs/1024 changed a local type; the body restarts once on load

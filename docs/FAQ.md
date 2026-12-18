@@ -80,3 +80,7 @@ dotnet run --project tools/mod_conflicts
 ```
 
 Without a folder it scans the game it finds; add a folder path to scan another one, `--offline` to skip its one download of the hook table. Exit code 1 means it found a conflict. Details: [tools/mod_conflicts/README.md](https://github.com/loinyx/Sims3-ApexRadiance/blob/main/tools/mod_conflicts/README.md). A WARNING there is a hint, not proof of a clash. Our own static scan of popular mods against our mods is in [COMPATIBILITY.md](COMPATIBILITY.md).
+
+## What is `Mods\ts3modernization-retired`?
+
+When an update retires a file we shipped earlier (renamed or removed), `[Cleanup] RetiredModules` moves the old copy there (never deletes it) so it stops loading next to its replacement. Only files on our own list with a matching hash are moved; set `RetiredModules=0` in `ts3native.ini` to turn it off. The folder is not read by the game; delete it whenever you like.

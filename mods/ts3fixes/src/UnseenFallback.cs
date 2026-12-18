@@ -232,16 +232,25 @@ namespace Ts3Fixes
         static int UfWhy(Sim s)
         {
             long t = UcBegin(kUcUfWhy, s != null ? s.ObjectId.Value : 0);  // docs/227 probe
-            int r = UfWhyBody(s);
+            int r = UfWhyBody(s, false);
             UcEnd(kUcUfWhy, t);
             return r;
         }
-        static int UfWhyBody(Sim s)
+        // docs/1024 §1: the same answer without the household line, for throttles, caps, deadlines, cuts, skips and worker
+        // answers (they apply to household Sims too); teleports, faked results and save paths keep UfWhy
+        static int UfWhyCut(Sim s)
+        {
+            long t = UcBegin(kUcUfWhy, s != null ? s.ObjectId.Value : 0);  // docs/227 probe
+            int r = UfWhyBody(s, true);
+            UcEnd(kUcUfWhy, t);
+            return r;
+        }
+        static int UfWhyBody(Sim s, bool cut)
         {
             sUfWhyViewerOnly = false;
             if (!GameStates.IsLiveState || GameStates.IsTravelling || GameStates.IsWorldShuttingDown) return UnseenFallbackCore.kNotLive;
             if (s == null || s.HasBeenDestroyed || s.SimDescription == null) return UnseenFallbackCore.kGone;
-            if (IsPlayerSim(s)) return UnseenFallbackCore.kHousehold;  // household rule (PlayerSims.cs)
+            if (UnseenFallbackCore.HouseholdLine(cut, IsPlayerSim(s))) return UnseenFallbackCore.kHousehold;  // household rule (PlayerSims.cs)
             int hb = ShortcutOn("unseenhouseboatview") ? UfHbvSeen(s) : -1;  // docs/202 §3.10: -1 = not a foreign houseboat Sim, 0 = unseen, else a seen reason
             if (hb > 0) return hb;
             if (hb < 0 && UfLotSeen(s.LotCurrent)) return UnseenFallbackCore.kActiveLot;
@@ -515,10 +524,8 @@ namespace Ts3Fixes
         {
             Vehicle v = s.Parent as Vehicle;
             if (v == null) return false;
-            bool aboard = false;
-            try { foreach (Sim o in v.Occupants) if (o != null && IsPlayerSim(o)) aboard = true; }
-            catch (Exception) { aboard = true; }  // unknown = household
-            return UnseenFallbackCore.KdHeldUnseen(true, s.IsInRidingPosture || s.IsInBeingRiddenPosture || UfCarrying(s), aboard);
+            // docs/1024 §1: a household occupant no longer keeps the deadline off (deadlines apply to all Sims)
+            return UnseenFallbackCore.KdHeldUnseen(true, s.IsInRidingPosture || s.IsInBeingRiddenPosture || UfCarrying(s), false);
         }
 
         // docs/202 §3.7: a cut plan (or a no-retry answer) is not a route failure of the Sim: our watchdog's route-fail count
@@ -1084,7 +1091,7 @@ namespace Ts3Fixes
             // the game's own early return and its world-lot branch (plans only for selectable Sims) plan nothing: leave them to it
             if (lot == null || lot.IsWorldLot || lot == Household.ActiveHouseholdLot || sim.Position != (Vector3)sStuckLoc.GetValue(helper) || sim.SimInRabbitHolePosture) return false;
             int[] c = PatchCounters();
-            if (UfWhy(sim) != 0) { c[304]++; return false; }
+            if (UfWhyCut(sim) != 0) { c[304]++; return false; }  // docs/1024 §1: household Sims deferred too
             sStuckAlarm.Invoke(null, new object[] { sim, (uint)sStuckAttempt.GetValue(helper) });
             c[303]++;
             return true;
@@ -1204,17 +1211,26 @@ namespace Ts3Fixes
                 int driverlessWhy = 0;
                 if (who == null && !ownCheck) { UfDriverless(proxy); driverlessWhy = UfDriverlessWhy(proxy); }  // scope-gap counters; the household rule for a route without a driver
                 int why = who != null ? SafeUfWhy(who) : driverlessWhy;
-                if (why == 0 && who != null && !ownCheck && BirthRouteKept(who)) why = UnseenFallbackCore.kBirth;  // docs/558 birthroute: never cut a birth route
-                if (why == 0 && who != null && !ownCheck && ShortcutOn("goalhhexempt")) why = UfGoalWhy(who, kind);  // docs/197 §7
+                // docs/1024 §1: the scope for deadlines, cuts and no-retry (household Sims and household vehicles too); why keeps the
+                // household for the teleports (pre, leave, UrRepair, UfCutRecover)
+                int cutWhy = who != null ? SafeUfWhyCut(who) : 0;
+                if ((why == 0 || cutWhy == 0) && who != null && !ownCheck)
+                {
+                    int g = BirthRouteKept(who) ? UnseenFallbackCore.kBirth  // docs/558 birthroute: never cut a birth route
+                        : ShortcutOn("goalhhexempt") ? UfGoalWhy(who, kind) : 0;  // docs/197 §7
+                    if (why == 0) why = g;
+                    // docs/1024 §4: goalhhexempt keeps only the teleports; a cut route home stays a cut (birth stays exempt)
+                    if (cutWhy == 0 && g == UnseenFallbackCore.kBirth) cutWhy = g;
+                }
                 if (sim != null && !ownCheck && sim.SimDescription != null && !sim.SimDescription.IsPet) last.ViewerOnly = sUfWhyViewerOnly;  // scope-gap counters: viewer-only 80 m
-                int kdWhy = why;  // native's scope only: why itself stays kHeld, so no unseen feature moves or fakes a rider
-                if (why == UnseenFallbackCore.kHeld && who != null && !ownCheck && UfVehicleNpcOnly(who))
-                    kdWhy = ShortcutOn("goalhhexempt") ? UfGoalWhy(who, kind) : 0;
+                int kdWhy = cutWhy;  // native's scope only: why itself stays kHeld, so no unseen feature moves or fakes a rider
+                if (cutWhy == UnseenFallbackCore.kHeld && who != null && !ownCheck && UfVehicleNpcOnly(who))
+                    kdWhy = 0;  // docs/1024 §4: no goalhhexempt on deadlines
                 sKdLastOp = UnseenFallbackCore.KdScopeOp(kdWhy); sKdLastIa = ownCheck ? (ushort)0 : RflIaId(who); sKdLastH = Handle;  // retryscope (RetryScope.cs)
                 DiagSend(sKdLastOp, Handle, sKdLastIa);  // docs/197 §7 [RouteAsync] KdExemptSeen: this route's scope for its START or sync plan (13 = seen NPC, KdSeenNpcCeilMs); first thing in every plan, these switches or not; docs/226: with the Sim's interaction id for ts3native's routefail job lines
                 PfRouteMark(who, Handle, ownCheck);  // docs/631 playerfirst: a player-ordered route's job runs first ([RouteAsync] PlayerFirst)
                 DshRouteSend(proxy, sim, who, Handle, ownCheck);  // docs/674 doorshare: the follower's class for ts3native DoorShare (op 40; nothing when off)
-                GvaSend(sim, why, ownCheck);  // docs/250 §7.0 ts3native gvattr: this plan's source class and scope (one ask a tick when off)
+                GvaSend(sim, cutWhy, ownCheck);  // docs/250 §7.0 ts3native gvattr: this plan's source class and scope (one ask a tick when off)
                 if (!pre && !leave && !ShortcutOn("unseenfbplan")) return false;
                 // never: stuck-check probes (phase B), our own route checks, IsPointInLotSafelyRoutable, non-Sims, pets, D-leave's own leg
                 if (sim == null || ownCheck || sim.SimDescription == null || sim.SimDescription.IsPet)
@@ -1228,10 +1244,9 @@ namespace Ts3Fixes
                 if (why != 0)
                 {
                     if (leave && UnseenFallbackCore.SeenButMovable(why) && UfLeave(sim, GetApproximateOriginalDestination(), out r)) return true;
-                    c[310]++;
-                    return false;
+                    if (cutWhy != 0) { c[310]++; return false; }
                 }
-                if (!pre && !ShortcutOn("unseenfbplan")) return false;
+                if (!(pre && why == 0) && !ShortcutOn("unseenfbplan")) return false;
                 ulong id = sim.ObjectId.Value;
                 Vector3 dest = GetApproximateOriginalDestination();
                 int x = UnseenFallbackCore.Cell(dest.x), y = UnseenFallbackCore.Cell(dest.y), z = UnseenFallbackCore.Cell(dest.z);
@@ -1239,7 +1254,7 @@ namespace Ts3Fixes
                 object prev;
                 if (sUf.NoRetry(id, x, y, z, t0, out prev)) { c[309]++; sUfNotFail = kind == 0; r = FailFast((RoutePlanResult)prev); return true; }
                 if (!sUf.MayMark(id, t0)) return false;
-                if (pre)
+                if (pre && why == 0)  // teleport: household kept
                 {
                     int v = UfPre(sim, dest, out r);
                     if (v == 2) { sUf.Cut(id, x, y, z, System.Environment.TickCount, r); return true; }  // proven unreachable: no-retry window
@@ -1271,7 +1286,7 @@ namespace Ts3Fixes
                 UfNotAFailure(id, dest);
                 if (kind != 0) sUfNotFail = false;  // only Route.Plan (PlanHook) reads it
                 RoutePlanResult tr;
-                if (kind == 0 && (ShortcutOn("unseenfbteleport") || ShortcutOn("unseenfbghost")) && Simulator.CurrentTask == sim.ObjectId)
+                if (why == 0 && kind == 0 && (ShortcutOn("unseenfbteleport") || ShortcutOn("unseenfbghost")) && Simulator.CurrentTask == sim.ObjectId)
                 {
                     // the teleport's plan sleeps this task on its route job: a set flag would go to the first other Sim's PlanHook
                     // that returns meanwhile (household too), whose result the watchdog then never sees, and this cut would count

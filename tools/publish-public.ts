@@ -689,6 +689,9 @@ function selfCheck(): void {
         const rx = ((JSON.parse(readFileSync(real, 'utf8')) as Strip).removeMatch ?? []).map(r => new RegExp(r)), off = (f: string) => rx.some(r => r.test(f));
         assert.ok(off('native/ts3native/out-e1122/ts3native.map') && off('native/ts3native/out-new/ts3native.map'), 'old build folders with .map files stay private');
         assert.ok(!off('native/ts3native/ts3native.cpp') && !off('native/ts3native/ts3native.ini') && !off('native/ts3native/output.h'), 'sources and the release ini stay public');
+        // Rodney's R7 Q5 answer (docs/1022 §7): the build-laptop CI tools and the dev-only workflow stay private
+        assert.ok(off('tools/ci/mod-poller.ts') && off('tools/ci/rea-requests/x.json') && !off('tools/ci-ok.ts') && !off('tools/citations.ts'), 'tools/ci/ stays private');
+        assert.ok(((JSON.parse(readFileSync(real, 'utf8')) as Strip).remove ?? []).includes('.github/workflows/dev-native.yml'), 'dev-native.yml stays private');
       }
       put(self);
       assert.throws(() => publicStrip(d, { banned: 'hook' }), /banned text left in:\s+a\.ts/, 'extra banned counts');

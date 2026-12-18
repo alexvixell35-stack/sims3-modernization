@@ -135,7 +135,7 @@ namespace Ts3Fixes
                 object entry = SweEntry(pc, s.ObjectId);
                 if (entry == null) return;
                 float waited = SimClock.ConvertFromTicks(SimClock.CurrentTicks - startTicks, TimeUnit.Minutes);
-                int d = StairWaitEndCore.HhPass(ShortcutOn("stairwaitend"), ShortcutOn("stairwaitendhh"), (bool)sSweSleeping.GetValue(entry),
+                int d = StairWaitEndCore.HhPass(ShortcutOn("stairwaitend"), true, (bool)sSweSleeping.GetValue(entry),
                     HouseholdExempt(s), waited, every);
                 if (d == StairWaitEndCore.kWould) { PatchCounters()[kSweHhWould]++; return; }
                 if (d != StairWaitEndCore.kPass || s.SimRoutingComponent == null) return;

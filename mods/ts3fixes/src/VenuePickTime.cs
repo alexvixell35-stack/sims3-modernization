@@ -22,8 +22,8 @@ namespace Ts3Fixes
     // searches took >= 200 ms gets one line (40 a session), every Sim; compare it with the hitch record of that frame.
     // Counters [1353] picks timed, [1354] slow picks, [1355] ms in slow picks' searches, [1356] errors.
     //
-    // venuepickfast (tuning kVenuePickFast, OFF since the 2026-11-20 import (no verdict); timing only, NPCs only: a household, selected or unknown-scope
-    // Sim (IsPlayerSim) keeps EA's single slice, because other tasks running between its searches could change what it picks). Why one pick can take seconds [verified,
+    // venuepickfast (tuning kVenuePickFast, OFF since the 2026-11-20 import (no verdict); timing only, every Sim (docs/1024: a timing change, so
+    // household, selected and unknown-scope Sims get it too; other tasks running between searches may change the pick, as in play)). Why one pick can take seconds [verified,
     // decompiled simler90 Autonomy]: each motive's FindBestActionForCommodityOnLot is a full FindBestAction on the venue lot
     // (mOverriddenLocalAutonomyLot; nothing off the lot is gathered, so there is nothing to filter): every lot object pair
     // for that commodity, the actor's own and inventory maps, and the commodity map of every other Sim on the lot (socials),
@@ -112,7 +112,7 @@ namespace Ts3Fixes
         static void VpYield(VpPick p)
         {
             bool own = false;
-            try { own = p.Sim != null && p.Task == p.Sim.ObjectId && !IsPlayerSim(p.Sim) && MayYield(); }
+            try { own = p.Sim != null && p.Task == p.Sim.ObjectId && MayYield(); }
             catch (Exception) { PatchCounters()[1359]++; }
             if (!own) { PatchCounters()[1358]++; return; }
             PatchCounters()[1357]++;

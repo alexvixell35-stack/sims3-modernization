@@ -1,0 +1,275 @@
+file:line	class	mechanism	switch (default)	reason	edit
+mods/ts3fixes/src/NpcSpawnProbeForce.cs:48	NA	probe Sim pick	-	probe picks repro Sim [verified]	
+mods/ts3fixes/src/NpcSpawnProbeForce.cs:52	NA	probe Sim pick	-	probe skips active household [verified]	
+mods/ts3fixes/src/NpcStallEnd.cs:32	NA	comment	npcstallend (?)	header comment	
+mods/ts3fixes/src/NpcStallEnd.cs:114	REMOVE	cancel stalled interaction	npcstallend (?)	deadline that cancels a stuck head; cancel is a player-style cancel, not fake [verified]	replace with `bool exempt = false;` (or drop the variable) at :114; update header :32
+mods/ts3fixes/src/ObjFailMemo.cs:35	NA	comment	objfailmemo (?)	header comment	
+mods/ts3fixes/src/ObjFailMemo.cs:50	REMOVE	per-Sim failed-object memo	objfailmemo (?)	memo refusing autonomous picks after failed plans [verified]	OfmExempt returns false at :50 (or drop its callers' exempt branch)
+mods/ts3fixes/src/ObjShare.cs:499	NA	check lot census	-	check helper [verified]	
+mods/ts3fixes/src/ObjectLeakChecks.cs:114	NA	check NPC pick	-	check picks NPC repro Sim; does not assert exemption [verified]	
+mods/ts3fixes/src/OldSib1205.cs:110	REMOVE	walkstyle leak cleanup	oldsibhh (?) + per-site sw	EA leak bug fix gated by IsPlayerSim unless oldsibhh [verified call; Core not read]	pass false for IsPlayerSim(a) at :110 (or default oldsibhh ON)
+mods/ts3fixes/src/OldSib1205.cs:149	REMOVE	snoop alarm leak cleanup	snoopleak/oldsibhh (?)	same as :110 [verified call]	pass false for IsPlayerSim(a) at :149
+mods/ts3fixes/src/OneOffGuards.cs:54	NA	comment	-	comment	
+mods/ts3fixes/src/OneOffGuards.cs:57	REMOVE	EA throw guard (CreateMotives)	? (MnhApplies)	crash guard for household-less human; known-scope test keeps unknown/selected on EA throw [verified]; ask: household-less Sim = gone-Sim scope?	drop `&& sim != PlumbBob.SelectedActor && !sim.IsSelectable` and the ActiveHousehold!=null test at :57
+mods/ts3fixes/src/OutfitWait.cs:38	NA	comment	-	header comment	
+mods/ts3fixes/src/OutfitWait.cs:180	REMOVE	outfit wait poll throttle	outfitwaitpoll (?)	throttle (poll instead of per tick) [verified]	pass false for IsPlayerSim(s) at :180 (PollAllowed(live,false))
+mods/ts3fixes/src/OutfitWait.cs:266	REMOVE	end wait via EA instant switch	outfitwaitend (off)	deadline ending wait with EA's SwitchToOutfitWithoutSpin, outfit is real; 289 called it fake; ask	`bool npc = live;` at :266
+mods/ts3fixes/src/OutfitWait.cs:491	NA	check Sim pick	-	check: dead test on NPCs only [verified]	
+mods/ts3fixes/src/OutfitWait.cs:495	NA	check Sim pick	-	check prefers household Sim [verified]	
+mods/ts3fixes/src/OutfitWaitSaved.cs:70	REMOVE	saved outfit wait end pass	outfitwaitsaved* (?)	ends waits; household/selected excluded; ask: rest of loop not read	keep no-active-household bail only if loop needs hh; drop hh/sel exclusion after :72
+mods/ts3fixes/src/OutfitWaitSaved.cs:72	REMOVE	saved outfit wait end pass	(see :70)	same as :70 (+sel)	see :70
+mods/ts3fixes/src/OverwatchNotice.cs:254	NA	check NPC pick	-	check force on NPCs [verified]	
+mods/ts3fixes/src/OverwatchStuck.cs:22	NA	hook on Overwatch IsSelectable	overwatchstuckslice (off)	grep hit on hooked method name, no exemption [verified]	
+mods/ts3fixes/src/OverwatchStuck.cs:27	NA	hook on Overwatch IsSelectable	overwatchstuckslice (off)	grep hit on hooked method name, no exemption [verified]	
+mods/ts3fixes/src/OverwatchStuck.cs:76	NA	hook on Overwatch IsSelectable	overwatchstuckslice (off)	grep hit on hooked method name, no exemption [verified]	
+mods/ts3fixes/src/OverwatchStuck.cs:77	NA	hook on Overwatch IsSelectable	overwatchstuckslice (off)	grep hit on hooked method name, no exemption [verified]	
+mods/ts3fixes/src/OverwatchStuck.cs:78	NA	hook on Overwatch IsSelectable	overwatchstuckslice (off)	grep hit on hooked method name, no exemption [verified]	
+mods/ts3fixes/src/OverwatchStuck.cs:81	NA	hook on Overwatch IsSelectable	overwatchstuckslice (off)	grep hit on hooked method name, no exemption [verified]	
+mods/ts3fixes/src/OverwatchStuck.cs:106	NA	hook on Overwatch IsSelectable	overwatchstuckslice (off)	grep hit on hooked method name, no exemption [verified]	
+mods/ts3fixes/src/OwElevIdle.cs:28	NA	comment	-	comment	
+mods/ts3fixes/src/OwElevIdle.cs:89	REMOVE	drop idle elevator entry	owelevidle (?)	avoids Overwatch reset via EA UnregisterSim; bug fix [verified]	pass false for IsPlayerSim at :89
+mods/ts3fixes/src/OwIdleHome.cs:48	REMOVE	skip Overwatch idle reset	owidlehome (?)	skips a guard reset of idle-at-home Sim [verified]	pass false as exempt at :48
+mods/ts3fixes/src/OwIdleHomeCore.cs:16	NA	comment	-	Core param doc	
+mods/ts3fixes/src/PaparazziCooldown.cs:26	NA	comment	-	comment	
+mods/ts3fixes/src/PaparazziCooldown.cs:55	REMOVE	paparazzi cooldown/check stretch	paparazzicooldown (?)	throttle/cap; also TownieUnseen(pap) at :95 keeps IsPlayerSim (other file) [verified]	PpcExempt returns false at :55; :95 TownieUnseen still exempts household paparazzo
+mods/ts3fixes/src/PaparazziCooldown.cs:94	NA	comment	-	comment	
+mods/ts3fixes/src/PaparazziRadius.cs:46	REMOVE	jig radius route	paparazziradius (?)	HouseholdExempt realistic site [verified]	drop `|| HouseholdExempt(fc.Actor)` at :46
+mods/ts3fixes/src/PartnerPull.cs:41	NA	comment	partnerpullhh (off)	+1l comment	
+mods/ts3fixes/src/PartnerPull.cs:166	REMOVE	pull partner's blocking head	partnerpull/partnerpullhh (off)	cancel ending a wait; ask: ends a player-ordered head	default partnerpullhh ON or pass hhOn=true at :166; PartnerPullCheck may assert kKeptPlayer
+mods/ts3fixes/src/PartnerPullCore.cs:30	NA	comment	-	comment	
+mods/ts3fixes/src/PartyFixChecks.cs:137	NA	check	-	check [verified]	
+mods/ts3fixes/src/PenWait.cs:98	REMOVE	pen wait cap	penwait/penwaithh (?)	HhSharedCore scope wait fix [verified call]	pass false for IsPlayerSim(toddler) at :98 (or default penwaithh ON)
+mods/ts3fixes/src/PetArrivePoint.cs:22	NA	comment	-	comment	
+mods/ts3fixes/src/PetArrivePoint.cs:68	REMOVE	skip inside point, mailbox tail	petarrivepoint (?)	relaxed route into lot via EA tail [verified]	pass false as exempt arg at :68
+mods/ts3fixes/src/PetHomeCensus.cs:50	NA	label	-	log label	
+mods/ts3fixes/src/PetIdle.cs:108	NA	check	-	check pick	
+mods/ts3fixes/src/PetLongHome.cs:24	NA	comment	-	comment	
+mods/ts3fixes/src/PetLongHome.cs:81	KEEP-teleport	place pet near home	petlonghome (?)	PlaceSim placement [verified]	
+mods/ts3fixes/src/PetLongHome.cs:88	KEEP-teleport	no placement on active lot	petlonghome (?)	teleport target lot guard [verified]	
+mods/ts3fixes/src/PetRelax.cs:115	REMOVE	plan through lying pet	petrelax (+hh scopeAll) (?)	relaxed routing; HouseholdExempt site [verified]	PrxScope returns true at :115
+mods/ts3fixes/src/PetRelax.cs:161	NA	case household flag	-	flag; ask: use not read (likely log/counter)	
+mods/ts3fixes/src/PetRelax.cs:172	NA	case household flag	-	as :161	
+mods/ts3fixes/src/PetRelax.cs:410	NA	counter	-	counter [verified]	
+mods/ts3fixes/src/PetRelax.cs:506	NA	counter	-	counter [verified]	
+mods/ts3fixes/src/PetStartleSkip.cs:21	NA	comment	-	comment	
+mods/ts3fixes/src/PetStartleSkip.cs:41	REMOVE	startle skip memo	petstartleskip (?)	memo skip of startle [verified]	PssExempt returns false at :41
+mods/ts3fixes/src/PlaceholderUnseen.cs:28	NA	comment	-	comment	
+mods/ts3fixes/src/PlaceholderUnseen.cs:69	KEEP-save	keep placeholder unseen	placeholderunseen (?)	household child stays de-simmed placeholder; ask	
+mods/ts3fixes/src/PlayTrace.cs:47	NA	play trace	-	diagnostic [verified]	
+mods/ts3fixes/src/PlayTrace.cs:71	NA	play trace	-	diagnostic [verified]	
+mods/ts3fixes/src/PlayTrace.cs:273	NA	play trace	-	diagnostic [verified]	
+mods/ts3fixes/src/PlayTrace.cs:280	NA	play trace	-	diagnostic [verified]	
+mods/ts3fixes/src/PlayedHouseholds.cs:17	NA	comment	-	comment	
+mods/ts3fixes/src/PlayedHouseholds.cs:55	KEEP-save	played set for cleanup tier	savecleanup (?)	feeds save-cleanup protection [verified]	
+mods/ts3fixes/src/PlayedHouseholds.cs:56	KEEP-save	played set for cleanup tier	savecleanup (?)	as :55	
+mods/ts3fixes/src/PlayerSims.cs:10	NA	predicate definition	HouseholdToo (0)	predicate/plumbing	
+mods/ts3fixes/src/PlayerSims.cs:12	NA	predicate definition	HouseholdToo (0)	predicate/plumbing	
+mods/ts3fixes/src/PlayerSims.cs:15	NA	predicate definition	HouseholdToo (0)	predicate/plumbing	
+mods/ts3fixes/src/PlayerSims.cs:17	NA	predicate definition	HouseholdToo (0)	predicate/plumbing	
+mods/ts3fixes/src/PlayerSims.cs:18	NA	predicate definition	HouseholdToo (0)	predicate/plumbing	
+mods/ts3fixes/src/PlayerSims.cs:19	NA	predicate definition	HouseholdToo (0)	predicate/plumbing	
+mods/ts3fixes/src/PlayerSims.cs:20	NA	predicate definition	HouseholdToo (0)	predicate/plumbing	
+mods/ts3fixes/src/PlayerSims.cs:28	NA	predicate definition	HouseholdToo (0)	predicate/plumbing	
+mods/ts3fixes/src/PlayerSims.cs:34	NA	predicate definition	HouseholdToo (0)	predicate/plumbing	
+mods/ts3fixes/src/PlayerSims.cs:35	NA	predicate definition	HouseholdToo (0)	predicate/plumbing	
+mods/ts3fixes/src/PlayerSims.cs:40	NA	predicate definition	HouseholdToo (0)	predicate/plumbing	
+mods/ts3fixes/src/PlayerSims.cs:42	NA	predicate definition	HouseholdToo (0)	predicate/plumbing	
+mods/ts3fixes/src/PlayerSims.cs:43	NA	predicate definition	HouseholdToo (0)	predicate/plumbing	
+mods/ts3fixes/src/PlayerSims.cs:45	NA	predicate definition	HouseholdToo (0)	predicate/plumbing	
+mods/ts3fixes/src/PlayerSims.cs:47	NA	predicate definition	HouseholdToo (0)	predicate/plumbing	
+mods/ts3fixes/src/PlayerSims.cs:49	NA	predicate definition	HouseholdToo (0)	predicate/plumbing	
+mods/ts3fixes/src/PlayerSims.cs:55	NA	predicate definition	HouseholdToo (0)	predicate/plumbing	
+mods/ts3fixes/src/PlayerSims.cs:57	NA	predicate definition	HouseholdToo (0)	predicate/plumbing	
+mods/ts3fixes/src/PlayerSims.cs:60	NA	predicate definition	HouseholdToo (0)	predicate/plumbing	
+mods/ts3fixes/src/PlayerSims.cs:61	NA	predicate definition	HouseholdToo (0)	predicate/plumbing	
+mods/ts3fixes/src/PlayerSims.cs:65	NA	predicate definition	HouseholdToo (0)	predicate/plumbing	
+mods/ts3fixes/src/PlayerSims.cs:74	NA	predicate definition	HouseholdToo (0)	predicate/plumbing	
+mods/ts3fixes/src/PlayerSims.cs:79	NA	predicate definition	HouseholdToo (0)	predicate/plumbing	
+mods/ts3fixes/src/PlayerSims.cs:82	NA	predicate definition	HouseholdToo (0)	predicate/plumbing	
+mods/ts3fixes/src/PoolFailMemo.cs:20	NA	comment	-	comment	
+mods/ts3fixes/src/PoolFailMemo.cs:42	REMOVE	pool fail memo	poolfailmemo (?)	memo refusing autonomous pool picks [verified]	PfmExempt returns false at :42
+mods/ts3fixes/src/PoolNoLane.cs:27	NA	comment	-	comment	
+mods/ts3fixes/src/PoolNoLane.cs:51	REMOVE	refuse lane-less pool pick	poolnolane (?)	exact skip of autonomous pick [verified]	drop `!IsPlayerSim(a) &&` at :51
+mods/ts3fixes/src/PoolNoLane.cs:56	REMOVE	refuse lane-less pool pick	poolnolane (?)	as :51	drop `!IsPlayerSim(a) &&` at :56
+mods/ts3fixes/src/PortalAsk.cs:11	NA	switch plumbing/comment	portalask/portalaskhh (off)	comment or apply gate	
+mods/ts3fixes/src/PortalAsk.cs:29	NA	switch plumbing/comment	portalask/portalaskhh (off)	comment or apply gate	
+mods/ts3fixes/src/PortalAsk.cs:40	NA	switch plumbing/comment	portalask/portalaskhh (off)	comment or apply gate	
+mods/ts3fixes/src/PortalAsk.cs:44	NA	switch plumbing/comment	portalask/portalaskhh (off)	comment or apply gate	
+mods/ts3fixes/src/PortalAsk.cs:84	REMOVE	planner lock for refused portal	portalask/portalaskhh (off)	HouseholdExempt realistic site [verified]	`bool exempt = false;` at :84 (PortalAskCore.ExemptFor then unused)
+mods/ts3fixes/src/PortalAskCore.cs:20	NA	comment	-	comment	
+mods/ts3fixes/src/PortalAskCore.cs:30	NA	comment	-	comment	
+mods/ts3fixes/src/PortalAskCore.cs:32	NA	comment	-	comment	
+mods/ts3fixes/src/PostureCastGuard.cs:70	REMOVE	posture cast guard	posturecastguard/hh (?)	crash guard [verified]	pass `s == null` only at :70 (or default posturecastguardhh ON)
+mods/ts3fixes/src/PostureCastGuardForce.cs:45	NA	probe	-	probe Sim pick [verified]	
+mods/ts3fixes/src/PostureCastGuardForce.cs:60	NA	probe	-	probe Sim pick [verified]	
+mods/ts3fixes/src/PostureCastGuardForce.cs:125	NA	probe	-	probe Sim pick [verified]	
+mods/ts3fixes/src/PostureCastGuardForce.cs:140	NA	probe	-	probe Sim pick [verified]	
+mods/ts3fixes/src/PostureCastGuardForce.cs:144	NA	probe	-	probe Sim pick [verified]	
+mods/ts3fixes/src/PostureCastGuardForce.cs:148	NA	probe	-	probe Sim pick [verified]	
+mods/ts3fixes/src/PrivacyShoo.cs:23	NA	comment	-	comment	
+mods/ts3fixes/src/PrivacyShoo.cs:77	REMOVE	end shoo wait early	privacyshoo/privacyshoohh (?)	skip of wait, same outcome [verified]	pass false for HouseholdExempt(t) at :77 (or default privacyshoohh ON)
+mods/ts3fixes/src/PrivacyShoo.cs:124	NA	log	-	log label	
+mods/ts3fixes/src/PutDownPlace.cs:105	REMOVE	put-down in place after fails	putdownplace / reachplayhh (?)	hang guard; ask: placement may count as teleport	`bool npcPair = true;` at :105 (hh path via RpChildScope then dead)
+mods/ts3fixes/src/PutDownPlaceChecks.cs:50	NA	label	-	check label	
+mods/ts3fixes/src/QueueWake.cs:65	NA	positive gate (player only)	queuewake (?)	applies only to player Sims; ask	
+mods/ts3fixes/src/RabbitHoleDirect.cs:45	KEEP-teleport	direct rabbit hole entry	rabbitholedirect (?)	slot placement for unseen townie [verified]	
+mods/ts3fixes/src/ReachAssist.cs:113	REMOVE	reach assist scope	per-policy sw + hh sw (?)	relaxed routing [verified call]	pass false for IsPlayerSim at :113
+mods/ts3fixes/src/ReachCache.cs:216	REMOVE	cached reach refusal	reachcache/reachcachehh (?)	cached answer [verified]	use ShortcutOn("reachcache") for all at :218
+mods/ts3fixes/src/ReachCache.cs:284	NA	acted record arg	-	passes hh flag to RcActed; ask	
+mods/ts3fixes/src/ReachCache.cs:305	REMOVE	cached reach refusal	reachcache/reachcachehh (?)	as :216	`if (!ShortcutOn("reachcache")) return false;` at :305
+mods/ts3fixes/src/ReachCache.cs:334	NA	check	-	check	
+mods/ts3fixes/src/ReachDoor.cs:219	REMOVE	reach door wall test	reachdoor/reachdoorhh (?)	relaxed test [verified]	pass false for IsPlayerSim at :219
+mods/ts3fixes/src/ReachMemo.cs:193	REMOVE	fire reach memo	reachmemofire/hh (?)	memo [verified]	`bool player = false;` at :193 (keeps counter split moot)
+mods/ts3fixes/src/ReachMemo.cs:207	NA	counter/check	-	counter or check helper	
+mods/ts3fixes/src/ReachMemo.cs:241	NA	counter/check	-	counter or check helper	
+mods/ts3fixes/src/ReachMemo.cs:293	NA	counter/check	-	counter or check helper	
+mods/ts3fixes/src/ReachMemo.cs:372	NA	counter/check	-	counter or check helper	
+mods/ts3fixes/src/ReachMemoDish.cs:79	REMOVE	dish reach memo	reachmemodish/hh (?)	memo [verified]	`bool player = false;` at :79
+mods/ts3fixes/src/ReachMemoDish.cs:193	NA	check	-	check	
+mods/ts3fixes/src/ReachUse.cs:197	REMOVE	blocked use scope	reachuse/reachusehh (?)	relaxed routing [verified]	pass false for IsPlayerSim at :197,:217,:270 (+2 rows)
+mods/ts3fixes/src/ReachUse.cs:217	REMOVE	blocked use scope	reachuse/reachusehh (?)	as :197	see :197
+mods/ts3fixes/src/ReachUse.cs:270	REMOVE	blocked use scope (fire)	reachuse/reachusehh (?)	as :197	see :197
+mods/ts3fixes/src/ReachUse.cs:428	NA	check	-	check	
+mods/ts3fixes/src/RecloudCore.cs:31	KEEP-save	page-out object classify	recloud (?)	page-out keeps Sim-held objects [verified]	
+mods/ts3fixes/src/RecloudCore.cs:38	KEEP-save	page-out object classify	recloud (?)	page-out keeps Sim-held objects [verified]	
+mods/ts3fixes/src/RecloudCore.cs:40	KEEP-save	page-out object classify	recloud (?)	page-out keeps Sim-held objects [verified]	
+mods/ts3fixes/src/RecloudCore.cs:48	KEEP-save	page-out object classify	recloud (?)	page-out keeps Sim-held objects [verified]	
+mods/ts3fixes/src/RecloudCore.cs:52	KEEP-save	page-out object classify	recloud (?)	page-out keeps Sim-held objects [verified]	
+mods/ts3fixes/src/RecloudCore.cs:154	NA	token kind const	-	token naming	
+mods/ts3fixes/src/RecloudCore.cs:159	NA	token kind const	-	token naming	
+mods/ts3fixes/src/ReplanDefer.cs:84	REMOVE	replan spread defer	replanspread (?)	throttle; playerfirst still replays player first [verified]	drop the `if (IsPlayerSim(...)) {...return false;}` at :84
+mods/ts3fixes/src/ReplanLog.cs:16	NA	log	-	logging	
+mods/ts3fixes/src/ReplanLog.cs:49	NA	log	-	logging	
+mods/ts3fixes/src/ReplanLogCore.cs:8	NA	log	-	logging	
+mods/ts3fixes/src/ReplanLogCore.cs:11	NA	log	-	logging	
+mods/ts3fixes/src/ReplanLogCore.cs:15	NA	log	-	logging	
+mods/ts3fixes/src/ResidentSpawnSlot.cs:19	NA	comment	-	EA selected-Sim stand-in	
+mods/ts3fixes/src/ResidentSpawnSlot.cs:77	NA	EA door lock rule	-	EA-semantic [verified]	
+mods/ts3fixes/src/ResidentSpawnSlot.cs:108	NA	selected Sim stand-in	residentspawnslot (ON)	EA-semantic probe Sim [verified]	
+mods/ts3fixes/src/ResidentSpawnSlot.cs:186	KEEP-teleport	room-walk spawn model	residentspawnwalk (?)	spawn placement; ask	
+mods/ts3fixes/src/ResidentSpawnSlot.cs:213	NA	selected Sim stand-in	residentspawnslot (ON)	EA-semantic [verified]	
+mods/ts3fixes/src/Responsive631.cs:35	NA	playerfirst priority	playerfirst (?)	household as priority key	
+mods/ts3fixes/src/Responsive631.cs:104	NA	comment	-	comment	
+mods/ts3fixes/src/Responsive631.cs:133	KEEP-teleport	zoom tier unseen helper	zoomtier (?)	feeds tier-2 off-screen decisions (rhentryrelaxnear); ask	
+mods/ts3fixes/src/RhEntry627.cs:20	NA	comment	-	comment	
+mods/ts3fixes/src/RhEntry627.cs:71	NA	log	routefaillog	logging	
+mods/ts3fixes/src/RhEntry627.cs:196	KEEP-teleport	rabbit hole entry relax	rhentryrelax (?)	289: relaxed entry/teleport; ask	
+mods/ts3fixes/src/RhEntry627.cs:316	NA	counter	-	counter	
+mods/ts3fixes/src/RhExitShare.cs:245	NA	counter	-	counter	
+mods/ts3fixes/src/RouteBackoff.cs:623	NA	comment	-	comment	
+mods/ts3fixes/src/RouteBackoff.cs:629	REMOVE	routable async start	routableasync (ON)	worker answer; UfWhy!=0 also excludes seen NPCs; ask	let UfWhy kHousehold through at :629 (keep other !=0 codes)
+mods/ts3fixes/src/RouteBackoff.cs:807	REMOVE	IA fail memo eligibility	iafailmemo (?)	memo [verified call]	pass false,true,false to IaFailMemo.Eligible at :807 for household
+mods/ts3fixes/src/RouteBackoff.cs:890	NA	comment	-	comment	
+mods/ts3fixes/src/RouteBackoff.cs:903	REMOVE	unseen relaxed route options	unseenrelax (ON)	relaxed routing +1l (:904 UfWhy) [verified]	drop `sim.IsSelectable ||` and `|| sim.Household == Household.ActiveHousehold` at :903; :904 UfWhy!=0 still excludes household
+mods/ts3fixes/src/RouteCauseLog.cs:53	NA	log	routecauselog	log filter	
+mods/ts3fixes/src/RouteCauseLog.cs:64	NA	log	-	label	
+mods/ts3fixes/src/RouteFailLog.cs:103	NA	log	routefaillog	logging/counters/showoff setup	
+mods/ts3fixes/src/RouteFailLog.cs:165	NA	log	routefaillog	logging/counters/showoff setup	
+mods/ts3fixes/src/RouteFailLog.cs:247	NA	log	routefaillog	logging/counters/showoff setup	
+mods/ts3fixes/src/RouteFailLog.cs:249	NA	log	routefaillog	logging/counters/showoff setup	
+mods/ts3fixes/src/RouteFailLog.cs:250	NA	log	routefaillog	logging/counters/showoff setup	
+mods/ts3fixes/src/RouteFailLog.cs:370	NA	log	routefaillog	logging/counters/showoff setup	
+mods/ts3fixes/src/RouteFailLog.cs:380	NA	log	routefaillog	logging/counters/showoff setup	
+mods/ts3fixes/src/RouteFailLog.cs:400	NA	log	routefaillog	logging/counters/showoff setup	
+mods/ts3fixes/src/RouteFailLog.cs:406	NA	log	routefaillog	logging/counters/showoff setup	
+mods/ts3fixes/src/RouteFailLog.cs:408	NA	log	routefaillog	logging/counters/showoff setup	
+mods/ts3fixes/src/RouteFailLog.cs:542	NA	log	routefaillog	logging/counters/showoff setup	
+mods/ts3fixes/src/RouteFixes.cs:383	KEEP-teleport	watchdog route-fail reset	stuckwatchdog (?)	reset [verified]	
+mods/ts3fixes/src/RouteFixes.cs:483	KEEP-teleport	watchdog A1 async verdict	watchdogasync (?)	verdict only feeds reset; ask	
+mods/ts3fixes/src/RouteFixes.cs:501	KEEP-teleport	watchdog A1 freshness	watchdogasync (?)	as :483	
+mods/ts3fixes/src/RouteLen.cs:9	NA	diag	routelen (off)	diagnostic	
+mods/ts3fixes/src/RouteLen.cs:29	NA	diag	routelen (off)	diagnostic	
+mods/ts3fixes/src/RouteRelax.cs:31	NA	comment	-	comment	
+mods/ts3fixes/src/RouteRelax.cs:159	REMOVE	nearest spot relax	fglnnearspot (?)	relaxed spot pick +1l [verified]	replace :160-161 with `margin = Math.Max(0f, Instantiator.kFglnNearSpotMargin);`
+mods/ts3fixes/src/RouteSources.cs:186	NA	unseenlegsnap comment	unseenlegsnap ON	comment only; the code site (leg snap = teleport) is not in this list	
+mods/ts3fixes/src/RouteSources.cs:257	NA	bouncermemo comment	bouncermemo ON	comment describing :266	
+mods/ts3fixes/src/RouteSources.cs:266	REMOVE	bouncer LoopDel memo skip	bouncermemo ON	memo/skip of repeated route, not a teleport [verified]	drop `|| !IsNpcSim(actor) || actor.Household == null` from the bail at :266 (keep actor.Parent check); update comment :257
+mods/ts3fixes/src/RouteSources.cs:368	KEEP-teleport	bouncer placed on slot	bouncerplace ON	unseen bouncer put on RoutingSlot_2 instead of routing = teleport [verified]	
+mods/ts3fixes/src/RouteSources.cs:409	NA	diag seen/unseen counts	bouncerplace	check line counting only	
+mods/ts3fixes/src/SaveCleanup.cs:96	NA	household snapshot cap loop	snapshot cap	the cap targets the active household by design, not an exemption; ask: it changes household save data (pictures)	
+mods/ts3fixes/src/SaveCleanup.cs:189	NA	life event counts	-	before/after counts +1l (190)	
+mods/ts3fixes/src/SaveCleanup.cs:261	NA	unsafe guard no household	-	cleanup precondition	
+mods/ts3fixes/src/SaveCleanup.cs:332	KEEP-save	cleanup NPC filter	save cleanup	household descs never trimmed from save [verified]	
+mods/ts3fixes/src/SaveCleanup.cs:382	KEEP-save	mini-description keep set	save cleanup	household minis kept in save	
+mods/ts3fixes/src/SaveCleanupSpread.cs:59	NA	spread precondition	-	refuses when household invalid	
+mods/ts3fixes/src/SaveCleanupSpread.cs:123	NA	household picture cap phase	snapshot cap	targets household by design +1l (127 household-switch guard); ask: household save data	
+mods/ts3fixes/src/SaveCleanupSpread.cs:214	KEEP-save	aggressive trim OutsideActive	aggressive cleanup	household/selectable never trimmed +4l (216,217,218) [verified]	
+mods/ts3fixes/src/SaveCleanupSpread.cs:312	KEEP-save	TiedToActive keep	aggressive cleanup	ties to household kept in save	
+mods/ts3fixes/src/SaveStackDump.cs:70	NA	scope label	-	reporting only +1 site :79	
+mods/ts3fixes/src/SaveStackDump.cs:79	NA	scope label	-	reporting only	
+mods/ts3fixes/src/SaveStackHooks.cs:64	NA	allowed-hook comment	-	comment; references UfWhy unseen-only (update text if :368-type sites change)	
+mods/ts3fixes/src/SaveStackHooks.cs:76	NA	allowed-hook comment	-	comment	
+mods/ts3fixes/src/SaveStackHooks.cs:82	NA	allowed-hook comment	-	comment	
+mods/ts3fixes/src/SaveStackHooks.cs:95	NA	allowed-hook comment	-	comment; rhentryrelax note must change if that site goes REMOVE	
+mods/ts3fixes/src/SaveStackHooks.cs:107	NA	allowed-hook comment	-	comment	
+mods/ts3fixes/src/Scan84.cs:294	NA	unicornspawnfail comment	unicornspawnfail ON	comment for :322	
+mods/ts3fixes/src/Scan84.cs:322	KEEP-save	destroy failed unicorn spawn	unicornspawnfail ON	destroys the Sim object; ask: a player unicorn would lose a household Sim	
+mods/ts3fixes/src/ScriptHotSpots.cs:264	NA	lot detail priority	detailprio	reproduces EA CalculateDetailPriority (Home lot = EA semantic)	
+mods/ts3fixes/src/SeasonImposter.cs:97	NA	imposter warm near player	-	visual, mirrors EA detail priority, no Sim exemption	
+mods/ts3fixes/src/SeatClash.cs:178	REMOVE	chair hold + push wait end	seatclash ON, seatclashhh ON	cap/deadline, no teleport [verified]	ScScope: pass `false` for player (or drop seatclashhh: `HhSharedCore.Scope(true, LswHuman(s), false, ShortcutOn("seatclash"), false)`)
+mods/ts3fixes/src/SeatClash.cs:281	NA	hh counter	-	counter split only	
+mods/ts3fixes/src/SelectListenKeep.cs:82	NA	listener NRE guard	hudselectkeep ON	selected Sim gone is part of the guard semantics	
+mods/ts3fixes/src/SelectListenKeep.cs:182	NA	check picks selected Sim	-	repro check	
+mods/ts3fixes/src/ServiceFadeWalkForce.cs:93	NA	service worker probe	-	repro/probe tool on the home lot +2 sites (119,184)	
+mods/ts3fixes/src/ServiceFadeWalkForce.cs:102	NA	seen flag record	-	probe state	
+mods/ts3fixes/src/ServiceFadeWalkForce.cs:119	NA	probe lot	-	probe	
+mods/ts3fixes/src/ServiceFadeWalkForce.cs:184	NA	probe state line	-	probe	
+mods/ts3fixes/src/ServiceFix.cs:67	NA	SvfPlayerHh helper	-	helper used by :89/:150	
+mods/ts3fixes/src/ServiceFix.cs:89	REMOVE	police prank lecture fix	policeprank ON, policeprankhh ON	EA bug fix [verified]	drop policeprankhh from ServiceFixCore.Applies at :89 (pass hh=false)
+mods/ts3fixes/src/ServiceFix.cs:150	NA	maid waits for active only	maidactiveonly OFF, maidactiveonlyhh OFF	the mechanism is defined as "active household's maid runs"; ask: confirm exempting the home lot is semantic	
+mods/ts3fixes/src/ServiceFix.cs:222	REMOVE	carpool/maid timer keep	carpoolreset OFF	EA bug fix, worker scope [verified]	drop `if (IsPlayerSim(me.Worker)) return false;` at :222
+mods/ts3fixes/src/ServiceFix.cs:244	KEEP-save	FireSim hand-off quit maid	maidbonehildaquit OFF	ask: FireSim changes a household Sim's service data	
+mods/ts3fixes/src/ShareLanes.cs:155	REMOVE	lane share / angle entry	sharelaneshh ON, angleentryhh OFF	relaxed routing (lane skip, clip-through) [verified]	ShlScope: `return true;` (or default kAngleEntryHousehold=true); callers :187,219,356,386,387,505,509,638,672 unchanged
+mods/ts3fixes/src/ShareLanes.cs:157	NA	who label	-	log label	
+mods/ts3fixes/src/ShareLanes.cs:296	NA	hh wait counter	-	counter	
+mods/ts3fixes/src/ShareLanes.cs:320	NA	hh wait counter	-	counter	
+mods/ts3fixes/src/ShareLanes.cs:740	NA	lot probe	-	probe uses selected Sim	
+mods/ts3fixes/src/ShoreMemo.cs:138	REMOVE	shore cached answer	shorememo ON	cached answer [verified]	drop HouseholdExempt: `FixGateCore.Cap(true, false)` at :138
+mods/ts3fixes/src/ShowStageRelease.cs:107	REMOVE	stage release after show	showstagerelease ON, showstagereleasehh ON	EA bug fix	set household=false (`!live` only) at :107
+mods/ts3fixes/src/ShowStageRelease.cs:115	KEEP-fake	owed death after show	showstagereleasehh ON	ask: our path kills the marked Sim, outcome not run by EA's code	
+mods/ts3fixes/src/ShowerShare.cs:550	NA	player-order check	-	respects player's queued orders (:571), not a scope exemption	
+mods/ts3fixes/src/ShowerShare.cs:776	NA	lot probe	-	probe	
+mods/ts3fixes/src/ShowtimeLogic.cs:219	REMOVE	NPC show autonomy release	npcshowautonomy ON, npcshowautonomyhh ON	EA bug fix (autonomy back)	pass false for HouseholdExempt at :219
+mods/ts3fixes/src/ShuffleboardNpcCap.cs:29	NA	comment	-	comment for :64	
+mods/ts3fixes/src/ShuffleboardNpcCap.cs:64	REMOVE	shuffleboard play cut	shuffleboardnpccap ON	cap/cut, no fake [verified]	SncExempt: `return false;` at :64; update comment :29
+mods/ts3fixes/src/Sib1205.cs:76	REMOVE	stale list entry removal	sibstalehh ON	EA bug fix	`Sib1205Core.Acts(on, true, false)` at :76
+mods/ts3fixes/src/SibFixCheck.cs:53	NA	check picks Sims	-	Checks code +8 sites (62,105,323,379,390,391,393,394)	
+mods/ts3fixes/src/SibHits.cs:115	REMOVE	fryer target object scope	fryertarget ON, fryertargethh ON	helper for :157 +1l (116)	see :157
+mods/ts3fixes/src/SibHits.cs:157	REMOVE	fryer listener skip	fryertargethh ON	EA bug fix	hh=false at :157
+mods/ts3fixes/src/SibHits.cs:198	REMOVE	weatherstone stuck release	weatherstonestuckhh ON	EA bug fix	hh=false at :198
+mods/ts3fixes/src/SibHits.cs:258	REMOVE	fertility trait per Sim	fertilitybuffhh ON	EA's own steps per Sim, not fake [verified doc :57]	pass false for IsPlayerSim at :258
+mods/ts3fixes/src/SimFrozen.cs:89	NA	household probe	-	probe	
+mods/ts3fixes/src/SimRefsDeadSim.cs:29	NA	comment	-	comment for :60/:66	
+mods/ts3fixes/src/SimRefsDeadSim.cs:60	REMOVE	dead-Sim refs clear	simrefsdeadsim OFF	EA bug fix; no-household bail +1l (62 sel for occult pass)	drop `if (act == null) return;` at :61 and the act/played/sel skip at :74-75
+mods/ts3fixes/src/SimRefsDeadSim.cs:66	REMOVE	actor ref clear	simrefsdeadsim OFF	EA bug fix	drop `if (IsPlayerSim(s)) continue;` at :66 (keep null/destroyed check)
+mods/ts3fixes/src/SimResetAlarms.cs:26	NA	comment	-	comment for :150	
+mods/ts3fixes/src/SimResetAlarms.cs:150	REMOVE	mode 2 alarm drop list	simresetalarm	reset-timer drop list (ships empty), not save/teleport	`bool npc = true;` at :150
+mods/ts3fixes/src/SimResetAlarms.cs:216	NA	log hh flag	-	log	
+mods/ts3fixes/src/SinkFree.cs:470	NA	check home plates	-	Checks code	
+mods/ts3fixes/src/SituWatch.cs:44	NA	comment	-	comment for :129	
+mods/ts3fixes/src/SituWatch.cs:129	KEEP-teleport	situation exit/TeleportAway	situwatch switches OFF	repair is TeleportAway/ride-off/Exit moving the Sim +5l (131-134); ask: Exit-only kinds (wwagon) could be REMOVE	
+mods/ts3fixes/src/SmartPhoneGive.cs:128	NA	HUD icon update	-	EA semantic (active Sim HUD)	
+mods/ts3fixes/src/SocialJigClip.cs:150	REMOVE	walk through social jig	socialjigclip ON, socialjigcliphh ON	relaxed routing (clip-through)	pass false for IsPlayerSim at :150
+mods/ts3fixes/src/SocialReach.cs:206	REMOVE	social from where they stand	socialreach ON, socialreachhh ON	relaxed routing, EA social still runs	pass false,false for IsPlayerSim at :206
+mods/ts3fixes/src/SocialReach.cs:281	REMOVE	placement fallback	socialreachhh ON	relaxed routing	same at :281
+mods/ts3fixes/src/SocialReach.cs:393	NA	lot probe	-	probe	
+mods/ts3fixes/src/SocialReplanLog.cs:130	NA	log label	-	log	
+mods/ts3fixes/src/SocialUnlinkEnd.cs:28	NA	comment	-	comment for :65	
+mods/ts3fixes/src/SocialUnlinkEnd.cs:65	REMOVE	end orphan sync wait	socialunlinkend ON	deadline, EA failure path	drop `if (HouseholdExempt(me) || IsPlayerSim(me)) {...}` at :65; update :28
+mods/ts3fixes/src/SplashRoof.cs:25	NA	comment	-	comment for :75	
+mods/ts3fixes/src/SplashRoof.cs:75	REMOVE	roof puddle filter	splashroof OFF	skip of bad plans	drop `|| !IsNpcSim(actor)` at :75
+mods/ts3fixes/src/SplashRoofCheck.cs:20	TEST	check picks NPC	-	SplashRoofCheck run uses IsNpcSim (:175) to pick repro Sim; fine after change but no household arm	
+mods/ts3fixes/src/SplashRoofCheck.cs:175	NA	check picks NPC	-	Checks code	
+mods/ts3fixes/src/SpreadGate.cs:105	NA	household probe	-	probe	
+mods/ts3fixes/src/SprinklerBasement.cs:183	NA	check lot pick	-	Checks code	
+mods/ts3fixes/src/Stab1205.cs:137	REMOVE	horse jump loop skip	horsejumploop ON, horsejumploophh ON	crash guard	drop the hh term: `bool on = ShortcutOn("horsejumploop");` at :137
+mods/ts3fixes/src/Stab1205.cs:227	NA	repro prep	-	check code	
+mods/ts3fixes/src/StairDup82.cs:28	NA	comment	-	comment	
+mods/ts3fixes/src/StairDup82.cs:115	REMOVE	household ignore-obstacles	stairwaitendhh OFF	relaxed routing for household +1 site (139)	set kStairWaitEndHh = true (or drop gate) if :170 stays KEEP
+mods/ts3fixes/src/StairDup82.cs:139	REMOVE	household walk-through	stairwaitendhh OFF	relaxed routing	see :115
+mods/ts3fixes/src/StairDup82.cs:170	KEEP-teleport	stair wait end + reset	stairwaitend ON	ask: SetObjectToReset may relocate the Sim; else it is a hang guard (REMOVE)	
+mods/ts3fixes/src/StairDup82.cs:204	NA	wasActive camera	-	camera stair mode +1 site (233)	
+mods/ts3fixes/src/StairDup82.cs:233	NA	wasActive camera	-	camera	
+mods/ts3fixes/src/StairDup82.cs:420	NA	check census	-	check code	
+mods/ts3fixes/src/StairNear.cs:72	REMOVE	stair adj/objpass relaxed	stairadj, stairobjpass, stairreset ON / stairresethh OFF	relaxed routing for stairadj (:180) and stairobjpass (:223); ask: stairreset (:272,:300) reset relocates = keep	pass player=false in SnrDecide for sw != "stairreset"
+mods/ts3fixes/src/StairNear.cs:341	NA	lot probe	-	probe	

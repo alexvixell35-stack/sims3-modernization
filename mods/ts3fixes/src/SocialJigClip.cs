@@ -147,7 +147,7 @@ namespace Ts3Fixes
             if (!SocialJigClipCore.IsCase((int)saved.mType, true, SjcInSocial(sim, jig))) return false;
             int[] c = PatchCounters();
             c[kSjcCases]++;
-            int d = SocialJigClipCore.Scope(sim.IsHuman, IsPlayerSim(sim), ShortcutOn("socialjigclip"), ShortcutOn("socialjigcliphh"));
+            int d = SocialJigClipCore.Scope(sim.IsHuman, false, ShortcutOn("socialjigclip"), ShortcutOn("socialjigcliphh"));
             if (d == HhSharedCore.kWould) { c[kSjcWould]++; return false; }
             if (d != HhSharedCore.kGo) { c[kSjcExempt]++; return false; }
             ulong jigId = jig.ObjectId.Value;

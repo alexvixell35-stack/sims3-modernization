@@ -29,7 +29,7 @@ namespace Ts3Fixes
     // Left alone: the allowed kinds of NpcStallEndCore.Kind (sleep, work or school, performing, service roles, fishing,
     // reading, watching), Sims routing, in a rabbit hole posture, parented (vehicle, boat, helm, carried), with a role, babies
     // and toddlers, and Sims whose task is inside an outfit wait (outfitwaitend's).
-    // Household rule: HouseholdExempt and IsPlayerSim (household, selected, selectable, unknown scope) are never touched.
+    // Household rule (docs/1024): a deadline with EA's own cancel, so it applies to every Sim, household and selected included.
     // Counters [4100] ended, [4101] exempt, [4102] skipped (allowed kind or busy), [4103] errors, [4104] cancels that did not
     // take, [4105] left to outfitwaitend (outfit wait), [4106] cleared outfit waits ended (OutfitWait.cs), [4107] passes.
     // Each stall is counted once. Log "npcstallend: <name> <definition> stuck H sim-h, ended; ea3h: ..." (why EA's own 3 h
@@ -111,7 +111,7 @@ namespace Ts3Fixes
             if (helmLog && !t.HelmDone) t.HelmDone = HbhStall(s, head, hours, false);
             if (!t.HelmEndDone && ShortcutOn("houseboathelmend") && HbeTry(s, head, hours, ref t.HelmEndDone)) return;  // ended: the instance is gone
             if (!on || hours <= limit) return;
-            bool exempt = HouseholdExempt(s) || IsPlayerSim(s);  // household rule: unknown scope counts as household
+            bool exempt = false;  // docs/1024: a deadline, so household and selected Sims get it too
             string def = NseDefName(head);
             bool busy = false;
             if (!exempt)

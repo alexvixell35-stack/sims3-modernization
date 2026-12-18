@@ -24,6 +24,15 @@ namespace Ts3Fixes
         // near a viewer) may start a split route; the household, held Sims, Sims with a seen social partner and out-of-live never
         public static bool SeenButMovable(int why) { return why == kActiveLot || why == kOnScreen || why == kNearViewers; }
 
+        // UfWhyBody's household test: UfWhy (cut false) stops at a player Sim; UfWhyCut (docs/1024 §1) never does
+        // mutant: ["cut ignored","!cut && player","player"]
+        // mutant: ["player ignored","!cut && player","!cut"]
+        // mutant: ["cut inverted","!cut && player","cut && player"]
+        // mutant: ["or for and","!cut && player","!cut || player"]
+        // mutant: ["always false","return !cut && player;","return false;"]
+        // mutant: ["player inverted","!cut && player","!cut && !player"]
+        public static bool HouseholdLine(bool cut, bool player) { return !cut && player; }
+
         // Household or scope unknown (Why stopped before the household test, or -1: a failed check): counted as household.
         public static bool HouseholdScope(int why) { return why != kSeen && why <= kHousehold; }
 
@@ -92,8 +101,6 @@ namespace Ts3Fixes
         readonly Dictionary<string, E> mRows = new Dictionary<string, E>();
         readonly Dictionary<ulong, int> mSims = new Dictionary<ulong, int>();
         public int Count { get { return mRows.Count; } }
-        // household, selected and no-household (unknown scope) Sims are never remembered or answered
-        public static bool Eligible(bool selectable, bool hasHousehold, bool inActiveHousehold) { return !selectable && hasHousehold && !inActiveHousehold; }
         // a failed plan with an empty path, made for an interaction, to a goal on a lot (one failed street spot must not block every street spot)
         public static bool Remembers(bool failed, float pathM, string interaction, ulong goalLot) { return failed && !(pathM > 0f) && !string.IsNullOrEmpty(interaction) && goalLot != 0UL; }
         static string Key(ulong sim, string interaction, ulong startLot, ulong goalLot, ulong opts) { return sim + ":" + interaction + ":" + startLot + ":" + goalLot + ":" + opts; }
