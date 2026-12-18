@@ -5,7 +5,7 @@ using Sims3.UI.Hud;
 
 namespace Ts3Fixes
 {
-    // Moodlet grid once per frame, switch "buffgridtick" (tuning kBuffGridTick, default ON). Every buff add or remove on the
+    // Moodlet grid once per frame, switch "buffgridtick" (tuning kBuffGridTick, default OFF since 1218; was ON in v0.3.5). Every buff add or remove on the
     // selected Sim runs BuffManager.BuffsChanged -> SimInfo.OnBuffsChanged -> HudModel.UpdateSimInfo -> SimDisplay.OnBuffsChanged ->
     // PopulateBuffGrid, at once and inside the caller: one HUDMoodletGridCell layout load per moodlet, 4-7 ms a change on
     // Baseline-BP-Spring (AlcoholDrinkCost, 2026-12-12). Code that swaps one moodlet for another (remove + add) rebuilds twice
