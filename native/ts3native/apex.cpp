@@ -46,7 +46,7 @@ static int UserSims3Pick(wchar_t* out, const wchar_t* personal, const wchar_t* c
     return r;
 }
 // The game's user folder (SHGetFolderPath(CSIDL_PERSONAL), OneDrive moves it; else Common Documents, see UserSims3Pick).
-// One log line names the folder the first time it is found (or that neither exists).
+// One log line says which folder was used (Personal or Common Documents) or that neither exists, without the path itself.
 static void UserSims3Dir(wchar_t* out) {
     static const wchar_t kKey[] = L"Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\User Shell Folders";
     static volatile LONG s_logged;
@@ -67,8 +67,9 @@ static void UserSims3Dir(wchar_t* out) {
     }
     const int r = UserSims3Pick(out, docs, pub);
     if (g_log != INVALID_HANDLE_VALUE && !InterlockedExchange(&s_logged, 1)) {  // the first call can come before the log opens
-        if (r < 0) Log("user folder: neither Personal '%S' nor Common Documents '%S' has Electronic Arts\\The Sims 3; using '%S'", docs, pub, out);
-        else Log("user folder from %s: '%S'", r ? "Common Documents" : "Personal", out);
+        // no path in the line: players share ts3native.log and the Personal path holds the Windows user name (check-log-paths)
+        if (r < 0) Log("user folder: none under Personal or Common Documents (Electronic Arts\\The Sims 3); the Personal path is kept");
+        else Log("user folder: <%s>\\Electronic Arts\\The Sims 3", r ? "Common Documents" : "Personal");
     }
 }
 // g_apexToml = <user>\Apex Radiance\ApexRadiance.toml; "" when missing or too long (docs/323 L4: was wcscat_s, a kill)

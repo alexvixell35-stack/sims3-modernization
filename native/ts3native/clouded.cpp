@@ -354,18 +354,18 @@ static bool ClRoot() {
     wchar_t p[MAX_PATH] = L"";
     UserSims3Dir(p);
     if (!p[0] || GetFileAttributesW(p) == INVALID_FILE_ATTRIBUTES) {  // never create the game's own folder
-        if (!InterlockedExchange(&s_logged, 1)) Log("clouded: no user folder ('%S' missing); clouding stays off", p[0] ? p : L"(unset)");
+        if (!InterlockedExchange(&s_logged, 1)) Log("clouded: no user folder (see the 'user folder' line); clouding stays off");
         return false;
     }
     static const wchar_t* const kParts[] = {L"\\ts3native", L"\\lw", L"\\clouded"};
     for (const wchar_t* part : kParts) wcscat_s(p, part), CreateDirectoryW(p, NULL);
     wcscat_s(p, L"\\");
     if (GetFileAttributesW(p) == INVALID_FILE_ATTRIBUTES) {
-        if (!InterlockedExchange(&s_logged, 1)) Log("clouded: cannot create '%S'; clouding stays off", p);
+        if (!InterlockedExchange(&s_logged, 1)) Log("clouded: cannot create ts3native\\lw\\clouded in the user folder; clouding stays off");
         return false;
     }
     wcscpy_s(g_clRoot, p);
-    Log("clouded: folder '%S'", p);
+    Log("clouded: folder ts3native\\lw\\clouded ready in the user folder");
     return true;
 }
 static u8* ClReadAll(const wchar_t* path, DWORD* len) {
