@@ -365,6 +365,7 @@ namespace Ts3Fixes
                 case "lifeeventidfirst": return EpLive(typeof(LeIdHook), 3);
                 case "lifeguardquit": return EpLive(typeof(B12LqHook), 1);
                 case "lifeguardsurvey": return EpLive(typeof(BLgHook), 1, "sLgAlarm", sLgAlarm, null, "sLgRemove", sLgRemove, 0);
+                case "lifeoppnotice": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(LonCaveHook), 0), EpLive(typeof(LonContinueHook), 0)), EpLive(typeof(LonShellHook), 1)), EpLive(typeof(LonSkillHook), 6)), EpLive(typeof(LonSnorkelHook), 0)), EpLive(typeof(LonStartHook), 0));
                 case "lightcustom": return EpLive(typeof(B12LcHook), 2);
                 case "lightningweights": return EpLive(typeof(B13LwHook), 1, "sLwWeights", sLwWeights, null, "sLwWeights", sLwWeights, "static");
                 case "linewaitlog": return EpJoin(EpJoin(EpLive(typeof(LdsQueueHook), 1), EpLive(typeof(ShlAcquireHook), 0)), EpLive(typeof(ShlLaneHook), 1));

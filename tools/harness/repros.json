@@ -252569,6 +252569,61 @@
     "expect": "ts3native.log holds savestackdump lines of frames other than #0 that fit, none that is OFF, and session totals with off=0"
   },
   {
+    "id": "lifeoppnotice-check",
+    "bug": "docs/2085: six skills (Street Art, Science, Scuba Diving, Social Networking, dog Hunting, Rock Band) never call EA's Skill.TestForNewLifetimeOpp, so a completed skill challenge shows no notice and sends no kCompletedSkillAchievement",
+    "fix": "ts3fixes LifeOppNotice.cs: lifeoppnotice (default off) calls EA's TestForNewLifetimeOpp after those skills' counter updates",
+    "save": "any world (arm and status check)",
+    "note": "Arms the switch and reads hooks and counters back. The live case: a selectable Sim one step short of a challenge in one of the six skills (for example one mural short of Master Muralist) finishes that step (off: no notice; on: EA's achieved notice, shown +1).",
+    "expect": "status lines: hooks=11/11 errors=0; switch=0 then switch=1. 0 script errors.",
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "lifeoppnotice": false
+        },
+        "note": "off first",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LifeOppNoticeCheck",
+          "args": [
+            "off"
+          ]
+        },
+        "waitS": 1,
+        "note": "off: switch=0"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "lifeoppnotice": true
+        },
+        "note": "on",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LifeOppNoticeCheck",
+          "args": [
+            "on"
+          ]
+        },
+        "note": "on: switch=1"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "lifeoppnotice": false
+        }
+      }
+    ]
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
