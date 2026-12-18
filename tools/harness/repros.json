@@ -255753,5 +255753,60 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "seateatstand-check",
+    "bug": "docs/2077: raw food eaten from the inventory on a sofa plays EA's dining-chair eat and the Sim slides back into the sofa pose",
+    "fix": "ts3fixes SeatEatStand.cs: seateatstand (default off) stands the Sim up first through EA's own standing branch",
+    "save": "any world (arm and status check)",
+    "note": "Arms the switch and reads hooks and counters back. The live case: seat a Sim on a sofa with a fruit in its inventory and Eat it from the inventory (off: seated eat and the slide; on: stands, eats standing, stood +1).",
+    "expect": "status lines: hooks=3/3 errors=0; switch=0 then switch=1. 0 script errors.",
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "seateatstand": false
+        },
+        "note": "off first",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SeatEatStandCheck",
+          "args": [
+            "off"
+          ]
+        },
+        "waitS": 1,
+        "note": "off: switch=0"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "seateatstand": true
+        },
+        "note": "on",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SeatEatStandCheck",
+          "args": [
+            "on"
+          ]
+        },
+        "note": "on: hooks=3/3 switch=1"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "seateatstand": false
+        }
+      }
+    ]
   }
 ]
