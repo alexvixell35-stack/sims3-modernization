@@ -19,14 +19,14 @@ The five tests of `docs/TESTING-PREVIEW-1212E.md` (1216 has no test guide of its
 
 ## Results
 
-| test | repro | 1216 (this run) | 1212e (2026-12-13, Windows) |
-|---|---|---|---|
-| `clouded-sweep-sv-smoke` | `clouded-sweep-sv-smoke` | FAIL at step 4 after 2.5 min: `marks 0` (no mark, nothing unloaded) | sweep PASS 3 of 3; job FAIL on 2 soft steps (page-in pending) |
-| `clouded-sweep-ip` | `clouded-sweep-ip` | FAIL at step 4 after 2.5 min: `marks 0` | run 1 stuck on "Loading..."; run 2 sweep PASS 3, SKIP 15, FAIL on recloud busy |
-| `clouded-sweep-ap` | `clouded-sweep-ap` | not run: blocked (same step 4) | sweep PASS 1, SKIP 3; FAIL on 2 NRaas Careers script errors |
-| `clouded-saveload-bp` | `clouded-saveload-bp` | not run: blocked (needs born lots) | FAIL `household deferred 0 of 0` |
-| `recloud-ip-houseboat` | `recloud-ip-houseboat` | not run: blocked (needs clouded lots) | houseboat refused as expected; ordinary lot held by the preload ring |
-| new: `farsim-occult-roundtrip` (#1091) | `farsim-occult-roundtrip` | run 1 FAIL at step 2 (far Sims ON by default: 12 demotes before the off arm); rerun FAIL at the `held` step after 10 min: the armed vampire was never held | not in 1212e |
+| test | repro | 1216 (this run) | with #1166 (ClRoot fix) | 1212e (2026-12-13, Windows) |
+|---|---|---|---|---|
+| `clouded-sweep-sv-smoke` | `clouded-sweep-sv-smoke` | FAIL at step 4 after 2.5 min: `marks 0` (no mark, nothing unloaded) | PASS: `marks 1 ok 26`; sweep 3 lots, PASS 2 (census equal, 71/71 and 50/50), SKIP 1, FAIL 0 | sweep PASS 3 of 3; job FAIL on 2 soft steps (page-in pending) |
+| `clouded-sweep-ip` | `clouded-sweep-ip` | FAIL at step 4 after 2.5 min: `marks 0` | run 1 FAIL: 14 lots, PASS 7, SKIP 6, FAIL 1 (page-in `Dangling=2`, census equal 12/12); rerun PASS: 13 lots, PASS 6, SKIP 7, FAIL 0 | run 1 stuck on "Loading..."; run 2 sweep PASS 3, SKIP 15, FAIL on recloud busy |
+| `clouded-sweep-ap` | `clouded-sweep-ap` | not run: blocked (same step 4) | PASS: 4 lots, PASS 2 (census equal, 64/64 and 148/148), SKIP 2 | sweep PASS 1, SKIP 3; FAIL on 2 NRaas Careers script errors |
+| `clouded-saveload-bp` | `clouded-saveload-bp` | not run: blocked (needs born lots) | FAIL: save load clouded nothing (`deferred 0 holds 0`): the save mark refused every lot (`mark source=save lots=0`: a Sim is on the lot 27, pinned object 17, venue 14, ...). Run 1 was VOID (harness looked for the save in the wrong folder) | FAIL `household deferred 0 of 0` |
+| `recloud-ip-houseboat` | `recloud-ip-houseboat` | not run: blocked (needs clouded lots) | run 1 FAIL: houseboat refused as expected, ordinary lot refused for 120 s (a tied Sim routes to it); rerun PASS: houseboat refused x2, ordinary lot out (196 objects) and back `census=equal 127/127` | houseboat refused as expected; ordinary lot held by the preload ring |
+| new: `farsim-occult-roundtrip` (#1091) | `farsim-occult-roundtrip` | run 1 FAIL at step 2 (far Sims ON by default: 12 demotes before the off arm); rerun FAIL at the `held` step after 10 min: the armed vampire was never held | not rerun (see below) | not in 1212e |
 
 I did not rerun the two failed sweeps: the cause is fixed by the setup and both games gave the same answer. Load-now (#1092) has no repro of its own. It only acts in a save load of a clouded game, and that cannot happen here.
 
@@ -75,6 +75,19 @@ FAIL: game_state until [{"path":"","matches":"^as expected"}] not met in 600 s: 
 ```
 
 The forced go-far of the vampire was armed, but in 10 minutes she never parked or was held. She was 174 m from the viewer, inside R_far 250 m (the repro sets `FarRadiusM 200`; the line says 250), and was not at home [inferred: the forced go-far needs her outside R_far or at home]. So `compare`, the occult round trip itself, never ran: N/A for the occult digest, FAIL for the job. 37 demotes and 36 rebuilds of ordinary NPCs with `conflicts 0, errors 0`.
+
+## With #1166 (ClRoot fix), 2026-12-18 afternoon
+
+Same machine, same harness, same ini keys, one game per test (`repro.ts run <id> --no-load` from the main menu). The asi is `preview/clouding-1216` + the #1166 commit, from the fork's CI (`5df7b1d5db4e`, `ts3native 0.36.366-cc1216`). ts3fixes and ts3agent are unchanged (`0519590ca6aa` / `543d45107e35`). Each failed test got one rerun. [measured]
+
+- The native log now names the root: `clouded: user folder from Common Documents: 'C:\users\Public\Documents\Electronic Arts\The Sims 3\ts3native\lw\clouded\'`. The first visit writes the mark (`born mark-written lots=26` in Sunset Valley), so `marks 1`.
+- Sweeps: 0 failed lots in the sv, ap and ip rerun games; every PASS lot has `census=equal`, `pose=equal`, `state=equal`. The only sweep failure was ip run 1, lot `0x08F3005363F382A0`: `FAIL page-in recloud in ... census=equal objects=12/12 ... Dangling=2`. The rerun's 13 lots did not include that lot, so it is open.
+- SKIPs are re-cloud refusals by the safety rules (a Sim with a running situation or a tied Sim routes to the lot), as in 1212e.
+- `clouded-saveload-bp`: the save is written (29.4 MB), but the save-time mark refuses all lots, so the reload defers nothing. Same result as 1212e (`deferred 0 of 0`). Run 1 was a harness miss: `save-written.ts` looks for `Saves` under `~/Documents/Electronic Arts/The Sims 3` unless `TS3_USER` is set, so it reported "no save folder" while the save was there. The rerun set `TS3_USER`.
+- `recloud-ip-houseboat`: rerun PASS, the expected houseboat refusal plus one ordinary lot out and back with `census=equal 127/127`.
+- `farsim-occult-roundtrip`: not rerun. The fail line says the vampire stayed 174 m from the viewer and away from home, so she was never far enough to park. A rerun would need the repro to move her or the camera; that is not a cheap fix.
+- Crash dumps: 0. `exception C0` in the native logs: 0 in all 8 games. ErrorTrap `Destroyed Object Found` door reports again showed up (one ScriptError xml per game or two), as before the fix.
+- The Bin pair matched the baseline and the player's Mods packages matched their hashes after every game. The test-made `ts3native` folder, `CloudedSL-bp.sims3` and `ts3native-vram.ini` were removed after each game.
 
 ## Blocker: the clouded root folder (`ClRoot`, clouded.cpp:495)
 
