@@ -252569,6 +252569,61 @@
     "expect": "ts3native.log holds savestackdump lines of frames other than #0 that fit, none that is OFF, and session totals with off=0"
   },
   {
+    "id": "photopose-check",
+    "bug": "docs/2086: Pose for Photo: a Sim joining other posers walks a route built and planned for the other poser (EA's other.CreateRoute), and the pose state changes every tick because LoopDel ignores mCountdown",
+    "fix": "ts3fixes PhotoPose.cs: photopose (default off) gives the joining Sim its own route to EA's two radial spots and holds each idle and pose for EA's countdown",
+    "save": "any world (arm and status check)",
+    "note": "Arms the switch and reads hooks, reflected members and counters back. The live case: a photographer with a camera, Sim A posing for them, then Sim B told to pose too (off: B starts its walk from A's spot; on: B walks from where it stands, ownroute +1; held climbs while they pose).",
+    "expect": "status lines: hooks=2/2 members=1 errors=0; switch=0 then switch=1. 0 script errors.",
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "photopose": false
+        },
+        "note": "off first",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PhotoPoseCheck",
+          "args": [
+            "off"
+          ]
+        },
+        "waitS": 1,
+        "note": "off: switch=0"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "photopose": true
+        },
+        "note": "on",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PhotoPoseCheck",
+          "args": [
+            "on"
+          ]
+        },
+        "note": "on: switch=1"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "photopose": false
+        }
+      }
+    ]
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",

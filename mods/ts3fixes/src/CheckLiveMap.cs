@@ -471,6 +471,7 @@ namespace Ts3Fixes
                 case "phonegive": return EpLive(typeof(PhoneGiveHook), 1);
                 case "photoboothfunds": return EpLive(typeof(PbHook), 2);
                 case "photofunds": return EpLive(typeof(BPhHook), 2);
+                case "photopose": return EpLive(typeof(PpPoseHook), 2, "sPpFacing", sPpFacing, 0, "sPpState", sPpState, null, "sPpGoTo", sPpGoTo, 1, "sPpCountdown", sPpCountdown, typeof(float), "sPpCountdown", sPpCountdown, null, "sPpChosen", sPpChosen, null);
                 case "photosession": return EpLive(typeof(PhotoSessionHook), 2);
                 case "photosubjectstars": return EpLive(typeof(BPsHook), 1);
                 case "picnicants": return EpLive(typeof(B12PaHook), 3, "sPaFx", sPaFx, null);
