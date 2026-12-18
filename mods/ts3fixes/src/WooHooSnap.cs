@@ -570,16 +570,30 @@ namespace Ts3Fixes
         {
             public Route JigAHook(Route r, Sim actorA, ObjectGuid simObjIdToIgnore, Vector3 routeFromPoint)
             {
+                SjmKey k = r != null ? SjmKeyOf(this, actorA, 0, simObjIdToIgnore, routeFromPoint) : null;  // socialjigmemo (docs/1027)
+                object known = SjmAsk(k);
+                if (known != null) { SimA = actorA; r.PlanResult = (RoutePlanResult)known; return r; }  // as EA's body: SimA set, the plan's failure
                 Route res = JigAOrig(r, actorA, simObjIdToIgnore, routeFromPoint);
                 if (res != null && res.PlanResult.mType != RoutePlanResultType.Succeeded) PrsJigPlan(this, actorA, SimB, res, routeFromPoint);
+                SjmStore(k, res);
                 return res;
             }
             public Route JigAOrig(Route r, Sim actorA, ObjectGuid simObjIdToIgnore, Vector3 routeFromPoint) { return null; }  // receives PlanRouteToJigA's original body
 
             public Route JigBHook(Sim actorB, ObjectGuid simObjIdToIgnore, Vector3 routeFromPoint)
             {
+                SjmKey k = SjmKeyOf(this, actorB, 1, simObjIdToIgnore, routeFromPoint);  // socialjigmemo (docs/1027)
+                object known = SjmAsk(k);
+                if (known != null)
+                {
+                    Route skip = actorB.CreateRoute();  // as EA's body: a route of actorB, SimB set, the plan's failure
+                    SimB = actorB;
+                    skip.PlanResult = (RoutePlanResult)known;
+                    return skip;
+                }
                 Route res = JigBOrig(actorB, simObjIdToIgnore, routeFromPoint);
                 if (res != null && res.PlanResult.mType != RoutePlanResultType.Succeeded) PrsJigPlan(this, actorB, SimA, res, routeFromPoint);
+                SjmStore(k, res);
                 return res;
             }
             public Route JigBOrig(Sim actorB, ObjectGuid simObjIdToIgnore, Vector3 routeFromPoint) { return null; }  // receives RouteToJigB's original body

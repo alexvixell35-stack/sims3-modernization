@@ -287,6 +287,8 @@ reachmemofirehh
 # celebwaitreact, autographfan, celebimpress (#1020) moved to default ON in the v0.3.4 RC (proven in game s2630/s2660), so no longer listed
 # docs/960 hotcallcensus (post/hotcall-1204): read-only caller census of World_FindGoodLocation / Query_GetObjects, default off, diagnostics only:
 #   hotcallcensus
+# socialjigmemo (docs/1027), default off, built from code, not yet run in game (perf: repeated failed jig-slot plans inside one two-person placement):
+#   socialjigmemo
 # docs/960 (post/hotcall-1204): perf cuts of our own world queries, default off, off/on storm s1401 (perf, not EA gameplay fixes):
 #   safespotnonestop watchdogactors horseshoeactors carpetfailmemo carpetfailmemohh paparazziradius
 # autonomyfailcooldownhh (fix/plan-loops-1204, 2026-12-04): household variant of autonomyfailcooldown, default off, NOT RUN (queue plan-loops-1204):

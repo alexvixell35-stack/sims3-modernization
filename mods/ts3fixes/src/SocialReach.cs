@@ -88,7 +88,8 @@ namespace Ts3Fixes
         {
             public bool SetupHook(Sim simA, Sim simB, SocialInteraction socialA)
             {
-                if (SetupOrig(simA, simB, socialA)) return true;
+                SjmOpen(simA, simB);  // socialjigmemo (SocialJigMemo.cs, docs/1027): one memo per placement; no new local here (saved task frames)
+                if (SjmClose(simB, SetupOrig(simA, simB, socialA))) return true;
                 try { return SrPlace((SocialInteraction)(object)this, simA, simB, socialA); }
                 catch (ResetException) { throw; }
                 catch (Exception e) { SrError(2, e); return false; }
@@ -340,7 +341,7 @@ namespace Ts3Fixes
                 + ", exempt (a household Sim without socialreachhh, or none without socialreach) " + c[kSrExempt] + "; off: would " + c[kSrWould]
                 + "; paired or jig socials left alone " + c[kSrContact]
                 + "; errors " + c[kSrErrors] + (sites.Length > 0 ? " (" + sites + "; last: " + sSrLastError + ")" : "") + "; " + GlMembers(sSrMissing + (sBuMissing.Length > 0 ? " " + sBuMissing : ""))
-                + (sSrLast.Length > 0 ? "; last: " + sSrLast : "");
+                + (sSrLast.Length > 0 ? "; last: " + sSrLast : "") + "; " + SjmCounters();
         }
 
         // SocialReachCheck run: the rules with controls (read-only). Bug case: two NPCs 2 m apart with a counter

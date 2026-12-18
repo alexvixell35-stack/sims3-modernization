@@ -1,0 +1,13 @@
+# docs/1027 §6 siblings of socialjigmemo: jig-slot plans or jig placements inside a loop (candidates for repeated identical plans).
+# Run: ast-grep scan --no-ignore vcs --no-ignore parent -r tools/static/jig-route-in-loop.astgrep.yml <decompiled dirs>
+id: jig-route-in-loop
+language: csharp
+rule:
+  pattern: $J.$M($$$)
+  regex: "RouteToJig[AB]|PlaceJig"
+  inside:
+    any:
+      - kind: while_statement
+      - kind: for_statement
+      - kind: foreach_statement
+    stopBy: end
