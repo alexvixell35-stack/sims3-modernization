@@ -14151,6 +14151,24 @@
       "what": "usage, build and test plan 12-17",
       "at": "2026-12-17T06:10:24.127Z",
       "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization"
+    },
+    {
+      "id": "fixes-12200",
+      "kind": "fixes",
+      "from": 12200,
+      "to": 12249,
+      "by": "fix/designercookmetric",
+      "what": "Ambitions / World Adventures fixes block, reserved by hand: designercookmetric 12200-12203 (docs/2226), 12204-12249 spare",
+      "at": "2026-12-19T12:00:00.000Z"
+    },
+    {
+      "id": "doc-2226",
+      "kind": "doc",
+      "from": 2226,
+      "to": 2228,
+      "by": "fix/designercookmetric",
+      "what": "Ambitions / World Adventures fixes, reserved by hand: 2226 designercookmetric, 2227-2228 spare",
+      "at": "2026-12-19T12:00:00.000Z"
     }
   ]
 }
