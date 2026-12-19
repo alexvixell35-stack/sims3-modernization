@@ -14,6 +14,7 @@ One check per bug shape that produced a real bug this session:
   tuned-never-read              [Tunable] set by shipped XML but never read; read fields XML never sets, placeholder
                                 default (needs --tuning: dir of <fnv64>.xml dumps, --clsmap: fnv64<TAB>class<TAB>file)
   dup-operand-pair              semgrep rules in ea-shapes-1219.semgrep.yml (also enum-random-cast)
+  same-tunable-two-kinds        helper(kindA, kX) + helper(kindB, kX): the second kind's tunable unused (semgrep; Natural Cook metric)
 Round 2 (siblings of real bugs; field defaults, TunableComments and per-class shipped XML scope each tunable):
   roll-scale-mismatch           0-100 roll vs 0-1 chance or the reverse, RandomChance(0-1) / RandomChance01(1-100) (Take a Risk)
   noncumulative-buckets         if / else-if over one roll with raw (not cumulative) thresholds that make a full split
@@ -1084,6 +1085,12 @@ def run_semgrep(root, hits):
             p, ln = x['path'], x['start']['line']
             hits.append(('inverted-clamp' if 'clamp' in cid else 'flag-test-bugs', 2, p, ln,
                          f'semgrep {cid}: ' + (read(p)[ln - 1].strip()[:120] if os.path.exists(p) else '')))
+            continue
+        if cid == 'same-tunable-two-kinds':
+            p, ln = x['path'], x['start']['line']
+            if any(h[0] == cid and h[2] == p and h[3] == ln for h in hits):
+                continue  # two patterns of the rule match one expression
+            hits.append((cid, 3, p, ln, 'semgrep same-tunable-two-kinds: ' + (read(p)[ln - 1].strip()[:120] if os.path.exists(p) else '')))
             continue
         if cid not in ('dup-operand-pair',):
             continue  # the Python checks cover the other semgrep ids with sentinel / read-count filters

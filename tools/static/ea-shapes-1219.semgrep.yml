@@ -95,3 +95,17 @@ rules:
       - pattern: ($F | $X) > 0
       - pattern: ($F & $A | $B) != 0
       - pattern: ($F & $A | $B) == 0
+  # Copy-paste tunable: one helper called for two object kinds with the same k* tunable; the second kind's own tunable is
+  # then never read (InteriorDesigner+Renovation.Metric_Trait_NaturalCook: ICookingAppliance scored with the FoodPrep points,
+  # fixed as designercookmetric, docs/2226). Over all decompiled gameplay code it hits only that site (2026-12-19).
+  - id: same-tunable-two-kinds
+    languages: [csharp]
+    severity: WARNING
+    message: $F called for two kinds ($A, $B) with the same tunable $K; the second kind's own tunable is likely unused
+    patterns:
+      - pattern-either:
+          - pattern: $F(typeof($A), $K) + $F(typeof($B), $K)
+          - pattern: $F($A, $K) + $F($B, $K)
+          - pattern: $F($X, $A, $K) + $F($X, $B, $K)
+      - metavariable-regex: {metavariable: $K, regex: '^(\w+\.)*k[A-Z]\w*$'}
+      - metavariable-comparison: {comparison: str($A) != str($B)}
