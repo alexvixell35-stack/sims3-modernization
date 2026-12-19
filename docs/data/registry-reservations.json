@@ -14151,6 +14151,24 @@
       "what": "usage, build and test plan 12-17",
       "at": "2026-12-17T06:10:24.127Z",
       "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization"
+    },
+    {
+      "id": "fixes-11500",
+      "kind": "fixes",
+      "from": 11500,
+      "to": 11549,
+      "by": "fix/ltrtraitmult",
+      "what": "relationship math fixes block, reserved by hand: ltrtraitmult 11500-11502 (docs/2184), 11503-11549 spare",
+      "at": "2026-12-19T18:00:00.000Z"
+    },
+    {
+      "id": "doc-2184",
+      "kind": "doc",
+      "from": 2184,
+      "to": 2186,
+      "by": "fix/ltrtraitmult",
+      "what": "relationship math fixes, reserved by hand: 2184 ltrtraitmult, 2185-2186 spare",
+      "at": "2026-12-19T18:00:00.000Z"
     }
   ]
 }
