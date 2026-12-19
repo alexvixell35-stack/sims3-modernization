@@ -154,6 +154,7 @@ const LOCAL_ONLY: Record<string, { why: string; needs?: string }> = {
   'tools/selftest/casdefaultskin/run.ts': CSC,
   'tools/selftest/casoccultlog/run.ts': CSC,
   'tools/selftest/stalelevel/run.ts': CSC,
+  'tools/selftest/buffanimstale/run.ts': CSC,
   'tools/selftest/caspropagateextra/run.ts': CSC,
   'tools/selftest/caspropagateoutfits/run.ts': CSC,
   'tools/selftest/castintreset/run.ts': CSC,

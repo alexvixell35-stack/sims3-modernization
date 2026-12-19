@@ -85,6 +85,8 @@ namespace Ts3Fixes
                 case "bridgeguard": return EpJoin(EpJoin(EpLive(typeof(BridgeGuardHook), 1, "sBgSim", sBgSim, null), EpLive(typeof(BridgeGuardStanceHook), 1)), EpLive(typeof(LoopIdleHook), 0));
                 case "bsrefund": return EpLive(typeof(BoardingRefundHook), 2);
                 case "bubblepipeguard": return EpLive(typeof(BbHook), 0);
+                case "buffanimstale": return EpLive(typeof(BasHook), 0);
+                case "buffanimstalehh": return EpLive(typeof(BasHook), 0);
                 case "buffbufcheck": return EpLive(typeof(MotivesUpdateHook), 1, "sMbMotives", sMbMotives, null);
                 case "buffgrid": return EpLive(typeof(BuffGridHook), 0);
                 case "buffgridreuse": return EpLive(typeof(BuffGridHook), 0);

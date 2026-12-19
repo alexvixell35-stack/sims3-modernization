@@ -1276,6 +1276,8 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kVenueIntensity value="True" />
     <kFrontDoorNull value="True" />
     <kFrontDoorNullHh value="False" />
+    <kBuffAnimStale value="False" />
+    <kBuffAnimStaleHousehold value="False" />
     <kCasPropagateOutfits value="True" />
     <kCasPropagateExtra value="True" />
     <kCasDefaultSkin value="True" />
