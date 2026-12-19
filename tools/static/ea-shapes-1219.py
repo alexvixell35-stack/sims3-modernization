@@ -30,6 +30,11 @@ Round 2 (siblings of real bugs; field defaults, TunableComments and per-class sh
                                 loop-le-count / level-gt-max in ea-gameplay-logic.semgrep.yml)
 Round 3 (EP5/EP7 hunt):
   mixed-scale-sum               a 0-1 tunable added to a sum of percent tunables (MagicWand.SuccessChance full-moon row)
+Round 4 (EP8 / stuff-pack hunt):
+  static-array-alias-write      `T[] a = kTunable;` then `a[i] = ...` in the same method: writes the shared static
+                                array for the rest of the session (Seasons lightning strike weights, fairy gift weights)
+  cumulative-elapsed-decrement  `x -= (now - start).Minute` or `x -= ElapsedTime(.., start)` in a loop callback
+                                whose start stamp is never moved: subtracts the running total each tick (HalfPipe turn)
 Hits are candidates, ranked; confirm each one in the decompiled code.
 """
 import collections
@@ -1069,6 +1074,53 @@ def mixed_sum(path, lines, spans, mv, hits):
                              f'0-1 term {", ".join(sorted(small))} added to percent terms {", ".join(sorted(big)[:3])}'))
 
 
+# ------------------------------------------------------- round 4: EP8 / stuff-pack hunt (2026-12-19)
+ALIASDEF = re.compile(r'^\s*(?:float|double|int|uint|bool|string|[A-Z]\w*)\[\]\s+(\w+)\s*=\s*((?:[A-Z]\w*\.)*[ks][A-Z]\w*)\s*;')
+ELAPSED = re.compile(r'(\w+)\s*-=\s*(?:\(\s*[\w.()]+\s*-\s*(\w+)\s*\)\.(?:Minute|Hour)\b'
+                     r'|SimClock\.ElapsedTime\(\s*TimeUnit\.\w+\s*,\s*(\w+)\s*\))')
+
+
+def alias_write(path, lines, spans, hits):
+    """A local array bound to a static field and then written through: the write changes the static for every later
+    caller (SeasonsManager RainEvent.DoLightning zeroes kLightningStrikeTypeWeights[0] when the lot has no Sim; the
+    fairy gift socials zero kRequestGiftWeights[0]). A rebinding to a copy (Clone, new, ToArray) ends the alias."""
+    for a, b in spans:
+        alias = {}
+        for k in range(a, b + 1):
+            l = lines[k]
+            m = ALIASDEF.match(l)
+            if m:
+                alias[m.group(1)] = (m.group(2), k)
+                continue
+            for v in list(alias):
+                if re.search(r'\b%s\s*=\s*(?!=)' % re.escape(v), l) and not re.search(r'\b%s\s*\[' % re.escape(v), l.split('=')[0]):
+                    del alias[v]  # rebound (Clone / new / other array)
+                    continue
+                if re.search(r'\b%s\s*\[[^\]]+\]\s*(?:[-+*/]?=(?!=)|\+\+|--)' % re.escape(v), l) or \
+                        re.search(r'(?:Array\.(?:Sort|Reverse|Clear)|\.Shuffle)\(\s*%s\b' % re.escape(v), l):
+                    hits.append(('static-array-alias-write', 3, path, k + 1,
+                                 f'{v} aliases static {alias[v][0]} (line {alias[v][1] + 1}) and is written: {l.strip()[:110]}'))
+                    del alias[v]
+
+
+def elapsed_decrement(path, lines, spans, hits):
+    """`x -= (SimClock.CurrentTime() - mStart).Minute` (or ElapsedTime(unit, mStart)) in a method that never moves
+    mStart: every call subtracts the whole time since the start again, so x runs out in about sqrt(2 * x * tick)
+    instead of x (HalfPipe.UseHalfPipe.LoopCallback: a 10-20 minute turn ends after about 5). Also flags the
+    `.Minute` of a span, which wraps at 60."""
+    for a, b in spans:
+        body = '\n'.join(lines[a:b + 1])
+        for k in range(a, b + 1):
+            m = ELAPSED.search(lines[k])
+            if not m:
+                continue
+            start = m.group(2) or m.group(3)
+            if re.search(r'\b%s\s*=(?!=)' % re.escape(start), body) or re.search(r'=\s*\(?\s*%s\s*=' % re.escape(start), body):
+                continue  # stamp moved inside the method: a true delta
+            hits.append(('cumulative-elapsed-decrement', 3 if '.Minute' in lines[k] or '.Hour' in lines[k] else 2, path, k + 1,
+                         f'{m.group(1)} -= time since {start}, which this method never moves: {lines[k].strip()[:100]}'))
+
+
 def run_semgrep(root, hits):
     if not shutil.which('semgrep'):
         return
@@ -1146,6 +1198,8 @@ def main(argv):
         loc_compare(p, lines, sp, hits)
         off_by_one(p, lines, sp, hits)
         mixed_sum(p, lines, sp, mv, hits)
+        alias_write(p, lines, sp, hits)
+        elapsed_decrement(p, lines, sp, hits)
     lis, other = listeners(files_text, hits)
     for x, where in sorted(lis.items()):
         if other[x] == 0:
