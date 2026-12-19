@@ -183,6 +183,7 @@ tools/selftest/rhexitshare/run.ts
 tools/selftest/rhhousehold/run.ts SLOW
 tools/selftest/rhlive/run.ts SLOW
 tools/selftest/rhquery/run.ts SLOW
+tools/selftest/roommateswitch/run.ts
 tools/selftest/routerelax/run.ts
 tools/selftest/savecleanup/run.ts
 tools/selftest/savercount/run.ts

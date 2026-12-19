@@ -115,6 +115,7 @@ const LOCAL_ONLY: Record<string, { why: string; needs?: string }> = {
   'tools/selftest/fireleftover/run.ts': CSC,
   'tools/selftest/aptjobtargets/run.ts': CSC,
   'tools/selftest/firedoorkeep/run.ts': CSC,
+  'tools/selftest/roommateswitch/run.ts': CSC,
   'tools/selftest/horseshoesolo/run.ts': CSC,
   'tools/selftest/dishpilecap/run.ts': CSC,
   'tools/selftest/npcstallend/run.ts': CSC,

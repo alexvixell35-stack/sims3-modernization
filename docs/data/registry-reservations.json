@@ -14151,6 +14151,24 @@
       "what": "usage, build and test plan 12-17",
       "at": "2026-12-17T06:10:24.127Z",
       "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization"
+    },
+    {
+      "id": "fixes-10550",
+      "kind": "fixes",
+      "from": 10550,
+      "to": 10599,
+      "by": "alexvixell35-stack",
+      "what": "apartments/roommates block, reserved by hand: roommateswitch 10550-10559 (RoommateSwitch.cs, docs/2131), rest spare",
+      "at": "2026-12-19T12:00:00.000Z"
+    },
+    {
+      "id": "doc-2131",
+      "kind": "doc",
+      "from": 2131,
+      "to": 2133,
+      "by": "alexvixell35-stack",
+      "what": "apartments/roommates fixes (2131 roommateswitch; 2132-2133 spare), reserved by hand",
+      "at": "2026-12-19T12:00:00.000Z"
     }
   ]
 }
