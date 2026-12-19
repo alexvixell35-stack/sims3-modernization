@@ -18,7 +18,7 @@ namespace Ts3Fixes
     // frees it. Release is the only reader, so this covers cars loaded before the switch was read too. Sound only: no Sim,
     // household or save data changes, so no hh variant.
     //
-    // Counters: [10041] chirp sounds made, [10042] already there (EA path or made earlier), [10043] errors.
+    // Counters: [10048] chirp sounds made, [10049] already there (EA path or made earlier), [10050] errors.
     // Check: CarChirpChecks.cs.
     public static partial class Fixes
     {
@@ -48,14 +48,14 @@ namespace Ts3Fixes
             bool missing = sCchSound.GetValue(car) == null;
             if (!missing)
             {
-                PatchCounters()[10042]++;
+                PatchCounters()[10049]++;
                 return false;
             }
             if (!CchMake(true, true, Sims3.SimIFace.Objects.IsValid(car.ObjectId))) return false;
             string name = sCchName.GetValue(car, null) as string;
             if (string.IsNullOrEmpty(name)) return false;
             sCchSound.SetValue(car, new ObjectSound(car.ObjectId, name));
-            PatchCounters()[10041]++;
+            PatchCounters()[10048]++;
             return true;
         }
 
@@ -70,7 +70,7 @@ namespace Ts3Fixes
                         object st = this;
                         CchEnsure(st as CarOwnable);
                     }
-                    catch (Exception) { PatchCounters()[10043]++; }
+                    catch (Exception) { PatchCounters()[10050]++; }
                 }
                 ReleaseOrig(fadeOut);
             }

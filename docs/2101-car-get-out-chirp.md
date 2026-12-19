@@ -1,7 +1,7 @@
 # 2101: Owned car get-out chirp never made (`carchirp`)
 
 2026-12-19. Static (decompiled code), built, not yet run in game. Switch `carchirp` (tuning `kCarChirp`, default off),
-counters 10041-10043, check `Ts3Fixes.Fixes.CarChirpCheck`, repro `car-chirp`. Source: `mods/ts3fixes/src/CarChirp.cs`.
+counters 10048-10050, check `Ts3Fixes.Fixes.CarChirpCheck`, repro `car-chirp`. Source: `mods/ts3fixes/src/CarChirp.cs`.
 
 ## Bug [verified, decompiled]
 
@@ -23,13 +23,13 @@ valid, make `new ObjectSound(ObjectId, GetOutChirpSoundName)` (what `CreateSound
 starts it. EA's `Dispose` stops and frees it as before. `Release` is the only reader, so cars loaded before the switch
 was read are covered too. Sound only: no Sim, household or save data changes, so there is no `hh` variant.
 
-Counters: 10041 chirp sounds made, 10042 already there, 10043 errors.
+Counters: 10048 chirp sounds made, 10049 already there, 10050 errors.
 
 ## Check and repro
 
 `CarChirpCheck run`: the make decision with controls (sound already there, invalid ObjectId: left alone), plus a live
 count of owned cars in the world without the sound. Off: `verdict: BROKEN`; on: `verdict: FIXED`.
-In game: own a car, drive away and back; with the switch on the model's chirp plays as the driver gets out and 10041
+In game: own a car, drive away and back; with the switch on the model's chirp plays as the driver gets out and 10048
 rises.
 
 ## Mod overlap

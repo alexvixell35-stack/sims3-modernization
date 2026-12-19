@@ -8,11 +8,11 @@ namespace Ts3Fixes
         // CarChirpCheck run: an owned car with no chirp sound and a valid ObjectId gets one at Release.
         //   Controls: sound already there, invalid ObjectId -> left alone (EA's code).
         //   off BROKEN = chirp never made; on FIXED = made. live: owned cars in the world and how many lack the sound.
-        //   result  counters 10041-10043
+        //   result  counters 10048-10050
         public static object CarChirpCheck(string what)
         {
             int[] c = PatchCounters();
-            string counters = "carchirp: made 10041=" + c[10041] + ", already there 10042=" + c[10042] + ", errors 10043=" + c[10043];
+            string counters = "carchirp: made 10048=" + c[10048] + ", already there 10049=" + c[10049] + ", errors 10050=" + c[10050];
             if (what == "result") return counters;
             if (what != "run") return "carchirp <run|result>";
             bool on = ShortcutOn("carchirp");
