@@ -653,6 +653,8 @@ namespace Ts3Fixes
                 case "speedrecalclock": return EpLive(typeof(GfRecalcHook), 1, "sGfSetSpeed", sGfSetSpeed, 2);
                 case "speedskiplevel": return EpLive(typeof(GfSpeedHook), 1);
                 case "speedskipnoactor": return EpLive(typeof(GfSpeedHook), 1);
+                case "spellchance": return EpLive(typeof(ScHook), 2);
+                case "spellchancehh": return EpLive(typeof(ScHook), 2);
                 case "spelltargetend": return EpLive(typeof(B12StHook), 1);
                 case "spiralshare": return EpJoin(EpLive(typeof(ShlAcquireHook), 0), EpLive(typeof(ShlLaneHook), 1));
                 case "spjobatwork": return EpLive(typeof(BSpAssignHook), 1);

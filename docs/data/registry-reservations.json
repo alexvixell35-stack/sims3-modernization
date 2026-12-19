@@ -14151,6 +14151,24 @@
       "what": "usage, build and test plan 12-17",
       "at": "2026-12-17T06:10:24.127Z",
       "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization"
+    },
+    {
+      "id": "fixes-12250",
+      "kind": "fixes",
+      "from": 12250,
+      "to": 12299,
+      "by": "fix/spellchance",
+      "what": "EP5/EP7 shape-hunt fixes block, reserved by hand: spellchance 12250-12254 (docs/2229), 12255-12299 spare",
+      "at": "2026-12-19T23:00:00.000Z"
+    },
+    {
+      "id": "doc-2229",
+      "kind": "doc",
+      "from": 2229,
+      "to": 2231,
+      "by": "fix/spellchance",
+      "what": "EP5/EP7 shape hunt, reserved by hand: 2229 spellchance, 2230-2231 spare",
+      "at": "2026-12-19T23:00:00.000Z"
     }
   ]
 }
