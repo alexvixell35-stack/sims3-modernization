@@ -255753,5 +255753,159 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "travel-newcar",
+    "bug": "Every car that travels with the household (Sim or family inventory) is created again on arrival and on the return; CarOwnable.OnCreation sets TimeOfPurchase = now, so the car counts as new for 4 days and gives New Car Smell to anyone who gets in, after every trip, with nothing bought (player report 1219)",
+    "fix": "ts3fixes TravelNewCar.cs (switches travelnewcar + travelnewcarhh, default off, docs/2217): StoreBuffsForTravel records each car's age, a car created while GameStates.IsTravelling takes it back; counters 12050 recorded, 12051 restored, 12052 no record, 12053 errors",
+    "save": "Baseline-BP",
+    "note": "needs a household car in a Sim or the family inventory that is older than 4 days (no new car before the trip)",
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "travelnewcar": true,
+          "travelnewcarhh": true
+        },
+        "waitS": 1,
+        "note": "on (the hooks install only with the package built --on kTravelNewCar)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TravelNewCarCheck"
+        },
+        "waitS": 1,
+        "max": 600,
+        "note": "home before the trip: counters 0, which cars count as new"
+      },
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": true,
+          "speed": "none",
+          "dialogs": true
+        },
+        "waitS": 2,
+        "note": "popups answered as in profile-world (speed none: never touches the clock)"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2
+      },
+      {
+        "cmd": "set_motive",
+        "args": {
+          "sim": "household"
+        },
+        "waitS": 2,
+        "note": "needs at max (a tired Sim drops the queued trip)"
+      },
+      {
+        "cmd": "travel_vacation",
+        "args": {
+          "world": "france",
+          "days": 2
+        },
+        "waitS": 5,
+        "until": {
+          "cmd": "travel_state",
+          "all": [
+            {
+              "path": "on_vacation",
+              "equals": true
+            },
+            {
+              "path": "in_travel",
+              "equals": false
+            },
+            {
+              "path": "household"
+            }
+          ],
+          "everyS": 10,
+          "maxS": 600
+        },
+        "note": "out: queued car on the world lot"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TravelNewCarCheck"
+        },
+        "waitS": 1,
+        "max": 600,
+        "note": "in France: the travelled cars got their age back",
+        "mustMatch": "restored [1-9]\\d*, no record \\d+, errors 0"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "as bp-lc7-travel: the trip home 2 s after arrival"
+      },
+      {
+        "cmd": "travel_home",
+        "waitS": 5,
+        "until": {
+          "cmd": "travel_state",
+          "all": [
+            {
+              "path": "on_vacation",
+              "equals": false
+            },
+            {
+              "path": "in_travel",
+              "equals": false
+            },
+            {
+              "path": "household"
+            }
+          ],
+          "everyS": 10,
+          "maxS": 300
+        },
+        "note": "back to Bridgeport: the step that stalled (Pause, no sub-state, in_travel true); travel_state then shows travel_phase and inworld_post_init"
+      },
+      {
+        "cmd": "game_state",
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "sub_state",
+              "equals": "LiveModeState"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 120
+        },
+        "note": "live mode entered (InWorldState.Startup finished)"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 60,
+        "note": "1 min at home (Sims may drive)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TravelNewCarCheck"
+        },
+        "waitS": 1,
+        "max": 600,
+        "note": "home again: no new car, no fresh New Car Smell",
+        "mustMatch": "new 0; Sims with NewCarSmell 0"
+      }
+    ],
+    "expect": "in France and back home: restored >= 1, errors 0; at home the household's cars do not count as new and no Sim has New Car Smell (switch off: new >= 1 after the trip)"
   }
 ]

@@ -40,3 +40,4 @@ RhxSkipHook.SkipHook#locals  as RhxSkipHook.SkipHook: household-exemption audit 
 TneLoopHook.LoopHook#locals  as TneLoopHook.LoopHook: household-exemption audit docs/1024 changed a local type; the body restarts once on load
 WrmHook.PlanHook#locals  as WrmHook.PlanHook: household-exemption audit docs/1024 changed a local type; the body restarts once on load
 RouteBackoffHook.UfPlanBody#locals  as RouteBackoffHook.UfPlanBody: household-exemption audit docs/1024 changed a local type; the body restarts once on load
+BfxStoreHook.StoreHook  travelnewcar (docs/2217, 2026-12-19): one TncRecord call before StoreOrig; StoreBuffsForTravel runs inside the travel switch, which replaces the world, so no saved Sim stack sits in it [inferred]; an old frame, if any, restarts once on load

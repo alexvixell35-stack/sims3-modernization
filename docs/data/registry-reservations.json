@@ -14151,6 +14151,24 @@
       "what": "usage, build and test plan 12-17",
       "at": "2026-12-17T06:10:24.127Z",
       "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization"
+    },
+    {
+      "id": "fixes-12050",
+      "kind": "fixes",
+      "from": 12050,
+      "to": 12099,
+      "by": "fix/travelnewstuff",
+      "what": "travelnewcar / travelnewcarhh (TravelNewCar.cs, docs/2217), reserved by hand; kCounterSlots 12100",
+      "at": "2026-12-19T19:00:00.000Z"
+    },
+    {
+      "id": "doc-2217",
+      "kind": "doc",
+      "from": 2217,
+      "to": 2219,
+      "by": "fix/travelnewstuff",
+      "what": "docs/2217 travel new car (2218-2219 spare), reserved by hand",
+      "at": "2026-12-19T19:00:00.000Z"
     }
   ]
 }

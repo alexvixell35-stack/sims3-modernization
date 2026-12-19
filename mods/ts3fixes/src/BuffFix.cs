@@ -198,6 +198,7 @@ namespace Ts3Fixes
             {
                 BuffManager prev = sBfxStoring;
                 sBfxStoring = (BuffManager)(object)this;
+                TncRecord(sBfxStoring);  // travelnewcar (TravelNewCar.cs): the traveller's car ages, before the household is packed
                 try { StoreOrig(simDesc); }
                 finally { sBfxStoring = prev; }
             }
