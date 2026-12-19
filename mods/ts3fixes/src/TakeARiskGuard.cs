@@ -18,6 +18,14 @@ namespace Ts3Fixes
     // tunables, the same notification, ShouldPromote, liking deltas) and skips only an update whose relationship is null.
     // Results equal vanilla wherever vanilla does not throw; the career owner may be a household Sim (EA bug fix, crash guard
     // only, fix-ea-bugs-too). Fields missing (another game version): EA's own method runs. [997] updates skipped.
+    //
+    // takeariskscale / takeariskscalehh (docs/2220, EA bug, default off): EA draws GetFloat(1, 100) but ships the outcome
+    // chances on a 0-1 scale (0.1 / 0.3 / 0.4 / 0.2, "Range:0-1f"), so every Take a Risk ends in "Proposal fail" (boss and
+    // co-workers like the Sim less). With the switch for the career owner's scope on, the same hook compares the draw with
+    // the chances times TakeARiskScaleCore.Scale (100 for EA's 0-1 tuning, 1 for any other), so outcomes 1-4 come up 10 /
+    // 30 / 40 / 20 % as tuned. The liking changes are save data, so a career of an active-household Sim (or of unknown
+    // scope) needs takeariskscalehh. Counters: [12100] draws scaled, [12101] of them for a household career, [12102] errors
+    // (EA's comparison kept).
     public static partial class Fixes
     {
         static float RiskTunable(string name)
@@ -39,23 +47,41 @@ namespace Ts3Fixes
             c.ShowOccupationTNS(Localization.LocalizeString(c.OwnerDescription.IsFemale, "Gameplay/Careers/Political:" + what, c.OwnerDescription));
         }
 
+        // takeariskscale scope: a career owner of the active household, or of unknown scope, counts as household.
+        static bool RiskHousehold(SimDescription d)
+        {
+            Household act = Household.ActiveHousehold;
+            if (d.Household == null || act == null || d.Household == act) return true;
+            return d.CreatedSim != null && IsPlayerSim(d.CreatedSim);
+        }
+
         public static class TakeARiskHook
         {
             public static void Hook(Career c)
             {
-                if (c == null || c.OwnerDescription == null || !ShortcutOn("takeariskguard")) { Orig(c); return; }
-                float o1, o2, o3, improve, brownBoss, brownCow, hurtBoss, hurtCow;
+                if (c == null || c.OwnerDescription == null) { Orig(c); return; }
+                bool household = RiskHousehold(c.OwnerDescription);
+                bool scale = TakeARiskScaleCore.Want(household, ShortcutOn("takeariskscale"), ShortcutOn("takeariskscalehh"));
+                if (!scale && !ShortcutOn("takeariskguard")) { Orig(c); return; }
+                float o1, o2, o3, improve, brownBoss, brownCow, hurtBoss, hurtCow, k = 1f;
                 try
                 {
                     o1 = RiskTunable("kChanceRiskOutcome1"); o2 = RiskTunable("kChanceRiskOutcome2"); o3 = RiskTunable("kChanceRiskOutcome3");
                     improve = RiskTunable("kRiskImproveBoss"); brownBoss = RiskTunable("kRiskImproveBossByBrownnose");
                     brownCow = RiskTunable("kRiskHurtCowrkersByBrownnose"); hurtBoss = RiskTunable("kRiskHurtBoss"); hurtCow = RiskTunable("kRiskHurtCoworkers");
+                    if (scale) k = TakeARiskScaleCore.Scale(o1, o2, o3, RiskTunable("kChanceRiskOutcome4"));
                 }
-                catch (Exception) { Orig(c); return; }
+                catch (Exception)
+                {
+                    if (scale) PatchCounters()[12102]++;
+                    Orig(c); return;
+                }
+                if (k != 1f) { PatchCounters()[12100]++; if (household) PatchCounters()[12101]++; }
                 float n = RandomUtil.GetFloat(1f, 100f);
-                if (n < o1) { RiskTns(c, "Research"); c.ShouldPromote = true; return; }
-                if (n < o1 + o2) { RiskTns(c, "Proposal"); RiskLiking(c, c.Boss, improve); return; }
-                bool brown = n < o1 + o2 + o3;
+                int outcome = TakeARiskScaleCore.Outcome(n, o1 * k, o2 * k, o3 * k);
+                if (outcome == 1) { RiskTns(c, "Research"); c.ShouldPromote = true; return; }
+                if (outcome == 2) { RiskTns(c, "Proposal"); RiskLiking(c, c.Boss, improve); return; }
+                bool brown = outcome == 3;
                 RiskTns(c, brown ? "BrownNose" : "ProposalFail");
                 RiskLiking(c, c.Boss, brown ? brownBoss : hurtBoss);
                 if (c.Coworkers == null) return; // EA's foreach would throw here; nothing left to do

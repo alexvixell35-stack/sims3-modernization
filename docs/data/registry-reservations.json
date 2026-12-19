@@ -14151,6 +14151,24 @@
       "what": "usage, build and test plan 12-17",
       "at": "2026-12-17T06:10:24.127Z",
       "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization"
+    },
+    {
+      "id": "fixes-12100",
+      "kind": "fixes",
+      "from": 12100,
+      "to": 12149,
+      "by": "fix/takeariskscale",
+      "what": "shape-hunt fixes block, reserved by hand: takeariskscale 12100-12102 (docs/2220), 12103-12149 spare",
+      "at": "2026-12-19T20:00:00.000Z"
+    },
+    {
+      "id": "doc-2220",
+      "kind": "doc",
+      "from": 2220,
+      "to": 2222,
+      "by": "fix/takeariskscale",
+      "what": "shape-hunt fixes, reserved by hand: 2220 takeariskscale, 2221-2222 spare",
+      "at": "2026-12-19T20:00:00.000Z"
     }
   ]
 }
