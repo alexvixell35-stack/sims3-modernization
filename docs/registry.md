@@ -19,6 +19,7 @@ The public repo lags the private one, so contributor PRs (currently alexvixell35
 
 | Kind | Contributor range | Maintainers use |
 |---|---|---|
+| 10750-10752 | `StudentLeave.cs` / `StudentLeaveCore.cs` (docs/2143, `kCounterSlots` 10753; reserved by hand 2026-12-19 `fixes-10750` (10750-10799), branch `fix/studentleave`; 10753-10799 spare for the University Life hunt), `studentleave` / `studentleavehh`: [10750] empty Coworkers lists given, [10751] leaves that needed one, [10752] errors |
 | `docs/NNN-*.md` | 500-599, then 600-899 (added 2026-11-17); alexvixell35-stack (Dalexlol) from 2026-12-03: 900-999, then 2000-2999 (added 2026-12-12) (`reserve --contributor doc --author alexvixell35-stack`; pr-preflight takes the PR author) | below 500 here, 1000-1999 on the private repo (no other author takes 900 or above) |
 | docs/51 inference ledger `## N.` | §900-999, then §1000-1499 (added 2026-11-17) | below 900 |
 | ts3fixes counter slots | 2000-2199 (full), 2200-2799 (2400-2799 added 2026-11-14), 2800-3999 (added 2026-11-17, full), 4000-4089 (added 2026-11-19; `kCounterSlots` = 4200; 4090-4199 hold fork-local test counters) | below 2000 (full), then 6000-6999 (added 2026-12-05, Rodney; `kCounterSlots` = 7000; a plain `reserve fixes` hands out the next free run past the highest taken inside 0-1999 / 6000-6999, never inside a contributor block or the fork-local 4090-5320 area) |
