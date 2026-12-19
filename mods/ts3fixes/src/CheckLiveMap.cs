@@ -131,6 +131,7 @@ namespace Ts3Fixes
                 case "catchpreyodds": return EpLive(typeof(B12CpHook), 1, "sCpSkill", sCpSkill, null, "sCpAdjust", sCpAdjust, 2, "sCpChance", sCpChance, null, "sCpChance", sCpChance, "static");
                 case "catgymwatch": return EpLive(typeof(BCgHook), 1);
                 case "catnamecache": return EpJoin(EpLive(typeof(BuffParseHook), 0), EpLive(typeof(CatalogNameHook), 0));
+                case "cavetentacle": return EpJoin(EpLive(typeof(CtWarpHook), 1, "sCtnDest", sCtnDest, null, "sCtnActors", sCtnActors, null), EpLive(typeof(CtWaveHook), 1, "sCtnAlarm", sCtnAlarm, null, "sCtnMin", sCtnMin, typeof(float), "sCtnMin", sCtnMin, "static", "sCtnMax", sCtnMax, typeof(float), "sCtnMax", sCtnMax, "static"));
                 case "celebalarmnull": return EpLive(typeof(BCaHook), 2);
                 case "celebimpress": return EpLive(typeof(CiHook), 2);
                 case "celebwaitreact": return EpLive(typeof(CfReactHook), 0);
