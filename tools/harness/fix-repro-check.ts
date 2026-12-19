@@ -275,6 +275,8 @@ export const EXEMPT: Record<string, string> = {
   simfestkeep: 'EA bug fix from the decompiled code (docs/546 §11), not yet run: no harness check exists yet (a SimFest needs a ShowStage, an emcee and a winner pulled from the audience); add a SimFestKeepCheck and a repro before turning it on',
   errortrapspreaddiag: 'test-only diagnostic (counters 1941-1942, docs/51 §645): no behaviour change; set by save-reload.ts --fixes-on in jit-lrv-correct-1129 bp-lrv-on-m1-reload',
   unigradkeep: 'EA bug fix from the decompiled code (docs/546 §12), not yet run: needs a University world (Annex), a Sim with a completed degree whose rewards were not granted and the 12:00 ceremony; no check yet, verify in a University save before turning it on',
+  invpickhide: 'EA bug fix from the decompiled code (docs/2175), not yet run: needs a Sim reset inside the ~1 s inventory pick-up clip; no forced trigger yet',
+  invpickhidehh: 'household twin of invpickhide (docs/2175), not yet run: same repro on a household Sim',
   bsrefund: 'EA bug fix from the decompiled code (docs/546 §12), not yet run: the pickup needs an enrolment (modal dialog), a night and an NPC car whose drive fails; no forced trigger yet, verify the refund (2351) in a play run before turning it on',
   doorseat: 'the forced repro doorseat-force (docs/686 §39, s682: off 26/36 seated, on 36/36) needs the build_layout doors list of the combo branch (feat/taskserve-1117); exempt here until that lands upstream',
   doorseathh: 'the forced repro doorseat-force (docs/686 §39, s682: off 26/36 seated, on 36/36) needs the build_layout doors list of the combo branch (feat/taskserve-1117); exempt here until that lands upstream',

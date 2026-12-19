@@ -149,6 +149,7 @@ tools/selftest/minihomelot/run.ts
 tools/selftest/mopclaim/run.ts
 tools/selftest/nearestlot/run.ts
 tools/selftest/nextplan/run.ts
+tools/selftest/invpickhide/run.ts
 tools/selftest/nostart/run.ts
 tools/selftest/npcdriverpool/run.ts
 tools/selftest/nullservice/run.ts
