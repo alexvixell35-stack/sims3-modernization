@@ -14151,6 +14151,26 @@
       "what": "usage, build and test plan 12-17",
       "at": "2026-12-17T06:10:24.127Z",
       "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization"
+    },
+    {
+      "id": "doc-2187",
+      "kind": "doc",
+      "from": 2187,
+      "to": 2189,
+      "by": "mathmoney-1219",
+      "what": "money math fixes: fvgardenerlevel (2187), spare (2188-2189)",
+      "at": "2026-12-19T18:00:00.000Z",
+      "worktree": "<worktree>"
+    },
+    {
+      "id": "fixes-11550",
+      "kind": "fixes",
+      "from": 11550,
+      "to": 11599,
+      "by": "mathmoney-1219",
+      "what": "money math fixes: fvgardenerlevel 11550-11552, spare 11553-11599",
+      "at": "2026-12-19T18:00:00.000Z",
+      "worktree": "<worktree>"
     }
   ]
 }
