@@ -252570,8 +252570,8 @@
   },
   {
     "id": "spraytanresult-check",
-    "bug": "DaySpa+GetSprayTanInRabbitHole.AfterExitingRabbitHole shows the spray tan success notice and pose by mTanType alone (default Good), so a cancelled or unpaid spray tan reports success with no tan (docs/1027)",
-    "fix": "ts3fixes SprayTanResult.cs: spraytanresult (default off), docs/1027",
+    "bug": "DaySpa+GetSprayTanInRabbitHole.AfterExitingRabbitHole shows the spray tan success notice and pose by mTanType alone (default Good), so a cancelled or unpaid spray tan reports success with no tan (docs/2104)",
+    "fix": "ts3fixes SprayTanResult.cs: spraytanresult (default off), docs/2104",
     "save": "any world (pure check)",
     "note": "SprayTanResultCheck 'run' evaluates a cancelled tan, with a completed tan as control.",
     "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'.",

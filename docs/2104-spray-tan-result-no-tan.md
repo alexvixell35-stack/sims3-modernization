@@ -1,4 +1,4 @@
-# 1027. Day Spa spray tan: success notice and pose with no tan (`spraytanresult`)
+# 2104. Day Spa spray tan: success notice and pose with no tan (`spraytanresult`)
 
 2026-12-19, decompiled, built from code, not run in game. Default off. Counters 10055-10058. Code:
 `mods/ts3fixes/src/SprayTanResult.cs`, rule `SprayTanResultCore.cs`, self-check `tools/selftest/spraytanresult`.

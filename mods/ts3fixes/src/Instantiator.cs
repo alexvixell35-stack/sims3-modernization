@@ -408,7 +408,7 @@ namespace Ts3Fixes
         [Tunable] public static bool kDjCleanup = true;         // djcleanup (docs/561 §7): a cancelled or failed DJ set / music request no longer ends another Sim's set or clears another patron's request
         [Tunable] public static bool kVampireHuntGlow = true;   // vampirehuntglow (docs/561 §7): hunt candidates that leave the lot lose the heat-vision glow
         [Tunable] public static bool kHotTubWoohooFx = true;    // hottubwoohoofx (docs/561 §7): a woohoo cut off by a reset no longer leaves the hot tub's woohoo effect on
-        [Tunable] public static bool kSprayTanResult = false;  // spraytanresult (docs/1027): a Day Spa spray tan that was cancelled or never paid for no longer shows the success notice and pose
+        [Tunable] public static bool kSprayTanResult = false;  // spraytanresult (docs/2104): a Day Spa spray tan that was cancelled or never paid for no longer shows the success notice and pose
         [Tunable] public static bool kBribeGuard = true;        // bribeguard (docs/561 §7): a bouncer bribe charged after the nightly rope cleanup no longer throws
         [Tunable] public static bool kOppDeadListeners = true;  // oppdeadlisteners (docs/562 §1): an ended Sim-target opportunity's global Sim died / disposed / instantiated listeners are removed
         [Tunable] public static bool kDaycareQuit = true;       // daycarequit (docs/562 §2): quitting daycare outside work hours removes the child managers and their listeners

@@ -1,4 +1,4 @@
-// Offline self-check of spraytanresult (mods/ts3fixes/src/SprayTanResultCore.cs, docs/1027): when the Day Spa spray tan's
+// Offline self-check of spraytanresult (mods/ts3fixes/src/SprayTanResultCore.cs, docs/2104): when the Day Spa spray tan's
 // result notice is skipped, and the switch.
 // Windows (.NET Framework csc), or Linux with TS3_CSC (csc-shim).
 //   node tools/selftest/spraytanresult/run.ts

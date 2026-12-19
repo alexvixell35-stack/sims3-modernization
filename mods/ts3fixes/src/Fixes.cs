@@ -724,7 +724,7 @@ namespace Ts3Fixes
             ApplyOldSib1205();    // docs/986 (OldSib1205.cs): gnomegrabwalk (swaps MagicGnomeBase.GrabAngryGnome.Run/Cleanup), snoopleak (PrivateEyeInteractions.SnoopForClues.Run/Cleanup), household gate oldsibhh, disposebase2 (MosquitoRepellent / FVShoppingRegister / ClothingPedestal / PetBowlBottomless.Dispose), all off by default
             ApplySib3Fix1205();   // docs/926 (Sib3Fix1205.cs): gypsyfishpick (swaps GypsyCaravan.GetRandomItem(Sim)), relicregalarm (RelicStoreRegister.Dispose), crowdendalarm (CrowdMonster.ProcessEvent), bowlcosmicalarm (BowlingLane.StopTimers), all off by default
             ApplyAlarmSib1205();  // docs/907 (AlarmSib1205.cs): alarmteardown2 (swaps InteractionInstance.Cleanup, Sprinkler.PlayWithSprinkler.Cleanup), household gate alarmteardown2hh, disposebase3 (PinballMachine / PinballMachineDecades / BBallArcade.Dispose), beehivealarm (BeekeepingBox.ProduceHoney), all off by default
-            ApplySprayTanResult(); // docs/1027 (SprayTanResult.cs): spraytanresult, off by default; swaps DaySpa+GetSprayTanInRabbitHole.InRabbitHole / .AfterExitingRabbitHole only when on at load
+            ApplySprayTanResult(); // docs/2104 (SprayTanResult.cs): spraytanresult, off by default; swaps DaySpa+GetSprayTanInRabbitHole.InRabbitHole / .AfterExitingRabbitHole only when on at load
             ApplyActDelay();      // ActDelay.cs (docs/684): actdelay probe, pass-through (off)
             try { Alloc87Sync(); } catch (Exception) { }  // docs/625: before any save loads, when the tuning turns them on
         }
@@ -1015,7 +1015,7 @@ namespace Ts3Fixes
         // [2486-2488] djcleanup (DjBoothCleanup.cs, docs/561 §7): other Sims' DJ sets kept / other patrons' requests kept / errors.
         // [2489-2490] vampirehuntglow (VampireHuntGlow.cs, docs/561 §7): heat-vision glows cleared on hunt candidates that left the lot / errors.
         // [2491-2492] hottubwoohoofx (HotTubWoohooFx.cs, docs/561 §7): woohoo effects stopped after a cut-off woohoo / errors.
-        // [10055-10058] spraytanresult (SprayTanResult.cs, docs/1027): spray tan notices skipped (no tan) / would (off) / errors / tans shown by EA.
+        // [10055-10058] spraytanresult (SprayTanResult.cs, docs/2104): spray tan notices skipped (no tan) / would (off) / errors / tans shown by EA.
         // [2493-2494] bribeguard (BouncerBribeGuard.cs, docs/561 §7): bouncer bribe charges guarded after the nightly rope cleanup / errors.
         // [8280-8288] celebwaitreact / autographfan (CelebrityFans.cs, docs/701): stale waits cleared / exempt / would / errors; asks queued by the fixed test / exempt / would / individual asks ended / errors.
         // [8289-8293] celebimpress (CelebrityImpress.cs, docs/701 §2.3): impress meter skipped in the before callback / after EA's points / exempt / would / errors.
@@ -2645,7 +2645,7 @@ namespace Ts3Fixes
                 case "djcleanup": return Instantiator.kDjCleanup;
                 case "vampirehuntglow": return Instantiator.kVampireHuntGlow;
                 case "hottubwoohoofx": return Instantiator.kHotTubWoohooFx;
-                case "spraytanresult": return Instantiator.kSprayTanResult;  // EA bug fix, off (SprayTanResult.cs, docs/1027)
+                case "spraytanresult": return Instantiator.kSprayTanResult;  // EA bug fix, off (SprayTanResult.cs, docs/2104)
                 case "bribeguard": return Instantiator.kBribeGuard;
                 case "oppdeadlisteners": return Instantiator.kOppDeadListeners;
                 case "daycarequit": return Instantiator.kDaycareQuit;

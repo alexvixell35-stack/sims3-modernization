@@ -1,6 +1,6 @@
 namespace Ts3Fixes
 {
-    // Game-independent rule of spraytanresult (SprayTanResult.cs, docs/1027). Self-check: tools/selftest/spraytanresult.
+    // Game-independent rule of spraytanresult (SprayTanResult.cs, docs/2104). Self-check: tools/selftest/spraytanresult.
     public static class SprayTanResultCore
     {
         // What DaySpa+GetSprayTanInRabbitHole.AfterExitingRabbitHole does. kEa = EA's body (TNS + pose by mTanType),

@@ -5,7 +5,7 @@ using Sims3.Gameplay.Objects.RabbitHoles;
 
 namespace Ts3Fixes
 {
-    // spraytanresult (tuning kSprayTanResult, default off; docs/1027). EA bug fix, every Sim.
+    // spraytanresult (tuning kSprayTanResult, default off; docs/2104). EA bug fix, every Sim.
     //
     // DaySpa+GetSprayTanInRabbitHole [verified, decompiled]: InRabbitHole charges, runs the tanning stage and sets mTanType
     // (TanningBooth.ApplyTan) only when the stage completed; it returns early without a tan when the Sim cannot pay.

@@ -1,7 +1,7 @@
 using System;
 using Ts3Fixes;
 
-// Offline self-check of SprayTanResultCore (docs/1027).
+// Offline self-check of SprayTanResultCore (docs/2104).
 static class SprayTanResultTest
 {
     static int sFails;
