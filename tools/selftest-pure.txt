@@ -573,6 +573,7 @@ tools/selftest/houseboathelmend/run.ts
 tools/selftest/levelpin/run.ts
 tools/selftest/npcloopexit/run.ts
 tools/selftest/reachmemo/run.ts
+tools/selftest/relglowstale/run.ts
 tools/selftest/stalelevel/run.ts
 tools/selftest/tendskip/run.ts
 tools/selftest/bunkmakebed/run.ts PURE

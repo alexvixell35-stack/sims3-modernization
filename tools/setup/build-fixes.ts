@@ -65,6 +65,7 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kMotiveBarImageCache value="True" />
     <kBuffGridInPlace value="True" />
     <kBuffGridTick value="True" />
+    <kRelGlowStale value="False" />
     <kBuffGridReuse value="True" />
     <kSimNameCache value="True" />
     <kDetailPriorityCache value="False" />

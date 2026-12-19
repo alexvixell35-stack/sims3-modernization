@@ -49,6 +49,7 @@ namespace Ts3Fixes
         [Tunable] public static bool kMotiveBarImageCache = true;  // on since v0.1.2 (BP A/B PASS, UI only): motive bars keep their moodlet images while the moodlet is unchanged (UiCaches.cs)
         [Tunable] public static bool kBuffGridInPlace = true;      // on since v0.1.2 (BP A/B PASS, UI only): the moodlet grid updates its cells in place unless moodlets were added, removed or changed icon (UiCaches.cs)
         [Tunable] public static bool kBuffGridTick = true;         // ON (#1078 harness A/B: AddElement 3.9-6.2 ms to 0.4-0.5 ms, 0 failed): moodlet grid rebuilds from buff changes once per frame (BuffGridTick.cs)
+        [Tunable] public static bool kRelGlowStale = false;    // relglowstale (docs/2134): the Relationships panel clears its "relationship changed" list after a rebuild drew the glows, so later rebuilds do not flash them again
         [Tunable] public static bool kBuffGridReuse = true;        // ON (#1079 harness A/B: rebuild 4.6-7.3 ms to 1.7-2.4 ms, 0 bad cells): a moodlet grid rebuild keeps the cells of moodlets that stay (BuffGridReuse.cs)
         [Tunable] public static bool kSimNameCache = true;         // on since v0.1.2 (BP A/B PASS, UI only): Sim first/last/full names cached by their stored strings (NameCache.cs)
         [Tunable] public static bool kDetailPriorityCache = false; // opt-in until measured: lots learn whether an active-household Sim stands on them from one lot set per sim tick (ScriptHotSpots.cs, docs/74)
