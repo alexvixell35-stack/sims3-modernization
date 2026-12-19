@@ -27,6 +27,8 @@ Round 2 (siblings of real bugs; field defaults, TunableComments and per-class sh
   localized-compare             localized / display name compared with a literal or ToString() (Money Tree journal row)
   off-by-one-level              level > kMax*Level, level == Max - 1, loops `<= n` over n = list.Count (gaps of
                                 loop-le-count / level-gt-max in ea-gameplay-logic.semgrep.yml)
+Round 3 (EP5/EP7 hunt):
+  mixed-scale-sum               a 0-1 tunable added to a sum of percent tunables (MagicWand.SuccessChance full-moon row)
 Hits are candidates, ranked; confirm each one in the decompiled code.
 """
 import collections
@@ -996,6 +998,76 @@ def off_by_one(path, lines, spans, hits):
                     hits.append(('off-by-one-level', 3, path, i + 1, f'loop {m.group(1)} <= {m.group(2)} indexes {lst}[{m.group(1)}]: {s[:100]}'))
 
 
+# ------------------------------------------------------- round 3: mixed-scale-sum (EP5/EP7 hunt, 2026-12-19)
+ARRDEF = re.compile(r'\b(?:float|double|int)\[\]\s+(\w+)\s*=\s*new\s+(?:float|double|int)\[\d*\]\s*\{([^}]*)\}')
+SCALDEF = re.compile(r'\b(?:float|double|int)\s+(k\w+)\s*=\s*(' + NUM + r')[fFdD]?\s*;')
+MIXTERM = re.compile(r'(?<![\w.])(?:\w+\.)*(k[A-Z]\w*)(?:\[[^\]]*\])?(?!\s*\()')
+MIXNAME = re.compile(r'Chance|Rate|Modifier|Bonus|Percent')
+
+
+def mix_values(files_text, tdir):
+    """tunable name -> every number seen: code defaults (scalars and array initializers) and shipped XML lists."""
+    vals = collections.defaultdict(set)
+    for _, lines in files_text:
+        t = '\n'.join(lines)
+        for m in ARRDEF.finditer(t):
+            for x in m.group(2).split(','):
+                try:
+                    vals[m.group(1)].add(float(x.strip().rstrip('fFdD')))
+                except ValueError:
+                    pass
+        for m in SCALDEF.finditer(t):
+            vals[m.group(1)].add(float(m.group(2)))
+    if tdir:
+        for f in os.listdir(tdir):
+            if f.endswith('.xml'):
+                src = open(os.path.join(tdir, f), encoding='utf-8-sig', errors='ignore').read()
+                for n, v in re.findall(r'<(k\w+) value="([^"]*)"', src):
+                    for y in v.split(','):
+                        try:
+                            vals[n].add(float(y.strip().rstrip('fF')))
+                        except ValueError:
+                            pass
+    return vals
+
+
+def mixed_sum(path, lines, spans, mv, hits):
+    """A 0-1 tunable added to a sum whose other tunable terms are percents (MagicWand.SuccessChance:
+    BaseSuccessChance + level * kSkillLevelSuccessRateMultiplier (3) ... + kMoonPhaseSuccessRateModifier[phase] (0.25),
+    rolled with RandomChance 0-100, so the full-moon bonus is a quarter of a point)."""
+    def scale(n):
+        v = {x for x in mv.get(n, ()) if x != 0}
+        if not v:
+            return None
+        if all(abs(x) <= 1 and x != int(x) for x in v):
+            return '01'
+        if all(abs(x) >= 2 for x in v):
+            return 'big'
+        return None
+    for a, b in spans:
+        for k in range(a, b + 1):
+            l = lines[k]
+            if not re.search(r'\breturn\b|[^=!<>]=[^=]', l) or 'RandomChance01' in l:
+                continue
+            if re.search(r'[^<]<[^<=]|[^>-]>[^>=]|<=|>=|\b1f?\s*[-+]\s', l):
+                continue  # comparisons and 1 +/- variance factors
+            parts = re.split(r'\s[+-]\s', l)
+            if len(parts) < 3:
+                continue
+            small, big = set(), set()
+            for part in parts:
+                names = [m.group(1) for m in MIXTERM.finditer(part)]
+                for n in names:
+                    s = scale(n)
+                    if s == 'big' and MIXNAME.search(n):
+                        big.add(n)
+                    elif s == '01' and MIXNAME.search(n) and not re.search(r'[*/]', part):
+                        small.add(n)
+            if small and big:
+                hits.append(('mixed-scale-sum', 3, path, k + 1,
+                             f'0-1 term {", ".join(sorted(small))} added to percent terms {", ".join(sorted(big)[:3])}'))
+
+
 def run_semgrep(root, hits):
     if not shutil.which('semgrep'):
         return
@@ -1044,6 +1116,7 @@ def main(argv):
     xv = xml_values(opts['--tuning']) if '--tuning' in opts else {}
     if '--tuning' in opts and '--clsmap' in opts:
         xml_by_file(root, opts['--tuning'], opts['--clsmap'], xv)
+    mv = mix_values(files_text, opts.get('--tuning'))
     hits = []
     for p, lines in files_text:
         sp = methods(lines)
@@ -1065,6 +1138,7 @@ def main(argv):
         flag_test(p, lines, sp, emap, hits)
         loc_compare(p, lines, sp, hits)
         off_by_one(p, lines, sp, hits)
+        mixed_sum(p, lines, sp, mv, hits)
     lis, other = listeners(files_text, hits)
     for x, where in sorted(lis.items()):
         if other[x] == 0:
