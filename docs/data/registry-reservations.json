@@ -14151,6 +14151,24 @@
       "what": "usage, build and test plan 12-17",
       "at": "2026-12-17T06:10:24.127Z",
       "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization"
+    },
+    {
+      "id": "fixes-10450",
+      "kind": "fixes",
+      "from": 10450,
+      "to": 10459,
+      "by": "fix/xpskillcap",
+      "what": "xpskillcap / xpskillcaphh (active-career skill XP cap), docs/2125; block 10450-10499 assigned 2026-12-19",
+      "at": "2026-12-19T12:00:00.000Z"
+    },
+    {
+      "id": "doc-2125",
+      "kind": "doc",
+      "from": 2125,
+      "to": 2125,
+      "by": "fix/xpskillcap",
+      "what": "xpskillcap: active-career skill XP bonus cap",
+      "at": "2026-12-19T12:00:00.000Z"
     }
   ]
 }

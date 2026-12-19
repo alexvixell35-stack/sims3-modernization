@@ -252569,6 +252569,67 @@
     "expect": "ts3native.log holds savestackdump lines of frames other than #0 that fit, none that is OFF, and session totals with off=0"
   },
   {
+    "id": "xpskillcap-rules",
+    "bug": "XpBasedCareer.ApplyXpBasedCareerModifiers (docs/2125): when 1 + the skill contributions pass 1 + XP_Gain_Multiplier_Contribution_Max, EA sets the multiplier to the cap (0.3) instead of 1 + cap, so a firefighter with high Athletic and Handiness earns job XP x0.3",
+    "fix": "ts3fixes XpSkillCap.cs: xpskillcap (Sims outside the household) / xpskillcaphh (the household), default off; the swap installs only when one is on at load, docs/2125",
+    "save": "any world; package built with build-fixes.ts --on for the on arm's hook check",
+    "note": "XpSkillCapCheck run checks the cap rule on EA's numbers and prints the counters; in-game proof: a firefighter with Athletic 10 and Handiness 10 finishing a call, counter 10451 +1.",
+    "expect": "'rules ok'. No 'xpskillcap: error' line.",
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "xpskillcap": false,
+          "xpskillcaphh": false
+        }
+      }
+    ],
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "xpskillcap": false,
+          "xpskillcaphh": false
+        },
+        "note": "off first",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.XpSkillCapCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "note": "off: XpSkillCapCheck run",
+        "max": 4000,
+        "waitS": 2
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "xpskillcap": true,
+          "xpskillcaphh": true
+        },
+        "note": "on",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.XpSkillCapCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "note": "on: XpSkillCapCheck run",
+        "max": 4000,
+        "waitS": 2
+      }
+    ]
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",

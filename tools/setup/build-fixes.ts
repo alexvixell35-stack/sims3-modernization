@@ -1412,6 +1412,8 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kEnumCmpNoBox value="True" />
     <kAlarmCmpNoBox value="True" />
     <kSarcMummyNpc value="True" />
+    <kXpSkillCap value="False" />
+    <kXpSkillCapHh value="False" />
   </Current_Tuning>
 </base>
 `;

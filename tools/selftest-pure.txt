@@ -577,6 +577,7 @@ tools/selftest/stalelevel/run.ts
 tools/selftest/tendskip/run.ts
 tools/selftest/bunkmakebed/run.ts PURE
 tools/selftest/frontroomonce/run.ts PURE
+tools/selftest/xpskillcap/run.ts PURE
 tools/selftest/invbuffsweep/run.ts PURE
 tools/selftest/socialjigclip/run.ts PURE
 tools/selftest/wishcontent/run.ts PURE
