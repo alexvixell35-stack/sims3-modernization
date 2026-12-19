@@ -252569,6 +252569,87 @@
     "expect": "ts3native.log holds savestackdump lines of frames other than #0 that fit, none that is OFF, and session totals with off=0"
   },
   {
+    "id": "spraytanresult-check",
+    "bug": "DaySpa+GetSprayTanInRabbitHole.AfterExitingRabbitHole shows the spray tan success notice and pose by mTanType alone (default Good), so a cancelled or unpaid spray tan reports success with no tan (docs/1027)",
+    "fix": "ts3fixes SprayTanResult.cs: spraytanresult (default off), docs/1027",
+    "save": "any world (pure check)",
+    "note": "SprayTanResultCheck 'run' evaluates a cancelled tan, with a completed tan as control.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'.",
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "spraytanresult": false
+        },
+        "note": "off first",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SprayTanResultCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "waitS": 2,
+        "note": "off: EA's path"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SprayTanResultCheck",
+          "args": [
+            "result"
+          ]
+        }
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "spraytanresult": true
+        },
+        "note": "on",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SprayTanResultCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "waitS": 2,
+        "note": "on: the fix"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SprayTanResultCheck",
+          "args": [
+            "result"
+          ]
+        }
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "spraytanresult": false
+        },
+        "note": "back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "spraytanresult": false
+        }
+      }
+    ]
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
