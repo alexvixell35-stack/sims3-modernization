@@ -252569,6 +252569,87 @@
     "expect": "ts3native.log holds savestackdump lines of frames other than #0 that fit, none that is OFF, and session totals with off=0"
   },
   {
+    "id": "holidaydaycount-check",
+    "bug": "On Spooky Day, Trick or Treat and Get Into Costume come and go by the minute: HolidayManager.HowManyDaysUntilAHoliday finds midnight with float hours and answers -1 on the holiday (docs/2158)",
+    "fix": "ts3fixes HolidayDays.cs: holidaydaycount (default off), docs/2158",
+    "save": "any world with Seasons (pure check)",
+    "note": "HolidayDayCountCheck 'run' replays EA's midnight arithmetic with EA's SimClock over every sim-minute of a synthetic holiday day and the two days before it, next to the rule (read-only); 'result' shows the counters, the live answer and members found.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. 'controls ok' both times.",
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "holidaydaycount": false
+        },
+        "note": "off first",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HolidayDayCountCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "waitS": 2,
+        "note": "off: EA's path"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HolidayDayCountCheck",
+          "args": [
+            "result"
+          ]
+        }
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "holidaydaycount": true
+        },
+        "note": "on",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HolidayDayCountCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "waitS": 2,
+        "note": "on: the fix"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HolidayDayCountCheck",
+          "args": [
+            "result"
+          ]
+        }
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "holidaydaycount": false
+        },
+        "note": "back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "holidaydaycount": false
+        }
+      }
+    ]
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
@@ -255753,86 +255834,5 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
-  },
-  {
-    "id": "holidaydaycount-check",
-    "bug": "On Spooky Day, Trick or Treat and Get Into Costume come and go by the minute: HolidayManager.HowManyDaysUntilAHoliday finds midnight with float hours and answers -1 on the holiday (docs/2158)",
-    "fix": "ts3fixes HolidayDays.cs: holidaydaycount (default off), docs/2158",
-    "save": "any world with Seasons (pure check)",
-    "note": "HolidayDayCountCheck 'run' replays EA's midnight arithmetic with EA's SimClock over every sim-minute of a synthetic holiday day and the two days before it, next to the rule (read-only); 'result' shows the counters, the live answer and members found.",
-    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. 'controls ok' both times.",
-    "steps": [
-      {
-        "cmd": "patches",
-        "args": {
-          "holidaydaycount": false
-        },
-        "note": "off first",
-        "waitS": 1
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.HolidayDayCountCheck",
-          "args": [
-            "run"
-          ]
-        },
-        "waitS": 2,
-        "note": "off: EA's path"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.HolidayDayCountCheck",
-          "args": [
-            "result"
-          ]
-        }
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "holidaydaycount": true
-        },
-        "note": "on",
-        "waitS": 1
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.HolidayDayCountCheck",
-          "args": [
-            "run"
-          ]
-        },
-        "waitS": 2,
-        "note": "on: the fix"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.HolidayDayCountCheck",
-          "args": [
-            "result"
-          ]
-        }
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "holidaydaycount": false
-        },
-        "note": "back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "holidaydaycount": false
-        }
-      }
-    ]
   }
 ]
