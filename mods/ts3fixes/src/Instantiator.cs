@@ -511,6 +511,8 @@ namespace Ts3Fixes
         [Tunable] public static float kSafeSpotRadius = 12f;  // safespotradius: metres (4-64)  // safespotnonestop (docs/960 §4.1): SafeSpot's fresh tries stop after a search that found nothing (exact: the retries repeat it)
         [Tunable] public static bool kWatchdogActors = false;  // watchdogactors (docs/960 §4.2): the stuck watchdog's pass walks LotManager.Actors, not a world GetObjects<Sim> query
         [Tunable] public static bool kPaparazziRadius = false;  // paparazziradius (docs/960 §4.6): FollowCelebrity's spot search bounded to kRefollowCelebrityRange; NPC actors only
+        [Tunable] public static bool kOmniSeedQuality = false;    // omniseedquality (docs/2199): a "RandomQuality" omni plant seed reward never gets Quality.Any (which throws in the seed's PlantableComponent); it gets EA's GetInt(1, 11)
+        [Tunable] public static bool kOmniSeedQualityHh = false;  // omniseedqualityhh (docs/2199): the same for household Sims (the seeds land in their inventory)
         [Tunable] public static bool kCarpetFailMemo = false;  // carpetfailmemo (docs/960 §4.4): a pet's failed carpet search in a rugless room is answered false for 10 sim-minutes
         [Tunable] public static bool kCarpetFailMemoHh = false;  // carpetfailmemohh: household and selected pets too
         [Tunable] public static bool kHorseshoeActors = false;  // horseshoeactors (docs/960 §4.3): horseshoesolo's pass finds courts from the Sims' interactions, not a world GetObjects<HorseshoeCourt> query  // hotcallcensus (docs/960): read-only, times World_FindGoodLocation / Query_GetObjects per managed caller (swaps only when True)

@@ -14151,6 +14151,24 @@
       "what": "usage, build and test plan 12-17",
       "at": "2026-12-17T06:10:24.127Z",
       "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization"
+    },
+    {
+      "id": "fixes-11750",
+      "kind": "fixes",
+      "from": 11750,
+      "to": 11799,
+      "by": "fix/omniseedquality",
+      "what": "craft math fixes block, reserved by hand: omniseedquality 11750-11752 (docs/2199), 11753-11799 spare",
+      "at": "2026-12-19T12:00:00.000Z"
+    },
+    {
+      "id": "doc-2199",
+      "kind": "doc",
+      "from": 2199,
+      "to": 2201,
+      "by": "fix/omniseedquality",
+      "what": "craft math fixes, reserved by hand: 2199 omniseedquality, 2200-2201 spare",
+      "at": "2026-12-19T12:00:00.000Z"
     }
   ]
 }
