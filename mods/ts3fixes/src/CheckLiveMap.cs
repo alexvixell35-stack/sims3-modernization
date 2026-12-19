@@ -354,6 +354,7 @@ namespace Ts3Fixes
                 case "jobyieldspawn": return EpLive(typeof(SpawnPlaceHook), 1);
                 case "jogterrain": return EpLive(typeof(B12JtHook), 1, "sJtDest", sJtDest, null, "sJtRoad", sJtRoad, typeof(bool), "sJtLast", sJtLast, typeof(float), "sJtLast", sJtLast, null, "sJtTime", sJtTime, null, "sJtTime", sJtTime, typeof(float));
                 case "joyridecostume": return EpJoin(EpJoin(EpLive(typeof(JcHelperHook), 1), EpLive(typeof(JcJoyrideHook), 1)), EpLive(typeof(JcRouteHook), 1));
+                case "juicepongslave": return EpLive(typeof(JpsHook), 1);
                 case "kegbreakage": return EpLive(typeof(B12KbHook), 1, "sKbChance", sKbChance, 0, "sKbDorm", sKbDorm, typeof(float), "sKbDorm", sKbDorm, "static");
                 case "laddershare": return EpJoin(EpLive(typeof(ShlAcquireHook), 0), EpLive(typeof(ShlLaneHook), 1));
                 case "lanewaitlog": return EpJoin(EpLive(typeof(ShlAcquireHook), 0), EpLive(typeof(ShlLaneHook), 1));

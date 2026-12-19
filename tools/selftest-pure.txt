@@ -165,6 +165,7 @@ tools/selftest/petarrivepoint/run.ts
 tools/selftest/petlonghome/run.ts
 tools/selftest/petrelax/run.ts
 tools/selftest/petstartleskip/run.ts
+tools/selftest/juicepongslave/run.ts
 tools/selftest/photosession/run.ts
 tools/selftest/picnicexit/run.ts
 tools/selftest/poolfailmemo/run.ts
