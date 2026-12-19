@@ -39,9 +39,8 @@ namespace Ts3Fixes
             return d != null && w != null && d.TryGetValue(w, out cb) ? cb : null;
         }
 
-        // display: the SimDisplay running the hook (its CreateBuffTooltip is the only tooltip copied).
         // true = the grid now shows info's moodlets (the caller runs UpdateMoodletTimeouts); false = the caller runs the game's rebuild.
-        static bool BuffGridReuse(ItemGrid grid, SimInfo info, List<BuffCell> snap, object display)
+        static bool BuffGridReuse(ItemGrid grid, SimInfo info, List<BuffCell> snap)
         {
             List<ItemGridCellItem> old = grid.Items;
             if (old.Count != snap.Count) return false;
@@ -51,9 +50,7 @@ namespace Ts3Fixes
             {
                 BuffCell s = snap[i];
                 WindowBase w = old[i].mWin;
-                // a cell whose window no longer carries its moodlet and the display's tooltip (BgCellLive, UiCaches.cs) is not
-                // kept, and its tooltip callback is not copied onto the new cells
-                if (!ReferenceEquals(old[i].mTag, s.Buff) || !BgCellLive(w, s.Buff, display)) return false;
+                if (!ReferenceEquals(old[i].mTag, s.Buff) || w == null) return false;
                 if (tip == null) tip = BgrTip(w);
                 if (s.Buff.UIBuffPolarity == s.Polarity && s.Buff.ThumbKey == s.Thumb && !keep.ContainsKey(s.Buff)) keep[s.Buff] = w;
             }

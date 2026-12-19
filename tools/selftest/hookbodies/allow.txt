@@ -40,7 +40,3 @@ RhxSkipHook.SkipHook#locals  as RhxSkipHook.SkipHook: household-exemption audit 
 TneLoopHook.LoopHook#locals  as TneLoopHook.LoopHook: household-exemption audit docs/1024 changed a local type; the body restarts once on load
 WrmHook.PlanHook#locals  as WrmHook.PlanHook: household-exemption audit docs/1024 changed a local type; the body restarts once on load
 RouteBackoffHook.UfPlanBody#locals  as RouteBackoffHook.UfPlanBody: household-exemption audit docs/1024 changed a local type; the body restarts once on load
-# buffgrid stale after travel (fix/buffgrid-stale-1218, reviewed 2026-12-19): moodlet panel hooks run from HUD buff callbacks and never yield (no Sleep, no interaction), so no saved Sim stack sits in them [inferred: docs/1021 lists PopulateHook as a UI task]; an old frame, if any, restarts once on load
-BuffGridHook.PopulateHook  buffgrid stale snapshot fix (1219): snapshot bound to the SimDisplay and grid object, cells checked live (BgCellLive); UI hook, see the line above
-BuffGridTickHook.ChangedHook  buffgridtick stale fold (1218): never fold onto a queued rebuild older than 250 ms; UI hook, see the line above
-BuffGridHook.PopulateHook#locals  as BuffGridHook.PopulateHook: the grid items local became the snapshot-valid bool; the body restarts once on load
