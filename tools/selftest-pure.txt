@@ -193,6 +193,7 @@ tools/selftest/sharelanes/run.ts
 tools/selftest/showershare/run.ts
 tools/selftest/shuffleboardnpccap/run.ts
 tools/selftest/simbotworld/run.ts
+tools/selftest/svcuniformworld/run.ts
 tools/selftest/simdescindex/run.ts
 tools/selftest/sinkfree/run.ts
 tools/selftest/slicequeue/run.ts

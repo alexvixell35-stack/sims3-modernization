@@ -14151,6 +14151,24 @@
       "what": "usage, build and test plan 12-17",
       "at": "2026-12-17T06:10:24.127Z",
       "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization"
+    },
+    {
+      "id": "fixes-11050",
+      "kind": "fixes",
+      "from": 11050,
+      "to": 11099,
+      "by": "fix/svcuniformworld",
+      "what": "svcuniformworld (SvcUniformWorld.cs, docs/2161): empty vacation-world service uniform entries, reserved by hand past 9999",
+      "at": "2026-12-19T12:00:00.000Z"
+    },
+    {
+      "id": "doc-2161",
+      "kind": "doc",
+      "from": 2161,
+      "to": 2161,
+      "by": "fix/svcuniformworld",
+      "what": "service uniform in Egypt, China and France (svcuniformworld)",
+      "at": "2026-12-19T12:00:00.000Z"
     }
   ]
 }
