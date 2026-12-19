@@ -14,6 +14,19 @@ One check per bug shape that produced a real bug this session:
   tuned-never-read              [Tunable] set by shipped XML but never read; read fields XML never sets, placeholder
                                 default (needs --tuning: dir of <fnv64>.xml dumps, --clsmap: fnv64<TAB>class<TAB>file)
   dup-operand-pair              semgrep rules in ea-shapes-1219.semgrep.yml (also enum-random-cast)
+Round 2 (siblings of real bugs; field defaults, TunableComments and per-class shipped XML scope each tunable):
+  roll-scale-mismatch           0-100 roll vs 0-1 chance or the reverse, RandomChance(0-1) / RandomChance01(1-100) (Take a Risk)
+  noncumulative-buckets         if / else-if over one roll with raw (not cumulative) thresholds that make a full split
+  inverted-clamp                Clamp(x, max, min), Math.Max(x, kMax*) / Math.Min(x, kMin*), clamp result discarded
+  int-division-to-float         int / int stored or used as float (percent, ratio, average)
+  outcome-key-swap              both branches show the same success / fail text or buff, or a Fail key under a success test
+  wrong-desc-trait              trait checked on the actor, effect only on the target (or the reverse), named alike
+  timeout-unit                  Hours / Days field passed as a buff timeout (sim minutes); SimClock hour fields vs minutes
+  double-apply                  a multiplier twice in one value, or in a helper's return and again at its call site
+  flag-test-bugs                (x & multi-bit) == mask, `x != null & x.` (no short circuit), `(x | A) != 0` (semgrep)
+  localized-compare             localized / display name compared with a literal or ToString() (Money Tree journal row)
+  off-by-one-level              level > kMax*Level, level == Max - 1, loops `<= n` over n = list.Count (gaps of
+                                loop-le-count / level-gt-max in ea-gameplay-logic.semgrep.yml)
 Hits are candidates, ranked; confirm each one in the decompiled code.
 """
 import collections
@@ -201,7 +214,7 @@ def enums(files):
                 if '=' in item:
                     n, e = [x.strip() for x in item.split('=', 1)]
                     try:
-                        val = int(e, 0)
+                        val = int(re.sub(r'(?<=[0-9a-fA-F])[uUlL]+$', '', e), 0)
                     except ValueError:
                         val = out[m.group(1)].get(e.split('.')[-1], val + 1)
                 else:
@@ -493,23 +506,494 @@ def xml_values(tdir):
     return out
 
 
-def roll_scale(path, lines, spans, xv, hits):
-    """A 0-100 roll (GetFloat(100f), GetFloat(1f, 100f), GetInt(100)) compared with tunables shipped on a 0-1 scale
-    (Political.PoliticalTakeARisk: GetFloat(1, 100) < kChanceRiskOutcome1 = 0.1, so only the last outcome ever runs)."""
+# ================================================================ round 2 (2026-12-19, siblings of real bugs)
+NUM = r'-?\d+(?:\.\d+)?'
+FIELD = re.compile(r'^\s*(?:(?:public|private|protected|internal|static|readonly|const)\s+)+(float|int|uint|double|long|short|byte)\s+'
+                   r'(\w+)\s*(?:=\s*(' + NUM + r')[fFdDuUlL]?\s*)?;\s*$')
+RANGE01 = re.compile(r'(?i)(?:range|between|from)?\s*:?\s*0(?:\.0)?f?\s*(?:-|to|\.\.)\s*1(?:\.0)?f?(?![\d.])')
+RANGE100 = re.compile(r'(?i)0(?:\.0)?f?\s*(?:-|to|\.\.)\s*100(?![\d.])|percent|\b\d+\s*%')
+
+
+FLTPROP = re.compile(r'^\s*(?:(?:public|private|protected|internal|static|virtual|override|abstract|sealed)\s+)+(?:float|double)\s+(\w+)\s*(?:=>|\{|$|=|;)')
+INTPROP = re.compile(r'^\s*(?:(?:public|private|protected|internal|static|virtual|override|abstract|sealed)\s+)+(?:int|uint|long|short|byte)\s+(\w+)\s*(?:=>|\{|$)')
+
+
+def field_info(files_text):
+    """field name -> {'vals': {default numbers}, 'cmt': TunableComment text, 'type': {decl types}} over all files."""
+    info = collections.defaultdict(lambda: {'vals': set(), 'cmt': '', 'type': set(), 'files': set()})
+    for p, lines in files_text:
+        for i, l in enumerate(lines):
+            pm = INTPROP.match(l)
+            if pm:
+                info['__intprop__'].setdefault('names', set()).add(pm.group(1))
+            fm = FLTPROP.match(l)
+            if fm:
+                info['__fltprop__'].setdefault('names', set()).add(fm.group(1))
+            m = FIELD.match(l)
+            if not m:
+                a = re.match(r'^\s*(?:(?:public|private|protected|internal|static|readonly)\s+)+[\w.<>\[\], ]+?\[\]\s+(\w+)\s*[=;]', l)
+                if a:
+                    info[(p, a.group(1))]['files'].add(p)  # array field: declared here, values from this class's XML only
+                continue
+            for d in (info[m.group(2)], info[(p, m.group(2))]):
+                d['type'].add(m.group(1))
+                d['files'].add(p)
+                if m.group(3) is not None:
+                    d['vals'].add(float(m.group(3)))
+                for j in range(max(0, i - 4), i):
+                    c = re.search(r'TunableComment\("([^"]*)"', lines[j])
+                    if c:
+                        d['cmt'] += ' ' + c.group(1)
+    return info
+
+
+def xml_by_file(root, tdir, clsmap, xv):
+    """Add (scanned file path, tunable) -> shipped values, through the fnv64 -> class -> file map."""
+    for line in open(clsmap, encoding='utf-8'):
+        parts = line.rstrip('\n').split('\t')
+        x = os.path.join(tdir, parts[0] + '.xml') if len(parts) >= 3 else ''
+        if x and os.path.exists(x):
+            for n, v in re.findall(r'<(k\w+) value="([^"]*)"', open(x, encoding='utf-8-sig', errors='ignore').read()):
+                for y in v.split(','):
+                    try:
+                        xv.setdefault((os.path.join(root, parts[2]), n), set()).add(float(y.strip().rstrip('fF')))
+                    except ValueError:
+                        pass
+    xv['__per_file__'] = True
+
+
+def scale_of(name, info, xv, path=None):
+    """'01' (a 0-1 chance), '100' (a 0-100 chance) or None, from the TunableComment, then code defaults + shipped XML.
+    A field declared in the scanned file wins over same-named fields elsewhere; XML values come from that file's class
+    when the --clsmap map is given (xv[(path, name)]), else from every dump."""
+    if path and (path, name) in info:
+        d = info[(path, name)]
+        xs = xv.get((path, name), set()) if xv.get('__per_file__') else xv.get(name, set())
+    else:
+        d = info.get(name)
+        if d and len(d['files']) > 1:
+            return None, ''  # ambiguous short name
+        xs = xv.get(name, set())
+    cmt = d['cmt'] if d else ''
+    if RANGE01.search(cmt) and not RANGE100.search(cmt):
+        return '01', f'comment "{cmt.strip()[:40]}"'
+    if re.search(r'(?i)0\s*(?:-|to)\s*100(?![\d.])', cmt):
+        return '100', f'comment "{cmt.strip()[:40]}"'
+    vals = set(d['vals']) if d else set()
+    vals |= xs
+    vals.discard(0.0)
+    if not vals:
+        return None, ''
+    if all(0 < v < 1 for v in vals):
+        return '01', f'values {sorted(vals)[:4]}'
+    if all(1 < v <= 100 for v in vals):
+        return '100', f'values {sorted(vals)[:4]}'
+    return None, ''
+
+
+R100 = (r'RandomUtil\.(?:GetFloat|GetInt|GetDouble)\(\s*(?:(?:0|1)(?:\.0)?[fd]?\s*,\s*)?(?:100|101|99)(?:\.0)?[fd]?\s*\)'
+        r'|RandomUtil\.GetFloat\(\s*1(?:\.0)?f?\s*\)\s*\*\s*100(?:\.0)?f?')
+R01 = r'RandomUtil\.(?:GetFloat|GetDouble)\(\s*(?:0(?:\.0)?[fd]?\s*,\s*)?1(?:\.0)?[fd]?\s*\)(?!\s*\*)'
+CHANCE_NAME = re.compile(r'(?<![\w])(?:[\w]+\.)*(k[A-Z]\w*|\w*Chance\w*|\w*Odds\w*|\w*Percent\w*)\b(?!\s*\()')
+SCALED = re.compile(r'[*/]\s*100(?:\.0)?f?|100(?:\.0)?f?\s*\*|\*\s*0\.01')
+
+
+def cmp_names(text, v):
+    """tunable-ish names compared with v (either side) in text."""
+    out = []
+    for c in re.finditer(r'(?<![\w.])' + re.escape(v) + r'\s*[<>]=?\s*([^;&|?]+)', text):
+        rhs = c.group(1)
+        if not SCALED.search(rhs):
+            out += [m.group(1) for m in CHANCE_NAME.finditer(rhs)]
+    for c in re.finditer(r'([\w.]+(?:\s*[*+]\s*[\w.]+)*)\s*[<>]=?\s*' + re.escape(v) + r'(?!\w)', text):
+        if not SCALED.search(c.group(1)):
+            out += [m.group(1) for m in CHANCE_NAME.finditer(c.group(1))]
+    return out
+
+
+def roll_scale(path, lines, spans, info, xv, hits):
+    """Roll scale vs chance scale (Political.PoliticalTakeARisk: GetFloat(1, 100) < kChanceRiskOutcome1 = 0.1, "Range:0-1f").
+    0-100 roll vs 0-1 chance, 0-1 roll vs 1-100 chance, RandomChance(0-1 chance), RandomChance01(1-100 chance)."""
     for a, b in spans:
         for k in range(a, b + 1):
-            m = re.search(r'(?:float|int)\s+(\w+)\s*=\s*(?:\(float\))?RandomUtil\.(?:GetFloat|GetInt)\(\s*(?:(?:0|1)(?:\.0)?f?\s*,\s*)?(?:100|99)(?:\.0)?f?\s*\)', lines[k])
+            l = lines[k]
+            checks = []
+            for rx, roll in ((R100, '100'), (R01, '01')):
+                for m in re.finditer(r'(?:float|int|double|var)\s+(\w+)\s*=\s*(?:\((?:float|int)\))?(?:' + rx + r')\s*;', l):
+                    checks.append((roll, m.group(1), '\n'.join(lines[k + 1:min(b, k + 40) + 1])))
+                for m in re.finditer(r'(?:' + rx + r')', l):
+                    checks.append((roll, '\x00', l[:m.start()] + '\x00' + l[m.end():]))
+            for m in re.finditer(r'RandomUtil\.RandomChance(01)?\(', l):
+                arg = ' '.join(split_args(l, m.end() - 1)[0])
+                if SCALED.search(arg):
+                    continue
+                want = '01' if m.group(1) else '100'
+                for n in [x.group(1) for x in CHANCE_NAME.finditer(arg)]:
+                    sc, why = scale_of(n, info, xv, path)
+                    if sc and sc != want:
+                        hits.append(('roll-scale-mismatch', 3, path, k + 1,
+                                     f'RandomChance{m.group(1) or ""}({n}) takes 0-{"1" if want == "01" else "100"}, {n} is 0-{"1" if sc == "01" else "100"} ({why})'))
+                        break
+            for roll, v, text in checks:
+                bad = []
+                for n in cmp_names(text, v):
+                    sc, why = scale_of(n, info, xv, path)
+                    if sc and sc != roll:
+                        bad.append(f'{n} ({why})')
+                if bad:
+                    hits.append(('roll-scale-mismatch', 3, path, k + 1,
+                                 f'0-{"100" if roll == "100" else "1"} roll {"" if v == chr(0) else v + " "}compared with {", ".join(bad)[:140]}'))
+
+
+# ------------------------------------------------------- 10 noncumulative-buckets
+def num_of(expr, info, xv):
+    expr = expr.strip().rstrip(')').strip()
+    if re.fullmatch(NUM + r'f?', expr):
+        return float(expr.rstrip('f'))
+    n = expr.split('.')[-1]
+    vals = set((info.get(n) or {'vals': set()})['vals']) | xv.get(n, set())
+    return max(vals) if len(vals) == 1 else None
+
+
+def buckets(path, lines, spans, info, xv, hits):
+    """if / else-if chain over one roll (`r < a` ... `r < b`) whose thresholds are not cumulative, cumulative twice
+    (`r -= a` and `r < a + b`), or cumulative past the roll range (later outcomes unreachable)."""
+    for a, b in spans:
+        text = lines[a:b + 1]
+        for k, l in enumerate(text):
+            m = re.search(r'(?:float|int|double)\s+(\w+)\s*=\s*(?:\((?:float|int)\))?RandomUtil\.(GetFloat|GetInt|GetDouble)\(([^;]*)\)\s*;', l)
             if not m:
                 continue
-            v = m.group(1)
-            cmp_ = []
-            for j in range(k + 1, min(b, k + 30)):
-                for c in re.finditer(r'(?<![\w.])' + v + r'\s*[<>]=?\s*([^;&|)]+)', lines[j]):
-                    cmp_ += re.findall(r'\b(k[A-Z]\w*)\b', c.group(1))
-            vals = {n: xv.get(n) for n in cmp_ if xv.get(n)}
-            if vals and all(max(x) <= 1.0 for x in vals.values()):
-                hits.append(('roll-scale-mismatch', 3, path, k + 1,
-                             f'{v} rolled 0-100, compared with {", ".join(f"{n}={sorted(x)}" for n, x in vals.items())[:120]}'))
+            v, rng = m.group(1), [x.strip().rstrip('fd') for x in m.group(3).split(',')][-1]
+            try:
+                rng = float(rng)
+            except ValueError:
+                rng = None
+            ths, decs = [], 0
+            for j in range(k + 1, min(len(text), k + 80)):
+                s = text[j].strip()
+                if re.match(r'(?:float|int|double)?\s*' + v + r'\s*=[^=]', s):
+                    break
+                if ths and re.match(v + r'\s*-=', s):
+                    decs += 1  # r -= a between bucket tests (a modifier before the first test is not a bucket)
+                c = re.match(r'(?:else\s+)?if\s*\(\s*' + v + r'\s*<=?\s*(.+)\)$', s) or \
+                    re.match(r'(?:else\s+)?if\s*\(\s*(.+?)\s*>=?\s*' + v + r'\s*\)$', s)
+                if c and not re.search(r'&&|\|\|', c.group(1)):
+                    ths.append((j, c.group(1).strip()))
+            if len(ths) < 2:
+                continue
+            exprs = [t for _, t in ths]
+            plain = all(re.fullmatch(r'[\w.]+', e) for e in exprs)
+            vals = [num_of(e, info, xv) for e in exprs]
+            where = path, a + ths[0][0] + 1
+            if plain and len(set(exprs)) == len(exprs) and all(x is not None for x in vals):
+                if decs:
+                    continue  # r -= a between tests: plain thresholds are the right shape
+                if any(y < x for x, y in zip(vals, vals[1:])):
+                    hits.append(('noncumulative-buckets', 3, *where, f'{v} < {exprs} with values {vals}: a later bucket is '
+                                 f'smaller than an earlier one, so it never runs (not cumulative)'))
+                else:
+                    pre = re.sub(r'\d+$', '', exprs[0].split('.')[-1])
+                    sib = sorted({n for n in info if isinstance(n, str) and n.startswith(pre) and re.fullmatch(pre + r'\d+', n)} - {e.split('.')[-1] for e in exprs})
+                    tot = sum(vals) + sum(num_of(n, info, xv) or 0 for n in sib)
+                    if pre and any(abs(tot - f) < 0.02 * f for f in (1.0, 100.0)):
+                        hits.append(('noncumulative-buckets', 3, *where, f'{v} < {exprs}{" + " + str(sib) if sib else ""}: values '
+                                     f'{vals} sum to {tot:g} (a full split) but are tested raw, not cumulatively'))
+            elif decs and any('+' in e for e in exprs):
+                hits.append(('noncumulative-buckets', 3, *where, f'{v} -= ... and cumulative thresholds {exprs[:3]}: counted twice'))
+            if rng and all(x is not None for x in vals) and len(vals) >= 2 and vals[0] >= rng:
+                hits.append(('noncumulative-buckets', 2, *where, f'first threshold {exprs[0]}={vals[0]} >= roll range {rng}: later buckets unreachable'))
+
+
+# ------------------------------------------------------------ 11 inverted-clamp
+def inv_clamp(path, lines, spans, hits):
+    for i, l in enumerate(lines):
+        s = l.strip()
+        for m in re.finditer(r'Math\.(Max|Min)\(([^(),]+),\s*([^(),]+)\)', s):
+            f, x, y = m.groups()
+            for p, q in ((x, y), (y, x)):
+                nm = q.split('.')[-1]
+                if f == 'Max' and re.match(r'(?i)k?max(?!imumMin)', nm) and not re.match(r'(?i)k?max\w*min', nm) or \
+                        f == 'Min' and re.match(r'(?i)k?min(?!ute)', nm) and not re.match(r'(?i)k?min\w*max', nm):
+                    hits.append(('inverted-clamp', 2, path, i + 1, f'Math.{f}(.., {q}) caps the wrong way: {s[:120]}'))
+                    break
+        for m in re.finditer(r'(?:MathUtils|MathHelpers|Math)\.Clamp\(', s):
+            args, _ = split_args(s, m.end() - 1)
+            if len(args) == 3:
+                lo, hi = args[1].split('.')[-1], args[2].split('.')[-1]
+                if re.search(r'(?i)max|high|upper', lo) and re.search(r'(?i)min|low|lower', hi) or \
+                        re.fullmatch(NUM + r'f?', lo) and re.fullmatch(NUM + r'f?', hi) and float(lo.rstrip('f')) > float(hi.rstrip('f')):
+                    hits.append(('inverted-clamp', 3, path, i + 1, f'Clamp(value, {args[1]}, {args[2]}): low/high swapped: {s[:120]}'))
+        if re.match(r'(?:MathUtils|MathHelpers|Math)\.(?:Clamp|Min|Max)\(.*\);$', s):
+            hits.append(('inverted-clamp', 3, path, i + 1, f'clamp result discarded: {s[:120]}'))
+
+
+# ------------------------------------------------------- 12 int-division-to-float
+INTT = r'(?:int|uint|long|short|byte)'
+FLT_HINT = re.compile(r'(?i)percent|ratio|average|avg|fraction|frac|pct|mean|progress|chance|rate|portion|share')
+
+
+def int_div(path, lines, spans, info, hits):
+    for a, b in spans:
+        body = '\n'.join(lines[a:b + 1])
+        ints = set(re.findall(r'\b' + INTT + r'\s+(\w+)\s*(?:[=;,)]|in\b)', body))
+        if not ints and '.Count' not in body and '.Length' not in body:
+            continue
+        props = info['__intprop__'].get('names', set()) - info['__fltprop__'].get('names', set())
+        isint = lambda o: o in ints or re.fullmatch(r'[\w.]+\.(?:Count|Length)|\d+', o) or \
+            ('.' in o and o.split('.')[-1] in props and o.split('.')[-1] not in flts) or \
+            (info.get(o.split('.')[-1]) and info[o.split('.')[-1]]['type'] <= {'int', 'uint', 'long', 'short', 'byte'}
+             and o not in re.findall(r'\b(?:float|double)\s+(\w+)', body))
+        flts = set(re.findall(r'\b(?:float|double)\s+(\w+)\s*[=;]', body))
+        for i, s in stmts(lines, a, b):
+            for m in re.finditer(r'(?<![\w.)\]])([\w.]+)\s*/\s*([\w.]+)(?![\w.(\[])', s):
+                x, y = m.groups()
+                if not (isint(x) and isint(y)) or re.fullmatch(r'\d+', x) and re.fullmatch(r'\d+', y):
+                    continue
+                pre = s[:m.start()]
+                ctx = re.match(r'(?:float|double)\s+(\w+)\s*=', s) or re.match(r'(\w+)\s*[+\-*]?=', s)
+                tofloat = re.search(r'\((?:float|double)\)\s*\(\s*$', pre) or \
+                    (ctx and (ctx.group(1) in flts or s.startswith(('float', 'double')))) or \
+                    re.search(r'\*\s*(?:' + NUM + r'f|\(float\)\w+)\s*$', pre)
+                if not tofloat:
+                    continue
+                lit = re.fullmatch(r'\d+', y)
+                score = 3 if FLT_HINT.search(s) and not lit else (1 if lit else 2)
+                hits.append(('int-division-to-float', score, path, i + 1, f'{x} / {y} is integer division, used as float: {s[:120]}'))
+
+
+# ------------------------------------------------------- 13 outcome-key-swap
+def match_brace(lines, i):
+    d = 0
+    for j in range(i, len(lines)):
+        s = lines[j].strip()
+        d += s.count('{') - s.count('}') if s in ('{', '}', '};', '});', '},') else 0
+        if d == 0:
+            return j
+    return len(lines) - 1
+
+
+KEYLINE = re.compile(r'Locali[sz]|ShowEvent|ShowTNS|Notification|TNS|StyledNotification|\bShow\w*\(|SetMessage')
+GOOD = re.compile(r'(?i)succe|\bwin|won\b|pass(ed)?\b|correct|good|accept')
+BAD = re.compile(r'(?i)fail|lose|lost|loss|bad|wrong|reject|declin|refus')
+
+
+def keys_of(block):
+    ks = set()
+    for l in block:
+        if KEYLINE.search(l):
+            ks |= set(re.findall(r'"([A-Za-z][\w/:.]{3,})"', l))
+        if 'AddElement' in l or 'RemoveElement' in l:
+            ks |= set(re.findall(r'\bBuffNames\.\w+', l))
+    return ks
+
+
+def polar(k):
+    k = re.sub(r'(?i)failsafe', '', k.split('/')[-1].split(':')[-1])
+    g, bd = bool(GOOD.search(k)), bool(BAD.search(k))
+    return 1 if g and not bd else -1 if bd and not g else 0
+
+
+def outcome_swap(path, lines, spans, hits):
+    for i, l in enumerate(lines):
+        s = l.strip()
+        m = re.match(r'if \((.+)\)$', s)
+        if m and i + 1 < len(lines) and lines[i + 1].strip() == '{':
+            e1 = match_brace(lines, i + 1)
+            if e1 + 2 < len(lines) and lines[e1 + 1].strip() == 'else' and lines[e1 + 2].strip() == '{':
+                e2 = match_brace(lines, e1 + 2)
+                if e2 - e1 > 60 or e1 - i > 60:
+                    continue
+                top = lambda blk: [x for x in blk if x[:len(x) - len(x.lstrip())] == blk[0][:len(blk[0]) - len(blk[0].lstrip())]] if blk else []
+                T, F = top(lines[i + 2:e1]), top(lines[e1 + 3:e2])  # top level only: nested rolls pick their own text
+                kt, kf = keys_of(T), keys_of(F)
+                lt = {re.sub(r'\s+', '', x) for x in T if keys_of([x])}
+                same = {k for k in kt & kf if polar(k) and any(k in x for x in lt & {re.sub(r'\s+', '', y) for y in F})}
+                cond = m.group(1)
+                if same and [x.strip() for x in T] != [x.strip() for x in F]:
+                    hits.append(('outcome-key-swap', 3, path, i + 1, f'both branches of if ({cond[:50]}) use {sorted(same)[:2]}'))
+                cp = (1 if GOOD.search(cond) and not BAD.search(cond) else -1 if BAD.search(cond) and not GOOD.search(cond) else 0)
+                if cond.startswith('!'):
+                    cp = -cp
+                if cp:
+                    wt = [k for k in kt - kf if polar(k) == -cp]
+                    wf = [k for k in kf - kt if polar(k) == cp]
+                    if wt or wf:
+                        hits.append(('outcome-key-swap', 3, path, i + 1, f'if ({cond[:50]}) shows {(wt or wf)[0]} in the '
+                                     f'{"true" if wt else "else"} branch'))
+                elif any(polar(k) == -1 for k in kt) and any(polar(k) == 1 for k in kf) and \
+                        not any(polar(k) == 1 for k in kt) and re.search(r'(?i)succe|result|outcome|flag\d*$', cond):
+                    hits.append(('outcome-key-swap', 1, path, i + 1, f'if ({cond[:50]}): fail key in true branch, success key in else'))
+        for t in re.finditer(r'(!?)([\w.]+)\s*\?\s*"([^"]+)"\s*:\s*"([^"]+)"', s):
+            neg, c, x, y = t.groups()
+            cp = 1 if GOOD.search(c) and not BAD.search(c) else -1 if BAD.search(c) and not GOOD.search(c) else 0
+            if neg:
+                cp = -cp
+            if x == y and polar(x):
+                hits.append(('outcome-key-swap', 3, path, i + 1, f'ternary on {c} picks {x} both ways'))
+            elif cp and (polar(x) == -cp or polar(y) == cp):
+                hits.append(('outcome-key-swap', 3, path, i + 1, f'{neg}{c} ? "{x}" : "{y}" looks swapped'))
+
+
+# ------------------------------------------------------- 14 wrong-desc-trait
+SIDES = {'a': r'(?:base\.)?(?:Actor|actor|mActor|ActorSim|actorSim)', 't': r'(?:base\.)?(?:Target|target|mTarget|TargetSim|targetSim|targetSimDesc|Recipient|recipient)'}
+TRAITCHK = r'\b({})(?:\.SimDescription)?\.(?:HasTrait|TraitManager\.HasElement)\((?:TraitNames\.)?(\w+)\)'
+EFFECT = r'\b({})(?:\.SimDescription)?\.(?:BuffManager\.AddElement\((?:BuffNames\.)?(\w+)|Motives\.\w+\((?:CommodityKind\.)?(\w+)|SkillManager\.\w+\((?:SkillNames\.)?(\w+)|ModifyFunds|Motives\.)'
+
+
+def words(n):
+    return {w.lower() for w in re.findall(r'[A-Z][a-z]{3,}|[a-z]{4,}', n)} - {'buff', 'trait', 'sims', 'level'}
+
+
+def wrong_trait(path, lines, spans, hits):
+    for i, l in enumerate(lines):
+        s = l.strip()
+        if not s.startswith(('if (', 'else if (')) or 'TraitNames.' not in s or i + 1 >= len(lines) or lines[i + 1].strip() != '{':
+            continue
+        chk = {sd: re.findall(TRAITCHK.format(rx), s) for sd, rx in SIDES.items()}
+        if bool(chk['a']) == bool(chk['t']):
+            continue
+        sd = 'a' if chk['a'] else 't'
+        other = 't' if sd == 'a' else 'a'
+        e = match_brace(lines, i + 1)
+        body = '\n'.join(lines[i + 2:e])
+        eff = {x: re.findall(EFFECT.format(rx), body) for x, rx in SIDES.items()}
+        if eff[other] and not eff[sd]:
+            trait = chk[sd][0][1]
+            names = [n for t in eff[other] for n in t[1:] if n]
+            shared = words(trait) & set().union(*(words(n) for n in names)) if names else set()
+            hits.append(('wrong-desc-trait', 3 if shared else 1, path, i + 1,
+                         f'{trait} checked on {chk[sd][0][0]}, effect only on {eff[other][0][0]} ({", ".join(names[:3]) or "motive/funds"})'))
+
+
+# ------------------------------------------------------- 15 timeout-unit
+def timeout_unit(path, lines, spans, hits):
+    for a, b in spans:
+        for i, s in stmts(lines, a, b):
+            for m in re.finditer(r'\b(AddElement|AddElementIgnoreDelay)\s*\(', s):
+                args, _ = split_args(s, m.end() - 1)
+                for e in args[1:]:
+                    if re.match(r'^(?:Origin|MoodAxis|ProductVersion|TraitNames|BuffNames)\.', e):
+                        continue
+                    if re.fullmatch(r'\w+', e) and not UNITWORD.match(e):
+                        e = ' + '.join(re.findall(r'(?<![\w.])' + e + r'\s*[-+*/]?=\s*([^;]+);', '\n'.join(lines[a:i + 1]))[-2:])
+                    name = unit_mismatch(e, 'Minutes')
+                    if name and not re.search(r'(?i)mood|count|level', name):
+                        hits.append(('timeout-unit', 3, path, i + 1, f'{name} passed as a buff timeout (sim minutes): {s[:130]}'))
+                        break
+            for m in re.finditer(r'\b(m?TimeoutCount|mTimeoutLength|TimeoutLength)\s*=\s*([^;]+);', s):
+                name = unit_mismatch(m.group(2), 'Minutes')
+                if name:
+                    hits.append(('timeout-unit', 3, path, i + 1, f'{name} stored as {m.group(1)} (sim minutes): {s[:130]}'))
+            for m in re.finditer(r'SimClock\.(HoursPassedOfDay|Hours24|CurrentDayOfWeek|ElapsedTimeInDays|CurrentTime\(\)\.Hour)\s*[<>]=?\s*([^;&|)]+)', s):
+                want = {'HoursPassedOfDay': 'Hours', 'Hours24': 'Hours', 'ElapsedTimeInDays': 'Days'}.get(m.group(1))
+                if want:
+                    name = unit_mismatch(m.group(2), want)
+                    if name:
+                        hits.append(('timeout-unit', 2, path, i + 1, f'SimClock.{m.group(1)} compared with {name}: {s[:120]}'))
+
+
+# ------------------------------------------------------- 16 double-apply
+def double_apply(path, lines, spans, hits):
+    helpers = {}
+    for a, b in spans:
+        nm = re.search(r'(\w+)\s*\(', lines[a])
+        if not nm:
+            continue
+        rets = [l.strip() for l in lines[a:b + 1] if l.strip().startswith('return ')]
+        if len(rets) == 1:
+            ks = set(re.findall(r'[*+]\s*(?:[\w.]*\.)?(k[A-Z]\w*)', rets[0]))
+            if ks:
+                helpers[nm.group(1)] = (ks, a)
+    for a, b in spans:
+        own = re.search(r'(\w+)\s*\(', lines[a])
+        mul = collections.defaultdict(list)
+        for i, s in stmts(lines, a, b):
+            if s.startswith(('if', 'else', 'for', 'while', 'switch', '{', '}')):
+                continue
+            for k in set(re.findall(r'(?:[\w.]*\.)?(k[A-Z]\w*(?:Mult|Multiplier|Bonus|Modifier|Factor|Scale)\w*)', s)):
+                n = len(re.findall(r'(?<![\w])' + k + r'\b', s))
+                if n > 1 and re.search(r'\*\s*(?:[\w.]*\.)?' + k + r'\b.*\*\s*(?:[\w.]*\.)?' + k + r'\b', s):
+                    hits.append(('double-apply', 3, path, i + 1, f'{k} multiplied twice in one expression: {s[:120]}'))
+            mv = re.match(r'(\w+)\s*\*=\s*(.+);', s)
+            if mv:
+                for k in re.findall(r'(?<![\w.])((?:[A-Z]\w*\.)*k[A-Z]\w*(?:\.\w+)*)', mv.group(2)):
+                    mul[(mv.group(1), k)].append(i)
+            for h, (ks, ha) in helpers.items():
+                if own and own.group(1) == h or not re.search(r'(?<![\w])' + h + r'\(', s):
+                    continue
+                for k in ks:
+                    if re.search(r'[*+]\s*(?:[\w.]*\.)?' + k + r'\b|\b' + k + r'\s*[*+]', s.replace(h + '(', '')):
+                        hits.append(('double-apply', 3, path, i + 1, f'{k} applied in {h}() (line {ha + 1}) and again here: {s[:110]}'))
+        for (v, k), ls in mul.items():
+            if len(ls) > 1:
+                # same `v *= k` twice: drop if-else twins (one line each side of an else)
+                between = '\n'.join(lines[ls[0]:ls[-1]])
+                if not re.search(r'^\s*else\b', between, re.M) and not re.search(r'^\s*case\b|^\s*break;', between, re.M):
+                    hits.append(('double-apply', 2, path, ls[0] + 1, f'{v} *= {k} at lines {[x + 1 for x in ls]}'))
+
+
+# ------------------------------------------------------- 17 flag-test (python part; the rest is in the semgrep file)
+def flag_test(path, lines, spans, emap, hits):
+    for i, l in enumerate(lines):
+        s = l.strip()
+        for m in re.finditer(r'\(\s*([\w.]+)\s*&\s*(\w+)\.(\w+)\s*\)\s*==\s*\2\.\3\b', s):
+            v = emap.get(m.group(2), {}).get(m.group(3))
+            if isinstance(v, int) and v > 0 and bin(v).count('1') > 1:
+                hits.append(('flag-test-bugs', 2, path, i + 1, f'(x & {m.group(2)}.{m.group(3)}) == mask with {bin(v).count("1")} bits: needs all of them'))
+        for m in re.finditer(r'(?<![\w.])([\w.]+)\s*!=\s*null\s*&\s*(?!&)(?:!?\s*)\1\.', s):
+            hits.append(('flag-test-bugs', 3, path, i + 1, f'non-short-circuit `{m.group(1)} != null & {m.group(1)}.`: NRE when null'))
+        for m in re.finditer(r'(?<![\w.])([\w.]+)\s*==\s*null\s*\|\s*(?!\|)(?:!?\s*)\1\.', s):
+            hits.append(('flag-test-bugs', 3, path, i + 1, f'non-short-circuit `{m.group(1)} == null | {m.group(1)}.`: NRE when null'))
+
+
+# ------------------------------------------------------- 18 localized-compare
+LOCSIDE = re.compile(r'Locali[sz]\w*\(|\.CatalogName\b|\.Name\b(?!\s*\()|\.\w+String\b(?!\()|GetLocalizedName\(|LocalizedName|DisplayName|\.GetLocalized\w*\(|\.FullName\b|\.FirstName\b|\.LastName\b|ShowName\b|\.Title\b|\.Caption\b|GetName\w*\(\)')
+
+
+def loc_compare(path, lines, spans, hits):
+    for i, l in enumerate(lines):
+        s = l.strip()
+        for m in re.finditer(r'([^=!&|(,]+?)\s*(==|!=)\s*([^=&|);,]+)|([\w.()\[\]]+)\.Equals\(([^;]+?)\)|string\.(?:Compare|Equals)\(([^;]+)\)', s):
+            if m.group(2):
+                x, y = m.group(1), m.group(3)
+            elif m.group(4):
+                x, y = m.group(4), m.group(5)
+            else:
+                parts, _ = split_args('(' + m.group(6) + ')', 0)
+                if len(parts) < 2:
+                    continue
+                x, y = parts[0], parts[1]
+            for p, q in ((x, y), (y, x)):
+                if re.search(r'(?i)(node|xml|element|attr|variable|param|field|type|prop|method|info|file|asm|key|item\w*|row|column|state|smc|stream)\w*\.Name\b', p) and not LOCSIDE.search(p.replace('.Name', '')):
+                    continue  # data / reflection names, not display text
+                if LOCSIDE.search(p) and (re.search(r'\.ToString\(\)\s*$', q) or re.fullmatch(r'\s*"[A-Za-z][A-Za-z ]+"\s*', q)) \
+                        and not re.search(r'"\s*"|== ""', q) and 'Locali' not in q:
+                    hits.append(('localized-compare', 3 if 'ToString' in q or 'Locali' in p else 2, path, i + 1,
+                                 f'display / localized text compared with {q.strip()[:40]}: {s[:110]}'))
+                    break
+
+
+# ------------------------------------------------------- 19 off-by-one-level (gaps of loop-le-count / level-gt-max)
+def off_by_one(path, lines, spans, hits):
+    for a, b in spans:
+        cnt = {}
+        for i in range(a, b + 1):
+            s = lines[i].strip()
+            m = re.match(r'(?:int\s+)?(\w+)\s*=\s*([\w.]+)\.(Count|Length)\s*;', s)
+            if m:
+                cnt[m.group(1)] = m.group(2)
+            for m in re.finditer(r'(?<![\w.])([\w.]*(?:Level|level)\w*)\s*>\s*([\w.]*\.)?(k\w*Max\w*Level\w*|kMax\w*|Max\w*Level\w*)\b(?!\s*[-+(])', s):
+                if re.search(r'\.(SkillLevel|CareerLevel|Level)$', m.group(1)) and m.group(3) in ('MaxSkillLevel', 'HighestLevel', 'MaxLevel'):
+                    continue  # level-gt-max covers these
+                hits.append(('off-by-one-level', 2, path, i + 1, f'{m.group(1)} > {m.group(3)} (never true at the cap?): {s[:110]}'))
+            for m in re.finditer(r'(?<![\w.])([\w.]*(?:Level|level)\w*)\s*==\s*([\w.]*Max\w*)\s*-\s*1\b', s):
+                hits.append(('off-by-one-level', 2, path, i + 1, f'{m.group(1)} == {m.group(2)} - 1: {s[:110]}'))
+            m = re.match(r'(?:for|while)\s*\(.*?(\w+)\s*<=\s*([\w.]+)\s*[;)]', s)
+            if m and (m.group(2) in cnt or re.search(r'\.(Count|Length)$', m.group(2)) and not s.startswith('for')):
+                lst = cnt.get(m.group(2), m.group(2).rsplit('.', 1)[0])
+                if re.search(re.escape(lst) + r'\[\s*' + m.group(1) + r'\s*\]', '\n'.join(lines[i:b + 1])):
+                    hits.append(('off-by-one-level', 3, path, i + 1, f'loop {m.group(1)} <= {m.group(2)} indexes {lst}[{m.group(1)}]: {s[:100]}'))
 
 
 def run_semgrep(root, hits):
@@ -524,6 +1008,11 @@ def run_semgrep(root, hits):
         return
     for x in d.get('results', []):
         cid = x['check_id'].split('.')[-1]
+        if cid in ('inverted-clamp', 'flag-or-test'):
+            p, ln = x['path'], x['start']['line']
+            hits.append(('inverted-clamp' if 'clamp' in cid else 'flag-test-bugs', 2, p, ln,
+                         f'semgrep {cid}: ' + (read(p)[ln - 1].strip()[:120] if os.path.exists(p) else '')))
+            continue
         if cid not in ('dup-operand-pair',):
             continue  # the Python checks cover the other semgrep ids with sentinel / read-count filters
         p = x['path']
@@ -551,6 +1040,10 @@ def main(argv):
     for _, lines in files_text:
         words.update(re.findall(r'\b[A-Za-z_]\w*\b', '\n'.join(lines)))
     emap = enums(files)
+    info = field_info(files_text)
+    xv = xml_values(opts['--tuning']) if '--tuning' in opts else {}
+    if '--tuning' in opts and '--clsmap' in opts:
+        xml_by_file(root, opts['--tuning'], opts['--clsmap'], xv)
     hits = []
     for p, lines in files_text:
         sp = methods(lines)
@@ -561,15 +1054,22 @@ def main(argv):
         actor_only(p, lines, sp, hits)
         one_sided(p, lines, sp, hits)
         gain_loss(p, lines, sp, hits)
+        roll_scale(p, lines, sp, info, xv, hits)
+        buckets(p, lines, sp, info, xv, hits)
+        inv_clamp(p, lines, sp, hits)
+        int_div(p, lines, sp, info, hits)
+        outcome_swap(p, lines, sp, hits)
+        wrong_trait(p, lines, sp, hits)
+        timeout_unit(p, lines, sp, hits)
+        double_apply(p, lines, sp, hits)
+        flag_test(p, lines, sp, emap, hits)
+        loc_compare(p, lines, sp, hits)
+        off_by_one(p, lines, sp, hits)
     lis, other = listeners(files_text, hits)
     for x, where in sorted(lis.items()):
         if other[x] == 0:
             hits.append(('listener-for-unsent-event', 2, where[0][0], where[0][1],
                          f'EventTypeId.{x}: {len(where)} listener(s), never sent in code'))
-    if '--tuning' in opts:
-        xv = xml_values(opts['--tuning'])
-        for p, lines in files_text:
-            roll_scale(p, lines, methods(lines), xv, hits)
     if '--tuning' in opts and '--clsmap' in opts:
         tuned(root, files_text, opts['--tuning'], opts['--clsmap'], words, hits)
     if '--no-semgrep' not in argv:

@@ -67,3 +67,31 @@ rules:
           - pattern: $X.$M($E.$V) || $X.$M($E.$V)
       - pattern-not: $A() || $A()
       - pattern-not: $A() && $A()
+  # ---------------- round 2 (siblings of real bugs; the Python pass ranks them) ----------------
+  # Clamp with the bounds in the wrong order, or a Min/Max that caps the wrong way (Math.Max(x, kMax) never caps).
+  - id: inverted-clamp
+    languages: [csharp]
+    severity: WARNING
+    message: Math.Max/Min against $K caps the wrong way (Max(x, kMax) never caps), or Clamp bounds swapped
+    pattern-either:
+      - patterns:
+          - pattern: Math.Max($X, $K)
+          - metavariable-regex: {metavariable: $K, regex: '^(\w+\.)*k?Max(?!\w*Min)\w*$'}
+      - patterns:
+          - pattern: Math.Min($X, $K)
+          - metavariable-regex: {metavariable: $K, regex: '^(\w+\.)*k?Min(?!ute)(?!\w*Max)\w*$'}
+      - patterns:
+          - pattern: $C.Clamp($X, $HI, $LO)
+          - metavariable-regex: {metavariable: $HI, regex: '(?i)^(\w+\.)*\w*(max|high|upper)\w*$'}
+          - metavariable-regex: {metavariable: $LO, regex: '(?i)^(\w+\.)*\w*(min|low|lower)\w*$'}
+  # Flag tests that are always true / always false: (x | A) != 0, and & bound tighter than | inside a test.
+  - id: flag-or-test
+    languages: [csharp]
+    severity: WARNING
+    message: flag test with | ($F | $X) is always nonzero when $X is; use &
+    pattern-either:
+      - pattern: ($F | $X) != 0
+      - pattern: ($F | $X) == 0
+      - pattern: ($F | $X) > 0
+      - pattern: ($F & $A | $B) != 0
+      - pattern: ($F & $A | $B) == 0
