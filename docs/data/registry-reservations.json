@@ -14151,6 +14151,24 @@
       "what": "usage, build and test plan 12-17",
       "at": "2026-12-17T06:10:24.127Z",
       "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization"
+    },
+    {
+      "id": "fixes-10900",
+      "kind": "fixes",
+      "from": 10900,
+      "to": 10904,
+      "by": "fix/cavesurfaceshow",
+      "what": "cavesurfaceshow(hh), docs/2152",
+      "at": "2026-12-19T12:00:00.000Z"
+    },
+    {
+      "id": "doc-2152",
+      "kind": "doc",
+      "from": 2152,
+      "to": 2152,
+      "by": "fix/cavesurfaceshow",
+      "what": "cave tunnel to a surface marker leaves the Sim hidden",
+      "at": "2026-12-19T12:00:00.000Z"
     }
   ]
 }
