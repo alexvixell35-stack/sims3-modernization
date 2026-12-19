@@ -116,8 +116,8 @@ namespace Ts3Fixes
             System.Collections.Generic.List<Sims3.UI.ItemGridCellItem> items = grid.Items;
             bool same = items.Count == info.mBuffs.Count;
             for (int i = 0; same && i < items.Count; i++) same = items[i].mTag == (object)info.mBuffs[i];
-            int bad = 0;  // cells whose window lost the tag or tooltip the game set (buffgridreuse re-sets both)
-            foreach (Sims3.UI.ItemGridCellItem it in items) if (it.mWin == null || it.mWin.Tag != it.mTag || BgrTip(it.mWin) == null) bad++;
+            int bad = 0;  // cells whose window lost the tag or the display's buff tooltip the game set (BgCellLive; buffgridreuse re-sets both)
+            foreach (Sims3.UI.ItemGridCellItem it in items) if (!BgCellLive(it.mWin, it.mTag, d)) bad++;
             return "buffgridtick grid: matches " + same + " (grid " + items.Count + ", SimInfo " + info.mBuffs.Count + ", Sim " + sim.BuffManager.Count + " buffs, cells bad " + bad + ")" + ctr
                 + "; reuse " + ShortcutOn("buffgridreuse") + ": rebuilds " + c[kBgrRebuilds] + ", kept " + c[kBgrKept] + ", loaded " + c[kBgrLoaded] + ", failed " + c[kBgrFailed]
                 + "; us: reuse rebuild avg " + (sBgrUs[5] == 0 ? 0 : sBgrUs[3] / sBgrUs[5]) + " (n " + sBgrUs[5] + "; clear " + sBgrUs[0] + ", load " + sBgrUs[1] + ", additem " + sBgrUs[2] + " total)"

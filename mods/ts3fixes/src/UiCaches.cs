@@ -29,7 +29,9 @@ namespace Ts3Fixes
     // the same order as the new buff list and none changed polarity (which picks the cell layout) or icon, it updates the
     // cells in place with the game's own UpdateMoodletTimeouts (the only per-cell part that depends on values); cells,
     // tags, tooltip callbacks and order stay those the game built. Any add, remove, reorder or icon/polarity change runs
-    // the game's rebuild. Counters: [76] in-place updates, [77] game rebuilds (while the switch is on).
+    // the game's rebuild. The snapshot holds only for the SimDisplay and grid object it was taken on and while every cell
+    // window still carries its moodlet and that display's tooltip (BgCellLive): a world change (travel) loads a new HUD whose
+    // windows can reuse the old native handles. Counters: [76] in-place updates, [77] game rebuilds (while the switch is on).
     public static partial class Fixes
     {
         static bool sMotiveBarReady, sBuffGridReady;
@@ -182,25 +184,41 @@ namespace Ts3Fixes
 
         struct BuffCell { public IBuff Buff; public BuffPolarity Polarity; public ResourceKey Thumb; }
 
+        // A moodlet cell as the game's rebuild left it on display: the window is alive and still carries the moodlet as its tag
+        // and display's CreateBuffTooltip as its tooltip. Tag and tooltip live in UIManager registries keyed by the native
+        // window handle; after a HUD reload a wrapper we still hold can name a handle that now belongs to another window (a
+        // wish, the travel UI), and its registry entries are that window's (stale moodlets with a wish tooltip after travel, 1219).
+        internal static bool BgCellLive(WindowBase w, object buff, object display)
+        {
+            if (w == null || buff == null || w.Disposed || !ReferenceEquals(w.Tag, buff)) return false;
+            WindowBase.CreateTooltipCallback cb = BgrTip(w);
+            return cb != null && ReferenceEquals(cb.Target, display) && cb.Method.Name == "CreateBuffTooltip";
+        }
+
         public class BuffGridHook
         {
             internal static FieldInfo sGrid;
             static ItemGrid sSnapGrid;               // grid the snapshot belongs to (null = none)
+            // the SimDisplay the snapshot was taken on. Every world change (travel, CAS, Edit Town) unloads the HUD and loads a new
+            // one (LiveModeState.UnloadUI/LoadUI -> HudController), and a window wrapper compares by its native handle (WindowBase ==),
+            // which the new HUD can reuse: so the grid and its display are matched by reference, and each cell by BgCellLive.
+            static object sSnapOwner;
             static readonly List<BuffCell> sSnap = new List<BuffCell>();
 
             public void PopulateHook(SimInfo info)
             {
                 if (!sBuffGridReady || !ShortcutOn("buffgrid"))
                 {
-                    sSnapGrid = null;
+                    sSnapGrid = null; sSnapOwner = null;
                     sSnap.Clear();
                     PopulateOrig(info);
                     return;
                 }
                 int[] c = PatchCounters();
                 ItemGrid grid = sGrid.GetValue(this) as ItemGrid;
-                List<ItemGridCellItem> items = grid != null && grid == sSnapGrid && info != null && info.mBuffs.Count > 0 ? grid.Items : null;
-                if (items != null && Same(items, info.mBuffs))
+                bool snap = grid != null && ReferenceEquals(grid, sSnapGrid) && ReferenceEquals(this, sSnapOwner) && !grid.Disposed
+                    && info != null && info.mBuffs.Count > 0;
+                if (snap && Same(grid.Items, info.mBuffs, this))
                 {
                     c[76]++;
                     TimeoutsOrig();
@@ -209,9 +227,8 @@ namespace Ts3Fixes
                 c[77]++;
                 // buffgridreuse (BuffGridReuse.cs): keep the cells of moodlets that stay; false = the game's rebuild below
                 uint tr = SrcNowUs();  // buffgridreuse timing (BuffGridReuse.cs sBgrUs)
-                bool reused = grid != null && grid == sSnapGrid && info != null && info.mBuffs.Count > 0 && ShortcutOn("buffgridreuse")
-                    && BuffGridReuse(grid, info, sSnap);
-                sSnapGrid = null;
+                bool reused = snap && ShortcutOn("buffgridreuse") && BuffGridReuse(grid, info, sSnap, this);
+                sSnapGrid = null; sSnapOwner = null;
                 sSnap.Clear();
                 if (reused) TimeoutsOrig();
                 else PopulateOrig(info);
@@ -225,7 +242,7 @@ namespace Ts3Fixes
                     cell.Buff = b; cell.Polarity = b.UIBuffPolarity; cell.Thumb = b.ThumbKey;
                     sSnap.Add(cell);
                 }
-                sSnapGrid = grid;
+                sSnapGrid = grid; sSnapOwner = this;
             }
 
             // BuffGridHook.PopulateHook as released in v0.3.4, kept unused: a Sim saved asleep in it lands here by its IL checksum (SsRemap,
@@ -266,15 +283,18 @@ namespace Ts3Fixes
             public void PopulateOrig(SimInfo info) { } // receives SimDisplay.PopulateBuffGrid's original header
             public void TimeoutsOrig() { } // receives SimDisplay.UpdateMoodletTimeouts' header (not replaced)
 
-            // The grid still shows the snapshot, the snapshot is the new buff list in the same order, and no moodlet changed
-            // the polarity (cell layout) or icon it was built with.
-            static bool Same(List<ItemGridCellItem> items, List<IBuff> buffs)
+            // The grid still shows the snapshot (each cell window alive with its moodlet and the display's tooltip), the snapshot
+            // is the new buff list in the same order, and no moodlet changed the polarity (cell layout) or icon it was built with.
+            // PopulateHook_v034's call (frozen body): no display to match, so the cells never count as live and it always rebuilds
+            static bool Same(List<ItemGridCellItem> items, List<IBuff> buffs) { return Same(items, buffs, null); }
+
+            static bool Same(List<ItemGridCellItem> items, List<IBuff> buffs, object display)
             {
                 if (items.Count != sSnap.Count || buffs.Count != sSnap.Count) return false;
                 for (int i = 0; i < sSnap.Count; i++)
                 {
                     BuffCell s = sSnap[i];
-                    if (!ReferenceEquals(items[i].mTag, s.Buff) || !ReferenceEquals(buffs[i], s.Buff)) return false;
+                    if (!ReferenceEquals(items[i].mTag, s.Buff) || !ReferenceEquals(buffs[i], s.Buff) || !BgCellLive(items[i].mWin, s.Buff, display)) return false;
                     if (s.Buff.UIBuffPolarity != s.Polarity || s.Buff.ThumbKey != s.Thumb) return false;
                 }
                 return true;
