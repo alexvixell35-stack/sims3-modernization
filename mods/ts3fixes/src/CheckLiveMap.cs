@@ -286,6 +286,8 @@ namespace Ts3Fixes
                 case "frontroomonce": return EpLive(typeof(FrontRoomHook), 0);
                 case "frontroomoncehh": return EpLive(typeof(FrontRoomHook), 0);
                 case "frontstageowner": return EpLive(typeof(FrontStageOwnerHook), 1);
+                case "fryerfritter": return EpLive(typeof(FryerFritterHook), 1);
+                case "fryerfritterhh": return EpLive(typeof(FryerFritterHook), 1);
                 case "fryertarget": return EpLive(typeof(ShFryerHook), 1);
                 case "fryertargethh": return EpLive(typeof(ShFryerHook), 1);
                 case "fulfilledaxis": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(BfxLoadHook), 1), EpLive(typeof(BfxMentalHook), 1)), EpLive(typeof(BfxNapHook), 1)), EpLive(typeof(BfxPlantHook), 1)), EpLive(typeof(BfxSingedHook), 1)), EpLive(typeof(BfxStoreHook), 1));
