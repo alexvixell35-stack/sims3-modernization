@@ -343,6 +343,8 @@ namespace Ts3Fixes
                 case "intmultiple": return EpLive(typeof(B12ImHook), 1);
                 case "invcache": return EpLive(typeof(PortalInvCacheHook), 0, "sInvField", sInvField, null);
                 case "invitecallreply": return EpLive(typeof(InviteReplyHook), 0, "sPiAccepted", sPiAccepted, typeof(bool), "sPiCaller", sPiCaller, null);
+                case "invitemeetall": return EpLive(typeof(ImaHook), 1);
+                case "invitemeetallhh": return EpLive(typeof(ImaHook), 1);
                 case "invnotyet": return EpLive(typeof(InvNotYetHook), 1);
                 case "jazzparam": return EpLive(typeof(JazzParamHook), 1);
                 case "jetpackflyingbuff": return EpLive(typeof(JetpackBuffHook), 1);

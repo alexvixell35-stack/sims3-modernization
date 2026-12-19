@@ -14151,6 +14151,46 @@
       "what": "usage, build and test plan 12-17",
       "at": "2026-12-17T06:10:24.127Z",
       "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization"
+    },
+    {
+      "id": "fixes-10500",
+      "kind": "fixes",
+      "from": 10500,
+      "to": 10549,
+      "by": "fix/invitemeetall",
+      "what": "social core and outings 12-19: invitemeetall / invitemeetallhh (10500-10503 used), docs/2128",
+      "at": "2026-12-19T12:00:00.000Z",
+      "worktree": "/home/<user>/dev/s3m-social1219"
+    },
+    {
+      "id": "doc-2128",
+      "kind": "doc",
+      "from": 2128,
+      "to": 2128,
+      "by": "fix/invitemeetall",
+      "what": "social core and outings 12-19: invitemeetall",
+      "at": "2026-12-19T12:00:00.000Z",
+      "worktree": "/home/<user>/dev/s3m-social1219"
+    },
+    {
+      "id": "doc-2129",
+      "kind": "doc",
+      "from": 2129,
+      "to": 2129,
+      "by": "fix/invitemeetall",
+      "what": "social core and outings 12-19 (spare)",
+      "at": "2026-12-19T12:00:00.000Z",
+      "worktree": "/home/<user>/dev/s3m-social1219"
+    },
+    {
+      "id": "doc-2130",
+      "kind": "doc",
+      "from": 2130,
+      "to": 2130,
+      "by": "fix/invitemeetall",
+      "what": "social core and outings 12-19 (spare)",
+      "at": "2026-12-19T12:00:00.000Z",
+      "worktree": "/home/<user>/dev/s3m-social1219"
     }
   ]
 }
