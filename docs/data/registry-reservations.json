@@ -14151,6 +14151,24 @@
       "what": "usage, build and test plan 12-17",
       "at": "2026-12-17T06:10:24.127Z",
       "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization"
+    },
+    {
+      "id": "fixes-11600",
+      "kind": "fixes",
+      "from": 11600,
+      "to": 11604,
+      "by": "fix/ageuprecheck",
+      "what": "ageuprecheck / ageuprecheckhh (AgeUpRecheck.cs, docs/2190), reserved by hand: assigned block 11600-11649",
+      "at": "2026-12-19T12:00:00.000Z"
+    },
+    {
+      "id": "doc-2190",
+      "kind": "doc",
+      "from": 2190,
+      "to": 2190,
+      "by": "fix/ageuprecheck",
+      "what": "docs/2190 age-up recheck (assigned docs 2190-2192)",
+      "at": "2026-12-19T12:00:00.000Z"
     }
   ]
 }
