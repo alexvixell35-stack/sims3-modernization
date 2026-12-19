@@ -14151,6 +14151,24 @@
       "what": "usage, build and test plan 12-17",
       "at": "2026-12-17T06:10:24.127Z",
       "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization"
+    },
+    {
+      "id": "fixes-12150",
+      "kind": "fixes",
+      "from": 12150,
+      "to": 12199,
+      "by": "fix/moneytreejournal",
+      "what": "moneytreejournal (MoneyTreeJournal.cs, docs/2223): 12150-12152, 12153-12199 spare; reserved by hand, free in source and registry",
+      "at": "2026-12-19T18:00:00.000Z"
+    },
+    {
+      "id": "doc-2223",
+      "kind": "doc",
+      "from": 2223,
+      "to": 2225,
+      "by": "fix/moneytreejournal",
+      "what": "docs 2223-2225 for the ea-shapes round-2 fixes (2223 moneytreejournal; 2224-2225 spare)",
+      "at": "2026-12-19T18:00:00.000Z"
     }
   ]
 }

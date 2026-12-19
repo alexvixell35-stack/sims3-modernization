@@ -393,6 +393,7 @@ namespace Ts3Fixes
                 case "midlifewishsave": return EpLive(typeof(BMcHook), 2, "sMcWishes", sMcWishes, typeof(uint), "sMcDate", sMcDate, null, "sMcWishes", sMcWishes, null);
                 case "minihomelot": return EpLive(typeof(MiniHomeLotHook), 1);
                 case "modsubclass": return EpLive(typeof(SvcRunHook), 1);
+                case "moneytreejournal": return EpLive(typeof(MtjHook), 0);
                 case "mooddrift": return EpLive(typeof(MdHook), 1, "sMdTarget", sMdTarget, null, "sMdValues", sMdValues, null);
                 case "mooddriftnoalloc": return EpLive(typeof(MdHook), 1, "sMdTarget", sMdTarget, null, "sMdValues", sMdValues, null);
                 case "moodidleflavor": return EpLive(typeof(BMiHook), 1);
