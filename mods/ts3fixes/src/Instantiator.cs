@@ -431,6 +431,8 @@ namespace Ts3Fixes
         [Tunable] public static bool kPicnicCamera = true;    // picniccamera (docs/566 §5): served picnic leaves its map-view callback on the camera (closes placement tools on map view)
         [Tunable] public static bool kUpgradeFailAlarm = true;    // upgradefailalarm (docs/567 §1): a failed upgrade cut short leaves its alarm, which later cancels whatever the Sim is doing
         [Tunable] public static bool kRepairTimeCache = true;    // repairtimecache (docs/567 §2): repair time cached for the last Sim that started (and dropped) a repair is used for the next Sim
+        [Tunable] public static bool kAlarmClockRm = false;    // alarmclockrm (docs/2100): AlarmClock.RemoveSim/Dispose remove the Sim's Global wake alarm through the clock's lot manager (a no-op), so unset+set doubles the ringing chain
+        [Tunable] public static bool kAlarmClockRmHousehold = false;    // alarmclockrmhh: alarmclockrm for household, selected and unknown-scope Sims (the wake alarm is saved Sim data)
         [Tunable] public static bool kWwagonExit = false;    // wwagonexit (docs/964 s3.1): a welcome wagon whose every visit failed (empty OnRouteFailure) exits instead of keeping its neighbours' meta autonomy off for good
         [Tunable] public static bool kBurglarReact = false;  // burglarreact (docs/964 s3.2): a burglar whose alarm / guard-pet reaction never ran leaves (alarm) or goes back to Stealing (pet) instead of standing in the house
         [Tunable] public static bool kCopBreakLeave = false; // copbreakleave (docs/964 s3.3): a party-break cop who found nobody to lecture rides off (EA's unwired BreakUpPartyFinished)

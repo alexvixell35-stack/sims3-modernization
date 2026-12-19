@@ -252569,6 +252569,82 @@
     "expect": "ts3native.log holds savestackdump lines of frames other than #0 that fit, none that is OFF, and session totals with off=0"
   },
   {
+    "id": "alarm-clock-rm",
+    "bug": "AlarmClock.RemoveSim / Dispose call the clock's RemoveAlarm on the Sim's wake alarm, which lives in AlarmManager.Global: nothing is removed, the handle is cleared, and the next Set Alarm starts a second chain that rings again every morning (docs/2100)",
+    "fix": "ts3fixes AlarmClockRm.cs: alarmclockrm + alarmclockrmhh (default off), docs/2100",
+    "save": "any world (pure check; the live line counts Sims with a wake alarm)",
+    "note": "AlarmClockRmCheck 'run' evaluates the remove decision for NPC and household Sims with controls (read-only).",
+    "expect": "off: 'verdict: BROKEN'. on (both switches): 'verdict: FIXED'.",
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "alarmclockrm": false,
+          "alarmclockrmhh": false
+        },
+        "note": "off first",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.AlarmClockRmCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "waitS": 2,
+        "note": "off: EA's path"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "alarmclockrm": true,
+          "alarmclockrmhh": true
+        },
+        "note": "on",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.AlarmClockRmCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "waitS": 2,
+        "note": "on: the fix"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.AlarmClockRmCheck",
+          "args": [
+            "result"
+          ]
+        }
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "alarmclockrm": false,
+          "alarmclockrmhh": false
+        },
+        "note": "back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "alarmclockrm": false,
+          "alarmclockrmhh": false
+        }
+      }
+    ]
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
