@@ -1,8 +1,10 @@
 # 2022: Move dialog stuck on "Processing" after an exception in the move (`moveapplyguard`)
 
-2026-12-13, built from decompiled code, **not run in game**: no harness step can make EA's `Apply` throw (§6). Switch
-`moveapplyguard` (tuning `kMoveApplyGuard`), default ON. `mods/ts3fixes/src/MoveApplyGuard.cs`. No counters. Claims are
-marked [verified] (read in the decompiled game code) or [inferred].
+2026-12-13, built from decompiled code. 2026-12-19: save block added (§7, asked for in the PR #1090 review) and run in
+game with a forced one-time throw (§6, repro `move-applyfail-bp`). Switches `moveapplyguard` (tuning `kMoveApplyGuard`)
+and `moveoutfitskip` (tuning `kMoveOutfitSkip`, §3a), both default ON in this branch. `mods/ts3fixes/src/MoveApplyGuard.cs`.
+No counters. Claims are marked [verified] (read in the decompiled game code, or seen in a game run where it says so) or
+[inferred].
 
 ## 1. Player report
 
@@ -52,10 +54,26 @@ process helps.
      never wrote for it);
   4. `ProgressDialog.Close()` is called (in its own `try`), the call `Apply` did not reach;
   5. the hook returns normally, so `DialogTask` goes on to `StopModal()` and unblocks input.
+
+  Between 3 and 4 it sets the move-failed flag of §7 and shows its notice.
 - With the switch off the hook calls EA's `Apply` with no `try`: EA's behaviour exactly.
 
-[inferred] After the catch the player has the game back: unpaused, quit enabled, the move dialog closed. Not seen in a
-game run (§6).
+[verified, game run §6] After the catch no modal window is left open: `pending_dialogs` answered `open:false` right
+after the move in mag-1219c and mag-1219d. [inferred] The harness driver opens `ProgressDialog` itself and calls `Apply`
+without the Move dialog, so the Move dialog's own `StopModal()` path was not run.
+
+## 3a. Outfit push skip (`moveoutfitskip`)
+
+The throw seen in tests (fall-1213a, mvr-1214a run 2) [verified, log + decompiled]: `Household.AddSims` calls
+`Sim.PushSwitchToOutfitInteraction` for each Sim moving into the active household. EA's `InteractionInstance.Hidden`
+setter runs `InstanceActor?.InteractionQueue.FireQueueChanged()`, so a moving Sim with no `InteractionQueue` throws
+there: `AddSims` stops half way and the household is left with no active household.
+
+`Sim.PushSwitchToOutfitInteraction` is swapped (`MagPushHook`). While a move's `Apply` runs, and only then, the push is
+skipped for a Sim with no `InteractionQueue` or a destroyed one: the change of clothes is cosmetic and could not run
+without a queue anyway. Everywhere else EA's method runs as it is. `MoveApplyGuardCheck` reports `skipped=`; the first
+skip per session is logged. The skip has its own switch so it can stay on with the guard off. The `Apply` swap keeps
+counting the move depth with the guard off, because the skip reads it.
 
 ## 4. What it does not do: no rollback
 
@@ -86,19 +104,81 @@ No `...hh` split is needed here:
   vanilla is unchanged, for the active household and for every other caller of `Apply`.
 - It acts only after EA's code already threw. Vanilla's result at that point is a game that cannot be played or saved.
   The fix changes no Sim, household, lot or money: it closes one dialog, lets EA's own `DialogTask` continue and writes
-  logs.
+  logs. The save block (§7) then refuses saves and trips until the world unloads, which keeps the half-done move out
+  of every save file.
+- `moveoutfitskip` acts only during `Apply`, on a Sim with no `InteractionQueue`, where EA's push throws and stops
+  `AddSims`. Vanilla's result there is a half-done move.
 - A `...hh` switch would have to turn the recovery off for the active household, which is the only household the Move
   dialog serves.
 
 ## 6. Checks
 
-- `reflect_call Ts3Fixes.Fixes.MoveApplyGuardCheck`: `moveapplyguard: on=... live=ok format=ok caught=N last=...`.
-  `live` is the swap check (`CkLive`), `format` a self-test of the exception text (outer and inner exception both
-  present), `caught` the exceptions caught this session, `last` the state line and exception of the last one.
+- `reflect_call Ts3Fixes.Fixes.MoveApplyGuardCheck`: `moveapplyguard: caught=N skipped=N failed=... saves-refused=N
+  trips-refused=N moving=<MovingSituation.MovingInProgress>/<GameplayMovingModel.MovingCurrentlyInProgress>
+  home=<lot id> funds <n> on=... live=ok format=ok outfitskip=... outfitskip-live=ok vacation=<the active Sim's vacation
+  trip test> savetext=(<EA's text for the save-disabled key>) last=...`. The short state comes first because harness
+  logs cut long answers. `live` and `outfitskip-live` are the swap checks (`CkLive`, map built into `CheckLiveMap.cs`),
+  `format` a self-test of the exception text (outer and inner exception both present), `caught` the exceptions caught
+  this session, `last` the state line and exception of the last one.
 - ts3agent `move_active_household_status` returns `apply_guard_caught` and `apply_guard_last`. The harness driver
   `move_active_household` reports `state: "threw"` with that line when the guard caught an exception during its `Apply`
   call (the guard would otherwise hide the throw from the driver's own `catch`).
-- No forced repro: `Apply` throws only on a world or lot condition that is not known yet (§2), and a harness step
-  cannot inject an exception into EA's method. `tools/harness/fix-repro-check.ts` holds an exemption with this reason.
-  Repro `move-apartment-bp` (a plain Bridgeport move) runs with the switch on and must keep passing: that is the
-  no-change check for moves that work.
+- Forced repro `move-applyfail-bp` (Bridgeport, save `Baseline-BP`). `MoveApplyGuardArmThrow` (test only) swaps
+  `MovingSituation.MoveAllActiveSimsToActiveLot` the first time it is called and makes its next call throw once; the
+  release build never swaps it. In a sell-home move that is `Apply`'s last step: the household has moved in on paper
+  and its funds changed, and nobody has been sent. The repro moves the active household to a house
+  (`move_active_household kind house`), checks that no modal window is open, that the flag is set, that the vacation
+  trip test is refused with the notice and that a save is refused. It then reloads the save, checks that the flag is
+  clear and that home and funds are back, makes a normal move and saves it. The `moveapplyguard` exemption in
+  `tools/harness/fix-repro-check.ts` is gone.
+- Results (2026-12-19, queues `mag-1219a` to `mag-1219e`):
+  - mag-1219a: the throw fired and was caught. The step that read `"modal":false` from the status line failed: the
+    harness log cut that line before the field. Also `echo=NO`: EA's `LocalizeString` answers "" for a key with no
+    text, so a refused save would have shown an empty notice. Fixed by the EA key of §7.
+  - mag-1219c and mag-1219d: every deciding step passed. In mag-1219d: before the move home `6C1100337657B720`, funds
+    25919. After the throw: home `6C1100337D1DB570` (the target), funds 96600 (the half-done move: moved in on paper,
+    old home sold), `caught=1 failed=True`, `moving=False/False`, `pending_dialogs` open false, the vacation trip test
+    refused with the notice, the save refused (`saves-refused=1`). After the reload: `failed=False`, home
+    `6C1100337657B720`, funds 25919. The normal move after it applied and its save was written (`load_file`
+    `Verify-Scratch.sims3`).
+  - The harness driver's own read of the catch (`move_active_household` state `threw`) saw it in mag-1219a only. In the
+    three later runs it reported `applied` although the guard had caught the throw (log line, script error file,
+    `caught=1`). Cause not found. The repro decides on `MoveApplyGuardCheck`; the driver step only records.
+  - Script errors: mag-1219c logged two NullReferenceExceptions after its reload, one during the normal move
+    (`Lot.CanSimTreatAsHome`) and one during its save (`PlumbBob.ParentTo`, in an NRaas reset of a sleeping Sim).
+    Neither came back in mag-1219d or in the control repro `move-reload-bp` (the same reload, normal move and save with
+    no forced failure), which logged only ErrorTrap's load-time correction lines.
+  - mag-1219e (final package): the arm answered `armed` but the throw never fired. The move completed (`caught=0`,
+    `moving=True/False`, home the target, funds 96600) and the step that wants `caught=1` failed. [inferred] The late
+    swap of `MoveAllActiveSimsToActiveLot` did not take in that run (the method compiled before the arm without `Patch`
+    noticing). This is a limit of the test hook, not of the fix: `caught=0` at that step means rerun. The throw fired in
+    the four runs before it.
+- Repro `move-apartment-bp` (a plain Bridgeport move) runs with both switches on and must keep passing: that is the
+  no-change check for moves that work. PASS in mag-1219a (7.8 min) and mag-1219e (7.6 min, final package).
+
+## 7. Save block (asked for in the PR #1090 review)
+
+After a caught exception the move is half done (§4), and saving would keep that for good. So `moveapplyguard` also:
+
+- sets a flag when it catches an exception (`sMagFailed`, a static, never saved);
+- swaps `Gameflow.IsSaveDisabled(out string tnsKey)`: while the flag is set it answers true. [verified]
+  `OptionsModel.SaveGameSynchronous` asks it before and after the name dialog, and Edit Town and the Passport ask it
+  too. `OptionsModel.CanSaveGame` does not;
+- swaps EA's four trip tests, `TravelUtil.CanSimTriggerTravelToVacationWorld`, `...FutureWorld`, `...HomeWorld` and
+  `...UniversityWorld` (static, `(Sim actor, ref GreyedOutTooltipCallback)`): while the flag is set they answer false
+  with the notice as tooltip, before anything of the trip runs. [verified] A trip saves through
+  `LoadSaveManager.SaveTravel` from `GameStates.SwitchWorlds`, which does not ask `IsSaveDisabled`;
+- tells the player, at the catch and again on each refused save: "The move failed part way. Saving and travel are off
+  until you load your last save: the household may not be where the game shows it." (English, like the mod's other
+  notices). EA's refused save also shows its own notice for the key `IsSaveDisabled` hands back. That key is EA's
+  `Ui/Caption/Global:SaveDisabled`, the one EA's own save locks use (`AlchemyPotion.DoDrinkBehavior`,
+  `JoinLotBasedActiveCareer.Run`), so it is localized. Our text cannot be the key: `LocalizeString` answers "" for a key
+  with no text [verified in game, mag-1219a `echo=NO`];
+- clears the flag when the world unloads (`World.OnWorldQuitEventHandler`), so loading the last save, or any save,
+  ends the block.
+
+[verified, game run §6] Manual save refused, vacation trip refused, flag cleared by the reload, home and funds back,
+saving works after it. [inferred, from the review and the code] Autosave and save-and-quit go through the same
+`SaveGameSynchronous` and are refused the same way; not run in game. Not covered: a mod that saves by calling
+`LoadSaveManager.SaveGame` itself without asking `IsSaveDisabled`. With `moveapplyguard` off none of this runs (no
+catch, no flag). `moveoutfitskip` needs no block of its own: it never leaves a move half done.

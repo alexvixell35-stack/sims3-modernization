@@ -660,6 +660,7 @@ namespace Ts3Fixes
         [Tunable] public static bool kStairObjPassHh = false;  // stairobjpasshh: the same for household and selected Sims (acts only with stairobjpass)
         [Tunable] public static bool kStairReset = true;  // ON in the v0.3.4 RC (fixed-by-us contributor fix, Rodney 2026-12-10); stairreset (docs/876): a stair walk on deleted or hidden stairs ends; camera stair mode reset after a reset mid-walk
         [Tunable] public static bool kStairResetHh = false;  // stairresethh: the same for household and selected Sims (acts only with stairreset)
+        [Tunable] public static bool kMoveOutfitSkip = true;  // moveoutfitskip (docs/2022 §3a): during GameplayMovingModel.Apply, a Sim with no InteractionQueue gets no outfit push (EA's InteractionInstance.Hidden setter throws there and stops Household.AddSims half way)
         [Tunable] public static bool kMoveApplyGuard = true;  // moveapplyguard (docs/2022): an exception in GameplayMovingModel.Apply (the Move dialog's Accept) is logged in full and ProgressDialog is closed, so the dialog ends and the game can be played (EA: move dialog and "Processing" stay for good, nothing logged); the half-applied move is not rolled back  ON
         [Tunable] public static bool kSeatReach = true;  // seatreach: an NPC that cannot reach a seat (chair, stool, sofa, bench) waits a grace, walks there through objects, or (seatsnap) is put on the slot (DoorSeat.cs, docs/686 §39.4)
         [Tunable] public static bool kSeatReachHh = true;  // seatreachhh: the same for household and selected Sims

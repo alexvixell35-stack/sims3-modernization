@@ -233286,5 +233286,295 @@
       }
     ],
     "expect": "Apply returns (state applied, no error); 90-150 s later the household's home is the target apartment, no modal window is open, moving 0 and moving_in_progress false. A FAIL at step 1 = Apply threw / never returned; at step 4 = the move never completed (the player's freeze): the last answer's modal_title and each Sim's lot / interaction say where it hangs"
+  },
+  {
+    "id": "move-applyfail-bp",
+    "bug": "PR #1090 review: when GameplayMovingModel.Apply throws, moveapplyguard closes the dialogs but the move is half done (household moved in on paper, funds changed, nobody sent there); the player or autosave could save that state for good",
+    "fix": "ts3fixes moveapplyguard save block (MoveApplyGuard.cs, docs/2022 §7): a caught exception sets a not-saved flag; Gameflow.IsSaveDisabled refuses every save, EA's four trip tests refuse every trip, the player is told once, the world unload clears it",
+    "save": "Baseline-BP",
+    "switches": [
+      "moveapplyguard",
+      "moveoutfitskip"
+    ],
+    "note": "Forced failure: MoveApplyGuardArmThrow swaps a test hook onto MovingSituation.MoveAllActiveSimsToActiveLot that throws once; in a sell-home move (kind house moves every Sim) that is Apply's last step. The scratch save name Verify-Scratch never overwrites the Baseline save.",
+    "steps": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MoveApplyGuardCheck"
+        },
+        "note": "before: no block, trips allowed; note home= and funds for the reload check",
+        "mustMatch": "failed=False .*savetext=\\("
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MoveApplyGuardArmThrow"
+        },
+        "note": "test only: the next MoveAllActiveSimsToActiveLot throws once",
+        "mustMatch": "test throw armed"
+      },
+      {
+        "cmd": "move_active_household",
+        "args": {
+          "kind": "house"
+        },
+        "waitS": 1,
+        "note": "sell-home move with the throw armed; done once Apply returned",
+        "until": {
+          "cmd": "move_active_household_status",
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 120
+        }
+      },
+      {
+        "cmd": "move_active_household_status",
+        "note": "records the driver's view only: its read of the guard's catch (state threw) saw it in mag-1219a but not in mag-1219b to d, cause not found; step 8 (MoveApplyGuardCheck) decides"
+      },
+      {
+        "cmd": "pending_dialogs",
+        "note": "records the modal window, if any, with its text (the status answer is cut before its modal field in the log)"
+      },
+      {
+        "cmd": "game_state",
+        "note": "no modal window left open: the guard closed the dialogs (a few frames allowed)",
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "modal",
+              "equals": false
+            }
+          ],
+          "everyS": 1,
+          "maxS": 30
+        }
+      },
+      {
+        "cmd": "pending_dialogs",
+        "note": "no modal window after the wait",
+        "mustMatch": "\"open\":false"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MoveApplyGuardCheck"
+        },
+        "note": "the guard caught the test throw and set the flag. caught=0 here means the late test swap did not take (once in 5 runs, mag-1219e): rerun",
+        "mustMatch": "caught=1 .*failed=True .*last=.*one-time throw"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MoveApplyGuardCheck"
+        },
+        "note": "trip greyed out with the notice",
+        "mustMatch": "vacation=False \\(The move failed part way"
+      },
+      {
+        "cmd": "save_game",
+        "args": {
+          "name": "Verify-Scratch"
+        },
+        "waitS": 20,
+        "note": "a save attempt (EA's OptionsModel.SaveGame, the path of the save button, autosave and save-and-quit)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MoveApplyGuardCheck"
+        },
+        "note": "the save was refused by IsSaveDisabled",
+        "mustMatch": "saves-refused=1 "
+      },
+      {
+        "cmd": "load_save",
+        "args": {
+          "file": "Baseline-BP.sims3",
+          "reload": true
+        },
+        "waitS": 10,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "in_world",
+              "equals": true
+            },
+            {
+              "path": "load_file",
+              "equals": "Baseline-BP.sims3"
+            },
+            {
+              "path": "sub_state",
+              "equals": "LiveModeState"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 300
+        },
+        "note": "reload the last save (EA's in-game load path): the world unload must clear the block"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MoveApplyGuardCheck"
+        },
+        "note": "after the reload: block cleared, trips allowed; home= and funds must equal the first check",
+        "mustMatch": "failed=False"
+      },
+      {
+        "cmd": "move_active_household",
+        "args": {
+          "kind": "house"
+        },
+        "waitS": 1,
+        "note": "a normal sell-home move after the reload (the test hook is swapped in but unarmed: EA's method runs)",
+        "until": {
+          "cmd": "move_active_household_status",
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 120
+        }
+      },
+      {
+        "cmd": "move_active_household_status",
+        "note": "the normal move applied",
+        "mustMatch": "\"state\":\"applied\""
+      },
+      {
+        "cmd": "save_game",
+        "args": {
+          "name": "Verify-Scratch"
+        },
+        "waitS": 30,
+        "note": "saving works after a normal move"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MoveApplyGuardCheck"
+        },
+        "note": "no further refusal: the save went through",
+        "mustMatch": "saves-refused=1 "
+      },
+      {
+        "cmd": "game_state",
+        "note": "the scratch save is the loaded file now",
+        "mustMatch": "Verify-Scratch"
+      }
+    ],
+    "expect": "step 2 test throw armed; steps 5-7 no modal window open after the move; step 8 caught=1 failed=True with the one-time throw as last; step 9 vacation=False with the notice as tooltip; step 11 saves-refused=1; step 13 after the reload failed=False, home and funds as in step 1; the normal move applies and its save goes through (step 17 saves-refused still 1, step 18 game_state load_file Verify-Scratch)"
+  },
+  {
+    "id": "move-reload-bp",
+    "bug": "control for move-applyfail-bp: script errors seen after its in-session reload + normal move (mag-1219c: Lot.CanSimTreatAsHome NRE during the move, PlumbBob.ParentTo NRE in an NRaas reset during the save); not seen in a fresh-session move (move-apartment-bp)",
+    "fix": "none (control): the same reload + normal move + save with no forced failure before it",
+    "save": "Baseline-BP",
+    "switches": [],
+    "note": "Forced failure: MoveApplyGuardArmThrow swaps a test hook onto MovingSituation.MoveAllActiveSimsToActiveLot that throws once; in a sell-home move (kind house moves every Sim) that is Apply's last step. The scratch save name Verify-Scratch never overwrites the Baseline save.",
+    "steps": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MoveApplyGuardCheck"
+        },
+        "note": "before: nothing caught",
+        "mustMatch": "caught=0 .*failed=False"
+      },
+      {
+        "cmd": "load_save",
+        "args": {
+          "file": "Baseline-BP.sims3",
+          "reload": true
+        },
+        "waitS": 10,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "in_world",
+              "equals": true
+            },
+            {
+              "path": "load_file",
+              "equals": "Baseline-BP.sims3"
+            },
+            {
+              "path": "sub_state",
+              "equals": "LiveModeState"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 300
+        },
+        "note": "reload the last save (EA's in-game load path): the world unload must clear the block"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MoveApplyGuardCheck"
+        },
+        "note": "after the reload: block cleared, trips allowed; home= and funds must equal the first check",
+        "mustMatch": "failed=False"
+      },
+      {
+        "cmd": "move_active_household",
+        "args": {
+          "kind": "house"
+        },
+        "waitS": 1,
+        "note": "a normal sell-home move after the reload (the test hook is swapped in but unarmed: EA's method runs)",
+        "until": {
+          "cmd": "move_active_household_status",
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 120
+        }
+      },
+      {
+        "cmd": "move_active_household_status",
+        "note": "the normal move applied",
+        "mustMatch": "\"state\":\"applied\""
+      },
+      {
+        "cmd": "save_game",
+        "args": {
+          "name": "Verify-Scratch"
+        },
+        "waitS": 30,
+        "note": "saving works after a normal move"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MoveApplyGuardCheck"
+        },
+        "note": "no further refusal: the save went through",
+        "mustMatch": "saves-refused=0 "
+      },
+      {
+        "cmd": "game_state",
+        "note": "the scratch save is the loaded file now",
+        "mustMatch": "Verify-Scratch"
+      }
+    ],
+    "expect": "same as move-applyfail-bp after its reload: failed=False, the normal move applies and its save goes through; compare the job ScriptError files with move-applyfail-bp's"
   }
 ]

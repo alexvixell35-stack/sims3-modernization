@@ -1,0 +1,53 @@
+{
+  "name": "mag-1219e",
+  "note": "mag-1219e: #1090 final package 9942cabf0107: move-applyfail-bp (driver step record-only) + move-apartment-bp no-change check",
+  "rewind": "off",
+  "stopQueueOnFail": false,
+  "agentPackage": "game-copy/mvr-1213b/ts3agent.package",
+  "jobs": [
+    {
+      "asi": "game-copy/rewind-clouded-1207/ts3native.asi",
+      "iniBase": "game-copy/rewind-clouded-1207/ts3native.ini",
+      "fixesPackage": "game-copy/mag-1219d/ts3fixes.package",
+      "pinReason": "PR #1090 branch + save block (fix/moveapplyguard-saveblock), mvr-1213b agent",
+      "releaseDefaults": true,
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "ini": {
+        "Startup.DxDiagCache": 1
+      },
+      "id": "bp-move-applyfail-5",
+      "save": "Baseline-BP",
+      "note": "[est 10 min] move-applyfail-bp: forced throw in Apply, save + trip refused, reload clears it, normal move + save after",
+      "scriptErrorsMax": 20,
+      "timeoutMin": 35,
+      "run": {
+        "repro": "move-applyfail-bp"
+      }
+    },
+    {
+      "asi": "game-copy/rewind-clouded-1207/ts3native.asi",
+      "iniBase": "game-copy/rewind-clouded-1207/ts3native.ini",
+      "fixesPackage": "game-copy/mag-1219d/ts3fixes.package",
+      "pinReason": "PR #1090 branch + save block (fix/moveapplyguard-saveblock), mvr-1213b agent",
+      "releaseDefaults": true,
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "ini": {
+        "Startup.DxDiagCache": 1
+      },
+      "id": "bp-move-apartment-2",
+      "save": "Baseline-BP",
+      "note": "[est 8 min] move-apartment-bp: no-change check for a move that works",
+      "scriptErrorsMax": 20,
+      "timeoutMin": 25,
+      "run": {
+        "repro": "move-apartment-bp"
+      }
+    }
+  ]
+}

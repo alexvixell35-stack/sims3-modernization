@@ -1,0 +1,53 @@
+{
+  "name": "mag-1219d",
+  "note": "mag-1219d: #1090 save block run 4 (check prints home/funds and EA moving flags first) + control move-reload-bp (reload + normal move, no forced failure)",
+  "rewind": "off",
+  "stopQueueOnFail": false,
+  "agentPackage": "game-copy/mvr-1213b/ts3agent.package",
+  "jobs": [
+    {
+      "asi": "game-copy/rewind-clouded-1207/ts3native.asi",
+      "iniBase": "game-copy/rewind-clouded-1207/ts3native.ini",
+      "fixesPackage": "game-copy/mag-1219d/ts3fixes.package",
+      "pinReason": "PR #1090 branch + save block (fix/moveapplyguard-saveblock), mvr-1213b agent",
+      "releaseDefaults": true,
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "ini": {
+        "Startup.DxDiagCache": 1
+      },
+      "id": "bp-move-applyfail-4",
+      "save": "Baseline-BP",
+      "note": "[est 10 min] move-applyfail-bp: forced throw in Apply, save + trip refused, reload clears it, normal move + save after",
+      "scriptErrorsMax": 20,
+      "timeoutMin": 35,
+      "run": {
+        "repro": "move-applyfail-bp"
+      }
+    },
+    {
+      "asi": "game-copy/rewind-clouded-1207/ts3native.asi",
+      "iniBase": "game-copy/rewind-clouded-1207/ts3native.ini",
+      "fixesPackage": "game-copy/mag-1219d/ts3fixes.package",
+      "pinReason": "PR #1090 branch + save block (fix/moveapplyguard-saveblock), mvr-1213b agent",
+      "releaseDefaults": true,
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "ini": {
+        "Startup.DxDiagCache": 1
+      },
+      "id": "bp-move-reload-1",
+      "save": "Baseline-BP",
+      "note": "[est 8 min] move-reload-bp: control, reload + normal move + save, no forced failure",
+      "scriptErrorsMax": 20,
+      "timeoutMin": 25,
+      "run": {
+        "repro": "move-reload-bp"
+      }
+    }
+  ]
+}

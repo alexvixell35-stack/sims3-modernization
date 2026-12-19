@@ -8,6 +8,7 @@ using Sims3.Gameplay.Autonomy;
 using Sims3.Gameplay.CAS;
 using Sims3.Gameplay.Core;
 using Sims3.Gameplay.Moving;
+using Sims3.Gameplay.Visa;
 using Sims3.SimIFace;
 using Sims3.SimIFace.CAS;
 using Sims3.UI;
@@ -31,6 +32,13 @@ namespace Ts3Fixes
     // AddSims stops half way and the household is left with no active household. While Apply runs (and only then), the
     // guard skips that outfit push for a Sim with no InteractionQueue (or a destroyed one): the change of clothes is
     // cosmetic and could not run without a queue anyway. sMagSkipped counts them; the first one per session is logged.
+    // That skip has its own switch, moveoutfitskip (tuning kMoveOutfitSkip, default ON), so it can stay on with the guard off.
+    // Save block (docs/2022 §7, asked for in PR #1090): after a caught exception the move is half done (household on the
+    // new lot with its funds changed and nobody sent there, or Sims split between households), and saving would keep that
+    // for good. So a caught exception sets sMagFailed (not saved): Gameflow.IsSaveDisabled answers true (every save, autosave
+    // and save-and-quit asks it), EA's four trip tests (TravelUtil.CanSimTriggerTravelTo*World) answer false (a trip saves
+    // through LoadSaveManager.SaveTravel, which does not ask), the player is told at the throw and again on each refused
+    // save (beside EA's own save-disabled notice) or trip tooltip, and the world's unload clears it.
     public static partial class Fixes
     {
         const BindingFlags kMagI = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
@@ -39,11 +47,47 @@ namespace Ts3Fixes
         static int sMagDepth;          // > 0 while EA's Apply runs under the hook
         static int sMagSkipped;        // outfit pushes skipped during Apply: a Sim with no InteractionQueue
         static string sMagLast = "";   // state + exception line of the last one
+        static bool sMagFailed;        // a caught Apply left the move half done: no save and no trip until the world unloads
+        static int sMagSaveRefused;    // saves refused for it (Gameflow.IsSaveDisabled)
+        static int sMagTripRefused;    // trip tests refused for it (TravelUtil.CanSimTriggerTravelTo*World)
+        static bool sMagThrowPatched, sMagThrowArmed;   // test only: MoveApplyGuardArmThrow
+        // English only, like the mod's other notices. Not a string key: LocalizeString answers "" for a key with no text
+        // (BlankTns.cs; in game echo=NO, mag-1219a), so EA's refused-save notice gets its own key, kMagSaveKey.
+        const string kMagFailText = "The move failed part way. Saving and travel are off until you load your last save: the household may not be where the game shows it.";
+        // EA's own notice key for a save lock (AlchemyPotion.DoDrinkBehavior and JoinLotBasedActiveCareer.Run hand it to
+        // Gameflow.DisableSave), so the refused save shows EA's localized "saving is disabled" text next to kMagFailText
+        const string kMagSaveKey = "Ui/Caption/Global:SaveDisabled";
 
         static void ApplyMoveApplyGuard()
         {
             Patch(typeof(GameplayMovingModel), "Apply", Type.EmptyTypes, typeof(MagHook), "ApplyHook", "MagApplyOrig");
             Patch(typeof(Sim), "PushSwitchToOutfitInteraction", new Type[] { typeof(Sim.ClothesChangeReason), typeof(OutfitCategories) }, typeof(MagPushHook), "PushHook", "MagPushOrig");
+            Patch(typeof(Sims3.Gameplay.Gameflow), "IsSaveDisabled", new Type[] { typeof(string).MakeByRefType() }, typeof(MagSaveHook), "SaveHook", "MagSaveOrig");
+            Type[] trip = { typeof(Sim), typeof(GreyedOutTooltipCallback).MakeByRefType() };
+            Patch(typeof(TravelUtil), "CanSimTriggerTravelToVacationWorld", trip, typeof(MagTripHook), "VacationHook", "VacationOrig");
+            Patch(typeof(TravelUtil), "CanSimTriggerTravelToFutureWorld", trip, typeof(MagTripHook), "FutureHook", "FutureOrig");
+            Patch(typeof(TravelUtil), "CanSimTriggerTravelToHomeWorld", trip, typeof(MagTripHook), "HomeHook", "HomeOrig");
+            Patch(typeof(TravelUtil), "CanSimTriggerTravelToUniversityWorld", trip, typeof(MagTripHook), "UniversityHook", "UniversityOrig");
+            World.OnWorldQuitEventHandler -= MagWorldQuit;
+            World.OnWorldQuitEventHandler += MagWorldQuit;
+        }
+
+        // the reloaded (or next) world can be saved again
+        static void MagWorldQuit(object sender, EventArgs e) { sMagFailed = false; sMagThrowArmed = false; }
+
+        // No rollback (docs/2022 §4); the half-done move must not reach a save file, so saves and trips stop here
+        static void MagFail()
+        {
+            sMagFailed = true;
+            ShortcutLog("moveapplyguard: saving and travel are off until the world unloads");
+            MagNotice();
+        }
+
+        static void MagNotice()
+        {
+            try { StyledNotification.Show(new StyledNotification.Format(kMagFailText, StyledNotification.NotificationStyle.kSystemMessage)); }
+            catch (ResetException) { throw; }
+            catch (Exception) { }
         }
 
         static object MagField(object model, string name)
@@ -144,22 +188,54 @@ namespace Ts3Fixes
             string text = MagText(probe);
             bool fmt = text.IndexOf("InvalidOperationException: outer") >= 0 && text.IndexOf("INNER: System.NullReferenceException: inner") >= 0;
             string live = CkLive("moveapplyguard");
-            return "moveapplyguard: on=" + ShortcutOn("moveapplyguard") + " live=" + (live == "" ? "ok" : live) + " format=" + (fmt ? "ok" : "BAD")
-                + " caught=" + sMagCaught + " skipped=" + sMagSkipped + " last=" + (sMagLast == "" ? "(none)" : sMagLast);
+            string skipLive = CkLive("moveoutfitskip");
+            string saveText = Sims3.Gameplay.Utilities.Localization.LocalizeString(kMagSaveKey);
+            string vacation = "no active Sim";
+            Sim actor = Sim.ActiveActor;
+            if (actor != null)
+            {
+                GreyedOutTooltipCallback cb = null;
+                vacation = TravelUtil.CanSimTriggerTravelToVacationWorld(actor, ref cb).ToString();
+                try { if (cb != null) vacation += " (" + cb() + ")"; } catch (Exception) { vacation += " (tooltip threw)"; }
+            }
+            Household hh = Household.ActiveHousehold;
+            string home = hh == null ? "none" : (hh.LotHome != null ? hh.LotHome.LotId.ToString("X") : "no home") + " funds " + hh.FamilyFunds;
+            // short state first: harness logs cut long answers
+            return "moveapplyguard: caught=" + sMagCaught + " skipped=" + sMagSkipped + " failed=" + sMagFailed + " saves-refused=" + sMagSaveRefused
+                + " trips-refused=" + sMagTripRefused + " moving=" + MovingSituation.MovingInProgress + "/" + GameplayMovingModel.MovingCurrentlyInProgress
+                + " home=" + home + " on=" + ShortcutOn("moveapplyguard") + " live=" + (live == "" ? "ok" : live) + " format=" + (fmt ? "ok" : "BAD")
+                + " outfitskip=" + ShortcutOn("moveoutfitskip") + " outfitskip-live=" + (skipLive == "" ? "ok" : skipLive)
+                + " vacation=" + vacation + " savetext=" + (string.IsNullOrEmpty(saveText) ? "EMPTY" : "(" + saveText + ")")
+                + " last=" + (sMagLast == "" ? "(none)" : sMagLast);
+        }
+
+        // Test only (docs/2022 §6): the next MovingSituation.MoveAllActiveSimsToActiveLot throws once. In a sell-home move that
+        // is Apply's last step, after the household moved in on paper and before any Sim is sent: a real half-done move. The
+        // hook is swapped in by the first call here, never at startup (refused if a move already ran this session).
+        public static object MoveApplyGuardArmThrow()
+        {
+            if (!sMagThrowPatched)
+                sMagThrowPatched = Patch(typeof(MovingSituation), "MoveAllActiveSimsToActiveLot",
+                    new Type[] { typeof(Lot), typeof(Lot), typeof(List<Sim>), typeof(bool), typeof(Dictionary<ObjectGuid, ObjectGuid>) },
+                    typeof(MagThrowHook), "ThrowHook", "MagThrowOrig");
+            sMagThrowArmed = sMagThrowPatched;
+            return "moveapplyguard: test throw " + (sMagThrowArmed ? "armed" : "NOT armed (swap refused, see the applied log)");
         }
 
         public class MagHook
         {
             public void ApplyHook()
             {
-                if (!ShortcutOn("moveapplyguard")) { MagApplyOrig(); return; }
-                string before = MagState(this);
-                sMagDepth++;
+                bool guard = ShortcutOn("moveapplyguard");
+                string before = guard ? MagState(this) : null;
+                sMagDepth++;   // moveoutfitskip reads it, so it is kept with the guard off too
                 try { MagApplyOrig(); }
                 catch (ResetException) { throw; }
                 catch (Exception e)
                 {
+                    if (!guard) throw;   // guard off: the exception goes on to EA's task as before
                     try { MagCaught(before + ", " + MagSims(this), e); } catch (Exception) { }
+                    MagFail();
                     // EA closes it in Apply's last statement; Close yields once, so a reset may arrive here
                     try { ProgressDialog.Close(); } catch (ResetException) { throw; } catch (Exception) { }
                 }
@@ -174,7 +250,7 @@ namespace Ts3Fixes
         {
             public void PushHook(Sim.ClothesChangeReason reason, OutfitCategories category)
             {
-                if (sMagDepth > 0 && ShortcutOn("moveapplyguard"))
+                if (sMagDepth > 0 && ShortcutOn("moveoutfitskip"))
                 {
                     Sim me = (object)this as Sim;
                     if (me == null || me.HasBeenDestroyed || me.InteractionQueue == null)
@@ -194,6 +270,71 @@ namespace Ts3Fixes
                 MagPushOrig(reason, category);
             }
             public void MagPushOrig(Sim.ClothesChangeReason reason, OutfitCategories category) { } // receives Sim.PushSwitchToOutfitInteraction
+        }
+
+        // Gameflow.IsSaveDisabled(out tnsKey): while sMagFailed every save is refused: EA shows its notice for kMagSaveKey and
+        // kMagFailText is shown again beside it, so the player sees why
+        // (OptionsModel.SaveGameSynchronous asks it before and after the name dialog; Edit Town and the Passport ask it too)
+        public class MagSaveHook
+        {
+            public bool SaveHook(out string tnsKey)
+            {
+                if (sMagFailed) { sMagSaveRefused++; MagNotice(); tnsKey = kMagSaveKey; return true; }
+                return MagSaveOrig(out tnsKey);
+            }
+            public bool MagSaveOrig(out string tnsKey) { tnsKey = null; return false; } // receives Sims3.Gameplay.Gameflow.IsSaveDisabled
+        }
+
+        // TravelUtil.CanSimTriggerTravelTo{Vacation,Future,Home,University}World: EA's tests behind every trip interaction.
+        // While sMagFailed the trip is greyed out with kMagFailText, before anything of the trip runs.
+        public class MagTripHook
+        {
+            static bool Off(ref GreyedOutTooltipCallback callback)
+            {
+                if (!sMagFailed) return false;
+                sMagTripRefused++;
+                callback = delegate { return kMagFailText; };
+                return true;
+            }
+            public static bool VacationHook(Sim actor, ref GreyedOutTooltipCallback callback)
+            {
+                try { if (Off(ref callback)) return false; } catch (ResetException) { throw; } catch (Exception) { }
+                return VacationOrig(actor, ref callback);
+            }
+            public static bool FutureHook(Sim actor, ref GreyedOutTooltipCallback callback)
+            {
+                try { if (Off(ref callback)) return false; } catch (ResetException) { throw; } catch (Exception) { }
+                return FutureOrig(actor, ref callback);
+            }
+            public static bool HomeHook(Sim actor, ref GreyedOutTooltipCallback callback)
+            {
+                try { if (Off(ref callback)) return false; } catch (ResetException) { throw; } catch (Exception) { }
+                return HomeOrig(actor, ref callback);
+            }
+            public static bool UniversityHook(Sim actor, ref GreyedOutTooltipCallback callback)
+            {
+                try { if (Off(ref callback)) return false; } catch (ResetException) { throw; } catch (Exception) { }
+                return UniversityOrig(actor, ref callback);
+            }
+            public static bool VacationOrig(Sim actor, ref GreyedOutTooltipCallback callback) { return false; } // receives EA's method
+            public static bool FutureOrig(Sim actor, ref GreyedOutTooltipCallback callback) { return false; } // receives EA's method
+            public static bool HomeOrig(Sim actor, ref GreyedOutTooltipCallback callback) { return false; } // receives EA's method
+            public static bool UniversityOrig(Sim actor, ref GreyedOutTooltipCallback callback) { return false; } // receives EA's method
+        }
+
+        // test only, swapped in by MoveApplyGuardArmThrow
+        public class MagThrowHook
+        {
+            public static void ThrowHook(Lot oldLot, Lot targetLot, List<Sim> movingSims, bool movingFurniture, Dictionary<ObjectGuid, ObjectGuid> originalsToClones)
+            {
+                if (sMagThrowArmed)
+                {
+                    sMagThrowArmed = false;
+                    throw new InvalidOperationException("moveapplyguard test: one-time throw in MovingSituation.MoveAllActiveSimsToActiveLot (MoveApplyGuardArmThrow)");
+                }
+                MagThrowOrig(oldLot, targetLot, movingSims, movingFurniture, originalsToClones);
+            }
+            public static void MagThrowOrig(Lot oldLot, Lot targetLot, List<Sim> movingSims, bool movingFurniture, Dictionary<ObjectGuid, ObjectGuid> originalsToClones) { } // receives EA's method
         }
     }
 }
