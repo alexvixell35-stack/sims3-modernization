@@ -14151,6 +14151,24 @@
       "what": "usage, build and test plan 12-17",
       "at": "2026-12-17T06:10:24.127Z",
       "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization"
+    },
+    {
+      "id": "fixes-11650",
+      "kind": "fixes",
+      "from": 11650,
+      "to": 11699,
+      "by": "fix/houseboatsailor",
+      "what": "trait math fixes block, reserved by hand: houseboatsailor 11650-11653 (docs/2193), 11654-11699 spare",
+      "at": "2026-12-19T20:00:00.000Z"
+    },
+    {
+      "id": "doc-2193",
+      "kind": "doc",
+      "from": 2193,
+      "to": 2195,
+      "by": "fix/houseboatsailor",
+      "what": "trait math fixes, reserved by hand: 2193 houseboatsailor, 2194-2195 spare",
+      "at": "2026-12-19T20:00:00.000Z"
     }
   ]
 }

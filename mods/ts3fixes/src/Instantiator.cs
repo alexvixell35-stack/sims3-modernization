@@ -1322,6 +1322,8 @@ namespace Ts3Fixes
         [Tunable] public static bool kMeteorMagnetOrphan = true;    // meteormagnetorphan (docs/587 EP3 §8.9): a cancelled meteor-magnet attract destroys its out-of-world fragment
         [Tunable] public static bool kDaycareLateAlarm = true;    // daycarelatealarm (docs/587 EP3 §8.10): a late-parent daycare alarm for a child who already left is skipped instead of throwing
         [Tunable] public static bool kBoxOfMysteryWooHoo = true;    // boxofmysterywoohoo (docs/587 EP3 §8.11): Try for Baby in the Box of Mystery rolls pregnancy only after a woohoo that happened
+        [Tunable] public static bool kHouseboatSailor = false;    // houseboatsailor (docs/2193): Pregnancy.ApplyInitialMutationFactors rolls the 0-1 houseboat Sailor chance on a 0-100 scale (0.3 % instead of 30 %)
+        [Tunable] public static bool kHouseboatSailorHh = false;    // houseboatsailorhh (docs/2193): the same for household mothers
         [Tunable] public static bool kBodySculptorWeight = true;    // bodysculptorweight (docs/587 EP3 §8.12): the body sculptor no longer mirrors thin weights (Thin makes thin Sims thinner)
         [Tunable] public static bool kNectarConsignValue = true;    // nectarconsignvalue (docs/587 EP3 §8.13): consignment-shop nectar bottles roll their value over the tuned range, not its minimum
         [Tunable] public static bool kStrayGnomeTns = true;    // straygnometns (docs/587 EP3 §8.14): the stray-wildlife gnome notice names the chosen animal, once
