@@ -14151,6 +14151,24 @@
       "what": "usage, build and test plan 12-17",
       "at": "2026-12-17T06:10:24.127Z",
       "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization"
+    },
+    {
+      "id": "fixes-11100",
+      "kind": "fixes",
+      "from": 11100,
+      "to": 11149,
+      "by": "fix/burglarfightspot",
+      "what": "burglarfightspot (BurglarFightSpot.cs, docs/2162): burglar walks to a spot where the cop's fight jig fits, reserved by hand past 9999",
+      "at": "2026-12-19T13:00:00.000Z"
+    },
+    {
+      "id": "doc-2162",
+      "kind": "doc",
+      "from": 2162,
+      "to": 2162,
+      "by": "fix/burglarfightspot",
+      "what": "burglar fight spot (burglarfightspot)",
+      "at": "2026-12-19T13:00:00.000Z"
     }
   ]
 }
