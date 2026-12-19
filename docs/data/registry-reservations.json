@@ -14151,6 +14151,26 @@
       "what": "usage, build and test plan 12-17",
       "at": "2026-12-17T06:10:24.127Z",
       "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization"
+    },
+    {
+      "id": "doc-2175",
+      "kind": "doc",
+      "from": 2175,
+      "to": 2177,
+      "by": "fix/invpickhide",
+      "what": "inventory/carry error-logic fixes 12-19 (2175 invpickhide, 2176-2177 spare)",
+      "at": "2026-12-19T12:00:00.000Z",
+      "worktree": "/home/<user>/dev/s3m-invpick"
+    },
+    {
+      "id": "fixes-11350",
+      "kind": "fixes",
+      "from": 11350,
+      "to": 11399,
+      "by": "fix/invpickhide",
+      "what": "inventory/carry fixes 12-19: invpickhide 11350-11353 (past the contributor range, reserved by hand)",
+      "at": "2026-12-19T12:00:00.000Z",
+      "worktree": "/home/<user>/dev/s3m-invpick"
     }
   ]
 }
