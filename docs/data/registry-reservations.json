@@ -14151,6 +14151,24 @@
       "what": "usage, build and test plan 12-17",
       "at": "2026-12-17T06:10:24.127Z",
       "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization"
+    },
+    {
+      "id": "fixes-10650",
+      "kind": "fixes",
+      "from": 10650,
+      "to": 10699,
+      "by": "fix/svcleavealarm",
+      "what": "services and situations hunt 12-19: svcleavealarm (SvcLeaveAlarm.cs, docs/2137) 10650-10653, rest spare; reserved by hand",
+      "at": "2026-12-19T12:00:00.000Z"
+    },
+    {
+      "id": "doc-2137",
+      "kind": "doc",
+      "from": 2137,
+      "to": 2139,
+      "by": "fix/svcleavealarm",
+      "what": "services and situations hunt 12-19: docs/2137 svcleavealarm; 2138-2139 spare",
+      "at": "2026-12-19T12:00:00.000Z"
     }
   ]
 }

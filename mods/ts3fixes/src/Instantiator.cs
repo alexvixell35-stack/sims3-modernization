@@ -11,6 +11,7 @@ namespace Ts3Fixes
     {
         [Tunable] protected static bool kInstantiator = false;
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
+        [Tunable] public static bool kSvcLeaveAlarm = false;  // svcleavealarm (docs/2137): a maid's finish alarm and a babysitter's check-for-child alarm do nothing once the worker is leaving or fired
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops
         [Tunable] public static bool kLotTripShortcut = true;      // ... at parks, venues and other homes
         [Tunable] public static bool kBroadcasterThrottle = true;  // off-screen reaction broadcasters pulse less often

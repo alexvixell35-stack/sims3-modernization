@@ -19,6 +19,7 @@ The public repo lags the private one, so contributor PRs (currently alexvixell35
 
 | Kind | Contributor range | Maintainers use |
 |---|---|---|
+| 10650-10653 | `SvcLeaveAlarm.cs` / `SvcLeaveAlarmCore.cs` (docs/2137, `kCounterSlots` 10654; reserved by hand 2026-12-19 `fixes-10650` (10650-10699), branch `fix/svcleavealarm`; 10654-10699 spare), `svcleavealarm`: [10650] maid finish alarms skipped while leaving / fired, [10651] babysitter checks skipped while leaving / fired, [10652] babysitter alarms removed after the situation ended, [10653] errors | built 2026-12-19 from code, not run in game |
 | `docs/NNN-*.md` | 500-599, then 600-899 (added 2026-11-17); alexvixell35-stack (Dalexlol) from 2026-12-03: 900-999, then 2000-2999 (added 2026-12-12) (`reserve --contributor doc --author alexvixell35-stack`; pr-preflight takes the PR author) | below 500 here, 1000-1999 on the private repo (no other author takes 900 or above) |
 | docs/51 inference ledger `## N.` | §900-999, then §1000-1499 (added 2026-11-17) | below 900 |
 | ts3fixes counter slots | 2000-2199 (full), 2200-2799 (2400-2799 added 2026-11-14), 2800-3999 (added 2026-11-17, full), 4000-4089 (added 2026-11-19; `kCounterSlots` = 4200; 4090-4199 hold fork-local test counters) | below 2000 (full), then 6000-6999 (added 2026-12-05, Rodney; `kCounterSlots` = 7000; a plain `reserve fixes` hands out the next free run past the highest taken inside 0-1999 / 6000-6999, never inside a contributor block or the fork-local 4090-5320 area) |
