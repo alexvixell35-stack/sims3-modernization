@@ -127,6 +127,7 @@ tools/selftest/facilityplan/run.ts
 tools/selftest/failreplanboat/run.ts
 tools/selftest/familybath/run.ts
 tools/selftest/farhold/run.ts
+tools/selftest/petbowlowner/run.ts
 tools/selftest/farthestpick/run.ts
 tools/selftest/firecount/run.ts
 tools/selftest/firedoorkeep/run.ts

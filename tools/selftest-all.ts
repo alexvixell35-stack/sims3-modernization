@@ -179,6 +179,7 @@ const LOCAL_ONLY: Record<string, { why: string; needs?: string }> = {
   'tools/selftest/asyncjigsync/run.ts': CSC,
   'tools/selftest/lothub/run.ts': CSC,
   'tools/selftest/farhold/run.ts': CSC,
+  'tools/selftest/petbowlowner/run.ts': CSC,
   'tools/selftest/farhub/run.ts': CSC,
   'tools/selftest/farobj/run.ts': CSC,
   'tools/selftest/lanea/run.ts': CSC,

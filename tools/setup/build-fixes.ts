@@ -985,6 +985,8 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kHorseTraitScore value="True" />
     <kWildHorseGender value="True" />
     <kLitterCap value="True" />
+    <kPetBowlOwner value="False" />
+    <kPetBowlOwnerHh value="False" />
     <kPhoneLoadReset value="True" />
     <kPhoneCallSchedule value="True" />
     <kPhoneCallRearm value="True" />
