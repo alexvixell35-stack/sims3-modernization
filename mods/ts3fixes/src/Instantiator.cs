@@ -936,6 +936,7 @@ namespace Ts3Fixes
         [Tunable] public static bool kSpLotDensity = true;    // splotdensity (docs/588 B10 §7): lot density counts households only on the lots it counts
         [Tunable] public static bool kSpRoommateJob = true;    // sproommatejob (docs/588 B10 §8): story roommates outside University get the job EA picked for them
         [Tunable] public static bool kSpOccultPick = true;    // spoccultpick (docs/588 B10 §9): story occult removals pick a random occult Sim, not always the first
+        [Tunable] public static bool kSpOccultRemove = false;    // spoccultremove (docs/2107): story "Decrease <occult> Population" predicts the Sim without the occult (EA predicted no change, so the action never ran); IsValid re-tests the Sim
         [Tunable] public static bool kSpJobAtWork = true;    // spjobatwork (docs/588 B10 §10): a Sim who takes a new job while at work keeps it when the old job's deferred leave runs (household-visible)
         [Tunable] public static bool kSpRecheck = true;    // sprecheck (docs/588 B10 §11): story progression rechecks right before Execute that the action does not reach the active, travel or selected Sim's household (household-visible)
         [Tunable] public static bool kSpPensionPrompt = true;    // sppensionprompt (docs/588 B10 §12): rejoining the retired career asks the pension prompt before the old job is left (household-visible)

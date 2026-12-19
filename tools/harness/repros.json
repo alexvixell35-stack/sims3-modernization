@@ -252569,6 +252569,54 @@
     "expect": "ts3native.log holds savestackdump lines of frames other than #0 that fit, none that is OFF, and session totals with off=0"
   },
   {
+    "id": "spoccultremove-check",
+    "bug": "docs/2107: the five story progression \"Decrease <occult> Population\" actions predict the Sim keeps its occult, so they score no gain and practically never run; their IsValid does not re-test the Sim (gone or cured Sim: NullReferenceException in scoring or Execute)",
+    "fix": "ts3fixes SpOccultRemove.cs: spoccultremove (default off) predicts the Sim without the occult and re-tests the Sim in IsValid",
+    "save": "any world with story progression on and an occult share above the tuned curve (e.g. many NPC vampires); arm and status check run on any save",
+    "note": "Arms the switch and reads the hooks and counters back. Live case: storyprogression Accelerated for a few sim hours with NPC vampires above the Vampire_Population curve: off would>0 and no Remove action runs; on fixed>0 and the NPC vampire count drops.",
+    "expect": "status lines: hooks=10/10 errors=0; switch=0 then switch=1. 0 script errors.",
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "spoccultremove": false
+        },
+        "note": "off first",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SpOccultRemoveCheck",
+          "args": [
+            "off"
+          ]
+        },
+        "waitS": 1,
+        "note": "off: switch=0"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "spoccultremove": true
+        },
+        "note": "on",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SpOccultRemoveCheck",
+          "args": [
+            "on"
+          ]
+        },
+        "waitS": 1,
+        "note": "on: switch=1, hooks=10/10"
+      }
+    ]
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
