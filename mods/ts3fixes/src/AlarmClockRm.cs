@@ -23,8 +23,8 @@ namespace Ts3Fixes
     // had is removed from AlarmManager.Global if it is still pending (time left > 0: never the alarm whose callback is
     // running). The wake alarm is persisted Sim data, so household, selected and unknown-scope Sims need alarmclockrmhh.
     //
-    // Counters: [10044] orphan wake alarms removed (non-household), [10045] removed (household, alarmclockrmhh),
-    // [10046] household Sim left to EA (alarmclockrmhh off), [10047] errors. Check: AlarmClockRmChecks.cs.
+    // Counters: [10051] orphan wake alarms removed (non-household), [10052] removed (household, alarmclockrmhh),
+    // [10053] household Sim left to EA (alarmclockrmhh off), [10054] errors. Check: AlarmClockRmChecks.cs.
     public static partial class Fixes
     {
         static readonly FieldInfo sAcrSims = typeof(AlarmClock).GetField("SimsWithAlarms", BindingFlags.Instance | BindingFlags.NonPublic);
@@ -57,10 +57,10 @@ namespace Ts3Fixes
             bool hh = IsPlayerSim(sim);
             int d = AcrDecide(ShortcutOn("alarmclockrm"), ShortcutOn("alarmclockrmhh"), hh,
                 sim.WakeupAlarm == AlarmHandle.kInvalidHandle, g.GetTimeLeft(h, TimeUnit.Minutes) > 0f);
-            if (d == 2) { PatchCounters()[10046]++; return; }
+            if (d == 2) { PatchCounters()[10053]++; return; }
             if (d != 1) return;
             g.RemoveAlarm(h);
-            PatchCounters()[hh ? 10045 : 10044]++;
+            PatchCounters()[hh ? 10052 : 10051]++;
         }
 
         public class AcrHook
@@ -75,7 +75,7 @@ namespace Ts3Fixes
                 AlarmHandle h = sim.WakeupAlarm;
                 RemoveSimOrig(sim);
                 try { AcrAfter(sim, h); }
-                catch (Exception) { PatchCounters()[10047]++; }
+                catch (Exception) { PatchCounters()[10054]++; }
             }
             public void RemoveSimOrig(Sim sim) { } // receives AlarmClock.RemoveSim's original body
 
@@ -95,14 +95,14 @@ namespace Ts3Fixes
                                 if (s != null) before.Add(new KeyValuePair<Sim, AlarmHandle>(s, s.WakeupAlarm));
                         }
                     }
-                    catch (Exception) { PatchCounters()[10047]++; before = null; }
+                    catch (Exception) { PatchCounters()[10054]++; before = null; }
                 }
                 DisposeOrig();
                 if (before == null) return;
                 foreach (KeyValuePair<Sim, AlarmHandle> p in before)
                 {
                     try { AcrAfter(p.Key, p.Value); }
-                    catch (Exception) { PatchCounters()[10047]++; }
+                    catch (Exception) { PatchCounters()[10054]++; }
                 }
             }
             public void DisposeOrig() { } // receives AlarmClock.Dispose's original body

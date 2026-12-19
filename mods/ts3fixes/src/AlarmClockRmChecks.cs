@@ -11,11 +11,11 @@ namespace Ts3Fixes
         //   Controls: a clock left (handle kept), alarm not pending (already fired / running) -> left alone (EA's code).
         //   off BROKEN = orphan left to start a second chain; on FIXED = removed.
         //   live: Sims with a wake alarm and how many have a clock list.
-        //   result  counters 10044-10047
+        //   result  counters 10051-10054
         public static object AlarmClockRmCheck(string what)
         {
             int[] c = PatchCounters();
-            string counters = "alarmclockrm: removed 10044=" + c[10044] + ", removed hh 10045=" + c[10045] + ", hh left to EA 10046=" + c[10046] + ", errors 10047=" + c[10047];
+            string counters = "alarmclockrm: removed 10051=" + c[10051] + ", removed hh 10052=" + c[10052] + ", hh left to EA 10053=" + c[10053] + ", errors 10054=" + c[10054];
             if (what == "result") return counters;
             if (what != "run") return "alarmclockrm <run|result>";
             bool on = ShortcutOn("alarmclockrm"), onHh = ShortcutOn("alarmclockrmhh");

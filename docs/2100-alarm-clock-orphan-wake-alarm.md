@@ -1,7 +1,7 @@
 # 2100: Alarm clock wake alarm removed through the wrong manager (`alarmclockrm`, `alarmclockrmhh`)
 
 2026-12-19. Static (decompiled code), built, not yet run in game. Switches `alarmclockrm` (tuning `kAlarmClockRm`) and
-`alarmclockrmhh` (`kAlarmClockRmHousehold`), both default off, counters 10044-10047, check
+`alarmclockrmhh` (`kAlarmClockRmHousehold`), both default off, counters 10051-10054, check
 `Ts3Fixes.Fixes.AlarmClockRmCheck`, repro `alarm-clock-rm`. Source: `mods/ts3fixes/src/AlarmClockRm.cs`.
 
 ## Bug [verified, decompiled]
@@ -29,7 +29,7 @@ alone. The wake alarm is saved Sim data, so household, selected and unknown-scop
 `alarmclockrmhh`; with only `alarmclockrm` on they are left to EA (counted). Chains already doubled in a save are not
 touched (no save/load work); they end the next time all the Sim's clocks are unset before a firing.
 
-Counters: 10044 orphan wake alarms removed (NPC), 10045 removed (household), 10046 household Sim left to EA, 10047 errors.
+Counters: 10051 orphan wake alarms removed (NPC), 10052 removed (household), 10053 household Sim left to EA, 10054 errors.
 
 ## Check and repro
 
@@ -37,7 +37,7 @@ Counters: 10044 orphan wake alarms removed (NPC), 10045 removed (household), 100
 pending: left alone), plus a live count of Sims with a wake alarm. Off: `verdict: BROKEN`; on: `verdict: FIXED`.
 In game: household Sim with an alarm clock on the home lot; Set Alarm, Unset, Set Alarm again; sleep to the wake time.
 Off: two "Alarm Clock: Wake Up Time" alarms for the Sim on AlarmManager.Global and two rings; on (both switches): one, and
-10045 rises at the Unset.
+10052 rises at the Unset.
 
 ## Mod overlap
 
