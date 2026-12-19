@@ -1,5 +1,6 @@
 # Docs index
 
+- `docs/2116-blog-listeners-after-load.md` (2026-12-19, decompiled, built, not run in game): after a save is loaded, the blog app's listeners are never registered again (the saved `sBlogAppEventListener` makes `AddEventListeners` return early), so blog donations never pay and blog topics give no Gotta Blog About; `blogrelisten` / `blogrelistenhh` (off, 10300-10304).
 - `.claude/hooks/log-read-guard.ts` (2026-12-17): project hook registered in `.claude/settings.json` (PreToolUse); refuses hand-reading more than 50 lines of raw game logs, rule in AGENTS.md; selftest `node .claude/hooks/log-read-guard.ts --self-check`; off per machine with `.claude/log-guard-off` or `LOG_GUARD_OFF=1`.
 Doc numbers (2026-12-03): Dalexlol's PRs (alexvixell35-stack) take the next free number in 900-999, then 2000-2999; everyone else stays below 900 (maintainers below 500, other contributors 500-899). `node tools/registry.ts reserve doc` and `tools/pr-preflight.ts` apply it (docs/registry.md "Contributor ranges").
 

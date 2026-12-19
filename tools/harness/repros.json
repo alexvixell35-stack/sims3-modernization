@@ -252569,6 +252569,56 @@
     "expect": "ts3native.log holds savestackdump lines of frames other than #0 that fit, none that is OFF, and session totals with off=0"
   },
   {
+    "id": "blogrelisten-check",
+    "bug": "docs/2116: after a save is loaded, SocialNetworkingSkill.AddEventListeners returns early on the saved sBlogAppEventListener and registers nothing, so blog donations never pay and blog topics give no Gotta Blog About",
+    "fix": "ts3fixes BlogRelisten.cs: blogrelisten / blogrelistenhh (default off) drop the stale listener object so EA registers it again (app open and the daily donation roll)",
+    "save": "any save; live case: a household Sim with a blog whose app was opened before the save was made",
+    "note": "Arms the switches and reads the hooks and counters back. Live case: load the save, advance to the next day's mail: off would>0 and no donation money; on dropped=1 atmail=1 and the donation is paid at the next delivery.",
+    "expect": "status lines: hooks=2/2 errors=0; switch=0 hh=0 then switch=1 hh=1. 0 script errors.",
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "blogrelisten": false,
+          "blogrelistenhh": false
+        },
+        "note": "off first",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BlogRelistenCheck",
+          "args": [
+            "off"
+          ]
+        },
+        "waitS": 1,
+        "note": "off: switch=0 hh=0"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "blogrelisten": true,
+          "blogrelistenhh": true
+        },
+        "note": "on",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BlogRelistenCheck",
+          "args": [
+            "on"
+          ]
+        },
+        "waitS": 1,
+        "note": "on: switch=1 hh=1, hooks=2/2"
+      }
+    ]
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",

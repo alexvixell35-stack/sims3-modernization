@@ -1230,6 +1230,8 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kSocialJigClip value="True" />
     <kSocialJigClipHousehold value="True" />
     <kStandWaitNoDest value="True" />
+    <kBlogRelisten value="False" />
+    <kBlogRelistenHousehold value="False" />
     <kCelebWaitReact value="True" />
     <kAutographFan value="True" />
     <kCelebImpress value="True" />
