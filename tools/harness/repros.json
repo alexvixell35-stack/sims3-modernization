@@ -252569,6 +252569,78 @@
     "expect": "ts3native.log holds savestackdump lines of frames other than #0 that fit, none that is OFF, and session totals with off=0"
   },
   {
+    "id": "car-chirp",
+    "bug": "CarOwnable.CreateSound tests !Objects.IsValid(ObjectId), so mGetOutChirpSound is never made and CarOwnable.Release never plays the owned car's get-out key chirp (docs/2101)",
+    "fix": "ts3fixes CarChirp.cs: carchirp (default off), docs/2101",
+    "save": "any world (pure check; the live line counts owned cars in the world)",
+    "note": "CarChirpCheck 'run' evaluates the make decision with controls and counts owned cars without a chirp sound (read-only).",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'.",
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "carchirp": false
+        },
+        "note": "off first",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CarChirpCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "waitS": 2,
+        "note": "off: EA's path"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "carchirp": true
+        },
+        "note": "on",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CarChirpCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "waitS": 2,
+        "note": "on: the fix"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CarChirpCheck",
+          "args": [
+            "result"
+          ]
+        }
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "carchirp": false
+        },
+        "note": "back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "carchirp": false
+        }
+      }
+    ]
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
