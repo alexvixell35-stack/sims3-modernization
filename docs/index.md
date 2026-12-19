@@ -1,5 +1,6 @@
 # Docs index
 
+- `docs/2172-pet-save-after-chess.md` (2026-12-19, static + decompiled, built, not run in game): `petsavechess` (default off): a BFF pet's save after a Challenge Death to Chess match throws in `GrimReaperSituation.PetSaveFromDeath.Init` (grave already cleared); the fix drops that pet save and lets the reaper go on.
 - `.claude/hooks/log-read-guard.ts` (2026-12-17): project hook registered in `.claude/settings.json` (PreToolUse); refuses hand-reading more than 50 lines of raw game logs, rule in AGENTS.md; selftest `node .claude/hooks/log-read-guard.ts --self-check`; off per machine with `.claude/log-guard-off` or `LOG_GUARD_OFF=1`.
 Doc numbers (2026-12-03): Dalexlol's PRs (alexvixell35-stack) take the next free number in 900-999, then 2000-2999; everyone else stays below 900 (maintainers below 500, other contributors 500-899). `node tools/registry.ts reserve doc` and `tools/pr-preflight.ts` apply it (docs/registry.md "Contributor ranges").
 

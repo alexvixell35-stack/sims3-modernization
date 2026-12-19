@@ -624,6 +624,7 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kGhostSpawnArgs value="True" />
     <kMoveInPartner value="True" />
     <kReaperFlow value="True" />
+    <kPetSaveChess value="False" />
     <kServiceLeave value="True" />
     <kSimResetAlarms value="False" />
     <kSimResetAlarmsMode value="1" />
