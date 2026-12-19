@@ -14151,6 +14151,26 @@
       "what": "usage, build and test plan 12-17",
       "at": "2026-12-17T06:10:24.127Z",
       "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization"
+    },
+    {
+      "id": "fixes-11000",
+      "kind": "fixes",
+      "from": 11000,
+      "to": 11049,
+      "by": "fix/holidaydaycount",
+      "what": "festival / holiday fixes (holidaydaycount 11000-11003), docs/2158",
+      "at": "2026-12-19T12:00:00.000Z",
+      "worktree": "/home/<user>/dev/s3m-fest1219"
+    },
+    {
+      "id": "doc-2158",
+      "kind": "doc",
+      "from": 2158,
+      "to": 2160,
+      "by": "fix/holidaydaycount",
+      "what": "Seasons festivals and holidays hunt (2158 holidaydaycount; 2159-2160 spare)",
+      "at": "2026-12-19T12:00:00.000Z",
+      "worktree": "/home/<user>/dev/s3m-fest1219"
     }
   ]
 }
