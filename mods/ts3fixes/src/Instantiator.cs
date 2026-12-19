@@ -416,6 +416,7 @@ namespace Ts3Fixes
         [Tunable] public static bool kGhostSpawnArgs = true;    // ghostspawnargs (docs/563 §2): Urnstone.GhostSpawn overload drops lot and isAngry (Ghost Hunter angry ghosts)
         [Tunable] public static bool kMoveInPartner = true;    // moveinpartner (docs/563 §3): story move-in with partner over the household cap, teen couples (§5)
         [Tunable] public static bool kReaperFlow = true;    // reaperflow (docs/563 §4): Grim Reaper stuck after a failed vending-machine soda, Challenge Death to Chess with no grave
+        [Tunable] public static bool kMournReact = false;    // mournreact (docs/2173): a Sim mourning at a Grim Reaper grave no longer gets the grave's heartbroken reaction on top (EA's skip compares an instance with a definition)
         [Tunable] public static bool kServiceLeave = true;    // serviceleave (docs/564 §1): service NPC timeouts lost on a worker reset (never arrive / never leave), repo man with no mailbox
         [Tunable] public static bool kSimResetAlarms = false;     // simresetalarms (docs/352, docs/357): EA bug fix, a Sim reset on the world lot keeps the Sim's repeating NeverPersisted alarms (vampire sunset / sunrise), as on any other lot
         [Tunable] public static int kSimResetAlarmsMode = 1;      // ... 1 = keep, 2 = keep + reviewed drop list for DeleteOnReset alarms on a normal lot (the list ships empty)

@@ -14151,6 +14151,24 @@
       "what": "usage, build and test plan 12-17",
       "at": "2026-12-17T06:10:24.127Z",
       "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization"
+    },
+    {
+      "id": "fixes-11300",
+      "kind": "fixes",
+      "from": 11300,
+      "to": 11349,
+      "by": "fix/petsavechess",
+      "what": "death and Grim Reaper fixes block, reserved by hand: petsavechess 11300-11301 (docs/2172), mournreact 11302-11303 (docs/2173), 11304-11349 spare",
+      "at": "2026-12-19T12:00:00.000Z"
+    },
+    {
+      "id": "doc-2172",
+      "kind": "doc",
+      "from": 2172,
+      "to": 2174,
+      "by": "fix/petsavechess",
+      "what": "death and Grim Reaper fixes, reserved by hand: 2172 petsavechess, 2173 mournreact, 2174 spare",
+      "at": "2026-12-19T12:00:00.000Z"
     }
   ]
 }
