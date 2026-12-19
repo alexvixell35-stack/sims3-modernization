@@ -14151,6 +14151,24 @@
       "what": "usage, build and test plan 12-17",
       "at": "2026-12-17T06:10:24.127Z",
       "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization"
+    },
+    {
+      "id": "fixes-10400",
+      "kind": "fixes",
+      "from": 10400,
+      "to": 10449,
+      "by": "fix/starmass",
+      "what": "collecting and nature fixes block, reserved by hand: starmass 10400-10402 (docs/2122), gemcutrecord 10403-10405 (docs/2123), 10406-10449 spare",
+      "at": "2026-12-19T12:00:00.000Z"
+    },
+    {
+      "id": "doc-2122",
+      "kind": "doc",
+      "from": 2122,
+      "to": 2124,
+      "by": "fix/starmass",
+      "what": "collecting and nature fixes, reserved by hand: 2122 starmass, 2123 gemcutrecord, 2124 spare",
+      "at": "2026-12-19T12:00:00.000Z"
     }
   ]
 }
