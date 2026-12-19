@@ -14151,6 +14151,26 @@
       "what": "usage, build and test plan 12-17",
       "at": "2026-12-17T06:10:24.127Z",
       "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization"
+    },
+    {
+      "id": "fixes-11950",
+      "kind": "fixes",
+      "from": 11950,
+      "to": 11999,
+      "by": "jazzparamremap",
+      "what": "jazz (animation) name fixes (docs/2211-2213): 11950-11952 jazzparamremap swapped / seen while off / errors; rest spare",
+      "at": "2026-12-19T18:00:00.000Z",
+      "worktree": "<worktree>"
+    },
+    {
+      "id": "doc-2211",
+      "kind": "doc",
+      "from": 2211,
+      "to": 2213,
+      "by": "jazzparamremap",
+      "what": "jazz names EA code uses that its state machines lack: jazzparamremap (2211), 2212-2213 spare",
+      "at": "2026-12-19T18:00:00.000Z",
+      "worktree": "<worktree>"
     }
   ]
 }
