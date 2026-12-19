@@ -1,5 +1,6 @@
 # Docs index
 
+- `docs/2146-plumbot-lifetime-wish-completion.md` (2026-12-19, ilspycmd + game data, built, not run in game): a Plumbot's first lifetime wish throws in `ActiveDreamNode.OnCompletion` (EA's data refuses bots the Fulfilled moodlet, and the result is dereferenced), so it never completes and no points are given; `botltwdone` / `botltwdonehh` (off, 10800-10803).
 - `.claude/hooks/log-read-guard.ts` (2026-12-17): project hook registered in `.claude/settings.json` (PreToolUse); refuses hand-reading more than 50 lines of raw game logs, rule in AGENTS.md; selftest `node .claude/hooks/log-read-guard.ts --self-check`; off per machine with `.claude/log-guard-off` or `LOG_GUARD_OFF=1`.
 Doc numbers (2026-12-03): Dalexlol's PRs (alexvixell35-stack) take the next free number in 900-999, then 2000-2999; everyone else stays below 900 (maintainers below 500, other contributors 500-899). `node tools/registry.ts reserve doc` and `tools/pr-preflight.ts` apply it (docs/registry.md "Contributor ranges").
 

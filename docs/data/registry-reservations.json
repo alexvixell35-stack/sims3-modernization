@@ -14151,6 +14151,26 @@
       "what": "usage, build and test plan 12-17",
       "at": "2026-12-17T06:10:24.127Z",
       "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization"
+    },
+    {
+      "id": "fixes-10800",
+      "kind": "fixes",
+      "from": 10800,
+      "to": 10849,
+      "by": "wishes-1219",
+      "what": "wishes / dreams and promises fixes (botltwdone 10800-10803), docs/2146-2148",
+      "at": "2026-12-19T18:00:00.000Z",
+      "worktree": "/home/<user>/dev/s3m-ltwbot1219"
+    },
+    {
+      "id": "doc-2146",
+      "kind": "doc",
+      "from": 2146,
+      "to": 2148,
+      "by": "wishes-1219",
+      "what": "wishes / dreams and promises fixes (2146 botltwdone)",
+      "at": "2026-12-19T18:00:00.000Z",
+      "worktree": "/home/<user>/dev/s3m-ltwbot1219"
     }
   ]
 }

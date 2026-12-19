@@ -252569,6 +252569,56 @@
     "expect": "ts3native.log holds savestackdump lines of frames other than #0 that fit, none that is OFF, and session totals with off=0"
   },
   {
+    "id": "botltwdone-check",
+    "bug": "docs/2146: a Plumbot's first lifetime wish throws in ActiveDreamNode.OnCompletion (EA's Buffs data refuses bots the Fulfilled moodlet and the result is dereferenced): no lifetime points, the wish stays in its slot",
+    "fix": "ts3fixes BotLtwDone.cs: botltwdone / botltwdonehh (default off) mark the lifetime wish completed first so EA's body takes its regular-wish branch, then show EA's lifetime-wish notice",
+    "save": "any save; live case: a household Plumbot with the Sentience Chip and a promised lifetime wish",
+    "note": "Arms the switches and reads the hook and counters back. Live case: complete the Plumbot's lifetime wish: off would>0 and a script error, no points; on done=1, the slot clears, points added.",
+    "expect": "status lines: hooks=1/1 errors=0; switch=0 hh=0 then switch=1 hh=1. 0 script errors.",
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "botltwdone": false,
+          "botltwdonehh": false
+        },
+        "note": "off first",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BotLtwDoneCheck",
+          "args": [
+            "off"
+          ]
+        },
+        "waitS": 1,
+        "note": "off: switch=0 hh=0"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "botltwdone": true,
+          "botltwdonehh": true
+        },
+        "note": "on",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BotLtwDoneCheck",
+          "args": [
+            "on"
+          ]
+        },
+        "waitS": 1,
+        "note": "on: switch=1 hh=1, hooks=1/1"
+      }
+    ]
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
