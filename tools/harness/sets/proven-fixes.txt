@@ -24,6 +24,8 @@ reachmemofirehh
 # ---- excluded (default off, not in the set), by reason
 # stairwaitendhh (docs/612 §2, household twin of stairwaitend), built 2026-12-16, not yet run in game (household repro stairwaitendhh-landing pending):
 #   stairwaitendhh
+# outfitidxsync + outfitidxsynchh (docs/2110), built 2026-12-19, not yet run in game:
+#   outfitidxsync outfitidxsynchh
 # docs/967 sibhits (post/sibhits-1204), default off, built from code, not yet run in game (exempt from forced repro, see fix-repro-check):
 # docs/686 §46 fridgeshare + fridgesharehh (Dalexlol #768) are ON by default since the 2026-11-28 import (8-Sim A/B and 12-min storm: 0 errors, 0 snaps, 0 clips; gain not proven; Rodney 2026-11-28); household and selected Sims are never unseen (no off-screen instant grab); the log line stays off:
 #   fridgesharelog
