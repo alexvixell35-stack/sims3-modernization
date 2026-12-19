@@ -497,6 +497,7 @@ tools/release-vs-baseline-report.ts PURE
 tools/release/dogfood.ts PURE
 tools/release/experimental.ts PURE-TRAP
 tools/selftest/alarmquit/run.ts PURE
+tools/selftest/lockeyremap/run.ts PURE
 tools/selftest/alarmsib1205/run.ts PURE
 tools/selftest/autqueue/run.ts PURE
 tools/selftest/basementsweep/run.ts PURE
