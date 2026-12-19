@@ -601,3 +601,4 @@ tools/gen-retired-modules.ts PURE
 .claude/hooks/pr3-news.ts PURE
 .claude/hooks/pr3-news.ts TIMING
 .claude/hooks/agent-procs.ts TIMING
+tools/selftest/gemcutrecord/run.ts PURE

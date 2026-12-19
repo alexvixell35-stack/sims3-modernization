@@ -588,6 +588,8 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kVipRoomRefresh value="True" />
     <kCourseListener value="True" />
     <kObservatoryMsg value="True" />
+    <kGemCutRecord value="False" />
+    <kGemCutRecordHh value="False" />
     <kBubblePipeGuard value="True" />
     <kBuffState value="True" />
     <kStoreWorldEvents value="True" />
