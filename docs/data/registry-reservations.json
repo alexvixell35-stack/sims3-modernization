@@ -14151,6 +14151,26 @@
       "what": "usage, build and test plan 12-17",
       "at": "2026-12-17T06:10:24.127Z",
       "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization"
+    },
+    {
+      "id": "doc-2140",
+      "kind": "doc",
+      "from": 2140,
+      "to": 2142,
+      "by": "itf-1219",
+      "what": "Into the Future error-logic fixes: descwealthnotice (2140), portalintroretry (2141), spare (2142)",
+      "at": "2026-12-19T12:00:00.000Z",
+      "worktree": "<worktree>"
+    },
+    {
+      "id": "fixes-10700",
+      "kind": "fixes",
+      "from": 10700,
+      "to": 10749,
+      "by": "itf-1219",
+      "what": "Into the Future fixes: descwealthnotice 10700-10709, portalintroretry 10710-10719, spare 10720-10749",
+      "at": "2026-12-19T12:00:00.000Z",
+      "worktree": "<worktree>"
     }
   ]
 }

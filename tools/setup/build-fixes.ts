@@ -546,6 +546,8 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kLotEntryPet value="False" />
     <kHorseLotEntry value="False" />
     <kMiniHomeLot value="True" />
+    <kDescWealthNotice value="False" />
+    <kDescWealthNoticeHh value="False" />
     <kVehParkReserve value="False" />
     <kVehGetInLeak value="False" />
     <kVehSeatDestroy value="False" />
