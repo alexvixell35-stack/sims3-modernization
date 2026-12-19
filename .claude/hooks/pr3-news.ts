@@ -1,7 +1,7 @@
 // Claude Code hook (SessionStart + UserPromptSubmit): inject new PR #3 comments found by tools/ci/pr3-watch.ts.
 // Inbox: probe-out/ci/pr3-inbox.jsonl. Per-session cursor (last seen id): probe-out/ci/pr3-cursors/<session_id>.txt.
 // Fast, never blocks, exits 0 on any error. Usage: node pr3-news.ts [--self-check]
-import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, unlinkSync, writeFileSync } from "node:fs";
+import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, unlinkSync, utimesSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -56,8 +56,12 @@ function selfCheck(): void {
   add(3, "2026-12-17T11:00:00Z");
   assert.ok(news(ci, "a", "UserPromptSubmit", now).includes("u3"));
   assert.equal(news(ci, "a", "UserPromptSubmit", now), "");
+  const cursors = join(ci, "pr3-cursors");
+  for (const f of readdirSync(cursors)) utimesSync(join(cursors, f), now / 1000, now / 1000); // real write times would compare against the fixed `now`
+  cleanup(ci, now + 6 * 24 * HOUR);
+  assert.equal(readdirSync(cursors).length, 2);                                  // under 7 days: kept
   cleanup(ci, now + 8 * 24 * HOUR);
-  assert.equal(readdirSync(join(ci, "pr3-cursors")).length, 0);
+  assert.equal(readdirSync(cursors).length, 0);
   rmSync(ci, { recursive: true, force: true });
   console.log("self-check ok");
 }

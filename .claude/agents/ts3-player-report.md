@@ -16,7 +16,7 @@ Read first: AGENTS.md, docs/PLAYERS.md, docs/index.md (grep the symptom), docs/5
 - Never commit player files, saves, names/handles beyond the credit rules, or personal paths.
 
 ## Rules
-- Code or repro changes: own worktree `.claude/worktrees/<branch>`, `bugfix/<kebab>-<mmdd>`; `node tools/selftest-all.ts` 0 FAIL; commit last line exactly `Assisted with AI`; never --no-verify.
+- Code or repro changes: own worktree `.claude/worktrees/<branch>`, `bugfix/<kebab>-<mmdd>`; `node tools/selftest-all.ts` (incremental, no `--full`, no mutants, no `timeout` wrapper) 0 FAIL; commit last line exactly `Assisted with AI`; never --no-verify.
 - Do NOT run the game while a chain or job runs. No posting anywhere: drafts only.
 
 ## Report (under 200 words)

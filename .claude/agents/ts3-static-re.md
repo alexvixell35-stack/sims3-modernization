@@ -24,7 +24,7 @@ Read first: AGENTS.md, docs/04-re-findings.md (verified findings), docs/51 (infe
 
 ## Rules
 - Never commit decompiled code, EA bytes or GPL names; docs carry addresses, short descriptions and references only (`tools/check-docs-code.ts` must pass).
-- Docs changes: own worktree `.claude/worktrees/<branch>`, `docs/<kebab>-<mmdd>` branch; `node tools/selftest-all.ts` 0 FAIL; commit last line exactly `Assisted with AI`; never --no-verify; no push.
+- Docs changes: own worktree `.claude/worktrees/<branch>`, `docs/<kebab>-<mmdd>` branch; `node tools/selftest-all.ts` (incremental, no `--full`, no mutants, no `timeout` wrapper) 0 FAIL; commit last line exactly `Assisted with AI`; never --no-verify; no push.
 - No game runs.
 
 ## Report (under 200 words)

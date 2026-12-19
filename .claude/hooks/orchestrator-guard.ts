@@ -7,7 +7,7 @@
 // Subagent context cap [verified by capture 2026-12-10]: subagent transcript = <transcript_path minus .jsonl>/subagents/agent-<agent_id>.jsonl;
 //   context = last assistant usage (input + cache_read + cache_creation + output), read from the file tail only.
 //   Cap 150k, warning at 110k (docs/1023 U1); model claude-fable* (message.model of the same entry) 400k / 360k (Rodney 2026-12-13); unknown model = 150k.
-//   Main session (no agent_id): reads its own transcript_path; warning at 120k on every call, at 180k Agent and SendMessage are denied (start a new session from STATUS.md/PLAN.md).
+//   Main session (no agent_id): reads its own transcript_path; warning at 120k on every call, at 180k Agent and SendMessage are denied by day (start a new session from STATUS.md/PLAN.md); not from 23:00 to 08:00 PHT (Rodney 2026-12-19): warning only, so agents keep working overnight.
 //   >= warn: allow + warning; >= cap: deny all but git add/commit/push/status/diff/log/stash (bare, push, list, show), docs/handoff + memory handoff + scratchpad writes, handoff reads, TaskStop/SendMessage.
 // STATUS.md (CLAUDE.md "Status"): the main session reads it by shell and edits it itself; it sits at a checkout's root, never under docs/ etc.
 // Delete guard (refuses unresolvable or night deletes, see DELETE_REASON below) runs first for main session and sub-agents.
@@ -127,6 +127,41 @@ export function ghOk(seg: string): 'read' | 'dev' | 'public' | null {
   if (!body || m[4] || !/^\/\d+\/comments$/.test(m[3] ?? '')) return null;
   return m[1] ? (m[2] === 'issues' && m[3] === '/3/comments' ? 'dev' : null) : m[2] === 'issues' ? 'public' : null;
 }
+// Comment-only GitHub posts (Rodney 2026-12-18): `gh pr|issue comment <n>` and `gh api` POST .../issues/<n>/comments or PATCH .../issues/comments/<id>
+// on any rodneypantonial repo except the dev repo (its rule stays PR #3 only, ghOk). Body is literal text (no $ outside single quotes) or a scratchpad file; nothing else may ride along (splitPipeline refuses chains).
+// mutant: ["gh comment: any body file","if (body || !scratch(v)) return false","if (body) return false"]
+// mutant: ["gh comment: any repo","if (!repoOk(t[++i] ?? '')) return false","i++"]
+// mutant: ["gh comment: any api url","return body && (m === 'POST' ?","return body && (true ? /^/.test(url) :"]
+export function ghCommentOk(seg: string): boolean {
+  const t = tokens(seg);
+  if (t[0] !== 'gh' || /\$/.test(seg.replace(/'[^']*'/g, ''))) return false;
+  const scratch = (v: string) => /\/claude[^/]*\/.*\/scratchpad\//i.test(norm(v)) && !/\.\./.test(v);
+  const repoOk = (v: string) => /^rodneypantonial\/(?!sims3-modernization-private$)[\w.-]+$/.test(v);
+  let body = false;
+  if ((t[1] === 'pr' || t[1] === 'issue') && t[2] === 'comment' && /^\d+$/.test(t[3] ?? '')) {
+    for (let i = 4; i < t.length; i++) {
+      if (t[i] === '--body-file' || t[i] === '-F') { const v = t[++i] ?? ''; if (body || !scratch(v)) return false; body = true; }
+      else if (t[i] === '--body' || t[i] === '-b') { if (body || t[++i] === undefined) return false; body = true; }
+      else if (t[i] === '--repo' || t[i] === '-R') { if (!repoOk(t[++i] ?? '')) return false; }
+      else return false;
+    }
+    return body;
+  }
+  if (t[1] !== 'api') return false;
+  let url = '', m = '';
+  for (let i = 2; i < t.length; i++) {
+    if (t[i] === '-X' || t[i] === '--method') { m = t[++i] ?? ''; if (m !== 'POST' && m !== 'PATCH') return false; }
+    else if (/^(-f|--raw-field|-F|--field)$/.test(t[i])) {
+      const file = /^-(F|-field)$/.test(t[i]), v = t[++i] ?? '';
+      if (body || !v.startsWith('body=') || (file && v[5] === '@' && !scratch(v.slice(6)))) return false;
+      body = true;
+    } else if (t[i] === '--jq' || t[i] === '-q') i++;
+    else if (!url && !t[i].startsWith('-')) url = t[i];
+    else return false;
+  }
+  m ||= 'POST';
+  return body && (m === 'POST' ? /^\/?repos\/rodneypantonial\/(?!sims3-modernization-private\/)[\w.-]+\/issues\/\d+\/comments$/.test(url) : /^\/?repos\/rodneypantonial\/(?!sims3-modernization-private\/)[\w.-]+\/issues\/comments\/\d+$/.test(url));
+}
 const CAT: Record<string, string> = { cat: 'cat', head: 'cat', tail: 'cat', 'get-content': 'cat', gc: 'cat', type: 'cat', grep: 'grep', 'select-string': 'grep', sls: 'grep', cut: 'cat' };
 const LOG_READERS = new Set(['tail', 'head', 'grep', 'cut']);
 const FILTERS = new Set(['head', 'tail', 'grep', 'wc', 'sort', 'uniq', 'cut', 'select-object', 'measure-object', 'select-string']);
@@ -149,7 +184,7 @@ export function headOk(seg: string): boolean {
   if (cmd === 'du') return t.length === 3 && /^-s[hm]$/.test(t[1]) && !/^-/.test(t[2]);
   if (['df', 'tasklist', 'date', 'get-date'].includes(cmd)) return !/[\\/]/.test(flat.slice(cmd.length));
   if (['ls', 'dir', 'get-childitem', 'gci'].includes(cmd)) return !t.slice(1).some((x) => /^(-R|-r|--recursive|-Recurse)$/i.test(x) || /^-[a-zA-Z]*R[a-zA-Z]*$/.test(x));
-  if (cmd === 'gh') return ghOk(seg) !== null;
+  if (cmd === 'gh') return ghOk(seg) !== null || ghCommentOk(seg);
   if (CAT[cmd]) {
     const args = t.slice(1);
     if (cmd === 'tail' && args.some((a) => /^(-\w*[fF]|--follow.*)$/.test(a))) return false; // never returns
@@ -345,9 +380,11 @@ const scratchLiteral = (t: string, ctx: Pick<Ctx, 'home' | 'tmp'>) => {
   const p = t.replace(/^\/([a-zA-Z])\//, '$1:/');
   return writePathOk(p, ctx) && /\/scratchpad\/./i.test(norm(p));
 };
+// PHT = UTC+8, no DST (same as night-ask-guard phtHour); night = 23:00-08:00
+const isNightPht = (now: Date) => { const h = (now.getUTCHours() + 8) % 24; return h >= 23 || h < 8; };
 export function deleteVerdict(cmd: string, now: Date, ctx: Pick<Ctx, 'home' | 'tmp'>): string | null {
   const s = scanShell(cmd);
-  const h = (now.getUTCHours() + 8) % 24, night = h >= 23 || h < 8; // PHT = UTC+8, no DST (same as night-ask-guard phtHour)
+  const night = isNightPht(now);
   for (const a of s.dels) {
     const t = deleteTargets(a);
     if (s.cd || t.some(unresolvable)) return DELETE_REASON;
@@ -378,8 +415,11 @@ export function decide(input: Input, ctx: Ctx): Verdict {
   if (ctx.env.ORCHESTRATOR_GUARD_SUBAGENT === '1') return ALLOW;
   const tool = input.tool_name ?? '';
   const mainN = ctx.subCtx(input)?.n ?? 0;
-  if (mainN >= MAIN_DENY && (tool === 'Agent' || tool === 'SendMessage')) return deny(MAIN_REASON);
+  // mutant: ["main cap not lifted at night", "mainN >= MAIN_DENY && !mainNight", "mainN >= MAIN_DENY"]
+  let mainNight = false; try { mainNight = isNightPht(ctx.now?.() ?? new Date()); } catch { /* clock error: day rule */ }
+  if (mainN >= MAIN_DENY && !mainNight && (tool === 'Agent' || tool === 'SendMessage')) return deny(MAIN_REASON);
   const v = decideMain(input, ctx, tool);
+  if (v.allow && !v.note && mainN >= MAIN_DENY) return { allow: true, note: `main context ~${Math.round(mainN / 1000)}k: past ${MAIN_DENY / 1000}k, Agent/SendMessage still allowed at night (23:00-08:00 PHT). Keep STATUS.md current; the block returns at 08:00 PHT.` };
   return v.allow && !v.note && mainN >= MAIN_WARN ? { allow: true, note: `main context ~${Math.round(mainN / 1000)}k: finish the current step, then start a new session from STATUS.md/PLAN.md. Agent/SendMessage denied at ${MAIN_DENY / 1000}k.` } : v;
 }
 
@@ -396,7 +436,8 @@ function decideMain(input: Input, ctx: Ctx, tool: string): Verdict {
     case 'Bash': case 'PowerShell': {
       const c = String(ti.command ?? '');
       if (!shellOk(c)) return deny();
-      return ghOk(splitPipeline(stripPrefix(c) ?? '')?.[0] ?? '') === 'public' ? { allow: true, note: 'public post: only with the exact text Rodney approved (AGENTS.md)' } : ALLOW;
+      const g = splitPipeline(stripPrefix(c) ?? '')?.[0] ?? '';
+      return ghOk(g) === 'public' || ghCommentOk(g) ? { allow: true, note: 'public post: only with the exact text Rodney approved (AGENTS.md)' } : ALLOW;
     }
     case 'Edit': case 'Write': case 'NotebookEdit':
       // mutant: ["main may not edit STATUS.md", "|| tool !== 'NotebookEdit' && statusPathOk(String(ti.file_path ?? ''))", ""]
@@ -527,6 +568,22 @@ function selfCheck(): number {
     ['gh api -X DELETE repos/rodneypantonial/sims3-modernization-private/issues/comments/1', false], ['gh api -X PATCH repos/rodneypantonial/sims3-modernization/pulls/1 -f state=closed', false], ['gh api -X POST repos/rodneypantonial/sims3-modernization/pulls/1/merge', false],
     ['gh api repos/rodneypantonial/sims3-modernization/issues -f body=x', false], ['gh api repos/other/repo/issues/3/comments', false], ['gh api graphql -f body=x', false], ['gh api user', false], ['gh pr merge 3', false],
     ['GH_TOKEN=abc gh api repos/rodneypantonial/sims3-modernization/issues/3', false], ['GH_TOKEN="$PERSONAL_GITHUB_TOKEN" git status', false], ['GH_TOKEN="$PERSONAL_GITHUB_TOKEN" env', false],
+    // comment-only posts (Rodney 2026-12-18)
+    ['GH_TOKEN="$PERSONAL_GITHUB_TOKEN" gh pr comment 12 --repo rodneypantonial/sims3-modernization --body-file C:/Users/Default/AppData/Local/Temp/claude/s/1/scratchpad/b.md', true],
+    ['gh issue comment 5 --body-file C:/Users/Default/AppData/Local/Temp/claude/s/1/scratchpad/b.md', true], ['gh pr comment 5 --body "thanks, fixed"', true],
+    ['GH_TOKEN="$PERSONAL_GITHUB_TOKEN" gh api -X PATCH repos/rodneypantonial/other-repo/issues/comments/99 -F body=@C:/Users/Default/AppData/Local/Temp/claude/s/1/scratchpad/b.md', true],
+    ['GH_TOKEN="$PERSONAL_GITHUB_TOKEN" gh api repos/rodneypantonial/other-repo/issues/7/comments -f body=hi', true],
+    ['gh pr comment 5 --body-file C:/Users/Default/AppData/Local/Temp/claude/s/1/scratchpad/b.md && rm x', false], ['gh pr comment 5 --body "x"; rm x', false],
+    ['gh pr comment 5 --body "x" || rm x', false], ['gh pr comment 5 --body "x" | tee y', false], ['gh pr comment 5 --body "x" `id`', false], ['gh pr comment 5 --body "$(id)"', false],
+    ['gh pr comment 5 --body "$PERSONAL_GITHUB_TOKEN"', false], ['gh pr comment 5 --body "x"\nrm y', false], ['gh pr comment 5 --body x > o.txt', false],
+    ['gh pr comment 5 --body-file C:/Users/Default/.claude/.credentials.json', false], ['gh pr comment 5 --body-file C:/T/claude/s/1/scratchpad/../../x', false],
+    ['gh pr comment 5 --repo other-org/x --body x', false], ['gh pr comment 5', false], ['gh pr comment x --body y', false], ['gh pr comment 5 --body x --web', false],
+    ['gh pr merge 5 --body x', false], ['gh pr close 5 --comment x', false], ['gh issue comment 5 --body x --edit-last', false],
+    ['gh api -X DELETE repos/rodneypantonial/other-repo/issues/comments/9 -f body=x', false], ['gh api -X PATCH repos/rodneypantonial/other-repo/issues/7/comments -f body=x', false],
+    ['gh api -X POST repos/rodneypantonial/other-repo/issues/comments/9 -f body=x', false], ['gh api repos/other/repo/issues/7/comments -f body=x', false],
+    ['gh api repos/rodneypantonial/other-repo/issues/7/comments -f body=x -f state=closed', false], ['gh api repos/rodneypantonial/other-repo/issues/7/comments', false],
+    ['gh api repos/rodneypantonial/other-repo/issues/7/comments -F body=@C:/Users/Default/.claude/.credentials.json', false],
+    ['gh pr comment 5 --repo rodneypantonial/sims3-modernization-private --body x', false],
     ['git log \\" ; rm x ; \\"', false], ['ilspycmd x.dll', false], ['git grep -n foo', false], ['git commit -m x && git push', false],
   ];
   for (const [c, want] of sh) t(`shellOk(${JSON.stringify(c)}) = ${want}`, shellOk(c) === want);
@@ -641,12 +698,22 @@ function selfCheck(): number {
   t('cap: Agent denied', !D(sub('Agent', {}), 210_000).allow);
   t('cap: TaskStop/SendMessage allowed', D(sub('TaskStop', {}), 210_000).allow && D(sub('SendMessage', {}), 210_000).allow);
   // main session cap (no agent_id): warn 120k, Agent/SendMessage denied at 180k
-  const M = (tool: string, n: number) => decide(main(tool, {}), mk({ subCtx: () => ({ n, model: 'claude-opus-5-5' }) }));
+  const MDAY = () => new Date('2026-12-13T04:00:00Z'); // 12:00 PHT, fixed so these cases never flip after 23:00
+  const M = (tool: string, n: number, now: () => Date = MDAY) => decide(main(tool, {}), mk({ now, subCtx: () => ({ n, model: 'claude-opus-5-5' }) }));
   t('main cap: 119k Agent allowed quiet', (() => { const v = M('Agent', 119_999) as any; return v.allow && !v.note; })());
   t('main cap: 120k warns', (() => { const v = decide(main('Bash', { command: 'git status' }), mk({ subCtx: () => ({ n: 120_000, model: '' }) })) as any; return v.allow && /120k/.test(v.note); })());
   t('main cap: 179k Agent allowed', M('Agent', 179_999).allow);
   t('main cap: 180k Agent and SendMessage denied', !M('Agent', 180_000).allow && !M('SendMessage', 180_000).allow && /STATUS\.md/.test((M('Agent', 180_000) as any).reason));
-  t('main cap: 180k TaskStop and git allowed', M('TaskStop', 180_000).allow && decide(main('Bash', { command: 'git status' }), mk({ subCtx: () => ({ n: 180_000, model: '' }) })).allow);
+  t('main cap: 180k TaskStop and git allowed', M('TaskStop', 180_000).allow && decide(main('Bash', { command: 'git status' }), mk({ now: MDAY, subCtx: () => ({ n: 180_000, model: '' }) })).allow);
+  // night window 23:00-08:00 PHT (UTC+8) lifts the main cap; 22:59 and 08:00 are day
+  const atZ = (utc: string) => () => new Date(`2026-12-13T${utc}Z`);
+  t('main night: 180k Agent/SendMessage denied at 22:59 PHT', !M('Agent', 180_000, atZ('14:59:00')).allow && !M('SendMessage', 180_000, atZ('14:59:00')).allow);
+  for (const u of ['15:00:00', '16:00:00', '23:59:00', '23:59:59']) t(`main night: 180k Agent/SendMessage allowed with note at ${u}Z`, ['Agent', 'SendMessage'].every((x) => { const v = M(x, 180_000, atZ(u)) as any; return v.allow && /STATUS\.md/.test(v.note) && /08:00 PHT/.test(v.note); }));
+  t('main night: 07:59 PHT allowed, 08:00 PHT denied', M('Agent', 180_000, atZ('23:59:00')).allow && !M('Agent', 180_000, atZ('00:00:00')).allow);
+  t('main night: 179k Agent quiet', (() => { const v = M('Agent', 179_999, atZ('16:00:00')) as any; return v.allow && /120k|180k/.test(v.note ?? '180k') && !/still allowed/.test(v.note ?? ''); })());
+  t('main night: other main rules still deny', !decide(main('Bash', { command: 'msbuild x.sln' }), mk({ now: atZ('16:00:00'), subCtx: () => ({ n: 180_000, model: '' }) })).allow && !decide(main('Edit', { file_path: 'C:/Users/Default/repo/docs/a.md' }), mk({ now: atZ('16:00:00') })).allow);
+  t('main night: clock error keeps the day rule', !decide(main('Agent', {}), mk({ now: () => { throw new Error('boom'); }, subCtx: () => ({ n: 180_000, model: '' }) })).allow);
+  t('main night: sub-agent over cap stays denied', !decide(main('Bash', { command: 'msbuild x.sln' }, { agent_id: 'a1', agent_type: 'general-purpose' }), mk({ now: atZ('16:00:00'), subCtx: () => ({ n: 150_000, model: 'claude-opus-5-5' }) })).allow);
   // fake transcripts: tail parse, partial first line, big lines, missing file
   const td = join(tmpdir(), 'og-selfcheck-' + process.pid); mkdirSync(join(td, 'sess', 'subagents'), { recursive: true });
   const line = (u: any, role = 'assistant', model?: string) => JSON.stringify({ message: { role, model, usage: u } });

@@ -25,8 +25,8 @@ Read first: AGENTS.md, PLAN.md ("Where things stand", "Next tasks"), docs/index.
 - tools/harness/*.ts changes are allowed on your branch; say so (they merge only between game runs).
 - Do NOT run the game while a chain or job runs (`node tools/harness/track.ts status`).
 - Backups: never copy the user folder by hand; queue.ts runs `node tools/harness/backup-docs.ts` (a save-path test outside queue.ts: `--full`), docs/283 §7.
-- `node tools/selftest-all.ts` 0 FAIL and the native selftest before each commit (vanilla.ts fails while a game job runs, and selftest.cpp timing asserts can flake under load: rerun once, say so).
-  On a lane branch the TIMING checks are deferred (lane mode); after a fix rerun only `node tools/selftest-all.ts --failed` (plus `--changed`: a partial stamp), and the one full run before handoff stays: plain `node tools/selftest-all.ts`, no `--timing` (the lane gate accepts TIMING deferred; folds and master scope TIMING to the diff, docs/1015 §11).
+- `node tools/selftest-all.ts` (default = incremental: only the checks your diff against the merge base reaches, list printed; `--failed` reruns what failed) 0 FAIL and the native selftest before each commit (vanilla.ts fails while a game job runs, and selftest.cpp timing asserts can flake under load: rerun once, say so).
+  On a lane branch the TIMING checks are deferred (lane mode); after a fix rerun only `node tools/selftest-all.ts --failed`. Scope is deterministic (diff vs the merge base), so the last incremental run before handoff is the lane stamp (`<tree>.incremental.json`; the lane gate accepts it with TIMING deferred). Only the ts3-merger agent on a fold/*, master or release/* branch runs `--full` or mutants (hook `.claude/hooks/selftest-scope-guard.ts` denies everyone else); never wrap selftest-all in `timeout`. Mutants run once, at the fold (the merger); lane gates need no mutation record. Fold, master and release stamps are the merger's.
 - Docs + PLAN.md in the same commit. No EA files, decompiled code, saves, dumps, personal paths or names in commits.
 - Commit: `<gitmoji> <summary>`, body, last line exactly `Assisted with AI`. Never --no-verify. No merge or GitHub comments; push to the dev remote with the token helper after each commit (`git -c credential.helper= -c 'credential.helper=!f(){ echo username=x-access-token; echo "password=$PERSONAL_GITHUB_TOKEN"; }; f' push dev <branch>`, never print the token; gate-check row `pushed`, `agent-merge.cjs finish` refuses an unpushed branch, docs/1015 F4). Never the public repo.
 
@@ -51,7 +51,7 @@ Exit 4 from gate-check = one for this branch already runs: do not restart it, wa
 2. Static review of the diff against the design doc ("static review" entry in the doc).
 3. A "pre-mortem" list in the doc.
 4. Household, selected-Sim and unknown-scope exemption on teleports, fakes and save-changing paths only (`IsPlayerSim` / native scope test; docs/1024).
-5. `node tools/selftest-all.ts` green on the head (full run; it stamps `probe-out/selftest/`).
+5. `node tools/selftest-all.ts` green on the head (incremental run; it stamps `probe-out/selftest/<tree>.incremental.json`; no `--full`, no mutants).
 6. Build registered in `docs/data/builds.json` as `<kind>.<lane>-<mmdd>`.
 7. Queue dry-run green, `regexCases` for every regex; a queue for your build sets `"gateBranch": "<your branch>"`.
 8. PLAN.md, fix ledger and doc status updated in the same commit.

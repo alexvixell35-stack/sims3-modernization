@@ -239,6 +239,7 @@ tools/world-loop-scaling.ts
 tools/world-query-census.ts
 tools/x86-len.ts
 # SLOW
+.claude/hooks/selftest-scope-guard.ts PURE
 tools/apex-address-map.ts SLOW
 tools/autonomy-entry-list.ts SLOW
 tools/autonomy-tier2.ts SLOW
