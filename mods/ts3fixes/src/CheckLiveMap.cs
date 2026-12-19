@@ -490,6 +490,8 @@ namespace Ts3Fixes
                 case "portalask": return EpLive(typeof(PaPlanHook), 0);
                 case "portalaskhh": return EpLive(typeof(PaPlanHook), 0);
                 case "portalbeamgone": return EpJoin(EpJoin(EpLive(typeof(PbCatchHook), 0, "sPbRouting", sPbRouting, null), EpLive(typeof(WjDrinkHook), 0)), EpLive(typeof(WjMountedHook), 0));
+                case "portalintroretry": return EpLive(typeof(PortalIntroRetryHook), 1, "sPirClear", sPirClear, 0, "sPirAlarm", sPirAlarm, null);
+                case "portalintroretryhh": return EpLive(typeof(PortalIntroRetryHook), 1, "sPirClear", sPirClear, 0, "sPirAlarm", sPirAlarm, null);
                 case "portasknohome": return EpLive(typeof(BPtHook), 1);
                 case "portraitpose": return EpLive(typeof(PpHook), 1, "sPpPaintee", sPpPaintee, null, "sPpPainter", sPpPainter, null);
                 case "posturecastguard": return EpJoin(EpJoin(EpLive(typeof(PcgHook), 0), EpLive(typeof(PcgPaperHook), 0)), EpLive(typeof(PcgWatchHook), 0));
