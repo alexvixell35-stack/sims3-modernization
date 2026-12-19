@@ -171,6 +171,16 @@ namespace Ts3Fixes
                     try { return DecayOrig(hoursPassed, currentHours24, sim); }
                     finally { TlEnd(); }
                 }
+                bool wbPlayer;
+                if (WbWants(c, sim, out wbPlayer))  // wolfbladder (WolfBladder.cs, docs/2178): no delta for c, so motivemultonce would run EA's body too
+                {
+                    float wbBefore = m.Value, wbSeed = m.Decay;
+                    m.Decay = float.NaN;
+                    float wbAfter;
+                    try { wbAfter = DecayOrig(hoursPassed, currentHours24, sim); }
+                    catch (Exception) { if (float.IsNaN(m.Decay)) m.Decay = wbSeed; throw; }
+                    return WbEnd(m, c, wbBefore, wbAfter, wbSeed, wbPlayer);
+                }
                 if ((c != CommodityKind.Fun && c != CommodityKind.BatteryPower) || sim == null || sim.IsHorse) return DecayOrig(hoursPassed, currentHours24, sim);
                 bool fun = c == CommodityKind.Fun;
                 bool carefree = false, lemon = false, chip = false;

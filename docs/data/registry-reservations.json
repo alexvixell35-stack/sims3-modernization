@@ -14151,6 +14151,24 @@
       "what": "usage, build and test plan 12-17",
       "at": "2026-12-17T06:10:24.127Z",
       "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization"
+    },
+    {
+      "id": "fixes-11400",
+      "kind": "fixes",
+      "from": 11400,
+      "to": 11449,
+      "by": "fix/wolfbladder",
+      "what": "motive and moodlet math fixes block, reserved by hand: wolfbladder 11400-11402 (docs/2178), 11403-11449 spare",
+      "at": "2026-12-19T13:00:00.000Z"
+    },
+    {
+      "id": "doc-2178",
+      "kind": "doc",
+      "from": 2178,
+      "to": 2180,
+      "by": "fix/wolfbladder",
+      "what": "motive and moodlet math fixes, reserved by hand: 2178 wolfbladder, 2179-2180 spare",
+      "at": "2026-12-19T13:00:00.000Z"
     }
   ]
 }
