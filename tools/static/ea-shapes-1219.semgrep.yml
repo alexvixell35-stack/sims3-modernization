@@ -1,0 +1,69 @@
+# Bug shapes found in the 2026-12-19 session, one rule per shape (our own rules; run on a local decompile only,
+# game-copy/ is git-ignored). The whole set, with the Python checks that semgrep cannot express, runs as:
+#   python3 -I tools/static/ea-shapes-1219.py game-copy/decompiled [out.md]
+# Hits are candidates; confirm each one in the decompiled code and against the shipped tuning.
+rules:
+  # A value is clamped / min-maxed into a new local, then the raw value is still used as an index or returned
+  # (FVShoppingRegister gardener level: the clamped level was computed, the raw level indexed the table).
+  # ea-shapes-1219.py keeps only hits where the clamped local is read less often than the raw value afterwards.
+  - id: dead-clamp
+    languages: [csharp]
+    severity: WARNING
+    message: value clamped into $C, but the raw $X is still used afterwards
+    patterns:
+      - pattern-either:
+          - pattern-inside: |
+              $T $C = $F(..., $X, ...);
+              ...
+          - pattern-inside: |
+              $C = $F(..., $X, ...);
+              ...
+      - metavariable-regex:
+          metavariable: $F
+          regex: ^(Math\.(Min|Max)|MathUtils\.Clamp|Math\.Clamp|MathHelpers\.Clamp|Clamp)$
+      - metavariable-regex:
+          metavariable: $X
+          regex: ^[A-Za-z_][\w\.]*$
+      - metavariable-comparison:
+          comparison: str($C) != str($X)
+      - pattern-either:
+          - pattern: $ARR[$X]
+          - pattern: return $X;
+          - pattern: $ARR[$X - $K]
+          - pattern: $ARR[$X + $K]
+  # A random enum value drawn from a raw int range: the range can include None / Any / Count sentinels
+  # (omni seed rolled Quality.Any). ea-shapes-1219.py resolves the enum and keeps ranges that reach a sentinel.
+  - id: enum-random-cast
+    languages: [csharp]
+    severity: WARNING
+    message: enum $E drawn from a raw random int range (check the range against None/Any/Count)
+    pattern-either:
+      - pattern: ($E) RandomUtil.GetInt($A, $B)
+      - pattern: ($E) RandomUtil.GetInt($B)
+      - pattern: ($E) RandomUtil.GetInt($A, $B) + $K
+  # Random pick over Enum.GetValues: includes every sentinel unless the caller filters it.
+  - id: enum-random-getvalues
+    languages: [csharp]
+    severity: WARNING
+    message: random pick over Enum.GetValues(typeof($E)) (includes None/Any/Count unless filtered)
+    patterns:
+      - pattern-inside: |
+          $V = Enum.GetValues(typeof($E));
+          ...
+      - pattern-either:
+          - pattern: RandomUtil.$R(...)
+    # the Python pass drops methods that filter a sentinel name after the GetValues call
+  # Same condition twice in a two-operand chain (duplicate-chain-operand needs three operands), e.g.
+  # a.HasTrait(X) || a.HasTrait(X), and the same flag OR-ed twice (OccultTypes.Mummy | OccultTypes.Mummy).
+  - id: dup-operand-pair
+    languages: [csharp]
+    severity: WARNING
+    message: the same operand appears twice in one condition or flag set
+    patterns:
+      - pattern-either:
+          - pattern: $A || $A
+          - pattern: $A && $A
+          - pattern: $E.$V | $E.$V
+          - pattern: $X.$M($E.$V) || $X.$M($E.$V)
+      - pattern-not: $A() || $A()
+      - pattern-not: $A() && $A()
