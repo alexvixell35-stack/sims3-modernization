@@ -14151,6 +14151,24 @@
       "what": "usage, build and test plan 12-17",
       "at": "2026-12-17T06:10:24.127Z",
       "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization"
+    },
+    {
+      "id": "fixes-11150",
+      "kind": "fixes",
+      "from": 11150,
+      "to": 11199,
+      "by": "fix/deflectcooldown",
+      "what": "Late Night fixes block, reserved by hand: deflectcooldown 11150-11152 (docs/2163), 11153-11199 spare",
+      "at": "2026-12-19T13:00:00.000Z"
+    },
+    {
+      "id": "doc-2163",
+      "kind": "doc",
+      "from": 2163,
+      "to": 2165,
+      "by": "fix/deflectcooldown",
+      "what": "Late Night fixes, reserved by hand: 2163 deflectcooldown, 2164-2165 spare",
+      "at": "2026-12-19T13:00:00.000Z"
     }
   ]
 }
