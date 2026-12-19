@@ -494,6 +494,7 @@ tools/pr-preflight.ts PURE-TRAP
 tools/probe/vcache-check.mjs PURE-TRAP
 tools/release-check.ts PURE
 tools/release-vs-baseline-report.ts PURE
+tools/selftest/bartraitsenc/run.ts PURE
 tools/release/dogfood.ts PURE
 tools/release/experimental.ts PURE-TRAP
 tools/selftest/alarmquit/run.ts PURE

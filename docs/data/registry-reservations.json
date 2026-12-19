@@ -14151,6 +14151,26 @@
       "what": "usage, build and test plan 12-17",
       "at": "2026-12-17T06:10:24.127Z",
       "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization"
+    },
+    {
+      "id": "fixes-12000",
+      "kind": "fixes",
+      "from": 12000,
+      "to": 12049,
+      "by": "namerefs-1219",
+      "what": "EA dead-name fixes (docs/2214-2216): 12000-12002 eanamerefs, 12010-12012 bartraitsenc; rest spare",
+      "at": "2026-12-19T20:00:00.000Z",
+      "worktree": "<worktree>"
+    },
+    {
+      "id": "doc-2214",
+      "kind": "doc",
+      "from": 2214,
+      "to": 2216,
+      "by": "namerefs-1219",
+      "what": "EA dead names: eanamerefs (2214), bartraitsenc (2215), 2216 spare",
+      "at": "2026-12-19T20:00:00.000Z",
+      "worktree": "<worktree>"
     }
   ]
 }
