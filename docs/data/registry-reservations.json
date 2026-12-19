@@ -14151,6 +14151,26 @@
       "what": "usage, build and test plan 12-17",
       "at": "2026-12-17T06:10:24.127Z",
       "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization"
+    },
+    {
+      "id": "doc-2149",
+      "kind": "doc",
+      "from": 2149,
+      "to": 2151,
+      "by": "fix/boobytrapsnitch",
+      "what": "Generations error-logic fixes 12-19 (2149 boobytrapsnitch, 2150 treehouseslot, 2151 spare)",
+      "at": "2026-12-19T12:00:00.000Z",
+      "worktree": "/home/<user>/dev/s3m-gen1219a"
+    },
+    {
+      "id": "fixes-10850",
+      "kind": "fixes",
+      "from": 10850,
+      "to": 10899,
+      "by": "fix/boobytrapsnitch",
+      "what": "Generations fixes 12-19: boobytrapsnitch 10850-10853, treehouseslot 10860-10863 (past the contributor range, reserved by hand)",
+      "at": "2026-12-19T12:00:00.000Z",
+      "worktree": "/home/<user>/dev/s3m-gen1219a"
     }
   ]
 }
