@@ -14151,6 +14151,24 @@
       "what": "usage, build and test plan 12-17",
       "at": "2026-12-17T06:10:24.127Z",
       "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization"
+    },
+    {
+      "id": "fixes-10950",
+      "kind": "fixes",
+      "from": 10950,
+      "to": 10999,
+      "by": "fix/conventioncooldown",
+      "what": "Showtime fixes block, reserved by hand: conventioncooldown 10950-10952 (docs/2155), 10953-10999 spare",
+      "at": "2026-12-19T12:00:00.000Z"
+    },
+    {
+      "id": "doc-2155",
+      "kind": "doc",
+      "from": 2155,
+      "to": 2157,
+      "by": "fix/conventioncooldown",
+      "what": "Showtime fixes, reserved by hand: 2155 conventioncooldown, 2156-2157 spare",
+      "at": "2026-12-19T12:00:00.000Z"
     }
   ]
 }
