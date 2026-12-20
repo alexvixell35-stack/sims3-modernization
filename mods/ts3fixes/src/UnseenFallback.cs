@@ -1226,7 +1226,7 @@ namespace Ts3Fixes
                 int kdWhy = cutWhy;  // native's scope only: why itself stays kHeld, so no unseen feature moves or fakes a rider
                 if (cutWhy == UnseenFallbackCore.kHeld && who != null && !ownCheck && UfVehicleNpcOnly(who))
                     kdWhy = 0;  // docs/1024 §4: no goalhhexempt on deadlines
-                sKdLastOp = UnseenFallbackCore.KdScopeOp(kdWhy); sKdLastIa = ownCheck ? (ushort)0 : RflIaId(who); sKdLastH = Handle;  // retryscope (RetryScope.cs)
+                sKdLastOp = UnseenFallbackCore.KdScopeOp(kdWhy); sKdLastIa = ownCheck ? (ushort)0 : RflIaId(who); sKdLastH = Handle; KdRemember(Handle, sKdLastOp, sKdLastIa);  // retryscope (RetryScope.cs)
                 DiagSend(sKdLastOp, Handle, sKdLastIa);  // docs/197 §7 [RouteAsync] KdExemptSeen: this route's scope for its START or sync plan (13 = seen NPC, KdSeenNpcCeilMs); first thing in every plan, these switches or not; docs/226: with the Sim's interaction id for ts3native's routefail job lines
                 PfRouteMark(who, Handle, ownCheck);  // docs/631 playerfirst: a player-ordered route's job runs first ([RouteAsync] PlayerFirst)
                 DshRouteSend(proxy, sim, who, Handle, ownCheck);  // docs/674 doorshare: the follower's class for ts3native DoorShare (op 40; nothing when off)

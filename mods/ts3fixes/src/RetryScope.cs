@@ -14,6 +14,18 @@ namespace Ts3Fixes
     // answer slot, which leaves ours unknown = household: the safe side. Counters [4076] scope answers sent again.
     public static partial class Fixes
     {
+        // 2026-12-20 (Icopolis ico-1220q): one slot was not enough. UfPlanBody's plan waits for its async job (AsyncWait yields),
+        // other Sims' plans overwrite the slot meanwhile, and BtAfter's KdRescope then found another handle: the retry ran
+        // with no scope (unknown = household, exempt) and froze the game (an unseen Sim's 1,332 m shore walk planned sync in
+        // 1,445 ms; 11 BtStart sync plans 3.3 s in ico-1220n). The answer is now kept per route handle (op | ia << 8), [4108] counts
+        // re-sends the old slot would have missed.
+        static readonly System.Collections.Generic.Dictionary<uint, uint> sKdScopes = new System.Collections.Generic.Dictionary<uint, uint>();
+        static void KdRemember(uint h, int op, ushort ia)
+        {
+            if (h == 0) return;
+            if (sKdScopes.Count >= 512) sKdScopes.Clear();
+            sKdScopes[h] = (uint)(op & 0xFF) | (uint)ia << 8;
+        }
         static uint sKdLastH, sKdRescopedH;  // UfPlanBody's last scope answer: route handle, op, interaction id; the route re-sent
         static int sKdLastOp;
         static ushort sKdLastIa;
@@ -24,8 +36,10 @@ namespace Ts3Fixes
             void KdRescope()
             {
                 uint h = Handle;
-                if (sKdLastH == 0 || sKdLastH != h || !ShortcutOn("retryscope")) return;
-                DiagSend(sKdLastOp, h, sKdLastIa);
+                uint v;
+                if (h == 0 || !ShortcutOn("retryscope") || !sKdScopes.TryGetValue(h, out v)) return;
+                if (sKdLastH != h) PatchCounters()[4108]++;  // the single slot had moved on to another route
+                DiagSend((int)(v & 0xFF), h, (ushort)(v >> 8));
                 sKdRescopedH = h;
                 PatchCounters()[4076]++;
             }
