@@ -580,6 +580,7 @@ tools/selftest/bunkmakebed/run.ts PURE
 tools/selftest/frontroomonce/run.ts PURE
 tools/selftest/invbuffsweep/run.ts PURE
 tools/selftest/socialjigclip/run.ts PURE
+tools/selftest/roledupslot/run.ts PURE
 tools/selftest/wishcontent/run.ts PURE
 tools/selftest/savenames/run.ts PURE
 tools/selftest/hookbodies/run.ts PURE

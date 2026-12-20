@@ -25,6 +25,11 @@ namespace Ts3Fixes
                     try { RolePurgeNulls(((RoleManager)(object)this).mRoles); }
                     catch (Exception) { PatchCounters()[2777]++; }
                 }
+                if (ShortcutOn("roledupslot"))
+                {
+                    try { RoleDupSlot(((RoleManager)(object)this).mRoles); }  // RoleDupSlot.cs, docs/2241
+                    catch (Exception) { PatchCounters()[12385]++; }
+                }
                 VerifyOrig();
             }
             public void VerifyOrig() { } // receives RoleManager.VerifyRoleGivingObjectRoles' original body

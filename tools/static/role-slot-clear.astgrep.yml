@@ -1,0 +1,11 @@
+# Role-slot clears (docs/2241): a write of null to a role giver's CurrentRole or a Sim's AssignedRole. EA's
+# Role.RemoveSimFromRole does both without checking that the slot still holds this Role, so removing a stale Role empties
+# the slot under the live one. Check each hit for an ownership test.
+#   ast-grep scan --no-ignore vcs --no-ignore parent -r tools/static/role-slot-clear.astgrep.yml game-copy/decompiled mods/
+id: role-slot-clear
+language: csharp
+severity: info
+message: CurrentRole / AssignedRole set to null; does the code check that the slot still holds the Role it means?
+rule:
+  kind: assignment_expression
+  regex: '(CurrentRole|AssignedRole|mCurrentRole) = null$'
