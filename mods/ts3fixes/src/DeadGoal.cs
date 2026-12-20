@@ -36,6 +36,17 @@ namespace Ts3Fixes
         {
             // a lot id, or a 32 m street cell with the top bit set (street starts far apart are different starts)
             // the goal key: the goal lot and a 4 m cell of the goal point; 0 = not a cross-lot goal
+            // A plan a deadline cut (KindDeadlines, PlanDeadlineMs, the unseen fallback) fails as the game's own no-path: ts3native
+            // CUT ANY? (UfSend 5, answers once) says so. Sticky for this route for 1 s, so deadgoal and boattripdead (BoatTrip.cs) both
+            // skip it when either asked first. The game and older ts3native answer false: the memo then learns as before.
+            static object sCutRoute;
+            static int sCutTick;
+            bool PlanWasCut()
+            {
+                if (UfSend(5)) { sCutRoute = this; sCutTick = System.Environment.TickCount; return true; }
+                return ReferenceEquals(sCutRoute, this) && NoStartCore.Within(System.Environment.TickCount, sCutTick, 1000);
+            }
+
             static ulong DgGoal(Sim sim, Vector3 goal, ulong startKey)
             {
                 ulong gl = IaLot(goal);
@@ -95,6 +106,7 @@ namespace Ts3Fixes
             {
                 if (r.mType != RoutePlanResultType.FailedBecauseNoPathToDestination || r.mBlockerType == RouteBlockerType.Sim || r.mBlockerType == RouteBlockerType.Vehicle) return;
                 if (!ShortcutOn("deadgoal") && !ShortcutOn("deadgoalhh")) return;
+                if (PlanWasCut()) { PatchCounters()[4069]++; return; }  // cut, not proven: the next plan may get there
                 try
                 {
                     int ms = unchecked((int)((SrcNowUs() - t0) / 1000));

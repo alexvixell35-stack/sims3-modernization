@@ -962,6 +962,7 @@ namespace Ts3Fixes
         // [4080-4082] iafailmemo (RouteBackoff.cs IaAnswer, contributor range): townie failures remembered (Sim + interaction + start lot + goal lot + options) / repeat plans answered from the memo / ms of the remembered plans the answers stood for.
         // [3982-3984] boatroutenull (BoatRouteNull.cs): Boat.RouteBoatToLandOnWayToPosition false for a boat with no RoutingComponent / seen with the switch off (EA throws) / errors.
         // [4067-4068] privacygoal (PrivacyGoal.cs): plans answered locked without planning / errors.
+        // [4069] deadgoal / boattripdead: failed plans not learned because ts3native said a deadline cut them (CUT ANY?).
         // [4064-4066] deadgoal (DeadGoal.cs): plans answered without planning / failures remembered / ms of the remembered plans the answers stood for.
         // [4070-4074] boattrip (BoatTrip.cs): boats placed or moved to an open-water cell / trip starts that took a boat start, a walk or another shore / boat plans a step 1-4 answered / trips where every step failed / leftover boats released, parked or footprint off.
         // [4075] boatplace (BoatPlace.cs): boats placed on an open-water cell outside the lot. [4076] retryscope (RetryScope.cs): scope answers sent again before boattrip's sync plans. [4077] boatlandstuck (BoatLandStuck.cs): Sims put ashore by Boat.GetOut after a failed GetOutOfBoat.Run.
