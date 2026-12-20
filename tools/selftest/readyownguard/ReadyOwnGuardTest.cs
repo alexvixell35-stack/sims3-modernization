@@ -19,8 +19,25 @@ static class ReadyOwnGuardTest
         Check(ReadyOwnGuardCore.kMissMax >= 2, "one race between the asks never gives up");
         // the 12-19 shape: 1000 polls, op 3 always busy, op 0 always idle -> gives up on poll kMissMax
         int miss = 0, at = -1;
-        for (int i = 0; i < 1000 && at < 0; i++) if (ReadyOwnGuardCore.Contradicts(true, false) && ReadyOwnGuardCore.GiveUp(++miss)) at = i;
+        for (int i = 0; i < 1000 && at < 0; i++) if (ReadyOwnGuardCore.GiveUp(miss = ReadyOwnGuardCore.Misses(miss, true, false))) at = i;
         Check(at == ReadyOwnGuardCore.kMissMax - 1, "12-19 shape: op 0 from poll " + at);
+        // restart: op 3 "idle" (a native that has op 3) sets the count back, so races spread over a session never give up
+        Check(ReadyOwnGuardCore.Misses(2, false, false) == 0 && ReadyOwnGuardCore.Misses(2, false, true) == 0, "op 3 idle restarts the count");
+        Check(ReadyOwnGuardCore.Misses(2, true, true) == 2, "both busy keeps the count");
+        Check(ReadyOwnGuardCore.Misses(2, true, false) == 3, "a contradiction adds one");
+        miss = 0; bool gave = false;
+        for (int w = 0; w < 10000 && !gave; w++)  // op 3 native: one race per wait, then the wait ends on op 3 idle
+        {
+            int m = ReadyOwnGuardCore.Misses(miss, true, false); gave = ReadyOwnGuardCore.GiveUp(m); miss = ReadyOwnGuardCore.Misses(m, false, false);
+        }
+        Check(!gave, "op 3 native: 10000 waits with one race each never give up");
+        miss = 0; at = -1;
+        for (int w = 0; w < 100 && at < 0; w++)  // no op 3 native: op 3 always busy, op 0 idle at the end of each wait
+        {
+            miss = ReadyOwnGuardCore.Misses(ReadyOwnGuardCore.Misses(miss, true, true), true, false);
+            if (ReadyOwnGuardCore.GiveUp(miss)) at = w;
+        }
+        Check(at == ReadyOwnGuardCore.kMissMax - 1, "no op 3 native: op 0 after wait " + at);
         Console.WriteLine((sFails == 0 ? "OK" : "FAILED") + " readyownguard: " + sChecks + " checks, " + sFails + " failed");
         return sFails == 0 ? 0 : 1;
     }

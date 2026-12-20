@@ -19,5 +19,12 @@ namespace Ts3Fixes
         // mutant: ["off by one","misses >= kMissMax","misses > kMissMax"]
         // mutant: ["never","misses >= kMissMax","false"]
         public static bool GiveUp(int misses) { return misses >= kMissMax; }
+
+        // The count after one answer pair. Op 3 "idle" comes only from a ts3native that has op 3 (it is how every wait there
+        // ends), so the count restarts: races between the asks on such a native never add up to kMissMax over a long session.
+        // A native without op 3 answers busy (12-20 runs), so its contradictions still reach kMissMax.
+        // mutant: ["no restart","!op3Busy ? 0 :","!op3Busy ? misses :"]
+        // mutant: ["counts agreements","Contradicts(op3Busy, op0Busy) ? misses + 1","op3Busy ? misses + 1"]
+        public static int Misses(int misses, bool op3Busy, bool op0Busy) { return !op3Busy ? 0 : Contradicts(op3Busy, op0Busy) ? misses + 1 : misses; }
     }
 }

@@ -48,7 +48,9 @@ copies the stored result with no wait.
 - Stays busy (unchanged): own job queued / running / parked / skipped / from an older epoch (their READY or collect would plan
   synchronously behind the running job), nested native->managed call, JobYield off (then never busy, as op 0).
 - No Sim scope: every plan that waits benefits; visible Sims are the ones a player sees standing.
-- Older ts3native: op 3 falls through to EA's GetOption (bit 63 has no name), answers false, i.e. `jobyieldready` off.
+- Older ts3native (before op 3, e.g. 0.36.311-m1203m, 0.36.366-cc1216): op 3 falls through to EA's GetOption, which answers
+  **busy** (corrected 2026-12-20, docs/2237; first written as "answers false"). Every async wait then skips READY up to the
+  1000-poll cap. `readyownguard` (docs/2237) catches it; without it, use a ts3native with op 3 or turn `readyowndone` off.
 - Risk: after the collect, EA's plan tail and the Sim's next routing calls may take `+0x918` while another job holds it (lock
   pump, `pump ... ms (n waits)` in the `route async:` line). That is what every collect did before `jobyieldready`; watch it.
 - Not changed, same shape checked: `StepAside` and the JobYieldRoad sites ask JOBBUSY before a synchronous plan / footprint

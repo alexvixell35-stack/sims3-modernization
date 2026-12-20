@@ -324,5 +324,5 @@ reachmemofirehh
 #   wishlifetimeload
 # preplancbgreet (#1039): moved to default ON in the v0.3.5 RC (forced repros ungreeted-frontdoor s2870 and ungreeted-celebrity: off enters, on stays outside), so no longer listed
 # readyowndone (#1040): default ON in v0.3.5, in-game proof PASS on EA 1.69 (docs/664 §8), so no longer listed
-# readyownguard (docs/2237): READY gate on a ts3native without JOBBUSY op 3, built from code and logs (12-19 runs), not run in game:
+# readyownguard (docs/2237): READY gate on a ts3native without JOBBUSY op 3, A/B run 2026-12-20 on a native without op 3 (caps 490/494 -> 0/124), default off until a native with op 3 is checked:
 #   readyownguard
