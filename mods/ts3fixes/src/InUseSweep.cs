@@ -34,7 +34,8 @@ namespace Ts3Fixes
     // Gone Sims (destroyed) are already taken off use lists by deadrefsweep phase 10 (docs/517); this sweep handles holds of
     // live Sims who no longer use the object.
     //
-    // Sweep: every kInUseSweepMinutes a script task walks the world's objects in ~1 ms slices. A hold whose Sim does not
+    // Sweep: every kInUseSweepMinutes, and at least kIusMinRealMs of real time after the last pass started, a script task
+    // walks the world's objects in ~1 ms slices. A hold whose Sim does not
     // refer to the object (IusBusy) is marked with the Sim's head interaction; at a later pass, still orphaned, the mark at
     // least kInUseSweepMinutes old and the head a different interaction (or none), it is released through EA's own calls
     // (RemoveFromUseList: also the SimLine and science component; SetContainedSim(null, ...): also the part callback).
@@ -57,6 +58,12 @@ namespace Ts3Fixes
         static ObjectGuid sIusTask = ObjectGuid.InvalidObjectGuid;
         static StopWatch sIusWatch;
         static bool sIusThrew;
+        // Real-time floor between passes: at ultra speed 30 sim-minutes are ~5 s, and each pass starts with a whole-world
+        // GetObjects (Icopolis ~27k objects; measured 250-490 ms frames with a forced GC, 12 passes a minute).
+        const uint kIusMinRealMs = 60000;
+        static StopWatch sIusRealWatch;
+        static uint sIusLastMs;
+        static bool sIusRan;
 
         static bool IusAny() { return ShortcutOn("inusesweep") || ShortcutOn("inusesweephh") || ShortcutOn("inusesweeplog"); }
 
@@ -66,6 +73,7 @@ namespace Ts3Fixes
             sIusMarks.Clear();
             sTgCap.Clear();  // #918 review: tiles captured on a task of the old world
             sIusTask = ObjectGuid.InvalidObjectGuid;
+            sIusRan = false;
             if (AlarmManager.Global == null) return;
             if (sIusAlarm != AlarmHandle.kInvalidHandle) AlarmManager.Global.RemoveAlarm(sIusAlarm);
             float every = InUseSweepCore.MinMinutes(Instantiator.kInUseSweepMinutes);
@@ -83,6 +91,11 @@ namespace Ts3Fixes
         static void IusStart()
         {
             if (!IusAny() || TaskAlive(sIusTask) || IusUnsafe() != null) return;
+            if (sIusRealWatch == null) { sIusRealWatch = StopWatch.Create(StopWatch.TickStyles.Milliseconds); sIusRealWatch.Start(); }
+            uint nowMs = sIusRealWatch.GetElapsedTime();
+            if (sIusRan && nowMs - sIusLastMs < kIusMinRealMs) return;  // unchecked uint difference: wraps after ~49 days
+            sIusRan = true;
+            sIusLastMs = nowMs;
             sIusTask = Simulator.AddObject(new LoopTask(IusRun));
         }
 
@@ -93,13 +106,13 @@ namespace Ts3Fixes
             try
             {
                 if (sIusWatch == null) sIusWatch = StopWatch.Create(StopWatch.TickStyles.Microseconds);
+                sIusWatch.Restart();  // the world query is part of the first slice (kIusSliceUs)
                 GameObject[] all = Sims3.Gameplay.Queries.GetObjects<GameObject>();
                 sIusMarks.BeginPass();
                 float minMin = InUseSweepCore.MinMinutes(Instantiator.kInUseSweepMinutes);
-                sIusWatch.Restart();
                 for (int i = 0; i < all.Length; i++)
                 {
-                    if ((i & 63) == 63 && sIusWatch.GetElapsedTime() > 1000)
+                    if ((i & 7) == 7 && sIusWatch.GetElapsedTime() > 1000)
                     {
                         long us = sIusWatch.GetElapsedTime();
                         if (us > c[kIusSliceUs]) c[kIusSliceUs] = (int)Math.Min(us, int.MaxValue);
