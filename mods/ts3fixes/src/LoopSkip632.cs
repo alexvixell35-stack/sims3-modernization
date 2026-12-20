@@ -145,8 +145,7 @@ namespace Ts3Fixes
             if (sLsDayField == null || sLsNightField == null) miss.Add("Autonomy.kMaxTimeForLowLODInteraction*");
             sLsMissing = string.Join(", ", miss.ToArray());
             if (sLsMissing.Length > 0) AppliedLog().Add("unseenloopskip: not found: " + sLsMissing);
-            Patch(typeof(Autonomy), "get_MaxTimeForLowLODInteractionDuringTheDay", Type.EmptyTypes, typeof(LsCapHook), "DayHook", "DayOrig");
-            Patch(typeof(Autonomy), "get_MaxTimeForLowLODInteractionDuringTheNight", Type.EmptyTypes, typeof(LsCapHook), "NightHook", "NightOrig");
+            Patch(typeof(Autonomy), "get_IsSufficientlyOnScreenForHighLODSimulation", Type.EmptyTypes, typeof(LsOnScreenHook), "OnScreenHook", "OnScreenOrig");
         }
 
         // ApplyTuned: option (a) only with kUnseenLoopSkipStep (an extra call on every exit-reason poll otherwise).
@@ -270,14 +269,54 @@ namespace Ts3Fixes
             catch (Exception) { PatchCounters()[3707]++; return ea; }
         }
 
-        // Static getters: plain static hook class. Only Interaction<,>.DoLoop reads them, right after its low-LOD and
-        // autonomous test, on the actor's own task with no yield in between.
-        public static class LsCapHook
+        // 2026-12-20 (#1256): the cap went in through hooks on the two getters, which Patch refuses (the transform inlines
+        // them at their call sites, shape 2), so DoLoop always read EA's 420 / 120 and the cap never applied (live counters
+        // 3700-3706 all 0 on Icopolis). Only Interaction<,>.DoLoop reads the getters (their ldsfld are the only readers of
+        // the two fields), right after Actor.Autonomy.IsSufficientlyOnScreenForHighLODSimulation returned false (IL_00e0),
+        // on the actor's own task with no yield before the read (IL_010a / IL_011c). That test is 261 bytes, not inlined:
+        // its hook writes the actor's capped value into kMaxTimeForLowLODInteractionDuringTheDay / ...Night when it answers
+        // false, EA's own value for any other Sim or task. The other callers of the test may leave either value in the
+        // field; every DoLoop read is preceded by its own call, which sets it again. EA's values are kept in sLsEaDay /
+        // sLsEaNight; a field value we did not write (a tuning load) becomes EA's.
+        static float sLsEaDay = -1f, sLsEaNight = -1f, sLsWroteDay = float.NaN, sLsWroteNight = float.NaN;
+        static void LsEaSync()
         {
-            public static float DayHook() { return LsCap(DayOrig()); }
-            public static float NightHook() { return LsCap(NightOrig()); }
-            public static float DayOrig() { return 420f; }   // receives Autonomy.get_MaxTimeForLowLODInteractionDuringTheDay
-            public static float NightOrig() { return 120f; } // receives Autonomy.get_MaxTimeForLowLODInteractionDuringTheNight
+            float d = LsField(sLsDayField, 420f), n = LsField(sLsNightField, 120f);
+            if (sLsEaDay < 0f || d != sLsWroteDay) sLsEaDay = d;
+            if (sLsEaNight < 0f || n != sLsWroteNight) sLsEaNight = n;
+        }
+        static float LsEa(bool day) { LsEaSync(); return day ? sLsEaDay : sLsEaNight; }
+        static void LsArm(Autonomy a)
+        {
+            if (sLsDayField == null || sLsNightField == null) return;
+            try
+            {
+                LsEaSync();
+                float d = sLsEaDay, n = sLsEaNight;
+                if (LsAnyOn())
+                {
+                    Sim s = LsTaskSim();
+                    if (s != null && a != null && ReferenceEquals(a.Actor, s))
+                    {
+                        float c = LsCap(d);  // counts once per interaction (sLsCapped)
+                        if (c < d) { d = c; n = Math.Min(n, c); }
+                    }
+                }
+                if (d != sLsWroteDay) { sLsDayField.SetValue(null, d); sLsWroteDay = d; }
+                if (n != sLsWroteNight) { sLsNightField.SetValue(null, n); sLsWroteNight = n; }
+            }
+            catch (ResetException) { throw; }
+            catch (Exception) { PatchCounters()[3707]++; }
+        }
+        public class LsOnScreenHook
+        {
+            public bool OnScreenHook()
+            {
+                bool r = OnScreenOrig();
+                if (!r) LsArm((object)this as Autonomy);
+                return r;
+            }
+            public bool OnScreenOrig() { return true; } // receives Autonomy.get_IsSufficientlyOnScreenForHighLODSimulation's original header
         }
 
         // Sim has a parameterless constructor, but nothing here needs its members: a plain class as the other Sim (WpSimHook).
@@ -324,7 +363,7 @@ namespace Ts3Fixes
             if (what != "run") return "unseenloopskip <run|result>";
             bool on = ShortcutOn("unseenloopskip"), offOn = ShortcutOn("unseenloopskip_offscreen");
             float cap = Instantiator.kUnseenLoopSkipCapMin;
-            float eaDay = LsField(sLsDayField, 420f), eaNight = LsField(sLsNightField, 120f);  // EA's live tuning
+            float eaDay = LsEa(true), eaNight = LsEa(false);  // EA's live tuning
             bool eaBug = LsCapFor(LsTier(false, false, false, true, true, 0, true), kLsEnd, eaDay, cap) == eaDay;  // EA: its own cap
             bool fixedPure = on && LsCapFor(LsTier(on, offOn, false, true, true, 0, true), kLsEnd, eaDay, cap) == cap && cap < eaNight
                 && LsStepFor(LsTier(on, offOn, false, true, true, 0, true), kLsEnd | kLsStep, 1f, 1f, 10f) == 10f;
@@ -388,7 +427,7 @@ namespace Ts3Fixes
             if (what != "run") return "unseenloopskip_offscreen <run|result>";
             bool mainOn = ShortcutOn("unseenloopskip"), offOn = ShortcutOn("unseenloopskip_offscreen");
             float cap = Instantiator.kUnseenLoopSkipCapMin, stepMin = Instantiator.kUnseenLoopSkipStepMin;
-            float eaDay = LsField(sLsDayField, 420f), eaNight = LsField(sLsNightField, 120f);  // EA's live tuning
+            float eaDay = LsEa(true), eaNight = LsEa(false);  // EA's live tuning
             bool pureCtl = LsTier(true, true, true, true, true, UnseenFallbackCore.kNearViewers, true) == 0   // household / selected
                 && LsTier(true, true, false, true, true, UnseenFallbackCore.kOnScreen, false) == 0              // on screen now
                 && LsTier(true, false, false, true, true, UnseenFallbackCore.kNearViewers, true) == 0           // sub-key off: EA
@@ -477,7 +516,7 @@ namespace Ts3Fixes
             if (what == "result") return counters;
             if (what != "run") return sw + " <run|result>";
             bool on = ShortcutOn(sw), offOn = ShortcutOn("unseenloopskip_offscreen");
-            float eaDay = LsField(sLsDayField, 420f), cap = Instantiator.kUnseenLoopSkipCapMin, stepMin = Instantiator.kUnseenLoopSkipStepMin;
+            float eaDay = LsEa(true), cap = Instantiator.kUnseenLoopSkipCapMin, stepMin = Instantiator.kUnseenLoopSkipStepMin;
             int tierOn = LsTier(on, offOn, false, true, true, 0, true);
             bool fixedNow = on && (step ? LsStepFor(tierOn, kind, 1f, 1f, stepMin) == stepMin && stepMin > 1f
                                         : LsCapFor(tierOn, kind, eaDay, cap) == cap && cap < eaDay);
