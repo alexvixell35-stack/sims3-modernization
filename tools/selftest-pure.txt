@@ -364,6 +364,7 @@ tools/report-crash.ts SLOW
 tools/satb-ic-classes.ts SLOW
 tools/script-leak-scan.ts SLOW
 tools/selftest/actdelay/run.ts SLOW
+tools/selftest/readyownguard/run.ts SLOW
 tools/selftest/autlocalprobe/run.ts SLOW
 tools/selftest/autshadow/run.ts SLOW
 tools/selftest/clipwait/run.ts SLOW

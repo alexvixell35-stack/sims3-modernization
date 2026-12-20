@@ -14151,6 +14151,26 @@
       "what": "usage, build and test plan 12-17",
       "at": "2026-12-17T06:10:24.127Z",
       "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization"
+    },
+    {
+      "id": "fixes-12360",
+      "kind": "fixes",
+      "from": 12360,
+      "to": 12361,
+      "by": "fix/readyownguard-1220",
+      "what": "readyownguard: op-3 answers contradicted by op 0, session fallback (docs/2237)",
+      "at": "2026-12-20T07:00:00.000Z",
+      "worktree": "/home/<user>/dev/s3m-roguard1220"
+    },
+    {
+      "id": "doc-2237",
+      "kind": "doc",
+      "from": 2237,
+      "to": 2237,
+      "by": "fix/readyownguard-1220",
+      "what": "readyownguard: READY gate on a ts3native without JOBBUSY op 3",
+      "at": "2026-12-20T07:00:00.000Z",
+      "worktree": "/home/<user>/dev/s3m-roguard1220"
     }
   ]
 }
