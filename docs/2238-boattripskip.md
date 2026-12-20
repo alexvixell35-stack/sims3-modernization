@@ -1,7 +1,8 @@
 # 2238. boattripskip: an unseen NPC's failed boat-trip start takes the skip-walk (2026-12-20)
 
-Switch `boattripskip` (ts3fixes, default off; needs `boattrip` and `unseenfbteleport`, both on by default). Counters
-[12362] skip-walks taken, [12363] refused (the old steps then run). Code: `BoatTrip.cs` `BtSkipWalk`, called from `BtStart`.
+Switch `boattripskip` (ts3fixes, default off; needs `boattrip`; the skip-walk part also needs `unseenfbteleport`, both
+on by default). Counters [12362] skip-walks taken, [12363] skip-walks refused (the old steps then run), [12364] doomed
+goals answered with the failed result. Code: `BoatTrip.cs` `BtSkipWalk`, called from `BtStart`.
 
 ## 1. Problem (12-19/20 Isla Paradiso soak logs)
 
@@ -19,13 +20,18 @@ NoStart, entry nojob`).
 
 ## 2. Fix
 
-With the switch on, an unseen NPC (`UfWhy` 0) on its own task, not routing, whose walking Plan failed as above, takes
-the approved unseen skip-walk first: `UfTeleport` with the walk-time hold (the NPC stands still, unseen, for the walking
-time of the straight line; then it is placed at the goal and a short plan runs there). `UfTeleport` keeps all its own
-gates (Sim and goal unseen, goal routable, no tomb, hidden, locked or doorless room, hold broken when seen or moved).
-When it refuses, the three steps run exactly as before. Household, selected and unknown-scope Sims never reach it
-(`UfWhy` is not 0 for them, and `UfTeleport` asks `TownieUnseen` again). No EA tuning changes; the Sim still takes as long
-as the walk would.
+With the switch on, `BtStart` asks two things before its steps:
+
+1. A goal that is not a finite point (the 12-20 run logged `goal Infinity,-100.0,Infinity` for several Sims) or that
+   `Route.IsPointRoutable` (this route's options) rejects cannot be reached by any of the steps: the failed walking Plan's
+   result is kept (`FailFast`, as when every step fails). Any Sim: no teleport, no new behaviour, EA's own failure.
+2. An unseen NPC (`UfWhy` 0) on its own task, not routing, takes the approved unseen skip-walk: `UfTeleport` with the
+   walk-time hold (the NPC stands still, unseen, for the walking time of the straight line; then it is placed at the goal
+   and a short plan runs there). `UfTeleport` keeps all its own gates (Sim and goal unseen, goal routable, no tomb,
+   hidden, locked or doorless room, hold broken when seen or moved). Household, selected and unknown-scope Sims never
+   reach it (`UfWhy` is not 0 for them, and `UfTeleport` asks `TownieUnseen` again).
+
+When neither applies (or `UfTeleport` refuses), the three steps run exactly as before. No EA tuning changes.
 
 ## 3. Not changed
 

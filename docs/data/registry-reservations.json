@@ -14156,9 +14156,9 @@
       "id": "fixes-12362",
       "kind": "fixes",
       "from": 12362,
-      "to": 12363,
+      "to": 12364,
       "by": "fix/boattripskip-1220",
-      "what": "boattripskip: unseen boat-trip start takes the skip-walk (docs/2238)",
+      "what": "boattripskip: unseen boat-trip start skip-walk, doomed-goal skip (docs/2238)",
       "at": "2026-12-20T10:00:00.000Z",
       "worktree": "/home/<user>/dev/s3m-syncplan1220"
     },

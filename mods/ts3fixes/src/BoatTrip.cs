@@ -583,21 +583,41 @@ namespace Ts3Fixes
                 catch (Exception __swx) { VlThrew("boattrip", __swx); }
             }
 
-            // boattripskip (docs/2238, default off; needs unseenfbteleport): an unseen NPC whose walking Plan just failed takes the
-            // approved unseen skip-walk (UfTeleport with the walk-time hold: stands still for the walk time, placed at the goal, a
-            // short plan there) before the steps below, which plan on the sim thread up to three more times from a lot that has no
-            // walking path (12-19 soak: ~275 ms each, every unseen shore plan failed). Refused (seen, goal checks, hold broken):
-            // the steps run as before. Counters [12362] skip-walks taken, [12363] refused.
-            bool BtSkipWalk(Sim sim, Vector3 goal, out RoutePlanResult r)
+            // boattripskip (docs/2238, default off): before the steps below, which plan on the sim thread up to three more times
+            // from a lot that has no walking path (12-19 soak: ~275 ms each; every unseen shore plan failed):
+            //  - a goal that is not a finite, routable point (Route.IsPointRoutable with this route's options) cannot be reached by
+            //    any of them: the failed walking Plan's result is kept, as when every step fails (any Sim; no step is ours then);
+            //  - an unseen NPC on its own task, not routing, takes the approved unseen skip-walk (UfTeleport with the walk-time
+            //    hold: stands still for the walk time, placed at the goal, a short plan there; needs unseenfbteleport).
+            // Refused (seen, goal checks, hold broken): the steps run as before. Counters [12362] skip-walks taken, [12363]
+            // skip-walks refused, [12364] doomed goals answered with the failed result.
+            // 1 = r is the answer (skip-walk plan or the kept failure), 0 = run the steps
+            int BtSkipWalk(Sim sim, Vector3 goal, RoutePlanResult failed, out RoutePlanResult r)
             {
-                r = default(RoutePlanResult);
-                if (!ShortcutOn("boattripskip") || !ShortcutOn("unseenfbteleport") || UfWhy(sim) != 0 || Simulator.CurrentTask != sim.ObjectId
-                    || (sim.RoutingComponent != null && sim.RoutingComponent.IsRouting)) return false;
+                r = failed;
+                if (!ShortcutOn("boattripskip")) return 0;
                 int[] c = PatchCounters();
-                if (!UfTeleport(sim, goal, out r, true)) { c[12363]++; return false; }
+                bool finite = !float.IsNaN(goal.x) && !float.IsInfinity(goal.x) && !float.IsNaN(goal.z) && !float.IsInfinity(goal.z);
+                if (!finite || !IsPointRoutable(goal))
+                {
+                    c[12364]++;
+                    BtLog("skip: Sim " + BtId(sim) + " at " + V(sim.Position) + ", goal " + V(goal) + (finite ? " not routable" : " not a point") + ", the walking Plan's failure kept");
+                    r = FailFast(failed);
+                    return 1;
+                }
+                if (!ShortcutOn("unseenfbteleport") || UfWhy(sim) != 0 || Simulator.CurrentTask != sim.ObjectId
+                    || (sim.RoutingComponent != null && sim.RoutingComponent.IsRouting)) return 0;
+                RoutePlanResult t;
+                if (!UfTeleport(sim, goal, out t, true))
+                {
+                    c[12363]++;
+                    BtLog("skip: unseen Sim " + BtId(sim) + " skip-walk refused (" + (UfGoalUnseen(goal) ? "goal checks or hold" : "goal seen") + "), goal " + V(goal));
+                    return 0;
+                }
                 c[12362]++;
-                BtLog("start: unseen Sim " + BtId(sim) + " skip-walk from " + V(sim.Position) + " to the goal " + V(goal) + ", next plan " + r.mType);
-                return true;
+                r = t;
+                BtLog("start: unseen Sim " + BtId(sim) + " skip-walk to the goal " + V(goal) + ", next plan " + t.mType);
+                return 1;
             }
 
             // the walking Plan of a Sim on a real lot
@@ -614,7 +634,7 @@ namespace Ts3Fixes
                     if (!BtDue(sim)) return r;
                     planned = true;  // the skip-walk plans from the goal
                     RoutePlanResult sk;
-                    if (BtSkipWalk(sim, goal, out sk)) return sk;
+                    if (BtSkipWalk(sim, goal, r, out sk) != 0) return sk;
                     string tried;
                     Vector3 cell;
                     float d;
