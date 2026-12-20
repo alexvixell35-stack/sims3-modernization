@@ -203,6 +203,7 @@ namespace Ts3Fixes
                     if (sFailResets.TryGetValue(follower.ObjectId.Value, out fr) && H4Core.WdFailResetClears(SimClock.CurrentTicks, fr.At, kFailResetGrace))
                         sFailResets.Remove(follower.ObjectId.Value);
                 }
+                if (ShortcutOn("footprintescape")) FeNoteDest(follower, route);  // FootprintEscape.cs: where the planned path ends
                 if (ShortcutOn("idlememo") || ShortcutOn("routesrc"))
                 {
                     Sim s = follower.Target as Sim;

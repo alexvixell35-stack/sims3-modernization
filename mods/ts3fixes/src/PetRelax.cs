@@ -353,8 +353,8 @@ namespace Ts3Fixes
             {
                 if (sim == null || r == null || !ClwIsWalkable(sim)) return null;
                 RoutePlanResult res = r.PlanResult;
-                if (res.Succeeded() || res.mBlockerObjectId == 0) return null;
-                GameObject o = GameObject.GetObject(new ObjectGuid(res.mBlockerObjectId));
+                if (res.Succeeded()) return null;
+                GameObject o = BlockerOwner(res.mBlockerObjectId);  // the key or its complement (GhostFootprint.cs, docs/660)
                 Sim pet = PrxJigPet(o);
                 if (pet == null || pet == sim || object.ReferenceEquals(o, not)) return null;
                 bool on = ShortcutOn("petrelax"), hhOn = ShortcutOn("petrelaxhh");

@@ -195,7 +195,7 @@ namespace Ts3Fixes
             {
                 // a failed plan names one blocker; the Sims standing in the waiter are the game's own second guess
                 RoutePlanResult res = path.PlanResult;
-                if (res.mBlockerObjectId != 0) ClwAddObstacle(s, sim, GameObject.GetObject(new ObjectGuid(res.mBlockerObjectId)), scopeAll);
+                ClwAddObstacle(s, sim, BlockerOwner(res.mBlockerObjectId), scopeAll);  // the key or its complement (GhostFootprint.cs, docs/660)
                 foreach (Sim b in Sims3.Gameplay.Queries.GetObjects<Sim>(sim.Position, kSwfSelfRadius))
                     if (ClwIsWalkable(b)) s.Add(sim, b, scopeAll, false);
             }
