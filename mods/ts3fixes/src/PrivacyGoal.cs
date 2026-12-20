@@ -46,6 +46,7 @@ namespace Ts3Fixes
                     Delegate[] list = h.GetInvocationList();
                     if (list.Length < 2) return false;  // only Sim.OnPortalPathPlan: no privacy situation on this lot
                     int room = World.GetRoomId(lot.LotId, goal, eRoomDefinition.Default);
+                    if (room <= 0) return false;  // outdoors (an outdoor shower): a walk from the street needs no portal
                     foreach (Delegate d in list)
                     {
                         PrivacySituation p = d.Target as PrivacySituation;
