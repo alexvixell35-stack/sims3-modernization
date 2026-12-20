@@ -446,6 +446,7 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kDeadGoal value="False" />
     <kDeadGoalHh value="False" />
     <kIaFailMemo value="False" />
+    <kBoatTripDead value="False" />
     <kBoatTrip value="True" />
     <kBoatPlace value="True" />
     <kBoatPlaceMaxM value="24" />

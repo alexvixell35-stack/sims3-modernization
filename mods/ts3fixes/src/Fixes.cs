@@ -961,6 +961,7 @@ namespace Ts3Fixes
         // [6860-6864] objfailmemohh (ObjFailMemo.cs, docs/939 §3): household fails counted / not counted (transient result or a blocker) / motive objects skipped / household autonomous candidates refused / household pairs blocked
         // [4080-4082] iafailmemo (RouteBackoff.cs IaAnswer, contributor range): townie failures remembered (Sim + interaction + start lot + goal lot + options) / repeat plans answered from the memo / ms of the remembered plans the answers stood for.
         // [3982-3984] boatroutenull (BoatRouteNull.cs): Boat.RouteBoatToLandOnWayToPosition false for a boat with no RoutingComponent / seen with the switch off (EA throws) / errors.
+        // [4062-4063] boattripdead (BoatTrip.cs): trip starts failed fast on a goal lot proven unreachable / goal lots marked.
         // [4067-4068] privacygoal (PrivacyGoal.cs): plans answered locked without planning / errors.
         // [4069] deadgoal / boattripdead: failed plans not learned because ts3native said a deadline cut them (CUT ANY?).
         // [4064-4066] deadgoal (DeadGoal.cs): plans answered without planning / failures remembered / ms of the remembered plans the answers stood for.
@@ -3461,6 +3462,7 @@ namespace Ts3Fixes
                 case "deadgoal": return Instantiator.kDeadGoal;      // DeadGoal.cs (2026-12-20): a plan to a goal lot just proven out of reach (empty path, 100 ms+) is answered without planning, NPCs, off
                 case "deadgoalhh": return Instantiator.kDeadGoalHh;  // DeadGoal.cs: the same for household and selected Sims, off
                 case "iafailmemo": return Instantiator.kIaFailMemo;
+                case "boattripdead": return Instantiator.kBoatTripDead;  // BoatTrip.cs (2026-12-20): a trip to a goal lot just proven unreachable fails fast, without the extra sync plans, off
                 case "boattrip": return Instantiator.kBoatTrip;
                 case "boatplace": return Instantiator.kBoatPlace;
                 case "retryscope": return Instantiator.kRetryScope;

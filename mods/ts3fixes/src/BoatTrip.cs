@@ -68,6 +68,13 @@ namespace Ts3Fixes
         // Counters: [4070] boats placed or moved to an open-water cell (placement and step 2), [4071] trip starts that took a
         // boat start, an on-foot plan or (unseen Sim) another shore, [4072] boat plans a step 1-4 answered, [4073] trips where
         // every step failed (EA's failure kept), [4074] leftover boats the sweep released, parked or turned the footprint off.
+        // boattripdead (default off, 2026-12-20): a trip start whose goal lot was just proven unreachable skips the extra
+        // plans and fails fast. Icopolis ico-1220n: one unseen Sim's trip to a lot with no door ran the walking plan, the
+        // on-foot plan and the shore plan, all failing world searches, one of them 1,916 ms on the sim thread (the worst
+        // freeze of the run; four other Sims' plans waited ~3 s behind it). Proven unreachable = the on-foot plan failed and,
+        // for an unseen Sim, the plan from another shore failed too (any start: the goal lot), else from this start lot (the
+        // pair). Kept kBtDeadGoalMs real ms, cleared at world load and at kBtMapCap. EA's answer is the same failed plan, only
+        // without the searches. Counters [4062] trip starts failed fast, [4063] goals marked.
         const int kBtMaxLog = 40, kBtIdleMs = 30000, kBtSweepMs = 5000, kBtRetryMs = 10000;
         const int kBtBusyStaleMs = 60000;  // a busy mark this old belongs to a task that died without an exception
         const int kBtMapCap = 256;         // per-Sim / per-boat maps: dropped whole at the cap (entries are short-lived)
@@ -78,6 +85,10 @@ namespace Ts3Fixes
         static readonly Dictionary<ulong, BtBoat> sBtBoats = new Dictionary<ulong, BtBoat>();
         static readonly Dictionary<ulong, int> sBtTried = new Dictionary<ulong, int>();   // Sim -> tick of its last extra steps
         static readonly Dictionary<ulong, int> sBtBusy = new Dictionary<ulong, int>();    // Sim -> tick it entered a step (its own plans pass)
+        sealed class BtDeadGoal { public ulong From; public int At; }  // From 0 = unreachable from any start
+        static readonly Dictionary<ulong, BtDeadGoal> sBtDeadGoals = new Dictionary<ulong, BtDeadGoal>();  // boattripdead, by goal lot
+        const int kBtDeadGoalMs = 120000;
+        static int sBtDeadLines;
         static readonly Dictionary<ulong, bool> sBtDeadLots = new Dictionary<ulong, bool>();  // lots seen as (a) or with a boat on their water
 
         static void BtWorldLoad()
@@ -86,6 +97,7 @@ namespace Ts3Fixes
             sBtTried.Clear();
             sBtBusy.Clear();
             sBtDeadLots.Clear();
+            sBtDeadGoals.Clear();
             sBtSweepQueued = false;
         }
 
@@ -96,6 +108,17 @@ namespace Ts3Fixes
             DiagLine("boattrip: " + line);
         }
         static string BtId(GameObject o) { return o != null ? o.ObjectId.Value.ToString("X") : "0"; }
+
+        // boattripdead: remember a goal lot the walk could not reach (from = 0: from any start)
+        static void BtMarkDeadGoal(ulong goal, ulong from)
+        {
+            if (goal == 0 || !ShortcutOn("boattripdead")) return;
+            if (sBtDeadGoals.Count >= kBtMapCap) sBtDeadGoals.Clear();
+            BtDeadGoal old;
+            if (from != 0 && sBtDeadGoals.TryGetValue(goal, out old) && old.From == 0 && NoStartCore.Within(System.Environment.TickCount, old.At, kBtDeadGoalMs)) return;
+            sBtDeadGoals[goal] = new BtDeadGoal { From = from, At = System.Environment.TickCount };
+            PatchCounters()[4063]++;
+        }
         static string BtM(float m) { return m.ToString("0.0", CultureInfo.InvariantCulture); }
 
         // the household rule for the Sim: false = EA's behaviour
@@ -594,6 +617,17 @@ namespace Ts3Fixes
                     if (kind != 0 || r.mType != RoutePlanResultType.FailedBecauseNoPathToDestination || GetOption2(Sims3.SimIFace.Route.RouteOption2.BeginAsBoat)
                         || !BtRealLot(at) || World.GetRoomId(at) != 0 || LotManager.GetLotAtPoint(goal) == LotManager.GetLotAtPoint(at)
                         || (goal - at).Length() < kBtMinTripM) return r;
+                    Lot gLot = LotManager.GetLotAtPoint(goal), sLot = LotManager.GetLotAtPoint(at);
+                    ulong gId = gLot != null && !gLot.IsWorldLot ? gLot.LotId : 0, sId = sLot != null ? sLot.LotId : 0;
+                    BtDeadGoal dg;
+                    if (gId != 0 && ShortcutOn("boattripdead") && sBtDeadGoals.TryGetValue(gId, out dg) && NoStartCore.Within(System.Environment.TickCount, dg.At, kBtDeadGoalMs)
+                        && (dg.From == 0 || dg.From == sId))
+                    {
+                        c[4062]++;
+                        if (sBtDeadLines++ < 20) DiagLine("boattripdead: Sim " + BtId(sim) + " to " + gLot.Name + ": goal proven unreachable "
+                            + (dg.From == 0 ? "from two starts" : "from this lot") + ", the walking Plan " + r.mType + " " + ms + " ms, extra plans skipped");
+                        return FailFast(r);
+                    }
                     if (!BtDue(sim)) return r;
                     string tried;
                     Vector3 cell;
@@ -655,12 +689,14 @@ namespace Ts3Fixes
                         sUrPlaced[sim.ObjectId.Value] = true;  // checked when it is seen and plans again (docs/202 3.9.7)
                         KdRescope(); RoutePlanResult ss = PlanOrig();
                         if (ss.mType == RoutePlanResultType.Succeeded) NotePlanResult(Follower, true, this);
+                        else BtMarkDeadGoal(gId, 0);  // on foot from here and from another shore both failed
                         BtLog("start: unseen Sim " + BtId(sim) + " placed from " + V(at) + " on the shore " + V(shore) + " (" + tried + ", on foot " + sl.mType + "), plan "
                             + ss.mType + " " + BtM(ss.mDistanceTotal) + " m, goal " + V(goal));
                         return ss;
                     }
                     c[4073]++;
                     BtLog("failed: Sim " + BtId(sim) + " at " + V(at) + ", " + tried + ", on foot " + sl.mType + ", goal " + V(goal));
+                    if (sl.mType == RoutePlanResultType.FailedBecauseNoPathToDestination) BtMarkDeadGoal(gId, sId);
                     return FailFast(r);
                 }
                 catch (ResetException) { throw; }
