@@ -16,7 +16,13 @@ namespace Ts3Fixes
     // follower's age/species flags. A later plan to that goal with the same options and flags gets the remembered failure
     // without planning (FailFast, as iafailmemo) when its start (the start lot, or a 32 m street cell) failed too, or when
     // kAnyStarts (3) different starts failed: then the goal is out of reach from anywhere. Plans inside the goal lot are
-    // never remembered or answered (a bathroom taken for a moment). Called from IaAnswer / IaNote (RouteBackoff.cs), so every plan kind and every
+    // never remembered or answered (a bathroom taken for a moment).
+    // Lot goals (2026-12-20, ico-1220r): an interaction whose target is a Lot (GoHome, visits) plans to a lot route whose
+    // goal point changes on every try (lot entry points, PlanToLotCore), so the 4 m cell never repeated: an NPC living on
+    // Icopolis "Main Street, 102" (hidden rooms 9 and 12: EA's CommonDoor.IsAllowedThrough locks every door into a hidden
+    // room for every Sim) failed GoHome 50+ times, each a 250-531 ms worker search (2,270 nodes, 132 of 136 door asks
+    // locked) holding the route lock, and a household toddler's sync plan waited 1,606 ms behind two of them. Such goals are
+    // keyed by the goal lot alone. Called from IaAnswer / IaNote (RouteBackoff.cs), so every plan kind and every
     // plan hook that has iafailmemo has this. deadgoal = Sims the player does not control, deadgoalhh = household and
     // selected Sims (HhSharedCore.Scope). Nothing is saved. Counters [4064] answered, [4065] remembered, [4066] ms of the
     // remembered plans the answers stood for. Rules: DeadGoalCore.cs (tools/selftest/deadgoal).
@@ -30,10 +36,13 @@ namespace Ts3Fixes
         {
             // a lot id, or a 32 m street cell with the top bit set (street starts far apart are different starts)
             // the goal key: the goal lot and a 4 m cell of the goal point; 0 = not a cross-lot goal
-            static ulong DgGoal(Vector3 goal, ulong startKey)
+            static ulong DgGoal(Sim sim, Vector3 goal, ulong startKey)
             {
                 ulong gl = IaLot(goal);
                 if (gl == 0 || gl == startKey) return 0;
+                Sims3.Gameplay.Interactions.InteractionInstance ia = sim.CurrentInteraction;
+                if (ia != null && ia.Target is Sims3.Gameplay.Core.Lot && ((Sims3.Gameplay.Core.Lot)ia.Target).LotId == gl)
+                    return unchecked(gl * 1000003UL) ^ 0xFFFFFFFFUL;  // the whole lot: the cell key of x and z in [-4, 0), off every world
                 uint cx = unchecked((uint)(int)Math.Floor(goal.x / 4f)) & 0xFFFF, cz = unchecked((uint)(int)Math.Floor(goal.z / 4f)) & 0xFFFF;
                 ulong k = unchecked(gl * 1000003UL) ^ (((ulong)cx << 16) | cz);
                 return k != 0 ? k : 1;
@@ -63,7 +72,7 @@ namespace Ts3Fixes
                     Sim sim = IaSim(kind, from, out start, out goal);
                     bool player;
                     if (sim == null || !DgScope(sim, out player)) return false;
-                    ulong st = DgStart(start), gl = DgGoal(goal, st);
+                    ulong st = DgStart(start), gl = DgGoal(sim, goal, st);
                     if (gl == 0) return false;
                     object o;
                     int ms;
@@ -93,7 +102,7 @@ namespace Ts3Fixes
                     Sim sim = IaSim(kind, from, out start, out goal);
                     bool player;
                     if (sim == null || !DgScope(sim, out player)) return;
-                    ulong st = DgStart(start), gl = DgGoal(goal, st);
+                    ulong st = DgStart(start), gl = DgGoal(sim, goal, st);
                     if (!DeadGoalCore.Worth(true, gl, ms)) return;
                     sDg.Remember(gl, st, IaOpts(this), FollowerAgeGenderSpecies, System.Environment.TickCount, ms, r);
                     PatchCounters()[kDgRemembered]++;
