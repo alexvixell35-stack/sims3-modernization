@@ -4097,6 +4097,11 @@ static DWORD g_scSyncH;  // route handle of the last own START with a stuck-chec
 struct AsyncJob;
 static DWORD g_ufH;     // docs/202: route handle of the last UnseenFallback MARK (sim thread only), taken by its next START or sync IC
 static DWORD g_ufCutH;  // docs/202: route handle whose marked plan or job was cut, read once by CUT?
+// CUT ANY? (optLo 5, 2026-12-20, ts3fixes deadgoal / boattripdead): route handle whose last failed plan or job was cut by
+// any deadline (KindDeadlines, FbJobDeadline, PlanDeadlineMs, the unseen fallback), marked or not. A cut plan fails as the
+// game's own no-path, so a memo of "no path from here" must not learn from it. Read once; a stale handle only makes the
+// C# side skip one memo entry (the safe direction).
+static DWORD g_anyCutH;
 static DWORD g_ufCutViewH;  // KdCutCamRecheck=2: that cut came in view (or no fresh camera), read once by VIEW? (optLo 4)
 static __declspec(thread) bool t_ufSess, t_pdHitLast;
 static __declspec(thread) LONG t_ufJob;
@@ -4126,6 +4131,7 @@ static void UfLockRelease(void* world);
 static void UfSyncEnd(DWORD handle, const u8* out, LONG us);
 static void UfJobEnd(AsyncJob* j, bool capped, LONG us, LONG lateUs, unsigned mask);
 static u8 UfMsg(DWORD handle, DWORD lo);
+static u8 AnyCutMsg(DWORD handle);
 static u8 GvuMsg(DWORD handle, DWORD kind);  // gvro.cpp: docs/250 §7.3 B2 DEFER? (optLo 3 | kind << 8)
 static u8 UfCamMsg(DWORD lo, DWORD hi);
 static bool PdPlanBegin();
@@ -4235,6 +4241,7 @@ struct AsyncJob {
     LONG uf;          // docs/202: 1 = an unseen Sim's route (UnseenFallback MARK right before its START): ufUs deadline
     LONG ufCut;       // docs/202: that job was cut (worker, before J_DONE); IcCollect hands it to the CUT? answer
     LONG ufCutView;   // KdCutCamRecheck=2: that cut came in view (worker); IcCollect hands it to the VIEW? answer
+    LONG anyCut;      // CUT ANY?: a deadline cut this job and it failed (worker); IcCollect hands it to g_anyCutH
     LONG kdScope;     // docs/197 §7: 0 unknown, 1 seen household side, 2 unseen (UfWhy 0), 3 seen NPC, from ts3fixes right before START
     u64 rfGoal;       // docs/197 §7: hash of the route's destinations at START (routefail retry: same request?)
     LONG rfIa;        // docs/226: routefail interaction id from ts3fixes' scope op (RfIaName), 0 = unknown
@@ -5065,6 +5072,7 @@ static void ServeAsync() {
         t_fbDeadline = 0;
         t_fbjdCut[0] = t_fbCapHit;
         const bool capped = t_fbCapHit || t_fbjdCut[1] || t_fbjdCut[2];  // docs/178 T1: a cell / water cut counts as capped too
+        j->anyCut = capped && *(const DWORD*)j->result != 1 ? 1 : 0;  // CUT ANY? (RoutePlanResult type 1 = succeeded)
         t_fbCapHit = 0;
         const LONG us = UsSince(t0);
         if (j->fb) FbjdJobEnd(us, t0.QuadPart + (LONGLONG)us * g_qpf.QuadPart / 1000000, dl);
@@ -5801,11 +5809,21 @@ static u8* SyncIcBody(int kind, u8* out, DWORD handle, const float* pt, int why,
         const Ts3nCounters& k = ts3native_counters;
         const LONG outer = t_kdCeil;
         t_kdCeil = pd > 0 ? pd : k.asyncMode == 1 && k.fbCapUs ? k.fbCapUs : -1;
+        t_pdHitLast = false;
         u8* r = SyncIc0(kind, out, handle, pt, why, entry, ret, ceil);
         t_kdCeil = outer;
+        if (t_pdHitLast && *(const DWORD*)out != 1) g_anyCutH = handle;  // CUT ANY?
+        t_pdHitLast = false;
         return r;
     }
-    if (pd >= 0) return SyncIc0(kind, out, handle, pt, why, entry, ret, pd);
+    if (pd > 0) {
+        t_pdHitLast = false;
+        u8* r = SyncIc0(kind, out, handle, pt, why, entry, ret, pd);
+        if (t_pdHitLast && *(const DWORD*)out != 1) g_anyCutH = handle;  // CUT ANY?
+        t_pdHitLast = false;
+        return r;
+    }
+    if (pd == 0) return SyncIc0(kind, out, handle, pt, why, entry, ret, pd);
     const bool noCut0 = t_pdNoCut;  // exempt (< 0): no session here, none for its nested Route_PlanLocked (PdPlanBegin)
     t_pdNoCut = true;
     u8* r = SyncIc0(kind, out, handle, pt, why, entry, ret, 0);
@@ -5905,6 +5923,7 @@ static u8* IcCollect(int kind, u8* out, DWORD handle, const float* pt, const voi
         memcpy(out, j->result, sizeof(j->result));
         InterlockedIncrement(&k.asyncCollected);
         if (j->uf && j->ufCut) g_ufCutH = handle, g_ufCutViewH = j->ufCutView ? handle : 0;  // docs/202: the C# caller asks CUT? (then VIEW?) right after this IC returns
+        if (j->anyCut || (j->uf && j->ufCut)) g_anyCutH = handle;  // CUT ANY?
         if (kind) {
             InterlockedIncrement(&k.arCollected[kind - 1]);
             InterlockedExchangeAdd(&k.arJobUs[kind - 1], j->us);
@@ -6088,7 +6107,7 @@ static u8 AsyncStartBody(DWORD handle, int kind, const float* pt, bool foreign) 
     if (j->pfDem) j->pf = 0, InterlockedIncrement(&g_pfRepeats);
     j->dsBits = DsClassTake(handle);  // docs/674: the class is good for this START only
     j->uf = UfTake(handle) ? 1 : 0;  // docs/202: the MARK is used up by the job it marks (a refused START leaves it to the sync IC)
-    j->ufCut = j->ufCutView = 0;
+    j->ufCut = j->ufCutView = j->anyCut = 0;
     // docs/89 §18: a route not known unseen (household, unknown scope) does not plan past a queued removal; READY queues it
     j->rf = !park && j->kdScope != 2 && !j->uf && DiscRfStart();
     if (j->rf) park = true;
@@ -6294,6 +6313,7 @@ static u8 __cdecl GetOptionHook(DWORD handle, DWORD optLo, DWORD optHi, DWORD op
     if ((u8)options2 && optHi == kWouldHi) return ArWould(handle, optLo);
     if ((u8)options2 && optHi == kJobBusyHi && optLo <= 3) return JyBusy(handle, optLo);  // docs/183; op 3 = docs/664 readyowndone
     if ((u8)options2 && optHi == 0x83000000 && (optLo == 1 || optLo == 2 || optLo == 4)) return UfMsg(handle, optLo);  // docs/202; 4 = VIEW? (KdCutCamRecheck=2)
+    if ((u8)options2 && optHi == 0x83000000 && optLo == 5) return AnyCutMsg(handle);  // CUT ANY? (ts3fixes deadgoal)
     if ((u8)options2 && optHi == 0x83000000 && (optLo & 0xFFFF00FF) == 3) return GvuMsg(handle, optLo >> 8 & 0xFF);  // docs/250 §7.3 B2 DEFER?
     if ((u8)options2 && (optHi & 0xFF00FFFF) == 0x83000000 && (optHi >> 16 & 0xFF) >= 3) return UfCamMsg(optLo, optHi);  // docs/202 §2.1
     if ((u8)options2 && optHi == kProbeHi && (!optLo || optLo >> 16 == 1)) return ScProbeMark(handle, optLo);  // docs/163 §10

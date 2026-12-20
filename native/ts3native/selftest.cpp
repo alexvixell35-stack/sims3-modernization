@@ -1861,11 +1861,12 @@ static void TestFallback() {
         const LONG sc0 = k.ufSyncCut;
         UfSyncEnd(kH2, res, 130000);
         assert(k.ufSyncCut == sc0 + 1 && g_ufCutH == kH2 && !t_pdHitLast);
+        assert(AnyCutMsg(kH1) == 0 && AnyCutMsg(kH2) == 1 && AnyCutMsg(kH2) == 0);  // CUT ANY?: this handle only, once
         g_ufCutH = 0;
         t_pdHitLast = true;
         *(DWORD*)res = 1;  // succeeded at the deadline: not a cut
         UfSyncEnd(kH2, res, 130000);
-        assert(k.ufSyncCut == sc0 + 1 && g_ufCutH == 0);
+        assert(k.ufSyncCut == sc0 + 1 && g_ufCutH == 0 && AnyCutMsg(kH2) == 0);  // a success at the deadline is no cut
         AsyncJob fj = {};
         *(DWORD*)fj.result = 2;
         const LONG jc0 = k.ufJobCut, lg0 = k.ufLong;

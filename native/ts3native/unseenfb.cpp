@@ -45,6 +45,12 @@ static bool UfOn() {
     return k.ufMode == 1 && (k.ufReady & 6) && (k.ufReady & 8);
 }
 
+// CUT ANY? (optLo 5): this route's last failed plan or job was cut by a deadline; answers once (g_anyCutH, ts3native.cpp)
+static u8 AnyCutMsg(DWORD handle) {
+    const bool cut = handle && g_anyCutH == handle;
+    if (cut) g_anyCutH = 0;
+    return cut ? 1 : 0;
+}
 static u8 UfMsg(DWORD handle, DWORD lo) {
     Ts3nCounters& k = ts3native_counters;
     if (lo == 4) {  // VIEW? (KdCutCamRecheck=2), asked after CUT? answered 1: the cut came with the Sim in view or no fresh camera
@@ -235,6 +241,7 @@ static void UfSyncEnd(DWORD handle, const u8* out, LONG us) {
     if (cut) {
         InterlockedIncrement(&k.ufSyncCut);
         g_ufCutH = handle;
+        g_anyCutH = handle;  // CUT ANY?
         g_ufCutViewH = t_kdCamView ? handle : 0;
     }
     UfNote(us);
