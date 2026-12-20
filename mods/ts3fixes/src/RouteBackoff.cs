@@ -848,6 +848,7 @@ namespace Ts3Fixes
             bool IaAnswer(int kind, Vector3 from, out RoutePlanResult res)
             {
                 res = default(RoutePlanResult);
+                if (DgAnswer(kind, from, out res)) return true;  // deadgoal (DeadGoal.cs): a goal lot proven out of reach, any Sim
                 if (!ShortcutOn("iafailmemo") || sIaMemo.Count == 0) return false;
                 try
                 {
@@ -869,6 +870,7 @@ namespace Ts3Fixes
             }
             void IaNote(int kind, Vector3 from, RoutePlanResult r, uint t0)
             {
+                DgNote(kind, from, r, t0);  // deadgoal (DeadGoal.cs)
                 if (r.mType == RoutePlanResultType.Succeeded || !ShortcutOn("iafailmemo")) return;
                 try
                 {

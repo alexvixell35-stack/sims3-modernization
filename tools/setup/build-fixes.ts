@@ -441,6 +441,8 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kFireworksFizzle value="True" />
     <kBoatRouteNull value="False" />
     <kUnseenRelax value="True" />
+    <kDeadGoal value="False" />
+    <kDeadGoalHh value="False" />
     <kIaFailMemo value="False" />
     <kBoatTrip value="True" />
     <kBoatPlace value="True" />
