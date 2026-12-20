@@ -250,6 +250,8 @@ namespace Ts3Fixes
         [Tunable] public static bool kFireworksWatchLate = true;  // ON 2026-11-18 (PR #559 evidence; built 2026-11-17): a watcher arriving after the show ends exits via LoopWatch instead of EA's Enter-to-Exit SacsErrorException (FireworksWatchLate.cs)
         [Tunable] public static bool kBoatRouteNull = false;      // off by default (2026-11-17): Boat.RouteBoatToLandOnWayToPosition returns false (EA's failed-plan result) when the boat has no RoutingComponent, instead of a NullReferenceException (BoatRouteNull.cs)
         [Tunable] public static bool kUnseenRelax = true;        // ON (his 17-job soak, all PASS, counters moved; import 2026-11-20): unseen townies plan without ReplanToFindObstacleWhenPathPlanFails / BlockedByPeople / BlockedByDynamicFootprints (RouteBackoff.cs)
+        [Tunable] public static bool kPrivacyGoal = false;   // privacygoal (PrivacyGoal.cs, 2026-12-20): a plan into a room locked by another Sim's privacy (EA's own lock test) fails at once, NPCs
+        [Tunable] public static bool kPrivacyGoalHh = false; // privacygoalhh: the same for household and selected Sims
         [Tunable] public static bool kDeadGoal = false;     // deadgoal (DeadGoal.cs, 2026-12-20): a plan to a goal lot that just failed with an empty path after a real search (from this start, or from 3 starts) fails fast for 120 s, any NPC (Icopolis: 1,916 ms freeze)
         [Tunable] public static bool kDeadGoalHh = false;   // deadgoalhh: the same for household and selected Sims
         [Tunable] public static bool kIaFailMemo = false;         // off by default (2026-11-19): a townie's repeat plan for the same interaction, start lot and goal lot within 120 s gets its remembered empty-path failure (RouteBackoff.cs)

@@ -961,6 +961,7 @@ namespace Ts3Fixes
         // [6860-6864] objfailmemohh (ObjFailMemo.cs, docs/939 §3): household fails counted / not counted (transient result or a blocker) / motive objects skipped / household autonomous candidates refused / household pairs blocked
         // [4080-4082] iafailmemo (RouteBackoff.cs IaAnswer, contributor range): townie failures remembered (Sim + interaction + start lot + goal lot + options) / repeat plans answered from the memo / ms of the remembered plans the answers stood for.
         // [3982-3984] boatroutenull (BoatRouteNull.cs): Boat.RouteBoatToLandOnWayToPosition false for a boat with no RoutingComponent / seen with the switch off (EA throws) / errors.
+        // [4067-4068] privacygoal (PrivacyGoal.cs): plans answered locked without planning / errors.
         // [4064-4066] deadgoal (DeadGoal.cs): plans answered without planning / failures remembered / ms of the remembered plans the answers stood for.
         // [4070-4074] boattrip (BoatTrip.cs): boats placed or moved to an open-water cell / trip starts that took a boat start, a walk or another shore / boat plans a step 1-4 answered / trips where every step failed / leftover boats released, parked or footprint off.
         // [4075] boatplace (BoatPlace.cs): boats placed on an open-water cell outside the lot. [4076] retryscope (RetryScope.cs): scope answers sent again before boattrip's sync plans. [4077] boatlandstuck (BoatLandStuck.cs): Sims put ashore by Boat.GetOut after a failed GetOutOfBoat.Run.
@@ -3454,6 +3455,8 @@ namespace Ts3Fixes
                 case "fireworksfizzle": return Instantiator.kFireworksFizzle;
                 case "boatroutenull": return Instantiator.kBoatRouteNull;
                 case "unseenrelax": return Instantiator.kUnseenRelax;
+                case "privacygoal": return Instantiator.kPrivacyGoal;      // PrivacyGoal.cs (2026-12-20): a plan into a room another Sim has privacy in fails at once, NPCs, off
+                case "privacygoalhh": return Instantiator.kPrivacyGoalHh;  // PrivacyGoal.cs: the same for household and selected Sims, off
                 case "deadgoal": return Instantiator.kDeadGoal;      // DeadGoal.cs (2026-12-20): a plan to a goal lot just proven out of reach (empty path, 100 ms+) is answered without planning, NPCs, off
                 case "deadgoalhh": return Instantiator.kDeadGoalHh;  // DeadGoal.cs: the same for household and selected Sims, off
                 case "iafailmemo": return Instantiator.kIaFailMemo;

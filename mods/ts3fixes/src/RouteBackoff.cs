@@ -849,6 +849,7 @@ namespace Ts3Fixes
             {
                 res = default(RoutePlanResult);
                 if (DgAnswer(kind, from, out res)) return true;  // deadgoal (DeadGoal.cs): a goal lot proven out of reach, any Sim
+                if (PgAnswer(kind, from, out res)) return true;  // privacygoal (PrivacyGoal.cs): the goal room is privacy-locked for this Sim
                 if (!ShortcutOn("iafailmemo") || sIaMemo.Count == 0) return false;
                 try
                 {
