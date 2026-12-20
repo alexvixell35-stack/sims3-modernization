@@ -373,6 +373,7 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kWildLotSkip value="False" />
     <kWildLotSkipHours value="6" />
     <kWildLotSkipWalkHours value="8" />
+    <kPrivacyOutdoor value="False" />
     <kPortalAsk value="True" />
     <kPortalAskHousehold value="True" />
     <kPortalAskLog value="False" />
