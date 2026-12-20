@@ -32,6 +32,14 @@ namespace Ts3Fixes
     // seen-at-start Sims read EA's value. Counters: [2722] long autonomous NPC visits judged, [2723] flips that kept driving
     // (the getter answered 100), [2724] left to EA's flip (household / selected / seen at start).
     //
+    // 2026-12-20 (Icopolis ico-1220r): the getter hook never landed. Patch refuses Lot.get_ChanceOfGoingToCommunityLotByCar
+    // ("REFUSED: the game inlines this method at its call sites (shape 2)", the live applied log), so Run read EA's 50 every
+    // time and visitcar / visitcarfar changed nothing (OFF-car visits over 150 m: 26 in o, 31 in r). The answer now sits on
+    // Lot.PlanToLotEx(Route), the call right after the flip in Run's walk branch: in a Run that asked, the route's
+    // EnablePlanningAsCar, when the flip turned it off, is set back to what a fresh Sim.CreateRoute() of the same Sim holds
+    // (EA's own value when the draw comes out true). The front-door branch never reaches PlanToLotEx; VisitTripEnd drops the
+    // ask after Run. [2723] now counts the routes whose car option was set back.
+    //
     // visitcarfar / visitcarfarhh (default off, 2026-12-20): the same once-in-the-Run answer of 100 for an autonomous visit to a
     // lot more than kVisitCarFarM (150 m) away, seen or unseen. Below that EA's draw stays (a walk to a near park is EA's
     // flavour). Icopolis ico-1220o, walkwhylog over 399 NPC routes of 60 m+: 310 drove (median 66 m on foot, 528 m by car),
@@ -72,19 +80,31 @@ namespace Ts3Fixes
 
         static void ApplyUnseenVisitTrip()
         {
-            Patch(typeof(Lot), "get_ChanceOfGoingToCommunityLotByCar", Type.EmptyTypes, typeof(VisitCarHook), "ChanceHook", "ChanceOrig");
+            Patch(typeof(Lot), "PlanToLotEx", new Type[] { typeof(Route) }, typeof(VisitCarPlanHook), "PlanHook", "PlanOrig");
         }
 
-        public class VisitCarHook
+        public class VisitCarPlanHook
         {
-            public static float ChanceHook()
+            public RoutePlanResult PlanHook(Route route)
             {
-                float v = ChanceOrig();
-                if (sVcTasks.Count == 0 || !sVcTasks.Remove(Simulator.CurrentTask.Value)) return v;
-                if (v < 100f) PatchCounters()[2723]++;
-                return 100f;
+                if (route != null && sVcTasks.Count > 0 && sVcTasks.Remove(Simulator.CurrentTask.Value))
+                {
+                    try
+                    {
+                        Sim sim = route.Follower != null ? route.Follower.Target as Sim : null;
+                        if (sim != null && !route.GetOption(Route.RouteOption.EnablePlanningAsCar)
+                            && sim.CreateRoute().GetOption(Route.RouteOption.EnablePlanningAsCar))  // EA's value when the draw is true
+                        {
+                            route.SetOption(Route.RouteOption.EnablePlanningAsCar, true);
+                            PatchCounters()[2723]++;
+                        }
+                    }
+                    catch (ResetException) { throw; }
+                    catch (Exception) { PatchCounters()[2728]++; }  // on any doubt EA's route plans as the draw left it
+                }
+                return PlanOrig(route);
             }
-            public static float ChanceOrig() { return 0f; } // receives Lot.get_ChanceOfGoingToCommunityLotByCar's original header
+            public RoutePlanResult PlanOrig(Route route) { return default(RoutePlanResult); } // receives Lot.PlanToLotEx's original header
         }
 
         // VisitCommunityLotHook.RunHook, before RunOrig. Returns the backstop's trip record (null: not tracked).
@@ -106,7 +126,7 @@ namespace Ts3Fixes
                     {
                         sVcTasks[Simulator.CurrentTask.Value] = true;
                         if (sVcfLines < 20 && DiagLine("visitcarfar: " + actor.FullName + (player ? " (household)" : " (npc)") + " to " + target.Name + ", "
-                            + (int)dist + " m: the car stays allowed if the visit plans the lot route (EA's 50 % walk draw skipped)")) sVcfLines++;
+                            + (int)dist + " m: the car stays allowed if the visit plans the lot route (EA's 50 % walk draw undone at PlanToLotEx)")) sVcfLines++;
                     }
                     else c[2724]++;
                     car = false;  // judged here; visitcar would count the same visit again
