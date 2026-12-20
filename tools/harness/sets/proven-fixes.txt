@@ -324,3 +324,5 @@ reachmemofirehh
 #   wishlifetimeload
 # preplancbgreet (#1039): moved to default ON in the v0.3.5 RC (forced repros ungreeted-frontdoor s2870 and ungreeted-celebrity: off enters, on stays outside), so no longer listed
 # readyowndone (#1040): default ON in v0.3.5, in-game proof PASS on EA 1.69 (docs/664 §8), so no longer listed
+# boattripskip (docs/2238): unseen boat-trip start takes the skip-walk instead of extra sim-thread plans, default off until an in-game A/B shows it:
+#   boattripskip

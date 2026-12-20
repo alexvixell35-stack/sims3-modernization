@@ -583,6 +583,23 @@ namespace Ts3Fixes
                 catch (Exception __swx) { VlThrew("boattrip", __swx); }
             }
 
+            // boattripskip (docs/2238, default off; needs unseenfbteleport): an unseen NPC whose walking Plan just failed takes the
+            // approved unseen skip-walk (UfTeleport with the walk-time hold: stands still for the walk time, placed at the goal, a
+            // short plan there) before the steps below, which plan on the sim thread up to three more times from a lot that has no
+            // walking path (12-19 soak: ~275 ms each, every unseen shore plan failed). Refused (seen, goal checks, hold broken):
+            // the steps run as before. Counters [12362] skip-walks taken, [12363] refused.
+            bool BtSkipWalk(Sim sim, Vector3 goal, out RoutePlanResult r)
+            {
+                r = default(RoutePlanResult);
+                if (!ShortcutOn("boattripskip") || !ShortcutOn("unseenfbteleport") || UfWhy(sim) != 0 || Simulator.CurrentTask != sim.ObjectId
+                    || (sim.RoutingComponent != null && sim.RoutingComponent.IsRouting)) return false;
+                int[] c = PatchCounters();
+                if (!UfTeleport(sim, goal, out r, true)) { c[12363]++; return false; }
+                c[12362]++;
+                BtLog("start: unseen Sim " + BtId(sim) + " skip-walk from " + V(sim.Position) + " to the goal " + V(goal) + ", next plan " + r.mType);
+                return true;
+            }
+
             // the walking Plan of a Sim on a real lot
             RoutePlanResult BtStart(int kind, RoutePlanResult r, int ms, Sim sim, Vector3 goal)
             {
@@ -595,6 +612,9 @@ namespace Ts3Fixes
                         || !BtRealLot(at) || World.GetRoomId(at) != 0 || LotManager.GetLotAtPoint(goal) == LotManager.GetLotAtPoint(at)
                         || (goal - at).Length() < kBtMinTripM) return r;
                     if (!BtDue(sim)) return r;
+                    planned = true;  // the skip-walk plans from the goal
+                    RoutePlanResult sk;
+                    if (BtSkipWalk(sim, goal, out sk)) return sk;
                     string tried;
                     Vector3 cell;
                     float d;
