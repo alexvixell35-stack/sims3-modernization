@@ -54,7 +54,7 @@
 // pass every other case to the game's handler. INT_MIN / -1 goes to the game's OverflowException stub 0xE57AA5 (the one the
 // *.ovf opcodes use; it records this instruction as the frame ip), as .NET throws. INT_MIN % -1 gives 0, the exact result.
 //
-// LotLevelPastEnd (next version, docs/67 §40, no counters). The lot's level Group getter 0xAB70B0 clamps the object's
+// LotLevelPastEnd (next version, docs/67 §40, no counters, on by default since 2026-12-20). The lot's level Group getter 0xAB70B0 clamps the object's
 // level below by the lot's lowest level and never above. A slotted object re-attached across a lot change still carries
 // its old lot's level; on a lot with fewer levels the getter returns the word past its Group table, and Realm_MoveShape
 // 0x682480 then moves a shape into it (Bridgeport AVs at 0x6824D0 / 0x6824F3 / 0x8621EA) [verified: logs + disassembly].
@@ -529,7 +529,7 @@ static bool LlPatch(DWORD* slot) {
 }
 
 static bool ApplyLotLevelPastEnd(const wchar_t* ini) {
-    if (!GetPrivateProfileIntW(L"EaCrashFixes", L"LotLevelPastEnd", 0, ini)) return false;
+    if (!GetPrivateProfileIntW(L"EaCrashFixes", L"LotLevelPastEnd", 1, ini)) return false;
 #ifdef TS3A_TABLE
     if (ts3a_noaddr) { Log("SKIP ea fix LotLevelPastEnd ([EaCrashFixes] LotLevelPastEnd): no EA 1.69 address, docs/232 §8"); return false; }
 #endif
