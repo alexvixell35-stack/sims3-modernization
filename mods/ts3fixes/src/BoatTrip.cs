@@ -689,14 +689,14 @@ namespace Ts3Fixes
                         sUrPlaced[sim.ObjectId.Value] = true;  // checked when it is seen and plans again (docs/202 3.9.7)
                         KdRescope(); RoutePlanResult ss = PlanOrig();
                         if (ss.mType == RoutePlanResultType.Succeeded) NotePlanResult(Follower, true, this);
-                        else BtMarkDeadGoal(gId, 0);  // on foot from here and from another shore both failed
+                        else if (!PlanWasCut()) BtMarkDeadGoal(gId, 0);  // on foot from here and from another shore both failed (a cut proves nothing: DeadGoal.cs)
                         BtLog("start: unseen Sim " + BtId(sim) + " placed from " + V(at) + " on the shore " + V(shore) + " (" + tried + ", on foot " + sl.mType + "), plan "
                             + ss.mType + " " + BtM(ss.mDistanceTotal) + " m, goal " + V(goal));
                         return ss;
                     }
                     c[4073]++;
                     BtLog("failed: Sim " + BtId(sim) + " at " + V(at) + ", " + tried + ", on foot " + sl.mType + ", goal " + V(goal));
-                    if (sl.mType == RoutePlanResultType.FailedBecauseNoPathToDestination) BtMarkDeadGoal(gId, sId);
+                    if (sl.mType == RoutePlanResultType.FailedBecauseNoPathToDestination && !PlanWasCut()) BtMarkDeadGoal(gId, sId);
                     return FailFast(r);
                 }
                 catch (ResetException) { throw; }
