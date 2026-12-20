@@ -42,6 +42,14 @@ namespace Ts3Fixes
         // a Platform). It is walkable from where he stands when it is within one Platform step of his height.
         public const float kFloorStepM = 0.25f;
 
+        // The target rule's one exception (docs/2245): a bed or tent (EA's Bed, tents included) that is the target of a running
+        // sleep interaction (EA's ISleeping). The Sim lies down inside its footprint, and a Sim left standing there (a tent below
+        // ground) has no start EA's planner can leave from; the step only walks him out of it, then EA plans to it again.
+        public static bool KeepTarget(bool isTarget, bool sleeping, bool bed)
+        {
+            return isTarget && !(sleeping && bed);
+        }
+
         public static bool Walkable(float spotY, float simY)
         {
             float d = spotY - simY;

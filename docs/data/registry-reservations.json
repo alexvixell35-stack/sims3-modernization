@@ -14151,6 +14151,24 @@
       "what": "usage, build and test plan 12-17",
       "at": "2026-12-17T06:10:24.127Z",
       "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization"
+    },
+    {
+      "id": "doc-2245",
+      "kind": "doc",
+      "from": 2245,
+      "to": 2245,
+      "by": "post/sleepfootprint-1220",
+      "what": "footprintescape: a sleep's own bed or tent may be stepped out of (tent below ground)",
+      "at": "2026-12-20T12:00:00.000Z"
+    },
+    {
+      "id": "fixes-12400",
+      "kind": "fixes",
+      "from": 12400,
+      "to": 12404,
+      "by": "post/sleepfootprint-1220",
+      "what": "footprintescape sleep target / step end off the Sim's level, docs/2245",
+      "at": "2026-12-20T12:00:00.000Z"
     }
   ]
 }

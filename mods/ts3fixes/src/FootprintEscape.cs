@@ -21,8 +21,9 @@ namespace Ts3Fixes
     // outside its footprints, at most 1.5 m away, on no Sim and in no crib (up to 8 candidate spots planned, nearest first).
     // The step is walked, then EA plans the route again with nothing ignored and walks it when it has a plan. The route's
     // destination is its own: the player's target never changes, nothing is teleported. Never ignored: Sims, cribs, the route's
-    // or the running interaction's target, and portals other than floor pieces (doors, gates, stairs, ladders, elevators: any
-    // portal class but EA's PlatformPortalComponent). One try per Sim and object in 30 s.
+    // or the running interaction's target (except a sleep's own bed or tent, docs/2245), and portals other than floor pieces
+    // (doors, gates, stairs, ladders, elevators: any portal class but EA's PlatformPortalComponent). One try per Sim and object
+    // in 30 s. Every spot and the step's planned end stay within one step of the Sim's floor height (his own level).
     // Floor pieces (Platforms and the step pieces built from them; their portal is a step onto a floor, no lock, no level
     // change): a clip at a portal is allowed at once, so no grace. Candidate spots everywhere take their height from EA's floor
     // query on the Sim's level (World.SnapToFloor, + 0.1875 m on a Platform) and must be within one step (0.25 m) of his
@@ -135,9 +136,11 @@ namespace Ts3Fixes
             string head = sim.FullName + " inside " + o.GetType().Name + " 0x" + o.ObjectId.Value.ToString("X") + (comp ? " (complemented key)" : "") + " at " + BuAt(at) + " (" + FeLastEnd(sim, at) + ")";
             InteractionInstance ia = sim.CurrentInteraction;
             bool isTarget = object.ReferenceEquals(o, r.DestObj) || (ia != null && object.ReferenceEquals(o, ia.Target));
+            bool keepTarget = FootprintEscapeCore.KeepTarget(isTarget, ia is Sims3.Gameplay.Interfaces.ISleeping, o is Sims3.Gameplay.Objects.Beds.Bed);
             bool floor = FeFloorPiece(o);
-            if (!FootprintEscapeCore.Ignorable(o is Sim, o.PortalComponent != null, floor, o is Sims3.Gameplay.Objects.Beds.Crib, o.InWorld && !o.InInventory, isTarget))
+            if (!FootprintEscapeCore.Ignorable(o is Sim, o.PortalComponent != null, floor, o is Sims3.Gameplay.Objects.Beds.Crib, o.InWorld && !o.InInventory, keepTarget))
             { c[8853]++; FeLine(head + ": kept, the object is a Sim, a portal other than a floor piece, a crib or the target"); return null; }
+            if (isTarget) { c[12400]++; head += ", the bed of its sleep"; }  // KeepTarget let only a sleep's own bed or tent through
             if (floor)
             {
                 c[8894]++;
@@ -201,6 +204,7 @@ namespace Ts3Fixes
                     RoutePlanResult sr = s.PlanToPoint(p);
                     if (!sr.Succeeded()) continue;
                     Vector3 end = sr.mDestination;
+                    if (!FootprintEscapeCore.Walkable(end.y, at.y)) { c[12401]++; continue; }  // the plan left his level (a surface end above a basement)
                     if (!FootprintEscapeCore.Step(true, BuFlat(end, at), !FeFree(q, end), BuSimAt(end, sim, lot), FeCrib(lot, end))) continue;
                     q.Step = s;
                     c[8856]++;

@@ -572,6 +572,7 @@ tools/usage-latest.ts TIMING
 tools/pet-idle-clips.ts
 tools/selftest/houseboathelmend/run.ts
 tools/selftest/levelpin/run.ts
+tools/selftest/footprintescape/run.ts
 tools/selftest/npcloopexit/run.ts
 tools/selftest/reachmemo/run.ts
 tools/selftest/stalelevel/run.ts

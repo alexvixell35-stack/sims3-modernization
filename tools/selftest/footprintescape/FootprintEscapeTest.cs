@@ -44,6 +44,11 @@ static class FootprintEscapeTest
 
         // floor pieces: no grace, walkable height, top counts as free, sunk
         Check(FootprintEscapeCore.GraceMs(true, 2500) == 0 && FootprintEscapeCore.GraceMs(false, 2500) == 2500, "grace only off portals");
+        Check(!FootprintEscapeCore.KeepTarget(true, true, true), "a sleep's own bed or tent may be stepped out of");
+        Check(FootprintEscapeCore.KeepTarget(true, false, true), "a bed that is the target of another interaction stays kept");
+        Check(FootprintEscapeCore.KeepTarget(true, true, false), "a sleep's target that is no bed (a sofa) stays kept");
+        Check(!FootprintEscapeCore.KeepTarget(false, false, false), "an object that is no target is not kept by this rule");
+        Check(!FootprintEscapeCore.Ignorable(false, false, false, true, true, FootprintEscapeCore.KeepTarget(true, true, false)), "a crib stays kept even under a sleep");
         Check(FootprintEscapeCore.Walkable(15.6875f, 15.5f) && FootprintEscapeCore.Walkable(15.5f, 15.6875f), "one Platform step up or down");
         Check(!FootprintEscapeCore.Walkable(18.5f, 15.5f) && !FootprintEscapeCore.Walkable(12.5f, 15.5f), "never another level's height");
         Check(FootprintEscapeCore.Free(false, false, false) && FootprintEscapeCore.Free(false, true, false), "outside the footprint");

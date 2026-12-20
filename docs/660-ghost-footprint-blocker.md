@@ -99,7 +99,8 @@ The §5 lead: a Sim standing inside a live object's Sim-blocking footprint fails
 - **Where the end point came from:** every successful plan (while `footprintescape` is on) records where its path ends; the
   line names the Sim's distance from his last planned end. About 0 m = the route ended where it was planned (EA's goal or slot
   pick put him inside the footprint); far = a route cut short or a portal exit (docs/699 §4).
-- **Never ignored:** Sims, cribs, objects out of the world, the route's `DestObj` or the running interaction's target, and
+- **Never ignored:** Sims, cribs, objects out of the world, the route's `DestObj` or the running interaction's target (except a
+  sleep's own bed or tent, docs/2245), and
   every portal object that is not a floor piece (doors, gates, stairs, ladders, elevators, pools, ...). One try per Sim and
   object per 30 s.
 - **Scope:** `footprintescape` = Sims the player does not control; `footprintescapehh` adds household and selected Sims and
