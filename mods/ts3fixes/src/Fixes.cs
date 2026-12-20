@@ -3528,10 +3528,10 @@ namespace Ts3Fixes
                 case "farobjshadow": return Instantiator.kFarObjShadow;  // docs/358 diagnostic, off
                 case "farobjpulseprobe": return Instantiator.kFarObjPulseProbe;  // docs/358 diagnostic, off
                 case "alarmquitremove": return Instantiator.kAlarmQuitRemove;  // ON in the v0.3.4 RC AlarmQuit.cs (docs/909 section 7): our global alarms removed and their handles forgotten at world quit
-                case "outfitwaitsavedcache": return Instantiator.kOutfitWaitSavedCache;  // OutfitWaitSaved.cs (docs/909): the hourly pass walks the script-object table once per load, then reads the alarm managers' one-shot lists, off
+                case "outfitwaitsavedcache": return Instantiator.kOutfitWaitSavedCache;  // OutfitWaitSaved.cs (docs/909): the hourly pass walks the script-object table once per load, then reads the alarm managers' one-shot lists, ON
                 case "outfitwaitsavedcacheverify": return Instantiator.kOutfitWaitSavedCacheVerify;  // the cached pass also walks and judges the tasks outside its set (5500, 5501 must stay 0; 5493 is information), off
-                case "hourlyspread": return Instantiator.kHourlySpread;  // ErrorTrapSims.cs (docs/909): the hourly passes one a tick in a task, off
-                case "partnerpullidle": return Instantiator.kPartnerPullIdle;  // PartnerPull.cs (docs/909): with no wait open only every second fire looks, off
+                case "hourlyspread": return Instantiator.kHourlySpread;  // ErrorTrapSims.cs (docs/909): the hourly passes one a tick in a task, ON
+                case "partnerpullidle": return Instantiator.kPartnerPullIdle;  // PartnerPull.cs (docs/909): with no wait open only every second fire looks, ON
                 case "savecleanupaggressive": return Instantiator.kSaveCleanupAggressive;
                 case "vacexport": return Instantiator.kVacExport;
                 case "vacstoreguard": return Instantiator.kVacStoreGuard;

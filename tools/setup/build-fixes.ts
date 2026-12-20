@@ -524,10 +524,10 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kFarObjShadow value="False" />
     <kFarObjPulseProbe value="False" />
     <kAlarmQuitRemove value="True" />
-    <kOutfitWaitSavedCache value="False" />
+    <kOutfitWaitSavedCache value="True" />
     <kOutfitWaitSavedCacheVerify value="False" />
-    <kHourlySpread value="False" />
-    <kPartnerPullIdle value="False" />
+    <kHourlySpread value="True" />
+    <kPartnerPullIdle value="True" />
     <kDeadRefConvo value="True" />
     <kTakeARiskGuard value="True" />
     <kPlaypenFlags value="True" />
