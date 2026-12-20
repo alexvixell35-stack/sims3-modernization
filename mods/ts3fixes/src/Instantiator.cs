@@ -423,6 +423,9 @@ namespace Ts3Fixes
         [Tunable] public static bool kVisitGreetAlarm = true;    // visitgreetalarm (docs/565 §1): leaked "waiting to be greeted" alarm sends a let-in guest home / reroutes an ended visit
         [Tunable] public static bool kFieldTripAdult = true;    // fieldtripadult (docs/565 §2): field-trip chaperone search hangs with no candidate; pets / on-duty service NPCs as chaperone; deleted-chaperone NRE
         [Tunable] public static bool kAutonomyFailBlock = true;    // autonomyfailblock (docs/565 §3): autonomous action failing on an unreachable posture leaves no failure block (object re-picked)
+        [Tunable] public static bool kVisitCarFar = false;    // visitcarfar (UnseenVisitTrip.cs, 2026-12-20): an NPC's autonomous visit to a lot more than kVisitCarFarM away keeps the car allowed; EA's 50 % draw sends half of the park / plaza visits on foot however far (Icopolis: 46 of 399 long NPC trips, median 365 m walked)
+        [Tunable] public static bool kVisitCarFarHh = false;  // visitcarfarhh: the same for household and selected Sims
+        [Tunable] public static float kVisitCarFarM = 150f;   // visitcarfar: below this distance (Sim to lot) EA's draw stays (a walk to a near park)
         [Tunable] public static bool kVisitTooLate = true;    // visittoolate (docs/565 §5): NPC visitors told to leave late at night stand in the yard all night
         [Tunable] public static bool kSpoonReset = true;    // spoonreset (docs/565 §6): spooning Sim kept in the pair (spoon pose, skipped wake checks) after its partner was reset
         [Tunable] public static bool kGroupTalkStale = true;    // grouptalkstale (docs/566 §1): Sims keep group-talking (relationship, events) with group members who left the lot

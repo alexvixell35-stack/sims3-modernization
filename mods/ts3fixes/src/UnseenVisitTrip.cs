@@ -32,6 +32,15 @@ namespace Ts3Fixes
     // seen-at-start Sims read EA's value. Counters: [2722] long autonomous NPC visits judged, [2723] flips that kept driving
     // (the getter answered 100), [2724] left to EA's flip (household / selected / seen at start).
     //
+    // visitcarfar / visitcarfarhh (default off, 2026-12-20): the same once-in-the-Run answer of 100 for an autonomous visit to a
+    // lot more than kVisitCarFarM (150 m) away, seen or unseen. Below that EA's draw stays (a walk to a near park is EA's
+    // flavour). Icopolis ico-1220o, walkwhylog over 399 NPC routes of 60 m+: 310 drove (median 66 m on foot, 528 m by car),
+    // 46 walked because the draw had turned the car off (38 VisitCommunityLot, median 365 m on foot), 43 had the car allowed
+    // and the planner walked (median 110 m). Walkers stay on the street for minutes, drivers for seconds, so a live look
+    // found 16 of 16 trip Sims on foot. visitcarfar = Sims the player does not control, visitcarfarhh = household and
+    // selected Sims (HhSharedCore.Scope). Counters as visitcar: [2722] judged, [2723] draws that kept driving, [2724] left.
+    // GoToCommunityLot, VisitLotWithDate and RabbitHole routes keep EA's draw (6 of the 46 walks were GoToCommunityLot).
+    //
     // visitwalkfinish (default off, backstop for walks already underway): every 10 sim-minutes, an NPC whose visit Run
     // started kVwfMinutes or more ago and is still walking to the lot (routing, standing, not on the target lot) finishes at
     // the goal when it is unseen and the goal is out of every viewer's reach: EA's own route interrupt
@@ -53,6 +62,7 @@ namespace Ts3Fixes
 
         // tasks whose visit Run may read the driving chance as 100 once (visitcar)
         static readonly Dictionary<ulong, bool> sVcTasks = new Dictionary<ulong, bool>();
+        static int sVcfLines;
 
         class VwfTrip { public Sim Sim; public Lot Lot; public long Start; public bool Asked, Finished; }
         static readonly Dictionary<ulong, VwfTrip> sVwfTrips = new Dictionary<ulong, VwfTrip>();  // by the Sim's ObjectId
@@ -82,9 +92,25 @@ namespace Ts3Fixes
         {
             if (actor == null || target == null || target.IsWorldLot || actor.LotCurrent == target) return null;
             bool car = autonomous && ShortcutOn("visitcar"), walk = ShortcutOn("visitwalkfinish");
-            if (!car && !walk) return null;
+            bool far = autonomous && (ShortcutOn("visitcarfar") || ShortcutOn("visitcarfarhh"));
+            if (!car && !walk && !far) return null;
             try
             {
+                float dist = (actor.Position - target.Position).Length();
+                if (far && dist > Instantiator.kVisitCarFarM)
+                {
+                    int[] c = PatchCounters();
+                    c[2722]++;
+                    bool player = IsPlayerSim(actor);
+                    if (HhSharedCore.Scope(true, actor.IsHuman, player, ShortcutOn("visitcarfar"), ShortcutOn("visitcarfarhh")) == HhSharedCore.kGo)
+                    {
+                        sVcTasks[Simulator.CurrentTask.Value] = true;
+                        if (sVcfLines < 20 && DiagLine("visitcarfar: " + actor.FullName + (player ? " (household)" : " (npc)") + " to " + target.Name + ", "
+                            + (int)dist + " m: the car stays allowed if the visit plans the lot route (EA's 50 % walk draw skipped)")) sVcfLines++;
+                    }
+                    else c[2724]++;
+                    car = false;  // judged here; visitcar would count the same visit again
+                }
                 if (car && (actor.Position - target.Position).Length() > Car.GetWorldDrivingMinimumDistance())
                 {
                     int[] c = PatchCounters();
