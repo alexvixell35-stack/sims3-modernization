@@ -21,15 +21,19 @@ export function findSwapInvokes(files: Record<string, string>): string[] {
       if (!patched.has(m[2])) continue;
       const end = text.indexOf('\n', m.index! + m[0].length);   // a reviewed lookup on a type the patch cannot reach: // swapinvoke-ok: <why> on that line
       if (text.slice(m.index!, end < 0 ? undefined : end).includes("swapinvoke-ok")) continue;
+      // every file: Fixes is one partial class, so a static MethodInfo looked up in one file is invoked from others
+      // (AgeUpRecheck.cs invoked DeadRefs.cs's sCancelAging and threw TargetException at every call in game, soak 2026-12-19)
       const call = new RegExp(`\\b${m[1]}\\.Invoke\\((?!\\s*null\\b)`, 'g');
-      for (const c of text.matchAll(call))
-        hits.push(`${name}:${text.slice(0, c.index).split('\n').length}: ${m[1]}.Invoke on swapped ${m[2]}`);
+      // (static fields only, named sXxx by convention; a local such as m or destroy stays in its own file)
+      for (const [cname, ctext] of (/^s[A-Z]/.test(m[1]) ? Object.entries(files) : [[name, text]]))
+        for (const c of ctext.matchAll(call))
+          hits.push(`${cname}:${ctext.slice(0, c.index).split('\n').length}: ${m[1]}.Invoke on swapped ${m[2]}`);
     }
   }
   return hits;
 }
 
-// fixture: swapped method invoked with a target (hit), through an interface lookup (hit), with null (ok), unswapped (ok)
+// fixture: swapped method invoked with a target (hit), through an interface lookup (hit), from another file (hit), with null (ok), unswapped (ok)
 const fx = findSwapInvokes({
   'A.cs': 'Patch(typeof(Svc), "Remove", typeof(H), "RemoveHook", "RemoveOrig");\nPatch(typeof(Svc), "Stat", typeof(H), "S", "SO");\n'
     + 'Patch(alarmBase, "Perform", Type.EmptyTypes, typeof(H), "PH", "PO");',
@@ -37,9 +41,10 @@ const fx = findSwapInvokes({
     + 't.Invoke(null, args);\nMethodInfo u = typeof(Svc).GetMethod("Other"); u.Invoke(s, null);\n'
     + 'sP = alarm == null ? null : alarm.GetMethod("Perform", Type.EmptyTypes);\nelse sP.Invoke(option, null);',
   'C.cs': 'static readonly MethodInfo sJ = B12M(typeof(Svc), "Remove", typeof(int));\nsJ.Invoke(p, args);\n'
-    + 'static readonly MethodInfo sK = B12M(typeof(Svc), "Other");\nsK.Invoke(p, null);',
+    + 'static readonly MethodInfo sK = B12M(typeof(Svc), "Other");\nsK.Invoke(p, null);\nstatic readonly MethodInfo sX = typeof(Svc).GetMethod("Remove");',
+  'D.cs': 'void F() {\n  sX.Invoke(m, args);\n}',
 });
-const ok = fx.length === 3 && fx[0].startsWith('B.cs:2:') && fx[1].startsWith('B.cs:7:') && fx[2].startsWith('C.cs:2:');
+const ok = fx.length === 4 && fx[0].startsWith('B.cs:2:') && fx[1].startsWith('B.cs:7:') && fx[2].startsWith('C.cs:2:') && fx[3].startsWith('D.cs:2:');
 console.assert(ok, 'fixture: ' + JSON.stringify(fx));
 if (!ok) process.exit(1);
 

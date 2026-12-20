@@ -78,7 +78,9 @@ namespace Ts3Fixes
             if (d == 0) return false;
             if (d == 3) { PatchCounters()[11604]++; return false; }
             if (d == 2) { PatchCounters()[11602]++; return false; }
-            sCancelAging.Invoke(m, new object[] { st });
+            // a delegate, not MethodInfo.Invoke: agingalarmcancel swaps CancelAgingAlarmsForSim and Invoke then throws TargetException
+            // (every call failed in the 2026-12-19 soak; tools/selftest/swapinvoke now checks across files)
+            ((DrCancelAgingFn)Bind(typeof(DrCancelAgingFn), m, sCancelAging))(st);
             PatchCounters()[hh ? 11601 : 11600]++;
             if (sAurLines++ < 5) ShortcutLog("ageuprecheck: " + sd.FullName + " (" + sd.Age + "): no longer old enough when the no-cake alarm fired; alarms cancelled, transition skipped");
             return true;
@@ -90,7 +92,7 @@ namespace Ts3Fixes
             {
                 bool skip = false;
                 try { skip = AurSkip((AgingState)(object)this); }
-                catch (Exception) { PatchCounters()[11603]++; skip = false; }
+                catch (Exception e) { PatchCounters()[11603]++; skip = false; if (sAurLines++ < 5) ShortcutLog("ageuprecheck: error " + e.GetType().Name + ": " + e.Message + "; EA's callback runs"); }
                 if (!skip) CakeOrig();
             }
             public void CakeOrig() { } // receives AgingState.AgeTransitionWithoutCakeCallback's original body
