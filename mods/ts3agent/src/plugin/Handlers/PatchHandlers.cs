@@ -764,6 +764,7 @@ namespace Ts3Agent
             if (ufCallers != null) { List<object> l = new List<object>(); foreach (KeyValuePair<string, int> kv in ufCallers) l.Add(kv.Value + " " + kv.Key); r["unseenfbpre_callers"] = l; }
             Dictionary<string, int> urRj = d.GetData("ts3fixes.unseenroute.rj") as Dictionary<string, int>; // relaxed D refusals "gate:reason" (docs/202 §3.9.7b)
             if (urRj != null) { List<object> l = new List<object>(); foreach (KeyValuePair<string, int> kv in urRj) l.Add(kv.Value + " " + kv.Key); r["unseenroute_rj_detail"] = l; }
+            if (c.Length > 16182) r["svcuniformworld_would"] = c[16182]; // SvcUniformWorld.cs: entries that would be removed with the switch off (repro-1221)
             if (c.Length > 11053) { r["svcuniformworld_removed"] = c[11050]; r["svcuniformworld_specs"] = c[11051]; r["svcuniformworld_surprise"] = c[11052]; r["svcuniformworld_errors"] = c[11053]; } // SvcUniformWorld.cs (docs/2161)
             if (c.Length > 302) r["owstuck_max_select_us"] = c[302]; // overwatchstuckslice: longest stretch at the IsSelectable hook (OverwatchStuck.cs, docs/145 §12)
             r["unseenboat_log"] = d.GetData("ts3fixes.unseenboat.log"); // docs/248: first refusals per reason

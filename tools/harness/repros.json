@@ -255753,5 +255753,151 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "svcuniformworld-forced",
+    "bug": "docs/2161: ServiceNPCSpecifications.SetLocaleSpecificOutfitMap stores empty Egypt / China / France uniform entries; TryGetUniform then finds the world key with an empty name and never falls back to the default uniform, so service Sims there wear no uniform",
+    "fix": "ts3fixes SvcUniformWorld.cs: svcuniformworld (default ON) removes those empty entries at world load so EA's Uniforms[-1] fallback applies; off: the same pass is read-only and counts would-fix [16182]",
+    "save": "Baseline-BP (any world; the data is global, World Adventures content in the XML)",
+    "note": "Case check (ilspycmd ServiceNPCSpecifications): ParseServiceNpcSpecifications (public static, EA's own world-start parse) rebuilds sServiceSpecifications from the XML, writing uniforms[Egypt/France/China] even when both outfit columns are empty (in-game 12-19: 61 such entries over 21 services). Each arm re-runs EA's parse, then the fix's own world-load pass Ts3Fixes.Fixes.SvcUniformWorldWorldLoad (the exact call World.OnWorldLoadFinished makes). Off: SuwRun(apply false) finds the same entries, removes nothing, counts svcuniformworld_would. On: removes them, counts svcuniformworld_removed. Cleanup: switch back to its default, parse again and run the pass, which leaves the data as a normal load does.",
+    "expect": "OFF: svcuniformworld_would >= 1; ON: svcuniformworld_removed >= 1; svcuniformworld_errors 0; 0 script errors",
+    "fixesRequire": "svcuniformworld_would>=1,svcuniformworld_removed>=1,svcuniformworld_errors<1",
+    "regexCases": {
+      "\"svcuniformworld\":false": {
+        "match": [
+          "{\"applied\":\"ok\",\"svcuniformworld\":false}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"ok\",\"svcuniformworld\":true}"
+        ]
+      },
+      "\"svcuniformworld\":true": {
+        "match": [
+          "{\"applied\":\"ok\",\"svcuniformworld\":true}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"ok\",\"svcuniformworld\":false}"
+        ]
+      },
+      "\"svcuniformworld_would\":[1-9]": {
+        "match": [
+          "{\"applied\":\"ok\",\"svcuniformworld_would\":1}",
+          "{\"applied\":\"ok\",\"svcuniformworld_would\":12,\"svcuniformworld_errors\":0}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"ok\",\"svcuniformworld_would\":0}"
+        ]
+      },
+      "\"svcuniformworld_removed\":[1-9]": {
+        "match": [
+          "{\"applied\":\"ok\",\"svcuniformworld_removed\":2,\"svcuniformworld_errors\":0}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"ok\",\"svcuniformworld_removed\":0,\"svcuniformworld_errors\":0}"
+        ]
+      },
+      "\"svcuniformworld_errors\":0[,}]": {
+        "match": [
+          "{\"applied\":\"ok\",\"svcuniformworld_errors\":0,\"svcuniformworld_removed\":1}",
+          "{\"applied\":\"ok\",\"svcuniformworld_removed\":1,\"svcuniformworld_errors\":0}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"ok\",\"svcuniformworld_errors\":1,\"svcuniformworld_removed\":1}",
+          "{\"applied\":\"ok\",\"svcuniformworld_errors\":10}"
+        ]
+      }
+    },
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "svcuniformworld": false
+        },
+        "mustMatch": "\"svcuniformworld\":false",
+        "note": "OFF arm: switch read-back",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Sims3.Gameplay.Services.ServiceNPCSpecifications.ParseServiceNpcSpecifications"
+        },
+        "note": "EA re-parses the specifications (empty world entries back)",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SvcUniformWorldWorldLoad"
+        },
+        "note": "the fix's world-load pass, as World.OnWorldLoadFinished calls it",
+        "waitS": 1
+      },
+      {
+        "cmd": "patches",
+        "args": {},
+        "mustMatch": "\"svcuniformworld_would\":[1-9]",
+        "note": "OFF: would-fix counted",
+        "waitS": 1
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "svcuniformworld": true
+        },
+        "mustMatch": "\"svcuniformworld\":true",
+        "note": "ON arm: switch read-back",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Sims3.Gameplay.Services.ServiceNPCSpecifications.ParseServiceNpcSpecifications"
+        },
+        "note": "EA re-parses the specifications (empty world entries back)",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SvcUniformWorldWorldLoad"
+        },
+        "note": "the fix's world-load pass, as World.OnWorldLoadFinished calls it",
+        "waitS": 1
+      },
+      {
+        "cmd": "patches",
+        "args": {},
+        "mustMatch": "\"svcuniformworld_removed\":[1-9]",
+        "note": "ON: fixed counted",
+        "waitS": 1
+      },
+      {
+        "cmd": "patches",
+        "args": {},
+        "mustMatch": "\"svcuniformworld_errors\":0[,}]",
+        "note": "ON: errors 0"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "svcuniformworld": true
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Sims3.Gameplay.Services.ServiceNPCSpecifications.ParseServiceNpcSpecifications"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SvcUniformWorldWorldLoad"
+        }
+      }
+    ]
   }
 ]

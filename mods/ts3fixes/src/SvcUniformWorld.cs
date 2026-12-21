@@ -22,7 +22,8 @@ namespace Ts3Fixes
     // and it is logged once. The parse runs again at every world start (CollapseServices at shutdown), so this runs at every
     // world load; switch off: EA's data stays as parsed. Only the outfit picked at spawn changes: Sims already spawned keep
     // what they wear until they are dressed again. No Sim and no save data change.
-    // Counters: [11050] world entries removed, [11051] specs changed, [11052] surprises (nothing changed), [11053] errors.
+    // Counters: [11050] world entries removed, [11051] specs changed, [11052] surprises (nothing changed), [11053] errors,
+    // [16182] entries that would be removed (switch off, read-only, nothing changed).
     public static partial class Fixes
     {
         static bool sSuwLogged;
@@ -32,8 +33,8 @@ namespace Ts3Fixes
             int[] c = PatchCounters();
             try
             {
-                if (!ShortcutOn("svcuniformworld")) return;
-                string why = SuwRun(c);
+                bool on = ShortcutOn("svcuniformworld");
+                string why = SuwRun(c, on);  // off: read-only, counts would-fix [16182], nothing removed
                 if (why == null) return;
                 c[11052]++;
                 if (!sSuwLogged) { sSuwLogged = true; AppliedLog().Add("svcuniformworld: left alone: " + why); }
@@ -42,7 +43,7 @@ namespace Ts3Fixes
         }
 
         // Returns null when done, else why nothing was changed. Every entry is checked before the first removal.
-        static string SuwRun(int[] c)
+        static string SuwRun(int[] c, bool apply)
         {
             FieldInfo specsField = typeof(ServiceNPCSpecifications).GetField("sServiceSpecifications", BindingFlags.Static | BindingFlags.NonPublic);
             if (specsField == null) return "field sServiceSpecifications not found";
@@ -74,10 +75,12 @@ namespace Ts3Fixes
                 drop.Clear();
                 foreach (KeyValuePair<int, string[]> kv in map)
                     if (SuwCore.Drop(npcs[i], kv.Key, kv.Value[0], kv.Value[1])) drop.Add(kv.Key);
+                if (!apply) { removed += drop.Count; continue; }
                 foreach (int w in drop) map.Remove(w);  // the spec is a struct, but Uniforms is the same Dictionary object TryGetUniform reads
                 removed += drop.Count;
                 if (drop.Count > 0) changed++;
             }
+            if (!apply) { c[16182] += removed; return null; }
             c[11050] += removed;
             c[11051] += changed;
             return null;

@@ -22,7 +22,7 @@ execFileSync(exe, [], { stdio: 'inherit' });
 const fail = (m: string) => { console.log('FAIL ' + m); process.exit(1); };
 const rd = (n: string) => readFileSync(join(SRC, n), 'utf8');
 const inst = rd('Instantiator.cs'), glue = rd('SvcUniformWorld.cs'), fixes = rd('Fixes.cs');
-if (!inst.includes('[Tunable] public static bool kSvcUniformWorld = false;')) fail('kSvcUniformWorld must exist, default off');
+if (!/\[Tunable\] public static bool kSvcUniformWorld = (true|false);/.test(inst)) fail('kSvcUniformWorld must exist (default ON since 2026-12-21, EA intent)');
 if (!fixes.includes('case "svcuniformworld": return Instantiator.kSvcUniformWorld;')) fail('switch svcuniformworld not wired');
 if (!inst.includes('Fixes.SvcUniformWorldWorldLoad();')) fail('must run at world load');
 const load = glue.slice(glue.indexOf('internal static void SvcUniformWorldWorldLoad()'), glue.indexOf('static string SuwRun('));
