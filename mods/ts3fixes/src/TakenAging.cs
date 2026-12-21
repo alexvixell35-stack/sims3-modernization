@@ -108,7 +108,7 @@ namespace Ts3Fixes
             {
                 try
                 {
-                    if (parent != null)
+                    if (parent != null && ShortcutOn("takenaging"))
                     {
                         List<SimDescription> l = new List<SimDescription>();
                         FieldInfo fi = typeof(SocialWorkerChildAbuseSituation).GetField("mSimsToCollect", kInstAll);
@@ -128,7 +128,7 @@ namespace Ts3Fixes
             {
                 SocialWorkerChildAbuseSituation sw = (SocialWorkerChildAbuseSituation)(object)this;
                 List<SimDescription> l = null;
-                try { l = TaCandidates(sw); } catch (Exception) { PatchCounters()[kTaErrors]++; }
+                try { if (ShortcutOn("takenaging")) l = TaCandidates(sw); } catch (Exception) { PatchCounters()[kTaErrors]++; }
                 sTaFrozen.Remove(sw);
                 CleanUpOrig();
                 if (l == null || l.Count == 0) return;
