@@ -1,6 +1,6 @@
 # 2410: saved Sim data keeps a handle to an alarm that died with the Sim object (simalarmstale)
 
-Status: built from code, default off, **not yet run in game**. Switches `simalarmstale` (non-household) and `simalarmstalehh` (household and unknown-scope Sims), tunings `kSimAlarmStale` / `kSimAlarmStaleHousehold`. Counters 12900-12904, in the angles-G block 12900-12959 reserved by hand (`kCounterSlots` 12960). Found by the angles-G sweep of 2026-12-21 (timers whose owner differs from the state owner).
+Status: built from code, default ON since 2026-12-21, **not yet run in game**. Switches `simalarmstale` (non-household) and `simalarmstalehh` (household and unknown-scope Sims), tunings `kSimAlarmStale` / `kSimAlarmStaleHousehold`. Counters 12900-12904, in the angles-G block 12900-12959 reserved by hand (`kCounterSlots` 12960). Found by the angles-G sweep of 2026-12-21 (timers whose owner differs from the state owner).
 
 ## 1. EA code [verified, decompiled]
 
@@ -39,3 +39,5 @@ Check: `SimAlarmStaleCheck run|result` gives decision rows (gone, reused by anot
   - `SocialComponent` adoption alarms (the component is rebuilt with the Sim).
 - The angles-H sweep widened the rule to handles of an alarm owned by another Sim or object (172 hits, 84 gates). Not changed: `Daycare` (its `OnDispose` removes the alarms), `Career` / `Medical` / `CelebrityManager` free stuff (they remove and re-add, with no gate), `Punishment`, `SleepDreamManager` and dreams timers (they live on the Sim object), situation and interaction handles (they die with their owner), and `TraitManager.mTraitDesiredItemsAlarm` (already converted, `s9-trait-desire-alarm-refresh-instead-of-toggle`).
 - NRaas Overwatch and ErrorTrap clean dead references and alarms in general. Neither resets these handles. No code was taken from them.
+
+**Default ON (2026-12-21).** `simalarmstale`, `simalarmstalehh` now default to ON (`kSimAlarmStale`, `kSimAlarmStaleHousehold` True in the tuning XML and in `Instantiator.cs`): each restores EA's own intended behaviour (EA's own release, guard or answer path), so it ships on for every Sim. Set the tuning to False to turn it off.

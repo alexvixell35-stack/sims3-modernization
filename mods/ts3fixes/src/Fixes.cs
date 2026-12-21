@@ -639,7 +639,7 @@ namespace Ts3Fixes
             ApplyPaparazziRadius();    // PaparazziRadius.cs (docs/960 �4.6): paparazziradius, off; swaps FollowCelebrity.RouteCloseToSim
             ApplyCarpetFailMemo();     // CarpetFailMemo.cs (docs/960 �4.4): carpetfailmemo / carpetfailmemohh, off; swaps Sim+PetPlayOnCarpet.GetCarpetLocation
             ApplyHotCallCensus();      // HotCallCensus.cs (docs/960): FindGoodLocation / Queries.GetObjects caller census, swaps only with tuning kHotCallCensus (off)
-            ApplySimAlarmStale();      // docs/2410 (SimAlarmStale.cs): simalarmstale (+hh), off; swaps HealthManager.Startup, PrivateEye.OnStartup / OnSetupWorkDayAlarms, ActiveFireFighter.OnStartup, InventingSkill.NotifyOfCommunityDetonation
+            ApplySimAlarmStale();      // docs/2410 (SimAlarmStale.cs): simalarmstale (+hh), ON (EA intent); swaps HealthManager.Startup, PrivateEye.OnStartup / OnSetupWorkDayAlarms, ActiveFireFighter.OnStartup, InventingSkill.NotifyOfCommunityDetonation
             ApplyStandWait();          // docs/686 (StandWait.cs): standwaitfix / standwaitfixhh, and §7 standwaitlocked / standwaitlockedhh (StandWaitLocked.cs), off by default (counts either way)
             ApplyUfFinishHook();       // docs/202 §3.4.2 (UnseenFallbackFinish.cs): unseenfbfinish, off; swaps FollowSubPathRouteAction.PerformAction only when it is on at load (docs/1016 §13.1)
             ApplyStairFlow();          // docs/686 §32 (StairFlow.cs): stairflow / stairflowhh, stairtimelog, off by default (counts either way); swaps FollowRouteAction.PerformRoute and PortalAnimateThroughAction.UseStartAnimWhenExitingPortal
@@ -3343,8 +3343,8 @@ namespace Ts3Fixes
                 case "safespotnonestop": return Instantiator.kSafeSpotNoneStop;  // Fixes.cs SafeSpotBody (docs/960 �4.1): a failed fresh search ends the fresh tries (the retries repeat it exactly), off
                 case "watchdogactors": return Instantiator.kWatchdogActors;  // RouteFixes.cs StuckWatchdog (docs/960 �4.2): the pass walks LotManager.Actors instead of a world query, off
                 case "paparazziradius": return Instantiator.kPaparazziRadius;  // PaparazziRadius.cs (docs/960 �4.6): a paparazzo's spot search stops at the refollow range (10 m), NPC actors only, off
-                case "simalarmstale": return Instantiator.kSimAlarmStale;  // SimAlarmStale.cs, off
-                case "simalarmstalehh": return Instantiator.kSimAlarmStaleHousehold;  // SimAlarmStale.cs, off
+                case "simalarmstale": return Instantiator.kSimAlarmStale;  // SimAlarmStale.cs, ON (EA intent, 2026-12-21)
+                case "simalarmstalehh": return Instantiator.kSimAlarmStaleHousehold;  // SimAlarmStale.cs, ON (EA intent, 2026-12-21)
                 case "carpetfailmemo": return Instantiator.kCarpetFailMemo;  // CarpetFailMemo.cs (docs/960 �4.4): a pet's failed carpet search in a rugless room is not repeated for 10 sim-minutes, off
                 case "carpetfailmemohh": return Instantiator.kCarpetFailMemoHh;  // CarpetFailMemo.cs: household and selected pets too, off
                 case "horseshoeactors": return Instantiator.kHorseshoeActors;  // HorseshoeSolo.cs (docs/960 �4.3): courts from the Sims' interactions instead of a world query, off
