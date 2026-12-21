@@ -1,6 +1,6 @@
 # 2548. Age-up lock released by an instance that never held it (ageuplock, 2026-12-21)
 
-Status: built from code, NOT RUN in game. Switch `ageuplock` (tuning `kAgeUpLock`), default off. Source
+Status: built from code, NOT RUN in game. Switch `ageuplock` (tuning `kAgeUpLock`), default ON: it restores EA's intended behavior. Source
 `mods/ts3fixes/src/AgeUpLock.cs`, check `Fixes.AgeUpLockCheck run|result` (`AgeUpLockChecks.cs`).
 
 ## EA bug

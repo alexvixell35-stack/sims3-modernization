@@ -8,7 +8,7 @@ using Sims3.SimIFace;
 
 namespace Ts3Fixes
 {
-    // ageuplock (tuning kAgeUpLock, off by default; docs/2548). EA bug fix, every Sim.
+    // ageuplock (tuning kAgeUpLock, ON by default as it restores EA's intended behavior; docs/2548). EA bug fix, every Sim.
     //
     // [verified, decompiled AgeUp / AgeDown] Each class has one static "an age transition is running" flag
     // (ActiveAgingInteraction). Run waits in a loop while it is set, then sets it and calls RunNonPersistable, whose first
