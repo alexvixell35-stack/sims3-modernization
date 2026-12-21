@@ -19,8 +19,14 @@ namespace Ts3Fixes
     // Social and relationship fixes (docs/2026). Seven EA defects, each behind a base switch (default on, never a
     // household, selected or unknown-scope Sim) and an `...hh` switch (default on: each is an EA bug and the fix keeps
     // EA's own path) that widens it to those Sims. simler90's core has the same code in every place [verified,
-    // decompiled]. Rules: SocialRelCore.cs, tools/selftest/socialrel. No counters, nothing saved; the numbers are
-    // statics read by SocialRelCheck.
+    // decompiled]. Rules: SocialRelCore.cs, tools/selftest/socialrel. Nothing saved.
+    //
+    // Counters (block 22440-22479, PatchCounters): per fix would / fixed / errors. "would" = the bug case was seen and EA's
+    // code ran because the switch (or the hh switch for a household Sim) is off; the detection is read-only and runs the
+    // same way on and off (the hooks install at load whatever the switches say, so a runtime flip reaches them).
+    //   ltrgainloss 22440-22442, kissmakeupliking 22443-22445, petbffactor 22446-22448, stcdecayoffender 22449-22451,
+    //   contextswitchfun 22452-22454 (+ 22455 context snapshots taken), petbonushuman 22456-22458,
+    //   dislikeschildrenvisit 22459-22461; 22462-22479 spare. SocialRelCheck("result <switch>") logs one line per fix.
     //
     // 1. ltrgainloss: LongTermRelationship.UpdateLiking multiplies every change by the Nurturing gain multiplier, the
     //    Super Nanny multiplier and the Store room-set bonus, losses and the midnight decay included (Shy and Diva
@@ -63,7 +69,19 @@ namespace Ts3Fixes
         static long sSreSetTicks = -1;
         static bool sSreSetFound;
         static float sSreSetMult = 1f;
-        static int sSreLoss, sSreKiss, sSreBff, sSreDecay, sSreFunSnaps, sSreFun, sSrePetBonus, sSreDislikes, sSreErrors;
+        const int kSreLoss = 22440, kSreKiss = 22443, kSreBff = 22446, kSreDecay = 22449, kSreFun = 22452, kSreFunSnaps = 22455, kSrePet = 22456, kSreDislikes = 22459;
+        // Offsets inside a fix's three slots.
+        const int kSreWould = 0, kSreFixed = 1, kSreErr = 2;
+        static readonly string[] sSreNames = { "ltrgainloss", "kissmakeupliking", "petbffactor", "stcdecayoffender", "contextswitchfun", "petbonushuman", "dislikeschildrenvisit" };
+        static readonly int[] sSreBases = { kSreLoss, kSreKiss, kSreBff, kSreDecay, kSreFun, kSrePet, kSreDislikes };
+
+        // The fix acted (on) or would have (the bug case seen, switch or hh switch off: EA's code runs).
+        static bool SreCount(int baseSlot, bool applies)
+        {
+            PatchCounters()[baseSlot + (applies ? kSreFixed : kSreWould)]++;
+            return applies;
+        }
+        static void SreError(int baseSlot) { PatchCounters()[baseSlot + kSreErr]++; }
 
         static void ApplySocialRel()
         {
@@ -105,7 +123,7 @@ namespace Ts3Fixes
 
         static float SreLossInput(LongTermRelationship ltr, float change)
         {
-            if (!(change < 0f) || !ShortcutOn("ltrgainloss")) return change;
+            if (!(change < 0f)) return change;
             Relationship rel = sSreLtrParent.GetValue(ltr) as Relationship;
             if (rel == null) return change;
             SimDescription a = rel.SimDescriptionA, b = rel.SimDescriptionB;
@@ -118,9 +136,7 @@ namespace Ts3Fixes
             bool set = SreRoomSet(a.CreatedSim, out setMult);
             float input = SocialRelCore.LossInput(change, SocialRelCore.GainFactor(nurturing, TraitTuning.kNurturingTraitLtrGainMultiplier, nanny, nannyMult, set, setMult));
             if (input == change) return change;
-            if (!SocialRelCore.Applies(ShortcutOn("ltrgainloss"), ShortcutOn("ltrgainlosshh"), IsPlayerDesc(a) || IsPlayerDesc(b))) return change;
-            sSreLoss++;
-            return input;
+            return SreCount(kSreLoss, SocialRelCore.Applies(ShortcutOn("ltrgainloss"), ShortcutOn("ltrgainlosshh"), IsPlayerDesc(a) || IsPlayerDesc(b))) ? input : change;
         }
 
         public class SreLikingHook
@@ -128,7 +144,7 @@ namespace Ts3Fixes
             public void LikingHook(float change)
             {
                 float c = change;
-                try { c = SreLossInput((LongTermRelationship)(object)this, change); } catch (Exception) { sSreErrors++; c = change; }
+                try { c = SreLossInput((LongTermRelationship)(object)this, change); } catch (Exception) { SreError(kSreLoss); c = change; }
                 LikingOrig(c);
             }
             public void LikingOrig(float change) { } // receives LongTermRelationship.UpdateLiking(float)'s original header
@@ -138,12 +154,11 @@ namespace Ts3Fixes
         static bool SreKissBefore(Sim actor, Sim target, out float before)
         {
             before = 0f;
-            if (actor == null || target == null || !ShortcutOn("kissmakeupliking")) return false;
+            if (actor == null || target == null) return false;
             Relationship rel = Relationship.Get(actor, target, false);
             if (rel == null || rel.LTR == null) return false;  // a new relationship has no liking to keep: EA's roll
             const LongTermRelationship.InteractionBits partners = LongTermRelationship.InteractionBits.Propose | LongTermRelationship.InteractionBits.Marry | LongTermRelationship.InteractionBits.MakeCommitment;
             if ((rel.LTR.LTRInteractionBits & partners) != 0) return false;  // EA forces nothing
-            if (!SocialRelCore.Applies(ShortcutOn("kissmakeupliking"), ShortcutOn("kissmakeuplikinghh"), IsPlayerSim(actor) || IsPlayerSim(target))) return false;
             before = rel.LTR.Liking;
             return true;
         }
@@ -157,8 +172,8 @@ namespace Ts3Fixes
             float rolled = rel.LTR.Liking;
             float want = SocialRelCore.KissLiking(before, rolled, d.MinDefaultLikingFromCAS, d.MaxDefaultLikingFromCAS);
             if (want == rolled) return;
+            if (!SreCount(kSreKiss, SocialRelCore.Applies(ShortcutOn("kissmakeupliking"), ShortcutOn("kissmakeuplikinghh"), IsPlayerSim(actor) || IsPlayerSim(target)))) return;
             rel.LTR.SetLiking(want);  // EA's setter: clamp + UpdateLTR
-            sSreKiss++;
         }
 
         public class SreKissHook
@@ -167,10 +182,10 @@ namespace Ts3Fixes
             {
                 float before = 0f;
                 bool keep = false;
-                try { keep = SreKissBefore(actor, target, out before); } catch (Exception) { sSreErrors++; keep = false; }
+                try { keep = SreKissBefore(actor, target, out before); } catch (Exception) { SreError(kSreKiss); keep = false; }
                 MakeupOrig(actor, target, interaction, topic, i);
                 if (!keep) return;
-                try { SreKissAfter(actor, target, before); } catch (Exception) { sSreErrors++; }
+                try { SreKissAfter(actor, target, before); } catch (Exception) { SreError(kSreKiss); }
             }
             public static void MakeupOrig(Sim actor, Sim target, string interaction, ActiveTopic topic, InteractionInstance i) { } // receives SocialCallback.OnKissMakeup's original header
 
@@ -178,10 +193,10 @@ namespace Ts3Fixes
             {
                 float before = 0f;
                 bool keep = false;
-                try { keep = SreKissBefore(actor, target, out before); } catch (Exception) { sSreErrors++; keep = false; }
+                try { keep = SreKissBefore(actor, target, out before); } catch (Exception) { SreError(kSreKiss); keep = false; }
                 ReboundOrig(actor, target, interaction, topic, i);
                 if (!keep) return;
-                try { SreKissAfter(actor, target, before); } catch (Exception) { sSreErrors++; }
+                try { SreKissAfter(actor, target, before); } catch (Exception) { SreError(kSreKiss); }
             }
             public static void ReboundOrig(Sim actor, Sim target, string interaction, ActiveTopic topic, InteractionInstance i) { } // receives SocialCallback.OnReboundKiss's original header
         }
@@ -191,9 +206,7 @@ namespace Ts3Fixes
         {
             if (!isPetBFF || actor == null || newBFF == null || actor.SimDescription == null || newBFF.SimDescription == null) return false;
             if (!SocialRelCore.BffSwap(isPetBFF, actor.SimDescription.IsPet, newBFF.SimDescription.IsPet)) return false;
-            if (!SocialRelCore.Applies(ShortcutOn("petbffactor"), ShortcutOn("petbffactorhh"), IsPlayerSim(actor) || IsPlayerSim(newBFF))) return false;
-            sSreBff++;
-            return true;
+            return SreCount(kSreBff, SocialRelCore.Applies(ShortcutOn("petbffactor"), ShortcutOn("petbffactorhh"), IsPlayerSim(actor) || IsPlayerSim(newBFF)));
         }
 
         public class SreBffHook
@@ -201,7 +214,7 @@ namespace Ts3Fixes
             public static void BffHook(Sim actor, Sim newBFF, bool isPetBFF)
             {
                 bool swap = false;
-                try { swap = SreBffSwap(actor, newBFF, isPetBFF); } catch (Exception) { sSreErrors++; swap = false; }
+                try { swap = SreBffSwap(actor, newBFF, isPetBFF); } catch (Exception) { SreError(kSreBff); swap = false; }
                 if (swap) BffOrig(newBFF, actor, isPetBFF);
                 else BffOrig(actor, newBFF, isPetBFF);
             }
@@ -212,7 +225,6 @@ namespace Ts3Fixes
         static bool SreDecayKeep(ShortTermContext stc, float decayRate, out SimDescription perceived, out SimDescription other, out CommodityTypes commodity, out float value)
         {
             perceived = null; other = null; commodity = CommodityTypes.Undefined; value = 0f;
-            if (!ShortcutOn("stcdecayoffender")) return false;
             commodity = stc.CurrentCommodity;
             if (commodity == CommodityTypes.Undefined) return false;  // EA's Set does nothing for it
             perceived = stc.PerceivedSim;
@@ -220,9 +232,7 @@ namespace Ts3Fixes
             other = stc.PerceivingSim;
             value = SocialRelCore.Decayed(stc.CurrentCommodityValue, decayRate);
             if (!SocialRelCore.KeepOffender(!CommodityData.IsSymmetric(commodity), true, other != null && other != perceived, value)) return false;
-            if (!SocialRelCore.Applies(ShortcutOn("stcdecayoffender"), ShortcutOn("stcdecayoffenderhh"), IsPlayerDesc(perceived) || IsPlayerDesc(other))) return false;
-            sSreDecay++;
-            return true;
+            return SreCount(kSreDecay, SocialRelCore.Applies(ShortcutOn("stcdecayoffender"), ShortcutOn("stcdecayoffenderhh"), IsPlayerDesc(perceived) || IsPlayerDesc(other)));
         }
 
         public class SreDecayHook
@@ -234,7 +244,7 @@ namespace Ts3Fixes
                 CommodityTypes commodity = CommodityTypes.Undefined;
                 float value = 0f;
                 bool keep = false;
-                try { keep = SreDecayKeep(stc, decayRate, out perceived, out other, out commodity, out value); } catch (Exception) { sSreErrors++; keep = false; }
+                try { keep = SreDecayKeep(stc, decayRate, out perceived, out other, out commodity, out value); } catch (Exception) { SreError(kSreDecay); keep = false; }
                 if (keep) stc.Set(perceived, other, commodity, value);  // EA's else branch with the perceived Sim it had
                 else DecayOrig(decayRate);
             }
@@ -246,7 +256,7 @@ namespace Ts3Fixes
 
         static void SreFunNote(Sim sim, Sim target)
         {
-            if (sim == null || target == null || !ShortcutOn("contextswitchfun")) return;
+            if (sim == null || target == null) return;  // taken with the switch off too (read-only), so the off arm can count "would"
             Relationship rel = Relationship.Get(sim, target, false);
             if (rel == null || rel.STC == null) return;
             if (sSreSnaps.Count > 4096) sSreSnaps.Clear();  // snapshots of socials that never finished
@@ -255,7 +265,7 @@ namespace Ts3Fixes
             s.Commodity = rel.STC.CurrentCommodity; s.Stc = rel.STC.CurrentSTC; s.Value = rel.STC.CurrentCommodityValue;
             s.Ticks = SimClock.CurrentTicks;
             sSreSnaps[SreKey(sim, target)] = s;
-            sSreFunSnaps++;
+            PatchCounters()[kSreFunSnaps]++;
         }
 
         static SreSnap SreFunTake(Sim sim, Sim target)
@@ -279,7 +289,6 @@ namespace Ts3Fixes
         static void SreFunApply(Sim sim, Sim target, SocialRule effect, SreSnap s)
         {
             if (effect == null || effect.LHS == null) return;
-            if (!SocialRelCore.Applies(ShortcutOn("contextswitchfun"), ShortcutOn("contextswitchfunhh"), IsPlayerSim(sim) || IsPlayerSim(target))) return;
             Relationship rel = Relationship.Get(sim, target, false);
             if (rel == null || rel.STC == null) return;
             ShortTermContext stc = rel.STC;
@@ -288,11 +297,11 @@ namespace Ts3Fixes
                 CommodityData.IsPositive(s.Commodity), CommodityData.IsPositive(now), now == s.Commodity || s.Commodity == CommodityTypes.Neutral,
                 s.Value, stc.CurrentCommodityValue, stc.CurrentSTC != s.Stc);
             if (f == 0) return;
+            if (!SreCount(kSreFun, SocialRelCore.Applies(ShortcutOn("contextswitchfun"), ShortcutOn("contextswitchfunhh"), IsPlayerSim(sim) || IsPlayerSim(target)))) return;
             if ((f & SocialRelCore.kActorGain) != 0) SreAddFun(sim, Motive.PositiveContextSwitchFunGain);
             if ((f & SocialRelCore.kTargetGain) != 0) SreAddFun(target, Motive.PositiveContextSwitchFunGain);
             if ((f & SocialRelCore.kActorLoss) != 0) SreAddFun(sim, Motive.NegativeContextSwitchFunLoss);
             if ((f & SocialRelCore.kTargetLoss) != 0) SreAddFun(target, Motive.NegativeContextSwitchFunLoss);
-            sSreFun++;
         }
 
         public class SreFunBeforeHook
@@ -300,7 +309,7 @@ namespace Ts3Fixes
             public void BeforeHook(Sim sim, Sim targetSim, SocialRule bestEffect)
             {
                 BeforeOrig(sim, targetSim, bestEffect);  // creates the relationship, does not move the context
-                try { SreFunNote(sim, targetSim); } catch (Exception) { sSreErrors++; }
+                try { SreFunNote(sim, targetSim); } catch (Exception) { SreError(kSreFun); }
             }
             public void BeforeOrig(Sim sim, Sim targetSim, SocialRule bestEffect) { } // receives Conversation.UpdateSimBeforeInteraction's original header
         }
@@ -310,10 +319,10 @@ namespace Ts3Fixes
             public static void AfterHook(Sim sim, Sim targetSim, SocialRule bestEffect)
             {
                 SreSnap s = null;
-                try { s = SreFunTake(sim, targetSim); } catch (Exception) { sSreErrors++; s = null; }
+                try { s = SreFunTake(sim, targetSim); } catch (Exception) { SreError(kSreFun); s = null; }
                 AfterOrig(sim, targetSim, bestEffect);
                 if (s == null) return;
-                try { SreFunApply(sim, targetSim, bestEffect, s); } catch (Exception) { sSreErrors++; }
+                try { SreFunApply(sim, targetSim, bestEffect, s); } catch (Exception) { SreError(kSreFun); }
             }
             public static void AfterOrig(Sim sim, Sim targetSim, SocialRule bestEffect) { } // receives Conversation.UpdateSimAfterInteraction's original header
         }
@@ -321,11 +330,9 @@ namespace Ts3Fixes
         // ---- 6. petbonushuman --------------------------------------------------------------------------------------
         static bool SrePetBonusStrip(Sim actor, Sim target)
         {
-            if (actor == null || target == null || actor.TraitManager == null || !ShortcutOn("petbonushuman")) return false;
+            if (actor == null || target == null || actor.TraitManager == null) return false;
             if (!SocialRelCore.StripPetBonus(target.IsHuman, actor.TraitManager.HasAnyElement(TraitNames.AnimalLover, TraitNames.BelovedPet), actor.TraitManager.HasElement(TraitNames.RaisedbyWolves))) return false;
-            if (!SocialRelCore.Applies(ShortcutOn("petbonushuman"), ShortcutOn("petbonushumanhh"), IsPlayerSim(actor) || IsPlayerSim(target))) return false;
-            sSrePetBonus++;
-            return true;
+            return SreCount(kSrePet, SocialRelCore.Applies(ShortcutOn("petbonushuman"), ShortcutOn("petbonushumanhh"), IsPlayerSim(actor) || IsPlayerSim(target)));
         }
 
         public class SreAdjHook
@@ -333,7 +340,7 @@ namespace Ts3Fixes
             public static void AdjHook(Sim actor, Sim targetSim, string action, out float currentLiking, out LongTermRelationshipTypes currentLTR, out ShortTermContextTypes currentSTC, out float targetSimMood)
             {
                 bool strip = false;
-                try { strip = SrePetBonusStrip(actor, targetSim); } catch (Exception) { sSreErrors++; strip = false; }
+                try { strip = SrePetBonusStrip(actor, targetSim); } catch (Exception) { SreError(kSrePet); strip = false; }
                 if (!strip) { AdjOrig(actor, targetSim, action, out currentLiking, out currentLTR, out currentSTC, out targetSimMood); return; }
                 float smallLiking = SocialInteractionA.kGenericPetRejectSmallLikingBonus, bigLiking = SocialInteractionA.kGenericPetRejectBigLikingBonus;
                 int smallMood = SocialInteractionA.kGenericPetRejectSmallMoodBonus, bigMood = SocialInteractionA.kGenericPetRejectBigMoodBonus;
@@ -354,16 +361,13 @@ namespace Ts3Fixes
         static float SreDislikes(SocialComponent sc, Sim other, Relationship r, float ea)
         {
             if (other == null || other.HasBeenDestroyed || !other.IsHuman || other.SimDescription == null || !other.SimDescription.ChildOrBelow) return ea;
-            if (!ShortcutOn("dislikeschildrenvisit")) return ea;
             Sim me = sSreScSim.GetValue(sc) as Sim;
             if (me == null || me.TraitManager == null) return ea;
             if (!SocialRelCore.DislikesHolds(true, true, me.TraitManager.HasElement(TraitNames.DislikesChildren), r != null, r == null ? 0f : r.LTR.Liking, other.Household == me.Household)) return ea;
             float want = SocialRelCore.DislikesResult(me.BuffManager != null && me.BuffManager.HasElement(BuffNames.InnerBeauty),
                 me.TraitManager.HasElement(TraitNames.SocialButterfly), SocialComponent.kSocialButterflyGroupAndLowLTRConversationMultiplyer, ea);
             if (want == ea) return ea;
-            if (!SocialRelCore.Applies(ShortcutOn("dislikeschildrenvisit"), ShortcutOn("dislikeschildrenvisithh"), IsPlayerSim(me) || IsPlayerSim(other))) return ea;
-            sSreDislikes++;
-            return want;
+            return SreCount(kSreDislikes, SocialRelCore.Applies(ShortcutOn("dislikeschildrenvisit"), ShortcutOn("dislikeschildrenvisithh"), IsPlayerSim(me) || IsPlayerSim(other))) ? want : ea;
         }
 
         public class SreMultHook
@@ -371,7 +375,7 @@ namespace Ts3Fixes
             public float MultHook(Sim other, Relationship r)
             {
                 float ea = MultOrig(other, r);
-                try { return SreDislikes((SocialComponent)(object)this, other, r, ea); } catch (Exception) { sSreErrors++; return ea; }
+                try { return SreDislikes((SocialComponent)(object)this, other, r, ea); } catch (Exception) { SreError(kSreDislikes); return ea; }
             }
             public float MultOrig(Sim other, Relationship r) { return 0f; } // receives SocialComponent.SocializeWithMultiplier's original header
         }
@@ -382,15 +386,37 @@ namespace Ts3Fixes
         // 'status': hooks in place (9 on a full install) and, per fix, how often it acted this session: losses left
         // unscaled, kiss likings kept, BFF calls swapped, decays that kept the offender, context snapshots / Fun
         // changes, pet bonuses left out for a human target, Dislikes Children zeros kept.
+        // 'result <switch>' (or 'result' for all seven): one line per fix, also written to ts3native.log for the queue:
+        //   "<switch> result (switch on|off): would <slot>=<n>, fixed <slot>=<n>, errors <slot>=<n>"
         public static string SocialRelCheck(string op)
         {
-            if (op != "status") return "socialrel <status>";
+            int[] c = PatchCounters();
+            if (op != null && (op == "result" || op.StartsWith("result ")))
+            {
+                string want = op.Length > 7 ? op.Substring(7).Trim() : "";
+                List<string> lines = new List<string>();
+                for (int k = 0; k < sSreNames.Length; k++)
+                {
+                    if (want.Length > 0 && want != sSreNames[k]) continue;
+                    int b = sSreBases[k];
+                    string line = sSreNames[k] + " result (switch " + (ShortcutOn(sSreNames[k]) ? "on" : "off") + "): would " + (b + kSreWould) + "=" + c[b + kSreWould]
+                        + ", fixed " + (b + kSreFixed) + "=" + c[b + kSreFixed] + ", errors " + (b + kSreErr) + "=" + c[b + kSreErr]
+                        + (b == kSreFun ? ", snapshots " + kSreFunSnaps + "=" + c[kSreFunSnaps] : "");
+                    DiagLine(line);
+                    lines.Add(line);
+                }
+                if (lines.Count == 0) return "socialrel: result <" + string.Join("|", sSreNames) + ">";
+                return string.Join("\n", lines.ToArray());
+            }
+            if (op != "status") return "socialrel <status|result [switch]>";
             int hooks = EpSwapCount(typeof(SreLikingHook)) + EpSwapCount(typeof(SreKissHook)) + EpSwapCount(typeof(SreBffHook)) + EpSwapCount(typeof(SreDecayHook))
                 + EpSwapCount(typeof(SreFunBeforeHook)) + EpSwapCount(typeof(SreFunAfterHook)) + EpSwapCount(typeof(SreAdjHook)) + EpSwapCount(typeof(SreMultHook));
             string missing = (sSreLtrParent == null ? " LongTermRelationship.mParent" : "") + (sSreNannyMult == null ? " Daycare.kSuperNannyLikingMultipler" : "") + (sSreScSim == null ? " SocialComponent.mSim" : "");
-            return "socialrel: status hooks=" + hooks + "/9 ltrgainloss=" + sSreLoss + " kissmakeupliking=" + sSreKiss + " petbffactor=" + sSreBff
-                + " stcdecayoffender=" + sSreDecay + " contextswitchfun=" + sSreFun + " fun-snapshots=" + sSreFunSnaps + " petbonushuman=" + sSrePetBonus
-                + " dislikeschildrenvisit=" + sSreDislikes + " errors=" + sSreErrors + " not-found=" + (missing.Length == 0 ? "none" : missing.Trim())
+            int errors = 0;
+            foreach (int b in sSreBases) errors += c[b + kSreErr];
+            return "socialrel: status hooks=" + hooks + "/9 ltrgainloss=" + c[kSreLoss + kSreFixed] + " kissmakeupliking=" + c[kSreKiss + kSreFixed] + " petbffactor=" + c[kSreBff + kSreFixed]
+                + " stcdecayoffender=" + c[kSreDecay + kSreFixed] + " contextswitchfun=" + c[kSreFun + kSreFixed] + " fun-snapshots=" + c[kSreFunSnaps] + " petbonushuman=" + c[kSrePet + kSreFixed]
+                + " dislikeschildrenvisit=" + c[kSreDislikes + kSreFixed] + " errors=" + errors + " not-found=" + (missing.Length == 0 ? "none" : missing.Trim())
                 + " switches=" + SreSw("ltrgainloss") + SreSw("kissmakeupliking") + SreSw("petbffactor") + SreSw("stcdecayoffender") + SreSw("contextswitchfun")
                 + SreSw("petbonushuman") + SreSw("dislikeschildrenvisit");
         }

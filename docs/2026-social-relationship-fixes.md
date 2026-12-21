@@ -126,6 +126,11 @@ Tunable values below are the C# defaults; a shipped tuning XML may differ **[inf
 - Repro `socialrel-check`: switches off, `SocialRelCheck status`, switches on, `status`. Expected: `hooks=9/9
   errors=0 not-found=none`.
 - `SocialRelCheck status`: per fix, how often it acted this session.
+- Forced repros, one per fix: `<switch>-force` (ltrgainloss, kissmakeupliking, petbffactor, stcdecayoffender,
+  contextswitchfun, petbonushuman, dislikeschildrenvisit), queue `tools/harness/queues/force-pr1101-1221.json`. Each
+  agent step `<switch>_force` builds the case with NPCs (petbffactor: a dog the repro adopts into the household) and calls
+  EA's method once with the switch off, then on. Counters 22440-22461 (would / fixed / errors per fix, 22455 context
+  snapshots); `SocialRelCheck result <switch>` logs one line per fix. Built from code, not yet run in game.
 
 ## 10. Still inferred
 

@@ -1,0 +1,527 @@
+{
+  "note": "Forced repros of PR 1101 (2026-12-21): ltrgainloss, kissmakeupliking, petbffactor, stcdecayoffender, contextswitchfun, petbonushuman, dislikeschildrenvisit; each off then on at runtime, one EA call per arm, would / fixed / errors counters logged by SocialRelCheck. Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-ltrgainloss",
+      "note": "[est 8 min] ltrgainloss off then on: EA's UpdateLiking(-10) between them",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "ltrgainloss-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kLtrGainLoss(, |$)": 1,
+        "^ts3fixes: ltrgainloss result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: ltrgainloss result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: ltrgainloss result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kLtrGainLoss(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kLtrGainLoss, kZzz",
+            "ts3fixes: settings on: kLtrGainLoss"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kLtrGainLossX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: ltrgainloss result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: ltrgainloss result (switch off): would 22440=1, fixed 22441=0, errors 22442=0"
+          ],
+          "noMatch": [
+            "ts3fixes: ltrgainloss result (switch off): would 22440=0, fixed 22441=0, errors 22442=0",
+            "ts3fixes: ltrgainloss result (switch on): would 22440=1, fixed 22441=1, errors 22442=0",
+            "ltrgainloss result (switch off): would 22440=1, fixed 22441=0, errors 22442=0"
+          ]
+        },
+        "^ts3fixes: ltrgainloss result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: ltrgainloss result (switch on): would 22440=1, fixed 22441=1, errors 22442=0"
+          ],
+          "noMatch": [
+            "ts3fixes: ltrgainloss result (switch on): would 22440=1, fixed 22441=0, errors 22442=0",
+            "ts3fixes: ltrgainloss result (switch off): would 22440=1, fixed 22441=0, errors 22442=0",
+            "ltrgainloss result (switch on): would 22440=1, fixed 22441=1, errors 22442=0"
+          ]
+        },
+        "^ts3fixes: ltrgainloss result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: ltrgainloss result (switch on): would 22440=1, fixed 22441=1, errors 22442=2"
+          ],
+          "noMatch": [
+            "ts3fixes: ltrgainloss result (switch on): would 22440=1, fixed 22441=1, errors 22442=0",
+            "ts3fixes: ltrgainloss result (switch off): would 22440=1, fixed 22441=0, errors 22442=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    },
+    {
+      "id": "force-kissmakeupliking",
+      "note": "[est 8 min] kissmakeupliking off then on: EA's SocialCallback.OnKissMakeup on them",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "kissmakeupliking-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kKissMakeupLiking(, |$)": 1,
+        "^ts3fixes: kissmakeupliking result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: kissmakeupliking result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: kissmakeupliking result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kKissMakeupLiking(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kKissMakeupLiking, kZzz",
+            "ts3fixes: settings on: kKissMakeupLiking"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kKissMakeupLikingX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: kissmakeupliking result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: kissmakeupliking result (switch off): would 22443=1, fixed 22444=0, errors 22445=0"
+          ],
+          "noMatch": [
+            "ts3fixes: kissmakeupliking result (switch off): would 22443=0, fixed 22444=0, errors 22445=0",
+            "ts3fixes: kissmakeupliking result (switch on): would 22443=1, fixed 22444=1, errors 22445=0",
+            "kissmakeupliking result (switch off): would 22443=1, fixed 22444=0, errors 22445=0"
+          ]
+        },
+        "^ts3fixes: kissmakeupliking result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: kissmakeupliking result (switch on): would 22443=1, fixed 22444=1, errors 22445=0"
+          ],
+          "noMatch": [
+            "ts3fixes: kissmakeupliking result (switch on): would 22443=1, fixed 22444=0, errors 22445=0",
+            "ts3fixes: kissmakeupliking result (switch off): would 22443=1, fixed 22444=0, errors 22445=0",
+            "kissmakeupliking result (switch on): would 22443=1, fixed 22444=1, errors 22445=0"
+          ]
+        },
+        "^ts3fixes: kissmakeupliking result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: kissmakeupliking result (switch on): would 22443=1, fixed 22444=1, errors 22445=2"
+          ],
+          "noMatch": [
+            "ts3fixes: kissmakeupliking result (switch on): would 22443=1, fixed 22444=1, errors 22445=0",
+            "ts3fixes: kissmakeupliking result (switch off): would 22443=1, fixed 22444=0, errors 22445=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    },
+    {
+      "id": "force-petbffactor",
+      "note": "[est 8 min] petbffactor off then on: EA's FindAndRemoveBFF(human, pet, isPetBFF: true)",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "petbffactor-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kPetBffActor(, |$)": 1,
+        "^ts3fixes: petbffactor result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: petbffactor result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: petbffactor result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kPetBffActor(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kPetBffActor, kZzz",
+            "ts3fixes: settings on: kPetBffActor"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kPetBffActorX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: petbffactor result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: petbffactor result (switch off): would 22446=1, fixed 22447=0, errors 22448=0"
+          ],
+          "noMatch": [
+            "ts3fixes: petbffactor result (switch off): would 22446=0, fixed 22447=0, errors 22448=0",
+            "ts3fixes: petbffactor result (switch on): would 22446=1, fixed 22447=1, errors 22448=0",
+            "petbffactor result (switch off): would 22446=1, fixed 22447=0, errors 22448=0"
+          ]
+        },
+        "^ts3fixes: petbffactor result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: petbffactor result (switch on): would 22446=1, fixed 22447=1, errors 22448=0"
+          ],
+          "noMatch": [
+            "ts3fixes: petbffactor result (switch on): would 22446=1, fixed 22447=0, errors 22448=0",
+            "ts3fixes: petbffactor result (switch off): would 22446=1, fixed 22447=0, errors 22448=0",
+            "petbffactor result (switch on): would 22446=1, fixed 22447=1, errors 22448=0"
+          ]
+        },
+        "^ts3fixes: petbffactor result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: petbffactor result (switch on): would 22446=1, fixed 22447=1, errors 22448=2"
+          ],
+          "noMatch": [
+            "ts3fixes: petbffactor result (switch on): would 22446=1, fixed 22447=1, errors 22448=0",
+            "ts3fixes: petbffactor result (switch off): would 22446=1, fixed 22447=0, errors 22448=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    },
+    {
+      "id": "force-stcdecayoffender",
+      "note": "[est 8 min] stcdecayoffender off then on: EA's DecayCurrentCommodityValue on that context",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "stcdecayoffender-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kStcDecayOffender(, |$)": 1,
+        "^ts3fixes: stcdecayoffender result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: stcdecayoffender result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: stcdecayoffender result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kStcDecayOffender(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kStcDecayOffender, kZzz",
+            "ts3fixes: settings on: kStcDecayOffender"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kStcDecayOffenderX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: stcdecayoffender result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: stcdecayoffender result (switch off): would 22449=1, fixed 22450=0, errors 22451=0"
+          ],
+          "noMatch": [
+            "ts3fixes: stcdecayoffender result (switch off): would 22449=0, fixed 22450=0, errors 22451=0",
+            "ts3fixes: stcdecayoffender result (switch on): would 22449=1, fixed 22450=1, errors 22451=0",
+            "stcdecayoffender result (switch off): would 22449=1, fixed 22450=0, errors 22451=0"
+          ]
+        },
+        "^ts3fixes: stcdecayoffender result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: stcdecayoffender result (switch on): would 22449=1, fixed 22450=1, errors 22451=0"
+          ],
+          "noMatch": [
+            "ts3fixes: stcdecayoffender result (switch on): would 22449=1, fixed 22450=0, errors 22451=0",
+            "ts3fixes: stcdecayoffender result (switch off): would 22449=1, fixed 22450=0, errors 22451=0",
+            "stcdecayoffender result (switch on): would 22449=1, fixed 22450=1, errors 22451=0"
+          ]
+        },
+        "^ts3fixes: stcdecayoffender result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: stcdecayoffender result (switch on): would 22449=1, fixed 22450=1, errors 22451=2"
+          ],
+          "noMatch": [
+            "ts3fixes: stcdecayoffender result (switch on): would 22449=1, fixed 22450=1, errors 22451=0",
+            "ts3fixes: stcdecayoffender result (switch off): would 22449=1, fixed 22450=0, errors 22451=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    },
+    {
+      "id": "force-contextswitchfun",
+      "note": "[est 8 min] contextswitchfun off then on: EA's UpdateSimBeforeInteraction / UpdateSimAfterInteraction with the Chat rule, context moved to Friendly",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "contextswitchfun-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kContextSwitchFun(, |$)": 1,
+        "^ts3fixes: contextswitchfun result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: contextswitchfun result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: contextswitchfun result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kContextSwitchFun(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kContextSwitchFun, kZzz",
+            "ts3fixes: settings on: kContextSwitchFun"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kContextSwitchFunX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: contextswitchfun result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: contextswitchfun result (switch off): would 22452=1, fixed 22453=0, errors 22454=0, snapshots 22455=1"
+          ],
+          "noMatch": [
+            "ts3fixes: contextswitchfun result (switch off): would 22452=0, fixed 22453=0, errors 22454=0, snapshots 22455=1",
+            "ts3fixes: contextswitchfun result (switch on): would 22452=1, fixed 22453=1, errors 22454=0, snapshots 22455=1",
+            "contextswitchfun result (switch off): would 22452=1, fixed 22453=0, errors 22454=0, snapshots 22455=1"
+          ]
+        },
+        "^ts3fixes: contextswitchfun result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: contextswitchfun result (switch on): would 22452=1, fixed 22453=1, errors 22454=0, snapshots 22455=1"
+          ],
+          "noMatch": [
+            "ts3fixes: contextswitchfun result (switch on): would 22452=1, fixed 22453=0, errors 22454=0, snapshots 22455=1",
+            "ts3fixes: contextswitchfun result (switch off): would 22452=1, fixed 22453=0, errors 22454=0, snapshots 22455=1",
+            "contextswitchfun result (switch on): would 22452=1, fixed 22453=1, errors 22454=0, snapshots 22455=1"
+          ]
+        },
+        "^ts3fixes: contextswitchfun result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: contextswitchfun result (switch on): would 22452=1, fixed 22453=1, errors 22454=2, snapshots 22455=1"
+          ],
+          "noMatch": [
+            "ts3fixes: contextswitchfun result (switch on): would 22452=1, fixed 22453=1, errors 22454=0, snapshots 22455=1",
+            "ts3fixes: contextswitchfun result (switch off): would 22452=1, fixed 22453=0, errors 22454=0, snapshots 22455=1"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    },
+    {
+      "id": "force-petbonushuman",
+      "note": "[est 8 min] petbonushuman off then on: EA's Conversation.GetAdjustedRelationshipValues for a human target",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "petbonushuman-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kPetBonusHuman(, |$)": 1,
+        "^ts3fixes: petbonushuman result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: petbonushuman result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: petbonushuman result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kPetBonusHuman(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kPetBonusHuman, kZzz",
+            "ts3fixes: settings on: kPetBonusHuman"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kPetBonusHumanX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: petbonushuman result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: petbonushuman result (switch off): would 22456=1, fixed 22457=0, errors 22458=0"
+          ],
+          "noMatch": [
+            "ts3fixes: petbonushuman result (switch off): would 22456=0, fixed 22457=0, errors 22458=0",
+            "ts3fixes: petbonushuman result (switch on): would 22456=1, fixed 22457=1, errors 22458=0",
+            "petbonushuman result (switch off): would 22456=1, fixed 22457=0, errors 22458=0"
+          ]
+        },
+        "^ts3fixes: petbonushuman result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: petbonushuman result (switch on): would 22456=1, fixed 22457=1, errors 22458=0"
+          ],
+          "noMatch": [
+            "ts3fixes: petbonushuman result (switch on): would 22456=1, fixed 22457=0, errors 22458=0",
+            "ts3fixes: petbonushuman result (switch off): would 22456=1, fixed 22457=0, errors 22458=0",
+            "petbonushuman result (switch on): would 22456=1, fixed 22457=1, errors 22458=0"
+          ]
+        },
+        "^ts3fixes: petbonushuman result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: petbonushuman result (switch on): would 22456=1, fixed 22457=1, errors 22458=2"
+          ],
+          "noMatch": [
+            "ts3fixes: petbonushuman result (switch on): would 22456=1, fixed 22457=1, errors 22458=0",
+            "ts3fixes: petbonushuman result (switch off): would 22456=1, fixed 22457=0, errors 22458=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    },
+    {
+      "id": "force-dislikeschildrenvisit",
+      "note": "[est 8 min] dislikeschildrenvisit off then on: EA's SocializeWithMultiplier(child) of the visiting adult",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "dislikeschildrenvisit-force"
+      },
+      "timeoutMin": 18,
+      "fixesPackage": "build/ts3fixes-on-kDislikesChildrenVisit.package",
+      "pinReason": "proof package: node tools/setup/build-fixes.ts --on kDislikesChildrenVisit (switch default off; the settings line must show it on at load)",
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kDislikesChildrenVisit(, |$)": 1,
+        "^ts3fixes: dislikeschildrenvisit result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: dislikeschildrenvisit result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: dislikeschildrenvisit result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kDislikesChildrenVisit(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kDislikesChildrenVisit, kZzz",
+            "ts3fixes: settings on: kDislikesChildrenVisit"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kDislikesChildrenVisitX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: dislikeschildrenvisit result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: dislikeschildrenvisit result (switch off): would 22459=1, fixed 22460=0, errors 22461=0"
+          ],
+          "noMatch": [
+            "ts3fixes: dislikeschildrenvisit result (switch off): would 22459=0, fixed 22460=0, errors 22461=0",
+            "ts3fixes: dislikeschildrenvisit result (switch on): would 22459=1, fixed 22460=1, errors 22461=0",
+            "dislikeschildrenvisit result (switch off): would 22459=1, fixed 22460=0, errors 22461=0"
+          ]
+        },
+        "^ts3fixes: dislikeschildrenvisit result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: dislikeschildrenvisit result (switch on): would 22459=1, fixed 22460=1, errors 22461=0"
+          ],
+          "noMatch": [
+            "ts3fixes: dislikeschildrenvisit result (switch on): would 22459=1, fixed 22460=0, errors 22461=0",
+            "ts3fixes: dislikeschildrenvisit result (switch off): would 22459=1, fixed 22460=0, errors 22461=0",
+            "dislikeschildrenvisit result (switch on): would 22459=1, fixed 22460=1, errors 22461=0"
+          ]
+        },
+        "^ts3fixes: dislikeschildrenvisit result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: dislikeschildrenvisit result (switch on): would 22459=1, fixed 22460=1, errors 22461=2"
+          ],
+          "noMatch": [
+            "ts3fixes: dislikeschildrenvisit result (switch on): would 22459=1, fixed 22460=1, errors 22461=0",
+            "ts3fixes: dislikeschildrenvisit result (switch off): would 22459=1, fixed 22460=0, errors 22461=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

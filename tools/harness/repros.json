@@ -233302,5 +233302,1485 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "ltrgainloss-force",
+    "bug": "LongTermRelationship.UpdateLiking multiplies a liking loss (and the midnight decay) by the Nurturing / Super Nanny / room-set gain multipliers (docs/2026)",
+    "fix": "ts3fixes SocialRel.cs: ltrgainloss + ltrgainlosshh (default on), docs/2026",
+    "save": "Baseline-BP-Spring (any world with NPC adults and children; Pets loaded)",
+    "note": "Case trace: UpdateLiking calls CheckForTraitSpecificMultiplers both ways (simB.TeenOrBelow and simA has Nurturing) and then multiplies change by kNurturingTraitLtrGainMultiplier with no sign test; no later step undoes it (Shy / Diva keep their own loss multipliers). The force step sets the liking of an NPC adult with Nurturing (trait added with EA's AddElement if none has it) and an NPC teen or child to 0 and calls EA's UpdateLiking(-10) once: off = -15, on = -10. Built 2026-12-21 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off would 22440 up; on fixed 22441 up; errors 22442 = 0.",
+    "switches": [
+      "ltrgainloss",
+      "ltrgainlosshh"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "ltrgainloss": false
+        },
+        "mustMatch": "\"ltrgainloss\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "ltrgainloss_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC adult with Nurturing (added if none) and an NPC teen or child, liking 0"
+      },
+      {
+        "cmd": "ltrgainloss_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: EA's UpdateLiking(-10) between them"
+      },
+      {
+        "cmd": "ltrgainloss_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SocialRelCheck",
+          "args": [
+            "result ltrgainloss"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "ltrgainloss_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo what setup added"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "ltrgainloss": true,
+          "ltrgainlosshh": true
+        },
+        "mustMatch": "\"ltrgainloss\":true",
+        "waitS": 1,
+        "note": "arm on (household scope on too)"
+      },
+      {
+        "cmd": "ltrgainloss_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC adult with Nurturing (added if none) and an NPC teen or child, liking 0"
+      },
+      {
+        "cmd": "ltrgainloss_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: EA's UpdateLiking(-10) between them"
+      },
+      {
+        "cmd": "ltrgainloss_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SocialRelCheck",
+          "args": [
+            "result ltrgainloss"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "ltrgainloss_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo what setup added"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "ltrgainloss": true,
+          "ltrgainlosshh": true
+        },
+        "note": "switches back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "ltrgainloss": true,
+          "ltrgainlosshh": true
+        },
+        "note": "switches back to the default"
+      },
+      {
+        "cmd": "ltrgainloss_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "remove traits / visit setup added"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\":\"ltrgainloss force (switch off): Ann Lee / Bob Lee, UpdateLiking(-10) moved liking 0 -> -15 (Nurturing gain multiplier 1.5); case seen and EA's code ran 1, fix acted 0, errors 0; verdict: BROKEN\",\"would_22440\":1,\"fixed_22441\":0,\"errors_22442\":0}"
+        ],
+        "noMatch": [
+          "{\"line\":\"ltrgainloss force (switch on): Ann Lee / Bob Lee, UpdateLiking(-10) moved liking 0 -> -15 (Nurturing gain multiplier 1.5); case seen and EA's code ran 0, fix acted 1, errors 0; verdict: FIXED\",\"would_22440\":0,\"fixed_22441\":1,\"errors_22442\":0}",
+          "{\"line\":\"ltrgainloss force (switch off): Ann Lee / Bob Lee, UpdateLiking(-10) moved liking 0 -> -15 (Nurturing gain multiplier 1.5); case seen and EA's code ran 0, fix acted 0, errors 0; verdict: NOBUG\",\"would_22440\":0,\"fixed_22441\":0,\"errors_22442\":0}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\":\"ltrgainloss force (switch on): Ann Lee / Bob Lee, UpdateLiking(-10) moved liking 0 -> -15 (Nurturing gain multiplier 1.5); case seen and EA's code ran 0, fix acted 1, errors 0; verdict: FIXED\",\"would_22440\":0,\"fixed_22441\":1,\"errors_22442\":0}"
+        ],
+        "noMatch": [
+          "{\"line\":\"ltrgainloss force (switch off): Ann Lee / Bob Lee, UpdateLiking(-10) moved liking 0 -> -15 (Nurturing gain multiplier 1.5); case seen and EA's code ran 1, fix acted 0, errors 0; verdict: BROKEN\",\"would_22440\":1,\"fixed_22441\":0,\"errors_22442\":0}",
+          "{\"line\":\"ltrgainloss force (switch on): Ann Lee / Bob Lee, UpdateLiking(-10) moved liking 0 -> -15 (Nurturing gain multiplier 1.5); case seen and EA's code ran 1, fix acted 1, errors 0; verdict: NOBUG\",\"would_22440\":1,\"fixed_22441\":1,\"errors_22442\":0}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "ltrgainloss result (switch off): would 22440=1, fixed 22441=0, errors 22442=0"
+        ],
+        "noMatch": [
+          "ltrgainloss result (switch off): would 22440=0, fixed 22441=0, errors 22442=0",
+          "ltrgainloss result (switch on): would 22440=1, fixed 22441=1, errors 22442=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "ltrgainloss result (switch on): would 22440=1, fixed 22441=1, errors 22442=0"
+        ],
+        "noMatch": [
+          "ltrgainloss result (switch on): would 22440=1, fixed 22441=0, errors 22442=0",
+          "ltrgainloss result (switch on): would 22440=1, fixed 22441=1, errors 22442=2",
+          "ltrgainloss result (switch off): would 22440=1, fixed 22441=1, errors 22442=0"
+        ]
+      },
+      "\"ltrgainloss\":false": {
+        "match": [
+          "{\"ltrgainloss\":false,\"ltrgainlosshh\":true}"
+        ],
+        "noMatch": [
+          "{\"ltrgainloss\":true}",
+          "{\"ltrgainlosshh\":false}"
+        ]
+      },
+      "\"ltrgainloss\":true": {
+        "match": [
+          "{\"ltrgainloss\":true,\"ltrgainlosshh\":true}"
+        ],
+        "noMatch": [
+          "{\"ltrgainloss\":false}",
+          "{\"ltrgainlosshh\":true}"
+        ]
+      }
+    }
+  },
+  {
+    "id": "kissmakeupliking-force",
+    "bug": "Kiss And Make Up / Rebound Kiss roll the pair's liking anew inside Romantic Interest's CAS range (docs/2026)",
+    "fix": "ts3fixes SocialRel.cs: kissmakeupliking + kissmakeuplikinghh (default on), docs/2026",
+    "save": "Baseline-BP-Spring (any world with NPC adults and children; Pets loaded)",
+    "note": "Case trace: SocialCallback.OnKissMakeup calls Relationship.ForceChangeState(RomanticInterest), which (unless RelationshipIsInappropriate) sets mLiking = RandomUtil.GetFloat(min, max) of the state's LTRData; nothing restores the old value. The force step picks two NPC adults of two homes without a commitment bit, sets their liking inside that range with EA's SetLiking and calls EA's OnKissMakeup once; off = a new random liking, on = the old one kept. Built 2026-12-21 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off would 22443 up; on fixed 22444 up; errors 22445 = 0.",
+    "switches": [
+      "kissmakeupliking",
+      "kissmakeuplikinghh"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "kissmakeupliking": false
+        },
+        "mustMatch": "\"kissmakeupliking\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "kissmakeupliking_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: two NPC adults of two homes, liking set inside Romantic Interest's range"
+      },
+      {
+        "cmd": "kissmakeupliking_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: EA's SocialCallback.OnKissMakeup on them"
+      },
+      {
+        "cmd": "kissmakeupliking_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SocialRelCheck",
+          "args": [
+            "result kissmakeupliking"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "kissmakeupliking_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo what setup added"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "kissmakeupliking": true,
+          "kissmakeuplikinghh": true
+        },
+        "mustMatch": "\"kissmakeupliking\":true",
+        "waitS": 1,
+        "note": "arm on (household scope on too)"
+      },
+      {
+        "cmd": "kissmakeupliking_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: two NPC adults of two homes, liking set inside Romantic Interest's range"
+      },
+      {
+        "cmd": "kissmakeupliking_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: EA's SocialCallback.OnKissMakeup on them"
+      },
+      {
+        "cmd": "kissmakeupliking_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SocialRelCheck",
+          "args": [
+            "result kissmakeupliking"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "kissmakeupliking_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo what setup added"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "kissmakeupliking": true,
+          "kissmakeuplikinghh": true
+        },
+        "note": "switches back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "kissmakeupliking": true,
+          "kissmakeuplikinghh": true
+        },
+        "note": "switches back to the default"
+      },
+      {
+        "cmd": "kissmakeupliking_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "remove traits / visit setup added"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\":\"kissmakeupliking force (switch off): Ann Lee / Bob Lee, OnKissMakeup: liking 41.1 -> 55.3, state RomanticInterest; case seen and EA's code ran 1, fix acted 0, errors 0; verdict: BROKEN\",\"would_22443\":1,\"fixed_22444\":0,\"errors_22445\":0}"
+        ],
+        "noMatch": [
+          "{\"line\":\"kissmakeupliking force (switch on): Ann Lee / Bob Lee, OnKissMakeup: liking 41.1 -> 55.3, state RomanticInterest; case seen and EA's code ran 0, fix acted 1, errors 0; verdict: FIXED\",\"would_22443\":0,\"fixed_22444\":1,\"errors_22445\":0}",
+          "{\"line\":\"kissmakeupliking force (switch off): Ann Lee / Bob Lee, OnKissMakeup: liking 41.1 -> 55.3, state RomanticInterest; case seen and EA's code ran 0, fix acted 0, errors 0; verdict: NOBUG\",\"would_22443\":0,\"fixed_22444\":0,\"errors_22445\":0}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\":\"kissmakeupliking force (switch on): Ann Lee / Bob Lee, OnKissMakeup: liking 41.1 -> 55.3, state RomanticInterest; case seen and EA's code ran 0, fix acted 1, errors 0; verdict: FIXED\",\"would_22443\":0,\"fixed_22444\":1,\"errors_22445\":0}"
+        ],
+        "noMatch": [
+          "{\"line\":\"kissmakeupliking force (switch off): Ann Lee / Bob Lee, OnKissMakeup: liking 41.1 -> 55.3, state RomanticInterest; case seen and EA's code ran 1, fix acted 0, errors 0; verdict: BROKEN\",\"would_22443\":1,\"fixed_22444\":0,\"errors_22445\":0}",
+          "{\"line\":\"kissmakeupliking force (switch on): Ann Lee / Bob Lee, OnKissMakeup: liking 41.1 -> 55.3, state RomanticInterest; case seen and EA's code ran 1, fix acted 1, errors 0; verdict: NOBUG\",\"would_22443\":1,\"fixed_22444\":1,\"errors_22445\":0}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "kissmakeupliking result (switch off): would 22443=1, fixed 22444=0, errors 22445=0"
+        ],
+        "noMatch": [
+          "kissmakeupliking result (switch off): would 22443=0, fixed 22444=0, errors 22445=0",
+          "kissmakeupliking result (switch on): would 22443=1, fixed 22444=1, errors 22445=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "kissmakeupliking result (switch on): would 22443=1, fixed 22444=1, errors 22445=0"
+        ],
+        "noMatch": [
+          "kissmakeupliking result (switch on): would 22443=1, fixed 22444=0, errors 22445=0",
+          "kissmakeupliking result (switch on): would 22443=1, fixed 22444=1, errors 22445=2",
+          "kissmakeupliking result (switch off): would 22443=1, fixed 22444=1, errors 22445=0"
+        ]
+      },
+      "\"kissmakeupliking\":false": {
+        "match": [
+          "{\"kissmakeupliking\":false,\"kissmakeuplikinghh\":true}"
+        ],
+        "noMatch": [
+          "{\"kissmakeupliking\":true}",
+          "{\"kissmakeuplikinghh\":false}"
+        ]
+      },
+      "\"kissmakeupliking\":true": {
+        "match": [
+          "{\"kissmakeupliking\":true,\"kissmakeuplikinghh\":true}"
+        ],
+        "noMatch": [
+          "{\"kissmakeupliking\":false}",
+          "{\"kissmakeuplikinghh\":true}"
+        ]
+      }
+    }
+  },
+  {
+    "id": "petbffactor-force",
+    "bug": "ShouldChangeStateToBFF calls FindAndRemoveBFF(human, pet, isPetBFF: true), which removes a BFF of the human, not the pet's older BFF (docs/2026)",
+    "fix": "ts3fixes SocialRel.cs: petbffactor + petbffactorhh (default on), docs/2026",
+    "save": "Baseline-BP-Spring (any world with NPC adults and children; Pets loaded)",
+    "note": "Case trace: FindAndRemoveBFF walks Relationship.Get(actor) and clears the first other BFF bit of a pet relationship of the actor; with the human first it clears the human's BFF with another pet. The repro adopts a dog into the active household (pet_adopt), and the force step calls EA's FindAndRemoveBFF(human, pet, true) once with a human of the pet's household (household scope: the on arm sets petbffactorhh too); off = EA's argument order (would), on = swapped (fixed). Built 2026-12-21 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off would 22446 up; on fixed 22447 up; errors 22448 = 0.",
+    "switches": [
+      "petbffactor",
+      "petbffactorhh"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "pet_adopt",
+        "args": {
+          "active": true,
+          "species": "dog"
+        },
+        "setup": true,
+        "waitS": 4,
+        "note": "a dog joins the active household (a player adopts by phone)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "petbffactor": false
+        },
+        "mustMatch": "\"petbffactor\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "petbffactor_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a human and the adopted dog of the same household"
+      },
+      {
+        "cmd": "petbffactor_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: EA's FindAndRemoveBFF(human, pet, isPetBFF: true)"
+      },
+      {
+        "cmd": "petbffactor_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SocialRelCheck",
+          "args": [
+            "result petbffactor"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "petbffactor_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo what setup added"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "petbffactor": true,
+          "petbffactorhh": true
+        },
+        "mustMatch": "\"petbffactor\":true",
+        "waitS": 1,
+        "note": "arm on (household scope on too)"
+      },
+      {
+        "cmd": "petbffactor_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a human and the adopted dog of the same household"
+      },
+      {
+        "cmd": "petbffactor_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: EA's FindAndRemoveBFF(human, pet, isPetBFF: true)"
+      },
+      {
+        "cmd": "petbffactor_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SocialRelCheck",
+          "args": [
+            "result petbffactor"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "petbffactor_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo what setup added"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "petbffactor": true,
+          "petbffactorhh": true
+        },
+        "note": "switches back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "petbffactor": true,
+          "petbffactorhh": true
+        },
+        "note": "switches back to the default"
+      },
+      {
+        "cmd": "petbffactor_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "remove traits / visit setup added"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\":\"petbffactor force (switch off): Ann Lee / Bob Lee, FindAndRemoveBFF(human, pet, isPetBFF: true) called; case seen and EA's code ran 1, fix acted 0, errors 0; verdict: BROKEN\",\"would_22446\":1,\"fixed_22447\":0,\"errors_22448\":0}"
+        ],
+        "noMatch": [
+          "{\"line\":\"petbffactor force (switch on): Ann Lee / Bob Lee, FindAndRemoveBFF(human, pet, isPetBFF: true) called; case seen and EA's code ran 0, fix acted 1, errors 0; verdict: FIXED\",\"would_22446\":0,\"fixed_22447\":1,\"errors_22448\":0}",
+          "{\"line\":\"petbffactor force (switch off): Ann Lee / Bob Lee, FindAndRemoveBFF(human, pet, isPetBFF: true) called; case seen and EA's code ran 0, fix acted 0, errors 0; verdict: NOBUG\",\"would_22446\":0,\"fixed_22447\":0,\"errors_22448\":0}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\":\"petbffactor force (switch on): Ann Lee / Bob Lee, FindAndRemoveBFF(human, pet, isPetBFF: true) called; case seen and EA's code ran 0, fix acted 1, errors 0; verdict: FIXED\",\"would_22446\":0,\"fixed_22447\":1,\"errors_22448\":0}"
+        ],
+        "noMatch": [
+          "{\"line\":\"petbffactor force (switch off): Ann Lee / Bob Lee, FindAndRemoveBFF(human, pet, isPetBFF: true) called; case seen and EA's code ran 1, fix acted 0, errors 0; verdict: BROKEN\",\"would_22446\":1,\"fixed_22447\":0,\"errors_22448\":0}",
+          "{\"line\":\"petbffactor force (switch on): Ann Lee / Bob Lee, FindAndRemoveBFF(human, pet, isPetBFF: true) called; case seen and EA's code ran 1, fix acted 1, errors 0; verdict: NOBUG\",\"would_22446\":1,\"fixed_22447\":1,\"errors_22448\":0}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "petbffactor result (switch off): would 22446=1, fixed 22447=0, errors 22448=0"
+        ],
+        "noMatch": [
+          "petbffactor result (switch off): would 22446=0, fixed 22447=0, errors 22448=0",
+          "petbffactor result (switch on): would 22446=1, fixed 22447=1, errors 22448=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "petbffactor result (switch on): would 22446=1, fixed 22447=1, errors 22448=0"
+        ],
+        "noMatch": [
+          "petbffactor result (switch on): would 22446=1, fixed 22447=0, errors 22448=0",
+          "petbffactor result (switch on): would 22446=1, fixed 22447=1, errors 22448=2",
+          "petbffactor result (switch off): would 22446=1, fixed 22447=1, errors 22448=0"
+        ]
+      },
+      "\"petbffactor\":false": {
+        "match": [
+          "{\"petbffactor\":false,\"petbffactorhh\":true}"
+        ],
+        "noMatch": [
+          "{\"petbffactor\":true}",
+          "{\"petbffactorhh\":false}"
+        ]
+      },
+      "\"petbffactor\":true": {
+        "match": [
+          "{\"petbffactor\":true,\"petbffactorhh\":true}"
+        ],
+        "noMatch": [
+          "{\"petbffactor\":false}",
+          "{\"petbffactorhh\":true}"
+        ]
+      }
+    }
+  },
+  {
+    "id": "stcdecayoffender-force",
+    "bug": "ShortTermContext.DecayCurrentCommodityValue writes the decayed context under Sim A (or the active Sim), whoever the perceived Sim was (docs/2026)",
+    "fix": "ts3fixes SocialRel.cs: stcdecayoffender + stcdecayoffenderhh (default on), docs/2026",
+    "save": "Baseline-BP-Spring (any world with NPC adults and children; Pets loaded)",
+    "note": "Case trace: in its 'still a context' branch (value >= 100 after the decay) EA sets mPerceivedSim = SimA (SimB only when B is the active Sim) and calls Set with it; there is no path that keeps the old perceived Sim. The force step gives two NPC adults an asymmetric context at 600 with Sim B perceived (EA's ShortTermContext.Set) and calls EA's DecayCurrentCommodityValue(kSTCDecayRateMultiplier) once: 300 stays a context; off = perceived Sim A, on = Sim B kept. Built 2026-12-21 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off would 22449 up; on fixed 22450 up; errors 22451 = 0.",
+    "switches": [
+      "stcdecayoffender",
+      "stcdecayoffenderhh"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "stcdecayoffender": false
+        },
+        "mustMatch": "\"stcdecayoffender\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "stcdecayoffender_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: two NPC adults, asymmetric context 600 with Sim B perceived"
+      },
+      {
+        "cmd": "stcdecayoffender_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: EA's DecayCurrentCommodityValue on that context"
+      },
+      {
+        "cmd": "stcdecayoffender_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SocialRelCheck",
+          "args": [
+            "result stcdecayoffender"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "stcdecayoffender_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo what setup added"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "stcdecayoffender": true,
+          "stcdecayoffenderhh": true
+        },
+        "mustMatch": "\"stcdecayoffender\":true",
+        "waitS": 1,
+        "note": "arm on (household scope on too)"
+      },
+      {
+        "cmd": "stcdecayoffender_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: two NPC adults, asymmetric context 600 with Sim B perceived"
+      },
+      {
+        "cmd": "stcdecayoffender_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: EA's DecayCurrentCommodityValue on that context"
+      },
+      {
+        "cmd": "stcdecayoffender_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SocialRelCheck",
+          "args": [
+            "result stcdecayoffender"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "stcdecayoffender_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo what setup added"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "stcdecayoffender": true,
+          "stcdecayoffenderhh": true
+        },
+        "note": "switches back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "stcdecayoffender": true,
+          "stcdecayoffenderhh": true
+        },
+        "note": "switches back to the default"
+      },
+      {
+        "cmd": "stcdecayoffender_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "remove traits / visit setup added"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\":\"stcdecayoffender force (switch off): Ann Lee / Bob Lee, decay: perceived Sim B -> A, Insulting 300; case seen and EA's code ran 1, fix acted 0, errors 0; verdict: BROKEN\",\"would_22449\":1,\"fixed_22450\":0,\"errors_22451\":0}"
+        ],
+        "noMatch": [
+          "{\"line\":\"stcdecayoffender force (switch on): Ann Lee / Bob Lee, decay: perceived Sim B -> A, Insulting 300; case seen and EA's code ran 0, fix acted 1, errors 0; verdict: FIXED\",\"would_22449\":0,\"fixed_22450\":1,\"errors_22451\":0}",
+          "{\"line\":\"stcdecayoffender force (switch off): Ann Lee / Bob Lee, decay: perceived Sim B -> A, Insulting 300; case seen and EA's code ran 0, fix acted 0, errors 0; verdict: NOBUG\",\"would_22449\":0,\"fixed_22450\":0,\"errors_22451\":0}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\":\"stcdecayoffender force (switch on): Ann Lee / Bob Lee, decay: perceived Sim B -> A, Insulting 300; case seen and EA's code ran 0, fix acted 1, errors 0; verdict: FIXED\",\"would_22449\":0,\"fixed_22450\":1,\"errors_22451\":0}"
+        ],
+        "noMatch": [
+          "{\"line\":\"stcdecayoffender force (switch off): Ann Lee / Bob Lee, decay: perceived Sim B -> A, Insulting 300; case seen and EA's code ran 1, fix acted 0, errors 0; verdict: BROKEN\",\"would_22449\":1,\"fixed_22450\":0,\"errors_22451\":0}",
+          "{\"line\":\"stcdecayoffender force (switch on): Ann Lee / Bob Lee, decay: perceived Sim B -> A, Insulting 300; case seen and EA's code ran 1, fix acted 1, errors 0; verdict: NOBUG\",\"would_22449\":1,\"fixed_22450\":1,\"errors_22451\":0}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "stcdecayoffender result (switch off): would 22449=1, fixed 22450=0, errors 22451=0"
+        ],
+        "noMatch": [
+          "stcdecayoffender result (switch off): would 22449=0, fixed 22450=0, errors 22451=0",
+          "stcdecayoffender result (switch on): would 22449=1, fixed 22450=1, errors 22451=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "stcdecayoffender result (switch on): would 22449=1, fixed 22450=1, errors 22451=0"
+        ],
+        "noMatch": [
+          "stcdecayoffender result (switch on): would 22449=1, fixed 22450=0, errors 22451=0",
+          "stcdecayoffender result (switch on): would 22449=1, fixed 22450=1, errors 22451=2",
+          "stcdecayoffender result (switch off): would 22449=1, fixed 22450=1, errors 22451=0"
+        ]
+      },
+      "\"stcdecayoffender\":false": {
+        "match": [
+          "{\"stcdecayoffender\":false,\"stcdecayoffenderhh\":true}"
+        ],
+        "noMatch": [
+          "{\"stcdecayoffender\":true}",
+          "{\"stcdecayoffenderhh\":false}"
+        ]
+      },
+      "\"stcdecayoffender\":true": {
+        "match": [
+          "{\"stcdecayoffender\":true,\"stcdecayoffenderhh\":true}"
+        ],
+        "noMatch": [
+          "{\"stcdecayoffender\":false}",
+          "{\"stcdecayoffenderhh\":true}"
+        ]
+      }
+    }
+  },
+  {
+    "id": "contextswitchfun-force",
+    "bug": "Conversation.UpdateSimBeforeInteraction compares the short-term context with itself, so the context-switch Fun gain / loss never fires (docs/2026)",
+    "fix": "ts3fixes SocialRel.cs: contextswitchfun + contextswitchfunhh (default on), docs/2026",
+    "save": "Baseline-BP-Spring (any world with NPC adults and children; Pets loaded)",
+    "note": "Case trace: UpdateSimBeforeInteraction copies CurrentCommodity / CurrentSTC / CurrentCommodityValue and then tests them against the same unchanged context, so (!positive(old) && positive(new)) is never true; UpdateSimAfterInteraction (which moves the context) has no Fun test. The force step gives two NPC adults an Insulting context, calls EA's UpdateSimBeforeInteraction with the Chat rule, moves the context to Friendly (as the social does), and calls EA's UpdateSimAfterInteraction: an intentionally positive switch from a negative to a positive context; off = no Fun (would), on = +Fun (fixed). Built 2026-12-21 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off would 22452 up; on fixed 22453 up; errors 22454 = 0.",
+    "switches": [
+      "contextswitchfun",
+      "contextswitchfunhh"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "contextswitchfun": false
+        },
+        "mustMatch": "\"contextswitchfun\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "contextswitchfun_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: two NPC adults with an Insulting context"
+      },
+      {
+        "cmd": "contextswitchfun_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: EA's UpdateSimBeforeInteraction / UpdateSimAfterInteraction with the Chat rule, context moved to Friendly"
+      },
+      {
+        "cmd": "contextswitchfun_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SocialRelCheck",
+          "args": [
+            "result contextswitchfun"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "contextswitchfun_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo what setup added"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "contextswitchfun": true,
+          "contextswitchfunhh": true
+        },
+        "mustMatch": "\"contextswitchfun\":true",
+        "waitS": 1,
+        "note": "arm on (household scope on too)"
+      },
+      {
+        "cmd": "contextswitchfun_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: two NPC adults with an Insulting context"
+      },
+      {
+        "cmd": "contextswitchfun_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: EA's UpdateSimBeforeInteraction / UpdateSimAfterInteraction with the Chat rule, context moved to Friendly"
+      },
+      {
+        "cmd": "contextswitchfun_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SocialRelCheck",
+          "args": [
+            "result contextswitchfun"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "contextswitchfun_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo what setup added"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "contextswitchfun": true,
+          "contextswitchfunhh": true
+        },
+        "note": "switches back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "contextswitchfun": true,
+          "contextswitchfunhh": true
+        },
+        "note": "switches back to the default"
+      },
+      {
+        "cmd": "contextswitchfun_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "remove traits / visit setup added"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\":\"contextswitchfun force (switch off): Ann Lee / Bob Lee, Chat: context Insulting -> Friendly, actor Fun 50 -> 50; case seen and EA's code ran 1, fix acted 0, errors 0; verdict: BROKEN\",\"would_22452\":1,\"fixed_22453\":0,\"errors_22454\":0}"
+        ],
+        "noMatch": [
+          "{\"line\":\"contextswitchfun force (switch on): Ann Lee / Bob Lee, Chat: context Insulting -> Friendly, actor Fun 50 -> 50; case seen and EA's code ran 0, fix acted 1, errors 0; verdict: FIXED\",\"would_22452\":0,\"fixed_22453\":1,\"errors_22454\":0}",
+          "{\"line\":\"contextswitchfun force (switch off): Ann Lee / Bob Lee, Chat: context Insulting -> Friendly, actor Fun 50 -> 50; case seen and EA's code ran 0, fix acted 0, errors 0; verdict: NOBUG\",\"would_22452\":0,\"fixed_22453\":0,\"errors_22454\":0}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\":\"contextswitchfun force (switch on): Ann Lee / Bob Lee, Chat: context Insulting -> Friendly, actor Fun 50 -> 50; case seen and EA's code ran 0, fix acted 1, errors 0; verdict: FIXED\",\"would_22452\":0,\"fixed_22453\":1,\"errors_22454\":0}"
+        ],
+        "noMatch": [
+          "{\"line\":\"contextswitchfun force (switch off): Ann Lee / Bob Lee, Chat: context Insulting -> Friendly, actor Fun 50 -> 50; case seen and EA's code ran 1, fix acted 0, errors 0; verdict: BROKEN\",\"would_22452\":1,\"fixed_22453\":0,\"errors_22454\":0}",
+          "{\"line\":\"contextswitchfun force (switch on): Ann Lee / Bob Lee, Chat: context Insulting -> Friendly, actor Fun 50 -> 50; case seen and EA's code ran 1, fix acted 1, errors 0; verdict: NOBUG\",\"would_22452\":1,\"fixed_22453\":1,\"errors_22454\":0}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "contextswitchfun result (switch off): would 22452=1, fixed 22453=0, errors 22454=0, snapshots 22455=1"
+        ],
+        "noMatch": [
+          "contextswitchfun result (switch off): would 22452=0, fixed 22453=0, errors 22454=0, snapshots 22455=1",
+          "contextswitchfun result (switch on): would 22452=1, fixed 22453=1, errors 22454=0, snapshots 22455=1"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "contextswitchfun result (switch on): would 22452=1, fixed 22453=1, errors 22454=0, snapshots 22455=1"
+        ],
+        "noMatch": [
+          "contextswitchfun result (switch on): would 22452=1, fixed 22453=0, errors 22454=0, snapshots 22455=1",
+          "contextswitchfun result (switch on): would 22452=1, fixed 22453=1, errors 22454=2, snapshots 22455=1",
+          "contextswitchfun result (switch off): would 22452=1, fixed 22453=1, errors 22454=0, snapshots 22455=1"
+        ]
+      },
+      "\"contextswitchfun\":false": {
+        "match": [
+          "{\"contextswitchfun\":false,\"contextswitchfunhh\":true}"
+        ],
+        "noMatch": [
+          "{\"contextswitchfun\":true}",
+          "{\"contextswitchfunhh\":false}"
+        ]
+      },
+      "\"contextswitchfun\":true": {
+        "match": [
+          "{\"contextswitchfun\":true,\"contextswitchfunhh\":true}"
+        ],
+        "noMatch": [
+          "{\"contextswitchfun\":false}",
+          "{\"contextswitchfunhh\":true}"
+        ]
+      }
+    }
+  },
+  {
+    "id": "petbonushuman-force",
+    "bug": "Conversation.GetAdjustedRelationshipValues gives the actor's Animal Lover / Raised By Wolves pet acceptance bonuses for human targets (docs/2026)",
+    "fix": "ts3fixes SocialRel.cs: petbonushuman + petbonushumanhh (default on), docs/2026",
+    "save": "Baseline-BP-Spring (any world with NPC adults and children; Pets loaded)",
+    "note": "Case trace: the species switch is per pet species, but the Animal Lover / Beloved Pet and Raised By Wolves lines after it test only the actor's traits, so a human target gets kGenericPetReject*Bonus too; no later line removes it. The force step gives an NPC adult Animal Lover (EA's AddElement if none has it) and calls EA's GetAdjustedRelationshipValues(actor, human NPC, Chat) once; off = bonus in (would), on = bonus out (fixed). Built 2026-12-21 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off would 22456 up; on fixed 22457 up; errors 22458 = 0.",
+    "switches": [
+      "petbonushuman",
+      "petbonushumanhh"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "petbonushuman": false
+        },
+        "mustMatch": "\"petbonushuman\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "petbonushuman_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC adult with Animal Lover (added if none) and another NPC adult"
+      },
+      {
+        "cmd": "petbonushuman_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: EA's Conversation.GetAdjustedRelationshipValues for a human target"
+      },
+      {
+        "cmd": "petbonushuman_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SocialRelCheck",
+          "args": [
+            "result petbonushuman"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "petbonushuman_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo what setup added"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "petbonushuman": true,
+          "petbonushumanhh": true
+        },
+        "mustMatch": "\"petbonushuman\":true",
+        "waitS": 1,
+        "note": "arm on (household scope on too)"
+      },
+      {
+        "cmd": "petbonushuman_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC adult with Animal Lover (added if none) and another NPC adult"
+      },
+      {
+        "cmd": "petbonushuman_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: EA's Conversation.GetAdjustedRelationshipValues for a human target"
+      },
+      {
+        "cmd": "petbonushuman_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SocialRelCheck",
+          "args": [
+            "result petbonushuman"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "petbonushuman_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo what setup added"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "petbonushuman": true,
+          "petbonushumanhh": true
+        },
+        "note": "switches back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "petbonushuman": true,
+          "petbonushumanhh": true
+        },
+        "note": "switches back to the default"
+      },
+      {
+        "cmd": "petbonushuman_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "remove traits / visit setup added"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\":\"petbonushuman force (switch off): Ann Lee / Bob Lee, GetAdjustedRelationshipValues(Chat): liking 10, target mood 20; case seen and EA's code ran 1, fix acted 0, errors 0; verdict: BROKEN\",\"would_22456\":1,\"fixed_22457\":0,\"errors_22458\":0}"
+        ],
+        "noMatch": [
+          "{\"line\":\"petbonushuman force (switch on): Ann Lee / Bob Lee, GetAdjustedRelationshipValues(Chat): liking 10, target mood 20; case seen and EA's code ran 0, fix acted 1, errors 0; verdict: FIXED\",\"would_22456\":0,\"fixed_22457\":1,\"errors_22458\":0}",
+          "{\"line\":\"petbonushuman force (switch off): Ann Lee / Bob Lee, GetAdjustedRelationshipValues(Chat): liking 10, target mood 20; case seen and EA's code ran 0, fix acted 0, errors 0; verdict: NOBUG\",\"would_22456\":0,\"fixed_22457\":0,\"errors_22458\":0}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\":\"petbonushuman force (switch on): Ann Lee / Bob Lee, GetAdjustedRelationshipValues(Chat): liking 10, target mood 20; case seen and EA's code ran 0, fix acted 1, errors 0; verdict: FIXED\",\"would_22456\":0,\"fixed_22457\":1,\"errors_22458\":0}"
+        ],
+        "noMatch": [
+          "{\"line\":\"petbonushuman force (switch off): Ann Lee / Bob Lee, GetAdjustedRelationshipValues(Chat): liking 10, target mood 20; case seen and EA's code ran 1, fix acted 0, errors 0; verdict: BROKEN\",\"would_22456\":1,\"fixed_22457\":0,\"errors_22458\":0}",
+          "{\"line\":\"petbonushuman force (switch on): Ann Lee / Bob Lee, GetAdjustedRelationshipValues(Chat): liking 10, target mood 20; case seen and EA's code ran 1, fix acted 1, errors 0; verdict: NOBUG\",\"would_22456\":1,\"fixed_22457\":1,\"errors_22458\":0}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "petbonushuman result (switch off): would 22456=1, fixed 22457=0, errors 22458=0"
+        ],
+        "noMatch": [
+          "petbonushuman result (switch off): would 22456=0, fixed 22457=0, errors 22458=0",
+          "petbonushuman result (switch on): would 22456=1, fixed 22457=1, errors 22458=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "petbonushuman result (switch on): would 22456=1, fixed 22457=1, errors 22458=0"
+        ],
+        "noMatch": [
+          "petbonushuman result (switch on): would 22456=1, fixed 22457=0, errors 22458=0",
+          "petbonushuman result (switch on): would 22456=1, fixed 22457=1, errors 22458=2",
+          "petbonushuman result (switch off): would 22456=1, fixed 22457=1, errors 22458=0"
+        ]
+      },
+      "\"petbonushuman\":false": {
+        "match": [
+          "{\"petbonushuman\":false,\"petbonushumanhh\":true}"
+        ],
+        "noMatch": [
+          "{\"petbonushuman\":true}",
+          "{\"petbonushumanhh\":false}"
+        ]
+      },
+      "\"petbonushuman\":true": {
+        "match": [
+          "{\"petbonushuman\":true,\"petbonushumanhh\":true}"
+        ],
+        "noMatch": [
+          "{\"petbonushuman\":false}",
+          "{\"petbonushumanhh\":true}"
+        ]
+      }
+    }
+  },
+  {
+    "id": "dislikeschildrenvisit-force",
+    "bug": "SocialComponent.SocializeWithMultiplier sets 0 for a Dislikes Children Sim and a child of another home, then the party and visit branches overwrite it (docs/2026)",
+    "fix": "ts3fixes SocialRel.cs: dislikeschildrenvisit + dislikeschildrenvisithh (default off: EA intent unclear), docs/2026",
+    "save": "Baseline-BP-Spring (any world with NPC adults and children; Pets loaded)",
+    "note": "Case trace: after the Dislikes Children zero, EA's next if / else-if sets Max(num, kSocialMultiplierForGuestAtParty) for a party guest and kSocialMultiplierFOrGuestInVisit (1.5) for a visit, so the zero is lost; only Social Butterfly / Inner Beauty come later (the setup avoids both). The force step gives an NPC adult Dislikes Children (if none has it), makes EA's VisitSituation for that adult on the active household's lot, and calls EA's SocializeWithMultiplier with an NPC child of another home (liking under 20) once; off = 1.5 (would), on = 0 (fixed). Built 2026-12-21 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off would 22459 up; on fixed 22460 up; errors 22461 = 0.",
+    "switches": [
+      "dislikeschildrenvisit",
+      "dislikeschildrenvisithh"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "dislikeschildrenvisit": false
+        },
+        "mustMatch": "\"dislikeschildrenvisit\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "dislikeschildrenvisit_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC adult with Dislikes Children visiting the active lot (EA's VisitSituation) and an NPC child of another home"
+      },
+      {
+        "cmd": "dislikeschildrenvisit_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: EA's SocializeWithMultiplier(child) of the visiting adult"
+      },
+      {
+        "cmd": "dislikeschildrenvisit_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SocialRelCheck",
+          "args": [
+            "result dislikeschildrenvisit"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "dislikeschildrenvisit_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo what setup added"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "dislikeschildrenvisit": true,
+          "dislikeschildrenvisithh": true
+        },
+        "mustMatch": "\"dislikeschildrenvisit\":true",
+        "waitS": 1,
+        "note": "arm on (household scope on too)"
+      },
+      {
+        "cmd": "dislikeschildrenvisit_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC adult with Dislikes Children visiting the active lot (EA's VisitSituation) and an NPC child of another home"
+      },
+      {
+        "cmd": "dislikeschildrenvisit_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: EA's SocializeWithMultiplier(child) of the visiting adult"
+      },
+      {
+        "cmd": "dislikeschildrenvisit_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SocialRelCheck",
+          "args": [
+            "result dislikeschildrenvisit"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "dislikeschildrenvisit_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo what setup added"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "dislikeschildrenvisit": false,
+          "dislikeschildrenvisithh": false
+        },
+        "note": "switches back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "dislikeschildrenvisit": false,
+          "dislikeschildrenvisithh": false
+        },
+        "note": "switches back to the default"
+      },
+      {
+        "cmd": "dislikeschildrenvisit_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "remove traits / visit setup added"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\":\"dislikeschildrenvisit force (switch off): Ann Lee / Bob Lee, SocializeWithMultiplier(child of another home) = 1.5; case seen and EA's code ran 1, fix acted 0, errors 0; verdict: BROKEN\",\"would_22459\":1,\"fixed_22460\":0,\"errors_22461\":0}"
+        ],
+        "noMatch": [
+          "{\"line\":\"dislikeschildrenvisit force (switch on): Ann Lee / Bob Lee, SocializeWithMultiplier(child of another home) = 1.5; case seen and EA's code ran 0, fix acted 1, errors 0; verdict: FIXED\",\"would_22459\":0,\"fixed_22460\":1,\"errors_22461\":0}",
+          "{\"line\":\"dislikeschildrenvisit force (switch off): Ann Lee / Bob Lee, SocializeWithMultiplier(child of another home) = 1.5; case seen and EA's code ran 0, fix acted 0, errors 0; verdict: NOBUG\",\"would_22459\":0,\"fixed_22460\":0,\"errors_22461\":0}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\":\"dislikeschildrenvisit force (switch on): Ann Lee / Bob Lee, SocializeWithMultiplier(child of another home) = 1.5; case seen and EA's code ran 0, fix acted 1, errors 0; verdict: FIXED\",\"would_22459\":0,\"fixed_22460\":1,\"errors_22461\":0}"
+        ],
+        "noMatch": [
+          "{\"line\":\"dislikeschildrenvisit force (switch off): Ann Lee / Bob Lee, SocializeWithMultiplier(child of another home) = 1.5; case seen and EA's code ran 1, fix acted 0, errors 0; verdict: BROKEN\",\"would_22459\":1,\"fixed_22460\":0,\"errors_22461\":0}",
+          "{\"line\":\"dislikeschildrenvisit force (switch on): Ann Lee / Bob Lee, SocializeWithMultiplier(child of another home) = 1.5; case seen and EA's code ran 1, fix acted 1, errors 0; verdict: NOBUG\",\"would_22459\":1,\"fixed_22460\":1,\"errors_22461\":0}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "dislikeschildrenvisit result (switch off): would 22459=1, fixed 22460=0, errors 22461=0"
+        ],
+        "noMatch": [
+          "dislikeschildrenvisit result (switch off): would 22459=0, fixed 22460=0, errors 22461=0",
+          "dislikeschildrenvisit result (switch on): would 22459=1, fixed 22460=1, errors 22461=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "dislikeschildrenvisit result (switch on): would 22459=1, fixed 22460=1, errors 22461=0"
+        ],
+        "noMatch": [
+          "dislikeschildrenvisit result (switch on): would 22459=1, fixed 22460=0, errors 22461=0",
+          "dislikeschildrenvisit result (switch on): would 22459=1, fixed 22460=1, errors 22461=2",
+          "dislikeschildrenvisit result (switch off): would 22459=1, fixed 22460=1, errors 22461=0"
+        ]
+      },
+      "\"dislikeschildrenvisit\":false": {
+        "match": [
+          "{\"dislikeschildrenvisit\":false,\"dislikeschildrenvisithh\":true}"
+        ],
+        "noMatch": [
+          "{\"dislikeschildrenvisit\":true}",
+          "{\"dislikeschildrenvisithh\":false}"
+        ]
+      },
+      "\"dislikeschildrenvisit\":true": {
+        "match": [
+          "{\"dislikeschildrenvisit\":true,\"dislikeschildrenvisithh\":true}"
+        ],
+        "noMatch": [
+          "{\"dislikeschildrenvisit\":false}",
+          "{\"dislikeschildrenvisithh\":true}"
+        ]
+      }
+    }
   }
 ]
