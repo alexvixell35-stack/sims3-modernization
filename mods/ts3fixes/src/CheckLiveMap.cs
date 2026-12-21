@@ -534,6 +534,7 @@ namespace Ts3Fixes
                 case "reaperflow": return EpJoin(EpLive(typeof(RfChessHook), 0), EpLive(typeof(RfVendingHook), 0));
                 case "relremovesafe": return EpLive(typeof(RrsHook), 1);
                 case "reltablesapart": return EpLive(typeof(RelTablesApartHook), 1);
+                case "renobudgetsign": return EpLive(typeof(RbsHook), 1, "sRbsBalance", sRbsBalance, typeof(int), "sRbsSim", sRbsSim, null, "sRbsAllow", sRbsAllow, typeof(bool), "sRbsAllow", sRbsAllow, "static");
                 case "repairmanskill": return EpLive(typeof(B13RsHook), 1, "sRsMin", sRsMin, typeof(int), "sRsMin", sRsMin, "static", "sRsMax", sRsMax, typeof(int), "sRsMax", sRsMax, "static");
                 case "repairtimecache": return EpLive(typeof(RtcHook), 1, "sRtcTime", sRtcTime, typeof(float), "sRtcTime", sRtcTime, null);
                 case "replandefer": return EpJoin(EpLive(typeof(PortalReplanHook), 0), EpLive(typeof(ReplanSpreadHook), 1));

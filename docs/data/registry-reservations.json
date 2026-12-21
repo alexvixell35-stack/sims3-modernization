@@ -14151,6 +14151,26 @@
       "what": "usage, build and test plan 12-17",
       "at": "2026-12-17T06:10:24.127Z",
       "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization"
+    },
+    {
+      "id": "doc-2580",
+      "kind": "doc",
+      "from": 2580,
+      "to": 2580,
+      "what": "renobudgetsign: renovation over-budget sign error",
+      "at": "2026-12-21T12:00:00.000Z",
+      "worktree": "<worktree>",
+      "by": "svc-build-1221"
+    },
+    {
+      "id": "fixes-13600",
+      "kind": "fixes",
+      "from": 13600,
+      "to": 13602,
+      "what": "renobudgetsign 13600-13602",
+      "at": "2026-12-21T12:00:00.000Z",
+      "worktree": "<worktree>",
+      "by": "svc-build-1221"
     }
   ]
 }
