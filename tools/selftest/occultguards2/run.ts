@@ -24,7 +24,7 @@ const fail = (m: string) => { console.log('FAIL ' + m); process.exit(1); };
 const rd = (n: string) => readFileSync(join(SRC, n), 'utf8');
 const inst = rd('Instantiator.cs'), glue = rd('OccultGuards2.cs'), fixes = rd('Fixes.cs');
 for (const [sw, k] of [['mummyjarcount', 'kMummyJarCount'], ['plumbotlistenerdup', 'kPlumbotListenerDup']]) {
-  if (!inst.includes(`[Tunable] public static bool ${k} = false;`)) fail(`${k} must exist, default off`);
+  if (!inst.includes(`[Tunable] public static bool ${k} = true;`)) fail(`${k} must exist, default on`);
   if (!fixes.includes(`case "${sw}": return Instantiator.${k};`)) fail(`switch ${sw} not wired`);
 }
 const tuned = fixes.slice(fixes.indexOf('internal static void ApplyTuned('));
@@ -47,7 +47,7 @@ if (!dd.includes('d.Delegate.Target == (object)r')) fail('only this robot\'s lis
 if (!dd.includes('"UpdateFacialVFXFromMood"')) fail('only the robot\'s face VFX mood handler');
 const bf = readFileSync(join(ROOT, 'tools', 'setup', 'build-fixes.ts'), 'utf8');
 for (const k of ['kMummyJarCount', 'kPlumbotListenerDup'])
-  if (!bf.includes(`<${k} value="False" />`)) fail(`build-fixes.ts: ${k} must ship False`);
+  if (!bf.includes(`<${k} value="True" />`)) fail(`build-fixes.ts: ${k} must ship True`);
 console.log('wiring checks OK');
 
 // hand mutants: each must turn the selftest red
