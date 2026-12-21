@@ -315,6 +315,7 @@ namespace Ts3Fixes
                 case "hhsearchprobe": return EpJoin(EpLive(typeof(AutPushHook), 0), EpLive(typeof(AutQueueHook), 0));
                 case "hiddenroomspawn": return EpJoin(EpJoin(EpLive(typeof(HrCornersHook), 1), EpLive(typeof(HrCreateHook), 1)), EpLive(typeof(HrResetHook), 1));
                 case "holidaylights": return EpLive(typeof(BHlHook), 1, "sHlAlarm", sHlAlarm, null, "sHlAlarm", sHlAlarm, "static", "sHlWith", sHlWith, null, "sHlWith", sHlWith, "static", "sHlLots", sHlLots, null, "sHlLots", sHlLots, "static", "sHlPulse", sHlPulse, typeof(int), "sHlPulse", sHlPulse, "static", "sHlPulse", sHlPulse, null);
+                case "holidayseasonlen": return EpLive(typeof(HslHook), 1, "sHslHoliday", sHslHoliday, null, "sHslStart", sHslStart, null, "sHslSeason", sHslSeason, null);
                 case "homeworkcopyold": return EpLive(typeof(BHcHook), 1, "sHcMine", sHcMine, null, "sHwCopy", sHwCopy, typeof(float), "sHwCopy", sHwCopy, "static", "sHwCopyOld", sHwCopyOld, typeof(float), "sHwCopyOld", sHwCopyOld, "static");
                 case "homeworkhelp": return EpLive(typeof(HwhHook), 1);
                 case "homeworkskillbonus": return EpLive(typeof(BHwHook), 1, "sHwIsOld", sHwIsOld, typeof(bool), "sHwCopyOld", sHwCopyOld, typeof(float), "sHwCopyOld", sHwCopyOld, "static", "sHwCopy", sHwCopy, typeof(float), "sHwCopy", sHwCopy, "static", "sHwK", sHwK, typeof(float), "sHwK", sHwK, "static");

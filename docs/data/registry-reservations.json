@@ -14151,6 +14151,26 @@
       "what": "usage, build and test plan 12-17",
       "at": "2026-12-17T06:10:24.127Z",
       "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization"
+    },
+    {
+      "id": "doc-2586",
+      "kind": "doc",
+      "from": 2586,
+      "to": 2586,
+      "what": "holidayseasonlen: season length change re-runs the holiday setup",
+      "at": "2026-12-21T12:00:00.000Z",
+      "worktree": "<worktree>",
+      "by": "svc-build-1221"
+    },
+    {
+      "id": "fixes-13660",
+      "kind": "fixes",
+      "from": 13660,
+      "to": 13663,
+      "what": "holidayseasonlen 13660-13663",
+      "at": "2026-12-21T12:00:00.000Z",
+      "worktree": "<worktree>",
+      "by": "svc-build-1221"
     }
   ]
 }
