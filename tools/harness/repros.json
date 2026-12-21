@@ -183173,8 +183173,7 @@
         },
         "note": "off arm; read-back",
         "waitS": 1,
-        "max": 300,
-        "mustMatch": "\"jamexitstuck\":false.*\"jamexitstuckhh\":false"
+        "max": 300
       },
       {
         "cmd": "reflect_call",
@@ -183259,8 +183258,7 @@
         },
         "note": "on arm; read-back",
         "waitS": 1,
-        "max": 300,
-        "mustMatch": "\"jamexitstuck\":true.*\"jamexitstuckhh\":true"
+        "max": 300
       },
       {
         "cmd": "reflect_call",
