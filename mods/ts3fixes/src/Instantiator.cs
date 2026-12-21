@@ -591,9 +591,9 @@ namespace Ts3Fixes
         [Tunable] public static bool kLandMemo = false;  // landmemo (LandMemo.cs, docs/984 §2): World.ArePointsConnectedByLand answers kept per exact pair of points in live mode (street parking, carpool and nearest-lot asks)
         [Tunable] public static bool kLandMemoVerify = false;  // landmemoverify (diagnostic): every kept answer is checked against EA's call
         [Tunable] public static float kLandMemoMinutes = 240f;  // landmemo: sim-minutes a kept answer is served
-        [Tunable] public static bool kVehPick = false;  // vehpick (VehPick.cs, docs/984 §3): a no-bikes vehicle ask no longer answers the preferred bike or broom (EA tests the wrong variable); NPCs
-        [Tunable] public static bool kVehPickHh = false;  // vehpickhh: the same for household and selectable Sims (group trips and a parent carrying a child take the car or taxi)
-        [Tunable] public static bool kLimoLeak = false;  // limoleak (RworldLeads.cs, docs/984 §6): the scam-artist limo three EA sites build and drop is destroyed when the site returns
+        [Tunable] public static bool kVehPick = true;  // ON (EA intent, 2026-12-21); vehpick (VehPick.cs, docs/984 §3): a no-bikes vehicle ask no longer answers the preferred bike or broom (EA tests the wrong variable); NPCs
+        [Tunable] public static bool kVehPickHh = true;  // ON (EA intent, 2026-12-21); vehpickhh: the same for household and selectable Sims (group trips and a parent carrying a child take the car or taxi)
+        [Tunable] public static bool kLimoLeak = true;  // ON (EA intent, 2026-12-21); limoleak (RworldLeads.cs, docs/984 §6): the scam-artist limo three EA sites build and drop is destroyed when the site returns
         [Tunable] public static bool kMailRoute = false;  // mailroute: a failed or unplanned mailbox route asked with doRoute false goes back null, so VisitLot / Door visits plan to the lot at once (NPCs)
         [Tunable] public static bool kMailRouteHh = false;  // mailroutehh: the same for household and selectable Sims
         [Tunable] public static bool kLockVisit = false;  // lockvisit: an autonomous NPC GoToLot that failed with every door of the lot locked to it is refused for kLockVisitMinutes while the doors stay locked

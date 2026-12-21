@@ -12,6 +12,8 @@
 # +3 2026-11-19, moved to default ON at the 2026-11-20 import (so no longer listed: houseboatlegmemo houseboatgangwayrescue boatroamcap): s128 Isla Paradiso, one load off then on (repro-off/on, roam-off/on), off BROKEN / on FIXED, 0 errors (docs/853 §1).
 # -1 2026-11-25: seasonimposter moved to default ON as a rare-case fix after a static review (docs/44 §6.1, docs/51 §610), so no longer listed.
 
+# 2026-12-21, moved to default ON as EA-intent gameplay fixes (EA's own path or outcome; user rule 2026-12-21; so no longer listed): limoleak vehpick vehpickhh.
+
 # ---- excluded (default off, not in the set), by reason
 # docs/686 §46 fridgeshare + fridgesharehh (Dalexlol #768) are ON by default since the 2026-11-28 import (8-Sim A/B and 12-min storm: 0 errors, 0 snaps, 0 clips; gain not proven; Rodney 2026-11-28); household and selected Sims are never unseen (no off-screen instant grab); the log line stays off:
 #   fridgesharelog
@@ -177,6 +179,6 @@
 # cartrip (docs/693), default off at the 2026-12-03 import, not proven: placement proven in game (SV, BP), no CPU gain (docs/693 §5):
 #   cartrip cartriplog
 # post/rworld-1204 landmemo vehpick (docs/984): built, default off, not yet run in game; the verify switch is a diagnostic:
-#   landmemo landmemoverify vehpick vehpickhh
+#   landmemo landmemoverify
 # post/rworld-1204 docs/984 §6 leads: built, default off, not yet run in game; islandmemoverify is a diagnostic:
-#   limoleak mailroute mailroutehh lockvisit lockvisithh islandmemo islandmemoverify
+#   mailroute mailroutehh lockvisit lockvisithh islandmemo islandmemoverify
