@@ -1,6 +1,6 @@
 # 2544. Wedding ceremony states that skip base.CleanUp() (weddingstatecleanup, 2026-12-21)
 
-Status: built from code, NOT RUN in game. Switch `weddingstatecleanup` (tuning `kWeddingStateCleanup`), default off. Source
+Status: built from code, NOT RUN in game. Switch `weddingstatecleanup` (tuning `kWeddingStateCleanup`), **default ON**: it restores EA's intended behavior (the base `Situation.CleanUp` steps EA's overrides skipped). Source
 `mods/ts3fixes/src/WeddingStateCleanup.cs`, check `Fixes.WeddingStateCleanupCheck run|result`
 (`WeddingStateCleanupChecks.cs`).
 
