@@ -87,7 +87,7 @@ namespace Ts3Agent
                 sFplMom = d.SimDescriptionId;
                 sFplC0 = (int[])c.Clone();
                 sFplBefore = occ.PaidDaysOff; sFplAfter = -1;
-                r["line"] = "pregleaverefill force setup (switch " + (on == true ? "on" : "off") + "): " + d.FullName + " (" + occ.GetType().Name
+                r["line"] = "pregleaverefill force setup, switch " + (on == true ? "on" : "off") + ": " + d.FullName + " (" + occ.GetType().Name
                     + ") visibly pregnant, paid days off " + sFplBefore;
                 return r;
             }
