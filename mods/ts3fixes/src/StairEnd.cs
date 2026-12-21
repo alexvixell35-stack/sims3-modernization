@@ -26,7 +26,8 @@ namespace Ts3Fixes
     // stairend (NPCs) / stairendhh (household and selected Sims too; default ON, acts only with stairend on)
     //   When the flight's two ends are on different levels (heights 1 m or more apart), the end whose height is nearer
     //   preferredPos's height is the start; ends on one level keep EA's 3D pick. Only the slot list changes; the lane
-    //   search, the lane locks and the walk are EA's. Nothing moves a Sim. Counters 7720-7724. Check: StairEndCheck.
+    //   search, the lane locks and the walk are EA's. Nothing moves a Sim. Counters 7720-7724. Check: StairEndCheck run|result (result also logs
+    //   "stairend result (switch on|off): would 7721=n, fixed 7720=n, errors 7724=n, ..."). Forced repro stairend-force.
     public static partial class Fixes
     {
         const int kSenFixed = 7720, kSenWould = 7721, kSenExempt = 7722, kSenAsks = 7723, kSenErrors = 7724;
@@ -131,9 +132,21 @@ namespace Ts3Fixes
                     bool on = ShortcutOn("stairend");
                     return "StairEndCheck run: verdict " + (on ? (fix ? "FIXED" : "BROKEN") : (off ? "BROKEN" : "?")) + ", controls ok=" + ctl + "; " + SenCounters();
                 }
+                if (what == "result")
+                {
+                    // one log line per ask (queue logRequire reads ts3native.log); would = EA's other-level pick seen with
+                    // stairend off, fixed = own-level end used, exempt = household Sim with stairendhh off
+                    int[] c = PatchCounters();
+                    string line = "stairend result (switch " + (ShortcutOn("stairend") ? "on" : "off") + "): would " + kSenWould + "=" + c[kSenWould]
+                        + ", fixed " + kSenFixed + "=" + c[kSenFixed] + ", errors " + kSenErrors + "=" + c[kSenErrors] + ", exempt " + kSenExempt + "=" + c[kSenExempt]
+                        + ", asks " + kSenAsks + "=" + c[kSenAsks] + "; hh " + (ShortcutOn("stairendhh") ? "on" : "off");
+                    DiagLine(line);
+                    return line + "; " + SenCounters();
+                }
                 return SenCounters();
             }
-            catch (Exception e) { return "StairEndCheck: " + e.GetType().Name + ": " + e.Message; }
+            catch (ResetException) { throw; }
+            catch (Exception e) { SenError(e); return "StairEndCheck: " + e.GetType().Name + ": " + e.Message; }
         }
     }
 }

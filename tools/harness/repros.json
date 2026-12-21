@@ -185776,6 +185776,288 @@
     ]
   },
   {
+    "id": "stairend-force",
+    "bug": "Straight stairs pick a Sim's start end by plain 3D distance (Stairs.StairsPortalComponent.GetStartSlotsForApproachingSim): a Sim one level above the bottom end (a ground flight's landing over a basement flight) is nearer the end on the other level, so the lane starts at the wrong end and the Sim walks the flight the wrong way (docs/999)",
+    "fix": "ts3fixes StairEnd.cs: stairend (NPCs), stairendhh (household and selected Sims, default on, acts only with stairend), default off: when the two ends are on different levels the start is the end on the Sim's own level (lane partners, EA's order)",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace (decompiled Stairs.cs, PortalComponent.cs): GetFreeRoutingLane / LockRoutingLane ask GetStartSlotsForApproachingSim(s, preferredPos) for the start slots; EA compares (preferredPos - Bottom0).LengthSqr() with (preferredPos - Top0).LengthSqr() and returns all Bottom<n> on a tie or less, else all Top<n>; there is no level test and no other fallback (the lane loop only tries the lanes of that one end). preferredPos is the Sim's own position in AcquireLaneRouteAction's other case and in PrivacySituation. The force step finds a straight flight in the world with its ends a level apart, puts preferredPos at the bottom end raised to the top level and 0.5 m further out (a Sim on the upper floor over the bottom end, as over a stacked basement flight), checks EA's own distance test picks the bottom end there, and calls the hooked EA method directly. Arms: NPC off (bottom: BROKEN, would), NPC on (top: FIXED), household with stairendhh off (BROKEN, exempt), household with stairendhh on (FIXED). Straight stairs only (the spiral hook shares SenAnswer; a spiral flight is not in the save). The stacked basement layout itself is not built. Built 2026-12-21 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. stairend_would >= 1, stairend_fixed >= 2 (npc + household), stairend_exempt >= 1 (household with stairendhh off)",
+    "switches": [
+      "stairend",
+      "stairendhh"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 3,
+        "note": "any time: the force step only asks EA's lane-start method, nothing routes"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "stairend": false,
+          "stairendhh": false
+        },
+        "mustMatch": "\"stairend\":false",
+        "note": "off arm: EA's 3D pick"
+      },
+      {
+        "cmd": "stairend_force",
+        "args": {
+          "op": "setup",
+          "who": "npc"
+        }
+      },
+      {
+        "cmd": "stairend_force",
+        "args": {
+          "op": "trigger"
+        }
+      },
+      {
+        "cmd": "stairend_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*\\(npc\\).*verdict: BROKEN"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.StairEndCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "stairend": true
+        },
+        "mustMatch": "\"stairend\":true"
+      },
+      {
+        "cmd": "stairend_force",
+        "args": {
+          "op": "setup",
+          "who": "npc"
+        }
+      },
+      {
+        "cmd": "stairend_force",
+        "args": {
+          "op": "trigger"
+        }
+      },
+      {
+        "cmd": "stairend_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\): hh off, .*\\(npc\\).*verdict: FIXED"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.StairEndCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*, errors \\d+=0\\b"
+      },
+      {
+        "cmd": "stairend_force",
+        "args": {
+          "op": "setup",
+          "who": "hh"
+        }
+      },
+      {
+        "cmd": "stairend_force",
+        "args": {
+          "op": "trigger"
+        }
+      },
+      {
+        "cmd": "stairend_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\): hh off, .*\\(household\\).*verdict: BROKEN"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.StairEndCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*exempt \\d+=[1-9]"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "stairendhh": true
+        },
+        "mustMatch": "\"stairendhh\":true"
+      },
+      {
+        "cmd": "stairend_force",
+        "args": {
+          "op": "setup",
+          "who": "hh"
+        }
+      },
+      {
+        "cmd": "stairend_force",
+        "args": {
+          "op": "trigger"
+        }
+      },
+      {
+        "cmd": "stairend_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\): hh on, .*\\(household\\).*verdict: FIXED"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.StairEndCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): would \\d+=\\d+, fixed \\d+=([2-9]|\\d\\d+), errors \\d+=0\\b.*; hh on"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "stairend": false,
+          "stairendhh": true
+        },
+        "mustMatch": "\"stairend\":false",
+        "note": "back to the defaults"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "stairend": false,
+          "stairendhh": true
+        }
+      }
+    ],
+    "regexCases": {
+      "\"stairend\":false": {
+        "match": [
+          "{\"applied\":1,\"stairend\":false,\"x\":false}"
+        ],
+        "noMatch": [
+          "{\"applied\":1,\"stairend\":true}"
+        ]
+      },
+      "\"stairend\":true": {
+        "match": [
+          "{\"applied\":1,\"stairend\":true,\"x\":false}"
+        ],
+        "noMatch": [
+          "{\"applied\":1,\"stairend\":false}"
+        ]
+      },
+      "\"stairendhh\":true": {
+        "match": [
+          "{\"applied\":1,\"stairendhh\":true,\"x\":false}"
+        ],
+        "noMatch": [
+          "{\"applied\":1,\"stairendhh\":false}"
+        ]
+      },
+      "\\(switch off\\).*\\(npc\\).*verdict: BROKEN": {
+        "match": [
+          "stairend force (switch off): hh off, Bella Goth (npc) one level up over the bottom end of flight 1234: start bottom end (other level), lanes 1, counters x; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "stairend force (switch on): hh off, Bella Goth (npc) one level up over the bottom end of flight 1234: start top end (own level), lanes 1, counters x; verdict: FIXED",
+          "stairend force (switch off): hh off, Bella Goth (npc) one level up over the bottom end of flight 1234: start bottom end (other level), lanes 1, counters x; verdict: NOBUG"
+        ]
+      },
+      "\\(switch on\\): hh off, .*\\(npc\\).*verdict: FIXED": {
+        "match": [
+          "stairend force (switch on): hh off, Bella Goth (npc) one level up over the bottom end of flight 1234: start top end (own level), lanes 1, counters x; verdict: FIXED"
+        ],
+        "noMatch": [
+          "stairend force (switch off): hh off, Bella Goth (npc) one level up over the bottom end of flight 1234: start bottom end (other level), lanes 1, counters x; verdict: BROKEN",
+          "stairend force (switch on): hh off, Bella Goth (household) one level up over the bottom end of flight 1234: start top end (own level), lanes 1, counters x; verdict: FIXED"
+        ]
+      },
+      "\\(switch on\\): hh off, .*\\(household\\).*verdict: BROKEN": {
+        "match": [
+          "stairend force (switch on): hh off, Bella Goth (household) one level up over the bottom end of flight 1234: start bottom end (other level), lanes 1, counters x; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "stairend force (switch on): hh on, Bella Goth (household) one level up over the bottom end of flight 1234: start top end (own level), lanes 1, counters x; verdict: FIXED",
+          "stairend force (switch on): hh off, Bella Goth (npc) one level up over the bottom end of flight 1234: start bottom end (other level), lanes 1, counters x; verdict: BROKEN"
+        ]
+      },
+      "\\(switch on\\): hh on, .*\\(household\\).*verdict: FIXED": {
+        "match": [
+          "stairend force (switch on): hh on, Bella Goth (household) one level up over the bottom end of flight 1234: start top end (own level), lanes 1, counters x; verdict: FIXED"
+        ],
+        "noMatch": [
+          "stairend force (switch on): hh off, Bella Goth (household) one level up over the bottom end of flight 1234: start bottom end (other level), lanes 1, counters x; verdict: BROKEN",
+          "stairend force (switch on): hh on, Bella Goth (npc) one level up over the bottom end of flight 1234: start top end (own level), lanes 1, counters x; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "stairend result (switch off): would 7721=1, fixed 7720=0, errors 7724=0, exempt 7722=0, asks 7723=1; hh off"
+        ],
+        "noMatch": [
+          "stairend result (switch off): would 7721=0, fixed 7720=0, errors 7724=0, exempt 7722=0, asks 7723=0; hh off",
+          "stairend result (switch on): would 7721=1, fixed 7720=0, errors 7724=0, exempt 7722=0, asks 7723=1; hh off"
+        ]
+      },
+      "\\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "stairend result (switch on): would 7721=1, fixed 7720=1, errors 7724=0, exempt 7722=0, asks 7723=2; hh off"
+        ],
+        "noMatch": [
+          "stairend result (switch on): would 7721=1, fixed 7720=0, errors 7724=0, exempt 7722=0, asks 7723=1; hh off",
+          "stairend result (switch on): would 7721=1, fixed 7720=1, errors 7724=1, exempt 7722=0, asks 7723=2; hh off"
+        ]
+      },
+      "\\(switch on\\): .*exempt \\d+=[1-9]": {
+        "match": [
+          "stairend result (switch on): would 7721=1, fixed 7720=1, errors 7724=0, exempt 7722=1, asks 7723=3; hh off"
+        ],
+        "noMatch": [
+          "stairend result (switch on): would 7721=1, fixed 7720=1, errors 7724=0, exempt 7722=0, asks 7723=2; hh off"
+        ]
+      },
+      "\\(switch on\\): would \\d+=\\d+, fixed \\d+=([2-9]|\\d\\d+), errors \\d+=0\\b.*; hh on": {
+        "match": [
+          "stairend result (switch on): would 7721=1, fixed 7720=2, errors 7724=0, exempt 7722=1, asks 7723=4; hh on"
+        ],
+        "noMatch": [
+          "stairend result (switch on): would 7721=1, fixed 7720=1, errors 7724=0, exempt 7722=1, asks 7723=3; hh on",
+          "stairend result (switch on): would 7721=1, fixed 7720=2, errors 7724=0, exempt 7722=1, asks 7723=4; hh off",
+          "stairend result (switch on): would 7721=1, fixed 7720=2, errors 7724=2, exempt 7722=1, asks 7723=4; hh on"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",

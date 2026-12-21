@@ -47,6 +47,11 @@ Proof status: built from code (decompiled lane selection). The repro geometry is
 It is the likely cause of "down and straight back up" only when the lane is chosen from the Sim's own position. If the
 player's test still shows the reversal with `stairend` on, the next suspect is the native route (section 4).
 
+Forced repro (2026-12-21): `stairend-force`, queue `tools/harness/queues/force-pr953-1221.json`. The agent step
+`stairend_force` asks EA's straight-stairs start pick for a Sim one level above a flight's bottom end, in four arms
+(NPC off / on, household with `stairendhh` off / on). `StairEndCheck "result"` logs
+`stairend result (switch on|off): would 7721=n, fixed 7720=n, errors 7724=n, ...`. Built from code, not yet run in game.
+
 ## 2. Placement: EA's rules for stacked flights (verified static) and `Relax`
 
 The stair tool's validator is `0xCB9C80` (22 cdecl args; callers `0xCBBF86`, `0xCF6CCE`, `0xCF8AE8`, `0xCF8C0B`,
