@@ -116,7 +116,13 @@ namespace Ts3Fixes
         {
             string missing = sHcReady ? "" : "Household.Create*Household hooks";
             string counters = B582Counters("hhcreatecap", 5780, new[] { "waits ended by the cap", "creations that threw", "waits ended by the creator", "waits on EA's body", "errors" }, missing);
-            if (what == "result") return counters;
+            if (what == "result")
+            {
+                int[] c = PatchCounters();
+                string res = "hhcreatecap result (switch " + (ShortcutOn("hhcreatecap") ? "on" : "off") + "): would 5783=" + c[5783] + ", fixed 5780=" + c[5780] + ", errors 5784=" + c[5784];
+                DiagLine(res);
+                return res + " | " + counters;
+            }
             const int kServo = 5;
             if (what == "force")
             {

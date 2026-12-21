@@ -172,3 +172,10 @@ handlers are bound with `Fixes.Bind`. Counters 5795-5799 (by the cap, a cancel, 
 6300-6313 (per site, rainbow moved, playpen yields, forced repro). Forced repro `siblingwaitcap-force` runs the shared
 `SwWait` on a held stuck input (5 sim-minute limit) against EA's loop shape, in the same spool job as §7. It proves the
 exit and that the swaps are live, not a real scene.
+
+### Forced proof (2026-12-21)
+
+Repros `hhcreatecap-force`, `cleanpetwait-force`, `babywaitcap-force` and `siblingwaitcap-force`; queue
+`tools/harness/queues/force-pr896-1221.json` (one job each). Each arm forces the stuck wait and logs
+`<switch> result (switch on|off): would N, fixed N, errors N`. The would counters are [5783] and the new [25960-25962]:
+a wait that reaches its cap with the switch off goes on as in EA and counts once. Built from code, not yet run in game.

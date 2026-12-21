@@ -109,6 +109,15 @@ namespace Ts3Fixes
                 && EpLive(typeof(SwStandHook), 1).Length == 0 && EpLive(typeof(SwBlocksHook), 1).Length == 0;
         }
 
+        // would (forced repros, docs/958 §7): a capped wait reached its cap with the switch off (read per call, so a switch
+        // flipped off mid-wait counts too); EA's wait goes on as before. Counted once per wait.
+        static bool CapWouldOff(string sw, int slot, ref bool counted)
+        {
+            if (ShortcutOn(sw)) return false;
+            if (!counted) { PatchCounters()[slot]++; counted = true; }
+            return true;
+        }
+
         static bool SwOn() { return sSwPpChild1 != null && ShortcutOn("siblingwaitcap"); }
         static long SwCap() { return SimClock.ConvertToTicks(Math.Max(0.1f, Instantiator.kSiblingWaitCapMinutes), TimeUnit.Minutes); }
         static long SwLongCap() { return SimClock.ConvertToTicks(Math.Max(0.1f, Instantiator.kSiblingWaitLongMinutes), TimeUnit.Minutes); }
@@ -130,12 +139,12 @@ namespace Ts3Fixes
         static int SwWait(int site, Sim waiter, Sim waited, SwPred held, uint sleep, long cap)
         {
             long start = SimClock.CurrentTicks;
-            bool self = SwOwnTask(waited);
+            bool self = SwOwnTask(waited), would = false;
             for (;;)
             {
                 bool gone = SwGone(waited);
                 int v = LoopExitCore.SimWait(!gone && held(), gone, self, waiter != null && waiter.HasExitReason(ExitReason.CancelExternal), Math.Max(0L, SimClock.CurrentTicks - start), cap);
-                if (v == LoopExitCore.kWait) { Simulator.Sleep(sleep); continue; }
+                if (v == LoopExitCore.kWait || (v == LoopExitCore.kCap && CapWouldOff("siblingwaitcap", 25962, ref would))) { Simulator.Sleep(sleep); continue; }
                 if (v != LoopExitCore.kDone)
                 {
                     int[] c = PatchCounters();
@@ -543,6 +552,9 @@ namespace Ts3Fixes
             if (what == "result")
             {
                 int[] c = PatchCounters();
+                string res = "siblingwaitcap result (switch " + (ShortcutOn("siblingwaitcap") ? "on" : "off") + "): would 25962=" + c[25962] + ", fixed 5795=" + c[5795] + ", errors 5798=" + c[5798];
+                DiagLine(res);
+                counters = res + " | " + counters;
                 string per = "";
                 for (int i = 0; i <= 13; i++) per += (i == 0 ? "" : " ") + c[6300 + i];
                 return counters + "; per site 6300-6313: " + per;
@@ -556,8 +568,7 @@ namespace Ts3Fixes
                 long cap = Math.Min(SimClock.ConvertToTicks(5f, TimeUnit.Minutes), SwCap());
                 Simulator.AddObject(new OneShotFunctionTask(delegate
                 {
-                    if (on) sSwTaskVerdict = SwWait(13, sim, sim, delegate { return !sSwTaskStop; }, 0u, cap);
-                    else { while (!sSwTaskStop) Simulator.Sleep(0u); }
+                    sSwTaskVerdict = SwWait(13, sim, sim, delegate { return !sSwTaskStop; }, 0u, cap);  // off: waits on past the cap (EA), would 25962
                     sSwTaskDone = true;
                 }));
                 return "siblingwaitcap force: held wait started (switch " + (on ? "on" : "off") + ", Sim " + (sim != null ? "set" : "none") + ")";

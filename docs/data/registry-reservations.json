@@ -11196,6 +11196,15 @@
       "by": "alexvixell35-stack",
       "what": "bridgeguard (BridgeGuard.cs; first built as carseatbridge), contributor range, reserved by hand: free in source and registry",
       "at": "2026-12-02T16:00:00.000Z"
+    },
+    {
+      "id": "fixes-25960",
+      "kind": "fixes",
+      "from": 25960,
+      "to": 25969,
+      "by": "repro-1221",
+      "what": "would counters of cleanpetwait / babywaitcap / siblingwaitcap (forced repros, PR 896 post/loophunt-1204)",
+      "at": "2026-12-21T10:00:00.000Z"
     }
   ]
 }

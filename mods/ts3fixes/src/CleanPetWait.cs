@@ -41,7 +41,9 @@ namespace Ts3Fixes
         {
             long start = SimClock.CurrentTicks;
             int v;
-            while ((v = LoopExitCore.PetWait(jumpQueued(), actor != null && actor.HasExitReason(ExitReason.CancelExternal), Math.Max(0L, SimClock.CurrentTicks - start), capTicks)) == LoopExitCore.kWait)
+            bool would = false;
+            while ((v = LoopExitCore.PetWait(jumpQueued(), actor != null && actor.HasExitReason(ExitReason.CancelExternal), Math.Max(0L, SimClock.CurrentTicks - start), capTicks)) == LoopExitCore.kWait
+                || (v == LoopExitCore.kCap && CapWouldOff("cleanpetwait", 25960, ref would)))
                 Simulator.Sleep(5u);
             return v;
         }
@@ -94,8 +96,14 @@ namespace Ts3Fixes
         {
             string missing = sCpwReady ? "" : "Counter.Clean.Run hook";
             string counters = B582Counters("cleanpetwait", 5785, new[] { "pet waits run by the fix", "waits ended by the cap", "waits ended by a cancel", "pet still on after jump-off", "errors" }, missing);
-            if (what == "result") return counters;
             bool on = ShortcutOn("cleanpetwait");
+            if (what == "result")
+            {
+                int[] c = PatchCounters();
+                string res = "cleanpetwait result (switch " + (on ? "on" : "off") + "): would 25960=" + c[25960] + ", fixed 5786=" + c[5786] + ", errors 5789=" + c[5789];
+                DiagLine(res);
+                return res + " | " + counters;
+            }
             if (what == "force")
             {
                 Sim actor = Sims3.Gameplay.CAS.Household.ActiveHousehold != null && Sims3.Gameplay.CAS.Household.ActiveHousehold.Sims.Count > 0 ? Sims3.Gameplay.CAS.Household.ActiveHousehold.Sims[0] : null;
@@ -103,8 +111,7 @@ namespace Ts3Fixes
                 long cap = Math.Min(CpwCapTicks(5f), CpwCapTicks(Instantiator.kCleanPetWaitMinutes));
                 Simulator.AddObject(new Sims3.Gameplay.OneShotFunctionTask(delegate
                 {
-                    if (on) sCpwTaskVerdict = CpwWait(actor, delegate { return !sCpwTaskStop; }, cap);
-                    else { while (!sCpwTaskStop) Simulator.Sleep(5u); }
+                    sCpwTaskVerdict = CpwWait(actor, delegate { return !sCpwTaskStop; }, cap);  // off: waits on past the cap (EA), would 25960
                     sCpwTaskDone = true;
                 }));
                 return "cleanpetwait force: stuck jump-off wait started (switch " + (on ? "on" : "off") + ", cleaner " + (actor != null ? "set" : "none") + ")";

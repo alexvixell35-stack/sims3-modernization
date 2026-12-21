@@ -51,11 +51,12 @@ namespace Ts3Fixes
         {
             long start = SimClock.CurrentTicks;
             int v;
+            bool would = false;
             for (;;)
             {
                 Sim p = partner();
                 v = LoopExitCore.PartnerWait(p == null, p != null && p.SimInRabbitHolePosture, actor != null && actor.HasExitReason(ExitReason.CancelExternal), Math.Max(0L, SimClock.CurrentTicks - start), capTicks);
-                if (v != LoopExitCore.kWait) return v;
+                if (v != LoopExitCore.kWait && !(v == LoopExitCore.kCap && CapWouldOff("babywaitcap", 25961, ref would))) return v;
                 Simulator.Sleep(0u);
             }
         }
@@ -121,8 +122,14 @@ namespace Ts3Fixes
         {
             string missing = sBwcReady ? "" : "Hospital.CreateBabyWith.AfterExitingRabbitHole hook";
             string counters = B582Counters("babywaitcap", 5790, new[] { "waits ended by the cap", "waits ended by a cancel", "waits ended by a missing partner", "waits ended as in EA", "errors" }, missing);
-            if (what == "result") return counters;
             bool on = ShortcutOn("babywaitcap");
+            if (what == "result")
+            {
+                int[] c = PatchCounters();
+                string res = "babywaitcap result (switch " + (on ? "on" : "off") + "): would 25961=" + c[25961] + ", fixed 5790=" + c[5790] + ", errors 5794=" + c[5794];
+                DiagLine(res);
+                return res + " | " + counters;
+            }
             if (what == "force")
             {
                 Household hh = Household.ActiveHousehold;
@@ -131,16 +138,15 @@ namespace Ts3Fixes
                 long cap = Math.Min(BwcCapTicks(5f), BwcCapTicks(Instantiator.kBabyWaitCapMinutes));
                 Simulator.AddObject(new Sims3.Gameplay.OneShotFunctionTask(delegate
                 {
-                    if (on)
-                    {
-                        // a partner held in the rabbit hole: LoopExitCore sees inRabbitHole=true through the rule's input
-                        long start = SimClock.CurrentTicks;
-                        int v;
-                        while ((v = LoopExitCore.PartnerWait(false, !sBwcTaskStop, actor != null && actor.HasExitReason(ExitReason.CancelExternal), Math.Max(0L, SimClock.CurrentTicks - start), cap)) == LoopExitCore.kWait)
-                            Simulator.Sleep(0u);
-                        sBwcTaskVerdict = v;
-                    }
-                    else { while (!sBwcTaskStop) Simulator.Sleep(0u); }
+                    // a partner held in the rabbit hole: LoopExitCore sees inRabbitHole=true through the rule's input; BwcWait's
+                    // loop and would rule (off: waits on past the cap as EA, would 25961)
+                    long start = SimClock.CurrentTicks;
+                    int v;
+                    bool would = false;
+                    while ((v = LoopExitCore.PartnerWait(false, !sBwcTaskStop, actor != null && actor.HasExitReason(ExitReason.CancelExternal), Math.Max(0L, SimClock.CurrentTicks - start), cap)) == LoopExitCore.kWait
+                        || (v == LoopExitCore.kCap && CapWouldOff("babywaitcap", 25961, ref would)))
+                        Simulator.Sleep(0u);
+                    sBwcTaskVerdict = v;
                     sBwcTaskDone = true;
                 }));
                 return "babywaitcap force: stuck partner wait started (switch " + (on ? "on" : "off") + ", Sim " + (actor != null ? "set" : "none") + ")";
