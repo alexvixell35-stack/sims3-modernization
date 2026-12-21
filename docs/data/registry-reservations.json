@@ -14112,6 +14112,16 @@
       "what": "frozen page-out S5: dirty marks (arrival, interaction, build/buy), clean path, dirty-forced (was 6157-6161, moved off FglFamily 6100-6139 at the 1208z fold)",
       "at": "2026-12-11T10:25:37.083Z",
       "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization\\.claude\\worktrees\\frozen-s5-1210"
+    },
+    {
+      "id": "fixes-22960",
+      "kind": "fixes",
+      "from": 22960,
+      "to": 22999,
+      "by": "svc-build-1221",
+      "what": "activityboostsave / logiclevelinit / scoutgardenboost / recipeteach / partyguestdup / rockbandtravel (+hh) would / fixed / fixed hh / errors per fix: 22960-22963 activityboostsave, 22964-22967 logiclevelinit, 22968-22971 scoutgardenboost, 22972-22975 recipeteach, 22976-22978 partyguestdup (would / fixed / errors, no hh; 22979 spare), 22980-22983 rockbandtravel; 22984 boosts seen, 22985 boosts ended, 22986 saves that stripped, 22987 other gains, 22988 logic trait lines, 22989 garden seed gifts, 22990 recipes dropped; 22991-22999 spare",
+      "at": "2026-12-21T12:00:00.000Z",
+      "worktree": "<worktree>"
     }
   ]
 }

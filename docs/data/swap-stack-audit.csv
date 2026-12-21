@@ -1517,3 +1517,14 @@ BDb3DecadesHook.DisposeHook,PinballMachineDecades,Dispose,AlarmSib1205.cs,Dispos
 BDb3ArcadeHook.DisposeHook,BBallArcade,Dispose,AlarmSib1205.cs,DisposeOrig,no,row written by hand from the decompiled source (vfx stop / alarm kill / base.Destroy; no yield),AlarmSib1205,keep
 AsHoneyHook.ProduceHoneyHook,BeekeepingBox,ProduceHoney,AlarmSib1205.cs,ProduceHoneyOrig,no,row written by hand from the decompiled source (alarm callback; list work and RemoveAlarm; no yield),AlarmSib1205,keep
 AsGypsyCleanupHook.CleanupHook,sAsGypsy,Cleanup,AlarmSib1205.cs,CleanupOrig,?,row written by hand from the decompiled source; call graph not rerun (Cleanup > base.Cleanup / alarm removes / vfx stop),AlarmSib1205,"keep, stub remap (SavedStacks.cs)"
+SkfModHook.ChangeHook,SkillManager,ChangeSkillGainModifier,SkillFix.cs,ChangeOrig,no,no path to a yield in 1 overload(s),SkillFix,keep
+SkfShapeHook.ShapeHook,SimDescription,UpdateShapeDeltaMultiplier,SkillFix.cs,ShapeOrig,no,no path to a yield in 1 overload(s),SkillFix,keep
+SkfLogicHook.InitHook,LogicSkill,InitSkill,SkillFix.cs,InitOrig,no,no path to a yield in 1 overload(s),SkillFix,keep
+SkfLogicHook.LeveledHook,LogicSkill,SkillLeveledUp,SkillFix.cs,LeveledOrig,yes,LogicSkill::SkillLeveledUp > Skill::SkillLeveledUp > .. 3 .. > StateMachineClient::RequestState,SkillFix,"keep, stub remap (SavedStacks.cs)"
+SkfGardenHook.InitHook,Sims3.Gameplay.Skills.Gardening,InitSkill,SkillFix.cs,InitOrig,no,no path to a yield in 1 overload(s),SkillFix,keep
+SkfGardenHook.LeveledHook,Sims3.Gameplay.Skills.Gardening,SkillLeveledUp,SkillFix.cs,LeveledOrig,yes,Gardening::SkillLeveledUp > Skill::SkillLeveledUp > .. 3 .. > StateMachineClient::RequestState,SkillFix,"keep, stub remap (SavedStacks.cs)"
+SkfRecipeHook.LearnHook,SocialCallback,GetAvailableRecipesForSimToLearn,SkillFix.cs,LearnOrig,no,no path to a yield in 1 overload(s),SkillFix,keep
+SkfPartyHook.ChooseHook,NpcParty,ChooseHostAndGuests,SkillFix.cs,ChooseOrig,yes,NpcParty::ChooseHostAndGuests > NpcParty::GetGuestFromActiveHousehold > .. 10 .. > Simulator::Sleep,---- 7. partyguestdup --------------------------------------------------------------------------------------,"keep, stub remap (SavedStacks.cs)"
+SkfPartyHook.PickHook,NpcParty,ChooseNpcGuests,SkillFix.cs,PickOrig,yes,NpcParty::ChooseNpcGuests > NpcParty::GetRandomNpcCelebrityGuest > .. 11 .. > Simulator::Sleep,---- 7. partyguestdup --------------------------------------------------------------------------------------,"keep, stub remap (SavedStacks.cs)"
+SkfPartyHook.TestHook,NpcParty,NpcGuestTest,SkillFix.cs,TestOrig,yes,NpcParty::NpcGuestTest > Relationship::Get > .. 9 .. > Simulator::Sleep,---- 7. partyguestdup --------------------------------------------------------------------------------------,"keep, stub remap (SavedStacks.cs)"
+SkfTravelHook.MergeHook,Skill,MergeTravelData,SkillFix.cs,MergeOrig,no,no path to a yield in 1 overload(s),SkillFix,keep

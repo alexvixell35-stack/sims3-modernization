@@ -22,15 +22,17 @@ namespace Ts3Fixes
     // Skill and situation fixes (docs/2039). EA defects, each behind a base switch (never a household, selected or
     // unknown-scope Sim) and an `...hh` switch that widens it to those Sims; partyguestdup has one switch (NPC parties
     // only). simler90's core has the same code in every place [verified, decompiled]. Rules: SkillFixCore.cs,
-    // tools/selftest/skillfix. No counters, no save format change, nothing persisted by the mod; the numbers are statics
-    // read by SkillFixCheck.
+    // tools/selftest/skillfix. No save format change, nothing persisted by the mod. Counters (block 22960-22999, read by
+    // SkillFixCheck): per fix would (the case seen with the runtime switch off, or a household Sim with ...hh off: EA's
+    // outcome kept) / fixed / fixed household / errors, see kSkf* below.
     //
     // 1. activityboostsave: nine activities raise a skill-gain modifier (two trainers also the body-shape multiplier) when
     //    they start and lower it when they end. mSkillModifiers and mShapeDeltaMultiplier are saved, interactions are not:
     //    a save made mid-activity keeps the boost for good, one more per such save. Hooks on EA's two writers
     //    (SkillManager.ChangeSkillGainModifier, SimDescription.UpdateShapeDeltaMultiplier) keep a runtime list of the live
     //    boosts (a gain made by the activity's own code while it runs on the task that makes it, a matching loss takes it
-//    back; a level-up, trait share or buff made meanwhile is not one, SkfCallerIsSite).
+    //    back; a level-up, trait share or buff made meanwhile is not one, SkfCallerIsSite). The list is kept with the switch off
+    //    too (runtime list only, gains are rare) so a save counts would.
     //    CbSaveHook (CloudedBorn.cs, EA's two static save calls) takes them out with EA's own Subtract /
     //    UpdateShapeDeltaMultiplier just before the native write and puts them back right after it.
     // 2. logiclevelinit: SkillManager.AddElement runs SkillLeveledUp once, at the level InitSkill gave. Logic or Gardening
@@ -73,8 +75,15 @@ namespace Ts3Fixes
         static readonly FieldInfo sSkfSeedCount = typeof(Sims3.Gameplay.Skills.Gardening).GetField("kNumSeedsOnAcquireGardeningSkill", kStaticAll);
         static readonly FieldInfo sSkfBandStats = typeof(RockBand).GetField("mBandGigsStats", kInstAll);
         static readonly FieldInfo sSkfBandNew = typeof(RockBand).GetField("mOppGigMasterIsNew", kInstAll);
-        static int sSkfAdds, sSkfTakes, sSkfSaves, sSkfStripped, sSkfLastStrip, sSkfLogicInit, sSkfLogicTraits, sSkfSeeds, sSkfGarden,
-            sSkfRecipes, sSkfGuestDup, sSkfBand, sSkfErrors, sSkfOther;
+        static int sSkfLastStrip;  // boosts the last save took out (a value, not a count)
+        // Counters (block 22960-22999): would / fixed / fixed hh / errors per fix; partyguestdup has no hh (would / fixed / errors).
+        const int kSkfAbWould = 22960, kSkfAbFixed = 22961, kSkfAbFixedHh = 22962, kSkfAbErr = 22963;   // activityboostsave: boosts left in a save / taken out
+        const int kSkfLiWould = 22964, kSkfLiFixed = 22965, kSkfLiFixedHh = 22966, kSkfLiErr = 22967;   // logiclevelinit: level-1 steps skipped / run (Logic or seeds)
+        const int kSkfSgWould = 22968, kSkfSgFixed = 22969, kSkfSgFixedHh = 22970, kSkfSgErr = 22971;   // scoutgardenboost: lower level kept / higher kept
+        const int kSkfRtWould = 22972, kSkfRtFixed = 22973, kSkfRtFixedHh = 22974, kSkfRtErr = 22975;   // recipeteach: lists with unknown recipes kept / trimmed
+        const int kSkfPgWould = 22976, kSkfPgFixed = 22977, kSkfPgErr = 22978;                          // partyguestdup: duplicate guests added / left out (22979 spare)
+        const int kSkfRbWould = 22980, kSkfRbFixed = 22981, kSkfRbFixedHh = 22982, kSkfRbErr = 22983;   // rockbandtravel: trip gig table dropped / taken
+        const int kSkfAdds = 22984, kSkfTakes = 22985, kSkfSaves = 22986, kSkfOther = 22987, kSkfLogicTraits = 22988, kSkfSeeds = 22989, kSkfRecipes = 22990;  // 22991-22999 spare
 
         static Type SkfNested(Type outer, string name) { return outer.GetNestedType(name, BindingFlags.Public | BindingFlags.NonPublic); }
         static Type SkfOuter(Type t) { while (t != null && t.DeclaringType != null) t = t.DeclaringType; return t; }
@@ -196,17 +205,17 @@ namespace Ts3Fixes
                 if (sSkfLive.Count == 0) return;
                 SkfLive e = SkfFind(d, key, false);
                 if (e == null) return;
-                sSkfTakes += SkillFixCore.Consume(e.A, -amount);
+                PatchCounters()[kSkfTakes] += SkillFixCore.Consume(e.A, -amount);
                 if (e.A.Count == 0) sSkfLive.Remove(e);
                 return;
             }
-            if (!ShortcutOn("activityboostsave")) return;
+            // kept with the switch off too: a save then counts would (SkfSaveStrip)
             int site = SkfSiteRunning();
             bool siteKey = site >= 0 && (key == kSkfShape ? sSkfSiteShape[site] : Array.IndexOf(sSkfSiteKeys[site], key) >= 0);
             if (!SkillFixCore.IsSiteAdd(amount, site >= 0, siteKey)) return;
-            if (!SkfCallerIsSite(sSkfSites[site])) { sSkfOther++; return; }
+            if (!SkfCallerIsSite(sSkfSites[site])) { PatchCounters()[kSkfOther]++; return; }
             SkfFind(d, key, true).A.Add(amount);
-            sSkfAdds++;
+            PatchCounters()[kSkfAdds]++;
         }
 
         public class SkfModHook
@@ -215,7 +224,7 @@ namespace Ts3Fixes
             {
                 ChangeOrig(skill, amount);
                 if (sSkfBusy) return;
-                try { SkfNote(((SkillManager)(object)this).ActorDescription, (ulong)skill, amount); } catch (Exception) { sSkfErrors++; }
+                try { SkfNote(((SkillManager)(object)this).ActorDescription, (ulong)skill, amount); } catch (ResetException) { throw; } catch (Exception) { PatchCounters()[kSkfAbErr]++; }
             }
             public void ChangeOrig(SkillNames skill, float amount) { } // receives SkillManager.ChangeSkillGainModifier's original header
         }
@@ -226,25 +235,29 @@ namespace Ts3Fixes
             {
                 ShapeOrig(multiplier);
                 if (sSkfBusy) return;
-                try { SkfNote((SimDescription)(object)this, kSkfShape, multiplier); } catch (Exception) { sSkfErrors++; }
+                try { SkfNote((SimDescription)(object)this, kSkfShape, multiplier); } catch (ResetException) { throw; } catch (Exception) { PatchCounters()[kSkfAbErr]++; }
             }
             public void ShapeOrig(float multiplier) { } // receives SimDescription.UpdateShapeDeltaMultiplier's original header
         }
 
         // CbSaveHook, right before EA's native write (no yield in between): every live boost of a Sim in scope goes out of the
-        // modifier with EA's own calls. Never blocks a save.
+        // modifier with EA's own calls; one out of scope (switch off, or a household Sim with ...hh off) counts would. Never
+        // blocks a save.
         static void SkfSaveStrip()
         {
             sSkfLastStrip = 0;
             sSkfOut.Clear();
-            bool hh = false;
+            int[] c = PatchCounters();
+            bool on = false, hh = false;
             try
             {
-                if (sSkfLive.Count == 0 || !ShortcutOn("activityboostsave")) return;
+                if (sSkfLive.Count == 0) return;
+                on = ShortcutOn("activityboostsave");
                 hh = ShortcutOn("activityboostsavehh");
             }
-            catch (Exception) { sSkfErrors++; return; }
-            sSkfSaves++;
+            catch (ResetException) { throw; }
+            catch (Exception) { c[kSkfAbErr]++; return; }
+            if (on) c[kSkfSaves]++;
             sSkfBusy = true;
             try
             {
@@ -254,7 +267,9 @@ namespace Ts3Fixes
                     try
                     {
                         float total = SkillFixCore.Sum(e.A);
-                        if (!(total > 0f) || e.D == null || !SkillFixCore.Applies(true, hh, IsPlayerDesc(e.D))) continue;
+                        if (!(total > 0f) || e.D == null) continue;
+                        bool player = IsPlayerDesc(e.D);
+                        if (!SkillFixCore.Applies(on, hh, player)) { c[kSkfAbWould]++; continue; }
                         if (e.Key == kSkfShape)
                         {
                             if (sTbShape == null || !SkillFixCore.ShapeStripOk((float)sTbShape.GetValue(e.D), total)) continue;
@@ -269,9 +284,10 @@ namespace Ts3Fixes
                         e.Out = total;
                         sSkfOut.Add(e);
                         sSkfLastStrip++;
-                        sSkfStripped++;
+                        c[player ? kSkfAbFixedHh : kSkfAbFixed]++;
                     }
-                    catch (Exception) { sSkfErrors++; }
+                    catch (ResetException) { throw; }
+                    catch (Exception) { c[kSkfAbErr]++; }
                 }
             }
             finally { sSkfBusy = false; }
@@ -292,7 +308,8 @@ namespace Ts3Fixes
                         if (e.Key == kSkfShape) e.D.UpdateShapeDeltaMultiplier(e.Out);
                         else if (e.D.SkillManager != null) e.D.SkillManager.AddToSkillGainModifier((SkillNames)e.Key, e.Out);
                     }
-                    catch (Exception) { sSkfErrors++; }
+                    catch (ResetException) { throw; }
+                    catch (Exception) { PatchCounters()[kSkfAbErr]++; }
                     e.Out = 0f;
                 }
             }
@@ -312,18 +329,20 @@ namespace Ts3Fixes
             if (!SkillFixCore.RunLevelOne(true, sSkfLogicMark, s.SkillLevel)) return;
             SimDescription d = s.SkillOwner;
             if (d == null || d.SkillManager == null || d.TraitManager == null || sSkfLogicRate == null || sSkfLogicHw == null || sSkfLogicBaseRate == null || sSkfLogicBaseHw == null) return;
-            if (!SkillFixCore.Applies(ShortcutOn("logiclevelinit"), ShortcutOn("logiclevelinithh"), IsPlayerDesc(d))) return;
+            int[] c = PatchCounters();
+            bool player = IsPlayerDesc(d);
+            if (!SkillFixCore.Applies(ShortcutOn("logiclevelinit"), ShortcutOn("logiclevelinithh"), player)) { c[kSkfLiWould]++; return; }
+            c[player ? kSkfLiFixedHh : kSkfLiFixed]++;
             if (SkillFixCore.TraitLines(d.SkillManager.GetSkillGainModifier(SkillNames.Logic)))
             {
                 if (d.TraitManager.HasElement(TraitNames.AbsentMinded)) d.SkillManager.SubtractFromSkillGainModifier(SkillNames.Logic, 1f - TraitTuning.AbsentMindedTraitSimSkillMultiplier);
                 if (d.TraitManager.HasElement(TraitNames.Genius)) d.SkillManager.AddToSkillGainModifier(SkillNames.Logic, TraitTuning.GeniusTraitSimSkillMultiplier - 1f);
                 if (d.TraitManager.HasElement(TraitNames.Perceptive)) d.SkillManager.AddToSkillGainModifier(SkillNames.Logic, TraitTuning.PerceptiveLogicSkillMultiplier - 1f);
-                sSkfLogicTraits++;
+                c[kSkfLogicTraits]++;
             }
             sSkfLogicRate.SetValue(s, sSkfLogicBaseRate.GetValue(null));
             sSkfLogicHw.SetValue(s, sSkfLogicBaseHw.GetValue(null));
             if (sSkfLogicChess != null) ((SkfChessFn)Bind(typeof(SkfChessFn), s, sSkfLogicChess))();
-            sSkfLogicInit++;
         }
 
         public class SkfLogicHook
@@ -331,13 +350,13 @@ namespace Ts3Fixes
             public void InitHook()
             {
                 InitOrig();
-                try { LogicSkill s = (LogicSkill)(object)this; sSkfLogicNew = s.SkillLevel > 1 ? s : null; sSkfLogicMark = s.SkillLevel; } catch (Exception) { sSkfErrors++; }
+                try { LogicSkill s = (LogicSkill)(object)this; sSkfLogicNew = s.SkillLevel > 1 ? s : null; sSkfLogicMark = s.SkillLevel; } catch (ResetException) { throw; } catch (Exception) { PatchCounters()[kSkfLiErr]++; }
             }
             public void InitOrig() { } // receives LogicSkill.InitSkill's original header
 
             public void LeveledHook()
             {
-                try { SkfLogicLevelOne((LogicSkill)(object)this); } catch (Exception) { sSkfErrors++; }
+                try { SkfLogicLevelOne((LogicSkill)(object)this); } catch (ResetException) { throw; } catch (Exception) { PatchCounters()[kSkfLiErr]++; }
                 LeveledOrig();
             }
             public void LeveledOrig() { } // receives LogicSkill.SkillLeveledUp's original header
@@ -349,11 +368,17 @@ namespace Ts3Fixes
             SimDescription d = g.SkillOwner;
             if (d == null || d.SkillManager == null) return;
             int want = SkillFixCore.GardenLevel(g.SkillLevel, d.SkillManager.GetSkillLevel(SkillNames.ChildGardening), g.MaxSkillLevel);
-            if (want != g.SkillLevel && SkillFixCore.Applies(ShortcutOn("scoutgardenboost"), ShortcutOn("scoutgardenboosthh"), IsPlayerDesc(d)))
+            if (want != g.SkillLevel)
             {
-                g.SkillLevel = want;  // EA's DoSkillBoostFromPreviousSkill assignment, from Child Gardening
-                g.SkillPoints = g.PointsForNextLevel[want - 1];
-                sSkfGarden++;
+                int[] c = PatchCounters();
+                bool player = IsPlayerDesc(d);
+                if (!SkillFixCore.Applies(ShortcutOn("scoutgardenboost"), ShortcutOn("scoutgardenboosthh"), player)) c[kSkfSgWould]++;
+                else
+                {
+                    g.SkillLevel = want;  // EA's DoSkillBoostFromPreviousSkill assignment, from Child Gardening
+                    g.SkillPoints = g.PointsForNextLevel[want - 1];
+                    c[player ? kSkfSgFixedHh : kSkfSgFixed]++;
+                }
             }
             sSkfGardenNew = g.SkillLevel > 1 ? g : null;
             sSkfGardenMark = g.SkillLevel;
@@ -366,14 +391,17 @@ namespace Ts3Fixes
             sSkfGardenNew = null;
             if (!SkillFixCore.RunLevelOne(true, sSkfGardenMark, g.SkillLevel) || sSkfSeedCount == null) return;
             SimDescription d = g.SkillOwner;
-            if (d == null || !SkillFixCore.Applies(ShortcutOn("logiclevelinit"), ShortcutOn("logiclevelinithh"), IsPlayerDesc(d))) return;
+            if (d == null) return;
             Sim createdSim = d.CreatedSim;
-            if (createdSim == null || !createdSim.IsSelectable) return;
+            if (createdSim == null || !createdSim.IsSelectable) return;  // EA gives seeds to selectable Sims only
+            int[] c = PatchCounters();
+            if (!SkillFixCore.Applies(ShortcutOn("logiclevelinit"), ShortcutOn("logiclevelinithh"), IsPlayerDesc(d))) { c[kSkfLiWould]++; return; }
             List<IGameObject> list = Sims3.Gameplay.Objects.Gardening.PlantHelper.CreateRandomPlantables(Sims3.Gameplay.Objects.Gardening.PlantRarity.Common,
                 Sims3.Gameplay.Objects.Quality.Neutral, true, false, Sims3.Gameplay.Objects.Gardening.PlayerDisclosure.Exposed, (int)sSkfSeedCount.GetValue(null));
             if (list == null) return;
             foreach (IGameObject item in list) createdSim.Inventory.TryToAdd(item);
-            sSkfSeeds++;
+            c[kSkfSeeds]++;
+            c[IsPlayerDesc(d) ? kSkfLiFixedHh : kSkfLiFixed]++;
         }
 
         public class SkfGardenHook
@@ -381,26 +409,33 @@ namespace Ts3Fixes
             public void InitHook()
             {
                 InitOrig();
-                try { SkfGardenInit((Sims3.Gameplay.Skills.Gardening)(object)this); } catch (Exception) { sSkfErrors++; }
+                try { SkfGardenInit((Sims3.Gameplay.Skills.Gardening)(object)this); } catch (ResetException) { throw; } catch (Exception) { PatchCounters()[kSkfSgErr]++; }
             }
             public void InitOrig() { } // receives Gardening.InitSkill's original header
 
             public void LeveledHook()
             {
-                try { SkfGardenSeeds((Sims3.Gameplay.Skills.Gardening)(object)this); } catch (Exception) { sSkfErrors++; }
+                try { SkfGardenSeeds((Sims3.Gameplay.Skills.Gardening)(object)this); } catch (ResetException) { throw; } catch (Exception) { PatchCounters()[kSkfLiErr]++; }
                 LeveledOrig();
             }
             public void LeveledOrig() { } // receives Gardening.SkillLeveledUp's original header
         }
 
         // ---- 5. recipeteach ----------------------------------------------------------------------------------------
+        // detection (does the list hold a recipe the teacher does not know) reads only; it runs with the switch off too
         static void SkfRecipeKeep(List<string> list, Sim learner, Sim teacher)
         {
-            if (list == null || list.Count == 0 || teacher == null || teacher.SkillManager == null || !ShortcutOn("recipeteach")) return;
-            if (!SkillFixCore.Applies(true, ShortcutOn("recipeteachhh"), IsPlayerSim(learner) || IsPlayerSim(teacher))) return;
-            Cooking c = teacher.SkillManager.GetElement(SkillNames.Cooking) as Cooking;
-            if (c == null || c.KnownRecipes == null) return;
-            sSkfRecipes += SkillFixCore.KeepKnown(list, c.KnownRecipes);
+            if (list == null || list.Count == 0 || teacher == null || teacher.SkillManager == null) return;
+            Cooking ck = teacher.SkillManager.GetElement(SkillNames.Cooking) as Cooking;
+            if (ck == null || ck.KnownRecipes == null) return;
+            bool unknown = false;
+            foreach (string r in list) if (!ck.KnownRecipes.Contains(r)) { unknown = true; break; }
+            if (!unknown) return;
+            int[] c = PatchCounters();
+            bool player = IsPlayerSim(learner) || IsPlayerSim(teacher);
+            if (!SkillFixCore.Applies(ShortcutOn("recipeteach"), ShortcutOn("recipeteachhh"), player)) { c[kSkfRtWould]++; return; }
+            c[kSkfRecipes] += SkillFixCore.KeepKnown(list, ck.KnownRecipes);
+            c[player ? kSkfRtFixedHh : kSkfRtFixed]++;
         }
 
         public class SkfRecipeHook
@@ -408,7 +443,7 @@ namespace Ts3Fixes
             public static List<string> LearnHook(Sim learner, Sim teacher)
             {
                 List<string> list = LearnOrig(learner, teacher);
-                try { SkfRecipeKeep(list, learner, teacher); } catch (Exception) { sSkfErrors++; }
+                try { SkfRecipeKeep(list, learner, teacher); } catch (ResetException) { throw; } catch (Exception) { PatchCounters()[kSkfRtErr]++; }
                 return list;
             }
             public static List<string> LearnOrig(Sim learner, Sim teacher) { return null; } // receives SocialCallback.GetAvailableRecipesForSimToLearn's original header
@@ -441,13 +476,18 @@ namespace Ts3Fixes
                 try
                 {
                     bool rel = Relationship.Get(candidateGuestDescription, hostDescription, false) != null;
-                    if (SkillFixCore.GuestDup(true, ok, rel) && SkillFixCore.Applies(ShortcutOn("partyguestdup"), false, IsPlayerDesc(candidateGuestDescription) || IsPlayerDesc(hostDescription)))
+                    bool player = IsPlayerDesc(candidateGuestDescription) || IsPlayerDesc(hostDescription);
+                    // NPC parties only (no hh switch): a duplicate with a household Sim in it is left to EA and not counted
+                    if (SkillFixCore.GuestDup(true, ok, rel) && !player)
                     {
-                        sSkfGuestDup++;
+                        int[] c = PatchCounters();
+                        if (!ShortcutOn("partyguestdup")) { c[kSkfPgWould]++; return ok; }
+                        c[kSkfPgFixed]++;
                         return false;
                     }
                 }
-                catch (Exception) { sSkfErrors++; }
+                catch (ResetException) { throw; }
+                catch (Exception) { PatchCounters()[kSkfPgErr]++; }
                 return ok;
             }
             public static bool TestOrig(SimDescription candidateGuestDescription, SimDescription hostDescription) { return false; } // receives NpcParty.NpcGuestTest(SimDescription, SimDescription)'s original header
@@ -460,10 +500,12 @@ namespace Ts3Fixes
             if (h == null || t == null || sSkfBandStats == null || sSkfBandNew == null) return;
             object stats = sSkfBandStats.GetValue(t);
             if (!SkillFixCore.TakeGigStats(true, true, stats != null)) return;
-            if (!SkillFixCore.Applies(ShortcutOn("rockbandtravel"), ShortcutOn("rockbandtravelhh"), IsPlayerDesc(h.SkillOwner))) return;
+            int[] c = PatchCounters();
+            bool player = IsPlayerDesc(h.SkillOwner);
+            if (!SkillFixCore.Applies(ShortcutOn("rockbandtravel"), ShortcutOn("rockbandtravelhh"), player)) { c[kSkfRbWould]++; return; }
             sSkfBandStats.SetValue(h, stats);
             sSkfBandNew.SetValue(h, sSkfBandNew.GetValue(t));
-            sSkfBand++;
+            c[player ? kSkfRbFixedHh : kSkfRbFixed]++;
         }
 
         public class SkfTravelHook
@@ -471,7 +513,7 @@ namespace Ts3Fixes
             public void MergeHook(Skill skill)
             {
                 MergeOrig(skill);
-                try { SkfBandMerge((Skill)(object)this, skill); } catch (Exception) { sSkfErrors++; }
+                try { SkfBandMerge((Skill)(object)this, skill); } catch (ResetException) { throw; } catch (Exception) { PatchCounters()[kSkfRbErr]++; }
             }
             public void MergeOrig(Skill skill) { } // receives Skill.MergeTravelData's original header
         }
@@ -479,19 +521,49 @@ namespace Ts3Fixes
         // ---- check -------------------------------------------------------------------------------------------------
         static string SkfSw(string name) { return (ShortcutOn(name) ? "1" : "0") + (ShortcutOn(name + "hh") ? "1" : "0"); }
 
+        // switch names and their first slot (would; then fixed, fixed hh unless partyguestdup, errors)
+        static readonly string[] sSkfSwNames = { "activityboostsave", "logiclevelinit", "scoutgardenboost", "recipeteach", "partyguestdup", "rockbandtravel" };
+        static readonly int[] sSkfSwFrom = { kSkfAbWould, kSkfLiWould, kSkfSgWould, kSkfRtWould, kSkfPgWould, kSkfRbWould };
+
+        static string SkfResultLine(int[] c, int k)
+        {
+            string sw = sSkfSwNames[k];
+            int f = sSkfSwFrom[k];
+            string s = sw + " result (switch " + (ShortcutOn(sw) ? "on" : "off") + "): would " + f + "=" + c[f] + ", fixed " + (f + 1) + "=" + c[f + 1];
+            if (sw == "partyguestdup") return s + ", errors " + (f + 2) + "=" + c[f + 2];
+            return s + ", fixed hh " + (f + 2) + "=" + c[f + 2] + ", errors " + (f + 3) + "=" + c[f + 3];
+        }
+
         // 'status': hooks in place (11 on a full install; the save strip rides in CbSaveHook), boost activities found, live
         // boosts now, saves that stripped and boosts stripped, boosts seen / ended, and per fix how often it acted.
+        // 'result-<sw>': one line "<sw> result (switch on|off): would N=, fixed N=[, fixed hh N=], errors N=" (also to
+        //   ts3native.log for the queue's logRequire); 'result' writes all six.
         public static string SkillFixCheck(string op)
         {
-            if (op != "status") return "skillfix <status>";
+            int[] c = PatchCounters();
+            if (op == "result" || op.StartsWith("result-"))
+            {
+                List<string> lines = new List<string>();
+                for (int k = 0; k < sSkfSwNames.Length; k++)
+                {
+                    if (op != "result" && op != "result-" + sSkfSwNames[k]) continue;
+                    string line = SkfResultLine(c, k);
+                    DiagLine(line);
+                    lines.Add(line);
+                }
+                if (lines.Count == 0) return "skillfix <status|result|result-<switch>>";
+                return string.Join("\n", lines.ToArray());
+            }
+            if (op != "status") return "skillfix <status|result|result-<switch>>";
             int hooks = EpSwapCount(typeof(SkfModHook)) + EpSwapCount(typeof(SkfShapeHook)) + EpSwapCount(typeof(SkfLogicHook)) + EpSwapCount(typeof(SkfGardenHook))
                 + EpSwapCount(typeof(SkfRecipeHook)) + EpSwapCount(typeof(SkfPartyHook)) + EpSwapCount(typeof(SkfTravelHook));
             int sites = 0, live = 0;
             if (sSkfSites != null) foreach (Type t in sSkfSites) if (t != null) sites++;
             foreach (SkfLive e in sSkfLive) live += e.A.Count;
-            return "skillfix: status hooks=" + hooks + "/11 sites=" + sites + "/9 live=" + live + " saves=" + sSkfSaves + " stripped=" + sSkfStripped + " last-save=" + sSkfLastStrip
-                + " boosts-seen=" + sSkfAdds + " boosts-ended=" + sSkfTakes + " other-gains=" + sSkfOther + " logiclevelinit=" + sSkfLogicInit + " logic-traitlines=" + sSkfLogicTraits + " garden-seeds=" + sSkfSeeds
-                + " scoutgardenboost=" + sSkfGarden + " recipeteach=" + sSkfRecipes + " partyguestdup=" + sSkfGuestDup + " rockbandtravel=" + sSkfBand + " errors=" + sSkfErrors
+            int errors = c[kSkfAbErr] + c[kSkfLiErr] + c[kSkfSgErr] + c[kSkfRtErr] + c[kSkfPgErr] + c[kSkfRbErr];
+            return "skillfix: status hooks=" + hooks + "/11 sites=" + sites + "/9 live=" + live + " saves=" + c[kSkfSaves] + " stripped=" + (c[kSkfAbFixed] + c[kSkfAbFixedHh]) + " last-save=" + sSkfLastStrip
+                + " boosts-seen=" + c[kSkfAdds] + " boosts-ended=" + c[kSkfTakes] + " other-gains=" + c[kSkfOther] + " logiclevelinit=" + (c[kSkfLiFixed] + c[kSkfLiFixedHh] - c[kSkfSeeds]) + " logic-traitlines=" + c[kSkfLogicTraits] + " garden-seeds=" + c[kSkfSeeds]
+                + " scoutgardenboost=" + (c[kSkfSgFixed] + c[kSkfSgFixedHh]) + " recipeteach=" + c[kSkfRecipes] + " partyguestdup=" + c[kSkfPgFixed] + " rockbandtravel=" + (c[kSkfRbFixed] + c[kSkfRbFixedHh]) + " errors=" + errors
                 + " not-found=" + (sSkfMissing.Length == 0 ? "none" : sSkfMissing)
                 + " switches=" + SkfSw("activityboostsave") + SkfSw("logiclevelinit") + SkfSw("scoutgardenboost") + SkfSw("recipeteach") + (ShortcutOn("partyguestdup") ? "1" : "0") + SkfSw("rockbandtravel");
         }

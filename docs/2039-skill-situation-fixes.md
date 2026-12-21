@@ -161,6 +161,16 @@ Tunable values are the shipped tuning XML where it sets them, else the C# defaul
   and per fix how often it acted this session. Switch order: `activityboostsave`, `hh`, `logiclevelinit`, `hh`,
   `scoutgardenboost`, `hh`, `recipeteach`, `hh`, `partyguestdup`, `rockbandtravel`, `hh`.
 
+### Proof (forced repros, built 2026-12-21 from code, not yet run in game)
+
+- Queue `tools/harness/queues/force-pr1114-1221.json`, one job per repro: `logiclevelinit-force`, `scoutgardenboost-force`,
+  `recipeteach-force` (proof package with `kRecipeTeach` on), `rockbandtravel-force`. Each flips the switch off, then on,
+  with agent steps `<switch>_force` (setup / trigger / read) on NPC Sims: off must read `verdict: BROKEN`, on `verdict: FIXED`.
+- Counters 22960-22999 (would / fixed / fixed hh / errors per fix, partyguestdup without hh; `SkillFixCheck result` or
+  `result-<switch>` writes one `<switch> result (switch on|off): ...` line per fix to ts3native.log).
+- Not forced: `activityboostsave` needs a boost activity and a real save during it; `partyguestdup` needs EA's random
+  party scheduler to pick a fitting host. Their `_would` / `_fixed` counters show the cases in normal play.
+
 ## 11. Still inferred
 
 - The in-game effect of all six fixes: nothing was run in game.
