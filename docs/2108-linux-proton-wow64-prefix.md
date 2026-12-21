@@ -4,8 +4,8 @@ On Linux the usual setup is a 32-bit (`i386`) Wine prefix with DXVK. There, the 
 everything on Wine's Linux side: `.so` libraries, Linux heaps and thread stacks, GPU maps and audio shared memory
 (docs/902 §2). Wine's new WoW64 mode runs the same 32-bit game on a 64-bit Wine, and the Linux side then lives above
 4 GB. docs/902 §5 tried this with a Wine 11.23 staging build and it failed: 3 of 3 sessions crashed or froze. This doc
-uses **Proton 11.0** in WoW64 mode instead. Four Sunset Valley loads (2 per arm) ran with no crash, and the largest
-free block nearly doubled.
+uses **Proton 11.0** in WoW64 mode instead. The largest free block nearly doubles. 3 of 3 Sunset Valley loads ran with
+no crash, but 1 of 2 big-save loads crashed in a third-party mod (§1), so long sessions are not proven yet.
 
 `tools/setup/proton-wow64.ts` builds the new prefix from the player's existing install and the Proton that Steam has
 already installed. It has a dry-run mode and a rollback.
@@ -36,10 +36,26 @@ harness's idle phase. The i386 arm uses the package's Wine 11.6 staging. The WoW
 - These are 10-minute idle sessions. docs/902 §5's failures came at 3-19 min with a different Wine, so a long play
   session is still the real test.
 
-**Pending:**
-- The Isla Paradiso big-save A/B, 2 loads per arm.
-- The Apex Radiance RTX Remix bridge under WoW64. Its 64-bit server cannot run under i386 Wine but can under Proton
-  WoW64. It needs our fork build and is not tested yet.
+**Isla Paradiso, big save (ts3phase-reload), 10 min live, 2 loads per arm:**
+
+| Arm | Load | Largest free block | Tick avg / p95 / p99 / max (ms) | Ticks > 250 ms | Result |
+|---|---|---|---|---|---|
+| i386, load 1 | 26 s | (not read from Linux maps) | 34.0 / 37 / 75 / 536 | 14 | ok |
+| i386, load 2 | 26 s | (not read) | 34.0 / 38 / 83 / 623 | 14 | ok |
+| WoW64, load 1 | 26 s | 2023 MB | 33.9 / 36 / 69 / 465 | 7 | ok |
+| WoW64, load 2 | 27 s | 2007 MB at +6 min | - | - | **crash at +5 min** |
+
+- The WoW64 crash was an access violation inside Sims3SettingsSetter.asi, a third-party mod installed in the test Bin.
+  It read through a garbage pointer, and address space was not short: the largest block was 2007 MB.
+- It happened once, and S3SS did not crash in the two i386 Isla loads. Whether WoW64 plays a part is open, so this setup
+  is **not yet a recommendation for long sessions**.
+- A third WoW64 Sunset Valley load, on a prefix built by the script itself, ran 10 min live with no crash (largest block
+  2023 MB).
+
+**Pending:** more Isla loads under WoW64, S3SS on and off. The Apex Radiance RTX Remix bridge under WoW64 is also
+pending: its 64-bit server cannot run under i386 Wine but can under Proton WoW64. A first try with the stock Apex 4.0.1
+files did not start. The Wine package's prefix forces `d3dcompiler_47=native` while its native file is missing, so
+`ApexRadiance.asi` fails to load (it imports `D3DCOMPILER_47.dll`), and the bridge server was never launched.
 
 ## 2. The two gotchas (both handled by the script)
 
@@ -101,7 +117,7 @@ No Proton, DXVK, Apex or EA files are in this repository.
 
 ## 6. Not tested here
 
-- Long play sessions (1 h+) and the Isla Paradiso big save (queued).
+- Long play sessions (1 h+); more big-save loads (§1).
 - The Apex bridge under WoW64.
 - Proton Experimental and Proton versions other than 11.0.
 - Installs whose game sits under `Program Files`: the script links those, but only the `C:\The Sims 3` layout ran.
