@@ -188,9 +188,11 @@ namespace Ts3Agent
             int n = list == null ? -1 : list.Count, inUse = free0 - TffFreeJars();
             // Off arm: EA's list holds every free jar. In a build with mummyjarcount too (the same bug, a step of the same
             // shared hook, SarcJarsShared.cs) that step may already have cut the list to five; this fix's would counter is
-            // decided from EA's own count either way, so the off verdict reads the jars EA saw (free0) and the five in use.
-            sTffBug = free0 > 5 && inUse == 5 && n >= 5;
-            sTffFix = free0 > 5 && n == 5 && inUse == 5;
+            // decided from EA's own count either way, so the off verdict reads the jars EA saw (free0). "In use" counts
+            // inventory entries: n1221a marked all 12 jars (EA's SetInUse on a stacked jar marks its stack), so only
+            // "at least five" is tested.
+            sTffBug = free0 > 5 && inUse >= 5 && n >= 5;
+            sTffFix = free0 > 5 && n == 5 && inUse >= 5;
             sTffFacts = sTffSim.FullName + " with " + free0 + " free canopic jars: GetMummyIngredients(setInUse) list " + n + ", set in use " + inUse;
         }
 
