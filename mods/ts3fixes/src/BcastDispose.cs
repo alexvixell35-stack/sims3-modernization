@@ -24,11 +24,12 @@ namespace Ts3Fixes
     // Fix: one hook at the top of GameObject.Dispose (installed only when the switch is on at load) ends these fields while
     // the object still has its lot, with EA's own StopDisgustEffect / CleanupBroadcasters where one exists.
     //
-    // Counters: [13080] objects whose broadcasters were ended at Dispose, [13081] errors.
+    // Counters: [13080] objects whose broadcasters were ended at Dispose, [13081] errors, [16350] would-fix (switch off at runtime,
+    // hook installed because it was on at load).
     // Check: BcastDisposeCheck (below).
     public static partial class Fixes
     {
-        const int kBcdEnded = 13080, kBcdErrors = 13081;
+        const int kBcdEnded = 13080, kBcdErrors = 13081, kBcdWould = 16350;
 
         sealed class BcdEntry { public Type T; public FieldInfo[] F; public MethodInfo End; }
         static BcdEntry[] sBcd;
@@ -88,7 +89,9 @@ namespace Ts3Fixes
             int[] c = PatchCounters();
             try
             {
-                if (!BcdEnds(BcdHas(e, o), ShortcutOn("bcastdispose"))) return;
+                bool has = BcdHas(e, o), on = ShortcutOn("bcastdispose");
+                if (has && !on) c[kBcdWould]++;  // would-fix: EA disposes the object and leaves its broadcasters
+                if (!BcdEnds(has, on)) return;
                 if (e.End != null) e.End.Invoke(o, null);
                 foreach (FieldInfo f in e.F)
                 {
@@ -119,7 +122,7 @@ namespace Ts3Fixes
         public static object BcastDisposeCheck(string what)
         {
             int[] c = PatchCounters();
-            string counters = "bcastdispose: ended 13080=" + c[kBcdEnded] + ", errors 13081=" + c[kBcdErrors];
+            string counters = "bcastdispose: ended 13080=" + c[kBcdEnded] + ", errors 13081=" + c[kBcdErrors] + ", would-fix (off) 16350=" + c[kBcdWould];
             if (what == "result") return counters;
             if (what != "run") return "bcastdispose <run|result>";
             bool on = ShortcutOn("bcastdispose");
