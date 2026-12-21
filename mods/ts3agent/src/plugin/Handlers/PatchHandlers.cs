@@ -764,6 +764,7 @@ namespace Ts3Agent
             if (ufCallers != null) { List<object> l = new List<object>(); foreach (KeyValuePair<string, int> kv in ufCallers) l.Add(kv.Value + " " + kv.Key); r["unseenfbpre_callers"] = l; }
             Dictionary<string, int> urRj = d.GetData("ts3fixes.unseenroute.rj") as Dictionary<string, int>; // relaxed D refusals "gate:reason" (docs/202 §3.9.7b)
             if (urRj != null) { List<object> l = new List<object>(); foreach (KeyValuePair<string, int> kv in urRj) l.Add(kv.Value + " " + kv.Key); r["unseenroute_rj_detail"] = l; }
+            if (c.Length > 16300) { r["fountainclean_freed"] = c[12640]; r["fountainclean_freedhh"] = c[12641]; r["fountainclean_hhleft"] = c[12642]; r["fountainclean_other"] = c[12643]; r["fountainclean_errors"] = c[12644]; r["fountainclean_would"] = c[16300]; } // FountainClean.cs (docs/2325): stale clean flags cleared (NPC / household), household left to EA, another cleaner, errors, would-fix (switches off)
             if (c.Length > 302) r["owstuck_max_select_us"] = c[302]; // overwatchstuckslice: longest stretch at the IsSelectable hook (OverwatchStuck.cs, docs/145 §12)
             r["unseenboat_log"] = d.GetData("ts3fixes.unseenboat.log"); // docs/248: first refusals per reason
             r["unseenboat_ms"] = d.GetData("ts3fixes.unseenboat.ms"); // docs/247 §11.3: boat replan ms per refusal reason (boatreplanlog on)

@@ -21,10 +21,11 @@ namespace Ts3Fixes
     // household, selected and unknown-scope Sims need fountaincleanhh.
     //
     // Counters: [12640] flags cleared (non-household), [12641] cleared (household, fountaincleanhh), [12642] household left to
-    // EA (fountaincleanhh off), [12643] left: another Sim is cleaning, [12644] errors. Check: FountainCleanChecks.cs.
+    // EA (fountaincleanhh off), [12643] left: another Sim is cleaning, [12644] errors, [16300] would-fix (both switches off: the
+    // flag is still set at the end and no other cleaner, EA keeps it; read-only). Check: FountainCleanChecks.cs.
     public static partial class Fixes
     {
-        const int kFclFreed = 12640, kFclFreedHh = 12641, kFclHhLeft = 12642, kFclOther = 12643, kFclErrors = 12644;
+        const int kFclFreed = 12640, kFclFreedHh = 12641, kFclHhLeft = 12642, kFclOther = 12643, kFclErrors = 12644, kFclWould = 16300;
         const BindingFlags kFclAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
         static readonly FieldInfo sFclBeing = typeof(ChocolateFountain).GetField("mBeingCleaned", kFclAll);
         static readonly Type sFclClean = typeof(ChocolateFountain).GetNestedType("CleanOut", kFclAll);
@@ -72,7 +73,14 @@ namespace Ts3Fixes
                 if (a == null || t == null || t.HasBeenDestroyed) return;
                 bool flagged = (bool)sFclBeing.GetValue(t);
                 bool hh = IsPlayerSim(a);
-                int d = FclDecide(ShortcutOn("fountainclean"), ShortcutOn("fountaincleanhh"), hh, flagged, flagged && FclOtherCleaner(t, a));
+                bool on = ShortcutOn("fountainclean"), onHh = ShortcutOn("fountaincleanhh");
+                bool other = flagged && FclOtherCleaner(t, a);
+                if (!on && !onHh)
+                {
+                    if (FclDecide(true, true, hh, flagged, other) == 1) c[kFclWould]++;  // would-fix, EA keeps the flag
+                    return;
+                }
+                int d = FclDecide(on, onHh, hh, flagged, other);
                 if (d == 2) { c[kFclHhLeft]++; return; }
                 if (d == 3) { c[kFclOther]++; return; }
                 if (d != 1) return;
@@ -87,10 +95,9 @@ namespace Ts3Fixes
         {
             public bool RunHook()
             {
-                if (!ShortcutOn("fountainclean") && !ShortcutOn("fountaincleanhh")) return RunOrig();
                 InteractionInstance ii = (InteractionInstance)(object)this;
                 try { return RunOrig(); }
-                finally { FclAfter(ii); }
+                finally { FclAfter(ii); }  // both off: only the would-fix count, EA's behaviour unchanged
             }
             public bool RunOrig() { return false; } // receives ChocolateFountain+CleanOut.Run's original body
         }
