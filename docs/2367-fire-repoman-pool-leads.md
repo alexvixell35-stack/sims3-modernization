@@ -1,6 +1,6 @@
 # 2367: fire reaction, rescheduled repoman and stray pet pool rescue (`firesvcnull`, `reporeschedfire`, `poolstraypet`)
 
-2026-12-21. Decompiled code (ilspycmd), built from code, not yet run in game. Three switches, all default off, each
+2026-12-21. Decompiled code (ilspycmd), built from code, not yet run in game. Three switches, all default ON since 2026-12-21, each
 swapped only when True at load (`ApplyTuned`). Source `mods/ts3fixes/src/FirePool.cs`, rules in `FirePoolCore.cs`,
 check `tools/selftest/firepool` (15 checks, 9/9 mutants).
 
@@ -42,3 +42,5 @@ EA's own emergency teleport with a different fallback point, not a new teleport.
 social, queues the next broken object. The fix needs a change in the middle of `Run`, and that `Run` is already
 IL-patched by simler90's core mod (`99_s13_repairablecomponent`, docs/data/ilpatch-convert.csv); NRaas Hybrid replaces
 the interaction too. Left alone so our swap does not undo or fight a patch that is not ours.
+
+**Default ON (2026-12-21).** `firesvcnull`, `reporeschedfire`, `poolstraypet` now default to ON (`kFireSvcNull`, `kRepoReschedFire`, `kPoolStrayPet` True in the tuning XML and in `Instantiator.cs`): each restores EA's own intended behaviour (EA's own release, guard or answer path), so it ships on for every Sim. Set the tuning to False to turn it off.

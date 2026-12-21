@@ -637,7 +637,7 @@ namespace Ts3Fixes
             ApplyAutLiveB14();
             ApplyHitchCause();
             ApplyPaparazziRadius();    // PaparazziRadius.cs (docs/960 �4.6): paparazziradius, off; swaps FollowCelebrity.RouteCloseToSim
-            ApplyFirePool();   // FirePool.cs (docs/2367): firesvcnull, reporeschedfire, poolstraypet, off; swaps only when on at load
+            ApplyFirePool();   // FirePool.cs (docs/2367): firesvcnull, reporeschedfire, poolstraypet, ON (EA intent); swaps only when on at load
             ApplyCarpetFailMemo();     // CarpetFailMemo.cs (docs/960 �4.4): carpetfailmemo / carpetfailmemohh, off; swaps Sim+PetPlayOnCarpet.GetCarpetLocation
             ApplyHotCallCensus();      // HotCallCensus.cs (docs/960): FindGoodLocation / Queries.GetObjects caller census, swaps only with tuning kHotCallCensus (off)
             ApplyStandWait();          // docs/686 (StandWait.cs): standwaitfix / standwaitfixhh, and §7 standwaitlocked / standwaitlockedhh (StandWaitLocked.cs), off by default (counts either way)
@@ -3263,9 +3263,9 @@ namespace Ts3Fixes
                 case "mermaiddehydratelook": return Instantiator.kMermaidDehydrateLook;
                 case "meteormagnetorphan": return Instantiator.kMeteorMagnetOrphan;
                 case "daycarelatealarm": return Instantiator.kDaycareLateAlarm;
-                case "firesvcnull": return Instantiator.kFireSvcNull;  // off (FirePool.cs, docs/2367)
-                case "reporeschedfire": return Instantiator.kRepoReschedFire;  // off (FirePool.cs, docs/2367)
-                case "poolstraypet": return Instantiator.kPoolStrayPet;  // off (FirePool.cs, docs/2367)
+                case "firesvcnull": return Instantiator.kFireSvcNull;  // ON (EA intent, 2026-12-21) (FirePool.cs, docs/2367)
+                case "reporeschedfire": return Instantiator.kRepoReschedFire;  // ON (EA intent, 2026-12-21) (FirePool.cs, docs/2367)
+                case "poolstraypet": return Instantiator.kPoolStrayPet;  // ON (EA intent, 2026-12-21) (FirePool.cs, docs/2367)
                 case "boxofmysterywoohoo": return Instantiator.kBoxOfMysteryWooHoo;
                 case "bodysculptorweight": return Instantiator.kBodySculptorWeight;
                 case "nectarconsignvalue": return Instantiator.kNectarConsignValue;
