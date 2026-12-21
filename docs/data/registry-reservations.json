@@ -14151,6 +14151,26 @@
       "what": "usage, build and test plan 12-17",
       "at": "2026-12-17T06:10:24.127Z",
       "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization"
+    },
+    {
+      "id": "doc-2562",
+      "kind": "doc",
+      "from": 2562,
+      "to": 2562,
+      "by": "build-1221",
+      "what": "celebgatepet: celebrity lot visit gate counts pets",
+      "at": "2026-12-21T12:00:00.000Z",
+      "worktree": "<worktree>"
+    },
+    {
+      "id": "fixes-13520",
+      "kind": "fixes",
+      "from": 13520,
+      "to": 13521,
+      "by": "build-1221",
+      "what": "celebgatepet 13520-13521",
+      "at": "2026-12-21T12:00:00.000Z",
+      "worktree": "<worktree>"
     }
   ]
 }
