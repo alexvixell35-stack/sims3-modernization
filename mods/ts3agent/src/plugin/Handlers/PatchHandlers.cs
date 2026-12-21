@@ -517,7 +517,7 @@ namespace Ts3Agent
             if (c.Length > 4089) { r["unseenhouseboatview_asked"] = c[4084]; r["unseenhouseboatview_changed"] = c[4085]; r["unseenfbnosync_asked"] = c[4086]; r["unseenfbnosync_recovered"] = c[4087]; r["safespotplanyield_yields"] = c[4088]; r["safespotplanyield_given_up"] = c[4089]; } // unseenhouseboatview, unseenfbnosync (RouteBackoff.cs), safespotplanyield (Fixes.cs SafeSpot), docs/202 §3.10
             if (c.Length > 4665) { r["spotwaitattr_slow"] = c[4662]; r["spotwaitattr_frame"] = c[4663]; r["spotwaitattr_job"] = c[4664]; r["spotwaitattr_frame_ms"] = c[4665]; } // docs/641 (SpotWaitAttr.cs)
             if (c.Length > 1951) { r["minirelset_ours"] = c[1943]; r["minirelset_ea"] = c[1944]; r["minirelset_errors"] = c[1945]; r["stucktaskflag_other_tasks"] = c[1946]; r["watchdogbusydefer_refused"] = c[1947]; r["watchdogbusydefer_deferred"] = c[1948]; r["watchdogbusydefer_capped"] = c[1949]; } // docs/665 minirelset (AlgoSweep665.cs), docs/662 stutter sweep (StutterSweep.cs)
-            if (c.Length > 8794) { r["safespotdefer_deferred"] = c[8790]; r["safespotdefer_ticks"] = c[8791]; r["safespotdefer_gaveup"] = c[8792]; r["safespotdefer_capped"] = c[8793]; r["safespotdefer_asked"] = c[8794]; }  // safespotdefer (Fixes.cs SafeSpotDefer, docs/657)
+            if (c.Length > 8796) { r["safespotdefer_would"] = c[8795]; r["safespotdefer_fixed"] = c[8790]; r["safespotdefer_errors"] = c[8796]; r["safespotdefer_deferred"] = c[8790]; r["safespotdefer_ticks"] = c[8791]; r["safespotdefer_gaveup"] = c[8792]; r["safespotdefer_capped"] = c[8793]; r["safespotdefer_asked"] = c[8794]; }  // safespotdefer (Fixes.cs SafeSpotDefer, docs/657)
             if (c.Length > 1951) { r["safespotnospot_skipped"] = c[1950]; r["safespotnospot_recorded"] = c[1951]; } // safespotnospot (Fixes.cs SafeSpotBody, the s152-s189 runs)
             if (c.Length > 574) // AutLive.cs autlivelate (docs/217 L1) and G8 counters (docs/124 §8)
             {
@@ -703,8 +703,8 @@ namespace Ts3Agent
                     r["unseencost_" + us2[i] + "_timed"] = c[752 + 4 * i]; r["unseencost_" + us2[i] + "_us"] = c[753 + 4 * i];
                 }
             }
-            if (c.Length > 9027) { r["idlebusydefer_skipped"] = c[9020]; r["idlebusydefer_cap"] = c[9021]; r["idlebusydefer_hh_skipped"] = c[9022]; r["carpoolbusydefer_deferred"] = c[9023]; r["carpoolbusydefer_ticks"] = c[9024]; r["carpoolbusydefer_cap"] = c[9025]; r["carpoolbusydefer_hh_skipped"] = c[9026]; r["routebusyidle_errors"] = c[9027]; } // RouteBusyIdle.cs (docs/657 §6)
-            if (c.Length > 9081) { r["carpoolactornull_exits"] = c[9080]; r["carpoolactornull_errors"] = c[9081]; }
+            if (c.Length > 9029) { r["idlebusydefer_would"] = c[9028]; r["idlebusydefer_fixed"] = c[9020]; r["idlebusydefer_errors"] = c[9027]; r["carpoolbusydefer_would"] = c[9029]; r["carpoolbusydefer_fixed"] = c[9023]; r["carpoolbusydefer_errors"] = c[9027]; r["idlebusydefer_skipped"] = c[9020]; r["idlebusydefer_cap"] = c[9021]; r["idlebusydefer_hh_skipped"] = c[9022]; r["carpoolbusydefer_deferred"] = c[9023]; r["carpoolbusydefer_ticks"] = c[9024]; r["carpoolbusydefer_cap"] = c[9025]; r["carpoolbusydefer_hh_skipped"] = c[9026]; r["routebusyidle_errors"] = c[9027]; } // RouteBusyIdle.cs (docs/657 §6)
+            if (c.Length > 9082) { r["carpoolactornull_would"] = c[9082]; r["carpoolactornull_fixed"] = c[9080]; r["carpoolactornull_exits"] = c[9080]; r["carpoolactornull_errors"] = c[9081]; }  // RouteBusyIdle.cs
             if (c.Length > 749) // UnseenTable.cs (docs/227 §6): the central unseen table, script side (native [UnseenTable], --ab unseentable)
             {
                 string[] ut = { "ticks", "answers", "norow", "mis_unsafe", "mis_safe", "compared" };

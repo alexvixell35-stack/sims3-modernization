@@ -11830,6 +11830,16 @@
       "what": "carpoolactornull (RouteBusyIdle.cs, docs/657)",
       "at": "2026-12-10T22:00:00.000Z",
       "worktree": "/home/<user>/dev/s3m-routebusyidle"
+    },
+    {
+      "id": "fixes-8795",
+      "kind": "fixes",
+      "from": 8795,
+      "to": 8796,
+      "by": "repro-1221",
+      "what": "safespotdefer would (8795) / errors (8796), spare slots of the 8790-8799 block (Fixes.cs SafeSpotDefer, docs/657)",
+      "at": "2026-12-21T11:30:00.000Z",
+      "worktree": "<worktree>"
     }
   ]
 }

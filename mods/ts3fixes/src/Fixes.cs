@@ -3662,25 +3662,49 @@ namespace Ts3Fixes
         // away from viewers) and never for household, selected or unknown-scope Sims. After a sleep the gate must still hold,
         // else false and the caller runs the game's trip (as safespotyield). No ts3native or an older one: never busy, so the
         // search runs at once, as before. Counters: [8790] first searches deferred / [8791] ticks slept / [8792] given up after
-        // a sleep (Sim gone or seen) / [8793] searched at the tick cap, worker still busy / [8794] first searches asked.
+        // a sleep (Sim gone or seen) / [8793] searched at the tick cap, worker still busy / [8794] first searches asked /
+        // [8795] would: first searches that passed the same gate with the switch off (ROUTEBUSY is NOT asked then: when busy
+        // it serves a pending managed call of the job, a side effect the off path must not have; so 8795 counts the cases the
+        // fix would have asked about, not the busy ones) / [8796] errors (the defer threw; the search then runs at once).
         const int kSafeSpotDeferTicks = 8;
         static readonly Sims3.SimIFace.Route.RouteOption2 kRouteBusy = unchecked((Sims3.SimIFace.Route.RouteOption2)0x8500000000000003UL);
         static bool SafeSpotDefer(Sims3.Gameplay.Actors.Sim sim, Sims3.SimIFace.Vector3 near)
         {
-            if (!ShortcutOn("safespotdefer") || HouseholdExempt(sim) || Simulator.CurrentTask != sim.ObjectId || !MayYield()) return true;
-            if (!TownieUnseen(sim, null) || !FarFromViewers(near)) return true;  // not the shortcut's gate: no yield, as before
             int[] c = PatchCounters();
-            c[8794]++;
-            if (!sYieldProbe.GetOption2(kRouteBusy)) return true;
-            c[8790]++;
-            for (int t = 1; ; t++)
+            try
             {
-                c[8791]++;
-                Simulator.Sleep(0);
-                if (sim.HasBeenDestroyed || !TownieUnseen(sim, null) || !FarFromViewers(near)) { c[8792]++; return false; }
+                if (HouseholdExempt(sim) || Simulator.CurrentTask != sim.ObjectId || !MayYield()) return true;
+                if (!TownieUnseen(sim, null) || !FarFromViewers(near)) return true;  // not the shortcut's gate: no yield, as before
+                if (!ShortcutOn("safespotdefer")) { c[8795]++; return true; }  // off: the game's search at once
+                c[8794]++;
                 if (!sYieldProbe.GetOption2(kRouteBusy)) return true;
-                if (t >= kSafeSpotDeferTicks) { c[8793]++; return true; }
+                c[8790]++;
+                for (int t = 1; ; t++)
+                {
+                    c[8791]++;
+                    Simulator.Sleep(0);
+                    if (sim.HasBeenDestroyed || !TownieUnseen(sim, null) || !FarFromViewers(near)) { c[8792]++; return false; }
+                    if (!sYieldProbe.GetOption2(kRouteBusy)) return true;
+                    if (t >= kSafeSpotDeferTicks) { c[8793]++; return true; }
+                }
             }
+            catch (ResetException) { throw; }
+            catch (Exception) { c[8796]++; return true; }
+        }
+
+        // safespotdefer counters for the agent (reflect_call Ts3Fixes.Fixes.SafeSpotDeferCheck ["result"]); "result" also
+        // writes the line to ts3native.log ("ts3fixes: safespotdefer result ..."). The fix acts only when ts3native's
+        // ROUTEBUSY (op 3, CI-built) answers busy; an older ts3native always answers not busy, so fixed stays 0 there.
+        public static object SafeSpotDeferCheck(string what)
+        {
+            if (what != "result") return "safespotdefer <result>";
+            int[] c = PatchCounters();
+            if (c.Length <= 8796) return "safespotdefer result: counters missing";
+            string line = "safespotdefer result (switch " + (ShortcutOn("safespotdefer") ? "on" : "off") + "): would 8795=" + c[8795]
+                + ", fixed 8790=" + c[8790] + ", errors 8796=" + c[8796] + ", asked 8794=" + c[8794] + ", ticks 8791=" + c[8791]
+                + ", gaveup 8792=" + c[8792] + ", capped 8793=" + c[8793];
+            DiagLine(line);
+            return line;
         }
 
         // counters: yields / given up after the yield / not yielded (-1 = not counted): 276-278 safespotyield, 4088-4089 safespotplanyield

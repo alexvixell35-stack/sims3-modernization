@@ -30,7 +30,10 @@ namespace Ts3Fixes
     // check through the same swapped method.
     // Counters [9020] idle alarms skipped, [9021] idle alarms run at the cap (worker still holding), [9022] idle household
     // skipped (hh off), [9023] carpool first checks deferred, [9024] carpool ticks slept, [9025] carpool checks at the tick
-    // cap, [9026] carpool household skipped (hh off), [9027] errors; 9028-9029 spare.
+    // cap, [9026] carpool household skipped (hh off), [9027] errors, [9028] idle would: alarms that the same gate would have
+    // skipped with idlebusydefer off (ROUTEHELD is read only, so it is asked off too), [9029] carpool would: first checks
+    // past the same gate with carpoolbusydefer off (ROUTEBUSY is NOT asked off: when busy it serves a pending managed call,
+    // a side effect the off path must not have; so 9029 counts the checks the fix would have asked about).
     //
     // carpoolactornull [verified, decompiled CarpoolManager.CarpoolData.DoCarpoolPickupAndDropoff.Run; docs/657 lead]. After
     // the car reaches the start lot, the Run builds GetInCarpool.Definition(list, key, lot == Sim.ActiveActor.LotHome) with
@@ -40,7 +43,9 @@ namespace Ts3Fixes
     // the hook cannot test it first without copying EA's body: switch on, a NullReferenceException out of the Run while the
     // active Sim is null is taken as EA's own "no riders" exit (Target.DriveOffscreenAndRelease(start lot), Run false);
     // with an active Sim, or any other exception, EA's error goes on unchanged. No household behaviour (no active household
-    // exists then): no hh variant. Counters [9080] Runs ended as no-riders, [9081] errors in that exit; 9082-9089 spare.
+    // exists then): no hh variant. Counters [9080] Runs ended as no-riders, [9081] errors in that exit, [9082] would: the
+    // same NullReferenceException with no active Sim and the switch off (EA's error goes on); 9083-9089 spare.
+    // Agent / log: RouteBusyIdleCheck("result") (one "ts3fixes: <sw> result (switch on|off): would .." line per fix).
     public static partial class Fixes
     {
         const int kRbi = 9020;
@@ -79,16 +84,20 @@ namespace Ts3Fixes
 
         static bool IdleSkip(Sim sim)
         {
-            if (!ShortcutOn("idlebusydefer")) return false;
             int[] c = PatchCounters();
             try
             {
-                if (!sYieldProbe.GetOption2(kRouteHeld)) return false;
+                if (!sYieldProbe.GetOption2(kRouteHeld)) return false;  // ROUTEHELD: read only, nothing served, also asked off
                 bool exempt = HouseholdExempt(sim), hh = exempt && ShortcutOn("idlebusydeferhh");
                 ulong id = sim.ObjectId.Value;
                 int skipped;
                 sRbiSkipped.TryGetValue(id, out skipped);
                 bool queued = sim.InteractionQueue == null || sim.InteractionQueue.GetHeadInteraction() != null;
+                if (!ShortcutOn("idlebusydefer"))
+                {
+                    if (RouteBusyIdleCore.IdleDefer(true, exempt, hh, queued, 0)) c[kRbi + 8]++;  // would: EA's body runs
+                    return false;
+                }
                 if (!RouteBusyIdleCore.IdleDefer(true, exempt, hh, queued, skipped))
                 {
                     if (exempt && !hh) c[kRbi + 2]++;
@@ -102,6 +111,7 @@ namespace Ts3Fixes
                 c[kRbi]++;
                 return true;
             }
+            catch (ResetException) { throw; }
             catch (Exception) { c[kRbi + 7]++; return false; }
         }
 
@@ -117,7 +127,7 @@ namespace Ts3Fixes
 
         static void CarpoolDefer(object run, Sim rider)
         {
-            if (!ShortcutOn("carpoolbusydefer") || ReferenceEquals(run, sRbiCarpoolRun)) return;
+            if (ReferenceEquals(run, sRbiCarpoolRun)) return;
             sRbiCarpoolRun = run;
             int[] c = PatchCounters();
             try
@@ -126,6 +136,11 @@ namespace Ts3Fixes
                 Sim driver = ia != null ? ia.InstanceActor as Sim : null;
                 bool mayYield = driver != null && Simulator.CurrentTask == driver.ObjectId && MayYield();
                 bool exempt = rider == null || HouseholdExempt(rider), hh = exempt && ShortcutOn("carpoolbusydeferhh");
+                if (!ShortcutOn("carpoolbusydefer"))
+                {
+                    if (mayYield && (!exempt || hh)) c[kRbi + 9]++;  // would ask ROUTEBUSY (not asked off: it serves a call)
+                    return;
+                }
                 if (exempt && !hh) { c[kRbi + 6]++; return; }
                 int slept = 0;
                 while (RouteBusyIdleCore.CarpoolSleep(true, mayYield, exempt, hh, sYieldProbe.GetOption2(kRouteBusy), slept))
@@ -158,11 +173,11 @@ namespace Ts3Fixes
         {
             public bool RunHook()
             {
-                if (!ShortcutOn("carpoolactornull")) return RunOrig();
                 try { return RunOrig(); }
                 catch (NullReferenceException)
                 {
                     if (Sim.ActiveActor != null) throw;
+                    if (!ShortcutOn("carpoolactornull")) { PatchCounters()[kRbi + 62]++; throw; }  // would: EA's error goes on
                     return CarpoolNoActorExit(this);
                 }
             }
@@ -185,5 +200,28 @@ namespace Ts3Fixes
             catch (Exception) { c[kRbi + 61]++; }
             return false;
         }
+
+        // Counters of the three fixes for the agent (reflect_call Ts3Fixes.Fixes.RouteBusyIdleCheck ["result"]); "result"
+        // also writes one ts3native.log line per fix ("ts3fixes: <sw> result (switch on|off): would .., fixed .., errors ..").
+        // idlebusydefer / carpoolbusydefer act only when ts3native's ROUTEHELD (op 4) / ROUTEBUSY (op 3) answer held / busy
+        // (CI-built native); an older ts3native answers false, so their would and fixed counters stay 0 there.
+        public static object RouteBusyIdleCheck(string what)
+        {
+            if (what != "result") return "routebusyidle <result>";
+            int[] c = PatchCounters();
+            if (c.Length <= kRbi + 62) return "routebusyidle result: counters missing";
+            string a = "idlebusydefer result (switch " + OnOff("idlebusydefer") + ", hh " + OnOff("idlebusydeferhh") + "): would " + (kRbi + 8) + "=" + c[kRbi + 8]
+                + ", fixed " + kRbi + "=" + c[kRbi] + ", errors " + (kRbi + 7) + "=" + c[kRbi + 7] + ", cap " + (kRbi + 1) + "=" + c[kRbi + 1]
+                + ", hhskipped " + (kRbi + 2) + "=" + c[kRbi + 2];
+            string b = "carpoolbusydefer result (switch " + OnOff("carpoolbusydefer") + ", hh " + OnOff("carpoolbusydeferhh") + "): would " + (kRbi + 9) + "=" + c[kRbi + 9]
+                + ", fixed " + (kRbi + 3) + "=" + c[kRbi + 3] + ", errors " + (kRbi + 7) + "=" + c[kRbi + 7] + ", ticks " + (kRbi + 4) + "=" + c[kRbi + 4]
+                + ", cap " + (kRbi + 5) + "=" + c[kRbi + 5] + ", hhskipped " + (kRbi + 6) + "=" + c[kRbi + 6];
+            string n = "carpoolactornull result (switch " + OnOff("carpoolactornull") + "): would " + (kRbi + 62) + "=" + c[kRbi + 62]
+                + ", fixed " + (kRbi + 60) + "=" + c[kRbi + 60] + ", errors " + (kRbi + 61) + "=" + c[kRbi + 61];
+            DiagLine(a); DiagLine(b); DiagLine(n);
+            return a + "\n" + b + "\n" + n;
+        }
+
+        static string OnOff(string sw) { return ShortcutOn(sw) ? "on" : "off"; }
     }
 }
