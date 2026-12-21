@@ -84,6 +84,7 @@ namespace Ts3Agent
             Dispatcher.Register("dialog_expect", DialogExpect);
             Dispatcher.Register("rink_state", RinkState);
             Dispatcher.Register("surf_line", SurfLine);
+            RegisterReproDescWealthNotice(); // ReproDescWealthNoticeHandlers.cs: repro_descwealthnotice (repro descwealthnotice-forced)
             RegisterGates(); // docs/179: game-mode gates wrap the handlers registered above
             StartAutopilot();
         }

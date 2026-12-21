@@ -19,7 +19,7 @@ namespace Ts3Fixes
     //   value holds the total. Fix: OnFundsChanged scores the same worth as CalculateHouseholdScores (it follows EA's own
     //   tunable). Every progenitor is a household Sim and the score is saved, so both switches must be on. Members missing or
     //   any error: EA's OnFundsChanged runs.
-    //   Counters [10700] notice decisions changed, [10701] notices shown, [10702] errors (EA ran).
+    //   Counters [10700] notice decisions changed, [10701] notices shown, [10702] errors (EA ran), [16180] would change (off).
     public static partial class Fixes
     {
         const BindingFlags kDwnAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public;
@@ -63,9 +63,12 @@ namespace Ts3Fixes
                 List<FutureDescendantService.FutureDescendantHouseholdInfo> notify = null;
                 List<int> scores = null;
                 Sim sim = null;
+                bool on = false;
                 try
                 {
-                    if (!ShortcutOn("descwealthnotice") || !ShortcutOn("descwealthnoticehh") || GameStates.IsTravelling) return FundsOrig(e);
+                    // Off: the same read-only decision runs and only counts would-fix [16180]; EA's body runs unchanged.
+                    on = ShortcutOn("descwealthnotice") && ShortcutOn("descwealthnoticehh");
+                    if (GameStates.IsTravelling) return FundsOrig(e);
                     sim = e == null ? null : e.Actor as Sim;
                     if (!(e is FamilyFundsChangedEvent) || sim == null || sim.SimDescription == null) return FundsOrig(e);
                     object data = sDwnData.GetValue(null);
@@ -90,11 +93,12 @@ namespace Ts3Fixes
                         int score = h == null ? 0 : item.CalculateHouseholdWealthScore(worth);
                         bool ours = DescWealthNoticeCore.BandMoved(prev, DwnBand(score));
                         bool ea = DescWealthNoticeCore.BandMoved(prev, DwnBand(h == null ? 0 : item.CalculateHouseholdWealthScore(eaWorth)));
-                        if (ours != ea) PatchCounters()[10700]++;
+                        if (ours != ea) PatchCounters()[on ? 10700 : 16180]++;
                         if (ours) { notify.Add(item); scores.Add(score); }
                     }
                 }
                 catch (Exception) { PatchCounters()[10702]++; return FundsOrig(e); }
+                if (!on) return FundsOrig(e);
                 // EA's own actions for the households whose band moved (decided above, before anything changed).
                 for (int i = 0; i < notify.Count; i++)
                 {
