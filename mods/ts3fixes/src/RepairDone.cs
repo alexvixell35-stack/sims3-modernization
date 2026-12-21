@@ -27,10 +27,11 @@ namespace Ts3Fixes
     //
     // Counters: [13180] ended early (nothing he can fix left), at that moment the broken objects passed over because
     // [13181] EA says not for the handyman, [13182] not serviceable by him or not in the world, [13183] no route (a door
-    // refuses him); [13184] errors. Check: RepairDoneChecks.cs.
+    // refuses him); [13184] errors; [14010] would (nothing he can fix left, runtime switch off: EA keeps him).
+    // Check: RepairDoneChecks.cs.
     public static partial class Fixes
     {
-        const int kRpdDone = 13180, kRpdNotHandy = 13181, kRpdNotServ = 13182, kRpdLocked = 13183, kRpdErrors = 13184;
+        const int kRpdDone = 13180, kRpdNotHandy = 13181, kRpdNotServ = 13182, kRpdLocked = 13183, kRpdErrors = 13184, kRpdWould = 14010;
 
         static void ApplyRepairDone()
         {
@@ -117,9 +118,12 @@ namespace Ts3Fixes
                     if (p == null || p.SituationExited || p.Child != f) return;  // EA found nothing broken and moved on
                     Sim w = p.Worker;
                     Lot lot = p.Lot;
-                    if (w == null || lot == null || !ShortcutOn("repairdone")) return;
+                    if (w == null || lot == null) return;
                     int[] why = new int[4];
                     if (!RpdDone(true, RpdFixable(lot, w, why), true)) return;
+                    // Read-only detection, same cost on and off (every Repairman.CheckTime minutes per repairman; a route probe
+                    // only when a door refuses him). Switch flipped off after load: EA keeps him until TimeUp.
+                    if (!ShortcutOn("repairdone")) { c[kRpdWould]++; return; }
                     c[kRpdDone]++;
                     c[kRpdNotHandy] += why[1];
                     c[kRpdNotServ] += why[2];

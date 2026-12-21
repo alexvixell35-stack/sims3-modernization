@@ -14171,6 +14171,16 @@
       "what": "repairdone 13180-13184 (ended early / not handyman / not serviceable / no route / errors)",
       "at": "2026-12-21T08:30:00.000Z",
       "worktree": "<worktree>"
+    },
+    {
+      "id": "fixes-14010",
+      "kind": "fixes",
+      "from": 14010,
+      "to": 14019,
+      "by": "svc-build-1221",
+      "what": "repairdone would (nothing he can fix left, runtime switch off: EA keeps him); 14011-14019 spare",
+      "at": "2026-12-21T12:00:00.000Z",
+      "worktree": "<worktree>"
     }
   ]
 }

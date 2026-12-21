@@ -54,11 +54,11 @@ wait, socials extend it, then `LeaveLot`).
 | 13182 | ... not serviceable by him, or not in the world |
 | 13183 | ... no route (a door refuses him) |
 | 13184 | errors (EA's state kept) |
+| 14010 | would: nothing he can fix left, runtime switch off (EA keeps him until TimeUp) |
 
 ## Proof status
 
-Not run in game. Offline: build and self-checks only. Forced repro to run later: on the home lot, `BreakObject` a TV and
-a sofa with `ScratchableRepairable`, then `Repairman.Instance.MakeServiceRequest(lot, true, ObjectGuid.InvalidObjectGuid)`
-and skip time. Measure from the TV's repair to `HangAroundBeforeLeaving`. With the switch off this is about 4 h (TimeUp).
-With it on it is one check, 5 min or less, and 13180 counts. Variant: a broken TV in a room behind a door locked against
-everyone outside the household (13183 counts).
+Forced repro `repairdone-force`, queue `tools/harness/queues/force-repairdone-1221.json`. The agent step `repairdone_force`
+breaks one pet-scratchable object on the home lot, puts an NPC repairman in EA's Fixing state and runs EA's check, off then on.
+Off must show `would` 14010 and Fixing kept; on `fixed` 13180 and HangAroundBeforeLeaving; errors 13184 at 0. Not covered by
+the repro: the locked-door case (13183). Built from code, not yet run in game.

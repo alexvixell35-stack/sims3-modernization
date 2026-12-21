@@ -11,13 +11,20 @@ namespace Ts3Fixes
         //   -> EA (already leaving); switch off -> EA. Reason rows: out of world / not for the handyman / not serviceable / no
         //   route / fixable.
         //   live: repairmen in Fixing now, and how many of them EA keeps although nothing broken on the lot is theirs.
-        //   result  counters 13180-13184
+        //   result  one line "repairdone result (switch on|off): would 14010=, fixed 13180=, errors 13184=, ..." (also to ts3native.log)
         public static object RepairDoneCheck(string what)
         {
             int[] c = PatchCounters();
             string counters = "repairdone: ended early 13180=" + c[13180] + ", not handyman 13181=" + c[13181] + ", not serviceable 13182=" + c[13182]
                 + ", no route 13183=" + c[13183] + ", errors 13184=" + c[13184];
-            if (what == "result") return counters;
+            if (what == "result")
+            {
+                string line = "repairdone result (switch " + (ShortcutOn("repairdone") ? "on" : "off") + "): would 14010=" + c[14010]
+                    + ", fixed 13180=" + c[13180] + ", errors 13184=" + c[13184] + ", not handyman 13181=" + c[13181]
+                    + ", not serviceable 13182=" + c[13182] + ", no route 13183=" + c[13183];
+                DiagLine(line);
+                return line;
+            }
             if (what != "run") return "repairdone <run|result>";
             bool on = ShortcutOn("repairdone");
             bool rows = RpdDone(true, 0, true) && !RpdDone(true, 1, true) && !RpdDone(false, 0, true) && !RpdDone(true, 0, false)
