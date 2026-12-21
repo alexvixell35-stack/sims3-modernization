@@ -21,6 +21,8 @@ namespace Ts3Agent
     // {op: "read"}: "line" = "boatgone force (switch off|on): <facts>; verdict: BROKEN|FIXED|NOBUG" + counter deltas since setup.
     public static partial class Handlers
     {
+        delegate bool BgRouteLandFn(Sim a, Vector3 pos);
+
         static void RegisterForceBoatGone() { Dispatcher.Register("boatgone_force", ForceBoatGone); }
 
         static Sim sFbgSim;
@@ -85,8 +87,8 @@ namespace Ts3Agent
                     throw new McpException("boatgone_force trigger: the dead seat could not be made (seated " + (s.Posture is SittingInBoat) + ", destroyed " + b.HasBeenDestroyed + ", routing " + (b.RoutingComponent != null) + ")");
                 }
                 string outcome;
-                try { outcome = "returned " + m.Invoke(b, new object[] { s, s.Position }); }
-                catch (TargetInvocationException e) { outcome = "EA threw " + (e.InnerException != null ? e.InnerException.GetType().Name : e.GetType().Name); }
+                try { outcome = "returned " + ((BgRouteLandFn)Delegate.CreateDelegate(typeof(BgRouteLandFn), b, m))(s, s.Position); }  // bind-ok: private concrete method; MethodInfo.Invoke on the swapped body throws TargetException
+                catch (Exception e) { outcome = "EA threw " + e.GetType().Name; }
                 SittingInBoat seat = s.Posture as SittingInBoat;
                 bool stillSeated = seat != null && seat.Container == b;
                 sFbgFacts = s.FullName + " (" + sFbgWho + ") seated in destroyed " + b.GetType().Name + ": " + outcome + ", " + (stillSeated ? "still in the dead seat" : "out of the dead seat (posture " + (s.Posture != null ? s.Posture.GetType().Name : "none") + ")");
