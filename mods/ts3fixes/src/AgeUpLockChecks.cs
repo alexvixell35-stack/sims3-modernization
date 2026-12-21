@@ -18,7 +18,10 @@ namespace Ts3Fixes
             if (what == "result")
             {
                 string line = "ageuplock result (switch " + (ShortcutOn("ageuplock") ? "on" : "off") + "): would 14230=" + c[kAulWould]
-                    + ", fixed 13474=" + c[kAulUp] + ", fixed down 13475=" + c[kAulDown] + ", errors 13476=" + c[kAulErrors] + ", hook entries up " + sAulEnteredUp + " down " + sAulEnteredDown;
+                    + ", fixed 13474=" + c[kAulUp] + ", fixed down 13475=" + c[kAulDown] + ", errors 13476=" + c[kAulErrors] + ", hook entries up " + sAulEnteredUp + " down " + sAulEnteredDown
+                    // a verdict like the run line's (the repro checker reads one from every "(switch ...)" answer): off = EA's
+                    // clear would have happened (would > 0), on = the lock was kept (fixed > 0); NOT REACHED otherwise
+                    + "; verdict: " + (ShortcutOn("ageuplock") ? (c[kAulUp] + c[kAulDown] > 0 ? "FIXED" : "NOT REACHED") : (c[kAulWould] > 0 ? "BROKEN" : "NOT REACHED"));
                 DiagLine(line);
                 return line;
             }
