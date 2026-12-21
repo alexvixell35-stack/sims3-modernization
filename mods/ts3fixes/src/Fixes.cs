@@ -2627,7 +2627,7 @@ namespace Ts3Fixes
                 case "viproomrefresh": return Instantiator.kVipRoomRefresh;
                 case "courselistener": return Instantiator.kCourseListener;
                 case "observatorymsg": return Instantiator.kObservatoryMsg;
-                case "starmass": return Instantiator.kStarMass;  // docs/2122 (StarMass.cs), EA bug fix, off
+                case "starmass": return Instantiator.kStarMass;  // docs/2122 (StarMass.cs), EA bug fix, ON (EA intent, 2026-12-21)
                 case "starmasshh": return Instantiator.kStarMassHh;  // household Sims too, off (docs/2122)
                 case "bubblepipeguard": return Instantiator.kBubblePipeGuard;
                 case "buffstate": return Instantiator.kBuffState;
