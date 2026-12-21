@@ -3425,7 +3425,7 @@ namespace Ts3Fixes
                 case "unigradkeep": return Instantiator.kUniGradKeep;
                 case "bsrefund": return Instantiator.kBsRefund;
                 case "treehouseslot": return Instantiator.kTreehouseSlot;  // EA bug fix, off (TreehouseSlot.cs, docs/2150): a treehouse whose occupants were reset gets its free slots back instead of refusing everyone for good
-                case "treehouseslothh": return Instantiator.kTreehouseSlotHh;  // the same for a treehouse on the active household's lot, off
+                case "treehouseslothh": return Instantiator.kTreehouseSlotHh;  // the same for a treehouse on the active household's lot, ON (EA intent, 2026-12-21)
                 case "comboprotest": return Instantiator.kComboProtest;
                 case "combovenue": return Instantiator.kComboVenue;
                 case "combosituation": return Instantiator.kComboSituation;
