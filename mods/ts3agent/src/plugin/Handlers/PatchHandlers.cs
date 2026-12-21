@@ -765,6 +765,7 @@ namespace Ts3Agent
             Dictionary<string, int> urRj = d.GetData("ts3fixes.unseenroute.rj") as Dictionary<string, int>; // relaxed D refusals "gate:reason" (docs/202 §3.9.7b)
             if (urRj != null) { List<object> l = new List<object>(); foreach (KeyValuePair<string, int> kv in urRj) l.Add(kv.Value + " " + kv.Key); r["unseenroute_rj_detail"] = l; }
             if (c.Length > 11108) { r["burglarfightspot_cases"] = c[11100]; r["burglarfightspot_walks"] = c[11101]; r["burglarfightspot_waits"] = c[11102]; r["burglarfightspot_walked"] = c[11103]; r["burglarfightspot_cap"] = c[11104]; r["burglarfightspot_fits"] = c[11105]; r["burglarfightspot_nospot"] = c[11106]; r["burglarfightspot_notpushed"] = c[11107]; r["burglarfightspot_errors"] = c[11108]; } // BurglarFightSpot.cs (docs/2162)
+            if (c.Length > 16231) r["burglarfightspot_would"] = c[16231]; // burglarfightspot (BurglarFightSpot.cs): would-fix with the switch off at runtime (repro-1221)
             if (c.Length > 302) r["owstuck_max_select_us"] = c[302]; // overwatchstuckslice: longest stretch at the IsSelectable hook (OverwatchStuck.cs, docs/145 §12)
             r["unseenboat_log"] = d.GetData("ts3fixes.unseenboat.log"); // docs/248: first refusals per reason
             r["unseenboat_ms"] = d.GetData("ts3fixes.unseenboat.ms"); // docs/247 §11.3: boat replan ms per refusal reason (boatreplanlog on)

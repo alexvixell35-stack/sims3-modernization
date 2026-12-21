@@ -25,7 +25,7 @@ const MONO ='Mono offload, parked: no Mono game runs allowed now (memory mono-pa
 const DEADSIM = 'opt-in, Dalexlol leak stress (#40, al342-al358)';
 // Switches with no repro on purpose. Dead ends: "dead end: <evidence>"; diagnostics; parked work.
 export const EXEMPT: Record<string, string> = {
-  burglarfightspot: 'built from code (docs/2162), default off, not yet run in game: rule BfsCore checked offline in tools/selftest/burglarfightspot; a repro needs a burglar caught by the police in a room too tight for the fight jig on a vacation-home lot, the cop\'s first Fight! failing (docs/2162 section 5)',
+  burglarfightspot: 'no forced repro (repro-1221): the hook is swapped only with kBurglarFightSpot True at load (a tuned build), and the case needs a burglar and a cop in FightBurglar where EA\'s own fight jig test fails (a room too tight, built per lot) with the first Fight! failing, which cannot be confirmed offline; with the hook loaded, burglarfightspot_would (16231, switch off) and burglarfightspot_cases / _walks / _walked (on) count it in normal play; rule BfsCore in tools/selftest/burglarfightspot (docs/2162 section 5)',
   stalelevel: 'built from code (player log 1210c): the engine pins a Sim\'s level when a route sets it (TS3W FUN_00C8A0E0, flag 0x80) and only a changed position unpins it; no script call reproduces a route leaving the pin on a wrong level, so no forced repro; rule StaleLevelCore.WantsRefresh in tools/selftest/stalelevel, judged by stalelevellog lines in natural play',
   stalelevelhh: 'household scope of stalelevel (same reason; rule in tools/selftest/stalelevel)',
   stalelevellog: DIAG + ' (log only: which copy of a Sim\'s level / room is stale on a no-goal plan, and the last build edit near it)',

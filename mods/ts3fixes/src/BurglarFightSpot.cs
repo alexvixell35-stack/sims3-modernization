@@ -29,7 +29,8 @@ namespace Ts3Fixes
     // (only the NPC burglar is moved). Swapped only when kBurglarFightSpot is True at load (ApplyTuned).
     // Counters [11100] cases (EA's jig test looked at), [11101] walks pushed, [11102] retry alarms re-armed while walking,
     // [11103] walks ended (EA's retry ran), [11104] wait cap reached (EA's retry ran), [11105] jig fits where the burglar
-    // stands (EA untouched), [11106] no spot found (EA untouched), [11107] walk not pushed (EA untouched), [11108] errors.
+    // stands (EA untouched), [11106] no spot found (EA untouched), [11107] walk not pushed (EA untouched), [11108] errors,
+    // [16231] would-fix: switch off at runtime (hook swapped at load), the burglar would walk (spot found where EA's jig fails).
     public static partial class Fixes
     {
         const FindGoodLocationBooleans kBfsFgl = FindGoodLocationBooleans.PreferEmptyTiles | FindGoodLocationBooleans.Routable | FindGoodLocationBooleans.TemporaryPlacement;  // SocialJigTwoPerson.PlaceJig's
@@ -117,8 +118,14 @@ namespace Ts3Fixes
             BfsRec r;
             sBfs.TryGetValue(fb, out r);
             bool live = r != null && r.Walk != null && current && burglar.InteractionQueue.HasInteraction(r.Walk);
-            int d = BfsCore.Decide(ShortcutOn("burglarfightspot"), current, bs != null && bs.Child is BurglarSituation.WaitToBeFought,
-                current && IsPlayerSim(burglar), r == null ? 0 : 1, live, r == null ? 0 : r.Ticks);
+            bool on = ShortcutOn("burglarfightspot"), waiting = bs != null && bs.Child is BurglarSituation.WaitToBeFought, player = current && IsPlayerSim(burglar);
+            int d = BfsCore.Decide(on, current, waiting, player, r == null ? 0 : 1, live, r == null ? 0 : r.Ticks);
+            if (!on && r == null && BfsCore.Decide(true, current, waiting, player, 0, false, 0) == BfsCore.Walk)
+            {
+                // off path (repro-1221): the same spot search, read only (its temporary jig is destroyed); EA's retry runs as before
+                Vector3 wd;
+                if (BfsFindSpot(cop, burglar, out wd) == 1) c[16231]++;
+            }
             if (d == BfsCore.Wait)
             {
                 r.Ticks++;
