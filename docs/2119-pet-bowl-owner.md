@@ -60,6 +60,11 @@ Off arm: `bowl.Owner` is the stray, and the bowl's Feed menu names it. On arm wi
 
 Second arm: two family dogs eat from the bowl in turn. Off arm: the household's `HouseholdSimsChanged` invocation list grows by one per turn. On arm: it stays at one, and 10351 counts the turns.
 
+Forced repro `petbowlowner-force`, queue `tools/harness/queues/force-pr1203-1221.json`: the agent step `petbowlowner_force`
+uses a bowl on a residential lot that is not the active home (created when none) and an NPC cat or dog of another household,
+and calls EA's `PetBowl.SetOwner` once per arm, switch off then on. `PetBowlOwnerCheck result` logs one line (would 10352,
+fixed 10350, released 10351, errors 10353) to ts3native.log. Built from code, not yet run in game.
+
 ## 5. Checks
 
 - `node tools/selftest/petbowlowner/run.ts`: the rule, the wiring by source text, and 5 hand mutants.

@@ -64,5 +64,17 @@ namespace Ts3Fixes
             catch (Exception) { PatchCounters()[10353]++; }
             return false;
         }
+
+        // PetBowlOwnerCheck result: one line "petbowlowner result (switch on|off): would 10352=<n>, fixed 10350=<n>, released 10351=<n>,
+        // errors 10353=<n>", also to ts3native.log (forced repro petbowlowner-force).
+        public static string PetBowlOwnerCheck(string op)
+        {
+            if (op != "result") return "petbowlowner <result>";
+            int[] c = PatchCounters();
+            string line = "petbowlowner result (switch " + (ShortcutOn("petbowlowner") ? "on" : "off") + "): would 10352=" + c[10352]
+                + ", fixed 10350=" + c[10350] + ", released 10351=" + c[10351] + ", errors 10353=" + c[10353];
+            DiagLine(line);
+            return line;
+        }
     }
 }
