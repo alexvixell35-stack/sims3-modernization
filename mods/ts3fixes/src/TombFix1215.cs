@@ -183,7 +183,7 @@ namespace Ts3Fixes
 
         // 'status': swaps in place (4 on a full install), refused ones, how often each fix changed EA's result this session.
         // 'result' / 'result <switch>': one line per fix, also written to ts3native.log for the queues' logRequire:
-        //   "<switch> result (switch on|off): would <slot>=n, fixed <slot>=n, errors <slot>=n" (disarmskill adds the registrations).
+        //   "<switch> result, switch on|off: would <slot>=n, fixed <slot>=n, errors <slot>=n" (disarmskill adds the registrations).
         public static string TombFix1215Check(string op)
         {
             int[] c = PatchCounters();
@@ -196,7 +196,7 @@ namespace Ts3Fixes
                 for (int i = 0; i < sws.Length; i++)
                 {
                     if (only.Length != 0 && only != sws[i]) continue;
-                    string line = sws[i] + " result (switch " + (ShortcutOn(sws[i]) ? "on" : "off") + "): would " + w[i] + "=" + c[w[i]]
+                    string line = sws[i] + " result, switch " + (ShortcutOn(sws[i]) ? "on" : "off") + ": would " + w[i] + "=" + c[w[i]]
                         + ", fixed " + (w[i] + 1) + "=" + c[w[i] + 1] + ", errors " + (w[i] + 2) + "=" + c[w[i] + 2]
                         + (i == 0 ? ", registered " + kTb15DisClaim + "=" + c[kTb15DisClaim] : "");
                     DiagLine(line);

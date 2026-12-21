@@ -19,11 +19,11 @@
       "timeoutMin": 18,
       "logRequire": {
         "^ts3fixes: settings on: (.*, )?kDisarmSkill(, |$)": 1,
-        "^ts3fixes: disarmskill result \\(switch off\\): would \\d+=[1-9]": 1,
-        "^ts3fixes: disarmskill result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+        "^ts3fixes: disarmskill result, switch off: would \\d+=[1-9]": 1,
+        "^ts3fixes: disarmskill result, switch on: .*fixed \\d+=[1-9]": 1
       },
       "logForbid": {
-        "^ts3fixes: disarmskill result .*errors \\d+=[1-9]": 0,
+        "^ts3fixes: disarmskill result.*errors \\d+=[1-9]": 0,
         "^FAIL\\b": 0
       },
       "regexCases": {
@@ -37,33 +37,33 @@
             "ts3fixes: settings on: kAaa, kZzz"
           ]
         },
-        "^ts3fixes: disarmskill result \\(switch off\\): would \\d+=[1-9]": {
+        "^ts3fixes: disarmskill result, switch off: would \\d+=[1-9]": {
           "match": [
-            "ts3fixes: disarmskill result (switch off): would 23960=1, fixed 23961=0, errors 23962=0, registered 23963=2"
+            "ts3fixes: disarmskill result, switch off: would 23960=1, fixed 23961=0, errors 23962=0, registered 23963=2"
           ],
           "noMatch": [
-            "ts3fixes: disarmskill result (switch off): would 23960=0, fixed 23961=0, errors 23962=0, registered 23963=2",
-            "ts3fixes: disarmskill result (switch on): would 23960=1, fixed 23961=1, errors 23962=0, registered 23963=2",
-            "disarmskill result (switch off): would 23960=1, fixed 23961=0, errors 23962=0, registered 23963=2"
+            "ts3fixes: disarmskill result, switch off: would 23960=0, fixed 23961=0, errors 23962=0, registered 23963=2",
+            "ts3fixes: disarmskill result, switch on: would 23960=1, fixed 23961=1, errors 23962=0, registered 23963=2",
+            "disarmskill result, switch off: would 23960=1, fixed 23961=0, errors 23962=0, registered 23963=2"
           ]
         },
-        "^ts3fixes: disarmskill result \\(switch on\\): .*fixed \\d+=[1-9]": {
+        "^ts3fixes: disarmskill result, switch on: .*fixed \\d+=[1-9]": {
           "match": [
-            "ts3fixes: disarmskill result (switch on): would 23960=1, fixed 23961=1, errors 23962=0, registered 23963=2"
+            "ts3fixes: disarmskill result, switch on: would 23960=1, fixed 23961=1, errors 23962=0, registered 23963=2"
           ],
           "noMatch": [
-            "ts3fixes: disarmskill result (switch on): would 23960=1, fixed 23961=0, errors 23962=0, registered 23963=2",
-            "ts3fixes: disarmskill result (switch off): would 23960=1, fixed 23961=0, errors 23962=0, registered 23963=2",
-            "disarmskill result (switch on): would 23960=1, fixed 23961=1, errors 23962=0, registered 23963=2"
+            "ts3fixes: disarmskill result, switch on: would 23960=1, fixed 23961=0, errors 23962=0, registered 23963=2",
+            "ts3fixes: disarmskill result, switch off: would 23960=1, fixed 23961=0, errors 23962=0, registered 23963=2",
+            "disarmskill result, switch on: would 23960=1, fixed 23961=1, errors 23962=0, registered 23963=2"
           ]
         },
-        "^ts3fixes: disarmskill result .*errors \\d+=[1-9]": {
+        "^ts3fixes: disarmskill result.*errors \\d+=[1-9]": {
           "match": [
-            "ts3fixes: disarmskill result (switch on): would 23960=1, fixed 23961=1, errors 23962=2"
+            "ts3fixes: disarmskill result, switch on: would 23960=1, fixed 23961=1, errors 23962=2"
           ],
           "noMatch": [
-            "ts3fixes: disarmskill result (switch on): would 23960=1, fixed 23961=1, errors 23962=0, registered 23963=2",
-            "ts3fixes: disarmskill result (switch off): would 23960=1, fixed 23961=0, errors 23962=0, registered 23963=2"
+            "ts3fixes: disarmskill result, switch on: would 23960=1, fixed 23961=1, errors 23962=0, registered 23963=2",
+            "ts3fixes: disarmskill result, switch off: would 23960=1, fixed 23961=0, errors 23962=0, registered 23963=2"
           ]
         },
         "^FAIL\\b": {
@@ -93,11 +93,11 @@
       "timeoutMin": 18,
       "logRequire": {
         "^ts3fixes: settings on: (.*, )?kCanopicJars(, |$)": 1,
-        "^ts3fixes: canopicjars result \\(switch off\\): would \\d+=[1-9]": 1,
-        "^ts3fixes: canopicjars result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+        "^ts3fixes: canopicjars result, switch off: would \\d+=[1-9]": 1,
+        "^ts3fixes: canopicjars result, switch on: .*fixed \\d+=[1-9]": 1
       },
       "logForbid": {
-        "^ts3fixes: canopicjars result .*errors \\d+=[1-9]": 0,
+        "^ts3fixes: canopicjars result.*errors \\d+=[1-9]": 0,
         "^FAIL\\b": 0
       },
       "regexCases": {
@@ -111,33 +111,33 @@
             "ts3fixes: settings on: kAaa, kZzz"
           ]
         },
-        "^ts3fixes: canopicjars result \\(switch off\\): would \\d+=[1-9]": {
+        "^ts3fixes: canopicjars result, switch off: would \\d+=[1-9]": {
           "match": [
-            "ts3fixes: canopicjars result (switch off): would 23964=1, fixed 23965=0, errors 23966=0"
+            "ts3fixes: canopicjars result, switch off: would 23964=1, fixed 23965=0, errors 23966=0"
           ],
           "noMatch": [
-            "ts3fixes: canopicjars result (switch off): would 23964=0, fixed 23965=0, errors 23966=0",
-            "ts3fixes: canopicjars result (switch on): would 23964=1, fixed 23965=1, errors 23966=0",
-            "canopicjars result (switch off): would 23964=1, fixed 23965=0, errors 23966=0"
+            "ts3fixes: canopicjars result, switch off: would 23964=0, fixed 23965=0, errors 23966=0",
+            "ts3fixes: canopicjars result, switch on: would 23964=1, fixed 23965=1, errors 23966=0",
+            "canopicjars result, switch off: would 23964=1, fixed 23965=0, errors 23966=0"
           ]
         },
-        "^ts3fixes: canopicjars result \\(switch on\\): .*fixed \\d+=[1-9]": {
+        "^ts3fixes: canopicjars result, switch on: .*fixed \\d+=[1-9]": {
           "match": [
-            "ts3fixes: canopicjars result (switch on): would 23964=1, fixed 23965=1, errors 23966=0"
+            "ts3fixes: canopicjars result, switch on: would 23964=1, fixed 23965=1, errors 23966=0"
           ],
           "noMatch": [
-            "ts3fixes: canopicjars result (switch on): would 23964=1, fixed 23965=0, errors 23966=0",
-            "ts3fixes: canopicjars result (switch off): would 23964=1, fixed 23965=0, errors 23966=0",
-            "canopicjars result (switch on): would 23964=1, fixed 23965=1, errors 23966=0"
+            "ts3fixes: canopicjars result, switch on: would 23964=1, fixed 23965=0, errors 23966=0",
+            "ts3fixes: canopicjars result, switch off: would 23964=1, fixed 23965=0, errors 23966=0",
+            "canopicjars result, switch on: would 23964=1, fixed 23965=1, errors 23966=0"
           ]
         },
-        "^ts3fixes: canopicjars result .*errors \\d+=[1-9]": {
+        "^ts3fixes: canopicjars result.*errors \\d+=[1-9]": {
           "match": [
-            "ts3fixes: canopicjars result (switch on): would 23964=1, fixed 23965=1, errors 23966=2"
+            "ts3fixes: canopicjars result, switch on: would 23964=1, fixed 23965=1, errors 23966=2"
           ],
           "noMatch": [
-            "ts3fixes: canopicjars result (switch on): would 23964=1, fixed 23965=1, errors 23966=0",
-            "ts3fixes: canopicjars result (switch off): would 23964=1, fixed 23965=0, errors 23966=0"
+            "ts3fixes: canopicjars result, switch on: would 23964=1, fixed 23965=1, errors 23966=0",
+            "ts3fixes: canopicjars result, switch off: would 23964=1, fixed 23965=0, errors 23966=0"
           ]
         },
         "^FAIL\\b": {
