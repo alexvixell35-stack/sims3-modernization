@@ -14171,6 +14171,16 @@
       "what": "rakepick 13210-13212 (refused npc / refused hh / errors)",
       "at": "2026-12-21T08:30:00.000Z",
       "worktree": "<worktree>"
+    },
+    {
+      "id": "fixes-14040",
+      "kind": "fixes",
+      "from": 14040,
+      "to": 14049,
+      "by": "svc-build-1221",
+      "what": "rakepick would (runtime switch off, EA's answer kept): NPC / household or selected (rakepickhh); 14042-14049 spare",
+      "at": "2026-12-21T12:00:00.000Z",
+      "worktree": "<worktree>"
     }
   ]
 }

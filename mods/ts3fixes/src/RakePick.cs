@@ -24,11 +24,13 @@ namespace Ts3Fixes
     // EA's refused traits. EA's Test runs after that unchanged. A player order (not autonomous) is not touched. NPCs with
     // rakepick; household and selected Sims also need rakepickhh.
     //
-    // Counters: [13210] refused (NPC), [13211] refused (household or selected), [13212] errors (EA's answer kept).
+    // Counters: [13210] refused (NPC), [13211] refused (household or selected), [13212] errors (EA's answer kept); would
+    // (the same case, EA's answer kept because the switch is off): [14040] NPC (rakepick off), [14041] household or selected
+    // (rakepick or rakepickhh off).
     // Check: RakePickChecks.cs.
     public static partial class Fixes
     {
-        const int kRkpNpc = 13210, kRkpHh = 13211, kRkpErrors = 13212;
+        const int kRkpNpc = 13210, kRkpHh = 13211, kRkpErrors = 13212, kRkpWouldNpc = 14040, kRkpWouldHh = 14041;
         delegate bool RkpCanRakeFn(Sim actor, Lot targetLot, LotLocation location);
         static readonly Type sRkpDef = typeof(LeafPile.AutonomousRake).GetNestedType("Definition", BindingFlags.Public | BindingFlags.NonPublic);
         static readonly RkpCanRakeFn sRkpCanRake = RkpCanRakeMethod();
@@ -94,8 +96,12 @@ namespace Ts3Fixes
                     {
                         bool player = IsPlayerSim(a);
                         bool on = ShortcutOn("rakepick") && (!player || ShortcutOn("rakepickhh"));
-                        if (on && RkpRefuse(true, RkpRunTile(a) == 0, true))
+                        // Read-only detection, the same work on and off (the hook is installed only when a switch was on at
+                        // load; AutonomousRake is advertised only to maids, butlers, babysitters, cleaner bots and Neat Sims,
+                        // in Seasons with leaves on the lot). Switch off (or a household Sim without rakepickhh): count "would".
+                        if (RkpRefuse(true, RkpRunTile(a) == 0, true))
                         {
+                            if (!on) { c[player ? kRkpWouldHh : kRkpWouldNpc]++; return TestOrig(a, target, isAutonomous, ref greyedOutTooltipCallback); }
                             c[player ? kRkpHh : kRkpNpc]++;
                             return false;
                         }

@@ -255753,5 +255753,301 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "rakepick-force",
+    "bug": "Seasons: AutonomousRake's Test passes when any leaf tile on the lot is rakeable, but Run takes only the closest leaf tile in the Sim's own room and level; a Sim indoors gets none, Run returns false with nothing done and autonomy picks it again (docs/2503)",
+    "fix": "ts3fixes RakePick.cs: rakepick (default on, NPCs) + rakepickhh (default off, household and selected Sims), docs/2503",
+    "save": "Baseline-BP-Spring (Seasons; an NPC indoors on a lot and a household Sim indoors on the home lot)",
+    "note": "Case trace: Definition.Test (Seasons on, snow not medium/deep) returns true when any World.GetLeavesTiles tile of a.LotCurrent passes CanLocationBeRakedBySim; Run calls Rake.GetClosestLeafPuddle(lot at the Sim's position, its tile), which keeps only tiles with the Sim's room and level, and returns false when there is none (no fallback; the Rake is never pushed). The force step sets 3 outdoor ground tiles to leaves with EA's World.SetLeaves on the lot of a Sim standing indoors (room != 0), then calls EA's autonomous Test and EA's Run tile pick; NPC case for rakepick, household case for rakepickhh. The setup step before puts the active Sim at the fridge (indoors). Setup fails the job when no such Sim or no free outdoor tile exists. Built 2026-12-21 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off (both switches off) would 14040 (NPC) and would hh 14041 up, Test true with no Run tile; on (both on) fixed 13210 and fixed hh 13211 up, Test false; errors 13212 = 0.",
+    "switches": [
+      "rakepick",
+      "rakepickhh"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 20
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "evening: Sims at home, indoors"
+      },
+      {
+        "cmd": "setup_sims",
+        "args": {
+          "sims": [
+            "active"
+          ],
+          "near": "@type:Fridge"
+        },
+        "setup": true,
+        "waitS": 3,
+        "note": "the active household Sim indoors at the fridge"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "paused"
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "nobody moves between setup and trigger"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "rakepick": false,
+          "rakepickhh": false
+        },
+        "mustMatch": "\"rakepick\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "rakepick_force",
+        "args": {
+          "op": "setup",
+          "scope": "npc"
+        },
+        "waitS": 1,
+        "note": "off arm, npc: a Sim indoors, 3 outdoor leaf tiles on its lot"
+      },
+      {
+        "cmd": "rakepick_force",
+        "args": {
+          "op": "trigger",
+          "scope": "npc"
+        },
+        "waitS": 1,
+        "note": "off arm, npc: EA's autonomous AutonomousRake Test and Run's tile pick"
+      },
+      {
+        "cmd": "rakepick_force",
+        "args": {
+          "op": "read",
+          "scope": "npc"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm, npc verdict"
+      },
+      {
+        "cmd": "rakepick_force",
+        "args": {
+          "op": "setup",
+          "scope": "hh"
+        },
+        "waitS": 1,
+        "note": "off arm, hh: a Sim indoors, 3 outdoor leaf tiles on its lot"
+      },
+      {
+        "cmd": "rakepick_force",
+        "args": {
+          "op": "trigger",
+          "scope": "hh"
+        },
+        "waitS": 1,
+        "note": "off arm, hh: EA's autonomous AutonomousRake Test and Run's tile pick"
+      },
+      {
+        "cmd": "rakepick_force",
+        "args": {
+          "op": "read",
+          "scope": "hh"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm, hh verdict"
+      },
+      {
+        "cmd": "rakepick_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: clear the leaves"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RakePickCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off, rakepickhh off\\): would \\d+=[1-9]\\d*, would hh \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "rakepick": true,
+          "rakepickhh": true
+        },
+        "mustMatch": "\"rakepick\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "rakepick_force",
+        "args": {
+          "op": "setup",
+          "scope": "npc"
+        },
+        "waitS": 1,
+        "note": "on arm, npc: a Sim indoors, 3 outdoor leaf tiles on its lot"
+      },
+      {
+        "cmd": "rakepick_force",
+        "args": {
+          "op": "trigger",
+          "scope": "npc"
+        },
+        "waitS": 1,
+        "note": "on arm, npc: EA's autonomous AutonomousRake Test and Run's tile pick"
+      },
+      {
+        "cmd": "rakepick_force",
+        "args": {
+          "op": "read",
+          "scope": "npc"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm, npc verdict"
+      },
+      {
+        "cmd": "rakepick_force",
+        "args": {
+          "op": "setup",
+          "scope": "hh"
+        },
+        "waitS": 1,
+        "note": "on arm, hh: a Sim indoors, 3 outdoor leaf tiles on its lot"
+      },
+      {
+        "cmd": "rakepick_force",
+        "args": {
+          "op": "trigger",
+          "scope": "hh"
+        },
+        "waitS": 1,
+        "note": "on arm, hh: EA's autonomous AutonomousRake Test and Run's tile pick"
+      },
+      {
+        "cmd": "rakepick_force",
+        "args": {
+          "op": "read",
+          "scope": "hh"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm, hh verdict"
+      },
+      {
+        "cmd": "rakepick_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: clear the leaves"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RakePickCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on, rakepickhh on\\): .*fixed \\d+=[1-9]\\d*, fixed hh \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "rakepick": true,
+          "rakepickhh": false
+        },
+        "note": "switches back to the defaults"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "rakepick": true,
+          "rakepickhh": false
+        },
+        "note": "switches back to the defaults"
+      },
+      {
+        "cmd": "rakepick_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "clear the forced leaves"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        }
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\":\"rakepick force npc (switch off): Ann Lee indoors, 3 outdoor leaf tiles; EA's Run tile none, autonomous Test True; would 1, refused 0, errors 0; verdict: BROKEN\",\"would_14040\":1}"
+        ],
+        "noMatch": [
+          "{\"line\":\"rakepick force hh (switch on): Bo Bunch indoors, 3 outdoor leaf tiles; EA's Run tile none, autonomous Test False; would 0, refused 1, errors 0; verdict: FIXED\",\"fixed_13211\":1}",
+          "{\"line\":\"rakepick force npc (switch off): Ann Lee indoors, 3 outdoor leaf tiles; EA's Run tile none, autonomous Test True; would 1, refused 0, errors 0; verdict: NOBUG\",\"would_14040\":1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\":\"rakepick force hh (switch on): Bo Bunch indoors, 3 outdoor leaf tiles; EA's Run tile none, autonomous Test False; would 0, refused 1, errors 0; verdict: FIXED\",\"fixed_13211\":1}"
+        ],
+        "noMatch": [
+          "{\"line\":\"rakepick force npc (switch off): Ann Lee indoors, 3 outdoor leaf tiles; EA's Run tile none, autonomous Test True; would 1, refused 0, errors 0; verdict: BROKEN\",\"would_14040\":1}",
+          "{\"line\":\"rakepick force hh (switch on): Bo Bunch indoors, 3 outdoor leaf tiles; EA's Run tile none, autonomous Test False; would 0, refused 1, errors 0; verdict: NOBUG\",\"fixed_13211\":1}"
+        ]
+      },
+      "\"rakepick\":false": {
+        "match": [
+          "{\"rakepick\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"rakepick\":true}"
+        ]
+      },
+      "\"rakepick\":true": {
+        "match": [
+          "{\"rakepick\":true}"
+        ],
+        "noMatch": [
+          "{\"rakepick\":false}"
+        ]
+      },
+      "\\(switch off, rakepickhh off\\): would \\d+=[1-9]\\d*, would hh \\d+=[1-9]": {
+        "match": [
+          "rakepick result (switch off, rakepickhh off): would 14040=1, would hh 14041=1, fixed 13210=0, fixed hh 13211=0, errors 13212=0"
+        ],
+        "noMatch": [
+          "rakepick result (switch on, rakepickhh on): would 14040=1, would hh 14041=1, fixed 13210=1, fixed hh 13211=1, errors 13212=0",
+          "rakepick result (switch off, rakepickhh off): would 14040=1, would hh 14041=0, fixed 13210=0, fixed hh 13211=0, errors 13212=0"
+        ]
+      },
+      "\\(switch on, rakepickhh on\\): .*fixed \\d+=[1-9]\\d*, fixed hh \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "rakepick result (switch on, rakepickhh on): would 14040=1, would hh 14041=1, fixed 13210=1, fixed hh 13211=1, errors 13212=0"
+        ],
+        "noMatch": [
+          "rakepick result (switch off, rakepickhh off): would 14040=1, would hh 14041=1, fixed 13210=0, fixed hh 13211=0, errors 13212=0",
+          "rakepick result (switch on, rakepickhh on): would 14040=1, would hh 14041=1, fixed 13210=1, fixed hh 13211=1, errors 13212=2",
+          "rakepick result (switch on, rakepickhh on): would 14040=1, would hh 14041=1, fixed 13210=1, fixed hh 13211=0, errors 13212=0"
+        ]
+      }
+    }
   }
 ]

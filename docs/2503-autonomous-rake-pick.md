@@ -51,11 +51,12 @@ EA's `Test` then runs unchanged (snow, and its own tile scan).
 | 13210 | autonomous AutonomousRake refused, NPC |
 | 13211 | refused, household or selected Sim |
 | 13212 | errors (EA's answer kept) |
+| 14040 | would: the same case for an NPC with rakepick off (EA's answer kept) |
+| 14041 | would: the same case for a household or selected Sim with rakepick or rakepickhh off |
 
 ## Proof status
 
-Not run in game. Offline: build and self-checks only. Forced repro to run later: in autumn, set 3 leaf tiles outside a
-house and put a hired maid (or a Neat Sim) in a closed room inside. Call `AutonomousRake.Singleton` Test (autonomous), then
-Run. With the switch off, Test is true, Run is false, and no Rake is queued (`RakePickCheck run` counts the Sim in "no
-usable tile"). With it on, Test is false and 13210 (or 13211) counts. Then count AutonomousRake picks over 30
-sim-minutes with autshadow: off keeps picking, on stays at 0 while the Sim is inside.
+Forced repro `rakepick-force`, queue `tools/harness/queues/force-rakepick-1221.json` (both switches). The agent step
+`rakepick_force` puts leaves on 3 outdoor tiles of the lot of a Sim standing indoors (an NPC, then a household Sim) and calls
+EA's autonomous Test and Run's tile pick, off then on. Off must show `would` 14040 and 14041 with Test true and no Run tile;
+on `fixed` 13210 and 13211 with Test false; errors 13212 at 0. Built from code, not yet run in game.

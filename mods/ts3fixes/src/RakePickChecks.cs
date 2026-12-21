@@ -12,12 +12,19 @@ namespace Ts3Fixes
         //   can use. Rows: refuse when on and unusable; usable, player order or switch off -> EA. Reason rows: refused trait /
         //   no tile / world lot / pool / EA's CanLocationBeRakedBySim says no / usable.
         //   live: Sims on lots with leaves now, and how many of them EA's test would pass for while Run has no usable tile.
-        //   result  counters 13210-13212
+        //   result  one line "rakepick result (switch on|off, rakepickhh on|off): would 14040=, would hh 14041=, fixed 13210=, fixed hh 13211=, errors 13212=" (also to ts3native.log)
         public static object RakePickCheck(string what)
         {
             int[] c = PatchCounters();
             string counters = "rakepick: refused npc 13210=" + c[13210] + ", refused hh 13211=" + c[13211] + ", errors 13212=" + c[13212];
-            if (what == "result") return counters;
+            if (what == "result")
+            {
+                string line = "rakepick result (switch " + (ShortcutOn("rakepick") ? "on" : "off") + ", rakepickhh " + (ShortcutOn("rakepickhh") ? "on" : "off")
+                    + "): would 14040=" + c[14040] + ", would hh 14041=" + c[14041] + ", fixed 13210=" + c[13210] + ", fixed hh 13211=" + c[13211]
+                    + ", errors 13212=" + c[13212];
+                DiagLine(line);
+                return line;
+            }
             if (what != "run") return "rakepick <run|result>";
             bool on = ShortcutOn("rakepick"), hh = ShortcutOn("rakepickhh");
             bool rows = RkpRefuse(true, false, true) && !RkpRefuse(true, true, true) && !RkpRefuse(false, false, true) && !RkpRefuse(true, false, false)
