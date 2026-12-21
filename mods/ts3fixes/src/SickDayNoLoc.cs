@@ -15,7 +15,7 @@ using Sims3.UI;
 
 namespace Ts3Fixes
 {
-    // sickdaynolochh (tuning kSickDayNoLocHh, default off; docs/968). EA bug fix: calling in sick in an active career.
+    // sickdaynolochh (tuning kSickDayNoLocHh, default on since 2026-12-21: EA intent; docs/968). EA bug fix: calling in sick in an active career.
     //
     // [verified, decompiled Occupation / Career / AcademicCareer / Phone.CallToTakeUnpaidTimeOff / RabbitHole] Occupation.CareerLoc
     // is null for every occupation but Career and AcademicCareer, and ActiveCareer keeps the base IsEligibleForUnpaidTimeOff
@@ -42,10 +42,13 @@ namespace Ts3Fixes
     // occupation with a workplace runs EA's code unchanged. sSdnFakeDay is not saved: after a reload the pending caught roll
     // of that day is dropped (the Sim is not caught).
     // Counters [6960] sick calls finished by the hook, [6961] of those fake, [6962] day ends handled, [6963] caught,
-    // [6964] EA flags moved at world load, [6965] errors; 6966-6969 spare. Check: SickDayNoLocCheck.
+    // [6964] EA flags moved at world load, [6965] errors; 6966-6969 spare. Would (switch off at run time, EA's code ran; the
+    // hooks stay installed when the package had the switch on): [26300] a sick / fake call of a no-workplace occupation
+    // (EA throws at CareerLoc.Owner), [26301] a work-day end with a pending fake sick day of one (EA's caught roll reads
+    // CareerLoc). The detection is the same read-only test as the on path. Check: SickDayNoLocCheck.
     public static partial class Fixes
     {
-        const int kSdn = 6960;
+        const int kSdn = 6960, kSdnWouldCall = 26300, kSdnWouldEnd = 26301;
         const BindingFlags kSdnAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
         static readonly Type sSdnCall = typeof(Phone).GetNestedType("CallToTakeUnpaidTimeOff", kSdnAll);
         static readonly Type sSdnDef = sSdnCall == null ? null : sSdnCall.GetNestedType("Definition", kSdnAll);
@@ -82,7 +85,9 @@ namespace Ts3Fixes
         internal static void SickDayNoLocWorldLoad()
         {
             if (!sSdnInstalled) return;  // no hooks: leave EA's flag alone
-            try { SdnWorldLoad(); } catch (Exception) { PatchCounters()[kSdn + 5]++; }
+            try { SdnWorldLoad(); }
+            catch (ResetException) { throw; }
+            catch (Exception) { PatchCounters()[kSdn + 5]++; }
         }
 
         public class SdnCallHook
@@ -100,8 +105,9 @@ namespace Ts3Fixes
                     {
                         fake = (bool)sSdnFake.GetValue(def);
                         bool sick = (bool)sSdnSick.GetValue(def);
-                        mine = SickDayNoLocCore.CallNeedsFix(ShortcutOn("sickdaynolochh"), occ != null, occ != null && occ.CareerLoc != null,
+                        mine = SickDayNoLocCore.CallNeedsFix(true, occ != null, occ != null && occ.CareerLoc != null,
                             sick || fake, ii.Cancelled || a == null || a.HasExitReason());
+                        if (mine && !ShortcutOn("sickdaynolochh")) { PatchCounters()[kSdnWouldCall]++; mine = false; }  // would: EA's body throws
                     }
                 }
                 catch (ResetException) { throw; }
@@ -150,6 +156,7 @@ namespace Ts3Fixes
                 SimDescription d = s != null ? s.SimDescription : null;
                 if (d != null && sSdnFakeDay.ContainsKey(d.SimDescriptionId)) sSdnFakeDay[d.SimDescriptionId] = true;
             }
+            catch (ResetException) { throw; }
             catch (Exception) { PatchCounters()[kSdn + 5]++; }
             return ListenerAction.Keep;
         }
@@ -175,7 +182,8 @@ namespace Ts3Fixes
             bool left = false;
             bool ours = id != 0 && sSdnFakeDay.TryGetValue(id, out left);
             bool ea = occ.IsFakeSickDay;
-            if (!SickDayNoLocCore.EndNeedsFix(ShortcutOn("sickdaynolochh"), false, ea, ours)) return;
+            if (!SickDayNoLocCore.EndNeedsFix(true, false, ea, ours)) return;
+            if (!ShortcutOn("sickdaynolochh")) { PatchCounters()[kSdnWouldEnd]++; return; }  // would: EA's caught roll reads CareerLoc
             if (ours) sSdnFakeDay.Remove(id);
             if (ea && occ.HasLeftHomeOnFakeSickDay) left = true;
             bool punished = occ.HasReceivedFakeSickDayPunishment;
@@ -231,9 +239,13 @@ namespace Ts3Fixes
                     && SickDayNoLocCore.CaughtChance(0.15f, 0.05f, false, false, true, 0.1f, 5, 0.02f, 0.2f) < 0.351f;
                 return "SickDayNoLocCheck run: rules " + (ok ? "ok" : "WRONG") + ", handles " + (SdnHandles() ? "ok" : "MISSING") + ", live " + CkLive("sickdaynolochh");
             }
-            return "SickDayNoLocCheck result: calls finished " + c[kSdn] + " (fake " + c[kSdn + 1] + "), day ends " + c[kSdn + 2] + ", caught " + c[kSdn + 3]
-                + ", flags moved at load " + c[kSdn + 4] + ", errors " + c[kSdn + 5] + ", pending " + sSdnFakeDay.Count
-                + ", switch sickdaynolochh " + (ShortcutOn("sickdaynolochh") ? "on" : "off");
+            // result: one log line (queue logRequire reads ts3native.log). would = EA's throwing path ran with the switch off.
+            string line = "sickdaynolochh result (switch " + (ShortcutOn("sickdaynolochh") ? "on" : "off") + "): would " + kSdnWouldCall + "=" + c[kSdnWouldCall]
+                + ", fixed " + kSdn + "=" + c[kSdn] + ", errors " + (kSdn + 5) + "=" + c[kSdn + 5] + ", fake " + (kSdn + 1) + "=" + c[kSdn + 1]
+                + ", day end would " + kSdnWouldEnd + "=" + c[kSdnWouldEnd] + ", day ends " + (kSdn + 2) + "=" + c[kSdn + 2] + ", caught " + (kSdn + 3) + "=" + c[kSdn + 3]
+                + ", flags moved " + (kSdn + 4) + "=" + c[kSdn + 4] + ", pending " + sSdnFakeDay.Count;
+            if (what == "result") DiagLine(line);
+            return line;
         }
     }
 }

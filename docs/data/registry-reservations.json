@@ -11196,6 +11196,15 @@
       "by": "alexvixell35-stack",
       "what": "bridgeguard (BridgeGuard.cs; first built as carseatbridge), contributor range, reserved by hand: free in source and registry",
       "at": "2026-12-02T16:00:00.000Z"
+    },
+    {
+      "id": "fixes-26300",
+      "kind": "fixes",
+      "from": 26300,
+      "to": 26309,
+      "by": "repro-1221",
+      "what": "sickdaynolochh would counters (SickDayNoLoc.cs, #930, docs/968): 26300 call, 26301 day end; 26302-26309 spare",
+      "at": "2026-12-21T11:00:00.000Z"
     }
   ]
 }

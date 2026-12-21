@@ -62,6 +62,14 @@ To prove in game: a household firefighter or stylist, 0-4 h before the shift, Ph
 Nauseous / Allergy Haze) or the fake sick day; off = script error at the end of the call, on = approval notice and
 6960 +1; then a rabbit-hole visit the same day (off = error on exit) and the work-day end (6962 +1).
 
+Would counters (with the switch off at run time): 26300 a sick / fake call that EA's body throws on, 26301 a work-day end
+with a pending fake day of a no-workplace occupation (`sickdaynolochh_would`, `sickdaynolochh_dayend_would`). `result`
+logs `sickdaynolochh result (switch on|off): would 26300=.., fixed 6960=.., errors 6965=..`.
+Forced repro (2026-12-21): `sickdaynoloc-force`, queue `tools/harness/queues/force-pr930-1221.json`, agent step
+`sickdaynoloc_force`. It puts a household Sim in an active career and calls EA's fake-sick-day OnCallFinished once per arm:
+off = NullReferenceException (would), on = call finished (fixed). The day end is not forced (EA's roll is random).
+Built from code, not yet run in game.
+
 ## 4. Siblings
 
 Rule `tools/static/semgrep-acareer/careerloc-no-null.yml` (`<x>.CareerLoc.<member>` with no null test), run over the
