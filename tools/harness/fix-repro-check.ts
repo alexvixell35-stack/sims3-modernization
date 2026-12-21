@@ -25,8 +25,8 @@ const MONO ='Mono offload, parked: no Mono game runs allowed now (memory mono-pa
 const DEADSIM = 'opt-in, Dalexlol leak stress (#40, al342-al358)';
 // Switches with no repro on purpose. Dead ends: "dead end: <evidence>"; diagnostics; parked work.
 export const EXEMPT: Record<string, string> = {
-  petfloor: 'placement fix for pets EA puts on a floor they cannot leave (docs/887): proven on the s960 route-storm setup with story-progression AddPet, not a repros.json repro yet',
-  petfloorhh: 'household gate of petfloor (docs/887): same placement rule for household and selected pets; not run in game yet',
+  petfloor: 'placement fix for pets EA puts on a floor they cannot leave (docs/887): not forced (repro-1221): the stranded check plans the pet\'s own route out, so the case needs a lot floor reachable only by stairs (porch or upper-level front door) with a puppy or kitten placed there; no agent step builds stairs or a second floor (build_layout is single-level) and the baseline saves hold no such lot in a fixed place. Proven on the s960 route-storm setup with story-progression AddPet. Normal play: stranded spots 5263 and would 5269 with the switch off, moved 5264 / 5265 / 5271 on, no spot 5267, errors 5262 stays 0; dumped as petfloor_* by the agent',
+  petfloorhh: 'household gate of petfloor (docs/887): not forced, same missing stairs layout as petfloor; household pets count in the same 5263-5271 (would 5269 when petfloorhh is off)',
   petfloorlog: DIAG,
   rhimportcache: 'load-time cache during the world-file character import (docs/130): measured by new-game load A/B on Sims University, not a forced live-mode repro',
   rhimportcacheverify: DIAG,
