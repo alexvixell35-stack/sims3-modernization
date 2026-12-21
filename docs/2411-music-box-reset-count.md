@@ -1,6 +1,6 @@
 # 2411: a music box reset while in use blocks autonomous music box use on its lot (musicboxreset)
 
-Status: built from code, default off, **not yet run in game**. Switch `musicboxreset`, tuning `kMusicBoxReset`. Counters 12906-12908, in the angles-G block 12900-12959 reserved by hand (`kCounterSlots` 12960). Found by the angles-G sweep of 2026-12-21 (collection or count changed in a callback that a reset skips).
+Status: built from code, default ON since 2026-12-21, **not yet run in game**. Switch `musicboxreset`, tuning `kMusicBoxReset`. Counters 12906-12908, in the angles-G block 12900-12959 reserved by hand (`kCounterSlots` 12960). Found by the angles-G sweep of 2026-12-21 (collection or count changed in a callback that a reset skips).
 
 ## 1. EA code [verified, decompiled]
 
@@ -35,3 +35,5 @@ Check: `MusicBoxResetCheck run|result` gives count rows and a live count of lots
   - the static count is not cleared between worlds in one session;
   - `Stereo.mSimsWithinStereoBroadcast` can keep a Sim whose broadcaster exit never came, and is then dereferenced on a kids-station change.
 - No NRaas, zoezoe or other third-party code was used. Overwatch resets objects but does not touch this count.
+
+**Default ON (2026-12-21).** `musicboxreset` now default to ON (`kMusicBoxReset` True in the tuning XML and in `Instantiator.cs`): each restores EA's own intended behaviour (EA's own release, guard or answer path), so it ships on for every Sim. Set the tuning to False to turn it off.
