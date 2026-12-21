@@ -1,0 +1,229 @@
+{
+  "note": "Forced repros of PR 1141 (docs/2055, 2026-12-21): classsocializetime, scholarshipprobation, academiccoworkers off then on (runtime switches, default on, hh twins flipped with them); one job each, NPC Sims and throw-away objects only. Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-classsocializetime",
+      "note": "[est 8 min] classsocializetime off then on: EA's SocializeTone Update for two NPC students after one hour; off = B gets 0 min (would 24040), on = 60 (fixed 24043).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "classsocializetime-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kClassSocializeTime(, |$)": 1,
+        "^ts3fixes: classsocializetime result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: classsocializetime result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: classsocializetime result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: classsocializetime result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: classsocializetime result (switch off): would 24040=1, fixed 24043=0, errors 24046=0"
+          ],
+          "noMatch": [
+            "ts3fixes: classsocializetime result (switch off): would 24040=0, fixed 24043=0, errors 24046=0",
+            "ts3fixes: classsocializetime result (switch on): would 24040=1, fixed 24043=1, errors 24046=0",
+            "classsocializetime result (switch off): would 24040=1, fixed 24043=0, errors 24046=0"
+          ]
+        },
+        "^ts3fixes: classsocializetime result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: classsocializetime result (switch on): would 24040=1, fixed 24043=1, errors 24046=0"
+          ],
+          "noMatch": [
+            "ts3fixes: classsocializetime result (switch on): would 24040=1, fixed 24043=0, errors 24046=0",
+            "ts3fixes: classsocializetime result (switch off): would 24040=1, fixed 24043=0, errors 24046=0",
+            "classsocializetime result (switch on): would 24040=1, fixed 24043=1, errors 24046=0"
+          ]
+        },
+        "^ts3fixes: classsocializetime result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: classsocializetime result (switch on): would 24040=1, fixed 24043=1, errors 24046=2"
+          ],
+          "noMatch": [
+            "ts3fixes: classsocializetime result (switch on): would 24040=1, fixed 24043=1, errors 24046=0",
+            "ts3fixes: classsocializetime result (switch off): would 24040=1, fixed 24043=0, errors 24046=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        },
+        "^ts3fixes: settings on: (.*, )?kClassSocializeTime(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kClassSocializeTime, kZzz",
+            "ts3fixes: settings on: kClassSocializeTime"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kClassSocializeTimeX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        }
+      }
+    },
+    {
+      "id": "force-scholarshipprobation",
+      "note": "[est 8 min] scholarshipprobation off then on: EA's RenewSholarship for a passing term on probation; off = still on (would 24041), on = cleared (fixed 24044).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "scholarshipprobation-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kScholarshipProbation(, |$)": 1,
+        "^ts3fixes: scholarshipprobation result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: scholarshipprobation result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: scholarshipprobation result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: scholarshipprobation result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: scholarshipprobation result (switch off): would 24041=1, fixed 24044=0, errors 24047=0"
+          ],
+          "noMatch": [
+            "ts3fixes: scholarshipprobation result (switch off): would 24041=0, fixed 24044=0, errors 24047=0",
+            "ts3fixes: scholarshipprobation result (switch on): would 24041=1, fixed 24044=1, errors 24047=0",
+            "scholarshipprobation result (switch off): would 24041=1, fixed 24044=0, errors 24047=0"
+          ]
+        },
+        "^ts3fixes: scholarshipprobation result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: scholarshipprobation result (switch on): would 24041=1, fixed 24044=1, errors 24047=0"
+          ],
+          "noMatch": [
+            "ts3fixes: scholarshipprobation result (switch on): would 24041=1, fixed 24044=0, errors 24047=0",
+            "ts3fixes: scholarshipprobation result (switch off): would 24041=1, fixed 24044=0, errors 24047=0",
+            "scholarshipprobation result (switch on): would 24041=1, fixed 24044=1, errors 24047=0"
+          ]
+        },
+        "^ts3fixes: scholarshipprobation result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: scholarshipprobation result (switch on): would 24041=1, fixed 24044=1, errors 24047=2"
+          ],
+          "noMatch": [
+            "ts3fixes: scholarshipprobation result (switch on): would 24041=1, fixed 24044=1, errors 24047=0",
+            "ts3fixes: scholarshipprobation result (switch off): would 24041=1, fixed 24044=0, errors 24047=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        },
+        "^ts3fixes: settings on: (.*, )?kScholarshipProbation(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kScholarshipProbation, kZzz",
+            "ts3fixes: settings on: kScholarshipProbation"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kScholarshipProbationX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        }
+      }
+    },
+    {
+      "id": "force-academiccoworkers",
+      "note": "[est 8 min] academiccoworkers off then on: EA's InRabbitHole start for an NPC whose academic Coworkers is null; off = still null (would 24042), on = empty list (fixed 24045).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "academiccoworkers-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kAcademicCoworkers(, |$)": 1,
+        "^ts3fixes: academiccoworkers result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: academiccoworkers result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: academiccoworkers result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: academiccoworkers result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: academiccoworkers result (switch off): would 24042=1, fixed 24045=0, errors 24048=0"
+          ],
+          "noMatch": [
+            "ts3fixes: academiccoworkers result (switch off): would 24042=0, fixed 24045=0, errors 24048=0",
+            "ts3fixes: academiccoworkers result (switch on): would 24042=1, fixed 24045=1, errors 24048=0",
+            "academiccoworkers result (switch off): would 24042=1, fixed 24045=0, errors 24048=0"
+          ]
+        },
+        "^ts3fixes: academiccoworkers result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: academiccoworkers result (switch on): would 24042=1, fixed 24045=1, errors 24048=0"
+          ],
+          "noMatch": [
+            "ts3fixes: academiccoworkers result (switch on): would 24042=1, fixed 24045=0, errors 24048=0",
+            "ts3fixes: academiccoworkers result (switch off): would 24042=1, fixed 24045=0, errors 24048=0",
+            "academiccoworkers result (switch on): would 24042=1, fixed 24045=1, errors 24048=0"
+          ]
+        },
+        "^ts3fixes: academiccoworkers result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: academiccoworkers result (switch on): would 24042=1, fixed 24045=1, errors 24048=2"
+          ],
+          "noMatch": [
+            "ts3fixes: academiccoworkers result (switch on): would 24042=1, fixed 24045=1, errors 24048=0",
+            "ts3fixes: academiccoworkers result (switch off): would 24042=1, fixed 24045=0, errors 24048=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        },
+        "^ts3fixes: settings on: (.*, )?kAcademicCoworkers(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kAcademicCoworkers, kZzz",
+            "ts3fixes: settings on: kAcademicCoworkers"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kAcademicCoworkersX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        }
+      }
+    }
+  ]
+}

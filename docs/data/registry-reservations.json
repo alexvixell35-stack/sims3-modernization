@@ -14141,6 +14141,16 @@
       "what": "npcloopexit / npcstallend why / posturecastguard, docs/719",
       "at": "2026-12-09T14:00:00.000Z",
       "worktree": "/home/<user>/dev/s3m-npcloopexit"
+    },
+    {
+      "id": "fixes-24040",
+      "kind": "fixes",
+      "from": 24040,
+      "to": 24079,
+      "by": "svc-build-1221",
+      "what": "unifix1215 24040-24048 would/fixed/errors per fix (UniFix1215.cs), 24049-24079 spare",
+      "at": "2026-12-21T12:00:00.000Z",
+      "worktree": "<worktree>"
     }
   ]
 }
