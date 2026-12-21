@@ -1,0 +1,52 @@
+{
+  "note": "Forced repro(s) of #844: boatexitbusy-check, sitonsimseat-check, snowcatchnosm-check; queue added 2026-12-21 for the in-game proof (the repros were already on the branch). Verdict lines come from the repro steps' mustMatch.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-boatexitbusy-check",
+      "note": "[est 6 min] boatexitbusy-check: off: 'verdict: BROKEN'. on: 'verdict: FIXED'.",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-SV-Spring",
+      "run": {
+        "repro": "boatexitbusy-check"
+      },
+      "timeoutMin": 20
+    },
+    {
+      "id": "force-sitonsimseat-check",
+      "note": "[est 6 min] sitonsimseat-check: off: 'verdict: BROKEN'. on: 'verdict: FIXED'.",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-SV-Spring",
+      "run": {
+        "repro": "sitonsimseat-check"
+      },
+      "timeoutMin": 20
+    },
+    {
+      "id": "force-snowcatchnosm-check",
+      "note": "[est 6 min] snowcatchnosm-check: off: 'verdict: BROKEN'. on: 'verdict: FIXED'.",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-SV-Spring",
+      "run": {
+        "repro": "snowcatchnosm-check"
+      },
+      "timeoutMin": 20
+    }
+  ]
+}
