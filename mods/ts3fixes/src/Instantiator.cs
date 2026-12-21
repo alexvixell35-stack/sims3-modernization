@@ -897,7 +897,7 @@ namespace Ts3Fixes
         [Tunable] public static bool kMailDogChaser = true;    // maildogchaser (docs/582 §6): mail carrier's chasing dog cleared when the chase ends (EA kept it for every later delivery)
         [Tunable] public static bool kLifeguardSurvey = true;    // lifeguardsurvey (docs/582 §7): completed lifeguard beach survey's repeating event alarm removed (EA left it throwing forever); load removes saved orphans
         [Tunable] public static bool kMoonRiseListener = true;    // moonriselistener (docs/582 §8): fairy / werewolf kMoonRise listener removed before EA re-adds it at each instantiation
-        [Tunable] public static bool kPassportOccult = false;     // passportoccult (docs/2096): Passport.RemoveCommon's re-add of an occult the Sim still holds is skipped, so the old instance's alarms and listeners do not leak and its state is kept
+        [Tunable] public static bool kPassportOccult = true;     // ON (EA intent, 2026-12-21); passportoccult (docs/2096): Passport.RemoveCommon's re-add of an occult the Sim still holds is skipped, so the old instance's alarms and listeners do not leak and its state is kept
         [Tunable] public static bool kHolidayLights = true;    // holidaylights (docs/582 §9): holiday house lights: pulse of at least 1, held trickle alarm removed before re-add and unsaved; load removes orphan trickle alarms
         [Tunable] public static bool kDoorLockOwner = true;    // doorlockowner (docs/582 B4 §1): door locks to a dead or moved-out owner opened, re-pointed or pruned (household-visible)
         [Tunable] public static bool kElevatorKitten = true;    // elevatorkitten (docs/582 B4 §2): kittens and puppies refused by the elevator route planner as the doors refuse them
