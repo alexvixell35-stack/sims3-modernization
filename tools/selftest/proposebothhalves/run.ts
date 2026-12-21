@@ -22,7 +22,7 @@ execFileSync(exe, [], { stdio: 'inherit' });
 const fail = (m: string) => { console.log('FAIL ' + m); process.exit(1); };
 const rd = (n: string) => readFileSync(join(SRC, n), 'utf8');
 const inst = rd('Instantiator.cs'), glue = rd('ProposeBothHalves.cs'), fixes = rd('Fixes.cs');
-if (!inst.includes('[Tunable] public static bool kProposeBothHalves = false;')) fail('kProposeBothHalves must exist, default off');
+if (!inst.includes('[Tunable] public static bool kProposeBothHalves = true;')) fail('kProposeBothHalves must exist, default on (EA intent, 2026-12-21)');
 if (!fixes.includes('case "proposebothhalves": return Instantiator.kProposeBothHalves;')) fail('switch not wired');
 const tuned = fixes.slice(fixes.indexOf('internal static void ApplyTuned('));
 if (!tuned.includes('ApplyProposeBothHalves();')) fail('ApplyProposeBothHalves must be called from ApplyTuned (tuning-gated)');
@@ -46,7 +46,7 @@ if (!attach.includes('catch (Exception) { PatchCounters()[kPbhErrors]++; }')) fa
 if (!after.includes('Simulator.Sleep(0);')) fail('the wait must yield every tick');
 if ((glue.match(/catch \(ResetException\) \{ throw; \}/g) ?? []).length < 4) fail('a reset must pass through');
 const bf = readFileSync(join(ROOT, 'tools', 'setup', 'build-fixes.ts'), 'utf8');
-if (!bf.includes('<kProposeBothHalves value="False" />')) fail('build-fixes.ts: kProposeBothHalves must ship False');
+if (!bf.includes('<kProposeBothHalves value="True" />')) fail('build-fixes.ts: kProposeBothHalves must ship True (EA intent, 2026-12-21)');
 console.log('wiring checks OK');
 
 // hand mutants: each must turn the selftest red

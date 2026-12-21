@@ -146,6 +146,14 @@ of rolling. The reply lists the rule states found; the session line shows `force
 was already picked, `no rule` when no rule has that state) and the outcome's `AnimX` / `AnimY` clip names. One couple per
 propose because a pair proposes once (Propose interaction bit) and Accept makes the proposer engaged.
 
+### 3.3 Counter line and forced repro (2026-12-21)
+
+`ProposeBothHalvesCheck "result"` now starts with one standard line, also written to ts3native.log:
+`proposebothhalves result (switch on|off): would 9722=, fixed 9721=, errors 9728=, proposer done first 9729=`.
+There is no forced repro with an off arm that shows the cut. In every measured propose (Accept, Reject) both halves end on the
+same synchronized AnimationDone tick, so there is nothing to force. In normal play `proposebothhalves_would` and
+`proposebothhalves_waited` stay 0 and `proposebothhalves_done_first` counts each propose. The existing repros still cover the switch.
+
 ## 4. Open
 
 - Reject / HarshReject: not run yet (`clumsypropose-outcomes`). If they also end with one synchronized AnimationDone, the

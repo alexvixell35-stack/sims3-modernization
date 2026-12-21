@@ -379,7 +379,7 @@ namespace Ts3Fixes
 
         // ---- check ----
         // ProposeBothHalvesCheck "watch": starts the probe (also again: extends it). "stop": ends it. "result": counters, hook
-        // state, the rule check and one part per finished propose. "rule": the rule check only.
+        // state, the rule check and one part per finished propose, after the standard "result (switch on|off)" line. "rule": the rule check only.
         public static object ProposeBothHalvesCheck(string what)
         {
             if (what == "watch") { PbhWatch(); return "proposebothhalves probe: watching"; }
@@ -400,7 +400,11 @@ namespace Ts3Fixes
             int[] c = PatchCounters();
             int sessions = 0;
             foreach (PbhSession p in sPbhSessions) if (p.Closed >= 0 && p.Start >= 0) sessions++;
-            StringBuilder b = new StringBuilder("proposebothhalves check: hooks live ");
+            // One standard line first (also to ts3native.log): "proposebothhalves result (switch on|off): would 9722=, fixed 9721=, errors 9728="
+            string line = "proposebothhalves result (switch " + (ShortcutOn("proposebothhalves") ? "on" : "off") + "): would 9722=" + c[kPbhWould]
+                + ", fixed 9721=" + c[kPbhWaited] + ", errors 9728=" + c[kPbhErrors] + ", proposer done first 9729=" + c[kPbhDone];
+            if (what == "result") DiagLine(line);
+            StringBuilder b = new StringBuilder(line).Append("; proposebothhalves check: hooks live ");
             b.Append(sPbhInstalled && CkLive("proposebothhalves").Length == 0).Append(", rule ").Append(ruleOk ? "ok" : "BROKEN")
                 .Append(", proposebothhalves ").Append(ShortcutOn("proposebothhalves") ? "on" : "off")
                 .Append("; seen ").Append(c[kPbhSeen]).Append(", waited ").Append(c[kPbhWaited]).Append(", would ").Append(c[kPbhWould])
