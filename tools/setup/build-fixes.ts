@@ -441,12 +441,12 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kFireworksFizzle value="True" />
     <kBoatRouteNull value="False" />
     <kUnseenRelax value="True" />
-    <kPrivacyGoal value="False" />
-    <kPrivacyGoalHh value="False" />
-    <kDeadGoal value="False" />
-    <kDeadGoalHh value="False" />
+    <kPrivacyGoal value="True" />
+    <kPrivacyGoalHh value="True" />
+    <kDeadGoal value="True" />
+    <kDeadGoalHh value="True" />
     <kIaFailMemo value="False" />
-    <kBoatTripDead value="False" />
+    <kBoatTripDead value="True" />
     <kBoatTrip value="True" />
     <kBoatPlace value="True" />
     <kBoatPlaceMaxM value="24" />
