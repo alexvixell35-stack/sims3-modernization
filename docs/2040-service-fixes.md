@@ -23,8 +23,8 @@ widens it to them. A household is the player's when it is the active household; 
 household its scope is unknown. Burglars, repo men and police pranks on a home only reach the active household, so
 for `burglarcriminal`, `repoarrivesettle` and `policeprank` the `hh` switch does the work; each is an EA bug and the
 fix keeps EA's own path. Code: `mods/ts3fixes/src/ServiceFix.cs`, rules in `ServiceFixCore.cs`, self-check
-`tools/selftest/servicefix` (39 rows), repro `servicefix-check`, status op `ServiceFixCheck`. No counters, nothing
-saved, no save format change.
+`tools/selftest/servicefix` (39 rows), repro `servicefix-check`, status op `ServiceFixCheck`. Counters in slots 23000-23031 (would / fixed / errors per fix,
+see §12); nothing saved, no save format change.
 
 Tunable values are the shipped tuning where named, else the C# defaults **[inferred wherever a number matters]**.
 
@@ -189,6 +189,13 @@ Tunable values are the shipped tuning where named, else the C# defaults **[infer
 - Repro `servicefix-check`: switches off, `ServiceFixCheck status`, switches on, `status`. Expected: `hooks=9/9
   errors=0 not-found=none` (8 swaps here plus `B13RuHook`).
 - `ServiceFixCheck status`: per fix, how often it acted this session.
+- Counters (slots 23000-23031, `fixes-23000`): per fix would (case seen, switch off, EA's code ran), fixed (npc / hh for the
+  five hh fixes) and errors. `ServiceFixCheck "result <switch>"` writes one `<switch> result (switch on|off): ...` line to
+  ts3native.log; the counter dump names them `<switch>_would` / `_fixed` / `_fixed_hh` / `_errors`.
+- Forced repros (queue `force-pr1115-1221`, agent steps in `ForceServiceFixHandlers.cs`): `burglarcriminal-force`,
+  `maidactiveonly-force`, `butlerweeklyactive-force`, `carpoolreset-force`, `firefightercharge1-force`. Each calls EA's
+  hooked method on a built case, switch off then on. Built 2026-12-21 from code, not yet run in game. Not forced yet:
+  `policeprank`, `policeprankcurfew`, `repoarrivesettle`, `maidbonehildaquit` (need a live police, repo or maid situation).
 
 ## 13. Still inferred
 

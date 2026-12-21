@@ -1,0 +1,366 @@
+{
+  "note": "Forced repros for PR 1115 (ServiceFix.cs, docs/2040), 2026-12-21: burglarcriminal-force, maidactiveonly-force, butlerweeklyactive-force, carpoolreset-force, firefightercharge1-force. All hooks install unconditionally in Apply(), so no package pin; each arm flips the runtime switch. Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-burglarcriminal",
+      "note": "[est 8 min] burglarcriminal off then on (runtime switch; hook installed unconditionally in Apply): off verdict BROKEN + would 23008, on verdict FIXED + fixed 23009.",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "burglarcriminal-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kBurglarCriminal(, |$)": 1,
+        "^ts3fixes: burglarcriminal result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: burglarcriminal result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: burglarcriminal result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: burglarcriminal result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: burglarcriminal result (switch off): would 23008=1, fixed 23009=0, fixed hh 23010=0, errors 23011=0"
+          ],
+          "noMatch": [
+            "ts3fixes: burglarcriminal result (switch on): would 23008=1, fixed 23009=1, fixed hh 23010=0, errors 23011=0",
+            "ts3fixes: burglarcriminal result (switch off): would 23008=0, fixed 23009=0, fixed hh 23010=0, errors 23011=0",
+            "burglarcriminal result (switch off): would 23008=1, fixed 23009=0, fixed hh 23010=0, errors 23011=0"
+          ]
+        },
+        "^ts3fixes: burglarcriminal result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: burglarcriminal result (switch on): would 23008=1, fixed 23009=1, fixed hh 23010=0, errors 23011=0"
+          ],
+          "noMatch": [
+            "ts3fixes: burglarcriminal result (switch off): would 23008=1, fixed 23009=0, fixed hh 23010=0, errors 23011=0",
+            "ts3fixes: burglarcriminal result (switch on): would 23008=1, fixed 23009=0, fixed hh 23010=0, errors 23011=0",
+            "burglarcriminal result (switch on): would 23008=1, fixed 23009=1, fixed hh 23010=0, errors 23011=0"
+          ]
+        },
+        "^ts3fixes: burglarcriminal result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: burglarcriminal result (switch on): would 23008=1, fixed 23009=1, fixed hh 23010=0, errors 23011=2"
+          ],
+          "noMatch": [
+            "ts3fixes: burglarcriminal result (switch on): would 23008=1, fixed 23009=1, fixed hh 23010=0, errors 23011=0",
+            "ts3fixes: burglarcriminal result (switch off): would 23008=1, fixed 23009=0, fixed hh 23010=0, errors 23011=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL step 3"
+          ],
+          "noMatch": [
+            "PASS step 3",
+            "ts3fixes: FAILED nothing"
+          ]
+        },
+        "^ts3fixes: settings on: (.*, )?kBurglarCriminal(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kFoo, kBurglarCriminal, kBar",
+            "ts3fixes: settings on: kBurglarCriminal"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kFoo, kBurglarCriminalHh",
+            "ts3fixes: settings off: kBurglarCriminal"
+          ]
+        }
+      }
+    },
+    {
+      "id": "force-maidactiveonly",
+      "note": "[est 8 min] maidactiveonly off then on (runtime switch; hook installed unconditionally in Apply): off verdict BROKEN + would 23012, on verdict FIXED + fixed 23013.",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "maidactiveonly-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: maidactiveonly result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: maidactiveonly result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: maidactiveonly result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: maidactiveonly result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: maidactiveonly result (switch off): would 23012=1, fixed 23013=0, fixed hh 23014=0, errors 23015=0"
+          ],
+          "noMatch": [
+            "ts3fixes: maidactiveonly result (switch on): would 23012=1, fixed 23013=1, fixed hh 23014=0, errors 23015=0",
+            "ts3fixes: maidactiveonly result (switch off): would 23012=0, fixed 23013=0, fixed hh 23014=0, errors 23015=0",
+            "maidactiveonly result (switch off): would 23012=1, fixed 23013=0, fixed hh 23014=0, errors 23015=0"
+          ]
+        },
+        "^ts3fixes: maidactiveonly result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: maidactiveonly result (switch on): would 23012=1, fixed 23013=1, fixed hh 23014=0, errors 23015=0"
+          ],
+          "noMatch": [
+            "ts3fixes: maidactiveonly result (switch off): would 23012=1, fixed 23013=0, fixed hh 23014=0, errors 23015=0",
+            "ts3fixes: maidactiveonly result (switch on): would 23012=1, fixed 23013=0, fixed hh 23014=0, errors 23015=0",
+            "maidactiveonly result (switch on): would 23012=1, fixed 23013=1, fixed hh 23014=0, errors 23015=0"
+          ]
+        },
+        "^ts3fixes: maidactiveonly result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: maidactiveonly result (switch on): would 23012=1, fixed 23013=1, fixed hh 23014=0, errors 23015=2"
+          ],
+          "noMatch": [
+            "ts3fixes: maidactiveonly result (switch on): would 23012=1, fixed 23013=1, fixed hh 23014=0, errors 23015=0",
+            "ts3fixes: maidactiveonly result (switch off): would 23012=1, fixed 23013=0, fixed hh 23014=0, errors 23015=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL step 3"
+          ],
+          "noMatch": [
+            "PASS step 3",
+            "ts3fixes: FAILED nothing"
+          ]
+        }
+      }
+    },
+    {
+      "id": "force-butlerweeklyactive",
+      "note": "[est 8 min] butlerweeklyactive off then on (runtime switch; hook installed unconditionally in Apply): off verdict BROKEN + would 23020, on verdict FIXED + fixed 23021.",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "butlerweeklyactive-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kButlerWeeklyActive(, |$)": 1,
+        "^ts3fixes: butlerweeklyactive result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: butlerweeklyactive result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: butlerweeklyactive result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: butlerweeklyactive result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: butlerweeklyactive result (switch off): would 23020=1, fixed 23021=0, errors 23022=0"
+          ],
+          "noMatch": [
+            "ts3fixes: butlerweeklyactive result (switch on): would 23020=1, fixed 23021=1, errors 23022=0",
+            "ts3fixes: butlerweeklyactive result (switch off): would 23020=0, fixed 23021=0, errors 23022=0",
+            "butlerweeklyactive result (switch off): would 23020=1, fixed 23021=0, errors 23022=0"
+          ]
+        },
+        "^ts3fixes: butlerweeklyactive result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: butlerweeklyactive result (switch on): would 23020=1, fixed 23021=1, errors 23022=0"
+          ],
+          "noMatch": [
+            "ts3fixes: butlerweeklyactive result (switch off): would 23020=1, fixed 23021=0, errors 23022=0",
+            "ts3fixes: butlerweeklyactive result (switch on): would 23020=1, fixed 23021=0, errors 23022=0",
+            "butlerweeklyactive result (switch on): would 23020=1, fixed 23021=1, errors 23022=0"
+          ]
+        },
+        "^ts3fixes: butlerweeklyactive result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: butlerweeklyactive result (switch on): would 23020=1, fixed 23021=1, errors 23022=2"
+          ],
+          "noMatch": [
+            "ts3fixes: butlerweeklyactive result (switch on): would 23020=1, fixed 23021=1, errors 23022=0",
+            "ts3fixes: butlerweeklyactive result (switch off): would 23020=1, fixed 23021=0, errors 23022=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL step 3"
+          ],
+          "noMatch": [
+            "PASS step 3",
+            "ts3fixes: FAILED nothing"
+          ]
+        },
+        "^ts3fixes: settings on: (.*, )?kButlerWeeklyActive(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kFoo, kButlerWeeklyActive, kBar",
+            "ts3fixes: settings on: kButlerWeeklyActive"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kFoo, kButlerWeeklyActiveHh",
+            "ts3fixes: settings off: kButlerWeeklyActive"
+          ]
+        }
+      }
+    },
+    {
+      "id": "force-carpoolreset",
+      "note": "[est 8 min] carpoolreset off then on (runtime switch; hook installed unconditionally in Apply): off verdict BROKEN + would 23023, on verdict FIXED + fixed 23024.",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "carpoolreset-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kCarpoolReset(, |$)": 1,
+        "^ts3fixes: carpoolreset result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: carpoolreset result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: carpoolreset result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: carpoolreset result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: carpoolreset result (switch off): would 23023=1, fixed 23024=0, errors 23025=0"
+          ],
+          "noMatch": [
+            "ts3fixes: carpoolreset result (switch on): would 23023=1, fixed 23024=1, errors 23025=0",
+            "ts3fixes: carpoolreset result (switch off): would 23023=0, fixed 23024=0, errors 23025=0",
+            "carpoolreset result (switch off): would 23023=1, fixed 23024=0, errors 23025=0"
+          ]
+        },
+        "^ts3fixes: carpoolreset result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: carpoolreset result (switch on): would 23023=1, fixed 23024=1, errors 23025=0"
+          ],
+          "noMatch": [
+            "ts3fixes: carpoolreset result (switch off): would 23023=1, fixed 23024=0, errors 23025=0",
+            "ts3fixes: carpoolreset result (switch on): would 23023=1, fixed 23024=0, errors 23025=0",
+            "carpoolreset result (switch on): would 23023=1, fixed 23024=1, errors 23025=0"
+          ]
+        },
+        "^ts3fixes: carpoolreset result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: carpoolreset result (switch on): would 23023=1, fixed 23024=1, errors 23025=2"
+          ],
+          "noMatch": [
+            "ts3fixes: carpoolreset result (switch on): would 23023=1, fixed 23024=1, errors 23025=0",
+            "ts3fixes: carpoolreset result (switch off): would 23023=1, fixed 23024=0, errors 23025=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL step 3"
+          ],
+          "noMatch": [
+            "PASS step 3",
+            "ts3fixes: FAILED nothing"
+          ]
+        },
+        "^ts3fixes: settings on: (.*, )?kCarpoolReset(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kFoo, kCarpoolReset, kBar",
+            "ts3fixes: settings on: kCarpoolReset"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kFoo, kCarpoolResetHh",
+            "ts3fixes: settings off: kCarpoolReset"
+          ]
+        }
+      }
+    },
+    {
+      "id": "force-firefightercharge1",
+      "note": "[est 8 min] firefightercharge1 off then on (runtime switch; hook installed unconditionally in Apply): off verdict BROKEN + would 23029, on verdict FIXED + fixed 23030.",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "firefightercharge1-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kFirefighterCharge1(, |$)": 1,
+        "^ts3fixes: firefightercharge1 result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: firefightercharge1 result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: firefightercharge1 result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: firefightercharge1 result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: firefightercharge1 result (switch off): would 23029=1, fixed 23030=0, errors 23031=0"
+          ],
+          "noMatch": [
+            "ts3fixes: firefightercharge1 result (switch on): would 23029=1, fixed 23030=1, errors 23031=0",
+            "ts3fixes: firefightercharge1 result (switch off): would 23029=0, fixed 23030=0, errors 23031=0",
+            "firefightercharge1 result (switch off): would 23029=1, fixed 23030=0, errors 23031=0"
+          ]
+        },
+        "^ts3fixes: firefightercharge1 result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: firefightercharge1 result (switch on): would 23029=1, fixed 23030=1, errors 23031=0"
+          ],
+          "noMatch": [
+            "ts3fixes: firefightercharge1 result (switch off): would 23029=1, fixed 23030=0, errors 23031=0",
+            "ts3fixes: firefightercharge1 result (switch on): would 23029=1, fixed 23030=0, errors 23031=0",
+            "firefightercharge1 result (switch on): would 23029=1, fixed 23030=1, errors 23031=0"
+          ]
+        },
+        "^ts3fixes: firefightercharge1 result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: firefightercharge1 result (switch on): would 23029=1, fixed 23030=1, errors 23031=2"
+          ],
+          "noMatch": [
+            "ts3fixes: firefightercharge1 result (switch on): would 23029=1, fixed 23030=1, errors 23031=0",
+            "ts3fixes: firefightercharge1 result (switch off): would 23029=1, fixed 23030=0, errors 23031=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL step 3"
+          ],
+          "noMatch": [
+            "PASS step 3",
+            "ts3fixes: FAILED nothing"
+          ]
+        },
+        "^ts3fixes: settings on: (.*, )?kFirefighterCharge1(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kFoo, kFirefighterCharge1, kBar",
+            "ts3fixes: settings on: kFirefighterCharge1"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kFoo, kFirefighterCharge1Hh",
+            "ts3fixes: settings off: kFirefighterCharge1"
+          ]
+        }
+      }
+    }
+  ]
+}

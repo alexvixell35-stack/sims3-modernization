@@ -18,6 +18,7 @@ namespace Ts3Agent
             RegisterHarness();
             RegisterPets(); // PetHandlers.cs
             RegisterSocialRound(); // SocialRoundHandlers.cs
+            RegisterForceServiceFix(); // ForceServiceFixHandlers.cs, repros <sw>-force for ServiceFix.cs (docs/2040)
             RegisterCareerLadder(); // CareerLadderHandlers.cs
             RegisterAutCensus(); // AutCensusHandlers.cs, docs/546 row 2
             RegisterHitchWatch(); RegisterRoutine(); // HitchWatchHandlers.cs, docs/546 §6

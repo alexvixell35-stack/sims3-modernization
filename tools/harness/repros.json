@@ -233305,5 +233305,918 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "burglarcriminal-force",
+    "bug": "Burglar.CanSimBeAssignedToLot refuses every pool burglar for a household with a Criminal, but Service.FindSimForAssignment then makes a new burglar without that test, so the household is burgled anyway (docs/2040 #2)",
+    "fix": "ts3fixes ServiceFix.cs: burglarcriminal + burglarcriminalhh (default on, EA bug), docs/2040",
+    "save": "Baseline-BP-Spring (any world with NPC households and instantiated NPC Sims)",
+    "note": "Case trace: Service's assignment pass calls Burglar.NeedsAssignment(lot) = IsServiceRequested(lot) && !IsAnySimAssignedToLot(lot); when true, FindSimForAssignment tries the pool with CanSimBeAssignedToLot (which refuses a Criminal's household) and then falls back to a new burglar made without that test, so a true NeedsAssignment means a burglar is sent. The force step puts a burglar request on the home of a household that is not being played and has a Criminal (an existing one, else a jobless adult NPC joins the Criminal career and quits at the end) and calls EA's NeedsAssignment once per arm; the request and the last-assigned entry are put back after. Built 2026-12-21 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off would 23008 up; on fixed 23009 up; errors 23011 = 0.",
+    "switches": [
+      "burglarcriminal",
+      "burglarcriminalhh"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime (maid hours 10-21), Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "burglarcriminal": false
+        },
+        "mustMatch": "\"burglarcriminal\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "burglarcriminal_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: build the case"
+      },
+      {
+        "cmd": "burglarcriminal_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: EA's hooked method once, touched state put back after"
+      },
+      {
+        "cmd": "burglarcriminal_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ServiceFixCheck",
+          "args": [
+            "result burglarcriminal"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "burglarcriminal": true,
+          "burglarcriminalhh": true
+        },
+        "mustMatch": "\"burglarcriminal\":true",
+        "waitS": 1,
+        "note": "arm on (hh twin on too)"
+      },
+      {
+        "cmd": "burglarcriminal_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: build the case"
+      },
+      {
+        "cmd": "burglarcriminal_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: EA's hooked method once, touched state put back after"
+      },
+      {
+        "cmd": "burglarcriminal_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ServiceFixCheck",
+          "args": [
+            "result burglarcriminal"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "burglarcriminal": true,
+          "burglarcriminalhh": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "burglarcriminal": true,
+          "burglarcriminalhh": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\"burglarcriminal\":false": {
+        "match": [
+          "{\"burglarcriminal\":false}"
+        ],
+        "noMatch": [
+          "{\"burglarcriminal\":true}"
+        ]
+      },
+      "\"burglarcriminal\":true": {
+        "match": [
+          "{\"burglarcriminal\":true}"
+        ],
+        "noMatch": [
+          "{\"burglarcriminal\":false}"
+        ]
+      },
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\":\"burglarcriminal force (switch off): burglar request on Oak Lot (Lee, not played, Criminal Ann Lee): NeedsAssignment True, request kept; would 1, fixed 0, errors 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"burglarcriminal force (switch on): burglar request on Oak Lot (Lee, not played, Criminal Ann Lee): NeedsAssignment False, request cleared; would 0, fixed 1, errors 0; verdict: FIXED\"}",
+          "{\"line\":\"burglarcriminal force (switch off): burglar request on Oak Lot (Lee, not played, Criminal Ann Lee): NeedsAssignment True, request kept; would 1, fixed 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\":\"burglarcriminal force (switch on): burglar request on Oak Lot (Lee, not played, Criminal Ann Lee): NeedsAssignment False, request cleared; would 0, fixed 1, errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"burglarcriminal force (switch off): burglar request on Oak Lot (Lee, not played, Criminal Ann Lee): NeedsAssignment True, request kept; would 1, fixed 0, errors 0; verdict: BROKEN\"}",
+          "{\"line\":\"burglarcriminal force (switch on): burglar request on Oak Lot (Lee, not played, Criminal Ann Lee): NeedsAssignment False, request cleared; would 0, fixed 1, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "burglarcriminal result (switch off): would 23008=1, fixed 23009=0, fixed hh 23010=0, errors 23011=0"
+        ],
+        "noMatch": [
+          "burglarcriminal result (switch off): would 23008=0, fixed 23009=0, fixed hh 23010=0, errors 23011=0",
+          "burglarcriminal result (switch on): would 23008=0, fixed 23009=1, fixed hh 23010=0, errors 23011=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "burglarcriminal result (switch on): would 23008=1, fixed 23009=1, fixed hh 23010=0, errors 23011=0"
+        ],
+        "noMatch": [
+          "burglarcriminal result (switch on): would 23008=1, fixed 23009=0, fixed hh 23010=0, errors 23011=0",
+          "burglarcriminal result (switch on): would 23008=1, fixed 23009=1, fixed hh 23010=0, errors 23011=2",
+          "burglarcriminal result (switch off): would 23008=1, fixed 23009=0, fixed hh 23010=0, errors 23011=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "maidactiveonly-force",
+    "bug": "Maid.NeedsAssignment sends the recurring maid to every lot with a request, homes of households not being played included (a free visit: the charge is for the active household only) (docs/2040 #3, default off: design)",
+    "fix": "ts3fixes ServiceFix.cs: maidactiveonly + maidactiveonlyhh (default off, design), docs/2040",
+    "save": "Baseline-BP-Spring (any world with NPC households and instantiated NPC Sims)",
+    "note": "Case trace: Maid.NeedsAssignment(lot) returns true when no maid came for a day, the clock is in 10-21, the lot has a request and no maid is assigned; nothing tests whether the household is played, and the visit is never charged (ServiceSituation.ChargeForService charges the active household only). The force step puts a maid request on the home of a household not being played, removes its last-assigned day (never assigned), sets the clock to 10 and calls EA's NeedsAssignment once per arm; the request, last-assigned entry and AssignAnother flag are put back after. Built 2026-12-21 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off would 23012 up; on fixed 23013 up; errors 23015 = 0.",
+    "switches": [
+      "maidactiveonly",
+      "maidactiveonlyhh"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime (maid hours 10-21), Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "maidactiveonly": false
+        },
+        "mustMatch": "\"maidactiveonly\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "maidactiveonly_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: build the case"
+      },
+      {
+        "cmd": "maidactiveonly_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: EA's hooked method once, touched state put back after"
+      },
+      {
+        "cmd": "maidactiveonly_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ServiceFixCheck",
+          "args": [
+            "result maidactiveonly"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "maidactiveonly": true,
+          "maidactiveonlyhh": true
+        },
+        "mustMatch": "\"maidactiveonly\":true",
+        "waitS": 1,
+        "note": "arm on (hh twin on too)"
+      },
+      {
+        "cmd": "maidactiveonly_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: build the case"
+      },
+      {
+        "cmd": "maidactiveonly_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: EA's hooked method once, touched state put back after"
+      },
+      {
+        "cmd": "maidactiveonly_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ServiceFixCheck",
+          "args": [
+            "result maidactiveonly"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "maidactiveonly": false,
+          "maidactiveonlyhh": false
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "maidactiveonly": false,
+          "maidactiveonlyhh": false
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\"maidactiveonly\":false": {
+        "match": [
+          "{\"maidactiveonly\":false}"
+        ],
+        "noMatch": [
+          "{\"maidactiveonly\":true}"
+        ]
+      },
+      "\"maidactiveonly\":true": {
+        "match": [
+          "{\"maidactiveonly\":true}"
+        ],
+        "noMatch": [
+          "{\"maidactiveonly\":false}"
+        ]
+      },
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\":\"maidactiveonly force (switch off): maid request on Oak Lot (Lee, not played): NeedsAssignment True, request kept; would 1, fixed 0, errors 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"maidactiveonly force (switch on): maid request on Oak Lot (Lee, not played): NeedsAssignment False, request kept; would 0, fixed 1, errors 0; verdict: FIXED\"}",
+          "{\"line\":\"maidactiveonly force (switch off): maid request on Oak Lot (Lee, not played): NeedsAssignment True, request kept; would 1, fixed 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\":\"maidactiveonly force (switch on): maid request on Oak Lot (Lee, not played): NeedsAssignment False, request kept; would 0, fixed 1, errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"maidactiveonly force (switch off): maid request on Oak Lot (Lee, not played): NeedsAssignment True, request kept; would 1, fixed 0, errors 0; verdict: BROKEN\"}",
+          "{\"line\":\"maidactiveonly force (switch on): maid request on Oak Lot (Lee, not played): NeedsAssignment False, request kept; would 0, fixed 1, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "maidactiveonly result (switch off): would 23012=1, fixed 23013=0, fixed hh 23014=0, errors 23015=0"
+        ],
+        "noMatch": [
+          "maidactiveonly result (switch off): would 23012=0, fixed 23013=0, fixed hh 23014=0, errors 23015=0",
+          "maidactiveonly result (switch on): would 23012=0, fixed 23013=1, fixed hh 23014=0, errors 23015=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "maidactiveonly result (switch on): would 23012=1, fixed 23013=1, fixed hh 23014=0, errors 23015=0"
+        ],
+        "noMatch": [
+          "maidactiveonly result (switch on): would 23012=1, fixed 23013=0, fixed hh 23014=0, errors 23015=0",
+          "maidactiveonly result (switch on): would 23012=1, fixed 23013=1, fixed hh 23014=0, errors 23015=2",
+          "maidactiveonly result (switch off): would 23012=1, fixed 23013=0, fixed hh 23014=0, errors 23015=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "butlerweeklyactive-force",
+    "bug": "ButlerSituation.ChargeForServiceWhileActive shows the weekly payment notice for any household (no IsActive test, unlike the base charge) (docs/2040 #6)",
+    "fix": "ts3fixes ServiceFix.cs: butlerweeklyactive (default on, EA bug), docs/2040",
+    "save": "Baseline-BP-Spring (any world with NPC households and instantiated NPC Sims)",
+    "note": "Case trace: ChargeForServiceWhileActive takes CostTotal = Cost * days since last paid / 7; when it is above 0 and the funds cover it, it charges and shows WeeklyPayment:Butler, with no test that the lot's household is played; the low-funds branch fires the butler. The force step builds a ButlerSituation without its constructor (Cost 700, last paid 7 days ago, worker an NPC Sim) on the home of a household not being played with at least 700 funds and calls EA's method once per arm; the charge is given back after. Built 2026-12-21 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off would 23020 up; on fixed 23021 up; errors 23022 = 0.",
+    "switches": [
+      "butlerweeklyactive"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime (maid hours 10-21), Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "butlerweeklyactive": false
+        },
+        "mustMatch": "\"butlerweeklyactive\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "butlerweeklyactive_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: build the case"
+      },
+      {
+        "cmd": "butlerweeklyactive_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: EA's hooked method once, touched state put back after"
+      },
+      {
+        "cmd": "butlerweeklyactive_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ServiceFixCheck",
+          "args": [
+            "result butlerweeklyactive"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "butlerweeklyactive": true
+        },
+        "mustMatch": "\"butlerweeklyactive\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "butlerweeklyactive_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: build the case"
+      },
+      {
+        "cmd": "butlerweeklyactive_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: EA's hooked method once, touched state put back after"
+      },
+      {
+        "cmd": "butlerweeklyactive_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ServiceFixCheck",
+          "args": [
+            "result butlerweeklyactive"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "butlerweeklyactive": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "butlerweeklyactive": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\"butlerweeklyactive\":false": {
+        "match": [
+          "{\"butlerweeklyactive\":false}"
+        ],
+        "noMatch": [
+          "{\"butlerweeklyactive\":true}"
+        ]
+      },
+      "\"butlerweeklyactive\":true": {
+        "match": [
+          "{\"butlerweeklyactive\":true}"
+        ],
+        "noMatch": [
+          "{\"butlerweeklyactive\":false}"
+        ]
+      },
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\":\"butlerweeklyactive force (switch off): weekly butler charge on Oak Lot (Lee, not played): returned True, charged 700 (given back); would 1, fixed 0, errors 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"butlerweeklyactive force (switch on): weekly butler charge on Oak Lot (Lee, not played): returned True, charged 700 (given back); would 0, fixed 1, errors 0; verdict: FIXED\"}",
+          "{\"line\":\"butlerweeklyactive force (switch off): weekly butler charge on Oak Lot (Lee, not played): returned True, charged 700 (given back); would 1, fixed 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\":\"butlerweeklyactive force (switch on): weekly butler charge on Oak Lot (Lee, not played): returned True, charged 700 (given back); would 0, fixed 1, errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"butlerweeklyactive force (switch off): weekly butler charge on Oak Lot (Lee, not played): returned True, charged 700 (given back); would 1, fixed 0, errors 0; verdict: BROKEN\"}",
+          "{\"line\":\"butlerweeklyactive force (switch on): weekly butler charge on Oak Lot (Lee, not played): returned True, charged 700 (given back); would 0, fixed 1, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "butlerweeklyactive result (switch off): would 23020=1, fixed 23021=0, errors 23022=0"
+        ],
+        "noMatch": [
+          "butlerweeklyactive result (switch off): would 23020=0, fixed 23021=0, errors 23022=0",
+          "butlerweeklyactive result (switch on): would 23020=0, fixed 23021=1, errors 23022=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "butlerweeklyactive result (switch on): would 23020=1, fixed 23021=1, errors 23022=0"
+        ],
+        "noMatch": [
+          "butlerweeklyactive result (switch on): would 23020=1, fixed 23021=0, errors 23022=0",
+          "butlerweeklyactive result (switch on): would 23020=1, fixed 23021=1, errors 23022=2",
+          "butlerweeklyactive result (switch off): would 23020=1, fixed 23021=0, errors 23022=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "carpoolreset-force",
+    "bug": "ServiceSituation.RouteToLot.OnRouteSucceeded moves every worker of the service on the lot to the next state, so a second maid's arrival runs the first maid's StartCleaning again and OnStartCleaning arms a new finish alarm, the old one still live (docs/2040 #7)",
+    "fix": "ts3fixes ServiceFix.cs: carpoolreset (default on, EA bug), docs/2040",
+    "save": "Baseline-BP-Spring (any world with NPC households and instantiated NPC Sims)",
+    "note": "Case trace: StartCleaning.Init calls Parent.OnStartCleaning, which assigns mTimeToFinishHandle = AlarmManager.AddAlarm(...) without removing the alarm already there; a second maid arriving re-enters StartCleaning for the first. The force step builds a MaidSituation without its constructor (worker an NPC Sim) and calls EA's OnStartCleaning twice per arm (the second = the other maid's arrival); both alarms are removed after. Built 2026-12-21 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off would 23023 up; on fixed 23024 up; errors 23025 = 0.",
+    "switches": [
+      "carpoolreset"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime (maid hours 10-21), Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "carpoolreset": false
+        },
+        "mustMatch": "\"carpoolreset\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "carpoolreset_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: build the case"
+      },
+      {
+        "cmd": "carpoolreset_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: EA's hooked method once, touched state put back after"
+      },
+      {
+        "cmd": "carpoolreset_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ServiceFixCheck",
+          "args": [
+            "result carpoolreset"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "carpoolreset": true
+        },
+        "mustMatch": "\"carpoolreset\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "carpoolreset_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: build the case"
+      },
+      {
+        "cmd": "carpoolreset_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: EA's hooked method once, touched state put back after"
+      },
+      {
+        "cmd": "carpoolreset_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ServiceFixCheck",
+          "args": [
+            "result carpoolreset"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "carpoolreset": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "carpoolreset": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\"carpoolreset\":false": {
+        "match": [
+          "{\"carpoolreset\":false}"
+        ],
+        "noMatch": [
+          "{\"carpoolreset\":true}"
+        ]
+      },
+      "\"carpoolreset\":true": {
+        "match": [
+          "{\"carpoolreset\":true}"
+        ],
+        "noMatch": [
+          "{\"carpoolreset\":false}"
+        ]
+      },
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\":\"carpoolreset force (switch off): maid Ann Lee, OnStartCleaning twice: finish alarm replaced, first alarm still live (95 min); would 1, fixed 0, errors 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"carpoolreset force (switch on): maid Ann Lee, OnStartCleaning twice: finish alarm kept, first alarm still live (95 min); would 0, fixed 1, errors 0; verdict: FIXED\"}",
+          "{\"line\":\"carpoolreset force (switch off): maid Ann Lee, OnStartCleaning twice: finish alarm replaced, first alarm still live (95 min); would 1, fixed 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\":\"carpoolreset force (switch on): maid Ann Lee, OnStartCleaning twice: finish alarm kept, first alarm still live (95 min); would 0, fixed 1, errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"carpoolreset force (switch off): maid Ann Lee, OnStartCleaning twice: finish alarm replaced, first alarm still live (95 min); would 1, fixed 0, errors 0; verdict: BROKEN\"}",
+          "{\"line\":\"carpoolreset force (switch on): maid Ann Lee, OnStartCleaning twice: finish alarm kept, first alarm still live (95 min); would 0, fixed 1, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "carpoolreset result (switch off): would 23023=1, fixed 23024=0, errors 23025=0"
+        ],
+        "noMatch": [
+          "carpoolreset result (switch off): would 23023=0, fixed 23024=0, errors 23025=0",
+          "carpoolreset result (switch on): would 23023=0, fixed 23024=1, errors 23025=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "carpoolreset result (switch on): would 23023=1, fixed 23024=1, errors 23025=0"
+        ],
+        "noMatch": [
+          "carpoolreset result (switch on): would 23023=1, fixed 23024=0, errors 23025=0",
+          "carpoolreset result (switch on): would 23023=1, fixed 23024=1, errors 23025=2",
+          "carpoolreset result (switch off): would 23023=1, fixed 23024=0, errors 23025=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "firefightercharge1-force",
+    "bug": "FirefighterSituation.ChargeForService hands the completion callback to the base charge on a false alarm, then runs it again itself (two leave pushes) (docs/2040 #9)",
+    "fix": "ts3fixes ServiceFix.cs: firefightercharge1 (default on, EA bug), docs/2040",
+    "save": "Baseline-BP-Spring (any world with NPC households and instantiated NPC Sims)",
+    "note": "Case trace: with the lot's FirefighterInformation not a valid request (false alarm), no fire on the lot and this firefighter the last active one, EA's body calls base.ChargeForService(callback), which (cost 0) marks charged and runs the callback, then its own last line runs the callback again. The force step builds a FirefighterSituation without its constructor (worker an NPC Sim, Cost 0) on a lot with no fire and no firefighter entry, adds that entry with the worker the only active firefighter, and calls EA's ChargeForService with a counting callback once per arm; the entry is removed after. Built 2026-12-21 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off would 23029 up; on fixed 23030 up; errors 23031 = 0.",
+    "switches": [
+      "firefightercharge1"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime (maid hours 10-21), Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "firefightercharge1": false
+        },
+        "mustMatch": "\"firefightercharge1\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "firefightercharge1_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: build the case"
+      },
+      {
+        "cmd": "firefightercharge1_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: EA's hooked method once, touched state put back after"
+      },
+      {
+        "cmd": "firefightercharge1_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ServiceFixCheck",
+          "args": [
+            "result firefightercharge1"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "firefightercharge1": true
+        },
+        "mustMatch": "\"firefightercharge1\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "firefightercharge1_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: build the case"
+      },
+      {
+        "cmd": "firefightercharge1_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: EA's hooked method once, touched state put back after"
+      },
+      {
+        "cmd": "firefightercharge1_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ServiceFixCheck",
+          "args": [
+            "result firefightercharge1"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "firefightercharge1": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "firefightercharge1": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\"firefightercharge1\":false": {
+        "match": [
+          "{\"firefightercharge1\":false}"
+        ],
+        "noMatch": [
+          "{\"firefightercharge1\":true}"
+        ]
+      },
+      "\"firefightercharge1\":true": {
+        "match": [
+          "{\"firefightercharge1\":true}"
+        ],
+        "noMatch": [
+          "{\"firefightercharge1\":false}"
+        ]
+      },
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\":\"firefightercharge1 force (switch off): false alarm on Oak Lot, firefighter Ann Lee: completion callback ran 2 time(s); would 1, fixed 0, errors 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"firefightercharge1 force (switch on): false alarm on Oak Lot, firefighter Ann Lee: completion callback ran 1 time(s); would 0, fixed 1, errors 0; verdict: FIXED\"}",
+          "{\"line\":\"firefightercharge1 force (switch off): false alarm on Oak Lot, firefighter Ann Lee: completion callback ran 2 time(s); would 1, fixed 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\":\"firefightercharge1 force (switch on): false alarm on Oak Lot, firefighter Ann Lee: completion callback ran 1 time(s); would 0, fixed 1, errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"firefightercharge1 force (switch off): false alarm on Oak Lot, firefighter Ann Lee: completion callback ran 2 time(s); would 1, fixed 0, errors 0; verdict: BROKEN\"}",
+          "{\"line\":\"firefightercharge1 force (switch on): false alarm on Oak Lot, firefighter Ann Lee: completion callback ran 1 time(s); would 0, fixed 1, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "firefightercharge1 result (switch off): would 23029=1, fixed 23030=0, errors 23031=0"
+        ],
+        "noMatch": [
+          "firefightercharge1 result (switch off): would 23029=0, fixed 23030=0, errors 23031=0",
+          "firefightercharge1 result (switch on): would 23029=0, fixed 23030=1, errors 23031=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "firefightercharge1 result (switch on): would 23029=1, fixed 23030=1, errors 23031=0"
+        ],
+        "noMatch": [
+          "firefightercharge1 result (switch on): would 23029=1, fixed 23030=0, errors 23031=0",
+          "firefightercharge1 result (switch on): would 23029=1, fixed 23030=1, errors 23031=2",
+          "firefightercharge1 result (switch off): would 23029=1, fixed 23030=0, errors 23031=0"
+        ]
+      }
+    }
   }
 ]

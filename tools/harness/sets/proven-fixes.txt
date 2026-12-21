@@ -41,6 +41,8 @@
 #   simresetalarms
 #   wwagonexit burglarreact copbreakleave timetravelleave
 #   firegreet
+# maidactiveonly (docs/2040, design call for rotation play): default off; repro maidactiveonly-force
+#   maidactiveonly maidactiveonlyhh
 # rinkexit (EA skater exit-queue ghost) is ON by default since the 2026-11-28 Dalexlol #765 import, so no longer listed
 # surfline (EA surf-line ghost id) is ON by default since the 2026-11-28 Dalexlol #766 import, so no longer listed
 # skateoccult (EA autonomous occult skater time-out) is ON by default since the 2026-11-28 Dalexlol #769 import (natural off/on runs, two seeds), so no longer listed
