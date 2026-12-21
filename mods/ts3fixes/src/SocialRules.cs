@@ -13,7 +13,15 @@ namespace Ts3Fixes
     // Social reply fixes (docs/2023). Two EA defects, each behind a base switch (default on, never a household, selected
     // or unknown-scope Sim) and an `...hh` switch (default on: each is an EA bug and the fix keeps EA's own path) that
     // widens it to those Sims. simler90's core has the same code in both places [verified, decompiled]. Rules:
-    // SocialRulesCore.cs, tools/selftest/socialrules. No counters; the numbers are statics read by SocialRulesCheck.
+    // SocialRulesCore.cs, tools/selftest/socialrules.
+    //
+    // Counters (PatchCounters, block 21880-21919): socialruleties [21880] would (a pick read a list the fix reorders in
+    // EA's order: switch off for the call's scope) / [21881] fixed NPC / [21882] fixed household (a pick read such a list
+    // in the defined order) / [21883] errors; socialdesiretarget [21884] would (a read for another target than the one the
+    // value was computed for, switch off for the scope; the detection is the same read-only compare as on) / [21885]
+    // recomputed NPC / [21886] recomputed household / [21887] errors; [21888] lists seen / [21889] lists reordered /
+    // [21890] picks in the defined order / [21891] picks in EA's order / [21892] list flips / [21893] desire calls in scope.
+    // Check: SocialRulesCheck (run / status / result).
     //
     // 1. socialruleties / socialruletieshh [verified, decompiled, the game's own mscorlib; rule data measured offline]
     //    Conversation.FindMostSuitableRule walks two lists of SocialRuleLHS (the interaction's rules and the general
@@ -50,7 +58,9 @@ namespace Ts3Fixes
         static readonly FieldInfo sSrScSim = typeof(SocialComponent).GetField("mSim", kInstAll);
         static readonly FieldInfo sSrDict = typeof(SocialRuleLHS).GetField("sDictionary", kStaticAll);
         static readonly FieldInfo sSrGeneral = typeof(SocialRuleLHS).GetField("sGeneralRules", kStaticAll);
-        static int sSrLists, sSrReordered, sSrPicksFix, sSrPicksEa, sSrFlips, sSrDesireCalls, sSrDesireRecalc, sSrErrors;
+        const int kSrTiesWould = 21880, kSrTiesNpc = 21881, kSrTiesHh = 21882, kSrTiesErr = 21883;
+        const int kSrDesWould = 21884, kSrDesNpc = 21885, kSrDesHh = 21886, kSrDesErr = 21887;
+        const int kSrLists = 21888, kSrReordered = 21889, kSrPicksFix = 21890, kSrPicksEa = 21891, kSrFlips = 21892, kSrDesireCalls = 21893;
 
         static void ApplySocialRules()
         {
@@ -94,9 +104,10 @@ namespace Ts3Fixes
                 index[i] = r.Index;
             }
             int[] p = SocialRulesCore.Order(priority, weight, index);
-            sSrLists++;
+            int[] c = PatchCounters();
+            c[kSrLists]++;
             if (p == null) return o;
-            sSrReordered++;
+            c[kSrReordered]++;
             o.Fix = new SocialRuleLHS[n];
             for (int i = 0; i < n; i++) o.Fix[i] = o.Ea[p[i]];
             return o;
@@ -117,7 +128,7 @@ namespace Ts3Fixes
             SocialRuleLHS[] src = fix ? o.Fix : o.Ea;
             for (int i = 0; i < src.Length; i++) list[i] = src[i];
             o.Fixed = fix;
-            sSrFlips++;
+            PatchCounters()[kSrFlips]++;
             return true;
         }
 
@@ -126,17 +137,20 @@ namespace Ts3Fixes
             if (interaction == null) return;
             ActionData ad = ActionData.Get(interaction);
             if (ad == null) return;  // EA answers null without reading a list
-            bool fix = SocialRulesCore.Applies(ShortcutOn("socialruleties"), ShortcutOn("socialruletieshh"), IsPlayerSim(actor) || IsPlayerSim(target));
-            if (fix) sSrPicksFix++; else sSrPicksEa++;
-            SrUse(SocialRuleLHS.Get(interaction), fix);
-            SrUse(SocialRuleLHS.GeneralRules(ad.IntendedCommodityString), fix);
+            bool player = IsPlayerSim(actor) || IsPlayerSim(target);
+            bool fix = SocialRulesCore.Applies(ShortcutOn("socialruleties"), ShortcutOn("socialruletieshh"), player);
+            int[] c = PatchCounters();
+            c[fix ? kSrPicksFix : kSrPicksEa]++;
+            bool own = SrUse(SocialRuleLHS.Get(interaction), fix);
+            bool general = SrUse(SocialRuleLHS.GeneralRules(ad.IntendedCommodityString), fix);
+            if (own || general) c[!fix ? kSrTiesWould : player ? kSrTiesHh : kSrTiesNpc]++;  // a list the fix reorders was read: in EA's order (would) or the defined one
         }
 
         public class SrPickHook
         {
             public static SocialRuleLHS PickHook(Sim actor, Sim targetSim, Sim accordingTo, string interaction, ActiveTopic topic)
             {
-                try { SrPrepare(actor, targetSim, interaction); } catch (Exception) { sSrErrors++; }
+                try { SrPrepare(actor, targetSim, interaction); } catch (Exception) { PatchCounters()[kSrTiesErr]++; }
                 return PickOrig(actor, targetSim, accordingTo, interaction, topic);
             }
             public static SocialRuleLHS PickOrig(Sim actor, Sim targetSim, Sim accordingTo, string interaction, ActiveTopic topic) { return null; } // receives Conversation.FindMostSuitableRule's original header
@@ -148,14 +162,20 @@ namespace Ts3Fixes
             if (sc == null || target == null) return;
             Sim me = sSrScSim.GetValue(sc) as Sim;
             if (me == null) return;
-            if (!SocialRulesCore.Applies(ShortcutOn("socialdesiretarget"), ShortcutOn("socialdesiretargethh"), IsPlayerSim(me))) return;
-            sSrDesireCalls++;
             ulong a = me.ObjectId.Value, t = target.ObjectId.Value, last;
-            bool known = sSrDesireFor.TryGetValue(a, out last);
+            bool known = sSrDesireFor.TryGetValue(a, out last);  // read-only, the same on and off
+            bool player = IsPlayerSim(me);
+            int[] c = PatchCounters();
+            if (!SocialRulesCore.Applies(ShortcutOn("socialdesiretarget"), ShortcutOn("socialdesiretargethh"), player))
+            {
+                if (known && last != t) c[kSrDesWould]++;  // the value computed for another Sim is read for this one: EA's value kept
+                return;
+            }
+            c[kSrDesireCalls]++;
             if (!SocialRulesCore.DesireStale(known, last, t)) return;
             sc.CalculateDesiredSocialCommodity(target);  // EA's method; its hook below notes the target
             SrDesireSeen(me, target);
-            sSrDesireRecalc++;
+            c[player ? kSrDesHh : kSrDesNpc]++;
         }
 
         static void SrDesireSeen(Sim me, Sim target)
@@ -169,7 +189,7 @@ namespace Ts3Fixes
         {
             public CommodityTypes GetHook(Sim target)
             {
-                try { SrDesire((SocialComponent)(object)this, target); } catch (Exception) { sSrErrors++; }
+                try { SrDesire((SocialComponent)(object)this, target); } catch (Exception) { PatchCounters()[kSrDesErr]++; }
                 return GetOrig(target);
             }
             public CommodityTypes GetOrig(Sim target) { return CommodityTypes.Undefined; } // receives SocialComponent.GetDesiredSocialCommodity's original header
@@ -180,12 +200,14 @@ namespace Ts3Fixes
             public void CalcHook(Sim target)
             {
                 CalcOrig(target);
-                try { SrDesireSeen(sSrScSim.GetValue((SocialComponent)(object)this) as Sim, target); } catch (Exception) { sSrErrors++; }
+                try { SrDesireSeen(sSrScSim.GetValue((SocialComponent)(object)this) as Sim, target); } catch (Exception) { PatchCounters()[kSrDesErr]++; }
             }
             public void CalcOrig(Sim target) { } // receives SocialComponent.CalculateDesiredSocialCommodity's original header
         }
 
         // ---- check -------------------------------------------------------------------------------------------------
+        static int SrErrors() { int[] c = PatchCounters(); return c[kSrTiesErr] + c[kSrDesErr]; }
+
         static string SrSw(string name) { return (ShortcutOn(name) ? "1" : "0") + (ShortcutOn(name + "hh") ? "1" : "0"); }
 
         static void SrScanList(List<SocialRuleLHS> list, bool fix, int[] n)
@@ -224,14 +246,28 @@ namespace Ts3Fixes
                     foreach (DictionaryEntry e in (IDictionary)sSrGeneral.GetValue(null))
                         SrScanList(e.Value as List<SocialRuleLHS>, fix, n);
                 }
-                catch (Exception) { sSrErrors++; }
+                catch (Exception) { PatchCounters()[kSrTiesErr]++; }
                 return "socialrules: run lists=" + n[0] + " tied=" + n[1] + " reorderable=" + n[2] + " first-rule-changes=" + n[3] + " in-ea-order=" + n[4]
-                    + " errors=" + sSrErrors + " verdict: " + (n[2] == 0 ? "NOT-APPLICABLE" : n[4] > 0 ? "BROKEN" : "FIXED");
+                    + " errors=" + SrErrors() + " verdict: " + (n[2] == 0 ? "NOT-APPLICABLE" : n[4] > 0 ? "BROKEN" : "FIXED");
             }
-            if (op != "status") return "socialrules <run|status>";
-            return "socialrules: status lists=" + sSrLists + " reordered=" + sSrReordered + " picks-fixed=" + sSrPicksFix + " picks-ea=" + sSrPicksEa
-                + " flips=" + sSrFlips + " desire-calls=" + sSrDesireCalls + " desire-recomputed=" + sSrDesireRecalc + " desire-actors=" + sSrDesireFor.Count
-                + " errors=" + sSrErrors
+            int[] k = PatchCounters();
+            if (op == "result" || op == "result-desire")
+            {
+                // one line per switch, also to ts3native.log for the queue's logRequire
+                string line = op == "result"
+                    ? "socialruleties result (switch " + (ShortcutOn("socialruleties") ? "on" : "off") + "): would 21880=" + k[kSrTiesWould]
+                        + ", fixed 21881=" + k[kSrTiesNpc] + ", fixed hh 21882=" + k[kSrTiesHh] + ", errors 21883=" + k[kSrTiesErr]
+                        + ", lists 21888=" + k[kSrLists] + ", reordered 21889=" + k[kSrReordered] + ", flips 21892=" + k[kSrFlips]
+                    : "socialdesiretarget result (switch " + (ShortcutOn("socialdesiretarget") ? "on" : "off") + "): would 21884=" + k[kSrDesWould]
+                        + ", fixed 21885=" + k[kSrDesNpc] + ", fixed hh 21886=" + k[kSrDesHh] + ", errors 21887=" + k[kSrDesErr]
+                        + ", calls 21893=" + k[kSrDesireCalls];
+                DiagLine(line);
+                return line;
+            }
+            if (op != "status") return "socialrules <run|status|result|result-desire>";
+            return "socialrules: status lists=" + k[kSrLists] + " reordered=" + k[kSrReordered] + " picks-fixed=" + k[kSrPicksFix] + " picks-ea=" + k[kSrPicksEa]
+                + " flips=" + k[kSrFlips] + " desire-calls=" + k[kSrDesireCalls] + " desire-recomputed=" + (k[kSrDesNpc] + k[kSrDesHh]) + " desire-actors=" + sSrDesireFor.Count
+                + " errors=" + SrErrors()
                 + " hooks=" + (EpSwapCount(typeof(SrPickHook)) + EpSwapCount(typeof(SrDesireHook)) + EpSwapCount(typeof(SrDesireCalcHook))) + "/3"
                 + " switches=" + SrSw("socialruleties") + SrSw("socialdesiretarget");
         }

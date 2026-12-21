@@ -146,6 +146,11 @@ game frequencies:
   from the offline count; a mod that replaces the rule data changes it]**.
 - `SocialRulesCheck status`: lists seen, picks in each order, list rewrites, desired-commodity reads and
   recomputations, `hooks=3/3`.
+- Forced repros `socialruleties-force` and `socialdesiretarget-force`, queue `tools/harness/queues/force-pr1087-1221.json`.
+  Agent steps `socialruleties_force` (EA's FindMostSuitableRule for two NPCs on a tied list) and `socialdesiretarget_force`
+  (EA's Calculate for one NPC, then Get for another). Off must count `would` (21880 / 21884), on `fixed` (21881 / 21885),
+  errors (21883 / 21887) 0. `SocialRulesCheck result` / `result-desire` log those lines. Counters 21880-21893 (the
+  old statics moved there). Built from code, not yet run in game.
 
 ## 7. Still inferred
 
