@@ -252641,6 +252641,161 @@
     ]
   },
   {
+    "id": "carchirp-forced",
+    "bug": "CarOwnable.CreateSound tests !Objects.IsValid(ObjectId), so a car in the world never gets mGetOutChirpSound and CarOwnable.Release plays no get-out key chirp (docs/2101)",
+    "fix": "ts3fixes CarChirp.cs: carchirp (default on), docs/2101",
+    "save": "Baseline-BP (any world with a household Sim; own_vehicle makes the car)",
+    "note": "repro-1221 forced repro. Case trace (decompiled Sims3GameplaySystems): own_vehicle creates a purchasable car (CarOwnable subclass) with CreateObjectOutOfWorld; CarOwnable.OnStartup -> CreateSound sees a valid ObjectId, so mGetOutChirpSound stays null (the bug state). The trigger is EA's Car.ReleaseSim(Sim, false) on that car by reflection with the selected Sim, who is not in it: ReleaseSimRef removes nothing (Driver is null, Sim not a passenger), OnRemoveSimFromVehicle only touches the use list / NPC drivers / map tags of a Sim using it (none), PlayerSimCount is 0, then CarOwnable.ShouldRelease (no driver, no passengers) is true, so EA calls Release(true) compiled, which runs the ts3fixes Release hook. OFF: the hook counts would (16090) and EA's Release finds null. ON: a second fresh car, the hook makes the chirp sound (10048) and EA's Release starts it. The cars are destroyed in cleanup.",
+    "expect": "off: carchirp_would +1, carchirp_made unchanged. on: carchirp_made +1. carchirp_errors 0.",
+    "fixesRequire": "carchirp_would>=1,carchirp_made>=1,carchirp_errors<1",
+    "regexCases": {
+      "\"carchirp\":false": {
+        "match": [
+          "{\"applied\":\"carchirp\",\"carchirp\":false,\"carchirp_made\":0,\"carchirp_errors\":0}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"carchirp\",\"carchirp\":true,\"carchirp_made\":0,\"carchirp_errors\":0}"
+        ]
+      },
+      "\"carchirp_would\":[1-9]": {
+        "match": [
+          "{\"carchirp\":false,\"carchirp_made\":0,\"carchirp_already\":3,\"carchirp_errors\":0,\"carchirp_would\":1}"
+        ],
+        "noMatch": [
+          "{\"carchirp\":false,\"carchirp_made\":0,\"carchirp_already\":3,\"carchirp_errors\":0,\"carchirp_would\":0}"
+        ]
+      },
+      "\"carchirp\":true": {
+        "match": [
+          "{\"applied\":\"carchirp\",\"carchirp\":true,\"carchirp_made\":0,\"carchirp_errors\":0}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"carchirp\",\"carchirp\":false,\"carchirp_made\":0,\"carchirp_errors\":0}"
+        ]
+      },
+      "\"carchirp_made\":[1-9]": {
+        "match": [
+          "{\"carchirp\":true,\"carchirp_made\":1,\"carchirp_already\":3,\"carchirp_errors\":0,\"carchirp_would\":1}"
+        ],
+        "noMatch": [
+          "{\"carchirp\":true,\"carchirp_made\":0,\"carchirp_already\":3,\"carchirp_errors\":0,\"carchirp_would\":1}"
+        ]
+      },
+      "\"carchirp_errors\":0[,}]": {
+        "match": [
+          "{\"carchirp\":true,\"carchirp_made\":1,\"carchirp_errors\":0,\"carchirp_would\":1}",
+          "{\"carchirp_errors\":0}"
+        ],
+        "noMatch": [
+          "{\"carchirp\":true,\"carchirp_made\":1,\"carchirp_errors\":2,\"carchirp_would\":1}",
+          "{\"carchirp_errors\":10}"
+        ]
+      }
+    },
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "carchirp": false
+        },
+        "mustMatch": "\"carchirp\":false",
+        "note": "OFF arm: switch read-back",
+        "waitS": 1
+      },
+      {
+        "cmd": "own_vehicle",
+        "args": {
+          "kind": "car"
+        },
+        "note": "OFF setup: a fresh owned car, its chirp sound never made (EA's inverted CreateSound test)",
+        "waitS": 2
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "@vehicle.ReleaseSim",
+          "args": [
+            "@sim",
+            false
+          ]
+        },
+        "note": "OFF trigger: EA's Car.ReleaseSim -> ShouldRelease -> Release (hook counts would)",
+        "waitS": 1
+      },
+      {
+        "cmd": "patches",
+        "args": {},
+        "mustMatch": "\"carchirp_would\":[1-9]",
+        "note": "OFF: would-fix counted"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "@vehicle.Destroy",
+          "args": []
+        },
+        "note": "OFF car removed",
+        "waitS": 1
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "carchirp": true
+        },
+        "mustMatch": "\"carchirp\":true",
+        "note": "ON arm: switch read-back",
+        "waitS": 1
+      },
+      {
+        "cmd": "own_vehicle",
+        "args": {
+          "kind": "car"
+        },
+        "note": "ON setup: a second fresh owned car, chirp sound null",
+        "waitS": 2
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "@vehicle.ReleaseSim",
+          "args": [
+            "@sim",
+            false
+          ]
+        },
+        "note": "ON trigger: the hook makes the chirp sound, EA's Release starts it",
+        "waitS": 1
+      },
+      {
+        "cmd": "patches",
+        "args": {},
+        "mustMatch": "\"carchirp_made\":[1-9]",
+        "note": "ON: fixed counted"
+      },
+      {
+        "cmd": "patches",
+        "args": {},
+        "mustMatch": "\"carchirp_errors\":0[,}]",
+        "note": "errors 0"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "@vehicle.Destroy",
+          "args": []
+        }
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "carchirp": true
+        }
+      }
+    ]
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",

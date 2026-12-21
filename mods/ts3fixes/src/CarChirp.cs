@@ -18,7 +18,8 @@ namespace Ts3Fixes
     // frees it. Release is the only reader, so this covers cars loaded before the switch was read too. Sound only: no Sim,
     // household or save data changes, so no hh variant.
     //
-    // Counters: [10048] chirp sounds made, [10049] already there (EA path or made earlier), [10050] errors.
+    // Counters: [10048] chirp sounds made, [10049] already there (EA path or made earlier), [10050] errors,
+    // [16090] would-fix (switch off: sound missing and ObjectId valid at Release, EA's silent path kept).
     // Check: CarChirpChecks.cs.
     public static partial class Fixes
     {
@@ -69,6 +70,17 @@ namespace Ts3Fixes
                     {
                         object st = this;
                         CchEnsure(st as CarOwnable);
+                    }
+                    catch (Exception) { PatchCounters()[10050]++; }
+                }
+                else
+                {
+                    // would-fix (switch off): the same read-only test, EA's Release then plays nothing
+                    try
+                    {
+                        object st = this;
+                        CarOwnable car = st as CarOwnable;
+                        if (car != null && sCchSound.GetValue(car) == null && Sims3.SimIFace.Objects.IsValid(car.ObjectId)) PatchCounters()[16090]++;
                     }
                     catch (Exception) { PatchCounters()[10050]++; }
                 }
