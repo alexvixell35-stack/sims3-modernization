@@ -129,6 +129,7 @@ ini, or about +100 MB on top of step 1.
   not the cause. The cause may be Wine 11.23's WoW64 mode, or the test harness: its Frida probe is injected into the
   game in every run, and a Frida agent inside a WoW64 process is untested here. Telling these apart needs a manual
   session without the harness.
+- **Update 2026-12-21:** Proton 11.0 in WoW64 mode ran 2 of 2 Sunset Valley loads with no crash and a 2023 MB largest block; scripted setup and numbers in docs/2108 (Isla and long sessions pending).
 - **Verdict: do not recommend WoW64 Wine to players yet.** The address-space gain is the largest of all levers, but the
   measured stability is not there. A player test without the harness (same new prefix, 1 h of play) is the next step.
   It needs a new 64-bit prefix: a 32-bit prefix cannot be converted in place.

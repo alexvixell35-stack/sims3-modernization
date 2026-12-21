@@ -233,6 +233,7 @@ tools/selftest/familyfix/run.ts
 tools/selftest/wildlotskip/run.ts
 tools/selftest/woohoosnap/run.ts
 tools/setup/content-health.ts
+tools/setup/proton-wow64.ts
 tools/setup/publicize.ts
 tools/sigmap.ts
 tools/static/check-live-map.ts
