@@ -25,6 +25,8 @@ namespace Ts3Agent
     // {op: "read"}: "line" = "lanegone force (switch off|on): <facts>; verdict: BROKEN|FIXED|NOBUG" + counter deltas.
     public static partial class Handlers
     {
+        delegate bool LgFreeLaneFn(Sim s, Vector3 preferredPos, bool checkForSims, Route.RouteOption routeOptions, out PortalComponent.LaneInfo laneInfo, out bool preferredLaneSelected);
+
         static void RegisterForceLaneGone() { Dispatcher.Register("lanegone_force", ForceLaneGone); }
 
         static Sim sFlgSim;
@@ -90,9 +92,10 @@ namespace Ts3Agent
                 bool gotLane = false;
                 if (stale)
                 {
-                    object[] args = new object[] { s, near, false, Route.RouteOption.None, null, null };
-                    try { gotLane = (bool)mFree.Invoke(pc, args); outcome = gotLane ? "lane given" : "lane refused"; }
-                    catch (TargetInvocationException e) { outcome = "threw " + (e.InnerException != null ? e.InnerException.GetType().Name : e.GetType().Name); }
+                    LgFreeLaneFn free = (LgFreeLaneFn)Delegate.CreateDelegate(typeof(LgFreeLaneFn), pc, mFree);  // bind-ok: private concrete method; MethodInfo.Invoke on the swapped body throws TargetException
+                    PortalComponent.LaneInfo li; bool pref;
+                    try { gotLane = free(s, near, false, Route.RouteOption.None, out li, out pref); outcome = gotLane ? "lane given" : "lane refused"; }
+                    catch (Exception e) { outcome = "threw " + e.GetType().Name; }
                 }
                 bool rowLeft = rows.Contains(b);
                 sFlgFacts = s.FullName + " (" + sFlgWho + ") at " + door.GetType().Name + ": temporary holder lane " + (locked ? "locked" : "NOT locked") + ", destroyed; asker " + outcome
