@@ -17,8 +17,10 @@ namespace Ts3Fixes
     //  Fix: a callback from a broadcaster that is no longer the current one is skipped; after EA's body, a caught prankster's
     //  current broadcaster is ended as the sibling does. Anything unexpected: EA's body as is.
     //  hh: the prankster in the active household (or selectable) needs boobytrapsnitchhh too.
-    // Counters (fixes-10850): [10850] broadcasts ended after a catch, [10851] stale callbacks skipped, [10852] the same seen with
-    // the switch off (EA would apply again / throw), [10853] errors.
+    // Counters (fixes-10850): [10850] broadcasts ended after a catch, [10851] stale callbacks skipped, [10852] would (switch off,
+    // or hh off for a household prankster): a stale callback EA applies again / throws on, or a catch after which EA leaves the
+    // broadcaster live (read only), [10853] errors. BoobyTrapSnitchCheck("result") logs one line.
+    // Forced repro: boobytrapsnitch-force (agent step boobytrapsnitch_force).
     public static partial class Fixes
     {
         static readonly FieldInfo sBtsOwner = typeof(Punishment).GetField("mOwner", kInstAll);
@@ -49,7 +51,6 @@ namespace Ts3Fixes
                 }
                 catch (Exception) { PatchCounters()[10853]++; on = false; }
                 EnterOrig(s, broadcaster);  // EA's body, outside the try: its own exceptions reach the caller as before
-                if (!on) return;
                 try
                 {
                     Sim owner = sBtsOwner.GetValue(self) as Sim;
@@ -57,6 +58,7 @@ namespace Ts3Fixes
                     bool caught = owner != null && owner.HasExitReason(ExitReason.CanceledByScript);
                     if (BoobyTrapSnitchCore.EndAfter(caught, cur != null && object.ReferenceEquals(cur, broadcaster)))
                     {
+                        if (!on) { PatchCounters()[10852]++; return; }  // EA leaves it live: the next Sim walking in is punished again
                         cur.EndBroadcast();
                         sBtsCast.SetValue(self, null);
                         PatchCounters()[10850]++;
@@ -65,6 +67,18 @@ namespace Ts3Fixes
                 catch (Exception) { PatchCounters()[10853]++; }
             }
             public void EnterOrig(Sim s, ReactionBroadcaster broadcaster) { } // receives Punishment.OnEnterSetBoobyTrapBroadcaster's original body
+        }
+
+        // 'result': one line "boobytrapsnitch result (switch on|off): would 10852=<n>, fixed 10850=<n>, skipped 10851=<n>, errors 10853=<n>",
+        // also to ts3native.log (forced repro boobytrapsnitch-force).
+        public static string BoobyTrapSnitchCheck(string op)
+        {
+            if (op != "result") return "boobytrapsnitch <result>";
+            int[] c = PatchCounters();
+            string line = "boobytrapsnitch result (switch " + (ShortcutOn("boobytrapsnitch") ? "on" : "off") + "): would 10852=" + c[10852]
+                + ", fixed 10850=" + c[10850] + ", skipped 10851=" + c[10851] + ", errors 10853=" + c[10853];
+            DiagLine(line);
+            return line;
         }
     }
 }

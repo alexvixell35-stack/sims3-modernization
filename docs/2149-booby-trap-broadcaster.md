@@ -45,3 +45,5 @@ A teen of the active household sets a non-looping booby trap on a sink. Two adul
 animation. Off: two deviant behaviours and two snitches (or scolds). On: one.
 
 Overlap: none found in NRaas or simler90.
+
+Forced repro (offline, 2026-12-21): `boobytrapsnitch-force` in tools/harness/repros.json, queue `tools/harness/queues/force-pr1218-1221.json` (job `force-boobytrapsnitch`). Agent step `boobytrapsnitch_force` builds a Punishment of its own for an NPC child or teen (no selectable adult on its lot, so no household scold is pushed), starts EA's set-trap broadcaster and calls EA's own enter callback twice for the active Sim. Off logs would 10852 (two punishments queued), on fixed 10850 / skipped 10851, errors 10853 = 0 (`BoobyTrapSnitchCheck result`). Built from code, not yet run in game.
