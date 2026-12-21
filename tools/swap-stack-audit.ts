@@ -84,6 +84,7 @@ const TARGET_VARS: Record<string, string> = {
   'StoreBatch1Logic.cs:sVfType': 'VoodooDoll+TransformSim',
   'EpBatch1bLogic.cs:sGpType': 'Sims3.Gameplay.Objects.Appliances.MakeGourmetFoodForPet',
   'BowlingLane.cs:sBlLane': 'BowlingLane', 'BowlingLane.cs:sBlBowl': 'BowlingLane+BowlInBowlingLane', 'CleanFlag.cs:pitPutAway': 'FirePit+PutAway',
+  'RakePick.cs:sRkpDef': 'Sims3.Gameplay.Objects.Environment.LeafPile+AutonomousRake+Definition',
 };
 // reviewed in docs/242: hooks that may have no stub
 const kNoStub = new Set<string>();

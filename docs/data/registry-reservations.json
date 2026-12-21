@@ -14151,6 +14151,26 @@
       "what": "usage, build and test plan 12-17",
       "at": "2026-12-17T06:10:24.127Z",
       "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization"
+    },
+    {
+      "id": "doc-2503",
+      "kind": "doc",
+      "from": 2503,
+      "to": 2503,
+      "by": "svc-build-1221",
+      "what": "rakepick: AutonomousRake Test matches Run's tile",
+      "at": "2026-12-21T08:30:00.000Z",
+      "worktree": "<worktree>"
+    },
+    {
+      "id": "fixes-13210",
+      "kind": "fixes",
+      "from": 13210,
+      "to": 13212,
+      "by": "svc-build-1221",
+      "what": "rakepick 13210-13212 (refused npc / refused hh / errors)",
+      "at": "2026-12-21T08:30:00.000Z",
+      "worktree": "<worktree>"
     }
   ]
 }
