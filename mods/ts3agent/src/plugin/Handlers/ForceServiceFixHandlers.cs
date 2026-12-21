@@ -43,6 +43,9 @@ namespace Ts3Agent
         }
 
         const BindingFlags kSvfAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
+        // EA's protected/private hooked methods called like the game calls them, so the swapped hook runs (MethodInfo.Invoke on it throws TargetException)
+        delegate void SvfVoidFn();
+        delegate bool SvfLotFn(Lot lot);
 
         class SvfCase
         {
@@ -236,9 +239,10 @@ namespace Ts3Agent
                 AlarmHandle h1 = AlarmHandle.kInvalidHandle, h2 = AlarmHandle.kInvalidHandle;
                 try
                 {
-                    start.Invoke(m, null);  // the first maid's StartCleaning
+                    SvfVoidFn startFn = (SvfVoidFn)Delegate.CreateDelegate(typeof(SvfVoidFn), m, start);  // bind-ok: private concrete method; MethodInfo.Invoke on the swapped body throws TargetException
+                    startFn();  // the first maid's StartCleaning
                     h1 = (AlarmHandle)fin.GetValue(m);
-                    start.Invoke(m, null);  // the second maid's arrival moves her to StartCleaning again
+                    startFn();  // the second maid's arrival moves her to StartCleaning again
                     h2 = (AlarmHandle)fin.GetValue(m);
                     bool same = h1.Equals(h2);
                     float left1 = AlarmManager.Global.GetTimeLeft(h1, TimeUnit.Minutes);
@@ -268,7 +272,9 @@ namespace Ts3Agent
                 try
                 {
                     last.Remove(k.L.LotId);  // never assigned: more than a day ago
-                    bool r = (bool)SvfMethod(svc.GetType(), "NeedsAssignment", new Type[] { typeof(Lot) }).Invoke(svc, new object[] { k.L });
+                    MethodInfo needs = SvfMethod(svc.GetType(), "NeedsAssignment", new Type[] { typeof(Lot) });  // Maid's / Burglar's own override
+                    if (needs.IsAbstract || needs.DeclaringType != svc.GetType()) throw new McpException(k.Sw + "_force: NeedsAssignment override not on " + svc.GetType().Name);
+                    bool r = ((SvfLotFn)Delegate.CreateDelegate(typeof(SvfLotFn), svc, needs))(k.L);  // bind-ok: the concrete Maid/Burglar override; MethodInfo.Invoke on the swapped body throws TargetException
                     bool kept = svc.IsServiceRequested(k.L);
                     k.Facts = (k.Sw == "maidactiveonly" ? "maid" : "burglar") + " request on " + k.L.Name + " (" + k.L.Household.Name + ", not played"
                         + (k.Sw == "burglarcriminal" ? ", Criminal " + k.W.FullName : "") + "): NeedsAssignment " + r + ", request " + (kept ? "kept" : "cleared");
@@ -309,7 +315,7 @@ namespace Ts3Agent
             bool ok = false;
             try
             {
-                ok = (bool)SvfMethod(typeof(ButlerSituation), "ChargeForServiceWhileActive", Type.EmptyTypes).Invoke(bs, null);
+                ok = bs.ChargeForServiceWhileActive();  // direct call: MethodInfo.Invoke on the swapped body throws TargetException
             }
             finally
             {
