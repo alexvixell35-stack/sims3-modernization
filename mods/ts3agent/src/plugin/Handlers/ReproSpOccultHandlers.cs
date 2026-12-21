@@ -54,7 +54,11 @@ namespace Ts3Agent
             if (svc == null) throw new McpException("spoccultremove repro: no story progression service");
             object dem = spt.GetField("mDemographics", kRsoF).GetValue(svc);
             if (dem == null) throw new McpException("spoccultremove repro: no demographics");
-            dem.GetType().GetMethod("Collect", kRsoF).Invoke(dem, null);
+            // Demographics.Collect is swapped by ts3fixes (Batch588 BSpCollectHook): MethodInfo.Invoke on the swapped body throws
+            // TargetException (m1221a), so it is called compiled (public method of a public type).
+            Sims3.Gameplay.StoryProgression.Demographics demo = dem as Sims3.Gameplay.StoryProgression.Demographics;
+            if (demo == null) throw new McpException("spoccultremove repro: mDemographics is not a Demographics");
+            demo.Collect();
             float total = (float)dem.GetType().GetField("TotalError", kRsoF).GetValue(dem);
             Type rv = asm.GetType("Sims3.Gameplay.StoryProgression.RemoveVampires");
             object act = System.Runtime.Serialization.FormatterServices.GetUninitializedObject(rv);
