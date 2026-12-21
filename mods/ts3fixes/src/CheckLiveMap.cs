@@ -545,6 +545,7 @@ namespace Ts3Fixes
                 case "residentspawnslot": return EpLive(typeof(BRsHook), 1);
                 case "residentspawnwalk": return EpLive(typeof(BRsHook), 1);
                 case "resortweddingalarm": return EpLive(typeof(ResortWeddingHook), 0, "sRwAlarm", sRwAlarm, null);
+                case "resortworkermotive": return EpLive(typeof(RwmHook), 1);
                 case "resumetns": return EpLive(typeof(ResumeTnsHook), 0, "sRtDegree", sRtDegree, null);
                 case "retryscope": return EpLive(typeof(RouteBackoffHook), 4);
                 case "rewardgiver": return EpLive(typeof(RewardGiverHook), 1, "sObjComponents", sObjComponents, null);
