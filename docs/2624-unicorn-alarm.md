@@ -30,17 +30,15 @@ after it is put back. `Shutdown` then removes both alarms, as written. NPC-only 
 |------|---------|
 | 13840 | handle put back after a callback cleared it |
 | 13841 | errors |
+| 14480 | would: switch off, a callback cleared a live repeating alarm's handle |
 
 ## Proof status
 
 Not run in game. Offline: Roslyn build. In game, `UnicornAlarmCheck run` shows both handles and their time left.
 
-Force test:
-1. In a Pets world, call `SpawnAlarmCallBack` by reflection.
-2. Read `sSpawnAlarm`.
-3. Call `Shutdown()` and count the "PetPoolAlarm" alarms on `PetHousehold`.
-
-Expected result: off, the handle is invalid and one alarm is left; on, the handle is kept and none are left, with 13840
-counting.
+Forced repro `unicornalarm-force`, queue `tools/harness/queues/force-unicornalarm-1221.json`. The agent step
+`unicornalarm_force` runs EA's `StartSpawnAlarm`, then EA's `DespawnAlarmCallBack` (no random spawn).
+Off: the spawn handle is cleared while its alarm is still live, and `unicornalarm_would` (14480) counts. On: the handle
+is kept and `unicornalarm_fixed` (13840) counts. Errors (13841) stay 0. Built from code, not yet run in game.
 
 Overlap: NRaas Traveler `UnicornPoolEx` (not installed). Its code is not used.

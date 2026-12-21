@@ -20,10 +20,11 @@ namespace Ts3Fixes
     // Fix: the two callbacks keep both handles (a repeating alarm's handle stays valid after it fires); EA's spawn and despawn
     // run unchanged. Shutdown then removes both alarms, as written.
     //
-    // Counters: [13840] handles kept after a callback cleared one, [13841] errors.
+    // Counters: [13840] handles kept after a callback cleared one, [13841] errors, [14480] would: switch off, a callback
+    // cleared a live repeating alarm's handle (EA's code ran).
     public static partial class Fixes
     {
-        const int kUaKept = 13840, kUaErrors = 13841;
+        const int kUaKept = 13840, kUaErrors = 13841, kUaWould = 14480;
         static readonly FieldInfo sUaSpawn = typeof(UnicornPool).GetField("sSpawnAlarm", kStaticAll);
         static readonly FieldInfo sUaDespawn = typeof(UnicornPool).GetField("sDespawnAlarm", kStaticAll);
 
@@ -50,25 +51,36 @@ namespace Ts3Fixes
             PatchCounters()[kUaKept]++;
         }
 
+        // The handles are read with the switch off too (two field reads, as on the on path), so the forced repro's off arm
+        // (hook installed at load, switch flipped off at runtime) counts would.
         static void UaAround(bool spawn)
         {
             AlarmHandle s = AlarmHandle.kInvalidHandle, d = AlarmHandle.kInvalidHandle;
-            bool on = false;
+            bool on = false, read = false;
             try
             {
                 on = ShortcutOn("unicornalarm");
-                if (on) { s = (AlarmHandle)sUaSpawn.GetValue(null); d = (AlarmHandle)sUaDespawn.GetValue(null); }
+                s = (AlarmHandle)sUaSpawn.GetValue(null); d = (AlarmHandle)sUaDespawn.GetValue(null);
+                read = true;
             }
-            catch (Exception) { PatchCounters()[kUaErrors]++; on = false; }
+            catch (ResetException) { throw; }
+            catch (Exception) { PatchCounters()[kUaErrors]++; }
             try
             {
                 if (spawn) UaHook.SpawnOrig(); else UaHook.DespawnOrig();
             }
             finally
             {
-                if (on)
+                if (read)
                 {
-                    try { UaKeep(sUaSpawn, s); UaKeep(sUaDespawn, d); }
+                    try
+                    {
+                        if (on) { UaKeep(sUaSpawn, s); UaKeep(sUaDespawn, d); }
+                        else if (UaRestore(s != AlarmHandle.kInvalidHandle, (AlarmHandle)sUaSpawn.GetValue(null) != AlarmHandle.kInvalidHandle)
+                            || UaRestore(d != AlarmHandle.kInvalidHandle, (AlarmHandle)sUaDespawn.GetValue(null) != AlarmHandle.kInvalidHandle))
+                            PatchCounters()[kUaWould]++;
+                    }
+                    catch (ResetException) { throw; }
                     catch (Exception) { PatchCounters()[kUaErrors]++; }
                 }
             }
@@ -87,8 +99,14 @@ namespace Ts3Fixes
         public static object UnicornAlarmCheck(string what)
         {
             int[] c = PatchCounters();
-            string counters = "unicornalarm: kept 13840=" + c[13840] + ", errors 13841=" + c[13841];
-            if (what == "result") return counters;
+            string counters = "unicornalarm: kept 13840=" + c[13840] + ", errors 13841=" + c[13841] + ", would 14480=" + c[kUaWould];
+            if (what == "result")
+            {
+                string line = "unicornalarm result (switch " + (ShortcutOn("unicornalarm") ? "on" : "off") + "): would 14480=" + c[kUaWould]
+                    + ", fixed 13840=" + c[kUaKept] + ", errors 13841=" + c[kUaErrors];
+                DiagLine(line);
+                return line;
+            }
             if (what != "run") return "unicornalarm <run|result>";
             bool on = ShortcutOn("unicornalarm");
             bool rows = UaRestore(true, false) && !UaRestore(true, true) && !UaRestore(false, false) && !UaRestore(false, true);
@@ -102,7 +120,8 @@ namespace Ts3Fixes
                         + ", despawn " + (d == AlarmHandle.kInvalidHandle ? "cleared" : AlarmManager.Global.GetTimeLeft(d, TimeUnit.Hours).ToString("0.0") + " h");
                 }
             }
-            catch (Exception e) { live = "error " + e.GetType().Name; }
+            catch (ResetException) { throw; }
+            catch (Exception e) { c[kUaErrors]++; live = "error " + e.GetType().Name; }
             string verdict = !rows ? "UNEXPECTED" : on ? "FIXED" : "BROKEN";
             return "unicornalarm check (switch " + (on ? "on" : "off") + "): rows=" + rows + "; live: " + live + "; hooks=" + EpSwapCount(typeof(UaHook))
                 + "/2; verdict: " + verdict + "; " + counters;

@@ -14171,6 +14171,16 @@
       "what": "unicornalarm 13840-13841 (handles kept / errors)",
       "at": "2026-12-21T12:00:00.000Z",
       "worktree": "<worktree>"
+    },
+    {
+      "id": "fixes-14480",
+      "kind": "fixes",
+      "from": 14480,
+      "to": 14480,
+      "by": "svc-build-1221",
+      "what": "unicornalarm 14480 (would: switch off, a unicorn alarm callback cleared a live repeating alarm handle)",
+      "at": "2026-12-21T12:00:00.000Z",
+      "worktree": "<worktree>"
     }
-  ]
+]
 }

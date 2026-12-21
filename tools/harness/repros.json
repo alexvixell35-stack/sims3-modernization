@@ -255753,5 +255753,182 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "unicornalarm-force",
+    "bug": "UnicornPool.SpawnAlarmCallBack and DespawnAlarmCallBack set sSpawnAlarm = kInvalidHandle although the daily spawn alarm repeats, so Shutdown's RemoveAlarm(sSpawnAlarm) misses the live alarm after the first evening",
+    "fix": "ts3fixes UnicornAlarm.cs (switch unicornalarm, default on, docs/2624): the two callbacks keep both handles; counters 14480 would, 13840 fixed, 13841 errors",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: StartSpawnAlarm adds two AddAlarmDay (repeating) alarms and keeps the handles; DespawnAlarmCallBack (and SpawnAlarmCallBack) first set sSpawnAlarm = kInvalidHandle, nothing sets it back until StartSpawnAlarm runs at the next world start, so the repeating alarm stays live with no handle and Shutdown removes nothing. The force step calls EA's StartSpawnAlarm, then EA's DespawnAlarmCallBack by reflection (no random unicorn spawn), and reads the handle and whether the alarm behind the old one is still live. Built 2026-12-21 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. off: would 14480 >= 1, handle cleared with the alarm still live. on: fixed 13840 >= 1, handle kept.",
+    "switches": [
+      "unicornalarm"
+    ],
+    "steps": [
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "setup": true,
+        "note": "live game"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "unicornalarm": false
+        },
+        "waitS": 1,
+        "note": "switch off",
+        "mustMatch": "\"unicornalarm\":false"
+      },
+      {
+        "cmd": "unicornalarm_force",
+        "args": {
+          "op": "setup"
+        },
+        "note": "off: EA's UnicornPool.StartSpawnAlarm (daily spawn / despawn alarms live)"
+      },
+      {
+        "cmd": "unicornalarm_force",
+        "args": {
+          "op": "trigger"
+        },
+        "note": "off: EA's DespawnAlarmCallBack by reflection"
+      },
+      {
+        "cmd": "unicornalarm_force",
+        "args": {
+          "op": "read"
+        },
+        "note": "off: read",
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.UnicornAlarmCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "note": "off arm counters (also logged)",
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "unicornalarm": true
+        },
+        "waitS": 1,
+        "note": "switch on",
+        "mustMatch": "\"unicornalarm\":true"
+      },
+      {
+        "cmd": "unicornalarm_force",
+        "args": {
+          "op": "setup"
+        },
+        "note": "on: EA's UnicornPool.StartSpawnAlarm (daily spawn / despawn alarms live)"
+      },
+      {
+        "cmd": "unicornalarm_force",
+        "args": {
+          "op": "trigger"
+        },
+        "note": "on: EA's DespawnAlarmCallBack by reflection"
+      },
+      {
+        "cmd": "unicornalarm_force",
+        "args": {
+          "op": "read"
+        },
+        "note": "on: read",
+        "mustMatch": "\\(switch on\\).*verdict: FIXED"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.UnicornAlarmCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "note": "on arm counters (also logged)",
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "unicornalarm": true
+        },
+        "waitS": 1,
+        "note": "back to the default",
+        "mustMatch": "\"unicornalarm\":true"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "unicornalarm": true
+        }
+      }
+    ],
+    "regexCases": {
+      "\"unicornalarm\":false": {
+        "match": [
+          "{\"unicornalarm\":false,\"savestackmap\":false}"
+        ],
+        "noMatch": [
+          "{\"unicornalarm\":true,\"savestackmap\":false}"
+        ]
+      },
+      "\"unicornalarm\":true": {
+        "match": [
+          "{\"unicornalarm\":true,\"savestackmap\":false}"
+        ],
+        "noMatch": [
+          "{\"unicornalarm\":false,\"savestackmap\":true}"
+        ]
+      },
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "unicornalarm force (switch off): spawn handle cleared, alarm still live; deltas would 14480=1, fixed 13840=0, errors 13841=0; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "unicornalarm force (switch on): spawn handle kept, alarm still live; deltas would 14480=0, fixed 13840=1, errors 13841=0; verdict: FIXED",
+          "unicornalarm force (switch off): spawn handle cleared, alarm still live; deltas would 14480=1, fixed 13840=0, errors 13841=0; verdict: NOBUG"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "unicornalarm force (switch on): spawn handle kept, alarm still live; deltas would 14480=0, fixed 13840=1, errors 13841=0; verdict: FIXED"
+        ],
+        "noMatch": [
+          "unicornalarm force (switch off): spawn handle cleared, alarm still live; deltas would 14480=1, fixed 13840=0, errors 13841=0; verdict: BROKEN",
+          "unicornalarm force (switch on): spawn handle kept, alarm still live; deltas would 14480=0, fixed 13840=1, errors 13841=0; verdict: NOBUG"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "unicornalarm result (switch off): would 14480=1, fixed 13840=0, errors 13841=0"
+        ],
+        "noMatch": [
+          "unicornalarm result (switch off): would 14480=0, fixed 13840=0, errors 13841=0",
+          "unicornalarm result (switch on): would 14480=1, fixed 13840=1, errors 13841=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "unicornalarm result (switch on): would 14480=1, fixed 13840=1, errors 13841=0"
+        ],
+        "noMatch": [
+          "unicornalarm result (switch on): would 14480=1, fixed 13840=0, errors 13841=0",
+          "unicornalarm result (switch on): would 14480=1, fixed 13840=1, errors 13841=2",
+          "unicornalarm result (switch off): would 14480=1, fixed 13840=0, errors 13841=0"
+        ]
+      }
+    }
   }
 ]
