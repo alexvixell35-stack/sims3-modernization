@@ -37,6 +37,7 @@ namespace Ts3Agent
 
         const int kTrfWould = 23480, kTrfFixed = 23488, kTrfErr = 23496;
         const int kTrfBills = 300;
+        delegate void TrfMergeFn(Household travelHouse);  // EA's internal Household.MergeTravelData, called so the swapped hook runs
         static int[] sTrfBase, sTrfAfter;
         static Sim sTrfSim;
         static int sTrfCount = -1, sTrfSplit = -1, sTrfDeeds = -1, sTrfBillsAfter = -1;
@@ -187,7 +188,7 @@ namespace Ts3Agent
                 MethodInfo m = typeof(Household).GetMethod("MergeTravelData", BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public, null, new Type[] { typeof(Household) }, null);
                 if (m == null) throw new McpException("tripbillsmerge_force: Household.MergeTravelData not found");
                 sTrfBase = (int[])TrfCounters().Clone();
-                m.Invoke(sTrfHome, new object[] { sTrfTravel });
+                ((TrfMergeFn)Delegate.CreateDelegate(typeof(TrfMergeFn), sTrfHome, m))(sTrfTravel);  // bind-ok: internal concrete (non-virtual) method; MethodInfo.Invoke on the swapped body throws TargetException
                 sTrfAfter = (int[])TrfCounters().Clone();
                 sTrfBillsAfter = sTrfHome.UnpaidBills;
                 sTrfTravel.RealEstateManager = new RealEstateManager(sTrfTravel);  // EA's merge handed the travel manager to home
