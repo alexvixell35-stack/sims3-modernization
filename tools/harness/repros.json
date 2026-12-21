@@ -255833,6 +255833,13 @@
         "args": {},
         "mustMatch": "\"mummyjarcount_errors\":0[,}]",
         "note": "errors 0"
+      },
+      {
+        "cmd": "repro_mummyjarcount",
+        "args": {
+          "op": "clear"
+        },
+        "note": "the jars made by setup destroyed (n1221a: the next repro found them on the selected Sim; cleanup runs only on a failure)"
       }
     ],
     "cleanup": [
