@@ -22,10 +22,12 @@ namespace Ts3Fixes
     // UpdateFulfillingLot(camp) runs, as EA's branch does; with no current lot the tick is skipped (EA's body would throw and
     // has nothing else to do then). Otherwise EA's body runs. Every role Sim (all NPCs: tourist and NPC households). No
     // teleport, nothing faked or saved differently. The hooks go in only when the switch is on at load.
-    // Counters [13630] re-pushes skipped (trip kept), [13631] ticks skipped with no current lot, [13632] errors.
+    // Counters [13630] re-pushes skipped (trip kept), [13631] ticks skipped with no current lot, [13632] errors; switch off
+    // (hooks in from load, switch flipped off at runtime): [14520] trips EA restarts (would keep), [14521] no-lot ticks EA runs
+    // (would skip). The detection is read-only and runs only on SimulateRole ticks of these three roles, so it also runs off.
     public static partial class Fixes
     {
-        const int kBcrKept = 13630, kBcrNoLot = 13631, kBcrErrors = 13632;
+        const int kBcrKept = 13630, kBcrNoLot = 13631, kBcrErrors = 13632, kBcrWouldKeep = 14520, kBcrWouldNoLot = 14521;
 
         static void ApplyBaseCampRepush()
         {
@@ -65,7 +67,6 @@ namespace Ts3Fixes
         // True: skip EA's body this tick.
         static bool BcrSkip(Role role, Type roleType, CommercialLotSubType campType)
         {
-            if (!ShortcutOn("basecamprepush")) return false;
             try
             {
                 Sim s = role.IsActive ? role.SimInRole : null;
@@ -74,6 +75,11 @@ namespace Ts3Fixes
                 Lot camp = night && cur != null && cur.CommercialLotSubType != campType ? BcrCamp(campType) : null;
                 int d = BaseCampRepushCore.Decide(true, role.IsActive, s != null, night, cur == null, cur != null && cur.CommercialLotSubType == campType,
                     camp != null && BcrTripUnderway(s, camp));
+                if (d != BaseCampRepushCore.kEa && !ShortcutOn("basecamprepush"))
+                {
+                    PatchCounters()[d == BaseCampRepushCore.kKeepTrip ? kBcrWouldKeep : kBcrWouldNoLot]++;
+                    return false;  // EA's body runs
+                }
                 if (d == BaseCampRepushCore.kKeepTrip)
                 {
                     role.UpdateFulfillingLot(camp.LotId);  // what EA's branch does besides the cancel and push
@@ -91,6 +97,14 @@ namespace Ts3Fixes
         public static string BaseCampRepushCheck(string what)
         {
             int[] c = PatchCounters();
+            if (what == "result")
+            {
+                string line = "basecamprepush result (switch " + (ShortcutOn("basecamprepush") ? "on" : "off") + "): would " + kBcrWouldKeep + "="
+                    + c[kBcrWouldKeep] + ", fixed " + kBcrKept + "=" + c[kBcrKept] + ", errors " + kBcrErrors + "=" + c[kBcrErrors]
+                    + ", would-nolot " + kBcrWouldNoLot + "=" + c[kBcrWouldNoLot] + ", nolot " + kBcrNoLot + "=" + c[kBcrNoLot];
+                DiagLine(line);
+                return line;
+            }
             return "basecamprepush " + what + ": hooks=" + (EpSwapCount(typeof(BcrHoboHook)) + EpSwapCount(typeof(BcrTravelerHook)) + EpSwapCount(typeof(BcrExplorerHook)))
                 + "/3 switch=" + (ShortcutOn("basecamprepush") ? 1 : 0) + " camps=" + (BcrCamp(CommercialLotSubType.kEP11_BaseCampFuture) != null ? 1 : 0)
                 + "+" + (BcrCamp(CommercialLotSubType.kEP1_BaseCamp) != null ? 1 : 0)

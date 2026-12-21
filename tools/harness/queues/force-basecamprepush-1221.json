@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro of basecamprepush (#1333, docs/2583), built 2026-12-21 from code, not yet run in game: EA's FutureHobo.SimulateRole night branch run twice on one NPC, off then on.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-basecamprepush",
+      "note": "[est 8 min] basecamprepush-force: off arm trip A cancelled and re-pushed (verdict BROKEN, would 14520), on arm trip A kept (verdict FIXED, fixed 13630), errors 0",
+      "asi": "tested",
+      "fixesPackage": "build/ts3fixes-on-kBaseCampRepush.package",
+      "pinReason": "proof package: node tools/setup/build-fixes.ts --on kBaseCampRepush (hook installs only when on at load)",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-SV-Spring",
+      "run": {
+        "repro": "basecamprepush-force"
+      },
+      "timeoutMin": 15,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kBaseCampRepush(, |$)": 1,
+        "^ts3fixes: basecamprepush result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: basecamprepush result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: basecamprepush result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kBaseCampRepush(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kBaseCampRepush",
+            "ts3fixes: settings on: kFoo, kBaseCampRepush, kBar"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kFoo",
+            "ts3fixes: settings on: kBaseCampRepushHh"
+          ]
+        },
+        "^ts3fixes: basecamprepush result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: basecamprepush result (switch off): would 14520=1, fixed 13630=0, errors 13632=0, would-nolot 14521=0, nolot 13631=0"
+          ],
+          "noMatch": [
+            "ts3fixes: basecamprepush result (switch off): would 14520=0, fixed 13630=0, errors 13632=0, would-nolot 14521=0, nolot 13631=0",
+            "ts3fixes: basecamprepush result (switch on): would 14520=1, fixed 13630=1, errors 13632=0, would-nolot 14521=0, nolot 13631=0"
+          ]
+        },
+        "^ts3fixes: basecamprepush result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: basecamprepush result (switch on): would 14520=1, fixed 13630=1, errors 13632=0, would-nolot 14521=0, nolot 13631=0"
+          ],
+          "noMatch": [
+            "ts3fixes: basecamprepush result (switch on): would 14520=1, fixed 13630=0, errors 13632=0, would-nolot 14521=0, nolot 13631=0",
+            "ts3fixes: basecamprepush result (switch off): would 14520=1, fixed 13630=1, errors 13632=0, would-nolot 14521=0, nolot 13631=0"
+          ]
+        },
+        "^ts3fixes: basecamprepush result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: basecamprepush result (switch on): would 14520=1, fixed 13630=1, errors 13632=1, would-nolot 14521=0, nolot 13631=0"
+          ],
+          "noMatch": [
+            "ts3fixes: basecamprepush result (switch on): would 14520=1, fixed 13630=1, errors 13632=0, would-nolot 14521=0, nolot 13631=0",
+            "ts3fixes: basecamprepush result (switch off): would 14520=1, fixed 13630=0, errors 13632=0, would-nolot 14521=0, nolot 13631=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL step 3"
+          ],
+          "noMatch": [
+            "PASS step 3",
+            "ts3fixes: FAIL x"
+          ]
+        }
+      }
+    }
+  ]
+}

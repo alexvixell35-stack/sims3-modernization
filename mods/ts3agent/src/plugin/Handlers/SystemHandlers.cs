@@ -13,6 +13,7 @@ namespace Ts3Agent
             RegisterReflect();
             RegisterSims();
             RegisterControl();
+            RegisterForceBaseCampRepush();  // ForceBaseCampRepushHandlers.cs: basecamprepush_force (repro basecamprepush-force)
             RegisterBuild();
             RegisterSaver();
             RegisterHarness();
