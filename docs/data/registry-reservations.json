@@ -14171,6 +14171,16 @@
       "what": "burglarstuck 13260-13269 (released after police / released at load / leave with burglar gone / errors; 13264-13269 spare)",
       "at": "2026-12-21T23:30:00.000Z",
       "worktree": "<worktree>"
+    },
+    {
+      "id": "fixes-14270",
+      "kind": "fixes",
+      "from": 14270,
+      "to": 14279,
+      "by": "svc-build-1221",
+      "what": "burglarstuck 14270-14279 (would (switch off: a stuck burglar after a police end, at load, or Leave.OnRoute with his situation gone); 14271-14279 spare)",
+      "at": "2026-12-21T23:45:00.000Z",
+      "worktree": "<worktree>"
     }
   ]
 }

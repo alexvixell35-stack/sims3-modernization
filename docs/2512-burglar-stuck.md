@@ -45,6 +45,11 @@ Played household's lot, night, household asleep or away from the front:
    BROKEN. On arm: counter 13260 = 1 and the burglar's `Child` is `LeaveUnsuccessful` or his situation is gone.
 5. Save case: off-arm save from step 4, load it with the switch on: 13261 = 1.
 
+Committed proof: repro `burglarstuck-force`, queue `tools/harness/queues/force-burglarstuck-1221.json`.
+The agent step `burglarstuck_force` arrests an NPC burglar with EA's own situation code, gives a second NPC the
+police situation, and ends it with `Exit` instead of its Leave. Counters: would 14270 (switch off, burglar kept
+waiting), fixed 13260 (13261 load, 13262 leave), errors 13263. Built from code, not yet run in game.
+
 ## Notes
 
 - Not the same as `burglarfightspot` (docs/2162, FightBurglar.DoAssessment) or the burglar idle and alarm fixes.

@@ -255753,5 +255753,202 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "burglarstuck-force",
+    "bug": "an arrested burglar (BurglarSituation WaitToBeApprehended / WaitByCar) is collected only by PoliceSituation.Leave; any other end of the police situation (Ask to Hang Out, cop deleted or reset, EndService) leaves him standing for good (docs/2512)",
+    "fix": "burglarstuck (default on): after PoliceSituation.CleanUp a burglar still waiting and held by no live police gets EA's SetToLeavingUnsuccessfulState",
+    "save": "Baseline-SV-Spring",
+    "note": "Case trace: WaitToBeApprehended and WaitByCar have no alarm and no exit (unlike WaitToBeFought's 30-minute lot check); only PoliceSituation.Leave runs GoToPoliceCar / GetInCarPassenger and exits his situation, and PoliceSituation.CleanUp only drops teens and the car, so after any other end nothing else ever moves the burglar's state. The force step builds the arrested state with EA's own constructors and SetToWaitToBeApprehendedState on two NPCs, sets the police mBurglar as ArrestingBurglar does, ends the police situation with Exit (the path SetToSocializing / EndService / deletion reach) and reads the burglar's state. Built 2026-12-21 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. off: would 14270 >= 1, fixed 13260 +0, burglar in WaitToBeApprehended. on: fixed 13260 >= 1, burglar in LeaveUnsuccessful.",
+    "switches": [
+      "burglarstuck"
+    ],
+    "steps": [
+      {
+        "cmd": "setup_sims",
+        "setup": true,
+        "args": {
+          "sims": [
+            "active"
+          ],
+          "near": "@household.LotHome",
+          "autonomy": false
+        },
+        "waitS": 5,
+        "note": "standard setup: the active Sim home, autonomy off"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "burglarstuck": false
+        },
+        "waitS": 1,
+        "note": "off arm: EA's code runs (hook stays installed)",
+        "mustMatch": "\\\"burglarstuck\\\":false"
+      },
+      {
+        "cmd": "burglarstuck_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 3,
+        "note": "off arm: two free NPCs; EA BurglarSituation + SetToWaitToBeApprehendedState for one, EA PoliceSituation holding him for the other"
+      },
+      {
+        "cmd": "burglarstuck_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 3,
+        "note": "off arm: the police situation ends by EA's Exit (not its Leave)"
+      },
+      {
+        "cmd": "burglarstuck_force",
+        "args": {
+          "op": "read"
+        },
+        "note": "off arm verdict; a still-waiting burglar situation is exited so the NPC is free",
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BurglarStuckCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "note": "off arm counters: would counted",
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "burglarstuck": true
+        },
+        "waitS": 1,
+        "note": "on arm",
+        "mustMatch": "\\\"burglarstuck\\\":true"
+      },
+      {
+        "cmd": "burglarstuck_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 3,
+        "note": "on arm: two free NPCs; EA BurglarSituation + SetToWaitToBeApprehendedState for one, EA PoliceSituation holding him for the other"
+      },
+      {
+        "cmd": "burglarstuck_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 3,
+        "note": "on arm: the police situation ends by EA's Exit (not its Leave)"
+      },
+      {
+        "cmd": "burglarstuck_force",
+        "args": {
+          "op": "read"
+        },
+        "note": "on arm verdict; a still-waiting burglar situation is exited so the NPC is free",
+        "mustMatch": "\\(switch on\\).*verdict: FIXED"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BurglarStuckCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "note": "on arm counters: fixed counted, errors 0",
+        "mustMatch": "\\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*, errors \\d+=0\\b"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "burglarstuck": true
+        },
+        "waitS": 1,
+        "note": "back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "burglarstuck": true
+        },
+        "waitS": 1
+      },
+      {
+        "cmd": "setup_sims",
+        "args": {
+          "sims": [
+            "active"
+          ],
+          "near": "@household.LotHome",
+          "autonomy": true
+        },
+        "waitS": 2
+      }
+    ],
+    "regexCases": {
+      "\\\"burglarstuck\\\":false": {
+        "match": [
+          "{\"applied\":1,\"burglarstuck\":false}"
+        ],
+        "noMatch": [
+          "{\"applied\":1,\"burglarstuck\":true}"
+        ]
+      },
+      "\\\"burglarstuck\\\":true": {
+        "match": [
+          "{\"applied\":1,\"burglarstuck\":true}"
+        ],
+        "noMatch": [
+          "{\"applied\":1,\"burglarstuck\":false}"
+        ]
+      },
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "burglarstuck force (switch off): police ended without Leave, burglar Ed Smith state WaitToBeApprehended; would 14270 +1, fixed 13260 +0, errors 13263 +0; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "burglarstuck force (switch on): police ended without Leave, burglar Ed Smith state LeaveUnsuccessful; would 14270 +0, fixed 13260 +1, errors 13263 +0; verdict: FIXED",
+          "burglarstuck force (switch off): police ended without Leave, burglar Ed Smith state WaitToBeApprehended; would 14270 +1, fixed 13260 +0, errors 13263 +0; verdict: NOBUG"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "burglarstuck force (switch on): police ended without Leave, burglar Ed Smith state LeaveUnsuccessful; would 14270 +0, fixed 13260 +1, errors 13263 +0; verdict: FIXED"
+        ],
+        "noMatch": [
+          "burglarstuck force (switch off): police ended without Leave, burglar Ed Smith state WaitToBeApprehended; would 14270 +1, fixed 13260 +0, errors 13263 +0; verdict: BROKEN",
+          "burglarstuck force (switch on): police ended without Leave, burglar Ed Smith state LeaveUnsuccessful; would 14270 +0, fixed 13260 +1, errors 13263 +0; verdict: NOBUG"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "burglarstuck result (switch off): would 14270=1, fixed 13260=0, errors 13263=0, fixed at load 13261=0, leave with burglar gone 13262=0"
+        ],
+        "noMatch": [
+          "burglarstuck result (switch on): would 14270=1, fixed 13260=1, errors 13263=0, fixed at load 13261=0, leave with burglar gone 13262=0",
+          "burglarstuck result (switch off): would 14270=0, fixed 13260=0, errors 13263=0, fixed at load 13261=0, leave with burglar gone 13262=0"
+        ]
+      },
+      "\\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "burglarstuck result (switch on): would 14270=1, fixed 13260=1, errors 13263=0, fixed at load 13261=0, leave with burglar gone 13262=0"
+        ],
+        "noMatch": [
+          "burglarstuck result (switch off): would 14270=1, fixed 13260=0, errors 13263=0, fixed at load 13261=0, leave with burglar gone 13262=0",
+          "burglarstuck result (switch on): would 14270=1, fixed 13260=0, errors 13263=0, fixed at load 13261=0, leave with burglar gone 13262=0",
+          "burglarstuck result (switch on): would 14270=1, fixed 13260=1, errors 13263=3, fixed at load 13261=0, leave with burglar gone 13262=0"
+        ]
+      }
+    }
   }
 ]
