@@ -36,10 +36,12 @@ read at use. If only pets passed, it returns false. EA's false is returned as is
 |------|---------|
 | 13510 | pet-only care not counted (false returned) |
 | 13511 | errors (EA's answer kept) |
+| 14370 | would: switch off at run time (hook in), EA counted pet-only care |
 
 ## Proof status
 
-Not run in game. Offline: build and the rows in `ToddlerPetCareCheck`. Forced repro to run later: a daycare workday
-with one toddler; move the human owner off the lot and put the household's adult dog next to the toddler; wait for (or
-call) `UpdateChild`. Off: `mTimeLastCaredFor` keeps updating. On: it goes stale, 13510 counts up, and after 120 sim-min
-EA's neglect notice shows.
+Built 2026-12-21 from code, not yet run in game. Forced repro `toddlerpetcare-force`, queue
+`tools/harness/queues/force-toddlerpetcare-1221.json`. A grown dog is adopted next to the selected Sim, then the agent step
+`toddlerpetcare_force` asks EA's `IsCaredFor` with only that dog near. Off: true, would 14370 counts. On: false, fixed
+13510 counts. Errors 13511 stay 0.
+

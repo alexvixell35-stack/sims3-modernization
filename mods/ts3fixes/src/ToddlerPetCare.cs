@@ -20,11 +20,13 @@ namespace Ts3Fixes
     // returns that. EA's values are read at use. The check is a read; the daycare business is the owner's, so this applies
     // to all Sims (not a teleport, a fake or a save change; CLAUDE.md, docs/1024).
     //
-    // Counters: [13510] pet-only care not counted, [13511] errors (EA's answer kept).
+    // Counters: [13510] pet-only care not counted, [13511] errors (EA's answer kept),
+    //   [14370] would: switch off at run time (hook in), EA counted pet-only care (same read-only room scan as the on path,
+    //   which runs only when EA said true, as on).
     // Check: ToddlerPetCareChecks.cs.
     public static partial class Fixes
     {
-        const int kTpcPetOnly = 13510, kTpcErrors = 13511;
+        const int kTpcPetOnly = 13510, kTpcErrors = 13511, kTpcWould = 14370;
         static readonly Type sTpcMonitor = typeof(Daycare).Assembly.GetType("Sims3.Gameplay.ActiveCareer.ActiveCareers.ToddlerDaycareChildMonitor");
         static readonly FieldInfo sTpcDaycare = typeof(Daycare).Assembly.GetType("Sims3.Gameplay.ActiveCareer.ActiveCareers.DaycareChildMonitor") == null ? null
             : typeof(Daycare).Assembly.GetType("Sims3.Gameplay.ActiveCareer.ActiveCareers.DaycareChildMonitor").GetField("mDaycare", BindingFlags.NonPublic | BindingFlags.Instance);
@@ -65,13 +67,13 @@ namespace Ts3Fixes
                 if (!ea) return false;
                 try
                 {
-                    if (!ShortcutOn("toddlerpetcare")) return true;
                     object self = this;
                     Daycare d = sTpcDaycare.GetValue(self) as Daycare;
                     SimDescription od = d == null ? null : d.OwnerDescription;
                     Sim owner = od == null ? null : od.CreatedSim;
                     if (owner == null) return true;
                     if (TpcHumanCares(childSim, owner.Household)) return true;
+                    if (!ShortcutOn("toddlerpetcare")) { PatchCounters()[kTpcWould]++; return true; }
                     PatchCounters()[kTpcPetOnly]++;
                     return false;
                 }
