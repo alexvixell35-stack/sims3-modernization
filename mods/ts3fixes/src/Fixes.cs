@@ -3425,7 +3425,7 @@ namespace Ts3Fixes
                 case "unigradkeep": return Instantiator.kUniGradKeep;
                 case "bsrefund": return Instantiator.kBsRefund;
                 case "invpickhide": return Instantiator.kInvPickHide;  // EA bug fix, off (InvPickHide.cs, docs/2175): a Sim reset during an inventory pick-up no longer leaves the object hidden for good or out of every inventory
-                case "invpickhidehh": return Instantiator.kInvPickHideHh;  // the same for household and selected Sims, off
+                case "invpickhidehh": return Instantiator.kInvPickHideHh;  // the same for household and selected Sims, ON (EA intent, 2026-12-21)
                 case "comboprotest": return Instantiator.kComboProtest;
                 case "combovenue": return Instantiator.kComboVenue;
                 case "combosituation": return Instantiator.kComboSituation;
