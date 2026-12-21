@@ -22,7 +22,7 @@ execFileSync(exe, [], { stdio: 'inherit' });
 const fail = (m: string) => { console.log('FAIL ' + m); process.exit(1); };
 const rd = (n: string) => readFileSync(join(SRC, n), 'utf8');
 const inst = rd('Instantiator.cs'), glue = rd('MoonZombie.cs'), fixes = rd('Fixes.cs');
-if (!inst.includes('[Tunable] public static bool kMoonZombie = false;')) fail('kMoonZombie must exist, default off');
+if (!inst.includes('[Tunable] public static bool kMoonZombie = true;')) fail('kMoonZombie must exist, default on');
 if (!fixes.includes('case "moonzombie": return Instantiator.kMoonZombie;')) fail('switch not wired');
 const tuned = fixes.slice(fixes.indexOf('internal static void ApplyTuned('));
 if (!tuned.includes('ApplyMoonZombie();')) fail('ApplyMoonZombie must be called from ApplyTuned (tuning-gated)');
@@ -42,7 +42,7 @@ const after = glue.slice(glue.indexOf('static void MzAfterRun('));
 if (!after.includes('bi != null && bi.EffectsApplied')) fail('revealed = the kept buff instance had its effects applied');
 if (!after.includes('actor.SetOpacity(1f, 0f);')) fail('a Sim with no reveal is made visible');
 const bf = readFileSync(join(ROOT, 'tools', 'setup', 'build-fixes.ts'), 'utf8');
-if (!bf.includes('<kMoonZombie value="False" />')) fail('build-fixes.ts: kMoonZombie must ship False');
+if (!bf.includes('<kMoonZombie value="True" />')) fail('build-fixes.ts: kMoonZombie must ship True');
 console.log('wiring checks OK');
 
 // hand mutants: each must turn the selftest red
