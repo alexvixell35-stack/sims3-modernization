@@ -2207,8 +2207,8 @@ namespace Ts3Fixes
                 case "visitwalkfinish": return false;  // unseen NPC still walking to a visit after 60 sim-min finishes at the lot (UnseenVisitTrip.cs, docs/584 §1)
                 case "autlastsearch": return false;  // log only: each Sim's last autonomy search and its result, for the census (AutLive.cs, docs/584 §4)
                 case "spotwaitattr": return false;  // log only (docs/641): slow lot-edge check waits split frame-bound vs job-bound (SpotWaitAttr.cs)
-                case "carpoolmisshh": return Instantiator.kCarpoolMissHh;  // CarpoolMiss.cs (docs/962): a household Sim whose carpool or school bus ride failed, or whose car never came, still gets the work push, off
-                case "sureshotkeep": return Instantiator.kSureShotKeep;  // SureShotKeep.cs (docs/963): the career sure-shot event survives a loss of selectability, off
+                case "carpoolmisshh": return Instantiator.kCarpoolMissHh;  // CarpoolMiss.cs (docs/962): a household Sim whose carpool or school bus ride failed, or whose car never came, still gets the work push, ON (EA intent, 2026-12-21)
+                case "sureshotkeep": return Instantiator.kSureShotKeep;  // SureShotKeep.cs (docs/963): the career sure-shot event survives a loss of selectability, ON (EA intent, 2026-12-21)
                 case "actdelay": return Instantiator.kActDelay;  // ActDelay.cs (docs/684): read-only probe of the time from queued to acting, off
                 case "ufplansplit": return false;  // log only: where a slow unseen-fallback plan's wall time goes (UnseenFallback.cs)
                 case "followveh": return Instantiator.kFollowVeh;  // FollowVeh.cs (docs/886): deleted Sims dropped from a trip's follower list (ea-follower-vehicle-nre)
