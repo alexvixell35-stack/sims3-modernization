@@ -161,6 +161,7 @@ namespace Ts3Fixes
                 case "courselistener": return EpJoin(EpLive(typeof(ClHook), 0), EpLive(typeof(ClSpecHook), 0));
                 case "dancefloorlistdiag": return EpLive(typeof(DanceFloorDiagHook), 1);
                 case "dancefloorlistguard": return EpLive(typeof(DanceFloorDiagHook), 1);
+                case "dancerleave": return EpJoin(EpLive(typeof(DlvFailHook), 1, "sDlvDanceFinished", sDlvDanceFinished, 2), EpLive(typeof(DlvRouteHook), 1, "sDlvFirst", sDlvFirst, typeof(bool), "sDlvStereo", sDlvStereo, null));
                 case "datadiscputback": return EpJoin(EpLive(typeof(DdpAddHook), 1), EpLive(typeof(DdpDumpHook), 1));
                 case "datingprofile": return EpLive(typeof(DatingProfileHook), 1, "sDatingProfile", sDatingProfile, null);
                 case "daycareliking": return EpLive(typeof(B12DlHook), 1);

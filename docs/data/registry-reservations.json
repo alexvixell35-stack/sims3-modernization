@@ -14151,6 +14151,26 @@
       "what": "usage, build and test plan 12-17",
       "at": "2026-12-17T06:10:24.127Z",
       "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization"
+    },
+    {
+      "id": "doc-2565",
+      "kind": "doc",
+      "from": 2565,
+      "to": 2565,
+      "by": "build-1221",
+      "what": "dancerleave: hired dancer never leaves after a stereo failure",
+      "at": "2026-12-21T12:00:00.000Z",
+      "worktree": "<worktree>"
+    },
+    {
+      "id": "fixes-13550",
+      "kind": "fixes",
+      "from": 13550,
+      "to": 13552,
+      "by": "build-1221",
+      "what": "dancerleave 13550-13552",
+      "at": "2026-12-21T12:00:00.000Z",
+      "worktree": "<worktree>"
     }
   ]
 }
