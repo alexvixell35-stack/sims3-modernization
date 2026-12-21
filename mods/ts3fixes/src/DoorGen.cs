@@ -230,7 +230,7 @@ namespace Ts3Fixes
                 if (sDgLotHandlers == null) held = true;
                 else if (d != null)
                     foreach (Delegate h in d.GetInvocationList())
-                        if (h.Method.DeclaringType != typeof(Sim) || h.Method.Name != "OnPortalPathPlan") { held = true; break; }
+                        if (!IsSimPortalHandler(h)) { held = true; break; }
                 if (!held && !lot.IsResidentialLot) held = lot.GetObjects<DoorSingleGender>().Length > 0;
             }
             catch (ResetException) { throw; }

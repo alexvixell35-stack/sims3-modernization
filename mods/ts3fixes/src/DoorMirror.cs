@@ -324,8 +324,7 @@ namespace Ts3Fixes
                 if (sHandlerField == null) sHandlerField = typeof(Lot).GetField("mOnPortalPathPlanHandler", kAnyInstance);
                 Delegate h = sHandlerField != null ? sHandlerField.GetValue(lot) as Delegate : null;
                 Delegate[] list = h != null ? h.GetInvocationList() : null;
-                if (sPortalPlanReady && list != null && list.Length == 1 && list[0].Method != null && list[0].Method.DeclaringType == typeof(Sim)
-                    && list[0].Method.Name == "OnPortalPathPlan") info.Flags |= LotInfo.kOneHandler;
+                if (sPortalPlanReady && list != null && list.Length == 1 && IsSimPortalHandler(list[0])) info.Flags |= LotInfo.kOneHandler;
                 // v921c: rule c (ElevatorDoors.IsAllowedThrough reads its lot's HasVirtualResidentialSlots), rule d (DoorSingleGender's
                 // resort branch). shortcut: a lot type change is not known to invalidate the table; a stale kApartment only stops rule c,
                 // a stale missing one needs a lot with saved virtual slots made residential (the Mode 2 self-check then sets dfFail)

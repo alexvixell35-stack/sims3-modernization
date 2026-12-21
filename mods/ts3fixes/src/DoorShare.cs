@@ -134,6 +134,21 @@ namespace Ts3Fixes
         }
 
         // every entry of the delegate is the static method m (the game registers some callbacks more than once, docs LotCallbacks80)
+        // EA's Sim.OnPortalPathPlan, by MonoMethod: portalask swaps that method, and SwapMethod copies the hook's class word, so
+        // the lot delegate's Method.DeclaringType reads PaPlanHook from then on (docs/576 §1); the handle stays the same
+        static IntPtr sSimPortalHandler;
+        static bool IsSimPortalHandler(Delegate h)
+        {
+            if (sSimPortalHandler == IntPtr.Zero)
+            {
+                MethodInfo m = typeof(Sim).GetMethod("OnPortalPathPlan", BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic, null,
+                                                     new Type[] { typeof(PortalPlanEventArgs) }, null);
+                if (m == null) return false;
+                sSimPortalHandler = m.MethodHandle.Value;
+            }
+            return h != null && h.Target == null && h.Method != null && h.Method.MethodHandle.Value == sSimPortalHandler;
+        }
+
         static bool DshOnly(object list, IntPtr m)
         {
             Delegate d = list as Delegate;
