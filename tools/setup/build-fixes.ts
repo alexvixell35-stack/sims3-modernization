@@ -700,7 +700,7 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kMailDogChaser value="True" />
     <kLifeguardSurvey value="True" />
     <kMoonRiseListener value="True" />
-    <kOccultOffWorld value="False" />
+    <kOccultOffWorld value="True" />
     <kHolidayLights value="True" />
     <kDoorLockOwner value="True" />
     <kElevatorKitten value="True" />
