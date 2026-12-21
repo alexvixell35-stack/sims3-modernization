@@ -11,5 +11,3 @@ SwPetAdoptHook.InitHook@v0.3.4  as SwAbuseHook.InitHook
 SwPutUpHook.InitHook@v0.3.4  as SwAbuseHook.InitHook
 SlResetHook.ResetHook#locals@v0.3.4  its old frames are lost anyway (see SlResetHook.ResetHook): no frame of v0.3.4 resumes in the new body
 VnInst.RunOrig@v0.3.4  v0.3.4's RunOrig was the stub of InteractionInstance.RunInteractionWithoutCleanup: its own body never ran, its saved frame carries the game's IL checksum, which the same-named method here does not have, so savedstacks resumes it in the game's method (ApplyCloudedVenues adds that to sStubs, switch or not; docs/1016; the hook frame lands in VnInst.RunInteractionWithoutCleanup, tools/selftest/savedlanding); reviewed 2026-12-15
-RoutableCacheHook.RoutableHook  owprobespawn (docs/2075, PR 1156): the spawn-probe mark around EA's check; a task asleep in it (an async plan of IsPointInLotSafelyRoutable at the moment of a save, rare) restarts once on the first load after the update, as any changed hook body [inferred; reviewed 2026-12-21]
-RoutableCacheHook.RoutableHook#locals  the owprobespawn mark's id/task/flag locals (PR 1156); as RoutableCacheHook.RoutableHook [reviewed 2026-12-21]
