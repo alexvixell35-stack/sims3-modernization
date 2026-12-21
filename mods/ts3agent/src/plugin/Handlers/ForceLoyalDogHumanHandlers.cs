@@ -22,6 +22,8 @@ namespace Ts3Agent
     //   picked) | FIXED (the human every time)".
     public static partial class Handlers
     {
+        delegate bool LdfSaveFn(GameObject nearestObjectOnFire);
+
         static void RegisterForceLoyalDogHuman() { Dispatcher.Register("loyaldoghuman_force", ForceLoyalDogHuman); }
 
         static Sim sLdfDog, sLdfCat, sLdfHuman;
@@ -92,7 +94,7 @@ namespace Ts3Agent
             {
                 FireSource.ReactToFire rtf = FireSource.ReactToFire.Singleton.CreateInstance(sLdfAnchor, sLdfDog, new InteractionPriority(InteractionPriorityLevel.High), true, false) as FireSource.ReactToFire;
                 if (rtf == null) throw new McpException("no ReactToFire instance for the dog");
-                mi.Invoke(rtf, new object[] { sLdfAnchor });
+                ((LdfSaveFn)Delegate.CreateDelegate(typeof(LdfSaveFn), rtf, mi))(sLdfAnchor);  // bind-ok: private concrete method; MethodInfo.Invoke on the swapped body throws TargetException
                 GameObject barkAt = null;
                 foreach (InteractionInstance ii in sLdfDog.InteractionQueue.InteractionList)
                     if (ii is Sim.DogBark) { barkAt = ii.Target as GameObject; break; }
