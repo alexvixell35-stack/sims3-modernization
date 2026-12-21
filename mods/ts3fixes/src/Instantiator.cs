@@ -513,6 +513,7 @@ namespace Ts3Fixes
         [Tunable] public static bool kPaparazziRadius = false;  // paparazziradius (docs/960 §4.6): FollowCelebrity's spot search bounded to kRefollowCelebrityRange; NPC actors only
         [Tunable] public static bool kCarpetFailMemo = false;  // carpetfailmemo (docs/960 §4.4): a pet's failed carpet search in a rugless room is answered false for 10 sim-minutes
         [Tunable] public static bool kCarpetFailMemoHh = false;  // carpetfailmemohh: household and selected pets too
+        [Tunable] public static bool kMusicBoxReset = false;    // musicboxreset (docs//241): a music box reset while in use no longer leaves its users on the lot's autonomous-disable count
         [Tunable] public static bool kHorseshoeActors = false;  // horseshoeactors (docs/960 §4.3): horseshoesolo's pass finds courts from the Sims' interactions, not a world GetObjects<HorseshoeCourt> query  // hotcallcensus (docs/960): read-only, times World_FindGoodLocation / Query_GetObjects per managed caller (swaps only when True)
         [Tunable] public static bool kPetIdleRearm = true;  // ON in the v0.3.5 import (#1024, in-game proof by the contributor);  // petidlerearm (docs/891): a pet whose standing idle machine holds the graph defaults (human a_idle_neutral_loop_1 or a version other than EP5) gets EA's SetDefaultIdleAnim; off = log only
         [Tunable] public static bool kPetIdleTrace = false;  // petidletrace (docs/891 §7): one ts3native.log line per standing idle a pet picks (Sim.ChooseStandingIdle, swapped only when True at load), diagnostic

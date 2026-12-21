@@ -14151,6 +14151,26 @@
       "what": "usage, build and test plan 12-17",
       "at": "2026-12-17T06:10:24.127Z",
       "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization"
+    },
+    {
+      "id": "doc-2410",
+      "kind": "doc",
+      "from": 2410,
+      "to": 2429,
+      "by": "anglesg-1221",
+      "what": "angles-G sweep 1221: docs 2410-2429 (2410 simalarmstale, 2411 musicboxreset)",
+      "at": "2026-12-21T22:00:00.000Z",
+      "worktree": "<worktree>"
+    },
+    {
+      "id": "fixes-12900",
+      "kind": "fixes",
+      "from": 12900,
+      "to": 12959,
+      "by": "anglesg-1221",
+      "what": "angles-G sweep 1221: 12900-12904 simalarmstale / simalarmstalehh, 12906-12908 musicboxreset, rest spare",
+      "at": "2026-12-21T22:00:00.000Z",
+      "worktree": "<worktree>"
     }
   ]
 }
