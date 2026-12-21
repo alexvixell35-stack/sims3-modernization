@@ -233301,13 +233301,6 @@
     ],
     "steps": [
       {
-        "cmd": "setup_sims",
-        "args": {},
-        "setup": true,
-        "waitS": 2,
-        "note": "active household idle, motives full, autonomy off"
-      },
-      {
         "cmd": "patches",
         "args": {
           "funexittest": false,
@@ -233467,13 +233460,6 @@
       "bedtimeenergydesirehh"
     ],
     "steps": [
-      {
-        "cmd": "setup_sims",
-        "args": {},
-        "setup": true,
-        "waitS": 2,
-        "note": "active household idle, motives full, autonomy off"
-      },
       {
         "cmd": "clock_hour",
         "args": {
@@ -233643,13 +233629,6 @@
       "decayfreezerestorehh"
     ],
     "steps": [
-      {
-        "cmd": "setup_sims",
-        "args": {},
-        "setup": true,
-        "waitS": 2,
-        "note": "active household idle, motives full, autonomy off"
-      },
       {
         "cmd": "patches",
         "args": {
