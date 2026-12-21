@@ -255753,5 +255753,148 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "ltrtraitmult-forced",
+    "bug": "LongTermRelationship.UpdateLiking applies Office Hero / Bot Fan for Sim A only and the gain-only Nurturing / Super Nanny / Bot Fan multipliers to losses too, so a Nurturing parent's relationship with a child drops 1.25x faster (docs/2184)",
+    "fix": "ts3fixes LtrTraitMult.cs: ltrtraitmult (+hh), docs/2184",
+    "save": "Baseline-BP (base game Nurturing trait; any world)",
+    "note": "Case trace (ilspycmd): LongTermRelationship.UpdateLiking(float) -> CheckForTraitSpecificMultiplers(A, B) and (B, A): simB.TeenOrBelow and simA.HasTrait(15630868647917566385 Nurturing) -> change *= kNurturingTraitLtrGainMultiplier for gains and losses alike. The step's change is a loss (-10) between a fresh Nurturing adult NPC and a fresh child NPC, so the hook's LtmKid(nurture) is true, Needed(gain false, nurture) is true and Factor = 1/multiplier != 1. Neither Sim is in the active household, so Want uses ltrtraitmult (both switches are flipped together anyway). Off: would 16241 +1, EA's change kept. On: corrected 11500 +1. The hook is swapped at load (kLtrTraitMult defaults true), so the OFF arm still reaches it. Built 2026-12-21 from code, not yet run in game.",
+    "expect": "OFF arm: ltrtraitmult_would >= 1, EA's behaviour kept; ON arm: ltrtraitmult_corrected >= 1; ltrtraitmult_errors 0. Built from code (repro-1221), not yet run in game.",
+    "fixesRequire": "ltrtraitmult_would>=1,ltrtraitmult_corrected>=1,ltrtraitmult_errors<1",
+    "regexCases": {
+      "\"ltrtraitmult\":false": {
+        "match": [
+          "{\"applied\":\"x\",\"ltrtraitmult\":false,\"ltrtraitmult_errors\":0}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"x\",\"ltrtraitmult\":true,\"ltrtraitmult_errors\":0}"
+        ]
+      },
+      "\"nurturing\":true,\"kid\":true": {
+        "match": [
+          "{\"nurturing\":true,\"kid\":true,\"before\":0,\"after\":-12.5,\"called\":true}"
+        ],
+        "noMatch": [
+          "{\"nurturing\":false,\"kid\":true,\"before\":0,\"after\":-10,\"called\":true}"
+        ]
+      },
+      "\"ltrtraitmult_would\":[1-9]": {
+        "match": [
+          "{\"applied\":\"\",\"ltrtraitmult_would\":1,\"ltrtraitmult_errors\":0}",
+          "{\"ltrtraitmult_would\":12}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"\",\"ltrtraitmult_would\":0,\"ltrtraitmult_errors\":0}"
+        ]
+      },
+      "\"ltrtraitmult\":true": {
+        "match": [
+          "{\"applied\":\"x\",\"ltrtraitmult\":true,\"ltrtraitmult_errors\":0}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"x\",\"ltrtraitmult\":false,\"ltrtraitmult_errors\":0}"
+        ]
+      },
+      "\"ltrtraitmult_corrected\":[1-9]": {
+        "match": [
+          "{\"applied\":\"\",\"ltrtraitmult_corrected\":1,\"ltrtraitmult_errors\":0}",
+          "{\"ltrtraitmult_corrected\":12}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"\",\"ltrtraitmult_corrected\":0,\"ltrtraitmult_errors\":0}"
+        ]
+      },
+      "\"ltrtraitmult_errors\":0[,}]": {
+        "match": [
+          "{\"ltrtraitmult_corrected\":1,\"ltrtraitmult_errors\":0,\"x\":1}",
+          "{\"ltrtraitmult_errors\":0}"
+        ],
+        "noMatch": [
+          "{\"ltrtraitmult_corrected\":1,\"ltrtraitmult_errors\":3}",
+          "{\"ltrtraitmult_errors\":10}"
+        ]
+      }
+    },
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "ltrtraitmult": false,
+          "ltrtraitmulthh": false
+        },
+        "note": "OFF arm: switch read-back (hh switch off too)",
+        "mustMatch": "\"ltrtraitmult\":false",
+        "waitS": 1,
+        "max": 300
+      },
+      {
+        "cmd": "repro_ltrtraitmult",
+        "args": {
+          "change": -10
+        },
+        "note": "OFF arm: fresh Nurturing adult and child NPCs, one EA UpdateLiking loss between them",
+        "mustMatch": "\"nurturing\":true,\"kid\":true",
+        "waitS": 1,
+        "max": 300
+      },
+      {
+        "cmd": "patches",
+        "args": {},
+        "note": "OFF: would-fix counted, EA's behaviour kept",
+        "mustMatch": "\"ltrtraitmult_would\":[1-9]",
+        "waitS": 1,
+        "max": 300
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "ltrtraitmult": true,
+          "ltrtraitmulthh": true
+        },
+        "note": "ON arm: switch read-back",
+        "mustMatch": "\"ltrtraitmult\":true",
+        "waitS": 1,
+        "max": 300
+      },
+      {
+        "cmd": "repro_ltrtraitmult",
+        "args": {
+          "change": -10
+        },
+        "note": "ON arm: fresh Nurturing adult and child NPCs, one EA UpdateLiking loss between them (fresh state)",
+        "mustMatch": "\"nurturing\":true,\"kid\":true",
+        "waitS": 1,
+        "max": 300
+      },
+      {
+        "cmd": "patches",
+        "args": {},
+        "note": "ON: fixed counted",
+        "mustMatch": "\"ltrtraitmult_corrected\":[1-9]",
+        "waitS": 1,
+        "max": 300
+      },
+      {
+        "cmd": "patches",
+        "args": {},
+        "note": "ON: errors 0",
+        "mustMatch": "\"ltrtraitmult_errors\":0[,}]",
+        "waitS": 1,
+        "max": 300
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "ltrtraitmult": true,
+          "ltrtraitmulthh": true
+        },
+        "note": "back to the branch defaults (Instantiator.cs)",
+        "waitS": 1,
+        "max": 300
+      }
+    ]
   }
 ]

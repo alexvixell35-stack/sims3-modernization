@@ -766,6 +766,7 @@ namespace Ts3Agent
             if (urRj != null) { List<object> l = new List<object>(); foreach (KeyValuePair<string, int> kv in urRj) l.Add(kv.Value + " " + kv.Key); r["unseenroute_rj_detail"] = l; }
             if (c.Length > 302) r["owstuck_max_select_us"] = c[302]; // overwatchstuckslice: longest stretch at the IsSelectable hook (OverwatchStuck.cs, docs/145 §12)
             if (c.Length > 11502) { r["ltrtraitmult_corrected"] = c[11500]; r["ltrtraitmult_household"] = c[11501]; r["ltrtraitmult_errors"] = c[11502]; } // LtrTraitMult.cs (docs/2184)
+            if (c.Length > 16241) r["ltrtraitmult_would"] = c[16241]; // ltrtraitmult(hh): would-fix with the switch for the scope off (LtrTraitMult.cs, repro-1221)
             r["unseenboat_log"] = d.GetData("ts3fixes.unseenboat.log"); // docs/248: first refusals per reason
             r["unseenboat_ms"] = d.GetData("ts3fixes.unseenboat.ms"); // docs/247 §11.3: boat replan ms per refusal reason (boatreplanlog on)
             r["easpread_log"] = d.GetData("ts3fixes.easpread"); // one line per pass and path (ours / game's), verify censuses

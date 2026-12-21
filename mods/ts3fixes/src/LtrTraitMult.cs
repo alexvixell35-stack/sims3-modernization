@@ -23,7 +23,8 @@ namespace Ts3Fixes
     // Fix: the hook works out what EA will multiply by and what its tuning says (LtrTraitMultCore.Factor) and scales the
     // change before EA's body runs; EA's sign test, clamps, events and state changes are untouched. Any surprise (missing
     // Sim, error, odd tuning): EA's change. Swapped only when kLtrTraitMult or kLtrTraitMultHh is True at load.
-    // Counters: [11500] changes corrected, [11501] of them with an active-household Sim, [11502] errors (EA's change kept).
+    // Counters: [11500] changes corrected, [11501] of them with an active-household Sim, [11502] errors (EA's change kept),
+    // [16241] changes that would be corrected with the switch for their scope off (would-fix, EA's change kept).
     // Check: tools/selftest/ltrtraitmult (LtrTraitMultCore).
     public static partial class Fixes
     {
@@ -52,19 +53,21 @@ namespace Ts3Fixes
             return kid.TeenOrBelow && d.HasTrait(trait);
         }
 
-        // 1 = EA's change. player: a Sim of the active household is in the relationship.
-        static float LtmFactor(LongTermRelationship ltr, float change, out bool player)
+        // 1 = EA's change. player: a Sim of the active household is in the relationship. apply: the switch for that scope is
+        // on (else the factor is only counted as would-fix and EA's change is kept).
+        static float LtmFactor(LongTermRelationship ltr, float change, out bool player, out bool apply)
         {
             player = false;
+            apply = false;
             bool on = ShortcutOn("ltrtraitmult"), hh = ShortcutOn("ltrtraitmulthh");
-            if ((!on && !hh) || ltr == null || change == 0f || float.IsNaN(change)) return 1f;
+            if (ltr == null || change == 0f || float.IsNaN(change)) return 1f;
             Relationship r = sLtmParent.GetValue(ltr) as Relationship;
             if (r == null) return 1f;
             SimDescription a = r.SimDescriptionA, b = r.SimDescriptionB;
             if (a == null || b == null || a.TraitManager == null || b.TraitManager == null) return 1f;
             Household act = Household.ActiveHousehold;
             player = act != null && (a.Household == act || b.Household == act);
-            if (!LtrTraitMultCore.Want(player, on, hh)) return 1f;
+            apply = LtrTraitMultCore.Want(player, on, hh);
             bool gain = change > 0f;
             bool aHero = LtmCoworker(a, b), bHero = LtmCoworker(b, a);
             bool nurture = LtmKid(a, b, kLtmNurturing) || LtmKid(b, a, kLtmNurturing);
@@ -87,14 +90,18 @@ namespace Ts3Fixes
             public void LikeHook(float change)
             {
                 float f = 1f;
-                bool player = false;
-                try { f = LtmFactor((object)this as LongTermRelationship, change, out player); }
+                bool player = false, apply = false;
+                try { f = LtmFactor((object)this as LongTermRelationship, change, out player, out apply); }
                 catch (Exception) { PatchCounters()[11502]++; f = 1f; }
                 if (f != 1f && f > 0f && !float.IsInfinity(f) && !float.IsNaN(f))
                 {
-                    PatchCounters()[11500]++;
-                    if (player) PatchCounters()[11501]++;
-                    change *= f;
+                    if (!apply) PatchCounters()[16241]++;  // switch off for this scope: would-fix, EA's change kept
+                    else
+                    {
+                        PatchCounters()[11500]++;
+                        if (player) PatchCounters()[11501]++;
+                        change *= f;
+                    }
                 }
                 LikeOrig(change);
             }
