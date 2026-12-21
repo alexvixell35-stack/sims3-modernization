@@ -19,6 +19,7 @@ namespace Ts3Agent
     {
         static void RegisterForcePregLeaveRefill() { Dispatcher.Register("pregleaverefill_force", ForcePregLeaveRefill); }
 
+        delegate void FplBoolFn(bool value);  // EA's private IsVisuallyPregnant setter called like EA's ShowPregnancy calls it
         static ulong sFplMom;
         static int[] sFplC0;
         static int sFplBefore = -1, sFplAfter = -1;
@@ -76,7 +77,7 @@ namespace Ts3Agent
                 PropertyInfo pVis = typeof(SimDescription).GetProperty("IsVisuallyPregnant", kFplInst);
                 MethodInfo setVis = pVis == null ? null : pVis.GetSetMethod(true);
                 if (setVis == null) throw new McpException("SimDescription.IsVisuallyPregnant setter not found");
-                setVis.Invoke(d, new object[] { true });
+                ((FplBoolFn)Delegate.CreateDelegate(typeof(FplBoolFn), d, setVis))(true);  // bind-ok: private non-virtual setter of SimDescription; MethodInfo.Invoke on the swapped body (doorgen hooks it) throws TargetException
                 Occupation occ = mom.CareerManager.Occupation;
                 FieldInfo fDays = typeof(Occupation).GetField("mDaysOff", kFplInst), fUnpaid = typeof(Occupation).GetField("mUnpaidDaysOff", kFplInst);
                 if (fDays == null || fUnpaid == null) throw new McpException("Occupation.mDaysOff / mUnpaidDaysOff not found");
