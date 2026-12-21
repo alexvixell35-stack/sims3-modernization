@@ -23,11 +23,12 @@ namespace Ts3Fixes
     // This is an availability test; an order already given is never touched. All Sims (not a teleport, a fake or a save
     // change; CLAUDE.md, docs/1024).
     //
-    // Counters: [13520] pass refused (only a pet vouched), [13521] errors (EA's answer kept).
+    // Counters: [13520] pass refused (only a pet vouched), [13521] errors (EA's answer kept), [14380] would (only a pet vouched,
+    // switch off: EA's pass kept).
     // Check: CelebGatePetChecks.cs.
     public static partial class Fixes
     {
-        const int kCgpRefused = 13520, kCgpErrors = 13521;
+        const int kCgpRefused = 13520, kCgpErrors = 13521, kCgpWould = 14380;
 
         static void ApplyCelebGatePet()
         {
@@ -69,9 +70,10 @@ namespace Ts3Fixes
                 if (!ea) return false;
                 try
                 {
-                    if (!ShortcutOn("celebgatepet")) return true;
+                    // read-only detection first (the same cost as the on path), so the off arm counts the case too
                     object self = this;
                     if (CgpHumanVouches((Lot)self, sim)) return true;
+                    if (!ShortcutOn("celebgatepet")) { PatchCounters()[kCgpWould]++; return true; }
                     PatchCounters()[kCgpRefused]++;
                     return false;
                 }

@@ -38,10 +38,11 @@ human list is a subset of `AllActors`.
 |------|---------|
 | 13520 | pass refused (only a pet vouched) |
 | 13521 | errors (EA's answer kept) |
+| 14380 | would: only a pet vouched with the switch off (EA's pass kept) |
 
 ## Proof status
 
-Not run in game. Offline: build and the rows in `CelebGatePetCheck`. Forced repro to run later: a celebrity lot with an
-electronic gate, the humans away (or with low Liking toward the visitor) and the household dog at home. Raise the
-visitor's Liking with the dog above the gate's `MinVisitRelationship` and call `CanVisitCelebrityLot(visitor)`. Off: true.
-On: false, and 13520 counts up.
+Forced repro `celebgatepet-force`, queue `tools/harness/queues/force-celebgatepet-1221.json` (Baseline-BP-Spring).
+The agent step `celebgatepet_force` takes a gated home, gives its grown pet Liking above the gate minimum and keeps every
+human at or below it, then calls `CanVisitCelebrityLot` for the active Sim. Off: pass, `celebgatepet_would` (14380) counts.
+On: refused, `celebgatepet_fixed` (13520) counts; `celebgatepet_errors` (13521) stays 0. Built from code, not yet run in game.
