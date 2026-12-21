@@ -14171,6 +14171,16 @@
       "what": "afraiddarkocc 13720-13722 (refused npc / refused hh / errors)",
       "at": "2026-12-21T09:00:00.000Z",
       "worktree": "<worktree>"
+    },
+    {
+      "id": "fixes-14340",
+      "kind": "fixes",
+      "from": 14340,
+      "to": 14349,
+      "by": "svc-build-1221",
+      "what": "afraiddarkocc 14340 would (14341-14349 spare, PR #1315)",
+      "at": "2026-12-21T12:00:00.000Z",
+      "worktree": "<worktree>"
     }
   ]
 }

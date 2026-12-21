@@ -8,14 +8,19 @@ namespace Ts3Fixes
     {
         // AfraidDarkOccCheck run: a listed trait blocks the buff, others do not, an unreadable list blocks nothing.
         //   live: EA's list as loaded, and the Coward Sims in the world who hold a listed trait (vampires, werewolves).
-        //   result  counters 13720-13722
+        //   result  counters 13720-13722 and 14340 (would), also written to ts3native.log
         public static object AfraidDarkOccCheck(string what)
         {
             int[] c = PatchCounters();
-            string counters = "afraiddarkocc: refused npc 13720=" + c[13720] + ", refused hh 13721=" + c[13721] + ", errors 13722=" + c[13722];
-            if (what == "result") return counters;
-            if (what != "run") return "afraiddarkocc <run|result>";
             bool on = ShortcutOn("afraiddarkocc");
+            string counters = "would 14340=" + c[14340] + ", fixed npc 13720=" + c[13720] + ", fixed hh 13721=" + c[13721] + ", errors 13722=" + c[13722];
+            if (what == "result")
+            {
+                string line = "afraiddarkocc result (switch " + (on ? "on" : "off") + "): " + counters;
+                DiagLine(line);
+                return line;
+            }
+            if (what != "run") return "afraiddarkocc <run|result>";
             TraitNames[] rowList = { TraitNames.Brave, TraitNames.VampireHiddenTrait };
             bool rows = AdoBlocked(rowList, delegate (TraitNames t) { return t == TraitNames.VampireHiddenTrait; })
                 && !AdoBlocked(rowList, delegate (TraitNames t) { return t == TraitNames.Coward; })

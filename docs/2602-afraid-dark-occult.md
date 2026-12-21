@@ -40,9 +40,12 @@ if the Sim has a trait in EA's list (read at use from the tuned field; no EA tun
 | 13720 | buff refused for a listed trait, NPC |
 | 13721 | the same, household or selected Sim |
 | 13722 | errors, or the list could not be read (EA's answer kept) |
+| 14340 | would: switch off at run time (hook in), EA let the buff onto a Sim with a listed trait |
 
 ## Proof status
 
-Not run in game. Offline: build, refs-resolve-check, check-live-map, and the check rows. Force test to run later: make a
-Coward vampire (or werewolf), set the time to 23:00 on a residential lot, turn the lights off around the Sim, and check for
-the AfraidOfTheDark buff. Off: present. On: absent, and 13720/13721 count up. A plain Coward must still get it with it on.
+Built 2026-12-21 from code, not yet run in game. Forced repro `afraiddarkocc-force`, queue
+`tools/harness/queues/force-afraiddarkocc-1221.json`. The agent step `afraiddarkocc_force` adds AfraidOfTheDark through
+`BuffManager.AddElement` to a Sim with a listed trait. Off: the Sim gets the buff, would 14340 counts. On: the hook refuses
+it, fixed 13720/13721 count. Errors 13722 stay 0.
+
