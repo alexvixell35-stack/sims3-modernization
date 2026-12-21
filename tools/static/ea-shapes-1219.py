@@ -64,6 +64,12 @@ Round 9 (angles-G 1221):
   uselist-count-reset           AddToUseList / RemoveFromUseList overridden to keep a count, and DoReset does not undo it:
                                 GameObject.DoReset clears the use list without RemoveFromUseList (MusicBox lot count,
                                 docs/2411)
+Round 10 (angles-H 1221):
+  occupation-handle-dispose     a career / skill (`: ActiveCareer`, `: Career`, `: Occupation`, `: Skill`) keeps `mH =
+                                <local Sim>.AddAlarm*(..)` (ownerSim / createdSim, which round 9 misses), gates on
+                                `mH == kInvalidHandle`, and its OnDispose (run when the Sim object goes) never clears mH,
+                                directly or through a method it calls (ActiveFireFighter thank-you / return-to-station,
+                                docs/2410)
 Hits are candidates, ranked; confirm each one in the decompiled code.
 """
 import collections
@@ -1344,6 +1350,36 @@ def desc_handle_sim_alarm(path, lines, spans, hits):
         hits.append(('desc-handle-sim-alarm', 3, path, i + 1, f'{f} = Sim-owned alarm ({cb}, {m.group(4)}), saved, re-arm gated on kInvalidHandle'))
 
 
+OCC_BASE = re.compile(r'class \w+\s*:\s*(?:ActiveCareer|Career|Occupation|Skill)\b')
+LOCAL_SIM_ALARM = re.compile(r'\b(m[A-Z]\w*)\s*=\s*(\w+)\.AddAlarm\w*\([^;]*?,\s*(\w+)\s*,')
+
+
+def occupation_handle_dispose(path, lines, spans, hits):
+    """occupation-handle-dispose: career / skill handle of a Sim-owned alarm, gated, not cleared by OnDispose (docs/2410)."""
+    text = '\n'.join(lines)
+    if not OCC_BASE.search(text):
+        return
+    bodies = {}
+    for c, d in spans:
+        n = re.search(r'(\w+)\s*\(', lines[c])
+        if n:
+            bodies.setdefault(n.group(1), []).extend(lines[c:d + 1])
+    disp = list(bodies.get('OnDispose', []))
+    for x in list(disp):
+        for callee in re.findall(r'^\s*(\w+)\(', x):
+            if callee != 'OnDispose':
+                disp += bodies.get(callee, [])
+    disp = '\n'.join(disp)
+    for i, l in enumerate(lines):
+        m = LOCAL_SIM_ALARM.search(l)
+        if not m or not re.search(r'sim$', m.group(2), re.I) or 'DeleteOnReset' in l:
+            continue
+        f, cb = m.group(1), m.group(3)
+        if not re.search(r'\b' + f + r'\s*==\s*AlarmHandle\.kInvalidHandle', text) or re.search(r'\b' + f + r'\b', disp):
+            continue
+        hits.append(('occupation-handle-dispose', 3, path, i + 1, f'{f} = {m.group(2)}-owned alarm ({cb}), gated on kInvalidHandle, OnDispose keeps it'))
+
+
 def uselist_count_reset(path, lines, spans, hits):
     """uselist-count-reset: AddToUseList / RemoveFromUseList keep a count that DoReset does not undo (docs/2411)."""
     text = '\n'.join(lines)
@@ -1411,6 +1447,7 @@ def main(argv):
         sim_alarm_release_method(p, lines, sp, hits)
         desc_handle_sim_alarm(p, lines, sp, hits)
         uselist_count_reset(p, lines, sp, hits)
+        occupation_handle_dispose(p, lines, sp, hits)
     lis, other = listeners(files_text, hits)
     for x, where in sorted(lis.items()):
         if other[x] == 0:
