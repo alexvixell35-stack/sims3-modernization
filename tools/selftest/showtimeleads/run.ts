@@ -24,10 +24,11 @@ const fail = (m: string) => { console.log('FAIL ' + m); process.exit(1); };
 const rd = (n: string) => readFileSync(join(SRC, n), 'utf8');
 const inst = rd('Instantiator.cs'), glue = rd('ShowtimeLeads.cs'), fixes = rd('Fixes.cs');
 const bf = readFileSync(join(ROOT, 'tools', 'setup', 'build-fixes.ts'), 'utf8');
+const ON = new Set(['kMagicVolunteerWait', 'kStageLightStuck']);  // switches that ship ON (EA intent, 2026-12-21)
 for (const [sw, field] of [['stagelightstuck', 'kStageLightStuck'], ['magicvolunteerwait', 'kMagicVolunteerWait'], ['stagefootprintfail', 'kStageFootprintFail']]) {
-  if (!inst.includes(`[Tunable] public static bool ${field} = false;`)) fail(`${field} must exist, default off`);
+  if (!inst.includes(`[Tunable] public static bool ${field} = ${ON.has(field) ? 'true' : 'false'};`)) fail(`${field} must exist, default ${ON.has(field) ? 'on' : 'off'}`);
   if (!fixes.includes(`case "${sw}": return Instantiator.${field};`)) fail(`${sw} not wired`);
-  if (!bf.includes(`<${field} value="False" />`)) fail(`build-fixes.ts: ${field} must ship False`);
+  if (!bf.includes(`<${field} value="${ON.has(field) ? 'True' : 'False'}" />`)) fail(`build-fixes.ts: ${field} must ship ${ON.has(field) ? 'True' : 'False'}`);
   if (!glue.includes(`ShortcutOn("${sw}")`)) fail(`${sw}: hook must read its switch`);
   const apply = glue.slice(glue.indexOf('static void ApplyShowtimeLeads()'), glue.indexOf('static void StlOwner('));
   const gate = apply.indexOf(`if (Instantiator.${field}`);
@@ -36,8 +37,9 @@ for (const [sw, field] of [['stagelightstuck', 'kStageLightStuck'], ['magicvolun
 const tuned = fixes.slice(fixes.indexOf('internal static void ApplyTuned('));
 if (!tuned.includes('ApplyShowtimeLeads();')) fail('ApplyShowtimeLeads must be called from ApplyTuned (tuning-gated)');
 const seq = glue.slice(glue.indexOf('public void SeqHook('), glue.indexOf('public void SeqOrig('));
-if (seq.indexOf('finally') < seq.indexOf('SeqOrig(Yield);  //')) fail('SeqHook must run EA\'s sequence inside try/finally');
-if (!seq.includes('if (!on) { SeqOrig(Yield); return; }')) fail('SeqHook off path must be EA\'s');
+if (seq.lastIndexOf('finally') < seq.indexOf('SeqOrig(Yield);  //')) fail('SeqHook must run EA\'s sequence inside try/finally');
+{ const off = seq.slice(seq.indexOf('if (!on)'), seq.indexOf('return;', seq.indexOf('if (!on)')));  // off path: would-fix count, then EA's sequence
+  if (seq.indexOf('if (!on)') < 0 || !off.includes('try { SeqOrig(Yield); }')) fail('SeqHook off path must be EA\'s'); }
 const trick = glue.slice(glue.indexOf('public bool RunHook()'), glue.indexOf('public bool RunOrig()'));
 if (trick.lastIndexOf('return RunOrig();') < trick.lastIndexOf('Simulator.Sleep(0u);')) fail('RunHook must end with EA\'s run');
 const route = glue.slice(glue.indexOf('public bool RouteHook('), glue.indexOf('public bool RouteOrig('));
