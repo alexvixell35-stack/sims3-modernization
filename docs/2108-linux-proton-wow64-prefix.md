@@ -119,7 +119,7 @@ its target. The script refuses to run while TS3W.exe runs in either prefix.
 
 Nothing to do. On 64-bit Windows, TS3W.exe is already Large Address Aware and gets the full 4 GB, and Windows maps
 nothing of its own into the game's low 4 GB the way i386 Wine does. The Apex RTX Remix bridge setup (64-bit server with
-DXVK x64) is the same on Windows as the one under test here. Its Linux results are pending (§1).
+DXVK x64) is the same on Windows as the one tested here (§1: stock Apex 4.0.1 runs under Proton WoW64).
 
 ## 5. Licensing
 
