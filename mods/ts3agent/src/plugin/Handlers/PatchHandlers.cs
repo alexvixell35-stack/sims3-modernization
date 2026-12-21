@@ -644,6 +644,10 @@ namespace Ts3Agent
             }
             if (c.Length > 987) { r["autoff_env_pick_overdue"] = c[985]; r["autoff_env_asked_expired"] = c[986]; r["autoff_env_never_asked"] = c[987]; } // AutOffload.cs env pickup loss (docs/208 §11)
             if (c.Length > 1048) { r["autoff_env_pick_scoped"] = c[1047]; r["autoff_bcast_pick_scoped"] = c[1048]; } // AutOffload.cs autoffunseen pick scope (docs/208 §12)
+            if (c.Length > 7602) { r["fvstandpick_fixed"] = c[7600]; r["fvstandpick_would"] = c[7601]; r["fvstandpick_errors"] = c[7602]; } // FvStandPick.cs (docs/929)
+            if (c.Length > 7609) { r["missingkeyremove_fixed_relationship"] = c[7605]; r["missingkeyremove_fixed_daycare"] = c[7606]; r["missingkeyremove_fixed_service"] = c[7607]; r["missingkeyremove_would"] = c[7608]; r["missingkeyremove_errors"] = c[7609]; } // MissingKeyRemove.cs (docs/929)
+            if (c.Length > 7618) { r["emptylistguard_fixed_shoo"] = c[7612]; r["emptylistguard_fixed_bowling"] = c[7613]; r["emptylistguard_fixed_telescope"] = c[7614]; r["emptylistguard_fixed_professor"] = c[7615]; r["emptylistguard_fixed_grouping"] = c[7616]; r["emptylistguard_would"] = c[7617]; r["emptylistguard_errors"] = c[7618]; } // EmptyListGuard.cs (docs/929)
+            if (c.Length > 7630) { r["emptypickend_fixed"] = c[7620]; r["emptypickend_would"] = c[7621]; r["emptypickend_errors"] = c[7622]; string[] peNames = { "nectar", "sandbox", "buffet", "adoption", "mailbox", "ghost", "moving", "future" }; for (int pi = 0; pi < peNames.Length; pi++) r["emptypickend_fixed_" + peNames[pi]] = c[7623 + pi]; } // EmptyPickEnd.cs (docs/929), household split by emptypickendhh
             if (c.Length > 1114) // EnvBcProbes.cs (docs/274 R1 envlistmemo, R2 bcposdry): dry probes, counts only
             {
                 string[] el = { "envlistmemo_calls", "envlistmemo_first", "envlistmemo_hit", "envlistmemo_hit_wrong", "envlistmemo_miss_same", "envlistmemo_miss_diff",

@@ -8,6 +8,29 @@ namespace Ts3Fixes
     // live probe on the game's own Mono where the fix depends on an exception shape or a live table. docs/929.
     public static partial class Fixes
     {
+        // "<sw> result (switch on|off): would <slot>=<n>, fixed <slot>=<n>, errors <slot>=<n>[, ...]" for the log (queue
+        // logRequire) and the forced repros (missingkeyremove-force, emptylistguard-force, emptypickend-force); "fixed" of a
+        // switch with one counter per site is their sum, named by its slot range.
+        static string MeResultLine(string sw)
+        {
+            int[] c = PatchCounters();
+            string head = sw + " result (switch " + (ShortcutOn(sw) ? "on" : "off") + "): ";
+            switch (sw)
+            {
+                case "fvstandpick":
+                    return head + "would 7601=" + c[7601] + ", fixed 7600=" + c[7600] + ", errors 7602=" + c[7602];
+                case "missingkeyremove":
+                    return head + "would 7608=" + c[7608] + ", fixed 7605..7607=" + (c[7605] + c[7606] + c[7607]) + ", errors 7609=" + c[7609]
+                        + ", relationship 7605=" + c[7605] + ", daycare 7606=" + c[7606] + ", service 7607=" + c[7607];
+                case "emptylistguard":
+                    return head + "would 7617=" + c[7617] + ", fixed 7612..7616=" + (c[7612] + c[7613] + c[7614] + c[7615] + c[7616]) + ", errors 7618=" + c[7618]
+                        + ", shoo 7612=" + c[7612] + ", bowling 7613=" + c[7613] + ", telescope 7614=" + c[7614] + ", professor 7615=" + c[7615] + ", grouping 7616=" + c[7616];
+                default:
+                    return head + "would 7621=" + c[7621] + ", fixed 7620=" + c[7620] + ", errors 7622=" + c[7622] + ", ghost hunter 7628=" + c[7628]
+                        + "; hh " + (ShortcutOn("emptypickendhh") ? "on" : "off");
+            }
+        }
+
         public static object MissingEntryCheck(string sw, string what)
         {
             int first; string[] names; string missing;
@@ -20,7 +43,12 @@ namespace Ts3Fixes
                 default: return "MissingEntryCheck <fvstandpick|missingkeyremove|emptylistguard|emptypickend> <run|result>";
             }
             string counters = B582Counters(sw, first, names, missing);
-            if (what == "result") return counters;
+            if (what == "result")
+            {
+                string line = MeResultLine(sw) + " | " + counters;
+                DiagLine(line);
+                return line;
+            }
             if (what != "run") return "MissingEntryCheck " + sw + " <run|result>";
             bool on = ShortcutOn(sw);
             bool ctl = !MissingEntryCore.Guard(false, true) && !MissingEntryCore.Guard(true, false);

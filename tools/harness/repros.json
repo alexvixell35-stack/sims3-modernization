@@ -183548,6 +183548,654 @@
     ]
   },
   {
+    "id": "missingkeyremove-force",
+    "bug": "Relationship.RemoveRelationship reads sAllRelationships[A] and [B] with a plain indexer: when one Sim has no table it throws KeyNotFoundException and the other Sim keeps a stale entry (docs/929 §2)",
+    "fix": "ts3fixes MissingKeyRemove.cs: missingkeyremove (default on), docs/929 §2",
+    "save": "Baseline-SV-Spring",
+    "note": "Case trace: EA's RemoveRelationship is two statements, sAllRelationships[A].Remove(B) then sAllRelationships[B].Remove(A), with no other path; a missing A table throws at the first one, so B's entry is never removed. missingkeyremove_force takes two NPCs, makes their relationship with Relationship.Get(createIfNone), takes A's table out of sAllRelationships for the call only (no yield, put back in a finally) and runs EA's RemoveRelationship: off, EA throws and B keeps A (would 7608); on, the guard removes A from B's table (fixed 7605). The pair is removed on both sides after each arm. Built 2026-12-21 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. missingkeyremove_would (7608) >= 1, missingkeyremove_fixed_relationship (7605) >= 1, missingkeyremove_errors (7609) 0",
+    "switches": [
+      "missingkeyremove"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 2,
+        "note": "daytime; the force step picks its Sims itself"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "missingkeyremove": false
+        },
+        "mustMatch": "\"missingkeyremove\":false",
+        "waitS": 1
+      },
+      {
+        "cmd": "missingkeyremove_force",
+        "args": {
+          "op": "setup",
+          "who": "npc"
+        }
+      },
+      {
+        "cmd": "missingkeyremove_force",
+        "args": {
+          "op": "trigger"
+        }
+      },
+      {
+        "cmd": "missingkeyremove_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MissingEntryCheck",
+          "args": [
+            "missingkeyremove",
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "waitS": 1
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "missingkeyremove": true
+        },
+        "mustMatch": "\"missingkeyremove\":true",
+        "waitS": 1
+      },
+      {
+        "cmd": "missingkeyremove_force",
+        "args": {
+          "op": "setup",
+          "who": "npc"
+        },
+        "waitS": 1
+      },
+      {
+        "cmd": "missingkeyremove_force",
+        "args": {
+          "op": "trigger"
+        }
+      },
+      {
+        "cmd": "missingkeyremove_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MissingEntryCheck",
+          "args": [
+            "missingkeyremove",
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed [\\d.]+=[1-9].*errors \\d+=0\\b",
+        "waitS": 1
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "missingkeyremove": true
+        },
+        "mustMatch": "\"missingkeyremove\":true",
+        "waitS": 1,
+        "note": "back to the default (on)"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "missingkeyremove": true
+        }
+      }
+    ],
+    "regexCases": {
+      "\"missingkeyremove\":false": {
+        "match": [
+          "{\"applied\":1,\"missingkeyremove\":false}"
+        ],
+        "noMatch": [
+          "{\"applied\":1,\"missingkeyremove\":true}"
+        ]
+      },
+      "\"missingkeyremove\":true": {
+        "match": [
+          "{\"applied\":1,\"missingkeyremove\":true}"
+        ],
+        "noMatch": [
+          "{\"applied\":1,\"missingkeyremove\":false}"
+        ]
+      },
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "missingkeyremove force (switch off): RemoveRelationship(Gus Wainwright, Ana Lee) with the first table missing: EA threw KeyNotFoundException, second Sim's entry left stale, counters would +1 fixed +0 errors +0; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "missingkeyremove force (switch on): RemoveRelationship(Gus Wainwright, Ana Lee) with the first table missing: returned, second Sim's entry removed, counters would +0 fixed +1 errors +0; verdict: FIXED",
+          "missingkeyremove force (switch off): RemoveRelationship(Gus Wainwright, Ana Lee) with the first table missing: returned, second Sim's entry removed, counters would +0 fixed +0 errors +0; verdict: NOBUG"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "missingkeyremove force (switch on): RemoveRelationship(Gus Wainwright, Ana Lee) with the first table missing: returned, second Sim's entry removed, counters would +0 fixed +1 errors +0; verdict: FIXED"
+        ],
+        "noMatch": [
+          "missingkeyremove force (switch off): RemoveRelationship(Gus Wainwright, Ana Lee) with the first table missing: EA threw KeyNotFoundException, second Sim's entry left stale, counters would +1 fixed +0 errors +0; verdict: BROKEN",
+          "missingkeyremove force (switch on): RemoveRelationship(Gus Wainwright, Ana Lee) with the first table missing: returned, second Sim's entry removed, counters would +0 fixed +0 errors +0; verdict: NOBUG"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "missingkeyremove result (switch off): would 7608=1, fixed 7605..7607=0, errors 7609=0, relationship 7605=0, daycare 7606=0, service 7607=0 | missingkeyremove: relationship pairs 7605=0, daycare resumed 7606=0, service entries dropped 7607=0, seen off 7608=1, errors 7609=0; members ok"
+        ],
+        "noMatch": [
+          "missingkeyremove result (switch off): would 7608=0, fixed 7605..7607=0, errors 7609=0, relationship 7605=0, daycare 7606=0, service 7607=0 | missingkeyremove: relationship pairs 7605=0, daycare resumed 7606=0, service entries dropped 7607=0, seen off 7608=0, errors 7609=0; members ok",
+          "missingkeyremove result (switch on): would 7608=1, fixed 7605..7607=0, errors 7609=0, relationship 7605=0, daycare 7606=0, service 7607=0 | missingkeyremove: relationship pairs 7605=0, daycare resumed 7606=0, service entries dropped 7607=0, seen off 7608=1, errors 7609=0; members ok"
+        ]
+      },
+      "\\(switch on\\): .*fixed [\\d.]+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "missingkeyremove result (switch on): would 7608=1, fixed 7605..7607=1, errors 7609=0, relationship 7605=1, daycare 7606=0, service 7607=0 | missingkeyremove: relationship pairs 7605=1, daycare resumed 7606=0, service entries dropped 7607=0, seen off 7608=1, errors 7609=0; members ok"
+        ],
+        "noMatch": [
+          "missingkeyremove result (switch on): would 7608=1, fixed 7605..7607=0, errors 7609=0, relationship 7605=0, daycare 7606=0, service 7607=0 | missingkeyremove: relationship pairs 7605=0, daycare resumed 7606=0, service entries dropped 7607=0, seen off 7608=1, errors 7609=0; members ok",
+          "missingkeyremove result (switch on): would 7608=1, fixed 7605..7607=1, errors 7609=1, relationship 7605=1, daycare 7606=0, service 7607=0 | missingkeyremove: relationship pairs 7605=1, daycare resumed 7606=0, service entries dropped 7607=0, seen off 7608=1, errors 7609=1; members ok",
+          "missingkeyremove result (switch off): would 7608=1, fixed 7605..7607=1, errors 7609=0, relationship 7605=1, daycare 7606=0, service 7607=0 | missingkeyremove: relationship pairs 7605=1, daycare resumed 7606=0, service entries dropped 7607=0, seen off 7608=1, errors 7609=0; members ok"
+        ]
+      }
+    }
+  },
+  {
+    "id": "emptylistguard-force",
+    "bug": "Telescope.GetReacionIndex: when the tunable kReactionTypeChances sum to under 100, EA's fallback returns the last chance value as an index into the 4-entry mReactionTypeJazzName (IndexOutOfRangeException in the stargazing reaction) (docs/929 §3 site 2)",
+    "fix": "ts3fixes EmptyListGuard.cs: emptylistguard (default on), docs/929 §3",
+    "save": "Baseline-SV-Spring",
+    "note": "Case trace: GetReacionIndex rolls new Random(seed).Next(0, 100) and walks the 4 chances; with 20/20/20/20 a roll of 80 or more leaves the loop and EA returns kReactionTypeChances[3] = 20, which both callers (ShowStarOrSomething, PickRandomIcon) use as an index into the 4 jazz names. emptylistguard_force sets the table to 20/20/20/20 for the call only (the shipped 25/25/25/25 is put back in a finally), picks a seed whose roll is >= 80 and runs EA's method through reflection on a bare Telescope (the method reads only the static table): off, index 20 (would 7617); on, the pad gives the last reaction the remainder, index 3 (fixed 7614). Built 2026-12-21 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. emptylistguard_would (7617) >= 1, emptylistguard_fixed_telescope (7614) >= 1, emptylistguard_errors (7618) 0",
+    "switches": [
+      "emptylistguard"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 2,
+        "note": "daytime; the force step picks its Sims itself"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "emptylistguard": false
+        },
+        "mustMatch": "\"emptylistguard\":false",
+        "waitS": 1
+      },
+      {
+        "cmd": "emptylistguard_force",
+        "args": {
+          "op": "setup",
+          "who": "npc"
+        }
+      },
+      {
+        "cmd": "emptylistguard_force",
+        "args": {
+          "op": "trigger"
+        }
+      },
+      {
+        "cmd": "emptylistguard_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MissingEntryCheck",
+          "args": [
+            "emptylistguard",
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "waitS": 1
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "emptylistguard": true
+        },
+        "mustMatch": "\"emptylistguard\":true",
+        "waitS": 1
+      },
+      {
+        "cmd": "emptylistguard_force",
+        "args": {
+          "op": "setup",
+          "who": "npc"
+        },
+        "waitS": 1
+      },
+      {
+        "cmd": "emptylistguard_force",
+        "args": {
+          "op": "trigger"
+        }
+      },
+      {
+        "cmd": "emptylistguard_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MissingEntryCheck",
+          "args": [
+            "emptylistguard",
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed [\\d.]+=[1-9].*errors \\d+=0\\b",
+        "waitS": 1
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "emptylistguard": true
+        },
+        "mustMatch": "\"emptylistguard\":true",
+        "waitS": 1,
+        "note": "back to the default (on)"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "emptylistguard": true
+        }
+      }
+    ],
+    "regexCases": {
+      "\"emptylistguard\":false": {
+        "match": [
+          "{\"applied\":1,\"emptylistguard\":false}"
+        ],
+        "noMatch": [
+          "{\"applied\":1,\"emptylistguard\":true}"
+        ]
+      },
+      "\"emptylistguard\":true": {
+        "match": [
+          "{\"applied\":1,\"emptylistguard\":true}"
+        ],
+        "noMatch": [
+          "{\"applied\":1,\"emptylistguard\":false}"
+        ]
+      },
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "emptylistguard force (switch off): GetReacionIndex with chances 20/20/20/20, roll >= 80 (seed 3): index 20 (outside the 4 reactions), counters would +1 fixed +0 errors +0; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "emptylistguard force (switch on): GetReacionIndex with chances 20/20/20/20, roll >= 80 (seed 3): index 3 (a reaction), counters would +0 fixed +1 errors +0; verdict: FIXED",
+          "emptylistguard force (switch off): GetReacionIndex with chances 20/20/20/20, roll >= 80 (seed 3): index 3 (a reaction), counters would +0 fixed +0 errors +0; verdict: NOBUG"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "emptylistguard force (switch on): GetReacionIndex with chances 20/20/20/20, roll >= 80 (seed 3): index 3 (a reaction), counters would +0 fixed +1 errors +0; verdict: FIXED"
+        ],
+        "noMatch": [
+          "emptylistguard force (switch off): GetReacionIndex with chances 20/20/20/20, roll >= 80 (seed 3): index 20 (outside the 4 reactions), counters would +1 fixed +0 errors +0; verdict: BROKEN",
+          "emptylistguard force (switch on): GetReacionIndex with chances 20/20/20/20, roll >= 80 (seed 3): index 3 (a reaction), counters would +0 fixed +0 errors +0; verdict: NOBUG"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "emptylistguard result (switch off): would 7617=1, fixed 7612..7616=0, errors 7618=0, shoo 7612=0, bowling 7613=0, telescope 7614=0, professor 7615=0, grouping 7616=0 | emptylistguard: shoo empty 7612=0, bowling emptied 7613=0, telescope padded 7614=0, professor list 7615=0, grouping list 7616=0, seen off 7617=1, errors 7618=0; members ok"
+        ],
+        "noMatch": [
+          "emptylistguard result (switch off): would 7617=0, fixed 7612..7616=0, errors 7618=0, shoo 7612=0, bowling 7613=0, telescope 7614=0, professor 7615=0, grouping 7616=0 | emptylistguard: shoo empty 7612=0, bowling emptied 7613=0, telescope padded 7614=0, professor list 7615=0, grouping list 7616=0, seen off 7617=0, errors 7618=0; members ok",
+          "emptylistguard result (switch on): would 7617=1, fixed 7612..7616=0, errors 7618=0, shoo 7612=0, bowling 7613=0, telescope 7614=0, professor 7615=0, grouping 7616=0 | emptylistguard: shoo empty 7612=0, bowling emptied 7613=0, telescope padded 7614=0, professor list 7615=0, grouping list 7616=0, seen off 7617=1, errors 7618=0; members ok"
+        ]
+      },
+      "\\(switch on\\): .*fixed [\\d.]+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "emptylistguard result (switch on): would 7617=1, fixed 7612..7616=1, errors 7618=0, shoo 7612=0, bowling 7613=0, telescope 7614=1, professor 7615=0, grouping 7616=0 | emptylistguard: shoo empty 7612=0, bowling emptied 7613=0, telescope padded 7614=1, professor list 7615=0, grouping list 7616=0, seen off 7617=1, errors 7618=0; members ok"
+        ],
+        "noMatch": [
+          "emptylistguard result (switch on): would 7617=1, fixed 7612..7616=0, errors 7618=0, shoo 7612=0, bowling 7613=0, telescope 7614=0, professor 7615=0, grouping 7616=0 | emptylistguard: shoo empty 7612=0, bowling emptied 7613=0, telescope padded 7614=0, professor list 7615=0, grouping list 7616=0, seen off 7617=1, errors 7618=0; members ok",
+          "emptylistguard result (switch on): would 7617=1, fixed 7612..7616=1, errors 7618=1, shoo 7612=0, bowling 7613=0, telescope 7614=1, professor 7615=0, grouping 7616=0 | emptylistguard: shoo empty 7612=0, bowling emptied 7613=0, telescope padded 7614=1, professor list 7615=0, grouping list 7616=0, seen off 7617=1, errors 7618=1; members ok",
+          "emptylistguard result (switch off): would 7617=1, fixed 7612..7616=1, errors 7618=0, shoo 7612=0, bowling 7613=0, telescope 7614=1, professor 7615=0, grouping 7616=0 | emptylistguard: shoo empty 7612=0, bowling emptied 7613=0, telescope padded 7614=1, professor list 7615=0, grouping list 7616=0, seen off 7617=1, errors 7618=0; members ok"
+        ]
+      }
+    }
+  },
+  {
+    "id": "emptypickend-force",
+    "bug": "GhostHunter.GhostHunterJob.GetRandomRoomWithHiddenGhost picks from mJigs.Keys with no empty test: a job whose jig list is present but empty throws ArgumentException \"The list is empty.\" in the ghost hunter's wander (docs/929 §4 site 5)",
+    "fix": "ts3fixes EmptyPickEnd.cs: emptypickend / emptypickendhh (default on), docs/929 §4",
+    "save": "Baseline-SV-Spring",
+    "note": "Case trace: the method returns 36863 only when mJigs is null; a present but empty mJigs goes straight to RandomUtil.GetRandomObjectFromList on an empty list, which throws; its caller (the hunt's wander, GhostHunter.cs ~1879) has no catch. emptypickend_force builds a bare GhostHunterJob carrying only what the method and the hook read (an empty mJigs, Specification.mOccupation.OwnerDescription = the picked Sim) and runs EA's method through reflection. Arms: NPC owner off (EA throws, would 7621), NPC owner on (36863, fixed 7620 / 7628), household owner with emptypickendhh off (EA throws, left 7621), household owner with it on (36863). Built 2026-12-21 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. household with emptypickendhh off: 'verdict: BROKEN'. errors 0. emptypickend_would (7621) >= 2, emptypickend_fixed (7620) >= 2, emptypickend_fixed_ghost (7628) >= 2, emptypickend_errors (7622) 0",
+    "switches": [
+      "emptypickend",
+      "emptypickendhh"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 2,
+        "note": "daytime; the force step picks its Sims itself"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "emptypickendhh": false,
+          "emptypickend": false
+        },
+        "mustMatch": "\"emptypickend\":false",
+        "waitS": 1
+      },
+      {
+        "cmd": "emptypickend_force",
+        "args": {
+          "op": "setup",
+          "who": "npc"
+        }
+      },
+      {
+        "cmd": "emptypickend_force",
+        "args": {
+          "op": "trigger"
+        }
+      },
+      {
+        "cmd": "emptypickend_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MissingEntryCheck",
+          "args": [
+            "emptypickend",
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "waitS": 1
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "emptypickend": true
+        },
+        "mustMatch": "\"emptypickend\":true",
+        "waitS": 1
+      },
+      {
+        "cmd": "emptypickend_force",
+        "args": {
+          "op": "setup",
+          "who": "npc"
+        },
+        "waitS": 1
+      },
+      {
+        "cmd": "emptypickend_force",
+        "args": {
+          "op": "trigger"
+        }
+      },
+      {
+        "cmd": "emptypickend_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MissingEntryCheck",
+          "args": [
+            "emptypickend",
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed [\\d.]+=[1-9].*errors \\d+=0\\b",
+        "waitS": 1
+      },
+      {
+        "cmd": "emptypickend_force",
+        "args": {
+          "op": "setup",
+          "who": "hh"
+        },
+        "waitS": 1
+      },
+      {
+        "cmd": "emptypickend_force",
+        "args": {
+          "op": "trigger"
+        }
+      },
+      {
+        "cmd": "emptypickend_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\): hh off, .*\\(household\\).*verdict: BROKEN"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MissingEntryCheck",
+          "args": [
+            "emptypickend",
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): would \\d+=([2-9]|\\d\\d+)",
+        "waitS": 1
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "emptypickendhh": true
+        },
+        "mustMatch": "\"emptypickendhh\":true",
+        "waitS": 1
+      },
+      {
+        "cmd": "emptypickend_force",
+        "args": {
+          "op": "setup",
+          "who": "hh"
+        },
+        "waitS": 1
+      },
+      {
+        "cmd": "emptypickend_force",
+        "args": {
+          "op": "trigger"
+        }
+      },
+      {
+        "cmd": "emptypickend_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\): hh on, .*\\(household\\).*verdict: FIXED"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MissingEntryCheck",
+          "args": [
+            "emptypickend",
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=([2-9]|\\d\\d+).*errors \\d+=0\\b.*; hh on",
+        "waitS": 1
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "emptypickendhh": true,
+          "emptypickend": true
+        },
+        "mustMatch": "\"emptypickend\":true",
+        "waitS": 1,
+        "note": "back to the default (on)"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "emptypickendhh": true,
+          "emptypickend": true
+        }
+      }
+    ],
+    "regexCases": {
+      "\"emptypickend\":false": {
+        "match": [
+          "{\"applied\":1,\"emptypickend\":false}"
+        ],
+        "noMatch": [
+          "{\"applied\":1,\"emptypickend\":true}"
+        ]
+      },
+      "\"emptypickend\":true": {
+        "match": [
+          "{\"applied\":1,\"emptypickend\":true}"
+        ],
+        "noMatch": [
+          "{\"applied\":1,\"emptypickend\":false}"
+        ]
+      },
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "emptypickend force (switch off): hh off, GetRandomRoomWithHiddenGhost with no jigs, owner Gus Wainwright (npc): EA threw ArgumentException \"The list is empty.\", counters would +1 fixed +0 errors +0; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "emptypickend force (switch on): hh off, GetRandomRoomWithHiddenGhost with no jigs, owner Gus Wainwright (npc): returned room 36863, counters would +0 fixed +1 errors +0; verdict: FIXED",
+          "emptypickend force (switch off): hh off, GetRandomRoomWithHiddenGhost with no jigs, owner Gus Wainwright (npc): returned room 36863, counters would +0 fixed +0 errors +0; verdict: NOBUG"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "emptypickend force (switch on): hh off, GetRandomRoomWithHiddenGhost with no jigs, owner Gus Wainwright (npc): returned room 36863, counters would +0 fixed +1 errors +0; verdict: FIXED"
+        ],
+        "noMatch": [
+          "emptypickend force (switch off): hh off, GetRandomRoomWithHiddenGhost with no jigs, owner Gus Wainwright (npc): EA threw ArgumentException \"The list is empty.\", counters would +1 fixed +0 errors +0; verdict: BROKEN",
+          "emptypickend force (switch on): hh off, GetRandomRoomWithHiddenGhost with no jigs, owner Gus Wainwright (npc): returned room 36863, counters would +0 fixed +0 errors +0; verdict: NOBUG"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "emptypickend result (switch off): would 7621=1, fixed 7620=0, errors 7622=0, ghost hunter 7628=0; hh off | emptypickend: taken 7620=0, left (off or gate) 7621=1, errors 7622=0, nectar 7623=0; members ok"
+        ],
+        "noMatch": [
+          "emptypickend result (switch off): would 7621=0, fixed 7620=0, errors 7622=0, ghost hunter 7628=0; hh off | emptypickend: taken 7620=0, left (off or gate) 7621=0, errors 7622=0, nectar 7623=0; members ok",
+          "emptypickend result (switch on): would 7621=1, fixed 7620=0, errors 7622=0, ghost hunter 7628=0; hh off | emptypickend: taken 7620=0, left (off or gate) 7621=1, errors 7622=0, nectar 7623=0; members ok"
+        ]
+      },
+      "\\(switch on\\): .*fixed [\\d.]+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "emptypickend result (switch on): would 7621=1, fixed 7620=1, errors 7622=0, ghost hunter 7628=1; hh off | emptypickend: taken 7620=1, left (off or gate) 7621=1, errors 7622=0, nectar 7623=0; members ok"
+        ],
+        "noMatch": [
+          "emptypickend result (switch on): would 7621=1, fixed 7620=0, errors 7622=0, ghost hunter 7628=0; hh off | emptypickend: taken 7620=0, left (off or gate) 7621=1, errors 7622=0, nectar 7623=0; members ok",
+          "emptypickend result (switch on): would 7621=1, fixed 7620=1, errors 7622=1, ghost hunter 7628=1; hh off | emptypickend: taken 7620=1, left (off or gate) 7621=1, errors 7622=1, nectar 7623=0; members ok",
+          "emptypickend result (switch off): would 7621=1, fixed 7620=1, errors 7622=0, ghost hunter 7628=1; hh off | emptypickend: taken 7620=1, left (off or gate) 7621=1, errors 7622=0, nectar 7623=0; members ok"
+        ]
+      },
+      "\"emptypickendhh\":true": {
+        "match": [
+          "{\"applied\":1,\"emptypickendhh\":true}"
+        ],
+        "noMatch": [
+          "{\"applied\":1,\"emptypickendhh\":false}"
+        ]
+      },
+      "\\(switch on\\): hh off, .*\\(household\\).*verdict: BROKEN": {
+        "match": [
+          "emptypickend force (switch on): hh off, GetRandomRoomWithHiddenGhost with no jigs, owner Gus Wainwright (household): EA threw ArgumentException \"The list is empty.\", counters would +1 fixed +0 errors +0; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "emptypickend force (switch on): hh on, GetRandomRoomWithHiddenGhost with no jigs, owner Gus Wainwright (household): returned room 36863, counters would +0 fixed +1 errors +0; verdict: FIXED",
+          "emptypickend force (switch on): hh off, GetRandomRoomWithHiddenGhost with no jigs, owner Gus Wainwright (npc): EA threw ArgumentException \"The list is empty.\", counters would +1 fixed +0 errors +0; verdict: BROKEN"
+        ]
+      },
+      "\\(switch on\\): hh on, .*\\(household\\).*verdict: FIXED": {
+        "match": [
+          "emptypickend force (switch on): hh on, GetRandomRoomWithHiddenGhost with no jigs, owner Gus Wainwright (household): returned room 36863, counters would +0 fixed +1 errors +0; verdict: FIXED"
+        ],
+        "noMatch": [
+          "emptypickend force (switch on): hh off, GetRandomRoomWithHiddenGhost with no jigs, owner Gus Wainwright (household): EA threw ArgumentException \"The list is empty.\", counters would +1 fixed +0 errors +0; verdict: BROKEN",
+          "emptypickend force (switch on): hh on, GetRandomRoomWithHiddenGhost with no jigs, owner Gus Wainwright (npc): returned room 36863, counters would +0 fixed +1 errors +0; verdict: FIXED"
+        ]
+      },
+      "\\(switch on\\): would \\d+=([2-9]|\\d\\d+)": {
+        "match": [
+          "emptypickend result (switch on): would 7621=2, fixed 7620=1, errors 7622=0, ghost hunter 7628=1; hh off | emptypickend: taken 7620=1, left (off or gate) 7621=2, errors 7622=0, nectar 7623=0; members ok"
+        ],
+        "noMatch": [
+          "emptypickend result (switch on): would 7621=1, fixed 7620=1, errors 7622=0, ghost hunter 7628=1; hh off | emptypickend: taken 7620=1, left (off or gate) 7621=1, errors 7622=0, nectar 7623=0; members ok",
+          "emptypickend result (switch off): would 7621=2, fixed 7620=0, errors 7622=0, ghost hunter 7628=0; hh off | emptypickend: taken 7620=0, left (off or gate) 7621=2, errors 7622=0, nectar 7623=0; members ok"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=([2-9]|\\d\\d+).*errors \\d+=0\\b.*; hh on": {
+        "match": [
+          "emptypickend result (switch on): would 7621=2, fixed 7620=2, errors 7622=0, ghost hunter 7628=2; hh on | emptypickend: taken 7620=2, left (off or gate) 7621=2, errors 7622=0, nectar 7623=0; members ok"
+        ],
+        "noMatch": [
+          "emptypickend result (switch on): would 7621=2, fixed 7620=1, errors 7622=0, ghost hunter 7628=1; hh on | emptypickend: taken 7620=1, left (off or gate) 7621=2, errors 7622=0, nectar 7623=0; members ok",
+          "emptypickend result (switch on): would 7621=2, fixed 7620=2, errors 7622=0, ghost hunter 7628=2; hh off | emptypickend: taken 7620=2, left (off or gate) 7621=2, errors 7622=0, nectar 7623=0; members ok",
+          "emptypickend result (switch on): would 7621=2, fixed 7620=2, errors 7622=1, ghost hunter 7628=2; hh on | emptypickend: taken 7620=2, left (off or gate) 7621=2, errors 7622=1, nectar 7623=0; members ok"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",

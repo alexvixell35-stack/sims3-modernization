@@ -65,4 +65,11 @@ the whole decompiled tree and mods/. One extra grep for the FV stand draw (`GetI
 
 Built (clang-free managed build, Roslyn), refs-resolve-check 0 unresolved / 0 missing members against the game
 assemblies, self-check 76/76, swap-stack-audit / fix-repro-check / proven-fixes / interaction-sweep self-check pass.
-Not yet run in game; no forced in-world repro (each site needs an emptied list or a double removal), so no spool job.
+Forced repros (2026-12-21, built from code, not yet run in game), queue `tools/harness/queues/force-pr950-1221.json`:
+- `missingkeyremove-force`: EA's RemoveRelationship with one Sim's table taken out for the call (off: throws, stale entry).
+- `emptylistguard-force`: Telescope.GetReacionIndex with a 20/20/20/20 table and a roll of 80 or more (off: index 20).
+- `emptypickend-force`: a ghost hunter job with an empty jig list, NPC and household owner (off: "The list is empty.").
+Each arm reads `MissingEntryCheck <switch> result`, which now logs `<switch> result (switch on|off): would .., fixed .., errors ..`.
+The counter dump names `<switch>_would`, `_fixed*`, `_errors`. fvstandpick has no forced repro: it needs a placed store
+fruit stand with consigned stock and an NPC buy whose sale is a random draw; `fvstandpick_would` (7601) counts every
+unpadded call in normal play and `fvstandpick_fixed` (7600) every padded one.
