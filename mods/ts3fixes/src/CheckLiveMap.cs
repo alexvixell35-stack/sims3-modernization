@@ -540,6 +540,7 @@ namespace Ts3Fixes
                 case "replanspread": return EpLive(typeof(ReplanSpreadHook), 1);
                 case "repoarrivesettle": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(SvfBurglarHook), 0), EpLive(typeof(SvfCleanHook), 0)), EpLive(typeof(SvfLectureHook), 1)), EpLive(typeof(SvfMaidHook), 1)), EpLive(typeof(SvfQuitHook), 1)), EpLive(typeof(SvfRepoHook), 0));
                 case "repoarrivesettlehh": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(SvfBurglarHook), 0), EpLive(typeof(SvfCleanHook), 0)), EpLive(typeof(SvfLectureHook), 1)), EpLive(typeof(SvfMaidHook), 1)), EpLive(typeof(SvfQuitHook), 1)), EpLive(typeof(SvfRepoHook), 0));
+                case "repomanlot": return EpJoin(EpLive(typeof(RlNoticeHook), 1), EpLive(typeof(RlRepoHook), 1));
                 case "resetcleanuplog": return EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(TgCreateHook), 0), EpLive(typeof(TgMedHook), 0)), EpLive(typeof(TgNauseaHook), 0, "sTgNauseaJig", sTgNauseaJig, null)), EpLive(typeof(TgRainbowHook), 0)), EpLive(typeof(TgVisitHook), 0, "sTgGuest", sTgGuest, null));
                 case "resetinusefree": return EpJoin(EpJoin(EpLive(typeof(PutDownInUseHook), 1), EpLive(typeof(ResetInUseHook), 1, "sIuActor", sIuActor, null)), EpLive(typeof(VoodooPutDownInUseHook), 0));
                 case "residentspawnslot": return EpLive(typeof(BRsHook), 1);

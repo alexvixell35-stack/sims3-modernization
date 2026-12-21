@@ -14151,6 +14151,26 @@
       "what": "usage, build and test plan 12-17",
       "at": "2026-12-17T06:10:24.127Z",
       "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization"
+    },
+    {
+      "id": "doc-2515",
+      "kind": "doc",
+      "from": 2515,
+      "to": 2515,
+      "by": "svc-build-1221",
+      "what": "repomanlot: a repo man whose household moved out before he arrived takes EA's Leave instead of throwing or repossessing from the new family",
+      "at": "2026-12-21T23:30:00.000Z",
+      "worktree": "<worktree>"
+    },
+    {
+      "id": "fixes-13290",
+      "kind": "fixes",
+      "from": 13290,
+      "to": 13299,
+      "by": "svc-build-1221",
+      "what": "repomanlot 13290-13299 (left, household gone / left, another household / errors; 13293-13299 spare)",
+      "at": "2026-12-21T23:30:00.000Z",
+      "worktree": "<worktree>"
     }
   ]
 }

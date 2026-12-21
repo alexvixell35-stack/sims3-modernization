@@ -1,0 +1,35 @@
+using Sims3.Gameplay.Autonomy;
+using Sims3.Gameplay.CAS;
+using Sims3.Gameplay.Services;
+
+namespace Ts3Fixes
+{
+    // repomanlot harness check (docs/2515). Read-only.
+    public static partial class Fixes
+    {
+        // RepomanLotCheck run: rows for the arrival rule; live: repo man situations now and how many are for a household that
+        //   no longer lives on their lot.
+        //   result  counters 13290-13292
+        public static object RepomanLotCheck(string what)
+        {
+            int[] c = PatchCounters();
+            string counters = "repomanlot: left, household gone 13290=" + c[13290] + ", left, other household 13291=" + c[13291] + ", errors 13292=" + c[13292];
+            if (what == "result") return counters;
+            if (what != "run") return "repomanlot <run|result>";
+            bool on = ShortcutOn("repomanlot");
+            bool rows = RlVerdict(false, false) == 1 && RlVerdict(true, false) == 2 && RlVerdict(true, true) == 0;
+            int all = 0, stale = 0;
+            if (sRlHousehold != null)
+                foreach (RepomanSituation r in Situation.GetSituations<RepomanSituation>())
+                {
+                    if (r == null || r.SituationExited || r.Lot == null) continue;
+                    all++;
+                    Household now = r.Lot.Household;
+                    if (RlVerdict(now != null, now == sRlHousehold.GetValue(r) as Household) != 0) stale++;
+                }
+            string verdict = !rows ? "UNEXPECTED" : stale > 0 ? (on ? "STALE (leaves on arrival)" : "BROKEN") : on ? "FIXED" : "OK";
+            return "repomanlot check (switch " + (on ? "on" : "off") + "): rows=" + rows + "; live: " + all + " repo man situations, " + stale
+                + " for a household that no longer lives there; verdict: " + verdict + "; " + counters;
+        }
+    }
+}
