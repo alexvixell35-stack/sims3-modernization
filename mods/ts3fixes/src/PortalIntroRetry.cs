@@ -14,7 +14,7 @@ namespace Ts3Fixes
     //   not come back this session, and the new portal object stays out of world. Fix: in that case EA's body is skipped and
     //   EA's own retry is armed the way SetupIntroAlarm does when it cannot spawn yet (10 sim-minutes, "RepeatSpawnPortalAlarm",
     //   NeverPersisted, kept in sRepeatUntilSpawnedAlarm). The portal goes to the active household, so both switches must be on.
-    //   Members missing or any error: EA's body runs. Counters [10710] retries armed, [10711] errors (EA ran).
+    //   Members missing or any error: EA's body runs. Counters [10710] retries armed, [10711] errors (EA ran), [16181] would arm (off).
     public static partial class Fixes
     {
         const BindingFlags kPirAll = BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public;
@@ -45,7 +45,14 @@ namespace Ts3Fixes
                 bool retry = false;
                 try
                 {
-                    if (ShortcutOn("portalintroretry") && ShortcutOn("portalintroretryhh"))
+                    if (!ShortcutOn("portalintroretry") || !ShortcutOn("portalintroretryhh"))
+                    {
+                        // Off: the same read-only test counts would-fix [16181]; EA's body runs unchanged.
+                        Sim offActive = Sim.ActiveActor;
+                        if (PortalIntroRetryCore.Retry(true, TimePortal.TimePortalExists(), TimePortal.CanRunIntroSpawn, offActive != null && offActive.LotHome != null))
+                            PatchCounters()[16181]++;
+                    }
+                    else
                     {
                         Sim active = Sim.ActiveActor;
                         retry = PortalIntroRetryCore.Retry(true, TimePortal.TimePortalExists(), TimePortal.CanRunIntroSpawn, active != null && active.LotHome != null);
