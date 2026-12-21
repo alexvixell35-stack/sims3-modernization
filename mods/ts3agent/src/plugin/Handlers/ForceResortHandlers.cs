@@ -37,6 +37,7 @@ namespace Ts3Agent
         }
 
         const BindingFlags kRfAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
+        delegate void RfVoidFn();  // EA's private DoUpdate / UpdateCheckins called like the game calls them, so the swapped hook runs
         static ResortManager sRfMgr;
         static Sims3.UI.IPropertyData sRfAddedProp;
         static bool sRfOldBankrupt;
@@ -166,7 +167,7 @@ namespace Ts3Agent
                 try
                 {
                     for (int i = 0; i < pricing.Length; i++) pricing[i] = 0f;
-                    mi.Invoke(sRfMgr, null);
+                    ((RfVoidFn)Delegate.CreateDelegate(typeof(RfVoidFn), sRfMgr, mi))();  // bind-ok: private concrete method; MethodInfo.Invoke on the swapped body throws TargetException
                 }
                 finally { for (int i = 0; i < pricing.Length; i++) pricing[i] = keep[i]; }
                 sRfAfter = (int[])RfCounters().Clone();
@@ -241,7 +242,7 @@ namespace Ts3Agent
                 MethodInfo mi = rm.GetMethod("UpdateCheckins", kRfAll, null, Type.EmptyTypes, null);
                 if (mi == null) throw new McpException("resortcheckinwarn_force: UpdateCheckins not found");
                 sRfBase = (int[])RfCounters().Clone();
-                mi.Invoke(sRfMgr, null);
+                ((RfVoidFn)Delegate.CreateDelegate(typeof(RfVoidFn), sRfMgr, mi))();  // bind-ok: private concrete method; MethodInfo.Invoke on the swapped body throws TargetException
                 sRfAfter = (int[])RfCounters().Clone();
                 sRfClosedAfter = (bool)RfField(rm, "mClosed").GetValue(sRfMgr);
                 sRfCheckinsAfter = RfCheckins(sRfMgr).Count;
