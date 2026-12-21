@@ -31,7 +31,8 @@ roll is skipped and EA's second branch runs with EA's own calls and callbacks (`
 - No tuning value changes. All trick-or-treaters (NPC and player groups); nothing teleported, faked or saved differently.
 - The hook goes in only when the switch is on at load.
 - Counters 13650 egg rolls skipped for a vandal the egg throw refuses, 13651 of those with no other vandalism found (EA's
-  next lot), 13652 errors.
+  next lot), 13652 errors, 14540 would (the same case with the switch off, EA's Init ran). `TrickOrEggsCheck("result")`
+  writes one log line with all four.
 
 ## Proof status and forced repro (not run yet)
 
@@ -39,6 +40,10 @@ On Spooky Day, put a `TrashcanOutside` on a resident lot whose household is away
 child NPC, set `kTrickOrTreatVandalismChanceThrowEggs` = 1 for the test only, and `SetState(new CommitVandalism(parent,
 child, true))` by reflection. Off: OnFailure fires and no vandal interaction runs. On: KnockOver (or another vandal
 interaction) runs, counter 13650.
+
+Committed as repro `trickoreggs-force` (agent step `trickoreggs_force`, Baseline-BP-Spring, the active household's lot)
+and queue `tools/harness/queues/force-trickoreggs-1221.json`. Off: verdict BROKEN and `trickoreggs_would` >= 1. On:
+verdict FIXED and `trickoreggs_fixed` >= 1, `trickoreggs_errors` 0. Built from code, not yet run in game.
 
 ## Overlap
 
