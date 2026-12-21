@@ -52,10 +52,22 @@ harness's idle phase. The i386 arm uses the package's Wine 11.6 staging. The WoW
 - A third WoW64 Sunset Valley load, on a prefix built by the script itself, ran 10 min live with no crash (largest block
   2023 MB).
 
-**Pending:** more Isla loads under WoW64, S3SS on and off. The Apex Radiance RTX Remix bridge under WoW64 is also
-pending: its 64-bit server cannot run under i386 Wine but can under Proton WoW64. A first try with the stock Apex 4.0.1
-files did not start. The Wine package's prefix forces `d3dcompiler_47=native` while its native file is missing, so
-`ApexRadiance.asi` fails to load (it imports `D3DCOMPILER_47.dll`), and the bridge server was never launched.
+**More Isla loads, and the stock Apex 4.0.1 bridge (2026-12-21, one load each, 10 min live):**
+
+| Arm | Free VA | Largest free block | Committed | Tick avg / p95 / p99 / max (ms) | Ticks > 250 ms | Result |
+|---|---|---|---|---|---|---|
+| WoW64 | 2101 MB | 1991 MB | 1969 MB | 33.7 / 35 / 63 / 392 | 2 | ok |
+| WoW64, S3SS removed | 2093 MB | 2013 MB | 1979 MB | 33.8 / 35 / 61 / 428 | 5 | ok |
+| WoW64 + stock Apex 4.0.1 + RTX Remix bridge (DXVK x64 in the 64-bit server) | 2051 MB | 1678 MB | 1876 MB | 34.0 / 35 / 69 / 506 | 9 | ok |
+
+- **WoW64 on Isla: 3 of 4 loads clean.** One S3SS-off load cannot settle whether the S3SS crash is WoW64-related.
+- **The bridge works under Proton WoW64.**
+  - The bridge server starts (`bridge64.log`), Apex Radiance loads, and ts3native and the agent run.
+  - Committed memory is 93 MB lower than WoW64 alone, but the largest block is 313 MB smaller (bridge reservations).
+  - It needed one prefix change: the Wine package forces `d3dcompiler_47=native` while the native file is missing, so
+    `ApexRadiance.asi` (which imports `D3DCOMPILER_47.dll`) did not load and its error dialog blocked start-up. With
+    `d3dcompiler_47` set to `builtin` (Proton's own) it loads.
+- This bridge run used **stock Apex 4.0.1**, not our fork build.
 
 ## 2. The two gotchas (both handled by the script)
 
@@ -118,7 +130,7 @@ No Proton, DXVK, Apex or EA files are in this repository.
 ## 6. Not tested here
 
 - Long play sessions (1 h+); more big-save loads (§1).
-- The Apex bridge under WoW64.
+- The Apex bridge under WoW64 with our fork build, and over long sessions (one stock 4.0.1 load ran, §1).
 - Proton Experimental and Proton versions other than 11.0.
 - Installs whose game sits under `Program Files`: the script links those, but only the `C:\The Sims 3` layout ran.
 - Steam-launched installs, where the game runs in Steam's own Proton prefix: this script is for Wine-package installs
