@@ -76,7 +76,7 @@ mailbox bills.
 
 - walker: NULLAFTERDEREF 7 (Phone x5, ResortFrontDesk x2), all dead checks; no loop-shape hits.
 - semgrep: 44 hits. The ones in purchase paths were checked by hand: `ShoppingRegister` self-compare (operator
-  artifacts), `PizzaDeliverySituation.ReceivePizza` flag (it is reset on the failure path, so not a bug),
+  artifacts), `PizzaDeliverySituation.ReceivePizza` flag (reset on the failure path; a reset or abort of the receiving Sim skips that, see docs/2528 `pizzareceivestuck`),
   `IceCreamTruck.RouteToTruck` (`else if` on a different distance band, fine), Grocery listener (already reviewed in the
   baseline).
 - `ModifyFamilyFunds` in the purchase paths (11 sites) by hand. Charge and credit stay paired: `FVShoppingRegister` and

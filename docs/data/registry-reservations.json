@@ -14151,6 +14151,26 @@
       "what": "usage, build and test plan 12-17",
       "at": "2026-12-17T06:10:24.127Z",
       "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization"
+    },
+    {
+      "id": "doc-2528",
+      "kind": "doc",
+      "from": 2528,
+      "to": 2528,
+      "by": "vehdel-1221",
+      "what": "pizzareceivestuck: the pizza guy leaves when the receiving Sim was reset mid-hand-over",
+      "at": "2026-12-21T12:00:00.000Z",
+      "worktree": "<worktree>"
+    },
+    {
+      "id": "fixes-13350",
+      "kind": "fixes",
+      "from": 13350,
+      "to": 13359,
+      "by": "vehdel-1221",
+      "what": "pizzareceivestuck 13350-13359 (13350 restored (box still with the worker), 13351 handed over: charged and left, 13352 box gone: left, 13353 errors, 13354-13359 spare)",
+      "at": "2026-12-21T12:00:00.000Z",
+      "worktree": "<worktree>"
     }
   ]
 }
