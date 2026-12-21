@@ -23,7 +23,8 @@ namespace Ts3Fixes
     // leave); a babysitter alarm whose situation has exited is removed the way EA's EndService removes it. Every other state:
     // EA's callback unchanged. Every lot (EA bug fix; nothing teleported, faked or saved differently).
     // Counters [10650] maid finish alarms skipped while leaving / fired, [10651] babysitter checks skipped while leaving /
-    // fired, [10652] babysitter alarms removed after the situation ended, [10653] errors (EA's callback ran).
+    // fired, [10652] babysitter alarms removed after the situation ended, [10653] errors (EA's callback ran), [16151] / [16152]
+    // would-fix with the switch off (maid finish alarm / babysitter check the fix would skip or remove).
     public static partial class Fixes
     {
         static void ApplySvcLeaveAlarm()
@@ -38,28 +39,32 @@ namespace Ts3Fixes
             return child != null ? child.GetType().Name : "";
         }
 
-        // true: handled here (EA's TimeToFinish does not run).
-        static bool SlaMaid(MaidSituation maid)
+        // true: handled here (EA's TimeToFinish does not run). on = svcleavealarm; off: the same read-only decision counts
+        // would-fix [16151] and EA's callback runs.
+        static bool SlaMaid(MaidSituation maid, bool on)
         {
             try
             {
                 if (maid == null) return false;
-                int v = SvcLeaveAlarmCore.Decide(ShortcutOn("svcleavealarm"), SlaStateName(maid), false);
+                int v = SvcLeaveAlarmCore.Decide(true, SlaStateName(maid), false);
                 if (v != SvcLeaveAlarmCore.kSkip) return false;
+                if (!on) { PatchCounters()[16151]++; return false; }
                 PatchCounters()[10650]++;
                 return true;
             }
             catch (Exception) { PatchCounters()[10653]++; return false; }
         }
 
-        // true: handled here (EA's CheckForChild does not run).
-        static bool SlaSitter(BabysitterSituationBase.Babysitting step)
+        // true: handled here (EA's CheckForChild does not run). on = svcleavealarm; off: the same read-only decision counts
+        // would-fix [16152] (skip or drop) and EA's callback runs.
+        static bool SlaSitter(BabysitterSituationBase.Babysitting step, bool on)
         {
             try
             {
                 BabysitterSituationBase sit = step != null ? step.Parent : null;
                 if (sit == null) return false;
-                int v = SvcLeaveAlarmCore.Decide(ShortcutOn("svcleavealarm"), SlaStateName(sit), sit.SituationExited);
+                int v = SvcLeaveAlarmCore.Decide(true, SlaStateName(sit), sit.SituationExited);
+                if (!on) { if (v != SvcLeaveAlarmCore.kEa) PatchCounters()[16152]++; return false; }
                 if (v == SvcLeaveAlarmCore.kSkip) { PatchCounters()[10651]++; return true; }
                 if (v != SvcLeaveAlarmCore.kDrop) return false;
                 Sim w = sit.Worker;
@@ -77,20 +82,20 @@ namespace Ts3Fixes
         {
             int[] c = PatchCounters();
             return "svcleavealarm " + what + ": hooks=" + (EpSwapCount(typeof(SlaMaidHook)) + EpSwapCount(typeof(SlaSitterHook))) + "/2 switch=" + (ShortcutOn("svcleavealarm") ? 1 : 0)
-                + " maidskipped=" + c[10650] + " sitterskipped=" + c[10651] + " sitterremoved=" + c[10652] + " errors=" + c[10653];
+                + " maidskipped=" + c[10650] + " sitterskipped=" + c[10651] + " sitterremoved=" + c[10652] + " maidwould=" + c[16151] + " sitterwould=" + c[16152] + " errors=" + c[10653];
         }
 
         // Swapped onto MaidSituation.TimeToFinish: `this` is EA's situation.
         public class SlaMaidHook
         {
-            public void FinishHook() { if (ShortcutOn("svcleavealarm") && SlaMaid((MaidSituation)(object)this)) return; FinishOrig(); }
+            public void FinishHook() { if (SlaMaid((MaidSituation)(object)this, ShortcutOn("svcleavealarm"))) return; FinishOrig(); }
             public void FinishOrig() { } // receives MaidSituation.TimeToFinish
         }
 
         // Swapped onto BabysitterSituationBase+Babysitting.CheckForChild: `this` is EA's (already replaced) Babysitting step.
         public class SlaSitterHook
         {
-            public void CheckHook() { if (ShortcutOn("svcleavealarm") && SlaSitter((BabysitterSituationBase.Babysitting)(object)this)) return; CheckOrig(); }
+            public void CheckHook() { if (SlaSitter((BabysitterSituationBase.Babysitting)(object)this, ShortcutOn("svcleavealarm"))) return; CheckOrig(); }
             public void CheckOrig() { } // receives BabysitterSituationBase+Babysitting.CheckForChild
         }
     }
