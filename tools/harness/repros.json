@@ -255808,5 +255808,392 @@
         }
       }
     ]
+  },
+  {
+    "id": "afcsticky-forced",
+    "bug": "docs/2080: autonomyfailcooldown only waits a fixed time, so a (Sim, interaction, target) whose way is blocked for good is picked again after every cooldown and fails again (player log 12-17: PlayWithSprinkler for 4 sim-hours, every route failed)",
+    "fix": "ts3fixes AutonomyFailCooldown.cs (rule AfcRow.Hold/Held): afcsticky (default off, needs autonomyfailcooldown), docs/2080",
+    "save": "Baseline-BP-Spring (any world with a vacant empty lot: make_household buys one)",
+    "note": "Case trace (code + ilspycmd): AibHook.DeQueueHook -> AfcDeQueue records a failed head when it is Autonomous, not Hidden, from a search (AutonomySearchType != None) and failed its route (ExitReason.RouteFailed or a failed plan). AfcRow.Fail starts a cooldown on every 2nd failure within the window (Cools++), and Hold returns would (off) / started (on) once Cools >= kStickAfter (2) with no success between. The earlier base repro afc-hh-force recorded nothing: EA's Terrain.Mopping.Run returns true after a failed route. Here agent step repro_afcsticky queues EA's Fridge_GetRandomSnack (Test always true) with autonomy's own parameters (Autonomous priority and flag, AutonomySearchType.Autonomy) on one fridge of a box_in ring round Bo; the fridges have their backs to him, so Fridge_Have.Run's RouteToOpen fails with RouteFailed and returns false. 4 runs = 2 cooldowns in a row on the same row: off -> afcsticky_would [9918] +1; on (a fresh row: the next ring fridge, pick 1) -> afcsticky_holds [9915] +1. Window widened with the existing test-only AfcHhCheck \"window 2880\" (as afc-hh-force); unstuck/unstuckhh off so Bo is not walked out of the ring; autonomyfailcooldown + hh on (needed by the rule, hh for a household Sim). Built 2026-12-21 from code, not yet run in game.",
+    "expect": "OFF arm: afcsticky_would >= 1, EA's behaviour kept; ON arm: afcsticky_holds >= 1; afcsticky_errors 0. Built from code (repro-1221), not yet run in game.",
+    "fixesRequire": "afcsticky_would>=1,afcsticky_holds>=1,afcsticky_errors<1",
+    "regexCases": {
+      "\"afcsticky\":false": {
+        "match": [
+          "{\"applied\":\"x\",\"afcsticky\":false,\"afcsticky_errors\":0}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"x\",\"afcsticky\":true,\"afcsticky_errors\":0}"
+        ]
+      },
+      "\"queued\":true": {
+        "match": [
+          "{\"sim\":\"Bo Afcstick\",\"ring\":8,\"fridge\":\"0xABC\",\"queued\":true}"
+        ],
+        "noMatch": [
+          "{\"sim\":\"Bo Afcstick\",\"ring\":0,\"queued\":false}"
+        ]
+      },
+      "\"afcsticky_would\":[1-9]": {
+        "match": [
+          "{\"applied\":\"\",\"afcsticky_would\":1,\"afcsticky_errors\":0}",
+          "{\"afcsticky_would\":12}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"\",\"afcsticky_would\":0,\"afcsticky_errors\":0}"
+        ]
+      },
+      "\"afcsticky\":true": {
+        "match": [
+          "{\"applied\":\"x\",\"afcsticky\":true,\"afcsticky_errors\":0}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"x\",\"afcsticky\":false,\"afcsticky_errors\":0}"
+        ]
+      },
+      "\"afcsticky_holds\":[1-9]": {
+        "match": [
+          "{\"applied\":\"\",\"afcsticky_holds\":1,\"afcsticky_errors\":0}",
+          "{\"afcsticky_holds\":12}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"\",\"afcsticky_holds\":0,\"afcsticky_errors\":0}"
+        ]
+      },
+      "\"afcsticky_errors\":0[,}]": {
+        "match": [
+          "{\"afcsticky_holds\":1,\"afcsticky_errors\":0,\"x\":1}",
+          "{\"afcsticky_errors\":0}"
+        ],
+        "noMatch": [
+          "{\"afcsticky_holds\":1,\"afcsticky_errors\":3}",
+          "{\"afcsticky_errors\":10}"
+        ]
+      },
+      "\"boxed\":true": {
+        "match": [
+          "{\"sim\":\"Bo Afcstick\",\"bought\":8,\"boxed\":true,\"plan\":\"FailedBecauseNoPathToDestination\"}"
+        ],
+        "noMatch": [
+          "{\"sim\":\"Bo Afcstick\",\"bought\":8,\"boxed\":false}"
+        ]
+      }
+    },
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Afcstick",
+          "empty_lot": true,
+          "sims": [
+            {
+              "key": "b",
+              "first": "Bo",
+              "last": "Afcstick",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "c",
+              "first": "Cy",
+              "last": "Afcstick",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "note": "setup: Edit Town: two young adults on a vacant empty lot (the agent makes 2 to 8; Cy only stands by)",
+        "waitS": 5,
+        "max": 300
+      },
+      {
+        "cmd": "switch_household",
+        "args": {
+          "household": "Afcstick"
+        },
+        "note": "setup: Edit Town: Change Active Household",
+        "waitS": 30,
+        "max": 300
+      },
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 11
+        },
+        "note": "setup: daylight",
+        "setup": true,
+        "waitS": 1,
+        "max": 300
+      },
+      {
+        "cmd": "autonomy",
+        "args": {
+          "sim": "household",
+          "enabled": false
+        },
+        "note": "setup: nothing but the pushes moves Bo",
+        "setup": true,
+        "waitS": 1,
+        "max": 300
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "note": "setup: speed x1",
+        "waitS": 2,
+        "max": 300
+      },
+      {
+        "cmd": "setup_sims",
+        "args": {
+          "sims": [
+            "Bo Afcstick"
+          ],
+          "near": "@type:Mailbox",
+          "autonomy": false,
+          "motives": true
+        },
+        "note": "setup: Bo at the home mailbox, queue empty",
+        "max": 300,
+        "waitS": 10
+      },
+      {
+        "cmd": "go_at",
+        "args": {
+          "sim": "Bo Afcstick",
+          "near": "@type:Mailbox",
+          "forward": -5,
+          "right": 0
+        },
+        "note": "setup: Bo onto the open lot, 5 m behind the mailbox",
+        "max": 300,
+        "waitS": 10
+      },
+      {
+        "cmd": "box_in",
+        "args": {
+          "sim": "Bo Afcstick"
+        },
+        "note": "setup gate: eight fridges on the eight tiles round Bo, backs to him; his plan out fails",
+        "max": 900,
+        "mustMatch": "\"boxed\":true",
+        "waitS": 2
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "autonomyfailcooldownhh": true,
+          "unstuck": false,
+          "unstuckhh": false
+        },
+        "note": "setup: the cooldown rule for household Sims on (autonomyfailcooldown, which afcsticky needs, is on by default); unstuck off so Bo stays in the ring",
+        "waitS": 1,
+        "max": 300
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.AfcHhCheck",
+          "args": [
+            "window 2880"
+          ]
+        },
+        "note": "setup, test only: failure window 2880 sim-minutes (as afc-hh-force)",
+        "waitS": 1,
+        "max": 300
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "afcsticky": false
+        },
+        "note": "OFF arm: switch read-back",
+        "mustMatch": "\"afcsticky\":false",
+        "waitS": 1,
+        "max": 300
+      },
+      {
+        "cmd": "cancel_interactions",
+        "args": {
+          "sim": "Bo Afcstick"
+        },
+        "note": "OFF arm: Bo's queue empty",
+        "max": 60,
+        "optional": true,
+        "waitS": 2
+      },
+      {
+        "cmd": "repro_afcsticky",
+        "args": {
+          "sim": "Bo Afcstick",
+          "pick": 0
+        },
+        "note": "OFF arm: failed autonomous run 1 of 4 (fridge GetRandomSnack from inside the ring)",
+        "waitS": 8,
+        "mustMatch": "\"queued\":true",
+        "hollow": "no ring fridge or EA's queue refused the pick",
+        "max": 300
+      },
+      {
+        "cmd": "repro_afcsticky",
+        "args": {
+          "sim": "Bo Afcstick",
+          "pick": 0
+        },
+        "note": "OFF arm: failed autonomous run 2 of 4 (fridge GetRandomSnack from inside the ring)",
+        "waitS": 8,
+        "max": 300
+      },
+      {
+        "cmd": "repro_afcsticky",
+        "args": {
+          "sim": "Bo Afcstick",
+          "pick": 0
+        },
+        "note": "OFF arm: failed autonomous run 3 of 4 (fridge GetRandomSnack from inside the ring)",
+        "waitS": 8,
+        "max": 300
+      },
+      {
+        "cmd": "repro_afcsticky",
+        "args": {
+          "sim": "Bo Afcstick",
+          "pick": 0
+        },
+        "note": "OFF arm: failed autonomous run 4 of 4 (fridge GetRandomSnack from inside the ring)",
+        "waitS": 8,
+        "max": 300
+      },
+      {
+        "cmd": "patches",
+        "args": {},
+        "note": "OFF: would-fix counted, EA's behaviour kept",
+        "mustMatch": "\"afcsticky_would\":[1-9]",
+        "waitS": 1,
+        "max": 300
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "afcsticky": true
+        },
+        "note": "ON arm: switch read-back",
+        "mustMatch": "\"afcsticky\":true",
+        "waitS": 1,
+        "max": 300
+      },
+      {
+        "cmd": "cancel_interactions",
+        "args": {
+          "sim": "Bo Afcstick"
+        },
+        "note": "ON arm: Bo's queue empty (fresh state)",
+        "max": 60,
+        "optional": true,
+        "waitS": 2
+      },
+      {
+        "cmd": "repro_afcsticky",
+        "args": {
+          "sim": "Bo Afcstick",
+          "pick": 1
+        },
+        "note": "ON arm: failed autonomous run 1 of 4 (fridge GetRandomSnack from inside the ring) (fresh row: the next ring fridge)",
+        "waitS": 8,
+        "mustMatch": "\"queued\":true",
+        "hollow": "no ring fridge or EA's queue refused the pick",
+        "max": 300
+      },
+      {
+        "cmd": "repro_afcsticky",
+        "args": {
+          "sim": "Bo Afcstick",
+          "pick": 1
+        },
+        "note": "ON arm: failed autonomous run 2 of 4 (fridge GetRandomSnack from inside the ring) (fresh row: the next ring fridge)",
+        "waitS": 8,
+        "max": 300
+      },
+      {
+        "cmd": "repro_afcsticky",
+        "args": {
+          "sim": "Bo Afcstick",
+          "pick": 1
+        },
+        "note": "ON arm: failed autonomous run 3 of 4 (fridge GetRandomSnack from inside the ring) (fresh row: the next ring fridge)",
+        "waitS": 8,
+        "max": 300
+      },
+      {
+        "cmd": "repro_afcsticky",
+        "args": {
+          "sim": "Bo Afcstick",
+          "pick": 1
+        },
+        "note": "ON arm: failed autonomous run 4 of 4 (fridge GetRandomSnack from inside the ring) (fresh row: the next ring fridge)",
+        "waitS": 8,
+        "max": 300
+      },
+      {
+        "cmd": "patches",
+        "args": {},
+        "note": "ON: fixed counted",
+        "mustMatch": "\"afcsticky_holds\":[1-9]",
+        "waitS": 1,
+        "max": 300
+      },
+      {
+        "cmd": "patches",
+        "args": {},
+        "note": "ON: errors 0",
+        "mustMatch": "\"afcsticky_errors\":0[,}]",
+        "waitS": 1,
+        "max": 300
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "afcsticky": false
+        },
+        "note": "back to the branch defaults (Instantiator.cs)",
+        "waitS": 1,
+        "max": 300
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "autonomyfailcooldownhh": false,
+          "unstuck": true,
+          "unstuckhh": true
+        },
+        "note": "other switches back to the branch defaults",
+        "waitS": 1,
+        "max": 300
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.AfcHhCheck",
+          "args": [
+            "window 0"
+          ]
+        },
+        "note": "failure window back to the default",
+        "waitS": 1,
+        "max": 300
+      }
+    ]
   }
 ]
