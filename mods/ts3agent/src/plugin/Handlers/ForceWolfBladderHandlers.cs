@@ -30,40 +30,40 @@ namespace Ts3Agent
     //   {op: "undo"}    removes the werewolf occult setup added (a resident werewolf is left as it was).
     public static partial class Handlers
     {
-        const float kWbfValue = 50f, kWbfHours = 1f;
-        static Sim sWbfSim;
-        static bool sWbfMade;
-        static float sWbfOffStep = float.NaN, sWbfStep = float.NaN;
-        static int[] sWbfBase, sWbfAfter;
-        static string sWbfFacts;
-        static bool sWbfDelta;
+        const float kWlbValue = 50f, kWlbHours = 1f;
+        static Sim sWlbSim;
+        static bool sWlbMade;
+        static float sWlbOffStep = float.NaN, sWlbStep = float.NaN;
+        static int[] sWlbBase, sWlbAfter;
+        static string sWlbFacts;
+        static bool sWlbDelta;
 
-        delegate float WbfDecayFn(float hoursPassed, float currentHours24, Sim sim);
+        delegate float WlbDecayFn(float hoursPassed, float currentHours24, Sim sim);
 
         static void RegisterForceWolfBladder()
         {
             Dispatcher.Register("wolfbladder_force", ForceWolfBladder);
         }
 
-        static int[] WbfCounters()
+        static int[] WlbCounters()
         {
             int[] c = AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[];
             if (c == null || c.Length <= 11402) throw new McpException("ts3fixes counters missing or too short (ts3fixes not loaded, or an older package)");
             return c;
         }
 
-        static bool WbfNpc(Sim s)
+        static bool WlbNpc(Sim s)
         {
             return s != null && !s.HasBeenDestroyed && s.InWorld && !s.IsSelectable && s.SimDescription != null && s.SimDescription.IsHuman
                 && s.SimDescription.TeenOrAbove && s.Motives != null && s.Motives.GetMotive(CommodityKind.Bladder) != null
                 && (s.Household == null || s.Household != Household.ActiveHousehold);
         }
 
-        static void WbfUndo()
+        static void WlbUndo()
         {
-            if (sWbfMade && sWbfSim != null && !sWbfSim.HasBeenDestroyed && sWbfSim.SimDescription != null && sWbfSim.SimDescription.OccultManager != null)
-                sWbfSim.SimDescription.OccultManager.RemoveOccultType(OccultTypes.Werewolf);
-            sWbfMade = false;
+            if (sWlbMade && sWlbSim != null && !sWlbSim.HasBeenDestroyed && sWlbSim.SimDescription != null && sWlbSim.SimDescription.OccultManager != null)
+                sWlbSim.SimDescription.OccultManager.RemoveOccultType(OccultTypes.Werewolf);
+            sWlbMade = false;
         }
 
         static object ForceWolfBladder(Args a)
@@ -73,68 +73,68 @@ namespace Ts3Agent
             Dictionary<string, object> r = Util.Obj();
             if (op == "setup")
             {
-                WbfUndo();
-                sWbfSim = null; sWbfOffStep = float.NaN; sWbfStep = float.NaN; sWbfBase = null; sWbfAfter = null;
+                WlbUndo();
+                sWlbSim = null; sWlbOffStep = float.NaN; sWlbStep = float.NaN; sWlbBase = null; sWlbAfter = null;
                 foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())
-                    if (WbfNpc(s) && s.Motives.SimIsAWereWolf()) { sWbfSim = s; break; }
-                if (sWbfSim == null)
+                    if (WlbNpc(s) && s.Motives.SimIsAWereWolf()) { sWlbSim = s; break; }
+                if (sWlbSim == null)
                 {
                     foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())
                     {
-                        if (!WbfNpc(s) || s.SimDescription.OccultManager == null || s.SimDescription.OccultManager.CurrentOccultTypes != OccultTypes.None) continue;
-                        if (s.SimDescription.OccultManager.AddOccultType(OccultTypes.Werewolf, false, false, false) && s.Motives.SimIsAWereWolf()) { sWbfSim = s; sWbfMade = true; break; }
+                        if (!WlbNpc(s) || s.SimDescription.OccultManager == null || s.SimDescription.OccultManager.CurrentOccultTypes != OccultTypes.None) continue;
+                        if (s.SimDescription.OccultManager.AddOccultType(OccultTypes.Werewolf, false, false, false) && s.Motives.SimIsAWereWolf()) { sWlbSim = s; sWlbMade = true; break; }
                         s.SimDescription.OccultManager.RemoveOccultType(OccultTypes.Werewolf);
                     }
                 }
-                if (sWbfSim == null) throw new McpException("wolfbladder_force: no werewolf NPC, and EA's AddOccultType(Werewolf) made none (Supernatural missing?)");
-                r["line"] = "wolfbladder force setup: " + sWbfSim.FullName + (sWbfMade ? " (made a werewolf)" : " (resident werewolf)");
+                if (sWlbSim == null) throw new McpException("wolfbladder_force: no werewolf NPC, and EA's AddOccultType(Werewolf) made none (Supernatural missing?)");
+                r["line"] = "wolfbladder force setup: " + sWlbSim.FullName + (sWlbMade ? " (made a werewolf)" : " (resident werewolf)");
                 return r;
             }
-            if (op == "undo") { bool made = sWbfMade; WbfUndo(); r["line"] = "wolfbladder force undo: " + (made ? "werewolf occult removed" : "nothing added"); return r; }
-            if (sWbfSim == null || sWbfSim.HasBeenDestroyed) throw new McpException("wolfbladder_force: run op setup first");
+            if (op == "undo") { bool made = sWlbMade; WlbUndo(); r["line"] = "wolfbladder force undo: " + (made ? "werewolf occult removed" : "nothing added"); return r; }
+            if (sWlbSim == null || sWlbSim.HasBeenDestroyed) throw new McpException("wolfbladder_force: run op setup first");
             bool? on = ModOn("wolfbladder");
             if (op == "trigger")
             {
-                Motive m = sWbfSim.Motives.GetMotive(CommodityKind.Bladder);
+                Motive m = sWlbSim.Motives.GetMotive(CommodityKind.Bladder);
                 MethodInfo mi = typeof(Motive).GetMethod("UpdateMotiveWithDecay", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic, null, new Type[] { typeof(float), typeof(float), typeof(Sim) }, null);
                 if (m == null || mi == null) throw new McpException("wolfbladder_force: Bladder motive or Motive.UpdateMotiveWithDecay not found");
-                sWbfDelta = false;
-                InteractionInstance cur = sWbfSim.CurrentInteraction;
+                sWlbDelta = false;
+                InteractionInstance cur = sWlbSim.CurrentInteraction;
                 if (cur != null && cur.MotiveDeltas != null)
-                    foreach (MotiveDelta d in cur.MotiveDeltas) if (d.Motive == CommodityKind.Bladder) sWbfDelta = true;
-                WbfDecayFn decay = (WbfDecayFn)Delegate.CreateDelegate(typeof(WbfDecayFn), m, mi);  // bind-ok: private concrete method of Motive; MethodInfo.Invoke on the swapped body throws TargetException
+                    foreach (MotiveDelta d in cur.MotiveDeltas) if (d.Motive == CommodityKind.Bladder) sWlbDelta = true;
+                WlbDecayFn decay = (WlbDecayFn)Delegate.CreateDelegate(typeof(WlbDecayFn), m, mi);  // bind-ok: private concrete method of Motive; MethodInfo.Invoke on the swapped body throws TargetException
                 float v0 = m.Value, d0 = m.Decay, after;
-                sWbfBase = (int[])WbfCounters().Clone();
+                sWlbBase = (int[])WlbCounters().Clone();
                 try
                 {
-                    m.Value = kWbfValue;
-                    after = decay(kWbfHours, SimClock.HoursPassedOfDay, sWbfSim);
+                    m.Value = kWlbValue;
+                    after = decay(kWlbHours, SimClock.HoursPassedOfDay, sWlbSim);
                 }
                 finally { m.Value = v0; m.Decay = d0; }
-                sWbfAfter = (int[])WbfCounters().Clone();
-                sWbfStep = after - kWbfValue;
-                if (on != true) sWbfOffStep = sWbfStep;
-                r["step"] = sWbfStep;
-                r["line"] = "wolfbladder force trigger: " + sWbfSim.FullName + " Bladder 50 -> " + after + " over " + kWbfHours + " sim hour" + (sWbfDelta ? " (Bladder delta on " + cur.GetType().Name + ": EA's delta branch)" : "");
+                sWlbAfter = (int[])WlbCounters().Clone();
+                sWlbStep = after - kWlbValue;
+                if (on != true) sWlbOffStep = sWlbStep;
+                r["step"] = sWlbStep;
+                r["line"] = "wolfbladder force trigger: " + sWlbSim.FullName + " Bladder 50 -> " + after + " over " + kWlbHours + " sim hour" + (sWlbDelta ? " (Bladder delta on " + cur.GetType().Name + ": EA's delta branch)" : "");
                 return r;
             }
             if (op != "read") throw new McpException("wolfbladder_force: op setup|trigger|read|undo");
-            if (sWbfBase == null || sWbfAfter == null) throw new McpException("wolfbladder_force: run op trigger before read");
-            int scaled = sWbfAfter[11400] - sWbfBase[11400], err = sWbfAfter[11402] - sWbfBase[11402];
+            if (sWlbBase == null || sWlbAfter == null) throw new McpException("wolfbladder_force: run op trigger before read");
+            int scaled = sWlbAfter[11400] - sWlbBase[11400], err = sWlbAfter[11402] - sWlbBase[11402];
             float mult = TraitTuning.LycanthropyWerewolfSlowingBladderMotives;
-            bool decayStep = !sWbfDelta && sWbfStep < 0f;
-            float ratio = float.IsNaN(sWbfOffStep) || sWbfOffStep == 0f ? float.NaN : sWbfStep / sWbfOffStep;
+            bool decayStep = !sWlbDelta && sWlbStep < 0f;
+            float ratio = float.IsNaN(sWlbOffStep) || sWlbOffStep == 0f ? float.NaN : sWlbStep / sWlbOffStep;
             string verdict = "NOBUG";
             if (err == 0 && decayStep && mult > 0f && mult < 1f)
             {
                 if (on != true && scaled == 0) verdict = "BROKEN";
                 else if (on == true && scaled > 0 && !float.IsNaN(ratio) && Math.Abs(ratio - mult) <= 0.02f * mult) verdict = "FIXED";
             }
-            sWbfFacts = sWbfSim.FullName + " (werewolf " + sWbfSim.Motives.SimIsAWereWolf() + ") Bladder step " + sWbfStep + "/h from 50"
-                + (float.IsNaN(sWbfOffStep) ? "" : ", off-arm step " + sWbfOffStep) + (float.IsNaN(ratio) ? "" : ", on/off " + ratio.ToString("0.000"))
-                + ", EA's intended werewolf multiplier " + mult + (float.IsNaN(sWbfOffStep) || on != true ? "" : " (intended step " + (sWbfOffStep * mult) + ")")
-                + (sWbfDelta ? ", Bladder delta on the current interaction (EA's delta branch)" : "");
-            r["line"] = "wolfbladder force (switch " + (on == true ? "on" : "off") + "): " + sWbfFacts + "; scaled " + scaled + ", errors " + err + "; verdict: " + verdict;
+            sWlbFacts = sWlbSim.FullName + " (werewolf " + sWlbSim.Motives.SimIsAWereWolf() + ") Bladder step " + sWlbStep + "/h from 50"
+                + (float.IsNaN(sWlbOffStep) ? "" : ", off-arm step " + sWlbOffStep) + (float.IsNaN(ratio) ? "" : ", on/off " + ratio.ToString("0.000"))
+                + ", EA's intended werewolf multiplier " + mult + (float.IsNaN(sWlbOffStep) || on != true ? "" : " (intended step " + (sWlbOffStep * mult) + ")")
+                + (sWlbDelta ? ", Bladder delta on the current interaction (EA's delta branch)" : "");
+            r["line"] = "wolfbladder force (switch " + (on == true ? "on" : "off") + "): " + sWlbFacts + "; scaled " + scaled + ", errors " + err + "; verdict: " + verdict;
             r["scaled_11400"] = scaled; r["errors_11402"] = err;
             return r;
         }
