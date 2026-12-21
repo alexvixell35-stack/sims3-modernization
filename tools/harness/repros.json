@@ -255753,5 +255753,161 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "consignreturnhh-forced",
+    "bug": "ConsignmentRegister.OnPreReturnHome (trip home from a travel world) moves still-consigned items back into an inventory without EnableInteractions, so the item keeps the consign's InteractionsDisabledComponent and shows no menu again (docs/2099)",
+    "fix": "ts3fixes ConsignReturn.cs: consignreturnhh (default on), docs/2099",
+    "save": "Baseline-BP (any world with a selected household Sim; ConsignmentRegister's static list is in every install's Sims3GameplayObjects, no register object or travel world needed)",
+    "note": "repro-1221 forced repro. Case trace (decompiled ConsignmentRegister): repro_consignreturnhh setup makes a catalogue object out of world and calls EA's private static OnConsignedItem(selected Sim, obj), which adds it to sConsignedObjects[SimDescriptionId] and calls obj.DisableInteractions() (the consign state the trip home finds). trigger calls EA's private static OnPreReturnHome (the GameStates.PreReturnHome handler) by reflection; the ts3fixes CrHook swapped onto it lists the object, runs EA's body (SimDescription.Find finds the selected Sim, the object goes to his or the family inventory, no EnableInteractions, list set to null) and then CnrAfter: switch off -> would (10043), on -> EnableInteractions + enabled (10042). The step then gives the register an empty list again (a real trip home loads the home world's fresh one). The real trip (GameStates.PreReturnHome event) is not fired: it would run every other system's trip-home handler.",
+    "expect": "off: trigger answer disabled true, consignreturnhh_would +1. on: disabled false, consignreturnhh_enabled +1. errors 0.",
+    "fixesRequire": "consignreturnhh_would>=1,consignreturnhh_enabled>=1,consignreturnhh_errors<1",
+    "regexCases": {
+      "\"consignreturnhh\":false": {
+        "match": [
+          "{\"applied\":\"consignreturnhh\",\"consignreturnhh\":false,\"consignreturnhh_enabled\":0}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"consignreturnhh\",\"consignreturnhh\":true,\"consignreturnhh_enabled\":0}"
+        ]
+      },
+      "\"disabled\":true": {
+        "match": [
+          "{\"object\":\"Bookcase 1234\",\"disabled\":true}",
+          "{\"object\":\"Bookcase 1234\",\"destroyed\":false,\"disabled\":true,\"in_inventory\":true}"
+        ],
+        "noMatch": [
+          "{\"object\":\"Bookcase 1234\",\"destroyed\":false,\"disabled\":false,\"in_inventory\":true}"
+        ]
+      },
+      "\"consignreturnhh_would\":[1-9]": {
+        "match": [
+          "{\"consignreturnhh\":false,\"consignreturnhh_enabled\":0,\"consignreturnhh_would\":1,\"consignreturnhh_errors\":0,\"consignreturnhh_runs\":1}"
+        ],
+        "noMatch": [
+          "{\"consignreturnhh\":false,\"consignreturnhh_enabled\":0,\"consignreturnhh_would\":0,\"consignreturnhh_errors\":0,\"consignreturnhh_runs\":1}"
+        ]
+      },
+      "\"consignreturnhh\":true": {
+        "match": [
+          "{\"applied\":\"consignreturnhh\",\"consignreturnhh\":true,\"consignreturnhh_enabled\":0}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"consignreturnhh\",\"consignreturnhh\":false,\"consignreturnhh_enabled\":0}"
+        ]
+      },
+      "\"disabled\":false": {
+        "match": [
+          "{\"object\":\"Bookcase 1235\",\"destroyed\":false,\"disabled\":false,\"in_inventory\":true}"
+        ],
+        "noMatch": [
+          "{\"object\":\"Bookcase 1235\",\"destroyed\":false,\"disabled\":true,\"in_inventory\":true}"
+        ]
+      },
+      "\"consignreturnhh_enabled\":[1-9]": {
+        "match": [
+          "{\"consignreturnhh\":true,\"consignreturnhh_enabled\":1,\"consignreturnhh_would\":1,\"consignreturnhh_errors\":0,\"consignreturnhh_runs\":2}"
+        ],
+        "noMatch": [
+          "{\"consignreturnhh\":true,\"consignreturnhh_enabled\":0,\"consignreturnhh_would\":1,\"consignreturnhh_errors\":0,\"consignreturnhh_runs\":2}"
+        ]
+      },
+      "\"consignreturnhh_errors\":0[,}]": {
+        "match": [
+          "{\"consignreturnhh_enabled\":1,\"consignreturnhh_errors\":0,\"consignreturnhh_runs\":2}",
+          "{\"consignreturnhh_errors\":0}"
+        ],
+        "noMatch": [
+          "{\"consignreturnhh_enabled\":1,\"consignreturnhh_errors\":3,\"consignreturnhh_runs\":2}",
+          "{\"consignreturnhh_errors\":10}"
+        ]
+      }
+    },
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "consignreturnhh": false
+        },
+        "mustMatch": "\"consignreturnhh\":false",
+        "note": "OFF arm: switch read-back",
+        "waitS": 1
+      },
+      {
+        "cmd": "repro_consignreturnhh",
+        "args": {
+          "op": "setup"
+        },
+        "mustMatch": "\"disabled\":true",
+        "note": "OFF setup: an object consigned with EA's OnConsignedItem (interactions disabled)"
+      },
+      {
+        "cmd": "repro_consignreturnhh",
+        "args": {
+          "op": "trigger"
+        },
+        "mustMatch": "\"disabled\":true",
+        "note": "OFF trigger: EA's OnPreReturnHome returns it still disabled (the bug)",
+        "waitS": 1
+      },
+      {
+        "cmd": "patches",
+        "args": {},
+        "mustMatch": "\"consignreturnhh_would\":[1-9]",
+        "note": "OFF: would-fix counted"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "consignreturnhh": true
+        },
+        "mustMatch": "\"consignreturnhh\":true",
+        "note": "ON arm: switch read-back",
+        "waitS": 1
+      },
+      {
+        "cmd": "repro_consignreturnhh",
+        "args": {
+          "op": "setup"
+        },
+        "mustMatch": "\"disabled\":true",
+        "note": "ON setup: a fresh consigned object"
+      },
+      {
+        "cmd": "repro_consignreturnhh",
+        "args": {
+          "op": "trigger"
+        },
+        "mustMatch": "\"disabled\":false",
+        "note": "ON trigger: the hook re-enables it after EA's handler",
+        "waitS": 1
+      },
+      {
+        "cmd": "patches",
+        "args": {},
+        "mustMatch": "\"consignreturnhh_enabled\":[1-9]",
+        "note": "ON: fixed counted"
+      },
+      {
+        "cmd": "patches",
+        "args": {},
+        "mustMatch": "\"consignreturnhh_errors\":0[,}]",
+        "note": "errors 0"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "repro_consignreturnhh",
+        "args": {
+          "op": "cleanup"
+        }
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "consignreturnhh": true
+        }
+      }
+    ]
   }
 ]

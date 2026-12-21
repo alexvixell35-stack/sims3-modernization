@@ -22,14 +22,14 @@ namespace Ts3Fixes
     // (Supernatural), BotShopRegister (Into the Future) and the store FruitVeggieStand (instance list, mConsignedObjects).
     // Fix: the items listed before EA's handler runs get one EnableInteractions() after it, when they still exist (EA destroys
     // those whose Sim it cannot find) and are still disabled: the consign's own disable is undone, exactly as on the other paths.
-    // Swaps only when the switch is on at load (four handlers, each runs once per trip home). Not the consignmentlastday
+    // Swaps at every load (four handlers, each runs once per trip home); with the switch off they only list and count. Not the consignmentlastday
     // fix (EpBatch2Logic.cs), which hooks the daily sale roll.
     // Counters: [10042] items re-enabled, [10043] would (switch off at run time), [10044] errors, [10045] handler runs with items.
     public static partial class Fixes
     {
         static void ApplyConsignReturn()
         {
-            if (!Instantiator.kConsignReturnHh) return;
+            // swapped whatever the switch at load (repro-1221): with it off the hooks only read the list and count would
             Patch(typeof(ConsignmentRegister), "OnPreReturnHome", typeof(CnrHook), "CrHook", "CrOrig");
             Patch(typeof(PotionShopConsignmentRegister), "OnPreReturnHome", typeof(CnrHook), "PsHook", "PsOrig");
             Patch(typeof(BotShopRegister), "OnPreReturnHome", typeof(CnrHook), "BsHook", "BsOrig");
