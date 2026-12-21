@@ -58,7 +58,7 @@ namespace Ts3Agent
 
         static Household sPreviousHousehold;
 
-        // switch_household {household: name | id | "@other" | "@previous"}: Edit Town's "Change Active Household" (EditTownPuck -> PlayFlow), its household step
+        // switch_household {household: name | id | "@other" | "@previous" | "@of" (with sim: the household of that Sim)}: Edit Town's "Change Active Household" (EditTownPuck -> PlayFlow), its household step
         // PlayFlowModel.ActivateSimScreenMaskedFuncFromHousehold: LotManager.LockActiveLot(home), the household's internal
         // PrepareToBecomeActiveHousehold (reflection), BinCommon.ActivateSim(household, home), camera on the home lot.
         // Refused where the player's button is: vacation, University, future world (GameUtils), and where Edit Town is
@@ -77,6 +77,7 @@ namespace Ts3Agent
             string want = a.Str("household");
             Household h = null;
             if (want == "@previous") h = sPreviousHousehold; // the one active before the last switch_household (rotation repros)
+            else if (want == "@of") h = Util.FindSimDescription(a, "sim").Household; // {household: "@of", sim: "picked:1"}: that Sim's household (a boxed townie becomes a household Sim where he stands)
             else if (want == "@other") // the playable household with the most humans other than the active one (rotation repros)
             {
                 foreach (Household x in Household.sHouseholdList)

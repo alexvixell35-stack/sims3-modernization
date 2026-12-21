@@ -196,3 +196,7 @@ keeps only its listed result types (planner aborts, Sim-blocked spots and the ge
   (natural, Collins IP soak; a forced one needs rain). Open: why a rain puddle forms in room 12 (level 2, `outdoorsOnly` passes:
   a roofless deck or balcony?), and MopPuddle on the stairs side (`DestinationPortalLocked`, the portal-lock lead) is not this site.
 - Proof status: built from code (Roslyn on Linux against the game DLLs), offline self-check; **not yet run in game**.
+- Forced repro (2026-12-21): `reachmemo-puddle-force`, queue `tools/harness/queues/force-pr1025-1221.json` (package `--on kReachMemoPuddle`).
+  A boxed townie: off (would 8758), on (refused NPC 8756). Then his household is made the active one (`switch_household @of`), so
+  the same Sim is a household Sim: hh off (would), hh on (refused household 8757). `ReachMemoPuddleCheck result` now logs one
+  `reachmemopuddle result (switch on|off): ...` line; errors 8760. Built from code, not yet run in game.

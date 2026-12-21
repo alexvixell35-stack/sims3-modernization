@@ -91,15 +91,24 @@ namespace Ts3Fixes
             }
         }
 
-        // ReachMemoPuddleCheck result: the counters and hook state (read-only). ReachMemoPuddleCheck lot: the selected Sim's lot's
-        // valid puddles and which are remembered for it.
+        // ReachMemoPuddleCheck result: the counters and hook state (read-only), its first part also logged (DiagLine) for the
+        // queue's logRequire (repro reachmemo-puddle-force). ReachMemoPuddleCheck lot: the selected Sim's lot's valid puddles and
+        // which are remembered for it.
         public static object ReachMemoPuddleCheck(string what)
         {
             int[] c = PatchCounters();
+            if (what == "result")
+            {
+                string line = "reachmemopuddle result (switch " + (ShortcutOn("reachmemopuddle") ? "on" : "off") + "): would " + (kRmp + 2) + "=" + c[kRmp + 2]
+                    + ", fixed " + kRmp + "=" + c[kRmp] + ", errors " + (kRmp + 4) + "=" + c[kRmp + 4] + ", hh fixed " + (kRmp + 1) + "=" + c[kRmp + 1]
+                    + ", remembered " + (kRmp + 3) + "=" + c[kRmp + 3] + "; hh " + (ShortcutOn("reachmemopuddlehh") ? "on" : "off");
+                DiagLine(line);
+                return line + "; " + ReachMemoPuddleCheck("counters");
+            }
             string counters = "reachmemopuddle (switch " + (ShortcutOn("reachmemopuddle") ? "on" : "off") + ", household " + (ShortcutOn("reachmemopuddlehh") ? "on" : "off")
                 + "): tests refused npc " + c[kRmp] + ", household " + c[kRmp + 1] + ", would " + c[kRmp + 2] + ", answers remembered " + c[kRmp + 3] + ", errors " + c[kRmp + 4]
                 + ", lots " + sRmpLots.Count + ", stale dropped (all sites) " + c[kRm + 7] + "; " + (Instantiator.kReachMemoPuddle ? GlMembers(sRmpMissing) : "not installed (off at load)");
-            if (what == "result") return counters;
+            if (what == "counters") return counters;  // the old result text, after the logged line
             if (what != "lot") return "reachmemopuddle <result|lot>";
             try
             {
