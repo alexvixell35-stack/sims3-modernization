@@ -15,10 +15,14 @@ namespace Ts3Fixes
     //                   (until mbTriggeredLeavingMessage). So a performer who never started the show still bills and claims the job done.
     //                   Hook on Failed: when the switch applies, set both private ServiceSituation flags on the parent (ChargeForService then
     //                   skips the charge and still calls its callback; the notice stays silent), then EA's body. Nothing saved.
+    // Counters (block 24560-24599): [24560] would (a failed show start that EA bills, runtime switch off; the scope read is the
+    // same on and off), [24561] bill and notice skipped (lot of a household not played), [24562] the same for the active
+    // household (hh twin), [24563] errors. PerformerFix1216Check "result" logs them.
     public static partial class Fixes
     {
         static FieldInfo sPnsCharged, sPnsNotice;
-        static int sPnsLogFrom = -1, sPnsLogTo = -1, sPnsSkipped, sPnsErrors;
+        static int sPnsLogFrom = -1, sPnsLogTo = -1;
+        const int kPnsWould = 24560, kPnsNpc = 24561, kPnsHh = 24562, kPnsErrors = 24563;
 
         static void ApplyPerformerFix1216()
         {
@@ -35,21 +39,29 @@ namespace Ts3Fixes
         {
             public void FailedHook(Sim s, float x)
             {
+                int[] c = PatchCounters();
                 try
                 {
                     PerformerSituation p = ((PerformerSituation.ShowSituation)(object)this).Parent;
-                    if (p != null && ShortcutOn("performernoshow"))
+                    if (p != null)
                     {
                         Household hh = p.Lot != null ? p.Lot.EffectiveHousehold : null;
-                        if (PerformerFix1216Core.Applies(true, ShortcutOn("performernoshowhh"), hh != null && hh.IsActive))
+                        bool active = hh != null && hh.IsActive;
+                        if (!ShortcutOn("performernoshow"))
+                        {
+                            // read-only: EA's ChargeForService bills only an active household's lot, once
+                            if (active && p.CostTotal() > 0 && !(bool)sPnsCharged.GetValue(p)) c[kPnsWould]++;
+                        }
+                        else if (PerformerFix1216Core.Applies(true, ShortcutOn("performernoshowhh"), active))
                         {
                             sPnsCharged.SetValue(p, true);
                             sPnsNotice.SetValue(p, true);
-                            sPnsSkipped++;
+                            c[active ? kPnsHh : kPnsNpc]++;
                         }
                     }
                 }
-                catch (Exception) { sPnsErrors++; }
+                catch (Sims3.SimIFace.ResetException) { throw; }
+                catch (Exception) { c[kPnsErrors]++; }
                 FailedOrig(s, x);
             }
             public void FailedOrig(Sim s, float x) { } // PerformerSituation.ShowSituation.Failed
@@ -69,11 +81,22 @@ namespace Ts3Fixes
         }
 
         // 'status': swap in place (1 on a full install), how often a failed show start was kept free of the bill
+        // 'result': one line "performernoshow result (switch on|off): would 24560=, fixed 24562= (active household),
+        //   fixed npc 24561=, errors 24563=" (only an active household is ever billed, so 24562 is the one that counts)
+        //   (also to ts3native.log for the queue's logRequire)
         public static string PerformerFix1216Check(string op)
         {
-            if (op != "status") return "performerfix1216 <status>";
+            int[] c = PatchCounters();
+            if (op == "result")
+            {
+                string line = "performernoshow result (switch " + (ShortcutOn("performernoshow") ? "on" : "off") + "): would 24560=" + c[kPnsWould]
+                    + ", fixed 24562=" + c[kPnsHh] + " (active household), fixed npc 24561=" + c[kPnsNpc] + ", errors 24563=" + c[kPnsErrors];
+                DiagLine(line);
+                return line;
+            }
+            if (op != "status") return "performerfix1216 <status|result>";
             return "performerfix1216: status hooks=" + EpSwapCount(typeof(Pns16Hook)) + "/1 missed=" + Pns16Missed()
-                + " skipped=" + sPnsSkipped + " errors=" + sPnsErrors
+                + " skipped=" + (c[kPnsNpc] + c[kPnsHh]) + " errors=" + c[kPnsErrors]
                 + " switches=" + (ShortcutOn("performernoshow") ? "1" : "0") + (ShortcutOn("performernoshowhh") ? "1" : "0");
         }
     }

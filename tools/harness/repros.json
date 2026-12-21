@@ -255753,5 +255753,189 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "performernoshow-force",
+    "bug": "PerformerSituation.ShowSituation.Failed (the show never started) sets LeaveLot; LeaveLot.Init calls ChargeForService, which bills the active household the full Cost, and the cleanup says 'all done, that'll be X' (docs/2073)",
+    "fix": "ts3fixes PerformerFix1216.cs: performernoshow + performernoshowhh (default on, EA bug), docs/2073",
+    "save": "Baseline-BP-Spring (any world with instantiated NPC Sims)",
+    "note": "Case trace: Failed -> Parent.SetState(new LeaveLot) -> LeaveLot.Init -> ChargeForService(OnServiceDone): CostTotal() = Cost > 0, the lot's EffectiveHousehold is active and mbHasCharged is false, so ModifyFamilyFunds(-Cost) runs (with funds >= Cost; less would take EA's steal branch, so setup requires 450); no other path skips the bill. The force step makes the PerformerSituation without its constructor (not registered, mLot = the active home, Cost 450, no worker), a ShowSituation under it, and invokes EA's private Failed; EA's OnServiceDone callback then throws on the missing worker, after the charge, which the step catches. The funds taken are given back after each arm. Built 2026-12-21 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off would 24560 up; on fixed 24562 (active household, hh twin) up; errors 24563 = 0.",
+    "switches": [
+      "performernoshow",
+      "performernoshowhh"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "performernoshow": false
+        },
+        "mustMatch": "\"performernoshow\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "performernoshow_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: build the case (the active household's home lot, funds >= 450)"
+      },
+      {
+        "cmd": "performernoshow_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: EA's ShowSituation.Failed on a constructor-less PerformerSituation (Cost 450, no worker); the bill is given back after"
+      },
+      {
+        "cmd": "performernoshow_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PerformerFix1216Check",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "performernoshow": true,
+          "performernoshowhh": true
+        },
+        "mustMatch": "\"performernoshow\":true",
+        "waitS": 1,
+        "note": "arm on (hh twin on too)"
+      },
+      {
+        "cmd": "performernoshow_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: build the case (the active household's home lot, funds >= 450)"
+      },
+      {
+        "cmd": "performernoshow_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: EA's ShowSituation.Failed on a constructor-less PerformerSituation (Cost 450, no worker); the bill is given back after"
+      },
+      {
+        "cmd": "performernoshow_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PerformerFix1216Check",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "performernoshow": true,
+          "performernoshowhh": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "performernoshow": true,
+          "performernoshowhh": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\":\"performernoshow force (switch off): Lee home, show start failed, billed 450 of 450 (given back), EA's leave callback then threw NullReferenceException; would 1, skipped 0, errors 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"performernoshow force (switch on): Lee home, show start failed, billed 0 of 450 (given back), EA's leave callback then threw NullReferenceException; would 0, skipped 1, errors 0; verdict: FIXED\"}",
+          "{\"line\":\"performernoshow force (switch off): Lee home, show start failed, billed 450 of 450 (given back), EA's leave callback then threw NullReferenceException; would 1, skipped 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\":\"performernoshow force (switch on): Lee home, show start failed, billed 0 of 450 (given back), EA's leave callback then threw NullReferenceException; would 0, skipped 1, errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"performernoshow force (switch off): Lee home, show start failed, billed 450 of 450 (given back), EA's leave callback then threw NullReferenceException; would 1, skipped 0, errors 0; verdict: BROKEN\"}",
+          "{\"line\":\"performernoshow force (switch on): Lee home, show start failed, billed 0 of 450 (given back), EA's leave callback then threw NullReferenceException; would 0, skipped 1, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\"performernoshow\":false": {
+        "match": [
+          "{\"performernoshow\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"performernoshow\":true}"
+        ]
+      },
+      "\"performernoshow\":true": {
+        "match": [
+          "{\"performernoshow\":true}"
+        ],
+        "noMatch": [
+          "{\"performernoshow\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "performernoshow result (switch off): would 24560=1, fixed 24562=0 (active household), fixed npc 24561=0, errors 24563=0"
+        ],
+        "noMatch": [
+          "performernoshow result (switch on): would 24560=1, fixed 24562=1 (active household), fixed npc 24561=0, errors 24563=0",
+          "performernoshow result (switch off): would 24560=0, fixed 24562=0 (active household), fixed npc 24561=0, errors 24563=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "performernoshow result (switch on): would 24560=1, fixed 24562=1 (active household), fixed npc 24561=0, errors 24563=0"
+        ],
+        "noMatch": [
+          "performernoshow result (switch off): would 24560=1, fixed 24562=0 (active household), fixed npc 24561=0, errors 24563=0",
+          "performernoshow result (switch on): would 24560=1, fixed 24562=1 (active household), fixed npc 24561=0, errors 24563=2"
+        ]
+      }
+    }
   }
 ]

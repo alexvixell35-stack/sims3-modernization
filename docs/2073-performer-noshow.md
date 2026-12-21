@@ -15,6 +15,11 @@ Switches (default on): `performernoshow` + `performernoshowhh` (EA bug; only the
 Also checked, nothing added: other services' failure paths do not bill. Maid / repairman / bartender `TimeToRoute` is the normal end after the job (the charge is owed). `RouteToLot` route failure only exits, no charge.
 The EP4 dancer's stereo failure shows `CantReachObject` and does not go to `LeaveLot`.
 
-Save safety: nothing saved, no counters. The two flags are runtime fields of a situation.
+Save safety: nothing saved; counters 24560-24563 (would / skipped npc / skipped hh / errors). The two flags are runtime fields of a situation.
 
 **In game** (2026-12-16, local run bp-forced-fx-l53, Bridgeport, the full local build): `performernoshow` PASS. A failed show start is hard to get on demand, so the check builds the state `Failed` runs in: a `PerformerSituation` made without its constructor (Magician, the active household's home lot, `Cost` 450, no worker) and a `ShowSituation` under it. Then EA's `ShowSituation.Failed` runs on it, once with the switch off and once on. Off: the household paid 450 and the leaving-notice flag stayed unset (so the "all done" notice would show). On: it paid nothing, both flags were set by the hook. In both arms EA's `LeaveLot` callback then threw on the missing worker, after the charge step; the funds were put back after each arm.
+
+**Forced repro** `performernoshow-force`, queue `tools/harness/queues/force-pr1154-1221.json`. The agent step `performernoshow_force`
+runs EA's `ShowSituation.Failed` on a performer situation for the active home (Cost 450, no worker), off then on, and gives the bill back.
+Counters 24560-24563: off must show `would` 24560 counting up, on `fixed` 24562 (active household), errors 24563 at 0;
+`PerformerFix1216Check result` logs that line. Built from code, not yet run in game.
