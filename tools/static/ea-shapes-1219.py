@@ -35,6 +35,9 @@ Round 4 (EP8 / stuff-pack hunt):
                                 array for the rest of the session (Seasons lightning strike weights, fairy gift weights)
   cumulative-elapsed-decrement  `x -= (now - start).Minute` or `x -= ElapsedTime(.., start)` in a loop callback
                                 whose start stamp is never moved: subtracts the running total each tick (HalfPipe turn)
+Round 5 (2026-12-21 angles scan):
+  null-test-deref               `x == null && x.Y` / `x != null || x.Y`: the null test lets the null through to the
+                                dereference (ShoppingRegister.BuyWithRegister.TryGetRegister, the rolenullguard typo)
 Hits are candidates, ranked; confirm each one in the decompiled code.
 """
 import collections
@@ -1160,6 +1163,19 @@ def run_semgrep(root, hits):
         hits.append((cid, 2, p, ln, txt[:140]))
 
 
+
+# ------------------------------------------------------- round 5: null-test-deref
+NTD = [(re.compile(r'(?<![\w.])([A-Za-z_][\w.]*(?:\(\))?)\s*==\s*null\s*&&\s*\1\s*\.'), '== null &&'),
+       (re.compile(r'(?<![\w.])([A-Za-z_][\w.]*(?:\(\))?)\s*!=\s*null\s*\|\|\s*\1\s*\.'), '!= null ||')]
+
+def null_test_deref(path, lines, spans, hits):
+    """The operand that was just found null (or not proven non-null) is dereferenced on the other side of the operator."""
+    for i, l in enumerate(lines):
+        for rx, op in NTD:
+            for m in rx.finditer(l):
+                hits.append(('null-test-deref', 3, path, i + 1, f'{m.group(1)} {op} {m.group(1)}.: dereferences the null it tested: {l.strip()[:120]}'))
+
+
 def main(argv):
     args = [a for a in argv if not a.startswith('--')]
     opts = dict(zip(argv, argv[1:]))
@@ -1200,6 +1216,7 @@ def main(argv):
         mixed_sum(p, lines, sp, mv, hits)
         alias_write(p, lines, sp, hits)
         elapsed_decrement(p, lines, sp, hits)
+        null_test_deref(p, lines, sp, hits)
     lis, other = listeners(files_text, hits)
     for x, where in sorted(lis.items()):
         if other[x] == 0:
