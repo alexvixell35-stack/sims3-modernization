@@ -255753,5 +255753,248 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "gumballstale-forced",
+    "bug": "A gumball machine keeps its eater and a dead repeat-alarm handle after the eater is reset (the Sim-owned DeleteOnReset alarm is gone, its callback never runs): every later gumball that Sim eats rolls Nauseous / Sugar Rush for good (docs/2390)",
+    "fix": "ts3fixes GumballStale.cs: gumballstale / gumballstalehh (default on, EA intent), docs/2390",
+    "save": "Baseline-BP (home lot with room for a gumball machine; needs the store gumball machine installed, adult selected Sim with funds)",
+    "note": "Case trace (ilspycmd Sims3StoreObjects GumballMachine): GetGumball.Run calls ValidateForGumballSickness(Actor) after eating. 1st call: mGumballUser null -> set to the actor. 2nd call by the same actor with mRepeatingGumballUser invalid -> Actor.AddAlarm(40 min, CleanGumballEatCallback, DeleteOnReset). Only that callback clears both fields. SetObjectToReset on the Sim removes its DeleteOnReset alarms, so the machine keeps a handle whose alarm is gone (GetTimeLeft 0) and the live user: GbsStale(handleSet && !pending) is true on the 3rd call, which EA turns into the sickness roll. The hook (prefix of ValidateForGumballSickness) counts it with both switches off ([12843]) and with them on releases both fields ([12841] for the household Sim). The OFF arm leaves the same stale state, so the ON arm's 4th gumball reaches the fixed branch. Built 2026-12-21 from code, not yet run in game.",
+    "expect": "OFF: gumballstale_would +1 and the Sim gets Nauseous or Sugar Rush on the 3rd gumball. ON: gumballstale_fixedhh +1, errors 0.",
+    "switches": [
+      "gumballstale",
+      "gumballstalehh"
+    ],
+    "fixesRequire": "gumballstale_would>=1,gumballstale_fixedhh>=1,gumballstale_errors<1",
+    "regexCases": {
+      "\"gumballstale\":false": {
+        "match": [
+          "{\"applied\":\"x\",\"gumballstale\":false,\"gumballstalehh\":false,\"gumballstale_fixed\":0,\"gumballstale_fixedhh\":0,\"gumballstale_hhleft\":0,\"gumballstale_would\":0,\"gumballstale_errors\":0}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"x\",\"gumballstale\":true,\"gumballstalehh\":true,\"gumballstale_fixed\":0,\"gumballstale_fixedhh\":0,\"gumballstale_hhleft\":0,\"gumballstale_would\":0,\"gumballstale_errors\":0}"
+        ]
+      },
+      "\"gumballstale\":true": {
+        "match": [
+          "{\"applied\":\"x\",\"gumballstale\":true,\"gumballstalehh\":true,\"gumballstale_fixed\":0,\"gumballstale_fixedhh\":0,\"gumballstale_hhleft\":0,\"gumballstale_would\":1,\"gumballstale_errors\":0}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"x\",\"gumballstale\":false,\"gumballstalehh\":false,\"gumballstale_fixed\":0,\"gumballstale_fixedhh\":0,\"gumballstale_hhleft\":0,\"gumballstale_would\":1,\"gumballstale_errors\":0}"
+        ]
+      },
+      "\"gumballstale_would\":[1-9]": {
+        "match": [
+          "{\"applied\":\"x\",\"gumballstale\":false,\"gumballstalehh\":false,\"gumballstale_fixed\":0,\"gumballstale_fixedhh\":0,\"gumballstale_hhleft\":0,\"gumballstale_would\":1,\"gumballstale_errors\":0}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"x\",\"gumballstale\":false,\"gumballstalehh\":false,\"gumballstale_fixed\":0,\"gumballstale_fixedhh\":0,\"gumballstale_hhleft\":0,\"gumballstale_would\":0,\"gumballstale_errors\":0}"
+        ]
+      },
+      "\"gumballstale_fixedhh\":[1-9]": {
+        "match": [
+          "{\"applied\":\"x\",\"gumballstale\":true,\"gumballstalehh\":true,\"gumballstale_fixed\":0,\"gumballstale_fixedhh\":2,\"gumballstale_hhleft\":0,\"gumballstale_would\":1,\"gumballstale_errors\":0}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"x\",\"gumballstale\":true,\"gumballstalehh\":true,\"gumballstale_fixed\":0,\"gumballstale_fixedhh\":0,\"gumballstale_hhleft\":0,\"gumballstale_would\":1,\"gumballstale_errors\":0}"
+        ]
+      },
+      "\"gumballstale_errors\":0[,}]": {
+        "match": [
+          "{\"applied\":\"x\",\"gumballstale\":true,\"gumballstalehh\":true,\"gumballstale_fixed\":0,\"gumballstale_fixedhh\":1,\"gumballstale_hhleft\":0,\"gumballstale_would\":1,\"gumballstale_errors\":0}",
+          "{\"gumballstale_errors\":0}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"x\",\"gumballstale\":true,\"gumballstalehh\":true,\"gumballstale_fixed\":0,\"gumballstale_fixedhh\":1,\"gumballstale_hhleft\":0,\"gumballstale_would\":1,\"gumballstale_errors\":3}",
+          "{\"applied\":\"x\",\"gumballstale\":true,\"gumballstalehh\":true,\"gumballstale_fixed\":0,\"gumballstale_fixedhh\":1,\"gumballstale_hhleft\":0,\"gumballstale_would\":1,\"gumballstale_errors\":10}"
+        ]
+      }
+    },
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "gumballstale": false,
+          "gumballstalehh": false
+        },
+        "mustMatch": "\"gumballstale\":false",
+        "waitS": 1,
+        "note": "OFF arm: switch read-back"
+      },
+      {
+        "cmd": "buy_object",
+        "args": {
+          "type": "GumballMachine",
+          "free": true,
+          "must_place": true,
+          "label": "gumball"
+        },
+        "waitS": 2,
+        "note": "a fresh gumball machine on the home lot (store object; the job FAILs here if it is not installed)"
+      },
+      {
+        "cmd": "do_interaction",
+        "args": {
+          "target": "@label:gumball",
+          "interaction": "gumball"
+        },
+        "waitS": 3,
+        "until": {
+          "cmd": "reflect_get",
+          "args": {
+            "path": "@sim.CurrentInteraction"
+          },
+          "all": [
+            {
+              "path": "",
+              "equals": null
+            }
+          ],
+          "everyS": 1,
+          "maxS": 120,
+          "sameMaxS": 110,
+          "hollow": "the selected Sim never finished the first gumball"
+        },
+        "note": "OFF: first gumball, EA stores the selected Sim as mGumballUser"
+      },
+      {
+        "cmd": "do_interaction",
+        "args": {
+          "target": "@label:gumball",
+          "interaction": "gumball"
+        },
+        "waitS": 3,
+        "until": {
+          "cmd": "reflect_get",
+          "args": {
+            "path": "@sim.CurrentInteraction"
+          },
+          "all": [
+            {
+              "path": "",
+              "equals": null
+            }
+          ],
+          "everyS": 1,
+          "maxS": 120,
+          "sameMaxS": 110,
+          "hollow": "the selected Sim never finished the second gumball"
+        },
+        "note": "OFF: second gumball by the same Sim, EA arms RepeatingGumballAlarm (DeleteOnReset) on the Sim"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "@sim.SetObjectToReset"
+        },
+        "waitS": 4,
+        "note": "OFF: the Sim reset removes the DeleteOnReset alarm; the machine keeps the dead handle and the user (the bug state)"
+      },
+      {
+        "cmd": "do_interaction",
+        "args": {
+          "target": "@label:gumball",
+          "interaction": "gumball"
+        },
+        "waitS": 3,
+        "until": {
+          "cmd": "reflect_get",
+          "args": {
+            "path": "@sim.CurrentInteraction"
+          },
+          "all": [
+            {
+              "path": "",
+              "equals": null
+            }
+          ],
+          "everyS": 1,
+          "maxS": 120,
+          "sameMaxS": 110,
+          "hollow": "the selected Sim never finished the third gumball"
+        },
+        "note": "OFF: third gumball, the hook sees the dead handle before EA's ValidateForGumballSickness; switches off: counted, EA rolls Nauseous / Sugar Rush"
+      },
+      {
+        "cmd": "patches",
+        "args": {},
+        "mustMatch": "\"gumballstale_would\":[1-9]",
+        "note": "OFF: would-fix counted"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "gumballstale": true,
+          "gumballstalehh": true
+        },
+        "mustMatch": "\"gumballstale\":true",
+        "waitS": 1,
+        "note": "ON arm: switch read-back"
+      },
+      {
+        "cmd": "do_interaction",
+        "args": {
+          "target": "@label:gumball",
+          "interaction": "gumball"
+        },
+        "waitS": 3,
+        "until": {
+          "cmd": "reflect_get",
+          "args": {
+            "path": "@sim.CurrentInteraction"
+          },
+          "all": [
+            {
+              "path": "",
+              "equals": null
+            }
+          ],
+          "everyS": 1,
+          "maxS": 120,
+          "sameMaxS": 110,
+          "hollow": "the selected Sim never finished the fourth gumball"
+        },
+        "note": "ON: fourth gumball on the same stale machine: the hook releases both fields (EA's callback release), EA's first-use path runs"
+      },
+      {
+        "cmd": "patches",
+        "args": {},
+        "mustMatch": "\"gumballstale_fixedhh\":[1-9]",
+        "note": "ON: released (household scope, the selected Sim)"
+      },
+      {
+        "cmd": "patches",
+        "args": {},
+        "mustMatch": "\"gumballstale_errors\":0[,}]",
+        "note": "ON: no errors"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "gumballstale": true,
+          "gumballstalehh": true
+        },
+        "note": "switches back to the default (on)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "@label:gumball.Destroy"
+        },
+        "optional": true,
+        "note": "remove the bought machine"
+      }
+    ]
   }
 ]
