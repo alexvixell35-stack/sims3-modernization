@@ -28,7 +28,7 @@ if (/Patch\(/.test(glue)) fail('unseenlotobj must not swap a method of its own')
 if (!uf.includes('bool placed = UloPlace(sim, dest, out tr) || (recover && UfCutRecover(sim, dest, out tr));')
   || !uf.includes('if (kind == 0 && (recover || sUloArmed) && Simulator.CurrentTask == sim.ObjectId)')) fail('the cut branch must ask UloPlace first, kind 0, own task');
 const place = glue.slice(glue.indexOf('bool UloPlace('), glue.indexOf('public static object UnseenLotObjCheck'));
-const order = ['IsPlayerSim(sim)) return false;', 'ShortcutOn("unseenlotobj")', 'UnseenLotObjCore.Decide(k)', 'FindGoodLocationNearbyOnLevel(sim, t.Level', 'UnseenLotObjCore.Spot(s)', 'PlaceSim(sim, pos, fwd', 'r = PlanBackoff(marked);'];
+const order = ['IsPlayerSim(sim)) return false;', 'UnseenLotObjCore.Decide(k)', 'ShortcutOn("unseenlotobj")', 'FindGoodLocationNearbyOnLevel(sim, t.Level', 'UnseenLotObjCore.Spot(s)', 'PlaceSim(sim, pos, fwd', 'r = PlanBackoff(marked);'];
 let at = -1;
 for (const o of order) { const i = place.indexOf(o); if (i < 0 || i < at) fail('UloPlace order: ' + o); at = i; }
 if (!place.includes('k.Why = UfWhy(sim);') || !place.includes('TownieUnseen(sim, null)')) fail('the Sim must be judged by UfWhy and TownieUnseen');

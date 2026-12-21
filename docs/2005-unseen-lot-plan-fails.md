@@ -140,3 +140,11 @@ boatroutenull `GetOutIntoWater` guard in their own PR (docs/2007), not here.
 built `--on` the npc list + `kUnseenLotObj`; mustLog its settings line; counters 9640-9650 read. Compare with
 `combo1211j-npc-<world>`: `routefail job: ServingContainerGroup_GrabAServing` lines (unseen) should drop, 9641/9642 grow,
 no new stuck or hold lines for those Sims. IP first (the resort and party buffets).
+
+## Counters for proof (2026-12-21)
+
+`UnseenLotObjCheck "result"` logs one line to ts3native.log:
+`unseenlotobj result (switch on|off): would 21120=, fixed 9641=, errors 9650=, cases 9640=, replan ok 9642=, replan failed 9643=`.
+21120 (new) counts a case seen with the runtime switch off, after the read-only case test and before the spot search.
+No forced repro: the case needs a native plan cut by the unseen deadline, and no hook makes a plan that slow in a short job.
+Built from code, not yet run in game.

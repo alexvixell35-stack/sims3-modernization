@@ -42,7 +42,7 @@ namespace Ts3Fixes
     //
     // Hook: none of its own. UfPlanBody's cut branch (UnseenFallback.cs) asks UloPlace before UfCutRecover, only when
     // the tuning was on at load (sUloArmed, ApplyUnseenLotObj from ApplyTuned); the switch is read again per cut.
-    // Counters 9640-9650 (UnseenLotObjCore.kC*). Check: UnseenLotObjCheck.
+    // Counters 9640-9650 (UnseenLotObjCore.kC*), 21120 would (case seen with the runtime switch off). Check: UnseenLotObjCheck.
     public static partial class Fixes
     {
         const int kUloLogMax = 200, kUloMax = 512;
@@ -154,7 +154,6 @@ namespace Ts3Fixes
             {
                 r = default(RoutePlanResult);
                 if (!sUloArmed || sim == null || IsPlayerSim(sim)) return false;  // household rule first (true on any doubt)
-                if (!ShortcutOn("unseenlotobj")) return false;
                 int[] c = PatchCounters();
                 const int s0 = UnseenLotObjCore.kSlot;
                 Vector3 pos = Vector3.Invalid, fwd = Vector3.Invalid;
@@ -189,6 +188,9 @@ namespace Ts3Fixes
                     int d = UnseenLotObjCore.Decide(k);
                     c[s0 + UnseenLotObjCore.kCCases]++;
                     if (d != UnseenLotObjCore.kGo) { c[s0 + UnseenLotObjCore.DecideCounter(d)]++; return false; }
+                    // Runtime switch off (hook armed at load): the case is counted after the read-only Decide and EA's
+                    // fallback runs; the spot search (FindGoodLocation, door walk) is skipped off, it costs and only the on path needs it.
+                    if (!ShortcutOn("unseenlotobj")) { c[kUloWould]++; return false; }
 
                     UnseenLotObjCore.SpotCase s = new UnseenLotObjCore.SpotCase();
                     pos = t.Position;
@@ -246,8 +248,22 @@ namespace Ts3Fixes
         }
 
         // Harness check (agent "check unseenlotobj"): the rules as the game build sees them.
+        // "result": one line "unseenlotobj result (switch on|off): would 21120=, fixed 9641=, errors <slot>=, cases 9640=, replan ok 9642=,
+        // replan failed 9643=" (also to ts3native.log).
+        const int kUloWould = 21120;  // block 21120-21159 (fixes-21120): a case seen with the runtime switch off (EA's fallback kept)
         public static object UnseenLotObjCheck(string what)
         {
+            if (what == "result")
+            {
+                int[] rc = PatchCounters();
+                const int r0 = UnseenLotObjCore.kSlot;
+                string line = "unseenlotobj result (switch " + (ShortcutOn("unseenlotobj") ? "on" : "off") + "): would 21120=" + rc[kUloWould]
+                    + ", fixed " + (r0 + UnseenLotObjCore.kCPlaced) + "=" + rc[r0 + UnseenLotObjCore.kCPlaced]
+                    + ", errors " + (r0 + UnseenLotObjCore.kCErrors) + "=" + rc[r0 + UnseenLotObjCore.kCErrors]
+                    + ", cases " + r0 + "=" + rc[r0] + ", replan ok " + (r0 + 2) + "=" + rc[r0 + 2] + ", replan failed " + (r0 + 3) + "=" + rc[r0 + 3];
+                DiagLine(line);
+                return line;
+            }
             UnseenLotObjCore.Case k = new UnseenLotObjCore.Case();
             k.Cut = k.OwnTask = k.Npc = k.Object = k.Standing = k.Plain = k.SameLot = k.LotKind = k.LotUnseen = k.GoalNear = k.FarEnough = true;
             bool go = UnseenLotObjCore.Decide(k) == UnseenLotObjCore.kGo;
