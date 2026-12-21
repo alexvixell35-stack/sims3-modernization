@@ -14151,6 +14151,26 @@
       "what": "usage, build and test plan 12-17",
       "at": "2026-12-17T06:10:24.127Z",
       "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization"
+    },
+    {
+      "id": "doc-2541",
+      "kind": "doc",
+      "from": 2541,
+      "to": 2541,
+      "by": "parties-1221",
+      "what": "slumberbedtime: slumber party bedtime after midnight",
+      "at": "2026-12-21T23:50:00.000Z",
+      "worktree": "<worktree>"
+    },
+    {
+      "id": "fixes-13410",
+      "kind": "fixes",
+      "from": 13410,
+      "to": 13411,
+      "by": "parties-1221",
+      "what": "slumberbedtime 13410-13411 (moved to now / errors)",
+      "at": "2026-12-21T23:50:00.000Z",
+      "worktree": "<worktree>"
     }
   ]
 }
