@@ -31,6 +31,7 @@ namespace Ts3Agent
             RegisterBoatGone(); // BoatGoneHandlers.cs
             RegisterBoatGetOutStress(); // BoatGetOutStressHandlers.cs
             RegisterBoatNoPathRepro(); // BoatNoPathReproHandlers.cs, docs/851
+            RegisterForceMedicalStuck(); // ForceMedicalStuckHandlers.cs, repro medicalstuck-force (docs/2564)
             RegisterRouteStorm(); // RouteStormHandlers.cs, docs/668
             RegisterWindowReach(); // WindowReachHandlers.cs, docs/714 §6
             RegisterSchoolCensus(); // SchoolCensusHandlers.cs, docs/574 §9

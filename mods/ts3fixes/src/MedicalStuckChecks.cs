@@ -8,12 +8,18 @@ namespace Ts3Fixes
     {
         // MedicalStuckCheck run: rows of the watch decision for the medical row (queued or running emergency, or mRunning ->
         //   wait; neither for two ticks -> act; household victim -> stop) and a live count of medical emergencies that look stuck
-        //   right now (in StartPanic, not running, nothing queued). result: counters.
+        //   right now (in StartPanic, not running, nothing queued). result: counters 14400, 13540, 6388, 6385 (also written to the log).
         public static object MedicalStuckCheck(string what)
         {
             int[] c = PatchCounters();
             string counters = "medicalstuck: exited 13540=" + c[13540] + "; situwatch armed 6385=" + c[6385] + ", idle ticks 6387=" + c[6387] + ", errors 6388=" + c[6388];
-            if (what == "result") return counters;
+            if (what == "result")
+            {
+                string line = "medicalstuck result (switch " + (ShortcutOn("medicalstuck") ? "on" : "off") + "): would 14400=" + c[14400]
+                    + ", fixed 13540=" + c[13540] + ", errors 6388=" + c[6388] + " (situwatch shared), armed 6385=" + c[6385];
+                DiagLine(line);
+                return line;
+            }
             if (what != "run") return "medicalstuck <run|result>";
             bool on = ShortcutOn("medicalstuck");
             bool rows = SituWatchCore.Decide(false, true, false, SwMedPending(false, true), 0) == SituWatchCore.kWait

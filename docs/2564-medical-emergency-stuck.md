@@ -44,12 +44,13 @@ After `kNeedTicks` (2) idle ticks in a row, it runs EA's `Exit()`. `CleanUp` the
 | Slot | Meaning |
 |------|---------|
 | 13540 | stuck medical emergencies exited |
+| 14400 | would: a stuck emergency seen with the switch off at runtime, left to EA |
 | 6385 / 6386 / 6387 / 6388 / 6392 | situwatch's shared counters: armed, armed at world load, idle ticks, errors, household key Sim |
 
 ## Proof status
 
-Not run in game. Offline: build, the situwatch self-check (rule unchanged), and the rows in `MedicalStuckCheck`. Forced
-repro to run later: on a community lot, have a Medical Sim (level >= `kMinimumCareerLevelForEmergency`) and an NPC; call
-`MedicalEmergencySituation.Create(lot, npc)`, then at once `npc.InteractionQueue.CancelAllInteractions()` (or reset
-the NPC) before the push runs. Off: 30 sim-min later the situation is still in `Situation.sAllSituations` and a second
-`Create` returns null. On: it exits within about 6-9 sim-min, 13540 counts up, and a second `Create` succeeds.
+Forced repro `medicalstuck-force`, queue `tools/harness/queues/force-medicalstuck-1221.json` (Baseline-SV-Spring). The
+agent step `medicalstuck_force` makes a household Sim a Medical doctor, puts a free NPC beside it, calls
+`MedicalEmergencySituation.Create` and resets the NPC before the push runs. Off: still in StartPanic after 40 s,
+`medicalstuck_would` (14400) counts. On: exited, `medicalstuck_fixed` (13540) counts; errors (situwatch 6388) stay 0.
+Built from code, not yet run in game.

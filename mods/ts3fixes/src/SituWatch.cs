@@ -63,6 +63,8 @@ namespace Ts3Fixes
     //    emergency until the world reloads. Watch: victim NPC, mRunning false and no MedicalEmergency queued or running for
     //    kNeedTicks ticks -> EA's Exit (CleanUp). mRunning true counts as pending (the doctor can still treat: EA's social
     //    test needs Running). The Init hook goes in from ApplyTuned only when medicalstuck is on at load. [13540] exited.
+    //    The watch also runs with the switch turned off at runtime (its checks only read); at the act step it counts [14400]
+    //    would (stuck, left to EA) and ends. Errors: situwatch's shared 6388.
     public static partial class Fixes
     {
         internal const float kSituWatchMinutes = 3f;
@@ -124,7 +126,7 @@ namespace Ts3Fixes
             if (t == sSwTeenTalk && sSwTeenTalk != null) return ShortcutOn("copbreakleave") ? 4 : 0;
             if (t == sSwKegTalk && sSwKegTalk != null) return ShortcutOn("copbreakleave") ? 5 : 0;
             if (t == typeof(TimeTravelerSituation.TriggerLeave)) return ShortcutOn("timetravelleave") ? 6 : 0;
-            if (t == sSwMedPanic && sSwMedPanic != null) return sSwMedDef != null && ShortcutOn("medicalstuck") ? 7 : 0;
+            if (t == sSwMedPanic && sSwMedPanic != null) return sSwMedDef != null ? 7 : 0;  // watched off too (read-only); SwTick reads the switch before acting
             return 0;
         }
 
@@ -247,6 +249,7 @@ namespace Ts3Fixes
                         else { c[6388]++; parent.Exit(); }
                         break;
                     case 7:
+                        if (!ShortcutOn("medicalstuck")) { c[14400]++; SwLog("medical emergency stuck in StartPanic, switch off: left to EA (would)"); break; }
                         c[13540]++;
                         SwLog("medical emergency never started or was dropped (victim reset or push cancelled), exited (EA Exit)");
                         parent.Exit();
