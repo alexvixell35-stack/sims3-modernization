@@ -14151,6 +14151,26 @@
       "what": "usage, build and test plan 12-17",
       "at": "2026-12-17T06:10:24.127Z",
       "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization"
+    },
+    {
+      "id": "doc-2585",
+      "kind": "doc",
+      "from": 2585,
+      "to": 2585,
+      "what": "trickoreggs: child trick-or-treat egg roll",
+      "at": "2026-12-21T12:00:00.000Z",
+      "worktree": "<worktree>",
+      "by": "svc-build-1221"
+    },
+    {
+      "id": "fixes-13650",
+      "kind": "fixes",
+      "from": 13650,
+      "to": 13652,
+      "what": "trickoreggs 13650-13652",
+      "at": "2026-12-21T12:00:00.000Z",
+      "worktree": "<worktree>",
+      "by": "svc-build-1221"
     }
   ]
 }
