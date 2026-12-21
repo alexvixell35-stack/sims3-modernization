@@ -255946,8 +255946,8 @@
     "id": "canopicjars-force",
     "bug": "Sarcophagus.GetMummyIngredients keeps adding canopic jars past 5 and sets only the first 5 in use; Run aborts on Count != 5 and Cleanup releases only on == 5, so with 6+ jars 5 stay in use for good and Summon Playable Mummy disappears (docs/2062)",
     "fix": "ts3fixes TombFix1215.cs: canopicjars (+ canopicjarshh), default on, docs/2062",
-    "save": "Baseline-BP-Spring (World Adventures loaded; any world with instantiated NPC Sims)",
-    "note": "Case trace: GetMummyIngredients walks every free CollectableRelic of type ConopicJars in the Sim's inventory, adds each, and calls SetInUse on the list only when Count hits exactly 5; with 6 jars it returns 6 with 5 in use, and the summon's Run (Count != 5) and Cleanup (== 5) then never release them. The force step gives an NPC 6 canopic jars made by EA's Relic.CreateCollectableRelic(ConopicJars, Egypt) and calls EA's GetMummyIngredients(npc, setInUse: true) once (Sarcophagus made without a constructor: the method reads only the Sim); cleanup sets them not in use and destroys them. Built 2026-12-21 from code, not yet run in game.",
+    "save": "Baseline-BP-Spring (World Adventures loaded; any world with a selected Sim)",
+    "note": "Case trace: GetMummyIngredients walks every free CollectableRelic of type ConopicJars in the Sim's inventory, adds each, and calls SetInUse on the list only when Count hits exactly 5; with 6 jars it returns 6 with 5 in use, and the summon's Run (Count != 5) and Cleanup (== 5) then never release them. The force step gives the selected Sim 6 canopic jars made by EA's Relic.CreateCollectableRelic(ConopicJars, Egypt), one seed each, with Sim.TryAddObjectToInventory (m1221d: an NPC's Inventory.TryToAdd refused them; the mummyjarcount repro's active-Sim path works), and calls EA's GetMummyIngredients(sim, setInUse: true) once through a bound delegate (Sarcophagus made without a constructor: the method reads only the Sim). canopicjarshh stays on in the off arm so the household Sim is in scope. With mummyjarcount in the same build (shared hook, SarcJarsShared.cs) the off arm's list may already be cut to five by that step; the off verdict reads EA's free jars and the five in use. Cleanup sets the jars not in use and destroys them.",
     "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off would 23964 up; on fixed 23965 up; errors 23966 = 0.",
     "switches": [
       "canopicjars",
@@ -255967,11 +255967,11 @@
         "cmd": "patches",
         "args": {
           "canopicjars": false,
-          "canopicjarshh": false
+          "canopicjarshh": true
         },
         "waitS": 1,
         "mustMatch": "\"canopicjars\":false",
-        "note": "arm off (base and hh switch)"
+        "note": "arm off (base switch; hh stays on so the selected Sim is in the fix's scope and the would counter reads)"
       },
       {
         "cmd": "canopicjars_force",
@@ -255979,7 +255979,7 @@
           "op": "setup"
         },
         "waitS": 1,
-        "note": "off arm: pick the Sims"
+        "note": "off arm: six canopic jars on the selected Sim"
       },
       {
         "cmd": "canopicjars_force",
@@ -256031,7 +256031,7 @@
           "op": "setup"
         },
         "waitS": 1,
-        "note": "on arm: pick the Sims"
+        "note": "on arm: six canopic jars on the selected Sim"
       },
       {
         "cmd": "canopicjars_force",

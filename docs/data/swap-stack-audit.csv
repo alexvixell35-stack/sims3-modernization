@@ -1596,4 +1596,4 @@ FrontRoomHook.ValidateHook,Lot,ValidateRoomForFrontDoor,FrontRoom.cs,ValidateOri
 BkRouteHook.RouteHook,BedMakeBed,Route,BunkMakeBed.cs,RouteOrig,yes,BedMakeBed::Route > Sim::RouteToSlotList > .. 7 .. > StateMachineClient::RequestState,bunkmakebed (docs/723): upper bunk Make Bed walks to the part's RouteTarget slots,"keep, stub remap (SavedStacks.cs)"
 Tb15DisarmHook.RunHook,sTb15DisarmType,Run,TombFix1215.cs,RunOrig,?,not found in the index: sTb15DisarmType::Run,TombFix1215,"keep, stub remap (SavedStacks.cs)"
 Tb15SkillHook.LevelHook,Skill,GetSkillLevel,TombFix1215.cs,LevelOrig,no,no path to a yield in 2 overload(s),TombFix1215,keep
-Tb15JarHook.JarsHook,Sarcophagus,GetMummyIngredients,TombFix1215.cs,JarsOrig,no,no path to a yield in 1 overload(s),TombFix1215,keep
+SjJarHook.JarsHook,Sarcophagus,GetMummyIngredients,SarcJarsShared.cs,JarsOrig,no,no path to a yield in 1 overload(s),"canopicjars (docs/2062) and mummyjarcount (docs/2098): one shared owner of the method, a step per fix",keep

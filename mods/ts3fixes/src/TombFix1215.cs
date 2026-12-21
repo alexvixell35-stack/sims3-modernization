@@ -21,7 +21,8 @@ namespace Ts3Fixes
     //               same stretch of code: no other Sim's Run can run in between. Registration is removed when Run ends
     //               (finally); the last one out puts EA's two numbers back. EA's Sands of Understanding multiplier still runs.
     //  canopicjars  Sarcophagus.GetMummyIngredients adds every canopic jar it finds, sets only the first five in use (when the
-    //               list reaches exactly 5), the summon wants exactly 5. Post-hook: the list is cut to the first 5, which are
+    //               list reaches exactly 5), the summon wants exactly 5. A step of the shared GetMummyIngredients hook
+    //               (SarcJarsShared.cs, also used by mummyjarcount): after EA's body the list is cut to the first 5, which are
     //               the ones in use.
     // Counters (block 23960-23999, 23970-23999 spare): disarmskill 23960 would (a registered Sim's Handiness read with the
     // runtime switch off: EA's level-2 chance kept) / 23961 chance set / 23962 errors / 23963 Disarm.Run registrations;
@@ -59,7 +60,7 @@ namespace Ts3Fixes
                 Patch(sTb15DisarmType, "Run", Type.EmptyTypes, typeof(Tb15DisarmHook), "RunHook", "RunOrig");
                 Patch(typeof(Skill), "GetSkillLevel", new Type[] { typeof(Sim), typeof(SkillNames) }, typeof(Tb15SkillHook), "LevelHook", "LevelOrig");
             }
-            Patch(typeof(Sarcophagus), "GetMummyIngredients", new Type[] { typeof(Sim), typeof(bool) }, typeof(Tb15JarHook), "JarsHook", "JarsOrig");
+            if (!SjRegister(sTb15JarStep)) AppliedLog().Add("canopicjars: Sarcophagus.GetMummyIngredients shared hook not installed");  // SarcJarsShared.cs
             sTb15LogTo = AppliedLog().Count;
         }
 
@@ -152,25 +153,19 @@ namespace Ts3Fixes
             public static uint LevelOrig(Sim actor, SkillNames skillName) { return 0u; } // receives Skill.GetSkillLevel(Sim, SkillNames)'s original body
         }
 
-        public class Tb15JarHook
+        // canopicjars' step of the shared Sarcophagus.GetMummyIngredients hook (SarcJarsShared.cs): EA's list as EA made it
+        // (eaCount jars, the first five in use when setInUse); more than five is cut to the first five, the ones in use.
+        static readonly SjStep sTb15JarStep = Tb15Jars;
+        static void Tb15Jars(Sim sim, int eaCount, List<CollectableRelic> list)
         {
-            public List<CollectableRelic> JarsHook(Sim sim, bool setInUse)
+            try
             {
-                List<CollectableRelic> list = JarsOrig(sim, setInUse);
-                try
-                {
-                    if (list != null && list.Count > 5 && Tb15Scope("canopicjarshh", sim) && !ShortcutOn("canopicjars")) PatchCounters()[kTb15JarWould]++;
-                    else if (list != null && list.Count > 5 && Tb15Scope("canopicjarshh", sim))
-                    {
-                        int keep = TombFix1215Core.KeepJars(list.Count);
-                        list.RemoveRange(keep, list.Count - keep);
-                        PatchCounters()[kTb15JarTrim]++;
-                    }
-                }
-                catch (Exception) { PatchCounters()[kTb15JarErr]++; }
-                return list;
+                if (eaCount <= TombFix1215Core.KeepJars(eaCount) || !Tb15Scope("canopicjarshh", sim)) return;
+                if (!ShortcutOn("canopicjars")) { PatchCounters()[kTb15JarWould]++; return; }
+                SjTrim(list, TombFix1215Core.KeepJars(eaCount));
+                PatchCounters()[kTb15JarTrim]++;
             }
-            public List<CollectableRelic> JarsOrig(Sim sim, bool setInUse) { return null; } // receives Sarcophagus.GetMummyIngredients's original body
+            catch (Exception) { PatchCounters()[kTb15JarErr]++; }
         }
 
         static string Tb15Missed()
@@ -210,7 +205,7 @@ namespace Ts3Fixes
                 return all.Length == 0 ? "tombfix1215: no switch " + only : all;
             }
             if (op != "status") return "tombfix1215 <status|result [switch]>";
-            return "tombfix1215: status hooks=" + (EpSwapCount(typeof(Tb15DisarmHook)) + EpSwapCount(typeof(Tb15SkillHook)) + EpSwapCount(typeof(Tb15JarHook))) + "/4 missed=" + Tb15Missed()
+            return "tombfix1215: status hooks=" + (EpSwapCount(typeof(Tb15DisarmHook)) + EpSwapCount(typeof(Tb15SkillHook)) + EpSwapCount(typeof(SjJarHook))) + "/4 missed=" + Tb15Missed()
                 + " claimed=" + c[kTb15DisClaim] + " chanceset=" + c[kTb15DisSet] + " lastchance=" + sTb15LastChance + " claims-open=" + sTb15Claims.Count
                 + " jarstrim=" + c[kTb15JarTrim] + " errors=" + (c[kTb15DisErr] + c[kTb15JarErr])
                 + " switches=" + (ShortcutOn("disarmskill") ? "1" : "0") + (ShortcutOn("canopicjars") ? "1" : "0");

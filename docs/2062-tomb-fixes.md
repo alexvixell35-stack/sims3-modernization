@@ -18,7 +18,9 @@ self-check `tools/selftest/tmbfix1215`, status op `TombFix1215Check`. Counters 2
    If `Skill.GetSkillLevel` is already compiled when the mod applies, the swap is refused (status op: `missed=`) and EA's behaviour stays.
 2. **canopicjars** [verified]. `Sarcophagus.GetMummyIngredients(sim, setInUse)` adds every `ConopicJars` relic, and sets the in-use flag
    only when the list reaches exactly 5 (the first five). `Test` accepts `>= 5`, `Run` aborts on `Count != 5`, `Cleanup` releases only when `Count == 5`:
-   with 6 or more jars five stay in use and the option disappears. Post-hook: the list is cut to the first 5 (the ones in use). Not done: releasing
+   with 6 or more jars five stay in use and the option disappears. Post-hook: the list is cut to the first 5 (the ones in use). The hook is shared with
+   `mummyjarcount` (#1190, the same bug): `SarcJarsShared.cs` owns the method, calls EA's body once and runs one step per registered fix, each
+   deciding from EA's count behind its own switch, so either PR works alone and both count right together. Not done: releasing
    jars an earlier session left in use. At load there is no way to tell them from the jars of a summon that is running right now (the interaction and its jar list are
    saved), so releasing could break a resumed summon.
 

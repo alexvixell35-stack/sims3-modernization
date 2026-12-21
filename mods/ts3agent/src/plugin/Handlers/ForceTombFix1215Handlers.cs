@@ -9,12 +9,16 @@ using Sims3.Gameplay.Core;
 using Sims3.Gameplay.Objects.Spawners;
 using Sims3.Gameplay.Objects.TombObjects;
 using Sims3.Gameplay.Skills;
+using Sims3.SimIFace;
 
 namespace Ts3Agent
 {
     // disarmskill_force / canopicjars_force (repros disarmskill-force / canopicjars-force, docs/2062, TombFix1215.cs).
     //   {op: "setup"}   disarmskill: an NPC whose Handiness level is not 2. canopicjars: an NPC given 6 canopic jars made with
     //                   EA's Relic.CreateCollectableRelic(ConopicJars, Egypt) (the debug AmysTest path) in its inventory.
+    //                   canopicjars uses the selected Sim (Sim.TryAddObjectToInventory, as the mummyjarcount repro does; an NPC's
+    //                   Inventory.TryToAdd refused the jars in m1221d) with one relic seed per jar; the repro keeps canopicjarshh
+    //                   on in both arms so the household Sim is in the fix's scope.
     //   {op: "trigger"} disarmskill: the fix's own Disarm.Run registration (Fixes.Tb15Claim, what the Run pre-hook does), then
     //                   EA's Skill.GetSkillLevel(Sim, Handiness) (the call Disarm.Run makes and drops), then the chance EA's
     //                   LinearInterpolate(0, max, level0, level10, 2f) returns from the two tunables, then Fixes.Tb15Release
@@ -97,19 +101,25 @@ namespace Ts3Agent
                 }
                 else
                 {
-                    sTffSim = TffNpc(delegate(Sim s) { return s.Inventory != null; });
-                    if (sTffSim == null) throw new McpException("canopicjars_force: no NPC Sim with an inventory");
-                    for (int i = 0; i < 6; i++)
+                    if (!GameUtils.IsInstalled(ProductVersion.EP1)) throw new McpException("canopicjars_force needs World Adventures (EP1)");
+                    sTffSim = PlumbBob.SelectedActor;
+                    if (sTffSim == null || sTffSim.Inventory == null) throw new McpException("canopicjars_force: no selected Sim with an inventory");
+                    // jars the Sim already holds are set free first, so EA counts exactly the six below plus those
+                    foreach (CollectableRelic j in sTffSim.Inventory.FindAll<CollectableRelic>(false))
+                        if (j != null && j.RelicCollectionType == CollectableRelicType.ConopicJars && sTffSim.Inventory.GetInUse(j)) sTffSim.Inventory.SetNotInUse(j);
+                    string why = null;
+                    for (int i = 0; i < 6 && why == null; i++)
                     {
-                        CollectableRelic j = Relic.CreateCollectableRelic(CollectableRelicType.ConopicJars, RelicCultureType.Egypt, 100);
-                        if (j == null) break;
+                        CollectableRelic j = Relic.CreateCollectableRelic(CollectableRelicType.ConopicJars, RelicCultureType.Egypt, 1215 + i);
+                        if (j == null) { why = "EA made no canopic jar"; break; }
+                        if (!sTffSim.TryAddObjectToInventory(j)) { why = "jar " + (i + 1) + " not added to " + sTffSim.FullName + "'s inventory (EA destroyed it)"; break; }
                         sTffJars.Add(j);
-                        if (!sTffSim.Inventory.TryToAdd(j)) break;
                     }
-                    if (sTffJars.Count != 6 || sTffSim.Inventory.FindAll<CollectableRelic>(true).Count < 6)
+                    if (why == null && TffFreeJars() < 6) why = "only " + TffFreeJars() + " free canopic jars after adding six";
+                    if (why != null)
                     {
                         TffUndo();
-                        throw new McpException("canopicjars_force: could not put 6 canopic jars in the NPC's inventory (World Adventures content missing?)");
+                        throw new McpException("canopicjars_force: " + why);
                     }
                 }
                 Dictionary<string, object> r = Util.Obj();
@@ -172,13 +182,19 @@ namespace Ts3Agent
             MethodInfo gm = typeof(Sarcophagus).GetMethod("GetMummyIngredients", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic, null, new Type[] { typeof(Sim), typeof(bool) }, null);
             if (gm == null) throw new McpException("canopicjars_force: Sarcophagus.GetMummyIngredients not found");
             int free0 = TffFreeJars();
-            List<CollectableRelic> list = gm.Invoke(FormatterServices.GetUninitializedObject(typeof(Sarcophagus)), new object[] { sTffSim, true }) as List<CollectableRelic>;
+            TffJarsFn call = (TffJarsFn)Delegate.CreateDelegate(typeof(TffJarsFn), FormatterServices.GetUninitializedObject(typeof(Sarcophagus)), gm);  // bind-ok: private concrete method; MethodInfo.Invoke on the swapped body throws TargetException
+            List<CollectableRelic> list = call(sTffSim, true);
             sTffAfter = (int[])TffCounters().Clone();
             int n = list == null ? -1 : list.Count, inUse = free0 - TffFreeJars();
-            sTffBug = n > 5 && inUse == 5;
-            sTffFix = n == 5 && inUse == 5;
+            // Off arm: EA's list holds every free jar. In a build with mummyjarcount too (the same bug, a step of the same
+            // shared hook, SarcJarsShared.cs) that step may already have cut the list to five; this fix's would counter is
+            // decided from EA's own count either way, so the off verdict reads the jars EA saw (free0) and the five in use.
+            sTffBug = free0 > 5 && inUse == 5 && n >= 5;
+            sTffFix = free0 > 5 && n == 5 && inUse == 5;
             sTffFacts = sTffSim.FullName + " with " + free0 + " free canopic jars: GetMummyIngredients(setInUse) list " + n + ", set in use " + inUse;
         }
+
+        delegate List<CollectableRelic> TffJarsFn(Sim sim, bool setInUse);
 
         static int TffFreeJars()
         {
