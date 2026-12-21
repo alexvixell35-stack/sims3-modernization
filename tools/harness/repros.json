@@ -255928,7 +255928,7 @@
     "bug": "Pregnancy.mChanceOfRandomOccultMutation (raised by Magic in the Air) is read only in OccultToInherit, which only PetPregnancy calls, so a human baby never rolls it (docs/2053)",
     "fix": "ts3fixes GenFix1214.cs: magicairoccult (+hh, default on), docs/2053",
     "save": "Baseline-BP-Spring (any world)",
-    "note": "Case trace: Genetics.MakeBaby -> MakeDescendant gives a human baby an occult only from the parents' occults (OccultToInherit with the chance is PetPregnancy's); no human path reads mChanceOfRandomOccultMutation. The step picks a non-occult, non-pregnant woman and a non-occult man, sets a fresh Pregnancy with the chance 1 as her Pregnancy for one MakeBaby call (then null again), and reads the baby's occult; setup fails when EA's random-occult list is empty. Built 2026-12-21 from code, not yet run in game.",
+    "note": "Case trace: Genetics.MakeBaby -> MakeDescendant gives a human baby an occult only from the parents' occults (OccultToInherit with the chance is PetPregnancy's); no human path reads mChanceOfRandomOccultMutation. The step picks a non-occult, non-pregnant woman and a non-occult man, sets a fresh Pregnancy with the chance 1 as her Pregnancy for one MakeBaby call (then null again), and reads the baby's occult; setup fails when EA's random-occult list is empty. Built 2026-12-21 from code, not yet run in game. 2026-12-21 p1221c: on arm NOBUG (would 0, fixed 0, occult None): EA's allowed mutation list keeps None, so one draw can be None. The trigger now makes up to 8 babies until a counter of the fix moves.",
     "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off would 23643 up; on fixed 23644 up; errors 23645 = 0.",
     "switches": [
       "magicairoccult",
