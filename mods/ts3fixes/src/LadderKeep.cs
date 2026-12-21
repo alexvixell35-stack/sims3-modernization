@@ -27,7 +27,9 @@ namespace Ts3Fixes
     //     lane" every time too).
     //   stairkeep (stairkeephh): straight stairs (exact StairsPortalComponent) until the first step; as the game does not
     //     replan after straight stairs, the kept request is handed back there (StkAfter: ...AndReplan). docs/696.
-    // Off = compare mode (counted "would"). Counters 7240-7248 (kCounterSlots 7280). Check: LadderKeepCheck.
+    // Off = compare mode (counted "would"). Counters 7240-7248 (kCounterSlots 7280), stairkeep 7840-7843. Check: LadderKeepCheck
+    // run|result (result also logs "stairkeep result (switch on|off): would 7841=n, fixed 7840=n, errors 7247=n, ..."; the
+    // exempt and error slots are shared with ladderkeep / spiralkeep). Forced repro stairkeep-force.
     public static partial class Fixes
     {
         const int kStkKept = 7840, kStkWould = 7841, kStkBack = 7842, kStkSeen = 7843;  // stairkeep (docs/696; 7844-7879 spare)
@@ -139,7 +141,18 @@ namespace Ts3Fixes
         {
             try
             {
-                if (what == null || what == "result") return LkpCounters();
+                if (what == "result")
+                {
+                    // one log line per ask (queue logRequire reads ts3native.log): stairkeep's would = a straight-stair request
+                    // seen with stairkeep off (EA's ForceReplan ran), fixed = kept, back = handed back after the stairs
+                    int[] c = PatchCounters();
+                    string line = "stairkeep result (switch " + (ShortcutOn("stairkeep") ? "on" : "off") + "): would " + kStkWould + "=" + c[kStkWould]
+                        + ", fixed " + kStkKept + "=" + c[kStkKept] + ", errors " + kLkpErrors + "=" + c[kLkpErrors] + ", handed back " + kStkBack + "=" + c[kStkBack]
+                        + ", exempt " + kLkpExempt + "=" + c[kLkpExempt] + ", decided " + kStkSeen + "=" + c[kStkSeen] + "; hh " + (ShortcutOn("stairkeephh") ? "on" : "off");
+                    DiagLine(line);
+                    return line + "; " + LkpCounters();
+                }
+                if (what == null) return LkpCounters();
                 if (what == "run")
                 {
                     const int L = LadderKeepCore.kLadder, S = LadderKeepCore.kSpiral;
@@ -168,7 +181,7 @@ namespace Ts3Fixes
                 return "LadderKeepCheck: result | run";
             }
             catch (ResetException) { throw; }
-            catch (Exception e) { return "LadderKeepCheck: " + e.GetType().Name + ": " + e.Message; }
+            catch (Exception e) { PatchCounters()[kLkpErrors]++; return "LadderKeepCheck: " + e.GetType().Name + ": " + e.Message; }
         }
     }
 }

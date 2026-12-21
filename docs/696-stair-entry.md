@@ -86,6 +86,12 @@ Proof status: built from code + log evidence (55 episodes, one 100 s loop), comp
 run in game**. Expected in a run: no `stairtime:` straight-stair line with `result Continue` in the on arm (counter 7840
 about the off arm's 7841), 7842 close to 7840, no `Terminate` increase, errors 0.
 
+Forced repro (2026-12-21): `stairkeep-force`, queue `tools/harness/queues/force-pr956-1221.json`. The agent step
+`stairkeep_force` sends a Sim up a straight flight and calls EA's `OnRoutingDataChanged` once, 1.2 m before the lane
+start (the portal_replan case of job s2672). Arms: NPC off / on, household with `stairkeephh` off / on.
+`LadderKeepCheck "result"` logs `stairkeep result (switch on|off): would 7841=n, fixed 7840=n, errors 7247=n, ...`.
+Built from code, not yet run in game.
+
 ## 5. Same shape elsewhere
 
 `tools/static/portal-lane-replan.semgrep.yml` (docs/992 §5) finds portals that clear `preferredLaneSelected`; straight
