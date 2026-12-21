@@ -38,10 +38,12 @@ BoxOfMystery's call with the Hypnotizer's own tunables, read at use: `+kLTRIncre
 | 13730 | liking raised after a success |
 | 13731 | liking lowered after a failure |
 | 13732 | errors (EA's result kept, no relationship change) |
+| 14350 | would: switch off at run time (hooks in), a trick with a volunteer ended and EA left the liking as it was |
 
 ## Proof status
 
-Not run in game. Offline: build, refs-resolve-check, check-live-map, and the check rows. Force test to run later: give a
-Sim the store Hypnotizer, push Perform Trick on a volunteer, and read the pair's liking before and after (force a success
-with a test-only `kChanceOfSuccessBase` 100, and a failure with 0). Off: no change. On: +2 after a success, -2 after a
-failure, and 13730/13731 count up.
+Built 2026-12-21 from code, not yet run in game. Forced repro `hypnotizerrel-force`, queue
+`tools/harness/queues/force-hypnotizerrel-1221.json`. The agent step `hypnotizerrel_force` calls EA's
+`PerformTrick.SuccessStageEvent` once for two Sims. Off: the liking stays, would 14350 counts. On: it rises by
+`kLTRIncreaseOnSuccess`, fixed 13730 counts. Errors 13732 stay 0.
+

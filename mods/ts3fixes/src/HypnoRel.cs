@@ -19,11 +19,12 @@ namespace Ts3Fixes
     // Fix: after EA's SuccessStageEvent / FailStageEvent, the same BoxOfMystery call with the Hypnotizer's own tunables (read
     // at use). Applies to all Sims (a tunable restored, docs/1024).
     //
-    // Counters: [13730] liking raised after a success, [13731] liking lowered after a failure, [13732] errors.
+    // Counters: [13730] liking raised after a success, [13731] liking lowered after a failure, [13732] errors,
+    //   [14350] would: switch off at run time (hooks in), a trick with a volunteer ended and EA left the liking as it was.
     // Check: HypnoRelChecks.cs.
     public static partial class Fixes
     {
-        const int kHrUp = 13730, kHrDown = 13731, kHrErrors = 13732;
+        const int kHrUp = 13730, kHrDown = 13731, kHrErrors = 13732, kHrWould = 14350;
         static FieldInfo sHrInc, sHrDec;  // Hypnotizer.PerformTrick.kLTRIncreaseOnSuccess / kLTRDecreaseOnFail (protected static, [Tunable])
 
         static void ApplyHypnotizerRel()
@@ -44,11 +45,12 @@ namespace Ts3Fixes
 
         static void HrApply(Hypnotizer.PerformTrick pt, bool success)
         {
-            if (!ShortcutOn("hypnotizerrel")) return;
             try
             {
                 Sim a = pt.Actor, v = pt.mVolunteerSim;
                 if (a == null || v == null || a == v) return;
+                // Read-only test above; Relationship.Get(.., true) below creates a relationship, so the off path stops here.
+                if (!ShortcutOn("hypnotizerrel")) { PatchCounters()[kHrWould]++; return; }
                 float d = HrDelta(success, (float)sHrInc.GetValue(null), (float)sHrDec.GetValue(null));
                 Relationship r = Relationship.Get(a, v, true);
                 if (r == null || r.LTR == null) return;
