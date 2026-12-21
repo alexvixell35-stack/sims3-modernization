@@ -1321,6 +1321,9 @@ namespace Ts3Fixes
         [Tunable] public static bool kMermaidDehydrateLook = true;    // mermaiddehydratelook (docs/587 EP3 §8.8): a mermaid's look-ats come back after Dehydrate
         [Tunable] public static bool kMeteorMagnetOrphan = true;    // meteormagnetorphan (docs/587 EP3 §8.9): a cancelled meteor-magnet attract destroys its out-of-world fragment
         [Tunable] public static bool kDaycareLateAlarm = true;    // daycarelatealarm (docs/587 EP3 §8.10): a late-parent daycare alarm for a child who already left is skipped instead of throwing
+        [Tunable] public static bool kFireSvcNull = false;    // firesvcnull (docs/2367): a repoman or burglar whose service situation ended during a fire reaction no longer throws at the reaction's end
+        [Tunable] public static bool kRepoReschedFire = false;    // reporeschedfire (docs/2367): a rescheduled repoman visit that reaches RepoWithRegularRouting with a fire on the lot leaves through EA's SetStateToLeave instead of getting nothing
+        [Tunable] public static bool kPoolStrayPet = false;    // poolstraypet (docs/2367): GetOutOfPool's distress rescue of a homeless (stray) pet uses the current lot instead of throwing on LotHome
         [Tunable] public static bool kBoxOfMysteryWooHoo = true;    // boxofmysterywoohoo (docs/587 EP3 §8.11): Try for Baby in the Box of Mystery rolls pregnancy only after a woohoo that happened
         [Tunable] public static bool kBodySculptorWeight = true;    // bodysculptorweight (docs/587 EP3 §8.12): the body sculptor no longer mirrors thin weights (Thin makes thin Sims thinner)
         [Tunable] public static bool kNectarConsignValue = true;    // nectarconsignvalue (docs/587 EP3 §8.13): consignment-shop nectar bottles roll their value over the tuned range, not its minimum
