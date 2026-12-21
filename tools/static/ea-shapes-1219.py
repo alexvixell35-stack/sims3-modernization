@@ -46,6 +46,10 @@ Round 6 (angles-D 1221):
                                 CleanOut, docs/2325)
   inverted-retry-loop           `do { n--; ok = X(); if (!ok) Sleep(..); } while (ok && n > 0);`: loops on success, gives
                                 up on the first failure (KissingBooth AttendToKissingBooth.Run route retry)
+Round 7 (angles-E 1221):
+  sim-alarm-only-release        `mF = sim;` next to `sim.AddAlarm*(.., Cb, ..)`, and `mF = null` only inside Cb: the alarm
+                                dies with the Sim (AlarmManager.OnDispose), so a Sim leaving the world keeps the claim
+                                (BeekeepingBox mCurrentAttackTarget, docs/2345)
 Hits are candidates, ranked; confirm each one in the decompiled code.
 """
 import collections
@@ -1253,6 +1257,33 @@ def inverted_retry(path, lines, spans, hits):
             hits.append(('inverted-retry-loop', 3, path, i + 1, f'do/while retries while {ok} is true; the body sleeps when it is false'))
 
 
+SIM_ALARM = re.compile(r'\b(m[A-Z]\w*)\s*=\s*(\w+)\s*;')
+
+
+def sim_alarm_release(path, lines, spans, hits):
+    """sim-alarm-only-release: an object field takes a Sim and the only `field = null` is inside an alarm callback that
+    was registered on that Sim. Disposing the Sim drops the alarm, so the field keeps a dead Sim and anything that
+    refuses on it refuses for good (BeekeepingBox mCurrentAttackTarget, docs/2345)."""
+    for i, l in enumerate(lines):
+        m = SIM_ALARM.search(l)
+        if not m or m.group(2) in ('null', 'true', 'false', 'this', 'value'):
+            continue
+        f, s = m.group(1), m.group(2)
+        win = '\n'.join(lines[max(0, i - 4):i + 5])
+        a = re.search(r'\b(?:' + s + '|' + f + r')\.AddAlarm\w*\([^;]*?,\s*(\w+)\s*,', win)
+        if not a:
+            continue
+        cb = a.group(1)
+        clr = re.compile(r'\b' + f + r'\s*=\s*null')
+        owners = set()
+        for c, d in spans:
+            if any(clr.search(x) for x in lines[c:d + 1]):
+                n = re.search(r'(\w+)\s*\(', lines[c])
+                owners.add(n.group(1) if n else '?')
+        if owners and owners <= {cb} and re.search(r'\b' + f + r'\s*!=\s*null|\b' + f + r'\s*==\s*null', '\n'.join(lines)):
+            hits.append(('sim-alarm-only-release', 3, path, i + 1, f'{f} = {s}; released only in alarm callback {cb} registered on the Sim'))
+
+
 def main(argv):
     args = [a for a in argv if not a.startswith('--')]
     opts = dict(zip(argv, argv[1:]))
@@ -1296,6 +1327,7 @@ def main(argv):
         claim_release(p, lines, sp, hits)
         reset_unsafe_flag(p, lines, sp, hits)
         inverted_retry(p, lines, sp, hits)
+        sim_alarm_release(p, lines, sp, hits)
     lis, other = listeners(files_text, hits)
     for x, where in sorted(lis.items()):
         if other[x] == 0:
