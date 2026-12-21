@@ -14151,6 +14151,26 @@
       "what": "usage, build and test plan 12-17",
       "at": "2026-12-17T06:10:24.127Z",
       "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization"
+    },
+    {
+      "id": "doc-2624",
+      "kind": "doc",
+      "from": 2624,
+      "to": 2624,
+      "by": "build-1221",
+      "what": "unicornalarm: UnicornPool's spawn and despawn callbacks both clear sSpawnAlarm, the handle of a repeating alarm, so Shutdown misses the live spawn alarm; both handles are kept",
+      "at": "2026-12-21T12:00:00.000Z",
+      "worktree": "<worktree>"
+    },
+    {
+      "id": "fixes-13840",
+      "kind": "fixes",
+      "from": 13840,
+      "to": 13841,
+      "by": "build-1221",
+      "what": "unicornalarm 13840-13841 (handles kept / errors)",
+      "at": "2026-12-21T12:00:00.000Z",
+      "worktree": "<worktree>"
     }
   ]
 }
