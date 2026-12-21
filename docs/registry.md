@@ -19,6 +19,7 @@ The public repo lags the private one, so contributor PRs (currently alexvixell35
 
 | Kind | Contributor range | Maintainers use |
 |---|---|---|
+| 24120-24159 | `NaniteFix1215.cs` `nanitetrashrare` / `nanitetrashrarehh` (docs/2071, block `fixes-24120`, `kCounterSlots` 24160; branch `fix/nanites-1215`) | 24120 CleanWithNanites runs registered, 24121 would (a Rare+ terrarium left to EA's roll: switch off, or hh twin off for a household Sim), 24122 fixed (EA's chance zeroed), 24123 errors; 24124-24159 spare |
 | 9549-9551 | `StairDup82.cs` `stairwaitendhh` (docs/612 §2, docs/handoff/household-on-1215.md, `kCounterSlots` 9552; `fixes-9549`, reserved 2026-12-16 at the merge on `merge/redemptor-all-1216`, the branch proposed 9549-9551, which other dev branches hold) | 9549 household stair waits walked through (ignore-obstacles timer), 9550 would (stairwaitendhh off), 9551 errors |
 | 9040-9043 | `HouseboatWait.cs` `houseboathelmend` (docs/711 §7, `kCounterSlots` 9080; slots 9040-9079 assigned to this agent 2026-12-10, branch `post/houseboat-1210`) | 9040 helm returns ended (EA cancel + EA autopilot return), 9041 kept (NPC on screen, asked again), 9042 kept (boat not eligible or household Sim aboard), 9043 errors |
 | 8810-8814 | `HouseboatWait.cs` helm step log (docs/711 §6, `kCounterSlots` 8820; assigned by hand 2026-12-10, branch `post/houseboat-1210`), `houseboatwaitlog` | 8810 Helm+ReturnToPort stall lines past kHouseboatWaitMinutes, 8811 lines at npcstallend's cut, 8812 of those before Run, 8813 in Run, 8814 errors |

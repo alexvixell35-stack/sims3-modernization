@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro for PR 1143 (2026-12-21): nanitetrashrare off then on (runtime switch, default on, hh twin flipped with it). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-nanitetrashrare",
+      "note": "[est 8 min] nanitetrashrare off then on (runtime switch, default on): the selected Sim cleans a placed future trash pile with a Rare nanite terrarium; off = left to EA's roll (would 24121), on = EA's chance zeroed (fixed 24122).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "nanitetrashrare-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kNaniteTrashRare(, |$)": 1,
+        "^ts3fixes: nanitetrashrare result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: nanitetrashrare result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: nanitetrashrare result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kNaniteTrashRare(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kNaniteTrashRare, kZzz",
+            "ts3fixes: settings on: kNaniteTrashRare"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kNaniteTrashRareX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: nanitetrashrare result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: nanitetrashrare result (switch off): would 24121=1, fixed 24122=0, errors 24123=0, claimed 24120=1"
+          ],
+          "noMatch": [
+            "ts3fixes: nanitetrashrare result (switch off): would 24121=0, fixed 24122=0, errors 24123=0, claimed 24120=1",
+            "ts3fixes: nanitetrashrare result (switch on): would 24121=1, fixed 24122=1, errors 24123=0, claimed 24120=2",
+            "nanitetrashrare result (switch off): would 24121=1, fixed 24122=0, errors 24123=0, claimed 24120=1"
+          ]
+        },
+        "^ts3fixes: nanitetrashrare result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: nanitetrashrare result (switch on): would 24121=1, fixed 24122=1, errors 24123=0, claimed 24120=2"
+          ],
+          "noMatch": [
+            "ts3fixes: nanitetrashrare result (switch on): would 24121=1, fixed 24122=0, errors 24123=0, claimed 24120=2",
+            "ts3fixes: nanitetrashrare result (switch off): would 24121=1, fixed 24122=0, errors 24123=0, claimed 24120=1",
+            "nanitetrashrare result (switch on): would 24121=1, fixed 24122=1, errors 24123=0, claimed 24120=2"
+          ]
+        },
+        "^ts3fixes: nanitetrashrare result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: nanitetrashrare result (switch on): would 24121=1, fixed 24122=1, errors 24123=2, claimed 24120=2"
+          ],
+          "noMatch": [
+            "ts3fixes: nanitetrashrare result (switch on): would 24121=1, fixed 24122=1, errors 24123=0, claimed 24120=2",
+            "ts3fixes: nanitetrashrare result (switch off): would 24121=1, fixed 24122=0, errors 24123=0, claimed 24120=1"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

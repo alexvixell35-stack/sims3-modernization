@@ -26,7 +26,9 @@ namespace Ts3Fixes
         static bool sNn15Armed;
         static float sNn15Orig;
         static int sNn15LogFrom = -1, sNn15LogTo = -1;
-        static int sNn15Claimed, sNn15Armings, sNn15Errors;
+        // Counters (PatchCounters, block 24120-24159): [24120] Runs registered, [24121] would (a Rare+ terrarium went to EA's roll:
+        // switch off, or hh twin off for a household Sim), [24122] fixed (EA's chance zeroed), [24123] errors.
+        const int kNn15Claimed = 24120, kNn15Would = 24121, kNn15Fixed = 24122, kNn15Errors = 24123;
 
         static bool Nn15On(Sim a)
         {
@@ -63,12 +65,13 @@ namespace Ts3Fixes
             FutureTrashPile.kChanceOfBetterNanite = sNn15Orig;
         }
 
-        // CleanWithNanites.Run starts for this Sim: register it (true) when the fix is on for it; Nn15Release ends it
+        // CleanWithNanites.Run starts for this Sim: register it (true); Nn15Release ends it. Registered also with the switch off
+        // (runtime flip after load), so Nn15Removed can count the would case; the switch is read at the roll.
         static bool Nn15Claim(Sim who)
         {
-            if (who == null || !Nn15On(who)) return false;
+            if (who == null) return false;
             sNn15Claims.Add(who);
-            sNn15Claimed++;
+            PatchCounters()[kNn15Claimed]++;
             return true;
         }
 
@@ -89,11 +92,12 @@ namespace Ts3Fixes
                 InsectRarity r = t.Data.Rarity;
                 int rank = r == InsectRarity.Common ? 0 : r == InsectRarity.Uncommon ? 1 : r == InsectRarity.Rare ? 2 : 3;
                 if (!NaniteFix1215Core.ZeroChance(rank)) return;
+                if (!Nn15On(who)) { PatchCounters()[kNn15Would]++; return; } // EA's roll kept: a hit gives LiteNanite
                 if (!sNn15Armed) { sNn15Orig = FutureTrashPile.kChanceOfBetterNanite; sNn15Armed = true; }
                 FutureTrashPile.kChanceOfBetterNanite = 0f;
-                sNn15Armings++;
+                PatchCounters()[kNn15Fixed]++;
             }
-            catch (Exception) { sNn15Errors++; }
+            catch (Exception) { PatchCounters()[kNn15Errors]++; }
         }
 
         public class Nn15RunHook
@@ -107,7 +111,7 @@ namespace Ts3Fixes
                     who = ((InteractionInstance)(object)this).InstanceActor as Sim;
                     claimed = Nn15Claim(who);
                 }
-                catch (Exception) { sNn15Errors++; claimed = false; }
+                catch (Exception) { PatchCounters()[kNn15Errors]++; claimed = false; }
                 try { return RunOrig(); }
                 finally { if (claimed) Nn15Release(who); }
             }
@@ -149,11 +153,21 @@ namespace Ts3Fixes
         }
 
         // 'status': swaps in place (3 on a full install), refused ones, how often the fix zeroed EA's chance this session
+        // 'result': one line "nanitetrashrare result (switch on|off): would 24121=, fixed 24122=, errors 24123=, claimed 24120="
+        //           (also to ts3native.log for the queue's logRequire)
         public static string NaniteFix1215Check(string op)
         {
-            if (op != "status") return "nanitefix1215 <status>";
+            int[] c = PatchCounters();
+            if (op == "result")
+            {
+                string line = "nanitetrashrare result (switch " + (ShortcutOn("nanitetrashrare") ? "on" : "off") + "): would 24121=" + c[kNn15Would]
+                    + ", fixed 24122=" + c[kNn15Fixed] + ", errors 24123=" + c[kNn15Errors] + ", claimed 24120=" + c[kNn15Claimed];
+                DiagLine(line);
+                return line;
+            }
+            if (op != "status") return "nanitefix1215 <status|result>";
             return "nanitefix1215: status hooks=" + (EpSwapCount(typeof(Nn15RunHook)) + EpSwapCount(typeof(Nn15RemoveHook)) + EpSwapCount(typeof(Nn15InsectHook))) + "/3 missed=" + Nn15Missed()
-                + " claimed=" + sNn15Claimed + " armings=" + sNn15Armings + " armed=" + (sNn15Armed ? 1 : 0) + " chance=" + FutureTrashPile.kChanceOfBetterNanite + " claims-open=" + sNn15Claims.Count + " errors=" + sNn15Errors
+                + " claimed=" + c[kNn15Claimed] + " armings=" + c[kNn15Fixed] + " would=" + c[kNn15Would] + " armed=" + (sNn15Armed ? 1 : 0) + " chance=" + FutureTrashPile.kChanceOfBetterNanite + " claims-open=" + sNn15Claims.Count + " errors=" + c[kNn15Errors]
                 + " switches=" + (ShortcutOn("nanitetrashrare") ? "1" : "0") + (ShortcutOn("nanitetrashrarehh") ? "1" : "0");
         }
     }
