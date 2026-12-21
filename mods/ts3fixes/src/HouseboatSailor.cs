@@ -19,7 +19,8 @@ namespace Ts3Fixes
     // (0, 1], or any error: EA's result. The forced trait is saved with the pregnancy, so household mothers need the hh switch.
     // Swapped only when kHouseboatSailor or kHouseboatSailorHh is True at load.
     // Counters: [11650] Sailor forced by the extra roll, [11651] of them for a household mother, [11652] extra rolls made,
-    // [11653] errors (EA's result kept).
+    // [11653] errors (EA's result kept), [16255] would (switch off for the mother's scope: EA's roll missed on a houseboat,
+    // EA's result kept).
     // Check: tools/selftest/houseboatsailor (HouseboatSailorCore).
     public static partial class Fixes
     {
@@ -32,15 +33,15 @@ namespace Ts3Fixes
         static void HbsAfter(Pregnancy p)
         {
             bool on = ShortcutOn("houseboatsailor"), hh = ShortcutOn("houseboatsailorhh");
-            if ((!on && !hh) || p == null || p.ForcedTrait != TraitNames.Unknown) return;  // EA hit, or another forced trait
+            if (p == null || p.ForcedTrait != TraitNames.Unknown) return;  // EA hit, or another forced trait
             Sim mom = p.Mom;
             if (mom == null || mom.HasBeenDestroyed || !mom.IsHuman) return;
             Lot lot = mom.LotCurrent;
             if (lot == null || !lot.IsHouseboatLot()) return;
             bool player = IsPlayerSim(mom);
-            if (!HouseboatSailorCore.Want(player, on, hh)) return;
             float q = HouseboatSailorCore.ExtraChance(TraitTuning.kSailorChanceOfForcedTraitOnHouseboat);
             if (q <= 0f) return;
+            if (!HouseboatSailorCore.Want(player, on, hh)) { PatchCounters()[16255]++; return; }  // would: EA's 0-100 roll kept
             PatchCounters()[11652]++;
             if (!RandomUtil.RandomChance01(q)) return;
             p.SetForcedBabyTrait(TraitNames.Sailor);
