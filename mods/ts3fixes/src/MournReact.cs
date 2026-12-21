@@ -17,7 +17,8 @@ namespace Ts3Fixes
     // the mourn's own crying. Only comparison of this shape in the decompiled game code (grep over CurrentInteraction /
     // head / running interaction compared with a Singleton).
     // Fix: the skip compares the current interaction's definition with Mourn.Singleton; otherwise EA's body runs.
-    // Counters: [11302] reactions skipped for a mourning Sim, [11303] errors (EA's body runs).
+    // Counters: [11302] reactions skipped for a mourning Sim, [16240] same case with the switch off (would-fix, EA's body runs),
+    // [11303] errors (EA's body runs).
     // Check: tools/selftest/mournreact (MournReactCore).
     public static partial class Fixes
     {
@@ -40,19 +41,17 @@ namespace Ts3Fixes
         {
             public static void ReactHook(Sim sim, ReactionBroadcaster broadcaster)
             {
-                if (ShortcutOn("mournreact"))
+                bool on = ShortcutOn("mournreact");
+                try
                 {
-                    try
+                    InteractionInstance cur = sim == null ? null : sim.CurrentInteraction;
+                    if (MournReactCore.Skip(true, cur != null && cur.InteractionDefinition == sMrMourn))
                     {
-                        InteractionInstance cur = sim == null ? null : sim.CurrentInteraction;
-                        if (MournReactCore.Skip(true, cur != null && cur.InteractionDefinition == sMrMourn))
-                        {
-                            PatchCounters()[11302]++;
-                            return;
-                        }
+                        if (on) { PatchCounters()[11302]++; return; }
+                        PatchCounters()[16240]++; // off: same detection counted, EA's body runs
                     }
-                    catch (Exception) { PatchCounters()[11303]++; }
                 }
+                catch (Exception) { PatchCounters()[11303]++; }
                 ReactOrig(sim, broadcaster);
             }
             public static void ReactOrig(Sim sim, ReactionBroadcaster broadcaster) { } // receives Urnstone.UrnstoneHeartBrokenReaction's original body

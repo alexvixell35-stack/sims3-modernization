@@ -255753,5 +255753,209 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "mournreact-forced",
+    "bug": "Urnstone.UrnstoneHeartBrokenReaction starts with `if (sim.CurrentInteraction == Mourn.Singleton) return;` (instance vs definition, never true), so a Sim mourning at a Grim Reaper grave still gets the grave's balloon and a heartbroken reaction after the mourn (docs/2173)",
+    "fix": "ts3fixes MournReact.cs: mournreact, docs/2173",
+    "save": "Baseline-BP (base game Urnstone; any world)",
+    "note": "Case trace (ilspycmd): Urnstone.CreateGrave(desc, createHeartBrokenBroadcaster: true, ...) gives the grave mHeartBrokenBroadcaster = new ReactionBroadcaster(grave, kHeartBrokenParams, UrnstoneHeartBrokenReaction). Urnstone.Mourn.Definition.Test is true for a user-directed push (isAutonomous false, not a Future grave), so the fresh NPC routes to the grave and runs Mourn (cry animations). While it runs, the step calls the broadcaster's callback UrnstoneHeartBrokenReaction(mourner, broadcaster), as the pulse does: CurrentInteraction is the Mourn instance, so the hook's test (definition == Mourn.Singleton) is true. Off: EA's instance-vs-definition test misses it, EA's body runs, would 16240 +1. On: skipped 11302 +1, EA's body not run. Fresh NPC mourner, no hh switch. Built 2026-12-21 from code, not yet run in game.",
+    "expect": "OFF arm: mournreact_would >= 1, EA's behaviour kept; ON arm: mournreact_skipped >= 1; mournreact_errors 0. Built from code (repro-1221), not yet run in game.",
+    "fixesRequire": "mournreact_would>=1,mournreact_skipped>=1,mournreact_errors<1",
+    "regexCases": {
+      "\"mournreact\":false": {
+        "match": [
+          "{\"applied\":\"x\",\"mournreact\":false,\"mournreact_errors\":0}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"x\",\"mournreact\":true,\"mournreact_errors\":0}"
+        ]
+      },
+      "\"queued\":true": {
+        "match": [
+          "{\"phase\":\"start\",\"grave\":true,\"broadcaster\":true,\"queued\":true}"
+        ],
+        "noMatch": [
+          "{\"phase\":\"start\",\"grave\":true,\"broadcaster\":true,\"queued\":false}"
+        ]
+      },
+      "\"mourning\":true,\"called\":true": {
+        "match": [
+          "{\"phase\":\"react\",\"mourning\":true,\"called\":true}"
+        ],
+        "noMatch": [
+          "{\"phase\":\"react\",\"mourning\":false,\"called\":true}"
+        ]
+      },
+      "\"mournreact_would\":[1-9]": {
+        "match": [
+          "{\"applied\":\"\",\"mournreact_would\":1,\"mournreact_errors\":0}",
+          "{\"mournreact_would\":12}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"\",\"mournreact_would\":0,\"mournreact_errors\":0}"
+        ]
+      },
+      "\"mournreact\":true": {
+        "match": [
+          "{\"applied\":\"x\",\"mournreact\":true,\"mournreact_errors\":0}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"x\",\"mournreact\":false,\"mournreact_errors\":0}"
+        ]
+      },
+      "\"mournreact_skipped\":[1-9]": {
+        "match": [
+          "{\"applied\":\"\",\"mournreact_skipped\":1,\"mournreact_errors\":0}",
+          "{\"mournreact_skipped\":12}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"\",\"mournreact_skipped\":0,\"mournreact_errors\":0}"
+        ]
+      },
+      "\"mournreact_errors\":0[,}]": {
+        "match": [
+          "{\"mournreact_skipped\":1,\"mournreact_errors\":0,\"x\":1}",
+          "{\"mournreact_errors\":0}"
+        ],
+        "noMatch": [
+          "{\"mournreact_skipped\":1,\"mournreact_errors\":3}",
+          "{\"mournreact_errors\":10}"
+        ]
+      }
+    },
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "mournreact": false
+        },
+        "note": "OFF arm: switch read-back",
+        "mustMatch": "\"mournreact\":false",
+        "waitS": 1,
+        "max": 300
+      },
+      {
+        "cmd": "repro_mournreact",
+        "args": {
+          "phase": "start"
+        },
+        "note": "OFF arm: dead Sim's grave via EA's CreateGrave (heartbroken broadcaster), a fresh NPC ordered to Mourn there; wait until the Mourn runs",
+        "mustMatch": "\"queued\":true",
+        "until": {
+          "cmd": "repro_mournreact",
+          "args": {
+            "phase": "poll"
+          },
+          "all": [
+            {
+              "path": "mourning",
+              "equals": true
+            }
+          ],
+          "maxS": 90,
+          "hollow": "the mourner never started Mourn at the grave"
+        },
+        "waitS": 1,
+        "max": 300
+      },
+      {
+        "cmd": "repro_mournreact",
+        "args": {
+          "phase": "react"
+        },
+        "note": "OFF arm: the grave's heartbroken callback runs once while the mourn runs",
+        "mustMatch": "\"mourning\":true,\"called\":true",
+        "waitS": 1,
+        "max": 300
+      },
+      {
+        "cmd": "patches",
+        "args": {},
+        "note": "OFF: would-fix counted, EA's behaviour kept",
+        "mustMatch": "\"mournreact_would\":[1-9]",
+        "waitS": 1,
+        "max": 300
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "mournreact": true
+        },
+        "note": "ON arm: switch read-back",
+        "mustMatch": "\"mournreact\":true",
+        "waitS": 1,
+        "max": 300
+      },
+      {
+        "cmd": "repro_mournreact",
+        "args": {
+          "phase": "start"
+        },
+        "note": "ON arm: dead Sim's grave via EA's CreateGrave (heartbroken broadcaster), a fresh NPC ordered to Mourn there; wait until the Mourn runs (fresh state)",
+        "mustMatch": "\"queued\":true",
+        "until": {
+          "cmd": "repro_mournreact",
+          "args": {
+            "phase": "poll"
+          },
+          "all": [
+            {
+              "path": "mourning",
+              "equals": true
+            }
+          ],
+          "maxS": 90,
+          "hollow": "the mourner never started Mourn at the grave"
+        },
+        "waitS": 1,
+        "max": 300
+      },
+      {
+        "cmd": "repro_mournreact",
+        "args": {
+          "phase": "react"
+        },
+        "note": "ON arm: the grave's heartbroken callback runs once while the mourn runs (fresh state)",
+        "mustMatch": "\"mourning\":true,\"called\":true",
+        "waitS": 1,
+        "max": 300
+      },
+      {
+        "cmd": "patches",
+        "args": {},
+        "note": "ON: fixed counted",
+        "mustMatch": "\"mournreact_skipped\":[1-9]",
+        "waitS": 1,
+        "max": 300
+      },
+      {
+        "cmd": "patches",
+        "args": {},
+        "note": "ON: errors 0",
+        "mustMatch": "\"mournreact_errors\":0[,}]",
+        "waitS": 1,
+        "max": 300
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "mournreact": true
+        },
+        "note": "back to the branch defaults (Instantiator.cs)",
+        "waitS": 1,
+        "max": 300
+      },
+      {
+        "cmd": "repro_mournreact",
+        "args": {
+          "phase": "react"
+        },
+        "note": "removes a leftover grave and mourner (fails harmlessly when already gone)",
+        "optional": true
+      }
+    ]
   }
 ]
