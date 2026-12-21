@@ -19,8 +19,13 @@ namespace Ts3Fixes
     // Career fixes (docs/2035). Six EA defects, each behind a base switch (never a household, selected or unknown-scope
     // Sim) and an `...hh` switch that widens it to those Sims; all default on. simler90's core has the same code in every
     // place [verified, decompiled; XpBasedCareer.UpdateXp read in the s90 DLL: simler's TuningExtras line runs after the
-    // lines fixed here]. Rules: CareerFixCore.cs, tools/selftest/careerfix. No counters, nothing saved; the numbers are
-    // statics read by CareerFixCheck.
+    // lines fixed here]. Rules: CareerFixCore.cs, tools/selftest/careerfix. Nothing saved.
+    // Counters (PatchCounters, block 22880-22919): [22880] errors (every catch, all six fixes). Per fix: would (the bug case
+    // seen while the switch, or its hh twin for a household Sim, is off: EA's code ran as it is), fixed (non-household Sim),
+    // fixed hh (household, selected or unknown-scope Sim): careerclonefresh 22881-22883 (a clone is unknown scope: fresh
+    // clones count as fixed), reportsalarmkeep 22884-22886, skillstipendload 22887-22889 (+ [22899] stipend alarms dropped
+    // after LeaveJob, part of fixed), xplossbuffs 22890-22892, overmaxgoal 22893-22895, embezzleclamp 22896-22898.
+    // 22900-22919 spare. The detection runs the same way on and off (read-only reads and the fix's own pure rules).
     //
     // 1. careerclonefresh: Career.Clone and ActiveCareer.Clone are MemberwiseClone, so Business, Education, Journalism,
     //    LawEnforcement, FortuneTellerCareer, PrivateEye and Daycare careers keep the static career's lists and arrays:
@@ -67,7 +72,25 @@ namespace Ts3Fixes
         static readonly FieldInfo sCrxEmbMin = typeof(Political).GetField("kEmbezzleMin", kStaticAll);
         static readonly FieldInfo sCrxEmbMax = typeof(Political).GetField("kEmbezzleMax", kStaticAll);
         static string sCrxMissing = "";
-        static int sCrxSharedAtLoad = -1, sCrxUnshared, sCrxFresh, sCrxAlarm, sCrxStipendArmed, sCrxStipendDropped, sCrxXp, sCrxGoal, sCrxEmbezzle, sCrxErrors;
+        static int sCrxSharedAtLoad = -1;
+        const int kCrxErrors = 22880, kCrxStipendDropped = 22899;
+        // per fix: would, fixed, fixed hh = base, base + 1, base + 2
+        static readonly string[] sCrxNames = { "careerclonefresh", "reportsalarmkeep", "skillstipendload", "xplossbuffs", "overmaxgoal", "embezzleclamp" };
+        static readonly int[] sCrxBase = { 22881, 22884, 22887, 22890, 22893, 22896 };
+        const int kCrxClone = 0, kCrxAlarm = 1, kCrxStipend = 2, kCrxXp = 3, kCrxGoal = 4, kCrxEmb = 5;
+
+        static void CrxErr() { PatchCounters()[kCrxErrors]++; }
+
+        // The bug case of fix `i` was seen: when the switch is in scope for this Sim, counts fixed / fixed hh and returns
+        // true (the fix acts); else counts would and returns false (EA's code runs as it is).
+        static bool CrxAct(int i, bool on, bool hhOn, bool player)
+        {
+            int[] c = PatchCounters();
+            int b = sCrxBase[i];
+            if (!CareerFixCore.Applies(on, hhOn, player)) { c[b]++; return false; }
+            c[player ? b + 2 : b + 1]++;
+            return true;
+        }
 
         static void CrxFields(Type t, params string[] names)
         {
@@ -172,16 +195,20 @@ namespace Ts3Fixes
 
         static void CrxFresh(Occupation o)
         {
-            if (o == null || !ShortcutOn("careerclonefresh")) return;
+            if (o == null) return;
             FieldInfo[] fs = CrxFieldsOf(o.GetType());
             if (fs == null) return;
-            if (!CareerFixCore.Applies(true, ShortcutOn("careerclonefreshhh"), true)) return;  // the owner is set after Clone: unknown scope
+            bool shared = false;
+            foreach (FieldInfo f in fs) if (f.GetValue(o) != null) { shared = true; break; }  // MemberwiseClone kept the static career's object
+            if (!shared) return;
+            // the owner is set after Clone: unknown scope, so the hh switch is needed; counted as fixed (not hh), the owner is not known
+            if (!CareerFixCore.Applies(ShortcutOn("careerclonefresh"), ShortcutOn("careerclonefreshhh"), true)) { PatchCounters()[sCrxBase[kCrxClone]]++; return; }
             foreach (FieldInfo f in fs)
             {
                 object v = f.GetValue(o);
                 if (v != null) f.SetValue(o, CrxNew(v, false));
             }
-            sCrxFresh++;
+            PatchCounters()[sCrxBase[kCrxClone] + 1]++;
         }
 
         // Every Sim's current and quit careers of the listed classes, and their static careers. Returns the careers that
@@ -238,15 +265,17 @@ namespace Ts3Fixes
                     if (v != null && holders.TryGetValue(v, out n) && n > 1) { found++; break; }
                 }
             }
+            int[] c = PatchCounters();
             foreach (Occupation o in careers)
             {
-                bool inScope = CareerFixCore.Applies(on, hh, IsPlayerDesc(o.OwnerDescription)), any = false;
+                bool player = IsPlayerDesc(o.OwnerDescription);
+                bool inScope = CareerFixCore.Applies(on, hh, player), any = false, kept = false;
                 foreach (FieldInfo f in CrxFieldsOf(o.GetType()))
                 {
                     object v = f.GetValue(o);
                     int n = 0;
                     if (v == null || !holders.TryGetValue(v, out n)) continue;
-                    if (!CareerFixCore.NeedsCopy(n, false, inScope)) continue;
+                    if (!CareerFixCore.NeedsCopy(n, false, inScope)) { if (CareerFixCore.NeedsCopy(n, false, true)) kept = true; continue; }
                     bool perOwner = CrxPerOwner(f);
                     object copy = perOwner ? CrxOwnedCopy(f, v, o) : CrxNew(v, true);
                     if (copy == null) continue;
@@ -254,7 +283,8 @@ namespace Ts3Fixes
                     if (!perOwner) holders[v] = n - 1;  // per-owner copies: every holder in scope takes its own entries, none keeps the union
                     any = true;
                 }
-                if (any) copied++;
+                if (any) { copied++; c[sCrxBase[kCrxClone] + (player ? 2 : 1)]++; }
+                else if (kept) c[sCrxBase[kCrxClone]]++;  // shared, out of scope (household Sim with careerclonefreshhh off)
             }
             return found;
         }
@@ -263,12 +293,12 @@ namespace Ts3Fixes
         {
             try
             {
-                if (!ShortcutOn("careerclonefresh")) return;
+                if (!ShortcutOn("careerclonefresh")) return;  // a scan over every Sim's careers: only with the switch on
                 int copied = 0;
                 sCrxSharedAtLoad = CrxUnshare(out copied);
-                sCrxUnshared += copied;
             }
-            catch (Exception) { sCrxErrors++; }
+            catch (ResetException) { throw; }
+            catch (Exception) { CrxErr(); }
         }
 
         public class CrxCloneHook
@@ -276,7 +306,7 @@ namespace Ts3Fixes
             public Occupation CareerHook()
             {
                 Occupation o = CareerOrig();
-                try { CrxFresh(o); } catch (Exception) { sCrxErrors++; }
+                try { CrxFresh(o); } catch (ResetException) { throw; } catch (Exception) { CrxErr(); }
                 return o;
             }
             public Occupation CareerOrig() { return null; } // receives Career.Clone's original body
@@ -284,7 +314,7 @@ namespace Ts3Fixes
             public Occupation ActiveHook()
             {
                 Occupation o = ActiveOrig();
-                try { CrxFresh(o); } catch (Exception) { sCrxErrors++; }
+                try { CrxFresh(o); } catch (ResetException) { throw; } catch (Exception) { CrxErr(); }
                 return o;
             }
             public Occupation ActiveOrig() { return null; } // receives ActiveCareer.Clone's original body
@@ -293,15 +323,14 @@ namespace Ts3Fixes
         // ---- 2. reportsalarmkeep ----------------------------------------------------------------------------------
         static bool CrxAlarmLive(FieldInfo f, Career c) { return (AlarmHandle)f.GetValue(c) != AlarmHandle.kInvalidHandle; }
 
-        static bool CrxAlarmBefore(FieldInfo f, Career c) { return ShortcutOn("reportsalarmkeep") && CrxAlarmLive(f, c); }
+        // Read before EA's call whatever the switch (one field read): the switch is read only when EA removed a live alarm.
+        static bool CrxAlarmBefore(FieldInfo f, Career c) { return CrxAlarmLive(f, c); }
 
         // EA's call just removed a live alarm: true when the Sim can still interview, so EA's method has to run again
         static bool CrxAlarmAgain(FieldInfo f, Career c)
         {
             if (!CareerFixCore.ReAdd(true, CrxAlarmLive(f, c), c.CanInterview())) return false;
-            if (!CareerFixCore.Applies(ShortcutOn("reportsalarmkeep"), ShortcutOn("reportsalarmkeephh"), IsPlayerDesc(c.OwnerDescription))) return false;
-            sCrxAlarm++;
-            return true;
+            return CrxAct(kCrxAlarm, ShortcutOn("reportsalarmkeep"), ShortcutOn("reportsalarmkeephh"), IsPlayerDesc(c.OwnerDescription));
         }
 
         public class CrxJnAlarmHook
@@ -310,10 +339,10 @@ namespace Ts3Fixes
             {
                 Career c = (Career)(object)this;
                 bool before = false, again = false;
-                try { before = CrxAlarmBefore(sCrxJnHandle, c); } catch (Exception) { sCrxErrors++; before = false; }
+                try { before = CrxAlarmBefore(sCrxJnHandle, c); } catch (ResetException) { throw; } catch (Exception) { CrxErr(); before = false; }
                 AlarmOrig();
                 if (!before) return;
-                try { again = CrxAlarmAgain(sCrxJnHandle, c); } catch (Exception) { sCrxErrors++; again = false; }
+                try { again = CrxAlarmAgain(sCrxJnHandle, c); } catch (ResetException) { throw; } catch (Exception) { CrxErr(); again = false; }
                 if (again) AlarmOrig();  // EA's add, at the new level's FinishTime()
             }
             public void AlarmOrig() { } // receives Journalism.UpdateReportsAndReviewsAlarm's original body
@@ -325,10 +354,10 @@ namespace Ts3Fixes
             {
                 Career c = (Career)(object)this;
                 bool before = false, again = false;
-                try { before = CrxAlarmBefore(sCrxLeHandle, c); } catch (Exception) { sCrxErrors++; before = false; }
+                try { before = CrxAlarmBefore(sCrxLeHandle, c); } catch (ResetException) { throw; } catch (Exception) { CrxErr(); before = false; }
                 AlarmOrig();
                 if (!before) return;
-                try { again = CrxAlarmAgain(sCrxLeHandle, c); } catch (Exception) { sCrxErrors++; again = false; }
+                try { again = CrxAlarmAgain(sCrxLeHandle, c); } catch (ResetException) { throw; } catch (Exception) { CrxErr(); again = false; }
                 if (again) AlarmOrig();  // EA's add, at the new level's FinishTime()
             }
             public void AlarmOrig() { } // receives LawEnforcement.UpdateReportsAlarm's original body
@@ -338,11 +367,16 @@ namespace Ts3Fixes
         static void CrxStipend(Occupation o, bool quit)
         {
             SkillBasedCareer s = o as SkillBasedCareer;
-            if (s == null || !ShortcutOn("skillstipendload")) return;
+            if (s == null) return;
             if (!CareerFixCore.ArmStipend(true, quit, GameUtils.IsOnVacation(), GameUtils.IsFutureWorld(), s.PayPerHourOrStipend)) return;
-            if (!CareerFixCore.Applies(true, ShortcutOn("skillstipendloadhh"), IsPlayerDesc(s.OwnerDescription))) return;
+            bool player = IsPlayerDesc(s.OwnerDescription);
+            if (!CareerFixCore.Applies(ShortcutOn("skillstipendload"), ShortcutOn("skillstipendloadhh"), player))
+            {
+                if (sCrxStipendAlarm != null && (AlarmHandle)sCrxStipendAlarm.GetValue(s) == AlarmHandle.kInvalidHandle) PatchCounters()[sCrxBase[kCrxStipend]]++;  // no alarm: the stipend is not paid
+                return;
+            }
             sCrxStipend.Invoke(s, null);  // EA's own: removes the alarm it holds, then adds one
-            sCrxStipendArmed++;
+            PatchCounters()[sCrxBase[kCrxStipend] + (player ? 2 : 1)]++;
         }
 
         public class CrxLoadHook
@@ -350,7 +384,7 @@ namespace Ts3Fixes
             public bool LoadHook(bool isQuitCareer)
             {
                 bool ok = LoadOrig(isQuitCareer);
-                if (ok) { try { CrxStipend((Occupation)(object)this, isQuitCareer); } catch (Exception) { sCrxErrors++; } }
+                if (ok) { try { CrxStipend((Occupation)(object)this, isQuitCareer); } catch (ResetException) { throw; } catch (Exception) { CrxErr(); } }
                 return ok;
             }
             public bool LoadOrig(bool isQuitCareer) { return false; } // receives XpBasedCareer.OnLoadFixup's original body
@@ -361,7 +395,7 @@ namespace Ts3Fixes
             public void SelectHook()
             {
                 SelectOrig();
-                try { if (!GameStates.IsTravelling) CrxStipend((Occupation)(object)this, false); } catch (Exception) { sCrxErrors++; }
+                try { if (!GameStates.IsTravelling) CrxStipend((Occupation)(object)this, false); } catch (ResetException) { throw; } catch (Exception) { CrxErr(); }
             }
             public void SelectOrig() { } // receives Occupation.OnOwnerBecameSelectable's original body
         }
@@ -371,12 +405,13 @@ namespace Ts3Fixes
         // new self-employed job). After EA's LeaveJob the alarm goes, the same-session case included.
         static void CrxStipendDrop(SkillBasedCareer s, bool player)
         {
-            if (s == null || !ShortcutOn("skillstipendload")) return;
+            if (s == null) return;
             AlarmHandle h = (AlarmHandle)sCrxStipendAlarm.GetValue(s);
-            if (!CareerFixCore.DropStipendAlarm(true, ShortcutOn("skillstipendloadhh"), player, h != AlarmHandle.kInvalidHandle)) return;
+            if (!CareerFixCore.DropStipendAlarm(true, true, player, h != AlarmHandle.kInvalidHandle)) return;  // live alarm after EA's LeaveJob
+            if (!CrxAct(kCrxStipend, ShortcutOn("skillstipendload"), ShortcutOn("skillstipendloadhh"), player)) return;
             AlarmManager.Global.RemoveAlarm(h);
             sCrxStipendAlarm.SetValue(s, AlarmHandle.kInvalidHandle);
-            sCrxStipendDropped++;
+            PatchCounters()[kCrxStipendDropped]++;
         }
 
         public class CrxLeaveHook
@@ -385,9 +420,9 @@ namespace Ts3Fixes
             {
                 SkillBasedCareer s = (SkillBasedCareer)(object)this;
                 bool player = true;
-                try { player = IsPlayerDesc(s.OwnerDescription); } catch (Exception) { sCrxErrors++; player = true; }
+                try { player = IsPlayerDesc(s.OwnerDescription); } catch (ResetException) { throw; } catch (Exception) { CrxErr(); player = true; }
                 LeaveOrig(showTNS, reason);
-                try { CrxStipendDrop(s, player); } catch (Exception) { sCrxErrors++; }
+                try { CrxStipendDrop(s, player); } catch (ResetException) { throw; } catch (Exception) { CrxErr(); }
             }
             public void LeaveOrig(bool showTNS, Career.LeaveJobReason reason) { } // receives SkillBasedCareer.LeaveJob's original body
         }
@@ -395,16 +430,17 @@ namespace Ts3Fixes
         // ---- 4. xplossbuffs ---------------------------------------------------------------------------------------
         static float CrxXpInput(XpBasedCareer c, float xp)
         {
-            if (!(xp < 0f) || XpBasedCareer.kApplyXpBonusToXpLoss || !ShortcutOn("xplossbuffs")) return xp;
+            if (!(xp < 0f) || XpBasedCareer.kApplyXpBonusToXpLoss) return xp;
             SimDescription d = c.OwnerDescription;
             Sim s = d == null ? null : d.CreatedSim;
-            if (s == null || s.IsNPC || s.BuffManager == null) return xp;  // EA applies neither buff then
+            // NOTE (rp1040 audit): EA's UpdateXp applies both buffs to any CreatedSim (no NPC test), and IsNPC is !IsSelectable,
+            // so this skip leaves every non-selectable Sim's losses scaled and the base switch never acts. Kept as built.
+            if (s == null || s.IsNPC || s.BuffManager == null) return xp;
             float f = CareerFixCore.BuffFactor(s.BuffManager.HasElement(BuffNames.Jobtastic), (float)sCrxJobtastic.GetValue(null),
                 s.BuffManager.HasElement(BuffNames.HerbBasil), Basil.CareerGainMultiplier);
             float input = CareerFixCore.LossInput(xp, f, false);
             if (input == xp) return xp;
-            if (!CareerFixCore.Applies(true, ShortcutOn("xplossbuffshh"), IsPlayerSim(s))) return xp;
-            sCrxXp++;
+            if (!CrxAct(kCrxXp, ShortcutOn("xplossbuffs"), ShortcutOn("xplossbuffshh"), IsPlayerSim(s))) return xp;
             return input;
         }
 
@@ -413,7 +449,7 @@ namespace Ts3Fixes
             public void XpHook(float xp, bool fromSkillGain)
             {
                 float x = xp;
-                try { x = CrxXpInput((XpBasedCareer)(object)this, xp); } catch (Exception) { sCrxErrors++; x = xp; }
+                try { x = CrxXpInput((XpBasedCareer)(object)this, xp); } catch (ResetException) { throw; } catch (Exception) { CrxErr(); x = xp; }
                 XpOrig(x, fromSkillGain);
             }
             public void XpOrig(float xp, bool fromSkillGain) { } // receives XpBasedCareer.UpdateXp(float, bool)'s original body
@@ -422,8 +458,8 @@ namespace Ts3Fixes
         // ---- 5. overmaxgoal ---------------------------------------------------------------------------------------
         static bool CrxGoalFix(XpBasedCareer c)
         {
-            if (c.OvermaxLevel < 0 || !ShortcutOn("overmaxgoal")) return false;
-            return CareerFixCore.Applies(true, ShortcutOn("overmaxgoalhh"), IsPlayerDesc(c.OwnerDescription));
+            if (c.OvermaxLevel < 0) return false;
+            return CrxAct(kCrxGoal, ShortcutOn("overmaxgoal"), ShortcutOn("overmaxgoalhh"), IsPlayerDesc(c.OwnerDescription));  // counted per goal read in overmax
         }
 
         public class CrxGoalHook
@@ -432,12 +468,11 @@ namespace Ts3Fixes
             {
                 XpBasedCareer c = (XpBasedCareer)(object)this;
                 bool fix = false;
-                try { fix = CrxGoalFix(c); } catch (Exception) { sCrxErrors++; fix = false; }
+                try { fix = CrxGoalFix(c); } catch (ResetException) { throw; } catch (Exception) { CrxErr(); fix = false; }
                 if (!fix) return GoalOrig();
                 // EA's body, the initial overmax multiplier multiplied in
                 XpBasedCareerLevelStaticData data = c.GetCurrentLevelStaticDataForXpBasedCareer();
                 if (data == null) return -1f;
-                sCrxGoal++;
                 return CareerFixCore.OvermaxGoal(data.GoalXp, c.OvermaxLevel, XpBasedCareer.kOvermaxXpRequiredToLevelUpInitialMultiplier,
                     XpBasedCareer.kOvermaxXpRequiredToLevelUpAdditionalLevelMultiplier);
             }
@@ -448,13 +483,14 @@ namespace Ts3Fixes
         static bool CrxEmbezzleSkip(Career c)
         {
             Political p = c as Political;
-            if (p == null || !ShortcutOn("embezzleclamp")) return false;
+            if (p == null) return false;
             int fund = p.CampaignMoneyRaised;
             int amount = CareerFixCore.EmbezzleAmount(fund, p.PercentCampaignFundsToSteal, (int)sCrxEmbMin.GetValue(null), (int)sCrxEmbMax.GetValue(null));
             if (!CareerFixCore.EmbezzleSkip(fund, amount)) return false;
-            if (!CareerFixCore.Applies(true, ShortcutOn("embezzleclamphh"), IsPlayerDesc(p.OwnerDescription))) return false;
-            sCrxEmbezzle++;
-            return true;
+            // EA's RunEvent returns at once unless ShouldShowNotification (owner selectable): skipping it then changes
+            // nothing, so it runs and nothing is counted (the event as before: EA returns)
+            if (!p.ShouldShowNotification()) return false;
+            return CrxAct(kCrxEmb, ShortcutOn("embezzleclamp"), ShortcutOn("embezzleclamphh"), IsPlayerDesc(p.OwnerDescription));
         }
 
         public class CrxEmbezzleHook
@@ -462,7 +498,7 @@ namespace Ts3Fixes
             public void RunHook(Career c)
             {
                 bool skip = false;
-                try { skip = CrxEmbezzleSkip(c); } catch (Exception) { sCrxErrors++; skip = false; }
+                try { skip = CrxEmbezzleSkip(c); } catch (ResetException) { throw; } catch (Exception) { CrxErr(); skip = false; }
                 if (!skip) RunOrig(c);
             }
             public void RunOrig(Career c) { } // receives Political.EventTakeCampaignFunds.RunEvent's original body
@@ -471,20 +507,45 @@ namespace Ts3Fixes
         // ---- check -------------------------------------------------------------------------------------------------
         static string CrxSw(string name) { return (ShortcutOn(name) ? "1" : "0") + (ShortcutOn(name + "hh") ? "1" : "0"); }
 
+        // One fix's counters: "would <slot>=<n>, fixed <slot>=<n>, fixed hh <slot>=<n>, errors 22880=<n>" (+ dropped for skillstipendload).
+        static string CrxCounts(int i)
+        {
+            int[] c = PatchCounters();
+            int b = sCrxBase[i];
+            string t = "would " + b + "=" + c[b] + ", fixed " + (b + 1) + "=" + c[b + 1] + ", fixed hh " + (b + 2) + "=" + c[b + 2]
+                + ", errors " + kCrxErrors + "=" + c[kCrxErrors];
+            if (i == kCrxStipend) t += ", dropped " + kCrxStipendDropped + "=" + c[kCrxStipendDropped];
+            return t;
+        }
+
         // 'status': hooks in place (10 on a full install); careers found sharing a container at the last world load
-        // (-1: no scan yet) and in this call, careers given their own copies (load + status), clones given fresh
-        // containers, and per fix how often it acted this session. The status call unshares as the load does.
+        // (-1: no scan yet) and in this call, then every fix's counters. The status call unshares as the load does.
+        // 'result': one line per fix "<sw> result (switch on|off): would <slot>=<n>, fixed <slot>=<n>, fixed hh <slot>=<n>,
+        //           errors 22880=<n>" (also to ts3native.log for the queue's logRequire); 'result <sw>': that fix's line only.
         public static string CareerFixCheck(string op)
         {
-            if (op != "status") return "careerfix <status>";
+            if (op != null && op.StartsWith("result"))
+            {
+                string only = op.Length > 6 ? op.Substring(6).Trim() : "";
+                List<string> lines = new List<string>();
+                for (int i = 0; i < sCrxNames.Length; i++)
+                {
+                    if (only.Length != 0 && only != sCrxNames[i]) continue;
+                    string line = sCrxNames[i] + " result (switch " + (ShortcutOn(sCrxNames[i]) ? "on" : "off") + "): " + CrxCounts(i);
+                    DiagLine(line);
+                    lines.Add(line);
+                }
+                if (lines.Count == 0) return "careerfix: result <" + string.Join("|", sCrxNames) + ">";
+                return string.Join("\n", lines.ToArray());
+            }
+            if (op != "status") return "careerfix <status|result [sw]>";
             int now = 0, copied = 0;
-            try { if (ShortcutOn("careerclonefresh")) { now = CrxUnshare(out copied); sCrxUnshared += copied; } } catch (Exception) { sCrxErrors++; }
+            try { if (ShortcutOn("careerclonefresh")) now = CrxUnshare(out copied); } catch (ResetException) { throw; } catch (Exception) { CrxErr(); }
             int hooks = EpSwapCount(typeof(CrxCloneHook)) + EpSwapCount(typeof(CrxJnAlarmHook)) + EpSwapCount(typeof(CrxLeAlarmHook)) + EpSwapCount(typeof(CrxLoadHook))
                 + EpSwapCount(typeof(CrxSelectHook)) + EpSwapCount(typeof(CrxLeaveHook)) + EpSwapCount(typeof(CrxXpHook)) + EpSwapCount(typeof(CrxGoalHook)) + EpSwapCount(typeof(CrxEmbezzleHook));
-            return "careerfix: status hooks=" + hooks + "/10 shared-at-load=" + sCrxSharedAtLoad + " shared-now=" + now + " unshared=" + sCrxUnshared
-                + " fresh-clones=" + sCrxFresh + " reportsalarmkeep=" + sCrxAlarm + " skillstipendload=" + sCrxStipendArmed + " stipend-dropped=" + sCrxStipendDropped + " xplossbuffs=" + sCrxXp
-                + " overmaxgoal=" + sCrxGoal + " embezzleclamp=" + sCrxEmbezzle + " errors=" + sCrxErrors
-                + " not-found=" + (sCrxMissing.Length == 0 ? "none" : sCrxMissing.Trim())
+            string t = "careerfix: status hooks=" + hooks + "/10 shared-at-load=" + sCrxSharedAtLoad + " shared-now=" + now + " unshared-now=" + copied;
+            for (int i = 0; i < sCrxNames.Length; i++) t += "; " + sCrxNames[i] + ": " + CrxCounts(i);
+            return t + "; not-found=" + (sCrxMissing.Length == 0 ? "none" : sCrxMissing.Trim())
                 + " switches=" + CrxSw("careerclonefresh") + CrxSw("reportsalarmkeep") + CrxSw("skillstipendload") + CrxSw("xplossbuffs")
                 + CrxSw("overmaxgoal") + CrxSw("embezzleclamp");
         }

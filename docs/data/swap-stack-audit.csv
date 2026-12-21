@@ -1517,3 +1517,13 @@ BDb3DecadesHook.DisposeHook,PinballMachineDecades,Dispose,AlarmSib1205.cs,Dispos
 BDb3ArcadeHook.DisposeHook,BBallArcade,Dispose,AlarmSib1205.cs,DisposeOrig,no,row written by hand from the decompiled source (vfx stop / alarm kill / base.Destroy; no yield),AlarmSib1205,keep
 AsHoneyHook.ProduceHoneyHook,BeekeepingBox,ProduceHoney,AlarmSib1205.cs,ProduceHoneyOrig,no,row written by hand from the decompiled source (alarm callback; list work and RemoveAlarm; no yield),AlarmSib1205,keep
 AsGypsyCleanupHook.CleanupHook,sAsGypsy,Cleanup,AlarmSib1205.cs,CleanupOrig,?,row written by hand from the decompiled source; call graph not rerun (Cleanup > base.Cleanup / alarm removes / vfx stop),AlarmSib1205,"keep, stub remap (SavedStacks.cs)"
+CrxCloneHook.CareerHook,Career,Clone,CareerFix.cs,CareerOrig,no,no path to a yield in 1 overload(s),CareerFix,keep
+CrxCloneHook.ActiveHook,Sims3.Gameplay.ActiveCareer.ActiveCareer,Clone,CareerFix.cs,ActiveOrig,no,no path to a yield in 1 overload(s),CareerFix,keep
+CrxJnAlarmHook.AlarmHook,Journalism,UpdateReportsAndReviewsAlarm,CareerFix.cs,AlarmOrig,yes,Journalism::UpdateReportsAndReviewsAlarm > AlarmManager::RemoveAlarm > .. 4 .. > StateMachineClient::RequestState,CareerFix,"keep, stub remap (SavedStacks.cs)"
+CrxLeAlarmHook.AlarmHook,LawEnforcement,UpdateReportsAlarm,CareerFix.cs,AlarmOrig,yes,LawEnforcement::UpdateReportsAlarm > AlarmManager::RemoveAlarm > .. 4 .. > StateMachineClient::RequestState,CareerFix,"keep, stub remap (SavedStacks.cs)"
+CrxLoadHook.LoadHook,XpBasedCareer,OnLoadFixup,CareerFix.cs,LoadOrig,no,no path to a yield in 1 overload(s),CareerFix,keep
+CrxSelectHook.SelectHook,Occupation,OnOwnerBecameSelectable,CareerFix.cs,SelectOrig,yes,Occupation::OnOwnerBecameSelectable > Occupation::EnsureSimHasOccupationOutfit > .. 7 .. > Simulator::Sleep,CareerFix,"keep, stub remap (SavedStacks.cs)"
+CrxLeaveHook.LeaveHook,SkillBasedCareer,LeaveJob,CareerFix.cs,LeaveOrig,yes,SkillBasedCareer::LeaveJob > ActiveFireFighter::LeaveJobNow > .. 3 .. > StateMachineClient::RequestState,CareerFix,"keep, stub remap (SavedStacks.cs)"
+CrxXpHook.XpHook,XpBasedCareer,UpdateXp,CareerFix.cs,XpOrig,yes,XpBasedCareer::UpdateXp > XpBasedCareer::UpdateXp > .. 7 .. > StateMachineClient::RequestState,CareerFix,"keep, stub remap (SavedStacks.cs)"
+CrxGoalHook.GoalHook,XpBasedCareer,GetCurrentLevelGoalXp,CareerFix.cs,GoalOrig,no,no path to a yield in 1 overload(s),CareerFix,keep
+CrxEmbezzleHook.RunHook,Political.EventTakeCampaignFunds,RunEvent,CareerFix.cs,RunOrig,yes,Political+EventTakeCampaignFunds::RunEvent > SkillBasedCareer::LeaveJob > .. 4 .. > StateMachineClient::RequestState,CareerFix,"keep, stub remap (SavedStacks.cs)"

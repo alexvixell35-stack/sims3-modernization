@@ -9,7 +9,8 @@ Switches (all default on), one pair per fix: `careerclonefresh`, `reportsalarmke
 `overmaxgoal`, `embezzleclamp`, each with an `...hh` switch. The base switch never acts for a household, selected or
 unknown-scope Sim; the `hh` switch widens it to them (each is an EA bug and the fix keeps EA's own path). Code:
 `mods/ts3fixes/src/CareerFix.cs`, rules in `CareerFixCore.cs`, self-check `tools/selftest/careerfix` (53 rows), repro
-`careerfix-check`, status op `CareerFixCheck`. No counters, no save format change, nothing saved by the mod.
+`careerfix-check`, status op `CareerFixCheck`. Counters in block 22880-22919 (see Proof below); no save format change,
+nothing saved by the mod.
 
 **`overmaxgoal` makes the game harder for the player** (section 5): EA's bug makes overmax about 15% cheaper than tuned.
 It is on by default because the tunable's own comment says what EA meant.
@@ -49,7 +50,8 @@ Several fixes touch code EA runs for household Sims only (`xplossbuffs`: EA retu
   is gone is dropped (removing it did nothing). If the alarm manager's or the manager's field is not found, that
   container is left as EA has it (`not-found` in the status).
 - Status: `shared-at-load=<n>` (careers found sharing at the last world load, -1 = no scan yet), `shared-now=<n>` (found
-  by this call), `unshared=<n>` (careers given copies, load + status), `fresh-clones=<n>`.
+  by this call), `unshared-now=<n>` (careers given copies by this call), then every fix's counters (fresh clones and
+  copied careers count as `careerclonefresh` fixed).
 - **[inferred]** Whether a save keeps the shared object shared after a reload depends on the persistence keeping object
   identity; `shared-at-load` answers it in game.
 - Limit: with the base switch alone, a career hired mid-session shares until the next load or status call.
@@ -119,6 +121,20 @@ Several fixes touch code EA runs for household Sims only (`xplossbuffs`: EA retu
   from a tuning mod), the event does not run: no dialog, no money, no risk of being caught, as when EA's
   `ShouldShowNotification` test fails. Otherwise EA's method runs (its amount is then never more than the fund).
 - Scope: the career's owner (EA shows the event to the household only).
+
+## Proof
+
+- Forced repros `careerclonefresh-force`, `reportsalarmkeep-force`, `skillstipendload-force`, `xplossbuffs-force`,
+  `overmaxgoal-force` (agent steps `<sw>_force` in ForceCareerFixHandlers.cs; they replace `careerclonefresh-force-off/-on`),
+  queue `tools/harness/queues/force-pr1112-1221.json`. Each runs the switch off (verdict BROKEN) then on (verdict FIXED).
+- Counters: 22880 errors; would / fixed / fixed hh per fix: careerclonefresh 22881-22883, reportsalarmkeep 22884-22886,
+  skillstipendload 22887-22889 (22899 stipend alarms dropped), xplossbuffs 22890-22892, overmaxgoal 22893-22895,
+  embezzleclamp 22896-22898. `CareerFixCheck result [<sw>]` writes one `<sw> result (switch on|off): ...` line per fix.
+- `embezzleclamp` has no forced repro: EA's event runs only for a selectable Sim and opens a modal choice dialog first, so
+  a short job cannot drive it. In normal play `embezzleclamp_would` / `embezzleclamp_fixed_hh` count the cases.
+- `xplossbuffs` acts for selectable Sims only (the hook skips `IsNPC`), while EA's `UpdateXp` scales any instantiated
+  Sim's loss; kept as built, noted for review. Its repro uses a household Sim.
+- Built from code, not yet run in game.
 
 ## Not built
 
