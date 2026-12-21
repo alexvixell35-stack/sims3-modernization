@@ -47,7 +47,10 @@ namespace Ts3Fixes
     //   after any cancel. Scope: the Sim itself; household and selected Sims with elevcancelkeephh (ON by default,
     //   acts only with elevcancelkeep).
     //
-    // Counters 7360-7372. Check: the ElevSkipCheck result line ends with ElgCheck().
+    // Counters 7360-7372. Check: the ElevSkipCheck result line ends with ElgCheck(); ElevGoneCheck / ElevCancelKeepCheck
+    // result log "elevgone result (switch on|off): would 7364=n, fixed 7362=n, errors 7366=n, ..." and "elevcancelkeep
+    // result (switch on|off): would 7370=n, fixed 7369=n, errors 7366=n, ..." (errors shared). Forced repros elevgone-force,
+    // elevcancelkeep-force.
     public static partial class Fixes
     {
         const int kElgLooks = 7360, kElgLine = 7361, kElgLane = 7362, kElgUse = 7363, kElgWould = 7364, kElgExempt = 7365, kElgErrors = 7366,
@@ -256,7 +259,7 @@ namespace Ts3Fixes
                 return (names.Length > 0 ? " (no lane holder; car in use on other floors by: " + names + ")" : " (no lane holder, car free)") + (riding ? ", the Sim is in the car" : "");
             }
             catch (ResetException) { throw; }
-            catch (Exception) { return ""; }
+            catch (Exception ex) { ElgError(ex); return ""; }
         }
 
         // ---- elevcancelkeep ---------------------------------------------------------------------------------------------
@@ -307,6 +310,32 @@ namespace Ts3Fixes
             }
             catch (ResetException) { throw; }
             catch (Exception ex) { ElgError(ex); }
+        }
+
+        // ElevGoneCheck run|result (docs/996): result also writes the line to the log (queue logRequire reads ts3native.log).
+        // fixed = lane rows freed (the forced repro's case); line records and use-list entries follow as their own fields.
+        public static object ElevGoneCheck(string what)
+        {
+            int[] c = PatchCounters();
+            string line = "elevgone result (switch " + (ShortcutOn("elevgone") ? "on" : "off") + "): would " + kElgWould + "=" + c[kElgWould]
+                + ", fixed " + kElgLane + "=" + c[kElgLane] + ", errors " + kElgErrors + "=" + c[kElgErrors] + ", exempt " + kElgExempt + "=" + c[kElgExempt]
+                + ", line records " + kElgLine + "=" + c[kElgLine] + ", use list " + kElgUse + "=" + c[kElgUse] + ", destroyed " + kElgDestroyed + "=" + c[kElgDestroyed]
+                + ", first looks " + kElgPending + "=" + c[kElgPending] + "; hh " + (ShortcutOn("elevgonehh") ? "on" : "off");
+            if (what == "result") { DiagLine(line); return line; }
+            if (what != "run") return "elevgone <run|result>";
+            return ElgCheck();
+        }
+
+        // ElevCancelKeepCheck run|result (docs/996); errors are elevgone's shared slot (ElgError).
+        public static object ElevCancelKeepCheck(string what)
+        {
+            int[] c = PatchCounters();
+            string line = "elevcancelkeep result (switch " + (ShortcutOn("elevcancelkeep") ? "on" : "off") + "): would " + kEckWould + "=" + c[kEckWould]
+                + ", fixed " + kEckKept + "=" + c[kEckKept] + ", errors " + kElgErrors + "=" + c[kElgErrors] + ", exempt " + kEckExempt + "=" + c[kEckExempt]
+                + ", dropped " + kEckDropped + "=" + c[kEckDropped] + "; hh " + (ShortcutOn("elevcancelkeephh") ? "on" : "off");
+            if (what == "result") { DiagLine(line); return line; }
+            if (what != "run") return "elevcancelkeep <run|result>";
+            return ElgCheck();
         }
 
         static string ElgCheck()

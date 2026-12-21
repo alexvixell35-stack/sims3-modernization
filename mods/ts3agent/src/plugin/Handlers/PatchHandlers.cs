@@ -709,6 +709,7 @@ namespace Ts3Agent
             }
             Dictionary<string, int> ufCallers = d.GetData("ts3fixes.unseenfb.callers") as Dictionary<string, int>; // caller frames D refused (gate 336)
             if (ufCallers != null) { List<object> l = new List<object>(); foreach (KeyValuePair<string, int> kv in ufCallers) l.Add(kv.Value + " " + kv.Key); r["unseenfbpre_callers"] = l; }
+            if (c.Length > 7372) { r["elevgone_would"] = c[7364]; r["elevgone_fixed"] = c[7362]; r["elevgone_errors"] = c[7366]; r["elevgone_exempt"] = c[7365]; r["elevgone_looks"] = c[7360]; r["elevgone_line"] = c[7361]; r["elevgone_use"] = c[7363]; r["elevgone_destroyed"] = c[7367]; r["elevgone_firstlooks"] = c[7368]; r["elevcancelkeep_fixed"] = c[7369]; r["elevcancelkeep_would"] = c[7370]; r["elevcancelkeep_exempt"] = c[7371]; r["elevcancelkeep_dropped"] = c[7372]; r["elevcancelkeep_errors"] = c[7366]; } // ElevGone.cs
             Dictionary<string, int> urRj = d.GetData("ts3fixes.unseenroute.rj") as Dictionary<string, int>; // relaxed D refusals "gate:reason" (docs/202 §3.9.7b)
             if (urRj != null) { List<object> l = new List<object>(); foreach (KeyValuePair<string, int> kv in urRj) l.Add(kv.Value + " " + kv.Key); r["unseenroute_rj_detail"] = l; }
             if (c.Length > 302) r["owstuck_max_select_us"] = c[302]; // overwatchstuckslice: longest stretch at the IsSelectable hook (OverwatchStuck.cs, docs/145 §12)

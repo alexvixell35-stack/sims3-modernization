@@ -106,3 +106,14 @@ Rules: `tools/static/elev-siblings.astgrep.yml` (three ast-grep rules), run over
 - Spool job `s2420-elevgone-bp`: Bridgeport soak, switches off / on / on / off.
 - Expected: errors [7366] 0. [7364] in the off firings says how often left-over state occurs at all; if it stays 0 over
   several soaks the fix is a guard for a rare case, not a smoothness gain.
+
+## 6. Forced repros (2026-12-21)
+
+- `elevgone-force` (queue `tools/harness/queues/force-pr942-1221.json`, Baseline-BP-Spring). The agent step `elevgone_force` makes a
+  temporary Sim take an elevator door's only lane with EA's LockRoutingLane, destroys it, then runs EA's GetFreeRoutingLane for
+  another Sim. Four arms: NPC off, NPC on, household with elevgonehh off, household with it on.
+- `elevcancelkeep-force` (same queue). The agent step `elevcancelkeep_force` puts a Sim with a cancel behind another Sim in the
+  doors' line, runs EA's WaitForTurn, WaitInLine's ClearExitReasons and the lane search, and reads whether the cancel is back.
+  Same four arms. elevskip and crowdport are off in both repros.
+- `ElevGoneCheck result` / `ElevCancelKeepCheck result` log `elevgone_would`, `_fixed`, `_errors`, `_exempt` and the
+  `elevcancelkeep_*` counters. Built from code, not yet run in game.
