@@ -67,6 +67,9 @@ Cosmetic, every Sim alike: no timing, routing or household change.
 Counters: [7660] pick-ups with the drink effect running, [7661] pick-ups where it had gone (both also with the switch off:
 read-only probe that settles the inferred step above), [7662] pours owned, [7663] restarted at pick-up, [7664] stopped at
 the end, [7665] errors.
+[26510] would: first sips of such a drink whose effect no longer runs, switch off (read-only, at the sip the Sim holds
+the glass); [26511] missed: the same with the switch on. `DrinkFxCheck("result")` logs
+`drinkfxkeep result (switch on|off): would 26510=n, fixed 7662=n, errors 7665=n, ...`.
 
 Self-check: `TS3_CSC=<csc> node tools/selftest/drinkfx/run.ts` (switch off acts never; flaming / no-effect drinks never;
 restart only when gone and not finished; stop once finished).
@@ -82,3 +85,8 @@ files. Carryable objects among them: only `Glass` (the drink effect, fixed here;
 fixed objects or one-time flourishes (meteorite impact, fireplace, underwater cave, statue, visa, CAS, annex, detonate,
 `Sim`) and leads only: `Candle.mCandleFX` (a lit candle's flame held as a one-shot; not carried, out of scope).
 `mods/`: no hits.
+
+Forced repro (2026-12-21): `drinkfxkeep-force`, queue `tools/harness/queues/force-pr951-1221.json`. The agent step
+`drinkfxkeep_force` puts a poured electric/steam drink on an EA bar tray next to an NPC and pushes EA's Pick Up and Drink.
+Off: the effect is gone at the first sip (would). On: the pour is owned (fixed) and the effect still runs.
+Built from code, not yet run in game.

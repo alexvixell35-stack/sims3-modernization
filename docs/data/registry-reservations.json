@@ -11810,6 +11810,16 @@
       "what": "rc1k re-cloud seed off-by-one",
       "at": "2026-12-05T08:40:43.805Z",
       "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization\\.claude\\worktrees\\lane-b-recloud-1205"
+    },
+    {
+      "id": "fixes-26510",
+      "kind": "fixes",
+      "from": 26510,
+      "to": 26519,
+      "by": "repro-1221",
+      "what": "drinkfxkeep (#951, DrinkFx.cs): [26510] would (effect gone at the first sip, switch off), [26511] missed (same, switch on); 26512-26519 spare",
+      "at": "2026-12-21T11:00:00.000Z",
+      "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization"
     }
   ]
 }

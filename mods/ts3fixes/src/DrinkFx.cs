@@ -24,7 +24,10 @@ namespace Ts3Fixes
     // Cosmetic only, every Sim: no timing, routing or household behaviour changes.
     // Counters: [7660] pick-ups with the drink effect still running, [7661] pick-ups where it had gone (both counted with
     // the switch off too: read-only probe), [7662] pours owned, [7663] effects restarted at pick-up, [7664] stopped at the
-    // end, [7665] errors. 7666-7679 spare.
+    // end, [7665] errors. 7666-7679 spare. [26510] would: first sips of a keepable drink whose effect no longer runs, switch
+    // off (read-only test of the same handle, EA's sip runs unchanged); [26511] missed: the same with the switch on (the fix
+    // did not keep it). Check: DrinkFxCheck run|result (result also logs "drinkfxkeep result (switch on|off): would ...").
+    // Forced repro drinkfxkeep-force (agent step drinkfxkeep_force).
     public static partial class Fixes
     {
         static readonly FieldInfo sDfxField = typeof(Glass).GetField("mDrinkVisualEffect", BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public);
@@ -60,6 +63,18 @@ namespace Ts3Fixes
             return v;
         }
 
+        const int kDfxWould = 26510, kDfxMissed = 26511;
+
+        public static string DrinkFxCheck(string what)
+        {
+            int[] c = PatchCounters();
+            string line = "drinkfxkeep " + (what == "result" ? "result" : "run") + " (switch " + (ShortcutOn("drinkfxkeep") ? "on" : "off") + "): would "
+                + kDfxWould + "=" + c[kDfxWould] + ", fixed 7662=" + c[7662] + ", errors 7665=" + c[7665] + ", restarted 7663=" + c[7663]
+                + ", stopped 7664=" + c[7664] + ", missed " + kDfxMissed + "=" + c[kDfxMissed] + ", pickup running 7660=" + c[7660] + ", pickup gone 7661=" + c[7661];
+            if (what == "result") DiagLine(line);
+            return line;
+        }
+
         public class DfxHook
         {
             public void PouredHook()
@@ -73,6 +88,7 @@ namespace Ts3Fixes
                     DfxOwn(g, v);
                     PatchCounters()[7662]++;
                 }
+                catch (ResetException) { throw; }
                 catch (Exception) { PatchCounters()[7665]++; }
             }
 
@@ -93,12 +109,22 @@ namespace Ts3Fixes
                         }
                     }
                 }
+                catch (ResetException) { throw; }
                 catch (Exception) { PatchCounters()[7665]++; }
                 return PushOrig(actor);
             }
 
             public void SipHook(Sim actor)
             {
+                try
+                {
+                    // would / missed: the drink's own effect is gone at the first sip (the Sim holds the glass by now)
+                    Glass g0 = (Glass)(object)this;
+                    VisualEffect v0 = g0.HasTakenFirstSip ? null : sDfxField.GetValue(g0) as VisualEffect;
+                    if (v0 != null && DfxKeepable(g0) && !v0.HasEffectStarted()) PatchCounters()[ShortcutOn("drinkfxkeep") ? kDfxMissed : kDfxWould]++;
+                }
+                catch (ResetException) { throw; }
+                catch (Exception) { PatchCounters()[7665]++; }
                 SipOrig(actor);
                 try
                 {
@@ -110,6 +136,7 @@ namespace Ts3Fixes
                     sDfxField.SetValue(g, null);
                     PatchCounters()[7664]++;
                 }
+                catch (ResetException) { throw; }
                 catch (Exception) { PatchCounters()[7665]++; }
             }
 
