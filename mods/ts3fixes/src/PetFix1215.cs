@@ -21,11 +21,14 @@ namespace Ts3Fixes
     //                constructor is shared; instead the two public methods are replaced with EA's body line for line (the private helpers
     //                ShouldGiveSucceedObject, GetFragmentData, GiveOppBasedWeightBonus, MakeHuntableFromData, MakeFailureObject are called
     //                through reflection: they are not swapped) except the one argument. Switch off: EA's argument.
-    // Numbers are statics read by PetFix1215Check.
+    // Counters (PatchCounters, block 24160-24199): [24160] picks run through the hooks, [24161] would (a pick with rock/gem/metal entries
+    // whose min and max weight differ, built with EA's argument: switch off, or hh twin off for a household dog), [24162] fixed (such a
+    // pick built with the fix), [24163] entries the fix changed, [24164] errors (EA's original body ran). Read by PetFix1215Check.
     public static partial class Fixes
     {
         static MethodInfo sPtShould, sPtFrag, sPtBonus, sPtMake, sPtFail;
-        static int sPtLogFrom = -1, sPtLogTo = -1, sPt15Picks, sPtFixedEntries, sPtErrors;
+        static int sPtLogFrom = -1, sPtLogTo = -1;
+        const int kPt15Picks = 24160, kPt15Would = 24161, kPt15Fixed = 24162, kPt15Entries = 24163, kPt15Errors = 24164;
 
         static bool Pt15On(Sim a)
         {
@@ -53,9 +56,11 @@ namespace Ts3Fixes
             sPtLogTo = AppliedLog().Count;
         }
 
-        // the rock / gem / metal entries of EA's two bodies, in RockGemMetalBase.sData order (also the probe's entry point); on = the fix
-        static void Pt15Rgm(DogHuntingSkill skill, List<WeightedHuntingData> weightedData, bool byType, CollectedRgmType type, bool on)
+        // the rock / gem / metal entries of EA's two bodies, in RockGemMetalBase.sData order (also the probe's entry point); on = the fix.
+        // Returns how many entries have min weight != max weight (the ones EA builds flat; the fix interpolates them).
+        static int Pt15Rgm(DogHuntingSkill skill, List<WeightedHuntingData> weightedData, bool byType, CollectedRgmType type, bool on)
         {
+            int differ = 0;
             foreach (KeyValuePair<RockGemMetal, RockGemMetalData> d in RockGemMetalBase.sData)
             {
                 if (byType && d.Value.Type != type) continue;
@@ -63,22 +68,26 @@ namespace Ts3Fixes
                 if (h == null || skill.SkillLevel < h.MinSkillLevel || skill.SkillLevel > h.MaxSkillLevel) continue;
                 int bonus = (bool)sPtBonus.Invoke(skill, new object[] { d.Value.Type }) ? h.BonusWeightAfterLifetimeOpp : 0;
                 int minW = PetFix1215Core.MinWeightArg(on, h.MinWeight, h.MaxWeight);
-                if (minW != h.MaxWeight) sPtFixedEntries++;
+                if (h.MinWeight != h.MaxWeight) differ++;
+                if (minW != h.MaxWeight) PatchCounters()[kPt15Entries]++;
                 weightedData.Add(new WeightedHuntingData((ulong)d.Key, skill.SkillLevel, h.MinSkillLevel, h.MaxSkillLevel, minW, h.MaxWeight, bonus));
             }
+            return differ;
         }
 
         // EA's GetHuntable bodies in one place; byType = the CollectedRgmType overload
         static IGameObject Pt15Pick(DogHuntingSkill skill, bool byType, CollectedRgmType type)
         {
-            sPt15Picks++;
+            int[] c = PatchCounters();
+            c[kPt15Picks]++;
             Sim owner = skill.SkillOwner == null ? null : skill.SkillOwner.CreatedSim;
             List<WeightedHuntingData> weightedData = new List<WeightedHuntingData>();
             if (!(bool)sPtShould.Invoke(skill, null)) return (IGameObject)sPtFail.Invoke(skill, null);
             object[] fragArgs = new object[] { weightedData };
             sPtFrag.Invoke(skill, fragArgs);
             weightedData = (List<WeightedHuntingData>)fragArgs[0];
-            Pt15Rgm(skill, weightedData, byType, type, Pt15On(owner));
+            bool on = Pt15On(owner);
+            if (Pt15Rgm(skill, weightedData, byType, type, on) > 0) c[on ? kPt15Fixed : kPt15Would]++;
             WeightedHuntingData pick = RandomUtil.GetWeightedRandomObjectFromList(weightedData);
             return (IGameObject)sPtMake.Invoke(skill, new object[] { pick });
         }
@@ -88,7 +97,7 @@ namespace Ts3Fixes
             public IGameObject HuntHook()
             {
                 try { return Pt15Pick((DogHuntingSkill)(object)this, false, CollectedRgmType.Gem); }
-                catch (Exception) { sPtErrors++; }
+                catch (Exception) { PatchCounters()[kPt15Errors]++; }
                 return HuntOrig();
             }
             public IGameObject HuntOrig() { return null; } // receives DogHuntingSkill.GetHuntable()'s original body
@@ -99,7 +108,7 @@ namespace Ts3Fixes
             public IGameObject HuntTypeHook(CollectedRgmType type)
             {
                 try { return Pt15Pick((DogHuntingSkill)(object)this, true, type); }
-                catch (Exception) { sPtErrors++; }
+                catch (Exception) { PatchCounters()[kPt15Errors]++; }
                 return HuntTypeOrig(type);
             }
             public IGameObject HuntTypeOrig(CollectedRgmType type) { return null; } // receives DogHuntingSkill.GetHuntable(CollectedRgmType)'s original body
@@ -119,11 +128,21 @@ namespace Ts3Fixes
         }
 
         // 'status': swaps in place (2 on a full install), refused ones, picks and entries the fix changed this session
+        // 'result': one line "dogdigweight result (switch on|off): would 24161=, fixed 24162=, errors 24164=, entries 24163=, picks 24160="
+        //           (also to ts3native.log for the queue's logRequire)
         public static string PetFix1215Check(string op)
         {
-            if (op != "status") return "petfix1215 <status>";
+            int[] c = PatchCounters();
+            if (op == "result")
+            {
+                string line = "dogdigweight result (switch " + (ShortcutOn("dogdigweight") ? "on" : "off") + "): would 24161=" + c[kPt15Would]
+                    + ", fixed 24162=" + c[kPt15Fixed] + ", errors 24164=" + c[kPt15Errors] + ", entries 24163=" + c[kPt15Entries] + ", picks 24160=" + c[kPt15Picks];
+                DiagLine(line);
+                return line;
+            }
+            if (op != "status") return "petfix1215 <status|result>";
             return "petfix1215: status hooks=" + (EpSwapCount(typeof(Pt15HuntHook)) + EpSwapCount(typeof(Pt15HuntTypeHook))) + "/2 missed=" + Pt15Missed()
-                + " picks=" + sPt15Picks + " fixedentries=" + sPtFixedEntries + " errors=" + sPtErrors
+                + " picks=" + c[kPt15Picks] + " would=" + c[kPt15Would] + " fixed=" + c[kPt15Fixed] + " fixedentries=" + c[kPt15Entries] + " errors=" + c[kPt15Errors]
                 + " switches=" + (ShortcutOn("dogdigweight") ? "1" : "0");
         }
     }

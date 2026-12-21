@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro for PR 1144 (2026-12-21): dogdigweight off then on (runtime switch, default on, hh twin flipped with it). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-dogdigweight",
+      "note": "[est 8 min] dogdigweight off then on (runtime switch, default on): an active-household dog with DogHunting 5 calls EA's GetHuntable(); off = rock/gem/metal weights built flat (would 24161), on = interpolated (fixed 24162).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "dogdigweight-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kDogDigWeight(, |$)": 1,
+        "^ts3fixes: dogdigweight result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: dogdigweight result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: dogdigweight result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kDogDigWeight(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kDogDigWeight, kZzz",
+            "ts3fixes: settings on: kDogDigWeight"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kDogDigWeightX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: dogdigweight result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: dogdigweight result (switch off): would 24161=1, fixed 24162=0, errors 24164=0, entries 24163=0, picks 24160=2"
+          ],
+          "noMatch": [
+            "ts3fixes: dogdigweight result (switch off): would 24161=0, fixed 24162=0, errors 24164=0, entries 24163=0, picks 24160=2",
+            "ts3fixes: dogdigweight result (switch on): would 24161=1, fixed 24162=1, errors 24164=0, entries 24163=34, picks 24160=3",
+            "dogdigweight result (switch off): would 24161=1, fixed 24162=0, errors 24164=0, entries 24163=0, picks 24160=2"
+          ]
+        },
+        "^ts3fixes: dogdigweight result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: dogdigweight result (switch on): would 24161=1, fixed 24162=1, errors 24164=0, entries 24163=34, picks 24160=3"
+          ],
+          "noMatch": [
+            "ts3fixes: dogdigweight result (switch on): would 24161=1, fixed 24162=0, errors 24164=0, entries 24163=0, picks 24160=3",
+            "ts3fixes: dogdigweight result (switch off): would 24161=1, fixed 24162=0, errors 24164=0, entries 24163=0, picks 24160=2",
+            "dogdigweight result (switch on): would 24161=1, fixed 24162=1, errors 24164=0, entries 24163=34, picks 24160=3"
+          ]
+        },
+        "^ts3fixes: dogdigweight result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: dogdigweight result (switch on): would 24161=1, fixed 24162=1, errors 24164=2, entries 24163=34, picks 24160=3"
+          ],
+          "noMatch": [
+            "ts3fixes: dogdigweight result (switch on): would 24161=1, fixed 24162=1, errors 24164=0, entries 24163=34, picks 24160=3",
+            "ts3fixes: dogdigweight result (switch off): would 24161=1, fixed 24162=0, errors 24164=0, entries 24163=0, picks 24160=2"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}
