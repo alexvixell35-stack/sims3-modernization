@@ -1,0 +1,306 @@
+{
+  "note": "Forced repros for PR 1126 (docs/2050, 2026-12-21): datenpcask, groupmotiveraise, nemesispartner, ceremonylisten off then on (runtime switches, default on, hooks always installed). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-datenpcask",
+      "note": "[est 6 min] datenpcask off then on: EA's StartGroupingSituation(NPC, household Sim, date); off = NPC leads (would 23440), on = household Sim leads (fixed hh 23442).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "datenpcask-force"
+      },
+      "timeoutMin": 16,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kDateNpcAsk(, |$)": 1,
+        "^ts3fixes: datenpcask result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: datenpcask result \\(switch on\\): .*fixed (hh )?\\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: datenpcask result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kDateNpcAsk(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kDateNpcAsk, kZzz",
+            "ts3fixes: settings on: kDateNpcAsk"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kDateNpcAskX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: datenpcask result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: datenpcask result (switch off): would 23440=1, fixed 23441=0, fixed hh 23442=0, errors 23443=0"
+          ],
+          "noMatch": [
+            "ts3fixes: datenpcask result (switch off): would 23440=0, fixed 23441=0, fixed hh 23442=0, errors 23443=0",
+            "ts3fixes: datenpcask result (switch on): would 23440=1, fixed 23441=1, fixed hh 23442=0, errors 23443=0",
+            "datenpcask result (switch off): would 23440=1, fixed 23441=0, fixed hh 23442=0, errors 23443=0"
+          ]
+        },
+        "^ts3fixes: datenpcask result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: datenpcask result (switch on): would 23440=1, fixed 23441=1, fixed hh 23442=0, errors 23443=2"
+          ],
+          "noMatch": [
+            "ts3fixes: datenpcask result (switch on): would 23440=1, fixed 23441=1, fixed hh 23442=0, errors 23443=0",
+            "ts3fixes: datenpcask result (switch off): would 23440=1, fixed 23441=0, fixed hh 23442=0, errors 23443=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        },
+        "^ts3fixes: datenpcask result \\(switch on\\): .*fixed (hh )?\\d+=[1-9]": {
+          "match": [
+            "ts3fixes: datenpcask result (switch on): would 23440=1, fixed 23441=1, fixed hh 23442=0, errors 23443=0",
+            "ts3fixes: datenpcask result (switch on): would 23440=0, fixed 23441=0, fixed hh 23442=1, errors 23443=0"
+          ],
+          "noMatch": [
+            "ts3fixes: datenpcask result (switch on): would 23440=1, fixed 23441=0, fixed hh 23442=0, errors 23443=0",
+            "ts3fixes: datenpcask result (switch off): would 23440=1, fixed 23441=0, fixed hh 23442=0, errors 23443=0",
+            "datenpcask result (switch on): would 23440=1, fixed 23441=1, fixed hh 23442=0, errors 23443=0"
+          ]
+        }
+      }
+    },
+    {
+      "id": "force-groupmotiveraise",
+      "note": "[est 6 min] groupmotiveraise off then on: an NPC with Fun 90 joins an NPC's group through EA's StartGroupingSituation; off = Fun lowered (would 23452), on = kept (fixed 23453).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "groupmotiveraise-force"
+      },
+      "timeoutMin": 16,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kGroupMotiveRaise(, |$)": 1,
+        "^ts3fixes: groupmotiveraise result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: groupmotiveraise result \\(switch on\\): .*fixed (hh )?\\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: groupmotiveraise result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kGroupMotiveRaise(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kGroupMotiveRaise, kZzz",
+            "ts3fixes: settings on: kGroupMotiveRaise"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kGroupMotiveRaiseX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: groupmotiveraise result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: groupmotiveraise result (switch off): would 23452=1, fixed 23453=0, fixed hh 23454=0, errors 23455=0"
+          ],
+          "noMatch": [
+            "ts3fixes: groupmotiveraise result (switch off): would 23452=0, fixed 23453=0, fixed hh 23454=0, errors 23455=0",
+            "ts3fixes: groupmotiveraise result (switch on): would 23452=1, fixed 23453=1, fixed hh 23454=0, errors 23455=0",
+            "groupmotiveraise result (switch off): would 23452=1, fixed 23453=0, fixed hh 23454=0, errors 23455=0"
+          ]
+        },
+        "^ts3fixes: groupmotiveraise result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: groupmotiveraise result (switch on): would 23452=1, fixed 23453=1, fixed hh 23454=0, errors 23455=2"
+          ],
+          "noMatch": [
+            "ts3fixes: groupmotiveraise result (switch on): would 23452=1, fixed 23453=1, fixed hh 23454=0, errors 23455=0",
+            "ts3fixes: groupmotiveraise result (switch off): would 23452=1, fixed 23453=0, fixed hh 23454=0, errors 23455=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        },
+        "^ts3fixes: groupmotiveraise result \\(switch on\\): .*fixed (hh )?\\d+=[1-9]": {
+          "match": [
+            "ts3fixes: groupmotiveraise result (switch on): would 23452=1, fixed 23453=1, fixed hh 23454=0, errors 23455=0",
+            "ts3fixes: groupmotiveraise result (switch on): would 23452=0, fixed 23453=0, fixed hh 23454=1, errors 23455=0"
+          ],
+          "noMatch": [
+            "ts3fixes: groupmotiveraise result (switch on): would 23452=1, fixed 23453=0, fixed hh 23454=0, errors 23455=0",
+            "ts3fixes: groupmotiveraise result (switch off): would 23452=1, fixed 23453=0, fixed hh 23454=0, errors 23455=0",
+            "groupmotiveraise result (switch on): would 23452=1, fixed 23453=1, fixed hh 23454=0, errors 23455=0"
+          ]
+        }
+      }
+    },
+    {
+      "id": "force-nemesispartner",
+      "note": "[est 5 min] nemesispartner off then on: EA's TestDeclareNemesis on two NPC Partners at liking -100; off = offered (would 23463), on = hidden (fixed 23464).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "nemesispartner-force"
+      },
+      "timeoutMin": 15,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kNemesisPartner(, |$)": 1,
+        "^ts3fixes: nemesispartner result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: nemesispartner result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: nemesispartner result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kNemesisPartner(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kNemesisPartner, kZzz",
+            "ts3fixes: settings on: kNemesisPartner"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kNemesisPartnerX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: nemesispartner result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: nemesispartner result (switch off): would 23463=1, fixed 23464=0, errors 23465=0"
+          ],
+          "noMatch": [
+            "ts3fixes: nemesispartner result (switch off): would 23463=0, fixed 23464=0, errors 23465=0",
+            "ts3fixes: nemesispartner result (switch on): would 23463=1, fixed 23464=1, errors 23465=0",
+            "nemesispartner result (switch off): would 23463=1, fixed 23464=0, errors 23465=0"
+          ]
+        },
+        "^ts3fixes: nemesispartner result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: nemesispartner result (switch on): would 23463=1, fixed 23464=1, errors 23465=0"
+          ],
+          "noMatch": [
+            "ts3fixes: nemesispartner result (switch on): would 23463=1, fixed 23464=0, errors 23465=0",
+            "ts3fixes: nemesispartner result (switch off): would 23463=1, fixed 23464=0, errors 23465=0",
+            "nemesispartner result (switch on): would 23463=1, fixed 23464=1, errors 23465=0"
+          ]
+        },
+        "^ts3fixes: nemesispartner result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: nemesispartner result (switch on): would 23463=1, fixed 23464=1, errors 23465=2"
+          ],
+          "noMatch": [
+            "ts3fixes: nemesispartner result (switch on): would 23463=1, fixed 23464=1, errors 23465=0",
+            "ts3fixes: nemesispartner result (switch off): would 23463=1, fixed 23464=0, errors 23465=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    },
+    {
+      "id": "force-ceremonylisten",
+      "note": "[est 5 min] ceremonylisten off then on: EA's WeddingCeremony.PostLoad on a ceremony as a load leaves it; off = no listener (would 23456), on = re-added (fixed hh 23458).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "ceremonylisten-force"
+      },
+      "timeoutMin": 15,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kCeremonyListen(, |$)": 1,
+        "^ts3fixes: ceremonylisten result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: ceremonylisten result \\(switch on\\): .*fixed (hh )?\\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: ceremonylisten result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kCeremonyListen(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kCeremonyListen, kZzz",
+            "ts3fixes: settings on: kCeremonyListen"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kCeremonyListenX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: ceremonylisten result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: ceremonylisten result (switch off): would 23456=1, fixed 23457=0, fixed hh 23458=0, errors 23459=0"
+          ],
+          "noMatch": [
+            "ts3fixes: ceremonylisten result (switch off): would 23456=0, fixed 23457=0, fixed hh 23458=0, errors 23459=0",
+            "ts3fixes: ceremonylisten result (switch on): would 23456=1, fixed 23457=1, fixed hh 23458=0, errors 23459=0",
+            "ceremonylisten result (switch off): would 23456=1, fixed 23457=0, fixed hh 23458=0, errors 23459=0"
+          ]
+        },
+        "^ts3fixes: ceremonylisten result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: ceremonylisten result (switch on): would 23456=1, fixed 23457=1, fixed hh 23458=0, errors 23459=2"
+          ],
+          "noMatch": [
+            "ts3fixes: ceremonylisten result (switch on): would 23456=1, fixed 23457=1, fixed hh 23458=0, errors 23459=0",
+            "ts3fixes: ceremonylisten result (switch off): would 23456=1, fixed 23457=0, fixed hh 23458=0, errors 23459=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        },
+        "^ts3fixes: ceremonylisten result \\(switch on\\): .*fixed (hh )?\\d+=[1-9]": {
+          "match": [
+            "ts3fixes: ceremonylisten result (switch on): would 23456=1, fixed 23457=1, fixed hh 23458=0, errors 23459=0",
+            "ts3fixes: ceremonylisten result (switch on): would 23456=0, fixed 23457=0, fixed hh 23458=1, errors 23459=0"
+          ],
+          "noMatch": [
+            "ts3fixes: ceremonylisten result (switch on): would 23456=1, fixed 23457=0, fixed hh 23458=0, errors 23459=0",
+            "ts3fixes: ceremonylisten result (switch off): would 23456=1, fixed 23457=0, fixed hh 23458=0, errors 23459=0",
+            "ceremonylisten result (switch on): would 23456=1, fixed 23457=1, fixed hh 23458=0, errors 23459=0"
+          ]
+        }
+      }
+    }
+  ]
+}

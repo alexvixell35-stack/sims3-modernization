@@ -12,7 +12,7 @@ widens it to them (user rule 12-14: each is an EA bug and the fix keeps EA's own
 selectable Sim, so they act only with both switches on. Single switches: `attractioncallgate` (a gate on an NPC's call),
 `nemesispartner` and `phonedatecooldown` (menu tests; they change no Sim, so no `hh`). Code:
 `mods/ts3fixes/src/DatingFix.cs`, rules in `DatingFixCore.cs`, self-check `tools/selftest/datingfix` (67 rows), repro
-`datingfix-check`, status op `DatingFixCheck`. No counters, nothing saved, no save format change.
+`datingfix-check`, status op `DatingFixCheck` (`status`, `result`). Counters 23440-23468 (would / fixed / errors per fix, section 11); nothing saved, no save format change.
 
 Shipped values used below [verified, tuning XML]: `kMaxMotiveValue` = `kMaxDateMotiveValue` = 10 (commented "Range:
 50-100"), `kMinimumTimeForSuccessfulDate` 3 h, `kBadDateCooldownTime` 4 h, `kAttractionPhoneCallChance` 5 %/day,
@@ -159,6 +159,14 @@ IsValidRelationship) and `nemesisnoromance` (Imminent Nemesis buff) are other de
 - `DatingFixCheck status`: the 7 swaps in place, each refused one with Patch's reason (`missed=`), `wc-hook` (WcHook,
   which carries item 2), per fix how often it acted this session.
 - Build, `refs-resolve-check` (0), `check-live-map --check`, `fix-repro-check`: green.
+
+**Counters and forced repros** (2026-12-21), queue `tools/harness/queues/force-pr1126-1221.json`, built from code, not yet run in game.
+- Counters (block 23440-23479): per fix `would` (the case seen with the switch off, EA's result kept), `fixed` (npc, plus `hh` for the five fixes with a household twin) and `errors`. `DatingFixCheck result` writes one `<sw> result (switch on|off): would ..., fixed ..., [fixed hh ...,] errors ...` line per fix to ts3native.log.
+- `datenpcask-force`: an NPC asks a household Sim through EA's `StartGroupingSituation`. Off the NPC leads (would 23440), on the household Sim leads (fixed hh 23442).
+- `groupmotiveraise-force`: an NPC with Fun 90 joins an NPC's group. Off Fun drops (would 23452), on it is kept (fixed 23453).
+- `nemesispartner-force`: EA's `TestDeclareNemesis` on two NPC Partners at liking -100. Off offered (would 23463), on hidden (fixed 23464).
+- `ceremonylisten-force`: EA's `PostLoad` on a ceremony made by the load constructor. Off no listener (would 23456), on re-added (fixed hh 23458).
+- No forced repro yet for `jiltbreakup`, `dateresult`, `attractioncallgate`, `phonedatecooldown`; `datingfix-check` arms them, and their `_would` / `_fixed` counters show them in play.
 
 ## 12. Still inferred
 

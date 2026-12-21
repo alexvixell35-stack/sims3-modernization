@@ -233301,5 +233301,778 @@
         }
       }
     ]
+  },
+  {
+    "id": "datenpcask-force",
+    "bug": "A date an NPC asked a household Sim on is led by the NPC, and ScoreDateParticipant returns at once for a leader that is not selectable: no date result, cooldown, wish or moodlet (docs/2050)",
+    "fix": "ts3fixes DatingFix.cs: datenpcask (+hh, default on), docs/2050",
+    "save": "Baseline-BP-Spring (an active household with an adult and any instantiated adult NPC)",
+    "note": "Case trace: StartGroupingSituation(initiator, receiver, true) checks CanStartGroupingSituation, then (neither Sim grouped, no other Sim of the NPC's household leading) builds new GroupingSituation(initiator, receiver): the initiator leads; there is no other path that hands the lead to the selectable receiver, and ScoreDateParticipant returns for an unselectable leader. The force step calls it with the NPC as initiator and the household Sim as receiver, after checking both directions pass EA's start test: off the NPC leads (would 23440 up), on the hook swaps the two Sims and the household Sim leads (fixed hh 23442 up, the household scope). Built 2026-12-21 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off would 23440 up; on fixed 23441 (or hh 23442) up; errors 23443 = 0.",
+    "switches": [
+      "datenpcask",
+      "datenpcaskhh"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "datenpcask": false
+        },
+        "mustMatch": "\"datenpcask\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "datenpcask_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an adult household Sim and an adult NPC, both out of any group, that EA lets start a group both ways"
+      },
+      {
+        "cmd": "datenpcask_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: EA's GroupingSituation.StartGroupingSituation(NPC, household Sim, askedForADate true), then the group is exited (CleanUp reason, no scoring)"
+      },
+      {
+        "cmd": "datenpcask_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DatingFixCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "datenpcask result \\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "datenpcask": true,
+          "datenpcaskhh": true
+        },
+        "mustMatch": "\"datenpcask\":true",
+        "waitS": 1,
+        "note": "arm on (datenpcaskhh too)"
+      },
+      {
+        "cmd": "datenpcask_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an adult household Sim and an adult NPC, both out of any group, that EA lets start a group both ways"
+      },
+      {
+        "cmd": "datenpcask_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: EA's GroupingSituation.StartGroupingSituation(NPC, household Sim, askedForADate true), then the group is exited (CleanUp reason, no scoring)"
+      },
+      {
+        "cmd": "datenpcask_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DatingFixCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "datenpcask result \\(switch on\\): [^|]*fixed (hh )?\\d+=[1-9][^|]*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "datenpcask": true,
+          "datenpcaskhh": true
+        },
+        "note": "switches back to the default (on)"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "datenpcask": true,
+          "datenpcaskhh": true
+        },
+        "note": "switches back to the default (on)"
+      },
+      {
+        "cmd": "datenpcask_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "exit any group the two Sims are still in"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"datenpcask force (switch off): NPC Ann Lee asks Bob Hill on a date, leader the NPC; led by the NPC kept 1, swapped 0, errors 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"datenpcask force (switch on): NPC Ann Lee asks Bob Hill on a date, leader the household Sim; led by the NPC kept 0, swapped 1, errors 0; verdict: FIXED\"}",
+          "{\"line\": \"datenpcask force (switch off): NPC Ann Lee asks Bob Hill on a date, leader the NPC; led by the NPC kept 1, swapped 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"datenpcask force (switch on): NPC Ann Lee asks Bob Hill on a date, leader the household Sim; led by the NPC kept 0, swapped 1, errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"datenpcask force (switch off): NPC Ann Lee asks Bob Hill on a date, leader the NPC; led by the NPC kept 1, swapped 0, errors 0; verdict: BROKEN\"}",
+          "{\"line\": \"datenpcask force (switch on): NPC Ann Lee asks Bob Hill on a date, leader the household Sim; led by the NPC kept 0, swapped 1, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\"datenpcask\":false": {
+        "match": [
+          "{\"datenpcask\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"datenpcask\":true}"
+        ]
+      },
+      "\"datenpcask\":true": {
+        "match": [
+          "{\"datenpcask\":true,\"datenpcaskhh\":true}"
+        ],
+        "noMatch": [
+          "{\"datenpcask\":false}"
+        ]
+      },
+      "datenpcask result \\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "datenpcask result (switch off): would 23440=1, fixed 23441=0, fixed hh 23442=0, errors 23443=0"
+        ],
+        "noMatch": [
+          "datenpcask result (switch on): would 23440=1, fixed 23441=1, fixed hh 23442=0, errors 23443=0",
+          "datenpcask result (switch off): would 23440=0, fixed 23441=0, fixed hh 23442=0, errors 23443=0"
+        ]
+      },
+      "datenpcask result \\(switch on\\): [^|]*fixed (hh )?\\d+=[1-9][^|]*errors \\d+=0\\b": {
+        "match": [
+          "datenpcask result (switch on): would 23440=1, fixed 23441=1, fixed hh 23442=0, errors 23443=0",
+          "datenpcask result (switch on): would 23440=0, fixed 23441=0, fixed hh 23442=1, errors 23443=0"
+        ],
+        "noMatch": [
+          "datenpcask result (switch off): would 23440=1, fixed 23441=0, fixed hh 23442=0, errors 23443=0",
+          "datenpcask result (switch on): would 23440=1, fixed 23441=1, fixed hh 23442=0, errors 23443=2",
+          "datenpcask result (switch on): would 23440=1, fixed 23441=0, fixed hh 23442=0, errors 23443=0",
+          "datenpcask result (switch on): would 23440=0, fixed 23441=0, fixed hh 23442=1, errors 23443=2",
+          "datenpcask result (switch on): would 23440=0, fixed 23441=0, fixed hh 23442=0, errors 23443=0 | other result (switch on): would 1=0, fixed 2=5, fixed hh 3=0, errors 4=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "groupmotiveraise-force",
+    "bug": "Joining a group sets Fun and Social to kMax(Date)MotiveValue (shipped 10), lowering them, while the other four motives are only raised (docs/2050)",
+    "fix": "ts3fixes DatingFix.cs: groupmotiveraise (+hh, default on), docs/2050",
+    "save": "Baseline-BP-Spring (any instantiated NPC Sim)",
+    "note": "Case trace: new GroupingSituation adds the leader, then the other Sim through AddParticpant -> OnParticpantAdded; with an unselectable leader it raises Bladder / Hunger / Energy / Hygiene (UpdateMotiveIfNecessary) but writes Fun with SetValue and Social with Motives.SetValue to kMax(Date)MotiveValue unconditionally; no later step restores them. The force step sets the NPC joiner's Fun and Social to 90 and starts EA's group with another NPC as leader: off Fun drops to the tuning value (would 23452 up), on the hook puts 90 back (fixed 23453 up). Setup's motives are restored in cleanup. Built 2026-12-21 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off would 23452 up; on fixed 23453 (or hh 23454) up; errors 23455 = 0.",
+    "switches": [
+      "groupmotiveraise",
+      "groupmotiveraisehh"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "groupmotiveraise": false
+        },
+        "mustMatch": "\"groupmotiveraise\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "groupmotiveraise_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: two adult NPCs out of any group that EA lets start a group"
+      },
+      {
+        "cmd": "groupmotiveraise_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: joiner's Fun and Social set to 90, EA's StartGroupingSituation(leader, joiner, not a date), then the group is exited"
+      },
+      {
+        "cmd": "groupmotiveraise_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DatingFixCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "groupmotiveraise result \\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "groupmotiveraise": true,
+          "groupmotiveraisehh": true
+        },
+        "mustMatch": "\"groupmotiveraise\":true",
+        "waitS": 1,
+        "note": "arm on (groupmotiveraisehh too)"
+      },
+      {
+        "cmd": "groupmotiveraise_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: two adult NPCs out of any group that EA lets start a group"
+      },
+      {
+        "cmd": "groupmotiveraise_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: joiner's Fun and Social set to 90, EA's StartGroupingSituation(leader, joiner, not a date), then the group is exited"
+      },
+      {
+        "cmd": "groupmotiveraise_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DatingFixCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "groupmotiveraise result \\(switch on\\): [^|]*fixed (hh )?\\d+=[1-9][^|]*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "groupmotiveraise": true,
+          "groupmotiveraisehh": true
+        },
+        "note": "switches back to the default (on)"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "groupmotiveraise": true,
+          "groupmotiveraisehh": true
+        },
+        "note": "switches back to the default (on)"
+      },
+      {
+        "cmd": "groupmotiveraise_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "exit the group, put the joiner's Fun and Social back"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"groupmotiveraise force (switch off): Ann Lee joins Bob Hill's group, Fun 90 -> 10; lowered kept 2, put back 0, errors 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"groupmotiveraise force (switch on): Ann Lee joins Bob Hill's group, Fun 90 -> 90; lowered kept 0, put back 2, errors 0; verdict: FIXED\"}",
+          "{\"line\": \"groupmotiveraise force (switch off): Ann Lee joins Bob Hill's group, Fun 90 -> 10; lowered kept 2, put back 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"groupmotiveraise force (switch on): Ann Lee joins Bob Hill's group, Fun 90 -> 90; lowered kept 0, put back 2, errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"groupmotiveraise force (switch off): Ann Lee joins Bob Hill's group, Fun 90 -> 10; lowered kept 2, put back 0, errors 0; verdict: BROKEN\"}",
+          "{\"line\": \"groupmotiveraise force (switch on): Ann Lee joins Bob Hill's group, Fun 90 -> 90; lowered kept 0, put back 2, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\"groupmotiveraise\":false": {
+        "match": [
+          "{\"groupmotiveraise\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"groupmotiveraise\":true}"
+        ]
+      },
+      "\"groupmotiveraise\":true": {
+        "match": [
+          "{\"groupmotiveraise\":true,\"groupmotiveraisehh\":true}"
+        ],
+        "noMatch": [
+          "{\"groupmotiveraise\":false}"
+        ]
+      },
+      "groupmotiveraise result \\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "groupmotiveraise result (switch off): would 23452=1, fixed 23453=0, fixed hh 23454=0, errors 23455=0"
+        ],
+        "noMatch": [
+          "groupmotiveraise result (switch on): would 23452=1, fixed 23453=1, fixed hh 23454=0, errors 23455=0",
+          "groupmotiveraise result (switch off): would 23452=0, fixed 23453=0, fixed hh 23454=0, errors 23455=0"
+        ]
+      },
+      "groupmotiveraise result \\(switch on\\): [^|]*fixed (hh )?\\d+=[1-9][^|]*errors \\d+=0\\b": {
+        "match": [
+          "groupmotiveraise result (switch on): would 23452=1, fixed 23453=1, fixed hh 23454=0, errors 23455=0",
+          "groupmotiveraise result (switch on): would 23452=0, fixed 23453=0, fixed hh 23454=1, errors 23455=0"
+        ],
+        "noMatch": [
+          "groupmotiveraise result (switch off): would 23452=1, fixed 23453=0, fixed hh 23454=0, errors 23455=0",
+          "groupmotiveraise result (switch on): would 23452=1, fixed 23453=1, fixed hh 23454=0, errors 23455=2",
+          "groupmotiveraise result (switch on): would 23452=1, fixed 23453=0, fixed hh 23454=0, errors 23455=0",
+          "groupmotiveraise result (switch on): would 23452=0, fixed 23453=0, fixed hh 23454=1, errors 23455=2",
+          "groupmotiveraise result (switch on): would 23452=0, fixed 23453=0, fixed hh 23454=0, errors 23455=0 | other result (switch on): would 1=0, fixed 2=5, fixed hh 3=0, errors 4=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "nemesispartner-force",
+    "bug": "Declare Nemesis is offered on a steady, fiance(e) or spouse pair: its LTR bits drop the commitment without EA's break-up path (docs/2050)",
+    "fix": "ts3fixes DatingFix.cs: nemesispartner (default on), docs/2050",
+    "save": "Baseline-BP-Spring (any instantiated NPC Sim)",
+    "note": "Case trace: TestDeclareNemesis returns false only when the MakeEnemy bit is set or liking >= 0 (IsPositive); it never looks at the LTR state, and no other test on the social row checks it. The force step makes two NPCs (no MakeEnemy bit) Partner with LTR.ForceChangeState and sets liking -100, then calls EA's test: off it passes (would 23463 up), on the hook hides it (fixed 23464 up). Cleanup puts the old state and liking back (or removes a relationship setup made). Built 2026-12-21 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off would 23463 up; on fixed 23464 up; errors 23465 = 0.",
+    "switches": [
+      "nemesispartner"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "nemesispartner": false
+        },
+        "mustMatch": "\"nemesispartner\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "nemesispartner_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: two adult NPCs made Partner at liking -100"
+      },
+      {
+        "cmd": "nemesispartner_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: EA's SocialTest.TestDeclareNemesis"
+      },
+      {
+        "cmd": "nemesispartner_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DatingFixCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "nemesispartner result \\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "nemesispartner": true
+        },
+        "mustMatch": "\"nemesispartner\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "nemesispartner_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: two adult NPCs made Partner at liking -100"
+      },
+      {
+        "cmd": "nemesispartner_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: EA's SocialTest.TestDeclareNemesis"
+      },
+      {
+        "cmd": "nemesispartner_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DatingFixCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "nemesispartner result \\(switch on\\): [^|]*fixed \\d+=[1-9][^|]*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "nemesispartner": true
+        },
+        "note": "switches back to the default (on)"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "nemesispartner": true
+        },
+        "note": "switches back to the default (on)"
+      },
+      {
+        "cmd": "nemesispartner_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "put the pair's LTR state and liking back"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"nemesispartner force (switch off): Ann Lee and Bob Hill Partner at liking -100, Declare Nemesis offered True; offered kept 1, hidden 0, errors 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"nemesispartner force (switch on): Ann Lee and Bob Hill Partner at liking -100, Declare Nemesis offered False; offered kept 0, hidden 1, errors 0; verdict: FIXED\"}",
+          "{\"line\": \"nemesispartner force (switch off): Ann Lee and Bob Hill Partner at liking -100, Declare Nemesis offered True; offered kept 1, hidden 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"nemesispartner force (switch on): Ann Lee and Bob Hill Partner at liking -100, Declare Nemesis offered False; offered kept 0, hidden 1, errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"nemesispartner force (switch off): Ann Lee and Bob Hill Partner at liking -100, Declare Nemesis offered True; offered kept 1, hidden 0, errors 0; verdict: BROKEN\"}",
+          "{\"line\": \"nemesispartner force (switch on): Ann Lee and Bob Hill Partner at liking -100, Declare Nemesis offered False; offered kept 0, hidden 1, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\"nemesispartner\":false": {
+        "match": [
+          "{\"nemesispartner\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"nemesispartner\":true}"
+        ]
+      },
+      "\"nemesispartner\":true": {
+        "match": [
+          "{\"nemesispartner\":true}"
+        ],
+        "noMatch": [
+          "{\"nemesispartner\":false}"
+        ]
+      },
+      "nemesispartner result \\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "nemesispartner result (switch off): would 23463=1, fixed 23464=0, errors 23465=0"
+        ],
+        "noMatch": [
+          "nemesispartner result (switch on): would 23463=1, fixed 23464=1, errors 23465=0",
+          "nemesispartner result (switch off): would 23463=0, fixed 23464=0, errors 23465=0"
+        ]
+      },
+      "nemesispartner result \\(switch on\\): [^|]*fixed \\d+=[1-9][^|]*errors \\d+=0\\b": {
+        "match": [
+          "nemesispartner result (switch on): would 23463=1, fixed 23464=1, errors 23465=0"
+        ],
+        "noMatch": [
+          "nemesispartner result (switch off): would 23463=1, fixed 23464=0, errors 23465=0",
+          "nemesispartner result (switch on): would 23463=1, fixed 23464=1, errors 23465=2",
+          "nemesispartner result (switch on): would 23463=1, fixed 23464=0, errors 23465=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "ceremonylisten-force",
+    "bug": "A loaded wedding ceremony loses its ring-Sim-died and arch-disposed listeners: both fields are [Persistable(false)] and PostLoad re-adds one only when the field is set (docs/2050)",
+    "fix": "ts3fixes DatingFix.cs: ceremonylisten (+hh, default on), docs/2050",
+    "save": "Baseline-BP-Spring (any world)",
+    "note": "Case trace: the constructor with ring Sims adds both listeners; the load constructor adds none, the fields are not saved, and PostLoad re-adds a listener only when its field is non-null and not completed, so after a load neither comes back and nothing else adds them. The force step builds the ceremony with EA's load constructor (no ring Sims, no arch: unknown scope, so the hh switch counts) and calls EA's PostLoad: off the died listener stays null (would 23456 up), on the hook adds it (fixed hh 23458 up). Cleanup removes the listener and takes the ceremony out of Situation.sAllSituations. Built 2026-12-21 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off would 23456 up; on fixed 23457 (or hh 23458) up; errors 23459 = 0.",
+    "switches": [
+      "ceremonylisten",
+      "ceremonylistenhh"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "ceremonylisten": false
+        },
+        "mustMatch": "\"ceremonylisten\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "ceremonylisten_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a WeddingCeremony made with EA's load constructor (listener fields null, as after a load)"
+      },
+      {
+        "cmd": "ceremonylisten_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: EA's WeddingCeremony.PostLoad"
+      },
+      {
+        "cmd": "ceremonylisten_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DatingFixCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "ceremonylisten result \\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "ceremonylisten": true,
+          "ceremonylistenhh": true
+        },
+        "mustMatch": "\"ceremonylisten\":true",
+        "waitS": 1,
+        "note": "arm on (ceremonylistenhh too)"
+      },
+      {
+        "cmd": "ceremonylisten_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a WeddingCeremony made with EA's load constructor (listener fields null, as after a load)"
+      },
+      {
+        "cmd": "ceremonylisten_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: EA's WeddingCeremony.PostLoad"
+      },
+      {
+        "cmd": "ceremonylisten_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DatingFixCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "ceremonylisten result \\(switch on\\): [^|]*fixed (hh )?\\d+=[1-9][^|]*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "ceremonylisten": true,
+          "ceremonylistenhh": true
+        },
+        "note": "switches back to the default (on)"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "ceremonylisten": true,
+          "ceremonylistenhh": true
+        },
+        "note": "switches back to the default (on)"
+      },
+      {
+        "cmd": "ceremonylisten_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "remove the listener, drop the ceremony from sAllSituations"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"ceremonylisten force (switch off): loaded WeddingCeremony, ring-Sim-died listener before PostLoad False, after False; missing kept 1, re-added 0, errors 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"ceremonylisten force (switch on): loaded WeddingCeremony, ring-Sim-died listener before PostLoad False, after True; missing kept 0, re-added 1, errors 0; verdict: FIXED\"}",
+          "{\"line\": \"ceremonylisten force (switch off): loaded WeddingCeremony, ring-Sim-died listener before PostLoad False, after False; missing kept 1, re-added 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"ceremonylisten force (switch on): loaded WeddingCeremony, ring-Sim-died listener before PostLoad False, after True; missing kept 0, re-added 1, errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"ceremonylisten force (switch off): loaded WeddingCeremony, ring-Sim-died listener before PostLoad False, after False; missing kept 1, re-added 0, errors 0; verdict: BROKEN\"}",
+          "{\"line\": \"ceremonylisten force (switch on): loaded WeddingCeremony, ring-Sim-died listener before PostLoad False, after True; missing kept 0, re-added 1, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\"ceremonylisten\":false": {
+        "match": [
+          "{\"ceremonylisten\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"ceremonylisten\":true}"
+        ]
+      },
+      "\"ceremonylisten\":true": {
+        "match": [
+          "{\"ceremonylisten\":true,\"ceremonylistenhh\":true}"
+        ],
+        "noMatch": [
+          "{\"ceremonylisten\":false}"
+        ]
+      },
+      "ceremonylisten result \\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "ceremonylisten result (switch off): would 23456=1, fixed 23457=0, fixed hh 23458=0, errors 23459=0"
+        ],
+        "noMatch": [
+          "ceremonylisten result (switch on): would 23456=1, fixed 23457=1, fixed hh 23458=0, errors 23459=0",
+          "ceremonylisten result (switch off): would 23456=0, fixed 23457=0, fixed hh 23458=0, errors 23459=0"
+        ]
+      },
+      "ceremonylisten result \\(switch on\\): [^|]*fixed (hh )?\\d+=[1-9][^|]*errors \\d+=0\\b": {
+        "match": [
+          "ceremonylisten result (switch on): would 23456=1, fixed 23457=1, fixed hh 23458=0, errors 23459=0",
+          "ceremonylisten result (switch on): would 23456=0, fixed 23457=0, fixed hh 23458=1, errors 23459=0"
+        ],
+        "noMatch": [
+          "ceremonylisten result (switch off): would 23456=1, fixed 23457=0, fixed hh 23458=0, errors 23459=0",
+          "ceremonylisten result (switch on): would 23456=1, fixed 23457=1, fixed hh 23458=0, errors 23459=2",
+          "ceremonylisten result (switch on): would 23456=1, fixed 23457=0, fixed hh 23458=0, errors 23459=0",
+          "ceremonylisten result (switch on): would 23456=0, fixed 23457=0, fixed hh 23458=1, errors 23459=2",
+          "ceremonylisten result (switch on): would 23456=0, fixed 23457=0, fixed hh 23458=0, errors 23459=0 | other result (switch on): would 1=0, fixed 2=5, fixed hh 3=0, errors 4=0"
+        ]
+      }
+    }
   }
 ]
