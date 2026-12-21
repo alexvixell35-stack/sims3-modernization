@@ -11,8 +11,8 @@ namespace Ts3Fixes
     {
         [Tunable] protected static bool kInstantiator = false;
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
-        [Tunable] public static bool kStudentLeave = false;  // EA bug fix, off (StudentLeave.cs, docs/2143): a student alone in a major can leave the university career, NPC students
-        [Tunable] public static bool kStudentLeaveHh = false;  // the same for household and selected Sims, off (StudentLeave.cs, docs/2143)
+        [Tunable] public static bool kStudentLeave = true;  // ON (EA intent, 2026-12-21); EA bug fix, off (StudentLeave.cs, docs/2143): a student alone in a major can leave the university career, NPC students
+        [Tunable] public static bool kStudentLeaveHh = true;  // ON (EA intent, 2026-12-21); the same for household and selected Sims, off (StudentLeave.cs, docs/2143)
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops
         [Tunable] public static bool kLotTripShortcut = true;      // ... at parks, venues and other homes
         [Tunable] public static bool kBroadcasterThrottle = true;  // off-screen reaction broadcasters pulse less often
