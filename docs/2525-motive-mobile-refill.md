@@ -22,11 +22,11 @@ Effect: any ride, however short, sets the listed motives to full. EA tuned +5 pe
 
 ## Proof status
 
-Not run in game. Offline rows in `MotiveMobileRefillCheck run`.
-
-Forced repro plan: give a household Sim a Motive Mobile, set Hunger, Energy, Social and Fun to -50, put the Sim in as a passenger, and read the motives at 0, 1 and 5 sim-minutes and after `GetOut`.
-- Off: all listed motives are at 100 at once.
-- On: -50, then -45, -40, ... rising 5 per sim-minute; Fun stops at 60, Energy at 70, Social at 30; counter 13320 counts one entry and 13321 counts steps.
+Forced repro `motivemobilerefill-force`, queue `tools/harness/queues/force-motivemobilerefill-1221.json` (Baseline-BP-Spring).
+Built 2026-12-21 from code, not yet run in game. The agent step `motivemobilerefill_force` makes EA's van, sets an NPC
+adult's listed motives to -50 and runs EA's `OnCarEntered`. Off: the motives jump to max, counter 14090 (would) +1.
+On: they stay at -50, 13320 (fixed) +1, 13322 (errors) stays 0. `MotiveMobileRefillCheck("result")` logs the counter line.
+The +5 per sim-minute refill (13321) is not timed by this repro; `MotiveMobileRefillCheck run` checks its rows offline.
 
 ## Overlap
 

@@ -9,12 +9,18 @@ namespace Ts3Fixes
         // MotiveMobileRefillCheck run: one refill step adds EA's delta, stops at EA's cap and at the motive's maximum, and does
         //   nothing at or above the cap (EA's test); the EA tunables resolve and their lengths match.
         //   live: Motive Mobiles in the world, and how many have riders now.
-        //   result  counters 13320-13322
+        //   result  counters 14090 would, 13320 fixed (kept), 13322 errors, 13321 steps; also written to ts3native.log
         public static object MotiveMobileRefillCheck(string what)
         {
             int[] c = PatchCounters();
-            string counters = "motivemobilerefill: kept 13320=" + c[13320] + ", steps 13321=" + c[13321] + ", errors 13322=" + c[13322];
-            if (what == "result") return counters;
+            string counters = "motivemobilerefill: would 14090=" + c[kMmrWould] + ", kept 13320=" + c[13320] + ", steps 13321=" + c[13321] + ", errors 13322=" + c[13322];
+            if (what == "result")
+            {
+                string line = "motivemobilerefill result (switch " + (ShortcutOn("motivemobilerefill") ? "on" : "off") + "): would " + kMmrWould + "=" + c[kMmrWould]
+                    + ", fixed " + kMmrKept + "=" + c[kMmrKept] + ", errors " + kMmrErrors + "=" + c[kMmrErrors] + ", steps " + kMmrStep + "=" + c[kMmrStep];
+                DiagLine(line);
+                return line;
+            }
             if (what != "run") return "motivemobilerefill <run|result>";
             bool on = ShortcutOn("motivemobilerefill");
             bool rows = MmrStep(-50f, 5f, 60f, 100f) == -45f && MmrStep(58f, 5f, 60f, 100f) == 60f && float.IsNaN(MmrStep(60f, 5f, 60f, 100f))

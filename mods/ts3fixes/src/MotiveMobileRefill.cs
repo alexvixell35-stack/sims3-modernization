@@ -23,11 +23,13 @@ namespace Ts3Fixes
     // what EA tuned, which is less than the instant fill players are used to.
     // It applies to every rider: this is an EA bug fix with no teleport, skip or save change.
     //
-    // Counters: [13320] riders whose pre-ride motives were kept on entry, [13321] refill steps applied, [13322] errors.
+    // Counters: [13320] riders whose pre-ride motives were kept on entry, [13321] refill steps applied, [13322] errors,
+    // [14090] would: switch off at runtime, a rider (or carried child) with a listed motive below its maximum entered and
+    // EA's freeze-to-ideal ran (a read-only look at the same motives the on path saves, once per car entry).
     // Check: MotiveMobileRefillChecks.cs.
     public static partial class Fixes
     {
-        const int kMmrKept = 13320, kMmrStep = 13321, kMmrErrors = 13322;
+        const int kMmrKept = 13320, kMmrStep = 13321, kMmrErrors = 13322, kMmrWould = 14090;
 
         static readonly FieldInfo sMmrKinds = typeof(CarMotiveMobile).GetField("kCommoditiesToUpdate", kStaticAll);
         static readonly FieldInfo sMmrDeltas = typeof(CarMotiveMobile).GetField("kCommoditiesToUpdateDeltas", kStaticAll);
@@ -65,6 +67,18 @@ namespace Ts3Fixes
             return v;
         }
 
+        // Would EA's freeze-to-ideal raise a listed motive of this Sim (one below its maximum)?
+        static bool MmrBelowMax(Sim s, CommodityKind[] kinds)
+        {
+            if (s == null || s.HasBeenDestroyed || s.Motives == null || kinds == null) return false;
+            foreach (CommodityKind k in kinds)
+            {
+                Motive m = s.Motives.GetMotive(k);
+                if (m != null && m.Tuning != null && m.Value < m.Tuning.Max) return true;
+            }
+            return false;
+        }
+
         static void MmrRestore(Sim s, CommodityKind[] kinds, float[] v)
         {
             if (s == null || s.HasBeenDestroyed || s.Motives == null || v == null) return;
@@ -86,12 +100,14 @@ namespace Ts3Fixes
                 Sim child = null;
                 try
                 {
+                    kinds = MmrKinds();
+                    if (s != null && s.CarryingChildPosture != null) child = s.CarryingChildPosture.Child;
                     if (ShortcutOn("motivemobilerefill"))
                     {
-                        kinds = MmrKinds();
                         own = MmrSave(s, kinds);
-                        if (s != null && s.CarryingChildPosture != null) { child = s.CarryingChildPosture.Child; kid = MmrSave(child, kinds); }
+                        if (child != null) kid = MmrSave(child, kinds);
                     }
+                    else if (MmrBelowMax(s, kinds) || MmrBelowMax(child, kinds)) c[kMmrWould]++;
                 }
                 catch (ResetException) { throw; }
                 catch (Exception) { c[kMmrErrors]++; own = kid = null; }
