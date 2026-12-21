@@ -500,6 +500,7 @@ namespace Ts3Fixes
                 case "preplancb": return EpLive(typeof(RouteBackoffHook), 4);
                 case "preplancbgreet": return EpLive(typeof(RouteBackoffHook), 4);
                 case "privacyothers": return EpLive(typeof(B12PoHook), 1);
+                case "privacyoutdoor": return EpLive(typeof(PoHook), 2);
                 case "privacyroom": return EpLive(typeof(PrivacyRoomHook), 1);
                 case "privacyshoo": return EpLive(typeof(PrivacyShooHook), 1);
                 case "privacyshoolog": return EpLive(typeof(PrivacyShooHook), 1);

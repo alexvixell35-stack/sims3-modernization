@@ -17,10 +17,11 @@ namespace Ts3Fixes
     // With the switch on, a privacy situation whose room is outside (LotManager.RoomIdIsOutside: 0 or -1) locks nothing and bars
     // nobody; its participants still wash, and EA's intrusion reactions are unchanged. One switch for every Sim: ts3native
     // shares a portal's script answer between Sims (docs/1024), and this only takes a lock away.
-    // Counters: [4126] portal asks left open, [4127] room checks allowed, [4128] errors.
+    // Counters: [4126] portal asks left open, [4127] room checks allowed, [4128] errors, [16360] would-fix (switch off at run
+    // time, hooks installed): an outdoor situation's portal ask into the outside or room check seen, EA's answer kept.
     public static partial class Fixes
     {
-        const int kPoPortal = 4126, kPoRoom = 4127, kPoErrors = 4128;
+        const int kPoPortal = 4126, kPoRoom = 4127, kPoErrors = 4128, kPoWould = 16360;
         static bool sPoOn;
 
         static void ApplyPrivacyOutdoor()
@@ -38,12 +39,20 @@ namespace Ts3Fixes
             return sPoOn && p != null && LotManager.RoomIdIsOutside(p.RoomId);
         }
 
+        // off path (switch off at run time): the same detection, read-only
+        static bool PoWould(PrivacySituation p) { return !sPoOn && p != null && LotManager.RoomIdIsOutside(p.RoomId); }
+
         public class PoHook
         {
             public void PortalHook(PortalPlanEventArgs args)
             {
                 bool outside = false;
-                try { outside = PoOutside((object)this as PrivacySituation); }
+                try
+                {
+                    PrivacySituation p = (object)this as PrivacySituation;
+                    outside = PoOutside(p);
+                    if (!outside && PoWould(p) && args != null && args.RoomTo == p.RoomId) PatchCounters()[kPoWould]++;
+                }
                 catch (Exception) { PatchCounters()[kPoErrors]++; }
                 if (outside)
                 {
@@ -57,7 +66,12 @@ namespace Ts3Fixes
             public bool RoomHook(int srcRoom, Sim sim)
             {
                 bool outside = false;
-                try { outside = PoOutside((object)this as PrivacySituation); }
+                try
+                {
+                    PrivacySituation p = (object)this as PrivacySituation;
+                    outside = PoOutside(p);
+                    if (!outside && PoWould(p)) PatchCounters()[kPoWould]++;
+                }
                 catch (Exception) { PatchCounters()[kPoErrors]++; }
                 if (outside) { PatchCounters()[kPoRoom]++; return true; }
                 return RoomOrig(srcRoom, sim);
