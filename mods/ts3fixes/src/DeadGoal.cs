@@ -28,7 +28,14 @@ namespace Ts3Fixes
     // remembered plans the answers stood for. Rules: DeadGoalCore.cs (tools/selftest/deadgoal).
     public static partial class Fixes
     {
-        const int kDgAnswered = 4064, kDgRemembered = 4065, kDgMsSaved = 4066;
+        const int kDgAnswered = 4064, kDgRemembered = 4065, kDgMsSaved = 4066, kDgCutAnswered = 4129, kDgCutRemembered = 4130;
+        // Cut goals (2026-12-21, ico-1220s): a plan a deadline cut proves nothing, so it was never remembered, and an unseen Sim
+        // sent to a lot out of reach (GoToVirtualHome's random lot "Almost Unreachable Place", no doors) was cut again on every
+        // try, each one the full deadline on the worker plus boattrip's sync plans after it. For an unseen Sim the cut IS the
+        // game's answer: the same plan (same interaction type, plan kind, start, goal, options, age/species) is cut at the same
+        // deadline again. So a cut is remembered under its own key (DgCutKey) and answers only asks from a Sim that is unseen now
+        // (UfWhyCut 0: the Sims the deadlines cut). A seen Sim, or another interaction (another deadline), plans as before.
+        static int sDgCutN;  // cut entries ever remembered: 0 = DgAnswer skips the second lookup
         static readonly DeadGoalCore sDg = new DeadGoalCore();
         static int sDgLines;
 
@@ -62,6 +69,14 @@ namespace Ts3Fixes
                 if (ia != null && ia.Target is Sims3.Gameplay.Core.Lot && ((Sims3.Gameplay.Core.Lot)ia.Target).LotId == gl)
                     return unchecked(gl * 1000003UL) ^ 0xFFFFFFFFUL;  // the whole lot: the cell key of x and z in [-4, 0), off every world
                 return DgCell(gl, goal);
+            }
+
+            // the key of a cut: route options + the interaction type (its deadline kind) + the plan kind; never equal to IaOpts' (< 2^16)
+            static ulong DgCutKey(ulong opts, Sim sim, int kind)
+            {
+                Sims3.Gameplay.Interactions.InteractionInstance ia = sim.CurrentInteraction;
+                ulong t = ia != null ? (ulong)ia.GetType().TypeHandle.Value.ToInt64() : 0UL;  // no string: runs per plan of an unseen Sim
+                return unchecked((t * 0x9E3779B97F4A7C15UL) ^ ((ulong)(kind + 1) << 56) ^ opts) | 0x8000000000000000UL;
             }
 
             static ulong DgCell(ulong gl, Vector3 goal)
@@ -100,13 +115,20 @@ namespace Ts3Fixes
                     object o;
                     int ms;
                     bool any;
-                    if (!sDg.Answer(gl, st, IaOpts(this), FollowerAgeGenderSpecies, System.Environment.TickCount, out o, out ms, out any)) return false;
+                    ulong opts = IaOpts(this);
+                    bool cut = false;
+                    if (!sDg.Answer(gl, st, opts, FollowerAgeGenderSpecies, System.Environment.TickCount, out o, out ms, out any))
+                    {
+                        if (sDgCutN == 0 || UfWhyCut(sim) != 0
+                            || !sDg.Answer(gl, st, DgCutKey(opts, sim, kind), FollowerAgeGenderSpecies, System.Environment.TickCount, out o, out ms, out any)) return false;
+                        cut = true;
+                    }
                     int[] c = PatchCounters();
-                    c[kDgAnswered]++;
+                    c[cut ? kDgCutAnswered : kDgAnswered]++;
                     c[kDgMsSaved] += ms;
                     res = FailFast((RoutePlanResult)o);
                     if (sDgLines < 20 && DiagLine("deadgoal: " + sim.FullName + (player ? " (household) " : " (npc) ") + IaName(sim) + " to lot 0x" + IaLot(goal).ToString("X") + " at " + V(goal)
-                        + ": failed " + (any ? "from " + DeadGoalCore.kAnyStarts + " starts" : "from this start") + " within " + DeadGoalCore.kWindowMs / 1000
+                        + ": " + (cut ? "cut (unseen) " : "failed ") + (any ? "from " + DeadGoalCore.kAnyStarts + " starts" : "from this start") + " within " + DeadGoalCore.kWindowMs / 1000
                         + " s, remembered plan " + ms + " ms, answered without planning")) sDgLines++;
                     return true;
                 }
@@ -118,7 +140,8 @@ namespace Ts3Fixes
             {
                 if (r.mType != RoutePlanResultType.FailedBecauseNoPathToDestination || r.mBlockerType == RouteBlockerType.Sim || r.mBlockerType == RouteBlockerType.Vehicle) return;
                 if (!ShortcutOn("deadgoal") && !ShortcutOn("deadgoalhh")) return;
-                if (PlanWasCut()) { PatchCounters()[4069]++; return; }  // cut, not proven: the next plan may get there
+                bool cut = PlanWasCut();  // cut, not proven: remembered only under the cut key (unseen asks, same interaction type)
+                if (cut) PatchCounters()[4069]++;
                 try
                 {
                     int ms = unchecked((int)((SrcNowUs() - t0) / 1000));
@@ -126,11 +149,14 @@ namespace Ts3Fixes
                     Sim sim = IaSim(kind, from, out start, out goal);
                     bool player;
                     if (sim == null || !DgScope(sim, out player)) return;
+                    if (cut && UfWhyCut(sim) != 0) return;  // seen now: the next plan may run uncut
                     ulong st = DgStart(start), gl = DgGoal(sim, goal, st);
                     if (!DeadGoalCore.Worth(true, gl, ms)) return;
                     ulong cell = DgCell(IaLot(goal), goal);  // a whole-lot key answers only after two cells of the lot failed (DeadGoalCore)
-                    sDg.Remember(gl, st, IaOpts(this), FollowerAgeGenderSpecies, System.Environment.TickCount, ms, r, cell != gl ? cell : 0);
-                    PatchCounters()[kDgRemembered]++;
+                    ulong opts = IaOpts(this);
+                    sDg.Remember(gl, st, cut ? DgCutKey(opts, sim, kind) : opts, FollowerAgeGenderSpecies, System.Environment.TickCount, ms, r, cell != gl ? cell : 0);
+                    if (cut) sDgCutN++;
+                    PatchCounters()[cut ? kDgCutRemembered : kDgRemembered]++;
                 }
                 catch (ResetException) { throw; }
                 catch (Exception) { }
