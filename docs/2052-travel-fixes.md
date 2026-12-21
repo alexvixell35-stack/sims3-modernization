@@ -20,7 +20,7 @@ All default on, one switch per fix: `earlydepcap`, `vachomerezone`, `tripbillsme
   vacation update).
 - Code: `mods/ts3fixes/src/TravelFix1214.cs`. The midlife field copy is `McTravelMerge` in `Batch582hLogic.cs`, next to
   `midlifewishsave`. Rules: `TravelFix1214Core.cs`. Self-check: `tools/selftest/travelfix1214` (36 rows). Repro:
-  `travelfix1214-check`. Status op: `TravelFix1214Check`. No counters and no save format change.
+  `travelfix1214-check`. Status op: `TravelFix1214Check`. Counters 23480-23519 (§10). No save format change.
 - 11 swaps. None of the methods is swapped elsewhere in origin/main or in tonight's combo of unmerged branches. A grep of
   `Patch(` found no swap of `Household.MergeTravelData`, `SimDescription.MergeTravelInformation`, the `GameStates`
   getters, the hooked `TravelUtil` members, `VisaManager` or `TimePortal.TravelToFuture`. `UniTravelFlagHook` swaps
@@ -166,6 +166,24 @@ All default on, one switch per fix: `earlydepcap`, `vachomerezone`, `tripbillsme
 - Repro `travelfix1214-check`: switches off, `TravelFix1214Check status`, switches on, `status`. Expected:
   `hooks=11/11 missed=none errors=0 not-found=none`; switches `00000000` then `11111111`.
 - `node tools/harness/fix-repro-check.ts` and `node tools/static/check-live-map.ts --check`: pass.
+
+
+### Forced repros and counters (2026-12-21)
+
+- Counters, fix i in the order of the switch table (0 earlydepcap .. 7 portalboarding): 23480+i would (the bug case
+  seen with the runtime switch off; EA's result kept), 23488+i fixed, 23496+i errors; 23504-23519 spare. The counter
+  dump names them `<sw>_would`, `<sw>_fixed`, `<sw>_errors`. `TravelFix1214Check result [<sw>]` writes one line per fix,
+  `<sw> result (switch on|off): would ..., fixed ..., errors ...`, to ts3native.log.
+- Forced repros `earlydepcap-force`, `vachomerezone-force`, `tripbillsmerge-force`, queue
+  `tools/harness/queues/force-pr1127-1221.json` (one job each). Agent steps in `ForceTravel1214Handlers.cs` run EA's own
+  method once on throw-away state: the not-in-world getters with one NPC early leaver, the arrival deed step on a
+  temporary household with a rezoned vacation home, `MergeTravelData` on two temporary households. Off must show
+  BROKEN and `would` up, on FIXED and `fixed` up, errors 0. Built from code, not yet run in game.
+- No forced case for the other five; only `travelfix1214-check` arms them, and their counters show in normal play.
+  `midlifetripmerge` and `lasttriptime` hook `SimDescription.MergeTravelInformation`, which rewrites a Sim's traits,
+  skills and outfits and only runs on a travel return (lasttriptime also needs `GameStates.ReturningFromWorld`).
+  `tripcostreset` needs a reset inside the car or van `Run` after the cost is taken: a real trip start. `dyingtripend`
+  needs a trip-over night on vacation with a dying Sim. `portalboarding`'s off arm would really travel to the future.
 
 ## 11. Still inferred
 

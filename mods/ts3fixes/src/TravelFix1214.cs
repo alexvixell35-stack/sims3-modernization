@@ -19,8 +19,11 @@ namespace Ts3Fixes
     // Travel fixes (docs/2052). Eight EA defects around World Adventures, University and Into the Future trips; simler90's
     // core has the same code [verified, decompiled]. One switch each, default on. Only the active household travels, so
     // every hook here acts on household Sims only and a base switch without them would be dead code: each fix is its own
-    // single switch (docs/2052 "Switches"). Rules: TravelFix1214Core.cs, tools/selftest/travelfix1214. No counters,
-    // nothing saved; the numbers are statics read by TravelFix1214Check.
+    // single switch (docs/2052 "Switches"). Rules: TravelFix1214Core.cs, tools/selftest/travelfix1214. Nothing saved.
+    //
+    // Counters (block 23480-23519, fix i = 0..7 in the order below): [23480+i] would (the bug case seen with the runtime
+    // switch off, EA's result kept; the detection is read-only and the same on and off), [23488+i] fixed, [23496+i]
+    // errors; 23504-23519 spare. TravelFix1214Check "status" prints them, "result <sw>" writes one line per fix.
     //
     // 1. earlydepcap: GameStates' two "household members not in the world" counts read only the ids EA stores when the
     //    trip ends, so during a trip the Sims who went home early (World Adventures "Return Home", University drop-outs)
@@ -48,7 +51,11 @@ namespace Ts3Fixes
         static readonly FieldInfo sTrvLastTrip = typeof(VisaManager).GetField("mLastTimeOnVacation", kInstAll);
         static readonly List<object> sTrvRuns = new List<object>();  // travel Runs that took the cost and have not reached their trigger
         static int sTrvLogFrom = -1, sTrvLogTo = -1;  // ApplyTravelFix1214's Patch lines in the applied log
-        static int sTrvEarly, sTrvRezone, sTrvBills, sTrvMidlife, sTrvLast, sTrvRefunds, sTrvDying, sTrvPortal, sTrvErrors;
+        static readonly string[] sTrvNames = { "earlydepcap", "vachomerezone", "tripbillsmerge", "midlifetripmerge", "lasttriptime", "tripcostreset", "dyingtripend", "portalboarding" };
+        static int sTrvErrors;  // legacy: the catch of the released car / van Run hook bodies (unreachable, see TrvRunStart)
+        const int kTrvWould = 23480, kTrvFixed = 23488, kTrvErr = 23496;
+        const int kTrvEarly = 0, kTrvRezone = 1, kTrvBills = 2, kTrvMidlife = 3, kTrvLast = 4, kTrvRefund = 5, kTrvDying = 6, kTrvPortal = 7;
+        static void TrvCount(int baseSlot, int fix) { PatchCounters()[baseSlot + fix]++; }
 
         static void ApplyTravelFix1214()
         {
@@ -77,7 +84,7 @@ namespace Ts3Fixes
         {
             sims = 0; pets = 0;
             List<Sim> early = GameStates.GetEarlyDepartureSims();
-            if (early == null || early.Count == 0 || !ShortcutOn("earlydepcap")) return;
+            if (early == null || early.Count == 0) return;
             Household h = Household.ActiveHousehold;
             foreach (Sim s in early)
             {
@@ -86,7 +93,10 @@ namespace Ts3Fixes
                 int n = TravelFix1214Core.EarlyCount(h != null && d.Household == h, d.IsPregnant);
                 if (d.IsHuman) sims += n; else pets += n;
             }
-            if (sims + pets > 0) sTrvEarly++;
+            if (sims + pets == 0) return;
+            if (ShortcutOn("earlydepcap")) { TrvCount(kTrvFixed, kTrvEarly); return; }
+            TrvCount(kTrvWould, kTrvEarly);  // switch off: EA's count kept
+            sims = 0; pets = 0;
         }
 
         public class TrvCountHook
@@ -94,7 +104,7 @@ namespace Ts3Fixes
             public static int CountHook()
             {
                 int n = CountOrig();
-                try { int s, p; TrvEarly(out s, out p); n += s + p; } catch (Exception) { sTrvErrors++; }
+                try { int s, p; TrvEarly(out s, out p); n += s + p; } catch (Exception) { TrvCount(kTrvErr, kTrvEarly); }
                 return n;
             }
             public static int CountOrig() { return 0; } // receives GameStates.get_NumHouseholdMembersNotInWorldCountingPregnant
@@ -102,16 +112,16 @@ namespace Ts3Fixes
             public static void SplitHook(out int simCount, out int petCount)
             {
                 SplitOrig(out simCount, out petCount);
-                try { int s, p; TrvEarly(out s, out p); simCount += s; petCount += p; } catch (Exception) { sTrvErrors++; }
+                try { int s, p; TrvEarly(out s, out p); simCount += s; petCount += p; } catch (Exception) { TrvCount(kTrvErr, kTrvEarly); }
             }
             public static void SplitOrig(out int simCount, out int petCount) { simCount = 0; petCount = 0; } // receives GameStates.GetNumHouseholdMembersSimsAndPetsNotInWorldCountingPregnant
         }
 
         // ---- 2. vachomerezone --------------------------------------------------------------------------------------
-        // The deeds EA's arrival step refunds as rezoned (its own test), null when none or off.
+        // The deeds EA's arrival step refunds as rezoned (its own test), null when none. Read-only; runs on and off.
         static List<PropertyData> TrvRezoned(Household h)
         {
-            if (!ShortcutOn("vachomerezone") || h == null || h.RealEstateManager == null) return null;
+            if (h == null || h.RealEstateManager == null) return null;
             List<PropertyData> gone = null;
             foreach (PropertyData p in h.RealEstateManager.GetAllVacationHomesInWorld(GameUtils.GetCurrentWorld()))
             {
@@ -128,11 +138,13 @@ namespace Ts3Fixes
             public static void DeedsHook(Household household)
             {
                 List<PropertyData> gone = null;
-                try { gone = TrvRezoned(household); } catch (Exception) { sTrvErrors++; }
+                bool on = false;
+                try { gone = TrvRezoned(household); on = ShortcutOn("vachomerezone"); } catch (Exception) { TrvCount(kTrvErr, kTrvRezone); }
                 DeedsOrig(household);  // refunds them; an exception here leaves the deeds as EA does
                 if (gone == null) return;
-                try { foreach (PropertyData p in gone) if (household.RealEstateManager.RemoveFromProperties(p)) sTrvRezone++; }
-                catch (Exception) { sTrvErrors++; }
+                if (!on) { TrvCount(kTrvWould, kTrvRezone); return; }  // switch off: EA keeps the refunded deeds
+                try { foreach (PropertyData p in gone) if (household.RealEstateManager.RemoveFromProperties(p)) TrvCount(kTrvFixed, kTrvRezone); }
+                catch (Exception) { TrvCount(kTrvErr, kTrvRezone); }
             }
             public static void DeedsOrig(Household household) { } // receives TravelUtil.ProcessDeedsAndMoveInHousehold
         }
@@ -146,13 +158,14 @@ namespace Ts3Fixes
                 try
                 {
                     Household home = (Household)(object)this;
-                    if (travelHouse == null || !ShortcutOn("tripbillsmerge")) return;
+                    if (travelHouse == null) return;
                     int want = TravelFix1214Core.MergedBills(true, home.UnpaidBills, travelHouse.UnpaidBills);
                     if (want == home.UnpaidBills) return;
+                    if (!ShortcutOn("tripbillsmerge")) { TrvCount(kTrvWould, kTrvBills); return; }  // switch off: EA's bills kept
                     home.UnpaidBills = want;
-                    sTrvBills++;
+                    TrvCount(kTrvFixed, kTrvBills);
                 }
-                catch (Exception) { sTrvErrors++; }
+                catch (Exception) { TrvCount(kTrvErr, kTrvBills); }
             }
             public void MergeOrig(Household travelHouse) { } // receives Household.MergeTravelData
         }
@@ -161,13 +174,23 @@ namespace Ts3Fixes
         static void TrvAfterMerge(SimDescription home, SimDescription imported)
         {
             if (home == null || imported == null) return;
-            if (ShortcutOn("midlifetripmerge") && McTravelMerge(home, imported)) sTrvMidlife++;
-            if (!ShortcutOn("lasttriptime") || sTrvLastTrip == null || home.VisaManager == null) return;
-            int stored = (int)sTrvLastTrip.GetValue(home.VisaManager);
-            int want = TravelFix1214Core.LastTrip(true, GameStates.ReturningFromWorld == WorldType.Vacation, SimClock.ElapsedCalendarDays(), stored);
-            if (want == stored) return;
-            sTrvLastTrip.SetValue(home.VisaManager, want);
-            sTrvLast++;
+            try
+            {
+                if (!ShortcutOn("midlifetripmerge")) { if (McTravelWould(home, imported)) TrvCount(kTrvWould, kTrvMidlife); }
+                else if (McTravelMerge(home, imported)) TrvCount(kTrvFixed, kTrvMidlife);
+            }
+            catch (Exception) { TrvCount(kTrvErr, kTrvMidlife); }
+            try
+            {
+                if (sTrvLastTrip == null || home.VisaManager == null) return;
+                int stored = (int)sTrvLastTrip.GetValue(home.VisaManager);
+                int want = TravelFix1214Core.LastTrip(true, GameStates.ReturningFromWorld == WorldType.Vacation, SimClock.ElapsedCalendarDays(), stored);
+                if (want == stored) return;
+                if (!ShortcutOn("lasttriptime")) { TrvCount(kTrvWould, kTrvLast); return; }  // switch off: EA's day kept
+                sTrvLastTrip.SetValue(home.VisaManager, want);
+                TrvCount(kTrvFixed, kTrvLast);
+            }
+            catch (Exception) { TrvCount(kTrvErr, kTrvLast); }
         }
 
         public class TrvMergeHook
@@ -175,18 +198,25 @@ namespace Ts3Fixes
             public void MergeHook(SimDescription importedDescription)
             {
                 MergeOrig(importedDescription);
-                try { TrvAfterMerge((SimDescription)(object)this, importedDescription); } catch (Exception) { sTrvErrors++; }
+                TrvAfterMerge((SimDescription)(object)this, importedDescription);  // each fix catches its own
             }
             public void MergeOrig(SimDescription importedDescription) { } // receives SimDescription.MergeTravelInformation(SimDescription)
         }
 
         // ---- 6. tripcostreset --------------------------------------------------------------------------------------
-        // A Run that takes the cost now is listed; its trigger takes it off. True when listed.
+        // A Run that takes the cost now is listed; its trigger takes it off. True when listed. Listed on and off (read-only:
+        // the switch decides only the refund, so a run that ends lost with the switch off counts as would).
+        // Catches its own errors (counter 23501), so the released Run hook bodies, kept as they were for a Sim asleep in
+        // them (tools/selftest/hookbodies), never reach their own catch (legacy sTrvErrors).
         static bool TrvRunStart(object run, Sim actor, bool alwaysCharged, int cost)
         {
-            if (!ShortcutOn("tripcostreset") || actor == null || !TravelFix1214Core.Paid(alwaysCharged, actor.FamilyFunds, cost)) return false;
-            sTrvRuns.Add(run);
-            return true;
+            try
+            {
+                if (actor == null || !TravelFix1214Core.Paid(alwaysCharged, actor.FamilyFunds, cost)) return false;
+                sTrvRuns.Add(run);
+                return true;
+            }
+            catch (Exception) { TrvCount(kTrvErr, kTrvRefund); return false; }
         }
 
         // never throws: it runs in the hook's finally
@@ -195,11 +225,12 @@ namespace Ts3Fixes
             try
             {
                 bool triggered = !sTrvRuns.Remove(run);
-                if (actor == null || !TravelFix1214Core.Refund(ShortcutOn("tripcostreset"), paid, triggered, threw)) return;
+                if (actor == null || !TravelFix1214Core.Refund(true, paid, triggered, threw)) return;
+                if (!ShortcutOn("tripcostreset")) { TrvCount(kTrvWould, kTrvRefund); return; }  // switch off: the cost stays taken
                 actor.ModifyFunds(cost);
-                sTrvRefunds++;
+                TrvCount(kTrvFixed, kTrvRefund);
             }
-            catch (Exception) { sTrvErrors++; }
+            catch (Exception) { TrvCount(kTrvErr, kTrvRefund); }
         }
 
         public class TrvCarHook
@@ -243,9 +274,10 @@ namespace Ts3Fixes
         }
 
         // ---- 7. dyingtripend ---------------------------------------------------------------------------------------
+        // EA's trip-over night with a dying household member (read-only; on and off). The switch decides the skip.
         static bool TrvDyingSkip(Household h)
         {
-            if (!ShortcutOn("dyingtripend") || GameStates.CurrentDayOfTrip <= GameStates.TripLength) return false;
+            if (GameStates.CurrentDayOfTrip <= GameStates.TripLength) return false;
             bool dying = false;
             foreach (Sim s in h.AllActors) if (s != null && s.IsDying()) { dying = true; break; }
             return TravelFix1214Core.SkipTripOver(true, GameStates.CurrentDayOfTrip, GameStates.TripLength, GameStates.IsTravelling, dying);
@@ -256,17 +288,20 @@ namespace Ts3Fixes
             public void DayHook()
             {
                 bool skip = false;
-                try { skip = TrvDyingSkip((Household)(object)this); } catch (Exception) { sTrvErrors++; }
-                if (skip) { sTrvDying++; return; }  // EA's next midnight call ends the trip and adds the days once
+                bool on = false;
+                try { skip = TrvDyingSkip((Household)(object)this); on = ShortcutOn("dyingtripend"); } catch (Exception) { TrvCount(kTrvErr, kTrvDying); }
+                if (skip && !on) TrvCount(kTrvWould, kTrvDying);  // switch off: EA ends the trip that night
+                else if (skip) { TrvCount(kTrvFixed, kTrvDying); return; }  // EA's next midnight call ends the trip and adds the days once
                 DayOrig();
             }
             public void DayOrig() { } // receives Household.OneDayPassedVacationUpdates
         }
 
         // ---- 8. portalboarding -------------------------------------------------------------------------------------
+        // The actor fails EA's own boarding check (read-only; on and off). The switch decides the refusal.
         static bool TrvPortalRefuse(Sim actor)
         {
-            if (!ShortcutOn("portalboarding") || actor == null) return false;
+            if (actor == null) return false;
             List<Sim> one = new List<Sim>();
             one.Add(actor);
             return TravelFix1214Core.PortalRefuse(true, TravelUtil.FinalBoardingCall(actor.Household, one, WorldName.FutureWorld, false));
@@ -277,14 +312,16 @@ namespace Ts3Fixes
             public bool FutureHook(Sim actor, InteractionInstance ii, Skill futureSkill, List<Sim> followers, List<ulong> simGuids)
             {
                 bool refuse = false;
-                try { refuse = TrvPortalRefuse(actor); } catch (Exception) { sTrvErrors++; }
-                if (!refuse) return FutureOrig(actor, ii, futureSkill, followers, simGuids);
-                sTrvPortal++;
+                bool on = false;
+                try { refuse = TrvPortalRefuse(actor); on = ShortcutOn("portalboarding"); } catch (Exception) { TrvCount(kTrvErr, kTrvPortal); }
+                if (refuse && !on) TrvCount(kTrvWould, kTrvPortal);  // switch off: EA travels anyway
+                if (!refuse || !on) return FutureOrig(actor, ii, futureSkill, followers, simGuids);
+                TrvCount(kTrvFixed, kTrvPortal);
                 try  // EA's failed-boarding branch of TravelToFuture
                 {
                     actor.ShowTNSIfSelectable(Localization.LocalizeString(actor.IsFemale, "Gameplay/Visa/TravelUtil:CantTravelFutureTNS"), StyledNotification.NotificationStyle.kSystemMessage, ObjectGuid.InvalidObjectGuid);
                 }
-                catch (Exception) { sTrvErrors++; }
+                catch (Exception) { TrvCount(kTrvErr, kTrvPortal); }
                 return false;
             }
             public bool FutureOrig(Sim actor, InteractionInstance ii, Skill futureSkill, List<Sim> followers, List<ulong> simGuids) { return false; } // receives TimePortal.TravelToFuture
@@ -308,21 +345,42 @@ namespace Ts3Fixes
         static string TrvSw(string name) { return ShortcutOn(name) ? "1" : "0"; }
 
         // 'status': hooks in place (11 on a full install: the 11 Patch calls of ApplyTravelFix1214), the swaps refused
-        // (missed=, with Patch's reason) and, per fix, how often it acted this session: count reads that added early
-        // leavers, rezoned deeds removed, bill merges, midlife merges, last-trip days set, trip costs refunded, trip-over
-        // nights left to EA's next call, portal trips refused.
+        // (missed=, with Patch's reason) and, per fix, how often it acted this session (fixed counters 23488-23495): count
+        // reads that added early leavers, rezoned deeds removed, bill merges, midlife merges, last-trip days set, trip costs
+        // refunded, trip-over nights left to EA's next call, portal trips refused; errors = the sum of 23496-23503.
+        // 'result': one line per fix "<sw> result (switch on|off): would <slot>=<n>, fixed <slot>=<n>, errors <slot>=<n>",
+        // also written to ts3native.log (the forced repros' queues read it there); 'result <sw>' only that fix's line.
         public static string TravelFix1214Check(string op)
         {
-            if (op != "status") return "travelfix1214 <status>";
+            int[] c = PatchCounters();
+            if (op != null && (op == "result" || op.StartsWith("result ")))
+            {
+                string only = op.Length > 7 ? op.Substring(7).Trim() : null;
+                List<string> lines = new List<string>();
+                for (int i = 0; i < sTrvNames.Length; i++)
+                {
+                    if (only != null && only != sTrvNames[i]) continue;
+                    string line = sTrvNames[i] + " result (switch " + (ShortcutOn(sTrvNames[i]) ? "on" : "off") + "): would " + (kTrvWould + i) + "=" + c[kTrvWould + i]
+                        + ", fixed " + (kTrvFixed + i) + "=" + c[kTrvFixed + i] + ", errors " + (kTrvErr + i) + "=" + c[kTrvErr + i];
+                    DiagLine(line);
+                    lines.Add(line);
+                }
+                if (lines.Count == 0) return "travelfix1214: result: unknown switch " + only;
+                return string.Join("\n", lines.ToArray());
+            }
+            if (op != "status") return "travelfix1214 <status|result [sw]>";
             int hooks = EpSwapCount(typeof(TrvCountHook)) + EpSwapCount(typeof(TrvDeedsHook)) + EpSwapCount(typeof(TrvBillsHook)) + EpSwapCount(typeof(TrvMergeHook))
                 + EpSwapCount(typeof(TrvCarHook)) + EpSwapCount(typeof(TrvVanHook)) + EpSwapCount(typeof(TrvDayHook)) + EpSwapCount(typeof(TrvPortalHook));
             string missing = (sTrvLastTrip == null ? " VisaManager.mLastTimeOnVacation" : "") + (sMcEaFields == null ? " MidlifeCrisisManager-fields" : "");
-            return "travelfix1214: status hooks=" + hooks + "/11 missed=" + TrvMissed()
-                + " earlydepcap=" + sTrvEarly + " vachomerezone=" + sTrvRezone + " tripbillsmerge=" + sTrvBills + " midlifetripmerge=" + sTrvMidlife
-                + " lasttriptime=" + sTrvLast + " tripcostreset=" + sTrvRefunds + " dyingtripend=" + sTrvDying + " portalboarding=" + sTrvPortal
-                + " runs-open=" + sTrvRuns.Count + " errors=" + sTrvErrors + " not-found=" + (missing.Length == 0 ? "none" : missing.Trim())
-                + " switches=" + TrvSw("earlydepcap") + TrvSw("vachomerezone") + TrvSw("tripbillsmerge") + TrvSw("midlifetripmerge")
-                + TrvSw("lasttriptime") + TrvSw("tripcostreset") + TrvSw("dyingtripend") + TrvSw("portalboarding");
+            int errors = 0;
+            string acted = "";
+            errors += sTrvErrors;
+            for (int i = 0; i < sTrvNames.Length; i++) { errors += c[kTrvErr + i]; acted += " " + sTrvNames[i] + "=" + c[kTrvFixed + i]; }
+            string sw = "";
+            foreach (string n in sTrvNames) sw += TrvSw(n);
+            return "travelfix1214: status hooks=" + hooks + "/11 missed=" + TrvMissed() + acted
+                + " runs-open=" + sTrvRuns.Count + " errors=" + errors + " not-found=" + (missing.Length == 0 ? "none" : missing.Trim())
+                + " switches=" + sw;
         }
     }
 }

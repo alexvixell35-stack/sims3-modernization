@@ -118,6 +118,13 @@ namespace Ts3Fixes
             return true;
         }
 
+        // midlifetripmerge would (switch off): the same case McTravelMerge copies, read-only.
+        static bool McTravelWould(SimDescription home, SimDescription imported)
+        {
+            MidlifeCrisisManager from = imported.MidlifeCrisisManager;
+            return from != null && sMcEaFields != null && home.MidlifeCrisisManager != from;
+        }
+
         // ---- B8b §2 innerbeautyonce (tuning kInnerBeautyOnce) ------------------------------------------------------------
         // [verified] Each Inner Beauty buff instance adds its own kDidMeanSocial listener (unfiltered), each bound to
         // that instance's OnDidMeanSocial, which acts on e.Actor, not on its own Sim. With N Inner Beauty Sims one mean social runs N

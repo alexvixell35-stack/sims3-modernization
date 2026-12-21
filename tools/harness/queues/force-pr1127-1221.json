@@ -1,0 +1,229 @@
+{
+  "note": "Forced repros of PR 1127 (docs/2052, 2026-12-21): earlydepcap, vachomerezone, tripbillsmerge off then on (runtime switches, default on); one job each. midlifetripmerge, lasttriptime, tripcostreset, dyingtripend, portalboarding have no forced case (docs/2052 Proof status); travelfix1214-check arms them. Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-earlydepcap",
+      "note": "[est 8 min] earlydepcap off then on: EA's not-in-world getters with one NPC early leaver; off = 0 (would 23480), on = 1 (fixed 23488).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "earlydepcap-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kEarlyDepCap(, |$)": 1,
+        "^ts3fixes: earlydepcap result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: earlydepcap result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: earlydepcap result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: earlydepcap result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: earlydepcap result (switch off): would 23480=1, fixed 23488=0, errors 23496=0"
+          ],
+          "noMatch": [
+            "ts3fixes: earlydepcap result (switch off): would 23480=0, fixed 23488=0, errors 23496=0",
+            "ts3fixes: earlydepcap result (switch on): would 23480=1, fixed 23488=1, errors 23496=0",
+            "earlydepcap result (switch off): would 23480=1, fixed 23488=0, errors 23496=0"
+          ]
+        },
+        "^ts3fixes: earlydepcap result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: earlydepcap result (switch on): would 23480=1, fixed 23488=1, errors 23496=0"
+          ],
+          "noMatch": [
+            "ts3fixes: earlydepcap result (switch on): would 23480=1, fixed 23488=0, errors 23496=0",
+            "ts3fixes: earlydepcap result (switch off): would 23480=1, fixed 23488=0, errors 23496=0",
+            "earlydepcap result (switch on): would 23480=1, fixed 23488=1, errors 23496=0"
+          ]
+        },
+        "^ts3fixes: earlydepcap result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: earlydepcap result (switch on): would 23480=1, fixed 23488=1, errors 23496=2"
+          ],
+          "noMatch": [
+            "ts3fixes: earlydepcap result (switch on): would 23480=1, fixed 23488=1, errors 23496=0",
+            "ts3fixes: earlydepcap result (switch off): would 23480=1, fixed 23488=0, errors 23496=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        },
+        "^ts3fixes: settings on: (.*, )?kEarlyDepCap(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kEarlyDepCap, kZzz",
+            "ts3fixes: settings on: kEarlyDepCap"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kEarlyDepCapX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        }
+      }
+    },
+    {
+      "id": "force-vachomerezone",
+      "note": "[est 8 min] vachomerezone off then on: EA's arrival deed step on a temporary household with a rezoned vacation home; off = deed kept (would 23481), on = removed (fixed 23489).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "vachomerezone-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kVacHomeRezone(, |$)": 1,
+        "^ts3fixes: vachomerezone result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: vachomerezone result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: vachomerezone result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: vachomerezone result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: vachomerezone result (switch off): would 23481=1, fixed 23489=0, errors 23497=0"
+          ],
+          "noMatch": [
+            "ts3fixes: vachomerezone result (switch off): would 23481=0, fixed 23489=0, errors 23497=0",
+            "ts3fixes: vachomerezone result (switch on): would 23481=1, fixed 23489=1, errors 23497=0",
+            "vachomerezone result (switch off): would 23481=1, fixed 23489=0, errors 23497=0"
+          ]
+        },
+        "^ts3fixes: vachomerezone result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: vachomerezone result (switch on): would 23481=1, fixed 23489=1, errors 23497=0"
+          ],
+          "noMatch": [
+            "ts3fixes: vachomerezone result (switch on): would 23481=1, fixed 23489=0, errors 23497=0",
+            "ts3fixes: vachomerezone result (switch off): would 23481=1, fixed 23489=0, errors 23497=0",
+            "vachomerezone result (switch on): would 23481=1, fixed 23489=1, errors 23497=0"
+          ]
+        },
+        "^ts3fixes: vachomerezone result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: vachomerezone result (switch on): would 23481=1, fixed 23489=1, errors 23497=2"
+          ],
+          "noMatch": [
+            "ts3fixes: vachomerezone result (switch on): would 23481=1, fixed 23489=1, errors 23497=0",
+            "ts3fixes: vachomerezone result (switch off): would 23481=1, fixed 23489=0, errors 23497=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        },
+        "^ts3fixes: settings on: (.*, )?kVacHomeRezone(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kVacHomeRezone, kZzz",
+            "ts3fixes: settings on: kVacHomeRezone"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kVacHomeRezoneX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        }
+      }
+    },
+    {
+      "id": "force-tripbillsmerge",
+      "note": "[est 8 min] tripbillsmerge off then on: EA's MergeTravelData on temporary households, trip copy 300 unpaid; off = 0 at home (would 23482), on = 300 (fixed 23490).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "tripbillsmerge-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kTripBillsMerge(, |$)": 1,
+        "^ts3fixes: tripbillsmerge result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: tripbillsmerge result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: tripbillsmerge result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: tripbillsmerge result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: tripbillsmerge result (switch off): would 23482=1, fixed 23490=0, errors 23498=0"
+          ],
+          "noMatch": [
+            "ts3fixes: tripbillsmerge result (switch off): would 23482=0, fixed 23490=0, errors 23498=0",
+            "ts3fixes: tripbillsmerge result (switch on): would 23482=1, fixed 23490=1, errors 23498=0",
+            "tripbillsmerge result (switch off): would 23482=1, fixed 23490=0, errors 23498=0"
+          ]
+        },
+        "^ts3fixes: tripbillsmerge result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: tripbillsmerge result (switch on): would 23482=1, fixed 23490=1, errors 23498=0"
+          ],
+          "noMatch": [
+            "ts3fixes: tripbillsmerge result (switch on): would 23482=1, fixed 23490=0, errors 23498=0",
+            "ts3fixes: tripbillsmerge result (switch off): would 23482=1, fixed 23490=0, errors 23498=0",
+            "tripbillsmerge result (switch on): would 23482=1, fixed 23490=1, errors 23498=0"
+          ]
+        },
+        "^ts3fixes: tripbillsmerge result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: tripbillsmerge result (switch on): would 23482=1, fixed 23490=1, errors 23498=2"
+          ],
+          "noMatch": [
+            "ts3fixes: tripbillsmerge result (switch on): would 23482=1, fixed 23490=1, errors 23498=0",
+            "ts3fixes: tripbillsmerge result (switch off): would 23482=1, fixed 23490=0, errors 23498=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        },
+        "^ts3fixes: settings on: (.*, )?kTripBillsMerge(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kTripBillsMerge, kZzz",
+            "ts3fixes: settings on: kTripBillsMerge"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kTripBillsMergeX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        }
+      }
+    }
+  ]
+}

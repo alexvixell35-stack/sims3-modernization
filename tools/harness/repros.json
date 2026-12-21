@@ -255829,5 +255829,590 @@
         }
       }
     ]
+  },
+  {
+    "id": "earlydepcap-force",
+    "bug": "GameStates' two 'household members not in the world' counts read only mEarlyDepartureIds (filled when the trip ends), so during a trip the Sims who went home early count nowhere and a household of 8 can add a 9th (docs/2052 §1)",
+    "fix": "ts3fixes TravelFix1214.cs: earlydepcap (default on), docs/2052",
+    "save": "Baseline-BP-Spring (home world)",
+    "note": "Case trace: NumHouseholdMembersNotInWorldCountingPregnant and GetNumHouseholdMembersSimsAndPetsNotInWorldCountingPregnant return 0 when sTravelData is null and otherwise sum mEarlyDepartureIds plus the left-behind counts; mEarlyDepartures (the live list PerformEarlyDepartureToHomeWorld / AddEarlyDepartureSim fill) is never read, and no other path adds them. The force step sets a fresh TravelData whose mEarlyDepartures holds one NPC (out of the active household) for the length of one synchronous call to both EA getters, then puts sTravelData back to null. Built 2026-12-21 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off would 23480 up; on fixed 23488 up; errors 23496 = 0.",
+    "switches": [
+      "earlydepcap"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "earlydepcap": false
+        },
+        "mustMatch": "\"earlydepcap\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "earlydepcap_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC Sim out of the active household"
+      },
+      {
+        "cmd": "earlydepcap_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: EA's two not-in-world getters with one early leaver (TravelData set for this call only)"
+      },
+      {
+        "cmd": "earlydepcap_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TravelFix1214Check",
+          "args": [
+            "result earlydepcap"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "earlydepcap": true
+        },
+        "mustMatch": "\"earlydepcap\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "earlydepcap_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC Sim out of the active household"
+      },
+      {
+        "cmd": "earlydepcap_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: EA's two not-in-world getters with one early leaver (TravelData set for this call only)"
+      },
+      {
+        "cmd": "earlydepcap_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TravelFix1214Check",
+          "args": [
+            "result earlydepcap"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "earlydepcap": true
+        },
+        "note": "switches back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "earlydepcap": true
+        },
+        "note": "switches back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"earlydepcap force (switch off): one NPC early leaver (Ann Lee), EA's not-in-world count 0, sims+pets 0; would 1, fixed 0, errors 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"earlydepcap force (switch on): one NPC early leaver (Ann Lee), EA's not-in-world count 0, sims+pets 0; would 0, fixed 1, errors 0; verdict: FIXED\"}",
+          "{\"line\": \"earlydepcap force (switch off): one NPC early leaver (Ann Lee), EA's not-in-world count 0, sims+pets 0; would 0, fixed 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"earlydepcap force (switch on): one NPC early leaver (Ann Lee), EA's not-in-world count 0, sims+pets 0; would 0, fixed 1, errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"earlydepcap force (switch off): one NPC early leaver (Ann Lee), EA's not-in-world count 0, sims+pets 0; would 1, fixed 0, errors 0; verdict: BROKEN\"}",
+          "{\"line\": \"earlydepcap force (switch on): one NPC early leaver (Ann Lee), EA's not-in-world count 0, sims+pets 0; would 0, fixed 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\"earlydepcap\":false": {
+        "match": [
+          "{\"earlydepcap\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"earlydepcap\":true}"
+        ]
+      },
+      "\"earlydepcap\":true": {
+        "match": [
+          "{\"earlydepcap\":true}"
+        ],
+        "noMatch": [
+          "{\"earlydepcap\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "earlydepcap result (switch off): would 23480=1, fixed 23488=0, errors 23496=0"
+        ],
+        "noMatch": [
+          "earlydepcap result (switch on): would 23480=1, fixed 23488=1, errors 23496=0",
+          "earlydepcap result (switch off): would 23480=0, fixed 23488=0, errors 23496=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "earlydepcap result (switch on): would 23480=1, fixed 23488=1, errors 23496=0"
+        ],
+        "noMatch": [
+          "earlydepcap result (switch off): would 23480=1, fixed 23488=0, errors 23496=0",
+          "earlydepcap result (switch on): would 23480=1, fixed 23488=1, errors 23496=2",
+          "earlydepcap result (switch on): would 23480=1, fixed 23488=0, errors 23496=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "vachomerezone-force",
+    "bug": "TravelUtil.ProcessDeedsAndMoveInHousehold refunds a vacation home whose lot was rezoned but removes it from a copy of the list only: the deed stays and is refunded on every trip (docs/2052 §2)",
+    "fix": "ts3fixes TravelFix1214.cs: vachomerezone (default on), docs/2052",
+    "save": "Baseline-BP-Spring (home world)",
+    "note": "Case trace: ProcessDeedsAndMoveInHousehold takes GetAllVacationHomesInWorld (a new list), refunds every deed whose lot exists and is not kEP1_PlayerOwnable, removes it from that copy only, then ChooseHomeLot returns the base camp when the copy is empty; nothing touches RealEstateManager.mAllProperties. The force step gives a temporary household (never in the household list) one VacationHome deed for a residential lot of this world and calls EA's method once; it refuses a world with a base camp (EA would move the household in). Built 2026-12-21 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off would 23481 up; on fixed 23489 up; errors 23497 = 0.",
+    "switches": [
+      "vachomerezone"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "vachomerezone": false
+        },
+        "mustMatch": "\"vachomerezone\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "vachomerezone_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a temporary household with one vacation-home deed on a residential lot"
+      },
+      {
+        "cmd": "vachomerezone_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: EA's TravelUtil.ProcessDeedsAndMoveInHousehold"
+      },
+      {
+        "cmd": "vachomerezone_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "vachomerezone_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "remove the temporary objects"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TravelFix1214Check",
+          "args": [
+            "result vachomerezone"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "vachomerezone": true
+        },
+        "mustMatch": "\"vachomerezone\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "vachomerezone_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a temporary household with one vacation-home deed on a residential lot"
+      },
+      {
+        "cmd": "vachomerezone_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: EA's TravelUtil.ProcessDeedsAndMoveInHousehold"
+      },
+      {
+        "cmd": "vachomerezone_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "vachomerezone_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "remove the temporary objects"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TravelFix1214Check",
+          "args": [
+            "result vachomerezone"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "vachomerezone": true
+        },
+        "note": "switches back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "vachomerezone": true
+        },
+        "note": "switches back to the default"
+      },
+      {
+        "cmd": "vachomerezone_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "remove the temporary objects"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"vachomerezone force (switch off): one rezoned vacation-home deed refunded by EA, deeds left after 1; would 1, fixed 0, errors 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"vachomerezone force (switch on): one rezoned vacation-home deed refunded by EA, deeds left after 1; would 0, fixed 1, errors 0; verdict: FIXED\"}",
+          "{\"line\": \"vachomerezone force (switch off): one rezoned vacation-home deed refunded by EA, deeds left after 1; would 0, fixed 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"vachomerezone force (switch on): one rezoned vacation-home deed refunded by EA, deeds left after 1; would 0, fixed 1, errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"vachomerezone force (switch off): one rezoned vacation-home deed refunded by EA, deeds left after 1; would 1, fixed 0, errors 0; verdict: BROKEN\"}",
+          "{\"line\": \"vachomerezone force (switch on): one rezoned vacation-home deed refunded by EA, deeds left after 1; would 0, fixed 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\"vachomerezone\":false": {
+        "match": [
+          "{\"vachomerezone\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"vachomerezone\":true}"
+        ]
+      },
+      "\"vachomerezone\":true": {
+        "match": [
+          "{\"vachomerezone\":true}"
+        ],
+        "noMatch": [
+          "{\"vachomerezone\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "vachomerezone result (switch off): would 23481=1, fixed 23489=0, errors 23497=0"
+        ],
+        "noMatch": [
+          "vachomerezone result (switch on): would 23481=1, fixed 23489=1, errors 23497=0",
+          "vachomerezone result (switch off): would 23481=0, fixed 23489=0, errors 23497=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "vachomerezone result (switch on): would 23481=1, fixed 23489=1, errors 23497=0"
+        ],
+        "noMatch": [
+          "vachomerezone result (switch off): would 23481=1, fixed 23489=0, errors 23497=0",
+          "vachomerezone result (switch on): would 23481=1, fixed 23489=1, errors 23497=2",
+          "vachomerezone result (switch on): would 23481=1, fixed 23489=0, errors 23497=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "tripbillsmerge-force",
+    "bug": "Household.MergeTravelData copies funds, name, wardrobe and the real-estate manager of the travel household but not mUnpaidBills: restaurant, bar and Eiffel Tower charges of a trip never reach the home bills (docs/2052 §3)",
+    "fix": "ts3fixes TravelFix1214.cs: tripbillsmerge (default on), docs/2052",
+    "save": "Baseline-BP-Spring (home world)",
+    "note": "Case trace: MergeTravelData is the only place the returning travel household's state is copied into the home one (GameStates' return path); it assigns twelve fields and never mUnpaidBills, and no later step reads the travel copy's bills. The force step calls EA's MergeTravelData on two temporary households (never in the household list), the travel copy with 300 unpaid and the home copy with 0. Built 2026-12-21 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off would 23482 up; on fixed 23490 up; errors 23498 = 0.",
+    "switches": [
+      "tripbillsmerge"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "tripbillsmerge": false
+        },
+        "mustMatch": "\"tripbillsmerge\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "tripbillsmerge_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: two temporary households, travel copy 300 unpaid"
+      },
+      {
+        "cmd": "tripbillsmerge_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: EA's Household.MergeTravelData(travel)"
+      },
+      {
+        "cmd": "tripbillsmerge_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "tripbillsmerge_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "remove the temporary objects"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TravelFix1214Check",
+          "args": [
+            "result tripbillsmerge"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "tripbillsmerge": true
+        },
+        "mustMatch": "\"tripbillsmerge\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "tripbillsmerge_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: two temporary households, travel copy 300 unpaid"
+      },
+      {
+        "cmd": "tripbillsmerge_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: EA's Household.MergeTravelData(travel)"
+      },
+      {
+        "cmd": "tripbillsmerge_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "tripbillsmerge_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "remove the temporary objects"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TravelFix1214Check",
+          "args": [
+            "result tripbillsmerge"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "tripbillsmerge": true
+        },
+        "note": "switches back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "tripbillsmerge": true
+        },
+        "note": "switches back to the default"
+      },
+      {
+        "cmd": "tripbillsmerge_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "remove the temporary objects"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"tripbillsmerge force (switch off): trip copy unpaid 300, home unpaid after EA's merge 0; would 1, fixed 0, errors 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"tripbillsmerge force (switch on): trip copy unpaid 300, home unpaid after EA's merge 0; would 0, fixed 1, errors 0; verdict: FIXED\"}",
+          "{\"line\": \"tripbillsmerge force (switch off): trip copy unpaid 300, home unpaid after EA's merge 0; would 0, fixed 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"tripbillsmerge force (switch on): trip copy unpaid 300, home unpaid after EA's merge 0; would 0, fixed 1, errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"tripbillsmerge force (switch off): trip copy unpaid 300, home unpaid after EA's merge 0; would 1, fixed 0, errors 0; verdict: BROKEN\"}",
+          "{\"line\": \"tripbillsmerge force (switch on): trip copy unpaid 300, home unpaid after EA's merge 0; would 0, fixed 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\"tripbillsmerge\":false": {
+        "match": [
+          "{\"tripbillsmerge\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"tripbillsmerge\":true}"
+        ]
+      },
+      "\"tripbillsmerge\":true": {
+        "match": [
+          "{\"tripbillsmerge\":true}"
+        ],
+        "noMatch": [
+          "{\"tripbillsmerge\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "tripbillsmerge result (switch off): would 23482=1, fixed 23490=0, errors 23498=0"
+        ],
+        "noMatch": [
+          "tripbillsmerge result (switch on): would 23482=1, fixed 23490=1, errors 23498=0",
+          "tripbillsmerge result (switch off): would 23482=0, fixed 23490=0, errors 23498=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "tripbillsmerge result (switch on): would 23482=1, fixed 23490=1, errors 23498=0"
+        ],
+        "noMatch": [
+          "tripbillsmerge result (switch off): would 23482=1, fixed 23490=0, errors 23498=0",
+          "tripbillsmerge result (switch on): would 23482=1, fixed 23490=1, errors 23498=2",
+          "tripbillsmerge result (switch on): would 23482=1, fixed 23490=0, errors 23498=0"
+        ]
+      }
+    }
   }
 ]

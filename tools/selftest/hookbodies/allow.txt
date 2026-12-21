@@ -11,3 +11,14 @@ SwPetAdoptHook.InitHook@v0.3.4  as SwAbuseHook.InitHook
 SwPutUpHook.InitHook@v0.3.4  as SwAbuseHook.InitHook
 SlResetHook.ResetHook#locals@v0.3.4  its old frames are lost anyway (see SlResetHook.ResetHook): no frame of v0.3.4 resumes in the new body
 VnInst.RunOrig@v0.3.4  v0.3.4's RunOrig was the stub of InteractionInstance.RunInteractionWithoutCleanup: its own body never ran, its saved frame carries the game's IL checksum, which the same-named method here does not have, so savedstacks resumes it in the game's method (ApplyCloudedVenues adds that to sStubs, switch or not; docs/1016; the hook frame lands in VnInst.RunInteractionWithoutCleanup, tools/selftest/savedlanding); reviewed 2026-12-15
+# v0.3.6 -> PR 1127 forced repros (2026-12-21): counters 23480-23519 replace the released statics in the travel hooks; none of these bodies can hold a sleeping Sim in a save:
+TrvCountHook.CountHook  getter hook, no sleep: it runs and returns inside one script call, so no saved frame is in it
+TrvCountHook.SplitHook  as TrvCountHook.CountHook
+TrvDeedsHook.DeedsHook  runs on world arrival inside the travel load, where no save happens
+TrvBillsHook.MergeHook  runs on the home-world return inside the travel load, where no save happens
+TrvMergeHook.MergeHook  as TrvBillsHook.MergeHook
+TrvDayHook.DayHook  midnight vacation update on a trip; its only sleep is EA's modal trip-over dialog, and the game cannot save while a modal dialog is open
+TrvPortalHook.FutureHook  the time portal's travel start: EA's TravelToFuture ends in a world change, so a save never holds a frame in it
+TrvDeedsHook.DeedsHook#locals  one bool local added (switch read once); no saved frame is in it (see TrvDeedsHook.DeedsHook)
+TrvDayHook.DayHook#locals  one bool local added (switch read once); no save while its modal dialog is open (see TrvDayHook.DayHook)
+TrvPortalHook.FutureHook#locals  one bool local added (switch read once); no saved frame is in it (see TrvPortalHook.FutureHook)
