@@ -14,7 +14,7 @@ Switches (all default on), one pair per fix: `consignfeedbackscale`, `hecklefail
 `horsethoughtballoon`, each with an `...hh` switch. The base switch never acts when a household, selected or
 unknown-scope Sim is involved; the `hh` switch widens it to them (each is an EA bug and the fix keeps EA's own path).
 Code: `mods/ts3fixes/src/MathScan.cs`, rules in `MathScanCore.cs`, self-check `tools/selftest/mathscan` (38 rows), repro
-`mathscan-check`, status op `MathScanCheck`. No counters, nothing saved.
+`mathscan-check`, status op `MathScanCheck`. Counters 22520-22559 (end of this doc), nothing saved.
 
 ## Units [verified]
 
@@ -135,3 +135,14 @@ A class's tuning XML is the instance FNV-64 of its lower-case full name (checked
   event listener]. A guard skips the fix if a second call starts inside the first.
 - Other packages (EP, store) could ship their own tuning for these classes; only the base `GameplayData.package` was
   read. The status line prints what the game loaded.
+
+## Counters and forced repros
+
+Counters (block 22520-22559): 22520 errors for all four; per fix `fixed` / `would` (the case seen with the switch off or
+the Sim out of scope, EA's value kept): consignfeedbackscale 22521 / 22522, hecklefailscale 22523 / 22524, ufogemweights
+22525 / 22526, horsethoughtballoon 22527 / 22528. `MathScanCheck "result <switch>"` writes
+`<switch> result (switch on|off): would .., fixed .., errors ..` to ts3native.log. Forced repros `<switch>-force` (agent
+steps `<switch>_force`, ForceMathScanHandlers.cs) call EA's own methods: the daily consignment alarm with the
+consignments swapped out, the heckle getter during a SingAGram, the UFO gem reward 40 times, the feed balloon roll 40
+times. One job each in `tools/harness/queues/force-pr1103-1221.json`: off must say BROKEN with `would` up, on FIXED with
+`fixed` up and errors 0. Built from code, not yet run in game.

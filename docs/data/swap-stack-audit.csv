@@ -1517,3 +1517,9 @@ BDb3DecadesHook.DisposeHook,PinballMachineDecades,Dispose,AlarmSib1205.cs,Dispos
 BDb3ArcadeHook.DisposeHook,BBallArcade,Dispose,AlarmSib1205.cs,DisposeOrig,no,row written by hand from the decompiled source (vfx stop / alarm kill / base.Destroy; no yield),AlarmSib1205,keep
 AsHoneyHook.ProduceHoneyHook,BeekeepingBox,ProduceHoney,AlarmSib1205.cs,ProduceHoneyOrig,no,row written by hand from the decompiled source (alarm callback; list work and RemoveAlarm; no yield),AlarmSib1205,keep
 AsGypsyCleanupHook.CleanupHook,sAsGypsy,Cleanup,AlarmSib1205.cs,CleanupOrig,?,row written by hand from the decompiled source; call graph not rerun (Cleanup > base.Cleanup / alarm removes / vfx stop),AlarmSib1205,"keep, stub remap (SavedStacks.cs)"
+MthConsignHook.ConsignHook,ConsignmentRegister,OnDailyAlarm,MathScan.cs,ConsignOrig,yes,ConsignmentRegister::OnDailyAlarm > Mailbox::AddMail > .. 2 .. > StateMachineClient::RequestState,MathScan,"keep, stub remap (SavedStacks.cs)"
+MthConsignHook.PotionHook,PotionShopConsignmentRegister,OnDailyAlarm,MathScan.cs,PotionOrig,yes,PotionShopConsignmentRegister::OnDailyAlarm > Mailbox::AddMail > .. 2 .. > StateMachineClient::RequestState,MathScan,"keep, stub remap (SavedStacks.cs)"
+MthConsignHook.BotHook,BotShopRegister,OnDailyAlarm,MathScan.cs,BotOrig,yes,BotShopRegister::OnDailyAlarm > Mailbox::AddMail > .. 2 .. > StateMachineClient::RequestState,MathScan,"keep, stub remap (SavedStacks.cs)"
+MthHeckleHook.HeckleHook,PerformanceCareer,get_ChanceOfHeckleFail,MathScan.cs,HeckleOrig,no,no path to a yield in 1 overload(s),MathScan,keep
+MthUfoHook.RewardHook,travel,GiveReward,MathScan.cs,RewardOrig,?,not found in the index: travel::GiveReward,MathScan,"keep, stub remap (SavedStacks.cs)"
+MthBalloonHook.StartHook,Sim.FeedHarvestable,StartFeedHarvestable,MathScan.cs,StartOrig,yes,Sim+FeedHarvestable::StartFeedHarvestable > Sim::GetThumbnailKey > .. 5 .. > Simulator::Sleep,MathScan,"keep, stub remap (SavedStacks.cs)"
