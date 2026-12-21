@@ -637,7 +637,7 @@ namespace Ts3Fixes
             ApplyAutLiveB14();
             ApplyHitchCause();
             ApplyPaparazziRadius();    // PaparazziRadius.cs (docs/960 �4.6): paparazziradius, off; swaps FollowCelebrity.RouteCloseToSim
-            ApplyEaMisc1221(); // EaMisc1221.cs (docs/2368): wardrobewoohooshow, killroommatebot, stipendfuturehh, off; swaps only when on at load
+            ApplyEaMisc1221(); // EaMisc1221.cs (docs/2368): wardrobewoohooshow, killroommatebot, stipendfuturehh, ON (EA intent); swaps only when on at load
             ApplyCarpetFailMemo();     // CarpetFailMemo.cs (docs/960 �4.4): carpetfailmemo / carpetfailmemohh, off; swaps Sim+PetPlayOnCarpet.GetCarpetLocation
             ApplyHotCallCensus();      // HotCallCensus.cs (docs/960): FindGoodLocation / Queries.GetObjects caller census, swaps only with tuning kHotCallCensus (off)
             ApplyStandWait();          // docs/686 (StandWait.cs): standwaitfix / standwaitfixhh, and §7 standwaitlocked / standwaitlockedhh (StandWaitLocked.cs), off by default (counts either way)
@@ -3263,9 +3263,9 @@ namespace Ts3Fixes
                 case "mermaiddehydratelook": return Instantiator.kMermaidDehydrateLook;
                 case "meteormagnetorphan": return Instantiator.kMeteorMagnetOrphan;
                 case "daycarelatealarm": return Instantiator.kDaycareLateAlarm;
-                case "wardrobewoohooshow": return Instantiator.kWardrobeWooHooShow;  // off (EaMisc1221.cs, docs/2368)
-                case "killroommatebot": return Instantiator.kKillRoommateBot;  // off (EaMisc1221.cs, docs/2368)
-                case "stipendfuturehh": return Instantiator.kStipendFutureHh;  // off (EaMisc1221.cs, docs/2368)
+                case "wardrobewoohooshow": return Instantiator.kWardrobeWooHooShow;  // ON (EA intent, 2026-12-21) (EaMisc1221.cs, docs/2368)
+                case "killroommatebot": return Instantiator.kKillRoommateBot;  // ON (EA intent, 2026-12-21) (EaMisc1221.cs, docs/2368)
+                case "stipendfuturehh": return Instantiator.kStipendFutureHh;  // ON (EA intent, 2026-12-21) (EaMisc1221.cs, docs/2368)
                 case "boxofmysterywoohoo": return Instantiator.kBoxOfMysteryWooHoo;
                 case "bodysculptorweight": return Instantiator.kBodySculptorWeight;
                 case "nectarconsignvalue": return Instantiator.kNectarConsignValue;

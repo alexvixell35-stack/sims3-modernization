@@ -1,6 +1,6 @@
 # 2368: wardrobe woohoo exit, plumbot roommate kill, future-world stipend (`wardrobewoohooshow`, `killroommatebot`, `stipendfuturehh`)
 
-2026-12-21. Decompiled code (ilspycmd), built from code, not yet run in game. Three switches, all default off, each
+2026-12-21. Decompiled code (ilspycmd), built from code, not yet run in game. Three switches, all default ON since 2026-12-21, each
 swapped only when True at load (`ApplyTuned`). Source `mods/ts3fixes/src/EaMisc1221.cs`, rules in `EaMisc1221Core.cs`,
 check `tools/selftest/eamisc1221` (13 checks, 7/7 mutants).
 
@@ -28,3 +28,5 @@ world unless the career is `AvailableInFutureWorld`. Fix: the same test. The sti
 household, so this switch is the household variant. Counters [12813] skipped, [12814] would skip (off); errors [12815].
 With #1112's `skillstipendload` (re-arms the alarm after a load) the alarm runs in more worlds, which makes this test
 matter more.
+
+**Default ON (2026-12-21).** `wardrobewoohooshow`, `killroommatebot`, `stipendfuturehh` now default to ON (`kWardrobeWooHooShow`, `kKillRoommateBot`, `kStipendFutureHh` True in the tuning XML and in `Instantiator.cs`): each restores EA's own intended behaviour (EA's own release, guard or answer path), so it ships on for every Sim. Set the tuning to False to turn it off.
