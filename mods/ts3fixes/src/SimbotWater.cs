@@ -20,8 +20,16 @@ namespace Ts3Fixes
 {
     // SimBot, water and forced-trait fixes (docs/2025). Four EA defects, each behind a base switch (default on, never a
     // household, selected or unknown-scope Sim) and an `...hh` switch (default on: each is an EA bug) that widens it to
-    // those Sims. Rules: SimbotWaterCore.cs, tools/selftest/simbotwater. No counters; the numbers are statics read by
-    // SimbotWaterCheck.
+    // those Sims. Rules: SimbotWaterCore.cs, tools/selftest/simbotwater.
+    //
+    // Counters (PatchCounters, block 21960-21999; would = the bug case seen with the switch off for the Sim's scope, by
+    // the same read-only test the on path makes; fixed = the fix acted, NPC / household):
+    //   forcedtraitroom [21960] would / [21961] fixed NPC / [21962] fixed household / [21963] errors;
+    //   simbotwatergate [21964] would / [21965] refused NPC / [21966] refused household / [21967] errors;
+    //   hydrophobicwaterplay [21968] would / [21969] refused NPC / [21970] refused household / [21971] errors;
+    //   mermaidhydrophobic [21972] would / [21973] dropped NPC / [21974] dropped household / [21975] errors;
+    //   [21976] forced traits landed / [21977] traits removed for them / [21978] blocked / [21979] failed / [21980] undone.
+    // Check: SimbotWaterCheck (status / result-<switch>).
     //
     // 1. forcedtraitroom / forcedtraitroomhh [verified, decompiled]
     //    TraitManager.AddElement(guid, hidden, doFail) answers false, with no message, when the hidden flag does not
@@ -53,7 +61,13 @@ namespace Ts3Fixes
         const BindingFlags kXwgNested = BindingFlags.Public | BindingFlags.NonPublic;
         static string sFtrMissing = "";
         static readonly FieldInfo sFtrMaidRude = typeof(MaidSituation).GetField("IsInappropriate", kInstAll);
-        static int sFtrLanded, sFtrRemoved, sFtrBlocked, sFtrFailed, sFtrUndone, sFtrErrors, sXwgBot, sXwgHydro, sXmhDropped;
+        const int kFtrWould = 21960, kFtrNpc = 21961, kFtrHh = 21962, kFtrErr = 21963;
+        const int kXwgWould = 21964, kXwgNpc = 21965, kXwgHh = 21966, kXwgErr = 21967;
+        const int kXhpWould = 21968, kXhpNpc = 21969, kXhpHh = 21970, kXhpErr = 21971;
+        const int kXmhWould = 21972, kXmhNpc = 21973, kXmhHh = 21974, kXmhErr = 21975;
+        const int kFtrLanded = 21976, kFtrRemoved = 21977, kFtrBlocked = 21978, kFtrFailed = 21979, kFtrUndone = 21980;
+
+        static void SbwCount(int slot) { PatchCounters()[slot]++; }
 
         static Type XwgDef(Type outer, string interaction)
         {
@@ -141,20 +155,35 @@ namespace Ts3Fixes
             if (tm == null || t == null || !GameUtils.IsInstalled(t.ProductVersion)) return false;
             if (tm.HasElement(guid)) return true;
             List<ulong> plan = FtrPlan(sd, t, prefer, keep);
-            if (plan == null) { sFtrBlocked++; return false; }
+            if (plan == null) { SbwCount(kFtrBlocked); return false; }
             foreach (ulong g in plan) tm.RemoveElement((TraitNames)g);
             bool ok = tm.AddElement(guid, SimbotWaterCore.HiddenFlag(t.IsHidden));
             if (!ok)
             {
                 // put back what was removed: no trait is lost for a trait that did not land
                 foreach (ulong g in plan) FtrReadd(tm, (TraitNames)g);
-                sFtrFailed++;
+                SbwCount(kFtrFailed);
                 return false;
             }
-            sFtrLanded++;
-            sFtrRemoved += plan.Count;
+            int[] c = PatchCounters();
+            c[kFtrLanded]++;
+            c[kFtrRemoved] += plan.Count;
+            c[IsPlayerDesc(sd) ? kFtrHh : kFtrNpc]++;
             ShortcutLog("forcedtraitroom: " + site + ": " + guid + " added" + (plan.Count > 0 ? ", " + plan.Count + " trait(s) removed for it" : ""));
             return true;
+        }
+
+        // Switch on for the Sim's scope: the rule; off: the same read-only plan, counted as would when the rule would act
+        // (after = EA's method already ran: its add failed when the trait is still missing).
+        static bool FtrGo(SimDescription sd, TraitNames guid, TraitNames[] prefer, TraitNames[] keep, string site, bool after)
+        {
+            if (FtrOn(sd)) return FtrLand(sd, guid, prefer, keep, site);
+            TraitManager tm = sd == null ? null : sd.TraitManager;
+            Trait t = TraitManager.GetTraitFromDictionary(guid);
+            if (tm == null || t == null || !GameUtils.IsInstalled(t.ProductVersion) || tm.HasElement(guid)) return false;
+            List<ulong> plan = after ? null : FtrPlan(sd, t, prefer, keep);
+            if (after || plan == null || plan.Count > 0) SbwCount(kFtrWould);
+            return false;
         }
 
         static bool FtrReadd(TraitManager tm, TraitNames guid)
@@ -170,13 +199,13 @@ namespace Ts3Fixes
                 try
                 {
                     // EA's two blocks start with "has the trait": a trait the rule landed skips EA's random removal
-                    if (!fromRestore && simDes != null && simDes.TraitManager != null && FtrOn(simDes))
+                    if (!fromRestore && simDes != null && simDes.TraitManager != null)
                     {
-                        FtrLand(simDes, TraitNames.Brave, null, new TraitNames[] { TraitNames.Hydrophobic }, "SimBot");
-                        FtrLand(simDes, TraitNames.Hydrophobic, null, new TraitNames[] { TraitNames.Brave }, "SimBot");
+                        FtrGo(simDes, TraitNames.Brave, null, new TraitNames[] { TraitNames.Hydrophobic }, "SimBot", false);
+                        FtrGo(simDes, TraitNames.Hydrophobic, null, new TraitNames[] { TraitNames.Brave }, "SimBot", false);
                     }
                 }
-                catch (Exception) { sFtrErrors++; }
+                catch (Exception) { SbwCount(kFtrErr); }
                 AddOrig(simDes, addOutfit, isReward, fromRestore);
             }
             public void AddOrig(SimDescription simDes, bool addOutfit, bool isReward, bool fromRestore) { } // receives OccultFrankenstein.OnAddition's original header
@@ -188,18 +217,18 @@ namespace Ts3Fixes
             {
                 try
                 {
-                    if (deadSim != null && deadSim.TraitManager != null && FtrOn(deadSim))
+                    if (deadSim != null && deadSim.TraitManager != null)
                     {
                         if (deadSim.DeathStyle == SimDescription.DeathType.MummyCurse)
-                            FtrLand(deadSim, TraitNames.Evil, null, null, "mummy-curse death");
+                            FtrGo(deadSim, TraitNames.Evil, null, null, "mummy-curse death", false);
                         else if (deadSim.DeathStyle == SimDescription.DeathType.PetOldAgeBad)
                         {
-                            FtrLand(deadSim, TraitNames.NoisyPet, null, new TraitNames[] { TraitNames.AggressivePet }, "bad pet death");
-                            FtrLand(deadSim, TraitNames.AggressivePet, null, new TraitNames[] { TraitNames.NoisyPet }, "bad pet death");
+                            FtrGo(deadSim, TraitNames.NoisyPet, null, new TraitNames[] { TraitNames.AggressivePet }, "bad pet death", false);
+                            FtrGo(deadSim, TraitNames.AggressivePet, null, new TraitNames[] { TraitNames.NoisyPet }, "bad pet death", false);
                         }
                     }
                 }
-                catch (Exception) { sFtrErrors++; }
+                catch (Exception) { SbwCount(kFtrErr); }
                 DeathOrig(deadSim, originalHousehold, requestSocialWorkerIfNeeded);
             }
             public static void DeathOrig(SimDescription deadSim, Household originalHousehold, bool requestSocialWorkerIfNeeded) { } // receives Urnstone.FinalizeSimDeath's original header
@@ -214,22 +243,25 @@ namespace Ts3Fixes
             SimDescription sd = actor == null ? null : actor.SimDescription;
             TraitManager tm = sd == null ? null : sd.TraitManager;
             Trait neat = TraitManager.GetTraitFromDictionary(TraitNames.Neat);
-            if (inst == null || tm == null || neat == null || tm.HasElement(TraitNames.Neat) || !FtrOn(sd)) return false;
-            List<ulong> plan = FtrPlan(sd, neat, null, null);
+            if (inst == null || tm == null || neat == null || tm.HasElement(TraitNames.Neat)) return false;
+            List<ulong> plan = FtrPlan(sd, neat, null, null);  // read-only, the same on and off
             if (plan != null && plan.Count == 0) return false;
+            if (!FtrOn(sd)) { SbwCount(kFtrWould); return false; }  // EA's method: a random removal, or Neat refused by a conflict
             // no plan, or more than the one trait TraitRemoved can hold: the Sim keeps its traits (EA would remove a
             // random one of any kind here)
-            if (plan == null || plan.Count != 1) { inst.TraitRemoved = TraitNames.Neat; sFtrBlocked++; return true; }  // Neat: EA's mark for "nothing to undo"
+            if (plan == null || plan.Count != 1) { inst.TraitRemoved = TraitNames.Neat; SbwCount(kFtrBlocked); return true; }  // Neat: EA's mark for "nothing to undo"
             TraitNames gone = (TraitNames)plan[0];
             tm.RemoveElement(gone);
             if (tm.AddElement(TraitNames.Neat))
             {
                 inst.TraitRemoved = gone;
-                sFtrLanded++;
-                sFtrRemoved++;
+                int[] c = PatchCounters();
+                c[kFtrLanded]++;
+                c[kFtrRemoved]++;
+                c[IsPlayerDesc(sd) ? kFtrHh : kFtrNpc]++;
                 ShortcutLog("forcedtraitroom: Traumatized by Trash: Neat for " + gone + " until the buff ends");
             }
-            else { FtrReadd(tm, gone); inst.TraitRemoved = TraitNames.Neat; sFtrFailed++; }
+            else { FtrReadd(tm, gone); inst.TraitRemoved = TraitNames.Neat; SbwCount(kFtrFailed); }
             return true;
         }
 
@@ -238,25 +270,26 @@ namespace Ts3Fixes
             public void AddHook(BuffManager bm, BuffInstance bi, bool travelReaddition)
             {
                 bool done = false;
-                try { done = FtrTrash(bm, bi); } catch (Exception) { sFtrErrors++; }
+                try { done = FtrTrash(bm, bi); } catch (Exception) { SbwCount(kFtrErr); }
                 if (!done) AddOrig(bm, bi, travelReaddition);
             }
             public void AddOrig(BuffManager bm, BuffInstance bi, bool travelReaddition) { } // receives BuffTraumatizedByTrash.OnAddition's original header
         }
 
         // After EA's cursed sleep: when its "give Evil" branch ran, the Sim's traits go back to the snapshot and the
-        // rule gives Evil.
-        static void FtrCursedAfter(SimDescription sd, List<TraitNames> before, bool evilBefore)
+        // rule gives Evil. Switch off: the same read-only test counts would.
+        static void FtrCursedAfter(SimDescription sd, List<TraitNames> before, bool evilBefore, bool on)
         {
             TraitManager tm = sd.TraitManager;
             bool lost = false;
             foreach (TraitNames g in before) if (!tm.HasElement(g)) { lost = true; break; }
             bool evilNow = tm.HasElement(TraitNames.Evil);
             if (!SimbotWaterCore.EvilBranchRan(evilBefore, evilNow, lost)) return;
+            if (!on) { SbwCount(kFtrWould); return; }
             if (lost)
             {
                 if (evilNow) tm.RemoveElement(TraitNames.Evil);
-                foreach (TraitNames g in before) if (!tm.HasElement(g) && FtrReadd(tm, g)) sFtrUndone++;
+                foreach (TraitNames g in before) if (!tm.HasElement(g) && FtrReadd(tm, g)) SbwCount(kFtrUndone);
             }
             FtrLand(sd, TraitNames.Evil, null, null, "cursed sarcophagus");
         }
@@ -267,20 +300,21 @@ namespace Ts3Fixes
             {
                 SimDescription sd = null;
                 List<TraitNames> before = null;
-                bool evilBefore = false;
+                bool evilBefore = false, on = false;
                 try
                 {
                     sd = Actor == null ? null : Actor.SimDescription;
-                    if (sd != null && sd.TraitManager != null && FtrOn(sd))
+                    if (sd != null && sd.TraitManager != null)
                     {
+                        on = FtrOn(sd);  // the snapshot is taken in both arms (read-only, once per cursed sleep)
                         before = new List<TraitNames>();
                         foreach (Trait t in sd.TraitManager.List) before.Add(t.Guid);
                         evilBefore = sd.TraitManager.HasElement(TraitNames.Evil);
                     }
                 }
-                catch (Exception) { sFtrErrors++; before = null; }
+                catch (Exception) { SbwCount(kFtrErr); before = null; }
                 SleepOrig(Actor, minutesSlept, fromCleanup);
-                try { if (before != null) FtrCursedAfter(sd, before, evilBefore); } catch (Exception) { sFtrErrors++; }
+                try { if (before != null) FtrCursedAfter(sd, before, evilBefore, on); } catch (Exception) { SbwCount(kFtrErr); }
             }
             public void SleepOrig(Sim Actor, float minutesSlept, bool fromCleanup) { } // receives SarcophagusOfTheKingsCursed.PostSleepBehavior's original header
         }
@@ -293,13 +327,13 @@ namespace Ts3Fixes
                 try
                 {
                     // EA: AddHiddenElement(Hydrophobic / AntiTV), refused because both are visible traits
-                    if (r && ghost != null && ghost.TraitManager != null && FtrOn(ghost))
+                    if (r && ghost != null && ghost.TraitManager != null)
                     {
-                        if (ghost.DeathStyle == SimDescription.DeathType.Drown) FtrLand(ghost, TraitNames.Hydrophobic, null, null, "angry ghost");
-                        else if (ghost.DeathStyle == SimDescription.DeathType.Electrocution) FtrLand(ghost, TraitNames.AntiTV, null, null, "angry ghost");
+                        if (ghost.DeathStyle == SimDescription.DeathType.Drown) FtrGo(ghost, TraitNames.Hydrophobic, null, null, "angry ghost", true);
+                        else if (ghost.DeathStyle == SimDescription.DeathType.Electrocution) FtrGo(ghost, TraitNames.AntiTV, null, null, "angry ghost", true);
                     }
                 }
-                catch (Exception) { sFtrErrors++; }
+                catch (Exception) { SbwCount(kFtrErr); }
                 return r;
             }
             public bool GhostOrig(Vector3 position, out SimDescription ghost) { ghost = null; return false; } // receives GhostHunterJob.CreateAngryGhost's original header
@@ -311,8 +345,8 @@ namespace Ts3Fixes
             {
                 AddOrig(pet);
                 // EA adds 0-2 random traits first; NervousPet among them refuses BravePet
-                try { if (pet != null && pet.TraitManager != null && FtrOn(pet)) FtrLand(pet, TraitNames.BravePet, null, null, "wild unicorn"); }
-                catch (Exception) { sFtrErrors++; }
+                try { if (pet != null && pet.TraitManager != null) FtrGo(pet, TraitNames.BravePet, null, null, "wild unicorn", true); }
+                catch (Exception) { SbwCount(kFtrErr); }
             }
             public void AddOrig(SimDescription pet) { } // receives UnicornCreator.AddCharacteristics's original header
         }
@@ -326,10 +360,10 @@ namespace Ts3Fixes
                     // EA adds Inappropriate to a maid whose traits Service.SetRandomTraits filled to the cap
                     Sim maid = parent == null ? null : parent.Worker;
                     SimDescription sd = maid == null ? null : maid.SimDescription;
-                    if (sd != null && (bool)sFtrMaidRude.GetValue(parent) && FtrOn(sd))
-                        FtrLand(sd, TraitNames.Inappropriate, null, new TraitNames[] { TraitNames.Neat, TraitNames.Brave }, "inappropriate maid");
+                    if (sd != null && (bool)sFtrMaidRude.GetValue(parent))
+                        FtrGo(sd, TraitNames.Inappropriate, null, new TraitNames[] { TraitNames.Neat, TraitNames.Brave }, "inappropriate maid", false);
                 }
-                catch (Exception) { sFtrErrors++; }
+                catch (Exception) { SbwCount(kFtrErr); }
                 InitOrig(parent);
             }
             public void InitOrig(MaidSituation parent) { } // receives MaidSituation.HangAroundBeforeLeaving.Init's original header
@@ -347,14 +381,16 @@ namespace Ts3Fixes
                 bool bot = d.IsFrankenstein, hydro = play && a.HasTrait(TraitNames.Hydrophobic);
                 if (!bot && !hydro) return false;
                 bool player = IsPlayerSim(a);
-                int k = SimbotWaterCore.Gate(true, bot, hydro,
-                    SimbotWaterCore.Applies(ShortcutOn("simbotwatergate"), ShortcutOn("simbotwatergatehh"), player),
-                    SimbotWaterCore.Applies(ShortcutOn("hydrophobicwaterplay"), ShortcutOn("hydrophobicwaterplayhh"), player));
-                if (k == 1) sXwgBot++;
-                else if (k == 2) sXwgHydro++;
+                bool botOn = SimbotWaterCore.Applies(ShortcutOn("simbotwatergate"), ShortcutOn("simbotwatergatehh"), player);
+                bool hydroOn = SimbotWaterCore.Applies(ShortcutOn("hydrophobicwaterplay"), ShortcutOn("hydrophobicwaterplayhh"), player);
+                int k = SimbotWaterCore.Gate(true, bot, hydro, botOn, hydroOn);
+                if (k == 1) SbwCount(player ? kXwgHh : kXwgNpc);
+                else if (k == 2) SbwCount(player ? kXhpHh : kXhpNpc);
+                else if (bot && !botOn) SbwCount(kXwgWould);  // EA's pass kept for a SimBot
+                else if (hydro && !hydroOn) SbwCount(kXhpWould);  // EA's pass kept for a Hydrophobic Sim
                 return k != 0;
             }
-            catch (Exception) { sFtrErrors++; return false; }
+            catch (Exception) { SbwCount(play ? kXhpErr : kXwgErr); return false; }
         }
 
         public class XwgPoolHook
@@ -434,7 +470,7 @@ namespace Ts3Fixes
                     SnowWaterFight.PlayWith.Definition def = (object)this as SnowWaterFight.PlayWith.Definition;  // the hook runs on EA's object
                     water = def != null && def.FightType == SnowWaterFight.BallFightType.Waterballoon;
                 }
-                catch (Exception) { sFtrErrors++; }
+                catch (Exception) { SbwCount(kXhpErr); }
                 return !(water && XwgRefuse(a, isAutonomous, true));
             }
             public bool TestOrig(Sim a, GameObject target, bool isAutonomous, ref GreyedOutTooltipCallback greyedOutTooltipCallback) { return false; } // receives SnowWaterFight.PlayWith.Definition.Test's original header
@@ -456,19 +492,20 @@ namespace Ts3Fixes
             public void AddHook(SimDescription simDesc, bool addOutfit, bool isReward, bool fromRestore)
             {
                 bool before = true;
-                try { before = simDesc == null || simDesc.TraitManager == null || simDesc.TraitManager.HasElement(TraitNames.MermaidHiddenTrait); } catch (Exception) { sFtrErrors++; }
+                try { before = simDesc == null || simDesc.TraitManager == null || simDesc.TraitManager.HasElement(TraitNames.MermaidHiddenTrait); } catch (Exception) { SbwCount(kXmhErr); }
                 AddOrig(simDesc, addOutfit, isReward, fromRestore);
                 try
                 {
                     if (before || !GameUtils.IsInstalled(ProductVersion.EP10)) return;
                     TraitManager tm = simDesc.TraitManager;
                     if (!SimbotWaterCore.MermaidDrops(fromRestore, before, tm.HasElement(TraitNames.Hydrophobic))) return;
-                    if (!SimbotWaterCore.Applies(ShortcutOn("mermaidhydrophobic"), ShortcutOn("mermaidhydrophobichh"), IsPlayerDesc(simDesc))) return;
+                    bool player = IsPlayerDesc(simDesc);
+                    if (!SimbotWaterCore.Applies(ShortcutOn("mermaidhydrophobic"), ShortcutOn("mermaidhydrophobichh"), player)) { SbwCount(kXmhWould); return; }
                     simDesc.RemoveTrait(TraitManager.GetTraitFromDictionary(TraitNames.Hydrophobic));
-                    sXmhDropped++;
+                    SbwCount(player ? kXmhHh : kXmhNpc);
                     ShortcutLog("mermaidhydrophobic: a new mermaid lost Hydrophobic");
                 }
-                catch (Exception) { sFtrErrors++; }
+                catch (Exception) { SbwCount(kXmhErr); }
             }
             public void AddOrig(SimDescription simDesc, bool addOutfit, bool isReward, bool fromRestore) { } // receives OccultMermaid.OnAddition's original header
         }
@@ -479,16 +516,32 @@ namespace Ts3Fixes
         // forced-failed: EA's add still refused, the removed traits were put back; cursed-undone: traits put back after
         // EA's cursed-sleep removal. gate-simbot / gate-hydrophobic: autonomous tests refused (a test runs many times).
         // mermaid-dropped: new mermaids that lost Hydrophobic.
+        // "result-<switch>" (forcedtraitroom, simbotwatergate, hydrophobicwaterplay, mermaidhydrophobic): one line with the
+        // switch's would / fixed / errors counters, also written to ts3native.log (queue logRequire).
         public static string SimbotWaterCheck(string op)
         {
-            if (op != "status") return "simbotwater <status>";
+            int[] k = PatchCounters();
+            if (op != null && op.StartsWith("result-"))
+            {
+                string sw = op.Substring(7);
+                int b = sw == "forcedtraitroom" ? kFtrWould : sw == "simbotwatergate" ? kXwgWould : sw == "hydrophobicwaterplay" ? kXhpWould : sw == "mermaidhydrophobic" ? kXmhWould : -1;
+                if (b < 0) return "simbotwater result-<forcedtraitroom|simbotwatergate|hydrophobicwaterplay|mermaidhydrophobic>";
+                string line = sw + " result (switch " + (ShortcutOn(sw) ? "on" : "off") + "): would " + b + "=" + k[b] + ", fixed " + (b + 1) + "=" + k[b + 1]
+                    + ", fixed hh " + (b + 2) + "=" + k[b + 2] + ", errors " + (b + 3) + "=" + k[b + 3]
+                    + (b == kFtrWould ? ", landed " + kFtrLanded + "=" + k[kFtrLanded] + ", removed " + kFtrRemoved + "=" + k[kFtrRemoved] + ", blocked " + kFtrBlocked + "=" + k[kFtrBlocked]
+                        + ", failed " + kFtrFailed + "=" + k[kFtrFailed] + ", undone " + kFtrUndone + "=" + k[kFtrUndone] : "");
+                DiagLine(line);
+                return line;
+            }
+            if (op != "status") return "simbotwater <status|result-<switch>>";
             Type[] hooks = { typeof(FtrBotHook), typeof(FtrDeathHook), typeof(FtrTrashHook), typeof(FtrCursedHook), typeof(FtrGhostHook), typeof(FtrUnicornHook), typeof(FtrMaidHook), typeof(XmhHook),
                 typeof(XwgPoolHook), typeof(XwgDiveHook), typeof(XwgWaterSlideHook), typeof(XwgLadderHook), typeof(XwgHotTubHook), typeof(XwgSinkHook), typeof(XwgSlipWaitHook), typeof(XwgSlipHook),
                 typeof(XwgSprinklerHook), typeof(XwgPuddleHook), typeof(XwgBalloonHook), typeof(XwgBalloonJoinHook) };
             int n = 0;
             foreach (Type h in hooks) n += EpSwapCount(h);
-            return "simbotwater: status forced-landed=" + sFtrLanded + " forced-removed=" + sFtrRemoved + " forced-blocked=" + sFtrBlocked + " forced-failed=" + sFtrFailed
-                + " cursed-undone=" + sFtrUndone + " gate-simbot=" + sXwgBot + " gate-hydrophobic=" + sXwgHydro + " mermaid-dropped=" + sXmhDropped + " errors=" + sFtrErrors
+            return "simbotwater: status forced-landed=" + k[kFtrLanded] + " forced-removed=" + k[kFtrRemoved] + " forced-blocked=" + k[kFtrBlocked] + " forced-failed=" + k[kFtrFailed]
+                + " cursed-undone=" + k[kFtrUndone] + " gate-simbot=" + (k[kXwgNpc] + k[kXwgHh]) + " gate-hydrophobic=" + (k[kXhpNpc] + k[kXhpHh]) + " mermaid-dropped=" + (k[kXmhNpc] + k[kXmhHh])
+                + " errors=" + (k[kFtrErr] + k[kXwgErr] + k[kXhpErr] + k[kXmhErr])
                 + " hooks=" + n + "/" + hooks.Length
                 + " switches=" + XwgSw("forcedtraitroom") + XwgSw("simbotwatergate") + XwgSw("hydrophobicwaterplay") + XwgSw("mermaidhydrophobic")
                 + (sFtrMissing.Length > 0 ? " not-found=" + sFtrMissing.Replace(' ', ',') : "");

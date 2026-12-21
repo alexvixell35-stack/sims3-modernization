@@ -30,7 +30,8 @@ Every fix changes what a Sim does or is, so each has two switches (household rul
 | `mermaidhydrophobic` | on | as above |
 | `mermaidhydrophobichh` | on | as above |
 
-No counters. `SimbotWaterCheck status` prints the numbers (repro `simbotwater-check`).
+Counters 21960-21980 (block 21960-21999): per switch would / fixed NPC / fixed household / errors, and the
+forced-trait counts. `SimbotWaterCheck status` prints the numbers (repro `simbotwater-check`).
 
 ## 1. `forcedtraitroom`: a forced trait lands, by one fixed rule
 
@@ -162,6 +163,13 @@ gate-hydrophobic=N mermaid-dropped=N errors=0 hooks=20/20 switches=11111111`
 - `cursed-undone`: traits put back after EA's cursed-sleep removal.
 - `gate-simbot` / `gate-hydrophobic`: autonomous tests refused (one Sim tests many times).
 - `mermaid-dropped`: new mermaids that lost Hydrophobic.
+
+Forced repros `forcedtraitroom-force`, `simbotwatergate-force`, `hydrophobicwaterplay-force`, `mermaidhydrophobic-force`,
+queue `tools/harness/queues/force-pr1089-1221.json`. Each runs EA's own path for an NPC with the switch off, then on:
+Traumatized by Trash on a Slob, Sink.WashHands for a Sim marked SimBot, PlayWithSprinkler for a Hydrophobic Sim, and
+AddOccultType(Mermaid) for a Hydrophobic Sim. Off must count `would` (21960 / 21964 / 21968 / 21972), on `fixed`
+(21961 / 21965 / 21969 / 21973), errors 0. `SimbotWaterCheck result-<switch>` logs that line. Built from code, not yet
+run in game.
 
 ## Still inferred
 

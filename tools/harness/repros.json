@@ -233270,5 +233270,749 @@
         }
       }
     ]
+  },
+  {
+    "id": "forcedtraitroom-force",
+    "bug": "docs/2025 finding 2: EA sites that force one trait ignore TraitManager.AddElement's false answer; BuffTraumatizedByTrash.OnAddition under the trait cap calls AddElement(Neat), which a conflicting Slob refuses, so the buff gives no Neat (at the cap it removes a random trait of any kind instead)",
+    "fix": "ts3fixes SimbotWater.cs: forcedtraitroom / forcedtraitroomhh (default on), docs/2025",
+    "save": "Baseline-BP-Spring (any world with an instantiated adult human NPC)",
+    "note": "Case trace: BuffTraumatizedByTrash.OnAddition: when TraitsMaxed() is false it calls AddElement(Neat) once and returns; AddElement refuses a trait that conflicts with one the Sim has (Slob) and EA has no fallback (no removal of the conflict, no retry). The force step gives an adult NPC Slob and room under the cap (EA's TraitManager Remove/AddElement), then adds the buff with EA's BuffManager.AddElement: EA leaves the Sim without Neat (would 21960); the fix's rule removes the conflicting Slob, adds Neat and keeps Slob in the buff's TraitRemoved so EA's OnRemoval swaps it back (fixed 21961). The read step removes the buff and restores the Sim's traits. Built 2026-12-21 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off would 21960 up; on fixed 21961 (NPC) up; errors 21963 = 0.",
+    "switches": [
+      "forcedtraitroom",
+      "forcedtraitroomhh"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "forcedtraitroom": false,
+          "forcedtraitroomhh": false
+        },
+        "mustMatch": "\"forcedtraitroom\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "forcedtraitroom_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: setup"
+      },
+      {
+        "cmd": "forcedtraitroom_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: trigger"
+      },
+      {
+        "cmd": "forcedtraitroom_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SimbotWaterCheck",
+          "args": [
+            "result-forcedtraitroom"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "forcedtraitroom": true,
+          "forcedtraitroomhh": true
+        },
+        "mustMatch": "\"forcedtraitroom\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "forcedtraitroom_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: setup"
+      },
+      {
+        "cmd": "forcedtraitroom_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: trigger"
+      },
+      {
+        "cmd": "forcedtraitroom_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SimbotWaterCheck",
+          "args": [
+            "result-forcedtraitroom"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "forcedtraitroom": true,
+          "forcedtraitroomhh": true
+        },
+        "note": "switches back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "forcedtraitroom": true,
+          "forcedtraitroomhh": true
+        },
+        "note": "switches back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\":\"forcedtraitroom force (switch off): Ann Lee (Slob, under the cap) got Traumatized by Trash (added True): Neat False, Slob True, buff's TraitRemoved Unknown; would 1, fixed 0, errors 0; verdict: BROKEN\",\"would_21960\":1}"
+        ],
+        "noMatch": [
+          "{\"line\":\"forcedtraitroom force (switch on): Ann Lee (Slob, under the cap) got Traumatized by Trash (added True): Neat True, Slob False, buff's TraitRemoved Slob; would 0, fixed 1, errors 0; verdict: FIXED\",\"would_21960\":0}",
+          "{\"line\":\"forcedtraitroom force (switch off): Ann Lee (Slob, under the cap) got Traumatized by Trash (added False): Neat False, Slob True, buff's TraitRemoved -; would 0, fixed 0, errors 0; verdict: NOBUG\",\"would_21960\":0}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\":\"forcedtraitroom force (switch on): Ann Lee (Slob, under the cap) got Traumatized by Trash (added True): Neat True, Slob False, buff's TraitRemoved Slob; would 0, fixed 1, errors 0; verdict: FIXED\",\"would_21960\":0}"
+        ],
+        "noMatch": [
+          "{\"line\":\"forcedtraitroom force (switch off): Ann Lee (Slob, under the cap) got Traumatized by Trash (added True): Neat False, Slob True, buff's TraitRemoved Unknown; would 1, fixed 0, errors 0; verdict: BROKEN\",\"would_21960\":1}",
+          "{\"line\":\"forcedtraitroom force (switch on): Ann Lee (Slob, under the cap) got Traumatized by Trash (added False): Neat False, Slob True, buff's TraitRemoved -; would 0, fixed 0, errors 0; verdict: NOBUG\",\"would_21960\":0}"
+        ]
+      },
+      "\"forcedtraitroom\":false": {
+        "match": [
+          "{\"forcedtraitroom\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"forcedtraitroom\":true}"
+        ]
+      },
+      "\"forcedtraitroom\":true": {
+        "match": [
+          "{\"forcedtraitroom\":true}"
+        ],
+        "noMatch": [
+          "{\"forcedtraitroom\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "forcedtraitroom result (switch off): would 21960=1, fixed 21961=0, fixed hh 21962=0, errors 21963=0, landed 21976=1, removed 21977=1, blocked 21978=0, failed 21979=0, undone 21980=0"
+        ],
+        "noMatch": [
+          "forcedtraitroom result (switch on): would 21960=1, fixed 21961=1, fixed hh 21962=0, errors 21963=0, landed 21976=1, removed 21977=1, blocked 21978=0, failed 21979=0, undone 21980=0",
+          "forcedtraitroom result (switch off): would 21960=0, fixed 21961=0, fixed hh 21962=0, errors 21963=0, landed 21976=1, removed 21977=1, blocked 21978=0, failed 21979=0, undone 21980=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "forcedtraitroom result (switch on): would 21960=1, fixed 21961=1, fixed hh 21962=0, errors 21963=0, landed 21976=1, removed 21977=1, blocked 21978=0, failed 21979=0, undone 21980=0"
+        ],
+        "noMatch": [
+          "forcedtraitroom result (switch off): would 21960=1, fixed 21961=0, fixed hh 21962=0, errors 21963=0, landed 21976=1, removed 21977=1, blocked 21978=0, failed 21979=0, undone 21980=0",
+          "forcedtraitroom result (switch on): would 21960=1, fixed 21961=1, fixed hh 21962=0, errors 21963=2, landed 21976=1, removed 21977=1, blocked 21978=0, failed 21979=0, undone 21980=0",
+          "forcedtraitroom result (switch on): would 21960=1, fixed 21961=0, fixed hh 21962=0, errors 21963=0, landed 21976=1, removed 21977=1, blocked 21978=0, failed 21979=0, undone 21980=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "simbotwatergate-force",
+    "bug": "docs/2025 finding 1: seven autonomous water tests (pool, diving board, water slide, pool ladder, hot tub, sink wash hands, slippy slide) refuse a Sim by the Hydrophobic trait only, so a SimBot without that trait passes, walks into water and shorts out",
+    "fix": "ts3fixes SimbotWater.cs: simbotwatergate / simbotwatergatehh (default on), docs/2025",
+    "save": "Baseline-BP-Spring (any world with an instantiated adult human NPC)",
+    "note": "Case trace: Sink.WashHands.Definition.Test returns false only for an autonomous Hydrophobic actor, else !target.Repairable.Broken; there is no life-form test and no later gate before the interaction is queued. The force step sets the SimBot bit on an adult NPC's OccultManager (what SimDescription.IsFrankenstein reads; the NPC has no Hydrophobic) for one call of EA's Test(npc, unbroken sink, autonomous true), then clears the bit: EA passes (would 21964); the fix's hook refuses after EA's pass (fixed 21965). Built 2026-12-21 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off would 21964 up; on fixed 21965 (NPC) up; errors 21967 = 0.",
+    "switches": [
+      "simbotwatergate",
+      "simbotwatergatehh"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "simbotwatergate": false,
+          "simbotwatergatehh": false
+        },
+        "mustMatch": "\"simbotwatergate\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "simbotwatergate_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: setup"
+      },
+      {
+        "cmd": "simbotwatergate_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: trigger"
+      },
+      {
+        "cmd": "simbotwatergate_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SimbotWaterCheck",
+          "args": [
+            "result-simbotwatergate"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "simbotwatergate": true,
+          "simbotwatergatehh": true
+        },
+        "mustMatch": "\"simbotwatergate\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "simbotwatergate_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: setup"
+      },
+      {
+        "cmd": "simbotwatergate_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: trigger"
+      },
+      {
+        "cmd": "simbotwatergate_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SimbotWaterCheck",
+          "args": [
+            "result-simbotwatergate"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "simbotwatergate": true,
+          "simbotwatergatehh": true
+        },
+        "note": "switches back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "simbotwatergate": true,
+          "simbotwatergatehh": true
+        },
+        "note": "switches back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\":\"simbotwatergate force (switch off): Ann Lee as a SimBot (IsFrankenstein True), EA's autonomous Sink.WashHands test: passed; would 1, fixed 0, errors 0; verdict: BROKEN\",\"would_21964\":1}"
+        ],
+        "noMatch": [
+          "{\"line\":\"simbotwatergate force (switch on): Ann Lee as a SimBot (IsFrankenstein True), EA's autonomous Sink.WashHands test: refused; would 0, fixed 1, errors 0; verdict: FIXED\",\"would_21964\":0}",
+          "{\"line\":\"simbotwatergate force (switch off): Ann Lee as a SimBot (IsFrankenstein False), EA's autonomous Sink.WashHands test: passed; would 0, fixed 0, errors 0; verdict: NOBUG\",\"would_21964\":0}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\":\"simbotwatergate force (switch on): Ann Lee as a SimBot (IsFrankenstein True), EA's autonomous Sink.WashHands test: refused; would 0, fixed 1, errors 0; verdict: FIXED\",\"would_21964\":0}"
+        ],
+        "noMatch": [
+          "{\"line\":\"simbotwatergate force (switch off): Ann Lee as a SimBot (IsFrankenstein True), EA's autonomous Sink.WashHands test: passed; would 1, fixed 0, errors 0; verdict: BROKEN\",\"would_21964\":1}",
+          "{\"line\":\"simbotwatergate force (switch on): Ann Lee as a SimBot (IsFrankenstein False), EA's autonomous Sink.WashHands test: passed; would 0, fixed 0, errors 0; verdict: NOBUG\",\"would_21964\":0}"
+        ]
+      },
+      "\"simbotwatergate\":false": {
+        "match": [
+          "{\"simbotwatergate\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"simbotwatergate\":true}"
+        ]
+      },
+      "\"simbotwatergate\":true": {
+        "match": [
+          "{\"simbotwatergate\":true}"
+        ],
+        "noMatch": [
+          "{\"simbotwatergate\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "simbotwatergate result (switch off): would 21964=1, fixed 21965=0, fixed hh 21966=0, errors 21967=0"
+        ],
+        "noMatch": [
+          "simbotwatergate result (switch on): would 21964=1, fixed 21965=1, fixed hh 21966=0, errors 21967=0",
+          "simbotwatergate result (switch off): would 21964=0, fixed 21965=0, fixed hh 21966=0, errors 21967=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "simbotwatergate result (switch on): would 21964=1, fixed 21965=1, fixed hh 21966=0, errors 21967=0"
+        ],
+        "noMatch": [
+          "simbotwatergate result (switch off): would 21964=1, fixed 21965=0, fixed hh 21966=0, errors 21967=0",
+          "simbotwatergate result (switch on): would 21964=1, fixed 21965=1, fixed hh 21966=0, errors 21967=2",
+          "simbotwatergate result (switch on): would 21964=1, fixed 21965=0, fixed hh 21966=0, errors 21967=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "hydrophobicwaterplay-force",
+    "bug": "docs/2025 finding 3: sprinkler play, puddle splash and water balloon fights have no Hydrophobic test (their sibling SlippySlide has one), so an autonomous Hydrophobic Sim plays in water",
+    "fix": "ts3fixes SimbotWater.cs: hydrophobicwaterplay / hydrophobicwaterplayhh (default on), docs/2025",
+    "save": "Baseline-BP-Spring (any world with an instantiated adult human NPC)",
+    "note": "Case trace: Sprinkler.PlayWithSprinkler.Definition.Test returns false only when CanBePlayedOn fails (upgrading, or switching on/off) or, for the water-toy definition, too few water objects; no trait test anywhere on the path. The force step gives an adult NPC Hydrophobic (EA's TraitManager calls) and makes a catalog sprinkler out of world (off, so CanBePlayedOn passes), then calls EA's Test(npc, sprinkler, autonomous true): EA passes (would 21968); the fix's hook refuses (fixed 21969). The read step destroys the sprinkler and restores the traits. Built 2026-12-21 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off would 21968 up; on fixed 21969 (NPC) up; errors 21971 = 0.",
+    "switches": [
+      "hydrophobicwaterplay",
+      "hydrophobicwaterplayhh"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "hydrophobicwaterplay": false,
+          "hydrophobicwaterplayhh": false
+        },
+        "mustMatch": "\"hydrophobicwaterplay\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "hydrophobicwaterplay_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: setup"
+      },
+      {
+        "cmd": "hydrophobicwaterplay_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: trigger"
+      },
+      {
+        "cmd": "hydrophobicwaterplay_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SimbotWaterCheck",
+          "args": [
+            "result-hydrophobicwaterplay"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "hydrophobicwaterplay": true,
+          "hydrophobicwaterplayhh": true
+        },
+        "mustMatch": "\"hydrophobicwaterplay\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "hydrophobicwaterplay_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: setup"
+      },
+      {
+        "cmd": "hydrophobicwaterplay_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: trigger"
+      },
+      {
+        "cmd": "hydrophobicwaterplay_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SimbotWaterCheck",
+          "args": [
+            "result-hydrophobicwaterplay"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "hydrophobicwaterplay": true,
+          "hydrophobicwaterplayhh": true
+        },
+        "note": "switches back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "hydrophobicwaterplay": true,
+          "hydrophobicwaterplayhh": true
+        },
+        "note": "switches back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\":\"hydrophobicwaterplay force (switch off): Ann Lee (Hydrophobic True), EA's autonomous Sprinkler.PlayWithSprinkler test: passed; would 1, fixed 0, errors 0; verdict: BROKEN\",\"would_21968\":1}"
+        ],
+        "noMatch": [
+          "{\"line\":\"hydrophobicwaterplay force (switch on): Ann Lee (Hydrophobic True), EA's autonomous Sprinkler.PlayWithSprinkler test: refused; would 0, fixed 1, errors 0; verdict: FIXED\",\"would_21968\":0}",
+          "{\"line\":\"hydrophobicwaterplay force (switch off): Ann Lee (Hydrophobic False), EA's autonomous Sprinkler.PlayWithSprinkler test: passed; would 0, fixed 0, errors 0; verdict: NOBUG\",\"would_21968\":0}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\":\"hydrophobicwaterplay force (switch on): Ann Lee (Hydrophobic True), EA's autonomous Sprinkler.PlayWithSprinkler test: refused; would 0, fixed 1, errors 0; verdict: FIXED\",\"would_21968\":0}"
+        ],
+        "noMatch": [
+          "{\"line\":\"hydrophobicwaterplay force (switch off): Ann Lee (Hydrophobic True), EA's autonomous Sprinkler.PlayWithSprinkler test: passed; would 1, fixed 0, errors 0; verdict: BROKEN\",\"would_21968\":1}",
+          "{\"line\":\"hydrophobicwaterplay force (switch on): Ann Lee (Hydrophobic False), EA's autonomous Sprinkler.PlayWithSprinkler test: passed; would 0, fixed 0, errors 0; verdict: NOBUG\",\"would_21968\":0}"
+        ]
+      },
+      "\"hydrophobicwaterplay\":false": {
+        "match": [
+          "{\"hydrophobicwaterplay\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"hydrophobicwaterplay\":true}"
+        ]
+      },
+      "\"hydrophobicwaterplay\":true": {
+        "match": [
+          "{\"hydrophobicwaterplay\":true}"
+        ],
+        "noMatch": [
+          "{\"hydrophobicwaterplay\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "hydrophobicwaterplay result (switch off): would 21968=1, fixed 21969=0, fixed hh 21970=0, errors 21971=0"
+        ],
+        "noMatch": [
+          "hydrophobicwaterplay result (switch on): would 21968=1, fixed 21969=1, fixed hh 21970=0, errors 21971=0",
+          "hydrophobicwaterplay result (switch off): would 21968=0, fixed 21969=0, fixed hh 21970=0, errors 21971=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "hydrophobicwaterplay result (switch on): would 21968=1, fixed 21969=1, fixed hh 21970=0, errors 21971=0"
+        ],
+        "noMatch": [
+          "hydrophobicwaterplay result (switch off): would 21968=1, fixed 21969=0, fixed hh 21970=0, errors 21971=0",
+          "hydrophobicwaterplay result (switch on): would 21968=1, fixed 21969=1, fixed hh 21970=0, errors 21971=2",
+          "hydrophobicwaterplay result (switch on): would 21968=1, fixed 21969=0, fixed hh 21970=0, errors 21971=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "mermaidhydrophobic-force",
+    "bug": "docs/2025 finding 4: Hydrophobic's trait data leaves out mermaids, but OccultMermaid.OnAddition keeps the trait on a Sim that becomes one",
+    "fix": "ts3fixes SimbotWater.cs: mermaidhydrophobic / mermaidhydrophobichh (default on), docs/2025",
+    "save": "Baseline-IP-Spring (Island Paradise installed; any instantiated adult human NPC that is not an occult)",
+    "note": "Case trace: OccultMermaid.OnAddition adds MermaidHiddenTrait, maybe Evil (NPC roll), Scuba Diving at max and the outfit; it never tests Hydrophobic, and OccultManager.AddOccultType has no trait check either. The force step gives an adult non-occult NPC Hydrophobic and calls EA's OccultManager.AddOccultType(Mermaid): EA's mermaid keeps Hydrophobic (would 21972); the fix's hook removes it after EA's method (fixed 21973). The read step removes the mermaid with EA's RemoveOccultType and restores the traits. Built 2026-12-21 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off would 21972 up; on fixed 21973 (NPC) up; errors 21975 = 0.",
+    "switches": [
+      "mermaidhydrophobic",
+      "mermaidhydrophobichh"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "mermaidhydrophobic": false,
+          "mermaidhydrophobichh": false
+        },
+        "mustMatch": "\"mermaidhydrophobic\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "mermaidhydrophobic_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: setup"
+      },
+      {
+        "cmd": "mermaidhydrophobic_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: trigger"
+      },
+      {
+        "cmd": "mermaidhydrophobic_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SimbotWaterCheck",
+          "args": [
+            "result-mermaidhydrophobic"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "mermaidhydrophobic": true,
+          "mermaidhydrophobichh": true
+        },
+        "mustMatch": "\"mermaidhydrophobic\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "mermaidhydrophobic_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: setup"
+      },
+      {
+        "cmd": "mermaidhydrophobic_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: trigger"
+      },
+      {
+        "cmd": "mermaidhydrophobic_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SimbotWaterCheck",
+          "args": [
+            "result-mermaidhydrophobic"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "mermaidhydrophobic": true,
+          "mermaidhydrophobichh": true
+        },
+        "note": "switches back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "mermaidhydrophobic": true,
+          "mermaidhydrophobichh": true
+        },
+        "note": "switches back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\":\"mermaidhydrophobic force (switch off): Ann Lee (Hydrophobic True) became a mermaid with EA's AddOccultType (added True, mermaid trait True): Hydrophobic now True; would 1, fixed 0, errors 0; verdict: BROKEN\",\"would_21972\":1}"
+        ],
+        "noMatch": [
+          "{\"line\":\"mermaidhydrophobic force (switch on): Ann Lee (Hydrophobic True) became a mermaid with EA's AddOccultType (added True, mermaid trait True): Hydrophobic now False; would 0, fixed 1, errors 0; verdict: FIXED\",\"would_21972\":0}",
+          "{\"line\":\"mermaidhydrophobic force (switch off): Ann Lee (Hydrophobic True) became a mermaid with EA's AddOccultType (added False, mermaid trait False): Hydrophobic now True; would 0, fixed 0, errors 0; verdict: NOBUG\",\"would_21972\":0}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\":\"mermaidhydrophobic force (switch on): Ann Lee (Hydrophobic True) became a mermaid with EA's AddOccultType (added True, mermaid trait True): Hydrophobic now False; would 0, fixed 1, errors 0; verdict: FIXED\",\"would_21972\":0}"
+        ],
+        "noMatch": [
+          "{\"line\":\"mermaidhydrophobic force (switch off): Ann Lee (Hydrophobic True) became a mermaid with EA's AddOccultType (added True, mermaid trait True): Hydrophobic now True; would 1, fixed 0, errors 0; verdict: BROKEN\",\"would_21972\":1}",
+          "{\"line\":\"mermaidhydrophobic force (switch on): Ann Lee (Hydrophobic True) became a mermaid with EA's AddOccultType (added False, mermaid trait False): Hydrophobic now True; would 0, fixed 0, errors 0; verdict: NOBUG\",\"would_21972\":0}"
+        ]
+      },
+      "\"mermaidhydrophobic\":false": {
+        "match": [
+          "{\"mermaidhydrophobic\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"mermaidhydrophobic\":true}"
+        ]
+      },
+      "\"mermaidhydrophobic\":true": {
+        "match": [
+          "{\"mermaidhydrophobic\":true}"
+        ],
+        "noMatch": [
+          "{\"mermaidhydrophobic\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "mermaidhydrophobic result (switch off): would 21972=1, fixed 21973=0, fixed hh 21974=0, errors 21975=0"
+        ],
+        "noMatch": [
+          "mermaidhydrophobic result (switch on): would 21972=1, fixed 21973=1, fixed hh 21974=0, errors 21975=0",
+          "mermaidhydrophobic result (switch off): would 21972=0, fixed 21973=0, fixed hh 21974=0, errors 21975=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "mermaidhydrophobic result (switch on): would 21972=1, fixed 21973=1, fixed hh 21974=0, errors 21975=0"
+        ],
+        "noMatch": [
+          "mermaidhydrophobic result (switch off): would 21972=1, fixed 21973=0, fixed hh 21974=0, errors 21975=0",
+          "mermaidhydrophobic result (switch on): would 21972=1, fixed 21973=1, fixed hh 21974=0, errors 21975=2",
+          "mermaidhydrophobic result (switch on): would 21972=1, fixed 21973=0, fixed hh 21974=0, errors 21975=0"
+        ]
+      }
+    }
   }
 ]

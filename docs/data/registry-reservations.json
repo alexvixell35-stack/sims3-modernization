@@ -14112,6 +14112,16 @@
       "what": "frozen page-out S5: dirty marks (arrival, interaction, build/buy), clean path, dirty-forced (was 6157-6161, moved off FglFamily 6100-6139 at the 1208z fold)",
       "at": "2026-12-11T10:25:37.083Z",
       "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization\\.claude\\worktrees\\frozen-s5-1210"
+    },
+    {
+      "id": "fixes-21960",
+      "kind": "fixes",
+      "from": 21960,
+      "to": 21999,
+      "by": "svc-build-1221",
+      "what": "forcedtraitroom 21960-21963, simbotwatergate 21964-21967, hydrophobicwaterplay 21968-21971, mermaidhydrophobic 21972-21975 (would / fixed npc / fixed hh / errors), forced-trait landed/removed/blocked/failed/undone 21976-21980 (moved from statics), 21981-21999 spare",
+      "at": "2026-12-21T12:00:00.000Z",
+      "worktree": "<worktree>"
     }
   ]
 }
