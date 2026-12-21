@@ -14141,6 +14141,16 @@
       "what": "npcloopexit / npcstallend why / posturecastguard, docs/719",
       "at": "2026-12-09T14:00:00.000Z",
       "worktree": "/home/<user>/dev/s3m-npcloopexit"
+    },
+    {
+      "id": "fixes-24520",
+      "kind": "fixes",
+      "from": 24520,
+      "to": 24559,
+      "by": "svc-build-1221",
+      "what": "ghosthunterscan 24520-24524 (would / undone npc / undone hh / errors / removed), 24525-24559 spare",
+      "at": "2026-12-21T12:00:00.000Z",
+      "worktree": "<worktree>"
     }
   ]
 }
