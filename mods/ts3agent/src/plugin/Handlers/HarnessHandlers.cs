@@ -56,6 +56,7 @@ namespace Ts3Agent
             RegisterHouseholds();
             RegisterStartPaths();
             RegisterFixedWork();
+            RegisterReproBuffAnimStale(); // ReproBuffAnimStaleHandlers.cs, docs/2113 forced repro
             Dispatcher.Register("patch_test", PatchTest);
             Dispatcher.Register("method_handle", MethodHandle);
             Dispatcher.Register("patch_test_cold", PatchTestCold);

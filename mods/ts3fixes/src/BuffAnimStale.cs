@@ -20,7 +20,8 @@ namespace Ts3Fixes
     // installed only when one of the switches is on at load.
     //
     // Counters: [10250] callbacks dropped (non-household), [10251] dropped (household, buffanimstalehh), [10252] household
-    // Sim left to EA (buffanimstalehh off), [10253] errors.
+    // Sim left to EA (buffanimstalehh off), [10253] errors, [16120] would-fix (both switches off at run time, EA runs the
+    // stale callbacks; repro buffanimstale-forced).
     public static partial class Fixes
     {
         static FieldInfo sBasPre, sBasPost;
@@ -40,7 +41,7 @@ namespace Ts3Fixes
             int[] c = PatchCounters();
             return "buffanimstale " + what + ": hook=" + EpSwapCount(typeof(BasHook)) + "/1 switch=" + (ShortcutOn("buffanimstale") ? 1 : 0)
                 + " hh=" + (ShortcutOn("buffanimstalehh") ? 1 : 0) + " dropped=" + c[10250] + " droppedhh=" + c[10251]
-                + " hhleft=" + c[10252] + " errors=" + c[10253];
+                + " hhleft=" + c[10252] + " would=" + c[16120] + " errors=" + c[10253];
         }
 
         static bool BasListed(BuffNames g) { return g == BuffNames.SoCold || g == BuffNames.Haunted || g == BuffNames.TooSpicy; }
@@ -52,10 +53,16 @@ namespace Ts3Fixes
             if (bm == null || bi == null) return;
             Sim actor = bm.Actor;
             bool hh = IsPlayerSim(actor);
-            int v = BuffAnimStaleCore.Decide(on, onHh, hh, BasListed(bi.Guid), (object)bm.GetElement(bi.Guid) == (object)bi,
-                sBasPre.GetValue(ii) != null || sBasPost.GetValue(ii) != null);
+            bool listed = BasListed(bi.Guid), current = (object)bm.GetElement(bi.Guid) == (object)bi;
+            bool hasCb = sBasPre.GetValue(ii) != null || sBasPost.GetValue(ii) != null;
+            int v = BuffAnimStaleCore.Decide(on, onHh, hh, listed, current, hasCb);
             if (v == BuffAnimStaleCore.kHhLeft) { PatchCounters()[10252]++; return; }
-            if (v != BuffAnimStaleCore.kDrop) return;
+            if (v != BuffAnimStaleCore.kDrop)
+            {
+                // would-fix: the switches off, the same read-only detection still sees the stale callbacks (EA runs them)
+                if (!on && !onHh && BuffAnimStaleCore.Decide(true, true, hh, listed, current, hasCb) == BuffAnimStaleCore.kDrop) PatchCounters()[16120]++;
+                return;
+            }
             sBasPre.SetValue(ii, null);
             sBasPost.SetValue(ii, null);
             PatchCounters()[hh ? 10251 : 10250]++;
