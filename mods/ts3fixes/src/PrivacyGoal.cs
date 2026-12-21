@@ -42,7 +42,7 @@ namespace Ts3Fixes
                     if (lot == null || lot.IsWorldLot) return false;
                     if (sPgHandlers == null) sPgHandlers = typeof(Lot).GetField("mOnPortalPathPlanHandler", BindingFlags.Instance | BindingFlags.NonPublic);
                     Delegate h = sPgHandlers != null ? sPgHandlers.GetValue(lot) as Delegate : null;
-                    if (h == null) return false;
+                    if (h == null || h.Target == null) return false;  // last handler static (EA's Sim.OnPortalPathPlan): no PrivacySituation added after it; skips the array copy per plan
                     Delegate[] list = h.GetInvocationList();
                     if (list.Length < 2) return false;  // only Sim.OnPortalPathPlan: no privacy situation on this lot
                     int room = World.GetRoomId(lot.LotId, goal, eRoomDefinition.Default);
