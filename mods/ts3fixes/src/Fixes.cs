@@ -2668,8 +2668,8 @@ namespace Ts3Fixes
                 case "picniccamera": return Instantiator.kPicnicCamera;
                 case "upgradefailalarm": return Instantiator.kUpgradeFailAlarm;
                 case "repairtimecache": return Instantiator.kRepairTimeCache;
-                case "alarmclockrm": return Instantiator.kAlarmClockRm;  // AlarmClockRm.cs, off
-                case "alarmclockrmhh": return Instantiator.kAlarmClockRmHousehold;  // AlarmClockRm.cs, off
+                case "alarmclockrm": return Instantiator.kAlarmClockRm;  // AlarmClockRm.cs, ON (EA intent, 2026-12-21)
+                case "alarmclockrmhh": return Instantiator.kAlarmClockRmHousehold;  // AlarmClockRm.cs, ON (EA intent, 2026-12-21)
                 case "burglaridle": return Instantiator.kBurglarIdle;
                 case "wwagonexit": return Instantiator.kWwagonExit;  // off (SituWatch.cs, docs/964 s3.1)
                 case "burglarreact": return Instantiator.kBurglarReact;  // off (SituWatch.cs, docs/964 s3.2)
