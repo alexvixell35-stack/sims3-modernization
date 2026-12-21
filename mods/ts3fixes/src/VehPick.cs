@@ -2,6 +2,7 @@ using System;
 using Sims3.Gameplay.Actors;
 using Sims3.Gameplay.Core;
 using Sims3.Gameplay.Objects.Vehicles;
+using Sims3.Gameplay.Skills;
 
 namespace Ts3Fixes
 {
@@ -36,6 +37,8 @@ namespace Ts3Fixes
         {
             sVehPickReady = Patch(typeof(Sim), "GetOwnedAndUsableVehicle", new Type[] { typeof(Lot), typeof(bool), typeof(bool), typeof(bool), typeof(bool) },
                 typeof(VehPickHook), "OwnedHook", "OwnedOrig");
+            // 2026-12-21: the learn-to-drive pick (household teens) lifts the vehpickhh gate, see VpLtdHook
+            Patch(typeof(LearnToDriveSkill), "TryGetCarForLearnToDrive", null, typeof(VpLtdHook), "PickHook", "PickOrig");
         }
 
         public class VehPickHook : Sim
@@ -46,7 +49,7 @@ namespace Ts3Fixes
                 IOwnableVehicle pref = null;
                 bool hide = false;
                 try { hide = VpShouldHide(this, out pref); }
-                catch (Exception) { PatchCounters()[6634]++; hide = false; }
+                catch (Exception) { PatchCounters()[6634]++; if (sVpLtdDepth > 0) PatchCounters()[13381]++; hide = false; }
                 if (!hide) { Vehicle a = OwnedOrig(lot, bAddPending, bAllowBikes, bIgnoreCanDrive, bAllowUFO); LimoNote(this, a); return a; }
                 SetPreferredVehicle(null);
                 Vehicle v;
@@ -72,15 +75,36 @@ namespace Ts3Fixes
             if (!RworldCore.PickHide(false, true, isCurrent)) return false;
             int[] c = PatchCounters();
             if (!SwOn(kSwVehPick)) { c[6632]++; return false; }
+            if (sVpLtdDepth > 0 && IsPlayerSim(s) && !SwOn(kSwVehPickHh)) { c[13380]++; c[6630]++; return true; }  // learn-to-drive: EA crash fix, see VpLtdHook
             if (IsPlayerSim(s) && !SwOn(kSwVehPickHh)) { c[6631]++; return false; }
             c[6630]++;
             return true;
         }
 
+        // Learn to Drive (2026-12-21) [verified, decompiled LearnToDriveSkill]: TryGetCarForLearnToDrive asks
+        // GetOwnedAndUsableVehicle with bAllowBikes false for the teen, then the adult. With the preferred-branch bug above, a
+        // teen or adult whose preferred vehicle is a bike, scooter, motorcycle or broom gets it as the "car". The lesson then
+        // casts it: LearnToDrive.ResetCarTuning does ((Car)mCarTuningChangedVehicle).UpdateCarSoundSpec(), an
+        // InvalidCastException (script error) and the adult cannot ride along. Learn to Drive is a household activity, so
+        // vehpickhh would be needed too; this is an EA crash fix, so inside the learn-to-drive pick the household gate is
+        // lifted (vehpick still decides). Counter [13380] household picks hidden there (also counted in 6630), [13381] errors.
+        static int sVpLtdDepth;
+
+        public class VpLtdHook
+        {
+            public static bool PickHook(Sim actor, Sim target, bool setPendingUse, out Vehicle car, ref Sims3.SimIFace.GreyedOutTooltipCallback greyedOutTooltipCallback)
+            {
+                sVpLtdDepth++;
+                try { return PickOrig(actor, target, setPendingUse, out car, ref greyedOutTooltipCallback); }
+                finally { sVpLtdDepth--; }
+            }
+            public static bool PickOrig(Sim actor, Sim target, bool setPendingUse, out Vehicle car, ref Sims3.SimIFace.GreyedOutTooltipCallback greyedOutTooltipCallback) { car = null; return false; } // the original
+        }
+
         static string VpCounters()
         {
             int[] c = PatchCounters();
-            return "vehpick: bike hidden " + c[6630] + " (answer changed " + c[6633] + "), household left " + c[6631] + ", would hide with the switch off " + c[6632] + ", errors " + c[6634];
+            return "vehpick: bike hidden " + c[6630] + " (answer changed " + c[6633] + "), household left " + c[6631] + ", learn-to-drive household hidden " + c[13380] + ", would hide with the switch off " + c[6632] + ", errors " + c[6634];
         }
 
         // VehPickCheck run: the active Sim's preferred vehicle is set to one of its home lot's bikes (put back after);

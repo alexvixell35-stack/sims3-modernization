@@ -11196,6 +11196,16 @@
       "by": "alexvixell35-stack",
       "what": "bridgeguard (BridgeGuard.cs; first built as carseatbridge), contributor range, reserved by hand: free in source and registry",
       "at": "2026-12-02T16:00:00.000Z"
+    },
+    {
+      "id": "fixes-13380",
+      "kind": "fixes",
+      "from": 13380,
+      "to": 13389,
+      "by": "vehdel-1221",
+      "what": "vehpick learn-to-drive part 13380-13389",
+      "at": "2026-12-21T12:00:00.000Z",
+      "worktree": "<worktree>"
     }
   ]
 }

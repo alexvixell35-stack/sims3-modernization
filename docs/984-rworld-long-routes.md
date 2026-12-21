@@ -64,6 +64,14 @@ simler90's core mod (242) already tests the right variable; with it installed th
 `VehPickCheck run`: the active Sim's preferred vehicle is set to an ownable bike on its home lot, the no-bikes ask must not
 answer it (switch-off answer reported as EA's), preferred vehicle restored. Spool job `s1921-vehpick` (dropped, not run).
 
+### 3.1 Learn to Drive throws on a bike "car" (2026-12-21, decompiled, built, NOT RUN)
+
+[verified, decompiled `LearnToDriveSkill`] `TryGetCarForLearnToDrive` asks `GetOwnedAndUsableVehicle` with `bAllowBikes: false` for the teen, then the adult. With the preferred-branch bug above, a Sim whose preferred vehicle is a bike, scooter, motorcycle or broom gets it as the lesson's "car". Later `LearnToDrive.ResetCarTuning` does `((Car)mCarTuningChangedVehicle).UpdateCarSoundSpec()`, which throws an InvalidCastException (a script error), and the adult cannot ride along.
+
+Learn to Drive is a household activity, so vehpick alone does not reach it. Fix: `VpLtdHook` wraps `TryGetCarForLearnToDrive`; inside it the `vehpickhh` gate is lifted (an EA crash fix), and `vehpick` still decides. Counters 13380 (household learn-to-drive picks whose preferred bike was hidden; also counted in 6630) and 13381 (errors), 13382-13389 spare.
+
+Forced repro plan: set a household teen's preferred vehicle to an owned bike, keep a car on the lot, start Learn to Drive with an adult. vehpick off: the lesson picks the bike and the lesson end throws InvalidCastException. vehpick on (vehpickhh off): the car is picked, no exception, counter 13380 counts.
+
 ## 4. Siblings (tools/static/rworld-siblings.semgrep.yml)
 
 Run over the decompiled Sims3GameplaySystems / Objects / StoreObjects, `mods/` and the NRaas source
