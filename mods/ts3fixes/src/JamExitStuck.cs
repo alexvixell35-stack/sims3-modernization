@@ -33,7 +33,7 @@ namespace Ts3Fixes
     // Scope (HhSharedCore.Scope with IsPlayerSim, as mopclaim / cleandefer): jamexitstuck = NPCs, jamexitstuckhh =
     // household and selected Sims; a Sim of unknown scope or none (a jammer left behind) counts as household.
     // Counters [4062] Exited written, [4063] Playing written, [4064] of those, the jam's first jammer was detached from
-    // the controller or its Sim gone, [4065] stuck leavers left alone (scope switch off, once per stuck state), [4066]
+    // the controller or its Sim gone, [4065] would: stuck leavers left alone (scope switch off, once per stuck state), [4066]
     // errors. Log "jamexitstuck: ..." capped at 100 lines a session, no names.
     public static partial class Fixes
     {
@@ -70,7 +70,9 @@ namespace Ts3Fixes
         static void JesPass()
         {
             bool on = ShortcutOn("jamexitstuck"), hh = ShortcutOn("jamexitstuckhh");
-            if ((!on && !hh) || sJesJammers == null) { sJes.Clear(); sJesCtl.Clear(); return; }
+            // both switches off: the same read-only tracking still runs (one GetObjects<BandInstrument> every 10 sim-minutes),
+            // so a stuck leaver counts as would [4065] and nothing is written
+            if (sJesJammers == null) { sJes.Clear(); sJesCtl.Clear(); return; }
             int[] c = PatchCounters();
             Dictionary<JamController, bool> ctl = new Dictionary<JamController, bool>();  // controller -> an instrument points at it
             foreach (JamController jc in sJesCtl.Keys) ctl[jc] = false;
@@ -133,8 +135,9 @@ namespace Ts3Fixes
         {
             string missing = sJesJammers == null ? "JamController.mJammers" : "";
             string counters = B582Counters("jamexitstuck", kJes, new string[] { "Exited written", "Playing written", "first jammer detached or gone", "left (scope off)", "errors" }, missing);
-            if (what == "result") return counters;
-            if (what != "run") return "jamexitstuck <run|result>";
+            if (what == "result") { string line = JesResult(); DiagLine(line); return line + " | " + counters; }
+            if (what == "force" || what == "pass" || what == "read") return JesForce(what);
+            if (what != "run") return "jamexitstuck <run|result|force|pass|read>";
             bool on = ShortcutOn("jamexitstuck"), hh = ShortcutOn("jamexitstuckhh");
             bool hhFixed = false, early = false, npcFixed = false, controls = false;
             try
@@ -168,11 +171,72 @@ namespace Ts3Fixes
                     && JesDecide(JamInfo.PlayState.PendingExit, true, kJesSeen, HhSharedCore.kExempt) == kJesLeft
                     && JesDecide(JamInfo.PlayState.PendingExit, true, kJesSeen, HhSharedCore.kWould) == kJesLeft;
             }
-            catch (Exception) { }
+            catch (Exception) { PatchCounters()[kJes + 4]++; }
             bool any = on || hh;
             bool fixedNow = any && npcFixed == on && hhFixed == hh;  // each part follows its own switch
             return B582Line("jamexitstuck", any, "stuck leaver given its awaited state (NPC part " + npcFixed + ", household part " + hhFixed + ", switches "
                 + (on ? "on" : "off") + "/" + (hh ? "on" : "off") + ")", fixedNow, "written before 20 sim-min, Playing, non-leaver sweet move, scope off: untouched", controls, missing, counters);
+        }
+
+        static string JesSwitch() { return ShortcutOn("jamexitstuck") || ShortcutOn("jamexitstuckhh") ? "on" : "off"; }
+
+        // the result line (queue logRequire reads it from ts3native.log)
+        static string JesResult()
+        {
+            int[] c = PatchCounters();
+            return "jamexitstuck result (switch " + JesSwitch() + "): would 4065=" + c[kJes + 3] + ", fixed 4062=" + c[kJes] + ", errors 4066=" + c[kJes + 4]
+                + ", playing written 4063=" + c[kJes + 1] + ", first jammer detached 4064=" + c[kJes + 2];
+        }
+
+        // forced repro (jamexitstuck-force): 'force' builds a JamController never attached to an instrument whose two jammers
+        // are leavers stuck in RemoveJammer's PendingExit wait (no instrument: EA's null write before RemoveJammer), one with a
+        // household Sim and one with an NPC as Actor (the Sims are only read for scope, never touched), and hands it to the live
+        // tracking (sJesCtl), as a controller of the last pass still holding a waiting jammer. 'pass' runs the live pass
+        // (JesPass, the 10 sim-minute alarm's body, live switches and counters); 'read' returns the jammers' states, the
+        // counter deltas since 'force' and the verdict. Nothing in the world changes.
+        static JamController sJesForceCtl;
+        static JamInfo sJesForceHh, sJesForceNpc;
+        static int[] sJesForceBase;
+        static int sJesForcePasses;
+        static string JesForce(string what)
+        {
+            int[] c = PatchCounters();
+            if (what == "force")
+            {
+                if (sJesJammers == null) return "jamexitstuck force: JamController.mJammers missing (setup failed)";
+                Sim hhSim = null, npc = null;
+                foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())
+                {
+                    if (s == null || s.HasBeenDestroyed || s.SimDescription == null) continue;
+                    if (IsPlayerSim(s)) { if (hhSim == null) hhSim = s; }
+                    else if (npc == null && s.SimDescription.IsHuman) npc = s;
+                }
+                if (hhSim == null || npc == null) return "jamexitstuck force: no " + (hhSim == null ? "household Sim" : "NPC") + " in the world (setup failed)";
+                if (sJesForceCtl != null) sJesCtl.Remove(sJesForceCtl);
+                sJesForceCtl = new JamController();
+                sJesForceHh = new JamInfo(hhSim, null, JamInfo.PlayState.PendingExit);
+                sJesForceNpc = new JamInfo(npc, null, JamInfo.PlayState.PendingExit);
+                sJesJammers.SetValue(sJesForceCtl, new List<JamInfo>(new JamInfo[] { sJesForceHh, sJesForceNpc }));
+                sJesCtl[sJesForceCtl] = true;
+                sJesForceBase = new int[] { c[kJes], c[kJes + 1], c[kJes + 3], c[kJes + 4] };
+                sJesForcePasses = 0;
+                return "jamexitstuck force: setup, 2 leavers in PendingExit (household " + hhSim.FullName + ", NPC " + npc.FullName + ")";
+            }
+            if (sJesForceCtl == null || sJesForceBase == null) return "jamexitstuck force: no setup (run 'force' first)";
+            if (what == "pass")
+            {
+                if (!sJesCtl.ContainsKey(sJesForceCtl) && (sJesForceHh.CurrentPlayState == JamInfo.PlayState.PendingExit || sJesForceNpc.CurrentPlayState == JamInfo.PlayState.PendingExit))
+                    sJesCtl[sJesForceCtl] = true;  // a pass may have dropped it before its first sighting
+                try { JesPass(); } catch (Exception) { c[kJes + 4]++; }
+                sJesForcePasses++;
+                return "jamexitstuck force: pass " + sJesForcePasses + ", household " + sJesForceHh.CurrentPlayState + ", NPC " + sJesForceNpc.CurrentPlayState;
+            }
+            bool stuck = sJesForceHh.CurrentPlayState == JamInfo.PlayState.PendingExit && sJesForceNpc.CurrentPlayState == JamInfo.PlayState.PendingExit;
+            bool done = sJesForceHh.CurrentPlayState == JamInfo.PlayState.Exited && sJesForceNpc.CurrentPlayState == JamInfo.PlayState.Exited;
+            string v = sJesForcePasses < kJesSeen ? "NOBUG" : done ? "FIXED" : stuck ? "BROKEN" : "NOBUG";
+            return "jamexitstuck force (switch " + JesSwitch() + "): household jammer " + sJesForceHh.CurrentPlayState + ", NPC jammer " + sJesForceNpc.CurrentPlayState
+                + " after " + sJesForcePasses + " passes; would +" + (c[kJes + 3] - sJesForceBase[2]) + ", fixed +" + (c[kJes] - sJesForceBase[0])
+                + ", errors +" + (c[kJes + 4] - sJesForceBase[3]) + "; verdict: " + v;
         }
     }
 }
