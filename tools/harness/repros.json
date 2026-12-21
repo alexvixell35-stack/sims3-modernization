@@ -233305,5 +233305,1127 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "resurrectmarryable-force",
+    "bug": "Urnstone.GhostToSim puts back Contactable but not Marryable (death clears both; GhostToPlayableGhost puts back both), so a Sim brought back to life stays unmarryable (docs/2037 §1)",
+    "fix": "ts3fixes LifeStageFix.cs: resurrectmarryable + resurrectmarryablehh (default on, EA bug), docs/2037",
+    "save": "Baseline-SV-Spring",
+    "note": "Case trace: EA's death (FinalizeSimDeath / the world-builder death) sets Contactable and Marryable false; GhostToSim clears IsGhost and the death type, sets Contactable through the household path only, and never sets Marryable; no later EA step sets it. The step picks an instantiated NPC (young adult or older, made by spawn_sims), gives it a death type and EA's Urnstone.SimToPlayableGhost (urnstone in its inventory, IsGhost), clears Contactable and Marryable as EA's death does, then calls EA's urnstone.GhostToSim(sim, false, false); the hook runs after it. Undo destroys the urnstone and puts the two flags back. Built 2026-12-21 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off would 22840 up; on fixed 22841 up; errors 22842 = 0.",
+    "switches": [
+      "resurrectmarryable",
+      "resurrectmarryablehh"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime"
+      },
+      {
+        "cmd": "spawn_sims",
+        "args": {
+          "count": 1
+        },
+        "setup": true,
+        "waitS": 5,
+        "note": "an instantiated NPC young adult or older"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "resurrectmarryable": false,
+          "resurrectmarryablehh": false
+        },
+        "mustMatch": "\"resurrectmarryable\":false",
+        "waitS": 1,
+        "note": "arm off (hh twin too)"
+      },
+      {
+        "cmd": "resurrectmarryable_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: the NPC picked, counters remembered"
+      },
+      {
+        "cmd": "resurrectmarryable_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: EA's SimToPlayableGhost, death flags off, then EA's GhostToSim"
+      },
+      {
+        "cmd": "resurrectmarryable_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LifeStageFixCheck",
+          "args": [
+            "result:resurrectmarryable"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "resurrectmarryable": true,
+          "resurrectmarryablehh": true
+        },
+        "mustMatch": "\"resurrectmarryable\":true",
+        "waitS": 1,
+        "note": "arm on (hh twin too)"
+      },
+      {
+        "cmd": "resurrectmarryable_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: the NPC picked, counters remembered"
+      },
+      {
+        "cmd": "resurrectmarryable_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: EA's SimToPlayableGhost, death flags off, then EA's GhostToSim"
+      },
+      {
+        "cmd": "resurrectmarryable_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LifeStageFixCheck",
+          "args": [
+            "result:resurrectmarryable"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "resurrectmarryable": true,
+          "resurrectmarryablehh": true
+        },
+        "note": "switches back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "resurrectmarryable": true,
+          "resurrectmarryablehh": true
+        },
+        "note": "switches back to the default"
+      },
+      {
+        "cmd": "resurrectmarryable_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "urnstone destroyed, flags back"
+      },
+      {
+        "cmd": "remove_sims",
+        "args": {},
+        "note": "the spawned NPC removed"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\":\"resurrectmarryable force (switch off): Joe Lee ghost -> GhostToSim: ghost False, contactable True, marryable False; would 22840 +1, fixed 22841 +0, errors 22842 +0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"resurrectmarryable force (switch on): Joe Lee ghost -> GhostToSim: ghost False, contactable True, marryable True; would 22840 +0, fixed 22841 +1, errors 22842 +0; verdict: FIXED\"}",
+          "{\"line\":\"resurrectmarryable force (switch off): Joe Lee ghost -> GhostToSim: ghost False, contactable True, marryable False; would 22840 +1, fixed 22841 +0, errors 22842 +0; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\":\"resurrectmarryable force (switch on): Joe Lee ghost -> GhostToSim: ghost False, contactable True, marryable True; would 22840 +0, fixed 22841 +1, errors 22842 +0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"resurrectmarryable force (switch off): Joe Lee ghost -> GhostToSim: ghost False, contactable True, marryable False; would 22840 +1, fixed 22841 +0, errors 22842 +0; verdict: BROKEN\"}",
+          "{\"line\":\"resurrectmarryable force (switch on): Joe Lee ghost -> GhostToSim: ghost False, contactable True, marryable True; would 22840 +0, fixed 22841 +1, errors 22842 +0; verdict: NOBUG\"}"
+        ]
+      },
+      "\"resurrectmarryable\":false": {
+        "match": [
+          "{\"resurrectmarryable\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"resurrectmarryable\":true}"
+        ]
+      },
+      "\"resurrectmarryable\":true": {
+        "match": [
+          "{\"resurrectmarryable\":true}"
+        ],
+        "noMatch": [
+          "{\"resurrectmarryable\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "resurrectmarryable result (switch off): would 22840=1, fixed 22841=0, errors 22842=0"
+        ],
+        "noMatch": [
+          "resurrectmarryable result (switch on): would 22840=1, fixed 22841=1, errors 22842=0",
+          "resurrectmarryable result (switch off): would 22840=0, fixed 22841=0, errors 22842=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "resurrectmarryable result (switch on): would 22840=1, fixed 22841=1, errors 22842=0"
+        ],
+        "noMatch": [
+          "resurrectmarryable result (switch off): would 22840=1, fixed 22841=0, errors 22842=0",
+          "resurrectmarryable result (switch on): would 22840=1, fixed 22841=1, errors 22842=2",
+          "resurrectmarryable result (switch on): would 22840=1, fixed 22841=0, errors 22842=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "twingenderdraw-force",
+    "bug": "After the doctor's gender reveal, Pregnancy.DetermineGenderOfBaby(Random) takes no draw for baby 1 (gender set), so baby 2 gets the reveal's draw again: twins are always the same sex (docs/2037 §3)",
+    "fix": "ts3fixes LifeStageFix.cs: twingenderdraw + twingenderdrawhh (default on, EA bug), docs/2037",
+    "save": "Baseline-SV-Spring",
+    "note": "Case trace: CreateNewborns makes Random(mRandomGenSeed) and calls DetermineGenderOfBaby(gen) per baby, clearing mGender after each; the reveal set mGender from the first draw of the same seed, so baby 1 draws nothing and baby 2's draw is that first draw again; no other branch draws. The step builds a Pregnancy with EA's empty constructor (no Sim state), sets mRandomGenSeed and mGender (Female, as after the reveal) by reflection, calls EA's DetermineGenderOfBaby(Random(seed)) and checks which draw of the seed comes next: the first (EA) or the second (fix). Built 2026-12-21 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off would 22846 up; on fixed 22847 up; errors 22848 = 0.",
+    "switches": [
+      "twingenderdraw",
+      "twingenderdrawhh"
+    ],
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "twingenderdraw": false,
+          "twingenderdrawhh": false
+        },
+        "mustMatch": "\"twingenderdraw\":false",
+        "waitS": 1,
+        "note": "arm off (hh twin too)"
+      },
+      {
+        "cmd": "twingenderdraw_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: counters remembered"
+      },
+      {
+        "cmd": "twingenderdraw_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: EA's DetermineGenderOfBaby(Random) with the gender set"
+      },
+      {
+        "cmd": "twingenderdraw_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LifeStageFixCheck",
+          "args": [
+            "result:twingenderdraw"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "twingenderdraw": true,
+          "twingenderdrawhh": true
+        },
+        "mustMatch": "\"twingenderdraw\":true",
+        "waitS": 1,
+        "note": "arm on (hh twin too)"
+      },
+      {
+        "cmd": "twingenderdraw_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: counters remembered"
+      },
+      {
+        "cmd": "twingenderdraw_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: EA's DetermineGenderOfBaby(Random) with the gender set"
+      },
+      {
+        "cmd": "twingenderdraw_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LifeStageFixCheck",
+          "args": [
+            "result:twingenderdraw"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "twingenderdraw": true,
+          "twingenderdrawhh": true
+        },
+        "note": "switches back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "twingenderdraw": true,
+          "twingenderdrawhh": true
+        },
+        "note": "switches back to the default"
+      },
+      {
+        "cmd": "twingenderdraw_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "nothing kept (state is put back inside trigger)"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\":\"twingenderdraw force (switch off): gender set, DetermineGenderOfBaby(Random(12345)): next draw is the seed's first (the reveal's draw again); would 22846 +1, fixed 22847 +0, errors 22848 +0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"twingenderdraw force (switch on): gender set, DetermineGenderOfBaby(Random(12345)): next draw is the seed's second; would 22846 +0, fixed 22847 +1, errors 22848 +0; verdict: FIXED\"}",
+          "{\"line\":\"twingenderdraw force (switch off): gender set, DetermineGenderOfBaby(Random(12345)): next draw is the seed's first (the reveal's draw again); would 22846 +1, fixed 22847 +0, errors 22848 +0; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\":\"twingenderdraw force (switch on): gender set, DetermineGenderOfBaby(Random(12345)): next draw is the seed's second; would 22846 +0, fixed 22847 +1, errors 22848 +0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"twingenderdraw force (switch off): gender set, DetermineGenderOfBaby(Random(12345)): next draw is the seed's first (the reveal's draw again); would 22846 +1, fixed 22847 +0, errors 22848 +0; verdict: BROKEN\"}",
+          "{\"line\":\"twingenderdraw force (switch on): gender set, DetermineGenderOfBaby(Random(12345)): next draw is the seed's second; would 22846 +0, fixed 22847 +1, errors 22848 +0; verdict: NOBUG\"}"
+        ]
+      },
+      "\"twingenderdraw\":false": {
+        "match": [
+          "{\"twingenderdraw\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"twingenderdraw\":true}"
+        ]
+      },
+      "\"twingenderdraw\":true": {
+        "match": [
+          "{\"twingenderdraw\":true}"
+        ],
+        "noMatch": [
+          "{\"twingenderdraw\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "twingenderdraw result (switch off): would 22846=1, fixed 22847=0, errors 22848=0"
+        ],
+        "noMatch": [
+          "twingenderdraw result (switch on): would 22846=1, fixed 22847=1, errors 22848=0",
+          "twingenderdraw result (switch off): would 22846=0, fixed 22847=0, errors 22848=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "twingenderdraw result (switch on): would 22846=1, fixed 22847=1, errors 22848=0"
+        ],
+        "noMatch": [
+          "twingenderdraw result (switch off): would 22846=1, fixed 22847=0, errors 22848=0",
+          "twingenderdraw result (switch on): would 22846=1, fixed 22847=1, errors 22848=2",
+          "twingenderdraw result (switch on): would 22846=1, fixed 22847=0, errors 22848=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "lifefruitextend-force",
+    "bug": "AgingState.ExtendElderLifeSpan past the elder minimum sets the extension to (days as elder - minimum) before adding, dropping a larger stored extension (life fruit eaten earlier) (docs/2037 §4)",
+    "fix": "ts3fixes LifeStageFix.cs: lifefruitextend + lifefruitextendhh (default on, EA bug), docs/2037",
+    "save": "Baseline-SV-Spring",
+    "note": "Case trace: ExtendElderLifeSpan only resets the extension for an elder whose days as elder exceed the elder minimum, to days-as-elder minus the minimum, then adds the new days; with a stored extension above that the stored days are lost; no other path. The step takes an NPC elder (not in the active household, preferably not instantiated), sets its aging years to 2 days past the elder minimum and the stored extension to 50 days by reflection, calls EA's ExtendElderLifeSpan(1) and reads the extension (EA: 3, fix: 51); both fields are put back in a finally. Built 2026-12-21 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off would 22849 up; on fixed 22850 up; errors 22851 = 0.",
+    "switches": [
+      "lifefruitextend",
+      "lifefruitextendhh"
+    ],
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "lifefruitextend": false,
+          "lifefruitextendhh": false
+        },
+        "mustMatch": "\"lifefruitextend\":false",
+        "waitS": 1,
+        "note": "arm off (hh twin too)"
+      },
+      {
+        "cmd": "lifefruitextend_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: counters remembered"
+      },
+      {
+        "cmd": "lifefruitextend_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: EA's ExtendElderLifeSpan(1) on an elder 2 days past the minimum with 50 days stored"
+      },
+      {
+        "cmd": "lifefruitextend_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LifeStageFixCheck",
+          "args": [
+            "result:lifefruitextend"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "lifefruitextend": true,
+          "lifefruitextendhh": true
+        },
+        "mustMatch": "\"lifefruitextend\":true",
+        "waitS": 1,
+        "note": "arm on (hh twin too)"
+      },
+      {
+        "cmd": "lifefruitextend_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: counters remembered"
+      },
+      {
+        "cmd": "lifefruitextend_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: EA's ExtendElderLifeSpan(1) on an elder 2 days past the minimum with 50 days stored"
+      },
+      {
+        "cmd": "lifefruitextend_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LifeStageFixCheck",
+          "args": [
+            "result:lifefruitextend"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "lifefruitextend": true,
+          "lifefruitextendhh": true
+        },
+        "note": "switches back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "lifefruitextend": true,
+          "lifefruitextendhh": true
+        },
+        "note": "switches back to the default"
+      },
+      {
+        "cmd": "lifefruitextend_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "nothing kept (state is put back inside trigger)"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\":\"lifefruitextend force (switch off): Ann Lee (elder, 2 days past the minimum): extension 50 + ExtendElderLifeSpan(1) = 3; would 22849 +1, fixed 22850 +0, errors 22851 +0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"lifefruitextend force (switch on): Ann Lee (elder, 2 days past the minimum): extension 50 + ExtendElderLifeSpan(1) = 51; would 22849 +0, fixed 22850 +1, errors 22851 +0; verdict: FIXED\"}",
+          "{\"line\":\"lifefruitextend force (switch off): Ann Lee (elder, 2 days past the minimum): extension 50 + ExtendElderLifeSpan(1) = 3; would 22849 +1, fixed 22850 +0, errors 22851 +0; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\":\"lifefruitextend force (switch on): Ann Lee (elder, 2 days past the minimum): extension 50 + ExtendElderLifeSpan(1) = 51; would 22849 +0, fixed 22850 +1, errors 22851 +0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"lifefruitextend force (switch off): Ann Lee (elder, 2 days past the minimum): extension 50 + ExtendElderLifeSpan(1) = 3; would 22849 +1, fixed 22850 +0, errors 22851 +0; verdict: BROKEN\"}",
+          "{\"line\":\"lifefruitextend force (switch on): Ann Lee (elder, 2 days past the minimum): extension 50 + ExtendElderLifeSpan(1) = 51; would 22849 +0, fixed 22850 +1, errors 22851 +0; verdict: NOBUG\"}"
+        ]
+      },
+      "\"lifefruitextend\":false": {
+        "match": [
+          "{\"lifefruitextend\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"lifefruitextend\":true}"
+        ]
+      },
+      "\"lifefruitextend\":true": {
+        "match": [
+          "{\"lifefruitextend\":true}"
+        ],
+        "noMatch": [
+          "{\"lifefruitextend\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "lifefruitextend result (switch off): would 22849=1, fixed 22850=0, errors 22851=0"
+        ],
+        "noMatch": [
+          "lifefruitextend result (switch on): would 22849=1, fixed 22850=1, errors 22851=0",
+          "lifefruitextend result (switch off): would 22849=0, fixed 22850=0, errors 22851=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "lifefruitextend result (switch on): would 22849=1, fixed 22850=1, errors 22851=0"
+        ],
+        "noMatch": [
+          "lifefruitextend result (switch off): would 22849=1, fixed 22850=0, errors 22851=0",
+          "lifefruitextend result (switch on): would 22849=1, fixed 22850=1, errors 22851=2",
+          "lifefruitextend result (switch on): would 22849=1, fixed 22850=0, errors 22851=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "supervampelder-force",
+    "bug": "AgingManager.SimIsCloseToAging has no Super Vampire test for elders (its MiniSimDescription twin has), so a Super Vampire elder dies of old age (docs/2037 §6)",
+    "fix": "ts3fixes LifeStageFix.cs: supervampelder + supervampelderhh (default on, EA bug), docs/2037",
+    "save": "Baseline-SV-Spring",
+    "note": "Case trace: SimIsCloseToAging for an elder returns false only when pregnant, with the FullOfLife buff, or before the elder minimum (plus extension); past it, it rolls RandomChance(GetChancePerDayElderWillDie) with no trait test, and a true starts the old-age death. The step takes an NPC elder, adds EA's hidden SuperVampire trait if missing, sets its aging years 1 day past the minimum, and calls EA's private SimIsCloseToAging(state, 1) until it says close (max 400 calls); with the fix the hook answers false before the roll. Trait and aging years are put back in a finally. Built 2026-12-21 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off would 22855 up (counted only when EA says close); on fixed 22856 up; errors 22857 = 0.",
+    "switches": [
+      "supervampelder",
+      "supervampelderhh"
+    ],
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "supervampelder": false,
+          "supervampelderhh": false
+        },
+        "mustMatch": "\"supervampelder\":false",
+        "waitS": 1,
+        "note": "arm off (hh twin too)"
+      },
+      {
+        "cmd": "supervampelder_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: counters remembered"
+      },
+      {
+        "cmd": "supervampelder_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: EA's SimIsCloseToAging for a Super Vampire elder past the minimum, until close"
+      },
+      {
+        "cmd": "supervampelder_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LifeStageFixCheck",
+          "args": [
+            "result:supervampelder"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "supervampelder": true,
+          "supervampelderhh": true
+        },
+        "mustMatch": "\"supervampelder\":true",
+        "waitS": 1,
+        "note": "arm on (hh twin too)"
+      },
+      {
+        "cmd": "supervampelder_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: counters remembered"
+      },
+      {
+        "cmd": "supervampelder_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: EA's SimIsCloseToAging for a Super Vampire elder past the minimum, until close"
+      },
+      {
+        "cmd": "supervampelder_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LifeStageFixCheck",
+          "args": [
+            "result:supervampelder"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "supervampelder": true,
+          "supervampelderhh": true
+        },
+        "note": "switches back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "supervampelder": true,
+          "supervampelderhh": true
+        },
+        "note": "switches back to the default"
+      },
+      {
+        "cmd": "supervampelder_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "nothing kept (state is put back inside trigger)"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\":\"supervampelder force (switch off): Ann Lee (Super Vampire elder past the minimum): SimIsCloseToAging calls 12, close (dies of old age) 1; would 22855 +1, fixed 22856 +0, errors 22857 +0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"supervampelder force (switch on): Ann Lee (Super Vampire elder past the minimum): SimIsCloseToAging calls 1, close (dies of old age) 0; would 22855 +0, fixed 22856 +1, errors 22857 +0; verdict: FIXED\"}",
+          "{\"line\":\"supervampelder force (switch off): Ann Lee (Super Vampire elder past the minimum): SimIsCloseToAging calls 12, close (dies of old age) 1; would 22855 +1, fixed 22856 +0, errors 22857 +0; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\":\"supervampelder force (switch on): Ann Lee (Super Vampire elder past the minimum): SimIsCloseToAging calls 1, close (dies of old age) 0; would 22855 +0, fixed 22856 +1, errors 22857 +0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"supervampelder force (switch off): Ann Lee (Super Vampire elder past the minimum): SimIsCloseToAging calls 12, close (dies of old age) 1; would 22855 +1, fixed 22856 +0, errors 22857 +0; verdict: BROKEN\"}",
+          "{\"line\":\"supervampelder force (switch on): Ann Lee (Super Vampire elder past the minimum): SimIsCloseToAging calls 1, close (dies of old age) 0; would 22855 +0, fixed 22856 +1, errors 22857 +0; verdict: NOBUG\"}"
+        ]
+      },
+      "\"supervampelder\":false": {
+        "match": [
+          "{\"supervampelder\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"supervampelder\":true}"
+        ]
+      },
+      "\"supervampelder\":true": {
+        "match": [
+          "{\"supervampelder\":true}"
+        ],
+        "noMatch": [
+          "{\"supervampelder\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "supervampelder result (switch off): would 22855=1, fixed 22856=0, errors 22857=0"
+        ],
+        "noMatch": [
+          "supervampelder result (switch on): would 22855=1, fixed 22856=1, errors 22857=0",
+          "supervampelder result (switch off): would 22855=0, fixed 22856=0, errors 22857=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "supervampelder result (switch on): would 22855=1, fixed 22856=1, errors 22857=0"
+        ],
+        "noMatch": [
+          "supervampelder result (switch off): would 22855=1, fixed 22856=0, errors 22857=0",
+          "supervampelder result (switch on): would 22855=1, fixed 22856=1, errors 22857=2",
+          "supervampelder result (switch on): would 22855=1, fixed 22856=0, errors 22857=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "petaginground-force",
+    "bug": "AgingManager.SetAgingLengthFromOptions rounds a pet's stage length to 0.1 aging year at load (the human path and the options panel do not); on Epic 2 or 3 days become 0 (docs/2037 §7)",
+    "fix": "ts3fixes LifeStageFix.cs: petaginground + petagingroundhh (default on, EA bug), docs/2037",
+    "save": "Baseline-SV-Spring",
+    "note": "Case trace: SetAgingLengthFromOptions reads the option, raises a value below kMinAgingDays, then passes Math.Round(SimDaysToAgingYears(days), 1) to SetAgingStageLength; 0 keeps EA's default. The step sets the AgingStageLengthPuppy option to the first day count from kMinAgingDays whose aging years EA's rounding changes, calls EA's private static SetAgingLengthFromOptions for Dog/Child by reflection and reads GetAgingStageLengthForSpecies; the option and the stage length are put back in a finally. Built 2026-12-21 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off would 22858 up; on fixed 22859 up; errors 22860 = 0.",
+    "switches": [
+      "petaginground",
+      "petagingroundhh"
+    ],
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "petaginground": false,
+          "petagingroundhh": false
+        },
+        "mustMatch": "\"petaginground\":false",
+        "waitS": 1,
+        "note": "arm off (hh twin too)"
+      },
+      {
+        "cmd": "petaginground_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: counters remembered"
+      },
+      {
+        "cmd": "petaginground_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: EA's SetAgingLengthFromOptions with a puppy option EA rounds"
+      },
+      {
+        "cmd": "petaginground_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LifeStageFixCheck",
+          "args": [
+            "result:petaginground"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "petaginground": true,
+          "petagingroundhh": true
+        },
+        "mustMatch": "\"petaginground\":true",
+        "waitS": 1,
+        "note": "arm on (hh twin too)"
+      },
+      {
+        "cmd": "petaginground_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: counters remembered"
+      },
+      {
+        "cmd": "petaginground_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: EA's SetAgingLengthFromOptions with a puppy option EA rounds"
+      },
+      {
+        "cmd": "petaginground_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LifeStageFixCheck",
+          "args": [
+            "result:petaginground"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "petaginground": true,
+          "petagingroundhh": true
+        },
+        "note": "switches back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "petaginground": true,
+          "petagingroundhh": true
+        },
+        "note": "switches back to the default"
+      },
+      {
+        "cmd": "petaginground_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "nothing kept (state is put back inside trigger)"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\":\"petaginground force (switch off): puppy option 2 days = 0.1333333 aging years; SetAgingLengthFromOptions set 0.1; would 22858 +1, fixed 22859 +0, errors 22860 +0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"petaginground force (switch on): puppy option 2 days = 0.1333333 aging years; SetAgingLengthFromOptions set 0.1333333; would 22858 +0, fixed 22859 +1, errors 22860 +0; verdict: FIXED\"}",
+          "{\"line\":\"petaginground force (switch off): puppy option 2 days = 0.1333333 aging years; SetAgingLengthFromOptions set 0.1; would 22858 +1, fixed 22859 +0, errors 22860 +0; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\":\"petaginground force (switch on): puppy option 2 days = 0.1333333 aging years; SetAgingLengthFromOptions set 0.1333333; would 22858 +0, fixed 22859 +1, errors 22860 +0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"petaginground force (switch off): puppy option 2 days = 0.1333333 aging years; SetAgingLengthFromOptions set 0.1; would 22858 +1, fixed 22859 +0, errors 22860 +0; verdict: BROKEN\"}",
+          "{\"line\":\"petaginground force (switch on): puppy option 2 days = 0.1333333 aging years; SetAgingLengthFromOptions set 0.1333333; would 22858 +0, fixed 22859 +1, errors 22860 +0; verdict: NOBUG\"}"
+        ]
+      },
+      "\"petaginground\":false": {
+        "match": [
+          "{\"petaginground\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"petaginground\":true}"
+        ]
+      },
+      "\"petaginground\":true": {
+        "match": [
+          "{\"petaginground\":true}"
+        ],
+        "noMatch": [
+          "{\"petaginground\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "petaginground result (switch off): would 22858=1, fixed 22859=0, errors 22860=0"
+        ],
+        "noMatch": [
+          "petaginground result (switch on): would 22858=1, fixed 22859=1, errors 22860=0",
+          "petaginground result (switch off): would 22858=0, fixed 22859=0, errors 22860=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "petaginground result (switch on): would 22858=1, fixed 22859=1, errors 22860=0"
+        ],
+        "noMatch": [
+          "petaginground result (switch off): would 22858=1, fixed 22859=0, errors 22860=0",
+          "petaginground result (switch on): would 22858=1, fixed 22859=1, errors 22860=2",
+          "petaginground result (switch on): would 22858=1, fixed 22859=0, errors 22860=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "lifespantext-force",
+    "bug": "AgingManager.GetAverageSimLifespanInDays(level) reads the elder death chance of the live AgingInterval, not of the level the options panel asks about (docs/2037 §9)",
+    "fix": "ts3fixes LifeStageFix.cs: lifespantext (default on, EA bug), docs/2037",
+    "save": "Baseline-SV-Spring",
+    "note": "Case trace: GetAverageSimLifespanInDays adds EA's loop count over GetChancePerDayElderWillDie(Human), which reads the live AgingInterval option, to the level's minimum lifespan; nothing else reads the level. The step finds the first level other than the live one whose own kChancePerDayElderWillDie differs, computes EA's value (GetMinimumSimLifespanInYears x GetSimDaysPerAgingYear(level) + EA's loop with the live chance) and calls EA's GetAverageSimLifespanInDays(level): EA's value (off) or a changed one (on). Nothing is changed. Built 2026-12-21 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off would 22861 up; on fixed 22862 up; errors 22863 = 0.",
+    "switches": [
+      "lifespantext"
+    ],
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "lifespantext": false
+        },
+        "mustMatch": "\"lifespantext\":false",
+        "waitS": 1,
+        "note": "arm off (hh twin too)"
+      },
+      {
+        "cmd": "lifespantext_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: counters remembered"
+      },
+      {
+        "cmd": "lifespantext_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: EA's GetAverageSimLifespanInDays for a level other than the live one"
+      },
+      {
+        "cmd": "lifespantext_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LifeStageFixCheck",
+          "args": [
+            "result:lifespantext"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "lifespantext": true
+        },
+        "mustMatch": "\"lifespantext\":true",
+        "waitS": 1,
+        "note": "arm on (hh twin too)"
+      },
+      {
+        "cmd": "lifespantext_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: counters remembered"
+      },
+      {
+        "cmd": "lifespantext_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: EA's GetAverageSimLifespanInDays for a level other than the live one"
+      },
+      {
+        "cmd": "lifespantext_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LifeStageFixCheck",
+          "args": [
+            "result:lifespantext"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "lifespantext": true
+        },
+        "note": "switches back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "lifespantext": true
+        },
+        "note": "switches back to the default"
+      },
+      {
+        "cmd": "lifespantext_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "nothing kept (state is put back inside trigger)"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\":\"lifespantext force (switch off): live level 2 (chance 9), asked level 4 (chance 3): GetAverageSimLifespanInDays 970, EA's value 970; would 22861 +1, fixed 22862 +0, errors 22863 +0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"lifespantext force (switch on): live level 2 (chance 9), asked level 4 (chance 3): GetAverageSimLifespanInDays 985, EA's value 970; would 22861 +0, fixed 22862 +1, errors 22863 +0; verdict: FIXED\"}",
+          "{\"line\":\"lifespantext force (switch off): live level 2 (chance 9), asked level 4 (chance 3): GetAverageSimLifespanInDays 970, EA's value 970; would 22861 +1, fixed 22862 +0, errors 22863 +0; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\":\"lifespantext force (switch on): live level 2 (chance 9), asked level 4 (chance 3): GetAverageSimLifespanInDays 985, EA's value 970; would 22861 +0, fixed 22862 +1, errors 22863 +0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"lifespantext force (switch off): live level 2 (chance 9), asked level 4 (chance 3): GetAverageSimLifespanInDays 970, EA's value 970; would 22861 +1, fixed 22862 +0, errors 22863 +0; verdict: BROKEN\"}",
+          "{\"line\":\"lifespantext force (switch on): live level 2 (chance 9), asked level 4 (chance 3): GetAverageSimLifespanInDays 985, EA's value 970; would 22861 +0, fixed 22862 +1, errors 22863 +0; verdict: NOBUG\"}"
+        ]
+      },
+      "\"lifespantext\":false": {
+        "match": [
+          "{\"lifespantext\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"lifespantext\":true}"
+        ]
+      },
+      "\"lifespantext\":true": {
+        "match": [
+          "{\"lifespantext\":true}"
+        ],
+        "noMatch": [
+          "{\"lifespantext\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "lifespantext result (switch off): would 22861=1, fixed 22862=0, errors 22863=0"
+        ],
+        "noMatch": [
+          "lifespantext result (switch on): would 22861=1, fixed 22862=1, errors 22863=0",
+          "lifespantext result (switch off): would 22861=0, fixed 22862=0, errors 22863=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "lifespantext result (switch on): would 22861=1, fixed 22862=1, errors 22863=0"
+        ],
+        "noMatch": [
+          "lifespantext result (switch off): would 22861=1, fixed 22862=0, errors 22863=0",
+          "lifespantext result (switch on): would 22861=1, fixed 22862=1, errors 22863=2",
+          "lifespantext result (switch on): would 22861=1, fixed 22862=0, errors 22863=0"
+        ]
+      }
+    }
   }
 ]

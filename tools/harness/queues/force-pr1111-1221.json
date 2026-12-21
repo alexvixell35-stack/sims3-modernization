@@ -1,0 +1,451 @@
+{
+  "note": "Forced repros for PR 1111 (2026-12-21): resurrectmarryable, twingenderdraw, lifefruitextend, supervampelder, petaginground, lifespantext off then on (runtime switches, default on, hh twins flipped with them). npcageoccult and tripregnancymerge have no forced job (docs/2037 proof). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-resurrectmarryable",
+      "note": "[est 6 min] resurrectmarryable off then on (runtime switch, default on, hh twin flipped with it): EA's SimToPlayableGhost, death flags off, then EA's GhostToSim",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-SV-Spring",
+      "run": {
+        "repro": "resurrectmarryable-force"
+      },
+      "timeoutMin": 16,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kResurrectMarryable(, |$)": 1,
+        "^ts3fixes: resurrectmarryable result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: resurrectmarryable result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: resurrectmarryable result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kResurrectMarryable(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kResurrectMarryable, kZzz",
+            "ts3fixes: settings on: kResurrectMarryable"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kResurrectMarryableX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: resurrectmarryable result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: resurrectmarryable result (switch off): would 22840=1, fixed 22841=0, errors 22842=0"
+          ],
+          "noMatch": [
+            "ts3fixes: resurrectmarryable result (switch off): would 22840=0, fixed 22841=0, errors 22842=0",
+            "ts3fixes: resurrectmarryable result (switch on): would 22840=1, fixed 22841=1, errors 22842=0",
+            "resurrectmarryable result (switch off): would 22840=1, fixed 22841=0, errors 22842=0"
+          ]
+        },
+        "^ts3fixes: resurrectmarryable result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: resurrectmarryable result (switch on): would 22840=1, fixed 22841=1, errors 22842=0"
+          ],
+          "noMatch": [
+            "ts3fixes: resurrectmarryable result (switch on): would 22840=1, fixed 22841=0, errors 22842=0",
+            "ts3fixes: resurrectmarryable result (switch off): would 22840=1, fixed 22841=0, errors 22842=0",
+            "resurrectmarryable result (switch on): would 22840=1, fixed 22841=1, errors 22842=0"
+          ]
+        },
+        "^ts3fixes: resurrectmarryable result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: resurrectmarryable result (switch on): would 22840=1, fixed 22841=1, errors 22842=2"
+          ],
+          "noMatch": [
+            "ts3fixes: resurrectmarryable result (switch on): would 22840=1, fixed 22841=1, errors 22842=0",
+            "ts3fixes: resurrectmarryable result (switch off): would 22840=1, fixed 22841=0, errors 22842=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    },
+    {
+      "id": "force-twingenderdraw",
+      "note": "[est 6 min] twingenderdraw off then on (runtime switch, default on, hh twin flipped with it): EA's DetermineGenderOfBaby(Random) with the gender set",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-SV-Spring",
+      "run": {
+        "repro": "twingenderdraw-force"
+      },
+      "timeoutMin": 16,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kTwinGenderDraw(, |$)": 1,
+        "^ts3fixes: twingenderdraw result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: twingenderdraw result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: twingenderdraw result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kTwinGenderDraw(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kTwinGenderDraw, kZzz",
+            "ts3fixes: settings on: kTwinGenderDraw"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kTwinGenderDrawX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: twingenderdraw result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: twingenderdraw result (switch off): would 22846=1, fixed 22847=0, errors 22848=0"
+          ],
+          "noMatch": [
+            "ts3fixes: twingenderdraw result (switch off): would 22846=0, fixed 22847=0, errors 22848=0",
+            "ts3fixes: twingenderdraw result (switch on): would 22846=1, fixed 22847=1, errors 22848=0",
+            "twingenderdraw result (switch off): would 22846=1, fixed 22847=0, errors 22848=0"
+          ]
+        },
+        "^ts3fixes: twingenderdraw result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: twingenderdraw result (switch on): would 22846=1, fixed 22847=1, errors 22848=0"
+          ],
+          "noMatch": [
+            "ts3fixes: twingenderdraw result (switch on): would 22846=1, fixed 22847=0, errors 22848=0",
+            "ts3fixes: twingenderdraw result (switch off): would 22846=1, fixed 22847=0, errors 22848=0",
+            "twingenderdraw result (switch on): would 22846=1, fixed 22847=1, errors 22848=0"
+          ]
+        },
+        "^ts3fixes: twingenderdraw result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: twingenderdraw result (switch on): would 22846=1, fixed 22847=1, errors 22848=2"
+          ],
+          "noMatch": [
+            "ts3fixes: twingenderdraw result (switch on): would 22846=1, fixed 22847=1, errors 22848=0",
+            "ts3fixes: twingenderdraw result (switch off): would 22846=1, fixed 22847=0, errors 22848=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    },
+    {
+      "id": "force-lifefruitextend",
+      "note": "[est 6 min] lifefruitextend off then on (runtime switch, default on, hh twin flipped with it): EA's ExtendElderLifeSpan(1) on an elder 2 days past the minimum with 50 days stored",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-SV-Spring",
+      "run": {
+        "repro": "lifefruitextend-force"
+      },
+      "timeoutMin": 16,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kLifeFruitExtend(, |$)": 1,
+        "^ts3fixes: lifefruitextend result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: lifefruitextend result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: lifefruitextend result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kLifeFruitExtend(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kLifeFruitExtend, kZzz",
+            "ts3fixes: settings on: kLifeFruitExtend"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kLifeFruitExtendX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: lifefruitextend result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: lifefruitextend result (switch off): would 22849=1, fixed 22850=0, errors 22851=0"
+          ],
+          "noMatch": [
+            "ts3fixes: lifefruitextend result (switch off): would 22849=0, fixed 22850=0, errors 22851=0",
+            "ts3fixes: lifefruitextend result (switch on): would 22849=1, fixed 22850=1, errors 22851=0",
+            "lifefruitextend result (switch off): would 22849=1, fixed 22850=0, errors 22851=0"
+          ]
+        },
+        "^ts3fixes: lifefruitextend result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: lifefruitextend result (switch on): would 22849=1, fixed 22850=1, errors 22851=0"
+          ],
+          "noMatch": [
+            "ts3fixes: lifefruitextend result (switch on): would 22849=1, fixed 22850=0, errors 22851=0",
+            "ts3fixes: lifefruitextend result (switch off): would 22849=1, fixed 22850=0, errors 22851=0",
+            "lifefruitextend result (switch on): would 22849=1, fixed 22850=1, errors 22851=0"
+          ]
+        },
+        "^ts3fixes: lifefruitextend result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: lifefruitextend result (switch on): would 22849=1, fixed 22850=1, errors 22851=2"
+          ],
+          "noMatch": [
+            "ts3fixes: lifefruitextend result (switch on): would 22849=1, fixed 22850=1, errors 22851=0",
+            "ts3fixes: lifefruitextend result (switch off): would 22849=1, fixed 22850=0, errors 22851=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    },
+    {
+      "id": "force-supervampelder",
+      "note": "[est 6 min] supervampelder off then on (runtime switch, default on, hh twin flipped with it): EA's SimIsCloseToAging for a Super Vampire elder past the minimum, until close",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-SV-Spring",
+      "run": {
+        "repro": "supervampelder-force"
+      },
+      "timeoutMin": 16,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kSuperVampElder(, |$)": 1,
+        "^ts3fixes: supervampelder result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: supervampelder result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: supervampelder result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kSuperVampElder(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kSuperVampElder, kZzz",
+            "ts3fixes: settings on: kSuperVampElder"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kSuperVampElderX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: supervampelder result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: supervampelder result (switch off): would 22855=1, fixed 22856=0, errors 22857=0"
+          ],
+          "noMatch": [
+            "ts3fixes: supervampelder result (switch off): would 22855=0, fixed 22856=0, errors 22857=0",
+            "ts3fixes: supervampelder result (switch on): would 22855=1, fixed 22856=1, errors 22857=0",
+            "supervampelder result (switch off): would 22855=1, fixed 22856=0, errors 22857=0"
+          ]
+        },
+        "^ts3fixes: supervampelder result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: supervampelder result (switch on): would 22855=1, fixed 22856=1, errors 22857=0"
+          ],
+          "noMatch": [
+            "ts3fixes: supervampelder result (switch on): would 22855=1, fixed 22856=0, errors 22857=0",
+            "ts3fixes: supervampelder result (switch off): would 22855=1, fixed 22856=0, errors 22857=0",
+            "supervampelder result (switch on): would 22855=1, fixed 22856=1, errors 22857=0"
+          ]
+        },
+        "^ts3fixes: supervampelder result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: supervampelder result (switch on): would 22855=1, fixed 22856=1, errors 22857=2"
+          ],
+          "noMatch": [
+            "ts3fixes: supervampelder result (switch on): would 22855=1, fixed 22856=1, errors 22857=0",
+            "ts3fixes: supervampelder result (switch off): would 22855=1, fixed 22856=0, errors 22857=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    },
+    {
+      "id": "force-petaginground",
+      "note": "[est 6 min] petaginground off then on (runtime switch, default on, hh twin flipped with it): EA's SetAgingLengthFromOptions with a puppy option EA rounds",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-SV-Spring",
+      "run": {
+        "repro": "petaginground-force"
+      },
+      "timeoutMin": 16,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kPetAgingRound(, |$)": 1,
+        "^ts3fixes: petaginground result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: petaginground result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: petaginground result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kPetAgingRound(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kPetAgingRound, kZzz",
+            "ts3fixes: settings on: kPetAgingRound"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kPetAgingRoundX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: petaginground result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: petaginground result (switch off): would 22858=1, fixed 22859=0, errors 22860=0"
+          ],
+          "noMatch": [
+            "ts3fixes: petaginground result (switch off): would 22858=0, fixed 22859=0, errors 22860=0",
+            "ts3fixes: petaginground result (switch on): would 22858=1, fixed 22859=1, errors 22860=0",
+            "petaginground result (switch off): would 22858=1, fixed 22859=0, errors 22860=0"
+          ]
+        },
+        "^ts3fixes: petaginground result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: petaginground result (switch on): would 22858=1, fixed 22859=1, errors 22860=0"
+          ],
+          "noMatch": [
+            "ts3fixes: petaginground result (switch on): would 22858=1, fixed 22859=0, errors 22860=0",
+            "ts3fixes: petaginground result (switch off): would 22858=1, fixed 22859=0, errors 22860=0",
+            "petaginground result (switch on): would 22858=1, fixed 22859=1, errors 22860=0"
+          ]
+        },
+        "^ts3fixes: petaginground result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: petaginground result (switch on): would 22858=1, fixed 22859=1, errors 22860=2"
+          ],
+          "noMatch": [
+            "ts3fixes: petaginground result (switch on): would 22858=1, fixed 22859=1, errors 22860=0",
+            "ts3fixes: petaginground result (switch off): would 22858=1, fixed 22859=0, errors 22860=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    },
+    {
+      "id": "force-lifespantext",
+      "note": "[est 6 min] lifespantext off then on (runtime switch, default on): EA's GetAverageSimLifespanInDays for a level other than the live one",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-SV-Spring",
+      "run": {
+        "repro": "lifespantext-force"
+      },
+      "timeoutMin": 16,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kLifeSpanText(, |$)": 1,
+        "^ts3fixes: lifespantext result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: lifespantext result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: lifespantext result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kLifeSpanText(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kLifeSpanText, kZzz",
+            "ts3fixes: settings on: kLifeSpanText"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kLifeSpanTextX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: lifespantext result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: lifespantext result (switch off): would 22861=1, fixed 22862=0, errors 22863=0"
+          ],
+          "noMatch": [
+            "ts3fixes: lifespantext result (switch off): would 22861=0, fixed 22862=0, errors 22863=0",
+            "ts3fixes: lifespantext result (switch on): would 22861=1, fixed 22862=1, errors 22863=0",
+            "lifespantext result (switch off): would 22861=1, fixed 22862=0, errors 22863=0"
+          ]
+        },
+        "^ts3fixes: lifespantext result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: lifespantext result (switch on): would 22861=1, fixed 22862=1, errors 22863=0"
+          ],
+          "noMatch": [
+            "ts3fixes: lifespantext result (switch on): would 22861=1, fixed 22862=0, errors 22863=0",
+            "ts3fixes: lifespantext result (switch off): would 22861=1, fixed 22862=0, errors 22863=0",
+            "lifespantext result (switch on): would 22861=1, fixed 22862=1, errors 22863=0"
+          ]
+        },
+        "^ts3fixes: lifespantext result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: lifespantext result (switch on): would 22861=1, fixed 22862=1, errors 22863=2"
+          ],
+          "noMatch": [
+            "ts3fixes: lifespantext result (switch on): would 22861=1, fixed 22862=1, errors 22863=0",
+            "ts3fixes: lifespantext result (switch off): would 22861=1, fixed 22862=0, errors 22863=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

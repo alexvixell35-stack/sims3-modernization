@@ -763,6 +763,15 @@ namespace Ts3Agent
             if (ufCallers != null) { List<object> l = new List<object>(); foreach (KeyValuePair<string, int> kv in ufCallers) l.Add(kv.Value + " " + kv.Key); r["unseenfbpre_callers"] = l; }
             Dictionary<string, int> urRj = d.GetData("ts3fixes.unseenroute.rj") as Dictionary<string, int>; // relaxed D refusals "gate:reason" (docs/202 §3.9.7b)
             if (urRj != null) { List<object> l = new List<object>(); foreach (KeyValuePair<string, int> kv in urRj) l.Add(kv.Value + " " + kv.Key); r["unseenroute_rj_detail"] = l; }
+            if (c.Length > 22842) { r["resurrectmarryable_would"] = c[22840]; r["resurrectmarryable_fixed"] = c[22841]; r["resurrectmarryable_errors"] = c[22842]; } // LifeStageFix.cs
+            if (c.Length > 22845) { r["npcageoccult_would"] = c[22843]; r["npcageoccult_fixed"] = c[22844]; r["npcageoccult_errors"] = c[22845]; } // LifeStageFix.cs
+            if (c.Length > 22848) { r["twingenderdraw_would"] = c[22846]; r["twingenderdraw_fixed"] = c[22847]; r["twingenderdraw_errors"] = c[22848]; } // LifeStageFix.cs
+            if (c.Length > 22851) { r["lifefruitextend_would"] = c[22849]; r["lifefruitextend_fixed"] = c[22850]; r["lifefruitextend_errors"] = c[22851]; } // LifeStageFix.cs
+            if (c.Length > 22854) { r["tripregnancymerge_would"] = c[22852]; r["tripregnancymerge_fixed"] = c[22853]; r["tripregnancymerge_errors"] = c[22854]; } // LifeStageFix.cs
+            if (c.Length > 22857) { r["supervampelder_would"] = c[22855]; r["supervampelder_fixed"] = c[22856]; r["supervampelder_errors"] = c[22857]; } // LifeStageFix.cs
+            if (c.Length > 22860) { r["petaginground_would"] = c[22858]; r["petaginground_fixed"] = c[22859]; r["petaginground_errors"] = c[22860]; } // LifeStageFix.cs
+            if (c.Length > 22863) { r["lifespantext_would"] = c[22861]; r["lifespantext_fixed"] = c[22862]; r["lifespantext_errors"] = c[22863]; } // LifeStageFix.cs
+            if (c.Length > 22864) r["npcageoccult_outfit_skips"] = c[22864]; // LifeStageFix.cs
             if (c.Length > 302) r["owstuck_max_select_us"] = c[302]; // overwatchstuckslice: longest stretch at the IsSelectable hook (OverwatchStuck.cs, docs/145 §12)
             r["unseenboat_log"] = d.GetData("ts3fixes.unseenboat.log"); // docs/248: first refusals per reason
             r["unseenboat_ms"] = d.GetData("ts3fixes.unseenboat.ms"); // docs/247 §11.3: boat replan ms per refusal reason (boatreplanlog on)

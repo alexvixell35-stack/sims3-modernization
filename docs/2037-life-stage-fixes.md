@@ -119,6 +119,14 @@ call is behind its own switch and never throws.
 - Repro `lifestagefix-check`: switches off, `LifeStageFixCheck status`, switches on, `status`. Expected: `hooks=8/8
   errors=0 not-found=none`.
 - `LifeStageFixCheck status`: per fix, how often it acted this session; `stuck-unmarryable`; `outfit-skips`.
+- Forced repros `<switch>-force` for resurrectmarryable, twingenderdraw, lifefruitextend, supervampelder, petaginground and
+  lifespantext (agent steps in ForceLifeStageHandlers.cs call EA's own method), queue `force-pr1111-1221.json`: off arm
+  `verdict: BROKEN` with `<switch>_would` up, on arm `verdict: FIXED` with `<switch>_fixed` up, errors 0. Counters 22840-22864
+  (would / fixed / errors per fix, `LifeStageFixCheck result`). Built from code, not yet run in game.
+- No forced job for npcageoccult (it would age a townie for real: EA's PreInstantiateSim builds the next-age outfits and
+  runs AgeTransitionCompleted, no undo; the save has no occult townie with a deferred age-up) or tripregnancymerge
+  (StartFromMerge cancels the mother's aging alarms and hooks mood and topic handlers that cannot be undone; the real
+  path needs a trip). In normal play `npcageoccult_would` / `_fixed` and `tripregnancymerge_would` / `_fixed` count them.
 
 ## 11. Still inferred
 
