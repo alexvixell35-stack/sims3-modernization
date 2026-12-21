@@ -13,7 +13,8 @@ namespace Ts3Fixes
     // swaps the key once for all of them. A key a strings mod adds is kept (looked up first). Text only: no Sim,
     // household or save data, so no hh variant. Installed only when the package turns the switch on (ApplyTuned).
     //
-    // Counters: [11800] keys swapped, [11801] asked key kept (it has text now), [11802] errors.
+    // Counters: [11800] keys swapped, [11801] asked key kept (it has text now), [11802] errors, [16250] would (switch off:
+    // a listed key without text asked, EA's empty text kept).
     // Check: tools/selftest/lockeyremap (offline rule).
     public static partial class Fixes
     {
@@ -34,12 +35,13 @@ namespace Ts3Fixes
         {
             public static bool SpeciesHook(ref string entryKey, out string localizedString, params object[] parameters)
             {
-                if (entryKey != null && ShortcutOn("lockeyremap") && LocKeyRemapCore.Map().ContainsKey(entryKey))
+                if (entryKey != null && LocKeyRemapCore.Map().ContainsKey(entryKey))
                 {
                     try
                     {
                         string to = LocKeyRemapCore.Pick(true, entryKey, LkrHas);
-                        if ((object)to != (object)entryKey) { entryKey = to; PatchCounters()[11800]++; }
+                        if (!ShortcutOn("lockeyremap")) { if ((object)to != (object)entryKey) PatchCounters()[16250]++; }  // would (switch off): EA's empty key kept
+                        else if ((object)to != (object)entryKey) { entryKey = to; PatchCounters()[11800]++; }
                         else PatchCounters()[11801]++;
                     }
                     catch (Exception) { PatchCounters()[11802]++; }

@@ -255753,5 +255753,138 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "lockeyremap-forced",
+    "bug": "Eleven localization keys EA code asks for have no text in any installed pack, so the game shows an empty tooltip, notice or dialog line; EA's text for the same message is under a sibling key (docs/2202)",
+    "fix": "ts3fixes LocKeyRemap.cs: lockeyremap swaps the key in Localization.GetLocalizeSpeciesString for the sibling that holds EA's text",
+    "save": "any world (base-game key; Baseline-BP)",
+    "note": "Case trace: every Localization.LocalizeString overload calls GetLocalizeSpeciesString(ref entryKey, ...) first (the swapped method) and then looks entryKey up, so a compiled LocalizeString call reaches the hook as the game's own callers do. Key Gameplay/Socializing/LongTermRelationship:GaveUpBFF (LongTermRelationship's BFF give-up notice, base game) has no text; its sibling SocialCallback:GaveUpBFF holds EA's text. repro_lockeyremap calls EA's LocalizeString for it in each arm. Off: the empty key is looked up (empty:true) and would 16250 counts it; on: the sibling's text (empty:false), swapped 11800. Built 2026-12-21 from code, not yet run in game.",
+    "expect": "off: lockeyremap_would >= 1 (EA's behaviour kept, would-fix counted); on: lockeyremap_swapped >= 1; lockeyremap_errors 0",
+    "fixesRequire": "lockeyremap_would>=1,lockeyremap_swapped>=1,lockeyremap_errors<1",
+    "switches": [
+      "lockeyremap"
+    ],
+    "regexCases": {
+      "\"lockeyremap\":false": {
+        "match": [
+          "{\"applied\":\"ok\",\"lockeyremap\":false,\"lockeyremap_would\":0}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"ok\",\"lockeyremap\":true,\"lockeyremap_would\":0}"
+        ]
+      },
+      "\"lockeyremap\":true": {
+        "match": [
+          "{\"applied\":\"ok\",\"lockeyremap\":true,\"lockeyremap_swapped\":0}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"ok\",\"lockeyremap\":false,\"lockeyremap_swapped\":0}"
+        ]
+      },
+      "\"lockeyremap_would\":[1-9]": {
+        "match": [
+          "{\"applied\":\"ok\",\"lockeyremap\":false,\"lockeyremap_would\":1,\"lockeyremap_errors\":0}",
+          "{\"applied\":\"ok\",\"lockeyremap_would\":12,\"lockeyremap_swapped\":0}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"ok\",\"lockeyremap\":false,\"lockeyremap_would\":0,\"lockeyremap_errors\":0}"
+        ]
+      },
+      "\"lockeyremap_swapped\":[1-9]": {
+        "match": [
+          "{\"applied\":\"ok\",\"lockeyremap\":true,\"lockeyremap_swapped\":2,\"lockeyremap_errors\":0}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"ok\",\"lockeyremap\":true,\"lockeyremap_swapped\":0,\"lockeyremap_errors\":0}",
+          "{\"applied\":\"ok\",\"lockeyremap_swappedx\":3}"
+        ]
+      },
+      "\"lockeyremap_errors\":0[,}]": {
+        "match": [
+          "{\"applied\":\"ok\",\"lockeyremap_swapped\":2,\"lockeyremap_errors\":0}",
+          "{\"applied\":\"ok\",\"lockeyremap_errors\":0,\"lockeyremap_swapped\":2}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"ok\",\"lockeyremap_swapped\":2,\"lockeyremap_errors\":1}",
+          "{\"applied\":\"ok\",\"lockeyremap_swapped\":2,\"lockeyremap_errors\":10}"
+        ]
+      },
+      "\"empty\":false": {
+        "match": [
+          "{\"key\":\"Gameplay/Socializing/LongTermRelationship:GaveUpBFF\",\"text\":\"x gave up\",\"empty\":false}"
+        ],
+        "noMatch": [
+          "{\"key\":\"Gameplay/Socializing/LongTermRelationship:GaveUpBFF\",\"text\":\"\",\"empty\":true}"
+        ]
+      }
+    },
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "lockeyremap": false
+        },
+        "waitS": 1,
+        "mustMatch": "\"lockeyremap\":false",
+        "note": "OFF arm: switch read-back"
+      },
+      {
+        "cmd": "repro_lockeyremap",
+        "args": {
+          "key": "Gameplay/Socializing/LongTermRelationship:GaveUpBFF"
+        },
+        "waitS": 1,
+        "note": "off: EA's LocalizeString on the key without text"
+      },
+      {
+        "cmd": "patches",
+        "args": {},
+        "waitS": 1,
+        "mustMatch": "\"lockeyremap_would\":[1-9]",
+        "note": "OFF: would-fix counted"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "lockeyremap": true
+        },
+        "waitS": 1,
+        "mustMatch": "\"lockeyremap\":true",
+        "note": "ON arm: switch read-back"
+      },
+      {
+        "cmd": "repro_lockeyremap",
+        "args": {
+          "key": "Gameplay/Socializing/LongTermRelationship:GaveUpBFF"
+        },
+        "waitS": 1,
+        "note": "on: EA's LocalizeString on the key without text",
+        "mustMatch": "\"empty\":false"
+      },
+      {
+        "cmd": "patches",
+        "args": {},
+        "waitS": 1,
+        "mustMatch": "\"lockeyremap_swapped\":[1-9]",
+        "note": "ON: fixed counted"
+      },
+      {
+        "cmd": "patches",
+        "args": {},
+        "waitS": 1,
+        "mustMatch": "\"lockeyremap_errors\":0[,}]",
+        "note": "errors 0"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "lockeyremap": true
+        },
+        "note": "back to the default (on)"
+      }
+    ]
   }
 ]
