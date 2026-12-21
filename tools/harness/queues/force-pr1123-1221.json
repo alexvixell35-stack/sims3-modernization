@@ -91,31 +91,31 @@
       "regexCases": {
         "^ts3fixes: movereachguard result \\(switch off\\): would \\d+=[1-9]": {
           "match": [
-            "ts3fixes: movereachguard result (switch off): would 23330=1, fixed 23331=0, errors 23336=0"
+            "ts3fixes: movereachguard result (switch off): would 23330=1, fixed 23331=0, errors 23337=0"
           ],
           "noMatch": [
-            "ts3fixes: movereachguard result (switch off): would 23330=0, fixed 23331=0, errors 23336=0",
-            "ts3fixes: movereachguard result (switch on): would 23330=1, fixed 23331=1, errors 23336=0",
-            "movereachguard result (switch off): would 23330=1, fixed 23331=0, errors 23336=0"
+            "ts3fixes: movereachguard result (switch off): would 23330=0, fixed 23331=0, errors 23337=0",
+            "ts3fixes: movereachguard result (switch on): would 23330=1, fixed 23331=1, errors 23337=0",
+            "movereachguard result (switch off): would 23330=1, fixed 23331=0, errors 23337=0"
           ]
         },
         "^ts3fixes: movereachguard result \\(switch on\\): .*fixed \\d+=[1-9]": {
           "match": [
-            "ts3fixes: movereachguard result (switch on): would 23330=1, fixed 23331=1, errors 23336=0"
+            "ts3fixes: movereachguard result (switch on): would 23330=1, fixed 23331=1, errors 23337=0"
           ],
           "noMatch": [
-            "ts3fixes: movereachguard result (switch on): would 23330=1, fixed 23331=0, errors 23336=0",
-            "ts3fixes: movereachguard result (switch off): would 23330=1, fixed 23331=0, errors 23336=0",
-            "movereachguard result (switch on): would 23330=1, fixed 23331=1, errors 23336=0"
+            "ts3fixes: movereachguard result (switch on): would 23330=1, fixed 23331=0, errors 23337=0",
+            "ts3fixes: movereachguard result (switch off): would 23330=1, fixed 23331=0, errors 23337=0",
+            "movereachguard result (switch on): would 23330=1, fixed 23331=1, errors 23337=0"
           ]
         },
         "^ts3fixes: movereachguard result .*errors \\d+=[1-9]": {
           "match": [
-            "ts3fixes: movereachguard result (switch on): would 23330=1, fixed 23331=1, errors 23336=2"
+            "ts3fixes: movereachguard result (switch on): would 23330=1, fixed 23331=1, errors 23337=2"
           ],
           "noMatch": [
-            "ts3fixes: movereachguard result (switch on): would 23330=1, fixed 23331=1, errors 23336=0",
-            "ts3fixes: movereachguard result (switch off): would 23330=1, fixed 23331=0, errors 23336=0"
+            "ts3fixes: movereachguard result (switch on): would 23330=1, fixed 23331=1, errors 23337=0",
+            "ts3fixes: movereachguard result (switch off): would 23330=1, fixed 23331=0, errors 23337=0"
           ]
         },
         "^FAIL\\b": {
@@ -154,31 +154,31 @@
       "regexCases": {
         "^ts3fixes: moveflagkeep result \\(switch off\\): would \\d+=[1-9]": {
           "match": [
-            "ts3fixes: moveflagkeep result (switch off): would 23333=1, fixed 23334=0, errors 23336=0"
+            "ts3fixes: moveflagkeep result (switch off): would 23333=1, fixed 23334=0, errors 23338=0"
           ],
           "noMatch": [
-            "ts3fixes: moveflagkeep result (switch off): would 23333=0, fixed 23334=0, errors 23336=0",
-            "ts3fixes: moveflagkeep result (switch on): would 23333=1, fixed 23334=1, errors 23336=0",
-            "moveflagkeep result (switch off): would 23333=1, fixed 23334=0, errors 23336=0"
+            "ts3fixes: moveflagkeep result (switch off): would 23333=0, fixed 23334=0, errors 23338=0",
+            "ts3fixes: moveflagkeep result (switch on): would 23333=1, fixed 23334=1, errors 23338=0",
+            "moveflagkeep result (switch off): would 23333=1, fixed 23334=0, errors 23338=0"
           ]
         },
         "^ts3fixes: moveflagkeep result \\(switch on\\): .*fixed \\d+=[1-9]": {
           "match": [
-            "ts3fixes: moveflagkeep result (switch on): would 23333=1, fixed 23334=1, errors 23336=0"
+            "ts3fixes: moveflagkeep result (switch on): would 23333=1, fixed 23334=1, errors 23338=0"
           ],
           "noMatch": [
-            "ts3fixes: moveflagkeep result (switch on): would 23333=1, fixed 23334=0, errors 23336=0",
-            "ts3fixes: moveflagkeep result (switch off): would 23333=1, fixed 23334=0, errors 23336=0",
-            "moveflagkeep result (switch on): would 23333=1, fixed 23334=1, errors 23336=0"
+            "ts3fixes: moveflagkeep result (switch on): would 23333=1, fixed 23334=0, errors 23338=0",
+            "ts3fixes: moveflagkeep result (switch off): would 23333=1, fixed 23334=0, errors 23338=0",
+            "moveflagkeep result (switch on): would 23333=1, fixed 23334=1, errors 23338=0"
           ]
         },
         "^ts3fixes: moveflagkeep result .*errors \\d+=[1-9]": {
           "match": [
-            "ts3fixes: moveflagkeep result (switch on): would 23333=1, fixed 23334=1, errors 23336=2"
+            "ts3fixes: moveflagkeep result (switch on): would 23333=1, fixed 23334=1, errors 23338=2"
           ],
           "noMatch": [
-            "ts3fixes: moveflagkeep result (switch on): would 23333=1, fixed 23334=1, errors 23336=0",
-            "ts3fixes: moveflagkeep result (switch off): would 23333=1, fixed 23334=0, errors 23336=0"
+            "ts3fixes: moveflagkeep result (switch on): would 23333=1, fixed 23334=1, errors 23338=0",
+            "ts3fixes: moveflagkeep result (switch off): would 23333=1, fixed 23334=0, errors 23338=0"
           ]
         },
         "^FAIL\\b": {

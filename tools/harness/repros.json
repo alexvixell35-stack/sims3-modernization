@@ -234608,7 +234608,7 @@
     "fix": "ts3fixes MoveHang.cs: moveflagkeep (default on, no hh switch: a global flag), docs/2048",
     "save": "Baseline-BP-Spring",
     "note": "Case trace: every MovingSituation constructor sets the static sbMovingInProgress true and every CleanUp (:385) sets it false, with no count of live moves; MovingInProgress is read by the move dialogs and MovingInProgressForSim. The force step builds two of EA's MovingSituations (one NPC each, own home lot) and calls EA's Exit() on the first while the second is live, then ends the second. Built 2026-12-21 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off would 23333 up; on fixed 23334 up; errors 23336 = 0.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off would 23333 up; on fixed 23334 up; errors 23338 = 0.",
     "switches": [
       "moveflagkeep"
     ],
@@ -234764,21 +234764,21 @@
       },
       "moveflagkeep result \\(switch off\\): would \\d+=[1-9]": {
         "match": [
-          "moveflagkeep result (switch off): would 23333=1, fixed 23334=0, errors 23336=0"
+          "moveflagkeep result (switch off): would 23333=1, fixed 23334=0, errors 23338=0"
         ],
         "noMatch": [
-          "moveflagkeep result (switch on): would 23333=1, fixed 23334=1, errors 23336=0",
-          "moveflagkeep result (switch off): would 23333=0, fixed 23334=0, errors 23336=0"
+          "moveflagkeep result (switch on): would 23333=1, fixed 23334=1, errors 23338=0",
+          "moveflagkeep result (switch off): would 23333=0, fixed 23334=0, errors 23338=0"
         ]
       },
       "moveflagkeep result \\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
         "match": [
-          "moveflagkeep result (switch on): would 23333=1, fixed 23334=1, errors 23336=0"
+          "moveflagkeep result (switch on): would 23333=1, fixed 23334=1, errors 23338=0"
         ],
         "noMatch": [
-          "moveflagkeep result (switch on): would 23333=1, fixed 23334=0, errors 23336=0",
-          "moveflagkeep result (switch off): would 23333=1, fixed 23334=0, errors 23336=0",
-          "moveflagkeep result (switch on): would 23333=1, fixed 23334=1, errors 23336=2"
+          "moveflagkeep result (switch on): would 23333=1, fixed 23334=0, errors 23338=0",
+          "moveflagkeep result (switch off): would 23333=1, fixed 23334=0, errors 23338=0",
+          "moveflagkeep result (switch on): would 23333=1, fixed 23334=1, errors 23338=2"
         ]
       }
     }
@@ -234789,7 +234789,7 @@
     "fix": "ts3fixes MoveHang.cs: movereachguard + movereachguardhh (default on), docs/2048",
     "save": "Baseline-BP-Spring",
     "note": "Case trace: NPCsMovingToActiveLot.ReachedLot (:258-262) calls OnMovingRouteToLotComplete(NewSims, Lot) and only then Exit(); OnMovingRouteToLotComplete checks the list and the lot for null but not the Sims in it, and AddMovingBuffsToSim(null) dereferences the Sim (ActiveTopic.AddToSim). A throw there skips Exit(), and no other code ends a move. The force step builds EA's MovingSituation(NPC's home lot, [NPC], NewSims [null]) and its NPCsMovingToActiveLot state, and invokes ReachedLot; a move left live is ended by the step with EA's Exit(). The on arm's caught exception is logged with EA's mini script error (one expected). Built 2026-12-21 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off would 23330 up; on fixed 23331 up; errors 23336 = 0.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off would 23330 up; on fixed 23331 up; errors 23337 = 0.",
     "switches": [
       "movereachguard",
       "movereachguardhh"
@@ -234949,21 +234949,21 @@
       },
       "movereachguard result \\(switch off\\): would \\d+=[1-9]": {
         "match": [
-          "movereachguard result (switch off): would 23330=1, fixed 23331=0, errors 23336=0"
+          "movereachguard result (switch off): would 23330=1, fixed 23331=0, errors 23337=0"
         ],
         "noMatch": [
-          "movereachguard result (switch on): would 23330=1, fixed 23331=1, errors 23336=0",
-          "movereachguard result (switch off): would 23330=0, fixed 23331=0, errors 23336=0"
+          "movereachguard result (switch on): would 23330=1, fixed 23331=1, errors 23337=0",
+          "movereachguard result (switch off): would 23330=0, fixed 23331=0, errors 23337=0"
         ]
       },
       "movereachguard result \\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
         "match": [
-          "movereachguard result (switch on): would 23330=1, fixed 23331=1, errors 23336=0"
+          "movereachguard result (switch on): would 23330=1, fixed 23331=1, errors 23337=0"
         ],
         "noMatch": [
-          "movereachguard result (switch on): would 23330=1, fixed 23331=0, errors 23336=0",
-          "movereachguard result (switch off): would 23330=1, fixed 23331=0, errors 23336=0",
-          "movereachguard result (switch on): would 23330=1, fixed 23331=1, errors 23336=2"
+          "movereachguard result (switch on): would 23330=1, fixed 23331=0, errors 23337=0",
+          "movereachguard result (switch off): would 23330=1, fixed 23331=0, errors 23337=0",
+          "movereachguard result (switch on): would 23330=1, fixed 23331=1, errors 23337=2"
         ]
       }
     }

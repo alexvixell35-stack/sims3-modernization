@@ -14139,7 +14139,7 @@
       "from": 23320,
       "to": 23359,
       "by": "svc-build-1221",
-      "what": "movehang (MoveHang.cs, docs/2048) 23320/23321 movefinish would / teleported, 23322-23329 placed, near-skips, watchdog arrive / exit, orphans, deleted, watchdog would, passes; 23330-23332 movereachguard would / caught / guard-exits; 23333/23334 moveflagkeep would / kept; 23335 automovelotpickhh acted; 23336 errors; 23337-23359 spare",
+      "what": "movehang (MoveHang.cs, docs/2048) 23320/23321 movefinish would / teleported, 23322-23329 placed, near-skips, watchdog arrive / exit, orphans, deleted, watchdog would, passes; 23330-23332 movereachguard would / caught / guard-exits; 23333/23334 moveflagkeep would / kept; 23335 automovelotpickhh acted; errors per fix 23336 movefinish, 23337 movereachguard, 23338 moveflagkeep; 23339-23359 spare",
       "at": "2026-12-21T12:00:00.000Z",
       "worktree": "<worktree>"
     }

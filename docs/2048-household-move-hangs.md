@@ -177,13 +177,14 @@ mid-move loads in the game without the mod as EA's save. Uninstalled, a move stu
   no Exit after a throw) and the first build's watchdog (Exit without the state's arrival). `tools/selftest/movefix`: 44
   rows (one for `automovelotpickhh`).
 - Repro `movehang-check` (any world): `MoveHangCheck status` with the switches off then on. Expect `hooks=8/8 missed=none
-  alarm=on limit=240 errors=0 not-found=none`, `switches=01010` then `11111`.
+  alarm=on limit=240 errors=0/0/0 not-found=none`, `switches=01010` then `11111`.
 - Status fields: `hooks` (swaps in place / 8 Patch calls), `missed` (each refused swap with Patch's reason), `alarm`,
   `limit`, `passes`, `moving` (MovingSituations listed now), `watched`, `teleported`, `placed` (toddlers),
-  `near-skips`, `watchdog-arrive` (the state's own arrival), `watchdog-exit` (EA's bare Exit), `orphans` (root CleanUp bodies), `deleted`, `caught`, `guard-exits`, `flag-kept`, `errors`, `last`.
+  `near-skips`, `watchdog-arrive` (the state's own arrival), `watchdog-exit` (EA's bare Exit), `orphans` (root CleanUp bodies), `deleted`, `caught`, `guard-exits`, `flag-kept`, `errors` (movefinish/movereachguard/moveflagkeep), `last`.
 - Counters (block 23320-23359, counter dump names `movefinish_*`, `movereachguard_*`, `moveflagkeep_*`): would (the case
   seen with the runtime switch off) / fixed: 23320/23321 movefinish, 23330/23331 movereachguard, 23333/23334 moveflagkeep;
-  23322-23329 and 23332 the other status fields; 23335 `automovelotpickhh` acted; 23336 errors. `MoveHangCheck "result
+  23322-23329 and 23332 the other status fields; 23335 `automovelotpickhh` acted; errors per fix 23336 movefinish, 23337 movereachguard, 23338 moveflagkeep.
+  `MoveHangCheck "result
   [<switch>]"` writes one `<switch> result (switch on|off): would ..., fixed ..., errors ...` line per fix to ts3native.log.
 - Forced repros `movefinish-force`, `movereachguard-force`, `moveflagkeep-force` (agent steps in `ForceMoveHangHandlers.cs`),
   queue `tools/harness/queues/force-pr1123-1221.json`: EA's own MovingSituation for NPCs, ended in place (1.1), a ReachedLot

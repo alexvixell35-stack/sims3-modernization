@@ -26,7 +26,8 @@ namespace Ts3Fixes
     // per pass), [23329] passes; [23330] movereachguard would (a callback threw with the switch off: EA's throw kept),
     // [23331] movereachguard fixed (caught), [23332] guard-exits; [23333] moveflagkeep would (EA cleared the flag while
     // another move still walks, switch off), [23334] moveflagkeep fixed (flag kept); [23335] automovelotpick acted for a
-    // household Sim's move (automovelotpickhh, MoveFix.cs); [23336] errors of the three fixes. The detection that feeds the
+    // household Sim's move (automovelotpickhh, MoveFix.cs); errors per fix: [23336] movefinish, [23337] movereachguard,
+    // [23338] moveflagkeep. The detection that feeds the
     // would slots is read-only and runs the same way on and off.
     //
     // 1. movefinish: MovingSituation.CleanUp ends the move wherever the movers stand (a reset, cancel or failed route of the
@@ -71,7 +72,8 @@ namespace Ts3Fixes
         static int sMvhLogFrom = -1, sMvhLogTo = -1;  // ApplyMoveHang's Patch lines in the applied log
         const int kMvhFinishWould = 23320, kMvhSwept = 23321, kMvhPlaced = 23322, kMvhNear = 23323, kMvhArrived = 23324, kMvhExited = 23325,
             kMvhOrphans = 23326, kMvhDeleted = 23327, kMvhWatchWould = 23328, kMvhPasses = 23329, kMvhGuardWould = 23330, kMvhCaught = 23331,
-            kMvhGuardExits = 23332, kMvhFlagWould = 23333, kMvhFlagKept = 23334, kMvhErrors = 23336;
+            kMvhGuardExits = 23332, kMvhFlagWould = 23333, kMvhFlagKept = 23334, kMvhFinishErrors = 23336,
+            kMvhGuardErrors = 23337, kMvhFlagErrors = 23338;
         internal const int kMvhLotPickHh = 23335;  // automovelotpick acted for a household Sim's move (MoveFix.cs MvfPickLot)
         static string sMvhLast = "";
 
@@ -136,9 +138,15 @@ namespace Ts3Fixes
             DiagLine(text);
         }
 
-        static void MvhError(Exception e)
+        // The catch of the MvhSitHook bodies (kept as released, hookbodies): movefinish's errors; moveflagkeep and movereachguard
+        // count their own errors before an exception gets there.
+        static void MvhError(Exception e) { MvhError(kMvhFinishErrors, e); }
+
+        // An error of one fix, counted in that fix's errors slot (kMvhFinishErrors / kMvhGuardErrors / kMvhFlagErrors).
+        static void MvhError(int slot, Exception e)
         {
-            if (++PatchCounters()[kMvhErrors] <= 3) DiagLine("movehang: error: " + e.GetType().Name + ": " + e.Message);
+            if (++PatchCounters()[slot] <= 3)
+                DiagLine((slot == kMvhGuardErrors ? "movereachguard" : slot == kMvhFlagErrors ? "moveflagkeep" : "movefinish") + ": error: " + e.GetType().Name + ": " + e.Message);
         }
 
         // ---- 1. movefinish ---------------------------------------------------------------------------------------------
@@ -323,7 +331,7 @@ namespace Ts3Fixes
                     else MvhWatchEnd(m, alive);
                 }
                 catch (ResetException) { throw; }
-                catch (Exception e) { MvhError(e); }  // an Exit that threw leaves it exited and listed: finished two passes later
+                catch (Exception e) { MvhError(kMvhFinishErrors, e); }  // an Exit that threw leaves it exited and listed: finished two passes later
             }
             foreach (MovingSituation m in new List<MovingSituation>(sMvhSeen.Keys)) if (!found.ContainsKey(m)) sMvhSeen.Remove(m);
             sMvhExitSeen.Clear();
@@ -337,17 +345,22 @@ namespace Ts3Fixes
             sMvhExitSeen.Clear();
             if (AlarmManager.Global == null) return;
             if (sMvhAlarm != AlarmHandle.kInvalidHandle) AlarmManager.Global.RemoveAlarm(sMvhAlarm);
-            sMvhAlarm = AlarmManager.Global.AddAlarmRepeating(1f, TimeUnit.Minutes, delegate { try { MvhPass(); } catch (ResetException) { throw; } catch (Exception e) { MvhError(e); } },
+            sMvhAlarm = AlarmManager.Global.AddAlarmRepeating(1f, TimeUnit.Minutes, delegate { try { MvhPass(); } catch (ResetException) { throw; } catch (Exception e) { MvhError(kMvhFinishErrors, e); } },
                 kMvhPassMinutes, TimeUnit.Minutes, "Ts3Fixes.MoveHang", AlarmType.NeverPersisted, null);
         }
 
         // ---- 3. moveflagkeep (after EA's CleanUp) -------------------------------------------------------------------------
         static void MvhFlagKeep(MovingSituation m)
         {
-            if (sMvFlag == null || MovingSituation.MovingInProgress || !MvhOtherLive(m)) return;  // read-only, runs with the switch off too
-            if (!ShortcutOn("moveflagkeep")) { PatchCounters()[kMvhFlagWould]++; return; }  // runtime switch off: EA's cleared flag kept
-            sMvFlag.SetValue(null, true);
-            PatchCounters()[kMvhFlagKept]++;
+            try
+            {
+                if (sMvFlag == null || MovingSituation.MovingInProgress || !MvhOtherLive(m)) return;  // read-only, runs with the switch off too
+                if (!ShortcutOn("moveflagkeep")) { PatchCounters()[kMvhFlagWould]++; return; }  // runtime switch off: EA's cleared flag kept
+                sMvFlag.SetValue(null, true);
+                PatchCounters()[kMvhFlagKept]++;
+            }
+            catch (ResetException) { throw; }
+            catch (Exception e) { MvhError(kMvhFlagErrors, e); }
         }
 
         // ---- 2. movereachguard -----------------------------------------------------------------------------------------
@@ -362,7 +375,7 @@ namespace Ts3Fixes
                 return m != null && ShortcutOn("movereachguard") && MvhApplies(m, null, ShortcutOn("movereachguardhh")) ? m : null;
             }
             catch (ResetException) { throw; }
-            catch (Exception) { PatchCounters()[kMvhErrors]++; return null; }
+            catch (Exception) { PatchCounters()[kMvhGuardErrors]++; return null; }
         }
 
         // A callback threw and the guard did not act: with the runtime switch off that is the bug seen (EA's throw goes on).
@@ -376,7 +389,7 @@ namespace Ts3Fixes
                 if (s is MovingSituation) PatchCounters()[kMvhGuardWould]++;
             }
             catch (ResetException) { throw; }
-            catch (Exception) { PatchCounters()[kMvhErrors]++; }
+            catch (Exception) { PatchCounters()[kMvhGuardErrors]++; }
         }
 
         // Type, message and stack of the exception and of every inner exception (moveapplyguard's format, docs/2022).
@@ -408,7 +421,7 @@ namespace Ts3Fixes
                 try { new ScriptError(null, e, 0).WriteMiniScriptError(); } catch (Exception) { }
             }
             catch (ResetException) { throw; }
-            catch (Exception) { PatchCounters()[kMvhErrors]++; }
+            catch (Exception) { PatchCounters()[kMvhGuardErrors]++; }
         }
 
         static void MvhGuardEnd(MovingSituation m, bool returned)
@@ -517,6 +530,74 @@ namespace Ts3Fixes
                 finally { MvhGuardEnd(m, returned); }
             }
             public void NpcsOrig(Sim s, float x) { } // receives MovingSituation+NPCsMovingToActiveLot.ReachedLot's original header
+
+            // The hooks as released in v0.3.6, kept unused: a Sim saved asleep in one lands here by its IL checksum (SsRemap,
+            // docs/1021-old-hook-bodies.md). Frozen: their code stays as released (tools/selftest/hookbodies checks it).
+            public void WaveHook_v036(Sim s, float x)
+            {
+                MovingSituation m = MvhGuardRoot(this);
+                if (m == null) { WaveOrig(s, x); return; }
+                bool returned = false;
+                try { WaveOrig(s, x); returned = true; }
+                catch (ResetException) { throw; }
+                catch (Exception e) { MvhCaught(m, "ActiveSimsMovingToNPCLot.WaveFinished", kMvhExits, e); }
+                finally { MvhGuardEnd(m, returned); }
+            }
+
+            public void NpcLotHook_v036(Sim s, float x)
+            {
+                MovingSituation m = MvhGuardRoot(this);
+                if (m == null) { NpcLotOrig(s, x); return; }
+                bool returned = false;
+                try { NpcLotOrig(s, x); returned = true; }
+                catch (ResetException) { throw; }
+                catch (Exception e) { MvhCaught(m, "ActiveSimsMovingToNPCLot.ReachedLot", kMvhExits, e); }
+                finally { MvhGuardEnd(m, returned); }
+            }
+
+            public void OffscreenHook_v036(Sim s, float x)
+            {
+                MovingSituation m = MvhGuardRoot(this);
+                if (m == null) { OffscreenOrig(s, x); return; }
+                bool returned = false;
+                try { OffscreenOrig(s, x); returned = true; }
+                catch (ResetException) { throw; }
+                catch (Exception e) { MvhCaught(m, "ActiveSimsMovingToNPCLot.ReachedOffscreen", kMvhExits, e); }
+                finally { MvhGuardEnd(m, returned); }
+            }
+
+            public void SomeHook_v036(Sim s, float x)
+            {
+                MovingSituation m = MvhGuardRoot(this);
+                if (m == null) { SomeOrig(s, x); return; }
+                bool returned = false;
+                try { SomeOrig(s, x); returned = true; }
+                catch (ResetException) { throw; }
+                catch (Exception e) { MvhCaught(m, "SomeActiveSimsMovingToActiveLot.ReachedLot", kMvhExits, e); }
+                finally { MvhGuardEnd(m, returned); }
+            }
+
+            public void AllHook_v036(Sim s, float x)
+            {
+                MovingSituation m = MvhGuardRoot(this);
+                if (m == null) { AllOrig(s, x); return; }
+                bool returned = false;
+                try { AllOrig(s, x); returned = true; }
+                catch (ResetException) { throw; }
+                catch (Exception e) { MvhCaught(m, "AllActiveSimsMovingToActiveLot.ReachedLot", kMvhExits, e); }
+                finally { MvhGuardEnd(m, returned); }
+            }
+
+            public void NpcsHook_v036(Sim s, float x)
+            {
+                MovingSituation m = MvhGuardRoot(this);
+                if (m == null) { NpcsOrig(s, x); return; }
+                bool returned = false;
+                try { NpcsOrig(s, x); returned = true; }
+                catch (ResetException) { throw; }
+                catch (Exception e) { MvhCaught(m, "NPCsMovingToActiveLot.ReachedLot", kMvhExits, e); }
+                finally { MvhGuardEnd(m, returned); }
+            }
         }
 
         // ---- check -----------------------------------------------------------------------------------------------------
@@ -538,7 +619,7 @@ namespace Ts3Fixes
 
         // 'status': hooks in place (8 on a full install: the 8 Patch calls of ApplyMoveHang), the swaps refused (missed=), the
         // watchdog (alarm, limit in sim-minutes, passes, moves alive now and watched) and, per fix, how often it acted.
-        // 'result [<switch>]': per fix "<switch> result (switch on|off): would <slot>=n, fixed <slot>=n, errors 23336=n[, ...]",
+        // 'result [<switch>]': per fix "<switch> result (switch on|off): would <slot>=n, fixed <slot>=n, errors <slot>=n[, ...]",
         // also written to ts3native.log (the queue's logRequire reads it there).
         static readonly string[] kMvhFinishExtra = { "placed", "near", "arrived", "exited", "orphans", "deleted", "watchwould", "passes" };  // slots 23322-23329
         static readonly string[] kMvhNames = { "movefinish", "movereachguard", "moveflagkeep" };
@@ -553,8 +634,9 @@ namespace Ts3Fixes
                     if (only.Length > 0 && only != sw) continue;
                     int w = sw == "movefinish" ? kMvhFinishWould : sw == "movereachguard" ? kMvhGuardWould : kMvhFlagWould;
                     int f = sw == "movefinish" ? kMvhSwept : sw == "movereachguard" ? kMvhCaught : kMvhFlagKept;
+                    int e = sw == "movefinish" ? kMvhFinishErrors : sw == "movereachguard" ? kMvhGuardErrors : kMvhFlagErrors;
                     string line = sw + " result (switch " + (ShortcutOn(sw) ? "on" : "off") + "): would " + w + "=" + c[w] + ", fixed " + f + "=" + c[f]
-                        + ", errors " + kMvhErrors + "=" + c[kMvhErrors];
+                        + ", errors " + e + "=" + c[e];
                     if (sw == "movefinish")
                         for (int i = kMvhPlaced; i <= kMvhPasses; i++)
                             line += ", " + kMvhFinishExtra[i - kMvhPlaced] + " " + i + "=" + c[i];
@@ -573,7 +655,7 @@ namespace Ts3Fixes
                 + " limit=" + MoveHangCore.Limit(Instantiator.kMoveFinishMinutes) + " passes=" + c[kMvhPasses] + " moving=" + moving + " watched=" + sMvhSeen.Count
                 + " teleported=" + c[kMvhSwept] + " placed=" + c[kMvhPlaced] + " near-skips=" + c[kMvhNear] + " watchdog-arrive=" + c[kMvhArrived]
                 + " watchdog-exit=" + c[kMvhExited] + " orphans=" + c[kMvhOrphans] + " deleted=" + c[kMvhDeleted]
-                + " caught=" + c[kMvhCaught] + " guard-exits=" + c[kMvhGuardExits] + " flag-kept=" + c[kMvhFlagKept] + " errors=" + c[kMvhErrors]
+                + " caught=" + c[kMvhCaught] + " guard-exits=" + c[kMvhGuardExits] + " flag-kept=" + c[kMvhFlagKept] + " errors=" + c[kMvhFinishErrors] + "/" + c[kMvhGuardErrors] + "/" + c[kMvhFlagErrors]
                 + " not-found=" + (missing.Length == 0 ? "none" : missing.Trim())
                 + " switches=" + MvhSw("movefinish") + MvhSw("movereachguard") + (ShortcutOn("moveflagkeep") ? "1" : "0")
                 + " last=" + (sMvhLast == "" ? "(none)" : sMvhLast);

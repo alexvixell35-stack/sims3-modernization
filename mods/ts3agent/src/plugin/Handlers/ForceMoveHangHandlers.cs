@@ -12,7 +12,8 @@ using Sims3.SimIFace;
 namespace Ts3Agent
 {
     // Forced repros of the household-move hang fixes (MoveHang.cs, docs/2048). Counters 23320/23321 movefinish would /
-    // teleported, 23330/23331 movereachguard would / caught, 23333/23334 moveflagkeep would / kept, 23336 errors of the three.
+    // teleported, 23330/23331 movereachguard would / caught, 23333/23334 moveflagkeep would / kept; errors per fix 23336 movefinish, 23337
+    // movereachguard, 23338 moveflagkeep.
     // Each step: {op: "setup"} picks NPC Sims (never household Sims: the base switches cover them), {op: "trigger"} runs EA's
     // own code once (synchronous; the counters are taken right around it), {op: "read"} returns "line" =
     // "<switch> force (switch off|on): <facts>; would n, fixed n, errors n; verdict: BROKEN|FIXED|NOBUG" and the deltas.
@@ -34,7 +35,7 @@ namespace Ts3Agent
             Dispatcher.Register("moveflagkeep_force", ForceMoveFlagKeep);
         }
 
-        const int kMhxErrors = 23336;
+        const int kMhxLastSlot = 23338;  // moveflagkeep errors, the highest slot read here
         static Sim sMhxA, sMhxB;
         static Lot sMhxLot;
         static int[] sMhxBase, sMhxAfter;
@@ -44,7 +45,7 @@ namespace Ts3Agent
         static int[] MhxCounters()
         {
             int[] c = AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[];
-            if (c == null || c.Length <= kMhxErrors) throw new McpException("ts3fixes counters missing or too short (ts3fixes not loaded, or an older package)");
+            if (c == null || c.Length <= kMhxLastSlot) throw new McpException("ts3fixes counters missing or too short (ts3fixes not loaded, or an older package)");
             return c;
         }
 
@@ -71,16 +72,16 @@ namespace Ts3Agent
             if (MovingSituation.MovingInProgress) throw new McpException(sw + "_force: MovingInProgress is already set");
         }
 
-        static object MhxRead(string sw, int would, Args a)
+        static object MhxRead(string sw, int would, int errors, Args a)
         {
             if (a.Str("op", "read") != "read") throw new McpException(sw + "_force: op setup|trigger|read");
             if (sMhxAfter == null || sMhxBase == null) throw new McpException(sw + "_force: run op trigger before read");
-            int w = sMhxAfter[would] - sMhxBase[would], f = sMhxAfter[would + 1] - sMhxBase[would + 1], err = sMhxAfter[kMhxErrors] - sMhxBase[kMhxErrors];
+            int w = sMhxAfter[would] - sMhxBase[would], f = sMhxAfter[would + 1] - sMhxBase[would + 1], err = sMhxAfter[errors] - sMhxBase[errors];
             string verdict = err > 0 ? "NOBUG" : w > 0 && f == 0 && sMhxBug ? "BROKEN" : f > 0 && w == 0 && sMhxFix ? "FIXED" : "NOBUG";
             bool? on = ModOn(sw);
             Dictionary<string, object> r = Util.Obj();
             r["line"] = sw + " force (switch " + (on == true ? "on" : "off") + "): " + sMhxFacts + "; would " + w + ", fixed " + f + ", errors " + err + "; verdict: " + verdict;
-            r["would_" + would] = w; r["fixed_" + (would + 1)] = f; r["errors_" + kMhxErrors] = err;
+            r["would_" + would] = w; r["fixed_" + (would + 1)] = f; r["errors_" + errors] = err;
             return r;
         }
 
@@ -127,7 +128,7 @@ namespace Ts3Agent
                 t["teleport_queued"] = tp; t["exited"] = m.SituationExited;
                 return t;
             }
-            return MhxRead(sw, 23320, a);
+            return MhxRead(sw, 23320, 23336, a);
         }
 
         static object ForceMoveReachGuard(Args a)
@@ -174,7 +175,7 @@ namespace Ts3Agent
                 t["thrown_out"] = thrown; t["exited"] = exited;
                 return t;
             }
-            return MhxRead(sw, 23330, a);
+            return MhxRead(sw, 23330, 23337, a);
         }
 
         static object ForceMoveFlagKeep(Args a)
@@ -214,7 +215,7 @@ namespace Ts3Agent
                 t["moving_in_progress"] = flag;
                 return t;
             }
-            return MhxRead(sw, 23333, a);
+            return MhxRead(sw, 23333, 23338, a);
         }
     }
 }
