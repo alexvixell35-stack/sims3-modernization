@@ -55,6 +55,15 @@ Round 8 (angles-F 1221):
                                 branch, often on the Sim's second use), so the +-4 line window misses it; also matches a
                                 Sim reset (DeleteOnReset alarm) leaving the claim and the handle set
                                 (GumballMachine mGumballUser / mRepeatingGumballUser, docs/2390)
+Round 9 (angles-G 1221):
+  desc-handle-sim-alarm         `mH = <sim>.AddAlarm*(..)` stored on saved SimDescription-level data (manager, skill,
+                                career) while the alarm belongs to the Sim object, and `mH == AlarmHandle.kInvalidHandle`
+                                gates a re-arm: the Sim object is re-created (despawn, trip) and the handle stays set, so
+                                the re-arm never runs (HealthManager sick check / incubation, PrivateEye case calls,
+                                docs/2410; CelebrityManager deflect cooldown, docs/2163)
+  uselist-count-reset           AddToUseList / RemoveFromUseList overridden to keep a count, and DoReset does not undo it:
+                                GameObject.DoReset clears the use list without RemoveFromUseList (MusicBox lot count,
+                                docs/2411)
 Hits are candidates, ranked; confirm each one in the decompiled code.
 """
 import collections
@@ -1317,6 +1326,44 @@ def sim_alarm_release_method(path, lines, spans, hits):
                 hits.append(('sim-alarm-only-release-method', 3, path, i + 1, f'{f} = {s}; released only in alarm callback {cb} armed on the Sim later in the method'))
 
 
+SIM_OBJ_ALARM = re.compile(r'\b(m[A-Z]\w*)\s*=\s*([\w\.]*(?:CreatedSim|OwnerSim|OwningSim|mSim)|createdSim)\.AddAlarm\w*\([^;]*?,\s*(\w+)\s*,[^;]*AlarmType\.(\w+)')
+
+
+def desc_handle_sim_alarm(path, lines, spans, hits):
+    """desc-handle-sim-alarm: a saved handle of an alarm owned by the Sim object, gated on kInvalidHandle (docs/2410)."""
+    text = '\n'.join(lines)
+    for i, l in enumerate(lines):
+        m = SIM_OBJ_ALARM.search(l)
+        if not m or m.group(4) == 'DeleteOnReset':
+            continue
+        f, cb = m.group(1), m.group(3)
+        if re.search(r'\[Persistable\(false\)\]\s*\n[^\n]*\b' + f + r'\s*[;=]', text):
+            continue
+        if not re.search(r'(?:if|&&|\|\||return)[^;\n]*\b' + f + r'\s*==\s*AlarmHandle\.kInvalidHandle', text):
+            continue
+        hits.append(('desc-handle-sim-alarm', 3, path, i + 1, f'{f} = Sim-owned alarm ({cb}, {m.group(4)}), saved, re-arm gated on kInvalidHandle'))
+
+
+def uselist_count_reset(path, lines, spans, hits):
+    """uselist-count-reset: AddToUseList / RemoveFromUseList keep a count that DoReset does not undo (docs/2411)."""
+    text = '\n'.join(lines)
+    a = re.search(r'override void AddToUseList\(Sim \w+\)\s*\{([^}]*)\}', text)
+    r = re.search(r'override void RemoveFromUseList\(Sim \w+\)\s*\{([^}]*)\}', text)
+    if not a or not r:
+        return
+    calls = [c for c in re.findall(r'\b([A-Z]\w*)\(\)', a.group(1)) if c != 'AddToUseList']
+    inc = re.search(r'\+\+|\+=|Increase|Increment', a.group(1)) or calls
+    if not inc:
+        return
+    d = re.search(r'override void DoReset\([^)]*\)\s*\{(.*?)\n\t\}', text, re.S)
+    body = d.group(1) if d else ''
+    undo = [c for c in re.findall(r'\b([A-Z]\w*)\(\)', r.group(1)) if c != 'RemoveFromUseList']
+    if any(u in body for u in undo) or 'ActorsUsingMe' in body:
+        return
+    ln = text[:a.start()].count('\n') + 1
+    hits.append(('uselist-count-reset', 3, path, ln, 'AddToUseList keeps a count (' + ','.join(calls[:2]) + '), DoReset never undoes it'))
+
+
 def main(argv):
     args = [a for a in argv if not a.startswith('--')]
     opts = dict(zip(argv, argv[1:]))
@@ -1362,6 +1409,8 @@ def main(argv):
         inverted_retry(p, lines, sp, hits)
         sim_alarm_release(p, lines, sp, hits)
         sim_alarm_release_method(p, lines, sp, hits)
+        desc_handle_sim_alarm(p, lines, sp, hits)
+        uselist_count_reset(p, lines, sp, hits)
     lis, other = listeners(files_text, hits)
     for x, where in sorted(lis.items()):
         if other[x] == 0:
