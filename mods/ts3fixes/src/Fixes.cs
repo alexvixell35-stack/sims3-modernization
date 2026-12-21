@@ -2519,10 +2519,10 @@ namespace Ts3Fixes
                 case "firetrapcount": return Instantiator.kFireTrapCount;
                 case "firenre": return Instantiator.kFireNre;
                 case "fireputout": return Instantiator.kFirePutOut;      // EA bug fix, NPC pair, off (FirePutOut.cs, docs/985)
-                case "fireputouthh": return Instantiator.kFirePutOutHh;  // same, a household Sim on either side, off
+                case "fireputouthh": return Instantiator.kFirePutOutHh;  // same, a household Sim on either side, ON (EA intent, 2026-12-21)
                 case "firefalsefail": return Instantiator.kFireFalseFail;  // EA bug fix, fire department NPCs, off (FireFalseFail.cs, docs/985)
                 case "firebrave": return Instantiator.kFireBrave;          // EA's unused Brave multiplier applied, NPC pair, off (FirePutOut.cs, docs/985)
-                case "firebravehh": return Instantiator.kFireBraveHh;      // same, a household Sim on either side, off
+                case "firebravehh": return Instantiator.kFireBraveHh;      // same, a household Sim on either side, ON (EA intent, 2026-12-21)
                 case "firegonetile": return Instantiator.kFireGoneTile;    // no spraying of a destroyed tile, NPC, off (FireSmallFixes.cs, docs/985)
                 case "firegonetilehh": return Instantiator.kFireGoneTileHh;
                 case "firewatchlist": return Instantiator.kFireWatchList;  // failed watch leaves the watcher list, NPC, off (FireSmallFixes.cs, docs/985)
