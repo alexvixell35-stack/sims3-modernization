@@ -255842,12 +255842,13 @@
       },
       {
         "cmd": "make_occult",
+        "optional": true,
         "args": {
           "sim": "picked:1",
           "type": "Vampire"
         },
         "waitS": 2,
-        "note": "OFF arm: townie 1 becomes a vampire (EA's AddOccultType, the DEBUG cheat path); its OccultVampire instance and alarms are live"
+        "note": "OFF arm: townie 1 becomes a vampire (EA's AddOccultType, the DEBUG cheat path); its OccultVampire instance and alarms are live; optional: a resident vampire (Moonlight Falls, m1221a: already Vampire) is the case as it stands, and the would step below still demands the re-add"
       },
       {
         "cmd": "reflect_call",
@@ -255879,6 +255880,7 @@
       },
       {
         "cmd": "make_occult",
+        "optional": true,
         "args": {
           "sim": "picked:2",
           "type": "Vampire"
