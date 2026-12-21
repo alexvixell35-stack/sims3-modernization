@@ -694,6 +694,7 @@ namespace Ts3Fixes
                 case "synctime": return EpLive(typeof(SfHook), 1);
                 case "tagunseen": return EpLive(typeof(TagLoopHook), 2);
                 case "takeariskguard": return EpLive(typeof(TakeARiskHook), 1);
+                case "takenaging": return EpJoin(EpLive(typeof(TaSituationHook), 1), EpLive(typeof(TaWaitHook), 1));
                 case "talkoccupationchance": return EpLive(typeof(BTaoHook), 1);
                 case "teleportcommunitylot": return EpLive(typeof(BTcHook), 1);
                 case "tempforecast": return EpLive(typeof(B13TfHook), 1, "sTfMin", sTfMin, null, "sTfMin", sTfMin, "static", "sTfMax", sTfMax, null, "sTfMax", sTfMax, "static", "sTfWeight", sTfWeight, 1, "sTfGet", sTfGet, 2);

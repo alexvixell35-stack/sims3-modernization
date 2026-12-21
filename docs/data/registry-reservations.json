@@ -14151,6 +14151,26 @@
       "what": "usage, build and test plan 12-17",
       "at": "2026-12-17T06:10:24.127Z",
       "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization"
+    },
+    {
+      "id": "doc-2514",
+      "kind": "doc",
+      "from": 2514,
+      "to": 2514,
+      "by": "svc-build-1221",
+      "what": "takenaging: children and pets frozen by the social worker's visit (DeathTransitionStarted) go back to EA's AgingManager when the visit ends",
+      "at": "2026-12-21T23:30:00.000Z",
+      "worktree": "<worktree>"
+    },
+    {
+      "id": "fixes-13280",
+      "kind": "fixes",
+      "from": 13280,
+      "to": 13289,
+      "by": "svc-build-1221",
+      "what": "takenaging 13280-13289 (given back to AgingManager / visits / errors; 13283-13289 spare)",
+      "at": "2026-12-21T23:30:00.000Z",
+      "worktree": "<worktree>"
     }
   ]
 }
