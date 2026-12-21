@@ -1,6 +1,6 @@
 # 2480. Conflicting-trait discouragement in autonomy (discouragetrait, 2026-12-21)
 
-Status: built from code, NOT RUN in game. Switch `discouragetrait` (tuning `kDiscourageTrait`), default off. Source
+Status: built from code, NOT RUN in game. Switch `discouragetrait` (tuning `kDiscourageTrait`), default ON because it restores EA's intended behavior. Source
 `mods/ts3fixes/src/DiscourageTrait.cs`, check `Fixes.DiscourageTraitCheck run|result` (`DiscourageTraitChecks.cs`).
 
 **This switch turns on behavior EA tuned but never wired up.** With it on, autonomy scores change for Sims whose traits

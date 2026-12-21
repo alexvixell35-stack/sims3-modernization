@@ -7,7 +7,7 @@ using Sims3.SimIFace;
 
 namespace Ts3Fixes
 {
-    // discouragetrait (tuning kDiscourageTrait, off by default; docs/2480). Turns on
+    // discouragetrait (tuning kDiscourageTrait, ON by default, restores EA intent; docs/2480). Turns on
     // behavior EA tuned but never wired up.
     //
     // [verified, decompiled InteractionScorer] InteractionScorer.kDiscourageTraitScore (-50, also -50 in the shipped tuning) is
