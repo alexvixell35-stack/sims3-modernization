@@ -14151,6 +14151,26 @@
       "what": "usage, build and test plan 12-17",
       "at": "2026-12-17T06:10:24.127Z",
       "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization"
+    },
+    {
+      "id": "doc-2492",
+      "kind": "doc",
+      "from": 2492,
+      "to": 2492,
+      "what": "daycaresocialnull: social-worker check with a missing daycare child",
+      "at": "2026-12-21T12:00:00.000Z",
+      "worktree": "<worktree>",
+      "by": "svc-build-1221"
+    },
+    {
+      "id": "fixes-13140",
+      "kind": "fixes",
+      "from": 13140,
+      "to": 13142,
+      "what": "daycaresocialnull 13140-13142",
+      "at": "2026-12-21T12:00:00.000Z",
+      "worktree": "<worktree>",
+      "by": "svc-build-1221"
     }
   ]
 }
