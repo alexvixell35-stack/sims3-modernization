@@ -22,10 +22,11 @@ namespace Ts3Fixes
     // household stands on that lot. An accepted visit keeps EA's greeting. Nothing else changes; a player order is not touched
     // (the dialog answer is the player's order and is followed as EA follows it).
     //
-    // Counters: [13800] greeting taken back, [13801] kept (a household member is on that lot), [13802] errors.
+    // Counters: [13800] greeting taken back, [13801] kept (a household member is on that lot), [13802] errors, [14440] would
+    // (switch off: a refused visit left the classmate's lot greeted; read-only, EA's state kept).
     public static partial class Fixes
     {
-        const int kFvdUngreeted = 13800, kFvdKept = 13801, kFvdErrors = 13802;
+        const int kFvdUngreeted = 13800, kFvdKept = 13801, kFvdErrors = 13802, kFvdWould = 14440;
 
         static void ApplyFriendVisitDecline()
         {
@@ -67,6 +68,7 @@ namespace Ts3Fixes
                 if (lot == null || before.Contains(lot) || !FvdClassmateHome(school, lot)) continue;
                 bool on = FvdMemberOn(hh, lot);
                 if (!FvdUngreet(false, false, true, on)) { c[kFvdKept]++; continue; }
+                if (!ShortcutOn("friendvisitdecline")) { c[kFvdWould]++; continue; }
                 kid.RemoveSimGreetedOnLot(lot);  // EA's Household.RemoveGreetedLotForHousehold(lot, kid), the pair of GreetSimOnLot
                 kid.RecalculateAllowedRooms();   // as GreetSimOnLot did after the greeting
                 c[kFvdUngreeted]++;
@@ -85,7 +87,8 @@ namespace Ts3Fixes
                 {
                     kid = school.OwnerDescription == null ? null : school.OwnerDescription.CreatedSim;
                     hh = kid == null ? null : kid.Household;
-                    if (hh != null && ShortcutOn("friendvisitdecline")) before = new List<Lot>(hh.GreetedLots);
+                    // the snapshot is taken off too (one short list copy per child at the bus), so the off arm counts the case
+                    if (hh != null) before = new List<Lot>(hh.GreetedLots);
                 }
                 catch (ResetException) { throw; }
                 catch (Exception) { PatchCounters()[kFvdErrors]++; before = null; }
@@ -98,14 +101,21 @@ namespace Ts3Fixes
             public void AfterSchoolOrig() { } // receives School.FriendsAfterSchool's original body
         }
 
-        // FriendVisitDeclineCheck run|result (read-only). Rows: a refused visit takes back the friend's lot; an accepted visit, a
+        // FriendVisitDeclineCheck run|result (read-only; result also writes the counter line to the log). Rows: a refused
+        // visit takes back the friend's lot; an accepted visit, a
         // lot greeted before, a lot that is no classmate's home or a member on the lot keep EA's state. live: the active
         // household's greeted lots that are the home of a school classmate of one of its children (candidates EA may have left).
         public static object FriendVisitDeclineCheck(string what)
         {
             int[] c = PatchCounters();
             string counters = "friendvisitdecline: ungreeted 13800=" + c[13800] + ", kept 13801=" + c[13801] + ", errors 13802=" + c[13802];
-            if (what == "result") return counters;
+            if (what == "result")
+            {
+                string line = "friendvisitdecline result (switch " + (ShortcutOn("friendvisitdecline") ? "on" : "off") + "): would 14440=" + c[14440]
+                    + ", fixed 13800=" + c[13800] + ", errors 13802=" + c[13802] + ", kept 13801=" + c[13801];
+                DiagLine(line);
+                return line;
+            }
             if (what != "run") return "friendvisitdecline <run|result>";
             bool on = ShortcutOn("friendvisitdecline");
             bool rows = FvdUngreet(false, false, true, false) && !FvdUngreet(true, false, true, false) && !FvdUngreet(false, true, true, false)

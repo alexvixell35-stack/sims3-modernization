@@ -46,19 +46,15 @@ either way. A fix would need a copy of EA's method, so it is not built.
 | 13800 | greeting taken back after a refused visit |
 | 13801 | kept: a household member is on that lot |
 | 13802 | errors (EA's state kept) |
+| 14440 | would: a refused visit left the classmate's lot greeted (switch off) |
 
 ## Proof status
 
-Not run in game. Offline: Roslyn build. In game, `FriendVisitDeclineCheck run` checks the pure rows and counts the greeted
-lots that belong to a classmate with nobody of the household there.
-
-Force test:
-1. Put the active child and an NPC classmate (in `Coworkers`) on the same lot.
-2. Loop until the visit branch runs. Each round: reset `mCheckedForVisitingToday`, `SimToBringOver` and `SimToVisit`, call
-   `FriendsAfterSchool()`, and have the harness cancel the dialog.
-3. Read `ActiveHousehold.IsGreetedOnLot(friend.LotHome, invalid)`.
-
-Expected result: off, true; on, false, with 13800 counting.
+Built from code, not yet run in game. Forced repro `friendvisitdecline-force`, queue
+`tools/harness/queues/force-friendvisitdecline-1221.json`: agent step `friendvisitdecline_force` puts a classmate beside a
+school child, forces EA's visit branch for one call, and `auto_dialog` answers No. Off: the classmate's home stays greeted,
+`friendvisitdecline_would` (14440) counts. On: the greeting is taken back, `friendvisitdecline_fixed` (13800) counts,
+`friendvisitdecline_errors` (13802) stays 0. `FriendVisitDeclineCheck run` still checks the pure rows.
 
 Overlap: the converted ilpatches `school-friends-after-school-*` change the same method (an NRE and a branch). They do not
 cover the greeting.
