@@ -31,6 +31,10 @@ namespace Ts3Agent
     //   Notifications.PlaceNotificationCall: off, EA throws NullReferenceException (would 27292); on, EA's no-Sim answers.
     public static partial class Handlers
     {
+        delegate void FecVoidFn();
+        delegate bool FecDeathFn(Sim deadSim);
+        delegate void FecCallFn(Household subjectHousehold, Sims3.UI.CAS.IMiniSimDescription subjectSimDescription, string answerKey, string missedKey);
+
         static void RegisterForceEaCaches()
         {
             Dispatcher.Register("agingscan_force", ForceAgingScan);
@@ -216,11 +220,11 @@ namespace Ts3Agent
             try
             {
                 sel.SetValue(PlumbBob.Singleton, null);
-                try { zombie.Invoke(null, new object[0]); facts.Add("PossiblySpawnZombie returned"); }
+                try { ((FecVoidFn)Delegate.CreateDelegate(typeof(FecVoidFn), zombie))(); facts.Add("PossiblySpawnZombie returned"); }  // bind-ok: private static method; MethodInfo.Invoke on the swapped body throws TargetException
                 catch (Exception e) { threw++; facts.Add("PossiblySpawnZombie: " + FecThrew(e)); }
-                try { facts.Add("ShouldDoDeathEvent(" + npc.FullName + ") = " + death.Invoke(null, new object[] { npc })); }
+                try { facts.Add("ShouldDoDeathEvent(" + npc.FullName + ") = " + ((FecDeathFn)Delegate.CreateDelegate(typeof(FecDeathFn), death))(npc)); }  // bind-ok: public static method; MethodInfo.Invoke on the swapped body throws TargetException
                 catch (Exception e) { threw++; facts.Add("ShouldDoDeathEvent: " + FecThrew(e)); }
-                try { call.Invoke(null, new object[] { npc.Household, npc.SimDescription, "", "" }); facts.Add("PlaceNotificationCall returned"); }
+                try { ((FecCallFn)Delegate.CreateDelegate(typeof(FecCallFn), call))(npc.Household, npc.SimDescription, "", ""); facts.Add("PlaceNotificationCall returned"); }  // bind-ok: private static method; MethodInfo.Invoke on the swapped body throws TargetException
                 catch (Exception e) { threw++; facts.Add("PlaceNotificationCall: " + FecThrew(e)); }
             }
             finally { sel.SetValue(PlumbBob.Singleton, saved); }
