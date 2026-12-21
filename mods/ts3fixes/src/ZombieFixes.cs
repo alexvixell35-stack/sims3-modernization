@@ -23,7 +23,7 @@ namespace Ts3Fixes
     //    a StereoCheapContemporary out of world; when GlobalFunctions.PlaceObjectOnLot fails EA only calls RemoveFromWorld and
     //    never Destroy, and nothing records it, so one stereo is leaked (and saved) per try. Fix: the stereos that exist after
     //    the call but not before, and are not in the world, an inventory or on a parent, are destroyed.
-    // Hooks install only when a switch is True at load; the runtime switches decide per call.
+    // Hooks always install (the off path only counts); the runtime switches decide per call.
     // Counters [10025-10030] (reservation fixes-10025): flags cleared / would (off, or household without the hh switch) /
     //   errors / stereos destroyed / would (off) / errors.
     public static partial class Fixes
@@ -32,14 +32,12 @@ namespace Ts3Fixes
 
         static void ApplyZombieFixes()
         {
-            if (Instantiator.kZombieFlagSync || Instantiator.kZombieFlagSyncHh)
-            {
-                sZfOwner = typeof(OccultManager).GetField("mOwnerDescription", kInstAll);
-                if (sZfOwner == null) AppliedLog().Add("zombieflagsync: OccultManager.mOwnerDescription not found, not patched");
-                else Patch(typeof(OccultManager), "SetupForInstantiatedSim", typeof(ZfFlagHook), "SetupHook", "SetupOrig");
-            }
-            if (Instantiator.kZombieStereoLeak)
-                Patch(typeof(Lot), "AddZombieDanceStereo", typeof(ZfStereoHook), "AddHook", "AddOrig");
+            // Installed whatever the switches say at load (repro-1221): with a switch off the hooks only count the would-fix
+            // case (read-only), so the counters show the bug in default play and a runtime switch flip takes effect.
+            sZfOwner = typeof(OccultManager).GetField("mOwnerDescription", kInstAll);
+            if (sZfOwner == null) AppliedLog().Add("zombieflagsync: OccultManager.mOwnerDescription not found, not patched");
+            else Patch(typeof(OccultManager), "SetupForInstantiatedSim", typeof(ZfFlagHook), "SetupHook", "SetupOrig");
+            Patch(typeof(Lot), "AddZombieDanceStereo", typeof(ZfStereoHook), "AddHook", "AddOrig");
         }
 
         public class ZfFlagHook

@@ -255753,5 +255753,215 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "zombieflagsync-forced",
+    "switches": [
+      "zombieflagsync",
+      "zombieflagsynchh"
+    ],
+    "bug": "docs/2097: SimDescription.IsZombie is cleared only by the zombie buffs' OnRemoval; a destroyed zombie Sim drops its buffs without it, so the flag stays true with no buff and the Sim is refused romance, woohoo and later full moons for good",
+    "fix": "ts3fixes ZombieFixes.cs: zombieflagsync (default on, NPCs) / zombieflagsynchh (default off, household and selected Sims) clear the flag after OccultManager.SetupForInstantiatedSim when neither zombie buff is there",
+    "save": "Baseline-BP (any world; no expansion needed for the flag)",
+    "note": "Case trace (decompiled): SimDescription.Instantiate calls OccultManager.SetupForInstantiatedSim for every new Sim (SimDescription.cs, the only caller); the ts3fixes hook ZfFlagHook runs after it, reads mOwnerDescription, and with IsZombie true, no Zombie/PermaZombie buff on CreatedSim and none waiting in TravelBuffs calls ZfCore.Flag: NPC -> Would (switch off, 10026) / Act (on: IsZombie=false, 10025); household or selected Sim -> the same with zombieflagsynchh. Agent step repro_zombieflagsync sets IsZombie with no buff (the state a destroyed zombie leaves) and makes EA's SetupForInstantiatedSim call on an instantiated Sim (the agent cannot destroy and re-instantiate the selected Sim); the 12-21 f1221 zf test of the same call (household Sim) gave would +1 off, cleared +1 on. Built 2026-12-21 from code, not yet run in game in this form.",
+    "expect": "off: both Sims keep iszombie_after=True, zombieflagsync_would +2. on: iszombie_after=False for both, zombieflagsync_cleared +2. zombieflagsync_errors 0. 0 script errors.",
+    "fixesRequire": "zombieflagsync_would>=2,zombieflagsync_cleared>=2,zombieflagsync_errors<1",
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "zombieflagsync": false
+        },
+        "mustMatch": "\"zombieflagsync\":false",
+        "waitS": 1,
+        "note": "OFF arm: switch read-back"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "zombieflagsynchh": false
+        },
+        "mustMatch": "\"zombieflagsynchh\":false",
+        "waitS": 1,
+        "note": "OFF arm: hh switch read-back"
+      },
+      {
+        "cmd": "repro_zombieflagsync",
+        "args": {
+          "op": "flag",
+          "who": "npc"
+        },
+        "mustMatch": "iszombie_after=True",
+        "waitS": 1,
+        "note": "OFF arm: a townie with IsZombie and no buff through EA's SetupForInstantiatedSim keeps the flag"
+      },
+      {
+        "cmd": "repro_zombieflagsync",
+        "args": {
+          "op": "flag",
+          "who": "active"
+        },
+        "mustMatch": "iszombie_after=True",
+        "waitS": 1,
+        "note": "OFF arm: the selected Sim, same state, keeps the flag"
+      },
+      {
+        "cmd": "patches",
+        "args": {},
+        "mustMatch": "\"zombieflagsync_would\":[1-9]",
+        "note": "OFF: would-fix counted"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "zombieflagsync": true
+        },
+        "mustMatch": "\"zombieflagsync\":true",
+        "waitS": 1,
+        "note": "ON arm: switch read-back"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "zombieflagsynchh": true
+        },
+        "mustMatch": "\"zombieflagsynchh\":true",
+        "waitS": 1,
+        "note": "ON arm: hh switch read-back"
+      },
+      {
+        "cmd": "repro_zombieflagsync",
+        "args": {
+          "op": "flag",
+          "who": "npc"
+        },
+        "mustMatch": "iszombie_after=False",
+        "waitS": 1,
+        "note": "ON arm: another townie, flag cleared"
+      },
+      {
+        "cmd": "repro_zombieflagsync",
+        "args": {
+          "op": "flag",
+          "who": "active"
+        },
+        "mustMatch": "iszombie_after=False",
+        "waitS": 1,
+        "note": "ON arm: the selected Sim again (flag set again by the step), cleared with zombieflagsynchh"
+      },
+      {
+        "cmd": "patches",
+        "args": {},
+        "mustMatch": "\"zombieflagsync_cleared\":[1-9]",
+        "note": "ON: fixed counted"
+      },
+      {
+        "cmd": "patches",
+        "args": {},
+        "mustMatch": "\"zombieflagsync_errors\":0[,}]",
+        "note": "errors 0"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "repro_zombieflagsync",
+        "args": {
+          "op": "clear"
+        },
+        "note": "IsZombie back to false on the flagged Sims"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "zombieflagsync": true,
+          "zombieflagsynchh": false
+        },
+        "note": "switches back to the defaults (Instantiator.cs)"
+      }
+    ],
+    "regexCases": {
+      "\"zombieflagsync\":false": {
+        "match": [
+          "{\"applied\":\"zombieflagsync\",\"zombieflagsync\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"zombieflagsync\",\"zombieflagsync\":true,\"x\":true}"
+        ]
+      },
+      "\"zombieflagsynchh\":false": {
+        "match": [
+          "{\"applied\":\"zombieflagsynchh\",\"zombieflagsynchh\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"zombieflagsynchh\",\"zombieflagsynchh\":true,\"x\":true}"
+        ]
+      },
+      "iszombie_after=True": {
+        "match": [
+          "{\"line\":\"zombieflagsync repro (npc): Ann Bee buff=False iszombie_after=True\",\"iszombie_after\":true}",
+          "{\"line\":\"zombieflagsync repro (active): Ann Bee buff=False iszombie_after=True\",\"iszombie_after\":true}"
+        ],
+        "noMatch": [
+          "{\"line\":\"zombieflagsync repro (npc): Ann Bee buff=False iszombie_after=False\",\"iszombie_after\":false}",
+          "{\"line\":\"zombieflagsync repro (active): Ann Bee buff=False iszombie_after=False\",\"iszombie_after\":false}"
+        ]
+      },
+      "\"zombieflagsync_would\":[1-9]": {
+        "match": [
+          "{\"applied\":\"\",\"zombieflagsync_would\":3,\"x\":0}",
+          "{\"zombieflagsync_would\":1}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"\",\"zombieflagsync_would\":0,\"x\":1}",
+          "{\"zombieflagsync_would_other\":2}"
+        ]
+      },
+      "\"zombieflagsync\":true": {
+        "match": [
+          "{\"applied\":\"zombieflagsync\",\"zombieflagsync\":true,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"zombieflagsync\",\"zombieflagsync\":false,\"x\":true}"
+        ]
+      },
+      "\"zombieflagsynchh\":true": {
+        "match": [
+          "{\"applied\":\"zombieflagsynchh\",\"zombieflagsynchh\":true,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"zombieflagsynchh\",\"zombieflagsynchh\":false,\"x\":true}"
+        ]
+      },
+      "iszombie_after=False": {
+        "match": [
+          "{\"line\":\"zombieflagsync repro (npc): Ann Bee buff=False iszombie_after=False\",\"iszombie_after\":false}",
+          "{\"line\":\"zombieflagsync repro (active): Ann Bee buff=False iszombie_after=False\",\"iszombie_after\":false}"
+        ],
+        "noMatch": [
+          "{\"line\":\"zombieflagsync repro (npc): Ann Bee buff=False iszombie_after=True\",\"iszombie_after\":true}",
+          "{\"line\":\"zombieflagsync repro (active): Ann Bee buff=False iszombie_after=True\",\"iszombie_after\":true}"
+        ]
+      },
+      "\"zombieflagsync_cleared\":[1-9]": {
+        "match": [
+          "{\"applied\":\"\",\"zombieflagsync_cleared\":3,\"x\":0}",
+          "{\"zombieflagsync_cleared\":1}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"\",\"zombieflagsync_cleared\":0,\"x\":1}",
+          "{\"zombieflagsync_cleared_other\":2}"
+        ]
+      },
+      "\"zombieflagsync_errors\":0[,}]": {
+        "match": [
+          "{\"applied\":\"\",\"zombieflagsync_errors\":0,\"x\":1}",
+          "{\"x\":1,\"zombieflagsync_errors\":0}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"\",\"zombieflagsync_errors\":2,\"x\":0}",
+          "{\"zombieflagsync_errors\":10}"
+        ]
+      }
+    }
   }
 ]

@@ -25,9 +25,7 @@ const MONO ='Mono offload, parked: no Mono game runs allowed now (memory mono-pa
 const DEADSIM = 'opt-in, Dalexlol leak stress (#40, al342-al358)';
 // Switches with no repro on purpose. Dead ends: "dead end: <evidence>"; diagnostics; parked work.
 export const EXEMPT: Record<string, string> = {
-  zombieflagsync: 'built from code (docs/2097), default off, not yet run in game: rules ZfCore checked offline in tools/selftest/zombiefixes; a forced repro needs a zombie townie destroyed and instantiated again (docs/2097 section 5)',
-  zombieflagsynchh: 'household scope of zombieflagsync (same reason; rule in tools/selftest/zombiefixes)',
-  zombiestereoleak: 'built from code (docs/2097), default off, not yet run in game: rules ZfCore checked offline in tools/selftest/zombiefixes; a forced repro needs three zombies on a lot with no free outdoor tile (docs/2097 section 5)',
+  zombiestereoleak: 'built from code (docs/2097), not forceable by script: a forced try (12-21 f1221 zs) ran EA\'s Lot.AddZombieDanceStereo on 60 lots and EA neither placed nor leaked a stereo on any (placed 0, leaked 0, counters 0); the leak needs PlaceObjectOnLot to fail on a lot with zombies and no free outdoor tile (docs/2097 section 5); rule ZfCore.Stereo in tools/selftest/zombiefixes; hooks now always install, so zombiestereoleak_would (10029) counts each leak in normal play with the switch off',
   stalelevel: 'built from code (player log 1210c): the engine pins a Sim\'s level when a route sets it (TS3W FUN_00C8A0E0, flag 0x80) and only a changed position unpins it; no script call reproduces a route leaving the pin on a wrong level, so no forced repro; rule StaleLevelCore.WantsRefresh in tools/selftest/stalelevel, judged by stalelevellog lines in natural play',
   stalelevelhh: 'household scope of stalelevel (same reason; rule in tools/selftest/stalelevel)',
   stalelevellog: DIAG + ' (log only: which copy of a Sim\'s level / room is stale on a no-goal plan, and the last build edit near it)',
