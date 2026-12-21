@@ -23,7 +23,8 @@ namespace Ts3Fixes
     //   did not apply and no cold-immune trait or Polar Bear Club sets the floor.
     // A single occult type (or none) is EA's on every path. occultmask covers Sims outside the active household,
     // occultmaskhh household Sims (backpack state and motives are saved). Swapped only when either switch is True at load.
-    // Counters: [12780] backpack refused, [12781] floors applied, [12782] errors. Check: tools/selftest/occultmask.
+    // Counters: [12780] backpack refused, [12781] floors applied, [12782] errors, [16335] would-fix (switch off: a
+    // two-occult mask EA lets wear a backpack or leaves under the vampire floor; EA's result kept). Check: tools/selftest/occultmask.
     public static partial class Fixes
     {
         const uint kOmNoPack = (uint)(OccultTypes.Mummy | OccultTypes.Frankenstein | OccultTypes.Vampire | OccultTypes.Unicorn | OccultTypes.Genie | OccultTypes.Ghost | OccultTypes.Fairy);
@@ -54,7 +55,13 @@ namespace Ts3Fixes
             try
             {
                 if (sim == null || sim.OccultManager == null) return false;
-                if (!OccultMaskCore.PackBlocked(OmOn(sim), (uint)sim.OccultManager.CurrentOccultTypes, kOmNoPack)) return false;
+                bool on = OmOn(sim);
+                uint types = (uint)sim.OccultManager.CurrentOccultTypes;
+                if (!OccultMaskCore.PackBlocked(on, types, kOmNoPack))
+                {
+                    if (!on && OccultMaskCore.PackBlocked(true, types, kOmNoPack)) PatchCounters()[16335]++;  // would-fix, EA's yes kept
+                    return false;
+                }
                 PatchCounters()[12780]++;
                 return true;
             }
@@ -97,8 +104,15 @@ namespace Ts3Fixes
                     if (v >= floor) return v;
                     OccultImaginaryFriend friend;
                     bool real = OccultImaginaryFriend.TryGetOccultFromSim(sim, out friend) && !friend.IsWearingSpecialOutfit;
-                    if (!OccultMaskCore.VampireFloor(OmOn(sim), (uint)sim.OccultManager.CurrentOccultTypes, (uint)OccultTypes.Vampire, (uint)SimTemperature.kOccultsThatCanHaveSimTemperature,
-                        real, sim.TraitManager.HasElement(TraitNames.ImmuneToCold), sim.BuffManager.HasElement(BuffNames.PolarBearClub))) return v;
+                    bool on = OmOn(sim);
+                    uint types = (uint)sim.OccultManager.CurrentOccultTypes;
+                    bool cold = sim.TraitManager.HasElement(TraitNames.ImmuneToCold), polar = sim.BuffManager.HasElement(BuffNames.PolarBearClub);
+                    uint temp = (uint)SimTemperature.kOccultsThatCanHaveSimTemperature;
+                    if (!OccultMaskCore.VampireFloor(on, types, (uint)OccultTypes.Vampire, temp, real, cold, polar))
+                    {
+                        if (!on && OccultMaskCore.VampireFloor(true, types, (uint)OccultTypes.Vampire, temp, real, cold, polar)) PatchCounters()[16335]++;  // would-fix, EA's value kept
+                        return v;
+                    }
                     PatchCounters()[12781]++;
                     return floor;
                 }

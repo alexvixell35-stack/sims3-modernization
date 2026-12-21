@@ -255753,5 +255753,194 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "occultmask-forced",
+    "bug": "OccultTypes is a flags mask, but Backpack.IsAllowedToUseBackpack switches on the whole mask: a Sim with two occult types, one of them a no-backpack type (for example Vampire plus ImaginaryFriend), falls to the default 'allowed' (docs/2366)",
+    "fix": "ts3fixes OccultMask.cs: occultmask / occultmaskhh (default on, EA intent), docs/2366",
+    "save": "Baseline-BP (adult selected Sim; base game only: the mask is set directly and the backpack rule is a static base-game method)",
+    "note": "Case trace (ilspycmd Sims3GameplayObjects Backpack.IsAllowedToUseBackpack): after the child / ghost / pet / death / EP11 bot exits it does switch (sim.OccultManager.CurrentOccultTypes) with Mummy, Frankenstein, Vampire, Unicorn, Genie, Ghost, Fairy as single case labels; Vampire|ImaginaryFriend matches none and returns true unless a werewolf / zombie buff is on. EA's own adders cannot build the mask (OccultBaseClass.CanAdd refuses a second type), so the step sets OccultManager.mCurrentOccultTypes to the two-bit mask for the one call and puts it back to None right after (the field is what both EA's switch and the hook read; no occult class is added, so nothing else runs on the fake second type). The call is the static EA method itself (compiled caller OccultManager.AddOccultType; a static call has no target, so the swapped hook runs). The hook (OmHook.AllowedHook after EA's true): OFF counts would ([16335], EA's true kept), ON refuses ([12780] occultmask_backpack_refused). The selected Sim is in the active household, so occultmaskhh gates it; both switches move together. Built 2026-12-21 from code, not yet run in game.",
+    "expect": "OFF arm: occultmask_would >= 1, EA's behaviour kept; ON arm: occultmask_backpack_refused >= 1; occultmask_errors 0. Built from code (repro-1221), not yet run in game.",
+    "fixesRequire": "occultmask_would>=1,occultmask_backpack_refused>=1,occultmask_errors<1",
+    "regexCases": {
+      "\"occultmask\":false": {
+        "match": [
+          "{\"applied\":\"x\",\"occultmask\":false,\"occultmask_errors\":0}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"x\",\"occultmask\":true,\"occultmask_errors\":0}"
+        ]
+      },
+      "\"occultmask_would\":[1-9]": {
+        "match": [
+          "{\"applied\":\"\",\"occultmask_would\":1,\"occultmask_errors\":0}",
+          "{\"occultmask_would\":12}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"\",\"occultmask_would\":0,\"occultmask_errors\":0}"
+        ]
+      },
+      "\"occultmask\":true": {
+        "match": [
+          "{\"applied\":\"x\",\"occultmask\":true,\"occultmask_errors\":0}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"x\",\"occultmask\":false,\"occultmask_errors\":0}"
+        ]
+      },
+      "\"occultmask_backpack_refused\":[1-9]": {
+        "match": [
+          "{\"applied\":\"\",\"occultmask_backpack_refused\":1,\"occultmask_errors\":0}",
+          "{\"occultmask_backpack_refused\":12}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"\",\"occultmask_backpack_refused\":0,\"occultmask_errors\":0}"
+        ]
+      },
+      "\"occultmask_errors\":0[,}]": {
+        "match": [
+          "{\"occultmask_backpack_refused\":1,\"occultmask_errors\":0,\"x\":1}",
+          "{\"occultmask_errors\":0}"
+        ],
+        "noMatch": [
+          "{\"occultmask_backpack_refused\":1,\"occultmask_errors\":3}",
+          "{\"occultmask_errors\":10}"
+        ]
+      }
+    },
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "occultmask": false,
+          "occultmaskhh": false
+        },
+        "note": "OFF arm: switch read-back (hh switch off too)",
+        "mustMatch": "\"occultmask\":false",
+        "waitS": 1,
+        "max": 300
+      },
+      {
+        "cmd": "reflect_set",
+        "args": {
+          "path": "@sim.OccultManager.mCurrentOccultTypes",
+          "value": "Vampire, ImaginaryFriend"
+        },
+        "note": "OFF arm: the selected Sim gets a two-occult mask (Vampire | ImaginaryFriend)",
+        "waitS": 1,
+        "max": 300
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Sims3.Gameplay.Objects.Backpack.IsAllowedToUseBackpack",
+          "args": [
+            "@sim"
+          ]
+        },
+        "note": "OFF arm: EA's backpack rule for that Sim (the hook runs after EA's yes)",
+        "waitS": 1,
+        "max": 300
+      },
+      {
+        "cmd": "reflect_set",
+        "args": {
+          "path": "@sim.OccultManager.mCurrentOccultTypes",
+          "value": "None"
+        },
+        "note": "OFF arm: mask back to None",
+        "waitS": 1,
+        "max": 300
+      },
+      {
+        "cmd": "patches",
+        "args": {},
+        "note": "OFF: would-fix counted, EA's behaviour kept",
+        "mustMatch": "\"occultmask_would\":[1-9]",
+        "waitS": 1,
+        "max": 300
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "occultmask": true,
+          "occultmaskhh": true
+        },
+        "note": "ON arm: switch read-back",
+        "mustMatch": "\"occultmask\":true",
+        "waitS": 1,
+        "max": 300
+      },
+      {
+        "cmd": "reflect_set",
+        "args": {
+          "path": "@sim.OccultManager.mCurrentOccultTypes",
+          "value": "Vampire, ImaginaryFriend"
+        },
+        "note": "ON arm: the selected Sim gets a two-occult mask (Vampire | ImaginaryFriend) (fresh state)",
+        "waitS": 1,
+        "max": 300
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Sims3.Gameplay.Objects.Backpack.IsAllowedToUseBackpack",
+          "args": [
+            "@sim"
+          ]
+        },
+        "note": "ON arm: EA's backpack rule for that Sim (the hook runs after EA's yes) (fresh state)",
+        "waitS": 1,
+        "max": 300
+      },
+      {
+        "cmd": "reflect_set",
+        "args": {
+          "path": "@sim.OccultManager.mCurrentOccultTypes",
+          "value": "None"
+        },
+        "note": "ON arm: mask back to None (fresh state)",
+        "waitS": 1,
+        "max": 300
+      },
+      {
+        "cmd": "patches",
+        "args": {},
+        "note": "ON: fixed counted",
+        "mustMatch": "\"occultmask_backpack_refused\":[1-9]",
+        "waitS": 1,
+        "max": 300
+      },
+      {
+        "cmd": "patches",
+        "args": {},
+        "note": "ON: errors 0",
+        "mustMatch": "\"occultmask_errors\":0[,}]",
+        "waitS": 1,
+        "max": 300
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "occultmask": true,
+          "occultmaskhh": true
+        },
+        "note": "back to the branch defaults (Instantiator.cs)",
+        "waitS": 1,
+        "max": 300
+      },
+      {
+        "cmd": "reflect_set",
+        "args": {
+          "path": "@sim.OccultManager.mCurrentOccultTypes",
+          "value": "None"
+        },
+        "note": "mask back to None (if a step failed between set and reset)",
+        "waitS": 1,
+        "max": 300
+      }
+    ]
   }
 ]
