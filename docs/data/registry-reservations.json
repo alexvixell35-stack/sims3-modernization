@@ -14171,6 +14171,16 @@
       "what": "tunecctor 13710-13713 (rebuilt / changed / kept / errors)",
       "at": "2026-12-21T09:00:00.000Z",
       "worktree": "<worktree>"
+    },
+    {
+      "id": "fixes-14330",
+      "kind": "fixes",
+      "from": 14330,
+      "to": 14339,
+      "by": "svc-build-1221",
+      "what": "tunecctor 14330 would (14331-14339 spare, PR #1314)",
+      "at": "2026-12-21T12:00:00.000Z",
+      "worktree": "<worktree>"
     }
   ]
 }

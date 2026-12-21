@@ -1,0 +1,79 @@
+{
+  "note": "Forced repro of tunecctor (docs/2601): off arm shows EA's bug, on arm the fix; counters in ts3native.log. Built 2026-12-21 from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-tunecctor",
+      "note": "[est 6 min] tunecctor forced repro: NpcParty.kPartyTimes put back to EA's .cctor value, then the world-load pass again, off then on. Pass: off arm would >= 1 and verdict BROKEN, on arm fixed >= 1 and verdict FIXED, errors 0.",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "tunecctor-force"
+      },
+      "timeoutMin": 16,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kTuneCctor(, |$)": 1,
+        "^ts3fixes: tunecctor result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: tunecctor result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: tunecctor result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kTuneCctor(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kFoo, kTuneCctor, kBar",
+            "ts3fixes: settings on: kTuneCctor"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kFoo, kTuneCctorX",
+            "ts3fixes: settings off: kTuneCctor"
+          ]
+        },
+        "^ts3fixes: tunecctor result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: tunecctor result (switch off): would 14330=1, fixed 13710=6, changed 13711=6, kept 13712=0, errors 13713=0; last: switch off, nothing set: NpcParty.kPartyTimes would rebuild (tuned values differ)"
+          ],
+          "noMatch": [
+            "ts3fixes: tunecctor result (switch off): would 14330=0, fixed 13710=6, changed 13711=6, kept 13712=0, errors 13713=0; last: ",
+            "ts3fixes: tunecctor result (switch on): would 14330=1, fixed 13710=12, changed 13711=7, kept 13712=0, errors 13713=0; last: NpcParty.kPartyTimes rebuilt (tuned values differ)"
+          ]
+        },
+        "^ts3fixes: tunecctor result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: tunecctor result (switch on): would 14330=1, fixed 13710=12, changed 13711=7, kept 13712=0, errors 13713=0; last: NpcParty.kPartyTimes rebuilt (tuned values differ)"
+          ],
+          "noMatch": [
+            "ts3fixes: tunecctor result (switch on): would 14330=1, fixed 13710=0, changed 13711=0, kept 13712=0, errors 13713=0; last: ",
+            "ts3fixes: tunecctor result (switch off): would 14330=1, fixed 13710=6, changed 13711=6, kept 13712=0, errors 13713=0; last: switch off, nothing set: NpcParty.kPartyTimes would rebuild (tuned values differ)"
+          ]
+        },
+        "^ts3fixes: tunecctor result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: tunecctor result (switch on): would 14330=1, fixed 13710=12, changed 13711=7, kept 13712=0, errors 13713=1; last: "
+          ],
+          "noMatch": [
+            "ts3fixes: tunecctor result (switch on): would 14330=1, fixed 13710=12, changed 13711=7, kept 13712=0, errors 13713=0; last: NpcParty.kPartyTimes rebuilt (tuned values differ)",
+            "ts3fixes: tunecctor result (switch off): would 14330=1, fixed 13710=6, changed 13711=6, kept 13712=0, errors 13713=0; last: switch off, nothing set: NpcParty.kPartyTimes would rebuild (tuned values differ)"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL step 3"
+          ],
+          "noMatch": [
+            "PASS step 3",
+            "ts3fixes: FAIL"
+          ]
+        }
+      }
+    }
+  ]
+}

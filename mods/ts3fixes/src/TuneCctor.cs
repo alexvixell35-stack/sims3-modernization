@@ -35,11 +35,13 @@ namespace Ts3Fixes
     // Sims (tunables restored, docs/1024). tools/static/tune-cctor-copies lists every .cctor copy of a tunable.
     //
     // Counters: [13710] targets rebuilt, [13711] of them whose value differed from what EA's .cctor built,
-    //   [13712] targets left as EA built them (field missing, wrong shape), [13713] errors.
+    //   [13712] targets left as EA built them (field missing, wrong shape), [13713] errors,
+    //   [14330] would: the switch was off at run time when the pass ran (handler in), and a target's .cctor value differed
+    //   from the loaded k-fields; the pass then only compares (read-only) and EA's values stay.
     // Check: TuneCctorChecks.cs.
     public static partial class Fixes
     {
-        const int kTccRebuilt = 13710, kTccChanged = 13711, kTccKept = 13712, kTccErrors = 13713;
+        const int kTccRebuilt = 13710, kTccChanged = 13711, kTccKept = 13712, kTccErrors = 13713, kTccWould = 14330;
         const BindingFlags kTccStatic = BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
         static bool sTccDone;
         static string sTccLast = "";
@@ -54,9 +56,10 @@ namespace Ts3Fixes
 
         static void TccWorldLoad(object sender, EventArgs e)
         {
-            if (sTccDone || !ShortcutOn("tunecctor")) return;
+            if (sTccDone) return;
             sTccDone = true;
-            try { TccRebuildAll(); }
+            try { TccRebuildAll(ShortcutOn("tunecctor")); }
+            catch (ResetException) { throw; }
             catch (Exception) { PatchCounters()[kTccErrors]++; }
         }
 
@@ -106,29 +109,31 @@ namespace Ts3Fixes
             return true;
         }
 
-        static void TccRebuildAll()
+        // write false (switch off at run time): the same comparisons, nothing set; a target that would change counts as would.
+        static void TccRebuildAll(bool write)
         {
             List<string> parts = new List<string>();
-            TccOne(parts, "NpcParty.kPartyTimes", delegate { return TccWeekOf(typeof(NpcParty), "kPartyTimes", "kPartyTimes"); });
-            TccOne(parts, "ImprovedProtestSituation.kprotestTimes", delegate { return TccWeekOf(typeof(ImprovedProtestSituation), "kProtestTimes", "kprotestTimes"); });
-            TccOne(parts, "BotArenaCareer.mTraitChipValues", TccBotArena);
-            TccOne(parts, "IdleManager.sDistressIdleFrequency", TccIdle);
-            TccOne(parts, "Glass.sAutonomyScore", TccGlass);
-            TccOne(parts, "CatJungleGym weights", TccJungleGym);
-            sTccLast = string.Join("; ", parts.ToArray());
+            TccOne(parts, "NpcParty.kPartyTimes", delegate (bool w) { return TccWeekOf(typeof(NpcParty), "kPartyTimes", "kPartyTimes", w); }, write);
+            TccOne(parts, "ImprovedProtestSituation.kprotestTimes", delegate (bool w) { return TccWeekOf(typeof(ImprovedProtestSituation), "kProtestTimes", "kprotestTimes", w); }, write);
+            TccOne(parts, "BotArenaCareer.mTraitChipValues", TccBotArena, write);
+            TccOne(parts, "IdleManager.sDistressIdleFrequency", TccIdle, write);
+            TccOne(parts, "Glass.sAutonomyScore", TccGlass, write);
+            TccOne(parts, "CatJungleGym weights", TccJungleGym, write);
+            sTccLast = (write ? "" : "switch off, nothing set: ") + string.Join("; ", parts.ToArray());
             DiagLine("tunecctor: " + sTccLast);
         }
 
-        // 1 = rebuilt and changed, 0 = rebuilt, same values, -1 = left as EA built it.
-        delegate int TccStep();
+        // 1 = rebuilt and changed (or would change), 0 = same values, -1 = left as EA built it.
+        delegate int TccStep(bool write);
 
-        static void TccOne(List<string> parts, string name, TccStep step)
+        static void TccOne(List<string> parts, string name, TccStep step, bool write)
         {
             int[] c = PatchCounters();
             try
             {
-                int r = step();
+                int r = step(write);
                 if (r < 0) { c[kTccKept]++; parts.Add(name + " kept"); return; }
+                if (!write) { if (r > 0) c[kTccWould]++; parts.Add(name + (r > 0 ? " would rebuild (tuned values differ)" : " same")); return; }
                 c[kTccRebuilt]++;
                 if (r > 0) c[kTccChanged]++;
                 parts.Add(name + (r > 0 ? " rebuilt (tuned values differ)" : " rebuilt (same)"));
@@ -137,7 +142,7 @@ namespace Ts3Fixes
             catch (Exception ex) { c[kTccErrors]++; parts.Add(name + " error " + ex.GetType().Name); }
         }
 
-        static int TccWeekOf(Type t, string prefix, string target)
+        static int TccWeekOf(Type t, string prefix, string target, bool write)
         {
             float[][] days = new float[7][];
             for (int i = 0; i < 7; i++) days[i] = TccGet(t, prefix + kTccDays[i]) as float[];
@@ -145,10 +150,11 @@ namespace Ts3Fixes
             float[][] old = TccGet(t, target) as float[][];
             if (week == null || old == null) return -1;
             bool same = TccSameWeek(old, week);
+            if (!write) return same ? 0 : 1;
             return TccSet(t, target, week) ? (same ? 0 : 1) : -1;
         }
 
-        static int TccBotArena()
+        static int TccBotArena(bool write)
         {
             Type t = typeof(BotArenaCareer);
             Dictionary<TraitChipName, int> old = TccGet(t, "mTraitChipValues") as Dictionary<TraitChipName, int>;
@@ -156,10 +162,11 @@ namespace Ts3Fixes
             Dictionary<TraitChipName, int> d = TccChips(TccGet(t, "kScoutRobotTributeChips") as TraitChipName[], TccGet(t, "kScoutRobotTributeChipValues") as int[]);
             bool same = d.Count == old.Count;
             if (same) foreach (KeyValuePair<TraitChipName, int> kv in d) { int v; if (!old.TryGetValue(kv.Key, out v) || v != kv.Value) { same = false; break; } }
+            if (!write) return same ? 0 : 1;
             return TccSet(t, "mTraitChipValues", d) ? (same ? 0 : 1) : -1;
         }
 
-        static int TccIdle()
+        static int TccIdle(bool write)
         {
             Type t = typeof(IdleManager);
             object lo = TccGet(t, "kLowPriorityDistressIdleFrequencyInMinutes"), med = TccGet(t, "kMediumPriorityDistressIdleFrequencyInMinutes"), hi = TccGet(t, "kHighPriorityDistressIdleFrequencyInMinutes");
@@ -167,20 +174,22 @@ namespace Ts3Fixes
             if (!(lo is float) || !(med is float) || !(hi is float) || old == null) return -1;
             float[] a = new float[3] { (float)lo, (float)med, (float)hi };
             bool same = TccSameArr(old, a);
+            if (!write) return same ? 0 : 1;
             return TccSet(t, "sDistressIdleFrequency", a) ? (same ? 0 : 1) : -1;
         }
 
-        static int TccGlass()
+        static int TccGlass(bool write)
         {
             Type t = typeof(Glass);
             float[] x = TccGet(t, "kAutonomyScoresXValues") as float[], y = TccGet(t, "kAutonomyScoresYValues") as float[];
             if (x == null || y == null || x.Length != y.Length || x.Length == 0) return -1;
             // EA's .cctor value is the curve of the code defaults; the tuned arrays are other objects only when tuning wrote them
             bool same = TccSameArr(x, new float[3] { 1f, 0.5f, 0.25f }) && TccSameArr(y, new float[3] { 0f, 0.25f, 0.8f });
+            if (!write) return same ? 0 : 1;
             return TccSet(t, "sAutonomyScore", new Curve(x, y)) ? (same ? 0 : 1) : -1;
         }
 
-        static int TccJungleGym()
+        static int TccJungleGym(bool write)
         {
             Type t = typeof(CatJungleGym);
             float[] w = TccGet(t, "kActivityWeights") as float[];
@@ -198,7 +207,7 @@ namespace Ts3Fixes
                 int i = Convert.ToInt32(act.GetValue(o));
                 if (i < 0 || i >= w.Length) continue;
                 if ((float)wt.GetValue(o) != w[i]) changed = true;
-                wt.SetValue(o, w[i]);  // EA's .cctor: new ActivityWeightedData(activity, part, kActivityWeights[(int)activity])
+                if (write) wt.SetValue(o, w[i]);  // EA's .cctor: new ActivityWeightedData(activity, part, kActivityWeights[(int)activity])
                 n++;
             }
             return n == 0 ? -1 : changed ? 1 : 0;

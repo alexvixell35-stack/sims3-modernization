@@ -78,12 +78,15 @@ bug), `SimRoutingComponent.WalkStyleComparer` priorities (docs/124 `kWalkStyleCo
 | 13711 | of them, targets whose tuned value differs from what EA's `.cctor` built |
 | 13712 | targets left as EA built them (field missing, tuned data of the wrong shape) |
 | 13713 | errors |
+| 14330 | would: the switch was off at run time when the pass ran; a target differed from the loaded k-fields and was left as EA built it |
 
 The load line `tunecctor: ...` (ts3native.log) names each target and its outcome.
 
 ## Proof status
 
-Not run in game. Offline: build, refs-resolve-check, check-live-map, the check rows, and the finder's `--self-check`.
-Forced check to run later (no gameplay action needed): load a world and run `TuneCctorCheck run`. Off:
-`kPartyTimes[0][0]` 16, chip ArtisticAlgorithms 10, distress idles 90/75/60. On: 12, 65 and 90/60/45; 13710 = 6,
-13711 = 6.
+Built 2026-12-21 from code, not yet run in game. Forced repro `tunecctor-force`, queue
+`tools/harness/queues/force-tunecctor-1221.json`. The agent step `tunecctor_force` runs NpcParty's own type initializer
+again, so `kPartyTimes` holds EA's code values while the k-fields stay tuned, then reruns the fix's world-load pass.
+Off: the old Sunday times stay, would 14330 counts. On: they become the tuned ones, fixed 13710 and changed 13711 count.
+Errors 13713 stay 0.
+
