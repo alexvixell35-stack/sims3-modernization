@@ -3116,8 +3116,8 @@ namespace Ts3Fixes
                 case "petpoolghost": return Instantiator.kPetPoolGhost;
                 case "eatpostonce": return Instantiator.kEatPostOnce;
                 case "motivemultonce": return Instantiator.kMotiveMultOnce;
-                case "wolfbladder": return Instantiator.kWolfBladder;  // docs/2178 (WolfBladder.cs), EA bug fix, off
-                case "wolfbladderhh": return Instantiator.kWolfBladderHh;  // docs/2178, household twin, off
+                case "wolfbladder": return Instantiator.kWolfBladder;  // docs/2178 (WolfBladder.cs), EA bug fix, ON (EA intent, 2026-12-21)
+                case "wolfbladderhh": return Instantiator.kWolfBladderHh;  // docs/2178, household twin, ON (EA intent, 2026-12-21)
                 case "rhimportcache": return Instantiator.kRhImportCache;  // RhImportCache.cs (docs/692 §7)
                 case "rhimportcacheverify": return Instantiator.kRhImportCacheVerify;
                 case "taxiwarm": return Instantiator.kTaxiWarm;  // TaxiWarm.cs (docs/910 part 2)

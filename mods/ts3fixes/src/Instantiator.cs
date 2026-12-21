@@ -948,8 +948,8 @@ namespace Ts3Fixes
         [Tunable] public static bool kPetPoolGhost = true;    // petpoolghost (docs/588 B10 §19): pet pool ids whose pet is gone are dropped before a random removal
         [Tunable] public static bool kEatPostOnce = true;    // eatpostonce (docs/589 B11 §1): a finished eat is not posted a second time by EatHeldFood.Cleanup (kEatIEdible, Stuffed, food-truck rolls once)
         [Tunable] public static bool kMotiveMultOnce = true;    // motivemultonce (docs/589 B11 §2): the Carefree / LaidbackLemon / EfficientChip multiplier is applied once per motive update, not per matching delta
-        [Tunable] public static bool kWolfBladder = false;    // wolfbladder (docs/2178): a werewolf's Bladder (and Fun) decay gets EA's LycanthropyWerewolfSlowing multiplier, computed in Motive.UpdateMotiveWithDecay and dropped
-        [Tunable] public static bool kWolfBladderHh = false;    // wolfbladderhh (docs/2178): the same for household Sims
+        [Tunable] public static bool kWolfBladder = true;    // ON (EA intent, 2026-12-21); wolfbladder (docs/2178): a werewolf's Bladder (and Fun) decay gets EA's LycanthropyWerewolfSlowing multiplier, computed in Motive.UpdateMotiveWithDecay and dropped
+        [Tunable] public static bool kWolfBladderHh = true;    // ON (EA intent, 2026-12-21); wolfbladderhh (docs/2178): the same for household Sims
         [Tunable] public static bool kRhImportCache = true;  // rhimportcache (docs/692 §7): during a world-file character import, RabbitHole.GetRabbitHolesOfType reuses one world query (same list as EA)
         [Tunable] public static bool kRhImportCacheVerify = false;  // rhimportcacheverify (diagnostic): every cached call is checked against EA's query
         [Tunable] public static bool kTaxiWarm = false;  // taxiwarm (TaxiWarm.cs, docs/910 §2): at world load the taxi driver pool is topped up with EA's own calls, so the first taxi rides of a new game do not build a driver (~0.55 s frame each)
