@@ -2668,7 +2668,7 @@ namespace Ts3Fixes
                 case "picniccamera": return Instantiator.kPicnicCamera;
                 case "upgradefailalarm": return Instantiator.kUpgradeFailAlarm;
                 case "repairtimecache": return Instantiator.kRepairTimeCache;
-                case "cavetentacle": return Instantiator.kCaveTentacle;  // CaveTentacle.cs, off
+                case "cavetentacle": return Instantiator.kCaveTentacle;  // CaveTentacle.cs, ON (EA intent, 2026-12-21)
                 case "burglaridle": return Instantiator.kBurglarIdle;
                 case "wwagonexit": return Instantiator.kWwagonExit;  // off (SituWatch.cs, docs/964 s3.1)
                 case "burglarreact": return Instantiator.kBurglarReact;  // off (SituWatch.cs, docs/964 s3.2)
