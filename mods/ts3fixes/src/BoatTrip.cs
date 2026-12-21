@@ -475,7 +475,10 @@ namespace Ts3Fixes
                 }
                 catch (Exception __swx) { VlThrew("boattrip", __swx); return r; }
                 int ms = unchecked((int)((SrcNowUs() - t0) / 1000));
-                return boat != null ? BtBoat(kind, from, r, ms, sim, boat, goal) : BtStart(kind, r, ms, sim, goal);
+                bool cut0 = PlanCutReset();  // boattrip's own plans below are judged by their own cut, not the hooked plan's (DeadGoal.cs)
+                RoutePlanResult res = boat != null ? BtBoat(kind, from, r, ms, sim, boat, goal) : BtStart(kind, r, ms, sim, goal);
+                PlanCutRestore(cut0);  // IaNote / DgNote then see the hooked plan's cut again
+                return res;
             }
 
             RoutePlanResult BtBoat(int kind, Vector3 from, RoutePlanResult r, int ms, Sim sim, Boat boat, Vector3 goal)

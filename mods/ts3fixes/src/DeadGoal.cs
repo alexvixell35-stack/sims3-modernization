@@ -47,6 +47,13 @@ namespace Ts3Fixes
                 return ReferenceEquals(sCutRoute, this) && NoStartCore.Within(System.Environment.TickCount, sCutTick, 1000);
             }
 
+            // BtAfter plans again on the same route after the hooked plan failed. The hooked plan's cut must not speak for those
+            // plans (2026-12-21 ico-1220s: a cut GoToVirtualHome plan, then BtStart's uncut 1,006 ms no-path on foot; the 1 s
+            // sticky skipped BtMarkDeadGoal, so each Sim sent to that lot froze the game ~1.2 s). Reset takes the native answer for
+            // the hooked plan and clears the sticky; Restore puts it back for IaNote, which sees the hooked plan's result.
+            bool PlanCutReset() { bool cut = PlanWasCut(); if (ReferenceEquals(sCutRoute, this)) sCutRoute = null; return cut; }
+            void PlanCutRestore(bool cut) { if (cut) { sCutRoute = this; sCutTick = System.Environment.TickCount; } }
+
             static ulong DgGoal(Sim sim, Vector3 goal, ulong startKey)
             {
                 ulong gl = IaLot(goal);
