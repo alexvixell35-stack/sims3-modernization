@@ -42,11 +42,14 @@ once per party end. Unbounded worlds: per-party work only.
 | 13401 | keg or bonfire removed at `CleanUp` |
 | 13402 | repeat `OnOver` skipped |
 | 13403 | errors |
+| 14150 | would: an early end without `OnOver`, switch off |
+| 14151 | would: a keg or bonfire still held at `CleanUp`, switch off |
+| 14152 | would: a repeat `OnOver`, switch off |
 
 ## Proof status
 
-Not run in game. Offline: build, `KegLeftoverCheck run` rows, repo self-checks. Forced repro to run later: in a
-University world, `NpcJuiceKeggerParty.StartNpcJuiceKeggerParty(now, true)` with the selected Sim on the host lot; after
-`Happening`, move every guest off the lot (or the host away). Off: the keg stays on the lot after the party exits; on:
-0 kegs, 13400 counts. A second arm lets the party pass its end time with one stay-over guest: off, the guest's influence
-rises on every pulse; on, once, and 13402 counts.
+Built from code, not yet run in game. Forced repro `kegleftover-force`, queue `tools/harness/queues/force-kegleftover-1221.json`.
+The agent step `kegleftover_force` makes a juice kegger party hosted by the selected Sim, runs EA's `OnHappening` (the keg
+is placed), then calls `OnStartedPartyFinishes` as both early end states do. Off: the keg stays, `kegleftover_would`
+(14150) counts. On: the keg is gone, `kegleftover_fixed` (13400) counts, errors (13403) stay 0. The log line is
+`KegLeftoverCheck result`. The second case (repeat `OnOver` past the end time) is counted by 14152 / 13402 in normal play.

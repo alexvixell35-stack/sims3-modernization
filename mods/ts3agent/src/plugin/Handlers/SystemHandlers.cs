@@ -15,6 +15,7 @@ namespace Ts3Agent
             RegisterControl();
             RegisterBuild();
             RegisterSaver();
+            RegisterForceKegLeftover(); // ForceKegLeftoverHandlers.cs, repro kegleftover-force (docs/2540)
             RegisterHarness();
             RegisterPets(); // PetHandlers.cs
             RegisterSocialRound(); // SocialRoundHandlers.cs

@@ -14171,6 +14171,16 @@
       "what": "kegleftover 13400-13403 (end OnOver / props removed / repeats skipped / errors)",
       "at": "2026-12-21T23:45:00.000Z",
       "worktree": "<worktree>"
+    },
+    {
+      "id": "fixes-14150",
+      "kind": "fixes",
+      "from": 14150,
+      "to": 14159,
+      "by": "svc-build-1221",
+      "what": "kegleftover would counters 14150-14152 (early end / prop at CleanUp / repeat OnOver, switch off), 14153-14159 spare",
+      "at": "2026-12-21T12:00:00.000Z",
+      "worktree": "<worktree>"
     }
   ]
 }

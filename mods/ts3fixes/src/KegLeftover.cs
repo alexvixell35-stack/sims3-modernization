@@ -25,10 +25,13 @@ namespace Ts3Fixes
     //   once, the order HouseParty uses; (b) each of the six OnOver overrides that grant influence runs once per party;
     //   (c) after NpcParty.CleanUp, a keg or bonfire still set is faded out and destroyed the way OnOver does it.
     // Counters: [13400] OnOver run at an early end, [13401] props removed at CleanUp, [13402] repeat OnOver skipped,
-    // [13403] errors. Check: KegLeftoverCheck (KegLeftoverChecks.cs).
+    // [13403] errors. Would (switch off at runtime, EA's code runs; hooks still installed when on at load, same read-only
+    // detection as the on path): [14150] early end without OnOver, [14151] prop still held at CleanUp, [14152] repeat OnOver
+    // (the party list is our own bookkeeping, also kept while off). Check: KegLeftoverCheck (KegLeftoverChecks.cs).
     public static partial class Fixes
     {
         const int kKloEnd = 13400, kKloProp = 13401, kKloRepeat = 13402, kKloErrors = 13403;
+        const int kKloWouldEnd = 14150, kKloWouldProp = 14151, kKloWouldRepeat = 14152;
         static readonly FieldInfo sKloKeg = typeof(NpcJuiceKeggerParty).GetField("mKeg", kAnyAll);
         static readonly FieldInfo sKloFire = typeof(NpcBonfireParty).GetField("mBonfire", kAnyAll);
         static readonly List<Situation> sKloOver = new List<Situation>();  // parties whose guarded OnOver ran (few at a time)
@@ -52,15 +55,29 @@ namespace Ts3Fixes
 
         static bool KloIsOver(Situation p) { return sKloOver.Contains(p); }
 
-        // True when this OnOver call is a repeat to skip; otherwise records the party as over.
+        // True when this OnOver call is a repeat to skip (switch on); otherwise records the party as over. Off: a repeat is
+        // counted as would and EA's OnOver runs.
         static bool KloSkip(object self)
         {
             Situation p = self as Situation;
-            if (p == null || !ShortcutOn("kegleftover")) return false;
-            if (!KloRunOver(true, KloIsOver(p))) { PatchCounters()[kKloRepeat]++; return true; }
-            sKloOver.RemoveAll(delegate (Situation s) { return s == null || s.SituationExited; });
-            sKloOver.Add(p);
-            return false;
+            if (p == null) return false;
+            bool over = KloIsOver(p);
+            if (!over)
+            {
+                sKloOver.RemoveAll(delegate (Situation s) { return s == null || s.SituationExited; });
+                sKloOver.Add(p);
+            }
+            bool on = ShortcutOn("kegleftover");
+            if (KloRunOver(on, over)) { if (over) PatchCounters()[kKloWouldRepeat]++; return false; }
+            PatchCounters()[kKloRepeat]++;
+            return true;
+        }
+
+        // Read-only: the party still holds a keg / bonfire that is in the world.
+        static bool KloHeld(object party, FieldInfo f)
+        {
+            IGameObject o = f.GetValue(party) as IGameObject;
+            return o != null && !o.HasBeenDestroyed;
         }
 
         // EA's OnOver tail for the prop: FadeOut(yield: false), then Destroy.
@@ -81,7 +98,8 @@ namespace Ts3Fixes
             {
                 FinishOrig();
                 NpcParty p = (NpcParty)(object)this;
-                if (!ShortcutOn("kegleftover") || KloIsOver(p)) return;
+                if (KloIsOver(p)) return;
+                if (!ShortcutOn("kegleftover")) { PatchCounters()[kKloWouldEnd]++; return; }
                 try { PatchCounters()[kKloEnd]++; p.OnOver(); }
                 catch (ResetException) { throw; }
                 catch (Exception) { PatchCounters()[kKloErrors]++; }
@@ -93,9 +111,11 @@ namespace Ts3Fixes
                 CleanOrig();
                 NpcParty p = (NpcParty)(object)this;
                 sKloOver.Remove(p);
-                if (!ShortcutOn("kegleftover")) return;
                 try
                 {
+                    bool held = (p is NpcJuiceKeggerParty && KloHeld(p, sKloKeg)) || (p is NpcBonfireParty && KloHeld(p, sKloFire));
+                    if (!held) return;
+                    if (!ShortcutOn("kegleftover")) { PatchCounters()[kKloWouldProp]++; return; }
                     int n = 0;
                     if (p is NpcJuiceKeggerParty && KloRemove(p, sKloKeg)) n++;
                     if (p is NpcBonfireParty && KloRemove(p, sKloFire)) n++;
