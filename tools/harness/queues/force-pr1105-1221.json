@@ -1,0 +1,196 @@
+{
+  "note": "Forced repros of PR 1105 (docs/2032 social availability fixes), 2026-12-21: one job per fix, off then on at runtime (default-on switches, no package pin); off = EA's answer (would counter), on = the fix (fixed counter). frankentopicbot has no forced repro (needs a plumbot; covered by socialavail-check, counters frankentopicbot_would/_fixed). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-saaallgroups",
+      "note": "[est 8 min] saaallgroups off then on (runtime switch, default on, hh twin on in the on arm): a Sim pair + an STC group only All rows made, whose list lacks Default candidates for that pair; EA's ActionAvailabilityData.GetInternal for that group. Off = would, on = fixed.",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "saaallgroups-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: saaallgroups result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: saaallgroups result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: saaallgroups result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: saaallgroups result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: saaallgroups result (switch off): would 22600=1, fixed 22601=0, errors 22602=0"
+          ],
+          "noMatch": [
+            "ts3fixes: saaallgroups result (switch off): would 22600=0, fixed 22601=0, errors 22602=0",
+            "ts3fixes: saaallgroups result (switch on): would 22600=1, fixed 22601=1, errors 22602=0",
+            "saaallgroups result (switch off): would 22600=1, fixed 22601=0, errors 22602=0"
+          ]
+        },
+        "^ts3fixes: saaallgroups result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: saaallgroups result (switch on): would 22600=1, fixed 22601=1, errors 22602=0"
+          ],
+          "noMatch": [
+            "ts3fixes: saaallgroups result (switch on): would 22600=1, fixed 22601=0, errors 22602=0",
+            "ts3fixes: saaallgroups result (switch off): would 22600=1, fixed 22601=0, errors 22602=0",
+            "saaallgroups result (switch on): would 22600=1, fixed 22601=1, errors 22602=0"
+          ]
+        },
+        "^ts3fixes: saaallgroups result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: saaallgroups result (switch on): would 22600=1, fixed 22601=1, errors 22602=2"
+          ],
+          "noMatch": [
+            "ts3fixes: saaallgroups result (switch on): would 22600=1, fixed 22601=1, errors 22602=0",
+            "ts3fixes: saaallgroups result (switch off): would 22600=1, fixed 22601=0, errors 22602=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    },
+    {
+      "id": "force-akttfix",
+      "note": "[est 8 min] akttfix off then on (runtime switch, default on, hh twin on in the on arm): a social with one actor-knows-target-has-trait entry, an actor with the trait, a target without; EA's ActionData.Test, ChecksToSkip.None. Off = would, on = fixed.",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "akttfix-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: akttfix result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: akttfix result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: akttfix result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: akttfix result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: akttfix result (switch off): would 22603=1, fixed 22604=0, errors 22605=0"
+          ],
+          "noMatch": [
+            "ts3fixes: akttfix result (switch off): would 22603=0, fixed 22604=0, errors 22605=0",
+            "ts3fixes: akttfix result (switch on): would 22603=1, fixed 22604=1, errors 22605=0",
+            "akttfix result (switch off): would 22603=1, fixed 22604=0, errors 22605=0"
+          ]
+        },
+        "^ts3fixes: akttfix result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: akttfix result (switch on): would 22603=1, fixed 22604=1, errors 22605=0"
+          ],
+          "noMatch": [
+            "ts3fixes: akttfix result (switch on): would 22603=1, fixed 22604=0, errors 22605=0",
+            "ts3fixes: akttfix result (switch off): would 22603=1, fixed 22604=0, errors 22605=0",
+            "akttfix result (switch on): would 22603=1, fixed 22604=1, errors 22605=0"
+          ]
+        },
+        "^ts3fixes: akttfix result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: akttfix result (switch on): would 22603=1, fixed 22604=1, errors 22605=2"
+          ],
+          "noMatch": [
+            "ts3fixes: akttfix result (switch on): would 22603=1, fixed 22604=1, errors 22605=0",
+            "ts3fixes: akttfix result (switch off): would 22603=1, fixed 22604=0, errors 22605=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    },
+    {
+      "id": "force-juicedromance",
+      "note": "[est 8 min] juicedromance off then on (runtime switch, default on, hh twin on in the on arm): an unrelated teen-or-child and adult, both A Bit Juiced; EA's SocialTest.TestJuicedKiss. Off = would, on = fixed.",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "juicedromance-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: juicedromance result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: juicedromance result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: juicedromance result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: juicedromance result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: juicedromance result (switch off): would 22606=1, fixed 22607=0, errors 22608=0"
+          ],
+          "noMatch": [
+            "ts3fixes: juicedromance result (switch off): would 22606=0, fixed 22607=0, errors 22608=0",
+            "ts3fixes: juicedromance result (switch on): would 22606=1, fixed 22607=1, errors 22608=0",
+            "juicedromance result (switch off): would 22606=1, fixed 22607=0, errors 22608=0"
+          ]
+        },
+        "^ts3fixes: juicedromance result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: juicedromance result (switch on): would 22606=1, fixed 22607=1, errors 22608=0"
+          ],
+          "noMatch": [
+            "ts3fixes: juicedromance result (switch on): would 22606=1, fixed 22607=0, errors 22608=0",
+            "ts3fixes: juicedromance result (switch off): would 22606=1, fixed 22607=0, errors 22608=0",
+            "juicedromance result (switch on): would 22606=1, fixed 22607=1, errors 22608=0"
+          ]
+        },
+        "^ts3fixes: juicedromance result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: juicedromance result (switch on): would 22606=1, fixed 22607=1, errors 22608=2"
+          ],
+          "noMatch": [
+            "ts3fixes: juicedromance result (switch on): would 22606=1, fixed 22607=1, errors 22608=0",
+            "ts3fixes: juicedromance result (switch off): would 22606=1, fixed 22607=0, errors 22608=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

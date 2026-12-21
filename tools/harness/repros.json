@@ -233287,5 +233287,581 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "saaallgroups-force",
+    "bug": "ActionAvailabilityData.GetInternal falls back to Default only when the group key is missing, but a \"Gr All\" row creates all 17 group keys, so groups only All rows made (EP10: Disliked, Distant Friend, Ex, Enemy...) get the All rows' socials alone (docs/2032)",
+    "fix": "ts3fixes SocialAvail.cs: saaallgroups (default on) + saaallgroupshh, docs/2032",
+    "save": "Baseline-BP-Spring (any world with instantiated Sims)",
+    "note": "Case trace: EA's GetInternal does TryGetValue(group) and only on a miss retries with Default; ProcessRowInternal's All row adds groups 1-17 as keys, so the miss never happens for them and there is no later fallback. The force step reads ts3fixes' own scan (Fixes.sSavAllOnly: groups only All rows made), picks an STC and such a group whose EA list lacks names Default's lookup offers the pair, and calls EA's private GetInternal for that group (the hooked method) via reflection. Built 2026-12-21 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off would 22600 up; on fixed 22601 up; errors 22602 = 0.",
+    "switches": [
+      "saaallgroups",
+      "saaallgroupshh"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "saaallgroups": false
+        },
+        "mustMatch": "\"saaallgroups\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "saaallgroups_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a Sim pair + an STC group only All rows made, whose list lacks Default candidates for that pair"
+      },
+      {
+        "cmd": "saaallgroups_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: EA's ActionAvailabilityData.GetInternal for that group"
+      },
+      {
+        "cmd": "saaallgroups_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SocialAvailCheck",
+          "args": [
+            "result saaallgroups"
+          ]
+        },
+        "mustMatch": "saaallgroups result \\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "saaallgroups": true,
+          "saaallgroupshh": true
+        },
+        "mustMatch": "\"saaallgroups\":true",
+        "waitS": 1,
+        "note": "arm on (hh twin on too)"
+      },
+      {
+        "cmd": "saaallgroups_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a Sim pair + an STC group only All rows made, whose list lacks Default candidates for that pair"
+      },
+      {
+        "cmd": "saaallgroups_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: EA's ActionAvailabilityData.GetInternal for that group"
+      },
+      {
+        "cmd": "saaallgroups_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SocialAvailCheck",
+          "args": [
+            "result saaallgroups"
+          ]
+        },
+        "mustMatch": "saaallgroups result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "saaallgroups": true,
+          "saaallgroupshh": true
+        },
+        "note": "switches back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "saaallgroups": true,
+          "saaallgroupshh": true
+        },
+        "note": "switches back to the default"
+      },
+      {
+        "cmd": "saaallgroups_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "remove the traits / buffs setup added"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"saaallgroups force (switch off): Ann Lee -> Bob Lee STC Friendly group Disliked: GetInternal gave 3 candidates, 0 of Default's 12 missing ones; would 1, fixed 0, errors 0; verdict: BROKEN\", \"asked\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"saaallgroups force (switch on): Ann Lee -> Bob Lee STC Friendly group Disliked: GetInternal gave 3 candidates, 0 of Default's 12 missing ones; would 0, fixed 1, errors 0; verdict: FIXED\", \"asked\": 1}",
+          "{\"line\": \"saaallgroups force (switch off): Ann Lee -> Bob Lee STC Friendly group Disliked: GetInternal gave 3 candidates, 0 of Default's 12 missing ones; would 1, fixed 0, errors 0; verdict: NOBUG\", \"asked\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"saaallgroups force (switch on): Ann Lee -> Bob Lee STC Friendly group Disliked: GetInternal gave 3 candidates, 0 of Default's 12 missing ones; would 0, fixed 1, errors 0; verdict: FIXED\", \"asked\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"saaallgroups force (switch off): Ann Lee -> Bob Lee STC Friendly group Disliked: GetInternal gave 3 candidates, 0 of Default's 12 missing ones; would 1, fixed 0, errors 0; verdict: BROKEN\", \"asked\": 1}",
+          "{\"line\": \"saaallgroups force (switch on): Ann Lee -> Bob Lee STC Friendly group Disliked: GetInternal gave 3 candidates, 0 of Default's 12 missing ones; would 0, fixed 1, errors 0; verdict: NOBUG\", \"asked\": 1}"
+        ]
+      },
+      "\"saaallgroups\":false": {
+        "match": [
+          "{\"saaallgroups\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"saaallgroups\":true}"
+        ]
+      },
+      "\"saaallgroups\":true": {
+        "match": [
+          "{\"saaallgroups\":true,\"saaallgroupshh\":true}"
+        ],
+        "noMatch": [
+          "{\"saaallgroups\":false}"
+        ]
+      },
+      "saaallgroups result \\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "saaallgroups result (switch off): would 22600=1, fixed 22601=0, errors 22602=0"
+        ],
+        "noMatch": [
+          "saaallgroups result (switch on): would 22600=1, fixed 22601=1, errors 22602=0",
+          "saaallgroups result (switch off): would 22600=0, fixed 22601=0, errors 22602=0"
+        ]
+      },
+      "saaallgroups result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "saaallgroups result (switch on): would 22600=1, fixed 22601=1, errors 22602=0"
+        ],
+        "noMatch": [
+          "saaallgroups result (switch off): would 22600=1, fixed 22601=0, errors 22602=0",
+          "saaallgroups result (switch on): would 22600=1, fixed 22601=1, errors 22602=2",
+          "saaallgroups result (switch on): would 22600=1, fixed 22601=0, errors 22602=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "akttfix-force",
+    "bug": "ActionData.Test tests \"the target has the trait\" (and \"the actor knows it\") only when the actor lacks the trait, so an actor with the trait may use such a social on anyone (docs/2032)",
+    "fix": "ts3fixes SocialAvail.cs: akttfix (default on) + akttfixhh, docs/2032",
+    "save": "Baseline-BP-Spring (any world with instantiated Sims)",
+    "note": "Case trace: EA's actor-knows-target-has-trait loop runs only when ChecksToSkip lacks ActorKnowTargetTrait and, per trait, only when the actor lacks it; every other test of ActionData.Test is unrelated to the trait. The force step picks a social with one such trait, an actor with the trait (added if needed) and a target without it, probes the pair with ChecksToSkip.ActorKnowTargetTrait (EA skips the loop, the fix stands down) so only that test decides, then calls EA's ActionData.Test (ChecksToSkip.None, the hooked method). Built 2026-12-21 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off would 22603 up; on fixed 22604 up; errors 22605 = 0.",
+    "switches": [
+      "akttfix",
+      "akttfixhh"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "akttfix": false
+        },
+        "mustMatch": "\"akttfix\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "akttfix_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a social with one actor-knows-target-has-trait entry, an actor with the trait, a target without"
+      },
+      {
+        "cmd": "akttfix_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: EA's ActionData.Test, ChecksToSkip.None"
+      },
+      {
+        "cmd": "akttfix_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SocialAvailCheck",
+          "args": [
+            "result akttfix"
+          ]
+        },
+        "mustMatch": "akttfix result \\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "akttfix": true,
+          "akttfixhh": true
+        },
+        "mustMatch": "\"akttfix\":true",
+        "waitS": 1,
+        "note": "arm on (hh twin on too)"
+      },
+      {
+        "cmd": "akttfix_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a social with one actor-knows-target-has-trait entry, an actor with the trait, a target without"
+      },
+      {
+        "cmd": "akttfix_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: EA's ActionData.Test, ChecksToSkip.None"
+      },
+      {
+        "cmd": "akttfix_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SocialAvailCheck",
+          "args": [
+            "result akttfix"
+          ]
+        },
+        "mustMatch": "akttfix result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "akttfix": true,
+          "akttfixhh": true
+        },
+        "note": "switches back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "akttfix": true,
+          "akttfixhh": true
+        },
+        "note": "switches back to the default"
+      },
+      {
+        "cmd": "akttfix_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "remove the traits / buffs setup added"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"akttfix force (switch off): Applaud Vegetarianism Ann Lee (has Vegetarian) -> Bob Lee (lacks it): ActionData.Test = Pass; would 1, fixed 0, errors 0; verdict: BROKEN\", \"asked\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"akttfix force (switch on): Applaud Vegetarianism Ann Lee (has Vegetarian) -> Bob Lee (lacks it): ActionData.Test = Pass; would 0, fixed 1, errors 0; verdict: FIXED\", \"asked\": 1}",
+          "{\"line\": \"akttfix force (switch off): Applaud Vegetarianism Ann Lee (has Vegetarian) -> Bob Lee (lacks it): ActionData.Test = Pass; would 1, fixed 0, errors 0; verdict: NOBUG\", \"asked\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"akttfix force (switch on): Applaud Vegetarianism Ann Lee (has Vegetarian) -> Bob Lee (lacks it): ActionData.Test = Pass; would 0, fixed 1, errors 0; verdict: FIXED\", \"asked\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"akttfix force (switch off): Applaud Vegetarianism Ann Lee (has Vegetarian) -> Bob Lee (lacks it): ActionData.Test = Pass; would 1, fixed 0, errors 0; verdict: BROKEN\", \"asked\": 1}",
+          "{\"line\": \"akttfix force (switch on): Applaud Vegetarianism Ann Lee (has Vegetarian) -> Bob Lee (lacks it): ActionData.Test = Pass; would 0, fixed 1, errors 0; verdict: NOBUG\", \"asked\": 1}"
+        ]
+      },
+      "\"akttfix\":false": {
+        "match": [
+          "{\"akttfix\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"akttfix\":true}"
+        ]
+      },
+      "\"akttfix\":true": {
+        "match": [
+          "{\"akttfix\":true,\"akttfixhh\":true}"
+        ],
+        "noMatch": [
+          "{\"akttfix\":false}"
+        ]
+      },
+      "akttfix result \\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "akttfix result (switch off): would 22603=1, fixed 22604=0, errors 22605=0"
+        ],
+        "noMatch": [
+          "akttfix result (switch on): would 22603=1, fixed 22604=1, errors 22605=0",
+          "akttfix result (switch off): would 22603=0, fixed 22604=0, errors 22605=0"
+        ]
+      },
+      "akttfix result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "akttfix result (switch on): would 22603=1, fixed 22604=1, errors 22605=0"
+        ],
+        "noMatch": [
+          "akttfix result (switch off): would 22603=1, fixed 22604=0, errors 22605=0",
+          "akttfix result (switch on): would 22603=1, fixed 22604=1, errors 22605=2",
+          "akttfix result (switch on): would 22603=1, fixed 22604=0, errors 22605=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "juicedromance-force",
+    "bug": "Juiced Kiss / Juiced Make Out are Friendly socials whose procedural tests check only relatedness and the Juiced buffs, so EA's romance gate never runs and a teen and an adult can kiss (docs/2032)",
+    "fix": "ts3fixes SocialAvail.cs: juicedromance (default on) + juicedromancehh, docs/2032",
+    "save": "Baseline-BP-Spring (any world with instantiated Sims)",
+    "note": "Case trace: SocialTest.TestJuicedKiss returns false only for Sims related enough to rule out romance, else true when both have A Bit Juiced or Super Juiced; no age or CanHaveRomanceWith test, and ActionData.Test's romance gate runs for Amorous socials only. The force step gives an unrelated teen-or-child and adult A Bit Juiced and calls EA's TestJuicedKiss (the hooked method). Built 2026-12-21 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off would 22606 up; on fixed 22607 up; errors 22608 = 0.",
+    "switches": [
+      "juicedromance",
+      "juicedromancehh"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "juicedromance": false
+        },
+        "mustMatch": "\"juicedromance\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "juicedromance_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an unrelated teen-or-child and adult, both A Bit Juiced"
+      },
+      {
+        "cmd": "juicedromance_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: EA's SocialTest.TestJuicedKiss"
+      },
+      {
+        "cmd": "juicedromance_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SocialAvailCheck",
+          "args": [
+            "result juicedromance"
+          ]
+        },
+        "mustMatch": "juicedromance result \\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "juicedromance": true,
+          "juicedromancehh": true
+        },
+        "mustMatch": "\"juicedromance\":true",
+        "waitS": 1,
+        "note": "arm on (hh twin on too)"
+      },
+      {
+        "cmd": "juicedromance_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an unrelated teen-or-child and adult, both A Bit Juiced"
+      },
+      {
+        "cmd": "juicedromance_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: EA's SocialTest.TestJuicedKiss"
+      },
+      {
+        "cmd": "juicedromance_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SocialAvailCheck",
+          "args": [
+            "result juicedromance"
+          ]
+        },
+        "mustMatch": "juicedromance result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "juicedromance": true,
+          "juicedromancehh": true
+        },
+        "note": "switches back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "juicedromance": true,
+          "juicedromancehh": true
+        },
+        "note": "switches back to the default"
+      },
+      {
+        "cmd": "juicedromance_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "remove the traits / buffs setup added"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"juicedromance force (switch off): Ann Lee (Teen) -> Bob Lee (Adult), CanHaveRomanceWith False: TestJuicedKiss = True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"asked\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"juicedromance force (switch on): Ann Lee (Teen) -> Bob Lee (Adult), CanHaveRomanceWith False: TestJuicedKiss = True; would 0, fixed 1, errors 0; verdict: FIXED\", \"asked\": 1}",
+          "{\"line\": \"juicedromance force (switch off): Ann Lee (Teen) -> Bob Lee (Adult), CanHaveRomanceWith False: TestJuicedKiss = True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"asked\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"juicedromance force (switch on): Ann Lee (Teen) -> Bob Lee (Adult), CanHaveRomanceWith False: TestJuicedKiss = True; would 0, fixed 1, errors 0; verdict: FIXED\", \"asked\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"juicedromance force (switch off): Ann Lee (Teen) -> Bob Lee (Adult), CanHaveRomanceWith False: TestJuicedKiss = True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"asked\": 1}",
+          "{\"line\": \"juicedromance force (switch on): Ann Lee (Teen) -> Bob Lee (Adult), CanHaveRomanceWith False: TestJuicedKiss = True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"asked\": 1}"
+        ]
+      },
+      "\"juicedromance\":false": {
+        "match": [
+          "{\"juicedromance\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"juicedromance\":true}"
+        ]
+      },
+      "\"juicedromance\":true": {
+        "match": [
+          "{\"juicedromance\":true,\"juicedromancehh\":true}"
+        ],
+        "noMatch": [
+          "{\"juicedromance\":false}"
+        ]
+      },
+      "juicedromance result \\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "juicedromance result (switch off): would 22606=1, fixed 22607=0, errors 22608=0"
+        ],
+        "noMatch": [
+          "juicedromance result (switch on): would 22606=1, fixed 22607=1, errors 22608=0",
+          "juicedromance result (switch off): would 22606=0, fixed 22607=0, errors 22608=0"
+        ]
+      },
+      "juicedromance result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "juicedromance result (switch on): would 22606=1, fixed 22607=1, errors 22608=0"
+        ],
+        "noMatch": [
+          "juicedromance result (switch off): would 22606=1, fixed 22607=0, errors 22608=0",
+          "juicedromance result (switch on): would 22606=1, fixed 22607=1, errors 22608=2",
+          "juicedromance result (switch on): would 22606=1, fixed 22607=0, errors 22608=0"
+        ]
+      }
+    }
   }
 ]

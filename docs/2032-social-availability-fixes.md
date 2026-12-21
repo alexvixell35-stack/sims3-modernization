@@ -9,7 +9,7 @@ Switches (all default on), one pair per fix: `saaallgroups`, `akttfix`, `juicedr
 `...hh` switch. The base switch never acts when a household, selected or unknown-scope Sim is involved; the `hh` switch
 widens it to them (each is an EA bug and the fix keeps EA's own path). Code: `mods/ts3fixes/src/SocialAvail.cs`, rules
 in `SocialAvailCore.cs`, self-check `tools/selftest/socialavail` (36 rows), repro `socialavail-check`, status op
-`SocialAvailCheck`. No counters, nothing saved.
+`SocialAvailCheck`. Counters 22600-22611 (would / fixed / errors per fix, section 6), nothing saved.
 
 `ActionData.Test` is already swapped by `CallCensus.cs` (`CcActionData`). Fixes 2 and 4 run after EA's method inside
 that hook (one swap per method); its count and timing are unchanged.
@@ -110,6 +110,14 @@ In a 20-minute ultra soak (Baseline-BP-Spring) the fix merged Default into a loo
 - The same grouping code run over the shipped `SAA` table (offline, not committed) gives the 15 groups of section 1.
 - Repro `socialavail-check`: switches off, `SocialAvailCheck status`, switches on, `status`. Expected: `hooks=4/4
   build=ok errors=0`; `allonly=` and `table=` show the in-game answer for section 1.
+
+- Counters (PatchCounters, block 22600-22639): `<sw>_would` (the case seen with the switch off at runtime, EA's answer
+  kept), `<sw>_fixed`, `<sw>_errors` for each fix, in this order from 22600: saaallgroups, akttfix, juicedromance,
+  frankentopicbot. `SocialAvailCheck result [sw]` writes one `<sw> result (switch on|off)` line per fix to ts3native.log.
+- Forced repros `saaallgroups-force`, `akttfix-force`, `juicedromance-force` (queue `force-pr1105-1221`): each calls EA's
+  hooked method (GetInternal for an All-only group, ActionData.Test, TestJuicedKiss) with the switch off, then on.
+  frankentopicbot needs a plumbot, so it has no forced repro; judge it by `frankentopicbot_would` / `_fixed` in play.
+  Built from code, not yet run in game.
 
 ## 7. Still inferred
 

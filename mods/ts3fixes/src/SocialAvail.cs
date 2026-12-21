@@ -15,8 +15,12 @@ namespace Ts3Fixes
     // Social availability fixes (docs/2032). Four EA defects in which socials a pair is offered, each behind a base switch
     // (default on, never a household, selected or unknown-scope Sim) and an `...hh` switch (default on: each is an EA bug
     // and the fix keeps EA's own path) that widens it to those Sims. simler90's core has the same code [verified,
-    // decompiled]. Rules: SocialAvailCore.cs, tools/selftest/socialavail. No counters, nothing saved; the numbers are
-    // statics read by SocialAvailCheck.
+    // decompiled]. Rules: SocialAvailCore.cs, tools/selftest/socialavail. Nothing saved.
+    //
+    // Counters (PatchCounters, block 22600-22639): per fix would (the case seen with the base switch off at runtime: EA's
+    // answer kept; the detection is read-only and runs the same way on and off), fixed (the fix acted) and errors.
+    //   22600-22602 saaallgroups (would: an All-only group's lookup lacks Default candidates; errors include the table
+    //   build), 22603-22605 akttfix, 22606-22608 juicedromance, 22609-22611 frankentopicbot; 22612-22639 spare.
     //
     // 1. saaallgroups: ActionAvailabilityData.ProcessRowInternal turns a "Gr All" row into all 17 relationship groups, so
     //    the key of every group exists; GetInternal falls back to Default only when the key is missing. EP10's four All
@@ -41,7 +45,8 @@ namespace Ts3Fixes
         static bool sSavBuilt;
         static string sSavBuild = "not yet", sSavTable;
         static int sSavRows, sSavAllOnlyStc, sSavAllOnlyTopic;
-        static int sSavMerged, sSavAktt, sSavJuiced, sSavFranken, sSavErrors;
+        const int kSavAll = 22600, kSavAktt = 22603, kSavJuiced = 22606, kSavFranken = 22609;  // +0 would, +1 fixed, +2 errors
+        static void SavInc(int slot) { PatchCounters()[slot]++; }
 
         static void ApplySocialAvail()
         {
@@ -93,7 +98,8 @@ namespace Ts3Fixes
                 sSavAllOnly = map;
                 sSavBuild = "ok";
             }
-            catch (Exception e) { sSavErrors++; sSavBuild = "threw-" + e.GetType().Name; }
+            catch (ResetException) { throw; }
+            catch (Exception e) { SavInc(kSavAll + 2); sSavBuild = "threw-" + e.GetType().Name; }
         }
 
         // EA's ProcessStcRow / ProcessActiveTopicRow and ProcessRowInternal, recording which groups each added action reached
@@ -140,14 +146,19 @@ namespace Ts3Fixes
             ulong only = 0UL;
             int gi = (int)group;
             if (ea == null || cats == null || map == null || gi < 0 || gi >= 64 || !map.TryGetValue(cats, out only) || (only & (1UL << gi)) == 0 || !cats.ContainsKey(group)) return;
-            if (!SocialAvailCore.Applies(ShortcutOn("saaallgroups"), ShortcutOn("saaallgroupshh"), IsPlayerSim(actor) || IsPlayerSim(target))) return;
+            bool on = ShortcutOn("saaallgroups");
+            if (on && !SocialAvailCore.Applies(true, ShortcutOn("saaallgroupshh"), IsPlayerSim(actor) || IsPlayerSim(target))) return;
+            // EA's lookup for Default (read-only, the same call on and off): the candidates the group's list lacks
             List<SocialInteractionCandidate> def = SavGetHook.GetOrig(actor, target, LongTermRelationshipTypes.Default, isActive, topic, isAutonomous, cats);
             if (def == null || def.Count == 0) return;
             List<string> seen = new List<string>();
             foreach (SocialInteractionCandidate c in ea) if (c != null) SocialAvailCore.NewName(seen, c.Name);
-            int before = ea.Count;
-            foreach (SocialInteractionCandidate c in def) if (c != null && SocialAvailCore.NewName(seen, c.Name)) ea.Add(c);
-            if (ea.Count != before) sSavMerged++;
+            List<SocialInteractionCandidate> add = new List<SocialInteractionCandidate>();
+            foreach (SocialInteractionCandidate c in def) if (c != null && SocialAvailCore.NewName(seen, c.Name)) add.Add(c);
+            if (add.Count == 0) return;
+            if (!on) { SavInc(kSavAll); return; }  // would: EA's list for the group without Default's candidates
+            ea.AddRange(add);
+            SavInc(kSavAll + 1);
         }
 
         public class SavGetHook
@@ -156,7 +167,9 @@ namespace Ts3Fixes
                 Dictionary<LongTermRelationshipTypes, Dictionary<bool, List<string>>> interactionCategories)
             {
                 List<SocialInteractionCandidate> ea = GetOrig(actor, target, group, isActive, topic, isAutonomous, interactionCategories);
-                try { SavMerge(actor, target, group, isActive, topic, isAutonomous, interactionCategories, ea); } catch (Exception) { sSavErrors++; }
+                try { SavMerge(actor, target, group, isActive, topic, isAutonomous, interactionCategories, ea); }
+                catch (ResetException) { throw; }
+                catch (Exception) { SavInc(kSavAll + 2); }
                 return ea;
             }
             public static List<SocialInteractionCandidate> GetOrig(Sim actor, Sim target, LongTermRelationshipTypes group, bool isActive, ActiveTopic topic, bool isAutonomous,
@@ -167,12 +180,18 @@ namespace Ts3Fixes
         static InteractionTestResult SavTestAfter(ActionData ad, Sim actor, Sim other, ActionData.ChecksToSkip skip, InteractionTestResult r)
         {
             if (ad == null || actor == null || other == null) return r;
-            try
+            if (ad.ActorKnowsTargetHasTraitList != null && IUtil.IsPass(r))
             {
-                if (ad.ActorKnowsTargetHasTraitList != null && IUtil.IsPass(r)) return SavAktt(ad, actor, other, skip, r);
-                if (r == InteractionTestResult.Social_AD_ProceduralTestFailed) return SavFranken(ad, actor, other, r);
+                try { return SavAktt(ad, actor, other, skip, r); }
+                catch (ResetException) { throw; }
+                catch (Exception) { SavInc(kSavAktt + 2); return r; }
             }
-            catch (Exception) { sSavErrors++; }
+            if (r == InteractionTestResult.Social_AD_ProceduralTestFailed)
+            {
+                try { return SavFranken(ad, actor, other, r); }
+                catch (ResetException) { throw; }
+                catch (Exception) { SavInc(kSavFranken + 2); return r; }
+            }
             return r;
         }
 
@@ -182,8 +201,9 @@ namespace Ts3Fixes
             foreach (TraitNames trait in ad.ActorKnowsTargetHasTraitList)
             {
                 if (trait == TraitNames.Unknown || !SocialAvailCore.AkttFails(actor.TraitManager.HasElement(trait), other.TraitManager.HasElement(trait))) continue;
-                if (!SocialAvailCore.Applies(ShortcutOn("akttfix"), ShortcutOn("akttfixhh"), IsPlayerSim(actor) || IsPlayerSim(other))) return r;
-                sSavAktt++;
+                if (!ShortcutOn("akttfix")) { SavInc(kSavAktt); return r; }  // would: EA's pass for a target without the trait
+                if (!SocialAvailCore.Applies(true, ShortcutOn("akttfixhh"), IsPlayerSim(actor) || IsPlayerSim(other))) return r;
+                SavInc(kSavAktt + 1);
                 return InteractionTestResult.Social_AD_TargetMissingTrait;  // EA's answer for a target without the trait
             }
             return r;
@@ -195,8 +215,9 @@ namespace Ts3Fixes
             if (pt == null || pt.Name != "TestFrankensteinTopic" || pt.DeclaringType != typeof(SocialTest)) return r;
             SimDescription a = actor.SimDescription, o = other.SimDescription;
             if (a == null || o == null || !SocialAvailCore.FrankenPass(a.IsFrankenstein, a.IsEP11Bot, SocialAvailCore.FrankenListed(ad.Key))) return r;
-            if (!SocialAvailCore.Applies(ShortcutOn("frankentopicbot"), ShortcutOn("frankentopicbothh"), IsPlayerSim(actor) || IsPlayerSim(other))) return r;
-            sSavFranken++;
+            if (!ShortcutOn("frankentopicbot")) { SavInc(kSavFranken); return r; }  // would: EA's failed Frankenstein test for a plumbot
+            if (!SocialAvailCore.Applies(true, ShortcutOn("frankentopicbothh"), IsPlayerSim(actor) || IsPlayerSim(other))) return r;
+            SavInc(kSavFranken + 1);
             // EA's tail after a passed procedural test (needsCustomTest was true, or the test would not have run)
             if (o.HasActiveRole && o.AssignedRole.TestForUserDirectedOnly() && ad.UserDirectedOnly) return InteractionTestResult.Social_AD_TargetHasActiveRole;
             return InteractionTestResult.Pass;
@@ -208,8 +229,9 @@ namespace Ts3Fixes
             if (!ea || actor == null || target == null || actor.SimDescription == null || target.SimDescription == null) return ea;
             bool want = SocialAvailCore.JuicedPass(ea, actor.CanHaveRomanceWith(target));
             if (want == ea) return ea;
-            if (!SocialAvailCore.Applies(ShortcutOn("juicedromance"), ShortcutOn("juicedromancehh"), IsPlayerSim(actor) || IsPlayerSim(target))) return ea;
-            sSavJuiced++;
+            if (!ShortcutOn("juicedromance")) { SavInc(kSavJuiced); return ea; }  // would: EA's pass for a pair who cannot have romance
+            if (!SocialAvailCore.Applies(true, ShortcutOn("juicedromancehh"), IsPlayerSim(actor) || IsPlayerSim(target))) return ea;
+            SavInc(kSavJuiced + 1);
             return want;
         }
 
@@ -218,14 +240,18 @@ namespace Ts3Fixes
             public static bool KissHook(Sim actor, Sim target, ActiveTopic topic, bool isAutonomous, ref GreyedOutTooltipCallback greyedOutTooltipCallback)
             {
                 bool ea = KissOrig(actor, target, topic, isAutonomous, ref greyedOutTooltipCallback);
-                try { return SavJuiced(actor, target, ea); } catch (Exception) { sSavErrors++; return ea; }
+                try { return SavJuiced(actor, target, ea); }
+                catch (ResetException) { throw; }
+                catch (Exception) { SavInc(kSavJuiced + 2); return ea; }
             }
             public static bool KissOrig(Sim actor, Sim target, ActiveTopic topic, bool isAutonomous, ref GreyedOutTooltipCallback greyedOutTooltipCallback) { return false; } // receives SocialTest.TestJuicedKiss's original body
 
             public static bool MakeOutHook(Sim actor, Sim target, ActiveTopic topic, bool isAutonomous, ref GreyedOutTooltipCallback greyedOutTooltipCallback)
             {
                 bool ea = MakeOutOrig(actor, target, topic, isAutonomous, ref greyedOutTooltipCallback);
-                try { return SavJuiced(actor, target, ea); } catch (Exception) { sSavErrors++; return ea; }
+                try { return SavJuiced(actor, target, ea); }
+                catch (ResetException) { throw; }
+                catch (Exception) { SavInc(kSavJuiced + 2); return ea; }
             }
             public static bool MakeOutOrig(Sim actor, Sim target, ActiveTopic topic, bool isAutonomous, ref GreyedOutTooltipCallback greyedOutTooltipCallback) { return false; } // receives SocialTest.TestJuicedMakeOut's original body
         }
@@ -265,17 +291,48 @@ namespace Ts3Fixes
             return s.Length == 0 ? "none" : s;
         }
 
+        static readonly string[] sSavNames = { "saaallgroups", "akttfix", "juicedromance", "frankentopicbot" };
+        static readonly int[] sSavBase = { kSavAll, kSavAktt, kSavJuiced, kSavFranken };
+
+        // one fix's result line: "<sw> result (switch on|off): would <slot>=<n>, fixed <slot>=<n>, errors <slot>=<n>"
+        static string SavResult(int i)
+        {
+            int[] c = PatchCounters();
+            int b = sSavBase[i];
+            return sSavNames[i] + " result (switch " + (ShortcutOn(sSavNames[i]) ? "on" : "off") + "): would " + b + "=" + c[b] + ", fixed " + (b + 1) + "=" + c[b + 1]
+                + ", errors " + (b + 2) + "=" + c[b + 2];
+        }
+
         // 'status': hooks in place (3 here, plus CallCensus's ActionData.Test hook), the table check (first call: the
-        // groups only All rows made, with EA's counts), and per fix how often it acted this session.
+        // groups only All rows made, with EA's counts), and per fix how often it acted this session (fixed counters);
+        // errors summed over the fixes.
+        // 'result' (or 'result <sw>'): one line per fix (or that fix's line), also written to ts3native.log.
         public static string SocialAvailCheck(string op)
         {
-            if (op != "status") return "socialavail <status>";
+            if (op != null && op.StartsWith("result"))
+            {
+                string one = op.Length > 7 ? op.Substring(7).Trim() : "";
+                System.Text.StringBuilder sb = new System.Text.StringBuilder();
+                for (int i = 0; i < sSavNames.Length; i++)
+                {
+                    if (one.Length > 0 && one != sSavNames[i]) continue;
+                    string line = SavResult(i);
+                    DiagLine(line);
+                    if (sb.Length > 0) sb.Append(" | ");
+                    sb.Append(line);
+                }
+                return sb.Length == 0 ? "socialavail: result <" + string.Join("|", sSavNames) + ">" : sb.ToString();
+            }
+            if (op != "status") return "socialavail <status|result [sw]>";
             SavBuild();
+            int[] k = PatchCounters();
+            int errors = 0;
+            for (int i = 0; i < sSavBase.Length; i++) errors += k[sSavBase[i] + 2];
             if (sSavTable == null && sSavAllOnly != null) sSavTable = SavTableLine();
             int hooks = EpSwapCount(typeof(SavGetHook)) + EpSwapCount(typeof(SavJuicedHook)) + EpSwapCount(typeof(CcActionData));
             return "socialavail: status hooks=" + hooks + "/4 build=" + sSavBuild + " rows=" + sSavRows + " allonly=" + sSavAllOnlyStc + " topic-allonly=" + sSavAllOnlyTopic
-                + " table=" + (sSavTable ?? "none") + " saaallgroups=" + sSavMerged + " akttfix=" + sSavAktt + " juicedromance=" + sSavJuiced
-                + " frankentopicbot=" + sSavFranken + " errors=" + sSavErrors
+                + " table=" + (sSavTable ?? "none") + " saaallgroups=" + k[kSavAll + 1] + " akttfix=" + k[kSavAktt + 1] + " juicedromance=" + k[kSavJuiced + 1]
+                + " frankentopicbot=" + k[kSavFranken + 1] + " errors=" + errors
                 + " switches=" + SavSw("saaallgroups") + SavSw("akttfix") + SavSw("juicedromance") + SavSw("frankentopicbot");
         }
     }
