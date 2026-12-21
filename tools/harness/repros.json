@@ -233326,7 +233326,7 @@
     "fix": "ts3fixes CareerFix.cs: careerclonefresh + careerclonefreshhh (default on, EA bug), docs/2035",
     "save": "Baseline-BP-Spring (Bridgeport: Business and Journalism workplaces, self-employed jobs)",
     "note": "Case trace: CareerManager.AcquireOccupation -> TryGetNewCareer clones the static career (a quit career of the same kind would be rejoined instead, so Sims with one are skipped); Career.Clone starts with MemberwiseClone and re-allocates only tones, coworkers, the event manager and the hours table, and Business does not override Clone, so mMeetingsOnLastNDays stays the static career's array. The clone's owner is set after Clone (unknown scope): both careerclonefresh and careerclonefreshhh are flipped per arm. Replaces careerclonefresh-force-off/-on (career_share_probe). Built 2026-12-21 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off would 22881 up; on fixed  22882 up; errors 22880 = 0.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off would 22881 up; on fixed  22882 up; errors 22900 = 0.",
     "switches": [
       "careerclonefresh",
       "careerclonefreshhh"
@@ -233459,20 +233459,20 @@
     "regexCases": {
       "\\(switch off\\).*verdict: BROKEN": {
         "match": [
-          "{\"line\": \"careerclonefresh force (switch off): Business Ann Lee, Bo Lee: pair-shared yes, static-shared yes/yes (mMeetingsOnLastNDays); would 1, fixed 0, errors 0; verdict: BROKEN\", \"would_22881\": 1, \"fixed_22882\": 0, \"fixed_hh_22883\": 0, \"errors_22880\": 0}"
+          "{\"line\": \"careerclonefresh force (switch off): Business Ann Lee, Bo Lee: pair-shared yes, static-shared yes/yes (mMeetingsOnLastNDays); would 1, fixed 0, errors 0; verdict: BROKEN\", \"would_22881\": 1, \"fixed_22882\": 0, \"fixed_hh_22883\": 0, \"errors_22900\": 0}"
         ],
         "noMatch": [
-          "{\"line\": \"careerclonefresh force (switch on): Business Ann Lee, Bo Lee: pair-shared no, static-shared no/no (mMeetingsOnLastNDays); would 0, fixed 1, errors 0; verdict: FIXED\", \"would_22881\": 0, \"fixed_22882\": 1, \"fixed_hh_22883\": 0, \"errors_22880\": 0}",
-          "{\"line\": \"careerclonefresh force (switch off): Business Ann Lee, Bo Lee: pair-shared yes, static-shared yes/yes (mMeetingsOnLastNDays); would 1, fixed 0, errors 0; verdict: NOBUG\", \"would_22881\": 1, \"fixed_22882\": 0, \"fixed_hh_22883\": 0, \"errors_22880\": 0}"
+          "{\"line\": \"careerclonefresh force (switch on): Business Ann Lee, Bo Lee: pair-shared no, static-shared no/no (mMeetingsOnLastNDays); would 0, fixed 1, errors 0; verdict: FIXED\", \"would_22881\": 0, \"fixed_22882\": 1, \"fixed_hh_22883\": 0, \"errors_22900\": 0}",
+          "{\"line\": \"careerclonefresh force (switch off): Business Ann Lee, Bo Lee: pair-shared yes, static-shared yes/yes (mMeetingsOnLastNDays); would 1, fixed 0, errors 0; verdict: NOBUG\", \"would_22881\": 1, \"fixed_22882\": 0, \"fixed_hh_22883\": 0, \"errors_22900\": 0}"
         ]
       },
       "\\(switch on\\).*verdict: FIXED": {
         "match": [
-          "{\"line\": \"careerclonefresh force (switch on): Business Ann Lee, Bo Lee: pair-shared no, static-shared no/no (mMeetingsOnLastNDays); would 0, fixed 1, errors 0; verdict: FIXED\", \"would_22881\": 0, \"fixed_22882\": 1, \"fixed_hh_22883\": 0, \"errors_22880\": 0}"
+          "{\"line\": \"careerclonefresh force (switch on): Business Ann Lee, Bo Lee: pair-shared no, static-shared no/no (mMeetingsOnLastNDays); would 0, fixed 1, errors 0; verdict: FIXED\", \"would_22881\": 0, \"fixed_22882\": 1, \"fixed_hh_22883\": 0, \"errors_22900\": 0}"
         ],
         "noMatch": [
-          "{\"line\": \"careerclonefresh force (switch off): Business Ann Lee, Bo Lee: pair-shared yes, static-shared yes/yes (mMeetingsOnLastNDays); would 1, fixed 0, errors 0; verdict: BROKEN\", \"would_22881\": 1, \"fixed_22882\": 0, \"fixed_hh_22883\": 0, \"errors_22880\": 0}",
-          "{\"line\": \"careerclonefresh force (switch on): Business Ann Lee, Bo Lee: pair-shared no, static-shared no/no (mMeetingsOnLastNDays); would 0, fixed 1, errors 0; verdict: NOBUG\", \"would_22881\": 0, \"fixed_22882\": 1, \"fixed_hh_22883\": 0, \"errors_22880\": 0}"
+          "{\"line\": \"careerclonefresh force (switch off): Business Ann Lee, Bo Lee: pair-shared yes, static-shared yes/yes (mMeetingsOnLastNDays); would 1, fixed 0, errors 0; verdict: BROKEN\", \"would_22881\": 1, \"fixed_22882\": 0, \"fixed_hh_22883\": 0, \"errors_22900\": 0}",
+          "{\"line\": \"careerclonefresh force (switch on): Business Ann Lee, Bo Lee: pair-shared no, static-shared no/no (mMeetingsOnLastNDays); would 0, fixed 1, errors 0; verdict: NOBUG\", \"would_22881\": 0, \"fixed_22882\": 1, \"fixed_hh_22883\": 0, \"errors_22900\": 0}"
         ]
       },
       "\"careerclonefresh\":false": {
@@ -233493,21 +233493,21 @@
       },
       "\\(switch off\\): would \\d+=[1-9]": {
         "match": [
-          "careerclonefresh result (switch off): would 22881=1, fixed 22882=0, fixed hh 22883=0, errors 22880=0"
+          "careerclonefresh result (switch off): would 22881=1, fixed 22882=0, fixed hh 22883=0, errors 22900=0"
         ],
         "noMatch": [
-          "careerclonefresh result (switch on): would 22881=1, fixed 22882=1, fixed hh 22883=0, errors 22880=0",
-          "careerclonefresh result (switch off): would 22881=0, fixed 22882=0, fixed hh 22883=0, errors 22880=0"
+          "careerclonefresh result (switch on): would 22881=1, fixed 22882=1, fixed hh 22883=0, errors 22900=0",
+          "careerclonefresh result (switch off): would 22881=0, fixed 22882=0, fixed hh 22883=0, errors 22900=0"
         ]
       },
       "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
         "match": [
-          "careerclonefresh result (switch on): would 22881=1, fixed 22882=1, fixed hh 22883=0, errors 22880=0"
+          "careerclonefresh result (switch on): would 22881=1, fixed 22882=1, fixed hh 22883=0, errors 22900=0"
         ],
         "noMatch": [
-          "careerclonefresh result (switch on): would 22881=1, fixed 22882=0, fixed hh 22883=0, errors 22880=0",
-          "careerclonefresh result (switch on): would 22881=1, fixed 22882=1, fixed hh 22883=0, errors 22880=2",
-          "careerclonefresh result (switch off): would 22881=1, fixed 22882=0, fixed hh 22883=0, errors 22880=0"
+          "careerclonefresh result (switch on): would 22881=1, fixed 22882=0, fixed hh 22883=0, errors 22900=0",
+          "careerclonefresh result (switch on): would 22881=1, fixed 22882=1, fixed hh 22883=0, errors 22900=2",
+          "careerclonefresh result (switch off): would 22881=1, fixed 22882=0, fixed hh 22883=0, errors 22900=0"
         ]
       }
     }
@@ -233518,7 +233518,7 @@
     "fix": "ts3fixes CareerFix.cs: reportsalarmkeep + reportsalarmkeephh (default on, EA bug), docs/2035",
     "save": "Baseline-BP-Spring (Bridgeport: Business and Journalism workplaces, self-employed jobs)",
     "note": "Case trace: Journalism.SetLevel calls base.SetLevel then UpdateReportsAndReviewsAlarm, which adds the daily alarm only when the handle is invalid and CanInterview (a MetricStoriesAndReviews in CurLevel.Metrics), else removes a live one; nothing else re-adds it (OnLoadFixup only on load). With the alarm live at a level that can interview, the promotion's call removes it: EA has no other path. Built 2026-12-21 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off would 22884 up; on fixed  22885 up; errors 22880 = 0.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off would 22884 up; on fixed  22885 up; errors 22901 = 0.",
     "switches": [
       "reportsalarmkeep",
       "reportsalarmkeephh"
@@ -233651,20 +233651,20 @@
     "regexCases": {
       "\\(switch off\\).*verdict: BROKEN": {
         "match": [
-          "{\"line\": \"reportsalarmkeep force (switch off): Journalism Ann Lee SetLevel 4 with the alarm live; reports alarm after removed; would 1, fixed 0, errors 0; verdict: BROKEN\", \"would_22884\": 1, \"fixed_22885\": 0, \"fixed_hh_22886\": 0, \"errors_22880\": 0}"
+          "{\"line\": \"reportsalarmkeep force (switch off): Journalism Ann Lee SetLevel 4 with the alarm live; reports alarm after removed; would 1, fixed 0, errors 0; verdict: BROKEN\", \"would_22884\": 1, \"fixed_22885\": 0, \"fixed_hh_22886\": 0, \"errors_22901\": 0}"
         ],
         "noMatch": [
-          "{\"line\": \"reportsalarmkeep force (switch on): Journalism Ann Lee SetLevel 4 with the alarm live; reports alarm after live; would 0, fixed 1, errors 0; verdict: FIXED\", \"would_22884\": 0, \"fixed_22885\": 1, \"fixed_hh_22886\": 0, \"errors_22880\": 0}",
-          "{\"line\": \"reportsalarmkeep force (switch off): Journalism Ann Lee SetLevel 4 with the alarm live; reports alarm after removed; would 1, fixed 0, errors 0; verdict: NOBUG\", \"would_22884\": 1, \"fixed_22885\": 0, \"fixed_hh_22886\": 0, \"errors_22880\": 0}"
+          "{\"line\": \"reportsalarmkeep force (switch on): Journalism Ann Lee SetLevel 4 with the alarm live; reports alarm after live; would 0, fixed 1, errors 0; verdict: FIXED\", \"would_22884\": 0, \"fixed_22885\": 1, \"fixed_hh_22886\": 0, \"errors_22901\": 0}",
+          "{\"line\": \"reportsalarmkeep force (switch off): Journalism Ann Lee SetLevel 4 with the alarm live; reports alarm after removed; would 1, fixed 0, errors 0; verdict: NOBUG\", \"would_22884\": 1, \"fixed_22885\": 0, \"fixed_hh_22886\": 0, \"errors_22901\": 0}"
         ]
       },
       "\\(switch on\\).*verdict: FIXED": {
         "match": [
-          "{\"line\": \"reportsalarmkeep force (switch on): Journalism Ann Lee SetLevel 4 with the alarm live; reports alarm after live; would 0, fixed 1, errors 0; verdict: FIXED\", \"would_22884\": 0, \"fixed_22885\": 1, \"fixed_hh_22886\": 0, \"errors_22880\": 0}"
+          "{\"line\": \"reportsalarmkeep force (switch on): Journalism Ann Lee SetLevel 4 with the alarm live; reports alarm after live; would 0, fixed 1, errors 0; verdict: FIXED\", \"would_22884\": 0, \"fixed_22885\": 1, \"fixed_hh_22886\": 0, \"errors_22901\": 0}"
         ],
         "noMatch": [
-          "{\"line\": \"reportsalarmkeep force (switch off): Journalism Ann Lee SetLevel 4 with the alarm live; reports alarm after removed; would 1, fixed 0, errors 0; verdict: BROKEN\", \"would_22884\": 1, \"fixed_22885\": 0, \"fixed_hh_22886\": 0, \"errors_22880\": 0}",
-          "{\"line\": \"reportsalarmkeep force (switch on): Journalism Ann Lee SetLevel 4 with the alarm live; reports alarm after live; would 0, fixed 1, errors 0; verdict: NOBUG\", \"would_22884\": 0, \"fixed_22885\": 1, \"fixed_hh_22886\": 0, \"errors_22880\": 0}"
+          "{\"line\": \"reportsalarmkeep force (switch off): Journalism Ann Lee SetLevel 4 with the alarm live; reports alarm after removed; would 1, fixed 0, errors 0; verdict: BROKEN\", \"would_22884\": 1, \"fixed_22885\": 0, \"fixed_hh_22886\": 0, \"errors_22901\": 0}",
+          "{\"line\": \"reportsalarmkeep force (switch on): Journalism Ann Lee SetLevel 4 with the alarm live; reports alarm after live; would 0, fixed 1, errors 0; verdict: NOBUG\", \"would_22884\": 0, \"fixed_22885\": 1, \"fixed_hh_22886\": 0, \"errors_22901\": 0}"
         ]
       },
       "\"reportsalarmkeep\":false": {
@@ -233685,21 +233685,21 @@
       },
       "\\(switch off\\): would \\d+=[1-9]": {
         "match": [
-          "reportsalarmkeep result (switch off): would 22884=1, fixed 22885=0, fixed hh 22886=0, errors 22880=0"
+          "reportsalarmkeep result (switch off): would 22884=1, fixed 22885=0, fixed hh 22886=0, errors 22901=0"
         ],
         "noMatch": [
-          "reportsalarmkeep result (switch on): would 22884=1, fixed 22885=1, fixed hh 22886=0, errors 22880=0",
-          "reportsalarmkeep result (switch off): would 22884=0, fixed 22885=0, fixed hh 22886=0, errors 22880=0"
+          "reportsalarmkeep result (switch on): would 22884=1, fixed 22885=1, fixed hh 22886=0, errors 22901=0",
+          "reportsalarmkeep result (switch off): would 22884=0, fixed 22885=0, fixed hh 22886=0, errors 22901=0"
         ]
       },
       "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
         "match": [
-          "reportsalarmkeep result (switch on): would 22884=1, fixed 22885=1, fixed hh 22886=0, errors 22880=0"
+          "reportsalarmkeep result (switch on): would 22884=1, fixed 22885=1, fixed hh 22886=0, errors 22901=0"
         ],
         "noMatch": [
-          "reportsalarmkeep result (switch on): would 22884=1, fixed 22885=0, fixed hh 22886=0, errors 22880=0",
-          "reportsalarmkeep result (switch on): would 22884=1, fixed 22885=1, fixed hh 22886=0, errors 22880=2",
-          "reportsalarmkeep result (switch off): would 22884=1, fixed 22885=0, fixed hh 22886=0, errors 22880=0"
+          "reportsalarmkeep result (switch on): would 22884=1, fixed 22885=0, fixed hh 22886=0, errors 22901=0",
+          "reportsalarmkeep result (switch on): would 22884=1, fixed 22885=1, fixed hh 22886=0, errors 22901=2",
+          "reportsalarmkeep result (switch off): would 22884=1, fixed 22885=0, fixed hh 22886=0, errors 22901=0"
         ]
       }
     }
@@ -233710,7 +233710,7 @@
     "fix": "ts3fixes CareerFix.cs: skillstipendload + skillstipendloadhh (default on, EA bug), docs/2035",
     "save": "Baseline-BP-Spring (Bridgeport: Business and Journalism workplaces, self-employed jobs)",
     "note": "Case trace: SkillBasedCareer.SetAttributesForNewJob arms mWeeklyStipendAlarm; SkillBasedCareer.LeaveJob runs base.LeaveJob and LeaveJobNow, and neither (nor CleanUpAlarmHandles) removes it, so the quit career keeps its alarm. The read step removes the off arm's leaked alarm after reading it. The load and select arming paths are not forced (need a load). Built 2026-12-21 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off would 22887 up; on fixed  22888 up; errors 22880 = 0.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off would 22887 up; on fixed  22888 up; errors 22902 = 0.",
     "switches": [
       "skillstipendload",
       "skillstipendloadhh"
@@ -233843,20 +233843,20 @@
     "regexCases": {
       "\\(switch off\\).*verdict: BROKEN": {
         "match": [
-          "{\"line\": \"skillstipendload force (switch off): Ann Lee quit Writer; stipend alarm after LeaveJob live; would 1, fixed 0, errors 0; verdict: BROKEN\", \"would_22887\": 1, \"fixed_22888\": 0, \"fixed_hh_22889\": 0, \"errors_22880\": 0}"
+          "{\"line\": \"skillstipendload force (switch off): Ann Lee quit Writer; stipend alarm after LeaveJob live; would 1, fixed 0, errors 0; verdict: BROKEN\", \"would_22887\": 1, \"fixed_22888\": 0, \"fixed_hh_22889\": 0, \"errors_22902\": 0}"
         ],
         "noMatch": [
-          "{\"line\": \"skillstipendload force (switch on): Ann Lee quit Writer; stipend alarm after LeaveJob removed; would 0, fixed 1, errors 0; verdict: FIXED\", \"would_22887\": 0, \"fixed_22888\": 1, \"fixed_hh_22889\": 0, \"errors_22880\": 0}",
-          "{\"line\": \"skillstipendload force (switch off): Ann Lee quit Writer; stipend alarm after LeaveJob live; would 1, fixed 0, errors 0; verdict: NOBUG\", \"would_22887\": 1, \"fixed_22888\": 0, \"fixed_hh_22889\": 0, \"errors_22880\": 0}"
+          "{\"line\": \"skillstipendload force (switch on): Ann Lee quit Writer; stipend alarm after LeaveJob removed; would 0, fixed 1, errors 0; verdict: FIXED\", \"would_22887\": 0, \"fixed_22888\": 1, \"fixed_hh_22889\": 0, \"errors_22902\": 0}",
+          "{\"line\": \"skillstipendload force (switch off): Ann Lee quit Writer; stipend alarm after LeaveJob live; would 1, fixed 0, errors 0; verdict: NOBUG\", \"would_22887\": 1, \"fixed_22888\": 0, \"fixed_hh_22889\": 0, \"errors_22902\": 0}"
         ]
       },
       "\\(switch on\\).*verdict: FIXED": {
         "match": [
-          "{\"line\": \"skillstipendload force (switch on): Ann Lee quit Writer; stipend alarm after LeaveJob removed; would 0, fixed 1, errors 0; verdict: FIXED\", \"would_22887\": 0, \"fixed_22888\": 1, \"fixed_hh_22889\": 0, \"errors_22880\": 0}"
+          "{\"line\": \"skillstipendload force (switch on): Ann Lee quit Writer; stipend alarm after LeaveJob removed; would 0, fixed 1, errors 0; verdict: FIXED\", \"would_22887\": 0, \"fixed_22888\": 1, \"fixed_hh_22889\": 0, \"errors_22902\": 0}"
         ],
         "noMatch": [
-          "{\"line\": \"skillstipendload force (switch off): Ann Lee quit Writer; stipend alarm after LeaveJob live; would 1, fixed 0, errors 0; verdict: BROKEN\", \"would_22887\": 1, \"fixed_22888\": 0, \"fixed_hh_22889\": 0, \"errors_22880\": 0}",
-          "{\"line\": \"skillstipendload force (switch on): Ann Lee quit Writer; stipend alarm after LeaveJob removed; would 0, fixed 1, errors 0; verdict: NOBUG\", \"would_22887\": 0, \"fixed_22888\": 1, \"fixed_hh_22889\": 0, \"errors_22880\": 0}"
+          "{\"line\": \"skillstipendload force (switch off): Ann Lee quit Writer; stipend alarm after LeaveJob live; would 1, fixed 0, errors 0; verdict: BROKEN\", \"would_22887\": 1, \"fixed_22888\": 0, \"fixed_hh_22889\": 0, \"errors_22902\": 0}",
+          "{\"line\": \"skillstipendload force (switch on): Ann Lee quit Writer; stipend alarm after LeaveJob removed; would 0, fixed 1, errors 0; verdict: NOBUG\", \"would_22887\": 0, \"fixed_22888\": 1, \"fixed_hh_22889\": 0, \"errors_22902\": 0}"
         ]
       },
       "\"skillstipendload\":false": {
@@ -233877,21 +233877,21 @@
       },
       "\\(switch off\\): would \\d+=[1-9]": {
         "match": [
-          "skillstipendload result (switch off): would 22887=1, fixed 22888=0, fixed hh 22889=0, errors 22880=0, dropped 22899=0"
+          "skillstipendload result (switch off): would 22887=1, fixed 22888=0, fixed hh 22889=0, errors 22902=0, dropped 22899=0"
         ],
         "noMatch": [
-          "skillstipendload result (switch on): would 22887=1, fixed 22888=1, fixed hh 22889=0, errors 22880=0, dropped 22899=0",
-          "skillstipendload result (switch off): would 22887=0, fixed 22888=0, fixed hh 22889=0, errors 22880=0, dropped 22899=0"
+          "skillstipendload result (switch on): would 22887=1, fixed 22888=1, fixed hh 22889=0, errors 22902=0, dropped 22899=0",
+          "skillstipendload result (switch off): would 22887=0, fixed 22888=0, fixed hh 22889=0, errors 22902=0, dropped 22899=0"
         ]
       },
       "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
         "match": [
-          "skillstipendload result (switch on): would 22887=1, fixed 22888=1, fixed hh 22889=0, errors 22880=0, dropped 22899=0"
+          "skillstipendload result (switch on): would 22887=1, fixed 22888=1, fixed hh 22889=0, errors 22902=0, dropped 22899=0"
         ],
         "noMatch": [
-          "skillstipendload result (switch on): would 22887=1, fixed 22888=0, fixed hh 22889=0, errors 22880=0, dropped 22899=0",
-          "skillstipendload result (switch on): would 22887=1, fixed 22888=1, fixed hh 22889=0, errors 22880=2, dropped 22899=0",
-          "skillstipendload result (switch off): would 22887=1, fixed 22888=0, fixed hh 22889=0, errors 22880=0, dropped 22899=0"
+          "skillstipendload result (switch on): would 22887=1, fixed 22888=0, fixed hh 22889=0, errors 22902=0, dropped 22899=0",
+          "skillstipendload result (switch on): would 22887=1, fixed 22888=1, fixed hh 22889=0, errors 22902=2, dropped 22899=0",
+          "skillstipendload result (switch off): would 22887=1, fixed 22888=0, fixed hh 22889=0, errors 22902=0, dropped 22899=0"
         ]
       }
     }
@@ -233901,8 +233901,8 @@
     "bug": "docs/2035 s4: XpBasedCareer.UpdateXp scales a career xp loss by the Jobtastic and Basil multipliers",
     "fix": "ts3fixes CareerFix.cs: xplossbuffs + xplossbuffshh (default on, EA bug), docs/2035",
     "save": "Baseline-BP-Spring (Bridgeport: Business and Journalism workplaces, self-employed jobs)",
-    "note": "Case trace: XpBasedCareer.UpdateXp multiplies xp by kJobtasticMultiple / Basil for any CreatedSim before its xp >= 0 || kApplyXpBonusToXpLoss test, so a loss grows with the buffs; mXp is set to half the goal first (no level up, no clamp at 0). A household Sim because the fix skips non-selectable Sims (IsNPC), see the audit note in CareerFix.cs; xplossbuffshh is flipped with it. Built 2026-12-21 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off would 22890 up; on fixed hh 22892 up; errors 22880 = 0.",
+    "note": "Case trace: XpBasedCareer.UpdateXp multiplies xp by kJobtasticMultiple / Basil for any CreatedSim (NPCs included, no NPC test) before its xp >= 0 || kApplyXpBonusToXpLoss test, so a loss grows with the buffs; mXp is set to half the goal first (no level up, no clamp at 0). Four arms: both switches off on an NPC (BROKEN); xplossbuffs alone on an NPC (FIXED, fixed 22891); xplossbuffs alone on a household Sim (still BROKEN: household Sims untouched without xplossbuffshh); both on for the household Sim (FIXED, fixed hh 22892). Built 2026-12-21 from code, not yet run in game.",
+    "expect": "off/NPC: 'verdict: BROKEN', would 22890 up. on/NPC (base only): 'verdict: FIXED', fixed 22891 up. on/household, hh off: 'verdict: BROKEN' (EA's result kept). on/household, hh on: 'verdict: FIXED', fixed hh 22892 up. errors 22903 = 0.",
     "switches": [
       "xplossbuffs",
       "xplossbuffshh"
@@ -233925,15 +233925,16 @@
         },
         "mustMatch": "\"xplossbuffs\":false",
         "waitS": 1,
-        "note": "arm off (xplossbuffshh too)"
+        "note": "arm 1 off (xplossbuffshh too)"
       },
       {
         "cmd": "xplossbuffs_force",
         "args": {
-          "op": "setup"
+          "op": "setup",
+          "who": "npc"
         },
         "waitS": 1,
-        "note": "off arm: a household Sim with a self-employed job (hired if none) and the Jobtastic buff"
+        "note": "arm 1: an NPC adult hired into a self-employed job, given the Jobtastic buff"
       },
       {
         "cmd": "xplossbuffs_force",
@@ -233941,15 +233942,15 @@
           "op": "trigger"
         },
         "waitS": 1,
-        "note": "off arm: EA's UpdateXp with a loss of a tenth of the level goal, xp put back"
+        "note": "arm 1: EA's UpdateXp with a loss of a tenth of the level goal, xp put back"
       },
       {
         "cmd": "xplossbuffs_force",
         "args": {
           "op": "read"
         },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
+        "mustMatch": "\\(switch off\\): NPC .*verdict: BROKEN",
+        "note": "arm 1 verdict"
       },
       {
         "cmd": "reflect_call",
@@ -233960,25 +233961,26 @@
           ]
         },
         "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
+        "note": "arm 1 counters (also written to ts3native.log)"
       },
       {
         "cmd": "patches",
         "args": {
           "xplossbuffs": true,
-          "xplossbuffshh": true
+          "xplossbuffshh": false
         },
-        "mustMatch": "\"xplossbuffs\":true",
+        "mustMatch": "\"xplossbuffshh\":false",
         "waitS": 1,
-        "note": "arm on (xplossbuffshh too)"
+        "note": "arm 2: the base switch alone"
       },
       {
         "cmd": "xplossbuffs_force",
         "args": {
-          "op": "setup"
+          "op": "setup",
+          "who": "npc"
         },
         "waitS": 1,
-        "note": "on arm: a household Sim with a self-employed job (hired if none) and the Jobtastic buff"
+        "note": "arm 2: the same NPC"
       },
       {
         "cmd": "xplossbuffs_force",
@@ -233986,15 +233988,86 @@
           "op": "trigger"
         },
         "waitS": 1,
-        "note": "on arm: EA's UpdateXp with a loss of a tenth of the level goal, xp put back"
+        "note": "arm 2: the same loss"
       },
       {
         "cmd": "xplossbuffs_force",
         "args": {
           "op": "read"
         },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
+        "mustMatch": "\\(switch on\\): NPC .*verdict: FIXED",
+        "note": "arm 2 verdict: the base switch acts for an NPC"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CareerFixCheck",
+          "args": [
+            "result xplossbuffs"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "arm 2 counters: fixed (non-household) up"
+      },
+      {
+        "cmd": "xplossbuffs_force",
+        "args": {
+          "op": "setup",
+          "who": "household"
+        },
+        "waitS": 1,
+        "note": "arm 3: a household Sim with an xp career (hired into a self-employed job if none), Jobtastic buff; switches as arm 2"
+      },
+      {
+        "cmd": "xplossbuffs_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "arm 3: the same loss"
+      },
+      {
+        "cmd": "xplossbuffs_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\): household .*verdict: BROKEN",
+        "note": "arm 3 verdict: the base switch leaves a household Sim as EA has it"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "xplossbuffs": true,
+          "xplossbuffshh": true
+        },
+        "mustMatch": "\"xplossbuffshh\":true",
+        "waitS": 1,
+        "note": "arm 4: both switches on"
+      },
+      {
+        "cmd": "xplossbuffs_force",
+        "args": {
+          "op": "setup",
+          "who": "household"
+        },
+        "waitS": 1,
+        "note": "arm 4: the same household Sim"
+      },
+      {
+        "cmd": "xplossbuffs_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "arm 4: the same loss"
+      },
+      {
+        "cmd": "xplossbuffs_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\): household .*verdict: FIXED",
+        "note": "arm 4 verdict"
       },
       {
         "cmd": "reflect_call",
@@ -234005,7 +234078,7 @@
           ]
         },
         "mustMatch": "\\(switch on\\): .*fixed hh \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
+        "note": "arm 4 counters: fixed hh up, errors 0"
       },
       {
         "cmd": "patches",
@@ -234033,22 +234106,42 @@
       }
     ],
     "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
+      "\\(switch off\\): NPC .*verdict: BROKEN": {
         "match": [
-          "{\"line\": \"xplossbuffs force (switch off): Ann Lee with Jobtastic (x1.5), UpdateXp -10; xp changed by -15 (scaled); would 1, fixed 0, errors 0; verdict: BROKEN\", \"would_22890\": 1, \"fixed_22891\": 0, \"fixed_hh_22892\": 0, \"errors_22880\": 0}"
+          "{\"would_22890\":1,\"fixed_22891\":0,\"fixed_hh_22892\":0,\"errors_22903\":0,\"line\":\"xplossbuffs force (switch off): NPC Ann Lee with Jobtastic (x2), UpdateXp -10; xp changed by -20 (scaled); would 1, fixed 0, errors 0; verdict: BROKEN\"}"
         ],
         "noMatch": [
-          "{\"line\": \"xplossbuffs force (switch on): Ann Lee with Jobtastic (x1.5), UpdateXp -10; xp changed by -10 (unscaled); would 0, fixed 1, errors 0; verdict: FIXED\", \"would_22890\": 0, \"fixed_22891\": 0, \"fixed_hh_22892\": 1, \"errors_22880\": 0}",
-          "{\"line\": \"xplossbuffs force (switch off): Ann Lee with Jobtastic (x1.5), UpdateXp -10; xp changed by -15 (scaled); would 1, fixed 0, errors 0; verdict: NOBUG\", \"would_22890\": 1, \"fixed_22891\": 0, \"fixed_hh_22892\": 0, \"errors_22880\": 0}"
+          "{\"would_22890\":0,\"fixed_22891\":1,\"fixed_hh_22892\":0,\"errors_22903\":0,\"line\":\"xplossbuffs force (switch on): NPC Ann Lee with Jobtastic (x2), UpdateXp -10; xp changed by -10 (unscaled); would 0, fixed 1, errors 0; verdict: FIXED\"}",
+          "{\"would_22890\":1,\"fixed_22891\":0,\"fixed_hh_22892\":0,\"errors_22903\":0,\"line\":\"xplossbuffs force (switch on): household Ann Lee with Jobtastic (x2), UpdateXp -10; xp changed by -20 (scaled); would 1, fixed 0, errors 0; verdict: BROKEN\"}",
+          "{\"would_22890\":1,\"fixed_22891\":0,\"fixed_hh_22892\":0,\"errors_22903\":0,\"line\":\"xplossbuffs force (switch off): household Ann Lee with Jobtastic (x2), UpdateXp -10; xp changed by -20 (scaled); would 1, fixed 0, errors 0; verdict: BROKEN\"}"
         ]
       },
-      "\\(switch on\\).*verdict: FIXED": {
+      "\\(switch on\\): NPC .*verdict: FIXED": {
         "match": [
-          "{\"line\": \"xplossbuffs force (switch on): Ann Lee with Jobtastic (x1.5), UpdateXp -10; xp changed by -10 (unscaled); would 0, fixed 1, errors 0; verdict: FIXED\", \"would_22890\": 0, \"fixed_22891\": 0, \"fixed_hh_22892\": 1, \"errors_22880\": 0}"
+          "{\"would_22890\":0,\"fixed_22891\":1,\"fixed_hh_22892\":0,\"errors_22903\":0,\"line\":\"xplossbuffs force (switch on): NPC Ann Lee with Jobtastic (x2), UpdateXp -10; xp changed by -10 (unscaled); would 0, fixed 1, errors 0; verdict: FIXED\"}"
         ],
         "noMatch": [
-          "{\"line\": \"xplossbuffs force (switch off): Ann Lee with Jobtastic (x1.5), UpdateXp -10; xp changed by -15 (scaled); would 1, fixed 0, errors 0; verdict: BROKEN\", \"would_22890\": 1, \"fixed_22891\": 0, \"fixed_hh_22892\": 0, \"errors_22880\": 0}",
-          "{\"line\": \"xplossbuffs force (switch on): Ann Lee with Jobtastic (x1.5), UpdateXp -10; xp changed by -10 (unscaled); would 0, fixed 1, errors 0; verdict: NOBUG\", \"would_22890\": 0, \"fixed_22891\": 0, \"fixed_hh_22892\": 1, \"errors_22880\": 0}"
+          "{\"would_22890\":1,\"fixed_22891\":0,\"fixed_hh_22892\":0,\"errors_22903\":0,\"line\":\"xplossbuffs force (switch off): NPC Ann Lee with Jobtastic (x2), UpdateXp -10; xp changed by -20 (scaled); would 1, fixed 0, errors 0; verdict: BROKEN\"}",
+          "{\"would_22890\":0,\"fixed_22891\":0,\"fixed_hh_22892\":1,\"errors_22903\":0,\"line\":\"xplossbuffs force (switch on): household Ann Lee with Jobtastic (x2), UpdateXp -10; xp changed by -10 (unscaled); would 0, fixed 1, errors 0; verdict: FIXED\"}",
+          "{\"would_22890\":0,\"fixed_22891\":1,\"fixed_hh_22892\":0,\"errors_22903\":0,\"line\":\"xplossbuffs force (switch on): NPC Ann Lee with Jobtastic (x2), UpdateXp -10; xp changed by -10 (unscaled); would 0, fixed 1, errors 1; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch on\\): household .*verdict: BROKEN": {
+        "match": [
+          "{\"would_22890\":1,\"fixed_22891\":0,\"fixed_hh_22892\":0,\"errors_22903\":0,\"line\":\"xplossbuffs force (switch on): household Ann Lee with Jobtastic (x2), UpdateXp -10; xp changed by -20 (scaled); would 1, fixed 0, errors 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"would_22890\":0,\"fixed_22891\":0,\"fixed_hh_22892\":1,\"errors_22903\":0,\"line\":\"xplossbuffs force (switch on): household Ann Lee with Jobtastic (x2), UpdateXp -10; xp changed by -10 (unscaled); would 0, fixed 1, errors 0; verdict: FIXED\"}",
+          "{\"would_22890\":1,\"fixed_22891\":0,\"fixed_hh_22892\":0,\"errors_22903\":0,\"line\":\"xplossbuffs force (switch off): NPC Ann Lee with Jobtastic (x2), UpdateXp -10; xp changed by -20 (scaled); would 1, fixed 0, errors 0; verdict: BROKEN\"}"
+        ]
+      },
+      "\\(switch on\\): household .*verdict: FIXED": {
+        "match": [
+          "{\"would_22890\":0,\"fixed_22891\":0,\"fixed_hh_22892\":1,\"errors_22903\":0,\"line\":\"xplossbuffs force (switch on): household Ann Lee with Jobtastic (x2), UpdateXp -10; xp changed by -10 (unscaled); would 0, fixed 1, errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"would_22890\":1,\"fixed_22891\":0,\"fixed_hh_22892\":0,\"errors_22903\":0,\"line\":\"xplossbuffs force (switch on): household Ann Lee with Jobtastic (x2), UpdateXp -10; xp changed by -20 (scaled); would 1, fixed 0, errors 0; verdict: BROKEN\"}",
+          "{\"would_22890\":0,\"fixed_22891\":1,\"fixed_hh_22892\":0,\"errors_22903\":0,\"line\":\"xplossbuffs force (switch on): NPC Ann Lee with Jobtastic (x2), UpdateXp -10; xp changed by -10 (unscaled); would 0, fixed 1, errors 0; verdict: FIXED\"}"
         ]
       },
       "\"xplossbuffs\":false": {
@@ -234056,34 +234149,52 @@
           "{\"xplossbuffs\":false,\"xplossbuffshh\":false}"
         ],
         "noMatch": [
-          "{\"xplossbuffs\":true}"
+          "{\"xplossbuffs\":true,\"xplossbuffshh\":false}"
         ]
       },
-      "\"xplossbuffs\":true": {
+      "\"xplossbuffshh\":false": {
+        "match": [
+          "{\"xplossbuffs\":true,\"xplossbuffshh\":false}"
+        ],
+        "noMatch": [
+          "{\"xplossbuffs\":false,\"xplossbuffshh\":true}"
+        ]
+      },
+      "\"xplossbuffshh\":true": {
         "match": [
           "{\"xplossbuffs\":true,\"xplossbuffshh\":true}"
         ],
         "noMatch": [
-          "{\"xplossbuffs\":false}"
+          "{\"xplossbuffs\":true,\"xplossbuffshh\":false}"
         ]
       },
       "\\(switch off\\): would \\d+=[1-9]": {
         "match": [
-          "xplossbuffs result (switch off): would 22890=1, fixed 22891=0, fixed hh 22892=0, errors 22880=0"
+          "xplossbuffs result (switch off): would 22890=1, fixed 22891=0, fixed hh 22892=0, errors 22903=0"
         ],
         "noMatch": [
-          "xplossbuffs result (switch on): would 22890=1, fixed 22891=0, fixed hh 22892=1, errors 22880=0",
-          "xplossbuffs result (switch off): would 22890=0, fixed 22891=0, fixed hh 22892=0, errors 22880=0"
+          "xplossbuffs result (switch on): would 22890=1, fixed 22891=0, fixed hh 22892=0, errors 22903=0",
+          "xplossbuffs result (switch off): would 22890=0, fixed 22891=0, fixed hh 22892=0, errors 22903=0"
+        ]
+      },
+      "\\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "xplossbuffs result (switch on): would 22890=1, fixed 22891=1, fixed hh 22892=0, errors 22903=0"
+        ],
+        "noMatch": [
+          "xplossbuffs result (switch on): would 22890=1, fixed 22891=0, fixed hh 22892=1, errors 22903=0",
+          "xplossbuffs result (switch on): would 22890=1, fixed 22891=1, fixed hh 22892=0, errors 22903=2",
+          "xplossbuffs result (switch off): would 22890=1, fixed 22891=1, fixed hh 22892=0, errors 22903=0"
         ]
       },
       "\\(switch on\\): .*fixed hh \\d+=[1-9].*errors \\d+=0\\b": {
         "match": [
-          "xplossbuffs result (switch on): would 22890=1, fixed 22891=0, fixed hh 22892=1, errors 22880=0"
+          "xplossbuffs result (switch on): would 22890=2, fixed 22891=1, fixed hh 22892=1, errors 22903=0"
         ],
         "noMatch": [
-          "xplossbuffs result (switch on): would 22890=1, fixed 22891=0, fixed hh 22892=0, errors 22880=0",
-          "xplossbuffs result (switch on): would 22890=1, fixed 22891=0, fixed hh 22892=1, errors 22880=2",
-          "xplossbuffs result (switch off): would 22890=1, fixed 22891=0, fixed hh 22892=0, errors 22880=0"
+          "xplossbuffs result (switch on): would 22890=2, fixed 22891=1, fixed hh 22892=0, errors 22903=0",
+          "xplossbuffs result (switch on): would 22890=2, fixed 22891=1, fixed hh 22892=1, errors 22903=2",
+          "xplossbuffs result (switch off): would 22890=1, fixed 22891=0, fixed hh 22892=1, errors 22903=0"
         ]
       }
     }
@@ -234094,7 +234205,7 @@
     "fix": "ts3fixes CareerFix.cs: overmaxgoal + overmaxgoalhh (default on, EA bug), docs/2035",
     "save": "Baseline-BP-Spring (Bridgeport: Business and Journalism workplaces, self-employed jobs)",
     "note": "Case trace: XpBasedCareer.GetCurrentLevelGoalXp adds kOvermaxXpRequiredToLevelUpInitialMultiplier to GoalXp when mOvermaxLevel >= 0 (then multiplies by the additional multiplier per level); no other path computes the goal. The step sets mOvermaxLevel 0 for one call and compares with GoalXp + initial (EA) and GoalXp * initial (fixed). Built 2026-12-21 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off would 22893 up; on fixed  22894 up; errors 22880 = 0.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off would 22893 up; on fixed  22894 up; errors 22904 = 0.",
     "switches": [
       "overmaxgoal",
       "overmaxgoalhh"
@@ -234227,20 +234338,20 @@
     "regexCases": {
       "\\(switch off\\).*verdict: BROKEN": {
         "match": [
-          "{\"line\": \"overmaxgoal force (switch off): Ann Lee overmax level 0, goal 1001.17 (EA's sum 1001.17, product 1170); would 1, fixed 0, errors 0; verdict: BROKEN\", \"would_22893\": 1, \"fixed_22894\": 0, \"fixed_hh_22895\": 0, \"errors_22880\": 0}"
+          "{\"line\": \"overmaxgoal force (switch off): Ann Lee overmax level 0, goal 1001.17 (EA's sum 1001.17, product 1170); would 1, fixed 0, errors 0; verdict: BROKEN\", \"would_22893\": 1, \"fixed_22894\": 0, \"fixed_hh_22895\": 0, \"errors_22904\": 0}"
         ],
         "noMatch": [
-          "{\"line\": \"overmaxgoal force (switch on): Ann Lee overmax level 0, goal 1170 (EA's sum 1001.17, product 1170); would 0, fixed 1, errors 0; verdict: FIXED\", \"would_22893\": 0, \"fixed_22894\": 1, \"fixed_hh_22895\": 0, \"errors_22880\": 0}",
-          "{\"line\": \"overmaxgoal force (switch off): Ann Lee overmax level 0, goal 1001.17 (EA's sum 1001.17, product 1170); would 1, fixed 0, errors 0; verdict: NOBUG\", \"would_22893\": 1, \"fixed_22894\": 0, \"fixed_hh_22895\": 0, \"errors_22880\": 0}"
+          "{\"line\": \"overmaxgoal force (switch on): Ann Lee overmax level 0, goal 1170 (EA's sum 1001.17, product 1170); would 0, fixed 1, errors 0; verdict: FIXED\", \"would_22893\": 0, \"fixed_22894\": 1, \"fixed_hh_22895\": 0, \"errors_22904\": 0}",
+          "{\"line\": \"overmaxgoal force (switch off): Ann Lee overmax level 0, goal 1001.17 (EA's sum 1001.17, product 1170); would 1, fixed 0, errors 0; verdict: NOBUG\", \"would_22893\": 1, \"fixed_22894\": 0, \"fixed_hh_22895\": 0, \"errors_22904\": 0}"
         ]
       },
       "\\(switch on\\).*verdict: FIXED": {
         "match": [
-          "{\"line\": \"overmaxgoal force (switch on): Ann Lee overmax level 0, goal 1170 (EA's sum 1001.17, product 1170); would 0, fixed 1, errors 0; verdict: FIXED\", \"would_22893\": 0, \"fixed_22894\": 1, \"fixed_hh_22895\": 0, \"errors_22880\": 0}"
+          "{\"line\": \"overmaxgoal force (switch on): Ann Lee overmax level 0, goal 1170 (EA's sum 1001.17, product 1170); would 0, fixed 1, errors 0; verdict: FIXED\", \"would_22893\": 0, \"fixed_22894\": 1, \"fixed_hh_22895\": 0, \"errors_22904\": 0}"
         ],
         "noMatch": [
-          "{\"line\": \"overmaxgoal force (switch off): Ann Lee overmax level 0, goal 1001.17 (EA's sum 1001.17, product 1170); would 1, fixed 0, errors 0; verdict: BROKEN\", \"would_22893\": 1, \"fixed_22894\": 0, \"fixed_hh_22895\": 0, \"errors_22880\": 0}",
-          "{\"line\": \"overmaxgoal force (switch on): Ann Lee overmax level 0, goal 1170 (EA's sum 1001.17, product 1170); would 0, fixed 1, errors 0; verdict: NOBUG\", \"would_22893\": 0, \"fixed_22894\": 1, \"fixed_hh_22895\": 0, \"errors_22880\": 0}"
+          "{\"line\": \"overmaxgoal force (switch off): Ann Lee overmax level 0, goal 1001.17 (EA's sum 1001.17, product 1170); would 1, fixed 0, errors 0; verdict: BROKEN\", \"would_22893\": 1, \"fixed_22894\": 0, \"fixed_hh_22895\": 0, \"errors_22904\": 0}",
+          "{\"line\": \"overmaxgoal force (switch on): Ann Lee overmax level 0, goal 1170 (EA's sum 1001.17, product 1170); would 0, fixed 1, errors 0; verdict: NOBUG\", \"would_22893\": 0, \"fixed_22894\": 1, \"fixed_hh_22895\": 0, \"errors_22904\": 0}"
         ]
       },
       "\"overmaxgoal\":false": {
@@ -234261,21 +234372,21 @@
       },
       "\\(switch off\\): would \\d+=[1-9]": {
         "match": [
-          "overmaxgoal result (switch off): would 22893=1, fixed 22894=0, fixed hh 22895=0, errors 22880=0"
+          "overmaxgoal result (switch off): would 22893=1, fixed 22894=0, fixed hh 22895=0, errors 22904=0"
         ],
         "noMatch": [
-          "overmaxgoal result (switch on): would 22893=1, fixed 22894=1, fixed hh 22895=0, errors 22880=0",
-          "overmaxgoal result (switch off): would 22893=0, fixed 22894=0, fixed hh 22895=0, errors 22880=0"
+          "overmaxgoal result (switch on): would 22893=1, fixed 22894=1, fixed hh 22895=0, errors 22904=0",
+          "overmaxgoal result (switch off): would 22893=0, fixed 22894=0, fixed hh 22895=0, errors 22904=0"
         ]
       },
       "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
         "match": [
-          "overmaxgoal result (switch on): would 22893=1, fixed 22894=1, fixed hh 22895=0, errors 22880=0"
+          "overmaxgoal result (switch on): would 22893=1, fixed 22894=1, fixed hh 22895=0, errors 22904=0"
         ],
         "noMatch": [
-          "overmaxgoal result (switch on): would 22893=1, fixed 22894=0, fixed hh 22895=0, errors 22880=0",
-          "overmaxgoal result (switch on): would 22893=1, fixed 22894=1, fixed hh 22895=0, errors 22880=2",
-          "overmaxgoal result (switch off): would 22893=1, fixed 22894=0, fixed hh 22895=0, errors 22880=0"
+          "overmaxgoal result (switch on): would 22893=1, fixed 22894=0, fixed hh 22895=0, errors 22904=0",
+          "overmaxgoal result (switch on): would 22893=1, fixed 22894=1, fixed hh 22895=0, errors 22904=2",
+          "overmaxgoal result (switch off): would 22893=1, fixed 22894=0, fixed hh 22895=0, errors 22904=0"
         ]
       }
     }

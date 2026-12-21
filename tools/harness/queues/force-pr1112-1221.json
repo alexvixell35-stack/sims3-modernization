@@ -1,5 +1,5 @@
 {
-  "note": "Forced repros for PR 1112 (2026-12-21): careerclonefresh, reportsalarmkeep, skillstipendload, xplossbuffs, overmaxgoal, each off then on (runtime switches, default on); embezzleclamp exempt (modal dialog, household Sim only). Built from code, not yet run in game.",
+  "note": "Forced repros for PR 1112 (2026-12-21): careerclonefresh, reportsalarmkeep, skillstipendload, xplossbuffs, overmaxgoal, each off then on (xplossbuffs: four arms, NPC and household) (runtime switches, default on); embezzleclamp exempt (modal dialog, household Sim only). Built from code, not yet run in game.",
   "stopQueueOnFail": false,
   "rewind": "auto",
   "jobs": [
@@ -39,31 +39,31 @@
         },
         "^ts3fixes: careerclonefresh result \\(switch off\\): would \\d+=[1-9]": {
           "match": [
-            "ts3fixes: careerclonefresh result (switch off): would 22881=1, fixed 22882=0, fixed hh 22883=0, errors 22880=0"
+            "ts3fixes: careerclonefresh result (switch off): would 22881=1, fixed 22882=0, fixed hh 22883=0, errors 22900=0"
           ],
           "noMatch": [
-            "ts3fixes: careerclonefresh result (switch off): would 22881=0, fixed 22882=0, fixed hh 22883=0, errors 22880=0",
-            "ts3fixes: careerclonefresh result (switch on): would 22881=1, fixed 22882=1, fixed hh 22883=0, errors 22880=0",
-            "careerclonefresh result (switch off): would 22881=1, fixed 22882=0, fixed hh 22883=0, errors 22880=0"
+            "ts3fixes: careerclonefresh result (switch off): would 22881=0, fixed 22882=0, fixed hh 22883=0, errors 22900=0",
+            "ts3fixes: careerclonefresh result (switch on): would 22881=1, fixed 22882=1, fixed hh 22883=0, errors 22900=0",
+            "careerclonefresh result (switch off): would 22881=1, fixed 22882=0, fixed hh 22883=0, errors 22900=0"
           ]
         },
         "^ts3fixes: careerclonefresh result \\(switch on\\): .*fixed \\d+=[1-9]": {
           "match": [
-            "ts3fixes: careerclonefresh result (switch on): would 22881=1, fixed 22882=1, fixed hh 22883=0, errors 22880=0"
+            "ts3fixes: careerclonefresh result (switch on): would 22881=1, fixed 22882=1, fixed hh 22883=0, errors 22900=0"
           ],
           "noMatch": [
-            "ts3fixes: careerclonefresh result (switch on): would 22881=1, fixed 22882=0, fixed hh 22883=0, errors 22880=0",
-            "ts3fixes: careerclonefresh result (switch off): would 22881=1, fixed 22882=0, fixed hh 22883=0, errors 22880=0",
-            "careerclonefresh result (switch on): would 22881=1, fixed 22882=1, fixed hh 22883=0, errors 22880=0"
+            "ts3fixes: careerclonefresh result (switch on): would 22881=1, fixed 22882=0, fixed hh 22883=0, errors 22900=0",
+            "ts3fixes: careerclonefresh result (switch off): would 22881=1, fixed 22882=0, fixed hh 22883=0, errors 22900=0",
+            "careerclonefresh result (switch on): would 22881=1, fixed 22882=1, fixed hh 22883=0, errors 22900=0"
           ]
         },
         "^ts3fixes: careerclonefresh result .*errors \\d+=[1-9]": {
           "match": [
-            "ts3fixes: careerclonefresh result (switch on): would 22881=1, fixed 22882=1, fixed hh 22883=0, errors 22880=2"
+            "ts3fixes: careerclonefresh result (switch on): would 22881=1, fixed 22882=1, fixed hh 22883=0, errors 22900=2"
           ],
           "noMatch": [
-            "ts3fixes: careerclonefresh result (switch on): would 22881=1, fixed 22882=1, fixed hh 22883=0, errors 22880=0",
-            "ts3fixes: careerclonefresh result (switch off): would 22881=1, fixed 22882=0, fixed hh 22883=0, errors 22880=0"
+            "ts3fixes: careerclonefresh result (switch on): would 22881=1, fixed 22882=1, fixed hh 22883=0, errors 22900=0",
+            "ts3fixes: careerclonefresh result (switch off): would 22881=1, fixed 22882=0, fixed hh 22883=0, errors 22900=0"
           ]
         },
         "^FAIL\\b": {
@@ -113,31 +113,31 @@
         },
         "^ts3fixes: reportsalarmkeep result \\(switch off\\): would \\d+=[1-9]": {
           "match": [
-            "ts3fixes: reportsalarmkeep result (switch off): would 22884=1, fixed 22885=0, fixed hh 22886=0, errors 22880=0"
+            "ts3fixes: reportsalarmkeep result (switch off): would 22884=1, fixed 22885=0, fixed hh 22886=0, errors 22901=0"
           ],
           "noMatch": [
-            "ts3fixes: reportsalarmkeep result (switch off): would 22884=0, fixed 22885=0, fixed hh 22886=0, errors 22880=0",
-            "ts3fixes: reportsalarmkeep result (switch on): would 22884=1, fixed 22885=1, fixed hh 22886=0, errors 22880=0",
-            "reportsalarmkeep result (switch off): would 22884=1, fixed 22885=0, fixed hh 22886=0, errors 22880=0"
+            "ts3fixes: reportsalarmkeep result (switch off): would 22884=0, fixed 22885=0, fixed hh 22886=0, errors 22901=0",
+            "ts3fixes: reportsalarmkeep result (switch on): would 22884=1, fixed 22885=1, fixed hh 22886=0, errors 22901=0",
+            "reportsalarmkeep result (switch off): would 22884=1, fixed 22885=0, fixed hh 22886=0, errors 22901=0"
           ]
         },
         "^ts3fixes: reportsalarmkeep result \\(switch on\\): .*fixed \\d+=[1-9]": {
           "match": [
-            "ts3fixes: reportsalarmkeep result (switch on): would 22884=1, fixed 22885=1, fixed hh 22886=0, errors 22880=0"
+            "ts3fixes: reportsalarmkeep result (switch on): would 22884=1, fixed 22885=1, fixed hh 22886=0, errors 22901=0"
           ],
           "noMatch": [
-            "ts3fixes: reportsalarmkeep result (switch on): would 22884=1, fixed 22885=0, fixed hh 22886=0, errors 22880=0",
-            "ts3fixes: reportsalarmkeep result (switch off): would 22884=1, fixed 22885=0, fixed hh 22886=0, errors 22880=0",
-            "reportsalarmkeep result (switch on): would 22884=1, fixed 22885=1, fixed hh 22886=0, errors 22880=0"
+            "ts3fixes: reportsalarmkeep result (switch on): would 22884=1, fixed 22885=0, fixed hh 22886=0, errors 22901=0",
+            "ts3fixes: reportsalarmkeep result (switch off): would 22884=1, fixed 22885=0, fixed hh 22886=0, errors 22901=0",
+            "reportsalarmkeep result (switch on): would 22884=1, fixed 22885=1, fixed hh 22886=0, errors 22901=0"
           ]
         },
         "^ts3fixes: reportsalarmkeep result .*errors \\d+=[1-9]": {
           "match": [
-            "ts3fixes: reportsalarmkeep result (switch on): would 22884=1, fixed 22885=1, fixed hh 22886=0, errors 22880=2"
+            "ts3fixes: reportsalarmkeep result (switch on): would 22884=1, fixed 22885=1, fixed hh 22886=0, errors 22901=2"
           ],
           "noMatch": [
-            "ts3fixes: reportsalarmkeep result (switch on): would 22884=1, fixed 22885=1, fixed hh 22886=0, errors 22880=0",
-            "ts3fixes: reportsalarmkeep result (switch off): would 22884=1, fixed 22885=0, fixed hh 22886=0, errors 22880=0"
+            "ts3fixes: reportsalarmkeep result (switch on): would 22884=1, fixed 22885=1, fixed hh 22886=0, errors 22901=0",
+            "ts3fixes: reportsalarmkeep result (switch off): would 22884=1, fixed 22885=0, fixed hh 22886=0, errors 22901=0"
           ]
         },
         "^FAIL\\b": {
@@ -187,31 +187,31 @@
         },
         "^ts3fixes: skillstipendload result \\(switch off\\): would \\d+=[1-9]": {
           "match": [
-            "ts3fixes: skillstipendload result (switch off): would 22887=1, fixed 22888=0, fixed hh 22889=0, errors 22880=0, dropped 22899=0"
+            "ts3fixes: skillstipendload result (switch off): would 22887=1, fixed 22888=0, fixed hh 22889=0, errors 22902=0, dropped 22899=0"
           ],
           "noMatch": [
-            "ts3fixes: skillstipendload result (switch off): would 22887=0, fixed 22888=0, fixed hh 22889=0, errors 22880=0, dropped 22899=0",
-            "ts3fixes: skillstipendload result (switch on): would 22887=1, fixed 22888=1, fixed hh 22889=0, errors 22880=0, dropped 22899=0",
-            "skillstipendload result (switch off): would 22887=1, fixed 22888=0, fixed hh 22889=0, errors 22880=0, dropped 22899=0"
+            "ts3fixes: skillstipendload result (switch off): would 22887=0, fixed 22888=0, fixed hh 22889=0, errors 22902=0, dropped 22899=0",
+            "ts3fixes: skillstipendload result (switch on): would 22887=1, fixed 22888=1, fixed hh 22889=0, errors 22902=0, dropped 22899=0",
+            "skillstipendload result (switch off): would 22887=1, fixed 22888=0, fixed hh 22889=0, errors 22902=0, dropped 22899=0"
           ]
         },
         "^ts3fixes: skillstipendload result \\(switch on\\): .*fixed \\d+=[1-9]": {
           "match": [
-            "ts3fixes: skillstipendload result (switch on): would 22887=1, fixed 22888=1, fixed hh 22889=0, errors 22880=0, dropped 22899=0"
+            "ts3fixes: skillstipendload result (switch on): would 22887=1, fixed 22888=1, fixed hh 22889=0, errors 22902=0, dropped 22899=0"
           ],
           "noMatch": [
-            "ts3fixes: skillstipendload result (switch on): would 22887=1, fixed 22888=0, fixed hh 22889=0, errors 22880=0, dropped 22899=0",
-            "ts3fixes: skillstipendload result (switch off): would 22887=1, fixed 22888=0, fixed hh 22889=0, errors 22880=0, dropped 22899=0",
-            "skillstipendload result (switch on): would 22887=1, fixed 22888=1, fixed hh 22889=0, errors 22880=0, dropped 22899=0"
+            "ts3fixes: skillstipendload result (switch on): would 22887=1, fixed 22888=0, fixed hh 22889=0, errors 22902=0, dropped 22899=0",
+            "ts3fixes: skillstipendload result (switch off): would 22887=1, fixed 22888=0, fixed hh 22889=0, errors 22902=0, dropped 22899=0",
+            "skillstipendload result (switch on): would 22887=1, fixed 22888=1, fixed hh 22889=0, errors 22902=0, dropped 22899=0"
           ]
         },
         "^ts3fixes: skillstipendload result .*errors \\d+=[1-9]": {
           "match": [
-            "ts3fixes: skillstipendload result (switch on): would 22887=1, fixed 22888=1, fixed hh 22889=0, errors 22880=2, dropped 22899=0"
+            "ts3fixes: skillstipendload result (switch on): would 22887=1, fixed 22888=1, fixed hh 22889=0, errors 22902=2, dropped 22899=0"
           ],
           "noMatch": [
-            "ts3fixes: skillstipendload result (switch on): would 22887=1, fixed 22888=1, fixed hh 22889=0, errors 22880=0, dropped 22899=0",
-            "ts3fixes: skillstipendload result (switch off): would 22887=1, fixed 22888=0, fixed hh 22889=0, errors 22880=0, dropped 22899=0"
+            "ts3fixes: skillstipendload result (switch on): would 22887=1, fixed 22888=1, fixed hh 22889=0, errors 22902=0, dropped 22899=0",
+            "ts3fixes: skillstipendload result (switch off): would 22887=1, fixed 22888=0, fixed hh 22889=0, errors 22902=0, dropped 22899=0"
           ]
         },
         "^FAIL\\b": {
@@ -227,7 +227,7 @@
     },
     {
       "id": "force-xplossbuffs",
-      "note": "[est 6 min] xplossbuffs off then on (runtime switch, default on): EA's UpdateXp with a loss of a tenth of the level goal, xp put back",
+      "note": "[est 8 min] xplossbuffs four arms (runtime switches, default on): off on an NPC, base switch alone on an NPC, base alone on a household Sim (left as EA has it), both on for the household Sim; EA's UpdateXp with a loss of a tenth of the level goal, xp put back",
       "asi": "tested",
       "noiseCheck": false,
       "gameArgs": [
@@ -242,6 +242,7 @@
       "logRequire": {
         "^ts3fixes: settings on: (.*, )?kXpLossBuffs(, |$)": 1,
         "^ts3fixes: xplossbuffs result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: xplossbuffs result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]": 1,
         "^ts3fixes: xplossbuffs result \\(switch on\\): .*fixed hh \\d+=[1-9]": 1
       },
       "logForbid": {
@@ -261,31 +262,41 @@
         },
         "^ts3fixes: xplossbuffs result \\(switch off\\): would \\d+=[1-9]": {
           "match": [
-            "ts3fixes: xplossbuffs result (switch off): would 22890=1, fixed 22891=0, fixed hh 22892=0, errors 22880=0"
+            "ts3fixes: xplossbuffs result (switch off): would 22890=1, fixed 22891=0, fixed hh 22892=0, errors 22903=0"
           ],
           "noMatch": [
-            "ts3fixes: xplossbuffs result (switch off): would 22890=0, fixed 22891=0, fixed hh 22892=0, errors 22880=0",
-            "ts3fixes: xplossbuffs result (switch on): would 22890=1, fixed 22891=0, fixed hh 22892=1, errors 22880=0",
-            "xplossbuffs result (switch off): would 22890=1, fixed 22891=0, fixed hh 22892=0, errors 22880=0"
+            "ts3fixes: xplossbuffs result (switch off): would 22890=0, fixed 22891=0, fixed hh 22892=0, errors 22903=0",
+            "ts3fixes: xplossbuffs result (switch on): would 22890=1, fixed 22891=0, fixed hh 22892=1, errors 22903=0",
+            "xplossbuffs result (switch off): would 22890=1, fixed 22891=0, fixed hh 22892=0, errors 22903=0"
+          ]
+        },
+        "^ts3fixes: xplossbuffs result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: xplossbuffs result (switch on): would 22890=1, fixed 22891=1, fixed hh 22892=0, errors 22903=0"
+          ],
+          "noMatch": [
+            "ts3fixes: xplossbuffs result (switch on): would 22890=1, fixed 22891=0, fixed hh 22892=1, errors 22903=0",
+            "ts3fixes: xplossbuffs result (switch off): would 22890=1, fixed 22891=1, fixed hh 22892=0, errors 22903=0",
+            "xplossbuffs result (switch on): would 22890=1, fixed 22891=1, fixed hh 22892=0, errors 22903=0"
           ]
         },
         "^ts3fixes: xplossbuffs result \\(switch on\\): .*fixed hh \\d+=[1-9]": {
           "match": [
-            "ts3fixes: xplossbuffs result (switch on): would 22890=1, fixed 22891=0, fixed hh 22892=1, errors 22880=0"
+            "ts3fixes: xplossbuffs result (switch on): would 22890=1, fixed 22891=0, fixed hh 22892=1, errors 22903=0"
           ],
           "noMatch": [
-            "ts3fixes: xplossbuffs result (switch on): would 22890=1, fixed 22891=0, fixed hh 22892=0, errors 22880=0",
-            "ts3fixes: xplossbuffs result (switch off): would 22890=1, fixed 22891=0, fixed hh 22892=0, errors 22880=0",
-            "xplossbuffs result (switch on): would 22890=1, fixed 22891=0, fixed hh 22892=1, errors 22880=0"
+            "ts3fixes: xplossbuffs result (switch on): would 22890=1, fixed 22891=0, fixed hh 22892=0, errors 22903=0",
+            "ts3fixes: xplossbuffs result (switch off): would 22890=1, fixed 22891=0, fixed hh 22892=0, errors 22903=0",
+            "xplossbuffs result (switch on): would 22890=1, fixed 22891=0, fixed hh 22892=1, errors 22903=0"
           ]
         },
         "^ts3fixes: xplossbuffs result .*errors \\d+=[1-9]": {
           "match": [
-            "ts3fixes: xplossbuffs result (switch on): would 22890=1, fixed 22891=0, fixed hh 22892=1, errors 22880=2"
+            "ts3fixes: xplossbuffs result (switch on): would 22890=1, fixed 22891=0, fixed hh 22892=1, errors 22903=2"
           ],
           "noMatch": [
-            "ts3fixes: xplossbuffs result (switch on): would 22890=1, fixed 22891=0, fixed hh 22892=1, errors 22880=0",
-            "ts3fixes: xplossbuffs result (switch off): would 22890=1, fixed 22891=0, fixed hh 22892=0, errors 22880=0"
+            "ts3fixes: xplossbuffs result (switch on): would 22890=1, fixed 22891=0, fixed hh 22892=1, errors 22903=0",
+            "ts3fixes: xplossbuffs result (switch off): would 22890=1, fixed 22891=0, fixed hh 22892=0, errors 22903=0"
           ]
         },
         "^FAIL\\b": {
@@ -335,31 +346,31 @@
         },
         "^ts3fixes: overmaxgoal result \\(switch off\\): would \\d+=[1-9]": {
           "match": [
-            "ts3fixes: overmaxgoal result (switch off): would 22893=1, fixed 22894=0, fixed hh 22895=0, errors 22880=0"
+            "ts3fixes: overmaxgoal result (switch off): would 22893=1, fixed 22894=0, fixed hh 22895=0, errors 22904=0"
           ],
           "noMatch": [
-            "ts3fixes: overmaxgoal result (switch off): would 22893=0, fixed 22894=0, fixed hh 22895=0, errors 22880=0",
-            "ts3fixes: overmaxgoal result (switch on): would 22893=1, fixed 22894=1, fixed hh 22895=0, errors 22880=0",
-            "overmaxgoal result (switch off): would 22893=1, fixed 22894=0, fixed hh 22895=0, errors 22880=0"
+            "ts3fixes: overmaxgoal result (switch off): would 22893=0, fixed 22894=0, fixed hh 22895=0, errors 22904=0",
+            "ts3fixes: overmaxgoal result (switch on): would 22893=1, fixed 22894=1, fixed hh 22895=0, errors 22904=0",
+            "overmaxgoal result (switch off): would 22893=1, fixed 22894=0, fixed hh 22895=0, errors 22904=0"
           ]
         },
         "^ts3fixes: overmaxgoal result \\(switch on\\): .*fixed \\d+=[1-9]": {
           "match": [
-            "ts3fixes: overmaxgoal result (switch on): would 22893=1, fixed 22894=1, fixed hh 22895=0, errors 22880=0"
+            "ts3fixes: overmaxgoal result (switch on): would 22893=1, fixed 22894=1, fixed hh 22895=0, errors 22904=0"
           ],
           "noMatch": [
-            "ts3fixes: overmaxgoal result (switch on): would 22893=1, fixed 22894=0, fixed hh 22895=0, errors 22880=0",
-            "ts3fixes: overmaxgoal result (switch off): would 22893=1, fixed 22894=0, fixed hh 22895=0, errors 22880=0",
-            "overmaxgoal result (switch on): would 22893=1, fixed 22894=1, fixed hh 22895=0, errors 22880=0"
+            "ts3fixes: overmaxgoal result (switch on): would 22893=1, fixed 22894=0, fixed hh 22895=0, errors 22904=0",
+            "ts3fixes: overmaxgoal result (switch off): would 22893=1, fixed 22894=0, fixed hh 22895=0, errors 22904=0",
+            "overmaxgoal result (switch on): would 22893=1, fixed 22894=1, fixed hh 22895=0, errors 22904=0"
           ]
         },
         "^ts3fixes: overmaxgoal result .*errors \\d+=[1-9]": {
           "match": [
-            "ts3fixes: overmaxgoal result (switch on): would 22893=1, fixed 22894=1, fixed hh 22895=0, errors 22880=2"
+            "ts3fixes: overmaxgoal result (switch on): would 22893=1, fixed 22894=1, fixed hh 22895=0, errors 22904=2"
           ],
           "noMatch": [
-            "ts3fixes: overmaxgoal result (switch on): would 22893=1, fixed 22894=1, fixed hh 22895=0, errors 22880=0",
-            "ts3fixes: overmaxgoal result (switch off): would 22893=1, fixed 22894=0, fixed hh 22895=0, errors 22880=0"
+            "ts3fixes: overmaxgoal result (switch on): would 22893=1, fixed 22894=1, fixed hh 22895=0, errors 22904=0",
+            "ts3fixes: overmaxgoal result (switch off): would 22893=1, fixed 22894=0, fixed hh 22895=0, errors 22904=0"
           ]
         },
         "^FAIL\\b": {

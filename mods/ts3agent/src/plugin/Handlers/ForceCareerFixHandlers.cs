@@ -13,7 +13,7 @@ namespace Ts3Agent
 {
     // Forced repros of ts3fixes CareerFix.cs (docs/2035). Five steps, each {op: "setup"|"trigger"|"read"|"end"}; "read" returns
     // "line" = "<sw> force (switch off|on): <facts>; would n, fixed n, errors n; verdict: BROKEN|FIXED|NOBUG" and the counter deltas
-    // since setup (slots: errors 22880; would / fixed / fixed hh per fix from 22881 in threes). "end" undoes what the setups made
+    // since setup (slots: would / fixed / fixed hh per fix from 22881 in threes; errors per fix from 22900, one each). "end" undoes what the setups made
     // (hired Sims quit, an added buff removed). Every Sim is hired with EA's own join (Sim.AcquireOccupation, no UI).
     //   careerclonefresh_force: two NPC adults with no job (and no quit Business career) hired into Business; read compares their
     //     Business.mMeetingsOnLastNDays with each other and with the static career's (EA's Clone is a MemberwiseClone).
@@ -21,8 +21,9 @@ namespace Ts3Agent
     //     daily reports alarm live; trigger = EA's SetLevel to the next such level (EA's UpdateReportsAndReviewsAlarm removes it).
     //   skillstipendload_force: an NPC hired into a self-employed (SkillBasedCareer) job, whose weekly stipend alarm EA arms at
     //     hire; trigger = EA's LeaveJob(kQuit); read: is the alarm still in place (the off arm's leaked alarm is removed then).
-    //   xplossbuffs_force: a household Sim (the fix skips every non-selectable Sim) with a self-employed job (hired if none)
-    //     and the Jobtastic buff; trigger = EA's UpdateXp with a loss of a tenth of the level goal; the career's xp is put back.
+    //   xplossbuffs_force: setup {who: "npc"|"household"}: an NPC adult hired into a self-employed job, or a household Sim
+    //     with an xp career (hired into a self-employed job if none), given the Jobtastic buff; trigger = EA's UpdateXp with a
+    //     loss of a tenth of the level goal; the career's xp is put back. A setup with the same `who` reuses its Sim.
     //   overmaxgoal_force: an NPC with a self-employed job (hired); trigger = mOvermaxLevel 0 for one EA GetCurrentLevelGoalXp.
     public static partial class Handlers
     {
@@ -36,7 +37,7 @@ namespace Ts3Agent
         }
 
         const BindingFlags kCfxInst = BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public;
-        const int kCfxErr = 22880;
+        const int kCfxErr0 = 22900;  // errors of the fix whose would slot is 22881 + 3k: 22900 + k
         static readonly List<SimDescription> sCfxHired = new List<SimDescription>();  // quit again by op end
         static readonly Dictionary<string, int[]> sCfxBase = new Dictionary<string, int[]>(), sCfxEnd = new Dictionary<string, int[]>();
         static Sim sCfxBuffSim;  // the Sim xplossbuffs_force gave the Jobtastic buff
@@ -44,7 +45,7 @@ namespace Ts3Agent
         static int[] CfxCounters()
         {
             int[] c = AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[];
-            if (c == null || c.Length <= 22899) throw new McpException("ts3fixes counters missing or too short (ts3fixes not loaded, or an older package)");
+            if (c == null || c.Length <= 22905) throw new McpException("ts3fixes counters missing or too short (ts3fixes not loaded, or an older package)");
             return c;
         }
 
@@ -118,8 +119,9 @@ namespace Ts3Agent
             dWould = e[would] - b[would];
             int npc = e[would + 1] - b[would + 1], hh = e[would + 2] - b[would + 2];
             dFixed = npc + hh;
-            dErr = e[kCfxErr] - b[kCfxErr];
-            r["would_" + would] = dWould; r["fixed_" + (would + 1)] = npc; r["fixed_hh_" + (would + 2)] = hh; r["errors_" + kCfxErr] = dErr;
+            int errSlot = kCfxErr0 + (would - 22881) / 3;
+            dErr = e[errSlot] - b[errSlot];
+            r["would_" + would] = dWould; r["fixed_" + (would + 1)] = npc; r["fixed_hh_" + (would + 2)] = hh; r["errors_" + errSlot] = dErr;
             return "would " + dWould + ", fixed " + dFixed + ", errors " + dErr;
         }
 
@@ -327,6 +329,7 @@ namespace Ts3Agent
         // ---- xplossbuffs ------------------------------------------------------------------------------------------------
         static XpBasedCareer sXlbCareer;
         static float sXlbLoss, sXlbDelta, sXlbMult;
+        static bool sXlbNpc;
 
         static object ForceXpLossBuffs(Args a)
         {
@@ -339,10 +342,26 @@ namespace Ts3Agent
             if (multF == null) throw new McpException("xplossbuffs_force: XpBasedCareer.kJobtasticMultiple not found");
             if (op == "setup")
             {
-                sXlbCareer = null;
+                string who = a.Str("who", "household");
+                if (who != "npc" && who != "household") throw new McpException("xplossbuffs_force: who npc|household");
+                bool npc = who == "npc";
                 Sim s = null;
-                foreach (Sim x in Sims3.Gameplay.Queries.GetObjects<Sim>())
-                    if (x != null && x.IsSelectable && !x.HasBeenDestroyed && x.BuffManager != null && x.SimDescription != null && x.SimDescription.Occupation is XpBasedCareer) { s = x; break; }
+                if (sXlbCareer != null && sXlbNpc == npc)
+                {
+                    Sim prev = sXlbCareer.OwnerDescription == null ? null : sXlbCareer.OwnerDescription.CreatedSim;
+                    if (prev != null && !prev.HasBeenDestroyed && prev.BuffManager != null && prev.SimDescription.Occupation == sXlbCareer) s = prev;
+                }
+                sXlbCareer = null;
+                if (s == null && npc)
+                {
+                    OccupationNames job = CfxSkillJob();
+                    s = CfxPick(true, job, null);
+                    if (s == null) throw new McpException("xplossbuffs_force: no NPC adult with no job (and no quit " + job + " career)");
+                    CfxHire(s, job, false);
+                }
+                if (s == null)
+                    foreach (Sim x in Sims3.Gameplay.Queries.GetObjects<Sim>())
+                        if (x != null && x.IsSelectable && !x.HasBeenDestroyed && x.BuffManager != null && x.SimDescription != null && x.SimDescription.Occupation is XpBasedCareer) { s = x; break; }
                 if (s == null)
                 {
                     s = CfxPick(false, CfxSkillJob(), null);
@@ -351,6 +370,11 @@ namespace Ts3Agent
                 }
                 XpBasedCareer c = s.SimDescription.Occupation as XpBasedCareer;
                 if (c == null || s.BuffManager == null) throw new McpException("xplossbuffs_force: no XpBasedCareer on " + s.FullName);
+                if (sCfxBuffSim != null && sCfxBuffSim != s)
+                {
+                    if (!sCfxBuffSim.HasBeenDestroyed && sCfxBuffSim.BuffManager != null) sCfxBuffSim.BuffManager.RemoveElement(BuffNames.Jobtastic);  // the other arm's Sim
+                    sCfxBuffSim = null;
+                }
                 if (!s.BuffManager.HasElement(BuffNames.Jobtastic))
                 {
                     if (!s.BuffManager.AddElement(BuffNames.Jobtastic, Origin.None)) throw new McpException("xplossbuffs_force: EA refused the Jobtastic buff on " + s.FullName);
@@ -363,10 +387,11 @@ namespace Ts3Agent
                 if (!(goal > 0f)) throw new McpException("xplossbuffs_force: no xp goal at this level");
                 sXlbLoss = -goal / 10f;
                 sXlbCareer = c;
+                sXlbNpc = npc;
                 CfxSnap("xplossbuffs", false);
                 sCfxEnd.Remove("xplossbuffs");
                 Dictionary<string, object> r = Util.Obj();
-                r["sim"] = s.FullName; r["career"] = c.Guid.ToString(); r["loss"] = sXlbLoss; r["jobtastic"] = sXlbMult;
+                r["sim"] = s.FullName; r["who"] = who; r["career"] = c.Guid.ToString(); r["loss"] = sXlbLoss; r["jobtastic"] = sXlbMult;
                 return r;
             }
             if (sXlbCareer == null) throw new McpException("xplossbuffs_force: run op setup first");
@@ -392,7 +417,7 @@ namespace Ts3Agent
             int w, fx, err;
             string counts = CfxDeltas("xplossbuffs", 22890, res, out w, out fx, out err);
             bool scaled = Math.Abs(sXlbDelta - sXlbLoss * sXlbMult) < 0.01f, plain = Math.Abs(sXlbDelta - sXlbLoss) < 0.01f;
-            res["line"] = "xplossbuffs force (switch " + CfxArm("xplossbuffs") + "): " + sXlbCareer.OwnerDescription.FullName + " with Jobtastic (x" + sXlbMult.ToString("0.###")
+            res["line"] = "xplossbuffs force (switch " + CfxArm("xplossbuffs") + "): " + (sXlbNpc ? "NPC " : "household ") + sXlbCareer.OwnerDescription.FullName + " with Jobtastic (x" + sXlbMult.ToString("0.###")
                 + "), UpdateXp " + sXlbLoss.ToString("0.###") + "; xp changed by " + sXlbDelta.ToString("0.###") + " (" + (scaled ? "scaled" : plain ? "unscaled" : "other") + "); " + counts
                 + "; verdict: " + CfxVerdict(err, scaled, w, plain, fx);
             return res;

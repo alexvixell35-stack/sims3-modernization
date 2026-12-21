@@ -15,9 +15,9 @@ nothing saved by the mod.
 **`overmaxgoal` makes the game harder for the player** (section 5): EA's bug makes overmax about 15% cheaper than tuned.
 It is on by default because the tunable's own comment says what EA meant.
 
-Several fixes touch code EA runs for household Sims only (`xplossbuffs`: EA returns early for an instantiated NPC;
-`embezzleclamp`: the event needs `ShouldShowNotification`; the stipend pays the active household only). For those the
-`hh` switch does the work; the base switch alone changes nothing visible.
+Some fixes touch code EA runs for household Sims only (`embezzleclamp`: the event needs `ShouldShowNotification`; the
+stipend pays the active household only). For those the `hh` switch does the work; the base switch alone changes nothing
+visible. `xplossbuffs` is not one of them: EA scales any instantiated Sim's loss, NPCs included.
 
 ## 1. `careerclonefresh`: every Sim of a job shares the static career's metric lists [verified; save identity inferred]
 
@@ -98,7 +98,9 @@ Several fixes touch code EA runs for household Sims only (`xplossbuffs`: EA retu
 - Fix: a hook before EA's method. For a loss it divides by the product of the buffs that will apply, so EA's
   multiplication gives the loss back; gains, `kApplyXpBonusToXpLoss`, a factor of 0, NaN or infinity are left alone.
   EA's body, simler's `TuningExtras` line included, runs unchanged.
-- Scope: the career's Sim (EA returns early for an instantiated NPC).
+- Scope: the career's Sim if instantiated (EA reads the buffs of `OwnerDescription.CreatedSim`, any Sim, no NPC test).
+  The base switch acts for NPCs, the `hh` switch for household, selected and unknown-scope Sims. Until 2026-12-21 the
+  hook skipped every non-selectable Sim (`IsNPC`), so the base switch never acted and NPC losses stayed scaled.
 
 ## 5. `overmaxgoal`: the overmax goal adds its "multiplier" [verified]
 
@@ -127,13 +129,16 @@ Several fixes touch code EA runs for household Sims only (`xplossbuffs`: EA retu
 - Forced repros `careerclonefresh-force`, `reportsalarmkeep-force`, `skillstipendload-force`, `xplossbuffs-force`,
   `overmaxgoal-force` (agent steps `<sw>_force` in ForceCareerFixHandlers.cs; they replace `careerclonefresh-force-off/-on`),
   queue `tools/harness/queues/force-pr1112-1221.json`. Each runs the switch off (verdict BROKEN) then on (verdict FIXED).
-- Counters: 22880 errors; would / fixed / fixed hh per fix: careerclonefresh 22881-22883, reportsalarmkeep 22884-22886,
+- Counters: would / fixed / fixed hh per fix: careerclonefresh 22881-22883, reportsalarmkeep 22884-22886,
   skillstipendload 22887-22889 (22899 stipend alarms dropped), xplossbuffs 22890-22892, overmaxgoal 22893-22895,
-  embezzleclamp 22896-22898. `CareerFixCheck result [<sw>]` writes one `<sw> result (switch on|off): ...` line per fix.
+  embezzleclamp 22896-22898. Errors, one slot per fix (every catch of that fix): careerclonefresh 22900,
+  reportsalarmkeep 22901, skillstipendload 22902, xplossbuffs 22903, overmaxgoal 22904, embezzleclamp 22905 (22880, the
+  shared errors slot until 2026-12-21, is unused). `CareerFixCheck result [<sw>]` writes one `<sw> result (switch on|off): ...` line per fix.
 - `embezzleclamp` has no forced repro: EA's event runs only for a selectable Sim and opens a modal choice dialog first, so
   a short job cannot drive it. In normal play `embezzleclamp_would` / `embezzleclamp_fixed_hh` count the cases.
-- `xplossbuffs` acts for selectable Sims only (the hook skips `IsNPC`), while EA's `UpdateXp` scales any instantiated
-  Sim's loss; kept as built, noted for review. Its repro uses a household Sim.
+- `xplossbuffs-force` runs four arms: both switches off on an NPC (BROKEN), the base switch alone on an NPC (FIXED,
+  fixed 22891), the base switch alone on a household Sim (still BROKEN: household Sims untouched without `hh`), both on
+  for the household Sim (FIXED, fixed hh 22892).
 - Built from code, not yet run in game.
 
 ## Not built

@@ -14119,7 +14119,7 @@
       "from": 22880,
       "to": 22919,
       "by": "svc-build-1221",
-      "what": "careerfix 22880-22899 (errors; would / fixed / fixed hh for careerclonefresh, reportsalarmkeep, skillstipendload, xplossbuffs, overmaxgoal, embezzleclamp; stipend dropped), 22900-22919 spare",
+      "what": "careerfix 22881-22899 (would / fixed / fixed hh for careerclonefresh, reportsalarmkeep, skillstipendload, xplossbuffs, overmaxgoal, embezzleclamp; stipend dropped), 22900-22905 errors per fix (same order), 22880 unused, 22906-22919 spare",
       "at": "2026-12-21T12:00:00.000Z",
       "worktree": "<worktree>"
     }
