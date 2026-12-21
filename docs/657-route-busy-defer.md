@@ -100,6 +100,12 @@ own snapshot (ini 0 / 1), 8 copies each.
 - must: `safespotdefer_asked` > 0 (the path is reached); report `safespotdefer_deferred`, `_ticks`, `_capped`, `_gaveup`.
 - must not: a crash, a script error, a household Sim in a `safespotdefer` count (spot check with the counter lines).
 
+**Forced repro: none (exempt, 2026-12-21).** `safespotdefer` acts only when ts3native's ROUTEBUSY (op 3, this PR's
+CI-built native) says the route worker holds +0x918 at that tick. The harness's `tested` asi has no ROUTEBUSY, and no step
+can make the worker hold the lock at a chosen tick. Read the counters instead: `SafeSpotDeferCheck("result")` writes
+`ts3fixes: safespotdefer result (switch on|off): would 8795=.., fixed 8790=.., errors 8796=..`; `safespotdefer_would` counts
+gated first searches with the switch off (ROUTEBUSY is not asked off: it serves a managed call). Built from code, not yet run in game.
+
 ## 6. Leads (same shape, not built here)
 
 - EA `Sim.RunIdleLogic` -> `RouteManager.IsOkToIdleAtCurrentLocation` under +0x918 (1209b lead 9, 3 of 7 stalls were lock918
