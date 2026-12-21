@@ -17,6 +17,8 @@ namespace Ts3Agent
     // then takes the situation away again. "read" answers the line with the verdict and the counter deltas since setup.
     public static partial class Handlers
     {
+        delegate void DsnVoidFn();
+
         static void RegisterForceDaycareSocialNull() { Dispatcher.Register("daycaresocialnull_force", ForceDaycareSocialNull); }
 
         const ulong kDsnFakeId = 0x0DA1CA5E0DA1CA5EUL;
@@ -82,8 +84,8 @@ namespace Ts3Agent
                 MethodInfo m = typeof(Household).GetMethod("TriggerSocialWorkerForChildAbuse", BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public);
                 if (m == null) throw new McpException("daycaresocialnull_force trigger: TriggerSocialWorkerForChildAbuse not found");
                 sDsnThrew = "none";
-                try { m.Invoke(sDsnHh, null); }
-                catch (TargetInvocationException e) { sDsnThrew = e.InnerException == null ? "TargetInvocationException" : e.InnerException.GetType().Name; }
+                try { ((DsnVoidFn)Delegate.CreateDelegate(typeof(DsnVoidFn), sDsnHh, m))(); }  // bind-ok: private concrete method; MethodInfo.Invoke on the swapped body throws TargetException
+                catch (Exception e) { sDsnThrew = e.GetType().Name; }
                 finally { DsnRemoveSit(); }
                 sDsnWatchAfter = (bool)DsnField(typeof(Household), "mbHouseholdUnderSocialServiceWatch").GetValue(sDsnHh);
                 if (sDsnWatchAfter) DsnField(typeof(Household), "mbHouseholdUnderSocialServiceWatch").SetValue(sDsnHh, false); // undo: EA's ResetSocialWorkerTrigger
