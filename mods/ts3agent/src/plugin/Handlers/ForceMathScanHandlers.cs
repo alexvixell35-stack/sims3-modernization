@@ -195,6 +195,8 @@ namespace Ts3Agent
         }
 
         // ---- ufogemweights ----
+        delegate void MsfVoidFn();  // EA's private TravelTo.GiveReward called like the game calls it, so the swapped hook runs
+
         static void MsfUfo()
         {
             Sim s = sMsfSim;
@@ -208,6 +210,7 @@ namespace Ts3Agent
             if (gems == null || gems.Length < 6 || moon == null || moon.Length < 2) throw new McpException("ufogemweights_force: gem list or Moon weights missing");
             gems = (RockGemMetal[])gems.Clone();
             InteractionInstance ii = (InteractionInstance)Activator.CreateInstance(travel, true);
+            MsfVoidFn giveFn = (MsfVoidFn)Delegate.CreateDelegate(typeof(MsfVoidFn), ii, give);  // bind-ok: private non-virtual method of TravelTo; MethodInfo.Invoke on the swapped body throws TargetException
             ii.InstanceActor = s;
             FieldInfo actorF = travel.GetField("Actor", BindingFlags.Public | BindingFlags.Instance);
             if (actorF != null) actorF.SetValue(ii, s);
@@ -223,7 +226,7 @@ namespace Ts3Agent
                 {
                     List<ObjectGuid> before = new List<ObjectGuid>();
                     foreach (RockGemMetalBase g in s.Inventory.FindAll<RockGemMetalBase>(false)) before.Add(g.ObjectId);
-                    give.Invoke(ii, null);
+                    giveFn();
                     foreach (RockGemMetalBase g in s.Inventory.FindAll<RockGemMetalBase>(false))
                     {
                         if (before.Contains(g.ObjectId)) continue;
