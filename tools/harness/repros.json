@@ -255753,5 +255753,185 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "bdayguests-force",
+    "bug": "A birthday party guest whose birthday is due never becomes a birthday Sim: BirthdayParty's constructor runs FindBirthdaySims while Guests is still empty, so EA's guest loop never sees a guest (no Birthday topic, BirthdaySims.Contains false) (docs/2549)",
+    "fix": "ts3fixes BdayGuests.cs: bdayguests (default ON, restores EA intent): after HouseParty.Prepare.TimeToInviteGuests, EA's guest loop runs on the guests now in Guests (IsDueToAgeUp, add to mBirthdaySims, Birthday topic); docs/2549",
+    "save": "Baseline-SV-Spring",
+    "note": "Case trace (decompiled BirthdayParty / HouseParty / HostedSituation): the BirthdayParty constructor calls FindBirthdaySims, which loops Host.Household.Sims, then Guests; Guests is empty there (HostedSituation keeps only GuestDescriptions) and is first filled in HouseParty.Prepare.TimeToInviteGuests, which returns at once unless the host is selectable and adds a guest only if SimAvailableForParty passes (not dead, not in daycare, not a resort worker on duty). No later EA step looks at due guests again, so a due guest stays out of BirthdaySims. The agent step picks a played-household host and an instantiated non-household NPC with no role, makes it due with EA's IsDueToAgeUp test (aging years past the stage length; vampires and elders skipped), builds the party with EA's constructor and enters EA's Prepare state 30 sim-min before the start, so the invite runs at once; a guest EA did not invite fails the step. Built 2026-12-21 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (guest in Guests, due, not in BirthdaySims), would 14240 >= 1. on: 'verdict: FIXED' (guest in BirthdaySims), fixed 13478 >= 1. errors 13479 = 0",
+    "switches": [
+      "bdayguests"
+    ],
+    "steps": [
+      {
+        "cmd": "set_speed",
+        "setup": true,
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "bdayguests": false
+        },
+        "mustMatch": "\"bdayguests\":false"
+      },
+      {
+        "cmd": "bdayguests_force",
+        "args": {
+          "op": "setup"
+        },
+        "note": "off arm: played-household host, a non-household NPC guest (child to adult) made due to age up (aging years past EA's stage length; restored at read)"
+      },
+      {
+        "cmd": "bdayguests_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 2,
+        "note": "EA's BirthdayParty constructor (FindBirthdaySims on the still-empty Guests), then EA's Prepare state: start 30 sim-min ahead, so Prepare.Init calls TimeToInviteGuests (the hooked method) at once and the guest joins Guests"
+      },
+      {
+        "cmd": "bdayguests_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off: the guest is in Guests and due but not a birthday Sim (EA's result); then the party ends and the aging years are put back"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BdayGuestsCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "bdayguests": true
+        },
+        "mustMatch": "\"bdayguests\":true"
+      },
+      {
+        "cmd": "bdayguests_force",
+        "args": {
+          "op": "setup"
+        },
+        "note": "on arm: played-household host, a non-household NPC guest (child to adult) made due to age up (aging years past EA's stage length; restored at read)"
+      },
+      {
+        "cmd": "bdayguests_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 2,
+        "note": "EA's BirthdayParty constructor (FindBirthdaySims on the still-empty Guests), then EA's Prepare state: start 30 sim-min ahead, so Prepare.Init calls TimeToInviteGuests (the hooked method) at once and the guest joins Guests"
+      },
+      {
+        "cmd": "bdayguests_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on: the hook added the guest to BirthdaySims with the Birthday topic; then the party ends and the aging years are put back"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BdayGuestsCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "bdayguests": true
+        },
+        "note": "back to the default (ON)"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "bdayguests_force",
+        "args": {
+          "op": "undo"
+        }
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "bdayguests": true
+        }
+      }
+    ],
+    "regexCases": {
+      "\"bdayguests\":false": {
+        "match": [
+          "{\"bdayguests\":false,\"counters\":{}}"
+        ],
+        "noMatch": [
+          "{\"bdayguests\":true,\"counters\":{}}"
+        ]
+      },
+      "\"bdayguests\":true": {
+        "match": [
+          "{\"bdayguests\":true,\"counters\":{}}"
+        ],
+        "noMatch": [
+          "{\"bdayguests\":false,\"counters\":{}}"
+        ]
+      },
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\":\"bdayguests force (switch off): guest Ann Smith (Teen) in Guests True, due to age up True, in BirthdaySims False; deltas would 14240=+1, fixed 13478=+0, errors 13479=+0; verdict: BROKEN\",\"would\":1,\"fixed\":0,\"errors\":0,\"undone\":\"party ended; aging years restored\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"bdayguests force (switch on): guest Ann Smith (Teen) in Guests True, due to age up True, in BirthdaySims True; deltas would 14240=+0, fixed 13478=+1, errors 13479=+0; verdict: FIXED\",\"would\":0,\"fixed\":1,\"errors\":0,\"undone\":\"party ended; aging years restored\"}",
+          "{\"line\":\"bdayguests force (switch off): guest Ann Smith (Teen) in Guests True, due to age up True, in BirthdaySims False; deltas would 14240=+0, fixed 13478=+0, errors 13479=+0; verdict: NOBUG\",\"would\":0,\"fixed\":0,\"errors\":0,\"undone\":\"party ended; aging years restored\"}",
+          "{\"line\":\"bdayguests force (switch off): guest Ann Smith (Teen) in Guests True, due to age up True, in BirthdaySims True; deltas would 14240=+0, fixed 13478=+0, errors 13479=+0; verdict: FIXED\",\"would\":0,\"fixed\":0,\"errors\":0,\"undone\":\"party ended; aging years restored\"}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\":\"bdayguests force (switch on): guest Ann Smith (Teen) in Guests True, due to age up True, in BirthdaySims True; deltas would 14240=+0, fixed 13478=+1, errors 13479=+0; verdict: FIXED\",\"would\":0,\"fixed\":1,\"errors\":0,\"undone\":\"party ended; aging years restored\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"bdayguests force (switch off): guest Ann Smith (Teen) in Guests True, due to age up True, in BirthdaySims False; deltas would 14240=+1, fixed 13478=+0, errors 13479=+0; verdict: BROKEN\",\"would\":1,\"fixed\":0,\"errors\":0,\"undone\":\"party ended; aging years restored\"}",
+          "{\"line\":\"bdayguests force (switch on): guest Ann Smith (Teen) in Guests True, due to age up True, in BirthdaySims False; deltas would 14240=+0, fixed 13478=+0, errors 13479=+0; verdict: BROKEN\",\"would\":0,\"fixed\":0,\"errors\":0,\"undone\":\"party ended; aging years restored\"}",
+          "{\"line\":\"bdayguests force (switch on): guest Ann Smith (Teen) in Guests True, due to age up True, in BirthdaySims False; deltas would 14240=+0, fixed 13478=+0, errors 13479=+0; verdict: NOBUG\",\"would\":0,\"fixed\":0,\"errors\":0,\"undone\":\"party ended; aging years restored\"}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "bdayguests result (switch off): would 14240=1, fixed 13478=0, errors 13479=0"
+        ],
+        "noMatch": [
+          "bdayguests result (switch off): would 14240=0, fixed 13478=0, errors 13479=0",
+          "bdayguests result (switch on): would 14240=1, fixed 13478=1, errors 13479=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "bdayguests result (switch on): would 14240=1, fixed 13478=1, errors 13479=0"
+        ],
+        "noMatch": [
+          "bdayguests result (switch on): would 14240=1, fixed 13478=0, errors 13479=0",
+          "bdayguests result (switch on): would 14240=1, fixed 13478=1, errors 13479=1",
+          "bdayguests result (switch off): would 14240=1, fixed 13478=1, errors 13479=0",
+          "bdayguests result (switch on): would 14240=1, fixed 13478=1, errors 13479=10"
+        ]
+      }
+    }
   }
 ]

@@ -21,10 +21,12 @@ namespace Ts3Fixes
     // not yet in mBirthdaySims whose SimDescription.IsDueToAgeUp() (EA's test, unchanged) is added and gets EA's
     // ActiveTopic.AddToSim(sim, "Birthday").
     //
-    // Counters: [13478] guests made birthday Sims, [13479] errors. Check: Fixes.BdayGuestsCheck run|result (BdayGuestsChecks.cs).
+    // Counters: [13478] guests made birthday Sims (fixed), [13479] errors, [14240] guests that would have been made birthday
+    // Sims with the switch off (would; read-only count, EA's code alone ran). Check: Fixes.BdayGuestsCheck run|result
+    // (BdayGuestsChecks.cs). Forced repro: bdayguests-force (agent step bdayguests_force).
     public static partial class Fixes
     {
-        const int kBdgAdded = 13478, kBdgErrors = 13479;
+        const int kBdgAdded = 13478, kBdgErrors = 13479, kBdgWould = 14240;
         static readonly FieldInfo sBdgList = typeof(BirthdayParty).GetField("mBirthdaySims", kAnyAll);
 
         static void ApplyBdayGuests()
@@ -40,8 +42,9 @@ namespace Ts3Fixes
             return on && isGuest && !already && due;
         }
 
-        // EA's FindBirthdaySims guest loop and SetBirthdayTopic for the guests now in Guests. Returns how many were added.
-        internal static int BdgRun(BirthdayParty p)
+        // EA's FindBirthdaySims guest loop and SetBirthdayTopic for the guests now in Guests. Returns how many were added
+        // (apply) or would be added (!apply: read-only, nothing changes; an elder's IsDueToAgeUp rolls EA's die either way).
+        internal static int BdgRun(BirthdayParty p, bool apply)
         {
             List<Sim> list = sBdgList.GetValue(p) as List<Sim>;
             if (list == null || p.Guests == null) return 0;
@@ -50,9 +53,10 @@ namespace Ts3Fixes
             {
                 if (g == null || g.HasBeenDestroyed || g.SimDescription == null) continue;
                 if (!BdgAdd(true, true, list.Contains(g), g.SimDescription.IsDueToAgeUp())) continue;
+                n++;
+                if (!apply) continue;
                 list.Add(g);
                 ActiveTopic.AddToSim(g, "Birthday");
-                n++;
             }
             return n;
         }
@@ -65,8 +69,9 @@ namespace Ts3Fixes
                 try
                 {
                     BirthdayParty p = ((HouseParty.Prepare)(object)this).Parent as BirthdayParty;
-                    if (p == null || !ShortcutOn("bdayguests")) return;
-                    PatchCounters()[kBdgAdded] += BdgRun(p);
+                    if (p == null) return;
+                    if (!ShortcutOn("bdayguests")) { PatchCounters()[kBdgWould] += BdgRun(p, false); return; }  // runtime off: EA's result kept
+                    PatchCounters()[kBdgAdded] += BdgRun(p, true);
                 }
                 catch (ResetException) { throw; }
                 catch (Exception) { PatchCounters()[kBdgErrors]++; }

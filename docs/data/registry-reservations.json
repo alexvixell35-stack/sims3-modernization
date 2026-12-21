@@ -14171,6 +14171,16 @@
       "what": "bdayguests 13478-13479 (13478 guests made birthday Sims, 13479 errors)",
       "at": "2026-12-21T23:30:00.000Z",
       "worktree": "<worktree>"
+    },
+    {
+      "id": "fixes-14240",
+      "kind": "fixes",
+      "from": 14240,
+      "to": 14249,
+      "by": "svc-build-1221",
+      "what": "bdayguests 14240-14249 (14240 guests that would have been made birthday Sims with the switch off; 14241-14249 spare)",
+      "at": "2026-12-21T23:30:00.000Z",
+      "worktree": "<worktree>"
     }
   ]
 }

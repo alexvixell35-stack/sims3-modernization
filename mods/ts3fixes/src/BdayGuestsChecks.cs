@@ -8,14 +8,20 @@ namespace Ts3Fixes
     {
         // BdayGuestsCheck run: rows for the pure decision (a guest not yet listed whose IsDueToAgeUp is true, switch on), the
         //   member found, and per running BirthdayParty the guests that are due and missing from BirthdaySims.
-        //   result  counters 13478-13479
+        //   result  one line, also written to ts3native.log (DiagLine): "bdayguests result (switch on|off): would 14240=n,
+        //           fixed 13478=n, errors 13479=n" (queue logRequire reads that line)
         public static object BdayGuestsCheck(string what)
         {
             int[] c = PatchCounters();
-            string counters = "bdayguests: added 13478=" + c[13478] + ", errors 13479=" + c[13479];
-            if (what == "result") return counters;
-            if (what != "run") return "bdayguests <run|result>";
             bool on = ShortcutOn("bdayguests");
+            string counters = "would " + kBdgWould + "=" + c[kBdgWould] + ", fixed " + kBdgAdded + "=" + c[kBdgAdded] + ", errors " + kBdgErrors + "=" + c[kBdgErrors];
+            if (what == "result")
+            {
+                string line = "bdayguests result (switch " + (on ? "on" : "off") + "): " + counters;
+                DiagLine(line);
+                return line;
+            }
+            if (what != "run") return "bdayguests <run|result>";
             bool rows = BdgAdd(true, true, false, true) && !BdgAdd(false, true, false, true) && !BdgAdd(true, false, false, true)
                 && !BdgAdd(true, true, true, true) && !BdgAdd(true, true, false, false);
             bool members = sBdgList != null;

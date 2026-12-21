@@ -34,13 +34,14 @@ makes. EA's test is used unchanged, elders included (EA's constructor tests hous
 |------|---------|
 | 13478 | guests made birthday Sims |
 | 13479 | errors |
+| 14240 | guests that would have been made birthday Sims with the switch off (EA's result kept) |
 
 ## Proof status
 
-Not run in game. Offline: build and the source checks. Force test to run later: make a guest due
-(`AgingYearsPassedSinceLastTransition` = stage length by reflection), throw a birthday party with that guest invited and
-let the invite step run. `BdayGuestsCheck run`: off, 1 guest due but not a birthday Sim; on, 0, 13478 counts 1, and the
-guest has the Birthday topic.
+Built from code on 2026-12-21, not yet run in game. Forced repro `bdayguests-force`, queue
+`tools/harness/queues/force-bdayguests-1221.json`. The agent step `bdayguests_force` makes an NPC guest due to age up,
+builds EA's birthday party and runs EA's invite step. Off: `verdict: BROKEN` and would 14240 counts. On: `verdict: FIXED`
+and fixed 13478 counts. Errors 13479 stay 0. `BdayGuestsCheck result` logs the line the queue reads.
 
 ## Overlap
 
