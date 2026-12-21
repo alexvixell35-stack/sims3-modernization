@@ -11196,6 +11196,16 @@
       "by": "alexvixell35-stack",
       "what": "bridgeguard (BridgeGuard.cs; first built as carseatbridge), contributor range, reserved by hand: free in source and registry",
       "at": "2026-12-02T16:00:00.000Z"
+    },
+    {
+      "id": "fixes-27360",
+      "kind": "fixes",
+      "from": 27360,
+      "to": 27369,
+      "by": "repro-1221",
+      "what": "#1036 repro block: 27360 carpoolskipmemo would, 27361 markerlotmemo would (SearchStallMemos.cs), 27362-27369 spare",
+      "at": "2026-12-21T13:00:00.000Z",
+      "worktree": "<worktree>"
     }
   ]
 }

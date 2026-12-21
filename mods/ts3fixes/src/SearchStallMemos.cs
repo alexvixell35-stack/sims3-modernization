@@ -38,10 +38,13 @@ namespace Ts3Fixes
     // Counters 8400-8409: carpoolskipmemo 8400 memo answers, 8401 EA calls stored, 8402 riders answered by the Run's first
     // call, 8403 check differences (must stay 0), 8404 errors; markerlotmemo 8405 memo answers, 8406 EA calls stored,
     // 8407 check differences (must stay 0), 8408 marker object events (answers dropped), 8409 errors.
+    // would (2026-12-21, #1036 block 27360-27369): 27360 carpoolskipmemo, a rider's EA check after the Run's first with the
+    // switch off (the memo would answer it); 27361 markerlotmemo, an EA lot count with the switch off (hook installed at load).
     public static partial class Fixes
     {
         const int kCpmHit = 8400, kCpmStored = 8401, kCpmRun = 8402, kCpmDiff = 8403, kCpmErr = 8404,
-            kMlmHit = 8405, kMlmStored = 8406, kMlmDiff = 8407, kMlmSetChanged = 8408, kMlmErr = 8409;
+            kMlmHit = 8405, kMlmStored = 8406, kMlmDiff = 8407, kMlmSetChanged = 8408, kMlmErr = 8409,
+            kCpmWould = 27360, kMlmWould = 27361;
         const int kWmVerifyEvery = 8;
 
         // ---- shared: when a stored world answer may be used ------------------------------------------------------------
@@ -72,12 +75,18 @@ namespace Ts3Fixes
         static bool sCpmOff;
 
         // Called by CsRun for a rider on the pickup lot. once: the Run's answer (EA's check does not read the Sim), 0 unknown,
-        // 1 skip, 2 ride.
+        // 1 skip, 2 ride, 3 EA asked with the switch off (no answer kept).
         static bool CpmSkip(CsSkipFn ea, Sim rider, Lot start, Lot dest, ref int once)
         {
-            if (sCpmOff || start == null || dest == null || !ShortcutOn("carpoolskipmemo")) return ea(rider, start, dest);
+            if (sCpmOff || start == null || dest == null) return ea(rider, start, dest);
             int[] c = PatchCounters();
-            if (once != 0) { c[kCpmRun]++; return once == 1; }
+            if (!ShortcutOn("carpoolskipmemo"))
+            {
+                if (once != 0) c[kCpmWould]++;  // would: a repeat EA check in the same Run (same lots, the rider is not read)
+                once = 3;
+                return ea(rider, start, dest);
+            }
+            if (once == 1 || once == 2) { c[kCpmRun]++; return once == 1; }
             bool r;
             try { r = CpmAnswer(ea, rider, start, dest, c); }
             catch (ResetException) { throw; }
@@ -161,15 +170,16 @@ namespace Ts3Fixes
                 if (o is UnchartedIslandMarker) { sMlm.Clear(); PatchCounters()[kMlmSetChanged]++; }
             }
             catch (ResetException) { throw; }
-            catch (Exception) { sMlm.Clear(); }
+            catch (Exception) { sMlm.Clear(); PatchCounters()[kMlmErr]++; }
         }
 
         public static class MlmHook
         {
             public static bool HasHook(Lot lot)
             {
-                if (sMlmOff || lot == null || lot.IsWorldLot || !ShortcutOn("markerlotmemo")) return HasOrig(lot);
+                if (sMlmOff || lot == null || lot.IsWorldLot) return HasOrig(lot);
                 int[] c = PatchCounters();
+                if (!ShortcutOn("markerlotmemo")) { c[kMlmWould]++; return HasOrig(lot); }  // would: EA's lot walk, no memo
                 try { return MlmAnswer(lot, c); }
                 catch (ResetException) { throw; }
                 catch (Exception) { c[kMlmErr]++; return HasOrig(lot); }
@@ -229,10 +239,24 @@ namespace Ts3Fixes
             return sMlmForeign;
         }
 
-        // reflect_call Ts3Fixes.Fixes.SearchStallMemoCheck result: the counters and state of both memos
+        // reflect_call Ts3Fixes.Fixes.SearchStallMemoCheck result: the counters and state of both memos; "result" also writes one
+        // would/fixed/errors line per switch to ts3native.log
         public static object SearchStallMemoCheck(string what)
         {
             int[] c = PatchCounters();
+            if (what == "result")
+            {
+                string a = "carpoolskipmemo result (switch " + (ShortcutOn("carpoolskipmemo") ? "on" : "off") + "): would " + kCpmWould + "=" + c[kCpmWould]
+                    + ", fixed " + kCpmHit + "+" + kCpmRun + "=" + (c[kCpmHit] + c[kCpmRun]) + ", errors " + kCpmErr + "=" + c[kCpmErr]
+                    + ", differences " + kCpmDiff + "=" + c[kCpmDiff] + ", stored " + kCpmStored + "=" + c[kCpmStored] + (sCpmOff ? ", off for the session" : "");
+                string b = "markerlotmemo result (switch " + (ShortcutOn("markerlotmemo") ? "on" : "off") + "): would " + kMlmWould + "=" + c[kMlmWould]
+                    + ", fixed " + kMlmHit + "=" + c[kMlmHit] + ", errors " + kMlmErr + "=" + c[kMlmErr] + ", differences " + kMlmDiff + "=" + c[kMlmDiff]
+                    + ", stored " + kMlmStored + "=" + c[kMlmStored] + ", marker events " + kMlmSetChanged + "=" + c[kMlmSetChanged]
+                    + (sMlmReady ? "" : ", not installed") + (sMlmOff ? ", off for the session" : "");
+                DiagLine(a);
+                DiagLine(b);
+                return a + "; " + b;
+            }
             return "carpoolskipmemo " + (ShortcutOn("carpoolskipmemo") ? "on" : "off") + (sCpmOff ? " (off for the session)" : "")
                 + ": memo answers " + c[kCpmHit] + ", EA calls stored " + c[kCpmStored] + ", riders from the Run's first call " + c[kCpmRun]
                 + ", differences " + c[kCpmDiff] + ", errors " + c[kCpmErr] + ", pairs " + sCpm.Count
