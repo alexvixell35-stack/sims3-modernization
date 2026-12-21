@@ -63,6 +63,13 @@ namespace Ts3Agent
             return m;
         }
 
+        delegate float CfxFloatFn();  // EA's protected GetCurrentLevelGoalXp called like the game calls it, so the swapped hook runs
+
+        static float CfxGoalXp(MethodInfo goalM, XpBasedCareer c)
+        {
+            return ((CfxFloatFn)Delegate.CreateDelegate(typeof(CfxFloatFn), c, goalM))();  // bind-ok: protected non-virtual method declared on XpBasedCareer; MethodInfo.Invoke on the swapped body throws TargetException
+        }
+
         // An instantiated human YA / adult with no job that is not in `taken`; NPC = not selectable, not in the active household,
         // not a service Sim; else a selectable Sim. `noQuit`: no quit career of that kind (EA would rejoin it instead of a Clone).
         static Sim CfxPick(bool npc, OccupationNames noQuit, List<Sim> taken)
@@ -383,7 +390,7 @@ namespace Ts3Agent
                 if (s.BuffManager.HasElement(BuffNames.HerbBasil)) throw new McpException("xplossbuffs_force: " + s.FullName + " has the Basil buff (pick another save state)");
                 sXlbMult = (float)multF.GetValue(null);
                 if (!(sXlbMult > 1.0001f || sXlbMult < 0.9999f)) throw new McpException("xplossbuffs_force: kJobtasticMultiple is 1, no scaling to show");
-                float goal = (float)goalM.Invoke(c, null);
+                float goal = CfxGoalXp(goalM, c);
                 if (!(goal > 0f)) throw new McpException("xplossbuffs_force: no xp goal at this level");
                 sXlbLoss = -goal / 10f;
                 sXlbCareer = c;
@@ -397,7 +404,7 @@ namespace Ts3Agent
             if (sXlbCareer == null) throw new McpException("xplossbuffs_force: run op setup first");
             if (op == "trigger")
             {
-                float saved = (float)xpF.GetValue(sXlbCareer), goal = (float)goalM.Invoke(sXlbCareer, null);
+                float saved = (float)xpF.GetValue(sXlbCareer), goal = CfxGoalXp(goalM, sXlbCareer);
                 float start = goal / 2f;  // under the goal (no level up) and above the loss times any multiplier (no clamp at 0)
                 CfxSnap("xplossbuffs", false);
                 try
@@ -463,7 +470,7 @@ namespace Ts3Agent
                 try
                 {
                     omF.SetValue(sOmgCareer, 0);
-                    sOmgGoal = (float)goalM.Invoke(sOmgCareer, null);
+                    sOmgGoal = CfxGoalXp(goalM, sOmgCareer);
                 }
                 finally { omF.SetValue(sOmgCareer, saved); }
                 CfxSnap("overmaxgoal", true);
