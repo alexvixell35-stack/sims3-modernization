@@ -228826,5 +228826,345 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "boatroutenull-force",
+    "bug": "Boat.RouteBoatToLandOnWayToPosition calls boat.CreateRoute() (RoutingComponent?.CreateRoute()) and SetOption2 on the result at once: a Sim seated in a disposed boat throws a NullReferenceException (7 natural NPC hits 12-02..12-11, GetOutOfBoat.Run on Go Home)",
+    "fix": "ts3fixes BoatRouteNull.cs: boatroutenull (default off), the call returns false (EA's failed-plan result) for a boat with no RoutingComponent at entry or lost during the call (PR 1070)",
+    "save": "Baseline-IP-Spring (any Isla Paradiso game: Island Paradise installed, sea near the active Sim, an NPC household of two)",
+    "note": "Case trace (decompiled Boat.RouteBoatToLandOnWayToPosition): the first statement after the posture read is boat.CreateRoute(), GameObject.CreateRoute returns RoutingComponent?.CreateRoute(), and GameObject.Dispose disposes and drops every component (mObjComponents = null), so a destroyed boat gives a null route and route.SetOption2 throws at once; EA has no fallback before it (the lot plan, the radial plan and the second CreateRoute all come after). Staging = boat_taxi_getout's (proven 12-17 in boatgetout-force): EA's water taxi, two NPCs board, the driver gets out, the taxi is destroyed under the passenger; gate: routing slots 0, posture SittingInBoat. Then EA's private RouteBoatToLandOnWayToPosition(passenger, land spot) through a bound delegate in a one-shot task, the call GetOutOfBoat.Run makes. Off = EA's body throws (would 3983 up, at entry); on = the hook answers false (fixed 3982 up). The during-the-call branch (boat disposed while a plan yields) is not forced: it shares the counters and the rule BrnBoatGone. Built 2026-12-21 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (EA's call threw NullReferenceException). on: 'verdict: FIXED' (returned False). errors 0. Counters: off would 3983 up; on fixed 3982 up; errors 3984 = 0.",
+    "switches": [
+      "boatroutenull"
+    ],
+    "steps": [
+      {
+        "cmd": "test_env",
+        "args": {
+          "mode": "fixed",
+          "season": "spring",
+          "weather": "sunny",
+          "weather_hours": 12,
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 3,
+        "note": "10:00, sunny"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "boatroutenull": false
+        },
+        "mustMatch": "\"boatroutenull\":false",
+        "waitS": 1,
+        "note": "arm off (RouteBoatToLandOnWayToPosition's hook is always installed, EaFixes.cs: the switch is read per call)"
+      },
+      {
+        "cmd": "boatroutenull_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 2,
+        "mustMatch": "^(?=.*\"boat\":\"BoatTaxi\")(?=.*\"hands_free\":true)",
+        "hollow": "no water taxi made (Island Paradise missing, no sea near the active Sim, or no NPC household with two fitting Sims)",
+        "note": "off arm, TEST-ONLY: EA's water taxi by the shore, two NPCs of one household on the shore (boat_taxi_getout's staging)"
+      },
+      {
+        "cmd": "boatroutenull_force",
+        "args": {
+          "op": "stage"
+        },
+        "waitS": 0,
+        "max": 2000,
+        "note": "off arm: one stage per call until the taxi is destroyed under the seated passenger",
+        "until": {
+          "cmd": "boatroutenull_force",
+          "args": {
+            "op": "stage"
+          },
+          "all": [
+            {
+              "path": "stage",
+              "equals": "taxi destroyed"
+            }
+          ],
+          "everyS": 3,
+          "maxS": 300,
+          "hollow": "the passenger never sat alone in the destroyed taxi (the stage names where it stopped)"
+        }
+      },
+      {
+        "cmd": "boatroutenull_force",
+        "args": {
+          "op": "stage"
+        },
+        "waitS": 1,
+        "max": 2000,
+        "mustMatch": "BoatTaxi destroyed, routing slots 0: posture SittingInBoat",
+        "hollow": "the destroyed taxi does not hold the passenger in the boat posture",
+        "note": "off arm setup gate: a Sim seated in a destroyed boat (the natural boatroutenull state)"
+      },
+      {
+        "cmd": "boatroutenull_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 0,
+        "mustMatch": "\"routing_component\":\"null\"",
+        "note": "off arm: EA's Boat.RouteBoatToLandOnWayToPosition(passenger, land spot) once in a one-shot task",
+        "until": {
+          "cmd": "boatroutenull_force",
+          "args": {
+            "op": "stage"
+          },
+          "all": [
+            {
+              "path": "stage",
+              "equals": "done"
+            }
+          ],
+          "everyS": 2,
+          "maxS": 60,
+          "hollow": "EA's call never returned or threw"
+        }
+      },
+      {
+        "cmd": "boatroutenull_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BoatRouteNullCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "boatroutenull_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 10,
+        "note": "off arm: the passenger left in the destroyed taxi's posture gets EA's reset"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "boatroutenull": true
+        },
+        "mustMatch": "\"boatroutenull\":true",
+        "waitS": 1,
+        "note": "arm on (RouteBoatToLandOnWayToPosition's hook is always installed, EaFixes.cs: the switch is read per call)"
+      },
+      {
+        "cmd": "boatroutenull_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 2,
+        "mustMatch": "^(?=.*\"boat\":\"BoatTaxi\")(?=.*\"hands_free\":true)",
+        "hollow": "no water taxi made (Island Paradise missing, no sea near the active Sim, or no NPC household with two fitting Sims)",
+        "note": "on arm, TEST-ONLY: EA's water taxi by the shore, two NPCs of one household on the shore (boat_taxi_getout's staging)"
+      },
+      {
+        "cmd": "boatroutenull_force",
+        "args": {
+          "op": "stage"
+        },
+        "waitS": 0,
+        "max": 2000,
+        "note": "on arm: one stage per call until the taxi is destroyed under the seated passenger",
+        "until": {
+          "cmd": "boatroutenull_force",
+          "args": {
+            "op": "stage"
+          },
+          "all": [
+            {
+              "path": "stage",
+              "equals": "taxi destroyed"
+            }
+          ],
+          "everyS": 3,
+          "maxS": 300,
+          "hollow": "the passenger never sat alone in the destroyed taxi (the stage names where it stopped)"
+        }
+      },
+      {
+        "cmd": "boatroutenull_force",
+        "args": {
+          "op": "stage"
+        },
+        "waitS": 1,
+        "max": 2000,
+        "mustMatch": "BoatTaxi destroyed, routing slots 0: posture SittingInBoat",
+        "hollow": "the destroyed taxi does not hold the passenger in the boat posture",
+        "note": "on arm setup gate: a Sim seated in a destroyed boat (the natural boatroutenull state)"
+      },
+      {
+        "cmd": "boatroutenull_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 0,
+        "mustMatch": "\"routing_component\":\"null\"",
+        "note": "on arm: EA's Boat.RouteBoatToLandOnWayToPosition(passenger, land spot) once in a one-shot task",
+        "until": {
+          "cmd": "boatroutenull_force",
+          "args": {
+            "op": "stage"
+          },
+          "all": [
+            {
+              "path": "stage",
+              "equals": "done"
+            }
+          ],
+          "everyS": 2,
+          "maxS": 60,
+          "hollow": "EA's call never returned or threw"
+        }
+      },
+      {
+        "cmd": "boatroutenull_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BoatRouteNullCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed 3982=[1-9]\\d*, errors 3984=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "boatroutenull_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 10,
+        "note": "on arm: the passenger left in the destroyed taxi's posture gets EA's reset"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "boatroutenull": false
+        },
+        "note": "switch back to the default (off)"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "boatroutenull_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "reset a passenger left in a destroyed taxi"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "boatroutenull": false
+        },
+        "note": "switch back to the default (off)"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\":\"boatroutenull force (switch off): Ann Lee seated in a destroyed BoatTaxi (RoutingComponent null), EA's RouteBoatToLandOnWayToPosition threw NullReferenceException; case seen and EA's code ran 1, fix acted 0, errors 0; verdict: BROKEN\",\"would_3983\":1,\"fixed_3982\":0,\"errors_3984\":0}"
+        ],
+        "noMatch": [
+          "{\"line\":\"boatroutenull force (switch on): Ann Lee seated in a destroyed BoatTaxi (RoutingComponent null), EA's RouteBoatToLandOnWayToPosition returned False; case seen and EA's code ran 0, fix acted 1, errors 0; verdict: FIXED\",\"would_3983\":0,\"fixed_3982\":1,\"errors_3984\":0}",
+          "{\"line\":\"boatroutenull force (switch off): Ann Lee seated in a destroyed BoatTaxi (RoutingComponent null), EA's RouteBoatToLandOnWayToPosition threw NullReferenceException; case seen and EA's code ran 0, fix acted 0, errors 0; verdict: NOBUG\",\"would_3983\":0,\"fixed_3982\":0,\"errors_3984\":0}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\":\"boatroutenull force (switch on): Ann Lee seated in a destroyed BoatTaxi (RoutingComponent null), EA's RouteBoatToLandOnWayToPosition returned False; case seen and EA's code ran 0, fix acted 1, errors 0; verdict: FIXED\",\"would_3983\":0,\"fixed_3982\":1,\"errors_3984\":0}"
+        ],
+        "noMatch": [
+          "{\"line\":\"boatroutenull force (switch off): Ann Lee seated in a destroyed BoatTaxi (RoutingComponent null), EA's RouteBoatToLandOnWayToPosition threw NullReferenceException; case seen and EA's code ran 1, fix acted 0, errors 0; verdict: BROKEN\",\"would_3983\":1,\"fixed_3982\":0,\"errors_3984\":0}",
+          "{\"line\":\"boatroutenull force (switch on): Ann Lee seated in a destroyed BoatTaxi (RoutingComponent null), EA's RouteBoatToLandOnWayToPosition returned False; case seen and EA's code ran 1, fix acted 1, errors 0; verdict: NOBUG\",\"would_3983\":1,\"fixed_3982\":1,\"errors_3984\":0}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "boatroutenull result (switch off): would 3983=1, fixed 3982=0, errors 3984=0"
+        ],
+        "noMatch": [
+          "boatroutenull result (switch off): would 3983=0, fixed 3982=0, errors 3984=0",
+          "boatroutenull result (switch on): would 3983=1, fixed 3982=1, errors 3984=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed 3982=[1-9]\\d*, errors 3984=0\\b": {
+        "match": [
+          "boatroutenull result (switch on): would 3983=1, fixed 3982=1, errors 3984=0"
+        ],
+        "noMatch": [
+          "boatroutenull result (switch on): would 3983=1, fixed 3982=0, errors 3984=0",
+          "boatroutenull result (switch on): would 3983=1, fixed 3982=1, errors 3984=2",
+          "boatroutenull result (switch off): would 3983=1, fixed 3982=1, errors 3984=0"
+        ]
+      },
+      "\"boatroutenull\":false": {
+        "match": [
+          "{\"boatroutenull\":false}"
+        ],
+        "noMatch": [
+          "{\"boatroutenull\":true}"
+        ]
+      },
+      "\"boatroutenull\":true": {
+        "match": [
+          "{\"boatroutenull\":true}"
+        ],
+        "noMatch": [
+          "{\"boatroutenull\":false}"
+        ]
+      },
+      "^(?=.*\"boat\":\"BoatTaxi\")(?=.*\"hands_free\":true)": {
+        "match": [
+          "{\"queued\":true,\"boat\":\"BoatTaxi\",\"routing_slots\":4,\"hands_free\":true}"
+        ],
+        "noMatch": [
+          "{\"boat\":\"BoatTaxi\",\"hands_free\":false}",
+          "{\"boat\":\"Speedboat\",\"hands_free\":true}"
+        ]
+      },
+      "BoatTaxi destroyed, routing slots 0: posture SittingInBoat": {
+        "match": [
+          "boat_taxi_getout: Ann Lee (npc) taxi destroyed, BoatTaxi destroyed, routing slots 0: posture SittingInBoat, seat None, on land no"
+        ],
+        "noMatch": [
+          "boat_taxi_getout: Ann Lee (npc) taxi destroyed, BoatTaxi destroyed, routing slots 4: posture SittingInBoat",
+          "boat_taxi_getout: Ann Lee (npc) driver out, BoatTaxi, routing slots 4: posture Standing"
+        ]
+      },
+      "\"routing_component\":\"null\"": {
+        "match": [
+          "{\"called\":true,\"routing_component\":\"null\"}"
+        ],
+        "noMatch": [
+          "{\"called\":true,\"routing_component\":\"present\"}"
+        ]
+      }
+    }
   }
 ]

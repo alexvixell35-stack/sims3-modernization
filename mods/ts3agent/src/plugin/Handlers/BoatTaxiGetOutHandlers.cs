@@ -27,6 +27,7 @@ namespace Ts3Agent
     //   GetRoutingSlotForSeatSlot(Slot.None) -> RandomUtil.GetRandomObjectFromList(empty) throws (switch off) or answers
     //   false and GetOut goes on to land (switch on).
     //   boat_taxi_getout {setup: true} | {poll: true} (one stage per poll) | {end: true}
+    // boatroutenull_force (ForceBoatRouteNullHandlers.cs) uses the same staging and stops at "taxi destroyed" (sBtgRouteMode).
     // The answer's "line" reads the game state, the exception the GetOut call threw (caught here) and ts3fixes' counters
     // 9662-9664 as deltas from setup; script errors through NRaas ErrorTrap's OnScriptError when installed ("n/a" otherwise).
     public static partial class Handlers
@@ -47,7 +48,7 @@ namespace Ts3Agent
         static object BoatTaxiGetOut(Args a)
         {
             RequireLive();
-            if (a.Bool("setup", false)) return BtgSetup();
+            if (a.Bool("setup", false)) { sBtgRouteMode = false; return BtgSetup(); }
             if (a.Bool("end", false)) return BtgEnd();
             return BtgPoll();
         }
@@ -135,7 +136,7 @@ namespace Ts3Agent
 
         static string sBtgThrew;
         static int sBtgSlotsAfter = -1;
-        static bool sBtgCalled, sBtgReturned, sBtgDestroyed;
+        static bool sBtgCalled, sBtgReturned, sBtgDestroyed, sBtgRouteMode;
         static Vector3 sBtgBoatPos, sBtgBoatFwd;
         static int sBtgRemade;
         static Vector3 sBtgLand;
@@ -199,6 +200,7 @@ namespace Ts3Agent
                     break;
                 case "taxi destroyed":
                     if (!(sBtgPassenger.Posture is SittingInBoat)) { sBtgStage = "passenger left the boat posture before the call"; break; }
+                    if (sBtgRouteMode) break;  // boatroutenull_force: its own trigger makes EA's call (ForceBoatRouteNullHandlers.cs)
                     sBtgCalled = true;
                     Boat b = sBtgBoat;
                     Sim p = sBtgPassenger;

@@ -46,7 +46,13 @@ namespace Ts3Fixes
                     }
                 }
                 catch (Exception) { PatchCounters()[3984]++; }
-                if (!ShortcutOn("boatroutenull")) return RouteOrig(a, pos);
+                if (!ShortcutOn("boatroutenull"))
+                {
+                    // off: EA's body runs as before; a null reference out of it while the boat is gone (disposed during the
+                    // call) is the case the switch answers, so it is counted as seen with the switch off and rethrown as it was
+                    try { return RouteOrig(a, pos); }
+                    catch (NullReferenceException) { if (BrnBoatGone(a)) PatchCounters()[3983]++; throw; }
+                }
                 try { return RouteOrig(a, pos); }
                 catch (NullReferenceException)
                 {
@@ -67,6 +73,17 @@ namespace Ts3Fixes
                 catch (Exception) { return false; }
             }
             public bool RouteOrig(Sim a, Vector3 pos) { return false; } // receives Boat.RouteBoatToLandOnWayToPosition's original body
+        }
+
+        // 'result': one line "boatroutenull result (switch on|off): would 3983=<n>, fixed 3982=<n>, errors 3984=<n>, water would 9664=<n>, water fixed 9662=<n>, water errors 9663=<n>", also to ts3native.log
+        // (repro boatroutenull-force: [3983] seen with the switch off, [3982] returned false, [3984] errors).
+        public static string BoatRouteNullCheck(string op)
+        {
+            if (op != "result") return "boatroutenull <result>";
+            int[] c = PatchCounters();
+            string line = "boatroutenull result (switch " + (ShortcutOn("boatroutenull") ? "on" : "off") + "): would 3983=" + c[3983] + ", fixed 3982=" + c[3982] + ", errors 3984=" + c[3984] + ", water would 9664=" + c[9664] + ", water fixed 9662=" + c[9662] + ", water errors 9663=" + c[9663];
+            DiagLine(line);
+            return line;
         }
 
         // 2026-12-11 (leads, docs/2007 §1): the same null route in two interaction bodies. [verified, decompiled Boat.cs]
