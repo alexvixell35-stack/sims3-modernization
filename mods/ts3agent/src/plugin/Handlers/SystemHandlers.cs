@@ -29,6 +29,7 @@ namespace Ts3Agent
             RegisterOutfitStress(); // OutfitStressHandlers.cs
             RegisterThumbCensus(); // ThumbCensusHandlers.cs
             RegisterBoatGone(); // BoatGoneHandlers.cs
+            RegisterForceLetterMailNull(); // ForceLetterMailNullHandlers.cs, repro lettermailnull-force (docs/2529)
             RegisterBoatGetOutStress(); // BoatGetOutStressHandlers.cs
             RegisterBoatNoPathRepro(); // BoatNoPathReproHandlers.cs, docs/851
             RegisterRouteStorm(); // RouteStormHandlers.cs, docs/668

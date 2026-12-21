@@ -255753,5 +255753,200 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "lettermailnull-force",
+    "bug": "LoveLetter / KrakenInsuranceLetter.CreateLetterAndPlaceInMailbox call receiver.LotHome.FindMailbox() unchecked: a receiver with no home throws NullReferenceException, so the love-letter alarm never re-arms and a kraken attack skips the occupants' get-out (docs/2529)",
+    "fix": "ts3fixes LetterMailNull.cs (lettermailnull, default on): a receiver with no home or mailbox is skipped before EA's method, as Gift.SetGiftParametersAndPutInMailbox does (docs/2529)",
+    "save": "Baseline-SV-Spring",
+    "note": "Case trace: LoveLetter.CreateLetterAndPlaceInMailbox makes the letter out of world (CreateObjectOutOfWorld, EP8), sets its ids, then calls receiver.LotHome.FindMailbox().AddMail with no null check and no fallback; KrakenInsuranceLetter (EP10) is the same. A receiver with LotHome null (a homeless NPC: service or other homeless household) therefore always throws on the off arm; the agent step lettermailnull_force calls both methods directly for such an NPC (instantiated next to the selected Sim when none is in the world), as AttractionLoveLetterAlarm and DoKrakenAttack do, catches the throw and removes the stray letters. Built 2026-12-21 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off arm lettermailnull_would (14130) and _would_kraken (14131) +1; on arm lettermailnull_fixed (13360) and _fixed_kraken (13361) +1; lettermailnull_errors (13362) 0.",
+    "switches": [
+      "lettermailnull"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "lettermailnull": false
+        },
+        "waitS": 1,
+        "mustMatch": "\"lettermailnull\":false",
+        "note": "off arm: the hook stays installed (on at load), EA's method runs"
+      },
+      {
+        "cmd": "lettermailnull_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a human NPC with no home lot (instantiated next to the selected Sim when none is in the world)"
+      },
+      {
+        "cmd": "lettermailnull_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: EA's LoveLetter and KrakenInsuranceLetter.CreateLetterAndPlaceInMailbox for that NPC"
+      },
+      {
+        "cmd": "lettermailnull_force",
+        "args": {
+          "op": "read"
+        },
+        "waitS": 1,
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LetterMailNullCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "waitS": 1,
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "lettermailnull": true
+        },
+        "waitS": 1,
+        "mustMatch": "\"lettermailnull\":true",
+        "note": "on arm"
+      },
+      {
+        "cmd": "lettermailnull_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a human NPC with no home lot (instantiated next to the selected Sim when none is in the world)"
+      },
+      {
+        "cmd": "lettermailnull_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: EA's LoveLetter and KrakenInsuranceLetter.CreateLetterAndPlaceInMailbox for that NPC"
+      },
+      {
+        "cmd": "lettermailnull_force",
+        "args": {
+          "op": "read"
+        },
+        "waitS": 1,
+        "mustMatch": "\\(switch on\\).*verdict: FIXED"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LetterMailNullCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "waitS": 1,
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "lettermailnull": true
+        },
+        "waitS": 1,
+        "note": "back to the default (on)"
+      },
+      {
+        "cmd": "lettermailnull_force",
+        "args": {
+          "op": "cleanup"
+        },
+        "waitS": 1,
+        "note": "the NPC instantiated by setup, if any, is taken out again"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "lettermailnull": true
+        }
+      },
+      {
+        "cmd": "lettermailnull_force",
+        "args": {
+          "op": "cleanup"
+        }
+      }
+    ],
+    "regexCases": {
+      "\"lettermailnull\":false": {
+        "match": [
+          "{\"applied\":\"x\",\"lettermailnull\":false,\"savestackmap\":false}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"x\",\"lettermailnull\":true,\"savestackmap\":false}"
+        ]
+      },
+      "\"lettermailnull\":true": {
+        "match": [
+          "{\"applied\":\"x\",\"lettermailnull\":true,\"savestackmap\":false}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"x\",\"lettermailnull\":false,\"savestackmap\":true}"
+        ]
+      },
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\":\"lettermailnull force (switch off): receiver Ann Bo has no home lot; CreateLetterAndPlaceInMailbox: love threw NullReferenceException, kraken threw NullReferenceException; verdict: BROKEN; would 14130 +1, fixed 13360 +0, errors 13362 +0, kraken would 14131 +1, kraken fixed 13361 +0\",\"verdict\":\"BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"lettermailnull force (switch on): receiver Ann Bo has no home lot; CreateLetterAndPlaceInMailbox: love returned, kraken returned; verdict: FIXED; would 14130 +0, fixed 13360 +1, errors 13362 +0, kraken would 14131 +0, kraken fixed 13361 +1\",\"verdict\":\"FIXED\"}",
+          "{\"line\":\"lettermailnull force (switch on): receiver Ann Bo has no home lot; CreateLetterAndPlaceInMailbox: love returned, kraken returned; verdict: NOBUG; would 14130 +0, fixed 13360 +1, errors 13362 +0, kraken would 14131 +0, kraken fixed 13361 +1\",\"verdict\":\"NOBUG\"}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\":\"lettermailnull force (switch on): receiver Ann Bo has no home lot; CreateLetterAndPlaceInMailbox: love returned, kraken returned; verdict: FIXED; would 14130 +0, fixed 13360 +1, errors 13362 +0, kraken would 14131 +0, kraken fixed 13361 +1\",\"verdict\":\"FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"lettermailnull force (switch off): receiver Ann Bo has no home lot; CreateLetterAndPlaceInMailbox: love threw NullReferenceException, kraken threw NullReferenceException; verdict: BROKEN; would 14130 +1, fixed 13360 +0, errors 13362 +0, kraken would 14131 +1, kraken fixed 13361 +0\",\"verdict\":\"BROKEN\"}",
+          "{\"line\":\"lettermailnull force (switch on): receiver Ann Bo has no home lot; CreateLetterAndPlaceInMailbox: love returned, kraken returned; verdict: NOBUG; would 14130 +0, fixed 13360 +1, errors 13362 +0, kraken would 14131 +0, kraken fixed 13361 +1\",\"verdict\":\"NOBUG\"}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "\"lettermailnull result (switch off): would 14130=1, fixed 13360=0, errors 13362=0, kraken would 14131=1, kraken fixed 13361=0\""
+        ],
+        "noMatch": [
+          "\"lettermailnull result (switch off): would 14130=0, fixed 13360=0, errors 13362=0, kraken would 14131=0, kraken fixed 13361=0\"",
+          "\"lettermailnull result (switch on): would 14130=1, fixed 13360=1, errors 13362=0, kraken would 14131=1, kraken fixed 13361=1\""
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "\"lettermailnull result (switch on): would 14130=1, fixed 13360=1, errors 13362=0, kraken would 14131=1, kraken fixed 13361=1\""
+        ],
+        "noMatch": [
+          "\"lettermailnull result (switch on): would 14130=1, fixed 13360=1, errors 13362=2, kraken would 14131=1, kraken fixed 13361=1\"",
+          "\"lettermailnull result (switch on): would 14130=1, fixed 13360=0, errors 13362=0, kraken would 14131=1, kraken fixed 13361=0\"",
+          "\"lettermailnull result (switch off): would 14130=1, fixed 13360=0, errors 13362=0, kraken would 14131=1, kraken fixed 13361=0\""
+        ]
+      }
+    }
   }
 ]

@@ -7,12 +7,19 @@ namespace Ts3Fixes
     {
         // LetterMailNullCheck run: a letter is mailed only with a receiver, its description, a home lot and a mailbox (EA's
         //   gift rule). live: Sims in the world with no home or no mailbox (receivers EA's letter code would throw on).
-        //   result  counters 13360-13362
+        //   result  counters 13360-13362, 14130-14131, also written to ts3native.log as one "ts3fixes: lettermailnull result" line
         public static object LetterMailNullCheck(string what)
         {
             int[] c = PatchCounters();
-            string counters = "lettermailnull: love skipped 13360=" + c[13360] + ", kraken skipped 13361=" + c[13361] + ", errors 13362=" + c[13362];
-            if (what == "result") return counters;
+            string counters = "lettermailnull: love skipped 13360=" + c[13360] + ", kraken skipped 13361=" + c[13361] + ", errors 13362=" + c[13362]
+                + ", love would 14130=" + c[14130] + ", kraken would 14131=" + c[14131];
+            if (what == "result")
+            {
+                string line = "lettermailnull result (switch " + (ShortcutOn("lettermailnull") ? "on" : "off") + "): would 14130=" + c[14130]
+                    + ", fixed 13360=" + c[13360] + ", errors 13362=" + c[13362] + ", kraken would 14131=" + c[14131] + ", kraken fixed 13361=" + c[13361];
+                DiagLine(line);
+                return line;
+            }
             if (what != "run") return "lettermailnull <run|result>";
             bool on = ShortcutOn("lettermailnull");
             bool rows = LmnCanMail(true, true, true, true) && !LmnCanMail(false, true, true, true) && !LmnCanMail(true, false, true, true)

@@ -20,6 +20,11 @@
 
 Not run in game. Offline rows and a live count of Sims with no home or mailbox in `LetterMailNullCheck run`.
 
+Forced repro `lettermailnull-force`, queue `tools/harness/queues/force-lettermailnull-1221.json`. The agent step
+`lettermailnull_force` calls both EA methods for a homeless NPC, off arm then on arm. Counters: would 14130 (love) and
+14131 (kraken) with the switch off, fixed 13360 / 13361, errors 13362; `LetterMailNullCheck result` writes them to the log.
+Built from code, not yet run in game.
+
 Forced repro plan: call `KrakenInsuranceLetter.CreateLetterAndPlaceInMailbox` and `LoveLetter.CreateLetterAndPlaceInMailbox` for a homeless townie, and for a household whose mailbox was deleted with buydebug.
 - Off: NullReferenceException.
 - On: no exception; counters 13360 / 13361 count one each, no out-of-world letter left.

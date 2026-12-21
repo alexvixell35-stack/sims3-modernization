@@ -19,10 +19,11 @@ namespace Ts3Fixes
     // Fix: before EA's method, when the receiver has no LotHome or no mailbox, skip it (no letter made) as Gift does; the caller
     // then goes on. Everything else is EA's.
     //
-    // Counters: [13360] love letters skipped, [13361] kraken letters skipped, [13362] errors. Check: LetterMailNullChecks.cs.
+    // Counters: [13360] love letters skipped, [13361] kraken letters skipped, [13362] errors, [14130] love / [14131] kraken
+    // letters with no home or mailbox seen with the switch off (EA's method ran and threw). Check: LetterMailNullChecks.cs.
     public static partial class Fixes
     {
-        const int kLmnLove = 13360, kLmnKraken = 13361, kLmnErrors = 13362;
+        const int kLmnLove = 13360, kLmnKraken = 13361, kLmnErrors = 13362, kLmnWouldLove = 14130, kLmnWouldKraken = 14131;
 
         static void ApplyLetterMailNull()
         {
@@ -45,7 +46,8 @@ namespace Ts3Fixes
             {
                 Lot home = receiver != null ? receiver.LotHome : null;
                 if (LmnCanMail(receiver != null, receiver != null && receiver.SimDescription != null, home != null, home != null && home.FindMailbox() != null)) return false;
-                if (!ShortcutOn("lettermailnull")) return false;
+                // the detection above is read-only and the same on both arms, so the off arm counts what the fix would skip
+                if (!ShortcutOn("lettermailnull")) { c[counter == kLmnLove ? kLmnWouldLove : kLmnWouldKraken]++; return false; }
                 c[counter]++;
                 return true;
             }
