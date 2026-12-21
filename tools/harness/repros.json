@@ -255950,5 +255950,180 @@
     "switches": [
       "stagelightstuck"
     ]
+  },
+  {
+    "id": "magicvolunteerwait-forced",
+    "bug": "MagicianCareer+MagicianStageTricks.Run waits `while (!VolunteerSim.InteractionQueue.IsInteractionQueueEmpty()) { Sleep(0); CancelAllInteractions(); }` with no exit and no cap: it throws when the volunteer is destroyed (InteractionQueue null) and waits on for good when the volunteer's queue never empties (docs/2365)",
+    "fix": "ts3fixes ShowtimeLeads.cs: magicvolunteerwait (default on, EA intent), docs/2365",
+    "save": "Baseline-BP (any lot with the selected Sim; Showtime installed for MagicianCareer)",
+    "note": "Case trace (ilspycmd Sims3GameplaySystems MagicianCareer+MagicianStageTricks.Run): with VolunteerSim set, Run skips its own pick, adds StageComplete to the volunteer and enters the wait, which reads VolunteerSim.InteractionQueue each pass; Sim.Destroy nulls mInteractionQueue. repro_magicvolunteerwait makes a townie of another household next to the selected Sim, destroys it, makes the trick from EA's Singleton definition with that VolunteerSim and calls EA's Run on a one-shot task of its own. The hook (StlTrickHook.RunHook, swapped at load since the switch is on by default): OFF at run time counts would ([16040] magicvolunteerwait_would: volunteer gone at entry) and EA's Run throws NullReferenceException on the task (caught by the step); ON exits at the first frame ([12764] magicvolunteerwait_volunteer_gone) and Run returns false. Errors of the hook's own checks: [16041]. Built 2026-12-21 from code, not yet run in game.",
+    "expect": "OFF arm: magicvolunteerwait_would >= 1, EA's behaviour kept (Run throws on the gone volunteer); ON arm: magicvolunteerwait_volunteer_gone >= 1; magicvolunteerwait_errors 0. Built from code (repro-1221), not yet run in game.",
+    "fixesRequire": "magicvolunteerwait_would>=1,magicvolunteerwait_volunteer_gone>=1,magicvolunteerwait_errors<1",
+    "regexCases": {
+      "\"magicvolunteerwait\":false": {
+        "match": [
+          "{\"applied\":\"x\",\"magicvolunteerwait\":false,\"magicvolunteerwait_errors\":0}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"x\",\"magicvolunteerwait\":true,\"magicvolunteerwait_errors\":0}"
+        ]
+      },
+      "\"magicvolunteerwait\":true": {
+        "match": [
+          "{\"applied\":\"x\",\"magicvolunteerwait\":true,\"magicvolunteerwait_errors\":0}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"x\",\"magicvolunteerwait\":false,\"magicvolunteerwait_errors\":0}"
+        ]
+      },
+      "\"volunteerGone\":true": {
+        "match": [
+          "{\"scheduled\":true,\"volunteerGone\":true}"
+        ],
+        "noMatch": [
+          "{\"scheduled\":true,\"volunteerGone\":false}"
+        ]
+      },
+      "\"done\":true": {
+        "match": [
+          "{\"done\":true,\"returned\":false,\"threw\":\"NullReferenceException\"}"
+        ],
+        "noMatch": [
+          "{\"done\":false,\"returned\":false,\"threw\":\"\"}"
+        ]
+      },
+      "\"magicvolunteerwait_would\":[1-9]": {
+        "match": [
+          "{\"applied\":\"\",\"magicvolunteerwait_would\":1,\"magicvolunteerwait_errors\":0}",
+          "{\"magicvolunteerwait_would\":12}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"\",\"magicvolunteerwait_would\":0,\"magicvolunteerwait_errors\":0}"
+        ]
+      },
+      "\"magicvolunteerwait_volunteer_gone\":[1-9]": {
+        "match": [
+          "{\"applied\":\"\",\"magicvolunteerwait_volunteer_gone\":1,\"magicvolunteerwait_errors\":0}",
+          "{\"magicvolunteerwait_volunteer_gone\":12}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"\",\"magicvolunteerwait_volunteer_gone\":0,\"magicvolunteerwait_errors\":0}"
+        ]
+      },
+      "\"magicvolunteerwait_errors\":0[,}]": {
+        "match": [
+          "{\"magicvolunteerwait_volunteer_gone\":1,\"magicvolunteerwait_errors\":0,\"x\":1}",
+          "{\"magicvolunteerwait_errors\":0}"
+        ],
+        "noMatch": [
+          "{\"magicvolunteerwait_volunteer_gone\":1,\"magicvolunteerwait_errors\":3}",
+          "{\"magicvolunteerwait_errors\":10}"
+        ]
+      }
+    },
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "magicvolunteerwait": false
+        },
+        "note": "OFF arm: switch read-back",
+        "mustMatch": "\"magicvolunteerwait\":false",
+        "waitS": 1,
+        "max": 300
+      },
+      {
+        "cmd": "repro_magicvolunteerwait",
+        "args": {
+          "phase": "run"
+        },
+        "waitS": 3,
+        "mustMatch": "\"volunteerGone\":true",
+        "hollow": "the volunteer made for the trick was not gone",
+        "max": 300,
+        "note": "OFF arm: a gone volunteer, EA's MagicianStageTricks.Run on its own task"
+      },
+      {
+        "cmd": "repro_magicvolunteerwait",
+        "args": {
+          "phase": "result"
+        },
+        "waitS": 1,
+        "mustMatch": "\"done\":true",
+        "hollow": "EA's Run did not finish on its task",
+        "max": 300,
+        "note": "OFF arm: EA's Run finished (OFF: it throws on the gone volunteer's queue; ON: returns false)"
+      },
+      {
+        "cmd": "patches",
+        "args": {},
+        "note": "OFF: would-fix counted, EA's behaviour kept",
+        "mustMatch": "\"magicvolunteerwait_would\":[1-9]",
+        "waitS": 1,
+        "max": 300
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "magicvolunteerwait": true
+        },
+        "note": "ON arm: switch read-back",
+        "mustMatch": "\"magicvolunteerwait\":true",
+        "waitS": 1,
+        "max": 300
+      },
+      {
+        "cmd": "repro_magicvolunteerwait",
+        "args": {
+          "phase": "run"
+        },
+        "waitS": 3,
+        "mustMatch": "\"volunteerGone\":true",
+        "hollow": "the volunteer made for the trick was not gone",
+        "max": 300,
+        "note": "ON arm: a gone volunteer, EA's MagicianStageTricks.Run on its own task (fresh state)"
+      },
+      {
+        "cmd": "repro_magicvolunteerwait",
+        "args": {
+          "phase": "result"
+        },
+        "waitS": 1,
+        "mustMatch": "\"done\":true",
+        "hollow": "EA's Run did not finish on its task",
+        "max": 300,
+        "note": "ON arm: EA's Run finished (OFF: it throws on the gone volunteer's queue; ON: returns false) (fresh state)"
+      },
+      {
+        "cmd": "patches",
+        "args": {},
+        "note": "ON: fixed counted",
+        "mustMatch": "\"magicvolunteerwait_volunteer_gone\":[1-9]",
+        "waitS": 1,
+        "max": 300
+      },
+      {
+        "cmd": "patches",
+        "args": {},
+        "note": "ON: errors 0",
+        "mustMatch": "\"magicvolunteerwait_errors\":0[,}]",
+        "waitS": 1,
+        "max": 300
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "magicvolunteerwait": true
+        },
+        "note": "back to the branch defaults (Instantiator.cs)",
+        "waitS": 1,
+        "max": 300
+      }
+    ],
+    "switches": [
+      "magicvolunteerwait"
+    ]
   }
 ]

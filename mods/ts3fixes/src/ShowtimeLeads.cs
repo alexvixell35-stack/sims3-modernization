@@ -27,7 +27,9 @@ namespace Ts3Fixes
     //   calls in the same order, so Run then skips it), runs the same wait with exits (volunteer gone, magician cancelled,
     //   cap ShowtimeLeadsCore.kVolunteerWaitCap frames), then EA's Run, whose loop finds the queue empty. On an exit the
     //   volunteer's StageComplete exit reason is cleared, as EA does later, and Run returns false.
-    //   Counters: [12764] volunteer gone, [12765] magician cancelled, [12766] cap reached.
+    //   Counters: [12764] volunteer gone, [12765] magician cancelled, [12766] cap reached, [16040] would-fix (switch off at
+    //   run time): the volunteer is gone at entry or the magician is cancelled while the volunteer's queue is not empty,
+    //   EA's wait kept (it throws or waits on); [16041] errors of the hook's own checks (EA's Run then runs as is).
     // stagefootprintfail (kStageFootprintFail): ShowStage+SetupStage.Run turns the stage's discouragement footprint off
     //   before its route to the setup spot; the route-fail return does not turn it back on (only PreShowSetup /
     //   PostShowCleanUp do), so Sims walk across an idle stage until the next show. Fix: after a failed
@@ -133,8 +135,23 @@ namespace Ts3Fixes
             {
                 object self = this;
                 MagicianCareer.MagicianStageTricks ii = self as MagicianCareer.MagicianStageTricks;
-                if (ii == null || !ShortcutOn("magicvolunteerwait")) return RunOrig();
-                Sim v = sStlVolunteer.GetValue(ii) as Sim;
+                if (ii == null) return RunOrig();
+                if (!ShortcutOn("magicvolunteerwait"))
+                {
+                    try
+                    {
+                        // off: EA's own pick is not made here (its random pick stays EA's); a volunteer already set is judged
+                        Sim w = sStlVolunteer.GetValue(ii) as Sim;
+                        if (w != null && (w.HasBeenDestroyed || w.InteractionQueue == null
+                            || (!w.InteractionQueue.IsInteractionQueueEmpty() && ii.Actor.HasExitReason(ExitReason.UserCanceled | ExitReason.CanceledByScript))))
+                            PatchCounters()[16040]++;
+                    }
+                    catch (Exception) { PatchCounters()[16041]++; }
+                    return RunOrig();
+                }
+                Sim v;
+                try { v = sStlVolunteer.GetValue(ii) as Sim; }
+                catch (Exception) { PatchCounters()[16041]++; return RunOrig(); }
                 if (ii.Target is IShowController && v == null)
                 {
                     // EA's own pick, as Run makes it; Run skips its pick when VolunteerSim is set
