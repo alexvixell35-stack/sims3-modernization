@@ -14141,6 +14141,16 @@
       "what": "npcloopexit / npcstallend why / posturecastguard, docs/719",
       "at": "2026-12-09T14:00:00.000Z",
       "worktree": "/home/<user>/dev/s3m-npcloopexit"
+    },
+    {
+      "id": "fixes-24000",
+      "kind": "fixes",
+      "from": 24000,
+      "to": 24039,
+      "by": "svc-build-1221",
+      "what": "springdancemail 24000-24003 (would / fixed npc / fixed hh / errors), 24004-24039 spare",
+      "at": "2026-12-21T12:00:00.000Z",
+      "worktree": "<worktree>"
     }
   ]
 }

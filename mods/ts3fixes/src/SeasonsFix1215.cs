@@ -11,11 +11,13 @@ namespace Ts3Fixes
     //                    kWinSpringFestival. A hook on CheckForDanceWinners counts "judging"; a hook on GrantFestivalTickets turns a failed grant into
     //                    true while judging (the grant is only called after a successful AddMail). The tickets are still not granted (no room), the
     //                    sculpture stays mailed, the event and the winner notice go out.
-    // Numbers are statics read by SeasonsFix1215Check.
+    // Counters (block 24000-24039): [24000] would (a grant failed during the judging with the runtime switch off for the winner:
+    // EA's inventory-or-destroy path kept; the check is read-only), [24001] grant kept (NPC), [24002] grant kept (household Sim; EA
+    // only mails to a selectable winner, so this is the usual one), [24003] errors. SeasonsFix1215Check status / result read them.
     public static partial class Fixes
     {
         static int sSsnJudging, sSsnLogFrom = -1, sSsnLogTo = -1;
-        static int sSsnMail, sSsnErrors;
+        const int kSsnWould = 24000, kSsnNpc = 24001, kSsnHh = 24002, kSsnErrors = 24003;
 
         static bool Ssn15On(string sw, string hh, Sim a)
         {
@@ -50,11 +52,17 @@ namespace Ts3Fixes
             {
                 bool ok = GrantOrig(sim, numberOfTickets);
                 if (ok || sSsnJudging == 0) return ok;
+                int[] c = PatchCounters();
                 try
                 {
-                    if (SeasonsFix1215Core.GrantResult(ok, true, Ssn15On("springdancemail", "springdancemailhh", sim))) { sSsnMail++; return true; }
+                    if (SeasonsFix1215Core.GrantResult(ok, true, Ssn15On("springdancemail", "springdancemailhh", sim)))
+                    {
+                        c[sim != null && IsPlayerDesc(sim.SimDescription) ? kSsnHh : kSsnNpc]++;
+                        return true;
+                    }
+                    c[kSsnWould]++; // switch off for this winner: EA's else-branch takes the mailed sculpture back or destroys it
                 }
-                catch (Exception) { sSsnErrors++; }
+                catch (Exception) { c[kSsnErrors]++; }
                 return ok;
             }
             public static bool GrantOrig(Sim sim, int numberOfTickets) { return false; } // receives FestivalTicket.GrantFestivalTickets's original body
@@ -74,11 +82,21 @@ namespace Ts3Fixes
         }
 
         // 'status': swaps in place (2 on a full install), refused ones, how often the fix changed EA's result this session
+        // 'result': one line "springdancemail result (switch on|off): would 24000=, fixed 24002= (household), fixed npc 24001=, errors 24003="
+        //           (also to ts3native.log for the queue's logRequire)
         public static string SeasonsFix1215Check(string op)
         {
-            if (op != "status") return "seasonsfix1215 <status>";
+            int[] c = PatchCounters();
+            if (op == "result")
+            {
+                string line = "springdancemail result (switch " + (ShortcutOn("springdancemail") ? "on" : "off") + "): would 24000=" + c[kSsnWould]
+                    + ", fixed 24002=" + c[kSsnHh] + " (household), fixed npc 24001=" + c[kSsnNpc] + ", errors 24003=" + c[kSsnErrors];
+                DiagLine(line);
+                return line;
+            }
+            if (op != "status") return "seasonsfix1215 <status|result>";
             return "seasonsfix1215: status hooks=" + (EpSwapCount(typeof(Ssn15DanceHook)) + EpSwapCount(typeof(Ssn15GrantHook))) + "/2 missed=" + Ssn15Missed()
-                + " mailkept=" + sSsnMail + " judging=" + sSsnJudging + " errors=" + sSsnErrors
+                + " mailkept=" + (c[kSsnNpc] + c[kSsnHh]) + " would=" + c[kSsnWould] + " judging=" + sSsnJudging + " errors=" + c[kSsnErrors]
                 + " switches=" + (ShortcutOn("springdancemail") ? "1" : "0");
         }
     }

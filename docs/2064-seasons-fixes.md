@@ -18,3 +18,9 @@ No counters, nothing saved. Checked against the mod first: the method was not pa
 ## Checked, not fixed
 
 - Soccer shoot-out skill index (`SoccerGoal.ShootOut.kGreaterSkillSuccessChances`): the index looked off by one against the code default (10 entries) and its TunableComment, but the tuned table has 11 entries starting at difference 0 (0.50, 0.64, ...), so EA's indexing matches the shipped tuning. Not changed.
+
+## Proof
+Forced repro `springdancemail-force`, queue `tools/harness/queues/force-pr1140-1221.json`. The agent step `springdancemail_force` runs EA's
+`CheckForDanceWinners` with one household Sim as the only dancer and her inventory made full, switch off, then on, and counts the
+sculptures in her mailbox. Counters 24000-24003: would (switch off, EA's destroy path kept), grant kept (NPC), grant kept (household Sim),
+errors. `SeasonsFix1215Check("result")` writes one line to ts3native.log. Built from code, not yet run in game.

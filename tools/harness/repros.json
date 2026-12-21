@@ -255753,5 +255753,197 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "springdancemail-force",
+    "bug": "SpringDanceFloor.CheckForDanceWinners mails the queen's sculpture, then FestivalTicket.GrantFestivalTickets fails on a full inventory; EA's else-branch TryToAdd's the mailed sculpture to the same full inventory and Destroy()s it: no sculpture, no kWinSpringFestival, no notice (docs/2064)",
+    "fix": "ts3fixes SeasonsFix1215.cs: springdancemail / springdancemailhh (default on), docs/2064",
+    "save": "Baseline-BP-Spring (Seasons; active household with a female Sim and a mailbox on the home lot)",
+    "note": "Case trace: CheckForDanceWinners queen branch: AddMail(sculpture, visible) && GrantFestivalTickets(winner); GrantFestivalTickets returns false when Inventory.TryToAdd fails (CanAdd: mMaxInventoryCapacity - NumItemsStored > 0); EA's else-if then TryToAdd's the same sculpture to that full inventory, fails and calls Destroy() (the mailed object goes), and there is no other fallback. The force step gives a SpringDanceFloor (the world's, else a script-only one) a dancer list with only a selectable female household Sim at 10000 hours (pick chance far over 100), makes her inventory full by setting mMaxInventoryCapacity to her item count (one ticket added first if empty), runs EA's CheckForDanceWinners and counts the Sculpture objects in her mailbox; everything is put back after each arm (floor's dancer list, capacity, Dancing skill flag, the kept sculpture). The winner notice shows in the on arm. Built 2026-12-21 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (no new sculpture in the mailbox). on: 'verdict: FIXED' (one new sculpture). errors 0. Counters: off would 24000 up; on fixed 24002 (household) up; errors 24003 = 0.",
+    "switches": [
+      "springdancemail",
+      "springdancemailhh"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "springdancemail": false
+        },
+        "mustMatch": "\"springdancemail\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "springdancemail_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a selectable female household Sim with a mailbox, full inventory, a dance floor whose only dancer is her"
+      },
+      {
+        "cmd": "springdancemail_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: EA's SpringDanceFloor.CheckForDanceWinners (queen branch)"
+      },
+      {
+        "cmd": "springdancemail_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SeasonsFix1215Check",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "springdancemail": true,
+          "springdancemailhh": true
+        },
+        "mustMatch": "\"springdancemail\":true",
+        "waitS": 1,
+        "note": "arm on (household twin springdancemailhh on too)"
+      },
+      {
+        "cmd": "springdancemail_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a selectable female household Sim with a mailbox, full inventory, a dance floor whose only dancer is her"
+      },
+      {
+        "cmd": "springdancemail_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: EA's SpringDanceFloor.CheckForDanceWinners (queen branch)"
+      },
+      {
+        "cmd": "springdancemail_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SeasonsFix1215Check",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "springdancemail": true,
+          "springdancemailhh": true
+        },
+        "note": "switches back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "springdancemail": true,
+          "springdancemailhh": true
+        },
+        "note": "switches back to the default"
+      },
+      {
+        "cmd": "springdancemail_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "dancer list, inventory size, Dancing skill flag and the kept sculpture back"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\":\"springdancemail force (switch off): Ann Lee queen with a full inventory, mailbox sculptures 0 -> 0; would 1, fixed 0, errors 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"springdancemail force (switch on): Ann Lee queen with a full inventory, mailbox sculptures 0 -> 1; would 0, fixed 1, errors 0; verdict: FIXED\"}",
+          "{\"line\":\"springdancemail force (switch off): Ann Lee queen with a full inventory, mailbox sculptures 0 -> 0; would 1, fixed 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\":\"springdancemail force (switch on): Ann Lee queen with a full inventory, mailbox sculptures 0 -> 1; would 0, fixed 1, errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"springdancemail force (switch off): Ann Lee queen with a full inventory, mailbox sculptures 0 -> 0; would 1, fixed 0, errors 0; verdict: BROKEN\"}",
+          "{\"line\":\"springdancemail force (switch on): Ann Lee queen with a full inventory, mailbox sculptures 0 -> 1; would 0, fixed 1, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\"springdancemail\":false": {
+        "match": [
+          "{\"springdancemail\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"springdancemail\":true}"
+        ]
+      },
+      "\"springdancemail\":true": {
+        "match": [
+          "{\"springdancemail\":true,\"springdancemailhh\":true}"
+        ],
+        "noMatch": [
+          "{\"springdancemail\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "springdancemail result (switch off): would 24000=1, fixed 24002=0 (household), fixed npc 24001=0, errors 24003=0"
+        ],
+        "noMatch": [
+          "springdancemail result (switch on): would 24000=1, fixed 24002=1 (household), fixed npc 24001=0, errors 24003=0",
+          "springdancemail result (switch off): would 24000=0, fixed 24002=0 (household), fixed npc 24001=0, errors 24003=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "springdancemail result (switch on): would 24000=1, fixed 24002=1 (household), fixed npc 24001=0, errors 24003=0"
+        ],
+        "noMatch": [
+          "springdancemail result (switch off): would 24000=1, fixed 24002=0 (household), fixed npc 24001=0, errors 24003=0",
+          "springdancemail result (switch on): would 24000=1, fixed 24002=1 (household), fixed npc 24001=0, errors 24003=1",
+          "springdancemail result (switch on): would 24000=1, fixed 24002=0 (household), fixed npc 24001=0, errors 24003=0"
+        ]
+      }
+    }
   }
 ]
