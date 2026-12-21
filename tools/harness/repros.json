@@ -255753,5 +255753,205 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "ifcleanstress-forced",
+    "bug": "OccultImaginaryFriend+ImaginaryFriendCleanHouse re-queues itself after each successful clean push and never calls its own ExitDueToStress (dead code): the cleaning chain runs on through hunger, fun and social distress (docs/2265)",
+    "fix": "ts3fixes IfCleanStress.cs: ifcleanstress (default on, EA intent; swapped only when on at load), docs/2265",
+    "save": "Baseline-BP (any lot; Generations installed for the ImaginaryFriendCleanHouse tuning; adult selected Sim)",
+    "note": "Case trace (ilspycmd Sims3GameplaySystems OccultImaginaryFriend+ImaginaryFriendCleanHouse): Definition.Test is always true and Run does not read the occult; after a successful push Run adds Singleton.CreateInstance(Actor, Actor, priority, false, cancellableByPlayer: true), the chained link. The step queues exactly that link on the selected Sim after set_motive puts Hunger (and Fun) at -100, below Motives.kStressExit*, so StressExitCheck is true. The hook (prefix of Run, swapped because the release default is on) sees chained = CancellableByPlayer: switch off at run time, tradeoff StressExit && StressExitCheck counts [12481] ifcleanstress_would_stop_off and EA's Run goes on; on calls EA's ExitDueToStress, which adds ExitReason.MoodFailure and returns true: [12480] ifcleanstress_stopped, Run returns false. Assumes the interaction tuning's tradeoff has StressExit set (as NeatTraitCleanHouse's); if not, both arms count 0 and the mustMatch FAILs (not a false pass). Built 2026-12-21 from code, not yet run in game.",
+    "expect": "OFF: ifcleanstress_would_stop_off +1 and the Sim keeps cleaning. ON: ifcleanstress_stopped +1, errors 0.",
+    "switches": [
+      "ifcleanstress"
+    ],
+    "fixesRequire": "ifcleanstress_would_stop_off>=1,ifcleanstress_stopped>=1,ifcleanstress_errors<1",
+    "regexCases": {
+      "\"ifcleanstress\":false": {
+        "match": [
+          "{\"applied\":\"x\",\"ifcleanstress\":false,\"ifcleanstress_stopped\":0,\"ifcleanstress_would_stop_off\":0,\"ifcleanstress_errors\":0}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"x\",\"ifcleanstress\":true,\"ifcleanstress_stopped\":0,\"ifcleanstress_would_stop_off\":0,\"ifcleanstress_errors\":0}"
+        ]
+      },
+      "\"queued\":true,\"chained\":true,\"stress\":true": {
+        "match": [
+          "{\"queued\":true,\"chained\":true,\"stress\":true}"
+        ],
+        "noMatch": [
+          "{\"queued\":true,\"chained\":true,\"stress\":false}",
+          "{\"queued\":false,\"chained\":true,\"stress\":true}"
+        ]
+      },
+      "\"ifcleanstress_would_stop_off\":[1-9]": {
+        "match": [
+          "{\"applied\":\"x\",\"ifcleanstress\":false,\"ifcleanstress_stopped\":0,\"ifcleanstress_would_stop_off\":2,\"ifcleanstress_errors\":0}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"x\",\"ifcleanstress\":false,\"ifcleanstress_stopped\":0,\"ifcleanstress_would_stop_off\":0,\"ifcleanstress_errors\":0}"
+        ]
+      },
+      "\"ifcleanstress\":true": {
+        "match": [
+          "{\"applied\":\"x\",\"ifcleanstress\":true,\"ifcleanstress_stopped\":0,\"ifcleanstress_would_stop_off\":0,\"ifcleanstress_errors\":0}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"x\",\"ifcleanstress\":false,\"ifcleanstress_stopped\":0,\"ifcleanstress_would_stop_off\":0,\"ifcleanstress_errors\":0}"
+        ]
+      },
+      "\"ifcleanstress_stopped\":[1-9]": {
+        "match": [
+          "{\"applied\":\"x\",\"ifcleanstress\":true,\"ifcleanstress_stopped\":2,\"ifcleanstress_would_stop_off\":0,\"ifcleanstress_errors\":0}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"x\",\"ifcleanstress\":true,\"ifcleanstress_stopped\":0,\"ifcleanstress_would_stop_off\":0,\"ifcleanstress_errors\":0}"
+        ]
+      },
+      "\"ifcleanstress_errors\":0[,}]": {
+        "match": [
+          "{\"applied\":\"x\",\"ifcleanstress\":true,\"ifcleanstress_stopped\":1,\"ifcleanstress_would_stop_off\":1,\"ifcleanstress_errors\":0}",
+          "{\"ifcleanstress_errors\":0}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"x\",\"ifcleanstress\":true,\"ifcleanstress_stopped\":1,\"ifcleanstress_would_stop_off\":1,\"ifcleanstress_errors\":3}",
+          "{\"applied\":\"x\",\"ifcleanstress\":true,\"ifcleanstress_stopped\":1,\"ifcleanstress_would_stop_off\":1,\"ifcleanstress_errors\":10}"
+        ]
+      }
+    },
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "ifcleanstress": false
+        },
+        "mustMatch": "\"ifcleanstress\":false",
+        "waitS": 1,
+        "note": "OFF arm: switch read-back"
+      },
+      {
+        "cmd": "cancel_interactions",
+        "args": {},
+        "waitS": 1,
+        "note": "OFF: the selected Sim idle, so the queued link runs at once"
+      },
+      {
+        "cmd": "set_motive",
+        "args": {
+          "motive": "Hunger",
+          "value": -100
+        },
+        "waitS": 1,
+        "note": "OFF: motive distress (below kStressExitHunger), so Motives.StressExitCheck is true"
+      },
+      {
+        "cmd": "set_motive",
+        "args": {
+          "motive": "Fun",
+          "value": -100
+        },
+        "waitS": 1,
+        "optional": true,
+        "note": "OFF: a second distressed motive (below kStressExitFun)"
+      },
+      {
+        "cmd": "repro_ifcleanstress",
+        "args": {},
+        "mustMatch": "\"queued\":true,\"chained\":true,\"stress\":true",
+        "waitS": 6,
+        "note": "OFF: one chained ImaginaryFriendCleanHouse link (cancellable by the player, as Run re-adds it) queued on the stressed Sim"
+      },
+      {
+        "cmd": "patches",
+        "args": {},
+        "mustMatch": "\"ifcleanstress_would_stop_off\":[1-9]",
+        "note": "OFF: would-fix counted"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "ifcleanstress": true
+        },
+        "mustMatch": "\"ifcleanstress\":true",
+        "waitS": 1,
+        "note": "ON arm: switch read-back"
+      },
+      {
+        "cmd": "cancel_interactions",
+        "args": {},
+        "waitS": 1,
+        "note": "ON: the selected Sim idle, so the queued link runs at once"
+      },
+      {
+        "cmd": "set_motive",
+        "args": {
+          "motive": "Hunger",
+          "value": -100
+        },
+        "waitS": 1,
+        "note": "ON: motive distress (below kStressExitHunger), so Motives.StressExitCheck is true"
+      },
+      {
+        "cmd": "set_motive",
+        "args": {
+          "motive": "Fun",
+          "value": -100
+        },
+        "waitS": 1,
+        "optional": true,
+        "note": "ON: a second distressed motive (below kStressExitFun)"
+      },
+      {
+        "cmd": "repro_ifcleanstress",
+        "args": {},
+        "mustMatch": "\"queued\":true,\"chained\":true,\"stress\":true",
+        "waitS": 6,
+        "note": "ON: one chained ImaginaryFriendCleanHouse link (cancellable by the player, as Run re-adds it) queued on the stressed Sim"
+      },
+      {
+        "cmd": "patches",
+        "args": {},
+        "mustMatch": "\"ifcleanstress_stopped\":[1-9]",
+        "note": "ON: the chained link stopped by EA's stress exit"
+      },
+      {
+        "cmd": "patches",
+        "args": {},
+        "mustMatch": "\"ifcleanstress_errors\":0[,}]",
+        "note": "ON: no errors"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "ifcleanstress": true
+        },
+        "note": "switch back to the default (on)"
+      },
+      {
+        "cmd": "cancel_interactions",
+        "args": {},
+        "optional": true,
+        "note": "end any cleaning chain left from the OFF arm"
+      },
+      {
+        "cmd": "set_motive",
+        "args": {
+          "motive": "Hunger",
+          "value": 100
+        },
+        "optional": true,
+        "note": "motives back"
+      },
+      {
+        "cmd": "set_motive",
+        "args": {
+          "motive": "Fun",
+          "value": 100
+        },
+        "optional": true,
+        "note": "motives back"
+      }
+    ]
   }
 ]
