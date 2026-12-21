@@ -3566,8 +3566,8 @@ namespace Ts3Fixes
                 case "singedreact": return Instantiator.kSingedReact;  // EA bug fix, ON, never household Sims (BuffFix.cs, docs/2041)
                 case "singedreacthh": return Instantiator.kSingedReactHh;  // the same for household and selected Sims, OFF (routed reactions, A/B first)
                 case "travelbuffsideeffects": return Instantiator.kTravelBuffSideEffects;  // EA bug fix, ON, never household Sims (BuffFix.cs, docs/2041)
-                case "travelnewcar": return Instantiator.kTravelNewCar;  // EA bug fix, default off, never household Sims (TravelNewCar.cs, docs/2217)
-                case "travelnewcarhh": return Instantiator.kTravelNewCarHh;  // the same for household and selected Sims, default off
+                case "travelnewcar": return Instantiator.kTravelNewCar;  // EA bug fix, default ON (EA intent, 2026-12-21), never household Sims (TravelNewCar.cs, docs/2217)
+                case "travelnewcarhh": return Instantiator.kTravelNewCarHh;  // the same for household and selected Sims, default ON (EA intent, 2026-12-21)
                 case "travelbuffsideeffectshh": return Instantiator.kTravelBuffSideEffectsHh;  // the same for household and selected Sims, on (EA bug, EA's own path)
                 case "voodoobindwait": return Instantiator.kVoodooBindWait;  // EA bug fix, ON (EaBugs500.cs, docs/500)
                 case "saunawoohoopreg": return Instantiator.kSaunaWooHooPreg;  // EA bug fix, ON (EaBugs500.cs, docs/500)
