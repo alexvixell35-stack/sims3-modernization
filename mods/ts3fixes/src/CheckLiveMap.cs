@@ -52,6 +52,8 @@ namespace Ts3Fixes
                 case "barputdownwait": return EpLive(typeof(BpwWaitHook), 1, "sBpwDone", sBpwDone, typeof(bool), "sBpwHandler", sBpwHandler, null);
                 case "bathcleanup": return EpLive(typeof(BBcHook), 0, "sBcInBath", sBcInBath, null);
                 case "bathsituationfx": return EpLive(typeof(BBsfTubHook), 1, "sBsFx", sBsFx, null);
+                case "beeattackstale": return EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(BasCleanHook), 0), EpLive(typeof(BasFeedHook), 0)), EpLive(typeof(BasHarvestHook), 0)), EpLive(typeof(BasResetHook), 0)), EpLive(typeof(BasSmokeHook), 0));
+                case "beeattackstalehh": return EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(BasCleanHook), 0), EpLive(typeof(BasFeedHook), 0)), EpLive(typeof(BasHarvestHook), 0)), EpLive(typeof(BasResetHook), 0)), EpLive(typeof(BasSmokeHook), 0));
                 case "beehivealarm": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(AsGypsyCleanupHook), 0), EpLive(typeof(AsHoneyHook), 0)), EpLive(typeof(AsSprinklerCleanupHook), 0)), EpLive(typeof(BDb3ArcadeHook), 1)), EpLive(typeof(BDb3DecadesHook), 1)), EpLive(typeof(BDb3PinballHook), 1));
                 case "beeperend": return EpJoin(EpLive(typeof(BeLawHook), 1), EpLive(typeof(BeMedHook), 1));
                 case "beeperendhh": return EpJoin(EpLive(typeof(BeLawHook), 1), EpLive(typeof(BeMedHook), 1));

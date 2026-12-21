@@ -1339,6 +1339,8 @@ namespace Ts3Fixes
         [Tunable] public static float kHorseshoeSoloHours = 2f;    // horseshoesolo: sim-hours of solo play before the turn ends (0 = only when a non-autonomous interaction waits behind it)
         [Tunable] public static bool kInUseSweep = true;     // ON in the v0.3.4 RC (fixed-by-us contributor fix, Rodney 2026-12-10); inusesweep (docs/961): objects / seats stay "in use" by a live Sim that stopped using them (cancel, exception, reset); released after two passes, Sims the player does not control
         [Tunable] public static bool kInUseSweepHousehold = true;  // ON since 2026-12-15 (household twins, docs/handoff/household-on-1215.md); inusesweephh (docs/961): inusesweep for household and selected Sims too
+        [Tunable] public static bool kBeeAttackStale = false;    // beeattackstale (docs/2345): a beekeeping box whose bee-attack target left the world (disposed Sim, EA's release alarm gone) is released before Feed / Clean / Harvest / Smoke Out test and before its reset
+        [Tunable] public static bool kBeeAttackStaleHousehold = false;    // beeattackstalehh: beeattackstale for boxes on the active household's lot and household / unknown-scope Sims (the target is saved with the box)
         [Tunable] public static bool kInUseSweepLog = false;  // inusesweeplog (docs/961): one line per orphaned hold released / would be; with the fix off a count-only census pass
         [Tunable] public static float kInUseSweepMinutes = 30f;  // inusesweep: sim-minutes between passes and the least time a hold must stay orphaned
         [Tunable] public static int kInUseSweepLogLines = 200;  // inusesweeplog: line cap per session

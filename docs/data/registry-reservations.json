@@ -14151,6 +14151,26 @@
       "what": "usage, build and test plan 12-17",
       "at": "2026-12-17T06:10:24.127Z",
       "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization"
+    },
+    {
+      "id": "doc-2345",
+      "kind": "doc",
+      "from": 2345,
+      "to": 2364,
+      "by": "anglese-1221",
+      "what": "angles-E sweep 1221: docs 2345-2364 (2345 beeattackstale)",
+      "at": "2026-12-21T18:00:00.000Z",
+      "worktree": "<worktree>"
+    },
+    {
+      "id": "fixes-12700",
+      "kind": "fixes",
+      "from": 12700,
+      "to": 12759,
+      "by": "anglese-1221",
+      "what": "angles-E sweep 1221: 12700-12704 beeattackstale / beeattackstalehh, 12705-12759 spare",
+      "at": "2026-12-21T18:00:00.000Z",
+      "worktree": "<worktree>"
     }
   ]
 }
