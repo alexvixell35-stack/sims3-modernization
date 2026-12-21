@@ -14151,6 +14151,26 @@
       "what": "usage, build and test plan 12-17",
       "at": "2026-12-17T06:10:24.127Z",
       "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization"
+    },
+    {
+      "id": "doc-2622",
+      "kind": "doc",
+      "from": 2622,
+      "to": 2622,
+      "by": "build-1221",
+      "what": "litteralarm: a saved neighbour litter's NeverPersisted removal alarm restarts with the full kNeighborLitterRemoveDays at every load; it is moved to the time left of the litter's lifetime",
+      "at": "2026-12-21T12:00:00.000Z",
+      "worktree": "<worktree>"
+    },
+    {
+      "id": "fixes-13820",
+      "kind": "fixes",
+      "from": 13820,
+      "to": 13822,
+      "by": "build-1221",
+      "what": "litteralarm 13820-13822 (alarm moved to time left / EA alarm kept / errors)",
+      "at": "2026-12-21T12:00:00.000Z",
+      "worktree": "<worktree>"
     }
   ]
 }
