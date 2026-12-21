@@ -48,7 +48,7 @@ namespace Ts3Fixes
         // True when the repo man was sent away.
         static bool RlLeave(RepomanSituation parent)
         {
-            if (parent == null || parent.Lot == null) return false;
+            if (parent == null || parent.Lot == null || !ShortcutOn("repomanlot")) return false;
             try
             {
                 Household now = parent.Lot.Household;
