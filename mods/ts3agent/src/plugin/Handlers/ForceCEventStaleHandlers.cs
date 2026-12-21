@@ -110,8 +110,9 @@ namespace Ts3Agent
                 if (m == null || sFceC0 == null) throw new McpException("ceventstale_force trigger: run setup first");
                 MethodInfo run = typeof(CareerEventManager).GetMethod("RunEventDelegate", kFceAll, null, Type.EmptyTypes, null);
                 string outcome = "ran";
-                try { run.Invoke(m, null); }
-                catch (TargetInvocationException e) { outcome = "EA threw " + (e.InnerException != null ? e.InnerException.GetType().Name : e.GetType().Name); }
+                AlarmTimerCallback call = (AlarmTimerCallback)Delegate.CreateDelegate(typeof(AlarmTimerCallback), m, run);  // bind-ok: RunEventDelegate is a concrete private method; a hooked method through MethodInfo.Invoke throws TargetException
+                try { call(); }
+                catch (Exception e) { outcome = "EA threw " + e.GetType().Name; }
                 bool day = (AlarmHandle)alarmF.GetValue(m) != AlarmHandle.kInvalidHandle, sure = m.SureShotEventAlarmHandle != AlarmHandle.kInvalidHandle;
                 sFceFacts = sFceSim.FullName + " (household) left " + m.Career.Guid + ", its event alarm fired: " + outcome + ", the other event alarm (sure-shot) "
                     + (sure ? "still armed" : "dropped") + ", day alarm handle " + (day ? "still set" : "cleared");
