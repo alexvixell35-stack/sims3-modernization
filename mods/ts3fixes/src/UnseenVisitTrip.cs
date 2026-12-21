@@ -209,6 +209,7 @@ namespace Ts3Fixes
                     + Math.Round(SimClock.ConvertFromTicks(SimClock.CurrentTicks - t.Start, TimeUnit.Minutes)) + " sim-min)");
                 return false;
             }
+            catch (ResetException) { throw; }  // a Sim reset during the wait ends the task as in EA
             catch (Exception) { c[2728]++; return true; }
         }
     }

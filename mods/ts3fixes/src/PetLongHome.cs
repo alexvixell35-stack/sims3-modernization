@@ -150,6 +150,7 @@ namespace Ts3Fixes
                 PlhLog("placed " + sim.FullName + " (" + d.Species + ") at " + lot.Name + " via " + via + ", " + (int)dist + " m away, trip "
                     + (int)tripMin + " sim-min" + (shared ? ", herd spot shared" : ""));
             }
+            catch (ResetException) { throw; }  // a Sim reset during the wait ends the task as in EA
             catch (Exception ex) { c[4625]++; PlhLog("error " + ex.GetType().Name); }
         }
     }

@@ -111,6 +111,7 @@ namespace Ts3Fixes
                     PlaceSim(s, pos, fwd, "rhoutside " + proxy.CatalogName);
                     c[1454]++;
                 }
+                catch (ResetException) { throw; }  // a Sim reset during the wait ends the task as in EA
                 catch (Exception) { }  // any doubt: EA's whole trip, as before
             }
 
