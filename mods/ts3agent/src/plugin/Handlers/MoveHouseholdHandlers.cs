@@ -192,10 +192,11 @@ namespace Ts3Agent
             foreach (System.Reflection.Assembly asm in AppDomain.CurrentDomain.GetAssemblies())
             {
                 Type t = asm.GetType("Ts3Fixes.Fixes", false);
-                System.Reflection.FieldInfo n = t != null ? t.GetField("sMagCaught", kS) : null, l = t != null ? t.GetField("sMagLast", kS) : null;
-                if (n == null || l == null) continue;
+                System.Reflection.FieldInfo l = t != null ? t.GetField("sMagLast", kS) : null;
+                if (l == null) continue;
                 last = l.GetValue(null) as string;
-                return (int)n.GetValue(null);
+                int[] c = AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[];
+                return c != null && c.Length > 22001 ? c[22001] : -1;  // moveapplyguard caught (PatchCounters 22001)
             }
             return -1;
         }

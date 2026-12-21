@@ -3,7 +3,7 @@
 2026-12-13, built from decompiled code. 2026-12-19: save block added (§7, asked for in the PR #1090 review) and run in
 game with a forced one-time throw (§6, repro `move-applyfail-bp`). Switches `moveapplyguard` (tuning `kMoveApplyGuard`)
 and `moveoutfitskip` (tuning `kMoveOutfitSkip`, §3a), both default ON in this branch. `mods/ts3fixes/src/MoveApplyGuard.cs`.
-No counters. Claims are marked [verified] (read in the decompiled game code, or seen in a game run where it says so) or
+Counters 22000-22007 (§6). Claims are marked [verified] (read in the decompiled game code, or seen in a game run where it says so) or
 [inferred].
 
 ## 1. Player report
@@ -155,6 +155,15 @@ No `...hh` split is needed here:
     the four runs before it.
 - Repro `move-apartment-bp` (a plain Bridgeport move) runs with both switches on and must keep passing: that is the
   no-change check for moves that work. PASS in mag-1219a (7.8 min) and mag-1219e (7.6 min, final package).
+- Counters (block 22000-22039): `moveapplyguard` 22000 would (Apply threw with the switch off), 22001 caught (fixed),
+  22002 errors, 22003 saves refused, 22004 trips refused; `moveoutfitskip` 22005 would, 22006 skipped (fixed), 22007
+  errors. The old statics moved there; the driver's `apply_guard_caught` now reads 22001.
+  `MoveApplyGuardCheck result` / `result-outfitskip` log the counter line.
+- Forced repros `moveapplyguard-force` and `moveoutfitskip-force`, queue `tools/harness/queues/force-pr1090-1221.json`.
+  No move is made. `moveapplyguard_force`: EA's `Apply` on a model with no source household throws right after it opens
+  Processing; off must leave the dialog open (would 22000), on must close it (fixed 22001). `moveoutfitskip_force`: EA's
+  outfit push for an NPC with no InteractionQueue during Apply; off throws (would 22005), on is skipped (fixed 22006).
+  Built from code, not yet run in game.
 
 ## 7. Save block (asked for in the PR #1090 review)
 

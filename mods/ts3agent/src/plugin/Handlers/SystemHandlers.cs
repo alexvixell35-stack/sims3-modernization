@@ -15,6 +15,7 @@ namespace Ts3Agent
             RegisterControl();
             RegisterBuild();
             RegisterSaver();
+            RegisterForceMoveGuard(); // ForceMoveGuardHandlers.cs, repros moveapplyguard-force / moveoutfitskip-force (docs/2022)
             RegisterHarness();
             RegisterPets(); // PetHandlers.cs
             RegisterSocialRound(); // SocialRoundHandlers.cs
