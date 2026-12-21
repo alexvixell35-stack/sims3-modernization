@@ -50,7 +50,11 @@ namespace Ts3Fixes
     // seen in a manager search, 6066 our own errors, 6067 log lines; autprof: 6070/6071 one-tick searches player/NPC, 6072/6073
     // their us, 6074/6075 yielded searches, 6076/6077 pairs in one-tick searches, 6078/6079 max us, 6080-6086 search time buckets
     // (< 1, 1-2, 2-5, 5-10, 10-16, 16-50, >= 50 ms), 6087/6088 picks pushed player/NPC, 6089/6090 searches with no pick, 6091
-    // sampled pairs, 6092 their us.
+    // sampled pairs, 6092 their us. Block 26050-26059 (#905 forced repro, 2026-12-21): 26050 autmgrguard would (a non-reset
+    // exception left a manager search with the switch off: EA's path, the manager task ends), 26051 autpairguard would (an NPC's
+    // pair threw unguarded: EA's handling), 26052 autpairguardhh would (the same for a household/selected Sim), 26053 household
+    // pairs caught (autpairguardhh fixed, part of 6061); 26054/26055 taskloopguard / taskloopsim would (TaskLoopGuard.cs).
+    // The would counters only count a throw already on its way out (catch, count, rethrow): read-only, no cost without a throw.
     public static partial class Fixes
     {
         const int kAgBase = 6060;
@@ -60,7 +64,7 @@ namespace Ts3Fixes
         static int sAgLines;
         static MethodInfo sAgClearScoring, sAgClearSearchType;
         static bool sAgInject;                      // AutGuardCheck: one injected throw in the next TryFindBestAction hook
-        static object sAgCacheAut; static int sAgCacheTick = -1; static bool sAgCacheGuard;
+        static object sAgCacheAut; static int sAgCacheTick = -1; static bool sAgCacheGuard, sAgCachePlayer;
 
         // autprof state (sim thread, manager task)
         static StopWatch sApWatch;
@@ -123,6 +127,7 @@ namespace Ts3Fixes
                 bool player = true;
                 try { player = IsPlayerSim(a.Actor as Sim); } catch (Exception) { PatchCounters()[6066]++; }
                 sAgCacheGuard = AutGuardCore.PairGuarded(true, sAgPairHh, player);
+                sAgCachePlayer = player;
                 sAgCacheAut = a; sAgCacheTick = tick;
             }
             if (!sAgCacheGuard) return false;
@@ -139,6 +144,7 @@ namespace Ts3Fixes
         {
             int[] c = PatchCounters();
             c[6061]++;
+            if (sAgCachePlayer) c[26053]++;
             string def = "?", tgt = "?";
             try
             {
@@ -149,6 +155,14 @@ namespace Ts3Fixes
             if (sAgMemo.Add(a, iop) < 0) { c[6064]++; AgPrune(); if (sAgMemo.Add(a, iop) < 0) c[6064]++; }
             sApThrows.Add("ours " + def, 1);
             AgLog("autpairguard: " + e.GetType().Name + " in " + def + " on " + tgt + " for " + AgWho(a.Actor as Sim) + ": " + e.Message + " [" + AgFrame(e) + "]");
+        }
+
+        // a pair threw outside the guard (switch off, or a household Sim with autpairguardhh off): EA's handling runs (would)
+        static void AgPairWould(AutonomyT a)
+        {
+            bool player = true;
+            try { player = IsPlayerSim(a.Actor as Sim); } catch (Exception) { PatchCounters()[6066]++; }
+            PatchCounters()[player ? 26052 : 26051]++;
         }
 
         // full memo: drop entries whose actor or target is gone (stale), then try again
@@ -244,7 +258,7 @@ namespace Ts3Fixes
                 catch (ResetException) { throw; }
                 catch (Exception e)
                 {
-                    if (!sAgMgrOn) throw;  // EA: the manager task ends
+                    if (!sAgMgrOn) { PatchCounters()[26050]++; throw; }  // EA: the manager task ends (would)
                     AgMgrCaught(a, e);
                 }
                 finally
@@ -355,43 +369,90 @@ namespace Ts3Fixes
             protected override string GetInteractionName(Sim actor, Sim target, InteractionObjectPair iop) { return "autguard check"; }
         }
 
-        // "run": an NPC scores one pair whose test throws (CalculateScoreAndAddToCandidates, as the meta/situation/solo paths
-        // call it), then a manager search with an injected throw. off: both throw out (BROKEN); on: both caught (FIXED).
+        // ts3agent reflect_call (repros autmgrguard-force / autpairguard-force):
+        //   "mgr": an NPC's manager search (Autonomy.TryFindBestAction, the hook) with one injected throw. off: it throws out
+        //     (EA: the AutonomyManager task ends; here the caller is the check, so nothing ends) = BROKEN; on: caught = FIXED.
+        //   "pair" / "pairhh": an NPC / a household Sim scores one pair of our own throwing definition twice through EA's
+        //     CalculateScoreAndAddToCandidates (as the meta/situation/solo paths call it). off: both throw out = BROKEN; on: caught,
+        //     then skipped for that Sim, another Sim keeps it = FIXED.
+        //   "run": both ("pair" + "mgr", the older autguard-check); "result": the counter line per switch (also to the log).
+        // A missing NPC / household Sim throws (the step fails, never a silent pass).
         public static object AutGuardCheck(string what)
         {
-            if (what != "run") return "autguardcheck <run>";
-            Sim npc = null;
+            if (what == "result") return AgResult();
+            if (what == "mgr") return AgForceMgr();
+            if (what == "pair") return AgForcePair(false);
+            if (what == "pairhh") return AgForcePair(true);
+            if (what != "run") return "autguardcheck <mgr|pair|pairhh|run|result>";
+            return AgForcePair(false) + "\n" + AgForceMgr();
+        }
+
+        static string AgOnOff(string sw) { return ShortcutOn(sw) ? "switch on" : "switch off"; }
+
+        static string AgResult()
+        {
+            int[] c = PatchCounters();
+            string a = "autmgrguard result (" + AgOnOff("autmgrguard") + "): would 26050=" + c[26050] + ", fixed 6060=" + c[6060] + ", errors 6066=" + c[6066];
+            string b = "autpairguard result (" + AgOnOff("autpairguard") + "): would 26051=" + c[26051] + ", fixed 6061=" + (c[6061] - c[26053])
+                + ", errors 6066=" + c[6066] + ", skipped 6062=" + c[6062];
+            string h = "autpairguardhh result (" + AgOnOff("autpairguardhh") + "): would 26052=" + c[26052] + ", fixed 26053=" + c[26053] + ", errors 6066=" + c[6066];
+            DiagLine(a); DiagLine(b); DiagLine(h);
+            return a + "\n" + b + "\n" + h;
+        }
+
+        static Sim AgPickSim(bool household, Sim not)
+        {
             foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())
-                if (s != null && !s.HasBeenDestroyed && s.Autonomy != null && !IsPlayerSim(s)) { npc = s; break; }
-            if (npc == null) return "verdict: N/A (no NPC in the world)";
+                if (s != null && s != not && !s.HasBeenDestroyed && s.Autonomy != null && s.SimDescription != null && s.IsHuman
+                    && IsPlayerSim(s) == household) return s;
+            return null;
+        }
+
+        static string AgForceMgr()
+        {
+            Sim npc = AgPickSim(false, null);
+            if (npc == null) throw new InvalidOperationException("autmgrguard force: no NPC in the world");
             AgSwitches();
             int[] c = PatchCounters();
-            int p0 = c[6061], m0 = c[6060], s0 = c[6062];
-            string pair, mgr;
-            InteractionObjectPair iop = new InteractionObjectPair(new AgThrowDef(), npc);
-            try { npc.Autonomy.CalculateScoreAndAddToCandidates(iop); pair = c[6061] > p0 ? "caught" : "no throw"; }
-            catch (ResetException) { throw; }
-            catch (Exception e) { pair = "threw " + e.GetType().Name; }
-            string again;
-            try { npc.Autonomy.CalculateScoreAndAddToCandidates(iop); again = c[6062] > s0 ? "skipped" : "scored"; }
-            catch (ResetException) { throw; }
-            catch (Exception e) { again = "threw " + e.GetType().Name; }
-            // another NPC: the pair is not memoized for it (EA's local catch would have dropped it for the whole lot)
-            Sim other = null;
-            foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())
-                if (s != null && s != npc && !s.HasBeenDestroyed && s.Autonomy != null && !IsPlayerSim(s)) { other = s; break; }
-            string others = other == null ? "n/a" : (sAgMemo.Contains(other.Autonomy, iop) ? "skipped" : "kept");
+            int m0 = c[6060], w0 = c[26050];
+            string mgr;
             sAgInject = true;
             try { npc.Autonomy.TryFindBestAction(); mgr = c[6060] > m0 ? "caught" : (sAgInject ? "hook not run" : "no throw"); }
             catch (ResetException) { throw; }
             catch (Exception e) { mgr = "threw " + e.GetType().Name; }
             sAgInject = false;
-            sAgMemo.Remove(npc.Autonomy, iop);
-            bool fixedPair = pair == "caught" && again == "skipped" && others != "skipped", fixedMgr = mgr == "caught";
-            bool brokenPair = pair.StartsWith("threw"), brokenMgr = mgr.StartsWith("threw");
-            string verdict = fixedPair && fixedMgr ? "FIXED" : brokenPair && brokenMgr ? "BROKEN" : "MIXED";
-            return "npc " + npc.FullName + "\npair " + pair + ", again " + again + ", other npc " + others + "\nmanager search " + mgr
-                + "\nswitches autpairguard " + sAgPairOn + " autmgrguard " + sAgMgrOn + "\nverdict: " + verdict;
+            string verdict = mgr == "caught" ? "FIXED" : mgr.StartsWith("threw") ? "BROKEN" : "NOBUG";
+            return "autmgrguard force (" + AgOnOff("autmgrguard") + "): npc " + npc.FullName + ", manager search " + mgr
+                + ", deltas would " + (c[26050] - w0) + " fixed " + (c[6060] - m0) + "; verdict: " + verdict;
+        }
+
+        static string AgForcePair(bool household)
+        {
+            string sw = household ? "autpairguardhh" : "autpairguard";
+            Sim actor = AgPickSim(household, null);
+            if (actor == null) throw new InvalidOperationException(sw + " force: no " + (household ? "household Sim" : "NPC") + " in the world");
+            AgSwitches();
+            sAgCacheAut = null;  // scope read fresh for this actor
+            int[] c = PatchCounters();
+            int p0 = c[6061], s0 = c[6062], wn0 = c[26051], wh0 = c[26052], h0 = c[26053];
+            string pair, again;
+            InteractionObjectPair iop = new InteractionObjectPair(new AgThrowDef(), actor);
+            try { actor.Autonomy.CalculateScoreAndAddToCandidates(iop); pair = c[6061] > p0 ? "caught" : "no throw"; }
+            catch (ResetException) { throw; }
+            catch (Exception e) { pair = "threw " + e.GetType().Name; }
+            try { actor.Autonomy.CalculateScoreAndAddToCandidates(iop); again = c[6062] > s0 ? "skipped" : "scored"; }
+            catch (ResetException) { throw; }
+            catch (Exception e) { again = "threw " + e.GetType().Name; }
+            // another Sim: the pair is not memoized for it (EA's local catch would have dropped it for the whole lot)
+            Sim other = AgPickSim(false, actor);
+            string others = other == null ? "n/a" : (sAgMemo.Contains(other.Autonomy, iop) ? "skipped" : "kept");
+            sAgMemo.Remove(actor.Autonomy, iop);
+            bool fixedPair = pair == "caught" && again == "skipped" && others != "skipped";
+            bool brokenPair = pair.StartsWith("threw") && again.StartsWith("threw");
+            string verdict = fixedPair ? "FIXED" : brokenPair ? "BROKEN" : "MIXED";
+            return sw + " force (" + AgOnOff(sw) + "): " + (household ? "household " : "npc ") + actor.FullName + ", pair " + pair + ", again " + again
+                + ", other npc " + others + ", deltas would " + (household ? c[26052] - wh0 : c[26051] - wn0)
+                + " fixed " + (household ? c[26053] - h0 : (c[6061] - p0) - (c[26053] - h0)) + "; verdict: " + verdict;
         }
     }
 }

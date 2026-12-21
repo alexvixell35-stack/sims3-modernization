@@ -62,6 +62,13 @@ pr-preflight clean. Queued, not run: spool job `s1630-autguard` (Sunset Valley, 
 on; ms per search and pairs per search within noise between arms; household pick histograms the same (TVD near 0, no
 chi-square difference); EA local catches (6065) and the cost table per definition type for the next cut.
 
+Forced repros (2026-12-21): `autmgrguard-force`, `autpairguard-force` (NPC and household Sim, covers `autpairguardhh`),
+`taskloopguard-force` (a throwing item on EA's own FinalizerTask loop; the off arm ends the task, a restore step puts a new one on
+the old queue) and `taskloopsim-force` (a second SimUpdate for an NPC with one injected throw). Queue
+`tools/harness/queues/force-pr905-1221.json`, one job each: off arm `verdict: BROKEN` with a would counter, on arm `verdict: FIXED`.
+Counters: would 26050-26052 / 26054-26055, household caught 26053, fixed 6060 / 6061 / 6093-6097, errors 6066; each check's
+`result` writes `<switch> result (switch on|off): ...` to the log. Built from code, not yet run in game.
+
 ## 5. Siblings
 
 Rule `task-loop-reset-only` (`tools/static/ea-loop-logic.semgrep.yml`): a `try { ... while (true) ... } catch (ResetException)`

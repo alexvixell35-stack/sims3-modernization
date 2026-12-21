@@ -136,7 +136,7 @@ namespace Ts3Fixes
                 catch (ResetException) { throw; }
                 catch (Exception e)
                 {
-                    if (!agGuard) throw;  // EA: the local commodity loop drops the pair, any other caller ends the search
+                    if (!agGuard) { AgPairWould(aut); throw; }  // EA: the local commodity loop drops the pair, any other caller ends the search (would)
                     AgPairCaught(aut, iop, e);
                 }
                 finally { if (apT >= 0) ApPairEnd(iop, apT); }

@@ -11196,6 +11196,15 @@
       "by": "alexvixell35-stack",
       "what": "bridgeguard (BridgeGuard.cs; first built as carseatbridge), contributor range, reserved by hand: free in source and registry",
       "at": "2026-12-02T16:00:00.000Z"
+    },
+    {
+      "id": "fixes-26050",
+      "kind": "fixes",
+      "from": 26050,
+      "to": 26059,
+      "by": "repro-1221",
+      "what": "autguard/taskloop forced repros (#905): would counters 26050-26052, 26054-26055, household caught 26053",
+      "at": "2026-12-21T00:00:00.000Z"
     }
   ]
 }
