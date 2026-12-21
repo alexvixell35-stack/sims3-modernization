@@ -2627,7 +2627,7 @@ namespace Ts3Fixes
                 case "viproomrefresh": return Instantiator.kVipRoomRefresh;
                 case "courselistener": return Instantiator.kCourseListener;
                 case "observatorymsg": return Instantiator.kObservatoryMsg;
-                case "gemcutrecord": return Instantiator.kGemCutRecord;  // docs/2123 (GemCutRecord.cs), EA bug fix, off
+                case "gemcutrecord": return Instantiator.kGemCutRecord;  // docs/2123 (GemCutRecord.cs), EA bug fix, ON (EA intent, 2026-12-21)
                 case "gemcutrecordhh": return Instantiator.kGemCutRecordHh;  // household Sims too, off (docs/2123)
                 case "bubblepipeguard": return Instantiator.kBubblePipeGuard;
                 case "buffstate": return Instantiator.kBuffState;
