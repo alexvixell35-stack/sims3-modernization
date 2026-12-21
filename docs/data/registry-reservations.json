@@ -14151,6 +14151,26 @@
       "what": "usage, build and test plan 12-17",
       "at": "2026-12-17T06:10:24.127Z",
       "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization"
+    },
+    {
+      "id": "doc-2501",
+      "kind": "doc",
+      "from": 2501,
+      "to": 2501,
+      "by": "svc-build-1221",
+      "what": "scenariohelpcap: Flooding / BurialGround Max Time to Help",
+      "at": "2026-12-21T08:30:00.000Z",
+      "worktree": "<worktree>"
+    },
+    {
+      "id": "fixes-13190",
+      "kind": "fixes",
+      "from": 13190,
+      "to": 13194,
+      "by": "svc-build-1221",
+      "what": "scenariohelpcap 13190-13194 (flooding capped / burial capped / leave alarm armed / polls / errors)",
+      "at": "2026-12-21T08:30:00.000Z",
+      "worktree": "<worktree>"
     }
   ]
 }

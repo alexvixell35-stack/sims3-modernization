@@ -1,0 +1,63 @@
+# 2501. Move-in scenario workers: Max Time to Help for Flooding and BurialGround (scenariohelpcap, 2026-12-21)
+
+Status: built from code, NOT RUN in game. Switch `scenariohelpcap` (tuning `kScenarioHelpCap`), ON by default because it restores EA's intended behavior. Source
+`mods/ts3fixes/src/ScenarioHelpCap.cs`, check `Fixes.ScenarioHelpCapCheck run|result` (`ScenarioHelpCapChecks.cs`).
+
+## Bug
+
+- [verified, decompiled `Sims3.Gameplay.Scenarios`] On a move-in, `PlayFlowModel` calls `Scenario.TriggerScenario`. The
+  scenario sends a service worker who greets the family and, if they want help, stays in `ScenarioSituation.Fixing` until
+  the job is done.
+- `RodentsSituation`, `InsectSwarmsSituation` and `FireDamageSituation` arm a second alarm in `InitFixing`:
+  `Worker.AddAlarm(<X>.kTimeToHelp (3.5 h), TimeToLeave, "Max Time to Help")`. `TimeToLeave` sets
+  `HangAroundBeforeLeaving` with the scenario's "AllClean" and "Leaving" strings.
+- `FloodingSituation` and `BurialGroundSituation` arm only their repeating check, and neither has a `kTimeToHelp`:
+  - Flooding leaves only when `Lot.FindBrokenObject()` returns null. That counts any broken object, also one the
+    repairman cannot fix (a pet-scratched sofa, an umbrella) or cannot reach (a locked room), and objects the family
+    breaks later.
+  - BurialGround leaves only when no `Urnstone` on the lot has `MyGhost` out. The family's own graves put ghosts out every
+    night.
+- Effect: the repairman or ghostbuster can stay on the new home for good.
+- Also (leads-svc-misc L3) [verified]: `ScenarioSituation.HangAroundBeforeLeaving.Init` queues `RouteToSim` toward the
+  selected Sim (teen or older). Only the end of `RouteToSim.Run` calls `AddRouteAwayAlarm`, the alarm that leads to
+  `LeaveLot`. A `RouteToSim` cancelled while still queued, or one lost from a saved queue, never runs, so the worker waits
+  for good. A reset is handled by `serviceleave` (docs/564 §1), which re-arms the alarm.
+
+## Fix
+
+A poll alarm (one `NeverPersisted` global alarm, every `Repairman.CheckTime` minutes, the interval EA's own scenario checks
+use) is armed at world load, only when the switch is on. Each pass:
+
+1. A `FloodingSituation` or `BurialGroundSituation` in `Fixing` is timed from the first pass that sees it. After
+   `Rodents.kTimeToHelp` hours (EA's sibling value, read at use, 3.5 h; InsectSwarms and FireDamage use the same 3.5) it
+   goes to EA's `HangAroundBeforeLeaving` with the scenario's own "AllClean" and "Leaving" strings, as the siblings'
+   `TimeToLeave` does. EA's leave path then runs.
+2. A `ScenarioSituation.HangAroundBeforeLeaving` (any scenario) with no live alarm and no `RouteToSim` queued or running
+   gets EA's own `AddRouteAwayAlarm()`, which is what `RouteToSim.Run` would have called.
+
+- A poll instead of a hook on `InitFixing` means saves that are already stuck get the cap too. Their time counts from the
+  first pass after load. An `InitFixing` alarm would also be persisted in the save with a callback into this mod.
+- Only the scenario worker (a service NPC) is touched. No EA tuning value changes, and no player order is touched.
+- Cost: one walk over `Situation.sAllSituations` every 5 sim-minutes. Unbounded worlds: proportional to live situations.
+- Not changed: the BurialGround ghost check itself. Limiting it to the ghosts the scenario made would be the more exact
+  fix, but it is riskier. Flooding's `FindBrokenObject` check is not filtered here: `repairdone` (docs/2500) has the
+  filter for the repairman's own situation.
+
+## Counters
+
+| Slot | Meaning |
+|------|---------|
+| 13190 | Flooding worker sent to HangAroundBeforeLeaving by the cap |
+| 13191 | BurialGround worker sent to HangAroundBeforeLeaving by the cap |
+| 13192 | scenario leave alarm armed (HangAroundBeforeLeaving had none) |
+| 13193 | polls |
+| 13194 | errors |
+
+## Proof status
+
+Not run in game. Offline: build and self-checks only. Forced repro to run later: on a lot, start
+`Scenario.TriggerScenario(lot, Scenarios.Flooding)` through reflection, accept help, and `BreakObject` a sofa with
+`ScratchableRepairable`. Skip time. With the switch off the worker is still in `Fixing` after 6 h. With it on he is in
+`HangAroundBeforeLeaving` by about 3.6 h (13190 counts), then leaves. BurialGround: the same with an `Urnstone` whose
+ghost is out. Leave alarm: when `HangAroundBeforeLeaving` starts, cancel the worker's queued `RouteToSim`. Off: no alarm,
+and he stays. On: within 5 min 13192 counts, and he leaves after `kDelayBeforeLeaving`.
