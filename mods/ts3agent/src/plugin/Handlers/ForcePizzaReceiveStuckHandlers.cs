@@ -20,6 +20,8 @@ namespace Ts3Agent
     //   {op: "read"}: the line: the delivery's state and flag after the alarm, counter deltas.
     public static partial class Handlers
     {
+        delegate void PzfVoidFn();
+
         static void RegisterForcePizzaReceiveStuck() { Dispatcher.Register("pizzareceivestuck_force", ForcePizzaReceiveStuck); }
 
         static int[] sPzfBase;
@@ -84,7 +86,7 @@ namespace Ts3Agent
                 if (w == null) throw new McpException("pizzareceivestuck_force trigger: the delivery is not waiting");
                 MethodInfo m = typeof(PizzaDeliverySituation.Waiting).GetMethod("TimeToLeave", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
                 if (m == null) throw new McpException("pizzareceivestuck_force trigger: Waiting.TimeToLeave not found");
-                m.Invoke(w, null);
+                ((PzfVoidFn)Delegate.CreateDelegate(typeof(PzfVoidFn), w, m))();  // bind-ok: private concrete method; MethodInfo.Invoke on the swapped body throws TargetException
                 sPzfState = p.SituationExited ? "exited" : p.Child == null ? "none" : p.Child.GetType().Name;
                 sPzfDelivered = p.DeliveredPizza;
                 sPzfRan = true;
