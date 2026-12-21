@@ -960,11 +960,11 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kSibStaleHh value="False" />
     <kEmptyPick2 value="False" />
     <kEmptyPick2Hh value="False" />
-    <kFvStandPick value="False" />
-    <kMissingKeyRemove value="False" />
-    <kEmptyListGuard value="False" />
-    <kEmptyPickEnd value="False" />
-    <kEmptyPickEndHh value="False" />
+    <kFvStandPick value="True" />
+    <kMissingKeyRemove value="True" />
+    <kEmptyListGuard value="True" />
+    <kEmptyPickEnd value="True" />
+    <kEmptyPickEndHh value="True" />
     <kGnomeGrabWalk value="False" />
     <kSnoopLeak value="False" />
     <kOldSibHh value="False" />
