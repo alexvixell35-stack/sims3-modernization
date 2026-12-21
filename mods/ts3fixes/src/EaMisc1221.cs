@@ -21,7 +21,7 @@ namespace Ts3Fixes
     //   replaces these interactions with its own; there this hook never runs.
     // killroommatebot (kKillRoommateBot): StoryProgression KillRoommate.CanKillSim lacks KillSim.CanKillSim's
     //   !IsEP11Bot test, so story progression can kill a plumbot roommate. Fix: an EA yes for a plumbot becomes no.
-    //   Counter [12812].
+    //   Counter [12812]; would refuse with the switch off [16353] (repro-1221).
     // stipendfuturehh (kStipendFutureHh): SkillBasedCareer.WeeklyStipendAlarmCallback skips only vacation worlds;
     //   ActiveCareer's stipend also skips the future world unless the career is AvailableInFutureWorld. Fix: the same test.
     //   The stipend is paid only to the active household, so the switch is the household variant. Counters [12813]
@@ -69,7 +69,12 @@ namespace Ts3Fixes
             public static bool CanHook(SimDescription candidateSim)
             {
                 bool ea = CanOrig(candidateSim);
-                if (!EaMisc1221Core.RefuseBot(ea && ShortcutOn("killroommatebot"), ea, candidateSim != null && candidateSim.IsEP11Bot)) return ea;
+                bool bot = candidateSim != null && candidateSim.IsEP11Bot;
+                if (!EaMisc1221Core.RefuseBot(ea && ShortcutOn("killroommatebot"), ea, bot))
+                {
+                    if (EaMisc1221Core.RefuseBot(ea, ea, bot)) PatchCounters()[16353]++;  // would-fix (switch off): EA lets the plumbot be killed
+                    return ea;
+                }
                 PatchCounters()[12812]++;
                 return false;
             }
