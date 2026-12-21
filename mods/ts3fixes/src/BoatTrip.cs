@@ -74,7 +74,8 @@ namespace Ts3Fixes
         // freeze of the run; four other Sims' plans waited ~3 s behind it). Proven unreachable = the on-foot plan failed and,
         // for an unseen Sim, the plan from another shore failed too (any start: the goal lot), else from this start lot (the
         // pair). Kept kBtDeadGoalMs real ms, cleared at world load and at kBtMapCap. EA's answer is the same failed plan, only
-        // without the searches. Counters [4062] trip starts failed fast, [4063] goals marked.
+        // without the searches. Counters [4062] trip starts failed fast, [4063] goals marked (switch on), [16364] would (switch
+        // off: a trip start the mark would have failed fast, counted, EA's extra plans run; goals are marked either way).
         const int kBtMaxLog = 40, kBtIdleMs = 30000, kBtSweepMs = 5000, kBtRetryMs = 10000;
         const int kBtBusyStaleMs = 60000;  // a busy mark this old belongs to a task that died without an exception
         const int kBtMapCap = 256;         // per-Sim / per-boat maps: dropped whole at the cap (entries are short-lived)
@@ -112,12 +113,12 @@ namespace Ts3Fixes
         // boattripdead: remember a goal lot the walk could not reach (from = 0: from any start)
         static void BtMarkDeadGoal(ulong goal, ulong from)
         {
-            if (goal == 0 || !ShortcutOn("boattripdead")) return;
+            if (goal == 0) return;  // marked with the switch off too (memory only), so the off path can count would
             if (sBtDeadGoals.Count >= kBtMapCap) sBtDeadGoals.Clear();
             BtDeadGoal old;
             if (from != 0 && sBtDeadGoals.TryGetValue(goal, out old) && old.From == 0 && NoStartCore.Within(System.Environment.TickCount, old.At, kBtDeadGoalMs)) return;
             sBtDeadGoals[goal] = new BtDeadGoal { From = from, At = System.Environment.TickCount };
-            PatchCounters()[4063]++;
+            if (ShortcutOn("boattripdead")) PatchCounters()[4063]++;
         }
         static string BtM(float m) { return m.ToString("0.0", CultureInfo.InvariantCulture); }
 
@@ -623,7 +624,9 @@ namespace Ts3Fixes
                     Lot gLot = LotManager.GetLotAtPoint(goal), sLot = LotManager.GetLotAtPoint(at);
                     ulong gId = gLot != null && !gLot.IsWorldLot ? gLot.LotId : 0, sId = sLot != null ? sLot.LotId : 0;
                     BtDeadGoal dg;
-                    if (gId != 0 && ShortcutOn("boattripdead") && sBtDeadGoals.TryGetValue(gId, out dg) && NoStartCore.Within(System.Environment.TickCount, dg.At, kBtDeadGoalMs)
+                    if (gId != 0 && !ShortcutOn("boattripdead") && sBtDeadGoals.TryGetValue(gId, out dg) && NoStartCore.Within(System.Environment.TickCount, dg.At, kBtDeadGoalMs)
+                        && (dg.From == 0 || dg.From == sId)) c[16364]++;  // off path: counted, EA's extra plans below run
+                    else if (gId != 0 && ShortcutOn("boattripdead") && sBtDeadGoals.TryGetValue(gId, out dg) && NoStartCore.Within(System.Environment.TickCount, dg.At, kBtDeadGoalMs)
                         && (dg.From == 0 || dg.From == sId))
                     {
                         c[4062]++;

@@ -25,10 +25,12 @@ namespace Ts3Fixes
     // keyed by the goal lot alone. Called from IaAnswer / IaNote (RouteBackoff.cs), so every plan kind and every
     // plan hook that has iafailmemo has this. deadgoal = Sims the player does not control, deadgoalhh = household and
     // selected Sims (HhSharedCore.Scope). Nothing is saved. Counters [4064] answered, [4065] remembered, [4066] ms of the
-    // remembered plans the answers stood for. Rules: DeadGoalCore.cs (tools/selftest/deadgoal).
+    // remembered plans the answers stood for, [16361] would (both switches off: a failed plan the memo would have learned,
+    // nothing learned, EA's result kept), [16362] errors. Rules: DeadGoalCore.cs (tools/selftest/deadgoal).
     public static partial class Fixes
     {
-        const int kDgAnswered = 4064, kDgRemembered = 4065, kDgMsSaved = 4066, kDgCutAnswered = 4129, kDgCutRemembered = 4130;
+        const int kDgAnswered = 4064, kDgRemembered = 4065, kDgMsSaved = 4066, kDgCutAnswered = 4129, kDgCutRemembered = 16365;  // 4130 is dishpilecap's (DishPileCap.cs): moved to the repro-1221 block
+        const int kDgWould = 16361, kDgErrors = 16362;
         // Cut goals (2026-12-21, ico-1220s): a plan a deadline cut proves nothing, so it was never remembered, and an unseen Sim
         // sent to a lot out of reach (GoToVirtualHome's random lot "Almost Unreachable Place", no doors) was cut again on every
         // try, each one the full deadline on the worker plus boattrip's sync plans after it. For an unseen Sim the cut IS the
@@ -133,13 +135,13 @@ namespace Ts3Fixes
                     return true;
                 }
                 catch (ResetException) { throw; }
-                catch (Exception) { return false; }  // on any doubt the Sim plans as usual
+                catch (Exception) { PatchCounters()[kDgErrors]++; return false; }  // on any doubt the Sim plans as usual
             }
 
             void DgNote(int kind, Vector3 from, RoutePlanResult r, uint t0)
             {
                 if (r.mType != RoutePlanResultType.FailedBecauseNoPathToDestination || r.mBlockerType == RouteBlockerType.Sim || r.mBlockerType == RouteBlockerType.Vehicle) return;
-                if (!ShortcutOn("deadgoal") && !ShortcutOn("deadgoalhh")) return;
+                if (!ShortcutOn("deadgoal") && !ShortcutOn("deadgoalhh")) { DgWould(kind, from, t0); return; }
                 bool cut = PlanWasCut();  // cut, not proven: remembered only under the cut key (unseen asks, same interaction type)
                 if (cut) PatchCounters()[4069]++;
                 try
@@ -159,7 +161,24 @@ namespace Ts3Fixes
                     PatchCounters()[cut ? kDgCutRemembered : kDgRemembered]++;
                 }
                 catch (ResetException) { throw; }
-                catch (Exception) { }
+                catch (Exception) { PatchCounters()[kDgErrors]++; }
+            }
+
+            // both switches off: the same test DgNote makes before it learns (a no-path plan of kMinMs+ to another lot, a Sim
+            // the switches would cover), counted only. Read-only: no cut query (CUT ANY? answers once), nothing learned.
+            void DgWould(int kind, Vector3 from, uint t0)
+            {
+                try
+                {
+                    int ms = unchecked((int)((SrcNowUs() - t0) / 1000));
+                    Vector3 start, goal;
+                    Sim sim = IaSim(kind, from, out start, out goal);
+                    if (sim == null || HhSharedCore.Scope(true, sim.IsHuman, IsPlayerSim(sim), true, true) != HhSharedCore.kGo) return;
+                    ulong st = DgStart(start), gl = DgGoal(sim, goal, st);
+                    if (DeadGoalCore.Worth(true, gl, ms)) PatchCounters()[kDgWould]++;
+                }
+                catch (ResetException) { throw; }
+                catch (Exception) { PatchCounters()[kDgErrors]++; }
             }
         }
     }

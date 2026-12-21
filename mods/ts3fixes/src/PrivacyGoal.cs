@@ -20,10 +20,11 @@ namespace Ts3Fixes
     // (FailFast, as iafailmemo). Rooms are compared as EA does (World.GetRoomId of the goal, Default definition, against
     // SyncTarget.RoomId); any doubt plans as usual. Called from IaAnswer (RouteBackoff.cs), next to deadgoal.
     // privacygoal = Sims the player does not control, privacygoalhh = household and selected Sims (HhSharedCore.Scope).
-    // Counters [4067] answered, [4068] errors. First 20 lines logged.
+    // Counters [4067] answered, [4068] errors, [16363] would (the Sim's switch off: the same lock test passed, counted, the Sim
+    // plans as usual). First 20 lines logged.
     public static partial class Fixes
     {
-        const int kPgAnswered = 4067, kPgErrors = 4068;
+        const int kPgAnswered = 4067, kPgErrors = 4068, kPgWould = 16363;
         static FieldInfo sPgHandlers;
         static int sPgLines;
 
@@ -32,7 +33,6 @@ namespace Ts3Fixes
             bool PgAnswer(int kind, Vector3 from, out RoutePlanResult res)
             {
                 res = default(RoutePlanResult);
-                if (!ShortcutOn("privacygoal") && !ShortcutOn("privacygoalhh")) return false;
                 try
                 {
                     Vector3 start, goal;
@@ -58,7 +58,11 @@ namespace Ts3Fixes
                         if (!((!ia.Autonomous || lv <= InteractionPriorityLevel.Privacy) && (ia.Autonomous || lv < InteractionPriorityLevel.UserDirected))) return false;
                         if (p.OtherSimCanIgnorePrivacy(sim)) return false;
                         bool player = IsPlayerSim(sim);
-                        if (HhSharedCore.Scope(true, sim.IsHuman, player, ShortcutOn("privacygoal"), ShortcutOn("privacygoalhh")) != HhSharedCore.kGo) return false;
+                        if (HhSharedCore.Scope(true, sim.IsHuman, player, ShortcutOn("privacygoal"), ShortcutOn("privacygoalhh")) != HhSharedCore.kGo)
+                        {
+                            if (HhSharedCore.Scope(true, sim.IsHuman, player, true, true) == HhSharedCore.kGo) PatchCounters()[kPgWould]++;  // off path: counted only
+                            return false;
+                        }
                         RoutePlanResult r = new RoutePlanResult();
                         r.mType = RoutePlanResultType.FailedBecauseDestinationPortalLocked;
                         res = FailFast(r);
