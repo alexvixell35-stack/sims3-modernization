@@ -14151,6 +14151,26 @@
       "what": "usage, build and test plan 12-17",
       "at": "2026-12-17T06:10:24.127Z",
       "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization"
+    },
+    {
+      "id": "doc-2450",
+      "kind": "doc",
+      "from": 2450,
+      "to": 2469,
+      "by": "logs-1221-j",
+      "what": "log-mining set J 1221: docs 2450-2469 (2450 dishbcastend)",
+      "at": "2026-12-21T23:30:00.000Z",
+      "worktree": "<worktree>"
+    },
+    {
+      "id": "fixes-13020",
+      "kind": "fixes",
+      "from": 13020,
+      "to": 13079,
+      "by": "logs-1221-j",
+      "what": "log-mining set J 1221: 13020-13022 dishbcastend, rest spare",
+      "at": "2026-12-21T23:30:00.000Z",
+      "worktree": "<worktree>"
     }
   ]
 }
