@@ -1,0 +1,22 @@
+{
+  "note": "Forced repro(s) of #1235: fvgardenerlevel-check; queue added 2026-12-21 for the in-game proof (the repros were already on the branch). Verdict lines come from the repro steps' mustMatch.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-fvgardenerlevel-check",
+      "note": "[est 6 min] fvgardenerlevel-check: off: 'verdict: BROKEN'. on: 'verdict: FIXED'.",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-SV-Spring",
+      "run": {
+        "repro": "fvgardenerlevel-check"
+      },
+      "timeoutMin": 20
+    }
+  ]
+}
