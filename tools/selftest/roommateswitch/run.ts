@@ -22,8 +22,8 @@ execFileSync(exe, [], { stdio: 'inherit' });
 const fail = (m: string) => { console.log('FAIL ' + m); process.exit(1); };
 const rd = (n: string) => readFileSync(join(SRC, n), 'utf8');
 const inst = rd('Instantiator.cs'), glue = rd('RoommateSwitch.cs'), fixes = rd('Fixes.cs');
-if (!inst.includes('[Tunable] public static bool kRoommateSwitch = false;')) fail('kRoommateSwitch must exist, default off');
-if (!inst.includes('[Tunable] public static bool kRoommateSwitchHousehold = false;')) fail('kRoommateSwitchHousehold must exist, default off');
+if (!inst.includes('[Tunable] public static bool kRoommateSwitch = true;')) fail('kRoommateSwitch must exist, default on');
+if (!inst.includes('[Tunable] public static bool kRoommateSwitchHousehold = true;')) fail('kRoommateSwitchHousehold must exist, default on');
 if (!fixes.includes('case "roommateswitch": return Instantiator.kRoommateSwitch;')) fail('roommateswitch not wired');
 if (!fixes.includes('case "roommateswitchhh": return Instantiator.kRoommateSwitchHousehold;')) fail('roommateswitchhh not wired');
 const tuned = fixes.slice(fixes.indexOf('internal static void ApplyTuned('));
@@ -39,7 +39,7 @@ for (const [h, o] of [['ValHook', 'ValOrig();'], ['KickHook', 'KickOrig();']]) {
   if (body.indexOf('catch (Exception)') < 0) fail(h + ': an error must fall back to EA');
 }
 const bf = readFileSync(join(ROOT, 'tools', 'setup', 'build-fixes.ts'), 'utf8');
-if (!bf.includes('<kRoommateSwitch value="False" />') || !bf.includes('<kRoommateSwitchHousehold value="False" />')) fail('build-fixes.ts: both must ship False');
+if (!bf.includes('<kRoommateSwitch value="True" />') || !bf.includes('<kRoommateSwitchHousehold value="True" />')) fail('build-fixes.ts: both must ship True');
 console.log('wiring checks OK');
 
 // hand mutants: each must turn the selftest red
