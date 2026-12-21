@@ -16,7 +16,8 @@ namespace Ts3Fixes
     // Fix: when PetSaveFromDeath starts with no grave (or a grave with no dead Sim), the pet save is dropped (PetSavior =
     // null, nothing of it had started) and EA's CheckIfEveryoneIsReaped picks the next state (reap, soda, socialize or
     // leave). The chess result stands: a lost match already brought the Sim back, a won match keeps the death.
-    // Counters: [11300] pet saves dropped with no grave, [11301] errors (EA's Init runs).
+    // Counters: [11300] pet saves dropped with no grave, [11301] errors (EA's Init runs), [16230] would-fix: the same case with
+    // the switch off (EA's Init runs and throws; repro-1221).
     // Check: tools/selftest/petsavechess (PetSaveChessCore).
     public static partial class Fixes
     {
@@ -45,6 +46,16 @@ namespace Ts3Fixes
                         parent.CheckIfEveryoneIsReaped(parent.Worker, 0f);  // EA's next step, as ClearHarassData ends
                         return;
                     }
+                }
+                else if (parent != null && parent.Worker != null)
+                {
+                    // off path (repro-1221): count what the fix would drop, read only; EA's Init runs as before
+                    try
+                    {
+                        Urnstone grave = parent.LastGraveCreated;
+                        if (PetSaveChessCore.DropPetSave(true, grave != null, grave != null && grave.DeadSimsDescription != null)) PatchCounters()[16230]++;
+                    }
+                    catch (Exception) { PatchCounters()[11301]++; }
                 }
                 InitOrig(parent);
             }

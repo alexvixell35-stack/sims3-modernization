@@ -255753,5 +255753,259 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "petsavechess-forced",
+    "bug": "After a chess match with Death, EA's ClearChessData nulls LastGraveCreated and CheckIfEveryoneIsReaped enters PetSaveFromDeath when a BFF pet rolled to save the same Sim; PetSaveFromDeath.Init dereferences the null grave: script error, no pet save, the reaper can stay on the lot (docs/2172)",
+    "fix": "ts3fixes PetSaveChess.cs: petsavechess, docs/2172",
+    "save": "Baseline-BP (base game Grim Reaper; any world with the active Sim on its home lot)",
+    "note": "Case trace (ilspycmd, GrimReaperSituation): ReapSoul.Run calls CheckAndSetPetSavior(Target) (sets PetSavior on a 10 percent roll) and, at the end, CheckIfEveryoneIsReaped; CreateGraveStone sets LastGraveCreated. ClearChessData (end of every chess match) sets LastGraveCreated = null, then CheckIfEveryoneIsReaped: ChessOpponent null, PetSavior set -> SetState(new PetSaveFromDeath) -> Initialize -> Init, whose first line is parent.LastGraveCreated.AddToUseList (NullReferenceException). The step kills a spawned NPC next to the active Sim (kill_sim home), waits until the reap is done (state Socializing / Leave / UseVendingMachine with the new grave), sets PetSavior as the roll would (a pet, else the active Sim; nothing reads it before the grave access) and calls EA's ClearChessData. Off: the hook's off path counts would 16230 +1 and EA's Init throws (caught by the step, ea_threw true; the step then recovers as the fix would so the reaper leaves). On: fixed 11300 +1, PetSavior cleared, EA's CheckIfEveryoneIsReaped picks the next state. No hh switch. Built 2026-12-21 from code, not yet run in game.",
+    "expect": "OFF arm: petsavechess_would >= 1, EA's behaviour kept; ON arm: petsavechess_fixed >= 1; petsavechess_errors 0. Built from code (repro-1221), not yet run in game.",
+    "fixesRequire": "petsavechess_would>=1,petsavechess_fixed>=1,petsavechess_errors<1",
+    "regexCases": {
+      "\"petsavechess\":false": {
+        "match": [
+          "{\"applied\":\"x\",\"petsavechess\":false,\"petsavechess_errors\":0}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"x\",\"petsavechess\":true,\"petsavechess_errors\":0}"
+        ]
+      },
+      "\"armed\":true": {
+        "match": [
+          "{\"armed\":true,\"situations\":0,\"fires\":0}"
+        ],
+        "noMatch": [
+          "{\"armed\":false}"
+        ]
+      },
+      "\"killed\":true": {
+        "match": [
+          "{\"sim\":\"A B\",\"routing\":false,\"death\":\"Electrocution\",\"can_be_killed\":true,\"killed\":true}"
+        ],
+        "noMatch": [
+          "{\"sim\":\"A B\",\"routing\":false,\"death\":\"Electrocution\",\"can_be_killed\":false,\"killed\":false}"
+        ]
+      },
+      "\"fires\":1": {
+        "match": [
+          "{\"fires\":1,\"situations\":1,\"state\":\"Leave\",\"sim\":\"A B\",\"ea_threw\":true}"
+        ],
+        "noMatch": [
+          "{\"fires\":0,\"situations\":0}"
+        ]
+      },
+      "\"petsavechess_would\":[1-9]": {
+        "match": [
+          "{\"applied\":\"\",\"petsavechess_would\":1,\"petsavechess_errors\":0}",
+          "{\"petsavechess_would\":12}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"\",\"petsavechess_would\":0,\"petsavechess_errors\":0}"
+        ]
+      },
+      "\"petsavechess\":true": {
+        "match": [
+          "{\"applied\":\"x\",\"petsavechess\":true,\"petsavechess_errors\":0}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"x\",\"petsavechess\":false,\"petsavechess_errors\":0}"
+        ]
+      },
+      "\"petsavechess_fixed\":[1-9]": {
+        "match": [
+          "{\"applied\":\"\",\"petsavechess_fixed\":1,\"petsavechess_errors\":0}",
+          "{\"petsavechess_fixed\":12}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"\",\"petsavechess_fixed\":0,\"petsavechess_errors\":0}"
+        ]
+      },
+      "\"petsavechess_errors\":0[,}]": {
+        "match": [
+          "{\"petsavechess_fixed\":1,\"petsavechess_errors\":0,\"x\":1}",
+          "{\"petsavechess_errors\":0}"
+        ],
+        "noMatch": [
+          "{\"petsavechess_fixed\":1,\"petsavechess_errors\":3}",
+          "{\"petsavechess_errors\":10}"
+        ]
+      }
+    },
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "petsavechess": false
+        },
+        "note": "OFF arm: switch read-back",
+        "mustMatch": "\"petsavechess\":false",
+        "waitS": 1,
+        "max": 300
+      },
+      {
+        "cmd": "spawn_sims",
+        "args": {
+          "count": 1
+        },
+        "waitS": 15,
+        "note": "OFF arm: one fresh townie to die",
+        "max": 300
+      },
+      {
+        "cmd": "repro_petsavechess",
+        "args": {
+          "mode": "arm"
+        },
+        "note": "OFF arm: forget the last firing, note the graves already held",
+        "mustMatch": "\"armed\":true",
+        "waitS": 1,
+        "max": 300
+      },
+      {
+        "cmd": "kill_sim",
+        "args": {
+          "pick": "any",
+          "home": true
+        },
+        "waitS": 5,
+        "note": "OFF arm: EA's Sim.Kill next to the active Sim: the Grim Reaper comes and reaps",
+        "mustMatch": "\"killed\":true",
+        "until": {
+          "cmd": "repro_petsavechess",
+          "args": {
+            "mode": "poll"
+          },
+          "all": [
+            {
+              "path": "fires",
+              "atLeast": 1
+            }
+          ],
+          "everyS": 1,
+          "maxS": 300,
+          "hollow": "no Grim Reaper situation finished a reap with a new grave"
+        },
+        "max": 300
+      },
+      {
+        "cmd": "repro_petsavechess",
+        "args": {
+          "mode": "poll"
+        },
+        "note": "OFF arm: the firing: PetSavior set, EA's ClearChessData entered PetSaveFromDeath with no grave",
+        "mustMatch": "\"fires\":1",
+        "hollow": "the pet save state was not entered",
+        "waitS": 1,
+        "max": 300
+      },
+      {
+        "cmd": "patches",
+        "args": {},
+        "note": "OFF: would-fix counted, EA's behaviour kept",
+        "mustMatch": "\"petsavechess_would\":[1-9]",
+        "waitS": 1,
+        "max": 300
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "petsavechess": true
+        },
+        "note": "ON arm: switch read-back",
+        "mustMatch": "\"petsavechess\":true",
+        "waitS": 1,
+        "max": 300
+      },
+      {
+        "cmd": "spawn_sims",
+        "args": {
+          "count": 1
+        },
+        "waitS": 15,
+        "note": "ON arm: one fresh townie to die (fresh state)",
+        "max": 300
+      },
+      {
+        "cmd": "repro_petsavechess",
+        "args": {
+          "mode": "arm"
+        },
+        "note": "ON arm: forget the last firing, note the graves already held (fresh state)",
+        "mustMatch": "\"armed\":true",
+        "waitS": 1,
+        "max": 300
+      },
+      {
+        "cmd": "kill_sim",
+        "args": {
+          "pick": "any",
+          "home": true
+        },
+        "waitS": 5,
+        "note": "ON arm: EA's Sim.Kill next to the active Sim: the Grim Reaper comes and reaps (fresh state)",
+        "mustMatch": "\"killed\":true",
+        "until": {
+          "cmd": "repro_petsavechess",
+          "args": {
+            "mode": "poll"
+          },
+          "all": [
+            {
+              "path": "fires",
+              "atLeast": 1
+            }
+          ],
+          "everyS": 1,
+          "maxS": 300,
+          "hollow": "no Grim Reaper situation finished a reap with a new grave"
+        },
+        "max": 300
+      },
+      {
+        "cmd": "repro_petsavechess",
+        "args": {
+          "mode": "poll"
+        },
+        "note": "ON arm: the firing: PetSavior set, EA's ClearChessData entered PetSaveFromDeath with no grave (fresh state)",
+        "mustMatch": "\"fires\":1",
+        "hollow": "the pet save state was not entered",
+        "waitS": 1,
+        "max": 300
+      },
+      {
+        "cmd": "patches",
+        "args": {},
+        "note": "ON: fixed counted",
+        "mustMatch": "\"petsavechess_fixed\":[1-9]",
+        "waitS": 1,
+        "max": 300
+      },
+      {
+        "cmd": "patches",
+        "args": {},
+        "note": "ON: errors 0",
+        "mustMatch": "\"petsavechess_errors\":0[,}]",
+        "waitS": 1,
+        "max": 300
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "petsavechess": true
+        },
+        "note": "back to the branch defaults (Instantiator.cs)",
+        "waitS": 1,
+        "max": 300
+      },
+      {
+        "cmd": "remove_sims",
+        "args": {},
+        "waitS": 10,
+        "note": "spawned Sims gone"
+      }
+    ]
   }
 ]
