@@ -47,6 +47,7 @@ namespace Ts3Fixes
                 case "bakesaleseller": return EpLive(typeof(BakeSaleHook), 3, "sBstNpc", sBstNpc, null);
                 case "balloondepth": return EpLive(typeof(BdHook), 1);
                 case "bandjam": return EpLive(typeof(BjHook), 1);
+                case "barbrawlexit": return EpLive(typeof(BbxHook), 1, "sBbxSit", sBbxSit, null, "sBbxMasterDef", sBbxMasterDef, null, "sBbxMasterDef", sBbxMasterDef, "static");
                 case "barcloseorphan": return EpLive(typeof(BarCloseOrphanHook), 1);
                 case "barorderlog": return EpLive(typeof(BarOrderLogHook), 1);
                 case "barputdownwait": return EpLive(typeof(BpwWaitHook), 1, "sBpwDone", sBpwDone, typeof(bool), "sBpwHandler", sBpwHandler, null);

@@ -14151,6 +14151,26 @@
       "what": "usage, build and test plan 12-17",
       "at": "2026-12-17T06:10:24.127Z",
       "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization"
+    },
+    {
+      "id": "doc-2566",
+      "kind": "doc",
+      "from": 2566,
+      "to": 2566,
+      "by": "build-1221",
+      "what": "barbrawlexit: bar brawl never exits when StartBrawl ends early",
+      "at": "2026-12-21T12:00:00.000Z",
+      "worktree": "<worktree>"
+    },
+    {
+      "id": "fixes-13560",
+      "kind": "fixes",
+      "from": 13560,
+      "to": 13562,
+      "by": "build-1221",
+      "what": "barbrawlexit 13560-13562",
+      "at": "2026-12-21T12:00:00.000Z",
+      "worktree": "<worktree>"
     }
   ]
 }
