@@ -255808,5 +255808,148 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "traitweights-forced",
+    "switches": [
+      "traitweights"
+    ],
+    "bug": "docs/2092: Genetics.SelectGeneticTrait builds a grandparent or parent draw's weights with AddWeights(pos) then AddWeights(neg) but reads the drawn index negative-first, so each inherited trait is drawn with another trait's weight (negative parent traits about 29% instead of about 13% for an average-mood baby)",
+    "fix": "ts3fixes TraitWeights.cs: traitweights adds the pair's negative weights first, then the positive ones, so the weights line up with EA's read. Counters [9977] draws reordered, [9978] would (switch off), [9979] errors",
+    "save": "Baseline-BP (any world with an instantiated human man and woman whose traits hold a positive and a negative trait)",
+    "note": "Forced in game with EA's own baby maker (agent step repro_traitweights, ReproTraitWeightsHandlers.cs): 12 babies per arm from EA's Genetics.MakeDescendant(dad, mom, Baby, Female, averageMood 15, new Random(seed + i), interactive false, updateGenealogy false, setName false), disposed at once, never instantiated or added to a household. Trace (decompiled Genetics.cs): MakeDescendant (not customized) -> AssignTraits -> InheritTraits; averageMood 15 is >= kMoodLevelNeutral (0) and < kMoodLevelPositive (31), the Average branch, which calls SelectGeneticTrait twice with foundNeg false. traitSource < kInheritGrandparentTrait (25) or < kInheritParentTrait (50) builds the list with AddWeights(pos), AddWeights(neg): the ts3fixes AddHook (TwHook) sees the pair's positive list first with foundNeg false and both lists non-empty -> TraitWeightsCore.Decide kWould ([9978], switch off) or kReorder ([9977]). AddTraitsToList puts the parents' traits into those lists after dropping horrible, reward and baby-invalid traits; the step picks a pair with both kinds by the same filter. Per draw about half the rolls take the parent/grandparent branch, so 12 babies (24 draws, fixed seeds) hit it.",
+    "expect": "OFF: repro_traitweights 'verdict: BROKEN' (would > 0); traitweights_would >= 1. ON: 'verdict: FIXED' (reordered > 0); traitweights_reordered >= 1; traitweights_errors 0. 0 script errors.",
+    "fixesRequire": "traitweights_would>=1,traitweights_reordered>=1,traitweights_errors<1",
+    "regexCases": {
+      "\"traitweights\":false": {
+        "match": [
+          "{\"applied\":\"...\",\"traitweights\":false,\"traitweights_would\":0}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"...\",\"traitweights\":true,\"traitweights_would\":0}"
+        ]
+      },
+      "\"traitweights\":true": {
+        "match": [
+          "{\"applied\":\"...\",\"traitweights\":true,\"traitweights_reordered\":0}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"...\",\"traitweights\":false,\"traitweights_reordered\":0}"
+        ]
+      },
+      "\"traitweights_would\":[1-9]": {
+        "match": [
+          "{\"applied\":\"...\",\"traitweights\":false,\"traitweights_would\":1,\"traitweights_reordered\":0,\"traitweights_errors\":0}",
+          "{\"applied\":\"...\",\"traitweights\":false,\"traitweights_would\":12}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"...\",\"traitweights\":false,\"traitweights_would\":0,\"traitweights_reordered\":0,\"traitweights_errors\":0}"
+        ]
+      },
+      "\"traitweights_reordered\":[1-9]": {
+        "match": [
+          "{\"applied\":\"...\",\"traitweights\":true,\"traitweights_would\":1,\"traitweights_reordered\":1,\"traitweights_errors\":0}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"...\",\"traitweights\":true,\"traitweights_would\":1,\"traitweights_reordered\":0,\"traitweights_errors\":0}"
+        ]
+      },
+      "\"traitweights_errors\":0[,}]": {
+        "match": [
+          "{\"applied\":\"...\",\"traitweights\":true,\"traitweights_reordered\":1,\"traitweights_errors\":0}",
+          "{\"applied\":\"...\",\"traitweights_errors\":0}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"...\",\"traitweights\":true,\"traitweights_reordered\":1,\"traitweights_errors\":1}",
+          "{\"applied\":\"...\",\"traitweights_errors\":10}"
+        ]
+      },
+      "verdict: BROKEN": {
+        "match": [
+          "{\"line\":\"traitweights force (switch off): 12 babies of A B and C D (5 positive, 2 negative traits); reordered +0, would +9, errors +0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"traitweights force (switch off): 12 babies of A B and C D (5 positive, 2 negative traits); reordered +0, would +0, errors +0; verdict: NOT HIT\"}"
+        ]
+      },
+      "verdict: FIXED": {
+        "match": [
+          "{\"line\":\"traitweights force (switch on): 12 babies of A B and C D (5 positive, 2 negative traits); reordered +9, would +0, errors +0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"traitweights force (switch on): 12 babies of A B and C D (5 positive, 2 negative traits); reordered +0, would +0, errors +0; verdict: NOT HIT\"}"
+        ]
+      }
+    },
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "traitweights": false
+        },
+        "mustMatch": "\"traitweights\":false",
+        "note": "OFF arm: switch read-back",
+        "waitS": 1
+      },
+      {
+        "cmd": "repro_traitweights",
+        "args": {
+          "babies": 12,
+          "seed": 2092
+        },
+        "mustMatch": "verdict: BROKEN",
+        "waitS": 2,
+        "note": "OFF: EA's MakeDescendant x12; pair draws counted as would"
+      },
+      {
+        "cmd": "patches",
+        "args": {},
+        "mustMatch": "\"traitweights_would\":[1-9]",
+        "note": "OFF: would-fix counted",
+        "waitS": 1
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "traitweights": true
+        },
+        "mustMatch": "\"traitweights\":true",
+        "note": "ON arm: switch read-back",
+        "waitS": 1
+      },
+      {
+        "cmd": "repro_traitweights",
+        "args": {
+          "babies": 12,
+          "seed": 2092
+        },
+        "mustMatch": "verdict: FIXED",
+        "waitS": 2,
+        "note": "ON: same seeds; pair draws reordered"
+      },
+      {
+        "cmd": "patches",
+        "args": {},
+        "mustMatch": "\"traitweights_reordered\":[1-9]",
+        "note": "ON: fixed counted",
+        "waitS": 1
+      },
+      {
+        "cmd": "patches",
+        "args": {},
+        "mustMatch": "\"traitweights_errors\":0[,}]",
+        "note": "ON: errors 0",
+        "waitS": 1
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "traitweights": true
+        },
+        "note": "back to the default (kTraitWeights true)"
+      }
+    ]
   }
 ]

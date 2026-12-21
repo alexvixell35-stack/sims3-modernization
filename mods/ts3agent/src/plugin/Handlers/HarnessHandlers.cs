@@ -28,6 +28,7 @@ namespace Ts3Agent
             Dispatcher.Register("houseboats", Houseboats);
             RegisterRepro();
             RegisterRare();
+            RegisterReproTraitWeights(); // ReproTraitWeightsHandlers.cs, repro traitweights-forced (docs/2092)
             RegisterRareVehicles();
             RegisterVehicleCensus(); // VehicleCensusHandlers.cs, docs/544
             RegisterTownieTrips(); // TownieTripsHandlers.cs, docs/544 §5
