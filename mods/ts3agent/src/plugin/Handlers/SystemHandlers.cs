@@ -30,6 +30,7 @@ namespace Ts3Agent
             RegisterBoatGone(); // BoatGoneHandlers.cs
             RegisterBoatGetOutStress(); // BoatGetOutStressHandlers.cs
             RegisterBuffMoodProbe(); // BuffMoodProbeHandlers.cs, repro bufffix-force-{off,on} (docs/2041)
+            RegisterForceBuff(); // ForceBuffHandlers.cs, repros <sw>-force of docs/2041 (queue force-pr1116-1221)
             RegisterBoatNoPathRepro(); // BoatNoPathReproHandlers.cs, docs/851
             RegisterRouteStorm(); // RouteStormHandlers.cs, docs/668
             RegisterSimHealth(); // SimHealthHandlers.cs: soak health census

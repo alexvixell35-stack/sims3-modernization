@@ -1,0 +1,453 @@
+{
+  "note": "Forced repros of PR 1116 (2026-12-21): fulfilledaxis-force, zeromoodbuffs-force, meditatementalcat-force, cozyfirerestore-force, singedreact-force, travelbuffsideeffects-force (runtime switches, hh twins flipped with them; meditatementalcat default off, pinned package). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-fulfilledaxis",
+      "note": "[est 6 min] fulfilledaxis(+hh) off then on: EA's AddElement(FeelingImportant) on an NPC; off = axis Fulfilled (would 23040), on = axis Happy (fixed 23041).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "fulfilledaxis-force"
+      },
+      "timeoutMin": 16,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kFulfilledAxis(, |$)": 1,
+        "^ts3fixes: fulfilledaxis result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: fulfilledaxis result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: fulfilledaxis result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kFulfilledAxis(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kFulfilledAxis, kZzz",
+            "ts3fixes: settings on: kFulfilledAxis"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kFulfilledAxisX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: fulfilledaxis result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: fulfilledaxis result (switch off): would 23040=1, fixed 23041=0, fixed loaded 23042=0, errors 23043=0"
+          ],
+          "noMatch": [
+            "ts3fixes: fulfilledaxis result (switch off): would 23040=0, fixed 23041=0, fixed loaded 23042=0, errors 23043=0",
+            "ts3fixes: fulfilledaxis result (switch on): would 23040=1, fixed 23041=1, fixed loaded 23042=0, errors 23043=0",
+            "fulfilledaxis result (switch off): would 23040=1, fixed 23041=0, fixed loaded 23042=0, errors 23043=0"
+          ]
+        },
+        "^ts3fixes: fulfilledaxis result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: fulfilledaxis result (switch on): would 23040=1, fixed 23041=1, fixed loaded 23042=0, errors 23043=0"
+          ],
+          "noMatch": [
+            "ts3fixes: fulfilledaxis result (switch on): would 23040=1, fixed 23041=0, fixed loaded 23042=0, errors 23043=0",
+            "ts3fixes: fulfilledaxis result (switch off): would 23040=1, fixed 23041=0, fixed loaded 23042=0, errors 23043=0",
+            "fulfilledaxis result (switch on): would 23040=1, fixed 23041=1, fixed loaded 23042=0, errors 23043=0"
+          ]
+        },
+        "^ts3fixes: fulfilledaxis result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: fulfilledaxis result (switch on): would 23040=1, fixed 23041=1, fixed loaded 23042=0, errors 23043=2"
+          ],
+          "noMatch": [
+            "ts3fixes: fulfilledaxis result (switch on): would 23040=1, fixed 23041=1, fixed loaded 23042=0, errors 23043=0",
+            "ts3fixes: fulfilledaxis result (switch off): would 23040=1, fixed 23041=0, fixed loaded 23042=0, errors 23043=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    },
+    {
+      "id": "force-zeromoodbuffs",
+      "note": "[est 6 min] zeromoodbuffs(+hh) off then on: the jukebox's AddElement(EnjoyingMusic) on an NPC; off = value 0 (would 23044), on = EA's IncreasedMoodScore (fixed 23045).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "zeromoodbuffs-force"
+      },
+      "timeoutMin": 16,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kZeroMoodBuffs(, |$)": 1,
+        "^ts3fixes: zeromoodbuffs result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: zeromoodbuffs result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: zeromoodbuffs result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kZeroMoodBuffs(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kZeroMoodBuffs, kZzz",
+            "ts3fixes: settings on: kZeroMoodBuffs"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kZeroMoodBuffsX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: zeromoodbuffs result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: zeromoodbuffs result (switch off): would 23044=1, fixed 23045=0, errors 23046=0"
+          ],
+          "noMatch": [
+            "ts3fixes: zeromoodbuffs result (switch off): would 23044=0, fixed 23045=0, errors 23046=0",
+            "ts3fixes: zeromoodbuffs result (switch on): would 23044=1, fixed 23045=1, errors 23046=0",
+            "zeromoodbuffs result (switch off): would 23044=1, fixed 23045=0, errors 23046=0"
+          ]
+        },
+        "^ts3fixes: zeromoodbuffs result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: zeromoodbuffs result (switch on): would 23044=1, fixed 23045=1, errors 23046=0"
+          ],
+          "noMatch": [
+            "ts3fixes: zeromoodbuffs result (switch on): would 23044=1, fixed 23045=0, errors 23046=0",
+            "ts3fixes: zeromoodbuffs result (switch off): would 23044=1, fixed 23045=0, errors 23046=0",
+            "zeromoodbuffs result (switch on): would 23044=1, fixed 23045=1, errors 23046=0"
+          ]
+        },
+        "^ts3fixes: zeromoodbuffs result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: zeromoodbuffs result (switch on): would 23044=1, fixed 23045=1, errors 23046=2"
+          ],
+          "noMatch": [
+            "ts3fixes: zeromoodbuffs result (switch on): would 23044=1, fixed 23045=1, errors 23046=0",
+            "ts3fixes: zeromoodbuffs result (switch off): would 23044=1, fixed 23045=0, errors 23046=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    },
+    {
+      "id": "force-meditatementalcat",
+      "note": "[est 6 min] meditatementalcat(+hh) off then on (default off: package built --on kMeditateMentalCat): MartialArts' Mental pick with Scared on an NPC; off = nothing picked (would 23047), on = Scared removed (fixed 23048).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "fixesPackage": "build/ts3fixes-on-kMeditateMentalCat.package",
+      "pinReason": "proof package: node tools/setup/build-fixes.ts --on kMeditateMentalCat (hook installs only when on at load)",
+      "run": {
+        "repro": "meditatementalcat-force"
+      },
+      "timeoutMin": 16,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kMeditateMentalCat(, |$)": 1,
+        "^ts3fixes: meditatementalcat result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: meditatementalcat result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: meditatementalcat result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kMeditateMentalCat(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kMeditateMentalCat, kZzz",
+            "ts3fixes: settings on: kMeditateMentalCat"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kMeditateMentalCatX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: meditatementalcat result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: meditatementalcat result (switch off): would 23047=1, fixed 23048=0, errors 23049=0"
+          ],
+          "noMatch": [
+            "ts3fixes: meditatementalcat result (switch off): would 23047=0, fixed 23048=0, errors 23049=0",
+            "ts3fixes: meditatementalcat result (switch on): would 23047=1, fixed 23048=1, errors 23049=0",
+            "meditatementalcat result (switch off): would 23047=1, fixed 23048=0, errors 23049=0"
+          ]
+        },
+        "^ts3fixes: meditatementalcat result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: meditatementalcat result (switch on): would 23047=1, fixed 23048=1, errors 23049=0"
+          ],
+          "noMatch": [
+            "ts3fixes: meditatementalcat result (switch on): would 23047=1, fixed 23048=0, errors 23049=0",
+            "ts3fixes: meditatementalcat result (switch off): would 23047=1, fixed 23048=0, errors 23049=0",
+            "meditatementalcat result (switch on): would 23047=1, fixed 23048=1, errors 23049=0"
+          ]
+        },
+        "^ts3fixes: meditatementalcat result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: meditatementalcat result (switch on): would 23047=1, fixed 23048=1, errors 23049=2"
+          ],
+          "noMatch": [
+            "ts3fixes: meditatementalcat result (switch on): would 23047=1, fixed 23048=1, errors 23049=0",
+            "ts3fixes: meditatementalcat result (switch off): would 23047=1, fixed 23048=0, errors 23049=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    },
+    {
+      "id": "force-cozyfirerestore",
+      "note": "[est 6 min] cozyfirerestore(+hh) off then on: fireplace Cozy Fire, then Warm Self's Warmed added and ended on an NPC; off = Cozy Fire gone (would 23050), on = restored (fixed 23052).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "cozyfirerestore-force"
+      },
+      "timeoutMin": 16,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kCozyFireRestore(, |$)": 1,
+        "^ts3fixes: cozyfirerestore result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: cozyfirerestore result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: cozyfirerestore result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kCozyFireRestore(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kCozyFireRestore, kZzz",
+            "ts3fixes: settings on: kCozyFireRestore"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kCozyFireRestoreX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: cozyfirerestore result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: cozyfirerestore result (switch off): would 23050=1, fixed 23052=0, fixed kept 23051=0, fixed travel 23053=0, errors 23054=0"
+          ],
+          "noMatch": [
+            "ts3fixes: cozyfirerestore result (switch off): would 23050=0, fixed 23052=0, fixed kept 23051=0, fixed travel 23053=0, errors 23054=0",
+            "ts3fixes: cozyfirerestore result (switch on): would 23050=1, fixed 23052=1, fixed kept 23051=1, fixed travel 23053=0, errors 23054=0",
+            "cozyfirerestore result (switch off): would 23050=1, fixed 23052=0, fixed kept 23051=0, fixed travel 23053=0, errors 23054=0"
+          ]
+        },
+        "^ts3fixes: cozyfirerestore result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: cozyfirerestore result (switch on): would 23050=1, fixed 23052=1, fixed kept 23051=1, fixed travel 23053=0, errors 23054=0"
+          ],
+          "noMatch": [
+            "ts3fixes: cozyfirerestore result (switch on): would 23050=1, fixed 23052=0, fixed kept 23051=0, fixed travel 23053=0, errors 23054=0",
+            "ts3fixes: cozyfirerestore result (switch off): would 23050=1, fixed 23052=0, fixed kept 23051=0, fixed travel 23053=0, errors 23054=0",
+            "cozyfirerestore result (switch on): would 23050=1, fixed 23052=1, fixed kept 23051=1, fixed travel 23053=0, errors 23054=0"
+          ]
+        },
+        "^ts3fixes: cozyfirerestore result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: cozyfirerestore result (switch on): would 23050=1, fixed 23052=1, fixed kept 23051=1, fixed travel 23053=0, errors 23054=2"
+          ],
+          "noMatch": [
+            "ts3fixes: cozyfirerestore result (switch on): would 23050=1, fixed 23052=1, fixed kept 23051=1, fixed travel 23053=0, errors 23054=0",
+            "ts3fixes: cozyfirerestore result (switch off): would 23050=1, fixed 23052=0, fixed kept 23051=0, fixed travel 23053=0, errors 23054=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    },
+    {
+      "id": "force-singedreact",
+      "note": "[est 6 min] singedreact(+hh) off then on: Singed on an NPC with a non-service NPC witness next to it; off = no reaction (would 23055), on = Shocked reaction queued (fixed 23056).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "singedreact-force"
+      },
+      "timeoutMin": 16,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kSingedReact(, |$)": 1,
+        "^ts3fixes: singedreact result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: singedreact result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: singedreact result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kSingedReact(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kSingedReact, kZzz",
+            "ts3fixes: settings on: kSingedReact"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kSingedReactX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: singedreact result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: singedreact result (switch off): would 23055=1, fixed 23056=0, errors 23057=0"
+          ],
+          "noMatch": [
+            "ts3fixes: singedreact result (switch off): would 23055=0, fixed 23056=0, errors 23057=0",
+            "ts3fixes: singedreact result (switch on): would 23055=1, fixed 23056=1, errors 23057=0",
+            "singedreact result (switch off): would 23055=1, fixed 23056=0, errors 23057=0"
+          ]
+        },
+        "^ts3fixes: singedreact result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: singedreact result (switch on): would 23055=1, fixed 23056=1, errors 23057=0"
+          ],
+          "noMatch": [
+            "ts3fixes: singedreact result (switch on): would 23055=1, fixed 23056=0, errors 23057=0",
+            "ts3fixes: singedreact result (switch off): would 23055=1, fixed 23056=0, errors 23057=0",
+            "singedreact result (switch on): would 23055=1, fixed 23056=1, errors 23057=0"
+          ]
+        },
+        "^ts3fixes: singedreact result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: singedreact result (switch on): would 23055=1, fixed 23056=1, errors 23057=2"
+          ],
+          "noMatch": [
+            "ts3fixes: singedreact result (switch on): would 23055=1, fixed 23056=1, errors 23057=0",
+            "ts3fixes: singedreact result (switch off): would 23055=1, fixed 23056=0, errors 23057=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    },
+    {
+      "id": "force-travelbuffsideeffects",
+      "note": "[est 6 min] travelbuffsideeffects(+hh) off then on: StoreBuffsForTravel with Power Nap on an NPC; off = Energy maxed (would 23058), on = unchanged (fixed 23059).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "travelbuffsideeffects-force"
+      },
+      "timeoutMin": 16,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kTravelBuffSideEffects(, |$)": 1,
+        "^ts3fixes: travelbuffsideeffects result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: travelbuffsideeffects result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: travelbuffsideeffects result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kTravelBuffSideEffects(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kTravelBuffSideEffects, kZzz",
+            "ts3fixes: settings on: kTravelBuffSideEffects"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kTravelBuffSideEffectsX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: travelbuffsideeffects result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: travelbuffsideeffects result (switch off): would 23058=1, fixed 23059=0, errors 23060=0"
+          ],
+          "noMatch": [
+            "ts3fixes: travelbuffsideeffects result (switch off): would 23058=0, fixed 23059=0, errors 23060=0",
+            "ts3fixes: travelbuffsideeffects result (switch on): would 23058=1, fixed 23059=1, errors 23060=0",
+            "travelbuffsideeffects result (switch off): would 23058=1, fixed 23059=0, errors 23060=0"
+          ]
+        },
+        "^ts3fixes: travelbuffsideeffects result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: travelbuffsideeffects result (switch on): would 23058=1, fixed 23059=1, errors 23060=0"
+          ],
+          "noMatch": [
+            "ts3fixes: travelbuffsideeffects result (switch on): would 23058=1, fixed 23059=0, errors 23060=0",
+            "ts3fixes: travelbuffsideeffects result (switch off): would 23058=1, fixed 23059=0, errors 23060=0",
+            "travelbuffsideeffects result (switch on): would 23058=1, fixed 23059=1, errors 23060=0"
+          ]
+        },
+        "^ts3fixes: travelbuffsideeffects result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: travelbuffsideeffects result (switch on): would 23058=1, fixed 23059=1, errors 23060=2"
+          ],
+          "noMatch": [
+            "ts3fixes: travelbuffsideeffects result (switch on): would 23058=1, fixed 23059=1, errors 23060=0",
+            "ts3fixes: travelbuffsideeffects result (switch off): would 23058=1, fixed 23059=0, errors 23060=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

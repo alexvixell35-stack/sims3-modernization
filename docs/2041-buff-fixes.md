@@ -9,7 +9,7 @@ Switches, one pair per fix (base / `hh`): `fulfilledaxis` on/on, `zeromoodbuffs`
 selected or unknown-scope Sim; the `hh` switch widens it to them. Code: `mods/ts3fixes/src/BuffFix.cs`, rules in
 `BuffFixCore.cs`, self-check `tools/selftest/bufffix` (41 rows), repro `bufffix-check`, status op `BuffFixCheck`. The
 add-time parts of §1 and §2 ride on the two `BuffManager.AddBuff` swaps that `WriterMemos.cs` already has (decaymemo);
-no method is swapped twice. No counters, nothing saved (see §1 for the one field value a save keeps).
+no method is swapped twice. Counters 23040-23079 (would / fixed / errors per fix, see §10), nothing saved (see §1 for the one field value a save keeps).
 
 Tunable values below are the C# defaults; a shipped tuning XML may differ **[inferred wherever a number matters]**.
 
@@ -146,3 +146,11 @@ Tunable values below are the C# defaults; a shipped tuning XML may differ **[inf
 - §1 at load: who counts as household before the active household is set.
 - §5: household witnesses' routed reactions (why `hh` is off).
 - §6: what the destination world does with Depleted Magic's motive.
+
+## 10. Forced repros and counters
+
+One repro per switch: `fulfilledaxis-force`, `zeromoodbuffs-force`, `meditatementalcat-force`, `cozyfirerestore-force`,
+`singedreact-force`, `travelbuffsideeffects-force`. Queue `tools/harness/queues/force-pr1116-1221.json`, one job each:
+switch and hh twin off, then on, on an NPC. Agent steps `<switch>_force` (ForceBuffHandlers.cs) make EA's own call.
+Counters 23040-23060 (would, fixed, errors per fix) are in the counter dump and in `BuffFixCheck result <switch>`.
+Built 2026-12-21 from code, not yet run in game.

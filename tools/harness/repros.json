@@ -114090,23 +114090,6 @@
         "noMatch": [
           "buff_mood_probe: Ann Lee (household): important FeelingImportant axis Happy value 10 bar 10; idea SharedGreatIdea axis Happy value 5 bar 5; jukebox EnjoyingMusic axis Happy value 10 bar 10; mp3 EnjoyingMusic axis Happy value 10 bar 10; petbed Comfy axis Uncomfortable value 30 bar 30; cozy warmed yes cozy-while-warm no after-warm back value 10 bar-vs-before 0"
         ]
-      },
-      "jukebox EnjoyingMusic axis \\w+ value 0 bar 0; mp3 EnjoyingMusic axis \\w+ value 0 bar 0; petbed Comfy axis \\w+ value 0 bar 0;": {
-        "match": [
-          "buff_mood_probe: Ann Lee (household): important FeelingImportant axis Fulfilled value 10 bar 0; idea SharedGreatIdea axis Fulfilled value 5 bar 0; jukebox EnjoyingMusic axis Happy value 0 bar 0; mp3 EnjoyingMusic axis Happy value 0 bar 0; petbed Comfy axis Uncomfortable value 0 bar 0; cozy warmed yes cozy-while-warm no after-warm gone value 0 bar-vs-before -10"
-        ],
-        "noMatch": [
-          "buff_mood_probe: Ann Lee (household): important FeelingImportant axis Happy value 10 bar 10; idea SharedGreatIdea axis Happy value 5 bar 5; jukebox EnjoyingMusic axis Happy value 10 bar 10; mp3 EnjoyingMusic axis Happy value 10 bar 10; petbed Comfy axis Uncomfortable value 30 bar 30; cozy warmed yes cozy-while-warm no after-warm back value 10 bar-vs-before 0",
-          "buff_mood_probe: Ann Lee (household): important FeelingImportant axis Happy value 10 bar 10; idea SharedGreatIdea axis Happy value 5 bar 5; jukebox EnjoyingMusic axis Happy value 10 bar 10; mp3 EnjoyingMusic axis Happy value 10 bar 10; petbed Comfy not added (returned False); cozy warmed yes cozy-while-warm no after-warm back value 10 bar-vs-before 0"
-        ]
-      },
-      "cozy warmed yes cozy-while-warm no after-warm (gone|back) value 0 ": {
-        "match": [
-          "buff_mood_probe: Ann Lee (household): important FeelingImportant axis Fulfilled value 10 bar 0; idea SharedGreatIdea axis Fulfilled value 5 bar 0; jukebox EnjoyingMusic axis Happy value 0 bar 0; mp3 EnjoyingMusic axis Happy value 0 bar 0; petbed Comfy axis Uncomfortable value 0 bar 0; cozy warmed yes cozy-while-warm no after-warm gone value 0 bar-vs-before -10"
-        ],
-        "noMatch": [
-          "buff_mood_probe: Ann Lee (household): important FeelingImportant axis Happy value 10 bar 10; idea SharedGreatIdea axis Happy value 5 bar 5; jukebox EnjoyingMusic axis Happy value 10 bar 10; mp3 EnjoyingMusic axis Happy value 10 bar 10; petbed Comfy axis Uncomfortable value 30 bar 30; cozy warmed yes cozy-while-warm no after-warm back value 10 bar-vs-before 0"
-        ]
       }
     },
     "steps": [
@@ -114172,23 +114155,6 @@
     "expect": "on: FeelingImportant axis Happy bar = value; jukebox and mp3 value 10, pet bed 30, bar = value; Cozy Fire back with its value after Warmed ends, bar as before Warmed",
     "regexCases": {
       "important FeelingImportant axis Happy value [1-9]\\d* bar [1-9]\\d*;": {
-        "match": [
-          "buff_mood_probe: Ann Lee (household): important FeelingImportant axis Happy value 10 bar 10; idea SharedGreatIdea axis Happy value 5 bar 5; jukebox EnjoyingMusic axis Happy value 10 bar 10; mp3 EnjoyingMusic axis Happy value 10 bar 10; petbed Comfy axis Uncomfortable value 30 bar 30; cozy warmed yes cozy-while-warm no after-warm back value 10 bar-vs-before 0"
-        ],
-        "noMatch": [
-          "buff_mood_probe: Ann Lee (household): important FeelingImportant axis Fulfilled value 10 bar 0; idea SharedGreatIdea axis Fulfilled value 5 bar 0; jukebox EnjoyingMusic axis Happy value 0 bar 0; mp3 EnjoyingMusic axis Happy value 0 bar 0; petbed Comfy axis Uncomfortable value 0 bar 0; cozy warmed yes cozy-while-warm no after-warm gone value 0 bar-vs-before -10"
-        ]
-      },
-      "jukebox EnjoyingMusic axis \\w+ value [1-9]\\d* bar [1-9]\\d*; mp3 EnjoyingMusic axis \\w+ value [1-9]\\d* bar [1-9]\\d*; petbed Comfy axis \\w+ value [1-9]\\d* bar [1-9]\\d*;": {
-        "match": [
-          "buff_mood_probe: Ann Lee (household): important FeelingImportant axis Happy value 10 bar 10; idea SharedGreatIdea axis Happy value 5 bar 5; jukebox EnjoyingMusic axis Happy value 10 bar 10; mp3 EnjoyingMusic axis Happy value 10 bar 10; petbed Comfy axis Uncomfortable value 30 bar 30; cozy warmed yes cozy-while-warm no after-warm back value 10 bar-vs-before 0"
-        ],
-        "noMatch": [
-          "buff_mood_probe: Ann Lee (household): important FeelingImportant axis Fulfilled value 10 bar 0; idea SharedGreatIdea axis Fulfilled value 5 bar 0; jukebox EnjoyingMusic axis Happy value 0 bar 0; mp3 EnjoyingMusic axis Happy value 0 bar 0; petbed Comfy axis Uncomfortable value 0 bar 0; cozy warmed yes cozy-while-warm no after-warm gone value 0 bar-vs-before -10",
-          "buff_mood_probe: Ann Lee (household): important FeelingImportant axis Happy value 10 bar 10; idea SharedGreatIdea axis Happy value 5 bar 5; jukebox EnjoyingMusic axis Happy value 10 bar 10; mp3 EnjoyingMusic axis Happy value 10 bar 10; petbed Comfy not added (returned False); cozy warmed yes cozy-while-warm no after-warm back value 10 bar-vs-before 0"
-        ]
-      },
-      "cozy warmed yes cozy-while-warm no after-warm back value [1-9]\\d* bar-vs-before 0$": {
         "match": [
           "buff_mood_probe: Ann Lee (household): important FeelingImportant axis Happy value 10 bar 10; idea SharedGreatIdea axis Happy value 5 bar 5; jukebox EnjoyingMusic axis Happy value 10 bar 10; mp3 EnjoyingMusic axis Happy value 10 bar 10; petbed Comfy axis Uncomfortable value 30 bar 30; cozy warmed yes cozy-while-warm no after-warm back value 10 bar-vs-before 0"
         ],
@@ -233479,5 +233445,1163 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "fulfilledaxis-force",
+    "bug": "MoodManager sums mood axes 0-4 only, so a buff on the Fulfilled axis (5) never moves the mood bar (Feeling Important, Shared Great Idea, Rare Delicacy, ...) (docs/2041 §1)",
+    "fix": "ts3fixes BuffFix.cs: fulfilledaxis + fulfilledaxishh, docs/2041",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: BuffManager.AddElement(guid, origin) calls AddBuff with MoodAxis.None, so the instance keeps its data axis Fulfilled; MoodManager.AddEffect writes mTargetMoodAxis[5] and UpdateMoodLerp sums indices 0-4 only, so the moodlet's value never reaches the bar. No other path re-maps the axis (HotHeaded / Neurotic only for negative values). The step adds FeelingImportant to an NPC with TraitFunctions' call and reads the instance's axis and the bar share. Built 2026-12-21 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: would 23040, fixed 23041, errors 23043: off arm would up, on arm fixed up, errors 0.",
+    "switches": [
+      "fulfilledaxis",
+      "fulfilledaxishh"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "waitS": 2,
+        "note": "daytime, NPCs instantiated",
+        "setup": true
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "fulfilledaxis": false,
+          "fulfilledaxishh": false
+        },
+        "mustMatch": "\"fulfilledaxis\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "fulfilledaxis_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: FeelingImportant taken off the NPC, bar read"
+      },
+      {
+        "cmd": "fulfilledaxis_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: EA's AddElement(FeelingImportant, FromBeingTraitAvantGarde)"
+      },
+      {
+        "cmd": "fulfilledaxis_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BuffFixCheck",
+          "args": [
+            "result fulfilledaxis"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "fulfilledaxis": true,
+          "fulfilledaxishh": true
+        },
+        "mustMatch": "\"fulfilledaxis\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "fulfilledaxis_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: FeelingImportant taken off the NPC, bar read"
+      },
+      {
+        "cmd": "fulfilledaxis_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: EA's AddElement(FeelingImportant, FromBeingTraitAvantGarde)"
+      },
+      {
+        "cmd": "fulfilledaxis_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BuffFixCheck",
+          "args": [
+            "result fulfilledaxis"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "fulfilledaxis": true,
+          "fulfilledaxishh": true
+        },
+        "note": "switches back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "fulfilledaxis": true,
+          "fulfilledaxishh": true
+        },
+        "note": "switches back to the default"
+      },
+      {
+        "cmd": "fulfilledaxis_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "FeelingImportant taken off"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"fulfilledaxis force (switch off): Ann Lee (npc): FeelingImportant axis Fulfilled value 10 bar share 0; counters would 1, fixed 0, errors 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"fulfilledaxis force (switch on): Ann Lee (npc): FeelingImportant axis Happy value 10 bar share 10; counters would 0, fixed 1, errors 0; verdict: FIXED\"}",
+          "{\"line\": \"fulfilledaxis force (switch off): Ann Lee (npc): FeelingImportant axis Fulfilled value 10 bar share 0; counters would 1, fixed 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"fulfilledaxis force (switch on): Ann Lee (npc): FeelingImportant axis Happy value 10 bar share 10; counters would 0, fixed 1, errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"fulfilledaxis force (switch off): Ann Lee (npc): FeelingImportant axis Fulfilled value 10 bar share 0; counters would 1, fixed 0, errors 0; verdict: BROKEN\"}",
+          "{\"line\": \"fulfilledaxis force (switch on): Ann Lee (npc): FeelingImportant axis Happy value 10 bar share 10; counters would 0, fixed 1, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\"fulfilledaxis\":false": {
+        "match": [
+          "{\"fulfilledaxis\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"fulfilledaxis\":true}"
+        ]
+      },
+      "\"fulfilledaxis\":true": {
+        "match": [
+          "{\"fulfilledaxis\":true}"
+        ],
+        "noMatch": [
+          "{\"fulfilledaxis\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "fulfilledaxis result (switch off): would 23040=1, fixed 23041=0, fixed loaded 23042=0, errors 23043=0"
+        ],
+        "noMatch": [
+          "fulfilledaxis result (switch on): would 23040=1, fixed 23041=1, fixed loaded 23042=0, errors 23043=0",
+          "fulfilledaxis result (switch off): would 23040=0, fixed 23041=0, fixed loaded 23042=0, errors 23043=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "fulfilledaxis result (switch on): would 23040=1, fixed 23041=1, fixed loaded 23042=0, errors 23043=0"
+        ],
+        "noMatch": [
+          "fulfilledaxis result (switch off): would 23040=1, fixed 23041=0, fixed loaded 23042=0, errors 23043=0",
+          "fulfilledaxis result (switch on): would 23040=1, fixed 23041=1, fixed loaded 23042=0, errors 23043=2",
+          "fulfilledaxis result (switch on): would 23040=1, fixed 23041=0, fixed loaded 23042=0, errors 23043=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "zeromoodbuffs-force",
+    "bug": "Enjoying Music from the jukebox / MP3 player, Rejuvenated from the science test and Comfy from the pet bed are added with the buff data's mood value 0 (docs/2041 §2)",
+    "fix": "ts3fixes BuffFix.cs: zeromoodbuffs + zeromoodbuffshh, docs/2041",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: the jukebox calls AddElement(EnjoyingMusic, FromJukeBox) with the data default (int.MaxValue); AddBuff keeps the data's EffectValue, which is 0 for EnjoyingMusic, and BuffEnjoyingMusic adds no value of its own for this origin, so the moodlet is worth 0. The step makes the jukebox's call on an NPC and reads the instance's value. Built 2026-12-21 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: would 23044, fixed 23045, errors 23046: off arm would up, on arm fixed up, errors 0.",
+    "switches": [
+      "zeromoodbuffs",
+      "zeromoodbuffshh"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "waitS": 2,
+        "note": "daytime, NPCs instantiated",
+        "setup": true
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "zeromoodbuffs": false,
+          "zeromoodbuffshh": false
+        },
+        "mustMatch": "\"zeromoodbuffs\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "zeromoodbuffs_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: EnjoyingMusic taken off the NPC, bar read"
+      },
+      {
+        "cmd": "zeromoodbuffs_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: EA's AddElement(EnjoyingMusic, FromJukeBox)"
+      },
+      {
+        "cmd": "zeromoodbuffs_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BuffFixCheck",
+          "args": [
+            "result zeromoodbuffs"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "zeromoodbuffs": true,
+          "zeromoodbuffshh": true
+        },
+        "mustMatch": "\"zeromoodbuffs\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "zeromoodbuffs_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: EnjoyingMusic taken off the NPC, bar read"
+      },
+      {
+        "cmd": "zeromoodbuffs_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: EA's AddElement(EnjoyingMusic, FromJukeBox)"
+      },
+      {
+        "cmd": "zeromoodbuffs_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BuffFixCheck",
+          "args": [
+            "result zeromoodbuffs"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "zeromoodbuffs": true,
+          "zeromoodbuffshh": true
+        },
+        "note": "switches back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "zeromoodbuffs": true,
+          "zeromoodbuffshh": true
+        },
+        "note": "switches back to the default"
+      },
+      {
+        "cmd": "zeromoodbuffs_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "EnjoyingMusic taken off"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"zeromoodbuffs force (switch off): Ann Lee (npc): jukebox EnjoyingMusic axis Happy value 0 (EA's IncreasedMoodScore 10) bar share 0; counters would 1, fixed 0, errors 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"zeromoodbuffs force (switch on): Ann Lee (npc): jukebox EnjoyingMusic axis Happy value 10 (EA's IncreasedMoodScore 10) bar share 10; counters would 0, fixed 1, errors 0; verdict: FIXED\"}",
+          "{\"line\": \"zeromoodbuffs force (switch off): Ann Lee (npc): jukebox EnjoyingMusic axis Happy value 0 (EA's IncreasedMoodScore 10) bar share 0; counters would 1, fixed 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"zeromoodbuffs force (switch on): Ann Lee (npc): jukebox EnjoyingMusic axis Happy value 10 (EA's IncreasedMoodScore 10) bar share 10; counters would 0, fixed 1, errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"zeromoodbuffs force (switch off): Ann Lee (npc): jukebox EnjoyingMusic axis Happy value 0 (EA's IncreasedMoodScore 10) bar share 0; counters would 1, fixed 0, errors 0; verdict: BROKEN\"}",
+          "{\"line\": \"zeromoodbuffs force (switch on): Ann Lee (npc): jukebox EnjoyingMusic axis Happy value 10 (EA's IncreasedMoodScore 10) bar share 10; counters would 0, fixed 1, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\"zeromoodbuffs\":false": {
+        "match": [
+          "{\"zeromoodbuffs\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"zeromoodbuffs\":true}"
+        ]
+      },
+      "\"zeromoodbuffs\":true": {
+        "match": [
+          "{\"zeromoodbuffs\":true}"
+        ],
+        "noMatch": [
+          "{\"zeromoodbuffs\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "zeromoodbuffs result (switch off): would 23044=1, fixed 23045=0, errors 23046=0"
+        ],
+        "noMatch": [
+          "zeromoodbuffs result (switch on): would 23044=1, fixed 23045=1, errors 23046=0",
+          "zeromoodbuffs result (switch off): would 23044=0, fixed 23045=0, errors 23046=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "zeromoodbuffs result (switch on): would 23044=1, fixed 23045=1, errors 23046=0"
+        ],
+        "noMatch": [
+          "zeromoodbuffs result (switch off): would 23044=1, fixed 23045=0, errors 23046=0",
+          "zeromoodbuffs result (switch on): would 23044=1, fixed 23045=1, errors 23046=2",
+          "zeromoodbuffs result (switch on): would 23044=1, fixed 23045=0, errors 23046=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "meditatementalcat-force",
+    "bug": "Martial-arts meditation should remove a negative Mental moodlet every 15 minutes, but no shipped buff row has a Category, so GetRandomBuffOfGivenCategoryAndPolarity(Mental, Negative) always returns null (docs/2041 §3)",
+    "fix": "ts3fixes BuffFix.cs: meditatementalcat + meditatementalcathh, docs/2041",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: MartialArts' meditation step calls BuffManager.GetRandomBuffOfGivenCategoryAndPolarity(Mental, Negative) and removes the pick when not null; the method filters on mBuff.BuffCategory == Mental, which no buff data sets, so it returns null and nothing is removed; there is no other removal path in the step. The step puts Scared (negative, on our Mental list) on an NPC and runs the same two calls. Built 2026-12-21 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: would 23047, fixed 23048, errors 23049: off arm would up, on arm fixed up, errors 0.",
+    "switches": [
+      "meditatementalcat",
+      "meditatementalcathh"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "waitS": 2,
+        "note": "daytime, NPCs instantiated",
+        "setup": true
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "meditatementalcat": false,
+          "meditatementalcathh": false
+        },
+        "mustMatch": "\"meditatementalcat\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "meditatementalcat_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: Scared on the NPC (EA's pick must find none with the switch off)"
+      },
+      {
+        "cmd": "meditatementalcat_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: MartialArts' step: GetRandomBuffOfGivenCategoryAndPolarity(Mental, Negative) + RemoveElement of the pick"
+      },
+      {
+        "cmd": "meditatementalcat_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BuffFixCheck",
+          "args": [
+            "result meditatementalcat"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "meditatementalcat": true,
+          "meditatementalcathh": true
+        },
+        "mustMatch": "\"meditatementalcat\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "meditatementalcat_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: Scared on the NPC (EA's pick must find none with the switch off)"
+      },
+      {
+        "cmd": "meditatementalcat_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: MartialArts' step: GetRandomBuffOfGivenCategoryAndPolarity(Mental, Negative) + RemoveElement of the pick"
+      },
+      {
+        "cmd": "meditatementalcat_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BuffFixCheck",
+          "args": [
+            "result meditatementalcat"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "meditatementalcat": false,
+          "meditatementalcathh": false
+        },
+        "note": "switches back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "meditatementalcat": false,
+          "meditatementalcathh": false
+        },
+        "note": "switches back to the default"
+      },
+      {
+        "cmd": "meditatementalcat_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "Scared taken off"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"meditatementalcat force (switch off): Ann Lee (npc): meditation pick none, Scared after on; counters would 1, fixed 0, errors 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"meditatementalcat force (switch on): Ann Lee (npc): meditation pick Scared, Scared after off; counters would 0, fixed 1, errors 0; verdict: FIXED\"}",
+          "{\"line\": \"meditatementalcat force (switch off): Ann Lee (npc): meditation pick none, Scared after on; counters would 1, fixed 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"meditatementalcat force (switch on): Ann Lee (npc): meditation pick Scared, Scared after off; counters would 0, fixed 1, errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"meditatementalcat force (switch off): Ann Lee (npc): meditation pick none, Scared after on; counters would 1, fixed 0, errors 0; verdict: BROKEN\"}",
+          "{\"line\": \"meditatementalcat force (switch on): Ann Lee (npc): meditation pick Scared, Scared after off; counters would 0, fixed 1, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\"meditatementalcat\":false": {
+        "match": [
+          "{\"meditatementalcat\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"meditatementalcat\":true}"
+        ]
+      },
+      "\"meditatementalcat\":true": {
+        "match": [
+          "{\"meditatementalcat\":true}"
+        ],
+        "noMatch": [
+          "{\"meditatementalcat\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "meditatementalcat result (switch off): would 23047=1, fixed 23048=0, errors 23049=0"
+        ],
+        "noMatch": [
+          "meditatementalcat result (switch on): would 23047=1, fixed 23048=1, errors 23049=0",
+          "meditatementalcat result (switch off): would 23047=0, fixed 23048=0, errors 23049=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "meditatementalcat result (switch on): would 23047=1, fixed 23048=1, errors 23049=0"
+        ],
+        "noMatch": [
+          "meditatementalcat result (switch off): would 23047=1, fixed 23048=0, errors 23049=0",
+          "meditatementalcat result (switch on): would 23047=1, fixed 23048=1, errors 23049=2",
+          "meditatementalcat result (switch on): would 23047=1, fixed 23048=0, errors 23049=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "cozyfirerestore-force",
+    "bug": "BuffWarmed.OnAddition removes Cozy Fire with RemoveElement(guid), which clears the fireplace's ref-count source, so OnRemoval's AddElementFromList finds no source and Cozy Fire never comes back (docs/2041 §4)",
+    "fix": "ts3fixes BuffFix.cs: cozyfirerestore + cozyfirerestorehh, docs/2041",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: the fireplace adds CozyFire with AddElement(CozyFire, strength, FromWarmFire, id), which records a source in mBuffCountList; Warm Self adds Warmed, whose OnAddition calls RemoveElement(CozyFire) = RemoveElement(guid, clearRefCounts: true) and drops that source (and a delayed add); Warmed's OnRemoval re-adds only when BuffActiveCount(CozyFire) > 0, which is now 0, so nothing comes back. The step makes the three calls in that order on an NPC (a delayed CozyFire is put in with AddElementIgnoreDelay, the source stays counted). Built 2026-12-21 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: would 23050, fixed 23052 (restored), kept 23051, errors 23054: off arm would up, on arm fixed up, errors 0.",
+    "switches": [
+      "cozyfirerestore",
+      "cozyfirerestorehh"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "waitS": 2,
+        "note": "daytime, NPCs instantiated",
+        "setup": true
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "cozyfirerestore": false,
+          "cozyfirerestorehh": false
+        },
+        "mustMatch": "\"cozyfirerestore\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "cozyfirerestore_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: Cozy Fire on the NPC with a counted fireplace source"
+      },
+      {
+        "cmd": "cozyfirerestore_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: Warm Self's AddElement(Warmed, FromWarmFire), then RemoveElement(Warmed)"
+      },
+      {
+        "cmd": "cozyfirerestore_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BuffFixCheck",
+          "args": [
+            "result cozyfirerestore"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "cozyfirerestore": true,
+          "cozyfirerestorehh": true
+        },
+        "mustMatch": "\"cozyfirerestore\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "cozyfirerestore_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: Cozy Fire on the NPC with a counted fireplace source"
+      },
+      {
+        "cmd": "cozyfirerestore_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: Warm Self's AddElement(Warmed, FromWarmFire), then RemoveElement(Warmed)"
+      },
+      {
+        "cmd": "cozyfirerestore_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BuffFixCheck",
+          "args": [
+            "result cozyfirerestore"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "cozyfirerestore": true,
+          "cozyfirerestorehh": true
+        },
+        "note": "switches back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "cozyfirerestore": true,
+          "cozyfirerestorehh": true
+        },
+        "note": "switches back to the default"
+      },
+      {
+        "cmd": "cozyfirerestore_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "Warmed and Cozy Fire taken off"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"cozyfirerestore force (switch off): Ann Lee (npc): Warmed added (Cozy Fire off, sources 0) and ended; after: CozyFire none, sources 0; counters would 1, fixed 0, errors 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"cozyfirerestore force (switch on): Ann Lee (npc): Warmed added (Cozy Fire off, sources 1) and ended; after: CozyFire axis Happy value 10, sources 1; counters would 0, fixed 1, errors 0; verdict: FIXED\"}",
+          "{\"line\": \"cozyfirerestore force (switch off): Ann Lee (npc): Warmed added (Cozy Fire off, sources 0) and ended; after: CozyFire none, sources 0; counters would 1, fixed 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"cozyfirerestore force (switch on): Ann Lee (npc): Warmed added (Cozy Fire off, sources 1) and ended; after: CozyFire axis Happy value 10, sources 1; counters would 0, fixed 1, errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"cozyfirerestore force (switch off): Ann Lee (npc): Warmed added (Cozy Fire off, sources 0) and ended; after: CozyFire none, sources 0; counters would 1, fixed 0, errors 0; verdict: BROKEN\"}",
+          "{\"line\": \"cozyfirerestore force (switch on): Ann Lee (npc): Warmed added (Cozy Fire off, sources 1) and ended; after: CozyFire axis Happy value 10, sources 1; counters would 0, fixed 1, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\"cozyfirerestore\":false": {
+        "match": [
+          "{\"cozyfirerestore\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"cozyfirerestore\":true}"
+        ]
+      },
+      "\"cozyfirerestore\":true": {
+        "match": [
+          "{\"cozyfirerestore\":true}"
+        ],
+        "noMatch": [
+          "{\"cozyfirerestore\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "cozyfirerestore result (switch off): would 23050=1, fixed 23052=0, fixed kept 23051=0, fixed travel 23053=0, errors 23054=0"
+        ],
+        "noMatch": [
+          "cozyfirerestore result (switch on): would 23050=1, fixed 23052=1, fixed kept 23051=1, fixed travel 23053=0, errors 23054=0",
+          "cozyfirerestore result (switch off): would 23050=0, fixed 23052=0, fixed kept 23051=0, fixed travel 23053=0, errors 23054=0"
+        ]
+      },
+      "\\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "cozyfirerestore result (switch on): would 23050=1, fixed 23052=1, fixed kept 23051=1, fixed travel 23053=0, errors 23054=0"
+        ],
+        "noMatch": [
+          "cozyfirerestore result (switch off): would 23050=1, fixed 23052=0, fixed kept 23051=0, fixed travel 23053=0, errors 23054=0",
+          "cozyfirerestore result (switch on): would 23050=1, fixed 23052=1, fixed kept 23051=1, fixed travel 23053=0, errors 23054=2",
+          "cozyfirerestore result (switch on): would 23050=1, fixed 23052=0, fixed kept 23051=0, fixed travel 23053=0, errors 23054=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "singedreact-force",
+    "bug": "BuffSinged.OnAddition makes only Sims with Service != null run over and react to a singed Sim, though the tuning comment says other Sims do too (docs/2041 §5)",
+    "fix": "ts3fixes BuffFix.cs: singedreact + singedreacthh, docs/2041",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: BuffSinged.OnAddition queries Sims within kDistanceForOtherSimsToReact and calls PlayReaction(Shocked, CriticalWithRoute) only for Sims in the same room, child or above, with Service != null; a townie NPC witness gets nothing, and no other code reacts to Singed. The step places a non-service NPC 1.5 m in front of another NPC (gate: same room, under 4 m, else the job fails) and adds Singed with AddElement(Singed, FromFire). Built 2026-12-21 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: would 23055, fixed 23056, errors 23057: off arm would up, on arm fixed up, errors 0.",
+    "switches": [
+      "singedreact",
+      "singedreacthh"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "waitS": 2,
+        "note": "daytime, NPCs instantiated",
+        "setup": true
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "singedreact": false,
+          "singedreacthh": false
+        },
+        "mustMatch": "\"singedreact\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "singedreact_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: witness NPC (no service Sim) placed next to the NPC"
+      },
+      {
+        "cmd": "singedreact_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: EA's AddElement(Singed, FromFire) on the NPC"
+      },
+      {
+        "cmd": "singedreact_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BuffFixCheck",
+          "args": [
+            "result singedreact"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "singedreact": true,
+          "singedreacthh": true
+        },
+        "mustMatch": "\"singedreact\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "singedreact_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: witness NPC (no service Sim) placed next to the NPC"
+      },
+      {
+        "cmd": "singedreact_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: EA's AddElement(Singed, FromFire) on the NPC"
+      },
+      {
+        "cmd": "singedreact_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BuffFixCheck",
+          "args": [
+            "result singedreact"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "singedreact": true,
+          "singedreacthh": false
+        },
+        "note": "switches back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "singedreact": true,
+          "singedreacthh": false
+        },
+        "note": "switches back to the default"
+      },
+      {
+        "cmd": "singedreact_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "Singed taken off"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"singedreact force (switch off): Ann Lee (npc): Singed on; witness Bob Lee queue 0 -> 0; counters would 1, fixed 0, errors 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"singedreact force (switch on): Ann Lee (npc): Singed on; witness Bob Lee queue 0 -> 1; counters would 0, fixed 1, errors 0; verdict: FIXED\"}",
+          "{\"line\": \"singedreact force (switch off): Ann Lee (npc): Singed on; witness Bob Lee queue 0 -> 0; counters would 1, fixed 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"singedreact force (switch on): Ann Lee (npc): Singed on; witness Bob Lee queue 0 -> 1; counters would 0, fixed 1, errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"singedreact force (switch off): Ann Lee (npc): Singed on; witness Bob Lee queue 0 -> 0; counters would 1, fixed 0, errors 0; verdict: BROKEN\"}",
+          "{\"line\": \"singedreact force (switch on): Ann Lee (npc): Singed on; witness Bob Lee queue 0 -> 1; counters would 0, fixed 1, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\"singedreact\":false": {
+        "match": [
+          "{\"singedreact\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"singedreact\":true}"
+        ]
+      },
+      "\"singedreact\":true": {
+        "match": [
+          "{\"singedreact\":true}"
+        ],
+        "noMatch": [
+          "{\"singedreact\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "singedreact result (switch off): would 23055=1, fixed 23056=0, errors 23057=0"
+        ],
+        "noMatch": [
+          "singedreact result (switch on): would 23055=1, fixed 23056=1, errors 23057=0",
+          "singedreact result (switch off): would 23055=0, fixed 23056=0, errors 23057=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "singedreact result (switch on): would 23055=1, fixed 23056=1, errors 23057=0"
+        ],
+        "noMatch": [
+          "singedreact result (switch off): would 23055=1, fixed 23056=0, errors 23057=0",
+          "singedreact result (switch on): would 23055=1, fixed 23056=1, errors 23057=2",
+          "singedreact result (switch on): would 23055=1, fixed 23056=0, errors 23057=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "travelbuffsideeffects-force",
+    "bug": "StoreBuffsForTravel removes every buff through RemoveAllElements, which runs each OnRemoval: Power Nap maxes six motives, Depleted Magic resets MagicFatigue, Botinitus queues Become Plant Sim on the leaving Sim (docs/2041 §6)",
+    "fix": "ts3fixes BuffFix.cs: travelbuffsideeffects + travelbuffsideeffectshh, docs/2041",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: BuffManager.StoreBuffsForTravel copies the Travel buffs to SimDescription.TravelBuffs and then calls RemoveAllElements, which removes each instance and runs OnRemoved -> Buff.OnRemoval; BuffPowerNap.OnRemoval calls Motives.SetMax for Energy, Fun, Hunger, Hygiene, Social and Bladder with no travel check. The step puts Power Nap on an NPC, sets Energy to -50 and calls StoreBuffsForTravel; undo gives the stored buffs back with LoadBuffsFromTravel. Built 2026-12-21 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: would 23058, fixed 23059, errors 23060: off arm would up, on arm fixed up, errors 0.",
+    "switches": [
+      "travelbuffsideeffects",
+      "travelbuffsideeffectshh"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "waitS": 2,
+        "note": "daytime, NPCs instantiated",
+        "setup": true
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "travelbuffsideeffects": false,
+          "travelbuffsideeffectshh": false
+        },
+        "mustMatch": "\"travelbuffsideeffects\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "travelbuffsideeffects_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: Power Nap on the NPC, Energy -50"
+      },
+      {
+        "cmd": "travelbuffsideeffects_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: EA's BuffManager.StoreBuffsForTravel(simDesc)"
+      },
+      {
+        "cmd": "travelbuffsideeffects_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BuffFixCheck",
+          "args": [
+            "result travelbuffsideeffects"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "travelbuffsideeffects": true,
+          "travelbuffsideeffectshh": true
+        },
+        "mustMatch": "\"travelbuffsideeffects\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "travelbuffsideeffects_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: Power Nap on the NPC, Energy -50"
+      },
+      {
+        "cmd": "travelbuffsideeffects_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: EA's BuffManager.StoreBuffsForTravel(simDesc)"
+      },
+      {
+        "cmd": "travelbuffsideeffects_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BuffFixCheck",
+          "args": [
+            "result travelbuffsideeffects"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "travelbuffsideeffects": true,
+          "travelbuffsideeffectshh": true
+        },
+        "note": "switches back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "travelbuffsideeffects": true,
+          "travelbuffsideeffectshh": true
+        },
+        "note": "switches back to the default"
+      },
+      {
+        "cmd": "travelbuffsideeffects_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "stored buffs loaded back, Power Nap taken off"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"travelbuffsideeffects force (switch off): Ann Lee (npc): stored for travel; Power Nap off, Energy -50 -> 100; counters would 1, fixed 0, errors 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"travelbuffsideeffects force (switch on): Ann Lee (npc): stored for travel; Power Nap off, Energy -50 -> -50; counters would 0, fixed 1, errors 0; verdict: FIXED\"}",
+          "{\"line\": \"travelbuffsideeffects force (switch off): Ann Lee (npc): stored for travel; Power Nap off, Energy -50 -> 100; counters would 1, fixed 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"travelbuffsideeffects force (switch on): Ann Lee (npc): stored for travel; Power Nap off, Energy -50 -> -50; counters would 0, fixed 1, errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"travelbuffsideeffects force (switch off): Ann Lee (npc): stored for travel; Power Nap off, Energy -50 -> 100; counters would 1, fixed 0, errors 0; verdict: BROKEN\"}",
+          "{\"line\": \"travelbuffsideeffects force (switch on): Ann Lee (npc): stored for travel; Power Nap off, Energy -50 -> -50; counters would 0, fixed 1, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\"travelbuffsideeffects\":false": {
+        "match": [
+          "{\"travelbuffsideeffects\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"travelbuffsideeffects\":true}"
+        ]
+      },
+      "\"travelbuffsideeffects\":true": {
+        "match": [
+          "{\"travelbuffsideeffects\":true}"
+        ],
+        "noMatch": [
+          "{\"travelbuffsideeffects\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "travelbuffsideeffects result (switch off): would 23058=1, fixed 23059=0, errors 23060=0"
+        ],
+        "noMatch": [
+          "travelbuffsideeffects result (switch on): would 23058=1, fixed 23059=1, errors 23060=0",
+          "travelbuffsideeffects result (switch off): would 23058=0, fixed 23059=0, errors 23060=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "travelbuffsideeffects result (switch on): would 23058=1, fixed 23059=1, errors 23060=0"
+        ],
+        "noMatch": [
+          "travelbuffsideeffects result (switch off): would 23058=1, fixed 23059=0, errors 23060=0",
+          "travelbuffsideeffects result (switch on): would 23058=1, fixed 23059=1, errors 23060=2",
+          "travelbuffsideeffects result (switch on): would 23058=1, fixed 23059=0, errors 23060=0"
+        ]
+      }
+    }
   }
 ]
