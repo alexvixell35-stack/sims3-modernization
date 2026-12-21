@@ -14151,6 +14151,26 @@
       "what": "usage, build and test plan 12-17",
       "at": "2026-12-17T06:10:24.127Z",
       "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization"
+    },
+    {
+      "id": "doc-2512",
+      "kind": "doc",
+      "from": 2512,
+      "to": 2512,
+      "by": "svc-build-1221",
+      "what": "burglarstuck: an arrested burglar whose police situation ends any way but its own Leave takes EA's unsuccessful leave",
+      "at": "2026-12-21T23:30:00.000Z",
+      "worktree": "<worktree>"
+    },
+    {
+      "id": "fixes-13260",
+      "kind": "fixes",
+      "from": 13260,
+      "to": 13269,
+      "by": "svc-build-1221",
+      "what": "burglarstuck 13260-13269 (released after police / released at load / leave with burglar gone / errors; 13264-13269 spare)",
+      "at": "2026-12-21T23:30:00.000Z",
+      "worktree": "<worktree>"
     }
   ]
 }
