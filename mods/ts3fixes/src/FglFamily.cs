@@ -69,14 +69,14 @@ namespace Ts3Fixes
     // the active household's lot, or hh): floor 0 only for that shape. The census (fglcensus) adds a "POOL" row per
     // caller (lot kind) and start-level counters 6008-6013, which is the in-game proof of the cause.
     //
-    // Counters 5980-6016 and 8784 (FgfCounters).
+    // Counters 5980-6015, 27362 and 8784 (FgfCounters; 27362 was 6016, moved out of upstream fixes-6013 on 2026-12-21).
     public static partial class Fixes
     {
         const int kFgfMemoFail = 5980, kFgfMemoSpot = 5981, kFgfSpotStale = 5982, kFgfFailStored = 5983, kFgfSpotStored = 5984,
             kFgfMemoExempt = 5985, kFgfErrors = 5986, kFgfSavedMs = 5987, kFgfAdjRuns = 5988, kFgfAdjFound = 5989, kFgfAdjExempt = 5990,
             kFgfAdjStale = 5991, kFgfCensusCalls = 5992, kFgfAdjNone = 5993, kFgfProbeFound = 5994,
             kFgfSaneRuns = 5995, kFgfSaneFound = 5996, kFgfSaneExempt = 5997, kFgfSaneEa = 5998,
-            kFgfSaneSame = 6016, kFgfNearMoved = 8784;
+            kFgfSaneSame = 27362, kFgfNearMoved = 8784;
         internal static float kFgfFailMinutes = 10f;
         internal static float kFgfSpotMinutes = 60f;
         const float kFgfNearRadius = 6f;  // metres around the start whose objects a stored failure depends on (FgfNearStamp)

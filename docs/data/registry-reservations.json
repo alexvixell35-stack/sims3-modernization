@@ -11203,7 +11203,7 @@
       "from": 27360,
       "to": 27369,
       "by": "repro-1221",
-      "what": "#1036 repro block: 27360 carpoolskipmemo would, 27361 markerlotmemo would (SearchStallMemos.cs), 27362-27369 spare",
+      "what": "#1036 repro block: 27360 carpoolskipmemo would, 27361 markerlotmemo would (SearchStallMemos.cs), 27362 fglnsaneany search skipped (FglFamily.cs kFgfSaneSame, was 6016), 27363-27369 spare",
       "at": "2026-12-21T13:00:00.000Z",
       "worktree": "<worktree>"
     }

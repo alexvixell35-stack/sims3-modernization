@@ -214,7 +214,7 @@ found, 5998 EA's stage after, 5997 exempt.
 skipped when it cannot find more than EA's same-lot stage did: the caller did not ask for `PreferEmptyTiles` and the
 searches include `SameLot`. Then its constraints are the same-lot stage's (EA clears `StayInRoom` before that stage,
 `RequiredRoomID` -1, no check) or tighter (the outdoor check), and that stage already failed from the same start in this
-call; a failed search walks every lot tile (§1), so the answer is the same failure. Counter 6016,
+call; a failed search walks every lot tile (§1), so the answer is the same failure. Counter 27362 (was 6016),
 `FglFamilyCore.SaneUseful` (self-check). Not the PassOut storm case below: its jig asks for `PreferEmptyTiles`.
 
 Read of the 12-07 IP runs (0226:2969-3038): `BuffExhausted.PassOut.Run` asks FGLN for its sleeping jig from the Sim's
