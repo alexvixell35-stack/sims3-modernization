@@ -14141,6 +14141,16 @@
       "what": "npcloopexit / npcstallend why / posturecastguard, docs/719",
       "at": "2026-12-09T14:00:00.000Z",
       "worktree": "/home/<user>/dev/s3m-npcloopexit"
+    },
+    {
+      "id": "fixes-23880",
+      "kind": "fixes",
+      "from": 23880,
+      "to": 23919,
+      "by": "svc-build-1221",
+      "what": "fairygiftweights 23880-23883 (would / fixed clone / fixed restored / errors), fairypartymood 23884-23887 (would / fixed stored / fixed undone / errors), 23888-23919 spare",
+      "at": "2026-12-21T12:00:00.000Z",
+      "worktree": "<worktree>"
     }
   ]
 }

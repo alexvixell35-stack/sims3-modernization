@@ -255753,5 +255753,391 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "fairygiftweights-force",
+    "bug": "SocialCallback.OnAskForFairyGiftSuccess takes the static tunable OccultFairy.kRequestGiftWeights (not a copy) and writes 0 into it for the level gates: one gift asked of a low-level fairy zeroes Golden Toad / Inner Beauty for every fairy until restart (docs/2059)",
+    "fix": "ts3fixes FairyFix1215.cs: fairygiftweights + fairygiftweightshh (default on), docs/2059",
+    "save": "Baseline-BP-Spring (Supernatural loaded)",
+    "note": "Case trace: OnAskForFairyGiftSuccess checks IsFairy and Length == 3, then for each gate (FairyMagic below kRequiredleLevelForFlightOfFelicity / GoldenToad / InnerBeauty, or DisallowClothesChange) writes 0 into the local alias of the static array; no copy is ever made and nothing restores it, and GetWeightedIndex returns 0 when all are 0. The force step calls that callback with an NPC asker and an NPC fairy below the Golden Toad gate, after putting the fix's load-time copy back so the on arm starts from the real weights. Built 2026-12-21 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off would 23880 up (static weights zeroed); on fixed 23881 up (callback on a clone, static unchanged); errors 23883 = 0.",
+    "switches": [
+      "fairygiftweights",
+      "fairygiftweightshh"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "waitS": 1,
+        "note": "daytime, Sims instantiated",
+        "setup": true
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "fairygiftweights": false,
+          "fairygiftweightshh": false
+        },
+        "mustMatch": "\"fairygiftweights\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "fairygiftweights_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: NPC asker + low-level NPC fairy, weights restored to the load-time copy"
+      },
+      {
+        "cmd": "fairygiftweights_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: EA's SocialCallback.OnAskForFairyGiftSuccess"
+      },
+      {
+        "cmd": "fairygiftweights_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FairyFix1215Check",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "fairygiftweights": true,
+          "fairygiftweightshh": true
+        },
+        "mustMatch": "\"fairygiftweights\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "fairygiftweights_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: NPC asker + low-level NPC fairy, weights restored to the load-time copy"
+      },
+      {
+        "cmd": "fairygiftweights_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: EA's SocialCallback.OnAskForFairyGiftSuccess"
+      },
+      {
+        "cmd": "fairygiftweights_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FairyFix1215Check",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "fairygiftweights": true,
+          "fairygiftweightshh": true
+        },
+        "note": "switches back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "fairygiftweights": true,
+          "fairygiftweightshh": true
+        },
+        "note": "switches back to the default"
+      },
+      {
+        "cmd": "fairygiftweights_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "weights back to the values at the first setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"fairygiftweights force (switch off): Ann Lee asked fairy Bo Fae (FairyMagic 1); static kRequestGiftWeights 100/50/10 -> 0/0/0; EA wrote the static 1, ran on a clone 0, errors 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"fairygiftweights force (switch on): Ann Lee asked fairy Bo Fae (FairyMagic 1); static kRequestGiftWeights 100/50/10 -> 100/50/10; EA wrote the static 0, ran on a clone 1, errors 0; verdict: FIXED\"}",
+          "{\"line\": \"fairygiftweights force (switch off): Ann Lee asked fairy Bo Fae (FairyMagic 1); static kRequestGiftWeights 100/50/10 -> 0/0/0; EA wrote the static 1, ran on a clone 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"fairygiftweights force (switch on): Ann Lee asked fairy Bo Fae (FairyMagic 1); static kRequestGiftWeights 100/50/10 -> 100/50/10; EA wrote the static 0, ran on a clone 1, errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"fairygiftweights force (switch off): Ann Lee asked fairy Bo Fae (FairyMagic 1); static kRequestGiftWeights 100/50/10 -> 0/0/0; EA wrote the static 1, ran on a clone 0, errors 0; verdict: BROKEN\"}",
+          "{\"line\": \"fairygiftweights force (switch on): Ann Lee asked fairy Bo Fae (FairyMagic 1); static kRequestGiftWeights 100/50/10 -> 100/50/10; EA wrote the static 0, ran on a clone 1, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\"fairygiftweights\":false": {
+        "match": [
+          "{\"fairygiftweights\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"fairygiftweights\":true}"
+        ]
+      },
+      "\"fairygiftweights\":true": {
+        "match": [
+          "{\"fairygiftweights\":true}"
+        ],
+        "noMatch": [
+          "{\"fairygiftweights\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "fairygiftweights result (switch off): would 23880=1, fixed 23881=0, restored 23882=0, errors 23883=0"
+        ],
+        "noMatch": [
+          "fairygiftweights result (switch on): would 23880=1, fixed 23881=1, restored 23882=0, errors 23883=0",
+          "fairygiftweights result (switch off): would 23880=0, fixed 23881=0, restored 23882=0, errors 23883=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "fairygiftweights result (switch on): would 23880=1, fixed 23881=1, restored 23882=0, errors 23883=0"
+        ],
+        "noMatch": [
+          "fairygiftweights result (switch off): would 23880=1, fixed 23881=0, restored 23882=0, errors 23883=0",
+          "fairygiftweights result (switch on): would 23880=1, fixed 23881=1, restored 23882=0, errors 23883=2",
+          "fairygiftweights result (switch on): would 23880=1, fixed 23881=0, restored 23882=0, errors 23883=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "fairypartymood-force",
+    "bug": "FairyHouse.LeaveParty stores the leaving Sim's mood in mSimsMood in the else branch even when mSimsAtParty.Remove returned false, so every fairy leaving the house counts as a guest for PartyWasGreat (docs/2059)",
+    "fix": "ts3fixes FairyFix1215.cs: fairypartymood + fairypartymoodhh (default on), docs/2059",
+    "save": "Baseline-BP-Spring (Supernatural loaded)",
+    "note": "Case trace: LeaveParty removes the EnjoyingMusic buff, then if mSimsAtParty.Remove(sim) is false (no guest) it falls to the else branch and writes mSimsMood[id] = MoodValue; there is no other check, and PartyWasGreat averages every entry. The force step takes a FairyHouse in the world (else one made out of the world from the catalogue: the non-guest branch touches only the buff and the mood table) and calls LeaveParty for an NPC that is no guest, with no prior entry. Built 2026-12-21 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off would 23884 up (non-guest mood stored); on fixed undone 23886 up (entry removed); errors 23887 = 0.",
+    "switches": [
+      "fairypartymood",
+      "fairypartymoodhh"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "waitS": 1,
+        "note": "daytime, Sims instantiated",
+        "setup": true
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "fairypartymood": false,
+          "fairypartymoodhh": false
+        },
+        "mustMatch": "\"fairypartymood\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "fairypartymood_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: FairyHouse + NPC that is no guest, its mood entry dropped"
+      },
+      {
+        "cmd": "fairypartymood_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: EA's FairyHouse.LeaveParty for the non-guest"
+      },
+      {
+        "cmd": "fairypartymood_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FairyFix1215Check",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "fairypartymood": true,
+          "fairypartymoodhh": true
+        },
+        "mustMatch": "\"fairypartymood\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "fairypartymood_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: FairyHouse + NPC that is no guest, its mood entry dropped"
+      },
+      {
+        "cmd": "fairypartymood_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: EA's FairyHouse.LeaveParty for the non-guest"
+      },
+      {
+        "cmd": "fairypartymood_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FairyFix1215Check",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed undone \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "fairypartymood": true,
+          "fairypartymoodhh": true
+        },
+        "note": "switches back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "fairypartymood": true,
+          "fairypartymoodhh": true
+        },
+        "note": "switches back to the default"
+      },
+      {
+        "cmd": "fairypartymood_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "test mood entry removed, house made out of the world destroyed"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"fairypartymood force (switch off): Ann Lee (no guest) left the fairy house party (house made out of the world); mood entry after yes; EA stored a non-guest 1, undone 0, errors 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"fairypartymood force (switch on): Ann Lee (no guest) left the fairy house party (house made out of the world); mood entry after no; EA stored a non-guest 0, undone 1, errors 0; verdict: FIXED\"}",
+          "{\"line\": \"fairypartymood force (switch off): Ann Lee (no guest) left the fairy house party (house made out of the world); mood entry after yes; EA stored a non-guest 1, undone 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"fairypartymood force (switch on): Ann Lee (no guest) left the fairy house party (house made out of the world); mood entry after no; EA stored a non-guest 0, undone 1, errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"fairypartymood force (switch off): Ann Lee (no guest) left the fairy house party (house made out of the world); mood entry after yes; EA stored a non-guest 1, undone 0, errors 0; verdict: BROKEN\"}",
+          "{\"line\": \"fairypartymood force (switch on): Ann Lee (no guest) left the fairy house party (house made out of the world); mood entry after no; EA stored a non-guest 0, undone 1, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\"fairypartymood\":false": {
+        "match": [
+          "{\"fairypartymood\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"fairypartymood\":true}"
+        ]
+      },
+      "\"fairypartymood\":true": {
+        "match": [
+          "{\"fairypartymood\":true}"
+        ],
+        "noMatch": [
+          "{\"fairypartymood\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "fairypartymood result (switch off): would 23884=1, fixed 23885=0, fixed undone 23886=0, errors 23887=0"
+        ],
+        "noMatch": [
+          "fairypartymood result (switch on): would 23884=1, fixed 23885=0, fixed undone 23886=1, errors 23887=0",
+          "fairypartymood result (switch off): would 23884=0, fixed 23885=0, fixed undone 23886=0, errors 23887=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed undone \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "fairypartymood result (switch on): would 23884=1, fixed 23885=0, fixed undone 23886=1, errors 23887=0"
+        ],
+        "noMatch": [
+          "fairypartymood result (switch off): would 23884=1, fixed 23885=0, fixed undone 23886=0, errors 23887=0",
+          "fairypartymood result (switch on): would 23884=1, fixed 23885=0, fixed undone 23886=1, errors 23887=2",
+          "fairypartymood result (switch on): would 23884=1, fixed 23885=0, fixed undone 23886=0, errors 23887=0"
+        ]
+      }
+    }
   }
 ]
