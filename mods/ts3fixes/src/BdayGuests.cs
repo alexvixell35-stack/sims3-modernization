@@ -8,7 +8,7 @@ using Sims3.SimIFace;
 
 namespace Ts3Fixes
 {
-    // bdayguests (tuning kBdayGuests, off by default; docs/2549). EA logic that never runs, made to run; every Sim.
+    // bdayguests (tuning kBdayGuests, ON by default as it restores EA's intended behavior; docs/2549). EA logic that never runs, made to run; every Sim.
     //
     // [verified, decompiled BirthdayParty / HouseParty / HostedSituation] The BirthdayParty constructor calls
     // FindBirthdaySims, which loops Host.Household.Sims and then Guests, adding each Sim that IsDueToAgeUp to mBirthdaySims,

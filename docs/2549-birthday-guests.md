@@ -1,6 +1,6 @@
 # 2549. Birthday party guests due to age up are never birthday Sims (bdayguests, 2026-12-21)
 
-Status: built from code, NOT RUN in game. Switch `bdayguests` (tuning `kBdayGuests`), default off. Source
+Status: built from code, NOT RUN in game. Switch `bdayguests` (tuning `kBdayGuests`), default ON: it restores EA's intended behavior. Source
 `mods/ts3fixes/src/BdayGuests.cs`, check `Fixes.BdayGuestsCheck run|result` (`BdayGuestsChecks.cs`).
 
 ## EA bug
