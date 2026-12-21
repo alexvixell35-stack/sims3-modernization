@@ -1,6 +1,6 @@
 # 2365: Showtime leftover leads: stage light flag, magician volunteer wait, stage footprint
 
-2026-12-21. Decompiled code (ilspycmd), built from code, not yet run in game. Three switches, all default ON since 2026-12-21, each
+2026-12-21. Decompiled code (ilspycmd), built from code, not yet run in game. Three switches: `stagelightstuck` and `magicvolunteerwait` default ON since 2026-12-21, `stagefootprintfail` default off (it changes routing footprints, which stay as they are); each
 swapped only when True at load (`ApplyTuned`). Source: `mods/ts3fixes/src/ShowtimeLeads.cs`, rules in
 `ShowtimeLeadsCore.cs`, check `tools/selftest/showtimeleads` (21 checks, 11/11 mutants).
 
