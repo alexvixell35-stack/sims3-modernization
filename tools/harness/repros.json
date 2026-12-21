@@ -255850,7 +255850,7 @@
         "args": {
           "category": "everyday"
         },
-        "waitS": 10,
+        "waitS": 30,
         "note": "OFF arm: clothing panel (EA's Load)"
       },
       {
@@ -255858,7 +255858,7 @@
         "args": {
           "category": "shoes"
         },
-        "waitS": 10,
+        "waitS": 30,
         "note": "OFF arm: browse the Shoes sub-tab (EA's static sCurrentTypeCategory = Shoes)"
       },
       {
@@ -255896,7 +255896,7 @@
         "args": {
           "category": "formal"
         },
-        "waitS": 10,
+        "waitS": 30,
         "note": "OFF arm: Formal: EA's CASClothingCategory.Load runs with the Shoes sub-tab left over"
       },
       {
@@ -255949,7 +255949,7 @@
         "args": {
           "category": "everyday"
         },
-        "waitS": 10,
+        "waitS": 30,
         "note": "ON arm: clothing panel (EA's Load)"
       },
       {
@@ -255957,7 +255957,7 @@
         "args": {
           "category": "shoes"
         },
-        "waitS": 10,
+        "waitS": 30,
         "note": "ON arm: browse the Shoes sub-tab (EA's static sCurrentTypeCategory = Shoes)"
       },
       {
@@ -255995,7 +255995,7 @@
         "args": {
           "category": "formal"
         },
-        "waitS": 10,
+        "waitS": 30,
         "note": "ON arm: Formal: EA's CASClothingCategory.Load runs with the Shoes sub-tab left over"
       },
       {
@@ -256028,8 +256028,23 @@
     ],
     "cleanup": [
       {
+        "cmd": "cas_state",
+        "waitS": 30,
+        "note": "let a CAS action still being timed settle before closing"
+      },
+      {
         "cmd": "cas_close",
         "waitS": 20,
+        "until": {
+          "cmd": "cas_state",
+          "all": [
+            {
+              "path": "state",
+              "equals": "LiveModeState"
+            }
+          ],
+          "maxS": 180
+        },
         "note": "leave CAS if a step failed inside it"
       },
       {
