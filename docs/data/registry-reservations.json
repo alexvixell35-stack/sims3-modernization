@@ -14171,6 +14171,16 @@
       "what": "herdleadgender 13830-13832 (lead differs from EA / stale ids skipped / errors)",
       "at": "2026-12-21T12:00:00.000Z",
       "worktree": "<worktree>"
+    },
+    {
+      "id": "fixes-14470",
+      "kind": "fixes",
+      "from": 14470,
+      "to": 14470,
+      "by": "svc-build-1221",
+      "what": "herdleadgender 14470 (would: switch off, EA picks another wild herd lead than the fix (or keeps a stale one))",
+      "at": "2026-12-21T12:00:00.000Z",
+      "worktree": "<worktree>"
     }
-  ]
+]
 }

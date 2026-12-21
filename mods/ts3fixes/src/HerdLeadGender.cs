@@ -24,10 +24,11 @@ namespace Ts3Fixes
     // creators expect: the oldest female (EA's Age order), else the oldest horse; ids without a description are skipped;
     // ties keep the first, as EA does. EA's method then returns that lead. A live lead is never changed.
     //
-    // Counters: [13830] lead picked other than EA's pick, [13831] stale pool ids skipped (or stale lead re-picked), [13832] errors.
+    // Counters: [13830] lead picked other than EA's pick, [13831] stale pool ids skipped (or stale lead re-picked), [13832] errors,
+    // [14470] would: switch off, EA picks another lead than the fix would (or throws / keeps a stale lead); EA's method runs.
     public static partial class Fixes
     {
-        const int kHlgDiffers = 13830, kHlgStale = 13831, kHlgErrors = 13832;
+        const int kHlgDiffers = 13830, kHlgStale = 13831, kHlgErrors = 13832, kHlgWould = 14470;
         static readonly FieldInfo sHlgLead = typeof(WildHorsePool).GetField("mLeadHorseId", kInstAll);
 
         static void ApplyHerdLeadGender()
@@ -61,7 +62,8 @@ namespace Ts3Fixes
             return pick;
         }
 
-        static void HlgRepick(WildHorsePool pool)
+        // Read-only up to the SetValue; with the switch off (the forced repro's off arm) it only counts would.
+        static void HlgRepick(WildHorsePool pool, bool on)
         {
             List<ulong> ids = pool.SimDescriptionIds;
             if (ids == null || ids.Count == 0 || Household.PetHousehold == null) return;
@@ -71,6 +73,7 @@ namespace Ts3Fixes
             if (lead != 0)
             {
                 if (members.GetSimDescriptionFromId(lead) != null) return;  // a live lead: EA keeps it
+                if (!on) { c[kHlgWould]++; return; }
                 c[kHlgStale]++;
             }
             int n = ids.Count;
@@ -80,12 +83,14 @@ namespace Ts3Fixes
             {
                 SimDescription sd = members.GetSimDescriptionFromId(ids[i]);
                 present[i] = sd != null;
-                if (sd == null) { c[kHlgStale]++; continue; }
+                if (sd == null) { if (on) c[kHlgStale]++; continue; }
                 female[i] = sd.IsFemale;
                 age[i] = (int)sd.Age;
             }
             int pick = HlgPick(present, female, age);
-            if (lead == 0 && pick != HlgEaPick(present, female, age)) c[kHlgDiffers]++;
+            bool differs = lead == 0 && pick != HlgEaPick(present, female, age);
+            if (!on) { if (differs) c[kHlgWould]++; return; }
+            if (differs) c[kHlgDiffers]++;
             sHlgLead.SetValue(pool, pick < 0 ? 0UL : ids[pick]);  // 0 with no live horse: EA's loop then meets only nulls (no throw)
         }
 
@@ -93,7 +98,7 @@ namespace Ts3Fixes
         {
             public SimDescription LeadHook()
             {
-                try { if (ShortcutOn("herdleadgender")) HlgRepick((WildHorsePool)(object)this); }
+                try { HlgRepick((WildHorsePool)(object)this, ShortcutOn("herdleadgender")); }
                 catch (ResetException) { throw; }
                 catch (Exception) { PatchCounters()[kHlgErrors]++; }
                 return LeadOrig();
@@ -106,8 +111,14 @@ namespace Ts3Fixes
         public static object HerdLeadGenderCheck(string what)
         {
             int[] c = PatchCounters();
-            string counters = "herdleadgender: differs 13830=" + c[13830] + ", stale 13831=" + c[13831] + ", errors 13832=" + c[13832];
-            if (what == "result") return counters;
+            string counters = "herdleadgender: differs 13830=" + c[13830] + ", stale 13831=" + c[13831] + ", errors 13832=" + c[13832] + ", would 14470=" + c[kHlgWould];
+            if (what == "result")
+            {
+                string line = "herdleadgender result (switch " + (ShortcutOn("herdleadgender") ? "on" : "off") + "): would 14470=" + c[kHlgWould]
+                    + ", fixed 13830=" + c[kHlgDiffers] + ", errors 13832=" + c[kHlgErrors] + ", stale 13831=" + c[kHlgStale];
+                DiagLine(line);
+                return line;
+            }
             if (what != "run") return "herdleadgender <run|result>";
             bool on = ShortcutOn("herdleadgender");
             int child = (int)CASAgeGenderFlags.Child, adult = (int)CASAgeGenderFlags.Adult;
@@ -129,7 +140,8 @@ namespace Ts3Fixes
                         + (id == 0 ? "none" : sd == null ? "stale id" : (sd.IsFemale ? "female " : "male ") + sd.Age);
                 }
             }
-            catch (Exception e) { live = "error " + e.GetType().Name; }
+            catch (ResetException) { throw; }
+            catch (Exception e) { c[kHlgErrors]++; live = "error " + e.GetType().Name; }
             string verdict = !rows ? "UNEXPECTED" : on ? "FIXED" : "BROKEN";
             return "herdleadgender check (switch " + (on ? "on" : "off") + "): rows=" + rows + "; live: " + live + "; hooks=" + EpSwapCount(typeof(HlgHook))
                 + "/1; verdict: " + verdict + "; " + counters;

@@ -255753,5 +255753,182 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "herdleadgender-force",
+    "bug": "WildHorsePool.GetLeadHorse, with no lead yet, replaces its pick only when the CURRENT pick is female, so a male first in the pool (a colt or stallion) always becomes the herd lead, against EA's creators that want an adult mare",
+    "fix": "ts3fixes HerdLeadGender.cs (switch herdleadgender, default on, docs/2623): before EA's method, with no lead or a stale one, the oldest female (else the oldest horse) is set as lead and stale ids are skipped; counters 14470 would, 13830 fixed, 13831 stale, 13832 errors",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: GetLeadHorse with mLeadHorseId 0 walks SimDescriptionIds and takes the candidate only when pick == null or (pick.Age < candidate.Age && pick.IsFemale); with a male first that test is false for every later horse, and no other branch picks again, so the male is stored and returned. The force step builds a test-only WildHorsePool (EA's constructor, not registered, no alarm) with ids [male, female] from PetHousehold (horses first) and calls EA's GetLeadHorse; the descriptions are only read. Built 2026-12-21 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. off: would 14470 >= 1, lead the male. on: fixed 13830 >= 1, lead the female.",
+    "switches": [
+      "herdleadgender"
+    ],
+    "steps": [
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "setup": true,
+        "note": "live game"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "herdleadgender": false
+        },
+        "waitS": 1,
+        "note": "switch off",
+        "mustMatch": "\"herdleadgender\":false"
+      },
+      {
+        "cmd": "herdleadgender_force",
+        "args": {
+          "op": "setup"
+        },
+        "note": "off: test-only WildHorsePool with ids [male pet, female pet] from PetHousehold, no lead"
+      },
+      {
+        "cmd": "herdleadgender_force",
+        "args": {
+          "op": "trigger"
+        },
+        "note": "off: EA's WildHorsePool.GetLeadHorse on it"
+      },
+      {
+        "cmd": "herdleadgender_force",
+        "args": {
+          "op": "read"
+        },
+        "note": "off: read",
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HerdLeadGenderCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "note": "off arm counters (also logged)",
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "herdleadgender": true
+        },
+        "waitS": 1,
+        "note": "switch on",
+        "mustMatch": "\"herdleadgender\":true"
+      },
+      {
+        "cmd": "herdleadgender_force",
+        "args": {
+          "op": "setup"
+        },
+        "note": "on: test-only WildHorsePool with ids [male pet, female pet] from PetHousehold, no lead"
+      },
+      {
+        "cmd": "herdleadgender_force",
+        "args": {
+          "op": "trigger"
+        },
+        "note": "on: EA's WildHorsePool.GetLeadHorse on it"
+      },
+      {
+        "cmd": "herdleadgender_force",
+        "args": {
+          "op": "read"
+        },
+        "note": "on: read",
+        "mustMatch": "\\(switch on\\).*verdict: FIXED"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HerdLeadGenderCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "note": "on arm counters (also logged)",
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "herdleadgender": true
+        },
+        "waitS": 1,
+        "note": "back to the default",
+        "mustMatch": "\"herdleadgender\":true"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "herdleadgender": true
+        }
+      }
+    ],
+    "regexCases": {
+      "\"herdleadgender\":false": {
+        "match": [
+          "{\"herdleadgender\":false,\"savestackmap\":false}"
+        ],
+        "noMatch": [
+          "{\"herdleadgender\":true,\"savestackmap\":false}"
+        ]
+      },
+      "\"herdleadgender\":true": {
+        "match": [
+          "{\"herdleadgender\":true,\"savestackmap\":false}"
+        ],
+        "noMatch": [
+          "{\"herdleadgender\":false,\"savestackmap\":true}"
+        ]
+      },
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "herdleadgender force (switch off): lead of [male, female] is the male; deltas would 14470=1, fixed 13830=0, stale 13831=0, errors 13832=0; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "herdleadgender force (switch on): lead of [male, female] is the female; deltas would 14470=0, fixed 13830=1, stale 13831=0, errors 13832=0; verdict: FIXED",
+          "herdleadgender force (switch off): lead of [male, female] is the male; deltas would 14470=1, fixed 13830=0, stale 13831=0, errors 13832=0; verdict: NOBUG"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "herdleadgender force (switch on): lead of [male, female] is the female; deltas would 14470=0, fixed 13830=1, stale 13831=0, errors 13832=0; verdict: FIXED"
+        ],
+        "noMatch": [
+          "herdleadgender force (switch off): lead of [male, female] is the male; deltas would 14470=1, fixed 13830=0, stale 13831=0, errors 13832=0; verdict: BROKEN",
+          "herdleadgender force (switch on): lead of [male, female] is the female; deltas would 14470=0, fixed 13830=1, stale 13831=0, errors 13832=0; verdict: NOBUG"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "herdleadgender result (switch off): would 14470=1, fixed 13830=0, errors 13832=0, stale 13831=0"
+        ],
+        "noMatch": [
+          "herdleadgender result (switch off): would 14470=0, fixed 13830=0, errors 13832=0, stale 13831=0",
+          "herdleadgender result (switch on): would 14470=1, fixed 13830=1, errors 13832=0, stale 13831=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "herdleadgender result (switch on): would 14470=1, fixed 13830=1, errors 13832=0, stale 13831=0"
+        ],
+        "noMatch": [
+          "herdleadgender result (switch on): would 14470=1, fixed 13830=0, errors 13832=0, stale 13831=0",
+          "herdleadgender result (switch on): would 14470=1, fixed 13830=1, errors 13832=2, stale 13831=0",
+          "herdleadgender result (switch off): would 14470=1, fixed 13830=0, errors 13832=0, stale 13831=0"
+        ]
+      }
+    }
   }
 ]

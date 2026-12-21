@@ -41,17 +41,16 @@ the same method.
 | 13830 | lead picked other than EA's pick |
 | 13831 | stale pool ids skipped, or a stale lead picked again |
 | 13832 | errors (EA's method runs) |
+| 14470 | would: switch off, EA picks another lead than the fix would (or keeps a stale lead) |
 
 ## Proof status
 
 Not run in game. Offline: Roslyn build. In game, `HerdLeadGenderCheck run` checks the rows (EA's loop as a mutant:
 [colt, mare] gives the colt, [filly, stallion] the stallion, [mare, missing] a throw) and shows the live lead.
 
-Force test:
-1. Build a pool of [male foal, adult mare] and clear `mLeadHorseId`.
-2. Call `GetLeadHorse`.
-3. Add a bogus id to the pool and call it again.
-
-Expected result for step 2: off, the foal; on, the mare. Step 3 must not throw.
+Forced repro `herdleadgender-force`, queue `tools/harness/queues/force-herdleadgender-1221.json`. The agent step
+`herdleadgender_force` builds a test-only pool [male, female] with no lead and calls EA's `GetLeadHorse`.
+Off: the male leads and `herdleadgender_would` (14470) counts. On: the female leads and `herdleadgender_fixed` (13830)
+counts. Errors (13832) stay 0. The stale-id case is covered by the check rows only. Built from code, not yet run in game.
 
 Overlap: `petpoolghost` drops stale ids, but only before `RandomRemovePet`; `wildherdmother` (docs/574 §1) is another path.
