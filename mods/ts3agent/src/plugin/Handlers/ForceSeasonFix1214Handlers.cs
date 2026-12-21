@@ -46,6 +46,11 @@ namespace Ts3Agent
     {
         const BindingFlags kSffInst = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
         const BindingFlags kSffStatic = BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
+        // EA's non-public instance methods called through bound delegates like the game calls them, so the swapped hook runs
+        delegate void SffVoidFn();
+        delegate bool SffBoolFn();
+        delegate float SffHitFn(Sim targetSim);
+        delegate IGameObject SffGiftFn(Sim actor, out bool isGoodGift);
         const int kSffCost = 25;
         static string sSffSw;
         static Sim sSffA, sSffB;
@@ -273,7 +278,7 @@ namespace Ts3Agent
             try
             {
                 fOcc.SetValue(om, OccultTypes.Vampire);
-                high = (bool)hi.Invoke(uw, null);
+                high = ((SffBoolFn)Delegate.CreateDelegate(typeof(SffBoolFn), uw, hi))();  // bind-ok: private concrete method; MethodInfo.Invoke on the swapped body throws TargetException
             }
             finally { fOcc.SetValue(om, old); }
             sSffAfter = (int[])SffCounters().Clone();
@@ -287,8 +292,8 @@ namespace Ts3Agent
             FieldInfo b = typeof(GiftPile).GetField("kBadGiftOdds", kSffStatic), g = typeof(GiftPile).GetField("kAgeGiftOdds", kSffStatic), t = typeof(GiftPile).GetField("kTraitGiftOdds", kSffStatic);
             if (b == null || g == null || t == null) throw new McpException("giftodds_force: GiftPile.k*GiftOdds not found");
             float sum = (float)b.GetValue(null) + (float)g.GetValue(null) + (float)t.GetValue(null);
-            object[] args = new object[] { sSffA, false };
-            object gift = cg.Invoke(FormatterServices.GetUninitializedObject(typeof(GiftPile)), args);
+            bool good;
+            object gift = ((SffGiftFn)Delegate.CreateDelegate(typeof(SffGiftFn), FormatterServices.GetUninitializedObject(typeof(GiftPile)), cg))(sSffA, out good);  // bind-ok: private concrete method; MethodInfo.Invoke on the swapped body throws TargetException
             sSffAfter = (int[])SffCounters().Clone();
             float after = (float)b.GetValue(null) + (float)g.GetValue(null) + (float)t.GetValue(null);
             GameObject go = gift as GameObject;
@@ -307,8 +312,8 @@ namespace Ts3Agent
             SffSet(pile, "mSimsBeenSorted", true);
             SffSet(pile, "mStartOpeningAlarm", AlarmHandle.kInvalidHandle);
             string ex = "none";
-            try { open.Invoke(pile, null); }
-            catch (TargetInvocationException e) { ex = e.InnerException == null ? e.GetType().Name : e.InnerException.GetType().Name; }
+            try { ((SffVoidFn)Delegate.CreateDelegate(typeof(SffVoidFn), pile, open))(); }  // bind-ok: private concrete method; MethodInfo.Invoke on the swapped body throws TargetException
+            catch (Exception e) { ex = e.GetType().Name; }  // the delegate call throws EA's exception unwrapped
             sSffAfter = (int[])SffCounters().Clone();
             sSffBug = ex == "ArgumentOutOfRangeException";
             sSffFix = ex == "none";
@@ -323,7 +328,7 @@ namespace Ts3Agent
             sc.IsSnowDay = true;
             try
             {
-                end.Invoke(sc, null);
+                ((SffVoidFn)Delegate.CreateDelegate(typeof(SffVoidFn), sc, end))();  // bind-ok: School's own concrete override; MethodInfo.Invoke on the swapped body throws TargetException
                 after = sc.IsSnowDay;
             }
             finally { sc.IsSnowDay = old; }
@@ -338,7 +343,7 @@ namespace Ts3Agent
             object th = FormatterServices.GetUninitializedObject(typeof(SnowWaterFight.SnowWaterFightThrow));
             SffSet(th, "Actor", sSffA);
             SffSet(th, "mInstanceActor", sSffA);
-            float v = (float)dh.Invoke(th, new object[] { sSffB });
+            float v = ((SffHitFn)Delegate.CreateDelegate(typeof(SffHitFn), th, dh))(sSffB);  // bind-ok: private concrete method; MethodInfo.Invoke on the swapped body throws TargetException
             sSffAfter = (int[])SffCounters().Clone();
             FieldInfo fb = typeof(SnowWaterFight).GetField("kNegativeBuffs", kSffStatic);
             BuffNames[] neg = fb.GetValue(null) as BuffNames[];
