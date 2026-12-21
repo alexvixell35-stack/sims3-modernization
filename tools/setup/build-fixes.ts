@@ -530,7 +530,7 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kPartnerPullIdle value="False" />
     <kDeadRefConvo value="True" />
     <kTakeARiskGuard value="True" />
-    <kAffairAccuse value="False" />
+    <kAffairAccuse value="True" />
     <kPlaypenFlags value="True" />
     <kFulfilledAxis value="True" />
     <kFulfilledAxisHh value="True" />
