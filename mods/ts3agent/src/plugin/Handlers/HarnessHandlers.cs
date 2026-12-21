@@ -51,6 +51,7 @@ namespace Ts3Agent
             RegisterGarden();         // GardenHandlers.cs: garden_plant (repro tendskip-check, docs/895)
             RegisterPlantAlarm();     // PlantAlarmHandlers.cs: plant_alarm (repro plant-alarm-repair)
             RegisterForcedRepro();
+            RegisterReproRelGlowStale(); // ReproRelGlowStaleHandlers.cs: repro_relglowstale (repro relglowstale-forced, docs/2134)
             RegisterPkgAbba();
             RegisterStory();
             RegisterHouseholds();

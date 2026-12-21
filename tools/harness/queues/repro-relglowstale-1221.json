@@ -1,0 +1,4 @@
+{"note":"repro-1221: forced repro of relglowstale (PR #1209): OFF arm counts would-fix, ON arm cleared, errors 0. The hook installs only when relglowstale is on at load: build build/ts3fixes.package with `node tools/setup/build-fixes.ts --on relglowstale` before this queue.","rewind":"auto",
+ "jobs":[{"id":"repro-relglowstale-1221","asi":"game-copy/ts3native.asi.rmc1217-retail167","releaseDefaults":true,
+  "noiseCheck":false,"gameArgs":["-disablestoryprogression"],"save":"Baseline-BP","scriptErrorsMax":0,"timeoutMin":20,
+  "run":{"profile":{"minutes":1,"seed":12345,"noSamplers":true,"noProf":true,"repro":"relglowstale-forced"}}}]}

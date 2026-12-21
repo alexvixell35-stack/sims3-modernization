@@ -19,6 +19,8 @@ namespace Ts3Fixes
     // Fix: after the game's own Repopulate has run (and drawn the glows), the list is cleared, as the game's other path does.
     // The game's method always runs first and unchanged; on any error the list is left as the game has it.
     // Counters: [10600] rebuilds after which a spent list was cleared, [10601] ids dropped, [10602] errors.
+    // [16160] (repro-1221 block) rebuilds that left a spent list with the switch off at run time (would-fix; the hook is in only
+    // when relglowstale is on at load).
     public static partial class Fixes
     {
         static bool sRelGlowReady;
@@ -42,7 +44,7 @@ namespace Ts3Fixes
         {
             int[] c = PatchCounters();
             return "relglowstale " + what + ": hook=" + EpSwapCount(typeof(RgsHook)) + "/1 switch=" + (ShortcutOn("relglowstale") ? 1 : 0)
-                + " cleared=" + c[10600] + " ids=" + c[10601] + " errors=" + c[10602];
+                + " cleared=" + c[10600] + " ids=" + c[10601] + " errors=" + c[10602] + " would=" + c[16160];
         }
 
         // Runs with the panel as `this` (the swap puts it in place of RelationshipsPanel.Repopulate); the panel is only used
@@ -57,8 +59,11 @@ namespace Ts3Fixes
                 if (!sRelGlowReady) return;
                 try
                 {
-                    int n = RelGlowStaleCore.AfterRepopulate(ShortcutOn("relglowstale"), sList.GetValue(this) as List<ulong>);
+                    bool on = ShortcutOn("relglowstale");
+                    List<ulong> changed = sList.GetValue(this) as List<ulong>;
+                    int n = RelGlowStaleCore.AfterRepopulate(on, changed);
                     if (n > 0) { int[] c = PatchCounters(); c[10600]++; c[10601] += n; }
+                    else if (!on && changed != null && changed.Count > 0) PatchCounters()[16160]++;  // would-fix: the spent list EA keeps (read only)
                 }
                 catch (Exception) { PatchCounters()[10602]++; }
             }
