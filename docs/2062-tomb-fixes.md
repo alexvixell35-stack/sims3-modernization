@@ -1,10 +1,9 @@
-# 2062: three EA tomb bugs (trap disarm ignores Handiness, 6th canopic jar strands 5, mummy description leak)
+# 2062: two EA tomb bugs (trap disarm ignores Handiness, 6th canopic jar strands 5)
 
 2026-12-15. Static: decompiled game code (simler90's core; vanilla has the same calls). Built, not run in game.
 
-Switches (all default on): `disarmskill` + `disarmskillhh`, `canopicjars` + `canopicjarshh` (EA bugs, so household Sims too), `mummyleak`
-(no twin: the Sim it touches is the tomb's NPC mummy). Code: `mods/ts3fixes/src/TombFix1215.cs`, rules in `TombFix1215Core.cs`,
-self-check `tools/selftest/tmbfix1215`, status op `TombFix1215Check`. Counters 23960-23969 (would / fixed / errors per fix), nothing saved.
+Switches (all default on): `disarmskill` + `disarmskillhh`, `canopicjars` + `canopicjarshh` (EA bugs, so household Sims too). Code: `mods/ts3fixes/src/TombFix1215.cs`, rules in `TombFix1215Core.cs`,
+self-check `tools/selftest/tmbfix1215`, status op `TombFix1215Check`. Counters 23960-23966 (would / fixed / errors per fix; 23967-23969 unused), nothing saved.
 
 1. **disarmskill** [verified]. `TombTrap.Disarm.Run` calls `Skill.GetSkillLevel(Actor, SkillNames.Handiness)` and drops the result, then
    `MathHelpers.LinearInterpolate(0, max, kChanceToFailDisarmingForHandinessLevel0, ...Level10, 2f)`: the last argument is the constant 2,
@@ -22,17 +21,13 @@ self-check `tools/selftest/tmbfix1215`, status op `TombFix1215Check`. Counters 2
    with 6 or more jars five stay in use and the option disappears. Post-hook: the list is cut to the first 5 (the ones in use). Not done: releasing
    jars an earlier session left in use. At load there is no way to tell them from the jars of a summon that is running right now (the interaction and its jar list are
    saved), so releasing could break a resumed summon.
-3. **mummyleak** [static, fixed]. `Sarcophagus.CommonCleanup` (from `Dispose` and `DoReset`) destroys `mTombMummy` but, unlike `TombMummyDestroy`,
-   does not remove `mTombMummy.SimDescription` from `Household.NpcHousehold`; `Sim.Destroy` and `Sim.Dispose` do not touch the household either, so the description stays
-   as an orphan NPC. After a reset the sarcophagus stays `AlreadyCreated` and makes no new mummy, so only the leaked description results, one per cleanup.
-   Pre-hook: the description is removed (when it is still in the NPC household) before EA's body, the same call `TombMummyDestroy` makes.
+
+Dropped: a third fix here (`mummyleak`, the tomb mummy's description left in `Household.NpcHousehold` by `Sarcophagus.CommonCleanup`)
+is fully covered by upstream's `sarcmummynpc` (TreasureSpawn74.cs, docs/607 §3), which hooks the same method.
 
 ## Forced repros (2026-12-21)
 - `disarmskill-force` and `canopicjars-force`, queue `tools/harness/queues/force-pr1139-1221.json`. Each turns the switch
   off, forces the case with EA's own method (agent steps `disarmskill_force` / `canopicjars_force`), then on. Off must show
   `verdict: BROKEN` and a would counter, on `verdict: FIXED` and a fixed counter. `TombFix1215Check result <switch>` writes
   one line per fix to ts3native.log.
-- mummyleak has no forced job: it needs a tomb sarcophagus reset in a World Adventures world. It shows in normal play as
-  `mummyleak_would` / `mummyleak_fixed`. Note: upstream `sarcmummynpc` (TreasureSpawn74.cs, docs/607 §3) hooks the same
-  `Sarcophagus.CommonCleanup` for the same leak; with both on, the first one removes the description.
 - Built from code, not yet run in game.

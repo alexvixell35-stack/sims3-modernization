@@ -1597,4 +1597,3 @@ BkRouteHook.RouteHook,BedMakeBed,Route,BunkMakeBed.cs,RouteOrig,yes,BedMakeBed::
 Tb15DisarmHook.RunHook,sTb15DisarmType,Run,TombFix1215.cs,RunOrig,?,not found in the index: sTb15DisarmType::Run,TombFix1215,"keep, stub remap (SavedStacks.cs)"
 Tb15SkillHook.LevelHook,Skill,GetSkillLevel,TombFix1215.cs,LevelOrig,no,no path to a yield in 2 overload(s),TombFix1215,keep
 Tb15JarHook.JarsHook,Sarcophagus,GetMummyIngredients,TombFix1215.cs,JarsOrig,no,no path to a yield in 1 overload(s),TombFix1215,keep
-Tb15MummyHook.CleanHook,Sarcophagus,CommonCleanup,TombFix1215.cs,CleanOrig,yes,Sarcophagus::CommonCleanup > Kraken::Destroy > .. 2 .. > StateMachineClient::RequestState,TombFix1215,"keep, stub remap (SavedStacks.cs)"

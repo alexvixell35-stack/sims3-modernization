@@ -344,7 +344,6 @@ namespace Ts3Fixes
         [Tunable] public static bool kDisarmSkillHh = true;  // disarmskillhh (docs/2062): the same for household Sims
         [Tunable] public static bool kCanopicJars = true;  // canopicjars (docs/2062): the summon takes exactly 5 canopic jars, a 6th no longer strands 5 in use
         [Tunable] public static bool kCanopicJarsHh = true;  // canopicjarshh (docs/2062): the same for household Sims
-        [Tunable] public static bool kMummyLeak = true;  // mummyleak (docs/2062): a sarcophagus's destroyed tomb mummy leaves the NPC household too
         [Tunable] public static bool kLotEntryPet = false;        // off by default (v0.3.4 RC 2026-12-10: fired in natural play only, no off/on check), docs/500: a horse's or pet's failed door plan does not validate Lot.PlanRouteIntoLot's cache for everyone (EaBugs500.cs)
         [Tunable] public static bool kHorseLotEntry = false;      // off by default (v0.3.4 RC 2026-12-10: fired in natural play only, no off/on check), docs/500 §6: a non-player horse on the ground skips Lot.PlanRouteIntoLot's door plan to an off-ground door spot no portal lets horses reach, and runs EA's mailbox fallback at once (EaBugs500b.cs)
         [Tunable] public static bool kMiniHomeLot = true;         // EA bug fix, on (small fix + one repro): a household move (Household.SetLot) also updates the members' MiniSimDescription home lot, stale ones repaired at world load; fixes "Move In With" wishes for a Sim already in the household (MiniHomeLot.cs, docs/266)

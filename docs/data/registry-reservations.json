@@ -14148,7 +14148,7 @@
       "from": 23960,
       "to": 23999,
       "by": "svc-build-1221",
-      "what": "tombfix1215 (TombFix1215.cs, docs/2062, PR 1139): disarmskill / canopicjars / mummyleak would / fixed / errors (23960-23969), 23970-23999 spare",
+      "what": "tombfix1215 (TombFix1215.cs, docs/2062, PR 1139): disarmskill / canopicjars would / fixed / errors (23960-23966; 23967-23969 unused, mummyleak dropped), 23970-23999 spare",
       "at": "2026-12-21T12:00:00.000Z",
       "worktree": "<worktree>/s3m-rp-1139"
     }

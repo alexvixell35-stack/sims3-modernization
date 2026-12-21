@@ -20,11 +20,5 @@ namespace Ts3Fixes
         {
             return count > 5 ? 5 : count;
         }
-
-        // mummyleak: remove the destroyed mummy's description from the NPC household?
-        public static bool RemoveDesc(bool hasMummy, bool descInNpc)
-        {
-            return hasMummy && descInNpc;
-        }
     }
 }

@@ -24,9 +24,6 @@ static class TmbFix1215Test
         // jars
         Check(TombFix1215Core.KeepJars(6) == 5 && TombFix1215Core.KeepJars(9) == 5, "6+ jars: five kept (mutant EA keeps all)");
         Check(TombFix1215Core.KeepJars(5) == 5 && TombFix1215Core.KeepJars(4) == 4 && TombFix1215Core.KeepJars(0) == 0, "5 or fewer: unchanged");
-        // mummy description
-        Check(TombFix1215Core.RemoveDesc(true, true), "mummy with a description in the NPC household: removed");
-        Check(!TombFix1215Core.RemoveDesc(false, true) && !TombFix1215Core.RemoveDesc(true, false), "no mummy / not listed: nothing");
         Console.WriteLine("tmbfix1215: " + (sRun - sFail) + "/" + sRun + " pass");
         return sFail == 0 ? 0 : 1;
     }
