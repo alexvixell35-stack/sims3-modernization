@@ -35,6 +35,14 @@ Left out (allow.txt, `@v0.3.4` lines):
 - `SlResetHook.ResetHook` / `ResetOrig`: v0.3.4 hooked `Situation.OnReset(Sim)`, v0.3.5 hooks `SituationComponent.OnReset()`. The old frame pair (hook and stub of `Situation.OnReset`, which is no longer in sStubs) has no landing place; a reset handler is not expected to sleep [inferred].
 - `SwAbuseHook`, `SwAdoptHook`, `SwPetAdoptHook`, `SwPutUpHook` `.InitHook`: the v0.3.4 bodies call `SwDefer` (removed) with an anonymous delegate; the four bodies differ only in tokens, so they share one checksum and SsRemap would refuse it (shown with real IL in tools/selftest/ssremap); the delegate frame lives in a compiler-made closure. A social worker (never household) resets once.
 
+## 2b. v0.3.6 -> PR 1117 (familyfix / movefix counters, hookbodies --base=upstream/main)
+
+The counter slots (would / fixed / errors) changed 10 released hook bodies; each keeps its v0.3.6 body as `<Method>_v036`
+in the same class: `FfmBirthHook.BirthHook`, `FfmPapHook.PickHook`, `FfmFundsHook.FundsHook` (FamilyFix.cs) and
+`MvfModelHook.ApplyHook` / `InstHook`, `MvfObjHook.LastHook` / `GiveHook` / `HomeHook`, `MvfStaticHook.RemoveHook` / `LotHook`
+(MoveFix.cs). On wake-up a kept body runs the same helpers as the live one; only its error count goes to the old statics
+`sFfmErrors` / `sMvfErrors` (kept for these bodies) instead of the counter slots. No allow.txt lines.
+
 ## 3. Checks
 
 - `tools/selftest/hookbodies`: a changed body FAILs unless the class keeps the base body under another name (normalized source equal but for the name, per overload) or allow.txt lists it (`Class.Method[@ref]`). New: a const the body names with another value FAILs like a changed body (its IL changed); local types: a frame that lands on the base body FAILs when a struct of ours that its locals use changed its instance fields; an allowed changed body also FAILs when its declared local types differ (`Class.Method#locals` to allow). Limits: source level; no compiler temporaries, `var` stays `var`, enum values, auto-properties in structs, parameters and our class-typed locals (their objects) are not compared; call vs callvirt and overload binding are not seen (the DLL check is).

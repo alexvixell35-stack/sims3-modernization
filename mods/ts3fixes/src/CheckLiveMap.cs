@@ -420,8 +420,8 @@ namespace Ts3Fixes
                 case "ingrpickfirst": return EpJoin(EpJoin(EpLive(typeof(FddBuyHook), 1), EpLive(typeof(FddFridgeHook), 1)), EpLive(typeof(FddStoreHook), 1));
                 case "ingrpickfirsthh": return EpJoin(EpJoin(EpLive(typeof(FddBuyHook), 1), EpLive(typeof(FddFridgeHook), 1)), EpLive(typeof(FddStoreHook), 1));
                 case "initstacktrace": return EpLive(typeof(IstHook), 2, "sIstSearch", sIstSearch, null, "sIstFlags", sIstFlags, null, "sIstNextId", sIstNextId, typeof(ulong), "sIstNextId", sIstNextId, "static", "sIstNextId", sIstNextId, null, "sIstSelected", sIstSelected, null);
-                case "inlawmarriedonly": return EpJoin(EpJoin(EpJoin(EpLive(typeof(FfmBirthHook), 1), EpLive(typeof(FfmFundsHook), 0)), EpLive(typeof(FfmGenealogyHook), 2)), EpLive(typeof(FfmPapHook), 2));
-                case "inlawmarriedonlyhh": return EpJoin(EpJoin(EpJoin(EpLive(typeof(FfmBirthHook), 1), EpLive(typeof(FfmFundsHook), 0)), EpLive(typeof(FfmGenealogyHook), 2)), EpLive(typeof(FfmPapHook), 2));
+                case "inlawmarriedonly": return EpJoin(EpJoin(EpLive(typeof(FfmBirthHook), 1), EpLive(typeof(FfmFundsHook), 0)), EpLive(typeof(FfmGenealogyHook), 2));
+                case "inlawmarriedonlyhh": return EpJoin(EpJoin(EpLive(typeof(FfmBirthHook), 1), EpLive(typeof(FfmFundsHook), 0)), EpLive(typeof(FfmGenealogyHook), 2));
                 case "innerbeautyonce": return EpLive(typeof(BIbHook), 1);
                 case "insideoutsidespam": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(SfxBallHook), 1), EpLive(typeof(SfxGiftHook), 1, "sSfxGiftBad", sSfxGiftBad, null, "sSfxGiftAge", sSfxGiftAge, null, "sSfxGiftTrait", sSfxGiftTrait, null)), EpLive(typeof(SfxGiftOpenHook), 1)), EpLive(typeof(SfxIoHook), 1)), EpLive(typeof(SfxLoveHook), 0)), EpLive(typeof(SfxSnowHook), 2)), EpLive(typeof(SfxVacRouteHook), 1));
                 case "insideoutsidespamhh": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(SfxBallHook), 1), EpLive(typeof(SfxGiftHook), 1, "sSfxGiftBad", sSfxGiftBad, null, "sSfxGiftAge", sSfxGiftAge, null, "sSfxGiftTrait", sSfxGiftTrait, null)), EpLive(typeof(SfxGiftOpenHook), 1)), EpLive(typeof(SfxIoHook), 1)), EpLive(typeof(SfxLoveHook), 0)), EpLive(typeof(SfxSnowHook), 2)), EpLive(typeof(SfxVacRouteHook), 1));
@@ -506,8 +506,8 @@ namespace Ts3Fixes
                 case "maildogchaser": return EpLive(typeof(BMdHook), 1, "sMdDog", sMdDog, null);
                 case "maptagtaskalive": return EpJoin(EpLive(typeof(MtkCtlHook), 1), EpLive(typeof(MtkVisHook), 0));
                 case "mapviewkeep": return EpLive(typeof(MapViewKeepHook), 0);
-                case "marrymovefunds": return EpJoin(EpJoin(EpJoin(EpLive(typeof(FfmBirthHook), 1), EpLive(typeof(FfmFundsHook), 0)), EpLive(typeof(FfmGenealogyHook), 2)), EpLive(typeof(FfmPapHook), 2));
-                case "marrymovefundshh": return EpJoin(EpJoin(EpJoin(EpLive(typeof(FfmBirthHook), 1), EpLive(typeof(FfmFundsHook), 0)), EpLive(typeof(FfmGenealogyHook), 2)), EpLive(typeof(FfmPapHook), 2));
+                case "marrymovefunds": return EpJoin(EpJoin(EpLive(typeof(FfmBirthHook), 1), EpLive(typeof(FfmFundsHook), 0)), EpLive(typeof(FfmGenealogyHook), 2));
+                case "marrymovefundshh": return EpJoin(EpJoin(EpLive(typeof(FfmBirthHook), 1), EpLive(typeof(FfmFundsHook), 0)), EpLive(typeof(FfmGenealogyHook), 2));
                 case "marrymovehomevalue": return EpJoin(EpJoin(EpLive(typeof(MvfModelHook), 0), EpLive(typeof(MvfObjHook), 3)), EpLive(typeof(MvfStaticHook), 2));
                 case "marrymovehomevaluehh": return EpJoin(EpJoin(EpLive(typeof(MvfModelHook), 0), EpLive(typeof(MvfObjHook), 3)), EpLive(typeof(MvfStaticHook), 2));
                 case "marrymoveinventory": return EpJoin(EpJoin(EpLive(typeof(MvfModelHook), 0), EpLive(typeof(MvfObjHook), 3)), EpLive(typeof(MvfStaticHook), 2));
@@ -559,8 +559,8 @@ namespace Ts3Fixes
                 case "moveinpartner": return EpLive(typeof(MipHook), 1, "sMipSim", sMipSim, typeof(ulong), "sMipCanRemove", sMipCanRemove, 1, "sMipSim", sMipSim, null);
                 case "movereachguard": return EpJoin(EpLive(typeof(MvhReachHook), 6), EpLive(typeof(MvhSitHook), 2));
                 case "movereachguardhh": return EpJoin(EpLive(typeof(MvhReachHook), 6), EpLive(typeof(MvhSitHook), 2));
-                case "movesharegiver": return EpJoin(EpJoin(EpJoin(EpLive(typeof(FfmBirthHook), 1), EpLive(typeof(FfmFundsHook), 0)), EpLive(typeof(FfmGenealogyHook), 2)), EpLive(typeof(FfmPapHook), 2));
-                case "movesharegiverhh": return EpJoin(EpJoin(EpJoin(EpLive(typeof(FfmBirthHook), 1), EpLive(typeof(FfmFundsHook), 0)), EpLive(typeof(FfmGenealogyHook), 2)), EpLive(typeof(FfmPapHook), 2));
+                case "movesharegiver": return EpJoin(EpJoin(EpLive(typeof(FfmBirthHook), 1), EpLive(typeof(FfmFundsHook), 0)), EpLive(typeof(FfmGenealogyHook), 2));
+                case "movesharegiverhh": return EpJoin(EpJoin(EpLive(typeof(FfmBirthHook), 1), EpLive(typeof(FfmFundsHook), 0)), EpLive(typeof(FfmGenealogyHook), 2));
                 case "namecache": return EpLive(typeof(NameCacheHook), 0);
                 case "napseat": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(NapSeatHook), 0), EpLive(typeof(TgCreateHook), 0)), EpLive(typeof(TgMedHook), 0)), EpLive(typeof(TgNauseaHook), 0, "sTgNauseaJig", sTgNauseaJig, null)), EpLive(typeof(TgRainbowHook), 0)), EpLive(typeof(TgVisitHook), 0, "sTgGuest", sTgGuest, null));
                 case "napseathh": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(NapSeatHook), 0), EpLive(typeof(TgCreateHook), 0)), EpLive(typeof(TgMedHook), 0)), EpLive(typeof(TgNauseaHook), 0, "sTgNauseaJig", sTgNauseaJig, null)), EpLive(typeof(TgRainbowHook), 0)), EpLive(typeof(TgVisitHook), 0, "sTgGuest", sTgGuest, null));
@@ -572,8 +572,8 @@ namespace Ts3Fixes
                 case "nectarmealstackhh": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(FodCookHook), 1), EpLive(typeof(FodEatHook), 2)), EpLive(typeof(FodFridgeHook), 1, "sFodFridgeField", sFodFridgeField, null)), EpLive(typeof(FodLearnHook), 0, "sFodLearnRate", sFodLearnRate, null)), EpLive(typeof(FodMealHook), 1)), EpLive(typeof(FodPrefHook), 1)), EpLive(typeof(FodQualityHook), 1)), EpLive(typeof(FodStandHook), 2)), EpLive(typeof(RhHhCostHook), 0));
                 case "nemesisnoromance": return EpLive(typeof(BInHook), 1, "sInCreate", sInCreate, 2);
                 case "nemesispartner": return EpLive(typeof(DfNemesisHook), 1);
-                case "newbornparentltr": return EpJoin(EpJoin(EpJoin(EpLive(typeof(FfmBirthHook), 1), EpLive(typeof(FfmFundsHook), 0)), EpLive(typeof(FfmGenealogyHook), 2)), EpLive(typeof(FfmPapHook), 2));
-                case "newbornparentltrhh": return EpJoin(EpJoin(EpJoin(EpLive(typeof(FfmBirthHook), 1), EpLive(typeof(FfmFundsHook), 0)), EpLive(typeof(FfmGenealogyHook), 2)), EpLive(typeof(FfmPapHook), 2));
+                case "newbornparentltr": return EpJoin(EpJoin(EpLive(typeof(FfmBirthHook), 1), EpLive(typeof(FfmFundsHook), 0)), EpLive(typeof(FfmGenealogyHook), 2));
+                case "newbornparentltrhh": return EpJoin(EpJoin(EpLive(typeof(FfmBirthHook), 1), EpLive(typeof(FfmFundsHook), 0)), EpLive(typeof(FfmGenealogyHook), 2));
                 case "newcartest": return EpJoin(EpLive(typeof(NcCarHook), 0), EpLive(typeof(NcTestHook), 2));
                 case "newspaperdef": return EpLive(typeof(B12NdHook), 1);
                 case "nocommercialcar": return EpLive(typeof(BNcHook), 1, "sNcCar", sNcCar, null);
@@ -611,7 +611,7 @@ namespace Ts3Fixes
                 case "paparazzicooldown": return EpLive(typeof(PpcHook), 2);
                 case "paparazziradius": return EpLive(typeof(PrHook), 1, "sPrJig", sPrJig, null);
                 case "paparazzizeroweight": return EpJoin(EpJoin(EpJoin(EpLive(typeof(FfmBirthHook), 1), EpLive(typeof(FfmFundsHook), 0)), EpLive(typeof(FfmGenealogyHook), 2)), EpLive(typeof(FfmPapHook), 2));
-                case "paparazzizeroweighthh": return EpJoin(EpJoin(EpJoin(EpLive(typeof(FfmBirthHook), 1), EpLive(typeof(FfmFundsHook), 0)), EpLive(typeof(FfmGenealogyHook), 2)), EpLive(typeof(FfmPapHook), 2));
+                case "paparazzizeroweighthh": return EpJoin(EpJoin(EpLive(typeof(FfmBirthHook), 1), EpLive(typeof(FfmFundsHook), 0)), EpLive(typeof(FfmGenealogyHook), 2));
                 case "partycleanupnull": return EpLive(typeof(BPcHapHook), 1, "sPcMotives", sPcMotives, null);
                 case "partylotlistener": return EpJoin(EpLive(typeof(BPlHappenHook), 1), EpLive(typeof(BPlWaitHook), 1));
                 case "partymotive": return EpLive(typeof(PfRemoveHook), 1, "sPfMotives", sPfMotives, null);

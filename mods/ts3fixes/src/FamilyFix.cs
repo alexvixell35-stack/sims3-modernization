@@ -58,6 +58,7 @@ namespace Ts3Fixes
         static float sFfmPapSum;
         const int kFfmMarryWould = 22760, kFfmMarry = 22761, kFfmShareWould = 22762, kFfmShare = 22763, kFfmInLawWould = 22764,
             kFfmInLaw = 22765, kFfmBirthWould = 22766, kFfmBirth = 22767, kFfmPapWould = 22768, kFfmPap = 22769, kFfmErrors = 22770;
+        static int sFfmErrors;  // errors of the released v0.3.6 bodies kept as *_v036 below (never run by live code)
 
         static string FfmMissing()
         {
@@ -190,6 +191,28 @@ namespace Ts3Fixes
                 finally { if (swap) mSourceHouseholdFunds = eaBase; }
                 return r;
             }
+
+            // FundsHook as released in v0.3.6, kept unused: a Sim saved asleep in it lands here by its IL checksum (SsRemap, docs/1021-old-hook-bodies.md). Frozen: its code stays as released (tools/selftest/hookbodies checks it).
+            public int FundsHook_v036(bool isSource)
+            {
+                object self = this;
+                int eaBase = mSourceHouseholdFunds, real = 0, r = 0;
+                bool swap = false;
+                try { swap = isSource && FfmMarryReal(self, mSourceHousehold, mSourceSimList, mSourceHouseholdActive, eaBase, out real); }
+                catch (Exception) { sFfmErrors++; swap = false; }
+                if (swap) mSourceHouseholdFunds = real;
+                try
+                {
+                    r = FundsOrig(isSource);
+                    try { r = FfmShareFix(self, isSource, r, mSourceHousehold, mTargetLot, mSourceSimList, mTargetSimList, mSourceHouseholdFunds, mTargetHouseholdFunds, mSourceHouseholdActive); }
+                    catch (Exception) { sFfmErrors++; }
+                    // marrymovehomevalue (MoveFix.cs, docs/2042): the vacated home of the player's household is credited, EA's GetTargetLotCost
+                    try { if (isSource && MvfHomeValueOn(self, mSourceHousehold, mSourceSimList, mTargetSimList, mTargetLot)) r = MvfHomeValueSet(self, r + GetTargetLotCost()); }
+                    catch (Exception) { sMvfErrors++; }
+                }
+                finally { if (swap) mSourceHouseholdFunds = eaBase; }
+                return r;
+            }
             public int FundsOrig(bool isSource) { return 0; } // receives GameplayMovingModel.GetHouseholdFunds's original header
         }
 
@@ -284,6 +307,16 @@ namespace Ts3Fixes
                 catch (Exception) { PatchCounters()[kFfmErrors]++; }
                 return born;
             }
+
+            // BirthHook as released in v0.3.6, kept unused: a Sim saved asleep in it lands here by its IL checksum (SsRemap, docs/1021-old-hook-bodies.md). Frozen: its code stays as released (tools/selftest/hookbodies checks it).
+            public List<Sim> BirthHook_v036(float bonusMoodPoints, bool interactive, bool homeBirth)
+            {
+                List<Sim> born = BirthOrig(bonusMoodPoints, interactive, homeBirth);
+                try { FfmNewborns((Pregnancy)(object)this, born); }
+                catch (ResetException) { throw; }
+                catch (Exception) { sFfmErrors++; }
+                return born;
+            }
             public List<Sim> BirthOrig(float bonusMoodPoints, bool interactive, bool homeBirth) { return null; } // receives Pregnancy.CreateNewborns's original header
         }
 
@@ -321,6 +354,18 @@ namespace Ts3Fixes
                 try { return FfmPapLot((RolePaparazzi)(object)this, ea, total); }
                 catch (ResetException) { throw; }
                 catch (Exception) { PatchCounters()[kFfmErrors]++; return ea; }
+            }
+
+            // PickHook as released in v0.3.6, kept unused: a Sim saved asleep in it lands here by its IL checksum (SsRemap, docs/1021-old-hook-bodies.md). Frozen: its code stays as released (tools/selftest/hookbodies checks it).
+            public Lot PickHook_v036()
+            {
+                if (sFfmPapOn || !ShortcutOn("paparazzizeroweight")) return PickOrig();
+                Lot ea = null;
+                float total = 0f;
+                sFfmPapOn = true; sFfmPapSum = 0f;
+                try { ea = PickOrig(); }
+                finally { total = sFfmPapSum; sFfmPapOn = false; }
+                try { return FfmPapLot((RolePaparazzi)(object)this, ea, total); } catch (Exception) { sFfmErrors++; return ea; }
             }
             public Lot PickOrig() { return null; } // receives RolePaparazzi.GetRandomHighCelebrityLevelLot's original header
 
