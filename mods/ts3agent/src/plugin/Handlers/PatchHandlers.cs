@@ -763,6 +763,18 @@ namespace Ts3Agent
             if (ufCallers != null) { List<object> l = new List<object>(); foreach (KeyValuePair<string, int> kv in ufCallers) l.Add(kv.Value + " " + kv.Key); r["unseenfbpre_callers"] = l; }
             Dictionary<string, int> urRj = d.GetData("ts3fixes.unseenroute.rj") as Dictionary<string, int>; // relaxed D refusals "gate:reason" (docs/202 §3.9.7b)
             if (urRj != null) { List<object> l = new List<object>(); foreach (KeyValuePair<string, int> kv in urRj) l.Add(kv.Value + " " + kv.Key); r["unseenroute_rj_detail"] = l; }
+            if (c.Length > 21879) { r["traitcommodityload_would"] = c[21840]; r["traitcommodityload_fixed"] = c[21841]; r["traitcommodityload_errors"] = c[21842]; } // TraitAudit.cs
+            if (c.Length > 21879) { r["traitneuroticstale_would"] = c[21843]; r["traitneuroticstale_fixed"] = c[21844]; r["traitneuroticstale_errors"] = c[21845]; } // TraitAudit.cs
+            if (c.Length > 21879) { r["traitmarkerinherit_would"] = c[21846]; r["traitmarkerinherit_fixed"] = c[21847]; r["traitmarkerinherit_errors"] = c[21848]; } // TraitAudit.cs
+            if (c.Length > 21879) { r["traitoppositeself_would"] = c[21849]; r["traitoppositeself_fixed"] = c[21850]; r["traitoppositeself_errors"] = c[21851]; } // TraitAudit.cs
+            if (c.Length > 21879) { r["traittempswap_would"] = c[21852]; r["traittempswap_fixed"] = c[21853]; r["traittempswap_errors"] = c[21854]; r["traittempswap_readd_failed"] = c[21876]; } // TraitAudit.cs
+            if (c.Length > 21879) { r["traitcasrebind_would"] = c[21855]; r["traitcasrebind_fixed"] = c[21856]; r["traitcasrebind_errors"] = c[21857]; } // TraitAudit.cs
+            if (c.Length > 21879) { r["traitcaskeep_would"] = c[21858]; r["traitcaskeep_fixed"] = c[21859]; r["traitcaskeep_errors"] = c[21860]; r["traitcaskeep_skipped"] = c[21877]; } // TraitAudit.cs
+            if (c.Length > 21879) { r["traithatesjump_would"] = c[21861]; r["traithatesjump_fixed"] = c[21862]; r["traithatesjump_errors"] = c[21863]; } // TraitAudit.cs
+            if (c.Length > 21879) { r["traitcluelesspet_would"] = c[21864]; r["traitcluelesspet_fixed"] = c[21865]; r["traitcluelesspet_errors"] = c[21866]; } // TraitAudit.cs
+            if (c.Length > 21879) { r["traitdelusional_would"] = c[21867]; r["traitdelusional_fixed"] = c[21868]; r["traitdelusional_errors"] = c[21869]; } // TraitAudit.cs
+            if (c.Length > 21879) { r["traitsocialeff_would"] = c[21870]; r["traitsocialeff_fixed"] = c[21871]; r["traitsocialeff_errors"] = c[21872]; r["traitsocialeff_pass_restored"] = c[21878]; } // TraitAudit.cs
+            if (c.Length > 21879) { r["traitfestivaltickets_would"] = c[21873]; r["traitfestivaltickets_fixed"] = c[21874]; r["traitfestivaltickets_errors"] = c[21875]; r["traitfestivaltickets_events_deduped"] = c[21879]; } // TraitAudit.cs
             if (c.Length > 302) r["owstuck_max_select_us"] = c[302]; // overwatchstuckslice: longest stretch at the IsSelectable hook (OverwatchStuck.cs, docs/145 §12)
             r["unseenboat_log"] = d.GetData("ts3fixes.unseenboat.log"); // docs/248: first refusals per reason
             r["unseenboat_ms"] = d.GetData("ts3fixes.unseenboat.ms"); // docs/247 §11.3: boat replan ms per refusal reason (boatreplanlog on)

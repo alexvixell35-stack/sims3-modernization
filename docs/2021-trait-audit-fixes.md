@@ -44,8 +44,8 @@ The `...hh` switches are on by default: each bug is EA's, and each fix restores 
 lists AddElement fills, the anxiety alarm, EA's do-not-inherit list, a trait other than the old one, EA's own
 SimDescription add and remove, the manager's own Sim, the traits the Sim had, the skill path's sign, the idle start
 of Sim creation, EA's own effectiveness rebuild), so household Sims
-get it too. Turn an `...hh` switch off to keep the household on EA's behavior. An `...hh` switch alone does nothing. No counters (the contributor ranges are full); the numbers are statics read by
-the check.
+get it too. Turn an `...hh` switch off to keep the household on EA's behavior. An `...hh` switch alone does nothing. Counters 21840-21879 (block `fixes-21840`, docs/registry.md): fix n (1-12 as
+below) has would 21840+3(n-1), fixed 21841+3(n-1) and errors 21842+3(n-1); 21876-21879 hold the extra counts named in Check.
 
 ## 1. Trait social commodities are lost on every load
 
@@ -341,7 +341,7 @@ traitaudit: status sims=N commodity-empty=X commodity-expected=Y rebuilt=R neuro
 
 - `sims`, `commodity-empty`, `commodity-expected`: snapshot at world load, before the first pass. `commodity-empty` =
   SimDescriptions whose traits name social commodities and whose two lists are empty.
-- `rebuilt`: Sims refilled since the load. `commodity-empty-now`: counted at the call.
+- `rebuilt`: Sims refilled (counter 21841, the whole session). `commodity-empty-now`: counted at the call.
 - `neurotic-stale`: stale handles cleared. `opposite-self`: own-trait entries taken out of a pick list.
 - `temp-swaps`: temporary trait swaps the fix made. `temp-readd-failed`: old traits that could not come back.
 - `cas-rebound`: trait managers bound to their own Sim again (hook and pass). `cas-kept`: hidden and reward traits
@@ -358,6 +358,19 @@ traitaudit: status sims=N commodity-empty=X commodity-expected=Y rebuilt=R neuro
 Bug 1 is real in a save when `commodity-empty` > 0 after its load. Repro `traitaudit-check` (Baseline-BP) loads, turns
 all twenty-four switches on, waits 30 s and reads the line. It opens no CAS session, so fixes 6 and 7 are only armed;
 fixes 8 to 12 count natural hits, and `eff-restored` counts what the load pass added.
+
+`TraitAuditCheck("result")` writes one line per fix to ts3native.log and answers them:
+`<switch> result (switch on|off): would <slot>=n, fixed <slot>=n, errors <slot>=n` (plus readd-failed 21876, skipped 21877,
+running, pass-restored 21878 or events-deduped 21879 where they belong); `result <switch>` gives one fix. `pass` runs
+the passes of fixes 6, 11 and 1 now.
+
+## Proof status
+
+Each fix has a forced repro `<switch>-force` (agent step `<switch>_force`, setup / trigger / read / undo, file
+ForceTraitAuditHandlers.cs) and a job in `tools/harness/queues/force-pr1086-1221.json`. Each job turns the switch and its
+`hh` twin off, builds the bug state, runs EA's own method (the fix's pass for fix 1) and reads `verdict: BROKEN` and a
+would count; then on, `verdict: FIXED`, a fixed count and errors 0. All default on: no package pin. Fix 9 needs a live
+cat or dog (`pet_adopt` first), fix 12 needs Seasons. Built from code, not yet run in game.
 
 ## Not checked
 

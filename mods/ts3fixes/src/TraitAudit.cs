@@ -15,7 +15,11 @@ namespace Ts3Fixes
     // household, selected or unknown-scope Sim) and an `...hh` switch (default on: each is an EA bug and the fix restores EA's own path) that widens it to those Sims.
     // simler90's core has the same code in all twelve places [verified, decompiled; fix 12's wish function is in the
     // objects DLL, not compared]. Rules: TraitAuditCore.cs,
-    // tools/selftest/traitaudit. No counters; the numbers are statics read by TraitAuditCheck.
+    // tools/selftest/traitaudit. Counters 21840-21879 (fixes-21840): fix n (1-12 below) has would 21840+3(n-1) (the bug case
+    // seen while its switch does not apply: EA's code ran), fixed 21841+3(n-1), errors 21842+3(n-1); extra 21876 temp
+    // re-add failed, 21877 CAS keep skipped, 21878 effectiveness entries the pass added, 21879 ticket events deduped.
+    // The world-load snapshot (sims / commodity-empty / commodity-expected) and clueless-running stay statics.
+    // TraitAuditCheck "result" logs one line per fix; "pass" runs the passes of fixes 1, 6 and 11 now (forced repros).
     //
     // 1. traitcommodityload / traitcommodityloadhh [verified, decompiled; effect in game inferred]
     //    TraitManager.mAutonomousCommodities and mAvoidedCommodities are [Persistable(false)]. AddElement fills them,
@@ -129,14 +133,34 @@ namespace Ts3Fixes
         static readonly FieldInfo sTaScInc = typeof(SocialComponent).GetField("IncreasedEffectiveness", kInstAll);
         static readonly FieldInfo sTaScRed = typeof(SocialComponent).GetField("ReducedEffectiveness", kInstAll);
         static ulong sTaEffLeaving;  // the trait TraitManager.RemoveEffectiveness is taking out right now, 0 = none
-        static int sTaJump, sTaClueless, sTaCluelessRunning, sTaDelusional, sTaEffKept, sTaEffRestored;
+        static int sTaCluelessRunning;
         // FestivalTicket is internal to Sims3GameplayObjects
         static readonly Type sTaTicketType = typeof(Sims3.Gameplay.Objects.DreamsAndPromises.DreamsAndPromisesDelegateFunctions).Assembly.GetType("Sims3.Gameplay.Objects.Miscellaneous.FestivalTicket");
         static readonly Dictionary<ulong, Sims3.Gameplay.Interfaces.IGameObject> sTaTickets = new Dictionary<ulong, Sims3.Gameplay.Interfaces.IGameObject>();  // ticket objects handled once (runtime only)
         static readonly Dictionary<Sims3.Gameplay.DreamsAndPromises.ActiveDreamNode, List<ulong>> sTaTicketNodes = new Dictionary<Sims3.Gameplay.DreamsAndPromises.ActiveDreamNode, List<ulong>>();  // ticket ids a wish node counted
-        static int sTaTicketsKept, sTaTicketDeduped;
         static string sTaMissing = "";
-        static int sTaSims = -1, sTaEmpty, sTaExpected, sTaRebuilt, sTaStale, sTaSelf, sTaDropped, sTaErrors, sTaMask = -1, sTaGen, sTaSwaps, sTaSwapLost, sTaRebound, sTaCasKept, sTaCasSkipped;
+        static int sTaSims = -1, sTaEmpty, sTaExpected, sTaMask = -1, sTaGen;
+
+        // Counter slots (docs/registry.md, fixes-21840). Fix numbers as in the comment above.
+        const int kTaBase = 21840, kTaSwapLost = 21876, kTaCasSkipped = 21877, kTaEffRestored = 21878, kTaTicketDeduped = 21879;
+        const int kTaCommodity = 1, kTaNeurotic = 2, kTaMarker = 3, kTaOpposite = 4, kTaSwap = 5, kTaRebindN = 6, kTaCasKeep = 7, kTaJumpN = 8,
+            kTaCluelessN = 9, kTaDelusionalN = 10, kTaEff = 11, kTaTickets = 12;
+        static readonly string[] kTaSwitches = { "traitcommodityload", "traitneuroticstale", "traitmarkerinherit", "traitoppositeself", "traittempswap",
+            "traitcasrebind", "traitcaskeep", "traithatesjump", "traitcluelesspet", "traitdelusional", "traitsocialeff", "traitfestivaltickets" };
+        static int TaWouldSlot(int fix) { return kTaBase + 3 * (fix - 1); }
+        static int TaFixedSlot(int fix) { return kTaBase + 3 * (fix - 1) + 1; }
+        static int TaErrSlot(int fix) { return kTaBase + 3 * (fix - 1) + 2; }
+        static void TaWould(int fix, int n) { PatchCounters()[TaWouldSlot(fix)] += n; }
+        static void TaFixed(int fix, int n) { PatchCounters()[TaFixedSlot(fix)] += n; }
+        static void TaErr(int fix) { PatchCounters()[TaErrSlot(fix)]++; }
+        static int TaGet(int slot) { return PatchCounters()[slot]; }
+        // TaOn, and when it is false the bug case was seen with the switch off (or the Sim out of its scope): would counted.
+        static bool TaGate(int fix, string name, bool player, int cases)
+        {
+            if (TaOn(name, player)) return true;
+            TaWould(fix, cases);
+            return false;
+        }
 
         // One-Sim state markers added hidden by later packs. Not here: RobotHiddenTrait (bots have no children) and
         // RecentlyGotUniversityOpportunity (added visible, docs/2021 "Not built").
@@ -197,11 +221,9 @@ namespace Ts3Fixes
         // Instantiator's world-load handler: the snapshot for TraitAuditCheck, then the first pass.
         public static void TraitAuditWorldLoad()
         {
-            sTaSims = 0; sTaEmpty = 0; sTaExpected = 0; sTaRebuilt = 0;
-            try { TaTicketsWorldLoad(); } catch (Exception) { sTaErrors++; }
-            TaRebindPass();
-            TaEffPass();
-            TaPass(true);
+            sTaSims = 0; sTaEmpty = 0; sTaExpected = 0;
+            try { TaTicketsWorldLoad(); } catch (Exception) { TaErr(kTaTickets); }
+            TaPasses(true);
             // Every 5 sim-minutes: one more pass after the load (the active household may not be known at world load:
             // every Sim is then of unknown scope and skipped), then a pass whenever one of the two switches changed.
             // A one-shot that re-adds itself, no handle kept; a chain carried into the next world ends by its number.
@@ -211,11 +233,19 @@ namespace Ts3Fixes
             tick = delegate
             {
                 if (gen != sTaGen || AlarmManager.Global == null) return;
-                try { if (first || TaMask() != sTaMask) { TaRebindPass(); TaEffPass(); TaPass(false); } } catch (Exception) { sTaErrors++; }
+                if (first || TaMask() != sTaMask) TaPasses(false);
                 first = false;
                 AlarmManager.Global.AddAlarm(5f, TimeUnit.Minutes, tick, "Ts3Fixes.TraitAudit", AlarmType.NeverPersisted, null);
             };
             if (AlarmManager.Global != null) AlarmManager.Global.AddAlarm(5f, TimeUnit.Minutes, tick, "Ts3Fixes.TraitAudit", AlarmType.NeverPersisted, null);
+        }
+
+        // The passes of fixes 6, 11 and 1, each with its own error counter.
+        static void TaPasses(bool snapshot)
+        {
+            try { TaRebindPass(); } catch (Exception) { TaErr(kTaRebindN); }
+            try { TaEffPass(); } catch (Exception) { TaErr(kTaEff); }
+            try { TaPass(snapshot); } catch (Exception) { TaErr(kTaCommodity); }
         }
 
         static int TaMask()
@@ -312,11 +342,15 @@ namespace Ts3Fixes
                         if (lostA) TaFill(tm, sTaAvoided, expA);
                         rebuilt++;
                     }
-                    else if (empty) emptyLeft++;
+                    else
+                    {
+                        if (lostD || lostA) TaWould(kTaCommodity, 1);  // switch off or out of scope: the lists stay as the load left them
+                        if (empty) emptyLeft++;
+                    }
                 }
-                catch (Exception) { sTaErrors++; }
+                catch (Exception) { TaErr(kTaCommodity); }
             }
-            sTaRebuilt += rebuilt;
+            TaFixed(kTaCommodity, rebuilt);
             if (rebuilt > 0) ShortcutLog("traitcommodityload: trait social commodities rebuilt for " + rebuilt + " Sim(s)");
             return emptyLeft;
         }
@@ -328,16 +362,16 @@ namespace Ts3Fixes
             AlarmManager am = AlarmManager.Global;
             IDictionary timers = am == null ? null : sTaTimers.GetValue(am) as IDictionary;
             if (timers == null || !TraitAuditCore.StaleHandle(true, timers.Contains(a.NeuroticCheckHandle))) return;
-            if (!TaOn("traitneuroticstale", IsPlayerSim(a))) return;
+            if (!TaGate(kTaNeurotic, "traitneuroticstale", IsPlayerSim(a), 1)) return;
             a.NeuroticCheckHandle = AlarmHandle.kInvalidHandle;
-            sTaStale++;
+            TaFixed(kTaNeurotic, 1);
         }
 
         public class TaNeuroticHook
         {
             public static void CheckHook(Sim Actor, TraitFunctions.NeuroticTraitAnxietyType type)
             {
-                try { TaNeuroticClear(Actor); } catch (Exception) { sTaErrors++; }
+                try { TaNeuroticClear(Actor); } catch (Exception) { TaErr(kTaNeurotic); }
                 CheckOrig(Actor, type);
             }
             public static void CheckOrig(Sim Actor, TraitFunctions.NeuroticTraitAnxietyType type) { } // receives TraitFunctions.CheckForNeuroticAnxiety's original header
@@ -361,8 +395,8 @@ namespace Ts3Fixes
             if (gained.Count == 0) return;
             bool hasHh = baby.Household != null;
             bool player = TraitAuditCore.BabyIsPlayer(hasHh, hasHh && IsPlayerDesc(baby), mom != null, mom != null && IsPlayerDesc(mom), dad != null, dad != null && IsPlayerDesc(dad));
-            if (!TaOn("traitmarkerinherit", player)) return;
-            foreach (ulong g in gained) { baby.TraitManager.RemoveElement((TraitNames)g); sTaDropped++; }
+            if (!TaGate(kTaMarker, "traitmarkerinherit", player, gained.Count)) return;
+            foreach (ulong g in gained) { baby.TraitManager.RemoveElement((TraitNames)g); TaFixed(kTaMarker, 1); }
         }
 
         public class TaInheritHook
@@ -370,9 +404,9 @@ namespace Ts3Fixes
             public static Genetics.TraitOutcome AssignHook(SimDescription newSim, SimDescription dad, SimDescription mom, bool interactive, float averageMood, Random pregoRandom)
             {
                 List<ulong> before = null;
-                try { before = TaMarkersOf(newSim); } catch (Exception) { sTaErrors++; }
+                try { before = TaMarkersOf(newSim); } catch (Exception) { TaErr(kTaMarker); }
                 Genetics.TraitOutcome r = AssignOrig(newSim, dad, mom, interactive, averageMood, pregoRandom);
-                try { if (before != null && newSim != null) TaDropMarkers(newSim, dad, mom, before); } catch (Exception) { sTaErrors++; }
+                try { if (before != null && newSim != null) TaDropMarkers(newSim, dad, mom, before); } catch (Exception) { TaErr(kTaMarker); }
                 return r;
             }
             public static Genetics.TraitOutcome AssignOrig(SimDescription newSim, SimDescription dad, SimDescription mom, bool interactive, float averageMood, Random pregoRandom) { return Genetics.TraitOutcome.Average; } // receives Genetics.AssignTraits' original header
@@ -385,9 +419,20 @@ namespace Ts3Fixes
             try
             {
                 sd = sTnDesc.GetValue(tm) as SimDescription;
-                return TaOn("traitoppositeself", IsPlayerDesc(sd));  // no description = unknown scope
+                if (TaOn("traitoppositeself", IsPlayerDesc(sd))) return true;  // no description = unknown scope
+                // switch off: EA picks; would counts the traits whose pick list holds the trait itself (read-only; the two
+                // methods run once per clone drone or OppositeTraits reward)
+                int self = 0;
+                foreach (Trait t in tm.List)
+                {
+                    if (t == null) continue;
+                    foreach (Trait c in tm.GetDictionaryConflictingTraits(t.Guid))
+                        if (c != null && c.Guid == t.Guid) { self++; break; }
+                }
+                if (self > 0) TaWould(kTaOpposite, self);
+                return false;
             }
-            catch (Exception) { sTaErrors++; return false; }
+            catch (Exception) { TaErr(kTaOpposite); return false; }
         }
 
         // EA's conflict list without the trait itself.
@@ -397,7 +442,7 @@ namespace Ts3Fixes
             ulong[] guids = new ulong[all.Count];
             for (int i = 0; i < guids.Length; i++) guids[i] = (ulong)all[i].Guid;
             foreach (int i in TraitAuditCore.NotSelf(guids, (ulong)self)) r.Add(all[i]);
-            sTaSelf += all.Count - r.Count;
+            TaFixed(kTaOpposite, all.Count - r.Count);
             return r;
         }
 
@@ -493,9 +538,9 @@ namespace Ts3Fixes
                 try
                 {
                     sd = sTaSwapSim.GetValue(bi) as SimDescription;
-                    on = sd != null && sd.TraitManager != null && TaOn("traittempswap", IsPlayerDesc(sd));
+                    on = sd != null && sd.TraitManager != null && TaGate(kTaSwap, "traittempswap", IsPlayerDesc(sd), 1);
                 }
-                catch (Exception) { sTaErrors++; }
+                catch (Exception) { TaErr(kTaSwap); }
                 if (!on) { AddOrig(trait); return; }
                 // EA's AddTemporaryTrait in EA's order, with the SimDescription methods so the trait effects follow
                 TraitManager tm = sd.TraitManager;
@@ -514,7 +559,7 @@ namespace Ts3Fixes
                 }
                 Trait add = TraitManager.GetTraitFromDictionary(trait);
                 if (add != null && tm.CanAddTrait((ulong)trait) && sd.AddTrait(add, false, false)) bi.TraitAdded = trait;
-                sTaSwaps++;
+                TaFixed(kTaSwap, 1);
                 TaSwapHud(sd.CreatedSim);
             }
             public void AddOrig(TraitNames trait) { } // receives BuffInstanceTemporaryTrait.AddTemporaryTrait's original header
@@ -528,7 +573,7 @@ namespace Ts3Fixes
                 Sim actor = bm == null ? null : bm.Actor;
                 SimDescription sd = actor == null ? null : actor.SimDescription;
                 bool marked = false;
-                try { marked = i != null && sd != null && sd.TraitManager != null && TaSwapMarked(i.TraitsRemoved); } catch (Exception) { sTaErrors++; }
+                try { marked = i != null && sd != null && sd.TraitManager != null && TaSwapMarked(i.TraitsRemoved); } catch (Exception) { TaErr(kTaSwap); }
                 if (!marked) { RemovalOrig(bm, bi); return; }
                 // EA's OnRemoval in EA's order for a swap the fix made
                 TraitManager tm = sd.TraitManager;
@@ -545,7 +590,7 @@ namespace Ts3Fixes
                     bool ok = t != null && sd.AddTrait(t, false, false);
                     if (!TraitAuditCore.SwapLost(ok, tm.HasElement(g))) continue;
                     // a conflicting trait gained during the buff, or the trait cap: the trait stays off, its effects are off too
-                    sTaSwapLost++;
+                    PatchCounters()[kTaSwapLost]++;
                     string line = "traittempswap: " + sd.FullName + " did not get trait " + g + " back after the temporary trait (a conflicting trait or the trait cap)";
                     ShortcutLog(line);
                     DiagLine(line);
@@ -562,9 +607,9 @@ namespace Ts3Fixes
             TraitManager tm = sd == null ? null : sd.TraitManager;
             if (tm == null || sTnDesc == null) return false;
             if (!TraitAuditCore.BoundElsewhere(object.ReferenceEquals(sTnDesc.GetValue(tm), sd))) return false;
-            if (!TaOn("traitcasrebind", IsPlayerDesc(sd))) return false;
+            if (!TaGate(kTaRebindN, "traitcasrebind", IsPlayerDesc(sd), 1)) return false;
             tm.SetSimDescription(sd);
-            sTaRebound++;
+            TaFixed(kTaRebindN, 1);
             return true;
         }
 
@@ -576,7 +621,7 @@ namespace Ts3Fixes
             int n = 0;
             foreach (SimDescription d in TaAllDescs())
             {
-                try { if (TaRebind(d)) n++; } catch (Exception) { sTaErrors++; }
+                try { if (TaRebind(d)) n++; } catch (Exception) { TaErr(kTaRebindN); }
             }
             if (n > 0) ShortcutLog("traitcasrebind: trait manager bound to its own Sim again for " + n + " Sim(s)");
         }
@@ -591,7 +636,7 @@ namespace Ts3Fixes
                     object self = this;
                     TaRebind(self as SimDescription);  // null for a MiniSimDescription
                 }
-                catch (Exception) { sTaErrors++; }
+                catch (Exception) { TaErr(kTaRebindN); }
             }
             public void SetOrig(SimDescriptionCore sdCore) { } // receives SimDescriptionCore.Set's original header
         }
@@ -607,8 +652,9 @@ namespace Ts3Fixes
             SimDescription existing = sTaCasExisting.GetValue(logic) as SimDescription;
             SimDescriptionCore cur = sTaCasCurrent.GetValue(logic) as SimDescriptionCore;
             if (existing == null || cur == null || !object.ReferenceEquals(cur.TraitManager, tm)) return null;
-            if (!TaOn("traitcaskeep", IsPlayerDesc(existing))) return null;
-            return TaNotVisible(tm);
+            List<ulong> keep = TaNotVisible(tm);
+            // switch off: EA's clear drops every one of them (read-only list, as on the on path)
+            return TaGate(kTaCasKeep, "traitcaskeep", IsPlayerDesc(existing), keep.Count > 0 ? 1 : 0) ? keep : null;
         }
 
         static List<ulong> TaNotVisible(TraitManager tm)
@@ -624,7 +670,7 @@ namespace Ts3Fixes
             {
                 TraitManager tm = (TraitManager)(object)this;
                 List<ulong> keep = null;
-                try { keep = TaCasKeepList(tm); } catch (Exception) { sTaErrors++; }
+                try { keep = TaCasKeepList(tm); } catch (Exception) { TaErr(kTaCasKeep); }
                 RemoveOrig();
                 if (keep == null) return;
                 try
@@ -633,11 +679,11 @@ namespace Ts3Fixes
                     {
                         Trait t = TraitManager.GetTraitFromDictionary((TraitNames)g);
                         // EA's own add of its kept traits; AddElement answers false for a conflict or a pack not installed
-                        if (t != null && tm.AddElement((TraitNames)g, TraitAuditCore.CasAddHidden(t.IsReward))) sTaCasKept++;
-                        else sTaCasSkipped++;
+                        if (t != null && tm.AddElement((TraitNames)g, TraitAuditCore.CasAddHidden(t.IsReward))) TaFixed(kTaCasKeep, 1);
+                        else PatchCounters()[kTaCasSkipped]++;
                     }
                 }
-                catch (Exception) { sTaErrors++; }
+                catch (Exception) { TaErr(kTaCasKeep); }
             }
             public void RemoveOrig() { } // receives TraitManager.RemoveAllNonOccultTraitsForCAS's original header
         }
@@ -646,11 +692,11 @@ namespace Ts3Fixes
         // After EA's method. before: the Jumping gain modifier before EA's removal (not read when adding).
         static void TaJump(SimDescription actor, bool adding, float before)
         {
-            if (!TaOn("traithatesjump", IsPlayerDesc(actor))) return;
             float fix = TraitAuditCore.JumpCorrection(adding, 1f - Sims3.Gameplay.TuningValues.TraitTuning.HatesJumpingSkillMultiplier, before);
             if (fix == 0f) return;
+            if (!TaGate(kTaJumpN, "traithatesjump", IsPlayerDesc(actor), 1)) return;
             actor.SkillManager.AddToSkillGainModifier(Sims3.Gameplay.Skills.SkillNames.Jumping, fix);
-            sTaJump++;
+            TaFixed(kTaJumpN, 1);
         }
 
         public class TaJumpAddHook
@@ -658,7 +704,7 @@ namespace Ts3Fixes
             public void AddHook(SimDescription actor, TraitNames guid)
             {
                 AddOrig(actor, guid);
-                try { if (guid == TraitNames.HatesJumpingPet && actor != null && actor.SkillManager != null) TaJump(actor, true, 0f); } catch (Exception) { sTaErrors++; }
+                try { if (guid == TraitNames.HatesJumpingPet && actor != null && actor.SkillManager != null) TaJump(actor, true, 0f); } catch (Exception) { TaErr(kTaJumpN); }
             }
             public void AddOrig(SimDescription actor, TraitNames guid) { } // receives TraitManager.AddTraitSkillGainModifiers' original header
         }
@@ -677,9 +723,9 @@ namespace Ts3Fixes
                         read = true;
                     }
                 }
-                catch (Exception) { sTaErrors++; }
+                catch (Exception) { TaErr(kTaJumpN); }
                 RemoveOrig(actor, guid);
-                try { if (read) TaJump(actor, false, before); } catch (Exception) { sTaErrors++; }
+                try { if (read) TaJump(actor, false, before); } catch (Exception) { TaErr(kTaJumpN); }
             }
             public void RemoveOrig(SimDescription actor, TraitNames guid) { } // receives TraitManager.RemoveTraitSkillGainModifiers' original header
         }
@@ -713,11 +759,12 @@ namespace Ts3Fixes
             Sim s = actor.CreatedSim;
             if (s == null || s.SimDescription == null || s.TraitManager == null) return;
             bool has = s.TraitManager.HasElement(TraitNames.CluelessPet);
-            if (!has || !TaOn("traitcluelesspet", IsPlayerDesc(actor))) return;
-            bool running = TaHasAlarm(s, "CluelessPetDelegate");
+            if (!has) return;
+            bool running = TaHasAlarm(s, "CluelessPetDelegate");  // read-only walk of the Sim's alarms, once per CluelessPet gain
             if (!TraitAuditCore.StartIdle(has, running)) { sTaCluelessRunning++; return; }
+            if (!TaGate(kTaCluelessN, "traitcluelesspet", IsPlayerDesc(actor), 1)) return;
             s.CluelessPetAlarm();  // EA's start, the one Sim.AddTraitAlarms calls
-            sTaClueless++;
+            TaFixed(kTaCluelessN, 1);
         }
 
         public class TaEffectsHook
@@ -725,7 +772,7 @@ namespace Ts3Fixes
             public void EffectsHook(SimDescription actor, TraitNames guid, bool isTrained)
             {
                 EffectsOrig(actor, guid, isTrained);
-                try { if (guid == TraitNames.CluelessPet && actor != null) TaClueless(actor); } catch (Exception) { sTaErrors++; }
+                try { if (guid == TraitNames.CluelessPet && actor != null) TaClueless(actor); } catch (Exception) { TaErr(kTaCluelessN); }
             }
             public void EffectsOrig(SimDescription actor, TraitNames guid, bool isTrained) { } // receives TraitManager.AddTraitEffects' original header
         }
@@ -738,16 +785,17 @@ namespace Ts3Fixes
             SimDescription sd = a == null ? null : a.SimDescription;
             TraitManager tm = sd == null ? null : sd.TraitManager;
             if (i == null || tm == null || i.mStoredTraits == null || i.mStoredTraits.Count == 0) return;  // EA does nothing then (timed out)
-            if (!TaOn("traitdelusional", IsPlayerSim(a))) return;
             List<ulong> now = new List<ulong>();
             foreach (Trait t in tm.List)
                 if (t != null && t.Guid != TraitNames.Unstable && t.IsVisible) now.Add((ulong)t.Guid);
-            foreach (ulong g in TraitAuditCore.TempTraits(now, i.mStoredTraits))
+            List<ulong> temp = TraitAuditCore.TempTraits(now, i.mStoredTraits);
+            if (temp.Count == 0 || !TaGate(kTaDelusionalN, "traitdelusional", IsPlayerSim(a), temp.Count)) return;
+            foreach (ulong g in temp)
             {
                 Trait own = tm.GetElement(g);
                 if (own == null) continue;
                 sd.RemoveTrait(own);  // does nothing for the two academic traits: EA's RemoveElement takes those, as before
-                sTaDelusional++;
+                TaFixed(kTaDelusionalN, 1);
             }
         }
 
@@ -755,7 +803,7 @@ namespace Ts3Fixes
         {
             public void RemovalHook(BuffManager bm, BuffInstance bi)
             {
-                try { TaDelusionalEnd(bm, bi as BuffDelusional.BuffInstanceDelusional); } catch (Exception) { sTaErrors++; }
+                try { TaDelusionalEnd(bm, bi as BuffDelusional.BuffInstanceDelusional); } catch (Exception) { TaErr(kTaDelusionalN); }
                 RemovalOrig(bm, bi);
             }
             public void RemovalOrig(BuffManager bm, BuffInstance bi) { } // receives BuffDelusional.OnRemoval's original header
@@ -784,9 +832,9 @@ namespace Ts3Fixes
             foreach (Trait t in tm.List)
                 if (t != null && TraitAuditCore.EffCounts((ulong)t.Guid, sTaEffLeaving)) kept.Add(TaEffFlags(t.Guid, increased));
             if (!TraitAuditCore.EffOwned(kept, (int)type)) return;
-            if (!TaOn("traitsocialeff", IsPlayerSim(s))) return;
+            if (!TaGate(kTaEff, "traitsocialeff", IsPlayerSim(s), 1)) return;
             if (increased) sc.AddIncreasedEffectiveness(type); else sc.AddReducedEffectiveness(type);
-            sTaEffKept++;
+            TaFixed(kTaEff, 1);
         }
 
         public class TaEffIncHook
@@ -794,7 +842,7 @@ namespace Ts3Fixes
             public void IncHook(SocialManager.SocialEffectiveness type)
             {
                 IncOrig(type);
-                try { TaEffKeep((SocialComponent)(object)this, type, true); } catch (Exception) { sTaErrors++; }
+                try { TaEffKeep((SocialComponent)(object)this, type, true); } catch (Exception) { TaErr(kTaEff); }
             }
             public void IncOrig(SocialManager.SocialEffectiveness type) { } // receives SocialComponent.RemoveIncreasedEffectiveness' original header
         }
@@ -804,7 +852,7 @@ namespace Ts3Fixes
             public void RedHook(SocialManager.SocialEffectiveness type)
             {
                 RedOrig(type);
-                try { TaEffKeep((SocialComponent)(object)this, type, false); } catch (Exception) { sTaErrors++; }
+                try { TaEffKeep((SocialComponent)(object)this, type, false); } catch (Exception) { TaErr(kTaEff); }
             }
             public void RedOrig(SocialManager.SocialEffectiveness type) { } // receives SocialComponent.RemoveReducedEffectiveness' original header
         }
@@ -844,9 +892,9 @@ namespace Ts3Fixes
                     int before = TaEffCount(sc);
                     d.TraitManager.UpdateEffectiveness(sc);
                     int added = TaEffCount(sc) - before;
-                    if (added > 0) { sTaEffRestored += added; n++; }
+                    if (added > 0) { PatchCounters()[kTaEffRestored] += added; n++; }
                 }
-                catch (Exception) { sTaErrors++; }
+                catch (Exception) { TaErr(kTaEff); }
             }
             if (n > 0) ShortcutLog("traitsocialeff: trait social effectiveness entries added again for " + n + " Sim(s)");
         }
@@ -888,7 +936,7 @@ namespace Ts3Fixes
         static void TaTicketMerge(Sims3.Gameplay.Interfaces.IFestivalTicket added, Sim sim, Sims3.Gameplay.Inventory inv)
         {
             List<Sims3.Gameplay.Interfaces.IFestivalTicket> list = inv.FindAll<Sims3.Gameplay.Interfaces.IFestivalTicket>(false);
-            if (sim.HasTrait(TraitNames.FestivalFrequenter)) sTaTicketsKept++;
+            if (sim.HasTrait(TraitNames.FestivalFrequenter)) TaFixed(kTaTickets, 1);
             if (list.Count <= 1) return;
             int num = 0;
             foreach (Sims3.Gameplay.Interfaces.IFestivalTicket item in list)
@@ -910,15 +958,17 @@ namespace Ts3Fixes
                 {
                     sim = inv == null ? null : inv.Owner as Sim;
                     t = objAdded as Sims3.Gameplay.Interfaces.IFestivalTicket;
-                    if (sim != null && t != null && TaOn("traitfestivaltickets", IsPlayerSim(sim)))
-                        mergeOnly = !TraitAuditCore.TicketFresh(TaTicketKnown(objAdded), Sims3.Gameplay.GameStates.IsLiveState && !Sims3.Gameplay.GameStates.IsTravelling);
+                    // a known stack (or an add outside live mode) re-added: EA would multiply and count it again. Would counts
+                    // only a Festival Frequenter's (the multiplier); the event goes out for every Sim.
+                    if (sim != null && t != null && !TraitAuditCore.TicketFresh(TaTicketKnown(objAdded), Sims3.Gameplay.GameStates.IsLiveState && !Sims3.Gameplay.GameStates.IsTravelling))
+                        mergeOnly = TaGate(kTaTickets, "traitfestivaltickets", IsPlayerSim(sim), sim.HasTrait(TraitNames.FestivalFrequenter) ? 1 : 0);
                 }
-                catch (Exception) { sTaErrors++; mergeOnly = false; }
+                catch (Exception) { TaErr(kTaTickets); mergeOnly = false; }
                 if (mergeOnly) TaTicketMerge(t, sim, inv);
                 else AddOrig(objAdded, inv);
                 // known from now on, whatever the switches say (a switch turned on later must not take it for new);
                 // not in a mailbox: the multiplier is still due when the object first reaches a Sim
-                try { if (sim != null && objAdded != null) TaTicketMark(objAdded); } catch (Exception) { sTaErrors++; }
+                try { if (sim != null && objAdded != null) TaTicketMark(objAdded); } catch (Exception) { TaErr(kTaTickets); }
             }
             public void AddOrig(Sims3.Gameplay.Interfaces.IGameObject objAdded, Sims3.Gameplay.Inventory inv) { } // receives FestivalTicket.ItemComp_OnAddToInventoryEvent's original header
         }
@@ -939,18 +989,18 @@ namespace Ts3Fixes
                         again = !TraitAuditCore.TicketCountOnce(counted, t.ObjectId.Value);
                     }
                 }
-                catch (Exception) { sTaErrors++; again = false; }
+                catch (Exception) { TaErr(kTaTickets); again = false; }
                 if (!again) return FeedbackOrig(e, node);
-                sTaTicketDeduped++;
+                PatchCounters()[kTaTicketDeduped]++;  // no would here: the node table is filled only with the switch on
                 return new Sims3.Gameplay.DreamsAndPromises.FeedbackResult(false);  // EA's answer for an event that does not count
             }
             public static Sims3.Gameplay.DreamsAndPromises.FeedbackResult FeedbackOrig(Sims3.Gameplay.EventSystem.Event e, Sims3.Gameplay.DreamsAndPromises.ActiveDreamNode node) { return null; } // receives DreamsAndPromisesDelegateFunctions.CollectedFestivalTicketsFeedbackFunction's original header
         }
 
-        // ---- check (tools/harness/repros.json traitaudit-check) ----------------------------------------------------------
+        // ---- check (tools/harness/repros.json traitaudit-check and the <switch>-force repros) -------------------------------
         // "status": one line. sims / commodity-empty / commodity-expected are the world-load snapshot, taken before the
         // first pass: SimDescriptions seen, those with two empty lists whose traits name commodities, those whose traits
-        // name commodities. rebuilt: Sims refilled since the load. commodity-empty-now is counted at the call.
+        // name commodities. rebuilt: Sims refilled (counter 21841, the whole session). commodity-empty-now is counted at the call.
         // temp-swaps: temporary trait swaps the fix made. temp-readd-failed: old traits that could not come back.
         // cas-rebound: trait managers bound to their own Sim again (hook and pass). cas-kept: hidden and reward traits
         // added again after EA's CAS clear. cas-keep-skipped: ones AddElement refused.
@@ -958,16 +1008,48 @@ namespace Ts3Fixes
         // clueless-running: starts skipped because a chain ran. delusional-removed: temporary traits of the Unstable
         // buff removed with their effects. eff-kept: effectiveness entries added again after a Remove; eff-restored:
         // entries the pass added. tickets-kept: adds of a Festival Frequenter's ticket stack that got no second
-        // multiplier. ticket-events-deduped: ticket events a wish node did not count a second time.
+        // multiplier. ticket-events-deduped: ticket events a wish node did not count a second time. errors: all twelve.
+        // "result": one line per fix "<switch> result (switch on|off): would <slot>=<n>, fixed <slot>=<n>, errors <slot>=<n>"
+        // (extra counters after it), each also written to ts3native.log; "result <switch>" only that fix's line.
+        // "pass": the passes of fixes 6, 11 and 1 now (the 5-minute alarm runs them only after a switch change).
         public static string TraitAuditCheck(string op)
         {
-            if (op != "status") return "traitaudit <status>";
+            if (op == "pass")
+            {
+                int r0 = TaGet(TaFixedSlot(kTaCommodity)), w0 = TaGet(TaWouldSlot(kTaCommodity));
+                TaPasses(false);
+                return "traitaudit: pass rebuilt " + (TaGet(TaFixedSlot(kTaCommodity)) - r0) + ", would " + (TaGet(TaWouldSlot(kTaCommodity)) - w0);
+            }
+            if (op != null && op.StartsWith("result"))
+            {
+                string only = op.Length > 7 ? op.Substring(7).Trim() : "";
+                List<string> lines = new List<string>();
+                for (int f = 1; f <= kTaSwitches.Length; f++)
+                {
+                    string sw = kTaSwitches[f - 1];
+                    if (only.Length > 0 && only != sw) continue;
+                    string line = sw + " result (switch " + (ShortcutOn(sw) && ShortcutOn(sw + "hh") ? "on" : "off") + "): would " + TaWouldSlot(f) + "=" + TaGet(TaWouldSlot(f))
+                        + ", fixed " + TaFixedSlot(f) + "=" + TaGet(TaFixedSlot(f)) + ", errors " + TaErrSlot(f) + "=" + TaGet(TaErrSlot(f));
+                    if (f == kTaSwap) line += ", readd-failed " + kTaSwapLost + "=" + TaGet(kTaSwapLost);
+                    if (f == kTaCasKeep) line += ", skipped " + kTaCasSkipped + "=" + TaGet(kTaCasSkipped);
+                    if (f == kTaCluelessN) line += ", running " + sTaCluelessRunning;
+                    if (f == kTaEff) line += ", pass-restored " + kTaEffRestored + "=" + TaGet(kTaEffRestored);
+                    if (f == kTaTickets) line += ", events-deduped " + kTaTicketDeduped + "=" + TaGet(kTaTicketDeduped);
+                    DiagLine(line);
+                    lines.Add(line);
+                }
+                if (lines.Count == 0) return "traitaudit: result: no switch " + only;
+                return string.Join("\n", lines.ToArray());
+            }
+            if (op != "status") return "traitaudit <status|result [switch]|pass>";
             int now = -1;
-            try { now = TaEmptyNow(); } catch (Exception) { sTaErrors++; }
-            return "traitaudit: status sims=" + sTaSims + " commodity-empty=" + sTaEmpty + " commodity-expected=" + sTaExpected + " rebuilt=" + sTaRebuilt
-                + " neurotic-stale=" + sTaStale + " opposite-self=" + sTaSelf + " hidden-markers-added=" + kTaMarkers.Length
-                + " hidden-markers-dropped=" + sTaDropped + " temp-swaps=" + sTaSwaps + " temp-readd-failed=" + sTaSwapLost + " cas-rebound=" + sTaRebound + " cas-kept=" + sTaCasKept + " cas-keep-skipped=" + sTaCasSkipped
-                + " jump-fixed=" + sTaJump + " clueless-started=" + sTaClueless + " clueless-running=" + sTaCluelessRunning + " delusional-removed=" + sTaDelusional + " eff-kept=" + sTaEffKept + " eff-restored=" + sTaEffRestored + " tickets-kept=" + sTaTicketsKept + " ticket-events-deduped=" + sTaTicketDeduped + " commodity-empty-now=" + now + " errors=" + sTaErrors
+            try { now = TaEmptyNow(); } catch (Exception) { TaErr(kTaCommodity); }
+            int errors = 0;
+            for (int f = 1; f <= kTaSwitches.Length; f++) errors += TaGet(TaErrSlot(f));
+            return "traitaudit: status sims=" + sTaSims + " commodity-empty=" + sTaEmpty + " commodity-expected=" + sTaExpected + " rebuilt=" + TaGet(TaFixedSlot(kTaCommodity))
+                + " neurotic-stale=" + TaGet(TaFixedSlot(kTaNeurotic)) + " opposite-self=" + TaGet(TaFixedSlot(kTaOpposite)) + " hidden-markers-added=" + kTaMarkers.Length
+                + " hidden-markers-dropped=" + TaGet(TaFixedSlot(kTaMarker)) + " temp-swaps=" + TaGet(TaFixedSlot(kTaSwap)) + " temp-readd-failed=" + TaGet(kTaSwapLost) + " cas-rebound=" + TaGet(TaFixedSlot(kTaRebindN)) + " cas-kept=" + TaGet(TaFixedSlot(kTaCasKeep)) + " cas-keep-skipped=" + TaGet(kTaCasSkipped)
+                + " jump-fixed=" + TaGet(TaFixedSlot(kTaJumpN)) + " clueless-started=" + TaGet(TaFixedSlot(kTaCluelessN)) + " clueless-running=" + sTaCluelessRunning + " delusional-removed=" + TaGet(TaFixedSlot(kTaDelusionalN)) + " eff-kept=" + TaGet(TaFixedSlot(kTaEff)) + " eff-restored=" + TaGet(kTaEffRestored) + " tickets-kept=" + TaGet(TaFixedSlot(kTaTickets)) + " ticket-events-deduped=" + TaGet(kTaTicketDeduped) + " commodity-empty-now=" + now + " errors=" + errors
                 + " hooks=" + (EpSwapCount(typeof(TaNeuroticHook)) + EpSwapCount(typeof(TaInheritHook)) + EpSwapCount(typeof(TaOppositeHook)) + EpSwapCount(typeof(TaGameplayHook)) + EpSwapCount(typeof(TaSwapHook)) + EpSwapCount(typeof(TaSwapEndHook)) + EpSwapCount(typeof(TaRebindHook)) + EpSwapCount(typeof(TaCasKeepHook))
                     + EpSwapCount(typeof(TaJumpAddHook)) + EpSwapCount(typeof(TaJumpRemoveHook)) + EpSwapCount(typeof(TaEffectsHook)) + EpSwapCount(typeof(TaDelusionalHook)) + EpSwapCount(typeof(TaEffIncHook)) + EpSwapCount(typeof(TaEffRedHook)) + EpSwapCount(typeof(TaEffTraitHook)) + EpSwapCount(typeof(TaTicketHook)) + EpSwapCount(typeof(TaTicketWishHook))) + "/17"
                 + " switches=" + TaSw("traitcommodityload") + TaSw("traitneuroticstale") + TaSw("traitmarkerinherit") + TaSw("traitoppositeself") + TaSw("traittempswap") + TaSw("traitcasrebind") + TaSw("traitcaskeep") + TaSw("traithatesjump") + TaSw("traitcluelesspet") + TaSw("traitdelusional") + TaSw("traitsocialeff") + TaSw("traitfestivaltickets")

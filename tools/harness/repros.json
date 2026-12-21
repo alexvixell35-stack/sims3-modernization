@@ -225836,7 +225836,7 @@
     "bug": "docs/2021: TraitManager's trait social commodity lists are [Persistable(false)] and not rebuilt at load, so after a load no Sim's traits steer autonomous socials; also a stale Neurotic check handle after a reset, later-pack hidden marker traits inherited by newborns, opposite-trait picks that pick the trait itself, the temporary trait reward swapping traits without their effects and losing the old trait, a CAS accept leaving the trait manager bound to the CAS copy, a CAS trait edit of an existing Sim dropping its hidden and reward traits, the Hates Jumping trait raising the Jumping skill gain on the trait path, no Clueless idle alarm for a pet that gains the trait in play, the Unstable buff leaving the effects of its temporary traits, social effectiveness entries of a trait lost to a party, reputation, buff or second trait, a Festival Frequenter's ticket stack doubled and counted by ticket wishes again on every re-add to an inventory",
     "fix": "ts3fixes TraitAudit.cs: traitcommodityload, traitneuroticstale, traitmarkerinherit, traitoppositeself, traittempswap, traitcasrebind, traitcaskeep, traithatesjump, traitcluelesspet, traitdelusional, traitsocialeff, traitfestivaltickets (default on) and their hh switches for household and selected Sims (default on: EA bugs, EA's own path), docs/2021",
     "save": "Baseline-BP",
-    "note": "Load check of bug 1. TraitAuditCheck 'status' prints the world-load snapshot (commodity-empty = Sims with two empty lists whose traits name commodities, counted before the fix ran) and what was rebuilt. The bug is real when commodity-empty > 0; the fix works when commodity-empty-now is 0 with the hh switches on. The harness does not save. The other eleven fixes are only armed here (their hooks are listed in the applied log); neurotic-stale / opposite-self / hidden-markers-dropped / temp-swaps / temp-readd-failed / cas-rebound / cas-kept / cas-keep-skipped / jump-fixed / clueless-started / delusional-removed / eff-kept / tickets-kept / ticket-events-deduped count natural hits (no CAS session runs here); eff-restored counts the entries the load pass added.",
+    "note": "Load check of bug 1. TraitAuditCheck 'status' prints the world-load snapshot (commodity-empty = Sims with two empty lists whose traits name commodities, counted before the fix ran) and what was rebuilt. The bug is real when commodity-empty > 0; the fix works when commodity-empty-now is 0 with the hh switches on. The harness does not save. The other eleven fixes are only armed here (each has its own forced repro <switch>-force, queue force-pr1086-1221) (their hooks are listed in the applied log); neurotic-stale / opposite-self / hidden-markers-dropped / temp-swaps / temp-readd-failed / cas-rebound / cas-kept / cas-keep-skipped / jump-fixed / clueless-started / delusional-removed / eff-kept / tickets-kept / ticket-events-deduped count natural hits (no CAS session runs here); eff-restored counts the entries the load pass added.",
     "expect": "traitaudit: status sims=N commodity-empty=X commodity-expected=Y rebuilt=R ... commodity-empty-now=0 errors=0, X > 0 and R >= X when the bug is real. 0 script errors.",
     "steps": [
       {
@@ -225892,18 +225892,18 @@
       {
         "cmd": "patches",
         "args": {
-          "traitcommodityloadhh": false,
-          "traitneuroticstalehh": false,
-          "traitmarkerinherithh": false,
-          "traitoppositeselfhh": false,
-          "traittempswaphh": false,
-          "traitcasrebindhh": false,
-          "traitcaskeephh": false,
-          "traithatesjumphh": false,
-          "traitcluelesspethh": false,
-          "traitdelusionalhh": false,
-          "traitsocialeffhh": false,
-          "traitfestivalticketshh": false
+          "traitcommodityloadhh": true,
+          "traitneuroticstalehh": true,
+          "traitmarkerinherithh": true,
+          "traitoppositeselfhh": true,
+          "traittempswaphh": true,
+          "traitcasrebindhh": true,
+          "traitcaskeephh": true,
+          "traithatesjumphh": true,
+          "traitcluelesspethh": true,
+          "traitdelusionalhh": true,
+          "traitsocialeffhh": true,
+          "traitfestivalticketshh": true
         },
         "note": "back to the default"
       }
@@ -225912,18 +225912,18 @@
       {
         "cmd": "patches",
         "args": {
-          "traitcommodityloadhh": false,
-          "traitneuroticstalehh": false,
-          "traitmarkerinherithh": false,
-          "traitoppositeselfhh": false,
-          "traittempswaphh": false,
-          "traitcasrebindhh": false,
-          "traitcaskeephh": false,
-          "traithatesjumphh": false,
-          "traitcluelesspethh": false,
-          "traitdelusionalhh": false,
-          "traitsocialeffhh": false,
-          "traitfestivalticketshh": false
+          "traitcommodityloadhh": true,
+          "traitneuroticstalehh": true,
+          "traitmarkerinherithh": true,
+          "traitoppositeselfhh": true,
+          "traittempswaphh": true,
+          "traitcasrebindhh": true,
+          "traitcaskeephh": true,
+          "traithatesjumphh": true,
+          "traitcluelesspethh": true,
+          "traitdelusionalhh": true,
+          "traitsocialeffhh": true,
+          "traitfestivalticketshh": true
         }
       }
     ]
@@ -233312,5 +233312,2332 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "traitcaskeep-force",
+    "bug": "CASLogic.ExecuteSetTraits calls TraitManager.RemoveAllNonOccultTraitsForCAS, which keeps only Vampire and Unicorn: a trait edit of an existing Sim drops its other hidden and reward traits (docs/2021 fix 7)",
+    "fix": "ts3fixes TraitAudit.cs (docs/2021): traitcaskeep / traitcaskeephh (default on, EA's own path)",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: RemoveAllNonOccultTraitsForCAS keeps only kOccultTraitsToKeepWhenClearIdentity, calls RemoveAllElements and adds those back; ExecuteSetTraits then adds only the visible traits the UI passed, so no later step restores the others. The force step makes CAS's copy of an NPC (SimDescription(SimDescriptionCore), a hidden trait added to the copy if it has none), sets a CASLogic object (uninitialized, only mSimDescEditExisting and mCurrentSimData) as CASLogic.sSingleton for one synchronous call of EA's RemoveAllNonOccultTraitsForCAS on the copy, then clears the singleton again; only the copy changes. Built 2026-12-21 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off would 21858 up; on fixed 21859 up; errors 21860 = 0.",
+    "switches": [
+      "traitcaskeep",
+      "traitcaskeephh"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "traitcaskeep": false,
+          "traitcaskeephh": false
+        },
+        "mustMatch": "\"traitcaskeep\":false",
+        "waitS": 1,
+        "note": "arm off (traitcaskeep and traitcaskeephh)"
+      },
+      {
+        "cmd": "traitcaskeep_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: CAS's copy of an NPC with a hidden trait"
+      },
+      {
+        "cmd": "traitcaskeep_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: EA's RemoveAllNonOccultTraitsForCAS while CAS edits the NPC"
+      },
+      {
+        "cmd": "traitcaskeep_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TraitAuditCheck",
+          "args": [
+            "result traitcaskeep"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "traitcaskeep": true,
+          "traitcaskeephh": true
+        },
+        "mustMatch": "\"traitcaskeep\":true",
+        "waitS": 1,
+        "note": "arm on (traitcaskeep and traitcaskeephh)"
+      },
+      {
+        "cmd": "traitcaskeep_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: CAS's copy of an NPC with a hidden trait"
+      },
+      {
+        "cmd": "traitcaskeep_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: EA's RemoveAllNonOccultTraitsForCAS while CAS edits the NPC"
+      },
+      {
+        "cmd": "traitcaskeep_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TraitAuditCheck",
+          "args": [
+            "result traitcaskeep"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "traitcaskeep": true,
+          "traitcaskeephh": true
+        },
+        "note": "switches back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "traitcaskeep": true,
+          "traitcaskeephh": true
+        },
+        "note": "switches back to the default"
+      },
+      {
+        "cmd": "traitcaskeep_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "take back what setup added"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"traitcaskeep force (switch off): Ann Lee: facts; would 1, fixed 0, errors 0; verdict: BROKEN\", \"would_21858\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"traitcaskeep force (switch on): Ann Lee: facts; would 0, fixed 1, errors 0; verdict: FIXED\", \"would_21858\": 0}",
+          "{\"line\": \"traitcaskeep force (switch off): Ann Lee: facts; would 1, fixed 0, errors 0; verdict: NOBUG\", \"would_21858\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"traitcaskeep force (switch on): Ann Lee: facts; would 0, fixed 1, errors 0; verdict: FIXED\", \"would_21858\": 0}"
+        ],
+        "noMatch": [
+          "{\"line\": \"traitcaskeep force (switch off): Ann Lee: facts; would 1, fixed 0, errors 0; verdict: BROKEN\", \"would_21858\": 1}",
+          "{\"line\": \"traitcaskeep force (switch on): Ann Lee: facts; would 0, fixed 1, errors 0; verdict: NOBUG\", \"would_21858\": 0}"
+        ]
+      },
+      "\"traitcaskeep\":false": {
+        "match": [
+          "{\"traitcaskeep\":false,\"traitcaskeephh\":false}"
+        ],
+        "noMatch": [
+          "{\"traitcaskeep\":true,\"traitcaskeephh\":true}"
+        ]
+      },
+      "\"traitcaskeep\":true": {
+        "match": [
+          "{\"traitcaskeep\":true,\"traitcaskeephh\":true}"
+        ],
+        "noMatch": [
+          "{\"traitcaskeep\":false,\"traitcaskeephh\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "traitcaskeep result (switch off): would 21858=1, fixed 21859=0, errors 21860=0"
+        ],
+        "noMatch": [
+          "traitcaskeep result (switch on): would 21858=1, fixed 21859=1, errors 21860=0",
+          "traitcaskeep result (switch off): would 21858=0, fixed 21859=0, errors 21860=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "traitcaskeep result (switch on): would 21858=1, fixed 21859=1, errors 21860=0"
+        ],
+        "noMatch": [
+          "traitcaskeep result (switch off): would 21858=1, fixed 21859=0, errors 21860=0",
+          "traitcaskeep result (switch on): would 21858=1, fixed 21859=1, errors 21860=2",
+          "traitcaskeep result (switch on): would 21858=1, fixed 21859=0, errors 21860=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "traitcasrebind-force",
+    "bug": "SimDescriptionCore.Set copies the CAS copy's trait manager with its mSimDescription, so after an accepted CAS edit the Sim's trait manager is bound to the discarded copy (docs/2021 fix 6)",
+    "fix": "ts3fixes TraitAudit.cs (docs/2021): traitcasrebind / traitcasrebindhh (default on, EA's own path)",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: CASLogic.SaveSimToWorld calls mSimDescEditExisting.Set(mCurrentSimData); SimDescriptionCore.Set does TraitManager = new TraitManager(sdCore.TraitManager) and that copy constructor copies mSimDescription; SimDescription.Set adds no SetSimDescription, so nothing rebinds before the next load. The force step makes two copies of an NPC with EA's SimDescription(SimDescriptionCore) constructor (what CAS does for mCurrentSimData) and calls EA's Set on one with the other; the NPC itself is not changed. Built 2026-12-21 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off would 21855 up; on fixed 21856 up; errors 21857 = 0.",
+    "switches": [
+      "traitcasrebind",
+      "traitcasrebindhh"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "traitcasrebind": false,
+          "traitcasrebindhh": false
+        },
+        "mustMatch": "\"traitcasrebind\":false",
+        "waitS": 1,
+        "note": "arm off (traitcasrebind and traitcasrebindhh)"
+      },
+      {
+        "cmd": "traitcasrebind_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: copies of an NPC (the edited Sim and CAS's copy)"
+      },
+      {
+        "cmd": "traitcasrebind_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: EA's SimDescription.Set (CAS accept)"
+      },
+      {
+        "cmd": "traitcasrebind_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TraitAuditCheck",
+          "args": [
+            "result traitcasrebind"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "traitcasrebind": true,
+          "traitcasrebindhh": true
+        },
+        "mustMatch": "\"traitcasrebind\":true",
+        "waitS": 1,
+        "note": "arm on (traitcasrebind and traitcasrebindhh)"
+      },
+      {
+        "cmd": "traitcasrebind_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: copies of an NPC (the edited Sim and CAS's copy)"
+      },
+      {
+        "cmd": "traitcasrebind_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: EA's SimDescription.Set (CAS accept)"
+      },
+      {
+        "cmd": "traitcasrebind_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TraitAuditCheck",
+          "args": [
+            "result traitcasrebind"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "traitcasrebind": true,
+          "traitcasrebindhh": true
+        },
+        "note": "switches back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "traitcasrebind": true,
+          "traitcasrebindhh": true
+        },
+        "note": "switches back to the default"
+      },
+      {
+        "cmd": "traitcasrebind_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "take back what setup added"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"traitcasrebind force (switch off): Ann Lee: facts; would 1, fixed 0, errors 0; verdict: BROKEN\", \"would_21855\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"traitcasrebind force (switch on): Ann Lee: facts; would 0, fixed 1, errors 0; verdict: FIXED\", \"would_21855\": 0}",
+          "{\"line\": \"traitcasrebind force (switch off): Ann Lee: facts; would 1, fixed 0, errors 0; verdict: NOBUG\", \"would_21855\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"traitcasrebind force (switch on): Ann Lee: facts; would 0, fixed 1, errors 0; verdict: FIXED\", \"would_21855\": 0}"
+        ],
+        "noMatch": [
+          "{\"line\": \"traitcasrebind force (switch off): Ann Lee: facts; would 1, fixed 0, errors 0; verdict: BROKEN\", \"would_21855\": 1}",
+          "{\"line\": \"traitcasrebind force (switch on): Ann Lee: facts; would 0, fixed 1, errors 0; verdict: NOBUG\", \"would_21855\": 0}"
+        ]
+      },
+      "\"traitcasrebind\":false": {
+        "match": [
+          "{\"traitcasrebind\":false,\"traitcasrebindhh\":false}"
+        ],
+        "noMatch": [
+          "{\"traitcasrebind\":true,\"traitcasrebindhh\":true}"
+        ]
+      },
+      "\"traitcasrebind\":true": {
+        "match": [
+          "{\"traitcasrebind\":true,\"traitcasrebindhh\":true}"
+        ],
+        "noMatch": [
+          "{\"traitcasrebind\":false,\"traitcasrebindhh\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "traitcasrebind result (switch off): would 21855=1, fixed 21856=0, errors 21857=0"
+        ],
+        "noMatch": [
+          "traitcasrebind result (switch on): would 21855=1, fixed 21856=1, errors 21857=0",
+          "traitcasrebind result (switch off): would 21855=0, fixed 21856=0, errors 21857=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "traitcasrebind result (switch on): would 21855=1, fixed 21856=1, errors 21857=0"
+        ],
+        "noMatch": [
+          "traitcasrebind result (switch off): would 21855=1, fixed 21856=0, errors 21857=0",
+          "traitcasrebind result (switch on): would 21855=1, fixed 21856=1, errors 21857=2",
+          "traitcasrebind result (switch on): would 21855=1, fixed 21856=0, errors 21857=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "traitcluelesspet-force",
+    "bug": "Sim.AddTraitAlarms starts the CluelessPet idle chain at Sim creation but TraitManager.AddTraitEffects does not: a pet that gains Clueless in play never gets the idle (docs/2021 fix 9)",
+    "fix": "ts3fixes TraitAudit.cs (docs/2021): traitcluelesspet / traitcluelesspethh (default on, EA's own path)",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: SimDescription.AddTrait calls TraitManager.AddTraitEffects, which starts the AbsentMinded and NervousPet chains but not CluelessPetAlarm; only Sim.AddTraitAlarms (Sim object creation) starts it, so a live pet has no chain until it is re-created. The force step gives a live cat or dog Clueless with EA's SimDescription.AddTrait and looks for an alarm of that Sim that calls CluelessPetDelegate; undo removes the trait (the chain ends at its next tick). Built 2026-12-21 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off would 21864 up; on fixed 21865 up; errors 21866 = 0.",
+    "switches": [
+      "traitcluelesspet",
+      "traitcluelesspethh"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "pet_adopt",
+        "args": {
+          "count": 1,
+          "species": "any"
+        },
+        "setup": true,
+        "optional": true,
+        "waitS": 5,
+        "note": "a live cat or dog in a townie home (the force step fails when the world still has none)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "traitcluelesspet": false,
+          "traitcluelesspethh": false
+        },
+        "mustMatch": "\"traitcluelesspet\":false",
+        "waitS": 1,
+        "note": "arm off (traitcluelesspet and traitcluelesspethh)"
+      },
+      {
+        "cmd": "traitcluelesspet_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a live cat or dog without Clueless (pet_adopt makes one)"
+      },
+      {
+        "cmd": "traitcluelesspet_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: EA's SimDescription.AddTrait(Clueless)"
+      },
+      {
+        "cmd": "traitcluelesspet_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TraitAuditCheck",
+          "args": [
+            "result traitcluelesspet"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "traitcluelesspet": true,
+          "traitcluelesspethh": true
+        },
+        "mustMatch": "\"traitcluelesspet\":true",
+        "waitS": 1,
+        "note": "arm on (traitcluelesspet and traitcluelesspethh)"
+      },
+      {
+        "cmd": "traitcluelesspet_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a live cat or dog without Clueless (pet_adopt makes one)"
+      },
+      {
+        "cmd": "traitcluelesspet_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: EA's SimDescription.AddTrait(Clueless)"
+      },
+      {
+        "cmd": "traitcluelesspet_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TraitAuditCheck",
+          "args": [
+            "result traitcluelesspet"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "traitcluelesspet": true,
+          "traitcluelesspethh": true
+        },
+        "note": "switches back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "traitcluelesspet": true,
+          "traitcluelesspethh": true
+        },
+        "note": "switches back to the default"
+      },
+      {
+        "cmd": "traitcluelesspet_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "take back what setup added"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"traitcluelesspet force (switch off): Ann Lee: facts; would 1, fixed 0, errors 0; verdict: BROKEN\", \"would_21864\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"traitcluelesspet force (switch on): Ann Lee: facts; would 0, fixed 1, errors 0; verdict: FIXED\", \"would_21864\": 0}",
+          "{\"line\": \"traitcluelesspet force (switch off): Ann Lee: facts; would 1, fixed 0, errors 0; verdict: NOBUG\", \"would_21864\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"traitcluelesspet force (switch on): Ann Lee: facts; would 0, fixed 1, errors 0; verdict: FIXED\", \"would_21864\": 0}"
+        ],
+        "noMatch": [
+          "{\"line\": \"traitcluelesspet force (switch off): Ann Lee: facts; would 1, fixed 0, errors 0; verdict: BROKEN\", \"would_21864\": 1}",
+          "{\"line\": \"traitcluelesspet force (switch on): Ann Lee: facts; would 0, fixed 1, errors 0; verdict: NOBUG\", \"would_21864\": 0}"
+        ]
+      },
+      "\"traitcluelesspet\":false": {
+        "match": [
+          "{\"traitcluelesspet\":false,\"traitcluelesspethh\":false}"
+        ],
+        "noMatch": [
+          "{\"traitcluelesspet\":true,\"traitcluelesspethh\":true}"
+        ]
+      },
+      "\"traitcluelesspet\":true": {
+        "match": [
+          "{\"traitcluelesspet\":true,\"traitcluelesspethh\":true}"
+        ],
+        "noMatch": [
+          "{\"traitcluelesspet\":false,\"traitcluelesspethh\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "traitcluelesspet result (switch off): would 21864=1, fixed 21865=0, errors 21866=0"
+        ],
+        "noMatch": [
+          "traitcluelesspet result (switch on): would 21864=1, fixed 21865=1, errors 21866=0",
+          "traitcluelesspet result (switch off): would 21864=0, fixed 21865=0, errors 21866=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "traitcluelesspet result (switch on): would 21864=1, fixed 21865=1, errors 21866=0"
+        ],
+        "noMatch": [
+          "traitcluelesspet result (switch off): would 21864=1, fixed 21865=0, errors 21866=0",
+          "traitcluelesspet result (switch on): would 21864=1, fixed 21865=1, errors 21866=2",
+          "traitcluelesspet result (switch on): would 21864=1, fixed 21865=0, errors 21866=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "traitcommodityload-force",
+    "bug": "TraitManager.mAutonomousCommodities / mAvoidedCommodities are [Persistable(false)] and Fixup does not rebuild them: after a load traits stop steering autonomous socials (docs/2021 fix 1)",
+    "fix": "ts3fixes TraitAudit.cs (docs/2021): traitcommodityload / traitcommodityloadhh (default on, EA's own path)",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: AddElement is the only filler of the two lists; a load restores mValues but leaves the lists empty and nothing in EA refills them, so there is no EA fallback. The force step empties one NPC's two lists (the state a load leaves) and runs the fix's own pass (TraitAuditCheck pass: what the world-load and 5-minute alarm run); off the pass only counts would, on it refills the lists. Built 2026-12-21 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off would 21840 up; on fixed 21841 up; errors 21842 = 0.",
+    "switches": [
+      "traitcommodityload",
+      "traitcommodityloadhh"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "traitcommodityload": false,
+          "traitcommodityloadhh": false
+        },
+        "mustMatch": "\"traitcommodityload\":false",
+        "waitS": 1,
+        "note": "arm off (traitcommodityload and traitcommodityloadhh)"
+      },
+      {
+        "cmd": "traitcommodityload_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC whose traits name commodities, its two lists emptied"
+      },
+      {
+        "cmd": "traitcommodityload_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: the fix's pass (world load / switch change)"
+      },
+      {
+        "cmd": "traitcommodityload_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TraitAuditCheck",
+          "args": [
+            "result traitcommodityload"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "traitcommodityload": true,
+          "traitcommodityloadhh": true
+        },
+        "mustMatch": "\"traitcommodityload\":true",
+        "waitS": 1,
+        "note": "arm on (traitcommodityload and traitcommodityloadhh)"
+      },
+      {
+        "cmd": "traitcommodityload_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC whose traits name commodities, its two lists emptied"
+      },
+      {
+        "cmd": "traitcommodityload_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: the fix's pass (world load / switch change)"
+      },
+      {
+        "cmd": "traitcommodityload_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TraitAuditCheck",
+          "args": [
+            "result traitcommodityload"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "traitcommodityload": true,
+          "traitcommodityloadhh": true
+        },
+        "note": "switches back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "traitcommodityload": true,
+          "traitcommodityloadhh": true
+        },
+        "note": "switches back to the default"
+      },
+      {
+        "cmd": "traitcommodityload_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "take back what setup added"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"traitcommodityload force (switch off): Ann Lee: facts; would 1, fixed 0, errors 0; verdict: BROKEN\", \"would_21840\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"traitcommodityload force (switch on): Ann Lee: facts; would 0, fixed 1, errors 0; verdict: FIXED\", \"would_21840\": 0}",
+          "{\"line\": \"traitcommodityload force (switch off): Ann Lee: facts; would 1, fixed 0, errors 0; verdict: NOBUG\", \"would_21840\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"traitcommodityload force (switch on): Ann Lee: facts; would 0, fixed 1, errors 0; verdict: FIXED\", \"would_21840\": 0}"
+        ],
+        "noMatch": [
+          "{\"line\": \"traitcommodityload force (switch off): Ann Lee: facts; would 1, fixed 0, errors 0; verdict: BROKEN\", \"would_21840\": 1}",
+          "{\"line\": \"traitcommodityload force (switch on): Ann Lee: facts; would 0, fixed 1, errors 0; verdict: NOBUG\", \"would_21840\": 0}"
+        ]
+      },
+      "\"traitcommodityload\":false": {
+        "match": [
+          "{\"traitcommodityload\":false,\"traitcommodityloadhh\":false}"
+        ],
+        "noMatch": [
+          "{\"traitcommodityload\":true,\"traitcommodityloadhh\":true}"
+        ]
+      },
+      "\"traitcommodityload\":true": {
+        "match": [
+          "{\"traitcommodityload\":true,\"traitcommodityloadhh\":true}"
+        ],
+        "noMatch": [
+          "{\"traitcommodityload\":false,\"traitcommodityloadhh\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "traitcommodityload result (switch off): would 21840=1, fixed 21841=0, errors 21842=0"
+        ],
+        "noMatch": [
+          "traitcommodityload result (switch on): would 21840=1, fixed 21841=1, errors 21842=0",
+          "traitcommodityload result (switch off): would 21840=0, fixed 21841=0, errors 21842=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "traitcommodityload result (switch on): would 21840=1, fixed 21841=1, errors 21842=0"
+        ],
+        "noMatch": [
+          "traitcommodityload result (switch off): would 21840=1, fixed 21841=0, errors 21842=0",
+          "traitcommodityload result (switch on): would 21840=1, fixed 21841=1, errors 21842=2",
+          "traitcommodityload result (switch on): would 21840=1, fixed 21841=0, errors 21842=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "traitdelusional-force",
+    "bug": "BuffDelusional (Unstable) adds its temporary traits with their effects but ends with TraitManager.RemoveElement, which leaves the effects (docs/2021 fix 10)",
+    "fix": "ts3fixes TraitAudit.cs (docs/2021): traitdelusional / traitdelusionalhh (default on, EA's own path)",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: BuffDelusional.OnAddition stores and RemoveElements up to 4 visible traits and calls AddRandomTrait(n, true) (SimDescription.AddTrait, with effects); OnRemoval RemoveElements every visible trait and AddElements the stored ones, with no RemoveTrait anywhere. The force step adds BuffNames.Delusional to a live NPC (again, up to 3 tries, when AddRandomTrait only gave back a stored trait) and removes it (OnRemoval). Built 2026-12-21 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off would 21867 up; on fixed 21868 up; errors 21869 = 0.",
+    "switches": [
+      "traitdelusional",
+      "traitdelusionalhh"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "traitdelusional": false,
+          "traitdelusionalhh": false
+        },
+        "mustMatch": "\"traitdelusional\":false",
+        "waitS": 1,
+        "note": "arm off (traitdelusional and traitdelusionalhh)"
+      },
+      {
+        "cmd": "traitdelusional_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a live NPC with visible traits"
+      },
+      {
+        "cmd": "traitdelusional_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: the Delusional buff added and removed"
+      },
+      {
+        "cmd": "traitdelusional_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TraitAuditCheck",
+          "args": [
+            "result traitdelusional"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "traitdelusional": true,
+          "traitdelusionalhh": true
+        },
+        "mustMatch": "\"traitdelusional\":true",
+        "waitS": 1,
+        "note": "arm on (traitdelusional and traitdelusionalhh)"
+      },
+      {
+        "cmd": "traitdelusional_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a live NPC with visible traits"
+      },
+      {
+        "cmd": "traitdelusional_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: the Delusional buff added and removed"
+      },
+      {
+        "cmd": "traitdelusional_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TraitAuditCheck",
+          "args": [
+            "result traitdelusional"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "traitdelusional": true,
+          "traitdelusionalhh": true
+        },
+        "note": "switches back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "traitdelusional": true,
+          "traitdelusionalhh": true
+        },
+        "note": "switches back to the default"
+      },
+      {
+        "cmd": "traitdelusional_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "take back what setup added"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"traitdelusional force (switch off): Ann Lee: facts; would 1, fixed 0, errors 0; verdict: BROKEN\", \"would_21867\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"traitdelusional force (switch on): Ann Lee: facts; would 0, fixed 1, errors 0; verdict: FIXED\", \"would_21867\": 0}",
+          "{\"line\": \"traitdelusional force (switch off): Ann Lee: facts; would 1, fixed 0, errors 0; verdict: NOBUG\", \"would_21867\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"traitdelusional force (switch on): Ann Lee: facts; would 0, fixed 1, errors 0; verdict: FIXED\", \"would_21867\": 0}"
+        ],
+        "noMatch": [
+          "{\"line\": \"traitdelusional force (switch off): Ann Lee: facts; would 1, fixed 0, errors 0; verdict: BROKEN\", \"would_21867\": 1}",
+          "{\"line\": \"traitdelusional force (switch on): Ann Lee: facts; would 0, fixed 1, errors 0; verdict: NOBUG\", \"would_21867\": 0}"
+        ]
+      },
+      "\"traitdelusional\":false": {
+        "match": [
+          "{\"traitdelusional\":false,\"traitdelusionalhh\":false}"
+        ],
+        "noMatch": [
+          "{\"traitdelusional\":true,\"traitdelusionalhh\":true}"
+        ]
+      },
+      "\"traitdelusional\":true": {
+        "match": [
+          "{\"traitdelusional\":true,\"traitdelusionalhh\":true}"
+        ],
+        "noMatch": [
+          "{\"traitdelusional\":false,\"traitdelusionalhh\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "traitdelusional result (switch off): would 21867=1, fixed 21868=0, errors 21869=0"
+        ],
+        "noMatch": [
+          "traitdelusional result (switch on): would 21867=1, fixed 21868=1, errors 21869=0",
+          "traitdelusional result (switch off): would 21867=0, fixed 21868=0, errors 21869=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "traitdelusional result (switch on): would 21867=1, fixed 21868=1, errors 21869=0"
+        ],
+        "noMatch": [
+          "traitdelusional result (switch off): would 21867=1, fixed 21868=0, errors 21869=0",
+          "traitdelusional result (switch on): would 21867=1, fixed 21868=1, errors 21869=2",
+          "traitdelusional result (switch on): would 21867=1, fixed 21868=0, errors 21869=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "traitfestivaltickets-force",
+    "bug": "FestivalTicket.ItemComp_OnAddToInventoryEvent multiplies a Festival Frequenter's ticket stack and sends the ticket event on every add of the same object, so a moved stack doubles again (docs/2021 fix 12)",
+    "fix": "ts3fixes TraitAudit.cs (docs/2021): traitfestivaltickets / traitfestivalticketshh (default on, EA's own path)",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: the handler runs on every Inventory.AddInternal of the object and multiplies NumTickets by FestivalFrequenterTicketMultiplier for a Sim with the trait, with no record of an earlier add. The force step makes one stack of 3 with EA's CreateObjectOutOfWorld(\"FestivalTicket\", EP8), gives a live NPC without tickets the Festival Frequenter trait (only if missing), adds the stack with Inventory.TryToAdd, takes it out with TryToRemove and adds it again; undo destroys the stack and removes the trait it added. Built 2026-12-21 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off would 21873 up; on fixed 21874 up; errors 21875 = 0.",
+    "switches": [
+      "traitfestivaltickets",
+      "traitfestivalticketshh"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "traitfestivaltickets": false,
+          "traitfestivalticketshh": false
+        },
+        "mustMatch": "\"traitfestivaltickets\":false",
+        "waitS": 1,
+        "note": "arm off (traitfestivaltickets and traitfestivalticketshh)"
+      },
+      {
+        "cmd": "traitfestivaltickets_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a live NPC with Festival Frequenter and a new stack of 3 tickets"
+      },
+      {
+        "cmd": "traitfestivaltickets_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: Inventory.TryToAdd, TryToRemove, TryToAdd of the same stack"
+      },
+      {
+        "cmd": "traitfestivaltickets_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TraitAuditCheck",
+          "args": [
+            "result traitfestivaltickets"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "traitfestivaltickets": true,
+          "traitfestivalticketshh": true
+        },
+        "mustMatch": "\"traitfestivaltickets\":true",
+        "waitS": 1,
+        "note": "arm on (traitfestivaltickets and traitfestivalticketshh)"
+      },
+      {
+        "cmd": "traitfestivaltickets_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a live NPC with Festival Frequenter and a new stack of 3 tickets"
+      },
+      {
+        "cmd": "traitfestivaltickets_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: Inventory.TryToAdd, TryToRemove, TryToAdd of the same stack"
+      },
+      {
+        "cmd": "traitfestivaltickets_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TraitAuditCheck",
+          "args": [
+            "result traitfestivaltickets"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "traitfestivaltickets": true,
+          "traitfestivalticketshh": true
+        },
+        "note": "switches back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "traitfestivaltickets": true,
+          "traitfestivalticketshh": true
+        },
+        "note": "switches back to the default"
+      },
+      {
+        "cmd": "traitfestivaltickets_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "take back what setup added"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"traitfestivaltickets force (switch off): Ann Lee: facts; would 1, fixed 0, errors 0; verdict: BROKEN\", \"would_21873\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"traitfestivaltickets force (switch on): Ann Lee: facts; would 0, fixed 1, errors 0; verdict: FIXED\", \"would_21873\": 0}",
+          "{\"line\": \"traitfestivaltickets force (switch off): Ann Lee: facts; would 1, fixed 0, errors 0; verdict: NOBUG\", \"would_21873\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"traitfestivaltickets force (switch on): Ann Lee: facts; would 0, fixed 1, errors 0; verdict: FIXED\", \"would_21873\": 0}"
+        ],
+        "noMatch": [
+          "{\"line\": \"traitfestivaltickets force (switch off): Ann Lee: facts; would 1, fixed 0, errors 0; verdict: BROKEN\", \"would_21873\": 1}",
+          "{\"line\": \"traitfestivaltickets force (switch on): Ann Lee: facts; would 0, fixed 1, errors 0; verdict: NOBUG\", \"would_21873\": 0}"
+        ]
+      },
+      "\"traitfestivaltickets\":false": {
+        "match": [
+          "{\"traitfestivaltickets\":false,\"traitfestivalticketshh\":false}"
+        ],
+        "noMatch": [
+          "{\"traitfestivaltickets\":true,\"traitfestivalticketshh\":true}"
+        ]
+      },
+      "\"traitfestivaltickets\":true": {
+        "match": [
+          "{\"traitfestivaltickets\":true,\"traitfestivalticketshh\":true}"
+        ],
+        "noMatch": [
+          "{\"traitfestivaltickets\":false,\"traitfestivalticketshh\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "traitfestivaltickets result (switch off): would 21873=1, fixed 21874=0, errors 21875=0"
+        ],
+        "noMatch": [
+          "traitfestivaltickets result (switch on): would 21873=1, fixed 21874=1, errors 21875=0",
+          "traitfestivaltickets result (switch off): would 21873=0, fixed 21874=0, errors 21875=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "traitfestivaltickets result (switch on): would 21873=1, fixed 21874=1, errors 21875=0"
+        ],
+        "noMatch": [
+          "traitfestivaltickets result (switch off): would 21873=1, fixed 21874=0, errors 21875=0",
+          "traitfestivaltickets result (switch on): would 21873=1, fixed 21874=1, errors 21875=2",
+          "traitfestivaltickets result (switch on): would 21873=1, fixed 21874=0, errors 21875=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "traithatesjump-force",
+    "bug": "TraitManager.AddTraitSkillGainModifiers adds 1 - HatesJumpingSkillMultiplier to the Jumping gain modifier for HatesJumpingPet, where the skill path subtracts it (docs/2021 fix 8)",
+    "fix": "ts3fixes TraitAudit.cs (docs/2021): traithatesjump / traithatesjumphh (default on, EA's own path)",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: AddTraitSkillGainModifiers' HatesJumpingPet branch calls AddToSkillGainModifier(Jumping, 1 - 0.4) and RemoveTraitSkillGainModifiers subtracts the same, so the trait path raises the gain; there is no other correction. The force step calls EA's AddTraitSkillGainModifiers(HatesJumpingPet) and then RemoveTraitSkillGainModifiers on an NPC (a horse when the world has one), reading the Jumping modifier before, between and after; both arms end at the start value. Built 2026-12-21 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off would 21861 up; on fixed 21862 up; errors 21863 = 0.",
+    "switches": [
+      "traithatesjump",
+      "traithatesjumphh"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "traithatesjump": false,
+          "traithatesjumphh": false
+        },
+        "mustMatch": "\"traithatesjump\":false",
+        "waitS": 1,
+        "note": "arm off (traithatesjump and traithatesjumphh)"
+      },
+      {
+        "cmd": "traithatesjump_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC with a skill manager (a horse first)"
+      },
+      {
+        "cmd": "traithatesjump_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: EA's AddTraitSkillGainModifiers / RemoveTraitSkillGainModifiers for HatesJumpingPet"
+      },
+      {
+        "cmd": "traithatesjump_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TraitAuditCheck",
+          "args": [
+            "result traithatesjump"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "traithatesjump": true,
+          "traithatesjumphh": true
+        },
+        "mustMatch": "\"traithatesjump\":true",
+        "waitS": 1,
+        "note": "arm on (traithatesjump and traithatesjumphh)"
+      },
+      {
+        "cmd": "traithatesjump_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC with a skill manager (a horse first)"
+      },
+      {
+        "cmd": "traithatesjump_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: EA's AddTraitSkillGainModifiers / RemoveTraitSkillGainModifiers for HatesJumpingPet"
+      },
+      {
+        "cmd": "traithatesjump_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TraitAuditCheck",
+          "args": [
+            "result traithatesjump"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "traithatesjump": true,
+          "traithatesjumphh": true
+        },
+        "note": "switches back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "traithatesjump": true,
+          "traithatesjumphh": true
+        },
+        "note": "switches back to the default"
+      },
+      {
+        "cmd": "traithatesjump_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "take back what setup added"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"traithatesjump force (switch off): Ann Lee: facts; would 1, fixed 0, errors 0; verdict: BROKEN\", \"would_21861\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"traithatesjump force (switch on): Ann Lee: facts; would 0, fixed 1, errors 0; verdict: FIXED\", \"would_21861\": 0}",
+          "{\"line\": \"traithatesjump force (switch off): Ann Lee: facts; would 1, fixed 0, errors 0; verdict: NOBUG\", \"would_21861\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"traithatesjump force (switch on): Ann Lee: facts; would 0, fixed 1, errors 0; verdict: FIXED\", \"would_21861\": 0}"
+        ],
+        "noMatch": [
+          "{\"line\": \"traithatesjump force (switch off): Ann Lee: facts; would 1, fixed 0, errors 0; verdict: BROKEN\", \"would_21861\": 1}",
+          "{\"line\": \"traithatesjump force (switch on): Ann Lee: facts; would 0, fixed 1, errors 0; verdict: NOBUG\", \"would_21861\": 0}"
+        ]
+      },
+      "\"traithatesjump\":false": {
+        "match": [
+          "{\"traithatesjump\":false,\"traithatesjumphh\":false}"
+        ],
+        "noMatch": [
+          "{\"traithatesjump\":true,\"traithatesjumphh\":true}"
+        ]
+      },
+      "\"traithatesjump\":true": {
+        "match": [
+          "{\"traithatesjump\":true,\"traithatesjumphh\":true}"
+        ],
+        "noMatch": [
+          "{\"traithatesjump\":false,\"traithatesjumphh\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "traithatesjump result (switch off): would 21861=1, fixed 21862=0, errors 21863=0"
+        ],
+        "noMatch": [
+          "traithatesjump result (switch on): would 21861=1, fixed 21862=1, errors 21863=0",
+          "traithatesjump result (switch off): would 21861=0, fixed 21862=0, errors 21863=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "traithatesjump result (switch on): would 21861=1, fixed 21862=1, errors 21863=0"
+        ],
+        "noMatch": [
+          "traithatesjump result (switch off): would 21861=1, fixed 21862=0, errors 21863=0",
+          "traithatesjump result (switch on): would 21861=1, fixed 21862=1, errors 21863=2",
+          "traithatesjump result (switch on): would 21861=1, fixed 21862=0, errors 21863=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "traitmarkerinherit-force",
+    "bug": "Genetics.AssignTraits copies every hidden trait of both parents to a newborn unless it is in kHiddenTraitsToNotInherit, which lacks the later-pack one-Sim markers (docs/2021 fix 3)",
+    "fix": "ts3fixes TraitAudit.cs (docs/2021): traitmarkerinherit / traitmarkerinherithh (default on, EA's own path)",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: AssignTraits adds every parent trait with AgeSpeciesAvailabiltiyFlag None (hidden) unless it is ImmuneToFire or in kHiddenTraitsToNotInherit; the markers are in neither, and no later step of MakeDescendant removes them. The force step gives one NPC parent a later-pack hidden marker (EA's AddElement hidden, only if it has none) and makes a baby with EA's Genetics.MakeDescendant (no genealogy update, no name), which calls AssignTraits; the baby is disposed after the check. Built 2026-12-21 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off would 21846 up; on fixed 21847 up; errors 21848 = 0.",
+    "switches": [
+      "traitmarkerinherit",
+      "traitmarkerinherithh"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "traitmarkerinherit": false,
+          "traitmarkerinherithh": false
+        },
+        "mustMatch": "\"traitmarkerinherit\":false",
+        "waitS": 1,
+        "note": "arm off (traitmarkerinherit and traitmarkerinherithh)"
+      },
+      {
+        "cmd": "traitmarkerinherit_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: two NPC parents, one with a hidden marker trait"
+      },
+      {
+        "cmd": "traitmarkerinherit_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: EA's Genetics.MakeDescendant (AssignTraits)"
+      },
+      {
+        "cmd": "traitmarkerinherit_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TraitAuditCheck",
+          "args": [
+            "result traitmarkerinherit"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "traitmarkerinherit": true,
+          "traitmarkerinherithh": true
+        },
+        "mustMatch": "\"traitmarkerinherit\":true",
+        "waitS": 1,
+        "note": "arm on (traitmarkerinherit and traitmarkerinherithh)"
+      },
+      {
+        "cmd": "traitmarkerinherit_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: two NPC parents, one with a hidden marker trait"
+      },
+      {
+        "cmd": "traitmarkerinherit_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: EA's Genetics.MakeDescendant (AssignTraits)"
+      },
+      {
+        "cmd": "traitmarkerinherit_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TraitAuditCheck",
+          "args": [
+            "result traitmarkerinherit"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "traitmarkerinherit": true,
+          "traitmarkerinherithh": true
+        },
+        "note": "switches back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "traitmarkerinherit": true,
+          "traitmarkerinherithh": true
+        },
+        "note": "switches back to the default"
+      },
+      {
+        "cmd": "traitmarkerinherit_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "take back what setup added"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"traitmarkerinherit force (switch off): Ann Lee: facts; would 1, fixed 0, errors 0; verdict: BROKEN\", \"would_21846\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"traitmarkerinherit force (switch on): Ann Lee: facts; would 0, fixed 1, errors 0; verdict: FIXED\", \"would_21846\": 0}",
+          "{\"line\": \"traitmarkerinherit force (switch off): Ann Lee: facts; would 1, fixed 0, errors 0; verdict: NOBUG\", \"would_21846\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"traitmarkerinherit force (switch on): Ann Lee: facts; would 0, fixed 1, errors 0; verdict: FIXED\", \"would_21846\": 0}"
+        ],
+        "noMatch": [
+          "{\"line\": \"traitmarkerinherit force (switch off): Ann Lee: facts; would 1, fixed 0, errors 0; verdict: BROKEN\", \"would_21846\": 1}",
+          "{\"line\": \"traitmarkerinherit force (switch on): Ann Lee: facts; would 0, fixed 1, errors 0; verdict: NOBUG\", \"would_21846\": 0}"
+        ]
+      },
+      "\"traitmarkerinherit\":false": {
+        "match": [
+          "{\"traitmarkerinherit\":false,\"traitmarkerinherithh\":false}"
+        ],
+        "noMatch": [
+          "{\"traitmarkerinherit\":true,\"traitmarkerinherithh\":true}"
+        ]
+      },
+      "\"traitmarkerinherit\":true": {
+        "match": [
+          "{\"traitmarkerinherit\":true,\"traitmarkerinherithh\":true}"
+        ],
+        "noMatch": [
+          "{\"traitmarkerinherit\":false,\"traitmarkerinherithh\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "traitmarkerinherit result (switch off): would 21846=1, fixed 21847=0, errors 21848=0"
+        ],
+        "noMatch": [
+          "traitmarkerinherit result (switch on): would 21846=1, fixed 21847=1, errors 21848=0",
+          "traitmarkerinherit result (switch off): would 21846=0, fixed 21847=0, errors 21848=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "traitmarkerinherit result (switch on): would 21846=1, fixed 21847=1, errors 21848=0"
+        ],
+        "noMatch": [
+          "traitmarkerinherit result (switch off): would 21846=1, fixed 21847=0, errors 21848=0",
+          "traitmarkerinherit result (switch on): would 21846=1, fixed 21847=1, errors 21848=2",
+          "traitmarkerinherit result (switch on): would 21846=1, fixed 21847=0, errors 21848=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "traitneuroticstale-force",
+    "bug": "a Neurotic check handle whose DeleteOnReset alarm a reset removed stays set, so TraitFunctions.CheckForNeuroticAnxiety never starts another Anxious alarm (docs/2021 fix 2)",
+    "fix": "ts3fixes TraitAudit.cs (docs/2021): traitneuroticstale / traitneuroticstalehh (default on, EA's own path)",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: CheckForNeuroticAnxiety starts its alarm only while Sim.NeuroticCheckHandle is kInvalidHandle; only the three alarm callbacks and Dispose clear it, and AlarmManager.OnReset drops DeleteOnReset timers without touching the handle, so no EA path frees it. The force step gives a live NPC a handle whose alarm was removed (AddAlarm then RemoveAlarm, as a reset does) and calls EA's CheckForNeuroticAnxiety(Sink). Built 2026-12-21 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off would 21843 up; on fixed 21844 up; errors 21845 = 0.",
+    "switches": [
+      "traitneuroticstale",
+      "traitneuroticstalehh"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "traitneuroticstale": false,
+          "traitneuroticstalehh": false
+        },
+        "mustMatch": "\"traitneuroticstale\":false",
+        "waitS": 1,
+        "note": "arm off (traitneuroticstale and traitneuroticstalehh)"
+      },
+      {
+        "cmd": "traitneuroticstale_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a live NPC with a dead Neurotic check handle"
+      },
+      {
+        "cmd": "traitneuroticstale_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: EA's TraitFunctions.CheckForNeuroticAnxiety"
+      },
+      {
+        "cmd": "traitneuroticstale_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TraitAuditCheck",
+          "args": [
+            "result traitneuroticstale"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "traitneuroticstale": true,
+          "traitneuroticstalehh": true
+        },
+        "mustMatch": "\"traitneuroticstale\":true",
+        "waitS": 1,
+        "note": "arm on (traitneuroticstale and traitneuroticstalehh)"
+      },
+      {
+        "cmd": "traitneuroticstale_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a live NPC with a dead Neurotic check handle"
+      },
+      {
+        "cmd": "traitneuroticstale_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: EA's TraitFunctions.CheckForNeuroticAnxiety"
+      },
+      {
+        "cmd": "traitneuroticstale_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TraitAuditCheck",
+          "args": [
+            "result traitneuroticstale"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "traitneuroticstale": true,
+          "traitneuroticstalehh": true
+        },
+        "note": "switches back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "traitneuroticstale": true,
+          "traitneuroticstalehh": true
+        },
+        "note": "switches back to the default"
+      },
+      {
+        "cmd": "traitneuroticstale_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "take back what setup added"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"traitneuroticstale force (switch off): Ann Lee: facts; would 1, fixed 0, errors 0; verdict: BROKEN\", \"would_21843\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"traitneuroticstale force (switch on): Ann Lee: facts; would 0, fixed 1, errors 0; verdict: FIXED\", \"would_21843\": 0}",
+          "{\"line\": \"traitneuroticstale force (switch off): Ann Lee: facts; would 1, fixed 0, errors 0; verdict: NOBUG\", \"would_21843\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"traitneuroticstale force (switch on): Ann Lee: facts; would 0, fixed 1, errors 0; verdict: FIXED\", \"would_21843\": 0}"
+        ],
+        "noMatch": [
+          "{\"line\": \"traitneuroticstale force (switch off): Ann Lee: facts; would 1, fixed 0, errors 0; verdict: BROKEN\", \"would_21843\": 1}",
+          "{\"line\": \"traitneuroticstale force (switch on): Ann Lee: facts; would 0, fixed 1, errors 0; verdict: NOBUG\", \"would_21843\": 0}"
+        ]
+      },
+      "\"traitneuroticstale\":false": {
+        "match": [
+          "{\"traitneuroticstale\":false,\"traitneuroticstalehh\":false}"
+        ],
+        "noMatch": [
+          "{\"traitneuroticstale\":true,\"traitneuroticstalehh\":true}"
+        ]
+      },
+      "\"traitneuroticstale\":true": {
+        "match": [
+          "{\"traitneuroticstale\":true,\"traitneuroticstalehh\":true}"
+        ],
+        "noMatch": [
+          "{\"traitneuroticstale\":false,\"traitneuroticstalehh\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "traitneuroticstale result (switch off): would 21843=1, fixed 21844=0, errors 21845=0"
+        ],
+        "noMatch": [
+          "traitneuroticstale result (switch on): would 21843=1, fixed 21844=1, errors 21845=0",
+          "traitneuroticstale result (switch off): would 21843=0, fixed 21844=0, errors 21845=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "traitneuroticstale result (switch on): would 21843=1, fixed 21844=1, errors 21845=0"
+        ],
+        "noMatch": [
+          "traitneuroticstale result (switch off): would 21843=1, fixed 21844=0, errors 21845=0",
+          "traitneuroticstale result (switch on): would 21843=1, fixed 21844=1, errors 21845=2",
+          "traitneuroticstale result (switch on): would 21843=1, fixed 21844=0, errors 21845=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "traitoppositeself-force",
+    "bug": "TraitManager.GetDictionaryConflictingTraits excludes the trait with a reference test against a clone, so MakeOpposite / MakeOppositeDuringGameplay can pick the trait itself as its opposite (docs/2021 fix 4)",
+    "fix": "ts3fixes TraitAudit.cs (docs/2021): traitoppositeself / traitoppositeselfhh (default on, EA's own path)",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: GetDictionaryConflictingTraits(TraitNames) fetches a clone and tests value != trait by reference, so the dictionary trait itself passes; MakeOpposite picks at random from that list with no second test. The force step runs EA's MakeOpposite (internal, by reflection) on a copy of an uninstantiated NPC's trait manager (no Actor: no events, the NPC keeps its traits); the hook counts the self entries EA picked from (off) or left out (on). Built 2026-12-21 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off would 21849 up; on fixed 21850 up; errors 21851 = 0.",
+    "switches": [
+      "traitoppositeself",
+      "traitoppositeselfhh"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "traitoppositeself": false,
+          "traitoppositeselfhh": false
+        },
+        "mustMatch": "\"traitoppositeself\":false",
+        "waitS": 1,
+        "note": "arm off (traitoppositeself and traitoppositeselfhh)"
+      },
+      {
+        "cmd": "traitoppositeself_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an uninstantiated NPC whose traits are in their own conflict lists"
+      },
+      {
+        "cmd": "traitoppositeself_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: EA's TraitManager.MakeOpposite on a copy"
+      },
+      {
+        "cmd": "traitoppositeself_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TraitAuditCheck",
+          "args": [
+            "result traitoppositeself"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "traitoppositeself": true,
+          "traitoppositeselfhh": true
+        },
+        "mustMatch": "\"traitoppositeself\":true",
+        "waitS": 1,
+        "note": "arm on (traitoppositeself and traitoppositeselfhh)"
+      },
+      {
+        "cmd": "traitoppositeself_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an uninstantiated NPC whose traits are in their own conflict lists"
+      },
+      {
+        "cmd": "traitoppositeself_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: EA's TraitManager.MakeOpposite on a copy"
+      },
+      {
+        "cmd": "traitoppositeself_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TraitAuditCheck",
+          "args": [
+            "result traitoppositeself"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "traitoppositeself": true,
+          "traitoppositeselfhh": true
+        },
+        "note": "switches back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "traitoppositeself": true,
+          "traitoppositeselfhh": true
+        },
+        "note": "switches back to the default"
+      },
+      {
+        "cmd": "traitoppositeself_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "take back what setup added"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"traitoppositeself force (switch off): Ann Lee: facts; would 1, fixed 0, errors 0; verdict: BROKEN\", \"would_21849\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"traitoppositeself force (switch on): Ann Lee: facts; would 0, fixed 1, errors 0; verdict: FIXED\", \"would_21849\": 0}",
+          "{\"line\": \"traitoppositeself force (switch off): Ann Lee: facts; would 1, fixed 0, errors 0; verdict: NOBUG\", \"would_21849\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"traitoppositeself force (switch on): Ann Lee: facts; would 0, fixed 1, errors 0; verdict: FIXED\", \"would_21849\": 0}"
+        ],
+        "noMatch": [
+          "{\"line\": \"traitoppositeself force (switch off): Ann Lee: facts; would 1, fixed 0, errors 0; verdict: BROKEN\", \"would_21849\": 1}",
+          "{\"line\": \"traitoppositeself force (switch on): Ann Lee: facts; would 0, fixed 1, errors 0; verdict: NOBUG\", \"would_21849\": 0}"
+        ]
+      },
+      "\"traitoppositeself\":false": {
+        "match": [
+          "{\"traitoppositeself\":false,\"traitoppositeselfhh\":false}"
+        ],
+        "noMatch": [
+          "{\"traitoppositeself\":true,\"traitoppositeselfhh\":true}"
+        ]
+      },
+      "\"traitoppositeself\":true": {
+        "match": [
+          "{\"traitoppositeself\":true,\"traitoppositeselfhh\":true}"
+        ],
+        "noMatch": [
+          "{\"traitoppositeself\":false,\"traitoppositeselfhh\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "traitoppositeself result (switch off): would 21849=1, fixed 21850=0, errors 21851=0"
+        ],
+        "noMatch": [
+          "traitoppositeself result (switch on): would 21849=1, fixed 21850=1, errors 21851=0",
+          "traitoppositeself result (switch off): would 21849=0, fixed 21850=0, errors 21851=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "traitoppositeself result (switch on): would 21849=1, fixed 21850=1, errors 21851=0"
+        ],
+        "noMatch": [
+          "traitoppositeself result (switch off): would 21849=1, fixed 21850=0, errors 21851=0",
+          "traitoppositeself result (switch on): would 21849=1, fixed 21850=1, errors 21851=2",
+          "traitoppositeself result (switch on): would 21849=1, fixed 21850=0, errors 21851=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "traitsocialeff-force",
+    "bug": "SocialComponent.RemoveIncreasedEffectiveness / RemoveReducedEffectiveness take out an entry a trait of the Sim still lists; only the SocialComponent constructor fills the lists (docs/2021 fix 11)",
+    "fix": "ts3fixes TraitAudit.cs (docs/2021): traitsocialeff / traitsocialeffhh (default on, EA's own path)",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: the two Remove methods do List.Remove with no owner check, and TraitManager.UpdateEffectiveness (the only refill) runs from the SocialComponent constructor, so a removal by BachelorParty, reputation or a buff is never undone. The force step picks a live NPC whose trait lists an effectiveness entry (put in place first if missing) and calls EA's RemoveIncreasedEffectiveness (or Reduced) for it; undo puts it back. Built 2026-12-21 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off would 21870 up; on fixed 21871 up; errors 21872 = 0.",
+    "switches": [
+      "traitsocialeff",
+      "traitsocialeffhh"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "traitsocialeff": false,
+          "traitsocialeffhh": false
+        },
+        "mustMatch": "\"traitsocialeff\":false",
+        "waitS": 1,
+        "note": "arm off (traitsocialeff and traitsocialeffhh)"
+      },
+      {
+        "cmd": "traitsocialeff_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a live NPC whose trait lists a social effectiveness entry"
+      },
+      {
+        "cmd": "traitsocialeff_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: EA's SocialComponent.RemoveIncreasedEffectiveness"
+      },
+      {
+        "cmd": "traitsocialeff_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TraitAuditCheck",
+          "args": [
+            "result traitsocialeff"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "traitsocialeff": true,
+          "traitsocialeffhh": true
+        },
+        "mustMatch": "\"traitsocialeff\":true",
+        "waitS": 1,
+        "note": "arm on (traitsocialeff and traitsocialeffhh)"
+      },
+      {
+        "cmd": "traitsocialeff_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a live NPC whose trait lists a social effectiveness entry"
+      },
+      {
+        "cmd": "traitsocialeff_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: EA's SocialComponent.RemoveIncreasedEffectiveness"
+      },
+      {
+        "cmd": "traitsocialeff_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TraitAuditCheck",
+          "args": [
+            "result traitsocialeff"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "traitsocialeff": true,
+          "traitsocialeffhh": true
+        },
+        "note": "switches back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "traitsocialeff": true,
+          "traitsocialeffhh": true
+        },
+        "note": "switches back to the default"
+      },
+      {
+        "cmd": "traitsocialeff_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "take back what setup added"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"traitsocialeff force (switch off): Ann Lee: facts; would 1, fixed 0, errors 0; verdict: BROKEN\", \"would_21870\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"traitsocialeff force (switch on): Ann Lee: facts; would 0, fixed 1, errors 0; verdict: FIXED\", \"would_21870\": 0}",
+          "{\"line\": \"traitsocialeff force (switch off): Ann Lee: facts; would 1, fixed 0, errors 0; verdict: NOBUG\", \"would_21870\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"traitsocialeff force (switch on): Ann Lee: facts; would 0, fixed 1, errors 0; verdict: FIXED\", \"would_21870\": 0}"
+        ],
+        "noMatch": [
+          "{\"line\": \"traitsocialeff force (switch off): Ann Lee: facts; would 1, fixed 0, errors 0; verdict: BROKEN\", \"would_21870\": 1}",
+          "{\"line\": \"traitsocialeff force (switch on): Ann Lee: facts; would 0, fixed 1, errors 0; verdict: NOBUG\", \"would_21870\": 0}"
+        ]
+      },
+      "\"traitsocialeff\":false": {
+        "match": [
+          "{\"traitsocialeff\":false,\"traitsocialeffhh\":false}"
+        ],
+        "noMatch": [
+          "{\"traitsocialeff\":true,\"traitsocialeffhh\":true}"
+        ]
+      },
+      "\"traitsocialeff\":true": {
+        "match": [
+          "{\"traitsocialeff\":true,\"traitsocialeffhh\":true}"
+        ],
+        "noMatch": [
+          "{\"traitsocialeff\":false,\"traitsocialeffhh\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "traitsocialeff result (switch off): would 21870=1, fixed 21871=0, errors 21872=0"
+        ],
+        "noMatch": [
+          "traitsocialeff result (switch on): would 21870=1, fixed 21871=1, errors 21872=0",
+          "traitsocialeff result (switch off): would 21870=0, fixed 21871=0, errors 21872=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "traitsocialeff result (switch on): would 21870=1, fixed 21871=1, errors 21872=0"
+        ],
+        "noMatch": [
+          "traitsocialeff result (switch off): would 21870=1, fixed 21871=0, errors 21872=0",
+          "traitsocialeff result (switch on): would 21870=1, fixed 21871=1, errors 21872=2",
+          "traitsocialeff result (switch on): would 21870=1, fixed 21871=0, errors 21872=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "traittempswap-force",
+    "bug": "BuffTemporaryTrait (reward TemporaryTrait) swaps traits with TraitManager.RemoveElement / AddElement only: no trait effects move and a failed re-add loses the old trait silently (docs/2021 fix 5)",
+    "fix": "ts3fixes TraitAudit.cs (docs/2021): traittempswap / traittempswaphh (default on, EA's own path)",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: RewardsManager adds BuffNames.TemporaryTraitSwap and calls BuffInstanceTemporaryTrait.AddTemporaryTrait(trait), which removes the conflicting traits with RemoveElement and adds the new one with AddElement; OnRemoval undoes it the same way; neither calls SimDescription.AddTrait / RemoveTrait. The force step makes that same call on a live NPC for a trait that conflicts with one of its visible traits, then removes the buff (OnRemoval). Built 2026-12-21 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off would 21852 up; on fixed 21853 up; errors 21854 = 0.",
+    "switches": [
+      "traittempswap",
+      "traittempswaphh"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "traittempswap": false,
+          "traittempswaphh": false
+        },
+        "mustMatch": "\"traittempswap\":false",
+        "waitS": 1,
+        "note": "arm off (traittempswap and traittempswaphh)"
+      },
+      {
+        "cmd": "traittempswap_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a live NPC with a visible trait that has a conflicting visible trait"
+      },
+      {
+        "cmd": "traittempswap_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: the TemporaryTraitSwap buff + AddTemporaryTrait, then its removal"
+      },
+      {
+        "cmd": "traittempswap_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TraitAuditCheck",
+          "args": [
+            "result traittempswap"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "traittempswap": true,
+          "traittempswaphh": true
+        },
+        "mustMatch": "\"traittempswap\":true",
+        "waitS": 1,
+        "note": "arm on (traittempswap and traittempswaphh)"
+      },
+      {
+        "cmd": "traittempswap_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a live NPC with a visible trait that has a conflicting visible trait"
+      },
+      {
+        "cmd": "traittempswap_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: the TemporaryTraitSwap buff + AddTemporaryTrait, then its removal"
+      },
+      {
+        "cmd": "traittempswap_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TraitAuditCheck",
+          "args": [
+            "result traittempswap"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "traittempswap": true,
+          "traittempswaphh": true
+        },
+        "note": "switches back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "traittempswap": true,
+          "traittempswaphh": true
+        },
+        "note": "switches back to the default"
+      },
+      {
+        "cmd": "traittempswap_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "take back what setup added"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"traittempswap force (switch off): Ann Lee: facts; would 1, fixed 0, errors 0; verdict: BROKEN\", \"would_21852\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"traittempswap force (switch on): Ann Lee: facts; would 0, fixed 1, errors 0; verdict: FIXED\", \"would_21852\": 0}",
+          "{\"line\": \"traittempswap force (switch off): Ann Lee: facts; would 1, fixed 0, errors 0; verdict: NOBUG\", \"would_21852\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"traittempswap force (switch on): Ann Lee: facts; would 0, fixed 1, errors 0; verdict: FIXED\", \"would_21852\": 0}"
+        ],
+        "noMatch": [
+          "{\"line\": \"traittempswap force (switch off): Ann Lee: facts; would 1, fixed 0, errors 0; verdict: BROKEN\", \"would_21852\": 1}",
+          "{\"line\": \"traittempswap force (switch on): Ann Lee: facts; would 0, fixed 1, errors 0; verdict: NOBUG\", \"would_21852\": 0}"
+        ]
+      },
+      "\"traittempswap\":false": {
+        "match": [
+          "{\"traittempswap\":false,\"traittempswaphh\":false}"
+        ],
+        "noMatch": [
+          "{\"traittempswap\":true,\"traittempswaphh\":true}"
+        ]
+      },
+      "\"traittempswap\":true": {
+        "match": [
+          "{\"traittempswap\":true,\"traittempswaphh\":true}"
+        ],
+        "noMatch": [
+          "{\"traittempswap\":false,\"traittempswaphh\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "traittempswap result (switch off): would 21852=1, fixed 21853=0, errors 21854=0"
+        ],
+        "noMatch": [
+          "traittempswap result (switch on): would 21852=1, fixed 21853=1, errors 21854=0",
+          "traittempswap result (switch off): would 21852=0, fixed 21853=0, errors 21854=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "traittempswap result (switch on): would 21852=1, fixed 21853=1, errors 21854=0"
+        ],
+        "noMatch": [
+          "traittempswap result (switch off): would 21852=1, fixed 21853=0, errors 21854=0",
+          "traittempswap result (switch on): would 21852=1, fixed 21853=1, errors 21854=2",
+          "traittempswap result (switch on): would 21852=1, fixed 21853=0, errors 21854=0"
+        ]
+      }
+    }
   }
 ]

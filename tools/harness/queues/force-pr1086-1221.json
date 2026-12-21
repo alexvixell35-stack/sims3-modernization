@@ -1,0 +1,895 @@
+{
+  "note": "Forced repros of PR 1086 (trait audit, docs/2021, 2026-12-21): one job per fix, each switch and its hh twin off then on at runtime (default on, no package pin). Off = verdict BROKEN and would counted; on = verdict FIXED and fixed counted; errors 0. Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-traitcommodityload",
+      "note": "[est 8 min] traitcommodityload + traitcommodityloadhh off then on (runtime switches, default on): an NPC whose traits name commodities, its two lists emptied; the fix's pass (world load / switch change). Off = would 21840, on = fixed 21841.",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "traitcommodityload-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kTraitCommodityLoad(, |$)": 1,
+        "^ts3fixes: traitcommodityload result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: traitcommodityload result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: traitcommodityload result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kTraitCommodityLoad(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kTraitCommodityLoad, kZzz",
+            "ts3fixes: settings on: kTraitCommodityLoad"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kTraitCommodityLoadHh, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: traitcommodityload result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: traitcommodityload result (switch off): would 21840=1, fixed 21841=0, errors 21842=0"
+          ],
+          "noMatch": [
+            "ts3fixes: traitcommodityload result (switch off): would 21840=0, fixed 21841=0, errors 21842=0",
+            "ts3fixes: traitcommodityload result (switch on): would 21840=1, fixed 21841=1, errors 21842=0",
+            "traitcommodityload result (switch off): would 21840=1, fixed 21841=0, errors 21842=0"
+          ]
+        },
+        "^ts3fixes: traitcommodityload result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: traitcommodityload result (switch on): would 21840=1, fixed 21841=1, errors 21842=0"
+          ],
+          "noMatch": [
+            "ts3fixes: traitcommodityload result (switch on): would 21840=1, fixed 21841=0, errors 21842=0",
+            "ts3fixes: traitcommodityload result (switch off): would 21840=1, fixed 21841=0, errors 21842=0",
+            "traitcommodityload result (switch on): would 21840=1, fixed 21841=1, errors 21842=0"
+          ]
+        },
+        "^ts3fixes: traitcommodityload result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: traitcommodityload result (switch on): would 21840=1, fixed 21841=1, errors 21842=2"
+          ],
+          "noMatch": [
+            "ts3fixes: traitcommodityload result (switch on): would 21840=1, fixed 21841=1, errors 21842=0",
+            "ts3fixes: traitcommodityload result (switch off): would 21840=1, fixed 21841=0, errors 21842=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    },
+    {
+      "id": "force-traitneuroticstale",
+      "note": "[est 8 min] traitneuroticstale + traitneuroticstalehh off then on (runtime switches, default on): a live NPC with a dead Neurotic check handle; EA's TraitFunctions.CheckForNeuroticAnxiety. Off = would 21843, on = fixed 21844.",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "traitneuroticstale-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kTraitNeuroticStale(, |$)": 1,
+        "^ts3fixes: traitneuroticstale result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: traitneuroticstale result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: traitneuroticstale result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kTraitNeuroticStale(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kTraitNeuroticStale, kZzz",
+            "ts3fixes: settings on: kTraitNeuroticStale"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kTraitNeuroticStaleHh, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: traitneuroticstale result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: traitneuroticstale result (switch off): would 21843=1, fixed 21844=0, errors 21845=0"
+          ],
+          "noMatch": [
+            "ts3fixes: traitneuroticstale result (switch off): would 21843=0, fixed 21844=0, errors 21845=0",
+            "ts3fixes: traitneuroticstale result (switch on): would 21843=1, fixed 21844=1, errors 21845=0",
+            "traitneuroticstale result (switch off): would 21843=1, fixed 21844=0, errors 21845=0"
+          ]
+        },
+        "^ts3fixes: traitneuroticstale result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: traitneuroticstale result (switch on): would 21843=1, fixed 21844=1, errors 21845=0"
+          ],
+          "noMatch": [
+            "ts3fixes: traitneuroticstale result (switch on): would 21843=1, fixed 21844=0, errors 21845=0",
+            "ts3fixes: traitneuroticstale result (switch off): would 21843=1, fixed 21844=0, errors 21845=0",
+            "traitneuroticstale result (switch on): would 21843=1, fixed 21844=1, errors 21845=0"
+          ]
+        },
+        "^ts3fixes: traitneuroticstale result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: traitneuroticstale result (switch on): would 21843=1, fixed 21844=1, errors 21845=2"
+          ],
+          "noMatch": [
+            "ts3fixes: traitneuroticstale result (switch on): would 21843=1, fixed 21844=1, errors 21845=0",
+            "ts3fixes: traitneuroticstale result (switch off): would 21843=1, fixed 21844=0, errors 21845=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    },
+    {
+      "id": "force-traitmarkerinherit",
+      "note": "[est 8 min] traitmarkerinherit + traitmarkerinherithh off then on (runtime switches, default on): two NPC parents, one with a hidden marker trait; EA's Genetics.MakeDescendant (AssignTraits). Off = would 21846, on = fixed 21847.",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "traitmarkerinherit-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kTraitMarkerInherit(, |$)": 1,
+        "^ts3fixes: traitmarkerinherit result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: traitmarkerinherit result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: traitmarkerinherit result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kTraitMarkerInherit(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kTraitMarkerInherit, kZzz",
+            "ts3fixes: settings on: kTraitMarkerInherit"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kTraitMarkerInheritHh, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: traitmarkerinherit result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: traitmarkerinherit result (switch off): would 21846=1, fixed 21847=0, errors 21848=0"
+          ],
+          "noMatch": [
+            "ts3fixes: traitmarkerinherit result (switch off): would 21846=0, fixed 21847=0, errors 21848=0",
+            "ts3fixes: traitmarkerinherit result (switch on): would 21846=1, fixed 21847=1, errors 21848=0",
+            "traitmarkerinherit result (switch off): would 21846=1, fixed 21847=0, errors 21848=0"
+          ]
+        },
+        "^ts3fixes: traitmarkerinherit result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: traitmarkerinherit result (switch on): would 21846=1, fixed 21847=1, errors 21848=0"
+          ],
+          "noMatch": [
+            "ts3fixes: traitmarkerinherit result (switch on): would 21846=1, fixed 21847=0, errors 21848=0",
+            "ts3fixes: traitmarkerinherit result (switch off): would 21846=1, fixed 21847=0, errors 21848=0",
+            "traitmarkerinherit result (switch on): would 21846=1, fixed 21847=1, errors 21848=0"
+          ]
+        },
+        "^ts3fixes: traitmarkerinherit result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: traitmarkerinherit result (switch on): would 21846=1, fixed 21847=1, errors 21848=2"
+          ],
+          "noMatch": [
+            "ts3fixes: traitmarkerinherit result (switch on): would 21846=1, fixed 21847=1, errors 21848=0",
+            "ts3fixes: traitmarkerinherit result (switch off): would 21846=1, fixed 21847=0, errors 21848=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    },
+    {
+      "id": "force-traitoppositeself",
+      "note": "[est 8 min] traitoppositeself + traitoppositeselfhh off then on (runtime switches, default on): an uninstantiated NPC whose traits are in their own conflict lists; EA's TraitManager.MakeOpposite on a copy. Off = would 21849, on = fixed 21850.",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "traitoppositeself-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kTraitOppositeSelf(, |$)": 1,
+        "^ts3fixes: traitoppositeself result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: traitoppositeself result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: traitoppositeself result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kTraitOppositeSelf(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kTraitOppositeSelf, kZzz",
+            "ts3fixes: settings on: kTraitOppositeSelf"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kTraitOppositeSelfHh, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: traitoppositeself result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: traitoppositeself result (switch off): would 21849=1, fixed 21850=0, errors 21851=0"
+          ],
+          "noMatch": [
+            "ts3fixes: traitoppositeself result (switch off): would 21849=0, fixed 21850=0, errors 21851=0",
+            "ts3fixes: traitoppositeself result (switch on): would 21849=1, fixed 21850=1, errors 21851=0",
+            "traitoppositeself result (switch off): would 21849=1, fixed 21850=0, errors 21851=0"
+          ]
+        },
+        "^ts3fixes: traitoppositeself result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: traitoppositeself result (switch on): would 21849=1, fixed 21850=1, errors 21851=0"
+          ],
+          "noMatch": [
+            "ts3fixes: traitoppositeself result (switch on): would 21849=1, fixed 21850=0, errors 21851=0",
+            "ts3fixes: traitoppositeself result (switch off): would 21849=1, fixed 21850=0, errors 21851=0",
+            "traitoppositeself result (switch on): would 21849=1, fixed 21850=1, errors 21851=0"
+          ]
+        },
+        "^ts3fixes: traitoppositeself result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: traitoppositeself result (switch on): would 21849=1, fixed 21850=1, errors 21851=2"
+          ],
+          "noMatch": [
+            "ts3fixes: traitoppositeself result (switch on): would 21849=1, fixed 21850=1, errors 21851=0",
+            "ts3fixes: traitoppositeself result (switch off): would 21849=1, fixed 21850=0, errors 21851=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    },
+    {
+      "id": "force-traittempswap",
+      "note": "[est 8 min] traittempswap + traittempswaphh off then on (runtime switches, default on): a live NPC with a visible trait that has a conflicting visible trait; the TemporaryTraitSwap buff + AddTemporaryTrait, then its removal. Off = would 21852, on = fixed 21853.",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "traittempswap-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kTraitTempSwap(, |$)": 1,
+        "^ts3fixes: traittempswap result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: traittempswap result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: traittempswap result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kTraitTempSwap(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kTraitTempSwap, kZzz",
+            "ts3fixes: settings on: kTraitTempSwap"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kTraitTempSwapHh, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: traittempswap result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: traittempswap result (switch off): would 21852=1, fixed 21853=0, errors 21854=0"
+          ],
+          "noMatch": [
+            "ts3fixes: traittempswap result (switch off): would 21852=0, fixed 21853=0, errors 21854=0",
+            "ts3fixes: traittempswap result (switch on): would 21852=1, fixed 21853=1, errors 21854=0",
+            "traittempswap result (switch off): would 21852=1, fixed 21853=0, errors 21854=0"
+          ]
+        },
+        "^ts3fixes: traittempswap result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: traittempswap result (switch on): would 21852=1, fixed 21853=1, errors 21854=0"
+          ],
+          "noMatch": [
+            "ts3fixes: traittempswap result (switch on): would 21852=1, fixed 21853=0, errors 21854=0",
+            "ts3fixes: traittempswap result (switch off): would 21852=1, fixed 21853=0, errors 21854=0",
+            "traittempswap result (switch on): would 21852=1, fixed 21853=1, errors 21854=0"
+          ]
+        },
+        "^ts3fixes: traittempswap result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: traittempswap result (switch on): would 21852=1, fixed 21853=1, errors 21854=2"
+          ],
+          "noMatch": [
+            "ts3fixes: traittempswap result (switch on): would 21852=1, fixed 21853=1, errors 21854=0",
+            "ts3fixes: traittempswap result (switch off): would 21852=1, fixed 21853=0, errors 21854=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    },
+    {
+      "id": "force-traitcasrebind",
+      "note": "[est 8 min] traitcasrebind + traitcasrebindhh off then on (runtime switches, default on): copies of an NPC (the edited Sim and CAS's copy); EA's SimDescription.Set (CAS accept). Off = would 21855, on = fixed 21856.",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "traitcasrebind-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kTraitCasRebind(, |$)": 1,
+        "^ts3fixes: traitcasrebind result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: traitcasrebind result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: traitcasrebind result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kTraitCasRebind(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kTraitCasRebind, kZzz",
+            "ts3fixes: settings on: kTraitCasRebind"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kTraitCasRebindHh, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: traitcasrebind result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: traitcasrebind result (switch off): would 21855=1, fixed 21856=0, errors 21857=0"
+          ],
+          "noMatch": [
+            "ts3fixes: traitcasrebind result (switch off): would 21855=0, fixed 21856=0, errors 21857=0",
+            "ts3fixes: traitcasrebind result (switch on): would 21855=1, fixed 21856=1, errors 21857=0",
+            "traitcasrebind result (switch off): would 21855=1, fixed 21856=0, errors 21857=0"
+          ]
+        },
+        "^ts3fixes: traitcasrebind result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: traitcasrebind result (switch on): would 21855=1, fixed 21856=1, errors 21857=0"
+          ],
+          "noMatch": [
+            "ts3fixes: traitcasrebind result (switch on): would 21855=1, fixed 21856=0, errors 21857=0",
+            "ts3fixes: traitcasrebind result (switch off): would 21855=1, fixed 21856=0, errors 21857=0",
+            "traitcasrebind result (switch on): would 21855=1, fixed 21856=1, errors 21857=0"
+          ]
+        },
+        "^ts3fixes: traitcasrebind result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: traitcasrebind result (switch on): would 21855=1, fixed 21856=1, errors 21857=2"
+          ],
+          "noMatch": [
+            "ts3fixes: traitcasrebind result (switch on): would 21855=1, fixed 21856=1, errors 21857=0",
+            "ts3fixes: traitcasrebind result (switch off): would 21855=1, fixed 21856=0, errors 21857=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    },
+    {
+      "id": "force-traitcaskeep",
+      "note": "[est 8 min] traitcaskeep + traitcaskeephh off then on (runtime switches, default on): CAS's copy of an NPC with a hidden trait; EA's RemoveAllNonOccultTraitsForCAS while CAS edits the NPC. Off = would 21858, on = fixed 21859.",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "traitcaskeep-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kTraitCasKeep(, |$)": 1,
+        "^ts3fixes: traitcaskeep result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: traitcaskeep result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: traitcaskeep result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kTraitCasKeep(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kTraitCasKeep, kZzz",
+            "ts3fixes: settings on: kTraitCasKeep"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kTraitCasKeepHh, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: traitcaskeep result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: traitcaskeep result (switch off): would 21858=1, fixed 21859=0, errors 21860=0"
+          ],
+          "noMatch": [
+            "ts3fixes: traitcaskeep result (switch off): would 21858=0, fixed 21859=0, errors 21860=0",
+            "ts3fixes: traitcaskeep result (switch on): would 21858=1, fixed 21859=1, errors 21860=0",
+            "traitcaskeep result (switch off): would 21858=1, fixed 21859=0, errors 21860=0"
+          ]
+        },
+        "^ts3fixes: traitcaskeep result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: traitcaskeep result (switch on): would 21858=1, fixed 21859=1, errors 21860=0"
+          ],
+          "noMatch": [
+            "ts3fixes: traitcaskeep result (switch on): would 21858=1, fixed 21859=0, errors 21860=0",
+            "ts3fixes: traitcaskeep result (switch off): would 21858=1, fixed 21859=0, errors 21860=0",
+            "traitcaskeep result (switch on): would 21858=1, fixed 21859=1, errors 21860=0"
+          ]
+        },
+        "^ts3fixes: traitcaskeep result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: traitcaskeep result (switch on): would 21858=1, fixed 21859=1, errors 21860=2"
+          ],
+          "noMatch": [
+            "ts3fixes: traitcaskeep result (switch on): would 21858=1, fixed 21859=1, errors 21860=0",
+            "ts3fixes: traitcaskeep result (switch off): would 21858=1, fixed 21859=0, errors 21860=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    },
+    {
+      "id": "force-traithatesjump",
+      "note": "[est 8 min] traithatesjump + traithatesjumphh off then on (runtime switches, default on): an NPC with a skill manager (a horse first); EA's AddTraitSkillGainModifiers / RemoveTraitSkillGainModifiers for HatesJumpingPet. Off = would 21861, on = fixed 21862.",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "traithatesjump-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kTraitHatesJump(, |$)": 1,
+        "^ts3fixes: traithatesjump result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: traithatesjump result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: traithatesjump result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kTraitHatesJump(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kTraitHatesJump, kZzz",
+            "ts3fixes: settings on: kTraitHatesJump"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kTraitHatesJumpHh, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: traithatesjump result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: traithatesjump result (switch off): would 21861=1, fixed 21862=0, errors 21863=0"
+          ],
+          "noMatch": [
+            "ts3fixes: traithatesjump result (switch off): would 21861=0, fixed 21862=0, errors 21863=0",
+            "ts3fixes: traithatesjump result (switch on): would 21861=1, fixed 21862=1, errors 21863=0",
+            "traithatesjump result (switch off): would 21861=1, fixed 21862=0, errors 21863=0"
+          ]
+        },
+        "^ts3fixes: traithatesjump result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: traithatesjump result (switch on): would 21861=1, fixed 21862=1, errors 21863=0"
+          ],
+          "noMatch": [
+            "ts3fixes: traithatesjump result (switch on): would 21861=1, fixed 21862=0, errors 21863=0",
+            "ts3fixes: traithatesjump result (switch off): would 21861=1, fixed 21862=0, errors 21863=0",
+            "traithatesjump result (switch on): would 21861=1, fixed 21862=1, errors 21863=0"
+          ]
+        },
+        "^ts3fixes: traithatesjump result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: traithatesjump result (switch on): would 21861=1, fixed 21862=1, errors 21863=2"
+          ],
+          "noMatch": [
+            "ts3fixes: traithatesjump result (switch on): would 21861=1, fixed 21862=1, errors 21863=0",
+            "ts3fixes: traithatesjump result (switch off): would 21861=1, fixed 21862=0, errors 21863=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    },
+    {
+      "id": "force-traitcluelesspet",
+      "note": "[est 8 min] traitcluelesspet + traitcluelesspethh off then on (runtime switches, default on): a live cat or dog without Clueless (pet_adopt makes one); EA's SimDescription.AddTrait(Clueless). Off = would 21864, on = fixed 21865.",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "traitcluelesspet-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kTraitCluelessPet(, |$)": 1,
+        "^ts3fixes: traitcluelesspet result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: traitcluelesspet result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: traitcluelesspet result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kTraitCluelessPet(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kTraitCluelessPet, kZzz",
+            "ts3fixes: settings on: kTraitCluelessPet"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kTraitCluelessPetHh, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: traitcluelesspet result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: traitcluelesspet result (switch off): would 21864=1, fixed 21865=0, errors 21866=0"
+          ],
+          "noMatch": [
+            "ts3fixes: traitcluelesspet result (switch off): would 21864=0, fixed 21865=0, errors 21866=0",
+            "ts3fixes: traitcluelesspet result (switch on): would 21864=1, fixed 21865=1, errors 21866=0",
+            "traitcluelesspet result (switch off): would 21864=1, fixed 21865=0, errors 21866=0"
+          ]
+        },
+        "^ts3fixes: traitcluelesspet result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: traitcluelesspet result (switch on): would 21864=1, fixed 21865=1, errors 21866=0"
+          ],
+          "noMatch": [
+            "ts3fixes: traitcluelesspet result (switch on): would 21864=1, fixed 21865=0, errors 21866=0",
+            "ts3fixes: traitcluelesspet result (switch off): would 21864=1, fixed 21865=0, errors 21866=0",
+            "traitcluelesspet result (switch on): would 21864=1, fixed 21865=1, errors 21866=0"
+          ]
+        },
+        "^ts3fixes: traitcluelesspet result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: traitcluelesspet result (switch on): would 21864=1, fixed 21865=1, errors 21866=2"
+          ],
+          "noMatch": [
+            "ts3fixes: traitcluelesspet result (switch on): would 21864=1, fixed 21865=1, errors 21866=0",
+            "ts3fixes: traitcluelesspet result (switch off): would 21864=1, fixed 21865=0, errors 21866=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    },
+    {
+      "id": "force-traitdelusional",
+      "note": "[est 8 min] traitdelusional + traitdelusionalhh off then on (runtime switches, default on): a live NPC with visible traits; the Delusional buff added and removed. Off = would 21867, on = fixed 21868.",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "traitdelusional-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kTraitDelusional(, |$)": 1,
+        "^ts3fixes: traitdelusional result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: traitdelusional result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: traitdelusional result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kTraitDelusional(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kTraitDelusional, kZzz",
+            "ts3fixes: settings on: kTraitDelusional"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kTraitDelusionalHh, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: traitdelusional result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: traitdelusional result (switch off): would 21867=1, fixed 21868=0, errors 21869=0"
+          ],
+          "noMatch": [
+            "ts3fixes: traitdelusional result (switch off): would 21867=0, fixed 21868=0, errors 21869=0",
+            "ts3fixes: traitdelusional result (switch on): would 21867=1, fixed 21868=1, errors 21869=0",
+            "traitdelusional result (switch off): would 21867=1, fixed 21868=0, errors 21869=0"
+          ]
+        },
+        "^ts3fixes: traitdelusional result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: traitdelusional result (switch on): would 21867=1, fixed 21868=1, errors 21869=0"
+          ],
+          "noMatch": [
+            "ts3fixes: traitdelusional result (switch on): would 21867=1, fixed 21868=0, errors 21869=0",
+            "ts3fixes: traitdelusional result (switch off): would 21867=1, fixed 21868=0, errors 21869=0",
+            "traitdelusional result (switch on): would 21867=1, fixed 21868=1, errors 21869=0"
+          ]
+        },
+        "^ts3fixes: traitdelusional result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: traitdelusional result (switch on): would 21867=1, fixed 21868=1, errors 21869=2"
+          ],
+          "noMatch": [
+            "ts3fixes: traitdelusional result (switch on): would 21867=1, fixed 21868=1, errors 21869=0",
+            "ts3fixes: traitdelusional result (switch off): would 21867=1, fixed 21868=0, errors 21869=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    },
+    {
+      "id": "force-traitsocialeff",
+      "note": "[est 8 min] traitsocialeff + traitsocialeffhh off then on (runtime switches, default on): a live NPC whose trait lists a social effectiveness entry; EA's SocialComponent.RemoveIncreasedEffectiveness. Off = would 21870, on = fixed 21871.",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "traitsocialeff-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kTraitSocialEff(, |$)": 1,
+        "^ts3fixes: traitsocialeff result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: traitsocialeff result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: traitsocialeff result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kTraitSocialEff(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kTraitSocialEff, kZzz",
+            "ts3fixes: settings on: kTraitSocialEff"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kTraitSocialEffHh, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: traitsocialeff result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: traitsocialeff result (switch off): would 21870=1, fixed 21871=0, errors 21872=0"
+          ],
+          "noMatch": [
+            "ts3fixes: traitsocialeff result (switch off): would 21870=0, fixed 21871=0, errors 21872=0",
+            "ts3fixes: traitsocialeff result (switch on): would 21870=1, fixed 21871=1, errors 21872=0",
+            "traitsocialeff result (switch off): would 21870=1, fixed 21871=0, errors 21872=0"
+          ]
+        },
+        "^ts3fixes: traitsocialeff result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: traitsocialeff result (switch on): would 21870=1, fixed 21871=1, errors 21872=0"
+          ],
+          "noMatch": [
+            "ts3fixes: traitsocialeff result (switch on): would 21870=1, fixed 21871=0, errors 21872=0",
+            "ts3fixes: traitsocialeff result (switch off): would 21870=1, fixed 21871=0, errors 21872=0",
+            "traitsocialeff result (switch on): would 21870=1, fixed 21871=1, errors 21872=0"
+          ]
+        },
+        "^ts3fixes: traitsocialeff result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: traitsocialeff result (switch on): would 21870=1, fixed 21871=1, errors 21872=2"
+          ],
+          "noMatch": [
+            "ts3fixes: traitsocialeff result (switch on): would 21870=1, fixed 21871=1, errors 21872=0",
+            "ts3fixes: traitsocialeff result (switch off): would 21870=1, fixed 21871=0, errors 21872=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    },
+    {
+      "id": "force-traitfestivaltickets",
+      "note": "[est 8 min] traitfestivaltickets + traitfestivalticketshh off then on (runtime switches, default on): a live NPC with Festival Frequenter and a new stack of 3 tickets; Inventory.TryToAdd, TryToRemove, TryToAdd of the same stack. Off = would 21873, on = fixed 21874.",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "traitfestivaltickets-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kTraitFestivalTickets(, |$)": 1,
+        "^ts3fixes: traitfestivaltickets result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: traitfestivaltickets result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: traitfestivaltickets result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kTraitFestivalTickets(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kTraitFestivalTickets, kZzz",
+            "ts3fixes: settings on: kTraitFestivalTickets"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kTraitFestivalTicketsHh, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: traitfestivaltickets result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: traitfestivaltickets result (switch off): would 21873=1, fixed 21874=0, errors 21875=0"
+          ],
+          "noMatch": [
+            "ts3fixes: traitfestivaltickets result (switch off): would 21873=0, fixed 21874=0, errors 21875=0",
+            "ts3fixes: traitfestivaltickets result (switch on): would 21873=1, fixed 21874=1, errors 21875=0",
+            "traitfestivaltickets result (switch off): would 21873=1, fixed 21874=0, errors 21875=0"
+          ]
+        },
+        "^ts3fixes: traitfestivaltickets result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: traitfestivaltickets result (switch on): would 21873=1, fixed 21874=1, errors 21875=0"
+          ],
+          "noMatch": [
+            "ts3fixes: traitfestivaltickets result (switch on): would 21873=1, fixed 21874=0, errors 21875=0",
+            "ts3fixes: traitfestivaltickets result (switch off): would 21873=1, fixed 21874=0, errors 21875=0",
+            "traitfestivaltickets result (switch on): would 21873=1, fixed 21874=1, errors 21875=0"
+          ]
+        },
+        "^ts3fixes: traitfestivaltickets result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: traitfestivaltickets result (switch on): would 21873=1, fixed 21874=1, errors 21875=2"
+          ],
+          "noMatch": [
+            "ts3fixes: traitfestivaltickets result (switch on): would 21873=1, fixed 21874=1, errors 21875=0",
+            "ts3fixes: traitfestivaltickets result (switch off): would 21873=1, fixed 21874=0, errors 21875=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}
