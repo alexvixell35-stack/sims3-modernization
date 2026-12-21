@@ -25,8 +25,6 @@ const MONO ='Mono offload, parked: no Mono game runs allowed now (memory mono-pa
 const DEADSIM = 'opt-in, Dalexlol leak stress (#40, al342-al358)';
 // Switches with no repro on purpose. Dead ends: "dead end: <evidence>"; diagnostics; parked work.
 export const EXEMPT: Record<string, string> = {
-  moveinrejectonce: 'built from code (docs/2166), default off, not yet run in game: the rule MirCore.Decide (skip the repeat OnMoveInRequestRejected call of the same Sim in the same tick) is checked offline in tools/selftest/moveinrejectonce; a forced repro needs an NPC to pick the autonomous Ask to Move In (10% a day) and the player to answer no, which the harness does not drive (docs/2166 §4)',
-  moveinrejectoncehh: 'household gate of moveinrejectonce (same reason; rule in tools/selftest/moveinrejectonce)',
   stalelevel: 'built from code (player log 1210c): the engine pins a Sim\'s level when a route sets it (TS3W FUN_00C8A0E0, flag 0x80) and only a changed position unpins it; no script call reproduces a route leaving the pin on a wrong level, so no forced repro; rule StaleLevelCore.WantsRefresh in tools/selftest/stalelevel, judged by stalelevellog lines in natural play',
   stalelevelhh: 'household scope of stalelevel (same reason; rule in tools/selftest/stalelevel)',
   stalelevellog: DIAG + ' (log only: which copy of a Sim\'s level / room is stale on a no-goal plan, and the last build edit near it)',
