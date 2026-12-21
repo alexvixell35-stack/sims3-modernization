@@ -1,7 +1,7 @@
 # 2235: null Sim guards from the 12-19 long soak (boatsamenull, daycaresitnull)
 
 2026-12-20. Built from code (decompiled + ilspycmd), offline self-check with mutants, **not run in game**. Both switches
-default off. EA tuning untouched. Code: `mods/ts3fixes/src/NullSimGuard.cs`, `NullSimGuardCore.cs`. Check:
+default ON since 2026-12-21. EA tuning untouched. Code: `mods/ts3fixes/src/NullSimGuard.cs`, `NullSimGuardCore.cs`. Check:
 `node tools/selftest/nullsimguard/run.ts`. Counters 12350-12353 (reservation `fixes-12350`, block 12350-12359).
 
 ## Evidence
@@ -56,3 +56,5 @@ variant (CLAUDE.md household rule: EA bug fixes apply to all Sims).
   not found cheaply.
 - `ServingContainerGroup_GrabAServing` route fails (about 100 a load): they are our own `UnseenFallback` deadline cuts
   (`cut (UnseenFallback, mask 2)`, deadline 220 ms), not unreachable plates.
+
+**Default ON (2026-12-21).** `boatsamenull`, `daycaresitnull` now default to ON (`kBoatSameNull`, `kDaycareSitNull` True in the tuning XML and in `Instantiator.cs`): each restores EA's own intended behaviour (EA's own release, guard or answer path), so it ships on for every Sim. Set the tuning to False to turn it off.

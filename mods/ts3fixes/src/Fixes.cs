@@ -638,7 +638,7 @@ namespace Ts3Fixes
             ApplyHitchCause();
             ApplyPaparazziRadius();    // PaparazziRadius.cs (docs/960 �4.6): paparazziradius, off; swaps FollowCelebrity.RouteCloseToSim
             ApplyCarpetFailMemo();     // CarpetFailMemo.cs (docs/960 �4.4): carpetfailmemo / carpetfailmemohh, off; swaps Sim+PetPlayOnCarpet.GetCarpetLocation
-            ApplyNullSimGuard();       // docs/2235 (NullSimGuard.cs): boatsamenull / daycaresitnull, off by default; swaps Boat.AreSimsUsingTheSameBoat / DaycareSituation.GetDaycareSituationForSim only when on at load
+            ApplyNullSimGuard();       // docs/2235 (NullSimGuard.cs): boatsamenull / daycaresitnull, ON (EA intent); swaps Boat.AreSimsUsingTheSameBoat / DaycareSituation.GetDaycareSituationForSim only when on at load
             ApplyHotCallCensus();      // HotCallCensus.cs (docs/960): FindGoodLocation / Queries.GetObjects caller census, swaps only with tuning kHotCallCensus (off)
             ApplyStandWait();          // docs/686 (StandWait.cs): standwaitfix / standwaitfixhh, and §7 standwaitlocked / standwaitlockedhh (StandWaitLocked.cs), off by default (counts either way)
             ApplyUfFinishHook();       // docs/202 §3.4.2 (UnseenFallbackFinish.cs): unseenfbfinish, off; swaps FollowSubPathRouteAction.PerformAction only when it is on at load (docs/1016 §13.1)
@@ -3262,8 +3262,8 @@ namespace Ts3Fixes
                 case "mermaiddehydratelook": return Instantiator.kMermaidDehydrateLook;
                 case "meteormagnetorphan": return Instantiator.kMeteorMagnetOrphan;
                 case "daycarelatealarm": return Instantiator.kDaycareLateAlarm;
-                case "boatsamenull": return Instantiator.kBoatSameNull;  // off (NullSimGuard.cs, docs/2235): a null Sim in the list no longer throws in Boat.AreSimsUsingTheSameBoat
-                case "daycaresitnull": return Instantiator.kDaycareSitNull;  // off (NullSimGuard.cs, docs/2235): a Sim without autonomy is in no daycare situation
+                case "boatsamenull": return Instantiator.kBoatSameNull;  // ON (EA intent, 2026-12-21) (NullSimGuard.cs, docs/2235): a null Sim in the list no longer throws in Boat.AreSimsUsingTheSameBoat
+                case "daycaresitnull": return Instantiator.kDaycareSitNull;  // ON (EA intent, 2026-12-21) (NullSimGuard.cs, docs/2235): a Sim without autonomy is in no daycare situation
                 case "boxofmysterywoohoo": return Instantiator.kBoxOfMysteryWooHoo;
                 case "bodysculptorweight": return Instantiator.kBodySculptorWeight;
                 case "nectarconsignvalue": return Instantiator.kNectarConsignValue;
