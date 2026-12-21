@@ -9,14 +9,19 @@ namespace Ts3Fixes
     {
         // TechnophobeGameCheck run: the game limit ends a Technophobe's session and nobody else's; EA's '>' (computer) and
         //   '>=' (tablet) kept. Live: EA's two tuned limits as loaded, and the Technophobe Sims in the world.
-        //   result  counters 13700-13702
+        //   result  counters 13700-13702 and 14320 (would), also written to ts3native.log
         public static object TechnophobeGameCheck(string what)
         {
             int[] c = PatchCounters();
-            string counters = "technophobegame: ended npc 13700=" + c[13700] + ", ended hh 13701=" + c[13701] + ", errors 13702=" + c[13702];
-            if (what == "result") return counters;
-            if (what != "run") return "technophobegame <run|result>";
             bool on = ShortcutOn("technophobegame");
+            string counters = "would 14320=" + c[14320] + ", fixed npc 13700=" + c[13700] + ", fixed hh 13701=" + c[13701] + ", errors 13702=" + c[13702];
+            if (what == "result")
+            {
+                string line = "technophobegame result (switch " + (on ? "on" : "off") + "): " + counters;
+                DiagLine(line);
+                return line;
+            }
+            if (what != "run") return "technophobegame <run|result>";
             bool rows = TpgOver(true, 21f, 20f, false) && !TpgOver(true, 20f, 20f, false) && TpgOver(true, 20f, 20f, true)
                 && !TpgOver(false, 99f, 20f, false) && !TpgOver(false, 99f, 20f, true);
             int sims = 0, techno = 0;

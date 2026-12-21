@@ -14171,6 +14171,16 @@
       "what": "technophobegame 13700-13702 (ended npc / ended hh / errors)",
       "at": "2026-12-21T09:00:00.000Z",
       "worktree": "<worktree>"
+    },
+    {
+      "id": "fixes-14320",
+      "kind": "fixes",
+      "from": 14320,
+      "to": 14329,
+      "by": "svc-build-1221",
+      "what": "technophobegame 14320 would (14321-14329 spare, PR #1313)",
+      "at": "2026-12-21T12:00:00.000Z",
+      "worktree": "<worktree>"
     }
   ]
 }

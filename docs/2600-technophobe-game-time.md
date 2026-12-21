@@ -44,9 +44,11 @@ EA's comparisons are kept (`>` on the computer, `>=` on the tablet). No EA tunin
 | 13700 | a session ended at the game limit before EA's chat limit would have ended it, NPC |
 | 13701 | the same, household or selected Sim |
 | 13702 | errors (tablet `kGamingDuration` not readable; EA's code default 120 used) |
+| 14320 | would: switch off at run time (hooks in), a Technophobe's session passed the game limit and EA's body ran on |
 
 ## Proof status
 
-Not run in game. Offline: build, refs-resolve-check, check-live-map, and the check rows. Force test to run later: give a
-Sim the Technophobe trait, push Play Computer Games (and Play Video Poker, and Play Game on a tablet), and note the loop
-lifetime at exit. Off: about 50 sim minutes. On: about 20, and 13700/13701 count up.
+Built 2026-12-21 from code, not yet run in game. Forced repro `technophobegame-force`, queue
+`tools/harness/queues/force-technophobegame-1221.json`. The agent step `technophobegame_force` calls EA's
+`PlayComputerGames.LoopDel` once for a Technophobe at 21 min (between the 20 min game and 50 min chat limits).
+Off: the session goes on, would 14320 counts. On: it ends, fixed 13700/13701 count. Errors 13702 stay 0.

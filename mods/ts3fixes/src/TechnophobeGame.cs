@@ -26,11 +26,13 @@ namespace Ts3Fixes
     // session already ends at the chat length. Applies to all Sims (a tunable restored, docs/1024).
     //
     // Counters: [13700] session ended at the game limit, earlier than EA's chat limit would have (NPC),
-    //   [13701] the same for a household or selected Sim, [13702] errors (EA's chat limit kept for that tick).
+    //   [13701] the same for a household or selected Sim, [13702] errors (EA's chat limit kept for that tick),
+    //   [14320] would: switch off at run time (hooks in), a Technophobe's session passed the game limit this tick while still
+    //   under the chat limit, and EA's body ran on (read-only: the trait, the exit reason and the two limits).
     // Check: TechnophobeGameChecks.cs.
     public static partial class Fixes
     {
-        const int kTpgNpc = 13700, kTpgHh = 13701, kTpgErrors = 13702;
+        const int kTpgNpc = 13700, kTpgHh = 13701, kTpgErrors = 13702, kTpgWould = 14320;
         static FieldInfo sTpgTabletDur;  // Tablet.kGamingDuration (private static, [Tunable], 120): the tablet game's length for other Sims
 
         static void ApplyTechnophobeGame()
@@ -54,6 +56,21 @@ namespace Ts3Fixes
         {
             if (a.HasExitReason(ExitReason.Finished) || TpgOver(true, lifeTime, Computer.kTechnophobeTraitMaximumChatTime, inclusive)) return;
             PatchCounters()[IsPlayerSim(a) ? kTpgHh : kTpgNpc]++;
+        }
+
+        // Switch off (hooks in): the same read-only test as the on path, once per session (the tick the game limit is passed),
+        // then EA's body runs and keeps the chat limit.
+        static void TpgWould(Sim a, InteractionInstance.LoopData d, bool inclusive)
+        {
+            try
+            {
+                if (a == null || a.HasExitReason(ExitReason.Finished) || !a.HasTrait(TraitNames.AntiTV)) return;
+                float g = Computer.kTechnophobeTraitMaximumGameTime, prev = d.mLifeTime - d.mDeltaTime;
+                bool passed = inclusive ? d.mLifeTime >= g && prev < g : d.mLifeTime > g && prev <= g;
+                if (passed && !TpgOver(true, d.mLifeTime, Computer.kTechnophobeTraitMaximumChatTime, inclusive)) PatchCounters()[kTpgWould]++;
+            }
+            catch (ResetException) { throw; }
+            catch (Exception) { PatchCounters()[kTpgErrors]++; }
         }
 
         // EA's Computer.PlayComputerGames.LoopDel / PlayVideoPoker.LoopDel (identical bodies), with the game limit.
@@ -88,8 +105,8 @@ namespace Ts3Fixes
         {
             public void LoopDelHook(StateMachineClient smc, InteractionInstance.LoopData loopData)
             {
-                if (!ShortcutOn("technophobegame")) { LoopDelOrig(smc, loopData); return; }
                 Interaction<Sim, Computer> ii = (Interaction<Sim, Computer>)(object)this;
+                if (!ShortcutOn("technophobegame")) { TpgWould(ii.Actor, loopData, false); LoopDelOrig(smc, loopData); return; }
                 TpgComputerLoop(ii.Actor, ii.Target, loopData);
             }
             public void LoopDelOrig(StateMachineClient smc, InteractionInstance.LoopData loopData) { } // receives the original LoopDel
@@ -99,8 +116,8 @@ namespace Ts3Fixes
         {
             public void LoopDelHook(StateMachineClient smc, InteractionInstance.LoopData loopData)
             {
-                if (!ShortcutOn("technophobegame")) { LoopDelOrig(smc, loopData); return; }
                 Interaction<Sim, Computer> ii = (Interaction<Sim, Computer>)(object)this;
+                if (!ShortcutOn("technophobegame")) { TpgWould(ii.Actor, loopData, false); LoopDelOrig(smc, loopData); return; }
                 TpgComputerLoop(ii.Actor, ii.Target, loopData);
             }
             public void LoopDelOrig(StateMachineClient smc, InteractionInstance.LoopData loopData) { } // receives the original LoopDel
@@ -111,9 +128,9 @@ namespace Ts3Fixes
         {
             public void LoopDelHook(StateMachineClient smc, InteractionInstance.LoopData loopData)
             {
-                if (!ShortcutOn("technophobegame")) { LoopDelOrig(smc, loopData); return; }
                 Interaction<Sim, Tablet> ii = (Interaction<Sim, Tablet>)(object)this;
                 Sim actor = ii.Actor;
+                if (!ShortcutOn("technophobegame")) { TpgWould(actor, loopData, true); LoopDelOrig(smc, loopData); return; }
                 OccultImaginaryFriend occult;
                 if (loopData.mDeltaTime == loopData.mLifeTime && OccultImaginaryFriend.TryGetOccultFromSim(actor, out occult) && !occult.IsReal)
                 {

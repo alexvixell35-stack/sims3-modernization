@@ -1,0 +1,79 @@
+{
+  "note": "Forced repro of technophobegame (docs/2600): off arm shows EA's bug, on arm the fix; counters in ts3native.log. Built 2026-12-21 from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-technophobegame",
+      "note": "[est 8 min] technophobegame forced repro: one Technophobe game tick between EA's game (20) and chat (50) limits, off then on. Pass: off arm would >= 1 and verdict BROKEN, on arm fixed >= 1 and verdict FIXED, errors 0.",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "technophobegame-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kTechnophobeGame(, |$)": 1,
+        "^ts3fixes: technophobegame result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: technophobegame result \\(switch on\\): .*fixed (npc|hh) \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: technophobegame result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kTechnophobeGame(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kFoo, kTechnophobeGame, kBar",
+            "ts3fixes: settings on: kTechnophobeGame"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kFoo, kTechnophobeGameX",
+            "ts3fixes: settings off: kTechnophobeGame"
+          ]
+        },
+        "^ts3fixes: technophobegame result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: technophobegame result (switch off): would 14320=1, fixed npc 13700=0, fixed hh 13701=0, errors 13702=0"
+          ],
+          "noMatch": [
+            "ts3fixes: technophobegame result (switch off): would 14320=0, fixed npc 13700=0, fixed hh 13701=0, errors 13702=0",
+            "ts3fixes: technophobegame result (switch on): would 14320=1, fixed npc 13700=1, fixed hh 13701=0, errors 13702=0"
+          ]
+        },
+        "^ts3fixes: technophobegame result \\(switch on\\): .*fixed (npc|hh) \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: technophobegame result (switch on): would 14320=1, fixed npc 13700=1, fixed hh 13701=0, errors 13702=0"
+          ],
+          "noMatch": [
+            "ts3fixes: technophobegame result (switch on): would 14320=1, fixed npc 13700=0, fixed hh 13701=0, errors 13702=0",
+            "ts3fixes: technophobegame result (switch off): would 14320=1, fixed npc 13700=0, fixed hh 13701=0, errors 13702=0"
+          ]
+        },
+        "^ts3fixes: technophobegame result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: technophobegame result (switch on): would 14320=1, fixed npc 13700=1, fixed hh 13701=0, errors 13702=2"
+          ],
+          "noMatch": [
+            "ts3fixes: technophobegame result (switch on): would 14320=1, fixed npc 13700=1, fixed hh 13701=0, errors 13702=0",
+            "ts3fixes: technophobegame result (switch off): would 14320=1, fixed npc 13700=0, fixed hh 13701=0, errors 13702=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL step 3"
+          ],
+          "noMatch": [
+            "PASS step 3",
+            "ts3fixes: FAIL"
+          ]
+        }
+      }
+    }
+  ]
+}
