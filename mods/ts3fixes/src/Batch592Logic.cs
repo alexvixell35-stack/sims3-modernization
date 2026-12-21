@@ -133,7 +133,7 @@ namespace Ts3Fixes
             {
                 CleanupOrig();
                 AsRabbitHoleEnd((InteractionInstance)(object)this);  // alarmteardown2 (AlarmSib1205.cs, docs/907): shares this swap, no second one
-                if (sGflOn && ShortcutOn("guestfoodleak")) GflOnCleanup((InteractionInstance)(object)this);  // guestfoodleak (GuestFoodLeak.cs, docs/2543): shares this swap, no second one
+                if (sGflOn) GflOnCleanup((InteractionInstance)(object)this, ShortcutOn("guestfoodleak"));  // guestfoodleak (GuestFoodLeak.cs, docs/2543): shares this swap, no second one; off at run time counts would
                 try
                 {
                     InteractionInstance ii = (InteractionInstance)(object)this;

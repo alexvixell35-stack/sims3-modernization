@@ -20,11 +20,12 @@ namespace Ts3Fixes
     // not in the world, not in an inventory and not parented (carried), and no other queued interaction of the Sim uses the
     // same definition. Delivered or dropped food is in the world and is never touched. A suspended interaction gets no
     // Cleanup (EA), so a trip that can resume keeps its food. Every Sim; nothing is moved or skipped.
-    // Counters: [13425] undelivered food destroyed, [13426] kept (definition still queued), [13427] errors.
+    // Counters: [13425] undelivered food destroyed, [13426] kept (definition still queued), [13427] errors, [14180] would
+    // destroy (switch off at run time, hook in from load: the same read-only detection, EA's end kept).
     // Check: Fixes.GuestFoodLeakCheck run|result (GuestFoodLeakChecks.cs).
     public static partial class Fixes
     {
-        const int kGflDestroyed = 13425, kGflKept = 13426, kGflErrors = 13427;
+        const int kGflDestroyed = 13425, kGflKept = 13426, kGflErrors = 13427, kGflWould = 14180;
         static bool sGflOn;
 
         static void ApplyGuestFoodLeak()
@@ -39,7 +40,7 @@ namespace Ts3Fixes
             return exists && !inWorld && !inInventory && !parented && !definitionQueued;
         }
 
-        static void GflOnCleanup(InteractionInstance ii)
+        static void GflOnCleanup(InteractionInstance ii, bool on)
         {
             TakeFoodToLot t = ii as TakeFoodToLot;
             if (t == null) return;
@@ -58,6 +59,7 @@ namespace Ts3Fixes
                     if (queued) c[kGflKept]++;
                     return;
                 }
+                if (!on) { c[kGflWould]++; return; }  // off at run time: EA's end, the food stays out of the world
                 ii.DestroyObject(food);
                 c[kGflDestroyed]++;
             }

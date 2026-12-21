@@ -12,12 +12,20 @@ namespace Ts3Fixes
         //   and how many carry a prepared meal. Force test: force a guest's food trip (PushComeToParty with
         //   ShouldGuestBringFood forced by the harness), cancel the guest's queue at once, read `result`: 13425 +1 with the
         //   switch on, 0 with it off.
-        //   result  counters 13425-13427
+        //   result  counters 13425-13427, 14180; also written to ts3native.log as
+        //           "guestfoodleak result (switch on|off): would 14180=n, fixed 13425=n, errors 13427=n, kept 13426=n"
+        //           (forced repro guestfoodleak-force, queue force-guestfoodleak-1221)
         public static object GuestFoodLeakCheck(string what)
         {
             int[] c = PatchCounters();
-            string counters = "guestfoodleak: destroyed 13425=" + c[13425] + ", kept queued 13426=" + c[13426] + ", errors 13427=" + c[13427];
-            if (what == "result") return counters;
+            string counters = "guestfoodleak: destroyed 13425=" + c[13425] + ", kept queued 13426=" + c[13426] + ", errors 13427=" + c[13427] + ", would 14180=" + c[14180];
+            if (what == "result")
+            {
+                string line = "guestfoodleak result (switch " + (ShortcutOn("guestfoodleak") ? "on" : "off") + "): would 14180=" + c[14180] + ", fixed 13425=" + c[13425]
+                    + ", errors 13427=" + c[13427] + ", kept 13426=" + c[13426];
+                DiagLine(line);
+                return line;
+            }
             if (what != "run") return "guestfoodleak <run|result>";
             bool rows = GflOrphan(true, false, false, false, false) && !GflOrphan(true, true, false, false, false)
                 && !GflOrphan(true, false, true, false, false) && !GflOrphan(true, false, false, true, false)

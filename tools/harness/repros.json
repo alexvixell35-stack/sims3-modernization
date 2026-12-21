@@ -255753,5 +255753,193 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "guestfoodleak-force",
+    "bug": "A party guest who brings food gets a finished group meal made out of the world at push time (HouseParty.PushComeToParty); when the TakeFoodToLot trip is cancelled before its Run, nothing destroys the meal and it stays out of the world for good (docs/2543)",
+    "fix": "ts3fixes GuestFoodLeak.cs (guestfoodleak, default off; shares the cleanupvfx InteractionInstance.Cleanup swap): the undelivered meal is destroyed with EA's DestroyObject at the trip's Cleanup",
+    "save": "Baseline-BP-Spring (any world with an NPC teen or older in the world)",
+    "note": "Case trace: HouseParty.PushComeToParty, when ShouldGuestBringFood rolls true (a random chance, so the step does it by hand), makes the meal with Recipe.CreateRandomFood(guest, GetListOfKnownGroupMeals(guest, 10), true) and stores it only in TakeFoodToLot.Definition. TakeFoodToLot.Run is the only code that puts it down or destroys it, and TakeFoodToLot has no Cleanup of its own; a trip removed from the queue before Run goes through InteractionQueue.RemoveInteraction -> CleanupInteraction -> Cleanup only, with no other fallback. guestfoodleak_force builds that meal and trip with EA's own methods on an NPC guest and removes it with RemoveInteractionByRef before Run; read destroys a leaked meal afterwards. Built 2026-12-21 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. off: guestfoodleak result would 14180>=1; on: fixed 13425>=1, errors 13427=0",
+    "switches": [
+      "guestfoodleak"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 18
+        },
+        "note": "evening, party time; NPCs are out in the world",
+        "waitS": 2,
+        "setup": true
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "guestfoodleak": false
+        },
+        "note": "off arm: the hook is in from load (package built on), the switch is off at run time",
+        "waitS": 1,
+        "mustMatch": "\"guestfoodleak\":false"
+      },
+      {
+        "cmd": "guestfoodleak_force",
+        "args": {
+          "op": "setup"
+        },
+        "note": "pick an NPC guest (teen or older, not selectable, not of the active household), note the counters",
+        "waitS": 1
+      },
+      {
+        "cmd": "guestfoodleak_force",
+        "args": {
+          "op": "trigger"
+        },
+        "note": "EA's group meal + TakeFoodToLot trip queued, then removed before Run",
+        "waitS": 2
+      },
+      {
+        "cmd": "guestfoodleak_force",
+        "args": {
+          "op": "read"
+        },
+        "note": "off: the meal stays out of the world",
+        "waitS": 1,
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GuestFoodLeakCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "note": "off: the hook saw the case and kept EA's end",
+        "waitS": 1,
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "guestfoodleak": true
+        },
+        "note": "on arm",
+        "waitS": 1,
+        "mustMatch": "\"guestfoodleak\":true"
+      },
+      {
+        "cmd": "guestfoodleak_force",
+        "args": {
+          "op": "setup"
+        },
+        "note": "fresh counters for the on arm",
+        "waitS": 1
+      },
+      {
+        "cmd": "guestfoodleak_force",
+        "args": {
+          "op": "trigger"
+        },
+        "note": "a new meal and trip, removed before Run",
+        "waitS": 2
+      },
+      {
+        "cmd": "guestfoodleak_force",
+        "args": {
+          "op": "read"
+        },
+        "note": "on: the meal is destroyed at the trip's Cleanup",
+        "waitS": 1,
+        "mustMatch": "\\(switch on\\).*verdict: FIXED"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GuestFoodLeakCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "note": "on: fixed counted, no errors",
+        "waitS": 1,
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "guestfoodleak": false
+        },
+        "note": "back to the default (off)",
+        "waitS": 1
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "guestfoodleak": false
+        },
+        "note": "default off"
+      }
+    ],
+    "regexCases": {
+      "\"guestfoodleak\":false": {
+        "match": [
+          "{\"applied\":null,\"guestfoodleak\":false,\"cleanupvfx\":true}"
+        ],
+        "noMatch": [
+          "{\"applied\":null,\"guestfoodleak\":true,\"cleanupvfx\":true}"
+        ]
+      },
+      "\"guestfoodleak\":true": {
+        "match": [
+          "{\"applied\":null,\"guestfoodleak\":true,\"cleanupvfx\":true}"
+        ],
+        "noMatch": [
+          "{\"applied\":null,\"guestfoodleak\":false,\"cleanupvfx\":true}"
+        ]
+      },
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"would\":1,\"fixed\":0,\"errors\":0,\"kept\":0,\"line\":\"guestfoodleak force (switch off): guest Ann Bee, trip queued True, cancelled before Run True, meal destroyed False, meal left out of the world True; would 14180+1, fixed 13425+0, errors 13427+0, kept 13426+0; verdict: BROKEN\",\"leftover_destroyed\":true}"
+        ],
+        "noMatch": [
+          "{\"would\":0,\"fixed\":1,\"errors\":0,\"kept\":0,\"line\":\"guestfoodleak force (switch on): guest Ann Bee, trip queued True, cancelled before Run True, meal destroyed True, meal left out of the world False; would 14180+0, fixed 13425+1, errors 13427+0, kept 13426+0; verdict: FIXED\"}",
+          "{\"line\":\"guestfoodleak force (switch off): guest Ann Bee, trip queued True, cancelled before Run False, meal destroyed False, meal left out of the world False; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"would\":0,\"fixed\":1,\"errors\":0,\"kept\":0,\"line\":\"guestfoodleak force (switch on): guest Ann Bee, trip queued True, cancelled before Run True, meal destroyed True, meal left out of the world False; would 14180+0, fixed 13425+1, errors 13427+0, kept 13426+0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"would\":1,\"fixed\":0,\"errors\":0,\"kept\":0,\"line\":\"guestfoodleak force (switch on): guest Ann Bee, trip queued True, cancelled before Run True, meal destroyed False, meal left out of the world True; would 14180+1, fixed 13425+0, errors 13427+0, kept 13426+0; verdict: BROKEN\"}",
+          "{\"line\":\"guestfoodleak force (switch off): guest Ann Bee, meal destroyed True; verdict: FIXED\"}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "{\"result\":\"guestfoodleak result (switch off): would 14180=1, fixed 13425=0, errors 13427=0, kept 13426=0\"}",
+          "guestfoodleak result (switch off): would 14180=12, fixed 13425=0, errors 13427=0, kept 13426=0"
+        ],
+        "noMatch": [
+          "guestfoodleak result (switch off): would 14180=0, fixed 13425=0, errors 13427=0, kept 13426=0",
+          "guestfoodleak result (switch on): would 14180=1, fixed 13425=1, errors 13427=0, kept 13426=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "{\"result\":\"guestfoodleak result (switch on): would 14180=1, fixed 13425=1, errors 13427=0, kept 13426=0\"}"
+        ],
+        "noMatch": [
+          "guestfoodleak result (switch on): would 14180=1, fixed 13425=0, errors 13427=0, kept 13426=0",
+          "guestfoodleak result (switch on): would 14180=1, fixed 13425=1, errors 13427=2, kept 13426=0",
+          "guestfoodleak result (switch off): would 14180=1, fixed 13425=1, errors 13427=0, kept 13426=0",
+          "guestfoodleak result (switch on): would 14180=1, fixed 13425=1, errors 13427=10, kept 13426=0"
+        ]
+      }
+    }
   }
 ]

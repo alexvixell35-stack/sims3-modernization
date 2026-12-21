@@ -39,13 +39,15 @@ other queued interaction of the Sim uses the same definition.
 | 13425 | undelivered food destroyed |
 | 13426 | kept: the same definition is still queued |
 | 13427 | errors |
+| 14180 | would destroy: the switch was off at run time (hook in from load), EA's end kept |
 
 ## Proof status
 
-Not run in game. Offline: build and the repo self-checks. Force test to run later: start a house party, push
-`PushComeToParty` on one NPC guest with `ShouldGuestBringFood` forced by the harness (no tuning change), cancel that guest's
-queue at once, then read `GuestFoodLeakCheck result` and count out-of-world IFoodContainer objects: off +1 object and 13425
-unchanged; on +0 and 13425 +1.
+Built from code, not yet run in game. Offline: build and the repo self-checks. Forced repro `guestfoodleak-force`, queue
+`tools/harness/queues/force-guestfoodleak-1221.json` (package built with `--on kGuestFoodLeak`). The agent step
+`guestfoodleak_force` makes EA's group meal and trip for an NPC guest and removes the trip before Run, off then on.
+Off: the meal stays out of the world and `guestfoodleak_would` (14180) counts. On: the meal is destroyed, `guestfoodleak_fixed`
+(13425) counts and `guestfoodleak_errors` (13427) stays 0. The `GuestFoodLeakCheck result` line goes to ts3native.log.
 
 ## Overlap
 

@@ -14171,6 +14171,16 @@
       "what": "guestfoodleak 13425 undelivered party food destroyed, 13426 kept (definition still queued), 13427 errors",
       "at": "2026-12-21T23:50:00.000Z",
       "worktree": "<worktree>"
+    },
+    {
+      "id": "fixes-14180",
+      "kind": "fixes",
+      "from": 14180,
+      "to": 14189,
+      "by": "svc-build-1221",
+      "what": "guestfoodleak 14180 would destroy (switch off at run time), 14181-14189 spare",
+      "at": "2026-12-21T12:00:00.000Z",
+      "worktree": "<worktree>"
     }
   ]
 }
