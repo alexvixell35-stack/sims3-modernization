@@ -764,6 +764,7 @@ namespace Ts3Agent
             if (ufCallers != null) { List<object> l = new List<object>(); foreach (KeyValuePair<string, int> kv in ufCallers) l.Add(kv.Value + " " + kv.Key); r["unseenfbpre_callers"] = l; }
             Dictionary<string, int> urRj = d.GetData("ts3fixes.unseenroute.rj") as Dictionary<string, int>; // relaxed D refusals "gate:reason" (docs/202 §3.9.7b)
             if (urRj != null) { List<object> l = new List<object>(); foreach (KeyValuePair<string, int> kv in urRj) l.Add(kv.Value + " " + kv.Key); r["unseenroute_rj_detail"] = l; }
+            if (c.Length > 23130) { r["npcanimalbigpark_would"] = c[23120]; r["npcanimalbigpark_fixed"] = c[23121]; r["npcanimalbigpark_errors"] = c[23122]; r["occultpopdenom_would"] = c[23123]; r["occultpopdenom_fixed"] = c[23124]; r["occultpopdenom_errors"] = c[23125]; r["occultpopdenom_evals"] = c[23126]; r["mausoleumghostguard_would"] = c[23127]; r["mausoleumghostguard_fixed"] = c[23128]; r["mausoleumghostguard_fixed_nofree"] = c[23129]; r["mausoleumghostguard_errors"] = c[23130]; } // SpawnPop.cs
             if (c.Length > 302) r["owstuck_max_select_us"] = c[302]; // overwatchstuckslice: longest stretch at the IsSelectable hook (OverwatchStuck.cs, docs/145 §12)
             r["unseenboat_log"] = d.GetData("ts3fixes.unseenboat.log"); // docs/248: first refusals per reason
             r["unseenboat_ms"] = d.GetData("ts3fixes.unseenboat.ms"); // docs/247 §11.3: boat replan ms per refusal reason (boatreplanlog on)

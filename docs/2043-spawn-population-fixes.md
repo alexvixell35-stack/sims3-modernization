@@ -96,6 +96,13 @@ why). Code: `mods/ts3fixes/src/SpawnPop.cs`, rules in `SpawnPopCore.cs`, self-ch
 - Repro `spawnpop-check`: switches off, `SpawnPopCheck status`, switches on, `status`. Expected: `hooks=9/9
   errors=0 not-found=none`, switches `000` then `111`.
 - `SpawnPopCheck status`: per fix, how often it acted this session; the occult denominators and shares.
+- Forced repros `npcanimalbigpark-force` and `occultpopdenom-force`, queue `tools/harness/queues/force-pr1118-1221.json`.
+  Each arm makes one call into EA's code: a fresh Deer role scores a big-park lot; EA's vampire share getter runs with one
+  vampire counted. Off must give `verdict: BROKEN` and a would count, on `verdict: FIXED` and a fixed count.
+- Counters 23120-23130 (would, fixed, errors per switch). `SpawnPopCheck result` writes one line per switch to
+  ts3native.log. `mausoleumghostguard` has no forced repro: EA picks the urn at random from every urn on the lot, and a
+  ghost must be out. Its would (23127) and fixed (23128, 23129) counters show it in normal play. Built from code, not yet
+  run in game.
 
 ## 6. Still inferred
 
