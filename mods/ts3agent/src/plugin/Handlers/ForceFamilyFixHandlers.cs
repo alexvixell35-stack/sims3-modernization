@@ -263,6 +263,8 @@ namespace Ts3Agent
             return n;
         }
 
+        delegate List<Sim> FfxNewbornsFn(float bonusMoodPoints, bool interactive, bool homeBirth);  // EA's protected CreateNewborns called like the game calls it, so the swapped hook runs
+
         static object ForceNewbornParentLtr(Args a)
         {
             RequireLive();
@@ -298,7 +300,7 @@ namespace Ts3Agent
                 fDad.SetValue(p, sFfxDad);
                 p.DadDescriptionId = sFfxDad.SimDescription.SimDescriptionId;
                 sFfxNbBase = (int[])FfxCounters().Clone();
-                List<Sim> born = create.Invoke(p, new object[] { 0f, false, false }) as List<Sim>;  // a hospital birth
+                List<Sim> born = ((FfxNewbornsFn)Delegate.CreateDelegate(typeof(FfxNewbornsFn), p, create))(0f, false, false);  // a hospital birth; bind-ok: protected virtual declared on Pregnancy, the target's own class; MethodInfo.Invoke on the swapped body throws TargetException
                 sFfxNbAfter = (int[])FfxCounters().Clone();
                 if (born == null || born.Count == 0) throw new McpException("newbornparentltr_force: EA's CreateNewborns returned no baby");
                 sFfxBabies.AddRange(born);
