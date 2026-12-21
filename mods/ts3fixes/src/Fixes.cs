@@ -2300,7 +2300,7 @@ namespace Ts3Fixes
                 case "autographfan": return Instantiator.kAutographFan;  // ON in the v0.3.4 RC CelebrityFans.cs (docs/701): individual autograph ask tests the autographer, NPC pairs
                 case "celebimpress": return Instantiator.kCelebImpress;  // ON in the v0.3.4 RC CelebrityImpress.cs (docs/701 §2.3): impress meter skipped on a celebrity out of SocializingPosture (seated social), NPC pairs
                 case "blogrelisten": return Instantiator.kBlogRelisten;  // EA bug fix, off (BlogRelisten.cs, docs/2116)
-                case "blogrelistenhh": return Instantiator.kBlogRelistenHousehold;  // the same for household and selected bloggers (household money), off
+                case "blogrelistenhh": return Instantiator.kBlogRelistenHousehold;  // the same for household and selected bloggers (household money), ON (EA intent, 2026-12-21)
                 case "celebimpresshh": return Instantiator.kCelebImpressHousehold;  // CelebrityImpress.cs: the same with a household or selected Sim (needs celebimpress), off
                 case "autographfanhh": return Instantiator.kAutographFanHousehold;  // CelebrityFans.cs: the same with a household or selected Sim, off
                 case "lanewaitspothh": return Instantiator.kLaneWaitSpotHousehold;  // LaneWaitSpot.cs: lanewaitspot for household and selected Sims too
