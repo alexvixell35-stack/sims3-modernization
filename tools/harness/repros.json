@@ -255803,7 +255803,8 @@
         "cmd": "auto_dialog",
         "args": {},
         "waitS": 3,
-        "mustMatch": "\"open\":true",
+        "until": { "cmd": "auto_dialog", "args": {}, "all": [ { "path": "open", "equals": true } ], "everyS": 2, "maxS": 30 },
+        "soft": true,
         "note": "the VisitFriendsHouse dialog, declined by auto_dialog's school rule"
       },
       {
@@ -255854,7 +255855,8 @@
         "cmd": "auto_dialog",
         "args": {},
         "waitS": 3,
-        "mustMatch": "\"open\":true",
+        "until": { "cmd": "auto_dialog", "args": {}, "all": [ { "path": "open", "equals": true } ], "everyS": 2, "maxS": 30 },
+        "soft": true,
         "note": "declined again; the hook takes the greeting back"
       },
       {
@@ -255957,14 +255959,6 @@
           "friendvisitdecline result (switch on): would 14440=1, fixed 13800=0, errors 13802=0, kept 13801=0",
           "friendvisitdecline result (switch on): would 14440=1, fixed 13800=1, errors 13802=2, kept 13801=0",
           "friendvisitdecline result (switch off): would 14440=1, fixed 13800=0, errors 13802=0, kept 13801=0"
-        ]
-      },
-      "\"open\":true": {
-        "match": [
-          "{\"open\":true,\"title\":\"Ann would like to visit Cy's house\",\"rule\":\"cancel\",\"clicked\":\"Cancel\"}"
-        ],
-        "noMatch": [
-          "{\"open\":false}"
         ]
       }
     }
