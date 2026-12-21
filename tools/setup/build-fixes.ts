@@ -905,9 +905,9 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kAptGasLeak value="True" />
     <kAptPossess value="True" />
     <kFireDoorKeep value="True" />
-    <kZombieFlagSync value="False" />
-    <kZombieFlagSyncHh value="False" />
-    <kZombieStereoLeak value="False" />
+    <kZombieFlagSync value="True" />
+    <kZombieFlagSyncHh value="True" />
+    <kZombieStereoLeak value="True" />
     <kHorseshoeSolo value="True" />
     <kHorseshoeSoloHours value="2" />
     <kTrashOutsideFallback value="True" />
