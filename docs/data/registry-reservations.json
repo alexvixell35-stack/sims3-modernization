@@ -14151,6 +14151,26 @@
       "what": "usage, build and test plan 12-17",
       "at": "2026-12-17T06:10:24.127Z",
       "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization"
+    },
+    {
+      "id": "doc-2529",
+      "kind": "doc",
+      "from": 2529,
+      "to": 2529,
+      "by": "vehdel-1221",
+      "what": "lettermailnull: love and kraken insurance letters skip a receiver with no home or mailbox, as EA's gifts do, instead of throwing",
+      "at": "2026-12-21T12:00:00.000Z",
+      "worktree": "<worktree>"
+    },
+    {
+      "id": "fixes-13360",
+      "kind": "fixes",
+      "from": 13360,
+      "to": 13369,
+      "by": "vehdel-1221",
+      "what": "lettermailnull 13360-13369 (13360 love letters skipped, 13361 kraken letters skipped, 13362 errors, 13363-13369 spare)",
+      "at": "2026-12-21T12:00:00.000Z",
+      "worktree": "<worktree>"
     }
   ]
 }
