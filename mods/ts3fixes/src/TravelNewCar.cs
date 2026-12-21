@@ -25,13 +25,16 @@ namespace Ts3Fixes
     // export hook. Household rule: travelnewcar acts for non-household travellers, travelnewcarhh widens it to household,
     // selected and unknown-scope Sims (records are made only for Sims the switches cover). Installed only when travelnewcar
     // is on at load (ApplyTuned). Counters: [12050] car ages recorded, [12051] travelled cars given their age back,
-    // [12052] cars created during travel with no record (EA's purchase time kept), [12053] errors.
+    // [12052] cars created during travel with no record (EA's purchase time kept), [12053] errors, [16254] would (a car of a
+    // traveller the switches do not cover created during travel: EA's fresh purchase time kept, counted only).
     // Check: reflect_call Ts3Fixes.Fixes.TravelNewCarCheck.
     public static partial class Fixes
     {
-        const int kTncRecorded = 12050, kTncRestored = 12051, kTncNoRecord = 12052, kTncErrors = 12053;  // block 12050-12099 (docs/registry.md)
+        const int kTncRecorded = 12050, kTncRestored = 12051, kTncNoRecord = 12052, kTncErrors = 12053, kTncWould = 16254;  // block 12050-12099 (docs/registry.md)
         // car type -> ages (sim minutes since purchase) of the travellers' cars, oldest record first
         static readonly Dictionary<string, Queue<float>> sTncAges = new Dictionary<string, Queue<float>>();
+        // car type -> cars of travellers the switches do not cover (switch off): counted as would on the other side, never changed
+        static readonly Dictionary<string, int> sTncOff = new Dictionary<string, int>();
         static readonly Dictionary<ulong, bool> sTncFamily = new Dictionary<ulong, bool>();  // households whose family inventory is recorded
         static DateAndTime sTncStamp;  // sim time of the last record; records older than an hour belong to an earlier trip
         static bool sTncHave, sTravelNewCarReady;
@@ -50,26 +53,40 @@ namespace Ts3Fixes
             try
             {
                 Sim sim = bm.Actor;
-                if (sim == null || !BuffFixCore.Applies(ShortcutOn("travelnewcar"), ShortcutOn("travelnewcarhh"), IsPlayerSim(sim))) return;
+                if (sim == null) return;
+                bool apply = BuffFixCore.Applies(ShortcutOn("travelnewcar"), ShortcutOn("travelnewcarhh"), IsPlayerSim(sim));
                 DateAndTime now = SimClock.CurrentTime();
-                if (!sTncHave || Math.Abs(SimClock.ElapsedTime(TimeUnit.Hours, sTncStamp, now)) > 1f) { sTncAges.Clear(); sTncFamily.Clear(); }
+                if (!sTncHave || Math.Abs(SimClock.ElapsedTime(TimeUnit.Hours, sTncStamp, now)) > 1f) { sTncAges.Clear(); sTncFamily.Clear(); sTncOff.Clear(); }
                 sTncStamp = now;
                 sTncHave = true;
-                TncAdd(sim.Inventory);
+                TncAdd(sim.Inventory, apply);  // switch off for this Sim: read-only, counted as would on arrival
                 Household hh = sim.Household;
                 if (hh != null && hh.SharedFamilyInventory != null && !sTncFamily.ContainsKey(hh.HouseholdId))
                 {
                     sTncFamily[hh.HouseholdId] = true;
-                    TncAdd(hh.SharedFamilyInventory.Inventory);
+                    TncAdd(hh.SharedFamilyInventory.Inventory, apply);
                 }
             }
             catch (ResetException) { throw; }
             catch (Exception) { PatchCounters()[kTncErrors]++; }
         }
 
-        static void TncAdd(Inventory inv)
+        static void TncCountOff(Inventory inv)
         {
             if (inv == null) return;
+            foreach (CarOwnable car in inv.FindAll<CarOwnable>(false))
+            {
+                string k = car.GetType().FullName;
+                int n;
+                sTncOff.TryGetValue(k, out n);
+                sTncOff[k] = n + 1;
+            }
+        }
+
+        static void TncAdd(Inventory inv, bool apply)
+        {
+            if (inv == null) return;
+            if (!apply) { TncCountOff(inv); return; }
             foreach (CarOwnable car in inv.FindAll<CarOwnable>(false))
             {
                 string k = car.GetType().FullName;
@@ -90,7 +107,14 @@ namespace Ts3Fixes
                 {
                     CarOwnable car = (CarOwnable)(object)this;
                     Queue<float> q;
-                    if (!sTncAges.TryGetValue(car.GetType().FullName, out q) || q.Count == 0) { PatchCounters()[kTncNoRecord]++; return; }
+                    string k = car.GetType().FullName;
+                    int off;
+                    if (!sTncAges.TryGetValue(k, out q) || q.Count == 0)
+                    {
+                        if (sTncOff.TryGetValue(k, out off) && off > 0) { sTncOff[k] = off - 1; PatchCounters()[kTncWould]++; return; }  // EA's fresh purchase time kept
+                        PatchCounters()[kTncNoRecord]++;
+                        return;
+                    }
                     car.TimeOfPurchase = SimClock.Subtract(SimClock.CurrentTime(), TimeUnit.Minutes, q.Dequeue());
                     PatchCounters()[kTncRestored]++;
                 }
