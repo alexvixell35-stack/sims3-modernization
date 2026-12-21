@@ -33,10 +33,11 @@ or save change beyond EA's own persisted alarm. Cost: one hook, once per slumber
 |------|---------|
 | 13410 | bedtime alarm moved to now |
 | 13411 | errors |
+| 14160 | would: the case was seen with the switch off, EA's alarm kept |
 
 ## Proof status
 
-Not run in game. Offline: build, `SlumberBedtimeCheck run` rows, repo self-checks. Forced repro to run later: throw a
-slumber party for 23:00 and set the clock so the first guest arrives at 00:15 (or force `OnHappening` at 00:15). Read the
-time left on `kBedTimeAlarm`: about 1305 minutes off, 0 on (13410 counts); the host then gets `SlumberPartySleep` and the
-guests the go-to-bed push.
+Forced repro `slumberbedtime-force`, queue `tools/harness/queues/force-slumberbedtime-1221.json`. The agent step
+`slumberbedtime_force` makes an NPC child host a slumber party and runs EA's `OnHappening` at 00:xx, then reads the bedtime
+alarm: off about 1300 minutes (would, 14160), on 0 (fixed, 13410), errors 13411 stay 0. `SlumberBedtimeCheck result` logs
+the three counters. Built from code, not yet run in game.

@@ -18,10 +18,12 @@ namespace Ts3Fixes
     // Fix: after EA's OnHappening, when Hours24 < kHourToGoHome (the party night is still on and bedtime is overdue), the
     // alarm EA just added is replaced by the same alarm (same callback, name, type and owner) at 0 minutes, which is what
     // EA's clamp gives any arrival between 22:00 and midnight. EA's tunables are read, not changed.
-    // Counters: [13410] bedtime alarms moved to now, [13411] errors. Check: SlumberBedtimeCheck (SlumberBedtimeChecks.cs).
+    // Counters: [13410] bedtime alarms moved to now (fixed), [13411] errors, [14160] would: the case was seen with the switch
+    // off at run time and EA's alarm was kept (the detection only reads the clock and EA's tunables). Check:
+    // SlumberBedtimeCheck (SlumberBedtimeChecks.cs).
     public static partial class Fixes
     {
-        const int kSbtMoved = 13410, kSbtErrors = 13411;
+        const int kSbtMoved = 13410, kSbtErrors = 13411, kSbtWould = 14160;
         static readonly FieldInfo sSbtAlarm = typeof(SlumberParty).GetField("kBedTimeAlarm", kAnyAll);
         static readonly FieldInfo sSbtSleep = typeof(SlumberParty).GetField("kHourForSleep", kAnyAll);
         static readonly FieldInfo sSbtHome = typeof(SlumberParty).GetField("kHourToGoHome", kAnyAll);
@@ -47,12 +49,13 @@ namespace Ts3Fixes
             public void HappeningHook()
             {
                 HappeningOrig();
-                if (!ShortcutOn("slumberbedtime")) return;
                 SlumberParty p = (SlumberParty)(object)this;
                 try
                 {
+                    // read-only detection (clock and EA's tunables), the same with the switch on or off
                     int hour = SimClock.Hours24, sleep = (int)sSbtSleep.GetValue(null), home = (int)sSbtHome.GetValue(null);
                     if (SbtMinutes(hour, SimClock.Minutes60, sleep, home, true) != 0f || SbtMinutes(hour, SimClock.Minutes60, sleep, home, false) == 0f) return;
+                    if (!ShortcutOn("slumberbedtime")) { PatchCounters()[kSbtWould]++; return; }
                     AlarmHandle old = (AlarmHandle)sSbtAlarm.GetValue(p);
                     if (old == AlarmHandle.kInvalidHandle) return;
                     AlarmTimerCallback cb = (AlarmTimerCallback)Bind(typeof(AlarmTimerCallback), p, sSbtCallback);
