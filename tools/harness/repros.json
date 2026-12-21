@@ -188887,5 +188887,424 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "windowreachmemo-force",
+    "bug": "Windows.SpreadWindowFire / the WindowFires setup ask TestCanBeSetOnFire of every window on every alarm; each ends in two sync plans (PlanRouteToExtinguish) and a window whose extinguish ring has no destination is planned again every time (docs/714)",
+    "fix": "ts3fixes WindowReachMemo.cs: windowreachmemo (default off), docs/714",
+    "save": "Baseline-BP-Spring (Bridgeport: apartment lots)",
+    "note": "Case trace (ilspycmd, Windows.PlanRouteToExtinguish): one RadialRangeDestination plan at window height (cone toward the actor's room side), and only when it fails a second plan with the centre at terrain height; no other fallback. TestCanBeSetOnFire ends in PlanRouteToExtinguish(Sim.ActiveActor). A window whose ring has no valid point fails both with FailedBecauseNoDestinationSpecified (s2591 on a Bridgeport apartment lot: 15 of 28 windows), and only those are remembered. pick takes an apartment lot first (never the active home) with 6+ upper outside windows; reset empties the memo so each arm starts cold: pass 1 plans and remembers, passes 2-3 hit the memo (off: would, on: skipped). Read-only for the world: no window is lit. Proven before as spool run s2591 (arms off/on/on/off); this is that job as a repros.json entry with counter lines.",
+    "expect": "off: probe 'verdict: BROKEN', would 8223 up. on: probe 'verdict: FIXED', fixed 8220 up, errors 8225 = 0.",
+    "switches": [
+      "windowreachmemo"
+    ],
+    "steps": [
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "setup": true,
+        "waitS": 2
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "windowreachmemo": false,
+          "windowreachmemohh": false
+        },
+        "waitS": 1,
+        "mustMatch": "\"windowreachmemo\":false",
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WindowReachMemoCheck",
+          "args": [
+            "reset"
+          ]
+        },
+        "max": 60000,
+        "note": "memo empty, hook live"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WindowReachMemoCheck",
+          "args": [
+            "pick"
+          ]
+        },
+        "max": 60000,
+        "note": "an apartment lot with 6+ upper outside windows"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WindowReachMemoCheck",
+          "args": [
+            "probe 3"
+          ]
+        },
+        "max": 60000,
+        "note": "off: 3 passes of EA's TestCanBeSetOnFire over the lot's windows",
+        "mustMatch": "switch off, .*hook live.*pass 1: asked [1-9].*verdict: BROKEN",
+        "waitS": 2
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WindowReachMemoCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "max": 60000,
+        "note": "off arm counters (also written to ts3native.log)",
+        "mustMatch": "windowreachmemo result \\(switch off\\): would 8223=[1-9]"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "windowreachmemo": true,
+          "windowreachmemohh": false
+        },
+        "waitS": 1,
+        "mustMatch": "\"windowreachmemo\":true",
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WindowReachMemoCheck",
+          "args": [
+            "reset"
+          ]
+        },
+        "max": 60000,
+        "note": "each arm starts cold"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WindowReachMemoCheck",
+          "args": [
+            "probe 3"
+          ]
+        },
+        "max": 60000,
+        "note": "on: the same 3 passes",
+        "mustMatch": "switch on, .*hook live.*pass 1: asked [1-9].*verdict: FIXED",
+        "waitS": 2
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WindowReachMemoCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "max": 60000,
+        "note": "on arm counters (also written to ts3native.log)",
+        "mustMatch": "windowreachmemo result \\(switch on\\): .*fixed 8220=[1-9]\\d*, errors 8225=0\\b"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "windowreachmemo": false,
+          "windowreachmemohh": false
+        },
+        "waitS": 1,
+        "note": "switches back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "windowreachmemo": false,
+          "windowreachmemohh": false
+        },
+        "waitS": 1,
+        "note": "switches back to the default"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WindowReachMemoCheck",
+          "args": [
+            "reset"
+          ]
+        },
+        "max": 60000
+      }
+    ],
+    "regexCases": {
+      "switch off, .*hook live.*pass 1: asked [1-9].*verdict: BROKEN": {
+        "match": [
+          "windowreachmemo probe: switch off, router Bob Pancakes, hook live; pass 1: asked 28 pass 0, EA calls 28 (56 plans) 120 ms, skipped 0, would 0, wall 130 ms; pass 2: asked 28 pass 0, EA calls 28 (56 plans) 50 ms, skipped 0, would 15, wall 55 ms; verdict: BROKEN; total skipped probe 0 npc 0 hh 0, would 15, remembered 15, errors 0, EA calls 69 (138 plans) 200 ms"
+        ],
+        "noMatch": [
+          "windowreachmemo probe: switch on, router Bob Pancakes, hook live; pass 1: asked 28 pass 0, EA calls 28 (56 plans) 120 ms, skipped 0, would 0, wall 130 ms; pass 2: asked 28 pass 0, EA calls 13 (26 plans) 50 ms, skipped 15, would 0, wall 55 ms; verdict: FIXED; total skipped probe 15 npc 0 hh 0, would 0, remembered 15, errors 0, EA calls 69 (138 plans) 200 ms",
+          "windowreachmemo probe: switch off, router Bob Pancakes, hook live; pass 1: asked 28 pass 0, EA calls 28 (56 plans) 120 ms, skipped 0, would 0, wall 130 ms; pass 2: asked 28 pass 0, EA calls 28 (56 plans) 50 ms, skipped 0, would 0, wall 55 ms; verdict: NOBUG; total skipped probe 0 npc 0 hh 0, would 0, remembered 15, errors 0, EA calls 69 (138 plans) 200 ms"
+        ]
+      },
+      "switch on, .*hook live.*pass 1: asked [1-9].*verdict: FIXED": {
+        "match": [
+          "windowreachmemo probe: switch on, router Bob Pancakes, hook live; pass 1: asked 28 pass 0, EA calls 28 (56 plans) 120 ms, skipped 0, would 0, wall 130 ms; pass 2: asked 28 pass 0, EA calls 13 (26 plans) 50 ms, skipped 15, would 0, wall 55 ms; verdict: FIXED; total skipped probe 15 npc 0 hh 0, would 0, remembered 15, errors 0, EA calls 69 (138 plans) 200 ms"
+        ],
+        "noMatch": [
+          "windowreachmemo probe: switch off, router Bob Pancakes, hook live; pass 1: asked 28 pass 0, EA calls 28 (56 plans) 120 ms, skipped 0, would 0, wall 130 ms; pass 2: asked 28 pass 0, EA calls 28 (56 plans) 50 ms, skipped 0, would 15, wall 55 ms; verdict: BROKEN; total skipped probe 0 npc 0 hh 0, would 15, remembered 15, errors 0, EA calls 69 (138 plans) 200 ms",
+          "windowreachmemo probe: switch on, router Bob Pancakes, hook live; pass 1: asked 28 pass 0, EA calls 28 (56 plans) 120 ms, skipped 0, would 0, wall 130 ms; pass 2: asked 28 pass 0, EA calls 28 (56 plans) 50 ms, skipped 0, would 0, wall 55 ms; verdict: NOBUG; total skipped probe 0 npc 0 hh 0, would 0, remembered 15, errors 0, EA calls 69 (138 plans) 200 ms"
+        ]
+      },
+      "windowreachmemo result \\(switch off\\): would 8223=[1-9]": {
+        "match": [
+          "windowreachmemo result (switch off): would 8223=30, fixed 8220=0, errors 8225=0"
+        ],
+        "noMatch": [
+          "windowreachmemo result (switch off): would 8223=0, fixed 8220=0, errors 8225=0",
+          "windowreachmemo result (switch on): would 8223=30, fixed 8220=0, errors 8225=0"
+        ]
+      },
+      "windowreachmemo result \\(switch on\\): .*fixed 8220=[1-9]\\d*, errors 8225=0\\b": {
+        "match": [
+          "windowreachmemo result (switch on): would 8223=30, fixed 8220=30, errors 8225=0"
+        ],
+        "noMatch": [
+          "windowreachmemo result (switch on): would 8223=30, fixed 8220=0, errors 8225=0",
+          "windowreachmemo result (switch on): would 8223=30, fixed 8220=30, errors 8225=1",
+          "windowreachmemo result (switch off): would 8223=30, fixed 8220=30, errors 8225=0"
+        ]
+      },
+      "\"windowreachmemo\":false": {
+        "match": [
+          "{\"windowreachmemo\":false,\"windowreachmemohh\":false}"
+        ],
+        "noMatch": [
+          "{\"windowreachmemo\":true}"
+        ]
+      },
+      "\"windowreachmemo\":true": {
+        "match": [
+          "{\"windowreachmemo\":true,\"windowreachmemohh\":false}"
+        ],
+        "noMatch": [
+          "{\"windowreachmemo\":false}"
+        ]
+      }
+    }
+  },
+  {
+    "id": "windowreachmemohh-force",
+    "bug": "ExtinguishBase.RemoveFire re-plans a burning window's extinguish spot for the household firefighter on each pass; a window whose ring has no destination is planned again every time (docs/714)",
+    "fix": "ts3fixes WindowReachMemo.cs: windowreachmemohh (default off, needs windowreachmemo), docs/714",
+    "save": "Baseline-BP-Spring (Bridgeport: apartment lots)",
+    "note": "Case trace (ilspycmd, Windows.PlanRouteToExtinguish): one RadialRangeDestination plan at window height (cone toward the actor's room side), and only when it fails a second plan with the centre at terrain height; no other fallback. TestCanBeSetOnFire ends in PlanRouteToExtinguish(Sim.ActiveActor). A window whose ring has no valid point fails both with FailedBecauseNoDestinationSpecified (s2591 on a Bridgeport apartment lot: 15 of 28 windows), and only those are remembered. pick takes an apartment lot first (never the active home) with 6+ upper outside windows; reset empties the memo so each arm starts cold: pass 1 plans and remembers, passes 2-3 hit the memo (off: would, on: skipped). Read-only for the world: no window is lit. Household arm: 'hh N' calls the hooked EA Windows.PlanRouteToExtinguish(Sim.ActiveActor) directly (not inside TestCanBeSetOnFire), so the router is a household Sim acting on its own and only windowreachmemohh decides (windowreachmemo stays on in both arms; the hook installs only with kWindowReachMemo on at load). Pass 1 must find a no-destination window ('no dest [1-9]') or the arm shows no case.",
+    "expect": "hh off: 'verdict: BROKEN', would 8223 up. hh on: 'verdict: FIXED', household skipped 8222 up, errors 8225 = 0.",
+    "switches": [
+      "windowreachmemohh"
+    ],
+    "steps": [
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "setup": true,
+        "waitS": 2
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "windowreachmemo": true,
+          "windowreachmemohh": false
+        },
+        "waitS": 1,
+        "mustMatch": "\"windowreachmemohh\":false",
+        "note": "arm hh off (windowreachmemo on)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WindowReachMemoCheck",
+          "args": [
+            "reset"
+          ]
+        },
+        "max": 60000,
+        "note": "memo empty, hook live"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WindowReachMemoCheck",
+          "args": [
+            "pick"
+          ]
+        },
+        "max": 60000,
+        "note": "an apartment lot with 6+ upper outside windows"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WindowReachMemoCheck",
+          "args": [
+            "hh 3"
+          ]
+        },
+        "max": 60000,
+        "note": "hh off: 3 passes of EA's PlanRouteToExtinguish(active household Sim) over the lot's windows",
+        "mustMatch": "hh off, household router True, hook live; pass 1: asked [1-9]\\d* no dest [1-9].*verdict: BROKEN",
+        "waitS": 2
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WindowReachMemoCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "max": 60000,
+        "note": "hh off arm counters (also written to ts3native.log)",
+        "mustMatch": "windowreachmemohh result \\(switch off\\): would 8223=[1-9]"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "windowreachmemo": true,
+          "windowreachmemohh": true
+        },
+        "waitS": 1,
+        "mustMatch": "\"windowreachmemohh\":true",
+        "note": "arm hh on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WindowReachMemoCheck",
+          "args": [
+            "reset"
+          ]
+        },
+        "max": 60000,
+        "note": "each arm starts cold"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WindowReachMemoCheck",
+          "args": [
+            "hh 3"
+          ]
+        },
+        "max": 60000,
+        "note": "hh on: the same 3 passes",
+        "mustMatch": "hh on, household router True, hook live; pass 1: asked [1-9]\\d* no dest [1-9].*verdict: FIXED",
+        "waitS": 2
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WindowReachMemoCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "max": 60000,
+        "note": "hh on arm counters (also written to ts3native.log)",
+        "mustMatch": "windowreachmemohh result \\(switch on\\): .*fixed 8222=[1-9]\\d*, errors 8225=0\\b"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "windowreachmemo": false,
+          "windowreachmemohh": false
+        },
+        "waitS": 1,
+        "note": "switches back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "windowreachmemo": false,
+          "windowreachmemohh": false
+        },
+        "waitS": 1,
+        "note": "switches back to the default"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WindowReachMemoCheck",
+          "args": [
+            "reset"
+          ]
+        },
+        "max": 60000
+      }
+    ],
+    "regexCases": {
+      "hh off, household router True, hook live; pass 1: asked [1-9]\\d* no dest [1-9].*verdict: BROKEN": {
+        "match": [
+          "windowreachmemo hh: switch on, hh off, household router True, hook live; pass 1: asked 28 no dest 15, EA calls 28, skipped hh 0, would 0; pass 2: asked 28 no dest 15, EA calls 28, skipped hh 0, would 15; verdict: BROKEN; total skipped probe 0 npc 0 hh 0, would 15, remembered 15, errors 0, EA calls 41 (82 plans) 90 ms"
+        ],
+        "noMatch": [
+          "windowreachmemo hh: switch on, hh on, household router True, hook live; pass 1: asked 28 no dest 15, EA calls 28, skipped hh 0, would 0; pass 2: asked 28 no dest 15, EA calls 13, skipped hh 15, would 0; verdict: FIXED; total skipped probe 0 npc 0 hh 15, would 0, remembered 15, errors 0, EA calls 41 (82 plans) 90 ms",
+          "windowreachmemo hh: switch on, hh off, household router True, hook live; pass 1: asked 28 no dest 15, EA calls 28, skipped hh 0, would 0; pass 2: asked 28 no dest 15, EA calls 28, skipped hh 0, would 0; verdict: NOBUG; total skipped probe 0 npc 0 hh 0, would 0, remembered 15, errors 0, EA calls 41 (82 plans) 90 ms",
+          "windowreachmemo hh: switch on, hh off, household router True, hook live; pass 1: asked 28 no dest 0, EA calls 28, skipped hh 0, would 0; pass 2: asked 28 no dest 15, EA calls 28, skipped hh 0, would 15; verdict: BROKEN; total skipped probe 0 npc 0 hh 0, would 15, remembered 15, errors 0, EA calls 41 (82 plans) 90 ms"
+        ]
+      },
+      "hh on, household router True, hook live; pass 1: asked [1-9]\\d* no dest [1-9].*verdict: FIXED": {
+        "match": [
+          "windowreachmemo hh: switch on, hh on, household router True, hook live; pass 1: asked 28 no dest 15, EA calls 28, skipped hh 0, would 0; pass 2: asked 28 no dest 15, EA calls 13, skipped hh 15, would 0; verdict: FIXED; total skipped probe 0 npc 0 hh 15, would 0, remembered 15, errors 0, EA calls 41 (82 plans) 90 ms"
+        ],
+        "noMatch": [
+          "windowreachmemo hh: switch on, hh off, household router True, hook live; pass 1: asked 28 no dest 15, EA calls 28, skipped hh 0, would 0; pass 2: asked 28 no dest 15, EA calls 28, skipped hh 0, would 15; verdict: BROKEN; total skipped probe 0 npc 0 hh 0, would 15, remembered 15, errors 0, EA calls 41 (82 plans) 90 ms",
+          "windowreachmemo hh: switch on, hh on, household router True, hook live; pass 1: asked 28 no dest 15, EA calls 28, skipped hh 0, would 0; pass 2: asked 28 no dest 15, EA calls 28, skipped hh 0, would 0; verdict: NOBUG; total skipped probe 0 npc 0 hh 0, would 0, remembered 15, errors 0, EA calls 41 (82 plans) 90 ms"
+        ]
+      },
+      "windowreachmemohh result \\(switch off\\): would 8223=[1-9]": {
+        "match": [
+          "windowreachmemohh result (switch off): would 8223=15, fixed 8222=0, errors 8225=0"
+        ],
+        "noMatch": [
+          "windowreachmemohh result (switch off): would 8223=0, fixed 8222=0, errors 8225=0",
+          "windowreachmemo result (switch off): would 8223=15, fixed 8220=0, errors 8225=0"
+        ]
+      },
+      "windowreachmemohh result \\(switch on\\): .*fixed 8222=[1-9]\\d*, errors 8225=0\\b": {
+        "match": [
+          "windowreachmemohh result (switch on): would 8223=15, fixed 8222=15, errors 8225=0"
+        ],
+        "noMatch": [
+          "windowreachmemohh result (switch on): would 8223=15, fixed 8222=0, errors 8225=0",
+          "windowreachmemohh result (switch on): would 8223=15, fixed 8222=15, errors 8225=2",
+          "windowreachmemo result (switch on): would 8223=15, fixed 8220=15, errors 8225=0"
+        ]
+      },
+      "\"windowreachmemohh\":false": {
+        "match": [
+          "{\"windowreachmemo\":true,\"windowreachmemohh\":false}"
+        ],
+        "noMatch": [
+          "{\"windowreachmemohh\":true}"
+        ]
+      },
+      "\"windowreachmemohh\":true": {
+        "match": [
+          "{\"windowreachmemo\":true,\"windowreachmemohh\":true}"
+        ],
+        "noMatch": [
+          "{\"windowreachmemohh\":false}"
+        ]
+      }
+    }
   }
 ]

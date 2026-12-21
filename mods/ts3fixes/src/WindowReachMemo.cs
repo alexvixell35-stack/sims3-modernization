@@ -129,6 +129,10 @@ namespace Ts3Fixes
         //            FireFightingJob's WindowFires setup and of every SpreadWindowFire alarm, without its stop at the first
         //            pass), routed as EA routes it (Sim.ActiveActor); per pass: windows that pass, EA calls, ms, skips
         //   reset    empty the memo (each arm starts cold)
+        //   hh N     N passes of EA's Windows.PlanRouteToExtinguish(Sim.ActiveActor) called directly over the same windows: the
+        //            household firefighter's own extinguish plan (ExtinguishBase.RemoveFire's path, router = a household Sim),
+        //            judged by windowreachmemohh; per pass: no-destination answers, EA calls, household skips, would
+        //   result   one log line per switch: would [8223], fixed [8220] probe / [8222] household, errors [8225]
         // Read-only for the world: no window is lit (lighting by hand leaves them charred for the next arm).
         static Lot sWrmLot;
 
@@ -137,6 +141,12 @@ namespace Ts3Fixes
             int[] c = PatchCounters();
             return "skipped probe " + c[kWrm] + " npc " + c[kWrm + 1] + " hh " + c[kWrm + 2] + ", would " + c[kWrm + 3] + ", remembered " + c[kWrm + 4]
                 + ", errors " + c[kWrm + 5] + ", EA calls " + c[kWrm + 6] + " (" + (2 * c[kWrm + 6]) + " plans) " + c[kWrm + 7] + " ms";
+        }
+
+        // BROKEN: switch off and a remembered no-destination window was planned again; FIXED: switch on and it was skipped.
+        static string WrmVerdict(bool on, int skipped, int would)
+        {
+            return on ? (skipped > 0 && would == 0 ? "FIXED" : "NOBUG") : (would > 0 && skipped == 0 ? "BROKEN" : "NOBUG");
         }
 
         public static object WindowReachMemoCheck(string what)
@@ -168,6 +178,7 @@ namespace Ts3Fixes
                     StringBuilder sb = new StringBuilder("windowreachmemo probe: switch " + (ShortcutOn("windowreachmemo") ? "on" : "off") + ", router "
                         + (Sim.ActiveActor != null ? Sim.ActiveActor.FullName : "none") + ", hook " + (sWrmInstalled ? "live" : "NOT installed"));
                     int[] c = PatchCounters();
+                    int sk00 = c[kWrm], wo00 = c[kWrm + 3];
                     for (int p = 1; p <= passes; p++)
                     {
                         int calls0 = c[kWrm + 6], ms0 = c[kWrm + 7], sk0 = c[kWrm], wo0 = c[kWrm + 3], ok = 0, asked = 0;
@@ -182,9 +193,47 @@ namespace Ts3Fixes
                           .Append(" (").Append(2 * (c[kWrm + 6] - calls0)).Append(" plans) ").Append(c[kWrm + 7] - ms0).Append(" ms, skipped ").Append(c[kWrm] - sk0)
                           .Append(", would ").Append(c[kWrm + 3] - wo0).Append(", wall ").Append(unchecked(System.Environment.TickCount - t0)).Append(" ms");
                     }
-                    return sb.Append("; total ").Append(WrmCounters()).ToString();
+                    return sb.Append("; verdict: ").Append(WrmVerdict(ShortcutOn("windowreachmemo"), c[kWrm] - sk00, c[kWrm + 3] - wo00))
+                        .Append("; total ").Append(WrmCounters()).ToString();
                 }
-                return "windowreachmemo <pick|probe N|reset>";
+                if (what.StartsWith("hh"))
+                {
+                    int passes = 1;
+                    if (what.Length > 3) int.TryParse(what.Substring(3), out passes);
+                    Sim a = Sim.ActiveActor;
+                    if (a == null) return "windowreachmemo hh: NO CASE (no active Sim)";
+                    StringBuilder sb = new StringBuilder("windowreachmemo hh: switch " + (ShortcutOn("windowreachmemo") ? "on" : "off") + ", hh "
+                        + (ShortcutOn("windowreachmemohh") ? "on" : "off") + ", household router " + IsPlayerSim(a) + ", hook " + (sWrmInstalled ? "live" : "NOT installed"));
+                    int[] c = PatchCounters();
+                    int hh00 = c[kWrm + 2], wo00 = c[kWrm + 3];
+                    for (int p = 1; p <= passes; p++)
+                    {
+                        int calls0 = c[kWrm + 6], hh0 = c[kWrm + 2], wo0 = c[kWrm + 3], asked = 0, noDest = 0;
+                        foreach (Windows w in sWrmLot.GetObjects<Windows>())
+                        {
+                            if (w == null || w.HasBeenDestroyed || w.IsOnFire()) continue;
+                            asked++;
+                            Route r = w.PlanRouteToExtinguish(a);  // the hooked EA method, called directly
+                            if (r != null && r.PlanResult.mType == RoutePlanResultType.FailedBecauseNoDestinationSpecified) noDest++;
+                        }
+                        sb.Append("; pass ").Append(p).Append(": asked ").Append(asked).Append(" no dest ").Append(noDest).Append(", EA calls ").Append(c[kWrm + 6] - calls0)
+                          .Append(", skipped hh ").Append(c[kWrm + 2] - hh0).Append(", would ").Append(c[kWrm + 3] - wo0);
+                    }
+                    return sb.Append("; verdict: ").Append(WrmVerdict(ShortcutOn("windowreachmemo") && ShortcutOn("windowreachmemohh"), c[kWrm + 2] - hh00, c[kWrm + 3] - wo00))
+                        .Append("; total ").Append(WrmCounters()).ToString();
+                }
+                if (what == "result")
+                {
+                    int[] c = PatchCounters();
+                    string l1 = "windowreachmemo result (switch " + (ShortcutOn("windowreachmemo") ? "on" : "off") + "): would 8223=" + c[kWrm + 3]
+                        + ", fixed 8220=" + c[kWrm] + ", errors 8225=" + c[kWrm + 5];
+                    string l2 = "windowreachmemohh result (switch " + (ShortcutOn("windowreachmemo") && ShortcutOn("windowreachmemohh") ? "on" : "off") + "): would 8223="
+                        + c[kWrm + 3] + ", fixed 8222=" + c[kWrm + 2] + ", errors 8225=" + c[kWrm + 5];
+                    DiagLine(l1);
+                    DiagLine(l2);
+                    return l1 + "; " + l2;
+                }
+                return "windowreachmemo <pick|probe N|hh N|reset|result>";
             }
             catch (Exception e) { return "windowreachmemo " + what + ": error " + e.GetType().Name + " " + e.Message; }
         }
