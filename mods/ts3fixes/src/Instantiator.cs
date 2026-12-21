@@ -898,7 +898,7 @@ namespace Ts3Fixes
         [Tunable] public static bool kLifeguardSurvey = true;    // lifeguardsurvey (docs/582 §7): completed lifeguard beach survey's repeating event alarm removed (EA left it throwing forever); load removes saved orphans
         [Tunable] public static bool kMoonRiseListener = true;    // moonriselistener (docs/582 §8): fairy / werewolf kMoonRise listener removed before EA re-adds it at each instantiation
         [Tunable] public static bool kHolidayLights = true;    // holidaylights (docs/582 §9): holiday house lights: pulse of at least 1, held trickle alarm removed before re-add and unsaved; load removes orphan trickle alarms
-        [Tunable] public static bool kHolidayDayCount = false;    // holidaydaycount (docs/2158): HolidayManager day count from whole days, so Trick or Treat stays offered all Spooky Day
+        [Tunable] public static bool kHolidayDayCount = true;    // ON (EA intent, 2026-12-21); holidaydaycount (docs/2158): HolidayManager day count from whole days, so Trick or Treat stays offered all Spooky Day
         [Tunable] public static bool kDoorLockOwner = true;    // doorlockowner (docs/582 B4 §1): door locks to a dead or moved-out owner opened, re-pointed or pruned (household-visible)
         [Tunable] public static bool kElevatorKitten = true;    // elevatorkitten (docs/582 B4 §2): kittens and puppies refused by the elevator route planner as the doors refuse them
         [Tunable] public static bool kElevatorResetRiders = true;    // elevatorresetriders (docs/582 B4 §3): riders waiting in a resetting elevator get the failsafe reset at once, not after 30 sim-minutes (household-visible)
