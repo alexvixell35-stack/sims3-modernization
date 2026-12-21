@@ -18,7 +18,10 @@ namespace Ts3Fixes
     // then charges only the hours past the ones already charged for that (attempter, celebrity) and attempt stamp.
     // shortcut: the charged-up-to hours are a static dictionary, not saved; after a reload the first re-show charges the whole
     // span once more (EA's own amount, so at worst the old bug once per load); upgrade by saving it with the manager.
-    // No counters, nothing saved; numbers are statics read by CelFix1214Check.
+    // Nothing saved. Counters (block 23680-23719): [23680] would (switch off: EA charged hours already charged), [23681] would hh
+    // (household attempter, hh off), [23682] fixed (EA would have charged more than the hook did), [23683] charged (the hook
+    // charged new hours), [23684] errors. The off-path detection is the same CfOwed read; its only write is our own
+    // charged-up-to record (EA charged up to now), so a later switch-on starts from the right hours. CelFix1214Check reads them.
     public static partial class Fixes
     {
         static readonly FieldInfo sCfAttempts = typeof(CelebrityManager).GetField("mImpressAttempts", kInstAll);
@@ -28,7 +31,7 @@ namespace Ts3Fixes
         static FieldInfo sCfStamp;  // ImpressAttempt.Timestamp (internal class), found on first use
         static readonly Dictionary<string, KeyValuePair<long, float>> sCfCharged = new Dictionary<string, KeyValuePair<long, float>>();
         static int sCfLogFrom = -1, sCfLogTo = -1;
-        static int sCfCut, sCfErrors;
+        const int kCfWould = 23680, kCfWouldHh = 23681, kCfFixed = 23682, kCfCharged = 23683, kCfErrors = 23684;
 
         static void ApplyCelFix1214()
         {
@@ -41,12 +44,29 @@ namespace Ts3Fixes
         {
             public static bool TryHook(Sim simAttemptingImpress, Sim celebrity, bool decayImpressPoints, out uint impressPoints)
             {
-                if (!decayImpressPoints || !CfGate(simAttemptingImpress)) return TryOrig(simAttemptingImpress, celebrity, decayImpressPoints, out impressPoints);
+                if (!decayImpressPoints) return TryOrig(simAttemptingImpress, celebrity, decayImpressPoints, out impressPoints);
+                int[] c = PatchCounters();
+                int gate = CfGate(simAttemptingImpress);
+                if (gate != 0)
+                {
+                    if (gate > 0)  // switch (or hh twin) off: EA's charge, count a re-charge of hours already charged
+                        try
+                        {
+                            uint ea;
+                            if (Relationship.Get(simAttemptingImpress, celebrity, false) != null && CfOwed(simAttemptingImpress, celebrity, out ea) < ea)
+                                c[gate == 2 ? kCfWouldHh : kCfWould]++;
+                        }
+                        catch (ResetException) { throw; }
+                        catch (Exception) { c[kCfErrors]++; }
+                    return TryOrig(simAttemptingImpress, celebrity, decayImpressPoints, out impressPoints);
+                }
                 bool ok = TryOrig(simAttemptingImpress, celebrity, false, out impressPoints);
                 if (!ok) return false;
                 try
                 {
-                    uint owed = CfOwed(simAttemptingImpress, celebrity);
+                    uint ea;
+                    uint owed = CfOwed(simAttemptingImpress, celebrity, out ea);
+                    if (owed < ea) c[kCfFixed]++;
                     if (owed > 0u)
                     {
                         Relationship rel = Relationship.Get(simAttemptingImpress, celebrity, false);
@@ -54,25 +74,34 @@ namespace Ts3Fixes
                         {
                             sCfSub.Invoke(rel, new object[] { owed });
                             impressPoints = rel.LTR.ImpressCelebrityPoints;
-                            sCfCut++;
+                            c[kCfCharged]++;
                         }
                     }
                 }
-                catch (Exception) { sCfErrors++; }
+                catch (ResetException) { throw; }
+                catch (Exception) { c[kCfErrors]++; }
                 return true;
             }
             public static bool TryOrig(Sim simAttemptingImpress, Sim celebrity, bool decayImpressPoints, out uint impressPoints) { impressPoints = 0u; return false; } // receives CelebrityManager.TryGetImpressCelebrityPoints's original body
         }
 
-        static bool CfGate(Sim a)
+        // 0 = the fix runs; 1 = switch off (would); 2 = household attempter with the hh twin off (would hh); -1 = members missing
+        static int CfGate(Sim a)
         {
-            try { return ShortcutOn("impressdecayonce") && (ShortcutOn("impressdecayoncehh") || !IsPlayerDesc(a.SimDescription)) && sCfAttempts != null && sCfMin != null && sCfRate != null && sCfSub != null; }
-            catch (Exception) { return false; }
+            try
+            {
+                if (sCfAttempts == null || sCfMin == null || sCfRate == null || sCfSub == null) return -1;
+                if (!ShortcutOn("impressdecayonce")) return 1;
+                return ShortcutOn("impressdecayoncehh") || !IsPlayerDesc(a.SimDescription) ? 0 : 2;
+            }
+            catch (Exception) { return -1; }
         }
 
-        // points not yet charged for this attempter's newest attempt on the celebrity (EA's choice of attempt: the last one)
-        static uint CfOwed(Sim a, Sim c)
+        // points not yet charged for this attempter's newest attempt on the celebrity (EA's choice of attempt: the last one);
+        // ea = what EA's own decay charges on this call ((elapsed - min) * rate, truncated)
+        static uint CfOwed(Sim a, Sim c, out uint ea)
         {
+            ea = 0u;
             IDictionary d = sCfAttempts.GetValue(c.CelebrityManager) as IDictionary;
             ulong id = a.SimDescription.SimDescriptionId;
             if (d == null || !d.Contains(id)) return 0u;
@@ -83,6 +112,7 @@ namespace Ts3Fixes
             DateAndTime ts = (DateAndTime)sCfStamp.GetValue(last);
             float e = SimClock.ElapsedTime(TimeUnit.Hours, ts);
             float min = (float)sCfMin.GetValue(null), rate = (float)sCfRate.GetValue(null);
+            if (e >= min) ea = (uint)((e - min) * rate);
             string key = id + ":" + c.SimDescription.SimDescriptionId;
             KeyValuePair<long, float> st;
             float applied = sCfCharged.TryGetValue(key, out st) && st.Key == (long)ts.Ticks ? st.Value : min;
@@ -104,10 +134,22 @@ namespace Ts3Fixes
             return m.Count == 0 ? "none" : string.Join("; ", m.ToArray());
         }
 
+        // 'status': swaps, counters, tracked records. 'result': one line "impressdecayonce result (switch on|off): would 23680=,
+        // would hh 23681=, fixed 23682=, charged 23683=, errors 23684=" (also to ts3native.log for the queue's logRequire)
         public static string CelFix1214Check(string op)
         {
-            if (op != "status") return "celfix1214 <status>";
-            return "celfix1214: status hooks=" + EpSwapCount(typeof(CfHooks)) + "/1 missed=" + CfMissed() + " charged-less=" + sCfCut + " tracked=" + sCfCharged.Count + " errors=" + sCfErrors
+            int[] c = PatchCounters();
+            if (op == "result")
+            {
+                string line = "impressdecayonce result (switch " + (ShortcutOn("impressdecayonce") ? "on" : "off") + "): would " + kCfWould + "=" + c[kCfWould]
+                    + ", would hh " + kCfWouldHh + "=" + c[kCfWouldHh] + ", fixed " + kCfFixed + "=" + c[kCfFixed] + ", charged " + kCfCharged + "=" + c[kCfCharged]
+                    + ", errors " + kCfErrors + "=" + c[kCfErrors];
+                DiagLine(line);
+                return line;
+            }
+            if (op != "status") return "celfix1214 <status|result>";
+            return "celfix1214: status hooks=" + EpSwapCount(typeof(CfHooks)) + "/1 missed=" + CfMissed() + " charged-less=" + c[kCfFixed] + " charged=" + c[kCfCharged]
+                + " would=" + c[kCfWould] + " would_hh=" + c[kCfWouldHh] + " tracked=" + sCfCharged.Count + " errors=" + c[kCfErrors]
                 + " not-found=" + (sCfAttempts == null || sCfMin == null || sCfRate == null || sCfSub == null ? "member" : "none") + " switches=" + (ShortcutOn("impressdecayonce") ? "1" : "0");
         }
     }
