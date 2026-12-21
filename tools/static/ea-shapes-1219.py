@@ -35,6 +35,10 @@ Round 4 (EP8 / stuff-pack hunt):
                                 array for the rest of the session (Seasons lightning strike weights, fairy gift weights)
   cumulative-elapsed-decrement  `x -= (now - start).Minute` or `x -= ElapsedTime(.., start)` in a loop callback
                                 whose start stamp is never moved: subtracts the running total each tick (HalfPipe turn)
+Round 5 (angles-C 1221):
+  claim-then-partial-release    `X.F = Actor;` then early returns where some release `X.F = null` and one does not:
+                                the claim stays and the object's Test refuses every Sim (SkeeBall PlaySkeeBall.Run
+                                WaitForTurn return, docs/2310)
 Hits are candidates, ranked; confirm each one in the decompiled code.
 """
 import collections
@@ -1160,6 +1164,40 @@ def run_semgrep(root, hits):
         hits.append((cid, 2, p, ln, txt[:140]))
 
 
+
+CLAIM_SET = re.compile(r'^\s*([\w\.]+\.\w+)\s*=\s*(?:Actor|actor|a|sim|base\.Actor|this\.Actor)\s*;')
+CLAIM_RET = re.compile(r'^\s*return\s+(?:false|null|ExitReason\.\w+)?\s*;')
+
+
+def claim_release(path, lines, spans, hits):
+    """claim-then-partial-release: a method claims an object for the actor (`Target.F = Actor;`) and then has early
+    returns, some preceded in their own block by `Target.F = null;` and at least one not. EA's own released returns show
+    the intent; the unreleased one leaves the claim, and a Test on the field refuses the object to every Sim (SkeeBall
+    PlaySkeeBall.Run after a failed WaitForTurn, docs/2310)."""
+    for a, b in spans:
+        for i in range(a, b + 1):
+            m = CLAIM_SET.match(lines[i])
+            if not m or m.group(1).split('.')[-1] in ('Actor', 'mActor'):
+                continue
+            clr = re.compile(r'^\s*' + re.escape(m.group(1)) + r'\s*=\s*null\s*;')
+            released, unreleased = 0, []
+            for j in range(i + 1, b - 1):
+                if not CLAIM_RET.match(lines[j]):
+                    continue
+                k, rel = j - 1, False
+                while k > i and lines[k].strip() != '{':
+                    if clr.match(lines[k]):
+                        rel = True
+                    k -= 1
+                if rel:
+                    released += 1
+                else:
+                    unreleased.append(j)
+            if released and unreleased:
+                hits.append(('claim-then-partial-release', 3, path, unreleased[0] + 1,
+                             f'{m.group(1)} claimed at line {i + 1}; {released} early return(s) release it, this one does not'))
+
+
 def main(argv):
     args = [a for a in argv if not a.startswith('--')]
     opts = dict(zip(argv, argv[1:]))
@@ -1200,6 +1238,7 @@ def main(argv):
         mixed_sum(p, lines, sp, mv, hits)
         alias_write(p, lines, sp, hits)
         elapsed_decrement(p, lines, sp, hits)
+        claim_release(p, lines, sp, hits)
     lis, other = listeners(files_text, hits)
     for x, where in sorted(lis.items()):
         if other[x] == 0:
