@@ -255808,5 +255808,186 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "photopose-forced",
+    "bug": "docs/2086: Pose for Photo: a Sim joining another poser walks a route EA built and planned with the other poser's CreateRoute (start = where the other Sim stands); LoopDel also changes the pose state every tick",
+    "fix": "ts3fixes PhotoPose.cs: photopose (default off), docs/2086",
+    "save": "Baseline-BP (any world; base game Photography.Pose, no camera needed)",
+    "note": "Case trace (ilspycmd, Photography+Pose): Run reads only Definition.PosingForSim, then for every Sim in Queries.GetObjects<Sim>(P.Position, kMaxWaitDistance=10) whose CurrentInteraction is a Pose with mPosingForSim == P it builds sim.CreateRoute() (the other poser's route) and has Actor.DoRoute it. repro_photopose start makes three fresh NPC adults (P, A, B within 10 m of P) and queues EA's new Pose.Definition(P) on A (target = A, as Photography.AskToPose does); join checks A is posing for P (a_posing) and queues the same on B. B's Run then has others = [A]: off -> PhotoPoseCore.DecideJoin gives kWould, photopose_would [9966] +1 and EA's Run runs; on -> kOwnRoute, photopose_ownroute [9965] +1 and B walks its own route. While posing, LoopDel also counts photopose_early [9969] (off) / photopose_held [9967] (on). NPCs only, all Sims are in scope (no hh switch). Built 2026-12-21 from code, not yet run in game.",
+    "expect": "OFF arm: photopose_would >= 1, EA's behaviour kept; ON arm: photopose_ownroute >= 1; photopose_errors 0. Built from code (repro-1221), not yet run in game.",
+    "fixesRequire": "photopose_would>=1,photopose_ownroute>=1,photopose_errors<1",
+    "regexCases": {
+      "\"photopose\":false": {
+        "match": [
+          "{\"applied\":\"x\",\"photopose\":false,\"photopose_errors\":0}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"x\",\"photopose\":true,\"photopose_errors\":0}"
+        ]
+      },
+      "\"a_queued\":true": {
+        "match": [
+          "{\"phase\":\"start\",\"p\":\"P Q\",\"a\":\"A B\",\"b\":\"C D\",\"a_queued\":true}"
+        ],
+        "noMatch": [
+          "{\"phase\":\"start\",\"p\":\"P Q\",\"a\":\"A B\",\"b\":\"C D\",\"a_queued\":false}"
+        ]
+      },
+      "\"a_posing\":true": {
+        "match": [
+          "{\"phase\":\"join\",\"a_posing\":true,\"b_queued\":true}"
+        ],
+        "noMatch": [
+          "{\"phase\":\"join\",\"a_posing\":false,\"b_queued\":true}"
+        ]
+      },
+      "\"photopose_would\":[1-9]": {
+        "match": [
+          "{\"applied\":\"\",\"photopose_would\":1,\"photopose_errors\":0}",
+          "{\"photopose_would\":12}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"\",\"photopose_would\":0,\"photopose_errors\":0}"
+        ]
+      },
+      "\"photopose\":true": {
+        "match": [
+          "{\"applied\":\"x\",\"photopose\":true,\"photopose_errors\":0}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"x\",\"photopose\":false,\"photopose_errors\":0}"
+        ]
+      },
+      "\"photopose_ownroute\":[1-9]": {
+        "match": [
+          "{\"applied\":\"\",\"photopose_ownroute\":1,\"photopose_errors\":0}",
+          "{\"photopose_ownroute\":12}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"\",\"photopose_ownroute\":0,\"photopose_errors\":0}"
+        ]
+      },
+      "\"photopose_errors\":0[,}]": {
+        "match": [
+          "{\"photopose_ownroute\":1,\"photopose_errors\":0,\"x\":1}",
+          "{\"photopose_errors\":0}"
+        ],
+        "noMatch": [
+          "{\"photopose_ownroute\":1,\"photopose_errors\":3}",
+          "{\"photopose_errors\":10}"
+        ]
+      }
+    },
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "photopose": false
+        },
+        "note": "OFF arm: switch read-back",
+        "mustMatch": "\"photopose\":false",
+        "waitS": 1,
+        "max": 300
+      },
+      {
+        "cmd": "repro_photopose",
+        "args": {
+          "phase": "start"
+        },
+        "note": "OFF arm: three fresh NPCs; EA's Photography.Pose for P queued on A",
+        "mustMatch": "\"a_queued\":true",
+        "waitS": 6,
+        "hollow": "A's Pose was not queued",
+        "max": 300
+      },
+      {
+        "cmd": "repro_photopose",
+        "args": {
+          "phase": "join"
+        },
+        "note": "OFF arm: A poses for P; the same Pose queued on B, whose Run finds A",
+        "mustMatch": "\"a_posing\":true",
+        "waitS": 8,
+        "hollow": "A was not posing for P when B joined",
+        "max": 300
+      },
+      {
+        "cmd": "patches",
+        "args": {},
+        "note": "OFF: would-fix counted, EA's behaviour kept",
+        "mustMatch": "\"photopose_would\":[1-9]",
+        "waitS": 1,
+        "max": 300
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "photopose": true
+        },
+        "note": "ON arm: switch read-back",
+        "mustMatch": "\"photopose\":true",
+        "waitS": 1,
+        "max": 300
+      },
+      {
+        "cmd": "repro_photopose",
+        "args": {
+          "phase": "start"
+        },
+        "note": "ON arm: three fresh NPCs; EA's Photography.Pose for P queued on A (fresh state)",
+        "mustMatch": "\"a_queued\":true",
+        "waitS": 6,
+        "hollow": "A's Pose was not queued",
+        "max": 300
+      },
+      {
+        "cmd": "repro_photopose",
+        "args": {
+          "phase": "join"
+        },
+        "note": "ON arm: A poses for P; the same Pose queued on B, whose Run finds A (fresh state)",
+        "mustMatch": "\"a_posing\":true",
+        "waitS": 8,
+        "hollow": "A was not posing for P when B joined",
+        "max": 300
+      },
+      {
+        "cmd": "patches",
+        "args": {},
+        "note": "ON: fixed counted",
+        "mustMatch": "\"photopose_ownroute\":[1-9]",
+        "waitS": 1,
+        "max": 300
+      },
+      {
+        "cmd": "patches",
+        "args": {},
+        "note": "ON: errors 0",
+        "mustMatch": "\"photopose_errors\":0[,}]",
+        "waitS": 1,
+        "max": 300
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "photopose": false
+        },
+        "note": "back to the branch defaults (Instantiator.cs)",
+        "waitS": 1,
+        "max": 300
+      },
+      {
+        "cmd": "repro_photopose",
+        "args": {
+          "phase": "end"
+        },
+        "note": "remove the three NPCs",
+        "waitS": 1,
+        "max": 300
+      }
+    ]
   }
 ]
