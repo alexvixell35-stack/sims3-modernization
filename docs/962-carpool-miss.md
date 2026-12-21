@@ -62,7 +62,16 @@ Both hooks call EA's body first and act only when it returns false.
 | 6927 | the queue refused the push |
 | 6928 | errors |
 
-## 5. Game check still to do
+## 5. Forced repro (2026-12-21)
+
+Repro `carpoolmisshh-force`, queue `tools/harness/queues/force-pr931-1221.json` (job `force-carpoolmisshh`). Agent step
+`carpoolmisshh_force` boxes a household Sim in at home with eight fridges, puts one of EA's NPC cars 15 m away and queues
+EA's own `GetInCarpool` (pick-up). The route to the car fails. Off: nothing is queued after the ride (`verdict: BROKEN`,
+`carpoolmisshh_would` 6921). On: the work interaction is queued, or EA's alarm is set when too early (`verdict: FIXED`,
+6920 or 6926). `CarpoolMissCheck result` logs one line: `carpoolmisshh result (switch on|off): would 6921=n, fixed 6920=n,
+errors 6928=n, alarm 6926=n, ...`. Built from code, not yet run in game.
+
+## 5a. Game check still to do (case B, player cancel)
 
 A package with `kCarpoolMissHh` True, a household with a carpool job and a school child, the front path blocked before
 the car arrives (a fence around the Sim). Expect 6920 > 0 and the Sim leaving for work once the path is free; with the

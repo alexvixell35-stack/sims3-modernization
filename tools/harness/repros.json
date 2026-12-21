@@ -183121,16 +183121,16 @@
       {
         "cmd": "patches",
         "args": {
-          "carpoolmisshh": false
+          "carpoolmisshh": true
         },
-        "note": "back to the default"
+        "note": "back to the default (on since 2026-12-21)"
       }
     ],
     "cleanup": [
       {
         "cmd": "patches",
         "args": {
-          "carpoolmisshh": false
+          "carpoolmisshh": true
         }
       }
     ]
@@ -183204,19 +183204,408 @@
       {
         "cmd": "patches",
         "args": {
-          "sureshotkeep": false
+          "sureshotkeep": true
         },
-        "note": "back to the default"
+        "note": "back to the default (on since 2026-12-21)"
       }
     ],
     "cleanup": [
       {
         "cmd": "patches",
         "args": {
-          "sureshotkeep": false
+          "sureshotkeep": true
         }
       }
     ]
+  },
+  {
+    "id": "carpoolmisshh-force",
+    "bug": "A household Sim whose carpool / school bus ride fails before the Sim holds the car (the route to the car fails) gets no other push to work that day: for a carpool Sim EA shows the carpool notice instead of the go-to-work alarm (docs/962 case A)",
+    "fix": "ts3fixes CarpoolMiss.cs: carpoolmisshh (default on since 2026-12-21), docs/962: after a failed ride from home, EA's own work interaction is added at the end of the queue (or EA's go-to-work alarm when it is too early)",
+    "save": "Baseline-SV-Spring",
+    "note": "Case trace (decompiled CarpoolManager.cs / Vehicle.cs): GetInCarpool.Run (pick-up) changes outfit, teleports only when the car is not connected by land, then runs GetInCarPassenger -> Vehicle.RouteToAndGetIn -> PrePutIn, which routes to a 2 m..kVehicleGetInRadius ring round the car when the Sim is over kPrePutInDistance (10 m) away; a failed DoRoute returns false and Run returns false with RouteFailed, the Sim not in the car. EA has no other fallback: DoCarpoolPickupAndDropoff only re-pushes work for riders that skip the car or are still referenced by it, and Occupation skipped the go-to-work alarm for this carpool Sim. The force step builds exactly that: the Sim boxed in by eight fridges (box_in; every plan fails, gated by \"boxed\":true), one of EA's NPC cars 15 m away on land connected to the Sim, and EA's own GetInCarpool.Definition(riders = the Sim, pick-up) queued as the carpool queues it. Off: nothing is queued after the ride (BROKEN, would 6921). On: the work interaction is queued (or EA's go-to-work alarm set when too early) (FIXED, fixed 6920 or alarm 6926). Needs a household Sim at home with a work or school day in the save (setup fails the job otherwise). Built 2026-12-21 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. carpoolmisshh_would >= 1 (off), carpoolmisshh_fixed or carpoolmisshh_alarm >= 1 (on)",
+    "switches": [
+      "carpoolmisshh"
+    ],
+    "steps": [
+      {
+        "cmd": "carpoolmisshh_force",
+        "args": {
+          "op": "setup"
+        },
+        "mustMatch": "\"boxed\":true",
+        "setup": true,
+        "note": "picks a household Sim at home with a work/school day, boxes it in with eight fridges (box_in), autonomy off"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "carpoolmisshh": false
+        },
+        "mustMatch": "\"carpoolmisshh\":false",
+        "note": "off arm: EA path"
+      },
+      {
+        "cmd": "carpoolmisshh_force",
+        "args": {
+          "op": "trigger"
+        },
+        "note": "EA NPC car 15 m away, EA GetInCarpool (pick-up) queued; the route to the car fails",
+        "until": {
+          "cmd": "carpoolmisshh_force",
+          "args": {
+            "op": "poll"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 90
+        }
+      },
+      {
+        "cmd": "carpoolmisshh_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CarpoolMissCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "carpoolmisshh": true
+        },
+        "mustMatch": "\"carpoolmisshh\":true",
+        "note": "on arm"
+      },
+      {
+        "cmd": "carpoolmisshh_force",
+        "args": {
+          "op": "setup"
+        },
+        "mustMatch": "\"boxed\":true",
+        "note": "same Sim and box, counters snapshotted again"
+      },
+      {
+        "cmd": "carpoolmisshh_force",
+        "args": {
+          "op": "trigger"
+        },
+        "note": "EA NPC car 15 m away, EA GetInCarpool (pick-up) queued; the route to the car fails",
+        "until": {
+          "cmd": "carpoolmisshh_force",
+          "args": {
+            "op": "poll"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 90
+        }
+      },
+      {
+        "cmd": "carpoolmisshh_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CarpoolMissCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): would \\d+=\\d+, (fixed \\d+=[1-9]\\d*, errors \\d+=0, alarm \\d+=\\d+|fixed \\d+=\\d+, errors \\d+=0, alarm \\d+=[1-9]\\d*),"
+      },
+      {
+        "cmd": "carpoolmisshh_force",
+        "args": {
+          "op": "cleanup"
+        },
+        "note": "car and fridges removed, autonomy back on"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "carpoolmisshh": true
+        },
+        "mustMatch": "\"carpoolmisshh\":true",
+        "note": "back to the default (on)"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "carpoolmisshh_force",
+        "args": {
+          "op": "cleanup"
+        }
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "carpoolmisshh": true
+        }
+      }
+    ],
+    "regexCases": {
+      "\"carpoolmisshh\":false": {
+        "match": [
+          "{\"applied\":1,\"carpoolmisshh\":false,\"x\":false}"
+        ],
+        "noMatch": [
+          "{\"applied\":1,\"carpoolmisshh\":true}"
+        ]
+      },
+      "\"carpoolmisshh\":true": {
+        "match": [
+          "{\"applied\":1,\"carpoolmisshh\":true,\"x\":false}"
+        ],
+        "noMatch": [
+          "{\"applied\":1,\"carpoolmisshh\":false}"
+        ]
+      },
+      "\"boxed\":true": {
+        "match": [
+          "{\"sim\":\"Bella Goth\",\"ride\":\"carpool\",\"allowed_now\":true,\"boxed\":true}"
+        ],
+        "noMatch": [
+          "{\"boxed\":false}"
+        ]
+      },
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "carpoolmisshh force (switch off): Bella Goth (household, carpool) boxed in at home: ride ended without a seat, exit RouteFailed, work queued False, go-to-work alarm set False, counters would +1 fixed +0 alarm +0 chosen +0 not work +0 errors +0; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "carpoolmisshh force (switch on): Bella Goth (household, carpool) boxed in at home: ride ended without a seat, exit RouteFailed, work queued True, go-to-work alarm set False, counters would +0 fixed +1 alarm +0 chosen +0 not work +0 errors +0; verdict: FIXED",
+          "carpoolmisshh force (switch off): Bella Goth (household, carpool) boxed in at home: ride ended without a seat, exit RouteFailed, work queued False, go-to-work alarm set False, counters would +0 fixed +0 alarm +0 chosen +0 not work +0 errors +0; verdict: NOBUG"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "carpoolmisshh force (switch on): Bella Goth (household, carpool) boxed in at home: ride ended without a seat, exit RouteFailed, work queued True, go-to-work alarm set False, counters would +0 fixed +1 alarm +0 chosen +0 not work +0 errors +0; verdict: FIXED",
+          "carpoolmisshh force (switch on): Bella Goth (household, carpool) boxed in at home: ride ended without a seat, exit RouteFailed, work queued False, go-to-work alarm set True, counters would +0 fixed +0 alarm +1 chosen +0 not work +0 errors +0; verdict: FIXED"
+        ],
+        "noMatch": [
+          "carpoolmisshh force (switch off): Bella Goth (household, carpool) boxed in at home: ride ended without a seat, exit RouteFailed, work queued False, go-to-work alarm set False, counters would +1 fixed +0 alarm +0 chosen +0 not work +0 errors +0; verdict: BROKEN",
+          "carpoolmisshh force (switch on): Bella Goth (household, carpool) boxed in at home: ride ended without a seat, exit RouteFailed, work queued False, go-to-work alarm set False, counters would +0 fixed +0 alarm +0 chosen +0 not work +0 errors +0; verdict: NOBUG"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "carpoolmisshh result (switch off): would 6921=1, fixed 6920=0, errors 6928=0, alarm 6926=0, chosen exit 6922=0, not work 6923=0, riders after no car 6924=0, cars that never arrived 6925=0, refused 6927=0; carpoolmisshh hooks: swaps 2/2"
+        ],
+        "noMatch": [
+          "carpoolmisshh result (switch off): would 6921=0, fixed 6920=0, errors 6928=0, alarm 6926=0, chosen exit 6922=0, not work 6923=0, riders after no car 6924=0, cars that never arrived 6925=0, refused 6927=0; carpoolmisshh hooks: swaps 2/2",
+          "carpoolmisshh result (switch on): would 6921=1, fixed 6920=0, errors 6928=0, alarm 6926=0, chosen exit 6922=0, not work 6923=0, riders after no car 6924=0, cars that never arrived 6925=0, refused 6927=0; carpoolmisshh hooks: swaps 2/2"
+        ]
+      },
+      "\\(switch on\\): would \\d+=\\d+, (fixed \\d+=[1-9]\\d*, errors \\d+=0, alarm \\d+=\\d+|fixed \\d+=\\d+, errors \\d+=0, alarm \\d+=[1-9]\\d*),": {
+        "match": [
+          "carpoolmisshh result (switch on): would 6921=1, fixed 6920=1, errors 6928=0, alarm 6926=0, chosen exit 6922=0, not work 6923=0, riders after no car 6924=0, cars that never arrived 6925=0, refused 6927=0; carpoolmisshh hooks: swaps 2/2",
+          "carpoolmisshh result (switch on): would 6921=1, fixed 6920=0, errors 6928=0, alarm 6926=1, chosen exit 6922=0, not work 6923=0, riders after no car 6924=0, cars that never arrived 6925=0, refused 6927=0; carpoolmisshh hooks: swaps 2/2"
+        ],
+        "noMatch": [
+          "carpoolmisshh result (switch on): would 6921=1, fixed 6920=0, errors 6928=0, alarm 6926=0, chosen exit 6922=0, not work 6923=0, riders after no car 6924=0, cars that never arrived 6925=0, refused 6927=0; carpoolmisshh hooks: swaps 2/2",
+          "carpoolmisshh result (switch on): would 6921=1, fixed 6920=1, errors 6928=1, alarm 6926=0, chosen exit 6922=0, not work 6923=0, riders after no car 6924=0, cars that never arrived 6925=0, refused 6927=0; carpoolmisshh hooks: swaps 2/2",
+          "carpoolmisshh result (switch off): would 6921=1, fixed 6920=1, errors 6928=0, alarm 6926=0, chosen exit 6922=0, not work 6923=0, riders after no car 6924=0, cars that never arrived 6925=0, refused 6927=0; carpoolmisshh hooks: swaps 2/2"
+        ]
+      }
+    }
+  },
+  {
+    "id": "sureshotkeep-force",
+    "bug": "CareerEventManager.CancelAllActiveEvents (the Sim stops being selectable) nulls the unsaved SureShotEvent reference; nothing restores it before the next load, so the career's sure-shot event never rolls again that session (docs/963)",
+    "fix": "ts3fixes SureShotKeep.cs: sureshotkeep (default on since 2026-12-21), docs/963: after EA's CancelAllActiveEvents the reference is put back from Career.SureShotEvent, as OnLoadFixup does",
+    "save": "Baseline-SV-Spring",
+    "note": "Case trace (decompiled CareerEventManager.cs / Career.cs): SureShotEvent is private and not saved; only the constructor and OnLoadFixup copy it from Career.SureShotEvent (SharedData, career event rows with SureShotEvent=1). CancelAllActiveEvents, which Sim.NullSelectableSimManagers runs when a Sim stops being selectable, removes the alarm and sets it null; RollForEvent then never schedules the sure-shot event, and no other EA path sets it again before a load. The force step takes a household Sim whose career has a sure-shot event (a jobless household adult joins the first such career with a workplace via EA AcquireOccupation when none has one), puts the reference back with EA OnLoadFixup before each arm, and calls EA CancelAllActiveEvents directly (the hooked method; the household switch that calls it in play is the same call). Off: the reference is null afterwards (BROKEN, would 6931). On: it is kept (FIXED, fixed 6930). Built 2026-12-21 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. sureshotkeep_would >= 1 (off), sureshotkeep_fixed >= 1 (on)",
+    "switches": [
+      "sureshotkeep"
+    ],
+    "steps": [
+      {
+        "cmd": "sureshotkeep_force",
+        "args": {
+          "op": "setup"
+        },
+        "mustMatch": "\"sim\":\"[^\"]+\"",
+        "setup": true,
+        "note": "a household Sim with a sure-shot career (joins one if none has it); the reference intact"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "sureshotkeep": false
+        },
+        "mustMatch": "\"sureshotkeep\":false",
+        "note": "off arm: EA path"
+      },
+      {
+        "cmd": "sureshotkeep_force",
+        "args": {
+          "op": "trigger"
+        },
+        "note": "EA CareerEventManager.CancelAllActiveEvents (the hooked method)"
+      },
+      {
+        "cmd": "sureshotkeep_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SureShotKeepCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "sureshotkeep": true
+        },
+        "mustMatch": "\"sureshotkeep\":true",
+        "note": "on arm"
+      },
+      {
+        "cmd": "sureshotkeep_force",
+        "args": {
+          "op": "setup"
+        },
+        "mustMatch": "\"sim\":\"[^\"]+\"",
+        "note": "reference put back with EA OnLoadFixup, counters snapshotted again"
+      },
+      {
+        "cmd": "sureshotkeep_force",
+        "args": {
+          "op": "trigger"
+        },
+        "note": "EA CareerEventManager.CancelAllActiveEvents (the hooked method)"
+      },
+      {
+        "cmd": "sureshotkeep_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SureShotKeepCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*, errors \\d+=0\\b"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "sureshotkeep": true
+        },
+        "mustMatch": "\"sureshotkeep\":true",
+        "note": "back to the default (on)"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "sureshotkeep": true
+        }
+      }
+    ],
+    "regexCases": {
+      "\"sureshotkeep\":false": {
+        "match": [
+          "{\"applied\":1,\"sureshotkeep\":false,\"x\":false}"
+        ],
+        "noMatch": [
+          "{\"applied\":1,\"sureshotkeep\":true}"
+        ]
+      },
+      "\"sureshotkeep\":true": {
+        "match": [
+          "{\"applied\":1,\"sureshotkeep\":true,\"x\":false}"
+        ],
+        "noMatch": [
+          "{\"applied\":1,\"sureshotkeep\":false}"
+        ]
+      },
+      "\"sim\":\"[^\"]+\"": {
+        "match": [
+          "{\"sim\":\"Bella Goth\",\"career\":\"Business\",\"how\":\"had the career\"}"
+        ],
+        "noMatch": [
+          "{\"sim\":\"\",\"career\":\"Business\"}"
+        ]
+      },
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "sureshotkeep force (switch off): Bella Goth (household, Business) after CancelAllActiveEvents: sure-shot reference lost (null), counters would +1 fixed +0 errors +0; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "sureshotkeep force (switch on): Bella Goth (household, Business) after CancelAllActiveEvents: sure-shot reference kept, counters would +0 fixed +1 errors +0; verdict: FIXED",
+          "sureshotkeep force (switch off): Bella Goth (household, Business) after CancelAllActiveEvents: sure-shot reference lost (null), counters would +0 fixed +0 errors +0; verdict: NOBUG"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "sureshotkeep force (switch on): Bella Goth (household, Business) after CancelAllActiveEvents: sure-shot reference kept, counters would +0 fixed +1 errors +0; verdict: FIXED"
+        ],
+        "noMatch": [
+          "sureshotkeep force (switch off): Bella Goth (household, Business) after CancelAllActiveEvents: sure-shot reference lost (null), counters would +1 fixed +0 errors +0; verdict: BROKEN",
+          "sureshotkeep force (switch on): Bella Goth (household, Business) after CancelAllActiveEvents: sure-shot reference kept, counters would +0 fixed +0 errors +0; verdict: NOBUG"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "sureshotkeep result (switch off): would 6931=1, fixed 6930=0, errors 6932=0; sureshotkeep hook: swaps 1/1"
+        ],
+        "noMatch": [
+          "sureshotkeep result (switch off): would 6931=0, fixed 6930=0, errors 6932=0; sureshotkeep hook: swaps 1/1",
+          "sureshotkeep result (switch on): would 6931=1, fixed 6930=0, errors 6932=0; sureshotkeep hook: swaps 1/1"
+        ]
+      },
+      "\\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "sureshotkeep result (switch on): would 6931=1, fixed 6930=1, errors 6932=0; sureshotkeep hook: swaps 1/1"
+        ],
+        "noMatch": [
+          "sureshotkeep result (switch on): would 6931=1, fixed 6930=0, errors 6932=0; sureshotkeep hook: swaps 1/1",
+          "sureshotkeep result (switch on): would 6931=1, fixed 6930=1, errors 6932=1; sureshotkeep hook: swaps 1/1",
+          "sureshotkeep result (switch off): would 6931=1, fixed 6930=1, errors 6932=0; sureshotkeep hook: swaps 1/1"
+        ]
+      }
+    }
   },
   {
     "id": "sweep-ep1",

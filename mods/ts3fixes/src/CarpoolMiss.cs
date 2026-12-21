@@ -32,7 +32,8 @@ namespace Ts3Fixes
     // Counters: [6920] work pushed after a failed ride, [6921] would (switch off), [6922] left alone: chosen exit,
     // [6923] left alone: not a work ride / day off / already queued, [6924] riders handled after a car that never arrived,
     // [6925] cars that never arrived, [6926] go-to-work alarm set (too early), [6927] queue refused the push, [6928] errors.
-    // Check: CarpoolMissCheck.
+    // Check: CarpoolMissCheck run|result (result also writes "carpoolmisshh result (switch on|off): would 6921=n, fixed 6920=n,
+    // errors 6928=n, alarm 6926=n, ..." to the log). Forced repro carpoolmisshh-force (agent step carpoolmisshh_force).
     public static partial class Fixes
     {
         const int kCmPushed = 6920, kCmWould = 6921, kCmChosen = 6922, kCmNotWork = 6923, kCmDriveRiders = 6924, kCmDriveFails = 6925, kCmAlarm = 6926, kCmRefused = 6927, kCmErrors = 6928;
@@ -157,7 +158,18 @@ namespace Ts3Fixes
             string counters = "carpoolmisshh: pushed 6920=" + c[kCmPushed] + ", would 6921=" + c[kCmWould] + ", chosen exit 6922=" + c[kCmChosen] + ", not work 6923=" + c[kCmNotWork]
                 + ", riders after no car 6924=" + c[kCmDriveRiders] + ", cars that never arrived 6925=" + c[kCmDriveFails] + ", alarm 6926=" + c[kCmAlarm] + ", refused 6927=" + c[kCmRefused]
                 + ", errors 6928=" + c[kCmErrors] + (missing.Length != 0 ? "; MISSING " + missing : "") + (live.Length != 0 ? "; " + live : "");
-            if (what == "result") return counters;
+            if (what == "result")
+            {
+                // one log line per ask (queue logRequire reads ts3native.log): "would" = a failed ride seen with the switch off (EA left
+                // the Sim at home), "fixed" = work pushed after a failed ride, "alarm" = EA's go-to-work alarm set instead (too early)
+                string line = "carpoolmisshh result (switch " + (ShortcutOn("carpoolmisshh") ? "on" : "off") + "): would " + kCmWould + "=" + c[kCmWould]
+                    + ", fixed " + kCmPushed + "=" + c[kCmPushed] + ", errors " + kCmErrors + "=" + c[kCmErrors] + ", alarm " + kCmAlarm + "=" + c[kCmAlarm]
+                    + ", chosen exit " + kCmChosen + "=" + c[kCmChosen] + ", not work " + kCmNotWork + "=" + c[kCmNotWork] + ", riders after no car " + kCmDriveRiders + "=" + c[kCmDriveRiders]
+                    + ", cars that never arrived " + kCmDriveFails + "=" + c[kCmDriveFails] + ", refused " + kCmRefused + "=" + c[kCmRefused]
+                    + (missing.Length != 0 ? "; MISSING " + missing : "") + (live.Length != 0 ? "; " + live : "");
+                DiagLine(line);
+                return line;
+            }
             if (what != "run") return "carpoolmisshh <run|result>";
             bool on = ShortcutOn("carpoolmisshh");
             const int rf = CarpoolMissCore.kRouteFailed;

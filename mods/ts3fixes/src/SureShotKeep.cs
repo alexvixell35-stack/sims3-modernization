@@ -2,6 +2,7 @@ using System;
 using System.Reflection;
 using Sims3.Gameplay.CAS;
 using Sims3.Gameplay.Careers;
+using Sims3.SimIFace;
 
 namespace Ts3Fixes
 {
@@ -16,7 +17,9 @@ namespace Ts3Fixes
     // Fix: after EA's CancelAllActiveEvents the reference is put back from Career.SureShotEvent (what OnLoadFixup does). The
     // alarms stay removed, as EA intends; the next work day's RollForEvent schedules it again.
     // The hook is installed only when the package has kSureShotKeep True. CancelAllActiveEvents does not yield.
-    // Counters: [6930] references restored, [6931] would (switch off), [6932] errors. Check: SureShotKeepCheck.
+    // Counters: [6930] references restored, [6931] would (switch off), [6932] errors. Check: SureShotKeepCheck run|census|result
+    // (result also writes "sureshotkeep result (switch on|off): would 6931=n, fixed 6930=n, errors 6932=n" to the log). Forced repro
+    // sureshotkeep-force (agent step sureshotkeep_force).
     public static partial class Fixes
     {
         const int kSskRestored = 6930, kSskWould = 6931, kSskErrors = 6932;
@@ -41,7 +44,7 @@ namespace Ts3Fixes
             public void Hook()
             {
                 Orig();
-                try { SskAfter((CareerEventManager)(object)this); } catch (Exception) { PatchCounters()[kSskErrors]++; }
+                try { SskAfter((CareerEventManager)(object)this); } catch (ResetException) { throw; } catch (Exception) { PatchCounters()[kSskErrors]++; }
             }
             public void Orig() { }  // receives CareerEventManager.CancelAllActiveEvents's original body
         }
@@ -64,7 +67,15 @@ namespace Ts3Fixes
             string live = Instantiator.kSureShotKeep ? EpLive(typeof(SskHook), 1) : "hook not installed (package has kSureShotKeep False)";
             string counters = "sureshotkeep: restored 6930=" + c[kSskRestored] + ", would 6931=" + c[kSskWould] + ", errors 6932=" + c[kSskErrors]
                 + (missing.Length != 0 ? "; MISSING " + missing : "") + (live.Length != 0 ? "; " + live : "");
-            if (what == "result") return counters;
+            if (what == "result")
+            {
+                // one log line per ask (queue logRequire reads ts3native.log): "would" = a reference lost with the switch off, "fixed" = restored
+                string line = "sureshotkeep result (switch " + (ShortcutOn("sureshotkeep") ? "on" : "off") + "): would " + kSskWould + "=" + c[kSskWould]
+                    + ", fixed " + kSskRestored + "=" + c[kSskRestored] + ", errors " + kSskErrors + "=" + c[kSskErrors]
+                    + (missing.Length != 0 ? "; MISSING " + missing : "") + (live.Length != 0 ? "; " + live : "");
+                DiagLine(line);
+                return line;
+            }
             if (what == "census")
             {
                 if (missing.Length != 0) return counters;

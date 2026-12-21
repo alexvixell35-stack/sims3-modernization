@@ -291,7 +291,7 @@ namespace Ts3Agent
         //   through (session p4-m1, 2026-11-22: rings of counters and of fridges all facing one way did not hold a Sim).
         //   x, z: where the Sim must stand (within 0.5 m), else nothing is bought (run sr-r2: the Sim was still on a community
         //   lot when the step came, and the fridges went there). The answer has that Sim's plan to a place 6-8 m away
-        //   (boxed: it fails).
+        //   (boxed: it fails) and the bought objects' ids.
         static object BoxIn(Args a)
         {
             RequireLive();
@@ -305,7 +305,7 @@ namespace Ts3Agent
             string type = a.Str("type", "Fridge");
             // dx, dz, facing (degrees, 0 = +z): the three tiles on +z face +z, the three on -z face -z, the two beside face away
             int[] ring = { -1, 1, 0, 0, 1, 0, 1, 1, 0, -1, -1, 180, 0, -1, 180, 1, -1, 180, -1, 0, 270, 1, 0, 90 };
-            List<object> put = new List<object>();
+            List<object> put = new List<object>(), ids = new List<object>();
             for (int i = 0; i < ring.Length; i += 3)
             {
                 Vector3 p = new Vector3(c.x + ring[i], c.y, c.z + ring[i + 1]);
@@ -320,6 +320,7 @@ namespace Ts3Agent
                 g.SetPosition(p);
                 g.SetForward(FacingVector(ring[i + 2]));
                 put.Add(Pos(g.Position));
+                ids.Add(bought["id"]);
             }
             Route probe = sim.CreateRoute();
             probe.DoRouteFail = false;
@@ -328,6 +329,7 @@ namespace Ts3Agent
             r["sim"] = sim.FullName;
             r["centre"] = Pos(c);
             r["objects"] = put;
+            r["ids"] = ids;  // for a later removal (carpoolmisshh_force cleanup)
             r["plan_out"] = probe.PlanResult.mType.ToString();
             r["boxed"] = !probe.PlanResult.Succeeded();
             return r;
