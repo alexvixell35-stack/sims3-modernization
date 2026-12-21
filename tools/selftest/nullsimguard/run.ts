@@ -24,7 +24,7 @@ const fail = (m: string) => { console.log('FAIL ' + m); process.exit(1); };
 const rd = (n: string) => readFileSync(join(SRC, n), 'utf8');
 const inst = rd('Instantiator.cs'), glue = rd('NullSimGuard.cs'), fixes = rd('Fixes.cs');
 for (const [k, sw] of [['kBoatSameNull', 'boatsamenull'], ['kDaycareSitNull', 'daycaresitnull']]) {
-  if (!inst.includes(`[Tunable] public static bool ${k} = false;`)) fail(`${k} must exist, default off`);
+  if (!inst.includes(`[Tunable] public static bool ${k} = true;`)) fail(`${k} must exist, default on`);
   if (!fixes.includes(`case "${sw}": return Instantiator.${k};`)) fail(`${sw} not wired`);
 }
 const tuned = fixes.slice(fixes.indexOf('internal static void ApplyTuned('));
@@ -41,7 +41,7 @@ const day = glue.slice(glue.indexOf('public static DaycareSituation DaycareHook(
 for (const s of ['ShortcutOn("daycaresitnull")', 'sim == null || sim.Autonomy == null || sim.Autonomy.SituationComponent == null', 'return DaycareOrig(sim);', 'catch (Exception)'])
   if (!day.includes(s)) fail('DaycareHook must contain ' + s);
 const bf = readFileSync(join(ROOT, 'tools', 'setup', 'build-fixes.ts'), 'utf8');
-if (!bf.includes('<kBoatSameNull value="False" />') || !bf.includes('<kDaycareSitNull value="False" />')) fail('build-fixes.ts: both must ship False');
+if (!bf.includes('<kBoatSameNull value="True" />') || !bf.includes('<kDaycareSitNull value="True" />')) fail('build-fixes.ts: both must ship True');
 console.log('wiring checks OK');
 
 // hand mutants: each must turn the selftest red
