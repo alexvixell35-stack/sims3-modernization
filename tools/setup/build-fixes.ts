@@ -1074,8 +1074,8 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kMeteorMagnetOrphan value="True" />
     <kDaycareLateAlarm value="True" />
     <kBoxOfMysteryWooHoo value="True" />
-    <kHouseboatSailor value="False" />
-    <kHouseboatSailorHh value="False" />
+    <kHouseboatSailor value="True" />
+    <kHouseboatSailorHh value="True" />
     <kBodySculptorWeight value="True" />
     <kNectarConsignValue value="True" />
     <kStrayGnomeTns value="True" />
