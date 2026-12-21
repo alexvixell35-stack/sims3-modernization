@@ -255753,5 +255753,174 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "beeattackstale-forced",
+    "bug": "A beekeeping box keeps the Sim its bees attack in mCurrentAttackTarget; only a repeating alarm on that Sim clears it, so when the Sim leaves the world mid-attack the box refuses Feed, Clean, Harvest and Smoke Out for good and its own reset throws (docs/2345)",
+    "fix": "ts3fixes BeeAttackStale.cs: beeattackstale (+hh), docs/2345",
+    "save": "Baseline-BP (home lot with room for a beekeeping box; Seasons installed, the job FAILs at buy_object otherwise)",
+    "note": "Case trace (ilspycmd Sims3GameplayObjects BeekeepingBox): the attack branch of DoBaseInteractionFunctionality sets mCurrentAttackTarget = actor and mAttackEndingAlarm = actor.AddAlarmRepeating(3 s, CheckForBeeAttackEnding, AlwaysPersisted); only CheckForBeeAttackEnding nulls the field. Feed.Definition.Test returns false while the field is set. The step writes those two EA lines for a fresh NPC (the attack is a random roll inside a private method), destroys the NPC (AlarmManager.OnDispose drops the alarm, the field keeps the dead Sim: BasStale true) and runs EA's Feed Test once through InteractionDefinition.Test. The box is on the active household's home lot, so it is household scope. Off: beeattackstale_would 12703 +1, Feed still refused (test_after false). On: the hook stops the effect and nulls the field, beeattackstale_fixedhh 12701 +1, Feed passes. Each arm buys a fresh box; the step removes it. Built 2026-12-21 from code, not yet run in game.",
+    "expect": "OFF arm: beeattackstale_would >= 1, EA's behaviour kept; ON arm: beeattackstale_fixedhh >= 1; beeattackstale_errors 0. Built from code (repro-1221), not yet run in game.",
+    "fixesRequire": "beeattackstale_would>=1,beeattackstale_fixedhh>=1,beeattackstale_errors<1",
+    "regexCases": {
+      "\"beeattackstale\":false": {
+        "match": [
+          "{\"applied\":\"x\",\"beeattackstale\":false,\"beeattackstale_errors\":0}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"x\",\"beeattackstale\":true,\"beeattackstale_errors\":0}"
+        ]
+      },
+      "\"test_before\":false": {
+        "match": [
+          "{\"box\":\"Beekeeping Box\",\"sim\":\"A B\",\"test_before\":false,\"destroyed\":true,\"stale\":true,\"test_after\":false,\"cleared\":false,\"removed\":true}"
+        ],
+        "noMatch": [
+          "{\"box\":\"Beekeeping Box\",\"sim\":\"A B\",\"test_before\":true,\"destroyed\":true,\"stale\":true,\"test_after\":true,\"cleared\":false,\"removed\":true}"
+        ]
+      },
+      "\"beeattackstale_would\":[1-9]": {
+        "match": [
+          "{\"applied\":\"\",\"beeattackstale_would\":1,\"beeattackstale_errors\":0}",
+          "{\"beeattackstale_would\":12}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"\",\"beeattackstale_would\":0,\"beeattackstale_errors\":0}"
+        ]
+      },
+      "\"beeattackstale\":true": {
+        "match": [
+          "{\"applied\":\"x\",\"beeattackstale\":true,\"beeattackstale_errors\":0}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"x\",\"beeattackstale\":false,\"beeattackstale_errors\":0}"
+        ]
+      },
+      "\"beeattackstale_fixedhh\":[1-9]": {
+        "match": [
+          "{\"applied\":\"\",\"beeattackstale_fixedhh\":1,\"beeattackstale_errors\":0}",
+          "{\"beeattackstale_fixedhh\":12}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"\",\"beeattackstale_fixedhh\":0,\"beeattackstale_errors\":0}"
+        ]
+      },
+      "\"beeattackstale_errors\":0[,}]": {
+        "match": [
+          "{\"beeattackstale_fixedhh\":1,\"beeattackstale_errors\":0,\"x\":1}",
+          "{\"beeattackstale_errors\":0}"
+        ],
+        "noMatch": [
+          "{\"beeattackstale_fixedhh\":1,\"beeattackstale_errors\":3}",
+          "{\"beeattackstale_errors\":10}"
+        ]
+      }
+    },
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "beeattackstale": false,
+          "beeattackstalehh": false
+        },
+        "note": "OFF arm: switch read-back (hh switch off too)",
+        "mustMatch": "\"beeattackstale\":false",
+        "waitS": 1,
+        "max": 300
+      },
+      {
+        "cmd": "buy_object",
+        "args": {
+          "type": "BeekeepingBox",
+          "free": true,
+          "must_place": true,
+          "label": "basbox"
+        },
+        "waitS": 2,
+        "note": "OFF arm: a fresh beekeeping box on the home lot (Seasons)",
+        "max": 300
+      },
+      {
+        "cmd": "repro_beeattack",
+        "args": {
+          "target": "@label:basbox"
+        },
+        "note": "OFF arm: an NPC becomes the box's attack target (EA's attack lines), leaves the world, then EA's Feed Test runs",
+        "mustMatch": "\"test_before\":false",
+        "hollow": "Feed was not refused during the live attack",
+        "waitS": 1,
+        "max": 300
+      },
+      {
+        "cmd": "patches",
+        "args": {},
+        "note": "OFF: would-fix counted, EA's behaviour kept",
+        "mustMatch": "\"beeattackstale_would\":[1-9]",
+        "waitS": 1,
+        "max": 300
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "beeattackstale": true,
+          "beeattackstalehh": true
+        },
+        "note": "ON arm: switch read-back",
+        "mustMatch": "\"beeattackstale\":true",
+        "waitS": 1,
+        "max": 300
+      },
+      {
+        "cmd": "buy_object",
+        "args": {
+          "type": "BeekeepingBox",
+          "free": true,
+          "must_place": true,
+          "label": "basbox"
+        },
+        "waitS": 2,
+        "note": "ON arm: a fresh beekeeping box on the home lot (Seasons) (fresh state)",
+        "max": 300
+      },
+      {
+        "cmd": "repro_beeattack",
+        "args": {
+          "target": "@label:basbox"
+        },
+        "note": "ON arm: an NPC becomes the box's attack target (EA's attack lines), leaves the world, then EA's Feed Test runs (fresh state)",
+        "mustMatch": "\"test_before\":false",
+        "hollow": "Feed was not refused during the live attack",
+        "waitS": 1,
+        "max": 300
+      },
+      {
+        "cmd": "patches",
+        "args": {},
+        "note": "ON: fixed counted",
+        "mustMatch": "\"beeattackstale_fixedhh\":[1-9]",
+        "waitS": 1,
+        "max": 300
+      },
+      {
+        "cmd": "patches",
+        "args": {},
+        "note": "ON: errors 0",
+        "mustMatch": "\"beeattackstale_errors\":0[,}]",
+        "waitS": 1,
+        "max": 300
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "beeattackstale": true,
+          "beeattackstalehh": true
+        },
+        "note": "back to the branch defaults (Instantiator.cs)",
+        "waitS": 1,
+        "max": 300
+      }
+    ]
   }
 ]

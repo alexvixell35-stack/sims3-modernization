@@ -765,6 +765,7 @@ namespace Ts3Agent
             Dictionary<string, int> urRj = d.GetData("ts3fixes.unseenroute.rj") as Dictionary<string, int>; // relaxed D refusals "gate:reason" (docs/202 §3.9.7b)
             if (urRj != null) { List<object> l = new List<object>(); foreach (KeyValuePair<string, int> kv in urRj) l.Add(kv.Value + " " + kv.Key); r["unseenroute_rj_detail"] = l; }
             if (c.Length > 302) r["owstuck_max_select_us"] = c[302]; // overwatchstuckslice: longest stretch at the IsSelectable hook (OverwatchStuck.cs, docs/145 §12)
+            if (c.Length > 12704) { r["beeattackstale_fixed"] = c[12700]; r["beeattackstale_fixedhh"] = c[12701]; r["beeattackstale_hhleft"] = c[12702]; r["beeattackstale_would"] = c[12703]; r["beeattackstale_errors"] = c[12704]; } // beeattackstale (BeeAttackStale.cs): stale bee-attack targets released (NPC / household), household left to EA, would-fix (both switches off), errors (docs/2345)
             r["unseenboat_log"] = d.GetData("ts3fixes.unseenboat.log"); // docs/248: first refusals per reason
             r["unseenboat_ms"] = d.GetData("ts3fixes.unseenboat.ms"); // docs/247 §11.3: boat replan ms per refusal reason (boatreplanlog on)
             r["easpread_log"] = d.GetData("ts3fixes.easpread"); // one line per pass and path (ours / game's), verify censuses
