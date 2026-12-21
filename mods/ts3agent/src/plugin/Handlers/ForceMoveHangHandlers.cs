@@ -131,6 +131,8 @@ namespace Ts3Agent
             return MhxRead(sw, 23320, 23336, a);
         }
 
+        delegate void MhxReachFn(Sim s, float x);  // EA's private ReachedLot called like EA's route callback calls it, so the swapped hook runs
+
         static object ForceMoveReachGuard(Args a)
         {
             RequireLive();
@@ -160,12 +162,10 @@ namespace Ts3Agent
                 object child = ctor.Invoke(new object[] { m });
                 string thrown = "nothing";
                 sMhxBase = (int[])MhxCounters().Clone();
-                try { reached.Invoke(child, new object[] { sMhxA, 0f }); }
-                catch (TargetInvocationException e)
-                {
-                    if (e.InnerException is ResetException) throw e.InnerException;
-                    thrown = (e.InnerException ?? e).GetType().Name;
-                }
+                MhxReachFn reachFn = (MhxReachFn)Delegate.CreateDelegate(typeof(MhxReachFn), child, reached);  // bind-ok: private non-virtual method of NPCsMovingToActiveLot; MethodInfo.Invoke on the swapped body throws TargetException
+                try { reachFn(sMhxA, 0f); }
+                catch (ResetException) { throw; }
+                catch (Exception e) { thrown = e.GetType().Name; }  // a delegate call throws EA's exception itself (no TargetInvocationException wrap)
                 sMhxAfter = (int[])MhxCounters().Clone();
                 bool exited = m.SituationExited;
                 if (!exited) m.Exit();  // the repro's own cleanup of the move EA left live
