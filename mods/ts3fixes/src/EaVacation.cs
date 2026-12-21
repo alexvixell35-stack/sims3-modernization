@@ -556,6 +556,26 @@ namespace Ts3Fixes
                 }
                 finally { if (states != null) exportInfo.ListenerStates = states; }  // vaclistenerpad: the stored array back
             }
+
+            // AddHook as released in v0.3.6, kept unused: a Sim saved asleep in it lands here by its IL checksum (SsRemap, docs/1021-old-hook-bodies.md). Frozen: its code stays as released (tools/selftest/hookbodies checks it; comments and spacing may change).
+            public bool AddHook_v036(OpportunityHistory.OpportunityExportInfo exportInfo, OpportunityNames guid, OpportunityManager.OpportunityPropagateInfo source, OpportunityManager.OpportunityPropagateInfo target, List<OpportunityNames> opportunityChain, bool allowReject)
+            {
+                EventListenerExportInfo[] states = exportInfo != null ? exportInfo.ListenerStates : null;
+                if (states != null && ShortcutOn("vaclistenerpad")) VacPad(exportInfo, guid);
+                try
+                {
+                    if (exportInfo == null || !ShortcutOn("vacimportfix")) return AddOrig(exportInfo, guid, source, target, opportunityChain, allowReject);
+                    VacRefresh(exportInfo.OriginalTarget, exportInfo.TargetSimDescriptionId);
+                    VacRefresh(exportInfo.OriginalSource, exportInfo.SourceSimDescriptionId);
+                    if (EaVacationCore.ExpiryApplies(exportInfo.ExpirationTime.Ticks)) return AddOrig(exportInfo, guid, source, target, opportunityChain, allowReject);
+                    PatchCounters()[480]++;
+                    DateAndTime was = exportInfo.ExpirationTime;
+                    exportInfo.ExpirationTime = new DateAndTime(long.MaxValue); // never "expired"; put back after the call
+                    try { return AddOrig(exportInfo, guid, source, target, opportunityChain, allowReject); }
+                    finally { exportInfo.ExpirationTime = was; }
+                }
+                finally { if (states != null) exportInfo.ListenerStates = states; }  // vaclistenerpad: the stored array back
+            }
             public bool AddOrig(OpportunityHistory.OpportunityExportInfo exportInfo, OpportunityNames guid, OpportunityManager.OpportunityPropagateInfo source, OpportunityManager.OpportunityPropagateInfo target, List<OpportunityNames> opportunityChain, bool allowReject) { return false; } // OpportunityManager.AddOpportunityFromTravel
         }
 

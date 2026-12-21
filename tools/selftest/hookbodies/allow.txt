@@ -40,5 +40,3 @@ RhxSkipHook.SkipHook#locals  as RhxSkipHook.SkipHook: household-exemption audit 
 TneLoopHook.LoopHook#locals  as TneLoopHook.LoopHook: household-exemption audit docs/1024 changed a local type; the body restarts once on load
 WrmHook.PlanHook#locals  as WrmHook.PlanHook: household-exemption audit docs/1024 changed a local type; the body restarts once on load
 RouteBackoffHook.UfPlanBody#locals  as RouteBackoffHook.UfPlanBody: household-exemption audit docs/1024 changed a local type; the body restarts once on load
-VacImportHook.AddHook  vacimportfix defer (docs/2078, PR 1168): the defer test and its would counter run before EA's call; the body never sleeps (AddOpportunityFromTravel runs synchronously in TravelFixup; the deferred retry runs from an alarm or a listener, not in this frame), so no saved frame can be in it [reviewed 2026-12-21]
-VacImportHook.AddHook#locals  the int local is the defer verdict (PR 1168); as VacImportHook.AddHook, no saved frame can be in this body [reviewed 2026-12-21]
