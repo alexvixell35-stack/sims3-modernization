@@ -2091,8 +2091,8 @@ namespace Ts3Fixes
                 case "castfill": return Instantiator.kCastFill;
                 case "cartrip": return Instantiator.kCarTrip;  // CarTrip.cs (docs/693): an unseen NPC's car drive ended mid-trip at the leg end, EA's get-out follows, off
                 case "agingscan": return Instantiator.kAgingScan;  // EaCaches.cs (docs/746): IsSomeActiveSimAging answered false with no save lock held, off
-                case "startdup": return Instantiator.kStartDup;  // EaCaches.cs (docs/746): duplicate saved alarms / broadcasters re-added at OnStartup dropped, off
-                case "activeactornull": return Instantiator.kActiveActorNull;  // EaCaches.cs (docs/746): four world-alarm sites with no active Sim, off
+                case "startdup": return Instantiator.kStartDup;  // EaCaches.cs (docs/746): duplicate saved alarms / broadcasters re-added at OnStartup dropped, ON (EA intent, 2026-12-21)
+                case "activeactornull": return Instantiator.kActiveActorNull;  // EaCaches.cs (docs/746): four world-alarm sites with no active Sim, ON (EA intent, 2026-12-21)
                 case "cartriplog": return Instantiator.kCarTripLog;  // CarTrip.cs: measure NPC drives, count what cartrip would cut, off
                 case "lanewaitspot": return Instantiator.kLaneWaitSpot;  // LaneWaitSpot.cs (docs/686 §49): a lane wait whose waiting-spot walk has a failed plan waits where the Sim stands instead of failing the route
                 case "lanewaitspothh": return Instantiator.kLaneWaitSpotHousehold;  // LaneWaitSpot.cs: lanewaitspot for household and selected Sims too

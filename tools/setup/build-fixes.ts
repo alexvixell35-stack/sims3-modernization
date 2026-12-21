@@ -781,8 +781,8 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kNpcStallEnd value="True" />
     <kNpcStallEndHours value="3" />
     <kAgingScan value="False" />
-    <kStartDup value="False" />
-    <kActiveActorNull value="False" />
+    <kStartDup value="True" />
+    <kActiveActorNull value="True" />
     <kStreetParkingListen value="True" />
     <kOwElevIdle value="True" />
     <kSocialUnlinkEnd value="True" />
