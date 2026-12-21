@@ -36,12 +36,17 @@ namespace Ts3Fixes
     // A door locked against the Sim is never bypassed: a "destination portal locked" plan keeps the game's answer, and no
     // retry runs for a Sim outside a room the player locked against it (HhDoorLockedAgainst).
     // Scope: plain switches = Sims the player does not control, hh = household and selected Sims (each alone), humans.
-    // Off = compare mode: counted, nothing changed. Counters 5920-5939. Check: DoorAdjCheck.
+    // Off = compare mode: counted, nothing changed. Counters 5920-5939, 26070-26077 (#907 forced repros: snap would, household
+    // split). Check: DoorAdjCheck; forced repros dooradj{port,slot,snap,jig}-force (DoorAdjForce.cs).
     public static partial class Fixes
     {
         const int kDaCases = 5920, kDaWould = 5921, kDaExempt = 5922, kDaPortTried = 5923, kDaPortOk = 5924, kDaSlotTried = 5925,
             kDaSlotOk = 5926, kDaLockKept = 5927, kDaSimKept = 5928, kDaSnapCases = 5929, kDaGraceWalked = 5930, kDaClip = 5931,
             kDaSnap = 5932, kDaFaded = 5933, kDaErrors = 5934, kDaLines = 5935, kDaStill = 5936, kDaChkOrders = 5937, kDaRingCases = 5938;
+        // #907 forced repros (2026-12-21): the snap case seen with dooradjsnap off, and the household split of would / fixed
+        // (the plain counters above stay totals; NPC = total minus household)
+        const int kDaSnapWould = 26070, kDaPortHh = 26071, kDaSlotHh = 26072, kDaSnapHh = 26073, kDjAllowedHh = 26074, kDaWouldHh = 26075,
+            kDaSnapWouldHh = 26076, kDjWouldHh = 26077;
         const float kDaReach = 1.5f;    // a door or arch this close (flat, metres) to a wanted slot makes the case
         const float kDaAltMax = 1.0f;
         const float kDaRingExtra = 1.0f;  // a ring route's goal lies up to about a metre from the object: its door may be that much farther   // another approach slot this close to the wanted one may stand in for it
@@ -147,7 +152,7 @@ namespace Ts3Fixes
                 if (!port && !slot)
                 {
                     bool anyOn = ShortcutOn("dooradjport") || ShortcutOn("dooradjporthh") || ShortcutOn("dooradjslot") || ShortcutOn("dooradjslothh");
-                    if (anyOn && human) c[kDaExempt]++; else c[kDaWould]++;
+                    if (anyOn && human) c[kDaExempt]++; else { c[kDaWould]++; if (IsPlayerSim(sim)) c[kDaWouldHh]++; }
                     DaLine(head + ": " + (anyOn ? "out of scope" : "would retry"));
                     return r;
                 }
@@ -168,7 +173,7 @@ namespace Ts3Fixes
                             bool was = route.GetOption(Route.RouteOption.IgnorePortalTunnelFootprintsAtDestination);
                             route.SetOption(Route.RouteOption.IgnorePortalTunnelFootprintsAtDestination, true);
                             RoutePlanResult p2 = kind == 0 ? route.Plan() : route.Replan();
-                            if (p2.Succeeded()) { c[kDaPortOk]++; DaLine(head + ": doorway area ignored at the slot, plans (" + p2.mDistanceTotal.ToString("0.0") + " m)"); return p2; }
+                            if (p2.Succeeded()) { c[kDaPortOk]++; if (IsPlayerSim(sim)) c[kDaPortHh]++; DaLine(head + ": doorway area ignored at the slot, plans (" + p2.mDistanceTotal.ToString("0.0") + " m)"); return p2; }
                             route.SetOption(Route.RouteOption.IgnorePortalTunnelFootprintsAtDestination, was);
                             r = p2;
                         }
@@ -177,7 +182,7 @@ namespace Ts3Fixes
                             tried |= 2;
                             c[kDaSlotTried]++;
                             RoutePlanResult p3 = DaPlanAlts(route, kind, rec.D[0], alts);
-                            if (p3.Succeeded()) { c[kDaSlotOk]++; DaLine(head + ": other approach slot 0x" + p3.mDestSlotNameHash.ToString("X") + " plans"); return p3; }
+                            if (p3.Succeeded()) { c[kDaSlotOk]++; if (IsPlayerSim(sim)) c[kDaSlotHh]++; DaLine(head + ": other approach slot 0x" + p3.mDestSlotNameHash.ToString("X") + " plans"); return p3; }
                             r = p3;
                         }
                     }
@@ -231,21 +236,58 @@ namespace Ts3Fixes
         }
 
         // ---- dooradjsnap: blockeduse's BuBegin asks for a failed slot plan its own switches leave to the game ----
+        // Off = compare mode: the same read-only detection (a lot's doors against the route's slots, only for a failed slot
+        // route blockeduse leaves to the game) is made and counted as "would" (kDaSnapWould), the game's answer is kept.
         static bool DaSnapCase(Sim sim, GameObject obj, BuRec rec)
         {
             try
             {
-                if (!ShortcutOn("dooradjsnap") && !ShortcutOn("dooradjsnaphh")) return false;
-                if (!DaOn("dooradjsnap", sim)) return false;
+                bool any = ShortcutOn("dooradjsnap") || ShortcutOn("dooradjsnaphh");
+                if (any && !DaOn("dooradjsnap", sim)) return false;  // out of this Sim's scope
                 CommonDoor door;
                 if (DaPortalsNear(rec, sim, out door) == 0) return false;
                 if (sim.RoomId != obj.RoomId && HhDoorLockedAgainst(sim, obj.LotCurrent, obj.RoomId)) return false;
-                PatchCounters()[kDaSnapCases]++;
-                DaLine(BuWho(sim) + " " + sim.FullName + " -> " + obj.GetType().Name + " 0x" + obj.ObjectId.Value.ToString("X") + ": slot by a door still closed, grace then clip / snap");
+                int[] c = PatchCounters();
+                bool player = IsPlayerSim(sim);
+                string head = BuWho(sim) + " " + sim.FullName + " -> " + obj.GetType().Name + " 0x" + obj.ObjectId.Value.ToString("X");
+                if (!any)
+                {
+                    c[kDaSnapWould]++;
+                    if (player) c[kDaSnapWouldHh]++;
+                    DaLine(head + ": slot by a door still closed, would grace then clip / snap (off)");
+                    return false;
+                }
+                c[kDaSnapCases]++;
+                if (player) c[kDaSnapHh]++;
+                DaLine(head + ": slot by a door still closed, grace then clip / snap");
                 return true;
             }
             catch (ResetException) { throw; }
             catch (Exception e) { DaError(e); return false; }
+        }
+
+        // One line per switch, "<sw> result (switch on|off): would <slot>=n, fixed <slot>=n, errors <slot>=n"; the plain
+        // (NPC) lines name "<total>-<household>" and print the difference. Written to the log (queue logRequire) and returned.
+        static string DaResult()
+        {
+            int[] c = PatchCounters();
+            System.Text.StringBuilder b = new System.Text.StringBuilder();
+            DaResLine(b, c, "dooradjport", kDaWould, kDaWouldHh, kDaPortOk, kDaPortHh, kDaErrors);
+            DaResLine(b, c, "dooradjslot", kDaWould, kDaWouldHh, kDaSlotOk, kDaSlotHh, kDaErrors);
+            DaResLine(b, c, "dooradjsnap", kDaSnapWould, kDaSnapWouldHh, kDaSnapCases, kDaSnapHh, kDaErrors);
+            DaResLine(b, c, "dooradjjig", kDjWould, kDjWouldHh, kDjAllowed, kDjAllowedHh, kDjErrors);
+            return b.ToString();
+        }
+
+        static void DaResLine(System.Text.StringBuilder b, int[] c, string sw, int would, int wouldHh, int fix, int fixHh, int err)
+        {
+            string npc = sw + " result (switch " + (ShortcutOn(sw) ? "on" : "off") + "): would " + would + "-" + wouldHh + "=" + (c[would] - c[wouldHh])
+                + ", fixed " + fix + "-" + fixHh + "=" + (c[fix] - c[fixHh]) + ", errors " + err + "=" + c[err];
+            string hh = sw + "hh result (switch " + (ShortcutOn(sw + "hh") ? "on" : "off") + "): would " + wouldHh + "=" + c[wouldHh]
+                + ", fixed " + fixHh + "=" + c[fixHh] + ", errors " + err + "=" + c[err];
+            DiagLine(npc);
+            DiagLine(hh);
+            b.Append(npc).Append(" | ").Append(hh).Append(" | ");
         }
 
         static string DaCounters()
@@ -272,13 +314,14 @@ namespace Ts3Fixes
         {
             try
             {
-                if (what == "result") return DaCounters() + "; " + DjCounters();
+                if (what == "result") return DaResult() + "| " + DaCounters() + "; " + DjCounters();
+                if (what != null && what.StartsWith("force ")) return DfForce(what.Substring(6).Trim());
                 if (what == "lot") return DaLot();
                 if (what == "cook") return DaCook();
                 if (what == "seen") return DaSeen();
                 if (what == "jig") return DjProbe();
                 if (what != null && what.StartsWith("use ")) return DaUse(what.Substring(4).Trim());
-                if (what != "run") return "dooradj <run|result|lot|use <i>|cook|seen|jig>";
+                if (what != "run") return "dooradj <run|result|lot|use <i>|cook|seen|jig|force ...>";
                 const int G = DoorAdjCore.kRetryPort, S = DoorAdjCore.kRetrySlot, N = DoorAdjCore.kRetryNone;
                 bool fixedNow = DoorAdjCore.Kind(true, true, 1, false, false) && DoorAdjCore.Next(true, false, 0, true, 0) == G;
                 bool ctl = !DoorAdjCore.Kind(true, true, 1, true, false) && !DoorAdjCore.Kind(true, true, 1, false, true) && !DoorAdjCore.Kind(true, true, 0, false, false)

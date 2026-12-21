@@ -11196,6 +11196,15 @@
       "by": "alexvixell35-stack",
       "what": "bridgeguard (BridgeGuard.cs; first built as carseatbridge), contributor range, reserved by hand: free in source and registry",
       "at": "2026-12-02T16:00:00.000Z"
+    },
+    {
+      "id": "fixes-26070",
+      "kind": "fixes",
+      "from": 26070,
+      "to": 26079,
+      "by": "repro-1221",
+      "what": "dooradj forced repros (#907): dooradjsnap would 26070, household split of would/fixed 26071-26077",
+      "at": "2026-12-21T00:00:00.000Z"
     }
   ]
 }

@@ -702,6 +702,7 @@ namespace Ts3Agent
                     r["unseencost_" + us2[i] + "_timed"] = c[752 + 4 * i]; r["unseencost_" + us2[i] + "_us"] = c[753 + 4 * i];
                 }
             }
+            if (c.Length > 26077) { r["dooradjport_would"] = c[5921] - c[26075]; r["dooradjport_fixed"] = c[5924] - c[26071]; r["dooradjport_errors"] = c[5934]; r["dooradjporthh_would"] = c[26075]; r["dooradjporthh_fixed"] = c[26071]; r["dooradjslot_would"] = c[5921] - c[26075]; r["dooradjslot_fixed"] = c[5926] - c[26072]; r["dooradjslot_errors"] = c[5934]; r["dooradjslothh_would"] = c[26075]; r["dooradjslothh_fixed"] = c[26072]; r["dooradjsnap_would"] = c[26070] - c[26076]; r["dooradjsnap_fixed"] = c[5929] - c[26073]; r["dooradjsnap_errors"] = c[5934]; r["dooradjsnaphh_would"] = c[26076]; r["dooradjsnaphh_fixed"] = c[26073]; r["dooradjjig_would"] = c[5944] - c[26077]; r["dooradjjig_fixed"] = c[5942] - c[26074]; r["dooradjjig_errors"] = c[5946]; r["dooradjjighh_would"] = c[26077]; r["dooradjjighh_fixed"] = c[26074]; } // DoorAdj.cs / DoorAdjJig.cs (docs/914, #907)
             if (c.Length > 749) // UnseenTable.cs (docs/227 §6): the central unseen table, script side (native [UnseenTable], --ab unseentable)
             {
                 string[] ut = { "ticks", "answers", "norow", "mis_unsafe", "mis_safe", "compared" };

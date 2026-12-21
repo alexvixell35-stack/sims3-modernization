@@ -97,3 +97,10 @@ kick is not exercised by the repro (needs a horse).
 
 - Built from code (decompiled EA routing + existing doorseat data); ts3fixes and ts3agent compile with Roslyn on Linux;
   selftest 34/34. Not yet run in game: the repro s1540 is queued in the slot spool.
+- Forced repros (2026-12-21): `dooradjport-force`, `dooradjslot-force`, `dooradjsnap-force`, `dooradjjig-force`, queue
+  `tools/harness/queues/force-pr907-1221.json` (one job each). Each job copies a fridge (slot: an object with two approach
+  slots on one face; jig: the umbrella upgrade jig) to a spot by a door where the game's plan or placement test fails and
+  the fix's retry passes, checks that again (setup gate), then runs an NPC and a household Sim with the switches off
+  (`verdict: BROKEN`) and on (`verdict: FIXED`). Log lines `<sw> result (switch on|off): would, fixed, errors`; new
+  counters 26070 (snap would, counted with the switch off) and 26071-26077 (household part of would / fixed).
+  Built from code, not yet run in game. The 12-05 `dooradj` run never made the case (6 of 9 objects placed).

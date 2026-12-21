@@ -28,14 +28,15 @@ namespace Ts3Fixes
     // temporary; Sims walking through the doorway clip past it (clipping at portals is allowed). Door locks are not a
     // placement question: a locked door stays locked. Scope: dooradjjig = the action of Sims the player does not
     // control, dooradjjighh = household and selected Sims (either participant of the kick). Off = compare mode: the
-    // retry is made and counted as "would pass", the game's answer is returned. Counters 5939-5947.
+    // retry is made and counted as "would pass", the game's answer is returned. Counters 5939-5947; household split
+    // 26074 allowed / 26077 would (DoorAdj.cs).
     public static partial class Fixes
     {
         const int kDjUmbrella = 5939, kDjKick = 5940, kDjCases = 5941, kDjAllowed = 5942, kDjStill = 5943, kDjWould = 5944,
             kDjExempt = 5945, kDjErrors = 5946, kDjNoDoor = 5947;
         const float kDaJigReach = 2.5f;   // a door or arch this close (flat, metres) to the jig's spot
 
-        sealed class DaJigScope { public int Mode; public Lot Lot; public string Who; public ulong Task; }
+        sealed class DaJigScope { public int Mode; public Lot Lot; public string Who; public ulong Task; public bool Player; }
         static DaJigScope sDaJigScope;
         static string sDjMiss = "";
 
@@ -120,6 +121,7 @@ namespace Ts3Fixes
                 bool player = IsPlayerSim(a) || (b != null && IsPlayerSim(b));
                 DaJigScope s = new DaJigScope();
                 s.Mode = DoorSeatCore.Decide(true, true, player, ShortcutOn("dooradjjig"), ShortcutOn("dooradjjighh"));
+                s.Player = player;
                 s.Lot = at.LotCurrent ?? a.LotCurrent;
                 s.Task = Simulator.CurrentTask.Value;
                 s.Who = (site == kDjUmbrella ? "umbrella upgrade" : "horse kick") + " " + BuWho(a) + " " + a.FullName;
@@ -152,8 +154,9 @@ namespace Ts3Fixes
         {
             int[] c = PatchCounters();
             DaJigScope s = sDaJigScope;
-            if (want == 2) { if (passed) c[kDjWould]++; DaLine(s.Who + ": jig refused by a door's keep-clear area, " + (passed ? "would pass" : "refused by more than the door") + " (off)"); return false; }
+            if (want == 2) { if (passed) { c[kDjWould]++; if (s.Player) c[kDjWouldHh]++; } DaLine(s.Who + ": jig refused by a door's keep-clear area, " + (passed ? "would pass" : "refused by more than the door") + " (off)"); return false; }
             c[passed ? kDjAllowed : kDjStill]++;
+            if (passed && s.Player) c[kDjAllowedHh]++;
             DaLine(s.Who + ": jig refused by a door's keep-clear area, " + (passed ? "allowed in front of the door" : "still refused (not only the door)"));
             return passed;
         }
