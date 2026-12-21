@@ -89,3 +89,10 @@ the runtime switch, `Kinds=3` and the guards in both arms. Job `ip-replanasyncnp
 3. Correctness as §6.2 in every on copy; `replanasyncnpc_keptoff >= 1` and `arStartedReplan` 0 in off copies (the arms differ
    only in the switch).
 Regression: both switches stay off; `Kinds` stays 2.
+
+### 6.4 Counters and exemption (2026-12-21)
+Both switches stay exempt from a forced repro: they are pure speedups (the same EA plan run as a route job), so there is no
+wrong state to force. `ReplanAsyncCheck("replanasyncnpc"|"boattripasync", "result")` logs
+`<sw> result (switch on|off): would ..., fixed ..., errors ...`. replanasyncnpc: would 8770 (now unseen NPCs only, switch off),
+fixed 8771, errors 27310. boattripasync: would 27311 (switch off, yielding task), fixed 8773, errors 27312. Built from code,
+not yet run in game.

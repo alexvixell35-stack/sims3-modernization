@@ -11810,6 +11810,16 @@
       "what": "rc1k re-cloud seed off-by-one",
       "at": "2026-12-05T08:40:43.805Z",
       "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization\\.claude\\worktrees\\lane-b-recloud-1205"
+    },
+    {
+      "id": "fixes-27310",
+      "kind": "fixes",
+      "from": 27310,
+      "to": 27319,
+      "by": "repro-1221",
+      "what": "replanasyncnpc errors, boattripasync would / errors (27310-27312), docs/716",
+      "at": "2026-12-21T12:00:00.000Z",
+      "worktree": "/home/<user>/dev/s3m-rp-1031"
     }
   ]
 }

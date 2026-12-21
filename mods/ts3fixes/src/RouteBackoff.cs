@@ -535,16 +535,19 @@ namespace Ts3Fixes
             // is never sent (the A/B's off arm: no kind-1 job ever starts); with it on, it is sent for a Sim this plan's
             // UfPlanBody scoped unseen (op 11, the scope ts3native's own gate peeks, docs/288 §4), never for a household, pet,
             // seen-NPC or unknown-scope route. A START kept here steps aside like a refused one, then plans sync as today.
-            // Counters: [8770] kept sync, switch off; [8771] sent for an unseen NPC; [8772] kept sync, not an unseen NPC.
+            // Counters: [8770] would: kept sync with the switch off for an unseen NPC (the on path would send it); [8771] fixed:
+            // sent for an unseen NPC; [8772] kept sync, not an unseen NPC (either switch state); [27310] errors (the q 11 ask threw).
+            // The scope test is read-only and the same with the switch off. Check: ReplanAsyncCheck("replanasyncnpc", run|result).
             static int sRpaKinds = -1;  // q 11 (Kinds has Replan): set at InstallA10 and never changed, so asked once
             bool RpaKeepSync(Sims3.Gameplay.Actors.Sim sim)
             {
-                if (sRpaKinds < 0) { try { sRpaKinds = HcWould(sYieldProbe, 11) ? 1 : 0; } catch (Exception) { sRpaKinds = 0; } }
+                if (sRpaKinds < 0) { try { sRpaKinds = HcWould(sYieldProbe, 11) ? 1 : 0; } catch (ResetException) { throw; } catch (Exception) { sRpaKinds = 0; PatchCounters()[27310]++; } }
                 if (sRpaKinds == 0) return false;
                 int[] c = PatchCounters();
+                bool unseenNpc = !(sim == null || IsPlayerSim(sim) || sim.SimDescription == null || sim.SimDescription.IsPet
+                    || sKdLastH != Handle || sKdLastOp != UnseenFallbackCore.KdScopeOp(UnseenFallbackCore.kSeen));
+                if (!unseenNpc) { c[8772]++; return true; }
                 if (!ShortcutOn("replanasyncnpc")) { c[8770]++; return true; }
-                if (sim == null || IsPlayerSim(sim) || sim.SimDescription == null || sim.SimDescription.IsPet
-                    || sKdLastH != Handle || sKdLastOp != UnseenFallbackCore.KdScopeOp(UnseenFallbackCore.kSeen)) { c[8772]++; return true; }
                 c[8771]++;
                 return false;
             }

@@ -590,10 +590,18 @@ namespace Ts3Fixes
             // as for any START, and a refused START steps aside and plans here as before. The route options BtStart set stay
             // set until the plan is collected (its finally runs after this returns). The boat-start PlanFromPoint (BeginAsBoat)
             // stays sync: an own kind-2 START is taken only for routableasync's checks. Counters: [8773] STARTs that started,
-            // [8774] refused (planned sync).
+            // [8774] refused (planned sync); [27311] would: switch off and the START's yield test holds (AsyncEligible's first
+            // test, without its jig counters), EA's second sync plan ran; [27312] errors: the async plan threw (counted, rethrown).
+            // Check: ReplanAsyncCheck("boattripasync", run|result).
             RoutePlanResult BtPlanOrig(Sim sim)
             {
-                if (!ShortcutOn("boattripasync") || !AsyncEligible(sim, "asyncroute")) return PlanOrig();
+                if (!ShortcutOn("boattripasync"))
+                {
+                    if (sim != null && ShortcutOn("asyncroute") && Simulator.CurrentTask == sim.ObjectId && Sims3.Gameplay.GameStates.IsLiveState && !Sims3.Gameplay.GameStates.IsTravelling
+                        && !Sims3.Gameplay.GameStates.IsWorldShuttingDown && Simulator.CheckYieldingContext(false)) PatchCounters()[27311]++;
+                    return PlanOrig();
+                }
+                if (!AsyncEligible(sim, "asyncroute")) return PlanOrig();
                 int[] c = PatchCounters();
                 bool pre = false;
                 if (!(PreCb(0, ref pre) && GetOption(kAsyncStart)))
@@ -611,6 +619,8 @@ namespace Ts3Fixes
                     RestoreDoors(doors);
                     return r;
                 }
+                catch (ResetException) { throw; }
+                catch (Exception) { c[27312]++; throw; }
                 finally { GetOption2(kAsyncCancel); }
             }
 

@@ -321,6 +321,7 @@ namespace Ts3Agent
                 string[] rpa = { "replanasyncnpc_keptoff", "replanasyncnpc_sent", "replanasyncnpc_notunseen", "boattripasync_started", "boattripasync_refused" };
                 for (int i = 0; i < rpa.Length; i++) r[rpa[i]] = c[8770 + i];
             }
+            if (c.Length > 27312) { r["replanasyncnpc_would"] = c[8770]; r["replanasyncnpc_fixed"] = c[8771]; r["replanasyncnpc_errors"] = c[27310]; r["boattripasync_would"] = c[27311]; r["boattripasync_fixed"] = c[8773]; r["boattripasync_errors"] = c[27312]; } // RouteBackoff.cs, BoatTrip.cs (docs/716)
             for (int i = 2700; i < 2800 && i < c.Length; i++) r["slot" + i] = c[i]; // raw slots for the 27xx switches with no named export (docs/registry.md)
             for (int i = 3052; i < 3055 && i < c.Length; i++) r["slot" + i] = c[i]; // socialnoeffect
             for (int i = 1345; i < 1370 && i < c.Length; i++) r["slot" + i] = c[i]; // fightorphanwait 1345-1347, poolnolane 1348-1350, venuepicktime 1353-1356, venuepickfast 1357-1359, autonomyfailcooldown 1360-1369
