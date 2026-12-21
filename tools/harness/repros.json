@@ -107540,7 +107540,7 @@
     "bug": "Bartending hourly pay that EA announces is paid (household-visible) (docs/587 EP2 §7.2)",
     "fix": "ts3fixes EpBatch2Logic.cs: bartendinghourlypay (default off), docs/587 EP2 §7.2",
     "save": "any world (pure check)",
-    "note": "BartendingHourlyPayCheck 'run' evaluates the fix's decision with controls (read-only); 'result' shows the counters and members found. The run lines must show controls ok=True (incl. the 'Overwatch pays' control of #1015) and the verdict per arm. The live stand-down needs NRaas Overwatch installed (not on the test rig); the result line says whether Overwatch pays.",
+    "note": "BartendingHourlyPayCheck 'run' evaluates the fix's decision with controls (read-only); 'result' shows the counters and members found. The run lines must show controls ok=True (incl. the 'Overwatch pays' control of #1015) and the verdict per arm. The test rig's Mods carry NRaas_Overwatch.package, so on the rig both arms must say 'Overwatch pays=True' (the cached BarMoonlightingListener lookup the live hook uses to stand down; queue force-pr1015-1221). The live double pay itself needs a bartending shift (OnStopBartending); with Overwatch paying the hook counts nothing by design.",
     "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'.",
     "steps": [
       {

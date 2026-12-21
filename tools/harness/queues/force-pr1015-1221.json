@@ -1,0 +1,59 @@
+{
+  "note": "Forced check of PR 1015 (2026-12-21): bartendinghourlypay with NRaas Overwatch loaded (the rig's Mods carry NRaas_Overwatch.package). Off then on at runtime; the result line must say Overwatch pays=True (the hook's stand-down lookup), errors 0. Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-bartendinghourlypay-ow",
+      "note": "[est 6 min] bartendinghourlypay-check with Overwatch loaded: controls + Overwatch pays=True per arm",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "bartendinghourlypay-check"
+      },
+      "timeoutMin": 15,
+      "logRequire": {
+        "^ts3fixes: bartendinghourlypay result \\(switch on\\): .*errors 3904=0, Overwatch pays=True": 1
+      },
+      "logForbid": {
+        "^ts3fixes: bartendinghourlypay result .*errors 3904=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: bartendinghourlypay result \\(switch on\\): .*errors 3904=0, Overwatch pays=True": {
+          "match": [
+            "ts3fixes: bartendinghourlypay result (switch on): would 3903=0, fixed 3902=0, errors 3904=0, Overwatch pays=True"
+          ],
+          "noMatch": [
+            "ts3fixes: bartendinghourlypay result (switch on): would 3903=0, fixed 3902=0, errors 3904=0, Overwatch pays=False",
+            "ts3fixes: bartendinghourlypay result (switch off): would 3903=0, fixed 3902=0, errors 3904=0, Overwatch pays=True",
+            "bartendinghourlypay result (switch on): would 3903=0, fixed 3902=0, errors 3904=0, Overwatch pays=True"
+          ]
+        },
+        "^ts3fixes: bartendinghourlypay result .*errors 3904=[1-9]": {
+          "match": [
+            "ts3fixes: bartendinghourlypay result (switch on): would 3903=0, fixed 3902=0, errors 3904=2, Overwatch pays=True"
+          ],
+          "noMatch": [
+            "ts3fixes: bartendinghourlypay result (switch on): would 3903=0, fixed 3902=0, errors 3904=0, Overwatch pays=True",
+            "ts3fixes: bartendinghourlypay result (switch off): would 3903=0, fixed 3902=0, errors 3904=0, Overwatch pays=False"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}
