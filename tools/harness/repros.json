@@ -183229,6 +183229,7 @@
       "carpoolmisshh"
     ],
     "steps": [
+      { "cmd": "clock_hour", "args": { "hour": 7 }, "waitS": 3, "max": 300, "note": "a school/work morning: a new game starts on a Sunday afternoon, so this advances to Monday 07:00 (r21d-931: no Sim had a work or school day)" },
       {
         "cmd": "carpoolmisshh_force",
         "args": {
