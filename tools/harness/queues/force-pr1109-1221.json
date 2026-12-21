@@ -1,0 +1,259 @@
+{
+  "note": "Forced repros of PR 1109 (docs/2030, 2026-12-21): marrymovefunds, movesharegiver, inlawmarriedonly, newbornparentltr, each off then on (runtime switches, default on, hh twin on in the on arm). paparazzizeroweight has no forced repro (needs every lot at celebrity weight 0); its counters 22768/22769 are read in normal play. Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-marrymovefunds",
+      "note": "[est 8 min] marrymovefunds off then on: EA's marriage moving model for an NPC family above the cap; off = the family loses more than the household gains (would 22760), on = equal (fixed 22761).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "marrymovefunds-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: marrymovefunds result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: marrymovefunds result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: marrymovefunds result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: marrymovefunds result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: marrymovefunds result (switch off): would 22760=1, fixed 22761=0, errors 22770=0"
+          ],
+          "noMatch": [
+            "ts3fixes: marrymovefunds result (switch off): would 22760=0, fixed 22761=0, errors 22770=0",
+            "ts3fixes: marrymovefunds result (switch on): would 22760=1, fixed 22761=1, errors 22770=0",
+            "marrymovefunds result (switch off): would 22760=1, fixed 22761=0, errors 22770=0"
+          ]
+        },
+        "^ts3fixes: marrymovefunds result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: marrymovefunds result (switch on): would 22760=1, fixed 22761=1, errors 22770=0"
+          ],
+          "noMatch": [
+            "ts3fixes: marrymovefunds result (switch on): would 22760=1, fixed 22761=0, errors 22770=0",
+            "ts3fixes: marrymovefunds result (switch off): would 22760=1, fixed 22761=0, errors 22770=0",
+            "marrymovefunds result (switch on): would 22760=1, fixed 22761=1, errors 22770=0"
+          ]
+        },
+        "^ts3fixes: marrymovefunds result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: marrymovefunds result (switch on): would 22760=1, fixed 22761=1, errors 22770=2"
+          ],
+          "noMatch": [
+            "ts3fixes: marrymovefunds result (switch on): would 22760=1, fixed 22761=1, errors 22770=0",
+            "ts3fixes: marrymovefunds result (switch off): would 22760=1, fixed 22761=0, errors 22770=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    },
+    {
+      "id": "force-movesharegiver",
+      "note": "[est 8 min] movesharegiver off then on: EA's ask-to-move-in model where the two households' shares differ; off = loss and gain differ (would 22762), on = equal (fixed 22763).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "movesharegiver-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: movesharegiver result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: movesharegiver result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: movesharegiver result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: movesharegiver result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: movesharegiver result (switch off): would 22762=1, fixed 22763=0, errors 22770=0"
+          ],
+          "noMatch": [
+            "ts3fixes: movesharegiver result (switch off): would 22762=0, fixed 22763=0, errors 22770=0",
+            "ts3fixes: movesharegiver result (switch on): would 22762=1, fixed 22763=1, errors 22770=0",
+            "movesharegiver result (switch off): would 22762=1, fixed 22763=0, errors 22770=0"
+          ]
+        },
+        "^ts3fixes: movesharegiver result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: movesharegiver result (switch on): would 22762=1, fixed 22763=1, errors 22770=0"
+          ],
+          "noMatch": [
+            "ts3fixes: movesharegiver result (switch on): would 22762=1, fixed 22763=0, errors 22770=0",
+            "ts3fixes: movesharegiver result (switch off): would 22762=1, fixed 22763=0, errors 22770=0",
+            "movesharegiver result (switch on): would 22762=1, fixed 22763=1, errors 22770=0"
+          ]
+        },
+        "^ts3fixes: movesharegiver result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: movesharegiver result (switch on): would 22762=1, fixed 22763=1, errors 22770=2"
+          ],
+          "noMatch": [
+            "ts3fixes: movesharegiver result (switch on): would 22762=1, fixed 22763=1, errors 22770=0",
+            "ts3fixes: movesharegiver result (switch off): would 22762=1, fixed 22763=0, errors 22770=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    },
+    {
+      "id": "force-inlawmarriedonly",
+      "note": "[est 6 min] inlawmarriedonly off then on: EA's IsSiblingInLaw on a stand-alone tree where the sibling is only engaged; off = true (would 22764), on = false (fixed 22765).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "inlawmarriedonly-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: inlawmarriedonly result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: inlawmarriedonly result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: inlawmarriedonly result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: inlawmarriedonly result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: inlawmarriedonly result (switch off): would 22764=1, fixed 22765=0, errors 22770=0"
+          ],
+          "noMatch": [
+            "ts3fixes: inlawmarriedonly result (switch off): would 22764=0, fixed 22765=0, errors 22770=0",
+            "ts3fixes: inlawmarriedonly result (switch on): would 22764=1, fixed 22765=1, errors 22770=0",
+            "inlawmarriedonly result (switch off): would 22764=1, fixed 22765=0, errors 22770=0"
+          ]
+        },
+        "^ts3fixes: inlawmarriedonly result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: inlawmarriedonly result (switch on): would 22764=1, fixed 22765=1, errors 22770=0"
+          ],
+          "noMatch": [
+            "ts3fixes: inlawmarriedonly result (switch on): would 22764=1, fixed 22765=0, errors 22770=0",
+            "ts3fixes: inlawmarriedonly result (switch off): would 22764=1, fixed 22765=0, errors 22770=0",
+            "inlawmarriedonly result (switch on): would 22764=1, fixed 22765=1, errors 22770=0"
+          ]
+        },
+        "^ts3fixes: inlawmarriedonly result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: inlawmarriedonly result (switch on): would 22764=1, fixed 22765=1, errors 22770=2"
+          ],
+          "noMatch": [
+            "ts3fixes: inlawmarriedonly result (switch on): would 22764=1, fixed 22765=1, errors 22770=0",
+            "ts3fixes: inlawmarriedonly result (switch off): would 22764=1, fixed 22765=0, errors 22770=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    },
+    {
+      "id": "force-newbornparentltr",
+      "note": "[est 8 min] newbornparentltr off then on: EA's CreateNewborns hospital birth of two NPC parents; off = parents below Friend (would 22766), on = both Friend (fixed 22767).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "newbornparentltr-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: newbornparentltr result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: newbornparentltr result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: newbornparentltr result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: newbornparentltr result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: newbornparentltr result (switch off): would 22766=1, fixed 22767=0, errors 22770=0"
+          ],
+          "noMatch": [
+            "ts3fixes: newbornparentltr result (switch off): would 22766=0, fixed 22767=0, errors 22770=0",
+            "ts3fixes: newbornparentltr result (switch on): would 22766=1, fixed 22767=1, errors 22770=0",
+            "newbornparentltr result (switch off): would 22766=1, fixed 22767=0, errors 22770=0"
+          ]
+        },
+        "^ts3fixes: newbornparentltr result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: newbornparentltr result (switch on): would 22766=1, fixed 22767=1, errors 22770=0"
+          ],
+          "noMatch": [
+            "ts3fixes: newbornparentltr result (switch on): would 22766=1, fixed 22767=0, errors 22770=0",
+            "ts3fixes: newbornparentltr result (switch off): would 22766=1, fixed 22767=0, errors 22770=0",
+            "newbornparentltr result (switch on): would 22766=1, fixed 22767=1, errors 22770=0"
+          ]
+        },
+        "^ts3fixes: newbornparentltr result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: newbornparentltr result (switch on): would 22766=1, fixed 22767=1, errors 22770=2"
+          ],
+          "noMatch": [
+            "ts3fixes: newbornparentltr result (switch on): would 22766=1, fixed 22767=1, errors 22770=0",
+            "ts3fixes: newbornparentltr result (switch off): would 22766=1, fixed 22767=0, errors 22770=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

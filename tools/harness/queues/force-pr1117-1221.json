@@ -1,0 +1,70 @@
+{
+  "note": "Forced repro of PR 1117 (docs/2042, 2026-12-21): marrymovehomevalue off then on (runtime switch, default on, hh twin on in the on arm; marrymovefunds and movesharegiver off in both arms so EA's sum is the only other term). The other seven move fixes have no forced repro (each needs EA's Apply / MovingSituation / MoveHomeLot to really move or dispose households); they stay covered by movefix-check and their would / fixed counters 23082-23095 are read in normal play. Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-marrymovehomevalue",
+      "note": "[est 6 min] marrymovehomevalue off then on: EA's marriage model with the player's whole household moving into the spouse's home; off = new funds without the home's worth (would 23080), on = with it (fixed 23081).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "marrymovehomevalue-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: marrymovehomevalue result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: marrymovehomevalue result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: marrymovehomevalue result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: marrymovehomevalue result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: marrymovehomevalue result (switch off): would 23080=1, fixed 23081=0, errors 23097=0"
+          ],
+          "noMatch": [
+            "ts3fixes: marrymovehomevalue result (switch off): would 23080=0, fixed 23081=0, errors 23097=0",
+            "ts3fixes: marrymovehomevalue result (switch on): would 23080=1, fixed 23081=1, errors 23097=0",
+            "marrymovehomevalue result (switch off): would 23080=1, fixed 23081=0, errors 23097=0"
+          ]
+        },
+        "^ts3fixes: marrymovehomevalue result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: marrymovehomevalue result (switch on): would 23080=1, fixed 23081=1, errors 23097=0"
+          ],
+          "noMatch": [
+            "ts3fixes: marrymovehomevalue result (switch on): would 23080=1, fixed 23081=0, errors 23097=0",
+            "ts3fixes: marrymovehomevalue result (switch off): would 23080=1, fixed 23081=0, errors 23097=0",
+            "marrymovehomevalue result (switch on): would 23080=1, fixed 23081=1, errors 23097=0"
+          ]
+        },
+        "^ts3fixes: marrymovehomevalue result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: marrymovehomevalue result (switch on): would 23080=1, fixed 23081=1, errors 23097=2"
+          ],
+          "noMatch": [
+            "ts3fixes: marrymovehomevalue result (switch on): would 23080=1, fixed 23081=1, errors 23097=0",
+            "ts3fixes: marrymovehomevalue result (switch off): would 23080=1, fixed 23081=0, errors 23097=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

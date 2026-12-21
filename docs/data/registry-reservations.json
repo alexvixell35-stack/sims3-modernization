@@ -14112,6 +14112,26 @@
       "what": "frozen page-out S5: dirty marks (arrival, interaction, build/buy), clean path, dirty-forced (was 6157-6161, moved off FglFamily 6100-6139 at the 1208z fold)",
       "at": "2026-12-11T10:25:37.083Z",
       "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization\\.claude\\worktrees\\frozen-s5-1210"
+    },
+    {
+      "id": "fixes-22760",
+      "kind": "fixes",
+      "from": 22760,
+      "to": 22799,
+      "by": "svc-build-1221",
+      "what": "familyfix (FamilyFix.cs, docs/2030) would / fixed per fix 22760-22769 (marrymovefunds, movesharegiver, inlawmarriedonly, newbornparentltr, paparazzizeroweight), 22770 errors, 22771-22799 spare",
+      "at": "2026-12-21T12:00:00.000Z",
+      "worktree": "<worktree>"
+    },
+    {
+      "id": "fixes-23080",
+      "kind": "fixes",
+      "from": 23080,
+      "to": 23119,
+      "by": "svc-build-1221",
+      "what": "movefix (MoveFix.cs, docs/2042) would / fixed per fix 23080-23095 (marrymovehomevalue, marrymoveinventory, boardingmovein, automovelotpick, privatelotcarpool, automoveinventory, kickoutofflot, movebiokeep), 23096 automoveinventory given back, 23097 errors, 23098-23119 spare",
+      "at": "2026-12-21T12:00:00.000Z",
+      "worktree": "<worktree>"
     }
   ]
 }
