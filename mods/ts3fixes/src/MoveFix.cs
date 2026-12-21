@@ -177,6 +177,7 @@ namespace Ts3Fixes
             if (!ShortcutOn("automovelotpick")) { PatchCounters()[kMvfLotWould]++; return; }  // runtime switch off: EA's pick over every free lot
             if (!MvfLotPickOn(moving)) return;  // player movers need automovelotpickhh (docs/2048)
             PatchCounters()[kMvfLot]++;
+            foreach (Sim s in moving) if (IsPlayerSim(s)) { PatchCounters()[kMvhLotPickHh]++; break; }  // automovelotpickhh acted (MoveHang.cs slot)
             if (list.Count > 0) lot = RandomUtil.GetRandomObjectFromList(list);
             else toBin = true;  // EA with an empty list: no lot, the Sims leave off-screen
         }
@@ -392,7 +393,8 @@ namespace Ts3Fixes
                     int w = kMvfHomeWould + 2 * i, f = w + 1;
                     string line = kMvfNames[i] + " result (switch " + (ShortcutOn(kMvfNames[i]) ? "on" : "off") + "): would " + w + "=" + c[w]
                         + ", fixed " + f + "=" + c[f] + ", errors " + kMvfErrors + "=" + c[kMvfErrors]
-                        + (kMvfNames[i] == "automoveinventory" ? ", givenback " + kMvfKeepBack + "=" + c[kMvfKeepBack] : "");
+                        + (kMvfNames[i] == "automoveinventory" ? ", givenback " + kMvfKeepBack + "=" + c[kMvfKeepBack] : "")
+                        + (kMvfNames[i] == "automovelotpick" ? ", fixedhh " + kMvhLotPickHh + "=" + c[kMvhLotPickHh] : "");
                     DiagLine(line);
                     all += (all.Length > 0 ? "\n" : "") + line;
                 }

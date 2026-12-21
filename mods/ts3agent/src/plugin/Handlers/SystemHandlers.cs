@@ -26,6 +26,7 @@ namespace Ts3Agent
             RegisterHoldSims(); // HoldSimsHandlers.cs
             RegisterForceFamilyFix(); // ForceFamilyFixHandlers.cs, repros marrymovefunds-force, movesharegiver-force, inlawmarriedonly-force, newbornparentltr-force (docs/2030)
             RegisterForceMoveFix(); // ForceMoveFixHandlers.cs, repro marrymovehomevalue-force (docs/2042)
+            RegisterForceMoveHang(); // ForceMoveHangHandlers.cs, repros movefinish-force, movereachguard-force, moveflagkeep-force (docs/2048)
             RegisterTombMummy(); // TombMummyHandlers.cs, docs/607 §3 in-game repro
             RegisterOutfitStress(); // OutfitStressHandlers.cs
             RegisterThumbCensus(); // ThumbCensusHandlers.cs

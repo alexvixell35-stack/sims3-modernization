@@ -1,0 +1,196 @@
+{
+  "note": "Forced repros of PR 1123 (docs/2048, 2026-12-21): movefinish, movereachguard, moveflagkeep, each off then on (runtime switch, default on; the hh twins on in the on arm). NPC Sims only, EA's public MovingSituation constructor and Exit(). automovelotpickhh has no forced repro (EA's automatic move draws a random lot inside MoveActiveSimsToNPCLot); its counters are read in normal play: automovelotpick_would 23086, automovelotpick_fixed 23087, automovelotpickhh_fixed 23335. Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-movefinish",
+      "note": "[est 6 min] movefinish off then on: EA's move of an NPC ended by Exit() while it is off the lot; off = left where it stands (would 23320), on = EA's TeleportMeHere queued (fixed 23321).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "movefinish-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: movefinish result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: movefinish result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: movefinish result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: movefinish result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: movefinish result (switch off): would 23320=1, fixed 23321=0, errors 23336=0"
+          ],
+          "noMatch": [
+            "ts3fixes: movefinish result (switch off): would 23320=0, fixed 23321=0, errors 23336=0",
+            "ts3fixes: movefinish result (switch on): would 23320=1, fixed 23321=1, errors 23336=0",
+            "movefinish result (switch off): would 23320=1, fixed 23321=0, errors 23336=0"
+          ]
+        },
+        "^ts3fixes: movefinish result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: movefinish result (switch on): would 23320=1, fixed 23321=1, errors 23336=0"
+          ],
+          "noMatch": [
+            "ts3fixes: movefinish result (switch on): would 23320=1, fixed 23321=0, errors 23336=0",
+            "ts3fixes: movefinish result (switch off): would 23320=1, fixed 23321=0, errors 23336=0",
+            "movefinish result (switch on): would 23320=1, fixed 23321=1, errors 23336=0"
+          ]
+        },
+        "^ts3fixes: movefinish result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: movefinish result (switch on): would 23320=1, fixed 23321=1, errors 23336=2"
+          ],
+          "noMatch": [
+            "ts3fixes: movefinish result (switch on): would 23320=1, fixed 23321=1, errors 23336=0",
+            "ts3fixes: movefinish result (switch off): would 23320=1, fixed 23321=0, errors 23336=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    },
+    {
+      "id": "force-movereachguard",
+      "note": "[est 6 min] movereachguard off then on: EA's NPC move whose ReachedLot throws; off = the throw comes out and the move stays live (would 23330), on = caught, EA's Exit ends it (fixed 23331). One script error expected (the on arm's logged exception).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 1,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "movereachguard-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: movereachguard result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: movereachguard result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: movereachguard result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: movereachguard result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: movereachguard result (switch off): would 23330=1, fixed 23331=0, errors 23336=0"
+          ],
+          "noMatch": [
+            "ts3fixes: movereachguard result (switch off): would 23330=0, fixed 23331=0, errors 23336=0",
+            "ts3fixes: movereachguard result (switch on): would 23330=1, fixed 23331=1, errors 23336=0",
+            "movereachguard result (switch off): would 23330=1, fixed 23331=0, errors 23336=0"
+          ]
+        },
+        "^ts3fixes: movereachguard result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: movereachguard result (switch on): would 23330=1, fixed 23331=1, errors 23336=0"
+          ],
+          "noMatch": [
+            "ts3fixes: movereachguard result (switch on): would 23330=1, fixed 23331=0, errors 23336=0",
+            "ts3fixes: movereachguard result (switch off): would 23330=1, fixed 23331=0, errors 23336=0",
+            "movereachguard result (switch on): would 23330=1, fixed 23331=1, errors 23336=0"
+          ]
+        },
+        "^ts3fixes: movereachguard result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: movereachguard result (switch on): would 23330=1, fixed 23331=1, errors 23336=2"
+          ],
+          "noMatch": [
+            "ts3fixes: movereachguard result (switch on): would 23330=1, fixed 23331=1, errors 23336=0",
+            "ts3fixes: movereachguard result (switch off): would 23330=1, fixed 23331=0, errors 23336=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    },
+    {
+      "id": "force-moveflagkeep",
+      "note": "[est 6 min] moveflagkeep off then on: two NPC moves, the first ends; off = MovingInProgress false while the second walks (would 23333), on = kept true (fixed 23334).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "moveflagkeep-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: moveflagkeep result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: moveflagkeep result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: moveflagkeep result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: moveflagkeep result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: moveflagkeep result (switch off): would 23333=1, fixed 23334=0, errors 23336=0"
+          ],
+          "noMatch": [
+            "ts3fixes: moveflagkeep result (switch off): would 23333=0, fixed 23334=0, errors 23336=0",
+            "ts3fixes: moveflagkeep result (switch on): would 23333=1, fixed 23334=1, errors 23336=0",
+            "moveflagkeep result (switch off): would 23333=1, fixed 23334=0, errors 23336=0"
+          ]
+        },
+        "^ts3fixes: moveflagkeep result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: moveflagkeep result (switch on): would 23333=1, fixed 23334=1, errors 23336=0"
+          ],
+          "noMatch": [
+            "ts3fixes: moveflagkeep result (switch on): would 23333=1, fixed 23334=0, errors 23336=0",
+            "ts3fixes: moveflagkeep result (switch off): would 23333=1, fixed 23334=0, errors 23336=0",
+            "moveflagkeep result (switch on): would 23333=1, fixed 23334=1, errors 23336=0"
+          ]
+        },
+        "^ts3fixes: moveflagkeep result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: moveflagkeep result (switch on): would 23333=1, fixed 23334=1, errors 23336=2"
+          ],
+          "noMatch": [
+            "ts3fixes: moveflagkeep result (switch on): would 23333=1, fixed 23334=1, errors 23336=0",
+            "ts3fixes: moveflagkeep result (switch off): would 23333=1, fixed 23334=0, errors 23336=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

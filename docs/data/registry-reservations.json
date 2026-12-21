@@ -14132,6 +14132,16 @@
       "what": "movefix (MoveFix.cs, docs/2042) would / fixed per fix 23080-23095 (marrymovehomevalue, marrymoveinventory, boardingmovein, automovelotpick, privatelotcarpool, automoveinventory, kickoutofflot, movebiokeep), 23096 automoveinventory given back, 23097 errors, 23098-23119 spare",
       "at": "2026-12-21T12:00:00.000Z",
       "worktree": "<worktree>"
+    },
+    {
+      "id": "fixes-23320",
+      "kind": "fixes",
+      "from": 23320,
+      "to": 23359,
+      "by": "svc-build-1221",
+      "what": "movehang (MoveHang.cs, docs/2048) 23320/23321 movefinish would / teleported, 23322-23329 placed, near-skips, watchdog arrive / exit, orphans, deleted, watchdog would, passes; 23330-23332 movereachguard would / caught / guard-exits; 23333/23334 moveflagkeep would / kept; 23335 automovelotpickhh acted; 23336 errors; 23337-23359 spare",
+      "at": "2026-12-21T12:00:00.000Z",
+      "worktree": "<worktree>"
     }
   ]
 }

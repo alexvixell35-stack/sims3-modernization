@@ -18,8 +18,16 @@ namespace Ts3Fixes
     // Household-move hang fixes (docs/2048). The walk of a move (MovingSituation) can end with the Sims where they stand, or
     // never end; the code is the same in simler90's core [verified, decompiled]. Each fix is a base switch (never a household,
     // selected or unknown-scope Sim) plus an `...hh` switch that widens it; moveflagkeep has no hh switch. Rules:
-    // MoveHangCore.cs, tools/selftest/movehang. No counters, nothing saved: the numbers are statics read by MoveHangCheck,
-    // the watchdog alarm is NeverPersisted and started at every world load.
+    // MoveHangCore.cs, tools/selftest/movehang. Nothing saved; the watchdog alarm is NeverPersisted and started at every world
+    // load. Counters (block 23320-23359, read by MoveHangCheck "status" / "result [<switch>]"): [23320] movefinish would (a
+    // mover the sweep would move, seen with the runtime switch off: EA leaves it where it stands), [23321] movefinish fixed
+    // (teleported), [23322] placed (toddler / baby), [23323] near-skips, [23324] watchdog-arrive, [23325] watchdog-exit,
+    // [23326] orphans, [23327] deleted, [23328] watchdog would (a pass with the switch off saw a move it would end; counted
+    // per pass), [23329] passes; [23330] movereachguard would (a callback threw with the switch off: EA's throw kept),
+    // [23331] movereachguard fixed (caught), [23332] guard-exits; [23333] moveflagkeep would (EA cleared the flag while
+    // another move still walks, switch off), [23334] moveflagkeep fixed (flag kept); [23335] automovelotpick acted for a
+    // household Sim's move (automovelotpickhh, MoveFix.cs); [23336] errors of the three fixes. The detection that feeds the
+    // would slots is read-only and runs the same way on and off.
     //
     // 1. movefinish: MovingSituation.CleanUp ends the move wherever the movers stand (a reset, cancel or failed route of the
     //    leader runs the arrival callback with nobody arrived; the followers stop where they are). Before EA's body every
@@ -61,7 +69,10 @@ namespace Ts3Fixes
         static readonly List<MovingSituation> sMvhExitSeen = new List<MovingSituation>();
         static AlarmHandle sMvhAlarm = AlarmHandle.kInvalidHandle;
         static int sMvhLogFrom = -1, sMvhLogTo = -1;  // ApplyMoveHang's Patch lines in the applied log
-        static int sMvhSwept, sMvhPlaced, sMvhNear, sMvhArrived, sMvhExited, sMvhOrphans, sMvhDeleted, sMvhCaught, sMvhGuardExits, sMvhFlagKept, sMvhPasses, sMvhErrors;
+        const int kMvhFinishWould = 23320, kMvhSwept = 23321, kMvhPlaced = 23322, kMvhNear = 23323, kMvhArrived = 23324, kMvhExited = 23325,
+            kMvhOrphans = 23326, kMvhDeleted = 23327, kMvhWatchWould = 23328, kMvhPasses = 23329, kMvhGuardWould = 23330, kMvhCaught = 23331,
+            kMvhGuardExits = 23332, kMvhFlagWould = 23333, kMvhFlagKept = 23334, kMvhErrors = 23336;
+        internal const int kMvhLotPickHh = 23335;  // automovelotpick acted for a household Sim's move (MoveFix.cs MvfPickLot)
         static string sMvhLast = "";
 
         static string MvhMissing()
@@ -127,7 +138,7 @@ namespace Ts3Fixes
 
         static void MvhError(Exception e)
         {
-            if (++sMvhErrors <= 3) DiagLine("movehang: error: " + e.GetType().Name + ": " + e.Message);
+            if (++PatchCounters()[kMvhErrors] <= 3) DiagLine("movehang: error: " + e.GetType().Name + ": " + e.Message);
         }
 
         // ---- 1. movefinish ---------------------------------------------------------------------------------------------
@@ -136,8 +147,8 @@ namespace Ts3Fixes
         static void MvhSweep(MovingSituation m)
         {
             Lot lot = m.Lot;
-            if (lot == null || m.MovingSims == null || !ShortcutOn("movefinish")) return;
-            bool hh = ShortcutOn("movefinishhh"), haveDest = false;
+            if (lot == null || m.MovingSims == null) return;  // the detection below is read-only and runs with the switch off too
+            bool on = ShortcutOn("movefinish"), hh = ShortcutOn("movefinishhh"), haveDest = false;
             float near = MoveHangCore.NearLimit(Instantiator.kMoveFinishNearMeters);
             Vector3 dest = Vector3.Invalid;
             foreach (Sim s in new List<Sim>(m.MovingSims))
@@ -145,12 +156,13 @@ namespace Ts3Fixes
                 if (s == null || s.HasBeenDestroyed || s.InteractionQueue == null || s.SimDescription == null) continue;
                 if (!MoveHangCore.Teleport(true, s.LotCurrent == lot, s.RabbitHoleCurrent != null || s.SimInRabbitHolePosture, s.IsDying(),
                     s.InteractionQueue.HasInteractionOfType(typeof(Terrain.TeleportMeHere)), MvhFading(s))) continue;
-                if (!FamilyFixCore.Applies(true, hh, IsPlayerSim(s))) continue;
-                if (MoveHangCore.NearLot(lot.GetDistanceToLotBoundary(s.Position), near)) { sMvhNear++; continue; }  // EA's own lot distance
+                if (on && !FamilyFixCore.Applies(true, hh, IsPlayerSim(s))) continue;
+                if (MoveHangCore.NearLot(lot.GetDistanceToLotBoundary(s.Position), near)) { if (on) PatchCounters()[kMvhNear]++; continue; }  // EA's own lot distance
+                if (!on) { PatchCounters()[kMvhFinishWould]++; continue; }  // runtime switch off: EA leaves the mover where it stands
                 if (s.SimDescription.ToddlerOrBelow && !(s.Posture is Sim.StandingPosture))
                 {
                     GoHereWithSituation.PlaceSimInSafeLocation(s, 0f);  // EA's own case for a carried toddler or baby (HandleGoHereFailure)
-                    sMvhPlaced++;
+                    PatchCounters()[kMvhPlaced]++;
                     continue;
                 }
                 if (!haveDest)
@@ -160,7 +172,7 @@ namespace Ts3Fixes
                     haveDest = true;
                 }
                 InteractionInstance tp = GoHereWithSituation.CreateTeleportInteractionInstance(s, dest, new InteractionPriority(InteractionPriorityLevel.High));
-                if (s.InteractionQueue.AddNext(tp)) sMvhSwept++;
+                if (s.InteractionQueue.AddNext(tp)) PatchCounters()[kMvhSwept]++;
             }
         }
 
@@ -210,7 +222,7 @@ namespace Ts3Fixes
                 : lt == sMvhSomeToActive ? sMvhSomeArrive : lt == sMvhAllToActive ? sMvhAllArrive : sMvhNpcsArrive;
             if (arrive != null)
             {
-                int caught = sMvhCaught;
+                int caught = PatchCounters()[kMvhCaught];
                 try { arrive.Invoke(leaf, new object[] { leader, 0f }); }
                 catch (TargetInvocationException e)
                 {
@@ -219,15 +231,15 @@ namespace Ts3Fixes
                 }
                 if (m.SituationExited)  // a throw after EA's Exit, or one the guard caught (it ran EA's Exit): a watchdog-exit
                 {
-                    bool clean = sMvhCaught == caught;
-                    if (clean) sMvhArrived++; else sMvhExited++;
+                    bool clean = PatchCounters()[kMvhCaught] == caught;
+                    PatchCounters()[clean ? kMvhArrived : kMvhExited]++;
                     MvhLine("movefinish: " + state + ": alive " + (int)alive + " sim-minutes since first seen, ended with EA's "
                         + (clean ? arrive.Name : "Exit after " + arrive.Name + " threw"));
                     return;
                 }
             }
             m.Exit();  // EA's own end; the CleanUp hook teleports the movers off the lot first
-            sMvhExited++;
+            PatchCounters()[kMvhExited]++;
             MvhLine("movefinish: " + state + ": alive " + (int)alive + " sim-minutes since first seen, ended with EA's Exit");
         }
 
@@ -240,7 +252,7 @@ namespace Ts3Fixes
             if (p.Autonomy != null) p.Autonomy.DecrementAutonomyDisabled();
             if (d != null) d.ShowSocialsOnSim = true;  // saved on the description: EA clears it only in ClearSpecialFlags
             p.MovingToOtherLot = false;
-            sMvhDeleted++;
+            PatchCounters()[kMvhDeleted]++;
         }
 
         // The root CleanUp body (:378-385) for a move whose Exit stopped in a child's CleanUp, for each Sim that still holds
@@ -263,15 +275,16 @@ namespace Ts3Fixes
             }
             m.Dispose();
             if (sMvFlag != null) sMvFlag.SetValue(null, ShortcutOn("moveflagkeep") && MvhOtherLive(m));
-            sMvhOrphans++;
+            PatchCounters()[kMvhOrphans]++;
             MvhLine("movefinish: " + state + ": exited, never cleaned up; the root CleanUp body for " + n + " Sims");
         }
 
         // Watchdog pass: every move, listed or held only by a Sim's role list (a load drops an exited one from the list).
         static void MvhPass()
         {
-            if (!ShortcutOn("movefinish") || !GameStates.IsLiveState) return;
-            sMvhPasses++;
+            if (!GameStates.IsLiveState) return;  // with the switch off the pass only looks (watchdog would)
+            bool on = ShortcutOn("movefinish");
+            if (on) PatchCounters()[kMvhPasses]++;
             long now = SimClock.CurrentTicks;
             float limit = MoveHangCore.Limit(Instantiator.kMoveFinishMinutes);
             Dictionary<MovingSituation, List<Sim>> found = new Dictionary<MovingSituation, List<Sim>>();
@@ -301,7 +314,9 @@ namespace Ts3Fixes
                 float alive = SimClock.ConvertFromTicks(now - first, TimeUnit.Minutes);
                 int act = MoveHangCore.Watch(m.SituationExited, Situation.sAllSituations.Contains(m), sMvhExitSeen.Contains(m), alive, limit);
                 if (m.SituationExited) exitSeen.Add(m);
-                if (act == 0 || !MvhApplies(m, kv.Value, ShortcutOn("movefinishhh"))) continue;
+                if (act == 0) continue;
+                if (!on) { PatchCounters()[kMvhWatchWould]++; continue; }  // runtime switch off: EA leaves the move as it is
+                if (!MvhApplies(m, kv.Value, ShortcutOn("movefinishhh"))) continue;
                 try
                 {
                     if (act == 2) MvhFinishOrphan(m, kv.Value);
@@ -329,9 +344,10 @@ namespace Ts3Fixes
         // ---- 3. moveflagkeep (after EA's CleanUp) -------------------------------------------------------------------------
         static void MvhFlagKeep(MovingSituation m)
         {
-            if (sMvFlag == null || MovingSituation.MovingInProgress || !ShortcutOn("moveflagkeep") || !MvhOtherLive(m)) return;
+            if (sMvFlag == null || MovingSituation.MovingInProgress || !MvhOtherLive(m)) return;  // read-only, runs with the switch off too
+            if (!ShortcutOn("moveflagkeep")) { PatchCounters()[kMvhFlagWould]++; return; }  // runtime switch off: EA's cleared flag kept
             sMvFlag.SetValue(null, true);
-            sMvhFlagKept++;
+            PatchCounters()[kMvhFlagKept]++;
         }
 
         // ---- 2. movereachguard -----------------------------------------------------------------------------------------
@@ -345,7 +361,22 @@ namespace Ts3Fixes
                 MovingSituation m = s as MovingSituation;
                 return m != null && ShortcutOn("movereachguard") && MvhApplies(m, null, ShortcutOn("movereachguardhh")) ? m : null;
             }
-            catch (Exception) { sMvhErrors++; return null; }
+            catch (ResetException) { throw; }
+            catch (Exception) { PatchCounters()[kMvhErrors]++; return null; }
+        }
+
+        // A callback threw and the guard did not act: with the runtime switch off that is the bug seen (EA's throw goes on).
+        static void MvhGuardWould(object child, Exception e)
+        {
+            try
+            {
+                if (e is ResetException || ShortcutOn("movereachguard")) return;
+                Situation s = child as Situation;
+                while (s != null && s.GenericParent != null) s = s.GenericParent;
+                if (s is MovingSituation) PatchCounters()[kMvhGuardWould]++;
+            }
+            catch (ResetException) { throw; }
+            catch (Exception) { PatchCounters()[kMvhErrors]++; }
         }
 
         // Type, message and stack of the exception and of every inner exception (moveapplyguard's format, docs/2022).
@@ -362,8 +393,8 @@ namespace Ts3Fixes
         {
             try
             {
-                sMvhCaught++;
-                string head = "movereachguard: MovingSituation " + where + " threw (" + sMvhCaught + " this session); " + outcome + ". " + MvhState(m);
+                int n0 = ++PatchCounters()[kMvhCaught];
+                string head = "movereachguard: MovingSituation " + where + " threw (" + n0 + " this session); " + outcome + ". " + MvhState(m);
                 sMvhLast = head + " ; " + e.GetType().FullName + ": " + e.Message;
                 ShortcutLog(head);
                 DiagLine(head);
@@ -377,13 +408,13 @@ namespace Ts3Fixes
                 try { new ScriptError(null, e, 0).WriteMiniScriptError(); } catch (Exception) { }
             }
             catch (ResetException) { throw; }
-            catch (Exception) { sMvhErrors++; }
+            catch (Exception) { PatchCounters()[kMvhErrors]++; }
         }
 
         static void MvhGuardEnd(MovingSituation m, bool returned)
         {
             if (!MoveHangCore.GuardExit(returned, m.SituationExited)) return;
-            try { m.Exit(); sMvhGuardExits++; }
+            try { m.Exit(); PatchCounters()[kMvhGuardExits]++; }
             catch (ResetException) { throw; }
             catch (Exception e) { MvhCaught(m, "Exit after the guard", "the move stays exited, not cleaned up; the movefinish watchdog finishes it", e); }
         }
@@ -418,7 +449,7 @@ namespace Ts3Fixes
             public void WaveHook(Sim s, float x)
             {
                 MovingSituation m = MvhGuardRoot(this);
-                if (m == null) { WaveOrig(s, x); return; }
+                if (m == null) { try { WaveOrig(s, x); } catch (Exception e) { MvhGuardWould(this, e); throw; } return; }
                 bool returned = false;
                 try { WaveOrig(s, x); returned = true; }
                 catch (ResetException) { throw; }
@@ -430,7 +461,7 @@ namespace Ts3Fixes
             public void NpcLotHook(Sim s, float x)
             {
                 MovingSituation m = MvhGuardRoot(this);
-                if (m == null) { NpcLotOrig(s, x); return; }
+                if (m == null) { try { NpcLotOrig(s, x); } catch (Exception e) { MvhGuardWould(this, e); throw; } return; }
                 bool returned = false;
                 try { NpcLotOrig(s, x); returned = true; }
                 catch (ResetException) { throw; }
@@ -442,7 +473,7 @@ namespace Ts3Fixes
             public void OffscreenHook(Sim s, float x)
             {
                 MovingSituation m = MvhGuardRoot(this);
-                if (m == null) { OffscreenOrig(s, x); return; }
+                if (m == null) { try { OffscreenOrig(s, x); } catch (Exception e) { MvhGuardWould(this, e); throw; } return; }
                 bool returned = false;
                 try { OffscreenOrig(s, x); returned = true; }
                 catch (ResetException) { throw; }
@@ -454,7 +485,7 @@ namespace Ts3Fixes
             public void SomeHook(Sim s, float x)
             {
                 MovingSituation m = MvhGuardRoot(this);
-                if (m == null) { SomeOrig(s, x); return; }
+                if (m == null) { try { SomeOrig(s, x); } catch (Exception e) { MvhGuardWould(this, e); throw; } return; }
                 bool returned = false;
                 try { SomeOrig(s, x); returned = true; }
                 catch (ResetException) { throw; }
@@ -466,7 +497,7 @@ namespace Ts3Fixes
             public void AllHook(Sim s, float x)
             {
                 MovingSituation m = MvhGuardRoot(this);
-                if (m == null) { AllOrig(s, x); return; }
+                if (m == null) { try { AllOrig(s, x); } catch (Exception e) { MvhGuardWould(this, e); throw; } return; }
                 bool returned = false;
                 try { AllOrig(s, x); returned = true; }
                 catch (ResetException) { throw; }
@@ -478,7 +509,7 @@ namespace Ts3Fixes
             public void NpcsHook(Sim s, float x)
             {
                 MovingSituation m = MvhGuardRoot(this);
-                if (m == null) { NpcsOrig(s, x); return; }
+                if (m == null) { try { NpcsOrig(s, x); } catch (Exception e) { MvhGuardWould(this, e); throw; } return; }
                 bool returned = false;
                 try { NpcsOrig(s, x); returned = true; }
                 catch (ResetException) { throw; }
@@ -507,18 +538,42 @@ namespace Ts3Fixes
 
         // 'status': hooks in place (8 on a full install: the 8 Patch calls of ApplyMoveHang), the swaps refused (missed=), the
         // watchdog (alarm, limit in sim-minutes, passes, moves alive now and watched) and, per fix, how often it acted.
+        // 'result [<switch>]': per fix "<switch> result (switch on|off): would <slot>=n, fixed <slot>=n, errors 23336=n[, ...]",
+        // also written to ts3native.log (the queue's logRequire reads it there).
+        static readonly string[] kMvhFinishExtra = { "placed", "near", "arrived", "exited", "orphans", "deleted", "watchwould", "passes" };  // slots 23322-23329
+        static readonly string[] kMvhNames = { "movefinish", "movereachguard", "moveflagkeep" };
         public static string MoveHangCheck(string op)
         {
-            if (op != "status") return "movehang <status>";
+            int[] c = PatchCounters();
+            if (op == "result" || op.StartsWith("result "))
+            {
+                string only = op.Length > 7 ? op.Substring(7).Trim() : "", all = "";
+                foreach (string sw in kMvhNames)
+                {
+                    if (only.Length > 0 && only != sw) continue;
+                    int w = sw == "movefinish" ? kMvhFinishWould : sw == "movereachguard" ? kMvhGuardWould : kMvhFlagWould;
+                    int f = sw == "movefinish" ? kMvhSwept : sw == "movereachguard" ? kMvhCaught : kMvhFlagKept;
+                    string line = sw + " result (switch " + (ShortcutOn(sw) ? "on" : "off") + "): would " + w + "=" + c[w] + ", fixed " + f + "=" + c[f]
+                        + ", errors " + kMvhErrors + "=" + c[kMvhErrors];
+                    if (sw == "movefinish")
+                        for (int i = kMvhPlaced; i <= kMvhPasses; i++)
+                            line += ", " + kMvhFinishExtra[i - kMvhPlaced] + " " + i + "=" + c[i];
+                    if (sw == "movereachguard") line += ", guardexits " + kMvhGuardExits + "=" + c[kMvhGuardExits];
+                    DiagLine(line);
+                    all += (all.Length > 0 ? "\n" : "") + line;
+                }
+                return all.Length > 0 ? all : "movehang result [" + string.Join("|", kMvhNames) + "]";
+            }
+            if (op != "status") return "movehang <status|result [<switch>]>";
             int hooks = EpSwapCount(typeof(MvhSitHook)) + EpSwapCount(typeof(MvhReachHook));
             int moving = 0;
             foreach (Situation s in Situation.sAllSituations) if (s is MovingSituation) moving++;
             string missing = MvhMissing();
             return "movehang: status hooks=" + hooks + "/8 missed=" + MvhMissed() + " alarm=" + (sMvhAlarm != AlarmHandle.kInvalidHandle ? "on" : "off")
-                + " limit=" + MoveHangCore.Limit(Instantiator.kMoveFinishMinutes) + " passes=" + sMvhPasses + " moving=" + moving + " watched=" + sMvhSeen.Count
-                + " teleported=" + sMvhSwept + " placed=" + sMvhPlaced + " near-skips=" + sMvhNear + " watchdog-arrive=" + sMvhArrived
-                + " watchdog-exit=" + sMvhExited + " orphans=" + sMvhOrphans + " deleted=" + sMvhDeleted
-                + " caught=" + sMvhCaught + " guard-exits=" + sMvhGuardExits + " flag-kept=" + sMvhFlagKept + " errors=" + sMvhErrors
+                + " limit=" + MoveHangCore.Limit(Instantiator.kMoveFinishMinutes) + " passes=" + c[kMvhPasses] + " moving=" + moving + " watched=" + sMvhSeen.Count
+                + " teleported=" + c[kMvhSwept] + " placed=" + c[kMvhPlaced] + " near-skips=" + c[kMvhNear] + " watchdog-arrive=" + c[kMvhArrived]
+                + " watchdog-exit=" + c[kMvhExited] + " orphans=" + c[kMvhOrphans] + " deleted=" + c[kMvhDeleted]
+                + " caught=" + c[kMvhCaught] + " guard-exits=" + c[kMvhGuardExits] + " flag-kept=" + c[kMvhFlagKept] + " errors=" + c[kMvhErrors]
                 + " not-found=" + (missing.Length == 0 ? "none" : missing.Trim())
                 + " switches=" + MvhSw("movefinish") + MvhSw("movereachguard") + (ShortcutOn("moveflagkeep") ? "1" : "0")
                 + " last=" + (sMvhLast == "" ? "(none)" : sMvhLast);

@@ -12,7 +12,7 @@ on. The base switch never acts on a move with a household, selected or unknown-s
 and the deleted-mover restore); the `hh` switch widens it. Most moves are the player's own, so in play the `hh` switches do
 the work. Tunings `kMoveFinishMinutes` (240, section 1.3) and `kMoveFinishNearMeters` (15, section 1.1). Code:
 `mods/ts3fixes/src/MoveHang.cs`, rules in `MoveHangCore.cs`. Self-check `tools/selftest/movehang` (44 rows), repro
-`movehang-check`, status op `MoveHangCheck status`. No counters, nothing saved, no save format change. Also here:
+`movehang-check`, status op `MoveHangCheck status`. Counters 23320-23359 (section 6), nothing saved, no save format change. Also here:
 `automovelotpickhh` for docs/2042's `automovelotpick` (section 7).
 
 Hooks (8 new swaps, none hooked before in ts3fixes or main): `MovingSituation.CleanUp`, `MovingSituation.OnParticipantDeleted`,
@@ -181,8 +181,14 @@ mid-move loads in the game without the mod as EA's save. Uninstalled, a move stu
 - Status fields: `hooks` (swaps in place / 8 Patch calls), `missed` (each refused swap with Patch's reason), `alarm`,
   `limit`, `passes`, `moving` (MovingSituations listed now), `watched`, `teleported`, `placed` (toddlers),
   `near-skips`, `watchdog-arrive` (the state's own arrival), `watchdog-exit` (EA's bare Exit), `orphans` (root CleanUp bodies), `deleted`, `caught`, `guard-exits`, `flag-kept`, `errors`, `last`.
-- Untested in game: every section. A forced test needs a move with the leader reset mid-walk (section 1.1), a move held in
-  the wave stage past 4 sim-hours (1.2), and a throwing CC object on the old lot (2).
+- Counters (block 23320-23359, counter dump names `movefinish_*`, `movereachguard_*`, `moveflagkeep_*`): would (the case
+  seen with the runtime switch off) / fixed: 23320/23321 movefinish, 23330/23331 movereachguard, 23333/23334 moveflagkeep;
+  23322-23329 and 23332 the other status fields; 23335 `automovelotpickhh` acted; 23336 errors. `MoveHangCheck "result
+  [<switch>]"` writes one `<switch> result (switch on|off): would ..., fixed ..., errors ...` line per fix to ts3native.log.
+- Forced repros `movefinish-force`, `movereachguard-force`, `moveflagkeep-force` (agent steps in `ForceMoveHangHandlers.cs`),
+  queue `tools/harness/queues/force-pr1123-1221.json`: EA's own MovingSituation for NPCs, ended in place (1.1), a ReachedLot
+  that throws (2), two moves with the first ended (3), each off then on. The watchdog (1.2) and `automovelotpickhh` have
+  none; read their counters in play. Built from code, not yet run in game.
 
 ## 7. `automovelotpickhh` (docs/2042's `automovelotpick`)
 

@@ -234416,5 +234416,556 @@
         ]
       }
     }
+  },
+  {
+    "id": "movefinish-force",
+    "bug": "MovingSituation.CleanUp ends a household move wherever the movers stand (a reset, cancel or failed leader route runs the arrival with nobody arrived): the Sims stay off the new lot (docs/2048 section 1)",
+    "fix": "ts3fixes MoveHang.cs: movefinish + movefinishhh (default on), docs/2048",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: MovingSituation's constructor gives each mover the role, disables autonomy and sets MovingToOtherLot; only the child states' ReachedLot callbacks (after LeaderGoHereWith, whose own failure path teleports to the mailbox) bring the Sims to the lot. When the move ends another way, Exit() runs CleanUp (:376-386), which only clears the role and flags; nothing moves the Sims. The force step builds EA's MovingSituation(lot, [NPC], []) for an NPC more than 20 m off the lot (its home lot, else an empty residential lot) and calls EA's Exit() at once, so CleanUp runs with the mover where it stands. Built 2026-12-21 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off would 23320 up; on fixed 23321 up; errors 23336 = 0.",
+    "switches": [
+      "movefinish",
+      "movefinishhh"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "movefinish": false
+        },
+        "mustMatch": "\"movefinish\":false",
+        "waitS": 1,
+        "note": "arm off (runtime switch)"
+      },
+      {
+        "cmd": "movefinish_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an instantiated NPC more than 20 m off its home lot (else off an empty residential lot)"
+      },
+      {
+        "cmd": "movefinish_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: EA's MovingSituation(lot, [NPC], []) then EA's Exit(): CleanUp with the mover off the lot"
+      },
+      {
+        "cmd": "movefinish_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MoveHangCheck",
+          "args": [
+            "result movefinish"
+          ]
+        },
+        "mustMatch": "movefinish result \\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "movefinish": true,
+          "movefinishhh": true
+        },
+        "mustMatch": "\"movefinish\":true",
+        "waitS": 1,
+        "note": "arm on (movefinishhh too)"
+      },
+      {
+        "cmd": "movefinish_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an instantiated NPC more than 20 m off its home lot (else off an empty residential lot)"
+      },
+      {
+        "cmd": "movefinish_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: EA's MovingSituation(lot, [NPC], []) then EA's Exit(): CleanUp with the mover off the lot"
+      },
+      {
+        "cmd": "movefinish_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MoveHangCheck",
+          "args": [
+            "result movefinish"
+          ]
+        },
+        "mustMatch": "movefinish result \\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "movefinish": true,
+          "movefinishhh": true
+        },
+        "note": "switches back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "movefinish": true,
+          "movefinishhh": true
+        },
+        "note": "switches back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\":\"movefinish force (switch off): an NPC 64 m off the move's lot, EA's MovingSituation ended by Exit; teleport queued no, on the lot no; would 1, fixed 0, errors 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"movefinish force (switch on): an NPC 64 m off the move's lot, EA's MovingSituation ended by Exit; teleport queued yes, on the lot no; would 0, fixed 1, errors 0; verdict: FIXED\"}",
+          "{\"line\":\"movefinish force (switch off): an NPC 64 m off the move's lot, EA's MovingSituation ended by Exit; teleport queued no, on the lot no; would 1, fixed 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\":\"movefinish force (switch on): an NPC 64 m off the move's lot, EA's MovingSituation ended by Exit; teleport queued yes, on the lot no; would 0, fixed 1, errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"movefinish force (switch off): an NPC 64 m off the move's lot, EA's MovingSituation ended by Exit; teleport queued no, on the lot no; would 1, fixed 0, errors 0; verdict: BROKEN\"}",
+          "{\"line\":\"movefinish force (switch on): an NPC 64 m off the move's lot, EA's MovingSituation ended by Exit; teleport queued yes, on the lot no; would 0, fixed 1, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\"movefinish\":false": {
+        "match": [
+          "{\"movefinish\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"movefinish\":true}"
+        ]
+      },
+      "\"movefinish\":true": {
+        "match": [
+          "{\"movefinish\":true}"
+        ],
+        "noMatch": [
+          "{\"movefinish\":false}"
+        ]
+      },
+      "movefinish result \\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "movefinish result (switch off): would 23320=1, fixed 23321=0, errors 23336=0"
+        ],
+        "noMatch": [
+          "movefinish result (switch on): would 23320=1, fixed 23321=1, errors 23336=0",
+          "movefinish result (switch off): would 23320=0, fixed 23321=0, errors 23336=0"
+        ]
+      },
+      "movefinish result \\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "movefinish result (switch on): would 23320=1, fixed 23321=1, errors 23336=0"
+        ],
+        "noMatch": [
+          "movefinish result (switch on): would 23320=1, fixed 23321=0, errors 23336=0",
+          "movefinish result (switch off): would 23320=1, fixed 23321=0, errors 23336=0",
+          "movefinish result (switch on): would 23320=1, fixed 23321=1, errors 23336=2"
+        ]
+      }
+    }
+  },
+  {
+    "id": "moveflagkeep-force",
+    "bug": "MovingSituation.CleanUp sets the global sbMovingInProgress false while another move (the marriage move's second group) still walks (docs/2048 section 3)",
+    "fix": "ts3fixes MoveHang.cs: moveflagkeep (default on, no hh switch: a global flag), docs/2048",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: every MovingSituation constructor sets the static sbMovingInProgress true and every CleanUp (:385) sets it false, with no count of live moves; MovingInProgress is read by the move dialogs and MovingInProgressForSim. The force step builds two of EA's MovingSituations (one NPC each, own home lot) and calls EA's Exit() on the first while the second is live, then ends the second. Built 2026-12-21 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off would 23333 up; on fixed 23334 up; errors 23336 = 0.",
+    "switches": [
+      "moveflagkeep"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "moveflagkeep": false
+        },
+        "mustMatch": "\"moveflagkeep\":false",
+        "waitS": 1,
+        "note": "arm off (runtime switch)"
+      },
+      {
+        "cmd": "moveflagkeep_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: two instantiated NPCs with home lots"
+      },
+      {
+        "cmd": "moveflagkeep_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: two EA MovingSituations; EA's Exit() of the first while the second is live, then the second ended"
+      },
+      {
+        "cmd": "moveflagkeep_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MoveHangCheck",
+          "args": [
+            "result moveflagkeep"
+          ]
+        },
+        "mustMatch": "moveflagkeep result \\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "moveflagkeep": true
+        },
+        "mustMatch": "\"moveflagkeep\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "moveflagkeep_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: two instantiated NPCs with home lots"
+      },
+      {
+        "cmd": "moveflagkeep_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: two EA MovingSituations; EA's Exit() of the first while the second is live, then the second ended"
+      },
+      {
+        "cmd": "moveflagkeep_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MoveHangCheck",
+          "args": [
+            "result moveflagkeep"
+          ]
+        },
+        "mustMatch": "moveflagkeep result \\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "moveflagkeep": true
+        },
+        "note": "switches back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "moveflagkeep": true
+        },
+        "note": "switches back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\":\"moveflagkeep force (switch off): two NPC moves, the first ended by EA's Exit while the second still walks; MovingInProgress false (after the second ended: false); would 1, fixed 0, errors 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"moveflagkeep force (switch on): two NPC moves, the first ended by EA's Exit while the second still walks; MovingInProgress true (after the second ended: false); would 0, fixed 1, errors 0; verdict: FIXED\"}",
+          "{\"line\":\"moveflagkeep force (switch off): two NPC moves, the first ended by EA's Exit while the second still walks; MovingInProgress false (after the second ended: false); would 1, fixed 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\":\"moveflagkeep force (switch on): two NPC moves, the first ended by EA's Exit while the second still walks; MovingInProgress true (after the second ended: false); would 0, fixed 1, errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"moveflagkeep force (switch off): two NPC moves, the first ended by EA's Exit while the second still walks; MovingInProgress false (after the second ended: false); would 1, fixed 0, errors 0; verdict: BROKEN\"}",
+          "{\"line\":\"moveflagkeep force (switch on): two NPC moves, the first ended by EA's Exit while the second still walks; MovingInProgress true (after the second ended: false); would 0, fixed 1, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\"moveflagkeep\":false": {
+        "match": [
+          "{\"moveflagkeep\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"moveflagkeep\":true}"
+        ]
+      },
+      "\"moveflagkeep\":true": {
+        "match": [
+          "{\"moveflagkeep\":true}"
+        ],
+        "noMatch": [
+          "{\"moveflagkeep\":false}"
+        ]
+      },
+      "moveflagkeep result \\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "moveflagkeep result (switch off): would 23333=1, fixed 23334=0, errors 23336=0"
+        ],
+        "noMatch": [
+          "moveflagkeep result (switch on): would 23333=1, fixed 23334=1, errors 23336=0",
+          "moveflagkeep result (switch off): would 23333=0, fixed 23334=0, errors 23336=0"
+        ]
+      },
+      "moveflagkeep result \\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "moveflagkeep result (switch on): would 23333=1, fixed 23334=1, errors 23336=0"
+        ],
+        "noMatch": [
+          "moveflagkeep result (switch on): would 23333=1, fixed 23334=0, errors 23336=0",
+          "moveflagkeep result (switch off): would 23333=1, fixed 23334=0, errors 23336=0",
+          "moveflagkeep result (switch on): would 23333=1, fixed 23334=1, errors 23336=2"
+        ]
+      }
+    }
+  },
+  {
+    "id": "movereachguard-force",
+    "bug": "An exception in a move's arrival or wave callback (ReachedLot / ReachedOffscreen / WaveFinished of MovingSituation's child states) leaves the move alive with no interaction left to end it (docs/2048 section 2)",
+    "fix": "ts3fixes MoveHang.cs: movereachguard + movereachguardhh (default on), docs/2048",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: NPCsMovingToActiveLot.ReachedLot (:258-262) calls OnMovingRouteToLotComplete(NewSims, Lot) and only then Exit(); OnMovingRouteToLotComplete checks the list and the lot for null but not the Sims in it, and AddMovingBuffsToSim(null) dereferences the Sim (ActiveTopic.AddToSim). A throw there skips Exit(), and no other code ends a move. The force step builds EA's MovingSituation(NPC's home lot, [NPC], NewSims [null]) and its NPCsMovingToActiveLot state, and invokes ReachedLot; a move left live is ended by the step with EA's Exit(). The on arm's caught exception is logged with EA's mini script error (one expected). Built 2026-12-21 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off would 23330 up; on fixed 23331 up; errors 23336 = 0.",
+    "switches": [
+      "movereachguard",
+      "movereachguardhh"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "movereachguard": false
+        },
+        "mustMatch": "\"movereachguard\":false",
+        "waitS": 1,
+        "note": "arm off (runtime switch)"
+      },
+      {
+        "cmd": "movereachguard_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an instantiated NPC with a home lot (its household lives there)"
+      },
+      {
+        "cmd": "movereachguard_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: EA's MovingSituation with NewSims [null] and its NPCsMovingToActiveLot state; EA's ReachedLot throws inside"
+      },
+      {
+        "cmd": "movereachguard_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MoveHangCheck",
+          "args": [
+            "result movereachguard"
+          ]
+        },
+        "mustMatch": "movereachguard result \\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "movereachguard": true,
+          "movereachguardhh": true
+        },
+        "mustMatch": "\"movereachguard\":true",
+        "waitS": 1,
+        "note": "arm on (movereachguardhh too)"
+      },
+      {
+        "cmd": "movereachguard_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an instantiated NPC with a home lot (its household lives there)"
+      },
+      {
+        "cmd": "movereachguard_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: EA's MovingSituation with NewSims [null] and its NPCsMovingToActiveLot state; EA's ReachedLot throws inside"
+      },
+      {
+        "cmd": "movereachguard_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MoveHangCheck",
+          "args": [
+            "result movereachguard"
+          ]
+        },
+        "mustMatch": "movereachguard result \\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "movereachguard": true,
+          "movereachguardhh": true
+        },
+        "note": "switches back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "movereachguard": true,
+          "movereachguardhh": true
+        },
+        "note": "switches back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\":\"movereachguard force (switch off): EA's NPCsMovingToActiveLot.ReachedLot threw inside (AddMovingBuffsToSim(null)); thrown out: NullReferenceException; move ended by EA's Exit no; would 1, fixed 0, errors 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"movereachguard force (switch on): EA's NPCsMovingToActiveLot.ReachedLot threw inside (AddMovingBuffsToSim(null)); thrown out: nothing; move ended by EA's Exit yes; would 0, fixed 1, errors 0; verdict: FIXED\"}",
+          "{\"line\":\"movereachguard force (switch off): EA's NPCsMovingToActiveLot.ReachedLot threw inside (AddMovingBuffsToSim(null)); thrown out: NullReferenceException; move ended by EA's Exit no; would 1, fixed 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\":\"movereachguard force (switch on): EA's NPCsMovingToActiveLot.ReachedLot threw inside (AddMovingBuffsToSim(null)); thrown out: nothing; move ended by EA's Exit yes; would 0, fixed 1, errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"movereachguard force (switch off): EA's NPCsMovingToActiveLot.ReachedLot threw inside (AddMovingBuffsToSim(null)); thrown out: NullReferenceException; move ended by EA's Exit no; would 1, fixed 0, errors 0; verdict: BROKEN\"}",
+          "{\"line\":\"movereachguard force (switch on): EA's NPCsMovingToActiveLot.ReachedLot threw inside (AddMovingBuffsToSim(null)); thrown out: nothing; move ended by EA's Exit yes; would 0, fixed 1, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\"movereachguard\":false": {
+        "match": [
+          "{\"movereachguard\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"movereachguard\":true}"
+        ]
+      },
+      "\"movereachguard\":true": {
+        "match": [
+          "{\"movereachguard\":true}"
+        ],
+        "noMatch": [
+          "{\"movereachguard\":false}"
+        ]
+      },
+      "movereachguard result \\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "movereachguard result (switch off): would 23330=1, fixed 23331=0, errors 23336=0"
+        ],
+        "noMatch": [
+          "movereachguard result (switch on): would 23330=1, fixed 23331=1, errors 23336=0",
+          "movereachguard result (switch off): would 23330=0, fixed 23331=0, errors 23336=0"
+        ]
+      },
+      "movereachguard result \\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "movereachguard result (switch on): would 23330=1, fixed 23331=1, errors 23336=0"
+        ],
+        "noMatch": [
+          "movereachguard result (switch on): would 23330=1, fixed 23331=0, errors 23336=0",
+          "movereachguard result (switch off): would 23330=1, fixed 23331=0, errors 23336=0",
+          "movereachguard result (switch on): would 23330=1, fixed 23331=1, errors 23336=2"
+        ]
+      }
+    }
   }
 ]
