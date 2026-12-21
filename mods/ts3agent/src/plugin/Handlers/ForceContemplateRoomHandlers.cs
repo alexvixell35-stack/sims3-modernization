@@ -32,6 +32,8 @@ namespace Ts3Agent
         delegate bool CtfTestFn(Sim a, Lot target, bool isAutonomous, ref GreyedOutTooltipCallback cb);
         static Sim sCtfSim;
         static bool sCtfAddedGenius;
+        static TraitNames sCtfDroppedTrait;  // a visible trait set aside so Genius fits a full trait list; put back at undo
+        static bool sCtfDropped;
         static Vector3 sCtfHome, sCtfSpot;
         static int sCtfSpotRoom;
         static string sCtfFacts;
@@ -70,8 +72,9 @@ namespace Ts3Agent
                 {
                     if (sCtfAfter != null) { sCtfSim.SetPosition(sCtfHome); moved = true; }
                     if (sCtfAddedGenius && sCtfSim.TraitManager != null) { sCtfSim.TraitManager.RemoveElement(TraitNames.Genius); removed = !sCtfSim.TraitManager.HasElement(TraitNames.Genius); }
+                    if (sCtfDropped && sCtfSim.TraitManager != null) u["trait_restored"] = sCtfSim.TraitManager.AddElement(sCtfDroppedTrait);
                 }
-                sCtfAddedGenius = false; sCtfAfter = null;
+                sCtfAddedGenius = false; sCtfDropped = false; sCtfAfter = null;
                 u["moved_back"] = moved; u["genius_removed"] = removed;
                 return u;
             }
@@ -83,10 +86,25 @@ namespace Ts3Agent
                 if (lot == null || lot.IsWorldLot || !(lot.IsResidentialLot || lot.GetMetaAutonomyVenueType() != MetaAutonomyVenueType.None))
                     throw new McpException("contemplateroom_force: the active Sim is not on a residential or venue lot (EA's Test refuses there)");
                 sCtfSim = sim; sCtfHome = sim.Position; sCtfBase = null; sCtfAfter = null; sCtfFacts = null;
-                sCtfAddedGenius = false;
+                sCtfAddedGenius = false; sCtfDropped = false;
                 if (!sim.TraitManager.HasElement(TraitNames.Genius))
                 {
-                    if (!sim.TraitManager.AddElement(TraitNames.Genius)) throw new McpException("contemplateroom_force: the game refused the Genius trait");
+                    if (!sim.TraitManager.AddElement(TraitNames.Genius))
+                    {
+                        // a full trait list refuses Genius: set one visible, non-reward trait aside (put back at undo) and retry
+                        foreach (Trait t in new List<Trait>(sim.TraitManager.List))
+                        {
+                            if (t == null || !t.IsVisible || t.IsReward || t.Guid == TraitNames.Genius) continue;
+                            sCtfDroppedTrait = t.Guid; sim.TraitManager.RemoveElement(t.Guid); sCtfDropped = !sim.TraitManager.HasElement(t.Guid);
+                            break;
+                        }
+                        if (!sCtfDropped || !sim.TraitManager.AddElement(TraitNames.Genius))
+                        {
+                            if (sCtfDropped) sim.TraitManager.AddElement(sCtfDroppedTrait);
+                            sCtfDropped = false;
+                            throw new McpException("contemplateroom_force: the game refused the Genius trait (also with one trait set aside)");
+                        }
+                    }
                     sCtfAddedGenius = true;
                 }
                 bool found = false; int tried = 0, others = 0, same = 0;
@@ -105,7 +123,7 @@ namespace Ts3Agent
                     }
                 if (!found) throw new McpException("contemplateroom_force: no outdoor spot of " + lot.Name + " with an object near and no candidate in its room (" + tried + " spots tried)");
                 Dictionary<string, object> r0 = Util.Obj();
-                r0["sim"] = sim.FullName; r0["lot"] = lot.Name; r0["genius_added"] = sCtfAddedGenius;
+                r0["sim"] = sim.FullName; r0["lot"] = lot.Name; r0["genius_added"] = sCtfAddedGenius; r0["trait_set_aside"] = sCtfDropped ? sCtfDroppedTrait.ToString() : "none";
                 r0["spot"] = sCtfSpot.x.ToString("F1") + "," + sCtfSpot.z.ToString("F1"); r0["objects_near"] = others; r0["spots_tried"] = tried;
                 return r0;
             }
