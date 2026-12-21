@@ -48,10 +48,13 @@ through EA's own path. Source `mods/ts3fixes/src/DancerLeave.cs`, check `Fixes.D
 | 13550 | dancer sent to socializing after a stereo failure |
 | 13551 | inventory add failed: EA's Exit, then return |
 | 13552 | errors (EA's body only) |
+| 14410 | would: a stereo failure left a live Performing state (switch off) |
+| 14411 | would: EA's inventory-failure Exit ran on (switch off) |
 
 ## Proof status
 
-Not run in game. Offline: build and the rows in `DancerLeaveCheck`. Forced repro to run later: hire a dancer and call
-`OnStereoTurnOnFailure(worker, 0)` on the Performing leaf through reflection (or block every route to the host's
-stereo spot). Off: 3 sim-hours later the leaf is still `PerformingChildSituation`. On: the service ends at once, 13550
-counts up and the dancer later leaves as a guest.
+Built from code, not yet run in game. Forced repro `dancerleave-force`, queue
+`tools/harness/queues/force-dancerleave-1221.json`: agent step `dancerleave_force` makes EA's first dancer situation,
+sets EA's Performing state and calls EA's `OnStereoTurnOnFailure` on it. Off: still Performing, `dancerleave_would`
+(14410) counts. On: the service ends, `dancerleave_fixed` (13550) counts, `dancerleave_errors` (13552) stays 0.
+`DancerLeaveCheck result` writes these counters to the log.

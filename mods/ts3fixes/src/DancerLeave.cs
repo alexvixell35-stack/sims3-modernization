@@ -32,11 +32,12 @@ namespace Ts3Fixes
     // Service NPCs only in practice; no teleport, fake or save change (CLAUDE.md, docs/1024).
     //
     // Counters: [13550] dancer sent to socializing after a stereo failure, [13551] exit with return (inventory add failed),
-    // [13552] errors (EA's body only).
+    // [13552] errors (EA's body only), [14410] would (switch off: a live Performing state left stuck after EA's stereo
+    // failure), [14411] would (switch off: EA's inventory-failure Exit ran on and armed the alarm and PutDown).
     // Check: DancerLeaveChecks.cs.
     public static partial class Fixes
     {
-        const int kDlvLeft = 13550, kDlvInvExit = 13551, kDlvErrors = 13552;
+        const int kDlvLeft = 13550, kDlvInvExit = 13551, kDlvErrors = 13552, kDlvWould = 14410, kDlvWouldInv = 14411;
         static readonly Type sDlvPerf = typeof(DancerServiceSituation).GetNestedType("PerformingChildSituation", BindingFlags.NonPublic);
         static readonly MethodInfo sDlvDanceFinished = sDlvPerf == null ? null : sDlvPerf.GetMethod("OnDanceFinished", BindingFlags.NonPublic | BindingFlags.Instance);
         static readonly FieldInfo sDlvStereo = sDlvPerf == null ? null : sDlvPerf.GetField("mStereo", BindingFlags.NonPublic | BindingFlags.Instance);
@@ -72,7 +73,9 @@ namespace Ts3Fixes
                 {
                     object self = this;
                     Situation st = (Situation)self;
-                    if (actor == null || !DlvMoveOn(ShortcutOn("dancerleave"), st.SituationExited, DlvCurrent(st))) return;
+                    // read-only detection first (the same cost as the on path), so the off arm counts the case too
+                    if (actor == null || !DlvMoveOn(true, st.SituationExited, DlvCurrent(st))) return;
+                    if (!ShortcutOn("dancerleave")) { PatchCounters()[kDlvWould]++; return; }
                     PatchCounters()[kDlvLeft]++;
                     sDlvDanceFinished.Invoke(self, new object[] { actor, x });
                 }
@@ -89,7 +92,9 @@ namespace Ts3Fixes
                 object self = this;
                 Situation st = (Situation)self;
                 DancerServiceSituation parent = st.GenericParent as DancerServiceSituation;
-                if (parent != null && ShortcutOn("dancerleave") && (bool)sDlvFirst.GetValue(parent) && sDlvStereo.GetValue(self) == null)
+                bool firstNoStereo = parent != null && (bool)sDlvFirst.GetValue(parent) && sDlvStereo.GetValue(self) == null;
+                bool on = ShortcutOn("dancerleave");
+                if (firstNoStereo && on)
                 {
                     // EA's two calls, then EA's Exit with the missing return
                     IStereo stereo = GlobalFunctions.CreateObjectOutOfWorld("StereoCheapContemporary", "Sims3.Gameplay.Objects.Electronics.StereoCheapDancer", null) as IStereo;
@@ -101,7 +106,12 @@ namespace Ts3Fixes
                         return;
                     }
                 }
-                OnRouteToHostSuccessOrig(actor, x);
+                try { OnRouteToHostSuccessOrig(actor, x); }
+                finally
+                {
+                    // off: EA's body exited the state on a failed inventory add and still ran on (it may throw on the null stereo)
+                    if (firstNoStereo && !on && st.SituationExited) PatchCounters()[kDlvWouldInv]++;
+                }
             }
             public void OnRouteToHostSuccessOrig(Sim actor, float x) { } // receives PerformingChildSituation.OnRouteToHostSuccess's original body
         }

@@ -255753,5 +255753,200 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "dancerleave-force",
+    "bug": "DancerServiceSituation+PerformingChildSituation.OnStereoTurnOnFailure (stereo route or turn-on failed, no stereo after a failed put-down, or a helper's WaitForStereo timed out) only runs OnFinished, which destroys the stereo and stops watchers; nothing leaves Performing, so the hired dancer stays on the lot with the BeDancer work motive and the service role until dismissed (docs/2565)",
+    "fix": "ts3fixes DancerLeave.cs: dancerleave (ON by default) runs EA's OnDanceFinished after EA's failure body while that Performing state is still the live leaf, so EA's SetToSocializingState ends the service",
+    "save": "Baseline-BP-Spring (Generations: Dancer service)",
+    "note": "Case trace: Performing is left only through the dance callbacks (OnDanceFinished / OnDanceCancelled -> SetToSocializingState); OnStereoTurnOnFailure calls only OnFinished (DestroyStereo + WatchDancer exits), and the first dancer's mFinishedAlarm later calls OnFinished again with no state change, so no EA fallback moves the state on. A natural failure needs a bachelor party (RouteCloseToHost fails without one and its OnRouteToHostFailure exits instead), so dancerleave_force makes EA's CreateFirstSituation on the active home lot with a free NPC, sets EA's PerformingChildSituation as its state and calls EA's OnStereoTurnOnFailure on it at once, reading the facts in the same call (the queued RouteCloseToHost later fails and exits the off arm's situation). Off: leaf still Performing, not exited. On: service ended (exited, socializing). Built 2026-12-21 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (still Performing, service live), would 14410 >= 1. on: 'verdict: FIXED' (exited, socializing), fixed 13550 >= 1. errors 13552 = 0",
+    "switches": [
+      "dancerleave"
+    ],
+    "steps": [
+      {
+        "cmd": "set_speed",
+        "setup": true,
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "live sim time for EA's one-shots"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "dancerleave": false
+        },
+        "waitS": 1,
+        "mustMatch": "\"dancerleave\":false",
+        "note": "off arm: EA's code"
+      },
+      {
+        "cmd": "dancerleave_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "active home lot, a free grown NPC as the dancer"
+      },
+      {
+        "cmd": "dancerleave_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 2,
+        "note": "EA's CreateFirstSituation, Performing set, EA's OnStereoTurnOnFailure"
+      },
+      {
+        "cmd": "dancerleave_force",
+        "args": {
+          "op": "read"
+        },
+        "waitS": 0,
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DancerLeaveCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "waitS": 0,
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "dancerleave": true
+        },
+        "waitS": 1,
+        "mustMatch": "\"dancerleave\":true",
+        "note": "on arm: the fix (hook installed at load)"
+      },
+      {
+        "cmd": "dancerleave_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "a free NPC again (the off arm's situation exits when its route fails)"
+      },
+      {
+        "cmd": "dancerleave_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 2,
+        "note": "the same failure; the hook ends the service through EA's OnDanceFinished"
+      },
+      {
+        "cmd": "dancerleave_force",
+        "args": {
+          "op": "read"
+        },
+        "waitS": 0,
+        "mustMatch": "\\(switch on\\).*verdict: FIXED"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DancerLeaveCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "waitS": 0,
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "dancerleave": true
+        },
+        "waitS": 1,
+        "note": "back to the default (on)"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "dancerleave": true
+        },
+        "note": "default on"
+      },
+      {
+        "cmd": "dancerleave_force",
+        "args": {
+          "op": "cleanup"
+        },
+        "note": "EA's Exit on a situation of ours still live"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        }
+      }
+    ],
+    "regexCases": {
+      "\"dancerleave\":false": {
+        "match": [
+          "{\"dancerleave\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"dancerleave\":true,\"x\":false}"
+        ]
+      },
+      "\"dancerleave\":true": {
+        "match": [
+          "{\"dancerleave\":true,\"x\":false}"
+        ],
+        "noMatch": [
+          "{\"dancerleave\":false,\"x\":true}"
+        ]
+      },
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\":\"dancerleave force (switch off): dancer Ann Bo on Home, after EA's OnStereoTurnOnFailure: leaf PerformingChildSituation, exited False, socializing False, service dancer; verdict: BROKEN\",\"would\":1,\"fixed\":0,\"errors\":0}"
+        ],
+        "noMatch": [
+          "{\"line\":\"dancerleave force (switch on): dancer Ann Bo on Home, after EA's OnStereoTurnOnFailure: leaf DancerServiceSituation, exited True, socializing True, service none; verdict: FIXED\",\"would\":0,\"fixed\":1,\"errors\":0}",
+          "{\"line\":\"dancerleave force (switch off): dancer Ann Bo on Home, after EA's OnStereoTurnOnFailure: leaf DancerServiceSituation, exited True, socializing True, service none; verdict: FIXED\",\"would\":0,\"fixed\":1,\"errors\":0}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\":\"dancerleave force (switch on): dancer Ann Bo on Home, after EA's OnStereoTurnOnFailure: leaf DancerServiceSituation, exited True, socializing True, service none; verdict: FIXED\",\"would\":0,\"fixed\":1,\"errors\":0}"
+        ],
+        "noMatch": [
+          "{\"line\":\"dancerleave force (switch off): dancer Ann Bo on Home, after EA's OnStereoTurnOnFailure: leaf PerformingChildSituation, exited False, socializing False, service dancer; verdict: BROKEN\",\"would\":1,\"fixed\":0,\"errors\":0}",
+          "{\"line\":\"dancerleave force (switch on): dancer Ann Bo on Home, after EA's OnStereoTurnOnFailure: leaf PerformingChildSituation, exited False, socializing False, service dancer; verdict: BROKEN\",\"would\":1,\"fixed\":0,\"errors\":0}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "dancerleave result (switch off): would 14410=1, fixed 13550=0, errors 13552=0, inventory would 14411=0, inventory exit 13551=0"
+        ],
+        "noMatch": [
+          "dancerleave result (switch off): would 14410=0, fixed 13550=0, errors 13552=0, inventory would 14411=0, inventory exit 13551=0",
+          "dancerleave result (switch on): would 14410=1, fixed 13550=1, errors 13552=0, inventory would 14411=0, inventory exit 13551=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "dancerleave result (switch on): would 14410=1, fixed 13550=1, errors 13552=0, inventory would 14411=0, inventory exit 13551=0"
+        ],
+        "noMatch": [
+          "dancerleave result (switch on): would 14410=1, fixed 13550=0, errors 13552=0, inventory would 14411=0, inventory exit 13551=0",
+          "dancerleave result (switch on): would 14410=1, fixed 13550=1, errors 13552=2, inventory would 14411=0, inventory exit 13551=0",
+          "dancerleave result (switch off): would 14410=1, fixed 13550=0, errors 13552=0, inventory would 14411=0, inventory exit 13551=0"
+        ]
+      }
+    }
   }
 ]
