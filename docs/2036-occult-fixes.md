@@ -9,7 +9,7 @@ with an `...hh` switch, plus `zombiegohomehh` and `brainfreezechance` (single sw
 never acts when a household, selected or unknown-scope Sim is involved; the `hh` switch widens it to them (each is an EA
 bug and the fix keeps EA's own path). Defaults: all on except `curebite` / `curebitehh` and `brainfreezechance`. Code:
 `mods/ts3fixes/src/OccultFix.cs`, rules in `OccultFixCore.cs`, self-check `tools/selftest/occultfix` (31 rows), repro
-`occultfix-check`, status op `OccultFixCheck`. No counters, nothing saved, no save format change.
+`occultfix-check`, status op `OccultFixCheck`. Counters in block 22800-22839 (section 10), nothing saved, no save format change.
 
 Hooks: every target was grepped in `mods/` first. `OccultManager.RemoveOccultType` is already swapped by `DoorGen.cs`
 (`DoorGenOccultHook.RemHook`), so section 1 is a call added to that hook, not a second swap. `OccultWerewolf` and
@@ -125,8 +125,19 @@ Hooks: every target was grepped in `mods/` first. `OccultManager.RemoveOccultTyp
 - `node tools/selftest/occultfix/run.ts`: 31 rows (household gate, each rule, EA's rules as mutants).
 - Repro `occultfix-check`: switches off, `OccultFixCheck status`, switches on, `status`. Expected: `hooks=12/12 errors=0
   not-found=none` (the 12 include DoorGen.cs's two `OccultManager` swaps).
-- `OccultFixCheck status`: per fix, how often it acted this session (`werewolfvoice=restored/EA-writes-skipped`; the
-  restored count includes the transformation to human, where EA then writes the same value).
+- `OccultFixCheck status`: per fix, how often it acted this session (`werewolfvoice=restored/EA-writes-skipped`).
+- Counters (block 22800-22839, `docs/registry.md`): per fix would (the case was seen with the switch off for that Sim, EA's
+  code ran), fixed NPC, fixed household Sim, errors: vampcuretrait 22800-22803, curebite 22804-22807, zombieflagswap
+  22808-22811, werewolfvoice 22812-22815 (22828 EA pitch writes skipped), zombiegohomehh 22816 / 22817 / 22819 errors,
+  brainfreezechance 22820 / 22821 / 22823 errors (counted when EA's body rolls), mermaidtimer 22824-22827. The hooks run
+  their read-only detection with the switch off too. The transformation to human's own Werewolf buff removal is no case
+  (EA writes the pitch right after) and is not counted. `OccultFixCheck("result <switch>")` writes one line
+  `<switch> result (switch on|off): would ..., fixed ..., errors ...` to ts3native.log.
+- Forced repros (one per fix, agent steps in `ForceOccultHandlers.cs`): `vampcuretrait-force`, `curebite-force`,
+  `zombieflagswap-force`, `werewolfvoice-force`, `zombiegohomehh-force`, `brainfreezechance-force`, `mermaidtimer-force`;
+  queue `tools/harness/queues/force-pr1110-1221.json`. Each runs EA's buggy path with the switch off (verdict BROKEN, would
+  up) and on (verdict FIXED, fixed up, errors 0). brainfreezechance is a random roll: up to 20 EA timeouts, BROKEN at
+  most 1 hit, FIXED at 4 hits. Built from code on 2026-12-21, not yet run in game.
 
 ## 11. Still inferred
 

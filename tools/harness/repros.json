@@ -233303,5 +233303,1341 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "vampcuretrait-force",
+    "bug": "OccultVampire.OnRemoval returns at once for a Sim that is not instantiated (story progression's RemoveVampires), so a cured vampire keeps VampireHiddenTrait and OccultManager.RestoreOccultIfNecessary makes it a vampire again at the next live-mode start (docs/2036 1)",
+    "fix": "ts3fixes OccultFix.cs: vampcuretrait / vampcuretraithh (default on), docs/2036",
+    "save": "Baseline-BP-Spring (any world with an instantiated NPC Sim)",
+    "note": "Case trace: OccultManager.RemoveOccultType(Vampire) clears the type and calls OccultVampire.OnRemoval(desc); OnRemoval returns on desc.CreatedSim == null before its only RemoveElement(VampireHiddenTrait), and RemoveOccultType has no other trait removal, so the trait stays. The force step takes a not-instantiated NPC of a normal household, gives it EA's AddOccultType(Vampire, no outfit) (adds the trait) and runs RemoveOccultType(Vampire); DoorGen.cs's RemoveOccultType hook then calls the fix. Undo restores the favourite food EA's OnAddition changed and drops a trait left by the off arm. Built 2026-12-21 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off would 22800 up; on fixed 22801 up; errors 22803 = 0.",
+    "switches": [
+      "vampcuretrait",
+      "vampcuretraithh"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "vampcuretrait": false
+        },
+        "mustMatch": "\"vampcuretrait\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "vampcuretrait_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a not-instantiated NPC made a vampire with EA's AddOccultType"
+      },
+      {
+        "cmd": "vampcuretrait_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: EA's RemoveOccultType(Vampire)"
+      },
+      {
+        "cmd": "vampcuretrait_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.OccultFixCheck",
+          "args": [
+            "result vampcuretrait"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "vampcuretrait": true,
+          "vampcuretraithh": true
+        },
+        "mustMatch": "\"vampcuretrait\":true",
+        "waitS": 1,
+        "note": "arm on (household twin vampcuretraithh on too)"
+      },
+      {
+        "cmd": "vampcuretrait_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a not-instantiated NPC made a vampire with EA's AddOccultType"
+      },
+      {
+        "cmd": "vampcuretrait_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: EA's RemoveOccultType(Vampire)"
+      },
+      {
+        "cmd": "vampcuretrait_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.OccultFixCheck",
+          "args": [
+            "result vampcuretrait"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "vampcuretrait": true,
+          "vampcuretraithh": true
+        },
+        "note": "switches back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "vampcuretrait": true,
+          "vampcuretraithh": true
+        },
+        "note": "switches back to the default"
+      },
+      {
+        "cmd": "vampcuretrait_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "drop a trait left over, restore the favourite food"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\":\"vampcuretrait force (switch off): Ann Lee (not instantiated) cured of vampirism by RemoveOccultType: vampire False, VampireHiddenTrait kept; would 1, fixed 0, errors 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"vampcuretrait force (switch on): Bo Lee (not instantiated) cured of vampirism by RemoveOccultType: vampire False, VampireHiddenTrait gone; would 0, fixed 1, errors 0; verdict: FIXED\"}",
+          "{\"line\":\"vampcuretrait force (switch off): Ann Lee (not instantiated) cured of vampirism by RemoveOccultType: vampire False, VampireHiddenTrait kept; would 1, fixed 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\":\"vampcuretrait force (switch on): Bo Lee (not instantiated) cured of vampirism by RemoveOccultType: vampire False, VampireHiddenTrait gone; would 0, fixed 1, errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"vampcuretrait force (switch off): Ann Lee (not instantiated) cured of vampirism by RemoveOccultType: vampire False, VampireHiddenTrait kept; would 1, fixed 0, errors 0; verdict: BROKEN\"}",
+          "{\"line\":\"vampcuretrait force (switch on): Bo Lee (not instantiated) cured of vampirism by RemoveOccultType: vampire False, VampireHiddenTrait gone; would 0, fixed 1, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\"vampcuretrait\":false": {
+        "match": [
+          "{\"vampcuretrait\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"vampcuretrait\":true}"
+        ]
+      },
+      "\"vampcuretrait\":true": {
+        "match": [
+          "{\"vampcuretrait\":true,\"vampcuretraithh\":true}"
+        ],
+        "noMatch": [
+          "{\"vampcuretrait\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "vampcuretrait result (switch off): would 22800=1, fixed 22801=0, fixed hh 22802=0, errors 22803=0"
+        ],
+        "noMatch": [
+          "vampcuretrait result (switch on): would 22800=1, fixed 22801=1, fixed hh 22802=0, errors 22803=0",
+          "vampcuretrait result (switch off): would 22800=0, fixed 22801=0, fixed hh 22802=0, errors 22803=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "vampcuretrait result (switch on): would 22800=1, fixed 22801=1, fixed hh 22802=0, errors 22803=0"
+        ],
+        "noMatch": [
+          "vampcuretrait result (switch off): would 22800=1, fixed 22801=0, fixed hh 22802=0, errors 22803=0",
+          "vampcuretrait result (switch on): would 22800=1, fixed 22801=1, fixed hh 22802=0, errors 22803=2",
+          "vampcuretrait result (switch on): would 22800=1, fixed 22801=0, fixed hh 22802=0, errors 22803=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "curebite-force",
+    "bug": "The Cure (BuffFeelingCured.CureTheSim) removes occults and zombie buffs but not a vampire or werewolf bite, whose OnRemoval then turns the Sim (CurrentOccultTypes == None) (docs/2036 2)",
+    "fix": "ts3fixes OccultFix.cs: curebite / curebitehh (default OFF), docs/2036",
+    "save": "Baseline-BP-Spring (any world with an instantiated NPC Sim)",
+    "note": "Case trace: CureTheSim calls OccultManager.RemoveAllOccultTypes and removes Zombie, PermaZombie, ToadSim, PestilencePlague, SickAndTired; nothing removes VampireBite or OnceBittenTwiceShy, and BuffVampireBite.OnRemoval (when the bite ends) runs TurnIntoVampire or AddOccultType(Vampire) for a Sim with no occult. The force step gives a fresh NPC EA's VampireBite buff and calls EA's BuffFeelingCured.CureTheSim on its BuffManager. Undo removes a bite left by the off arm through the fix's own no-turn path (Fixes.sOccCuring), never EA's turn. Built 2026-12-21 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off would 22804 up; on fixed 22805 up; errors 22807 = 0.",
+    "switches": [
+      "curebite",
+      "curebitehh"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "curebite": false
+        },
+        "mustMatch": "\"curebite\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "curebite_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC with EA's VampireBite buff"
+      },
+      {
+        "cmd": "curebite_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: EA's BuffFeelingCured.CureTheSim"
+      },
+      {
+        "cmd": "curebite_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.OccultFixCheck",
+          "args": [
+            "result curebite"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "curebite": true,
+          "curebitehh": true
+        },
+        "mustMatch": "\"curebite\":true",
+        "waitS": 1,
+        "note": "arm on (household twin curebitehh on too)"
+      },
+      {
+        "cmd": "curebite_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC with EA's VampireBite buff"
+      },
+      {
+        "cmd": "curebite_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: EA's BuffFeelingCured.CureTheSim"
+      },
+      {
+        "cmd": "curebite_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.OccultFixCheck",
+          "args": [
+            "result curebite"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "curebite": false,
+          "curebitehh": false
+        },
+        "note": "switches back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "curebite": false,
+          "curebitehh": false
+        },
+        "note": "switches back to the default"
+      },
+      {
+        "cmd": "curebite_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "remove a bite left over without the turn"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\":\"curebite force (switch off): Ann Lee with a vampire bite cured by EA's BuffFeelingCured.CureTheSim: bite kept (turns the Sim when it ends), vampire False; would 1, fixed 0, errors 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"curebite force (switch on): Bo Lee with a vampire bite cured by EA's BuffFeelingCured.CureTheSim: bite gone, vampire False; would 0, fixed 1, errors 0; verdict: FIXED\"}",
+          "{\"line\":\"curebite force (switch off): Ann Lee with a vampire bite cured by EA's BuffFeelingCured.CureTheSim: bite kept (turns the Sim when it ends), vampire False; would 1, fixed 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\":\"curebite force (switch on): Bo Lee with a vampire bite cured by EA's BuffFeelingCured.CureTheSim: bite gone, vampire False; would 0, fixed 1, errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"curebite force (switch off): Ann Lee with a vampire bite cured by EA's BuffFeelingCured.CureTheSim: bite kept (turns the Sim when it ends), vampire False; would 1, fixed 0, errors 0; verdict: BROKEN\"}",
+          "{\"line\":\"curebite force (switch on): Bo Lee with a vampire bite cured by EA's BuffFeelingCured.CureTheSim: bite gone, vampire False; would 0, fixed 1, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\"curebite\":false": {
+        "match": [
+          "{\"curebite\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"curebite\":true}"
+        ]
+      },
+      "\"curebite\":true": {
+        "match": [
+          "{\"curebite\":true,\"curebitehh\":true}"
+        ],
+        "noMatch": [
+          "{\"curebite\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "curebite result (switch off): would 22804=1, fixed 22805=0, fixed hh 22806=0, errors 22807=0"
+        ],
+        "noMatch": [
+          "curebite result (switch on): would 22804=1, fixed 22805=1, fixed hh 22806=0, errors 22807=0",
+          "curebite result (switch off): would 22804=0, fixed 22805=0, fixed hh 22806=0, errors 22807=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "curebite result (switch on): would 22804=1, fixed 22805=1, fixed hh 22806=0, errors 22807=0"
+        ],
+        "noMatch": [
+          "curebite result (switch off): would 22804=1, fixed 22805=0, fixed hh 22806=0, errors 22807=0",
+          "curebite result (switch on): would 22804=1, fixed 22805=1, fixed hh 22806=0, errors 22807=2",
+          "curebite result (switch on): would 22804=1, fixed 22805=0, fixed hh 22806=0, errors 22807=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "zombieflagswap-force",
+    "bug": "BuffZombie / BuffPermaZombie.OnAddition set IsZombie, then BuffTransformation.OnAddition removes the other zombie buff, whose OnRemoval clears IsZombie: a zombie with IsZombie false (docs/2036 3)",
+    "fix": "ts3fixes OccultFix.cs: zombieflagswap / zombieflagswaphh (default on), docs/2036",
+    "save": "Baseline-BP-Spring (any world with an instantiated NPC Sim)",
+    "note": "Case trace: BuffZombie.OnAddition sets desc.IsZombie = true and calls BuffTransformation.OnAddition, which removes the current TransformBuff (PermaZombie); BuffPermaZombie.OnRemoval sets IsZombie = false and nothing sets it again. The force step gives a fresh NPC EA's PermaZombie buff, then the Zombie buff. Undo removes both buffs and clears IsZombie. Built 2026-12-21 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off would 22808 up; on fixed 22809 up; errors 22811 = 0.",
+    "switches": [
+      "zombieflagswap",
+      "zombieflagswaphh"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "zombieflagswap": false
+        },
+        "mustMatch": "\"zombieflagswap\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "zombieflagswap_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC with EA's PermaZombie buff"
+      },
+      {
+        "cmd": "zombieflagswap_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: EA's AddElement(Zombie)"
+      },
+      {
+        "cmd": "zombieflagswap_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.OccultFixCheck",
+          "args": [
+            "result zombieflagswap"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "zombieflagswap": true,
+          "zombieflagswaphh": true
+        },
+        "mustMatch": "\"zombieflagswap\":true",
+        "waitS": 1,
+        "note": "arm on (household twin zombieflagswaphh on too)"
+      },
+      {
+        "cmd": "zombieflagswap_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC with EA's PermaZombie buff"
+      },
+      {
+        "cmd": "zombieflagswap_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: EA's AddElement(Zombie)"
+      },
+      {
+        "cmd": "zombieflagswap_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.OccultFixCheck",
+          "args": [
+            "result zombieflagswap"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "zombieflagswap": true,
+          "zombieflagswaphh": true
+        },
+        "note": "switches back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "zombieflagswap": true,
+          "zombieflagswaphh": true
+        },
+        "note": "switches back to the default"
+      },
+      {
+        "cmd": "zombieflagswap_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "remove the zombie buffs"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\":\"zombieflagswap force (switch off): Ann Lee PermaZombie then Zombie buff: Zombie True, PermaZombie False, IsZombie False; would 1, fixed 0, errors 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"zombieflagswap force (switch on): Bo Lee PermaZombie then Zombie buff: Zombie True, PermaZombie False, IsZombie True; would 0, fixed 1, errors 0; verdict: FIXED\"}",
+          "{\"line\":\"zombieflagswap force (switch off): Ann Lee PermaZombie then Zombie buff: Zombie True, PermaZombie False, IsZombie False; would 1, fixed 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\":\"zombieflagswap force (switch on): Bo Lee PermaZombie then Zombie buff: Zombie True, PermaZombie False, IsZombie True; would 0, fixed 1, errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"zombieflagswap force (switch off): Ann Lee PermaZombie then Zombie buff: Zombie True, PermaZombie False, IsZombie False; would 1, fixed 0, errors 0; verdict: BROKEN\"}",
+          "{\"line\":\"zombieflagswap force (switch on): Bo Lee PermaZombie then Zombie buff: Zombie True, PermaZombie False, IsZombie True; would 0, fixed 1, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\"zombieflagswap\":false": {
+        "match": [
+          "{\"zombieflagswap\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"zombieflagswap\":true}"
+        ]
+      },
+      "\"zombieflagswap\":true": {
+        "match": [
+          "{\"zombieflagswap\":true,\"zombieflagswaphh\":true}"
+        ],
+        "noMatch": [
+          "{\"zombieflagswap\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "zombieflagswap result (switch off): would 22808=1, fixed 22809=0, fixed hh 22810=0, errors 22811=0"
+        ],
+        "noMatch": [
+          "zombieflagswap result (switch on): would 22808=1, fixed 22809=1, fixed hh 22810=0, errors 22811=0",
+          "zombieflagswap result (switch off): would 22808=0, fixed 22809=0, fixed hh 22810=0, errors 22811=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "zombieflagswap result (switch on): would 22808=1, fixed 22809=1, fixed hh 22810=0, errors 22811=0"
+        ],
+        "noMatch": [
+          "zombieflagswap result (switch off): would 22808=1, fixed 22809=0, fixed hh 22810=0, errors 22811=0",
+          "zombieflagswap result (switch on): would 22808=1, fixed 22809=1, fixed hh 22810=0, errors 22811=2",
+          "zombieflagswap result (switch on): would 22808=1, fixed 22809=0, fixed hh 22810=0, errors 22811=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "werewolfvoice-force",
+    "bug": "The transformation to werewolf saves the voice pitch and sets 0; only the transformation to human puts it back, so a Werewolf buff that ends any other way (The Cure in wolf form, another transformation, travel, reset) leaves pitch 0 (docs/2036 4)",
+    "fix": "ts3fixes OccultFix.cs: werewolfvoice / werewolfvoicehh (default on), docs/2036",
+    "save": "Baseline-BP-Spring (any world with an instantiated NPC Sim)",
+    "note": "Case trace: OccultWerewolf.TransformationBase saves VoicePitchModifier in mOriginalVoicePitchModifier and sets 0; only RemoveWerewolfFormEffects writes it back. BuffWerewolf.BuffInstanceWerewolf.RemoveEffects and BuffTransformationInstance.RemoveEffects never touch the pitch, so RemoveElement(Werewolf) leaves 0. The force step makes a fresh NPC a werewolf (EA's AddOccultType, no outfit), does the wolf form's two pitch lines, adds the Werewolf buff (EA's ApplyEffects if the outfit task has not run) and removes it with RemoveElement. Undo removes buff and occult and restores the pitch. Built 2026-12-21 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off would 22812 up; on fixed 22813 up; errors 22815 = 0. Also 22828 (EA pitch writes skipped after Practice Fight) in the line.",
+    "switches": [
+      "werewolfvoice",
+      "werewolfvoicehh"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "werewolfvoice": false
+        },
+        "mustMatch": "\"werewolfvoice\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "werewolfvoice_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC werewolf in EA's wolf-form pitch state with the Werewolf buff"
+      },
+      {
+        "cmd": "werewolfvoice_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: EA's RemoveElement(Werewolf)"
+      },
+      {
+        "cmd": "werewolfvoice_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.OccultFixCheck",
+          "args": [
+            "result werewolfvoice"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "werewolfvoice": true,
+          "werewolfvoicehh": true
+        },
+        "mustMatch": "\"werewolfvoice\":true",
+        "waitS": 1,
+        "note": "arm on (household twin werewolfvoicehh on too)"
+      },
+      {
+        "cmd": "werewolfvoice_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC werewolf in EA's wolf-form pitch state with the Werewolf buff"
+      },
+      {
+        "cmd": "werewolfvoice_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: EA's RemoveElement(Werewolf)"
+      },
+      {
+        "cmd": "werewolfvoice_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.OccultFixCheck",
+          "args": [
+            "result werewolfvoice"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "werewolfvoice": true,
+          "werewolfvoicehh": true
+        },
+        "note": "switches back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "werewolfvoice": true,
+          "werewolfvoicehh": true
+        },
+        "note": "switches back to the default"
+      },
+      {
+        "cmd": "werewolfvoice_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "remove buff and occult, restore the pitch"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\":\"werewolfvoice force (switch off): Ann Lee Werewolf buff removed without the transformation to human: pitch 0 (saved 0.25); would 1, fixed 0, errors 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"werewolfvoice force (switch on): Bo Lee Werewolf buff removed without the transformation to human: pitch 0.25 (saved 0.25); would 0, fixed 1, errors 0; verdict: FIXED\"}",
+          "{\"line\":\"werewolfvoice force (switch off): Ann Lee Werewolf buff removed without the transformation to human: pitch 0 (saved 0.25); would 1, fixed 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\":\"werewolfvoice force (switch on): Bo Lee Werewolf buff removed without the transformation to human: pitch 0.25 (saved 0.25); would 0, fixed 1, errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"werewolfvoice force (switch off): Ann Lee Werewolf buff removed without the transformation to human: pitch 0 (saved 0.25); would 1, fixed 0, errors 0; verdict: BROKEN\"}",
+          "{\"line\":\"werewolfvoice force (switch on): Bo Lee Werewolf buff removed without the transformation to human: pitch 0.25 (saved 0.25); would 0, fixed 1, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\"werewolfvoice\":false": {
+        "match": [
+          "{\"werewolfvoice\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"werewolfvoice\":true}"
+        ]
+      },
+      "\"werewolfvoice\":true": {
+        "match": [
+          "{\"werewolfvoice\":true,\"werewolfvoicehh\":true}"
+        ],
+        "noMatch": [
+          "{\"werewolfvoice\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "werewolfvoice result (switch off): would 22812=1, fixed 22813=0, fixed hh 22814=0, errors 22815=0, ea pitch write skipped 22828=0"
+        ],
+        "noMatch": [
+          "werewolfvoice result (switch on): would 22812=1, fixed 22813=1, fixed hh 22814=0, errors 22815=0, ea pitch write skipped 22828=0",
+          "werewolfvoice result (switch off): would 22812=0, fixed 22813=0, fixed hh 22814=0, errors 22815=0, ea pitch write skipped 22828=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "werewolfvoice result (switch on): would 22812=1, fixed 22813=1, fixed hh 22814=0, errors 22815=0, ea pitch write skipped 22828=0"
+        ],
+        "noMatch": [
+          "werewolfvoice result (switch off): would 22812=1, fixed 22813=0, fixed hh 22814=0, errors 22815=0, ea pitch write skipped 22828=0",
+          "werewolfvoice result (switch on): would 22812=1, fixed 22813=1, fixed hh 22814=0, errors 22815=2, ea pitch write skipped 22828=0",
+          "werewolfvoice result (switch on): would 22812=1, fixed 22813=0, fixed hh 22814=0, errors 22815=0, ea pitch write skipped 22828=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "zombiegohomehh-force",
+    "bug": "BuffTransformationCallback.OnRemovalOfZombification sends every Sim home with an autonomous GoHome when its zombie buff ends, household and selected Sims included (docs/2036 5)",
+    "fix": "ts3fixes OccultFix.cs: zombiegohomehh (default on), docs/2036",
+    "save": "Baseline-BP-Spring (any world; the selected household Sim)",
+    "note": "Case trace: OnRemovalOfZombification is one Sim.MakeSimGoHome(actor, false, Autonomous) call; with a LotHome it goes to MakeSimGoHomeInCarOrBoat, which only refuses a duplicate GoHome or a selectable Sim in a tomb room, then queues GoHome; without a home it queues GoToVirtualHome. The force step cancels the selected household Sim's queue and calls EA's OnRemovalOfZombification (what the zombie buff's end runs) for it, then counts go-home interactions. A queued GoHome is cancelled right after the count. Built 2026-12-21 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off would 22816 up; on fixed 22817 up; errors 22819 = 0.",
+    "switches": [
+      "zombiegohomehh"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "zombiegohomehh": false
+        },
+        "mustMatch": "\"zombiegohomehh\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "zombiegohomehh_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: the selected household Sim, queue cancelled"
+      },
+      {
+        "cmd": "zombiegohomehh_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: EA's BuffTransformationCallback.OnRemovalOfZombification"
+      },
+      {
+        "cmd": "zombiegohomehh_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.OccultFixCheck",
+          "args": [
+            "result zombiegohomehh"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "zombiegohomehh": true
+        },
+        "mustMatch": "\"zombiegohomehh\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "zombiegohomehh_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: the selected household Sim, queue cancelled"
+      },
+      {
+        "cmd": "zombiegohomehh_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: EA's BuffTransformationCallback.OnRemovalOfZombification"
+      },
+      {
+        "cmd": "zombiegohomehh_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.OccultFixCheck",
+          "args": [
+            "result zombiegohomehh"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "zombiegohomehh": true
+        },
+        "note": "switches back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "zombiegohomehh": true
+        },
+        "note": "switches back to the default"
+      },
+      {
+        "cmd": "zombiegohomehh_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "cancel the Sim's queue"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\":\"zombiegohomehh force (switch off): Ann Lee (selected, household) zombie buff end callback: go-home interactions queued 1; would 1, fixed 0, errors 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"zombiegohomehh force (switch on): Ann Lee (selected, household) zombie buff end callback: go-home interactions queued 0; would 0, fixed 1, errors 0; verdict: FIXED\"}",
+          "{\"line\":\"zombiegohomehh force (switch off): Ann Lee (selected, household) zombie buff end callback: go-home interactions queued 1; would 1, fixed 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\":\"zombiegohomehh force (switch on): Ann Lee (selected, household) zombie buff end callback: go-home interactions queued 0; would 0, fixed 1, errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"zombiegohomehh force (switch off): Ann Lee (selected, household) zombie buff end callback: go-home interactions queued 1; would 1, fixed 0, errors 0; verdict: BROKEN\"}",
+          "{\"line\":\"zombiegohomehh force (switch on): Ann Lee (selected, household) zombie buff end callback: go-home interactions queued 0; would 0, fixed 1, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\"zombiegohomehh\":false": {
+        "match": [
+          "{\"zombiegohomehh\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"zombiegohomehh\":true}"
+        ]
+      },
+      "\"zombiegohomehh\":true": {
+        "match": [
+          "{\"zombiegohomehh\":true}"
+        ],
+        "noMatch": [
+          "{\"zombiegohomehh\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "zombiegohomehh result (switch off): would 22816=1, fixed 22817=0, errors 22819=0"
+        ],
+        "noMatch": [
+          "zombiegohomehh result (switch on): would 22816=1, fixed 22817=1, errors 22819=0",
+          "zombiegohomehh result (switch off): would 22816=0, fixed 22817=0, errors 22819=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "zombiegohomehh result (switch on): would 22816=1, fixed 22817=1, errors 22819=0"
+        ],
+        "noMatch": [
+          "zombiegohomehh result (switch off): would 22816=1, fixed 22817=0, errors 22819=0",
+          "zombiegohomehh result (switch on): would 22816=1, fixed 22817=1, errors 22819=2",
+          "zombiegohomehh result (switch on): would 22816=1, fixed 22817=0, errors 22819=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "brainfreezechance-force",
+    "bug": "BuffZombieFreeze.OnTimeout reads kPercentChanceZombified / kPercentChancePermaZombified as percent (RandomChance 0-100) but the shipped tuning has 0.5 / 0.1, so Brain Freeze almost never zombifies (docs/2036 6)",
+    "fix": "ts3fixes OccultFix.cs: brainfreezechance (default OFF), docs/2036",
+    "save": "Baseline-BP-Spring (any world with an instantiated NPC Sim)",
+    "note": "Case trace: OnTimeout returns for a child or a PermaZombie Sim; else with the Zombie buff it rolls kPercentChancePermaZombified, without it kPercentChanceZombified, through RandomUtil.RandomChance (percent). There is no other zombify path in it. The force step fails at setup when the shipped kPercentChanceZombified is not in (0, 1] (no case), then calls EA's OnTimeout up to 20 times on a fresh NPC, removing a Zombie buff after each hit: EA's reading gives <= 1 hit in 20 (P(2+) ~ 0.5 %), the 0-1 reading stops at 4 hits (P(fewer than 4 in 20) ~ 0.13 %). Random, but the two arms differ by a factor 100. Built 2026-12-21 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off would 22820 up; on fixed 22821 up; errors 22823 = 0.",
+    "switches": [
+      "brainfreezechance"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "brainfreezechance": false
+        },
+        "mustMatch": "\"brainfreezechance\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "brainfreezechance_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a fresh NPC (no zombie buff), shipped chance in (0, 1]"
+      },
+      {
+        "cmd": "brainfreezechance_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: EA's BuffZombieFreeze.OnTimeout up to 20 times"
+      },
+      {
+        "cmd": "brainfreezechance_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.OccultFixCheck",
+          "args": [
+            "result brainfreezechance"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "brainfreezechance": true
+        },
+        "mustMatch": "\"brainfreezechance\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "brainfreezechance_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a fresh NPC (no zombie buff), shipped chance in (0, 1]"
+      },
+      {
+        "cmd": "brainfreezechance_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: EA's BuffZombieFreeze.OnTimeout up to 20 times"
+      },
+      {
+        "cmd": "brainfreezechance_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.OccultFixCheck",
+          "args": [
+            "result brainfreezechance"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "brainfreezechance": false
+        },
+        "note": "switches back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "brainfreezechance": false
+        },
+        "note": "switches back to the default"
+      },
+      {
+        "cmd": "brainfreezechance_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "remove a zombie buff left over"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\":\"brainfreezechance force (switch off): Ann Lee Brain Freeze timeouts (EA's OnTimeout, kPercentChanceZombified 0.5): zombified 0 of 20; would 1, fixed 0, errors 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"brainfreezechance force (switch on): Bo Lee Brain Freeze timeouts (EA's OnTimeout, kPercentChanceZombified 0.5): zombified 4 of 7; would 0, fixed 1, errors 0; verdict: FIXED\"}",
+          "{\"line\":\"brainfreezechance force (switch off): Ann Lee Brain Freeze timeouts (EA's OnTimeout, kPercentChanceZombified 0.5): zombified 0 of 20; would 1, fixed 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\":\"brainfreezechance force (switch on): Bo Lee Brain Freeze timeouts (EA's OnTimeout, kPercentChanceZombified 0.5): zombified 4 of 7; would 0, fixed 1, errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"brainfreezechance force (switch off): Ann Lee Brain Freeze timeouts (EA's OnTimeout, kPercentChanceZombified 0.5): zombified 0 of 20; would 1, fixed 0, errors 0; verdict: BROKEN\"}",
+          "{\"line\":\"brainfreezechance force (switch on): Bo Lee Brain Freeze timeouts (EA's OnTimeout, kPercentChanceZombified 0.5): zombified 4 of 7; would 0, fixed 1, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\"brainfreezechance\":false": {
+        "match": [
+          "{\"brainfreezechance\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"brainfreezechance\":true}"
+        ]
+      },
+      "\"brainfreezechance\":true": {
+        "match": [
+          "{\"brainfreezechance\":true}"
+        ],
+        "noMatch": [
+          "{\"brainfreezechance\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "brainfreezechance result (switch off): would 22820=1, fixed 22821=0, errors 22823=0"
+        ],
+        "noMatch": [
+          "brainfreezechance result (switch on): would 22820=1, fixed 22821=1, errors 22823=0",
+          "brainfreezechance result (switch off): would 22820=0, fixed 22821=0, errors 22823=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "brainfreezechance result (switch on): would 22820=1, fixed 22821=1, errors 22823=0"
+        ],
+        "noMatch": [
+          "brainfreezechance result (switch off): would 22820=1, fixed 22821=0, errors 22823=0",
+          "brainfreezechance result (switch on): would 22820=1, fixed 22821=1, errors 22823=2",
+          "brainfreezechance result (switch on): would 22820=1, fixed 22821=0, errors 22823=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "mermaidtimer-force",
+    "bug": "OccultMermaid.SetupSimHandlers (every load and instantiation) removes and re-adds the 24-hour Diving Deficiency alarm, so a mermaid that loads or instantiates often never gets the deficiency (docs/2036 9)",
+    "fix": "ts3fixes OccultFix.cs: mermaidtimer / mermaidtimerhh (default on), docs/2036",
+    "save": "Baseline-BP-Spring (any world with an instantiated NPC Sim)",
+    "note": "Case trace: SetupSimHandlers calls base (empty) and BeginDivingDeficiencyAlarm, which calls StopDivingDeficiencyAlarm (RemoveAlarm of a pending handle) and AddAlarm(kTimeUntilDivingDeficiency hours) unconditionally: no check of a pending alarm. The force step makes an OccultMermaid with EA's constructor bound to a fresh NPC's description (no occult added to the Sim), calls SetupSimHandlers once (EA's first alarm) and again with the alarm pending. Undo removes the alarm. Built 2026-12-21 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off would 22824 up; on fixed 22825 up; errors 22827 = 0.",
+    "switches": [
+      "mermaidtimer",
+      "mermaidtimerhh"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "mermaidtimer": false
+        },
+        "mustMatch": "\"mermaidtimer\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "mermaidtimer_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an OccultMermaid for an NPC with EA's first Diving Deficiency alarm"
+      },
+      {
+        "cmd": "mermaidtimer_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: EA's SetupSimHandlers again"
+      },
+      {
+        "cmd": "mermaidtimer_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.OccultFixCheck",
+          "args": [
+            "result mermaidtimer"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "mermaidtimer": true,
+          "mermaidtimerhh": true
+        },
+        "mustMatch": "\"mermaidtimer\":true",
+        "waitS": 1,
+        "note": "arm on (household twin mermaidtimerhh on too)"
+      },
+      {
+        "cmd": "mermaidtimer_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an OccultMermaid for an NPC with EA's first Diving Deficiency alarm"
+      },
+      {
+        "cmd": "mermaidtimer_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: EA's SetupSimHandlers again"
+      },
+      {
+        "cmd": "mermaidtimer_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.OccultFixCheck",
+          "args": [
+            "result mermaidtimer"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "mermaidtimer": true,
+          "mermaidtimerhh": true
+        },
+        "note": "switches back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "mermaidtimer": true,
+          "mermaidtimerhh": true
+        },
+        "note": "switches back to the default"
+      },
+      {
+        "cmd": "mermaidtimer_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "remove the alarm"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\":\"mermaidtimer force (switch off): mermaid object of Ann Lee, SetupSimHandlers again with the alarm pending (1439.9 min left): alarm restarted, 1440 min left; would 1, fixed 0, errors 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"mermaidtimer force (switch on): mermaid object of Bo Lee, SetupSimHandlers again with the alarm pending (1439.9 min left): alarm kept, 1439.9 min left; would 0, fixed 1, errors 0; verdict: FIXED\"}",
+          "{\"line\":\"mermaidtimer force (switch off): mermaid object of Ann Lee, SetupSimHandlers again with the alarm pending (1439.9 min left): alarm restarted, 1440 min left; would 1, fixed 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\":\"mermaidtimer force (switch on): mermaid object of Bo Lee, SetupSimHandlers again with the alarm pending (1439.9 min left): alarm kept, 1439.9 min left; would 0, fixed 1, errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"mermaidtimer force (switch off): mermaid object of Ann Lee, SetupSimHandlers again with the alarm pending (1439.9 min left): alarm restarted, 1440 min left; would 1, fixed 0, errors 0; verdict: BROKEN\"}",
+          "{\"line\":\"mermaidtimer force (switch on): mermaid object of Bo Lee, SetupSimHandlers again with the alarm pending (1439.9 min left): alarm kept, 1439.9 min left; would 0, fixed 1, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\"mermaidtimer\":false": {
+        "match": [
+          "{\"mermaidtimer\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"mermaidtimer\":true}"
+        ]
+      },
+      "\"mermaidtimer\":true": {
+        "match": [
+          "{\"mermaidtimer\":true,\"mermaidtimerhh\":true}"
+        ],
+        "noMatch": [
+          "{\"mermaidtimer\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "mermaidtimer result (switch off): would 22824=1, fixed 22825=0, fixed hh 22826=0, errors 22827=0"
+        ],
+        "noMatch": [
+          "mermaidtimer result (switch on): would 22824=1, fixed 22825=1, fixed hh 22826=0, errors 22827=0",
+          "mermaidtimer result (switch off): would 22824=0, fixed 22825=0, fixed hh 22826=0, errors 22827=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "mermaidtimer result (switch on): would 22824=1, fixed 22825=1, fixed hh 22826=0, errors 22827=0"
+        ],
+        "noMatch": [
+          "mermaidtimer result (switch off): would 22824=1, fixed 22825=0, fixed hh 22826=0, errors 22827=0",
+          "mermaidtimer result (switch on): would 22824=1, fixed 22825=1, fixed hh 22826=0, errors 22827=2",
+          "mermaidtimer result (switch on): would 22824=1, fixed 22825=0, fixed hh 22826=0, errors 22827=0"
+        ]
+      }
+    }
   }
 ]

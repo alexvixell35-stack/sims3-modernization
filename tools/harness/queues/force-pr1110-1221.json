@@ -1,0 +1,529 @@
+{
+  "note": "Forced repros for PR 1110 (2026-12-21): vampcuretrait-force, curebite-force, zombieflagswap-force, werewolfvoice-force, zombiegohomehh-force, brainfreezechance-force, mermaidtimer-force. Each job: switch off then on at runtime (EA's buggy branch forced by an agent step), would / fixed / errors counters logged. Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-vampcuretrait",
+      "note": "[est 8 min] vampcuretrait off then on (runtime switch, default on): forced case, would 22800 off, fixed 22801 on.",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "vampcuretrait-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kVampCureTrait(, |$)": 1,
+        "^ts3fixes: vampcuretrait result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: vampcuretrait result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: vampcuretrait result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kVampCureTrait(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kVampCureTrait, kZzz",
+            "ts3fixes: settings on: kVampCureTrait"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kVampCureTraitX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: vampcuretrait result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: vampcuretrait result (switch off): would 22800=1, fixed 22801=0, fixed hh 22802=0, errors 22803=0"
+          ],
+          "noMatch": [
+            "ts3fixes: vampcuretrait result (switch off): would 22800=0, fixed 22801=0, fixed hh 22802=0, errors 22803=0",
+            "ts3fixes: vampcuretrait result (switch on): would 22800=1, fixed 22801=1, fixed hh 22802=0, errors 22803=0",
+            "vampcuretrait result (switch off): would 22800=1, fixed 22801=0, fixed hh 22802=0, errors 22803=0"
+          ]
+        },
+        "^ts3fixes: vampcuretrait result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: vampcuretrait result (switch on): would 22800=1, fixed 22801=1, fixed hh 22802=0, errors 22803=0"
+          ],
+          "noMatch": [
+            "ts3fixes: vampcuretrait result (switch on): would 22800=1, fixed 22801=0, fixed hh 22802=0, errors 22803=0",
+            "ts3fixes: vampcuretrait result (switch off): would 22800=1, fixed 22801=0, fixed hh 22802=0, errors 22803=0",
+            "vampcuretrait result (switch on): would 22800=1, fixed 22801=1, fixed hh 22802=0, errors 22803=0"
+          ]
+        },
+        "^ts3fixes: vampcuretrait result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: vampcuretrait result (switch on): would 22800=1, fixed 22801=1, fixed hh 22802=0, errors 22803=2"
+          ],
+          "noMatch": [
+            "ts3fixes: vampcuretrait result (switch on): would 22800=1, fixed 22801=1, fixed hh 22802=0, errors 22803=0",
+            "ts3fixes: vampcuretrait result (switch off): would 22800=1, fixed 22801=0, fixed hh 22802=0, errors 22803=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    },
+    {
+      "id": "force-curebite",
+      "note": "[est 8 min] curebite off then on (runtime switch, default off): forced case, would 22804 off, fixed 22805 on.",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "fixesPackage": "build/ts3fixes-on-kCureBite.package",
+      "pinReason": "proof package: node tools/setup/build-fixes.ts --on kCureBite (hook installs only when on at load)",
+      "run": {
+        "repro": "curebite-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kCureBite(, |$)": 1,
+        "^ts3fixes: curebite result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: curebite result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: curebite result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kCureBite(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kCureBite, kZzz",
+            "ts3fixes: settings on: kCureBite"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kCureBiteX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: curebite result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: curebite result (switch off): would 22804=1, fixed 22805=0, fixed hh 22806=0, errors 22807=0"
+          ],
+          "noMatch": [
+            "ts3fixes: curebite result (switch off): would 22804=0, fixed 22805=0, fixed hh 22806=0, errors 22807=0",
+            "ts3fixes: curebite result (switch on): would 22804=1, fixed 22805=1, fixed hh 22806=0, errors 22807=0",
+            "curebite result (switch off): would 22804=1, fixed 22805=0, fixed hh 22806=0, errors 22807=0"
+          ]
+        },
+        "^ts3fixes: curebite result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: curebite result (switch on): would 22804=1, fixed 22805=1, fixed hh 22806=0, errors 22807=0"
+          ],
+          "noMatch": [
+            "ts3fixes: curebite result (switch on): would 22804=1, fixed 22805=0, fixed hh 22806=0, errors 22807=0",
+            "ts3fixes: curebite result (switch off): would 22804=1, fixed 22805=0, fixed hh 22806=0, errors 22807=0",
+            "curebite result (switch on): would 22804=1, fixed 22805=1, fixed hh 22806=0, errors 22807=0"
+          ]
+        },
+        "^ts3fixes: curebite result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: curebite result (switch on): would 22804=1, fixed 22805=1, fixed hh 22806=0, errors 22807=2"
+          ],
+          "noMatch": [
+            "ts3fixes: curebite result (switch on): would 22804=1, fixed 22805=1, fixed hh 22806=0, errors 22807=0",
+            "ts3fixes: curebite result (switch off): would 22804=1, fixed 22805=0, fixed hh 22806=0, errors 22807=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    },
+    {
+      "id": "force-zombieflagswap",
+      "note": "[est 8 min] zombieflagswap off then on (runtime switch, default on): forced case, would 22808 off, fixed 22809 on.",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "zombieflagswap-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kZombieFlagSwap(, |$)": 1,
+        "^ts3fixes: zombieflagswap result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: zombieflagswap result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: zombieflagswap result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kZombieFlagSwap(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kZombieFlagSwap, kZzz",
+            "ts3fixes: settings on: kZombieFlagSwap"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kZombieFlagSwapX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: zombieflagswap result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: zombieflagswap result (switch off): would 22808=1, fixed 22809=0, fixed hh 22810=0, errors 22811=0"
+          ],
+          "noMatch": [
+            "ts3fixes: zombieflagswap result (switch off): would 22808=0, fixed 22809=0, fixed hh 22810=0, errors 22811=0",
+            "ts3fixes: zombieflagswap result (switch on): would 22808=1, fixed 22809=1, fixed hh 22810=0, errors 22811=0",
+            "zombieflagswap result (switch off): would 22808=1, fixed 22809=0, fixed hh 22810=0, errors 22811=0"
+          ]
+        },
+        "^ts3fixes: zombieflagswap result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: zombieflagswap result (switch on): would 22808=1, fixed 22809=1, fixed hh 22810=0, errors 22811=0"
+          ],
+          "noMatch": [
+            "ts3fixes: zombieflagswap result (switch on): would 22808=1, fixed 22809=0, fixed hh 22810=0, errors 22811=0",
+            "ts3fixes: zombieflagswap result (switch off): would 22808=1, fixed 22809=0, fixed hh 22810=0, errors 22811=0",
+            "zombieflagswap result (switch on): would 22808=1, fixed 22809=1, fixed hh 22810=0, errors 22811=0"
+          ]
+        },
+        "^ts3fixes: zombieflagswap result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: zombieflagswap result (switch on): would 22808=1, fixed 22809=1, fixed hh 22810=0, errors 22811=2"
+          ],
+          "noMatch": [
+            "ts3fixes: zombieflagswap result (switch on): would 22808=1, fixed 22809=1, fixed hh 22810=0, errors 22811=0",
+            "ts3fixes: zombieflagswap result (switch off): would 22808=1, fixed 22809=0, fixed hh 22810=0, errors 22811=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    },
+    {
+      "id": "force-werewolfvoice",
+      "note": "[est 8 min] werewolfvoice off then on (runtime switch, default on): forced case, would 22812 off, fixed 22813 on.",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "werewolfvoice-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kWerewolfVoice(, |$)": 1,
+        "^ts3fixes: werewolfvoice result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: werewolfvoice result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: werewolfvoice result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kWerewolfVoice(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kWerewolfVoice, kZzz",
+            "ts3fixes: settings on: kWerewolfVoice"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kWerewolfVoiceX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: werewolfvoice result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: werewolfvoice result (switch off): would 22812=1, fixed 22813=0, fixed hh 22814=0, errors 22815=0, ea pitch write skipped 22828=0"
+          ],
+          "noMatch": [
+            "ts3fixes: werewolfvoice result (switch off): would 22812=0, fixed 22813=0, fixed hh 22814=0, errors 22815=0, ea pitch write skipped 22828=0",
+            "ts3fixes: werewolfvoice result (switch on): would 22812=1, fixed 22813=1, fixed hh 22814=0, errors 22815=0, ea pitch write skipped 22828=0",
+            "werewolfvoice result (switch off): would 22812=1, fixed 22813=0, fixed hh 22814=0, errors 22815=0, ea pitch write skipped 22828=0"
+          ]
+        },
+        "^ts3fixes: werewolfvoice result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: werewolfvoice result (switch on): would 22812=1, fixed 22813=1, fixed hh 22814=0, errors 22815=0, ea pitch write skipped 22828=0"
+          ],
+          "noMatch": [
+            "ts3fixes: werewolfvoice result (switch on): would 22812=1, fixed 22813=0, fixed hh 22814=0, errors 22815=0, ea pitch write skipped 22828=0",
+            "ts3fixes: werewolfvoice result (switch off): would 22812=1, fixed 22813=0, fixed hh 22814=0, errors 22815=0, ea pitch write skipped 22828=0",
+            "werewolfvoice result (switch on): would 22812=1, fixed 22813=1, fixed hh 22814=0, errors 22815=0, ea pitch write skipped 22828=0"
+          ]
+        },
+        "^ts3fixes: werewolfvoice result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: werewolfvoice result (switch on): would 22812=1, fixed 22813=1, fixed hh 22814=0, errors 22815=2, ea pitch write skipped 22828=0"
+          ],
+          "noMatch": [
+            "ts3fixes: werewolfvoice result (switch on): would 22812=1, fixed 22813=1, fixed hh 22814=0, errors 22815=0, ea pitch write skipped 22828=0",
+            "ts3fixes: werewolfvoice result (switch off): would 22812=1, fixed 22813=0, fixed hh 22814=0, errors 22815=0, ea pitch write skipped 22828=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    },
+    {
+      "id": "force-zombiegohomehh",
+      "note": "[est 8 min] zombiegohomehh off then on (runtime switch, default on): forced case, would 22816 off, fixed 22817 on.",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "zombiegohomehh-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kZombieGoHomeHh(, |$)": 1,
+        "^ts3fixes: zombiegohomehh result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: zombiegohomehh result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: zombiegohomehh result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kZombieGoHomeHh(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kZombieGoHomeHh, kZzz",
+            "ts3fixes: settings on: kZombieGoHomeHh"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kZombieGoHomeHhX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: zombiegohomehh result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: zombiegohomehh result (switch off): would 22816=1, fixed 22817=0, errors 22819=0"
+          ],
+          "noMatch": [
+            "ts3fixes: zombiegohomehh result (switch off): would 22816=0, fixed 22817=0, errors 22819=0",
+            "ts3fixes: zombiegohomehh result (switch on): would 22816=1, fixed 22817=1, errors 22819=0",
+            "zombiegohomehh result (switch off): would 22816=1, fixed 22817=0, errors 22819=0"
+          ]
+        },
+        "^ts3fixes: zombiegohomehh result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: zombiegohomehh result (switch on): would 22816=1, fixed 22817=1, errors 22819=0"
+          ],
+          "noMatch": [
+            "ts3fixes: zombiegohomehh result (switch on): would 22816=1, fixed 22817=0, errors 22819=0",
+            "ts3fixes: zombiegohomehh result (switch off): would 22816=1, fixed 22817=0, errors 22819=0",
+            "zombiegohomehh result (switch on): would 22816=1, fixed 22817=1, errors 22819=0"
+          ]
+        },
+        "^ts3fixes: zombiegohomehh result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: zombiegohomehh result (switch on): would 22816=1, fixed 22817=1, errors 22819=2"
+          ],
+          "noMatch": [
+            "ts3fixes: zombiegohomehh result (switch on): would 22816=1, fixed 22817=1, errors 22819=0",
+            "ts3fixes: zombiegohomehh result (switch off): would 22816=1, fixed 22817=0, errors 22819=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    },
+    {
+      "id": "force-brainfreezechance",
+      "note": "[est 8 min] brainfreezechance off then on (runtime switch, default off): forced case, would 22820 off, fixed 22821 on.",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "fixesPackage": "build/ts3fixes-on-kBrainFreezeChance.package",
+      "pinReason": "proof package: node tools/setup/build-fixes.ts --on kBrainFreezeChance (hook installs only when on at load)",
+      "run": {
+        "repro": "brainfreezechance-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kBrainFreezeChance(, |$)": 1,
+        "^ts3fixes: brainfreezechance result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: brainfreezechance result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: brainfreezechance result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kBrainFreezeChance(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kBrainFreezeChance, kZzz",
+            "ts3fixes: settings on: kBrainFreezeChance"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kBrainFreezeChanceX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: brainfreezechance result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: brainfreezechance result (switch off): would 22820=1, fixed 22821=0, errors 22823=0"
+          ],
+          "noMatch": [
+            "ts3fixes: brainfreezechance result (switch off): would 22820=0, fixed 22821=0, errors 22823=0",
+            "ts3fixes: brainfreezechance result (switch on): would 22820=1, fixed 22821=1, errors 22823=0",
+            "brainfreezechance result (switch off): would 22820=1, fixed 22821=0, errors 22823=0"
+          ]
+        },
+        "^ts3fixes: brainfreezechance result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: brainfreezechance result (switch on): would 22820=1, fixed 22821=1, errors 22823=0"
+          ],
+          "noMatch": [
+            "ts3fixes: brainfreezechance result (switch on): would 22820=1, fixed 22821=0, errors 22823=0",
+            "ts3fixes: brainfreezechance result (switch off): would 22820=1, fixed 22821=0, errors 22823=0",
+            "brainfreezechance result (switch on): would 22820=1, fixed 22821=1, errors 22823=0"
+          ]
+        },
+        "^ts3fixes: brainfreezechance result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: brainfreezechance result (switch on): would 22820=1, fixed 22821=1, errors 22823=2"
+          ],
+          "noMatch": [
+            "ts3fixes: brainfreezechance result (switch on): would 22820=1, fixed 22821=1, errors 22823=0",
+            "ts3fixes: brainfreezechance result (switch off): would 22820=1, fixed 22821=0, errors 22823=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    },
+    {
+      "id": "force-mermaidtimer",
+      "note": "[est 8 min] mermaidtimer off then on (runtime switch, default on): forced case, would 22824 off, fixed 22825 on.",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "mermaidtimer-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kMermaidTimer(, |$)": 1,
+        "^ts3fixes: mermaidtimer result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: mermaidtimer result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: mermaidtimer result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kMermaidTimer(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kMermaidTimer, kZzz",
+            "ts3fixes: settings on: kMermaidTimer"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kMermaidTimerX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: mermaidtimer result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: mermaidtimer result (switch off): would 22824=1, fixed 22825=0, fixed hh 22826=0, errors 22827=0"
+          ],
+          "noMatch": [
+            "ts3fixes: mermaidtimer result (switch off): would 22824=0, fixed 22825=0, fixed hh 22826=0, errors 22827=0",
+            "ts3fixes: mermaidtimer result (switch on): would 22824=1, fixed 22825=1, fixed hh 22826=0, errors 22827=0",
+            "mermaidtimer result (switch off): would 22824=1, fixed 22825=0, fixed hh 22826=0, errors 22827=0"
+          ]
+        },
+        "^ts3fixes: mermaidtimer result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: mermaidtimer result (switch on): would 22824=1, fixed 22825=1, fixed hh 22826=0, errors 22827=0"
+          ],
+          "noMatch": [
+            "ts3fixes: mermaidtimer result (switch on): would 22824=1, fixed 22825=0, fixed hh 22826=0, errors 22827=0",
+            "ts3fixes: mermaidtimer result (switch off): would 22824=1, fixed 22825=0, fixed hh 22826=0, errors 22827=0",
+            "mermaidtimer result (switch on): would 22824=1, fixed 22825=1, fixed hh 22826=0, errors 22827=0"
+          ]
+        },
+        "^ts3fixes: mermaidtimer result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: mermaidtimer result (switch on): would 22824=1, fixed 22825=1, fixed hh 22826=0, errors 22827=2"
+          ],
+          "noMatch": [
+            "ts3fixes: mermaidtimer result (switch on): would 22824=1, fixed 22825=1, fixed hh 22826=0, errors 22827=0",
+            "ts3fixes: mermaidtimer result (switch off): would 22824=1, fixed 22825=0, fixed hh 22826=0, errors 22827=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}
