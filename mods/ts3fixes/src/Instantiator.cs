@@ -1175,8 +1175,8 @@ namespace Ts3Fixes
         [Tunable] public static bool kHorseTraitScore = true;    // horsetraitscore (docs/572 §13): horse traits never count in equestrian competitions (the rider is checked)
         [Tunable] public static bool kWildHorseGender = true;    // wildhorsegender (docs/572 §14): wild herds get 20% mares instead of the tuned 80%
         [Tunable] public static bool kLitterCap = true;    // littercap (docs/572 §15): a neighbour litter can push a household past 10 members
-        [Tunable] public static bool kPetBowlOwner = false;    // petbowlowner (docs/2119, PetBowlOwner.cs): a pet that does not live on the lot does not take a pet bowl, and the old owner is released first; hooks installed only when True at load
-        [Tunable] public static bool kPetBowlOwnerHh = false;  // petbowlownerhh: the same on the active household's lot and for player pets (also installs the hook)
+        [Tunable] public static bool kPetBowlOwner = true;    // ON (EA intent, 2026-12-21); petbowlowner (docs/2119, PetBowlOwner.cs): a pet that does not live on the lot does not take a pet bowl, and the old owner is released first; hooks installed only when True at load
+        [Tunable] public static bool kPetBowlOwnerHh = true;  // ON (EA intent, 2026-12-21); petbowlownerhh: the same on the active household's lot and for player pets (also installs the hook)
         [Tunable] public static bool kPhoneLoadReset = true;    // phoneloadreset (docs/573 §1): a phone saved during a call stays busy after load: no calls out, incoming calls aborted
         [Tunable] public static bool kPhoneCallSchedule = true;    // phonecallschedule (docs/573 §2): a load or travel arrival before 7:00 gets no random phone calls that day
         [Tunable] public static bool kPhoneCallRearm = true;    // phonecallrearm (docs/573 §3): random phone calls stop for the session after the prom-call branch throws
