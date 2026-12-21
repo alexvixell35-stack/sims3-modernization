@@ -51,11 +51,13 @@ A poll (one `NeverPersisted` global alarm, every 5 sim-minutes) is armed at worl
 | 13202 | Prepare situations found at the first poll after a world load (stuck in the save) |
 | 13203 | polls |
 | 13204 | errors |
+| 14030 | would: every visit failed, runtime switch off (once per situation) |
+| 14031 | would: Prepare timed out, runtime switch off (once per situation) |
 
 ## Proof status
 
-Not run in game. Offline: build and self-checks only. Forced repro to run later: `WelcomeWagonSituation.Create(home lot)`,
-fire `WaitToStart.Start` through reflection, then `CancelAllInteractions` on every wagoner. With the switch off, `Prepare`
-is still the child after 4 h and the wagoners' `AllowedToRunMetaAutonomy` is false (`WagonPrepareCheck run` says BROKEN,
-with "no visit pending" > 0). With it on, the situation is gone within 5 min, 13200 counts, and the flag is true again.
-Saved case: load a save that has a stuck `Prepare` (the shared test save). 13202 and 13200 count at the first poll.
+Forced repro `wagonprepare-force`, queue `tools/harness/queues/force-wagonprepare-1221.json`. The agent step
+`wagonprepare_force` starts EA's Welcome Wagon on the home lot, fires its Prepare state, cancels every visit with EA's own
+call and runs one poll, off then on. Off must show `would` 14030, Prepare kept and meta-autonomy off; on `fixed` 13200, the
+situation gone and the flag back; errors 13204 at 0. The timeout and saved cases count in normal play. Built from code,
+not yet run in game.

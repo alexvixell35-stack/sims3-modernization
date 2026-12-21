@@ -27,14 +27,16 @@ namespace Ts3Fixes
     // the game inlines it); the poll needs no hook. No EA tuning value changes; no player order is touched.
     //
     // Counters: [13200] exited, every visit failed, [13201] exited, Prepare timed out, [13202] Prepare situations found at
-    // the first poll after a world load, [13203] polls, [13204] errors. Check: WagonPrepareChecks.cs.
+    // the first poll after a world load, [13203] polls, [13204] errors; would (runtime switch off, once per situation):
+    // [14030] every visit failed, [14031] Prepare timed out. Check: WagonPrepareChecks.cs.
     public static partial class Fixes
     {
-        const int kWwpAllFailed = 13200, kWwpTimeout = 13201, kWwpFromSave = 13202, kWwpPolls = 13203, kWwpErrors = 13204;
+        const int kWwpAllFailed = 13200, kWwpTimeout = 13201, kWwpFromSave = 13202, kWwpPolls = 13203, kWwpErrors = 13204, kWwpWouldFailed = 14030, kWwpWouldTimeout = 14031;
         const float kWwpPollMin = 5f;  // our poll interval, not an EA value
         static readonly Type sWwpPrepare = typeof(WelcomeWagonSituation).GetNestedType("Prepare", BindingFlags.Public | BindingFlags.NonPublic);
         static readonly FieldInfo sWwpMaxWait = typeof(WelcomeWagonSituation).GetField("kMaximumWaitTime", BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic);
         static readonly Dictionary<WelcomeWagonSituation, float> sWwpSince = new Dictionary<WelcomeWagonSituation, float>();
+        static readonly List<WelcomeWagonSituation> sWwpWould = new List<WelcomeWagonSituation>();  // counted once each as "would" (switch off)
         static AlarmHandle sWwpAlarm = AlarmHandle.kInvalidHandle;
         static AlarmManager sWwpAlarmOwner;
         static bool sWwpFirstPass;
@@ -82,7 +84,9 @@ namespace Ts3Fixes
             int[] c = PatchCounters();
             try
             {
-                if (!ShortcutOn("wagonprepare")) return;
+                // The detection is read-only (situation state, the wagoners' lot and queue; every 5 sim-minutes), so it runs the
+                // same with the runtime switch off and counts "would" once per situation; only the exit needs the switch.
+                bool on = ShortcutOn("wagonprepare");
                 c[kWwpPolls]++;
                 bool first = sWwpFirstPass;
                 sWwpFirstPass = false;
@@ -103,6 +107,7 @@ namespace Ts3Fixes
                         }
                         int k = WwpExit(true, WwpPending(w), now - since, max, true);
                         if (k == 0) continue;
+                        if (!on) { if (!sWwpWould.Contains(w)) { sWwpWould.Add(w); c[k == 1 ? kWwpWouldFailed : kWwpWouldTimeout]++; } continue; }
                         c[k == 1 ? kWwpAllFailed : kWwpTimeout]++;
                         if (k == 2)
                         {
@@ -122,6 +127,7 @@ namespace Ts3Fixes
                     foreach (WelcomeWagonSituation w in sWwpSince.Keys) if (!seen.Contains(w)) gone.Add(w);
                     foreach (WelcomeWagonSituation w in gone) sWwpSince.Remove(w);
                 }
+                sWwpWould.RemoveAll(delegate(WelcomeWagonSituation w) { return !seen.Contains(w); });
             }
             catch (ResetException) { throw; }
             catch (Exception) { c[kWwpErrors]++; }

@@ -14171,6 +14171,16 @@
       "what": "wagonprepare 13200-13204 (all failed / timed out / from save / polls / errors)",
       "at": "2026-12-21T08:30:00.000Z",
       "worktree": "<worktree>"
+    },
+    {
+      "id": "fixes-14030",
+      "kind": "fixes",
+      "from": 14030,
+      "to": 14039,
+      "by": "svc-build-1221",
+      "what": "wagonprepare would (runtime switch off, once per situation): every visit failed / Prepare timed out; 14032-14039 spare",
+      "at": "2026-12-21T12:00:00.000Z",
+      "worktree": "<worktree>"
     }
   ]
 }

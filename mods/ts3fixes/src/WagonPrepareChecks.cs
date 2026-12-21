@@ -12,13 +12,20 @@ namespace Ts3Fixes
         //   not in Prepare or switch off -> EA.
         //   live: Welcome Wagon situations now, how many in Prepare, how many of those with no visit pending, and how many
         //   Sims in the world have meta-autonomy off as a wagoner of such a stuck Prepare.
-        //   result  counters 13200-13204
+        //   result  one line "wagonprepare result (switch on|off): would 14030=, would timeout 14031=, fixed 13200=, ..." (also to ts3native.log)
         public static object WagonPrepareCheck(string what)
         {
             int[] c = PatchCounters();
             string counters = "wagonprepare: all failed 13200=" + c[13200] + ", timed out 13201=" + c[13201] + ", from save 13202=" + c[13202]
                 + ", polls 13203=" + c[13203] + ", errors 13204=" + c[13204];
-            if (what == "result") return counters;
+            if (what == "result")
+            {
+                string line = "wagonprepare result (switch " + (ShortcutOn("wagonprepare") ? "on" : "off") + "): would 14030=" + c[14030]
+                    + ", would timeout 14031=" + c[14031] + ", fixed 13200=" + c[13200] + ", fixed timeout 13201=" + c[13201]
+                    + ", errors 13204=" + c[13204] + ", from save 13202=" + c[13202] + ", polls 13203=" + c[13203];
+                DiagLine(line);
+                return line;
+            }
             if (what != "run") return "wagonprepare <run|result>";
             bool on = ShortcutOn("wagonprepare");
             float max = WwpMaxWait();
