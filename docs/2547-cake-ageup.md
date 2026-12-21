@@ -1,6 +1,6 @@
 # 2547. Birthday cake stuck after a refused or aborted age-up (cakeageup, 2026-12-21)
 
-Status: built from code, NOT RUN in game. Switch `cakeageup` (tuning `kCakeAgeUp`), default off. Source
+Status: built from code, NOT RUN in game. Switch `cakeageup` (tuning `kCakeAgeUp`), default ON: it restores EA's intended behavior. Source
 `mods/ts3fixes/src/CakeAgeUp.cs`, check `Fixes.CakeAgeUpCheck run|result` (`CakeAgeUpChecks.cs`).
 
 ## EA bug

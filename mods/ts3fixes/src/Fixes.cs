@@ -636,7 +636,7 @@ namespace Ts3Fixes
             ApplyUnseenLoopSkipStep();   // docs/632 option (a), after WakePark: its WaitForExitReason hook chains under ours
             ApplyAutLiveB14();
             ApplyHitchCause();
-            ApplyCakeAgeUp();   // CakeAgeUp.cs (docs/2547): cakeageup, off; hook goes in only when on at load
+            ApplyCakeAgeUp();   // CakeAgeUp.cs (docs/2547): cakeageup, ON; hook goes in only when on at load
             ApplyPaparazziRadius();    // PaparazziRadius.cs (docs/960 �4.6): paparazziradius, off; swaps FollowCelebrity.RouteCloseToSim
             ApplyCarpetFailMemo();     // CarpetFailMemo.cs (docs/960 �4.4): carpetfailmemo / carpetfailmemohh, off; swaps Sim+PetPlayOnCarpet.GetCarpetLocation
             ApplyHotCallCensus();      // HotCallCensus.cs (docs/960): FindGoodLocation / Queries.GetObjects caller census, swaps only with tuning kHotCallCensus (off)
@@ -3557,7 +3557,7 @@ namespace Ts3Fixes
                 case "deadrefcooking": return Instantiator.kDeadRefCooking;  // EA bug fix, off (DeadRefs.cs phase 14, docs/205 §4)
                 case "deadrefconvo": return Instantiator.kDeadRefConvo;  // EA bug fix, off (DeadRefs.cs phase 15, docs/517 §4)
                 case "takeariskguard": return Instantiator.kTakeARiskGuard;  // EA bug fix, off (TakeARiskGuard.cs, docs/529 §4)
-                case "cakeageup": return Instantiator.kCakeAgeUp;  // CakeAgeUp.cs (docs/2547): a birthday cake whose age-up is refused or aborts is freed again (mBirthdaySim cleared as Cake.DoReset does), off
+                case "cakeageup": return Instantiator.kCakeAgeUp;  // CakeAgeUp.cs (docs/2547): a birthday cake whose age-up is refused or aborts is freed again (mBirthdaySim cleared as Cake.DoReset does), ON (restores EA intent)
                 case "playpenflags": return Instantiator.kPlaypenFlags;  // EA bug fix, ON (EaBugs500.cs, docs/500)
                 case "fulfilledaxis": return Instantiator.kFulfilledAxis;  // EA bug fix, ON, never household Sims (BuffFix.cs, docs/2041)
                 case "fulfilledaxishh": return Instantiator.kFulfilledAxisHh;  // the same for household and selected Sims, ON

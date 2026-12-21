@@ -10,7 +10,7 @@ using Sims3.SimIFace;
 
 namespace Ts3Fixes
 {
-    // cakeageup (tuning kCakeAgeUp, off by default; docs/2547). EA bug fix, every Sim.
+    // cakeageup (tuning kCakeAgeUp, ON by default as it restores EA's intended behavior; docs/2547). EA bug fix, every Sim.
     //
     // [verified, decompiled Cake / AgeUp] Cake.SetPreBirthdaySitution sets the cake's mBirthdaySim. Only the ServeCake
     // callback (AgeUp calls it through CallbackOnCompletion after a successful run) sets mbIsServed, and only Cake.DoReset
