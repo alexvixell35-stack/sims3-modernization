@@ -23,16 +23,17 @@ execFileSync(exe, [], { stdio: 'inherit' });
 const fail = (m: string) => { console.log('FAIL ' + m); process.exit(1); };
 const rd = (n: string) => readFileSync(join(SRC, n), 'utf8');
 const inst = rd('Instantiator.cs'), glue = rd('ZombieFixes.cs'), fixes = rd('Fixes.cs');
+const ON = new Set(['kZombieFlagSync']);  // switches that ship ON (EA intent, 2026-12-21)
 for (const k of ['kZombieFlagSync', 'kZombieFlagSyncHh', 'kZombieStereoLeak'])
-  if (!inst.includes(`[Tunable] public static bool ${k} = false;`)) fail(`${k} must exist, default off`);
+  if (!inst.includes(`[Tunable] public static bool ${k} = ${ON.has(k) ? 'true' : 'false'};`)) fail(`${k} must exist, default ${ON.has(k) ? 'on' : 'off'}`);
 for (const [sw, k] of [['zombieflagsync', 'kZombieFlagSync'], ['zombieflagsynchh', 'kZombieFlagSyncHh'], ['zombiestereoleak', 'kZombieStereoLeak']])
   if (!fixes.includes(`case "${sw}": return Instantiator.${k};`)) fail(`switch ${sw} not wired`);
 const tuned = fixes.slice(fixes.indexOf('internal static void ApplyTuned('));
 if (!tuned.includes('ApplyZombieFixes();')) fail('ApplyZombieFixes must be called from ApplyTuned (tuning-gated)');
 const apply = glue.slice(glue.indexOf('static void ApplyZombieFixes()'), glue.indexOf('public class ZfFlagHook'));
-const g1 = apply.indexOf('if (Instantiator.kZombieFlagSync || Instantiator.kZombieFlagSyncHh)'), p1 = apply.indexOf('"SetupForInstantiatedSim"');
-const g2 = apply.indexOf('if (Instantiator.kZombieStereoLeak)'), p2 = apply.indexOf('"AddZombieDanceStereo"');
-if (g1 < 0 || p1 < g1 || g2 < 0 || p2 < g2) fail('hooks must install only when their switch is True at load');
+// installed whatever the switches say at load (repro-1221): off, the hooks only count the would-fix case
+const p1 = apply.indexOf('"SetupForInstantiatedSim"'), p2 = apply.indexOf('"AddZombieDanceStereo"');
+if (p1 < 0 || p2 < 0) fail('both hooks must install at load');
 if (apply.includes('"SetupSimHandlers"') || apply.includes('OnStartup')) fail('no load-path hook');
 const flag = glue.slice(glue.indexOf('public void SetupHook()'), glue.indexOf('public void SetupOrig()'));
 if (flag.indexOf('SetupOrig();') !== flag.indexOf('{') + flag.slice(flag.indexOf('{')).indexOf('SetupOrig();')) fail('EA setup runs first');
@@ -45,7 +46,7 @@ if (snap < 0 || orig < snap || kill < orig) fail('snapshot before EA, destroy on
 if (!st.includes('!before.ContainsKey(st.ObjectId)')) fail('only stereos new in this call');
 const bf = readFileSync(join(ROOT, 'tools', 'setup', 'build-fixes.ts'), 'utf8');
 for (const k of ['kZombieFlagSync', 'kZombieFlagSyncHh', 'kZombieStereoLeak'])
-  if (!bf.includes(`<${k} value="False" />`)) fail(`build-fixes.ts: ${k} must ship False`);
+  if (!bf.includes(`<${k} value="${ON.has(k) ? 'True' : 'False'}" />`)) fail(`build-fixes.ts: ${k} must ship ${ON.has(k) ? 'True' : 'False'}`);
 console.log('wiring checks OK');
 
 // hand mutants: each must turn the selftest red
