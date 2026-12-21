@@ -25,7 +25,7 @@ const MONO ='Mono offload, parked: no Mono game runs allowed now (memory mono-pa
 const DEADSIM = 'opt-in, Dalexlol leak stress (#40, al342-al358)';
 // Switches with no repro on purpose. Dead ends: "dead end: <evidence>"; diagnostics; parked work.
 export const EXEMPT: Record<string, string> = {
-  trapdisarmskill: 'docs/2102, built from code, not yet run in game: needs a World Adventures tomb trap and a disarm roll; read-only check Ts3Fixes.Fixes.TrapDisarmSkillCheck shows EA\'s constant fail chance against the per-level one',
+  trapdisarmskill: 'docs/2102, built from code, not yet run in game; no forced repro (repro-1221e): needs world travel, TombTrap objects exist only in the World Adventures tomb worlds (world-placed, debug-catalogue only) and the case is a full Disarm interaction (route to the trap slots, animation, roll); in normal play trapdisarmskill_would (10101, Disarm runs left to EA with the switch off) / _fixed (10100, rolled with the Handiness level) / _moved (10103) / _errors (10102) count it in the counter dump; read-only check Ts3Fixes.Fixes.TrapDisarmSkillCheck shows EA\'s constant fail chance against the per-level one',
   stalelevel: 'built from code (player log 1210c): the engine pins a Sim\'s level when a route sets it (TS3W FUN_00C8A0E0, flag 0x80) and only a changed position unpins it; no script call reproduces a route leaving the pin on a wrong level, so no forced repro; rule StaleLevelCore.WantsRefresh in tools/selftest/stalelevel, judged by stalelevellog lines in natural play',
   stalelevelhh: 'household scope of stalelevel (same reason; rule in tools/selftest/stalelevel)',
   stalelevellog: DIAG + ' (log only: which copy of a Sim\'s level / room is stale on a no-goal plan, and the last build edit near it)',
