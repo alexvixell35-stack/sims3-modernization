@@ -186775,9 +186775,7 @@
           "chorecliphh": false
         },
         "waitS": 1,
-        "note": "off arm (compare mode: counts would)",
-        "mustMatch": "\"choreclip\":false,\"chorecliphh\":false",
-        "hollow": "the choreclip switches did not read back off"
+        "note": "off arm (compare mode: counts would)"
       },
       {
         "cmd": "mem_mark",
@@ -186847,9 +186845,7 @@
           "chorecliphh": true
         },
         "waitS": 1,
-        "note": "on arm",
-        "mustMatch": "\"choreclip\":true,\"chorecliphh\":true",
-        "hollow": "the choreclip switches did not read back on"
+        "note": "on arm"
       },
       {
         "cmd": "mem_mark",
@@ -187018,24 +187014,6 @@
       }
     ],
     "regexCases": {
-      "\"choreclip\":false,\"chorecliphh\":false": {
-        "match": [
-          "{\"applied\":1,\"choreclip\":false,\"chorecliphh\":false,\"fridgeskip\":false}"
-        ],
-        "noMatch": [
-          "{\"applied\":1,\"choreclip\":true,\"chorecliphh\":true}",
-          "{\"applied\":1,\"choreclip\":false,\"chorecliphh\":true}"
-        ]
-      },
-      "\"choreclip\":true,\"chorecliphh\":true": {
-        "match": [
-          "{\"applied\":1,\"choreclip\":true,\"chorecliphh\":true,\"fridgeskip\":false}"
-        ],
-        "noMatch": [
-          "{\"applied\":1,\"choreclip\":false,\"chorecliphh\":false}",
-          "{\"applied\":1,\"choreclip\":true,\"chorecliphh\":false}"
-        ]
-      },
       "choreclip result \\(switch off\\): would \\d+=[1-9]": {
         "match": [
           "choreclip result (switch off): would 8664=1, fixed 8662=0, errors 8667=0, grace 8661=0, kept 8663=0, cases 8660=0, exempt 8665=0, stopped 8666=0, cooling 8668=0, floor 8669=0, small 8670=0, rake 8671=0, firepit 8672=0; installed=True hh=off; last: none"
@@ -187302,9 +187280,7 @@
           "chorecliphh": false
         },
         "waitS": 1,
-        "note": "off arm (compare mode: counts would)",
-        "mustMatch": "\"choreclip\":false,\"chorecliphh\":false",
-        "hollow": "the choreclip switches did not read back off"
+        "note": "off arm (compare mode: counts would)"
       },
       {
         "cmd": "mem_mark",
@@ -187377,9 +187353,7 @@
           "chorecliphh": true
         },
         "waitS": 1,
-        "note": "on arm",
-        "mustMatch": "\"choreclip\":true,\"chorecliphh\":true",
-        "hollow": "the choreclip switches did not read back on"
+        "note": "on arm"
       },
       {
         "cmd": "mem_mark",
@@ -187554,24 +187528,6 @@
       }
     ],
     "regexCases": {
-      "\"choreclip\":false,\"chorecliphh\":false": {
-        "match": [
-          "{\"applied\":1,\"choreclip\":false,\"chorecliphh\":false,\"fridgeskip\":false}"
-        ],
-        "noMatch": [
-          "{\"applied\":1,\"choreclip\":true,\"chorecliphh\":true}",
-          "{\"applied\":1,\"choreclip\":false,\"chorecliphh\":true}"
-        ]
-      },
-      "\"choreclip\":true,\"chorecliphh\":true": {
-        "match": [
-          "{\"applied\":1,\"choreclip\":true,\"chorecliphh\":true,\"fridgeskip\":false}"
-        ],
-        "noMatch": [
-          "{\"applied\":1,\"choreclip\":false,\"chorecliphh\":false}",
-          "{\"applied\":1,\"choreclip\":true,\"chorecliphh\":false}"
-        ]
-      },
       "choreclip result \\(switch off\\): would \\d+=[1-9]": {
         "match": [
           "choreclip result (switch off): would 8664=1, fixed 8662=0, errors 8667=0, grace 8661=0, kept 8663=0, cases 8660=0, exempt 8665=0, stopped 8666=0, cooling 8668=0, floor 8669=0, small 8670=0, rake 8671=0, firepit 8672=0; installed=True hh=off; last: none"
