@@ -3079,7 +3079,7 @@ namespace Ts3Fixes
                 case "idlebusydeferhh": return Instantiator.kIdleBusyDeferHousehold;  // RouteBusyIdle.cs: idlebusydefer for household / selected Sims (needs idlebusydefer), off
                 case "carpoolbusydefer": return Instantiator.kCarpoolBusyDefer;  // RouteBusyIdle.cs (docs/657 §6): the Run's first carpool skip check waits up to 8 ticks while ROUTEBUSY, off
                 case "carpoolbusydeferhh": return Instantiator.kCarpoolBusyDeferHousehold;  // RouteBusyIdle.cs: carpoolbusydefer for household riders (needs carpoolbusydefer), off
-                case "carpoolactornull": return Instantiator.kCarpoolActorNull;  // RouteBusyIdle.cs (docs/657): a carpool Run that throws on a null active Sim ends as EA's no-riders exit, off
+                case "carpoolactornull": return Instantiator.kCarpoolActorNull;  // RouteBusyIdle.cs (docs/657): a carpool Run that throws on a null active Sim ends as EA's no-riders exit, ON (EA intent, 2026-12-21)
                 case "ageupswap": return Instantiator.kAgeUpSwap;
                 case "asyncjigsync": return Instantiator.kAsyncJigSync;
                 case "deadrefsweep": return Instantiator.kDeadRefSweep;
