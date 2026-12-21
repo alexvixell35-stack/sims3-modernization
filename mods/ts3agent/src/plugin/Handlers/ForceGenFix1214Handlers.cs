@@ -122,18 +122,23 @@ namespace Ts3Agent
             chance.SetValue(p, 1f);
             SimDescription baby = null;
             // EA's allowed list keeps OccultTypes.None (kOccultsDisallowedForRandomOccultBaby leaves it out), so the fix's
-            // ChooseARandomOccultMutation can draw None and touch no counter (p1221c on arm: would 0, fixed 0, occult None).
-            // Up to 8 births until one moves a counter of the fix (off: would at the first; on: fixed once a real occult is drawn).
-            int births = 0;
+            // ChooseARandomOccultMutation can draw None and touch no counter (p1221c on arm: would 0, fixed 0, occult None),
+            // and m1221a's on arm counted fixed 1 with the baby still None (an occult EA's CanAdd refuses for a newborn).
+            // Up to 8 births: stop at the first baby with an occult, or when the would / errors counter moves (off arm).
+            // "fixed without occult" counts births where the fixed counter rose but the baby has no occult.
+            int births = 0, hollow = 0;
             try
             {
                 mom.Pregnancy = p;
                 sGffBase = (int[])GffCounters().Clone();
                 for (births = 1; births <= 8; births++)
                 {
+                    int fx0 = GffCounters()[23644];
                     baby = Genetics.MakeBaby(dad, mom, CASAgeGenderFlags.Male, 0f, new Random(1221 + births), false);
                     sGffAfter = (int[])GffCounters().Clone();
-                    if (sGffAfter[23643] != sGffBase[23643] || sGffAfter[23644] != sGffBase[23644] || sGffAfter[23645] != sGffBase[23645]) break;
+                    bool occ = baby != null && baby.OccultManager != null && baby.OccultManager.CurrentOccultTypes != OccultTypes.None;
+                    if (!occ && sGffAfter[23644] != fx0) hollow++;
+                    if (occ || sGffAfter[23643] != sGffBase[23643] || sGffAfter[23645] != sGffBase[23645]) break;
                 }
                 if (births > 8) births = 8;
             }
@@ -142,7 +147,7 @@ namespace Ts3Agent
             OccultTypes got = baby.OccultManager.CurrentOccultTypes;
             sGffWhich = "occult";
             sGffBroken = got == OccultTypes.None; sGffFixed = got != OccultTypes.None;
-            sGffFacts = "Genetics.MakeBaby with the mother's mutation chance 1 (" + allowed.Count + " occults allowed), births " + births + ", last baby occult " + got;
+            sGffFacts = "Genetics.MakeBaby with the mother's mutation chance 1 (" + allowed.Count + " occults allowed), births " + births + ", fixed without occult " + hollow + ", last baby occult " + got;
             Dictionary<string, object> r = Util.Obj();
             r["occult"] = got.ToString(); r["mom"] = mom.FullName; r["dad"] = dad.FullName;
             return r;
