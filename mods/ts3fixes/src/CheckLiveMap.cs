@@ -154,6 +154,8 @@ namespace Ts3Fixes
                 case "compositionnull": return EpLive(typeof(B12CnHook), 2);
                 case "compositorleak": return EpLive(typeof(CmlHook), 2, "sCmlController", sCmlController, null, "sCmlController", sCmlController, "static", "sBilHandle", sBilHandle, "get");
                 case "computergametype": return EpLive(typeof(BCgtHook), 1, "sCgType", sCgType, null);
+                case "contemplateroom": return EpLive(typeof(CtrHook), 1);
+                case "contemplateroomhh": return EpLive(typeof(CtrHook), 1);
                 case "convmerge": return EpLive(typeof(CmHook), 1);
                 case "cookclicklistener": return EpLive(typeof(CcHook), 2);
                 case "copbreakleave": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(SwBurAlarmHook), 0), EpLive(typeof(SwBurPetHook), 1)), EpLive(typeof(SwCopKegHook), 0)), EpLive(typeof(SwCopTeenHook), 0)), EpLive(typeof(SwTtLeaveHook), 0)), EpLive(typeof(SwWwHook), 0));

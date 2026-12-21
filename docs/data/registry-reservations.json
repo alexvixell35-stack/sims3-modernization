@@ -14151,6 +14151,26 @@
       "what": "usage, build and test plan 12-17",
       "at": "2026-12-17T06:10:24.127Z",
       "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization"
+    },
+    {
+      "id": "doc-2430",
+      "kind": "doc",
+      "from": 2430,
+      "to": 2449,
+      "by": "logs-1221",
+      "what": "log-mining sweep 1221: docs 2430-2449 (2430 contemplateroom)",
+      "at": "2026-12-21T23:00:00.000Z",
+      "worktree": "<worktree>"
+    },
+    {
+      "id": "fixes-12960",
+      "kind": "fixes",
+      "from": 12960,
+      "to": 13019,
+      "by": "logs-1221",
+      "what": "log-mining sweep 1221: 12960-12963 contemplateroom / contemplateroomhh, rest spare",
+      "at": "2026-12-21T23:00:00.000Z",
+      "worktree": "<worktree>"
     }
   ]
 }
