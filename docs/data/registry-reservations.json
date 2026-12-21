@@ -14151,6 +14151,26 @@
       "what": "usage, build and test plan 12-17",
       "at": "2026-12-17T06:10:24.127Z",
       "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization"
+    },
+    {
+      "id": "doc-2500",
+      "kind": "doc",
+      "from": 2500,
+      "to": 2500,
+      "by": "svc-build-1221",
+      "what": "repairdone: repairman done-check uses EA's repair filters",
+      "at": "2026-12-21T08:30:00.000Z",
+      "worktree": "<worktree>"
+    },
+    {
+      "id": "fixes-13180",
+      "kind": "fixes",
+      "from": 13180,
+      "to": 13184,
+      "by": "svc-build-1221",
+      "what": "repairdone 13180-13184 (ended early / not handyman / not serviceable / no route / errors)",
+      "at": "2026-12-21T08:30:00.000Z",
+      "worktree": "<worktree>"
     }
   ]
 }
