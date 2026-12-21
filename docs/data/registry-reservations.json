@@ -14151,6 +14151,26 @@
       "what": "usage, build and test plan 12-17",
       "at": "2026-12-17T06:10:24.127Z",
       "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization"
+    },
+    {
+      "id": "doc-2601",
+      "kind": "doc",
+      "from": 2601,
+      "to": 2601,
+      "by": "sweepdead-1221",
+      "what": "tunecctor: statics EA's .cctors copy from tunables",
+      "at": "2026-12-21T09:00:00.000Z",
+      "worktree": "<worktree>"
+    },
+    {
+      "id": "fixes-13710",
+      "kind": "fixes",
+      "from": 13710,
+      "to": 13713,
+      "by": "sweepdead-1221",
+      "what": "tunecctor 13710-13713 (rebuilt / changed / kept / errors)",
+      "at": "2026-12-21T09:00:00.000Z",
+      "worktree": "<worktree>"
     }
   ]
 }
