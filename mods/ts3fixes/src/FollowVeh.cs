@@ -120,7 +120,14 @@ namespace Ts3Fixes
             string counters = "followveh: dropped 5250=" + c[5250] + ", trips 5251=" + c[5251] + ", no follower left 5252=" + c[5252]
                 + ", seen off 5253=" + c[5253] + ", household left 5254=" + c[5254] + ", errors 5255=" + c[5255]
                 + ", caller's list 5256=" + c[5256];
-            if (what == "result") return counters;
+            if (what == "result")
+            {
+                string line = "followveh result (switch " + (ShortcutOn("followveh") ? "on" : "off") + "): would 5253=" + c[5253] + ", fixed 5250=" + c[5250]
+                    + ", fixed 5251=" + c[5251] + ", fixed 5256=" + c[5256] + ", errors 5255=" + c[5255] + ", no follower left 5252=" + c[5252]
+                    + ", household left 5254=" + c[5254];
+                DiagLine(line);
+                return line;
+            }
             if (what == "prep")
             {
                 Household home = null;

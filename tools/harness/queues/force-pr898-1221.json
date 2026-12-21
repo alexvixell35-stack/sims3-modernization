@@ -1,0 +1,81 @@
+{
+  "note": "PR #898 forced repro (2026-12-21, mustMatch added from code, not yet run in game): follower-vehicle-deleted (followveh is on by default: no proof package).",
+  "stopQueueOnFail": false,
+  "jobs": [
+    {
+      "id": "force-followveh",
+      "note": "[est 6 min] followveh off then on: a deleted follower in an NPC leader trip, the caller list after the route (repro follower-vehicle-deleted). Pass: off would 5253, on fixed 5256, errors 0.",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "profile": {
+          "minutes": 6,
+          "seed": 12345,
+          "repro": "follower-vehicle-deleted"
+        }
+      },
+      "timeoutMin": 16,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kFollowVeh(, |$)": 1,
+        "^ts3fixes: followveh result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: followveh result \\(switch on\\): .*fixed 5256=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: followveh result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kFollowVeh(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kA, kFollowVeh, kZ",
+            "ts3fixes: settings on: kFollowVeh"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kA, kFollowVehX",
+            "ts3fixes: settings off: kFollowVeh"
+          ]
+        },
+        "^ts3fixes: followveh result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: followveh result (switch off): would 5253=1, fixed 5250=0, fixed 5251=0, fixed 5256=0, errors 5255=0, no follower left 5252=0, household left 5254=0"
+          ],
+          "noMatch": [
+            "ts3fixes: followveh result (switch off): would 5253=0, fixed 5250=0, fixed 5251=0, fixed 5256=0, errors 5255=0, no follower left 5252=0, household left 5254=0",
+            "ts3fixes: followveh result (switch on): would 5253=1, fixed 5250=1, fixed 5251=1, fixed 5256=1, errors 5255=0, no follower left 5252=1, household left 5254=0"
+          ]
+        },
+        "^ts3fixes: followveh result \\(switch on\\): .*fixed 5256=[1-9]": {
+          "match": [
+            "ts3fixes: followveh result (switch on): would 5253=1, fixed 5250=1, fixed 5251=1, fixed 5256=1, errors 5255=0, no follower left 5252=1, household left 5254=0"
+          ],
+          "noMatch": [
+            "ts3fixes: followveh result (switch on): would 5253=1, fixed 5250=1, fixed 5251=1, fixed 5256=0, errors 5255=0, no follower left 5252=1, household left 5254=0",
+            "ts3fixes: followveh result (switch off): would 5253=1, fixed 5250=0, fixed 5251=0, fixed 5256=0, errors 5255=0, no follower left 5252=0, household left 5254=0"
+          ]
+        },
+        "^ts3fixes: followveh result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: followveh result (switch on): would 5253=1, fixed 5250=1, fixed 5251=1, fixed 5256=1, errors 5255=1, no follower left 5252=1, household left 5254=0"
+          ],
+          "noMatch": [
+            "ts3fixes: followveh result (switch on): would 5253=1, fixed 5250=1, fixed 5251=1, fixed 5256=1, errors 5255=0, no follower left 5252=1, household left 5254=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

@@ -71883,10 +71883,10 @@
       "followvehhh"
     ],
     "bug": "SimRoutingComponent.GetProperLeader asks each follower CanBePreferredLeader when the leader has no car; a follower Sim that was already deleted (components gone) throws a NullReferenceException in Sim.GetOwnedAndUsableVehicle (Inventory.FindAll), which ends the leader's trip (known script error ea-follower-vehicle-nre).",
-    "fix": "ts3fixes FollowVeh.cs: followveh / followvehhh (default off), docs/886",
-    "save": "any world with an NPC household",
-    "note": "FollowVehCheck 'prep' makes a throwaway NPC next to an NPC leader with no car and deletes it; 'run' (a few seconds later) calls the game's GetProperLeader with [deleted Sim], then with the list the hook gives the game, then reports the caller's own list after the after-route drop (VisitLot apartment branch and the move-out van loop it with no Lot.ValidateFollowers).",
-    "expect": "off: 'verdict: BROKEN' (game's list threw NullReferenceException, list given 1 follower, threw, caller's list after the route 1 follower). on: 'verdict: FIXED' (list given 0 followers, ok, caller's list after the route 0 followers), 5250 +1, 5251 +1, 5252 +1, 5256 +1, 5255 +0.",
+    "fix": "ts3fixes FollowVeh.cs: followveh / followvehhh (default on since the 2026-12-03 import), docs/886",
+    "save": "Baseline-BP-Spring (any world with an NPC household)",
+    "note": "FollowVehCheck 'prep' makes a throwaway NPC next to an NPC leader with no car and deletes it; 'run' (a few seconds later) calls the game's GetProperLeader with [deleted Sim], then with the list the hook gives the game, then reports the caller's own list after the after-route drop (VisitLot apartment branch and the move-out van loop it with no Lot.ValidateFollowers). Case trace: GetProperLeader has no fallback once CanBePreferredLeader throws; the caller's list keeps the deleted Sim unless FvDropAfter runs (PR #898). NPC trip, so followvehhh is not needed for this case. mustMatch steps added 2026-12-21 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (game's list threw NullReferenceException, list given 1 follower, threw, caller's list after the route 1 follower), would 5253 +1. on: 'verdict: FIXED' (list given 0 followers, ok, caller's list after the route 0 followers), 5250 +1, 5251 +1, 5252 +1, 5256 +1, errors 5255 +0.",
     "steps": [
       {
         "cmd": "patches",
@@ -71894,7 +71894,8 @@
           "followveh": false
         },
         "note": "off first",
-        "waitS": 1
+        "waitS": 1,
+        "mustMatch": "\"followveh\":false"
       },
       {
         "cmd": "reflect_call",
@@ -71904,7 +71905,9 @@
             "prep"
           ]
         },
-        "waitS": 15
+        "note": "off: deleted follower",
+        "waitS": 15,
+        "mustMatch": "^prepared: deleted follower"
       },
       {
         "cmd": "reflect_call",
@@ -71914,7 +71917,18 @@
             "run"
           ]
         },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
         "note": "off: EA's path"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FollowVehCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]"
       },
       {
         "cmd": "patches",
@@ -71922,7 +71936,8 @@
           "followveh": true
         },
         "note": "on",
-        "waitS": 1
+        "waitS": 1,
+        "mustMatch": "\"followveh\":true"
       },
       {
         "cmd": "reflect_call",
@@ -71932,7 +71947,9 @@
             "prep"
           ]
         },
-        "waitS": 15
+        "note": "on: a fresh deleted follower",
+        "waitS": 15,
+        "mustMatch": "^prepared: deleted follower"
       },
       {
         "cmd": "reflect_call",
@@ -71942,6 +71959,7 @@
             "run"
           ]
         },
+        "mustMatch": "\\(switch on\\).*caller's list after the route: 0 follower\\(s\\); verdict: FIXED",
         "note": "on: the fix"
       },
       {
@@ -71951,21 +71969,24 @@
           "args": [
             "result"
           ]
-        }
+        },
+        "mustMatch": "\\(switch on\\): .*fixed 5256=[1-9].*errors \\d+=0\\b"
       },
       {
         "cmd": "patches",
         "args": {
-          "followveh": false
+          "followveh": true
         },
-        "note": "back to the default"
+        "note": "back to the default (on)",
+        "waitS": 1,
+        "mustMatch": "\"followveh\":true"
       }
     ],
     "cleanup": [
       {
         "cmd": "patches",
         "args": {
-          "followveh": false
+          "followveh": true
         }
       }
     ]

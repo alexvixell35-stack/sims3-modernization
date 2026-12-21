@@ -66,3 +66,7 @@ inventory component gone.
 
 `FollowVehCheck prep`, a few seconds later `FollowVehCheck run` (repro `follower-vehicle-deleted` in
 `tools/harness/repros.json`): off `verdict: BROKEN`, on `verdict: FIXED`.
+
+Caller's list (PR #898, [5256]): queue `tools/harness/queues/force-pr898-1221.json` runs that repro with `mustMatch` on
+each step. Off: `verdict: BROKEN` and `followveh result (switch off): would 5253=` 1 or more. On: the caller's list is empty
+after the route, `verdict: FIXED`, `fixed 5256=` 1 or more, `errors 5255=0`. Built from code 2026-12-21, not yet run in game.
