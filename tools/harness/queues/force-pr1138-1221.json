@@ -1,0 +1,81 @@
+{
+  "note": "Forced repros for PR 1138 (2026-12-21): oppshareditems-force. Each job: switch off then on at runtime (EA's buggy branch forced by an agent step), would / fixed / errors counters logged. Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-oppshareditems",
+      "note": "[est 6 min] oppshareditems off then on (runtime switch, default on): two clones of one item-collecting opportunity get counts 3 and 5 through EA's SetTargetInteractionNumberItemsRequired; off = both 5 (would 23920), on = 3 and 5 (fixed 23921).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "oppshareditems-force"
+      },
+      "timeoutMin": 16,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kOppSharedItems(, |$)": 1,
+        "^ts3fixes: oppshareditems result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: oppshareditems result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: oppshareditems result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kOppSharedItems(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kOppSharedItems, kZzz",
+            "ts3fixes: settings on: kOppSharedItems"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kOppSharedItemsX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: oppshareditems result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: oppshareditems result (switch off): would 23920=2, fixed 23921=0, fixed hh 23922=0, errors 23923=0"
+          ],
+          "noMatch": [
+            "ts3fixes: oppshareditems result (switch off): would 23920=0, fixed 23921=0, fixed hh 23922=0, errors 23923=0",
+            "ts3fixes: oppshareditems result (switch on): would 23920=2, fixed 23921=2, fixed hh 23922=0, errors 23923=0",
+            "oppshareditems result (switch off): would 23920=2, fixed 23921=0, fixed hh 23922=0, errors 23923=0"
+          ]
+        },
+        "^ts3fixes: oppshareditems result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: oppshareditems result (switch on): would 23920=2, fixed 23921=2, fixed hh 23922=0, errors 23923=0"
+          ],
+          "noMatch": [
+            "ts3fixes: oppshareditems result (switch on): would 23920=2, fixed 23921=0, fixed hh 23922=0, errors 23923=0",
+            "ts3fixes: oppshareditems result (switch off): would 23920=2, fixed 23921=0, fixed hh 23922=0, errors 23923=0",
+            "oppshareditems result (switch on): would 23920=2, fixed 23921=2, fixed hh 23922=0, errors 23923=0"
+          ]
+        },
+        "^ts3fixes: oppshareditems result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: oppshareditems result (switch on): would 23920=2, fixed 23921=2, fixed hh 23922=0, errors 23923=1"
+          ],
+          "noMatch": [
+            "ts3fixes: oppshareditems result (switch on): would 23920=2, fixed 23921=2, fixed hh 23922=0, errors 23923=0",
+            "ts3fixes: oppshareditems result (switch off): would 23920=2, fixed 23921=0, fixed hh 23922=0, errors 23923=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

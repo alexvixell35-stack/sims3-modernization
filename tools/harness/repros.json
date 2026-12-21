@@ -255753,5 +255753,197 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "oppshareditems-force",
+    "bug": "An accepted Opportunity keeps the static opportunity's OpportunitySharedData, so EA's SetupTargetItemsRequired / SetTargetInteractionNumberItemsRequired / item count cache write one Sim's required and collected counts into every opportunity of that kind (docs/2060)",
+    "fix": "ts3fixes OppFix1215.cs: oppshareditems / oppshareditemshh (default on), docs/2060",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Opportunity.Clone copies the mSharedData reference; SetTargetInteractionNumberItemsRequired writes mSharedData.mRequiredItems[i].mTargetInteractionNumberItemsRequired with no copy and no later step re-reads per-opportunity data, so the second write wins for every holder. The force step clones the first static opportunity with required items twice with EA's Clone (no actor, so the NPC scope), calls EA's SetTargetInteractionNumberItemsRequired with 3 on A and 5 on B (the import path the fix hooks) and reads A, B and the static copy; the static counts are put back after each arm. Built 2026-12-21 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (A 5, B 5). on: 'verdict: FIXED' (A 3, B 5, static unchanged). errors 0. Counters: off would 23920 up; on fixed 23921 up; errors 23923 = 0.",
+    "switches": [
+      "oppshareditems",
+      "oppshareditemshh"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "oppshareditems": false
+        },
+        "mustMatch": "\"oppshareditems\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "oppshareditems_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: the first static opportunity with required items, two clones A and B"
+      },
+      {
+        "cmd": "oppshareditems_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: EA's SetTargetInteractionNumberItemsRequired: A 3, then B 5"
+      },
+      {
+        "cmd": "oppshareditems_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.OppFix1215Check",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "oppshareditems": true,
+          "oppshareditemshh": true
+        },
+        "mustMatch": "\"oppshareditems\":true",
+        "waitS": 1,
+        "note": "arm on (household twin oppshareditemshh on too)"
+      },
+      {
+        "cmd": "oppshareditems_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: the first static opportunity with required items, two clones A and B"
+      },
+      {
+        "cmd": "oppshareditems_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: EA's SetTargetInteractionNumberItemsRequired: A 3, then B 5"
+      },
+      {
+        "cmd": "oppshareditems_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.OppFix1215Check",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "oppshareditems": true,
+          "oppshareditemshh": true
+        },
+        "note": "switches back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "oppshareditems": true,
+          "oppshareditemshh": true
+        },
+        "note": "switches back to the default"
+      },
+      {
+        "cmd": "oppshareditems_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "put the static opportunity's counts back"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\":\"oppshareditems force (switch off): EP10_SkillUnderwaterDiving_Seashells1 clones A=3 then B=5 through SetTargetInteractionNumberItemsRequired: A 5, B 5, static 0 -> 5, one list True; would 2, fixed 0, errors 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"oppshareditems force (switch on): EP10_SkillUnderwaterDiving_Seashells1 clones A=3 then B=5 through SetTargetInteractionNumberItemsRequired: A 3, B 5, static 0 -> 0, one list False; would 0, fixed 2, errors 0; verdict: FIXED\"}",
+          "{\"line\":\"oppshareditems force (switch off): EP10_SkillUnderwaterDiving_Seashells1 clones A=3 then B=5 through SetTargetInteractionNumberItemsRequired: A 5, B 5, static 0 -> 5, one list True; would 2, fixed 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\":\"oppshareditems force (switch on): EP10_SkillUnderwaterDiving_Seashells1 clones A=3 then B=5 through SetTargetInteractionNumberItemsRequired: A 3, B 5, static 0 -> 0, one list False; would 0, fixed 2, errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"oppshareditems force (switch off): EP10_SkillUnderwaterDiving_Seashells1 clones A=3 then B=5 through SetTargetInteractionNumberItemsRequired: A 5, B 5, static 0 -> 5, one list True; would 2, fixed 0, errors 0; verdict: BROKEN\"}",
+          "{\"line\":\"oppshareditems force (switch on): EP10_SkillUnderwaterDiving_Seashells1 clones A=3 then B=5 through SetTargetInteractionNumberItemsRequired: A 3, B 5, static 0 -> 0, one list False; would 0, fixed 2, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\"oppshareditems\":false": {
+        "match": [
+          "{\"oppshareditems\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"oppshareditems\":true}"
+        ]
+      },
+      "\"oppshareditems\":true": {
+        "match": [
+          "{\"oppshareditems\":true,\"oppshareditemshh\":true}"
+        ],
+        "noMatch": [
+          "{\"oppshareditems\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "oppshareditems result (switch off): would 23920=2, fixed 23921=0, fixed hh 23922=0, errors 23923=0"
+        ],
+        "noMatch": [
+          "oppshareditems result (switch on): would 23920=2, fixed 23921=2, fixed hh 23922=0, errors 23923=0",
+          "oppshareditems result (switch off): would 23920=0, fixed 23921=0, fixed hh 23922=0, errors 23923=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "oppshareditems result (switch on): would 23920=2, fixed 23921=2, fixed hh 23922=0, errors 23923=0"
+        ],
+        "noMatch": [
+          "oppshareditems result (switch off): would 23920=2, fixed 23921=0, fixed hh 23922=0, errors 23923=0",
+          "oppshareditems result (switch on): would 23920=2, fixed 23921=2, fixed hh 23922=0, errors 23923=1",
+          "oppshareditems result (switch on): would 23920=2, fixed 23921=0, fixed hh 23922=0, errors 23923=0"
+        ]
+      }
+    }
   }
 ]

@@ -16,13 +16,15 @@ namespace Ts3Fixes
     //                  OpportunitySharedData (a shallow copy) with its own list of RequiredItem copies. Nothing in the decompile keys on the
     //                  SharedData reference (readers only read fields; Sim.cs tests it for null; delegates get the opportunity's own
     //                  RequiredItem through Pair<Opportunity, RequiredItem>), so the whole shared object is copied, not only the list.
-    // Numbers are statics read by OppFix1215Check.
+    // Counters (block 23920-23959): [23920] would (an opportunity with required items kept the shared data: runtime switch off for
+    // it; the check is read-only and runs the same way on and off), [23921] own data given (NPC or no actor), [23922] own data given
+    // (household Sim), [23923] errors. OppFix1215Check status / result read them.
     public static partial class Fixes
     {
         static readonly FieldInfo sOp15Shared = typeof(Opportunity).GetField("mSharedData", kInstAll);
         static readonly MethodInfo sOp15Clone = typeof(object).GetMethod("MemberwiseClone", kInstAll);
         static int sOp15LogFrom = -1, sOp15LogTo = -1;
-        static int sOp15Own, sOp15Errors;
+        const int kOp15Would = 23920, kOp15Npc = 23921, kOp15Hh = 23922, kOp15Errors = 23923;
 
         static void ApplyOppFix1215()
         {
@@ -36,20 +38,22 @@ namespace Ts3Fixes
         // gives the opportunity its own shared data when it has required items
         static void Op15Own(Opportunity o)
         {
+            int[] c = PatchCounters();
             try
             {
-                if (o == null || sOp15Shared == null || sOp15Clone == null || !ShortcutOn("oppshareditems")) return;
-                Sim a = o.Actor;
-                if (!ShortcutOn("oppshareditemshh") && a != null && IsPlayerDesc(a.SimDescription)) return;
+                if (o == null || sOp15Shared == null || sOp15Clone == null) return;
                 Opportunity.OpportunitySharedData sd = sOp15Shared.GetValue(o) as Opportunity.OpportunitySharedData;
                 if (sd == null || sd.mRequiredItems == null) return;
+                Sim a = o.Actor;
+                bool hh = a != null && IsPlayerDesc(a.SimDescription);
+                if (!ShortcutOn("oppshareditems") || (hh && !ShortcutOn("oppshareditemshh"))) { c[kOp15Would]++; return; } // EA's shared data kept
                 Opportunity.OpportunitySharedData own = (Opportunity.OpportunitySharedData)sOp15Clone.Invoke(sd, null);
                 own.mRequiredItems = OppFix1215Core.OwnList<Opportunity.OpportunitySharedData.RequiredItem>(sd.mRequiredItems,
                     delegate(Opportunity.OpportunitySharedData.RequiredItem r) { return (Opportunity.OpportunitySharedData.RequiredItem)sOp15Clone.Invoke(r, null); });
                 sOp15Shared.SetValue(o, own);
-                sOp15Own++;
+                c[hh ? kOp15Hh : kOp15Npc]++;
             }
-            catch (Exception) { sOp15Errors++; }
+            catch (Exception) { c[kOp15Errors]++; }
         }
 
         public class Op15ManagerHook
@@ -93,11 +97,21 @@ namespace Ts3Fixes
         }
 
         // 'status': swaps in place (3 on a full install), refused ones, how often the fix gave an opportunity its own data
+        // 'result': one line "oppshareditems result (switch on|off): would 23920=, fixed 23921=, fixed hh 23922=, errors 23923="
+        //           (also to ts3native.log for the queue's logRequire)
         public static string OppFix1215Check(string op)
         {
-            if (op != "status") return "oppfix1215 <status>";
+            int[] c = PatchCounters();
+            if (op == "result")
+            {
+                string line = "oppshareditems result (switch " + (ShortcutOn("oppshareditems") ? "on" : "off") + "): would 23920=" + c[kOp15Would]
+                    + ", fixed 23921=" + c[kOp15Npc] + ", fixed hh 23922=" + c[kOp15Hh] + ", errors 23923=" + c[kOp15Errors];
+                DiagLine(line);
+                return line;
+            }
+            if (op != "status") return "oppfix1215 <status|result>";
             return "oppfix1215: status hooks=" + (EpSwapCount(typeof(Op15ManagerHook)) + EpSwapCount(typeof(Op15OppHook))) + "/3 missed=" + Op15Missed()
-                + " owned=" + sOp15Own + " errors=" + sOp15Errors
+                + " owned=" + (c[kOp15Npc] + c[kOp15Hh]) + " would=" + c[kOp15Would] + " errors=" + c[kOp15Errors]
                 + " not-found=" + (sOp15Shared == null || sOp15Clone == null ? "field" : "none")
                 + " switches=" + (ShortcutOn("oppshareditems") ? "1" : "0");
         }
