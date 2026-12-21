@@ -225290,729 +225290,6 @@
     ]
   },
   {
-    "id": "unseenskipmeet-force-off",
-    "bug": "an unseen NPC follower whose meet-up plan (GoHereWithSituation's FollowerMeetUpAtPoint, radius branch) fails from where he stands tries 3 random points, then fails the meet-up and stays put while his group leaves (docs/2002 §2)",
-    "fix": "ts3fixes unseenskipmeet (UnseenSkipMeet.cs, default off): after a failed plan of that meet-up, an unseen NPC follower (no household or selected Sim in the group, plain kind) is placed on unseen outdoor ground within 3 m of the meeting point and plans again; off after an armed load = compare mode (would place, 9830)",
-    "save": "any world: a new Bridgeport game (East Tradewinds Shipping Co. is a world lot)",
-    "switches": [
-      "unseenskipmeet"
-    ],
-    "note": "Forced, off arm (UNVERIFIED: built from code, not run). Two settled townies: picked:1 boxed by strand_box's 8 counters on East Tradewinds Shipping Co. (unseen), picked:2 stood 8 m away, then EA's own GoToLot with Followers = [picked:1] (meet_force, TEST-ONLY). Case check (ilspycmd): GoToLot.Run -> DoRouteWithFollowers -> LeaderGoHereWith -> GoHereWithSituation; the follower's FollowerMeetUpAtPoint waits 20-50 s per follower order, then (useRadius always true from RouteFollowersToMeetingPoint) plans to the meeting point near the leader's route start up to 3 times, moving the point after each failure, and RouteFailed when not within 3.5 m; the plan runs in his own task with the meet-up as his current interaction, so RouteBackoffHook.PlanHook hands the failed result to UsmPlaceFor. Verdict lines: fix_check did:<follower> (the fix's own record of each failed meet-up plan of that Sim, ts3fixes UnseenSkipMeetCheck) and the check's result line. Hollow: no record (the plan never failed, or the follower was moved first); a 'kept (<gate>)' record names a declined case.",
-    "expect": "off: did: off: would place: <follower>, plan <failed type> at x,z ...; the follower still within 1.5 m of the box (EA's RouteFailed); result placed 0, off: would place >= 1, errors 0",
-    "regexCases": {
-      "did: off: would place: .*, plan \\w+ at -?[\\d.]+,-?[\\d.]+, [\\d.]+ m from the meeting point": {
-        "match": [
-          "did: off: would place: Ann Lee, plan FailedBecauseNoPathToDestination at 402.3,1371.8, 1.2 m from the meeting point 401.9,1370.7; now at 389.4,1360.1, FollowerMeetUpAtPoint"
-        ],
-        "noMatch": [
-          "did: off: kept (spot seen): Ann Lee, plan FailedBecauseNoPathToDestination; now at 389.4,1360.1, FollowerMeetUpAtPoint",
-          "did: placed: Ann Lee, plan FailedBecauseNoPathToDestination at 402.3,1371.8, 1.2 m from the meeting point 401.9,1370.7; now at 402.3,1371.8, FollowerMeetUpAtPoint"
-        ]
-      },
-      "placed 0, replan ok \\d+ / failed \\d+, off: would place [1-9]\\d*, errors 0": {
-        "match": [
-          "OK unseenskipmeet: go True, household True, player in group True, kind True, spot True, far spot True; armed True, switch False, cases 0, placed 0, replan ok 0 / failed 0, off: would place 3, errors 0"
-        ],
-        "noMatch": [
-          "OK unseenskipmeet: go True, household True, player in group True, kind True, spot True, far spot True; armed True, switch False, cases 0, placed 0, replan ok 0 / failed 0, off: would place 0, errors 0",
-          "OK unseenskipmeet: go True, household True, player in group True, kind True, spot True, far spot True; armed True, switch True, cases 2, placed 1, replan ok 1 / failed 0, off: would place 0, errors 0"
-        ]
-      },
-      "why 0 unseen, townie unseen True, posture Standing": {
-        "match": [
-          "seen: Ann Lee, why 0 unseen, townie unseen True, posture Standing"
-        ],
-        "noMatch": [
-          "seen: Ann Lee, why 0 unseen, townie unseen False, posture Standing",
-          "seen: Ann Lee, why 5 on screen, townie unseen False, posture Standing"
-        ]
-      },
-      "^(?=.*\"camera_lot\":)(?=.*\"box_lot_active\":false)": {
-        "match": [
-          "{\"camera_m\":160.7,\"box_lot_active\":false,\"camera_lot\":\"Bay Park\"}"
-        ],
-        "noMatch": [
-          "{\"camera_m\":160.7,\"box_lot_active\":true,\"camera_lot\":\"Bay Park\"}"
-        ]
-      },
-      "\"camera_lot\":.*\"queued\":true": {
-        "match": [
-          "{\"camera_lot\":\"Bay Park\",\"camera_m\":163.2,\"queued\":true,\"leader\":\"Bo Day\"}"
-        ],
-        "noMatch": [
-          "{\"queued\":true,\"leader\":\"Bo Day\"}"
-        ]
-      },
-      "did: (off: )?(would place|placed|kept)": {
-        "match": [
-          "did: off: kept (point seen): Ann Lee, plan FailedBecauseNoPathToDestination; now at 389.4,1360.1, FollowerMeetUpAtPoint"
-        ],
-        "noMatch": [
-          "did: nothing; now at 389.4,1360.1, FollowerMeetUpAtPoint"
-        ]
-      }
-    },
-    "cleanup": [
-      {
-        "cmd": "strand_box_end"
-      },
-      {
-        "cmd": "autonomy",
-        "args": {
-          "enabled": true
-        }
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "unseenskipmeet": false,
-          "unseenfbghost": true,
-          "unseenfbstuck": true,
-          "watchdogidle": true
-        }
-      }
-    ],
-    "steps": [
-      {
-        "cmd": "test_env",
-        "args": {
-          "mode": "fixed",
-          "season": "spring",
-          "weather": "sunny",
-          "weather_hours": 12,
-          "hour": 10
-        },
-        "waitS": 3,
-        "note": "10:00, sunny (no umbrella posture, no night Go Home), as strandrefail-box",
-        "until": {
-          "cmd": "test_env",
-          "args": {
-            "mode": "read"
-          },
-          "all": [
-            {
-              "path": "weather",
-              "equals": "Sunny"
-            }
-          ],
-          "everyS": 3,
-          "maxS": 90,
-          "hollow": "the weather never turned Sunny"
-        }
-      },
-      {
-        "cmd": "pick_sims",
-        "setup": true,
-        "args": {
-          "age": "youngadult,adult",
-          "count": 2,
-          "townies": true,
-          "noPets": true
-        },
-        "waitS": 1,
-        "mustMatch": "\"count\":[2-9]",
-        "hollow": "fewer than 2 townies",
-        "note": "picked:1 the follower (boxed), picked:2 the leader"
-      },
-      {
-        "cmd": "autonomy",
-        "args": {
-          "sim": "picked:1",
-          "enabled": false
-        },
-        "waitS": 1
-      },
-      {
-        "cmd": "autonomy",
-        "args": {
-          "sim": "picked:2",
-          "enabled": false
-        },
-        "waitS": 1,
-        "note": "only the GoToLot order moves the pair"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "routefaillog": true,
-          "watchdogidle": false,
-          "unseenfbstuck": false,
-          "strandrefail": false,
-          "unseenfbghost": false,
-          "unseenskipwalk": false,
-          "unseenskipmeet": false
-        },
-        "waitS": 1,
-        "note": "arm off: unseenskipmeet set off after an armed load: compare mode, the case and the spot are judged, a spot that would be taken is recorded (9830), nothing moves; no other fix moves the boxed follower (watchdogidle, unseenfbstuck, strandrefail, unseenfbghost, unseenskipwalk off)"
-      },
-      {
-        "cmd": "place_sim",
-        "args": {
-          "sim": "picked:1",
-          "x": 389.4,
-          "z": 1360.1
-        },
-        "waitS": 2,
-        "note": "East Tradewinds Shipping Co. (Bridgeport world lot, unseen: strandrefail-box's lot)"
-      },
-      {
-        "cmd": "cancel_interactions",
-        "args": {
-          "sim": "picked:1"
-        },
-        "waitS": 2
-      },
-      {
-        "cmd": "strand_box",
-        "args": {
-          "sim": "picked:1",
-          "lot": "East Tradewinds Shipping Co.",
-          "tries": 200
-        },
-        "timeoutS": 30,
-        "note": "TEST-ONLY (bp-idle-unroutable's box): 8 EA counters round an open tile on the lot, he stands at the centre",
-        "max": 700,
-        "waitS": 3
-      },
-      {
-        "cmd": "sim_strand",
-        "args": {
-          "sim": "picked:1",
-          "hold": true
-        },
-        "waitS": 0,
-        "note": "he holds the boxed spot 2 polls in a row",
-        "until": {
-          "cmd": "sim_strand",
-          "args": {
-            "sim": "picked:1",
-            "hold": true
-          },
-          "all": [
-            {
-              "path": "held",
-              "equals": true
-            },
-            {
-              "path": "streak",
-              "atLeast": 2
-            }
-          ],
-          "everyS": 1,
-          "maxS": 60,
-          "hollow": "the picked townie never held the boxed strand spot"
-        },
-        "max": 400
-      },
-      {
-        "cmd": "sim_where",
-        "args": {
-          "sim": "picked:1",
-          "maxDist": 1,
-          "notRouting": true,
-          "requireStanding": true
-        },
-        "waitS": 0,
-        "note": "setup gate: on the boxed spot, not routing, standing"
-      },
-      {
-        "cmd": "camera_away",
-        "args": {
-          "sim": "picked:1",
-          "m": 150
-        },
-        "waitS": 2,
-        "mustMatch": "^(?=.*\"camera_lot\":)(?=.*\"box_lot_active\":false)",
-        "hollow": "the box lot is the active household's lot (box_lot_active true)",
-        "note": "TEST-ONLY: the camera onto the nearest lot 150 m or more from the boxed follower, never the active household's lot, so neither the camera lot nor the active lot is the box lot (run 3: kept as why 4 active or camera lot)"
-      },
-      {
-        "cmd": "fix_check",
-        "args": {
-          "method": "UnseenSkipMeetCheck",
-          "arg": "seen:",
-          "sim": "picked:1"
-        },
-        "waitS": 0,
-        "note": "gate: the follower is an unseen standing Sim as the fix reads him (UfWhy 0, TownieUnseen, standing) before his meet-up plan (run 3: the camera was still on the box lot when his first plans failed, why 4 active or camera lot, so the camera moves and this gate runs before meet_force)",
-        "until": {
-          "cmd": "fix_check",
-          "args": {
-            "method": "UnseenSkipMeetCheck",
-            "arg": "seen:",
-            "sim": "picked:1"
-          },
-          "all": [
-            {
-              "path": "result",
-              "matches": "why 0 unseen, townie unseen True, posture Standing"
-            }
-          ],
-          "everyS": 2,
-          "maxS": 20,
-          "hollow": "the follower still reads seen with the camera away (why 4: the box lot is the active household's lot or the camera's; the seen: line names ufplan's why, the townie camera rule and the posture)"
-        },
-        "max": 2000
-      },
-      {
-        "cmd": "meet_force",
-        "args": {
-          "leader": "picked:2",
-          "follower": "picked:1",
-          "offM": 8,
-          "minM": 60,
-          "cameraAwayM": 150
-        },
-        "waitS": 2,
-        "mustMatch": "\"camera_lot\":.*\"queued\":true",
-        "note": "TEST-ONLY: the leader stood 8 m from the box, then EA's own GoToLot (NonCriticalNPCBehavior, not autonomous) to the nearest community lot >= 60 m away with Followers = [follower]: DoRouteWithFollowers -> LeaderGoHereWith -> GoHereWithSituation pushes FollowerMeetUpAtPoint on the follower; after its 20-50 s wait it plans to the meeting point (radius branch, up to 3 tries) from inside the box and fails. cameraAwayM 150 (run 2: the follower read seen, kept (seen)): the camera onto a lot 150 m or more from the pair first"
-      },
-      {
-        "cmd": "fix_check",
-        "args": {
-          "method": "UnseenSkipMeetCheck",
-          "arg": "did:",
-          "sim": "picked:1"
-        },
-        "waitS": 0,
-        "note": "the first failed meet-up plan of the boxed follower reached unseenskipmeet",
-        "until": {
-          "cmd": "fix_check",
-          "args": {
-            "method": "UnseenSkipMeetCheck",
-            "arg": "did:",
-            "sim": "picked:1"
-          },
-          "all": [
-            {
-              "path": "result",
-              "matches": "did: (off: )?(would place|placed|kept)"
-            }
-          ],
-          "everyS": 5,
-          "maxS": 300,
-          "hollow": "no failed meet-up plan of the boxed follower reached unseenskipmeet (FollowerMeetUpAtPoint never planned from the box, or its plan did not fail)"
-        },
-        "max": 2000
-      },
-      {
-        "cmd": "fix_check",
-        "args": {
-          "method": "UnseenSkipMeetCheck",
-          "arg": "did:",
-          "sim": "picked:1"
-        },
-        "waitS": 30,
-        "max": 2000,
-        "mustMatch": "did: off: would place: .*, plan \\w+ at -?[\\d.]+,-?[\\d.]+, [\\d.]+ m from the meeting point",
-        "hollow": "the case was declined (did: off: kept (...)): the reason names the gate",
-        "note": "off (30 s for EA's other tries): the spot a switched-on build would take (verdict line); EA's RouteFailed follows"
-      },
-      {
-        "cmd": "sim_where",
-        "args": {
-          "sim": "picked:1",
-          "maxDist": 1.5,
-          "notRouting": false
-        },
-        "waitS": 0,
-        "note": "off: EA's outcome: the follower is still in the box, the meet-up failed"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.UnseenSkipMeetCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "waitS": 0,
-        "max": 2000,
-        "mustMatch": "placed 0, replan ok \\d+ / failed \\d+, off: would place [1-9]\\d*, errors 0",
-        "note": "off: nothing placed, 9830 would place >= 1"
-      }
-    ]
-  },
-  {
-    "id": "unseenskipmeet-force-on",
-    "bug": "an unseen NPC follower whose meet-up plan (GoHereWithSituation's FollowerMeetUpAtPoint, radius branch) fails from where he stands tries 3 random points, then fails the meet-up and stays put while his group leaves (docs/2002 §2)",
-    "fix": "ts3fixes unseenskipmeet (UnseenSkipMeet.cs, default off): after a failed plan of that meet-up, an unseen NPC follower (no household or selected Sim in the group, plain kind) is placed on unseen outdoor ground within 3 m of the meeting point and plans again; off after an armed load = compare mode (would place, 9830)",
-    "save": "any world: a new Bridgeport game (East Tradewinds Shipping Co. is a world lot)",
-    "switches": [
-      "unseenskipmeet"
-    ],
-    "note": "Forced, on arm (UNVERIFIED: built from code, not run). Two settled townies: picked:1 boxed by strand_box's 8 counters on East Tradewinds Shipping Co. (unseen), picked:2 stood 8 m away, then EA's own GoToLot with Followers = [picked:1] (meet_force, TEST-ONLY). Case check (ilspycmd): GoToLot.Run -> DoRouteWithFollowers -> LeaderGoHereWith -> GoHereWithSituation; the follower's FollowerMeetUpAtPoint waits 20-50 s per follower order, then (useRadius always true from RouteFollowersToMeetingPoint) plans to the meeting point near the leader's route start up to 3 times, moving the point after each failure, and RouteFailed when not within 3.5 m; the plan runs in his own task with the meet-up as his current interaction, so RouteBackoffHook.PlanHook hands the failed result to UsmPlaceFor. Verdict lines: fix_check did:<follower> (the fix's own record of each failed meet-up plan of that Sim, ts3fixes UnseenSkipMeetCheck) and the check's result line. Hollow: no record (the plan never failed, or the follower was moved first); a 'kept (<gate>)' record names a declined case.",
-    "expect": "on: did: placed: <follower>, plan <failed type> at x,z, d m from the meeting point, then did: replan Succeeded|Failed; result placed >= 1, errors 0",
-    "regexCases": {
-      "did: placed: .*, plan \\w+ at -?[\\d.]+,-?[\\d.]+, [\\d.]+ m from the meeting point": {
-        "match": [
-          "did: replan Failed: Ann Lee | did: placed: Ann Lee, plan FailedBecauseNoPathToDestination at 402.3,1371.8, 1.2 m from the meeting point 401.9,1370.7 | did: replan Succeeded: Ann Lee; now at 402.3,1371.8, FollowerMeetUpAtPoint"
-        ],
-        "noMatch": [
-          "did: off: would place: Ann Lee, plan FailedBecauseNoPathToDestination at 402.3,1371.8, 1.2 m from the meeting point 401.9,1370.7; now at 389.4,1360.1, FollowerMeetUpAtPoint",
-          "did: kept (point seen): Ann Lee, plan FailedBecauseNoPathToDestination; now at 389.4,1360.1, FollowerMeetUpAtPoint",
-          "did: nothing; now at 389.4,1360.1, FollowerMeetUpAtPoint"
-        ]
-      },
-      "placed [1-9]\\d*, replan ok \\d+ / failed \\d+, off: would place \\d+, errors 0": {
-        "match": [
-          "OK unseenskipmeet: go True, household True, player in group True, kind True, spot True, far spot True; armed True, switch True, cases 2, placed 1, replan ok 1 / failed 0, off: would place 0, errors 0"
-        ],
-        "noMatch": [
-          "OK unseenskipmeet: go True, household True, player in group True, kind True, spot True, far spot True; armed True, switch False, cases 0, placed 0, replan ok 0 / failed 0, off: would place 3, errors 0",
-          "OK unseenskipmeet: go True, household True, player in group True, kind True, spot True, far spot True; armed True, switch True, cases 2, placed 1, replan ok 1 / failed 0, off: would place 0, errors 1"
-        ]
-      },
-      "why 0 unseen, townie unseen True, posture Standing": {
-        "match": [
-          "seen: Ann Lee, why 0 unseen, townie unseen True, posture Standing"
-        ],
-        "noMatch": [
-          "seen: Ann Lee, why 0 unseen, townie unseen False, posture Standing",
-          "seen: Ann Lee, why 5 on screen, townie unseen False, posture Standing"
-        ]
-      },
-      "^(?=.*\"camera_lot\":)(?=.*\"box_lot_active\":false)": {
-        "match": [
-          "{\"camera_m\":160.7,\"box_lot_active\":false,\"camera_lot\":\"Bay Park\"}"
-        ],
-        "noMatch": [
-          "{\"camera_m\":160.7,\"box_lot_active\":true,\"camera_lot\":\"Bay Park\"}"
-        ]
-      },
-      "\"camera_lot\":.*\"queued\":true": {
-        "match": [
-          "{\"camera_lot\":\"Bay Park\",\"camera_m\":163.2,\"queued\":true,\"leader\":\"Bo Day\"}"
-        ],
-        "noMatch": [
-          "{\"queued\":true,\"leader\":\"Bo Day\"}"
-        ]
-      },
-      "did: (off: )?(would place|placed|kept)": {
-        "match": [
-          "did: off: kept (point seen): Ann Lee, plan FailedBecauseNoPathToDestination; now at 389.4,1360.1, FollowerMeetUpAtPoint"
-        ],
-        "noMatch": [
-          "did: nothing; now at 389.4,1360.1, FollowerMeetUpAtPoint"
-        ]
-      },
-      "did: replan \\w+: ": {
-        "match": [
-          "did: placed: Ann Lee, plan FailedBecauseNoPathToDestination at 402.3,1371.8, 1.2 m from the meeting point 401.9,1370.7 | did: replan Succeeded: Ann Lee; now at 402.3,1371.8, FollowerMeetUpAtPoint"
-        ],
-        "noMatch": [
-          "did: placed: Ann Lee, plan FailedBecauseNoPathToDestination at 402.3,1371.8, 1.2 m from the meeting point 401.9,1370.7; now at 402.3,1371.8, FollowerMeetUpAtPoint"
-        ]
-      }
-    },
-    "cleanup": [
-      {
-        "cmd": "strand_box_end"
-      },
-      {
-        "cmd": "autonomy",
-        "args": {
-          "enabled": true
-        }
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "unseenskipmeet": false,
-          "unseenfbghost": true,
-          "unseenfbstuck": true,
-          "watchdogidle": true
-        }
-      }
-    ],
-    "steps": [
-      {
-        "cmd": "test_env",
-        "args": {
-          "mode": "fixed",
-          "season": "spring",
-          "weather": "sunny",
-          "weather_hours": 12,
-          "hour": 10
-        },
-        "waitS": 3,
-        "note": "10:00, sunny (no umbrella posture, no night Go Home), as strandrefail-box",
-        "until": {
-          "cmd": "test_env",
-          "args": {
-            "mode": "read"
-          },
-          "all": [
-            {
-              "path": "weather",
-              "equals": "Sunny"
-            }
-          ],
-          "everyS": 3,
-          "maxS": 90,
-          "hollow": "the weather never turned Sunny"
-        }
-      },
-      {
-        "cmd": "pick_sims",
-        "setup": true,
-        "args": {
-          "age": "youngadult,adult",
-          "count": 2,
-          "townies": true,
-          "noPets": true
-        },
-        "waitS": 1,
-        "mustMatch": "\"count\":[2-9]",
-        "hollow": "fewer than 2 townies",
-        "note": "picked:1 the follower (boxed), picked:2 the leader"
-      },
-      {
-        "cmd": "autonomy",
-        "args": {
-          "sim": "picked:1",
-          "enabled": false
-        },
-        "waitS": 1
-      },
-      {
-        "cmd": "autonomy",
-        "args": {
-          "sim": "picked:2",
-          "enabled": false
-        },
-        "waitS": 1,
-        "note": "only the GoToLot order moves the pair"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "routefaillog": true,
-          "watchdogidle": false,
-          "unseenfbstuck": false,
-          "strandrefail": false,
-          "unseenfbghost": false,
-          "unseenskipwalk": false,
-          "unseenskipmeet": true
-        },
-        "waitS": 1,
-        "note": "arm on: unseenskipmeet on (the package arms it at load); no other fix moves the boxed follower (watchdogidle, unseenfbstuck, strandrefail, unseenfbghost, unseenskipwalk off)"
-      },
-      {
-        "cmd": "place_sim",
-        "args": {
-          "sim": "picked:1",
-          "x": 389.4,
-          "z": 1360.1
-        },
-        "waitS": 2,
-        "note": "East Tradewinds Shipping Co. (Bridgeport world lot, unseen: strandrefail-box's lot)"
-      },
-      {
-        "cmd": "cancel_interactions",
-        "args": {
-          "sim": "picked:1"
-        },
-        "waitS": 2
-      },
-      {
-        "cmd": "strand_box",
-        "args": {
-          "sim": "picked:1",
-          "lot": "East Tradewinds Shipping Co.",
-          "tries": 200
-        },
-        "timeoutS": 30,
-        "note": "TEST-ONLY (bp-idle-unroutable's box): 8 EA counters round an open tile on the lot, he stands at the centre",
-        "max": 700,
-        "waitS": 3
-      },
-      {
-        "cmd": "sim_strand",
-        "args": {
-          "sim": "picked:1",
-          "hold": true
-        },
-        "waitS": 0,
-        "note": "he holds the boxed spot 2 polls in a row",
-        "until": {
-          "cmd": "sim_strand",
-          "args": {
-            "sim": "picked:1",
-            "hold": true
-          },
-          "all": [
-            {
-              "path": "held",
-              "equals": true
-            },
-            {
-              "path": "streak",
-              "atLeast": 2
-            }
-          ],
-          "everyS": 1,
-          "maxS": 60,
-          "hollow": "the picked townie never held the boxed strand spot"
-        },
-        "max": 400
-      },
-      {
-        "cmd": "sim_where",
-        "args": {
-          "sim": "picked:1",
-          "maxDist": 1,
-          "notRouting": true,
-          "requireStanding": true
-        },
-        "waitS": 0,
-        "note": "setup gate: on the boxed spot, not routing, standing"
-      },
-      {
-        "cmd": "camera_away",
-        "args": {
-          "sim": "picked:1",
-          "m": 150
-        },
-        "waitS": 2,
-        "mustMatch": "^(?=.*\"camera_lot\":)(?=.*\"box_lot_active\":false)",
-        "hollow": "the box lot is the active household's lot (box_lot_active true)",
-        "note": "TEST-ONLY: the camera onto the nearest lot 150 m or more from the boxed follower, never the active household's lot, so neither the camera lot nor the active lot is the box lot (run 3: kept as why 4 active or camera lot)"
-      },
-      {
-        "cmd": "fix_check",
-        "args": {
-          "method": "UnseenSkipMeetCheck",
-          "arg": "seen:",
-          "sim": "picked:1"
-        },
-        "waitS": 0,
-        "note": "gate: the follower is an unseen standing Sim as the fix reads him (UfWhy 0, TownieUnseen, standing) before his meet-up plan (run 3: the camera was still on the box lot when his first plans failed, why 4 active or camera lot, so the camera moves and this gate runs before meet_force)",
-        "until": {
-          "cmd": "fix_check",
-          "args": {
-            "method": "UnseenSkipMeetCheck",
-            "arg": "seen:",
-            "sim": "picked:1"
-          },
-          "all": [
-            {
-              "path": "result",
-              "matches": "why 0 unseen, townie unseen True, posture Standing"
-            }
-          ],
-          "everyS": 2,
-          "maxS": 20,
-          "hollow": "the follower still reads seen with the camera away (why 4: the box lot is the active household's lot or the camera's; the seen: line names ufplan's why, the townie camera rule and the posture)"
-        },
-        "max": 2000
-      },
-      {
-        "cmd": "meet_force",
-        "args": {
-          "leader": "picked:2",
-          "follower": "picked:1",
-          "offM": 8,
-          "minM": 60,
-          "cameraAwayM": 150
-        },
-        "waitS": 2,
-        "mustMatch": "\"camera_lot\":.*\"queued\":true",
-        "note": "TEST-ONLY: the leader stood 8 m from the box, then EA's own GoToLot (NonCriticalNPCBehavior, not autonomous) to the nearest community lot >= 60 m away with Followers = [follower]: DoRouteWithFollowers -> LeaderGoHereWith -> GoHereWithSituation pushes FollowerMeetUpAtPoint on the follower; after its 20-50 s wait it plans to the meeting point (radius branch, up to 3 tries) from inside the box and fails. cameraAwayM 150 (run 2: the follower read seen, kept (seen)): the camera onto a lot 150 m or more from the pair first"
-      },
-      {
-        "cmd": "fix_check",
-        "args": {
-          "method": "UnseenSkipMeetCheck",
-          "arg": "did:",
-          "sim": "picked:1"
-        },
-        "waitS": 0,
-        "note": "the first failed meet-up plan of the boxed follower reached unseenskipmeet",
-        "until": {
-          "cmd": "fix_check",
-          "args": {
-            "method": "UnseenSkipMeetCheck",
-            "arg": "did:",
-            "sim": "picked:1"
-          },
-          "all": [
-            {
-              "path": "result",
-              "matches": "did: (off: )?(would place|placed|kept)"
-            }
-          ],
-          "everyS": 5,
-          "maxS": 300,
-          "hollow": "no failed meet-up plan of the boxed follower reached unseenskipmeet (FollowerMeetUpAtPoint never planned from the box, or its plan did not fail)"
-        },
-        "max": 2000
-      },
-      {
-        "cmd": "fix_check",
-        "args": {
-          "method": "UnseenSkipMeetCheck",
-          "arg": "did:",
-          "sim": "picked:1"
-        },
-        "waitS": 0,
-        "note": "on: the follower placed by the meeting point and the plan from there answered",
-        "until": {
-          "cmd": "fix_check",
-          "args": {
-            "method": "UnseenSkipMeetCheck",
-            "arg": "did:",
-            "sim": "picked:1"
-          },
-          "all": [
-            {
-              "path": "result",
-              "matches": "did: replan \\w+: "
-            }
-          ],
-          "everyS": 3,
-          "maxS": 60,
-          "hollow": "no replan after the placement (the case was declined: see the did: kept (...) reason)"
-        },
-        "max": 2000
-      },
-      {
-        "cmd": "fix_check",
-        "args": {
-          "method": "UnseenSkipMeetCheck",
-          "arg": "did:",
-          "sim": "picked:1"
-        },
-        "waitS": 0,
-        "max": 2000,
-        "mustMatch": "did: placed: .*, plan \\w+ at -?[\\d.]+,-?[\\d.]+, [\\d.]+ m from the meeting point",
-        "hollow": "the case was declined (did: kept (...)): the reason names the gate",
-        "note": "on: placed by the meeting point (verdict line)"
-      },
-      {
-        "cmd": "sim_where",
-        "args": {
-          "sim": "picked:1"
-        },
-        "waitS": 0,
-        "note": "on: log only, from_strand: how far from the box he now stands"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.UnseenSkipMeetCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "waitS": 0,
-        "max": 2000,
-        "mustMatch": "placed [1-9]\\d*, replan ok \\d+ / failed \\d+, off: would place \\d+, errors 0",
-        "note": "on: counters (9600 cases, 9601 placed, 9602/9603 replan, 9611 errors)"
-      }
-    ]
-  },
-  {
     "id": "npcstallendorphan-force-off",
     "bug": "an NPC left in an instance pushed above Autonomous priority (an order, a role or a situation) after its pusher is gone stalls there for good: npcstallend exempts every pushed instance (docs/2002 §3)",
     "fix": "ts3fixes npcstallendorphan (NpcStallEnd.cs, default off): an NPC stalled past kNpcStallEndHours in a pushed instance with no situation left on the Sim gets npcstallend's EA cancel (CancelInteraction(head, false)); off = counted (9615 exempt orphan, 9617 would end)",
@@ -229623,5 +228900,703 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "unseenskipmeet-force",
+    "bug": "an unseen NPC follower whose meet-up plan (GoHereWithSituation's FollowerMeetUpAtPoint, radius branch) fails from where he stands tries 3 random points, then fails the meet-up and stays put while his group leaves (docs/2002 §2)",
+    "fix": "ts3fixes unseenskipmeet (UnseenSkipMeet.cs, default off): after a failed plan of that meet-up, an unseen NPC follower (no household or selected Sim in the group, plain kind) is placed on unseen outdoor ground within 3 m of the meeting point and plans again; off after an armed load = compare mode (would place, 9830)",
+    "save": "Baseline-BP-Spring (Bridgeport; East Tradewinds Shipping Co. is a world lot)",
+    "switches": [
+      "unseenskipmeet"
+    ],
+    "note": "Forced, off then on in one load (replaces unseenskipmeet-force-off / -on). Two settled townies: picked:1 boxed by strand_box's 8 counters on East Tradewinds Shipping Co. (unseen), picked:2 stood 8 m away, then EA's own GoToLot with Followers = [picked:1] (meet_force, TEST-ONLY). Case check (ilspycmd): GoToLot.Run -> DoRouteWithFollowers -> LeaderGoHereWith -> GoHereWithSituation; the follower's FollowerMeetUpAtPoint waits 20-50 s per follower order, then (useRadius always true from RouteFollowersToMeetingPoint) plans to the meeting point near the leader's route start up to 3 times, moving the point after each failure, and RouteFailed when not within 3.5 m; the plan runs in his own task with the meet-up as his current interaction, so RouteBackoffHook.PlanHook hands the failed result to UsmPlaceFor. Verdict lines: fix_check did:<follower> (the fix's own record of each failed meet-up plan of that Sim, ts3fixes UnseenSkipMeetCheck) and the check's result line. Hollow: no record (the plan never failed, or the follower was moved first); a 'kept (<gate>)' record names a declined case. Between the arms the box is removed and both Sims' interactions are cancelled; the on arm boxes the same follower again and orders a fresh GoToLot. Built 2026-12-21 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (did: off: would place, EA's RouteFailed, follower still in the box), result would 9830 >= 1. on: 'verdict: FIXED' (did: placed by the meeting point, then a replan), result fixed 9601 >= 1. errors 9611 = 0",
+    "regexCases": {
+      "did: off: would place: .*, plan \\w+ at -?[\\d.]+,-?[\\d.]+, [\\d.]+ m from the meeting point": {
+        "match": [
+          "did: off: would place: Ann Lee, plan FailedBecauseNoPathToDestination at 402.3,1371.8, 1.2 m from the meeting point 401.9,1370.7; now at 389.4,1360.1, FollowerMeetUpAtPoint"
+        ],
+        "noMatch": [
+          "did: off: kept (spot seen): Ann Lee, plan FailedBecauseNoPathToDestination; now at 389.4,1360.1, FollowerMeetUpAtPoint",
+          "did: placed: Ann Lee, plan FailedBecauseNoPathToDestination at 402.3,1371.8, 1.2 m from the meeting point 401.9,1370.7; now at 402.3,1371.8, FollowerMeetUpAtPoint"
+        ]
+      },
+      "why 0 unseen, townie unseen True, posture Standing": {
+        "match": [
+          "seen: Ann Lee, why 0 unseen, townie unseen True, posture Standing"
+        ],
+        "noMatch": [
+          "seen: Ann Lee, why 0 unseen, townie unseen False, posture Standing",
+          "seen: Ann Lee, why 5 on screen, townie unseen False, posture Standing"
+        ]
+      },
+      "^(?=.*\"camera_lot\":)(?=.*\"box_lot_active\":false)": {
+        "match": [
+          "{\"camera_m\":160.7,\"box_lot_active\":false,\"camera_lot\":\"Bay Park\"}"
+        ],
+        "noMatch": [
+          "{\"camera_m\":160.7,\"box_lot_active\":true,\"camera_lot\":\"Bay Park\"}"
+        ]
+      },
+      "\"camera_lot\":.*\"queued\":true": {
+        "match": [
+          "{\"camera_lot\":\"Bay Park\",\"camera_m\":163.2,\"queued\":true,\"leader\":\"Bo Day\"}"
+        ],
+        "noMatch": [
+          "{\"queued\":true,\"leader\":\"Bo Day\"}"
+        ]
+      },
+      "did: (off: )?(would place|placed|kept)": {
+        "match": [
+          "did: off: kept (point seen): Ann Lee, plan FailedBecauseNoPathToDestination; now at 389.4,1360.1, FollowerMeetUpAtPoint"
+        ],
+        "noMatch": [
+          "did: nothing; now at 389.4,1360.1, FollowerMeetUpAtPoint"
+        ]
+      },
+      "did: placed: .*, plan \\w+ at -?[\\d.]+,-?[\\d.]+, [\\d.]+ m from the meeting point": {
+        "match": [
+          "did: replan Failed: Ann Lee | did: placed: Ann Lee, plan FailedBecauseNoPathToDestination at 402.3,1371.8, 1.2 m from the meeting point 401.9,1370.7 | did: replan Succeeded: Ann Lee; now at 402.3,1371.8, FollowerMeetUpAtPoint"
+        ],
+        "noMatch": [
+          "did: off: would place: Ann Lee, plan FailedBecauseNoPathToDestination at 402.3,1371.8, 1.2 m from the meeting point 401.9,1370.7; now at 389.4,1360.1, FollowerMeetUpAtPoint",
+          "did: kept (point seen): Ann Lee, plan FailedBecauseNoPathToDestination; now at 389.4,1360.1, FollowerMeetUpAtPoint",
+          "did: nothing; now at 389.4,1360.1, FollowerMeetUpAtPoint"
+        ]
+      },
+      "did: replan \\w+: ": {
+        "match": [
+          "did: placed: Ann Lee, plan FailedBecauseNoPathToDestination at 402.3,1371.8, 1.2 m from the meeting point 401.9,1370.7 | did: replan Succeeded: Ann Lee; now at 402.3,1371.8, FollowerMeetUpAtPoint"
+        ],
+        "noMatch": [
+          "did: placed: Ann Lee, plan FailedBecauseNoPathToDestination at 402.3,1371.8, 1.2 m from the meeting point 401.9,1370.7; now at 402.3,1371.8, FollowerMeetUpAtPoint"
+        ]
+      },
+      "\"unseenskipmeet\":false": {
+        "match": [
+          "{\"unseenskipmeet\":false,\"unseenskipwalk\":false}"
+        ],
+        "noMatch": [
+          "{\"unseenskipmeet\":true,\"unseenskipwalk\":false}"
+        ]
+      },
+      "\"unseenskipmeet\":true": {
+        "match": [
+          "{\"unseenskipmeet\":true,\"unseenskipwalk\":false}"
+        ],
+        "noMatch": [
+          "{\"unseenskipmeet\":false,\"unseenskipwalk\":false}"
+        ]
+      },
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"result\":\"unseenskipmeet force (switch off): Ann Lee, last off: would place: Ann Lee, plan FailedBecauseNoPathToDestination at 402.3,1371.8, 1.2 m from the meeting point 401.9,1370.7, now at 389.4,1360.1, FollowerMeetUpAtPoint; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"result\":\"unseenskipmeet force (switch off): Ann Lee, last off: kept (spot seen): Ann Lee, plan FailedBecauseNoPathToDestination, now at 389.4,1360.1, FollowerMeetUpAtPoint; verdict: NOBUG\"}",
+          "{\"result\":\"unseenskipmeet force (switch on): Ann Lee, last placed: Ann Lee, plan FailedBecauseNoPathToDestination at 402.3,1371.8, 1.2 m from the meeting point 401.9,1370.7, now at 402.3,1371.8, FollowerMeetUpAtPoint; verdict: FIXED\"}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"result\":\"unseenskipmeet force (switch on): Ann Lee, last replan Succeeded: Ann Lee, now at 402.3,1371.8, FollowerMeetUpAtPoint; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"result\":\"unseenskipmeet force (switch on): Ann Lee, last off: would place: Ann Lee, plan FailedBecauseNoPathToDestination at 402.3,1371.8, 1.2 m from the meeting point 401.9,1370.7, now at 389.4,1360.1, FollowerMeetUpAtPoint; verdict: NOBUG\"}",
+          "{\"result\":\"unseenskipmeet force (switch off): Ann Lee, last off: would place: Ann Lee, plan FailedBecauseNoPathToDestination at 402.3,1371.8, 1.2 m from the meeting point 401.9,1370.7, now at 389.4,1360.1, FollowerMeetUpAtPoint; verdict: BROKEN\"}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "unseenskipmeet result (switch off): would 9830=1, fixed 9601=0, errors 9611=0, cases 9600=0, replan ok 9602=0, replan failed 9603=0"
+        ],
+        "noMatch": [
+          "unseenskipmeet result (switch off): would 9830=0, fixed 9601=0, errors 9611=0, cases 9600=0, replan ok 9602=0, replan failed 9603=0",
+          "unseenskipmeet result (switch on): would 9830=1, fixed 9601=1, errors 9611=0, cases 9600=1, replan ok 9602=1, replan failed 9603=0"
+        ]
+      },
+      "\\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "unseenskipmeet result (switch on): would 9830=1, fixed 9601=1, errors 9611=0, cases 9600=1, replan ok 9602=1, replan failed 9603=0"
+        ],
+        "noMatch": [
+          "unseenskipmeet result (switch on): would 9830=1, fixed 9601=0, errors 9611=0, cases 9600=1, replan ok 9602=0, replan failed 9603=0",
+          "unseenskipmeet result (switch on): would 9830=1, fixed 9601=1, errors 9611=1, cases 9600=1, replan ok 9602=1, replan failed 9603=0",
+          "unseenskipmeet result (switch off): would 9830=1, fixed 9601=0, errors 9611=0, cases 9600=0, replan ok 9602=0, replan failed 9603=0"
+        ]
+      },
+      "\"count\":[2-9]": {
+        "match": [
+          "{\"count\":2,\"sims\":[\"Ann Lee\",\"Bo Day\"]}"
+        ],
+        "noMatch": [
+          "{\"count\":1,\"sims\":[\"Ann Lee\"]}",
+          "{\"count\":0,\"sims\":[]}"
+        ]
+      }
+    },
+    "cleanup": [
+      {
+        "cmd": "strand_box_end"
+      },
+      {
+        "cmd": "autonomy",
+        "args": {
+          "enabled": true
+        }
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "unseenskipmeet": false,
+          "unseenfbghost": true,
+          "unseenfbstuck": true,
+          "watchdogidle": true
+        }
+      }
+    ],
+    "steps": [
+      {
+        "cmd": "test_env",
+        "args": {
+          "mode": "fixed",
+          "season": "spring",
+          "weather": "sunny",
+          "weather_hours": 12,
+          "hour": 10
+        },
+        "waitS": 3,
+        "note": "10:00, sunny (no umbrella posture, no night Go Home), as strandrefail-box",
+        "until": {
+          "cmd": "test_env",
+          "args": {
+            "mode": "read"
+          },
+          "all": [
+            {
+              "path": "weather",
+              "equals": "Sunny"
+            }
+          ],
+          "everyS": 3,
+          "maxS": 90,
+          "hollow": "the weather never turned Sunny"
+        },
+        "setup": true
+      },
+      {
+        "cmd": "pick_sims",
+        "setup": true,
+        "args": {
+          "age": "youngadult,adult",
+          "count": 2,
+          "townies": true,
+          "noPets": true
+        },
+        "waitS": 1,
+        "mustMatch": "\"count\":[2-9]",
+        "hollow": "fewer than 2 townies",
+        "note": "picked:1 the follower (boxed), picked:2 the leader"
+      },
+      {
+        "cmd": "autonomy",
+        "args": {
+          "sim": "picked:1",
+          "enabled": false
+        },
+        "waitS": 1
+      },
+      {
+        "cmd": "autonomy",
+        "args": {
+          "sim": "picked:2",
+          "enabled": false
+        },
+        "waitS": 1,
+        "note": "only the GoToLot order moves the pair"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "routefaillog": true,
+          "watchdogidle": false,
+          "unseenfbstuck": false,
+          "strandrefail": false,
+          "unseenfbghost": false,
+          "unseenskipwalk": false,
+          "unseenskipmeet": false
+        },
+        "waitS": 1,
+        "note": "arm off: unseenskipmeet set off after an armed load: compare mode, the case and the spot are judged, a spot that would be taken is recorded (9830), nothing moves; no other fix moves the boxed follower (watchdogidle, unseenfbstuck, strandrefail, unseenfbghost, unseenskipwalk off)",
+        "mustMatch": "\"unseenskipmeet\":false"
+      },
+      {
+        "cmd": "place_sim",
+        "args": {
+          "sim": "picked:1",
+          "x": 389.4,
+          "z": 1360.1
+        },
+        "waitS": 2,
+        "note": "East Tradewinds Shipping Co. (Bridgeport world lot, unseen: strandrefail-box's lot)"
+      },
+      {
+        "cmd": "cancel_interactions",
+        "args": {
+          "sim": "picked:1"
+        },
+        "waitS": 2
+      },
+      {
+        "cmd": "strand_box",
+        "args": {
+          "sim": "picked:1",
+          "lot": "East Tradewinds Shipping Co.",
+          "tries": 200
+        },
+        "timeoutS": 30,
+        "note": "TEST-ONLY (bp-idle-unroutable's box): 8 EA counters round an open tile on the lot, he stands at the centre",
+        "max": 700,
+        "waitS": 3
+      },
+      {
+        "cmd": "sim_strand",
+        "args": {
+          "sim": "picked:1",
+          "hold": true
+        },
+        "waitS": 0,
+        "note": "he holds the boxed spot 2 polls in a row",
+        "until": {
+          "cmd": "sim_strand",
+          "args": {
+            "sim": "picked:1",
+            "hold": true
+          },
+          "all": [
+            {
+              "path": "held",
+              "equals": true
+            },
+            {
+              "path": "streak",
+              "atLeast": 2
+            }
+          ],
+          "everyS": 1,
+          "maxS": 60,
+          "hollow": "the picked townie never held the boxed strand spot"
+        },
+        "max": 400
+      },
+      {
+        "cmd": "sim_where",
+        "args": {
+          "sim": "picked:1",
+          "maxDist": 1,
+          "notRouting": true,
+          "requireStanding": true
+        },
+        "waitS": 0,
+        "note": "setup gate: on the boxed spot, not routing, standing"
+      },
+      {
+        "cmd": "camera_away",
+        "args": {
+          "sim": "picked:1",
+          "m": 150
+        },
+        "waitS": 2,
+        "mustMatch": "^(?=.*\"camera_lot\":)(?=.*\"box_lot_active\":false)",
+        "hollow": "the box lot is the active household's lot (box_lot_active true)",
+        "note": "TEST-ONLY: the camera onto the nearest lot 150 m or more from the boxed follower, never the active household's lot, so neither the camera lot nor the active lot is the box lot (run 3: kept as why 4 active or camera lot)"
+      },
+      {
+        "cmd": "fix_check",
+        "args": {
+          "method": "UnseenSkipMeetCheck",
+          "arg": "seen:",
+          "sim": "picked:1"
+        },
+        "waitS": 0,
+        "note": "gate: the follower is an unseen standing Sim as the fix reads him (UfWhy 0, TownieUnseen, standing) before his meet-up plan (run 3: the camera was still on the box lot when his first plans failed, why 4 active or camera lot, so the camera moves and this gate runs before meet_force)",
+        "until": {
+          "cmd": "fix_check",
+          "args": {
+            "method": "UnseenSkipMeetCheck",
+            "arg": "seen:",
+            "sim": "picked:1"
+          },
+          "all": [
+            {
+              "path": "result",
+              "matches": "why 0 unseen, townie unseen True, posture Standing"
+            }
+          ],
+          "everyS": 2,
+          "maxS": 20,
+          "hollow": "the follower still reads seen with the camera away (why 4: the box lot is the active household's lot or the camera's; the seen: line names ufplan's why, the townie camera rule and the posture)"
+        },
+        "max": 2000
+      },
+      {
+        "cmd": "meet_force",
+        "args": {
+          "leader": "picked:2",
+          "follower": "picked:1",
+          "offM": 8,
+          "minM": 60,
+          "cameraAwayM": 150
+        },
+        "waitS": 2,
+        "mustMatch": "\"camera_lot\":.*\"queued\":true",
+        "note": "TEST-ONLY: the leader stood 8 m from the box, then EA's own GoToLot (NonCriticalNPCBehavior, not autonomous) to the nearest community lot >= 60 m away with Followers = [follower]: DoRouteWithFollowers -> LeaderGoHereWith -> GoHereWithSituation pushes FollowerMeetUpAtPoint on the follower; after its 20-50 s wait it plans to the meeting point (radius branch, up to 3 tries) from inside the box and fails. cameraAwayM 150 (run 2: the follower read seen, kept (seen)): the camera onto a lot 150 m or more from the pair first"
+      },
+      {
+        "cmd": "fix_check",
+        "args": {
+          "method": "UnseenSkipMeetCheck",
+          "arg": "did:",
+          "sim": "picked:1"
+        },
+        "waitS": 0,
+        "note": "the first failed meet-up plan of the boxed follower reached unseenskipmeet",
+        "until": {
+          "cmd": "fix_check",
+          "args": {
+            "method": "UnseenSkipMeetCheck",
+            "arg": "did:",
+            "sim": "picked:1"
+          },
+          "all": [
+            {
+              "path": "result",
+              "matches": "did: (off: )?(would place|placed|kept)"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 300,
+          "hollow": "no failed meet-up plan of the boxed follower reached unseenskipmeet (FollowerMeetUpAtPoint never planned from the box, or its plan did not fail)"
+        },
+        "max": 2000
+      },
+      {
+        "cmd": "fix_check",
+        "args": {
+          "method": "UnseenSkipMeetCheck",
+          "arg": "did:",
+          "sim": "picked:1"
+        },
+        "waitS": 30,
+        "max": 2000,
+        "mustMatch": "did: off: would place: .*, plan \\w+ at -?[\\d.]+,-?[\\d.]+, [\\d.]+ m from the meeting point",
+        "hollow": "the case was declined (did: off: kept (...)): the reason names the gate",
+        "note": "off (30 s for EA's other tries): the spot a switched-on build would take (verdict line); EA's RouteFailed follows"
+      },
+      {
+        "cmd": "sim_where",
+        "args": {
+          "sim": "picked:1",
+          "maxDist": 1.5,
+          "notRouting": false
+        },
+        "waitS": 0,
+        "note": "off: EA's outcome: the follower is still in the box, the meet-up failed"
+      },
+      {
+        "cmd": "fix_check",
+        "args": {
+          "method": "UnseenSkipMeetCheck",
+          "arg": "force:",
+          "sim": "picked:1"
+        },
+        "waitS": 0,
+        "max": 2000,
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm read: the fix's own record of the follower's failed meet-up plans (BROKEN = off and a case it would have placed, EA's failed plan stood; FIXED = on and placed)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.UnseenSkipMeetCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "waitS": 0,
+        "max": 2000,
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters: would 9830, fixed 9601 (placed), errors 9611; also written to ts3native.log"
+      },
+      {
+        "cmd": "strand_box_end",
+        "waitS": 2,
+        "note": "between arms: the off arm's box removed (the on arm builds a fresh one)"
+      },
+      {
+        "cmd": "cancel_interactions",
+        "args": {
+          "sim": "picked:2"
+        },
+        "waitS": 2,
+        "note": "between arms: the leader's GoToLot of the off arm ended"
+      },
+      {
+        "cmd": "cancel_interactions",
+        "args": {
+          "sim": "picked:1"
+        },
+        "waitS": 2,
+        "note": "between arms: the follower's failed meet-up ended"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "routefaillog": true,
+          "watchdogidle": false,
+          "unseenfbstuck": false,
+          "strandrefail": false,
+          "unseenfbghost": false,
+          "unseenskipwalk": false,
+          "unseenskipmeet": true
+        },
+        "waitS": 1,
+        "note": "arm on: unseenskipmeet on (the package arms it at load); no other fix moves the boxed follower (watchdogidle, unseenfbstuck, strandrefail, unseenfbghost, unseenskipwalk off)",
+        "mustMatch": "\"unseenskipmeet\":true"
+      },
+      {
+        "cmd": "place_sim",
+        "args": {
+          "sim": "picked:1",
+          "x": 389.4,
+          "z": 1360.1
+        },
+        "waitS": 2,
+        "note": "East Tradewinds Shipping Co. (Bridgeport world lot, unseen: strandrefail-box's lot)"
+      },
+      {
+        "cmd": "cancel_interactions",
+        "args": {
+          "sim": "picked:1"
+        },
+        "waitS": 2
+      },
+      {
+        "cmd": "strand_box",
+        "args": {
+          "sim": "picked:1",
+          "lot": "East Tradewinds Shipping Co.",
+          "tries": 200
+        },
+        "timeoutS": 30,
+        "note": "TEST-ONLY (bp-idle-unroutable's box): 8 EA counters round an open tile on the lot, he stands at the centre",
+        "max": 700,
+        "waitS": 3
+      },
+      {
+        "cmd": "sim_strand",
+        "args": {
+          "sim": "picked:1",
+          "hold": true
+        },
+        "waitS": 0,
+        "note": "he holds the boxed spot 2 polls in a row",
+        "until": {
+          "cmd": "sim_strand",
+          "args": {
+            "sim": "picked:1",
+            "hold": true
+          },
+          "all": [
+            {
+              "path": "held",
+              "equals": true
+            },
+            {
+              "path": "streak",
+              "atLeast": 2
+            }
+          ],
+          "everyS": 1,
+          "maxS": 60,
+          "hollow": "the picked townie never held the boxed strand spot"
+        },
+        "max": 400
+      },
+      {
+        "cmd": "sim_where",
+        "args": {
+          "sim": "picked:1",
+          "maxDist": 1,
+          "notRouting": true,
+          "requireStanding": true
+        },
+        "waitS": 0,
+        "note": "setup gate: on the boxed spot, not routing, standing"
+      },
+      {
+        "cmd": "camera_away",
+        "args": {
+          "sim": "picked:1",
+          "m": 150
+        },
+        "waitS": 2,
+        "mustMatch": "^(?=.*\"camera_lot\":)(?=.*\"box_lot_active\":false)",
+        "hollow": "the box lot is the active household's lot (box_lot_active true)",
+        "note": "TEST-ONLY: the camera onto the nearest lot 150 m or more from the boxed follower, never the active household's lot, so neither the camera lot nor the active lot is the box lot (run 3: kept as why 4 active or camera lot)"
+      },
+      {
+        "cmd": "fix_check",
+        "args": {
+          "method": "UnseenSkipMeetCheck",
+          "arg": "seen:",
+          "sim": "picked:1"
+        },
+        "waitS": 0,
+        "note": "gate: the follower is an unseen standing Sim as the fix reads him (UfWhy 0, TownieUnseen, standing) before his meet-up plan (run 3: the camera was still on the box lot when his first plans failed, why 4 active or camera lot, so the camera moves and this gate runs before meet_force)",
+        "until": {
+          "cmd": "fix_check",
+          "args": {
+            "method": "UnseenSkipMeetCheck",
+            "arg": "seen:",
+            "sim": "picked:1"
+          },
+          "all": [
+            {
+              "path": "result",
+              "matches": "why 0 unseen, townie unseen True, posture Standing"
+            }
+          ],
+          "everyS": 2,
+          "maxS": 20,
+          "hollow": "the follower still reads seen with the camera away (why 4: the box lot is the active household's lot or the camera's; the seen: line names ufplan's why, the townie camera rule and the posture)"
+        },
+        "max": 2000
+      },
+      {
+        "cmd": "meet_force",
+        "args": {
+          "leader": "picked:2",
+          "follower": "picked:1",
+          "offM": 8,
+          "minM": 60,
+          "cameraAwayM": 150
+        },
+        "waitS": 2,
+        "mustMatch": "\"camera_lot\":.*\"queued\":true",
+        "note": "TEST-ONLY: the leader stood 8 m from the box, then EA's own GoToLot (NonCriticalNPCBehavior, not autonomous) to the nearest community lot >= 60 m away with Followers = [follower]: DoRouteWithFollowers -> LeaderGoHereWith -> GoHereWithSituation pushes FollowerMeetUpAtPoint on the follower; after its 20-50 s wait it plans to the meeting point (radius branch, up to 3 tries) from inside the box and fails. cameraAwayM 150 (run 2: the follower read seen, kept (seen)): the camera onto a lot 150 m or more from the pair first"
+      },
+      {
+        "cmd": "fix_check",
+        "args": {
+          "method": "UnseenSkipMeetCheck",
+          "arg": "did:",
+          "sim": "picked:1"
+        },
+        "waitS": 0,
+        "note": "the first failed meet-up plan of the boxed follower reached unseenskipmeet",
+        "until": {
+          "cmd": "fix_check",
+          "args": {
+            "method": "UnseenSkipMeetCheck",
+            "arg": "did:",
+            "sim": "picked:1"
+          },
+          "all": [
+            {
+              "path": "result",
+              "matches": "did: (off: )?(would place|placed|kept)"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 300,
+          "hollow": "no failed meet-up plan of the boxed follower reached unseenskipmeet (FollowerMeetUpAtPoint never planned from the box, or its plan did not fail)"
+        },
+        "max": 2000
+      },
+      {
+        "cmd": "fix_check",
+        "args": {
+          "method": "UnseenSkipMeetCheck",
+          "arg": "did:",
+          "sim": "picked:1"
+        },
+        "waitS": 0,
+        "note": "on: the follower placed by the meeting point and the plan from there answered",
+        "until": {
+          "cmd": "fix_check",
+          "args": {
+            "method": "UnseenSkipMeetCheck",
+            "arg": "did:",
+            "sim": "picked:1"
+          },
+          "all": [
+            {
+              "path": "result",
+              "matches": "did: replan \\w+: "
+            }
+          ],
+          "everyS": 3,
+          "maxS": 60,
+          "hollow": "no replan after the placement (the case was declined: see the did: kept (...) reason)"
+        },
+        "max": 2000
+      },
+      {
+        "cmd": "fix_check",
+        "args": {
+          "method": "UnseenSkipMeetCheck",
+          "arg": "did:",
+          "sim": "picked:1"
+        },
+        "waitS": 0,
+        "max": 2000,
+        "mustMatch": "did: placed: .*, plan \\w+ at -?[\\d.]+,-?[\\d.]+, [\\d.]+ m from the meeting point",
+        "hollow": "the case was declined (did: kept (...)): the reason names the gate",
+        "note": "on: placed by the meeting point (verdict line)"
+      },
+      {
+        "cmd": "sim_where",
+        "args": {
+          "sim": "picked:1"
+        },
+        "waitS": 0,
+        "note": "on: log only, from_strand: how far from the box he now stands"
+      },
+      {
+        "cmd": "fix_check",
+        "args": {
+          "method": "UnseenSkipMeetCheck",
+          "arg": "force:",
+          "sim": "picked:1"
+        },
+        "waitS": 0,
+        "max": 2000,
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm read: the fix's own record of the follower's failed meet-up plans (BROKEN = off and a case it would have placed, EA's failed plan stood; FIXED = on and placed)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.UnseenSkipMeetCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "waitS": 0,
+        "max": 2000,
+        "mustMatch": "\\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "note": "on arm counters: would 9830, fixed 9601 (placed), errors 9611; also written to ts3native.log"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "unseenskipmeet": false
+        },
+        "waitS": 1,
+        "mustMatch": "\"unseenskipmeet\":false",
+        "note": "back to the default (off)"
+      }
+    ]
   }
 ]

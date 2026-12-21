@@ -42,10 +42,10 @@ if (!place.includes('!IsPlayerSim(sim) && ReferenceEquals(sim.CurrentInteraction
 if (!place.includes('catch (ResetException) { throw; }')) fail('a reset must pass through');
 const replan = glue.slice(glue.indexOf('RoutePlanResult UswReplan('), glue.indexOf('public static object UnseenSkipWalkCheck'));
 if (!replan.includes('sBackoff.Remove(new BackoffKey(proxy.ObjectId.Value, dest))') || !replan.includes('r = PlanBackoff(marked);') || /catch/.test(replan)) fail('replan: stale backoff entry dropped, PlanBackoff with the mark, no catch');
-if (!hh.includes('if (who == null || !ShortcutOn("npcclipgrace")) return HhGraceMin();') || !hh.includes('bool npc = !IsPlayerSim(who);')) fail('npcclipgrace: null Sim and switch off = shared grace; NPC by IsPlayerSim');
+if (!hh.includes('if (who == null) return shared;') || !hh.includes('bool on = ShortcutOn("npcclipgrace"), npc = !IsPlayerSim(who);') || !hh.includes('return on ? g : shared;')) fail('npcclipgrace: null Sim and switch off = shared grace; NPC by IsPlayerSim');
 // every waiter's grace passes its Sim: only self-checks and log lines may read the plain shared value
 const bare = /HhGrace(Min|Ms)\(\)/;
-const allow: Record<string, number> = { 'HhShared.cs': 4, 'ClipWait.cs': 1, 'FireClip.cs': 1, 'PetRelax.cs': 1, 'ShareLanes.cs': 1, 'UnseenSkipWalk.cs': 1 };
+const allow: Record<string, number> = { 'HhShared.cs': 3, 'ClipWait.cs': 1, 'FireClip.cs': 1, 'PetRelax.cs': 1, 'ShareLanes.cs': 1, 'UnseenSkipWalk.cs': 1 };
 for (const f of ['ClipWait.cs', 'FridgeShare.cs', 'FireReach.cs', 'FireClip.cs', 'PetRelax.cs', 'ReachAssist.cs', 'SeatClash.cs', 'ShareLanes.cs', 'HhShared.cs', 'UnseenSkipWalk.cs']) {
   const n = rd(f).split('\n').filter(l => bare.test(l) && !/^\s*\/\//.test(l)).length;
   if (n !== (allow[f] ?? 0)) fail(`${f}: ${n} plain HhGraceMin()/HhGraceMs() uses, expected ${allow[f] ?? 0} (a waiter's grace must pass its Sim)`);

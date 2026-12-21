@@ -180,3 +180,8 @@ load). Agent `patches` reports `unseenskipwalk_*` and `npcclipgrace_npc`; check 
 |---|---|
 | `unseenskipwalk` | built from code, offline selftest + 34 mutants; not yet run in game; held A/B queued in spool-hold |
 | `npcclipgrace` | built from code, offline selftest rows + mutants; not yet run in game; same A/B |
+
+Counter audit (2026-12-21): `unseenskipwalk_would` (21040) counts, with the switch off at runtime, a failed lot trip plan
+judged a go case (EA's failed plan stands; the spot search is not run off). `npcclipgrace_would` (21041) counts NPC grace
+answers that would be the shorter grace (the shared grace is returned). `UnseenSkipWalkCheck("result")` writes one
+`unseenskipwalk result` and one `npcclipgrace result` line to ts3native.log. Both stay EXEMPT. Built from code, not yet run in game.

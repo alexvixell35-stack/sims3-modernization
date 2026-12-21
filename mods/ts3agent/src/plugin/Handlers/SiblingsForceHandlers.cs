@@ -10,7 +10,7 @@ using Sims3.SimIFace;
 
 namespace Ts3Agent
 {
-    // TEST-ONLY setup of the docs/2002 forced repros (unseenskipmeet-force-{off,on}, npcstallendorphan-force-{off,on}):
+    // TEST-ONLY setup of the docs/2002 forced repros (unseenskipmeet-force, npcstallendorphan-force-{off,on}):
     //   camera_away {sim, m?: 150}: see CameraAwayCmd.
     //   meet_force {leader, follower, offM?: 8, minM?: 60, cameraAwayM?: 0}: the leader stood offM metres from the follower (who stands boxed by
     //     strand_box), then the game's own GoToLot to the nearest community lot at least minM away with Followers = [follower]

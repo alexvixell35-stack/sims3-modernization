@@ -253,9 +253,36 @@ namespace Ts3Fixes
 
         // Harness check (agent "check unseenskipmeet"): the rules as the game build sees them. "did:<full name>": this fix's
         // outcomes for that Sim's failed meet-up plans; "seen:<full name>": the Sim half of the case now (why, townie camera
-        // rule, posture). Read only (the forced repro unseenskipmeet-force-{off,on}).
+        // rule, posture). Read only (the forced repro unseenskipmeet-force).
+        // "result": "unseenskipmeet result (switch on|off): would 9830=n, fixed 9601=n, errors 9611=n, ..." also to ts3native.log.
+        // "force:<full name>": the forced repro's verdict line for that follower: BROKEN = off and a case this fix would have
+        // placed (EA's failed plan stood), FIXED = on and placed, NOBUG = neither (declined or no failed plan).
         public static object UnseenSkipMeetCheck(string what)
         {
+            if (what == "result")
+            {
+                int[] r = PatchCounters();
+                const int b = UnseenSkipMeetCore.kSlot;
+                string line = "unseenskipmeet result (switch " + (ShortcutOn("unseenskipmeet") ? "on" : "off") + "): would " + UnseenSkipMeetCore.kWouldSlot + "=" + r[UnseenSkipMeetCore.kWouldSlot]
+                    + ", fixed " + (b + UnseenSkipMeetCore.kCPlaced) + "=" + r[b + UnseenSkipMeetCore.kCPlaced] + ", errors " + (b + UnseenSkipMeetCore.kCErrors) + "=" + r[b + UnseenSkipMeetCore.kCErrors]
+                    + ", cases " + b + "=" + r[b] + ", replan ok " + (b + UnseenSkipMeetCore.kCReplanOk) + "=" + r[b + UnseenSkipMeetCore.kCReplanOk]
+                    + ", replan failed " + (b + UnseenSkipMeetCore.kCReplanFail) + "=" + r[b + UnseenSkipMeetCore.kCReplanFail];
+                DiagLine(line);
+                return line;
+            }
+            if (what != null && what.StartsWith("force:", StringComparison.Ordinal))
+            {
+                Sim who = UsmSim(what.Substring(6));
+                if (who == null) return "unseenskipmeet force: Sim not found";
+                bool on = ShortcutOn("unseenskipmeet");
+                List<string> l;
+                string last = sUsmDid.TryGetValue(who.ObjectId.Value, out l) && l.Count > 0 ? l[l.Count - 1] : "nothing";
+                bool would = false, placed = false;
+                if (l != null) foreach (string ln in l) { if (ln.StartsWith("off: would place: ", StringComparison.Ordinal)) would = true; if (ln.StartsWith("placed: ", StringComparison.Ordinal)) placed = true; }
+                string verdict = !on && would && !placed ? "BROKEN" : on && placed ? "FIXED" : "NOBUG";
+                return "unseenskipmeet force (switch " + (on ? "on" : "off") + "): " + who.FullName + ", last " + last + ", now at " + who.Position.x.ToString("0.0") + ","
+                    + who.Position.z.ToString("0.0") + ", " + (who.CurrentInteraction != null ? who.CurrentInteraction.GetType().Name : "no interaction") + "; verdict: " + verdict;
+            }
             if (what != null && what.StartsWith("seen:", StringComparison.Ordinal))
             {
                 Sim who = UsmSim(what.Substring(5));

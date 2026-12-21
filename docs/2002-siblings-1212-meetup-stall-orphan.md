@@ -64,7 +64,7 @@ Counters 9600-9611 (docs/registry.md). Agent check `UnseenSkipMeetCheck`. Offlin
 (44 checks, 29 hand mutants, wiring by source text). Judged in the soaks by counters 9600-9611 and the
 `FollowerMeetUpAtPoint` `routefail job:` lines tagged `unseen`.
 
-Forced repro `unseenskipmeet-force-off` / `-on` (built 2026-12-17, not yet run; Bridgeport): two settled townies, the
+Forced repro `unseenskipmeet-force` (2026-12-21: the off and on arms of the former `unseenskipmeet-force-off` / `-on` in one load; Bridgeport): two settled townies, the
 follower boxed by `strand_box`'s 8 counters on East Tradewinds Shipping Co. (unseen), the leader stood 8 m away, then
 EA's own `GoToLot` with `Followers` = [follower] (agent `meet_force`, TEST-ONLY). The follower's `FollowerMeetUpAtPoint`
 plans from the box and fails. Compare mode: with the switch armed at load and set off after, the case and the spot are
@@ -84,6 +84,12 @@ Run 3 (2026-12-17, VOID): the follower read unseen 4 s after meet_force moved th
 failed with the camera on the box lot (`kept (seen: why 4 active or camera lot ...)`). Now `camera_away {sim, m: 150}` moves
 the camera to the nearest lot 150 m or more from the box, never the active household's lot, and answers `box_lot_active`;
 the seen gate runs after it and before `meet_force`.
+
+Proof plan (2026-12-21): queue `tools/harness/queues/force-pr1066-1221.json`, job `force-unseenskipmeet`, package built
+`--on kUnseenSkipMeet`. Each arm reads `UnseenSkipMeetCheck("force:<name>")` (`verdict: BROKEN` off, `verdict: FIXED` on) and
+`UnseenSkipMeetCheck("result")`, which writes `unseenskipmeet result (switch on|off): would 9830=n, fixed 9601=n, errors 9611=n, ...`
+to ts3native.log. `npcstallendorphan` writes `npcstallendorphan result (switch ...): would 9617, fixed 9616, errors 9618` from
+`NpcStallEndCheck("result")`. Built from code, not yet run in game.
 
 Pre-mortem:
 - `GetApproximateOriginalDestination` of a radial-range route is assumed to be the ring's centre (the meeting point); if it

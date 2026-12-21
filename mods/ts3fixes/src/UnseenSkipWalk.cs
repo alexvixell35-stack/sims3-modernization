@@ -38,7 +38,7 @@ namespace Ts3Fixes
     // Counters 9750-9761 (UnseenSkipWalkCore.kC*). Check: UnseenSkipWalkCheck.
     public static partial class Fixes
     {
-        const int kUswSlot = 9750, kUswLogMax = 200, kUswMaxSims = 512;
+        const int kUswSlot = 9750, kUswLogMax = 200, kUswMaxSims = 512, kUswWould = 21040;  // 21040: would (off at runtime, a go case)
         const float kUswSimClearM = 0.75f;
 
         static bool sUswInstalled;
@@ -117,7 +117,9 @@ namespace Ts3Fixes
                     IScriptProxy proxy = Follower;
                     Sim sim = proxy != null ? proxy.Target as Sim : null;
                     if (sim == null || IsPlayerSim(sim)) return false;  // household rule first (PlayerSims.cs: true on any doubt)
-                    if (!ShortcutOn("unseenskipwalk")) return false;
+                    // off at runtime (armed at load): the same read-only case test, a go counts as would [21040] and EA's failed
+                    // plan stands; the spot search (SafeSpot may yield) is not run off
+                    bool on = ShortcutOn("unseenskipwalk");
                     if (!GameStates.IsLiveState || GameStates.IsTravelling || GameStates.IsWorldShuttingDown) return false;
                     UnseenSkipWalkCore.Case k = new UnseenSkipWalkCore.Case();
                     k.Failed = failed.mType != RoutePlanResultType.Succeeded;
@@ -148,6 +150,7 @@ namespace Ts3Fixes
                     k.Loop = UnseenSkipWalkCore.Loop(sUswLast.TryGetValue(id, out last), last, now, kUswLoopTicks);
                     int d = UnseenSkipWalkCore.Decide(k);
                     if (d == UnseenSkipWalkCore.kNone) return false;
+                    if (!on) { if (d == UnseenSkipWalkCore.kGo) c[kUswWould]++; return false; }
                     c[kUswSlot + UnseenSkipWalkCore.kCCases]++;
                     if (d != UnseenSkipWalkCore.kGo) { c[kUswSlot + UnseenSkipWalkCore.DecideCounter(d)]++; return false; }
 
@@ -216,8 +219,23 @@ namespace Ts3Fixes
         }
 
         // Harness check (agent "check unseenskipwalk"): the rules as the game build sees them.
+        // "result": one line per switch, also to ts3native.log (queue logRequire reads the log):
+        // "<sw> result (switch on|off): would <slot>=n, fixed <slot>=n, errors <slot>=n, ..." (npcclipgrace has no error path: errors none).
         public static object UnseenSkipWalkCheck(string what)
         {
+            if (what == "result")
+            {
+                int[] r = PatchCounters();
+                string lw = "unseenskipwalk result (switch " + (ShortcutOn("unseenskipwalk") ? "on" : "off") + "): would " + kUswWould + "=" + r[kUswWould]
+                    + ", fixed " + (kUswSlot + UnseenSkipWalkCore.kCPlaced) + "=" + r[kUswSlot + UnseenSkipWalkCore.kCPlaced]
+                    + ", errors " + (kUswSlot + UnseenSkipWalkCore.kCErrors) + "=" + r[kUswSlot + UnseenSkipWalkCore.kCErrors]
+                    + ", cases " + kUswSlot + "=" + r[kUswSlot] + ", replan ok " + (kUswSlot + 2) + "=" + r[kUswSlot + 2] + ", replan failed " + (kUswSlot + 3) + "=" + r[kUswSlot + 3];
+                string lg = "npcclipgrace result (switch " + (ShortcutOn("npcclipgrace") ? "on" : "off") + "): would " + kNcgWould + "=" + r[kNcgWould]
+                    + ", fixed " + kNcgNpc + "=" + r[kNcgNpc] + ", errors none (no error path)";
+                DiagLine(lw);
+                DiagLine(lg);
+                return lw + " | " + lg;
+            }
             UnseenSkipWalkCore.Case k = new UnseenSkipWalkCore.Case();
             k.Failed = k.OwnTask = k.Travel = k.Npc = k.Standing = k.Plain = k.LotKind = k.GoalOnLot = k.LotUnseen = true;
             bool go = UnseenSkipWalkCore.Decide(k) == UnseenSkipWalkCore.kGo;

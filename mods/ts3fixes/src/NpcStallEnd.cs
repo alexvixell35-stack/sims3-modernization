@@ -223,10 +223,17 @@ namespace Ts3Fixes
         {
             int[] c = PatchCounters();
             if (what == null || what == "result")
+            {
+                // the standard line, also to ts3native.log (queue logRequire reads the log); the long line stays first (repro regexes)
+                string std = "npcstallendorphan result (switch " + (ShortcutOn("npcstallendorphan") ? "on" : "off") + "): would " + (kNseOrphan + 5) + "=" + c[kNseOrphan + 5]
+                    + ", fixed " + (kNseOrphan + 4) + "=" + c[kNseOrphan + 4] + ", errors " + (kNseOrphan + 6) + "=" + c[kNseOrphan + 6]
+                    + ", exempt orphan " + (kNseOrphan + 3) + "=" + c[kNseOrphan + 3] + ", npcstallend errors " + (kNse + 3) + "=" + c[kNse + 3];
+                DiagLine(std);
                 return "npcstallend (switch " + (ShortcutOn("npcstallend") ? "on" : "off") + ", orphan switch " + (ShortcutOn("npcstallendorphan") ? "on" : "off")
                     + "): passes " + c[kNse + 7] + ", ended " + c[kNse] + ", exempt " + c[kNse + 1] + " (household " + c[kNseOrphan] + ", player joint " + c[kNseOrphan + 1]
                     + ", pushed in a situation " + c[kNseOrphan + 2] + ", pushed with no situation " + c[kNseOrphan + 3] + "), orphans ended " + c[kNseOrphan + 4]
-                    + ", off: would end " + c[kNseOrphan + 5] + ", skipped " + c[kNse + 2] + ", errors " + c[kNse + 3] + " / " + c[kNseOrphan + 6];
+                    + ", off: would end " + c[kNseOrphan + 5] + ", skipped " + c[kNse + 2] + ", errors " + c[kNse + 3] + " / " + c[kNseOrphan + 6] + " | " + std;
+            }
             bool age = what.StartsWith("age:", StringComparison.Ordinal);
             if (!age && !what.StartsWith("where:", StringComparison.Ordinal)) return "npcstallend check: result | where:<full name> | age:<full name>";
             Sim s = UsmSim(what.Substring(age ? 4 : 6));

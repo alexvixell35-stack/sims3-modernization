@@ -1,0 +1,83 @@
+{
+  "note": "Forced repro unseenskipmeet-force (PR #1066, 2026-12-21): unseenskipmeet off then on (runtime switch, armed at load by the --on package): a boxed unseen NPC follower's FollowerMeetUpAtPoint plan fails; off = EA's RouteFailed (would 9830), on = placed by the meeting point (fixed 9601). npcstallendorphan is proved (fork sib1217force run 2); unseenskipwalk / npcclipgrace stay EXEMPT. Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-unseenskipmeet",
+      "note": "[est 15 min] unseenskipmeet off then on: a boxed unseen NPC follower's meet-up plan fails; off = verdict BROKEN (would 9830), on = verdict FIXED (placed 9601), errors 9611 = 0.",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "fixesPackage": "build/ts3fixes-on-kUnseenSkipMeet.package",
+      "pinReason": "proof package: node tools/setup/build-fixes.ts --on kUnseenSkipMeet (hook installs only when on at load)",
+      "run": {
+        "repro": "unseenskipmeet-force"
+      },
+      "timeoutMin": 30,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kUnseenSkipMeet(, |$)": 1,
+        "^ts3fixes: unseenskipmeet result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: unseenskipmeet result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: unseenskipmeet result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kUnseenSkipMeet(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kUnseenSkipMeet, kZzz",
+            "ts3fixes: settings on: kUnseenSkipMeet"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kUnseenSkipMeetX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: unseenskipmeet result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: unseenskipmeet result (switch off): would 9830=1, fixed 9601=0, errors 9611=0, cases 9600=0, replan ok 9602=0, replan failed 9603=0"
+          ],
+          "noMatch": [
+            "ts3fixes: unseenskipmeet result (switch off): would 9830=0, fixed 9601=0, errors 9611=0, cases 9600=0, replan ok 9602=0, replan failed 9603=0",
+            "ts3fixes: unseenskipmeet result (switch on): would 9830=1, fixed 9601=1, errors 9611=0, cases 9600=1, replan ok 9602=1, replan failed 9603=0",
+            "unseenskipmeet result (switch off): would 9830=1, fixed 9601=0, errors 9611=0, cases 9600=0, replan ok 9602=0, replan failed 9603=0"
+          ]
+        },
+        "^ts3fixes: unseenskipmeet result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: unseenskipmeet result (switch on): would 9830=1, fixed 9601=1, errors 9611=0, cases 9600=1, replan ok 9602=1, replan failed 9603=0"
+          ],
+          "noMatch": [
+            "ts3fixes: unseenskipmeet result (switch on): would 9830=1, fixed 9601=0, errors 9611=0, cases 9600=1, replan ok 9602=1, replan failed 9603=0",
+            "ts3fixes: unseenskipmeet result (switch off): would 9830=1, fixed 9601=0, errors 9611=0, cases 9600=0, replan ok 9602=0, replan failed 9603=0",
+            "unseenskipmeet result (switch on): would 9830=1, fixed 9601=1, errors 9611=0, cases 9600=1, replan ok 9602=1, replan failed 9603=0"
+          ]
+        },
+        "^ts3fixes: unseenskipmeet result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: unseenskipmeet result (switch on): would 9830=1, fixed 9601=1, errors 9611=2, cases 9600=1, replan ok 9602=1, replan failed 9603=0"
+          ],
+          "noMatch": [
+            "ts3fixes: unseenskipmeet result (switch on): would 9830=1, fixed 9601=1, errors 9611=0, cases 9600=1, replan ok 9602=1, replan failed 9603=0",
+            "ts3fixes: unseenskipmeet result (switch off): would 9830=1, fixed 9601=0, errors 9611=0, cases 9600=0, replan ok 9602=0, replan failed 9603=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL step 12 meet_force"
+          ],
+          "noMatch": [
+            "PASS force-unseenskipmeet",
+            "ts3fixes: FAIL unseenskipmeet"
+          ]
+        }
+      }
+    }
+  ]
+}
