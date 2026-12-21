@@ -99,7 +99,7 @@ namespace Ts3Agent
             {
                 m.SimDescription.Pregnancy.Continue(m, false);
                 sFplAfter = m.CareerManager.Occupation.PaidDaysOff;
-                r["line"] = "pregleaverefill force trigger (switch " + (on == true ? "on" : "off") + "): Pregnancy.Continue ran, paid days off " + sFplBefore + " -> " + sFplAfter;
+                r["line"] = "pregleaverefill force trigger, switch " + (on == true ? "on" : "off") + ": Pregnancy.Continue ran, paid days off " + sFplBefore + " -> " + sFplAfter;
                 return r;
             }
             if (sFplAfter < 0) throw new McpException("run op trigger first");
