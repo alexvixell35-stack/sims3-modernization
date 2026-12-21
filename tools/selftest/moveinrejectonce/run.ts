@@ -22,8 +22,8 @@ execFileSync(exe, [], { stdio: 'inherit' });
 const fail = (m: string) => { console.log('FAIL ' + m); process.exit(1); };
 const rd = (n: string) => readFileSync(join(SRC, n), 'utf8');
 const inst = rd('Instantiator.cs'), glue = rd('MoveInRejectOnce.cs'), fixes = rd('Fixes.cs');
-if (!inst.includes('[Tunable] public static bool kMoveInRejectOnce = false;')) fail('kMoveInRejectOnce must exist, default off');
-if (!inst.includes('[Tunable] public static bool kMoveInRejectOnceHousehold = false;')) fail('kMoveInRejectOnceHousehold must exist, default off');
+if (!inst.includes('[Tunable] public static bool kMoveInRejectOnce = true;')) fail('kMoveInRejectOnce must exist, default on');
+if (!inst.includes('[Tunable] public static bool kMoveInRejectOnceHousehold = true;')) fail('kMoveInRejectOnceHousehold must exist, default on');
 if (!fixes.includes('case "moveinrejectonce": return Instantiator.kMoveInRejectOnce;')) fail('moveinrejectonce not wired');
 if (!fixes.includes('case "moveinrejectoncehh": return Instantiator.kMoveInRejectOnceHousehold;')) fail('moveinrejectoncehh not wired');
 const tuned = fixes.slice(fixes.indexOf('internal static void ApplyTuned('));
@@ -37,7 +37,7 @@ if (!body.includes('if (d == MirCore.Skip)') || !body.includes('RejOrig();')) fa
 if (!body.includes('catch (Exception)') || !body.includes('d = MirCore.Ea;')) fail('RejHook: an error must fall back to EA');
 if (body.indexOf('sMirLastTick = now;') < 0 || body.indexOf('sMirLast = me;') < 0) fail('RejHook: every call must update the last Sim and tick');
 const bf = readFileSync(join(ROOT, 'tools', 'setup', 'build-fixes.ts'), 'utf8');
-if (!bf.includes('<kMoveInRejectOnce value="False" />') || !bf.includes('<kMoveInRejectOnceHousehold value="False" />')) fail('build-fixes.ts: both must ship False');
+if (!bf.includes('<kMoveInRejectOnce value="True" />') || !bf.includes('<kMoveInRejectOnceHousehold value="True" />')) fail('build-fixes.ts: both must ship True');
 console.log('wiring checks OK');
 
 // hand mutants: each must turn the selftest red
