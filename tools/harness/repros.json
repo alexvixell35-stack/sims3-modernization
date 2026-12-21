@@ -255753,5 +255753,166 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "musicboxreset-forced",
+    "bug": "GameObject.DoReset clears a MusicBox's use list without RemoveFromUseList, so a music box reset while a Sim uses it leaves +1 per user on the static per-lot sLotAutonomousDisableCounts and TestPlayAutonomous fails on that lot until the world is reloaded (docs/2411)",
+    "fix": "ts3fixes MusicBoxReset.cs musicboxreset: around MusicBox.DoReset the users still in the use list are taken off the lot's count after EA's reset (never below 0). Counters [12906] fixed, [12907] would (switch off), [12908] errors",
+    "save": "Baseline-BP (home lot of the active household, base game)",
+    "note": "Case trace [decompiled MusicBox / GameObject]: MusicBox.AddToUseList calls IncreaseAutonomousDisableCount (sets mRegisteredLotId = LotCurrent.LotId, count +1) then base.AddToUseList. GameObject.SetObjectToReset() -> DoRootReset -> (IsSimulating) DoReset(resetInformation); MusicBox.DoReset -> base GameObject.DoReset, which queues the users for reset and clears mActorsUsingMe directly (no RemoveFromUseList), so the +1 stays. The hook (MbrHook.ResetHook) reads the use list (1 user) and the lot id before EA's reset and calls MbrAfterReset: switch off -> [12907] +1 and EA's leak kept; on -> the lot's count -1, [12908] stays 0. Setup: a music box bought on the home lot (buy_object type MusicBox; @type:MusicBox is the newest bought one), the active Sim added to its use list with EA's own MusicBox.AddToUseList (the state a Sim holds while it winds or plays the box), then EA's public GameObject.SetObjectToReset() on the box (what a reset during use, a move of the box or a Sim reset does). The active Sim is reset with the box (EA queues the users). The same box is reused for the ON arm (EA's reset already cleared its use list).",
+    "expect": "OFF: musicboxreset_would >= 1 with EA's behaviour; ON: musicboxreset_fixed >= 1; musicboxreset_errors 0; 0 script errors",
+    "fixesRequire": "musicboxreset_would>=1,musicboxreset_fixed>=1,musicboxreset_errors<1",
+    "regexCases": {
+      "\"musicboxreset\":false": {
+        "match": [
+          "{\"applied\":\"ok\",\"musicboxreset\":false}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"ok\",\"musicboxreset\":true}"
+        ]
+      },
+      "\"musicboxreset_would\":[1-9]": {
+        "match": [
+          "{\"applied\":\"ok\",\"musicboxreset\":false,\"musicboxreset_would\":1,\"musicboxreset_errors\":0}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"ok\",\"musicboxreset\":false,\"musicboxreset_would\":0,\"musicboxreset_errors\":0}"
+        ]
+      },
+      "\"musicboxreset\":true": {
+        "match": [
+          "{\"applied\":\"ok\",\"musicboxreset\":true}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"ok\",\"musicboxreset\":false}"
+        ]
+      },
+      "\"musicboxreset_fixed\":[1-9]": {
+        "match": [
+          "{\"applied\":\"ok\",\"musicboxreset\":true,\"musicboxreset_fixed\":2,\"musicboxreset_errors\":0}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"ok\",\"musicboxreset\":true,\"musicboxreset_fixed\":0,\"musicboxreset_errors\":0}"
+        ]
+      },
+      "\"musicboxreset_errors\":0[,}]": {
+        "match": [
+          "{\"applied\":\"ok\",\"musicboxreset\":true,\"musicboxreset_errors\":0}",
+          "{\"applied\":\"ok\",\"musicboxreset_errors\":0,\"musicboxreset\":true}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"ok\",\"musicboxreset\":true,\"musicboxreset_errors\":1}",
+          "{\"applied\":\"ok\",\"musicboxreset\":true,\"musicboxreset_errors\":10}"
+        ]
+      }
+    },
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "musicboxreset": false
+        },
+        "mustMatch": "\"musicboxreset\":false",
+        "note": "OFF arm: switch read-back",
+        "waitS": 1
+      },
+      {
+        "cmd": "buy_object",
+        "args": {
+          "type": "MusicBox",
+          "free": true,
+          "near": "home",
+          "must_place": true
+        },
+        "waitS": 2,
+        "note": "a music box on the home lot"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "@type:MusicBox.AddToUseList",
+          "args": [
+            "@sim"
+          ]
+        },
+        "waitS": 1,
+        "note": "the active Sim uses the box: EA's AddToUseList, lot count +1"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "@type:MusicBox.SetObjectToReset",
+          "args": []
+        },
+        "waitS": 3,
+        "note": "EA's reset while in use: DoReset clears the use list without RemoveFromUseList"
+      },
+      {
+        "cmd": "patches",
+        "args": {},
+        "mustMatch": "\"musicboxreset_would\":[1-9]",
+        "note": "OFF: would-fix counted (EA behaviour unchanged)",
+        "waitS": 1
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "musicboxreset": true
+        },
+        "mustMatch": "\"musicboxreset\":true",
+        "note": "ON arm: switch read-back",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "@type:MusicBox.AddToUseList",
+          "args": [
+            "@sim"
+          ]
+        },
+        "waitS": 1,
+        "note": "the same box in use again (count +1)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "@type:MusicBox.SetObjectToReset",
+          "args": []
+        },
+        "waitS": 3,
+        "note": "EA's reset while in use: DoReset clears the use list without RemoveFromUseList"
+      },
+      {
+        "cmd": "patches",
+        "args": {},
+        "mustMatch": "\"musicboxreset_fixed\":[1-9]",
+        "note": "ON: fixed counted",
+        "waitS": 1
+      },
+      {
+        "cmd": "patches",
+        "args": {},
+        "mustMatch": "\"musicboxreset_errors\":0[,}]",
+        "note": "ON: errors 0",
+        "waitS": 1
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "remove_objects",
+        "args": {},
+        "waitS": 2,
+        "note": "the music box"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "musicboxreset": true
+        },
+        "note": "back to the branch default (Instantiator.cs)",
+        "waitS": 1
+      }
+    ]
   }
 ]
