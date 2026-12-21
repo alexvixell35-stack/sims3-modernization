@@ -379,6 +379,7 @@ namespace Ts3Fixes
                 case "lunacysocials": return EpLive(typeof(LunacyHook), 0);
                 case "maidactiveonly": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(SvfBurglarHook), 0), EpLive(typeof(SvfCleanHook), 0)), EpLive(typeof(SvfLectureHook), 1)), EpLive(typeof(SvfMaidHook), 1)), EpLive(typeof(SvfQuitHook), 1)), EpLive(typeof(SvfRepoHook), 0));
                 case "maidbonehildaquit": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(SvfBurglarHook), 0), EpLive(typeof(SvfCleanHook), 0)), EpLive(typeof(SvfLectureHook), 1)), EpLive(typeof(SvfMaidHook), 1)), EpLive(typeof(SvfQuitHook), 1)), EpLive(typeof(SvfRepoHook), 0));
+                case "maidinappropriatereg": return EpLive(typeof(MirHook), 1, "sMirWasAlone", sMirWasAlone, typeof(bool), "sMirList", sMirList, null);
                 case "maildogchaser": return EpLive(typeof(BMdHook), 1, "sMdDog", sMdDog, null);
                 case "maptagtaskalive": return EpJoin(EpLive(typeof(MtkCtlHook), 1), EpLive(typeof(MtkVisHook), 0));
                 case "mapviewkeep": return EpLive(typeof(MapViewKeepHook), 0);

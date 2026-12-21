@@ -14151,6 +14151,26 @@
       "what": "usage, build and test plan 12-17",
       "at": "2026-12-17T06:10:24.127Z",
       "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization"
+    },
+    {
+      "id": "doc-2510",
+      "kind": "doc",
+      "from": 2510,
+      "to": 2510,
+      "by": "svc-build-1221",
+      "what": "maidinappropriatereg: the inappropriate maid's nap, bubble bath and lick-dish actions get registered (EA's own static constructors)",
+      "at": "2026-12-21T23:30:00.000Z",
+      "worktree": "<worktree>"
+    },
+    {
+      "id": "fixes-13240",
+      "kind": "fixes",
+      "from": 13240,
+      "to": 13249,
+      "by": "svc-build-1221",
+      "what": "maidinappropriatereg 13240-13249 (registered / list dropped / errors; 13243-13249 spare)",
+      "at": "2026-12-21T23:30:00.000Z",
+      "worktree": "<worktree>"
     }
   ]
 }
