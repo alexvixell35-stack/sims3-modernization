@@ -4,7 +4,7 @@
 
 Switches (all default on): `disarmskill` + `disarmskillhh`, `canopicjars` + `canopicjarshh` (EA bugs, so household Sims too), `mummyleak`
 (no twin: the Sim it touches is the tomb's NPC mummy). Code: `mods/ts3fixes/src/TombFix1215.cs`, rules in `TombFix1215Core.cs`,
-self-check `tools/selftest/tmbfix1215`, status op `TombFix1215Check`. No counters, nothing saved.
+self-check `tools/selftest/tmbfix1215`, status op `TombFix1215Check`. Counters 23960-23969 (would / fixed / errors per fix), nothing saved.
 
 1. **disarmskill** [verified]. `TombTrap.Disarm.Run` calls `Skill.GetSkillLevel(Actor, SkillNames.Handiness)` and drops the result, then
    `MathHelpers.LinearInterpolate(0, max, kChanceToFailDisarmingForHandinessLevel0, ...Level10, 2f)`: the last argument is the constant 2,
@@ -26,3 +26,13 @@ self-check `tools/selftest/tmbfix1215`, status op `TombFix1215Check`. No counter
    does not remove `mTombMummy.SimDescription` from `Household.NpcHousehold`; `Sim.Destroy` and `Sim.Dispose` do not touch the household either, so the description stays
    as an orphan NPC. After a reset the sarcophagus stays `AlreadyCreated` and makes no new mummy, so only the leaked description results, one per cleanup.
    Pre-hook: the description is removed (when it is still in the NPC household) before EA's body, the same call `TombMummyDestroy` makes.
+
+## Forced repros (2026-12-21)
+- `disarmskill-force` and `canopicjars-force`, queue `tools/harness/queues/force-pr1139-1221.json`. Each turns the switch
+  off, forces the case with EA's own method (agent steps `disarmskill_force` / `canopicjars_force`), then on. Off must show
+  `verdict: BROKEN` and a would counter, on `verdict: FIXED` and a fixed counter. `TombFix1215Check result <switch>` writes
+  one line per fix to ts3native.log.
+- mummyleak has no forced job: it needs a tomb sarcophagus reset in a World Adventures world. It shows in normal play as
+  `mummyleak_would` / `mummyleak_fixed`. Note: upstream `sarcmummynpc` (TreasureSpawn74.cs, docs/607 §3) hooks the same
+  `Sarcophagus.CommonCleanup` for the same leak; with both on, the first one removes the description.
+- Built from code, not yet run in game.

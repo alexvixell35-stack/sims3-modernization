@@ -27,7 +27,10 @@ namespace Ts3Fixes
     //  mummyleak    Sarcophagus.CommonCleanup (Dispose, DoReset) destroys the tomb mummy without removing its description from
     //               Household.NpcHousehold (Sim.Destroy / Dispose do not); the sibling TombMummyDestroy removes it first.
     //               Pre-hook: do the same removal EA does there.
-    // Numbers are statics read by TombFix1215Check.
+    // Counters (block 23960-23999, 23970-23999 spare): disarmskill 23960 would (a registered Sim's Handiness read with the
+    // runtime switch off: EA's level-2 chance kept) / 23961 chance set / 23962 errors / 23963 Disarm.Run registrations;
+    // canopicjars 23964 would / 23965 list trimmed / 23966 errors; mummyleak 23967 would / 23968 description removed /
+    // 23969 errors. Each would is counted by the same read-only test the fix makes. TombFix1215Check status / result.
     public static partial class Fixes
     {
         const BindingFlags kTb15Static = BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public;
@@ -37,12 +40,14 @@ namespace Ts3Fixes
         static bool sTb15HaveOrig;
         static readonly List<Sim> sTb15Claims = new List<Sim>();
         static int sTb15LogFrom = -1, sTb15LogTo = -1;
-        static int sTb15Claimed, sTb15Set, sTb15Trim, sTb15Desc, sTb15Errors;
+        const int kTb15DisWould = 23960, kTb15DisSet = 23961, kTb15DisErr = 23962, kTb15DisClaim = 23963;
+        const int kTb15JarWould = 23964, kTb15JarTrim = 23965, kTb15JarErr = 23966;
+        const int kTb15MumWould = 23967, kTb15MumDesc = 23968, kTb15MumErr = 23969;
         static float sTb15LastChance = -1f;
 
-        static bool Tb15On(string sw, string hh, Sim a)
+        // The fix's scope for this Sim (the hh twin for household / selected Sims), whatever the base switch says
+        static bool Tb15Scope(string hh, Sim a)
         {
-            if (!ShortcutOn(sw)) return false;
             return hh == null || ShortcutOn(hh) || a == null || !IsPlayerDesc(a.SimDescription);
         }
 
@@ -83,13 +88,14 @@ namespace Ts3Fixes
                     sTb15F10.SetValue(null, sTb15Orig10);
                 }
             }
-            catch (Exception) { sTb15Errors++; }
+            catch (Exception) { PatchCounters()[kTb15DisErr]++; }
         }
 
-        // Disarm.Run starts for this Sim: register it (true) when the fix is on for it; Tb15Release ends it
+        // Disarm.Run starts for this Sim: register it (true) when the fix covers it, switch on or off (off: the Handiness read
+        // only counts "would"); Tb15Release ends it
         static bool Tb15Claim(Sim who)
         {
-            if (who == null || sTb15F0 == null || sTb15F10 == null || !Tb15On("disarmskill", "disarmskillhh", who)) return false;
+            if (who == null || sTb15F0 == null || sTb15F10 == null || !Tb15Scope("disarmskillhh", who)) return false;
             if (!sTb15HaveOrig)
             {
                 sTb15Orig0 = (float)sTb15F0.GetValue(null);
@@ -97,7 +103,7 @@ namespace Ts3Fixes
                 sTb15HaveOrig = true;
             }
             sTb15Claims.Add(who);
-            sTb15Claimed++;
+            PatchCounters()[kTb15DisClaim]++;
             return true;
         }
 
@@ -118,7 +124,7 @@ namespace Ts3Fixes
                     who = ((InteractionInstance)(object)this).InstanceActor as Sim;
                     claimed = Tb15Claim(who);
                 }
-                catch (Exception) { sTb15Errors++; claimed = false; }
+                catch (Exception) { PatchCounters()[kTb15DisErr]++; claimed = false; }
                 try { return RunOrig(); }
                 finally { if (claimed) Tb15Release(who); }
             }
@@ -134,16 +140,20 @@ namespace Ts3Fixes
                 {
                     try
                     {
-                        if (sTb15Claims.Contains(actor))
+                        if (sTb15Claims.Contains(actor) && !ShortcutOn("disarmskill"))
+                        {
+                            if (level != 2) PatchCounters()[kTb15DisWould]++;  // switch off: EA interpolates at 2 for this Sim
+                        }
+                        else if (sTb15Claims.Contains(actor))
                         {
                             float v = TombFix1215Core.FailChance(level, SkillManager.GetMaximumSupportedSkillLevel(SkillNames.Handiness), sTb15Orig0, sTb15Orig10);
                             sTb15F0.SetValue(null, v);
                             sTb15F10.SetValue(null, v);
                             sTb15LastChance = v;
-                            sTb15Set++;
+                            PatchCounters()[kTb15DisSet]++;
                         }
                     }
-                    catch (Exception) { sTb15Errors++; }
+                    catch (Exception) { PatchCounters()[kTb15DisErr]++; }
                 }
                 return level;
             }
@@ -157,14 +167,15 @@ namespace Ts3Fixes
                 List<CollectableRelic> list = JarsOrig(sim, setInUse);
                 try
                 {
-                    if (list != null && list.Count > 5 && Tb15On("canopicjars", "canopicjarshh", sim))
+                    if (list != null && list.Count > 5 && Tb15Scope("canopicjarshh", sim) && !ShortcutOn("canopicjars")) PatchCounters()[kTb15JarWould]++;
+                    else if (list != null && list.Count > 5 && Tb15Scope("canopicjarshh", sim))
                     {
                         int keep = TombFix1215Core.KeepJars(list.Count);
                         list.RemoveRange(keep, list.Count - keep);
-                        sTb15Trim++;
+                        PatchCounters()[kTb15JarTrim]++;
                     }
                 }
-                catch (Exception) { sTb15Errors++; }
+                catch (Exception) { PatchCounters()[kTb15JarErr]++; }
                 return list;
             }
             public List<CollectableRelic> JarsOrig(Sim sim, bool setInUse) { return null; } // receives Sarcophagus.GetMummyIngredients's original body
@@ -179,13 +190,17 @@ namespace Ts3Fixes
                     Sim mummy = sTb15Mummy.GetValue((Sarcophagus)(object)this) as Sim;
                     Household npc = Household.NpcHousehold;
                     SimDescription d = mummy == null ? null : mummy.SimDescription;
-                    if (ShortcutOn("mummyleak") && npc != null && d != null && TombFix1215Core.RemoveDesc(true, npc.Contains(d)))
+                    if (npc != null && d != null && TombFix1215Core.RemoveDesc(true, npc.Contains(d)))
                     {
-                        npc.Remove(d);
-                        sTb15Desc++;
+                        if (!ShortcutOn("mummyleak")) PatchCounters()[kTb15MumWould]++;  // switch off: the description stays
+                        else
+                        {
+                            npc.Remove(d);
+                            PatchCounters()[kTb15MumDesc]++;
+                        }
                     }
                 }
-                catch (Exception) { sTb15Errors++; }
+                catch (Exception) { PatchCounters()[kTb15MumErr]++; }
                 CleanOrig();
             }
             public void CleanOrig() { } // receives Sarcophagus.CommonCleanup's original body
@@ -204,13 +219,33 @@ namespace Ts3Fixes
             return m.Count == 0 ? "none" : string.Join("; ", m.ToArray());
         }
 
-        // 'status': swaps in place (5 on a full install), refused ones, how often each fix changed EA's result this session
+        // 'status': swaps in place (5 on a full install), refused ones, how often each fix changed EA's result this session.
+        // 'result' / 'result <switch>': one line per fix, also written to ts3native.log for the queues' logRequire:
+        //   "<switch> result (switch on|off): would <slot>=n, fixed <slot>=n, errors <slot>=n" (disarmskill adds the registrations).
         public static string TombFix1215Check(string op)
         {
-            if (op != "status") return "tombfix1215 <status>";
+            int[] c = PatchCounters();
+            if (op == "result" || op.StartsWith("result "))
+            {
+                string only = op.Length > 7 ? op.Substring(7).Trim() : "";
+                string all = "";
+                string[] sws = { "disarmskill", "canopicjars", "mummyleak" };
+                int[] w = { kTb15DisWould, kTb15JarWould, kTb15MumWould };
+                for (int i = 0; i < sws.Length; i++)
+                {
+                    if (only.Length != 0 && only != sws[i]) continue;
+                    string line = sws[i] + " result (switch " + (ShortcutOn(sws[i]) ? "on" : "off") + "): would " + w[i] + "=" + c[w[i]]
+                        + ", fixed " + (w[i] + 1) + "=" + c[w[i] + 1] + ", errors " + (w[i] + 2) + "=" + c[w[i] + 2]
+                        + (i == 0 ? ", registered " + kTb15DisClaim + "=" + c[kTb15DisClaim] : "");
+                    DiagLine(line);
+                    all += (all.Length == 0 ? "" : "\n") + line;
+                }
+                return all.Length == 0 ? "tombfix1215: no switch " + only : all;
+            }
+            if (op != "status") return "tombfix1215 <status|result [switch]>";
             return "tombfix1215: status hooks=" + (EpSwapCount(typeof(Tb15DisarmHook)) + EpSwapCount(typeof(Tb15SkillHook)) + EpSwapCount(typeof(Tb15JarHook)) + EpSwapCount(typeof(Tb15MummyHook))) + "/5 missed=" + Tb15Missed()
-                + " claimed=" + sTb15Claimed + " chanceset=" + sTb15Set + " lastchance=" + sTb15LastChance + " claims-open=" + sTb15Claims.Count
-                + " jarstrim=" + sTb15Trim + " mummydesc=" + sTb15Desc + " errors=" + sTb15Errors
+                + " claimed=" + c[kTb15DisClaim] + " chanceset=" + c[kTb15DisSet] + " lastchance=" + sTb15LastChance + " claims-open=" + sTb15Claims.Count
+                + " jarstrim=" + c[kTb15JarTrim] + " mummydesc=" + c[kTb15MumDesc] + " errors=" + (c[kTb15DisErr] + c[kTb15JarErr] + c[kTb15MumErr])
                 + " switches=" + (ShortcutOn("disarmskill") ? "1" : "0") + (ShortcutOn("canopicjars") ? "1" : "0") + (ShortcutOn("mummyleak") ? "1" : "0");
         }
     }

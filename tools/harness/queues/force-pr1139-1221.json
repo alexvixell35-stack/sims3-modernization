@@ -1,0 +1,155 @@
+{
+  "note": "PR 1139 forced repros (2026-12-21): disarmskill and canopicjars of docs/2062, each switch off then on at runtime (ApplyTombFix1215 installs every hook at load, so no proof package is needed). mummyleak has no forced job (needs a tomb sarcophagus reset in a World Adventures world; counters only). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-disarmskill",
+      "note": "[est 8 min] disarmskill off then on (runtime switch, default on; the hook is installed at load whatever the switch): forced case, off = would 23960, on = fixed.",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "disarmskill-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kDisarmSkill(, |$)": 1,
+        "^ts3fixes: disarmskill result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: disarmskill result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: disarmskill result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kDisarmSkill(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kDisarmSkill, kZzz",
+            "ts3fixes: settings on: kDisarmSkill"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kDisarmSkillHh, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: disarmskill result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: disarmskill result (switch off): would 23960=1, fixed 23961=0, errors 23962=0, registered 23963=2"
+          ],
+          "noMatch": [
+            "ts3fixes: disarmskill result (switch off): would 23960=0, fixed 23961=0, errors 23962=0, registered 23963=2",
+            "ts3fixes: disarmskill result (switch on): would 23960=1, fixed 23961=1, errors 23962=0, registered 23963=2",
+            "disarmskill result (switch off): would 23960=1, fixed 23961=0, errors 23962=0, registered 23963=2"
+          ]
+        },
+        "^ts3fixes: disarmskill result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: disarmskill result (switch on): would 23960=1, fixed 23961=1, errors 23962=0, registered 23963=2"
+          ],
+          "noMatch": [
+            "ts3fixes: disarmskill result (switch on): would 23960=1, fixed 23961=0, errors 23962=0, registered 23963=2",
+            "ts3fixes: disarmskill result (switch off): would 23960=1, fixed 23961=0, errors 23962=0, registered 23963=2",
+            "disarmskill result (switch on): would 23960=1, fixed 23961=1, errors 23962=0, registered 23963=2"
+          ]
+        },
+        "^ts3fixes: disarmskill result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: disarmskill result (switch on): would 23960=1, fixed 23961=1, errors 23962=2"
+          ],
+          "noMatch": [
+            "ts3fixes: disarmskill result (switch on): would 23960=1, fixed 23961=1, errors 23962=0, registered 23963=2",
+            "ts3fixes: disarmskill result (switch off): would 23960=1, fixed 23961=0, errors 23962=0, registered 23963=2"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    },
+    {
+      "id": "force-canopicjars",
+      "note": "[est 8 min] canopicjars off then on (runtime switch, default on; the hook is installed at load whatever the switch): forced case, off = would 23964, on = fixed.",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "canopicjars-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kCanopicJars(, |$)": 1,
+        "^ts3fixes: canopicjars result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: canopicjars result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: canopicjars result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kCanopicJars(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kCanopicJars, kZzz",
+            "ts3fixes: settings on: kCanopicJars"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kCanopicJarsHh, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: canopicjars result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: canopicjars result (switch off): would 23964=1, fixed 23965=0, errors 23966=0"
+          ],
+          "noMatch": [
+            "ts3fixes: canopicjars result (switch off): would 23964=0, fixed 23965=0, errors 23966=0",
+            "ts3fixes: canopicjars result (switch on): would 23964=1, fixed 23965=1, errors 23966=0",
+            "canopicjars result (switch off): would 23964=1, fixed 23965=0, errors 23966=0"
+          ]
+        },
+        "^ts3fixes: canopicjars result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: canopicjars result (switch on): would 23964=1, fixed 23965=1, errors 23966=0"
+          ],
+          "noMatch": [
+            "ts3fixes: canopicjars result (switch on): would 23964=1, fixed 23965=0, errors 23966=0",
+            "ts3fixes: canopicjars result (switch off): would 23964=1, fixed 23965=0, errors 23966=0",
+            "canopicjars result (switch on): would 23964=1, fixed 23965=1, errors 23966=0"
+          ]
+        },
+        "^ts3fixes: canopicjars result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: canopicjars result (switch on): would 23964=1, fixed 23965=1, errors 23966=2"
+          ],
+          "noMatch": [
+            "ts3fixes: canopicjars result (switch on): would 23964=1, fixed 23965=1, errors 23966=0",
+            "ts3fixes: canopicjars result (switch off): would 23964=1, fixed 23965=0, errors 23966=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}
