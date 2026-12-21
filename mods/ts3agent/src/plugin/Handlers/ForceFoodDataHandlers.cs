@@ -38,6 +38,7 @@ namespace Ts3Agent
         const BindingFlags kFdfAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
         delegate void FdfUndoStep();
         delegate string FdfLook();
+        delegate bool FdfUseUpFn(Sim sim, ref List<Ingredient> chosenIngredients);  // EA's private UseUpIngredientsForOneServing called like the game calls it, so the swapped hook runs
 
         static string sFdfCase, sFdfFacts;
         static readonly List<FdfUndoStep> sFdfUndo = new List<FdfUndoStep>();
@@ -345,9 +346,9 @@ namespace Ts3Agent
             MethodInfo m = typeof(Recipe).GetMethod("UseUpIngredientsForOneServing", kFdfAll, null, new Type[] { typeof(Sim), typeof(List<Ingredient>).MakeByRefType() }, null);
             if (m == null) throw new McpException("ingrpickfirst_force: Recipe.UseUpIngredientsForOneServing not found");
             int funds = sFdfSim.Household.FamilyFunds, bills = sFdfSim.UnpaidBills;
-            object[] args = { sFdfSim, new List<Ingredient>() };
-            bool ok = (bool)m.Invoke(sFdfRecipe, args);
-            List<Ingredient> used = args[1] as List<Ingredient> ?? new List<Ingredient>();
+            List<Ingredient> used = new List<Ingredient>();
+            bool ok = ((FdfUseUpFn)Delegate.CreateDelegate(typeof(FdfUseUpFn), sFdfRecipe, m))(sFdfSim, ref used);  // bind-ok: private concrete method; MethodInfo.Invoke on the swapped body throws TargetException
+            if (used == null) used = new List<Ingredient>();
             foreach (Ingredient x in used) { Ingredient y = x; if (y != sFdfSpec && y != sFdfGen) sFdfUndo.Add(delegate { if (!y.HasBeenDestroyed) y.Destroy(); }); }
             bool spec = used.Contains(sFdfSpec), gen = used.Contains(sFdfGen);
             int paid = funds - sFdfSim.Household.FamilyFunds + sFdfSim.UnpaidBills - bills;
