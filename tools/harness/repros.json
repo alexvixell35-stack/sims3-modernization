@@ -255753,5 +255753,195 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "loyaldoghuman-force",
+    "bug": "FireSource.ReactToFire.TryLoyalDogSaving picks the Sim to save from lot.GetObjectsInRoom<Sim>(fire room) with only ChildOrAbove: a cat or another dog in the room passes, so the Loyal dog barks at and 'saves' the pet instead of alerting the human (docs/2563)",
+    "fix": "ts3fixes LoyalDogHuman.cs: loyaldoghuman (ON by default) adds IsHuman to EA's room filter",
+    "save": "any world (Baseline-SV-Spring; the household adopts a dog and a cat)",
+    "note": "Case trace: DoDogReaction calls TryLoyalDogSaving first; it returns false without the LoyalPet trait, outdoors, off a lot, or with an empty room list, else picks a random room Sim (not the dog, ChildOrAbove) and pushes DogBark at it plus PetRunAwayFromFire with SimToBeSaved (90 %); only on false does the dog fall back to its plain bark/run-away. loyaldoghuman_force puts the Loyal dog, a grown cat and the human beside one indoor object (the fire object: EA reads only IsOutside, LotCurrent, RoomId), checks all three share its room, and runs EA's TryLoyalDogSaving up to 8 times, cancelling the dog's queue after each. Off: EA's 1-in-2 pick hits the cat within 8 tries (miss chance 1/256). On: the human every time. Built 2026-12-21 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (bark at a pet), would 14390 >= 1. on: 'verdict: FIXED' (the human all 8 tries), fixed 13530 >= 1. errors 13532 = 0",
+    "switches": [
+      "loyaldoghuman"
+    ],
+    "steps": [
+      {
+        "cmd": "pet_adopt",
+        "setup": true,
+        "args": {
+          "active": true,
+          "species": "dog"
+        },
+        "waitS": 4,
+        "note": "a grown dog joins the active household"
+      },
+      {
+        "cmd": "pet_adopt",
+        "args": {
+          "active": true,
+          "species": "cat"
+        },
+        "waitS": 4,
+        "note": "a grown cat joins too: the pet EA can pick"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "loyaldoghuman": false
+        },
+        "waitS": 1,
+        "mustMatch": "\"loyaldoghuman\":false",
+        "note": "off arm: EA's code"
+      },
+      {
+        "cmd": "loyaldoghuman_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 3,
+        "note": "dog (Loyal), cat and human in one indoor room"
+      },
+      {
+        "cmd": "loyaldoghuman_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 0
+      },
+      {
+        "cmd": "loyaldoghuman_force",
+        "args": {
+          "op": "read"
+        },
+        "waitS": 0,
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LoyalDogHumanCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "waitS": 0,
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "loyaldoghuman": true
+        },
+        "waitS": 1,
+        "mustMatch": "\"loyaldoghuman\":true",
+        "note": "on arm: the fix (hook installed at load)"
+      },
+      {
+        "cmd": "loyaldoghuman_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 3,
+        "note": "the same three again (nothing was used up)"
+      },
+      {
+        "cmd": "loyaldoghuman_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 0
+      },
+      {
+        "cmd": "loyaldoghuman_force",
+        "args": {
+          "op": "read"
+        },
+        "waitS": 0,
+        "mustMatch": "\\(switch on\\).*verdict: FIXED"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LoyalDogHumanCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "waitS": 0,
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "loyaldoghuman": true
+        },
+        "waitS": 1,
+        "note": "back to the default (on)"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "loyaldoghuman": true
+        },
+        "note": "default on"
+      }
+    ],
+    "regexCases": {
+      "\"loyaldoghuman\":false": {
+        "match": [
+          "{\"loyaldoghuman\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"loyaldoghuman\":true,\"x\":false}"
+        ]
+      },
+      "\"loyaldoghuman\":true": {
+        "match": [
+          "{\"loyaldoghuman\":true,\"x\":false}"
+        ],
+        "noMatch": [
+          "{\"loyaldoghuman\":false,\"x\":true}"
+        ]
+      },
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\":\"loyaldoghuman force (switch off): dog Rex, 1 tries: bark at a pet 1, at the human 0, none 0; verdict: BROKEN\",\"would\":1,\"fixed\":0,\"nohuman\":0,\"errors\":0}"
+        ],
+        "noMatch": [
+          "{\"line\":\"loyaldoghuman force (switch on): dog Rex, 8 tries: bark at a pet 0, at the human 8, none 0; verdict: FIXED\",\"would\":0,\"fixed\":8,\"nohuman\":0,\"errors\":0}",
+          "{\"line\":\"loyaldoghuman force (switch off): dog Rex, 8 tries: bark at a pet 0, at the human 8, none 0; verdict: FIXED\",\"would\":0,\"fixed\":8,\"nohuman\":0,\"errors\":0}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\":\"loyaldoghuman force (switch on): dog Rex, 8 tries: bark at a pet 0, at the human 8, none 0; verdict: FIXED\",\"would\":0,\"fixed\":8,\"nohuman\":0,\"errors\":0}"
+        ],
+        "noMatch": [
+          "{\"line\":\"loyaldoghuman force (switch off): dog Rex, 1 tries: bark at a pet 1, at the human 0, none 0; verdict: BROKEN\",\"would\":1,\"fixed\":0,\"nohuman\":0,\"errors\":0}",
+          "{\"line\":\"loyaldoghuman force (switch on): dog Rex, 1 tries: bark at a pet 1, at the human 0, none 0; verdict: BROKEN\",\"would\":1,\"fixed\":0,\"nohuman\":0,\"errors\":0}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "loyaldoghuman result (switch off): would 14390=1, fixed 13530=0, errors 13532=0, no human in room 13531=0"
+        ],
+        "noMatch": [
+          "loyaldoghuman result (switch off): would 14390=0, fixed 13530=0, errors 13532=0, no human in room 13531=0",
+          "loyaldoghuman result (switch on): would 14390=1, fixed 13530=1, errors 13532=0, no human in room 13531=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "loyaldoghuman result (switch on): would 14390=1, fixed 13530=1, errors 13532=0, no human in room 13531=0"
+        ],
+        "noMatch": [
+          "loyaldoghuman result (switch on): would 14390=1, fixed 13530=0, errors 13532=0, no human in room 13531=0",
+          "loyaldoghuman result (switch on): would 14390=1, fixed 13530=1, errors 13532=2, no human in room 13531=0",
+          "loyaldoghuman result (switch off): would 14390=1, fixed 13530=0, errors 13532=0, no human in room 13531=0"
+        ]
+      }
+    }
   }
 ]

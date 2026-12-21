@@ -28,11 +28,11 @@ namespace Ts3Fixes
     // save change; CLAUDE.md, docs/1024).
     //
     // Counters: [13530] rescue aimed at a human (the room had pets), [13531] no human in the room (EA would have picked a pet),
-    // [13532] errors (EA's body runs).
+    // [13532] errors (EA's body runs), [14390] would (switch off: the room had pets among EA's candidates; EA's body runs).
     // Check: LoyalDogHumanChecks.cs.
     public static partial class Fixes
     {
-        const int kLdhHuman = 13530, kLdhNoHuman = 13531, kLdhErrors = 13532;
+        const int kLdhHuman = 13530, kLdhNoHuman = 13531, kLdhErrors = 13532, kLdhWould = 14390;
         static readonly FieldInfo sLdhChance = typeof(FireSource.ReactToFire).GetField("kHumanFollowChance", BindingFlags.NonPublic | BindingFlags.Static);
 
         static void ApplyLoyalDogHuman()
@@ -52,7 +52,7 @@ namespace Ts3Fixes
         {
             public bool TryLoyalDogSavingHook(GameObject fire)
             {
-                if (!ShortcutOn("loyaldoghuman")) return TryLoyalDogSavingOrig(fire);
+                bool on = ShortcutOn("loyaldoghuman");
                 int[] c = PatchCounters();
                 Sim actor, sim = null;
                 try
@@ -60,19 +60,20 @@ namespace Ts3Fixes
                     object self = this;
                     actor = ((FireSource.ReactToFire)self).Actor;
                     if (actor == null || fire == null || fire is Sim) return TryLoyalDogSavingOrig(fire);  // EA's own path for a burning Sim
-                    if (!actor.TraitManager.HasElement(TraitNames.LoyalPet) || fire.IsOutside) return false;
-                    Lot lot = fire.LotCurrent;
-                    if (lot == null) return false;
-                    List<Sim> room = lot.GetObjectsInRoom<Sim>(fire.RoomId);
-                    if (room == null) return false;
+                    // EA's early outs and room filter (read-only, the same steps on and off), so the off arm counts the case too
+                    List<Sim> room = null;
+                    if (actor.TraitManager.HasElement(TraitNames.LoyalPet) && !fire.IsOutside && fire.LotCurrent != null) room = fire.LotCurrent.GetObjectsInRoom<Sim>(fire.RoomId);
                     List<Sim> list = new List<Sim>();
                     bool pets = false;
-                    foreach (Sim s in room)
-                    {
-                        if (s == null || s.SimDescription == null) continue;
-                        if (LdhCandidate(s == actor, s.SimDescription.ChildOrAbove, s.IsHuman)) list.Add(s);
-                        else if (s != actor && s.SimDescription.ChildOrAbove) pets = true;
-                    }
+                    if (room != null)
+                        foreach (Sim s in room)
+                        {
+                            if (s == null || s.SimDescription == null) continue;
+                            if (LdhCandidate(s == actor, s.SimDescription.ChildOrAbove, s.IsHuman)) list.Add(s);
+                            else if (s != actor && s.SimDescription.ChildOrAbove) pets = true;
+                        }
+                    if (!on) { if (pets) c[kLdhWould]++; return TryLoyalDogSavingOrig(fire); }
+                    if (room == null) return false;
                     if (list.Count == 0) { if (pets) c[kLdhNoHuman]++; return false; }
                     if (pets) c[kLdhHuman]++;
                     sim = RandomUtil.GetRandomObjectFromList(list);

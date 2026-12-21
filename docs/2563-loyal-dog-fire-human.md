@@ -41,10 +41,12 @@ candidate filter.
 | 13530 | rescue aimed at a human while the room also had pets |
 | 13531 | no human in the room (EA would have picked a pet), dog falls through to its fire reaction |
 | 13532 | errors (EA's body runs) |
+| 14390 | would: switch off, pets among EA's rescue candidates (EA's body runs) |
 
 ## Proof status
 
-Not run in game. Offline: build and the rows in `LoyalDogHumanCheck`. Forced repro to run later: put a Loyal dog, a cat
-and an adult Sim in one room and start a fire there. Repeat the reaction (or call `TryLoyalDogSaving` through
-reflection) about 20 times and read the target of the pushed `DogBark`. Off: the cat is the target in some runs. On: never,
-and 13530 counts up.
+Forced repro `loyaldoghuman-force`, queue `tools/harness/queues/force-loyaldoghuman-1221.json` (Baseline-SV-Spring).
+The household adopts a dog and a cat. The agent step `loyaldoghuman_force` puts the Loyal dog, the cat and the human in one
+indoor room and runs EA's `TryLoyalDogSaving` up to 8 times. Off: the dog barks at the cat, `loyaldoghuman_would` (14390)
+counts. On: the human every time, `loyaldoghuman_fixed` (13530) counts; errors (13532) stay 0. Built from code, not yet run
+in game.
