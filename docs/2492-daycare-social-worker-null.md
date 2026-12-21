@@ -36,11 +36,12 @@ Every household: an EA bug fix; nothing is teleported, faked or saved differentl
 
 13140 checks run over `ChildSims` (EA would have thrown), 13141 watch flags cleared that EA's body left set (it threw, or
 returned early with no social-worker service), 13142 errors. `Fixes.DaycareSocialNullCheck(what)`: hooks n/1, switch, the
-service, households, daycares with an id EA would throw on, households under watch.
+service, households, daycares with an id EA would throw on, households under watch. 14070 (would): switch off, an id EA
+throws on seen, EA's body run.
 
-## 4. Proof plan (forced repro, not run)
+## 4. Proof (forced repro, built 2026-12-21 from code, not yet run in game)
 
-On the active household's daycare lot during a workday, with a monitored child: dematerialize that child (or add a fake id
-to the situation's `mChildMonitors` by reflection), call `SetSocialWorkerTrigger(adult, Hunger)`, then invoke the private
-`TriggerSocialWorkerForChildAbuse` by reflection. Off: a script error (NullReferenceException) and the watch flag still true.
-On: no error, the flag false, counter 13140 +1.
+Repro `daycaresocialnull-force`, queue `tools/harness/queues/force-daycaresocialnull-1221.json` (Baseline-SV-Spring).
+The agent step `daycaresocialnull_force` puts an EA daycare situation with one child id that has no Sim on an NPC lot, sets
+the watch flag and runs EA's method. Off: it throws and the flag stays set, counter 14070 (would) +1. On: no throw, the flag
+is clear, 13140 (fixed) +1, 13142 (errors) stays 0. `DaycareSocialNullCheck("result")` logs the counter line.

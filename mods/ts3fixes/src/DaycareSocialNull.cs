@@ -22,10 +22,11 @@ namespace Ts3Fixes
     // cleared at the end, as EA's body does when it does not throw. Every household (an EA bug fix; nothing teleported,
     // faked or saved differently). The hook goes in only when the switch is on at load.
     // Counters [13140] checks run over ChildSims (EA would have thrown), [13141] watch flags cleared after EA's body threw or
-    // returned without clearing it, [13142] errors.
+    // returned without clearing it, [13142] errors, [14070] would: switch off at runtime, a bad daycare id seen and EA's
+    // body run (the same read-only scan as the on path; it runs only when EA's 2 h alarm fires).
     public static partial class Fixes
     {
-        const int kDsnOwn = 13140, kDsnCleared = 13141, kDsnErrors = 13142;
+        const int kDsnOwn = 13140, kDsnCleared = 13141, kDsnErrors = 13142, kDsnWould = 14070;
         static readonly FieldInfo sDsnWatch = typeof(Household).GetField("mbHouseholdUnderSocialServiceWatch", kInstAll);
         static PropertyInfo sDsnInstance;
 
@@ -105,9 +106,16 @@ namespace Ts3Fixes
                 }
             }
             catch (Exception e) { return "daycaresocialnull " + what + ": scan failed: " + e.GetType().Name; }
+            if (what == "result")
+            {
+                string line = "daycaresocialnull result (switch " + (ShortcutOn("daycaresocialnull") ? "on" : "off") + "): would " + kDsnWould + "=" + c[kDsnWould]
+                    + ", fixed " + kDsnOwn + "=" + c[kDsnOwn] + ", errors " + kDsnErrors + "=" + c[kDsnErrors] + ", cleared " + kDsnCleared + "=" + c[kDsnCleared];
+                DiagLine(line);
+                return line;
+            }
             return "daycaresocialnull " + what + ": hooks=" + EpSwapCount(typeof(DsnHook)) + "/1 switch=" + (ShortcutOn("daycaresocialnull") ? 1 : 0)
                 + " service=" + (DsnService() != null ? 1 : 0) + " households=" + households + " baddaycare=" + bad + " underwatch=" + watched
-                + " own=" + c[kDsnOwn] + " cleared=" + c[kDsnCleared] + " errors=" + c[kDsnErrors];
+                + " would=" + c[kDsnWould] + " own=" + c[kDsnOwn] + " cleared=" + c[kDsnCleared] + " errors=" + c[kDsnErrors];
         }
 
         // Swapped onto Household.TriggerSocialWorkerForChildAbuse: `this` is EA's household.
@@ -115,10 +123,15 @@ namespace Ts3Fixes
         {
             public void TriggerHook()
             {
-                if (!ShortcutOn("daycaresocialnull")) { TriggerOrig(); return; }
                 Household hh = (Household)(object)this;
                 bool bad = false;
                 try { bad = DsnAnyBad(hh); } catch (Exception) { PatchCounters()[kDsnErrors]++; }
+                if (!ShortcutOn("daycaresocialnull"))
+                {
+                    if (bad) PatchCounters()[kDsnWould]++;
+                    TriggerOrig();
+                    return;
+                }
                 try
                 {
                     if (DaycareSocialNullCore.Decide(true, bad) == DaycareSocialNullCore.kEa) { TriggerOrig(); return; }
