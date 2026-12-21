@@ -3425,7 +3425,7 @@ namespace Ts3Fixes
                 case "unigradkeep": return Instantiator.kUniGradKeep;
                 case "bsrefund": return Instantiator.kBsRefund;
                 case "boobytrapsnitch": return Instantiator.kBoobyTrapSnitch;  // EA bug fix, off (BoobyTrapSnitch.cs, docs/2149): one booby trap or stink bomb is punished once, not once per Sim walking in
-                case "boobytrapsnitchhh": return Instantiator.kBoobyTrapSnitchHh;  // the same for household and selected pranksters, off
+                case "boobytrapsnitchhh": return Instantiator.kBoobyTrapSnitchHh;  // the same for household and selected pranksters, ON (EA intent, 2026-12-21)
                 case "comboprotest": return Instantiator.kComboProtest;
                 case "combovenue": return Instantiator.kComboVenue;
                 case "combosituation": return Instantiator.kComboSituation;

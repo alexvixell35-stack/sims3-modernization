@@ -1089,8 +1089,8 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kHsGradKeep value="True" />
     <kUniGradKeep value="False" />
     <kBsRefund value="False" />
-    <kBoobyTrapSnitch value="False" />
-    <kBoobyTrapSnitchHh value="False" />
+    <kBoobyTrapSnitch value="True" />
+    <kBoobyTrapSnitchHh value="True" />
     <kComboProtest value="True" />
     <kComboVenue value="False" />
     <kComboSituation value="True" />
