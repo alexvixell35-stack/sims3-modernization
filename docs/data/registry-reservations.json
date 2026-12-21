@@ -14151,6 +14151,26 @@
       "what": "usage, build and test plan 12-17",
       "at": "2026-12-17T06:10:24.127Z",
       "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization"
+    },
+    {
+      "id": "doc-2563",
+      "kind": "doc",
+      "from": 2563,
+      "to": 2563,
+      "by": "build-1221",
+      "what": "loyaldoghuman: Loyal dog fire rescue picks a pet",
+      "at": "2026-12-21T12:00:00.000Z",
+      "worktree": "<worktree>"
+    },
+    {
+      "id": "fixes-13530",
+      "kind": "fixes",
+      "from": 13530,
+      "to": 13532,
+      "by": "build-1221",
+      "what": "loyaldoghuman 13530-13532",
+      "at": "2026-12-21T12:00:00.000Z",
+      "worktree": "<worktree>"
     }
   ]
 }
