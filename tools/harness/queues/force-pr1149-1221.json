@@ -1,0 +1,81 @@
+{
+  "note": "Forced repros for PR 1149 (2026-12-21): carpoolgoingwork off then on (runtime switch, default on). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-carpoolgoingwork",
+      "note": "[est 6 min] carpoolgoingwork off then on (runtime switch, default on): EA's IsSimGoingToWork for an NPC in the walk-to-carpool queue state; off = false (would 24360), on = true from the head (fixed 24361).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "carpoolgoingwork-force"
+      },
+      "timeoutMin": 16,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kCarpoolGoingWork(, |$)": 1,
+        "^ts3fixes: carpoolgoingwork result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: carpoolgoingwork result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: carpoolgoingwork result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kCarpoolGoingWork(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kCarpoolGoingWork, kZzz",
+            "ts3fixes: settings on: kCarpoolGoingWork"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kCarpoolGoingWorkX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: carpoolgoingwork result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: carpoolgoingwork result (switch off): would 24360=1, fixed 24361=0, fixed hh 24362=0, errors 24363=0"
+          ],
+          "noMatch": [
+            "ts3fixes: carpoolgoingwork result (switch off): would 24360=0, fixed 24361=0, fixed hh 24362=0, errors 24363=0",
+            "ts3fixes: carpoolgoingwork result (switch on): would 24360=1, fixed 24361=1, fixed hh 24362=0, errors 24363=0",
+            "carpoolgoingwork result (switch off): would 24360=1, fixed 24361=0, fixed hh 24362=0, errors 24363=0"
+          ]
+        },
+        "^ts3fixes: carpoolgoingwork result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: carpoolgoingwork result (switch on): would 24360=1, fixed 24361=1, fixed hh 24362=0, errors 24363=0"
+          ],
+          "noMatch": [
+            "ts3fixes: carpoolgoingwork result (switch on): would 24360=1, fixed 24361=0, fixed hh 24362=0, errors 24363=0",
+            "ts3fixes: carpoolgoingwork result (switch off): would 24360=1, fixed 24361=0, fixed hh 24362=0, errors 24363=0",
+            "carpoolgoingwork result (switch on): would 24360=1, fixed 24361=1, fixed hh 24362=0, errors 24363=0"
+          ]
+        },
+        "^ts3fixes: carpoolgoingwork result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: carpoolgoingwork result (switch on): would 24360=1, fixed 24361=1, fixed hh 24362=0, errors 24363=2"
+          ],
+          "noMatch": [
+            "ts3fixes: carpoolgoingwork result (switch on): would 24360=1, fixed 24361=1, fixed hh 24362=0, errors 24363=0",
+            "ts3fixes: carpoolgoingwork result (switch off): would 24360=1, fixed 24361=0, fixed hh 24362=0, errors 24363=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

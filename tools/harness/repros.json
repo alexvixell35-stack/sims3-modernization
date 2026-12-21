@@ -255753,5 +255753,191 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "carpoolgoingwork-force",
+    "bug": "Occupation.IsSimGoingToWork tests only the running interaction: while CarpoolManager.GetInCarpool walks to the car inside a nested GetInCarPassenger the Sim counts as missing work (red Skipping School, performance loss) (docs/2072)",
+    "fix": "ts3fixes CarpoolGoing1215.cs: carpoolgoingwork + carpoolgoingworkhh (default on, EA bug), docs/2072",
+    "save": "Baseline-BP-Spring (any NPC with a job that has a job lot)",
+    "note": "Case trace: IsSimGoingToWork reads InteractionQueue.RunningInteraction (top of mRunningInteractions) and returns true only for ICountsAsWorking, a target lot equal to mCurrentJobLocation, or ITakeSimToWorkLocation.IsTakingSimToWork(); GetInCarPassenger is none of these (null target: GetLotAtPoint of the zero point, not the job lot) and EA tries nothing else, so it returns false. The force step swaps the NPC's queue lists for one synchronous call to the walk-to-carpool state (head GetInCarpool with SetTakingSimToWork, running GetInCarPassenger, both made with EA's CreateInstance and never started), calls EA's IsSimGoingToWork and puts the NPC's own lists back. Built 2026-12-21 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off would 24360 up; on fixed 24361 (NPC) up; errors 24363 = 0.",
+    "switches": [
+      "carpoolgoingwork",
+      "carpoolgoingworkhh"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "carpoolgoingwork": false,
+          "carpoolgoingworkhh": false
+        },
+        "mustMatch": "\"carpoolgoingwork\":false",
+        "waitS": 1,
+        "note": "arm off (carpoolgoingworkhh too)"
+      },
+      {
+        "cmd": "carpoolgoingwork_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC with a job that has a job lot"
+      },
+      {
+        "cmd": "carpoolgoingwork_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: queue lists swapped for one call (head GetInCarpool taking to work, running GetInCarPassenger), EA's IsSimGoingToWork, lists put back"
+      },
+      {
+        "cmd": "carpoolgoingwork_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CarpoolGoing1215Check",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "carpoolgoingwork": true,
+          "carpoolgoingworkhh": true
+        },
+        "mustMatch": "\"carpoolgoingwork\":true",
+        "waitS": 1,
+        "note": "arm on (carpoolgoingworkhh too)"
+      },
+      {
+        "cmd": "carpoolgoingwork_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC with a job that has a job lot"
+      },
+      {
+        "cmd": "carpoolgoingwork_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: queue lists swapped for one call (head GetInCarpool taking to work, running GetInCarPassenger), EA's IsSimGoingToWork, lists put back"
+      },
+      {
+        "cmd": "carpoolgoingwork_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CarpoolGoing1215Check",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "carpoolgoingwork": true,
+          "carpoolgoingworkhh": true
+        },
+        "note": "switches back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "carpoolgoingwork": true,
+          "carpoolgoingworkhh": true
+        },
+        "note": "switches back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\":\"carpoolgoingwork force (switch off): Ann Lee head GetInCarpool (taking to work), running GetInCarPassenger; IsSimGoingToWork False; would 1, fixed 0, errors 0; verdict: BROKEN\",\"would_24360\":1}"
+        ],
+        "noMatch": [
+          "{\"line\":\"carpoolgoingwork force (switch on): Ann Lee head GetInCarpool (taking to work), running GetInCarPassenger; IsSimGoingToWork True; would 0, fixed 1, errors 0; verdict: FIXED\",\"would_24360\":0}",
+          "{\"line\":\"carpoolgoingwork force (switch off): Ann Lee head GetInCarpool (taking to work), running GetInCarPassenger; IsSimGoingToWork False; would 1, fixed 0, errors 0; verdict: NOBUG\",\"would_24360\":1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\":\"carpoolgoingwork force (switch on): Ann Lee head GetInCarpool (taking to work), running GetInCarPassenger; IsSimGoingToWork True; would 0, fixed 1, errors 0; verdict: FIXED\",\"would_24360\":0}"
+        ],
+        "noMatch": [
+          "{\"line\":\"carpoolgoingwork force (switch off): Ann Lee head GetInCarpool (taking to work), running GetInCarPassenger; IsSimGoingToWork False; would 1, fixed 0, errors 0; verdict: BROKEN\",\"would_24360\":1}",
+          "{\"line\":\"carpoolgoingwork force (switch on): Ann Lee head GetInCarpool (taking to work), running GetInCarPassenger; IsSimGoingToWork True; would 0, fixed 1, errors 0; verdict: NOBUG\",\"would_24360\":0}"
+        ]
+      },
+      "\"carpoolgoingwork\":false": {
+        "match": [
+          "{\"carpoolgoingwork\":false,\"carpoolgoingworkhh\":false}"
+        ],
+        "noMatch": [
+          "{\"carpoolgoingwork\":true}"
+        ]
+      },
+      "\"carpoolgoingwork\":true": {
+        "match": [
+          "{\"carpoolgoingwork\":true,\"carpoolgoingworkhh\":true}"
+        ],
+        "noMatch": [
+          "{\"carpoolgoingwork\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "carpoolgoingwork result (switch off): would 24360=1, fixed 24361=0, fixed hh 24362=0, errors 24363=0"
+        ],
+        "noMatch": [
+          "carpoolgoingwork result (switch on): would 24360=1, fixed 24361=1, fixed hh 24362=0, errors 24363=0",
+          "carpoolgoingwork result (switch off): would 24360=0, fixed 24361=0, fixed hh 24362=0, errors 24363=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "carpoolgoingwork result (switch on): would 24360=1, fixed 24361=1, fixed hh 24362=0, errors 24363=0"
+        ],
+        "noMatch": [
+          "carpoolgoingwork result (switch on): would 24360=1, fixed 24361=0, fixed hh 24362=0, errors 24363=0",
+          "carpoolgoingwork result (switch on): would 24360=1, fixed 24361=1, fixed hh 24362=0, errors 24363=2",
+          "carpoolgoingwork result (switch off): would 24360=1, fixed 24361=0, fixed hh 24362=0, errors 24363=0"
+        ]
+      }
+    }
   }
 ]
