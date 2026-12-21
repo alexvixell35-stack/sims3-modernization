@@ -975,7 +975,7 @@ namespace Ts3Fixes
                 List<RhHhLent> l = RhHhLend(RhHhDesc(sim), "restaurant cost");
                 int ea = 0;
                 try { ea = CostOrig(sim, normalCost); } finally { RhHhUnlend(l); }
-                try { return FodCulinaryCost(sim, normalCost, ea); } catch (Exception) { sFodErrors++; return ea; }  // docs/2044 culinarydiscount (FoodFix.cs swaps this hook when this file does not)
+                try { return FodCulinaryCost(sim, normalCost, ea); } catch (Exception) { FodCount(kFodErrors); return ea; }  // docs/2044 culinarydiscount (FoodFix.cs swaps this hook when this file does not)
             }
             public int CostOrig(Sim sim, int normalCost) { return 0; }
         }

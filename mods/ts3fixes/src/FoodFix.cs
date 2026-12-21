@@ -31,8 +31,14 @@ namespace Ts3Fixes
     // Food fixes (docs/2044). Ten EA defects in cooking, eating and buying food. Each fix is a base switch (default on,
     // never a household, selected or unknown-scope Sim) plus an `...hh` switch (default on: each is an EA bug and the
     // fix keeps EA's own path) that widens it; favfoodrange has no hh switch (it acts when a Sim is generated).
-    // simler90's core has the same code [verified, decompiled]. Rules: FoodFixCore.cs, tools/selftest/foodfix. No
-    // counters, nothing saved; the numbers are statics read by FoodFixCheck.
+    // simler90's core has the same code [verified, decompiled]. Rules: FoodFixCore.cs, tools/selftest/foodfix. Nothing
+    // saved. Every hook is installed at load (no switch gate), so each fix's detection runs the same way with its runtime
+    // switch off: then it counts "would" and EA's result stays. Counters (block 23200-23239): [23200] errors (all ten);
+    // would / fixed pairs: foodenhancekeep 23201/23202, menumavenbuff 23203/23204, naturalcooklearn 23205/23206,
+    // vegretchtest retch 23207/23208 and meat topic 23209/23210, foodstandveg 23211/23212 (items), culinarydiscount
+    // 23213/23214, nectarmealstack 23215/23216, restaurantcompanionmeal 23217/23218, favfoodrange 23219/23220 (would: a
+    // generated Sim's roll that cannot pick index 0; fixed: index 0 picked), butlerfridge 23221/23222. Check: FoodFixCheck
+    // ("status", "result"); forced repros: ForceFoodHandlers.cs in ts3agent.
     //
     // 1. foodenhancekeep: CookingProcess.UpdateQuality recomputes Quality and BuffStrength from the food points only. An
     //    enhancement (Kick It Up A Notch, Super Spice, herb, honey) drops the preparer's Menu Maven / EfficientChip tier
@@ -52,9 +58,10 @@ namespace Ts3Fixes
     //    RhHhCostHook (CloudedRabbitHoleHousehold.cs), which carries this fix.
     // 7. nectarmealstack: BuffMeal.OnAddition adds the nectar bonus to the meal twice, the nectar's never. The second
     //    bonus is moved to the nectar (BuffGoodNectar.OnAddition, the mirror, gives each one).
-    // 8. restaurantcompanionmeal: RestaurantInteraction.AddCostAndBuffsForOtherSims gives a vampire companion Meal; the
-    //    host path (EatHere.AddMealBuffAndSolveHunger) gives Sated. BuffMeal.ShouldAdd for a vampire in
-    //    EatInRestaurantWith adds Sated and refuses Meal.
+    // 8. restaurantcompanionmeal: RestaurantInteraction.AddCostAndBuffsForOtherSims adds Meal, which Buff.ShouldAdd refuses
+    //    for a vampire (Meal's DisallowedOccults = Vampire), so a vampire companion gets no moodlet; the host path
+    //    (EatHere.AddMealBuffAndSolveHunger) gives Sated. BuffMeal.ShouldAdd for a vampire in EatInRestaurantWith adds
+    //    Sated; Meal stays refused as in EA.
     // 9. favfoodrange: SimDescription.RandomizePreferences picks index 1 .. n-1 of the installed food list; index 0 is a
     //    food (Bellagian Waffles), not None. It gets its 1/n share.
     // 10. butlerfridge: Recipe.UseUpIngredientsForOneServing reads the cook's household fridge; a butler's is the service
@@ -69,7 +76,11 @@ namespace Ts3Fixes
         static int sFodCook;  // > 0 inside SetQualityAndFoodPoints (its own UpdateQuality calls stay EA's)
         static bool sFodCostOwn;  // GetCostForSim swapped here (RhHhCostHook), not by CloudedRabbitHoleHousehold
         static int sFodLogFrom = -1, sFodLogTo = -1;  // ApplyFood's Patch lines in the applied log (Patch adds one per call)
-        static int sFodKeep, sFodMaven, sFodLearn, sFodRetch, sFodTopic, sFodStand, sFodDiscount, sFodNectar, sFodSated, sFodFav, sFodFridge, sFodErrors;
+        const int kFodErrors = 23200, kFodKeepWould = 23201, kFodKeep = 23202, kFodMavenWould = 23203, kFodMaven = 23204, kFodLearnWould = 23205,
+            kFodLearn = 23206, kFodRetchWould = 23207, kFodRetch = 23208, kFodTopicWould = 23209, kFodTopicFixed = 23210, kFodStandWould = 23211,
+            kFodStand = 23212, kFodDiscountWould = 23213, kFodDiscount = 23214, kFodNectarWould = 23215, kFodNectar = 23216, kFodSatedWould = 23217,
+            kFodSated = 23218, kFodFavWould = 23219, kFodFav = 23220, kFodFridgeWould = 23221, kFodFridge = 23222;
+        static void FodCount(int slot) { PatchCounters()[slot]++; }
 
         // after ApplyCloudedRabbitHoleHousehold: GetCostForSim is swapped once, by whichever runs (sHkCost)
         static void ApplyFood()
@@ -114,18 +125,19 @@ namespace Ts3Fixes
 
         static void FodMaven(Sim cook, CookingProcess p, ICookingAppliance appliance)
         {
-            if (!ShortcutOn("menumavenbuff") || cook == null || p == null || p.FoodState == FoodCookState.Burnt || appliance is FutureFoodSynthesizer) return;
+            if (cook == null || p == null || p.FoodState == FoodCookState.Burnt || appliance is FutureFoodSynthesizer) return;
             int baseQ = 0, tier = 0, want = 0;
-            if (!FodTier(cook.SimDescription, p, true, out baseQ, out tier, out want)) return;
+            if (!FodTier(cook.SimDescription, p, true, out baseQ, out tier, out want)) return;  // read-only, the same off and on
             if (tier == baseQ || (int)p.Quality != tier || want == p.BuffStrength) return;  // no bump, or not EA's result
+            if (!ShortcutOn("menumavenbuff")) { FodCount(kFodMavenWould); return; }  // EA's strength kept
             if (!FoodFixCore.Applies(true, ShortcutOn("menumavenbuffhh"), IsPlayerSim(cook))) return;
             p.BuffStrength = want;
-            sFodMaven++;
+            FodCount(kFodMaven);
         }
 
         static void FodKeep(CookingProcess p)
         {
-            if (!ShortcutOn("foodenhancekeep") || p.FoodState == FoodCookState.Burnt || p.ObjectClickedOn is IFutureFoodSynthesizer) return;
+            if (p.FoodState == FoodCookState.Burnt || p.ObjectClickedOn is IFutureFoodSynthesizer) return;
             SimDescription cook = p.Preparer as SimDescription;
             if (cook == null) return;
             bool player = IsPlayerDesc(cook);
@@ -133,10 +145,11 @@ namespace Ts3Fixes
             int baseQ = 0, tier = 0, want = 0;
             if (!FodTier(cook, p, bump, out baseQ, out tier, out want)) return;
             if (tier == (int)p.Quality && want == p.BuffStrength) return;  // EA's recompute lost nothing
+            if (!ShortcutOn("foodenhancekeep")) { FodCount(kFodKeepWould); return; }  // EA's recompute kept
             if (!FoodFixCore.Applies(true, ShortcutOn("foodenhancekeephh"), player)) return;
             p.Quality = (Quality)tier;
             p.BuffStrength = want;
-            sFodKeep++;
+            FodCount(kFodKeep);
         }
 
         public class FodCookHook
@@ -146,7 +159,7 @@ namespace Ts3Fixes
                 sFodCook++;
                 try { CookOrig(cook, p, applianceUsed); }
                 finally { sFodCook--; }
-                try { FodMaven(cook, p, applianceUsed); } catch (Exception) { sFodErrors++; }
+                try { FodMaven(cook, p, applianceUsed); } catch (Exception) { FodCount(kFodErrors); }
             }
             public static void CookOrig(Sim cook, CookingProcess p, ICookingAppliance applianceUsed) { } // receives CookingProcess.SetQualityAndFoodPoints's original header
         }
@@ -157,22 +170,25 @@ namespace Ts3Fixes
             {
                 QualityOrig();
                 if (sFodCook != 0) return;
-                try { FodKeep((CookingProcess)(object)this); } catch (Exception) { sFodErrors++; }
+                try { FodKeep((CookingProcess)(object)this); } catch (Exception) { FodCount(kFodErrors); }
             }
             public void QualityOrig() { } // receives CookingProcess.UpdateQuality's original header
         }
 
         // ---- 3. naturalcooklearn -----------------------------------------------------------------------------------
-        static bool FodLearnSwap(Sim learner, out float shipped)
+        // would: a Natural Cook eats a recipe of level 1+ while the shipped rate is outside its range (EA's chance is lower)
+        static bool FodLearnSwap(Recipe r, Sim learner, out float shipped)
         {
             shipped = 0f;
-            if (!ShortcutOn("naturalcooklearn") || learner == null || learner.TraitManager == null || !learner.TraitManager.HasElement(TraitNames.NaturalCook)) return false;
+            if (learner == null || learner.TraitManager == null || !learner.TraitManager.HasElement(TraitNames.NaturalCook)) return false;
             float now = TraitTuning.NaturalCookTraitChanceToLearnRecipe;
             float want = FoodFixCore.LearnRate(now);
-            if (want == now || !FoodFixCore.Applies(true, ShortcutOn("naturalcooklearnhh"), IsPlayerSim(learner))) return false;
+            if (want == now) return false;
+            if (!ShortcutOn("naturalcooklearn")) { if (r != null && r.CookingSkillLevelRequired > 0) FodCount(kFodLearnWould); return false; }
+            if (!FoodFixCore.Applies(true, ShortcutOn("naturalcooklearnhh"), IsPlayerSim(learner))) return false;
             shipped = now;
             sFodLearnRate.SetValue(null, want);
-            sFodLearn++;
+            FodCount(kFodLearn);
             return true;
         }
 
@@ -182,7 +198,7 @@ namespace Ts3Fixes
             {
                 float shipped = 0f;
                 bool swap = false;
-                try { swap = FodLearnSwap(learner, out shipped); } catch (Exception) { sFodErrors++; swap = false; }
+                try { swap = FodLearnSwap((Recipe)(object)this, learner, out shipped); } catch (Exception) { FodCount(kFodErrors); swap = false; }
                 if (!swap) { LearnOrig(learner); return; }
                 try { LearnOrig(learner); }
                 finally { sFodLearnRate.SetValue(null, shipped); }
@@ -193,20 +209,23 @@ namespace Ts3Fixes
         // ---- 4. vegretchtest ---------------------------------------------------------------------------------------
         static bool FodRetchSkip(ServingContainerSingle s, Sim sim)
         {
-            if (!ShortcutOn("vegretchtest") || sim == null) return false;
+            if (sim == null) return false;
             CookingProcess cp = s.CookingProcess;
             if (cp == null || cp.Recipe == null) return false;
             Recipe r = cp.Recipe;
             if (!FoodFixCore.EaRetch(r.IsVegetarian, cp.StartedByVegetarian) || FoodFixCore.FixRetch(r.IsVegetarian, r.HasVegetarianAlternative, cp.StartedByVegetarian)) return false;
-            if (!sim.HasTrait(TraitNames.Vegetarian) || !FoodFixCore.Applies(true, ShortcutOn("vegretchtesthh"), IsPlayerSim(sim))) return false;
-            sFodRetch++;
+            if (!sim.HasTrait(TraitNames.Vegetarian)) return false;
+            if (!ShortcutOn("vegretchtest")) { FodCount(kFodRetchWould); return false; }  // EA's retch runs
+            if (!FoodFixCore.Applies(true, ShortcutOn("vegretchtesthh"), IsPlayerSim(sim))) return false;
+            FodCount(kFodRetch);
             return true;
         }
 
-        // vegetarians in the eater's room who would get "Disgusted By Meat" for the veggie version of a meat recipe
-        static List<Sim> FodTopicBefore(ServingContainerSingle s, Sim sim)
+        // vegetarians in the eater's room who would get "Disgusted By Meat" for the veggie version of a meat recipe; the
+        // same scan off (on: only those the scope allows), so FodTopicAfter can count would
+        static List<Sim> FodTopicBefore(ServingContainerSingle s, Sim sim, bool on)
         {
-            if (!ShortcutOn("vegretchtest") || sim == null) return null;
+            if (sim == null) return null;
             CookingProcess cp = s.CookingProcess;
             if (cp == null || cp.Recipe == null || cp.Recipe.IsSnack || !FoodFixCore.VeggieVersion(cp.Recipe.IsVegetarian, cp.Recipe.HasVegetarianAlternative, cp.StartedByVegetarian)) return null;
             Lot lot = sim.LotCurrent;
@@ -216,20 +235,21 @@ namespace Ts3Fixes
             foreach (Sim o in lot.GetSims())
             {
                 if (o == null || o.RoomId != sim.RoomId || o.TraitManager == null || !o.TraitManager.HasElement(TraitNames.Vegetarian) || ActiveTopic.HasTopic(o, kFodTopic)) continue;
-                if (!FoodFixCore.Applies(true, hh, IsPlayerSim(o))) continue;
+                if (on && !FoodFixCore.Applies(true, hh, IsPlayerSim(o))) continue;
                 if (fresh == null) fresh = new List<Sim>();
                 fresh.Add(o);
             }
             return fresh;
         }
 
-        static void FodTopicAfter(List<Sim> fresh)
+        static void FodTopicAfter(List<Sim> fresh, bool on)
         {
             foreach (Sim o in fresh)
             {
                 if (o == null || o.HasBeenDestroyed || !ActiveTopic.HasTopic(o, kFodTopic)) continue;
+                if (!on) { FodCount(kFodTopicWould); continue; }  // EA's topic kept
                 ActiveTopic.RemoveTopicFromSim(o, kFodTopic);
-                sFodTopic++;
+                FodCount(kFodTopicFixed);
             }
         }
 
@@ -238,7 +258,7 @@ namespace Ts3Fixes
             public void BeforeHook(Sim sim)
             {
                 bool skip = false;
-                try { skip = FodRetchSkip((ServingContainerSingle)(object)this, sim); } catch (Exception) { sFodErrors++; skip = false; }
+                try { skip = FodRetchSkip((ServingContainerSingle)(object)this, sim); } catch (Exception) { FodCount(kFodErrors); skip = false; }
                 if (!skip) BeforeOrig(sim);  // EA's body is the retch alone
             }
             public void BeforeOrig(Sim sim) { } // receives ServingContainerSingle.BeforeEatingCallback's original header
@@ -246,10 +266,11 @@ namespace Ts3Fixes
             public void FinishedHook(Sim sim)
             {
                 List<Sim> fresh = null;
-                try { fresh = FodTopicBefore((ServingContainerSingle)(object)this, sim); } catch (Exception) { sFodErrors++; fresh = null; }
+                bool on = false;
+                try { on = ShortcutOn("vegretchtest"); fresh = FodTopicBefore((ServingContainerSingle)(object)this, sim, on); } catch (Exception) { FodCount(kFodErrors); fresh = null; }
                 FinishedOrig(sim);
                 if (fresh == null) return;
-                try { FodTopicAfter(fresh); } catch (Exception) { sFodErrors++; }
+                try { FodTopicAfter(fresh, on); } catch (Exception) { FodCount(kFodErrors); }
             }
             public void FinishedOrig(Sim sim) { } // receives ServingContainerSingle.FinishedEatingCallback's original header
         }
@@ -257,8 +278,9 @@ namespace Ts3Fixes
         // ---- 5. foodstandveg ---------------------------------------------------------------------------------------
         static void FodStandFilter(BaseFoodStand stand, List<ushort> l, Sim sim)
         {
-            if (l == null || l.Count == 0 || sim == null || !ShortcutOn("foodstandveg") || sim.TraitManager == null || !sim.TraitManager.HasElement(TraitNames.Vegetarian)) return;
-            if (!FoodFixCore.Applies(true, ShortcutOn("foodstandveghh"), IsPlayerSim(sim))) return;
+            if (l == null || l.Count == 0 || sim == null || sim.TraitManager == null || !sim.TraitManager.HasElement(TraitNames.Vegetarian)) return;
+            bool on = ShortcutOn("foodstandveg");
+            if (on && !FoodFixCore.Applies(true, ShortcutOn("foodstandveghh"), IsPlayerSim(sim))) return;
             Dictionary<ushort, BaseFoodStand.BaseFoodData> data = stand.FoodStandData;
             if (data == null) return;
             for (int i = l.Count - 1; i >= 0; i--)
@@ -269,8 +291,9 @@ namespace Ts3Fixes
                 bool food = d.FoodType == BaseFoodStand.FoodType.Food || d.FoodType == BaseFoodStand.FoodType.IceCream;
                 bool found = food && d.RecipeKey != null && Recipe.NameToRecipeHash.TryGetValue(d.RecipeKey, out r) && r != null;
                 if (!FoodFixCore.StandDrop(true, food, found, found && r.IsVegetarian)) continue;
+                if (!on) { FodCount(kFodStandWould); continue; }  // EA's list kept: the meat item stays
                 l.RemoveAt(i);
-                sFodStand++;
+                FodCount(kFodStand);
             }
         }
 
@@ -279,7 +302,7 @@ namespace Ts3Fixes
             public List<ushort> ConcessionsHook(BaseFoodStand.FoodType foodType, Sim sim)
             {
                 List<ushort> l = ConcessionsOrig(foodType, sim);
-                try { FodStandFilter((BaseFoodStand)(object)this, l, sim); } catch (Exception) { sFodErrors++; }
+                try { FodStandFilter((BaseFoodStand)(object)this, l, sim); } catch (Exception) { FodCount(kFodErrors); }
                 return l;
             }
             public List<ushort> ConcessionsOrig(BaseFoodStand.FoodType foodType, Sim sim) { return null; } // receives ConcessionsStand.GetAvailibleFoodGuids's original header
@@ -287,7 +310,7 @@ namespace Ts3Fixes
             public List<ushort> ResortHook(BaseFoodStand.FoodType foodType, Sim sim)
             {
                 List<ushort> l = ResortOrig(foodType, sim);
-                try { FodStandFilter((BaseFoodStand)(object)this, l, sim); } catch (Exception) { sFodErrors++; }
+                try { FodStandFilter((BaseFoodStand)(object)this, l, sim); } catch (Exception) { FodCount(kFodErrors); }
                 return l;
             }
             public List<ushort> ResortOrig(BaseFoodStand.FoodType foodType, Sim sim) { return null; } // receives ResortFoodStand.GetAvailibleFoodGuids's original header
@@ -296,41 +319,46 @@ namespace Ts3Fixes
         // ---- 6. culinarydiscount (called by RhHhCostHook) ----------------------------------------------------------
         static int FodCulinaryCost(Sim sim, int normalCost, int ea)
         {
-            if (ea != normalCost || sim == null || !ShortcutOn("culinarydiscount")) return ea;
+            if (ea != normalCost || sim == null) return ea;
             Career c = sim.OccupationAsCareer;
             if (!(c is Culinary) || c.CurLevel == null) return ea;
             int want = FoodFixCore.CulinaryCost(ea, normalCost, true, c.CurLevel.Level, Culinary.kLevelToGetDiscountAtAllRestaurants, Culinary.kChefDiscount);
-            if (want == ea || !FoodFixCore.Applies(true, ShortcutOn("culinarydiscounthh"), IsPlayerSim(sim))) return ea;
-            sFodDiscount++;
+            if (want == ea) return ea;
+            if (!ShortcutOn("culinarydiscount")) { FodCount(kFodDiscountWould); return ea; }  // EA's full price kept
+            if (!FoodFixCore.Applies(true, ShortcutOn("culinarydiscounthh"), IsPlayerSim(sim))) return ea;
+            FodCount(kFodDiscount);
             return want;
         }
 
         // ---- 7. nectarmealstack / 8. restaurantcompanionmeal -------------------------------------------------------
-        static BuffGoodNectar.BuffInstanceGoodNectar FodNectarBefore(BuffManager bm)
+        // the same lookup off (one GetElement per meal buff); on: only within the scope
+        static BuffGoodNectar.BuffInstanceGoodNectar FodNectarBefore(BuffManager bm, bool on)
         {
-            if (bm == null || !ShortcutOn("nectarmealstack")) return null;
+            if (bm == null) return null;
             BuffGoodNectar.BuffInstanceGoodNectar n = bm.GetElement(BuffNames.GoodNectar) as BuffGoodNectar.BuffInstanceGoodNectar;
             if (n == null || n.HasStacked) return null;
-            if (!FoodFixCore.Applies(true, ShortcutOn("nectarmealstackhh"), IsPlayerSim(bm.Actor))) return null;
+            if (on && !FoodFixCore.Applies(true, ShortcutOn("nectarmealstackhh"), IsPlayerSim(bm.Actor))) return null;
             return n;
         }
 
-        static void FodNectarAfter(BuffManager bm, BuffInstance bi, BuffGoodNectar.BuffInstanceGoodNectar n)
+        static void FodNectarAfter(BuffManager bm, BuffInstance bi, BuffGoodNectar.BuffInstanceGoodNectar n, bool on)
         {
             if (!FoodFixCore.MoveNectarBonus(false, n.HasStacked) || !(bi is BuffMeal.BuffInstanceMeal) || bm.GetElement(BuffNames.GoodNectar) != n) return;
+            if (!on) { FodCount(kFodNectarWould); return; }  // EA's double bonus on the meal kept
             int bonus = BuffGoodNectar.kFoodNectarBonus;
             bi.mEffectValue -= bonus;  // the new meal is not in the mood yet: BuffManager adds its value after OnAddition
             bm.ChangeMoodValue(n, n.mEffectValue + bonus);  // the live nectar: EA's setter moves the mood with it
-            sFodNectar++;
+            FodCount(kFodNectar);
         }
 
         static bool FodCompanionSated(BuffManager bm)
         {
-            if (bm == null || sFodCompanion == null || !ShortcutOn("restaurantcompanionmeal")) return false;
+            if (bm == null || sFodCompanion == null) return false;
             Sim s = bm.Actor;
             if (s == null || s.SimDescription == null || !s.SimDescription.IsVampire) return false;
             InteractionInstance ci = s.CurrentInteraction;
             if (!FoodFixCore.CompanionSated(true, ci != null && ci.GetType() == sFodCompanion)) return false;
+            if (!ShortcutOn("restaurantcompanionmeal")) { FodCount(kFodSatedWould); return false; }  // EA's refused Meal kept
             return FoodFixCore.Applies(true, ShortcutOn("restaurantcompanionmealhh"), IsPlayerSim(s));
         }
 
@@ -339,21 +367,22 @@ namespace Ts3Fixes
             public void AddHook(BuffManager bm, BuffInstance bi, bool travelReaddition)
             {
                 BuffGoodNectar.BuffInstanceGoodNectar n = null;
-                try { n = FodNectarBefore(bm); } catch (Exception) { sFodErrors++; n = null; }
+                bool on = false;
+                try { on = ShortcutOn("nectarmealstack"); n = FodNectarBefore(bm, on); } catch (Exception) { FodCount(kFodErrors); n = null; }
                 AddOrig(bm, bi, travelReaddition);
                 if (n == null) return;
-                try { FodNectarAfter(bm, bi, n); } catch (Exception) { sFodErrors++; }
+                try { FodNectarAfter(bm, bi, n, on); } catch (Exception) { FodCount(kFodErrors); }
             }
             public void AddOrig(BuffManager bm, BuffInstance bi, bool travelReaddition) { } // receives BuffMeal.OnAddition's original header
 
             public bool ShouldHook(BuffManager bm, MoodAxis axisEffected, int moodValue)
             {
                 bool sated = false;
-                try { sated = FodCompanionSated(bm); } catch (Exception) { sFodErrors++; sated = false; }
+                try { sated = FodCompanionSated(bm); } catch (Exception) { FodCount(kFodErrors); sated = false; }
                 if (!sated) return ShouldOrig(bm, axisEffected, moodValue);
                 try { bm.AddElement(BuffNames.Sated, Origin.FromReceivingVampireNutrients); }  // EatHere.AddMealBuffAndSolveHunger's vampire branch
-                catch (Exception) { sFodErrors++; return ShouldOrig(bm, axisEffected, moodValue); }
-                sFodSated++;
+                catch (Exception) { FodCount(kFodErrors); return ShouldOrig(bm, axisEffected, moodValue); }
+                FodCount(kFodSated);
                 return false;
             }
             public bool ShouldOrig(BuffManager bm, MoodAxis axisEffected, int moodValue) { return false; } // receives BuffMeal.ShouldAdd's original header
@@ -362,12 +391,14 @@ namespace Ts3Fixes
         // ---- 9. favfoodrange ---------------------------------------------------------------------------------------
         static void FodFavFood(SimDescription d)
         {
-            if (!ShortcutOn("favfoodrange") || (d.Household != null && IsPlayerDesc(d))) return;  // generation: no household yet
+            if (d.Household != null && IsPlayerDesc(d)) return;  // generation: no household yet
             Array list = CASCharacter.GetInstalledFavoriteFoodList();
             int n = list == null ? 0 : list.Length;
-            if (n < 2 || !FoodFixCore.FavPickFirst(RandomUtil.GetInt(0, n - 1), n)) return;
+            if (n < 2) return;
+            if (!ShortcutOn("favfoodrange")) { FodCount(kFodFavWould); return; }  // EA's roll (index 1 .. n-1) kept; no extra roll off
+            if (!FoodFixCore.FavPickFirst(RandomUtil.GetInt(0, n - 1), n)) return;
             d.FavoriteFood = (FavoriteFoodType)list.GetValue(0);
-            sFodFav++;
+            FodCount(kFodFav);
         }
 
         public class FodPrefHook
@@ -375,7 +406,7 @@ namespace Ts3Fixes
             public void PrefHook()
             {
                 PrefOrig();
-                try { FodFavFood((SimDescription)(object)this); } catch (Exception) { sFodErrors++; }
+                try { FodFavFood((SimDescription)(object)this); } catch (Exception) { FodCount(kFodErrors); }
             }
             public void PrefOrig() { } // receives SimDescription.RandomizePreferences's original header
         }
@@ -383,14 +414,15 @@ namespace Ts3Fixes
         // ---- 10. butlerfridge --------------------------------------------------------------------------------------
         static Sims3.Gameplay.Inventory FodButlerFridge(Sim sim)
         {
-            if (!ShortcutOn("butlerfridge") || sim == null || !(sim.Service is Butler)) return null;
+            if (sim == null || !(sim.Service is Butler)) return null;
             if (sim.Household == null || sim.Household.SharedFridgeInventory == null) return null;  // EA's own first test stays EA's
             Lot lot = sim.LotCurrent;
             Household h = lot == null ? null : lot.Household;
             if (!FoodFixCore.ButlerFridge(true, h != null, h == sim.Household)) return null;
             if (h.SharedFridgeInventory == null || h.SharedFridgeInventory.Inventory == null) return null;
+            if (!ShortcutOn("butlerfridge")) { FodCount(kFodFridgeWould); return null; }  // EA's body with the service household's fridge
             if (!FoodFixCore.Applies(true, ShortcutOn("butlerfridgehh"), h == Household.ActiveHousehold || IsPlayerSim(sim))) return null;
-            sFodFridge++;
+            FodCount(kFodFridge);
             return h.SharedFridgeInventory.Inventory;
         }
 
@@ -475,7 +507,7 @@ namespace Ts3Fixes
             {
                 Sims3.Gameplay.Inventory fridge = null;
                 bool pick = false;
-                try { fridge = FodButlerFridge(sim); } catch (Exception) { sFodErrors++; fridge = null; }
+                try { fridge = FodButlerFridge(sim); } catch (Exception) { FodCount(kFodErrors); fridge = null; }
                 try { pick = FddPickOn(sim, ref fridge); } catch (Exception) { sFddErrors++; pick = false; }  // ingrpickfirst (FoodData.cs)
                 if (fridge == null) return UseOrig(sim, ref chosenIngredients);
                 return FodUseUp((Recipe)(object)this, sim, fridge, pick, ref chosenIngredients);
@@ -506,18 +538,43 @@ namespace Ts3Fixes
         // that kept the preparer's tier, Menu Maven strengths, learn calls at the fixed rate, retches skipped, topics
         // taken back, stand items dropped, discounts, nectar bonuses moved, companions Sated, waffle picks, butler
         // fridge uses.
+        //   'result': one line per fix "<sw> result (switch on|off): would <slot>=<n>, fixed <slot>=<n>, errors 23200=<n>"
+        //   (each also to ts3native.log with DiagLine, for the queue's logRequire); lines joined with " | ".
+        static readonly string[] sFodSw = { "foodenhancekeep", "menumavenbuff", "naturalcooklearn", "vegretchtest", "foodstandveg", "culinarydiscount",
+            "nectarmealstack", "restaurantcompanionmeal", "favfoodrange", "butlerfridge" };
+        static readonly int[] sFodWould = { kFodKeepWould, kFodMavenWould, kFodLearnWould, kFodRetchWould, kFodStandWould, kFodDiscountWould,
+            kFodNectarWould, kFodSatedWould, kFodFavWould, kFodFridgeWould };
+
+        static string FodResult()
+        {
+            int[] c = PatchCounters();
+            List<string> lines = new List<string>();
+            for (int i = 0; i < sFodSw.Length; i++)
+            {
+                int w = sFodWould[i];
+                string line = sFodSw[i] + " result (switch " + (ShortcutOn(sFodSw[i]) ? "on" : "off") + "): would " + w + "=" + c[w] + ", fixed " + (w + 1) + "=" + c[w + 1];
+                if (w == kFodRetchWould) line += ", topic would " + kFodTopicWould + "=" + c[kFodTopicWould] + ", topic fixed " + kFodTopicFixed + "=" + c[kFodTopicFixed];
+                line += ", errors " + kFodErrors + "=" + c[kFodErrors];
+                DiagLine(line);
+                lines.Add(line);
+            }
+            return string.Join(" | ", lines.ToArray());
+        }
+
         public static string FoodFixCheck(string op)
         {
-            if (op != "status") return "foodfix <status>";
+            if (op == "result") return FodResult();
+            if (op != "status") return "foodfix <status|result>";
+            int[] c = PatchCounters();
             int hooks = EpSwapCount(typeof(FodCookHook)) + EpSwapCount(typeof(FodQualityHook)) + EpSwapCount(typeof(FodLearnHook)) + EpSwapCount(typeof(FodEatHook))
                 + EpSwapCount(typeof(FodStandHook)) + EpSwapCount(typeof(RhHhCostHook)) + EpSwapCount(typeof(FodMealHook)) + EpSwapCount(typeof(FodPrefHook))
                 + EpSwapCount(typeof(FodFridgeHook));
             string missing = (sFodStarMult == null ? " CookingProcess.kStarChefBuffStrengthMultiplier" : "") + (sFodLearnRate == null ? " TraitTuning.kNaturalCookTraitChanceToLearnRecipe" : "")
                 + (sFodCompanion == null ? " EatInRestaurantWith" : "");
             return "foodfix: status hooks=" + hooks + "/12 missed=" + FodMissed() + " cost-hook=" + (sFodCostOwn ? "food" : sHkCost ? "rhhh" : "none")
-                + " foodenhancekeep=" + sFodKeep + " menumavenbuff=" + sFodMaven + " naturalcooklearn=" + sFodLearn + " vegretchtest=" + sFodRetch
-                + " meat-topics=" + sFodTopic + " foodstandveg=" + sFodStand + " culinarydiscount=" + sFodDiscount + " nectarmealstack=" + sFodNectar
-                + " restaurantcompanionmeal=" + sFodSated + " favfoodrange=" + sFodFav + " butlerfridge=" + sFodFridge + " errors=" + sFodErrors
+                + " foodenhancekeep=" + c[kFodKeep] + " menumavenbuff=" + c[kFodMaven] + " naturalcooklearn=" + c[kFodLearn] + " vegretchtest=" + c[kFodRetch]
+                + " meat-topics=" + c[kFodTopicFixed] + " foodstandveg=" + c[kFodStand] + " culinarydiscount=" + c[kFodDiscount] + " nectarmealstack=" + c[kFodNectar]
+                + " restaurantcompanionmeal=" + c[kFodSated] + " favfoodrange=" + c[kFodFav] + " butlerfridge=" + c[kFodFridge] + " errors=" + c[kFodErrors]
                 + " not-found=" + (missing.Length == 0 ? "none" : missing.Trim())
                 + " switches=" + FodSw("foodenhancekeep") + FodSw("menumavenbuff") + FodSw("naturalcooklearn") + FodSw("vegretchtest") + FodSw("foodstandveg")
                 + FodSw("culinarydiscount") + FodSw("nectarmealstack") + FodSw("restaurantcompanionmeal") + FodSw("butlerfridge") + (ShortcutOn("favfoodrange") ? "1" : "0");

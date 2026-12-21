@@ -1517,3 +1517,18 @@ BDb3DecadesHook.DisposeHook,PinballMachineDecades,Dispose,AlarmSib1205.cs,Dispos
 BDb3ArcadeHook.DisposeHook,BBallArcade,Dispose,AlarmSib1205.cs,DisposeOrig,no,row written by hand from the decompiled source (vfx stop / alarm kill / base.Destroy; no yield),AlarmSib1205,keep
 AsHoneyHook.ProduceHoneyHook,BeekeepingBox,ProduceHoney,AlarmSib1205.cs,ProduceHoneyOrig,no,row written by hand from the decompiled source (alarm callback; list work and RemoveAlarm; no yield),AlarmSib1205,keep
 AsGypsyCleanupHook.CleanupHook,sAsGypsy,Cleanup,AlarmSib1205.cs,CleanupOrig,?,row written by hand from the decompiled source; call graph not rerun (Cleanup > base.Cleanup / alarm removes / vfx stop),AlarmSib1205,"keep, stub remap (SavedStacks.cs)"
+FodCookHook.CookHook,CookingProcess,SetQualityAndFoodPoints,FoodFix.cs,CookOrig,yes,CookingProcess::SetQualityAndFoodPoints > Sim::PlayReaction > .. 3 .. > StateMachineClient::RequestState,FoodFix,"keep, stub remap (SavedStacks.cs)"
+FodQualityHook.QualityHook,CookingProcess,UpdateQuality,FoodFix.cs,QualityOrig,no,no path to a yield in 1 overload(s),FoodFix,keep
+FodLearnHook.LearnHook,Recipe,LearnFromEating,FoodFix.cs,LearnOrig,yes,Recipe::LearnFromEating > Recipe::Learn > .. 10 .. > Simulator::Sleep,FoodFix,"keep, stub remap (SavedStacks.cs)"
+FodEatHook.BeforeHook,ServingContainerSingle,BeforeEatingCallback,FoodFix.cs,BeforeOrig,yes,ServingContainerSingle::BeforeEatingCallback > Sim::PlayReaction > .. 3 .. > StateMachineClient::RequestState,FoodFix,"keep, stub remap (SavedStacks.cs)"
+FodEatHook.FinishedHook,ServingContainerSingle,FinishedEatingCallback,FoodFix.cs,FinishedOrig,yes,ServingContainerSingle::FinishedEatingCallback > TraitFunctions::VegetarianTraitEatingMeatCallback > .. 4 .. > StateMachineClient::RequestState,FoodFix,"keep, stub remap (SavedStacks.cs)"
+FodStandHook.ConcessionsHook,ConcessionsStand,GetAvailibleFoodGuids,FoodFix.cs,ConcessionsOrig,yes,ConcessionsStand::GetAvailibleFoodGuids > SeasonsManager::get_Enabled > .. 8 .. > SACS::SACS_AcquireDriverImpl,FoodFix,"keep, stub remap (SavedStacks.cs)"
+FodStandHook.ResortHook,ResortFoodStand,GetAvailibleFoodGuids,FoodFix.cs,ResortOrig,no,no path to a yield in 1 overload(s),FoodFix,keep
+RhHhCostHook.CostHook,Restaurant,GetCostForSim,FoodFix.cs,CostOrig,no,no path to a yield in 1 overload(s),FoodFix,keep
+FodMealHook.AddHook,BuffMeal,OnAddition,FoodFix.cs,AddOrig,no,no path to a yield in 1 overload(s),FoodFix,keep
+FodMealHook.ShouldHook,BuffMeal,ShouldAdd,FoodFix.cs,ShouldOrig,no,no path to a yield in 1 overload(s),FoodFix,keep
+FodPrefHook.PrefHook,SimDescription,RandomizePreferences,FoodFix.cs,PrefOrig,no,no path to a yield in 1 overload(s),FoodFix,keep
+FodFridgeHook.UseHook,Recipe,UseUpIngredientsForOneServing,FoodFix.cs,UseOrig,yes,Recipe::UseUpIngredientsForOneServing > Localization::LocalizeString > .. 8 .. > Simulator::Sleep,FoodFix,"keep, stub remap (SavedStacks.cs)"
+FddBuyHook.BuyHook,ShoppingRegister,BuyAndEatFood,FoodData.cs,BuyOrig,yes,ShoppingRegister::BuyAndEatFood > CarrySystem::EnterWhileHolding > CarrySystem::EnterWhileHolding > StateMachineClient::RequestState,FoodData,"keep, stub remap (SavedStacks.cs)"
+FddStoreHook.DictHook,FoodStoreRegister,ItemDictionary,FoodData.cs,DictOrig,yes,FoodStoreRegister::ItemDictionary > Recipe::get_GenericName > .. 9 .. > Simulator::Sleep,FoodData,"keep, stub remap (SavedStacks.cs)"
+FddFridgeHook.PutHook,Fridge,PutServingContainerInFridge,FoodData.cs,PutOrig,yes,Fridge::PutServingContainerInFridge > Fridge::AnimatePutServingContainerInFridge > StateMachineClient::RequestState,FoodData,"keep, stub remap (SavedStacks.cs)"

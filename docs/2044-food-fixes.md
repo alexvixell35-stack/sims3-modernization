@@ -100,13 +100,17 @@ Culinary discount levels 7 (own restaurant) and 9 (all restaurants), discount 0.
 - Scope: the Sim. Not touched: `BuffGoodNectar.OnAddition` raises a live meal's value without the mood pair; `mooddrift`
   (docs/191) already corrects that drift.
 
-## 8. `restaurantcompanionmeal`: a vampire dining companion gets Meal [verified]
+## 8. `restaurantcompanionmeal`: a vampire dining companion gets no Sated [verified, corrected 12-14]
 
 - Host: `EatHere.AddMealBuffAndSolveHunger` gives a vampire Sated (and no Meal), anyone else Meal unless Divine Meal.
 - Companions: `RestaurantInteraction.AddCostAndBuffsForOtherSims` sets the vampire thirst motive (updated for vampires)
-  but always adds Meal. (The Divine Meal test is already in `BuffMeal.ShouldAdd`.)
+  and adds Meal for everyone. For a vampire that Meal never lands: `BuffMeal.ShouldAdd` calls `Buff.ShouldAdd`, which
+  refuses a buff whose `DisallowedOccults` holds the Sim's occult type, and the shipped Meal buff has
+  `DisallowedOccults = Vampire`. So the vampire companion's thirst is met but it gets no moodlet, where the host gets
+  Sated. (First write-up said the companion gets Meal; the forced check `companionmeal` showed EA's own refusal.)
 - Fix: `BuffMeal.ShouldAdd` for a vampire whose current interaction is `EatInRestaurantWith` (the only Meal source while
-  a companion sits in the restaurant, EA's own test before the buff) adds Sated as the host branch does and refuses Meal.
+  a companion sits in the restaurant, EA's own test before the buff) adds Sated as the host branch does; Meal stays
+  refused, as EA refuses it.
   The hook sits on the buff because `RestaurantInteraction<T>` is a generic class (no swap of one here).
 - Scope: the companion. Not covered: a carried child (its interaction is not `EatInRestaurantWith`).
 
@@ -147,6 +151,11 @@ Culinary discount levels 7 (own restaurant) and 9 (all restaurants), discount 0.
   errors=0 not-found=none`.
 - `FoodFixCheck status`: the 12 swaps in place, each refused one with Patch's reason from the applied log
   (`missed=`), per fix how often it acted this session, and which file swapped `GetCostForSim`.
+- Forced repros `<sw>-force` for eight fixes (all but restaurantcompanionmeal and butlerfridge), queue
+  `tools/harness/queues/force-pr1120-1221.json`, agent step `<sw>_force` (ForceFoodHandlers.cs). Each turns its switch
+  off, then on, and runs EA's method once on NPCs. Proof: `FoodFixCheck result` lines in ts3native.log, would (off)
+  and fixed (on) counters up, errors 23200 at 0. restaurantcompanionmeal and butlerfridge need a running restaurant
+  visit or butler visit, so foodfix-check only arms them. Built from code, not yet run in game.
 
 ## 13. Still inferred
 

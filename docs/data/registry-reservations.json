@@ -14112,6 +14112,16 @@
       "what": "frozen page-out S5: dirty marks (arrival, interaction, build/buy), clean path, dirty-forced (was 6157-6161, moved off FglFamily 6100-6139 at the 1208z fold)",
       "at": "2026-12-11T10:25:37.083Z",
       "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization\\.claude\\worktrees\\frozen-s5-1210"
+    },
+    {
+      "id": "fixes-23200",
+      "kind": "fixes",
+      "from": 23200,
+      "to": 23239,
+      "by": "svc-build-1221",
+      "what": "food fixes (FoodFix.cs, docs/2044): 23200 errors; would/fixed pairs foodenhancekeep 23201-23202, menumavenbuff 23203-23204, naturalcooklearn 23205-23206, vegretchtest 23207-23210 (retch, meat topic), foodstandveg 23211-23212, culinarydiscount 23213-23214, nectarmealstack 23215-23216, restaurantcompanionmeal 23217-23218, favfoodrange 23219-23220, butlerfridge 23221-23222; 23223-23239 spare",
+      "at": "2026-12-21T12:00:00.000Z",
+      "worktree": "<worktree>"
     }
   ]
 }
