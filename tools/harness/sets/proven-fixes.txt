@@ -21,6 +21,8 @@ reachmemofirehh
 
 # 2026-12-16, moved to default ON with the household twins (docs/handoff/household-on-1215.md, Rodney 12-15/12-16; so no longer listed): autographfanhh basementgreethh bathtwinhh beeperendhh blockedusehh boxstallwaithh celebimpresshh celebwaitreacthh doorstophh elevholdhh elevparkedhh fertilitybuffhh fglnadjroomhh fglnsaneanyhh fglropfloorhh fglsocialmidhh flagwaithh fridgelinehh fryertargethh horsejumploophh inusesweephh ladderfootshoohh ladderkeephh laddersharehh lanewaitspothh linestalehh lineswitchhh mopclaimhh napseathh npcshowautonomyhh penwaithh portalaskhh reachmorehh reachprophh reachuse2hh reachusehh rhexitsharehh rhsharehh sendhomenullhh servingsharehh sharelaneshh showstagereleasehh sibstalehh sinkfreehh siteatchairhh socialjigcliphh socialreachhh spiralkeephh spiralsharehh stairadjhh stairchainhh stairflowhh stairobjpasshh stairstophh standwaitfixhh standwaitnodesthh standwaitsocialhh tendcliphh tileguardhh tvdisclistenhh unstuckhh viewlenienthh weatherstonestuckhh.
 
+# 2026-12-21, moved to default ON as EA-intent gameplay fixes (each gives EA's own path or outcome; user rule 2026-12-21; so no longer listed): ageupdupinst alarmteardown2 alarmteardown2hh awardkeep badsecretkey balloondepth beehivealarm betrayednullsim bowlcosmicalarm burglarreact carpoolreset catgymwatch combovenue copbreakleave crowdendalarm disposebase2 disposebase3 emptypick2 emptypick2hh firegreet gnomegrabwalk gypsyfishpick homeworkcopyold laundrymoodeach lecturebroadcaster maidbonehildaquit midlifeuiending motivesnohousehold nemesisnoromance oldsibhh opptrackerrelisten overwatchresetgone partycleanupnull partyoutcome portasknohome posturecastguard posturecastguardhh relicregalarm safelocunhide simfestkeep simresetalarms singedreacthh snoopleak socialworkeronlot sprinklersnowshelter strayleave timetravelleave topictestnull traitlistenerremove traitremovenull trashpileimport unigradkeep vaclistenernull vaclistenerpad vacteendelete wwagonexit.
+
 # ---- excluded (default off, not in the set), by reason
 # stairwaitendhh (docs/612 §2, household twin of stairwaitend), built 2026-12-16, not yet run in game (household repro stairwaitendhh-landing pending):
 #   stairwaitendhh
@@ -44,9 +46,6 @@ reachmemofirehh
 #   casuihandlers deadrefguards firepitchair preferredservice
 #   savecleanupaggressive seasonsdeadsim showstagethrowables simrefsdeadsim
 # gameplay fixes not proven yet: opt-in until verified, or built with no recorded in-game off/on verdict:
-#   simresetalarms
-#   wwagonexit burglarreact copbreakleave timetravelleave
-#   firegreet
 # docs/891 (v0.3.5 import: petidlerearm and petidleversion moved to default ON, off/on repros PASS on the contributor machine; petreactionclips changes pet reaction rows, no off/on verdict, stays off):
 #   petreactionclips
 # measurement / diagnostics (docs/891 section 7, log only, off):
@@ -83,25 +82,23 @@ reachmemofirehh
 #   woohoosnaplog pairsnaplog
 #   crowdporthh crowdportlog
 # contributor PR #805: rhexitshare (NPC) moved to default ON at the 2026-12-03 import; rhexitsharehh (household and selected Sims) stays off like rhsharehh
-#   awardkeep boatgetoutguard bsrefund convturn eanullguards indoorcap
-#   ageupdupinst boatroutenull motivesnohousehold overwatchresetgone stagedarrival
-#   overwatchspread overwatchstucknotice posturepopcycle simfestkeep socialworkeronlot splashroof unigradkeep
-#   vacexitreturn vacexport vacimportfix vaclistenernull vacreturnskip vacstoreguard vacteendelete
+#   boatgetoutguard bsrefund convturn eanullguards indoorcap
+#   boatroutenull stagedarrival
+#   overwatchspread overwatchstucknotice posturepopcycle splashroof
+#   vacexitreturn vacexport vacimportfix vacreturnskip vacstoreguard
 # docs/948 sec 2 modsubclass: needs NRaas Woohooer or Shooless installed (their subclasses), not in any test set; offline self-check only:
 # modsubclass (#903) moved to default ON in the v0.3.4 RC (offline-proven; only skips more, no-op without a mod subclass), so no longer listed
 # docs/656 pets: petlonghome / petlongvisit ran in s134 / s136, no off/on verdict; the others never exercised:
 # idle-watchdog fix (PR #584, needs watchdogidle): watchdogfailcap, default off, no evidence; watchdogocean is ON since the 2026-12-10 import (Isla Paradiso jobs with the local build only (not an off/on pair):
 #   watchdogfailcap
-#   petstartleskip petarrivepoint strayleave wildlotskip
+#   petstartleskip petarrivepoint wildlotskip
 # unseen boats (docs/687, docs/851 §7-§8, docs/248 §12): unseenboatland / unseenboatgenboat acted in one-arm runs, no off/on verdict; unseenboatwide no recorded pass; failreplanboat never run:
 #   unseenboatland unseenboatwide failreplanboat
 # combo pieces: first in-game check only, not marked proven (docs/551):
-#   combovenue
 # ceremonyspot: the bug is verified in game, the fix has no recorded off/on verdict:
 # partyoutcome: the registry row proves partymotive only; partyoutcome stays idle beside the core mod (docs/554):
-#   partyoutcome
 # built 2026-11-15, in-game off/on test pending (docs/575-577); move to the set once proven:
-#   trashpileimport catgymwatch badsecretkey traitlistenerremove portasknohome lecturebroadcaster residentspawnwalk midlifewishsave betrayednullsim topictestnull opptrackerrelisten traitremovenull homeworkcopyold laundrymoodeach partycleanupnull safelocunhide midlifeuiending nemesisnoromance
+#   residentspawnwalk midlifewishsave
 # built 2026-11-17 (docs/611, LotCallbacks80.cs), in-game off/on test pending (r68 Check verdict bug, re-run on r69):
 
 # PRs #452 #454 #456 #457 (2026-11-16, other sessions), default off, in-game off/on test pending:
@@ -112,7 +109,7 @@ reachmemofirehh
 # built 2026-11-15, in-game off/on test pending (ufplansplit is log only; doorgen is default on since upstream #439):
 #   ufplansplit
 # new on upstream main 2026-11-15 (PR #424 lanes), default off, NOT RUN:
-#   permamemo buffremovenoop catnamecache autroommemo autslicetime invcache vaclistenerpad spawncapcount
+#   permamemo buffremovenoop catnamecache autroommemo autslicetime invcache spawncapcount
 # 2026-11-18 (Rodney, save-matrix bundle, docs/289 §6): deadrefsweep deadrefconvo deadrefcooking sarcmummynpc spouseunlink relremovesafe familyinvghost attractionalarm moved to default ON (gate: save matrix PASS).
 # 2026-11-18 (Rodney: Dalexlol switches with his in-game repro go ON): 56 set switches + takeariskguard moved to default ON
 # (docs/data/results/2026-11-18-dalexlol-repro-switches-on.md). Still off then, ON since docs/289 (ceiling on an endless EA wait): woohootywait (wait cap with no household
@@ -209,13 +206,9 @@ reachmemofirehh
 #   cloudedcreatedetect
 # post/sib-1205 (docs/982): stale per-Sim list entries left by a reset or a failed Run (EA bugs), built from code, not yet run in game:
 # post/oldsib-1205 (docs/986): siblings of older proven fixes (walk-style leaks, discarded alarm handle, Dispose without base), built from code, not yet run in game:
-#   gnomegrabwalk snoopleak oldsibhh disposebase2
 # post/emptypick-1205 (docs/957): empty random picks EA null-checks (serenade, ping-pong, cave woohoo, pet snuggle, drill-hole convicts), built from code, not yet run in game:
-#   emptypick2 emptypick2hh
 # post/sib3-1205 (docs/926): siblings of older fixes (inclusive random index, alarm removed through the wrong manager), built from code, not yet run in game:
-#   gypsyfishpick relicregalarm crowdendalarm bowlcosmicalarm
 # post/alarmsib-1205 (docs/907): typed alarm-rule pass (stored alarms nothing removes, Dispose ending in base.Destroy), built from code, not yet run in game:
-#   alarmteardown2 alarmteardown2hh disposebase3 beehivealarm
 # contributor PR spotwaitattr (docs/641, 2026-11-23): log and counters only, default off, NOT RUN:
 #   spotwaitattr
 # sweep5 2026-11-28: held OFF by Rodney (crash question, 3 of 9 launches) or log only
@@ -251,9 +244,8 @@ reachmemofirehh
 # built 2026-12-10 from code (player log 1210c, docs/699), default off, NOT RUN in game; needs ts3native [LevelPin] Enabled=1 (native built by CI):
 #   levelpin levelpinhh
 # service fixes (docs/2040, #1115), default off: maidactiveonly by design (the hh variant has no effect on the maid), carpoolreset and maidbonehildaquit without an in-game result:
-#   maidactiveonly maidactiveonlyhh carpoolreset maidbonehildaquit
+#   maidactiveonly maidactiveonlyhh
 # singedreacthh (docs/2041, #1116), default off: household witnesses' routed reactions are not checked in game:
-#   singedreacthh
 # reachmemofire (docs/721), NPC gate of reachmemofirehh (same hook), not proven yet (no gain shown), off:
 #   reachmemofire
 # reachmemodish (docs/721 §6, #1025) proven in game s2665 (repro reachmemo-dish), moved to default ON in v0.3.5; the household variant was not run, off:
@@ -261,13 +253,11 @@ reachmemofirehh
 # windowreachmemo (docs/714, #1019) proven in game s2591 (forced probe repro), moved to default ON in v0.3.5; the household variant was not run, off:
 #   windowreachmemohh
 # npcloopexit (docs/719, #1028) proven (natural soak s2791-s2794, forced repro s2795), moved to default ON in v0.3.5; posturecastguard has no in-game case (its forced repro pcgforce1211 was VOID), off:
-#   posturecastguard posturecastguardhh
 # npcstallendlog (docs/719 §9), default off, log only (npcstallend cancel step log), built 2026-12-11, NOT RUN:
 #   npcstallendlog
 # turnrealwalk (docs/950 §2, #895) proven by forced-state repro s1351/s1352 (off/on), moved to default ON in v0.3.5; no natural in-game case yet:
 # basementgreet (docs/748, #1017) proven in game s2532, moved to default ON in v0.3.5; basementgreethh (household, not run) stays off:
 # contributor PR #897 balloondepth (docs/970 §6): built from code + log evidence, not yet run in game (forced repro balloondepth-depth-limit queued):
-#   balloondepth
 # docs/983 autqueue (2026-12-04): household entries first in EA's autonomy queue + the queue wait census; default off, A/B s2140 pending:
 #   autqueuehh autqueuelog
 # hourly sweep / PartnerPull cost switches (docs/909), default off, not proven: one BP A/B (arm B on: the hourly stop 16 ms in one tick -> 10 ms over 21 ticks; cross-run ms only); alarmquitremove self-test only:
@@ -276,7 +266,6 @@ reachmemofirehh
 # sprinkler in a basement (docs/745, built 2026-12-06, proven in game s2431, default off until import): sprinklerbasement off:
 # sprinklerbasement (#1001) moved to default ON in the v0.3.4 RC (proven in game s2431), so no longer listed
 # basement sweep (docs/728), proven in game s2450 2026-12-06, default off until review: randposbasement sprinklersnowshelter off:
-#   sprinklersnowshelter
 # randposbasement (#1002) moved to default ON in the v0.3.4 RC (EA bug fix, proven in game s2450), so no longer listed
 # stair stop-and-restart (docs/697, built 2026-12-05 from code, not yet run in game): stairstop off (stairstophh defaults off, acts only with stairstop):
 # stairstop (#963) moved to default ON in the v0.3.4 RC (offline-proven, glue proven in game s2674; stairstophh stays off), so no longer listed

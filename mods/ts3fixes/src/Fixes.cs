@@ -2290,8 +2290,8 @@ namespace Ts3Fixes
                 case "cartriplog": return Instantiator.kCarTripLog;  // CarTrip.cs: measure NPC drives, count what cartrip would cut, off
                 case "npcstallendlog": return Instantiator.kNpcStallEndLog;  // NpcStallEndLog.cs (docs/719 �9): npcstallend's cancel step log, off
                 case "npcloopexit": return Instantiator.kNpcLoopExit;  // NpcLoopExit.cs (docs/719): EA's 3 h NPC loop exit reads the current local-autonomy state, off
-                case "posturecastguard": return Instantiator.kPostureCastGuard;  // PostureCastGuard.cs (docs/719): unchecked posture casts take EA's nearest branch, NPCs, off
-                case "posturecastguardhh": return Instantiator.kPostureCastGuardHousehold;  // PostureCastGuard.cs: the same for household and selected Sims, off
+                case "posturecastguard": return Instantiator.kPostureCastGuard;  // PostureCastGuard.cs (docs/719): unchecked posture casts take EA's nearest branch, NPCs, ON (EA intent, 2026-12-21)
+                case "posturecastguardhh": return Instantiator.kPostureCastGuardHousehold;  // PostureCastGuard.cs: the same for household and selected Sims, ON (EA intent, 2026-12-21)
                 case "lanewaitspot": return Instantiator.kLaneWaitSpot;  // LaneWaitSpot.cs (docs/686 §49): a lane wait whose waiting-spot walk has a failed plan waits where the Sim stands instead of failing the route
                 case "celebwaitreact": return Instantiator.kCelebWaitReact;  // ON in the v0.3.4 RC CelebrityFans.cs (docs/701): stale celebrity waiting-to-react entries cleared, NPC pairs
                 case "celebwaitreacthh": return Instantiator.kCelebWaitReactHousehold;  // CelebrityFans.cs: the same with a household or selected Sim, off
@@ -2420,7 +2420,7 @@ namespace Ts3Fixes
                 case "spotwaitattr": return false;  // log only (docs/641): slow lot-edge check waits split frame-bound vs job-bound (SpotWaitAttr.cs)
                 case "actdelay": return Instantiator.kActDelay;  // ActDelay.cs (docs/684): read-only probe of the time from queued to acting, off
                 case "ufplansplit": return false;  // log only: where a slow unseen-fallback plan's wall time goes (UnseenFallback.cs)
-                case "balloondepth": return Instantiator.kBalloonDepth;  // BalloonDepth.cs (docs/970 �6): a depth error in an idle's thought-balloon pick gives no balloon instead of a Sim reset, every Sim, off
+                case "balloondepth": return Instantiator.kBalloonDepth;  // BalloonDepth.cs (docs/970 sec. 6): a depth error in an idle's thought-balloon pick gives no balloon instead of a Sim reset, every Sim, ON (EA intent, 2026-12-21)
                 case "followveh": return Instantiator.kFollowVeh;  // FollowVeh.cs (docs/886): deleted Sims dropped from a trip's follower list (ea-follower-vehicle-nre)
                 case "followvehhh": return Instantiator.kFollowVehHh;
                 case "stairchain": return Instantiator.kStairChain;  // ON in the v0.3.4 RC StairFlow.cs / StairChain.cs (docs/877): chained flights walked one into the next (no start / stop anim at any angle), stairflow's exit decision kept across the next portal
@@ -2652,7 +2652,7 @@ namespace Ts3Fixes
                 case "moveinpartner": return Instantiator.kMoveInPartner;
                 case "reaperflow": return Instantiator.kReaperFlow;
                 case "serviceleave": return Instantiator.kServiceLeave;
-                case "simresetalarms": return Instantiator.kSimResetAlarms;  // EA bug fix, off (SimResetAlarms.cs, docs/357)
+                case "simresetalarms": return Instantiator.kSimResetAlarms;  // EA bug fix, ON (EA intent, 2026-12-21) (SimResetAlarms.cs, docs/357)
                 case "simresetalarmprobe": return Instantiator.kSimResetAlarmProbe;  // diagnostics only, off (SimResetAlarms.cs, docs/357)
                 case "visitgreetalarm": return Instantiator.kVisitGreetAlarm;
                 case "fieldtripadult": return Instantiator.kFieldTripAdult;
@@ -2699,7 +2699,7 @@ namespace Ts3Fixes
                 case "fglinbound": return Instantiator.kFglInBound;  // FglInBound.cs (docs/682 §9): FindGoodLocationNearby's indoors stage announced to ts3native [FglInside] (no placement tests on tiles without a room; EA's answer), off
                 case "minirelset": return Instantiator.kMiniRelSet;  // on (AlgoSweep665.cs, docs/665 §3.1), exact speedup
                 case "randposbasement": return Instantiator.kRandPosBasement;  // ON in the v0.3.4 RC BasementSweep.cs (docs/728): Lot.GetRandomPosition's default floor list also holds the lot's basement levels (EA's 0..4 skips them)
-                case "sprinklersnowshelter": return Instantiator.kSprinklerSnowShelter;  // BasementSweep.cs (docs/728): the auto-water alarm runs a sheltered (greenhouse, basement, indoor) sprinkler under snow too, off
+                case "sprinklersnowshelter": return Instantiator.kSprinklerSnowShelter;  // BasementSweep.cs (docs/728): the auto-water alarm runs a sheltered (greenhouse, basement, indoor) sprinkler under snow too, ON (EA intent, 2026-12-21)
                 case "nearestlotlazy": return Instantiator.kNearestLotLazy;  // NearestLot.cs (docs/677): GetNearestLot tests the nearest lots first, on
                 case "stucktaskflag": return Instantiator.kStuckTaskFlag;  // docs/662 §2: the stuck check's flag per task (FewerPlans.cs), on
                 case "watchdogbusydefer": return Instantiator.kWatchdogBusyDefer;  // docs/662 §3: a refused A1 watchdog START answers no verdict now (StutterSweep.cs), off
@@ -3219,8 +3219,8 @@ namespace Ts3Fixes
                 case "maidactiveonlyhh": return Instantiator.kMaidActiveOnlyHh;  // no effect on the maid wait: unknown scope never waits (docs/2040 section 4)
                 case "repoarrivesettle": return Instantiator.kRepoArriveSettle;  // EA bug fix, ON, never household Sims (ServiceFix.cs, docs/2040)
                 case "repoarrivesettlehh": return Instantiator.kRepoArriveSettleHh;  // the same for household and selected Sims, ON
-                case "carpoolreset": return Instantiator.kCarpoolReset;  // EA bug fix, OFF (no in-game run yet), service NPCs only (ServiceFix.cs, docs/2040)
-                case "maidbonehildaquit": return Instantiator.kMaidBonehildaQuit;  // EA bug fix, OFF (no in-game run yet), service NPCs only (ServiceFix.cs, docs/2040)
+                case "carpoolreset": return Instantiator.kCarpoolReset;  // EA bug fix, ON (EA intent, 2026-12-21), not run in game, service NPCs only (ServiceFix.cs, docs/2040)
+                case "maidbonehildaquit": return Instantiator.kMaidBonehildaQuit;  // EA bug fix, ON (EA intent, 2026-12-21), not run in game, service NPCs only (ServiceFix.cs, docs/2040)
                 case "petharvestvfx": return Instantiator.kPetHarvestVfx;
                 case "displaycasereset": return Instantiator.kDisplayCaseReset;
                 case "suatgradebonus": return Instantiator.kSuatGradeBonus;
@@ -3540,7 +3540,7 @@ namespace Ts3Fixes
                 case "vacexitreturn": return Instantiator.kVacExitReturn;
                 case "vaclistenernull": return Instantiator.kVacListenerNull;
                 case "vacimportfix": return Instantiator.kVacImportFix;
-                case "vaclistenerpad": return Instantiator.kVacListenerPad;  // EA bug fix, off (EaVacation.cs, docs/210 §6)
+                case "vaclistenerpad": return Instantiator.kVacListenerPad;  // EA bug fix, ON (EA intent, 2026-12-21) (EaVacation.cs, docs/210 sec. 6)
                 case "spawncapcount": return Instantiator.kSpawnCapCount;  // exact, off until its probe run (SpawnCap.cs, docs/147 §5 D1)
                 case "spawncapprobe": case "routelen": return false;  // diagnostics only (SpawnCap.cs, RouteLen.cs)
                 case "menumaven": return Instantiator.kMenuMaven;
@@ -3563,7 +3563,7 @@ namespace Ts3Fixes
                 case "meditatementalcat": return Instantiator.kMeditateMentalCat;  // EA bug fix, ON (the Mental list is our choice), never household Sims (BuffFix.cs, docs/2041)
                 case "meditatementalcathh": return Instantiator.kMeditateMentalCatHh;  // the same for household and selected Sims, ON
                 case "singedreact": return Instantiator.kSingedReact;  // EA bug fix, ON, never household Sims (BuffFix.cs, docs/2041)
-                case "singedreacthh": return Instantiator.kSingedReactHh;  // the same for household and selected Sims, OFF (routed reactions, A/B first)
+                case "singedreacthh": return Instantiator.kSingedReactHh;  // the same for household and selected Sims, ON (EA intent, 2026-12-21) (routed reactions, no A/B yet)
                 case "travelbuffsideeffects": return Instantiator.kTravelBuffSideEffects;  // EA bug fix, ON, never household Sims (BuffFix.cs, docs/2041)
                 case "travelbuffsideeffectshh": return Instantiator.kTravelBuffSideEffectsHh;  // the same for household and selected Sims, on (EA bug, EA's own path)
                 case "voodoobindwait": return Instantiator.kVoodooBindWait;  // EA bug fix, ON (EaBugs500.cs, docs/500)
