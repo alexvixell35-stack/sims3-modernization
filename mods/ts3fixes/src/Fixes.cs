@@ -637,7 +637,7 @@ namespace Ts3Fixes
             ApplyAutLiveB14();
             ApplyHitchCause();
             ApplyPaparazziRadius();    // PaparazziRadius.cs (docs/960 �4.6): paparazziradius, off; swaps FollowCelebrity.RouteCloseToSim
-            ApplyIfCleanStress();      // IfCleanStress.cs (docs/2265): ifcleanstress, off; swaps OccultImaginaryFriend+ImaginaryFriendCleanHouse.Run only when on at load
+            ApplyIfCleanStress();      // IfCleanStress.cs (docs/2265): ifcleanstress, ON (EA intent); swaps OccultImaginaryFriend+ImaginaryFriendCleanHouse.Run only when on at load
             ApplyCarpetFailMemo();     // CarpetFailMemo.cs (docs/960 �4.4): carpetfailmemo / carpetfailmemohh, off; swaps Sim+PetPlayOnCarpet.GetCarpetLocation
             ApplyHotCallCensus();      // HotCallCensus.cs (docs/960): FindGoodLocation / Queries.GetObjects caller census, swaps only with tuning kHotCallCensus (off)
             ApplyStandWait();          // docs/686 (StandWait.cs): standwaitfix / standwaitfixhh, and §7 standwaitlocked / standwaitlockedhh (StandWaitLocked.cs), off by default (counts either way)
@@ -3262,7 +3262,7 @@ namespace Ts3Fixes
                 case "mermaiddehydratelook": return Instantiator.kMermaidDehydrateLook;
                 case "meteormagnetorphan": return Instantiator.kMeteorMagnetOrphan;
                 case "daycarelatealarm": return Instantiator.kDaycareLateAlarm;
-                case "ifcleanstress": return Instantiator.kIfCleanStress;  // off (IfCleanStress.cs, docs/2265): a chained imaginary-friend clean-house run checks EA's dead ExitDueToStress first
+                case "ifcleanstress": return Instantiator.kIfCleanStress;  // ON (EA intent, 2026-12-21) (IfCleanStress.cs, docs/2265): a chained imaginary-friend clean-house run checks EA's dead ExitDueToStress first
                 case "boxofmysterywoohoo": return Instantiator.kBoxOfMysteryWooHoo;
                 case "bodysculptorweight": return Instantiator.kBodySculptorWeight;
                 case "nectarconsignvalue": return Instantiator.kNectarConsignValue;

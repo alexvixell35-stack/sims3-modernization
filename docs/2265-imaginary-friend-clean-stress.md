@@ -49,3 +49,5 @@ interaction that re-queues its own `Singleton` on its actor (18 hits over all co
 | `Mailbox` stray-pet `OnGoToLotFailure` (go home) never wired; `WalkerClassic.CheckForMotiveFailure` never called. | leads (Pets / store content) |
 | `TimePortal` summon: `FindServiceSituationInvolving(mTimeTraveler) as TimeTravelerSituation` used unguarded. | covered by docs/964-965 as left alone |
 | `DrillHole.EscapeFromDrillHole` hidden wait, `TriggerConvictEscape` `[0]` index | covered (docs/572, docs/957) |
+
+**Default ON (2026-12-21).** `ifcleanstress` now default to ON (`kIfCleanStress` True in the tuning XML and in `Instantiator.cs`): each restores EA's own intended behaviour (EA's own release, guard or answer path), so it ships on for every Sim. Set the tuning to False to turn it off.
