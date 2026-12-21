@@ -14151,6 +14151,26 @@
       "what": "usage, build and test plan 12-17",
       "at": "2026-12-17T06:10:24.127Z",
       "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization"
+    },
+    {
+      "id": "doc-2502",
+      "kind": "doc",
+      "from": 2502,
+      "to": 2502,
+      "by": "svc-build-1221",
+      "what": "wagonprepare: Welcome Wagon stuck in Prepare",
+      "at": "2026-12-21T08:30:00.000Z",
+      "worktree": "<worktree>"
+    },
+    {
+      "id": "fixes-13200",
+      "kind": "fixes",
+      "from": 13200,
+      "to": 13204,
+      "by": "svc-build-1221",
+      "what": "wagonprepare 13200-13204 (all failed / timed out / from save / polls / errors)",
+      "at": "2026-12-21T08:30:00.000Z",
+      "worktree": "<worktree>"
     }
   ]
 }
