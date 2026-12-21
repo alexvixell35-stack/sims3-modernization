@@ -72,12 +72,18 @@ namespace Ts3Fixes
 
         static void DnsNoSpot(Sim s)
         {
+            InteractionInstance cur = s != null ? s.CurrentInteraction : null;
+            DnsNoSpotAt(s, cur is Sim.DogDig, cur != null && cur.Autonomous);
+        }
+
+        // the miss of a dog's dig-hole search (the forced repro calls it with a real dog, as the swap would)
+        static void DnsNoSpotAt(Sim s, bool dogDig, bool autonomous)
+        {
             try
             {
                 if (s == null || s.LotCurrent == null) return;
-                InteractionInstance cur = s.CurrentInteraction;
                 bool player = IsPlayerSim(s);
-                int v = DnsDecide(cur is Sim.DogDig, cur != null && cur.Autonomous,
+                int v = DnsDecide(dogDig, autonomous,
                     HhSharedCore.Scope(true, true, player, ShortcutOn("dognospot"), ShortcutOn("dognospothh")));
                 if (v == 0) return;
                 int[] c = PatchCounters();
@@ -151,8 +157,16 @@ namespace Ts3Fixes
             // both host swaps must be in place: the search side (FibNearbyHook) and the scoring side (AutonomyFailCooldownHook)
             string missing = EpJoin(EpLive(typeof(FibNearbyHook), 0), EpLive(typeof(AutonomyFailCooldownHook), 1));
             string counters = B582Counters("dognospot", kDns, new string[] { "no-spot searches remembered", "offers refused", "left (scope off)", "errors" }, missing);
-            if (what == "result") return counters;
-            if (what != "run") return "dognospot <run|result>";
+            if (what == "result")
+            {
+                int[] k = PatchCounters();
+                string res = "dognospot result (switch " + DnsSwitch() + "): would 4257=" + k[kDns + 2] + ", fixed 4255=" + k[kDns] + ", errors 4258=" + k[kDns + 3]
+                    + ", offers refused 4256=" + k[kDns + 1];
+                DiagLine(res);
+                return res + " | " + counters;
+            }
+            if (what == "force") return DnsForce();
+            if (what != "run") return "dognospot <run|result|force>";
             bool on = ShortcutOn("dognospot"), hh = ShortcutOn("dognospothh");
             bool npcFixed = false, hhFixed = false, controls = false;
             const ulong kSim = 0xFFFFFFFFFFFFFFF1UL, kLot = 0xFFFFFFFFFFFFFFF2UL;
@@ -173,13 +187,51 @@ namespace Ts3Fixes
                     && DnsDecide(true, true, HhSharedCore.kExempt) == 2
                     && DnsDecide(true, true, HhSharedCore.kWould) == 2;
             }
-            catch (Exception) { }
+            catch (Exception) { PatchCounters()[kDns + 3]++; }
             finally { sDns.Remove(kSim); sDnsUntilMax = keepMax; }
             bool any = on || hh;
             bool fixedNow = any && npcFixed == on && hhFixed == hh;  // each part follows its own switch
             return B582Line("dognospot", any, "no-spot dig remembered and refused on its lot (NPC part " + npcFixed + ", household part " + hhFixed
                 + ", switches " + (on ? "on" : "off") + "/" + (hh ? "on" : "off") + ")", fixedNow,
                 "another lot, expired row, player's dig, other interaction, scope off: untouched", controls, missing, counters);
+        }
+
+        static string DnsSwitch() { return ShortcutOn("dognospot") || ShortcutOn("dognospothh") ? "on" : "off"; }
+
+        // forced repro (dognospot-force): an NPC dog and a household dog, each at its lot, get the miss of an autonomous
+        // DogDig's dig-hole search as FibNearbyHook records it (DnsNoSpotAt with the live switches), then autonomy's offer of
+        // DogDigAutonomy is scored through the scoring swap's test (DnsRefuse, the dog's own Autonomy, flag Autonomous).
+        // BROKEN: both dogs are offered DogDig again at once (EA); FIXED: both offers refused. The rows made here are removed
+        // afterwards. The lot with no dig spot itself is not built: the search's miss is handed in.
+        static string DnsForce()
+        {
+            int[] c = PatchCounters();
+            Sim npc = null, hhDog = null;
+            foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())
+            {
+                if (s == null || s.HasBeenDestroyed || s.SimDescription == null || !s.SimDescription.IsADogSpecies || s.LotCurrent == null || s.LotCurrent.IsWorldLot) continue;
+                if (IsPlayerSim(s)) { if (hhDog == null) hhDog = s; }
+                else if (npc == null) npc = s;
+            }
+            if (npc == null || hhDog == null) return "dognospot force: no " + (npc == null ? "NPC" : "household") + " dog on a lot (setup failed)";
+            int w0 = c[kDns + 2], f0 = c[kDns], r0 = c[kDns + 1], e0 = c[kDns + 3];
+            long keepMax = sDnsUntilMax;
+            bool npcRefused = false, hhRefused = false;
+            try
+            {
+                sDns.Remove(npc.ObjectId.Value); sDns.Remove(hhDog.ObjectId.Value);
+                DnsNoSpotAt(npc, true, true);
+                DnsNoSpotAt(hhDog, true, true);
+                npcRefused = DnsRefuse(new InteractionObjectPair((InteractionDefinition)(object)Sim.DogDigAutonomy.Singleton, npc), npc.Autonomy, InteractionFlags.Autonomous);
+                hhRefused = DnsRefuse(new InteractionObjectPair((InteractionDefinition)(object)Sim.DogDigAutonomy.Singleton, hhDog), hhDog.Autonomy, InteractionFlags.Autonomous);
+            }
+            catch (ResetException) { throw; }
+            catch (Exception) { c[kDns + 3]++; }
+            finally { sDns.Remove(npc.ObjectId.Value); sDns.Remove(hhDog.ObjectId.Value); if (sDns.Count == 0) sDnsUntilMax = keepMax; }
+            int w = c[kDns + 2] - w0, f = c[kDns] - f0;
+            string v = npcRefused && hhRefused && f >= 2 ? "FIXED" : !npcRefused && !hhRefused && w >= 2 ? "BROKEN" : "NOBUG";
+            return "dognospot force (switch " + DnsSwitch() + "): NPC dog " + (npcRefused ? "refused" : "offered DogDig again") + ", household dog "
+                + (hhRefused ? "refused" : "offered DogDig again") + "; would +" + w + ", fixed +" + f + " (refused +" + (c[kDns + 1] - r0) + "), errors +" + (c[kDns + 3] - e0) + "; verdict: " + v;
         }
     }
 }
