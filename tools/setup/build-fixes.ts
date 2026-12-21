@@ -666,7 +666,7 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kOutfitWaitEnd value="True" />
     <kOutfitWaitEndMinutes value="30" />
     <kInitStackTrace value="True" />
-    <kJazzParamRemap value="False" />
+    <kJazzParamRemap value="True" />
     <kActDelay value="False" />
     <kActDelayLogMs value="500" />
     <kActDelayOutfitLogMs value="200" />
