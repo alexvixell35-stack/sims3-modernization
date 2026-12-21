@@ -23,8 +23,14 @@ namespace Ts3Fixes
     // Seasons fixes (docs/2045). Seven EA defects in Seasons code (and the gift pile's empty-list throw), each behind a base
     // switch (never a household, selected or unknown-scope Sim) and an `...hh` switch that widens it to those Sims;
     // vaccinationfill has no hh switch (it only routes NPCs, by EA's own test). simler90's core has the same code in every
-    // place [verified, decompiled]. Rules: SeasonFix1214Core.cs, tools/selftest/seasonfix1214. No counters, nothing saved;
-    // the numbers are statics read by SeasonFix1214Check.
+    // place [verified, decompiled]. Rules: SeasonFix1214Core.cs, tools/selftest/seasonfix1214. Nothing saved.
+    //
+    // Counters (block 23160-23199, 23185-23199 spare). Per fix: would (the case was seen with the runtime switch off and
+    // EA's code ran; the detection is read-only and the same on and off), fixed (the fix acted), errors (its catches):
+    //   kissboothpay 23160-23162, lovetesteroccult 23163-23165, giftodds 23166-23168, giftpileempty 23169-23171,
+    //   snowdayoff 23172 would (day off or flag) / 23173 day off taken / 23174 errors / 23175 flag cleared,
+    //   snowballhitchance 23176-23178, insideoutsidespam 23179-23181, vaccinationfill 23182-23184.
+    // SeasonFix1214Check "status" and "result [<switch>]" read them; forced repros: tools/harness/repros.json <switch>-force.
     //
     // 1. kissboothpay (on): KissingBooth.AskToBeKissed.Run, selectable attendant and NPC customer: EA calls
     //    Actor.ModifyFunds(+cost), so the customer is paid and the attendant's "you earned" total never reaches the
@@ -72,7 +78,14 @@ namespace Ts3Fixes
         static readonly MethodInfo sSfxVacAny = typeof(VaccinationSessionSituation).GetMethod("BringRandomSimTest", kInstAll, null, new Type[] { typeof(Sim), typeof(Lot) }, null);
         static readonly MethodInfo sSfxVacFail = typeof(VaccinationSessionSituation).GetMethod("OnVaccinateeRouteFail", kInstAll, null, new Type[] { typeof(Sim), typeof(float) }, null);
         static readonly Dictionary<ulong, bool> sSfxIoLast = new Dictionary<ulong, bool>();  // Sim object id -> inside at its last event
-        static int sSfxKiss, sSfxLove, sSfxGift, sSfxGiftOpen, sSfxSnowOff, sSfxSnowClear, sSfxBall, sSfxIo, sSfxVac, sSfxErrors;
+        internal const int kSfxKissWould = 23160, kSfxKissFixed = 23161, kSfxKissErr = 23162;
+        const int kSfxLoveWould = 23163, kSfxLoveFixed = 23164, kSfxLoveErr = 23165;
+        const int kSfxGiftWould = 23166, kSfxGiftFixed = 23167, kSfxGiftErr = 23168;
+        const int kSfxOpenWould = 23169, kSfxOpenFixed = 23170, kSfxOpenErr = 23171;
+        const int kSfxSnowWould = 23172, kSfxSnowOff = 23173, kSfxSnowErr = 23174, kSfxSnowClear = 23175;
+        const int kSfxBallWould = 23176, kSfxBallFixed = 23177, kSfxBallErr = 23178;
+        const int kSfxIoWould = 23179, kSfxIoFixed = 23180, kSfxIoErr = 23181;
+        const int kSfxVacWould = 23182, kSfxVacFixed = 23183, kSfxVacErr = 23184;
 
         static string SfxMissing()
         {
@@ -110,27 +123,29 @@ namespace Ts3Fixes
         {
             if (sSfxKissAsk == null || customer == null) return null;
             InteractionInstance i = customer.CurrentInteraction;
-            if (i == null || i.GetType() != sSfxKissAsk || !ShortcutOn("kissboothpay")) return null;
+            if (i == null || i.GetType() != sSfxKissAsk) return null;
             Sim attendant = i.Target as Sim;
             if (attendant == null || attendant.Posture == null) return null;
             if (!SeasonFix1214Core.KissRedirect(true, customer.IsSelectable, attendant.IsSelectable, attendant.Posture.GetType() == sSfxKissPosture, delta)) return null;
-            if (!SeasonFix1214Core.Applies(ShortcutOn("kissboothpay"), ShortcutOn("kissboothpayhh"), IsPlayerSim(customer) || IsPlayerSim(attendant))) return null;
-            sSfxKiss++;
+            if (!ShortcutOn("kissboothpay")) { PatchCounters()[kSfxKissWould]++; return null; }  // switch off: EA pays the customer
+            if (!SeasonFix1214Core.Applies(true, ShortcutOn("kissboothpayhh"), IsPlayerSim(customer) || IsPlayerSim(attendant))) return null;
+            PatchCounters()[kSfxKissFixed]++;
             return attendant;
         }
 
         // ---- 2. lovetesteroccult -------------------------------------------------------------------------------------------
         static bool SfxLove(object useWith, OccultTypes occult)
         {
-            if (sSfxLoveOther == null || !ShortcutOn("lovetesteroccult")) return false;
+            if (sSfxLoveOther == null) return false;
             Sim a = ((InteractionInstance)useWith).InstanceActor;
             Sim b = sSfxLoveOther.GetValue(useWith) as Sim;
             if (a == null || b == null || a.SimDescription == null || b.SimDescription == null) return false;
             OccultManager oa = a.SimDescription.OccultManager, ob = b.SimDescription.OccultManager;
             if (oa == null || ob == null) return false;
             if (!SeasonFix1214Core.OccultWithHuman((int)oa.CurrentOccultTypes, (int)ob.CurrentOccultTypes, (int)occult)) return false;
-            if (!SeasonFix1214Core.Applies(ShortcutOn("lovetesteroccult"), ShortcutOn("lovetesterocculthh"), IsPlayerSim(a) || IsPlayerSim(b))) return false;
-            sSfxLove++;
+            if (!ShortcutOn("lovetesteroccult")) { PatchCounters()[kSfxLoveWould]++; return false; }  // switch off: EA's false kept
+            if (!SeasonFix1214Core.Applies(true, ShortcutOn("lovetesterocculthh"), IsPlayerSim(a) || IsPlayerSim(b))) return false;
+            PatchCounters()[kSfxLoveFixed]++;
             return true;
         }
 
@@ -140,7 +155,7 @@ namespace Ts3Fixes
             {
                 if (HighOrig()) return true;
                 bool r = false;
-                try { r = SfxLove(this, OccultTypes.Vampire); } catch (Exception) { sSfxErrors++; r = false; }
+                try { r = SfxLove(this, OccultTypes.Vampire); } catch (Exception) { PatchCounters()[kSfxLoveErr]++; r = false; }
                 return r;
             }
             public bool HighOrig() { return false; } // receives LoveTesterMachine.UseWith.IsOccultWithHighChemistry's original header
@@ -149,7 +164,7 @@ namespace Ts3Fixes
             {
                 if (LowOrig()) return true;
                 bool r = false;
-                try { r = SfxLove(this, OccultTypes.Witch); } catch (Exception) { sSfxErrors++; r = false; }
+                try { r = SfxLove(this, OccultTypes.Witch); } catch (Exception) { PatchCounters()[kSfxLoveErr]++; r = false; }
                 return r;
             }
             public bool LowOrig() { return false; } // receives LoveTesterMachine.UseWith.IsOccultWithLowChemistry's original header
@@ -159,14 +174,15 @@ namespace Ts3Fixes
         static bool SfxGiftScale(Sim actor, out float bad, out float age, out float trait, out float scale)
         {
             bad = 0f; age = 0f; trait = 0f; scale = 1f;
-            if (sSfxGiftBad == null || sSfxGiftAge == null || sSfxGiftTrait == null || !ShortcutOn("giftodds")) return false;
+            if (sSfxGiftBad == null || sSfxGiftAge == null || sSfxGiftTrait == null) return false;
             bad = (float)sSfxGiftBad.GetValue(null);
             age = (float)sSfxGiftAge.GetValue(null);
             trait = (float)sSfxGiftTrait.GetValue(null);
             scale = SeasonFix1214Core.GiftScale(bad, age, trait);
             if (scale == 1f) return false;
-            if (!SeasonFix1214Core.Applies(ShortcutOn("giftodds"), ShortcutOn("giftoddshh"), IsPlayerSim(actor))) return false;
-            sSfxGift++;
+            if (!ShortcutOn("giftodds")) { PatchCounters()[kSfxGiftWould]++; return false; }  // switch off: EA's shares (sum != 1) kept
+            if (!SeasonFix1214Core.Applies(true, ShortcutOn("giftoddshh"), IsPlayerSim(actor))) return false;
+            PatchCounters()[kSfxGiftFixed]++;
             return true;
         }
 
@@ -176,7 +192,7 @@ namespace Ts3Fixes
             {
                 float bad = 0f, age = 0f, trait = 0f, scale = 1f;
                 bool set = false;
-                try { set = SfxGiftScale(actor, out bad, out age, out trait, out scale); } catch (Exception) { sSfxErrors++; set = false; }
+                try { set = SfxGiftScale(actor, out bad, out age, out trait, out scale); } catch (Exception) { PatchCounters()[kSfxGiftErr]++; set = false; }
                 if (!set) return GiftOrig(actor, out isGoodGift);
                 try
                 {
@@ -191,18 +207,19 @@ namespace Ts3Fixes
         // True: mSimsReady is empty, EA's lines before the pick have run (the start alarm is removed), skip the rest.
         static bool SfxGiftOpenSkip(GiftPile pile)
         {
-            if (sSfxGiftReady == null || sSfxGiftCurrent == null || sSfxGiftAlarm == null || !ShortcutOn("giftpileempty")) return false;
+            if (sSfxGiftReady == null || sSfxGiftCurrent == null || sSfxGiftAlarm == null) return false;
             List<Sim> ready = sSfxGiftReady.GetValue(pile) as List<Sim>;
             if (ready == null || !SeasonFix1214Core.GiftOpenSkip(ready.Count)) return false;
+            if (!ShortcutOn("giftpileempty")) { PatchCounters()[kSfxOpenWould]++; return false; }  // switch off: EA indexes the empty list
             Sim cur = sSfxGiftCurrent.GetValue(pile) as Sim;
-            if (!SeasonFix1214Core.Applies(ShortcutOn("giftpileempty"), ShortcutOn("giftpileemptyhh"), IsPlayerSim(cur))) return false;
+            if (!SeasonFix1214Core.Applies(true, ShortcutOn("giftpileemptyhh"), IsPlayerSim(cur))) return false;
             AlarmHandle h = (AlarmHandle)sSfxGiftAlarm.GetValue(pile);
             if (h != AlarmHandle.kInvalidHandle)
             {
                 pile.RemoveAlarm(h);
                 sSfxGiftAlarm.SetValue(pile, AlarmHandle.kInvalidHandle);
             }
-            sSfxGiftOpen++;
+            PatchCounters()[kSfxOpenFixed]++;
             return true;
         }
 
@@ -211,7 +228,7 @@ namespace Ts3Fixes
             public void OpenHook()
             {
                 bool skip = false;
-                try { skip = SfxGiftOpenSkip((GiftPile)(object)this); } catch (Exception) { sSfxErrors++; skip = false; }
+                try { skip = SfxGiftOpenSkip((GiftPile)(object)this); } catch (Exception) { PatchCounters()[kSfxOpenErr]++; skip = false; }
                 if (!skip) OpenOrig();
             }
             public void OpenOrig() { } // receives GiftPile.OpenNextGift's original header
@@ -221,7 +238,7 @@ namespace Ts3Fixes
         // EA's own early returns of the two-hour handler, asked before it runs (TakePaidTimeOff changes IsWorkHour).
         static bool SfxSnowReach(School s)
         {
-            if (!ShortcutOn("snowdayoff") || s.OwnerDescription == null || s.OwnerDescription.CreatedSim == null) return false;
+            if (s.OwnerDescription == null || s.OwnerDescription.CreatedSim == null) return false;  // read-only, once a school day: asked on and off
             DateAndTime t = SimClock.CurrentTime();
             t.Ticks += SimClock.ConvertToTicks(2.1f, TimeUnit.Hours);
             return s.IsWorkHour(t);
@@ -230,17 +247,19 @@ namespace Ts3Fixes
         static void SfxSnowDayOff(School s)
         {
             if (!SeasonFix1214Core.SnowDayOff(true, s.IsSnowDay, s.HasVacationOrLeave)) return;
-            if (!SeasonFix1214Core.Applies(ShortcutOn("snowdayoff"), ShortcutOn("snowdayoffhh"), IsPlayerDesc(s.OwnerDescription))) return;
+            if (!ShortcutOn("snowdayoff")) { PatchCounters()[kSfxSnowWould]++; return; }  // switch off: the snow day stays a school day
+            if (!SeasonFix1214Core.Applies(true, ShortcutOn("snowdayoffhh"), IsPlayerDesc(s.OwnerDescription))) return;
             s.TakePaidTimeOff(1);  // EA's holiday branch: the start alarm takes the day off, the end alarm sees no work hour
-            sSfxSnowOff++;
+            PatchCounters()[kSfxSnowOff]++;
         }
 
         static void SfxSnowClear(School s)
         {
-            if (!s.IsSnowDay || !ShortcutOn("snowdayoff")) return;
-            if (!SeasonFix1214Core.Applies(ShortcutOn("snowdayoff"), ShortcutOn("snowdayoffhh"), IsPlayerDesc(s.OwnerDescription))) return;
+            if (!s.IsSnowDay) return;
+            if (!ShortcutOn("snowdayoff")) { PatchCounters()[kSfxSnowWould]++; return; }  // switch off: the flag stays set
+            if (!SeasonFix1214Core.Applies(true, ShortcutOn("snowdayoffhh"), IsPlayerDesc(s.OwnerDescription))) return;
             s.IsSnowDay = false;
-            sSfxSnowClear++;
+            PatchCounters()[kSfxSnowClear]++;
         }
 
         public class SfxSnowHook
@@ -249,17 +268,17 @@ namespace Ts3Fixes
             {
                 School s = (School)(object)this;
                 bool reach = false;
-                try { reach = SfxSnowReach(s); } catch (Exception) { sSfxErrors++; reach = false; }
+                try { reach = SfxSnowReach(s); } catch (Exception) { PatchCounters()[kSfxSnowErr]++; reach = false; }
                 BeforeOrig();
                 if (!reach) return;
-                try { SfxSnowDayOff(s); } catch (Exception) { sSfxErrors++; }
+                try { SfxSnowDayOff(s); } catch (Exception) { PatchCounters()[kSfxSnowErr]++; }
             }
             public void BeforeOrig() { } // receives School.RegularWorkDayTwoHourBeforeStartAlarmHandler's original header
 
             public void EndHook()
             {
                 EndOrig();
-                try { SfxSnowClear((School)(object)this); } catch (Exception) { sSfxErrors++; }
+                try { SfxSnowClear((School)(object)this); } catch (Exception) { PatchCounters()[kSfxSnowErr]++; }
             }
             public void EndOrig() { } // receives School.RegularWorkDayEndAlarmHandler's original header
         }
@@ -283,13 +302,14 @@ namespace Ts3Fixes
 
         static float SfxHit(Sim actor, Sim target, float ea)
         {
-            if (actor == null || target == null || sSfxBallTraits == null || sSfxBallBuffs == null || sSfxBallModTrait == null || sSfxBallModBuff == null || !ShortcutOn("snowballhitchance")) return ea;
+            if (actor == null || target == null || sSfxBallTraits == null || sSfxBallBuffs == null || sSfxBallModTrait == null || sSfxBallModBuff == null) return ea;
             TraitNames[] traits = sSfxBallTraits.GetValue(null) as TraitNames[];
             BuffNames[] buffs = sSfxBallBuffs.GetValue(null) as BuffNames[];
             int ta = SfxCountTraits(actor, traits), tt = SfxCountTraits(target, traits), ba = SfxCountBuffs(actor, buffs), bt = SfxCountBuffs(target, buffs);
             if (ta == tt && ba == bt) return ea;
-            if (!SeasonFix1214Core.Applies(ShortcutOn("snowballhitchance"), ShortcutOn("snowballhitchancehh"), IsPlayerSim(actor) || IsPlayerSim(target))) return ea;
-            sSfxBall++;
+            if (!ShortcutOn("snowballhitchance")) { PatchCounters()[kSfxBallWould]++; return ea; }  // switch off: EA reads the target's
+            if (!SeasonFix1214Core.Applies(true, ShortcutOn("snowballhitchancehh"), IsPlayerSim(actor) || IsPlayerSim(target))) return ea;
+            PatchCounters()[kSfxBallFixed]++;
             return SeasonFix1214Core.HitChance(ea, (float)sSfxBallModTrait.GetValue(null), ta, tt, (float)sSfxBallModBuff.GetValue(null), ba, bt);
         }
 
@@ -299,7 +319,7 @@ namespace Ts3Fixes
             {
                 float ea = HitOrig(targetSim);
                 float r = ea;
-                try { r = SfxHit(((SnowWaterFight.SnowWaterFightThrow)(object)this).Actor, targetSim, ea); } catch (Exception) { sSfxErrors++; r = ea; }
+                try { r = SfxHit(((SnowWaterFight.SnowWaterFightThrow)(object)this).Actor, targetSim, ea); } catch (Exception) { PatchCounters()[kSfxBallErr]++; r = ea; }
                 return r;
             }
             public float HitOrig(Sim targetSim) { return 0f; } // receives SnowWaterFight.SnowWaterFightThrow.DetermineHitChance's original header
@@ -308,7 +328,7 @@ namespace Ts3Fixes
         // ---- 6. insideoutsidespam ------------------------------------------------------------------------------------------
         static bool SfxIoSkip(Sims3.Gameplay.EventSystem.Event e)
         {
-            if (e == null || !ShortcutOn("insideoutsidespam")) return false;
+            if (e == null) return false;  // the map is kept on and off (one look-up per event, the same cost) so "would" counts
             Sim sim = e.Actor as Sim;
             if (sim == null) return false;
             bool inside = sim.SimInRabbitHolePosture || sim.RoomId != 0;  // HealthManager.UpdateInsideOutside's test (its pool case aside)
@@ -318,8 +338,9 @@ namespace Ts3Fixes
             if (!seen && sSfxIoLast.Count > 4096) sSfxIoLast.Clear();  // ids of Sims long gone
             sSfxIoLast[id] = inside;
             if (!SeasonFix1214Core.IoSkip(seen, last, inside)) return false;
-            if (!SeasonFix1214Core.Applies(ShortcutOn("insideoutsidespam"), ShortcutOn("insideoutsidespamhh"), IsPlayerSim(sim))) return false;
-            sSfxIo++;
+            if (!ShortcutOn("insideoutsidespam")) { PatchCounters()[kSfxIoWould]++; return false; }  // switch off: EA re-rolls
+            if (!SeasonFix1214Core.Applies(true, ShortcutOn("insideoutsidespamhh"), IsPlayerSim(sim))) return false;
+            PatchCounters()[kSfxIoFixed]++;
             return true;
         }
 
@@ -328,7 +349,7 @@ namespace Ts3Fixes
             public static ListenerAction IoHook(Sims3.Gameplay.EventSystem.Event e)
             {
                 bool skip = false;
-                try { skip = SfxIoSkip(e); } catch (Exception) { sSfxErrors++; skip = false; }
+                try { skip = SfxIoSkip(e); } catch (Exception) { PatchCounters()[kSfxIoErr]++; skip = false; }
                 if (skip) return ListenerAction.Keep;  // EA's listener always keeps itself
                 return IoOrig(e);
             }
@@ -336,14 +357,15 @@ namespace Ts3Fixes
         }
 
         // ---- 7. vaccinationfill --------------------------------------------------------------------------------------------
-        // EA's three delegates, bound to the situation; false (EA's method runs) when one cannot be made.
+        // EA's three delegates, bound to the situation; false (EA's method runs) when one cannot be made. Made on and off: with
+        // the switch off the body below runs with EA's own second count (num), so the case is counted as "would".
         static bool SfxVacPrep(VaccinationSessionSituation v, out Lot.RouteRandomNPCSimsToLotTest sick, out Lot.RouteRandomNPCSimsToLotTest any, out Sims3.Gameplay.Autonomy.Callback fail)
         {
             sick = null; any = null; fail = null;
-            if (v == null || sSfxVacCount == null || sSfxVacSick == null || sSfxVacAny == null || sSfxVacFail == null || !ShortcutOn("vaccinationfill")) return false;
-            sick = (Lot.RouteRandomNPCSimsToLotTest)Delegate.CreateDelegate(typeof(Lot.RouteRandomNPCSimsToLotTest), v, sSfxVacSick);
-            any = (Lot.RouteRandomNPCSimsToLotTest)Delegate.CreateDelegate(typeof(Lot.RouteRandomNPCSimsToLotTest), v, sSfxVacAny);
-            fail = (Sims3.Gameplay.Autonomy.Callback)Delegate.CreateDelegate(typeof(Sims3.Gameplay.Autonomy.Callback), v, sSfxVacFail);
+            if (v == null || sSfxVacCount == null || sSfxVacSick == null || sSfxVacAny == null || sSfxVacFail == null) return false;
+            sick = (Lot.RouteRandomNPCSimsToLotTest)Bind(typeof(Lot.RouteRandomNPCSimsToLotTest), v, sSfxVacSick);
+            any = (Lot.RouteRandomNPCSimsToLotTest)Bind(typeof(Lot.RouteRandomNPCSimsToLotTest), v, sSfxVacAny);
+            fail = (Sims3.Gameplay.Autonomy.Callback)Bind(typeof(Sims3.Gameplay.Autonomy.Callback), v, sSfxVacFail);
             return sick != null && any != null && fail != null;
         }
 
@@ -355,9 +377,9 @@ namespace Ts3Fixes
                 Lot.RouteRandomNPCSimsToLotTest sick = null, any = null;
                 Sims3.Gameplay.Autonomy.Callback fail = null;
                 bool mine = false;
-                try { mine = SfxVacPrep(v, out sick, out any, out fail); } catch (Exception) { sSfxErrors++; mine = false; }
+                try { mine = SfxVacPrep(v, out sick, out any, out fail); } catch (Exception) { PatchCounters()[kSfxVacErr]++; mine = false; }
                 if (!mine) { BringOrig(numSimsRequested); return; }
-                // EA's body (VaccinationSessionSituation.cs:625-645); only the second count differs
+                // EA's body (VaccinationSessionSituation.cs:625-645); only the second count differs (switch on)
                 int numSimsCurrentlyInSession = (int)sSfxVacCount.Invoke(v, null);
                 if (numSimsCurrentlyInSession < v.MaxSimsInSessionAtAnyOneTime)
                 {
@@ -368,7 +390,11 @@ namespace Ts3Fixes
                     if (num2 != num)
                     {
                         int rest = SeasonFix1214Core.VacSecond(num, num2);
-                        if (rest != num) sSfxVac++;
+                        if (rest != num)
+                        {
+                            if (ShortcutOn("vaccinationfill")) PatchCounters()[kSfxVacFixed]++;
+                            else { PatchCounters()[kSfxVacWould]++; rest = num; }  // switch off: EA's count
+                        }
                         num2 = v.Lot.RouteRandomNPCSimsHere(rest, any, fail);
                     }
                 }
@@ -387,18 +413,43 @@ namespace Ts3Fixes
         }
 
         // 'status': hooks in place (10 on a full install: 9 here plus BPhHook on Sim.ModifyFunds) and, per fix, how often it
-        // acted this session: credits moved to the attendant, love-test rules that fired, gift rolls with scaled shares,
-        // empty-list opens skipped, snow days off / flags cleared, hit chances moved, inside/outside events skipped,
-        // vaccination calls with the second count cut.
+        // acted this session (the fixed counters): credits moved to the attendant, love-test rules that fired, gift rolls with
+        // scaled shares, empty-list opens skipped, snow days off / flags cleared, hit chances moved, inside/outside events
+        // skipped, vaccination calls with the second count cut; errors = all fixes' error counters.
+        // 'result' / 'result <switch>': one line per fix (or the one named), also written to ts3native.log for the queues'
+        //   logRequire: "<switch> result (switch on|off): would <slot>=n, fixed <slot>=n, errors <slot>=n"
+        //   (snowdayoff: "fixed 23173=n (day off), fixed 23175=n (flag cleared)").
         public static string SeasonFix1214Check(string op)
         {
-            if (op != "status") return "seasonfix1214 <status>";
+            int[] c = PatchCounters();
+            if (op == "result" || op.StartsWith("result "))
+            {
+                string only = op.Length > 7 ? op.Substring(7).Trim() : "";
+                string[] sws = { "kissboothpay", "lovetesteroccult", "giftodds", "giftpileempty", "snowdayoff", "snowballhitchance", "insideoutsidespam", "vaccinationfill" };
+                int[] baseSlot = { kSfxKissWould, kSfxLoveWould, kSfxGiftWould, kSfxOpenWould, kSfxSnowWould, kSfxBallWould, kSfxIoWould, kSfxVacWould };
+                string all = "";
+                for (int i = 0; i < sws.Length; i++)
+                {
+                    if (only.Length != 0 && only != sws[i]) continue;
+                    int w = baseSlot[i];
+                    string line = sws[i] + " result (switch " + (ShortcutOn(sws[i]) ? "on" : "off") + "): would " + w + "=" + c[w] + ", ";
+                    if (sws[i] == "snowdayoff")
+                        line += "fixed " + kSfxSnowOff + "=" + c[kSfxSnowOff] + " (day off), fixed " + kSfxSnowClear + "=" + c[kSfxSnowClear] + " (flag cleared), errors " + kSfxSnowErr + "=" + c[kSfxSnowErr];
+                    else
+                        line += "fixed " + (w + 1) + "=" + c[w + 1] + ", errors " + (w + 2) + "=" + c[w + 2];
+                    DiagLine(line);
+                    all += (all.Length == 0 ? "" : "\n") + line;
+                }
+                return all.Length == 0 ? "seasonfix1214: no switch " + only : all;
+            }
+            if (op != "status") return "seasonfix1214 <status|result [switch]>";
             int hooks = EpSwapCount(typeof(SfxLoveHook)) + EpSwapCount(typeof(SfxGiftHook)) + EpSwapCount(typeof(SfxGiftOpenHook)) + EpSwapCount(typeof(SfxSnowHook))
                 + EpSwapCount(typeof(SfxBallHook)) + EpSwapCount(typeof(SfxIoHook)) + EpSwapCount(typeof(SfxVacHook)) + SfxFundsHook();
             string missing = SfxMissing();
-            return "seasonfix1214: status hooks=" + hooks + "/10 kissboothpay=" + sSfxKiss + " lovetesteroccult=" + sSfxLove + " giftodds=" + sSfxGift
-                + " giftpileempty=" + sSfxGiftOpen + " snowdayoff=" + sSfxSnowOff + " snowdayclear=" + sSfxSnowClear + " snowballhitchance=" + sSfxBall
-                + " insideoutsidespam=" + sSfxIo + " vaccinationfill=" + sSfxVac + " errors=" + sSfxErrors + " not-found=" + (missing.Length == 0 ? "none" : missing)
+            int errors = c[kSfxKissErr] + c[kSfxLoveErr] + c[kSfxGiftErr] + c[kSfxOpenErr] + c[kSfxSnowErr] + c[kSfxBallErr] + c[kSfxIoErr] + c[kSfxVacErr];
+            return "seasonfix1214: status hooks=" + hooks + "/10 kissboothpay=" + c[kSfxKissFixed] + " lovetesteroccult=" + c[kSfxLoveFixed] + " giftodds=" + c[kSfxGiftFixed]
+                + " giftpileempty=" + c[kSfxOpenFixed] + " snowdayoff=" + c[kSfxSnowOff] + " snowdayclear=" + c[kSfxSnowClear] + " snowballhitchance=" + c[kSfxBallFixed]
+                + " insideoutsidespam=" + c[kSfxIoFixed] + " vaccinationfill=" + c[kSfxVacFixed] + " errors=" + errors + " not-found=" + (missing.Length == 0 ? "none" : missing)
                 + " switches=" + SfxSw("kissboothpay") + SfxSw("lovetesteroccult") + SfxSw("giftodds") + SfxSw("giftpileempty") + SfxSw("snowdayoff")
                 + SfxSw("snowballhitchance") + SfxSw("insideoutsidespam") + (ShortcutOn("vaccinationfill") ? "1" : "0");
         }

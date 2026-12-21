@@ -14112,6 +14112,16 @@
       "what": "frozen page-out S5: dirty marks (arrival, interaction, build/buy), clean path, dirty-forced (was 6157-6161, moved off FglFamily 6100-6139 at the 1208z fold)",
       "at": "2026-12-11T10:25:37.083Z",
       "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization\\.claude\\worktrees\\frozen-s5-1210"
+    },
+    {
+      "id": "fixes-23160",
+      "kind": "fixes",
+      "from": 23160,
+      "to": 23199,
+      "by": "svc-build-1221",
+      "what": "seasonfix1214 (SeasonFix1214.cs, docs/2045, PR 1119): would / fixed / errors per Seasons fix (23160-23184), 23185-23199 spare",
+      "at": "2026-12-21T12:00:00.000Z",
+      "worktree": "<worktree>/s3m-rp-1119"
     }
   ]
 }

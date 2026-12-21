@@ -233338,5 +233338,1342 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "kissboothpay-force",
+    "bug": "KissingBooth.AskToBeKissed.Run credits the NPC customer (Actor.ModifyFunds(+cost)) instead of the selectable attendant, so the attendant's household never gets the booth's pay (docs/2045)",
+    "fix": "ts3fixes SeasonFix1214.cs: kissboothpay (+ kissboothpayhh), default on, docs/2045",
+    "save": "Baseline-BP-Spring (Seasons loaded; any world with instantiated NPC Sims)",
+    "note": "Case trace: AskToBeKissed.Run, for a selectable attendant (Target) and an NPC customer (Actor), adds the extra cost and calls Actor.ModifyFunds(interactionCost); there is no other credit path (AmountEarned is only a display total). The force step makes the AskToBeKissed with EA's own Singleton.CreateInstance, puts it at the head of the customer's queue and gives the attendant EA's AttendingKissingBooth posture for one synchronous Sim.ModifyFunds(+25) on the customer (the call Run makes), then reads both households' funds and takes the 25 back. Built 2026-12-21 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off would 23160 up; on fixed 23161 up; errors 23162 = 0.",
+    "switches": [
+      "kissboothpay",
+      "kissboothpayhh"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "kissboothpay": false,
+          "kissboothpayhh": false
+        },
+        "waitS": 1,
+        "mustMatch": "\"kissboothpay\":false",
+        "note": "arm off (base and hh switch)"
+      },
+      {
+        "cmd": "kissboothpay_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: pick the Sims"
+      },
+      {
+        "cmd": "kissboothpay_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: EA's method, one synchronous call"
+      },
+      {
+        "cmd": "kissboothpay_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SeasonFix1214Check",
+          "args": [
+            "result kissboothpay"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "kissboothpay": true,
+          "kissboothpayhh": true
+        },
+        "waitS": 1,
+        "mustMatch": "\"kissboothpay\":true",
+        "note": "arm on (base and hh switch)"
+      },
+      {
+        "cmd": "kissboothpay_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: pick the Sims"
+      },
+      {
+        "cmd": "kissboothpay_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: EA's method, one synchronous call"
+      },
+      {
+        "cmd": "kissboothpay_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SeasonFix1214Check",
+          "args": [
+            "result kissboothpay"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "kissboothpay": true,
+          "kissboothpayhh": true
+        },
+        "waitS": 1,
+        "note": "switches back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "kissboothpay": true,
+          "kissboothpayhh": true
+        },
+        "note": "default"
+      }
+    ],
+    "regexCases": {
+      "\"kissboothpay\":false": {
+        "match": [
+          "{\"kissboothpay\":false,\"kissboothpayhh\":false}"
+        ],
+        "noMatch": [
+          "{\"kissboothpay\":true,\"kissboothpayhh\":false}",
+          "{\"kissboothpayhh\":false,\"kissboothpayx\":true}"
+        ]
+      },
+      "\"kissboothpay\":true": {
+        "match": [
+          "{\"kissboothpay\":true,\"kissboothpayhh\":true}"
+        ],
+        "noMatch": [
+          "{\"kissboothpay\":false,\"kissboothpayhh\":true}"
+        ]
+      },
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\":\"kissboothpay force (switch off): facts; would 1, fixed 0, errors 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"kissboothpay force (switch on): facts; would 0, fixed 1, errors 0; verdict: FIXED\"}",
+          "{\"line\":\"kissboothpay force (switch off): facts; would 1, fixed 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\":\"kissboothpay force (switch on): facts; would 0, fixed 1, errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"kissboothpay force (switch off): facts; would 1, fixed 0, errors 0; verdict: BROKEN\"}",
+          "{\"line\":\"kissboothpay force (switch on): facts; would 0, fixed 1, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "kissboothpay result (switch off): would 23160=1, fixed 23161=0, errors 23162=0"
+        ],
+        "noMatch": [
+          "kissboothpay result (switch off): would 23160=0, fixed 23161=0, errors 23162=0",
+          "kissboothpay result (switch on): x 23160=1, fixed 23161=1, errors 23162=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "kissboothpay result (switch on): would 23160=1, fixed 23161=1, errors 23162=0"
+        ],
+        "noMatch": [
+          "kissboothpay result (switch on): would 23160=1, fixed 23161=0, errors 23162=0",
+          "kissboothpay result (switch on): would 23160=1, fixed 23161=1, errors 23162=2",
+          "kissboothpay result (switch off): would 23160=1, fixed 23161=0, errors 23162=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "lovetesteroccult-force",
+    "bug": "LoveTesterMachine.UseWith.IsOccultWithHighChemistry / IsOccultWithLowChemistry test HasOccultType(OccultTypes.None), which is (types & 0) != 0, never true: the vampire + human and witch + human rules never fire (docs/2045)",
+    "fix": "ts3fixes SeasonFix1214.cs: lovetesteroccult (+ lovetesterocculthh), default on, docs/2045",
+    "save": "Baseline-BP-Spring (Seasons loaded; any world with instantiated NPC Sims)",
+    "note": "Case trace: GetOutcome asks IsOccultWithHighChemistry first; its vampire rule is Vampire && other.HasOccultType(None), and HasOccultType is a bit test, so None never matches and the method falls through to the werewolf and later rules, none of which fits a vampire + human pair. The force step lets one human NPC's OccultManager read Vampire for one synchronous call of EA's IsOccultWithHighChemistry (UseWith made without a constructor, Actor and mOtherSim set) with a second human NPC, then puts the occult type back. Built 2026-12-21 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off would 23163 up; on fixed 23164 up; errors 23165 = 0.",
+    "switches": [
+      "lovetesteroccult",
+      "lovetesterocculthh"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "lovetesteroccult": false,
+          "lovetesterocculthh": false
+        },
+        "waitS": 1,
+        "mustMatch": "\"lovetesteroccult\":false",
+        "note": "arm off (base and hh switch)"
+      },
+      {
+        "cmd": "lovetesteroccult_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: pick the Sims"
+      },
+      {
+        "cmd": "lovetesteroccult_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: EA's method, one synchronous call"
+      },
+      {
+        "cmd": "lovetesteroccult_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SeasonFix1214Check",
+          "args": [
+            "result lovetesteroccult"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "lovetesteroccult": true,
+          "lovetesterocculthh": true
+        },
+        "waitS": 1,
+        "mustMatch": "\"lovetesteroccult\":true",
+        "note": "arm on (base and hh switch)"
+      },
+      {
+        "cmd": "lovetesteroccult_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: pick the Sims"
+      },
+      {
+        "cmd": "lovetesteroccult_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: EA's method, one synchronous call"
+      },
+      {
+        "cmd": "lovetesteroccult_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SeasonFix1214Check",
+          "args": [
+            "result lovetesteroccult"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "lovetesteroccult": true,
+          "lovetesterocculthh": true
+        },
+        "waitS": 1,
+        "note": "switches back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "lovetesteroccult": true,
+          "lovetesterocculthh": true
+        },
+        "note": "default"
+      }
+    ],
+    "regexCases": {
+      "\"lovetesteroccult\":false": {
+        "match": [
+          "{\"lovetesteroccult\":false,\"lovetesterocculthh\":false}"
+        ],
+        "noMatch": [
+          "{\"lovetesteroccult\":true,\"lovetesterocculthh\":false}",
+          "{\"lovetesterocculthh\":false,\"lovetesteroccultx\":true}"
+        ]
+      },
+      "\"lovetesteroccult\":true": {
+        "match": [
+          "{\"lovetesteroccult\":true,\"lovetesterocculthh\":true}"
+        ],
+        "noMatch": [
+          "{\"lovetesteroccult\":false,\"lovetesterocculthh\":true}"
+        ]
+      },
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\":\"lovetesteroccult force (switch off): facts; would 1, fixed 0, errors 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"lovetesteroccult force (switch on): facts; would 0, fixed 1, errors 0; verdict: FIXED\"}",
+          "{\"line\":\"lovetesteroccult force (switch off): facts; would 1, fixed 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\":\"lovetesteroccult force (switch on): facts; would 0, fixed 1, errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"lovetesteroccult force (switch off): facts; would 1, fixed 0, errors 0; verdict: BROKEN\"}",
+          "{\"line\":\"lovetesteroccult force (switch on): facts; would 0, fixed 1, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "lovetesteroccult result (switch off): would 23163=1, fixed 23164=0, errors 23165=0"
+        ],
+        "noMatch": [
+          "lovetesteroccult result (switch off): would 23163=0, fixed 23164=0, errors 23165=0",
+          "lovetesteroccult result (switch on): x 23163=1, fixed 23164=1, errors 23165=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "lovetesteroccult result (switch on): would 23163=1, fixed 23164=1, errors 23165=0"
+        ],
+        "noMatch": [
+          "lovetesteroccult result (switch on): would 23163=1, fixed 23164=0, errors 23165=0",
+          "lovetesteroccult result (switch on): would 23163=1, fixed 23164=1, errors 23165=2",
+          "lovetesteroccult result (switch off): would 23163=1, fixed 23164=0, errors 23165=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "giftodds-force",
+    "bug": "GiftPile.CreateGift's shipped shares kBadGiftOdds 0.15 + kAgeGiftOdds 0.9 + kTraitGiftOdds 0.25 sum to 1.3, so the general gifts are never reached for a Sim with an age or trait list (docs/2045, design call, default off)",
+    "fix": "ts3fixes SeasonFix1214.cs: giftodds (+ giftoddshh), default off, docs/2045",
+    "save": "Baseline-BP-Spring (Seasons loaded; any world with instantiated NPC Sims)",
+    "note": "Case trace: CreateGift rolls one float in [0,1) and walks bad, bad+age, bad+age+trait; with the shipped shares bad+age is already 1.05, so the trait and general branches are unreachable whenever the age list has the Sim's age. The force step calls EA's CreateGift (on a GiftPile made without a constructor; the method reads only statics) for an NPC and destroys the gift it makes; the counters say whether the shares were scaled for the roll. Built 2026-12-21 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off would 23166 up; on fixed 23167 up; errors 23168 = 0.",
+    "switches": [
+      "giftodds",
+      "giftoddshh"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "giftodds": false,
+          "giftoddshh": false
+        },
+        "waitS": 1,
+        "mustMatch": "\"giftodds\":false",
+        "note": "arm off (base and hh switch)"
+      },
+      {
+        "cmd": "giftodds_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: pick the Sims"
+      },
+      {
+        "cmd": "giftodds_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: EA's method, one synchronous call"
+      },
+      {
+        "cmd": "giftodds_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SeasonFix1214Check",
+          "args": [
+            "result giftodds"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "giftodds": true,
+          "giftoddshh": true
+        },
+        "waitS": 1,
+        "mustMatch": "\"giftodds\":true",
+        "note": "arm on (base and hh switch)"
+      },
+      {
+        "cmd": "giftodds_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: pick the Sims"
+      },
+      {
+        "cmd": "giftodds_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: EA's method, one synchronous call"
+      },
+      {
+        "cmd": "giftodds_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SeasonFix1214Check",
+          "args": [
+            "result giftodds"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "giftodds": false,
+          "giftoddshh": false
+        },
+        "waitS": 1,
+        "note": "switches back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "giftodds": false,
+          "giftoddshh": false
+        },
+        "note": "default"
+      }
+    ],
+    "regexCases": {
+      "\"giftodds\":false": {
+        "match": [
+          "{\"giftodds\":false,\"giftoddshh\":false}"
+        ],
+        "noMatch": [
+          "{\"giftodds\":true,\"giftoddshh\":false}",
+          "{\"giftoddshh\":false,\"giftoddsx\":true}"
+        ]
+      },
+      "\"giftodds\":true": {
+        "match": [
+          "{\"giftodds\":true,\"giftoddshh\":true}"
+        ],
+        "noMatch": [
+          "{\"giftodds\":false,\"giftoddshh\":true}"
+        ]
+      },
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\":\"giftodds force (switch off): facts; would 1, fixed 0, errors 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"giftodds force (switch on): facts; would 0, fixed 1, errors 0; verdict: FIXED\"}",
+          "{\"line\":\"giftodds force (switch off): facts; would 1, fixed 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\":\"giftodds force (switch on): facts; would 0, fixed 1, errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"giftodds force (switch off): facts; would 1, fixed 0, errors 0; verdict: BROKEN\"}",
+          "{\"line\":\"giftodds force (switch on): facts; would 0, fixed 1, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "giftodds result (switch off): would 23166=1, fixed 23167=0, errors 23168=0"
+        ],
+        "noMatch": [
+          "giftodds result (switch off): would 23166=0, fixed 23167=0, errors 23168=0",
+          "giftodds result (switch on): x 23166=1, fixed 23167=1, errors 23168=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "giftodds result (switch on): would 23166=1, fixed 23167=1, errors 23168=0"
+        ],
+        "noMatch": [
+          "giftodds result (switch on): would 23166=1, fixed 23167=0, errors 23168=0",
+          "giftodds result (switch on): would 23166=1, fixed 23167=1, errors 23168=2",
+          "giftodds result (switch off): would 23166=1, fixed 23167=0, errors 23168=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "giftpileempty-force",
+    "bug": "GiftPile.OpenNextGift removes its start alarm and then reads mSimsReady[0] with no Sim ready (the last ready Sim cancelled, or the 30-minute alarm with nobody arrived): ArgumentOutOfRangeException script error (docs/2045)",
+    "fix": "ts3fixes SeasonFix1214.cs: giftpileempty (+ giftpileemptyhh), default on, docs/2045",
+    "save": "Baseline-BP-Spring (Seasons loaded; any world with instantiated NPC Sims)",
+    "note": "Case trace: OpenNextGift removes mStartOpeningAlarm, sorts mSimsReady once, then with mCurrentSim null indexes mSimsReady[0] (with a current Sim, mSimsReady[IndexOf+1 or 0]); there is no count check on either branch. The force step calls EA's OpenNextGift on a GiftPile made without a constructor with mSimsReady empty, no current Sim and no alarm, and reports the exception the call throws (none with the fix). Built 2026-12-21 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off would 23169 up; on fixed 23170 up; errors 23171 = 0.",
+    "switches": [
+      "giftpileempty",
+      "giftpileemptyhh"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "giftpileempty": false,
+          "giftpileemptyhh": false
+        },
+        "waitS": 1,
+        "mustMatch": "\"giftpileempty\":false",
+        "note": "arm off (base and hh switch)"
+      },
+      {
+        "cmd": "giftpileempty_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: pick the Sims"
+      },
+      {
+        "cmd": "giftpileempty_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: EA's method, one synchronous call"
+      },
+      {
+        "cmd": "giftpileempty_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SeasonFix1214Check",
+          "args": [
+            "result giftpileempty"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "giftpileempty": true,
+          "giftpileemptyhh": true
+        },
+        "waitS": 1,
+        "mustMatch": "\"giftpileempty\":true",
+        "note": "arm on (base and hh switch)"
+      },
+      {
+        "cmd": "giftpileempty_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: pick the Sims"
+      },
+      {
+        "cmd": "giftpileempty_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: EA's method, one synchronous call"
+      },
+      {
+        "cmd": "giftpileempty_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SeasonFix1214Check",
+          "args": [
+            "result giftpileempty"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "giftpileempty": true,
+          "giftpileemptyhh": true
+        },
+        "waitS": 1,
+        "note": "switches back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "giftpileempty": true,
+          "giftpileemptyhh": true
+        },
+        "note": "default"
+      }
+    ],
+    "regexCases": {
+      "\"giftpileempty\":false": {
+        "match": [
+          "{\"giftpileempty\":false,\"giftpileemptyhh\":false}"
+        ],
+        "noMatch": [
+          "{\"giftpileempty\":true,\"giftpileemptyhh\":false}",
+          "{\"giftpileemptyhh\":false,\"giftpileemptyx\":true}"
+        ]
+      },
+      "\"giftpileempty\":true": {
+        "match": [
+          "{\"giftpileempty\":true,\"giftpileemptyhh\":true}"
+        ],
+        "noMatch": [
+          "{\"giftpileempty\":false,\"giftpileemptyhh\":true}"
+        ]
+      },
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\":\"giftpileempty force (switch off): facts; would 1, fixed 0, errors 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"giftpileempty force (switch on): facts; would 0, fixed 1, errors 0; verdict: FIXED\"}",
+          "{\"line\":\"giftpileempty force (switch off): facts; would 1, fixed 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\":\"giftpileempty force (switch on): facts; would 0, fixed 1, errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"giftpileempty force (switch off): facts; would 1, fixed 0, errors 0; verdict: BROKEN\"}",
+          "{\"line\":\"giftpileempty force (switch on): facts; would 0, fixed 1, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "giftpileempty result (switch off): would 23169=1, fixed 23170=0, errors 23171=0"
+        ],
+        "noMatch": [
+          "giftpileempty result (switch off): would 23169=0, fixed 23170=0, errors 23171=0",
+          "giftpileempty result (switch on): x 23169=1, fixed 23170=1, errors 23171=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "giftpileempty result (switch on): would 23169=1, fixed 23170=1, errors 23171=0"
+        ],
+        "noMatch": [
+          "giftpileempty result (switch on): would 23169=1, fixed 23170=0, errors 23171=0",
+          "giftpileempty result (switch on): would 23169=1, fixed 23170=1, errors 23171=2",
+          "giftpileempty result (switch off): would 23169=1, fixed 23170=0, errors 23171=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "snowdayoff-force",
+    "bug": "School's snow day sets IsSnowDay only: it is no day off (skipped-school event) and the flag is never cleared, so it stays set until the next school morning (docs/2045)",
+    "fix": "ts3fixes SeasonFix1214.cs: snowdayoff (+ snowdayoffhh), default on, docs/2045",
+    "save": "Baseline-BP-Spring (Seasons loaded; any world with instantiated NPC Sims)",
+    "note": "Case trace: only RegularWorkDayTwoHourBeforeStartAlarmHandler writes IsSnowDay (false, then true on heavy snow); RegularWorkDayEndAlarmHandler (skipped-work event, warnings, SetHoursUntilWork, ClearEventManagerAtEndOfDay) never clears it, so the flag outlives the day. The force step covers that half: an NPC child's School.IsSnowDay is set and EA's end-of-day handler is called; the flag is read after it (and put back). The day-off half needs heavy-snow weather two hours before school and stays covered by the counters (snowdayoff_would / snowdayoff_fixed in normal winter play). Built 2026-12-21 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off would 23172 up; on fixed 23175 (flag cleared) up; errors 23174 = 0.",
+    "switches": [
+      "snowdayoff",
+      "snowdayoffhh"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "snowdayoff": false,
+          "snowdayoffhh": false
+        },
+        "waitS": 1,
+        "mustMatch": "\"snowdayoff\":false",
+        "note": "arm off (base and hh switch)"
+      },
+      {
+        "cmd": "snowdayoff_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: pick the Sims"
+      },
+      {
+        "cmd": "snowdayoff_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: EA's method, one synchronous call"
+      },
+      {
+        "cmd": "snowdayoff_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SeasonFix1214Check",
+          "args": [
+            "result snowdayoff"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "snowdayoff": true,
+          "snowdayoffhh": true
+        },
+        "waitS": 1,
+        "mustMatch": "\"snowdayoff\":true",
+        "note": "arm on (base and hh switch)"
+      },
+      {
+        "cmd": "snowdayoff_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: pick the Sims"
+      },
+      {
+        "cmd": "snowdayoff_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: EA's method, one synchronous call"
+      },
+      {
+        "cmd": "snowdayoff_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SeasonFix1214Check",
+          "args": [
+            "result snowdayoff"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "snowdayoff": true,
+          "snowdayoffhh": true
+        },
+        "waitS": 1,
+        "note": "switches back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "snowdayoff": true,
+          "snowdayoffhh": true
+        },
+        "note": "default"
+      }
+    ],
+    "regexCases": {
+      "\"snowdayoff\":false": {
+        "match": [
+          "{\"snowdayoff\":false,\"snowdayoffhh\":false}"
+        ],
+        "noMatch": [
+          "{\"snowdayoff\":true,\"snowdayoffhh\":false}",
+          "{\"snowdayoffhh\":false,\"snowdayoffx\":true}"
+        ]
+      },
+      "\"snowdayoff\":true": {
+        "match": [
+          "{\"snowdayoff\":true,\"snowdayoffhh\":true}"
+        ],
+        "noMatch": [
+          "{\"snowdayoff\":false,\"snowdayoffhh\":true}"
+        ]
+      },
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\":\"snowdayoff force (switch off): facts; would 1, fixed 0, errors 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"snowdayoff force (switch on): facts; would 0, fixed 1, errors 0; verdict: FIXED\"}",
+          "{\"line\":\"snowdayoff force (switch off): facts; would 1, fixed 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\":\"snowdayoff force (switch on): facts; would 0, fixed 1, errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"snowdayoff force (switch off): facts; would 1, fixed 0, errors 0; verdict: BROKEN\"}",
+          "{\"line\":\"snowdayoff force (switch on): facts; would 0, fixed 1, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "snowdayoff result (switch off): would 23172=1, fixed 23173=0 (day off), fixed 23175=0 (flag cleared), errors 23174=0"
+        ],
+        "noMatch": [
+          "snowdayoff result (switch off): would 23172=0, fixed 23173=0 (day off), fixed 23175=0 (flag cleared), errors 23174=0",
+          "snowdayoff result (switch on): x 23172=1, fixed 23173=0 (day off), fixed 23175=1 (flag cleared), errors 23174=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "snowdayoff result (switch on): would 23172=1, fixed 23173=0 (day off), fixed 23175=1 (flag cleared), errors 23174=0"
+        ],
+        "noMatch": [
+          "snowdayoff result (switch on): would 23172=1, fixed 23173=0 (day off), fixed 23175=0 (flag cleared), errors 23174=0",
+          "snowdayoff result (switch on): would 23172=1, fixed 23173=0 (day off), fixed 23175=1 (flag cleared), errors 23174=2",
+          "snowdayoff result (switch off): would 23172=1, fixed 23173=0 (day off), fixed 23175=0 (flag cleared), errors 23174=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "snowballhitchance-force",
+    "bug": "SnowWaterFightThrow.DetermineHitChance applies the negative traits (Clumsy...) and negative buffs of the target to the thrower's chance, so a clumsy or exhausted target is harder to hit and the thrower's own state does nothing (docs/2045)",
+    "fix": "ts3fixes SeasonFix1214.cs: snowballhitchance (+ snowballhitchancehh), default on, docs/2045",
+    "save": "Baseline-BP-Spring (Seasons loaded; any world with instantiated NPC Sims)",
+    "note": "Case trace: DetermineHitChance adds kModifierPerNegativeTrait per kNegativeTraits trait and kModifierPerNegativeBuff per kNegativeBuffs buff read on targetSim (traitManager2 / buffManager2), where the positive ones are read on the Actor; nothing else reads the thrower's negatives. The force step gives an NPC target one more negative buff than the NPC thrower (EA's BuffManager.AddElement, removed in cleanup) and calls EA's DetermineHitChance once (SnowWaterFightThrow made without a constructor, Actor set). Built 2026-12-21 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off would 23176 up; on fixed 23177 up; errors 23178 = 0.",
+    "switches": [
+      "snowballhitchance",
+      "snowballhitchancehh"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "snowballhitchance": false,
+          "snowballhitchancehh": false
+        },
+        "waitS": 1,
+        "mustMatch": "\"snowballhitchance\":false",
+        "note": "arm off (base and hh switch)"
+      },
+      {
+        "cmd": "snowballhitchance_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: pick the Sims"
+      },
+      {
+        "cmd": "snowballhitchance_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: EA's method, one synchronous call"
+      },
+      {
+        "cmd": "snowballhitchance_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "snowballhitchance_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "remove the buff setup added"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SeasonFix1214Check",
+          "args": [
+            "result snowballhitchance"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "snowballhitchance": true,
+          "snowballhitchancehh": true
+        },
+        "waitS": 1,
+        "mustMatch": "\"snowballhitchance\":true",
+        "note": "arm on (base and hh switch)"
+      },
+      {
+        "cmd": "snowballhitchance_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: pick the Sims"
+      },
+      {
+        "cmd": "snowballhitchance_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: EA's method, one synchronous call"
+      },
+      {
+        "cmd": "snowballhitchance_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "snowballhitchance_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "remove the buff setup added"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SeasonFix1214Check",
+          "args": [
+            "result snowballhitchance"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "snowballhitchance": true,
+          "snowballhitchancehh": true
+        },
+        "waitS": 1,
+        "note": "switches back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "snowballhitchance": true,
+          "snowballhitchancehh": true
+        },
+        "note": "default"
+      },
+      {
+        "cmd": "snowballhitchance_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "remove the buff setup added"
+      }
+    ],
+    "regexCases": {
+      "\"snowballhitchance\":false": {
+        "match": [
+          "{\"snowballhitchance\":false,\"snowballhitchancehh\":false}"
+        ],
+        "noMatch": [
+          "{\"snowballhitchance\":true,\"snowballhitchancehh\":false}",
+          "{\"snowballhitchancehh\":false,\"snowballhitchancex\":true}"
+        ]
+      },
+      "\"snowballhitchance\":true": {
+        "match": [
+          "{\"snowballhitchance\":true,\"snowballhitchancehh\":true}"
+        ],
+        "noMatch": [
+          "{\"snowballhitchance\":false,\"snowballhitchancehh\":true}"
+        ]
+      },
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\":\"snowballhitchance force (switch off): facts; would 1, fixed 0, errors 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"snowballhitchance force (switch on): facts; would 0, fixed 1, errors 0; verdict: FIXED\"}",
+          "{\"line\":\"snowballhitchance force (switch off): facts; would 1, fixed 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\":\"snowballhitchance force (switch on): facts; would 0, fixed 1, errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"snowballhitchance force (switch off): facts; would 1, fixed 0, errors 0; verdict: BROKEN\"}",
+          "{\"line\":\"snowballhitchance force (switch on): facts; would 0, fixed 1, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "snowballhitchance result (switch off): would 23176=1, fixed 23177=0, errors 23178=0"
+        ],
+        "noMatch": [
+          "snowballhitchance result (switch off): would 23176=0, fixed 23177=0, errors 23178=0",
+          "snowballhitchance result (switch on): x 23176=1, fixed 23177=1, errors 23178=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "snowballhitchance result (switch on): would 23176=1, fixed 23177=1, errors 23178=0"
+        ],
+        "noMatch": [
+          "snowballhitchance result (switch on): would 23176=1, fixed 23177=0, errors 23178=0",
+          "snowballhitchance result (switch on): would 23176=1, fixed 23177=1, errors 23178=2",
+          "snowballhitchance result (switch off): would 23176=1, fixed 23177=0, errors 23178=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "insideoutsidespam-force",
+    "bug": "SimUpdate sends kChangedInsideOutsideStatus every update while a Sim is protected from the sun, not only on a change, and HealthManager.OnSimInsideOutside re-runs UpdateInsideOutside (the allergy roll) on each one (docs/2045)",
+    "fix": "ts3fixes SeasonFix1214.cs: insideoutsidespam (+ insideoutsidespamhh), default on, docs/2045",
+    "save": "Baseline-BP-Spring (Seasons loaded; any world with instantiated NPC Sims)",
+    "note": "Case trace: HealthManager.OnSimInsideOutside calls UpdateInsideOutside for every event and never compares with the Sim's last state; the sender repeats the event while the state is unchanged. The force step sends EA's listener the same event twice for one NPC in one synchronous call; the second finds the Sim in the state of the first. Built 2026-12-21 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off would 23179 up; on fixed 23180 up; errors 23181 = 0.",
+    "switches": [
+      "insideoutsidespam",
+      "insideoutsidespamhh"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "insideoutsidespam": false,
+          "insideoutsidespamhh": false
+        },
+        "waitS": 1,
+        "mustMatch": "\"insideoutsidespam\":false",
+        "note": "arm off (base and hh switch)"
+      },
+      {
+        "cmd": "insideoutsidespam_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: pick the Sims"
+      },
+      {
+        "cmd": "insideoutsidespam_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: EA's method, one synchronous call"
+      },
+      {
+        "cmd": "insideoutsidespam_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SeasonFix1214Check",
+          "args": [
+            "result insideoutsidespam"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "insideoutsidespam": true,
+          "insideoutsidespamhh": true
+        },
+        "waitS": 1,
+        "mustMatch": "\"insideoutsidespam\":true",
+        "note": "arm on (base and hh switch)"
+      },
+      {
+        "cmd": "insideoutsidespam_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: pick the Sims"
+      },
+      {
+        "cmd": "insideoutsidespam_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: EA's method, one synchronous call"
+      },
+      {
+        "cmd": "insideoutsidespam_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SeasonFix1214Check",
+          "args": [
+            "result insideoutsidespam"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "insideoutsidespam": true,
+          "insideoutsidespamhh": true
+        },
+        "waitS": 1,
+        "note": "switches back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "insideoutsidespam": true,
+          "insideoutsidespamhh": true
+        },
+        "note": "default"
+      }
+    ],
+    "regexCases": {
+      "\"insideoutsidespam\":false": {
+        "match": [
+          "{\"insideoutsidespam\":false,\"insideoutsidespamhh\":false}"
+        ],
+        "noMatch": [
+          "{\"insideoutsidespam\":true,\"insideoutsidespamhh\":false}",
+          "{\"insideoutsidespamhh\":false,\"insideoutsidespamx\":true}"
+        ]
+      },
+      "\"insideoutsidespam\":true": {
+        "match": [
+          "{\"insideoutsidespam\":true,\"insideoutsidespamhh\":true}"
+        ],
+        "noMatch": [
+          "{\"insideoutsidespam\":false,\"insideoutsidespamhh\":true}"
+        ]
+      },
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\":\"insideoutsidespam force (switch off): facts; would 1, fixed 0, errors 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"insideoutsidespam force (switch on): facts; would 0, fixed 1, errors 0; verdict: FIXED\"}",
+          "{\"line\":\"insideoutsidespam force (switch off): facts; would 1, fixed 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\":\"insideoutsidespam force (switch on): facts; would 0, fixed 1, errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"insideoutsidespam force (switch off): facts; would 1, fixed 0, errors 0; verdict: BROKEN\"}",
+          "{\"line\":\"insideoutsidespam force (switch on): facts; would 0, fixed 1, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "insideoutsidespam result (switch off): would 23179=1, fixed 23180=0, errors 23181=0"
+        ],
+        "noMatch": [
+          "insideoutsidespam result (switch off): would 23179=0, fixed 23180=0, errors 23181=0",
+          "insideoutsidespam result (switch on): x 23179=1, fixed 23180=1, errors 23181=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "insideoutsidespam result (switch on): would 23179=1, fixed 23180=1, errors 23181=0"
+        ],
+        "noMatch": [
+          "insideoutsidespam result (switch on): would 23179=1, fixed 23180=0, errors 23181=0",
+          "insideoutsidespam result (switch on): would 23179=1, fixed 23180=1, errors 23181=2",
+          "insideoutsidespam result (switch off): would 23179=1, fixed 23180=0, errors 23181=0"
+        ]
+      }
+    }
   }
 ]

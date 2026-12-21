@@ -9,7 +9,7 @@ Switches, one pair per fix: `kissboothpay`, `lovetesteroccult`, `giftodds` (defa
 routes NPCs, by EA's own test). The base switch never acts when a household, selected or unknown-scope Sim is
 involved; the `hh` switch widens it to them (each is an EA bug and the fix keeps EA's own path). Code:
 `mods/ts3fixes/src/SeasonFix1214.cs`, rules in `SeasonFix1214Core.cs`, self-check `tools/selftest/seasonfix1214`
-(86 rows), repro `seasonfix1214-check`, status op `SeasonFix1214Check`. No counters, nothing saved, no save format change.
+(86 rows), repro `seasonfix1214-check`, status op `SeasonFix1214Check`. Counters 23160-23184 (would / fixed / errors per fix), nothing saved, no save format change.
 
 Paths below are in the decompiled core (`sys/` = Sims3GameplaySystems, `obj/` = Sims3GameplayObjects). Tuning values are
 the shipped XML unless marked "code default".
@@ -165,6 +165,12 @@ the shipped XML unless marked "code default".
 
 - `node tools/selftest/seasonfix1214/run.ts`: 86 rows (household gate, each rule, EA's code as mutants, the share table).
 - Repro `seasonfix1214-check`: switches off, `SeasonFix1214Check status`, all on, `status`, defaults, `status`.
+- Forced repros (2026-12-21): `<switch>-force` for kissboothpay, lovetesteroccult, giftodds, giftpileempty, snowdayoff
+  (the flag-clear half), snowballhitchance and insideoutsidespam; queue `tools/harness/queues/force-pr1119-1221.json`.
+  Each turns the switch off, forces the case with EA's own method (agent steps `<switch>_force`), then on. The off arm must
+  show `verdict: BROKEN` and a would counter, the on arm `verdict: FIXED` and a fixed counter. `SeasonFix1214Check result
+  <switch>` writes one line per fix to ts3native.log. vaccinationfill has no forced job: it needs a running vaccination
+  session, so it shows only in normal play (`vaccinationfill_would` / `_fixed`). Built from code, not yet run in game.
   Expected `hooks=10/10 errors=0 not-found=none`.
 - `SeasonFix1214Check status`: per fix, how often it acted this session.
 

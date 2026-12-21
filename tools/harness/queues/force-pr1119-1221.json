@@ -1,0 +1,514 @@
+{
+  "note": "PR 1119 forced repros (2026-12-21): one job per Seasons fix of docs/2045, each switch off then on at runtime (ApplySeasonFix1214 installs every hook at load, so no proof package is needed, giftodds included). vaccinationfill has no forced job (needs a live vaccination session; counters only). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-kissboothpay",
+      "note": "[est 8 min] kissboothpay off then on (runtime switch, default on; the hook is installed at load whatever the switch): forced case, off = would 23160, on = fixed.",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "kissboothpay-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kKissBoothPay(, |$)": 1,
+        "^ts3fixes: kissboothpay result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: kissboothpay result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: kissboothpay result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kKissBoothPay(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kKissBoothPay, kZzz",
+            "ts3fixes: settings on: kKissBoothPay"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kKissBoothPayHh, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: kissboothpay result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: kissboothpay result (switch off): would 23160=1, fixed 23161=0, errors 23162=0"
+          ],
+          "noMatch": [
+            "ts3fixes: kissboothpay result (switch off): would 23160=0, fixed 23161=0, errors 23162=0",
+            "ts3fixes: kissboothpay result (switch on): would 23160=1, fixed 23161=1, errors 23162=0",
+            "kissboothpay result (switch off): would 23160=1, fixed 23161=0, errors 23162=0"
+          ]
+        },
+        "^ts3fixes: kissboothpay result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: kissboothpay result (switch on): would 23160=1, fixed 23161=1, errors 23162=0"
+          ],
+          "noMatch": [
+            "ts3fixes: kissboothpay result (switch on): would 23160=1, fixed 23161=0, errors 23162=0",
+            "ts3fixes: kissboothpay result (switch off): would 23160=1, fixed 23161=0, errors 23162=0",
+            "kissboothpay result (switch on): would 23160=1, fixed 23161=1, errors 23162=0"
+          ]
+        },
+        "^ts3fixes: kissboothpay result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: kissboothpay result (switch on): would 23160=1, fixed 23161=1, errors 23162=2"
+          ],
+          "noMatch": [
+            "ts3fixes: kissboothpay result (switch on): would 23160=1, fixed 23161=1, errors 23162=0",
+            "ts3fixes: kissboothpay result (switch off): would 23160=1, fixed 23161=0, errors 23162=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    },
+    {
+      "id": "force-lovetesteroccult",
+      "note": "[est 8 min] lovetesteroccult off then on (runtime switch, default on; the hook is installed at load whatever the switch): forced case, off = would 23163, on = fixed.",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "lovetesteroccult-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kLoveTesterOccult(, |$)": 1,
+        "^ts3fixes: lovetesteroccult result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: lovetesteroccult result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: lovetesteroccult result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kLoveTesterOccult(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kLoveTesterOccult, kZzz",
+            "ts3fixes: settings on: kLoveTesterOccult"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kLoveTesterOccultHh, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: lovetesteroccult result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: lovetesteroccult result (switch off): would 23163=1, fixed 23164=0, errors 23165=0"
+          ],
+          "noMatch": [
+            "ts3fixes: lovetesteroccult result (switch off): would 23163=0, fixed 23164=0, errors 23165=0",
+            "ts3fixes: lovetesteroccult result (switch on): would 23163=1, fixed 23164=1, errors 23165=0",
+            "lovetesteroccult result (switch off): would 23163=1, fixed 23164=0, errors 23165=0"
+          ]
+        },
+        "^ts3fixes: lovetesteroccult result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: lovetesteroccult result (switch on): would 23163=1, fixed 23164=1, errors 23165=0"
+          ],
+          "noMatch": [
+            "ts3fixes: lovetesteroccult result (switch on): would 23163=1, fixed 23164=0, errors 23165=0",
+            "ts3fixes: lovetesteroccult result (switch off): would 23163=1, fixed 23164=0, errors 23165=0",
+            "lovetesteroccult result (switch on): would 23163=1, fixed 23164=1, errors 23165=0"
+          ]
+        },
+        "^ts3fixes: lovetesteroccult result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: lovetesteroccult result (switch on): would 23163=1, fixed 23164=1, errors 23165=2"
+          ],
+          "noMatch": [
+            "ts3fixes: lovetesteroccult result (switch on): would 23163=1, fixed 23164=1, errors 23165=0",
+            "ts3fixes: lovetesteroccult result (switch off): would 23163=1, fixed 23164=0, errors 23165=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    },
+    {
+      "id": "force-giftodds",
+      "note": "[est 8 min] giftodds off then on (runtime switch, default off; the hook is installed at load whatever the switch): forced case, off = would 23166, on = fixed.",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "giftodds-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: giftodds result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: giftodds result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: giftodds result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: giftodds result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: giftodds result (switch off): would 23166=1, fixed 23167=0, errors 23168=0"
+          ],
+          "noMatch": [
+            "ts3fixes: giftodds result (switch off): would 23166=0, fixed 23167=0, errors 23168=0",
+            "ts3fixes: giftodds result (switch on): would 23166=1, fixed 23167=1, errors 23168=0",
+            "giftodds result (switch off): would 23166=1, fixed 23167=0, errors 23168=0"
+          ]
+        },
+        "^ts3fixes: giftodds result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: giftodds result (switch on): would 23166=1, fixed 23167=1, errors 23168=0"
+          ],
+          "noMatch": [
+            "ts3fixes: giftodds result (switch on): would 23166=1, fixed 23167=0, errors 23168=0",
+            "ts3fixes: giftodds result (switch off): would 23166=1, fixed 23167=0, errors 23168=0",
+            "giftodds result (switch on): would 23166=1, fixed 23167=1, errors 23168=0"
+          ]
+        },
+        "^ts3fixes: giftodds result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: giftodds result (switch on): would 23166=1, fixed 23167=1, errors 23168=2"
+          ],
+          "noMatch": [
+            "ts3fixes: giftodds result (switch on): would 23166=1, fixed 23167=1, errors 23168=0",
+            "ts3fixes: giftodds result (switch off): would 23166=1, fixed 23167=0, errors 23168=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    },
+    {
+      "id": "force-giftpileempty",
+      "note": "[est 8 min] giftpileempty off then on (runtime switch, default on; the hook is installed at load whatever the switch): forced case, off = would 23169, on = fixed.",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "giftpileempty-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kGiftPileEmpty(, |$)": 1,
+        "^ts3fixes: giftpileempty result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: giftpileempty result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: giftpileempty result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kGiftPileEmpty(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kGiftPileEmpty, kZzz",
+            "ts3fixes: settings on: kGiftPileEmpty"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kGiftPileEmptyHh, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: giftpileempty result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: giftpileempty result (switch off): would 23169=1, fixed 23170=0, errors 23171=0"
+          ],
+          "noMatch": [
+            "ts3fixes: giftpileempty result (switch off): would 23169=0, fixed 23170=0, errors 23171=0",
+            "ts3fixes: giftpileempty result (switch on): would 23169=1, fixed 23170=1, errors 23171=0",
+            "giftpileempty result (switch off): would 23169=1, fixed 23170=0, errors 23171=0"
+          ]
+        },
+        "^ts3fixes: giftpileempty result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: giftpileempty result (switch on): would 23169=1, fixed 23170=1, errors 23171=0"
+          ],
+          "noMatch": [
+            "ts3fixes: giftpileempty result (switch on): would 23169=1, fixed 23170=0, errors 23171=0",
+            "ts3fixes: giftpileempty result (switch off): would 23169=1, fixed 23170=0, errors 23171=0",
+            "giftpileempty result (switch on): would 23169=1, fixed 23170=1, errors 23171=0"
+          ]
+        },
+        "^ts3fixes: giftpileempty result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: giftpileempty result (switch on): would 23169=1, fixed 23170=1, errors 23171=2"
+          ],
+          "noMatch": [
+            "ts3fixes: giftpileempty result (switch on): would 23169=1, fixed 23170=1, errors 23171=0",
+            "ts3fixes: giftpileempty result (switch off): would 23169=1, fixed 23170=0, errors 23171=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    },
+    {
+      "id": "force-snowdayoff",
+      "note": "[est 8 min] snowdayoff off then on (runtime switch, default on; the hook is installed at load whatever the switch): forced case, off = would 23172, on = fixed.",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "snowdayoff-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kSnowDayOff(, |$)": 1,
+        "^ts3fixes: snowdayoff result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: snowdayoff result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: snowdayoff result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kSnowDayOff(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kSnowDayOff, kZzz",
+            "ts3fixes: settings on: kSnowDayOff"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kSnowDayOffHh, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: snowdayoff result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: snowdayoff result (switch off): would 23172=1, fixed 23173=0 (day off), fixed 23175=0 (flag cleared), errors 23174=0"
+          ],
+          "noMatch": [
+            "ts3fixes: snowdayoff result (switch off): would 23172=0, fixed 23173=0 (day off), fixed 23175=0 (flag cleared), errors 23174=0",
+            "ts3fixes: snowdayoff result (switch on): would 23172=1, fixed 23173=0 (day off), fixed 23175=1 (flag cleared), errors 23174=0",
+            "snowdayoff result (switch off): would 23172=1, fixed 23173=0 (day off), fixed 23175=0 (flag cleared), errors 23174=0"
+          ]
+        },
+        "^ts3fixes: snowdayoff result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: snowdayoff result (switch on): would 23172=1, fixed 23173=0 (day off), fixed 23175=1 (flag cleared), errors 23174=0"
+          ],
+          "noMatch": [
+            "ts3fixes: snowdayoff result (switch on): would 23172=1, fixed 23173=0 (day off), fixed 23175=0 (flag cleared), errors 23174=0",
+            "ts3fixes: snowdayoff result (switch off): would 23172=1, fixed 23173=0 (day off), fixed 23175=0 (flag cleared), errors 23174=0",
+            "snowdayoff result (switch on): would 23172=1, fixed 23173=0 (day off), fixed 23175=1 (flag cleared), errors 23174=0"
+          ]
+        },
+        "^ts3fixes: snowdayoff result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: snowdayoff result (switch on): would 23172=1, fixed 23173=0 (day off), fixed 23175=1 (flag cleared), errors 23174=2"
+          ],
+          "noMatch": [
+            "ts3fixes: snowdayoff result (switch on): would 23172=1, fixed 23173=0 (day off), fixed 23175=1 (flag cleared), errors 23174=0",
+            "ts3fixes: snowdayoff result (switch off): would 23172=1, fixed 23173=0 (day off), fixed 23175=0 (flag cleared), errors 23174=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    },
+    {
+      "id": "force-snowballhitchance",
+      "note": "[est 8 min] snowballhitchance off then on (runtime switch, default on; the hook is installed at load whatever the switch): forced case, off = would 23176, on = fixed.",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "snowballhitchance-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kSnowballHitChance(, |$)": 1,
+        "^ts3fixes: snowballhitchance result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: snowballhitchance result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: snowballhitchance result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kSnowballHitChance(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kSnowballHitChance, kZzz",
+            "ts3fixes: settings on: kSnowballHitChance"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kSnowballHitChanceHh, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: snowballhitchance result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: snowballhitchance result (switch off): would 23176=1, fixed 23177=0, errors 23178=0"
+          ],
+          "noMatch": [
+            "ts3fixes: snowballhitchance result (switch off): would 23176=0, fixed 23177=0, errors 23178=0",
+            "ts3fixes: snowballhitchance result (switch on): would 23176=1, fixed 23177=1, errors 23178=0",
+            "snowballhitchance result (switch off): would 23176=1, fixed 23177=0, errors 23178=0"
+          ]
+        },
+        "^ts3fixes: snowballhitchance result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: snowballhitchance result (switch on): would 23176=1, fixed 23177=1, errors 23178=0"
+          ],
+          "noMatch": [
+            "ts3fixes: snowballhitchance result (switch on): would 23176=1, fixed 23177=0, errors 23178=0",
+            "ts3fixes: snowballhitchance result (switch off): would 23176=1, fixed 23177=0, errors 23178=0",
+            "snowballhitchance result (switch on): would 23176=1, fixed 23177=1, errors 23178=0"
+          ]
+        },
+        "^ts3fixes: snowballhitchance result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: snowballhitchance result (switch on): would 23176=1, fixed 23177=1, errors 23178=2"
+          ],
+          "noMatch": [
+            "ts3fixes: snowballhitchance result (switch on): would 23176=1, fixed 23177=1, errors 23178=0",
+            "ts3fixes: snowballhitchance result (switch off): would 23176=1, fixed 23177=0, errors 23178=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    },
+    {
+      "id": "force-insideoutsidespam",
+      "note": "[est 8 min] insideoutsidespam off then on (runtime switch, default on; the hook is installed at load whatever the switch): forced case, off = would 23179, on = fixed.",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "insideoutsidespam-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kInsideOutsideSpam(, |$)": 1,
+        "^ts3fixes: insideoutsidespam result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: insideoutsidespam result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: insideoutsidespam result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kInsideOutsideSpam(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kInsideOutsideSpam, kZzz",
+            "ts3fixes: settings on: kInsideOutsideSpam"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kInsideOutsideSpamHh, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: insideoutsidespam result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: insideoutsidespam result (switch off): would 23179=1, fixed 23180=0, errors 23181=0"
+          ],
+          "noMatch": [
+            "ts3fixes: insideoutsidespam result (switch off): would 23179=0, fixed 23180=0, errors 23181=0",
+            "ts3fixes: insideoutsidespam result (switch on): would 23179=1, fixed 23180=1, errors 23181=0",
+            "insideoutsidespam result (switch off): would 23179=1, fixed 23180=0, errors 23181=0"
+          ]
+        },
+        "^ts3fixes: insideoutsidespam result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: insideoutsidespam result (switch on): would 23179=1, fixed 23180=1, errors 23181=0"
+          ],
+          "noMatch": [
+            "ts3fixes: insideoutsidespam result (switch on): would 23179=1, fixed 23180=0, errors 23181=0",
+            "ts3fixes: insideoutsidespam result (switch off): would 23179=1, fixed 23180=0, errors 23181=0",
+            "insideoutsidespam result (switch on): would 23179=1, fixed 23180=1, errors 23181=0"
+          ]
+        },
+        "^ts3fixes: insideoutsidespam result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: insideoutsidespam result (switch on): would 23179=1, fixed 23180=1, errors 23181=2"
+          ],
+          "noMatch": [
+            "ts3fixes: insideoutsidespam result (switch on): would 23179=1, fixed 23180=1, errors 23181=0",
+            "ts3fixes: insideoutsidespam result (switch off): would 23179=1, fixed 23180=0, errors 23181=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

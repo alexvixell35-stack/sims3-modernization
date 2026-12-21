@@ -134,7 +134,7 @@ namespace Ts3Fixes
                     catch (Exception) { PatchCounters()[3006]++; }
                 }
                 Sim payee = null;  // docs/2045 kissboothpay: the kissing booth's credit to an NPC customer goes to the attendant
-                if (delta > 0) { try { payee = Fixes.SfxKissPayee((Sim)(object)this, delta); } catch (Exception) { sSfxErrors++; payee = null; } }
+                if (delta > 0) { try { payee = Fixes.SfxKissPayee((Sim)(object)this, delta); } catch (Exception) { PatchCounters()[kSfxKissErr]++; payee = null; } }
                 if (payee != null) { payee.ModifyFunds(delta); return; }
                 FundsOrig(delta);
             }
