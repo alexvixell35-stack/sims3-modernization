@@ -255753,5 +255753,224 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "scenariohelpcap-force",
+    "bug": "The Flooding and BurialGround move-in scenario workers have no 'Max Time to Help' alarm (their siblings Rodents, InsectSwarms, FireDamage do): one broken object the worker may not fix, or a family ghost, keeps him on the new home for good (docs/2501)",
+    "fix": "ts3fixes ScenarioHelpCap.cs: scenariohelpcap (default on, EA bug fix), docs/2501",
+    "save": "Baseline-BP-Spring (home lot with a rug, desk, art or bar stool; no broken object yet)",
+    "note": "Case trace: FloodingSituation.InitFixing arms only the CheckTime alarm on CheckIfEverythingRepaired, which leaves Fixing only when Lot.FindBrokenObject() is null; FindBrokenObject counts a pet-scratched object (ScratchableRepairable.CanBeRepairedByHandyman false), and there is no TimeUp alarm, so no other exit. The force step breaks one such object, makes an NPC the Flooding worker with EA's FloodingSituation and Fixing state (standing in for the 60-min start alarm), sets the fix's poll clock to kTimeToHelp + 0.5 h ago instead of waiting 4 sim-hours, then runs one poll pass and EA's own CheckIfEverythingRepaired. Clock paused so no alarm runs between the steps. Not covered: BurialGround (13191) and the leave-alarm case (13192, would 14021). Built 2026-12-21 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off would 14020 up and the worker stays in Fixing; on fixed 13190 up and HangAroundBeforeLeaving; errors 13194 = 0.",
+    "switches": [
+      "scenariohelpcap"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "paused"
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "no alarm runs between setup and trigger"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "scenariohelpcap": false
+        },
+        "mustMatch": "\"scenariohelpcap\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "scenariohelpcap_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a scratched object on the home lot and an NPC Flooding worker in EA's Fixing state, poll clock past kTimeToHelp"
+      },
+      {
+        "cmd": "scenariohelpcap_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: one poll pass, then EA's own CheckIfEverythingRepaired"
+      },
+      {
+        "cmd": "scenariohelpcap_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "scenariohelpcap_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: EA's EndService, repair the object"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ScenarioHelpCapCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "scenariohelpcap": true
+        },
+        "mustMatch": "\"scenariohelpcap\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "scenariohelpcap_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a scratched object on the home lot and an NPC Flooding worker in EA's Fixing state, poll clock past kTimeToHelp"
+      },
+      {
+        "cmd": "scenariohelpcap_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: one poll pass, then EA's own CheckIfEverythingRepaired"
+      },
+      {
+        "cmd": "scenariohelpcap_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "scenariohelpcap_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: EA's EndService, repair the object"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ScenarioHelpCapCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "scenariohelpcap": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "scenariohelpcap": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "scenariohelpcap_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "end the forced situation, repair the object"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        }
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\":\"scenariohelpcap force (switch off): Flooding worker 4 h in Fixing, scratched Rug still broken True, state Fixing; past the cap but kept 1, capped 0, errors 0; verdict: BROKEN\",\"would_14020\":1}"
+        ],
+        "noMatch": [
+          "{\"line\":\"scenariohelpcap force (switch on): Flooding worker 4 h in Fixing, scratched Rug still broken True, state HangAroundBeforeLeaving; past the cap but kept 0, capped 1, errors 0; verdict: FIXED\",\"fixed_13190\":1}",
+          "{\"line\":\"scenariohelpcap force (switch off): Flooding worker 4 h in Fixing, scratched Rug still broken True, state Fixing; past the cap but kept 1, capped 0, errors 0; verdict: NOBUG\",\"would_14020\":1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\":\"scenariohelpcap force (switch on): Flooding worker 4 h in Fixing, scratched Rug still broken True, state HangAroundBeforeLeaving; past the cap but kept 0, capped 1, errors 0; verdict: FIXED\",\"fixed_13190\":1}"
+        ],
+        "noMatch": [
+          "{\"line\":\"scenariohelpcap force (switch off): Flooding worker 4 h in Fixing, scratched Rug still broken True, state Fixing; past the cap but kept 1, capped 0, errors 0; verdict: BROKEN\",\"would_14020\":1}",
+          "{\"line\":\"scenariohelpcap force (switch on): Flooding worker 4 h in Fixing, scratched Rug still broken True, state HangAroundBeforeLeaving; past the cap but kept 0, capped 1, errors 0; verdict: NOBUG\",\"fixed_13190\":1}"
+        ]
+      },
+      "\"scenariohelpcap\":false": {
+        "match": [
+          "{\"scenariohelpcap\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"scenariohelpcap\":true}"
+        ]
+      },
+      "\"scenariohelpcap\":true": {
+        "match": [
+          "{\"scenariohelpcap\":true}"
+        ],
+        "noMatch": [
+          "{\"scenariohelpcap\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "scenariohelpcap result (switch off): would 14020=1, would leave 14021=0, fixed 13190=0, fixed burial 13191=0, fixed leave 13192=0, errors 13194=0, polls 13193=4"
+        ],
+        "noMatch": [
+          "scenariohelpcap result (switch on): would 14020=1, would leave 14021=0, fixed 13190=1, fixed burial 13191=0, fixed leave 13192=0, errors 13194=0, polls 13193=4",
+          "scenariohelpcap result (switch off): would 14020=0, would leave 14021=0, fixed 13190=0, fixed burial 13191=0, fixed leave 13192=0, errors 13194=0, polls 13193=4"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "scenariohelpcap result (switch on): would 14020=1, would leave 14021=0, fixed 13190=1, fixed burial 13191=0, fixed leave 13192=0, errors 13194=0, polls 13193=4"
+        ],
+        "noMatch": [
+          "scenariohelpcap result (switch off): would 14020=1, would leave 14021=0, fixed 13190=0, fixed burial 13191=0, fixed leave 13192=0, errors 13194=0, polls 13193=4",
+          "scenariohelpcap result (switch on): would 14020=1, would leave 14021=0, fixed 13190=1, fixed burial 13191=0, fixed leave 13192=0, errors 13194=2, polls 13193=4",
+          "scenariohelpcap result (switch on): would 14020=1, would leave 14021=0, fixed 13190=0, fixed burial 13191=0, fixed leave 13192=0, errors 13194=0, polls 13193=4"
+        ]
+      }
+    }
   }
 ]

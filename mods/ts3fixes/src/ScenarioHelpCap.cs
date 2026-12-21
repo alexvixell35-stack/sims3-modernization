@@ -29,13 +29,15 @@ namespace Ts3Fixes
     // No EA tuning value changes; no player order is touched.
     //
     // Counters: [13190] Flooding worker capped, [13191] BurialGround worker capped, [13192] leave alarm armed for a
-    // HangAroundBeforeLeaving with none, [13193] polls, [13194] errors. Check: ScenarioHelpCapChecks.cs.
+    // HangAroundBeforeLeaving with none, [13193] polls, [13194] errors; would (runtime switch off, once per situation):
+    // [14020] a worker past the cap kept in Fixing, [14021] a HangAroundBeforeLeaving with no leave alarm. Check: ScenarioHelpCapChecks.cs.
     public static partial class Fixes
     {
-        const int kShcFlood = 13190, kShcBurial = 13191, kShcLeave = 13192, kShcPolls = 13193, kShcErrors = 13194;
+        const int kShcFlood = 13190, kShcBurial = 13191, kShcLeave = 13192, kShcPolls = 13193, kShcErrors = 13194, kShcWouldCap = 14020, kShcWouldLeave = 14021;
         static readonly FieldInfo sShcHangAlarm = typeof(ScenarioSituation.HangAroundBeforeLeaving).GetField("mAlarmHandle", kInstAll);
         static readonly Type sShcRouteToSim = typeof(ScenarioSituation).GetNestedType("RouteToSim", BindingFlags.Public | BindingFlags.NonPublic);
         static readonly Dictionary<ScenarioSituation, float> sShcSince = new Dictionary<ScenarioSituation, float>();
+        static readonly List<ScenarioSituation> sShcWould = new List<ScenarioSituation>();  // counted once each as "would" (switch off)
         static AlarmHandle sShcAlarm = AlarmHandle.kInvalidHandle;
         static AlarmManager sShcAlarmOwner;
 
@@ -73,10 +75,12 @@ namespace Ts3Fixes
             int[] c = PatchCounters();
             try
             {
-                if (!ShortcutOn("scenariohelpcap")) return;
+                // The detection is read-only (situation state, one alarm, the worker's queue; every CheckTime minutes), so it runs
+                // the same with the runtime switch off and counts "would" once per situation; only the acting needs the switch.
+                bool on = ShortcutOn("scenariohelpcap");
                 c[kShcPolls]++;
                 float now = SimClock.ElapsedTime(TimeUnit.Hours);
-                List<ScenarioSituation> seen = new List<ScenarioSituation>();
+                List<ScenarioSituation> seen = new List<ScenarioSituation>(), hangSeen = new List<ScenarioSituation>();
                 foreach (Situation x in Situation.sAllSituations.ToArray())
                 {
                     ScenarioSituation s = x as ScenarioSituation;
@@ -90,6 +94,7 @@ namespace Ts3Fixes
                             float since;
                             if (!sShcSince.TryGetValue(s, out since)) sShcSince[s] = since = now;
                             if (!ShcCap(true, true, now - since, Rodents.kTimeToHelp, true)) continue;
+                            if (!on) { if (!sShcWould.Contains(s)) { sShcWould.Add(s); c[kShcWouldCap]++; } continue; }
                             c[s is FloodingSituation ? kShcFlood : kShcBurial]++;
                             s.SetState(new ScenarioSituation.HangAroundBeforeLeaving(s, Localization.LocalizeString(key + "AllClean"), Localization.LocalizeString(key + "Leaving")));
                             continue;
@@ -100,6 +105,8 @@ namespace Ts3Fixes
                         bool live = a != AlarmHandle.kInvalidHandle && AlarmManager.Global.GetTimeLeft(a, TimeUnit.Minutes) > 0f;
                         bool pending = s.Worker.InteractionQueue != null && s.Worker.InteractionQueue.HasInteractionOfType(sShcRouteToSim);
                         if (!ShcArmLeave(true, live, pending, true)) continue;
+                        hangSeen.Add(s);
+                        if (!on) { if (!sShcWould.Contains(s)) { sShcWould.Add(s); c[kShcWouldLeave]++; } continue; }
                         c[kShcLeave]++;
                         h.AddRouteAwayAlarm();
                     }
@@ -112,6 +119,7 @@ namespace Ts3Fixes
                     foreach (ScenarioSituation s in sShcSince.Keys) if (!seen.Contains(s)) gone.Add(s);
                     foreach (ScenarioSituation s in gone) sShcSince.Remove(s);
                 }
+                sShcWould.RemoveAll(delegate(ScenarioSituation s) { return !seen.Contains(s) && !hangSeen.Contains(s); });
             }
             catch (ResetException) { throw; }
             catch (Exception) { c[kShcErrors]++; }

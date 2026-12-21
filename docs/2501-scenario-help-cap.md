@@ -52,12 +52,13 @@ use) is armed at world load, only when the switch is on. Each pass:
 | 13192 | scenario leave alarm armed (HangAroundBeforeLeaving had none) |
 | 13193 | polls |
 | 13194 | errors |
+| 14020 | would: a worker past the cap kept in Fixing (runtime switch off, once per situation) |
+| 14021 | would: a HangAroundBeforeLeaving with no leave alarm (runtime switch off, once per situation) |
 
 ## Proof status
 
-Not run in game. Offline: build and self-checks only. Forced repro to run later: on a lot, start
-`Scenario.TriggerScenario(lot, Scenarios.Flooding)` through reflection, accept help, and `BreakObject` a sofa with
-`ScratchableRepairable`. Skip time. With the switch off the worker is still in `Fixing` after 6 h. With it on he is in
-`HangAroundBeforeLeaving` by about 3.6 h (13190 counts), then leaves. BurialGround: the same with an `Urnstone` whose
-ghost is out. Leave alarm: when `HangAroundBeforeLeaving` starts, cancel the worker's queued `RouteToSim`. Off: no alarm,
-and he stays. On: within 5 min 13192 counts, and he leaves after `kDelayBeforeLeaving`.
+Forced repro `scenariohelpcap-force`, queue `tools/harness/queues/force-scenariohelpcap-1221.json`. The agent step
+`scenariohelpcap_force` puts an NPC Flooding worker in EA's Fixing state with a scratched object on the home lot, sets the
+poll clock past kTimeToHelp, then runs one poll and EA's own check, off then on. Off must show `would` 14020 and Fixing
+kept; on `fixed` 13190 and HangAroundBeforeLeaving; errors 13194 at 0. BurialGround (13191) and the leave alarm (13192,
+would 14021) are not forced; they count in normal play. Built from code, not yet run in game.

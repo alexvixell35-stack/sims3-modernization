@@ -12,13 +12,21 @@ namespace Ts3Fixes
         //   EA's leave alarm. Rows: capped kind past the time -> cap; before it, another kind, not in Fixing, switch off -> EA.
         //   Leave rows: no alarm, nothing pending -> arm; alarm live or RouteToSim pending or switch off -> EA.
         //   live: scenario situations now, how many in Fixing (Flooding / BurialGround), how long the poll has seen them.
-        //   result  counters 13190-13194
+        //   result  one line "scenariohelpcap result (switch on|off): would 14020=, would leave 14021=, fixed 13190= (Flooding), ..."
+        //           (also to ts3native.log)
         public static object ScenarioHelpCapCheck(string what)
         {
             int[] c = PatchCounters();
             string counters = "scenariohelpcap: flooding capped 13190=" + c[13190] + ", burial capped 13191=" + c[13191] + ", leave alarm armed 13192=" + c[13192]
                 + ", polls 13193=" + c[13193] + ", errors 13194=" + c[13194];
-            if (what == "result") return counters;
+            if (what == "result")
+            {
+                string line = "scenariohelpcap result (switch " + (ShortcutOn("scenariohelpcap") ? "on" : "off") + "): would 14020=" + c[14020]
+                    + ", would leave 14021=" + c[14021] + ", fixed 13190=" + c[13190] + ", fixed burial 13191=" + c[13191]
+                    + ", fixed leave 13192=" + c[13192] + ", errors 13194=" + c[13194] + ", polls 13193=" + c[13193];
+                DiagLine(line);
+                return line;
+            }
             if (what != "run") return "scenariohelpcap <run|result>";
             bool on = ShortcutOn("scenariohelpcap");
             float t = Rodents.kTimeToHelp;
