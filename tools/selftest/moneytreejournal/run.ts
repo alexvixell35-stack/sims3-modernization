@@ -22,7 +22,7 @@ execFileSync(exe, [], { stdio: 'inherit' });
 const fail = (m: string) => { console.log('FAIL ' + m); process.exit(1); };
 const rd = (n: string) => readFileSync(join(SRC, n), 'utf8');
 const inst = rd('Instantiator.cs'), glue = rd('MoneyTreeJournal.cs'), fixes = rd('Fixes.cs');
-if (!inst.includes('[Tunable] public static bool kMoneyTreeJournal = false;')) fail('kMoneyTreeJournal must exist, default off');
+if (!inst.includes('[Tunable] public static bool kMoneyTreeJournal = true;')) fail('kMoneyTreeJournal must exist, default on');
 if (!fixes.includes('case "moneytreejournal": return Instantiator.kMoneyTreeJournal;')) fail('moneytreejournal not wired');
 if (!fixes.includes('ApplyMoneyTreeJournal();')) fail('ApplyMoneyTreeJournal must be called (from ApplyTuned)');
 const tuned = fixes.slice(fixes.indexOf('internal static void ApplyTuned('));
@@ -31,14 +31,14 @@ const apply = glue.slice(glue.indexOf('static void ApplyMoneyTreeJournal()'), gl
 if (!apply.includes('if (!Instantiator.kMoneyTreeJournal) return;')) fail('installed only when on at load');
 const hook = glue.slice(glue.indexOf('public List<ObjectPicker.TabInfo> TabsHook()'), glue.indexOf('public List<ObjectPicker.TabInfo> TabsOrig()'));
 if (!hook.includes('List<ObjectPicker.TabInfo> tabs = TabsOrig();')) fail('EA getter must run first');
-if (!hook.includes('if (!ShortcutOn("moneytreejournal")) return tabs;')) fail('runtime switch must gate the change');
+if (!hook.includes('MtjFix((Gardening)(object)this, tabs, ShortcutOn("moneytreejournal"))')) fail('runtime switch must gate the change (off: would-fix count only)');
 if (!/catch \(Exception\)\s*\{[^}]*kMtjErrors/.test(hook)) fail('an exception must leave EA\'s list');
 const fix = glue.slice(glue.indexOf('static void MtjFix('), glue.indexOf('public class MtjHook'));
 if (!fix.includes('if (rows.Count != MoneyTreeJournalCore.Rows(hasDef))')) fail('row count must match EA\'s before a row is touched');
 if (!fix.includes('if (!MoneyTreeJournalCore.Needed(def.Name))')) fail('an English row stays as EA built it');
 if (!fix.includes('EAText.GetMoneyString(value)') || !fix.includes('c.SortValue = value;')) fail('EA\'s money column and sort value');
 const bf = readFileSync(join(ROOT, 'tools', 'setup', 'build-fixes.ts'), 'utf8');
-if (!bf.includes('<kMoneyTreeJournal value="False" />')) fail('build-fixes.ts: must ship False');
+if (!bf.includes('<kMoneyTreeJournal value="True" />')) fail('build-fixes.ts: must ship True');
 console.log('wiring checks OK');
 
 // hand mutants: each must turn the selftest red
