@@ -1517,3 +1517,11 @@ BDb3DecadesHook.DisposeHook,PinballMachineDecades,Dispose,AlarmSib1205.cs,Dispos
 BDb3ArcadeHook.DisposeHook,BBallArcade,Dispose,AlarmSib1205.cs,DisposeOrig,no,row written by hand from the decompiled source (vfx stop / alarm kill / base.Destroy; no yield),AlarmSib1205,keep
 AsHoneyHook.ProduceHoneyHook,BeekeepingBox,ProduceHoney,AlarmSib1205.cs,ProduceHoneyOrig,no,row written by hand from the decompiled source (alarm callback; list work and RemoveAlarm; no yield),AlarmSib1205,keep
 AsGypsyCleanupHook.CleanupHook,sAsGypsy,Cleanup,AlarmSib1205.cs,CleanupOrig,?,row written by hand from the decompiled source; call graph not rerun (Cleanup > base.Cleanup / alarm removes / vfx stop),AlarmSib1205,"keep, stub remap (SavedStacks.cs)"
+AfxFunHook.TestHook,Motives,FunInteractionTest,AutonomyFix.cs,TestOrig,no,no path to a yield in 1 overload(s),AutonomyFix,keep
+AfxFunHook.LeaveAllHook,Motives,CheckMotivesForTimeToLeave,AutonomyFix.cs,LeaveAllOrig,yes,Motives::CheckMotivesForTimeToLeave > Motives::CheckIfTimeToLeave > .. 6 .. > StateMachineClient::RequestState,AutonomyFix,"keep, stub remap (SavedStacks.cs)"
+AfxFunHook.LeaveHook,Motives,CheckIfTimeToLeave,AutonomyFix.cs,LeaveOrig,yes,Motives::CheckIfTimeToLeave > Motives::CheckIfTimeToLeave > .. 6 .. > StateMachineClient::RequestState,AutonomyFix,"keep, stub remap (SavedStacks.cs)"
+AfxDecayHook.SetDecayHook,Motives,SetDecay,AutonomyFix.cs,SetDecayOrig,no,no path to a yield in 1 overload(s),AutonomyFix,keep
+AfxDecayHook.RestoreHook,Motives,RestoreDecay,AutonomyFix.cs,RestoreOrig,no,no path to a yield in 1 overload(s),AutonomyFix,keep
+AfxDecayHook.RestoreAllHook,Motives,RestoreDecays,AutonomyFix.cs,RestoreAllOrig,no,no path to a yield in 1 overload(s),AutonomyFix,keep
+AfxDesireHook.DesireHook,InteractionScorer,HowMuchCommodityChangeIsDesired,AutonomyFix.cs,DesireOrig,no,no path to a yield in 1 overload(s),AutonomyFix,keep
+AfxPickHook.PickHook,Sims3.Gameplay.Autonomy.Autonomy,PerformInteraction,AutonomyFix.cs,PickOrig,yes,Autonomy::PerformInteraction > Simulator::AddObject > .. 5 .. > SACS::SACS_AcquireDriverImpl,AutonomyFix,"keep, stub remap (SavedStacks.cs)"

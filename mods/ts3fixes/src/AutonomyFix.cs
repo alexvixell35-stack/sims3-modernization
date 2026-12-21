@@ -20,7 +20,13 @@ namespace Ts3Fixes
     // Autonomy and motive fixes (docs/2034). Four EA defects, each behind a base switch (default on, never a household,
     // selected or unknown-scope Sim) and an `...hh` switch (default on: each is an EA bug and the fix keeps EA's own path)
     // that widens it to those Sims. simler90's core has the same code [verified, decompiled]. Rules: AutonomyFixCore.cs,
-    // tools/selftest/autonomyfix. Nothing saved; the numbers are session statics read by AutonomyFixCheck.
+    // tools/selftest/autonomyfix. Nothing saved.
+    // Counters (block 23280-23319, PatchCounters): funexittest [23280] would (test, switch off) [23281] test blocks (fixed)
+    // [23282] would keep (exit, switch off) [23283] exits kept (fixed) [23284] errors; bedtimeenergydesire [23285] would
+    // [23286] fixed [23287] errors; resortpoolhygiene [23288] would [23289] fixed [23290] errors; decayfreezerestore [23291]
+    // would [23292] refrozen (fixed) [23293] errors; observe only [23294] fun-quick-exits human [23295] pet [23296] bed-picks
+    // [23297] other-energy-picks. Every would check is the same read-only test the on path makes (no write, no roll): the
+    // runtime switch is read after it, so the forced repros' off arm (switch flipped off after load) counts the bug case.
     //
     // 1. funexittest: (a) the autonomous FunExit test (InteractionDefinition.Test -> Motives.FunInteractionTest(false))
     //    blocks at the user-directed human limits (kFunExit*) for every species, while the exit it guards
@@ -34,7 +40,7 @@ namespace Ts3Fixes
     //    for any Energy change at bedtime (flat desire curve), a zero or negative change included. Kept for a gain
     //    only; a zero or negative change gets EA's own formula there (0). Not scaled by the change: Motives.
     //    EnergyGainRate is the bed's actual per-hour rate (mActualValue x mMultiplier), the scorer's change is the
-    //    advertised mConstantChange, so the two are not in the same units (docs/2034 §2).
+    //    advertised mConstantChange, so the two are not in the same units (docs/2034 section 2).
     // 3. resortpoolhygiene: Motive.UpdateMotiveWithDecay's -20/h Hygiene loss in an unchlorinated resort pool never runs:
     //    SwimmingInPool.InitPosture freezes Hygiene. After EA's Motives.UpdateMotives (MotiveBuf.cs hook, shared) the
     //    same condition applies the same rate through EA's Motives.SetValue, with the freeze lifted for that one write.
@@ -75,8 +81,10 @@ namespace Ts3Fixes
         static readonly int kSwAfxFun = SwSlot("funexittest"), kSwAfxFunHh = SwSlot("funexittesthh"),
             kSwAfxBed = SwSlot("bedtimeenergydesire"), kSwAfxBedHh = SwSlot("bedtimeenergydesirehh");
 
-        static int sAfxQuickHuman, sAfxQuickPet, sAfxBedPicks, sAfxOtherEnergyPicks;   // observe only
-        static int sAfxTestBlocks, sAfxKeeps, sAfxBedtime, sAfxPool, sAfxRefrozen, sAfxErrors;  // fix acted
+        const int kAfxFunWould = 23280, kAfxFunFixed = 23281, kAfxKeepWould = 23282, kAfxKeepFixed = 23283, kAfxFunErr = 23284,
+            kAfxBedWould = 23285, kAfxBedFixed = 23286, kAfxBedErr = 23287, kAfxPoolWould = 23288, kAfxPoolFixed = 23289, kAfxPoolErr = 23290,
+            kAfxDecayWould = 23291, kAfxDecayFixed = 23292, kAfxDecayErr = 23293,
+            kAfxQuickHuman = 23294, kAfxQuickPet = 23295, kAfxBedPicks = 23296, kAfxOtherEnergyPicks = 23297;  // last four observe only
 
         static void ApplyAutonomyFix()
         {
@@ -162,7 +170,8 @@ namespace Ts3Fixes
             InteractionInstance cur = sim.CurrentInteraction;
             // EA's other two callers run inside an interaction on these objects (exit checks, not the autonomous test)
             if (cur != null && cur.InteractionObjectPair != null && (cur.Target is PlayGroundObject || cur.Target is CocktailTableArcadeMachine)) return -1;
-            if (!AutonomyFixCore.Applies(SwOn(kSwAfxFun), SwOn(kSwAfxFunHh), IsPlayerSim(sim))) return -1;
+            // switch off: the same read-only test runs, so TestHook can count the case as would (EA's answer is returned)
+            if (SwOn(kSwAfxFun) && !AutonomyFixCore.Applies(true, SwOn(kSwAfxFunHh), IsPlayerSim(sim))) return -1;
             float[] v = sAfxTun;
             Motives motives = sim.Motives;  // EA reads mSim.Motives
             bool human = sim.IsHuman;
@@ -190,8 +199,10 @@ namespace Ts3Fixes
             Sim sim = AfxSim(self);
             InteractionInstance cur = sim == null ? null : sim.CurrentInteraction;
             if (cur == null || !AutonomyFixCore.StayForSatiable(crosses, cur.IsInteractionProvidingSatiableMotive(c))) return false;
-            if (!AutonomyFixCore.Applies(SwOn(kSwAfxFun), SwOn(kSwAfxFunHh), IsPlayerSim(sim))) return false;
-            if (!funMaxed || cur.IsInteractionProvidingBenefit()) sAfxKeeps++;  // EA's normal branch would have left
+            bool eaLeaves = !funMaxed || cur.IsInteractionProvidingBenefit();  // EA's normal branch would have left
+            if (!SwOn(kSwAfxFun)) { if (eaLeaves) PatchCounters()[kAfxKeepWould]++; return false; }  // switch off: EA's method runs
+            if (!AutonomyFixCore.Applies(true, SwOn(kSwAfxFunHh), IsPlayerSim(sim))) return false;
+            if (eaLeaves) PatchCounters()[kAfxKeepFixed]++;
             return true;
         }
 
@@ -205,18 +216,26 @@ namespace Ts3Fixes
             if (!AutonomyFixCore.QuickExit(SimClock.ElapsedTime(TimeUnit.Minutes, i.InteractionStartedAt))) return;
             Sim sim = AfxSim(self);
             if (sim == null) return;
-            if (sim.IsHuman) sAfxQuickHuman++; else sAfxQuickPet++;
+            PatchCounters()[sim.IsHuman ? kAfxQuickHuman : kAfxQuickPet]++;
         }
 
         public class AfxFunHook
         {
             public bool TestHook(bool funMaxed)
             {
-                if (funMaxed || !SwOn(kSwAfxFun)) return TestOrig(funMaxed);
+                if (funMaxed) return TestOrig(funMaxed);
                 int r = -1;
-                try { r = AfxFunTest((Motives)(object)this); } catch (Exception) { sAfxErrors++; r = -1; }
+                try { r = AfxFunTest((Motives)(object)this); }
+                catch (ResetException) { throw; }
+                catch (Exception) { if (!OnWorker()) PatchCounters()[kAfxFunErr]++; r = -1; }
                 if (r < 0) return TestOrig(funMaxed);
-                if (r == 1 && !OnWorker() && !TestOrig(funMaxed)) sAfxTestBlocks++;  // blocked where EA's limits let it through
+                if (!SwOn(kSwAfxFun))  // switch off: EA's answer; would = EA lets through what the exit's limits block
+                {
+                    bool ea = TestOrig(funMaxed);
+                    if (r == 1 && !ea && !OnWorker()) PatchCounters()[kAfxFunWould]++;
+                    return ea;
+                }
+                if (r == 1 && !OnWorker() && !TestOrig(funMaxed)) PatchCounters()[kAfxFunFixed]++;  // blocked where EA's limits let it through
                 return r == 1;
             }
             public bool TestOrig(bool funMaxed) { return false; } // receives Motives.FunInteractionTest's original header
@@ -226,7 +245,9 @@ namespace Ts3Fixes
                 bool leave = LeaveAllOrig(motives, interaction, funMaxed, autonomous);
                 if (leave && autonomous && interaction != null)
                 {
-                    try { AfxNoteQuick((Motives)(object)this, interaction, funMaxed); } catch (Exception) { sAfxErrors++; }
+                    try { AfxNoteQuick((Motives)(object)this, interaction, funMaxed); }
+                    catch (ResetException) { throw; }
+                    catch (Exception) { PatchCounters()[kAfxFunErr]++; }
                 }
                 return leave;
             }
@@ -234,11 +255,10 @@ namespace Ts3Fixes
 
             public bool LeaveHook(Motives simMotives, bool longEnough, bool funMaxed, CommodityKind commodity, float funExitNormal, float funExitMaxed, ReactionTypes reaction, bool negateValue)
             {
-                bool stay = false;
-                if (SwOn(kSwAfxFun))
-                {
-                    try { stay = AfxStay((Motives)(object)this, funMaxed, commodity, funExitNormal, negateValue); } catch (Exception) { sAfxErrors++; stay = false; }
-                }
+                bool stay = false;  // AfxStay runs with the switch off too (read-only; its first test, Crosses, is the cheap pre-filter) for the would count
+                try { stay = AfxStay((Motives)(object)this, funMaxed, commodity, funExitNormal, negateValue); }
+                catch (ResetException) { throw; }
+                catch (Exception) { PatchCounters()[kAfxFunErr]++; stay = false; }
                 if (stay) return false;
                 return LeaveOrig(simMotives, longEnough, funMaxed, commodity, funExitNormal, funExitMaxed, reaction, negateValue);
             }
@@ -250,8 +270,9 @@ namespace Ts3Fixes
         {
             float want = AutonomyFixCore.BedtimeDesire(true, change, ea, AutonomyT.kDesireToGoToSleepWhenSleepy);
             if (want == ea) return ea;
-            if (!AutonomyFixCore.Applies(SwOn(kSwAfxBed), SwOn(kSwAfxBedHh), IsPlayerSim(scorer.Actor))) return ea;
-            if (!OnWorker()) sAfxBedtime++;
+            if (!SwOn(kSwAfxBed)) { if (!OnWorker()) PatchCounters()[kAfxBedWould]++; return ea; }  // switch off: EA's bedtime constant kept
+            if (!AutonomyFixCore.Applies(true, SwOn(kSwAfxBedHh), IsPlayerSim(scorer.Actor))) return ea;
+            if (!OnWorker()) PatchCounters()[kAfxBedFixed]++;
             return want;
         }
 
@@ -262,7 +283,9 @@ namespace Ts3Fixes
             {
                 float ea = DesireOrig(c, change);
                 if (c != CommodityKind.Energy || change > 0f || ea != AutonomyT.kDesireToGoToSleepWhenSleepy) return ea;
-                try { return AfxBedtime((InteractionScorer)(object)this, change, ea); } catch (Exception) { sAfxErrors++; return ea; }
+                try { return AfxBedtime((InteractionScorer)(object)this, change, ea); }
+                catch (ResetException) { throw; }
+                catch (Exception) { if (!OnWorker()) PatchCounters()[kAfxBedErr]++; return ea; }
             }
             public float DesireOrig(CommodityKind c, float change) { return 0f; } // receives InteractionScorer.HowMuchCommodityChangeIsDesired's original header
         }
@@ -277,7 +300,7 @@ namespace Ts3Fixes
             bool energy = false;
             for (int k = 0; k < outs.Count && !energy; k++) energy = outs[k] != null && outs[k].Commodity == CommodityKind.Energy;
             if (!energy || !a.ConsiderSleepingEvenWhenNotSleepy()) return;
-            if (i is BedSleep) sAfxBedPicks++; else sAfxOtherEnergyPicks++;
+            PatchCounters()[i is BedSleep ? kAfxBedPicks : kAfxOtherEnergyPicks]++;
         }
 
         public class AfxPickHook
@@ -286,7 +309,9 @@ namespace Ts3Fixes
             {
                 if (!isReaction && interactionInstance != null)
                 {
-                    try { AfxNotePick((AutonomyT)(object)this, interactionInstance); } catch (Exception) { sAfxErrors++; }
+                    try { AfxNotePick((AutonomyT)(object)this, interactionInstance); }
+                    catch (ResetException) { throw; }
+                    catch (Exception) { PatchCounters()[kAfxBedErr]++; }
                 }
                 PickOrig(interactionInstance, isReaction);
             }
@@ -298,7 +323,7 @@ namespace Ts3Fixes
         // Sim in the SwimmingInPool posture.
         static void AfxPoolHygiene(Sim sim, float simMinutesPassed)
         {
-            if (sim.HasBeenDestroyed || !ShortcutOn("resortpoolhygiene")) return;
+            if (sim.HasBeenDestroyed) return;  // the switch is read after the read-only test below (would count)
             Posture p = sim.Posture;
             Pool pool = p == null ? null : p.Container as Pool;
             Lot lot = pool == null ? null : pool.LotCurrent;
@@ -310,24 +335,27 @@ namespace Ts3Fixes
             bool pristine = AfxBuffsReady() && AfxAnyBuff(sim.BuffManager, sAfxFreezeGuids[kAfxPristineRow]);
             if (!AutonomyFixCore.PoolLoss(lot.CommercialLotSubType == CommercialLotSubType.kEP10_Resort, pool.IsChlorinated, !hyg.HasDecay, pristine,
                 sim.Autonomy != null && sim.Autonomy.IsRunningHighLODSimulation, AutonomyRestrictions.IsMotiveDecayEnabled(sim), hours, sAfxTun[kAfxMaxHours])) return;
+            if (!ShortcutOn("resortpoolhygiene")) { PatchCounters()[kAfxPoolWould]++; return; }  // switch off: EA's dead line, no loss
             if (!AutonomyFixCore.Applies(true, ShortcutOn("resortpoolhygienehh"), IsPlayerSim(sim))) return;
             float target = AutonomyFixCore.PoolTarget(hyg.Value, sAfxTun[kAfxPoolRate], hours);
             hyg.SetDecay(true);  // EA's SetValue writes only while decay is on; the swim freeze is put back right after
             try { ms.SetValue(CommodityKind.Hygiene, target, hours); }
             finally { hyg.SetDecay(false); }
-            sAfxPool++;
+            PatchCounters()[kAfxPoolFixed]++;
         }
 
         static void AfxPoolHygieneSafe(Sim sim, float simMinutesPassed)
         {
-            try { AfxPoolHygiene(sim, simMinutesPassed); } catch (Exception) { sAfxErrors++; }
+            try { AfxPoolHygiene(sim, simMinutesPassed); }
+            catch (ResetException) { throw; }
+            catch (Exception) { PatchCounters()[kAfxPoolErr]++; }
         }
 
         // ---- 4. decayfreezerestore --------------------------------------------------------------------------------
         // After EA's restore of c (all = every motive): freeze again each motive of the table whose buff is on the Sim.
         static void AfxRefreeze(Motives self, CommodityKind c, bool all)
         {
-            if (!ShortcutOn("decayfreezerestore") || !AfxBuffsReady()) return;
+            if (!AfxBuffsReady()) return;  // the switch is read per hit below, after the read-only test (would count)
             Sim sim = AfxSim(self);
             if (sim == null || sim.HasBeenDestroyed || sim.BuffManager == null) return;
             int gate = -1;
@@ -343,17 +371,20 @@ namespace Ts3Fixes
                     if (!all && kinds[k] != c) continue;
                     Motive mo = self.GetMotive(kinds[k]);
                     if (!AutonomyFixCore.Refreeze(active, mo != null && mo.HasDecay)) continue;
+                    if (!ShortcutOn("decayfreezerestore")) { PatchCounters()[kAfxDecayWould]++; continue; }  // switch off: EA's restore stands
                     if (gate < 0) gate = AutonomyFixCore.Applies(ShortcutOn("decayfreezerestore"), ShortcutOn("decayfreezerestorehh"), IsPlayerSim(sim)) ? 1 : 0;
                     if (gate == 0) return;
                     self.FreezeDecay(kinds[k], false);  // EA's freeze, value kept
-                    sAfxRefrozen++;
+                    PatchCounters()[kAfxDecayFixed]++;
                 }
             }
         }
 
         static void AfxRefreezeSafe(Motives self, CommodityKind c, bool all)
         {
-            try { AfxRefreeze(self, c, all); } catch (Exception) { sAfxErrors++; }
+            try { AfxRefreeze(self, c, all); }
+            catch (ResetException) { throw; }
+            catch (Exception) { PatchCounters()[kAfxDecayErr]++; }
         }
 
         public class AfxDecayHook
@@ -383,20 +414,53 @@ namespace Ts3Fixes
         // ---- check -------------------------------------------------------------------------------------------------
         static string AfxSw(string name) { return (ShortcutOn(name) ? "1" : "0") + (ShortcutOn(name + "hh") ? "1" : "0"); }
 
+        static string AfxResult(string sw, int would, int fix, string more, int[] moreSlots, int err)
+        {
+            int[] c = PatchCounters();
+            string line = sw + " result (switch " + (ShortcutOn(sw) ? "on" : "off") + "): would " + would + "=" + c[would] + ", fixed " + fix + "=" + c[fix];
+            if (more != null) { string[] n = more.Split(','); for (int i = 0; i < n.Length; i++) line += ", " + n[i] + " " + moreSlots[i] + "=" + c[moreSlots[i]]; }
+            line += ", errors " + err + "=" + c[err];
+            DiagLine(line);
+            return line;
+        }
+
+        static string AfxResultOf(string sw)
+        {
+            switch (sw)
+            {
+                case "funexittest": return AfxResult(sw, kAfxFunWould, kAfxFunFixed, "would_keep,fixed_keep", new int[] { kAfxKeepWould, kAfxKeepFixed }, kAfxFunErr);
+                case "bedtimeenergydesire": return AfxResult(sw, kAfxBedWould, kAfxBedFixed, null, null, kAfxBedErr);
+                case "resortpoolhygiene": return AfxResult(sw, kAfxPoolWould, kAfxPoolFixed, null, null, kAfxPoolErr);
+                case "decayfreezerestore": return AfxResult(sw, kAfxDecayWould, kAfxDecayFixed, null, null, kAfxDecayErr);
+            }
+            return null;
+        }
+
+        // 'result': one line per switch "<sw> result (switch on|off): would <slot>=n, fixed <slot>=n[, ...], errors <slot>=n",
+        // each also written to ts3native.log (queue logRequire); 'result:<sw>' the line of one switch.
         // 'status': hooks in place (9 on a full install: 3 fun, 1 desire, 1 pick, 3 decay, MotiveBuf's shared one), the
-        // observe-only A/B counters, and per switch how often the fix acted this session (funexittest: test blocks +
-        // exits kept). 'reset' zeroes the counters first (one A/B arm).
+        // observe-only A/B counters, and per switch how often the fix acted (funexittest: test blocks + exits kept).
+        // 'reset' zeroes the counters first (one A/B arm).
         public static string AutonomyFixCheck(string op)
         {
-            if (op == "reset") sAfxQuickHuman = sAfxQuickPet = sAfxBedPicks = sAfxOtherEnergyPicks = sAfxTestBlocks = sAfxKeeps = sAfxBedtime = sAfxPool = sAfxRefrozen = sAfxErrors = 0;
-            else if (op != "status") return "autonomyfix <status|reset>";
+            int[] c = PatchCounters();
+            if (op == "result")
+                return AfxResultOf("funexittest") + " | " + AfxResultOf("bedtimeenergydesire") + " | " + AfxResultOf("resortpoolhygiene") + " | " + AfxResultOf("decayfreezerestore");
+            if (op != null && op.StartsWith("result:"))
+            {
+                string one = AfxResultOf(op.Substring(7));
+                return one ?? "autonomyfix: result:<funexittest|bedtimeenergydesire|resortpoolhygiene|decayfreezerestore>";
+            }
+            if (op == "reset") { for (int i = kAfxFunWould; i <= kAfxOtherEnergyPicks; i++) c[i] = 0; }
+            else if (op != "status") return "autonomyfix <status|reset|result|result:<sw>>";
             int hooks = EpSwapCount(typeof(AfxFunHook)) + EpSwapCount(typeof(AfxDesireHook)) + EpSwapCount(typeof(AfxPickHook)) + EpSwapCount(typeof(AfxDecayHook))
                 + EpSwapCount(typeof(MotivesUpdateHook));
             string missing = AfxMissing().Trim();
-            return "autonomyfix: status hooks=" + hooks + "/9 fun-quick-exits-human=" + sAfxQuickHuman + " fun-quick-exits-pet=" + sAfxQuickPet
-                + " bed-picks=" + sAfxBedPicks + " other-energy-picks=" + sAfxOtherEnergyPicks
-                + " fix-acted: funexittest=" + sAfxTestBlocks + "+" + sAfxKeeps + " bedtimeenergydesire=" + sAfxBedtime + " resortpoolhygiene=" + sAfxPool
-                + " decayfreezerestore=" + sAfxRefrozen + " errors=" + sAfxErrors + " not-found=" + (missing.Length == 0 ? "none" : missing)
+            int errors = c[kAfxFunErr] + c[kAfxBedErr] + c[kAfxPoolErr] + c[kAfxDecayErr];
+            return "autonomyfix: status hooks=" + hooks + "/9 fun-quick-exits-human=" + c[kAfxQuickHuman] + " fun-quick-exits-pet=" + c[kAfxQuickPet]
+                + " bed-picks=" + c[kAfxBedPicks] + " other-energy-picks=" + c[kAfxOtherEnergyPicks]
+                + " fix-acted: funexittest=" + c[kAfxFunFixed] + "+" + c[kAfxKeepFixed] + " bedtimeenergydesire=" + c[kAfxBedFixed] + " resortpoolhygiene=" + c[kAfxPoolFixed]
+                + " decayfreezerestore=" + c[kAfxDecayFixed] + " errors=" + errors + " not-found=" + (missing.Length == 0 ? "none" : missing)
                 + " switches=" + AfxSw("funexittest") + AfxSw("bedtimeenergydesire") + AfxSw("resortpoolhygiene") + AfxSw("decayfreezerestore");
         }
     }

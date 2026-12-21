@@ -99,7 +99,7 @@ autonomy this often with no visible symptom needs an in-game case first.
 
 ## 5. A/B counters (observe only)
 
-Counted with the switches on or off, memory only, printed by `AutonomyFixCheck status`; `reset` zeroes them.
+Counted with the switches on or off in counter slots 23294-23297, printed by `AutonomyFixCheck status`; `reset` zeroes them.
 
 - `fun-quick-exits-human`, `fun-quick-exits-pet`: `CheckMotivesForTimeToLeave` said leave for an autonomous FunExit
   interaction within one sim-minute of its start (EA's fun-maxed exit left out).
@@ -116,6 +116,14 @@ No allocation per scored interaction: the scorer hook allocates nothing, the buf
 - Repro `autonomyfix-check`: switches off, `AutonomyFixCheck status`, switches on, `status`. Expected:
   `hooks=9/9 errors=0 not-found=none`.
 - Rewind A/B: `reset` at the start of each arm, `status` at its end.
+- Forced repros `funexittest-force`, `bedtimeenergydesire-force`, `decayfreezerestore-force`, queue
+  `tools/harness/queues/force-pr1122-1221.json`. Each arm makes one call into EA's hooked method on a household human:
+  Hunger between the two FunExit limits, then `FunInteractionTest(false)`; an Energy loss scored at 02:00 where the
+  curve is flat; `RestoreDecay(Hygiene)` with BuffPristine on. Off must give `verdict: BROKEN`, on `verdict: FIXED`.
+- Counters 23280-23297 (would, fixed, errors per switch, then the observe-only ones). `AutonomyFixCheck result` writes
+  one line per switch to ts3native.log. `resortpoolhygiene` has no forced repro: it needs a Sim swimming in an
+  unchlorinated pool on an EP10 resort lot. Its would (23288) and fixed (23289) counters show it in normal play.
+  Built from code, not yet run in game.
 
 ## 7. Still inferred
 
