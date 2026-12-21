@@ -255753,5 +255753,419 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "resortbankruptclose-force",
+    "bug": "ResortManager.DoUpdate closes a bankrupt (or towerless) resort by writing mClosed directly; the Closed setter's cleanup (check-ins, VIP rooms, guests home) never runs, so guests stay checked in to a closed resort (docs/2067)",
+    "fix": "ts3fixes ResortFix1215.cs: resortbankruptclose / resortbankruptclosehh (default on), docs/2067",
+    "save": "Baseline-IP-Spring",
+    "note": "Case trace: DoUpdate walks mDaysSinceUpdatePerHousehold; for the owning active household with the upkeep day due, GetProfit < 0 and mBankruptcy already set it writes mClosed = true and shows ResortBankruptError; no later code in DoUpdate or DailyUpdate calls the Closed setter, so mCheckedInSims keeps its entries. The force step gives the active household the first resort free with EA's PurchaseVenue, makes the upkeep day due, sets mBankruptcy, seeds one NPC check-in, zeroes kHalfCapacityPricing for the call (no income: the profit is minus the expenses) and calls EA's DoUpdate through the hook; everything is put back (undo). Built 2026-12-21 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off would 24400 up; on fixed 24401 / 24402 up; errors 24403 = 0.",
+    "switches": [
+      "resortbankruptclose",
+      "resortbankruptclosehh"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "resortbankruptclose": false,
+          "resortbankruptclosehh": false
+        },
+        "note": "arm off",
+        "mustMatch": "\"resortbankruptclose\":false",
+        "waitS": 1
+      },
+      {
+        "cmd": "resortbankruptclose_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: bankrupt household resort, 1 check-in"
+      },
+      {
+        "cmd": "resortbankruptclose_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: EA's DoUpdate at a loss"
+      },
+      {
+        "cmd": "resortbankruptclose_force",
+        "args": {
+          "op": "read"
+        },
+        "note": "off arm: verdict",
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN"
+      },
+      {
+        "cmd": "resortbankruptclose_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "off arm: put the resort back"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ResortFix1215Check",
+          "args": [
+            "result-close"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "resortbankruptclose": true,
+          "resortbankruptclosehh": true
+        },
+        "note": "arm on",
+        "mustMatch": "\"resortbankruptclose\":true",
+        "waitS": 1
+      },
+      {
+        "cmd": "resortbankruptclose_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: bankrupt household resort, 1 check-in"
+      },
+      {
+        "cmd": "resortbankruptclose_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: EA's DoUpdate at a loss"
+      },
+      {
+        "cmd": "resortbankruptclose_force",
+        "args": {
+          "op": "read"
+        },
+        "note": "on arm: verdict",
+        "mustMatch": "\\(switch on\\).*verdict: FIXED"
+      },
+      {
+        "cmd": "resortbankruptclose_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "on arm: put the resort back"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ResortFix1215Check",
+          "args": [
+            "result-close"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed (hh )?\\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "resortbankruptclose": true,
+          "resortbankruptclosehh": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "resortbankruptclose": true,
+          "resortbankruptclosehh": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "resortbankruptclose_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "put the resort back"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"resortbankruptclose force (switch off): bankrupt household resort, EA's DoUpdate at a loss, 1 check-in seeded, closed True, check-ins left 1, warnings 0; would 1, fixed 0, errors 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"resortbankruptclose force (switch on): bankrupt household resort, EA's DoUpdate at a loss, 1 check-in seeded, closed True, check-ins left 0, warnings 0; would 0, fixed 1, errors 0; verdict: FIXED\"}",
+          "{\"line\": \"resortbankruptclose force (switch off): bankrupt household resort, EA's DoUpdate at a loss, 1 check-in seeded, closed True, check-ins left 1, warnings 0; would 1, fixed 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"resortbankruptclose force (switch on): bankrupt household resort, EA's DoUpdate at a loss, 1 check-in seeded, closed True, check-ins left 0, warnings 0; would 0, fixed 1, errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"resortbankruptclose force (switch off): bankrupt household resort, EA's DoUpdate at a loss, 1 check-in seeded, closed True, check-ins left 1, warnings 0; would 1, fixed 0, errors 0; verdict: BROKEN\"}",
+          "{\"line\": \"resortbankruptclose force (switch on): bankrupt household resort, EA's DoUpdate at a loss, 1 check-in seeded, closed True, check-ins left 0, warnings 0; would 0, fixed 1, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\"resortbankruptclose\":false": {
+        "match": [
+          "{\"resortbankruptclose\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"resortbankruptclose\":true}"
+        ]
+      },
+      "\"resortbankruptclose\":true": {
+        "match": [
+          "{\"resortbankruptclose\":true}"
+        ],
+        "noMatch": [
+          "{\"resortbankruptclose\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "resortbankruptclose result (switch off): would 24400=1, fixed 24401=0, fixed hh 24402=0, errors 24403=0"
+        ],
+        "noMatch": [
+          "resortbankruptclose result (switch on): would 24400=1, fixed 24401=1, fixed hh 24402=0, errors 24403=0",
+          "resortbankruptclose result (switch off): would 24400=0, fixed 24401=0, fixed hh 24402=0, errors 24403=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed (hh )?\\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "resortbankruptclose result (switch on): would 24400=1, fixed 24401=1, fixed hh 24402=0, errors 24403=0"
+        ],
+        "noMatch": [
+          "resortbankruptclose result (switch off): would 24400=1, fixed 24401=0, fixed hh 24402=0, errors 24403=0",
+          "resortbankruptclose result (switch on): would 24400=1, fixed 24401=1, fixed hh 24402=0, errors 24403=2",
+          "resortbankruptclose result (switch on): would 24400=1, fixed 24401=0, fixed hh 24402=0, errors 24403=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "resortcheckinwarn-force",
+    "bug": "ResortManager.UpdateCheckins shares one shouldDoOneDayWarning across all check-ins: an expired entry enumerated after a last-day entry resets it, so the one-day check-out warning is lost (docs/2067)",
+    "fix": "ts3fixes ResortFix1215.cs: resortcheckinwarn / resortcheckinwarnhh (default on), docs/2067",
+    "save": "Baseline-IP-Spring",
+    "note": "Case trace: UpdateCheckins calls HasCheckinExpired(ref shared) per entry; a last-day entry writes true and picks its selectable Sim, then an expired entry writes false; the test after the loop reads the shared false and TryDoWarningTNS never runs; no other path sends the warning. The force step seeds those two entries (household Sim on day 1.5 of 2, NPC 1 day past a 2-day stay), checks the dictionary enumerates the last-day entry first, and calls EA's UpdateCheckins through the hook; the resort's own check-ins are put back. Built 2026-12-21 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off would 24404 up; on fixed 24405 / 24406 up; errors 24407 = 0.",
+    "switches": [
+      "resortcheckinwarn",
+      "resortcheckinwarnhh"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "resortcheckinwarn": false,
+          "resortcheckinwarnhh": false
+        },
+        "note": "arm off",
+        "mustMatch": "\"resortcheckinwarn\":false",
+        "waitS": 1
+      },
+      {
+        "cmd": "resortcheckinwarn_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: two seeded check-ins"
+      },
+      {
+        "cmd": "resortcheckinwarn_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: EA's UpdateCheckins"
+      },
+      {
+        "cmd": "resortcheckinwarn_force",
+        "args": {
+          "op": "read"
+        },
+        "note": "off arm: verdict",
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN"
+      },
+      {
+        "cmd": "resortcheckinwarn_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "off arm: put the check-ins back"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ResortFix1215Check",
+          "args": [
+            "result-warn"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "resortcheckinwarn": true,
+          "resortcheckinwarnhh": true
+        },
+        "note": "arm on",
+        "mustMatch": "\"resortcheckinwarn\":true",
+        "waitS": 1
+      },
+      {
+        "cmd": "resortcheckinwarn_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: two seeded check-ins"
+      },
+      {
+        "cmd": "resortcheckinwarn_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: EA's UpdateCheckins"
+      },
+      {
+        "cmd": "resortcheckinwarn_force",
+        "args": {
+          "op": "read"
+        },
+        "note": "on arm: verdict",
+        "mustMatch": "\\(switch on\\).*verdict: FIXED"
+      },
+      {
+        "cmd": "resortcheckinwarn_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "on arm: put the check-ins back"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ResortFix1215Check",
+          "args": [
+            "result-warn"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed (hh )?\\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "resortcheckinwarn": true,
+          "resortcheckinwarnhh": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "resortcheckinwarn": true,
+          "resortcheckinwarnhh": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "resortcheckinwarn_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "put the check-ins back"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"resortcheckinwarn force (switch off): last-day entry then expired entry, EA's UpdateCheckins, closed False, check-ins left 1, warnings 0; would 1, fixed 0, errors 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"resortcheckinwarn force (switch on): last-day entry then expired entry, EA's UpdateCheckins, closed False, check-ins left 1, warnings 1; would 0, fixed 1, errors 0; verdict: FIXED\"}",
+          "{\"line\": \"resortcheckinwarn force (switch off): last-day entry then expired entry, EA's UpdateCheckins, closed False, check-ins left 1, warnings 0; would 1, fixed 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"resortcheckinwarn force (switch on): last-day entry then expired entry, EA's UpdateCheckins, closed False, check-ins left 1, warnings 1; would 0, fixed 1, errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"resortcheckinwarn force (switch off): last-day entry then expired entry, EA's UpdateCheckins, closed False, check-ins left 1, warnings 0; would 1, fixed 0, errors 0; verdict: BROKEN\"}",
+          "{\"line\": \"resortcheckinwarn force (switch on): last-day entry then expired entry, EA's UpdateCheckins, closed False, check-ins left 1, warnings 1; would 0, fixed 1, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\"resortcheckinwarn\":false": {
+        "match": [
+          "{\"resortcheckinwarn\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"resortcheckinwarn\":true}"
+        ]
+      },
+      "\"resortcheckinwarn\":true": {
+        "match": [
+          "{\"resortcheckinwarn\":true}"
+        ],
+        "noMatch": [
+          "{\"resortcheckinwarn\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "resortcheckinwarn result (switch off): would 24404=1, fixed 24405=0, fixed hh 24406=0, errors 24407=0"
+        ],
+        "noMatch": [
+          "resortcheckinwarn result (switch on): would 24404=1, fixed 24405=1, fixed hh 24406=0, errors 24407=0",
+          "resortcheckinwarn result (switch off): would 24404=0, fixed 24405=0, fixed hh 24406=0, errors 24407=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed (hh )?\\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "resortcheckinwarn result (switch on): would 24404=1, fixed 24405=1, fixed hh 24406=0, errors 24407=0"
+        ],
+        "noMatch": [
+          "resortcheckinwarn result (switch off): would 24404=1, fixed 24405=0, fixed hh 24406=0, errors 24407=0",
+          "resortcheckinwarn result (switch on): would 24404=1, fixed 24405=1, fixed hh 24406=0, errors 24407=2",
+          "resortcheckinwarn result (switch on): would 24404=1, fixed 24405=0, fixed hh 24406=0, errors 24407=0"
+        ]
+      }
+    }
   }
 ]

@@ -14141,6 +14141,16 @@
       "what": "npcloopexit / npcstallend why / posturecastguard, docs/719",
       "at": "2026-12-09T14:00:00.000Z",
       "worktree": "/home/<user>/dev/s3m-npcloopexit"
+    },
+    {
+      "id": "fixes-24400",
+      "kind": "fixes",
+      "from": 24400,
+      "to": 24439,
+      "by": "svc-build-1221",
+      "what": "resortbankruptclose(hh) / resortcheckinwarn(hh) 24400-24403 resortbankruptclose would / fixed NPC-owned / fixed household-owned / errors; 24404-24407 resortcheckinwarn would / fixed / fixed household / errors; 24408 daily runs, 24409 hourly runs, 24410 warnings sent, 24411 gone entries dropped; 24412-24439 spare",
+      "at": "2026-12-21T12:00:00.000Z",
+      "worktree": "<worktree>"
     }
   ]
 }
