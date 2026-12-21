@@ -35,3 +35,11 @@ in CheckLiveMap.
 ## Proof needed
 An Architect job for a Natural Cook client: buy one non-cheap stove, read the metric off/on (EA +50 per stove, fixed +100), counter
 12203 > 0.
+
+## Forced repro (2026-12-21)
+
+Queue `tools/harness/queues/force-pr1248-1221.json`, repro `designercookmetric-force`. The agent step `designercook_force`
+builds a Renovation with EA's private constructor whose action list holds one bought, moved non-cheap cooking appliance
+from the world, then calls EA's `Metric_Trait_NaturalCook` once per arm. Off: EA's score uses the food-prep points (would
+12201). On: the cooking-appliance points (fixed 12200, changed 12203). `DesignerCookMetricCheck("result")` logs the line.
+Built from code, not yet run in game.

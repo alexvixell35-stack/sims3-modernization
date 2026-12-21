@@ -22,6 +22,7 @@ namespace Ts3Fixes
     //
     // Counters: [12200] Natural Cook metrics computed with the cooking-appliance points, [12201] left to EA (switch off),
     // [12202] errors (EA's method used), [12203] metrics the fix changed (a non-cheap cooking appliance was scored).
+    // DesignerCookMetricCheck("result") logs them; forced repro designercookmetric-force (agent step designercook_force).
     public static partial class Fixes
     {
         const BindingFlags kDcmAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public;
@@ -44,6 +45,17 @@ namespace Ts3Fixes
             string m = DcmMissing();
             if (m.Length > 0) { AppliedLog().Add("designercookmetric: members not found (" + m + "), not patched"); return; }
             Patch(sDcmType, "Metric_Trait_NaturalCook", Type.EmptyTypes, typeof(DcmHook), "CookHook", "CookOrig");
+        }
+
+        // Agent check (repro designercookmetric-force): one line, also to ts3native.log.
+        public static string DesignerCookMetricCheck(string op)
+        {
+            if (op != "result") return "designercookmetric <result>";
+            int[] c = PatchCounters();
+            string line = "designercookmetric result (switch " + (ShortcutOn("designercookmetric") ? "on" : "off") + "): would 12201=" + c[12201]
+                + ", fixed 12200=" + c[12200] + ", errors 12202=" + c[12202] + ", changed 12203=" + c[12203];
+            DiagLine(line);
+            return line;
         }
 
         public class DcmHook

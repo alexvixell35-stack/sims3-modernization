@@ -55,7 +55,6 @@ export const EXEMPT: Record<string, string> = {
   safespotnonestop: 'docs/960 §4.1: exact speedup (a failed fresh SafeSpot search is not repeated from the same start); judged by the s1401 storm off/on (census ms + hitches), no forced repro',
   watchdogactors: 'docs/960 §4.2: perf, the stuck watchdog reads LotManager.Actors instead of a world query; judged by the s1401 storm off/on, no forced repro',
   horseshoeactors: 'docs/960 §4.3: perf, horseshoesolo finds courts from the Sims\' interactions instead of a world query; judged by the s1401 storm off/on, no forced repro',
-  designercookmetric: 'built from code (docs/2226): the metric runs only inside an Ambitions Architect renovation job for a Natural Cook client (EA reaches it by reflection from the job rating); no agent step hires an Architect and starts a renovation, and a hand-made Renovation would fake the job; in play the counters show it: would 12201 (switch off, EA scores with the food-prep points), fixed 12200 (changed 12203), errors 12202; rule DesignerCookMetricCore in tools/selftest/designercookmetric',
   paparazziradius: 'docs/960 §4.6: perf + futile re-route loop, the paparazzo spot search stops at the 10 m refollow range; judged by a celebrity storm off/on, not run yet',
   carpetfailmemo: 'docs/960 §4.4: perf, a pet\'s repeated failing carpet search (32 of 32 failed in s1401 arm a) is answered from a 10 sim-minute memo; judged by a storm off/on, no forced repro',
   carpetfailmemohh: 'household gate of carpetfailmemo (docs/960 §4.4), same storm off/on',

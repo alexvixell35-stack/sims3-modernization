@@ -255753,5 +255753,211 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "designercookmetric-force",
+    "bug": "InteriorDesigner+Renovation.Metric_Trait_NaturalCook scores non-cheap cooking appliances with kMetricNaturalCookPointsAwardedPerNonCheapFoodPrepObject (50) instead of kMetricNaturalCookPointsAwardedPerNonCheapCookingAppliance (100, read nowhere), so a Natural Cook client's renovation gets half the tuned points per stove (docs/2226)",
+    "fix": "ts3fixes DesignerCookMetric.cs: designercookmetric (default on, EA intent), docs/2226",
+    "save": "Baseline-BP-Spring (any world with a non-cheap stove, microwave or grill placed on some lot; Ambitions loaded)",
+    "note": "Case trace (decompiled InteriorDesigner.cs): Metric_Trait_NaturalCook = CalculateMetricPointsForTypeExcludingCheapObjects(IFoodPrepObject, foodPrep) + the same for ICookingAppliance with foodPrep again. The helper walks ScoringActions (mActions entries with Change == Moved), skips an item whose type chain has a name containing Cheap, and adds the points (times kMetricExistingObjectMultiplier only for Origin.Existed); there is no other branch or fallback. The force step builds a Renovation with EA's private constructor (as designerfunds-force does; nothing registered, no job started), puts one EA Action(appliance, Origin.Bought, ActionType.Moved) for a non-cheap cooking appliance found in the world into mActions (the object is only read), and calls EA's private Metric_Trait_NaturalCook through a bound delegate (the swap is the method body). The step computes both expected scores from EA's tunables (an appliance that is also IFoodPrepObject adds the food-prep points in both arms) and refuses when the tunables are equal. Off = EA's score with the food-prep points (would 12201), on = the cooking-appliance points (fixed 12200, changed 12203). Built 2026-12-21 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (score = food-prep points). on: 'verdict: FIXED' (score = cooking-appliance points). errors 0. Counters: off would 12201 up; on fixed 12200 up; errors 12202 = 0.",
+    "switches": [
+      "designercookmetric"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, world loaded"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "designercookmetric": false
+        },
+        "mustMatch": "\"designercookmetric\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "designercook_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a Renovation from EA's private constructor whose action list holds one bought, moved non-cheap cooking appliance from the world (read only)"
+      },
+      {
+        "cmd": "designercook_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: EA's InteriorDesigner+Renovation.Metric_Trait_NaturalCook() on that Renovation"
+      },
+      {
+        "cmd": "designercook_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DesignerCookMetricCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "designercook_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo what setup changed"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "designercookmetric": true
+        },
+        "mustMatch": "\"designercookmetric\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "designercook_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a Renovation from EA's private constructor whose action list holds one bought, moved non-cheap cooking appliance from the world (read only)"
+      },
+      {
+        "cmd": "designercook_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: EA's InteriorDesigner+Renovation.Metric_Trait_NaturalCook() on that Renovation"
+      },
+      {
+        "cmd": "designercook_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DesignerCookMetricCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "designercook_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo what setup changed"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "designercookmetric": true
+        },
+        "note": "switches back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "designercookmetric": true
+        },
+        "note": "switches back to the default"
+      },
+      {
+        "cmd": "designercook_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo what setup changed"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\":\"designercookmetric force (switch off): one bought StoveModerate (non-cheap cooking appliance), food-prep points 50, cooking-appliance points 100, EA's score 50, intended 100, score now 50; case seen and EA's code ran 1, fix acted 0, errors 0; verdict: BROKEN\",\"would_12201\":1,\"fixed_12200\":0,\"errors_12202\":0}"
+        ],
+        "noMatch": [
+          "{\"line\":\"designercookmetric force (switch on): one bought StoveModerate (non-cheap cooking appliance), food-prep points 50, cooking-appliance points 100, EA's score 50, intended 100, score now 100; case seen and EA's code ran 0, fix acted 1, errors 0; verdict: FIXED\",\"would_12201\":0,\"fixed_12200\":1,\"errors_12202\":0}",
+          "{\"line\":\"designercookmetric force (switch off): one bought StoveModerate (non-cheap cooking appliance), food-prep points 50, cooking-appliance points 100, EA's score 50, intended 100, score now 100; case seen and EA's code ran 0, fix acted 0, errors 0; verdict: NOBUG\",\"would_12201\":0,\"fixed_12200\":0,\"errors_12202\":0}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\":\"designercookmetric force (switch on): one bought StoveModerate (non-cheap cooking appliance), food-prep points 50, cooking-appliance points 100, EA's score 50, intended 100, score now 100; case seen and EA's code ran 0, fix acted 1, errors 0; verdict: FIXED\",\"would_12201\":0,\"fixed_12200\":1,\"errors_12202\":0}"
+        ],
+        "noMatch": [
+          "{\"line\":\"designercookmetric force (switch off): one bought StoveModerate (non-cheap cooking appliance), food-prep points 50, cooking-appliance points 100, EA's score 50, intended 100, score now 50; case seen and EA's code ran 1, fix acted 0, errors 0; verdict: BROKEN\",\"would_12201\":1,\"fixed_12200\":0,\"errors_12202\":0}",
+          "{\"line\":\"designercookmetric force (switch on): one bought StoveModerate (non-cheap cooking appliance), food-prep points 50, cooking-appliance points 100, EA's score 50, intended 100, score now 50; case seen and EA's code ran 1, fix acted 0, errors 0; verdict: NOBUG\",\"would_12201\":1,\"fixed_12200\":0,\"errors_12202\":0}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "designercookmetric result (switch off): would 12201=1, fixed 12200=0, errors 12202=0"
+        ],
+        "noMatch": [
+          "designercookmetric result (switch off): would 12201=0, fixed 12200=0, errors 12202=0",
+          "designercookmetric result (switch on): would 12201=1, fixed 12200=1, errors 12202=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "designercookmetric result (switch on): would 12201=1, fixed 12200=1, errors 12202=0"
+        ],
+        "noMatch": [
+          "designercookmetric result (switch on): would 12201=1, fixed 12200=0, errors 12202=0",
+          "designercookmetric result (switch on): would 12201=1, fixed 12200=1, errors 12202=2",
+          "designercookmetric result (switch off): would 12201=1, fixed 12200=1, errors 12202=0"
+        ]
+      },
+      "\"designercookmetric\":false": {
+        "match": [
+          "{\"designercookmetric\":false}"
+        ],
+        "noMatch": [
+          "{\"designercookmetric\":true}",
+          "{\"designercookmetricx\":false}"
+        ]
+      },
+      "\"designercookmetric\":true": {
+        "match": [
+          "{\"designercookmetric\":true}"
+        ],
+        "noMatch": [
+          "{\"designercookmetric\":false}",
+          "{\"designercookmetricx\":true}"
+        ]
+      }
+    }
   }
 ]
