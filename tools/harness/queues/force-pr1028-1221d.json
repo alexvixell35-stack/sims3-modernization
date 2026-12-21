@@ -1,0 +1,37 @@
+{
+  "note": "Forced repro(s) of #1028: npcloopexit-venue, posturecastguard-force; queue added 2026-12-21 for the in-game proof (the repros were already on the branch). Verdict lines come from the repro steps' mustMatch.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-npcloopexit-venue",
+      "note": "[est 6 min] npcloopexit-venue: off: npcstallend_why_stale_flag > 0 (lines '-> stale local-autonomy flag'), npcloopexit_let_through 0. on: npcloopexit_let_through > 0, npcloopexit_errors 0, npcstallend cuts with the stale-flag why fewer than off; no new exceptions, no cra",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP",
+      "run": {
+        "repro": "npcloopexit-venue"
+      },
+      "timeoutMin": 20
+    },
+    {
+      "id": "force-posturecastguard-force",
+      "note": "[est 6 min] posturecastguard-force: probe: posture at Run SittingPosture, thrown=none; verdict: SEATED, NOT REACHED (or BROKEN if EA leaves him standing). forced off: thrown=<an exception>, watched standing +0; verdict: BROKEN. forced on: thrown=none, watched standing +1, exe",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP",
+      "run": {
+        "repro": "posturecastguard-force"
+      },
+      "timeoutMin": 20
+    }
+  ]
+}
