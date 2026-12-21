@@ -1,6 +1,6 @@
 # 2365: Showtime leftover leads: stage light flag, magician volunteer wait, stage footprint
 
-2026-12-21. Decompiled code (ilspycmd), built from code, not yet run in game. Three switches, all default off, each
+2026-12-21. Decompiled code (ilspycmd), built from code, not yet run in game. Three switches, all default ON since 2026-12-21, each
 swapped only when True at load (`ApplyTuned`). Source: `mods/ts3fixes/src/ShowtimeLeads.cs`, rules in
 `ShowtimeLeadsCore.cs`, check `tools/selftest/showtimeleads` (21 checks, 11/11 mutants).
 
@@ -51,3 +51,5 @@ show is in progress and the stage is not in a SimFest, EA's own `SetPathingFootp
 | `PerformanceMeter.CleanupPerformanceMeter` never called | Not a leak. The only `ShowPerformanceMeter` call (`PerformTheShow.Run`) reaches `HidePerformanceMeter` on every return. A throw is rethrown by `InteractionInstance.RunInteraction`, which also sets the stage to reset; the Sim reset (`Sim.DoReset`) and `ShowStage.DoReset` both hide the meter. |
 | `MagicBroomArena` / `AcademicBusinessPlanner` back to the inventory at opacity 0 | Not a bug. `Inventory.AddInternal` calls `World.ObjectSetOpacity(id, 1, 0)` on every add (also docs/615). |
 | `SocialInteraction.SetupTwoPersonSocial` tests `RouteIsOkToIdleFlags` with `==` | Not a bug. The native `IC_RouteManager_IsOkToIdleAtCurrentLocation` (0x7556B0, Ghidra decompile) returns one bit per early return (2, 0x80, 4, 0x40, 0x20, 0x10, 8, else 0), never a combination. |
+
+**Default ON (2026-12-21).** `stagelightstuck`, `magicvolunteerwait` now default to ON (`kStageLightStuck`, `kMagicVolunteerWait` True in the tuning XML and in `Instantiator.cs`): each restores EA's own intended behaviour (EA's own release, guard or answer path), so it ships on for every Sim. Set the tuning to False to turn it off.

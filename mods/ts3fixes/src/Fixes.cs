@@ -637,7 +637,7 @@ namespace Ts3Fixes
             ApplyAutLiveB14();
             ApplyHitchCause();
             ApplyPaparazziRadius();    // PaparazziRadius.cs (docs/960 �4.6): paparazziradius, off; swaps FollowCelebrity.RouteCloseToSim
-            ApplyShowtimeLeads(); // ShowtimeLeads.cs (docs/2365): stagelightstuck, magicvolunteerwait, stagefootprintfail, off; swaps only when on at load
+            ApplyShowtimeLeads(); // ShowtimeLeads.cs (docs/2365): stagelightstuck, magicvolunteerwait, stagefootprintfail, ON (EA intent); swaps only when on at load
             ApplyCarpetFailMemo();     // CarpetFailMemo.cs (docs/960 �4.4): carpetfailmemo / carpetfailmemohh, off; swaps Sim+PetPlayOnCarpet.GetCarpetLocation
             ApplyHotCallCensus();      // HotCallCensus.cs (docs/960): FindGoodLocation / Queries.GetObjects caller census, swaps only with tuning kHotCallCensus (off)
             ApplyStandWait();          // docs/686 (StandWait.cs): standwaitfix / standwaitfixhh, and §7 standwaitlocked / standwaitlockedhh (StandWaitLocked.cs), off by default (counts either way)
@@ -3263,8 +3263,8 @@ namespace Ts3Fixes
                 case "mermaiddehydratelook": return Instantiator.kMermaidDehydrateLook;
                 case "meteormagnetorphan": return Instantiator.kMeteorMagnetOrphan;
                 case "daycarelatealarm": return Instantiator.kDaycareLateAlarm;
-                case "stagelightstuck": return Instantiator.kStageLightStuck;  // off (ShowtimeLeads.cs, docs/2365)
-                case "magicvolunteerwait": return Instantiator.kMagicVolunteerWait;  // off (ShowtimeLeads.cs, docs/2365)
+                case "stagelightstuck": return Instantiator.kStageLightStuck;  // ON (EA intent, 2026-12-21) (ShowtimeLeads.cs, docs/2365)
+                case "magicvolunteerwait": return Instantiator.kMagicVolunteerWait;  // ON (EA intent, 2026-12-21) (ShowtimeLeads.cs, docs/2365)
                 case "stagefootprintfail": return Instantiator.kStageFootprintFail;  // off (ShowtimeLeads.cs, docs/2365)
                 case "boxofmysterywoohoo": return Instantiator.kBoxOfMysteryWooHoo;
                 case "bodysculptorweight": return Instantiator.kBodySculptorWeight;
