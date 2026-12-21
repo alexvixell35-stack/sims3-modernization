@@ -168,6 +168,15 @@ aid, otherwise EA's code.
 | `PendingTasks` / `mTasks` | `SetupTasks` (`WindowFires` doors) | base `Job.SetupTasks` (`AddTask`) |
 | `Lot.GetSims()`, `IsActiveFirefighter` | situation constructor | game |
 
+### Counter audit (2026-12-21)
+
+- `FireRescueCountCheck result` and `FireLeadsCheck result` now also write one line per fix to ts3native.log:
+  `<sw> result (switch on|off): would <slot>=n, fixed <slot>=n, errors <slot>=n, ...`.
+- New counter 20960 `fireplacesim_would`: with both place switches off at runtime, the hook runs EA's road search once,
+  counts the case when EA would throw, then runs EA's body. Built from code, not yet run in game.
+- No new repro: `firerescuecount` and `firerubblereuse` are proven in game (4 pairs each). `fireplacesim` and `firejobgoal`
+  stay on the `fire-leads` probe: the native road search and `LotDestination` cannot be forced to fail in a short job.
+
 ## 6. fireplacesim / fireplacesimhh: the place task reads past its spot list
 
 [verified, decompiled] `FirefighterEmergencySituation.PlaceSimTaskFunction` (FirefighterEmergencySituation.cs:789-847) is a

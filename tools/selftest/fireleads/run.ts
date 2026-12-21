@@ -25,10 +25,12 @@ const inst = rd('Instantiator.cs'), glue = rd('FireLeads.cs'), fixes = rd('Fixes
 const bf = readFileSync(join(ROOT, 'tools', 'setup', 'build-fixes.ts'), 'utf8');
 const pairs: [string, string][] = [['fireplacesim', 'kFirePlaceSim'], ['fireplacesimhh', 'kFirePlaceSimHh'], ['firerubblereuse', 'kFireRubbleReuse'],
   ['firerubblereusehh', 'kFireRubbleReuseHh'], ['firejobgoal', 'kFireJobGoal'], ['firejobgoalhh', 'kFireJobGoalHh']];
+const defaultOn = new Set(['kFirePlaceSim', 'kFirePlaceSimHh', 'kFireRubbleReuse', 'kFireRubbleReuseHh']);  // ON (EA intent, 2026-12-21)
 for (const [n, k] of pairs) {
-  if (!inst.includes(`[Tunable] public static bool ${k} = false;`)) fail(`${k} must exist, default off`);
+  const on = defaultOn.has(k);
+  if (!inst.includes(`[Tunable] public static bool ${k} = ${on};`)) fail(`${k} must exist, default ${on ? 'on' : 'off'}`);
   if (!fixes.includes(`case "${n}": return Instantiator.${k};`)) fail(`switch ${n} not wired`);
-  if (!bf.includes(`<${k} value="False" />`)) fail(`build-fixes.ts: ${k} must ship False`);
+  if (!bf.includes(`<${k} value="${on ? 'True' : 'False'}" />`)) fail(`build-fixes.ts: ${k} must ship ${on ? 'True' : 'False'}`);
 }
 const tuned = fixes.slice(fixes.indexOf('internal static void ApplyTuned('));
 if (!tuned.includes('ApplyFireLeads();')) fail('ApplyFireLeads must be called from ApplyTuned (tuning-gated)');
@@ -45,7 +47,10 @@ for (const [g, p] of gates) {
   last = pi;
 }
 const place = glue.slice(glue.indexOf('public void PlaceHook()'), glue.indexOf('public void PlaceOrig()'));
-if (!place.includes('if (!ShortcutOn("fireplacesim") && !ShortcutOn("fireplacesimhh")) { PlaceOrig(); return; }')) fail('place: runtime gate off -> EA');
+{
+  const gate = place.indexOf('if (!ShortcutOn("fireplacesim") && !ShortcutOn("fireplacesimhh"))'), orig = place.indexOf('PlaceOrig();', gate), run = place.indexOf('FpsRun(me);');
+  if (gate < 0 || orig < 0 || !(orig < run) || !place.slice(gate, orig).includes('FpsWould(me)')) fail('place: runtime gate off -> would count, then EA');
+}
 const run = glue.slice(glue.indexOf('static void FpsRun('), glue.indexOf('// ---- firerubblereuse ----'));
 if (!run.includes('FireLeadsCore.Spot(i, spots.Length)')) fail('place: the intended index');
 if (!run.includes('FireLeadsCore.MovePast(IsPlayerSim(sim), ShortcutOn("fireplacesimhh"))')) fail('place: household past the list only with hh');

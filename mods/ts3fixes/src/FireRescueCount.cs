@@ -221,14 +221,22 @@ namespace Ts3Fixes
         //           'verdict: FIXED' (put back); controls (in its room, freed, not trapped, gone, not recorded) the same.
         //   probe   forced repro (cheats-free, scripted): makes the active Sim a firefighter, creates a LargeFires job on an
         //           occupied residential lot, runs EA's SetupTasks, resets one trapped Sim and reports where it stands.
-        //   result  the probe's line and counters 9730-9733.
+        //   result  the probe's line and counters 9730-9733, plus "firerescuecount result (switch on|off): would 9732=n, fixed
+        //           9730=n, fixed at setup 9731=n, errors 9733=n" (also written to ts3native.log).
         public static object FireRescueCountCheck(string what)
         {
             int[] c = PatchCounters();
             bool on = ShortcutOn("firerescuecount");
             string counters = "firerescuecount: hooks live " + sFrcInstalled + ", switch " + (on ? "on" : "off") + ", put back after a reset " + c[kFrcReset]
                 + ", at setup " + c[kFrcSetup] + ", would " + c[kFrcWould] + ", errors " + c[kFrcErr];
-            if (what == "result") return (sFrcProbe == "probe running" ? "probe running (" + sFlStage + ")" : sFrcProbe) + " | " + counters;
+            if (what == "result")
+            {
+                // Also to ts3native.log (a queue's logRequire reads the log).
+                string line = "firerescuecount result (switch " + (on ? "on" : "off") + "): would " + kFrcWould + "=" + c[kFrcWould] + ", fixed " + kFrcReset + "="
+                    + c[kFrcReset] + ", fixed at setup " + kFrcSetup + "=" + c[kFrcSetup] + ", errors " + kFrcErr + "=" + c[kFrcErr];
+                DiagLine(line);
+                return (sFrcProbe == "probe running" ? "probe running (" + sFlStage + ")" : sFrcProbe) + " | " + counters + " | " + line;
+            }
             if (what == "probe")
             {
                 sFrcProbe = "probe running";

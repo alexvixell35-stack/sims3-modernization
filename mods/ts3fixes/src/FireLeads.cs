@@ -61,7 +61,7 @@ namespace Ts3Fixes
     // would (switch off), [9747] errors.
     public static partial class Fixes
     {
-        const int kFpsRun = 9734, kFpsFallback = 9735, kFpsHhKept = 9736, kFpsErr = 9737;
+        const int kFpsRun = 9734, kFpsFallback = 9735, kFpsHhKept = 9736, kFpsErr = 9737, kFpsWould = 20960;
         const int kFrrReuse = 9738, kFrrHhEa = 9739, kFrrWould = 9740, kFrrErr = 9741;
         const int kFjgSeen = 9742, kFjgDoor = 9743, kFjgEntrance = 9744, kFjgFailed = 9745, kFjgWould = 9746, kFjgErr = 9747;
 
@@ -110,10 +110,41 @@ namespace Ts3Fixes
             public void PlaceHook()
             {
                 FirefighterEmergencySituation me = (FirefighterEmergencySituation)(object)this;
-                if (!ShortcutOn("fireplacesim") && !ShortcutOn("fireplacesimhh")) { PlaceOrig(); return; }
+                if (!ShortcutOn("fireplacesim") && !ShortcutOn("fireplacesimhh"))
+                {
+                    // Switch off at runtime: count the case (read-only, one road search per large fire), then EA's body.
+                    try { if (FpsWould(me)) PatchCounters()[kFpsWould]++; }
+                    catch (ResetException) { throw; }
+                    catch (Exception) { PatchCounters()[kFpsErr]++; }
+                    PlaceOrig();
+                    return;
+                }
                 FpsRun(me);
             }
             public void PlaceOrig() { }
+        }
+
+        // Read-only: whether EA's PlaceSimTaskFunction will throw on this lot (an empty Sim list, or EA's one-spot fallback
+        // after a failed road search with a bystander at or past the end of the list). Same road search as EA's.
+        static bool FpsWould(FirefighterEmergencySituation me)
+        {
+            if (me == null || me.Job == null || me.Job.Id != JobId.LargeFires || me.Lot == null) return false;
+            List<Sim> list = new List<Sim>(me.Lot.GetSims());
+            if (list.Count == 0) return true;
+            Vector3[] spots;
+            Quaternion[] orient;
+            if (!World.FindPlacesOnRoad(list[0].Proxy, new ObjectGuid[0], me.Lot.EntryPoint(), FindPlaceOnRoadOption.FootpathOrSidewalk, (uint)list.Count, 3f, out spots, out orient)
+                || spots == null)
+                spots = new Vector3[] { me.Lot.EntryPoint() };
+            for (int i = 0; i < list.Count; i++)
+            {
+                Sim sim = list[i];
+                if (sim == null || sim.HasBeenDestroyed || sim.SimDescription == null) continue;
+                if (me.Firefighters != null && me.Firefighters.Contains(sim)) continue;
+                if (me.Victims != null && me.Victims.ContainsKey(sim.SimDescription)) continue;
+                if (FireLeadsCore.EaThrows(i, spots.Length)) return true;
+            }
+            return false;
         }
 
         // EA's PlaceSimTaskFunction with the intended `>=` test and a list-empty guard; the rest as EA has it.
@@ -346,7 +377,8 @@ namespace Ts3Fixes
         //   probe   forced repros: a LargeFires job with extra NPCs on the lot (fireplacesim: Panic set?), plans onto that lot
         //           with its entry points hidden for the probe (firejobgoal), an Earthquake job whose rubble victim is reset
         //           (firerubblereuse: piles held for it after the reset).
-        //   result  the probe's lines and counters 9734-9747.
+        //   result  the probe's lines and counters 9734-9747, 20960; also one "<sw> result (switch on|off): would <slot>=n,
+        //           fixed <slot>=n, errors <slot>=n, ..." line per fix, written to ts3native.log too.
         public static object FireLeadsCheck(string what)
         {
             int[] c = PatchCounters();
@@ -354,7 +386,23 @@ namespace Ts3Fixes
                 + "; place runs " + c[kFpsRun] + " fallback " + c[kFpsFallback] + " hh kept " + c[kFpsHhKept] + " errors " + c[kFpsErr]
                 + "; rubble reused " + c[kFrrReuse] + " hh to EA " + c[kFrrHhEa] + " would " + c[kFrrWould] + " errors " + c[kFrrErr]
                 + "; goal seen " + c[kFjgSeen] + " door " + c[kFjgDoor] + " entrance " + c[kFjgEntrance] + " failed " + c[kFjgFailed] + " would " + c[kFjgWould] + " errors " + c[kFjgErr] + " (last failed: " + sFjgLastFail + ")";
-            if (what == "result") return (sFlProbe == "probe running" || sFlProbe.StartsWith("fl probe (rubble") ? sFlProbe + " (" + sFlStage + ")" : sFlProbe) + " | " + counters;
+            if (what == "result")
+            {
+                // One line per fix, also to ts3native.log (a queue's logRequire reads the log).
+                string lp = "fireplacesim result (switch " + (ShortcutOn("fireplacesim") ? "on" : "off") + "): would " + kFpsWould + "=" + c[kFpsWould]
+                    + ", fixed " + kFpsFallback + "=" + c[kFpsFallback] + ", errors " + kFpsErr + "=" + c[kFpsErr] + ", hh kept " + kFpsHhKept + "=" + c[kFpsHhKept]
+                    + ", runs " + kFpsRun + "=" + c[kFpsRun];
+                string lr = "firerubblereuse result (switch " + (ShortcutOn("firerubblereuse") ? "on" : "off") + "): would " + kFrrWould + "=" + c[kFrrWould]
+                    + ", fixed " + kFrrReuse + "=" + c[kFrrReuse] + ", errors " + kFrrErr + "=" + c[kFrrErr] + ", hh to EA " + kFrrHhEa + "=" + c[kFrrHhEa];
+                string lg = "firejobgoal result (switch " + (ShortcutOn("firejobgoal") ? "on" : "off") + "): would " + kFjgWould + "=" + c[kFjgWould]
+                    + ", fixed " + kFjgDoor + "=" + c[kFjgDoor] + ", fixed entrance " + kFjgEntrance + "=" + c[kFjgEntrance] + ", errors " + kFjgErr + "=" + c[kFjgErr]
+                    + ", seen " + kFjgSeen + "=" + c[kFjgSeen] + ", failed " + kFjgFailed + "=" + c[kFjgFailed];
+                DiagLine(lp);
+                DiagLine(lr);
+                DiagLine(lg);
+                return (sFlProbe == "probe running" || sFlProbe.StartsWith("fl probe (rubble") ? sFlProbe + " (" + sFlStage + ")" : sFlProbe) + " | " + counters
+                    + " | " + lp + " | " + lr + " | " + lg;
+            }
             if (what == "probe")
             {
                 sFlProbe = "probe running";
