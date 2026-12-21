@@ -7,6 +7,7 @@ using Sims3.Gameplay.ActorSystems;
 using Sims3.Gameplay.CAS;
 using Sims3.Gameplay.Abstracts;
 using Sims3.Gameplay.Interfaces;
+using Sims3.Gameplay.Interactions;
 using Sims3.Gameplay.Utilities;
 using Sims3.Gameplay.Objects.Environment;
 using Sims3.Gameplay.Objects.Plumbing;
@@ -225,19 +226,35 @@ namespace Ts3Agent
 
         static Sink sSbfSink;
 
-        static bool SbfTest(Type outer, string nested, object actor, object target, out string err)
+        // EA's protected Definition.Test overrides (the methods the fixes hook), called through a bound delegate so the swapped
+        // body runs: MethodInfo.Invoke on a swapped method throws TargetException, and a swapped method's DeclaringType is not
+        // a safe filter, so the lookup names the exact signature on the Definition itself (DeclaredOnly).
+        delegate bool SbfSinkTestFn(Sim a, Sink target, bool isAutonomous, ref GreyedOutTooltipCallback cb);
+        delegate bool SbfSprinklerTestFn(Sim a, Sprinkler target, bool isAutonomous, ref GreyedOutTooltipCallback cb);
+
+        static void SbfDef(Type outer, string nested, Type targetType, out object inst, out MethodInfo test)
         {
-            err = null;
             Type it = outer.GetNestedType(nested, kSbfAll);
             Type def = it == null ? null : it.GetNestedType("Definition", kSbfAll);
             FieldInfo single = it == null ? null : it.GetField("Singleton", kSbfAll);
-            object inst = single == null ? null : single.GetValue(null);
-            MethodInfo test = null;
-            if (def != null)
-                foreach (MethodInfo m in def.GetMethods(kSbfAll))
-                    if (m.Name == "Test" && m.DeclaringType == def && m.GetParameters().Length == 4) { test = m; break; }
+            inst = single == null ? null : single.GetValue(null);
+            test = def == null ? null : def.GetMethod("Test", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly, null,
+                new Type[] { typeof(Sim), targetType, typeof(bool), typeof(GreyedOutTooltipCallback).MakeByRefType() }, null);
             if (inst == null || test == null) throw new McpException(outer.Name + "." + nested + ".Definition.Test or its Singleton not found");
-            return (bool)test.Invoke(inst, new object[] { actor, target, true, null });
+        }
+
+        static bool SbfTest(Sim actor, Sink target)
+        {
+            object inst; MethodInfo test; GreyedOutTooltipCallback cb = null;
+            SbfDef(typeof(Sink), "WashHands", typeof(Sink), out inst, out test);
+            return ((SbfSinkTestFn)Delegate.CreateDelegate(typeof(SbfSinkTestFn), inst, test))(actor, target, true, ref cb);  // bind-ok: the Definition's own (DeclaredOnly) concrete override; Invoke on the swapped body throws TargetException
+        }
+
+        static bool SbfTest(Sim actor, Sprinkler target)
+        {
+            object inst; MethodInfo test; GreyedOutTooltipCallback cb = null;
+            SbfDef(typeof(Sprinkler), "PlayWithSprinkler", typeof(Sprinkler), out inst, out test);
+            return ((SbfSprinklerTestFn)Delegate.CreateDelegate(typeof(SbfSprinklerTestFn), inst, test))(actor, target, true, ref cb);  // bind-ok: the Definition's own (DeclaredOnly) concrete override; Invoke on the swapped body throws TargetException
         }
 
         static object ForceSbwGate(Args a)
@@ -267,13 +284,12 @@ namespace Ts3Agent
                 if (bits == null) throw new McpException("simbotwatergate_force: OccultManager.mCurrentOccultTypes not found");
                 OccultTypes old = (OccultTypes)bits.GetValue(sSbfSd.OccultManager);
                 bool pass, bot;
-                string err;
                 sSbfB = (int[])SbfC().Clone();
                 try
                 {
                     bits.SetValue(sSbfSd.OccultManager, old | OccultTypes.Frankenstein);
                     bot = sSbfSd.IsFrankenstein;
-                    pass = SbfTest(typeof(Sink), "WashHands", s, sSbfSink, out err);
+                    pass = SbfTest(s, sSbfSink);
                 }
                 finally { bits.SetValue(sSbfSd.OccultManager, old); }
                 sSbfA = (int[])SbfC().Clone();
@@ -325,10 +341,9 @@ namespace Ts3Agent
             if (op == "trigger")
             {
                 Sim s = sSbfSd.CreatedSim;
-                string err;
                 bool hydro = s.HasTrait(TraitNames.Hydrophobic);
                 sSbfB = (int[])SbfC().Clone();
-                bool pass = SbfTest(typeof(Sprinkler), "PlayWithSprinkler", s, sp, out err);
+                bool pass = SbfTest(s, sp);
                 sSbfA = (int[])SbfC().Clone();
                 sSbfFacts = s.FullName + " (Hydrophobic " + hydro + "), EA's autonomous Sprinkler.PlayWithSprinkler test: " + (pass ? "passed" : "refused");
                 sSbfBroken = hydro && pass;
@@ -358,7 +373,7 @@ namespace Ts3Agent
                 r["sim"] = s.FullName;
                 return r;
             }
-            if (sSbfSd == null || sSbfSd.CreatedSim == null) throw new McpException("mermaidhydrophobic_force: run op setup first");
+            if (sSbfSd == null || (op != "read" && sSbfSd.CreatedSim == null)) throw new McpException("mermaidhydrophobic_force: run op setup first");  // read needs the description only: run p1221e lost CreatedSim after AddOccultType
             if (op == "trigger")
             {
                 bool hydroBefore = sSbfSd.TraitManager.HasElement(TraitNames.Hydrophobic);
