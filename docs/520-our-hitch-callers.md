@@ -73,6 +73,8 @@ wait on the lock (SafeSpotBody's FindGoodLocation, Route_SetAGS, IsPointObstruct
 
 Built from code. Offline: stepaside self-check ok. Game: soak A/B ran (§6): route-plan hitch ms down, whole-soak hitch ms not; not proven.
 
+Forced repro (2026-12-21): `jobyieldgate-force`, queue `tools/harness/queues/force-pr1010-1221.json`. Agent step `jobyieldgate_force` has an NPC and a household Sim each plan EA's PlanToPointFromPoint outside IsPointInLotSafelyRoutable, so routableasync refuses the START. Three arms: off, on with hh off, on with hh on. `JobYieldGateCheck("result")` logs the counters: would 8193 (new, refusals with the switch off), fixed 8190 / hh fixed 8191, hh would 8192, errors 8194 (new). It proves the gate acts with the right scope; the hitch gain stays a soak question. Built from code, not yet run in game.
+
 ## 6. Game A/B
 
 Isla Paradiso, 38 min, s2510's steps, packages from this branch (off: defaults; on: `--on kJobYieldGate,kJobYieldGateHh`),

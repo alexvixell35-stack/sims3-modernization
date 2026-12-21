@@ -185703,6 +185703,243 @@
     ]
   },
   {
+    "id": "jobyieldgate-force",
+    "bug": "A Replan / PlanFromPoint / ReplanFromPoint that AsyncKindStart keeps sync before any START is sent (routableasync gate, or a task neither own nor foreign-eligible) does not step aside from a running route job, so its sync plan waits natively on the worker's routing lock with the sim thread stopped (docs/520: lock918 waits of 41-216 ms inside sync PlanFromPoint stalls)",
+    "fix": "ts3fixes RouteBackoff.cs GateStepAside: jobyieldgate (NPC route Sims) / jobyieldgatehh (household, selected, unknown) default off: those two refusals take jobyield's StepAside, as a refused START does",
+    "save": "Baseline-SV-Spring",
+    "note": "Case trace (RouteBackoff.cs, decompiled Route.cs / Sim.cs): ScriptCore.Route.PlanFromPoint is swapped at every load (ApplyRouteBackoff, no switch gate), so PlanFromPointHook -> UfPlan -> PlanFromPointAsync -> AsyncKindStart(2). With routableasync on (its default) a kind-2 START is let through only inside EA's Sim.IsPointInLotSafelyRoutable (sInRoutableCheck) for an unseen NPC; every other PlanFromPoint is refused there ([2737]) and EA's sync plan follows, which is the refusal jobyieldgate acts on. The force step builds a route as IsPointInLotSafelyRoutable does (SimRoutingComponent.CreateRouteAsAdult, so the follower is the Sim) and runs EA's PlanToPointFromPoint to a fresh point 2.5 m away, once for an instantiated NPC and once for a household Sim; it reads the counters around each plan and calls NOBUG when the refusal did not happen. Whether StepAside then sleeps depends on a route job running (JOBBUSY): the hitch gain is timing-only and judged by the soak A/B in docs/520; this repro proves the gate acts with the right scope. Arms: off (would, BROKEN), on with hh off (NPC stepped aside, household left to the wait), on with hh on (both stepped aside). Built 2026-12-21 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. jobyieldgate_would >= 2, jobyieldgate_fixed >= 2, jobyieldgatehh_would >= 1 (hh off), jobyieldgatehh_fixed >= 1, jobyieldgate_errors 0",
+    "switches": [
+      "jobyieldgate",
+      "jobyieldgatehh"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 5,
+        "note": "daytime: NPCs about in town; the force step picks one instantiated NPC and one household Sim itself"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "jobyieldgate": false,
+          "jobyieldgatehh": false
+        },
+        "mustMatch": "\"jobyieldgate\":false",
+        "note": "off arm: EA path (the refused PlanFromPoint goes straight to its sync plan); the refusal forced here is routableasync's, on by default and not flipped (off, the read says NOBUG)"
+      },
+      {
+        "cmd": "jobyieldgate_force",
+        "args": {
+          "op": "setup"
+        }
+      },
+      {
+        "cmd": "jobyieldgate_force",
+        "args": {
+          "op": "trigger"
+        }
+      },
+      {
+        "cmd": "jobyieldgate_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.JobYieldGateCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "jobyieldgate": true
+        },
+        "mustMatch": "\"jobyieldgate\":true",
+        "note": "on arm, hh still off: the NPC plan steps aside, the household one is left to the native wait"
+      },
+      {
+        "cmd": "jobyieldgate_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 2
+      },
+      {
+        "cmd": "jobyieldgate_force",
+        "args": {
+          "op": "trigger"
+        }
+      },
+      {
+        "cmd": "jobyieldgate_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\): hh off, .*verdict: FIXED"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.JobYieldGateCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b.*hh would \\d+=[1-9]"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "jobyieldgatehh": true
+        },
+        "mustMatch": "\"jobyieldgatehh\":true"
+      },
+      {
+        "cmd": "jobyieldgate_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 2
+      },
+      {
+        "cmd": "jobyieldgate_force",
+        "args": {
+          "op": "trigger"
+        }
+      },
+      {
+        "cmd": "jobyieldgate_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\): hh on, .*verdict: FIXED"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.JobYieldGateCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b.*hh fixed \\d+=[1-9].*; hh on"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "jobyieldgate": false,
+          "jobyieldgatehh": false
+        },
+        "mustMatch": "\"jobyieldgate\":false"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "jobyieldgate": false,
+          "jobyieldgatehh": false
+        }
+      }
+    ],
+    "regexCases": {
+      "\"jobyieldgate\":false": {
+        "match": [
+          "{\"applied\":1,\"jobyieldgate\":false,\"x\":false}"
+        ],
+        "noMatch": [
+          "{\"applied\":1,\"jobyieldgate\":true}"
+        ]
+      },
+      "\"jobyieldgate\":true": {
+        "match": [
+          "{\"applied\":1,\"jobyieldgate\":true,\"x\":false}"
+        ],
+        "noMatch": [
+          "{\"applied\":1,\"jobyieldgate\":false}"
+        ]
+      },
+      "\"jobyieldgatehh\":true": {
+        "match": [
+          "{\"applied\":1,\"jobyieldgatehh\":true,\"x\":false}"
+        ],
+        "noMatch": [
+          "{\"applied\":1,\"jobyieldgatehh\":false}"
+        ]
+      },
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "jobyieldgate force (switch off): hh off, npc Gunther Goth: refused +1, would +1, stepped aside +0, left to the wait +0, errors +0; household Jack Bunch: refused +1, would +1, stepped aside +0, left to the wait +0, errors +0; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "jobyieldgate force (switch on): hh off, npc Gunther Goth: refused +1, would +0, stepped aside +1, left to the wait +0, errors +0; household Jack Bunch: refused +1, would +0, stepped aside +0, left to the wait +1, errors +0; verdict: FIXED",
+          "jobyieldgate force (switch off): hh off, npc Gunther Goth: refused +1, would +1, stepped aside +0, left to the wait +0, errors +0; household Jack Bunch: refused +1, would +1, stepped aside +0, left to the wait +0, errors +0; verdict: NOBUG"
+        ]
+      },
+      "\\(switch on\\): hh off, .*verdict: FIXED": {
+        "match": [
+          "jobyieldgate force (switch on): hh off, npc Gunther Goth: refused +1, would +0, stepped aside +1, left to the wait +0, errors +0; household Jack Bunch: refused +1, would +0, stepped aside +0, left to the wait +1, errors +0; verdict: FIXED"
+        ],
+        "noMatch": [
+          "jobyieldgate force (switch on): hh on, npc Gunther Goth: refused +1, would +0, stepped aside +1, left to the wait +0, errors +0; household Jack Bunch: refused +1, would +0, stepped aside +1, left to the wait +0, errors +0; verdict: FIXED",
+          "jobyieldgate force (switch on): hh off, npc Gunther Goth: refused +1, would +1, stepped aside +0, left to the wait +0, errors +0; household Jack Bunch: refused +1, would +1, stepped aside +0, left to the wait +0, errors +0; verdict: BROKEN",
+          "jobyieldgate force (switch off): hh off, npc Gunther Goth: refused +1, would +1, stepped aside +0, left to the wait +0, errors +0; household Jack Bunch: refused +1, would +1, stepped aside +0, left to the wait +0, errors +0; verdict: BROKEN"
+        ]
+      },
+      "\\(switch on\\): hh on, .*verdict: FIXED": {
+        "match": [
+          "jobyieldgate force (switch on): hh on, npc Gunther Goth: refused +1, would +0, stepped aside +1, left to the wait +0, errors +0; household Jack Bunch: refused +1, would +0, stepped aside +1, left to the wait +0, errors +0; verdict: FIXED"
+        ],
+        "noMatch": [
+          "jobyieldgate force (switch on): hh off, npc Gunther Goth: refused +1, would +0, stepped aside +1, left to the wait +0, errors +0; household Jack Bunch: refused +1, would +0, stepped aside +0, left to the wait +1, errors +0; verdict: FIXED",
+          "jobyieldgate force (switch on): hh on, npc Gunther Goth: refused +1, would +0, stepped aside +1, left to the wait +0, errors +0; household Jack Bunch: refused +1, would +0, stepped aside +0, left to the wait +1, errors +0; verdict: BROKEN"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "jobyieldgate result (switch off): would 8193=2, fixed 8190=0, errors 8194=0, hh fixed 8191=0, hh would 8192=0, refused 2737=2; hh off"
+        ],
+        "noMatch": [
+          "jobyieldgate result (switch off): would 8193=0, fixed 8190=0, errors 8194=0, hh fixed 8191=0, hh would 8192=0, refused 2737=0; hh off",
+          "jobyieldgate result (switch on): would 8193=2, fixed 8190=0, errors 8194=0, hh fixed 8191=0, hh would 8192=0, refused 2737=2; hh off"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b.*hh would \\d+=[1-9]": {
+        "match": [
+          "jobyieldgate result (switch on): would 8193=2, fixed 8190=1, errors 8194=0, hh fixed 8191=0, hh would 8192=1, refused 2737=4; hh off"
+        ],
+        "noMatch": [
+          "jobyieldgate result (switch on): would 8193=2, fixed 8190=0, errors 8194=0, hh fixed 8191=0, hh would 8192=1, refused 2737=3; hh off",
+          "jobyieldgate result (switch on): would 8193=2, fixed 8190=1, errors 8194=1, hh fixed 8191=0, hh would 8192=1, refused 2737=4; hh off",
+          "jobyieldgate result (switch on): would 8193=2, fixed 8190=1, errors 8194=0, hh fixed 8191=1, hh would 8192=0, refused 2737=4; hh on"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b.*hh fixed \\d+=[1-9].*; hh on": {
+        "match": [
+          "jobyieldgate result (switch on): would 8193=2, fixed 8190=2, errors 8194=0, hh fixed 8191=1, hh would 8192=1, refused 2737=6; hh on"
+        ],
+        "noMatch": [
+          "jobyieldgate result (switch on): would 8193=2, fixed 8190=2, errors 8194=0, hh fixed 8191=0, hh would 8192=1, refused 2737=5; hh on",
+          "jobyieldgate result (switch on): would 8193=2, fixed 8190=2, errors 8194=0, hh fixed 8191=1, hh would 8192=1, refused 2737=6; hh off",
+          "jobyieldgate result (switch on): would 8193=2, fixed 8190=2, errors 8194=3, hh fixed 8191=1, hh would 8192=1, refused 2737=6; hh on",
+          "jobyieldgate result (switch on): would 8193=2, fixed 8190=0, errors 8194=0, hh fixed 8191=1, hh would 8192=1, refused 2737=4; hh on"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",

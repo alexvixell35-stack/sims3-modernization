@@ -28,6 +28,17 @@ namespace Ts3Fixes
         // the same destination (1 m cell) fail at once for kBackoffMinutes, with no blocker, so callers take their normal
         // failure branch and DoRouteFailureBehavior skips its fail-path plans. Successes are never cached; a transient
         // failure (blocked by a Sim or vehicle) is not recorded. Counters: [24] plans seen, [25] failures recorded, [26] skipped.
+        // jobyieldgate (docs/520): JobYieldGateCheck("result") returns and logs the counters (repro jobyieldgate-force).
+        public static string JobYieldGateCheck(string what)
+        {
+            int[] c = PatchCounters();
+            string line = "jobyieldgate result (switch " + (ShortcutOn("jobyieldgate") ? "on" : "off") + "): would 8193=" + c[8193]
+                + ", fixed 8190=" + c[8190] + ", errors 8194=" + c[8194] + ", hh fixed 8191=" + c[8191] + ", hh would 8192=" + c[8192]
+                + ", refused 2737=" + c[2737] + "; hh " + (ShortcutOn("jobyieldgatehh") ? "on" : "off");
+            if (what == "result") DiagLine(line);
+            return line;
+        }
+
         public partial class RouteBackoffHook : ScriptCore.Route
         {
             public RoutePlanResult PlanHook()
@@ -536,17 +547,23 @@ namespace Ts3Fixes
             // only: the same plan, a few ticks later, and only while a job runs (StepAside's JOBBUSY poll, MayYield, jig rule).
             // Household, selected and unknown route Sims (IsPlayerSim, non-Sim followers included) only with jobyieldgatehh.
             // Counters [8190] NPC step-asides tried, [8191] household ones tried (hh on), [8192] household ones left to the
-            // native wait (hh off).
+            // native wait (hh off), [8193] would: a refusal left to the native wait with the switch off (the refusal is the
+            // whole detection, so it counts every scope), [8194] errors (a failed step-aside leaves the sync plan as EA's).
             void GateStepAside(int kind)
             {
-                if (!ShortcutOn("jobyieldgate")) return;
-                IScriptProxy fp = Follower;
-                bool household = IsPlayerSim(fp != null ? fp.Target as Sims3.Gameplay.Actors.Sim : null);
-                bool hh = household && ShortcutOn("jobyieldgatehh");
                 int[] c = PatchCounters();
-                if (!StepAsideCore.GateAside(true, hh, household)) { c[8192]++; return; }
-                c[household ? 8191 : 8190]++;
-                StepAside(kind == 1 ? "Replan" : kind == 2 ? "PlanFromPoint" : "ReplanFromPoint");
+                if (!ShortcutOn("jobyieldgate")) { c[8193]++; return; }
+                try
+                {
+                    IScriptProxy fp = Follower;
+                    bool household = IsPlayerSim(fp != null ? fp.Target as Sims3.Gameplay.Actors.Sim : null);
+                    bool hh = household && ShortcutOn("jobyieldgatehh");
+                    if (!StepAsideCore.GateAside(true, hh, household)) { c[8192]++; return; }
+                    c[household ? 8191 : 8190]++;
+                    StepAside(kind == 1 ? "Replan" : kind == 2 ? "PlanFromPoint" : "ReplanFromPoint");
+                }
+                catch (ResetException) { throw; }
+                catch (Exception) { c[8194]++; }
             }
 
             // docs/183 JobYield: a plan about to run here (START refused, or the READY poll cap) would wait natively for the
