@@ -255753,5 +255753,134 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "takeariskscale-forced",
+    "bug": "Political.PoliticalTakeARisk draws RandomUtil.GetFloat(1, 100) but EA ships the outcome chances on a 0-1 scale (0.1 / 0.3 / 0.4 / 0.2), so every Take a Risk ends in 'Proposal fail' (docs/2220)",
+    "fix": "ts3fixes TakeARiskGuard.cs: takeariskscale (non-household careers) / takeariskscalehh compare the draw with the chances times TakeARiskScaleCore.Scale (100 for EA's 0-1 tuning)",
+    "save": "any world with a townie career (Baseline-BP)",
+    "note": "Case trace: the swapped Political.PoliticalTakeARisk(Career) reads kChanceRiskOutcome1-4 and decides the scope from the career owner (RiskHousehold: active household or unknown = household). repro_takeariskscale picks a townie career (not of the active household, not selectable), so only takeariskscale decides, and calls EA's method once per arm (compiled), restoring ShouldPromote. Off: EA's 0-1 comparison, would 16253 counts the draw; on: scaled 12100. Any career type takes the call (EA's method only reads Boss, Coworkers and the tunables). Built 2026-12-21 from code, not yet run in game.",
+    "expect": "off: takeariskscale_would >= 1 (EA's behaviour kept, would-fix counted); on: takeariskscale_scaled >= 1; takeariskscale_errors 0",
+    "fixesRequire": "takeariskscale_would>=1,takeariskscale_scaled>=1,takeariskscale_errors<1",
+    "switches": [
+      "takeariskscale"
+    ],
+    "regexCases": {
+      "\"takeariskscale\":false": {
+        "match": [
+          "{\"applied\":\"ok\",\"takeariskscale\":false,\"takeariskscale_would\":0}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"ok\",\"takeariskscale\":true,\"takeariskscale_would\":0}"
+        ]
+      },
+      "\"takeariskscale\":true": {
+        "match": [
+          "{\"applied\":\"ok\",\"takeariskscale\":true,\"takeariskscale_scaled\":0}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"ok\",\"takeariskscale\":false,\"takeariskscale_scaled\":0}"
+        ]
+      },
+      "\"takeariskscale_would\":[1-9]": {
+        "match": [
+          "{\"applied\":\"ok\",\"takeariskscale\":false,\"takeariskscale_would\":1,\"takeariskscale_errors\":0}",
+          "{\"applied\":\"ok\",\"takeariskscale_would\":12,\"takeariskscale_scaled\":0}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"ok\",\"takeariskscale\":false,\"takeariskscale_would\":0,\"takeariskscale_errors\":0}"
+        ]
+      },
+      "\"takeariskscale_scaled\":[1-9]": {
+        "match": [
+          "{\"applied\":\"ok\",\"takeariskscale\":true,\"takeariskscale_scaled\":2,\"takeariskscale_errors\":0}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"ok\",\"takeariskscale\":true,\"takeariskscale_scaled\":0,\"takeariskscale_errors\":0}",
+          "{\"applied\":\"ok\",\"takeariskscale_scaledx\":3}"
+        ]
+      },
+      "\"takeariskscale_errors\":0[,}]": {
+        "match": [
+          "{\"applied\":\"ok\",\"takeariskscale_scaled\":2,\"takeariskscale_errors\":0}",
+          "{\"applied\":\"ok\",\"takeariskscale_errors\":0,\"takeariskscale_scaled\":2}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"ok\",\"takeariskscale_scaled\":2,\"takeariskscale_errors\":1}",
+          "{\"applied\":\"ok\",\"takeariskscale_scaled\":2,\"takeariskscale_errors\":10}"
+        ]
+      },
+      "\"promote_restored\":true": {
+        "match": [
+          "{\"owner\":\"Ann Smith\",\"career\":\"Political\",\"promote_restored\":true}"
+        ],
+        "noMatch": [
+          "{\"error\":\"repro_takeariskscale: no townie with a career in the world\"}"
+        ]
+      }
+    },
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "takeariskscale": false
+        },
+        "waitS": 1,
+        "mustMatch": "\"takeariskscale\":false",
+        "note": "OFF arm: switch read-back"
+      },
+      {
+        "cmd": "repro_takeariskscale",
+        "args": {},
+        "waitS": 1,
+        "note": "off: EA's PoliticalTakeARisk on a townie career"
+      },
+      {
+        "cmd": "patches",
+        "args": {},
+        "waitS": 1,
+        "mustMatch": "\"takeariskscale_would\":[1-9]",
+        "note": "OFF: would-fix counted"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "takeariskscale": true
+        },
+        "waitS": 1,
+        "mustMatch": "\"takeariskscale\":true",
+        "note": "ON arm: switch read-back"
+      },
+      {
+        "cmd": "repro_takeariskscale",
+        "args": {},
+        "waitS": 1,
+        "note": "on: EA's PoliticalTakeARisk on a townie career",
+        "mustMatch": "\"promote_restored\":true"
+      },
+      {
+        "cmd": "patches",
+        "args": {},
+        "waitS": 1,
+        "mustMatch": "\"takeariskscale_scaled\":[1-9]",
+        "note": "ON: fixed counted"
+      },
+      {
+        "cmd": "patches",
+        "args": {},
+        "waitS": 1,
+        "mustMatch": "\"takeariskscale_errors\":0[,}]",
+        "note": "errors 0"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "takeariskscale": true
+        },
+        "note": "back to the default (on)"
+      }
+    ]
   }
 ]

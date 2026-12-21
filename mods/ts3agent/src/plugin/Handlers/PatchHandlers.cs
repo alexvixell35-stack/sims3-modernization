@@ -406,7 +406,7 @@ namespace Ts3Agent
             if (c.Length > 2087) { r["simrefsdeadsim_occultowners"] = c[2087]; }
             if (c.Length > 2083) { r["outfitwaitsaved_destroyed"] = c[2083]; } // OutfitWaitSaved.cs
             if (c.Length > 937) { r["boatparkgone_skipped"] = c[937]; } // BoatParkGone.cs
-            if (c.Length > 12102) { r["takeariskscale_scaled"] = c[12100]; r["takeariskscale_household"] = c[12101]; r["takeariskscale_errors"] = c[12102]; } // TakeARiskGuard.cs (docs/2220)
+            if (c.Length > 16253) { r["takeariskscale_scaled"] = c[12100]; r["takeariskscale_household"] = c[12101]; r["takeariskscale_errors"] = c[12102]; r["takeariskscale_would"] = c[16253]; } // TakeARiskGuard.cs (docs/2220)
             if (c.Length > 997) { r["deadrefcooking_handlers"] = c[994]; r["deadrefconvo_members"] = c[995]; r["deadrefconvo_household"] = c[996]; r["takeariskguard_skips"] = c[997]; } // DeadRefs.cs phases 14-15, TakeARiskGuard.cs
             if (c.Length > 1013) { r["autlivetune_drops"] = c[1012]; r["autlivetune_us"] = c[1013]; } // AutLive.cs autlivetune (docs/124 §3.1)
             if (c.Length > 1056) { r["autliveseen_posted"] = c[1050]; r["autliveseen_dry"] = c[1051]; r["autliveseen_hh_resume"] = c[1052]; r["autliveseen_hh_post"] = c[1053]; r["autliveseen_dry_top10_mis"] = c[1054]; r["autliveseen_dry_top1_mis"] = c[1055]; r["autliveseen_dry_sim_mis"] = c[1056]; } // AutLive.cs autliveseen (docs/124 §17.12)

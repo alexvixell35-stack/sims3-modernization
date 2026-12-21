@@ -25,7 +25,7 @@ namespace Ts3Fixes
     // the chances times TakeARiskScaleCore.Scale (100 for EA's 0-1 tuning, 1 for any other), so outcomes 1-4 come up 10 /
     // 30 / 40 / 20 % as tuned. The liking changes are save data, so a career of an active-household Sim (or of unknown
     // scope) needs takeariskscalehh. Counters: [12100] draws scaled, [12101] of them for a household career, [12102] errors
-    // (EA's comparison kept).
+    // (EA's comparison kept), [16253] would (switch off for the scope: a draw against EA's 0-1 chances).
     public static partial class Fixes
     {
         static float RiskTunable(string name)
@@ -55,6 +55,17 @@ namespace Ts3Fixes
             return d.CreatedSim != null && IsPlayerSim(d.CreatedSim);
         }
 
+        // takeariskscale off for this career's scope: count a draw EA compares with its 0-1 chances (read-only).
+        static void RiskWould()
+        {
+            try
+            {
+                if (TakeARiskScaleCore.Scale(RiskTunable("kChanceRiskOutcome1"), RiskTunable("kChanceRiskOutcome2"), RiskTunable("kChanceRiskOutcome3"),
+                    RiskTunable("kChanceRiskOutcome4")) != 1f) PatchCounters()[16253]++;
+            }
+            catch (Exception) { PatchCounters()[12102]++; }
+        }
+
         public static class TakeARiskHook
         {
             public static void Hook(Career c)
@@ -62,6 +73,7 @@ namespace Ts3Fixes
                 if (c == null || c.OwnerDescription == null) { Orig(c); return; }
                 bool household = RiskHousehold(c.OwnerDescription);
                 bool scale = TakeARiskScaleCore.Want(household, ShortcutOn("takeariskscale"), ShortcutOn("takeariskscalehh"));
+                if (!scale) RiskWould();
                 if (!scale && !ShortcutOn("takeariskguard")) { Orig(c); return; }
                 float o1, o2, o3, improve, brownBoss, brownCow, hurtBoss, hurtCow, k = 1f;
                 try
