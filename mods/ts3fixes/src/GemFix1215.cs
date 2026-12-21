@@ -21,12 +21,17 @@ namespace Ts3Fixes
     //  Both callers run CutGem with no yield in between, so a pre-hook on each registers the cutting Sim in one static slot (released
     //  in a finally), and a hook on CutGem(CutData, Sim) with actor == null and a registered Gatherer sets the stored cost as EA's actor
     //  branch would, from the cost read BEFORE the cut (Cost reads the stored cost). The UpdateGemRecords journal value is untouched.
+    //  The hooks install at load (default on). The cutter is registered on and off, so a Gatherer cut with the runtime switch off
+    //  is counted as "would" (read-only: a trait check and the cost) and EA's cost is kept.
+    //  Counters (block 24080-24119): [24080] would (Gatherer cut with a null actor, switch off for this Sim: EA's cost kept),
+    //  [24081] cost set (NPC), [24082] cost set (household Sim), [24083] errors, [24084] cutters registered with the fix on.
     public static partial class Fixes
     {
         static Sim sGm15Who;
+        static bool sGm15WhoOn;
         static MethodInfo sGm15Cut;
         static int sGm15LogFrom = -1, sGm15LogTo = -1;
-        static int sGm15Claimed, sGm15Set, sGm15Errors;
+        const int kGm15Would = 24080, kGm15Npc = 24081, kGm15Hh = 24082, kGm15Errors = 24083, kGm15Claimed = 24084;
         static int sGm15LastBefore = -1, sGm15LastAfter = -1;
 
         static bool Gm15On(Sim a)
@@ -49,16 +54,17 @@ namespace Ts3Fixes
             sGm15LogTo = AppliedLog().Count;
         }
 
-        // a cut path starts for this Sim: register it (true) when the fix is on for it; Gm15Release ends it
+        // a cut path starts for this Sim: register it (true) and whether the fix is on for it; Gm15Release ends it
         static bool Gm15Claim(Sim who)
         {
-            if (who == null || !Gm15On(who)) return false;
+            if (who == null) return false;
+            sGm15WhoOn = Gm15On(who);
             sGm15Who = who;
-            sGm15Claimed++;
+            if (sGm15WhoOn) PatchCounters()[kGm15Claimed]++;
             return true;
         }
 
-        static void Gm15Release() { sGm15Who = null; }
+        static void Gm15Release() { sGm15Who = null; sGm15WhoOn = false; }
 
         // CutGem(data, actor) pre-step: the cost before the cut when this call needs the correction (else -1)
         static int Gm15Before(Gem gem, Sim actor)
@@ -70,23 +76,25 @@ namespace Ts3Fixes
                 if (!who.TraitManager.HasElement(TraitNames.GathererTrait)) return -1;
                 return gem.Cost;
             }
-            catch (Exception) { sGm15Errors++; return -1; }
+            catch (Exception) { PatchCounters()[kGm15Errors]++; return -1; }
         }
 
-        // post-step: EA ran with a null actor; store the cost EA's actor branch would have
+        // post-step: EA ran with a null actor; store the cost EA's actor branch would have (switch off for this Sim: count only)
         static void Gm15After(Gem gem, RockGemMetalBase.CutData data, int before)
         {
             if (before < 0) return;
+            int[] c = PatchCounters();
             try
             {
                 float mod = TraitTuning.GathererTraitGemCutQualityModifier;
                 if (!GemFix1215Core.Corrects(false, true, mod)) return;
+                if (!sGm15WhoOn) { c[kGm15Would]++; return; }
                 gem.StoredCost = GemFix1215Core.CutCost(before, data.Multiplier, mod);
                 sGm15LastBefore = before;
                 sGm15LastAfter = gem.Cost;
-                sGm15Set++;
+                c[sGm15Who != null && IsPlayerDesc(sGm15Who.SimDescription) ? kGm15Hh : kGm15Npc]++;
             }
-            catch (Exception) { sGm15Errors++; }
+            catch (Exception) { c[kGm15Errors]++; }
         }
 
         public class Gm15MachineHook
@@ -95,7 +103,7 @@ namespace Ts3Fixes
             {
                 bool claimed = false;
                 try { claimed = Gm15Claim(((InteractionInstance)(object)this).InstanceActor as Sim); }
-                catch (Exception) { sGm15Errors++; }
+                catch (Exception) { PatchCounters()[kGm15Errors]++; }
                 try { GeoOrig(smc, evt); }
                 finally { if (claimed) Gm15Release(); }
             }
@@ -108,7 +116,7 @@ namespace Ts3Fixes
             {
                 bool claimed = false;
                 try { claimed = Gm15Claim(((InteractionInstance)(object)this).InstanceActor as Sim); }
-                catch (Exception) { sGm15Errors++; }
+                catch (Exception) { PatchCounters()[kGm15Errors]++; }
                 try { MailOrig(box, obj); }
                 finally { if (claimed) Gm15Release(); }
             }
@@ -141,11 +149,21 @@ namespace Ts3Fixes
         }
 
         // 'status': swaps in place (3 on a full install), refused ones, how often the fix changed EA's result this session
+        // 'result': one line "gemcutgatherer result (switch on|off): would 24080=, fixed 24081=, fixed hh 24082=, errors 24083=, claimed 24084="
+        //           (also to ts3native.log for the queue's logRequire)
         public static string GemFix1215Check(string op)
         {
-            if (op != "status") return "gemfix1215 <status>";
+            int[] c = PatchCounters();
+            if (op == "result")
+            {
+                string line = "gemcutgatherer result (switch " + (ShortcutOn("gemcutgatherer") ? "on" : "off") + "): would 24080=" + c[kGm15Would]
+                    + ", fixed 24081=" + c[kGm15Npc] + ", fixed hh 24082=" + c[kGm15Hh] + ", errors 24083=" + c[kGm15Errors] + ", claimed 24084=" + c[kGm15Claimed];
+                DiagLine(line);
+                return line;
+            }
+            if (op != "status") return "gemfix1215 <status|result>";
             return "gemfix1215: status hooks=" + (EpSwapCount(typeof(Gm15MachineHook)) + EpSwapCount(typeof(Gm15MailHook)) + EpSwapCount(typeof(Gm15CutHook))) + "/3 missed=" + Gm15Missed()
-                + " claimed=" + sGm15Claimed + " costset=" + sGm15Set + " last=" + sGm15LastBefore + "->" + sGm15LastAfter + " who-open=" + (sGm15Who != null ? 1 : 0) + " errors=" + sGm15Errors
+                + " claimed=" + c[kGm15Claimed] + " costset=" + (c[kGm15Npc] + c[kGm15Hh]) + " would=" + c[kGm15Would] + " last=" + sGm15LastBefore + "->" + sGm15LastAfter + " who-open=" + (sGm15Who != null ? 1 : 0) + " errors=" + c[kGm15Errors]
                 + " modifier=" + TraitTuning.GathererTraitGemCutQualityModifier + " switches=" + (ShortcutOn("gemcutgatherer") ? "1" : "0") + (ShortcutOn("gemcutgathererhh") ? "1" : "0");
         }
     }

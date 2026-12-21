@@ -14141,6 +14141,16 @@
       "what": "npcloopexit / npcstallend why / posturecastguard, docs/719",
       "at": "2026-12-09T14:00:00.000Z",
       "worktree": "/home/<user>/dev/s3m-npcloopexit"
+    },
+    {
+      "id": "fixes-24080",
+      "kind": "fixes",
+      "from": 24080,
+      "to": 24119,
+      "by": "svc-build-1221",
+      "what": "gemcutgatherer 24080-24084 (would / fixed npc / fixed hh / errors / claimed), 24085-24119 spare",
+      "at": "2026-12-21T12:00:00.000Z",
+      "worktree": "<worktree>"
     }
   ]
 }

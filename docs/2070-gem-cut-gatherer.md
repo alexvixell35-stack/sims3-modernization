@@ -15,3 +15,9 @@ A hook on `CutGem(CutData, Sim)` with `actor == null` and a registered Gatherer 
 lets EA run, then stores `(int)(before * (Multiplier + modifier))`, exactly EA's actor branch. Cost when nobody cuts: one null check per `CutGem`.
 Not touched: the `UpdateGemRecords` journal value (`gem.Value * Multiplier`). If the tuned modifier is 0 the bug has no effect and the hook does nothing.
 If a swap is refused the status op (`missed=`) shows it and EA's behaviour stays.
+
+## Proof
+Forced repro `gemcutgatherer-force`, queue `tools/harness/queues/force-pr1142-1221.json`. The agent step `gemcutgatherer_force` runs EA's mail cut
+(`GetCut.MailedSuccesfully`) for an NPC Gatherer with the switch off, then on. Counters 24080-24084: would (switch off, EA's cost kept),
+cost set (NPC), cost set (household Sim), errors, cutters registered. `GemFix1215Check("result")` writes one line to ts3native.log.
+Built from code, not yet run in game.
