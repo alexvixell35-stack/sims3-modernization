@@ -46,6 +46,8 @@ namespace Ts3Agent
         static readonly int[] sSrfBases = { 22440, 22443, 22446, 22449, 22452, 22456, 22459 };
         static readonly Dictionary<string, SrfState> sSrf = new Dictionary<string, SrfState>();
         const BindingFlags kSrfAll = BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.Static;
+        // EA's private hooked Conversation.UpdateSimBeforeInteraction called like the game calls it, so the swapped hook runs
+        delegate void SrfBeforeFn(Sim sim, Sim targetSim, SocialRule bestEffect);
 
         static void RegisterForceSocialRel()
         {
@@ -299,7 +301,7 @@ namespace Ts3Agent
                 Relationship rel = Relationship.Get(st.A, st.B, true);
                 float fun = st.A.Motives.GetValue(CommodityKind.Fun);
                 CommodityTypes was = rel.STC.CurrentCommodity;
-                before.Invoke(conv, new object[] { st.A, st.B, rule });
+                ((SrfBeforeFn)Delegate.CreateDelegate(typeof(SrfBeforeFn), conv, before))(st.A, st.B, rule);  // bind-ok: private concrete method; MethodInfo.Invoke on the swapped body throws TargetException
                 rel.STC.Set(rel.SimDescriptionA, rel.SimDescriptionB, CommodityTypes.Friendly, 500f);  // the social moved the context to a positive one
                 Conversation.UpdateSimAfterInteraction(st.A, st.B, rule);
                 return "Chat: context " + was + " -> " + rel.STC.CurrentCommodity + ", actor Fun " + fun + " -> " + st.A.Motives.GetValue(CommodityKind.Fun);
