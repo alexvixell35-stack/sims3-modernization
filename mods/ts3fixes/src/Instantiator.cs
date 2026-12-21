@@ -1321,6 +1321,8 @@ namespace Ts3Fixes
         [Tunable] public static bool kMermaidDehydrateLook = true;    // mermaiddehydratelook (docs/587 EP3 §8.8): a mermaid's look-ats come back after Dehydrate
         [Tunable] public static bool kMeteorMagnetOrphan = true;    // meteormagnetorphan (docs/587 EP3 §8.9): a cancelled meteor-magnet attract destroys its out-of-world fragment
         [Tunable] public static bool kDaycareLateAlarm = true;    // daycarelatealarm (docs/587 EP3 §8.10): a late-parent daycare alarm for a child who already left is skipped instead of throwing
+        [Tunable] public static bool kOccultMask = false;    // occultmask (docs/2366): a Sim outside the active household with two occult types: backpack rules and the vampire cold floor read the occult mask by bit, not by equality
+        [Tunable] public static bool kOccultMaskHh = false;    // occultmaskhh (docs/2366): household twin of occultmask (backpack state and motives are saved)
         [Tunable] public static bool kBoxOfMysteryWooHoo = true;    // boxofmysterywoohoo (docs/587 EP3 §8.11): Try for Baby in the Box of Mystery rolls pregnancy only after a woohoo that happened
         [Tunable] public static bool kBodySculptorWeight = true;    // bodysculptorweight (docs/587 EP3 §8.12): the body sculptor no longer mirrors thin weights (Thin makes thin Sims thinner)
         [Tunable] public static bool kNectarConsignValue = true;    // nectarconsignvalue (docs/587 EP3 §8.13): consignment-shop nectar bottles roll their value over the tuned range, not its minimum
