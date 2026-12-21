@@ -151,6 +151,11 @@ Culinary discount levels 7 (own restaurant) and 9 (all restaurants), discount 0.
   errors=0 not-found=none`.
 - `FoodFixCheck status`: the 12 swaps in place, each refused one with Patch's reason from the applied log
   (`missed=`), per fix how often it acted this session, and which file swapped `GetCostForSim`.
+- Forced repros `<sw>-force` for eight fixes (all but restaurantcompanionmeal and butlerfridge), queue
+  `tools/harness/queues/force-pr1120-1221.json`, agent step `<sw>_force` (ForceFoodHandlers.cs). Each turns its switch
+  off, then on, and runs EA's method once on NPCs. Proof: `FoodFixCheck result` lines in ts3native.log, would (off)
+  and fixed (on) counters up, errors 23200 at 0. restaurantcompanionmeal and butlerfridge need a running restaurant
+  visit or butler visit, so foodfix-check only arms them. Built from code, not yet run in game.
 
 ## 13. Still inferred
 

@@ -1,0 +1,607 @@
+{
+  "note": "Forced repros of PR 1120's food fixes (2026-12-21, docs/2044): eight jobs, each one switch off then on at runtime (all default on, hooks installed at load, no package pin). restaurantcompanionmeal and butlerfridge have no forced job (foodfix-check arms them). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-menumavenbuff",
+      "note": "[est 8 min] menumavenbuff off then on (runtime switch, default on): EA's CookingProcess.CompletedMakingARecipe by that NPC; off = EA's outcome (would 23203), on = fixed (fixed 23204).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "menumavenbuff-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kMenuMavenBuff(, |$)": 1,
+        "^ts3fixes: menumavenbuff result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: menumavenbuff result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9][^|]*errors \\d+=0\\b": 1
+      },
+      "logForbid": {
+        "^ts3fixes: menumavenbuff result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kMenuMavenBuff(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kMenuMavenBuff, kZzz",
+            "ts3fixes: settings on: kMenuMavenBuff"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kMenuMavenBuffX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: menumavenbuff result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: menumavenbuff result (switch off): would 23203=1, fixed 23204=0, errors 23200=0"
+          ],
+          "noMatch": [
+            "ts3fixes: menumavenbuff result (switch off): would 23203=0, fixed 23204=0, errors 23200=0",
+            "ts3fixes: menumavenbuff result (switch on): would 23203=1, fixed 23204=1, errors 23200=0",
+            "menumavenbuff result (switch off): would 23203=1, fixed 23204=0, errors 23200=0"
+          ]
+        },
+        "^ts3fixes: menumavenbuff result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9][^|]*errors \\d+=0\\b": {
+          "match": [
+            "ts3fixes: menumavenbuff result (switch on): would 23203=1, fixed 23204=1, errors 23200=0"
+          ],
+          "noMatch": [
+            "ts3fixes: menumavenbuff result (switch on): would 23203=1, fixed 23204=0, errors 23200=0",
+            "ts3fixes: menumavenbuff result (switch off): would 23203=1, fixed 23204=1, errors 23200=0",
+            "ts3fixes: menumavenbuff result (switch on): would 23203=1, fixed 23204=1, errors 23200=3",
+            "menumavenbuff result (switch on): would 23203=1, fixed 23204=1, errors 23200=0"
+          ]
+        },
+        "^ts3fixes: menumavenbuff result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: menumavenbuff result (switch on): would 23203=1, fixed 23204=1, errors 23200=2"
+          ],
+          "noMatch": [
+            "ts3fixes: menumavenbuff result (switch on): would 23203=1, fixed 23204=1, errors 23200=0",
+            "ts3fixes: menumavenbuff result (switch off): would 23203=1, fixed 23204=0, errors 23200=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    },
+    {
+      "id": "force-foodenhancekeep",
+      "note": "[est 8 min] foodenhancekeep off then on (runtime switch, default on): EA's CookingProcess.UpdateQuality on that meal; off = EA's outcome (would 23201), on = fixed (fixed 23202).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "foodenhancekeep-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kFoodEnhanceKeep(, |$)": 1,
+        "^ts3fixes: foodenhancekeep result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: foodenhancekeep result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9][^|]*errors \\d+=0\\b": 1
+      },
+      "logForbid": {
+        "^ts3fixes: foodenhancekeep result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kFoodEnhanceKeep(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kFoodEnhanceKeep, kZzz",
+            "ts3fixes: settings on: kFoodEnhanceKeep"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kFoodEnhanceKeepX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: foodenhancekeep result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: foodenhancekeep result (switch off): would 23201=1, fixed 23202=0, errors 23200=0"
+          ],
+          "noMatch": [
+            "ts3fixes: foodenhancekeep result (switch off): would 23201=0, fixed 23202=0, errors 23200=0",
+            "ts3fixes: foodenhancekeep result (switch on): would 23201=1, fixed 23202=1, errors 23200=0",
+            "foodenhancekeep result (switch off): would 23201=1, fixed 23202=0, errors 23200=0"
+          ]
+        },
+        "^ts3fixes: foodenhancekeep result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9][^|]*errors \\d+=0\\b": {
+          "match": [
+            "ts3fixes: foodenhancekeep result (switch on): would 23201=1, fixed 23202=1, errors 23200=0"
+          ],
+          "noMatch": [
+            "ts3fixes: foodenhancekeep result (switch on): would 23201=1, fixed 23202=0, errors 23200=0",
+            "ts3fixes: foodenhancekeep result (switch off): would 23201=1, fixed 23202=1, errors 23200=0",
+            "ts3fixes: foodenhancekeep result (switch on): would 23201=1, fixed 23202=1, errors 23200=3",
+            "foodenhancekeep result (switch on): would 23201=1, fixed 23202=1, errors 23200=0"
+          ]
+        },
+        "^ts3fixes: foodenhancekeep result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: foodenhancekeep result (switch on): would 23201=1, fixed 23202=1, errors 23200=2"
+          ],
+          "noMatch": [
+            "ts3fixes: foodenhancekeep result (switch on): would 23201=1, fixed 23202=1, errors 23200=0",
+            "ts3fixes: foodenhancekeep result (switch off): would 23201=1, fixed 23202=0, errors 23200=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    },
+    {
+      "id": "force-naturalcooklearn",
+      "note": "[est 8 min] naturalcooklearn off then on (runtime switch, default on): EA's Recipe.LearnFromEating up to 20 times; off = EA's outcome (would 23205), on = fixed (fixed 23206).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "naturalcooklearn-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kNaturalCookLearn(, |$)": 1,
+        "^ts3fixes: naturalcooklearn result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: naturalcooklearn result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9][^|]*errors \\d+=0\\b": 1
+      },
+      "logForbid": {
+        "^ts3fixes: naturalcooklearn result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kNaturalCookLearn(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kNaturalCookLearn, kZzz",
+            "ts3fixes: settings on: kNaturalCookLearn"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kNaturalCookLearnX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: naturalcooklearn result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: naturalcooklearn result (switch off): would 23205=1, fixed 23206=0, errors 23200=0"
+          ],
+          "noMatch": [
+            "ts3fixes: naturalcooklearn result (switch off): would 23205=0, fixed 23206=0, errors 23200=0",
+            "ts3fixes: naturalcooklearn result (switch on): would 23205=1, fixed 23206=1, errors 23200=0",
+            "naturalcooklearn result (switch off): would 23205=1, fixed 23206=0, errors 23200=0"
+          ]
+        },
+        "^ts3fixes: naturalcooklearn result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9][^|]*errors \\d+=0\\b": {
+          "match": [
+            "ts3fixes: naturalcooklearn result (switch on): would 23205=1, fixed 23206=1, errors 23200=0"
+          ],
+          "noMatch": [
+            "ts3fixes: naturalcooklearn result (switch on): would 23205=1, fixed 23206=0, errors 23200=0",
+            "ts3fixes: naturalcooklearn result (switch off): would 23205=1, fixed 23206=1, errors 23200=0",
+            "ts3fixes: naturalcooklearn result (switch on): would 23205=1, fixed 23206=1, errors 23200=3",
+            "naturalcooklearn result (switch on): would 23205=1, fixed 23206=1, errors 23200=0"
+          ]
+        },
+        "^ts3fixes: naturalcooklearn result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: naturalcooklearn result (switch on): would 23205=1, fixed 23206=1, errors 23200=2"
+          ],
+          "noMatch": [
+            "ts3fixes: naturalcooklearn result (switch on): would 23205=1, fixed 23206=1, errors 23200=0",
+            "ts3fixes: naturalcooklearn result (switch off): would 23205=1, fixed 23206=0, errors 23200=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    },
+    {
+      "id": "force-vegretchtest",
+      "note": "[est 8 min] vegretchtest off then on (runtime switch, default on): EA's ServingContainerSingle.BeforeEatingCallback for the vegetarian; off = EA's outcome (would 23207), on = fixed (fixed 23208).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "vegretchtest-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kVegRetchTest(, |$)": 1,
+        "^ts3fixes: vegretchtest result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: vegretchtest result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9][^|]*errors \\d+=0\\b": 1
+      },
+      "logForbid": {
+        "^ts3fixes: vegretchtest result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kVegRetchTest(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kVegRetchTest, kZzz",
+            "ts3fixes: settings on: kVegRetchTest"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kVegRetchTestX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: vegretchtest result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: vegretchtest result (switch off): would 23207=1, fixed 23208=0, topic would 23209=0, topic fixed 23210=0, errors 23200=0"
+          ],
+          "noMatch": [
+            "ts3fixes: vegretchtest result (switch off): would 23207=0, fixed 23208=0, topic would 23209=0, topic fixed 23210=0, errors 23200=0",
+            "ts3fixes: vegretchtest result (switch on): would 23207=1, fixed 23208=1, topic would 23209=0, topic fixed 23210=0, errors 23200=0",
+            "vegretchtest result (switch off): would 23207=1, fixed 23208=0, topic would 23209=0, topic fixed 23210=0, errors 23200=0"
+          ]
+        },
+        "^ts3fixes: vegretchtest result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9][^|]*errors \\d+=0\\b": {
+          "match": [
+            "ts3fixes: vegretchtest result (switch on): would 23207=1, fixed 23208=1, topic would 23209=0, topic fixed 23210=0, errors 23200=0"
+          ],
+          "noMatch": [
+            "ts3fixes: vegretchtest result (switch on): would 23207=1, fixed 23208=0, topic would 23209=0, topic fixed 23210=0, errors 23200=0",
+            "ts3fixes: vegretchtest result (switch off): would 23207=1, fixed 23208=1, topic would 23209=0, topic fixed 23210=0, errors 23200=0",
+            "ts3fixes: vegretchtest result (switch on): would 23207=1, fixed 23208=1, topic would 23209=0, topic fixed 23210=0, errors 23200=3",
+            "vegretchtest result (switch on): would 23207=1, fixed 23208=1, topic would 23209=0, topic fixed 23210=0, errors 23200=0"
+          ]
+        },
+        "^ts3fixes: vegretchtest result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: vegretchtest result (switch on): would 23207=1, fixed 23208=1, topic would 23209=0, topic fixed 23210=0, errors 23200=2"
+          ],
+          "noMatch": [
+            "ts3fixes: vegretchtest result (switch on): would 23207=1, fixed 23208=1, topic would 23209=0, topic fixed 23210=0, errors 23200=0",
+            "ts3fixes: vegretchtest result (switch off): would 23207=1, fixed 23208=0, topic would 23209=0, topic fixed 23210=0, errors 23200=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    },
+    {
+      "id": "force-foodstandveg",
+      "note": "[est 8 min] foodstandveg off then on (runtime switch, default on): EA's ConcessionsStand.GetAvailibleFoodGuids(None, vegetarian); off = EA's outcome (would 23211), on = fixed (fixed 23212).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "foodstandveg-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kFoodStandVeg(, |$)": 1,
+        "^ts3fixes: foodstandveg result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: foodstandveg result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9][^|]*errors \\d+=0\\b": 1
+      },
+      "logForbid": {
+        "^ts3fixes: foodstandveg result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kFoodStandVeg(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kFoodStandVeg, kZzz",
+            "ts3fixes: settings on: kFoodStandVeg"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kFoodStandVegX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: foodstandveg result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: foodstandveg result (switch off): would 23211=1, fixed 23212=0, errors 23200=0"
+          ],
+          "noMatch": [
+            "ts3fixes: foodstandveg result (switch off): would 23211=0, fixed 23212=0, errors 23200=0",
+            "ts3fixes: foodstandveg result (switch on): would 23211=1, fixed 23212=1, errors 23200=0",
+            "foodstandveg result (switch off): would 23211=1, fixed 23212=0, errors 23200=0"
+          ]
+        },
+        "^ts3fixes: foodstandveg result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9][^|]*errors \\d+=0\\b": {
+          "match": [
+            "ts3fixes: foodstandveg result (switch on): would 23211=1, fixed 23212=1, errors 23200=0"
+          ],
+          "noMatch": [
+            "ts3fixes: foodstandveg result (switch on): would 23211=1, fixed 23212=0, errors 23200=0",
+            "ts3fixes: foodstandveg result (switch off): would 23211=1, fixed 23212=1, errors 23200=0",
+            "ts3fixes: foodstandveg result (switch on): would 23211=1, fixed 23212=1, errors 23200=3",
+            "foodstandveg result (switch on): would 23211=1, fixed 23212=1, errors 23200=0"
+          ]
+        },
+        "^ts3fixes: foodstandveg result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: foodstandveg result (switch on): would 23211=1, fixed 23212=1, errors 23200=2"
+          ],
+          "noMatch": [
+            "ts3fixes: foodstandveg result (switch on): would 23211=1, fixed 23212=1, errors 23200=0",
+            "ts3fixes: foodstandveg result (switch off): would 23211=1, fixed 23212=0, errors 23200=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    },
+    {
+      "id": "force-culinarydiscount",
+      "note": "[est 8 min] culinarydiscount off then on (runtime switch, default on): EA's Restaurant.GetCostForSim(npc, 100); off = EA's outcome (would 23213), on = fixed (fixed 23214).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "culinarydiscount-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kCulinaryDiscount(, |$)": 1,
+        "^ts3fixes: culinarydiscount result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: culinarydiscount result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9][^|]*errors \\d+=0\\b": 1
+      },
+      "logForbid": {
+        "^ts3fixes: culinarydiscount result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kCulinaryDiscount(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kCulinaryDiscount, kZzz",
+            "ts3fixes: settings on: kCulinaryDiscount"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kCulinaryDiscountX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: culinarydiscount result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: culinarydiscount result (switch off): would 23213=1, fixed 23214=0, errors 23200=0"
+          ],
+          "noMatch": [
+            "ts3fixes: culinarydiscount result (switch off): would 23213=0, fixed 23214=0, errors 23200=0",
+            "ts3fixes: culinarydiscount result (switch on): would 23213=1, fixed 23214=1, errors 23200=0",
+            "culinarydiscount result (switch off): would 23213=1, fixed 23214=0, errors 23200=0"
+          ]
+        },
+        "^ts3fixes: culinarydiscount result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9][^|]*errors \\d+=0\\b": {
+          "match": [
+            "ts3fixes: culinarydiscount result (switch on): would 23213=1, fixed 23214=1, errors 23200=0"
+          ],
+          "noMatch": [
+            "ts3fixes: culinarydiscount result (switch on): would 23213=1, fixed 23214=0, errors 23200=0",
+            "ts3fixes: culinarydiscount result (switch off): would 23213=1, fixed 23214=1, errors 23200=0",
+            "ts3fixes: culinarydiscount result (switch on): would 23213=1, fixed 23214=1, errors 23200=3",
+            "culinarydiscount result (switch on): would 23213=1, fixed 23214=1, errors 23200=0"
+          ]
+        },
+        "^ts3fixes: culinarydiscount result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: culinarydiscount result (switch on): would 23213=1, fixed 23214=1, errors 23200=2"
+          ],
+          "noMatch": [
+            "ts3fixes: culinarydiscount result (switch on): would 23213=1, fixed 23214=1, errors 23200=0",
+            "ts3fixes: culinarydiscount result (switch off): would 23213=1, fixed 23214=0, errors 23200=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    },
+    {
+      "id": "force-nectarmealstack",
+      "note": "[est 8 min] nectarmealstack off then on (runtime switch, default on): EA's BuffManager.AddElement(Meal) on top of Good Nectar; off = EA's outcome (would 23215), on = fixed (fixed 23216).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "nectarmealstack-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kNectarMealStack(, |$)": 1,
+        "^ts3fixes: nectarmealstack result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: nectarmealstack result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9][^|]*errors \\d+=0\\b": 1
+      },
+      "logForbid": {
+        "^ts3fixes: nectarmealstack result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kNectarMealStack(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kNectarMealStack, kZzz",
+            "ts3fixes: settings on: kNectarMealStack"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kNectarMealStackX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: nectarmealstack result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: nectarmealstack result (switch off): would 23215=1, fixed 23216=0, errors 23200=0"
+          ],
+          "noMatch": [
+            "ts3fixes: nectarmealstack result (switch off): would 23215=0, fixed 23216=0, errors 23200=0",
+            "ts3fixes: nectarmealstack result (switch on): would 23215=1, fixed 23216=1, errors 23200=0",
+            "nectarmealstack result (switch off): would 23215=1, fixed 23216=0, errors 23200=0"
+          ]
+        },
+        "^ts3fixes: nectarmealstack result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9][^|]*errors \\d+=0\\b": {
+          "match": [
+            "ts3fixes: nectarmealstack result (switch on): would 23215=1, fixed 23216=1, errors 23200=0"
+          ],
+          "noMatch": [
+            "ts3fixes: nectarmealstack result (switch on): would 23215=1, fixed 23216=0, errors 23200=0",
+            "ts3fixes: nectarmealstack result (switch off): would 23215=1, fixed 23216=1, errors 23200=0",
+            "ts3fixes: nectarmealstack result (switch on): would 23215=1, fixed 23216=1, errors 23200=3",
+            "nectarmealstack result (switch on): would 23215=1, fixed 23216=1, errors 23200=0"
+          ]
+        },
+        "^ts3fixes: nectarmealstack result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: nectarmealstack result (switch on): would 23215=1, fixed 23216=1, errors 23200=2"
+          ],
+          "noMatch": [
+            "ts3fixes: nectarmealstack result (switch on): would 23215=1, fixed 23216=1, errors 23200=0",
+            "ts3fixes: nectarmealstack result (switch off): would 23215=1, fixed 23216=0, errors 23200=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    },
+    {
+      "id": "force-favfoodrange",
+      "note": "[est 8 min] favfoodrange off then on (runtime switch, default on): EA's SimDescription.RandomizePreferences x300, preferences restored; off = EA's outcome (would 23219), on = fixed (fixed 23220).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "favfoodrange-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kFavFoodRange(, |$)": 1,
+        "^ts3fixes: favfoodrange result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: favfoodrange result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9][^|]*errors \\d+=0\\b": 1
+      },
+      "logForbid": {
+        "^ts3fixes: favfoodrange result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kFavFoodRange(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kFavFoodRange, kZzz",
+            "ts3fixes: settings on: kFavFoodRange"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kFavFoodRangeX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: favfoodrange result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: favfoodrange result (switch off): would 23219=1, fixed 23220=0, errors 23200=0"
+          ],
+          "noMatch": [
+            "ts3fixes: favfoodrange result (switch off): would 23219=0, fixed 23220=0, errors 23200=0",
+            "ts3fixes: favfoodrange result (switch on): would 23219=1, fixed 23220=1, errors 23200=0",
+            "favfoodrange result (switch off): would 23219=1, fixed 23220=0, errors 23200=0"
+          ]
+        },
+        "^ts3fixes: favfoodrange result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9][^|]*errors \\d+=0\\b": {
+          "match": [
+            "ts3fixes: favfoodrange result (switch on): would 23219=1, fixed 23220=1, errors 23200=0"
+          ],
+          "noMatch": [
+            "ts3fixes: favfoodrange result (switch on): would 23219=1, fixed 23220=0, errors 23200=0",
+            "ts3fixes: favfoodrange result (switch off): would 23219=1, fixed 23220=1, errors 23200=0",
+            "ts3fixes: favfoodrange result (switch on): would 23219=1, fixed 23220=1, errors 23200=3",
+            "favfoodrange result (switch on): would 23219=1, fixed 23220=1, errors 23200=0"
+          ]
+        },
+        "^ts3fixes: favfoodrange result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: favfoodrange result (switch on): would 23219=1, fixed 23220=1, errors 23200=2"
+          ],
+          "noMatch": [
+            "ts3fixes: favfoodrange result (switch on): would 23219=1, fixed 23220=1, errors 23200=0",
+            "ts3fixes: favfoodrange result (switch off): would 23219=1, fixed 23220=0, errors 23200=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}
