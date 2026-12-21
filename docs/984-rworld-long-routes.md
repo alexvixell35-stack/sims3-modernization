@@ -162,3 +162,9 @@ Siblings (two more rules in `tools/static/rworld-siblings.semgrep.yml`):
 | `islandmemoverify` | off | 6656 | diagnostic |
 
 Offline: `tools/selftest/rworld` (RworldCore). Spare slots 6639, 6644, 6651, 6658-6659.
+
+### 7.1 Forced repros (2026-12-21)
+Queue `tools/harness/queues/force-pr922-1221.json` runs one job per repro: `landmemo-force`, `islandmemo-force`, `mailroute-force`, `lockvisit-force`, `limoleak-force`, `vehpick-force` (repros.json). Each job turns the switch (and its hh variant) off, then on, at runtime. Every hook installs at load, so the default package is used.
+Each arm calls the fix's `<Sw>Check` force step and then its `result` line, `<sw> result (switch on|off): would <slot>=n, fixed <slot>=n, errors <slot>=n`, written to the log. New would counters: landmemo 26220, islandmemo 26221. The other fixes already had would counters (6632, 6637, 6642, 6648).
+lockvisit passes EA's failed GoToLot result to the hook instead of replaying the route. limoleak gives an NPC EA's ScamArtist career at level 8 (needs Supernatural, Baseline-BP-Spring). The verify switches stay exempt because they are diagnostics.
+Built from code, not yet run in game.

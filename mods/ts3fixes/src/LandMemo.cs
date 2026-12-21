@@ -29,7 +29,7 @@ namespace Ts3Fixes
     // against EA's call and counts a difference].
     // Counters: [6620] calls, [6621] EA calls (misses, bypasses, verify), [6622] hits, [6623] microseconds in EA calls,
     // [6624] largest EA call (us), [6625] EA calls >= 50 ms, [6626] verify mismatches, [6627] calls not memoable (not live,
-    // worker, houseboat lot), [6628] table clears, [6629] errors.
+    // worker, houseboat lot), [6628] table clears, [6629] errors, [26220] would (switch off, live mode, sim thread).
     public static partial class Fixes
     {
         static readonly int kSwLandMemo = SwSlot("landmemo");
@@ -72,7 +72,13 @@ namespace Ts3Fixes
             {
                 int[] c = PatchCounters();
                 c[6620]++;
-                if (!SwOn(kSwLandMemo)) return LandEa(pos1, pos2, c);
+                if (!SwOn(kSwLandMemo))
+                {
+                    // [26220] would: a call the memo would take (live mode, sim thread); the houseboat test (two lot lookups) is
+                    // skipped here so the off path costs no more than EA's
+                    if (GameStates.IsLiveState && !OnWorker()) c[26220]++;
+                    return LandEa(pos1, pos2, c);
+                }
                 LandKey k = new LandKey();
                 LandRow row = null;
                 long now = 0;
@@ -164,7 +170,7 @@ namespace Ts3Fixes
         public static object LandMemoCheck(string what)
         {
             string counters = LandCounters();
-            if (what == "result") return counters;
+            if (what == "result") return RwResult("landmemo", ShortcutOn("landmemo"), 26220, 6622, 6629, "; " + counters);
             if (what != "run") return "landmemo <run|result>";
             bool on = ShortcutOn("landmemo");
             string missing = sLandReady ? "" : "World.ArePointsConnectedByLand swap";

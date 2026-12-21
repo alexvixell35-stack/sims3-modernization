@@ -52,7 +52,8 @@ namespace Ts3Fixes
     // every lot GetNearestLot tests (docs/677 stall leaf). Fix: the answer is kept per lot; the table is cleared when an
     // UnchartedIslandMarker starts up or is destroyed (object add / remove, lot placement), at build/buy exit, on any call
     // outside live mode and at world quit. Sim thread only. islandmemoverify counts a kept answer that differs from EA's.
-    // Counters: [6652] calls, [6653] EA calls, [6654] hits, [6655] clears, [6656] verify mismatches, [6657] errors.
+    // Counters: [6652] calls, [6653] EA calls, [6654] hits, [6655] clears, [6656] verify mismatches, [6657] errors,
+    // [26221] would (switch off, live mode, sim thread).
     public static partial class Fixes
     {
         static readonly int kSwLimoLeak = SwSlot("limoleak");
@@ -268,7 +269,12 @@ namespace Ts3Fixes
             {
                 int[] c = PatchCounters();
                 c[6652]++;
-                if (lot == null || !SwOn(kSwIslandMemo) || OnWorker()) { c[6653]++; return HasOrig(lot); }
+                if (lot == null || !SwOn(kSwIslandMemo) || OnWorker())
+                {
+                    if (lot != null && !OnWorker() && GameStates.IsLiveState) c[26221]++;  // would: a memoable call with the switch off
+                    c[6653]++;
+                    return HasOrig(lot);
+                }
                 bool kept;
                 try
                 {

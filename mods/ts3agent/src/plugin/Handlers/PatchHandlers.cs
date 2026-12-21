@@ -207,6 +207,7 @@ namespace Ts3Agent
                     "lockvisit_recorded", "lockvisit_refused", "lockvisit_hh_left", "lockvisit_would", "lockvisit_dropped", "lockvisit_errors", null,
                     "islandmemo_calls", "islandmemo_ea_calls", "islandmemo_hits", "islandmemo_clears", "islandmemo_verify_mismatch", "islandmemo_errors" };
                 if (c.Length > 6657) for (int i = 0; i < rl.Length; i++) if (rl[i] != null) r[rl[i]] = c[6635 + i];
+                if (c.Length > 26221) { r["landmemo_would"] = c[26220]; r["islandmemo_would"] = c[26221]; } // LandMemo.cs / RworldLeads.cs (#922 repro-1221)
             }
             if (c.Length > 5123) { r["castfill_fills"] = c[5120]; r["castfill_tiles"] = c[5121]; r["castfill_yields"] = c[5122]; r["castfill_names_skipped"] = c[5123]; }
             if (c.Length > 61) { r["casgrid_fills"] = c[59]; r["casmemo_hits"] = c[60]; r["casmemo_lookups"] = c[61]; } // CAS hair/makeup incremental fills, hair preset cache (docs/21)

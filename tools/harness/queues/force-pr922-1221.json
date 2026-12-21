@@ -1,0 +1,379 @@
+{
+  "note": "PR #922 (post/rworld-1204) forced repros, 2026-12-21: landmemo, islandmemo, mailroute(+hh), lockvisit(+hh), limoleak, vehpick(+hh); each switch off then on at runtime in one load (the docs/984 hooks install at every load, so the default package is used). landmemoverify and islandmemoverify stay exempt (diagnostics). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-landmemo",
+      "note": "[est 8 min] forced repro landmemo-force: landmemo off then on at runtime (the hooks install at every load, no proof package). Pass: off arm 'verdict: BROKEN' + would counter, on arm 'verdict: FIXED' + fixed counter, errors 0.",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "landmemo-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: landmemo result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: landmemo result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: landmemo result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: landmemo result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: landmemo result (switch off): would 26220=2, fixed 6622=0, errors 6629=0; landmemo: calls 80, EA calls 60 (300 ms, largest 150 ms, 2 of 50 ms or more), hits 20, verify mismatches 0, not memoable 0, clears 0, errors 0, rows 20"
+          ],
+          "noMatch": [
+            "landmemo result (switch off): would 26220=2, fixed 6622=0, errors 6629=0; landmemo: calls 80, EA calls 60 (300 ms, largest 150 ms, 2 of 50 ms or more), hits 20, verify mismatches 0, not memoable 0, clears 0, errors 0, rows 20",
+            "ts3fixes: landmemo result (switch off): would 26220=0, fixed 6622=0, errors 6629=0; landmemo: calls 80, EA calls 60 (300 ms, largest 150 ms, 2 of 50 ms or more), hits 20, verify mismatches 0, not memoable 0, clears 0, errors 0, rows 20",
+            "ts3fixes: landmemo result (switch on): would 26220=2, fixed 6622=2, errors 6629=0; landmemo: calls 80, EA calls 60 (300 ms, largest 150 ms, 2 of 50 ms or more), hits 20, verify mismatches 0, not memoable 0, clears 0, errors 0, rows 20"
+          ]
+        },
+        "^ts3fixes: landmemo result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: landmemo result (switch on): would 26220=2, fixed 6622=2, errors 6629=0; landmemo: calls 80, EA calls 60 (300 ms, largest 150 ms, 2 of 50 ms or more), hits 20, verify mismatches 0, not memoable 0, clears 0, errors 0, rows 20"
+          ],
+          "noMatch": [
+            "landmemo result (switch on): would 26220=2, fixed 6622=2, errors 6629=0; landmemo: calls 80, EA calls 60 (300 ms, largest 150 ms, 2 of 50 ms or more), hits 20, verify mismatches 0, not memoable 0, clears 0, errors 0, rows 20",
+            "ts3fixes: landmemo result (switch on): would 26220=2, fixed 6622=0, errors 6629=0; landmemo: calls 80, EA calls 60 (300 ms, largest 150 ms, 2 of 50 ms or more), hits 20, verify mismatches 0, not memoable 0, clears 0, errors 0, rows 20",
+            "ts3fixes: landmemo result (switch off): would 26220=2, fixed 6622=0, errors 6629=0; landmemo: calls 80, EA calls 60 (300 ms, largest 150 ms, 2 of 50 ms or more), hits 20, verify mismatches 0, not memoable 0, clears 0, errors 0, rows 20"
+          ]
+        },
+        "^ts3fixes: landmemo result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: landmemo result (switch on): would 26220=2, fixed 6622=2, errors 6629=1; landmemo: calls 80, EA calls 60 (300 ms, largest 150 ms, 2 of 50 ms or more), hits 20, verify mismatches 0, not memoable 0, clears 0, errors 0, rows 20"
+          ],
+          "noMatch": [
+            "ts3fixes: landmemo result (switch on): would 26220=2, fixed 6622=2, errors 6629=0; landmemo: calls 80, EA calls 60 (300 ms, largest 150 ms, 2 of 50 ms or more), hits 20, verify mismatches 0, not memoable 0, clears 0, errors 0, rows 20"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    },
+    {
+      "id": "force-islandmemo",
+      "note": "[est 6 min] forced repro islandmemo-force: islandmemo off then on at runtime (the hooks install at every load, no proof package). Pass: off arm 'verdict: BROKEN' + would counter, on arm 'verdict: FIXED' + fixed counter, errors 0.",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "islandmemo-force"
+      },
+      "timeoutMin": 16,
+      "logRequire": {
+        "^ts3fixes: islandmemo result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: islandmemo result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: islandmemo result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: islandmemo result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: islandmemo result (switch off): would 26221=2, fixed 6654=0, errors 6657=0, calls 6652=480, EA calls 6653=360"
+          ],
+          "noMatch": [
+            "islandmemo result (switch off): would 26221=2, fixed 6654=0, errors 6657=0, calls 6652=480, EA calls 6653=360",
+            "ts3fixes: islandmemo result (switch off): would 26221=0, fixed 6654=0, errors 6657=0, calls 6652=480, EA calls 6653=360",
+            "ts3fixes: islandmemo result (switch on): would 26221=2, fixed 6654=2, errors 6657=0, calls 6652=480, EA calls 6653=360"
+          ]
+        },
+        "^ts3fixes: islandmemo result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: islandmemo result (switch on): would 26221=2, fixed 6654=2, errors 6657=0, calls 6652=480, EA calls 6653=360"
+          ],
+          "noMatch": [
+            "islandmemo result (switch on): would 26221=2, fixed 6654=2, errors 6657=0, calls 6652=480, EA calls 6653=360",
+            "ts3fixes: islandmemo result (switch on): would 26221=2, fixed 6654=0, errors 6657=0, calls 6652=480, EA calls 6653=360",
+            "ts3fixes: islandmemo result (switch off): would 26221=2, fixed 6654=0, errors 6657=0, calls 6652=480, EA calls 6653=360"
+          ]
+        },
+        "^ts3fixes: islandmemo result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: islandmemo result (switch on): would 26221=2, fixed 6654=2, errors 6657=1, calls 6652=480, EA calls 6653=360"
+          ],
+          "noMatch": [
+            "ts3fixes: islandmemo result (switch on): would 26221=2, fixed 6654=2, errors 6657=0, calls 6652=480, EA calls 6653=360"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    },
+    {
+      "id": "force-mailroute",
+      "note": "[est 5 min] forced repro mailroute-force: mailroute, mailroutehh off then on at runtime (the hooks install at every load, no proof package). Pass: off arm 'verdict: BROKEN' + would counter, on arm 'verdict: FIXED' + fixed counter, errors 0.",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "mailroute-force"
+      },
+      "timeoutMin": 15,
+      "logRequire": {
+        "^ts3fixes: mailroute result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: mailroute result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: mailroute result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: mailroute result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: mailroute result (switch off): would 6642=2, fixed 6640=0, errors 6643=0, household left 6641=0"
+          ],
+          "noMatch": [
+            "mailroute result (switch off): would 6642=2, fixed 6640=0, errors 6643=0, household left 6641=0",
+            "ts3fixes: mailroute result (switch off): would 6642=0, fixed 6640=0, errors 6643=0, household left 6641=0",
+            "ts3fixes: mailroute result (switch on): would 6642=2, fixed 6640=2, errors 6643=0, household left 6641=0"
+          ]
+        },
+        "^ts3fixes: mailroute result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: mailroute result (switch on): would 6642=2, fixed 6640=2, errors 6643=0, household left 6641=0"
+          ],
+          "noMatch": [
+            "mailroute result (switch on): would 6642=2, fixed 6640=2, errors 6643=0, household left 6641=0",
+            "ts3fixes: mailroute result (switch on): would 6642=2, fixed 6640=0, errors 6643=0, household left 6641=0",
+            "ts3fixes: mailroute result (switch off): would 6642=2, fixed 6640=0, errors 6643=0, household left 6641=0"
+          ]
+        },
+        "^ts3fixes: mailroute result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: mailroute result (switch on): would 6642=2, fixed 6640=2, errors 6643=1, household left 6641=0"
+          ],
+          "noMatch": [
+            "ts3fixes: mailroute result (switch on): would 6642=2, fixed 6640=2, errors 6643=0, household left 6641=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    },
+    {
+      "id": "force-lockvisit",
+      "note": "[est 5 min] forced repro lockvisit-force: lockvisit, lockvisithh off then on at runtime (the hooks install at every load, no proof package). Pass: off arm 'verdict: BROKEN' + would counter, on arm 'verdict: FIXED' + fixed counter, errors 0.",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "lockvisit-force"
+      },
+      "timeoutMin": 15,
+      "logRequire": {
+        "^ts3fixes: lockvisit result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: lockvisit result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: lockvisit result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: lockvisit result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: lockvisit result (switch off): would 6648=2, fixed 6646=0, errors 6650=0, recorded 6645=3, household left 6647=0"
+          ],
+          "noMatch": [
+            "lockvisit result (switch off): would 6648=2, fixed 6646=0, errors 6650=0, recorded 6645=3, household left 6647=0",
+            "ts3fixes: lockvisit result (switch off): would 6648=0, fixed 6646=0, errors 6650=0, recorded 6645=3, household left 6647=0",
+            "ts3fixes: lockvisit result (switch on): would 6648=2, fixed 6646=2, errors 6650=0, recorded 6645=3, household left 6647=0"
+          ]
+        },
+        "^ts3fixes: lockvisit result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: lockvisit result (switch on): would 6648=2, fixed 6646=2, errors 6650=0, recorded 6645=3, household left 6647=0"
+          ],
+          "noMatch": [
+            "lockvisit result (switch on): would 6648=2, fixed 6646=2, errors 6650=0, recorded 6645=3, household left 6647=0",
+            "ts3fixes: lockvisit result (switch on): would 6648=2, fixed 6646=0, errors 6650=0, recorded 6645=3, household left 6647=0",
+            "ts3fixes: lockvisit result (switch off): would 6648=2, fixed 6646=0, errors 6650=0, recorded 6645=3, household left 6647=0"
+          ]
+        },
+        "^ts3fixes: lockvisit result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: lockvisit result (switch on): would 6648=2, fixed 6646=2, errors 6650=1, recorded 6645=3, household left 6647=0"
+          ],
+          "noMatch": [
+            "ts3fixes: lockvisit result (switch on): would 6648=2, fixed 6646=2, errors 6650=0, recorded 6645=3, household left 6647=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    },
+    {
+      "id": "force-limoleak",
+      "note": "[est 5 min] forced repro limoleak-force: limoleak off then on at runtime (the hooks install at every load, no proof package). Pass: off arm 'verdict: BROKEN' + would counter, on arm 'verdict: FIXED' + fixed counter, errors 0.",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "limoleak-force"
+      },
+      "timeoutMin": 15,
+      "logRequire": {
+        "^ts3fixes: limoleak result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: limoleak result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: limoleak result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: limoleak result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: limoleak result (switch off): would 6637=2, fixed 6635=0, errors 6638=0, left 6636=0"
+          ],
+          "noMatch": [
+            "limoleak result (switch off): would 6637=2, fixed 6635=0, errors 6638=0, left 6636=0",
+            "ts3fixes: limoleak result (switch off): would 6637=0, fixed 6635=0, errors 6638=0, left 6636=0",
+            "ts3fixes: limoleak result (switch on): would 6637=2, fixed 6635=2, errors 6638=0, left 6636=0"
+          ]
+        },
+        "^ts3fixes: limoleak result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: limoleak result (switch on): would 6637=2, fixed 6635=2, errors 6638=0, left 6636=0"
+          ],
+          "noMatch": [
+            "limoleak result (switch on): would 6637=2, fixed 6635=2, errors 6638=0, left 6636=0",
+            "ts3fixes: limoleak result (switch on): would 6637=2, fixed 6635=0, errors 6638=0, left 6636=0",
+            "ts3fixes: limoleak result (switch off): would 6637=2, fixed 6635=0, errors 6638=0, left 6636=0"
+          ]
+        },
+        "^ts3fixes: limoleak result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: limoleak result (switch on): would 6637=2, fixed 6635=2, errors 6638=1, left 6636=0"
+          ],
+          "noMatch": [
+            "ts3fixes: limoleak result (switch on): would 6637=2, fixed 6635=2, errors 6638=0, left 6636=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    },
+    {
+      "id": "force-vehpick",
+      "note": "[est 5 min] forced repro vehpick-force: vehpick, vehpickhh off then on at runtime (the hooks install at every load, no proof package). Pass: off arm 'verdict: BROKEN' + would counter, on arm 'verdict: FIXED' + fixed counter, errors 0.",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "vehpick-force"
+      },
+      "timeoutMin": 15,
+      "logRequire": {
+        "^ts3fixes: vehpick result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: vehpick result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: vehpick result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: vehpick result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: vehpick result (switch off): would 6632=2, fixed 6630=0, errors 6634=0, household left 6631=0; vehpick: bike hidden 2"
+          ],
+          "noMatch": [
+            "vehpick result (switch off): would 6632=2, fixed 6630=0, errors 6634=0, household left 6631=0; vehpick: bike hidden 2",
+            "ts3fixes: vehpick result (switch off): would 6632=0, fixed 6630=0, errors 6634=0, household left 6631=0; vehpick: bike hidden 2",
+            "ts3fixes: vehpick result (switch on): would 6632=2, fixed 6630=2, errors 6634=0, household left 6631=0; vehpick: bike hidden 2"
+          ]
+        },
+        "^ts3fixes: vehpick result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: vehpick result (switch on): would 6632=2, fixed 6630=2, errors 6634=0, household left 6631=0; vehpick: bike hidden 2"
+          ],
+          "noMatch": [
+            "vehpick result (switch on): would 6632=2, fixed 6630=2, errors 6634=0, household left 6631=0; vehpick: bike hidden 2",
+            "ts3fixes: vehpick result (switch on): would 6632=2, fixed 6630=0, errors 6634=0, household left 6631=0; vehpick: bike hidden 2",
+            "ts3fixes: vehpick result (switch off): would 6632=2, fixed 6630=0, errors 6634=0, household left 6631=0; vehpick: bike hidden 2"
+          ]
+        },
+        "^ts3fixes: vehpick result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: vehpick result (switch on): would 6632=2, fixed 6630=2, errors 6634=1, household left 6631=0; vehpick: bike hidden 2"
+          ],
+          "noMatch": [
+            "ts3fixes: vehpick result (switch on): would 6632=2, fixed 6630=2, errors 6634=0, household left 6631=0; vehpick: bike hidden 2"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

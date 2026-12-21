@@ -114,7 +114,8 @@ namespace Ts3Fixes
         public static object VehPickCheck(string what)
         {
             string counters = VpCounters();
-            if (what == "result") return counters;
+            if (what == "result") return RwResult("vehpick", ShortcutOn("vehpick"), 6632, 6630, 6634, ", household left 6631=" + PatchCounters()[6631] + "; " + counters);
+            if (what == "force") return VehPickForce();
             if (what != "run") return "vehpick <run|result>";
             bool on = ShortcutOn("vehpick") && ShortcutOn("vehpickhh");
             string missing = sVehPickReady ? "" : "Sim.GetOwnedAndUsableVehicle swap";
