@@ -255753,5 +255753,233 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "owprobespawn-force",
+    "bug": "EA checks NPC spawn spots with PlumbBob.SelectedActor.IsPointInLotSafelyRoutable (Service.CreateSim, SimDescription.Instantiate, Role.StartRole), so NRaas Overwatch's Stuck Check V2 (StuckCheck.OnPostPlan) counts each failed spawn-spot plan as the selected Sim's own route failure and resets a sleeping player Sim (player log 2026-12-12, docs/2075)",
+    "fix": "ts3fixes owprobespawn (OverwatchProbe.cs, tuning kOverwatchIgnoreSpawnProbes, default off; with owprobeplans on): a check of a spot more than 1.5 m from the Sim is marked like a stuck-check probe and Overwatch's OnPostPlan skips its plans",
+    "save": "Baseline-BP-Spring (NRaas Overwatch in the test set; any world with lots away from the selected Sim)",
+    "note": "Case trace: Service.CreateSim tries the NPC door slots and then FindGoodLocation from each lot corner, each time calling selectedActor.IsPointInLotSafelyRoutable(lot, spot); that body plans one route (SimRoutingComponent.CreateRouteAsAdult, the selected Sim as follower) from the spot to the lot's 4 corners and 4 edge midpoints, and every plan goes through Route.PostPlanCallback to Overwatch's StuckCheck.OnPostPlan, which counts failures against the follower. There is no other caller-side guard. The force makes that exact call on the selected Sim for a spot on another lot (EA FindGoodLocation from the lot centre, as CreateSim's fallback), a fresh lot per arm so no verdict cache answers without a plan. Off: left counted (would 9811), plans reach Overwatch (293 unchanged); on: marked (9810) and the plans hidden (293 up). Needs Overwatch: setup fails the job when its OnPostPlan is not patched. Built 2026-12-21 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off would 9811 up, hidden 293 unchanged; on fixed 9810 up and owprobeplans_hidden 293 up; errors 24640 = 0.",
+    "switches": [
+      "owprobespawn"
+    ],
+    "steps": [
+      {
+        "cmd": "setup_sims",
+        "args": {
+          "sims": [
+            "active"
+          ]
+        },
+        "setup": true,
+        "waitS": 5,
+        "note": "the selected Sim stands still with motives up"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.OwProbeSpawnCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "setup": true,
+        "mustMatch": "OnPostPlan patched True, owprobeplans True",
+        "note": "gate: Overwatch's OnPostPlan is patched and owprobeplans is on (else the case cannot happen)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "owprobespawn": false
+        },
+        "waitS": 1,
+        "note": "arm off (owprobeplans stays on)",
+        "mustMatch": "\"owprobespawn\":false"
+      },
+      {
+        "cmd": "owprobespawn_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: the selected Sim and a fresh lot away from it, a spot on it from EA FindGoodLocation; fails the job when Overwatch OnPostPlan is not patched",
+        "mustMatch": "\"sim\":"
+      },
+      {
+        "cmd": "owprobespawn_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: EA Sim.IsPointInLotSafelyRoutable(lot, spot) on the selected Sim, the spawn check Service.CreateSim makes",
+        "mustMatch": "\"routable\":"
+      },
+      {
+        "cmd": "owprobespawn_force",
+        "args": {
+          "op": "read"
+        },
+        "waitS": 1,
+        "note": "off arm verdict",
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.OwProbeSpawnCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "owprobespawn": true
+        },
+        "waitS": 1,
+        "note": "arm on",
+        "mustMatch": "\"owprobespawn\":true"
+      },
+      {
+        "cmd": "owprobespawn_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: the selected Sim and a fresh lot away from it, a spot on it from EA FindGoodLocation; fails the job when Overwatch OnPostPlan is not patched",
+        "mustMatch": "\"sim\":"
+      },
+      {
+        "cmd": "owprobespawn_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: EA Sim.IsPointInLotSafelyRoutable(lot, spot) on the selected Sim, the spawn check Service.CreateSim makes",
+        "mustMatch": "\"routable\":"
+      },
+      {
+        "cmd": "owprobespawn_force",
+        "args": {
+          "op": "read"
+        },
+        "waitS": 1,
+        "note": "on arm verdict",
+        "mustMatch": "\\(switch on\\).*verdict: FIXED"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.OwProbeSpawnCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "owprobespawn": false
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "owprobespawn": false
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\"sim\":": {
+        "match": [
+          "{\"sim\":\"Ann Lee\",\"lot\":\"Willow (1234)\",\"distance\":48.2}"
+        ],
+        "noMatch": [
+          "owprobespawn_force: no selected Sim in the world"
+        ]
+      },
+      "\"routable\":": {
+        "match": [
+          "{\"routable\":true}",
+          "{\"routable\":false}"
+        ],
+        "noMatch": [
+          "owprobespawn_force: run op setup first"
+        ]
+      },
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "owprobespawn force (switch off): Ann Lee (selected) checks a spot 48.2 m away on lot 1234, routable True; left counted for Overwatch 1, marked 0, plans hidden 0, errors 0; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "owprobespawn force (switch on): Ann Lee (selected) checks a spot 61.0 m away on lot 1240, routable True; left counted for Overwatch 0, marked 1, plans hidden 1, errors 0; verdict: FIXED",
+          "owprobespawn force (switch off): Ann Lee (selected) checks a spot 48.2 m away on lot 1234, routable True; left counted for Overwatch 1, marked 0, plans hidden 0, errors 0; verdict: NOBUG"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "owprobespawn force (switch on): Ann Lee (selected) checks a spot 61.0 m away on lot 1240, routable True; left counted for Overwatch 0, marked 1, plans hidden 1, errors 0; verdict: FIXED"
+        ],
+        "noMatch": [
+          "owprobespawn force (switch off): Ann Lee (selected) checks a spot 48.2 m away on lot 1234, routable True; left counted for Overwatch 1, marked 0, plans hidden 0, errors 0; verdict: BROKEN",
+          "owprobespawn force (switch on): Ann Lee (selected) checks a spot 61.0 m away on lot 1240, routable True; left counted for Overwatch 0, marked 1, plans hidden 1, errors 0; verdict: NOBUG"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "owprobespawn result (switch off): would 9811=1, fixed 9810=0, errors 24640=0, hidden plans 293=0"
+        ],
+        "noMatch": [
+          "owprobespawn result (switch on): would 9811=1, fixed 9810=1, errors 24640=0, hidden plans 293=1",
+          "owprobespawn result (switch off): would 9811=0, fixed 9810=0, errors 24640=0, hidden plans 293=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "owprobespawn result (switch on): would 9811=1, fixed 9810=1, errors 24640=0, hidden plans 293=1"
+        ],
+        "noMatch": [
+          "owprobespawn result (switch off): would 9811=1, fixed 9810=0, errors 24640=0, hidden plans 293=0",
+          "owprobespawn result (switch on): would 9811=1, fixed 9810=1, errors 24640=1, hidden plans 293=1",
+          "owprobespawn result (switch on): would 9811=2, fixed 9810=0, errors 24640=0, hidden plans 293=0"
+        ]
+      },
+      "\"owprobespawn\":false": {
+        "match": [
+          "{\"owprobespawn\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"owprobespawn\":true}"
+        ]
+      },
+      "\"owprobespawn\":true": {
+        "match": [
+          "{\"owprobespawn\":true}"
+        ],
+        "noMatch": [
+          "{\"owprobespawn\":false}"
+        ]
+      },
+      "OnPostPlan patched True, owprobeplans True": {
+        "match": [
+          "owprobespawn: Overwatch OnPostPlan patched True, owprobeplans True; would 9811=0, fixed 9810=0, errors 24640=0, hidden plans 293=0"
+        ],
+        "noMatch": [
+          "owprobespawn: Overwatch OnPostPlan patched False, owprobeplans True; would 9811=0, fixed 9810=0, errors 24640=0, hidden plans 293=0"
+        ]
+      }
+    }
   }
 ]

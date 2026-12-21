@@ -31,10 +31,11 @@ own ScriptError lists `OnPostPlan / FailedBecauseDestinationPortalLocked / 13` w
 
 **Counters** 9810 spawn-spot probes marked (hidden from Overwatch; the hidden plans themselves add to [293]
 `owprobeplans_hidden`), 9811 spawn-spot probes left counted (`owprobespawn` or `owprobeplans` off). Reservation
-`fixes-9810` (9812 spare).
+`fixes-9810` (9812 spare). 24640 errors (block `fixes-24640`). Counter dump: `owprobespawn_would` (9811),
+`owprobespawn_fixed` (9810), `owprobespawn_errors` (24640). `OwProbeSpawnCheck("result")` writes one line to ts3native.log.
 
 **Proof.** Self-test `tools/selftest/owprobe` (+11 checks: the 1.5 m limit both sides, switch table, the per-task mark
-nested in a stuck-check mark). Not run in game. fix-repro-check EXEMPT: a forced repro needs NRaas Overwatch in the test
-set, a placed NPC whose spawn checks fail, and the selected Sim standing still for Overwatch's count. No agent step
-sets that up cheaply. Judge it in a soak with Overwatch by 9810 > 0, `owprobeplans_hidden` rising with it, and no
-Overwatch reset of the selected Sim with `OnPostPlan` under `Service.CreateSim` in its ScriptError.
+nested in a stuck-check mark). Forced repro `owprobespawn-force`, queue `tools/harness/queues/force-pr1156-1221.json`.
+The agent step `owprobespawn_force` makes EA's spawn check on the selected Sim for a spot on another lot. Off: 9811
+goes up and no plan is hidden. On: 9810 and 293 go up. It needs NRaas Overwatch loaded; without it the setup fails the
+job. Built from code, not yet run in game.

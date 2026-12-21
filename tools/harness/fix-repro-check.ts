@@ -382,7 +382,6 @@ export const EXEMPT: Record<string, string> = {
   beeperend: 'docs/978: needs a Medical / LawEnforcement Sim of beeper level with a pager call-out that ends while the Sim is outside the work interaction (no agent step forces the beeper alarm yet); EA path read in the decompile; rule BeeperEndCore.End offline in tools/selftest/career2, handles and swaps by BeeperEndCheck',
   beeperendhh: 'household gate of beeperend (docs/978), same rule and check',
   skipworkstale: 'docs/978 section 4: needs a teen leaving a part-time job or school in the 30 sim-minutes after the shift start (no agent step drives the quit yet); rule SkipWorkStaleCore.Fire offline in tools/selftest/career2, handle and swap by SkipWorkStaleCheck',
-  owprobespawn: 'docs/2075: sub-switch of owprobeplans; needs NRaas Overwatch in the test set, an NPC placed by EA (service, role, Instantiate) whose spot checks fail with the selected Sim standing still long enough for Overwatch to count, no agent step forces that; rule OverwatchProbeCore.SpawnVerdict in tools/selftest/owprobe; judged by the counters 9810/9811 next to owprobeplans_hidden in soaks',
   medalarmnull: 'docs/979: needs a doctor of emergency level (Ambitions) with a rolled emergency alarm whose description is disposed with no Sim object; EA path is a NullReferenceException read in the decompile; rule MedAlarmNullCore.Remove offline in tools/selftest/career2, census by MedAlarmNullCheck',
 };
 

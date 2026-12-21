@@ -63,19 +63,45 @@ namespace Ts3Fixes
         // Overwatch: 13 of them reset a sleeping player Sim (player log 2026-12-12). A check of a spot away from the Sim is
         // marked like a stuck-check probe; the Sim's own-spot checks stay counted. true = marked: the caller runs
         // OwProbeExit(id, task) in its finally.
+        // Counters: [9810] marked (fixed), [9811] left counted (would: owprobespawn or owprobeplans off), [24640] errors.
+        // The detection (distance from the Sim) is read-only and runs the same way on and off.
+        const int kOwsMarked = 9810, kOwsWould = 9811, kOwsErrors = 24640;
         static bool OwSpawnEnter(Sim sim, Vector3 pos, out ulong id, out ulong task)
         {
             id = task = 0;
             if (sim == null || !sOwPostPlanHooked) return false;  // Overwatch's OnPostPlan not patched: nothing to hide from
-            int v = OverwatchProbeCore.SpawnVerdict(ShortcutOn("owprobespawn"), ShortcutOn("owprobeplans"), (sim.Position - pos).Length());
-            if (v == 0) return false;
             int[] c = PatchCounters();
-            if (v == 2) { c[9811]++; return false; }
-            c[9810]++;
-            id = sim.ObjectId.Value;
-            task = Simulator.CurrentTask.Value;
-            sOwProbe.Enter(id, task);
-            return true;
+            try
+            {
+                int v = OverwatchProbeCore.SpawnVerdict(ShortcutOn("owprobespawn"), ShortcutOn("owprobeplans"), (sim.Position - pos).Length());
+                if (v == 0) return false;
+                if (v == 2) { c[kOwsWould]++; return false; }
+                id = sim.ObjectId.Value;
+                task = Simulator.CurrentTask.Value;
+                sOwProbe.Enter(id, task);
+                c[kOwsMarked]++;
+                return true;
+            }
+            catch (ResetException) { throw; }
+            catch (Exception) { c[kOwsErrors]++; id = task = 0; return false; }  // a destroyed Sim: EA's check runs counted
+        }
+
+        // reflect_call Ts3Fixes.Fixes.OwProbeSpawnCheck ["result"]: one line
+        // "owprobespawn result (switch on|off): would 9811=, fixed 9810=, errors 24640=, hidden plans 293=" (also to ts3native.log).
+        // "run": the same counters plus whether Overwatch's OnPostPlan is patched (without it the fix never acts).
+        public static object OwProbeSpawnCheck(string what)
+        {
+            int[] c = PatchCounters();
+            string counters = "would " + kOwsWould + "=" + c[kOwsWould] + ", fixed " + kOwsMarked + "=" + c[kOwsMarked] + ", errors " + kOwsErrors
+                + "=" + c[kOwsErrors] + ", hidden plans 293=" + c[293];
+            if (what == "result")
+            {
+                string line = "owprobespawn result (switch " + (ShortcutOn("owprobespawn") ? "on" : "off") + "): " + counters;
+                DiagLine(line);
+                return line;
+            }
+            if (what != "run") return "owprobespawn <run|result>";
+            return "owprobespawn: Overwatch OnPostPlan patched " + sOwPostPlanHooked + ", owprobeplans " + ShortcutOn("owprobeplans") + "; " + counters;
         }
 
         public static class OwPostPlanHook

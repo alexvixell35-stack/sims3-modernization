@@ -532,7 +532,7 @@ namespace Ts3Agent
             }
             if (c.Length > 292) { r["owstucknotice_held"] = c[290]; r["owstucknotice_summaries"] = c[291]; r["owstucknotice_named"] = c[292]; } // overwatchstucknotice (OverwatchNotice.cs, docs/145 §13)
             if (c.Length > 294) { r["owprobeplans_hidden"] = c[293]; r["owprobeplans_runs"] = c[294]; } // owprobeplans (OverwatchProbe.cs, docs/163 §9)
-            if (c.Length > 9811) { r["owprobespawn_marked"] = c[9810]; r["owprobespawn_counted"] = c[9811]; } // owprobespawn (OverwatchProbe.cs, docs/2075)
+            if (c.Length > 24640) { r["owprobespawn_would"] = c[9811]; r["owprobespawn_fixed"] = c[9810]; r["owprobespawn_errors"] = c[24640]; } // owprobespawn (OverwatchProbe.cs, docs/2075): would = spawn probes left counted, fixed = marked
             if (c.Length > 296) { r["preplancb_precalls"] = c[295]; r["preplancb_doors_restored"] = c[296]; } // preplancb (RouteBackoff.cs PreCb, docs/185 §5)
             if (c.Length > 301) { r["stuckcheckcap_marked"] = c[297]; r["stuckcheck_noplan"] = c[298]; r["stuckcheck_notstuck"] = c[299]; r["stuckcheck_rearmed"] = c[300]; r["stuckcheck_reset"] = c[301]; } // stuck-check outcomes per check (FewerPlans.cs StuckCheckRun, docs/163 §10)
             if (c.Length > 312) { r["unseenfb_stuck_deferred"] = c[303]; r["unseenfb_stuck_seen"] = c[304]; r["unseenfb_marked"] = c[305]; r["unseenfb_cut"] = c[306]; r["unseenfbteleport_shortcuts"] = c[307]; r["unseenfbteleport_no_spot"] = c[308]; r["unseenfb_noretry"] = c[309]; r["unseenfb_seen"] = c[310]; r["unseenfb_refused"] = c[311]; r["unseenfb_max_ms"] = c[312]; } // unseen-Sim fallback (UnseenFallback.cs, docs/202); teleport names as verify-shortcut.ts reads them
