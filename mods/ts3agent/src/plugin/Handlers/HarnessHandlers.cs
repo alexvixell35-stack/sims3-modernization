@@ -27,6 +27,7 @@ namespace Ts3Agent
             Dispatcher.Register("world_households", WorldHouseholds);
             Dispatcher.Register("houseboats", Houseboats);
             RegisterRepro();
+            RegisterReproRomanceState(); // ReproRomanceStateHandlers.cs, repro romancestate-forced (docs/2083)
             RegisterRare();
             RegisterRareVehicles();
             RegisterVehicleCensus(); // VehicleCensusHandlers.cs, docs/544

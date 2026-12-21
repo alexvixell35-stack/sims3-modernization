@@ -255839,5 +255839,260 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "romancestate-forced",
+    "bug": "docs/2083: a romantic relationship (Partner) without a RomanceVisibilityState reads as not romantic (AreRomantic false); EA's repair EnsureRomanceVisibilityStatesForRomanticLtrs has no caller",
+    "fix": "ts3fixes RomanceState.cs: romancestate (default on) makes EA's state for NPC pairs; romancestatehh (default off) runs EA's whole repair, household couples included",
+    "save": "Baseline-BP (any world with 3 free adult townies)",
+    "note": "Case trace: RsPass walks Relationship.sAllRelationships; a pair with a romantic LTR (LTRData.IsRomantic) and a null RomanceVisibilityState field is Decide()d: NPC pair -> kWould (switches off) / kMake (romancestate on: EA's Relationship.UpdateRomanceVisibilityForBrandNewRomance); a pair with the selected Sim -> counted in 16000 while romancestatehh is off, and EA's EnsureRomanceVisibilityStatesForRomanticLtrs makes it with romancestatehh on. Setup (agent step repro_romancestate) gives two fresh pairs EA's own LTR.ForceChangeState RomanticInterest -> Partner (EA makes the state there) and clears the state field, the state EA leaves when the romance starts while travelling or the save's child is missing on load. The pass is run synchronously with Ts3Fixes.Fixes.RomanceStatePassNow (the same RsPass the world-load alarm runs). Built 2026-12-21 from code, not yet run in game.",
+    "expect": "off: romancestate_would and romancestatehh_would up, both pairs npc_state=False. on (romancestate): romancestate_made up, npc_state=True npc_romantic=True. on (romancestatehh): romancestatehh_ensure up, hh_state=True hh_romantic=True. romancestate_errors 0. 0 script errors.",
+    "switches": [
+      "romancestate",
+      "romancestatehh"
+    ],
+    "fixesRequire": "romancestate_would>=1,romancestatehh_would>=1,romancestate_made>=1,romancestatehh_ensure>=1,romancestate_errors<1",
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "romancestate": false,
+          "romancestatehh": false
+        },
+        "mustMatch": "\"romancestate\":false,\"romancestatehh\":false",
+        "waitS": 1,
+        "note": "OFF arm: switch read-back"
+      },
+      {
+        "cmd": "repro_romancestate",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "OFF arm: a household pair and an NPC pair, Partner, state cleared"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RomanceStatePassNow",
+          "args": [
+            "repro off"
+          ]
+        },
+        "note": "OFF arm: the fix's pass (census only)"
+      },
+      {
+        "cmd": "repro_romancestate",
+        "args": {
+          "op": "check"
+        },
+        "mustMatch": "npc_state=False .*hh_state=False",
+        "note": "OFF arm: EA leaves both pairs without a state"
+      },
+      {
+        "cmd": "patches",
+        "args": {},
+        "mustMatch": "\"romancestate_would\":[1-9]",
+        "note": "OFF: would-fix counted (NPC pair)"
+      },
+      {
+        "cmd": "patches",
+        "args": {},
+        "mustMatch": "\"romancestatehh_would\":[1-9]",
+        "note": "OFF: would-fix counted (household pair)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "romancestate": true,
+          "romancestatehh": false
+        },
+        "mustMatch": "\"romancestate\":true,\"romancestatehh\":false",
+        "waitS": 1,
+        "note": "ON arm (NPC): switch read-back"
+      },
+      {
+        "cmd": "repro_romancestate",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "ON arm: fresh pairs, state cleared"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RomanceStatePassNow",
+          "args": [
+            "repro on"
+          ]
+        },
+        "note": "ON arm: the fix's pass"
+      },
+      {
+        "cmd": "repro_romancestate",
+        "args": {
+          "op": "check"
+        },
+        "mustMatch": "npc_state=True npc_romantic=True .*hh_state=False",
+        "note": "ON arm: the NPC pair has EA's state, the household pair is left to romancestatehh"
+      },
+      {
+        "cmd": "patches",
+        "args": {},
+        "mustMatch": "\"romancestate_made\":[1-9]",
+        "note": "ON: fixed counted"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "romancestatehh": true
+        },
+        "mustMatch": "\"romancestatehh\":true",
+        "waitS": 1,
+        "note": "ON arm (hh): switch read-back"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RomanceStatePassNow",
+          "args": [
+            "repro hh"
+          ]
+        },
+        "note": "ON arm hh: EA's whole repair"
+      },
+      {
+        "cmd": "repro_romancestate",
+        "args": {
+          "op": "check"
+        },
+        "mustMatch": "hh_state=True hh_romantic=True",
+        "note": "ON arm hh: the household pair has EA's state"
+      },
+      {
+        "cmd": "patches",
+        "args": {},
+        "mustMatch": "\"romancestatehh_ensure\":[1-9]",
+        "note": "ON hh: fixed counted"
+      },
+      {
+        "cmd": "patches",
+        "args": {},
+        "mustMatch": "\"romancestate_errors\":0[,}]",
+        "note": "errors 0"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "romancestate": true,
+          "romancestatehh": false
+        },
+        "note": "switches back to the defaults (Instantiator.cs)"
+      }
+    ],
+    "regexCases": {
+      "\"romancestate\":false,\"romancestatehh\":false": {
+        "match": [
+          "{\"applied\":\"romancestate=False romancestatehh=False\",\"romancestate\":false,\"romancestatehh\":false,\"savestackmap\":false}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"\",\"romancestate\":true,\"romancestatehh\":false,\"savestackmap\":false}"
+        ]
+      },
+      "npc_state=False .*hh_state=False": {
+        "match": [
+          "{\"line\":\"romancestate repro: npc_state=False npc_romantic=False npc_ltr=Partner hh_state=False hh_romantic=False hh_ltr=Partner\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"romancestate repro: npc_state=True npc_romantic=True npc_ltr=Partner hh_state=False hh_romantic=False hh_ltr=Partner\"}"
+        ]
+      },
+      "\"romancestate_would\":[1-9]": {
+        "match": [
+          "{\"romancestate\":false,\"romancestate_would\":1,\"romancestate_made\":0,\"romancestate_errors\":0}"
+        ],
+        "noMatch": [
+          "{\"romancestate\":false,\"romancestate_would\":0,\"romancestate_made\":0,\"romancestate_errors\":0}"
+        ]
+      },
+      "\"romancestatehh_would\":[1-9]": {
+        "match": [
+          "{\"romancestatehh_would\":2,\"romancestatehh_ensure\":0}"
+        ],
+        "noMatch": [
+          "{\"romancestatehh_would\":0,\"romancestatehh_ensure\":0}"
+        ]
+      },
+      "\"romancestate\":true,\"romancestatehh\":false": {
+        "match": [
+          "{\"applied\":\"romancestate=True romancestatehh=False\",\"romancestate\":true,\"romancestatehh\":false}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"\",\"romancestate\":false,\"romancestatehh\":false}"
+        ]
+      },
+      "npc_state=True npc_romantic=True .*hh_state=False": {
+        "match": [
+          "{\"line\":\"romancestate repro: npc_state=True npc_romantic=True npc_ltr=Partner hh_state=False hh_romantic=False hh_ltr=Partner\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"romancestate repro: npc_state=False npc_romantic=False npc_ltr=Partner hh_state=False hh_romantic=False hh_ltr=Partner\"}"
+        ]
+      },
+      "\"romancestate_made\":[1-9]": {
+        "match": [
+          "{\"romancestate_would\":1,\"romancestate_made\":1,\"romancestate_errors\":0}"
+        ],
+        "noMatch": [
+          "{\"romancestate_would\":1,\"romancestate_made\":0,\"romancestate_errors\":0}"
+        ]
+      },
+      "\"romancestatehh\":true": {
+        "match": [
+          "{\"applied\":\"romancestatehh=True\",\"romancestate\":true,\"romancestatehh\":true}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"\",\"romancestate\":true,\"romancestatehh\":false}"
+        ]
+      },
+      "hh_state=True hh_romantic=True": {
+        "match": [
+          "{\"line\":\"romancestate repro: npc_state=True npc_romantic=True npc_ltr=Partner hh_state=True hh_romantic=True hh_ltr=Partner\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"romancestate repro: npc_state=True npc_romantic=True npc_ltr=Partner hh_state=False hh_romantic=False hh_ltr=Partner\"}"
+        ]
+      },
+      "\"romancestatehh_ensure\":[1-9]": {
+        "match": [
+          "{\"romancestatehh_would\":2,\"romancestatehh_ensure\":1}"
+        ],
+        "noMatch": [
+          "{\"romancestatehh_would\":2,\"romancestatehh_ensure\":0}"
+        ]
+      },
+      "\"romancestate_errors\":0[,}]": {
+        "match": [
+          "{\"romancestate_made\":1,\"romancestate_errors\":0,\"romancestate_nostate\":0}",
+          "{\"romancestate_errors\":0}"
+        ],
+        "noMatch": [
+          "{\"romancestate_made\":1,\"romancestate_errors\":3,\"romancestate_nostate\":0}",
+          "{\"romancestate_errors\":10}"
+        ]
+      }
+    }
   }
 ]

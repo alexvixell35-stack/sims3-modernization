@@ -27,11 +27,12 @@ namespace Ts3Fixes
     // pass runs; everything else passes through unchanged, simler90's body included).
     // Counters 9940-9949 (fixes-9940): [9940] passes, [9941] romantic pairs, [9942] of them without a state, [9943] of those
     // with a household Sim, [9944] states made (romancestate), [9945] EA whole-pass calls, [9946] Clean Slate states made,
-    // [9947] errors, [9948] notices suppressed, [9949] would make (switches off).
+    // [9947] errors, [9948] notices suppressed, [9949] would make (switches off; summed over passes).
+    // [16000] would (romancestatehh off): pairs with a household Sim and no state, left to EA (summed over passes; repro-1221).
     public static partial class Fixes
     {
         const int kRsRuns = 9940, kRsRomantic = 9941, kRsNoState = 9942, kRsNoStateHh = 9943, kRsMade = 9944, kRsEnsure = 9945,
-            kRsSlate = 9946, kRsErrors = 9947, kRsQuieted = 9948, kRsWould = 9949;
+            kRsSlate = 9946, kRsErrors = 9947, kRsQuieted = 9948, kRsWould = 9949, kRsWouldHh = 16000;
         static FieldInfo sRsState;      // Relationship.RomanceVisibilityState (internal field)
         static MethodInfo sRsBrandNew;  // Relationship.UpdateRomanceVisibilityForBrandNewRomance() (internal)
         static bool sRsQuiet;
@@ -55,7 +56,7 @@ namespace Ts3Fixes
             return "romancestate " + what + ": rep=" + EpSwapCount(typeof(RsRepHook)) + "/1 slate=" + EpSwapCount(typeof(RsSlateHook)) + "/1 switch="
                 + (ShortcutOn("romancestate") ? 1 : 0) + " hh=" + (ShortcutOn("romancestatehh") ? 1 : 0) + " passes=" + c[kRsRuns] + " romantic=" + c[kRsRomantic]
                 + " nostate=" + c[kRsNoState] + " nostatehh=" + c[kRsNoStateHh] + " made=" + c[kRsMade] + " ea=" + c[kRsEnsure] + " slate=" + c[kRsSlate]
-                + " would=" + c[kRsWould] + " quieted=" + c[kRsQuieted] + " errors=" + c[kRsErrors] + " last=" + sRsLast;
+                + " would=" + c[kRsWould] + " wouldhh=" + c[kRsWouldHh] + " quieted=" + c[kRsQuieted] + " errors=" + c[kRsErrors] + " last=" + sRsLast;
         }
 
         // Forced repro / status: runs the pass now (the census line and, with a switch on, the repair).
@@ -80,7 +81,7 @@ namespace Ts3Fixes
                 c[kRsRuns]++;
                 int mode = RomanceStateCore.Mode(ShortcutOn("romancestate"), ShortcutOn("romancestatehh"));
                 List<Relationship> make = new List<Relationship>();
-                int romantic = 0, none = 0, noneHh = 0, would = 0;
+                int romantic = 0, none = 0, noneHh = 0, would = 0, wouldHh = 0;
                 foreach (KeyValuePair<SimDescription, Dictionary<SimDescription, Relationship>> kv in Relationship.sAllRelationships)
                 {
                     if (kv.Value == null) continue;
@@ -93,13 +94,13 @@ namespace Ts3Fixes
                         romantic++;
                         bool has = sRsState.GetValue(r) != null;
                         bool player = !has && (IsPlayerDesc(r.SimDescriptionA) || IsPlayerDesc(r.SimDescriptionB));
-                        if (!has) { none++; if (player) noneHh++; }
+                        if (!has) { none++; if (player) { noneHh++; if (mode != RomanceStateCore.kAll) wouldHh++; } }
                         int v = RomanceStateCore.Decide(rom, has, player, mode);
                         if (v == RomanceStateCore.kMake) make.Add(r);
                         else if (v == RomanceStateCore.kWould) would++;
                     }
                 }
-                c[kRsRomantic] = romantic; c[kRsNoState] = none; c[kRsNoStateHh] = noneHh; c[kRsWould] = would;
+                c[kRsRomantic] = romantic; c[kRsNoState] = none; c[kRsNoStateHh] = noneHh; c[kRsWould] += would; c[kRsWouldHh] += wouldHh;
                 int made = 0;
                 if (mode == RomanceStateCore.kAll)
                 {
