@@ -28,7 +28,7 @@ namespace Ts3Fixes
     //   back to World.LotGetPtInside(Actor.LotHome.LotId); a stray pet has no home and it throws. Fix: that throw, when
     //   every condition of EA's branch holds, finishes EA's rescue (fade, standing posture, teleport, fade in) to a point
     //   inside the current lot and returns false, as EA's run does after the rescue. Counter [12793].
-    // Errors [12794]. Check: tools/selftest/firepool.
+    // Errors [12794]. Would-fix with the switch off (repro-1221): [16351] firesvcnull, [16352] poolstraypet. Check: tools/selftest/firepool.
     public static partial class Fixes
     {
         static readonly FieldInfo sFpRescheduled = typeof(RepomanSituation).GetField("mbRescheduledVisit", kInstAll);
@@ -58,7 +58,12 @@ namespace Ts3Fixes
                 }
                 catch (NullReferenceException)
                 {
-                    if (!FirePoolCore.SwallowFireThrow(ShortcutOn("firesvcnull"), had, ServiceSituation.FindServiceSituationInvolving(actor) != null)) throw;
+                    bool hasSit = ServiceSituation.FindServiceSituationInvolving(actor) != null;
+                    if (!FirePoolCore.SwallowFireThrow(ShortcutOn("firesvcnull"), had, hasSit))
+                    {
+                        if (FirePoolCore.SwallowFireThrow(true, had, hasSit)) PatchCounters()[16351]++;  // would-fix (switch off): EA's throw kept
+                        throw;
+                    }
                     PatchCounters()[12790]++;
                     return false;
                 }
@@ -103,8 +108,14 @@ namespace Ts3Fixes
                 catch (NullReferenceException)
                 {
                     Lot lot = actor == null ? null : actor.LotCurrent;
-                    if (actor == null || !FirePoolCore.PoolRescue(ShortcutOn("poolstraypet"), actor.IsPet, actor.LotHome == null,
-                        actor.Posture is SwimmingInPool, actor.Motives != null && actor.Motives.InMotiveDistress, lot != null && !lot.IsWorldLot)) throw;
+                    if (actor == null) throw;
+                    bool pet = actor.IsPet, stray = actor.LotHome == null, swim = actor.Posture is SwimmingInPool,
+                        distress = actor.Motives != null && actor.Motives.InMotiveDistress, onLot = lot != null && !lot.IsWorldLot;
+                    if (!FirePoolCore.PoolRescue(ShortcutOn("poolstraypet"), pet, stray, swim, distress, onLot))
+                    {
+                        if (FirePoolCore.PoolRescue(true, pet, stray, swim, distress, onLot)) PatchCounters()[16352]++;  // would-fix (switch off): EA's throw kept
+                        throw;
+                    }
                     PatchCounters()[12793]++;
                     Vector3 position = World.LotGetPtInside(lot.LotId);
                     actor.FadeOut();
