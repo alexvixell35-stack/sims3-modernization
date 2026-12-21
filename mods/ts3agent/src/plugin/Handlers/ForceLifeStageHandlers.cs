@@ -95,6 +95,11 @@ namespace Ts3Agent
             return m;
         }
 
+        // EA's protected/private instance methods the fix swaps, bound like EA's own callers call them (MethodInfo.Invoke with a target
+        // throws TargetException on a swapped body); LsInvoke stays for static methods and unswapped ones
+        delegate CASAgeGenderFlags LsGenderFn(Random gen);
+        delegate bool LsCloseFn(AgingState state, float howCloseInDays);
+
         static object LsInvoke(MethodInfo m, object target, object[] args)
         {
             try { return m.Invoke(target, args); }
@@ -198,7 +203,8 @@ namespace Ts3Agent
                 LsField(typeof(Pregnancy), "mRandomGenSeed").SetValue(p, seed);
                 LsField(typeof(Pregnancy), "mGender").SetValue(p, CASAgeGenderFlags.Female);
                 Random gen = new Random(seed);
-                LsInvoke(LsMethod(typeof(Pregnancy), "DetermineGenderOfBaby", new Type[] { typeof(Random) }), p, new object[] { gen });
+                MethodInfo det = LsMethod(typeof(Pregnancy), "DetermineGenderOfBaby", new Type[] { typeof(Random) });
+                ((LsGenderFn)Delegate.CreateDelegate(typeof(LsGenderFn), p, det))(gen);  // bind-ok: protected non-virtual method of Pregnancy; MethodInfo.Invoke on the swapped body throws TargetException
                 double next = gen.NextDouble();
                 Random r0 = new Random(seed);
                 double first = r0.NextDouble(), second = r0.NextDouble();
@@ -263,6 +269,7 @@ namespace Ts3Agent
                 PropertyInfo years = typeof(AgingState).GetProperty("AgingYearsPassedSinceLastTransition", kLsAll);
                 if (mgr == null || years == null) throw new McpException("supervampelder_force: AgingManager or AgingState.AgingYearsPassedSinceLastTransition missing");
                 MethodInfo close = LsMethod(typeof(AgingManager), "SimIsCloseToAging", new Type[] { typeof(AgingState), typeof(float) });
+                LsCloseFn closeFn = (LsCloseFn)Delegate.CreateDelegate(typeof(LsCloseFn), mgr, close);  // bind-ok: private method of AgingManager; MethodInfo.Invoke on the swapped body throws TargetException
                 float years0 = (float)years.GetValue(st, null);
                 bool added = !sd.TraitManager.HasElement(TraitNames.SuperVampire);
                 sLsVampCalls = 0; sLsVampClose = 0;
@@ -276,7 +283,7 @@ namespace Ts3Agent
                     while (sLsVampCalls < 400)
                     {
                         sLsVampCalls++;
-                        if ((bool)LsInvoke(close, mgr, new object[] { st, 1f })) sLsVampClose++;
+                        if (closeFn(st, 1f)) sLsVampClose++;
                         c = LsCounters();
                         if (c[s] + c[s + 1] + c[s + 2] != moved0) break;
                     }
