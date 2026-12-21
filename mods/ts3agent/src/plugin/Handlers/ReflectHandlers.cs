@@ -273,6 +273,14 @@ namespace Ts3Agent
                 }
                 // "@type:<class>": the in-world object of that class (or a subclass) nearest the selected Sim (docs/267 repros)
                 else if (root.StartsWith("@type:")) owner = NearestOfType(root.Substring(6));
+                // "@label:<x>": the object buy_object made with that label (repros read or call it after buying it)
+                else if (root.StartsWith("@label:"))
+                {
+                    ulong lid;
+                    if (!sBuyLabels.TryGetValue(root.Substring(7), out lid)) throw new McpException("no buy_object label " + root.Substring(7));
+                    owner = Sims3.Gameplay.Abstracts.GameObject.GetObject(new Sims3.SimIFace.ObjectGuid(lid));
+                    if (owner == null) throw new McpException("labelled object " + root.Substring(7) + " is gone");
+                }
                 // "@picked:N": the N-th pick_sims / spawn_horse Sim (Util.FindSimDescription "picked:N")
                 else if (root.StartsWith("@picked:")) owner = Util.FindSim(new Args(new Dictionary<string, object> { { "sim", root.Substring(1) } }), "sim");
                 else
