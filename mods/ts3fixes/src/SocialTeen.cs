@@ -72,6 +72,7 @@ namespace Ts3Fixes
             public bool VerifyHook()
             {
                 bool ea = VerifyOrig();
+                if (!ShortcutOn("socialteen")) return ea;
                 try
                 {
                     SocialWorkerChildAbuseSituation sw = (SocialWorkerChildAbuseSituation)(object)this;
