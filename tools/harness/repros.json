@@ -255834,5 +255834,257 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "spraytanresult-forced",
+    "bug": "DaySpa+GetSprayTanInRabbitHole.AfterExitingRabbitHole shows the spray tan success notice and the admiring pose by mTanType alone (default Good), so a spray tan cancelled during the stage reports success with no tan (docs/2104)",
+    "fix": "ts3fixes SprayTanResult.cs (switch spraytanresult, docs/2104): a 'no tan yet' mark before EA's InRabbitHole; with the mark still there AfterExitingRabbitHole skips EA's notice and pose; counters 10055 fixed (skipped), 10056 would (switch off, EA's body after the default is put back), 10057 errors, 10058 tans applied",
+    "save": "Baseline-BP",
+    "note": "Case trace (ilspycmd Sims3GameplayObjects DaySpa+GetSprayTanInRabbitHole): Definition.Test needs TanningBooth.SharedSprayTanTests (no sunburn, frostbite or spray tan buff; a cancelled tan adds none, so the ON arm can push again) and FamilyFunds >= kTanningCost (the step tops funds up). InRabbitHole charges (ModifyFunds(-cost)), then StartStages + DoLoop; only when DoLoop returns true does it set mTanType = TanningBooth.ApplyTan. The player's cancel ends DoLoop false: no ApplyTan, InRabbitHole returns true, and RabbitHoleInteraction runs AfterExitingRabbitHole, which reads mTanType (still EA's default Good) and shows SuccessTNS + checkOutSelf. The step waits until the cost is charged while the spray tan is the current interaction (inside the stage), then cancel_interactions cancels it like the player's X. Bridgeport has a Day Spa (combo Bookstore/Day Spa); the push fails fast when the world has none. The package must load with spraytanresult on (releaseDefaults: default on), the arms flip it at run time. Built 2026-12-21 from code, not yet run in game.",
+    "expect": "off: spraytanresult_would >= 1 (EA's success notice shown with no tan). on: spraytanresult_fixed >= 1 (no notice). errors 0.",
+    "fixesRequire": "spraytanresult_would>=1,spraytanresult_fixed>=1,spraytanresult_errors<1",
+    "switches": [
+      "spraytanresult"
+    ],
+    "regexCases": {
+      "queued=True": {
+        "match": [
+          "{\"line\":\"spraytanresult repro push: sim=Ann Lee spa=ComboBookstoreDaySpa funds=1150 queued=True\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"spraytanresult repro push: sim=Ann Lee spa=DaySpa funds=1150 queued=False\"}"
+        ]
+      },
+      "running=True paid=True": {
+        "match": [
+          "{\"line\":\"spraytanresult repro: running=True paid=True funds=1050\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"spraytanresult repro: running=True paid=False funds=1150\"}",
+          "{\"line\":\"spraytanresult repro: running=False paid=True funds=1050\"}"
+        ]
+      },
+      "\"spraytanresult\":false": {
+        "match": [
+          "{\"applied\":\"x\",\"spraytanresult\":false,\"spraytanresult_fixed\":0}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"x\",\"spraytanresult\":true,\"spraytanresult_fixed\":0}"
+        ]
+      },
+      "\"spraytanresult\":true": {
+        "match": [
+          "{\"applied\":\"x\",\"spraytanresult\":true,\"spraytanresult_fixed\":0}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"x\",\"spraytanresult\":false,\"spraytanresult_fixed\":0}"
+        ]
+      },
+      "\"spraytanresult_would\":[1-9]": {
+        "match": [
+          "{\"spraytanresult\":false,\"spraytanresult_fixed\":0,\"spraytanresult_would\":1,\"spraytanresult_errors\":0}"
+        ],
+        "noMatch": [
+          "{\"spraytanresult\":false,\"spraytanresult_fixed\":0,\"spraytanresult_would\":0,\"spraytanresult_errors\":0}"
+        ]
+      },
+      "\"spraytanresult_fixed\":[1-9]": {
+        "match": [
+          "{\"spraytanresult\":true,\"spraytanresult_fixed\":1,\"spraytanresult_would\":1,\"spraytanresult_errors\":0}"
+        ],
+        "noMatch": [
+          "{\"spraytanresult\":true,\"spraytanresult_fixed\":0,\"spraytanresult_would\":1,\"spraytanresult_errors\":0}"
+        ]
+      },
+      "\"spraytanresult_errors\":0[,}]": {
+        "match": [
+          "{\"spraytanresult\":true,\"spraytanresult_errors\":0,\"spraytanresult_applied\":0}"
+        ],
+        "noMatch": [
+          "{\"spraytanresult\":true,\"spraytanresult_errors\":2,\"spraytanresult_applied\":0}"
+        ]
+      }
+    },
+    "steps": [
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "setup": true,
+        "note": "live game"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "spraytanresult": false
+        },
+        "waitS": 1,
+        "note": "OFF arm: switch read-back",
+        "mustMatch": "\"spraytanresult\":false"
+      },
+      {
+        "cmd": "repro_spraytanresult",
+        "args": {
+          "op": "push"
+        },
+        "note": "off: EA's Get Spray Tan on the nearest Day Spa, player order",
+        "mustMatch": "queued=True"
+      },
+      {
+        "cmd": "repro_spraytanresult",
+        "args": {
+          "op": "state"
+        },
+        "note": "off: wait until EA's InRabbitHole charged the cost (tanning stage running)",
+        "until": {
+          "cmd": "repro_spraytanresult",
+          "args": {
+            "op": "state"
+          },
+          "all": [
+            {
+              "path": "line",
+              "matches": "running=True paid=True"
+            }
+          ],
+          "everyS": 3,
+          "maxS": 360
+        }
+      },
+      {
+        "cmd": "repro_spraytanresult",
+        "args": {
+          "op": "state"
+        },
+        "note": "off: inside the stage",
+        "mustMatch": "running=True paid=True"
+      },
+      {
+        "cmd": "cancel_interactions",
+        "args": {},
+        "waitS": 20,
+        "note": "off: the player cancels during the stage (DoLoop false, no ApplyTan, mTanType never set)"
+      },
+      {
+        "cmd": "patches",
+        "args": {},
+        "note": "OFF: wait for the exit (AfterExitingRabbitHole)",
+        "until": {
+          "cmd": "patches",
+          "args": {},
+          "all": [
+            {
+              "path": "spraytanresult_would",
+              "atLeast": 1
+            }
+          ],
+          "everyS": 3,
+          "maxS": 120
+        }
+      },
+      {
+        "cmd": "patches",
+        "args": {},
+        "waitS": 1,
+        "note": "OFF: would-fix counted",
+        "mustMatch": "\"spraytanresult_would\":[1-9]"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "spraytanresult": true
+        },
+        "waitS": 1,
+        "note": "ON arm: switch read-back",
+        "mustMatch": "\"spraytanresult\":true"
+      },
+      {
+        "cmd": "repro_spraytanresult",
+        "args": {
+          "op": "push"
+        },
+        "note": "on: EA's Get Spray Tan on the nearest Day Spa, player order",
+        "mustMatch": "queued=True"
+      },
+      {
+        "cmd": "repro_spraytanresult",
+        "args": {
+          "op": "state"
+        },
+        "note": "on: wait until EA's InRabbitHole charged the cost (tanning stage running)",
+        "until": {
+          "cmd": "repro_spraytanresult",
+          "args": {
+            "op": "state"
+          },
+          "all": [
+            {
+              "path": "line",
+              "matches": "running=True paid=True"
+            }
+          ],
+          "everyS": 3,
+          "maxS": 360
+        }
+      },
+      {
+        "cmd": "repro_spraytanresult",
+        "args": {
+          "op": "state"
+        },
+        "note": "on: inside the stage",
+        "mustMatch": "running=True paid=True"
+      },
+      {
+        "cmd": "cancel_interactions",
+        "args": {},
+        "waitS": 20,
+        "note": "on: the player cancels during the stage (DoLoop false, no ApplyTan, mTanType never set)"
+      },
+      {
+        "cmd": "patches",
+        "args": {},
+        "note": "ON: wait for the exit (AfterExitingRabbitHole)",
+        "until": {
+          "cmd": "patches",
+          "args": {},
+          "all": [
+            {
+              "path": "spraytanresult_fixed",
+              "atLeast": 1
+            }
+          ],
+          "everyS": 3,
+          "maxS": 120
+        }
+      },
+      {
+        "cmd": "patches",
+        "args": {},
+        "waitS": 1,
+        "note": "ON: fixed counted",
+        "mustMatch": "\"spraytanresult_fixed\":[1-9]"
+      },
+      {
+        "cmd": "patches",
+        "args": {},
+        "waitS": 1,
+        "note": "ON: errors 0",
+        "mustMatch": "\"spraytanresult_errors\":0[,}]"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "cancel_interactions",
+        "args": {}
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "spraytanresult": true
+        }
+      }
+    ]
   }
 ]

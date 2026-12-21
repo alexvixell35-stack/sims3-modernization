@@ -18,7 +18,7 @@ namespace Ts3Fixes
     // (RabbitHoleInteraction.AfterExitingRabbitHole: true). A completed tan (good or bad) is shown exactly as EA does. When
     // the switch is turned off between the two, the mark is put back to EA's default and EA's body runs (EA's result).
     // Swaps only when the switch is on at load (two methods of one interaction, once per spa visit).
-    // Counters: [10055] notices skipped (no tan), [10056] would skip (switch off at run time), [10057] errors,
+    // Counters: [10055] notices skipped (no tan), [10056] would skip (switch off when the stay ends), [10057] errors,
     // [10058] tans applied (EA's result shown). Check: SprayTanResultCheck; self-check tools/selftest/spraytanresult.
     public static partial class Fixes
     {
@@ -49,12 +49,11 @@ namespace Ts3Fixes
 
         public class StResultHook
         {
+            // The mark is set with the switch off too (repro-1221): EA's InRabbitHole never reads mTanType before ApplyTan, and
+            // AfterHook puts EA's default back when the switch is off, so the off path counts would [10056] and runs EA's body.
             public bool InHook()
             {
-                if (ShortcutOn("spraytanresult"))
-                {
-                    try { sStTanType.SetValue((object)this, kStNoTan); } catch (Exception) { PatchCounters()[10057]++; }
-                }
+                try { sStTanType.SetValue((object)this, kStNoTan); } catch (Exception) { PatchCounters()[10057]++; }
                 return InOrig();
             }
             public bool InOrig() { return false; } // receives DaySpa+GetSprayTanInRabbitHole.InRabbitHole's original body
