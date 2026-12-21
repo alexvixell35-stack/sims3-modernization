@@ -1,6 +1,6 @@
 # 2470: destroyed sinks, graves and mood lamps leave their reaction broadcasters on the lot (bcastdispose)
 
-Status: built from code, default off, **not yet run in game**. Switch `bcastdispose`, tuning `kBcastDispose`. All households: it acts on objects, not on Sims. Counters 13080-13081, in the block 13080-13109 reserved by hand (`kCounterSlots` 13110). Sibling of `dishbcastend` (docs/2450), found by the same sibling scan.
+Status: built from code, default ON since 2026-12-21, **not yet run in game**. Switch `bcastdispose`, tuning `kBcastDispose`. All households: it acts on objects, not on Sims. Counters 13080-13081, in the block 13080-13109 reserved by hand (`kCounterSlots` 13110). Sibling of `dishbcastend` (docs/2450), found by the same sibling scan.
 
 ## 1. Scan
 
@@ -33,3 +33,5 @@ None that a player sees.
 ## 5. Overlap
 
 `o2-sink-start-disgust-disposes-old-broadcaster` (ilpatch, converted) ends an old sink broadcaster when a new bath starts; it does not cover a sink that is destroyed. No NRaas, zoezoe or other third-party code was used.
+
+**Default ON (2026-12-21).** `bcastdispose` now default to ON (`kBcastDispose` True in the tuning XML and in `Instantiator.cs`): each restores EA's own intended behaviour (EA's own release, guard or answer path), so it ships on for every Sim. Set the tuning to False to turn it off.

@@ -638,7 +638,7 @@ namespace Ts3Fixes
             ApplyHitchCause();
             ApplyPaparazziRadius();    // PaparazziRadius.cs (docs/960 �4.6): paparazziradius, off; swaps FollowCelebrity.RouteCloseToSim
             ApplyCarpetFailMemo();     // CarpetFailMemo.cs (docs/960 �4.4): carpetfailmemo / carpetfailmemohh, off; swaps Sim+PetPlayOnCarpet.GetCarpetLocation
-            ApplyBcastDispose();       // BcastDispose.cs (docs/2470): bcastdispose, off; swaps GameObject.Dispose only when on at load
+            ApplyBcastDispose();       // BcastDispose.cs (docs/2470): bcastdispose, ON (EA intent); swaps GameObject.Dispose only when on at load
             ApplyHotCallCensus();      // HotCallCensus.cs (docs/960): FindGoodLocation / Queries.GetObjects caller census, swaps only with tuning kHotCallCensus (off)
             ApplyStandWait();          // docs/686 (StandWait.cs): standwaitfix / standwaitfixhh, and §7 standwaitlocked / standwaitlockedhh (StandWaitLocked.cs), off by default (counts either way)
             ApplyUfFinishHook();       // docs/202 §3.4.2 (UnseenFallbackFinish.cs): unseenfbfinish, off; swaps FollowSubPathRouteAction.PerformAction only when it is on at load (docs/1016 §13.1)
@@ -3060,7 +3060,7 @@ namespace Ts3Fixes
                 case "digsiteemptypick": return Instantiator.kDigSiteEmptyPick;
                 case "oppchainworld": return Instantiator.kOppChainWorld;
                 case "teleportcommunitylot": return Instantiator.kTeleportCommunityLot;
-                case "bcastdispose": return Instantiator.kBcastDispose;  // BcastDispose.cs, off
+                case "bcastdispose": return Instantiator.kBcastDispose;  // BcastDispose.cs, ON (EA intent, 2026-12-21)
                 case "photosubjectstars": return Instantiator.kPhotoSubjectStars;
                 case "residentspawnslot": return Instantiator.kResidentSpawnSlot;
                 case "talkoccupationchance": return Instantiator.kTalkOccupationChance;
