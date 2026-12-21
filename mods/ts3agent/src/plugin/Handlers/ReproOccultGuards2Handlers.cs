@@ -98,10 +98,18 @@ namespace Ts3Agent
             if (sarc == null) sarc = (Sarcophagus)FormatterServices.GetUninitializedObject(typeof(Sarcophagus));
             MethodInfo m = typeof(Sarcophagus).GetMethod("DoesSimHaveAllMummyIngredients", BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public);
             if (m == null) throw new McpException("repro_mummyjarcount: Sarcophagus.DoesSimHaveAllMummyIngredients not found");
+            // m1221a: has_all=True with 6 jars but mummyjarcount_would stayed 0. The line now also gives the jars EA's
+            // GetMummyIngredients can see (FindAll with checkInUse, as EA reads them) and the fix's counters around the call.
+            int free = 0;
+            foreach (CollectableRelic j in sim.Inventory.FindAll<CollectableRelic>(true))
+                if (j != null && j.RelicCollectionType == CollectableRelicType.ConopicJars) free++;
+            int[] cb = AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[];
+            int[] c0 = cb != null && cb.Length > 10033 ? new int[] { cb[10031], cb[10032], cb[10033] } : null;
             object hasAll;
             try { hasAll = m.Invoke(sarc, new object[] { sim }); }
             catch (TargetInvocationException tie) { throw tie.InnerException ?? tie; }
-            r["line"] = "mummyjarcount repro: jars=" + jars + " has_all=" + hasAll + " receiver=" + recv;
+            string deltas = c0 == null ? "counters n/a" : "cut +" + (cb[10031] - c0[0]) + " would +" + (cb[10032] - c0[1]) + " errors +" + (cb[10033] - c0[2]);
+            r["line"] = "mummyjarcount repro: jars=" + jars + " ea_free=" + free + " has_all=" + hasAll + " receiver=" + recv + " " + deltas;
             return r;
         }
 
