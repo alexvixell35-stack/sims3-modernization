@@ -1240,8 +1240,8 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kShoreMemo value="True" />
     <kInUseSweep value="True" />
     <kSitEatChair value="True" />
-    <kBeeAttackStale value="False" />
-    <kBeeAttackStaleHousehold value="False" />
+    <kBeeAttackStale value="True" />
+    <kBeeAttackStaleHousehold value="True" />
     <kNapSeat value="True" />
     <kTileGuard value="True" />
     <kTvDiscListen value="True" />

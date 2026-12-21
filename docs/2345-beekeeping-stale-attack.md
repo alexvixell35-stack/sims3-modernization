@@ -1,6 +1,6 @@
 # 2345: beekeeping box stays "under attack" after the attacked Sim leaves (beeattackstale)
 
-Status: built from code, default off, **not yet run in game**. Switches `beeattackstale` (non-household) and `beeattackstalehh` (boxes on the active household's home lot, household and unknown-scope Sims), tunings `kBeeAttackStale` / `kBeeAttackStaleHousehold`. Counters 12700-12704, in the angles-E block 12700-12759 reserved by hand (`kCounterSlots` 12760). Found by the angles-E sweep of 2026-12-21 (Sim-typed claim fields read by a Test, shape `sim-alarm-only-release`).
+Status: built from code, default ON since 2026-12-21, **not yet run in game**. Switches `beeattackstale` (non-household) and `beeattackstalehh` (boxes on the active household's home lot, household and unknown-scope Sims), tunings `kBeeAttackStale` / `kBeeAttackStaleHousehold`. Counters 12700-12704, in the angles-E block 12700-12759 reserved by hand (`kCounterSlots` 12760). Found by the angles-E sweep of 2026-12-21 (Sim-typed claim fields read by a Test, shape `sim-alarm-only-release`).
 
 ## 1. EA code [verified, decompiled]
 
@@ -34,3 +34,5 @@ Check: `BeeAttackStaleCheck run|result` gives decision rows with controls, off B
 ## 3. Siblings
 
 A rule for "object field = Sim, released only by an alarm registered on that Sim" found 6 hits in all decompiled gameplay code. Only `BeekeepingBox` is a claim read by a Test. The rest (`RockingChair` sore buff, `SimScriptAdaptor`, `VisualStateChange`, `DetonatedObjectRestorer`, `BuffDrowning`) are callbacks with no refusal.
+
+**Default ON (2026-12-21).** `beeattackstale`, `beeattackstalehh` now default to ON (`kBeeAttackStale`, `kBeeAttackStaleHousehold` True in the tuning XML and in `Instantiator.cs`): each restores EA's own intended behaviour (EA's own release, guard or answer path), so it ships on for every Sim. Set the tuning to False to turn it off.
