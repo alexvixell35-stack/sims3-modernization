@@ -22,7 +22,7 @@ execFileSync(exe, [], { stdio: 'inherit' });
 const fail = (m: string) => { console.log('FAIL ' + m); process.exit(1); };
 const rd = (n: string) => readFileSync(join(SRC, n), 'utf8');
 const inst = rd('Instantiator.cs'), glue = rd('RegRoleNull.cs'), fixes = rd('Fixes.cs');
-if (!inst.includes('[Tunable] public static bool kRegRoleNull = false;')) fail('kRegRoleNull must exist, default off');
+if (!inst.includes('[Tunable] public static bool kRegRoleNull = true;')) fail('kRegRoleNull must exist, default on');
 if (!fixes.includes('case "regrolenull": return Instantiator.kRegRoleNull;')) fail('regrolenull not wired');
 const tuned = fixes.slice(fixes.indexOf('internal static void ApplyTuned('));
 if (!tuned.includes('ApplyRegRoleNull();')) fail('ApplyRegRoleNull must be called from ApplyTuned (tuning-gated)');
@@ -34,7 +34,7 @@ for (const s of ['ShortcutOn("regrolenull")', 'RegRoleNullCore.Skip(', 'Assigned
   if (!hook.includes(s)) fail('TryHook must contain ' + s);
 if (hook.lastIndexOf('return TryOrig(tender);') < hook.indexOf('catch (Exception)')) fail('TryHook must end with EA\'s body');
 const bf = readFileSync(join(ROOT, 'tools', 'setup', 'build-fixes.ts'), 'utf8');
-if (!bf.includes('<kRegRoleNull value="False" />')) fail('build-fixes.ts: must ship False');
+if (!bf.includes('<kRegRoleNull value="True" />')) fail('build-fixes.ts: must ship True');
 console.log('wiring checks OK');
 
 // hand mutants: each must turn the selftest red
