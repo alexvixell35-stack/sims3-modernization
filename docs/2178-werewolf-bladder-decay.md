@@ -33,12 +33,12 @@ at the tuning minimum) cuts the step, the scaled step is taken from the clamped 
 Counters: 11400 steps scaled, 11401 of them household Sims, 11402 errors. Rule `WolfBladderCore`, checked by
 `tools/selftest/wolfbladder` with EA's dropped multiplier as the mutant.
 
-## Repro (not run)
+## Repro
 
-Make a werewolf (Lycanthropy trait), leave it idle for 2 sim hours with no toilet use; compare the Bladder slope off/on.
-Off: about 12 points per hour from the top. On: about 9, and counter 11400 rises.
-
-## Not changed
-
-No EA values. The gain side (`AddMotiveDelta` slowing toilet, sleep and fun gains for werewolves) is left as EA wrote it.
-NRaas Relativity rescales the decay tunables globally and does not touch this line.
+Forced repro `wolfbladder-force` (agent step `wolfbladder_force`, `ForceWolfBladderHandlers.cs`), queue
+`tools/harness/queues/force-pr1233-1221.json`. Setup takes a werewolf NPC (a resident one first, Moonlight Falls has
+some; else an NPC made a werewolf with EA's `AddOccultType`, undone after). Each arm sets the Sim's Bladder to 50, runs
+EA's `UpdateMotiveWithDecay` for 1 sim hour once (the hooked method, through a bound delegate) and puts Value and Decay
+back. Off: EA's unscaled step and counter 11400 unchanged (`verdict: BROKEN`). On: counter 11400 +1 and the step equals
+the tuning's multiplier times the off arm's step within 2 % (`verdict: FIXED`): EA's intended werewolf rate. A Bladder
+delta on the Sim's current interaction (EA's delta branch) gives NOBUG.
