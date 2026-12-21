@@ -475,7 +475,8 @@ namespace Ts3Agent
             Dictionary<string, object> res = Util.Obj();
             int w, fx, err;
             string counts = CfxDeltas("overmaxgoal", 22893, res, out w, out fx, out err);
-            bool added = Math.Abs(sOmgGoal - sOmgAdd) < 0.01f, mult = Math.Abs(sOmgGoal - sOmgMul) < 0.01f;
+            float tol = Math.Max(0.01f, Math.Abs(sOmgMul) * 1e-5f);  // the fix rescales EA's float result (CareerFixCore.OvermaxFixUp)
+            bool added = Math.Abs(sOmgGoal - sOmgAdd) < tol, mult = Math.Abs(sOmgGoal - sOmgMul) < tol;
             res["line"] = "overmaxgoal force (switch " + CfxArm("overmaxgoal") + "): " + sOmgCareer.OwnerDescription.FullName + " overmax level 0, goal " + sOmgGoal.ToString("0.##")
                 + " (EA's sum " + sOmgAdd.ToString("0.##") + ", product " + sOmgMul.ToString("0.##") + "); " + counts
                 + "; verdict: " + CfxVerdict(err, added, w, mult, fx);

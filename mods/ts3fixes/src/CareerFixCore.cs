@@ -62,6 +62,17 @@ namespace Ts3Fixes
             return num;
         }
 
+        // The same goal from EA's result: EA returns (goalXp + initial) * additional^level in overmax, so the fix scales it
+        // by goalXp * initial / (goalXp + initial). A negative result (EA's no-level-data -1) or a zero sum stays EA's.
+        public static float OvermaxFixUp(float ea, int goalXp, float initial)
+        {
+            if (ea < 0f) return ea;
+            float sum = goalXp;
+            sum += initial;
+            if (sum == 0f) return ea;
+            return (float)((double)ea / sum * goalXp * initial);
+        }
+
         // ---- 6. embezzleclamp ----
         // EA's amount in Political.EventTakeCampaignFunds.RunEvent: a share of the fund held between the two tunables.
         public static int EmbezzleAmount(int fund, float share, int min, int max)
@@ -76,3 +87,7 @@ namespace Ts3Fixes
         public static bool EmbezzleSkip(int fund, int amount) { return amount > fund; }
     }
 }
+// mutant: ["EA's result returned (added multiplier)", "return (float)((double)ea / sum * goalXp * initial);", "return ea;"]
+// mutant: ["the initial multiplier left out of the scale", "return (float)((double)ea / sum * goalXp * initial);", "return (float)((double)ea / sum * goalXp);"]
+// mutant: ["EA's -1 rescaled", "if (ea < 0f) return ea;", ""]
+// mutant: ["the scale uses goalXp alone as EA's base", "sum += initial;", ""]

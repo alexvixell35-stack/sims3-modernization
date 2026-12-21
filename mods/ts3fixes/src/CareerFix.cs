@@ -17,7 +17,7 @@ using Sims3.SimIFace;
 namespace Ts3Fixes
 {
     // Career fixes (docs/2035). Six EA defects, each behind a base switch (never a household, selected or unknown-scope
-    // Sim) and an `...hh` switch that widens it to those Sims; all default on. simler90's core has the same code in every
+    // Sim) and an `...hh` switch that widens it to those Sims; careerclonefresh (+hh) default on, the rest off. simler90's core has the same code in every
     // place [verified, decompiled; XpBasedCareer.UpdateXp read in the s90 DLL: simler's TuningExtras line runs after the
     // lines fixed here]. Rules: CareerFixCore.cs, tools/selftest/careerfix. Nothing saved.
     // Counters (PatchCounters, block 22880-22919): errors, one slot per fix (every catch of that fix), 22900-22905 in the
@@ -50,7 +50,8 @@ namespace Ts3Fixes
     // 4. xplossbuffs: XpBasedCareer.UpdateXp multiplies by the Jobtastic and Basil multipliers whatever the sign; every
     //    other modifier waits for xp >= 0 or kApplyXpBonusToXpLoss. A hook before EA's method divides a loss by them first.
     // 5. overmaxgoal: XpBasedCareer.GetCurrentLevelGoalXp adds kOvermaxXpRequiredToLevelUpInitialMultiplier (1.17) to the
-    //    goal; its tunable is a multiplier. In overmax the hook returns EA's body with `*=` (overmax becomes harder).
+    //    goal; its tunable is a multiplier. In overmax the hook runs EA's method and rescales its result by
+    //    GoalXp * initial / (GoalXp + initial), which turns the added multiplier into a multiplied one (overmax becomes harder).
     // 6. embezzleclamp: Political.EventTakeCampaignFunds.RunEvent lifts the amount to kEmbezzleMin (50) and takes it from
     //    the fund whatever it holds: the fund goes negative and the money comes from nowhere. When EA's amount is more than
     //    the fund, the event does not run (no dialog), as when EA's own ShouldShowNotification test fails.
@@ -74,6 +75,7 @@ namespace Ts3Fixes
         static readonly FieldInfo sCrxEmbMax = typeof(Political).GetField("kEmbezzleMax", kStaticAll);
         static string sCrxMissing = "";
         static int sCrxSharedAtLoad = -1;
+        static int sCrxErrors, sCrxGoal;  // written only by the v0.3.6 hook bodies kept below (_v036)
         const int kCrxStipendDropped = 22899;
         // per fix: would, fixed, fixed hh = base, base + 1, base + 2
         static readonly string[] sCrxNames = { "careerclonefresh", "reportsalarmkeep", "skillstipendload", "xplossbuffs", "overmaxgoal", "embezzleclamp" };
@@ -311,12 +313,26 @@ namespace Ts3Fixes
                 try { CrxFresh(o); } catch (ResetException) { throw; } catch (Exception) { CrxErr(kCrxClone); }
                 return o;
             }
+            // v0.3.6 body, kept for a Sim asleep in it at a save (hookbodies, docs/1021): shared error counter sCrxErrors
+            public Occupation CareerHook_v036()
+            {
+                Occupation o = CareerOrig();
+                try { CrxFresh(o); } catch (Exception) { sCrxErrors++; }
+                return o;
+            }
             public Occupation CareerOrig() { return null; } // receives Career.Clone's original body
 
             public Occupation ActiveHook()
             {
                 Occupation o = ActiveOrig();
                 try { CrxFresh(o); } catch (ResetException) { throw; } catch (Exception) { CrxErr(kCrxClone); }
+                return o;
+            }
+            // v0.3.6 body, kept for a Sim asleep in it at a save (hookbodies, docs/1021): shared error counter sCrxErrors
+            public Occupation ActiveHook_v036()
+            {
+                Occupation o = ActiveOrig();
+                try { CrxFresh(o); } catch (Exception) { sCrxErrors++; }
                 return o;
             }
             public Occupation ActiveOrig() { return null; } // receives ActiveCareer.Clone's original body
@@ -347,6 +363,17 @@ namespace Ts3Fixes
                 try { again = CrxAlarmAgain(sCrxJnHandle, c); } catch (ResetException) { throw; } catch (Exception) { CrxErr(kCrxAlarm); again = false; }
                 if (again) AlarmOrig();  // EA's add, at the new level's FinishTime()
             }
+            // v0.3.6 body, kept for a Sim asleep in it at a save (hookbodies, docs/1021): shared error counter sCrxErrors
+            public void AlarmHook_v036()
+            {
+                Career c = (Career)(object)this;
+                bool before = false, again = false;
+                try { before = CrxAlarmBefore(sCrxJnHandle, c); } catch (Exception) { sCrxErrors++; before = false; }
+                AlarmOrig();
+                if (!before) return;
+                try { again = CrxAlarmAgain(sCrxJnHandle, c); } catch (Exception) { sCrxErrors++; again = false; }
+                if (again) AlarmOrig();  // EA's add, at the new level's FinishTime()
+            }
             public void AlarmOrig() { } // receives Journalism.UpdateReportsAndReviewsAlarm's original body
         }
 
@@ -360,6 +387,17 @@ namespace Ts3Fixes
                 AlarmOrig();
                 if (!before) return;
                 try { again = CrxAlarmAgain(sCrxLeHandle, c); } catch (ResetException) { throw; } catch (Exception) { CrxErr(kCrxAlarm); again = false; }
+                if (again) AlarmOrig();  // EA's add, at the new level's FinishTime()
+            }
+            // v0.3.6 body, kept for a Sim asleep in it at a save (hookbodies, docs/1021): shared error counter sCrxErrors
+            public void AlarmHook_v036()
+            {
+                Career c = (Career)(object)this;
+                bool before = false, again = false;
+                try { before = CrxAlarmBefore(sCrxLeHandle, c); } catch (Exception) { sCrxErrors++; before = false; }
+                AlarmOrig();
+                if (!before) return;
+                try { again = CrxAlarmAgain(sCrxLeHandle, c); } catch (Exception) { sCrxErrors++; again = false; }
                 if (again) AlarmOrig();  // EA's add, at the new level's FinishTime()
             }
             public void AlarmOrig() { } // receives LawEnforcement.UpdateReportsAlarm's original body
@@ -389,6 +427,13 @@ namespace Ts3Fixes
                 if (ok) { try { CrxStipend((Occupation)(object)this, isQuitCareer); } catch (ResetException) { throw; } catch (Exception) { CrxErr(kCrxStipend); } }
                 return ok;
             }
+            // v0.3.6 body, kept for a Sim asleep in it at a save (hookbodies, docs/1021): shared error counter sCrxErrors
+            public bool LoadHook_v036(bool isQuitCareer)
+            {
+                bool ok = LoadOrig(isQuitCareer);
+                if (ok) { try { CrxStipend((Occupation)(object)this, isQuitCareer); } catch (Exception) { sCrxErrors++; } }
+                return ok;
+            }
             public bool LoadOrig(bool isQuitCareer) { return false; } // receives XpBasedCareer.OnLoadFixup's original body
         }
 
@@ -398,6 +443,12 @@ namespace Ts3Fixes
             {
                 SelectOrig();
                 try { if (!GameStates.IsTravelling) CrxStipend((Occupation)(object)this, false); } catch (ResetException) { throw; } catch (Exception) { CrxErr(kCrxStipend); }
+            }
+            // v0.3.6 body, kept for a Sim asleep in it at a save (hookbodies, docs/1021): shared error counter sCrxErrors
+            public void SelectHook_v036()
+            {
+                SelectOrig();
+                try { if (!GameStates.IsTravelling) CrxStipend((Occupation)(object)this, false); } catch (Exception) { sCrxErrors++; }
             }
             public void SelectOrig() { } // receives Occupation.OnOwnerBecameSelectable's original body
         }
@@ -426,6 +477,15 @@ namespace Ts3Fixes
                 LeaveOrig(showTNS, reason);
                 try { CrxStipendDrop(s, player); } catch (ResetException) { throw; } catch (Exception) { CrxErr(kCrxStipend); }
             }
+            // v0.3.6 body, kept for a Sim asleep in it at a save (hookbodies, docs/1021): shared error counter sCrxErrors
+            public void LeaveHook_v036(bool showTNS, Career.LeaveJobReason reason)
+            {
+                SkillBasedCareer s = (SkillBasedCareer)(object)this;
+                bool player = true;
+                try { player = IsPlayerDesc(s.OwnerDescription); } catch (Exception) { sCrxErrors++; player = true; }
+                LeaveOrig(showTNS, reason);
+                try { CrxStipendDrop(s, player); } catch (Exception) { sCrxErrors++; }
+            }
             public void LeaveOrig(bool showTNS, Career.LeaveJobReason reason) { } // receives SkillBasedCareer.LeaveJob's original body
         }
 
@@ -453,6 +513,13 @@ namespace Ts3Fixes
                 try { x = CrxXpInput((XpBasedCareer)(object)this, xp); } catch (ResetException) { throw; } catch (Exception) { CrxErr(kCrxXp); x = xp; }
                 XpOrig(x, fromSkillGain);
             }
+            // v0.3.6 body, kept for a Sim asleep in it at a save (hookbodies, docs/1021): shared error counter sCrxErrors
+            public void XpHook_v036(float xp, bool fromSkillGain)
+            {
+                float x = xp;
+                try { x = CrxXpInput((XpBasedCareer)(object)this, xp); } catch (Exception) { sCrxErrors++; x = xp; }
+                XpOrig(x, fromSkillGain);
+            }
             public void XpOrig(float xp, bool fromSkillGain) { } // receives XpBasedCareer.UpdateXp(float, bool)'s original body
         }
 
@@ -470,12 +537,36 @@ namespace Ts3Fixes
                 XpBasedCareer c = (XpBasedCareer)(object)this;
                 bool fix = false;
                 try { fix = CrxGoalFix(c); } catch (ResetException) { throw; } catch (Exception) { CrxErr(kCrxGoal); fix = false; }
-                if (!fix) return GoalOrig();
-                // EA's body, the initial overmax multiplier multiplied in
-                XpBasedCareerLevelStaticData data = c.GetCurrentLevelStaticDataForXpBasedCareer();
-                if (data == null) return -1f;
-                return CareerFixCore.OvermaxGoal(data.GoalXp, c.OvermaxLevel, XpBasedCareer.kOvermaxXpRequiredToLevelUpInitialMultiplier,
-                    XpBasedCareer.kOvermaxXpRequiredToLevelUpAdditionalLevelMultiplier);
+                float ea = GoalOrig();
+                if (!fix) return ea;
+                // EA's goal, (GoalXp + initial) * additional^level, turned into GoalXp * initial * additional^level
+                try
+                {
+                    XpBasedCareerLevelStaticData data = c.GetCurrentLevelStaticDataForXpBasedCareer();
+                    if (data == null) return ea;
+                    return CareerFixCore.OvermaxFixUp(ea, data.GoalXp, XpBasedCareer.kOvermaxXpRequiredToLevelUpInitialMultiplier);
+                }
+                catch (ResetException) { throw; }
+                catch (Exception) { CrxErr(kCrxGoal); return ea; }
+            }
+            // v0.3.6 body, kept for a Sim asleep in it at a save (hookbodies, docs/1021): shared error counter sCrxErrors
+            public float GoalHook_v036()
+            {
+                XpBasedCareer c = (XpBasedCareer)(object)this;
+                bool fix = false;
+                try { fix = CrxGoalFix(c); } catch (Exception) { sCrxErrors++; fix = false; }
+                float ea = GoalOrig();
+                if (!fix) return ea;
+                // EA's goal, (GoalXp + initial) * additional^level, turned into GoalXp * initial * additional^level
+                try
+                {
+                    XpBasedCareerLevelStaticData data = c.GetCurrentLevelStaticDataForXpBasedCareer();
+                    if (data == null) return ea;
+                    float goal = CareerFixCore.OvermaxFixUp(ea, data.GoalXp, XpBasedCareer.kOvermaxXpRequiredToLevelUpInitialMultiplier);
+                    if (goal != ea) sCrxGoal++;
+                    return goal;
+                }
+                catch (Exception) { sCrxErrors++; return ea; }
             }
             public float GoalOrig() { return 0f; } // receives XpBasedCareer.GetCurrentLevelGoalXp's original body
         }
@@ -500,6 +591,13 @@ namespace Ts3Fixes
             {
                 bool skip = false;
                 try { skip = CrxEmbezzleSkip(c); } catch (ResetException) { throw; } catch (Exception) { CrxErr(kCrxEmb); skip = false; }
+                if (!skip) RunOrig(c);
+            }
+            // v0.3.6 body, kept for a Sim asleep in it at a save (hookbodies, docs/1021): shared error counter sCrxErrors
+            public void RunHook_v036(Career c)
+            {
+                bool skip = false;
+                try { skip = CrxEmbezzleSkip(c); } catch (Exception) { sCrxErrors++; skip = false; }
                 if (!skip) RunOrig(c);
             }
             public void RunOrig(Career c) { } // receives Political.EventTakeCampaignFunds.RunEvent's original body

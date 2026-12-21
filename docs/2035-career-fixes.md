@@ -5,15 +5,16 @@ in the s90 DLL itself). Built, not run in game.
 
 Marks: **[verified]** = code read end to end; **[inferred]** = follows from the code, not checked in game.
 
-Switches (all default on), one pair per fix: `careerclonefresh`, `reportsalarmkeep`, `skillstipendload`, `xplossbuffs`,
+Switches, one pair per fix (defaults as shipped in v0.3.6: `careerclonefresh` and `careerclonefreshhh` on, the
+other ten off): `careerclonefresh`, `reportsalarmkeep`, `skillstipendload`, `xplossbuffs`,
 `overmaxgoal`, `embezzleclamp`, each with an `...hh` switch. The base switch never acts for a household, selected or
 unknown-scope Sim; the `hh` switch widens it to them (each is an EA bug and the fix keeps EA's own path). Code:
-`mods/ts3fixes/src/CareerFix.cs`, rules in `CareerFixCore.cs`, self-check `tools/selftest/careerfix` (53 rows), repro
+`mods/ts3fixes/src/CareerFix.cs`, rules in `CareerFixCore.cs`, self-check `tools/selftest/careerfix` (58 rows), repro
 `careerfix-check`, status op `CareerFixCheck`. Counters in block 22880-22919 (see Proof below); no save format change,
 nothing saved by the mod.
 
 **`overmaxgoal` makes the game harder for the player** (section 5): EA's bug makes overmax about 15% cheaper than tuned.
-It is on by default because the tunable's own comment says what EA meant.
+The tunable's own comment says what EA meant; the switch is off by default since v0.3.6.
 
 Some fixes touch code EA runs for household Sims only (`embezzleclamp`: the event needs `ShouldShowNotification`; the
 stipend pays the active household only). For those the `hh` switch does the work; the base switch alone changes nothing
@@ -108,8 +109,16 @@ visible. `xplossbuffs` is not one of them: EA scales any instantiated Sim's loss
   1.17), then `*= kOvermaxXpRequiredToLevelUpAdditionalLevelMultiplier` per level. The tunable's comment: "Basic
   multiplier applied to the final level XP requirement".
 - Effect: each overmax step needs goal x 1.17^k instead of goal x 1.17^(k+1): about 14.5% less than tuned.
-- Fix: in overmax the hook returns EA's body with `*=` (top level goal 10000: first step 11700, not 10001.17). Outside
-  overmax EA's method runs.
+- Fix: EA's method always runs. In overmax (switch on, `OvermaxLevel >= 0`) the hook rescales its result by
+  `GoalXp * initial / (GoalXp + initial)` (`CareerFixCore.OvermaxFixUp`), which is the goal with `*=` in place of `+=`
+  (top level goal 10000: first step 11700, not 10001.17). EA's -1 (no level data) is returned as it is. Outside
+  overmax, or with the switch off, EA's result is returned unchanged. The self-check compares the rescaled result with
+  the `*=` goal at overmax 0..6 (relative 1e-5, float rounding).
+- Fact request R7-OMG (no decompiling; answer from the game): in overmax, is `GetCurrentLevelGoalXp`'s result exactly
+  `(GoalXp + kOvermaxXpRequiredToLevelUpInitialMultiplier) * kOvermaxXpRequiredToLevelUpAdditionalLevelMultiplier^OvermaxLevel`
+  with `GoalXp` from `GetCurrentLevelStaticDataForXpBasedCareer()`, and does it return -1 when that data is null? Why:
+  the fix-up divides EA's result by `GoalXp + initial`; another term (a career override, another reader of the level
+  data) would be scaled with it. If it differs, the fix's goal differs from the tuned `*=` goal by that term.
 - **This makes overmax harder than today.** A Sim whose xp is above the new goal is not demoted; the bar shows less.
 - Scope: the career's owner. Not changed: the overmax pay loop in `Occupation` (lead, data not checked).
 

@@ -1,5 +1,5 @@
 {
-  "note": "Forced repros for PR 1112 (2026-12-21): careerclonefresh, reportsalarmkeep, skillstipendload, xplossbuffs, overmaxgoal, each off then on (xplossbuffs: four arms, NPC and household) (runtime switches, default on); embezzleclamp exempt (modal dialog, household Sim only). Built from code, not yet run in game.",
+  "note": "Forced repros for PR 1112 (2026-12-21): careerclonefresh, reportsalarmkeep, skillstipendload, xplossbuffs, overmaxgoal, each off then on (xplossbuffs: four arms, NPC and household) (runtime switches; only careerclonefresh is on by default since v0.3.6); embezzleclamp exempt (modal dialog, household Sim only). Built from code, not yet run in game.",
   "stopQueueOnFail": false,
   "rewind": "auto",
   "jobs": [
@@ -79,7 +79,7 @@
     },
     {
       "id": "force-reportsalarmkeep",
-      "note": "[est 6 min] reportsalarmkeep off then on (runtime switch, default on): EA's SetLevel to the next such level (UpdateReportsAndReviewsAlarm)",
+      "note": "[est 6 min] reportsalarmkeep off then on (runtime switch, default off since v0.3.6): EA's SetLevel to the next such level (UpdateReportsAndReviewsAlarm)",
       "asi": "tested",
       "noiseCheck": false,
       "gameArgs": [
@@ -92,7 +92,6 @@
       },
       "timeoutMin": 16,
       "logRequire": {
-        "^ts3fixes: settings on: (.*, )?kReportsAlarmKeep(, |$)": 1,
         "^ts3fixes: reportsalarmkeep result \\(switch off\\): would \\d+=[1-9]": 1,
         "^ts3fixes: reportsalarmkeep result \\(switch on\\): .*fixed \\d+=[1-9]": 1
       },
@@ -101,16 +100,6 @@
         "^FAIL\\b": 0
       },
       "regexCases": {
-        "^ts3fixes: settings on: (.*, )?kReportsAlarmKeep(, |$)": {
-          "match": [
-            "ts3fixes: settings on: kAaa, kReportsAlarmKeep, kZzz",
-            "ts3fixes: settings on: kReportsAlarmKeep"
-          ],
-          "noMatch": [
-            "ts3fixes: settings on: kAaa, kReportsAlarmKeepX, kZzz",
-            "ts3fixes: settings on: kAaa, kZzz"
-          ]
-        },
         "^ts3fixes: reportsalarmkeep result \\(switch off\\): would \\d+=[1-9]": {
           "match": [
             "ts3fixes: reportsalarmkeep result (switch off): would 22884=1, fixed 22885=0, fixed hh 22886=0, errors 22901=0"
@@ -153,7 +142,7 @@
     },
     {
       "id": "force-skillstipendload",
-      "note": "[est 6 min] skillstipendload off then on (runtime switch, default on): EA's LeaveJob(kQuit)",
+      "note": "[est 6 min] skillstipendload off then on (runtime switch, default off since v0.3.6): EA's LeaveJob(kQuit)",
       "asi": "tested",
       "noiseCheck": false,
       "gameArgs": [
@@ -166,7 +155,6 @@
       },
       "timeoutMin": 16,
       "logRequire": {
-        "^ts3fixes: settings on: (.*, )?kSkillStipendLoad(, |$)": 1,
         "^ts3fixes: skillstipendload result \\(switch off\\): would \\d+=[1-9]": 1,
         "^ts3fixes: skillstipendload result \\(switch on\\): .*fixed \\d+=[1-9]": 1
       },
@@ -175,16 +163,6 @@
         "^FAIL\\b": 0
       },
       "regexCases": {
-        "^ts3fixes: settings on: (.*, )?kSkillStipendLoad(, |$)": {
-          "match": [
-            "ts3fixes: settings on: kAaa, kSkillStipendLoad, kZzz",
-            "ts3fixes: settings on: kSkillStipendLoad"
-          ],
-          "noMatch": [
-            "ts3fixes: settings on: kAaa, kSkillStipendLoadX, kZzz",
-            "ts3fixes: settings on: kAaa, kZzz"
-          ]
-        },
         "^ts3fixes: skillstipendload result \\(switch off\\): would \\d+=[1-9]": {
           "match": [
             "ts3fixes: skillstipendload result (switch off): would 22887=1, fixed 22888=0, fixed hh 22889=0, errors 22902=0, dropped 22899=0"
@@ -227,7 +205,7 @@
     },
     {
       "id": "force-xplossbuffs",
-      "note": "[est 8 min] xplossbuffs four arms (runtime switches, default on): off on an NPC, base switch alone on an NPC, base alone on a household Sim (left as EA has it), both on for the household Sim; EA's UpdateXp with a loss of a tenth of the level goal, xp put back",
+      "note": "[est 8 min] xplossbuffs four arms (runtime switches, default off since v0.3.6): off on an NPC, base switch alone on an NPC, base alone on a household Sim (left as EA has it), both on for the household Sim; EA's UpdateXp with a loss of a tenth of the level goal, xp put back",
       "asi": "tested",
       "noiseCheck": false,
       "gameArgs": [
@@ -240,7 +218,6 @@
       },
       "timeoutMin": 16,
       "logRequire": {
-        "^ts3fixes: settings on: (.*, )?kXpLossBuffs(, |$)": 1,
         "^ts3fixes: xplossbuffs result \\(switch off\\): would \\d+=[1-9]": 1,
         "^ts3fixes: xplossbuffs result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]": 1,
         "^ts3fixes: xplossbuffs result \\(switch on\\): .*fixed hh \\d+=[1-9]": 1
@@ -250,16 +227,6 @@
         "^FAIL\\b": 0
       },
       "regexCases": {
-        "^ts3fixes: settings on: (.*, )?kXpLossBuffs(, |$)": {
-          "match": [
-            "ts3fixes: settings on: kAaa, kXpLossBuffs, kZzz",
-            "ts3fixes: settings on: kXpLossBuffs"
-          ],
-          "noMatch": [
-            "ts3fixes: settings on: kAaa, kXpLossBuffsX, kZzz",
-            "ts3fixes: settings on: kAaa, kZzz"
-          ]
-        },
         "^ts3fixes: xplossbuffs result \\(switch off\\): would \\d+=[1-9]": {
           "match": [
             "ts3fixes: xplossbuffs result (switch off): would 22890=1, fixed 22891=0, fixed hh 22892=0, errors 22903=0"
@@ -312,7 +279,7 @@
     },
     {
       "id": "force-overmaxgoal",
-      "note": "[est 6 min] overmaxgoal off then on (runtime switch, default on): mOvermaxLevel 0 for one EA GetCurrentLevelGoalXp, put back",
+      "note": "[est 6 min] overmaxgoal off then on (runtime switch, default off since v0.3.6): mOvermaxLevel 0 for one EA GetCurrentLevelGoalXp, put back",
       "asi": "tested",
       "noiseCheck": false,
       "gameArgs": [
@@ -325,7 +292,6 @@
       },
       "timeoutMin": 16,
       "logRequire": {
-        "^ts3fixes: settings on: (.*, )?kOvermaxGoal(, |$)": 1,
         "^ts3fixes: overmaxgoal result \\(switch off\\): would \\d+=[1-9]": 1,
         "^ts3fixes: overmaxgoal result \\(switch on\\): .*fixed \\d+=[1-9]": 1
       },
@@ -334,16 +300,6 @@
         "^FAIL\\b": 0
       },
       "regexCases": {
-        "^ts3fixes: settings on: (.*, )?kOvermaxGoal(, |$)": {
-          "match": [
-            "ts3fixes: settings on: kAaa, kOvermaxGoal, kZzz",
-            "ts3fixes: settings on: kOvermaxGoal"
-          ],
-          "noMatch": [
-            "ts3fixes: settings on: kAaa, kOvermaxGoalX, kZzz",
-            "ts3fixes: settings on: kAaa, kZzz"
-          ]
-        },
         "^ts3fixes: overmaxgoal result \\(switch off\\): would \\d+=[1-9]": {
           "match": [
             "ts3fixes: overmaxgoal result (switch off): would 22893=1, fixed 22894=0, fixed hh 22895=0, errors 22904=0"

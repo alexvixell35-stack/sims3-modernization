@@ -137,6 +137,18 @@ static class CareerFixTest
         Check(Near(EaGoal(10000, 2, 1.17f, 1.17f), 13690.6f) && Near(CareerFixCore.OvermaxGoal(10000, 2, 1.17f, 1.17f), 16016.13f), "third step: 13690.6 (EA), 16016.13 (fix)");
         Check(Near(CareerFixCore.OvermaxGoal(10000, 3, 1.5f, 1.5f), 50625f), "C# defaults 1.5 / 1.5, fourth step: 50625");
         Check(CareerFixCore.OvermaxGoal(10000, 5, 1.17f, 1.17f) > EaGoal(10000, 5, 1.17f, 1.17f), "every overmax step is harder than EA's");
+        // the hook's shape: EA's result rescaled (CareerFixCore.OvermaxFixUp) is the fix's goal
+        bool same = true;
+        for (int lv = 0; lv <= 6; lv++)
+        {
+            float want = CareerFixCore.OvermaxGoal(10000, lv, 1.17f, 1.17f), got = CareerFixCore.OvermaxFixUp(EaGoal(10000, lv, 1.17f, 1.17f), 10000, 1.17f);
+            if (!(want - got < want * 1e-5f && got - want < want * 1e-5f)) same = false;
+        }
+        Check(same, "fix-up of EA's result: the fix's goal at overmax 0..6 (1.17 / 1.17)");
+        Check(Near(CareerFixCore.OvermaxFixUp(EaGoal(10000, 3, 1.5f, 1.5f), 10000, 1.5f), 50625f), "fix-up, C# defaults, fourth step: 50625");
+        Check(Near(CareerFixCore.OvermaxFixUp(EaGoal(10000, 0, 1.17f, 1.17f), 10000, 1.17f), 11700f), "fix-up, first step: 11700");
+        Check(CareerFixCore.OvermaxFixUp(-1f, 10000, 1.17f) == -1f, "EA's -1 (no level data) stays -1");
+        Check(CareerFixCore.OvermaxFixUp(5f, 0, 0f) == 5f, "zero goal and multiplier: EA's result");
 
         // 6. embezzleclamp (shipped tuning: share 0.1, min 50, max 5000)
         Check(CareerFixCore.EmbezzleAmount(0, 0.1f, 50, 5000) == 50 && 0 - 50 < 0, "mutant (EA): an empty fund gives 50 and goes to -50");
