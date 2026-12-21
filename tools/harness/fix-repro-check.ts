@@ -25,6 +25,8 @@ const MONO ='Mono offload, parked: no Mono game runs allowed now (memory mono-pa
 const DEADSIM = 'opt-in, Dalexlol leak stress (#40, al342-al358)';
 // Switches with no repro on purpose. Dead ends: "dead end: <evidence>"; diagnostics; parked work.
 export const EXEMPT: Record<string, string> = {
+  plantcloneoutcome: 'PR #1131 (docs/2053): no throwaway forced case: EA\'s CloneFromSample.CreateConedPlantSimBaby instantiates a real PlantSim baby into the actor\'s household and calls Gameflow.DisableSave without re-enabling, and needs a plant DNA sample from the science lab; rule in tools/selftest/genfix1214; in normal play plantcloneoutcome_would (23646) counts Good/Bad clones with the switch off, plantcloneoutcome_fixed (23647) the swapped calls',
+  plantcloneoutcomehh: 'household scope of plantcloneoutcome (same reason; counters plantcloneoutcome_would / _fixed)',
   stalelevel: 'built from code (player log 1210c): the engine pins a Sim\'s level when a route sets it (TS3W FUN_00C8A0E0, flag 0x80) and only a changed position unpins it; no script call reproduces a route leaving the pin on a wrong level, so no forced repro; rule StaleLevelCore.WantsRefresh in tools/selftest/stalelevel, judged by stalelevellog lines in natural play',
   stalelevelhh: 'household scope of stalelevel (same reason; rule in tools/selftest/stalelevel)',
   stalelevellog: DIAG + ' (log only: which copy of a Sim\'s level / room is stale on a no-goal plan, and the last build edit near it)',

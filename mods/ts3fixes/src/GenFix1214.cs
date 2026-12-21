@@ -27,14 +27,19 @@ namespace Ts3Fixes
     //                   (adoption) never rolls.
     //  plantcloneoutcome ScientificSample.CloneFromSample.CreateConedPlantSimBaby: Good -> kEvilTraits, Bad -> kNormalTraits;
     //                   the hook swaps the two static lists for the call (try/finally) so Good reads Normal and Bad reads Evil.
-    // No counters, nothing saved; numbers are statics read by GenFix1214Check.
+    // Nothing saved. Counters (block 23640-23679, PatchCounters): bodyhairmom [23640] would (dad's call ran over mom's copy,
+    // switch off) [23641] fixed (dad's call skipped) [23642] errors; magicairoccult [23643] would (a birth with a mutation
+    // chance EA never rolls, switch off) [23644] fixed (occult added) [23645] errors; plantcloneoutcome [23646] would (Good or
+    // Bad clone, EA's swapped lists, switch off) [23647] fixed (lists swapped for the call) [23648] errors. The would tests
+    // are the on path's read-only tests (no roll, no write); the runtime switch is read after them.
     public static partial class Fixes
     {
         static readonly FieldInfo sGfChance = typeof(Pregnancy).GetField("mChanceOfRandomOccultMutation", kInstAll);
         static readonly FieldInfo sGfEvil = typeof(ForbiddenFruitTree.HarvestPlantSim).GetField("kEvilTraits", kStaticAll);
         static readonly FieldInfo sGfNormal = typeof(ForbiddenFruitTree.HarvestPlantSim).GetField("kNormalTraits", kStaticAll);
         static int sGfLogFrom = -1, sGfLogTo = -1;
-        static int sGfBody, sGfOccult, sGfPlant, sGfErrors;
+        const int kGfBodyWould = 23640, kGfBodyFixed = 23641, kGfBodyErr = 23642, kGfOccWould = 23643, kGfOccFixed = 23644, kGfOccErr = 23645,
+            kGfPlantWould = 23646, kGfPlantFixed = 23647, kGfPlantErr = 23648;
         static SimDescription sGfBabyBody;  // the baby InheritBodyHairstyle last ran for
         static bool sGfBodyCopied;          // and whether that call copied anything
 
@@ -58,14 +63,19 @@ namespace Ts3Fixes
             {
                 try
                 {
-                    if (babySim != null && ReferenceEquals(sGfBabyBody, babySim) && GenFix1214Core.SkipSecondBodyHair(sGfBodyCopied) && GfOn("bodyhairmom", "bodyhairmomhh", parent))
+                    if (babySim != null && ReferenceEquals(sGfBabyBody, babySim) && GenFix1214Core.SkipSecondBodyHair(sGfBodyCopied))
                     {
-                        sGfBabyBody = null;
-                        sGfBody++;
-                        return false;  // EA ignores the second call's result
+                        if (!ShortcutOn("bodyhairmom")) PatchCounters()[kGfBodyWould]++;  // switch off: EA's call overwrites mom's copy
+                        else if (GfOn("bodyhairmom", "bodyhairmomhh", parent))
+                        {
+                            sGfBabyBody = null;
+                            PatchCounters()[kGfBodyFixed]++;
+                            return false;  // EA ignores the second call's result
+                        }
                     }
                 }
-                catch (Exception) { sGfErrors++; }
+                catch (ResetException) { throw; }
+                catch (Exception) { PatchCounters()[kGfBodyErr]++; }
                 bool r = BodyOrig(babySim, parent);
                 sGfBabyBody = babySim;
                 sGfBodyCopied = r;
@@ -94,11 +104,13 @@ namespace Ts3Fixes
         {
             try
             {
-                if (baby == null || mom == null || sGfChance == null || !GfOn("magicairoccult", "magicairocculthh", mom)) return;
+                if (baby == null || mom == null || sGfChance == null) return;
                 Pregnancy p = mom.Pregnancy;
                 if (p == null) return;
                 float chance = (float)sGfChance.GetValue(p);
-                if (!GenFix1214Core.MutationPossible(chance) || baby.OccultManager.CurrentOccultTypes != OccultTypes.None) return;
+                if (!GenFix1214Core.MutationPossible(chance) || baby.OccultManager == null || baby.OccultManager.CurrentOccultTypes != OccultTypes.None) return;
+                if (!ShortcutOn("magicairoccult")) { PatchCounters()[kGfOccWould]++; return; }  // switch off: EA never rolls it (no roll here either)
+                if (!GfOn("magicairoccult", "magicairocculthh", mom)) return;
                 if (!RandomUtil.RandomChance01(chance)) return;
                 OccultTypes t = Pregnancy.ChooseARandomOccultMutation();  // EA's list: kOccultsDisallowedForRandomOccultBaby
                 if (t == OccultTypes.None) return;
@@ -117,9 +129,10 @@ namespace Ts3Fixes
                 }
                 baby.SetAlienDNAPercentage(0f);
                 baby.OccultManager.AddOccultType(t, false, false, false);
-                sGfOccult++;
+                PatchCounters()[kGfOccFixed]++;
             }
-            catch (Exception) { sGfErrors++; }
+            catch (ResetException) { throw; }
+            catch (Exception) { PatchCounters()[kGfOccErr]++; }
         }
 
         public class GfPlantHook
@@ -131,17 +144,20 @@ namespace Ts3Fixes
                 try
                 {
                     Sim actor = ((ScientificSample.CloneFromSample)(object)this).Actor;
-                    if (sGfEvil != null && sGfNormal != null && GenFix1214Core.SwapPlantLists(outcome) && GfOn("plantcloneoutcome", "plantcloneoutcomehh", actor == null ? null : actor.SimDescription))
+                    if (sGfEvil != null && sGfNormal != null && GenFix1214Core.SwapPlantLists(outcome) && !ShortcutOn("plantcloneoutcome"))
+                        PatchCounters()[kGfPlantWould]++;  // switch off: EA's swapped lists
+                    else if (sGfEvil != null && sGfNormal != null && GenFix1214Core.SwapPlantLists(outcome) && GfOn("plantcloneoutcome", "plantcloneoutcomehh", actor == null ? null : actor.SimDescription))
                     {
                         evil = sGfEvil.GetValue(null);
                         normal = sGfNormal.GetValue(null);
                         sGfEvil.SetValue(null, normal);
                         sGfNormal.SetValue(null, evil);
                         swapped = true;
-                        sGfPlant++;
+                        PatchCounters()[kGfPlantFixed]++;
                     }
                 }
-                catch (Exception) { sGfErrors++; }
+                catch (ResetException) { throw; }
+                catch (Exception) { PatchCounters()[kGfPlantErr]++; }
                 try { return PlantOrig(dnaSubject, outcome); }
                 finally
                 {
@@ -168,12 +184,37 @@ namespace Ts3Fixes
             return m.Count == 0 ? "none" : string.Join("; ", m.ToArray());
         }
 
+        static string GfResult(string sw, int would, int fix, int err)
+        {
+            int[] c = PatchCounters();
+            string line = sw + " result (switch " + (ShortcutOn(sw) ? "on" : "off") + "): would " + would + "=" + c[would] + ", fixed " + fix + "=" + c[fix] + ", errors " + err + "=" + c[err];
+            DiagLine(line);
+            return line;
+        }
+
+        static string GfResultOf(string sw)
+        {
+            if (sw == "bodyhairmom") return GfResult(sw, kGfBodyWould, kGfBodyFixed, kGfBodyErr);
+            if (sw == "magicairoccult") return GfResult(sw, kGfOccWould, kGfOccFixed, kGfOccErr);
+            if (sw == "plantcloneoutcome") return GfResult(sw, kGfPlantWould, kGfPlantFixed, kGfPlantErr);
+            return null;
+        }
+
+        // 'result': one line per switch "<sw> result (switch on|off): would <slot>=n, fixed <slot>=n, errors <slot>=n", each
+        // also written to ts3native.log (queue logRequire); 'result:<sw>' the line of one switch.
         // 'status': swaps in place (4 on a full install), refused ones, how often each fix changed EA's result this session
         public static string GenFix1214Check(string op)
         {
-            if (op != "status") return "genfix1214 <status>";
-            return "genfix1214: status hooks=" + (EpSwapCount(typeof(GfHooks)) + EpSwapCount(typeof(GfPlantHook))) + "/4 missed=" + GfMissed() + " bodyhair=" + sGfBody
-                + " occult=" + sGfOccult + " plant=" + sGfPlant + " errors=" + sGfErrors + " not-found=" + (sGfChance == null || sGfEvil == null || sGfNormal == null ? "field" : "none")
+            if (op == "result") return GfResultOf("bodyhairmom") + " | " + GfResultOf("magicairoccult") + " | " + GfResultOf("plantcloneoutcome");
+            if (op != null && op.StartsWith("result:"))
+            {
+                string one = GfResultOf(op.Substring(7));
+                return one ?? "genfix1214: result:<bodyhairmom|magicairoccult|plantcloneoutcome>";
+            }
+            if (op != "status") return "genfix1214 <status|result|result:<sw>>";
+            int[] c = PatchCounters();
+            return "genfix1214: status hooks=" + (EpSwapCount(typeof(GfHooks)) + EpSwapCount(typeof(GfPlantHook))) + "/4 missed=" + GfMissed() + " bodyhair=" + c[kGfBodyFixed]
+                + " occult=" + c[kGfOccFixed] + " plant=" + c[kGfPlantFixed] + " errors=" + (c[kGfBodyErr] + c[kGfOccErr] + c[kGfPlantErr]) + " not-found=" + (sGfChance == null || sGfEvil == null || sGfNormal == null ? "field" : "none")
                 + " switches=" + (ShortcutOn("bodyhairmom") ? "1" : "0") + (ShortcutOn("magicairoccult") ? "1" : "0") + (ShortcutOn("plantcloneoutcome") ? "1" : "0");
         }
     }

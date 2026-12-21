@@ -14141,6 +14141,16 @@
       "what": "npcloopexit / npcstallend why / posturecastguard, docs/719",
       "at": "2026-12-09T14:00:00.000Z",
       "worktree": "/home/<user>/dev/s3m-npcloopexit"
+    },
+    {
+      "id": "fixes-23640",
+      "kind": "fixes",
+      "from": 23640,
+      "to": 23679,
+      "by": "svc-build-1221",
+      "what": "genfix1214 (PR 1131) 23640-23642 bodyhairmom, 23643-23645 magicairoccult, 23646-23648 plantcloneoutcome would/fixed/errors; 23649-23679 spare",
+      "at": "2026-12-21T12:00:00.000Z",
+      "worktree": "<worktree>"
     }
   ]
 }
