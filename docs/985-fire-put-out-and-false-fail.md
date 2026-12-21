@@ -149,3 +149,14 @@ with their own animation or load [inferred, not read one by one]. Leads, a flag 
 - In game: `FirePutOutCheck run`, `FireBraveCheck run`, `FireSmallFixesCheck run`, `FireFalseFailCheck run` (rules,
   handles, live swaps); agent read-back `fireputout_*`, `firebrave_*`, `firegonetile_*`, `firewatchlist_*`,
   `firefalsefail_*`.
+
+## 7. Forced repros (2026-12-21)
+
+Queue `tools/harness/queues/force-pr937-1221.json`, one job per repro, agent steps in `ForceFireHandlers.cs`:
+`fireputout-force` (helper interrupted after EA's pause), `firebrave-force` (loop time of an OddlyPowerful helper),
+`firefalsefail-force` (EA's failure callback for a Sim who no longer burns), `firegonetile-force` (EA's spray time for a
+destroyed tile), `firewatchlist-force` (a watch cancelled on its walk). Off arm: `verdict: BROKEN` and a `would` count; on
+arm (and the hh arm): `verdict: FIXED` and a `fixed` count, errors 0. Each `XxxCheck result` (`FireGoneTileCheck` and
+`FireWatchListCheck` are new) logs `<sw> result (switch on|off): would <slot>=n, fixed <slot>=n, errors <slot>=n`.
+fireputout now keeps counting with the switch off after a dead outfit wait (the row was dropped before its frozen buff was
+counted). Built from code, not yet run in game.

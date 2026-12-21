@@ -35,7 +35,8 @@ namespace Ts3Fixes
     //
     // Counters: [7160] put-outs seen, [7161] frozen buffs released after a put-out, [7162] waits released, [7163] frozen
     // buffs released at world load, [7164] would release a buff (switch off for that pair), [7165] would release a wait
-    // (off), [7166] errors.
+    // (off), [7166] errors. FirePutOutCheck("result") / FireBraveCheck("result") log "fireputout|firebrave result (switch on|off):
+    // would <slot>=n, fixed <slot>=n, errors <slot>=n, ..." (forced repros fireputout-force, firebrave-force).
     public static partial class Fixes
     {
         const int kFpo = 7160;
@@ -54,6 +55,7 @@ namespace Ts3Fixes
             public bool Ended;                  // the helper's Run has returned or thrown
             public int EndedTicks;              // sim-minutes since then
             public bool Household;
+            public bool WouldWait;              // switch off: the dead wait was counted once (the row stays for the buff test)
         }
 
         static void ApplyFirePutOut()
@@ -232,7 +234,7 @@ namespace Ts3Fixes
                 if (FirePutOutCore.ReleaseWait(true, true, be.OutfitReady, be.BeingPutOut, gone, live == null, since, limit))
                 {
                     if (on) { be.OutfitReady = true; c[kFpo + 2]++; }
-                    else { c[kFpo + 5]++; return false; }
+                    else if (!row.WouldWait) { row.WouldWait = true; c[kFpo + 5]++; }  // keep the row: its frozen buff is counted after the helper ends
                 }
                 return true;
             }
@@ -284,8 +286,16 @@ namespace Ts3Fixes
                 return "FireBraveCheck run: rules " + (ok ? "ok" : "WRONG") + ", tunables " + (sFpoTime != null && sFbrMult != null ? "ok" : "MISSING")
                     + ", EA time " + FbrEaTime() + " x " + FbrMult() + ", live " + CkLive("firebrave");
             }
-            return "FireBraveCheck result: Brave-time runs " + c[kFbr] + ", would " + c[kFbr + 1] + " (off), errors " + c[kFbr + 2]
-                + ", switches firebrave " + (ShortcutOn("firebrave") ? "on" : "off") + " firebravehh " + (ShortcutOn("firebravehh") ? "on" : "off");
+            if (what == "result")
+            {
+                // one log line per ask (queue logRequire reads ts3native.log): would = a Brave / OddlyPowerful helper ran EA's
+                // unscaled loop with the switch off, fixed = runs with EA's computed (Brave) time
+                string line = "firebrave result (switch " + (ShortcutOn("firebrave") ? "on" : "off") + "): would " + (kFbr + 1) + "=" + c[kFbr + 1]
+                    + ", fixed " + kFbr + "=" + c[kFbr] + ", errors " + (kFbr + 2) + "=" + c[kFbr + 2] + "; hh " + (ShortcutOn("firebravehh") ? "on" : "off");
+                DiagLine(line);
+                return line;
+            }
+            return "FireBraveCheck <run|result>";
         }
 
         public static object FirePutOutCheck(string what)
@@ -305,9 +315,19 @@ namespace Ts3Fixes
                 return "FirePutOutCheck run: rules " + (ok ? "ok" : "WRONG") + ", extinguish time " + (sFpoTime != null ? "ok" : "MISSING (15 used)")
                     + ", live " + CkLive("fireputout");
             }
-            return "FirePutOutCheck result: put-outs " + c[kFpo] + ", buffs released " + c[kFpo + 1] + ", waits released " + c[kFpo + 2]
-                + ", released at load " + c[kFpo + 3] + ", would release buff " + c[kFpo + 4] + " / wait " + c[kFpo + 5] + " (off), errors " + c[kFpo + 6]
-                + ", rows " + sFpoRows.Count + ", switches fireputout " + (ShortcutOn("fireputout") ? "on" : "off") + " fireputouthh " + (ShortcutOn("fireputouthh") ? "on" : "off");
+            if (what == "result")
+            {
+                // one log line per ask (queue logRequire reads ts3native.log): would = a frozen OnFire / Torched timer left after a
+                // put-out with the switch off (would-wait: a dead outfit wait, off), fixed = timers released after a put-out
+                // (waits = dead waits released, at-load = frozen timers released at world load), seen = put-outs hooked
+                string line = "fireputout result (switch " + (ShortcutOn("fireputout") ? "on" : "off") + "): would " + (kFpo + 4) + "=" + c[kFpo + 4]
+                    + ", fixed " + (kFpo + 1) + "=" + c[kFpo + 1] + ", errors " + (kFpo + 6) + "=" + c[kFpo + 6] + ", would-wait " + (kFpo + 5) + "=" + c[kFpo + 5]
+                    + ", waits " + (kFpo + 2) + "=" + c[kFpo + 2] + ", at-load " + (kFpo + 3) + "=" + c[kFpo + 3] + ", seen " + kFpo + "=" + c[kFpo]
+                    + ", rows " + sFpoRows.Count + "; hh " + (ShortcutOn("fireputouthh") ? "on" : "off");
+                DiagLine(line);
+                return line;
+            }
+            return "FirePutOutCheck <run|result>";
         }
     }
 }

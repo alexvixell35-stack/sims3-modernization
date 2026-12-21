@@ -24,6 +24,8 @@ namespace Ts3Fixes
     // whose walk to the watching spot failed no longer reacts to that fire at all, and the list's count picks the road
     // spots of later watchers. Fix: a watch that returns false or throws removes its Sim from the list.
     // Counters: [7184] Sims removed, [7185] would (off), [7186] errors.
+    // FireGoneTileCheck / FireWatchListCheck("result") log "<sw> result (switch on|off): would n=.., fixed n=.., errors n=..; hh on|off"
+    // (repros firegonetile-force, firewatchlist-force).
     public static partial class Fixes
     {
         const int kFgt = 7180, kFwl = 7184;
@@ -107,6 +109,27 @@ namespace Ts3Fixes
             }
             return "FireSmallFixesCheck result: gone tiles not sprayed " + c[kFgt] + ", would " + c[kFgt + 1] + ", errors " + c[kFgt + 2]
                 + "; watchers removed " + c[kFwl] + ", would " + c[kFwl + 1] + ", errors " + c[kFwl + 2];
+        }
+
+        // One log line per switch per ask (queue logRequire reads ts3native.log). "run" is FireSmallFixesCheck's.
+        public static object FireGoneTileCheck(string what)
+        {
+            if (what != "result") return FireSmallFixesCheck(what);
+            int[] c = PatchCounters();
+            string line = "firegonetile result (switch " + (ShortcutOn("firegonetile") ? "on" : "off") + "): would " + (kFgt + 1) + "=" + c[kFgt + 1]
+                + ", fixed " + kFgt + "=" + c[kFgt] + ", errors " + (kFgt + 2) + "=" + c[kFgt + 2] + "; hh " + (ShortcutOn("firegonetilehh") ? "on" : "off");
+            DiagLine(line);
+            return line;
+        }
+
+        public static object FireWatchListCheck(string what)
+        {
+            if (what != "result") return FireSmallFixesCheck(what);
+            int[] c = PatchCounters();
+            string line = "firewatchlist result (switch " + (ShortcutOn("firewatchlist") ? "on" : "off") + "): would " + (kFwl + 1) + "=" + c[kFwl + 1]
+                + ", fixed " + kFwl + "=" + c[kFwl] + ", errors " + (kFwl + 2) + "=" + c[kFwl + 2] + "; hh " + (ShortcutOn("firewatchlisthh") ? "on" : "off");
+            DiagLine(line);
+            return line;
         }
     }
 }

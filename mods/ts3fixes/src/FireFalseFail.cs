@@ -27,6 +27,7 @@ namespace Ts3Fixes
     // failure runs EA's body, so real reach failures still count to 6.
     //
     // Counters: [7170] stale callbacks, [7171] fire gone, [7172] Sim gone, [7173] EA's body, [7174] would act (off), [7175] errors.
+    // FireFalseFailCheck("result") logs "firefalsefail result (switch on|off): would 7174=n, fixed 7172=n, errors 7175=n, ..." (repro firefalsefail-force).
     public static partial class Fixes
     {
         const int kFff = 7170;
@@ -136,8 +137,17 @@ namespace Ts3Fixes
                 return "FireFalseFailCheck run: rules " + (ok ? "ok" : "WRONG") + ", handles " + (sFffFire != null && sFffSim != null ? "ok" : "MISSING")
                     + ", live " + CkLive("firefalsefail");
             }
-            return "FireFalseFailCheck result: stale " + c[kFff] + ", fire gone " + c[kFff + 1] + ", Sim gone " + c[kFff + 2] + ", EA body " + c[kFff + 3]
-                + ", would act " + c[kFff + 4] + " (off), errors " + c[kFff + 5] + ", switch firefalsefail " + (ShortcutOn("firefalsefail") ? "on" : "off");
+            if (what == "result")
+            {
+                // one log line per ask (queue logRequire reads ts3native.log): would = a false failure seen with the switch off (EA's
+                // fail walk ran), fixed = Sim gone (next target) / fire gone (next target) / stale callback (no state change)
+                string line = "firefalsefail result (switch " + (ShortcutOn("firefalsefail") ? "on" : "off") + "): would " + (kFff + 4) + "=" + c[kFff + 4]
+                    + ", fixed " + (kFff + 2) + "=" + c[kFff + 2] + ", errors " + (kFff + 5) + "=" + c[kFff + 5] + ", fire-gone " + (kFff + 1) + "=" + c[kFff + 1]
+                    + ", stale " + kFff + "=" + c[kFff] + ", ea-body " + (kFff + 3) + "=" + c[kFff + 3];
+                DiagLine(line);
+                return line;
+            }
+            return "FireFalseFailCheck <run|result>";
         }
     }
 }
