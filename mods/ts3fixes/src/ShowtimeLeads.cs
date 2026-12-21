@@ -20,7 +20,7 @@ namespace Ts3Fixes
     //   light is stale and cleared; the wait is capped (ShowtimeLeadsCore.kLightWaitCap); EA's sequence runs inside a
     //   finally that clears the flag when it did not return. A sequence that returns is EA's, unchanged.
     //   Counters: [12760] stale flags cleared at entry, [12761] waits capped, [12762] flags cleared after an interrupted
-    //   sequence.
+    //   sequence, [16336] would clear a stale flag (switch off, EA's wait kept), [16337] errors of the entry test.
     // magicvolunteerwait (kMagicVolunteerWait): MagicianCareer+MagicianStageTricks.Run waits
     //   `while (!VolunteerSim.InteractionQueue.IsInteractionQueueEmpty()) { Sleep(0); CancelAllInteractions(); }` with no
     //   exit and no cap, and throws when the volunteer is destroyed. Fix: the hook makes EA's own volunteer pick first (same
@@ -66,16 +66,36 @@ namespace Ts3Fixes
             {
                 object self = this;
                 StageLightObject light = self as StageLightObject;
-                bool on = light != null && ShortcutOn("stagelightstuck");
-                if (!on) { SeqOrig(Yield); return; }
+                if (light == null) { SeqOrig(Yield); return; }
+                bool on = ShortcutOn("stagelightstuck");
                 ulong id = light.ObjectId.Value;
+                if (!on)
+                {
+                    // would-fix: the same stale test with the switch off; EA's sequence (and its endless wait) unchanged. The
+                    // owner count is kept on this path too, so a sequence of this session is never counted as stale.
+                    try
+                    {
+                        int n;
+                        sStlOwners.TryGetValue(id, out n);
+                        if (ShowtimeLeadsCore.LightFlagStale(true, (bool)sStlTrans.GetValue(light), n)) PatchCounters()[16336]++;
+                    }
+                    catch (Exception) { PatchCounters()[16337]++; }
+                    StlOwner(id, 1);
+                    try { SeqOrig(Yield); }
+                    finally { StlOwner(id, -1); }
+                    return;
+                }
                 int owners;
                 sStlOwners.TryGetValue(id, out owners);
-                if (ShowtimeLeadsCore.LightFlagStale(on, (bool)sStlTrans.GetValue(light), owners))
+                try
                 {
-                    sStlTrans.SetValue(light, false);
-                    PatchCounters()[12760]++;
+                    if (ShowtimeLeadsCore.LightFlagStale(on, (bool)sStlTrans.GetValue(light), owners))
+                    {
+                        sStlTrans.SetValue(light, false);
+                        PatchCounters()[12760]++;
+                    }
                 }
+                catch (Exception) { PatchCounters()[16337]++; }
                 int waited = 0;
                 while ((bool)sStlTrans.GetValue(light))
                 {
