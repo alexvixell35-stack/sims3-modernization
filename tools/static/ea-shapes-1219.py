@@ -50,6 +50,11 @@ Round 7 (angles-E 1221):
   sim-alarm-only-release        `mF = sim;` next to `sim.AddAlarm*(.., Cb, ..)`, and `mF = null` only inside Cb: the alarm
                                 dies with the Sim (AlarmManager.OnDispose), so a Sim leaving the world keeps the claim
                                 (BeekeepingBox mCurrentAttackTarget, docs/2345)
+Round 8 (angles-F 1221):
+  sim-alarm-only-release-method same as above, but the alarm is armed anywhere in the method that stores the Sim (a later
+                                branch, often on the Sim's second use), so the +-4 line window misses it; also matches a
+                                Sim reset (DeleteOnReset alarm) leaving the claim and the handle set
+                                (GumballMachine mGumballUser / mRepeatingGumballUser, docs/2390)
 Hits are candidates, ranked; confirm each one in the decompiled code.
 """
 import collections
@@ -1284,6 +1289,34 @@ def sim_alarm_release(path, lines, spans, hits):
             hits.append(('sim-alarm-only-release', 3, path, i + 1, f'{f} = {s}; released only in alarm callback {cb} registered on the Sim'))
 
 
+def sim_alarm_release_method(path, lines, spans, hits):
+    """sim-alarm-only-release-method: like sim-alarm-only-release, with the alarm armed anywhere in the method that
+    stores the Sim (GumballMachine.ValidateForGumballSickness arms it on the second gumball, docs/2390). Hits that the
+    +-4 line rule already reports are skipped."""
+    for a, b in spans:
+        for i in range(a, b + 1):
+            m = SIM_ALARM.search(lines[i])
+            if not m or m.group(2) in ('null', 'true', 'false', 'this', 'value'):
+                continue
+            f, s = m.group(1), m.group(2)
+            near = '\n'.join(lines[max(0, i - 4):i + 5])
+            pat = r'\b(?:' + s + '|' + f + r')\.AddAlarm\w*\([^;]*?,\s*(\w+)\s*,'
+            if re.search(pat, near):
+                continue
+            al = re.search(pat, '\n'.join(lines[a:b + 1]))
+            if not al:
+                continue
+            cb = al.group(1)
+            clr = re.compile(r'\b' + f + r'\s*=\s*null')
+            owners = set()
+            for c, d in spans:
+                if any(clr.search(x) for x in lines[c:d + 1]):
+                    n = re.search(r'(\w+)\s*\(', lines[c])
+                    owners.add(n.group(1) if n else '?')
+            if owners and owners <= {cb} and re.search(r'\b' + f + r'\s*!=\s*null|\b' + f + r'\s*==\s*null', '\n'.join(lines)):
+                hits.append(('sim-alarm-only-release-method', 3, path, i + 1, f'{f} = {s}; released only in alarm callback {cb} armed on the Sim later in the method'))
+
+
 def main(argv):
     args = [a for a in argv if not a.startswith('--')]
     opts = dict(zip(argv, argv[1:]))
@@ -1328,6 +1361,7 @@ def main(argv):
         reset_unsafe_flag(p, lines, sp, hits)
         inverted_retry(p, lines, sp, hits)
         sim_alarm_release(p, lines, sp, hits)
+        sim_alarm_release_method(p, lines, sp, hits)
     lis, other = listeners(files_text, hits)
     for x, where in sorted(lis.items()):
         if other[x] == 0:
