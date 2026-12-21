@@ -112,7 +112,13 @@ namespace Ts3Agent
                 r["line"] = "wolfbladder force setup: " + sWlbSim.FullName + " (" + how + ")";
                 return r;
             }
-            if (op == "undo") { bool made = sWlbMade; WlbUndo(); r["line"] = "wolfbladder force undo: " + (made ? "werewolf occult removed" : "nothing added"); return r; }
+            if (op == "undo")
+            {
+                string what = sWlbTrait && sWlbMade ? "wolf-form trait and werewolf occult removed" : sWlbTrait ? "wolf-form trait removed" : sWlbMade ? "werewolf occult removed" : "nothing added";
+                WlbUndo();
+                r["line"] = "wolfbladder force undo: " + what;
+                return r;
+            }
             if (sWlbSim == null || sWlbSim.HasBeenDestroyed) throw new McpException("wolfbladder_force: run op setup first");
             bool? on = ModOn("wolfbladder");
             if (op == "trigger")

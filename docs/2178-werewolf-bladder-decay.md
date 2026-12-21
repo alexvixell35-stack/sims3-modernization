@@ -1,6 +1,6 @@
 # 2178: Werewolf bladder decay ignores its multiplier (`wolfbladder`, `wolfbladderhh`)
 
-**Status:** built from code (decompiled + ilspycmd), offline self-check, not run in game. Default off.
+**Status:** built from code (decompiled + ilspycmd), offline self-check; forced repro proven in game 2026-12-21 (combined build, Moonlight Falls: off step -13.33/h BROKEN, on -10/h = 0.750 of it, FIXED). Default on (EA intent).
 
 ## Bug
 
