@@ -383,7 +383,6 @@ export const EXEMPT: Record<string, string> = {
   beeperendhh: 'household gate of beeperend (docs/978), same rule and check',
   skipworkstale: 'docs/978 section 4: needs a teen leaving a part-time job or school in the 30 sim-minutes after the shift start (no agent step drives the quit yet); rule SkipWorkStaleCore.Fire offline in tools/selftest/career2, handle and swap by SkipWorkStaleCheck',
   medalarmnull: 'docs/979: needs a doctor of emergency level (Ambitions) with a rolled emergency alarm whose description is disposed with no Sim object; EA path is a NullReferenceException read in the decompile; rule MedAlarmNullCore.Remove offline in tools/selftest/career2, census by MedAlarmNullCheck',
-  hostleftscore: 'built from code (docs/2542, docs/554 C1): needs a party in Happening with guests on the lot and every host walked off; HlsToScore rows and a live census in HostLeftScoreCheck',
 };
 
 // Every ts3fixes switch (a ShortcutOn("x") call or a SwDefault case in mods/ts3fixes/src) must be in the agent's names list,

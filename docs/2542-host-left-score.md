@@ -48,13 +48,14 @@ outcome and TNS, `OnOver`, `Exit`), now with every guest scored.
 | 13420 | guests scored at a HouseParty host-left end |
 | 13421 | guests scored at an NpcParty host-left end |
 | 13422 | errors (EA's Init still runs) |
+| 14170 | would: guests EA's Init left unscored with the switch off (14171-14179 spare) |
 
 ## Proof status
 
-Not run in game. Offline: build and the repo self-checks. Force test to run later: `ApartmentLeaveCheck throw now`, wait
-for Happening with 3 guests on the lot, move the host (and any other hosts) off the lot, wait one pulse. Read
-`PartyFixCheck outcome` and `HostLeftScoreCheck result`: off, mNumberOfGuests 0 (Neutral) and the guests' liking toward the
-host unchanged; on, 3 guests scored (13420 = 3) and the outcome computed from them.
+Built from code, not yet run in game. Forced repro `hostleftscore-force` (queue `tools/harness/queues/force-hostleftscore-1221.json`,
+agent step `hostleftscore_force`): a townie HouseParty with 3 guests enters `AllHostsHaveLeft`, first with the switch off,
+then on. Off shows mNumberOfGuests 0 and `would` (14170) counts the guests; on scores them all (13420) with errors (13422) 0.
+`HostLeftScoreCheck result` writes the `hostleftscore result (switch on|off): ...` line to ts3native.log.
 
 ## Overlap
 

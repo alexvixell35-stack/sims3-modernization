@@ -14171,6 +14171,16 @@
       "what": "hostleftscore 13420 guests scored (HouseParty), 13421 guests scored (NpcParty), 13422 errors",
       "at": "2026-12-21T23:50:00.000Z",
       "worktree": "<worktree>"
+    },
+    {
+      "id": "fixes-14170",
+      "kind": "fixes",
+      "from": 14170,
+      "to": 14179,
+      "by": "svc-build-1221",
+      "what": "hostleftscore 14170 would (guests left unscored, switch off), 14171-14179 spare",
+      "at": "2026-12-21T12:00:00.000Z",
+      "worktree": "<worktree>"
     }
   ]
 }

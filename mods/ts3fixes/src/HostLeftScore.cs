@@ -21,11 +21,12 @@ namespace Ts3Fixes
     // runs its tail (OnStartedPartyFinishes, OnOver for HouseParty, Exit) unchanged. Applies to every party and Sim: it is
     // EA's own end path, nothing is moved, skipped or faked. Hooks go in only when the switch is on at load.
     //
-    // Counters: [13420] guests scored (HouseParty), [13421] guests scored (NpcParty), [13422] errors (EA's Init still runs).
+    // Counters: [13420] guests scored (HouseParty), [13421] guests scored (NpcParty), [13422] errors (EA's Init still runs),
+    // [14170] would: guests EA's Init left unscored with the switch off at run time (the same read-only guest copy as on).
     // Check: Fixes.HostLeftScoreCheck run|result (HostLeftScoreChecks.cs).
     public static partial class Fixes
     {
-        const int kHlsHouse = 13420, kHlsNpc = 13421, kHlsErrors = 13422;
+        const int kHlsHouse = 13420, kHlsNpc = 13421, kHlsErrors = 13422, kHlsWould = 14170;
 
         static void ApplyHostLeftScore()
         {
@@ -52,8 +53,10 @@ namespace Ts3Fixes
             int n = 0;
             try
             {
-                if (p == null || !ShortcutOn("hostleftscore")) return 0;
-                foreach (Sim g in HlsToScore(p.Guests))
+                if (p == null) return 0;
+                List<Sim> toScore = HlsToScore(p.Guests);  // read-only copy, same on both arms
+                if (!ShortcutOn("hostleftscore")) { c[kHlsWould] += toScore.Count; return 0; }  // EA's Init runs as before
+                foreach (Sim g in toScore)
                 {
                     if (!p.Guests.Contains(g)) continue;  // left on its own while an earlier guest was sent home
                     Sim.MakeSimGoHome(g, false);

@@ -255753,5 +255753,200 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "hostleftscore-force",
+    "bug": "When every host leaves, HouseParty/NpcParty.AllHostsHaveLeft.Init sends the remaining guests home without RemoveGuest: they are not scored (mNumberOfGuests), get no liking change and keep the paused party buffs (docs/2542)",
+    "fix": "ts3fixes HostLeftScore.cs (hostleftscore, default on) docs/2542",
+    "save": "Baseline-SV-Spring",
+    "note": "Case trace (decompiled HouseParty): AllHostsHaveLeft.Init only loops Guests with Sim.MakeSimGoHome(guest, false), then OnStartedPartyFinishes, OnOver, Exit; there is no other path in that state that calls RemoveGuest, and HouseParty.RemoveGuest is the only place mNumberOfGuests grows, so with guests still listed the count stays at 0 whatever else runs. The force builds the party with EA's own HouseParty constructor (no invitations) and adds guests as EA's Prepare does, then sets the state EA's Pulse sets when no host is on the lot. Built 2026-12-21 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off hostleftscore_would (14170) = guests listed; on hostleftscore_fixed_house (13420) = guests listed, hostleftscore_errors (13422) 0.",
+    "switches": [
+      "hostleftscore"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 17
+        },
+        "note": "late afternoon: townies awake and home",
+        "waitS": 2,
+        "setup": true
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "note": "speed x1",
+        "waitS": 1,
+        "setup": true
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "hostleftscore": false
+        },
+        "note": "off arm: EA's Init alone (the hook stays installed, switch read at run time)",
+        "waitS": 1,
+        "mustMatch": "\"hostleftscore\":false"
+      },
+      {
+        "cmd": "hostleftscore_force",
+        "args": {
+          "op": "setup"
+        },
+        "note": "off: a townie host's HouseParty, 3 townie guests joined as EA's Prepare does",
+        "waitS": 2
+      },
+      {
+        "cmd": "hostleftscore_force",
+        "args": {
+          "op": "trigger"
+        },
+        "note": "off: the party enters AllHostsHaveLeft (EA's Pulse state when no host is on the lot)",
+        "waitS": 5
+      },
+      {
+        "cmd": "hostleftscore_force",
+        "args": {
+          "op": "read"
+        },
+        "note": "off: mNumberOfGuests stays 0 with 3 guests listed",
+        "waitS": 2,
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HostLeftScoreCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "note": "off: the would counter counted the unscored guests",
+        "waitS": 1,
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "hostleftscore": true
+        },
+        "note": "on arm",
+        "waitS": 1,
+        "mustMatch": "\"hostleftscore\":true"
+      },
+      {
+        "cmd": "hostleftscore_force",
+        "args": {
+          "op": "setup"
+        },
+        "note": "on: a fresh party with another townie host, 3 guests",
+        "waitS": 2
+      },
+      {
+        "cmd": "hostleftscore_force",
+        "args": {
+          "op": "trigger"
+        },
+        "note": "on: AllHostsHaveLeft again",
+        "waitS": 5
+      },
+      {
+        "cmd": "hostleftscore_force",
+        "args": {
+          "op": "read"
+        },
+        "note": "on: every listed guest scored through EA's RemoveGuest",
+        "waitS": 2,
+        "mustMatch": "\\(switch on\\).*verdict: FIXED"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HostLeftScoreCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "note": "on: fixed counted, no errors",
+        "waitS": 1,
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "hostleftscore": true
+        },
+        "note": "back to the default (on)",
+        "waitS": 1
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "hostleftscore": true
+        },
+        "note": "default on"
+      }
+    ],
+    "regexCases": {
+      "\"hostleftscore\":false": {
+        "match": [
+          "{\"applied\":[],\"hostleftscore\":false,\"savestackmap\":false}"
+        ],
+        "noMatch": [
+          "{\"applied\":[],\"hostleftscore\":true,\"savestackmap\":false}"
+        ]
+      },
+      "\"hostleftscore\":true": {
+        "match": [
+          "{\"applied\":[],\"hostleftscore\":true,\"savestackmap\":false}"
+        ],
+        "noMatch": [
+          "{\"applied\":[],\"hostleftscore\":false,\"savestackmap\":false}"
+        ]
+      },
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\":\"hostleftscore force (switch off): 3 guests listed at AllHostsHaveLeft, 0 scored (mNumberOfGuests); verdict: BROKEN; deltas: would 14170 +3, house 13420 +0, npc 13421 +0, errors 13422 +0\",\"listed\":3,\"scored\":0}"
+        ],
+        "noMatch": [
+          "{\"line\":\"hostleftscore force (switch on): 3 guests listed at AllHostsHaveLeft, 3 scored (mNumberOfGuests); verdict: FIXED; deltas: would 14170 +0, house 13420 +3, npc 13421 +0, errors 13422 +0\",\"listed\":3,\"scored\":0}",
+          "{\"line\":\"hostleftscore force (switch off): 3 guests listed at AllHostsHaveLeft, 1 scored (mNumberOfGuests); verdict: NOBUG; deltas: would 14170 +0, house 13420 +0, npc 13421 +0, errors 13422 +0\",\"listed\":3,\"scored\":0}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\":\"hostleftscore force (switch on): 3 guests listed at AllHostsHaveLeft, 3 scored (mNumberOfGuests); verdict: FIXED; deltas: would 14170 +0, house 13420 +3, npc 13421 +0, errors 13422 +0\",\"listed\":3,\"scored\":0}"
+        ],
+        "noMatch": [
+          "{\"line\":\"hostleftscore force (switch off): 3 guests listed at AllHostsHaveLeft, 0 scored (mNumberOfGuests); verdict: BROKEN; deltas: would 14170 +3, house 13420 +0, npc 13421 +0, errors 13422 +0\",\"listed\":3,\"scored\":0}",
+          "{\"line\":\"hostleftscore force (switch off): 3 guests listed at AllHostsHaveLeft, 1 scored (mNumberOfGuests); verdict: NOBUG; deltas: would 14170 +0, house 13420 +0, npc 13421 +0, errors 13422 +0\",\"listed\":3,\"scored\":0}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "hostleftscore result (switch off): would 14170=3, fixed 13420=0, errors 13422=0, npc 13421=0"
+        ],
+        "noMatch": [
+          "hostleftscore result (switch off): would 14170=0, fixed 13420=0, errors 13422=0, npc 13421=0",
+          "hostleftscore result (switch on): would 14170=3, fixed 13420=3, errors 13422=0, npc 13421=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "hostleftscore result (switch on): would 14170=3, fixed 13420=3, errors 13422=0, npc 13421=0"
+        ],
+        "noMatch": [
+          "hostleftscore result (switch on): would 14170=3, fixed 13420=3, errors 13422=1, npc 13421=0",
+          "hostleftscore result (switch on): would 14170=3, fixed 13420=0, errors 13422=0, npc 13421=0",
+          "hostleftscore result (switch off): would 14170=3, fixed 13420=0, errors 13422=0, npc 13421=0"
+        ]
+      }
+    }
   }
 ]
