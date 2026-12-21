@@ -113981,7 +113981,7 @@
   },
   {
     "id": "lifestagefix-check",
-    "bug": "docs/2037: eight EA life-stage defects: a Sim brought back to life stays unmarryable; an age-up without a Sim (NPCs, boarding school) skips the vampire and mermaid steps of the interactive age-up (NPC mermaid teens get no tail); after the doctor's gender reveal twins are the same sex; life fruit past the elder minimum drops a larger stored extension; a pregnancy that began on a trip loses its seed, revealed gender, forced trait, twins chance, ghost flags and the dad's occult at home; a Super Vampire elder dies of old age; pet stage lengths from the options are rounded to 0.1 aging year at load (Epic: 2 or 3 days become 0); the options lifespan text for a level uses the live setting's elder death chance",
+    "bug": "docs/2037: eight EA life-stage defects: a Sim brought back to life stays unmarryable; an age-up without a Sim (NPCs, boarding school) skips the vampire and mermaid steps of the interactive age-up (NPC mermaid teens get no tail); after the doctor's gender reveal twins are the same sex; life fruit past the elder minimum drops a larger stored extension; a pregnancy that began on a trip loses its seed, revealed gender, forced trait, twins chance, ghost flags and the dad's occult at home; a Super Vampire elder dies of old age; pet stage lengths from the options are rounded to 0.1 aging year at load (Epic: 2 or 3 days become 0); the options lifespan text for a level reads the minimum + 1 day (EA's loop takes the percent death chance as a fraction, and the live setting's)",
     "fix": "ts3fixes LifeStageFix.cs: resurrectmarryable, npcageoccult, twingenderdraw, lifefruitextend, tripregnancymerge, supervampelder, petaginground (default on) and their hh switches for household and selected Sims (default on: EA bugs, EA's own path; petaginground needs its hh switch); lifespantext (default on, options text only), docs/2037",
     "save": "any world (arm and status check)",
     "note": "LifeStageFixCheck 'status' prints the hooks in place, how often each fix acted this session and stuck-unmarryable (loaded Sims that look resurrected and are still not marryable: counted, never repaired). The fixes are only armed here: no step forces a case; petaginground acts at world load. The harness does not save.",
@@ -234251,10 +234251,10 @@
   },
   {
     "id": "lifespantext-force",
-    "bug": "AgingManager.GetAverageSimLifespanInDays(level) reads the elder death chance of the live AgingInterval, not of the level the options panel asks about (docs/2037 §9)",
+    "bug": "AgingManager.GetAverageSimLifespanInDays(level) runs its days-to-half loop on the percent elder death chance as a fraction (it stops after one day) and on the live AgingInterval, not the level the options panel asks about (docs/2037 §9)",
     "fix": "ts3fixes LifeStageFix.cs: lifespantext (default on, EA bug), docs/2037",
     "save": "Baseline-SV-Spring",
-    "note": "Case trace: GetAverageSimLifespanInDays adds EA's loop count over GetChancePerDayElderWillDie(Human), which reads the live AgingInterval option, to the level's minimum lifespan; nothing else reads the level. The step finds the first level other than the live one whose own kChancePerDayElderWillDie differs, computes EA's value (GetMinimumSimLifespanInYears x GetSimDaysPerAgingYear(level) + EA's loop with the live chance) and calls EA's GetAverageSimLifespanInDays(level): EA's value (off) or a changed one (on). Nothing is changed. Built 2026-12-21 from code, not yet run in game.",
+    "note": "Case trace: GetAverageSimLifespanInDays adds EA's loop count over GetChancePerDayElderWillDie(Human), a percent (3-30) the loop treats as a fraction, so one day, and read from the live AgingInterval option, to the level's minimum lifespan; nothing else reads the level. The step finds the first level other than the live one whose own kChancePerDayElderWillDie differs, computes EA's value (GetMinimumSimLifespanInYears x GetSimDaysPerAgingYear(level) + EA's loop with the live chance) and calls EA's GetAverageSimLifespanInDays(level): EA's value (off) or a changed one (on). Nothing is changed. Built 2026-12-21 from code, not yet run in game.",
     "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off would 22861 up; on fixed 22862 up; errors 22863 = 0.",
     "switches": [
       "lifespantext"

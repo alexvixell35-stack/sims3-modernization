@@ -8,7 +8,7 @@ Switches (all default on), one pair per fix: `resurrectmarryable`, `npcageoccult
 `tripregnancymerge`, `supervampelder`, `petaginground`, each with an `...hh` switch, and `lifespantext` alone. The base
 switch never acts when a household, selected or unknown-scope Sim is involved; the `hh` switch widens it to them (each is
 an EA bug and the fix keeps EA's own path). Code: `mods/ts3fixes/src/LifeStageFix.cs`, rules in `LifeStageFixCore.cs`,
-self-check `tools/selftest/lifestagefix` (51 rows), repro `lifestagefix-check`, status op `LifeStageFixCheck`. No
+self-check `tools/selftest/lifestagefix` (53 rows), repro `lifestagefix-check`, status op `LifeStageFixCheck`. No
 counters, nothing saved, no save format change: every write is to a field EA itself saves.
 
 Numbers are the shipped tuning (elder death chance per day 30 / 20 / 14 / 6 / 3 %, Sim days per aging year
@@ -107,15 +107,19 @@ call is behind its own switch and never throws.
 
 ## 9. `lifespantext`: the options lifespan text for a level is off [verified, panel text only]
 
-- `GetAverageSimLifespanInDays(spanLevel)` adds the days until half the elders died to the minimum lifespan of that
-  level, but `GetChancePerDayElderWillDie` reads the live `AgingInterval`, not `spanLevel`.
-- Seen in the panel: with Epic live, Short reads 50 days (right: 25); with Normal live, Epic reads 970 (right: 990).
-- Fix: after EA's method, the days for the live chance are swapped for the days for the level's own chance (EA's loop).
+- `GetAverageSimLifespanInDays(spanLevel)` means to add the days until half the elders died to the minimum lifespan of
+  that level. Its loop adds the chance times the share still alive each day until half have died, but `GetChancePerDayElderWillDie` gives
+  a percent (shipped 30, 20, 14, 6, 3; `RandomUtil.RandomChance` reads it against 0-100), so the loop stops after one day
+  on every level. It also reads the live `AgingInterval`, not `spanLevel`.
+- Effect (minimums 25, 90 and 964 days, the panel rounds): every level reads its minimum + 1 day. Normal shows 90 (fixed:
+  100), Epic 960 (fixed: 990).
+- Fix: after EA's method, EA's loop count (over the live chance as EA reads it) is swapped for the days to half of the
+  level's own chance per day as a fraction.
 - Scope: no Sim; one switch.
 
 ## 10. Checks
 
-- `node tools/selftest/lifestagefix/run.ts`: 51 rows (household gate, each rule, EA's code as mutants).
+- `node tools/selftest/lifestagefix/run.ts`: 53 rows (household gate, each rule, EA's code as mutants).
 - Repro `lifestagefix-check`: switches off, `LifeStageFixCheck status`, switches on, `status`. Expected: `hooks=8/8
   errors=0 not-found=none`.
 - `LifeStageFixCheck status`: per fix, how often it acted this session; `stuck-unmarryable`; `outfit-skips`.

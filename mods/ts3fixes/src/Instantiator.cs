@@ -335,7 +335,7 @@ namespace Ts3Fixes
         [Tunable] public static bool kSuperVampElderHh = true;   // supervampelderhh: supervampelder for household and selected Sims too (with supervampelder)
         [Tunable] public static bool kPetAgingRound = true;  // petaginground (docs/2037): pet stage lengths from the options are not rounded to 0.1 aging year at load; one setting for every pet, so it acts only with petagingroundhh
         [Tunable] public static bool kPetAgingRoundHh = true;   // petagingroundhh: petaginground for household pets too (needed: the stage lengths are shared)
-        [Tunable] public static bool kLifeSpanText = true;  // lifespantext (docs/2037): the options panel's lifespan text for a level uses that level's elder death chance, not the live one's
+        [Tunable] public static bool kLifeSpanText = true;  // lifespantext (docs/2037): the options panel's lifespan text for a level adds the days to half for that level's elder death chance (EA: 1 day, percent read as a fraction)
         [Tunable] public static bool kVoodooBindWait = true;      // ON by default (2026-12-10 import, docs/500): voodoo Bind's wait for a sleeping Sim ends on cancel or when the sleeper is gone (EaBugs500.cs)
         [Tunable] public static bool kSaunaWooHooPreg = true;     // ON by default (2026-12-10 import, docs/500): sauna WooHoo is not offered on a visibly pregnant target (EA tested the actor twice) (EaBugs500.cs)
         [Tunable] public static bool kLotEntryPet = false;        // off by default (v0.3.4 RC 2026-12-10: fired in natural play only, no off/on check), docs/500: a horse's or pet's failed door plan does not validate Lot.PlanRouteIntoLot's cache for everyone (EaBugs500.cs)

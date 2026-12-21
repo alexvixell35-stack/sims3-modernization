@@ -39,8 +39,9 @@ namespace Ts3Fixes
     // 7. petaginground: SetAgingLengthFromOptions rounds a pet's stage length to 0.1 aging year at load (Epic: 2 or 3
     //    days become 0). After EA's method the stage is set again, unrounded, with EA's SetAgingStageLength. The setting
     //    is shared by household pets and others: it needs both switches.
-    // 9. lifespantext: GetAverageSimLifespanInDays(level) reads the elder death chance of the live setting, not of the
-    //    level the options panel asks about. The days past the elder minimum are swapped for the level's own.
+    // 9. lifespantext: GetAverageSimLifespanInDays(level) runs its days-to-half loop on the percent death chance as if it
+    //    were a fraction (one day, every level) and on the live setting, not the level the options panel asks about. The
+    //    loop's day is swapped for the days to half of the level's own chance.
     public static partial class Fixes
     {
         static readonly FieldInfo sLsfGender = typeof(Pregnancy).GetField("mGender", kInstAll);

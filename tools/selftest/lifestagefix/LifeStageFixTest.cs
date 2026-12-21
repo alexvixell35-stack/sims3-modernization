@@ -125,10 +125,12 @@ static class LifeStageFixTest
         Check(LifeStageFixCore.DaysToHalf(30f) == 2 && LifeStageFixCore.DaysToHalf(20f) == 4 && LifeStageFixCore.DaysToHalf(14f) == 5, "Short, Medium, Normal: 2, 4, 5 days to half");
         Check(LifeStageFixCore.DaysToHalf(6f) == 12 && LifeStageFixCore.DaysToHalf(3f) == 23, "Long, Epic: 12, 23 days to half");
         Check(LifeStageFixCore.DaysToHalf(0f) == -1 && LifeStageFixCore.DaysToHalf(float.NaN) == -1 && LifeStageFixCore.DaysToHalf(100f) == 1, "0 or NaN: no answer; 100: one day");
-        Check(LifeStageFixCore.LifespanDays(969f, 14f, 3f) == 987f, "Epic asked while Normal is live: 18 days more");
-        Check(LifeStageFixCore.LifespanDays(48f, 3f, 30f) == 27f, "Short asked while Epic is live: 21 days less");
-        Check(LifeStageFixCore.LifespanDays(95f, 14f, 14f) == 95f, "the live level: EA's");
-        Check(LifeStageFixCore.LifespanDays(95f, 0f, 14f) == 95f && LifeStageFixCore.LifespanDays(95f, 14f, 0f) == 95f, "a chance of 0: EA's");
+        Check(LifeStageFixCore.LoopDays(14f) == 1 && LifeStageFixCore.LoopDays(3f) == 1 && LifeStageFixCore.LoopDays(0.14f) == 5, "mutant (EA): the percent read as a fraction ends the loop after one day");
+        Check(LifeStageFixCore.LifespanDays(965f, 14f, 3f) == 987f, "Epic asked while Normal is live: minimum 964 + 23, not + 1");
+        Check(LifeStageFixCore.LifespanDays(26f, 3f, 30f) == 27f, "Short asked while Epic is live: minimum 25 + 2");
+        Check(LifeStageFixCore.LifespanDays(91f, 14f, 14f) == 95f, "the live level is off too: minimum 90 + 5");
+        Check(LifeStageFixCore.LifespanDays(91f, 0f, 14f) == 91f && LifeStageFixCore.LifespanDays(91f, 14f, 0f) == 91f, "a chance of 0: EA's");
+        Check(LifeStageFixCore.LifespanDays(91f, 100f, 100f) == 91f, "a chance of 100: one day either way, EA's");
 
         Console.WriteLine((sFail == 0 ? "ok " : "FAILED ") + (sRun - sFail) + "/" + sRun);
         return sFail == 0 ? 0 : 1;

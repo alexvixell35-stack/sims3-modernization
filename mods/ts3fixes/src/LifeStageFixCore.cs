@@ -90,12 +90,12 @@ namespace Ts3Fixes
         }
 
         // ---- 9. lifespantext ----
-        // EA's loop of GetAverageSimLifespanInDays: days past the elder minimum until half the elders died; -1 when the
-        // chance is not above 0 (EA's loop would not end).
-        public static int DaysToHalf(float chancePct)
+        // EA's loop of GetAverageSimLifespanInDays: add q * (1 - num) per day until num reaches 0.5, count the days; -1 when q
+        // is not above 0 (EA's loop would not end). EA feeds it the chance per day as a percent (3 to 30, read by
+        // RandomUtil.RandomChance against 0-100), so it stops after one day.
+        public static int LoopDays(float q)
         {
-            if (!(chancePct > 0f)) return -1;
-            float q = chancePct / 100f;
+            if (!(q > 0f)) return -1;
             float num = 0f;
             int n = 0;
             do
@@ -103,14 +103,18 @@ namespace Ts3Fixes
                 num += q * (1f - num);
                 n++;
             }
-            while (num < 0.5f);
+            while (num < 0.5f && n < 100000);
             return n;
         }
 
-        // EA's answer for a lifespan level read the death chance of the live setting; this one uses the level's own.
+        // The days until half the elders died for a percent chance per day (EA's intent: the loop over a fraction).
+        public static int DaysToHalf(float chancePct) { return LoopDays(chancePct / 100f); }
+
+        // EA's answer for a lifespan level added its loop count over the live percent chance (one day) to the level's
+        // minimum lifespan; this one adds the days to half for the level's own chance.
         public static float LifespanDays(float ea, float liveChancePct, float levelChancePct)
         {
-            int a = DaysToHalf(liveChancePct), b = DaysToHalf(levelChancePct);
+            int a = LoopDays(liveChancePct), b = DaysToHalf(levelChancePct);
             if (a < 0 || b < 0 || a == b) return ea;
             return ea - a + b;
         }
