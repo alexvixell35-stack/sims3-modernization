@@ -54,7 +54,7 @@ namespace Ts3Fixes
                 int[] c = PatchCounters();
                 try
                 {
-                    if (!MnyReady()) return ea;
+                    if (sMnyBalance == null || sMnyDebit == null || sMnyOver == null || !(bool)sMnyOver.GetValue(null)) return ea;  // fields found, EA's tunable on
                     int fix = MnyAvailable((InteriorDesigner.Renovation)(object)this);
                     if (fix == ea) return ea;
                     if (!ShortcutOn("designerfunds")) { c[kMnyWould]++; return ea; }  // switch off: EA's double-counted readout kept
@@ -85,7 +85,7 @@ namespace Ts3Fixes
                 int[] c = PatchCounters();
                 try
                 {
-                    if (!MnyReady()) return ea;
+                    if (sMnyBalance == null || sMnyDebit == null || sMnyOver == null || !(bool)sMnyOver.GetValue(null)) return ea;  // fields found, EA's tunable on
                     bool fix = MoneyFix1214Core.CouldChange((int)sMnyBalance.GetValue(this), (int)sMnyDebit.GetValue(this), ((InteriorDesigner.Renovation)(object)this).Worker.FamilyFunds, delta);
                     if (fix == ea) return ea;
                     if (!ShortcutOn("designerfunds")) { c[kMnyWould]++; return ea; }  // switch off: EA's lock test kept
