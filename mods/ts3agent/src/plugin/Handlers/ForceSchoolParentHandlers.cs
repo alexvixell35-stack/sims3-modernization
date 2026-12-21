@@ -49,6 +49,7 @@ namespace Ts3Agent
         }
 
         const BindingFlags kScfInst = BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public;
+        delegate void ScfVoidFn();  // EA's non-public alarm handlers called like the game calls them, so the swapped hook runs
         const BindingFlags kScfStat = BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public;
 
         static int[] ScfCounters()
@@ -185,7 +186,7 @@ namespace Ts3Agent
                 {
                     ch.SetValue(null, 100); acq.SetValue(null, 0); imp.SetValue(null, 0);  // the trait step always rolls, no skill steps
                     sBsBase = ScfCounters();
-                    m.Invoke(sBsInfo, null);
+                    ((ScfVoidFn)Delegate.CreateDelegate(typeof(ScfVoidFn), sBsInfo, m))();  // bind-ok: private concrete method; MethodInfo.Invoke on the swapped body throws TargetException
                     sBsAfter = ScfCounters();
                 }
                 finally { ch.SetValue(null, c0); acq.SetValue(null, a0); imp.SetValue(null, i0); }
@@ -537,7 +538,7 @@ namespace Ts3Agent
                 MethodInfo m = typeof(School).GetMethod("RegularWorkDayEndAlarmHandler", kScfInst, null, Type.EmptyTypes, null);
                 if (m == null) throw new McpException("schoolwarnreset_force: School.RegularWorkDayEndAlarmHandler not found");
                 sWrBase = ScfCounters();
-                m.Invoke(sWrSchool, null);
+                ((ScfVoidFn)Delegate.CreateDelegate(typeof(ScfVoidFn), sWrSchool, m))();  // bind-ok: School's own concrete override; MethodInfo.Invoke on the swapped body throws TargetException
                 sWrAfter = ScfCounters();
                 Dictionary<string, object> t = Util.Obj();
                 t["failing_flag"] = sWrFail.GetValue(sWrSchool); t["honor_flag"] = sWrHonor.GetValue(sWrSchool);
