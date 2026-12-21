@@ -255753,5 +255753,251 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "invputdownfloor-forced",
+    "bug": "InteractionQueue.PutDownCarriedObjects queues PutInInventory for an ItemComp object held at the end of an interaction at home; when that put-away is refused, PutDownFailed.Callback only throws 'left an object in the Sim's hand', EA never tries the floor put-down, and the error comes back at every interaction end (docs/2176)",
+    "fix": "ts3fixes InvPutDownFloor.cs: invputdownfloor, docs/2176",
+    "save": "Baseline-BP (active household at home; another household's lot in the world; base game PlayCatchObject)",
+    "note": "Case trace (ilspycmd): InteractionQueue end of an interaction -> PutDownCarriedObjects: object in the right hand, CarryStateMachine set by CarrySystem.PickUp, not ICustomCarryable, ItemComp != null, not ISpoilable, LotHome == LotCurrent -> PutInInventory.CreateInstanceWithCallbacks(..., PutDownFailed.Callback) + AddNext. AddNext -> InsertInteraction tests it: PutInInventory.Definition.Test -> GameObject.SimIsInOwnerHousehold is false (owner lot set by EA's SetOwnerLot to another household's lot) -> CallCallbackOnFailure -> PutDownFailed.Callback (hooked): ii is PutInInventory, not cancelled, ICarryable in hand, human, carry machine. Off: seen 11361 +1, EA throws its ApplicationException (one script error, the bug itself). On: PutDownHeldObject queued, 11360 +1. The leaky interaction is the agent's ReproHoldEnd (Run = EA's CarrySystem.PickUp, ends holding), standing in for the interaction of docs/251; everything after it is EA's code. Built 2026-12-21 from code, not yet run in game.",
+    "expect": "OFF arm: invputdownfloor_would >= 1, EA's behaviour kept; ON arm: invputdownfloor_queued >= 1; invputdownfloor_errors 0. Built from code (repro-1221), not yet run in game.",
+    "fixesRequire": "invputdownfloor_would>=1,invputdownfloor_queued>=1,invputdownfloor_errors<1",
+    "regexCases": {
+      "\"invputdownfloor\":false": {
+        "match": [
+          "{\"applied\":\"x\",\"invputdownfloor\":false,\"invputdownfloor_errors\":0}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"x\",\"invputdownfloor\":true,\"invputdownfloor_errors\":0}"
+        ]
+      },
+      "\"carryable\":true,\"refused\":true,\"queued\":true": {
+        "match": [
+          "{\"phase\":\"start\",\"carryable\":true,\"refused\":true,\"queued\":true}"
+        ],
+        "noMatch": [
+          "{\"phase\":\"start\",\"carryable\":true,\"refused\":false,\"queued\":true}"
+        ]
+      },
+      "\"picked\":true": {
+        "match": [
+          "{\"phase\":\"clear\",\"picked\":true,\"in_hand\":false,\"destroyed\":true}"
+        ],
+        "noMatch": [
+          "{\"phase\":\"clear\",\"picked\":false,\"in_hand\":false,\"destroyed\":true}"
+        ]
+      },
+      "\"invputdownfloor_would\":[1-9]": {
+        "match": [
+          "{\"applied\":\"\",\"invputdownfloor_would\":1,\"invputdownfloor_errors\":0}",
+          "{\"invputdownfloor_would\":12}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"\",\"invputdownfloor_would\":0,\"invputdownfloor_errors\":0}"
+        ]
+      },
+      "\"invputdownfloor\":true": {
+        "match": [
+          "{\"applied\":\"x\",\"invputdownfloor\":true,\"invputdownfloor_errors\":0}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"x\",\"invputdownfloor\":false,\"invputdownfloor_errors\":0}"
+        ]
+      },
+      "\"invputdownfloor_queued\":[1-9]": {
+        "match": [
+          "{\"applied\":\"\",\"invputdownfloor_queued\":1,\"invputdownfloor_errors\":0}",
+          "{\"invputdownfloor_queued\":12}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"\",\"invputdownfloor_queued\":0,\"invputdownfloor_errors\":0}"
+        ]
+      },
+      "\"invputdownfloor_errors\":0[,}]": {
+        "match": [
+          "{\"invputdownfloor_queued\":1,\"invputdownfloor_errors\":0,\"x\":1}",
+          "{\"invputdownfloor_errors\":0}"
+        ],
+        "noMatch": [
+          "{\"invputdownfloor_queued\":1,\"invputdownfloor_errors\":3}",
+          "{\"invputdownfloor_errors\":10}"
+        ]
+      }
+    },
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "invputdownfloor": false
+        },
+        "note": "OFF arm: switch read-back",
+        "mustMatch": "\"invputdownfloor\":false",
+        "waitS": 1,
+        "max": 300
+      },
+      {
+        "cmd": "buy_object",
+        "args": {
+          "type": "PlayCatchObject",
+          "free": true,
+          "label": "ipf"
+        },
+        "note": "OFF arm: a carryable ItemComp object near the active Sim at home",
+        "waitS": 1,
+        "max": 300
+      },
+      {
+        "cmd": "repro_invputdownfloor",
+        "args": {
+          "phase": "start",
+          "target": "@label:ipf"
+        },
+        "note": "OFF arm: owner lot moved to another household (put-away refused), the active Sim picks it up and the interaction ends holding it",
+        "mustMatch": "\"carryable\":true,\"refused\":true,\"queued\":true",
+        "until": {
+          "cmd": "repro_invputdownfloor",
+          "args": {
+            "phase": "poll"
+          },
+          "all": [
+            {
+              "path": "ended",
+              "equals": true
+            }
+          ],
+          "maxS": 90,
+          "hollow": "the pick-up interaction never ran to its end"
+        },
+        "waitS": 1,
+        "max": 300
+      },
+      {
+        "cmd": "repro_invputdownfloor",
+        "args": {
+          "phase": "poll"
+        },
+        "waitS": 6,
+        "note": "OFF arm: time for EA's put-away (and the floor put-down with the switch on)",
+        "max": 300
+      },
+      {
+        "cmd": "repro_invputdownfloor",
+        "args": {
+          "phase": "clear"
+        },
+        "note": "OFF arm: the object was picked up; then it is destroyed",
+        "mustMatch": "\"picked\":true",
+        "waitS": 1,
+        "max": 300
+      },
+      {
+        "cmd": "patches",
+        "args": {},
+        "note": "OFF: would-fix counted, EA's behaviour kept",
+        "mustMatch": "\"invputdownfloor_would\":[1-9]",
+        "waitS": 1,
+        "max": 300
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "invputdownfloor": true
+        },
+        "note": "ON arm: switch read-back",
+        "mustMatch": "\"invputdownfloor\":true",
+        "waitS": 1,
+        "max": 300
+      },
+      {
+        "cmd": "buy_object",
+        "args": {
+          "type": "PlayCatchObject",
+          "free": true,
+          "label": "ipf"
+        },
+        "note": "ON arm: a carryable ItemComp object near the active Sim at home (fresh state)",
+        "waitS": 1,
+        "max": 300
+      },
+      {
+        "cmd": "repro_invputdownfloor",
+        "args": {
+          "phase": "start",
+          "target": "@label:ipf"
+        },
+        "note": "ON arm: owner lot moved to another household (put-away refused), the active Sim picks it up and the interaction ends holding it (fresh state)",
+        "mustMatch": "\"carryable\":true,\"refused\":true,\"queued\":true",
+        "until": {
+          "cmd": "repro_invputdownfloor",
+          "args": {
+            "phase": "poll"
+          },
+          "all": [
+            {
+              "path": "ended",
+              "equals": true
+            }
+          ],
+          "maxS": 90,
+          "hollow": "the pick-up interaction never ran to its end"
+        },
+        "waitS": 1,
+        "max": 300
+      },
+      {
+        "cmd": "repro_invputdownfloor",
+        "args": {
+          "phase": "poll"
+        },
+        "waitS": 6,
+        "note": "ON arm: time for EA's put-away (and the floor put-down with the switch on) (fresh state)",
+        "max": 300
+      },
+      {
+        "cmd": "repro_invputdownfloor",
+        "args": {
+          "phase": "clear"
+        },
+        "note": "ON arm: the object was picked up; then it is destroyed (fresh state)",
+        "mustMatch": "\"picked\":true",
+        "waitS": 1,
+        "max": 300
+      },
+      {
+        "cmd": "patches",
+        "args": {},
+        "note": "ON: fixed counted",
+        "mustMatch": "\"invputdownfloor_queued\":[1-9]",
+        "waitS": 1,
+        "max": 300
+      },
+      {
+        "cmd": "patches",
+        "args": {},
+        "note": "ON: errors 0",
+        "mustMatch": "\"invputdownfloor_errors\":0[,}]",
+        "waitS": 1,
+        "max": 300
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "invputdownfloor": true
+        },
+        "note": "back to the branch defaults (Instantiator.cs)",
+        "waitS": 1,
+        "max": 300
+      },
+      {
+        "cmd": "repro_invputdownfloor",
+        "args": {
+          "phase": "clear"
+        },
+        "note": "removes a leftover repro object",
+        "optional": true
+      }
+    ]
   }
 ]

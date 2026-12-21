@@ -1,0 +1,27 @@
+{
+  "note": "repro-1221: forced repro of invputdownfloor (PR #1232): OFF arm counts would-fix, ON arm fixed, errors 0. Built from code, not yet run in game. scriptErrorsMax 2: the OFF arm reproduces EA's own 'left an object in the Sim's hand' throw (one script error).",
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "repro-invputdownfloor-1221",
+      "asi": "game-copy/ts3native.asi.rmc1217-retail167",
+      "releaseDefaults": true,
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "save": "Baseline-BP",
+      "scriptErrorsMax": 2,
+      "timeoutMin": 20,
+      "run": {
+        "profile": {
+          "minutes": 1,
+          "seed": 12345,
+          "noSamplers": true,
+          "noProf": true,
+          "repro": "invputdownfloor-forced"
+        }
+      }
+    }
+  ]
+}
