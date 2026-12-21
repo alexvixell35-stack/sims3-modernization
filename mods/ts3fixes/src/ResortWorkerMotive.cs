@@ -15,10 +15,11 @@ namespace Ts3Fixes
     // so after its shift the worker keeps passing those checks for the resort bar, front desk and food stand jobs.
     // Fix: after EA's CleanUp, a worker whose WorkMotive is still RolePerformObjectService gets None, as the siblings do.
     // Resort worker NPCs only; nothing teleported, faked or saved differently. The hook goes in only when on at load.
-    // Counters [13640] work motives cleared, [13641] errors.
+    // Counters [13640] work motives cleared (fixed), [13641] errors, [14530] would: the switch was off at run time and EA's
+    // CleanUp left RolePerformObjectService (the same read-only check as the on path, after EA's CleanUp; EA's result stays).
     public static partial class Fixes
     {
-        const int kRwmCleared = 13640, kRwmErrors = 13641;
+        const int kRwmCleared = 13640, kRwmErrors = 13641, kRwmWould = 14530;
 
         static void ApplyResortWorkerMotive()
         {
@@ -30,6 +31,13 @@ namespace Ts3Fixes
         public static string ResortWorkerMotiveCheck(string what)
         {
             int[] c = PatchCounters();
+            if (what == "result")
+            {
+                string line = "resortworkermotive result (switch " + (ShortcutOn("resortworkermotive") ? "on" : "off") + "): would "
+                    + kRwmWould + "=" + c[kRwmWould] + ", fixed " + kRwmCleared + "=" + c[kRwmCleared] + ", errors " + kRwmErrors + "=" + c[kRwmErrors];
+                DiagLine(line);
+                return line;
+            }
             int stale = 0;
             try
             {
@@ -47,12 +55,13 @@ namespace Ts3Fixes
             public void CleanUpHook()
             {
                 CleanUpOrig();
-                if (!ShortcutOn("resortworkermotive")) return;
                 try
                 {
+                    // read-only detection, the same off and on (one field read per shift end)
                     ResortWorkerSituation p = ((ResortWorkerSituation.Working)(object)this).Parent;
                     Sim w = p == null ? null : p.Worker;
                     if (!ResortWorkerMotiveCore.Clear(true, w != null, w != null && w.WorkMotive == CommodityKind.RolePerformObjectService)) return;
+                    if (!ShortcutOn("resortworkermotive")) { PatchCounters()[kRwmWould]++; return; }
                     w.WorkMotive = CommodityKind.None;
                     PatchCounters()[kRwmCleared]++;
                 }

@@ -14171,6 +14171,16 @@
       "at": "2026-12-21T12:00:00.000Z",
       "worktree": "<worktree>",
       "by": "svc-build-1221"
+    },
+    {
+      "id": "fixes-14530",
+      "kind": "fixes",
+      "from": 14530,
+      "to": 14530,
+      "what": "resortworkermotive would 14530 (block 14530-14539, #1334)",
+      "at": "2026-12-21T12:00:00.000Z",
+      "worktree": "<worktree>",
+      "by": "svc-build-1221"
     }
   ]
 }

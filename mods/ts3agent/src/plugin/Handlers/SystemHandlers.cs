@@ -15,6 +15,7 @@ namespace Ts3Agent
             RegisterControl();
             RegisterBuild();
             RegisterSaver();
+            RegisterForceResortWorkerMotive();
             RegisterHarness();
             RegisterPets(); // PetHandlers.cs
             RegisterSocialRound(); // SocialRoundHandlers.cs
