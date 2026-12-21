@@ -1,6 +1,6 @@
 # 2310: skee-ball machine stays claimed after an early end of Play (skeeballlock)
 
-Status: built from code, default off, **not yet run in game**. Switches `skeeballlock` (non-household Sims) and `skeeballlockhh` (household, selected and unknown-scope Sims), tunings `kSkeeBallLock` / `kSkeeBallLockHousehold`. Counters 12600-12603 (block 12600-12639 reserved by hand, `kCounterSlots` 12640). Found by the angles-C sweep of 2026-12-21 (claim-then-partial-release shape).
+Status: built from code, default ON since 2026-12-21, **not yet run in game**. Switches `skeeballlock` (non-household Sims) and `skeeballlockhh` (household, selected and unknown-scope Sims), tunings `kSkeeBallLock` / `kSkeeBallLockHousehold`. Counters 12600-12603 (block 12600-12639 reserved by hand, `kCounterSlots` 12640). Found by the angles-C sweep of 2026-12-21 (claim-then-partial-release shape).
 
 ## 1. EA code [verified, decompiled]
 
@@ -27,3 +27,5 @@ Counters: 12600 released (NPC), 12601 released (household), 12602 household left
 ## 3. Siblings
 
 Shape rule `claim-then-partial-release` (ea-shapes, branch `tools/ea-shapes-1221c`): a method sets `X.F = Actor` and has several early `return false` where at least one releases `X.F = null` and another does not. Over all decompiled gameplay code: 2 hits. `SkeeBall+PlaySkeeBall.Run` (fixed here); `KissingBooth+AttendToKissingBooth.Run` (the unreleased return follows `GetSimCurrentlyAttendingBooth() != null`, which cannot be true for a selectable actor that is not yet in the booth posture, so the claim is not kept; only the footprint toggle stays disabled for an NPC; lead, not fixed).
+
+**Default ON (2026-12-21).** `skeeballlock`, `skeeballlockhh` now default to ON (`kSkeeBallLock`, `kSkeeBallLockHousehold` True in the tuning XML and in `Instantiator.cs`): each restores EA's own intended behaviour (EA's own release, guard or answer path), so it ships on for every Sim. Set the tuning to False to turn it off.

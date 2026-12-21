@@ -225,7 +225,7 @@ namespace Ts3Fixes
             ApplyCareerLogic();      // docs/574 §8-9 (CareerLogic.cs)
             ApplyObjectUseLogic();   // docs/575 §2-5 (ObjectUseLogic.cs)
             ApplyInUseLogic();       // docs/576 §2-3 (InUseLogic.cs)
-            ApplySkeeBallLock();     // docs/2310 (SkeeBallLock.cs): skeeballlock (+hh), off; swaps SkeeBall+PlaySkeeBall.Run
+            ApplySkeeBallLock();     // docs/2310 (SkeeBallLock.cs): skeeballlock (+hh), ON (EA intent); swaps SkeeBall+PlaySkeeBall.Run
             ApplyInUseDirect();      // docs/961 �7 (InUseDirect.cs): siteatchair / napseat / tileguard (+hh), resetcleanuplog probe, all off; swaps SitHereForEating.Run, Nap.Run, GlobalFunctions.CreateAtGoodLocation, MedicalEmergencyPanic / VomitRainbow / ThrowUpOutside.Run, GuestLeftAlone.AddInteractionToTeleportOutside
             ApplyAutonomyInUseBlock(); // docs/577 §1 (AutonomyInUseBlock.cs)
             ApplyNpcBusyPartner();   // docs/577 §4 (NpcBusyPartner.cs)
@@ -2691,8 +2691,8 @@ namespace Ts3Fixes
                 case "inusesweep": return Instantiator.kInUseSweep;  // ON in the v0.3.4 RC InUseSweep.cs (docs/961)
                 case "inusesweephh": return Instantiator.kInUseSweepHousehold;  // InUseSweep.cs (docs/961), off
                 case "inusesweeplog": return Instantiator.kInUseSweepLog;  // InUseSweep.cs (docs/961), off
-                case "skeeballlock": return Instantiator.kSkeeBallLock;  // SkeeBallLock.cs, off
-                case "skeeballlockhh": return Instantiator.kSkeeBallLockHousehold;  // SkeeBallLock.cs, off
+                case "skeeballlock": return Instantiator.kSkeeBallLock;  // SkeeBallLock.cs, ON (EA intent, 2026-12-21)
+                case "skeeballlockhh": return Instantiator.kSkeeBallLockHousehold;  // SkeeBallLock.cs, ON (EA intent, 2026-12-21)
                 case "siteatchair": return Instantiator.kSitEatChair;  // ON in the v0.3.4 RC InUseDirect.cs (docs/961 �7)
                 case "siteatchairhh": return Instantiator.kSitEatChairHousehold;  // InUseDirect.cs (docs/961 �7), off
                 case "napseat": return Instantiator.kNapSeat;  // ON in the v0.3.4 RC InUseDirect.cs (docs/961 �7)
