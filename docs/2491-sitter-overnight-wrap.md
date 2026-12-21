@@ -35,11 +35,13 @@ player can still dismiss the sitter at any time.
 
 ## 3. Counters and check
 
-13130 timers shortened, 13131 `Init`s left with EA's value, 13132 errors. `Fixes.SitterWrapCheck(what)`: hooks n/1, switch,
+13130 timers shortened, 13131 `Init`s left with EA's value, 13132 errors, 14060 would (the rule applies but the
+runtime switch is off: EA's alarm kept). `SitterWrapCheck("result")` logs one line with them. `Fixes.SitterWrapCheck(what)`: hooks n/1, switch,
 the delay now, and an off/on table over the day.
 
-## 4. Proof plan (forced repro, not run)
+## 4. Proof (forced repro, not run)
 
-Set the clock to 00:30, an adult at home, `Babysitter.Instance.MakeServiceRequest(lot, true, invalid, true)`; once she is in
-`ParentsAreStillHome`, read the remaining time of `mBabysitterShouldLeaveAlarm` (`AlarmManager.Global.GetTimeLeft`).
-Off: about 22.5 h. On: about 3 h, counter 13130 +1. Control at 14:00: 9 h in both arms.
+Forced repro `sitterwrap-force`, queue `tools/harness/queues/force-sitterwrap-1221.json` (proof package built with
+`--on kSitterWrap`). At 01:00 the agent step `sitterwrap_force` makes an NPC the hired sitter and sets EA's
+ParentsAreStillHome state, off then on. Off must show `would` 14060 and the alarm about 22 h away; on `fixed` 13130 and
+about 3 h; errors 13132 at 0. Built from code, not yet run in game.

@@ -1,0 +1,83 @@
+{
+  "note": "Forced repro sitterwrap-force (2026-12-21): sitterwrap off then on (proof package with kSitterWrap on at load, runtime switch per arm): an NPC sitter put in EA's ParentsAreStillHome at 01:00; off = leave alarm about 22 h (would 14060), on = about 3 h (fixed 13130). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-sitterwrap",
+      "note": "[est 8 min] sitterwrap off then on (proof package with kSitterWrap on at load, runtime switch per arm): an NPC sitter put in EA's ParentsAreStillHome at 01:00; off = leave alarm about 22 h (would 14060), on = about 3 h (fixed 13130).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "fixesPackage": "build/ts3fixes-on-kSitterWrap.package",
+      "pinReason": "proof package: node tools/setup/build-fixes.ts --on kSitterWrap (hook installs only when on at load)",
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "sitterwrap-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kSitterWrap(, |$)": 1,
+        "^ts3fixes: sitterwrap result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: sitterwrap result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: sitterwrap result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kSitterWrap(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kSitterWrap, kZzz",
+            "ts3fixes: settings on: kSitterWrap"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kSitterWrapX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: sitterwrap result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: sitterwrap result (switch off): would 14060=1, fixed 13130=0, errors 13132=0, kept 13131=0"
+          ],
+          "noMatch": [
+            "ts3fixes: sitterwrap result (switch off): would 14060=0, fixed 13130=0, errors 13132=0, kept 13131=0",
+            "ts3fixes: sitterwrap result (switch on): would 14060=1, fixed 13130=1, errors 13132=0, kept 13131=0",
+            "sitterwrap result (switch off): would 14060=1, fixed 13130=0, errors 13132=0, kept 13131=0"
+          ]
+        },
+        "^ts3fixes: sitterwrap result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: sitterwrap result (switch on): would 14060=1, fixed 13130=1, errors 13132=0, kept 13131=0"
+          ],
+          "noMatch": [
+            "ts3fixes: sitterwrap result (switch on): would 14060=1, fixed 13130=0, errors 13132=0, kept 13131=0",
+            "ts3fixes: sitterwrap result (switch off): would 14060=1, fixed 13130=0, errors 13132=0, kept 13131=0",
+            "sitterwrap result (switch on): would 14060=1, fixed 13130=1, errors 13132=0, kept 13131=0"
+          ]
+        },
+        "^ts3fixes: sitterwrap result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: sitterwrap result (switch on): would 14060=1, fixed 13130=1, errors 13132=2, kept 13131=0"
+          ],
+          "noMatch": [
+            "ts3fixes: sitterwrap result (switch on): would 14060=1, fixed 13130=1, errors 13132=0, kept 13131=0",
+            "ts3fixes: sitterwrap result (switch off): would 14060=1, fixed 13130=0, errors 13132=0, kept 13131=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

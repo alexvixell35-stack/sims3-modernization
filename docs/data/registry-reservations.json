@@ -14171,6 +14171,16 @@
       "at": "2026-12-21T12:00:00.000Z",
       "worktree": "<worktree>",
       "by": "svc-build-1221"
+    },
+    {
+      "id": "fixes-14060",
+      "kind": "fixes",
+      "from": 14060,
+      "to": 14069,
+      "by": "svc-build-1221",
+      "what": "sitterwrap would (runtime switch off: EA's 20-23 h alarm kept where the rule gives MinBabysittingTime); 14061-14069 spare",
+      "at": "2026-12-21T12:00:00.000Z",
+      "worktree": "<worktree>"
     }
   ]
 }

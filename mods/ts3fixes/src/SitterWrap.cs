@@ -17,10 +17,12 @@ namespace Ts3Fixes
     // serviceleave's re-arm of the same alarm after a reset (ServiceLeave.cs) uses the same rule through SwLeaveHours.
     // Every lot (EA bug fix; a service NPC's leave timer, nothing teleported, faked or saved differently). The hook goes in
     // only when the switch is on at load.
-    // Counters [13130] timers shortened, [13131] Inits left with EA's value, [13132] errors.
+    // Counters [13130] timers shortened, [13131] Inits left with EA's value, [13132] errors, [14060] would (the rule would
+    // shorten the timer but the runtime switch is off: EA's alarm kept). The detection after EA's Init is read-only and the
+    // same work on and off (once per ParentsAreStillHome.Init), so it runs with the switch off too.
     public static partial class Fixes
     {
-        const int kSwShort = 13130, kSwKept = 13131, kSwErrors = 13132;
+        const int kSwShort = 13130, kSwKept = 13131, kSwErrors = 13132, kSwWould = 14060;
         static readonly FieldInfo sSwLeave = typeof(BabysitterSituationBase.ParentsAreStillHome).GetField("mBabysitterShouldLeaveAlarm", kInstAll);
 
         static void ApplySitterWrap()
@@ -30,10 +32,12 @@ namespace Ts3Fixes
         }
 
         // The hired sitter's leave delay in hours now, EA's expression with the sitterwrap rule when the switch is on.
-        internal static float SwLeaveHours()
+        internal static float SwLeaveHours() { return SwLeaveHours(ShortcutOn("sitterwrap")); }
+
+        // The same with the rule on or off as asked (the hook's "would" detection asks for the rule with the switch off).
+        static float SwLeaveHours(bool on)
         {
             float sunrise = 6f;
-            bool on = ShortcutOn("sitterwrap");
             if (on) { try { sunrise = World.GetSunriseTime(); } catch (Exception) { on = false; } }
             return SitterWrapCore.LeaveHours(SimClock.Hours24, Babysitter.EndTime, Babysitter.MinBabysittingTime, sunrise, on);
         }
@@ -44,21 +48,32 @@ namespace Ts3Fixes
             {
                 if (parent == null || parent.IsLiveInService || sSwLeave == null || parent.Worker == null) return;
                 float ea = Math.Max(Babysitter.EndTime - SimClock.Hours24, Babysitter.MinBabysittingTime);
-                float hours = SwLeaveHours();
+                float hours = SwLeaveHours(true);
                 if (hours >= ea) { PatchCounters()[kSwKept]++; return; }
+                if (!ShortcutOn("sitterwrap")) { PatchCounters()[kSwWould]++; return; }  // runtime switch off: EA's alarm kept
                 AlarmHandle h = (AlarmHandle)sSwLeave.GetValue(state);
                 if (h == AlarmHandle.kInvalidHandle) return;
                 AlarmManager.Global.RemoveAlarm(h);
                 sSwLeave.SetValue(state, AlarmManager.Global.AddAlarm(hours, TimeUnit.Hours, state.TimeToLeave, "Waiting for babysitter to leave", AlarmType.DeleteOnReset, parent.Worker));
                 PatchCounters()[kSwShort]++;
             }
+            catch (ResetException) { throw; }
             catch (Exception) { PatchCounters()[kSwErrors]++; }
         }
 
         // Agent check (repro sitterwrap-check): hooks, switch, counters, the rule now and a table over the day.
+        //   result  one line "sitterwrap result (switch on|off): would 14060=, fixed 13130=, errors 13132=, kept 13131=" (also to
+        //           ts3native.log)
         public static string SitterWrapCheck(string what)
         {
             int[] c = PatchCounters();
+            if (what == "result")
+            {
+                string line = "sitterwrap result (switch " + (ShortcutOn("sitterwrap") ? "on" : "off") + "): would 14060=" + c[kSwWould]
+                    + ", fixed 13130=" + c[kSwShort] + ", errors 13132=" + c[kSwErrors] + ", kept 13131=" + c[kSwKept];
+                DiagLine(line);
+                return line;
+            }
             float sunrise = -1f;
             try { sunrise = World.GetSunriseTime(); } catch (Exception) { }
             string table = "";
@@ -76,7 +91,7 @@ namespace Ts3Fixes
             public void InitHook(BabysitterSituationBase parent)
             {
                 InitOrig(parent);
-                if (ShortcutOn("sitterwrap")) SwAfterInit((BabysitterSituationBase.ParentsAreStillHome)(object)this, parent);
+                SwAfterInit((BabysitterSituationBase.ParentsAreStillHome)(object)this, parent);
             }
             public void InitOrig(BabysitterSituationBase parent) { } // receives BabysitterSituationBase+ParentsAreStillHome.Init
         }
