@@ -23,7 +23,8 @@ namespace Ts3Fixes
     // switches is on at load.
     //
     // Counters: [10200] re-read changed the info (non-household), [10201] changed (household, outfitidxsynchh),
-    // [10202] household Sim left to EA (outfitidxsynchh off), [10203] re-read, info unchanged, [10204] errors.
+    // [10202] household Sim left to EA (outfitidxsynchh off), [10203] re-read, info unchanged, [10204] errors,
+    // [16116] would-fix (both switches off at run time, EA leaves the index; repro outfitidxsync-forced).
     public static partial class Fixes
     {
         static void ApplyOutfitIdxSync()
@@ -38,7 +39,7 @@ namespace Ts3Fixes
             int[] c = PatchCounters();
             return "outfitidxsync " + what + ": hook=" + EpSwapCount(typeof(OisHook)) + "/1 switch=" + (ShortcutOn("outfitidxsync") ? 1 : 0)
                 + " hh=" + (ShortcutOn("outfitidxsynchh") ? 1 : 0) + " synced=" + c[10200] + " synchh=" + c[10201] + " hhleft=" + c[10202]
-                + " same=" + c[10203] + " errors=" + c[10204];
+                + " same=" + c[10203] + " would=" + c[16116] + " errors=" + c[10204];
         }
 
         static void OisAfterCas(ObjectGuid g, bool on, bool onHh)
@@ -50,10 +51,16 @@ namespace Ts3Fixes
             OutfitCategories cat = sim.CurrentOutfitCategory;
             int index = sim.CurrentOutfitIndex;
             bool hh = IsPlayerSim(sim);
-            int v = OutfitIdxSyncCore.Decide(on, onHh, hh, sim.IsOutfitPending(),
-                index, d.GetOutfitCount(cat));
+            bool pending = sim.IsOutfitPending();
+            int count = d.GetOutfitCount(cat);
+            int v = OutfitIdxSyncCore.Decide(on, onHh, hh, pending, index, count);
             if (v == OutfitIdxSyncCore.kHhLeft) { PatchCounters()[10202]++; return; }
-            if (v != OutfitIdxSyncCore.kSync) return;
+            if (v != OutfitIdxSyncCore.kSync)
+            {
+                // would-fix: the switches off, the same read-only detection still sees the stale index (EA leaves it)
+                if (!on && !onHh && OutfitIdxSyncCore.Decide(true, true, hh, pending, index, count) == OutfitIdxSyncCore.kSync) PatchCounters()[16116]++;
+                return;
+            }
             sim.UpdateOutfitInfo();
             if (sim.CurrentOutfitCategory != cat || sim.CurrentOutfitIndex != index) PatchCounters()[hh ? 10201 : 10200]++;
             else PatchCounters()[10203]++;

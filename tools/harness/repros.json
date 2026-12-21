@@ -255753,5 +255753,207 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "outfitidxsync-forced",
+    "bug": "docs/2110: after CAS opened from an object (Plan Outfit, ClothingPedestal, FairyHouse, Saddle, CustomizeCollarAndCoats) EA re-reads the outfit info only when CurrentOutfitIndex > GetOutfitCount(category); deleting the worn last outfit leaves index == count, an index no outfit has",
+    "fix": "ts3fixes OutfitIdxSync.cs (outfitidxsync / outfitidxsynchh, default on): HudModel.NotifySimChanged hook runs EA's own Sim.UpdateOutfitInfo when index >= count; counters 10200 fixed (NPC), 10201 fixed (household), 10202 household left to EA, 10203 re-read unchanged, 16116 would (off), 10204 errors",
+    "save": "Baseline-BP (any world with an instantiated NPC and a selected human Sim)",
+    "note": "Case trace (decompiled): ClothingPedestal / Mirror / Dresser end with `if (Actor.CurrentOutfitIndex > simDescription.GetOutfitCount(Actor.CurrentOutfitCategory)) Actor.UpdateOutfitInfo();` then HudModel.NotifySimChanged(Actor.ObjectId). SimDescriptionCore.GetOutfit returns null for Count <= index. Setup (repro_outfitidxsync setup) gives an NPC and the selected Sim the state Plan Outfit leaves after the worn last Everyday outfit is deleted: Everyday 0 appended again (AddOutfit, same SimOutfit), worn at index n (SwitchToOutfitWithoutSpin), removed (RemoveOutfit index n, release false); the game object keeps outfit 0's key, mVisibleOutfitInfo.Index stays n == count. The trigger runs EA's test (false for ==) and NotifySimChanged; with the switch on the hook calls UpdateOutfitInfo, GetOutfitCategoryFromResKey finds the worn key at Everyday 0 -> index 0 < count. Off: index n stays, would 16116 counted. The selected Sim covers outfitidxsynchh. Built 2026-12-21 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN', outfitidxsync_would >= 1. on: 'verdict: FIXED', outfitidxsync_fixed >= 1 and outfitidxsync_fixedhh >= 1, errors 0. 0 script errors.",
+    "switches": [
+      "outfitidxsync",
+      "outfitidxsynchh"
+    ],
+    "fixesRequire": "outfitidxsync_would>=1,outfitidxsync_fixed>=1,outfitidxsync_fixedhh>=1,outfitidxsync_errors<1",
+    "regexCases": {
+      "\"outfitidxsync\":false": {
+        "match": [
+          "{\"applied\":\"ok\",\"outfitidxsync\":false,\"outfitidxsynchh\":false}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"ok\",\"outfitidxsync\":true,\"outfitidxsynchh\":false}"
+        ]
+      },
+      "verdict: BROKEN": {
+        "match": [
+          "{\"line\":\"outfitidxsync forced: npc index 2/count 2, selected index 1/count 1; deltas fixed 10200=0, fixedhh 10201=0, hhleft 10202=0, would 16116=2, errors 10204=0; verdict: BROKEN\",\"verdict\":\"BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"outfitidxsync forced: npc index 0/count 2, selected index 0/count 1; deltas fixed 10200=1, fixedhh 10201=1, hhleft 10202=0, would 16116=0, errors 10204=0; verdict: FIXED\",\"verdict\":\"FIXED\"}"
+        ]
+      },
+      "\"outfitidxsync_would\":[1-9]": {
+        "match": [
+          "{\"applied\":\"ok\",\"outfitidxsync\":false,\"outfitidxsync_would\":2,\"outfitidxsync_errors\":0}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"ok\",\"outfitidxsync\":false,\"outfitidxsync_would\":0,\"outfitidxsync_errors\":0}"
+        ]
+      },
+      "\"outfitidxsync\":true": {
+        "match": [
+          "{\"applied\":\"ok\",\"outfitidxsync\":true,\"outfitidxsynchh\":true}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"ok\",\"outfitidxsync\":false,\"outfitidxsynchh\":true}"
+        ]
+      },
+      "verdict: FIXED": {
+        "match": [
+          "{\"line\":\"outfitidxsync forced: npc index 0/count 2, selected index 0/count 1; deltas fixed 10200=1, fixedhh 10201=1, hhleft 10202=0, would 16116=0, errors 10204=0; verdict: FIXED\",\"verdict\":\"FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"outfitidxsync forced: npc index 2/count 2, selected index 1/count 1; deltas fixed 10200=0, fixedhh 10201=0, hhleft 10202=0, would 16116=2, errors 10204=0; verdict: BROKEN\",\"verdict\":\"BROKEN\"}"
+        ]
+      },
+      "\"outfitidxsync_fixed\":[1-9]": {
+        "match": [
+          "{\"applied\":\"ok\",\"outfitidxsync\":true,\"outfitidxsync_fixed\":1,\"outfitidxsync_errors\":0}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"ok\",\"outfitidxsync\":true,\"outfitidxsync_fixed\":0,\"outfitidxsync_errors\":0}"
+        ]
+      },
+      "\"outfitidxsync_fixedhh\":[1-9]": {
+        "match": [
+          "{\"applied\":\"ok\",\"outfitidxsync\":true,\"outfitidxsync_fixedhh\":1}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"ok\",\"outfitidxsync\":true,\"outfitidxsync_fixedhh\":0}"
+        ]
+      },
+      "\"outfitidxsync_errors\":0[,}]": {
+        "match": [
+          "{\"applied\":\"ok\",\"outfitidxsync\":true,\"outfitidxsync_errors\":0,\"outfitidxsync_would\":2}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"ok\",\"outfitidxsync\":true,\"outfitidxsync_errors\":1}"
+        ]
+      }
+    },
+    "steps": [
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "setup": true,
+        "note": "live game"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "outfitidxsync": false,
+          "outfitidxsynchh": false
+        },
+        "waitS": 1,
+        "note": "OFF arm: switch read-back",
+        "mustMatch": "\"outfitidxsync\":false"
+      },
+      {
+        "cmd": "repro_outfitidxsync",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "OFF: NPC + selected Sim left with Everyday index == count (worn last outfit removed)"
+      },
+      {
+        "cmd": "repro_outfitidxsync",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "OFF: EA's post-CAS test + HudModel.NotifySimChanged"
+      },
+      {
+        "cmd": "repro_outfitidxsync",
+        "args": {
+          "op": "read"
+        },
+        "note": "OFF: read the outfit index / count",
+        "mustMatch": "verdict: BROKEN"
+      },
+      {
+        "cmd": "patches",
+        "args": {},
+        "waitS": 1,
+        "note": "OFF: would-fix counted",
+        "mustMatch": "\"outfitidxsync_would\":[1-9]"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "outfitidxsync": true,
+          "outfitidxsynchh": true
+        },
+        "waitS": 1,
+        "note": "ON arm: switch read-back",
+        "mustMatch": "\"outfitidxsync\":true"
+      },
+      {
+        "cmd": "repro_outfitidxsync",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "ON: NPC + selected Sim left with Everyday index == count (worn last outfit removed)"
+      },
+      {
+        "cmd": "repro_outfitidxsync",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "ON: EA's post-CAS test + HudModel.NotifySimChanged"
+      },
+      {
+        "cmd": "repro_outfitidxsync",
+        "args": {
+          "op": "read"
+        },
+        "note": "ON: read the outfit index / count",
+        "mustMatch": "verdict: FIXED"
+      },
+      {
+        "cmd": "patches",
+        "args": {},
+        "waitS": 1,
+        "note": "ON: fixed counted (NPC)",
+        "mustMatch": "\"outfitidxsync_fixed\":[1-9]"
+      },
+      {
+        "cmd": "patches",
+        "args": {},
+        "waitS": 1,
+        "note": "ON: fixed counted (household, outfitidxsynchh)",
+        "mustMatch": "\"outfitidxsync_fixedhh\":[1-9]"
+      },
+      {
+        "cmd": "patches",
+        "args": {},
+        "waitS": 1,
+        "note": "ON: errors 0",
+        "mustMatch": "\"outfitidxsync_errors\":0[,}]"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "repro_outfitidxsync",
+        "args": {
+          "op": "restore"
+        },
+        "note": "Everyday 0 for both Sims"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "outfitidxsync": true,
+          "outfitidxsynchh": true
+        },
+        "note": "back to the defaults (Instantiator: both on)"
+      }
+    ]
   }
 ]
