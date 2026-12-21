@@ -14151,6 +14151,26 @@
       "what": "usage, build and test plan 12-17",
       "at": "2026-12-17T06:10:24.127Z",
       "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization"
+    },
+    {
+      "id": "doc-2491",
+      "kind": "doc",
+      "from": 2491,
+      "to": 2491,
+      "what": "sitterwrap: sitter leave timer after midnight",
+      "at": "2026-12-21T12:00:00.000Z",
+      "worktree": "<worktree>",
+      "by": "svc-build-1221"
+    },
+    {
+      "id": "fixes-13130",
+      "kind": "fixes",
+      "from": 13130,
+      "to": 13132,
+      "what": "sitterwrap 13130-13132",
+      "at": "2026-12-21T12:00:00.000Z",
+      "worktree": "<worktree>",
+      "by": "svc-build-1221"
     }
   ]
 }

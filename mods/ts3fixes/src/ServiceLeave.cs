@@ -31,7 +31,7 @@ namespace Ts3Fixes
     //     runs at once.
     // (a, babysitter) Babysitter / Butler states arm the same kind of alarms: WaitToRoute (delay = the situation's
     //     DelayBeforeArriving(), Babysitter or Butler tuning), ParentsAreStillHome (3-minute CheckForParentsLeave, and for
-    //     a hired sitter TimeToLeave at max(EndTime - now, MinBabysittingTime)), ParentsHaveLeft (3-minute
+    //     a hired sitter TimeToLeave at max(EndTime - now, MinBabysittingTime), or sitterwrap's rule, docs/2491), ParentsHaveLeft (3-minute
     //     CheckForParentsReturn, TimeToHunkerDown at ParentsAwayForRealTime), BabysitUntilParentsReturn (3-minute
     //     CheckForParentsReturn). After a reset the sitter never notices the parents leave or return, so never leaves.
     //     Re-armed the same way (EA's expressions, EA's 3-minute repeat).
@@ -147,7 +147,7 @@ namespace Ts3Fixes
                 hours = Math.Max(0.25f, Maid.MinCleaningTime - elapsed);
             }
             else if (method == "TimeUp") hours = SlDelay(state, svc.Service, "MaxFixingTime");
-            else if (method == "TimeToLeave") hours = Math.Max(Babysitter.EndTime - SimClock.Hours24, Babysitter.MinBabysittingTime);  // EA's ParentsAreStillHome.Init
+            else if (method == "TimeToLeave") hours = SwLeaveHours();  // EA's ParentsAreStillHome.Init, with sitterwrap's after-midnight rule when that is on (docs/2491)
             else if (method == "TimeToHunkerDown") hours = Babysitter.ParentsAwayForRealTime;  // EA's ParentsHaveLeft.Init
             else if (kind == 3) hours = 0.05f;  // EA's 3-minute repeat
             else if (svc is BabysitterSituationBase && name == "WaitToRoute") hours = ((BabysitterSituationBase)svc).DelayBeforeArriving();  // EA: parent.DelayBeforeArriving() (Babysitter / Butler)
