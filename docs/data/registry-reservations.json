@@ -14151,6 +14151,26 @@
       "what": "usage, build and test plan 12-17",
       "at": "2026-12-17T06:10:24.127Z",
       "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization"
+    },
+    {
+      "id": "doc-2527",
+      "kind": "doc",
+      "from": 2527,
+      "to": 2527,
+      "by": "vehdel-1221",
+      "what": "npccarownerlot: NPC cars and bikes parked away from home keep their NPC's home as owner lot, so they are reused, not abandoned",
+      "at": "2026-12-21T12:00:00.000Z",
+      "worktree": "<worktree>"
+    },
+    {
+      "id": "fixes-13340",
+      "kind": "fixes",
+      "from": 13340,
+      "to": 13349,
+      "by": "vehdel-1221",
+      "what": "npccarownerlot 13340-13349 (13340 NPC car owner lot set on park, 13341 NPC bike owner lot set on park, 13342 parked NPC cars repaired at load, 13343 stranded NPC cars kept at load, 13344 errors, 13345-13349 spare)",
+      "at": "2026-12-21T12:00:00.000Z",
+      "worktree": "<worktree>"
     }
   ]
 }

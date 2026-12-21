@@ -421,6 +421,7 @@ namespace Ts3Fixes
                 case "newspaperdef": return EpLive(typeof(B12NdHook), 1);
                 case "nocommercialcar": return EpLive(typeof(BNcHook), 1, "sNcCar", sNcCar, null);
                 case "npccarexit": return EpLive(typeof(NpcExitHook), 1);
+                case "npccarownerlot": return EpJoin(EpLive(typeof(NcoBikeHook), 0), EpLive(typeof(NcoCarHook), 0));
                 case "npcdriverpool": return EpLive(typeof(NpcDriverPoolHook), 1);
                 case "npcloopexit": return EpLive(typeof(NleLoopHook), 0);
                 case "npcpopcensus": return EpJoin(EpJoin(EpLive(typeof(NpcPopInstHook), 0), EpLive(typeof(NpcPopRoleHook), 0)), EpLive(typeof(NpcPopTaskHook), 0));

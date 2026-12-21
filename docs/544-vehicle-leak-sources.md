@@ -114,9 +114,16 @@ How EA's vehicles normally end [verified]:
 
 **Correction to L3 (2026-11-10, while building S1) [verified]:** `ParkingSpace.ParkVehicle` with a fade adds an alarm (`FadeCarIn`) that clears the reservation again when the car is not a `CarOwnable` whose `LotHome` is that lot, and `MooringPost.FadeBoatIn` does the same for boats. So an NPC car that parks on a community lot through EA's normal `Park` (fade) does not keep the space; the reservation stays only for (a) a car parked on its own home lot, (b) a park with no fade (`TryParkVehicle`, `ParkVehicle(v, false)`, `OnHandToolChildSlotted`), or (c) a fade alarm that never ran (destroyed or reset in the fade window). L3's growth claim is therefore weaker than written above [inferred]; the S1 counters (seen with the switch off) say how often it happens.
 
-Not a leak, for the record: NPC cars parked in community spaces while their NPC is still in town. They are reserved and
-come back to the NPC when it arrives home or is disposed [verified handlers; the "arrives home by another mode" case
-inferred]. Overwatch tows them anyway (it keeps only residential-lot parking); EA would not lose them.
+~~Not a leak, for the record: NPC cars parked in community spaces while their NPC is still in town.~~ **Corrected
+2026-12-21 (docs/2527) [verified]: this is a leak (L7).** A car `GetNpcVehicle` makes has no owner lot; `GameObject.UpdateOwnerLot`
+gives it the first real lot it touches, so a new car that first sits on a community lot is owned by that lot. On the
+NPC's next trip `CanUseVehicleRightNow(testOwnerLot: true)` rejects it (owner lot is not the NPC's `LotHome`) in the
+reserved branch and in the parked search, `GetNpcVehicle` makes a second car, and `SetReservedVehicle` moves the
+reservation to it without taking the first (the same test fails). The first car stays parented in the space with no
+reservation, so neither the arrive-home handler nor `OnReservingSimDisposed` ever sees it. A car that once sat in the
+NPC's inventory has owner lot = `LotHome` (`Inventory.SetLotOwner`) and does come back as written before; only new cars
+leak. Overwatch's nightly tow hides it for players who run it. Bikes take the same path (`Bicycle.Park`, e.g. the France
+NPC `Scooter`). Fix: `npccarownerlot` (docs/2527).
 
 ## 4. Fix designs (ts3fixes, each off by default)
 
@@ -204,8 +211,9 @@ change to household rows (`player_car`, `player_boat`, `bike`, household invento
 - How often L1 fires in natural play: the S2 counter with the switch off answers it.
 - Whether `FoodTruckBase`'s route `OneShotFunction` survives a save (food truck left mid-route after a load) [inferred
   open].
-- The "NPC car comes back" chain for an NPC that arrives home by taxi or walking was read handler by handler, not traced
-  in game [inferred]; the census's `parked_community` + `held` rows check it.
+- ~~The "NPC car comes back" chain~~ answered 2026-12-21 (docs/2527): it holds only for cars that were in the NPC's
+  inventory; new cars parked on a community lot are owned by that lot and abandoned (L7 above). The census's
+  `parked_community` rows over a soak, `npccarownerlot` off vs on, measure it.
 
 ## 7. What was built (2026-11-10)
 
