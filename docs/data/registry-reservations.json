@@ -14151,6 +14151,16 @@
       "what": "usage, build and test plan 12-17",
       "at": "2026-12-17T06:10:24.127Z",
       "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization"
+    },
+    {
+      "id": "fixes-13370",
+      "kind": "fixes",
+      "from": 13370,
+      "to": 13379,
+      "by": "vehdel-1221",
+      "what": "maildogchaser 13370-13379 (maildogchaser exit part (docs/582 sec. 6.1): 13370 dog cleared at the delivery's exit, 13371 the same seen with the switch off, 13372 errors, 13373-13379 spare)",
+      "at": "2026-12-21T12:00:00.000Z",
+      "worktree": "<worktree>"
     }
   ]
 }

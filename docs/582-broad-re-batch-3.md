@@ -101,6 +101,14 @@ The bug is real (EA's `RidingSkill.ImportContent` reads key 2999955368 into `mCr
 - When `MailCarrierSituation.DogChase.Finished` runs, the service's chaser is cleared if it is still this chase's dog.
 - A dog set meanwhile by another lot's delivery is kept.
 
+### §6.1 maildogchaser, exit part (2026-12-21, decompiled, built, NOT RUN)
+
+Gap [verified, decompiled `MailCarrierSituation`, `Situation.Exit` / `SetState`]: `DogChaser` is cleared only at `DogChase.Finished`. A delivery that exits in `DogBark` or `DogChase` (a worker reset drops the forced interaction, `OnParticipantDeleted`, `Service.Destroy` on travel), or before `OnDelivery` reads the dog, never gets there; the next carrier on any lot is then pushed into "Growl At" against that stale dog. The child situations are cleaned up before the parent (their `CleanUp` clears `mChild`), so the check sits on the parent.
+
+Fix (same switch `maildogchaser`, same default): a hook on `ServiceSituation.CleanUp` (filtered to `MailCarrierSituation`; chains with `serviceshowalarm`'s `BSsHook`) clears `DogChaser` when this delivery set it: the dog is on or lives on this delivery's lot (`PutMail` picks it from the carrier's own broadcaster), or no other mail delivery is running that could have set it. A dog owned by another lot's running delivery is kept. Counters 13370 cleared, 13371 the same seen with the switch off, 13372 errors (13373-13379 spare). Check: `MailDogChaserCheck run` adds the exit rows.
+
+Forced repro plan: set `MailCarrier.DogChaser` to a dog on the delivery lot by reflection and `Exit()` the situation while it is in `DogBark`. Off: the next delivery's `RouteToLot` goes to `DogBark`. On: it goes to `HangAroundBeforeLeaving`; counter 13370 counts one.
+
 ## §7 lifeguardsurvey: a finished beach survey keeps a throwing, saved alarm
 
 **The bug [verified].**

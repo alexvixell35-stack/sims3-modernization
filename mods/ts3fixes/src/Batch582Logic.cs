@@ -366,6 +366,8 @@ namespace Ts3Fixes
                 + (sMdChase != null && sMdChase.GetMethod("Finished", kInstAll, null, new Type[] { typeof(Sim), typeof(float) }, null) == null ? "DogChase.Finished" : "")).Trim();
             if (sMdMissing.Length > 0) { AppliedLog().Add("maildogchaser: not found: " + sMdMissing); return; }
             Patch(typeof(MailCarrierSituation).GetNestedType("DogChase", BindingFlags.Public | BindingFlags.NonPublic), "Finished", new Type[] { typeof(Sim), typeof(float) }, typeof(BMdHook), "FinishedHook", "FinishedOrig");
+            // 2026-12-21 (docs/582 sec. 6.1): also clear it when the delivery exits before the chase finishes (reset, Exit in DogBark/DogChase)
+            Patch(typeof(ServiceSituation), "CleanUp", Type.EmptyTypes, typeof(BMdExitHook), "CleanHook", "CleanOrig");
         }
 
         // Pure: clear the service's chaser?
@@ -393,6 +395,51 @@ namespace Ts3Fixes
                 FinishedOrig(actor, x);
             }
             public void FinishedOrig(Sim actor, float x) { } // receives MailCarrierSituation.DogChase.Finished's original body
+        }
+
+        // sec. 6.1 (2026-12-21) [verified, decompiled MailCarrierSituation, Situation.Exit/SetState] DogChaser is cleared only at
+        // DogChase.Finished above. A delivery that exits in DogBark or DogChase (worker reset drops the forced interaction,
+        // OnParticipantDeleted, Service.Destroy on travel), or before OnDelivery reads the dog, never gets there, and the next
+        // carrier on any lot is pushed into "Growl At" against that stale dog. Fix: when a MailCarrierSituation is cleaned up
+        // with DogChaser still set, clear it if this delivery set it: the dog is on or lives on this lot (PutMail picks it
+        // from the carrier's own broadcaster), or no other mail delivery is running that could have set it.
+        // Counters: [13370] cleared at exit (on), [13371] the same seen with the switch off, [13372] errors.
+        internal static bool MdExitClear(bool on, bool dogHere, bool otherMailRunning)
+        {
+            return on && (dogHere || !otherMailRunning);
+        }
+
+        static bool MdOtherMailRunning(ServiceSituation self)
+        {
+            foreach (Sims3.Gameplay.Autonomy.Situation s in Sims3.Gameplay.Autonomy.Situation.sAllSituations)
+                if (s is MailCarrierSituation && !object.ReferenceEquals(s, self)) return true;
+            return false;
+        }
+
+        public class BMdExitHook
+        {
+            public void CleanHook()
+            {
+                try
+                {
+                    MailCarrierSituation ms = ((object)this) as MailCarrierSituation;
+                    Sims3.Gameplay.Interfaces.IMailCarrier mc = ms != null ? ms.Service as Sims3.Gameplay.Interfaces.IMailCarrier : null;
+                    Sim dog = mc != null ? mc.DogChaser : null;
+                    if (dog != null)
+                    {
+                        Lot lot = ms.Lot;
+                        bool here = lot != null && (dog.LotCurrent == lot || dog.LotHome == lot);
+                        if (MdExitClear(true, here, MdOtherMailRunning(ms)))
+                        {
+                            if (ShortcutOn("maildogchaser")) { mc.DogChaser = null; PatchCounters()[13370]++; }
+                            else PatchCounters()[13371]++;
+                        }
+                    }
+                }
+                catch (Exception) { PatchCounters()[13372]++; }
+                CleanOrig();
+            }
+            public void CleanOrig() { } // receives ServiceSituation.CleanUp's original body (chains with BSsHook)
         }
 
         // ---- §7 lifeguardsurvey (tuning kLifeguardSurvey) ----------------------------------------------------------------
