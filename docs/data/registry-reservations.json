@@ -14151,6 +14151,26 @@
       "what": "usage, build and test plan 12-17",
       "at": "2026-12-17T06:10:24.127Z",
       "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization"
+    },
+    {
+      "id": "doc-2549",
+      "kind": "doc",
+      "from": 2549,
+      "to": 2549,
+      "by": "birthdays-1221",
+      "what": "bdayguests: birthday party guests due to age up become birthday Sims (EA's FindBirthdaySims guest loop, which ran on an empty list)",
+      "at": "2026-12-21T23:30:00.000Z",
+      "worktree": "<worktree>"
+    },
+    {
+      "id": "fixes-13478",
+      "kind": "fixes",
+      "from": 13478,
+      "to": 13479,
+      "by": "birthdays-1221",
+      "what": "bdayguests 13478-13479 (13478 guests made birthday Sims, 13479 errors)",
+      "at": "2026-12-21T23:30:00.000Z",
+      "worktree": "<worktree>"
     }
   ]
 }
