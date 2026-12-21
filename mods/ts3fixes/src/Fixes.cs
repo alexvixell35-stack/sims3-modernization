@@ -2627,7 +2627,7 @@ namespace Ts3Fixes
                 case "viproomrefresh": return Instantiator.kVipRoomRefresh;
                 case "courselistener": return Instantiator.kCourseListener;
                 case "observatorymsg": return Instantiator.kObservatoryMsg;
-                case "conventioncooldown": return Instantiator.kConventionCooldown;  // docs/2155 (ConventionCooldown.cs), EA bug fix, off
+                case "conventioncooldown": return Instantiator.kConventionCooldown;  // docs/2155 (ConventionCooldown.cs), EA bug fix, ON (EA intent, 2026-12-21)
                 case "conventioncooldownhh": return Instantiator.kConventionCooldownHh;  // household Sims too, off (docs/2155)
                 case "bubblepipeguard": return Instantiator.kBubblePipeGuard;
                 case "buffstate": return Instantiator.kBuffState;
