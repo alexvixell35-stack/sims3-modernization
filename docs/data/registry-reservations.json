@@ -14171,6 +14171,16 @@
       "what": "takenaging 13280-13289 (given back to AgingManager / visits / errors; 13283-13289 spare)",
       "at": "2026-12-21T23:30:00.000Z",
       "worktree": "<worktree>"
+    },
+    {
+      "id": "fixes-14280",
+      "kind": "fixes",
+      "from": 14280,
+      "to": 14289,
+      "by": "svc-build-1221",
+      "what": "takenaging 14280-14289 (would (switch off: descriptions EA leaves out of AgingManager at a visit's end); 14281-14289 spare)",
+      "at": "2026-12-21T23:45:00.000Z",
+      "worktree": "<worktree>"
     }
   ]
 }

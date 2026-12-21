@@ -46,6 +46,11 @@ Played household with a child and a pet:
 3. `TakenAgingCheck run`: off arm, the moved child and pet are counted as frozen (not in `AgingManager.AgingStates`);
    on arm, 0 and counter 13280 >= 2.
 
+Committed proof: repro `takenaging-force`, queue `tools/harness/queues/force-takenaging-1221.json`.
+The agent step `takenaging_force` starts EA's targeted social-worker visit for an NPC child (EA freezes the child),
+ends it, and checks AgingManager. Counters: would 14280 (switch off, child left out), fixed 13280, errors 13282.
+Built from code, not yet run in game.
+
 ## Notes
 
 - Per-visit work only. Related: `socialteen` (docs/2516) keeps a child who aged up before the visit at home and gives

@@ -10,12 +10,18 @@ namespace Ts3Fixes
         // TakenAgingCheck run: rows for the give-back rule; live: SimDescriptions in the world that have AgingEnabled and an
         //   AgingState but are not in AgingManager.AgingStates (frozen; children taken by the social worker and their pets
         //   end up here without the fix, other causes possible), and how many of those are children or pets.
-        //   result  counters 13280-13282
+        //   result  one line (also written to ts3native.log): would 14280, fixed 13280, errors 13282, visits 13281
         public static object TakenAgingCheck(string what)
         {
             int[] c = PatchCounters();
             string counters = "takenaging: given back 13280=" + c[13280] + ", visits 13281=" + c[13281] + ", errors 13282=" + c[13282];
-            if (what == "result") return counters;
+            if (what == "result")
+            {
+                string line = "takenaging result (switch " + (ShortcutOn("takenaging") ? "on" : "off") + "): would 14280=" + c[14280]
+                    + ", fixed 13280=" + c[13280] + ", errors 13282=" + c[13282] + ", visits 13281=" + c[13281];
+                DiagLine(line);
+                return line;
+            }
             if (what != "run") return "takenaging <run|result>";
             bool on = ShortcutOn("takenaging");
             bool rows = TaShouldAdd(true, false, true, true) && !TaShouldAdd(false, false, true, true) && !TaShouldAdd(true, true, true, true)

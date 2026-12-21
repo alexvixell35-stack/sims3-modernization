@@ -10,7 +10,7 @@ using Sims3.SimIFace;
 
 namespace Ts3Fixes
 {
-    // takenaging (tuning kTakenAging, off by default; docs/2514). EA bug fix.
+    // takenaging (tuning kTakenAging, on by default; docs/2514). EA bug fix.
     //
     // [verified, decompiled] SocialWorkerChildAbuseSituation.WaitToRoute.Init calls AgingState.DeathTransitionStarted on
     // every Sim in mSimsToCollect: CancelAgingAlarmsForSim + AgingManager.RemoveSimDescription, so nobody ages during the
@@ -30,11 +30,12 @@ namespace Ts3Fixes
     // With it installed nobody is removed and this hook adds nothing. Different method, no stacking.
     //
     // Counters: [13280] descriptions given back to AgingManager, [13281] visits that ended with Sims given back,
-    // [13282] errors.
+    // [13282] errors, [14280] would: descriptions EA leaves out of AgingManager at the end of a visit with the switch off
+    // (same read-only candidate search and filter as the on path; nothing is added).
     // Check: TakenAgingChecks.cs.
     public static partial class Fixes
     {
-        const int kTaAdded = 13280, kTaVisits = 13281, kTaErrors = 13282;
+        const int kTaAdded = 13280, kTaVisits = 13281, kTaErrors = 13282, kTaWould = 14280;
 
         static readonly string[] kTaSimLists = { "mSimsToCollect", "mChildAndBelowSims", "mPetSims", "mKidsToBeDestroyed" };
         static readonly FieldInfo sTaMoved = typeof(SocialWorkerChildAbuseSituation).GetField("mKidsWhoWereMoved", kInstAll);
@@ -67,6 +68,7 @@ namespace Ts3Fixes
                     SimDescription d = s != null ? s.SimDescription : o as SimDescription;
                     if (d != null && !to.Contains(d)) to.Add(d);
                 }
+                catch (ResetException) { throw; }
                 catch (Exception) { PatchCounters()[kTaErrors]++; }  // a destroyed Sim: skip it, keep the others
             }
         }
@@ -86,7 +88,8 @@ namespace Ts3Fixes
             return l;
         }
 
-        static int TaGiveBack(List<SimDescription> l)
+        // act false: only count who would be given back (the switch-off path; read-only).
+        static int TaGiveBack(List<SimDescription> l, bool act)
         {
             AgingManager am = AgingManager.Singleton;
             IList states = am != null && sTaStates != null ? sTaStates.GetValue(am) as IList : null;
@@ -96,7 +99,7 @@ namespace Ts3Fixes
             {
                 if (!TaShouldAdd(d.IsValidDescription, d.IsDead, d.AgingEnabled, d.AgingState != null)) continue;
                 if (states.Contains(d.AgingState)) continue;
-                am.AddSimDescription(d);
+                if (act) am.AddSimDescription(d);
                 n++;
             }
             return n;
@@ -108,7 +111,7 @@ namespace Ts3Fixes
             {
                 try
                 {
-                    if (parent != null && ShortcutOn("takenaging"))
+                    if (parent != null)  // recorded with the switch off too (our own table), so the off path can count would
                     {
                         List<SimDescription> l = new List<SimDescription>();
                         FieldInfo fi = typeof(SocialWorkerChildAbuseSituation).GetField("mSimsToCollect", kInstAll);
@@ -116,6 +119,7 @@ namespace Ts3Fixes
                         sTaFrozen[parent] = l;
                     }
                 }
+                catch (ResetException) { throw; }
                 catch (Exception) { PatchCounters()[kTaErrors]++; }
                 InitOrig(parent);
             }
@@ -128,13 +132,16 @@ namespace Ts3Fixes
             {
                 SocialWorkerChildAbuseSituation sw = (SocialWorkerChildAbuseSituation)(object)this;
                 List<SimDescription> l = null;
-                try { if (ShortcutOn("takenaging")) l = TaCandidates(sw); } catch (Exception) { PatchCounters()[kTaErrors]++; }
+                try { l = TaCandidates(sw); }  // read-only; also with the switch off, to count would
+                catch (ResetException) { throw; }
+                catch (Exception) { PatchCounters()[kTaErrors]++; }
                 sTaFrozen.Remove(sw);
                 CleanUpOrig();
                 if (l == null || l.Count == 0) return;
                 try
                 {
-                    int n = TaGiveBack(l);
+                    if (!ShortcutOn("takenaging")) { PatchCounters()[kTaWould] += TaGiveBack(l, false); return; }
+                    int n = TaGiveBack(l, true);
                     if (n > 0) { PatchCounters()[kTaAdded] += n; PatchCounters()[kTaVisits]++; }
                 }
                 catch (ResetException) { throw; }
