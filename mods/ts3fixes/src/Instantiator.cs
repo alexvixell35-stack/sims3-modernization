@@ -407,8 +407,8 @@ namespace Ts3Fixes
         [Tunable] public static bool kBonfireSpice = true;       // bonfirespice (docs/561 §6): Spice It Up gives the herb back on a failed route, destroys the used herb, and handles two Sims spicing at once
         [Tunable] public static bool kDjCleanup = true;         // djcleanup (docs/561 §7): a cancelled or failed DJ set / music request no longer ends another Sim's set or clears another patron's request
         [Tunable] public static bool kVampireHuntGlow = true;   // vampirehuntglow (docs/561 §7): hunt candidates that leave the lot lose the heat-vision glow
-        [Tunable] public static bool kInviteMeetAll = false;    // invitemeetall (docs/2128): a "Meet at" invitee who reaches the lot before the caller still gets the meet-up and the group when the caller arrives
-        [Tunable] public static bool kInviteMeetAllHh = false;  // invitemeetallhh (docs/2128): the same when the caller or the invitee is a player Sim
+        [Tunable] public static bool kInviteMeetAll = true;    // ON (EA intent, 2026-12-21); invitemeetall (docs/2128): a "Meet at" invitee who reaches the lot before the caller still gets the meet-up and the group when the caller arrives
+        [Tunable] public static bool kInviteMeetAllHh = true;  // ON (EA intent, 2026-12-21); invitemeetallhh (docs/2128): the same when the caller or the invitee is a player Sim
         [Tunable] public static bool kHotTubWoohooFx = true;    // hottubwoohoofx (docs/561 §7): a woohoo cut off by a reset no longer leaves the hot tub's woohoo effect on
         [Tunable] public static bool kBribeGuard = true;        // bribeguard (docs/561 §7): a bouncer bribe charged after the nightly rope cleanup no longer throws
         [Tunable] public static bool kOppDeadListeners = true;  // oppdeadlisteners (docs/562 §1): an ended Sim-target opportunity's global Sim died / disposed / instantiated listeners are removed
