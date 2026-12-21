@@ -14151,6 +14151,26 @@
       "what": "usage, build and test plan 12-17",
       "at": "2026-12-17T06:10:24.127Z",
       "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization"
+    },
+    {
+      "id": "doc-2542",
+      "kind": "doc",
+      "from": 2542,
+      "to": 2542,
+      "by": "parties-1221",
+      "what": "hostleftscore",
+      "at": "2026-12-21T23:50:00.000Z",
+      "worktree": "<worktree>"
+    },
+    {
+      "id": "fixes-13420",
+      "kind": "fixes",
+      "from": 13420,
+      "to": 13422,
+      "by": "parties-1221",
+      "what": "hostleftscore 13420 guests scored (HouseParty), 13421 guests scored (NpcParty), 13422 errors",
+      "at": "2026-12-21T23:50:00.000Z",
+      "worktree": "<worktree>"
     }
   ]
 }
