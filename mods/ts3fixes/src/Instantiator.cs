@@ -11,7 +11,7 @@ namespace Ts3Fixes
     {
         [Tunable] protected static bool kInstantiator = false;
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
-        [Tunable] public static bool kJuicePongSlave = false;  // EA bug fix, off (JuicePongSlave.cs, docs/2144): a juice pong partner whose interaction never started is taken off the table's use list
+        [Tunable] public static bool kJuicePongSlave = true;  // ON (EA intent, 2026-12-21); EA bug fix, off (JuicePongSlave.cs, docs/2144): a juice pong partner whose interaction never started is taken off the table's use list
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops
         [Tunable] public static bool kLotTripShortcut = true;      // ... at parks, venues and other homes
         [Tunable] public static bool kBroadcasterThrottle = true;  // off-screen reaction broadcasters pulse less often
