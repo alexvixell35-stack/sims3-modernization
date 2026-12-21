@@ -16,8 +16,14 @@ namespace Ts3Fixes
     // wrong one is read. Each has a base switch (default on, never a household, selected or unknown-scope Sim) and an
     // `...hh` switch (default on: each is an EA bug and the fix uses EA's own tunables) that widens it to those Sims.
     // simler90's core and objects DLL have the same code in the places marked [s90 same]. Rules: DeadTuningCore.cs,
-    // tools/selftest/deadtuning. No counters; the numbers are statics read by DeadTuningCheck. The tunables are read
-    // when used, so XML tuning and tuning mods apply.
+    // tools/selftest/deadtuning. The tunables are read when used, so XML tuning and tuning mods apply.
+    // Counters (PatchCounters, block 21920-21959): consignskillcurve [21920] would (a daily alarm installed EA's curve while
+    // the skill arrays were usable: switch off) / [21921] fixed (skill curve installed; every roll is a household Sim) /
+    // [21922] errors; studybuffbonus [21923] would / [21924] fixed NPC / [21925] fixed household / [21926] errors;
+    // geniusiqboost [21927] would / [21928] fixed NPC / [21929] fixed household / [21930] errors; lunacychance [21931] would
+    // / [21932] fixed NPC / [21933] fixed household / [21934] errors. "would" = the same read-only detection as on, with
+    // the switch off for the Sim's scope: EA's value kept. The motive hook is shared: its catch counts 21926 and 21930.
+    // Check: DeadTuningCheck (consign / status / result-<switch>).
     //
     // 1. consignskillcurve / consignskillcurvehh [verified, decompiled; s90 same, ILSpy on all three InitializeData]
     //    ConsignmentRegister, BotShopRegister and PotionShopConsignmentRegister build sSkillVsSaleChanceCurve from
@@ -26,8 +32,8 @@ namespace Ts3Fixes
     //    with the code defaults the skill term falls from 0.175 at level 0 to 0.025 at level 5; EA's skill arrays give
     //    0.025 to 0.225. GetChanceOfSale has one caller per register, OnDailyAlarm, and it rolls only for Sims of the
     //    active household: the base switch alone changes nothing here, both switches are needed.
-    //    Fix: a hook before each OnDailyAlarm sets the curve from the skill arrays (switches on, arrays usable) or from
-    //    the frequency arrays as EA does (off).
+    //    Fix: a hook before each OnDailyAlarm sets the curve from the skill arrays (switches on, arrays usable); off it
+    //    leaves the curve as it is (consignmentskillcurve, docs/587 EP3 8.2, repairs the same curve at InitializeData).
     // 2. studybuffbonus / studybuffbonushh [dead tunables verified; where EA meant the bonus: inferred]
     //    BuffStudiousStudier (+0.2), BuffStudyHolic (+0.4) and BuffStudyFatigue (-0.2) each have
     //    kBonusToAcademicPerformanceMotive, "Added bonus to the AcademicPerformance Motive multiplier when the Sim has
@@ -53,7 +59,10 @@ namespace Ts3Fixes
         static readonly MethodInfo sDtnLunReset = typeof(BuffLunacy).GetMethod("ResetRandomSocialAlarm", kInstAll, null, Type.EmptyTypes, null);
         static readonly Type[] kDtnRegisters = { typeof(ConsignmentRegister), typeof(BotShopRegister), typeof(PotionShopConsignmentRegister) };
         static readonly string[] kDtnRegisterFields = { "sSkillVsSaleChanceCurve", "kSaleProbabilitySkillXValues", "kSaleProbabilitySkillYValues", "kSaleProbabilityFrequencyXValues", "kSaleProbabilityFrequencyYValues" };
-        static int sDtnConsignSkill, sDtnConsignEa, sDtnStudy, sDtnGenius, sDtnLunacy, sDtnErrors;
+        const int kDtnConWould = 21920, kDtnConFixed = 21921, kDtnConErr = 21922;
+        const int kDtnStuWould = 21923, kDtnStuNpc = 21924, kDtnStuHh = 21925, kDtnStuErr = 21926;
+        const int kDtnGenWould = 21927, kDtnGenNpc = 21928, kDtnGenHh = 21929, kDtnGenErr = 21930;
+        const int kDtnLunWould = 21931, kDtnLunNpc = 21932, kDtnLunHh = 21933, kDtnLunErr = 21934;
         static string sDtnMissing = "";
 
         static void ApplyDeadTuning()
@@ -86,24 +95,30 @@ namespace Ts3Fixes
         {
             try
             {
-                bool on = DtnOn("consignskillcurve", true);
-                float[] xs = null, ys = null;
-                if (on)
-                {
-                    xs = DtnStatic(reg, "kSaleProbabilitySkillXValues").GetValue(null) as float[];
-                    ys = DtnStatic(reg, "kSaleProbabilitySkillYValues").GetValue(null) as float[];
-                    on = DeadTuningCore.CurveOk(xs, ys);
-                }
+                float[] xs = DtnStatic(reg, "kSaleProbabilitySkillXValues").GetValue(null) as float[];
+                float[] ys = DtnStatic(reg, "kSaleProbabilitySkillYValues").GetValue(null) as float[];
+                bool usable = DeadTuningCore.CurveOk(xs, ys);  // read-only, the same on and off
+                bool on = usable && DtnOn("consignskillcurve", true);
                 if (!on)
                 {
-                    xs = DtnStatic(reg, "kSaleProbabilityFrequencyXValues").GetValue(null) as float[];
-                    ys = DtnStatic(reg, "kSaleProbabilityFrequencyYValues").GetValue(null) as float[];
-                    if (xs == null || ys == null) return;  // EA's constructor would throw: its curve stays
+                    // Off: the curve is left as it is (EA's from InitializeData, or consignmentskillcurve's repair, docs/587
+                    // EP3 8.2; writing EA's frequency curve back here undid that fix every day). would = the skill arrays are
+                    // usable and the curve in place is not the skill curve.
+                    if (usable && !DtnIsCurve(DtnStatic(reg, "sSkillVsSaleChanceCurve").GetValue(null) as Curve, xs, ys)) PatchCounters()[kDtnConWould]++;
+                    return;
                 }
                 DtnStatic(reg, "sSkillVsSaleChanceCurve").SetValue(null, new Curve(xs, ys));
-                if (on) sDtnConsignSkill++; else sDtnConsignEa++;
+                PatchCounters()[kDtnConFixed]++;
             }
-            catch (Exception) { sDtnErrors++; }
+            catch (Exception) { PatchCounters()[kDtnConErr]++; }
+        }
+
+        // true = the curve gives ys at every xs (Fx only moves the curve's last-x cache)
+        static bool DtnIsCurve(Curve c, float[] xs, float[] ys)
+        {
+            if (c == null) return false;
+            for (int i = 0; i < xs.Length; i++) if (Math.Abs(c.Fx(xs[i]) - ys[i]) > 1e-4f) return false;
+            return true;
         }
 
         public class DtnConsignHook
@@ -142,8 +157,9 @@ namespace Ts3Fixes
             if (!inClass && !DtnStudyTones(ii)) return m;
             bool player = IsPlayerSim(a);
             BuffManager bm = a.BuffManager;
-            if (DtnOn("studybuffbonus", player))
+            int[] k = PatchCounters();
             {
+                // the bonus is worked out the same way on and off (read-only); off it is only counted
                 float b = DeadTuningCore.BuffBonus(bm.HasElement(BuffNames.StudiousStudier), inClass && DtnInClassList(BuffNames.StudiousStudier), BuffStudiousStudier.kBonusToAcademicPerformanceMotive)
                     + DeadTuningCore.BuffBonus(bm.HasElement(BuffNames.StudyHolic), inClass && DtnInClassList(BuffNames.StudyHolic), BuffStudyHolic.kBonusToAcademicPerformanceMotive)
                     + DeadTuningCore.BuffBonus(bm.HasElement(BuffNames.StudyFatigue), inClass && DtnInClassList(BuffNames.StudyFatigue), BuffStudyFatigue.kBonusToAcademicPerformanceMotive);
@@ -153,12 +169,19 @@ namespace Ts3Fixes
                     if (c != null) b *= DeadTuningCore.ClassScale(AcademicCourse.kCourseLoadMultipliersToAcademicPerformance, (int)c.NumberOfCoursesPerDay, AcademicCourse.kTermLengthMultipliersToAcademicPerformance, (int)AcademicCareer.sTermLengthEx);
                 }
                 float r = DeadTuningCore.AddBonus(m, b);
-                if (r != m) { sDtnStudy++; m = r; }
+                if (r != m)
+                {
+                    if (!DtnOn("studybuffbonus", player)) k[kDtnStuWould]++;
+                    else { k[player ? kDtnStuHh : kDtnStuNpc]++; m = r; }
+                }
             }
-            if (DtnOn("geniusiqboost", player))
             {
                 float r = DeadTuningCore.Genius(m, bm.HasElement(BuffNames.GeniusIQ), BuffGeniusIQ.PerformanceGainMultiplier);
-                if (r != m) { sDtnGenius++; m = r; }
+                if (r != m)
+                {
+                    if (!DtnOn("geniusiqboost", player)) k[kDtnGenWould]++;
+                    else { k[player ? kDtnGenHh : kDtnGenNpc]++; m = r; }
+                }
             }
             return m;
         }
@@ -170,7 +193,7 @@ namespace Ts3Fixes
                 if (motive == CommodityKind.AcademicPerformance)
                 {
                     try { multiplier = DtnAcademic((InteractionInstance)(object)this, multiplier); }
-                    catch (Exception) { sDtnErrors++; }
+                    catch (Exception) { int[] k = PatchCounters(); k[kDtnStuErr]++; k[kDtnGenErr]++; }
                 }
                 SetOrig(motive, multiplier);
             }
@@ -184,16 +207,21 @@ namespace Ts3Fixes
             {
                 Sim a = null;
                 float k = 0.33f;
-                bool own = false;
+                bool own = false, player = false;
                 try
                 {
                     a = sDtnLunActor.GetValue((object)this) as Sim;
                     k = BuffLunacy.kChanceFreakOutSocial;
-                    own = a != null && a.LotCurrent != null && a.InteractionQueue != null && DeadTuningCore.LunacyOwnRoll(k) && DtnOn("lunacychance", IsPlayerSim(a));
+                    own = a != null && a.LotCurrent != null && a.InteractionQueue != null && DeadTuningCore.LunacyOwnRoll(k);  // read-only, the same on and off
+                    if (own)
+                    {
+                        player = IsPlayerSim(a);
+                        if (!DtnOn("lunacychance", player)) { own = false; PatchCounters()[kDtnLunWould]++; }  // EA's 0.33 roll kept
+                    }
                 }
-                catch (Exception) { sDtnErrors++; own = false; }
+                catch (Exception) { PatchCounters()[kDtnLunErr]++; own = false; }
                 if (!own) { SocialOrig(); return; }
-                sDtnLunacy++;
+                PatchCounters()[player ? kDtnLunHh : kDtnLunNpc]++;
                 // EA's body, kChanceFreakOutSocial in place of 0.33f
                 List<Sim> list = new List<Sim>(a.LotCurrent.GetSims());
                 if (list.Count == 1 || RandomUtil.RandomChance01(k))
@@ -227,9 +255,25 @@ namespace Ts3Fixes
             {
                 string r = "deadtuning: consign";
                 foreach (Type reg in kDtnRegisters) { DtnConsign(reg); r += " " + reg.Name + "=" + DtnTerm(reg); }
-                return r + " errors=" + sDtnErrors + " ";
+                return r + " errors=" + PatchCounters()[kDtnConErr] + " ";
             }
-            if (op != "status") return "deadtuning <status|consign>";
+            int[] c = PatchCounters();
+            if (op.StartsWith("result-"))
+            {
+                // one line per switch, also to ts3native.log for the queue's logRequire
+                string sw = op.Substring(7);
+                int w, f, h = -1, e;
+                if (sw == "consignskillcurve") { w = kDtnConWould; f = kDtnConFixed; e = kDtnConErr; }
+                else if (sw == "studybuffbonus") { w = kDtnStuWould; f = kDtnStuNpc; h = kDtnStuHh; e = kDtnStuErr; }
+                else if (sw == "geniusiqboost") { w = kDtnGenWould; f = kDtnGenNpc; h = kDtnGenHh; e = kDtnGenErr; }
+                else if (sw == "lunacychance") { w = kDtnLunWould; f = kDtnLunNpc; h = kDtnLunHh; e = kDtnLunErr; }
+                else return "deadtuning result-<consignskillcurve|studybuffbonus|geniusiqboost|lunacychance>";
+                string line = sw + " result (switch " + (ShortcutOn(sw) ? "on" : "off") + "): would " + w + "=" + c[w] + ", fixed " + f + "=" + c[f]
+                    + (h >= 0 ? ", fixed hh " + h + "=" + c[h] : "") + ", errors " + e + "=" + c[e];
+                DiagLine(line);
+                return line;
+            }
+            if (op != "status") return "deadtuning <status|consign|result-<switch>>";
             string term = DtnTerm(typeof(ConsignmentRegister));
             int listed = 0, list = -1;
             try
@@ -238,12 +282,12 @@ namespace Ts3Fixes
                 list = l == null ? 0 : l.Length;
                 listed = (DtnInClassList(BuffNames.StudiousStudier) ? 1 : 0) + (DtnInClassList(BuffNames.StudyHolic) ? 1 : 0) + (DtnInClassList(BuffNames.StudyFatigue) ? 1 : 0);
             }
-            catch (Exception) { sDtnErrors++; }
-            return "deadtuning: status consign-skill-days=" + sDtnConsignSkill + " consign-ea-days=" + sDtnConsignEa + " consign-term=" + term
-                + " study-sets=" + sDtnStudy + " genius-sets=" + sDtnGenius + " lunacy-rolls=" + sDtnLunacy
+            catch (Exception) { c[kDtnStuErr]++; }
+            return "deadtuning: status consign-skill-days=" + c[kDtnConFixed] + " consign-ea-days=" + c[kDtnConWould] + " consign-term=" + term
+                + " study-sets=" + (c[kDtnStuNpc] + c[kDtnStuHh]) + " genius-sets=" + (c[kDtnGenNpc] + c[kDtnGenHh]) + " lunacy-rolls=" + (c[kDtnLunNpc] + c[kDtnLunHh])
                 + " lunacy-chance=" + BuffLunacy.kChanceFreakOutSocial.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture)
                 + " study-bonus=" + BuffStudiousStudier.kBonusToAcademicPerformanceMotive.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture) + "/" + BuffStudyHolic.kBonusToAcademicPerformanceMotive.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture) + "/" + BuffStudyFatigue.kBonusToAcademicPerformanceMotive.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture)
-                + " genius=" + BuffGeniusIQ.PerformanceGainMultiplier.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture) + " class-list=" + list + "/" + listed + " errors=" + sDtnErrors
+                + " genius=" + BuffGeniusIQ.PerformanceGainMultiplier.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture) + " class-list=" + list + "/" + listed + " errors=" + (c[kDtnConErr] + c[kDtnStuErr] + c[kDtnGenErr] + c[kDtnLunErr])
                 + " hooks=" + (EpSwapCount(typeof(DtnConsignHook)) + EpSwapCount(typeof(DtnMotiveHook)) + EpSwapCount(typeof(DtnLunacyHook))) + "/5"
                 + " switches=" + DtnSw("consignskillcurve") + DtnSw("studybuffbonus") + DtnSw("geniusiqboost") + DtnSw("lunacychance")
                 + (sDtnMissing.Length > 0 ? " not-found=" + sDtnMissing.Replace(' ', ',') : "");
@@ -260,7 +304,7 @@ namespace Ts3Fixes
                 float lo = w * c.Fx(0f), hi = w * c.Fx(5f);
                 return lo.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture) + "/" + hi.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture) + (hi > lo ? "/rising" : hi < lo ? "/falling" : "/flat");
             }
-            catch (Exception) { sDtnErrors++; return "?"; }
+            catch (Exception) { PatchCounters()[kDtnConErr]++; return "?"; }
         }
 
         static string DtnSw(string name) { return (ShortcutOn(name) ? "1" : "0") + (ShortcutOn(name + "hh") ? "1" : "0"); }

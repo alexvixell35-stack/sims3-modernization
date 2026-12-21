@@ -233221,8 +233221,8 @@
     "bug": "docs/2024: the consignment, bot shop and potion shop registers build the skill curve of the sale chance from the consign-attempts arrays, so a higher Consignment skill lowers the chance; also the three study buffs' academic performance bonus, the Genius IQ performance multiplier and the Lunacy freak-out chance tunable have no reader",
     "fix": "ts3fixes DeadTuning.cs: consignskillcurve, studybuffbonus, geniusiqboost, lunacychance (default on) and their hh switches for household and selected Sims (default on: EA bugs, EA's own tunables), docs/2024",
     "save": "Baseline-BP",
-    "note": "Forced check of fix 1: DeadTuningCheck 'consign' runs the curve step the three daily alarms run and prints each register's skill term at Consignment level 0 / level 5 and its direction. On: rising (EA's skill arrays). With consignskillcurvehh off: falling (EA's curve from the consign-attempts arrays, the bug). The other three fixes are only armed here (their hooks are in the applied log); 'status' prints their hit counts and the tuned values as the game loaded them (lunacy-chance, study-bonus, genius, class-list).",
-    "expect": "on: three registers rising; hh off: three falling; status errors=0 hooks=5/5. 0 script errors.",
+    "note": "Forced check of fix 1: DeadTuningCheck 'consign' runs the curve step the three daily alarms run and prints each register's skill term at Consignment level 0 / level 5 and its direction. On: rising (EA's skill arrays). With consignskillcurvehh off the hook leaves the curve as it is (it no longer writes EA's frequency curve back, which undid consignmentskillcurve every day). The other three fixes are only armed here (their hooks are in the applied log); 'status' prints their hit counts and the tuned values as the game loaded them (lunacy-chance, study-bonus, genius, class-list).",
+    "expect": "on: three registers rising; hh off: still rising (off, the hook leaves the curve as it is; the falling case is forced in consignskillcurve-force); status errors=0 hooks=5/5. 0 script errors.",
     "steps": [
       {
         "cmd": "patches",
@@ -233316,5 +233316,775 @@
         }
       }
     ]
+  },
+  {
+    "id": "consignskillcurve-force",
+    "bug": "docs/2024: ConsignmentRegister builds sSkillVsSaleChanceCurve from the consign-attempts arrays, so the skill term of the sale chance falls from 0.175 (level 0) to 0.025 (level 5); kSaleProbabilitySkillX/YValues have no reader",
+    "fix": "ts3fixes DeadTuning.cs: consignskillcurve / consignskillcurvehh (default on), docs/2024",
+    "save": "Baseline-BP-Spring (World Adventures / Ambitions consignment data loaded; no Sim needed)",
+    "note": "Case trace: InitializeData (from ParseData at load) builds sSkillVsSaleChanceCurve from kSaleProbabilityFrequencyX/YValues and nothing rebuilds it; GetChanceOfSale, called only by OnDailyAlarm, adds kSaleProbabilitySkillWeight * curve(skill). consignmentskillcurve (docs/587 EP3 8.2) repairs the same curve at InitializeData, so the repro turns it off in both arms. The force step runs EA's InitializeData (EA's curve back), then EA's OnDailyAlarm with the fix's hook before it, and reads the skill term at level 0 and 5. Built 2026-12-21 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off would 21920 up (curve stays falling); on fixed 21921 up (rising); errors 21922 = 0.",
+    "switches": [
+      "consignskillcurve",
+      "consignskillcurvehh",
+      "consignmentskillcurve"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "consignskillcurve": false,
+          "consignskillcurvehh": false,
+          "consignmentskillcurve": false
+        },
+        "mustMatch": "\"consignskillcurve\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "consignskillcurve_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: setup"
+      },
+      {
+        "cmd": "consignskillcurve_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: trigger"
+      },
+      {
+        "cmd": "consignskillcurve_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DeadTuningCheck",
+          "args": [
+            "result-consignskillcurve"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "consignskillcurve": true,
+          "consignskillcurvehh": true,
+          "consignmentskillcurve": false
+        },
+        "mustMatch": "\"consignskillcurve\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "consignskillcurve_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: setup"
+      },
+      {
+        "cmd": "consignskillcurve_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: trigger"
+      },
+      {
+        "cmd": "consignskillcurve_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DeadTuningCheck",
+          "args": [
+            "result-consignskillcurve"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "consignskillcurve": true,
+          "consignskillcurvehh": true,
+          "consignmentskillcurve": true
+        },
+        "note": "switches back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "consignskillcurve": true,
+          "consignskillcurvehh": true,
+          "consignmentskillcurve": true
+        },
+        "note": "switches back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\":\"consignskillcurve force (switch off): ConsignmentRegister after EA's OnDailyAlarm, skill term level 0/5 = 0.175/0.025 falling; would 1, fixed 0, errors 0; verdict: BROKEN\",\"would_21920\":1}"
+        ],
+        "noMatch": [
+          "{\"line\":\"consignskillcurve force (switch on): ConsignmentRegister after EA's OnDailyAlarm, skill term level 0/5 = 0.025/0.225 rising; would 0, fixed 1, errors 0; verdict: FIXED\",\"would_21920\":0}",
+          "{\"line\":\"consignskillcurve force (switch off): ConsignmentRegister after EA's OnDailyAlarm, skill term level 0/5 = 0.025/0.225 rising; would 0, fixed 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\":\"consignskillcurve force (switch on): ConsignmentRegister after EA's OnDailyAlarm, skill term level 0/5 = 0.025/0.225 rising; would 0, fixed 1, errors 0; verdict: FIXED\",\"would_21920\":0}"
+        ],
+        "noMatch": [
+          "{\"line\":\"consignskillcurve force (switch off): ConsignmentRegister after EA's OnDailyAlarm, skill term level 0/5 = 0.175/0.025 falling; would 1, fixed 0, errors 0; verdict: BROKEN\",\"would_21920\":1}",
+          "{\"line\":\"consignskillcurve force (switch on): ConsignmentRegister after EA's OnDailyAlarm, skill term level 0/5 = 0.175/0.025 falling; would 0, fixed 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\"consignskillcurve\":false": {
+        "match": [
+          "{\"consignskillcurve\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"consignskillcurve\":true}"
+        ]
+      },
+      "\"consignskillcurve\":true": {
+        "match": [
+          "{\"consignskillcurve\":true}"
+        ],
+        "noMatch": [
+          "{\"consignskillcurve\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "consignskillcurve result (switch off): would 21920=1, fixed 21921=0, errors 21922=0"
+        ],
+        "noMatch": [
+          "consignskillcurve result (switch on): would 21920=1, fixed 21921=1, errors 21922=0",
+          "consignskillcurve result (switch off): would 21920=0, fixed 21921=0, errors 21922=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "consignskillcurve result (switch on): would 21920=1, fixed 21921=1, errors 21922=0"
+        ],
+        "noMatch": [
+          "consignskillcurve result (switch off): would 21920=1, fixed 21921=0, errors 21922=0",
+          "consignskillcurve result (switch on): would 21920=1, fixed 21921=1, errors 21922=2",
+          "consignskillcurve result (switch on): would 21920=1, fixed 21921=0, errors 21922=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "studybuffbonus-force",
+    "bug": "docs/2024: kBonusToAcademicPerformanceMotive of Studious Studier, Study Holic and Study Fatigue has no reader, so the buffs never change the AcademicPerformance multiplier",
+    "fix": "ts3fixes DeadTuning.cs: studybuffbonus / studybuffbonushh (default on), docs/2024",
+    "save": "Baseline-BP-Spring (University Life loaded; an adult NPC Sim on a lot)",
+    "note": "Case trace: the three buff classes declare kBonusToAcademicPerformanceMotive and no EA method reads it; AcademicTextBook's SetupInteractionTones adds a local that is always 0, and AttendUniversityClassInRabbitHole only reads its own kBuffsThatModifyAcademic list, so no path adds the bonus. The force step gives an NPC Studious Studier (EA's AddElement), makes a fresh, never queued interaction of that Sim with an AcademicStudyTone and an AcademicPerformance motive delta (the shape of a textbook study), and calls EA's SetMotiveMultiplier(AcademicPerformance, 1) with the fix's hook before it. Built 2026-12-21 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off would 21923 up (multiplier 1); on fixed 21924 (NPC) up; errors 21926 = 0.",
+    "switches": [
+      "studybuffbonus",
+      "studybuffbonushh"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "studybuffbonus": false,
+          "studybuffbonushh": false
+        },
+        "mustMatch": "\"studybuffbonus\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "studybuffbonus_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: setup"
+      },
+      {
+        "cmd": "studybuffbonus_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: trigger"
+      },
+      {
+        "cmd": "studybuffbonus_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DeadTuningCheck",
+          "args": [
+            "result-studybuffbonus"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "studybuffbonus": true,
+          "studybuffbonushh": true
+        },
+        "mustMatch": "\"studybuffbonus\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "studybuffbonus_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: setup"
+      },
+      {
+        "cmd": "studybuffbonus_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: trigger"
+      },
+      {
+        "cmd": "studybuffbonus_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DeadTuningCheck",
+          "args": [
+            "result-studybuffbonus"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "studybuffbonus": true,
+          "studybuffbonushh": true
+        },
+        "note": "switches back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "studybuffbonus": true,
+          "studybuffbonushh": true
+        },
+        "note": "switches back to the default"
+      },
+      {
+        "cmd": "studybuffbonus_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "remove the buff if setup added it"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\":\"studybuffbonus force (switch off): Ann Lee with StudiousStudier, study interaction, SetMotiveMultiplier(AcademicPerformance, 1) -> 1; would 1, fixed 0, errors 0; verdict: BROKEN\",\"would_21923\":1}"
+        ],
+        "noMatch": [
+          "{\"line\":\"studybuffbonus force (switch on): Ann Lee with StudiousStudier, study interaction, SetMotiveMultiplier(AcademicPerformance, 1) -> 1.2; would 0, fixed 1, errors 0; verdict: FIXED\",\"would_21923\":0}",
+          "{\"line\":\"studybuffbonus force (switch off): Ann Lee with StudiousStudier, study interaction, SetMotiveMultiplier(AcademicPerformance, 1) -> 1; would 0, fixed 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\":\"studybuffbonus force (switch on): Ann Lee with StudiousStudier, study interaction, SetMotiveMultiplier(AcademicPerformance, 1) -> 1.2; would 0, fixed 1, errors 0; verdict: FIXED\",\"would_21923\":0}"
+        ],
+        "noMatch": [
+          "{\"line\":\"studybuffbonus force (switch off): Ann Lee with StudiousStudier, study interaction, SetMotiveMultiplier(AcademicPerformance, 1) -> 1; would 1, fixed 0, errors 0; verdict: BROKEN\",\"would_21923\":1}",
+          "{\"line\":\"studybuffbonus force (switch on): Ann Lee with StudiousStudier, study interaction, SetMotiveMultiplier(AcademicPerformance, 1) -> 1; would 0, fixed 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\"studybuffbonus\":false": {
+        "match": [
+          "{\"studybuffbonus\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"studybuffbonus\":true}"
+        ]
+      },
+      "\"studybuffbonus\":true": {
+        "match": [
+          "{\"studybuffbonus\":true}"
+        ],
+        "noMatch": [
+          "{\"studybuffbonus\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "studybuffbonus result (switch off): would 21923=1, fixed 21924=0, fixed hh 21925=0, errors 21926=0"
+        ],
+        "noMatch": [
+          "studybuffbonus result (switch on): would 21923=1, fixed 21924=1, fixed hh 21925=0, errors 21926=0",
+          "studybuffbonus result (switch off): would 21923=0, fixed 21924=0, fixed hh 21925=0, errors 21926=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "studybuffbonus result (switch on): would 21923=1, fixed 21924=1, fixed hh 21925=0, errors 21926=0"
+        ],
+        "noMatch": [
+          "studybuffbonus result (switch off): would 21923=1, fixed 21924=0, fixed hh 21925=0, errors 21926=0",
+          "studybuffbonus result (switch on): would 21923=1, fixed 21924=1, fixed hh 21925=0, errors 21926=2",
+          "studybuffbonus result (switch on): would 21923=1, fixed 21924=0, fixed hh 21925=0, errors 21926=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "geniusiqboost-force",
+    "bug": "docs/2024: BuffGeniusIQ.kPerformanceGainMultiplier (1.15) is read only by BuffInstanceGeniusIQ.GetPerformanceBoostSimStudying, which has no caller, so Genius IQ never boosts study or class performance",
+    "fix": "ts3fixes DeadTuning.cs: geniusiqboost / geniusiqboosthh (default on), docs/2024",
+    "save": "Baseline-BP-Spring (University Life loaded; an adult NPC Sim on a lot)",
+    "note": "Case trace: GetPerformanceBoostSimStudying is the only reader of kPerformanceGainMultiplier and no EA method calls it (decompiled search), so no class or study path applies the boost. The force step gives an NPC the GeniusIQ buff (EA's AddElement), makes a fresh, never queued interaction with an AcademicStudyTone and an AcademicPerformance motive delta, and calls EA's SetMotiveMultiplier(AcademicPerformance, 1) with the fix's hook before it. Built 2026-12-21 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off would 21927 up (multiplier 1); on fixed 21928 (NPC) up; errors 21930 = 0.",
+    "switches": [
+      "geniusiqboost",
+      "geniusiqboosthh"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "geniusiqboost": false,
+          "geniusiqboosthh": false
+        },
+        "mustMatch": "\"geniusiqboost\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "geniusiqboost_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: setup"
+      },
+      {
+        "cmd": "geniusiqboost_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: trigger"
+      },
+      {
+        "cmd": "geniusiqboost_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DeadTuningCheck",
+          "args": [
+            "result-geniusiqboost"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "geniusiqboost": true,
+          "geniusiqboosthh": true
+        },
+        "mustMatch": "\"geniusiqboost\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "geniusiqboost_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: setup"
+      },
+      {
+        "cmd": "geniusiqboost_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: trigger"
+      },
+      {
+        "cmd": "geniusiqboost_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DeadTuningCheck",
+          "args": [
+            "result-geniusiqboost"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "geniusiqboost": true,
+          "geniusiqboosthh": true
+        },
+        "note": "switches back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "geniusiqboost": true,
+          "geniusiqboosthh": true
+        },
+        "note": "switches back to the default"
+      },
+      {
+        "cmd": "geniusiqboost_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "remove the buff if setup added it"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\":\"geniusiqboost force (switch off): Ann Lee with GeniusIQ, study interaction, SetMotiveMultiplier(AcademicPerformance, 1) -> 1; would 1, fixed 0, errors 0; verdict: BROKEN\",\"would_21927\":1}"
+        ],
+        "noMatch": [
+          "{\"line\":\"geniusiqboost force (switch on): Ann Lee with GeniusIQ, study interaction, SetMotiveMultiplier(AcademicPerformance, 1) -> 1.15; would 0, fixed 1, errors 0; verdict: FIXED\",\"would_21927\":0}",
+          "{\"line\":\"geniusiqboost force (switch off): Ann Lee with GeniusIQ, study interaction, SetMotiveMultiplier(AcademicPerformance, 1) -> 1; would 0, fixed 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\":\"geniusiqboost force (switch on): Ann Lee with GeniusIQ, study interaction, SetMotiveMultiplier(AcademicPerformance, 1) -> 1.15; would 0, fixed 1, errors 0; verdict: FIXED\",\"would_21927\":0}"
+        ],
+        "noMatch": [
+          "{\"line\":\"geniusiqboost force (switch off): Ann Lee with GeniusIQ, study interaction, SetMotiveMultiplier(AcademicPerformance, 1) -> 1; would 1, fixed 0, errors 0; verdict: BROKEN\",\"would_21927\":1}",
+          "{\"line\":\"geniusiqboost force (switch on): Ann Lee with GeniusIQ, study interaction, SetMotiveMultiplier(AcademicPerformance, 1) -> 1; would 0, fixed 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\"geniusiqboost\":false": {
+        "match": [
+          "{\"geniusiqboost\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"geniusiqboost\":true}"
+        ]
+      },
+      "\"geniusiqboost\":true": {
+        "match": [
+          "{\"geniusiqboost\":true}"
+        ],
+        "noMatch": [
+          "{\"geniusiqboost\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "geniusiqboost result (switch off): would 21927=1, fixed 21928=0, fixed hh 21929=0, errors 21930=0"
+        ],
+        "noMatch": [
+          "geniusiqboost result (switch on): would 21927=1, fixed 21928=1, fixed hh 21929=0, errors 21930=0",
+          "geniusiqboost result (switch off): would 21927=0, fixed 21928=0, fixed hh 21929=0, errors 21930=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "geniusiqboost result (switch on): would 21927=1, fixed 21928=1, fixed hh 21929=0, errors 21930=0"
+        ],
+        "noMatch": [
+          "geniusiqboost result (switch off): would 21927=1, fixed 21928=0, fixed hh 21929=0, errors 21930=0",
+          "geniusiqboost result (switch on): would 21927=1, fixed 21928=1, fixed hh 21929=0, errors 21930=2",
+          "geniusiqboost result (switch on): would 21927=1, fixed 21928=0, fixed hh 21929=0, errors 21930=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "lunacychance-force",
+    "bug": "docs/2024: BuffLunacy.AddRandomSocial rolls a literal 0.33 for the solo freak out; kChanceFreakOutSocial (0.5) has no reader",
+    "fix": "ts3fixes DeadTuning.cs: lunacychance / lunacychancehh (default on), docs/2024",
+    "save": "Baseline-BP-Spring (Supernatural loaded; an adult NPC Sim on a lot)",
+    "note": "Case trace: AddRandomSocial (the Lunacy alarm callback) takes the Sims on the actor's lot and runs RandomChance01(0.33f) for the solo freak out, else a Lunatic Embrace / Slap; kChanceFreakOutSocial has no reader, so no path rolls the tuned value. The force step gives an NPC on a lot the Lunacy buff (EA's AddElement), points EA's shared buff object at that Sim (its mActorSim, as OnAddition does) and calls EA's AddRandomSocial with the fix's hook before it; the counters show which chance the roll used. Built 2026-12-21 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off would 21931 up; on fixed 21932 (NPC) up; errors 21934 = 0.",
+    "switches": [
+      "lunacychance",
+      "lunacychancehh"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "lunacychance": false,
+          "lunacychancehh": false
+        },
+        "mustMatch": "\"lunacychance\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "lunacychance_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: setup"
+      },
+      {
+        "cmd": "lunacychance_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: trigger"
+      },
+      {
+        "cmd": "lunacychance_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DeadTuningCheck",
+          "args": [
+            "result-lunacychance"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "lunacychance": true,
+          "lunacychancehh": true
+        },
+        "mustMatch": "\"lunacychance\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "lunacychance_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: setup"
+      },
+      {
+        "cmd": "lunacychance_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: trigger"
+      },
+      {
+        "cmd": "lunacychance_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DeadTuningCheck",
+          "args": [
+            "result-lunacychance"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "lunacychance": true,
+          "lunacychancehh": true
+        },
+        "note": "switches back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "lunacychance": true,
+          "lunacychancehh": true
+        },
+        "note": "switches back to the default"
+      },
+      {
+        "cmd": "lunacychance_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "remove the Lunacy buff if setup added it"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\":\"lunacychance force (switch off): Ann Lee with Lunacy, EA's AddRandomSocial, solo freak-out chance used = 0.33 (EA's literal); would 1, fixed 0, errors 0; verdict: BROKEN\",\"would_21931\":1}"
+        ],
+        "noMatch": [
+          "{\"line\":\"lunacychance force (switch on): Ann Lee with Lunacy, EA's AddRandomSocial, solo freak-out chance used = 0.5 (kChanceFreakOutSocial); would 0, fixed 1, errors 0; verdict: FIXED\",\"would_21931\":0}",
+          "{\"line\":\"lunacychance force (switch off): Ann Lee with Lunacy, EA's AddRandomSocial, solo freak-out chance used = 0.33 (EA's literal); would 0, fixed 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\":\"lunacychance force (switch on): Ann Lee with Lunacy, EA's AddRandomSocial, solo freak-out chance used = 0.5 (kChanceFreakOutSocial); would 0, fixed 1, errors 0; verdict: FIXED\",\"would_21931\":0}"
+        ],
+        "noMatch": [
+          "{\"line\":\"lunacychance force (switch off): Ann Lee with Lunacy, EA's AddRandomSocial, solo freak-out chance used = 0.33 (EA's literal); would 1, fixed 0, errors 0; verdict: BROKEN\",\"would_21931\":1}",
+          "{\"line\":\"lunacychance force (switch on): Ann Lee with Lunacy, EA's AddRandomSocial, solo freak-out chance used = 0.33 (EA's literal); would 0, fixed 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\"lunacychance\":false": {
+        "match": [
+          "{\"lunacychance\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"lunacychance\":true}"
+        ]
+      },
+      "\"lunacychance\":true": {
+        "match": [
+          "{\"lunacychance\":true}"
+        ],
+        "noMatch": [
+          "{\"lunacychance\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "lunacychance result (switch off): would 21931=1, fixed 21932=0, fixed hh 21933=0, errors 21934=0"
+        ],
+        "noMatch": [
+          "lunacychance result (switch on): would 21931=1, fixed 21932=1, fixed hh 21933=0, errors 21934=0",
+          "lunacychance result (switch off): would 21931=0, fixed 21932=0, fixed hh 21933=0, errors 21934=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "lunacychance result (switch on): would 21931=1, fixed 21932=1, fixed hh 21933=0, errors 21934=0"
+        ],
+        "noMatch": [
+          "lunacychance result (switch off): would 21931=1, fixed 21932=0, fixed hh 21933=0, errors 21934=0",
+          "lunacychance result (switch on): would 21931=1, fixed 21932=1, fixed hh 21933=0, errors 21934=2",
+          "lunacychance result (switch on): would 21931=1, fixed 21932=0, fixed hh 21933=0, errors 21934=0"
+        ]
+      }
+    }
   }
 ]

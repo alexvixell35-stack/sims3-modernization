@@ -15,6 +15,7 @@ namespace Ts3Agent
             RegisterControl();
             RegisterBuild();
             RegisterSaver();
+            RegisterForceDeadTuning(); // ForceDeadTuningHandlers.cs, repros consignskillcurve/studybuffbonus/geniusiqboost/lunacychance -force (docs/2024)
             RegisterHarness();
             RegisterPets(); // PetHandlers.cs
             RegisterSocialRound(); // SocialRoundHandlers.cs

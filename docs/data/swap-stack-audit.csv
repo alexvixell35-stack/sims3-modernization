@@ -1517,3 +1517,6 @@ BDb3DecadesHook.DisposeHook,PinballMachineDecades,Dispose,AlarmSib1205.cs,Dispos
 BDb3ArcadeHook.DisposeHook,BBallArcade,Dispose,AlarmSib1205.cs,DisposeOrig,no,row written by hand from the decompiled source (vfx stop / alarm kill / base.Destroy; no yield),AlarmSib1205,keep
 AsHoneyHook.ProduceHoneyHook,BeekeepingBox,ProduceHoney,AlarmSib1205.cs,ProduceHoneyOrig,no,row written by hand from the decompiled source (alarm callback; list work and RemoveAlarm; no yield),AlarmSib1205,keep
 AsGypsyCleanupHook.CleanupHook,sAsGypsy,Cleanup,AlarmSib1205.cs,CleanupOrig,?,row written by hand from the decompiled source; call graph not rerun (Cleanup > base.Cleanup / alarm removes / vfx stop),AlarmSib1205,"keep, stub remap (SavedStacks.cs)"
+DtnConsignHook.reg.Name + Hook,reg,OnDailyAlarm,DeadTuning.cs,reg.Name + Orig,?,not found in the index: reg::OnDailyAlarm,DeadTuning,"keep, stub remap (SavedStacks.cs)"
+DtnMotiveHook.SetHook,InteractionInstance,SetMotiveMultiplier,DeadTuning.cs,SetOrig,no,no path to a yield in 2 overload(s),DeadTuning,keep
+DtnLunacyHook.SocialHook,BuffLunacy,AddRandomSocial,DeadTuning.cs,SocialOrig,yes,BuffLunacy::AddRandomSocial > Sims3.Gameplay.Interactions.InteractionDefinition`3::CreateInstance > .. 5 .. > StateMachineClient::RequestState,---- 4. lunacychance,"keep, stub remap (SavedStacks.cs)"

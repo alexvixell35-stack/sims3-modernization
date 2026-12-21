@@ -142,8 +142,15 @@ freak out goes from 33% to 50% and the Lunatic Embrace / Slap on another Sim fro
   then the loaded values `lunacy-chance`, `study-bonus` (three), `genius`, `class-list`, and `errors`, `hooks=n/5`,
   `switches`.
 
-Repro `deadtuning-check` (Baseline-BP): `consign` must print three `rising` with the switches on, three `falling` with
-`consignskillcurvehh` off, then `status` with `errors=0 hooks=5/5`. Fixes 2 to 4 are only armed there.
+Repro `deadtuning-check` (Baseline-BP): `consign` must print three `rising` with the switches on; with
+`consignskillcurvehh` off the hook now leaves the curve as it is (before, it wrote EA's frequency curve back every day,
+which undid `consignmentskillcurve`, docs/587 EP3 8.2). Then `status` with `errors=0 hooks=5/5`.
+
+Forced repros, queue `tools/harness/queues/force-pr1088-1221.json`: `consignskillcurve-force` (EA's InitializeData, then
+EA's OnDailyAlarm; `consignmentskillcurve` off in both arms), `studybuffbonus-force` and `geniusiqboost-force` (an NPC
+with the buff, EA's SetMotiveMultiplier on a study interaction), `lunacychance-force` (EA's AddRandomSocial for an NPC).
+Counters 21920-21934 (the old statics moved there): `would` / `fixed` (NPC, household) / `errors` per switch;
+`DeadTuningCheck result-<switch>` logs each line. Built from code, not yet run in game.
 
 ## Not checked
 

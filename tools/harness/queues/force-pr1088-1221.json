@@ -1,0 +1,303 @@
+{
+  "note": "Forced repros of PR 1088 (2026-12-21): consignskillcurve, studybuffbonus, geniusiqboost, lunacychance off then on (runtime switches, default on). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-consignskillcurve",
+      "note": "[est 8 min] consignskillcurve off then on (consignmentskillcurve off in both arms): EA's InitializeData then EA's OnDailyAlarm; off = falling skill term kept (would 21920), on = skill curve (fixed 21921).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "consignskillcurve-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kConsignSkillCurve(, |$)": 1,
+        "^ts3fixes: consignskillcurve result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: consignskillcurve result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: consignskillcurve result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kConsignSkillCurve(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kConsignSkillCurve, kZzz",
+            "ts3fixes: settings on: kConsignSkillCurve"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kConsignSkillCurveX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: consignskillcurve result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: consignskillcurve result (switch off): would 21920=1, fixed 21921=0, errors 21922=0"
+          ],
+          "noMatch": [
+            "ts3fixes: consignskillcurve result (switch off): would 21920=0, fixed 21921=0, errors 21922=0",
+            "ts3fixes: consignskillcurve result (switch on): would 21920=1, fixed 21921=1, errors 21922=0",
+            "consignskillcurve result (switch off): would 21920=1, fixed 21921=0, errors 21922=0"
+          ]
+        },
+        "^ts3fixes: consignskillcurve result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: consignskillcurve result (switch on): would 21920=1, fixed 21921=1, errors 21922=0"
+          ],
+          "noMatch": [
+            "ts3fixes: consignskillcurve result (switch on): would 21920=1, fixed 21921=0, errors 21922=0",
+            "ts3fixes: consignskillcurve result (switch off): would 21920=1, fixed 21921=0, errors 21922=0",
+            "consignskillcurve result (switch on): would 21920=1, fixed 21921=1, errors 21922=0"
+          ]
+        },
+        "^ts3fixes: consignskillcurve result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: consignskillcurve result (switch on): would 21920=1, fixed 21921=1, errors 21922=2"
+          ],
+          "noMatch": [
+            "ts3fixes: consignskillcurve result (switch on): would 21920=1, fixed 21921=1, errors 21922=0",
+            "ts3fixes: consignskillcurve result (switch off): would 21920=1, fixed 21921=0, errors 21922=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    },
+    {
+      "id": "force-studybuffbonus",
+      "note": "[est 8 min] studybuffbonus off then on (runtime switch, default on): an NPC with StudiousStudier, EA's SetMotiveMultiplier(AcademicPerformance, 1) on a study interaction; off = 1 kept (would 21923), on = 1.2 (fixed 21924).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "studybuffbonus-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kStudyBuffBonus(, |$)": 1,
+        "^ts3fixes: studybuffbonus result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: studybuffbonus result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: studybuffbonus result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kStudyBuffBonus(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kStudyBuffBonus, kZzz",
+            "ts3fixes: settings on: kStudyBuffBonus"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kStudyBuffBonusX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: studybuffbonus result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: studybuffbonus result (switch off): would 21923=1, fixed 21924=0, fixed hh 21925=0, errors 21926=0"
+          ],
+          "noMatch": [
+            "ts3fixes: studybuffbonus result (switch off): would 21923=0, fixed 21924=0, fixed hh 21925=0, errors 21926=0",
+            "ts3fixes: studybuffbonus result (switch on): would 21923=1, fixed 21924=1, fixed hh 21925=0, errors 21926=0",
+            "studybuffbonus result (switch off): would 21923=1, fixed 21924=0, fixed hh 21925=0, errors 21926=0"
+          ]
+        },
+        "^ts3fixes: studybuffbonus result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: studybuffbonus result (switch on): would 21923=1, fixed 21924=1, fixed hh 21925=0, errors 21926=0"
+          ],
+          "noMatch": [
+            "ts3fixes: studybuffbonus result (switch on): would 21923=1, fixed 21924=0, fixed hh 21925=0, errors 21926=0",
+            "ts3fixes: studybuffbonus result (switch off): would 21923=1, fixed 21924=0, fixed hh 21925=0, errors 21926=0",
+            "studybuffbonus result (switch on): would 21923=1, fixed 21924=1, fixed hh 21925=0, errors 21926=0"
+          ]
+        },
+        "^ts3fixes: studybuffbonus result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: studybuffbonus result (switch on): would 21923=1, fixed 21924=1, fixed hh 21925=0, errors 21926=2"
+          ],
+          "noMatch": [
+            "ts3fixes: studybuffbonus result (switch on): would 21923=1, fixed 21924=1, fixed hh 21925=0, errors 21926=0",
+            "ts3fixes: studybuffbonus result (switch off): would 21923=1, fixed 21924=0, fixed hh 21925=0, errors 21926=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    },
+    {
+      "id": "force-geniusiqboost",
+      "note": "[est 8 min] geniusiqboost off then on (runtime switch, default on): an NPC with GeniusIQ, EA's SetMotiveMultiplier(AcademicPerformance, 1) on a study interaction; off = 1 kept (would 21927), on = 1.15 (fixed 21928).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "geniusiqboost-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kGeniusIqBoost(, |$)": 1,
+        "^ts3fixes: geniusiqboost result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: geniusiqboost result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: geniusiqboost result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kGeniusIqBoost(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kGeniusIqBoost, kZzz",
+            "ts3fixes: settings on: kGeniusIqBoost"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kGeniusIqBoostX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: geniusiqboost result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: geniusiqboost result (switch off): would 21927=1, fixed 21928=0, fixed hh 21929=0, errors 21930=0"
+          ],
+          "noMatch": [
+            "ts3fixes: geniusiqboost result (switch off): would 21927=0, fixed 21928=0, fixed hh 21929=0, errors 21930=0",
+            "ts3fixes: geniusiqboost result (switch on): would 21927=1, fixed 21928=1, fixed hh 21929=0, errors 21930=0",
+            "geniusiqboost result (switch off): would 21927=1, fixed 21928=0, fixed hh 21929=0, errors 21930=0"
+          ]
+        },
+        "^ts3fixes: geniusiqboost result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: geniusiqboost result (switch on): would 21927=1, fixed 21928=1, fixed hh 21929=0, errors 21930=0"
+          ],
+          "noMatch": [
+            "ts3fixes: geniusiqboost result (switch on): would 21927=1, fixed 21928=0, fixed hh 21929=0, errors 21930=0",
+            "ts3fixes: geniusiqboost result (switch off): would 21927=1, fixed 21928=0, fixed hh 21929=0, errors 21930=0",
+            "geniusiqboost result (switch on): would 21927=1, fixed 21928=1, fixed hh 21929=0, errors 21930=0"
+          ]
+        },
+        "^ts3fixes: geniusiqboost result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: geniusiqboost result (switch on): would 21927=1, fixed 21928=1, fixed hh 21929=0, errors 21930=2"
+          ],
+          "noMatch": [
+            "ts3fixes: geniusiqboost result (switch on): would 21927=1, fixed 21928=1, fixed hh 21929=0, errors 21930=0",
+            "ts3fixes: geniusiqboost result (switch off): would 21927=1, fixed 21928=0, fixed hh 21929=0, errors 21930=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    },
+    {
+      "id": "force-lunacychance",
+      "note": "[est 8 min] lunacychance off then on (runtime switch, default on): EA's BuffLunacy.AddRandomSocial for an NPC; off = literal 0.33 rolled (would 21931), on = kChanceFreakOutSocial (fixed 21932).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "lunacychance-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kLunacyChance(, |$)": 1,
+        "^ts3fixes: lunacychance result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: lunacychance result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: lunacychance result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kLunacyChance(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kLunacyChance, kZzz",
+            "ts3fixes: settings on: kLunacyChance"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kLunacyChanceX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: lunacychance result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: lunacychance result (switch off): would 21931=1, fixed 21932=0, fixed hh 21933=0, errors 21934=0"
+          ],
+          "noMatch": [
+            "ts3fixes: lunacychance result (switch off): would 21931=0, fixed 21932=0, fixed hh 21933=0, errors 21934=0",
+            "ts3fixes: lunacychance result (switch on): would 21931=1, fixed 21932=1, fixed hh 21933=0, errors 21934=0",
+            "lunacychance result (switch off): would 21931=1, fixed 21932=0, fixed hh 21933=0, errors 21934=0"
+          ]
+        },
+        "^ts3fixes: lunacychance result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: lunacychance result (switch on): would 21931=1, fixed 21932=1, fixed hh 21933=0, errors 21934=0"
+          ],
+          "noMatch": [
+            "ts3fixes: lunacychance result (switch on): would 21931=1, fixed 21932=0, fixed hh 21933=0, errors 21934=0",
+            "ts3fixes: lunacychance result (switch off): would 21931=1, fixed 21932=0, fixed hh 21933=0, errors 21934=0",
+            "lunacychance result (switch on): would 21931=1, fixed 21932=1, fixed hh 21933=0, errors 21934=0"
+          ]
+        },
+        "^ts3fixes: lunacychance result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: lunacychance result (switch on): would 21931=1, fixed 21932=1, fixed hh 21933=0, errors 21934=2"
+          ],
+          "noMatch": [
+            "ts3fixes: lunacychance result (switch on): would 21931=1, fixed 21932=1, fixed hh 21933=0, errors 21934=0",
+            "ts3fixes: lunacychance result (switch off): would 21931=1, fixed 21932=0, fixed hh 21933=0, errors 21934=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}
