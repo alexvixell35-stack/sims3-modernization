@@ -546,8 +546,8 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kLotEntryPet value="False" />
     <kHorseLotEntry value="False" />
     <kMiniHomeLot value="True" />
-    <kPortalIntroRetry value="False" />
-    <kPortalIntroRetryHh value="False" />
+    <kPortalIntroRetry value="True" />
+    <kPortalIntroRetryHh value="True" />
     <kVehParkReserve value="False" />
     <kVehGetInLeak value="False" />
     <kVehSeatDestroy value="False" />
