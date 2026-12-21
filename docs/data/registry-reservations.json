@@ -14171,6 +14171,16 @@
       "what": "repomanlot 13290-13299 (left, household gone / left, another household / errors; 13293-13299 spare)",
       "at": "2026-12-21T23:30:00.000Z",
       "worktree": "<worktree>"
+    },
+    {
+      "id": "fixes-14290",
+      "kind": "fixes",
+      "from": 14290,
+      "to": 14299,
+      "by": "svc-build-1221",
+      "what": "repomanlot 14290-14299 (would (switch off: the repo man arrives for a household that is gone or replaced); 14291-14299 spare)",
+      "at": "2026-12-21T23:45:00.000Z",
+      "worktree": "<worktree>"
     }
   ]
 }

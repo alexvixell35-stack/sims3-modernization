@@ -22,11 +22,12 @@ namespace Ts3Fixes
     // no player order is touched.
     //
     // Counters: [13290] left on arrival (household gone), [13291] left on arrival (another household lives there),
-    // [13292] errors.
+    // [13292] errors, [14290] would: the switch is off at run time and he arrives for a household that is gone or replaced
+    // (the detection is read-only; EA's body runs).
     // Check: RepomanLotChecks.cs.
     public static partial class Fixes
     {
-        const int kRlGone = 13290, kRlOther = 13291, kRlErrors = 13292;
+        const int kRlGone = 13290, kRlOther = 13291, kRlErrors = 13292, kRlWould = 14290;
 
         static readonly FieldInfo sRlHousehold = typeof(RepomanSituation).GetField("mHouseholdToReproFrom", kInstAll);
 
@@ -48,12 +49,13 @@ namespace Ts3Fixes
         // True when the repo man was sent away.
         static bool RlLeave(RepomanSituation parent)
         {
-            if (parent == null || parent.Lot == null || !ShortcutOn("repomanlot")) return false;
+            if (parent == null || parent.Lot == null) return false;
             try
             {
                 Household now = parent.Lot.Household;
                 int v = RlVerdict(now != null, now == sRlHousehold.GetValue(parent) as Household);
                 if (v == 0) return false;
+                if (!ShortcutOn("repomanlot")) { PatchCounters()[kRlWould]++; return false; }
                 parent.SetToLeave();
                 PatchCounters()[v == 1 ? kRlGone : kRlOther]++;
                 return true;

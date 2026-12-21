@@ -9,12 +9,18 @@ namespace Ts3Fixes
     {
         // RepomanLotCheck run: rows for the arrival rule; live: repo man situations now and how many are for a household that
         //   no longer lives on their lot.
-        //   result  counters 13290-13292
+        //   result  one line (also written to ts3native.log): would 14290, fixed 13290 (+ 13291 other household), errors 13292
         public static object RepomanLotCheck(string what)
         {
             int[] c = PatchCounters();
             string counters = "repomanlot: left, household gone 13290=" + c[13290] + ", left, other household 13291=" + c[13291] + ", errors 13292=" + c[13292];
-            if (what == "result") return counters;
+            if (what == "result")
+            {
+                string line = "repomanlot result (switch " + (ShortcutOn("repomanlot") ? "on" : "off") + "): would 14290=" + c[14290]
+                    + ", fixed 13290=" + c[13290] + ", errors 13292=" + c[13292] + ", fixed other household 13291=" + c[13291];
+                DiagLine(line);
+                return line;
+            }
             if (what != "run") return "repomanlot <run|result>";
             bool on = ShortcutOn("repomanlot");
             bool rows = RlVerdict(false, false) == 1 && RlVerdict(true, false) == 2 && RlVerdict(true, true) == 0;
