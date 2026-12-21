@@ -24,7 +24,7 @@ namespace Ts3Fixes
     // is aborted and the unapplied transform buff removed, so the Sim keeps the outfit it wears). The zombie rise had
     // hidden the Sim, so the cut makes it visible again. No teleport, no save change, every Sim (an EA bug fix; CLAUDE.md
     // household rule); a player's transform order ends only the way EA ends it on cancel.
-    // Hooks install only when kOutfitWaitCap is True at load; the runtime switch decides per call.
+    // Hooks are swapped at every load (repro-1221: the off path counts would); the runtime switch decides per call.
     // Counters [9991-9995]: waits cut (on) / waits over the cap with the switch off (would, once per wait) / zombie risers
     //   made visible at a cut / errors / spare.
     public static partial class Fixes
@@ -34,7 +34,7 @@ namespace Ts3Fixes
 
         static void ApplyOutfitWaitCap()
         {
-            if (!Instantiator.kOutfitWaitCap) return;
+            // swapped whatever the switch at load (repro-1221): with it off the hooks only time the wait and count would
             Type zombie = typeof(Sim).GetNestedType("ApplyZombieEffect", kNestedAll);
             if (zombie == null) AppliedLog().Add("outfitwaitcap: Sim+ApplyZombieEffect not found, that wait not capped");
             Patch(typeof(OccultWerewolf.TransformationBase), "IdleUntilOutfitIsReady", typeof(OwcWolfHook), "IdleHook", "IdleOrig");

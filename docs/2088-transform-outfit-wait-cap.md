@@ -39,7 +39,7 @@ At the cap, the waiter gets `ExitReason.Canceled`. All five interactions already
 
 There is no teleport and no change to save data, and the fix applies to every Sim (an EA bug fix under the CLAUDE.md household rule). A player's transform order ends only the way EA ends it on cancel.
 
-The hooks install only when `kOutfitWaitCap` is True at load, and the runtime switch decides each call. The wait table holds at most 32 entries; waits whose interaction is no longer current are pruned.
+The hooks are swapped at every load (repro-1221: with the switch off they only time the wait and count would, EA's loop is unchanged), and the runtime switch decides each call. The wait table holds at most 32 entries; waits whose interaction is no longer current are pruned.
 
 Counters:
 - 9991: waits cut (switch on).

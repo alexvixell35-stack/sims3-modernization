@@ -27,8 +27,8 @@ if (!fixes.includes('case "outfitwaitcap": return Instantiator.kOutfitWaitCap;')
 const tuned = fixes.slice(fixes.indexOf('internal static void ApplyTuned('));
 if (!tuned.includes('ApplyOutfitWaitCap();')) fail('ApplyOutfitWaitCap must be called from ApplyTuned (tuning-gated)');
 const apply = glue.slice(glue.indexOf('static void ApplyOutfitWaitCap()'), glue.indexOf('const BindingFlags kNestedAll'));
-const gate = apply.indexOf('if (!Instantiator.kOutfitWaitCap) return;'), p1 = apply.indexOf('Patch(');
-if (gate < 0 || p1 < gate) fail('hooks must install only when kOutfitWaitCap is True at load');
+// repro-1221: the hooks are swapped at every load, so the off path counts would (OwcCore.Decide gives Would with the switch off)
+if (apply.includes('if (!Instantiator.kOutfitWaitCap) return;')) fail('hooks must be swapped at every load (off path counts would)');
 for (const h of ['OwcWolfHook', 'OwcZombieHook', 'OwcRiseHook', 'OwcBotHook', 'OwcToadHook']) {
   if (!apply.includes(`"IdleUntilOutfitIsReady", typeof(${h}), "IdleHook", "IdleOrig"`)) fail('swap of ' + h);
   const cls = glue.slice(glue.indexOf(`public class ${h}`));

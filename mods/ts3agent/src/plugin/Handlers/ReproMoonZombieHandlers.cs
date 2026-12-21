@@ -1,0 +1,69 @@
+using System;
+using System.Collections.Generic;
+using System.Reflection;
+using Sims3.Gameplay.ActorSystems;
+using Sims3.Gameplay.Actors;
+using Sims3.Gameplay.CAS;
+using Sims3.Gameplay.Interactions;
+using Sims3.SimIFace;
+using Sims3.SimIFace.CAS;
+
+namespace Ts3Agent
+{
+    // repro_moonzombie {phase: "make" | "rise" | "end"} (repro-1221; forced repro moonzombie-forced; Supernatural EP7).
+    //   Builds "the full-moon spawner picks and raises a townie that is already a zombie" with EA's own calls:
+    //   make: Sim.MakeRandomSim (adult NPC, not in the household) 6 m from the active Sim gets EA's Zombie buff
+    //     (BuffManager.AddElement(BuffNames.Zombie, Origin.FromFullMoon), what TriggerLunarEvents gives; BuffZombie.OnAddition
+    //     sets SimDescription.IsZombie). Answer {"phase":"make","buff":true,"is_zombie":true}.
+    //   rise: what LunarCycleManager.PossiblySpawnZombie does for its pick: EA's private static IsZombifiable(desc) is called
+    //     (reflection Invoke, so ts3fixes' hook judges it), then Sim.BeReanimatedSolo.Singleton is pushed at
+    //     CriticalNPCBehavior (AddNext), whatever IsZombifiable said, so the Run hook is reached too.
+    //     Answer {"phase":"rise","has_buff":true,"zombifiable":<bool>,"queued":true}.
+    //   end: {"phase":"end","stuck":<the Sim's CurrentInteraction is still BeReanimatedSolo>}; then
+    //     the Sim's queue is cancelled and the Sim destroyed (test cleanup).
+    //   The switch is flipped by the repro's `patches` steps, never here.
+    public static partial class Handlers
+    {
+        static void RegisterReproMoonZombie() { Dispatcher.Register("repro_moonzombie", ReproMoonZombie); }
+
+        static Sim sRmzSim;
+
+        static object ReproMoonZombie(Args a)
+        {
+            RequireLive();
+            string phase = a.Str("phase", "make");
+            Dictionary<string, object> r = Util.Obj();
+            r["phase"] = phase;
+            if (phase == "make")
+            {
+                Sim me = Util.ActiveSim();
+                if (me == null) throw new McpException("repro_moonzombie: no active Sim");
+                Sim z = Sim.MakeRandomSim(me.Position + new Vector3(6f, 0f, 0f), CASAgeGenderFlags.Adult, CASAgeGenderFlags.Male);
+                if (z == null) throw new McpException("repro_moonzombie: the game made no Sim");
+                sRmzSim = z;
+                r["buff"] = z.BuffManager != null && z.BuffManager.AddElement(BuffNames.Zombie, Origin.FromFullMoon);
+                r["is_zombie"] = z.SimDescription.IsZombie;
+                return r;
+            }
+            if (sRmzSim == null || sRmzSim.HasBeenDestroyed) throw new McpException("repro_moonzombie: run phase make first");
+            if (phase == "rise")
+            {
+                MethodInfo ok = typeof(Sims3.Gameplay.Controllers.LunarCycleManager).GetMethod("IsZombifiable", BindingFlags.NonPublic | BindingFlags.Public | BindingFlags.Static);
+                if (ok == null) throw new McpException("repro_moonzombie: LunarCycleManager.IsZombifiable not found");
+                r["has_buff"] = sRmzSim.BuffManager.HasElement(BuffNames.Zombie);
+                r["zombifiable"] = (bool)ok.Invoke(null, new object[] { sRmzSim.SimDescription });
+                InteractionInstance ii = Sim.BeReanimatedSolo.Singleton.CreateInstance(sRmzSim, sRmzSim,
+                    new InteractionPriority(InteractionPriorityLevel.CriticalNPCBehavior), false, false);
+                r["queued"] = ii != null && sRmzSim.InteractionQueue.AddNext(ii);
+                return r;
+            }
+            if (phase != "end") throw new McpException("repro_moonzombie: phase make|rise|end");
+            InteractionInstance cur = sRmzSim.CurrentInteraction;
+            r["stuck"] = cur is Sim.BeReanimatedSolo;
+            try { sRmzSim.InteractionQueue.CancelAllInteractions(); } catch (Exception) { }
+            try { sRmzSim.Destroy(); } catch (Exception) { }
+            sRmzSim = null;
+            return r;
+        }
+    }
+}
