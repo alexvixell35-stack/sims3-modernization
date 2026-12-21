@@ -34,7 +34,7 @@ if (!run.includes('SuwCore.Drop(npcs[i], kv.Key, kv.Value[0], kv.Value[1])')) fa
 if (!run.includes('SuwCore.HasDefault(') || run.indexOf('SuwCore.HasDefault(') > run.indexOf('map.Remove(')) fail('a spec without default outfits is left alone');
 if (/\b(Load|Save|Import|Export)\w*\(/.test(glue.replace(/WorldLoad\(/g, ''))) fail('no save/load hooks');
 const bf = readFileSync(join(ROOT, 'tools', 'setup', 'build-fixes.ts'), 'utf8');
-if (!bf.includes('<kSvcUniformWorld value="False" />')) fail('build-fixes.ts: kSvcUniformWorld must ship False');
+if (!bf.includes('<kSvcUniformWorld value="True" />')) fail('build-fixes.ts: kSvcUniformWorld must ship True');
 console.log('wiring checks OK');
 
 // hand mutants: each must turn the selftest red
