@@ -1,0 +1,303 @@
+{
+  "note": "PR 1106 (lifetime wish fixes, docs/2031): one forced repro per switch that can be forced in a short job (ltwcashcount, bsltwguard, ltwcountnull, ltwcareerhighest); each flips its switch off then on at runtime (all default on, no package pin). ltwretest and ltwrecurse have counters only (see docs/2031 proof section).",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-ltwcashcount",
+      "note": "[est 5 min] ltwcashcount off then on (runtime switch, default on): EA's cash LTW progress text on a node whose target is above InputNumber; off = InputNumber shown (would 22640), on = target shown (fixed 22641).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "ltwcashcount-force"
+      },
+      "timeoutMin": 15,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kLtwCashCount(, |$)": 1,
+        "^ts3fixes: ltwcashcount result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: ltwcashcount result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: ltwcashcount result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kLtwCashCount(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kLtwCashCount, kZzz",
+            "ts3fixes: settings on: kLtwCashCount"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kLtwCashCountX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: ltwcashcount result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: ltwcashcount result (switch off): would 22640=1, fixed 22641=0, errors 22642=0"
+          ],
+          "noMatch": [
+            "ts3fixes: ltwcashcount result (switch off): would 22640=0, fixed 22641=0, errors 22642=0",
+            "ts3fixes: ltwcashcount result (switch on): would 22640=1, fixed 22641=1, errors 22642=0",
+            "ltwcashcount result (switch off): would 22640=1, fixed 22641=0, errors 22642=0"
+          ]
+        },
+        "^ts3fixes: ltwcashcount result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: ltwcashcount result (switch on): would 22640=1, fixed 22641=1, errors 22642=0"
+          ],
+          "noMatch": [
+            "ts3fixes: ltwcashcount result (switch on): would 22640=1, fixed 22641=0, errors 22642=0",
+            "ts3fixes: ltwcashcount result (switch off): would 22640=1, fixed 22641=0, errors 22642=0",
+            "ltwcashcount result (switch on): would 22640=1, fixed 22641=1, errors 22642=0"
+          ]
+        },
+        "^ts3fixes: ltwcashcount result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: ltwcashcount result (switch on): would 22640=1, fixed 22641=1, errors 22642=2"
+          ],
+          "noMatch": [
+            "ts3fixes: ltwcashcount result (switch on): would 22640=1, fixed 22641=1, errors 22642=0",
+            "ts3fixes: ltwcashcount result (switch off): would 22640=1, fixed 22641=0, errors 22642=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    },
+    {
+      "id": "force-bsltwguard",
+      "note": "[est 5 min] bsltwguard (+hh) off then on (runtime switch, default on): EA's graduate pick lists for a household Sim with an LTW inside the RemoveCommon window; off = lists not empty (would 22643), on = empty (fixed 22645).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "bsltwguard-force"
+      },
+      "timeoutMin": 15,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kBsLtwGuard(, |$)": 1,
+        "^ts3fixes: bsltwguard result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: bsltwguard result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: bsltwguard result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kBsLtwGuard(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kBsLtwGuard, kZzz",
+            "ts3fixes: settings on: kBsLtwGuard"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kBsLtwGuardX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: bsltwguard result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: bsltwguard result (switch off): would 22643=1, would hh 22644=0, fixed 22645=0, errors 22646=0"
+          ],
+          "noMatch": [
+            "ts3fixes: bsltwguard result (switch off): would 22643=0, would hh 22644=0, fixed 22645=0, errors 22646=0",
+            "ts3fixes: bsltwguard result (switch on): would 22643=1, would hh 22644=0, fixed 22645=1, errors 22646=0",
+            "bsltwguard result (switch off): would 22643=1, would hh 22644=0, fixed 22645=0, errors 22646=0"
+          ]
+        },
+        "^ts3fixes: bsltwguard result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: bsltwguard result (switch on): would 22643=1, would hh 22644=0, fixed 22645=1, errors 22646=0"
+          ],
+          "noMatch": [
+            "ts3fixes: bsltwguard result (switch on): would 22643=1, would hh 22644=0, fixed 22645=0, errors 22646=0",
+            "ts3fixes: bsltwguard result (switch off): would 22643=1, would hh 22644=0, fixed 22645=0, errors 22646=0",
+            "bsltwguard result (switch on): would 22643=1, would hh 22644=0, fixed 22645=1, errors 22646=0"
+          ]
+        },
+        "^ts3fixes: bsltwguard result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: bsltwguard result (switch on): would 22643=1, would hh 22644=0, fixed 22645=1, errors 22646=2"
+          ],
+          "noMatch": [
+            "ts3fixes: bsltwguard result (switch on): would 22643=1, would hh 22644=0, fixed 22645=1, errors 22646=0",
+            "ts3fixes: bsltwguard result (switch off): would 22643=1, would hh 22644=0, fixed 22645=0, errors 22646=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    },
+    {
+      "id": "force-ltwcountnull",
+      "note": "[est 5 min] ltwcountnull off then on (runtime switch, default on): EA's raise-children progress text with one record-less child; off = EA throws (would 22654), on = text (fixed 22655).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "ltwcountnull-force"
+      },
+      "timeoutMin": 15,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kLtwCountNull(, |$)": 1,
+        "^ts3fixes: ltwcountnull result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: ltwcountnull result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: ltwcountnull result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kLtwCountNull(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kLtwCountNull, kZzz",
+            "ts3fixes: settings on: kLtwCountNull"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kLtwCountNullX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: ltwcountnull result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: ltwcountnull result (switch off): would 22654=1, fixed 22655=0, errors 22656=0"
+          ],
+          "noMatch": [
+            "ts3fixes: ltwcountnull result (switch off): would 22654=0, fixed 22655=0, errors 22656=0",
+            "ts3fixes: ltwcountnull result (switch on): would 22654=1, fixed 22655=1, errors 22656=0",
+            "ltwcountnull result (switch off): would 22654=1, fixed 22655=0, errors 22656=0"
+          ]
+        },
+        "^ts3fixes: ltwcountnull result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: ltwcountnull result (switch on): would 22654=1, fixed 22655=1, errors 22656=0"
+          ],
+          "noMatch": [
+            "ts3fixes: ltwcountnull result (switch on): would 22654=1, fixed 22655=0, errors 22656=0",
+            "ts3fixes: ltwcountnull result (switch off): would 22654=1, fixed 22655=0, errors 22656=0",
+            "ltwcountnull result (switch on): would 22654=1, fixed 22655=1, errors 22656=0"
+          ]
+        },
+        "^ts3fixes: ltwcountnull result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: ltwcountnull result (switch on): would 22654=1, fixed 22655=1, errors 22656=2"
+          ],
+          "noMatch": [
+            "ts3fixes: ltwcountnull result (switch on): would 22654=1, fixed 22655=1, errors 22656=0",
+            "ts3fixes: ltwcountnull result (switch off): would 22654=1, fixed 22655=0, errors 22656=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    },
+    {
+      "id": "force-ltwcareerhighest",
+      "note": "[est 5 min] ltwcareerhighest (+hh) off then on (runtime switch, default on): EA's 4-careers check with four quit careers that reached level 6 and left at 2; off = not done (would 22657), on = complete (fixed 22659).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "ltwcareerhighest-force"
+      },
+      "timeoutMin": 15,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kLtwCareerHighest(, |$)": 1,
+        "^ts3fixes: ltwcareerhighest result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: ltwcareerhighest result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: ltwcareerhighest result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kLtwCareerHighest(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kLtwCareerHighest, kZzz",
+            "ts3fixes: settings on: kLtwCareerHighest"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kLtwCareerHighestX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: ltwcareerhighest result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: ltwcareerhighest result (switch off): would 22657=1, would hh 22658=0, fixed 22659=0, errors 22660=0"
+          ],
+          "noMatch": [
+            "ts3fixes: ltwcareerhighest result (switch off): would 22657=0, would hh 22658=0, fixed 22659=0, errors 22660=0",
+            "ts3fixes: ltwcareerhighest result (switch on): would 22657=1, would hh 22658=0, fixed 22659=1, errors 22660=0",
+            "ltwcareerhighest result (switch off): would 22657=1, would hh 22658=0, fixed 22659=0, errors 22660=0"
+          ]
+        },
+        "^ts3fixes: ltwcareerhighest result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: ltwcareerhighest result (switch on): would 22657=1, would hh 22658=0, fixed 22659=1, errors 22660=0"
+          ],
+          "noMatch": [
+            "ts3fixes: ltwcareerhighest result (switch on): would 22657=1, would hh 22658=0, fixed 22659=0, errors 22660=0",
+            "ts3fixes: ltwcareerhighest result (switch off): would 22657=1, would hh 22658=0, fixed 22659=0, errors 22660=0",
+            "ltwcareerhighest result (switch on): would 22657=1, would hh 22658=0, fixed 22659=1, errors 22660=0"
+          ]
+        },
+        "^ts3fixes: ltwcareerhighest result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: ltwcareerhighest result (switch on): would 22657=1, would hh 22658=0, fixed 22659=1, errors 22660=2"
+          ],
+          "noMatch": [
+            "ts3fixes: ltwcareerhighest result (switch on): would 22657=1, would hh 22658=0, fixed 22659=1, errors 22660=0",
+            "ts3fixes: ltwcareerhighest result (switch off): would 22657=1, would hh 22658=0, fixed 22659=0, errors 22660=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

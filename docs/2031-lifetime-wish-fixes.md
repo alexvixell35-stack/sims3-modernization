@@ -11,8 +11,8 @@ or unknown-scope Sim is involved; the `hh` switch widens it to them (each is an 
 Only Sims with a wish manager have an LTW node, and those are the active household's Sims, so the `hh` switches do the
 work. One switch each: `ltwcashcount` and `ltwcountnull` (display only), `ltwrecurse` (crash guard), and the
 no-manager part of `bsltwguard`. Code: `mods/ts3fixes/src/LtwFix.cs`, rules in `LtwFixCore.cs`, self-check
-`tools/selftest/ltwfix` (27 rows), repro `ltwfix-check`, status op `LtwFixCheck status`. No counters, nothing saved,
-no save format change.
+`tools/selftest/ltwfix` (27 rows), repro `ltwfix-check`, status op `LtwFixCheck status`. Counters 22640-22660 (see
+Proof), nothing saved, no save format change.
 
 Where a hook replaces EA's method, the hook is EA's body with the one change; every other case runs EA's method.
 
@@ -119,3 +119,13 @@ Where a hook replaces EA's method, the hook is EA's body with the one change; ev
 `LtwFixCheck status` (repro `ltwfix-check`): `hooks=9/9` on a full install, per fix how often it acted this session (cash
 texts with the node's target, graduate LTW steps left out, slot-0 LTWs completed, endless calls stopped, progress-text
 rows EA would have thrown on, 4-careers checks that complete where EA's would not), `errors`, `not-found`, and the switches (base and hh) in the order of this doc.
+
+## Proof
+
+Counters, per switch would / would hh / fixed / errors: `ltwcashcount` 22640-22642, `bsltwguard` 22643-22646,
+`ltwretest` 22647-22650, `ltwrecurse` 22651-22653, `ltwcountnull` 22654-22656, `ltwcareerhighest` 22657-22660.
+`LtwFixCheck result` writes one line per switch to ts3native.log. Queue `tools/harness/queues/force-pr1106-1221.json`
+runs the forced repros `ltwcashcount-force`, `bsltwguard-force`, `ltwcountnull-force` and `ltwcareerhighest-force`
+(switch off, then on). `ltwretest` needs a Sim in an active career at level 10, and the off arm of `ltwrecurse` is EA's
+endless recursion, so neither has a short forced job; in play their counters `ltwretest_would` / `ltwretest_fixed` and
+`ltwrecurse_would` / `ltwrecurse_fixed` show the case. Built from code, not yet run in game.

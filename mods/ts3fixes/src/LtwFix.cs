@@ -20,8 +20,13 @@ namespace Ts3Fixes
     // decompiled]. A fix that can touch a household Sim has a base switch (default on, never a household, selected or
     // unknown-scope Sim) and an `...hh` switch (default on: EA bug, EA's own path) that widens it; LTWs belong to Sims with
     // a wish manager, which are household Sims, so the hh switch does the work. Display-only fixes and the crash guard
-    // have one switch. Rules: LtwFixCore.cs, tools/selftest/ltwfix. No counters, nothing saved; the numbers are statics
-    // read by LtwFixCheck.
+    // have one switch. Rules: LtwFixCore.cs, tools/selftest/ltwfix. Nothing saved. Counters (block 22640-22679, 22661-22679
+    // spare), each fix: would (switch off: the case was seen and EA's code ran; the detection is the on path's own read-only
+    // test), would hh (household Sim with the hh twin off), fixed (the fix acted), errors (its catches):
+    //   ltwcashcount 22640 would / 22641 fixed / 22642 errors; bsltwguard 22643 would / 22644 would hh / 22645 fixed / 22646
+    //   errors; ltwretest 22647 would / 22648 would hh / 22649 fixed / 22650 errors; ltwrecurse 22651 would / 22652 fixed /
+    //   22653 errors; ltwcountnull 22654 would / 22655 fixed / 22656 errors; ltwcareerhighest 22657 would / 22658 would hh /
+    //   22659 fixed / 22660 errors. LtwFixCheck("result") writes one line per switch.
     //
     // Items 1 (Fortune Teller branch checks) and 8 (Canine Companion little dogs) of the scan are not here: open PR #1013
     // fixes them (wishfortunebranch, wishcaninelittle) with swaps on the same two check functions.
@@ -49,7 +54,12 @@ namespace Ts3Fixes
         static readonly FieldInfo sLtwPromises = typeof(DreamsAndPromisesManager).GetField("mPromiseNodes", kInstAll);
         static SimDescription sLtwBsStudent;  // the graduate inside BoardingSchool.RemoveCommon
         static bool sLtwBsHad, sLtwBsSkip;
-        static int sLtwCash, sLtwBs, sLtwRetest, sLtwRecurse, sLtwCountNull, sLtwCareers, sLtwErrors;
+        const int kLtwCashWould = 22640, kLtwCashFixed = 22641, kLtwCashErr = 22642;
+        const int kLtwBsWould = 22643, kLtwBsWouldHh = 22644, kLtwBsFixed = 22645, kLtwBsErr = 22646;
+        const int kLtwRetestWould = 22647, kLtwRetestWouldHh = 22648, kLtwRetestFixed = 22649, kLtwRetestErr = 22650;
+        const int kLtwRecurseWould = 22651, kLtwRecurseFixed = 22652, kLtwRecurseErr = 22653;
+        const int kLtwCountWould = 22654, kLtwCountFixed = 22655, kLtwCountErr = 22656;
+        const int kLtwCareersWould = 22657, kLtwCareersWouldHh = 22658, kLtwCareersFixed = 22659, kLtwCareersErr = 22660;
 
         static void ApplyLtwFix()
         {
@@ -75,11 +85,13 @@ namespace Ts3Fixes
         // ---- 2. ltwcashcount -------------------------------------------------------------------------------------------
         static string LtwCashText(ActiveDreamNode node)
         {
-            if (node == null || node.NodeInstance == null || node.Owner == null || !ShortcutOn("ltwcashcount")) return null;
+            if (node == null || node.NodeInstance == null || node.Owner == null) return null;
             int input = node.NodeInstance.InputNumber;
             float target = LtwFixCore.CashTarget(node.NodeInstance.PrimitiveId, node.InternalCount, input);
             if (target == input) return null;  // EA's text is right
-            sLtwCash++;
+            int[] c = PatchCounters();
+            if (!ShortcutOn("ltwcashcount")) { c[kLtwCashWould]++; return null; }
+            c[kLtwCashFixed]++;
             return Localization.LocalizeString("Gameplay/Objects/DreamsAndPromises/DreamsAndPromisesDelegateFunctions:MoneyProgressText", node.Owner.FamilyFunds, (int)target);
         }
 
@@ -88,7 +100,7 @@ namespace Ts3Fixes
             public static string CashHook(ActiveDreamNode node)
             {
                 string s = null;
-                try { s = LtwCashText(node); } catch (Exception) { sLtwErrors++; s = null; }
+                try { s = LtwCashText(node); } catch (ResetException) { throw; } catch (Exception) { PatchCounters()[kLtwCashErr]++; s = null; }
                 return s ?? CashOrig(node);
             }
             public static string CashOrig(ActiveDreamNode node) { return null; } // receives NSimoleonsInCashCountFunction's original body
@@ -102,8 +114,11 @@ namespace Ts3Fixes
             if (d == null || !ReferenceEquals(d, sLtwBsStudent)) return false;
             Sim s = d.CreatedSim;
             bool hasManager = s != null && s.DreamsAndPromisesManager != null;
-            sLtwBsSkip = LtwFixCore.BsSkip(ShortcutOn("bsltwguard"), ShortcutOn("bsltwguardhh"), IsPlayerDesc(d), hasManager, sLtwBsHad);
-            if (sLtwBsSkip) sLtwBs++;
+            bool on = ShortcutOn("bsltwguard"), player = IsPlayerDesc(d);
+            sLtwBsSkip = LtwFixCore.BsSkip(on, ShortcutOn("bsltwguardhh"), player, hasManager, sLtwBsHad);
+            int[] c = PatchCounters();
+            if (sLtwBsSkip) c[kLtwBsFixed]++;
+            else if (LtwFixCore.BsSkip(true, true, player, hasManager, sLtwBsHad)) c[on ? kLtwBsWouldHh : kLtwBsWould]++;  // EA's picker runs
             return sLtwBsSkip;
         }
 
@@ -127,7 +142,8 @@ namespace Ts3Fixes
                     sLtwBsHad = student != null && student.HasLifetimeWish;  // before EA instantiates the Sim (a new wish manager picks one at random)
                     sLtwBsSkip = false;
                 }
-                catch (Exception) { sLtwErrors++; sLtwBsStudent = null; }
+                catch (ResetException) { throw; }
+                catch (Exception) { PatchCounters()[kLtwBsErr]++; sLtwBsStudent = null; }
                 try { RemoveOrig(student, removalReason, bsd); }
                 finally { sLtwBsStudent = before; sLtwBsHad = had; sLtwBsSkip = skip; }
             }
@@ -136,7 +152,7 @@ namespace Ts3Fixes
             public static List<IInitialMajorWish> TopHook(SimDescription sim)
             {
                 bool skip = false;
-                try { skip = LtwBsDecide(sim); } catch (Exception) { sLtwErrors++; skip = false; }
+                try { skip = LtwBsDecide(sim); } catch (ResetException) { throw; } catch (Exception) { PatchCounters()[kLtwBsErr]++; skip = false; }
                 return skip ? new List<IInitialMajorWish>() : TopOrig(sim);
             }
             public static List<IInitialMajorWish> TopOrig(SimDescription sim) { return null; } // receives DreamsAndPromisesManager.GetTopMajorDreamMatches's original body
@@ -144,7 +160,7 @@ namespace Ts3Fixes
             public static List<IInitialMajorWish> AllHook(SimDescription sim)
             {
                 bool skip = false;
-                try { skip = LtwBsSecond(sim); } catch (Exception) { sLtwErrors++; skip = false; }
+                try { skip = LtwBsSecond(sim); } catch (ResetException) { throw; } catch (Exception) { PatchCounters()[kLtwBsErr]++; skip = false; }
                 return skip ? new List<IInitialMajorWish>() : AllOrig(sim);
             }
             public static List<IInitialMajorWish> AllOrig(SimDescription sim) { return null; } // receives DreamsAndPromisesManager.GetAllMajorDreamMatches's original body
@@ -153,7 +169,7 @@ namespace Ts3Fixes
         // ---- 4. ltwretest ----------------------------------------------------------------------------------------------
         static void LtwRetestSlot0(DreamsAndPromisesManager m)
         {
-            if (m == null || !ShortcutOn("ltwretest")) return;
+            if (m == null) return;
             Sim owner = m.Actor;
             SimDescription d = owner == null ? null : owner.SimDescription;
             if (d == null || d.HasCompletedLifetimeWish || GameUtils.GetCurrentWorld() != d.HomeWorld) return;  // EA's retest runs in the home world only
@@ -162,14 +178,17 @@ namespace Ts3Fixes
             if (n == null || n.IsComplete || n.NodeInstance == null) return;
             Delegate check = n.NodeInstance.CheckFunction, feedback = n.NodeInstance.FeedbackFunction;
             if (!LtwFixCore.RetestCandidate(check == null ? null : check.Method.Name, feedback == null ? null : feedback.Method.Name)) return;
-            if (!LtwApplies(true, ShortcutOn("ltwretesthh"), owner)) return;
             // EA's check (install, owner, vacation), then EA's feedback with the event an active career sends on a level-up
+            // (both read-only, so the switch-off path runs the same test and counts would)
             if (!DreamsAndPromisesManager.RunFeedbackFunction(n, new Event(EventTypeId.kActiveCareerAdvanceLevel, owner), false)) return;
+            int[] c = PatchCounters();
+            if (!ShortcutOn("ltwretest")) { c[kLtwRetestWould]++; return; }
+            if (!LtwApplies(true, ShortcutOn("ltwretesthh"), owner)) { c[kLtwRetestWouldHh]++; return; }
             // completed as TryAddLifetimeWish completes a kMajorDreamComplete LTW; the next full update hands it out
             n.RemoveListenerFromTracker();
             n.SetDebugComplete(ActiveDreamNode.DebugCompleteReasons.kGeneral);
             m.SetToUpdate(true, false);
-            sLtwRetest++;
+            c[kLtwRetestFixed]++;
         }
 
         public class LtwRetestHook
@@ -177,10 +196,10 @@ namespace Ts3Fixes
             public void RetestHook(List<ActiveNodeBase> timeoutList, List<ActiveNodeBase> completedList)
             {
                 bool retest = false;
-                try { retest = (bool)sLtwRetestFlag.GetValue(this); } catch (Exception) { sLtwErrors++; retest = false; }
+                try { retest = (bool)sLtwRetestFlag.GetValue(this); } catch (ResetException) { throw; } catch (Exception) { PatchCounters()[kLtwRetestErr]++; retest = false; }
                 RetestOrig(timeoutList, completedList);  // clears the flag
                 if (!retest) return;
-                try { LtwRetestSlot0((DreamsAndPromisesManager)(object)this); } catch (Exception) { sLtwErrors++; }
+                try { LtwRetestSlot0((DreamsAndPromisesManager)(object)this); } catch (ResetException) { throw; } catch (Exception) { PatchCounters()[kLtwRetestErr]++; }
             }
             public void RetestOrig(List<ActiveNodeBase> timeoutList, List<ActiveNodeBase> completedList) { } // receives DreamsAndPromisesManager.RetestVisibleNodes's original body
         }
@@ -190,19 +209,27 @@ namespace Ts3Fixes
         // not assigned (the Sim keeps the wish it has) and the call ends.
         static bool LtwRecurseStop(DreamsAndPromisesManager m)
         {
-            if (m == null || !ShortcutOn("ltwrecurse")) return false;
+            if (m == null) return false;
             Sim a = m.Actor;
             SimDescription d = a == null ? null : a.SimDescription;
             if (d == null) return false;
             bool completed = d.HasCompletedLifetimeWish, currentIsKey = DreamsAndPromisesManager.GetMajorDream(d.LifetimeWish) != null;
             if (completed || currentIsKey) return false;  // EA's own branches, no call to itself
+            // the pick EA's else branch makes next (switch off: the same pick test, then EA's branch picks again and calls itself)
             uint pick = m.ChooseRandomLifetimeWish();
-            if (!LtwFixCore.RecurseStops(true, completed, currentIsKey, DreamsAndPromisesManager.GetMajorDream(pick) != null))
+            bool stops = LtwFixCore.RecurseStops(true, completed, currentIsKey, DreamsAndPromisesManager.GetMajorDream(pick) != null);
+            int[] c = PatchCounters();
+            if (!ShortcutOn("ltwrecurse"))
+            {
+                if (stops) c[kLtwRecurseWould]++;
+                return false;
+            }
+            if (!stops)
             {
                 d.LifetimeWish = pick;
                 return false;
             }
-            sLtwRecurse++;
+            c[kLtwRecurseFixed]++;
             return true;
         }
 
@@ -211,7 +238,7 @@ namespace Ts3Fixes
             public void TryHook()
             {
                 bool stop = false;
-                try { stop = LtwRecurseStop((DreamsAndPromisesManager)(object)this); } catch (Exception) { sLtwErrors++; stop = false; }
+                try { stop = LtwRecurseStop((DreamsAndPromisesManager)(object)this); } catch (ResetException) { throw; } catch (Exception) { PatchCounters()[kLtwRecurseErr]++; stop = false; }
                 if (!stop) TryOrig();
             }
             public void TryOrig() { } // receives DreamsAndPromisesManager.TryAddLifetimeWish's original body
@@ -221,8 +248,8 @@ namespace Ts3Fixes
         // EA's text with HaveNFriendsOrBetterMajorDreamCheckFunction's lookup (description first) and guard.
         static string LtwFriendsText(ActiveDreamNode node)
         {
-            if (!ShortcutOn("ltwcountnull")) return null;
-            int num = 0;
+            bool on = ShortcutOn("ltwcountnull");
+            int num = 0, bad = 0;
             foreach (IMiniRelationship item in Relationship.GetAllInAndOutOfWorld(node.Owner.SimDescription))
             {
                 if (item.AreFriends() || item.AreRomantic())
@@ -231,29 +258,39 @@ namespace Ts3Fixes
                     IMiniSimDescription miniSimDescription = SimDescription.Find(otherSimDescriptionId);
                     if (miniSimDescription == null) miniSimDescription = MiniSimDescription.Find(otherSimDescriptionId);
                     Genealogy genealogy = miniSimDescription == null ? null : miniSimDescription.CASGenealogy as Genealogy;
-                    if (miniSimDescription != null && genealogy == null) sLtwCountNull++;  // EA's text would throw here
+                    if (miniSimDescription != null && genealogy == null) bad++;  // EA's text would throw here
                     if (genealogy != null && !genealogy.IsBloodRelated(node.Owner.Genealogy)) num++;
                 }
             }
+            if (LtwCountRows(on, bad)) return null;
             return Localization.LocalizeString("Gameplay/Objects/DreamsAndPromises/DreamsAndPromisesDelegateFunctions:GeneralProgressText", num, node.NodeInstance.InputNumber);
         }
 
         // EA's text with RaiseNChildrenFromBabyToYoungAdultCheckFunction's guards.
         static string LtwChildrenText(ActiveDreamNode node)
         {
-            if (!ShortcutOn("ltwcountnull")) return null;
-            if (GameUtils.GetCurrentWorld() != node.Owner.SimDescription.HomeWorld) return "";
-            int num = 0;
+            bool on = ShortcutOn("ltwcountnull");
+            if (GameUtils.GetCurrentWorld() != node.Owner.SimDescription.HomeWorld) return on ? "" : null;
+            int num = 0, bad = 0;
             if (node.Owner.Genealogy != null && node.Owner.Genealogy.Children != null)
             {
                 foreach (Genealogy child in node.Owner.Genealogy.Children)
                 {
                     IMiniSimDescription mini = child.IMiniSimDescription;
-                    if (mini == null) sLtwCountNull++;  // EA's text would throw here
+                    if (mini == null) bad++;  // EA's text would throw here
                     else if (mini.TeenOrAbove) num++;
                 }
             }
+            if (LtwCountRows(on, bad)) return null;
             return Localization.LocalizeString("Gameplay/Objects/DreamsAndPromises/DreamsAndPromisesDelegateFunctions:GeneralProgressText", num, node.NodeInstance.InputNumber);
+        }
+
+        // The rows EA's text would throw on: counted as would (switch off; then EA's text runs) or fixed. True: EA's text.
+        // Switch off, the detection is the same loop EA's text runs.
+        static bool LtwCountRows(bool on, int bad)
+        {
+            if (bad > 0) PatchCounters()[on ? kLtwCountFixed : kLtwCountWould] += bad;
+            return !on;
         }
 
         public class LtwCountHook
@@ -261,7 +298,7 @@ namespace Ts3Fixes
             public static string FriendsHook(ActiveDreamNode node)
             {
                 string s = null;
-                try { s = LtwFriendsText(node); } catch (Exception) { sLtwErrors++; s = null; }
+                try { s = LtwFriendsText(node); } catch (ResetException) { throw; } catch (Exception) { PatchCounters()[kLtwCountErr]++; s = null; }
                 return s ?? FriendsOrig(node);
             }
             public static string FriendsOrig(ActiveDreamNode node) { return null; } // receives HaveNFriendsOrBetterCountFunction's original body
@@ -269,7 +306,7 @@ namespace Ts3Fixes
             public static string ChildrenHook(ActiveDreamNode node)
             {
                 string s = null;
-                try { s = LtwChildrenText(node); } catch (Exception) { sLtwErrors++; s = null; }
+                try { s = LtwChildrenText(node); } catch (ResetException) { throw; } catch (Exception) { PatchCounters()[kLtwCountErr]++; s = null; }
                 return s ?? ChildrenOrig(node);
             }
             public static string ChildrenOrig(ActiveDreamNode node) { return null; } // receives RaiseNChildrenFromBabyToYoungAdultCountFunction's original body
@@ -280,10 +317,14 @@ namespace Ts3Fixes
         {
             public static ActiveNodeBase.CheckResult CareersHook(ActiveDreamNode node)
             {
-                bool fix = false;
-                try { fix = node != null && ShortcutOn("ltwcareerhighest") && LtwApplies(true, ShortcutOn("ltwcareerhighesthh"), node.Owner); } catch (Exception) { sLtwErrors++; fix = false; }
-                if (!fix) return CareersOrig(node);
-                // EA's body; a career counts with the highest level reached in it (numEa: EA's count, for the status only)
+                // 0 = the fix runs; 1 = switch off; 2 = household Sim with the hh twin off; -1 = no node
+                int gate = -1;
+                try { gate = node == null ? -1 : !ShortcutOn("ltwcareerhighest") ? 1 : LtwApplies(true, ShortcutOn("ltwcareerhighesthh"), node.Owner) ? 0 : 2; }
+                catch (ResetException) { throw; }
+                catch (Exception) { PatchCounters()[kLtwCareersErr]++; gate = -1; }
+                if (gate < 0) return CareersOrig(node);
+                // EA's body; a career counts with the highest level reached in it (numEa: EA's count, for the counters only).
+                // Read-only, so the off path runs it too and counts would when EA's count misses a completed LTW.
                 int num = 0, numEa = 0;
                 OccupationNames occupationNames = OccupationNames.Undefined, eaNames = OccupationNames.Undefined;
                 Occupation current = node.Owner.Occupation;
@@ -303,9 +344,14 @@ namespace Ts3Fixes
                     if (key != occupationNames && LtwFixCore.ReachedLevel(occupation.CareerLevel, occupation.HighestLevelAchieved) >= 5) num++;
                     if (key != eaNames && occupation.CareerLevel >= 5) numEa++;
                 }
+                if (gate > 0)
+                {
+                    if (num >= 4 && numEa < 4) PatchCounters()[gate == 2 ? kLtwCareersWouldHh : kLtwCareersWould]++;
+                    return CareersOrig(node);
+                }
                 if (num >= 4)
                 {
-                    if (numEa < 4) sLtwCareers++;
+                    if (numEa < 4) PatchCounters()[kLtwCareersFixed]++;
                     return ActiveNodeBase.CheckResult.kMajorDreamComplete;
                 }
                 return ActiveNodeBase.CheckResult.kBecomeActive;
@@ -316,20 +362,42 @@ namespace Ts3Fixes
         // ---- check -----------------------------------------------------------------------------------------------------
         static string LtwSw(string name, bool hh) { return (ShortcutOn(name) ? "1" : "0") + (hh ? (ShortcutOn(name + "hh") ? "1" : "0") : ""); }
 
-        // 'status': hooks in place (9 on a full install) and, per fix, how often it acted this session: cash texts with the node's target, graduate LTW steps left out, slot-0 LTWs completed,
-        // endless calls stopped, progress-text rows EA would have thrown on, 4-careers checks completed that EA's
-        // check would not.
+        // 'status': hooks in place (9 on a full install) and, per fix, how often it acted this session: cash texts with the
+        // node's target, graduate LTW steps left out, slot-0 LTWs completed, endless calls stopped, progress-text rows EA would
+        // have thrown on, 4-careers checks completed that EA's check would not. 'result': one line per switch
+        // "<sw> result (switch on|off): would <slot>=<n>[, would hh <slot>=<n>], fixed <slot>=<n>, errors <slot>=<n>", each also
+        // written to ts3native.log (DiagLine) for the queue's logRequire.
         public static string LtwFixCheck(string op)
         {
-            if (op != "status") return "ltwfix <status>";
+            int[] c = PatchCounters();
+            if (op == "result")
+            {
+                string[] lines = {
+                    LtwResult(c, "ltwcashcount", kLtwCashWould, -1, kLtwCashFixed, kLtwCashErr),
+                    LtwResult(c, "bsltwguard", kLtwBsWould, kLtwBsWouldHh, kLtwBsFixed, kLtwBsErr),
+                    LtwResult(c, "ltwretest", kLtwRetestWould, kLtwRetestWouldHh, kLtwRetestFixed, kLtwRetestErr),
+                    LtwResult(c, "ltwrecurse", kLtwRecurseWould, -1, kLtwRecurseFixed, kLtwRecurseErr),
+                    LtwResult(c, "ltwcountnull", kLtwCountWould, -1, kLtwCountFixed, kLtwCountErr),
+                    LtwResult(c, "ltwcareerhighest", kLtwCareersWould, kLtwCareersWouldHh, kLtwCareersFixed, kLtwCareersErr) };
+                foreach (string l in lines) DiagLine(l);
+                return string.Join("\n", lines);
+            }
+            if (op != "status") return "ltwfix <status|result>";
             int hooks = EpSwapCount(typeof(LtwCashHook)) + EpSwapCount(typeof(LtwBsHook)) + EpSwapCount(typeof(LtwRetestHook))
                 + EpSwapCount(typeof(LtwRecurseHook)) + EpSwapCount(typeof(LtwCountHook)) + EpSwapCount(typeof(LtwCareersHook));
             string missing = (sLtwRetestFlag == null ? " DreamsAndPromisesManager.mSouldRetestVisibleNodes" : "") + (sLtwPromises == null ? " DreamsAndPromisesManager.mPromiseNodes" : "");
-            return "ltwfix: status hooks=" + hooks + "/9 ltwcashcount=" + sLtwCash + " bsltwguard=" + sLtwBs + " ltwretest=" + sLtwRetest
-                + " ltwrecurse=" + sLtwRecurse + " ltwcountnull=" + sLtwCountNull + " ltwcareerhighest=" + sLtwCareers
-                + " errors=" + sLtwErrors + " not-found=" + (missing.Length == 0 ? "none" : missing.Trim())
+            int errors = c[kLtwCashErr] + c[kLtwBsErr] + c[kLtwRetestErr] + c[kLtwRecurseErr] + c[kLtwCountErr] + c[kLtwCareersErr];
+            return "ltwfix: status hooks=" + hooks + "/9 ltwcashcount=" + c[kLtwCashFixed] + " bsltwguard=" + c[kLtwBsFixed] + " ltwretest=" + c[kLtwRetestFixed]
+                + " ltwrecurse=" + c[kLtwRecurseFixed] + " ltwcountnull=" + c[kLtwCountFixed] + " ltwcareerhighest=" + c[kLtwCareersFixed]
+                + " errors=" + errors + " not-found=" + (missing.Length == 0 ? "none" : missing.Trim())
                 + " switches=" + LtwSw("ltwcashcount", false) + LtwSw("bsltwguard", true) + LtwSw("ltwretest", true)
                 + LtwSw("ltwrecurse", false) + LtwSw("ltwcountnull", false) + LtwSw("ltwcareerhighest", true);
+        }
+
+        static string LtwResult(int[] c, string sw, int would, int wouldHh, int fixedSlot, int err)
+        {
+            return sw + " result (switch " + (ShortcutOn(sw) ? "on" : "off") + "): would " + would + "=" + c[would]
+                + (wouldHh < 0 ? "" : ", would hh " + wouldHh + "=" + c[wouldHh]) + ", fixed " + fixedSlot + "=" + c[fixedSlot] + ", errors " + err + "=" + c[err];
         }
     }
 }
