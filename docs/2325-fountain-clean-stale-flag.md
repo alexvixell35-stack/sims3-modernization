@@ -1,6 +1,6 @@
 # 2325: chocolate fountain stays "being cleaned" after a reset during Clean (fountainclean)
 
-Status: built from code, default off, **not yet run in game**. Switches `fountainclean` (non-household Sims) and `fountaincleanhh` (household, selected and unknown-scope Sims), tunings `kFountainClean` / `kFountainCleanHousehold`. Counters 12640-12644 (block 12640-12699 reserved by hand, `kCounterSlots` 12700). Found by the angles-D sweep of 2026-12-21 (reset-safety variant of the claim-then-partial-release shape).
+Status: built from code, default ON since 2026-12-21, **not yet run in game**. Switches `fountainclean` (non-household Sims) and `fountaincleanhh` (household, selected and unknown-scope Sims), tunings `kFountainClean` / `kFountainCleanHousehold`. Counters 12640-12644 (block 12640-12699 reserved by hand, `kCounterSlots` 12700). Found by the angles-D sweep of 2026-12-21 (reset-safety variant of the claim-then-partial-release shape).
 
 ## 1. EA code [verified, decompiled]
 
@@ -26,3 +26,5 @@ Not covered: a flag already saved stale before the fix is on (Test refuses the c
 ## 3. Siblings
 
 Angles-D sweep (scripts kept outside the repo): reset-safety scan for `Target.F = true|Actor` written in a Run and not cleared by any Cleanup/Reset/Exit method of the declaring or interaction file, 64 hits. Transient "in progress" flags read by a Test: `BoxStall.mIsBeingCleaned` (EA clears it in a `finally`, safe), `MoodLamp.mFairyUsingLamp` (cleared by the lamp's reset), `InventionWorkbench.mIsMakingFrankensim` (kept on purpose: the invention resumes), `LeafPile.mBeingBurned` (the pile burns), `IceCreamMaker` flags (cleared by the made callback). Only the chocolate fountain is a stale claim.
+
+**Default ON (2026-12-21).** `fountainclean`, `fountaincleanhh` now default to ON (`kFountainClean`, `kFountainCleanHousehold` True in the tuning XML and in `Instantiator.cs`): each restores EA's own intended behaviour (EA's own release, guard or answer path), so it ships on for every Sim. Set the tuning to False to turn it off.
