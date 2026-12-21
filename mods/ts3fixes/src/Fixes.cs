@@ -225,7 +225,7 @@ namespace Ts3Fixes
             ApplyCareerLogic();      // docs/574 §8-9 (CareerLogic.cs)
             ApplyObjectUseLogic();   // docs/575 §2-5 (ObjectUseLogic.cs)
             ApplyInUseLogic();       // docs/576 §2-3 (InUseLogic.cs)
-            ApplyStaleFlagClear();   // docs/2326 (StaleFlagClear.cs): staleflagclear (+hh), off; swaps WalkerClassic+TakeOut.Run, Sprinkler+UpgradeMakeAutoWater.Run, Sprinkler+Tinker.Run
+            ApplyStaleFlagClear();   // docs/2326 (StaleFlagClear.cs): staleflagclear (+hh), ON (EA intent); swaps WalkerClassic+TakeOut.Run, Sprinkler+UpgradeMakeAutoWater.Run, Sprinkler+Tinker.Run
             ApplyInUseDirect();      // docs/961 �7 (InUseDirect.cs): siteatchair / napseat / tileguard (+hh), resetcleanuplog probe, all off; swaps SitHereForEating.Run, Nap.Run, GlobalFunctions.CreateAtGoodLocation, MedicalEmergencyPanic / VomitRainbow / ThrowUpOutside.Run, GuestLeftAlone.AddInteractionToTeleportOutside
             ApplyAutonomyInUseBlock(); // docs/577 §1 (AutonomyInUseBlock.cs)
             ApplyNpcBusyPartner();   // docs/577 §4 (NpcBusyPartner.cs)
@@ -2688,8 +2688,8 @@ namespace Ts3Fixes
                 case "firegreet": return Instantiator.kFireGreet;
                 case "horseshoesolo": return Instantiator.kHorseshoeSolo;
                 case "turnrealwalk": return Instantiator.kTurnRealWalk;  // SibFix.cs (docs/950 �2), off
-                case "staleflagclear": return Instantiator.kStaleFlagClear;  // StaleFlagClear.cs, off
-                case "staleflagclearhh": return Instantiator.kStaleFlagClearHousehold;  // StaleFlagClear.cs, off
+                case "staleflagclear": return Instantiator.kStaleFlagClear;  // StaleFlagClear.cs, ON (EA intent, 2026-12-21)
+                case "staleflagclearhh": return Instantiator.kStaleFlagClearHousehold;  // StaleFlagClear.cs, ON (EA intent, 2026-12-21)
                 case "inusesweep": return Instantiator.kInUseSweep;  // ON in the v0.3.4 RC InUseSweep.cs (docs/961)
                 case "inusesweephh": return Instantiator.kInUseSweepHousehold;  // InUseSweep.cs (docs/961), off
                 case "inusesweeplog": return Instantiator.kInUseSweepLog;  // InUseSweep.cs (docs/961), off

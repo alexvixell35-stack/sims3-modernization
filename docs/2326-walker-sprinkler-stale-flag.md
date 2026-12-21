@@ -1,6 +1,6 @@
 # 2326: toddler walker and sprinkler stay "busy" after a reset during the walk (staleflagclear)
 
-Status: built from code, default off, **not yet run in game**. Switches `staleflagclear` (non-household Sims) and `staleflagclearhh` (household, selected and unknown-scope Sims), tunings `kStaleFlagClear` / `kStaleFlagClearHousehold`. Counters 12645-12650, in the angles-D block 12640-12699 reserved by hand (`kCounterSlots` 12700). Found by the angles-D sweep of 2026-12-21 (shape `reset-unsafe-flag`, branch `tools/ea-shapes-1221d`).
+Status: built from code, default ON since 2026-12-21, **not yet run in game**. Switches `staleflagclear` (non-household Sims) and `staleflagclearhh` (household, selected and unknown-scope Sims), tunings `kStaleFlagClear` / `kStaleFlagClearHousehold`. Counters 12645-12650, in the angles-D block 12640-12699 reserved by hand (`kCounterSlots` 12700). Found by the angles-D sweep of 2026-12-21 (shape `reset-unsafe-flag`, branch `tools/ea-shapes-1221d`).
 
 ## 1. EA code [verified, decompiled]
 
@@ -41,3 +41,5 @@ The `reset-unsafe-flag` rule (ea-shapes, branch `tools/ea-shapes-1221d`) gave 10
   - `InventionWorkbench.mIsMakingFrankensim`: kept on purpose so the invention can resume.
   - `LeafPile.mBeingBurned`: the pile burns.
   - `Backpack` / `Cane` / `Jetpack` `Using*`: equip toggles, not claims.
+
+**Default ON (2026-12-21).** `staleflagclear`, `staleflagclearhh` now default to ON (`kStaleFlagClear`, `kStaleFlagClearHousehold` True in the tuning XML and in `Instantiator.cs`): each restores EA's own intended behaviour (EA's own release, guard or answer path), so it ships on for every Sim. Set the tuning to False to turn it off.
