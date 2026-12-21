@@ -108,6 +108,26 @@ namespace Ts3Fixes
                 }
                 return b.Append(ctr).ToString();
             }
+            if (mode == "stale")
+            {
+                // The stale queued task (1218), on arm only (with the switch off EA rebuilds at once and no task exists): add
+                // Inspired (queues the rebuild task), hold the simulator thread past kBgtStaleUs real time so the task cannot run,
+                // then remove Inspired. That change must not fold onto the old task: dropped, counted in [kBgtFailed] with the
+                // stale reason, grid rebuilt at once. v0.3.5 folded it (folded +1) and the panel waited for the task.
+                int q0 = c[kBgtQueued], f0 = c[kBgtFolded], x0 = c[kBgtFailed];
+                sBgtLastError = null;
+                sim.BuffManager.AddElement(Sims3.Gameplay.ActorSystems.BuffNames.Inspired, Sims3.Gameplay.ActorSystems.Origin.None);
+                uint t0 = SrcNowUs();
+                while (unchecked(SrcNowUs() - t0) < kBgtStaleUs + 50000) { }
+                sim.BuffManager.RemoveElement(Sims3.Gameplay.ActorSystems.BuffNames.Inspired);
+                int q = c[kBgtQueued] - q0, f = c[kBgtFolded] - f0, x = c[kBgtFailed] - x0;
+                bool on = ShortcutOn("buffgridtick"), stale = sBgtLastError != null && sBgtLastError.StartsWith("queued rebuild did not run");
+                string v = !on ? "NOBUG" : q >= 1 && f == 0 && x == 1 && stale ? "FIXED" : f >= 1 ? "BROKEN" : "UNEXPECTED";
+                string line = "buffgridtick stale result (switch " + (on ? "on" : "off") + "): queued 9283 +" + q + ", folded 9284 +" + f + ", failed 9285 +" + x
+                    + ", stale drop " + stale + "; verdict: " + v;
+                DiagLine(line);
+                return line + ctr;
+            }
             SimDisplay d = sBgtInstance == null ? null : sBgtInstance.GetValue(null) as SimDisplay;
             Sims3.UI.ItemGrid grid = d == null || sBgtGrid == null ? null : sBgtGrid.GetValue(d) as Sims3.UI.ItemGrid;
             IHudModel model = d == null || sBgtModel == null ? null : sBgtModel.GetValue(d) as IHudModel;
