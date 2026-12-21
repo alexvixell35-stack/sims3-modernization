@@ -1,5 +1,132 @@
 [
   {
+    "id": "occultoffworld-forced",
+    "bug": "docs/2094: OccultVampire.OnRemoval returns at once for a Sim that is not instantiated, so VampireHiddenTrait, the vampire favorite food, Dental/BirthMark parts and night modifiers stay and the next load restores the vampire; OccultWerewolf.OnRemoval keeps its kMoonRise listener off-world",
+    "fix": "ts3fixes OccultOffWorld.cs: after EA's OnRemoval of an off-world Sim, do the cleanup EA's instantiated branch does",
+    "save": "Baseline-BP (needs Late Night for the vampire occult; any off-world household with a young adult or older human)",
+    "note": "Forced, vampire half (the werewolf listener only exists after the Sim was instantiated as a werewolf and then left the world; left to occultoffworld-check). Agent step repro_occultoffworld (ReproOccultOffWorldHandlers.cs): an off-world human gets EA's OccultManager.AddOccultType(Vampire) and loses it with EA's RemoveOccultType(Vampire). Trace (decompiled): OccultVampire.OnAddition adds VampireHiddenTrait whether or not CreatedSim exists; RemoveOccultType -> mOccult.OnRemoval(mOwnerDescription) -> OccultVampire.OnRemoval (hooked) returns at once on CreatedSim == null; the hook saw offWorld = true, so OowVampire runs with trait = true: off, Decide = kWould (10002++), trait left; on, kFix removes the trait (10000++). The step removes a leftover trait after reading it.",
+    "expect": "OFF: trait_left=true, occultoffworld_would +1. ON: trait_left=false, occultoffworld_vampire +1, occultoffworld_errors 0. 0 script errors.",
+    "fixesRequire": "occultoffworld_would>=1,occultoffworld_vampire>=1,occultoffworld_errors<1",
+    "regexCases": {
+      "\"occultoffworld\":false": {
+        "match": [
+          "{\"applied\":\"x\",\"occultoffworld\":false,\"occultoffworld_would\":0,\"occultoffworld_vampire\":0,\"occultoffworld_errors\":0}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"x\",\"occultoffworld\":true,\"occultoffworld_would\":0,\"occultoffworld_vampire\":0,\"occultoffworld_errors\":0}"
+        ]
+      },
+      "\"occultoffworld_would\":[1-9]": {
+        "match": [
+          "{\"applied\":\"x\",\"occultoffworld\":false,\"occultoffworld_would\":1,\"occultoffworld_vampire\":0,\"occultoffworld_errors\":0}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"x\",\"occultoffworld\":false,\"occultoffworld_would\":0,\"occultoffworld_vampire\":0,\"occultoffworld_errors\":0}"
+        ]
+      },
+      "\"occultoffworld\":true": {
+        "match": [
+          "{\"applied\":\"x\",\"occultoffworld\":true,\"occultoffworld_would\":1,\"occultoffworld_vampire\":0,\"occultoffworld_errors\":0}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"x\",\"occultoffworld\":false,\"occultoffworld_would\":1,\"occultoffworld_vampire\":0,\"occultoffworld_errors\":0}"
+        ]
+      },
+      "\"occultoffworld_vampire\":[1-9]": {
+        "match": [
+          "{\"applied\":\"x\",\"occultoffworld\":true,\"occultoffworld_would\":1,\"occultoffworld_vampire\":2,\"occultoffworld_errors\":0}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"x\",\"occultoffworld\":true,\"occultoffworld_would\":1,\"occultoffworld_vampire\":0,\"occultoffworld_errors\":0}"
+        ]
+      },
+      "\"occultoffworld_errors\":0[,}]": {
+        "match": [
+          "{\"applied\":\"x\",\"occultoffworld\":true,\"occultoffworld_would\":1,\"occultoffworld_vampire\":1,\"occultoffworld_errors\":0}",
+          "{\"occultoffworld_errors\":0}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"x\",\"occultoffworld\":true,\"occultoffworld_would\":1,\"occultoffworld_vampire\":1,\"occultoffworld_errors\":3}",
+          "{\"applied\":\"x\",\"occultoffworld\":true,\"occultoffworld_would\":1,\"occultoffworld_vampire\":1,\"occultoffworld_errors\":10}"
+        ]
+      },
+      "removed=true trait_left=true": {
+        "match": [
+          "{\"sim\":\"Ann Bee\",\"added\":true,\"removed\":true,\"trait_left\":true,\"line\":\"occultoffworld force: Ann Bee vampire added=true removed=true trait_left=true\"}"
+        ],
+        "noMatch": [
+          "{\"sim\":\"Ann Bee\",\"added\":true,\"removed\":true,\"trait_left\":false,\"line\":\"occultoffworld force: Ann Bee vampire added=true removed=true trait_left=false\"}"
+        ]
+      },
+      "removed=true trait_left=false": {
+        "match": [
+          "{\"sim\":\"Ann Bee\",\"added\":true,\"removed\":true,\"trait_left\":false,\"line\":\"occultoffworld force: Ann Bee vampire added=true removed=true trait_left=false\"}"
+        ],
+        "noMatch": [
+          "{\"sim\":\"Ann Bee\",\"added\":true,\"removed\":true,\"trait_left\":true,\"line\":\"occultoffworld force: Ann Bee vampire added=true removed=true trait_left=true\"}"
+        ]
+      }
+    },
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "occultoffworld": false
+        },
+        "mustMatch": "\"occultoffworld\":false",
+        "note": "OFF arm: switch read-back",
+        "waitS": 1
+      },
+      {
+        "cmd": "repro_occultoffworld",
+        "args": {},
+        "mustMatch": "removed=true trait_left=true",
+        "note": "OFF: EA leaves the hidden vampire trait on the off-world Sim"
+      },
+      {
+        "cmd": "patches",
+        "args": {},
+        "mustMatch": "\"occultoffworld_would\":[1-9]",
+        "note": "OFF: would-fix counted"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "occultoffworld": true
+        },
+        "mustMatch": "\"occultoffworld\":true",
+        "note": "ON arm: switch read-back",
+        "waitS": 1
+      },
+      {
+        "cmd": "repro_occultoffworld",
+        "args": {},
+        "mustMatch": "removed=true trait_left=false",
+        "note": "ON: the fix removes it"
+      },
+      {
+        "cmd": "patches",
+        "args": {},
+        "mustMatch": "\"occultoffworld_vampire\":[1-9]",
+        "note": "ON: fixed counted"
+      },
+      {
+        "cmd": "patches",
+        "args": {},
+        "mustMatch": "\"occultoffworld_errors\":0[,}]",
+        "note": "ON: errors 0"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "occultoffworld": true
+        }
+      }
+    ]
+  },
+  {
     "id": "rewind-s1-smoke-sv",
     "bug": "docs/270 §43 two-level snapshots: S1 = Sunset Valley first-visit load after Play (no skip list, born clouds no lot)",
     "fix": "harness only (queue.ts rewindAt S1)",
