@@ -98,6 +98,23 @@ export function regValue(keys: RegKey[], path: string, name: string): string | n
   return null;
 }
 
+// the values of one key, decoded (string values only)
+export function regValues(keys: RegKey[], path: string): [string, string][] {
+  const k = keys.find(x => x.path.toLowerCase() === path.toLowerCase()), out: [string, string][] = [];
+  for (const l of k?.lines ?? []) {
+    const m = /^"((?:[^"\\]|\\.)*)"="((?:[^"\\]|\\.)*)"$/.exec(l);
+    if (m) out.push([wineUnescape(m[1]), wineUnescape(m[2])]);
+  }
+  return out;
+}
+// DLL overrides that force native with no builtin fallback while no native copy exists (missing, broken link, or a Wine
+// builtin/placeholder in the old system32 and none in the game folder): these get "builtin" in the new prefix. A Wine
+// package can ship such a pair (d3dcompiler_47 = native, its file a link to the repacker's disk); the DLL then fails to
+// load, and so does anything that imports it (ApexRadiance.asi imports D3DCOMPILER_47.dll; docs/2108 §1).
+export function overrideFallbacks(overrides: [string, string][], hasNative: (dll: string) => boolean): string[] {
+  return overrides.filter(([n, v]) => v.trim().toLowerCase() === 'native' && !hasNative(n.replace(/^\*/, '').toLowerCase())).map(([n]) => n);
+}
+
 // ---- files ----
 // a Wine builtin or placeholder PE: the signature Wine writes after the DOS header
 export function isWineBuiltin(head: Buffer): boolean {
@@ -219,6 +236,16 @@ function setup(c: Ctx, desktop: string) {
     nat++; if (!c.dry) copyFileSync(src, dst);
   }
   say(`native 32-bit DLLs copied into syswow64: ${nat}`);
+  // overrides that force a native DLL nobody has: builtin instead, logged
+  const nativeIn = (dir: string, dll: string) => {
+    try {
+      const f = readdirSync(dir).find(e => e.toLowerCase() === dll + '.dll');
+      return !!f && statSync(join(dir, f)).isFile() && !isWineBuiltin(head(join(dir, f)));
+    } catch { return false; }
+  };
+  const fb = overrideFallbacks(regValues(uk, 'Software\\Wine\\DllOverrides'), d => nativeIn(os32, d) || nativeIn(bin, d));
+  for (const n of fb) wine(c, ['reg', 'add', 'HKCU\\Software\\Wine\\DllOverrides', '/v', n, '/d', 'builtin', '/f']);
+  say(fb.length ? `overrides set to builtin (native forced, no native file in the old prefix or the game folder): ${fb.join(', ')}` : 'overrides: every forced native DLL is present');
   for (const [a, d] of [['i386-windows', sw], ['x86_64-windows', join(nc, 'windows', 'system32')]] as const) {
     const s = join(c.proton, 'files', 'lib', 'vkd3d', a);
     for (const e of readdirSync(s)) if (!existsSync(join(d, e))) act(c, `vkd3d ${a}/${e}`, () => copyFileSync(join(s, e), join(d, e)));
@@ -267,6 +294,11 @@ function selfCheck() {
   assert.ok(HKLM_KEYS.some(r => r.test('Software\\Sims(Steam)\\The Sims 3')) && !HKLM_KEYS.some(r => r.test('Software\\Microsoft\\DirectX\\x')));
   const pe = Buffer.alloc(256); pe.write('MZ'); pe.write('Wine builtin DLL', 0x40, 'latin1');
   assert.ok(isWineBuiltin(pe) && !isWineBuiltin(Buffer.from('MZ\0\0This program cannot be run in DOS mode')));
+  const ov = parseWineReg('[Software\\\\Wine\\\\DllOverrides] 1\n"*d3d9"="native"\n"d3dcompiler_47"="native"\n"wininet"="native,builtin"\n"d3dx9_31"="native"\n"x"=dword:00000001\n');
+  const vals = regValues(ov, 'Software\\Wine\\DllOverrides');
+  assert.deepEqual(vals.map(v => v[0]), ['*d3d9', 'd3dcompiler_47', 'wininet', 'd3dx9_31']);
+  assert.deepEqual(overrideFallbacks(vals, d => d === 'd3d9' || d === 'd3dx9_31'), ['d3dcompiler_47']);  // native,builtin is left alone
+  assert.deepEqual(overrideFallbacks(vals, () => true), []);
   console.log('proton-wow64 self-check OK');
 }
 

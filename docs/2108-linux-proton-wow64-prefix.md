@@ -108,6 +108,10 @@ What `setup` does:
    in `Wow6432Node`. It also imports the Wine DLL overrides, Direct3D, X11 and driver values, and sets `Graphics=x11`
    when the old prefix names no graphics driver, as in the tested setup.
 5. Copies every native (non-Wine) 32-bit DLL from the old `system32` into `syswow64`: DXVK, d3dx9 and the like.
+   A DLL override that forces `native` (no builtin fallback) for a DLL with no native file (missing, a broken link, or
+   only a Wine stub, in both the old `system32` and the game folder) is set to `builtin`, and the script logs which ones.
+   The Wine package tested here forces `d3dcompiler_43` and `d3dcompiler_47` this way, and without the fallback
+   `ApexRadiance.asi` does not load (§1).
 6. Copies Proton's vkd3d DLLs.
 7. Writes `start-wow64`.
 
