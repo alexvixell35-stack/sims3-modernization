@@ -27,6 +27,7 @@ namespace Ts3Agent
     {
         static void RegisterForceGemCutGatherer() { Dispatcher.Register("gemcutgatherer_force", ForceGemCutGatherer); }
 
+        delegate void GcgMailedFn(Sims3.Gameplay.Core.Mailbox box, Sims3.Gameplay.Interfaces.IGameObject obj);  // EA's protected GetCut.MailedSuccesfully called like the game calls it, so the swapped hook runs
         static Sim sGcgSim;
         static bool sGcgAdded;
         static Gem sGcgGem;
@@ -91,8 +92,9 @@ namespace Ts3Agent
                 InteractionInstance ii = def.CreateInstance(sGcgGem, sGcgSim, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
                 if (ii == null || ii.InstanceActor != sGcgSim) throw new McpException("gemcutgatherer_force: GetCut instance not made for the Sim");
                 sGcgBase = (int[])GcgCounters().Clone(); // deltas of this one synchronous call only
-                try { mailed.Invoke(ii, new object[] { null, sGcgGem }); }
-                catch (TargetInvocationException e) { throw new McpException("gemcutgatherer_force: MailedSuccesfully threw " + (e.InnerException != null ? e.InnerException.GetType().Name + ": " + e.InnerException.Message : e.Message)); }
+                GcgMailedFn call = (GcgMailedFn)Delegate.CreateDelegate(typeof(GcgMailedFn), ii, mailed);  // bind-ok: protected override declared on GetCut, the target's own sealed class; MethodInfo.Invoke on the swapped body throws TargetException
+                try { call(null, sGcgGem); }
+                catch (Exception e) { throw new McpException("gemcutgatherer_force: MailedSuccesfully threw " + e.GetType().Name + ": " + e.Message); }
                 sGcgAfter = (int[])GcgCounters().Clone();
                 sGcgCost = sGcgGem.Cost;
                 Dictionary<string, object> t = Util.Obj();
