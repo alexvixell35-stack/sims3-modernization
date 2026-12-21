@@ -1007,7 +1007,7 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kBeeperEnd value="True" />
     <kBeeperEndHousehold value="True" />
     <kSkipWorkStale value="True" />
-    <kLocKeyRemap value="False" />
+    <kLocKeyRemap value="True" />
     <kMedAlarmNull value="True" />
     <kGoToWorkStale value="True" />
     <kSocialReplanLog value="False" />
