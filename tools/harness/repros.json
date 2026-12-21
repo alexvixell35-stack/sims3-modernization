@@ -255808,5 +255808,240 @@
         }
       }
     ]
+  },
+  {
+    "id": "vacimportdefer-force",
+    "bug": "docs/2078: at travel, TravelFixup's AddOpportunityFromTravel drops an opportunity whose Sim target of this world is not instantiated yet (its exported object id finds nothing): mOppsRemovedDuringTravelBecauseOfNullSourceOrTarget, 'one of the targets is no longer available'",
+    "fix": "ts3fixes EaVacation.cs vacimportfix (kVacImportFix, default off): the import call is held until that Sim is instantiated (kSimInstantiated) or a final try after 30 sim-minutes imports it by description",
+    "save": "Baseline-BP-Spring (any world with a living Sim description that has no Sim yet)",
+    "note": "Case trace: TravelFixup builds the target propagate info from MiniSimDescription.Find(TargetSimDescriptionId) and calls AddOpportunityFromTravel; with OriginalTarget.ObjectId valid and of this world EA takes ConvertGuidToObject (null for a Sim not instantiated), so it skips the propagate-info branch and SetupTargets (target is not null), and with TargetData set it adds the opportunity to mOppsRemovedDuringTravelBecauseOfNullSourceOrTarget and returns false; no later fallback. The force calls that EA method for the active Sim with the same export info (target id that finds nothing, target description alive with no Sim, source = the Sim's own id so SetupSource is not needed), on opportunities in categories the Sim does not hold (EA's same-category cancel never runs). Off: EA drops it (removed list +1, taken off again: no notice), would 25120 up. On: deferred (9905 up, one entry waiting), then undo takes the entry and its alarm off (no import later). Built 2026-12-21 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off would 25120 up; on fixed 9905 up; errors 9909 = 0.",
+    "switches": [
+      "vacimportfix"
+    ],
+    "steps": [
+      {
+        "cmd": "setup_sims",
+        "args": {
+          "sims": [
+            "active"
+          ]
+        },
+        "setup": true,
+        "waitS": 3,
+        "note": "the active Sim (its opportunity manager imports)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "vacimportfix": false
+        },
+        "waitS": 1,
+        "note": "arm off",
+        "mustMatch": "\"vacimportfix\":false"
+      },
+      {
+        "cmd": "vacimportfix_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: the active Sim, a living Sim description of this world with no Sim, opportunities in categories the Sim does not hold",
+        "mustMatch": "\"candidates\":[1-9]"
+      },
+      {
+        "cmd": "vacimportfix_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: EA AddOpportunityFromTravel with the export info TravelFixup would see (target id finds nothing, target description alive)",
+        "mustMatch": "\"tried\":[1-9]"
+      },
+      {
+        "cmd": "vacimportfix_force",
+        "args": {
+          "op": "read"
+        },
+        "waitS": 1,
+        "note": "off arm verdict",
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.VacImportDeferCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "vacimportfix": true
+        },
+        "waitS": 1,
+        "note": "arm on",
+        "mustMatch": "\"vacimportfix\":true"
+      },
+      {
+        "cmd": "vacimportfix_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: the active Sim, a living Sim description of this world with no Sim, opportunities in categories the Sim does not hold",
+        "mustMatch": "\"candidates\":[1-9]"
+      },
+      {
+        "cmd": "vacimportfix_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: EA AddOpportunityFromTravel with the export info TravelFixup would see (target id finds nothing, target description alive)",
+        "mustMatch": "\"tried\":[1-9]"
+      },
+      {
+        "cmd": "vacimportfix_force",
+        "args": {
+          "op": "read"
+        },
+        "waitS": 1,
+        "note": "on arm verdict",
+        "mustMatch": "\\(switch on\\).*verdict: FIXED"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.VacImportDeferCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "vacimportfix_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "the deferred test import off the wait list, its alarm removed (no import later)",
+        "mustMatch": "\"undone\":1}"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "vacimportfix": false
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "vacimportfix_force",
+        "args": {
+          "op": "undo"
+        },
+        "optional": true,
+        "note": "deferred test import removed if a step failed"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "vacimportfix": false
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\"candidates\":[1-9]": {
+        "match": [
+          "{\"sim\":\"Ann Lee\",\"target\":\"Bo Ray\",\"candidates\":25}"
+        ],
+        "noMatch": [
+          "{\"sim\":\"Ann Lee\",\"target\":\"Bo Ray\",\"candidates\":0}",
+          "vacimportfix_force: every living Sim description of this world has a Sim (none waits to be instantiated)"
+        ]
+      },
+      "\"tried\":[1-9]": {
+        "match": [
+          "{\"guid\":\"CareerOpp_A\",\"tried\":2,\"returned\":false,\"dropped\":1}"
+        ],
+        "noMatch": [
+          "{\"guid\":\"CareerOpp_A\",\"tried\":0,\"returned\":false,\"dropped\":0}",
+          "vacimportfix_force: run op setup first"
+        ]
+      },
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "vacimportfix force (switch off): Ann Lee imports CareerOpp_A with target Bo Ray (alive, not instantiated) after 2 tries; EA dropped as a missing target 1, would 2, deferred 0, waiting 0, errors 0; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "vacimportfix force (switch on): Ann Lee imports CareerOpp_A with target Bo Ray (alive, not instantiated) after 1 tries; EA dropped as a missing target 0, would 0, deferred 1, waiting 1, errors 0; verdict: FIXED",
+          "vacimportfix force (switch off): Ann Lee imports CareerOpp_A with target Bo Ray (alive, not instantiated) after 2 tries; EA dropped as a missing target 1, would 2, deferred 0, waiting 0, errors 0; verdict: NOBUG"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "vacimportfix force (switch on): Ann Lee imports CareerOpp_A with target Bo Ray (alive, not instantiated) after 1 tries; EA dropped as a missing target 0, would 0, deferred 1, waiting 1, errors 0; verdict: FIXED"
+        ],
+        "noMatch": [
+          "vacimportfix force (switch off): Ann Lee imports CareerOpp_A with target Bo Ray (alive, not instantiated) after 2 tries; EA dropped as a missing target 1, would 2, deferred 0, waiting 0, errors 0; verdict: BROKEN",
+          "vacimportfix force (switch on): Ann Lee imports CareerOpp_A with target Bo Ray (alive, not instantiated) after 1 tries; EA dropped as a missing target 0, would 0, deferred 1, waiting 1, errors 0; verdict: NOBUG"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "vacimportfix result (switch off): would 25120=2, fixed 9905=0, errors 9909=0, retried 9906=0, final 9907=0, not here 9908=0, waiting 0"
+        ],
+        "noMatch": [
+          "vacimportfix result (switch on): would 25120=2, fixed 9905=1, errors 9909=0, retried 9906=0, final 9907=0, not here 9908=0, waiting 1",
+          "vacimportfix result (switch off): would 25120=0, fixed 9905=0, errors 9909=0, retried 9906=0, final 9907=0, not here 9908=0, waiting 0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "vacimportfix result (switch on): would 25120=2, fixed 9905=1, errors 9909=0, retried 9906=0, final 9907=0, not here 9908=0, waiting 1"
+        ],
+        "noMatch": [
+          "vacimportfix result (switch off): would 25120=2, fixed 9905=0, errors 9909=0, retried 9906=0, final 9907=0, not here 9908=0, waiting 0",
+          "vacimportfix result (switch on): would 25120=2, fixed 9905=1, errors 9909=1, retried 9906=0, final 9907=0, not here 9908=0, waiting 1",
+          "vacimportfix result (switch on): would 25120=3, fixed 9905=0, errors 9909=0, retried 9906=0, final 9907=0, not here 9908=0, waiting 0"
+        ]
+      },
+      "\"undone\":1}": {
+        "match": [
+          "{\"undone\":1}"
+        ],
+        "noMatch": [
+          "{\"undone\":0}",
+          "{\"undone\":12}"
+        ]
+      },
+      "\"vacimportfix\":false": {
+        "match": [
+          "{\"vacimportfix\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"vacimportfix\":true}"
+        ]
+      },
+      "\"vacimportfix\":true": {
+        "match": [
+          "{\"vacimportfix\":true}"
+        ],
+        "noMatch": [
+          "{\"vacimportfix\":false}"
+        ]
+      }
+    }
   }
 ]

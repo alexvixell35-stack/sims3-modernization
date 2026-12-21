@@ -37,7 +37,7 @@ finds no object, and whose description exists, is alive and has no Sim (`DeferVe
 Ids that find an object, other worlds and missing ids are EA's code (or row 7's refresh) as before. In memory only:
 a save inside the wait does not keep the deferred import (at most 30 sim-minutes; a limit, listed for the game run).
 Counters: [9905] imports deferred, [9906] retried on the Sim's instantiation, [9907] final tries, [9908] ids dropped
-(not-here import), [9909] errors.
+(not-here import), [9909] errors, [25120] would defer (switch off, EA dropped it; block `fixes-25120`).
 
 ## 3. Checks
 
@@ -47,3 +47,9 @@ Counters: [9905] imports deferred, [9906] retried on the Sim's instantiation, [9
 - Repro `vacimportdefer-check`: hook and switch read back, waiting imports and counters (`Fixes.VacImportDeferCheck`).
   The live case: a trip to a destination where an accepted opportunity's Sim target lives and is not loaded on arrival.
   Off: the notice at once; on: [9905] +1, then [9906] or [9907], no notice while the description lives.
+- Forced repro `vacimportdefer-force`, queue `tools/harness/queues/force-pr1168-1221.json`. The agent step
+  `vacimportfix_force` calls EA's `AddOpportunityFromTravel` for the active Sim with the export info `TravelFixup` would
+  see: a target id that finds nothing and a living target description with no Sim. Off: EA drops it as a missing target
+  and the new would counter [25120] goes up (the test runs read-only with the switch off). On: [9905] goes up and the
+  import waits; the step then takes the test entry off again. `VacImportDeferCheck("result")` writes one line to
+  ts3native.log. Built from code, not yet run in game.

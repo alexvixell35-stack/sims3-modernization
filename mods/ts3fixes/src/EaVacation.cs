@@ -458,6 +458,7 @@ namespace Ts3Fixes
                 ShortcutLog("vacimportfix defer: " + guid + " for " + mgr.Actor.FullName + ": a Sim target of this world is not instantiated yet, import deferred");
                 return true;
             }
+            catch (ResetException) { throw; }
             catch (Exception) { PatchCounters()[9909]++; return false; }
         }
 
@@ -477,6 +478,7 @@ namespace Ts3Fixes
                     }
                 }
             }
+            catch (ResetException) { throw; }
             catch (Exception) { PatchCounters()[9909]++; }
             if (sVacDefer.Count > 0) return ListenerAction.Keep;
             sVacDeferListener = null;
@@ -493,16 +495,29 @@ namespace Ts3Fixes
             bool was = sVacFinal;
             sVacFinal = final;
             try { v.Mgr.AddOpportunityFromTravel(v.Info, v.Guid, v.Src, v.Tgt, v.Chain, v.AllowReject); }
+            catch (ResetException) { throw; }
             catch (Exception) { PatchCounters()[9909]++; }
             finally { sVacFinal = was; }
         }
 
         // Agent check (repro vacimportdefer-check): the switch, the deferred imports waiting now and the counters.
+        // "result": one line "vacimportfix result (switch on|off): would 25120=, fixed 9905=, errors 9909=, retried 9906=, final 9907=,
+        // not here 9908=, waiting n" for the defer path (also to ts3native.log).
+        const int kVacDeferWould = 25120;  // a Sim target/source not instantiated yet, seen with the switch off (EA's import ran)
         public static string VacImportDeferCheck(string what)
         {
             int[] c = PatchCounters();
+            if (what == "result")
+            {
+                string line = "vacimportfix result (switch " + (ShortcutOn("vacimportfix") ? "on" : "off") + "): would " + kVacDeferWould + "=" + c[kVacDeferWould]
+                    + ", fixed 9905=" + c[9905] + ", errors 9909=" + c[9909] + ", retried 9906=" + c[9906] + ", final 9907=" + c[9907]
+                    + ", not here 9908=" + c[9908] + ", waiting " + sVacDefer.Count;
+                DiagLine(line);
+                return line;
+            }
             return "vacimportfix defer " + what + ": hooks=" + EpSwapCount(typeof(VacImportHook)) + "/1 switch=" + (ShortcutOn("vacimportfix") ? 1 : 0)
-                + " waiting=" + sVacDefer.Count + " deferred=" + c[9905] + " retried=" + c[9906] + " final=" + c[9907] + " notHere=" + c[9908] + " errors=" + c[9909];
+                + " waiting=" + sVacDefer.Count + " deferred=" + c[9905] + " retried=" + c[9906] + " final=" + c[9907] + " notHere=" + c[9908] + " errors=" + c[9909]
+                + " would=" + c[kVacDeferWould];
         }
 
         public class VacImportHook
@@ -513,10 +528,16 @@ namespace Ts3Fixes
                 if (states != null && ShortcutOn("vaclistenerpad")) VacPad(exportInfo, guid);
                 try
                 {
-                    if (exportInfo == null || !ShortcutOn("vacimportfix")) return AddOrig(exportInfo, guid, source, target, opportunityChain, allowReject);
-                    // defer (docs/2078): a Sim target or source of this world that is not instantiated yet
+                    if (exportInfo == null) return AddOrig(exportInfo, guid, source, target, opportunityChain, allowReject);
+                    // defer (docs/2078): a Sim target or source of this world that is not instantiated yet. The test is read-only
+                    // and runs on and off (one per imported opportunity at travel): off, a case is counted (would) and EA's import runs.
                     int dv = EaVacationCore.Combine(VacDeferOf(exportInfo.OriginalTarget, exportInfo.TargetSimDescriptionId),
                         VacDeferOf(exportInfo.OriginalSource, exportInfo.SourceSimDescriptionId));
+                    if (!ShortcutOn("vacimportfix"))
+                    {
+                        if (dv == EaVacationCore.kImportDefer) PatchCounters()[kVacDeferWould]++;
+                        return AddOrig(exportInfo, guid, source, target, opportunityChain, allowReject);
+                    }
                     if (dv == EaVacationCore.kImportDefer
                         && VacDeferAdd((OpportunityManager)(object)this, exportInfo, guid, source, target, opportunityChain, allowReject)) return true;
                     if (dv == EaVacationCore.kImportNotHere)
