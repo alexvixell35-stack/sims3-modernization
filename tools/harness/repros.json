@@ -255753,5 +255753,191 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "maidinappropriatereg-force",
+    "bug": "MaidSituation.InappropriateActions drops its cached action list only on not alone -> alone: after the family comes home the inappropriate maid keeps her alone-only list (docs/2510 sibling)",
+    "fix": "maidinappropriatereg (default on): the getter hook also drops the list on alone -> not alone; EA's body rebuilds it from the not-alone list",
+    "save": "Baseline-SV-Spring",
+    "note": "Case trace: MaidSituation.get_InappropriateActions sets flag = Maid.MaidIsAlone (any young adult or older non-service Sim on the lot but the worker makes it false), clears the list only when flag && !mMaidWasAlone, then rebuilds only when the list is null or empty; there is no other fallback, so a non-empty cached alone list with mMaidWasAlone true and an adult at home is returned as is. The force step builds exactly that state on a constructor-less MaidSituation on the active household's home lot (active Sim teleported home) and reads the getter. Built 2026-12-21 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. off: would 14250 >= 1, fixed 13241 +0. on: fixed 13241 >= 1, getter returns a new list of the not-alone size.",
+    "switches": [
+      "maidinappropriatereg"
+    ],
+    "steps": [
+      {
+        "cmd": "setup_sims",
+        "setup": true,
+        "args": {
+          "sims": [
+            "active"
+          ],
+          "near": "@household.LotHome",
+          "autonomy": false
+        },
+        "waitS": 5,
+        "note": "the active Sim home: an adult on the maid's lot (MaidIsAlone false)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "maidinappropriatereg": false
+        },
+        "waitS": 1,
+        "note": "off arm: EA's code runs (hook stays installed)",
+        "mustMatch": "\\\"maidinappropriatereg\\\":false"
+      },
+      {
+        "cmd": "maidinappropriatereg_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a constructor-less MaidSituation on the home lot, cached alone list, mMaidWasAlone true, family home"
+      },
+      {
+        "cmd": "maidinappropriatereg_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: EA's InappropriateActions getter once"
+      },
+      {
+        "cmd": "maidinappropriatereg_force",
+        "args": {
+          "op": "read"
+        },
+        "note": "off arm verdict",
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MaidInappropriateRegCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "note": "off arm counters: would counted",
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "maidinappropriatereg": true
+        },
+        "waitS": 1,
+        "note": "on arm",
+        "mustMatch": "\\\"maidinappropriatereg\\\":true"
+      },
+      {
+        "cmd": "maidinappropriatereg_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a constructor-less MaidSituation on the home lot, cached alone list, mMaidWasAlone true, family home"
+      },
+      {
+        "cmd": "maidinappropriatereg_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: EA's InappropriateActions getter once"
+      },
+      {
+        "cmd": "maidinappropriatereg_force",
+        "args": {
+          "op": "read"
+        },
+        "note": "on arm verdict",
+        "mustMatch": "\\(switch on\\).*verdict: FIXED"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MaidInappropriateRegCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "note": "on arm counters: fixed counted, errors 0",
+        "mustMatch": "\\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*, errors \\d+=0\\b"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "maidinappropriatereg": true
+        },
+        "waitS": 1,
+        "note": "back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "maidinappropriatereg": true
+        },
+        "waitS": 1
+      }
+    ],
+    "regexCases": {
+      "\\\"maidinappropriatereg\\\":false": {
+        "match": [
+          "{\"applied\":1,\"maidinappropriatereg\":false}"
+        ],
+        "noMatch": [
+          "{\"applied\":1,\"maidinappropriatereg\":true}"
+        ]
+      },
+      "\\\"maidinappropriatereg\\\":true": {
+        "match": [
+          "{\"applied\":1,\"maidinappropriatereg\":true}"
+        ],
+        "noMatch": [
+          "{\"applied\":1,\"maidinappropriatereg\":false}"
+        ]
+      },
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "maidinappropriatereg force (switch off): family home on Keaton House (Ann Keaton home), getter returned the cached alone list; would 14250 +1, fixed 13241 +0, errors 13242 +0; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "maidinappropriatereg force (switch on): family home on Keaton House (Ann Keaton home), getter returned a new list of 3 (not-alone list 3); would 14250 +0, fixed 13241 +1, errors 13242 +0; verdict: FIXED",
+          "maidinappropriatereg force (switch off): family home on Keaton House (Ann Keaton home), getter returned the cached alone list; would 14250 +1, fixed 13241 +0, errors 13242 +0; verdict: NOBUG"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "maidinappropriatereg force (switch on): family home on Keaton House (Ann Keaton home), getter returned a new list of 3 (not-alone list 3); would 14250 +0, fixed 13241 +1, errors 13242 +0; verdict: FIXED"
+        ],
+        "noMatch": [
+          "maidinappropriatereg force (switch off): family home on Keaton House (Ann Keaton home), getter returned the cached alone list; would 14250 +1, fixed 13241 +0, errors 13242 +0; verdict: BROKEN",
+          "maidinappropriatereg force (switch on): family home on Keaton House (Ann Keaton home), getter returned a new list of 3 (not-alone list 3); would 14250 +0, fixed 13241 +1, errors 13242 +0; verdict: NOBUG"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "maidinappropriatereg result (switch off): would 14250=1, fixed 13241=0, errors 13242=0, registered 13240=3"
+        ],
+        "noMatch": [
+          "maidinappropriatereg result (switch on): would 14250=1, fixed 13241=1, errors 13242=0, registered 13240=3",
+          "maidinappropriatereg result (switch off): would 14250=0, fixed 13241=0, errors 13242=0, registered 13240=3"
+        ]
+      },
+      "\\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "maidinappropriatereg result (switch on): would 14250=1, fixed 13241=1, errors 13242=0, registered 13240=3"
+        ],
+        "noMatch": [
+          "maidinappropriatereg result (switch off): would 14250=1, fixed 13241=0, errors 13242=0, registered 13240=3",
+          "maidinappropriatereg result (switch on): would 14250=1, fixed 13241=0, errors 13242=0, registered 13240=3",
+          "maidinappropriatereg result (switch on): would 14250=1, fixed 13241=1, errors 13242=2, registered 13240=3"
+        ]
+      }
+    }
   }
 ]

@@ -6,10 +6,11 @@ using Sims3.Gameplay.Objects.CookingObjects;
 using Sims3.Gameplay.Objects.Plumbing;
 using Sims3.Gameplay.Objects.Seating;
 using Sims3.Gameplay.Services;
+using Sims3.SimIFace;
 
 namespace Ts3Fixes
 {
-    // maidinappropriatereg (tuning kMaidInappropriateReg, off by default; docs/2510). EA bug fix.
+    // maidinappropriatereg (tuning kMaidInappropriateReg, on by default; docs/2510). EA bug fix.
     //
     // [verified, decompiled] An inappropriate maid (Maid.kChanceToBeInappropriate) picks her BeInappropriate action from
     // Maid.InappropriateActionsWhenAlone / WhenNotAlone. Each action adds itself from a static constructor of its
@@ -27,11 +28,11 @@ namespace Ts3Fixes
     // otherwise). Maids are never household Sims; no player order is touched.
     //
     // Counters: [13240] ForceDefinition static constructors run at load (3 expected), [13241] cached list dropped on
-    // alone -> not alone, [13242] errors.
+    // alone -> not alone, [13242] errors, [14250] would: the switch is off and EA keeps the alone list on alone -> not alone.
     // Check: MaidInappropriateRegChecks.cs.
     public static partial class Fixes
     {
-        const int kMirRegistered = 13240, kMirDropped = 13241, kMirErrors = 13242;
+        const int kMirRegistered = 13240, kMirDropped = 13241, kMirErrors = 13242, kMirWould = 14250;
 
         static readonly FieldInfo sMirList = typeof(MaidSituation).GetField("mInappropriateActions", kInstAll);
         static readonly FieldInfo sMirWasAlone = typeof(MaidSituation).GetField("mMaidWasAlone", kInstAll);
@@ -80,7 +81,8 @@ namespace Ts3Fixes
         {
             public List<Maid.ActionFinder> GetHook()
             {
-                if (!ShortcutOn("maidinappropriatereg")) return GetOrig();
+                // The detection is read-only (EA's own MaidIsAlone and two field reads), so it also runs with the switch
+                // off to count the case EA keeps (would).
                 try
                 {
                     MaidSituation me = (MaidSituation)(object)this;
@@ -88,10 +90,12 @@ namespace Ts3Fixes
                     bool wasAlone = (bool)sMirWasAlone.GetValue(me);
                     if (!alone && wasAlone && sMirList.GetValue(me) != null)
                     {
+                        if (!ShortcutOn("maidinappropriatereg")) { PatchCounters()[kMirWould]++; return GetOrig(); }
                         sMirList.SetValue(me, null);  // EA's body rebuilds it from the not-alone list
                         PatchCounters()[kMirDropped]++;
                     }
                 }
+                catch (ResetException) { throw; }
                 catch (Exception) { PatchCounters()[kMirErrors]++; }
                 return GetOrig();
             }

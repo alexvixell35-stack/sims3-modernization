@@ -14171,6 +14171,16 @@
       "what": "maidinappropriatereg 13240-13249 (registered / list dropped / errors; 13243-13249 spare)",
       "at": "2026-12-21T23:30:00.000Z",
       "worktree": "<worktree>"
+    },
+    {
+      "id": "fixes-14250",
+      "kind": "fixes",
+      "from": 14250,
+      "to": 14259,
+      "by": "svc-build-1221",
+      "what": "maidinappropriatereg 14250-14259 (would (switch off, EA keeps the alone list on alone -> not alone); 14251-14259 spare)",
+      "at": "2026-12-21T23:45:00.000Z",
+      "worktree": "<worktree>"
     }
   ]
 }

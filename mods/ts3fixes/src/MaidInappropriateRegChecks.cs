@@ -8,12 +8,18 @@ namespace Ts3Fixes
         // MaidInappropriateRegCheck run: rows for the cache-drop rule; live: the sizes of Maid's two action lists (EA without
         //   the fix: at most 1 alone (Computer chat) and 2 not alone (brush teeth, fridge snack), fewer until those types are
         //   touched; with it: nap and bubble bath added alone, lick clean added not alone).
-        //   result  counters 13240-13242
+        //   result  one line (also written to ts3native.log): would 14250, fixed 13241 (list dropped), errors 13242, registered 13240
         public static object MaidInappropriateRegCheck(string what)
         {
             int[] c = PatchCounters();
             string counters = "maidinappropriatereg: registered 13240=" + c[13240] + ", list dropped 13241=" + c[13241] + ", errors 13242=" + c[13242];
-            if (what == "result") return counters;
+            if (what == "result")
+            {
+                string line = "maidinappropriatereg result (switch " + (ShortcutOn("maidinappropriatereg") ? "on" : "off") + "): would 14250=" + c[14250]
+                    + ", fixed 13241=" + c[13241] + ", errors 13242=" + c[13242] + ", registered 13240=" + c[13240];
+                DiagLine(line);
+                return line;
+            }
             if (what != "run") return "maidinappropriatereg <run|result>";
             bool on = ShortcutOn("maidinappropriatereg");
             bool rows = MirDrop(true, false, false) && !MirDrop(false, true, false) && MirDrop(false, true, true)

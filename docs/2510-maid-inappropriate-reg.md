@@ -41,6 +41,11 @@ Source `mods/ts3fixes/src/MaidInappropriateReg.cs`, check `Fixes.MaidInappropria
 3. Family comes home during the visit, force `BeInappropriate` again: on arm counter 13241 counts and only not-alone
    actions are picked.
 
+Committed proof: repro `maidinappropriatereg-force`, queue `tools/harness/queues/force-maidinappropriatereg-1221.json`.
+It forces step 3 with the agent step `maidinappropriatereg_force`: a maid who was alone, family home, then EA's getter.
+Counters: would 14250 (switch off, EA keeps the alone list), fixed 13241, errors 13242. The registration at load
+(13240) cannot be shown off at runtime: it happens once at load. Built from code, not yet run in game.
+
 ## Notes
 
 - No overlap found in the repo, NRaas or the simler90 method list.
