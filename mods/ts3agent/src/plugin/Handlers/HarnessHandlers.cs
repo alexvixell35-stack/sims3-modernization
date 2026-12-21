@@ -27,6 +27,7 @@ namespace Ts3Agent
             Dispatcher.Register("world_households", WorldHouseholds);
             Dispatcher.Register("houseboats", Houseboats);
             RegisterRepro();
+            RegisterReproCooldownLoss(); // ReproCooldownLossHandlers.cs, repro-1221 conventioncooldown / deflectcooldown
             RegisterRare();
             RegisterRareVehicles();
             RegisterVehicleCensus(); // VehicleCensusHandlers.cs, docs/544

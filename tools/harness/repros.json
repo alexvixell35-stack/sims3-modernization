@@ -255753,5 +255753,150 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "conventioncooldown-forced",
+    "bug": "A Fortune Teller's psychic convention (or Game Developer's game convention) cooldown flag stays true for good when the Sim object that owned its 2-day clearing alarm is re-created (trip return), so Hold Convention stays greyed (docs/2155)",
+    "fix": "ts3fixes ConventionCooldown.cs: conventioncooldown (+hh), docs/2155",
+    "save": "Baseline-BP (Bridgeport; Showtime installed for the Fortune Teller career)",
+    "note": "Case trace (ilspycmd): FortuneTellerCareer.OnConventionCompleted sets mPsychicConventionOnCooldown and adds the clearing alarm with OwnerSim.AddAlarm (AlarmManager.Global, owner = the Sim object); CompletePsychicConventionCooldown is the only clear. Sim.Destroy -> AlarmManager.OnDispose drops that alarm; SimDescription.Instantiate makes a new Sim object, the career (and flag) stays. The getter get_PsychicConventionOnCooldown is then true with no pending alarm of the owner: the hook's stale test is true. Off: would 10951 +1, EA's true kept. On: EA's callback clears the flag, fixed 10950 +1. The step uses a fresh NPC (not household), so conventioncooldownhh does not gate it. No fallback in EA clears the flag elsewhere. Built 2026-12-21 from code, not yet run in game.",
+    "expect": "OFF arm: conventioncooldown_would >= 1, EA's behaviour kept; ON arm: conventioncooldown_fixed >= 1; conventioncooldown_errors 0. Built from code (repro-1221), not yet run in game.",
+    "fixesRequire": "conventioncooldown_would>=1,conventioncooldown_fixed>=1,conventioncooldown_errors<1",
+    "regexCases": {
+      "\"conventioncooldown\":false": {
+        "match": [
+          "{\"applied\":\"x\",\"conventioncooldown\":false,\"conventioncooldown_errors\":0}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"x\",\"conventioncooldown\":true,\"conventioncooldown_errors\":0}"
+        ]
+      },
+      "\"before\":true": {
+        "match": [
+          "{\"kind\":\"convention\",\"sim\":\"A B\",\"career\":\"FortuneTellerCareer\",\"before\":true,\"recreated\":true,\"stale_read\":true}"
+        ],
+        "noMatch": [
+          "{\"kind\":\"convention\",\"sim\":\"A B\",\"career\":\"FortuneTellerCareer\",\"before\":false,\"recreated\":true,\"stale_read\":false}"
+        ]
+      },
+      "\"conventioncooldown_would\":[1-9]": {
+        "match": [
+          "{\"applied\":\"\",\"conventioncooldown_would\":1,\"conventioncooldown_errors\":0}",
+          "{\"conventioncooldown_would\":12}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"\",\"conventioncooldown_would\":0,\"conventioncooldown_errors\":0}"
+        ]
+      },
+      "\"conventioncooldown\":true": {
+        "match": [
+          "{\"applied\":\"x\",\"conventioncooldown\":true,\"conventioncooldown_errors\":0}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"x\",\"conventioncooldown\":false,\"conventioncooldown_errors\":0}"
+        ]
+      },
+      "\"conventioncooldown_fixed\":[1-9]": {
+        "match": [
+          "{\"applied\":\"\",\"conventioncooldown_fixed\":1,\"conventioncooldown_errors\":0}",
+          "{\"conventioncooldown_fixed\":12}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"\",\"conventioncooldown_fixed\":0,\"conventioncooldown_errors\":0}"
+        ]
+      },
+      "\"conventioncooldown_errors\":0[,}]": {
+        "match": [
+          "{\"conventioncooldown_fixed\":1,\"conventioncooldown_errors\":0,\"x\":1}",
+          "{\"conventioncooldown_errors\":0}"
+        ],
+        "noMatch": [
+          "{\"conventioncooldown_fixed\":1,\"conventioncooldown_errors\":3}",
+          "{\"conventioncooldown_errors\":10}"
+        ]
+      }
+    },
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "conventioncooldown": false,
+          "conventioncooldownhh": false
+        },
+        "note": "OFF arm: switch read-back (hh switch off too)",
+        "mustMatch": "\"conventioncooldown\":false",
+        "waitS": 1,
+        "max": 300
+      },
+      {
+        "cmd": "repro_cooldownloss",
+        "args": {
+          "kind": "convention"
+        },
+        "note": "OFF arm: fresh NPC Fortune Teller holds a convention (EA's OnConventionCompleted), then its Sim object is destroyed and re-instantiated; the getter is read once",
+        "mustMatch": "\"before\":true",
+        "hollow": "the convention cooldown was not set before the re-creation",
+        "waitS": 1,
+        "max": 300
+      },
+      {
+        "cmd": "patches",
+        "args": {},
+        "note": "OFF: would-fix counted, EA's behaviour kept",
+        "mustMatch": "\"conventioncooldown_would\":[1-9]",
+        "waitS": 1,
+        "max": 300
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "conventioncooldown": true,
+          "conventioncooldownhh": true
+        },
+        "note": "ON arm: switch read-back",
+        "mustMatch": "\"conventioncooldown\":true",
+        "waitS": 1,
+        "max": 300
+      },
+      {
+        "cmd": "repro_cooldownloss",
+        "args": {
+          "kind": "convention"
+        },
+        "note": "ON arm: fresh NPC Fortune Teller holds a convention (EA's OnConventionCompleted), then its Sim object is destroyed and re-instantiated; the getter is read once (fresh state)",
+        "mustMatch": "\"before\":true",
+        "hollow": "the convention cooldown was not set before the re-creation",
+        "waitS": 1,
+        "max": 300
+      },
+      {
+        "cmd": "patches",
+        "args": {},
+        "note": "ON: fixed counted",
+        "mustMatch": "\"conventioncooldown_fixed\":[1-9]",
+        "waitS": 1,
+        "max": 300
+      },
+      {
+        "cmd": "patches",
+        "args": {},
+        "note": "ON: errors 0",
+        "mustMatch": "\"conventioncooldown_errors\":0[,}]",
+        "waitS": 1,
+        "max": 300
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "conventioncooldown": true,
+          "conventioncooldownhh": true
+        },
+        "note": "back to the branch defaults (Instantiator.cs)",
+        "waitS": 1,
+        "max": 300
+      }
+    ]
   }
 ]
