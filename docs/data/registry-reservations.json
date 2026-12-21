@@ -14171,6 +14171,16 @@
       "what": "cakeageup 13470-13472 (13470 cake freed after a refused or dropped age-up, 13471 cake freed after an aborted age-up, 13472 errors)",
       "at": "2026-12-21T23:30:00.000Z",
       "worktree": "<worktree>"
+    },
+    {
+      "id": "fixes-14220",
+      "kind": "fixes",
+      "from": 14220,
+      "to": 14229,
+      "by": "svc-build-1221",
+      "what": "cakeageup 14220-14229 (14220 would: switch off at runtime, cake left reserved by EA; 14221-14229 spare)",
+      "at": "2026-12-21T23:30:00.000Z",
+      "worktree": "<worktree>"
     }
   ]
 }

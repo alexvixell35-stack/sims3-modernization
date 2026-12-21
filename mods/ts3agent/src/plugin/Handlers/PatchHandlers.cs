@@ -371,6 +371,7 @@ namespace Ts3Agent
             for (int i = 4017; i < 4036 && i < c.Length; i++) r["slot" + i] = c[i]; // docs/500: playpenflags 4017-4019, voodoobindwait 4020-4022, saunawoohoopreg 4023-4025, lotentrypet 4026-4029, horselotentry 4030-4035
             for (int i = 1345; i < 1370 && i < c.Length; i++) r["slot" + i] = c[i]; // fightorphanwait 1345-1347, poolnolane 1348-1350, venuepicktime 1353-1356, venuepickfast 1357-1359, autonomyfailcooldown 1360-1369
             if (c.Length > 5474) r["rffLearnedLeft"] = c[5474]; // routefailflagfix: burnttilefloor's learned tiles left out of a mop run's next-tile pick
+            if (c.Length > 14220) { r["cakeageup_would"] = c[14220]; r["cakeageup_fixed_refused"] = c[13470]; r["cakeageup_fixed_aborted"] = c[13471]; r["cakeageup_errors"] = c[13472]; } // CakeAgeUp.cs
             if (c.Length > 5473) { r["afchh_refused"] = c[5470]; r["afchh_would"] = c[5471]; r["afchh_cooldowns"] = c[5472]; r["afchh_all_targets"] = c[5473]; r["afchh_failures"] = c[1364]; r["afchh_errors"] = c[1365]; } // autonomyfailcooldownhh (AutonomyFailCooldown.cs): household rows; failures = household route failures seen (1364), errors shared with autonomyfailcooldown (1365)
             for (int i = 1374; i < 1376 && i < c.Length; i++) r["slot" + i] = c[i]; // autonomyfailcooldown follow-up: search type None not recorded 1374, NPC pianist breaks 1375
             for (int i = 1500; i < 1508 && i < c.Length; i++) r["slot" + i] = c[i]; // commodmapfast 1500-1507 (CommodMapFast.cs, docs/313)

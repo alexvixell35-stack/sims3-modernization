@@ -255753,5 +255753,205 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "cakeageup-force",
+    "bug": "A birthday cake whose age-up is refused (transform buff, a refusing situation, pregnancy, an AgeUp already queued) or aborts stays reserved for that Sim (Cake.mBirthdaySim set, not served): no Have Birthday For, no Grab a Slice, no Clean Up until it spoils or is reset (docs/2547)",
+    "fix": "ts3fixes CakeAgeUp.cs: cakeageup (default ON, restores EA intent): after EA's AgeUp.Execute for a cake with no AgeUp carrying the cake's callback queued, and after AgeUp.Cleanup of a cake AgeUp that did not age the Sim, the unserved cake on the Sim's lot reserved for that Sim gets mBirthdaySim = null, as Cake.DoReset does",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: CelebrateBirthday calls Cake.SetPreBirthdaySitution (mBirthdaySim = the Sim) and then AgeUp.Execute(desc, true, true, ServeCake). AgeUp.Execute returns with no AgeUp queued and without calling ServeCake when the Sim is pregnant, a situation's CanSimAgeUp refuses, or BuffManager.HasTransformBuff() (Cake.CanSimAgeUp tests none of the buff); EA has no other path that clears mBirthdaySim except Cake.DoReset, so the cake stays reserved. The agent step cakeageup_force makes that state with EA's own calls: a FoodBirthdayCake (CreateObjectOutOfWorld, as BarAdvanced) 1 m in front of the active Sim, mBirthdaySim = the Sim (the first line of SetPreBirthdaySitution, guest queueing skipped), a transform buff (FeelingBlue or the next EA accepts), then EA's AgeUp.Execute as CelebrateBirthday calls it; the buff is removed right after. Built 2026-12-21 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (cake still reserved, no AgeUp queued), would 14220 +1. on: 'verdict: FIXED' (reservation cleared), fixed 13470 +1. errors 13472 = 0",
+    "switches": [
+      "cakeageup"
+    ],
+    "steps": [
+      {
+        "cmd": "setup_sims",
+        "args": {
+          "sims": [
+            "active"
+          ],
+          "autonomy": false
+        },
+        "setup": true,
+        "waitS": 3,
+        "note": "the active Sim: queue cancelled, motives maxed, autonomy off"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "cakeageup": false
+        },
+        "mustMatch": "\"cakeageup\":false",
+        "note": "off arm"
+      },
+      {
+        "cmd": "cakeageup_force",
+        "args": {
+          "op": "setup"
+        },
+        "mustMatch": "cakeageup force setup: ",
+        "note": "cake reserved for the active Sim + transform buff"
+      },
+      {
+        "cmd": "cakeageup_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 2,
+        "note": "EA's AgeUp.Execute(desc, cake, callback)"
+      },
+      {
+        "cmd": "cakeageup_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off: cake stays reserved"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CakeAgeUpCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off: would counted"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "cakeageup": true
+        },
+        "mustMatch": "\"cakeageup\":true",
+        "note": "on arm"
+      },
+      {
+        "cmd": "cakeageup_force",
+        "args": {
+          "op": "setup"
+        },
+        "mustMatch": "cakeageup force setup: ",
+        "note": "a fresh cake reserved for the active Sim + transform buff"
+      },
+      {
+        "cmd": "cakeageup_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 2
+      },
+      {
+        "cmd": "cakeageup_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on: reservation cleared"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CakeAgeUpCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on: fixed counted, no errors"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "cakeageup": true
+        },
+        "note": "back to the default (on)"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "cakeageup": true
+        }
+      },
+      {
+        "cmd": "remove_objects",
+        "args": {},
+        "waitS": 2,
+        "note": "the two cakes"
+      },
+      {
+        "cmd": "autonomy",
+        "args": {
+          "enabled": true
+        }
+      }
+    ],
+    "regexCases": {
+      "\"cakeageup\":false": {
+        "match": [
+          "{\"applied\":null,\"cakeageup\":false,\"savestackmap\":false}"
+        ],
+        "noMatch": [
+          "{\"applied\":null,\"cakeageup\":true,\"savestackmap\":false}"
+        ]
+      },
+      "\"cakeageup\":true": {
+        "match": [
+          "{\"applied\":null,\"cakeageup\":true,\"savestackmap\":false}"
+        ],
+        "noMatch": [
+          "{\"applied\":null,\"cakeageup\":false,\"savestackmap\":false}"
+        ]
+      },
+      "cakeageup force setup: ": {
+        "match": [
+          "{\"sim\":\"Bella Goth\",\"cake\":\"0x1234\",\"buff\":\"FeelingBlue\",\"line\":\"cakeageup force setup: Bella Goth, cake reserved, transform buff FeelingBlue\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"cakeageup force trigger: AgeUp.Execute ran for Bella Goth\"}"
+        ]
+      },
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"would\":1,\"fixed_refused\":0,\"fixed_aborted\":0,\"errors\":0,\"line\":\"cakeageup force (switch off): Bella Goth transform buff FeelingBlue, AgeUp queued False, cake reserved True, served False; verdict: BROKEN; would 14220+1, fixed_refused 13470+0, fixed_aborted 13471+0, errors 13472+0\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"cakeageup force (switch on): Bella Goth transform buff FeelingBlue, AgeUp queued False, cake reserved False, served False; verdict: FIXED; would 14220+0, fixed_refused 13470+1, fixed_aborted 13471+0, errors 13472+0\"}",
+          "{\"line\":\"cakeageup force (switch off): Bella Goth transform buff FeelingBlue, AgeUp queued True, cake reserved True, served False; verdict: NOBUG; would 14220+0\"}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\":\"cakeageup force (switch on): Bella Goth transform buff FeelingBlue, AgeUp queued False, cake reserved False, served False; verdict: FIXED; would 14220+0, fixed_refused 13470+1, fixed_aborted 13471+0, errors 13472+0\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"cakeageup force (switch off): Bella Goth transform buff FeelingBlue, AgeUp queued False, cake reserved True, served False; verdict: BROKEN; would 14220+1\"}",
+          "{\"line\":\"cakeageup force (switch on): Bella Goth transform buff FeelingBlue, AgeUp queued False, cake reserved True, served False; verdict: BROKEN; would 14220+0\"}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "cakeageup result (switch off): would 14220=1, fixed 13470=0, errors 13472=0, aborted 13471=0"
+        ],
+        "noMatch": [
+          "cakeageup result (switch off): would 14220=0, fixed 13470=0, errors 13472=0, aborted 13471=0",
+          "cakeageup result (switch on): would 14220=1, fixed 13470=1, errors 13472=0, aborted 13471=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "cakeageup result (switch on): would 14220=1, fixed 13470=1, errors 13472=0, aborted 13471=0"
+        ],
+        "noMatch": [
+          "cakeageup result (switch on): would 14220=1, fixed 13470=0, errors 13472=0, aborted 13471=0",
+          "cakeageup result (switch on): would 14220=1, fixed 13470=1, errors 13472=10, aborted 13471=0",
+          "cakeageup result (switch off): would 14220=1, fixed 13470=1, errors 13472=0, aborted 13471=0"
+        ]
+      }
+    }
   }
 ]

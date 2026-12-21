@@ -44,10 +44,16 @@ untouched.
 | 13470 | cake freed after a refused or dropped age-up (Execute) |
 | 13471 | cake freed after an aborted age-up (Cleanup) |
 | 13472 | errors |
+| 14220 | would: switch off at runtime, a cake that would have been freed is left to EA |
 
 ## Proof status
 
-Not run in game. Offline: build and the source checks. Force test to run later:
+Forced repro `cakeageup-force` (queue `tools/harness/queues/force-cakeageup-1221.json`, save Baseline-BP-Spring).
+The agent step `cakeageup_force` reserves a new cake for the active Sim, gives it a transform buff and calls EA's
+`AgeUp.Execute` as CelebrateBirthday does. Off: the cake stays reserved and would 14220 counts; on: the reservation is
+cleared and 13470 counts; errors 13472 stay 0. Built 2026-12-21 from code, not yet run in game.
+
+Other cases, by hand:
 - refused: add `BuffNames.Pinkified` (any transform buff) to a child who is due, push `CelebrateBirthday` on a cake.
   Off: the cake keeps `mBirthdaySim` = child, not served, age unchanged (`CakeAgeUpCheck run` counts 1 waiting cake);
   on: 13470 counts 1 and the waiting count is 0, Have Birthday For is offered again.

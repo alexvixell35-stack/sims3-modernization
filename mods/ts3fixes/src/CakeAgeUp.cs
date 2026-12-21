@@ -27,10 +27,11 @@ namespace Ts3Fixes
     // nothing hidden from the player). The Sim's own no-cake aging alarm is untouched.
     //
     // Counters: [13470] cake freed after a refused or dropped age-up, [13471] cake freed after an aborted age-up,
-    // [13472] errors. Check: Fixes.CakeAgeUpCheck run|result (CakeAgeUpChecks.cs).
+    // [13472] errors, [14220] would (switch off at runtime: a cake that would have been freed, left to EA; the detection is
+    // read-only and the same as the on path). Check: Fixes.CakeAgeUpCheck run|result (CakeAgeUpChecks.cs).
     public static partial class Fixes
     {
-        const int kCauRefused = 13470, kCauAborted = 13471, kCauErrors = 13472;
+        const int kCauRefused = 13470, kCauAborted = 13471, kCauErrors = 13472, kCauWould = 14220;
         static readonly FieldInfo sCauBday = typeof(Cake).GetField("mBirthdaySim", kAnyAll);
         static readonly FieldInfo sCauServed = typeof(Cake).GetField("mbIsServed", kAnyAll);
 
@@ -48,8 +49,8 @@ namespace Ts3Fixes
             return on && cakeForThisSim && !served && !ageUpPendingOrDone;
         }
 
-        // Frees the unserved cakes on the Sim's lot that wait for this Sim's birthday. Returns how many.
-        static int CauRelease(Sim s)
+        // Frees (apply) or only counts (!apply, switch off) the unserved cakes on the Sim's lot that wait for this Sim's birthday.
+        static int CauRelease(Sim s, bool apply)
         {
             if (s == null || s.HasBeenDestroyed) return 0;
             Lot lot = s.LotCurrent;
@@ -59,7 +60,7 @@ namespace Ts3Fixes
             {
                 if (cake == null || cake.HasBeenDestroyed) continue;
                 if (!CauFree(true, sCauBday.GetValue(cake) == s, (bool)sCauServed.GetValue(cake), false)) continue;
-                sCauBday.SetValue(cake, null);
+                if (apply) sCauBday.SetValue(cake, null);
                 n++;
             }
             return n;
@@ -86,8 +87,9 @@ namespace Ts3Fixes
                 if (s == null) return;
                 try
                 {
-                    if (!ShortcutOn("cakeageup") || CauQueued(s, callbackOnCompletion)) return;
-                    PatchCounters()[kCauRefused] += CauRelease(s);
+                    if (CauQueued(s, callbackOnCompletion)) return;
+                    if (!ShortcutOn("cakeageup")) { PatchCounters()[kCauWould] += CauRelease(s, false); return; }
+                    PatchCounters()[kCauRefused] += CauRelease(s, true);
                 }
                 catch (ResetException) { throw; }
                 catch (Exception) { PatchCounters()[kCauErrors]++; }
@@ -100,10 +102,11 @@ namespace Ts3Fixes
                 CleanupOrig();
                 try
                 {
-                    if (!a.TriggeredByCake || !ShortcutOn("cakeageup")) return;
+                    if (!a.TriggeredByCake) return;
                     Sim s = a.Actor;
                     if (s == null || s.SimDescription == null || s.SimDescription.Age >= a.NewAge) return;
-                    PatchCounters()[kCauAborted] += CauRelease(s);
+                    if (!ShortcutOn("cakeageup")) { PatchCounters()[kCauWould] += CauRelease(s, false); return; }
+                    PatchCounters()[kCauAborted] += CauRelease(s, true);
                 }
                 catch (ResetException) { throw; }
                 catch (Exception) { PatchCounters()[kCauErrors]++; }
