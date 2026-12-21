@@ -617,8 +617,8 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kVampireHuntGlow value="True" />
     <kHotTubWoohooFx value="True" />
     <kBribeGuard value="True" />
-    <kDeflectCooldown value="False" />
-    <kDeflectCooldownHh value="False" />
+    <kDeflectCooldown value="True" />
+    <kDeflectCooldownHh value="True" />
     <kOppDeadListeners value="True" />
     <kDaycareQuit value="True" />
     <kPrivateEyeCase value="True" />

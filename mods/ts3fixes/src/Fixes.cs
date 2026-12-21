@@ -2646,7 +2646,7 @@ namespace Ts3Fixes
                 case "vampirehuntglow": return Instantiator.kVampireHuntGlow;
                 case "hottubwoohoofx": return Instantiator.kHotTubWoohooFx;
                 case "bribeguard": return Instantiator.kBribeGuard;
-                case "deflectcooldown": return Instantiator.kDeflectCooldown;  // docs/2163 (DeflectCooldown.cs), EA bug fix, off
+                case "deflectcooldown": return Instantiator.kDeflectCooldown;  // docs/2163 (DeflectCooldown.cs), EA bug fix, ON (EA intent, 2026-12-21)
                 case "deflectcooldownhh": return Instantiator.kDeflectCooldownHh;  // household Sims too, off (docs/2163)
                 case "oppdeadlisteners": return Instantiator.kOppDeadListeners;
                 case "daycarequit": return Instantiator.kDaycareQuit;
