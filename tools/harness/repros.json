@@ -255753,5 +255753,382 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "timemachinepast-force",
+    "bug": "TimeMachine.ExecutePastEvent ignores its handler's result and returns the rolled outcome, so TimeTravelCallback counts a time-altering adventure that did not happen (Lose Ghost for a Sim with no ghost) (docs/2061)",
+    "fix": "ts3fixes InventingFix1215.cs: timemachinepast (+hh, default on), docs/2061",
+    "save": "Baseline-BP-Spring (any instantiated NPC Sim)",
+    "note": "Case trace: ExecutePastEvent returns None only on vacation; otherwise it rolls RandomUtil.GetInt(4) (0 LoseGhost .. 4 ChangeCareer), runs the matching private handler into a local it never reads, and returns the roll; there is no fallback. RemoveGhost returns false for a Sim that is not a ghost (no Urnstone lookup), with no side effect. The force step sets the fix's test seam Inv15PastRollForTest = 0 (LoseGhost, used once in place of the roll) and calls EA's private ExecutePastEvent on a TimeMachine for a non-ghost NPC: off returns 0 (would 24444 up), on returns 6 None (fixed 24445 up). Built 2026-12-21 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off would 24444 up; on fixed 24445 (or hh 24446) up; errors 24447 = 0.",
+    "switches": [
+      "timemachinepast",
+      "timemachinepasthh"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "timemachinepast": false
+        },
+        "mustMatch": "\"timemachinepast\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "timemachinepast_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC Sim that is not a ghost"
+      },
+      {
+        "cmd": "timemachinepast_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: forced roll LoseGhost, EA's TimeMachine.ExecutePastEvent"
+      },
+      {
+        "cmd": "timemachinepast_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.InventingFix1215Check",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "timemachinepast result \\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "timemachinepast": true,
+          "timemachinepasthh": true
+        },
+        "mustMatch": "\"timemachinepast\":true",
+        "waitS": 1,
+        "note": "arm on (timemachinepasthh too)"
+      },
+      {
+        "cmd": "timemachinepast_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC Sim that is not a ghost"
+      },
+      {
+        "cmd": "timemachinepast_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: forced roll LoseGhost, EA's TimeMachine.ExecutePastEvent"
+      },
+      {
+        "cmd": "timemachinepast_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.InventingFix1215Check",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "timemachinepast result \\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "timemachinepast": true,
+          "timemachinepasthh": true
+        },
+        "note": "switches back to the default (on)"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "timemachinepast": true,
+          "timemachinepasthh": true
+        },
+        "note": "switches back to the default (on)"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"timemachinepast force (switch off): Ann Lee (no ghost), forced roll LoseGhost, ExecutePastEvent outcome 0 (0 LoseGhost, 6 None); failed event kept 1, dropped 0, errors 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"timemachinepast force (switch on): Ann Lee (no ghost), forced roll LoseGhost, ExecutePastEvent outcome 6 (0 LoseGhost, 6 None); failed event kept 0, dropped 1, errors 0; verdict: FIXED\"}",
+          "{\"line\": \"timemachinepast force (switch off): Ann Lee (no ghost), forced roll LoseGhost, ExecutePastEvent outcome 0 (0 LoseGhost, 6 None); failed event kept 1, dropped 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"timemachinepast force (switch on): Ann Lee (no ghost), forced roll LoseGhost, ExecutePastEvent outcome 6 (0 LoseGhost, 6 None); failed event kept 0, dropped 1, errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"timemachinepast force (switch off): Ann Lee (no ghost), forced roll LoseGhost, ExecutePastEvent outcome 0 (0 LoseGhost, 6 None); failed event kept 1, dropped 0, errors 0; verdict: BROKEN\"}",
+          "{\"line\": \"timemachinepast force (switch on): Ann Lee (no ghost), forced roll LoseGhost, ExecutePastEvent outcome 6 (0 LoseGhost, 6 None); failed event kept 0, dropped 1, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\"timemachinepast\":false": {
+        "match": [
+          "{\"timemachinepast\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"timemachinepast\":true}"
+        ]
+      },
+      "\"timemachinepast\":true": {
+        "match": [
+          "{\"timemachinepast\":true,\"timemachinepasthh\":true}"
+        ],
+        "noMatch": [
+          "{\"timemachinepast\":false}"
+        ]
+      },
+      "timemachinepast result \\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "timemachinepast result (switch off): would 24444=1, fixed 24445=0, fixed hh 24446=0, errors 24447=0"
+        ],
+        "noMatch": [
+          "timemachinepast result (switch on): would 24444=1, fixed 24445=1, fixed hh 24446=0, errors 24447=0",
+          "timemachinepast result (switch off): would 24444=0, fixed 24445=0, fixed hh 24446=0, errors 24447=0"
+        ]
+      },
+      "timemachinepast result \\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "timemachinepast result (switch on): would 24444=1, fixed 24445=1, fixed hh 24446=0, errors 24447=0"
+        ],
+        "noMatch": [
+          "timemachinepast result (switch off): would 24444=1, fixed 24445=0, fixed hh 24446=0, errors 24447=0",
+          "timemachinepast result (switch on): would 24444=1, fixed 24445=1, fixed hh 24446=0, errors 24447=2",
+          "timemachinepast result (switch on): would 24444=1, fixed 24445=0, fixed hh 24446=0, errors 24447=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "sculptscraporphan-force",
+    "bug": "SculptingStation.CreateSculpture takes metal scrap with Inventory.RemoveByForce, which adds each piece to the scene, and nothing destroys it (docs/2061)",
+    "fix": "ts3fixes InventingFix1215.cs: sculptscraporphan (+hh, default on), docs/2061",
+    "save": "Baseline-BP-Spring (Ambitions loaded for scrapPile; any instantiated NPC Sim)",
+    "note": "Case trace: CreateSculpture.Run fills mListOfScrapInUse, and for metal (not a Prolific Sculptor) calls Actor.Inventory.RemoveByForce on each, which calls RemoveInternal(addToScene: true); Cleanup only calls SetNotInUse on them, and no finish or cancel path destroys them, so there is no fallback. The force step builds EA's private CreateSculpture with an NPC as actor and 2 scrapPile objects in its inventory and list, runs EA's RemoveByForce on them and then the interaction's Cleanup (the hooked method): off the 2 scraps stay alive out of the inventory (would 24448 up), on they are destroyed (fixed 24449 up). Built 2026-12-21 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off would 24448 up; on fixed 24449 (or hh 24450) up; errors 24451 = 0.",
+    "switches": [
+      "sculptscraporphan",
+      "sculptscraporphanhh"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "sculptscraporphan": false
+        },
+        "mustMatch": "\"sculptscraporphan\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "sculptscraporphan_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC Sim with 2 scrap piles in its inventory and EA's CreateSculpture holding them"
+      },
+      {
+        "cmd": "sculptscraporphan_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: EA's Inventory.RemoveByForce on the scraps, then CreateSculpture.Cleanup"
+      },
+      {
+        "cmd": "sculptscraporphan_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.InventingFix1215Check",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "sculptscraporphan result \\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "sculptscraporphan": true,
+          "sculptscraporphanhh": true
+        },
+        "mustMatch": "\"sculptscraporphan\":true",
+        "waitS": 1,
+        "note": "arm on (sculptscraporphanhh too)"
+      },
+      {
+        "cmd": "sculptscraporphan_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC Sim with 2 scrap piles in its inventory and EA's CreateSculpture holding them"
+      },
+      {
+        "cmd": "sculptscraporphan_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: EA's Inventory.RemoveByForce on the scraps, then CreateSculpture.Cleanup"
+      },
+      {
+        "cmd": "sculptscraporphan_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.InventingFix1215Check",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "sculptscraporphan result \\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "sculptscraporphan": true,
+          "sculptscraporphanhh": true
+        },
+        "note": "switches back to the default (on)"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "sculptscraporphan": true,
+          "sculptscraporphanhh": true
+        },
+        "note": "switches back to the default (on)"
+      },
+      {
+        "cmd": "sculptscraporphan_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "destroy any scrap the setup made that is still alive"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"sculptscraporphan force (switch off): Ann Lee, 2 scraps taken with RemoveByForce, after CreateSculpture.Cleanup: left in the scene 2, destroyed 0; scrap left 2, destroyed by the fix 0, errors 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"sculptscraporphan force (switch on): Ann Lee, 2 scraps taken with RemoveByForce, after CreateSculpture.Cleanup: left in the scene 0, destroyed 2; scrap left 0, destroyed by the fix 2, errors 0; verdict: FIXED\"}",
+          "{\"line\": \"sculptscraporphan force (switch off): Ann Lee, 2 scraps taken with RemoveByForce, after CreateSculpture.Cleanup: left in the scene 2, destroyed 0; scrap left 2, destroyed by the fix 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"sculptscraporphan force (switch on): Ann Lee, 2 scraps taken with RemoveByForce, after CreateSculpture.Cleanup: left in the scene 0, destroyed 2; scrap left 0, destroyed by the fix 2, errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"sculptscraporphan force (switch off): Ann Lee, 2 scraps taken with RemoveByForce, after CreateSculpture.Cleanup: left in the scene 2, destroyed 0; scrap left 2, destroyed by the fix 0, errors 0; verdict: BROKEN\"}",
+          "{\"line\": \"sculptscraporphan force (switch on): Ann Lee, 2 scraps taken with RemoveByForce, after CreateSculpture.Cleanup: left in the scene 0, destroyed 2; scrap left 0, destroyed by the fix 2, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\"sculptscraporphan\":false": {
+        "match": [
+          "{\"sculptscraporphan\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"sculptscraporphan\":true}"
+        ]
+      },
+      "\"sculptscraporphan\":true": {
+        "match": [
+          "{\"sculptscraporphan\":true,\"sculptscraporphanhh\":true}"
+        ],
+        "noMatch": [
+          "{\"sculptscraporphan\":false}"
+        ]
+      },
+      "sculptscraporphan result \\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "sculptscraporphan result (switch off): would 24448=1, fixed 24449=0, fixed hh 24450=0, errors 24451=0"
+        ],
+        "noMatch": [
+          "sculptscraporphan result (switch on): would 24448=1, fixed 24449=1, fixed hh 24450=0, errors 24451=0",
+          "sculptscraporphan result (switch off): would 24448=0, fixed 24449=0, fixed hh 24450=0, errors 24451=0"
+        ]
+      },
+      "sculptscraporphan result \\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "sculptscraporphan result (switch on): would 24448=1, fixed 24449=1, fixed hh 24450=0, errors 24451=0"
+        ],
+        "noMatch": [
+          "sculptscraporphan result (switch off): would 24448=1, fixed 24449=0, fixed hh 24450=0, errors 24451=0",
+          "sculptscraporphan result (switch on): would 24448=1, fixed 24449=1, fixed hh 24450=0, errors 24451=2",
+          "sculptscraporphan result (switch on): would 24448=1, fixed 24449=0, fixed hh 24450=0, errors 24451=0"
+        ]
+      }
+    }
   }
 ]

@@ -1,0 +1,155 @@
+{
+  "note": "Forced repros for PR 1151 (docs/2061, 2026-12-21): timemachinepast and sculptscraporphan off then on (runtime switches, default on, hooks always installed). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-timemachinepast",
+      "note": "[est 6 min] timemachinepast off then on: forced LoseGhost roll for a non-ghost NPC through EA's ExecutePastEvent; off = outcome LoseGhost kept (would 24444), on = None (fixed 24445).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "timemachinepast-force"
+      },
+      "timeoutMin": 16,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kTimeMachinePast(, |$)": 1,
+        "^ts3fixes: timemachinepast result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: timemachinepast result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: timemachinepast result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kTimeMachinePast(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kTimeMachinePast, kZzz",
+            "ts3fixes: settings on: kTimeMachinePast"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kTimeMachinePastX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: timemachinepast result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: timemachinepast result (switch off): would 24444=1, fixed 24445=0, fixed hh 24446=0, errors 24447=0"
+          ],
+          "noMatch": [
+            "ts3fixes: timemachinepast result (switch off): would 24444=0, fixed 24445=0, fixed hh 24446=0, errors 24447=0",
+            "ts3fixes: timemachinepast result (switch on): would 24444=1, fixed 24445=1, fixed hh 24446=0, errors 24447=0",
+            "timemachinepast result (switch off): would 24444=1, fixed 24445=0, fixed hh 24446=0, errors 24447=0"
+          ]
+        },
+        "^ts3fixes: timemachinepast result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: timemachinepast result (switch on): would 24444=1, fixed 24445=1, fixed hh 24446=0, errors 24447=0"
+          ],
+          "noMatch": [
+            "ts3fixes: timemachinepast result (switch on): would 24444=1, fixed 24445=0, fixed hh 24446=0, errors 24447=0",
+            "ts3fixes: timemachinepast result (switch off): would 24444=1, fixed 24445=0, fixed hh 24446=0, errors 24447=0",
+            "timemachinepast result (switch on): would 24444=1, fixed 24445=1, fixed hh 24446=0, errors 24447=0"
+          ]
+        },
+        "^ts3fixes: timemachinepast result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: timemachinepast result (switch on): would 24444=1, fixed 24445=1, fixed hh 24446=0, errors 24447=2"
+          ],
+          "noMatch": [
+            "ts3fixes: timemachinepast result (switch on): would 24444=1, fixed 24445=1, fixed hh 24446=0, errors 24447=0",
+            "ts3fixes: timemachinepast result (switch off): would 24444=1, fixed 24445=0, fixed hh 24446=0, errors 24447=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    },
+    {
+      "id": "force-sculptscraporphan",
+      "note": "[est 6 min] sculptscraporphan off then on: EA's CreateSculpture.Cleanup after RemoveByForce of 2 scraps for an NPC; off = scraps left in the scene (would 24448), on = destroyed (fixed 24449).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "sculptscraporphan-force"
+      },
+      "timeoutMin": 16,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kSculptScrapOrphan(, |$)": 1,
+        "^ts3fixes: sculptscraporphan result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: sculptscraporphan result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: sculptscraporphan result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kSculptScrapOrphan(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kSculptScrapOrphan, kZzz",
+            "ts3fixes: settings on: kSculptScrapOrphan"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kSculptScrapOrphanX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: sculptscraporphan result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: sculptscraporphan result (switch off): would 24448=1, fixed 24449=0, fixed hh 24450=0, errors 24451=0"
+          ],
+          "noMatch": [
+            "ts3fixes: sculptscraporphan result (switch off): would 24448=0, fixed 24449=0, fixed hh 24450=0, errors 24451=0",
+            "ts3fixes: sculptscraporphan result (switch on): would 24448=1, fixed 24449=1, fixed hh 24450=0, errors 24451=0",
+            "sculptscraporphan result (switch off): would 24448=1, fixed 24449=0, fixed hh 24450=0, errors 24451=0"
+          ]
+        },
+        "^ts3fixes: sculptscraporphan result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: sculptscraporphan result (switch on): would 24448=1, fixed 24449=1, fixed hh 24450=0, errors 24451=0"
+          ],
+          "noMatch": [
+            "ts3fixes: sculptscraporphan result (switch on): would 24448=1, fixed 24449=0, fixed hh 24450=0, errors 24451=0",
+            "ts3fixes: sculptscraporphan result (switch off): would 24448=1, fixed 24449=0, fixed hh 24450=0, errors 24451=0",
+            "sculptscraporphan result (switch on): would 24448=1, fixed 24449=1, fixed hh 24450=0, errors 24451=0"
+          ]
+        },
+        "^ts3fixes: sculptscraporphan result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: sculptscraporphan result (switch on): would 24448=1, fixed 24449=1, fixed hh 24450=0, errors 24451=2"
+          ],
+          "noMatch": [
+            "ts3fixes: sculptscraporphan result (switch on): would 24448=1, fixed 24449=1, fixed hh 24450=0, errors 24451=0",
+            "ts3fixes: sculptscraporphan result (switch off): would 24448=1, fixed 24449=0, fixed hh 24450=0, errors 24451=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}
