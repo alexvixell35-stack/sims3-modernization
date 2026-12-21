@@ -16,6 +16,8 @@
 
 # 2026-12-10, moved to default ON in the v0.3.4 RC (fixed-by-us contributor fixes: each PR fixed by us, offline selftest + mutants; so no longer listed): safespotradius (#901), shorememo (#908), castquick castcolornow (#857), inusesweep siteatchair napseat tileguard (#918), portalask boxstallwait (#923), fglnmemo fglnadjroom fglnsaneany fglsocialmid fglropfloor (#911), elevhold bathtwin (#914), showstagerelease npcshowautonomy (#929), beeperend skipworkstale medalarmnull (#934), ladderkeep spiralkeep (#939), tvdisclisten fryertarget lineswitchaio weatherstonestuck fertilitybuff (#916), doorbumpdedup instnullguard servicesloopguard servicerobotnull sendhomenull (#925), penwait flagwait (#927), portalbeamgone waterjumpgone watchfirefail (#944), stairchain (#957), stairadj stairobjpass stairreset (#955), whackwatchnull horsejumploop (#941), linestale (#784), vhomefadewalk servicefadewalk (#1026). Their hh, log and census switches stay off below.
 
+# 2026-12-21, moved to default ON as EA-intent gameplay fixes (EA's own path or outcome; user rule 2026-12-21; so no longer listed): wishlifetimehh wishrepeatcounthh wishskillfloorhh wishtraitgatehh.
+
 # ---- excluded (default off, not in the set), by reason
 # docs/967 sibhits (post/sibhits-1204), default off, built from code, not yet run in game (exempt from forced repro, see fix-repro-check):
 #   tvdisclistenhh fryertargethh weatherstonestuckhh fertilitybuffhh
@@ -295,4 +297,4 @@
 # wishupdatetaskhh (docs/924 §5.17, M5): household (hh, timing), default off; rewind A/Bs in game (wish-m5-1212, wish-m15-1212), not yet an accepted verdict:
 #   wishupdatetaskhh
 # docs/924 wish engine switches: household (hh), default off, not proven (their repros have no accepted off/on verdict yet):
-#   wishweightscalehh wishtraitgatehh wishskillfloorhh wishrepeatcounthh wishlifetimehh wishunseencopyhh wishtraitexcludehh wishstalebranchhh wishpanelfillhh wishretirehh
+#   wishweightscalehh wishunseencopyhh wishtraitexcludehh wishstalebranchhh wishpanelfillhh wishretirehh

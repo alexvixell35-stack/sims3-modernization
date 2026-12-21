@@ -2888,13 +2888,13 @@ namespace Ts3Fixes
                 case "timeralarmleak": return Instantiator.kTimerAlarmLeak;  // docs/623 ยง1 (Wishes86.cs), EA bug fix, off
                 case "wishfeedbackkeep": return Instantiator.kWishFeedbackKeep;  // docs/623 ยง2 (Wishes86.cs), EA bug fix, off
                 case "wishweightscalehh": return Instantiator.kWishWeightScaleHh;  // docs/924 ยง5.1 (WishEngine.cs), EA bug fix, household, off
-                case "wishtraitgatehh": return Instantiator.kWishTraitGateHh;  // docs/924 ง5.4 (WishEngine.cs), EA bug fix, household, off
+                case "wishtraitgatehh": return Instantiator.kWishTraitGateHh;  // docs/924 ง5.4 (WishEngine.cs), EA bug fix, household, ON (EA intent, 2026-12-21)
                 case "wishdispatchshadow": return Instantiator.kWishDispatchShadow;  // docs/924 5.13 (WishDispatch.cs), M1 shadow: compare and count only, off
                 case "wishupdatetaskhh": return Instantiator.kWishUpdateTaskHh;  // docs/924 5.17 (WishUpdateTask.cs), M5: wish updates run in their own task, household rule (timing), off
                 case "wishdispatchhh": return Instantiator.kWishDispatchHh;  // docs/924 5.16 (WishDispatchLive.cs), M1 live: wish nodes called from a manager index, household rule, off
-                case "wishskillfloorhh": return Instantiator.kWishSkillFloorHh;  // docs/924 ง5.12 (WishEngine.cs), EA bug fix, household, off
-                case "wishrepeatcounthh": return Instantiator.kWishRepeatCountHh;  // docs/924 ง5.11 (WishEngine.cs WeResetHook), household, off
-                case "wishlifetimehh": return Instantiator.kWishLifetimeHh;  // docs/924 ง5.10 (WishEngine.cs WeAdvHook), household, off
+                case "wishskillfloorhh": return Instantiator.kWishSkillFloorHh;  // docs/924 ง5.12 (WishEngine.cs), EA bug fix, household, ON (EA intent, 2026-12-21)
+                case "wishrepeatcounthh": return Instantiator.kWishRepeatCountHh;  // docs/924 ง5.11 (WishEngine.cs WeResetHook), household, ON (EA intent, 2026-12-21)
+                case "wishlifetimehh": return Instantiator.kWishLifetimeHh;  // docs/924 ง5.10 (WishEngine.cs WeAdvHook), household, ON (EA intent, 2026-12-21)
                 case "wishunseencopyhh": return Instantiator.kWishUnseenCopyHh;  // docs/924 ง5.6 (WishEngine.cs WeActiveHook), household, off
                 case "wishtraitexcludehh": return Instantiator.kWishTraitExcludeHh;  // docs/924 ง5.7 (WishEngine.cs, the CalculateWeight hook), household, off
                 case "wishstalebranchhh": return Instantiator.kWishStaleBranchHh;  // docs/924 ง5.8-5.9 (WishEngine.cs, the IsNodeAlreadyActive hook), household, off
