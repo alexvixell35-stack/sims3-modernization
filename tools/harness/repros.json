@@ -255771,9 +255771,10 @@
           "{\"applied\":\"x\",\"invputdownfloor\":true,\"invputdownfloor_errors\":0}"
         ]
       },
-      "\"carryable\":true,\"refused\":true,\"queued\":true": {
+      "^(?=.*\"carryable\":true)(?=.*\"refused\":true)(?=.*\"queued\":true)": {
         "match": [
-          "{\"phase\":\"start\",\"carryable\":true,\"refused\":true,\"queued\":true}"
+          "{\"phase\":\"start\",\"carryable\":true,\"refused\":true,\"queued\":true}",
+          "{\"refused\":true,\"phase\":\"start\",\"carryable\":true,\"queued\":true}"
         ],
         "noMatch": [
           "{\"phase\":\"start\",\"carryable\":true,\"refused\":false,\"queued\":true}"
@@ -255853,7 +255854,7 @@
           "target": "@label:ipf"
         },
         "note": "OFF arm: owner lot moved to another household (put-away refused), the active Sim picks it up and the interaction ends holding it",
-        "mustMatch": "\"carryable\":true,\"refused\":true,\"queued\":true",
+        "mustMatch": "^(?=.*\"carryable\":true)(?=.*\"refused\":true)(?=.*\"queued\":true)",
         "until": {
           "cmd": "repro_invputdownfloor",
           "args": {
@@ -255926,7 +255927,7 @@
           "target": "@label:ipf"
         },
         "note": "ON arm: owner lot moved to another household (put-away refused), the active Sim picks it up and the interaction ends holding it (fresh state)",
-        "mustMatch": "\"carryable\":true,\"refused\":true,\"queued\":true",
+        "mustMatch": "^(?=.*\"carryable\":true)(?=.*\"refused\":true)(?=.*\"queued\":true)",
         "until": {
           "cmd": "repro_invputdownfloor",
           "args": {
