@@ -616,7 +616,7 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kDjCleanup value="True" />
     <kVampireHuntGlow value="True" />
     <kHotTubWoohooFx value="True" />
-    <kHospitalExactCost value="False" />
+    <kHospitalExactCost value="True" />
     <kBribeGuard value="True" />
     <kOppDeadListeners value="True" />
     <kDaycareQuit value="True" />
