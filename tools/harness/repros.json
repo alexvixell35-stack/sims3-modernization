@@ -255753,5 +255753,207 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "roommateswitch-forced",
+    "bug": "docs/2131: the one per-world RoommateManager keeps household A's roommates after the player switches to household B; its daily RoommateValidation then runs for B (moves strangers in, pays B rent) and B's kick throws A's roommates out",
+    "fix": "ts3fixes RoommateSwitch.cs: roommateswitch + roommateswitchhh pause RoommateValidation and keep A's roommates on KickExistingRoommates while every listed roommate lives with a household other than the active one",
+    "save": "Baseline-BP (base game; needs a second playable household with a home lot for switch_household @other)",
+    "note": "Case check (ilspycmd Sims3GameplaySystems RoommateManager): StartAcceptingRoommates(max, hh) only sets mAcceptingRoommates/mMaxNumRoommates and the alarm; AddRoommate adds the id to mRoommates and moves the Sim into hh; nothing on the Edit Town switch (switch_household: PrepareToBecomeActiveHousehold + BinCommon.ActivateSim) touches Household.RoommateManager. After the switch the hook's RswDecide reads ids=1, in_active 0, in_other 1 -> RswCore.Would with the switches off (10552) and Pause with both on (10550 validation, 10551 kick). Cap 1 = list count, so EA's validation loop moves nobody in during the OFF arm; the ON kick is kept, so A's roommate is not thrown out. The hook installs only when roommateswitch is True at load (default True on this branch).",
+    "expect": "OFF: roommateswitch_would_pause >= 1; ON: roommateswitch_paused >= 1 and roommateswitch_kicks_kept >= 1; roommateswitch_errors 0; no script errors",
+    "fixesRequire": "roommateswitch_would_pause>=1,roommateswitch_paused>=1,roommateswitch_kicks_kept>=1,roommateswitch_errors<1",
+    "regexCases": {
+      "\"roommateswitch\":false": {
+        "match": [
+          "{\"applied\":\"x\",\"roommateswitch\":false,\"roommateswitchhh\":false}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"x\",\"roommateswitch\":true,\"roommateswitchhh\":true}"
+        ]
+      },
+      "\"roommateswitch\":true": {
+        "match": [
+          "{\"applied\":\"x\",\"roommateswitch\":true,\"roommateswitchhh\":true}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"x\",\"roommateswitch\":false,\"roommateswitchhh\":true}"
+        ]
+      },
+      "\"in_active\":1": {
+        "match": [
+          "{\"added\":true,\"household\":\"A\",\"roommate\":\"R\",\"active\":\"A\",\"roommates\":1,\"in_active\":1,\"in_other\":0,\"accepting\":true}"
+        ],
+        "noMatch": [
+          "{\"added\":false,\"household\":\"A\",\"roommate\":\"R\",\"active\":\"A\",\"roommates\":0,\"in_active\":0,\"in_other\":0,\"accepting\":true}"
+        ]
+      },
+      "\"in_other\":1": {
+        "match": [
+          "{\"active\":\"B\",\"roommates\":1,\"in_active\":0,\"in_other\":1,\"accepting\":true}"
+        ],
+        "noMatch": [
+          "{\"active\":\"B\",\"roommates\":0,\"in_active\":0,\"in_other\":0,\"accepting\":false}"
+        ]
+      },
+      "\"roommateswitch_would_pause\":[1-9]": {
+        "match": [
+          "{\"roommateswitch_paused\":0,\"roommateswitch_kicks_kept\":0,\"roommateswitch_would_pause\":1,\"roommateswitch_would_keep\":0,\"roommateswitch_errors\":0}"
+        ],
+        "noMatch": [
+          "{\"roommateswitch_paused\":0,\"roommateswitch_kicks_kept\":0,\"roommateswitch_would_pause\":0,\"roommateswitch_would_keep\":0,\"roommateswitch_errors\":0}"
+        ]
+      },
+      "\"roommateswitch_paused\":[1-9]": {
+        "match": [
+          "{\"roommateswitch_paused\":1,\"roommateswitch_kicks_kept\":1,\"roommateswitch_would_pause\":1}"
+        ],
+        "noMatch": [
+          "{\"roommateswitch_paused\":0,\"roommateswitch_kicks_kept\":0,\"roommateswitch_would_pause\":1}"
+        ]
+      },
+      "\"roommateswitch_kicks_kept\":[1-9]": {
+        "match": [
+          "{\"roommateswitch_paused\":1,\"roommateswitch_kicks_kept\":1,\"roommateswitch_would_pause\":1}"
+        ],
+        "noMatch": [
+          "{\"roommateswitch_paused\":1,\"roommateswitch_kicks_kept\":0,\"roommateswitch_would_pause\":1}"
+        ]
+      },
+      "\"roommateswitch_errors\":0[,}]": {
+        "match": [
+          "{\"roommateswitch_would_keep\":0,\"roommateswitch_errors\":0}",
+          "{\"roommateswitch_errors\":0,\"x\":1}"
+        ],
+        "noMatch": [
+          "{\"roommateswitch_would_keep\":0,\"roommateswitch_errors\":10}",
+          "{\"roommateswitch_errors\":1}"
+        ]
+      }
+    },
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "roommateswitch": false,
+          "roommateswitchhh": false
+        },
+        "mustMatch": "\"roommateswitch\":false",
+        "note": "OFF arm: switch read-back",
+        "waitS": 1
+      },
+      {
+        "cmd": "repro_roommateswitch",
+        "args": {
+          "op": "setup"
+        },
+        "note": "household A (active) accepts roommates, cap 1, and gets one new NPC roommate (EA AddRoommate)",
+        "mustMatch": "\"in_active\":1"
+      },
+      {
+        "cmd": "switch_household",
+        "args": {
+          "household": "@other"
+        },
+        "note": "Edit Town Change Active Household to B; A's roommate service stays the world's one service",
+        "waitS": 10
+      },
+      {
+        "cmd": "repro_roommateswitch",
+        "args": {
+          "op": "state"
+        },
+        "note": "after the switch: A's roommate is of another household",
+        "mustMatch": "\"in_other\":1"
+      },
+      {
+        "cmd": "repro_roommateswitch",
+        "args": {
+          "op": "validate"
+        },
+        "note": "OFF: EA's daily RoommateValidation runs for B (cap 1 reached, so nobody new is moved in)"
+      },
+      {
+        "cmd": "patches",
+        "args": {},
+        "mustMatch": "\"roommateswitch_would_pause\":[1-9]",
+        "note": "OFF: would-fix counted",
+        "waitS": 1
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "roommateswitch": true,
+          "roommateswitchhh": true
+        },
+        "mustMatch": "\"roommateswitch\":true",
+        "note": "ON arm: switch read-back",
+        "waitS": 1
+      },
+      {
+        "cmd": "repro_roommateswitch",
+        "args": {
+          "op": "validate"
+        },
+        "note": "ON: RoommateValidation for B with A's roommate listed: paused"
+      },
+      {
+        "cmd": "repro_roommateswitch",
+        "args": {
+          "op": "kick"
+        },
+        "note": "ON: B's 'stop accepting, kick' path: A's roommate is kept"
+      },
+      {
+        "cmd": "repro_roommateswitch",
+        "args": {
+          "op": "state"
+        },
+        "note": "ON: A's roommate still listed and still in A",
+        "mustMatch": "\"in_other\":1"
+      },
+      {
+        "cmd": "patches",
+        "args": {},
+        "mustMatch": "\"roommateswitch_paused\":[1-9]",
+        "note": "ON: validation paused",
+        "waitS": 1
+      },
+      {
+        "cmd": "patches",
+        "args": {},
+        "mustMatch": "\"roommateswitch_kicks_kept\":[1-9]",
+        "note": "ON: kick kept",
+        "waitS": 1
+      },
+      {
+        "cmd": "patches",
+        "args": {},
+        "mustMatch": "\"roommateswitch_errors\":0[,}]",
+        "note": "no errors",
+        "waitS": 1
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "switch_household",
+        "args": {
+          "household": "@previous"
+        },
+        "waitS": 10
+      },
+      {
+        "cmd": "repro_roommateswitch",
+        "args": {
+          "op": "end"
+        }
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "roommateswitch": true,
+          "roommateswitchhh": true
+        }
+      }
+    ]
   }
 ]

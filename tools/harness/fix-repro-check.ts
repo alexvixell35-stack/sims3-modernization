@@ -25,8 +25,6 @@ const MONO ='Mono offload, parked: no Mono game runs allowed now (memory mono-pa
 const DEADSIM = 'opt-in, Dalexlol leak stress (#40, al342-al358)';
 // Switches with no repro on purpose. Dead ends: "dead end: <evidence>"; diagnostics; parked work.
 export const EXEMPT: Record<string, string> = {
-  roommateswitch: 'built from code (docs/2131), default off, not yet run in game: the rule RswCore.Decide (pause a roommate service whose roommates all live with a household other than the active one) is checked offline in tools/selftest/roommateswitch; a forced repro needs a household switch through Edit Town, which the harness does not drive (docs/2131 §5)',
-  roommateswitchhh: 'household gate of roommateswitch (same reason; rule in tools/selftest/roommateswitch)',
   stalelevel: 'built from code (player log 1210c): the engine pins a Sim\'s level when a route sets it (TS3W FUN_00C8A0E0, flag 0x80) and only a changed position unpins it; no script call reproduces a route leaving the pin on a wrong level, so no forced repro; rule StaleLevelCore.WantsRefresh in tools/selftest/stalelevel, judged by stalelevellog lines in natural play',
   stalelevelhh: 'household scope of stalelevel (same reason; rule in tools/selftest/stalelevel)',
   stalelevellog: DIAG + ' (log only: which copy of a Sim\'s level / room is stale on a no-goal plan, and the last build edit near it)',
