@@ -321,7 +321,7 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kFamilyBathLog value="False" />
     <kFridgeSkip value="True" />
     <kFridgeSkipHh value="False" />
-    <kMoneyTreeJournal value="False" />
+    <kMoneyTreeJournal value="True" />
     <kCloudedBorn value="False" />
     <kCloudedVacant value="False" />
     <kCloudedVenues value="False" />
