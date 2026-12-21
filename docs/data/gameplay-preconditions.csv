@@ -337,3 +337,4 @@ ungreeted_go_in,UngreetedReproHandlers,Live,"none: picks an adult NPC not greete
 social_jig,ForcedReproHandlers,Live,"none: puts a social jig in the world the way EA socials do (CreateObjectOutOfWorld, RegisterParticipants, AddToWorld); clear destroys objects near the place (test set-up, docs/761 §4; moveobjects cheat)",cheat,,handler,live
 school_census,SchoolCensusHandlers,Live,none (read),harness,,handler,live
 save_census,SaveCensusHandlers,Live,none (read; docs/1016),harness,,handler,live
+ageuplock_force,ForceAgeUpLockHandlers,Live,"none: fakes Sim A's AgeUp mid-transition (queue head, StandardEntry, the static flag) and runs EA's Cleanup of Sim B's unstarted AgeUp; queue head and flag put back in the same call (test set-up, docs/2548)",stress,two human Sims instantiated,handler,none
