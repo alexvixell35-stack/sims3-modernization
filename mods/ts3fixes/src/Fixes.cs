@@ -2208,8 +2208,8 @@ namespace Ts3Fixes
                 case "autlastsearch": return false;  // log only: each Sim's last autonomy search and its result, for the census (AutLive.cs, docs/584 §4)
                 case "spotwaitattr": return false;  // log only (docs/641): slow lot-edge check waits split frame-bound vs job-bound (SpotWaitAttr.cs)
                 case "actdelay": return Instantiator.kActDelay;  // ActDelay.cs (docs/684): read-only probe of the time from queued to acting, off
-                case "ceventstale": return Instantiator.kCEventStale;  // CEventStale.cs (docs/969): a career event alarm of a career the Sim left is dropped instead of running, off
-                case "schooloppkeep": return Instantiator.kSchoolOppKeep;  // SchoolOppKeep.cs (docs/972): leaving the part-time job no longer cancels the school's opportunity, off
+                case "ceventstale": return Instantiator.kCEventStale;  // CEventStale.cs (docs/969): a career event alarm of a career the Sim left is dropped instead of running, ON (EA intent, 2026-12-21)
+                case "schooloppkeep": return Instantiator.kSchoolOppKeep;  // SchoolOppKeep.cs (docs/972): leaving the part-time job no longer cancels the school's opportunity, ON (EA intent, 2026-12-21)
                 case "ufplansplit": return false;  // log only: where a slow unseen-fallback plan's wall time goes (UnseenFallback.cs)
                 case "followveh": return Instantiator.kFollowVeh;  // FollowVeh.cs (docs/886): deleted Sims dropped from a trip's follower list (ea-follower-vehicle-nre)
                 case "followvehhh": return Instantiator.kFollowVehHh;
