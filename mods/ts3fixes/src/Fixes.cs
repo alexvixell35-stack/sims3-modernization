@@ -3558,7 +3558,7 @@ namespace Ts3Fixes
                 case "deadrefcooking": return Instantiator.kDeadRefCooking;  // EA bug fix, off (DeadRefs.cs phase 14, docs/205 §4)
                 case "deadrefconvo": return Instantiator.kDeadRefConvo;  // EA bug fix, off (DeadRefs.cs phase 15, docs/517 §4)
                 case "romancestate": return Instantiator.kRomanceState;  // EA bug fix, off (RomanceState.cs, docs/2083)
-                case "romancestatehh": return Instantiator.kRomanceStateHh;  // the same, household couples included (save data), off
+                case "romancestatehh": return Instantiator.kRomanceStateHh;  // the same, household couples included (save data), ON (EA intent, 2026-12-21)
                 case "takeariskguard": return Instantiator.kTakeARiskGuard;  // EA bug fix, off (TakeARiskGuard.cs, docs/529 §4)
                 case "playpenflags": return Instantiator.kPlaypenFlags;  // EA bug fix, ON (EaBugs500.cs, docs/500)
                 case "fulfilledaxis": return Instantiator.kFulfilledAxis;  // EA bug fix, ON, never household Sims (BuffFix.cs, docs/2041)
