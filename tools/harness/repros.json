@@ -255753,5 +255753,182 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "litteralarm-force",
+    "bug": "PetAdoption.Startup (every world load) restarts the NeverPersisted neighbour-litter removal alarm with the full kNeighborLitterRemoveDays, so a litter is removed only after 3 sim days in one session and otherwise stays for good",
+    "fix": "ts3fixes LitterAlarm.cs (switch litteralarm, default on, docs/2622): after Startup the removal alarm is moved to the litter's time left (from the members' creation stamp); counters 14460 would, 13820 fixed, 13821 kept, 13822 errors",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Startup, in a home world with sNeighborAdoption set, calls StartNeighborLitterRemovalAlarm, which adds kNeighborLitterRemoveDays days whenever the handle is invalid, and a load always leaves it invalid (NeverPersisted); no other path shortens it, NeighborPetRemoveCallBack only runs when that alarm fires. The force step makes a litter with EA's NeighborPetAddCallBack (when none), puts the members' creation stamp 2 days back, clears the alarm as a load does and calls EA's Startup. Built 2026-12-21 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. off: would 14460 >= 1, removal in the full life. on: fixed 13820 >= 1, removal about 2 days sooner.",
+    "switches": [
+      "litteralarm"
+    ],
+    "steps": [
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "setup": true,
+        "note": "live game"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "litteralarm": false
+        },
+        "waitS": 1,
+        "note": "switch off",
+        "mustMatch": "\"litteralarm\":false"
+      },
+      {
+        "cmd": "litteralarm_force",
+        "args": {
+          "op": "setup"
+        },
+        "note": "off: neighbour litter (EA's NeighborPetAddCallBack if none), members stamped 2 days old, removal alarm cleared as a load leaves it"
+      },
+      {
+        "cmd": "litteralarm_force",
+        "args": {
+          "op": "trigger"
+        },
+        "note": "off: EA's PetAdoption.Startup (the world-load call)"
+      },
+      {
+        "cmd": "litteralarm_force",
+        "args": {
+          "op": "read"
+        },
+        "note": "off: read",
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LitterAlarmCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "note": "off arm counters (also logged)",
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "litteralarm": true
+        },
+        "waitS": 1,
+        "note": "switch on",
+        "mustMatch": "\"litteralarm\":true"
+      },
+      {
+        "cmd": "litteralarm_force",
+        "args": {
+          "op": "setup"
+        },
+        "note": "on: neighbour litter (EA's NeighborPetAddCallBack if none), members stamped 2 days old, removal alarm cleared as a load leaves it"
+      },
+      {
+        "cmd": "litteralarm_force",
+        "args": {
+          "op": "trigger"
+        },
+        "note": "on: EA's PetAdoption.Startup (the world-load call)"
+      },
+      {
+        "cmd": "litteralarm_force",
+        "args": {
+          "op": "read"
+        },
+        "note": "on: read",
+        "mustMatch": "\\(switch on\\).*verdict: FIXED"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LitterAlarmCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "note": "on arm counters (also logged)",
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "litteralarm": true
+        },
+        "waitS": 1,
+        "note": "back to the default",
+        "mustMatch": "\"litteralarm\":true"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "litteralarm": true
+        }
+      }
+    ],
+    "regexCases": {
+      "\"litteralarm\":false": {
+        "match": [
+          "{\"litteralarm\":false,\"savestackmap\":false}"
+        ],
+        "noMatch": [
+          "{\"litteralarm\":true,\"savestackmap\":false}"
+        ]
+      },
+      "\"litteralarm\":true": {
+        "match": [
+          "{\"litteralarm\":true,\"savestackmap\":false}"
+        ],
+        "noMatch": [
+          "{\"litteralarm\":false,\"savestackmap\":true}"
+        ]
+      },
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "litteralarm force (switch off): removal in 3.00 of 3 days for a litter made 2 days ago; deltas would 14460=1, fixed 13820=0, kept 13821=0, errors 13822=0; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "litteralarm force (switch on): removal in 1.00 of 3 days for a litter made 2 days ago; deltas would 14460=0, fixed 13820=1, kept 13821=0, errors 13822=0; verdict: FIXED",
+          "litteralarm force (switch off): removal in 3.00 of 3 days for a litter made 2 days ago; deltas would 14460=1, fixed 13820=0, kept 13821=0, errors 13822=0; verdict: NOBUG"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "litteralarm force (switch on): removal in 1.00 of 3 days for a litter made 2 days ago; deltas would 14460=0, fixed 13820=1, kept 13821=0, errors 13822=0; verdict: FIXED"
+        ],
+        "noMatch": [
+          "litteralarm force (switch off): removal in 3.00 of 3 days for a litter made 2 days ago; deltas would 14460=1, fixed 13820=0, kept 13821=0, errors 13822=0; verdict: BROKEN",
+          "litteralarm force (switch on): removal in 1.00 of 3 days for a litter made 2 days ago; deltas would 14460=0, fixed 13820=1, kept 13821=0, errors 13822=0; verdict: NOBUG"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "litteralarm result (switch off): would 14460=1, fixed 13820=0, errors 13822=0, kept 13821=0"
+        ],
+        "noMatch": [
+          "litteralarm result (switch off): would 14460=0, fixed 13820=0, errors 13822=0, kept 13821=0",
+          "litteralarm result (switch on): would 14460=1, fixed 13820=1, errors 13822=0, kept 13821=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "litteralarm result (switch on): would 14460=1, fixed 13820=1, errors 13822=0, kept 13821=0"
+        ],
+        "noMatch": [
+          "litteralarm result (switch on): would 14460=1, fixed 13820=0, errors 13822=0, kept 13821=0",
+          "litteralarm result (switch on): would 14460=1, fixed 13820=1, errors 13822=2, kept 13821=0",
+          "litteralarm result (switch off): would 14460=1, fixed 13820=0, errors 13822=0, kept 13821=0"
+        ]
+      }
+    }
   }
 ]

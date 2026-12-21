@@ -14171,6 +14171,16 @@
       "what": "litteralarm 13820-13822 (alarm moved to time left / EA alarm kept / errors)",
       "at": "2026-12-21T12:00:00.000Z",
       "worktree": "<worktree>"
+    },
+    {
+      "id": "fixes-14460",
+      "kind": "fixes",
+      "from": 14460,
+      "to": 14460,
+      "by": "svc-build-1221",
+      "what": "litteralarm 14460 (would: switch off, EA restarted the full litter removal time at Startup)",
+      "at": "2026-12-21T12:00:00.000Z",
+      "worktree": "<worktree>"
     }
-  ]
+]
 }

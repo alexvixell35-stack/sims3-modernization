@@ -43,18 +43,17 @@ Scope: NPC households (the litter's). Nothing new is saved.
 | 13820 | removal alarm moved to the time left |
 | 13821 | EA's alarm kept (fresh litter or no usable stamp) |
 | 13822 | errors (EA's alarm stays) |
+| 14460 | would: switch off, EA restarted the full removal time for a litter already partly through it |
 
 ## Proof status
 
 Not run in game. Offline: Roslyn build. In game, `LitterAlarmCheck run` checks the pure rows and shows the litter's age
 and the alarm's time left.
 
-Force test:
-1. Run `NeighborPetAddCallBack` by reflection, then advance 2 sim days.
-2. Remove the removal alarm and reset its handle, then call `Startup()` (a mimicked load).
-3. Read the alarm's time left.
-
-Expected result: off, 3 days; on, about 1 day, with 13820 counting. A real save/load gives the same result.
+Forced repro `litteralarm-force`, queue `tools/harness/queues/force-litteralarm-1221.json`. The agent step
+`litteralarm_force` makes a litter, stamps it 2 days old, clears the alarm as a load does and calls EA's `Startup`.
+Off: the full life again and `litteralarm_would` (14460) counts. On: about 2 days less and `litteralarm_fixed` (13820)
+counts. Errors (13822) stay 0. Built from code, not yet run in game.
 
 Overlap: `littercap` (docs/572 §15) hooks `PetAdoption.CanAddPetInHouse`, which is a different method. NRaas Overwatch's
 pet adoption clean-up only stops or cleans adoptions.
