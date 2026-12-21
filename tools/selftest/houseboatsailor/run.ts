@@ -22,8 +22,8 @@ execFileSync(exe, [], { stdio: 'inherit' });
 const fail = (m: string) => { console.log('FAIL ' + m); process.exit(1); };
 const rd = (n: string) => readFileSync(join(SRC, n), 'utf8');
 const inst = rd('Instantiator.cs'), glue = rd('HouseboatSailor.cs'), fixes = rd('Fixes.cs');
-if (!inst.includes('[Tunable] public static bool kHouseboatSailor = false;')) fail('kHouseboatSailor must exist, default off');
-if (!inst.includes('[Tunable] public static bool kHouseboatSailorHh = false;')) fail('kHouseboatSailorHh must exist, default off');
+if (!inst.includes('[Tunable] public static bool kHouseboatSailor = true;')) fail('kHouseboatSailor must exist, default on');
+if (!inst.includes('[Tunable] public static bool kHouseboatSailorHh = true;')) fail('kHouseboatSailorHh must exist, default on');
 if (!fixes.includes('case "houseboatsailor": return Instantiator.kHouseboatSailor;')) fail('houseboatsailor not wired');
 if (!fixes.includes('case "houseboatsailorhh": return Instantiator.kHouseboatSailorHh;')) fail('houseboatsailorhh not wired');
 const tuned = fixes.slice(fixes.indexOf('internal static void ApplyTuned('));
@@ -39,7 +39,7 @@ const rule = glue.slice(glue.indexOf('static void HbsAfter('), glue.indexOf('pub
 for (const s of ['ShortcutOn("houseboatsailor")', 'ShortcutOn("houseboatsailorhh")', 'HouseboatSailorCore.Want(', 'p.ForcedTrait != TraitNames.Unknown', '!mom.IsHuman', 'IsHouseboatLot()', 'RandomUtil.RandomChance01(q)', 'SetForcedBabyTrait(TraitNames.Sailor)'])
   if (!rule.includes(s)) fail('HbsAfter must contain ' + s);
 const bf = readFileSync(join(ROOT, 'tools', 'setup', 'build-fixes.ts'), 'utf8');
-if (!bf.includes('<kHouseboatSailor value="False" />') || !bf.includes('<kHouseboatSailorHh value="False" />')) fail('build-fixes.ts: both must ship False');
+if (!bf.includes('<kHouseboatSailor value="True" />') || !bf.includes('<kHouseboatSailorHh value="True" />')) fail('build-fixes.ts: both must ship True');
 console.log('wiring checks OK');
 
 // hand mutants: each must turn the selftest red
