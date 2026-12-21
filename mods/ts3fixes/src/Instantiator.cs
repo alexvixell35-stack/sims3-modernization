@@ -977,7 +977,7 @@ namespace Ts3Fixes
         [Tunable] public static bool kAlarmCmpNoBox = true; // alarmcmpnobox (docs/625 §3): EqualityComparer<AlarmHandle>.Default and the live AlarmManager.mTimers use a non-boxing comparer with EA's == and GetHashCode
         [Tunable] public static bool kSarcMummyNpc = true;  // ON since 2026-11-18 (save-matrix bundle, docs/289 §6): sarcmummynpc (docs/607 §3): a reset or deleted Sarcophagus takes its tomb mummy out of NpcHousehold, as TombMummyDestroy does
         [Tunable] public static bool kPushWaitSkip = true; // pushwaitskip (docs/604 §2): RoutingComponent.PushSimsStatic's wait pass checks every pushed Sim once (EA steps twice and keeps the pusher idle an extra 10 sim-minutes)
-        [Tunable] public static bool kHhCreateCap = false;   // hhcreatecap (docs/958 §7): a Create*Household waiter whose creator threw (creating flag stuck) stops sleeping forever; the creator clears the flag on a throw
+        [Tunable] public static bool kHhCreateCap = true;   // ON (EA intent, 2026-12-21); hhcreatecap (docs/958 §7): a Create*Household waiter whose creator threw (creating flag stuck) stops sleeping forever; the creator clears the flag on a throw
         [Tunable] public static int kHhCreateCapYields = 600;  // hhcreatecap: yields a waiter sleeps for a stuck creating flag before it clears it and creates the household (1.., else 1)
         [Tunable] public static bool kCleanPetWait = false;   // cleanpetwait (docs/958 §7): Counter.Clean's wait for a shooed pet's jump-off ends on a cancel or after kCleanPetWaitMinutes
         [Tunable] public static float kCleanPetWaitMinutes = 60f;  // cleanpetwait: sim minutes the cleaner waits for a jump-off still queued (hard ceiling; 0.1.., else 0.1)

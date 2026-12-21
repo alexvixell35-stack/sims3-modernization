@@ -2649,7 +2649,7 @@ namespace Ts3Fixes
                 case "dragoncurserun": return Instantiator.kDragonCurseRun;  // docs/608 §3 (WalkStyleLeak77.cs), EA bug fix, off
                 case "vhomewalk": return Instantiator.kVirtualHomeWalk;  // docs/608 §4 (WalkStyleLeak77.cs), EA bug fix, off
                 case "sarcmummynpc": return Instantiator.kSarcMummyNpc;  // docs/607 §3 (TreasureSpawn74.cs), EA bug fix, off
-                case "hhcreatecap": return Instantiator.kHhCreateCap;  // docs/958 §7 (HhCreateCap.cs), EA bug fix, off
+                case "hhcreatecap": return Instantiator.kHhCreateCap;  // docs/958 §7 (HhCreateCap.cs), EA bug fix, ON (EA intent, 2026-12-21)
                 case "cleanpetwait": return Instantiator.kCleanPetWait;  // docs/958 §7 (CleanPetWait.cs), EA bug fix, off
                 case "babywaitcap": return Instantiator.kBabyWaitCap;  // docs/958 §7 (BabyWaitCap.cs), EA bug fix, off
                 case "siblingwaitcap": return Instantiator.kSiblingWaitCap;  // docs/958 §7.2 (SiblingWaits.cs), EA bug fix, off

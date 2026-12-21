@@ -853,7 +853,7 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kPetPutDownWait value="True" />
     <kPuddleReach value="True" />
     <kPushWaitSkip value="True" />
-    <kHhCreateCap value="False" />
+    <kHhCreateCap value="True" />
     <kHhCreateCapYields value="600" />
     <kCleanPetWait value="False" />
     <kCleanPetWaitMinutes value="60" />
