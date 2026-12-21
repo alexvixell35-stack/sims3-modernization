@@ -23,12 +23,12 @@ No EA tuning value changes. No walk teleport: the worker leaves through EA's own
 
 ## Proof status
 
-Not run in game. Offline rows and a live stuck count in `PizzaReceiveStuckCheck run`.
-
-Forced repro plan: order pizza and wait for the `Waiting` child situation. Then set `DeliveredPizza = true` and call `Worker.RemoveInteractionByType(ReceivePizza.Singleton)` by reflection, with no ReceivePizza queued.
-- Off: the worker is still on the lot after 3 sim-hours.
-- On: within about 1 sim-hour he leaves the pizza on the floor, charges and drives away; counter 13350 counts one.
-Twin: push ReceivePizza on a household Sim and `ResetAndCancel` it mid-route.
+Forced repro `pizzareceivestuck-force`, queue `tools/harness/queues/force-pizzareceivestuck-1221.json` (Baseline-SV-Spring).
+Built 2026-12-21 from code, not yet run in game. The agent step `pizzareceivestuck_force` orders EA's pizza, waits for the
+pizza guy at the door, makes the state a reset receiver leaves and runs EA's `TimeToLeave` once per arm. Off: he keeps
+waiting with the flag set, counter 14120 (would) +1. On: the flag is clear and he leaves, 13350 (fixed) +1, 13353 (errors)
+stays 0. `PizzaReceiveStuckCheck("result")` logs the counter line.
+Twin (not built): push ReceivePizza on a household Sim and `ResetAndCancel` it mid-route.
 
 ## Overlap
 

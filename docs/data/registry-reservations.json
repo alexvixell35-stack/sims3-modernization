@@ -14171,6 +14171,16 @@
       "what": "pizzareceivestuck 13350-13359 (13350 restored (box still with the worker), 13351 handed over: charged and left, 13352 box gone: left, 13353 errors, 13354-13359 spare)",
       "at": "2026-12-21T12:00:00.000Z",
       "worktree": "<worktree>"
+    },
+    {
+      "id": "fixes-14120",
+      "kind": "fixes",
+      "from": 14120,
+      "to": 14120,
+      "what": "pizzareceivestuck would 14120",
+      "at": "2026-12-21T12:00:00.000Z",
+      "worktree": "<worktree>",
+      "by": "svc-build-1221"
     }
   ]
 }

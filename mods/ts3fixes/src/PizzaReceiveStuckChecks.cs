@@ -8,12 +8,19 @@ namespace Ts3Fixes
         // PizzaReceiveStuckCheck run: EA as is while the pizza is not delivered or a ReceivePizza is still active; restore EA's
         //   failure path while the worker holds the box; EA's success tail once it was handed over; EA's Leave when the box is gone.
         //   live: pizza delivery situations now, and how many are stuck (DeliveredPizza with no ReceivePizza active).
-        //   result  counters 13350-13353
+        //   result  counters 14120 would, 13350 fixed (restored), 13353 errors, 13351 handed, 13352 gone; also written to ts3native.log
         public static object PizzaReceiveStuckCheck(string what)
         {
             int[] c = PatchCounters();
-            string counters = "pizzareceivestuck: restored 13350=" + c[13350] + ", handed 13351=" + c[13351] + ", gone 13352=" + c[13352] + ", errors 13353=" + c[13353];
-            if (what == "result") return counters;
+            string counters = "pizzareceivestuck: would 14120=" + c[kPzsWould] + ", restored 13350=" + c[13350] + ", handed 13351=" + c[13351] + ", gone 13352=" + c[13352] + ", errors 13353=" + c[13353];
+            if (what == "result")
+            {
+                string line = "pizzareceivestuck result (switch " + (ShortcutOn("pizzareceivestuck") ? "on" : "off") + "): would " + kPzsWould + "=" + c[kPzsWould]
+                    + ", fixed " + kPzsRestored + "=" + c[kPzsRestored] + ", errors " + kPzsErrors + "=" + c[kPzsErrors] + ", handed " + kPzsHanded + "=" + c[kPzsHanded]
+                    + ", gone " + kPzsGone + "=" + c[kPzsGone];
+                DiagLine(line);
+                return line;
+            }
             if (what != "run") return "pizzareceivestuck <run|result>";
             bool on = ShortcutOn("pizzareceivestuck");
             bool rows = PzsAction(false, false, true, true) == 0 && PzsAction(true, true, true, true) == 0 && PzsAction(true, false, true, true) == 1

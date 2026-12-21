@@ -24,10 +24,12 @@ namespace Ts3Fixes
     // Leave state (drive away). Nothing else changes; a hand-over in progress is never touched.
     //
     // Counters: [13350] restored (box still with the worker), [13351] handed over: charged and left, [13352] box gone: left,
-    // [13353] errors. Check: PizzaReceiveStuckChecks.cs.
+    // [13353] errors, [14120] would: switch off at runtime, a delivered pizza with no ReceivePizza active at TimeToLeave and
+    // EA's re-arm ran (the same read-only test as the on path; it runs only when DeliveredPizza is set at the alarm).
+    // Check: PizzaReceiveStuckChecks.cs.
     public static partial class Fixes
     {
-        const int kPzsRestored = 13350, kPzsHanded = 13351, kPzsGone = 13352, kPzsErrors = 13353;
+        const int kPzsRestored = 13350, kPzsHanded = 13351, kPzsGone = 13352, kPzsErrors = 13353, kPzsWould = 14120;
 
         static void ApplyPizzaReceiveStuck()
         {
@@ -65,11 +67,12 @@ namespace Ts3Fixes
                 {
                     PizzaDeliverySituation p = ((PizzaDeliverySituation.Waiting)(object)this).Parent;
                     Sim w = p != null ? p.Worker : null;
-                    if (p != null && w != null && p.DeliveredPizza && ShortcutOn("pizzareceivestuck"))
+                    if (p != null && w != null && p.DeliveredPizza)
                     {
                         bool alive = p.PizzaBox != null && !p.PizzaBox.HasBeenDestroyed;
                         int act = PzsAction(true, PzsReceiveActive(w), alive, alive && w.GetObjectInRightHand() == p.PizzaBox);
-                        if (act == 1)
+                        if (act != 0 && !ShortcutOn("pizzareceivestuck")) c[kPzsWould]++;  // EA's TimeToLeave below re-arms
+                        else if (act == 1)
                         {
                             w.AddInteraction(PizzaDeliverySituation.ReceivePizza.Singleton, true);
                             p.DeliveredPizza = false;
