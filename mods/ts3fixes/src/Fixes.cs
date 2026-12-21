@@ -3342,7 +3342,7 @@ namespace Ts3Fixes
                 case "safespotradius": return Instantiator.kSafeSpotRadiusOn;  // ON in the v0.3.4 RC Fixes.cs SafeSpotParams (docs/960 �4.5): SafeSpot's searches bounded to kSafeSpotRadius m
                 case "safespotnonestop": return Instantiator.kSafeSpotNoneStop;  // Fixes.cs SafeSpotBody (docs/960 �4.1): a failed fresh search ends the fresh tries (the retries repeat it exactly), off
                 case "watchdogactors": return Instantiator.kWatchdogActors;  // RouteFixes.cs StuckWatchdog (docs/960 �4.2): the pass walks LotManager.Actors instead of a world query, off
-                case "designercookmetric": return Instantiator.kDesignerCookMetric;  // docs/2226 (DesignerCookMetric.cs), EA bug fix, off
+                case "designercookmetric": return Instantiator.kDesignerCookMetric;  // docs/2226 (DesignerCookMetric.cs), EA bug fix, ON (EA intent, 2026-12-21)
                 case "paparazziradius": return Instantiator.kPaparazziRadius;  // PaparazziRadius.cs (docs/960 �4.6): a paparazzo's spot search stops at the refollow range (10 m), NPC actors only, off
                 case "carpetfailmemo": return Instantiator.kCarpetFailMemo;  // CarpetFailMemo.cs (docs/960 �4.4): a pet's failed carpet search in a rugless room is not repeated for 10 sim-minutes, off
                 case "carpetfailmemohh": return Instantiator.kCarpetFailMemoHh;  // CarpetFailMemo.cs: household and selected pets too, off

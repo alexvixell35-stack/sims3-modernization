@@ -510,7 +510,7 @@ namespace Ts3Fixes
         [Tunable] public static bool kSafeSpotRadiusOn = true;  // ON in the v0.3.4 RC (fixed-by-us contributor fix, Rodney 2026-12-10); safespotradius (docs/960 §4.5): SafeSpot's placement searches stop kSafeSpotRadius m from their start (else the caller runs the game's trip)
         [Tunable] public static float kSafeSpotRadius = 12f;  // safespotradius: metres (4-64)  // safespotnonestop (docs/960 §4.1): SafeSpot's fresh tries stop after a search that found nothing (exact: the retries repeat it)
         [Tunable] public static bool kWatchdogActors = false;  // watchdogactors (docs/960 §4.2): the stuck watchdog's pass walks LotManager.Actors, not a world GetObjects<Sim> query
-        [Tunable] public static bool kDesignerCookMetric = false;  // designercookmetric (docs/2226): an Architect's Natural Cook client scores non-cheap cooking appliances with EA's cooking-appliance tunable, not the food-prep one
+        [Tunable] public static bool kDesignerCookMetric = true;  // ON (EA intent, 2026-12-21); designercookmetric (docs/2226): an Architect's Natural Cook client scores non-cheap cooking appliances with EA's cooking-appliance tunable, not the food-prep one
         [Tunable] public static bool kPaparazziRadius = false;  // paparazziradius (docs/960 §4.6): FollowCelebrity's spot search bounded to kRefollowCelebrityRange; NPC actors only
         [Tunable] public static bool kCarpetFailMemo = false;  // carpetfailmemo (docs/960 §4.4): a pet's failed carpet search in a rugless room is answered false for 10 sim-minutes
         [Tunable] public static bool kCarpetFailMemoHh = false;  // carpetfailmemohh: household and selected pets too
