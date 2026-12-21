@@ -23,10 +23,11 @@ namespace Ts3Fixes
     // scope Sims need skeeballlockhh.
     //
     // Counters: [12600] claims released (non-household), [12601] released (household, skeeballlockhh), [12602] household
-    // left to EA (skeeballlockhh off), [12603] errors. Check: SkeeBallLockChecks.cs.
+    // left to EA (skeeballlockhh off), [12603] errors, [16301] would-fix (both switches off: Run ended with the machine still
+    // claimed by this Sim, EA keeps the claim; read-only). Check: SkeeBallLockChecks.cs.
     public static partial class Fixes
     {
-        const int kSblFreed = 12600, kSblFreedHh = 12601, kSblHhLeft = 12602, kSblErrors = 12603;
+        const int kSblFreed = 12600, kSblFreedHh = 12601, kSblHhLeft = 12602, kSblErrors = 12603, kSblWould = 16301;
         const BindingFlags kSblAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
         static readonly FieldInfo sSblCurrent = typeof(SkeeBall).GetField("mCurrentPlayerInteraction", kSblAll);
         static readonly Type sSblWatchSim = typeof(SkeeBall).GetNestedType("WatchCurrentPlayer", kSblAll);
@@ -59,7 +60,13 @@ namespace Ts3Fixes
                 SkeeBall t = ii.Target;
                 if (a == null || t == null || t.HasBeenDestroyed) return;
                 bool hh = IsPlayerSim(a);
-                int d = SblDecide(ShortcutOn("skeeballlock"), ShortcutOn("skeeballlockhh"), hh, t.SimPlayingSkeeBall == a);
+                bool on = ShortcutOn("skeeballlock"), onHh = ShortcutOn("skeeballlockhh");
+                if (!on && !onHh)
+                {
+                    if (SblDecide(true, true, hh, t.SimPlayingSkeeBall == a) == 1) c[kSblWould]++;  // would-fix, EA keeps the claim
+                    return;
+                }
+                int d = SblDecide(on, onHh, hh, t.SimPlayingSkeeBall == a);
                 if (d == 2) { c[kSblHhLeft]++; return; }
                 if (d != 1) return;
                 // EA's normal-path release in PlaySkeeBall.Run, guarded to this Sim and this machine
@@ -80,10 +87,9 @@ namespace Ts3Fixes
         {
             public bool RunHook()
             {
-                if (!ShortcutOn("skeeballlock") && !ShortcutOn("skeeballlockhh")) return RunOrig();
                 SkeeBall.PlaySkeeBall ii = (SkeeBall.PlaySkeeBall)(object)this;
                 try { return RunOrig(); }
-                finally { SblAfter(ii); }
+                finally { SblAfter(ii); }  // both off: only the would-fix count, EA's behaviour unchanged
             }
             public bool RunOrig() { return false; } // receives SkeeBall+PlaySkeeBall.Run's original body
         }

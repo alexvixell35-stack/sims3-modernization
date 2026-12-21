@@ -255753,5 +255753,221 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "skeeballlock-forced",
+    "bug": "A skee-ball machine stays claimed (SimPlayingSkeeBall) for good when PlaySkeeBall.Run ends early by a failed WaitForTurn, a Sim reset or an exception before StandardEntry: Play is refused for every Sim and the claim is saved (docs/2310)",
+    "fix": "ts3fixes SkeeBallLock.cs: skeeballlock / skeeballlockhh (default on, EA intent), docs/2310",
+    "save": "Baseline-BP (home lot with room for two skee-ball machines; needs the pack that ships the skee-ball machine, adult selected Sim)",
+    "note": "Case trace (ilspycmd Sims3GameplayObjects SkeeBall+PlaySkeeBall.Run): Run sets Target.SimPlayingSkeeBall = Actor first, then SimLine.WaitForTurn (empty line: at once) and Actor.DoRoute to the jig; only the funds and route-failure returns and the normal end clear it. Until StandardEntry the Sim is not on the machine's use list, so a Sim reset does not reset the machine (only SkeeBall.DoReset clears the field). The step polls SimPlayingSkeeBall every 0.25 s and resets the selected Sim as soon as it is set (during the walk): Run unwinds (ResetException) through the hook's finally, SblAfter sees the machine still naming this Sim: both switches off counts would-fix [16301] and EA keeps the claim; on releases it (household Sim: [12601] skeeballlock_freedhh). Risk: if the Sim reaches the jig before the reset lands, the reset clears the machine and the arm's mustMatch FAILs (not a false pass). Fresh machine per arm. Built 2026-12-21 from code, not yet run in game.",
+    "expect": "OFF: skeeballlock_would +1, the first machine stays claimed. ON: skeeballlock_freedhh +1, errors 0.",
+    "switches": [
+      "skeeballlock",
+      "skeeballlockhh"
+    ],
+    "fixesRequire": "skeeballlock_would>=1,skeeballlock_freedhh>=1,skeeballlock_errors<1",
+    "regexCases": {
+      "\"skeeballlock\":false": {
+        "match": [
+          "{\"applied\":\"x\",\"skeeballlock\":false,\"skeeballlockhh\":false,\"skeeballlock_freed\":0,\"skeeballlock_freedhh\":0,\"skeeballlock_hhleft\":0,\"skeeballlock_errors\":0,\"skeeballlock_would\":0}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"x\",\"skeeballlock\":true,\"skeeballlockhh\":true,\"skeeballlock_freed\":0,\"skeeballlock_freedhh\":0,\"skeeballlock_hhleft\":0,\"skeeballlock_errors\":0,\"skeeballlock_would\":0}"
+        ]
+      },
+      "\"skeeballlock_would\":[1-9]": {
+        "match": [
+          "{\"applied\":\"x\",\"skeeballlock\":false,\"skeeballlockhh\":false,\"skeeballlock_freed\":0,\"skeeballlock_freedhh\":0,\"skeeballlock_hhleft\":0,\"skeeballlock_errors\":0,\"skeeballlock_would\":2}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"x\",\"skeeballlock\":false,\"skeeballlockhh\":false,\"skeeballlock_freed\":0,\"skeeballlock_freedhh\":0,\"skeeballlock_hhleft\":0,\"skeeballlock_errors\":0,\"skeeballlock_would\":0}"
+        ]
+      },
+      "\"skeeballlock\":true": {
+        "match": [
+          "{\"applied\":\"x\",\"skeeballlock\":true,\"skeeballlockhh\":true,\"skeeballlock_freed\":0,\"skeeballlock_freedhh\":0,\"skeeballlock_hhleft\":0,\"skeeballlock_errors\":0,\"skeeballlock_would\":0}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"x\",\"skeeballlock\":false,\"skeeballlockhh\":false,\"skeeballlock_freed\":0,\"skeeballlock_freedhh\":0,\"skeeballlock_hhleft\":0,\"skeeballlock_errors\":0,\"skeeballlock_would\":0}"
+        ]
+      },
+      "\"skeeballlock_freedhh\":[1-9]": {
+        "match": [
+          "{\"applied\":\"x\",\"skeeballlock\":true,\"skeeballlockhh\":true,\"skeeballlock_freed\":0,\"skeeballlock_freedhh\":2,\"skeeballlock_hhleft\":0,\"skeeballlock_errors\":0,\"skeeballlock_would\":0}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"x\",\"skeeballlock\":true,\"skeeballlockhh\":true,\"skeeballlock_freed\":0,\"skeeballlock_freedhh\":0,\"skeeballlock_hhleft\":0,\"skeeballlock_errors\":0,\"skeeballlock_would\":0}"
+        ]
+      },
+      "\"skeeballlock_errors\":0[,}]": {
+        "match": [
+          "{\"applied\":\"x\",\"skeeballlock\":true,\"skeeballlockhh\":true,\"skeeballlock_freed\":1,\"skeeballlock_freedhh\":1,\"skeeballlock_hhleft\":1,\"skeeballlock_errors\":0,\"skeeballlock_would\":1}",
+          "{\"skeeballlock_errors\":0}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"x\",\"skeeballlock\":true,\"skeeballlockhh\":true,\"skeeballlock_freed\":1,\"skeeballlock_freedhh\":1,\"skeeballlock_hhleft\":1,\"skeeballlock_errors\":3,\"skeeballlock_would\":1}",
+          "{\"applied\":\"x\",\"skeeballlock\":true,\"skeeballlockhh\":true,\"skeeballlock_freed\":1,\"skeeballlock_freedhh\":1,\"skeeballlock_hhleft\":1,\"skeeballlock_errors\":10,\"skeeballlock_would\":1}"
+        ]
+      }
+    },
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "skeeballlock": false,
+          "skeeballlockhh": false
+        },
+        "mustMatch": "\"skeeballlock\":false",
+        "waitS": 1,
+        "note": "OFF arm: switch read-back"
+      },
+      {
+        "cmd": "buy_object",
+        "args": {
+          "type": "SkeeBall",
+          "free": true,
+          "must_place": true,
+          "label": "skee1"
+        },
+        "waitS": 2,
+        "note": "OFF: a fresh skee-ball machine on the home lot (not a community lot, so no fee check)"
+      },
+      {
+        "cmd": "do_interaction",
+        "args": {
+          "target": "@label:skee1",
+          "interaction": "def:PlaySkeeBall"
+        },
+        "waitS": 0,
+        "until": {
+          "cmd": "reflect_get",
+          "args": {
+            "path": "@label:skee1.SimPlayingSkeeBall"
+          },
+          "all": [
+            {
+              "path": ""
+            }
+          ],
+          "everyS": 0.25,
+          "maxS": 60,
+          "hollow": "PlaySkeeBall.Run never claimed the machine (SimPlayingSkeeBall stayed null)"
+        },
+        "note": "OFF: the selected Sim runs EA's PlaySkeeBall; Run claims the machine (SimPlayingSkeeBall = Actor) and walks to the jig"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "@sim.SetObjectToReset"
+        },
+        "waitS": 4,
+        "note": "OFF: reset the Sim during the walk to the jig (before StandardEntry, so the machine is not on the Sim's use list and is not reset): the claim stays (the bug state)"
+      },
+      {
+        "cmd": "patches",
+        "args": {},
+        "mustMatch": "\"skeeballlock_would\":[1-9]",
+        "note": "OFF: would-fix counted"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "skeeballlock": true,
+          "skeeballlockhh": true
+        },
+        "mustMatch": "\"skeeballlock\":true",
+        "waitS": 1,
+        "note": "ON arm: switch read-back"
+      },
+      {
+        "cmd": "buy_object",
+        "args": {
+          "type": "SkeeBall",
+          "free": true,
+          "must_place": true,
+          "label": "skee2"
+        },
+        "waitS": 2,
+        "note": "ON: a fresh skee-ball machine on the home lot (not a community lot, so no fee check)"
+      },
+      {
+        "cmd": "do_interaction",
+        "args": {
+          "target": "@label:skee2",
+          "interaction": "def:PlaySkeeBall"
+        },
+        "waitS": 0,
+        "until": {
+          "cmd": "reflect_get",
+          "args": {
+            "path": "@label:skee2.SimPlayingSkeeBall"
+          },
+          "all": [
+            {
+              "path": ""
+            }
+          ],
+          "everyS": 0.25,
+          "maxS": 60,
+          "hollow": "PlaySkeeBall.Run never claimed the machine (SimPlayingSkeeBall stayed null)"
+        },
+        "note": "ON: the selected Sim runs EA's PlaySkeeBall; Run claims the machine (SimPlayingSkeeBall = Actor) and walks to the jig"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "@sim.SetObjectToReset"
+        },
+        "waitS": 4,
+        "note": "ON: reset the Sim during the walk to the jig (before StandardEntry, so the machine is not on the Sim's use list and is not reset): the claim stays (the bug state)"
+      },
+      {
+        "cmd": "patches",
+        "args": {},
+        "mustMatch": "\"skeeballlock_freedhh\":[1-9]",
+        "note": "ON: stale claim released (household scope, the selected Sim)"
+      },
+      {
+        "cmd": "patches",
+        "args": {},
+        "mustMatch": "\"skeeballlock_errors\":0[,}]",
+        "note": "ON: no errors"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "skeeballlock": true,
+          "skeeballlockhh": true
+        },
+        "note": "switches back to the default (on)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "@label:skee1.Destroy"
+        },
+        "optional": true,
+        "note": "remove the bought skee1"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "@label:skee2.Destroy"
+        },
+        "optional": true,
+        "note": "remove the bought skee2"
+      }
+    ]
   }
 ]
