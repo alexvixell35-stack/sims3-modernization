@@ -889,8 +889,8 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kSpellBookSummonLoad value="True" />
     <kChocFountainGeyser value="True" />
     <kHypnoTrickRelease value="True" />
-    <kFryerFritter value="False" />
-    <kFryerFritterHh value="False" />
+    <kFryerFritter value="True" />
+    <kFryerFritterHh value="True" />
     <kVoodooFairyFadeIn value="True" />
     <kSaunaTubClear value="True" />
     <kSlotMachineDefs value="True" />

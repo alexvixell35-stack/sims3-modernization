@@ -1097,8 +1097,8 @@ namespace Ts3Fixes
         [Tunable] public static bool kSpellBookSummonLoad = true;    // spellbooksummonload (docs/587 store §13.1): a learned Summon spell is dropped from the spellbook on every import (travel, move, exported Sim)
         [Tunable] public static bool kChocFountainGeyser = true;    // chocfountaingeyser (docs/587 store §13.2): each refill of the chocolate fountain adds another repeating geyser alarm
         [Tunable] public static bool kHypnoTrickRelease = true;    // hypnotrickrelease (docs/587 store §13.3): a hypnotized volunteer stays frozen because the trick never clears the route lock
-        [Tunable] public static bool kFryerFritter = false;    // fryerfritter (docs/2169): one ice cream fritter turns only the cook's plate into a fritter, not every other deep fryer's last plate
-        [Tunable] public static bool kFryerFritterHh = false;  // fryerfritterhh (docs/2169): the same for a deep fryer on the active household's lot (with fryerfritter)
+        [Tunable] public static bool kFryerFritter = true;    // ON (EA intent, 2026-12-21); fryerfritter (docs/2169): one ice cream fritter turns only the cook's plate into a fritter, not every other deep fryer's last plate
+        [Tunable] public static bool kFryerFritterHh = true;  // ON (EA intent, 2026-12-21); fryerfritterhh (docs/2169): the same for a deep fryer on the active household's lot (with fryerfritter)
         [Tunable] public static bool kVoodooFairyFadeIn = true;    // voodoofairyfadein (docs/587 store §13.4): a fairy bound to a voodoo doll stays invisible when the transform is cut short
         [Tunable] public static bool kSaunaTubClear = true;    // saunatubclear (docs/587 store §13.5): the sauna stays marked in use after a reset or exception while bathing
         [Tunable] public static bool kSlotMachineDefs = true;    // slotmachinedefs (docs/587 store §13.6): autonomous slot play rewrites the shared stakes menu entries

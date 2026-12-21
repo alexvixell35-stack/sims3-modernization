@@ -3323,7 +3323,7 @@ namespace Ts3Fixes
                 case "chocfountaingeyser": return Instantiator.kChocFountainGeyser;
                 case "hypnotrickrelease": return Instantiator.kHypnoTrickRelease;
                 case "fryerfritter": return Instantiator.kFryerFritter;  // EA bug fix, off (FryerFritter.cs, docs/2169): one ice cream fritter no longer rewrites every other deep fryer's last plate
-                case "fryerfritterhh": return Instantiator.kFryerFritterHh;  // the same for a deep fryer on the active household's lot, off
+                case "fryerfritterhh": return Instantiator.kFryerFritterHh;  // the same for a deep fryer on the active household's lot, ON (EA intent, 2026-12-21)
                 case "voodoofairyfadein": return Instantiator.kVoodooFairyFadeIn;
                 case "saunatubclear": return Instantiator.kSaunaTubClear;
                 case "slotmachinedefs": return Instantiator.kSlotMachineDefs;
