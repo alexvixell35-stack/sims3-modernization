@@ -56,6 +56,8 @@ namespace Ts3Fixes
             sBtReady = Patch(def, "GetMoppableLocations", new Type[] { typeof(ulong) }, typeof(BurntTileHook), "LocHook", "LocOrig");
         }
 
+        static int[] sBtForceBase;  // BurntTileCheck "expire" / "read" (repro burnttilefloor-force)
+
         static int BtKey(LotLocation l) { return (l.mLevel & 0xFF) << 24 | (l.mX & 0xFFF) << 12 | (l.mZ & 0xFFF); }
 
         static bool BtLearned(ulong lot, LotLocation l) { return BtAge(lot, l) == kBtLive; }
@@ -108,6 +110,7 @@ namespace Ts3Fixes
                 m[BtKey(l)] = now;
                 c[kCBtLearned]++;
             }
+            catch (ResetException) { throw; }
             catch (Exception) { c[kCBtErr]++; }
         }
 
@@ -151,8 +154,36 @@ namespace Ts3Fixes
         {
             int[] c = PatchCounters();
             if (what == "result")
-                return "burnttilefloor: tiles left out 1135=" + c[kCBtDropped] + ", lists 1136=" + c[kCBtLists] + ", left empty 1137=" + c[kCBtEmpty]
-                    + ", errors 1138=" + c[kCBtErr] + ", learned 1139=" + c[kCBtLearned] + ", repeat 1140=" + c[kCBtRepeat] + ", renewed 4046=" + c[kCBtRenewed];
+            {
+                string line = "burnttilefloor result (switch " + (ShortcutOn("burnttilefloor") ? "on" : "off") + "): learned 1139=" + c[kCBtLearned]
+                    + ", fixed 4046=" + c[kCBtRenewed] + ", repeat 1140=" + c[kCBtRepeat] + ", tiles left out 1135=" + c[kCBtDropped] + ", lists 1136=" + c[kCBtLists]
+                    + ", left empty 1137=" + c[kCBtEmpty] + ", errors 1138=" + c[kCBtErr];
+                DiagLine(line);
+                return line;
+            }
+            if (what == "expire")
+            {
+                // repro burnttilefloor-force: ages every learned tile past kBtMemoHours (as 7 sim-days would), so the next
+                // failed mop plan on one of them takes the renewal path. Remembers the counters for "read".
+                int n = 0;
+                float back = kBtMemoHours + 1f;
+                foreach (Dictionary<int, float> m in sBtUnreach.Values)
+                {
+                    List<int> keys = new List<int>(m.Keys);
+                    foreach (int k in keys) { m[k] = m[k] - back; n++; }
+                }
+                sBtForceBase = (int[])c.Clone();
+                return "burnttilefloor: " + n + " learned tiles aged by " + back + " sim-hours";
+            }
+            if (what == "read")
+            {
+                if (sBtForceBase == null) return "burnttilefloor force: run expire first; verdict: NOBUG";
+                int renewed = c[kCBtRenewed] - sBtForceBase[kCBtRenewed], relearned = c[kCBtLearned] - sBtForceBase[kCBtLearned], err = c[kCBtErr] - sBtForceBase[kCBtErr];
+                // BROKEN = the pre-2026-12-03 shape: an expired tile dropped and learned again one by one; FIXED = renewed together
+                string verdict = err > 0 ? "NOBUG" : renewed > 0 ? "FIXED" : relearned > 0 ? "BROKEN" : "NOBUG";
+                return "burnttilefloor force (switch " + (ShortcutOn("burnttilefloor") ? "on" : "off") + "): after expiry, renewed together " + renewed
+                    + ", learned again one by one " + relearned + ", errors " + err + "; verdict: " + verdict;
+            }
             Sim sim = Sim.ActiveActor;
             Lot lot = sim != null ? sim.LotCurrent : null;
             if (lot == null || lot.IsWorldLot) return "burnttilefloor check: no active Sim on a lot";
@@ -197,7 +228,7 @@ namespace Ts3Fixes
                 return "burnttilefloor: MopBurntTiles queued for " + n + " household Sims on lot " + lot.LotId.ToString("X") + " (not household " + other + ", pets " + pet
                     + ", no instance " + noIa + ", queue refused " + refused + "; switch " + (ShortcutOn("burnttilefloor") ? "on" : "off") + ")";
             }
-            return "burnttilefloor <list|push|result>";
+            return "burnttilefloor <list|push|expire|read|result>";
         }
     }
 }
