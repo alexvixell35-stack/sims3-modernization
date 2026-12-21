@@ -108,12 +108,16 @@ namespace Ts3Agent
 
         static void RxfNoop(Sim s, ReactionBroadcaster rb) { }
 
-        static object RxfInvoke(Type t, string name, object self, params object[] args)
+        // EA's private callbacks are called through bound delegates like the game calls them: MethodInfo.Invoke on a
+        // body ts3fixes swapped throws TargetException. Exceptions from the call arrive unwrapped, as before.
+        delegate void RxfVoidFn();
+        delegate void RxfSimRbFn(Sim s, ReactionBroadcaster rb);
+
+        static MethodInfo RxfMethod(Type t, string name)
         {
-            MethodInfo m = t.GetMethod(name, BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic);
+            MethodInfo m = t.GetMethod(name, BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public);
             if (m == null) throw new McpException(t.Name + "." + name + " not found");
-            try { return m.Invoke(self, args); }
-            catch (TargetInvocationException e) { throw e.InnerException ?? e; }
+            return m;
         }
 
         static object RxfRun(string sw, Args a)
@@ -259,9 +263,9 @@ namespace Ts3Agent
                 try
                 {
                     OccultVampire ov = new OccultVampire();
-                    RxfInvoke(typeof(OccultVampire), "VampireOnEnterCallback", ov, s, rb);
+                    ((RxfSimRbFn)Delegate.CreateDelegate(typeof(RxfSimRbFn), ov, RxfMethod(typeof(OccultVampire), "VampireOnEnterCallback")))(s, rb);  // bind-ok: private concrete method; MethodInfo.Invoke on the swapped body throws TargetException
                     bool hunted = s.BuffManager.HasElement(BuffNames.Hunted);
-                    RxfInvoke(typeof(OccultVampire), "VampireOnExitCallback", ov, s, rb);
+                    ((RxfSimRbFn)Delegate.CreateDelegate(typeof(RxfSimRbFn), ov, RxfMethod(typeof(OccultVampire), "VampireOnExitCallback")))(s, rb);  // bind-ok: private concrete method; MethodInfo.Invoke on the swapped body throws TargetException
                     sRxfOk = hunted;
                     sRxfFacts = s.FullName + ": enter callback " + (hunted ? "added Hunted" : "did not add Hunted") + ", exit callback ran (Hunted " + (s.BuffManager.HasElement(BuffNames.Hunted) ? "kept" : "removed") + ")";
                 }
@@ -278,7 +282,7 @@ namespace Ts3Agent
                 object old = f.GetValue(null);
                 s.BuffManager.RemoveElement(BuffNames.FeelingShy);
                 f.SetValue(null, others);  // EA's unfiltered count reaches it, the fix's filtered count does not
-                try { RxfInvoke(typeof(SimUpdate), "CalculateSimEnvironmentBuffs", new SimUpdate(s)); }
+                try { ((RxfVoidFn)Delegate.CreateDelegate(typeof(RxfVoidFn), new SimUpdate(s), RxfMethod(typeof(SimUpdate), "CalculateSimEnvironmentBuffs")))(); }  // bind-ok: private concrete method; MethodInfo.Invoke on the swapped body throws TargetException
                 finally { f.SetValue(null, old); }
                 bool shy = s.BuffManager.HasElement(BuffNames.FeelingShy);
                 if (shy) sRxfBuffs.Add(new KeyValuePair<Sim, BuffNames>(s, BuffNames.FeelingShy));
