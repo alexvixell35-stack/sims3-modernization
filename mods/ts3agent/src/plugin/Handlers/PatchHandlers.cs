@@ -697,6 +697,7 @@ namespace Ts3Agent
             }
             if (c.Length > 987) { r["autoff_env_pick_overdue"] = c[985]; r["autoff_env_asked_expired"] = c[986]; r["autoff_env_never_asked"] = c[987]; } // AutOffload.cs env pickup loss (docs/208 §11)
             if (c.Length > 1048) { r["autoff_env_pick_scoped"] = c[1047]; r["autoff_bcast_pick_scoped"] = c[1048]; } // AutOffload.cs autoffunseen pick scope (docs/208 §12)
+            if (c.Length > 9976) { r["cakecarrier_replaced"] = c[9973]; r["cakecarrier_would"] = c[9974]; r["cakecarrier_nohuman"] = c[9975]; r["cakecarrier_errors"] = c[9976]; } // CakeCarrier.cs (docs/2091)
             if (c.Length > 1114) // EnvBcProbes.cs (docs/274 R1 envlistmemo, R2 bcposdry): dry probes, counts only
             {
                 string[] el = { "envlistmemo_calls", "envlistmemo_first", "envlistmemo_hit", "envlistmemo_hit_wrong", "envlistmemo_miss_same", "envlistmemo_miss_diff",

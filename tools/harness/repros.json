@@ -255808,5 +255808,186 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "cakecarrier-forced",
+    "switches": [
+      "cakecarrier"
+    ],
+    "bug": "docs/2091: Cake+HaveBirthdayFor.Run gives a baby's or toddler's birthday to the Sim on the cake's lot with the highest liking among TeenOrAbove Sims; adult dogs, cats and horses pass TeenOrAbove, get PickBabyOrToddlerForBirthday, cannot carry the child, and the birthday silently does nothing",
+    "fix": "ts3fixes CakeCarrier.cs: cakecarrier makes the same highest-liking choice among human teen-or-above Sims when EA's pick is not a human. Counters [9973] replaced, [9974] would (switch off), [9975] no human carrier, [9976] errors",
+    "save": "Baseline-BP (needs Pets for spawn_sims Dog, and an NPC baby or toddler at home with an NPC teen or older on the same lot)",
+    "note": "Forced in game with EA's own interaction (agent step repro_cakecarrier, ReproCakeCarrierHandlers.cs). Setup: an NPC baby/toddler on a lot with an NPC human teen+, a spawn_sims dog stood next to it with liking 100 toward the child (humans on the lot capped at 99), a FoodBirthdayCake 1 m away. Trigger: EA's Cake+HaveBirthdayFor instance for the NPC actor with SelectedObjects = [child], Run called. Trace (decompiled Cake.cs HaveBirthdayFor.Run): for a ToddlerOrBelow child EA loops Target.mLotCurrent.GetSims(), keeps the highest LTR.Liking among SimDescription.TeenOrAbove Sims (the dog at 100) and queues PickBabyOrToddlerForBirthday on it. The ts3fixes CcRunHook runs CcRun first: eaPick is the dog (not CcCarries), the human pick finds the NPC actor -> CakeCarrierCore.Decide gives kWould ([9974], switch off, EA's body runs and queues on the dog) or kHuman ([9973], EA's body skipped, the human gets the carry interaction). The step reads whose queue holds PickBabyOrToddlerForBirthday, cancels that NPC queue and destroys the cake. Each arm uses a fresh spawned dog.",
+    "expect": "OFF: trigger 'verdict: BROKEN' (the dog got the carry); cakecarrier_would >= 1. ON: 'verdict: FIXED' (a human got it); cakecarrier_replaced >= 1; cakecarrier_errors 0. 0 script errors.",
+    "fixesRequire": "cakecarrier_would>=1,cakecarrier_replaced>=1,cakecarrier_errors<1",
+    "regexCases": {
+      "\"cakecarrier\":false": {
+        "match": [
+          "{\"applied\":\"...\",\"cakecarrier\":false,\"cakecarrier_would\":0}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"...\",\"cakecarrier\":true,\"cakecarrier_would\":0}"
+        ]
+      },
+      "\"cakecarrier\":true": {
+        "match": [
+          "{\"applied\":\"...\",\"cakecarrier\":true,\"cakecarrier_replaced\":0}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"...\",\"cakecarrier\":false,\"cakecarrier_replaced\":0}"
+        ]
+      },
+      "\"cakecarrier_would\":[1-9]": {
+        "match": [
+          "{\"applied\":\"...\",\"cakecarrier\":false,\"cakecarrier_would\":1,\"cakecarrier_replaced\":0,\"cakecarrier_errors\":0}",
+          "{\"applied\":\"...\",\"cakecarrier\":false,\"cakecarrier_would\":12}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"...\",\"cakecarrier\":false,\"cakecarrier_would\":0,\"cakecarrier_replaced\":0,\"cakecarrier_errors\":0}"
+        ]
+      },
+      "\"cakecarrier_replaced\":[1-9]": {
+        "match": [
+          "{\"applied\":\"...\",\"cakecarrier\":true,\"cakecarrier_would\":1,\"cakecarrier_replaced\":1,\"cakecarrier_errors\":0}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"...\",\"cakecarrier\":true,\"cakecarrier_would\":1,\"cakecarrier_replaced\":0,\"cakecarrier_errors\":0}"
+        ]
+      },
+      "\"cakecarrier_errors\":0[,}]": {
+        "match": [
+          "{\"applied\":\"...\",\"cakecarrier\":true,\"cakecarrier_replaced\":1,\"cakecarrier_errors\":0}",
+          "{\"applied\":\"...\",\"cakecarrier_errors\":0}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"...\",\"cakecarrier\":true,\"cakecarrier_replaced\":1,\"cakecarrier_errors\":1}",
+          "{\"applied\":\"...\",\"cakecarrier_errors\":10}"
+        ]
+      },
+      "\"pet\":\"[^\"]+\"": {
+        "match": [
+          "{\"child\":\"Tim Lee\",\"pet\":\"Rex\",\"actor\":\"Ann Lee\",\"lot\":\"x\"}"
+        ],
+        "noMatch": [
+          "{\"child\":\"Tim Lee\",\"pet\":\"\",\"actor\":\"Ann Lee\"}"
+        ]
+      },
+      "verdict: BROKEN": {
+        "match": [
+          "{\"line\":\"cakecarrier force (switch off): child Tim Lee, carrier Rex (pet); verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"cakecarrier force (switch on): child Tim Lee, carrier Ann Lee (human); verdict: FIXED\"}"
+        ]
+      },
+      "verdict: FIXED": {
+        "match": [
+          "{\"line\":\"cakecarrier force (switch on): child Tim Lee, carrier Ann Lee (human); verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"cakecarrier force (switch off): child Tim Lee, carrier Rex (pet); verdict: BROKEN\"}",
+          "{\"line\":\"cakecarrier force (switch on): child Tim Lee, carrier - (none); verdict: NONE\"}"
+        ]
+      }
+    },
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "cakecarrier": false
+        },
+        "mustMatch": "\"cakecarrier\":false",
+        "note": "OFF arm: switch read-back",
+        "waitS": 1
+      },
+      {
+        "cmd": "spawn_sims",
+        "args": {
+          "count": 2,
+          "species": "Dog"
+        },
+        "waitS": 5,
+        "note": "two NPC adult dogs, one per arm"
+      },
+      {
+        "cmd": "repro_cakecarrier",
+        "args": {
+          "op": "setup"
+        },
+        "mustMatch": "\"pet\":\"[^\"]+\"",
+        "waitS": 2,
+        "note": "dog next to an NPC toddler with liking 100, cake placed"
+      },
+      {
+        "cmd": "repro_cakecarrier",
+        "args": {
+          "op": "trigger"
+        },
+        "mustMatch": "verdict: BROKEN",
+        "waitS": 1,
+        "note": "EA's HaveBirthdayFor.Run; off: the dog is picked"
+      },
+      {
+        "cmd": "patches",
+        "args": {},
+        "mustMatch": "\"cakecarrier_would\":[1-9]",
+        "note": "OFF: would-fix counted",
+        "waitS": 1
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "cakecarrier": true
+        },
+        "mustMatch": "\"cakecarrier\":true",
+        "note": "ON arm: switch read-back",
+        "waitS": 1
+      },
+      {
+        "cmd": "repro_cakecarrier",
+        "args": {
+          "op": "setup"
+        },
+        "mustMatch": "\"pet\":\"[^\"]+\"",
+        "waitS": 2,
+        "note": "the second dog, a new cake"
+      },
+      {
+        "cmd": "repro_cakecarrier",
+        "args": {
+          "op": "trigger"
+        },
+        "mustMatch": "verdict: FIXED",
+        "waitS": 1,
+        "note": "EA's HaveBirthdayFor.Run; on: a human is picked"
+      },
+      {
+        "cmd": "patches",
+        "args": {},
+        "mustMatch": "\"cakecarrier_replaced\":[1-9]",
+        "note": "ON: fixed counted",
+        "waitS": 1
+      },
+      {
+        "cmd": "patches",
+        "args": {},
+        "mustMatch": "\"cakecarrier_errors\":0[,}]",
+        "note": "ON: errors 0",
+        "waitS": 1
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "cakecarrier": true
+        },
+        "note": "back to the default (kCakeCarrier true)"
+      },
+      {
+        "cmd": "remove_sims",
+        "args": {}
+      }
+    ]
   }
 ]
