@@ -101,6 +101,10 @@ rolls to EA's random-trait arm that EA's empty-list branch would have dropped. E
 - Repro `leftovers-check`: switch off, `LeftoversCheck status`, switches on, `status`. Expected: `hooks=1/1 errors=0
   not-found=none`, switches `01` then `11`.
 - `LeftoversCheck status`: how often the target-trait arm was skipped this session.
+- Forced repro `traitlearnempty-force`, queue `tools/harness/queues/force-pr1108-1221.json`. The agent step
+  `traitlearnempty_force` calls EA's ConsiderLearningAboutTargetSim once for the active Sim, an NPC and a shipped rule with
+  an empty target-trait list, switch off then on (hh too). Counters 22720 would, 22721 fixed, 22722 errors;
+  `LeftoversCheck result` logs that line. Built from code, not yet run in game.
 
 ## 7. Still inferred
 

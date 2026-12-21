@@ -1,0 +1,81 @@
+{
+  "note": "Forced repros of PR 1108 (2026-12-21): traitlearnempty; each off then on at runtime, one EA call per arm, would / fixed / errors counters logged by LeftoversCheck. Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-traitlearnempty",
+      "note": "[est 8 min] traitlearnempty off then on: EA's Relationship.ConsiderLearningAboutTargetSim(active, target, rule)",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "traitlearnempty-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kTraitLearnEmpty(, |$)": 1,
+        "^ts3fixes: traitlearnempty result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: traitlearnempty result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: traitlearnempty result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kTraitLearnEmpty(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kTraitLearnEmpty, kZzz",
+            "ts3fixes: settings on: kTraitLearnEmpty"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kTraitLearnEmptyX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: traitlearnempty result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: traitlearnempty result (switch off): would 22720=1, fixed 22721=0, errors 22722=0"
+          ],
+          "noMatch": [
+            "ts3fixes: traitlearnempty result (switch off): would 22720=0, fixed 22721=0, errors 22722=0",
+            "ts3fixes: traitlearnempty result (switch on): would 22720=1, fixed 22721=1, errors 22722=0",
+            "traitlearnempty result (switch off): would 22720=1, fixed 22721=0, errors 22722=0"
+          ]
+        },
+        "^ts3fixes: traitlearnempty result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: traitlearnempty result (switch on): would 22720=1, fixed 22721=1, errors 22722=0"
+          ],
+          "noMatch": [
+            "ts3fixes: traitlearnempty result (switch on): would 22720=1, fixed 22721=0, errors 22722=0",
+            "ts3fixes: traitlearnempty result (switch off): would 22720=1, fixed 22721=0, errors 22722=0",
+            "traitlearnempty result (switch on): would 22720=1, fixed 22721=1, errors 22722=0"
+          ]
+        },
+        "^ts3fixes: traitlearnempty result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: traitlearnempty result (switch on): would 22720=1, fixed 22721=1, errors 22722=2"
+          ],
+          "noMatch": [
+            "ts3fixes: traitlearnempty result (switch on): would 22720=1, fixed 22721=1, errors 22722=0",
+            "ts3fixes: traitlearnempty result (switch off): would 22720=1, fixed 22721=0, errors 22722=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

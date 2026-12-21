@@ -10,7 +10,10 @@ namespace Ts3Fixes
 {
     // Leftover EA fixes from two static audits (docs/2033). One fix is built; the doc gives the reasons the other four
     // items were dropped or only documented. simler90's core has the same code [verified, decompiled]. Rules:
-    // LeftoversCore.cs, tools/selftest/leftovers. No counters, nothing saved; the numbers are statics read by LeftoversCheck.
+    // LeftoversCore.cs, tools/selftest/leftovers. Nothing saved.
+    // Counters (block 22720-22759, PatchCounters): [22720] would (an empty-list rule seen for the active Sim with the switch or
+    // the hh switch off: EA's call ran with the list; the detection is read-only and the same on and off), [22721] fixed (list
+    // hidden for EA's call), [22722] errors; 22723-22759 spare. LeftoversCheck("result") logs one line.
     //
     // traitlearnempty: Relationship.ConsiderLearningAboutTargetSim (after every social of the active Sim) picks one arm of
     //    an else-if chain: partner, target traits, target increased / reduced effectiveness, random trait. The target-trait
@@ -22,7 +25,7 @@ namespace Ts3Fixes
     public static partial class Fixes
     {
         static readonly FieldInfo sLftTargetTraits = typeof(SocialRuleLHSBase).GetField("mTargetTraits", kInstAll);
-        static int sLftLearn, sLftErrors;
+        const int kLftWould = 22720, kLftFixed = 22721, kLftErrors = 22722;
 
         static void ApplyLeftovers()
         {
@@ -35,15 +38,15 @@ namespace Ts3Fixes
         static SocialRuleLHS LftLearnLhs(Sim sim, Sim target, SocialRule rule, out List<Pair<TraitNames, bool>> saved)
         {
             saved = null;
-            if (rule == null || rule.LHS == null || sim == null || target == null || !ShortcutOn("traitlearnempty")) return null;
+            if (rule == null || rule.LHS == null || sim == null || target == null) return null;
             SocialRuleLHS lhs = rule.LHS;
             List<Pair<TraitNames, bool>> list = lhs.TargetTraits;
             int positives = 0;
             if (list != null) foreach (Pair<TraitNames, bool> p in list) if (p.Second) positives++;
             if (!LeftoversCore.SkipTargetArm(lhs.Partner == MaybeBool.True, list != null, positives)) return null;
             if (!sim.IsActiveSim) return null;  // EA returns before the arms
-            if (!LeftoversCore.Applies(ShortcutOn("traitlearnempty"), ShortcutOn("traitlearnemptyhh"), IsPlayerSim(sim) || IsPlayerSim(target))) return null;
-            sLftLearn++;
+            if (!LeftoversCore.Applies(ShortcutOn("traitlearnempty"), ShortcutOn("traitlearnemptyhh"), IsPlayerSim(sim) || IsPlayerSim(target))) { PatchCounters()[kLftWould]++; return null; }  // EA's call runs with the list
+            PatchCounters()[kLftFixed]++;
             saved = list;
             return lhs;
         }
@@ -54,7 +57,7 @@ namespace Ts3Fixes
             {
                 SocialRuleLHS lhs = null;
                 List<Pair<TraitNames, bool>> saved = null;
-                try { lhs = LftLearnLhs(sim, targetSim, bestEffect, out saved); } catch (Exception) { sLftErrors++; lhs = null; saved = null; }
+                try { lhs = LftLearnLhs(sim, targetSim, bestEffect, out saved); } catch (Exception) { PatchCounters()[kLftErrors]++; lhs = null; saved = null; }
                 if (lhs == null) { LearnOrig(sim, targetSim, bestEffect); return; }
                 sLftTargetTraits.SetValue(lhs, null);  // shared rule object: EA's call does not yield, and it is put back below
                 try { LearnOrig(sim, targetSim, bestEffect); }
@@ -67,11 +70,20 @@ namespace Ts3Fixes
         static string LftSw(string name) { return (ShortcutOn(name) ? "1" : "0") + (ShortcutOn(name + "hh") ? "1" : "0"); }
 
         // 'status': hooks in place (1 on a full install) and how often the target-trait arm was skipped this session.
+        // 'result': one line "traitlearnempty result (switch on|off): would 22720=<n>, fixed 22721=<n>, errors 22722=<n>", also to ts3native.log.
         public static string LeftoversCheck(string op)
         {
-            if (op != "status") return "leftovers <status>";
+            int[] c = PatchCounters();
+            if (op == "result")
+            {
+                string line = "traitlearnempty result (switch " + (ShortcutOn("traitlearnempty") ? "on" : "off") + "): would " + kLftWould + "=" + c[kLftWould]
+                    + ", fixed " + kLftFixed + "=" + c[kLftFixed] + ", errors " + kLftErrors + "=" + c[kLftErrors];
+                DiagLine(line);
+                return line;
+            }
+            if (op != "status") return "leftovers <status|result>";
             int hooks = EpSwapCount(typeof(LftLearnHook));
-            return "leftovers: status hooks=" + hooks + "/1 traitlearnempty=" + sLftLearn + " errors=" + sLftErrors
+            return "leftovers: status hooks=" + hooks + "/1 traitlearnempty=" + c[kLftFixed] + " errors=" + c[kLftErrors]
                 + " not-found=" + (sLftTargetTraits == null ? "SocialRuleLHSBase.mTargetTraits" : "none") + " switches=" + LftSw("traitlearnempty");
         }
     }
