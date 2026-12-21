@@ -255808,5 +255808,281 @@
         }
       }
     ]
+  },
+  {
+    "id": "cascategoryreset-forced",
+    "bug": "docs/2079: the CAS clothing sub-tab (static CASClothingCategory.sCurrentTypeCategory) is reset to Tops only in the category bar's click, never when the panel loads, so a later CAS panel opens on the last sub-tab browsed (Formal showing shoes)",
+    "fix": "ts3fixes CasCategoryReset.cs: cascategoryreset (default off) resets a human sub-tab other than Tops to Tops at CASClothingCategory.Load and makes the click's reset before EA's handler",
+    "save": "Baseline-BP (any world, the selected Sim edited in CAS and discarded)",
+    "note": "Case trace: cas_category shoes calls what the sub-tab button calls and leaves CASClothingCategory.CurrentTypeCategory = Shoes; cas_close discards and returns to live mode; the next cas_open + cas_category formal creates a new clothing panel, whose CASClothingCategory.Load is the hooked method: DecideLoad(Shoes, switch) gives kWould (off, 9911) or kReset (on, 9910). The Formal outfit button may also reach the hooked OnClothingCategoryButtonClick (counted the same way). Uses the existing CAS steps (CasHandlers.cs). Built 2026-12-21 from code, not yet run in game.",
+    "expect": "off: cascategoryreset_would up, resets unchanged. on: cascategoryreset_resets up. errors 0. 0 script errors.",
+    "switches": [
+      "cascategoryreset"
+    ],
+    "fixesRequire": "cascategoryreset_would>=1,cascategoryreset_resets>=1,cascategoryreset_errors<1",
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "cascategoryreset": false
+        },
+        "mustMatch": "\"cascategoryreset\":false",
+        "waitS": 1,
+        "note": "OFF arm: switch read-back"
+      },
+      {
+        "cmd": "cas_open",
+        "waitS": 30,
+        "until": {
+          "cmd": "cas_state",
+          "all": [
+            {
+              "path": "cas_ready",
+              "equals": true
+            }
+          ],
+          "maxS": 180
+        },
+        "note": "OFF arm: CAS (Edit in CAS path)"
+      },
+      {
+        "cmd": "cas_category",
+        "args": {
+          "category": "everyday"
+        },
+        "waitS": 10,
+        "note": "OFF arm: clothing panel (EA's Load)"
+      },
+      {
+        "cmd": "cas_category",
+        "args": {
+          "category": "shoes"
+        },
+        "waitS": 10,
+        "note": "OFF arm: browse the Shoes sub-tab (EA's static sCurrentTypeCategory = Shoes)"
+      },
+      {
+        "cmd": "cas_close",
+        "waitS": 20,
+        "until": {
+          "cmd": "cas_state",
+          "all": [
+            {
+              "path": "state",
+              "equals": "LiveModeState"
+            }
+          ],
+          "maxS": 180
+        },
+        "note": "OFF arm: leave CAS (discard path)"
+      },
+      {
+        "cmd": "cas_open",
+        "waitS": 30,
+        "until": {
+          "cmd": "cas_state",
+          "all": [
+            {
+              "path": "cas_ready",
+              "equals": true
+            }
+          ],
+          "maxS": 180
+        },
+        "note": "OFF arm: CAS again, a new clothing panel"
+      },
+      {
+        "cmd": "cas_category",
+        "args": {
+          "category": "formal"
+        },
+        "waitS": 10,
+        "note": "OFF arm: Formal: EA's CASClothingCategory.Load runs with the Shoes sub-tab left over"
+      },
+      {
+        "cmd": "cas_close",
+        "waitS": 20,
+        "until": {
+          "cmd": "cas_state",
+          "all": [
+            {
+              "path": "state",
+              "equals": "LiveModeState"
+            }
+          ],
+          "maxS": 180
+        },
+        "note": "OFF arm: leave CAS"
+      },
+      {
+        "cmd": "patches",
+        "args": {},
+        "mustMatch": "\"cascategoryreset_would\":[1-9]",
+        "note": "OFF: would-fix counted"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "cascategoryreset": true
+        },
+        "mustMatch": "\"cascategoryreset\":true",
+        "waitS": 1,
+        "note": "ON arm: switch read-back"
+      },
+      {
+        "cmd": "cas_open",
+        "waitS": 30,
+        "until": {
+          "cmd": "cas_state",
+          "all": [
+            {
+              "path": "cas_ready",
+              "equals": true
+            }
+          ],
+          "maxS": 180
+        },
+        "note": "ON arm: CAS (Edit in CAS path)"
+      },
+      {
+        "cmd": "cas_category",
+        "args": {
+          "category": "everyday"
+        },
+        "waitS": 10,
+        "note": "ON arm: clothing panel (EA's Load)"
+      },
+      {
+        "cmd": "cas_category",
+        "args": {
+          "category": "shoes"
+        },
+        "waitS": 10,
+        "note": "ON arm: browse the Shoes sub-tab (EA's static sCurrentTypeCategory = Shoes)"
+      },
+      {
+        "cmd": "cas_close",
+        "waitS": 20,
+        "until": {
+          "cmd": "cas_state",
+          "all": [
+            {
+              "path": "state",
+              "equals": "LiveModeState"
+            }
+          ],
+          "maxS": 180
+        },
+        "note": "ON arm: leave CAS (discard path)"
+      },
+      {
+        "cmd": "cas_open",
+        "waitS": 30,
+        "until": {
+          "cmd": "cas_state",
+          "all": [
+            {
+              "path": "cas_ready",
+              "equals": true
+            }
+          ],
+          "maxS": 180
+        },
+        "note": "ON arm: CAS again, a new clothing panel"
+      },
+      {
+        "cmd": "cas_category",
+        "args": {
+          "category": "formal"
+        },
+        "waitS": 10,
+        "note": "ON arm: Formal: EA's CASClothingCategory.Load runs with the Shoes sub-tab left over"
+      },
+      {
+        "cmd": "cas_close",
+        "waitS": 20,
+        "until": {
+          "cmd": "cas_state",
+          "all": [
+            {
+              "path": "state",
+              "equals": "LiveModeState"
+            }
+          ],
+          "maxS": 180
+        },
+        "note": "ON arm: leave CAS"
+      },
+      {
+        "cmd": "patches",
+        "args": {},
+        "mustMatch": "\"cascategoryreset_resets\":[1-9]",
+        "note": "ON: fixed counted"
+      },
+      {
+        "cmd": "patches",
+        "args": {},
+        "mustMatch": "\"cascategoryreset_errors\":0[,}]",
+        "note": "errors 0"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "cas_close",
+        "waitS": 20,
+        "note": "leave CAS if a step failed inside it"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "cascategoryreset": false
+        },
+        "note": "switch back to the default (Instantiator.cs: off)"
+      }
+    ],
+    "regexCases": {
+      "\"cascategoryreset\":false": {
+        "match": [
+          "{\"applied\":\"cascategoryreset=False\",\"cascategoryreset\":false,\"afcsticky\":true}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"\",\"cascategoryreset\":true}"
+        ]
+      },
+      "\"cascategoryreset_would\":[1-9]": {
+        "match": [
+          "{\"cascategoryreset_resets\":0,\"cascategoryreset_would\":2,\"cascategoryreset_errors\":0}"
+        ],
+        "noMatch": [
+          "{\"cascategoryreset_resets\":0,\"cascategoryreset_would\":0,\"cascategoryreset_errors\":0}"
+        ]
+      },
+      "\"cascategoryreset\":true": {
+        "match": [
+          "{\"applied\":\"cascategoryreset=True\",\"cascategoryreset\":true}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"\",\"cascategoryreset\":false}"
+        ]
+      },
+      "\"cascategoryreset_resets\":[1-9]": {
+        "match": [
+          "{\"cascategoryreset_resets\":1,\"cascategoryreset_would\":2,\"cascategoryreset_errors\":0}"
+        ],
+        "noMatch": [
+          "{\"cascategoryreset_resets\":0,\"cascategoryreset_would\":2,\"cascategoryreset_errors\":0}"
+        ]
+      },
+      "\"cascategoryreset_errors\":0[,}]": {
+        "match": [
+          "{\"cascategoryreset_would\":2,\"cascategoryreset_errors\":0}",
+          "{\"cascategoryreset_errors\":0,\"x\":1}"
+        ],
+        "noMatch": [
+          "{\"cascategoryreset_errors\":1}",
+          "{\"cascategoryreset_errors\":10}"
+        ]
+      }
+    }
   }
 ]
