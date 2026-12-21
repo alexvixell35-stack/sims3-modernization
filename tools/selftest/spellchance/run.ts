@@ -22,8 +22,8 @@ execFileSync(exe, [], { stdio: 'inherit' });
 const fail = (m: string) => { console.log('FAIL ' + m); process.exit(1); };
 const rd = (n: string) => readFileSync(join(SRC, n), 'utf8');
 const inst = rd('Instantiator.cs'), glue = rd('SpellChance.cs'), fixes = rd('Fixes.cs');
-if (!inst.includes('[Tunable] public static bool kSpellChance = false;')) fail('kSpellChance must exist, default off');
-if (!inst.includes('[Tunable] public static bool kSpellChanceHh = false;')) fail('kSpellChanceHh must exist, default off');
+if (!inst.includes('[Tunable] public static bool kSpellChance = true;')) fail('kSpellChance must exist, default on');
+if (!inst.includes('[Tunable] public static bool kSpellChanceHh = true;')) fail('kSpellChanceHh must exist, default on');
 if (!fixes.includes('case "spellchance": return Instantiator.kSpellChance;')) fail('spellchance not wired');
 if (!fixes.includes('case "spellchancehh": return Instantiator.kSpellChanceHh;')) fail('spellchancehh not wired');
 const tuned = fixes.slice(fixes.indexOf('internal static void ApplyTuned('));
@@ -39,7 +39,7 @@ if (!delta.includes('askedIceBlast && actor.CurrentInteraction is MagicWand.Magi
 if (!glue.includes('return r + ScDelta(actor, typeOfSpell == MagicWand.SpellType.IceBlast);')) fail('type overload adds the delta');
 if (!glue.includes('return r + ScDelta(actor, false);')) fail('level overload adds only the moon delta');
 const bf = readFileSync(join(ROOT, 'tools', 'setup', 'build-fixes.ts'), 'utf8');
-if (!bf.includes('<kSpellChance value="False" />') || !bf.includes('<kSpellChanceHh value="False" />')) fail('build-fixes.ts: both must ship False');
+if (!bf.includes('<kSpellChance value="True" />') || !bf.includes('<kSpellChanceHh value="True" />')) fail('build-fixes.ts: both must ship True');
 console.log('wiring checks OK');
 
 // hand mutants: each must turn the selftest red
