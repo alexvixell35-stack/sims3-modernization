@@ -107540,7 +107540,7 @@
     "bug": "Bartending hourly pay that EA announces is paid (household-visible) (docs/587 EP2 §7.2)",
     "fix": "ts3fixes EpBatch2Logic.cs: bartendinghourlypay (default off), docs/587 EP2 §7.2",
     "save": "any world (pure check)",
-    "note": "BartendingHourlyPayCheck 'run' evaluates the fix's decision with controls (read-only); 'result' shows the counters and members found.",
+    "note": "BartendingHourlyPayCheck 'run' evaluates the fix's decision with controls (read-only); 'result' shows the counters and members found. The run lines must show controls ok=True (incl. the 'Overwatch pays' control of #1015) and the verdict per arm. The live stand-down needs NRaas Overwatch installed (not on the test rig); the result line says whether Overwatch pays.",
     "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'.",
     "steps": [
       {
@@ -107560,7 +107560,8 @@
           ]
         },
         "waitS": 2,
-        "note": "off: EA's path"
+        "note": "off: EA's path",
+        "mustMatch": "\\(switch off\\).*controls ok=True; verdict: BROKEN"
       },
       {
         "cmd": "reflect_call",
@@ -107588,7 +107589,8 @@
           ]
         },
         "waitS": 2,
-        "note": "on: the fix"
+        "note": "on: the fix",
+        "mustMatch": "\\(switch on\\).*controls ok=True; verdict: FIXED"
       },
       {
         "cmd": "reflect_call",
@@ -107597,7 +107599,8 @@
           "args": [
             "result"
           ]
-        }
+        },
+        "mustMatch": "bartendinghourlypay result \\(switch on\\): .*errors 3904=0\\b"
       },
       {
         "cmd": "patches",
@@ -107614,7 +107617,36 @@
           "bartendinghourlypay": false
         }
       }
-    ]
+    ],
+    "regexCases": {
+      "\\(switch off\\).*controls ok=True; verdict: BROKEN": {
+        "match": [
+          "bartendinghourlypay check (switch off): 30 wage paid=False; control: no wage, or Overwatch paying it, pays nothing=True (NRaas Overwatch pays here: False); controls ok=True; verdict: BROKEN; bartendinghourlypay: wages paid 3902=0, unpaid with switch off 3903=0, errors 3904=0; members found=True"
+        ],
+        "noMatch": [
+          "bartendinghourlypay check (switch on): 30 wage paid=True; control: no wage, or Overwatch paying it, pays nothing=True (NRaas Overwatch pays here: False); controls ok=True; verdict: FIXED; bartendinghourlypay: wages paid 3902=0, unpaid with switch off 3903=0, errors 3904=0; members found=True",
+          "bartendinghourlypay check (switch off): 30 wage paid=False; control: no wage, or Overwatch paying it, pays nothing=True (NRaas Overwatch pays here: False); controls ok=False; verdict: BROKEN; bartendinghourlypay: wages paid 3902=0, unpaid with switch off 3903=0, errors 3904=0; members found=True"
+        ]
+      },
+      "\\(switch on\\).*controls ok=True; verdict: FIXED": {
+        "match": [
+          "bartendinghourlypay check (switch on): 30 wage paid=True; control: no wage, or Overwatch paying it, pays nothing=True (NRaas Overwatch pays here: False); controls ok=True; verdict: FIXED; bartendinghourlypay: wages paid 3902=0, unpaid with switch off 3903=0, errors 3904=0; members found=True"
+        ],
+        "noMatch": [
+          "bartendinghourlypay check (switch off): 30 wage paid=False; control: no wage, or Overwatch paying it, pays nothing=True (NRaas Overwatch pays here: False); controls ok=True; verdict: BROKEN; bartendinghourlypay: wages paid 3902=0, unpaid with switch off 3903=0, errors 3904=0; members found=True",
+          "bartendinghourlypay check (switch on): 30 wage paid=True; control: no wage, or Overwatch paying it, pays nothing=True (NRaas Overwatch pays here: False); controls ok=True; verdict: UNEXPECTED; bartendinghourlypay: wages paid 3902=0, unpaid with switch off 3903=0, errors 3904=0; members found=True"
+        ]
+      },
+      "bartendinghourlypay result \\(switch on\\): .*errors 3904=0\\b": {
+        "match": [
+          "bartendinghourlypay result (switch on): would 3903=0, fixed 3902=0, errors 3904=0, Overwatch pays=False; bartendinghourlypay: wages paid 3902=0"
+        ],
+        "noMatch": [
+          "bartendinghourlypay result (switch on): would 3903=0, fixed 3902=0, errors 3904=1, Overwatch pays=False; bartendinghourlypay: wages paid 3902=0",
+          "bartendinghourlypay result (switch off): would 3903=0, fixed 3902=0, errors 3904=0, Overwatch pays=False; bartendinghourlypay: wages paid 3902=0"
+        ]
+      }
+    }
   },
   {
     "id": "influencefollowerbonus-check",

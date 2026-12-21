@@ -30,7 +30,14 @@ namespace Ts3Fixes
         {
             string miss = EpLive(typeof(BEp2BhHook), 1);
             string counters = B582Counters("bartendinghourlypay", 3902, new[] { "wages paid", "unpaid with switch off", "errors" }, miss);
-            if (what == "result") return counters;
+            if (what == "result")
+            {
+                int[] c = PatchCounters();
+                string line = "bartendinghourlypay result (switch " + (ShortcutOn("bartendinghourlypay") ? "on" : "off") + "): would 3903=" + c[3903]
+                    + ", fixed 3902=" + c[3902] + ", errors 3904=" + c[3904] + ", Overwatch pays=" + BhOverwatchPays();
+                DiagLine(line);
+                return line + "; " + counters;
+            }
             if (what != "run") return "bartendinghourlypay <run|result>";
             bool on = ShortcutOn("bartendinghourlypay");
             bool fixedNow = BhPaid(on, false, 30) == 30, controls = BhPaid(on, false, 0) == 0 && BhPaid(on, true, 30) == 0;

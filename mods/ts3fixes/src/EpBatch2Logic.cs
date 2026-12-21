@@ -8,6 +8,7 @@ using Sims3.Gameplay.Interactions;
 using Sims3.Gameplay.Objects.HobbiesSkills;
 using Sims3.Gameplay.Objects.Register;
 using Sims3.Gameplay.Objects.Vehicles;
+using Sims3.SimIFace;
 using Sims3.Gameplay.Skills;
 using Sims3.Gameplay.Utilities;
 
@@ -134,7 +135,8 @@ namespace Ts3Fixes
         // kMadeMoneyBartending calls actor.ModifyFunds(increment) unless the Sim is in BarAdvanced.MakeDrink, and the stop
         // event carries the hourly amount (IncrementalEvent) while the Sim runs StopTending. With that class loaded the
         // fix stands down (one applied-log line), or the wage is paid twice.
-        // Counters: [3902] wages paid, [3903] wages unpaid with the switch off, [3904] errors.
+        // Counters: [3902] wages paid, [3903] wages unpaid with the switch off, [3904] errors. With Overwatch paying, none of them counts
+        // (no free slot without a Fixes.cs conflict); BartendingHourlyPayCheck run says whether Overwatch pays here.
 
         // Pure: money paid on stop for this hourly amount.
         internal static int BhPaid(bool on, bool otherPays, int hourly) { return on && !otherPays && hourly > 0 ? hourly : 0; }
@@ -172,6 +174,7 @@ namespace Ts3Fixes
                     if (paid > 0) { sd.ModifyFunds(paid); PatchCounters()[3902]++; }
                     else if (!on && hourly > 0) PatchCounters()[3903]++;
                 }
+                catch (ResetException) { throw; }
                 catch (Exception) { PatchCounters()[3904]++; }
             }
             public void StopOrig(Lot lot, DateAndTime timePostureStarted) { } // Bartending.OnStopBartending

@@ -170,6 +170,8 @@ Source: `EpBatch2Logic.cs` and `EpBatch2Checks.cs`. Slots 3899-3910, inside the 
 | 7.3 | `influencefollowerbonus` | `InfluenceFollowerBonusCheck` | The influence skill-gain modifier becomes `followers / (float)divisor`, with the same [-1, 2] clamp. | Verified that the division is integer; the shipped divisor is 500, not the 20,000 in the code default. The intent to scale is inferred from the float clamp and from the double division in the protest-score sibling. docs/583 G1. |
 | 7.4 | `broomarenachoice` | `BroomArenaChoiceCheck` | The broom chosen from the broom's own menu is kept with the interaction and used if it is still usable. | Verified (§14b). Run clears it and AfterRouteRun resets the from-inventory flag. RE: SetMagicBroom wrote the arena's shared broom at push time, which changed the broom of a ride already in progress. |
 
+`bartendinghourlypay` Overwatch stand-down (#1015), proof: repro `bartendinghourlypay-check` covers the rule, including the "Overwatch pays" control. No forced repro for the stand-down itself: the double pay only happens with NRaas Overwatch installed, which the test rig does not load. Counters: `bartendinghourlypay_would` 3903, `_fixed` 3902, `_errors` 3904; the result line also says whether Overwatch pays. In normal play with Overwatch loaded and the switch on, all three stay 0 while shifts end (the applied log has the stand-down line). Built from code, not yet run in game.
+
 All four are household-visible.
 
 Not fixed, found by RE:
