@@ -255753,5 +255753,243 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "horsejumpcb-forced",
+    "bug": "HorseJump+RunJumpingCourse.Cleanup calls GetObject<HorseJump>(g).RemoveFromJumpCourse for every course jump with no null test before it removes its PostPlanDelegate from the static Route.PostPlanCallback; a course jump deleted during the run makes Cleanup throw, the callback stays for the session and base.Cleanup never runs (docs/2089)",
+    "fix": "ts3fixes HorseJumpCb.cs: horsejumpcb, docs/2089",
+    "save": "menu, new game in Appaloosa Plains (Pets EP5: community lots with horse jump courses; the queue's loadWorld)",
+    "note": "Case trace (ilspycmd Sims3GameplayObjects HorseJump): RunJumpingCourse.ComputeHorseJumps fills HorseJumps with the connected course jumps; Run plans the run with mActiveRoute and adds PostPlanDelegate to Route.PostPlanCallback. HorseJump.Dispose (DestroyAllSlotHelpers, RemoveConnectingJumps, StopAmbientVFX) never touches a running course's HorseJumps, so after the step destroys another course jump the guid stays in the list. Cancelling the horse ends the run: Cleanup is entered with GetObject == null for that guid; the ts3fixes hook runs first and counts missing >= 1. Off: HjcCore.Decide gives Would, horsejumpcb_would 9998 +1, EA's Cleanup then throws (the step's end phase takes the leaked callback off). On: the missing guid is dropped (horsejumpcb_missing_jumps 9997 +1; 9996 too when mActiveRoute is still set), EA's loop and base.Cleanup run. NPC horse (not household); the fix has no hh variant. Built 2026-12-21 from code (setup ported from the f1220 hj test op), not yet run in game.",
+    "expect": "OFF arm: horsejumpcb_would >= 1, EA's behaviour kept; ON arm: horsejumpcb_missing_jumps >= 1; horsejumpcb_errors 0. Built from code (repro-1221), not yet run in game.",
+    "fixesRequire": "horsejumpcb_would>=1,horsejumpcb_missing_jumps>=1,horsejumpcb_errors<1",
+    "regexCases": {
+      "\"horsejumpcb\":false": {
+        "match": [
+          "{\"applied\":\"x\",\"horsejumpcb\":false,\"horsejumpcb_errors\":0}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"x\",\"horsejumpcb\":true,\"horsejumpcb_errors\":0}"
+        ]
+      },
+      "\"queued\":true": {
+        "match": [
+          "{\"phase\":\"start\",\"lot\":\"Equestrian Center\",\"jumps\":4,\"queued\":true}"
+        ],
+        "noMatch": [
+          "{\"phase\":\"start\",\"lot\":\"Equestrian Center\",\"jumps\":4,\"queued\":false}"
+        ]
+      },
+      "\"destroyed\":true": {
+        "match": [
+          "{\"phase\":\"cut\",\"running\":true,\"course\":3,\"callbacks\":1,\"destroyed\":true}"
+        ],
+        "noMatch": [
+          "{\"phase\":\"cut\",\"running\":true,\"course\":3,\"callbacks\":1,\"destroyed\":false}"
+        ]
+      },
+      "\"horsejumpcb_would\":[1-9]": {
+        "match": [
+          "{\"applied\":\"\",\"horsejumpcb_would\":1,\"horsejumpcb_errors\":0}",
+          "{\"horsejumpcb_would\":12}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"\",\"horsejumpcb_would\":0,\"horsejumpcb_errors\":0}"
+        ]
+      },
+      "\"horsejumpcb\":true": {
+        "match": [
+          "{\"applied\":\"x\",\"horsejumpcb\":true,\"horsejumpcb_errors\":0}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"x\",\"horsejumpcb\":false,\"horsejumpcb_errors\":0}"
+        ]
+      },
+      "\"horsejumpcb_missing_jumps\":[1-9]": {
+        "match": [
+          "{\"applied\":\"\",\"horsejumpcb_missing_jumps\":1,\"horsejumpcb_errors\":0}",
+          "{\"horsejumpcb_missing_jumps\":12}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"\",\"horsejumpcb_missing_jumps\":0,\"horsejumpcb_errors\":0}"
+        ]
+      },
+      "\"horsejumpcb_errors\":0[,}]": {
+        "match": [
+          "{\"horsejumpcb_missing_jumps\":1,\"horsejumpcb_errors\":0,\"x\":1}",
+          "{\"horsejumpcb_errors\":0}"
+        ],
+        "noMatch": [
+          "{\"horsejumpcb_missing_jumps\":1,\"horsejumpcb_errors\":3}",
+          "{\"horsejumpcb_errors\":10}"
+        ]
+      }
+    },
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "horsejumpcb": false
+        },
+        "note": "OFF arm: switch read-back",
+        "mustMatch": "\"horsejumpcb\":false",
+        "waitS": 1,
+        "max": 300
+      },
+      {
+        "cmd": "spawn_horse",
+        "args": {
+          "count": 1,
+          "near": "@type:HorseJump"
+        },
+        "note": "OFF arm: an adult NPC horse near a horse jump (townie household)",
+        "waitS": 5,
+        "optional": true,
+        "max": 300
+      },
+      {
+        "cmd": "repro_horsejumpcb",
+        "args": {
+          "phase": "start"
+        },
+        "note": "OFF arm: EA's RunJumpingCourse pushed on a lot with 2+ course jumps, then polled until it runs",
+        "mustMatch": "\"queued\":true",
+        "waitS": 3,
+        "until": {
+          "cmd": "repro_horsejumpcb",
+          "args": {
+            "phase": "poll"
+          },
+          "all": [
+            {
+              "path": "running",
+              "equals": true
+            }
+          ],
+          "everyS": 3,
+          "maxS": 60,
+          "hollow": "the horse never started the jump course run"
+        },
+        "max": 300
+      },
+      {
+        "cmd": "repro_horsejumpcb",
+        "args": {
+          "phase": "cut"
+        },
+        "note": "OFF arm: another course jump destroyed mid-run, the horse cancelled so EA's Cleanup runs",
+        "mustMatch": "\"destroyed\":true",
+        "waitS": 6,
+        "max": 300
+      },
+      {
+        "cmd": "repro_horsejumpcb",
+        "args": {
+          "phase": "end"
+        },
+        "note": "OFF arm: the run's callbacks left on Route.PostPlanCallback are read and taken off (test cleanup)",
+        "waitS": 1,
+        "max": 300
+      },
+      {
+        "cmd": "patches",
+        "args": {},
+        "note": "OFF: would-fix counted, EA's behaviour kept",
+        "mustMatch": "\"horsejumpcb_would\":[1-9]",
+        "waitS": 1,
+        "max": 300
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "horsejumpcb": true
+        },
+        "note": "ON arm: switch read-back",
+        "mustMatch": "\"horsejumpcb\":true",
+        "waitS": 1,
+        "max": 300
+      },
+      {
+        "cmd": "spawn_horse",
+        "args": {
+          "count": 1,
+          "near": "@type:HorseJump"
+        },
+        "note": "ON arm: an adult NPC horse near a horse jump (townie household) (fresh state)",
+        "waitS": 5,
+        "optional": true,
+        "max": 300
+      },
+      {
+        "cmd": "repro_horsejumpcb",
+        "args": {
+          "phase": "start"
+        },
+        "note": "ON arm: EA's RunJumpingCourse pushed on a lot with 2+ course jumps, then polled until it runs (fresh state)",
+        "mustMatch": "\"queued\":true",
+        "waitS": 3,
+        "until": {
+          "cmd": "repro_horsejumpcb",
+          "args": {
+            "phase": "poll"
+          },
+          "all": [
+            {
+              "path": "running",
+              "equals": true
+            }
+          ],
+          "everyS": 3,
+          "maxS": 60,
+          "hollow": "the horse never started the jump course run"
+        },
+        "max": 300
+      },
+      {
+        "cmd": "repro_horsejumpcb",
+        "args": {
+          "phase": "cut"
+        },
+        "note": "ON arm: another course jump destroyed mid-run, the horse cancelled so EA's Cleanup runs (fresh state)",
+        "mustMatch": "\"destroyed\":true",
+        "waitS": 6,
+        "max": 300
+      },
+      {
+        "cmd": "repro_horsejumpcb",
+        "args": {
+          "phase": "end"
+        },
+        "note": "ON arm: the run's callbacks left on Route.PostPlanCallback are read and taken off (test cleanup) (fresh state)",
+        "waitS": 1,
+        "max": 300
+      },
+      {
+        "cmd": "patches",
+        "args": {},
+        "note": "ON: fixed counted",
+        "mustMatch": "\"horsejumpcb_missing_jumps\":[1-9]",
+        "waitS": 1,
+        "max": 300
+      },
+      {
+        "cmd": "patches",
+        "args": {},
+        "note": "ON: errors 0",
+        "mustMatch": "\"horsejumpcb_errors\":0[,}]",
+        "waitS": 1,
+        "max": 300
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "horsejumpcb": true
+        },
+        "note": "back to the branch defaults (Instantiator.cs)",
+        "waitS": 1,
+        "max": 300
+      }
+    ]
   }
 ]

@@ -1,0 +1,28 @@
+{
+  "note": "repro-1221: forced repro of horsejumpcb (PR #1181): OFF arm counts would-fix, ON arm fixed, errors 0. Built from code, not yet run in game. New game in Appaloosa Plains (Pets): community horse jump courses.",
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "repro-horsejumpcb-1221",
+      "asi": "game-copy/ts3native.asi.rmc1217-retail167",
+      "releaseDefaults": true,
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "save": "menu",
+      "scriptErrorsMax": 0,
+      "timeoutMin": 25,
+      "run": {
+        "profile": {
+          "minutes": 6,
+          "seed": 12345,
+          "noSamplers": true,
+          "noProf": true,
+          "repro": "horsejumpcb-forced",
+          "loadWorld": "AppaloosaPlains.world"
+        }
+      }
+    }
+  ]
+}
