@@ -15,9 +15,12 @@ namespace Ts3Agent
 {
     // wolfbladder_force (repro wolfbladder-force, docs/2178, ts3fixes WolfBladder.cs). Switches are set by the repro's
     // patches steps, never here.
-    //   {op: "setup"}   a werewolf NPC (Motives.SimIsAWereWolf: Lycanthropy trait or maxed skill), human, in the world, not
-    //                   selectable: a resident werewolf first (Moonlight Falls has some); else an NPC made one with EA's
-    //                   OccultManager.AddOccultType(Werewolf), removed again by undo. Kept for both arms.
+    //   {op: "setup"}   a werewolf NPC in wolf form, human, in the world, not selectable. EA's SimIsAWereWolf is true only
+    //                   with the hidden LycanthropyWerewolf trait (BuffWerewolf.ApplyEffects adds it on the transformation)
+    //                   or a maxed Lycanthropy skill (n1221a: no resident werewolf passed it in human form). Order: an NPC
+    //                   already in wolf form; else a resident werewolf (occult) given the hidden trait as BuffWerewolf does;
+    //                   else an NPC made a werewolf with EA's AddOccultType(Werewolf), then given the trait. Undo takes back
+    //                   what setup added (trait and motive as BuffWerewolf.RemoveEffects, then the occult). Kept for both arms.
     //   {op: "trigger"} one Bladder decay step: the Sim's Bladder is set to a fixed 50 (EA's decay curves read the value),
     //                   then EA's Motive.UpdateMotiveWithDecay(1 sim hour) runs once (the hooked method, bound delegate),
     //                   and Value and Decay are put back. The step is the returned value minus 50. A Bladder delta on the
@@ -32,7 +35,7 @@ namespace Ts3Agent
     {
         const float kWlbValue = 50f, kWlbHours = 1f;
         static Sim sWlbSim;
-        static bool sWlbMade;
+        static bool sWlbMade, sWlbTrait;
         static float sWlbOffStep = float.NaN, sWlbStep = float.NaN;
         static int[] sWlbBase, sWlbAfter;
         static string sWlbFacts;
@@ -61,6 +64,12 @@ namespace Ts3Agent
 
         static void WlbUndo()
         {
+            if (sWlbTrait && sWlbSim != null && !sWlbSim.HasBeenDestroyed && sWlbSim.TraitManager != null)
+            {
+                sWlbSim.TraitManager.RemoveElement(TraitNames.LycanthropyWerewolf);  // as BuffWerewolf.RemoveEffects
+                if (sWlbSim.Motives != null) sWlbSim.Motives.RemoveMotive(CommodityKind.TraitLycanthropyWerewolf);
+            }
+            sWlbTrait = false;
             if (sWlbMade && sWlbSim != null && !sWlbSim.HasBeenDestroyed && sWlbSim.SimDescription != null && sWlbSim.SimDescription.OccultManager != null)
                 sWlbSim.SimDescription.OccultManager.RemoveOccultType(OccultTypes.Werewolf);
             sWlbMade = false;
@@ -75,19 +84,32 @@ namespace Ts3Agent
             {
                 WlbUndo();
                 sWlbSim = null; sWlbOffStep = float.NaN; sWlbStep = float.NaN; sWlbBase = null; sWlbAfter = null;
+                string how = null;
                 foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())
-                    if (WlbNpc(s) && s.Motives.SimIsAWereWolf()) { sWlbSim = s; break; }
+                    if (WlbNpc(s) && s.Motives.SimIsAWereWolf()) { sWlbSim = s; how = "in wolf form"; break; }
                 if (sWlbSim == null)
-                {
+                    foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())
+                        if (WlbNpc(s) && s.SimDescription.OccultManager != null && s.SimDescription.OccultManager.HasOccultType(OccultTypes.Werewolf)) { sWlbSim = s; how = "resident werewolf"; break; }
+                if (sWlbSim == null)
                     foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())
                     {
                         if (!WlbNpc(s) || s.SimDescription.OccultManager == null || s.SimDescription.OccultManager.CurrentOccultTypes != OccultTypes.None) continue;
-                        if (s.SimDescription.OccultManager.AddOccultType(OccultTypes.Werewolf, false, false, false) && s.Motives.SimIsAWereWolf()) { sWlbSim = s; sWlbMade = true; break; }
-                        s.SimDescription.OccultManager.RemoveOccultType(OccultTypes.Werewolf);
+                        if (s.SimDescription.OccultManager.AddOccultType(OccultTypes.Werewolf, false, false, false)) { sWlbSim = s; sWlbMade = true; how = "made a werewolf"; break; }
                     }
-                }
                 if (sWlbSim == null) throw new McpException("wolfbladder_force: no werewolf NPC, and EA's AddOccultType(Werewolf) made none (Supernatural missing?)");
-                r["line"] = "wolfbladder force setup: " + sWlbSim.FullName + (sWlbMade ? " (made a werewolf)" : " (resident werewolf)");
+                if (!sWlbSim.Motives.SimIsAWereWolf())
+                {
+                    sWlbTrait = sWlbSim.TraitManager != null && sWlbSim.TraitManager.AddHiddenElement(TraitNames.LycanthropyWerewolf);  // as BuffWerewolf.ApplyEffects
+                    how += ", wolf-form trait added";
+                }
+                if (!sWlbSim.Motives.SimIsAWereWolf())
+                {
+                    string who = sWlbSim.FullName;
+                    WlbUndo();
+                    sWlbSim = null;
+                    throw new McpException("wolfbladder_force: " + who + " (" + how + ") still fails EA's SimIsAWereWolf");
+                }
+                r["line"] = "wolfbladder force setup: " + sWlbSim.FullName + " (" + how + ")";
                 return r;
             }
             if (op == "undo") { bool made = sWlbMade; WlbUndo(); r["line"] = "wolfbladder force undo: " + (made ? "werewolf occult removed" : "nothing added"); return r; }

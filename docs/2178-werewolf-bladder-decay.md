@@ -36,8 +36,9 @@ Counters: 11400 steps scaled, 11401 of them household Sims, 11402 errors. Rule `
 ## Repro
 
 Forced repro `wolfbladder-force` (agent step `wolfbladder_force`, `ForceWolfBladderHandlers.cs`), queue
-`tools/harness/queues/force-pr1233-1221.json`. Setup takes a werewolf NPC (a resident one first, Moonlight Falls has
-some; else an NPC made a werewolf with EA's `AddOccultType`, undone after). Each arm sets the Sim's Bladder to 50, runs
+`tools/harness/queues/force-pr1233-1221.json`. `SimIsAWereWolf` is true only in wolf form (the hidden `LycanthropyWerewolf` trait
+`BuffWerewolf` adds) or with a maxed Lycanthropy skill, so setup takes a werewolf NPC in wolf form, else a resident
+werewolf given that hidden trait as `BuffWerewolf` does (else an NPC made a werewolf first); undo takes back what it added. Each arm sets the Sim's Bladder to 50, runs
 EA's `UpdateMotiveWithDecay` for 1 sim hour once (the hooked method, through a bound delegate) and puts Value and Decay
 back. Off: EA's unscaled step and counter 11400 unchanged (`verdict: BROKEN`). On: counter 11400 +1 and the step equals
 the tuning's multiplier times the off arm's step within 2 % (`verdict: FIXED`): EA's intended werewolf rate. A Bladder
