@@ -107,3 +107,10 @@ the ladder approach time.
 
 `node tools/selftest/lanegone/run.ts`, `build-fixes.ts` (refs-resolve 0 unresolved), `fix-repro-check.ts`,
 `proven-fixes.ts`, `swap-stack-audit.ts` (no new swap: the existing `GetFreeRoutingLane` hook is reused).
+
+## Forced repro (2026-12-21)
+
+- `lanegone-force` (queue `tools/harness/queues/force-pr936-1221.json`). The agent step `lanegone_force` makes a temporary
+  Sim lock a door lane with EA's LockRoutingLane, destroys it, then runs EA's GetFreeRoutingLane for a Sim on the other side.
+  sharelanes is off in every arm. Four arms: NPC off, NPC on, household with lanegonehh off, household with it on.
+- `LaneGoneCheck result` logs `lanegone_would`, `_fixed`, `_errors`, `_exempt`. Built from code, not yet run in game.

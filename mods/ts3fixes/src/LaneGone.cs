@@ -20,7 +20,8 @@ namespace Ts3Fixes
     // Exact portal types only (ShlKind: stairs, door, gate, ladder, spiral stairs, pool ladder).
     // Scope: the asking Sim. Sims the player does not control; household and selected Sims need lanegonehh.
     // Counters 7200-7205: refusals with stale rows / rows freed / would (off) / exempt / the game's second search gave a
-    // lane / errors. Check: the ShareLanesCheck result line ends with them.
+    // lane / errors. Check: the ShareLanesCheck result line ends with them; LaneGoneCheck result logs "lanegone result (switch
+    // on|off): would 7202=n, fixed 7201=n, errors 7205=n, ...". Forced repro lanegone-force.
     public static partial class Fixes
     {
         const int kLgnRefusals = 7200, kLgnFreed = 7201, kLgnWould = 7202, kLgnExempt = 7203, kLgnRetryOk = 7204, kLgnErrors = 7205;
@@ -83,6 +84,18 @@ namespace Ts3Fixes
                 + ": refusals with rows of destroyed Sims " + c[kLgnRefusals] + ", rows freed " + c[kLgnFreed] + ", second search ok " + c[kLgnRetryOk]
                 + ", would " + c[kLgnWould] + ", exempt " + c[kLgnExempt] + ", errors " + c[kLgnErrors]
                 + (sLgnLast.Length > 0 ? "; last: " + sLgnLast : "");
+        }
+
+        // LaneGoneCheck run|result (docs/989): result also writes the line to the log (queue logRequire reads ts3native.log).
+        public static object LaneGoneCheck(string what)
+        {
+            int[] c = PatchCounters();
+            string line = "lanegone result (switch " + (ShortcutOn("lanegone") ? "on" : "off") + "): would " + kLgnWould + "=" + c[kLgnWould]
+                + ", fixed " + kLgnFreed + "=" + c[kLgnFreed] + ", errors " + kLgnErrors + "=" + c[kLgnErrors] + ", exempt " + kLgnExempt + "=" + c[kLgnExempt]
+                + ", refusals " + kLgnRefusals + "=" + c[kLgnRefusals] + ", retry ok " + kLgnRetryOk + "=" + c[kLgnRetryOk] + "; hh " + (ShortcutOn("lanegonehh") ? "on" : "off");
+            if (what == "result") { DiagLine(line); return line; }
+            if (what != "run") return "lanegone <run|result>";
+            return LgnCheck();
         }
     }
 }
