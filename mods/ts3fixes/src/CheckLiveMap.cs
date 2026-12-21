@@ -104,6 +104,7 @@ namespace Ts3Fixes
                 case "burglaridle": return EpLive(typeof(BiHook), 1);
                 case "burglarreact": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(SwBurAlarmHook), 0), EpLive(typeof(SwBurPetHook), 1)), EpLive(typeof(SwCopKegHook), 0)), EpLive(typeof(SwCopTeenHook), 0)), EpLive(typeof(SwTtLeaveHook), 0)), EpLive(typeof(SwWwHook), 0));
                 case "burnttilefloor": return EpJoin(EpLive(typeof(BurntTileHook), 0), EpLive(typeof(MopRunHook), 1, "sMuJig", sMuJig, null));
+                case "butlercookpath": return EpJoin(EpJoin(EpLive(typeof(BcpAttendHook), 1), EpLive(typeof(BcpCanHook), 1)), EpLive(typeof(BcpCheckHook), 1));
                 case "buycellrecycle": return EpLive(typeof(BcrHook), 0, "sBcrCatalogGrid", sBcrCatalogGrid, null);
                 case "buyclearrecycle": return EpLive(typeof(BcrHook), 0, "sBcrCatalogGrid", sBcrCatalogGrid, null);
                 case "buyiconleak": return EpLive(typeof(BilHook), 1);
