@@ -103,6 +103,14 @@ a storm A/B with `rslotlog` on (counters show how many cases each switch meets),
 
 ## 6. Repro plan (not built)
 
+Forced repros (built 2026-12-21 from code, not yet run in game): `rslotfull-force`, `rslotclaim-force`, `rslotnear-force`,
+`rslotlist-force`, `rslothide-force`, `rslotdust-force`, queue `tools/harness/queues/force-pr921-1221.json` (one job each).
+The agent step `rslot_force` runs EA's own walk on the Sim's thread from an autonomous action, on the household lot's bed or
+sofa: NPC off and on, household with the hh switch off and on. `RouteSlotCheck result` logs one line per switch:
+`<sw> result (switch on|off): would <slot>=n, fixed <slot>=n, errors 6610=n, ...`. The counter dump names every slot
+(`<sw>_would`, `_fixed`, `_cases`, `_exempt`, `rslot_errors`). The hide verdict comes from the counters only; claim and near
+need a start where the case exists (another room; a wall between) and say NOBUG when none is found.
+
 Forced layout (ts3-layout-repro): a double bed in a room whose door is beside one side, a Sim placed in the next room
 behind the other side (B4 and B2 at the door); a sectional of three pieces and three NPCs ordered to sit at once (B3);
 both sides of a bed taken and a third Sim's autonomous Sleep (B1). Off arm: walk lengths and switches from `rslotlog`;

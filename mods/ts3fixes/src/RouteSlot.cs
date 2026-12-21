@@ -300,6 +300,7 @@ namespace Ts3Fixes
                     l.Clear();
                     if (saved[i] != null) l.AddRange(saved[i]);
                 }
+                catch (ResetException) { throw; }
                 catch (Exception e) { RslError(e); }
             }
         }
@@ -495,10 +496,37 @@ namespace Ts3Fixes
                 + GlMembers(sRslMissing) + (sRslLast.Length > 0 ? "; last: " + sRslLast : "");
         }
 
-        // RouteSlotCheck run: the rules with controls. result: the counters and the last line.
+        // One line per base switch (forced repros <sw>-force, queue force-pr921-1221), each written to ts3native.log:
+        // "<sw> result (switch on|off): would <slot>=n, fixed <slot>=n, errors 6610=n, ...". "switch on" = the base or the hh switch.
+        static string RslResult(string sw, int would, int fixd, params int[] more)
+        {
+            int[] c = PatchCounters();
+            bool on = ShortcutOn(sw) || ShortcutOn(sw + "hh");
+            System.Text.StringBuilder b = new System.Text.StringBuilder();
+            b.Append(sw).Append(" result (switch ").Append(on ? "on" : "off").Append("): would ").Append(would).Append('=').Append(c[would])
+                .Append(", fixed ").Append(fixd).Append('=').Append(c[fixd]).Append(", errors ").Append(kRslErrors).Append('=').Append(c[kRslErrors]);
+            for (int i = 0; i + 1 < more.Length; i += 2) b.Append(", ").Append(kRslMore[more[i]]).Append(' ').Append(more[i + 1]).Append('=').Append(c[more[i + 1]]);
+            b.Append("; hh ").Append(ShortcutOn(sw + "hh") ? "on" : "off");
+            string line = b.ToString();
+            DiagLine(line);
+            return line;
+        }
+
+        static readonly string[] kRslMore = { "cases", "directed", "exempt", "own walk", "other piece", "missed", "kept", "fallback", "all claimed", "no path", "taken", "plans" };
+
+        // RouteSlotCheck run: the rules with controls. result: one result line per switch (logged), then the counters and the last line.
         public static object RouteSlotCheck(string what)
         {
-            if (what == "result") return RslCounters();
+            if (what == "result")
+            {
+                return RslResult("rslotfull", kRslFullWould, kRslFullSkip, 0, kRslFullCases, 1, kRslFullDirected, 2, kRslFullExempt) + "\n"
+                    + RslResult("rslotclaim", kRslClaimWould, kRslClaimApplied, 11, kRslClaimPlans, 3, kRslClaimSelf, 4, kRslClaimFalse, 5, kRslClaimMissed, 2, kRslClaimExempt) + "\n"
+                    + RslResult("rslotnear", kRslNearWould, kRslNearDrop, 0, kRslNearCases, 1, kRslNearDirected, 6, kRslNearKept, 2, kRslNearExempt) + "\n"
+                    + RslResult("rslotlist", kRslListWould, kRslListFiltered, 0, kRslListCases, 2, kRslListExempt, 7, kRslListFallback, 8, kRslListAllClaimed) + "\n"
+                    + RslResult("rslothide", kRslHideWould, kRslHideOnePlan, 0, kRslHideCases, 2, kRslHideExempt, 9, kRslHideNoPath, 10, kRslHideTaken) + "\n"
+                    + RslResult("rslotdust", kRslDustWould, kRslDustNearest, 0, kRslDustCases, 2, kRslDustExempt) + "\n"
+                    + RslCounters();
+            }
             if (what != "run") return "rslot <run|result>";
             bool on = ShortcutOn("rslotfull") || ShortcutOn("rslotclaim") || ShortcutOn("rslotnear") || ShortcutOn("rslotlist") || ShortcutOn("rslothide") || ShortcutOn("rslotdust");
             bool fixedNow = on && RouteSlotCore.Full(2, 2, false) && RouteSlotCore.Claims(true, 0.01f) && RouteSlotCore.NearDrop(true, false, true, 2)
