@@ -23,9 +23,9 @@ reachmemofirehh
 
 # 2026-12-21, moved to default ON as EA-intent gameplay fixes (EA's own path or outcome; user rule 2026-12-21; so no longer listed): alarmclockrm.
 
+# 2026-12-21, household twin moved to default ON after the in-game proof (forced repro FIXED, save ON, reload, reload OFF clean; so no longer listed): alarmclockrmhh.
+
 # ---- excluded (default off, not in the set), by reason
-# EA-intent fixes kept off until tested in game (user 2026-12-21: saved household data or object deletion):
-#   alarmclockrmhh
 # alarmclockrm + alarmclockrmhh (docs/2100), built 2026-12-19, not yet run in game:
 # stairwaitendhh (docs/612 §2, household twin of stairwaitend), built 2026-12-16, not yet run in game (household repro stairwaitendhh-landing pending):
 #   stairwaitendhh
