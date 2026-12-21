@@ -184,7 +184,7 @@ namespace Ts3Fixes
                     catch (Exception) { PatchCounters()[kFfmErrors]++; }
                     // marrymovehomevalue (MoveFix.cs, docs/2042): the vacated home of the player's household is credited, EA's GetTargetLotCost
                     try { if (isSource && MvfHomeValueOn(self, mSourceHousehold, mSourceSimList, mTargetSimList, mTargetLot)) r = MvfHomeValueSet(self, r + GetTargetLotCost()); }
-                    catch (Exception) { sMvfErrors++; }
+                    catch (Exception) { PatchCounters()[kMvfErrors]++; }
                 }
                 finally { if (swap) mSourceHouseholdFunds = eaBase; }
                 return r;

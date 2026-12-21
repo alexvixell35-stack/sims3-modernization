@@ -15,8 +15,8 @@ acts when a household, selected or unknown-scope Sim, or the active household's 
 widens it. Most of these moves are the player's own, so in play the `hh` switches do the work. Code:
 `mods/ts3fixes/src/MoveFix.cs`, rules in `MoveFixCore.cs`; `marrymovehomevalue` sits in FamilyFix's
 `GetHouseholdFunds` hook (`FamilyFix.cs`, docs/2030), which is not swapped a second time. Self-check
-`tools/selftest/movefix` (43 rows), repro `movefix-check`, status op `MoveFixCheck status`. No counters, nothing
-saved, no save format change.
+`tools/selftest/movefix` (43 rows), repro `movefix-check`, status op `MoveFixCheck` (`status`, `result`). Counters 23080-23097
+(would / fixed per fix, errors, section 10), nothing saved, no save format change.
 
 Hooks (7 new swaps, none of them hooked before in ts3fixes): `GameplayMovingModel.Apply` (a context for one move:
 households, lists, auto-move flag; also `movebiokeep` before EA's body and `kickoutofflot` after it),
@@ -166,3 +166,13 @@ method; the hooks of Apply's callees act only while an Apply runs and only on th
 - Not yet seen in game: every section. A marriage into the spouse's home with and without packing, an Ask to Move In
   with a pupil away at school, a Move Out with the automatic move, and Move To This Lot with a Sim at work are the
   in-game checks.
+- Counters (block 23080-23119): would / fixed per fix, would counted when the runtime switch is off and EA's code ran:
+  23080/23081 `marrymovehomevalue`, 23082/23083 `marrymoveinventory`, 23084/23085 `boardingmovein`, 23086/23087
+  `automovelotpick`, 23088/23089 `privatelotcarpool`, 23090/23091 `automoveinventory` (23096 hand-overs given back),
+  23092/23093 `kickoutofflot`, 23094/23095 `movebiokeep`; 23097 errors. `MoveFixCheck "result <switch>"` writes one
+  line per fix to ts3native.log.
+- Forced repro `marrymovehomevalue-force` (queue `tools/harness/queues/force-pr1117-1221.json`): the agent step builds
+  EA's marriage model, moves every Sim to the spouse's side and asks `GetHouseholdFunds(true)`. Off: the home's worth is
+  missing; on: it is added. The other seven fixes have no forced repro: each needs EA's `Apply`, `MovingSituation` or
+  `MoveHomeLot` to really move or dispose a household. Read their `<switch>_would` / `_fixed` counters in normal play.
+  Built from code, not yet run in game.

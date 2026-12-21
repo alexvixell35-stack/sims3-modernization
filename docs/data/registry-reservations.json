@@ -14122,6 +14122,16 @@
       "what": "familyfix (FamilyFix.cs, docs/2030) would / fixed per fix 22760-22769 (marrymovefunds, movesharegiver, inlawmarriedonly, newbornparentltr, paparazzizeroweight), 22770 errors, 22771-22799 spare",
       "at": "2026-12-21T12:00:00.000Z",
       "worktree": "<worktree>"
+    },
+    {
+      "id": "fixes-23080",
+      "kind": "fixes",
+      "from": 23080,
+      "to": 23119,
+      "by": "svc-build-1221",
+      "what": "movefix (MoveFix.cs, docs/2042) would / fixed per fix 23080-23095 (marrymovehomevalue, marrymoveinventory, boardingmovein, automovelotpick, privatelotcarpool, automoveinventory, kickoutofflot, movebiokeep), 23096 automoveinventory given back, 23097 errors, 23098-23119 spare",
+      "at": "2026-12-21T12:00:00.000Z",
+      "worktree": "<worktree>"
     }
   ]
 }

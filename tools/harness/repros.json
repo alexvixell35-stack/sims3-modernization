@@ -234156,5 +234156,198 @@
         ]
       }
     }
+  },
+  {
+    "id": "marrymovehomevalue-force",
+    "bug": "When a marriage moves the player's whole household into the NPC spouse's home, GameplayMovingModel.GetHouseholdFunds(true) credits the vacated home's value only for an apartment: the house value is lost (docs/2042 section 1)",
+    "fix": "ts3fixes MoveFix.cs (called from FamilyFix.cs's GetHouseholdFunds hook): marrymovehomevalue + marrymovehomevaluehh (default on), docs/2042",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: SocialCallback.OnMarried builds GameplayMovingModel(player Sim, NPC) with the player's home as mTargetLot; once the dialog moves every Sim to the spouse's side the target list is empty, and GetHouseholdFunds(true) takes its num2 == 0 branch: mSourceHouseholdFunds + mTargetHouseholdFunds, plus GetTargetLotCost() only when mTargetLot.IsApartmentLot, minus the furniture only when packed; no other branch credits the house. The force step builds that model for the active household (home not an apartment) and the first NPC family with a home, moves the target list to the source list as the dialog does, asks GetHouseholdFunds(true) and cancels the model (OnDialogCancelled + OnCanceled). marrymovefunds / movesharegiver are off in both arms so EA's sum is exact. Built 2026-12-21 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off would 23080 up; on fixed 23081 up; errors 23097 = 0.",
+    "switches": [
+      "marrymovehomevalue",
+      "marrymovehomevaluehh",
+      "marrymovefunds",
+      "movesharegiver"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "marrymovehomevalue": false,
+          "marrymovefunds": false,
+          "movesharegiver": false
+        },
+        "mustMatch": "\"marrymovehomevalue\":false",
+        "waitS": 1,
+        "note": "arm off (runtime switch)"
+      },
+      {
+        "cmd": "marrymovehomevalue_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: the active household (home not an apartment) and an NPC family with a home"
+      },
+      {
+        "cmd": "marrymovehomevalue_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: EA's GameplayMovingModel(player Sim, NPC) marriage, every Sim moved to the spouse's side, GetHouseholdFunds(true), then cancelled"
+      },
+      {
+        "cmd": "marrymovehomevalue_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MoveFixCheck",
+          "args": [
+            "result marrymovehomevalue"
+          ]
+        },
+        "mustMatch": "marrymovehomevalue result \\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "marrymovehomevalue": true,
+          "marrymovehomevaluehh": true
+        },
+        "mustMatch": "\"marrymovehomevalue\":true",
+        "waitS": 1,
+        "note": "arm on (marrymovehomevaluehh too)"
+      },
+      {
+        "cmd": "marrymovehomevalue_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: the active household (home not an apartment) and an NPC family with a home"
+      },
+      {
+        "cmd": "marrymovehomevalue_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: EA's GameplayMovingModel(player Sim, NPC) marriage, every Sim moved to the spouse's side, GetHouseholdFunds(true), then cancelled"
+      },
+      {
+        "cmd": "marrymovehomevalue_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MoveFixCheck",
+          "args": [
+            "result marrymovehomevalue"
+          ]
+        },
+        "mustMatch": "marrymovehomevalue result \\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "marrymovehomevalue": true,
+          "marrymovehomevaluehh": true,
+          "marrymovefunds": true,
+          "movesharegiver": true
+        },
+        "note": "switches back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "marrymovehomevalue": true,
+          "marrymovehomevaluehh": true,
+          "marrymovefunds": true,
+          "movesharegiver": true
+        },
+        "note": "switches back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\":\"marrymovehomevalue force (switch off): marriage, the player's household (3 Sims with the spouse) moves into the spouse's home; family funds 12000 + player's funds 20000 = 32000, vacated home worth 45000; new funds 32000; would 1, fixed 0, errors 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"marrymovehomevalue force (switch on): marriage, the player's household (3 Sims with the spouse) moves into the spouse's home; family funds 12000 + player's funds 20000 = 32000, vacated home worth 45000; new funds 77000; would 0, fixed 1, errors 0; verdict: FIXED\"}",
+          "{\"line\":\"marrymovehomevalue force (switch off): marriage, the player's household (3 Sims with the spouse) moves into the spouse's home; family funds 12000 + player's funds 20000 = 32000, vacated home worth 45000; new funds 32000; would 1, fixed 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\":\"marrymovehomevalue force (switch on): marriage, the player's household (3 Sims with the spouse) moves into the spouse's home; family funds 12000 + player's funds 20000 = 32000, vacated home worth 45000; new funds 77000; would 0, fixed 1, errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"marrymovehomevalue force (switch off): marriage, the player's household (3 Sims with the spouse) moves into the spouse's home; family funds 12000 + player's funds 20000 = 32000, vacated home worth 45000; new funds 32000; would 1, fixed 0, errors 0; verdict: BROKEN\"}",
+          "{\"line\":\"marrymovehomevalue force (switch on): marriage, the player's household (3 Sims with the spouse) moves into the spouse's home; family funds 12000 + player's funds 20000 = 32000, vacated home worth 45000; new funds 77000; would 0, fixed 1, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\"marrymovehomevalue\":false": {
+        "match": [
+          "{\"marrymovehomevalue\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"marrymovehomevalue\":true}"
+        ]
+      },
+      "\"marrymovehomevalue\":true": {
+        "match": [
+          "{\"marrymovehomevalue\":true}"
+        ],
+        "noMatch": [
+          "{\"marrymovehomevalue\":false}"
+        ]
+      },
+      "marrymovehomevalue result \\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "marrymovehomevalue result (switch off): would 23080=1, fixed 23081=0, errors 23097=0"
+        ],
+        "noMatch": [
+          "marrymovehomevalue result (switch on): would 23080=1, fixed 23081=1, errors 23097=0",
+          "marrymovehomevalue result (switch off): would 23080=0, fixed 23081=0, errors 23097=0"
+        ]
+      },
+      "marrymovehomevalue result \\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "marrymovehomevalue result (switch on): would 23080=1, fixed 23081=1, errors 23097=0"
+        ],
+        "noMatch": [
+          "marrymovehomevalue result (switch on): would 23080=1, fixed 23081=0, errors 23097=0",
+          "marrymovehomevalue result (switch off): would 23080=1, fixed 23081=0, errors 23097=0",
+          "marrymovehomevalue result (switch on): would 23080=1, fixed 23081=1, errors 23097=2"
+        ]
+      }
+    }
   }
 ]
