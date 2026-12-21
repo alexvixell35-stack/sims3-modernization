@@ -37,9 +37,9 @@ namespace Ts3Fixes
         {
             if (!ShortcutOn("technophobegame")) return;
             sTpgTabletDur = typeof(Tablet).GetField("kGamingDuration", BindingFlags.Static | BindingFlags.NonPublic);
-            Patch(typeof(Computer.PlayComputerGames), "LoopDel", null, typeof(TpgGamesHook), "LoopDelHook", null);
-            Patch(typeof(Computer.PlayVideoPoker), "LoopDel", null, typeof(TpgPokerHook), "LoopDelHook", null);
-            Patch(typeof(Tablet.PlayGameOnTablet), "LoopDel", null, typeof(TpgTabletHook), "LoopDelHook", null);
+            Patch(typeof(Computer.PlayComputerGames), "LoopDel", null, typeof(TpgGamesHook), "LoopDelHook", "LoopDelOrig");
+            Patch(typeof(Computer.PlayVideoPoker), "LoopDel", null, typeof(TpgPokerHook), "LoopDelHook", "LoopDelOrig");
+            Patch(typeof(Tablet.PlayGameOnTablet), "LoopDel", null, typeof(TpgTabletHook), "LoopDelHook", "LoopDelOrig");
         }
 
         // Pure (also used by the check): does a Technophobe's game session end now? EA compares with '>' on the computer and
@@ -88,18 +88,22 @@ namespace Ts3Fixes
         {
             public void LoopDelHook(StateMachineClient smc, InteractionInstance.LoopData loopData)
             {
+                if (!ShortcutOn("technophobegame")) { LoopDelOrig(smc, loopData); return; }
                 Interaction<Sim, Computer> ii = (Interaction<Sim, Computer>)(object)this;
                 TpgComputerLoop(ii.Actor, ii.Target, loopData);
             }
+            public void LoopDelOrig(StateMachineClient smc, InteractionInstance.LoopData loopData) { } // receives the original LoopDel
         }
 
         public class TpgPokerHook
         {
             public void LoopDelHook(StateMachineClient smc, InteractionInstance.LoopData loopData)
             {
+                if (!ShortcutOn("technophobegame")) { LoopDelOrig(smc, loopData); return; }
                 Interaction<Sim, Computer> ii = (Interaction<Sim, Computer>)(object)this;
                 TpgComputerLoop(ii.Actor, ii.Target, loopData);
             }
+            public void LoopDelOrig(StateMachineClient smc, InteractionInstance.LoopData loopData) { } // receives the original LoopDel
         }
 
         // EA's Tablet.PlayGameOnTablet.LoopDel, with the game limit for a Technophobe.
@@ -107,6 +111,7 @@ namespace Ts3Fixes
         {
             public void LoopDelHook(StateMachineClient smc, InteractionInstance.LoopData loopData)
             {
+                if (!ShortcutOn("technophobegame")) { LoopDelOrig(smc, loopData); return; }
                 Interaction<Sim, Tablet> ii = (Interaction<Sim, Tablet>)(object)this;
                 Sim actor = ii.Actor;
                 OccultImaginaryFriend occult;
@@ -126,6 +131,7 @@ namespace Ts3Fixes
                 if (actor.LotCurrent.GetMetaAutonomyVenueType() == MetaAutonomyVenueType.NerdShop)
                     EventTracker.SendEvent(EventTypeId.kPlayedGamesAtNerdShop, actor, actor.LotCurrent);
             }
+            public void LoopDelOrig(StateMachineClient smc, InteractionInstance.LoopData loopData) { } // receives the original LoopDel
         }
     }
 }
