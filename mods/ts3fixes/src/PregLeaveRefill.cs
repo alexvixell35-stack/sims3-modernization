@@ -18,10 +18,11 @@ namespace Ts3Fixes
     // ShowPregnancy is still running). With 0 days left (no job at ShowPregnancy, a new job since), EA's grant runs as before.
     // The ShowPregnancy grant is never touched. No save data, no player order involved.
     //
-    // Counters: [13810] refill skipped, [13811] EA's grant let through inside Continue (0 days left), [13812] errors.
+    // Counters: [13810] refill skipped, [13811] EA's grant let through inside Continue (0 days left), [13812] errors,
+    // [14450] would: switch off, leave still running inside Continue, EA refilled it (the bug case).
     public static partial class Fixes
     {
-        const int kPlrSkipped = 13810, kPlrLetThrough = 13811, kPlrErrors = 13812;
+        const int kPlrSkipped = 13810, kPlrLetThrough = 13811, kPlrErrors = 13812, kPlrWould = 14450;
         static int sPlrInContinue;  // depth of Pregnancy.Continue calls on the stack (Continue does not yield)
 
         static void ApplyPregLeaveRefill()
@@ -62,10 +63,16 @@ namespace Ts3Fixes
                     {
                         Sim mom = ((Pregnancy)(object)this).Mom;
                         Occupation occ = mom == null || mom.CareerManager == null ? null : mom.CareerManager.Occupation;
-                        if (occ != null && ShortcutOn("pregleaverefill"))
+                        if (occ != null)
                         {
-                            if (PlrSkip(true, occ.PaidDaysOff)) { c[kPlrSkipped]++; return; }
-                            c[kPlrLetThrough]++;
+                            // Read-only detection first, so the forced repro's off arm (hook installed at load, switch flipped
+                            // off at runtime) counts the refill EA is about to do.
+                            if (PlrSkip(true, occ.PaidDaysOff))
+                            {
+                                if (!ShortcutOn("pregleaverefill")) c[kPlrWould]++;
+                                else { c[kPlrSkipped]++; return; }
+                            }
+                            else if (ShortcutOn("pregleaverefill")) c[kPlrLetThrough]++;
                         }
                     }
                     catch (ResetException) { throw; }
@@ -82,8 +89,14 @@ namespace Ts3Fixes
         public static object PregLeaveRefillCheck(string what)
         {
             int[] c = PatchCounters();
-            string counters = "pregleaverefill: skipped 13810=" + c[13810] + ", let through 13811=" + c[13811] + ", errors 13812=" + c[13812];
-            if (what == "result") return counters;
+            string counters = "pregleaverefill: skipped 13810=" + c[13810] + ", let through 13811=" + c[13811] + ", errors 13812=" + c[13812] + ", would 14450=" + c[kPlrWould];
+            if (what == "result")
+            {
+                string line = "pregleaverefill result (switch " + (ShortcutOn("pregleaverefill") ? "on" : "off") + "): would 14450=" + c[kPlrWould]
+                    + ", fixed 13810=" + c[kPlrSkipped] + ", errors 13812=" + c[kPlrErrors] + ", let through 13811=" + c[kPlrLetThrough];
+                DiagLine(line);
+                return line;
+            }
             if (what != "run") return "pregleaverefill <run|result>";
             bool on = ShortcutOn("pregleaverefill");
             int d = Pregnancy.PregnantDaysOff;

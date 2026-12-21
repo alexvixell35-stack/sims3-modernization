@@ -255753,5 +255753,182 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "pregleaverefill-force",
+    "bug": "Pregnancy.Continue (run on every re-instantiation of a visibly pregnant mother) calls TryToGiveLeave again, so running pregnancy leave is topped back up to kPregnantDaysOff (5) each time",
+    "fix": "ts3fixes PregLeaveRefill.cs (switch pregleaverefill, default on, docs/2621): inside Continue EA's grant is skipped while paid days off are still running; counters 14450 would, 13810 fixed, 13811 let through, 13812 errors",
+    "save": "Baseline-SV-Spring",
+    "note": "Case trace: EA grants leave in ShowPregnancy via TryToGiveLeave (5 - PaidDaysOff days). Pregnancy.Continue, which Sim.OnCreation runs on every fresh Sim object of the mother, ends with 'if IsVisuallyPregnant: TryToGiveLeave()' with no other test, so a mother with 1 day left gets 4 more; there is no fallback that could stop it. The force step makes a non-household working woman visibly pregnant at hour 24 (EA's Pregnancy.Start, then the fields ShowPregnancy sets), sets 1 paid day off, and calls EA's Continue(mom, false) directly. Built 2026-12-21 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. off: would 14450 >= 1 and paid days off 1 -> 5. on: fixed 13810 >= 1 and paid days off stay 1.",
+    "switches": [
+      "pregleaverefill"
+    ],
+    "steps": [
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "setup": true,
+        "note": "live game"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "pregleaverefill": false
+        },
+        "waitS": 1,
+        "note": "switch off",
+        "mustMatch": "\"pregleaverefill\":false"
+      },
+      {
+        "cmd": "pregleaverefill_force",
+        "args": {
+          "op": "setup"
+        },
+        "note": "off: visibly pregnant working woman (not the active household), 1 paid day off left"
+      },
+      {
+        "cmd": "pregleaverefill_force",
+        "args": {
+          "op": "trigger"
+        },
+        "note": "off: EA's Pregnancy.Continue (the re-instantiation call)"
+      },
+      {
+        "cmd": "pregleaverefill_force",
+        "args": {
+          "op": "read"
+        },
+        "note": "off: read",
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PregLeaveRefillCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "note": "off arm counters (also logged)",
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "pregleaverefill": true
+        },
+        "waitS": 1,
+        "note": "switch on",
+        "mustMatch": "\"pregleaverefill\":true"
+      },
+      {
+        "cmd": "pregleaverefill_force",
+        "args": {
+          "op": "setup"
+        },
+        "note": "on: visibly pregnant working woman (not the active household), 1 paid day off left"
+      },
+      {
+        "cmd": "pregleaverefill_force",
+        "args": {
+          "op": "trigger"
+        },
+        "note": "on: EA's Pregnancy.Continue (the re-instantiation call)"
+      },
+      {
+        "cmd": "pregleaverefill_force",
+        "args": {
+          "op": "read"
+        },
+        "note": "on: read",
+        "mustMatch": "\\(switch on\\).*verdict: FIXED"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PregLeaveRefillCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "note": "on arm counters (also logged)",
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "pregleaverefill": true
+        },
+        "waitS": 1,
+        "note": "back to the default",
+        "mustMatch": "\"pregleaverefill\":true"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "pregleaverefill": true
+        }
+      }
+    ],
+    "regexCases": {
+      "\"pregleaverefill\":false": {
+        "match": [
+          "{\"pregleaverefill\":false,\"savestackmap\":false}"
+        ],
+        "noMatch": [
+          "{\"pregleaverefill\":true,\"savestackmap\":false}"
+        ]
+      },
+      "\"pregleaverefill\":true": {
+        "match": [
+          "{\"pregleaverefill\":true,\"savestackmap\":false}"
+        ],
+        "noMatch": [
+          "{\"pregleaverefill\":false,\"savestackmap\":true}"
+        ]
+      },
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "pregleaverefill force (switch off): Jane Doe paid days off 1 -> 5 after Pregnancy.Continue; deltas would 14450=1, fixed 13810=0, let through 13811=0, errors 13812=0; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "pregleaverefill force (switch on): Jane Doe paid days off 1 -> 1 after Pregnancy.Continue; deltas would 14450=0, fixed 13810=1, let through 13811=0, errors 13812=0; verdict: FIXED",
+          "pregleaverefill force (switch off): Jane Doe paid days off 1 -> 5 after Pregnancy.Continue; deltas would 14450=1, fixed 13810=0, let through 13811=0, errors 13812=0; verdict: NOBUG"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "pregleaverefill force (switch on): Jane Doe paid days off 1 -> 1 after Pregnancy.Continue; deltas would 14450=0, fixed 13810=1, let through 13811=0, errors 13812=0; verdict: FIXED"
+        ],
+        "noMatch": [
+          "pregleaverefill force (switch off): Jane Doe paid days off 1 -> 5 after Pregnancy.Continue; deltas would 14450=1, fixed 13810=0, let through 13811=0, errors 13812=0; verdict: BROKEN",
+          "pregleaverefill force (switch on): Jane Doe paid days off 1 -> 1 after Pregnancy.Continue; deltas would 14450=0, fixed 13810=1, let through 13811=0, errors 13812=0; verdict: NOBUG"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "pregleaverefill result (switch off): would 14450=1, fixed 13810=0, errors 13812=0, let through 13811=0"
+        ],
+        "noMatch": [
+          "pregleaverefill result (switch off): would 14450=0, fixed 13810=0, errors 13812=0, let through 13811=0",
+          "pregleaverefill result (switch on): would 14450=1, fixed 13810=1, errors 13812=0, let through 13811=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "pregleaverefill result (switch on): would 14450=1, fixed 13810=1, errors 13812=0, let through 13811=0"
+        ],
+        "noMatch": [
+          "pregleaverefill result (switch on): would 14450=1, fixed 13810=0, errors 13812=0, let through 13811=0",
+          "pregleaverefill result (switch on): would 14450=1, fixed 13810=1, errors 13812=2, let through 13811=0",
+          "pregleaverefill result (switch off): would 14450=1, fixed 13810=0, errors 13812=0, let through 13811=0"
+        ]
+      }
+    }
   }
 ]

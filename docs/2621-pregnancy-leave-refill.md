@@ -35,18 +35,16 @@ normal play, and "paid days off > 0" means "the leave is still running".
 | 13810 | refill skipped inside `Continue` |
 | 13811 | EA's grant let through inside `Continue` (0 paid days left) |
 | 13812 | errors (EA's grant runs) |
+| 14450 | would: switch off, leave still running inside `Continue`, EA refilled it |
 
 ## Proof status
 
 Not run in game. Offline: Roslyn build. In game, `PregLeaveRefillCheck run` checks the pure rows and lists visibly
 pregnant Sims with a job.
 
-Force test:
-1. Take a visibly pregnant mother with a career, past hour 24.
-2. Set `mDaysOff = 1`.
-3. Destroy her `CreatedSim` and `Instantiate` her again.
-4. Read `PaidDaysOff`.
-
-Expected result: off, 5 and a TNS; on, 1, with 13810 counting.
+Forced repro `pregleaverefill-force`, queue `tools/harness/queues/force-pregleaverefill-1221.json`. The agent step
+`pregleaverefill_force` makes a working NPC woman visibly pregnant with 1 paid day off, then calls EA's `Continue`.
+Off: days go 1 -> 5 and `pregleaverefill_would` (14450) counts. On: days stay 1 and `pregleaverefill_fixed` (13810) counts.
+Errors (13812) stay 0. `PregLeaveRefillCheck result` logs the line. Built from code, not yet run in game.
 
 Overlap: none (no switch or ilpatch touches `TryToGiveLeave`; `tripregnancymerge` is the trip merge path).
