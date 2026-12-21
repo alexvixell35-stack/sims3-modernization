@@ -47,6 +47,8 @@ then EA's Cleanup runs for Sim B's AgeUp that never got it. Off: verdict BROKEN 
 On: verdict FIXED and `ageuplock_fixed` (13474) counts; `ageuplock_errors` (13476) stays 0.
 Built from code, not yet run in game.
 
+Hook entries (2026-12-21): no counter slot is free, so `AgeUpLockCheck run|result` also prints `hook entries up N down N` (since load), and the first 4 entries per class log `ageuplock: AgeUp.Cleanup hook entered, flag ...`. The forced runs u1221a/u1221b reproduced EA's clear (BROKEN) with the swap in (`AgeUp.Cleanup: ok`) and A seen mid-transition, yet no counter moved; this tells whether the swapped body runs at all for EA's `callvirt InteractionInstance::Cleanup()` (the agent uses the same call as `InteractionQueue.CleanupInteraction`).
+
 ## Overlap
 
 None in the repo. A third-party core mod only reads the flag.

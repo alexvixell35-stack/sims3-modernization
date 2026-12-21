@@ -18,7 +18,7 @@ namespace Ts3Fixes
             if (what == "result")
             {
                 string line = "ageuplock result (switch " + (ShortcutOn("ageuplock") ? "on" : "off") + "): would 14230=" + c[kAulWould]
-                    + ", fixed 13474=" + c[kAulUp] + ", fixed down 13475=" + c[kAulDown] + ", errors 13476=" + c[kAulErrors];
+                    + ", fixed 13474=" + c[kAulUp] + ", fixed down 13475=" + c[kAulDown] + ", errors 13476=" + c[kAulErrors] + ", hook entries up " + sAulEnteredUp + " down " + sAulEnteredDown;
                 DiagLine(line);
                 return line;
             }
@@ -38,7 +38,7 @@ namespace Ts3Fixes
             string flags = members ? "AgeUp flag " + sAulUpFlag.GetValue(null) + ", AgeDown flag " + sAulDownFlag.GetValue(null) : "members missing";
             string verdict = !rows || !members ? "UNEXPECTED" : on ? "FIXED" : "BROKEN";
             return "ageuplock check (switch " + (on ? "on" : "off") + "): rows=" + rows + ", members=" + members + "; live: " + flags
-                + ", mid-transition AgeUp " + up + ", AgeDown " + down + "; verdict: " + verdict + "; " + counters;
+                + ", mid-transition AgeUp " + up + ", AgeDown " + down + "; verdict: " + verdict + "; " + counters + ", hook entries up " + sAulEnteredUp + " down " + sAulEnteredDown;
         }
     }
 }

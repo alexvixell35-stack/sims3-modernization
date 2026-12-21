@@ -31,6 +31,8 @@ namespace Ts3Fixes
         static readonly FieldInfo sAulUpFlag = typeof(AgeUp).GetField("ActiveAgingInteraction", kAnyAll);
         static readonly FieldInfo sAulDownFlag = typeof(AgeDown).GetField("ActiveAgingInteraction", kAnyAll);
         static readonly FieldInfo sAulState = typeof(InteractionInstance).GetField("mInteractionState", kAnyAll);
+        // hook entries since load (diagnostic, no counter slot free): AgeUpLockCheck shows them, the first 4 also log a line
+        internal static int sAulEnteredUp, sAulEnteredDown;
 
         static void ApplyAgeUpLock()
         {
@@ -82,10 +84,18 @@ namespace Ts3Fixes
             catch (Exception) { PatchCounters()[kAulErrors]++; }
         }
 
+        static void AulEnterLog(string what, FieldInfo flag)
+        {
+            try { DiagLine("ageuplock: " + what + ".Cleanup hook entered, flag " + flag.GetValue(null)); }
+            catch (ResetException) { throw; }
+            catch (Exception) { }
+        }
+
         public class AulHook
         {
             public void UpHook()
             {
+                if (++sAulEnteredUp <= 4) AulEnterLog("AgeUp", sAulUpFlag);
                 bool keep = AulBefore((InteractionInstance)(object)this, sAulUpFlag, typeof(AgeUp));
                 UpOrig();
                 if (keep) AulAfter(sAulUpFlag, kAulUp);
@@ -94,6 +104,7 @@ namespace Ts3Fixes
 
             public void DownHook()
             {
+                if (++sAulEnteredDown <= 4) AulEnterLog("AgeDown", sAulDownFlag);
                 bool keep = AulBefore((InteractionInstance)(object)this, sAulDownFlag, typeof(AgeDown));
                 DownOrig();
                 if (keep) AulAfter(sAulDownFlag, kAulDown);
