@@ -29,12 +29,12 @@ namespace Ts3Fixes
     // try per story.
     // Scope: one switch for every Sim, household included (user-approved 2026-11-24). Off = compare mode: counted.
     // readlane / readlanehh (docs/686 §22.8, default off, RlTry below): a parent idling on a portal lane end steps off it.
-    // readwalklog writes one line per act. Counters 4590-4595, readlane 6020-6025. Check: ReadWalkCheck. Swaps: Sim.LoopIdle (its step in LoopIdleHook.cs),
+    // readwalklog writes one line per act. Counters 4590-4595, readlane 27273-27278 (were 6020-6025, taken on upstream/main). Check: ReadWalkCheck. Swaps: Sim.LoopIdle (its step in LoopIdleHook.cs),
     // Sim.RouteToObjectRadialRange (both with a stub).
     public static partial class Fixes
     {
         const int kRwWalkFar = 4590, kRwWalkNear = 4591, kRwWould = 4592, kRwKept = 4593, kRwFailed = 4594, kRwErrors = 4595;
-        const int kRlCases = 6020, kRlStepped = 6021, kRlWould = 6022, kRlExempt = 6023, kRlNoSpot = 6024, kRlErrors = 6025;
+        const int kRlCases = 27273, kRlStepped = 27274, kRlWould = 27275, kRlExempt = 27276, kRlNoSpot = 27277, kRlErrors = 27278;
 
         static readonly Type sRwType = typeof(Bed).GetNestedType("Bed_ReadToSleep", BindingFlags.NonPublic);
         static readonly Type sRwEnterType = typeof(Bed).Assembly.GetType("Sims3.Gameplay.Objects.Beds.EnterRelaxing");
@@ -276,6 +276,19 @@ namespace Ts3Fixes
             InteractionInstance ia = Sim.Sim_ReadToSleep_PickBook.Singleton.CreateInstance(child, parent, new InteractionPriority(InteractionPriorityLevel.Autonomous), true, true);
             bool queued = parent.InteractionQueue.Add(ia);
             return "force: Sim_ReadToSleep_PickBook " + (queued ? "queued" : "refused") + " for " + parent.FullName + " -> " + child.FullName;
+        }
+
+        // ReadLaneCheck result: readlane's counters as one log line (queue logRequire reads ts3native.log): would = a parent on a
+        // lane end seen with the switch off (the game's idle ran on), fixed = stepped off, errors.
+        public static object ReadLaneCheck(string what)
+        {
+            if (what != "result") return "readlane <result>";
+            int[] c = PatchCounters();
+            string line = "readlane result (switch " + (ShortcutOn("readlane") ? "on" : "off") + "): would " + kRlWould + "=" + c[kRlWould] + ", fixed " + kRlStepped + "=" + c[kRlStepped]
+                + ", errors " + kRlErrors + "=" + c[kRlErrors] + ", cases " + kRlCases + "=" + c[kRlCases] + ", exempt " + kRlExempt + "=" + c[kRlExempt]
+                + ", no spot " + kRlNoSpot + "=" + c[kRlNoSpot] + "; hh " + (ShortcutOn("readlanehh") ? "on" : "off");
+            DiagLine(line);
+            return line;
         }
 
         // ReadWalkCheck run: the rules with controls. result: the counters and the last line.

@@ -44,7 +44,9 @@ namespace Ts3Fixes
         // DoorShareCbHook, after the game's callback answered PortalLocked
         static void RcpLocked(ulong lotId, ulong routingObjectId, ulong portalObjectId, short roomFrom, short roomTo, bool initialLocked)
         {
-            if ((++sRcpPoll & 63) == 1) { sRcpLog = ShortcutOn("routecauselog"); sRcpWay = ShortcutOn("standwaitlockway"); }
+            // standwaitlocked (the record's reader, default on) keeps the record with standwaitlockway off as well, so the off arm
+            // counts what standwaitlockway would do (27270). Read-only: the handler re-run's one side effect is undone below.
+            if ((++sRcpPoll & 63) == 1) { sRcpLog = ShortcutOn("routecauselog"); sRcpWay = ShortcutOn("standwaitlockway") || ShortcutOn("standwaitlocked"); }
             if (!sRcpLog && !sRcpWay) return;
             try
             {

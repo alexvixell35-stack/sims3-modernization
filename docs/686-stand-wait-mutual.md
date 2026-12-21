@@ -331,7 +331,13 @@ which no privacy situation locks). [verified, decompiled] `PrivacySituation.OnPo
 walk that is autonomous (priority up to Privacy) or non-autonomous below UserDirected, so a player's Go Here is never locked:
 Bo's walk is queued as his own (`go_here autonomous: true`), planned while the toilet is free (gate: plan Succeeded), then Ada
 sits. Off: Bo stands and waits (`lock other (..., standwaitlockway off)`); on: `lock privacy (ToiletSituation of Ada Lockway
-on the way, room R) ... fix on: gave up cycle 2`. Queue `tools/harness/queues/standwaitlockway-force-1210.json`.
+on the way, room R) ... fix on: gave up cycle 2`.
+
+**Proof (2026-12-21).** The repro now marks and reads `standwaitlockway`'s own counters per arm (`StandWaitLockWayCheck
+mark|read|result`): off must read `verdict: BROKEN` (`standwaitlockway_would`, slot 27270), on (with `standwaitlockwayhh`, Bo is a
+household Sim) `verdict: FIXED` (`standwaitlockway_fixed`, 27271), errors 4351 / 8801 zero. The lock record is now kept whenever
+`standwaitlocked` is on, so the off arm counts. Queue `tools/harness/queues/force-pr1027-1221.json` (no proof package: the hooks
+install at every load). Built from code, not yet run in game.
 
 ## 7b. Waits on an answer no waiting can change (`standwaitdead` / `standwaitdeadhh`, 2026-12-10, `post/portallocked-1209`, built from code, default off, NOT RUN)
 
@@ -341,7 +347,7 @@ on the way, room R) ... fix on: gave up cycle 2`. Queue `tools/harness/queues/st
 
 **Fix (`StandWaitDead.cs`, rules in `StandWaitDeadCore.cs`).** A blocked cycle whose replan answers `FailedBecauseNoDestinationSpecified`, or `FailedBecauseNoPathToDestination` with blocker None, is dead once a people-free plan in this wait failed with such an answer: unseenrelax's own plan of that replan (record at most 1 s old), standwaitfix's pass plan of the same cycle, or else one people-free plan of ours (once per wait; when it finds a way, the plan is put back with people and the game's wait goes on). After `kStandWaitDeadCycles` (2) dead cycles in a row the wait ends as §7 does: the handler answers "stop" without electing an exit, the route fails the game's way and the interaction takes its own failure branch. A player's order ends the same way, only sooner; nothing is redirected. On a no-path answer (a no-destination answer has no goal to go to) an unseen townie (not household, UfWhy 0, not on screen or near the camera) is instead placed on the goal when the clip grace (`kClipGraceMinutes`) has passed, no Sim stands within 0.5 m of it, no crib is within 1 m and no player-set door lock closes the goal's room; the route is then planned once more from there (else it fails as above). A baby or toddler target, or a crib / high chair target, keeps the game's wait (cribwait's case, docs/703). Household and selected Sims need `standwaitdeadhh` as well (acts only with `standwaitdead`; never clipped). Off: compare mode counts (`would end`, `would plan without people`). Counters 8740-8750.
 
-**Checks (2026-12-10, no game).** `node tools/selftest/standwaitdead/run.ts` (answers, decisions, clip rule, both logged waits modelled: end in cycle 2 instead of 20.8 / 21.6 sim-min; Sim blockers and non-consecutive dead answers keep the wait). In game: `StandWaitDeadCheck run` (repro `standwaitdead-check`). Run plan: Collins IP soak with `standwaitlog`, A/B; must on the ON arm: `dead no path, no blocker: ... (unseenrelax), gave up (waiting cannot help) cycle 2` or `clipped to the goal`; count `end timeout` lines with those answers and the ReplanAsync hitches between them.
+**Checks (2026-12-10, no game).** `node tools/selftest/standwaitdead/run.ts` (answers, decisions, clip rule, both logged waits modelled: end in cycle 2 instead of 20.8 / 21.6 sim-min; Sim blockers and non-consecutive dead answers keep the wait). In game: `StandWaitDeadCheck run` (repro `standwaitdead-check`). Forced repro `standwaitdead-force` (2026-12-21): a real route with no destination (EA's `Route.Plan` answers `NoDestinationSpecified`) runs through the stand-and-wait replan and the fix's cycle step; off must read `verdict: BROKEN` (`standwaitdead_would` / `_wouldplan`, 8744 / 8745), on `verdict: FIXED` for a townie and, with `standwaitdeadhh`, the active Sim (`standwaitdead_fixed`, 8742), errors 8750 zero. EA's own wait loop is not entered (a partial case). Queue `tools/harness/queues/force-pr1027-1221.json`. Built from code, not yet run in game. Run plan: Collins IP soak with `standwaitlog`, A/B; must on the ON arm: `dead no path, no blocker: ... (unseenrelax), gave up (waiting cannot help) cycle 2` or `clipped to the goal`; count `end timeout` lines with those answers and the ReplanAsync hitches between them.
 
 ## 8. Sims share stairs, doors and ladders and walk through each other (`sharelanes`, `laddershare`, `simpass`, `angleentry`; 2026-11-21, `feat/sharelanes-1121`, built, default off; storms s444-s495, see §8.7)
 
@@ -3043,14 +3049,15 @@ shared `PetRelaxCore.Candidate` / `PrxLaneEnds`), at least 1 m from every lane e
 footprints, planned with `DoRouteFail` off. The story goes on; nothing is pushed, cancelled or teleported, no lock is
 touched, the child's order is not changed. No spot or a failed walk keeps the game's wait. `readlane` covers parents the
 player does not control; household and selected parents need `readlanehh` as well. Off = compare mode (`would step off`).
-Counters 6020-6025; lines with `readwalklog`; `ReadWalkCheck run|result` carries the rule's controls; selftest
+Counters 27273-27278 (were 6020-6025, reserved on upstream/main for other fixes; moved 2026-12-21); lines with `readwalklog`; `ReadWalkCheck run|result` carries the rule's controls; selftest
 `tools/selftest/readwalk` (15 checks).
 
 **Repro.** A forced repro is not written: the parent's spot is where EA's book fetch and 3-5 m walk leave it, which a
 harness cannot pin to a lane end without moving the parent itself (that would test our placement, not the case). Natural
 case: the Collins IP soak (s2852 steps) with `readlane`, `readlanehh`, `readwalklog`, `standwaitlog`, `routecauselog`;
 must on the ON arm: `readwalk: readlane stepped off: Rosemarie Collins` and no `Bed_BeReadToSleep ... end timeout`
-standwait line. Check repro `readlane-check` (controls only).
+standwait line. Check repro `readlane-check` (controls only). `ReadLaneCheck result` writes `readlane result (switch on|off): would 27275=n, fixed 27274=n,
+errors 27278=n, ...` to the log; the counter dump names `readlane_would`, `_fixed`, `_errors` (2026-12-21).
 
 **Siblings / leads.** Same shape (an idle Sim parked on a lane end while it waits for the Sim it closes the door to): any
 `LoopIdle` wait on a partner. Not built: no other case in these logs. s2853 cases where the waiting Sim itself stands on the

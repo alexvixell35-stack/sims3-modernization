@@ -165480,10 +165480,13 @@
     "id": "standwaitlockway-force",
     "bug": "A Sim whose only way runs through a bathroom another Sim is using (EA's privacy lock, PrivacySituation.OnPortalPathPlan) stands the whole stand-and-wait on DestinationPortalLocked: standwaitlocked ends privacy waits only when the private room is the destination or the target's room (docs/686 §7a)",
     "fix": "ts3fixes StandWaitLocked.cs + RouteCausePortal.cs: standwaitlockway (+ standwaitlockwayhh for household and selected Sims), default off, docs/686 §7a",
-    "save": "any world with a vacant empty lot (the household is made by the repro)",
-    "switches": [],
-    "note": "Forced case for the 12-07 Collins lead (s2690-s2693 were hollow: the soak did not recur). Case check (ilspycmd): PrivacySituation.OnPortalPathPlan locks the bathroom's room (RoomTo = the toilet's room) for a Sim whose current interaction is autonomous at priority <= Privacy, or non-autonomous below UserDirected, unless OtherSimCanIgnorePrivacy (ToiletSituation: a toddler, an imaginary friend's owner, or a romantic partner of the user); a player's own Go Here is UserDirected and never locked, so Bo's walk is queued autonomous (go_here autonomous: true). With the toilet free Bo plans through B (gate); his walk starts before Ada sits, so the lock appears on the way (the soak shape: the same plan from a standstill fails at once, no stand-wait). C has no other way in: outer walls on three sides, B's door on the fourth; the inner doors are real doors (build_layout map D, 2026-12-10) because a wall gap is an archway, which no privacy situation locks. Package built --on kStandWaitLockWay,kStandWaitLockWayHousehold (standwaitlocked + hh default on). 2026-12-10 (s2850: no standwait line, one 'routecause portal: ... initial open' for Bo, so Bo was never held at a locked door): Ada is teleported to the toilet in every arm and a setup check before the arms proves the lock exists (doors privacy_for: a live ToiletSituation Bo may not ignore), else VOID before arms; in each arm Bo still plans first (through free B: PrivacySituation.OnPortalPathPlan locks at plan time, so a plan made after Ada sits fails FailedBecauseDestinationPortalLocked at once, SimRoutingComponent.DoRouteFailureBehavior, no stand-and-wait), then Ada's order and a 20 s gate that B is locked for Bo while he walks. Lead: a route planned through B is not replanned at the door unless something obstructs it, so the wait may still need an obstacle (docs/686 §7a's cases began with a Sim in the doorway).",
-    "expect": "gates: three doors, Bo's plan into C Succeeded. off: Bo's standwait line 'lock other (... standwaitlockway off): N locked cycles, 0 privacy, ... kept (not a privacy lock for this Sim)' (the wait runs until Ada leaves or EA's timeout). on: 'lock privacy (ToiletSituation of Ada Lockway on the way, room R): ..., fix on: gave up cycle 2' and Bo's wait ends early; no teleport, no door opened; errors 0.",
+    "save": "Baseline-SV-Spring",
+    "note": "Forced case for the 12-07 Collins lead (s2690-s2693 were hollow: the soak did not recur). Case check (ilspycmd): PrivacySituation.OnPortalPathPlan locks the bathroom's room (RoomTo = the toilet's room) for a Sim whose current interaction is autonomous at priority <= Privacy, or non-autonomous below UserDirected, unless OtherSimCanIgnorePrivacy (ToiletSituation: a toddler, an imaginary friend's owner, or a romantic partner of the user); a player's own Go Here is UserDirected and never locked, so Bo's walk is queued autonomous (go_here autonomous: true). With the toilet free Bo plans through B (gate); his walk starts before Ada sits, so the lock appears on the way (the soak shape: the same plan from a standstill fails at once, no stand-wait). C has no other way in: outer walls on three sides, B's door on the fourth; the inner doors are real doors (build_layout map D, 2026-12-10) because a wall gap is an archway, which no privacy situation locks. No proof package: the portal callback hook (DoorShare.cs) and the stand-and-wait hook install at every load and standwaitlocked (default on) keeps the per-Sim lock record, so the switches flip at runtime (standwaitlocked + hh default on). 2026-12-10 (s2850: no standwait line, one 'routecause portal: ... initial open' for Bo, so Bo was never held at a locked door): Ada is teleported to the toilet in every arm and a setup check before the arms proves the lock exists (doors privacy_for: a live ToiletSituation Bo may not ignore), else VOID before arms; in each arm Bo still plans first (through free B: PrivacySituation.OnPortalPathPlan locks at plan time, so a plan made after Ada sits fails FailedBecauseDestinationPortalLocked at once, SimRoutingComponent.DoRouteFailureBehavior, no stand-and-wait), then Ada's order and a 20 s gate that B is locked for Bo while he walks. Lead: a route planned through B is not replanned at the door unless something obstructs it, so the wait may still need an obstacle (docs/686 §7a's cases began with a Sim in the doorway). 2026-12-21 (repro-1221): Bo is a household Sim, so the on arm needs both switches; each arm marks standwaitlockway's counters (27270 would / 27271 fixed / 27272 exempt) and reads the change: off = the wait at the lock on the way kept (would, BROKEN), on = it ended (fixed, FIXED); then the result log line. Built from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (standwaitlockway_would >= 1). on: 'verdict: FIXED' (standwaitlockway_fixed >= 1). errors 0 (4351, 8801). gates: three doors, Bo's plan into C Succeeded. off: Bo's standwait line 'lock other (... standwaitlockway off): N locked cycles, 0 privacy, ... kept (not a privacy lock for this Sim)' (the wait runs until Ada leaves or EA's timeout). on: 'lock privacy (ToiletSituation of Ada Lockway on the way, room R): ..., fix on: gave up cycle 2' and Bo's wait ends early; no teleport, no door opened; errors 0.",
+    "switches": [
+      "standwaitlockway",
+      "standwaitlockwayhh"
+    ],
     "steps": [
       {
         "cmd": "make_household",
@@ -165749,7 +165752,8 @@
           "standwaitlockwayhh": false
         },
         "waitS": 1,
-        "note": "arm off: standwaitlockway + standwaitlockwayhh off; standwaitlocked + hh, routecauselog (keeps the per-Sim lock records), standwaitlog on in every arm"
+        "note": "arm off: standwaitlockway + standwaitlockwayhh off; standwaitlocked + hh, routecauselog (keeps the per-Sim lock records), standwaitlog on in every arm",
+        "mustMatch": "\"standwaitlockway\":false"
       },
       {
         "cmd": "mem_mark",
@@ -165761,14 +165765,14 @@
       {
         "cmd": "reflect_call",
         "args": {
-          "path": "Ts3Fixes.Fixes.StandWaitLockedCheck",
+          "path": "Ts3Fixes.Fixes.StandWaitLockWayCheck",
           "args": [
-            "result"
+            "mark"
           ]
         },
         "max": 4000,
         "waitS": 1,
-        "note": "off before"
+        "note": "off: counters before the arm (standwaitlockway mark)"
       },
       {
         "cmd": "setup_sims",
@@ -165878,6 +165882,32 @@
         "note": "off at 70 s: the standwait line of Bo's wait"
       },
       {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.StandWaitLockWayCheck",
+          "args": [
+            "read"
+          ]
+        },
+        "max": 4000,
+        "waitS": 1,
+        "mustMatch": "\\(switch off, hh off\\): .*verdict: BROKEN",
+        "note": "off: Bo's wait at the lock on the way since the mark: kept (BROKEN, off) / ended (FIXED, on)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.StandWaitLockWayCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "max": 4000,
+        "waitS": 1,
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off: standwaitlockway result line (log)"
+      },
+      {
         "cmd": "patches",
         "args": {
           "routecauselog": true,
@@ -165888,7 +165918,8 @@
           "standwaitlockwayhh": true
         },
         "waitS": 1,
-        "note": "arm on: standwaitlockway + standwaitlockwayhh on; standwaitlocked + hh, routecauselog (keeps the per-Sim lock records), standwaitlog on in every arm"
+        "note": "arm on: standwaitlockway + standwaitlockwayhh on; standwaitlocked + hh, routecauselog (keeps the per-Sim lock records), standwaitlog on in every arm",
+        "mustMatch": "\"standwaitlockway\":true"
       },
       {
         "cmd": "mem_mark",
@@ -165900,14 +165931,14 @@
       {
         "cmd": "reflect_call",
         "args": {
-          "path": "Ts3Fixes.Fixes.StandWaitLockedCheck",
+          "path": "Ts3Fixes.Fixes.StandWaitLockWayCheck",
           "args": [
-            "result"
+            "mark"
           ]
         },
         "max": 4000,
         "waitS": 1,
-        "note": "on before"
+        "note": "on: counters before the arm (standwaitlockway mark)"
       },
       {
         "cmd": "setup_sims",
@@ -166015,6 +166046,41 @@
         "max": 4000,
         "waitS": 1,
         "note": "on at 70 s: the standwait line of Bo's wait"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.StandWaitLockWayCheck",
+          "args": [
+            "read"
+          ]
+        },
+        "max": 4000,
+        "waitS": 1,
+        "mustMatch": "\\(switch on, hh on\\): .*verdict: FIXED",
+        "note": "on: Bo's wait at the lock on the way since the mark: kept (BROKEN, off) / ended (FIXED, on)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.StandWaitLockWayCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "max": 4000,
+        "waitS": 1,
+        "mustMatch": "\\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9], errors \\d+=0, portal errors \\d+=0\\b",
+        "note": "on: standwaitlockway result line (log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "standwaitlockway": false,
+          "standwaitlockwayhh": false
+        },
+        "mustMatch": "\"standwaitlockway\":false",
+        "note": "back to the default"
       }
     ],
     "cleanup": [
@@ -166027,7 +166093,79 @@
         "note": "default off again",
         "waitS": 1
       }
-    ]
+    ],
+    "regexCases": {
+      "\"standwaitlockway\":false": {
+        "match": [
+          "{\"applied\":1,\"standwaitlockway\":false,\"x\":false}"
+        ],
+        "noMatch": [
+          "{\"applied\":1,\"standwaitlockway\":true}"
+        ]
+      },
+      "\"standwaitlockway\":true": {
+        "match": [
+          "{\"applied\":1,\"standwaitlockway\":true,\"x\":false}"
+        ],
+        "noMatch": [
+          "{\"applied\":1,\"standwaitlockway\":false}"
+        ]
+      },
+      "\"plan\":\"Succeeded\"": {
+        "match": [
+          "{\"sim\":\"Bo Lockway\",\"plan\":\"Succeeded\",\"length\":7.5}"
+        ],
+        "noMatch": [
+          "{\"sim\":\"Bo Lockway\",\"plan\":\"FailedBecauseDestinationPortalLocked\"}"
+        ]
+      },
+      "\"privacy_locked\":[1-9]": {
+        "match": [
+          "{\"doors\":3,\"privacy_locked\":1,\"privacy\":[\"ToiletSituation\"]}"
+        ],
+        "noMatch": [
+          "{\"doors\":3,\"privacy_locked\":0}"
+        ]
+      },
+      "\\(switch off, hh off\\): .*verdict: BROKEN": {
+        "match": [
+          "standwaitlockway force (switch off, hh off): since mark: waits at a privacy lock on the way kept 1 (would 1, exempt 0), ended 0, errors 0; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "standwaitlockway force (switch on, hh on): since mark: waits at a privacy lock on the way kept 0 (would 0, exempt 0), ended 1, errors 0; verdict: FIXED",
+          "standwaitlockway force (switch off, hh off): since mark: waits at a privacy lock on the way kept 0 (would 0, exempt 0), ended 0, errors 0; verdict: NOBUG"
+        ]
+      },
+      "\\(switch on, hh on\\): .*verdict: FIXED": {
+        "match": [
+          "standwaitlockway force (switch on, hh on): since mark: waits at a privacy lock on the way kept 0 (would 0, exempt 0), ended 1, errors 0; verdict: FIXED"
+        ],
+        "noMatch": [
+          "standwaitlockway force (switch off, hh off): since mark: waits at a privacy lock on the way kept 1 (would 1, exempt 0), ended 0, errors 0; verdict: BROKEN",
+          "standwaitlockway force (switch on, hh on): since mark: waits at a privacy lock on the way kept 0 (would 0, exempt 0), ended 0, errors 0; verdict: NOBUG",
+          "standwaitlockway force (switch on, hh off): since mark: waits at a privacy lock on the way kept 0 (would 0, exempt 0), ended 1, errors 0; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "standwaitlockway result (switch off): would 27270=1, fixed 27271=0, errors 4351=0, portal errors 8801=0, exempt 27272=0; hh off"
+        ],
+        "noMatch": [
+          "standwaitlockway result (switch off): would 27270=0, fixed 27271=0, errors 4351=0, portal errors 8801=0, exempt 27272=0; hh off",
+          "standwaitlockway result (switch on): would 27270=1, fixed 27271=0, errors 4351=0, portal errors 8801=0, exempt 27272=0; hh on"
+        ]
+      },
+      "\\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9], errors \\d+=0, portal errors \\d+=0\\b": {
+        "match": [
+          "standwaitlockway result (switch on): would 27270=1, fixed 27271=1, errors 4351=0, portal errors 8801=0, exempt 27272=0; hh on"
+        ],
+        "noMatch": [
+          "standwaitlockway result (switch on): would 27270=1, fixed 27271=0, errors 4351=0, portal errors 8801=0, exempt 27272=0; hh on",
+          "standwaitlockway result (switch on): would 27270=1, fixed 27271=1, errors 4351=1, portal errors 8801=0, exempt 27272=0; hh on",
+          "standwaitlockway result (switch on): would 27270=1, fixed 27271=1, errors 4351=0, portal errors 8801=2, exempt 27272=0; hh on"
+        ]
+      }
+    }
   },
   {
     "id": "standwaitdead-check",
@@ -186504,6 +186642,263 @@
         "mustMatch": "cloudedborn: roundtrip listed [1-9][0-9]* equal [1-9][0-9]* differs 0 pending 0"
       }
     ]
+  },
+  {
+    "id": "standwaitdead-force",
+    "bug": "The obstacle stand-and-wait keeps a Sim standing for EA's whole 20 sim-min wait on a replan answer no Sim stepping aside can change: FailedBecauseNoDestinationSpecified, or FailedBecauseNoPathToDestination with blocker None (IP soak s2784; docs/686 §7b)",
+    "fix": "ts3fixes StandWaitDead.cs: standwaitdead (+ standwaitdeadhh for household and selected Sims), default off, docs/686 §7b",
+    "save": "Baseline-SV-Spring",
+    "note": "Case trace (decompiled ScriptCore Route.Plan / Replan, StandWait.cs): each blocked cycle of EA's stand-and-wait replans the route with BlockedByPeople and, while the plan fails, answers keep waiting until its timeout fails the route; no fallback looks at the answer type, so \"no destination\" waits the whole timeout. The force (StandWaitDeadCheck force:npc|household) makes a real route of a real Sim with no destination (Sim.CreateRoute, Route.Plan: FailedBecauseNoDestinationSpecified; the job fails if the answer is anything else) and runs the stand-and-wait's replan plus the fix's cycle step (SwdCycle, the step StandWait.cs runs after EA's cycle handler) kStandWaitDeadCycles + 2 times. Partial forced case: EA's own wait loop is not entered (that needs a natural obstacle wait). Arms: townie off (BROKEN, would), townie on (FIXED), household with standwaitdeadhh off (exempt), household with hh on (FIXED). No proof package: the stand-and-wait hook installs at every load. Built 2026-12-21 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. standwaitdead_would or _wouldplan >= 1 (off), standwaitdead_fixed >= 2 (townie + household), standwaitdead_exempt >= 1",
+    "switches": [
+      "standwaitdead",
+      "standwaitdeadhh"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 3,
+        "note": "daytime; the force picks a townie (npc arms) and the active Sim (household arms) itself"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "standwaitdead": false,
+          "standwaitdeadhh": false
+        },
+        "mustMatch": "\"standwaitdead\":false",
+        "note": "off arm: the game's wait"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.StandWaitDeadCheck",
+          "args": [
+            "force:npc"
+          ]
+        },
+        "waitS": 2,
+        "mustMatch": "\\(switch off, hh off\\): .*\\(npc\\).*verdict: BROKEN",
+        "note": "off: a townie's route without a destination, the stand-and-wait cycles run on (EA keeps waiting)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.StandWaitDeadCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=([1-9]\\d*, would plan \\d+=\\d+|\\d+, would plan \\d+=[1-9])",
+        "note": "off: would counted"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "standwaitdead": true
+        },
+        "mustMatch": "\"standwaitdead\":true",
+        "note": "on arm, townie"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.StandWaitDeadCheck",
+          "args": [
+            "force:npc"
+          ]
+        },
+        "waitS": 2,
+        "mustMatch": "\\(switch on, hh off\\): .*\\(npc\\).*verdict: FIXED",
+        "note": "on: ended in cycle kStandWaitDeadCycles after one plan without people failed the same way"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.StandWaitDeadCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on: fixed counted, no errors"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.StandWaitDeadCheck",
+          "args": [
+            "force:household"
+          ]
+        },
+        "waitS": 2,
+        "mustMatch": "\\(switch on, hh off\\): .*\\(household\\).*verdict: BROKEN",
+        "note": "on, standwaitdeadhh off: the household Sim keeps the game's wait (exempt)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.StandWaitDeadCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*exempt \\d+=[1-9]",
+        "note": "exempt counted"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "standwaitdeadhh": true
+        },
+        "mustMatch": "\"standwaitdeadhh\":true",
+        "note": "household arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.StandWaitDeadCheck",
+          "args": [
+            "force:household"
+          ]
+        },
+        "waitS": 2,
+        "mustMatch": "\\(switch on, hh on\\): .*\\(household\\).*verdict: FIXED",
+        "note": "on + hh: the household Sim's dead wait ends too"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.StandWaitDeadCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=([2-9]|\\d\\d+).*errors \\d+=0\\b.*; hh on",
+        "note": "fixed twice, no errors, hh on"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "standwaitdead": false,
+          "standwaitdeadhh": false
+        },
+        "mustMatch": "\"standwaitdead\":false",
+        "note": "back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "standwaitdead": false,
+          "standwaitdeadhh": false
+        }
+      }
+    ],
+    "regexCases": {
+      "\"standwaitdead\":false": {
+        "match": [
+          "{\"applied\":1,\"standwaitdead\":false,\"x\":false}"
+        ],
+        "noMatch": [
+          "{\"applied\":1,\"standwaitdead\":true}"
+        ]
+      },
+      "\"standwaitdead\":true": {
+        "match": [
+          "{\"applied\":1,\"standwaitdead\":true,\"x\":false}"
+        ],
+        "noMatch": [
+          "{\"applied\":1,\"standwaitdead\":false}"
+        ]
+      },
+      "\"standwaitdeadhh\":true": {
+        "match": [
+          "{\"applied\":1,\"standwaitdeadhh\":true,\"x\":false}"
+        ],
+        "noMatch": [
+          "{\"applied\":1,\"standwaitdeadhh\":false}"
+        ]
+      },
+      "\\(switch off, hh off\\): .*\\(npc\\).*verdict: BROKEN": {
+        "match": [
+          "standwaitdead force (switch off, hh off): Bella Goth (npc), replan FailedBecauseNoDestinationSpecified blocker None, 3 dead cycles, still waiting after 4 cycles (the game's wait); would +1, ended +0, exempt +0, errors +0; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "standwaitdead force (switch on, hh off): Bella Goth (npc), replan FailedBecauseNoDestinationSpecified blocker None, 2 dead cycles, wait ended in cycle 2 (probe); would +0, ended +1, exempt +0, errors +0; verdict: FIXED",
+          "standwaitdead force (switch off, hh off): Bella Goth (npc), replan FailedBecauseNoDestinationSpecified blocker None, 3 dead cycles, still waiting after 4 cycles (the game's wait); would +1, ended +0, exempt +0, errors +0; verdict: NOBUG"
+        ]
+      },
+      "\\(switch on, hh off\\): .*\\(npc\\).*verdict: FIXED": {
+        "match": [
+          "standwaitdead force (switch on, hh off): Bella Goth (npc), replan FailedBecauseNoDestinationSpecified blocker None, 2 dead cycles, wait ended in cycle 2 (probe); would +0, ended +1, exempt +0, errors +0; verdict: FIXED"
+        ],
+        "noMatch": [
+          "standwaitdead force (switch off, hh off): Bella Goth (npc), replan FailedBecauseNoDestinationSpecified blocker None, 3 dead cycles, still waiting after 4 cycles (the game's wait); would +1, ended +0, exempt +0, errors +0; verdict: BROKEN",
+          "standwaitdead force (switch on, hh off): Bella Goth (household), replan FailedBecauseNoDestinationSpecified blocker None, 2 dead cycles, wait ended in cycle 2 (probe); would +0, ended +1, exempt +0, errors +0; verdict: FIXED"
+        ]
+      },
+      "\\(switch on, hh off\\): .*\\(household\\).*verdict: BROKEN": {
+        "match": [
+          "standwaitdead force (switch on, hh off): Bella Goth (household), replan FailedBecauseNoDestinationSpecified blocker None, 4 dead cycles, still waiting after 4 cycles (the game's wait); would +0, ended +0, exempt +1, errors +0; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "standwaitdead force (switch on, hh on): Bella Goth (household), replan FailedBecauseNoDestinationSpecified blocker None, 2 dead cycles, wait ended in cycle 2 (probe); would +0, ended +1, exempt +0, errors +0; verdict: FIXED",
+          "standwaitdead force (switch on, hh off): Bella Goth (npc), replan FailedBecauseNoDestinationSpecified blocker None, 4 dead cycles, still waiting after 4 cycles (the game's wait); would +0, ended +0, exempt +1, errors +0; verdict: BROKEN"
+        ]
+      },
+      "\\(switch on, hh on\\): .*\\(household\\).*verdict: FIXED": {
+        "match": [
+          "standwaitdead force (switch on, hh on): Bella Goth (household), replan FailedBecauseNoDestinationSpecified blocker None, 2 dead cycles, wait ended in cycle 2 (probe); would +0, ended +1, exempt +0, errors +0; verdict: FIXED"
+        ],
+        "noMatch": [
+          "standwaitdead force (switch on, hh off): Bella Goth (household), replan FailedBecauseNoDestinationSpecified blocker None, 4 dead cycles, still waiting after 4 cycles (the game's wait); would +0, ended +0, exempt +1, errors +0; verdict: BROKEN",
+          "standwaitdead force (switch on, hh on): Bella Goth (npc), replan FailedBecauseNoDestinationSpecified blocker None, 2 dead cycles, wait ended in cycle 2 (probe); would +0, ended +1, exempt +0, errors +0; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=([1-9]\\d*, would plan \\d+=\\d+|\\d+, would plan \\d+=[1-9])": {
+        "match": [
+          "standwaitdead result (switch off): would 8744=0, would plan 8745=1, fixed 8742=0, clipped 8743=0, errors 8750=0, exempt 8746=0; hh off",
+          "standwaitdead result (switch off): would 8744=1, would plan 8745=0, fixed 8742=0, clipped 8743=0, errors 8750=0, exempt 8746=0; hh off"
+        ],
+        "noMatch": [
+          "standwaitdead result (switch off): would 8744=0, would plan 8745=0, fixed 8742=0, clipped 8743=0, errors 8750=0, exempt 8746=0; hh off",
+          "standwaitdead result (switch on): would 8744=0, would plan 8745=1, fixed 8742=0, clipped 8743=0, errors 8750=0, exempt 8746=0; hh off"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "standwaitdead result (switch on): would 8744=0, would plan 8745=1, fixed 8742=1, clipped 8743=0, errors 8750=0, exempt 8746=0; hh off"
+        ],
+        "noMatch": [
+          "standwaitdead result (switch on): would 8744=0, would plan 8745=1, fixed 8742=0, clipped 8743=0, errors 8750=0, exempt 8746=0; hh off",
+          "standwaitdead result (switch on): would 8744=0, would plan 8745=1, fixed 8742=1, clipped 8743=0, errors 8750=1, exempt 8746=0; hh off"
+        ]
+      },
+      "\\(switch on\\): .*exempt \\d+=[1-9]": {
+        "match": [
+          "standwaitdead result (switch on): would 8744=0, would plan 8745=1, fixed 8742=1, clipped 8743=0, errors 8750=0, exempt 8746=1; hh off"
+        ],
+        "noMatch": [
+          "standwaitdead result (switch on): would 8744=0, would plan 8745=1, fixed 8742=1, clipped 8743=0, errors 8750=0, exempt 8746=0; hh off"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=([2-9]|\\d\\d+).*errors \\d+=0\\b.*; hh on": {
+        "match": [
+          "standwaitdead result (switch on): would 8744=0, would plan 8745=1, fixed 8742=2, clipped 8743=0, errors 8750=0, exempt 8746=1; hh on"
+        ],
+        "noMatch": [
+          "standwaitdead result (switch on): would 8744=0, would plan 8745=1, fixed 8742=1, clipped 8743=0, errors 8750=0, exempt 8746=1; hh on",
+          "standwaitdead result (switch on): would 8744=0, would plan 8745=1, fixed 8742=2, clipped 8743=0, errors 8750=0, exempt 8746=1; hh off",
+          "standwaitdead result (switch on): would 8744=0, would plan 8745=1, fixed 8742=2, clipped 8743=0, errors 8750=2, exempt 8746=1; hh on"
+        ]
+      }
+    }
   },
   {
     "id": "sweep-ep1",

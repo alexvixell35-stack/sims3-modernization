@@ -156,6 +156,46 @@ namespace Ts3Fixes
             return true;
         }
 
+        // Forced repro aid (standwaitdead-force): the fix's blocked-cycle step (SwdCycle, the step StandWait.cs runs after the
+        // game's cycle handler) on a real route of a real Sim whose plan answers "no destination". The route is the game's
+        // (Sim.CreateRoute, Route.Plan / Replan with "blocked by people" as the stand-and-wait plans); only the game's own
+        // wait loop is not entered (that needs an obstacle wait on its own). Off: every cycle keeps waiting, as the game's
+        // handler does until its 20 sim-min timeout (BROKEN). On: the wait ends in cycle kStandWaitDeadCycles after one plan
+        // without people failed the same way (FIXED). who = "npc" (any townie with a route) or "household" (the active Sim).
+        static string SwdForce(string who)
+        {
+            Sim sim = null;
+            if (who == "household") sim = Sims3.Gameplay.Actors.Sim.ActiveActor;
+            else if (who == "npc")
+                foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())
+                    if (s != null && !s.HasBeenDestroyed && s.SimRoutingComponent != null && !IsPlayerSim(s) && s.SimDescription != null && !s.SimDescription.ToddlerOrBelow) { sim = s; break; }
+            if (sim == null) throw new InvalidOperationException("standwaitdead force: no " + who + " Sim with a route");
+            int[] c = PatchCounters();
+            int ended0 = c[kSwdEnded], would0 = c[kSwdWould] + c[kSwdWouldProbe], exempt0 = c[kSwdExempt], err0 = c[kSwdErrors];
+            Route r = sim.CreateRoute();
+            r.SetOption(Route.RouteOption.BlockedByPeople, true);
+            RoutePlanResult res = r.Plan();  // no destination set
+            if (SwdAnswer(res) == StandWaitDeadCore.kAnsOther)
+                throw new InvalidOperationException("standwaitdead force: the plan without a destination answered " + res.mType + " blocker " + res.mBlockerType + ", not a dead answer");
+            SwfState st = new SwfState();
+            st.Action = new object();
+            st.Start = SimClock.CurrentTime();
+            int cycles = Instantiator.kStandWaitDeadCycles + 2, endedAt = 0;
+            string seen = res.mType + " blocker " + res.mBlockerType;
+            for (int i = 1; i <= cycles && endedAt == 0; i++)
+            {
+                st.Cycles++; st.Blocked++; st.RunBlocked++;
+                res = r.Replan();  // the stand-and-wait's replan, with people
+                if (SwdCycle(st, sim, r, res, c) != 0) endedAt = i;
+            }
+            bool on = ShortcutOn("standwaitdead"), hh = ShortcutOn("standwaitdeadhh");
+            int dEnd = c[kSwdEnded] - ended0, dWould = c[kSwdWould] + c[kSwdWouldProbe] - would0, dEx = c[kSwdExempt] - exempt0, dErr = c[kSwdErrors] - err0;
+            string verdict = endedAt > 0 && dEnd > 0 ? "FIXED" : endedAt == 0 && (dWould > 0 || dEx > 0) ? "BROKEN" : "NOBUG";
+            return "standwaitdead force (switch " + (on ? "on" : "off") + ", hh " + (hh ? "on" : "off") + "): " + sim.FullName + " (" + who + "), replan " + seen
+                + ", " + st.Dead + " dead cycles, " + (endedAt > 0 ? "wait ended in cycle " + endedAt : "still waiting after " + cycles + " cycles (the game's wait)")
+                + (st.DeadBy.Length > 0 ? " (" + st.DeadBy + ")" : "") + "; would +" + dWould + ", ended +" + dEnd + ", exempt +" + dEx + ", errors +" + dErr + "; verdict: " + verdict;
+        }
+
         // The dead part of a wait's standwait: line.
         static string SwdEnd(SwfState st)
         {
@@ -178,8 +218,18 @@ namespace Ts3Fixes
                 + ", people-free plans " + c[kSwdProbes] + " (found a way " + c[kSwdProbeOpen] + "), exempt " + c[kSwdExempt] + "; off: would end " + c[kSwdWould]
                 + ", would plan " + c[kSwdWouldProbe] + "; held targets kept " + c[kSwdHeld] + ", errors " + c[kSwdErrors] + "; after " + Instantiator.kStandWaitDeadCycles
                 + " cycles; " + GlMembers(sSwfMissing) + (sSwdLast.Length > 0 ? "; last: " + sSwdLast : "");
-            if (what == "result") return counters;
-            if (what != "run") return "standwaitdead <run|result>";
+            if (what == "result")
+            {
+                // one log line per ask (queue logRequire reads ts3native.log): would = a dead wait seen with the switch off (the game's
+                // wait ran on; 8744 confirmed, 8745 not yet planned without people), fixed = waits ended or clipped, errors
+                string line = "standwaitdead result (switch " + (ShortcutOn("standwaitdead") ? "on" : "off") + "): would " + kSwdWould + "=" + c[kSwdWould]
+                    + ", would plan " + kSwdWouldProbe + "=" + c[kSwdWouldProbe] + ", fixed " + kSwdEnded + "=" + c[kSwdEnded] + ", clipped " + kSwdClipped + "=" + c[kSwdClipped]
+                    + ", errors " + kSwdErrors + "=" + c[kSwdErrors] + ", exempt " + kSwdExempt + "=" + c[kSwdExempt] + "; hh " + (ShortcutOn("standwaitdeadhh") ? "on" : "off");
+                DiagLine(line);
+                return line + "; " + counters;
+            }
+            if (what != null && what.StartsWith("force:")) return SwdForce(what.Substring(6));
+            if (what != "run") return "standwaitdead <run|result|force:npc|force:household>";
             bool on = ShortcutOn("standwaitdead"), hh = ShortcutOn("standwaitdeadhh");
             int n = Instantiator.kStandWaitDeadCycles, nd = StandWaitDeadCore.kAnsNoDest, np = StandWaitDeadCore.kAnsNoPath;
             bool ansOk = StandWaitDeadCore.Answer(true, false, true) == nd && StandWaitDeadCore.Answer(false, true, true) == np

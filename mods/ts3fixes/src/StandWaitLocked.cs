@@ -104,6 +104,41 @@ namespace Ts3Fixes
             return kind;
         }
         const int kSwlWayMaxAgeMs = 1000;  // the replan runs synchronously just before the cycle handler
+        // standwaitlockway's own counters (27270-27273, repro-1221): waits at a privacy lock on the way with the switch off (would),
+        // waits it ended (fixed), household waits without standwaitlockwayhh (exempt). Errors: standwaitlocked's 4351 and the
+        // portal record's 8801 (RouteCausePortal.cs).
+        const int kLwWould = 27270, kLwFixed = 27271, kLwExempt = 27272;
+        static int sLwMarkWould, sLwMarkFixed, sLwMarkExempt, sLwMarkErrors;
+
+        // StandWaitLockWayCheck result: one log line with the counters. mark: remember them; read: what changed since mark
+        // (forced repro standwaitlockway-force: off = the wait at the lock on the way ran on (BROKEN), on = it was ended (FIXED)).
+        public static object StandWaitLockWayCheck(string what)
+        {
+            int[] c = PatchCounters();
+            bool on = ShortcutOn("standwaitlockway"), hh = ShortcutOn("standwaitlockwayhh");
+            int errors = c[kSwlErrors] + c[kRcpErrSlot];
+            if (what == "result")
+            {
+                string line = "standwaitlockway result (switch " + (on ? "on" : "off") + "): would " + kLwWould + "=" + c[kLwWould] + ", fixed " + kLwFixed + "=" + c[kLwFixed]
+                    + ", errors " + kSwlErrors + "=" + c[kSwlErrors] + ", portal errors " + kRcpErrSlot + "=" + c[kRcpErrSlot] + ", exempt " + kLwExempt + "=" + c[kLwExempt]
+                    + "; hh " + (hh ? "on" : "off") + (sSwfLast.Length > 0 ? "; last: " + sSwfLast : "");
+                DiagLine(line);
+                return line;
+            }
+            if (what == "mark")
+            {
+                sLwMarkWould = c[kLwWould]; sLwMarkFixed = c[kLwFixed]; sLwMarkExempt = c[kLwExempt]; sLwMarkErrors = errors;
+                return "standwaitlockway mark (switch " + (on ? "on" : "off") + "): would " + sLwMarkWould + ", fixed " + sLwMarkFixed;
+            }
+            if (what == "read")
+            {
+                int dw = c[kLwWould] - sLwMarkWould, df = c[kLwFixed] - sLwMarkFixed, de = c[kLwExempt] - sLwMarkExempt, derr = errors - sLwMarkErrors;
+                string verdict = df > 0 ? "FIXED" : dw > 0 || de > 0 ? "BROKEN" : "NOBUG";
+                return "standwaitlockway force (switch " + (on ? "on" : "off") + ", hh " + (hh ? "on" : "off") + "): since mark: waits at a privacy lock on the way kept "
+                    + (dw + de) + " (would " + dw + ", exempt " + de + "), ended " + df + ", errors " + derr + "; verdict: " + verdict;
+            }
+            return "standwaitlockway <result|mark|read>";
+        }
 
         // A blocked cycle whose replan failed with "destination portal locked". True = end the wait now.
         static bool SwlCycle(SwfState st, Sim sim, Route path, bool yieldDue, int[] c)
@@ -116,6 +151,8 @@ namespace Ts3Fixes
                 string who;
                 bool way;
                 int kind = SwlLockKind(st, sim, path, out who, out way);
+                // standwaitlockway (docs/686 §7a): a lock on the way seen with the switch off = the game's wait ran (would)
+                if (way && kind != StandWaitLockedCore.kLockPrivacy && !st.WayWould) { st.WayWould = true; c[kLwWould]++; }
                 st.LockKind = kind;
                 st.LockText = StandWaitLockedCore.kLockNames[kind] + (who.Length > 0 ? " (" + who + ")" : "");
                 if (kind != StandWaitLockedCore.kLockPrivacy) { st.LockRun = 0; return false; }
@@ -132,10 +169,12 @@ namespace Ts3Fixes
                         break;
                     case StandWaitLockedCore.kExempt:
                         if (!st.LockExempt) { st.LockExempt = true; c[kSwlExempt]++; }
+                        if (way && !st.WayExempt) { st.WayExempt = true; c[kLwExempt]++; }
                         break;
                     case StandWaitLockedCore.kGiveUp:
                         st.GaveUp = true; st.GaveUpCycle = st.Blocked;
                         c[kSwlGaveUp]++;
+                        if (way) c[kLwFixed]++;
                         return true;
                 }
             }

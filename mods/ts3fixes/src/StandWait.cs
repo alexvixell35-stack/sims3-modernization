@@ -65,6 +65,7 @@ namespace Ts3Fixes
             public int Locked, Privacy, LockRun, LockKind, GaveUpCycle, WouldGiveUp, ClearedCycle;
             public readonly int StartTick = System.Environment.TickCount;  // standwaitlockway: records of this wait's plans
             public bool GaveUp, LockOn, LockExempt;
+            public bool WayWould, WayExempt;  // standwaitlockway: this wait is in its would / exempt counters
             public string LockText = "";
             public bool ClwCounted;  // ClipWait.cs: this wait is in its counters
             public bool PrxCounted;  // PetRelax.cs: this wait is in its kept / would counters
