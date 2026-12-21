@@ -48,7 +48,7 @@ namespace Ts3Agent
                     throw new McpException("StartSpawnAlarm left no live spawn alarm");
                 sFuaC0 = (int[])c.Clone();
                 sFuaTriggered = false;
-                r["line"] = "unicornalarm force setup (" + sw + "): spawn alarm live, " + AlarmManager.Global.GetTimeLeft(sFuaBefore, TimeUnit.Hours).ToString("0.0") + " h left";
+                r["line"] = "unicornalarm force setup, " + sw + ": spawn alarm live, " + AlarmManager.Global.GetTimeLeft(sFuaBefore, TimeUnit.Hours).ToString("0.0") + " h left";
                 return r;
             }
             if (sFuaC0 == null) throw new McpException("run op setup first");
@@ -56,7 +56,7 @@ namespace Ts3Agent
             {
                 despawn.Invoke(null, null);
                 sFuaTriggered = true;
-                r["line"] = "unicornalarm force trigger (" + sw + "): DespawnAlarmCallBack ran";
+                r["line"] = "unicornalarm force trigger, " + sw + ": DespawnAlarmCallBack ran";
                 return r;
             }
             if (!sFuaTriggered) throw new McpException("run op trigger first");
