@@ -11,26 +11,3 @@ SwPetAdoptHook.InitHook@v0.3.4  as SwAbuseHook.InitHook
 SwPutUpHook.InitHook@v0.3.4  as SwAbuseHook.InitHook
 SlResetHook.ResetHook#locals@v0.3.4  its old frames are lost anyway (see SlResetHook.ResetHook): no frame of v0.3.4 resumes in the new body
 VnInst.RunOrig@v0.3.4  v0.3.4's RunOrig was the stub of InteractionInstance.RunInteractionWithoutCleanup: its own body never ran, its saved frame carries the game's IL checksum, which the same-named method here does not have, so savedstacks resumes it in the game's method (ApplyCloudedVenues adds that to sStubs, switch or not; docs/1016; the hook frame lands in VnInst.RunInteractionWithoutCleanup, tools/selftest/savedlanding); reviewed 2026-12-15
-# v0.3.6 -> PRs 1118 / 1128 counters (reviewed 2026-12-21, svc-build-1221): the bodies released in v0.3.6 (SpawnPop.cs, StrayCap.cs) now count would / fixed / errors in PatchCounters slots (23120-23130, 23520-23541) instead of statics, and with the switch off make the same read-only test the on path makes. Each calls the same Orig stub as released. A Sim asleep in one of them on save (only where EA's original can yield under it) restarts that interaction once on load [inferred].
-SpnParkHook.ScoreHook  npcanimalbigpark counters (PR 1118); NPCAnimal.ScoreLot has no path to a yield, no frame can be asleep in it
-SpnOccHook.VampireHook  occultpopdenom counters (PR 1118); a demographic getter run by story progression, not on a Sim's thread [inferred]
-SpnOccHook.MermaidHook  as SpnOccHook.VampireHook
-SpnOccHook.ServoBotHook  as SpnOccHook.VampireHook
-SpnOccHook.WerewolfHook  as SpnOccHook.VampireHook
-SpnOccHook.FairyHook  as SpnOccHook.VampireHook
-SpnOccHook.WitchHook  as SpnOccHook.VampireHook
-SpnTripHook.TripHook  mausoleumghostguard counters (PR 1118); the mausoleum field-trip update; a Sim asleep under GhostSpawn in it restarts once on load [inferred]
-SpnTripHook.SpawnHook  as SpnTripHook.TripHook
-ScGateHook.StrayHook  straycap would counter (PR 1128); the hourly stray alarm's pick, not a Sim's thread [inferred]; a frame in it restarts once on load
-ScGateHook.HorseHook  straycap would counter (PR 1128); the herd alarm's spawn, not a Sim's thread [inferred]
-ScGateHook.UnicornHook  straycap would counter (PR 1128); the daily unicorn alarm, not a Sim's thread [inferred]
-ScGateHook.AnimalHook  straycap would counter (PR 1128); GetNPCAnimalDescription has no path to a yield
-SpnParkHook.ScoreHook#locals  the counter locals changed with the body (see SpnParkHook.ScoreHook): an old frame of it does not resume here, that Sim restarts once on load [inferred]
-SpnOccHook.VampireHook#locals  the counter locals changed with the body (see SpnOccHook.VampireHook): an old frame of it does not resume here, that Sim restarts once on load [inferred]
-SpnOccHook.MermaidHook#locals  the counter locals changed with the body (see SpnOccHook.MermaidHook): an old frame of it does not resume here, that Sim restarts once on load [inferred]
-SpnOccHook.ServoBotHook#locals  the counter locals changed with the body (see SpnOccHook.ServoBotHook): an old frame of it does not resume here, that Sim restarts once on load [inferred]
-SpnOccHook.WerewolfHook#locals  the counter locals changed with the body (see SpnOccHook.WerewolfHook): an old frame of it does not resume here, that Sim restarts once on load [inferred]
-SpnOccHook.FairyHook#locals  the counter locals changed with the body (see SpnOccHook.FairyHook): an old frame of it does not resume here, that Sim restarts once on load [inferred]
-SpnOccHook.WitchHook#locals  the counter locals changed with the body (see SpnOccHook.WitchHook): an old frame of it does not resume here, that Sim restarts once on load [inferred]
-SpnTripHook.SpawnHook#locals  the counter locals changed with the body (see SpnTripHook.SpawnHook): an old frame of it does not resume here, that Sim restarts once on load [inferred]
-ScGateHook.UnicornHook#locals  the counter locals changed with the body (see ScGateHook.UnicornHook): an old frame of it does not resume here, that Sim restarts once on load [inferred]

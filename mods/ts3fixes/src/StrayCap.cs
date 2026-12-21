@@ -151,6 +151,11 @@ namespace Ts3Fixes
             catch (Exception) { ScCount(kScErr); return true; }
         }
 
+        // The v0.3.6 signatures, called only by the kept *_v036 hook bodies (ScGateHook), which ask only with straycap on.
+        static bool ScMaySpawn(PetPoolType t, SimDescription d) { return ScMaySpawn(t, d, true); }
+        static bool ScStrayMay(SimDescription d) { return ScStrayMay(d, true); }
+        static bool ScHorseMay(SimDescription horse) { return ScHorseMay(horse, true); }
+
         // ---- trims --------------------------------------------------------------------------------------------------
         static bool ScExitIa(InteractionInstance ia)
         {
@@ -334,11 +339,26 @@ namespace Ts3Fixes
                 if (d == null) return d;
                 return ScStrayMay(d, ShortcutOn("straycap")) ? d : null;  // null: no visit this hour, as when EA finds no free stray
             }
+
+            // StrayHook as released in v0.3.6, kept unused: a Sim saved asleep in it lands here by its IL checksum (SsRemap, docs/1021-old-hook-bodies.md). Frozen: its code stays as released (tools/selftest/hookbodies checks it; comments and spacing may change).
+            public static SimDescription StrayHook_v036(Lot lot, out float visitLength)
+            {
+                SimDescription d = StrayOrig(lot, out visitLength);
+                if (d == null || !ShortcutOn("straycap")) return d;
+                return ScStrayMay(d) ? d : null;  // null: no visit this hour, as when EA finds no free stray
+            }
             public static SimDescription StrayOrig(Lot lot, out float visitLength) { visitLength = 0f; return null; } // receives StrayPets.GetStrayForLot's original body
 
             public static void HorseHook(SimDescription wildHorse)
             {
                 if (wildHorse != null && !ScHorseMay(wildHorse, ShortcutOn("straycap"))) return;
+                HorseOrig(wildHorse);
+            }
+
+            // HorseHook as released in v0.3.6, kept unused: a Sim saved asleep in it lands here by its IL checksum (SsRemap, docs/1021-old-hook-bodies.md). Frozen: its code stays as released (tools/selftest/hookbodies checks it; comments and spacing may change).
+            public static void HorseHook_v036(SimDescription wildHorse)
+            {
+                if (wildHorse != null && ShortcutOn("straycap") && !ScHorseMay(wildHorse)) return;
                 HorseOrig(wildHorse);
             }
             public static void HorseOrig(SimDescription wildHorse) { } // receives WildHorses.SpawnWildHorse's original body
@@ -353,6 +373,17 @@ namespace Ts3Fixes
                 }
                 UnicornOrig(forceHouseholdLot);
             }
+
+            // UnicornHook as released in v0.3.6, kept unused: a Sim saved asleep in it lands here by its IL checksum (SsRemap, docs/1021-old-hook-bodies.md). Frozen: its code stays as released (tools/selftest/hookbodies checks it; comments and spacing may change).
+            public static void UnicornHook_v036(bool forceHouseholdLot)
+            {
+                if (!forceHouseholdLot && ShortcutOn("straycap"))
+                {
+                    ScTrim(PetPoolType.Unicorn);
+                    if (!ScMaySpawn(PetPoolType.Unicorn, null)) return;
+                }
+                UnicornOrig(forceHouseholdLot);
+            }
             public static void UnicornOrig(bool forceHouseholdLot) { } // receives UnicornPool.SpawnNPCUnicorn's original body
 
             public static SimDescription AnimalHook(PetPoolType petPoolType)
@@ -360,6 +391,14 @@ namespace Ts3Fixes
                 SimDescription d = AnimalOrig(petPoolType);
                 if (d == null) return d;
                 return ScMaySpawn(petPoolType, d, ShortcutOn("straycap")) ? d : null;  // null: no role filled now, as when EA finds no free animal
+            }
+
+            // AnimalHook as released in v0.3.6, kept unused: a Sim saved asleep in it lands here by its IL checksum (SsRemap, docs/1021-old-hook-bodies.md). Frozen: its code stays as released (tools/selftest/hookbodies checks it; comments and spacing may change).
+            public static SimDescription AnimalHook_v036(PetPoolType petPoolType)
+            {
+                SimDescription d = AnimalOrig(petPoolType);
+                if (d == null || !ShortcutOn("straycap")) return d;
+                return ScMaySpawn(petPoolType, d) ? d : null;  // null: no role filled now, as when EA finds no free animal
             }
             public static SimDescription AnimalOrig(PetPoolType petPoolType) { return null; } // receives NPCAnimal.GetNPCAnimalDescription's original body
         }
