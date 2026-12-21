@@ -14151,6 +14151,26 @@
       "what": "usage, build and test plan 12-17",
       "at": "2026-12-17T06:10:24.127Z",
       "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization"
+    },
+    {
+      "id": "doc-2545",
+      "kind": "doc",
+      "from": 2545,
+      "to": 2545,
+      "by": "build-1221-E",
+      "what": "deadpartnerid: stale mini partner id and LTR after a steady/fiance death",
+      "at": "2026-12-21T12:00:00.000Z",
+      "worktree": "<worktree>"
+    },
+    {
+      "id": "fixes-13443",
+      "kind": "fixes",
+      "from": 13443,
+      "to": 13448,
+      "by": "build-1221-E",
+      "what": "deadpartnerid 13443-13448 (death cleanups npc / hh, census ids zeroed npc / hh, hh cases left, errors)",
+      "at": "2026-12-21T12:00:00.000Z",
+      "worktree": "<worktree>"
     }
   ]
 }
