@@ -69,3 +69,12 @@ played without hh), [12383] skipped (Sim holds another Role), [12384] released S
 - Rule `tools/static/role-slot-clear.astgrep.yml` finds direct clears of `CurrentRole` / `AssignedRole`.
 
 **Default ON (2026-12-21).** `roledupslot`, `roledupslothh` now default to ON (`kRoleDupSlot`, `kRoleDupSlotHh` True in the tuning XML and in `Instantiator.cs`): each restores EA's own intended behaviour (EA's own release, guard or answer path), so it ships on for every Sim. Set the tuning to False to turn it off.
+
+## Forced repro (2026-12-21)
+
+Queue `tools/harness/queues/force-pr1251-1221.json`, repro `roledupslot-force`. The agent step `roledup_force` empties the
+slot of a role giver under its one live Role (the state EA's `Role.RemoveSimFromRole` of a stale Role leaves), calls EA's
+`RoleManager.VerifyRoleGivingObjectRoles` once per arm and puts the Role back at once. Off: the slot stays empty (would
+12386, new: the grouping now also runs with the switch off and only counts). On: the slot holds the live Role again (fixed
+12381). `RoleDupSlotCheck("result")` logs the line; the counter dump names 12380-12386. roledupslothh keeps its exemption
+(a played-household duplicate needs stale save data). Built from code, not yet run in game.

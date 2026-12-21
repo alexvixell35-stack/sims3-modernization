@@ -28,10 +28,12 @@ namespace Ts3Fixes
     // Sim, if out in the world and away from home, sent home with EA's Sim.MakeSimGoHome (an ordinary walk). A Sim in the
     // active household or selected is never touched; a Sim of a played household only with roledupslothh. No Sim is deleted.
     // Counters [12380] duplicates released, [12381] slots given back to a live Role, [12382] skipped (active, selected, or
-    // played without hh), [12383] skipped (its Sim holds another Role), [12384] released Sims sent home, [12385] errors.
+    // played without hh), [12383] skipped (its Sim holds another Role), [12384] released Sims sent home, [12385] errors,
+    // [12386] would (switch off: a giver whose slot does not hold its one Role, left to EA; the grouping is read-only and the
+    // same on and off). RoleDupSlotCheck("result") logs one line; forced repro roledupslot-force (agent step roledup_force).
     public static partial class Fixes
     {
-        static void RoleDupSlot(Dictionary<Role.RoleType, List<Role>> roles)
+        static void RoleDupSlot(Dictionary<Role.RoleType, List<Role>> roles, bool apply)
         {
             if (roles == null || sRuSim == null) return;
             Dictionary<ObjectGuid, List<Role>> byGiver = null;
@@ -53,8 +55,20 @@ namespace Ts3Fixes
             {
                 IRoleGiver g = same[0].RoleGivingObject;
                 if (same.Count == 1 && g.CurrentRole == same[0]) continue;  // the normal case
+                if (!apply) { PatchCounters()[12386]++; continue; }  // switch off: EA's next pass fills the slot with another Sim
                 RoleDupSlotGiver(g, same);
             }
+        }
+
+        // Agent check: one line, also to ts3native.log.
+        public static string RoleDupSlotCheck(string op)
+        {
+            if (op != "result") return "roledupslot <result>";
+            int[] c = PatchCounters();
+            string line = "roledupslot result (switch " + (ShortcutOn("roledupslot") ? "on" : "off") + "): would 12386=" + c[12386] + ", fixed 12381=" + c[12381]
+                + ", errors 12385=" + c[12385] + ", released 12380=" + c[12380] + ", skipped 12382=" + c[12382] + "/12383=" + c[12383] + ", sent home 12384=" + c[12384];
+            DiagLine(line);
+            return line;
         }
 
         static void RoleDupSlotGiver(IRoleGiver g, List<Role> same)

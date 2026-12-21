@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro of PR 1251 (2026-12-21): roledupslot ships default on and its code runs inside RoleNullPurge's always-installed RoleManager.VerifyRoleGivingObjectRoles swap, so each arm flips the switch at runtime; one EA verify call per arm on a giver whose slot was emptied under its live Role; would / fixed / errors counters logged by RoleDupSlotCheck. Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-roledupslot",
+      "note": "[est 6 min] roledupslot off then on: the giver's CurrentRole slot emptied under its live Role, then EA's RoleManager.VerifyRoleGivingObjectRoles() (the role pass start)",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "roledupslot-force"
+      },
+      "timeoutMin": 15,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kRoleDupSlot(, |$)": 1,
+        "^ts3fixes: roledupslot result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: roledupslot result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: roledupslot result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kRoleDupSlot(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kRoleDupSlot, kZzz",
+            "ts3fixes: settings on: kRoleDupSlot"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kRoleDupSlotX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: roledupslot result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: roledupslot result (switch off): would 12386=1, fixed 12381=0, errors 12385=0"
+          ],
+          "noMatch": [
+            "ts3fixes: roledupslot result (switch off): would 12386=0, fixed 12381=0, errors 12385=0",
+            "ts3fixes: roledupslot result (switch on): would 12386=1, fixed 12381=1, errors 12385=0",
+            "roledupslot result (switch off): would 12386=1, fixed 12381=0, errors 12385=0"
+          ]
+        },
+        "^ts3fixes: roledupslot result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: roledupslot result (switch on): would 12386=1, fixed 12381=1, errors 12385=0"
+          ],
+          "noMatch": [
+            "ts3fixes: roledupslot result (switch on): would 12386=1, fixed 12381=0, errors 12385=0",
+            "ts3fixes: roledupslot result (switch off): would 12386=1, fixed 12381=1, errors 12385=0",
+            "roledupslot result (switch on): would 12386=1, fixed 12381=1, errors 12385=0"
+          ]
+        },
+        "^ts3fixes: roledupslot result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: roledupslot result (switch on): would 12386=1, fixed 12381=1, errors 12385=2"
+          ],
+          "noMatch": [
+            "ts3fixes: roledupslot result (switch on): would 12386=1, fixed 12381=1, errors 12385=0",
+            "ts3fixes: roledupslot result (switch off): would 12386=1, fixed 12381=0, errors 12385=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

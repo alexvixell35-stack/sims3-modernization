@@ -949,7 +949,7 @@ namespace Ts3Fixes
         // [6800-6839, 6880-6919] doorbumpdedup / sendhomenull / npcpopcensus / servicesloopguard / servicerobotnull / instnullguard (NpcPop.cs, NpcPop2.cs, docs/997): see the counter lists there.
         // [2775-2777] rolenullpurge (RoleNullPurge.cs): null role lists removed / null Roles removed / errors, before EA's VerifyRoleGivingObjectRoles.
         // [12380-12385] roledupslot (RoleDupSlot.cs, docs/2241, fixes-12380): extra Roles released / slots given back to a live Role / skipped (active,
-        // selected, played without hh) / skipped (Sim holds another Role) / released Sims sent home / errors; 12386-12389 spare.
+        // selected, played without hh) / skipped (Sim holds another Role) / released Sims sent home / errors; 12386 would (switch off); 12387-12389 spare.
         // [2797-2799] loopidlebridge (LoopIdleBridge.cs): stale bridges (host reset, no C++ driver) dropped in Sim.LoopIdle / seen with the switch off (EA throws) / guard errors.
         // [2016-2019] bridgeguard (BridgeGuard.cs): bridges RequestState is certain to throw on (SittingInVehicle.Idle, SocialComponent.GoToStance, Sim.LoopIdle): on a disposed machine dropped / seen with the switch off (EA throws) / on a busy machine dropped / guard errors.
         // [2719-2721] fightstaycap (FightStayCap.cs): Sims released from a snow/water fight after 120 sim min / hook errors / fight members not found.
