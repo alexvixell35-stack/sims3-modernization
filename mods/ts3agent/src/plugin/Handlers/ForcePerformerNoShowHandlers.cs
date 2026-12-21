@@ -22,6 +22,7 @@ namespace Ts3Agent
     {
         static void RegisterForcePerformerNoShow() { Dispatcher.Register("performernoshow_force", ForcePerformerNoShow); }
 
+        delegate void PnfFailedFn(Sims3.Gameplay.Actors.Sim s, float x);  // EA's private ShowSituation.Failed called like EA's route callback calls it, so the swapped hook runs
         static Household sPnfHh;
         static Lot sPnfLot;
         static int[] sPnfBase, sPnfAfter;
@@ -76,8 +77,9 @@ namespace Ts3Agent
                 int funds = sPnfHh.FamilyFunds;
                 sPnfThrew = null;
                 sPnfBase = (int[])PnfCounters().Clone();
-                try { failed.Invoke(show, new object[] { null, 0f }); }
-                catch (TargetInvocationException e) { sPnfThrew = e.InnerException == null ? "?" : e.InnerException.GetType().Name; }
+                PnfFailedFn failedFn = (PnfFailedFn)Delegate.CreateDelegate(typeof(PnfFailedFn), show, failed);  // bind-ok: private non-virtual method of ShowSituation; MethodInfo.Invoke on the swapped body throws TargetException
+                try { failedFn(null, 0f); }
+                catch (Exception e) { sPnfThrew = e.GetType().Name; }  // a delegate call throws EA's exception itself (no TargetInvocationException wrap)
                 finally
                 {
                     sPnfAfter = (int[])PnfCounters().Clone();
