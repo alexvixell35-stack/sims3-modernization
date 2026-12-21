@@ -15,9 +15,8 @@ namespace Ts3Fixes
             return on ? Act : Would;
         }
 
-        // How many jars the list keeps, and whether they are marked in use (EA marks them when the fifth is found).
+        // How many jars the list keeps (EA's body already marked the first five in use when setInUse).
         public static int Keep(int found) { return found > kJars ? kJars : found; }
-        public static bool MarkInUse(bool setInUse, int kept) { return setInUse && kept == kJars; }
 
         // One extra kLeftConversation listener or RobotMoodChanged handler of this robot, found after
         // OccultRobot.SetupInstantiatedSim. isCurrent: the listener the robot keeps in mLeaveConversationListener (never

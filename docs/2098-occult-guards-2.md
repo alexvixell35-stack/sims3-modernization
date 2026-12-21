@@ -14,7 +14,7 @@
 
 ## 3. Fix (default off)
 
-- **`mummyjarcount` (`kMummyJarCount`).** The hook calls EA's `GetMummyIngredients` without marking anything, keeps the first five jars, and marks them in use when EA asked for marking and five were found, as EA does. With four or fewer jars the result is EA's. With the switch off, EA's call runs unchanged and a list over five is counted.
+- **`mummyjarcount` (`kMummyJarCount`).** A step of the shared `GetMummyIngredients` hook (`SarcJarsShared.cs`, also used by `canopicjars` of #1139, which fixes the same bug): EA's body runs once, unchanged (it marks the first five in use when asked), and the step cuts a list over five to those five. Each step decides from EA's count behind its own switch, so this PR works alone and both count right together (in the int build the two separate hooks chained, and the inner trim hid the case from the outer one). With four or fewer jars the result is EA's. With the switch off, EA's call runs unchanged and a list over five is counted.
 - **`plumbotlistenerdup` (`kPlumbotListenerDup`).** After `OccultRobot.SetupInstantiatedSim`, when the robot's field listener is registered, every other `kLeftConversation` listener whose delegate is this robot's `OnConversationLeft` is removed. Every `RobotMoodChanged` handler of this robot past the first `UpdateFacialVFXFromMood` is removed too. Only instantiation is hooked. After a load, the persisted field is set but the `EventTracker` is not saved, so `SetupSimHandlers` skips the add and the robot has no listener. That is a load-path case and is left alone.
 - Each hook installs only when its switch is True at load, and the runtime switch decides per call. Both are EA bug fixes and apply to all Sims. Rules are in `OccultGuards2Core.cs`.
 

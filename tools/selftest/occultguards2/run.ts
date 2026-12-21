@@ -29,15 +29,20 @@ for (const [sw, k] of [['mummyjarcount', 'kMummyJarCount'], ['plumbotlistenerdup
 }
 const tuned = fixes.slice(fixes.indexOf('internal static void ApplyTuned('));
 if (!tuned.includes('ApplyOccultGuards2();')) fail('ApplyOccultGuards2 must be called from ApplyTuned (tuning-gated)');
-const apply = glue.slice(glue.indexOf('static void ApplyOccultGuards2()'), glue.indexOf('public class Og2JarHook'));
-const g1 = apply.indexOf('if (Instantiator.kMummyJarCount)'), p1 = apply.indexOf('"GetMummyIngredients"');
+const apply = glue.slice(glue.indexOf('static void ApplyOccultGuards2()'), glue.indexOf('static readonly SjStep sOg2JarStep'));
+const g1 = apply.indexOf('if (Instantiator.kMummyJarCount'), p1 = apply.indexOf('SjRegister(sOg2JarStep)');
 const g2 = apply.indexOf('if (Instantiator.kPlumbotListenerDup)'), p2 = apply.indexOf('"SetupInstantiatedSim"');
 if (g1 < 0 || p1 < g1 || g2 < 0 || p2 < g2) fail('hooks must install only when their switch is True at load');
 if (apply.includes('"SetupSimHandlers"')) fail('no load-path hook (SetupSimHandlers runs at load)');
-const jars = glue.slice(glue.indexOf('public List<CollectableRelic> JarsHook('), glue.indexOf('public List<CollectableRelic> JarsOrig('));
-if (!jars.includes('JarsOrig(sim, setInUse);')) fail('off: EA call unchanged');
-if (!jars.includes('JarsOrig(sim, false);')) fail('on: EA collects without marking, the hook marks the five it keeps');
-if (!jars.includes('Og2Core.MarkInUse(setInUse, list.Count)')) fail('on: marking follows EA (five, setInUse)');
+// the shared GetMummyIngredients hook (SarcJarsShared.cs): EA's body once, unchanged, then every step with EA's count
+const shared = rd('SarcJarsShared.cs');
+const sh = shared.slice(shared.indexOf('public List<CollectableRelic> JarsHook('), shared.indexOf('public List<CollectableRelic> JarsOrig('));
+if ((sh.match(/JarsOrig\(/g) ?? []).length !== 1 || !sh.includes('JarsOrig(sim, setInUse);')) fail('shared hook: EA call once, unchanged');
+if (!sh.includes('int ea = list.Count;') || !sh.includes('sSjSteps[i](sim, ea, list)')) fail('shared hook: every step gets the count EA found');
+if ((shared.match(/Patch\(/g) ?? []).length !== 1 || !shared.includes('if (sSjHooked) return true;')) fail('shared hook: installed once');
+const jars = glue.slice(glue.indexOf('static void Og2Jars('), glue.indexOf('public class Og2RobotHook'));
+if (!jars.includes('Og2Core.Jars(on, eaCount)')) fail('the step decides from EA\'s count, not the list an earlier step cut');
+if (!jars.includes('SjTrim(list, Og2Core.Keep(eaCount))')) fail('on: the list is cut to the five EA marked');
 const robot = glue.slice(glue.indexOf('public void SetupHook('), glue.indexOf('public void SetupOrig('));
 if (robot.indexOf('SetupOrig(owningSim);') < 0 || robot.indexOf('SetupOrig(owningSim);') > robot.indexOf('Og2Dedupe(')) fail('EA setup runs first');
 const dd = glue.slice(glue.indexOf('static void Og2Dedupe('));
@@ -57,8 +62,6 @@ const mutants: [string, string, string][] = [
   ['jars never', 'if (found <= kJars) return Ea;', 'return Ea;'],
   ['jars off acts', 'if (found <= kJars) return Ea;\n            return on ? Act : Would;', 'if (found <= kJars) return Ea;\n            return Act;'],
   ['keep all', 'return found > kJars ? kJars : found;', 'return found;'],
-  ['mark always', 'return setInUse && kept == kJars;', 'return setInUse;'],
-  ['mark test too', 'return setInUse && kept == kJars;', 'return kept == kJars;'],
   ['extra any owner', 'if (!ownedByThisRobot || isCurrent', 'if (isCurrent'],
   ['extra current', '|| isCurrent ', ''],
   ['extra no field', ' || !currentOk', ''],

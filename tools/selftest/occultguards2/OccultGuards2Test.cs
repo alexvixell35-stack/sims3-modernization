@@ -25,9 +25,6 @@ static class OccultGuards2Test
         Check(Og2Core.Jars(true, 6) == Og2Core.Act && Og2Core.Jars(true, 12) == Og2Core.Act, "on: six or more jars are cut");
         Check(Og2Core.Jars(false, 6) == Og2Core.Would, "off: only counted");
         Check(Og2Core.Keep(4) == 4 && Og2Core.Keep(5) == 5 && Og2Core.Keep(9) == 5, "the list keeps at most five");
-        Check(Og2Core.MarkInUse(true, 5), "five jars for the summon are marked in use, as EA marks them");
-        Check(!Og2Core.MarkInUse(true, 4), "four jars are not marked (EA marks only at five)");
-        Check(!Og2Core.MarkInUse(false, 5), "the availability test marks nothing");
         Check(Og2Core.Extra(true, true, false, true) == Og2Core.Act, "on: an extra listener or handler of this robot is removed");
         Check(Og2Core.Extra(false, true, false, true) == Og2Core.Would, "off: only counted");
         Console.WriteLine("occultguards2: " + (sRun - sFail) + "/" + sRun + " checks passed");

@@ -14,8 +14,8 @@ namespace Ts3Fixes
     //  - mummyjarcount: Sarcophagus.GetMummyIngredients adds every canopic jar in the Sim's inventory and never stops at five.
     //    DoesSimHaveAllMummyIngredients tests >= 5, but SummonPlayableMummy.Run returns false unless the list holds exactly
     //    five, and its Cleanup releases the jars only then. A Sim with six or more jars is offered the summon, it always
-    //    fails, and the first five jars stay marked in use. Fix: the list stops at five, and those five are marked in use
-    //    as EA marks them.
+    //    fails, and the first five jars stay marked in use. Fix: a step of the shared GetMummyIngredients hook
+    //    (SarcJarsShared.cs, also used by canopicjars) cuts EA's list to its first five, the ones EA marked in use.
     //  - plumbotlistenerdup: OccultRobot.SetupInstantiatedSim calls base (-> SetupSimHandlers, which adds the kLeftConversation
     //    listener and the RobotMoodChanged handler when mLeaveConversationListener is null), then adds both again with no
     //    guard. The first listener is overwritten in the field and never removed (OnRemoval removes only the field's), and
@@ -33,8 +33,8 @@ namespace Ts3Fixes
 
         static void ApplyOccultGuards2()
         {
-            if (Instantiator.kMummyJarCount)
-                Patch(typeof(Sarcophagus), "GetMummyIngredients", typeof(Og2JarHook), "JarsHook", "JarsOrig");
+            if (Instantiator.kMummyJarCount && !SjRegister(sOg2JarStep))  // SarcJarsShared.cs: one hook on the method, shared with canopicjars
+                AppliedLog().Add("mummyjarcount: Sarcophagus.GetMummyIngredients shared hook not installed");
             if (Instantiator.kPlumbotListenerDup)
             {
                 sOg2Listener = typeof(OccultRobot).GetField("mLeaveConversationListener", kInstAll);
@@ -47,31 +47,24 @@ namespace Ts3Fixes
             }
         }
 
-        public class Og2JarHook
+        // mummyjarcount's step of the shared Sarcophagus.GetMummyIngredients hook (SarcJarsShared.cs). EA's body ran unchanged:
+        // eaCount jars, the first five marked in use when setInUse (EA marks when the list reaches five). More than five: the
+        // list is cut to those five.
+        static readonly SjStep sOg2JarStep = Og2Jars;
+        static void Og2Jars(Sim sim, int eaCount, List<CollectableRelic> list)
         {
-            public List<CollectableRelic> JarsHook(Sim sim, bool setInUse)
+            try
             {
-                if (!ShortcutOn("mummyjarcount"))
+                bool on = ShortcutOn("mummyjarcount");
+                int d = Og2Core.Jars(on, eaCount);
+                if (d == Og2Core.Would) PatchCounters()[10032]++;
+                else if (d == Og2Core.Act)
                 {
-                    List<CollectableRelic> ea = JarsOrig(sim, setInUse);
-                    if (ea != null && Og2Core.Jars(false, ea.Count) == Og2Core.Would) PatchCounters()[10032]++;
-                    return ea;
+                    SjTrim(list, Og2Core.Keep(eaCount));
+                    PatchCounters()[10031]++;
                 }
-                List<CollectableRelic> list = JarsOrig(sim, false);
-                try
-                {
-                    if (Og2Core.Jars(true, list.Count) == Og2Core.Act)
-                    {
-                        list.RemoveRange(Og2Core.kJars, list.Count - Og2Core.kJars);
-                        PatchCounters()[10031]++;
-                    }
-                    if (Og2Core.MarkInUse(setInUse, list.Count))
-                        foreach (CollectableRelic jar in list) sim.Inventory.SetInUse(jar);
-                }
-                catch (Exception) { PatchCounters()[10033]++; }
-                return list;
             }
-            public List<CollectableRelic> JarsOrig(Sim sim, bool setInUse) { return null; }  // receives Sarcophagus.GetMummyIngredients
+            catch (Exception) { PatchCounters()[10033]++; }
         }
 
         public class Og2RobotHook
