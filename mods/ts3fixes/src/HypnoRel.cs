@@ -44,6 +44,7 @@ namespace Ts3Fixes
 
         static void HrApply(Hypnotizer.PerformTrick pt, bool success)
         {
+            if (!ShortcutOn("hypnotizerrel")) return;
             try
             {
                 Sim a = pt.Actor, v = pt.mVolunteerSim;
