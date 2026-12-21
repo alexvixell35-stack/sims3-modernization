@@ -255753,5 +255753,432 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "socialjigmemo-forced",
+    "bug": "docs/2081: inside one SetupTwoPersonSocial placement the partner's jig-slot plan to the same spot (same jig, slot, start, starter) is planned again after it failed with no destination / no path: up to 6 failed sync plans per spot (player log 12-12: 225 in one slice)",
+    "fix": "ts3fixes SocialJigMemo.cs (hooks in SocialReach.cs / WooHooSnap.cs): socialjigmemo (default off), docs/2081",
+    "save": "Baseline-BP-Spring (any world with a vacant empty lot: make_household buys one; build_layout builds a one-room house)",
+    "note": "Case trace (ilspycmd, SocialInteraction.SetupTwoPersonSocial): the partner (simB = Bo) stands next to objects (IsOkToIdleAtCurrentLocation TooCloseToObject: eight fridges round him, box_in), his Wander bump fails inside the ring, so EA places a two-person jig: step 0 FindGoodLocationNearby from Bo's feet (SameRoom), step 1 from the starter's (Cy's) feet within kSocialJigPlacementLimit of Bo, step 2 indoors from Bo's feet again (AdjacentRooms|SameLot). Each spot is tried with SocialJig.RouteToJigA/B(Bo, Cy id); Bo is boxed, so it fails with no path and num++ follows with no Sleep: the steps run in one slice, Bo and Cy do not move. Steps 0 and 2 start from the same feet and forward and land on the same free spot in the room (the house is one room, so AdjacentRooms adds nothing), so step 2's plan has the key step 0 stored (SrSetupHook opens the memo, PrsJigHook asks / stores). Off: SjmAsk finds the stored failure, socialjigmemo_would [9923] +1 and EA plans again; on: socialjigmemo_answered [9922] +1, the stored failure is returned. Indoors on purpose: outdoors step 2 searches from the mailbox, a different spot. Household Sims are in scope (no hh variant). socialreach, pairsnap and unstuck are off so no other rule changes the plans. Built 2026-12-21 from code, not yet run in game.",
+    "expect": "OFF arm: socialjigmemo_would >= 1, EA's behaviour kept; ON arm: socialjigmemo_answered >= 1; socialjigmemo_errors 0. Built from code (repro-1221), not yet run in game.",
+    "fixesRequire": "socialjigmemo_would>=1,socialjigmemo_answered>=1,socialjigmemo_errors<1",
+    "regexCases": {
+      "\"socialjigmemo\":false": {
+        "match": [
+          "{\"applied\":\"x\",\"socialjigmemo\":false,\"socialjigmemo_errors\":0}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"x\",\"socialjigmemo\":true,\"socialjigmemo_errors\":0}"
+        ]
+      },
+      "\"socialjigmemo_would\":[1-9]": {
+        "match": [
+          "{\"applied\":\"\",\"socialjigmemo_would\":1,\"socialjigmemo_errors\":0}",
+          "{\"socialjigmemo_would\":12}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"\",\"socialjigmemo_would\":0,\"socialjigmemo_errors\":0}"
+        ]
+      },
+      "\"socialjigmemo\":true": {
+        "match": [
+          "{\"applied\":\"x\",\"socialjigmemo\":true,\"socialjigmemo_errors\":0}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"x\",\"socialjigmemo\":false,\"socialjigmemo_errors\":0}"
+        ]
+      },
+      "\"socialjigmemo_answered\":[1-9]": {
+        "match": [
+          "{\"applied\":\"\",\"socialjigmemo_answered\":1,\"socialjigmemo_errors\":0}",
+          "{\"socialjigmemo_answered\":12}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"\",\"socialjigmemo_answered\":0,\"socialjigmemo_errors\":0}"
+        ]
+      },
+      "\"socialjigmemo_errors\":0[,}]": {
+        "match": [
+          "{\"socialjigmemo_answered\":1,\"socialjigmemo_errors\":0,\"x\":1}",
+          "{\"socialjigmemo_errors\":0}"
+        ],
+        "noMatch": [
+          "{\"socialjigmemo_answered\":1,\"socialjigmemo_errors\":3}",
+          "{\"socialjigmemo_errors\":10}"
+        ]
+      },
+      "\"boxed\":true": {
+        "match": [
+          "{\"sim\":\"Bo Jigmemo\",\"bought\":8,\"boxed\":true,\"plan\":\"FailedBecauseNoPathToDestination\"}"
+        ],
+        "noMatch": [
+          "{\"sim\":\"Bo Jigmemo\",\"bought\":8,\"boxed\":false}"
+        ]
+      }
+    },
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Jigmemo",
+          "empty_lot": true,
+          "sims": [
+            {
+              "key": "b",
+              "first": "Bo",
+              "last": "Jigmemo",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "c",
+              "first": "Cy",
+              "last": "Jigmemo",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "note": "setup: Edit Town: young adults on a vacant empty lot",
+        "waitS": 5,
+        "max": 300
+      },
+      {
+        "cmd": "switch_household",
+        "args": {
+          "household": "Jigmemo"
+        },
+        "note": "setup: Edit Town: Change Active Household",
+        "waitS": 30,
+        "max": 300
+      },
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 11
+        },
+        "note": "setup: daylight",
+        "setup": true,
+        "waitS": 1,
+        "max": 300
+      },
+      {
+        "cmd": "autonomy",
+        "args": {
+          "sim": "household",
+          "enabled": false
+        },
+        "note": "setup: nothing but the orders moves the Sims",
+        "setup": true,
+        "waitS": 1,
+        "max": 300
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "note": "setup: speed x1",
+        "waitS": 2,
+        "max": 300
+      },
+      {
+        "cmd": "setup_sims",
+        "args": {
+          "sims": [
+            "Bo Jigmemo",
+            "Cy Jigmemo"
+          ],
+          "near": "@type:Mailbox",
+          "autonomy": false,
+          "motives": true
+        },
+        "note": "setup: both at the home mailbox, queues empty",
+        "max": 300,
+        "waitS": 10
+      },
+      {
+        "cmd": "build_layout",
+        "args": {
+          "map": [
+            "E E E E E E E",
+            "E E E E E E E",
+            "E E E E E E E",
+            "E E E E E E E",
+            "E E E E E E E",
+            "E E E E E E E",
+            "E E E E E E E"
+          ],
+          "house": true,
+          "margin": 1,
+          "roof": false,
+          "lights": 0,
+          "sim_timeout_s": 120
+        },
+        "note": "setup: a one-room house (9 x 9 tiles inside, door on the +z wall)",
+        "waitS": 3,
+        "until": {
+          "cmd": "build_layout",
+          "args": {
+            "result": true
+          },
+          "all": [
+            {
+              "path": "passed",
+              "equals": true
+            }
+          ],
+          "failOn": "error",
+          "everyS": 3,
+          "maxS": 300
+        },
+        "max": 300
+      },
+      {
+        "cmd": "autonomy",
+        "args": {
+          "sim": "household",
+          "enabled": false
+        },
+        "note": "setup: autonomy still off",
+        "waitS": 1,
+        "max": 300
+      },
+      {
+        "cmd": "go_at",
+        "args": {
+          "sim": "Bo Jigmemo",
+          "near": "@type:Door",
+          "forward": -4.5,
+          "right": 0
+        },
+        "note": "setup: Bo to the middle of the room",
+        "max": 300,
+        "waitS": 10
+      },
+      {
+        "cmd": "sim_where",
+        "args": {
+          "sim": "Bo Jigmemo",
+          "near": "@type:Door"
+        },
+        "note": "setup gate: Bo stands in the middle of the room",
+        "max": 200,
+        "waitS": 1,
+        "until": {
+          "cmd": "sim_where",
+          "args": {
+            "sim": "Bo Jigmemo",
+            "near": "@type:Door"
+          },
+          "all": [
+            {
+              "path": "routing",
+              "equals": false
+            },
+            {
+              "path": "forward",
+              "atLeast": -5.5
+            },
+            {
+              "path": "forward",
+              "atMost": -3.5
+            }
+          ],
+          "failOn": "error",
+          "everyS": 2,
+          "maxS": 60
+        }
+      },
+      {
+        "cmd": "box_in",
+        "args": {
+          "sim": "Bo Jigmemo"
+        },
+        "note": "setup gate: eight fridges on the eight tiles round Bo, backs to him; his plan out fails",
+        "max": 900,
+        "mustMatch": "\"boxed\":true",
+        "waitS": 2
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "socialreach": false,
+          "socialreachhh": false,
+          "pairsnap": false,
+          "pairsnaphh": false,
+          "unstuck": false,
+          "unstuckhh": false
+        },
+        "note": "setup: the other failed-plan rules off",
+        "waitS": 1,
+        "max": 300
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "socialjigmemo": false
+        },
+        "note": "OFF arm: switch read-back",
+        "mustMatch": "\"socialjigmemo\":false",
+        "waitS": 1,
+        "max": 300
+      },
+      {
+        "cmd": "cancel_interactions",
+        "args": {
+          "sim": "Cy Jigmemo"
+        },
+        "note": "OFF arm: Cy's queue empty",
+        "max": 60,
+        "optional": true,
+        "waitS": 2
+      },
+      {
+        "cmd": "cancel_interactions",
+        "args": {
+          "sim": "Bo Jigmemo"
+        },
+        "note": "OFF arm: Bo's queue empty (he stays in the ring)",
+        "max": 60,
+        "optional": true,
+        "waitS": 2
+      },
+      {
+        "cmd": "go_at",
+        "args": {
+          "sim": "Cy Jigmemo",
+          "near": "@type:Door",
+          "forward": -1.5,
+          "right": 2.5
+        },
+        "note": "OFF arm: Cy inside the room, outside the ring, about 4 m from Bo",
+        "max": 300,
+        "waitS": 10
+      },
+      {
+        "cmd": "do_interaction",
+        "args": {
+          "sim": "Cy Jigmemo",
+          "target": "Bo Jigmemo",
+          "interaction": "Friendly... / Chat"
+        },
+        "note": "OFF arm: Cy, Chat with Bo: Bo's SocialInteractionB runs SetupTwoPersonSocial",
+        "max": 300,
+        "waitS": 20
+      },
+      {
+        "cmd": "patches",
+        "args": {},
+        "note": "OFF: would-fix counted, EA's behaviour kept",
+        "mustMatch": "\"socialjigmemo_would\":[1-9]",
+        "waitS": 1,
+        "max": 300
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "socialjigmemo": true
+        },
+        "note": "ON arm: switch read-back",
+        "mustMatch": "\"socialjigmemo\":true",
+        "waitS": 1,
+        "max": 300
+      },
+      {
+        "cmd": "cancel_interactions",
+        "args": {
+          "sim": "Cy Jigmemo"
+        },
+        "note": "ON arm: Cy's queue empty (fresh state)",
+        "max": 60,
+        "optional": true,
+        "waitS": 2
+      },
+      {
+        "cmd": "cancel_interactions",
+        "args": {
+          "sim": "Bo Jigmemo"
+        },
+        "note": "ON arm: Bo's queue empty (he stays in the ring) (fresh state)",
+        "max": 60,
+        "optional": true,
+        "waitS": 2
+      },
+      {
+        "cmd": "go_at",
+        "args": {
+          "sim": "Cy Jigmemo",
+          "near": "@type:Door",
+          "forward": -1.5,
+          "right": 2.5
+        },
+        "note": "ON arm: Cy inside the room, outside the ring, about 4 m from Bo (fresh state)",
+        "max": 300,
+        "waitS": 10
+      },
+      {
+        "cmd": "do_interaction",
+        "args": {
+          "sim": "Cy Jigmemo",
+          "target": "Bo Jigmemo",
+          "interaction": "Friendly... / Chat"
+        },
+        "note": "ON arm: Cy, Chat with Bo: Bo's SocialInteractionB runs SetupTwoPersonSocial (fresh state)",
+        "max": 300,
+        "waitS": 20
+      },
+      {
+        "cmd": "patches",
+        "args": {},
+        "note": "ON: fixed counted",
+        "mustMatch": "\"socialjigmemo_answered\":[1-9]",
+        "waitS": 1,
+        "max": 300
+      },
+      {
+        "cmd": "patches",
+        "args": {},
+        "note": "ON: errors 0",
+        "mustMatch": "\"socialjigmemo_errors\":0[,}]",
+        "waitS": 1,
+        "max": 300
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "socialjigmemo": false,
+          "socialreach": true,
+          "socialreachhh": true,
+          "pairsnap": true,
+          "pairsnaphh": true,
+          "unstuck": true,
+          "unstuckhh": true
+        },
+        "note": "back to the branch defaults (Instantiator.cs)",
+        "waitS": 1,
+        "max": 300
+      },
+      {
+        "cmd": "cancel_interactions",
+        "args": {
+          "sim": "Cy Jigmemo"
+        },
+        "note": "Cy's queue empty",
+        "max": 60,
+        "optional": true,
+        "waitS": 1
+      }
+    ]
   }
 ]
