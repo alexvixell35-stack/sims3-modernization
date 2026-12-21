@@ -4281,6 +4281,47 @@ static void TestLotSinCos() {
     k.lscMode = 0;
     LscHook(lots[0], NULL, 5.f, 7.f, &o1[0], &o1[1]);
     assert(g_fakeW2LCalls == calls + 1);
+    // the detour's entry keeps edx and xmm4-xmm7 and returns eax = outX, ecx = outZ, cold and warm (issue #1339: the
+    // game's caller 0xAB9010 reads [edx+0x174] after the call)
+    for (int pass = 0; pass < 2; pass++) {
+        k.lscMode = 1;
+        __declspec(align(16)) float keep[16] = {1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16};
+        __declspec(align(16)) float got[16];
+        float gx = 0, gz = 0, ex, ez;
+        float* px = &gx;
+        float* pz = &gz;
+        u8* lot = lots[2];
+        *(float*)(lot + 0x1A0) = 0.625f;
+        const float x = 3.f, z = 4.f;
+        DWORD rEdx, rEax, rEcx;
+        __asm {
+            lea eax, keep
+            movups xmm4, [eax]
+            movups xmm5, [eax + 16]
+            movups xmm6, [eax + 32]
+            movups xmm7, [eax + 48]
+            push pz
+            push px
+            push z
+            push x
+            mov ecx, lot
+            mov edx, 0x5EED1234
+            call LscGameEntry
+            mov rEdx, edx
+            mov rEax, eax
+            mov rEcx, ecx
+            lea eax, got
+            movups [eax], xmm4
+            movups [eax + 16], xmm5
+            movups [eax + 32], xmm6
+            movups [eax + 48], xmm7
+        }
+        assert(rEdx == 0x5EED1234 && rEax == (DWORD)(uintptr_t)px && rEcx == (DWORD)(uintptr_t)pz);
+        assert(memcmp(keep, got, sizeof(keep)) == 0);
+        FakeW2L(lot, NULL, x, z, &ex, &ez);
+        assert(LscBits(gx) == LscBits(ex) && LscBits(gz) == LscBits(ez));
+    }
+    k.lscMode = 0;
     // install in this process: Enabled=0 does nothing; Enabled=1 finds no matching prologue in our own image
     wchar_t ini[MAX_PATH];
     GetTempPathW(MAX_PATH, ini);
