@@ -1,0 +1,37 @@
+{
+  "note": "Forced repro(s) of #1064: fire-leads, fire-rescue-count; queue added 2026-12-21 for the in-game proof (the repros were already on the branch). Verdict lines come from the repro steps' mustMatch.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-fire-leads",
+      "note": "[est 6 min] fire-leads: off package: run 'fireplacesim (switch off) verdict: BROKEN; firerubblereuse (switch off) verdict: BROKEN; firejobgoal (switch off) verdict: BROKEN'; result 'place verdict: BROKEN', 'goal verdict: BROKEN', 'rubble verdict: BROKEN' (each may",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-SV-Spring",
+      "run": {
+        "repro": "fire-leads"
+      },
+      "timeoutMin": 20
+    },
+    {
+      "id": "force-fire-rescue-count",
+      "note": "[est 6 min] fire-rescue-count: off package: run 'verdict: BROKEN'; result 'probe verdict: BROKEN' (the reset Sim is out of its trap room, 'in trap room no', pending TrappedSims > trapped Sims in a locked room). on package: run 'verdict: FIXED'; result 'probe verdict: FIX",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-SV-Spring",
+      "run": {
+        "repro": "fire-rescue-count"
+      },
+      "timeoutMin": 20
+    }
+  ]
+}
