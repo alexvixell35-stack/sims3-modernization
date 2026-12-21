@@ -33,6 +33,9 @@ namespace Ts3Agent
     //     method and the hook read (mJigs, Specification.mOccupation.OwnerDescription).
     public static partial class Handlers
     {
+        delegate int FlfReactionFn(Sim s, int seed);
+        delegate int FlfRoomFn();
+
         static void RegisterForceLeadfix()
         {
             Dispatcher.Register("missingkeyremove_force", ForceMissingKeyRemove);
@@ -172,7 +175,7 @@ namespace Ts3Agent
                 fc.SetValue(null, new int[] { 20, 20, 20, 20 });
                 try
                 {
-                    try { idx = (int)m.Invoke(scope, new object[] { null, seed }); outcome = "index " + idx; }
+                    try { idx = ((FlfReactionFn)Delegate.CreateDelegate(typeof(FlfReactionFn), scope, m))(null, seed); outcome = "index " + idx; }  // bind-ok: private concrete method; MethodInfo.Invoke on the swapped body throws TargetException
                     catch (Exception e) { outcome = "EA threw " + FlfThrown(e); }
                 }
                 finally { fc.SetValue(null, shipped); }
@@ -211,7 +214,7 @@ namespace Ts3Agent
                 fSpec.SetValue(job, spec);
                 fJigs.SetValue(job, new PairedListDictionary<int, List<IGameObject>>());
                 string outcome; int room = int.MinValue;
-                try { room = (int)m.Invoke(job, null); outcome = "returned room " + room; }
+                try { room = ((FlfRoomFn)Delegate.CreateDelegate(typeof(FlfRoomFn), job, m))(); outcome = "returned room " + room; }  // bind-ok: private concrete method; MethodInfo.Invoke on the swapped body throws TargetException
                 catch (Exception e) { outcome = "EA threw " + FlfThrown(e); }
                 sFlfFacts = "GetRandomRoomWithHiddenGhost with no jigs, owner " + owner.FullName + " (" + sFlfWho + "): " + outcome;
                 sFlfVerdict = room == 36863 ? "FIXED" : "BROKEN";
