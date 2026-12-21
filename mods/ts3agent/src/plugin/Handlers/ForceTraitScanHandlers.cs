@@ -54,6 +54,7 @@ namespace Ts3Agent
 
         static string sTsfSw;
         static SimDescription sTsfDesc;      // throwaway Sim
+        delegate bool TsfTestFn(Sim s, Terrain target, bool isAutonomous, ref GreyedOutTooltipCallback greyedOutTooltipCallback);  // EA's protected Definition.Test, called so the swapped hook runs
         static Sim sTsfSim;                  // live Sim (jog, puddle)
         static TraitNames sTsfAddedTrait;    // a trait setup gave a live Sim
         static bool sTsfAdded, sTsfTunSet;
@@ -314,7 +315,7 @@ namespace Ts3Agent
             r["sim"] = pick.FullName; r["hydrophobic_added"] = sTsfAdded; r["new_dog"] = made;
         }
 
-        // EA's typed Definition.Test (the method the fix hooks), called through reflection: the Definitions are private
+        // EA's typed Definition.Test (the method the fix hooks), called through a bound delegate: the Definitions are private
         static void TsfTest(bool jog)
         {
             Sim s = sTsfSim;
@@ -327,11 +328,11 @@ namespace Ts3Agent
             object inst = single == null ? null : single.GetValue(null);
             if (test == null || inst == null || Terrain.Singleton == null) throw new McpException("trait force: Terrain." + (jog ? "JogHere" : "PlayInPuddle") + ".Definition.Test not found");
             bool autonomous = !jog;  // EA's Couch Potato gate on WorkOut acts on both; the puddle gate is autonomous only
-            object[] args = { s, Terrain.Singleton, autonomous, null };
-            bool pass = (bool)test.Invoke(inst, args);
+            GreyedOutTooltipCallback tip = null;
+            bool pass = ((TsfTestFn)Delegate.CreateDelegate(typeof(TsfTestFn), inst, test))(s, Terrain.Singleton, autonomous, ref tip);  // bind-ok: the Definition's own (DeclaredOnly) concrete override; MethodInfo.Invoke on the swapped body throws TargetException
             sTsfVerdict = pass ? "BROKEN" : "FIXED";
             sTsfFacts = s.FullName + (jog ? " (Couch Potato, mood " + s.MoodManager.MoodValue + " below the WorkOut gate " + TraitTuning.CouchPotatoMoodForWorkOut + ")" : " (Hydrophobic pet)")
-                + ": EA's " + (jog ? "JogHere" : "PlayInPuddle") + " test, autonomous " + autonomous + " = " + pass + (args[3] != null ? ", tooltip set" : "");
+                + ": EA's " + (jog ? "JogHere" : "PlayInPuddle") + " test, autonomous " + autonomous + " = " + pass + (tip != null ? ", tooltip set" : "");
         }
     }
 }
