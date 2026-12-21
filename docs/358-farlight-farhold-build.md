@@ -826,3 +826,9 @@ which never parks either.
   a far-object model.
 - Q-G2: `kFfExposureM` 30 m is a guard, not an EA value (no fire starts, so it changes no outcome); tune or drop.
 - Q-G3: bonfires stay blocked (F6: a Sim in range can catch fire without `AddFire`); model them only with a Sim-range read.
+
+## Counter read-out and proof queue (2026-12-21, #977)
+
+`reflect_call Ts3Fixes.Fixes.FarStackCheck "result"` logs one line per far-stack switch: `<sw> result (switch on|off): [would ..,] applied <slot>=<n>, ..., errors <slot>=<n>` (FarObjChecks.cs). The same counters are in the agent counter dump as `<sw>_<what>`; the FS counters were missing from that dump before.
+New error slots 26770-26772 count exceptions that were silent: a prebuild (farsimprebuild), EA's visit Add (farsimvisitlive), PlaceAtGoodLocation (farsimplace).
+Every far repro now reads back its switches at each `patches` step and ends with a FarStackCheck step that fails on any errors counter above 0. New repro `farobjlotshadow-park` (would-park >= 1, nothing parked). Queue: `tools/harness/queues/force-pr977-1221.json`, one job per switch group. Built from code, not yet run in game.

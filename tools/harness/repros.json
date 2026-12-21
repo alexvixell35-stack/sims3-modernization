@@ -116846,6 +116846,26 @@
   },
   {
     "id": "farsim-dup-build",
+    "regexCases": {
+      "(?=[\\s\\S]*\"farsimoneinst\":true)": {
+        "match": [
+          "{\"farsimoneinst\":true,\"farobj\":true}"
+        ],
+        "noMatch": [
+          "{\"farsimoneinst\":false,\"farobj\":true}"
+        ]
+      },
+      "^farsimoneinst result \\(switch on\\): (?![\\s\\S]*errors \\d+=[1-9])": {
+        "match": [
+          "farsimoneinst result (switch on): applied 5150=1, errors 5155=0"
+        ],
+        "noMatch": [
+          "farsimoneinst result (switch on): applied 5150=1, errors 5155=2",
+          "unknown far switch farsimoneinst",
+          "farsimoneinst result (switch off): applied 5150=0, errors 5155=0"
+        ]
+      }
+    },
     "bug": "Guard check, no broken arm. Two EA build paths for one SimDescription while the first sleeps in a deferred age-up (AgingState.PreInstantiateSim). [verified, decompiled 12-04] They never build two Sims: both pass Instantiate's CreatedSim check and wait on the same outfit builder; the first to wake ages the Sim and nulls the builder (AgeTransitionCompleted), the other then reads the null builder and throws EA's #553 NullReferenceException (docs/512 §1). A real second Sim needs a caller that does not wait: one that clears SimBuilderTaskDeferred and builds while EA's call sleeps (NRaas's own instantiate copy, Sims3Mods b35 notes run 18); EA does not recheck CreatedSim after the sleep. This guard sees such a caller only if it goes through SimDescription.Instantiate.",
     "fix": "ts3fixes FarInst.cs: farsimoneinst (FS-5 of docs/340, default off)",
     "save": "Baseline-BP",
@@ -116866,7 +116886,8 @@
           "farsimoneinst": true
         },
         "waitS": 1,
-        "note": "switch on"
+        "note": "switch on",
+        "mustMatch": "(?=[\\s\\S]*\"farsimoneinst\":true)"
       },
       {
         "cmd": "reflect_call_async",
@@ -116905,6 +116926,18 @@
         },
         "waitS": 1,
         "note": "expect fixed: throws unless the check ended as expected"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarStackCheck",
+          "args": [
+            "farsimoneinst"
+          ]
+        },
+        "waitS": 1,
+        "mustMatch": "^farsimoneinst result \\(switch on\\): (?![\\s\\S]*errors \\d+=[1-9])",
+        "note": "#977 counters: logs \"farsimoneinst result (switch on|off): ...\" (FarObjChecks.cs) and fails on any errors counter above 0"
       }
     ],
     "cleanup": [
@@ -116919,6 +116952,26 @@
   },
   {
     "id": "farsim-ageup-build",
+    "regexCases": {
+      "(?=[\\s\\S]*\"farsimoneinst\":true)": {
+        "match": [
+          "{\"farsimoneinst\":true,\"farobj\":true}"
+        ],
+        "noMatch": [
+          "{\"farsimoneinst\":false,\"farobj\":true}"
+        ]
+      },
+      "^farsimoneinst result \\(switch on\\): (?![\\s\\S]*errors \\d+=[1-9])": {
+        "match": [
+          "farsimoneinst result (switch on): applied 5150=1, errors 5155=0"
+        ],
+        "noMatch": [
+          "farsimoneinst result (switch on): applied 5150=1, errors 5155=2",
+          "unknown far switch farsimoneinst",
+          "farsimoneinst result (switch off): applied 5150=0, errors 5155=0"
+        ]
+      }
+    },
     "bug": "Guard check, no broken arm. The far queue's build call (FarSimBuild) beside a deferred age-up's own InstantiateOffScreen. [verified, decompiled 12-04] In EA this is the farsim-dup-build race: the queue's build reaches Instantiate, waits on the same outfit builder and throws #553; it never builds a second Sim. The guard's job: the queue call gets the age-up's Sim without a build (a no-op promotion, docs/324 §5.5 age-up ordering), and a household description is refused.",
     "fix": "ts3fixes FarInst.cs: farsimoneinst (FS-5 of docs/340, default off); FarSimBuild is the queue's build call",
     "save": "Baseline-BP",
@@ -116939,7 +116992,8 @@
           "farsimoneinst": true
         },
         "waitS": 1,
-        "note": "switch on"
+        "note": "switch on",
+        "mustMatch": "(?=[\\s\\S]*\"farsimoneinst\":true)"
       },
       {
         "cmd": "reflect_call_async",
@@ -116978,6 +117032,18 @@
         },
         "waitS": 1,
         "note": "expect fixed: throws unless the check ended as expected"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarStackCheck",
+          "args": [
+            "farsimoneinst"
+          ]
+        },
+        "waitS": 1,
+        "mustMatch": "^farsimoneinst result \\(switch on\\): (?![\\s\\S]*errors \\d+=[1-9])",
+        "note": "#977 counters: logs \"farsimoneinst result (switch on|off): ...\" (FarObjChecks.cs) and fails on any errors counter above 0"
       }
     ],
     "cleanup": [
@@ -116992,6 +117058,34 @@
   },
   {
     "id": "farsim-own-clamp",
+    "regexCases": {
+      "(?=[\\s\\S]*\"farsimt3\":false)": {
+        "match": [
+          "{\"farsimt3\":false,\"farobj\":true}"
+        ],
+        "noMatch": [
+          "{\"farsimt3\":true,\"farobj\":true}"
+        ]
+      },
+      "(?=[\\s\\S]*\"farsimt3\":true)": {
+        "match": [
+          "{\"farsimt3\":true,\"farobj\":true}"
+        ],
+        "noMatch": [
+          "{\"farsimt3\":false,\"farobj\":true}"
+        ]
+      },
+      "^farsimt3 result \\(switch on\\): (?![\\s\\S]*errors \\d+=[1-9])": {
+        "match": [
+          "farsimt3 result (switch on): applied 5150=1, errors 5155=0"
+        ],
+        "noMatch": [
+          "farsimt3 result (switch on): applied 5150=1, errors 5155=2",
+          "unknown far switch farsimt3",
+          "farsimt3 result (switch off): applied 5150=0, errors 5155=0"
+        ]
+      }
+    },
     "bug": "Far detector without the SD-3 boundary rules (docs/355 §2.3-2.5, §2.9): no ownership table (V1 of docs/345 §4.1 unchecked), a forced T2 or a T3 keeps the old dwell start (T1 re-armed at once), no ring or dwell clamp (a near set that touches the far set flaps), no stand-down when R_live + 50 m does not fit",
     "fix": "ts3fixes FarSimOwn.cs / FarSimOwnCore.cs: farsimt3 (FS-6 of docs/340, default off): ownership table, dwell clock, clamps, T2 hand-off tier",
     "save": "Baseline-BP",
@@ -117006,7 +117100,8 @@
           "farsimt3": false
         },
         "waitS": 2,
-        "note": "switch off (farsim on, shadow off)"
+        "note": "switch off (farsim on, shadow off)",
+        "mustMatch": "(?=[\\s\\S]*\"farsimt3\":false)"
       },
       {
         "cmd": "reflect_call",
@@ -117025,7 +117120,8 @@
           "farsimt3": true
         },
         "waitS": 1,
-        "note": "switch on"
+        "note": "switch on",
+        "mustMatch": "(?=[\\s\\S]*\"farsimt3\":true)"
       },
       {
         "cmd": "reflect_call",
@@ -117056,7 +117152,8 @@
           "farsimt3": false
         },
         "waitS": 3,
-        "note": "switch off: machine reset"
+        "note": "switch off: machine reset",
+        "mustMatch": "(?=[\\s\\S]*\"farsimt3\":false)"
       },
       {
         "cmd": "reflect_call",
@@ -117075,7 +117172,8 @@
           "farsimt3": true
         },
         "waitS": 1,
-        "note": "switch on"
+        "note": "switch on",
+        "mustMatch": "(?=[\\s\\S]*\"farsimt3\":true)"
       },
       {
         "cmd": "reflect_call",
@@ -117099,6 +117197,18 @@
         },
         "waitS": 1,
         "note": "round 2 on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarStackCheck",
+          "args": [
+            "farsimt3"
+          ]
+        },
+        "waitS": 1,
+        "mustMatch": "^farsimt3 result \\(switch on\\): (?![\\s\\S]*errors \\d+=[1-9])",
+        "note": "#977 counters: logs \"farsimt3 result (switch on|off): ...\" (FarObjChecks.cs) and fails on any errors counter above 0"
       }
     ],
     "cleanup": [
@@ -133455,7 +133565,8 @@
           "farhold": true
         },
         "waitS": 1,
-        "note": "arm"
+        "note": "arm",
+        "mustMatch": "(?=[\\s\\S]*\"farobjlot\":true)"
       },
       {
         "cmd": "reflect_call",
@@ -133580,7 +133691,8 @@
           "farobjlot": false
         },
         "waitS": 8,
-        "note": "farobjlot off: every parked lot leaves FarHold at the next pass (FarLight stays)"
+        "note": "farobjlot off: every parked lot leaves FarHold at the next pass (FarLight stays)",
+        "mustMatch": "(?=[\\s\\S]*\"farobjlot\":false)"
       },
       {
         "cmd": "reflect_call",
@@ -133593,6 +133705,18 @@
         "waitS": 1,
         "note": "parked 0 after the switch went off",
         "mustMatch": "lot False, read True, parked 0 \\(high [1-9]\\d*\\), .*, parkedHousehold 0, orphans 0, late 0, "
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarStackCheck",
+          "args": [
+            "farobjlot"
+          ]
+        },
+        "waitS": 1,
+        "mustMatch": "^farobjlot result \\(switch (?:on|off)\\): (?![\\s\\S]*errors \\d+=[1-9])",
+        "note": "#977 counters: logs \"farobjlot result (switch on|off): ...\" (FarObjChecks.cs) and fails on any errors counter above 0"
       }
     ],
     "cleanup": [
@@ -133701,6 +133825,31 @@
           "farhold: parkhome: home lot 0x7B2C00000000A1F3, parked True; on True",
           "farhold: parkhome: no home lot; on True"
         ]
+      },
+      "(?=[\\s\\S]*\"farobjlot\":true)": {
+        "match": [
+          "{\"farobjlot\":true,\"farobj\":true}"
+        ],
+        "noMatch": [
+          "{\"farobjlot\":false,\"farobj\":true}"
+        ]
+      },
+      "(?=[\\s\\S]*\"farobjlot\":false)": {
+        "match": [
+          "{\"farobjlot\":false,\"farobj\":true}"
+        ],
+        "noMatch": [
+          "{\"farobjlot\":true,\"farobj\":true}"
+        ]
+      },
+      "^farobjlot result \\(switch (?:on|off)\\): (?![\\s\\S]*errors \\d+=[1-9])": {
+        "match": [
+          "farobjlot result (switch off): applied 5150=1, errors 5155=0"
+        ],
+        "noMatch": [
+          "farobjlot result (switch off): applied 5150=1, errors 5155=2",
+          "unknown far switch farobjlot"
+        ]
       }
     },
     "watch": {
@@ -133726,7 +133875,8 @@
           "farhold": true
         },
         "waitS": 1,
-        "note": "arm"
+        "note": "arm",
+        "mustMatch": "(?=[\\s\\S]*\"farobjlot\":true)"
       },
       {
         "cmd": "reflect_call",
@@ -133956,6 +134106,18 @@
         },
         "waitS": 1,
         "note": "loads 2, quits 1, errors 0"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarStackCheck",
+          "args": [
+            "farobjlot"
+          ]
+        },
+        "waitS": 1,
+        "mustMatch": "^farobjlot result \\(switch on\\): (?![\\s\\S]*errors \\d+=[1-9])",
+        "note": "#977 counters: logs \"farobjlot result (switch on|off): ...\" (FarObjChecks.cs) and fails on any errors counter above 0"
       }
     ],
     "cleanup": [
@@ -134065,6 +134227,24 @@
         "noMatch": [
           "farhold: counts; on True, shadow False, hook True, lots 2 (high 6), sims 0, parks 9",
           "farhold: counts; on True, shadow False, hook True, lots 0 (high 0), sims 0"
+        ]
+      },
+      "(?=[\\s\\S]*\"farobjlot\":true)": {
+        "match": [
+          "{\"farobjlot\":true,\"farobj\":true}"
+        ],
+        "noMatch": [
+          "{\"farobjlot\":false,\"farobj\":true}"
+        ]
+      },
+      "^farobjlot result \\(switch on\\): (?![\\s\\S]*errors \\d+=[1-9])": {
+        "match": [
+          "farobjlot result (switch on): applied 5150=1, errors 5155=0"
+        ],
+        "noMatch": [
+          "farobjlot result (switch on): applied 5150=1, errors 5155=2",
+          "unknown far switch farobjlot",
+          "farobjlot result (switch off): applied 5150=0, errors 5155=0"
         ]
       }
     },
@@ -186954,6 +187134,34 @@
   },
   {
     "id": "farsim-gf1-scope",
+    "regexCases": {
+      "(?=[\\s\\S]*\"farsimt3\":false)": {
+        "match": [
+          "{\"farsimt3\":false,\"farobj\":true}"
+        ],
+        "noMatch": [
+          "{\"farsimt3\":true,\"farobj\":true}"
+        ]
+      },
+      "(?=[\\s\\S]*\"farsimt3\":true)": {
+        "match": [
+          "{\"farsimt3\":true,\"farobj\":true}"
+        ],
+        "noMatch": [
+          "{\"farsimt3\":false,\"farobj\":true}"
+        ]
+      },
+      "^farsimt3 result \\(switch on\\): (?![\\s\\S]*errors \\d+=[1-9])": {
+        "match": [
+          "farsimt3 result (switch on): applied 5150=1, errors 5155=0"
+        ],
+        "noMatch": [
+          "farsimt3 result (switch on): applied 5150=1, errors 5155=2",
+          "unknown far switch farsimt3",
+          "farsimt3 result (switch off): applied 5150=0, errors 5155=0"
+        ]
+      }
+    },
     "bug": "Go-far line GF1 (docs/355 §3.1): a household, selected or unknown-scope Sim at the park point must be refused before any write",
     "fix": "ts3fixes FarSimPark.cs / FarSimParkCore.cs: farsimt3 park point (FS-7 of docs/340, default off): GF1-GF7, T4 gate on FarHoldSim, mechanism c park / unpark, restore checks of lines 1-6 and 8",
     "save": "Baseline-BP",
@@ -186969,7 +187177,8 @@
           "farhold": false
         },
         "waitS": 2,
-        "note": "switch off (farsim on, shadow off)"
+        "note": "switch off (farsim on, shadow off)",
+        "mustMatch": "(?=[\\s\\S]*\"farsimt3\":false)"
       },
       {
         "cmd": "reflect_call",
@@ -186989,7 +187198,8 @@
           "farhold": true
         },
         "waitS": 1,
-        "note": "switch on, with farhold (docs/355 §5)"
+        "note": "switch on, with farhold (docs/355 §5)",
+        "mustMatch": "(?=[\\s\\S]*\"farsimt3\":true)"
       },
       {
         "cmd": "reflect_call",
@@ -187013,6 +187223,18 @@
         },
         "waitS": 1,
         "note": "on: throws unless GF1 refuses the active Sim and no row exists"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarStackCheck",
+          "args": [
+            "farsimt3"
+          ]
+        },
+        "waitS": 1,
+        "mustMatch": "^farsimt3 result \\(switch on\\): (?![\\s\\S]*errors \\d+=[1-9])",
+        "note": "#977 counters: logs \"farsimt3 result (switch on|off): ...\" (FarObjChecks.cs) and fails on any errors counter above 0"
       }
     ],
     "cleanup": [
@@ -187029,6 +187251,34 @@
   },
   {
     "id": "farsim-gf2-own-task",
+    "regexCases": {
+      "(?=[\\s\\S]*\"farsimt3\":false)": {
+        "match": [
+          "{\"farsimt3\":false,\"farobj\":true}"
+        ],
+        "noMatch": [
+          "{\"farsimt3\":true,\"farobj\":true}"
+        ]
+      },
+      "(?=[\\s\\S]*\"farsimt3\":true)": {
+        "match": [
+          "{\"farsimt3\":true,\"farobj\":true}"
+        ],
+        "noMatch": [
+          "{\"farsimt3\":false,\"farobj\":true}"
+        ]
+      },
+      "^farsimt3 result \\(switch on\\): (?![\\s\\S]*errors \\d+=[1-9])": {
+        "match": [
+          "farsimt3 result (switch on): applied 5150=1, errors 5155=0"
+        ],
+        "noMatch": [
+          "farsimt3 result (switch on): applied 5150=1, errors 5155=2",
+          "unknown far switch farsimt3",
+          "farsimt3 result (switch off): applied 5150=0, errors 5155=0"
+        ]
+      }
+    },
     "bug": "Go-far line GF2 (docs/355 §3.1, P1): the safe point is read only on the Sim's own task (Simulator.CurrentTask), never from another task",
     "fix": "ts3fixes FarSimPark.cs / FarSimParkCore.cs: farsimt3 park point (FS-7 of docs/340, default off): GF1-GF7, T4 gate on FarHoldSim, mechanism c park / unpark, restore checks of lines 1-6 and 8",
     "save": "Baseline-BP",
@@ -187044,7 +187294,8 @@
           "farhold": false
         },
         "waitS": 2,
-        "note": "switch off (farsim on, shadow off)"
+        "note": "switch off (farsim on, shadow off)",
+        "mustMatch": "(?=[\\s\\S]*\"farsimt3\":false)"
       },
       {
         "cmd": "reflect_call",
@@ -187064,7 +187315,8 @@
           "farhold": true
         },
         "waitS": 1,
-        "note": "switch on, with farhold (docs/355 §5)"
+        "note": "switch on, with farhold (docs/355 §5)",
+        "mustMatch": "(?=[\\s\\S]*\"farsimt3\":true)"
       },
       {
         "cmd": "reflect_call",
@@ -187088,6 +187340,18 @@
         },
         "waitS": 1,
         "note": "on: throws unless GF2 fails off the Sim's task"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarStackCheck",
+          "args": [
+            "farsimt3"
+          ]
+        },
+        "waitS": 1,
+        "mustMatch": "^farsimt3 result \\(switch on\\): (?![\\s\\S]*errors \\d+=[1-9])",
+        "note": "#977 counters: logs \"farsimt3 result (switch on|off): ...\" (FarObjChecks.cs) and fails on any errors counter above 0"
       }
     ],
     "cleanup": [
@@ -187104,6 +187368,34 @@
   },
   {
     "id": "farsim-gf3-seen",
+    "regexCases": {
+      "(?=[\\s\\S]*\"farsimt3\":false)": {
+        "match": [
+          "{\"farsimt3\":false,\"farobj\":true}"
+        ],
+        "noMatch": [
+          "{\"farsimt3\":true,\"farobj\":true}"
+        ]
+      },
+      "(?=[\\s\\S]*\"farsimt3\":true)": {
+        "match": [
+          "{\"farsimt3\":true,\"farobj\":true}"
+        ],
+        "noMatch": [
+          "{\"farsimt3\":false,\"farobj\":true}"
+        ]
+      },
+      "^farsimt3 result \\(switch on\\): (?![\\s\\S]*errors \\d+=[1-9])": {
+        "match": [
+          "farsimt3 result (switch on): applied 5150=1, errors 5155=0"
+        ],
+        "noMatch": [
+          "farsimt3 result (switch on): applied 5150=1, errors 5155=2",
+          "unknown far switch farsimt3",
+          "farsimt3 result (switch off): applied 5150=0, errors 5155=0"
+        ]
+      }
+    },
     "bug": "Go-far line GF3 (docs/355 §3.1): a Sim on screen or inside R_far of a viewer point never parks",
     "fix": "ts3fixes FarSimPark.cs / FarSimParkCore.cs: farsimt3 park point (FS-7 of docs/340, default off): GF1-GF7, T4 gate on FarHoldSim, mechanism c park / unpark, restore checks of lines 1-6 and 8",
     "save": "Baseline-BP",
@@ -187119,7 +187411,8 @@
           "farhold": false
         },
         "waitS": 2,
-        "note": "switch off (farsim on, shadow off)"
+        "note": "switch off (farsim on, shadow off)",
+        "mustMatch": "(?=[\\s\\S]*\"farsimt3\":false)"
       },
       {
         "cmd": "reflect_call",
@@ -187139,7 +187432,8 @@
           "farhold": true
         },
         "waitS": 1,
-        "note": "switch on, with farhold (docs/355 §5)"
+        "note": "switch on, with farhold (docs/355 §5)",
+        "mustMatch": "(?=[\\s\\S]*\"farsimt3\":true)"
       },
       {
         "cmd": "reflect_call",
@@ -187163,6 +187457,18 @@
         },
         "waitS": 1,
         "note": "on: throws unless GF3 fails for the NPC nearest the camera"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarStackCheck",
+          "args": [
+            "farsimt3"
+          ]
+        },
+        "waitS": 1,
+        "mustMatch": "^farsimt3 result \\(switch on\\): (?![\\s\\S]*errors \\d+=[1-9])",
+        "note": "#977 counters: logs \"farsimt3 result (switch on|off): ...\" (FarObjChecks.cs) and fails on any errors counter above 0"
       }
     ],
     "cleanup": [
@@ -187179,6 +187485,34 @@
   },
   {
     "id": "farsim-t4-gate",
+    "regexCases": {
+      "(?=[\\s\\S]*\"farsimt3\":false)": {
+        "match": [
+          "{\"farsimt3\":false,\"farobj\":true}"
+        ],
+        "noMatch": [
+          "{\"farsimt3\":true,\"farobj\":true}"
+        ]
+      },
+      "(?=[\\s\\S]*\"farsimt3\":true)": {
+        "match": [
+          "{\"farsimt3\":true,\"farobj\":true}"
+        ],
+        "noMatch": [
+          "{\"farsimt3\":false,\"farobj\":true}"
+        ]
+      },
+      "^farsimt3 result \\(switch on\\): (?![\\s\\S]*errors \\d+=[1-9])": {
+        "match": [
+          "farsimt3 result (switch on): applied 5150=1, errors 5155=0"
+        ],
+        "noMatch": [
+          "farsimt3 result (switch on): applied 5150=1, errors 5155=2",
+          "unknown far switch farsimt3",
+          "farsimt3 result (switch off): applied 5150=0, errors 5155=0"
+        ]
+      }
+    },
     "bug": "T4 gate (docs/345 §6.5, owner review on issue #841): no T4 without the FarHold hold; a park that freezes far timers is refused",
     "fix": "ts3fixes FarSimPark.cs / FarSimParkCore.cs: farsimt3 park point (FS-7 of docs/340, default off): GF1-GF7, T4 gate on FarHoldSim, mechanism c park / unpark, restore checks of lines 1-6 and 8",
     "save": "Baseline-BP",
@@ -187194,7 +187528,8 @@
           "farhold": false
         },
         "waitS": 2,
-        "note": "switch off (farsim on, shadow off)"
+        "note": "switch off (farsim on, shadow off)",
+        "mustMatch": "(?=[\\s\\S]*\"farsimt3\":false)"
       },
       {
         "cmd": "reflect_call",
@@ -187214,7 +187549,8 @@
           "farhold": true
         },
         "waitS": 1,
-        "note": "switch on, with farhold (docs/355 §5)"
+        "note": "switch on, with farhold (docs/355 §5)",
+        "mustMatch": "(?=[\\s\\S]*\"farsimt3\":true)"
       },
       {
         "cmd": "reflect_call",
@@ -187238,6 +187574,18 @@
         },
         "waitS": 1,
         "note": "on: throws unless the hold answers as FarHoldSim would (FS-8 build: farhold on, so it accepts and far_fail at step 1 aborts, row released; FS-7 build: refused, nothing written)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarStackCheck",
+          "args": [
+            "farsimt3"
+          ]
+        },
+        "waitS": 1,
+        "mustMatch": "^farsimt3 result \\(switch on\\): (?![\\s\\S]*errors \\d+=[1-9])",
+        "note": "#977 counters: logs \"farsimt3 result (switch on|off): ...\" (FarObjChecks.cs) and fails on any errors counter above 0"
       }
     ],
     "cleanup": [
@@ -187254,6 +187602,34 @@
   },
   {
     "id": "farsim-gf5-abort",
+    "regexCases": {
+      "(?=[\\s\\S]*\"farsimt3\":false)": {
+        "match": [
+          "{\"farsimt3\":false,\"farobj\":true}"
+        ],
+        "noMatch": [
+          "{\"farsimt3\":true,\"farobj\":true}"
+        ]
+      },
+      "(?=[\\s\\S]*\"farsimt3\":true)": {
+        "match": [
+          "{\"farsimt3\":true,\"farobj\":true}"
+        ],
+        "noMatch": [
+          "{\"farsimt3\":false,\"farobj\":true}"
+        ]
+      },
+      "^farsimt3 result \\(switch on\\): (?![\\s\\S]*errors \\d+=[1-9])": {
+        "match": [
+          "farsimt3 result (switch on): applied 5150=1, errors 5155=0"
+        ],
+        "noMatch": [
+          "farsimt3 result (switch on): applied 5150=1, errors 5155=2",
+          "unknown far switch farsimt3",
+          "farsimt3 result (switch off): applied 5150=0, errors 5155=0"
+        ]
+      }
+    },
     "bug": "Go-far lines GF4 / GF5 (docs/355 §3.1, repro G2): a park step that fails must undo every earlier step in reverse order",
     "fix": "ts3fixes FarSimPark.cs / FarSimParkCore.cs: farsimt3 park point (FS-7 of docs/340, default off): GF1-GF7, T4 gate on FarHoldSim, mechanism c park / unpark, restore checks of lines 1-6 and 8",
     "save": "Baseline-BP",
@@ -187269,7 +187645,8 @@
           "farhold": false
         },
         "waitS": 2,
-        "note": "switch off (farsim on, shadow off)"
+        "note": "switch off (farsim on, shadow off)",
+        "mustMatch": "(?=[\\s\\S]*\"farsimt3\":false)"
       },
       {
         "cmd": "reflect_call",
@@ -187289,7 +187666,8 @@
           "farhold": true
         },
         "waitS": 1,
-        "note": "switch on, with farhold (docs/355 §5)"
+        "note": "switch on, with farhold (docs/355 §5)",
+        "mustMatch": "(?=[\\s\\S]*\"farsimt3\":true)"
       },
       {
         "cmd": "reflect_call",
@@ -187313,6 +187691,18 @@
         },
         "waitS": 1,
         "note": "on: throws unless 4 aborts leave the Sim whole"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarStackCheck",
+          "args": [
+            "farsimt3"
+          ]
+        },
+        "waitS": 1,
+        "mustMatch": "^farsimt3 result \\(switch on\\): (?![\\s\\S]*errors \\d+=[1-9])",
+        "note": "#977 counters: logs \"farsimt3 result (switch on|off): ...\" (FarObjChecks.cs) and fails on any errors counter above 0"
       }
     ],
     "cleanup": [
@@ -187329,6 +187719,34 @@
   },
   {
     "id": "farsim-golive-checks",
+    "regexCases": {
+      "(?=[\\s\\S]*\"farsimt3\":false)": {
+        "match": [
+          "{\"farsimt3\":false,\"farobj\":true}"
+        ],
+        "noMatch": [
+          "{\"farsimt3\":true,\"farobj\":true}"
+        ]
+      },
+      "(?=[\\s\\S]*\"farsimt3\":true)": {
+        "match": [
+          "{\"farsimt3\":true,\"farobj\":true}"
+        ],
+        "noMatch": [
+          "{\"farsimt3\":false,\"farobj\":true}"
+        ]
+      },
+      "^farsimt3 result \\(switch on\\): (?![\\s\\S]*errors \\d+=[1-9])": {
+        "match": [
+          "farsimt3 result (switch on): applied 5150=1, errors 5155=0"
+        ],
+        "noMatch": [
+          "farsimt3 result (switch on): applied 5150=1, errors 5155=2",
+          "unknown far switch farsimt3",
+          "farsimt3 result (switch off): applied 5150=0, errors 5155=0"
+        ]
+      }
+    },
     "bug": "Go-live lines 1-6 and 8 (docs/355 §4, repros C1 / C2 / C8): a restore check that fails must fall back home through EA, never half built",
     "fix": "ts3fixes FarSimPark.cs / FarSimParkCore.cs: farsimt3 park point (FS-7 of docs/340, default off): GF1-GF7, T4 gate on FarHoldSim, mechanism c park / unpark, restore checks of lines 1-6 and 8",
     "save": "Baseline-BP",
@@ -187344,7 +187762,8 @@
           "farhold": false
         },
         "waitS": 2,
-        "note": "switch off (farsim on, shadow off)"
+        "note": "switch off (farsim on, shadow off)",
+        "mustMatch": "(?=[\\s\\S]*\"farsimt3\":false)"
       },
       {
         "cmd": "reflect_call",
@@ -187364,7 +187783,8 @@
           "farhold": true
         },
         "waitS": 1,
-        "note": "switch on, with farhold (docs/355 §5)"
+        "note": "switch on, with farhold (docs/355 §5)",
+        "mustMatch": "(?=[\\s\\S]*\"farsimt3\":true)"
       },
       {
         "cmd": "reflect_call",
@@ -187388,6 +187808,18 @@
         },
         "waitS": 1,
         "note": "on: throws unless line 1 fails and the fallback succeeds"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarStackCheck",
+          "args": [
+            "farsimt3"
+          ]
+        },
+        "waitS": 1,
+        "mustMatch": "^farsimt3 result \\(switch on\\): (?![\\s\\S]*errors \\d+=[1-9])",
+        "note": "#977 counters: logs \"farsimt3 result (switch on|off): ...\" (FarObjChecks.cs) and fails on any errors counter above 0"
       }
     ],
     "cleanup": [
@@ -187404,6 +187836,34 @@
   },
   {
     "id": "farsim-park-save",
+    "regexCases": {
+      "(?=[\\s\\S]*\"farsimt3\":false)": {
+        "match": [
+          "{\"farsimt3\":false,\"farobj\":true}"
+        ],
+        "noMatch": [
+          "{\"farsimt3\":true,\"farobj\":true}"
+        ]
+      },
+      "(?=[\\s\\S]*\"farsimt3\":true)": {
+        "match": [
+          "{\"farsimt3\":true,\"farobj\":true}"
+        ],
+        "noMatch": [
+          "{\"farsimt3\":false,\"farobj\":true}"
+        ]
+      },
+      "^farsimt3 result \\(switch on\\): (?![\\s\\S]*errors \\d+=[1-9])": {
+        "match": [
+          "farsimt3 result (switch on): applied 5150=1, errors 5155=0"
+        ],
+        "noMatch": [
+          "farsimt3 result (switch on): applied 5150=1, errors 5155=2",
+          "unknown far switch farsimt3",
+          "farsimt3 result (switch off): applied 5150=0, errors 5155=0"
+        ]
+      }
+    },
     "bug": "Save flush (docs/355 §3.4, P2; docs/242: EA saves task stacks): no task may be saved inside our park sleep, no far state in the .sims3",
     "fix": "ts3fixes FarSimPark.cs / FarSimParkCore.cs: farsimt3 park point (FS-7 of docs/340, default off): GF1-GF7, T4 gate on FarHoldSim, mechanism c park / unpark, restore checks of lines 1-6 and 8",
     "save": "Baseline-BP",
@@ -187419,7 +187879,8 @@
           "farhold": false
         },
         "waitS": 2,
-        "note": "switch off (farsim on, shadow off)"
+        "note": "switch off (farsim on, shadow off)",
+        "mustMatch": "(?=[\\s\\S]*\"farsimt3\":false)"
       },
       {
         "cmd": "reflect_call",
@@ -187439,7 +187900,8 @@
           "farhold": true
         },
         "waitS": 1,
-        "note": "switch on, with farhold (docs/355 §5)"
+        "note": "switch on, with farhold (docs/355 §5)",
+        "mustMatch": "(?=[\\s\\S]*\"farsimt3\":true)"
       },
       {
         "cmd": "reflect_call",
@@ -187471,6 +187933,18 @@
         },
         "waitS": 1,
         "note": "on: throws unless nothing is parked after the save"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarStackCheck",
+          "args": [
+            "farsimt3"
+          ]
+        },
+        "waitS": 1,
+        "mustMatch": "^farsimt3 result \\(switch on\\): (?![\\s\\S]*errors \\d+=[1-9])",
+        "note": "#977 counters: logs \"farsimt3 result (switch on|off): ...\" (FarObjChecks.cs) and fails on any errors counter above 0"
       }
     ],
     "cleanup": [
@@ -187988,7 +188462,8 @@
           "farhold": true
         },
         "waitS": 1,
-        "note": "arm"
+        "note": "arm",
+        "mustMatch": "(?=[\\s\\S]*\"farobjlot\":true)(?=[\\s\\S]*\"farobjapply\":true)"
       },
       {
         "cmd": "reflect_call",
@@ -188099,6 +188574,18 @@
         },
         "waitS": 1,
         "note": "farpark counts, read with the farapply line (parkedHousehold, orphans, late 0)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarStackCheck",
+          "args": [
+            "farobjapply"
+          ]
+        },
+        "waitS": 1,
+        "mustMatch": "^farobjapply result \\(switch on\\): (?![\\s\\S]*errors \\d+=[1-9])",
+        "note": "#977 counters: logs \"farobjapply result (switch on|off): ...\" (FarObjChecks.cs) and fails on any errors counter above 0"
       }
     ],
     "cleanup": [
@@ -188159,6 +188646,24 @@
           "farapply: counts; apply True, read True, rows 2, lots 1, replayed 2, rearmed 1, removed 0, fallback 0, diff 0, left 1, at flush 0, refused 0, parked 1",
           "farapply: counts; apply True, read False, rows 0, lots 0, replayed 0, rearmed 0, removed 0, fallback 0, diff 0, left 0, at flush 0, refused 0, parked 0"
         ]
+      },
+      "(?=[\\s\\S]*\"farobjlot\":true)(?=[\\s\\S]*\"farobjapply\":true)": {
+        "match": [
+          "{\"farobjlot\":true,\"farobjapply\":true,\"farobj\":true}"
+        ],
+        "noMatch": [
+          "{\"farobjlot\":false,\"farobjapply\":true,\"farobj\":true}"
+        ]
+      },
+      "^farobjapply result \\(switch on\\): (?![\\s\\S]*errors \\d+=[1-9])": {
+        "match": [
+          "farobjapply result (switch on): applied 5150=1, errors 5155=0"
+        ],
+        "noMatch": [
+          "farobjapply result (switch on): applied 5150=1, errors 5155=2",
+          "unknown far switch farobjapply",
+          "farobjapply result (switch off): applied 5150=0, errors 5155=0"
+        ]
       }
     },
     "watch": {
@@ -188185,7 +188690,8 @@
           "farhold": true
         },
         "waitS": 1,
-        "note": "arm"
+        "note": "arm",
+        "mustMatch": "(?=[\\s\\S]*\"farobjlot\":true)(?=[\\s\\S]*\"farobjapply\":true)"
       },
       {
         "cmd": "reflect_call",
@@ -188269,6 +188775,18 @@
         },
         "waitS": 1,
         "note": "resume: the job's profile window goes on after the last step, and its sim clock guard fails a pause of ~60 s"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarStackCheck",
+          "args": [
+            "farobjapply"
+          ]
+        },
+        "waitS": 1,
+        "mustMatch": "^farobjapply result \\(switch on\\): (?![\\s\\S]*errors \\d+=[1-9])",
+        "note": "#977 counters: logs \"farobjapply result (switch on|off): ...\" (FarObjChecks.cs) and fails on any errors counter above 0"
       }
     ],
     "cleanup": [
@@ -188326,6 +188844,24 @@
         "noMatch": [
           "farapply: d12: FAILED D12: 2 timers, due -1 (stepped 1501); apply True, read True, rows 0"
         ]
+      },
+      "(?=[\\s\\S]*\"farobjlot\":true)(?=[\\s\\S]*\"farobjapply\":true)": {
+        "match": [
+          "{\"farobjlot\":true,\"farobjapply\":true,\"farobj\":true}"
+        ],
+        "noMatch": [
+          "{\"farobjlot\":false,\"farobjapply\":true,\"farobj\":true}"
+        ]
+      },
+      "^farobjapply result \\(switch on\\): (?![\\s\\S]*errors \\d+=[1-9])": {
+        "match": [
+          "farobjapply result (switch on): applied 5150=1, errors 5155=0"
+        ],
+        "noMatch": [
+          "farobjapply result (switch on): applied 5150=1, errors 5155=2",
+          "unknown far switch farobjapply",
+          "farobjapply result (switch off): applied 5150=0, errors 5155=0"
+        ]
       }
     },
     "watch": {
@@ -188352,7 +188888,8 @@
           "farhold": true
         },
         "waitS": 1,
-        "note": "arm"
+        "note": "arm",
+        "mustMatch": "(?=[\\s\\S]*\"farobjlot\":true)(?=[\\s\\S]*\"farobjapply\":true)"
       },
       {
         "cmd": "reflect_call",
@@ -188527,6 +189064,18 @@
           ]
         },
         "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarStackCheck",
+          "args": [
+            "farobjapply"
+          ]
+        },
+        "waitS": 1,
+        "mustMatch": "^farobjapply result \\(switch on\\): (?![\\s\\S]*errors \\d+=[1-9])",
+        "note": "#977 counters: logs \"farobjapply result (switch on|off): ...\" (FarObjChecks.cs) and fails on any errors counter above 0"
       }
     ],
     "cleanup": [
@@ -188585,6 +189134,24 @@
           "farapply: counts; apply True, read True, rows 3, lots 2, replayed 4, rearmed 2, removed 0, fallback 0, diff 0, left 0, at flush 0, refused 0, parked 4, by class 1/1/2",
           "farapply: counts; apply True, read True, rows 3, lots 2, replayed 4, rearmed 2, removed 0, fallback 0, diff 0, left 2, at flush 0, refused 0, parked 0, by class 1/1/2"
         ]
+      },
+      "(?=[\\s\\S]*\"farobjlot\":true)(?=[\\s\\S]*\"farobjapply\":true)": {
+        "match": [
+          "{\"farobjlot\":true,\"farobjapply\":true,\"farobj\":true}"
+        ],
+        "noMatch": [
+          "{\"farobjlot\":false,\"farobjapply\":true,\"farobj\":true}"
+        ]
+      },
+      "^farobjapply result \\(switch on\\): (?![\\s\\S]*errors \\d+=[1-9])": {
+        "match": [
+          "farobjapply result (switch on): applied 5150=1, errors 5155=0"
+        ],
+        "noMatch": [
+          "farobjapply result (switch on): applied 5150=1, errors 5155=2",
+          "unknown far switch farobjapply",
+          "farobjapply result (switch off): applied 5150=0, errors 5155=0"
+        ]
       }
     },
     "watch": {
@@ -188596,6 +189163,34 @@
   },
   {
     "id": "farsim-fs10-force",
+    "regexCases": {
+      "(?=[\\s\\S]*\"farsimt3\":false)": {
+        "match": [
+          "{\"farsimt3\":false,\"farobj\":true}"
+        ],
+        "noMatch": [
+          "{\"farsimt3\":true,\"farobj\":true}"
+        ]
+      },
+      "(?=[\\s\\S]*\"farsimt3\":true)": {
+        "match": [
+          "{\"farsimt3\":true,\"farobj\":true}"
+        ],
+        "noMatch": [
+          "{\"farsimt3\":false,\"farobj\":true}"
+        ]
+      },
+      "^farsimt3 result \\(switch on\\): (?![\\s\\S]*errors \\d+=[1-9])": {
+        "match": [
+          "farsimt3 result (switch on): applied 5150=1, errors 5155=0"
+        ],
+        "noMatch": [
+          "farsimt3 result (switch on): applied 5150=1, errors 5155=2",
+          "unknown far switch farsimt3",
+          "farsimt3 result (switch off): applied 5150=0, errors 5155=0"
+        ]
+      }
+    },
     "bug": "Forced go-far (docs/355 §5 far_force_far): a chosen NPC goes far now through the real path, so the contract lines can be driven on a real park",
     "fix": "ts3fixes FarSimCorrect.cs (FS-10 of docs/340 §6.3, harness checks) over the FS chain: FarInst (FS-5), FarSimOwn (FS-6), FarSimPark (FS-7), FarHoldSims (FS-8), FarSimLive (FS-9); switches farsim + farsimt3 + farhold (+ farsimdrift), all default off",
     "save": "Baseline-BP",
@@ -188612,7 +189207,8 @@
           "farsimdrift": false
         },
         "waitS": 2,
-        "note": "off arm: farsimt3 and farhold off (farsim on, shadow off)"
+        "note": "off arm: farsimt3 and farhold off (farsim on, shadow off)",
+        "mustMatch": "(?=[\\s\\S]*\"farsimt3\":false)"
       },
       {
         "cmd": "reflect_call",
@@ -188632,7 +189228,8 @@
           "farhold": true
         },
         "waitS": 1,
-        "note": "on arm: farsim + farsimt3 + farhold (docs/355 §5)"
+        "note": "on arm: farsim + farsimt3 + farhold (docs/355 §5)",
+        "mustMatch": "(?=[\\s\\S]*\"farsimt3\":true)"
       },
       {
         "cmd": "reflect_call",
@@ -188678,6 +189275,18 @@
         },
         "waitS": 1,
         "note": "on: throws unless half built, [5177], [5207], [5218], [5219] and the household counters are 0"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarStackCheck",
+          "args": [
+            "farsimt3"
+          ]
+        },
+        "waitS": 1,
+        "mustMatch": "^farsimt3 result \\(switch on\\): (?![\\s\\S]*errors \\d+=[1-9])",
+        "note": "#977 counters: logs \"farsimt3 result (switch on|off): ...\" (FarObjChecks.cs) and fails on any errors counter above 0"
       }
     ],
     "cleanup": [
@@ -188695,6 +189304,34 @@
   },
   {
     "id": "farsim-fs10-timer",
+    "regexCases": {
+      "(?=[\\s\\S]*\"farsimt3\":false)": {
+        "match": [
+          "{\"farsimt3\":false,\"farobj\":true}"
+        ],
+        "noMatch": [
+          "{\"farsimt3\":true,\"farobj\":true}"
+        ]
+      },
+      "(?=[\\s\\S]*\"farsimt3\":true)": {
+        "match": [
+          "{\"farsimt3\":true,\"farobj\":true}"
+        ],
+        "noMatch": [
+          "{\"farsimt3\":false,\"farobj\":true}"
+        ]
+      },
+      "^farsimt3 result \\(switch on\\): (?![\\s\\S]*errors \\d+=[1-9])": {
+        "match": [
+          "farsimt3 result (switch on): applied 5150=1, errors 5155=0"
+        ],
+        "noMatch": [
+          "farsimt3 result (switch on): applied 5150=1, errors 5155=2",
+          "unknown far switch farsimt3",
+          "farsimt3 result (switch off): applied 5150=0, errors 5155=0"
+        ]
+      }
+    },
     "bug": "Contract line 4 (docs/355 §4, §8.2): a parked Sim's alarm must fire on time, with the Sim restored first (no park freezes timers)",
     "fix": "ts3fixes FarSimCorrect.cs (FS-10 of docs/340 §6.3, harness checks) over the FS chain: FarInst (FS-5), FarSimOwn (FS-6), FarSimPark (FS-7), FarHoldSims (FS-8), FarSimLive (FS-9); switches farsim + farsimt3 + farhold (+ farsimdrift), all default off",
     "save": "Baseline-BP",
@@ -188711,7 +189348,8 @@
           "farsimdrift": false
         },
         "waitS": 2,
-        "note": "off arm: farsimt3 and farhold off (farsim on, shadow off)"
+        "note": "off arm: farsimt3 and farhold off (farsim on, shadow off)",
+        "mustMatch": "(?=[\\s\\S]*\"farsimt3\":false)"
       },
       {
         "cmd": "reflect_call",
@@ -188731,7 +189369,8 @@
           "farhold": true
         },
         "waitS": 1,
-        "note": "on arm: farsim + farsimt3 + farhold (docs/355 §5)"
+        "note": "on arm: farsim + farsimt3 + farhold (docs/355 §5)",
+        "mustMatch": "(?=[\\s\\S]*\"farsimt3\":true)"
       },
       {
         "cmd": "reflect_call",
@@ -188788,6 +189427,18 @@
         },
         "waitS": 1,
         "note": "on: throws unless the Sim left the park, the line counter moved and nothing is half built"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarStackCheck",
+          "args": [
+            "farsimt3"
+          ]
+        },
+        "waitS": 1,
+        "mustMatch": "^farsimt3 result \\(switch on\\): (?![\\s\\S]*errors \\d+=[1-9])",
+        "note": "#977 counters: logs \"farsimt3 result (switch on|off): ...\" (FarObjChecks.cs) and fails on any errors counter above 0"
       }
     ],
     "cleanup": [
@@ -188805,6 +189456,34 @@
   },
   {
     "id": "farsim-fs10-level",
+    "regexCases": {
+      "(?=[\\s\\S]*\"farsimt3\":false)": {
+        "match": [
+          "{\"farsimt3\":false,\"farobj\":true}"
+        ],
+        "noMatch": [
+          "{\"farsimt3\":true,\"farobj\":true}"
+        ]
+      },
+      "(?=[\\s\\S]*\"farsimt3\":true)": {
+        "match": [
+          "{\"farsimt3\":true,\"farobj\":true}"
+        ],
+        "noMatch": [
+          "{\"farsimt3\":false,\"farobj\":true}"
+        ]
+      },
+      "^farsimt3 result \\(switch on\\): (?![\\s\\S]*errors \\d+=[1-9])": {
+        "match": [
+          "farsimt3 result (switch on): applied 5150=1, errors 5155=0"
+        ],
+        "noMatch": [
+          "farsimt3 result (switch on): applied 5150=1, errors 5155=2",
+          "unknown far switch farsimt3",
+          "farsimt3 result (switch off): applied 5150=0, errors 5155=0"
+        ]
+      }
+    },
     "bug": "Contract line 4 / FS-8 (docs/355 §8.2): no career level change runs on a parked Sim",
     "fix": "ts3fixes FarSimCorrect.cs (FS-10 of docs/340 §6.3, harness checks) over the FS chain: FarInst (FS-5), FarSimOwn (FS-6), FarSimPark (FS-7), FarHoldSims (FS-8), FarSimLive (FS-9); switches farsim + farsimt3 + farhold (+ farsimdrift), all default off",
     "save": "Baseline-BP",
@@ -188821,7 +189500,8 @@
           "farsimdrift": false
         },
         "waitS": 2,
-        "note": "off arm: farsimt3 and farhold off (farsim on, shadow off)"
+        "note": "off arm: farsimt3 and farhold off (farsim on, shadow off)",
+        "mustMatch": "(?=[\\s\\S]*\"farsimt3\":false)"
       },
       {
         "cmd": "reflect_call",
@@ -188841,7 +189521,8 @@
           "farhold": true
         },
         "waitS": 1,
-        "note": "on arm: farsim + farsimt3 + farhold (docs/355 §5)"
+        "note": "on arm: farsim + farsimt3 + farhold (docs/355 §5)",
+        "mustMatch": "(?=[\\s\\S]*\"farsimt3\":true)"
       },
       {
         "cmd": "reflect_call",
@@ -188898,6 +189579,18 @@
         },
         "waitS": 1,
         "note": "on: throws unless the Sim left the park, the line counter moved and nothing is half built"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarStackCheck",
+          "args": [
+            "farsimt3"
+          ]
+        },
+        "waitS": 1,
+        "mustMatch": "^farsimt3 result \\(switch on\\): (?![\\s\\S]*errors \\d+=[1-9])",
+        "note": "#977 counters: logs \"farsimt3 result (switch on|off): ...\" (FarObjChecks.cs) and fails on any errors counter above 0"
       }
     ],
     "cleanup": [
@@ -188915,6 +189608,34 @@
   },
   {
     "id": "farsim-fs14-story",
+    "regexCases": {
+      "(?=[\\s\\S]*\"farsimt3\":false)(?=[\\s\\S]*\"farsimnraas\":false)": {
+        "match": [
+          "{\"farsimt3\":false,\"farsimnraas\":false,\"farobj\":true}"
+        ],
+        "noMatch": [
+          "{\"farsimt3\":true,\"farsimnraas\":false,\"farobj\":true}"
+        ]
+      },
+      "(?=[\\s\\S]*\"farsimt3\":true)(?=[\\s\\S]*\"farsimnraas\":true)": {
+        "match": [
+          "{\"farsimt3\":true,\"farsimnraas\":true,\"farobj\":true}"
+        ],
+        "noMatch": [
+          "{\"farsimt3\":false,\"farsimnraas\":true,\"farobj\":true}"
+        ]
+      },
+      "^farsimnraas result \\(switch on\\): (?![\\s\\S]*errors \\d+=[1-9])": {
+        "match": [
+          "farsimnraas result (switch on): applied 5150=1, errors 5155=0"
+        ],
+        "noMatch": [
+          "farsimnraas result (switch on): applied 5150=1, errors 5155=2",
+          "unknown far switch farsimnraas",
+          "farsimnraas result (switch off): applied 5150=0, errors 5155=0"
+        ]
+      }
+    },
     "bug": "FS-14 (docs/355 §8.6): a story action (NRaas StoryProgression or EA story progression) must never act on a parked Sim behind the far machine: the Sim wakes first",
     "fix": "ts3fixes FarSimNraas.cs (FS-14 of docs/340 §6.3) + the FarSimCorrect.cs story line over the FS chain: FarInst (FS-5), FarSimOwn (FS-6), FarSimPark (FS-7), FarHoldSims (FS-8), FarSimLive (FS-9); switches farsim + farsimt3 + farhold + farsimnraas, all default off",
     "save": "Baseline-BP",
@@ -188932,7 +189653,8 @@
           "farsimnraas": false
         },
         "waitS": 2,
-        "note": "off arm: farsimt3, farhold and farsimnraas off (farsim on, shadow off)"
+        "note": "off arm: farsimt3, farhold and farsimnraas off (farsim on, shadow off)",
+        "mustMatch": "(?=[\\s\\S]*\"farsimt3\":false)(?=[\\s\\S]*\"farsimnraas\":false)"
       },
       {
         "cmd": "reflect_call",
@@ -188953,7 +189675,8 @@
           "farsimnraas": true
         },
         "waitS": 1,
-        "note": "on arm: farsim + farsimt3 + farhold + farsimnraas (docs/355 §5, §8.6)"
+        "note": "on arm: farsim + farsimt3 + farhold + farsimnraas (docs/355 §5, §8.6)",
+        "mustMatch": "(?=[\\s\\S]*\"farsimt3\":true)(?=[\\s\\S]*\"farsimnraas\":true)"
       },
       {
         "cmd": "reflect_call",
@@ -189010,6 +189733,18 @@
         },
         "waitS": 1,
         "note": "on: throws unless the Sim left the park, a story wake counted, ownerConflict and errors 0, nothing half built"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarStackCheck",
+          "args": [
+            "farsimnraas"
+          ]
+        },
+        "waitS": 1,
+        "mustMatch": "^farsimnraas result \\(switch on\\): (?![\\s\\S]*errors \\d+=[1-9])",
+        "note": "#977 counters: logs \"farsimnraas result (switch on|off): ...\" (FarObjChecks.cs) and fails on any errors counter above 0"
       }
     ],
     "cleanup": [
@@ -189028,6 +189763,34 @@
   },
   {
     "id": "farsim-fs10-push",
+    "regexCases": {
+      "(?=[\\s\\S]*\"farsimt3\":false)": {
+        "match": [
+          "{\"farsimt3\":false,\"farobj\":true}"
+        ],
+        "noMatch": [
+          "{\"farsimt3\":true,\"farobj\":true}"
+        ]
+      },
+      "(?=[\\s\\S]*\"farsimt3\":true)": {
+        "match": [
+          "{\"farsimt3\":true,\"farobj\":true}"
+        ],
+        "noMatch": [
+          "{\"farsimt3\":false,\"farobj\":true}"
+        ]
+      },
+      "^farsimt3 result \\(switch on\\): (?![\\s\\S]*errors \\d+=[1-9])": {
+        "match": [
+          "farsimt3 result (switch on): applied 5150=1, errors 5155=0"
+        ],
+        "noMatch": [
+          "farsimt3 result (switch on): applied 5150=1, errors 5155=2",
+          "unknown far switch farsimt3",
+          "farsimt3 result (switch off): applied 5150=0, errors 5155=0"
+        ]
+      }
+    },
     "bug": "eaPush (docs/355 §3.2, §8.2): an interaction EA adds to a parked Sim wakes its task; the Sim restores inline and runs it",
     "fix": "ts3fixes FarSimCorrect.cs (FS-10 of docs/340 §6.3, harness checks) over the FS chain: FarInst (FS-5), FarSimOwn (FS-6), FarSimPark (FS-7), FarHoldSims (FS-8), FarSimLive (FS-9); switches farsim + farsimt3 + farhold (+ farsimdrift), all default off",
     "save": "Baseline-BP",
@@ -189044,7 +189807,8 @@
           "farsimdrift": false
         },
         "waitS": 2,
-        "note": "off arm: farsimt3 and farhold off (farsim on, shadow off)"
+        "note": "off arm: farsimt3 and farhold off (farsim on, shadow off)",
+        "mustMatch": "(?=[\\s\\S]*\"farsimt3\":false)"
       },
       {
         "cmd": "reflect_call",
@@ -189064,7 +189828,8 @@
           "farhold": true
         },
         "waitS": 1,
-        "note": "on arm: farsim + farsimt3 + farhold (docs/355 §5)"
+        "note": "on arm: farsim + farsimt3 + farhold (docs/355 §5)",
+        "mustMatch": "(?=[\\s\\S]*\"farsimt3\":true)"
       },
       {
         "cmd": "reflect_call",
@@ -189121,6 +189886,18 @@
         },
         "waitS": 1,
         "note": "on: throws unless the Sim left the park, the line counter moved and nothing is half built"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarStackCheck",
+          "args": [
+            "farsimt3"
+          ]
+        },
+        "waitS": 1,
+        "mustMatch": "^farsimt3 result \\(switch on\\): (?![\\s\\S]*errors \\d+=[1-9])",
+        "note": "#977 counters: logs \"farsimt3 result (switch on|off): ...\" (FarObjChecks.cs) and fails on any errors counter above 0"
       }
     ],
     "cleanup": [
@@ -189138,6 +189915,34 @@
   },
   {
     "id": "farsim-fs10-camera",
+    "regexCases": {
+      "(?=[\\s\\S]*\"farsimt3\":false)": {
+        "match": [
+          "{\"farsimt3\":false,\"farobj\":true}"
+        ],
+        "noMatch": [
+          "{\"farsimt3\":true,\"farobj\":true}"
+        ]
+      },
+      "(?=[\\s\\S]*\"farsimt3\":true)": {
+        "match": [
+          "{\"farsimt3\":true,\"farobj\":true}"
+        ],
+        "noMatch": [
+          "{\"farsimt3\":false,\"farobj\":true}"
+        ]
+      },
+      "^farsimt3 result \\(switch on\\): (?![\\s\\S]*errors \\d+=[1-9])": {
+        "match": [
+          "farsimt3 result (switch on): applied 5150=1, errors 5155=0"
+        ],
+        "noMatch": [
+          "farsimt3 result (switch on): applied 5150=1, errors 5155=2",
+          "unknown far switch farsimt3",
+          "farsimt3 result (switch off): applied 5150=0, errors 5155=0"
+        ]
+      }
+    },
     "bug": "Observation U8 (docs/342 §3, docs/345 §4.2 rule 3): a camera jump to a far Sim makes it go live",
     "fix": "ts3fixes FarSimCorrect.cs (FS-10 of docs/340 §6.3, harness checks) over the FS chain: FarInst (FS-5), FarSimOwn (FS-6), FarSimPark (FS-7), FarHoldSims (FS-8), FarSimLive (FS-9); switches farsim + farsimt3 + farhold (+ farsimdrift), all default off",
     "save": "Baseline-BP",
@@ -189154,7 +189959,8 @@
           "farsimdrift": false
         },
         "waitS": 2,
-        "note": "off arm: farsimt3 and farhold off (farsim on, shadow off)"
+        "note": "off arm: farsimt3 and farhold off (farsim on, shadow off)",
+        "mustMatch": "(?=[\\s\\S]*\"farsimt3\":false)"
       },
       {
         "cmd": "reflect_call",
@@ -189174,7 +189980,8 @@
           "farhold": true
         },
         "waitS": 1,
-        "note": "on arm: farsim + farsimt3 + farhold (docs/355 §5)"
+        "note": "on arm: farsim + farsimt3 + farhold (docs/355 §5)",
+        "mustMatch": "(?=[\\s\\S]*\"farsimt3\":true)"
       },
       {
         "cmd": "reflect_call",
@@ -189231,6 +190038,18 @@
         },
         "waitS": 1,
         "note": "on: throws unless the Sim left the park, the line counter moved and nothing is half built"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarStackCheck",
+          "args": [
+            "farsimt3"
+          ]
+        },
+        "waitS": 1,
+        "mustMatch": "^farsimt3 result \\(switch on\\): (?![\\s\\S]*errors \\d+=[1-9])",
+        "note": "#977 counters: logs \"farsimt3 result (switch on|off): ...\" (FarObjChecks.cs) and fails on any errors counter above 0"
       }
     ],
     "cleanup": [
@@ -189248,6 +190067,34 @@
   },
   {
     "id": "farsim-fs10-follow",
+    "regexCases": {
+      "(?=[\\s\\S]*\"farsimt3\":false)": {
+        "match": [
+          "{\"farsimt3\":false,\"farobj\":true}"
+        ],
+        "noMatch": [
+          "{\"farsimt3\":true,\"farobj\":true}"
+        ]
+      },
+      "(?=[\\s\\S]*\"farsimt3\":true)": {
+        "match": [
+          "{\"farsimt3\":true,\"farobj\":true}"
+        ],
+        "noMatch": [
+          "{\"farsimt3\":false,\"farobj\":true}"
+        ]
+      },
+      "^farsimt3 result \\(switch on\\): (?![\\s\\S]*errors \\d+=[1-9])": {
+        "match": [
+          "farsimt3 result (switch on): applied 5150=1, errors 5155=0"
+        ],
+        "noMatch": [
+          "farsimt3 result (switch on): applied 5150=1, errors 5155=2",
+          "unknown far switch farsimt3",
+          "farsimt3 result (switch off): applied 5150=0, errors 5155=0"
+        ]
+      }
+    },
     "bug": "Observation U8 (docs/342 §3): a Sim the camera follows is never far (FS-9 Camera.FollowSim hook)",
     "fix": "ts3fixes FarSimCorrect.cs (FS-10 of docs/340 §6.3, harness checks) over the FS chain: FarInst (FS-5), FarSimOwn (FS-6), FarSimPark (FS-7), FarHoldSims (FS-8), FarSimLive (FS-9); switches farsim + farsimt3 + farhold (+ farsimdrift), all default off",
     "save": "Baseline-BP",
@@ -189264,7 +190111,8 @@
           "farsimdrift": false
         },
         "waitS": 2,
-        "note": "off arm: farsimt3 and farhold off (farsim on, shadow off)"
+        "note": "off arm: farsimt3 and farhold off (farsim on, shadow off)",
+        "mustMatch": "(?=[\\s\\S]*\"farsimt3\":false)"
       },
       {
         "cmd": "reflect_call",
@@ -189284,7 +190132,8 @@
           "farhold": true
         },
         "waitS": 1,
-        "note": "on arm: farsim + farsimt3 + farhold (docs/355 §5)"
+        "note": "on arm: farsim + farsimt3 + farhold (docs/355 §5)",
+        "mustMatch": "(?=[\\s\\S]*\"farsimt3\":true)"
       },
       {
         "cmd": "reflect_call",
@@ -189341,6 +190190,18 @@
         },
         "waitS": 1,
         "note": "on: throws unless the Sim left the park, the line counter moved and nothing is half built"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarStackCheck",
+          "args": [
+            "farsimt3"
+          ]
+        },
+        "waitS": 1,
+        "mustMatch": "^farsimt3 result \\(switch on\\): (?![\\s\\S]*errors \\d+=[1-9])",
+        "note": "#977 counters: logs \"farsimt3 result (switch on|off): ...\" (FarObjChecks.cs) and fails on any errors counter above 0"
       }
     ],
     "cleanup": [
@@ -189358,6 +190219,34 @@
   },
   {
     "id": "farsim-fs10-contact",
+    "regexCases": {
+      "(?=[\\s\\S]*\"farsimt3\":false)": {
+        "match": [
+          "{\"farsimt3\":false,\"farobj\":true}"
+        ],
+        "noMatch": [
+          "{\"farsimt3\":true,\"farobj\":true}"
+        ]
+      },
+      "(?=[\\s\\S]*\"farsimt3\":true)": {
+        "match": [
+          "{\"farsimt3\":true,\"farobj\":true}"
+        ],
+        "noMatch": [
+          "{\"farsimt3\":false,\"farobj\":true}"
+        ]
+      },
+      "^farsimt3 result \\(switch on\\): (?![\\s\\S]*errors \\d+=[1-9])": {
+        "match": [
+          "farsimt3 result (switch on): applied 5150=1, errors 5155=0"
+        ],
+        "noMatch": [
+          "farsimt3 result (switch on): applied 5150=1, errors 5155=2",
+          "unknown far switch farsimt3",
+          "farsimt3 result (switch off): applied 5150=0, errors 5155=0"
+        ]
+      }
+    },
     "bug": "Near trigger (docs/345 §4.2 rule 3): a household Sim starting an interaction with a far Sim makes it go live",
     "fix": "ts3fixes FarSimCorrect.cs (FS-10 of docs/340 §6.3, harness checks) over the FS chain: FarInst (FS-5), FarSimOwn (FS-6), FarSimPark (FS-7), FarHoldSims (FS-8), FarSimLive (FS-9); switches farsim + farsimt3 + farhold (+ farsimdrift), all default off",
     "save": "Baseline-BP",
@@ -189374,7 +190263,8 @@
           "farsimdrift": false
         },
         "waitS": 2,
-        "note": "off arm: farsimt3 and farhold off (farsim on, shadow off)"
+        "note": "off arm: farsimt3 and farhold off (farsim on, shadow off)",
+        "mustMatch": "(?=[\\s\\S]*\"farsimt3\":false)"
       },
       {
         "cmd": "reflect_call",
@@ -189394,7 +190284,8 @@
           "farhold": true
         },
         "waitS": 1,
-        "note": "on arm: farsim + farsimt3 + farhold (docs/355 §5)"
+        "note": "on arm: farsim + farsimt3 + farhold (docs/355 §5)",
+        "mustMatch": "(?=[\\s\\S]*\"farsimt3\":true)"
       },
       {
         "cmd": "reflect_call",
@@ -189451,6 +190342,18 @@
         },
         "waitS": 1,
         "note": "on: throws unless the Sim left the park, the line counter moved and nothing is half built"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarStackCheck",
+          "args": [
+            "farsimt3"
+          ]
+        },
+        "waitS": 1,
+        "mustMatch": "^farsimt3 result \\(switch on\\): (?![\\s\\S]*errors \\d+=[1-9])",
+        "note": "#977 counters: logs \"farsimt3 result (switch on|off): ...\" (FarObjChecks.cs) and fails on any errors counter above 0"
       }
     ],
     "cleanup": [
@@ -189468,6 +190371,34 @@
   },
   {
     "id": "farsim-fs10-travel",
+    "regexCases": {
+      "(?=[\\s\\S]*\"farsimt3\":false)": {
+        "match": [
+          "{\"farsimt3\":false,\"farobj\":true}"
+        ],
+        "noMatch": [
+          "{\"farsimt3\":true,\"farobj\":true}"
+        ]
+      },
+      "(?=[\\s\\S]*\"farsimt3\":true)": {
+        "match": [
+          "{\"farsimt3\":true,\"farobj\":true}"
+        ],
+        "noMatch": [
+          "{\"farsimt3\":false,\"farobj\":true}"
+        ]
+      },
+      "^farsimt3 result \\(switch on\\): (?![\\s\\S]*errors \\d+=[1-9])": {
+        "match": [
+          "farsimt3 result (switch on): applied 5150=1, errors 5155=0"
+        ],
+        "noMatch": [
+          "farsimt3 result (switch on): applied 5150=1, errors 5155=2",
+          "unknown far switch farsimt3",
+          "farsimt3 result (switch off): applied 5150=0, errors 5155=0"
+        ]
+      }
+    },
     "bug": "Travel (docs/355 §3.4): no Sim may stay parked when EA saves the home world for travel",
     "fix": "ts3fixes FarSimCorrect.cs (FS-10 of docs/340 §6.3, harness checks) over the FS chain: FarInst (FS-5), FarSimOwn (FS-6), FarSimPark (FS-7), FarHoldSims (FS-8), FarSimLive (FS-9); switches farsim + farsimt3 + farhold (+ farsimdrift), all default off",
     "save": "Baseline-BP",
@@ -189484,7 +190415,8 @@
           "farsimdrift": false
         },
         "waitS": 2,
-        "note": "off arm: farsimt3 and farhold off (farsim on, shadow off)"
+        "note": "off arm: farsimt3 and farhold off (farsim on, shadow off)",
+        "mustMatch": "(?=[\\s\\S]*\"farsimt3\":false)"
       },
       {
         "cmd": "reflect_call",
@@ -189504,7 +190436,8 @@
           "farhold": true
         },
         "waitS": 1,
-        "note": "on arm: farsim + farsimt3 + farhold (docs/355 §5)"
+        "note": "on arm: farsim + farsimt3 + farhold (docs/355 §5)",
+        "mustMatch": "(?=[\\s\\S]*\"farsimt3\":true)"
       },
       {
         "cmd": "reflect_call",
@@ -189561,6 +190494,18 @@
         },
         "waitS": 1,
         "note": "on: throws unless the Sim left the park, the line counter moved and nothing is half built"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarStackCheck",
+          "args": [
+            "farsimt3"
+          ]
+        },
+        "waitS": 1,
+        "mustMatch": "^farsimt3 result \\(switch on\\): (?![\\s\\S]*errors \\d+=[1-9])",
+        "note": "#977 counters: logs \"farsimt3 result (switch on|off): ...\" (FarObjChecks.cs) and fails on any errors counter above 0"
       }
     ],
     "cleanup": [
@@ -189578,6 +190523,34 @@
   },
   {
     "id": "farsim-fs10-drift",
+    "regexCases": {
+      "(?=[\\s\\S]*\"farsimt3\":false)": {
+        "match": [
+          "{\"farsimt3\":false,\"farobj\":true}"
+        ],
+        "noMatch": [
+          "{\"farsimt3\":true,\"farobj\":true}"
+        ]
+      },
+      "(?=[\\s\\S]*\"farsimt3\":true)": {
+        "match": [
+          "{\"farsimt3\":true,\"farobj\":true}"
+        ],
+        "noMatch": [
+          "{\"farsimt3\":false,\"farobj\":true}"
+        ]
+      },
+      "^farsimt3 result \\(switch on\\): (?![\\s\\S]*errors \\d+=[1-9])": {
+        "match": [
+          "farsimt3 result (switch on): applied 5150=1, errors 5155=0"
+        ],
+        "noMatch": [
+          "farsimt3 result (switch on): applied 5150=1, errors 5155=2",
+          "unknown far switch farsimt3",
+          "farsimt3 result (switch off): applied 5150=0, errors 5155=0"
+        ]
+      }
+    },
     "bug": "Contract line 5 (docs/355 §4, docs/345 §6.4): drift through EA setters only, never a household relationship (driftHousehold 0)",
     "fix": "ts3fixes FarSimCorrect.cs (FS-10 of docs/340 §6.3, harness checks) over the FS chain: FarInst (FS-5), FarSimOwn (FS-6), FarSimPark (FS-7), FarHoldSims (FS-8), FarSimLive (FS-9); switches farsim + farsimt3 + farhold (+ farsimdrift), all default off",
     "save": "Baseline-BP",
@@ -189594,7 +190567,8 @@
           "farsimdrift": false
         },
         "waitS": 2,
-        "note": "off arm: farsimt3 and farhold off (farsim on, shadow off)"
+        "note": "off arm: farsimt3 and farhold off (farsim on, shadow off)",
+        "mustMatch": "(?=[\\s\\S]*\"farsimt3\":false)"
       },
       {
         "cmd": "reflect_call",
@@ -189615,7 +190589,8 @@
           "farsimdrift": true
         },
         "waitS": 1,
-        "note": "on arm: farsim + farsimt3 + farhold + farsimdrift (docs/355 §5)"
+        "note": "on arm: farsim + farsimt3 + farhold + farsimdrift (docs/355 §5)",
+        "mustMatch": "(?=[\\s\\S]*\"farsimt3\":true)"
       },
       {
         "cmd": "reflect_call",
@@ -189688,6 +190663,18 @@
         },
         "waitS": 1,
         "note": "on: throws unless no drift write reached a player pair and nothing is half built"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarStackCheck",
+          "args": [
+            "farsimt3"
+          ]
+        },
+        "waitS": 1,
+        "mustMatch": "^farsimt3 result \\(switch on\\): (?![\\s\\S]*errors \\d+=[1-9])",
+        "note": "#977 counters: logs \"farsimt3 result (switch on|off): ...\" (FarObjChecks.cs) and fails on any errors counter above 0"
       }
     ],
     "cleanup": [
@@ -189705,6 +190692,34 @@
   },
   {
     "id": "farsim-fs10-save-rt",
+    "regexCases": {
+      "(?=[\\s\\S]*\"farsimt3\":false)": {
+        "match": [
+          "{\"farsimt3\":false,\"farobj\":true}"
+        ],
+        "noMatch": [
+          "{\"farsimt3\":true,\"farobj\":true}"
+        ]
+      },
+      "(?=[\\s\\S]*\"farsimt3\":true)": {
+        "match": [
+          "{\"farsimt3\":true,\"farobj\":true}"
+        ],
+        "noMatch": [
+          "{\"farsimt3\":false,\"farobj\":true}"
+        ]
+      },
+      "^farsimt3 result \\(switch on\\): (?![\\s\\S]*errors \\d+=[1-9])": {
+        "match": [
+          "farsimt3 result (switch on): applied 5150=1, errors 5155=0"
+        ],
+        "noMatch": [
+          "farsimt3 result (switch on): applied 5150=1, errors 5155=2",
+          "unknown far switch farsimt3",
+          "farsimt3 result (switch off): applied 5150=0, errors 5155=0"
+        ]
+      }
+    },
     "bug": "Full-save round trip (docs/355 §3.4, G5): no task saved inside our sleep, nothing far in the .sims3, every Sim live after the load",
     "fix": "ts3fixes FarSimCorrect.cs (FS-10 of docs/340 §6.3, harness checks) over the FS chain: FarInst (FS-5), FarSimOwn (FS-6), FarSimPark (FS-7), FarHoldSims (FS-8), FarSimLive (FS-9); switches farsim + farsimt3 + farhold (+ farsimdrift), all default off",
     "save": "Baseline-BP",
@@ -189721,7 +190736,8 @@
           "farsimdrift": false
         },
         "waitS": 2,
-        "note": "off arm: farsimt3 and farhold off (farsim on, shadow off)"
+        "note": "off arm: farsimt3 and farhold off (farsim on, shadow off)",
+        "mustMatch": "(?=[\\s\\S]*\"farsimt3\":false)"
       },
       {
         "cmd": "reflect_call",
@@ -189760,7 +190776,8 @@
           "farhold": true
         },
         "waitS": 1,
-        "note": "on arm: farsim + farsimt3 + farhold (docs/355 §5)"
+        "note": "on arm: farsim + farsimt3 + farhold (docs/355 §5)",
+        "mustMatch": "(?=[\\s\\S]*\"farsimt3\":true)"
       },
       {
         "cmd": "reflect_call",
@@ -189864,6 +190881,18 @@
         },
         "waitS": 1,
         "note": "on: throws unless nothing is parked, owned or far after the load"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarStackCheck",
+          "args": [
+            "farsimt3"
+          ]
+        },
+        "waitS": 1,
+        "mustMatch": "^farsimt3 result \\(switch on\\): (?![\\s\\S]*errors \\d+=[1-9])",
+        "note": "#977 counters: logs \"farsimt3 result (switch on|off): ...\" (FarObjChecks.cs) and fails on any errors counter above 0"
       }
     ],
     "cleanup": [
@@ -189881,6 +190910,34 @@
   },
   {
     "id": "farsim-fs10-household",
+    "regexCases": {
+      "(?=[\\s\\S]*\"farsimt3\":false)": {
+        "match": [
+          "{\"farsimt3\":false,\"farobj\":true}"
+        ],
+        "noMatch": [
+          "{\"farsimt3\":true,\"farobj\":true}"
+        ]
+      },
+      "(?=[\\s\\S]*\"farsimt3\":true)": {
+        "match": [
+          "{\"farsimt3\":true,\"farobj\":true}"
+        ],
+        "noMatch": [
+          "{\"farsimt3\":false,\"farobj\":true}"
+        ]
+      },
+      "^farsimt3 result \\(switch on\\): (?![\\s\\S]*errors \\d+=[1-9])": {
+        "match": [
+          "farsimt3 result (switch on): applied 5150=1, errors 5155=0"
+        ],
+        "noMatch": [
+          "farsimt3 result (switch on): applied 5150=1, errors 5155=2",
+          "unknown far switch farsimt3",
+          "farsimt3 result (switch off): applied 5150=0, errors 5155=0"
+        ]
+      }
+    },
     "bug": "Household, selected and unknown-scope Sims are never far (docs/345 V2, AGENTS.md household rule), also with HouseholdToo=1",
     "fix": "ts3fixes FarSimCorrect.cs (FS-10 of docs/340 §6.3, harness checks) over the FS chain: FarInst (FS-5), FarSimOwn (FS-6), FarSimPark (FS-7), FarHoldSims (FS-8), FarSimLive (FS-9); switches farsim + farsimt3 + farhold (+ farsimdrift), all default off",
     "save": "Baseline-BP",
@@ -189897,7 +190954,8 @@
           "farsimdrift": false
         },
         "waitS": 2,
-        "note": "off arm: farsimt3 and farhold off (farsim on, shadow off)"
+        "note": "off arm: farsimt3 and farhold off (farsim on, shadow off)",
+        "mustMatch": "(?=[\\s\\S]*\"farsimt3\":false)"
       },
       {
         "cmd": "reflect_call",
@@ -189917,7 +190975,8 @@
           "farhold": true
         },
         "waitS": 1,
-        "note": "on arm: farsim + farsimt3 + farhold (docs/355 §5)"
+        "note": "on arm: farsim + farsimt3 + farhold (docs/355 §5)",
+        "mustMatch": "(?=[\\s\\S]*\"farsimt3\":true)"
       },
       {
         "cmd": "reflect_call",
@@ -189974,6 +191033,18 @@
         },
         "waitS": 1,
         "note": "on: must-be-0 counters"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarStackCheck",
+          "args": [
+            "farsimt3"
+          ]
+        },
+        "waitS": 1,
+        "mustMatch": "^farsimt3 result \\(switch on\\): (?![\\s\\S]*errors \\d+=[1-9])",
+        "note": "#977 counters: logs \"farsimt3 result (switch on|off): ...\" (FarObjChecks.cs) and fails on any errors counter above 0"
       }
     ],
     "cleanup": [
@@ -189991,6 +191062,32 @@
   },
   {
     "id": "farsim-fs11-sweep",
+    "regexCases": {
+      "(?=[\\s\\S]*\"farsimt3\":false)(?=[\\s\\S]*\"farsimring\":false)(?=[\\s\\S]*\"farsimplace\":false)": {
+        "match": [
+          "{\"farsimt3\":false,\"farsimring\":false,\"farsimplace\":false,\"farobj\":true}"
+        ],
+        "noMatch": [
+          "{\"farsimt3\":true,\"farsimring\":false,\"farsimplace\":false,\"farobj\":true}"
+        ]
+      },
+      "(?=[\\s\\S]*\"farsimt3\":true)(?=[\\s\\S]*\"farsimring\":true)": {
+        "match": [
+          "{\"farsimt3\":true,\"farsimring\":true,\"farobj\":true}"
+        ],
+        "noMatch": [
+          "{\"farsimt3\":false,\"farsimring\":true,\"farobj\":true}"
+        ]
+      },
+      "farsimring result \\(switch on\\)": {
+        "match": [
+          "farsimring result (switch on): applied 4804=12, files 4805=1, stops 4806=0, errors n/a"
+        ],
+        "noMatch": [
+          "unknown far switch farsimring"
+        ]
+      }
+    },
     "bug": "Far-Sim boundary (docs/355 §2.5): a Sim at the edge of the radii must never flap between far and live while viewers cross back and forth",
     "fix": "ts3fixes FarSimRing.cs / FarSimRingCore.cs (FS-11 of docs/340 §6.3, docs/355 §2) over FS-5..FS-10; switches farsim + farsimt3 + farhold + farsimring (+ farsimplace), all default off",
     "save": "Baseline-BP",
@@ -190008,7 +191105,8 @@
           "farsimplace": false
         },
         "waitS": 2,
-        "note": "off arm: farsimt3, farhold and farsimring off (farsim on, shadow off)"
+        "note": "off arm: farsimt3, farhold and farsimring off (farsim on, shadow off)",
+        "mustMatch": "(?=[\\s\\S]*\"farsimt3\":false)(?=[\\s\\S]*\"farsimring\":false)(?=[\\s\\S]*\"farsimplace\":false)"
       },
       {
         "cmd": "reflect_call",
@@ -190029,7 +191127,8 @@
           "farsimring": true
         },
         "waitS": 1,
-        "note": "on arm: farsim + farsimt3 + farhold + farsimring (docs/355 §5)"
+        "note": "on arm: farsim + farsimt3 + farhold + farsimring (docs/355 §5)",
+        "mustMatch": "(?=[\\s\\S]*\"farsimt3\":true)(?=[\\s\\S]*\"farsimring\":true)"
       },
       {
         "cmd": "reflect_call",
@@ -190196,6 +191295,18 @@
         },
         "waitS": 1,
         "note": "on: throws unless ring go-lives > 0, flap 0, late on screen 0, budget over 0, nothing half built"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarStackCheck",
+          "args": [
+            "farsimring"
+          ]
+        },
+        "waitS": 1,
+        "mustMatch": "farsimring result \\(switch on\\)",
+        "note": "#977 counters: logs \"farsimring result (switch on|off): ...\" (FarObjChecks.cs) and fails on any errors counter above 0"
       }
     ],
     "cleanup": [
@@ -190214,6 +191325,34 @@
   },
   {
     "id": "farsim-fs11-place",
+    "regexCases": {
+      "(?=[\\s\\S]*\"farsimt3\":false)(?=[\\s\\S]*\"farsimring\":false)(?=[\\s\\S]*\"farsimplace\":false)": {
+        "match": [
+          "{\"farsimt3\":false,\"farsimring\":false,\"farsimplace\":false,\"farobj\":true}"
+        ],
+        "noMatch": [
+          "{\"farsimt3\":true,\"farsimring\":false,\"farsimplace\":false,\"farobj\":true}"
+        ]
+      },
+      "(?=[\\s\\S]*\"farsimt3\":true)(?=[\\s\\S]*\"farsimring\":true)(?=[\\s\\S]*\"farsimplace\":true)": {
+        "match": [
+          "{\"farsimt3\":true,\"farsimring\":true,\"farsimplace\":true,\"farobj\":true}"
+        ],
+        "noMatch": [
+          "{\"farsimt3\":false,\"farsimring\":true,\"farsimplace\":true,\"farobj\":true}"
+        ]
+      },
+      "^farsimplace result \\(switch on\\): (?![\\s\\S]*errors \\d+=[1-9])": {
+        "match": [
+          "farsimplace result (switch on): applied 5150=1, errors 5155=0"
+        ],
+        "noMatch": [
+          "farsimplace result (switch on): applied 5150=1, errors 5155=2",
+          "unknown far switch farsimplace",
+          "farsimplace result (switch off): applied 5150=0, errors 5155=0"
+        ]
+      }
+    },
     "bug": "Place of F(t) (docs/355 §8.1 line 2): a restored Sim stands where EA left it, not at the model place",
     "fix": "ts3fixes FarSimRing.cs / FarSimRingCore.cs (FS-11 of docs/340 §6.3, docs/355 §2) over FS-5..FS-10; switches farsim + farsimt3 + farhold + farsimring (+ farsimplace), all default off; farsimplace (default off): move to the place lot through EA placement before the unpark, never onto a lot a household owns",
     "save": "Baseline-BP",
@@ -190231,7 +191370,8 @@
           "farsimplace": false
         },
         "waitS": 2,
-        "note": "off arm: farsimt3, farhold and farsimring off (farsim on, shadow off)"
+        "note": "off arm: farsimt3, farhold and farsimring off (farsim on, shadow off)",
+        "mustMatch": "(?=[\\s\\S]*\"farsimt3\":false)(?=[\\s\\S]*\"farsimring\":false)(?=[\\s\\S]*\"farsimplace\":false)"
       },
       {
         "cmd": "reflect_call",
@@ -190253,7 +191393,8 @@
           "farsimplace": true
         },
         "waitS": 1,
-        "note": "on arm: farsim + farsimt3 + farhold + farsimring (docs/355 §5)"
+        "note": "on arm: farsim + farsimt3 + farhold + farsimring (docs/355 §5)",
+        "mustMatch": "(?=[\\s\\S]*\"farsimt3\":true)(?=[\\s\\S]*\"farsimring\":true)(?=[\\s\\S]*\"farsimplace\":true)"
       },
       {
         "cmd": "reflect_call",
@@ -190332,6 +191473,18 @@
         },
         "waitS": 2,
         "note": "camera home"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarStackCheck",
+          "args": [
+            "farsimplace"
+          ]
+        },
+        "waitS": 1,
+        "mustMatch": "^farsimplace result \\(switch on\\): (?![\\s\\S]*errors \\d+=[1-9])",
+        "note": "#977 counters: logs \"farsimplace result (switch on|off): ...\" (FarObjChecks.cs) and fails on any errors counter above 0"
       }
     ],
     "cleanup": [
@@ -190350,6 +191503,34 @@
   },
   {
     "id": "farsim-fs16-placeholder",
+    "regexCases": {
+      "(?=[\\s\\S]*\"farsimt3\":false)(?=[\\s\\S]*\"farsimt4\":false)": {
+        "match": [
+          "{\"farsimt3\":false,\"farsimt4\":false,\"farobj\":true}"
+        ],
+        "noMatch": [
+          "{\"farsimt3\":true,\"farsimt4\":false,\"farobj\":true}"
+        ]
+      },
+      "(?=[\\s\\S]*\"farsimt3\":true)(?=[\\s\\S]*\"farsimt4\":true)": {
+        "match": [
+          "{\"farsimt3\":true,\"farsimt4\":true,\"farobj\":true}"
+        ],
+        "noMatch": [
+          "{\"farsimt3\":false,\"farsimt4\":true,\"farobj\":true}"
+        ]
+      },
+      "^farsimt4 result \\(switch on\\): (?![\\s\\S]*errors \\d+=[1-9])": {
+        "match": [
+          "farsimt4 result (switch on): applied 5150=1, errors 5155=0"
+        ],
+        "noMatch": [
+          "farsimt4 result (switch on): applied 5150=1, errors 5155=2",
+          "unknown far switch farsimt4",
+          "farsimt4 result (switch off): applied 5150=0, errors 5155=0"
+        ]
+      }
+    },
     "bug": "FS-16 (docs/355 §8.7): a far parked NPC resident becomes a T4 placeholder (Sim object destroyed, SimDescription kept, EA Sim.Placeholder on the home lot) and comes back through EA's Placeholder.Rematerialize when a viewer comes near",
     "fix": "ts3fixes FarSimT4.cs / FarSimT4Core.cs (FS-16 of docs/340 §6.5, docs/355 §8.7, PENDING RX-9 sign-off) over the FS chain: FarInst (FS-5), FarSimOwn (FS-6), FarSimPark (FS-7), FarHoldSims (FS-8), FarSimLive (FS-9), FarSimNraas (FS-14); switches farsim + farsimt3 + farhold + farsimt4, all default off",
     "save": "Baseline-BP",
@@ -190367,7 +191548,8 @@
           "farsimt4": false
         },
         "waitS": 2,
-        "note": "off arm: farsimt3, farhold and farsimt4 off (farsim on, shadow off)"
+        "note": "off arm: farsimt3, farhold and farsimt4 off (farsim on, shadow off)",
+        "mustMatch": "(?=[\\s\\S]*\"farsimt3\":false)(?=[\\s\\S]*\"farsimt4\":false)"
       },
       {
         "cmd": "reflect_call",
@@ -190388,7 +191570,8 @@
           "farsimt4": true
         },
         "waitS": 1,
-        "note": "on arm: farsim + farsimt3 + farhold + farsimt4 (docs/355 §8.7)"
+        "note": "on arm: farsim + farsimt3 + farhold + farsimt4 (docs/355 §8.7)",
+        "mustMatch": "(?=[\\s\\S]*\"farsimt3\":true)(?=[\\s\\S]*\"farsimt4\":true)"
       },
       {
         "cmd": "reflect_call",
@@ -190475,6 +191658,18 @@
         },
         "waitS": 1,
         "note": "on: throws unless the description has a live Sim again, the approach wake counted, conflicts and errors 0"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarStackCheck",
+          "args": [
+            "farsimt4"
+          ]
+        },
+        "waitS": 1,
+        "mustMatch": "^farsimt4 result \\(switch on\\): (?![\\s\\S]*errors \\d+=[1-9])",
+        "note": "#977 counters: logs \"farsimt4 result (switch on|off): ...\" (FarObjChecks.cs) and fails on any errors counter above 0"
       }
     ],
     "cleanup": [
@@ -190493,6 +191688,34 @@
   },
   {
     "id": "farsim-fs16-level",
+    "regexCases": {
+      "(?=[\\s\\S]*\"farsimt3\":false)(?=[\\s\\S]*\"farsimt4\":false)": {
+        "match": [
+          "{\"farsimt3\":false,\"farsimt4\":false,\"farobj\":true}"
+        ],
+        "noMatch": [
+          "{\"farsimt3\":true,\"farsimt4\":false,\"farobj\":true}"
+        ]
+      },
+      "(?=[\\s\\S]*\"farsimt3\":true)(?=[\\s\\S]*\"farsimt4\":true)": {
+        "match": [
+          "{\"farsimt3\":true,\"farsimt4\":true,\"farobj\":true}"
+        ],
+        "noMatch": [
+          "{\"farsimt3\":false,\"farsimt4\":true,\"farobj\":true}"
+        ]
+      },
+      "^farsimt4 result \\(switch on\\): (?![\\s\\S]*errors \\d+=[1-9])": {
+        "match": [
+          "farsimt4 result (switch on): applied 5150=1, errors 5155=0"
+        ],
+        "noMatch": [
+          "farsimt4 result (switch on): applied 5150=1, errors 5155=2",
+          "unknown far switch farsimt4",
+          "farsimt4 result (switch off): applied 5150=0, errors 5155=0"
+        ]
+      }
+    },
     "bug": "FS-16 (docs/922 §4.3 rule 1, docs/901 §3.2 C-b .. C-h): EA must never run a career level change on a description with no Sim; a placeholder is rebuilt first",
     "fix": "ts3fixes FarSimT4.cs / FarSimT4Core.cs (FS-16 of docs/340 §6.5, docs/355 §8.7, PENDING RX-9 sign-off) over the FS chain: FarInst (FS-5), FarSimOwn (FS-6), FarSimPark (FS-7), FarHoldSims (FS-8), FarSimLive (FS-9), FarSimNraas (FS-14); switches farsim + farsimt3 + farhold + farsimt4, all default off",
     "save": "Baseline-BP",
@@ -190510,7 +191733,8 @@
           "farsimt4": false
         },
         "waitS": 2,
-        "note": "off arm: farsimt3, farhold and farsimt4 off (farsim on, shadow off)"
+        "note": "off arm: farsimt3, farhold and farsimt4 off (farsim on, shadow off)",
+        "mustMatch": "(?=[\\s\\S]*\"farsimt3\":false)(?=[\\s\\S]*\"farsimt4\":false)"
       },
       {
         "cmd": "reflect_call",
@@ -190531,7 +191755,8 @@
           "farsimt4": true
         },
         "waitS": 1,
-        "note": "on arm: farsim + farsimt3 + farhold + farsimt4 (docs/355 §8.7)"
+        "note": "on arm: farsim + farsimt3 + farhold + farsimt4 (docs/355 §8.7)",
+        "mustMatch": "(?=[\\s\\S]*\"farsimt3\":true)(?=[\\s\\S]*\"farsimt4\":true)"
       },
       {
         "cmd": "reflect_call",
@@ -190618,6 +191843,18 @@
         },
         "waitS": 1,
         "note": "on: throws unless the Sim was rebuilt before the level change, the level wake counted, conflicts and errors 0"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarStackCheck",
+          "args": [
+            "farsimt4"
+          ]
+        },
+        "waitS": 1,
+        "mustMatch": "^farsimt4 result \\(switch on\\): (?![\\s\\S]*errors \\d+=[1-9])",
+        "note": "#977 counters: logs \"farsimt4 result (switch on|off): ...\" (FarObjChecks.cs) and fails on any errors counter above 0"
       }
     ],
     "cleanup": [
@@ -190636,6 +191873,34 @@
   },
   {
     "id": "farsim-fs16-save",
+    "regexCases": {
+      "(?=[\\s\\S]*\"farsimt3\":false)(?=[\\s\\S]*\"farsimt4\":false)": {
+        "match": [
+          "{\"farsimt3\":false,\"farsimt4\":false,\"farobj\":true}"
+        ],
+        "noMatch": [
+          "{\"farsimt3\":true,\"farsimt4\":false,\"farobj\":true}"
+        ]
+      },
+      "(?=[\\s\\S]*\"farsimt3\":true)(?=[\\s\\S]*\"farsimt4\":true)": {
+        "match": [
+          "{\"farsimt3\":true,\"farsimt4\":true,\"farobj\":true}"
+        ],
+        "noMatch": [
+          "{\"farsimt3\":false,\"farsimt4\":true,\"farobj\":true}"
+        ]
+      },
+      "^farsimt4 result \\(switch on\\): (?![\\s\\S]*errors \\d+=[1-9])": {
+        "match": [
+          "farsimt4 result (switch on): applied 5150=1, errors 5155=0"
+        ],
+        "noMatch": [
+          "farsimt4 result (switch on): applied 5150=1, errors 5155=2",
+          "unknown far switch farsimt4",
+          "farsimt4 result (switch off): applied 5150=0, errors 5155=0"
+        ]
+      }
+    },
     "bug": "FS-16 (docs/340 §3 L2 save rule): nothing far may enter the .sims3; every placeholder is rebuilt before EA saves",
     "fix": "ts3fixes FarSimT4.cs / FarSimT4Core.cs (FS-16 of docs/340 §6.5, docs/355 §8.7, PENDING RX-9 sign-off) over the FS chain: FarInst (FS-5), FarSimOwn (FS-6), FarSimPark (FS-7), FarHoldSims (FS-8), FarSimLive (FS-9), FarSimNraas (FS-14); switches farsim + farsimt3 + farhold + farsimt4, all default off",
     "save": "Baseline-BP",
@@ -190653,7 +191918,8 @@
           "farsimt4": false
         },
         "waitS": 2,
-        "note": "off arm: farsimt3, farhold and farsimt4 off (farsim on, shadow off)"
+        "note": "off arm: farsimt3, farhold and farsimt4 off (farsim on, shadow off)",
+        "mustMatch": "(?=[\\s\\S]*\"farsimt3\":false)(?=[\\s\\S]*\"farsimt4\":false)"
       },
       {
         "cmd": "reflect_call",
@@ -190674,7 +191940,8 @@
           "farsimt4": true
         },
         "waitS": 1,
-        "note": "on arm: farsim + farsimt3 + farhold + farsimt4 (docs/355 §8.7)"
+        "note": "on arm: farsim + farsimt3 + farhold + farsimt4 (docs/355 §8.7)",
+        "mustMatch": "(?=[\\s\\S]*\"farsimt3\":true)(?=[\\s\\S]*\"farsimt4\":true)"
       },
       {
         "cmd": "reflect_call",
@@ -190769,6 +192036,18 @@
         },
         "waitS": 1,
         "note": "on: throws unless the flush rebuilt the placeholder, left at save 0, conflicts and errors 0"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarStackCheck",
+          "args": [
+            "farsimt4"
+          ]
+        },
+        "waitS": 1,
+        "mustMatch": "^farsimt4 result \\(switch on\\): (?![\\s\\S]*errors \\d+=[1-9])",
+        "note": "#977 counters: logs \"farsimt4 result (switch on|off): ...\" (FarObjChecks.cs) and fails on any errors counter above 0"
       }
     ],
     "cleanup": [
@@ -190787,6 +192066,34 @@
   },
   {
     "id": "farsim-fs16-household",
+    "regexCases": {
+      "(?=[\\s\\S]*\"farsimt3\":false)(?=[\\s\\S]*\"farsimt4\":false)": {
+        "match": [
+          "{\"farsimt3\":false,\"farsimt4\":false,\"farobj\":true}"
+        ],
+        "noMatch": [
+          "{\"farsimt3\":true,\"farsimt4\":false,\"farobj\":true}"
+        ]
+      },
+      "(?=[\\s\\S]*\"farsimt3\":true)(?=[\\s\\S]*\"farsimt4\":true)": {
+        "match": [
+          "{\"farsimt3\":true,\"farsimt4\":true,\"farobj\":true}"
+        ],
+        "noMatch": [
+          "{\"farsimt3\":false,\"farsimt4\":true,\"farobj\":true}"
+        ]
+      },
+      "^farsimt4 result \\(switch on\\): (?![\\s\\S]*errors \\d+=[1-9])": {
+        "match": [
+          "farsimt4 result (switch on): applied 5150=1, errors 5155=0"
+        ],
+        "noMatch": [
+          "farsimt4 result (switch on): applied 5150=1, errors 5155=2",
+          "unknown far switch farsimt4",
+          "farsimt4 result (switch off): applied 5150=0, errors 5155=0"
+        ]
+      }
+    },
     "bug": "FS-16: household, selected and unknown-scope Sims are never made placeholders, also with HouseholdToo=1",
     "fix": "ts3fixes FarSimT4.cs / FarSimT4Core.cs (FS-16 of docs/340 §6.5, docs/355 §8.7, PENDING RX-9 sign-off) over the FS chain: FarInst (FS-5), FarSimOwn (FS-6), FarSimPark (FS-7), FarHoldSims (FS-8), FarSimLive (FS-9), FarSimNraas (FS-14); switches farsim + farsimt3 + farhold + farsimt4, all default off",
     "save": "Baseline-BP",
@@ -190804,7 +192111,8 @@
           "farsimt4": false
         },
         "waitS": 2,
-        "note": "off arm: farsimt3, farhold and farsimt4 off (farsim on, shadow off)"
+        "note": "off arm: farsimt3, farhold and farsimt4 off (farsim on, shadow off)",
+        "mustMatch": "(?=[\\s\\S]*\"farsimt3\":false)(?=[\\s\\S]*\"farsimt4\":false)"
       },
       {
         "cmd": "reflect_call",
@@ -190825,7 +192133,8 @@
           "farsimt4": true
         },
         "waitS": 1,
-        "note": "on arm: farsim + farsimt3 + farhold + farsimt4 (docs/355 §8.7)"
+        "note": "on arm: farsim + farsimt3 + farhold + farsimt4 (docs/355 §8.7)",
+        "mustMatch": "(?=[\\s\\S]*\"farsimt3\":true)(?=[\\s\\S]*\"farsimt4\":true)"
       },
       {
         "cmd": "reflect_call",
@@ -190901,6 +192210,18 @@
         },
         "waitS": 1,
         "note": "on: throws unless every household Sim is refused as player scope and none is held"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarStackCheck",
+          "args": [
+            "farsimt4"
+          ]
+        },
+        "waitS": 1,
+        "mustMatch": "^farsimt4 result \\(switch on\\): (?![\\s\\S]*errors \\d+=[1-9])",
+        "note": "#977 counters: logs \"farsimt4 result (switch on|off): ...\" (FarObjChecks.cs) and fails on any errors counter above 0"
       }
     ],
     "cleanup": [
@@ -190919,6 +192240,42 @@
   },
   {
     "id": "farsim-fs12-prebuild",
+    "regexCases": {
+      "(?=[\\s\\S]*\"farsimt3\":false)(?=[\\s\\S]*\"farsimring\":false)(?=[\\s\\S]*\"farsimprebuild\":false)(?=[\\s\\S]*\"farsimloadbatch\":false)(?=[\\s\\S]*\"farsimvisitlive\":false)": {
+        "match": [
+          "{\"farsimt3\":false,\"farsimring\":false,\"farsimprebuild\":false,\"farsimloadbatch\":false,\"farsimvisitlive\":false,\"farobj\":true}"
+        ],
+        "noMatch": [
+          "{\"farsimt3\":true,\"farsimring\":false,\"farsimprebuild\":false,\"farsimloadbatch\":false,\"farsimvisitlive\":false,\"farobj\":true}"
+        ]
+      },
+      "(?=[\\s\\S]*\"farsimt3\":true)(?=[\\s\\S]*\"farsimring\":true)(?=[\\s\\S]*\"farsimprebuild\":true)": {
+        "match": [
+          "{\"farsimt3\":true,\"farsimring\":true,\"farsimprebuild\":true,\"farobj\":true}"
+        ],
+        "noMatch": [
+          "{\"farsimt3\":false,\"farsimring\":true,\"farsimprebuild\":true,\"farobj\":true}"
+        ]
+      },
+      "(?=[\\s\\S]*\"farsimloadbatch\":true)": {
+        "match": [
+          "{\"farsimloadbatch\":true,\"farobj\":true}"
+        ],
+        "noMatch": [
+          "{\"farsimloadbatch\":false,\"farobj\":true}"
+        ]
+      },
+      "^farsimprebuild result \\(switch on\\): (?![\\s\\S]*errors \\d+=[1-9])": {
+        "match": [
+          "farsimprebuild result (switch on): applied 5150=1, errors 5155=0"
+        ],
+        "noMatch": [
+          "farsimprebuild result (switch on): applied 5150=1, errors 5155=2",
+          "unknown far switch farsimprebuild",
+          "farsimprebuild result (switch off): applied 5150=0, errors 5155=0"
+        ]
+      }
+    },
     "bug": "Go-live hitch (docs/324 §6.3, §6.4): a far Sim builds its body or waiting outfit in the frame it goes live; at a load the first pass is sliced into the first frames of play",
     "fix": "ts3fixes FarSimVisit.cs / FarSimVisitCore.cs (FS-12 of docs/340 §6.3, docs/355 §8.8) over FS-5..FS-14; switches farsim + farsimt3 + farhold + farsimring plus farsimprebuild, then farsimloadbatch, all default off; prebuild through FS-5 FarSimBuild and UnseenOutfitDefer only, inside FS-11's GoLiveOpsPerFrame",
     "save": "Baseline-BP",
@@ -190938,7 +192295,8 @@
           "farsimvisitlive": false
         },
         "waitS": 2,
-        "note": "off arm: farsimt3, farhold, farsimring and the FS-12 switches off (farsim on, shadow off)"
+        "note": "off arm: farsimt3, farhold, farsimring and the FS-12 switches off (farsim on, shadow off)",
+        "mustMatch": "(?=[\\s\\S]*\"farsimt3\":false)(?=[\\s\\S]*\"farsimring\":false)(?=[\\s\\S]*\"farsimprebuild\":false)(?=[\\s\\S]*\"farsimloadbatch\":false)(?=[\\s\\S]*\"farsimvisitlive\":false)"
       },
       {
         "cmd": "reflect_call",
@@ -190960,7 +192318,8 @@
           "farsimprebuild": true
         },
         "waitS": 1,
-        "note": "on arm: farsim + farsimt3 + farhold + farsimring + farsimprebuild"
+        "note": "on arm: farsim + farsimt3 + farhold + farsimring + farsimprebuild",
+        "mustMatch": "(?=[\\s\\S]*\"farsimt3\":true)(?=[\\s\\S]*\"farsimring\":true)(?=[\\s\\S]*\"farsimprebuild\":true)"
       },
       {
         "cmd": "reflect_call",
@@ -191057,7 +192416,8 @@
           "farsimloadbatch": true
         },
         "waitS": 1,
-        "note": "load batch on for the reload"
+        "note": "load batch on for the reload",
+        "mustMatch": "(?=[\\s\\S]*\"farsimloadbatch\":true)"
       },
       {
         "cmd": "reflect_call",
@@ -191116,6 +192476,18 @@
         },
         "waitS": 1,
         "note": "on: throws unless a load window opened (and closed once the game runs), no player Sim reached, nothing half built"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarStackCheck",
+          "args": [
+            "farsimprebuild"
+          ]
+        },
+        "waitS": 1,
+        "mustMatch": "^farsimprebuild result \\(switch on\\): (?![\\s\\S]*errors \\d+=[1-9])",
+        "note": "#977 counters: logs \"farsimprebuild result (switch on|off): ...\" (FarObjChecks.cs) and fails on any errors counter above 0"
       }
     ],
     "cleanup": [
@@ -191136,6 +192508,34 @@
   },
   {
     "id": "farsim-fs12-visit",
+    "regexCases": {
+      "(?=[\\s\\S]*\"farsimt3\":false)(?=[\\s\\S]*\"farsimring\":false)(?=[\\s\\S]*\"farsimprebuild\":false)(?=[\\s\\S]*\"farsimloadbatch\":false)(?=[\\s\\S]*\"farsimvisitlive\":false)": {
+        "match": [
+          "{\"farsimt3\":false,\"farsimring\":false,\"farsimprebuild\":false,\"farsimloadbatch\":false,\"farsimvisitlive\":false,\"farobj\":true}"
+        ],
+        "noMatch": [
+          "{\"farsimt3\":true,\"farsimring\":false,\"farsimprebuild\":false,\"farsimloadbatch\":false,\"farsimvisitlive\":false,\"farobj\":true}"
+        ]
+      },
+      "(?=[\\s\\S]*\"farsimt3\":true)(?=[\\s\\S]*\"farsimring\":true)(?=[\\s\\S]*\"farsimvisitlive\":true)": {
+        "match": [
+          "{\"farsimt3\":true,\"farsimring\":true,\"farsimvisitlive\":true,\"farobj\":true}"
+        ],
+        "noMatch": [
+          "{\"farsimt3\":false,\"farsimring\":true,\"farsimvisitlive\":true,\"farobj\":true}"
+        ]
+      },
+      "^farsimvisitlive result \\(switch on\\): (?![\\s\\S]*errors \\d+=[1-9])": {
+        "match": [
+          "farsimvisitlive result (switch on): applied 5150=1, errors 5155=0"
+        ],
+        "noMatch": [
+          "farsimvisitlive result (switch on): applied 5150=1, errors 5155=2",
+          "unknown far switch farsimvisitlive",
+          "farsimvisitlive result (switch off): applied 5150=0, errors 5155=0"
+        ]
+      }
+    },
     "bug": "Visits (docs/324 §3.9, docs/345 T11 / T16): a far Sim whose modelled venue trip ends at a lot near a viewer never shows up there; EA's visit push after a visit go-live is not made",
     "fix": "ts3fixes FarSimVisit.cs / FarSimVisitCore.cs (FS-12 of docs/340 §6.3, docs/355 §8.8) over FS-5..FS-14; switches farsim + farsimt3 + farhold + farsimring plus farsimvisitlive, default off; T15 reason visit under VisitLotMax / VisitsPerHour (needs ME-10), then EA's VisitCommunityLot at autonomous priority; never a household-owned lot except through EA's VisitLot test",
     "save": "Baseline-BP",
@@ -191155,7 +192555,8 @@
           "farsimvisitlive": false
         },
         "waitS": 2,
-        "note": "off arm: farsimt3, farhold, farsimring and the FS-12 switches off (farsim on, shadow off)"
+        "note": "off arm: farsimt3, farhold, farsimring and the FS-12 switches off (farsim on, shadow off)",
+        "mustMatch": "(?=[\\s\\S]*\"farsimt3\":false)(?=[\\s\\S]*\"farsimring\":false)(?=[\\s\\S]*\"farsimprebuild\":false)(?=[\\s\\S]*\"farsimloadbatch\":false)(?=[\\s\\S]*\"farsimvisitlive\":false)"
       },
       {
         "cmd": "reflect_call",
@@ -191177,7 +192578,8 @@
           "farsimvisitlive": true
         },
         "waitS": 1,
-        "note": "on arm: farsim + farsimt3 + farhold + farsimring + farsimvisitlive"
+        "note": "on arm: farsim + farsimt3 + farhold + farsimring + farsimvisitlive",
+        "mustMatch": "(?=[\\s\\S]*\"farsimt3\":true)(?=[\\s\\S]*\"farsimring\":true)(?=[\\s\\S]*\"farsimvisitlive\":true)"
       },
       {
         "cmd": "reflect_call",
@@ -191245,6 +192647,18 @@
         },
         "waitS": 1,
         "note": "camera unlocked"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarStackCheck",
+          "args": [
+            "farsimvisitlive"
+          ]
+        },
+        "waitS": 1,
+        "mustMatch": "^farsimvisitlive result \\(switch on\\): (?![\\s\\S]*errors \\d+=[1-9])",
+        "note": "#977 counters: logs \"farsimvisitlive result (switch on|off): ...\" (FarObjChecks.cs) and fails on any errors counter above 0"
       }
     ],
     "cleanup": [
@@ -191280,7 +192694,8 @@
           "farhold": true
         },
         "waitS": 1,
-        "note": "arm"
+        "note": "arm",
+        "mustMatch": "(?=[\\s\\S]*\"farobjlot\":true)(?=[\\s\\S]*\"farobjapply\":true)"
       },
       {
         "cmd": "reflect_call",
@@ -191399,7 +192814,8 @@
           "farobjlot": false
         },
         "waitS": 8,
-        "note": "switch off: every parked lot is promoted and applied on the next running frame"
+        "note": "switch off: every parked lot is promoted and applied on the next running frame",
+        "mustMatch": "(?=[\\s\\S]*\"farobjlot\":false)"
       },
       {
         "cmd": "set_speed",
@@ -191443,6 +192859,18 @@
         },
         "waitS": 1,
         "note": "resume: the job's profile window goes on after the last step, and its sim clock guard fails a pause of ~60 s"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarStackCheck",
+          "args": [
+            "farobjapply"
+          ]
+        },
+        "waitS": 1,
+        "mustMatch": "^farobjapply result \\(switch on\\): (?![\\s\\S]*errors \\d+=[1-9])",
+        "note": "#977 counters: logs \"farobjapply result (switch on|off): ...\" (FarObjChecks.cs) and fails on any errors counter above 0"
       }
     ],
     "cleanup": [
@@ -191500,6 +192928,32 @@
           "farapply: seeded: ea/model food 0/1, dish 1/1, trash 2/2, equal False; apply True",
           "farapply: seeded: not seeded; apply True"
         ]
+      },
+      "(?=[\\s\\S]*\"farobjlot\":true)(?=[\\s\\S]*\"farobjapply\":true)": {
+        "match": [
+          "{\"farobjlot\":true,\"farobjapply\":true,\"farobj\":true}"
+        ],
+        "noMatch": [
+          "{\"farobjlot\":false,\"farobjapply\":true,\"farobj\":true}"
+        ]
+      },
+      "(?=[\\s\\S]*\"farobjlot\":false)": {
+        "match": [
+          "{\"farobjlot\":false,\"farobj\":true}"
+        ],
+        "noMatch": [
+          "{\"farobjlot\":true,\"farobj\":true}"
+        ]
+      },
+      "^farobjapply result \\(switch on\\): (?![\\s\\S]*errors \\d+=[1-9])": {
+        "match": [
+          "farobjapply result (switch on): applied 5150=1, errors 5155=0"
+        ],
+        "noMatch": [
+          "farobjapply result (switch on): applied 5150=1, errors 5155=2",
+          "unknown far switch farobjapply",
+          "farobjapply result (switch off): applied 5150=0, errors 5155=0"
+        ]
       }
     },
     "watch": {
@@ -191525,7 +192979,8 @@
           "farhold": true
         },
         "waitS": 1,
-        "note": "arm"
+        "note": "arm",
+        "mustMatch": "(?=[\\s\\S]*\"farobjlot\":true)"
       },
       {
         "cmd": "reflect_call",
@@ -191639,6 +193094,18 @@
         },
         "waitS": 1,
         "note": "resume: the job's profile window goes on after the last step, and its sim clock guard fails a pause of ~60 s"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarStackCheck",
+          "args": [
+            "farobjlot"
+          ]
+        },
+        "waitS": 1,
+        "mustMatch": "^farobjlot result \\(switch on\\): (?![\\s\\S]*errors \\d+=[1-9])",
+        "note": "#977 counters: logs \"farobjlot result (switch on|off): ...\" (FarObjChecks.cs) and fails on any errors counter above 0"
       }
     ],
     "cleanup": [
@@ -191694,6 +193161,24 @@
         "noMatch": [
           "farpark: models: vector 996329a8cb0c1f9f ok, built 9, blocks by class Plant 2, unread 0; lot True"
         ]
+      },
+      "(?=[\\s\\S]*\"farobjlot\":true)": {
+        "match": [
+          "{\"farobjlot\":true,\"farobj\":true}"
+        ],
+        "noMatch": [
+          "{\"farobjlot\":false,\"farobj\":true}"
+        ]
+      },
+      "^farobjlot result \\(switch on\\): (?![\\s\\S]*errors \\d+=[1-9])": {
+        "match": [
+          "farobjlot result (switch on): applied 5150=1, errors 5155=0"
+        ],
+        "noMatch": [
+          "farobjlot result (switch on): applied 5150=1, errors 5155=2",
+          "unknown far switch farobjlot",
+          "farobjlot result (switch off): applied 5150=0, errors 5155=0"
+        ]
       }
     },
     "watch": {
@@ -191720,7 +193205,8 @@
           "farhold": true
         },
         "waitS": 1,
-        "note": "arm"
+        "note": "arm",
+        "mustMatch": "(?=[\\s\\S]*\"farobjlot\":true)(?=[\\s\\S]*\"farobjapply\":true)"
       },
       {
         "cmd": "reflect_call",
@@ -191830,6 +193316,18 @@
         },
         "waitS": 1,
         "note": "resume: the job's profile window goes on after the last step, and its sim clock guard fails a pause of ~60 s"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarStackCheck",
+          "args": [
+            "farobjapply"
+          ]
+        },
+        "waitS": 1,
+        "mustMatch": "^farobjapply result \\(switch on\\): (?![\\s\\S]*errors \\d+=[1-9])",
+        "note": "#977 counters: logs \"farobjapply result (switch on|off): ...\" (FarObjChecks.cs) and fails on any errors counter above 0"
       }
     ],
     "cleanup": [
@@ -191886,6 +193384,24 @@
         "noMatch": [
           "farpark: home: home 0x1A2B, state 3, held True, exempt True; lot True"
         ]
+      },
+      "(?=[\\s\\S]*\"farobjlot\":true)(?=[\\s\\S]*\"farobjapply\":true)": {
+        "match": [
+          "{\"farobjlot\":true,\"farobjapply\":true,\"farobj\":true}"
+        ],
+        "noMatch": [
+          "{\"farobjlot\":false,\"farobjapply\":true,\"farobj\":true}"
+        ]
+      },
+      "^farobjapply result \\(switch on\\): (?![\\s\\S]*errors \\d+=[1-9])": {
+        "match": [
+          "farobjapply result (switch on): applied 5150=1, errors 5155=0"
+        ],
+        "noMatch": [
+          "farobjapply result (switch on): applied 5150=1, errors 5155=2",
+          "unknown far switch farobjapply",
+          "farobjapply result (switch off): applied 5150=0, errors 5155=0"
+        ]
       }
     },
     "watch": {
@@ -191916,7 +193432,8 @@
           "farhold": true
         },
         "waitS": 1,
-        "note": "arm"
+        "note": "arm",
+        "mustMatch": "(?=[\\s\\S]*\"farobjlot\":true)"
       },
       {
         "cmd": "reflect_call",
@@ -192030,6 +193547,18 @@
         },
         "waitS": 1,
         "note": "resume: the job's profile window goes on after the last step, and its sim clock guard fails a pause of ~60 s"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarStackCheck",
+          "args": [
+            "farobjlot"
+          ]
+        },
+        "waitS": 1,
+        "mustMatch": "^farobjlot result \\(switch on\\): (?![\\s\\S]*errors \\d+=[1-9])",
+        "note": "#977 counters: logs \"farobjlot result (switch on|off): ...\" (FarObjChecks.cs) and fails on any errors counter above 0"
       }
     ],
     "cleanup": [
@@ -192086,6 +193615,24 @@
           "farpark: doored: lot 0x5A1D3C0011223344, pending True, state 3, door wakes 0, ok False; lot True, read True, parked 2 (high 4), parks 7, promotes 5, due 4, write 0, hh caught 0, parkedHousehold 0",
           "farpark: doored: not forced; lot True, read True, parked 2 (high 4), parks 7, promotes 5, due 4, write 0, hh caught 0, parkedHousehold 0"
         ]
+      },
+      "(?=[\\s\\S]*\"farobjlot\":true)": {
+        "match": [
+          "{\"farobjlot\":true,\"farobj\":true}"
+        ],
+        "noMatch": [
+          "{\"farobjlot\":false,\"farobj\":true}"
+        ]
+      },
+      "^farobjlot result \\(switch on\\): (?![\\s\\S]*errors \\d+=[1-9])": {
+        "match": [
+          "farobjlot result (switch on): applied 5150=1, errors 5155=0"
+        ],
+        "noMatch": [
+          "farobjlot result (switch on): applied 5150=1, errors 5155=2",
+          "unknown far switch farobjlot",
+          "farobjlot result (switch off): applied 5150=0, errors 5155=0"
+        ]
       }
     },
     "expect": "doored line with pending False, door wakes >= 1, ok True; farobjDoorWake >= 1, farobjForcedBad 0"
@@ -192111,7 +193658,8 @@
           "farhold": true
         },
         "waitS": 1,
-        "note": "arm"
+        "note": "arm",
+        "mustMatch": "(?=[\\s\\S]*\"farobjlot\":true)"
       },
       {
         "cmd": "reflect_call",
@@ -192225,6 +193773,18 @@
         },
         "waitS": 1,
         "note": "resume: the job's profile window goes on after the last step, and its sim clock guard fails a pause of ~60 s"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarStackCheck",
+          "args": [
+            "farobjlot"
+          ]
+        },
+        "waitS": 1,
+        "mustMatch": "^farobjlot result \\(switch on\\): (?![\\s\\S]*errors \\d+=[1-9])",
+        "note": "#977 counters: logs \"farobjlot result (switch on|off): ...\" (FarObjChecks.cs) and fails on any errors counter above 0"
       }
     ],
     "cleanup": [
@@ -192281,6 +193841,24 @@
           "farpark: zombied: lot 0x5A1D3C0011223344, zombie on lot True, zombies 1, state 3, sim arrive 2, buff gone, minutes 25, ok False; lot True, read True, parked 2 (high 4), parks 7, promotes 5, due 4, write 0, hh caught 0, parkedHousehold 0",
           "farpark: zombied: not forced; lot True, read True, parked 2 (high 4), parks 7, promotes 5, due 4, write 0, hh caught 0, parkedHousehold 0"
         ]
+      },
+      "(?=[\\s\\S]*\"farobjlot\":true)": {
+        "match": [
+          "{\"farobjlot\":true,\"farobj\":true}"
+        ],
+        "noMatch": [
+          "{\"farobjlot\":false,\"farobj\":true}"
+        ]
+      },
+      "^farobjlot result \\(switch on\\): (?![\\s\\S]*errors \\d+=[1-9])": {
+        "match": [
+          "farobjlot result (switch on): applied 5150=1, errors 5155=0"
+        ],
+        "noMatch": [
+          "farobjlot result (switch on): applied 5150=1, errors 5155=2",
+          "unknown far switch farobjlot",
+          "farobjlot result (switch off): applied 5150=0, errors 5155=0"
+        ]
       }
     },
     "expect": "zombied line with ok True; farobjForced >= 1, farobjForcedBad 0, farobjParkedHousehold 0"
@@ -192306,7 +193884,8 @@
           "farhold": true
         },
         "waitS": 1,
-        "note": "arm"
+        "note": "arm",
+        "mustMatch": "(?=[\\s\\S]*\"farobjlot\":true)"
       },
       {
         "cmd": "reflect_call",
@@ -192400,6 +193979,18 @@
         },
         "waitS": 1,
         "note": "resume: the job's profile window goes on after the last step, and its sim clock guard fails a pause of ~60 s"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarStackCheck",
+          "args": [
+            "farobjlot"
+          ]
+        },
+        "waitS": 1,
+        "mustMatch": "^farobjlot result \\(switch on\\): (?![\\s\\S]*errors \\d+=[1-9])",
+        "note": "#977 counters: logs \"farobjlot result (switch on|off): ...\" (FarObjChecks.cs) and fails on any errors counter above 0"
       }
     ],
     "cleanup": [
@@ -192456,6 +194047,24 @@
           "farpark: thread: far lots with an own-thread object 1 (parked 1), objects 1, blocks 0, found at parks 0; lot True, read True, parked 2 (high 4), parks 7, promotes 5, due 4, write 0, hh caught 0, parkedHousehold 0",
           "farpark: thread: far lots with an own-thread object 0 (parked 0), objects 0, blocks 0, found at parks 0; lot True, read True, parked 2 (high 4), parks 7, promotes 5, due 4, write 0, hh caught 0, parkedHousehold 0"
         ]
+      },
+      "(?=[\\s\\S]*\"farobjlot\":true)": {
+        "match": [
+          "{\"farobjlot\":true,\"farobj\":true}"
+        ],
+        "noMatch": [
+          "{\"farobjlot\":false,\"farobj\":true}"
+        ]
+      },
+      "^farobjlot result \\(switch on\\): (?![\\s\\S]*errors \\d+=[1-9])": {
+        "match": [
+          "farobjlot result (switch on): applied 5150=1, errors 5155=0"
+        ],
+        "noMatch": [
+          "farobjlot result (switch on): applied 5150=1, errors 5155=2",
+          "unknown far switch farobjlot",
+          "farobjlot result (switch off): applied 5150=0, errors 5155=0"
+        ]
       }
     },
     "expect": "thread line with at least one far lot holding the cage, parked 0, blocks >= 1; farobjBlockThread >= 1, farobjParkedThread 0"
@@ -192482,7 +194091,8 @@
           "farhold": true
         },
         "waitS": 1,
-        "note": "arm"
+        "note": "arm",
+        "mustMatch": "(?=[\\s\\S]*\"farobjlot\":true)(?=[\\s\\S]*\"farobjapply\":true)"
       },
       {
         "cmd": "reflect_call",
@@ -192635,6 +194245,18 @@
         },
         "waitS": 1,
         "note": "resume: the job's profile window goes on after the last step, and its sim clock guard fails a pause of ~60 s"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarStackCheck",
+          "args": [
+            "farobjapply"
+          ]
+        },
+        "waitS": 1,
+        "mustMatch": "^farobjapply result \\(switch on\\): (?![\\s\\S]*errors \\d+=[1-9])",
+        "note": "#977 counters: logs \"farobjapply result (switch on|off): ...\" (FarObjChecks.cs) and fails on any errors counter above 0"
       }
     ],
     "cleanup": [
@@ -192691,6 +194313,24 @@
         "noMatch": [
           "farpark: exposure: parked 3, lots 0, rows 0, foodDisgust 0, trashSmelly 0, trashElder 0, hash 0000000000000000, bad 0; lot True, read True, parked 2 (high 4), parks 7, promotes 5, due 4, write 0, hh caught 0, parkedHousehold 0"
         ]
+      },
+      "(?=[\\s\\S]*\"farobjlot\":true)(?=[\\s\\S]*\"farobjapply\":true)": {
+        "match": [
+          "{\"farobjlot\":true,\"farobjapply\":true,\"farobj\":true}"
+        ],
+        "noMatch": [
+          "{\"farobjlot\":false,\"farobjapply\":true,\"farobj\":true}"
+        ]
+      },
+      "^farobjapply result \\(switch on\\): (?![\\s\\S]*errors \\d+=[1-9])": {
+        "match": [
+          "farobjapply result (switch on): applied 5150=1, errors 5155=0"
+        ],
+        "noMatch": [
+          "farobjapply result (switch on): applied 5150=1, errors 5155=2",
+          "unknown far switch farobjapply",
+          "farobjapply result (switch off): applied 5150=0, errors 5155=0"
+        ]
       }
     },
     "expect": "exposure line with lots >= 1, rows >= 1, bad 0, the same hash twice; farobjExposureRows >= 1, farobjExposureBad 0"
@@ -192717,7 +194357,8 @@
           "farhold": true
         },
         "waitS": 1,
-        "note": "arm"
+        "note": "arm",
+        "mustMatch": "(?=[\\s\\S]*\"farobjlot\":true)(?=[\\s\\S]*\"farobjapply\":true)"
       },
       {
         "cmd": "reflect_call",
@@ -192959,6 +194600,18 @@
         },
         "waitS": 1,
         "note": "resume: the job's profile window goes on after the last step, and its sim clock guard fails a pause of ~60 s"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarStackCheck",
+          "args": [
+            "farobjapply"
+          ]
+        },
+        "waitS": 1,
+        "mustMatch": "^farobjapply result \\(switch on\\): (?![\\s\\S]*errors \\d+=[1-9])",
+        "note": "#977 counters: logs \"farobjapply result (switch on|off): ...\" (FarObjChecks.cs) and fails on any errors counter above 0"
       }
     ],
     "cleanup": [
@@ -193015,6 +194668,24 @@
         "noMatch": [
           "farpark: exposure: parked 3, lots 0, rows 0, foodDisgust 0, trashSmelly 0, trashElder 0, hash 0000000000000000, bad 0; lot True, read True, parked 2 (high 4), parks 7, promotes 5, due 4, write 0, hh caught 0, parkedHousehold 0"
         ]
+      },
+      "(?=[\\s\\S]*\"farobjlot\":true)(?=[\\s\\S]*\"farobjapply\":true)": {
+        "match": [
+          "{\"farobjlot\":true,\"farobjapply\":true,\"farobj\":true}"
+        ],
+        "noMatch": [
+          "{\"farobjlot\":false,\"farobjapply\":true,\"farobj\":true}"
+        ]
+      },
+      "^farobjapply result \\(switch on\\): (?![\\s\\S]*errors \\d+=[1-9])": {
+        "match": [
+          "farobjapply result (switch on): applied 5150=1, errors 5155=0"
+        ],
+        "noMatch": [
+          "farobjapply result (switch on): applied 5150=1, errors 5155=2",
+          "unknown far switch farobjapply",
+          "farobjapply result (switch off): applied 5150=0, errors 5155=0"
+        ]
       }
     },
     "expect": "seed answer 'lot 0x6C1100346E873E20, state 2, woke True'; then as farobj-exposure (lots >= 1, rows >= 1, bad 0), or the seedlot line says why the lot did not park again"
@@ -193036,7 +194707,8 @@
           "farhold": true
         },
         "waitS": 1,
-        "note": "arm"
+        "note": "arm",
+        "mustMatch": "(?=[\\s\\S]*\"farobjlot\":true)(?=[\\s\\S]*\"farobjapply\":true)"
       },
       {
         "cmd": "reflect_call",
@@ -193167,6 +194839,18 @@
         },
         "waitS": 1,
         "note": "resume: the job's profile window goes on after the last step, and its sim clock guard fails a pause of ~60 s"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarStackCheck",
+          "args": [
+            "farobjapply"
+          ]
+        },
+        "waitS": 1,
+        "mustMatch": "^farobjapply result \\(switch on\\): (?![\\s\\S]*errors \\d+=[1-9])",
+        "note": "#977 counters: logs \"farobjapply result (switch on|off): ...\" (FarObjChecks.cs) and fails on any errors counter above 0"
       }
     ],
     "cleanup": [
@@ -193250,6 +194934,24 @@
         "noMatch": [
           "farpark: counts; lot True, read True, parked 3 (high 5), parks 9, promotes 6, due 5, write 1, hh caught 0, parkedHousehold 0, orphans 0, late 2, resnaps 1, rows 14, block 31/0/0/0, foreignRelease 0, stateless 0, trace 15 hash 5a1c0e9b7d3f2a44, minpark 5 min"
         ]
+      },
+      "(?=[\\s\\S]*\"farobjlot\":true)(?=[\\s\\S]*\"farobjapply\":true)": {
+        "match": [
+          "{\"farobjlot\":true,\"farobjapply\":true,\"farobj\":true}"
+        ],
+        "noMatch": [
+          "{\"farobjlot\":false,\"farobjapply\":true,\"farobj\":true}"
+        ]
+      },
+      "^farobjapply result \\(switch on\\): (?![\\s\\S]*errors \\d+=[1-9])": {
+        "match": [
+          "farobjapply result (switch on): applied 5150=1, errors 5155=0"
+        ],
+        "noMatch": [
+          "farobjapply result (switch on): applied 5150=1, errors 5155=2",
+          "unknown far switch farobjapply",
+          "farobjapply result (switch off): applied 5150=0, errors 5155=0"
+        ]
       }
     },
     "watch": {
@@ -193275,7 +194977,8 @@
           "farhold": true
         },
         "waitS": 1,
-        "note": "arm"
+        "note": "arm",
+        "mustMatch": "(?=[\\s\\S]*\"farobjlot\":true)"
       },
       {
         "cmd": "reflect_call",
@@ -193395,6 +195098,18 @@
         },
         "waitS": 1,
         "note": "resume: the job's profile window goes on after the last step, and its sim clock guard fails a pause of ~60 s"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarStackCheck",
+          "args": [
+            "farobjlot"
+          ]
+        },
+        "waitS": 1,
+        "mustMatch": "^farobjlot result \\(switch on\\): (?![\\s\\S]*errors \\d+=[1-9])",
+        "note": "#977 counters: logs \"farobjlot result (switch on|off): ...\" (FarObjChecks.cs) and fails on any errors counter above 0"
       }
     ],
     "cleanup": [
@@ -193469,6 +195184,24 @@
           "farpark: counts; lot True, read True, parked 3 (high 5), parks 9, promotes 6, due 5, write 0, hh caught 0, parkedHousehold 0, orphans 0, late 0, resnaps 1, rows 14, block 31/0/0/0, foreignRelease 0, stateless 0, trace 15 hash 5a1c0e9b7d3f2a44, minpark 5 min",
           "farpark: counts; lot True, read True, parked 3 (high 5), parks 9, promotes 6, due 5, write 1, hh caught 0, parkedHousehold 0, orphans 0, late 2, resnaps 1, rows 14, block 31/0/0/0, foreignRelease 0, stateless 0, trace 15 hash 5a1c0e9b7d3f2a44, minpark 5 min"
         ]
+      },
+      "(?=[\\s\\S]*\"farobjlot\":true)": {
+        "match": [
+          "{\"farobjlot\":true,\"farobj\":true}"
+        ],
+        "noMatch": [
+          "{\"farobjlot\":false,\"farobj\":true}"
+        ]
+      },
+      "^farobjlot result \\(switch on\\): (?![\\s\\S]*errors \\d+=[1-9])": {
+        "match": [
+          "farobjlot result (switch on): applied 5150=1, errors 5155=0"
+        ],
+        "noMatch": [
+          "farobjlot result (switch on): applied 5150=1, errors 5155=2",
+          "unknown far switch farobjlot",
+          "farobjlot result (switch off): applied 5150=0, errors 5155=0"
+        ]
       }
     },
     "watch": {
@@ -193495,7 +195228,8 @@
           "farhold": true
         },
         "waitS": 1,
-        "note": "arm"
+        "note": "arm",
+        "mustMatch": "(?=[\\s\\S]*\"farobjlot\":true)(?=[\\s\\S]*\"farobjapply\":true)"
       },
       {
         "cmd": "reflect_call",
@@ -193614,6 +195348,18 @@
         },
         "waitS": 1,
         "note": "resume: the job's profile window goes on after the last step, and its sim clock guard fails a pause of ~60 s"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarStackCheck",
+          "args": [
+            "farobjapply"
+          ]
+        },
+        "waitS": 1,
+        "mustMatch": "^farobjapply result \\(switch on\\): (?![\\s\\S]*errors \\d+=[1-9])",
+        "note": "#977 counters: logs \"farobjapply result (switch on|off): ...\" (FarObjChecks.cs) and fails on any errors counter above 0"
       }
     ],
     "cleanup": [
@@ -193689,6 +195435,24 @@
         "noMatch": [
           "farpark: counts; lot True, read True, parked 3 (high 5), parks 9, promotes 6, due 5, write 1, hh caught 0, parkedHousehold 0, orphans 0, late 2, resnaps 1, rows 14, block 31/0/0/0, foreignRelease 0, stateless 0, trace 15 hash 5a1c0e9b7d3f2a44, minpark 5 min"
         ]
+      },
+      "(?=[\\s\\S]*\"farobjlot\":true)(?=[\\s\\S]*\"farobjapply\":true)": {
+        "match": [
+          "{\"farobjlot\":true,\"farobjapply\":true,\"farobj\":true}"
+        ],
+        "noMatch": [
+          "{\"farobjlot\":false,\"farobjapply\":true,\"farobj\":true}"
+        ]
+      },
+      "^farobjapply result \\(switch on\\): (?![\\s\\S]*errors \\d+=[1-9])": {
+        "match": [
+          "farobjapply result (switch on): applied 5150=1, errors 5155=0"
+        ],
+        "noMatch": [
+          "farobjapply result (switch on): applied 5150=1, errors 5155=2",
+          "unknown far switch farobjapply",
+          "farobjapply result (switch off): applied 5150=0, errors 5155=0"
+        ]
       }
     },
     "watch": {
@@ -193715,7 +195479,8 @@
           "farhold": true
         },
         "waitS": 1,
-        "note": "arm"
+        "note": "arm",
+        "mustMatch": "(?=[\\s\\S]*\"farobjlot\":true)(?=[\\s\\S]*\"farobjapply\":true)"
       },
       {
         "cmd": "reflect_call",
@@ -193846,6 +195611,18 @@
         },
         "waitS": 1,
         "note": "resume: the job's profile window goes on after the last step, and its sim clock guard fails a pause of ~60 s"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarStackCheck",
+          "args": [
+            "farobjapply"
+          ]
+        },
+        "waitS": 1,
+        "mustMatch": "^farobjapply result \\(switch on\\): (?![\\s\\S]*errors \\d+=[1-9])",
+        "note": "#977 counters: logs \"farobjapply result (switch on|off): ...\" (FarObjChecks.cs) and fails on any errors counter above 0"
       }
     ],
     "cleanup": [
@@ -193928,6 +195705,24 @@
         "noMatch": [
           "farpark: counts; lot True, read True, parked 3 (high 5), parks 9, promotes 6, due 5, write 1, hh caught 0, parkedHousehold 0, orphans 0, late 2, resnaps 1, rows 14, block 31/0/0/0, foreignRelease 0, stateless 0, trace 15 hash 5a1c0e9b7d3f2a44, minpark 5 min"
         ]
+      },
+      "(?=[\\s\\S]*\"farobjlot\":true)(?=[\\s\\S]*\"farobjapply\":true)": {
+        "match": [
+          "{\"farobjlot\":true,\"farobjapply\":true,\"farobj\":true}"
+        ],
+        "noMatch": [
+          "{\"farobjlot\":false,\"farobjapply\":true,\"farobj\":true}"
+        ]
+      },
+      "^farobjapply result \\(switch on\\): (?![\\s\\S]*errors \\d+=[1-9])": {
+        "match": [
+          "farobjapply result (switch on): applied 5150=1, errors 5155=0"
+        ],
+        "noMatch": [
+          "farobjapply result (switch on): applied 5150=1, errors 5155=2",
+          "unknown far switch farobjapply",
+          "farobjapply result (switch off): applied 5150=0, errors 5155=0"
+        ]
       }
     },
     "watch": {
@@ -193954,7 +195749,8 @@
           "farhold": true
         },
         "waitS": 1,
-        "note": "arm"
+        "note": "arm",
+        "mustMatch": "(?=[\\s\\S]*\"farobjlot\":true)(?=[\\s\\S]*\"farobjapply\":true)"
       },
       {
         "cmd": "reflect_call",
@@ -194064,6 +195860,18 @@
         },
         "waitS": 1,
         "note": "resume: the job's profile window goes on after the last step, and its sim clock guard fails a pause of ~60 s"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarStackCheck",
+          "args": [
+            "farobjapply"
+          ]
+        },
+        "waitS": 1,
+        "mustMatch": "^farobjapply result \\(switch on\\): (?![\\s\\S]*errors \\d+=[1-9])",
+        "note": "#977 counters: logs \"farobjapply result (switch on|off): ...\" (FarObjChecks.cs) and fails on any errors counter above 0"
       }
     ],
     "cleanup": [
@@ -194152,6 +195960,24 @@
           "farworldlot: census: timers 412, none 120, sim 230, lotless 31, onlot 22, other 9, lotless far 25, lotless repeats/day 96, late 0, onlot parked 3, world broadcasters 14, lotless types CarNpcWithNoDriver 12 ObjectSpawner 9; censuses 2, late 0, world bad 0, errors 1",
           "farworldlot: census: global manager not readable; censuses 0, late 0, world bad 0, errors 0"
         ]
+      },
+      "(?=[\\s\\S]*\"farobjlot\":true)(?=[\\s\\S]*\"farobjapply\":true)": {
+        "match": [
+          "{\"farobjlot\":true,\"farobjapply\":true,\"farobj\":true}"
+        ],
+        "noMatch": [
+          "{\"farobjlot\":false,\"farobjapply\":true,\"farobj\":true}"
+        ]
+      },
+      "^farobjapply result \\(switch on\\): (?![\\s\\S]*errors \\d+=[1-9])": {
+        "match": [
+          "farobjapply result (switch on): applied 5150=1, errors 5155=0"
+        ],
+        "noMatch": [
+          "farobjapply result (switch on): applied 5150=1, errors 5155=2",
+          "unknown far switch farobjapply",
+          "farobjapply result (switch off): applied 5150=0, errors 5155=0"
+        ]
       }
     }
   },
@@ -194172,7 +195998,8 @@
           "farhold": true
         },
         "waitS": 1,
-        "note": "arm"
+        "note": "arm",
+        "mustMatch": "(?=[\\s\\S]*\"farobjlot\":true)(?=[\\s\\S]*\"farobjapply\":true)"
       },
       {
         "cmd": "reflect_call",
@@ -194303,6 +196130,18 @@
         },
         "waitS": 1,
         "note": "resume: the job's profile window goes on after the last step, and its sim clock guard fails a pause of ~60 s"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarStackCheck",
+          "args": [
+            "farobjapply"
+          ]
+        },
+        "waitS": 1,
+        "mustMatch": "^farobjapply result \\(switch on\\): (?![\\s\\S]*errors \\d+=[1-9])",
+        "note": "#977 counters: logs \"farobjapply result (switch on|off): ...\" (FarObjChecks.cs) and fails on any errors counter above 0"
       }
     ],
     "cleanup": [
@@ -194379,6 +196218,24 @@
           "farworldlot: census: timers 412, none 120, sim 230, lotless 31, onlot 22, other 9, lotless far 25, lotless repeats/day 96, late 0, onlot parked 3, world broadcasters 14, lotless types CarNpcWithNoDriver 12 ObjectSpawner 9; censuses 2, late 0, world bad 0, errors 1",
           "farworldlot: census: global manager not readable; censuses 0, late 0, world bad 0, errors 0"
         ]
+      },
+      "(?=[\\s\\S]*\"farobjlot\":true)(?=[\\s\\S]*\"farobjapply\":true)": {
+        "match": [
+          "{\"farobjlot\":true,\"farobjapply\":true,\"farobj\":true}"
+        ],
+        "noMatch": [
+          "{\"farobjlot\":false,\"farobjapply\":true,\"farobj\":true}"
+        ]
+      },
+      "^farobjapply result \\(switch on\\): (?![\\s\\S]*errors \\d+=[1-9])": {
+        "match": [
+          "farobjapply result (switch on): applied 5150=1, errors 5155=0"
+        ],
+        "noMatch": [
+          "farobjapply result (switch on): applied 5150=1, errors 5155=2",
+          "unknown far switch farobjapply",
+          "farobjapply result (switch off): applied 5150=0, errors 5155=0"
+        ]
       }
     }
   },
@@ -194399,7 +196256,8 @@
           "farhold": true
         },
         "waitS": 1,
-        "note": "arm"
+        "note": "arm",
+        "mustMatch": "(?=[\\s\\S]*\"farobjlot\":true)(?=[\\s\\S]*\"farobjapply\":true)"
       },
       {
         "cmd": "reflect_call",
@@ -194529,6 +196387,18 @@
         },
         "waitS": 1,
         "note": "resume: the job's profile window goes on after the last step, and its sim clock guard fails a pause of ~60 s"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarStackCheck",
+          "args": [
+            "farobjapply"
+          ]
+        },
+        "waitS": 1,
+        "mustMatch": "^farobjapply result \\(switch on\\): (?![\\s\\S]*errors \\d+=[1-9])",
+        "note": "#977 counters: logs \"farobjapply result (switch on|off): ...\" (FarObjChecks.cs) and fails on any errors counter above 0"
       }
     ],
     "cleanup": [
@@ -194605,6 +196475,24 @@
           "farworldlot: roaming: lotless vehicles 9, moved 6, gone 2, parked lots 0; censuses 0, late 0, world bad 0, errors 0",
           "farworldlot: roaming: error NullReferenceException; censuses 0, late 0, world bad 0, errors 1"
         ]
+      },
+      "(?=[\\s\\S]*\"farobjlot\":true)(?=[\\s\\S]*\"farobjapply\":true)": {
+        "match": [
+          "{\"farobjlot\":true,\"farobjapply\":true,\"farobj\":true}"
+        ],
+        "noMatch": [
+          "{\"farobjlot\":false,\"farobjapply\":true,\"farobj\":true}"
+        ]
+      },
+      "^farobjapply result \\(switch on\\): (?![\\s\\S]*errors \\d+=[1-9])": {
+        "match": [
+          "farobjapply result (switch on): applied 5150=1, errors 5155=0"
+        ],
+        "noMatch": [
+          "farobjapply result (switch on): applied 5150=1, errors 5155=2",
+          "unknown far switch farobjapply",
+          "farobjapply result (switch off): applied 5150=0, errors 5155=0"
+        ]
       }
     }
   },
@@ -194625,7 +196513,8 @@
           "farhold": true
         },
         "waitS": 1,
-        "note": "arm"
+        "note": "arm",
+        "mustMatch": "(?=[\\s\\S]*\"farobjlot\":true)(?=[\\s\\S]*\"farobjapply\":true)"
       },
       {
         "cmd": "reflect_call",
@@ -194791,6 +196680,18 @@
         },
         "waitS": 1,
         "note": "resume: the job's profile window goes on after the last step, and its sim clock guard fails a pause of ~60 s"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarStackCheck",
+          "args": [
+            "farobjapply"
+          ]
+        },
+        "waitS": 1,
+        "mustMatch": "^farobjapply result \\(switch on\\): (?![\\s\\S]*errors \\d+=[1-9])",
+        "note": "#977 counters: logs \"farobjapply result (switch on|off): ...\" (FarObjChecks.cs) and fails on any errors counter above 0"
       }
     ],
     "cleanup": [
@@ -194848,6 +196749,24 @@
           "farfire: seeded: lot 0x5A1, state 3, held True, lit True, check armed True, gate False, hh near False, burned True, ea fires 1, model starts 0, equal False; fire False",
           "farfire: seeded: not seeded; fire False"
         ]
+      },
+      "(?=[\\s\\S]*\"farobjlot\":true)(?=[\\s\\S]*\"farobjapply\":true)": {
+        "match": [
+          "{\"farobjlot\":true,\"farobjapply\":true,\"farobj\":true}"
+        ],
+        "noMatch": [
+          "{\"farobjlot\":false,\"farobjapply\":true,\"farobj\":true}"
+        ]
+      },
+      "^farobjapply result \\(switch on\\): (?![\\s\\S]*errors \\d+=[1-9])": {
+        "match": [
+          "farobjapply result (switch on): applied 5150=1, errors 5155=0"
+        ],
+        "noMatch": [
+          "farobjapply result (switch on): applied 5150=1, errors 5155=2",
+          "unknown far switch farobjapply",
+          "farobjapply result (switch off): applied 5150=0, errors 5155=0"
+        ]
       }
     },
     "watch": {
@@ -194875,7 +196794,8 @@
           "farhold": true
         },
         "waitS": 1,
-        "note": "arm"
+        "note": "arm",
+        "mustMatch": "(?=[\\s\\S]*\"farobjlot\":true)(?=[\\s\\S]*\"farobjapply\":true)(?=[\\s\\S]*\"farobjfire\":true)"
       },
       {
         "cmd": "reflect_call",
@@ -194988,7 +196908,8 @@
           "farobjlot": false
         },
         "waitS": 8,
-        "note": "switch off: every parked lot is promoted on the next running frame"
+        "note": "switch off: every parked lot is promoted on the next running frame",
+        "mustMatch": "(?=[\\s\\S]*\"farobjlot\":false)"
       },
       {
         "cmd": "set_speed",
@@ -195033,6 +196954,18 @@
         },
         "waitS": 1,
         "note": "resume: the job's profile window goes on after the last step, and its sim clock guard fails a pause of ~60 s"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarStackCheck",
+          "args": [
+            "farobjfire"
+          ]
+        },
+        "waitS": 1,
+        "mustMatch": "^farobjfire result \\(switch on\\): (?![\\s\\S]*errors \\d+=[1-9])",
+        "note": "#977 counters: logs \"farobjfire result (switch on|off): ...\" (FarObjChecks.cs) and fails on any errors counter above 0"
       }
     ],
     "cleanup": [
@@ -195091,6 +197024,32 @@
           "farfire: seeded: lot 0x5A1, state 2, held False, lit True, check armed True, gate False, hh near False, burned False, ea fires 2, model starts 0, equal False; fire True",
           "farfire: seeded: not seeded; fire True"
         ]
+      },
+      "(?=[\\s\\S]*\"farobjlot\":true)(?=[\\s\\S]*\"farobjapply\":true)(?=[\\s\\S]*\"farobjfire\":true)": {
+        "match": [
+          "{\"farobjlot\":true,\"farobjapply\":true,\"farobjfire\":true,\"farobj\":true}"
+        ],
+        "noMatch": [
+          "{\"farobjlot\":false,\"farobjapply\":true,\"farobjfire\":true,\"farobj\":true}"
+        ]
+      },
+      "(?=[\\s\\S]*\"farobjlot\":false)": {
+        "match": [
+          "{\"farobjlot\":false,\"farobj\":true}"
+        ],
+        "noMatch": [
+          "{\"farobjlot\":true,\"farobj\":true}"
+        ]
+      },
+      "^farobjfire result \\(switch on\\): (?![\\s\\S]*errors \\d+=[1-9])": {
+        "match": [
+          "farobjfire result (switch on): applied 5150=1, errors 5155=0"
+        ],
+        "noMatch": [
+          "farobjfire result (switch on): applied 5150=1, errors 5155=2",
+          "unknown far switch farobjfire",
+          "farobjfire result (switch off): applied 5150=0, errors 5155=0"
+        ]
       }
     },
     "watch": {
@@ -195118,7 +197077,8 @@
           "farhold": true
         },
         "waitS": 1,
-        "note": "arm"
+        "note": "arm",
+        "mustMatch": "(?=[\\s\\S]*\"farobjlot\":true)(?=[\\s\\S]*\"farobjapply\":true)(?=[\\s\\S]*\"farobjfire\":true)"
       },
       {
         "cmd": "reflect_call",
@@ -195238,6 +197198,18 @@
         },
         "waitS": 1,
         "note": "resume: the job's profile window goes on after the last step, and its sim clock guard fails a pause of ~60 s"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarStackCheck",
+          "args": [
+            "farobjfire"
+          ]
+        },
+        "waitS": 1,
+        "mustMatch": "^farobjfire result \\(switch on\\): (?![\\s\\S]*errors \\d+=[1-9])",
+        "note": "#977 counters: logs \"farobjfire result (switch on|off): ...\" (FarObjChecks.cs) and fails on any errors counter above 0"
       }
     ],
     "cleanup": [
@@ -195296,6 +197268,24 @@
           "farfire: home: home 0x5A1, gate True, state 3, held True; fire True, apply True, skip 3, block 1, hh block 1, fireNearHousehold 0, left 2",
           "farfire: home: home 0x5A1, gate True, state 5, held False; fire True, apply True, skip 3, block 1, hh block 1, fireNearHousehold 1, left 2"
         ]
+      },
+      "(?=[\\s\\S]*\"farobjlot\":true)(?=[\\s\\S]*\"farobjapply\":true)(?=[\\s\\S]*\"farobjfire\":true)": {
+        "match": [
+          "{\"farobjlot\":true,\"farobjapply\":true,\"farobjfire\":true,\"farobj\":true}"
+        ],
+        "noMatch": [
+          "{\"farobjlot\":false,\"farobjapply\":true,\"farobjfire\":true,\"farobj\":true}"
+        ]
+      },
+      "^farobjfire result \\(switch on\\): (?![\\s\\S]*errors \\d+=[1-9])": {
+        "match": [
+          "farobjfire result (switch on): applied 5150=1, errors 5155=0"
+        ],
+        "noMatch": [
+          "farobjfire result (switch on): applied 5150=1, errors 5155=2",
+          "unknown far switch farobjfire",
+          "farobjfire result (switch off): applied 5150=0, errors 5155=0"
+        ]
       }
     },
     "watch": {
@@ -195326,6 +197316,22 @@
           "farsim: shadow totals state: model v1 passes 0 sims 143 records 71 high 74 dwell 12 due 38 plans 61 snaps 38 transitions 212 goFar 30 goLive 2 goLiveFallback 0 noSafePoint 9 flap 0 catchUp 0 gone 0 stateOff 0 edgeOther 1 comparisons 40 skippedPaused 3 errors 0",
           "farsim: shadow totals state: off"
         ]
+      },
+      "(?=[\\s\\S]*\"farsimtrace\":true)": {
+        "match": [
+          "{\"farsimtrace\":true,\"farobj\":true}"
+        ],
+        "noMatch": [
+          "{\"farsimtrace\":false,\"farobj\":true}"
+        ]
+      },
+      "farsimtrace result \\(switch on\\)": {
+        "match": [
+          "farsimtrace result (switch on): applied 4804=12, files 4805=1, stops 4806=0, errors n/a"
+        ],
+        "noMatch": [
+          "unknown far switch farsimtrace"
+        ]
       }
     },
     "bug": "docs/345 D7 / docs/340 §6.3 DT-2 (determinism check, no bug): the far-Sim machine gives the same trace hash per sim hour when one rewind snapshot is run twice",
@@ -195345,7 +197351,8 @@
           "farsimtrace": true
         },
         "waitS": 1,
-        "note": "the shadow with the full model and the hour lines (farsimtrace is read at shadow start, so it is set first)"
+        "note": "the shadow with the full model and the hour lines (farsimtrace is read at shadow start, so it is set first)",
+        "mustMatch": "(?=[\\s\\S]*\"farsimtrace\":true)"
       },
       {
         "cmd": "reflect_call",
@@ -195378,6 +197385,18 @@
         "waitS": 1,
         "mustMatch": "farsim: shadow totals state: model v1 passes [1-9]\\d* ",
         "note": "boundary passes ran"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarStackCheck",
+          "args": [
+            "farsimtrace"
+          ]
+        },
+        "waitS": 1,
+        "mustMatch": "farsimtrace result \\(switch on\\)",
+        "note": "#977 counters: logs \"farsimtrace result (switch on|off): ...\" (FarObjChecks.cs) and fails on any errors counter above 0"
       }
     ],
     "expect": "no crash, 0 script errors; \"farsim: shadow on\" line; at least 6 \"fartrace hour=\" lines, all late=0; the pair: fartrace-pair.ts PASS (every hour with equal inputs has an equal trace) or HOLLOW (inputs differ from the first common hour: EA's run is timing dependent, the in-game replay mode is the next step, docs/921 §8.4)",
@@ -195418,6 +197437,22 @@
           "farsim: shadow totals state: model v1 passes 0 sims 143 records 71 high 74 dwell 12 due 38 plans 61 snaps 38 transitions 212 goFar 30 goLive 2 goLiveFallback 0 noSafePoint 9 flap 0 catchUp 0 gone 0 stateOff 0 edgeOther 1 comparisons 40 skippedPaused 3 errors 0",
           "farsim: shadow totals state: off"
         ]
+      },
+      "(?=[\\s\\S]*\"farsimtrace\":true)(?=[\\s\\S]*\"farsimrecord\":true)": {
+        "match": [
+          "{\"farsimtrace\":true,\"farsimrecord\":true,\"farobj\":true}"
+        ],
+        "noMatch": [
+          "{\"farsimtrace\":false,\"farsimrecord\":true,\"farobj\":true}"
+        ]
+      },
+      "farsimrecord result \\(switch on\\)": {
+        "match": [
+          "farsimrecord result (switch on): applied 4804=12, files 4805=1, stops 4806=0, errors n/a"
+        ],
+        "noMatch": [
+          "unknown far switch farsimrecord"
+        ]
       }
     },
     "bug": "docs/345 D7 / docs/340 §6.3 DT-2 (determinism check, no bug): the far-Sim machine gives the same trace hash per sim hour when one rewind snapshot is run twice",
@@ -195438,7 +197473,8 @@
           "farsimrecord": true
         },
         "waitS": 1,
-        "note": "the shadow with the full model and the hour lines (farsimtrace is read at shadow start, so it is set first)"
+        "note": "the shadow with the full model and the hour lines (farsimtrace is read at shadow start, so it is set first)",
+        "mustMatch": "(?=[\\s\\S]*\"farsimtrace\":true)(?=[\\s\\S]*\"farsimrecord\":true)"
       },
       {
         "cmd": "reflect_call",
@@ -195471,6 +197507,18 @@
         "waitS": 1,
         "mustMatch": "farsim: shadow totals state: model v1 passes [1-9]\\d* ",
         "note": "boundary passes ran"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarStackCheck",
+          "args": [
+            "farsimrecord"
+          ]
+        },
+        "waitS": 1,
+        "mustMatch": "farsimrecord result \\(switch on\\)",
+        "note": "#977 counters: logs \"farsimrecord result (switch on|off): ...\" (FarObjChecks.cs) and fails on any errors counter above 0"
       }
     ],
     "expect": "no crash, 0 script errors; \"far: rec <key> <world>: recording\" and at the end \"far: rec <key>: end\" in ts3native.log; at least 6 \"fartrace hour=\" lines, all late=0",
@@ -195513,6 +197561,24 @@
           "farsim: replay state: calls 0 answers 0 missing 0 stopped 0 skipped 0 bad 0 stale 1 finished 1 records 0",
           "farsim: shadow totals state: model v1 passes 48 sims 143 records 71"
         ]
+      },
+      "(?=[\\s\\S]*\"farsimtrace\":true)(?=[\\s\\S]*\"farsimreplay\":true)": {
+        "match": [
+          "{\"farsimtrace\":true,\"farsimreplay\":true,\"farobj\":true}"
+        ],
+        "noMatch": [
+          "{\"farsimtrace\":false,\"farsimreplay\":true,\"farobj\":true}"
+        ]
+      },
+      "^farsimreplay result \\(switch on\\): (?![\\s\\S]*errors \\d+=[1-9])": {
+        "match": [
+          "farsimreplay result (switch on): applied 5150=1, errors 5155=0"
+        ],
+        "noMatch": [
+          "farsimreplay result (switch on): applied 5150=1, errors 5155=2",
+          "unknown far switch farsimreplay",
+          "farsimreplay result (switch off): applied 5150=0, errors 5155=0"
+        ]
       }
     },
     "bug": "docs/345 D7 / docs/340 §6.3 DT-2 (determinism check, no bug): the far-Sim machine gives the same trace hash per sim hour when one rewind snapshot is run twice",
@@ -195533,7 +197599,8 @@
           "farsimreplay": true
         },
         "waitS": 1,
-        "note": "the shadow with the full model and the hour lines (farsimtrace is read at shadow start, so it is set first)"
+        "note": "the shadow with the full model and the hour lines (farsimtrace is read at shadow start, so it is set first)",
+        "mustMatch": "(?=[\\s\\S]*\"farsimtrace\":true)(?=[\\s\\S]*\"farsimreplay\":true)"
       },
       {
         "cmd": "reflect_call",
@@ -195566,6 +197633,18 @@
         "waitS": 1,
         "mustMatch": "farsim: replay state: calls [1-9]\\d* answers \\d+ missing 0 stopped 0 skipped 0 bad 0 stale 0 ",
         "note": "the replay applied run 1's calls: no answer missing, no Sim stopped, no malformed line, not stale (replay mode has no live pass)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarStackCheck",
+          "args": [
+            "farsimreplay"
+          ]
+        },
+        "waitS": 1,
+        "mustMatch": "^farsimreplay result \\(switch on\\): (?![\\s\\S]*errors \\d+=[1-9])",
+        "note": "#977 counters: logs \"farsimreplay result (switch on|off): ...\" (FarObjChecks.cs) and fails on any errors counter above 0"
       }
     ],
     "expect": "no crash, 0 script errors; \"farsim: replay on\" line; at least 6 \"fartrace hour=\" lines, all late=0; node tools/harness/fartrace-pair.ts <run 1 log> <run 2 log> PASS with every common hour compared",
@@ -195583,6 +197662,107 @@
           "farsimreplay": false
         },
         "note": "switch off: every record is released and the tables are reset"
+      }
+    ]
+  },
+  {
+    "id": "farobjlotshadow-park",
+    "regexCases": {
+      "(?=[\\s\\S]*\"farobjlotshadow\":true)(?=[\\s\\S]*\"farobjlot\":false)": {
+        "match": [
+          "{\"farobj\":true,\"farobjlot\":false,\"farobjlotshadow\":true,\"farhold\":true}"
+        ],
+        "noMatch": [
+          "{\"farobj\":true,\"farobjlot\":false,\"farobjlotshadow\":false,\"farhold\":true}",
+          "{\"farobj\":true,\"farobjlot\":true,\"farobjlotshadow\":true,\"farhold\":true}"
+        ]
+      },
+      "^farobjlotshadow result \\(switch on\\): would 5197=[1-9]\\d*, diff 5198=\\d+, errors 1882=0$": {
+        "match": [
+          "farobjlotshadow result (switch on): would 5197=3, diff 5198=0, errors 1882=0"
+        ],
+        "noMatch": [
+          "farobjlotshadow result (switch on): would 5197=0, diff 5198=0, errors 1882=0",
+          "farobjlotshadow result (switch off): would 5197=3, diff 5198=0, errors 1882=0",
+          "farobjlotshadow result (switch on): would 5197=3, diff 5198=0, errors 1882=2"
+        ]
+      },
+      "^farobjlot result \\(switch off\\): applied 5182=0, ": {
+        "match": [
+          "farobjlot result (switch off): applied 5182=0, promotes 5183=0, parkedhousehold 5187=0, errors 1882=0"
+        ],
+        "noMatch": [
+          "farobjlot result (switch off): applied 5182=2, promotes 5183=0, parkedhousehold 5187=0, errors 1882=0",
+          "farobjlot result (switch on): applied 5182=0, promotes 5183=0, parkedhousehold 5187=0, errors 1882=0"
+        ]
+      }
+    },
+    "bug": "none (FO-5 diagnostic, docs/358 section 10): farobjlotshadow runs the far-object park decision and keeps a record and a timer snapshot of every lot that would park, but parks nothing (it wins over farobjlot).",
+    "fix": "ts3fixes FarObj.cs / FarSidecar.cs: farobjlotshadow (FO-5, default off, diagnostic)",
+    "save": "Baseline-BP-Spring",
+    "note": "Switch read-back, then natural play: far lots reach the park point and are counted as would-park ([5197] farobjShadowPark) while FarHold stays empty ([5182] farobjPark 0). The same proof as fo5-farpark-save-shadow-1204 bp-farpark-shadow (fixesRequire farobjShadowPark>=1, farobjPark<=0), here as repro steps with mustMatch. Built 2026-12-21 from code, not yet run in game.",
+    "expect": "read-back farobjlotshadow true / farobjlot false; 'farobjlotshadow result (switch on): would 5197=N' with N >= 1 and errors 1882=0; 'farobjlot result (switch off): applied 5182=0'",
+    "switches": [
+      "farobj",
+      "farobjlight",
+      "farobjlotshadow",
+      "farhold"
+    ],
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "farobj": true,
+          "farobjlight": true,
+          "farobjlot": false,
+          "farobjlotshadow": true,
+          "farhold": true
+        },
+        "waitS": 2,
+        "mustMatch": "(?=[\\s\\S]*\"farobjlotshadow\":true)(?=[\\s\\S]*\"farobjlot\":false)",
+        "note": "shadow on, real park off (read-back)"
+      },
+      {
+        "cmd": "time",
+        "args": {},
+        "waitS": 420,
+        "note": "natural play: far-object passes reach the park point"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarStackCheck",
+          "args": [
+            "farobjlotshadow"
+          ]
+        },
+        "waitS": 1,
+        "mustMatch": "^farobjlotshadow result \\(switch on\\): would 5197=[1-9]\\d*, diff 5198=\\d+, errors 1882=0$",
+        "note": "at least one would-park, no far-object error"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarStackCheck",
+          "args": [
+            "farobjlot"
+          ]
+        },
+        "waitS": 1,
+        "mustMatch": "^farobjlot result \\(switch off\\): applied 5182=0, ",
+        "note": "nothing really parked under the shadow"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "farobj": false,
+          "farobjlight": false,
+          "farobjlotshadow": false,
+          "farhold": false
+        },
+        "note": "back to the defaults (off)"
       }
     ]
   },

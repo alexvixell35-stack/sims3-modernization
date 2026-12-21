@@ -1,0 +1,520 @@
+{
+  "note": "PR #977 (feature/far-stack-1206) far stack, 2026-12-21: one job per switch group, each an existing repro upgraded with patches read-back and a final FarStackCheck \"<sw>\" step (FarObjChecks.cs) whose DiagLine \"<sw> result (switch on): ...\" is required and whose errors counters must be 0. farsim-trace-record / farsim-trace-replay (farsimrecord, farsimreplay, farsimtrace) are left to their paired rewind queue dt2-replay-1204 (two runs from one snapshot). Not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-pr977-farsim-dup-build",
+      "note": "[est 14 min] #977 far stack: existing repro farsim-dup-build with the 12-21 switch read-back and FarStackCheck counter step (farsimoneinst); hooks install at load unconditionally, the switches flip at runtime, so the branch build is the package. Built 2026-12-21 from code, not yet run in game.",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "profile": {
+          "minutes": 8,
+          "seed": 12345,
+          "noSamplers": true,
+          "noProf": true,
+          "repro": "farsim-dup-build"
+        }
+      },
+      "timeoutMin": 22,
+      "logRequire": {
+        "^ts3fixes: farsimoneinst result \\(switch on\\): ": 1
+      },
+      "logForbid": {
+        "^ts3fixes: far\\w+ result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: farsimoneinst result \\(switch on\\): ": {
+          "match": [
+            "ts3fixes: farsimoneinst result (switch on): applied 5150=2, errors 5155=0"
+          ],
+          "noMatch": [
+            "ts3fixes: farsimoneinst result (switch off): applied 5150=2, errors 5155=0",
+            "ts3fixes: farsimoneinst: result line of another form"
+          ]
+        },
+        "^ts3fixes: far\\w+ result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: farsimoneinst result (switch on): applied 5150=2, errors 5155=2",
+            "ts3fixes: farsimnraas result (switch on): would 4916=0, hhadd 4911=1, conflict 4917=0, standdown 4919=0, errors 4918=1"
+          ],
+          "noMatch": [
+            "ts3fixes: farsimoneinst result (switch on): applied 5150=2, errors 5155=0",
+            "ts3fixes: farsimring result (switch on): applied 5301=4, scans 5300=9, lateonscreen 5303=0, budgetover 5304=0, flap 5309=0, errors n/a"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL repro farsim-dup-build: step 3"
+          ],
+          "noMatch": [
+            "OK   repro farsim-dup-build"
+          ]
+        }
+      }
+    },
+    {
+      "id": "force-pr977-farsim-fs14-story",
+      "note": "[est 14 min] #977 far stack: existing repro farsim-fs14-story with the 12-21 switch read-back and FarStackCheck counter step (farsimnraas); hooks install at load unconditionally, the switches flip at runtime, so the branch build is the package. Built 2026-12-21 from code, not yet run in game.",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "profile": {
+          "minutes": 8,
+          "seed": 12345,
+          "noSamplers": true,
+          "noProf": true,
+          "repro": "farsim-fs14-story"
+        }
+      },
+      "timeoutMin": 22,
+      "logRequire": {
+        "^ts3fixes: farsimnraas result \\(switch on\\): ": 1
+      },
+      "logForbid": {
+        "^ts3fixes: far\\w+ result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: farsimnraas result \\(switch on\\): ": {
+          "match": [
+            "ts3fixes: farsimnraas result (switch on): applied 5150=2, errors 5155=0"
+          ],
+          "noMatch": [
+            "ts3fixes: farsimnraas result (switch off): applied 5150=2, errors 5155=0",
+            "ts3fixes: farsimnraas: result line of another form"
+          ]
+        },
+        "^ts3fixes: far\\w+ result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: farsimnraas result (switch on): applied 5150=2, errors 5155=2",
+            "ts3fixes: farsimnraas result (switch on): would 4916=0, hhadd 4911=1, conflict 4917=0, standdown 4919=0, errors 4918=1"
+          ],
+          "noMatch": [
+            "ts3fixes: farsimnraas result (switch on): applied 5150=2, errors 5155=0",
+            "ts3fixes: farsimring result (switch on): applied 5301=4, scans 5300=9, lateonscreen 5303=0, budgetover 5304=0, flap 5309=0, errors n/a"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL repro farsim-fs14-story: step 3"
+          ],
+          "noMatch": [
+            "OK   repro farsim-fs14-story"
+          ]
+        }
+      }
+    },
+    {
+      "id": "force-pr977-farsim-fs11-place",
+      "note": "[est 14 min] #977 far stack: existing repro farsim-fs11-place with the 12-21 switch read-back and FarStackCheck counter step (farsimplace); hooks install at load unconditionally, the switches flip at runtime, so the branch build is the package. Built 2026-12-21 from code, not yet run in game.",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "profile": {
+          "minutes": 8,
+          "seed": 12345,
+          "noSamplers": true,
+          "noProf": true,
+          "repro": "farsim-fs11-place"
+        }
+      },
+      "timeoutMin": 22,
+      "logRequire": {
+        "^ts3fixes: farsimplace result \\(switch on\\): ": 1
+      },
+      "logForbid": {
+        "^ts3fixes: far\\w+ result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: farsimplace result \\(switch on\\): ": {
+          "match": [
+            "ts3fixes: farsimplace result (switch on): applied 5150=2, errors 5155=0"
+          ],
+          "noMatch": [
+            "ts3fixes: farsimplace result (switch off): applied 5150=2, errors 5155=0",
+            "ts3fixes: farsimplace: result line of another form"
+          ]
+        },
+        "^ts3fixes: far\\w+ result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: farsimplace result (switch on): applied 5150=2, errors 5155=2",
+            "ts3fixes: farsimnraas result (switch on): would 4916=0, hhadd 4911=1, conflict 4917=0, standdown 4919=0, errors 4918=1"
+          ],
+          "noMatch": [
+            "ts3fixes: farsimplace result (switch on): applied 5150=2, errors 5155=0",
+            "ts3fixes: farsimring result (switch on): applied 5301=4, scans 5300=9, lateonscreen 5303=0, budgetover 5304=0, flap 5309=0, errors n/a"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL repro farsim-fs11-place: step 3"
+          ],
+          "noMatch": [
+            "OK   repro farsim-fs11-place"
+          ]
+        }
+      }
+    },
+    {
+      "id": "force-pr977-farsim-fs12-visit",
+      "note": "[est 14 min] #977 far stack: existing repro farsim-fs12-visit with the 12-21 switch read-back and FarStackCheck counter step (farsimvisitlive); hooks install at load unconditionally, the switches flip at runtime, so the branch build is the package. Built 2026-12-21 from code, not yet run in game.",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "profile": {
+          "minutes": 8,
+          "seed": 12345,
+          "noSamplers": true,
+          "noProf": true,
+          "repro": "farsim-fs12-visit"
+        }
+      },
+      "timeoutMin": 22,
+      "logRequire": {
+        "^ts3fixes: farsimvisitlive result \\(switch on\\): ": 1
+      },
+      "logForbid": {
+        "^ts3fixes: far\\w+ result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: farsimvisitlive result \\(switch on\\): ": {
+          "match": [
+            "ts3fixes: farsimvisitlive result (switch on): applied 5150=2, errors 5155=0"
+          ],
+          "noMatch": [
+            "ts3fixes: farsimvisitlive result (switch off): applied 5150=2, errors 5155=0",
+            "ts3fixes: farsimvisitlive: result line of another form"
+          ]
+        },
+        "^ts3fixes: far\\w+ result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: farsimvisitlive result (switch on): applied 5150=2, errors 5155=2",
+            "ts3fixes: farsimnraas result (switch on): would 4916=0, hhadd 4911=1, conflict 4917=0, standdown 4919=0, errors 4918=1"
+          ],
+          "noMatch": [
+            "ts3fixes: farsimvisitlive result (switch on): applied 5150=2, errors 5155=0",
+            "ts3fixes: farsimring result (switch on): applied 5301=4, scans 5300=9, lateonscreen 5303=0, budgetover 5304=0, flap 5309=0, errors n/a"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL repro farsim-fs12-visit: step 3"
+          ],
+          "noMatch": [
+            "OK   repro farsim-fs12-visit"
+          ]
+        }
+      }
+    },
+    {
+      "id": "force-pr977-farsim-fs12-prebuild",
+      "note": "[est 14 min] #977 far stack: existing repro farsim-fs12-prebuild with the 12-21 switch read-back and FarStackCheck counter step (farsimprebuild); hooks install at load unconditionally, the switches flip at runtime, so the branch build is the package. Built 2026-12-21 from code, not yet run in game.",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "profile": {
+          "minutes": 8,
+          "seed": 12345,
+          "noSamplers": true,
+          "noProf": true,
+          "repro": "farsim-fs12-prebuild"
+        }
+      },
+      "timeoutMin": 22,
+      "logRequire": {
+        "^ts3fixes: farsimprebuild result \\(switch on\\): ": 1
+      },
+      "logForbid": {
+        "^ts3fixes: far\\w+ result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: farsimprebuild result \\(switch on\\): ": {
+          "match": [
+            "ts3fixes: farsimprebuild result (switch on): applied 5150=2, errors 5155=0"
+          ],
+          "noMatch": [
+            "ts3fixes: farsimprebuild result (switch off): applied 5150=2, errors 5155=0",
+            "ts3fixes: farsimprebuild: result line of another form"
+          ]
+        },
+        "^ts3fixes: far\\w+ result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: farsimprebuild result (switch on): applied 5150=2, errors 5155=2",
+            "ts3fixes: farsimnraas result (switch on): would 4916=0, hhadd 4911=1, conflict 4917=0, standdown 4919=0, errors 4918=1"
+          ],
+          "noMatch": [
+            "ts3fixes: farsimprebuild result (switch on): applied 5150=2, errors 5155=0",
+            "ts3fixes: farsimring result (switch on): applied 5301=4, scans 5300=9, lateonscreen 5303=0, budgetover 5304=0, flap 5309=0, errors n/a"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL repro farsim-fs12-prebuild: step 3"
+          ],
+          "noMatch": [
+            "OK   repro farsim-fs12-prebuild"
+          ]
+        }
+      }
+    },
+    {
+      "id": "force-pr977-farsim-fs16-placeholder",
+      "note": "[est 14 min] #977 far stack: existing repro farsim-fs16-placeholder with the 12-21 switch read-back and FarStackCheck counter step (farsimt4); hooks install at load unconditionally, the switches flip at runtime, so the branch build is the package. Built 2026-12-21 from code, not yet run in game.",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "profile": {
+          "minutes": 8,
+          "seed": 12345,
+          "noSamplers": true,
+          "noProf": true,
+          "repro": "farsim-fs16-placeholder"
+        }
+      },
+      "timeoutMin": 22,
+      "logRequire": {
+        "^ts3fixes: farsimt4 result \\(switch on\\): ": 1
+      },
+      "logForbid": {
+        "^ts3fixes: far\\w+ result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: farsimt4 result \\(switch on\\): ": {
+          "match": [
+            "ts3fixes: farsimt4 result (switch on): applied 5150=2, errors 5155=0"
+          ],
+          "noMatch": [
+            "ts3fixes: farsimt4 result (switch off): applied 5150=2, errors 5155=0",
+            "ts3fixes: farsimt4: result line of another form"
+          ]
+        },
+        "^ts3fixes: far\\w+ result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: farsimt4 result (switch on): applied 5150=2, errors 5155=2",
+            "ts3fixes: farsimnraas result (switch on): would 4916=0, hhadd 4911=1, conflict 4917=0, standdown 4919=0, errors 4918=1"
+          ],
+          "noMatch": [
+            "ts3fixes: farsimt4 result (switch on): applied 5150=2, errors 5155=0",
+            "ts3fixes: farsimring result (switch on): applied 5301=4, scans 5300=9, lateonscreen 5303=0, budgetover 5304=0, flap 5309=0, errors n/a"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL repro farsim-fs16-placeholder: step 3"
+          ],
+          "noMatch": [
+            "OK   repro farsim-fs16-placeholder"
+          ]
+        }
+      }
+    },
+    {
+      "id": "force-pr977-farobj-apply-skip",
+      "note": "[est 14 min] #977 far stack: existing repro farobj-apply-skip with the 12-21 switch read-back and FarStackCheck counter step (farobjapply); hooks install at load unconditionally, the switches flip at runtime, so the branch build is the package. Built 2026-12-21 from code, not yet run in game.",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "profile": {
+          "minutes": 8,
+          "seed": 12345,
+          "noSamplers": true,
+          "noProf": true,
+          "repro": "farobj-apply-skip"
+        }
+      },
+      "timeoutMin": 22,
+      "logRequire": {
+        "^ts3fixes: farobjapply result \\(switch on\\): ": 1
+      },
+      "logForbid": {
+        "^ts3fixes: far\\w+ result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: farobjapply result \\(switch on\\): ": {
+          "match": [
+            "ts3fixes: farobjapply result (switch on): applied 5150=2, errors 5155=0"
+          ],
+          "noMatch": [
+            "ts3fixes: farobjapply result (switch off): applied 5150=2, errors 5155=0",
+            "ts3fixes: farobjapply: result line of another form"
+          ]
+        },
+        "^ts3fixes: far\\w+ result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: farobjapply result (switch on): applied 5150=2, errors 5155=2",
+            "ts3fixes: farsimnraas result (switch on): would 4916=0, hhadd 4911=1, conflict 4917=0, standdown 4919=0, errors 4918=1"
+          ],
+          "noMatch": [
+            "ts3fixes: farobjapply result (switch on): applied 5150=2, errors 5155=0",
+            "ts3fixes: farsimring result (switch on): applied 5301=4, scans 5300=9, lateonscreen 5303=0, budgetover 5304=0, flap 5309=0, errors n/a"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL repro farobj-apply-skip: step 3"
+          ],
+          "noMatch": [
+            "OK   repro farobj-apply-skip"
+          ]
+        }
+      }
+    },
+    {
+      "id": "force-pr977-farfire-household-never",
+      "note": "[est 14 min] #977 far stack: existing repro farfire-household-never with the 12-21 switch read-back and FarStackCheck counter step (farobjfire); hooks install at load unconditionally, the switches flip at runtime, so the branch build is the package. Built 2026-12-21 from code, not yet run in game.",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "profile": {
+          "minutes": 8,
+          "seed": 12345,
+          "noSamplers": true,
+          "noProf": true,
+          "repro": "farfire-household-never"
+        }
+      },
+      "timeoutMin": 22,
+      "logRequire": {
+        "^ts3fixes: farobjfire result \\(switch on\\): ": 1
+      },
+      "logForbid": {
+        "^ts3fixes: far\\w+ result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: farobjfire result \\(switch on\\): ": {
+          "match": [
+            "ts3fixes: farobjfire result (switch on): applied 5150=2, errors 5155=0"
+          ],
+          "noMatch": [
+            "ts3fixes: farobjfire result (switch off): applied 5150=2, errors 5155=0",
+            "ts3fixes: farobjfire: result line of another form"
+          ]
+        },
+        "^ts3fixes: far\\w+ result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: farobjfire result (switch on): applied 5150=2, errors 5155=2",
+            "ts3fixes: farsimnraas result (switch on): would 4916=0, hhadd 4911=1, conflict 4917=0, standdown 4919=0, errors 4918=1"
+          ],
+          "noMatch": [
+            "ts3fixes: farobjfire result (switch on): applied 5150=2, errors 5155=0",
+            "ts3fixes: farsimring result (switch on): applied 5301=4, scans 5300=9, lateonscreen 5303=0, budgetover 5304=0, flap 5309=0, errors n/a"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL repro farfire-household-never: step 3"
+          ],
+          "noMatch": [
+            "OK   repro farfire-household-never"
+          ]
+        }
+      }
+    },
+    {
+      "id": "force-pr977-farobjlotshadow-park",
+      "note": "[est 18 min] #977 far stack: existing repro farobjlotshadow-park with the 12-21 switch read-back and FarStackCheck counter step (farobjlotshadow); hooks install at load unconditionally, the switches flip at runtime, so the branch build is the package. Built 2026-12-21 from code, not yet run in game.",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "profile": {
+          "minutes": 12,
+          "seed": 12345,
+          "noSamplers": true,
+          "noProf": true,
+          "repro": "farobjlotshadow-park"
+        }
+      },
+      "timeoutMin": 26,
+      "logRequire": {
+        "^ts3fixes: farobjlotshadow result \\(switch on\\): ": 1
+      },
+      "logForbid": {
+        "^ts3fixes: far\\w+ result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: farobjlotshadow result \\(switch on\\): ": {
+          "match": [
+            "ts3fixes: farobjlotshadow result (switch on): applied 5150=2, errors 5155=0"
+          ],
+          "noMatch": [
+            "ts3fixes: farobjlotshadow result (switch off): applied 5150=2, errors 5155=0",
+            "ts3fixes: farobjlotshadow: result line of another form"
+          ]
+        },
+        "^ts3fixes: far\\w+ result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: farobjlotshadow result (switch on): applied 5150=2, errors 5155=2",
+            "ts3fixes: farsimnraas result (switch on): would 4916=0, hhadd 4911=1, conflict 4917=0, standdown 4919=0, errors 4918=1"
+          ],
+          "noMatch": [
+            "ts3fixes: farobjlotshadow result (switch on): applied 5150=2, errors 5155=0",
+            "ts3fixes: farsimring result (switch on): applied 5301=4, scans 5300=9, lateonscreen 5303=0, budgetover 5304=0, flap 5309=0, errors n/a"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL repro farobjlotshadow-park: step 3"
+          ],
+          "noMatch": [
+            "OK   repro farobjlotshadow-park"
+          ]
+        }
+      }
+    }
+  ]
+}

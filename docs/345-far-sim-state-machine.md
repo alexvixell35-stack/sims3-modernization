@@ -750,3 +750,9 @@ the transition table of §5 as data (from, to, trigger, guard mask, action id), 
 trace and its hash, the drop function, and the selftests D1, D2, D5, D6 (format part), D8, D9 and the leak churn.
 Inputs arrive through one interface so DT-1 can feed a recorded file. Everything that touches EA (guards that read a
 Sim, parking, placement, alarms, drift apply) is behind that interface and belongs to FS-2 .. FS-9.
+
+## Counter read-out and proof queue (2026-12-21, #977)
+
+`reflect_call Ts3Fixes.Fixes.FarStackCheck "result"` logs one line per far-stack switch: `<sw> result (switch on|off): [would ..,] applied <slot>=<n>, ..., errors <slot>=<n>` (FarObjChecks.cs). The same counters are in the agent counter dump as `<sw>_<what>`; the FS counters were missing from that dump before.
+New error slots 26770-26772 count exceptions that were silent: a prebuild (farsimprebuild), EA's visit Add (farsimvisitlive), PlaceAtGoodLocation (farsimplace).
+Every far repro now reads back its switches at each `patches` step and ends with a FarStackCheck step that fails on any errors counter above 0. New repro `farobjlotshadow-park` (would-park >= 1, nothing parked). Queue: `tools/harness/queues/force-pr977-1221.json`, one job per switch group. Built from code, not yet run in game.

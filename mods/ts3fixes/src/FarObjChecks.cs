@@ -221,5 +221,58 @@ namespace Ts3Fixes
             }
             return "";
         }
+
+        // ---- far stack result lines (PR #977, 2026-12-21) -----------------------------------------------------------
+        // reflect_call Ts3Fixes.Fixes.FarStackCheck "result" writes one DiagLine per far-stack switch and returns them all;
+        // "<switch>" writes and returns that switch's line only. Form: "<sw> result (switch on|off): [would <slot>=<n>, ]
+        // applied <slot>=<n>, <other> <slot>=<n>..., errors <slot>=<n>" (errors n/a: the switch's code has no catch). These
+        // are speed features with no bug state: "would" exists only where the off path still counts the case (farsimnraas
+        // touches with the switch off, farsimoneinst second builds beside another, farobjlotshadow would-parks). Counter
+        // gauges are refreshed first (they are otherwise written at the machine's own passes).
+        static readonly string[][] sFarRes = {
+            new string[] { "farobjlot", "applied:5182", "promotes:5183", "parkedhousehold:5187", "errors:1882" },
+            new string[] { "farobjlotshadow", "would:5197", "diff:5198", "errors:1882" },
+            new string[] { "farobjapply", "applied:4871", "replayed:4872", "rearmed:4873", "diff:4876", "refused:4879", "errors:1882" },
+            new string[] { "farobjfire", "applied:5340", "kept:5341", "nearhousehold:5343", "errors:5349" },
+            new string[] { "farsimt3", "applied:5171", "holdrefused:5172", "golives:5175", "must0:5177", "errors:1822" },
+            new string[] { "farsimt4", "applied:5361", "rebuilds:5362", "refused:5374", "conflicts:5370", "errors:5372" },
+            new string[] { "farsimring", "applied:5301", "scans:5300", "lateonscreen:5303", "budgetover:5304", "flap:5309", "errors:-" },
+            new string[] { "farsimplace", "applied:5307", "refused:5308", "errors:26772" },
+            new string[] { "farsimprebuild", "applied:5450", "outfits:5451", "hit:5452", "miss:5453", "errors:26770" },
+            new string[] { "farsimvisitlive", "applied:5459", "golives:5457", "held:5458", "refused:5460", "player:5461", "errors:26771" },
+            new string[] { "farsimloadbatch", "applied:5455", "windows:5454", "parkedinwindow:5456", "errors:-" },
+            new string[] { "farsimnraas", "would:4916", "hhadd:4911", "hhremove:4912", "jobjoin:4913", "jobleave:4914", "age:4915", "conflict:4917", "standdown:4919", "errors:4918" },
+            new string[] { "farsimoneinst", "would:5151", "applied:5150", "queue:5152", "refused:5153", "nowait:5156", "errors:5155" },
+            new string[] { "farsimrecord", "applied:4804", "files:4805", "stops:4806", "errors:-" },
+            new string[] { "farsimreplay", "applied:4807", "calls:4810", "answers:4811", "none:4808", "missing:4812", "errors:4815" },
+            new string[] { "farsimtrace", "diagnostic:-" },
+        };
+
+        public static string FarStackCheck(string what)
+        {
+            try { FoCounters(); } catch (ResetException) { throw; } catch (Exception) { }
+            try { if (sFs != null) FsCounters(); FpkCounters(); Ft4Counters(); } catch (ResetException) { throw; } catch (Exception) { }
+            int[] c = PatchCounters();
+            System.Text.StringBuilder all = new System.Text.StringBuilder();
+            foreach (string[] row in sFarRes)
+            {
+                if (what != "result" && what != row[0]) continue;
+                System.Text.StringBuilder b = new System.Text.StringBuilder(row[0]).Append(" result (switch ").Append(ShortcutOn(row[0]) ? "on" : "off").Append("): ");
+                for (int i = 1; i < row.Length; i++)
+                {
+                    int at = row[i].IndexOf(':');
+                    string name = row[i].Substring(0, at), slot = row[i].Substring(at + 1);
+                    if (i > 1) b.Append(", ");
+                    if (slot == "-") { b.Append(name == "diagnostic" ? "diagnostic (DT-2 hour lines in the log), no counters" : name + " n/a"); continue; }
+                    int n = int.Parse(slot);
+                    b.Append(name).Append(' ').Append(slot).Append('=').Append(n < c.Length ? c[n] : 0);
+                }
+                string line = b.ToString();
+                DiagLine(line);
+                if (all.Length > 0) all.Append(" | ");
+                all.Append(line);
+            }
+            return all.Length > 0 ? all.ToString() : "unknown far switch " + what;
+        }
     }
 }

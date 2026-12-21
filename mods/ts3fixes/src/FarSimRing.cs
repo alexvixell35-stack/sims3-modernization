@@ -32,10 +32,11 @@ namespace Ts3Fixes
     // FsReset; viewer slots rebuilt when their count changes.
     // Counters [5300-5309]: near scans / ring go-lives (T15 + T2) / jumps / late on screen (budgeted restore of a Sim on
     // screen, must be 0) / budget over (must be 0) / parks deferred by the go-far budget / grid entries now / place moves /
-    // place moves refused / flap since the driver started (must be 0).
+    // place moves refused / flap since the driver started (must be 0). [26772] (#977, 2026-12-21): farsimplace moves whose
+    // PlaceAtGoodLocation threw (also counted as refused).
     public static partial class Fixes
     {
-        const int kFr = 5300, kFrLogCap = 20;
+        const int kFr = 5300, kFrLogCap = 20, kFrPlaceErr = 26772;  // [26772] farsimplace errors: EA's PlaceAtGoodLocation threw (#977)
         static readonly FarSimRingCore sFr = new FarSimRingCore();
         static readonly List<Vector3> sFrPts = new List<Vector3>();
         static long sFrNext, sFrFlap0 = -1;
@@ -152,7 +153,9 @@ namespace Ts3Fixes
             bool ok = false;
             if (no == null)
             {
-                try { ok = GlobalFunctions.PlaceAtGoodLocation(s, new World.FindGoodLocationParams(at), false); } catch (Exception) { }
+                try { ok = GlobalFunctions.PlaceAtGoodLocation(s, new World.FindGoodLocationParams(at), false); }
+                catch (ResetException) { throw; }
+                catch (Exception) { PatchCounters()[kFrPlaceErr]++; }
                 if (!ok) no = "no good location";
             }
             int[] k = PatchCounters();

@@ -11197,6 +11197,15 @@
       "at": "2026-12-04T13:00:00.000Z"
     },
     {
+      "id": "fixes-26770",
+      "kind": "fixes",
+      "from": 26770,
+      "to": 26779,
+      "by": "repro-1221",
+      "what": "far stack errors (#977): farsimprebuild 26770, farsimvisitlive 26771, farsimplace 26772 (FarSimVisit.cs, FarSimRing.cs); 26773-26779 spare",
+      "at": "2026-12-21T12:00:00.000Z"
+    },
+    {
       "id": "fixes-5142",
       "kind": "fixes",
       "from": 5142,

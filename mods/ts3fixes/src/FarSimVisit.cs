@@ -44,9 +44,12 @@ namespace Ts3Fixes
     // Counters [5450-5461]: prebuilds / outfits built ahead / budgeted restores found prebuilt / not prebuilt / load windows /
     // Sims armed at a load / parks inside a load window / visit go-lives requested / held back (cap or owned lot) / visit
     // pushes EA queued / pushes refused / player Sims reached at a push (must be 0).
+    // Counters [26770-26771] (#977, 2026-12-21): errors of farsimprebuild (a prebuild threw) / farsimvisitlive (EA's Add threw,
+    // also counted as refused). FarStackCheck "result" logs both (FarObjChecks.cs).
     public static partial class Fixes
     {
         const int kFsv = 5450, kFsvLogCap = 20;
+        const int kFsvErr = 26770;  // [26770] farsimprebuild errors (a prebuild threw), [26771] farsimvisitlive errors (EA's visit Add threw)
         static readonly FarSimVisitCore sFsv = new FarSimVisitCore();
         static readonly Dictionary<ulong, ulong> sFsvVenue = new Dictionary<ulong, ulong>();  // id -> lot of a requested venue visit
         static readonly int[] sFsvBase = new int[12];
@@ -131,7 +134,7 @@ namespace Ts3Fixes
                     if (OdPrebuild(s.ObjectId.Value)) k[kFsv + 1]++;
                 }
                 catch (ResetException) { throw; }
-                catch (Exception) { }
+                catch (Exception) { k[kFsvErr]++; }
             }
         }
 
@@ -182,7 +185,7 @@ namespace Ts3Fixes
                 InteractionDefinition def = lot.IsCommunityLot ? VisitCommunityLot.Singleton : VisitLot.Singleton;
                 try { ok = s.InteractionQueue.Add(def.CreateInstance(lot, s, new InteractionPriority(InteractionPriorityLevel.Autonomous), true, true)); }
                 catch (ResetException) { throw; }
-                catch (Exception) { }
+                catch (Exception) { k[kFsvErr + 1]++; }
                 if (!ok) no = "EA's test refused";
             }
             k[ok ? kFsv + 9 : kFsv + 10]++;
