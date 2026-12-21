@@ -705,9 +705,19 @@ namespace Ts3Fixes
         // beds and seats of the selected Sim's lot whose routing slots the selected Sim cannot plan to now (read-only plans).
         public static object BlockedUseCheck(string what)
         {
-            if (what == "result") return BuCounters();
+            if (what == "result")
+            {
+                int[] k = PatchCounters();
+                string line = "blockeduse result (switch " + (ShortcutOn("blockeduse") ? "on" : "off") + "): would " + kBuWould + "=" + k[kBuWould]
+                    + ", fixed " + kBuSnapOut + "=" + k[kBuSnapOut] + ", fixed " + kBuSnapIn + "=" + k[kBuSnapIn] + ", fixed " + kBuClip + "=" + k[kBuClip]
+                    + ", fixed " + kBuNear + "=" + k[kBuNear] + ", errors " + kBuErrors + "=" + k[kBuErrors] + ", found spot " + kBuOutFound + "=" + k[kBuOutFound]
+                    + ", no slot " + kBuNoSlot + "=" + k[kBuNoSlot];
+                DiagLine(line);
+                return line + "; " + BuCounters();
+            }
             if (what == "lot") return BuLot();
-            if (what != "run") return "blockeduse <run|result|lot>";
+            if (what == "getup" || what == "cribprep" || what == "crib") return BuForce(what);  // BlockedUseForce.cs
+            if (what != "run") return "blockeduse <run|result|lot|getup|cribprep|crib>";
             bool on = ShortcutOn("blockeduse"), hh = ShortcutOn("blockedusehh");
             const int G = BlockedUseCore.kGo;
             bool kind = BlockedUseCore.Kind(BlockedUseCore.kNoPath, false) && BlockedUseCore.Kind(BlockedUseCore.kNoDestination, false);
