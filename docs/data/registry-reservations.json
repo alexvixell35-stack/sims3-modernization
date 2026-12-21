@@ -14151,6 +14151,26 @@
       "what": "usage, build and test plan 12-17",
       "at": "2026-12-17T06:10:24.127Z",
       "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization"
+    },
+    {
+      "id": "doc-2547",
+      "kind": "doc",
+      "from": 2547,
+      "to": 2547,
+      "by": "birthdays-1221",
+      "what": "cakeageup: a birthday cake whose age-up is refused or aborts is freed again (mBirthdaySim cleared as Cake.DoReset does)",
+      "at": "2026-12-21T23:30:00.000Z",
+      "worktree": "<worktree>"
+    },
+    {
+      "id": "fixes-13470",
+      "kind": "fixes",
+      "from": 13470,
+      "to": 13472,
+      "by": "birthdays-1221",
+      "what": "cakeageup 13470-13472 (13470 cake freed after a refused or dropped age-up, 13471 cake freed after an aborted age-up, 13472 errors)",
+      "at": "2026-12-21T23:30:00.000Z",
+      "worktree": "<worktree>"
     }
   ]
 }
