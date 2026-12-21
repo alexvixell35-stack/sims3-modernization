@@ -637,7 +637,7 @@ namespace Ts3Fixes
             ApplyAutLiveB14();
             ApplyHitchCause();
             ApplyPaparazziRadius();    // PaparazziRadius.cs (docs/960 �4.6): paparazziradius, off; swaps FollowCelebrity.RouteCloseToSim
-            ApplyOccultMask(); // OccultMask.cs (docs/2366): occultmask, occultmaskhh, off; swaps only when on at load
+            ApplyOccultMask(); // OccultMask.cs (docs/2366): occultmask, occultmaskhh, ON (EA intent); swaps only when on at load
             ApplyCarpetFailMemo();     // CarpetFailMemo.cs (docs/960 �4.4): carpetfailmemo / carpetfailmemohh, off; swaps Sim+PetPlayOnCarpet.GetCarpetLocation
             ApplyHotCallCensus();      // HotCallCensus.cs (docs/960): FindGoodLocation / Queries.GetObjects caller census, swaps only with tuning kHotCallCensus (off)
             ApplyStandWait();          // docs/686 (StandWait.cs): standwaitfix / standwaitfixhh, and §7 standwaitlocked / standwaitlockedhh (StandWaitLocked.cs), off by default (counts either way)
@@ -3263,8 +3263,8 @@ namespace Ts3Fixes
                 case "mermaiddehydratelook": return Instantiator.kMermaidDehydrateLook;
                 case "meteormagnetorphan": return Instantiator.kMeteorMagnetOrphan;
                 case "daycarelatealarm": return Instantiator.kDaycareLateAlarm;
-                case "occultmask": return Instantiator.kOccultMask;  // off (OccultMask.cs, docs/2366)
-                case "occultmaskhh": return Instantiator.kOccultMaskHh;  // off (OccultMask.cs, docs/2366)
+                case "occultmask": return Instantiator.kOccultMask;  // ON (EA intent, 2026-12-21) (OccultMask.cs, docs/2366)
+                case "occultmaskhh": return Instantiator.kOccultMaskHh;  // ON (EA intent, 2026-12-21) (OccultMask.cs, docs/2366)
                 case "boxofmysterywoohoo": return Instantiator.kBoxOfMysteryWooHoo;
                 case "bodysculptorweight": return Instantiator.kBodySculptorWeight;
                 case "nectarconsignvalue": return Instantiator.kNectarConsignValue;
