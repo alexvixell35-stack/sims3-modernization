@@ -23,9 +23,9 @@ reachmemofirehh
 
 # 2026-12-21, moved to default ON as EA-intent gameplay fixes (EA's own path or outcome; user rule 2026-12-21; so no longer listed): xpskillcap.
 
+# 2026-12-21, household twin moved to default ON after the in-game proof (forced repro FIXED, save ON, reload, reload OFF clean; so no longer listed): xpskillcaphh.
+
 # ---- excluded (default off, not in the set), by reason
-# EA-intent fixes kept off until tested in game (user 2026-12-21: saved household data or object deletion):
-#   xpskillcaphh
 # stairwaitendhh (docs/612 §2, household twin of stairwaitend), built 2026-12-16, not yet run in game (household repro stairwaitendhh-landing pending):
 #   stairwaitendhh
 # docs/967 sibhits (post/sibhits-1204), default off, built from code, not yet run in game (exempt from forced repro, see fix-repro-check):

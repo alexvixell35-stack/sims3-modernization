@@ -3580,7 +3580,7 @@ namespace Ts3Fixes
                 case "basementgreet": return Instantiator.kBasementGreet;  // BasementSweep.cs (docs/748): EA's walk-in greeting (Sim.RoomChanged) also on a basement level, NPC visitors, off
                 case "basementgreethh": return Instantiator.kBasementGreetHh;  // BasementSweep.cs (docs/748): the same for household Sims, off
                 case "xpskillcap": return Instantiator.kXpSkillCap;  // XpSkillCap.cs (docs/2125): active-career skill XP bonus capped at 1 + cap (EA set it to the cap), Sims outside the household, ON (EA intent, 2026-12-21)
-                case "xpskillcaphh": return Instantiator.kXpSkillCapHh;  // the same for the player's household, off
+                case "xpskillcaphh": return Instantiator.kXpSkillCapHh;  // the same for the player's household, ON (EA intent, proven in game 2026-12-21)
                 case "compactionfail": return false;  // test only (Compaction.cs, docs/204 §6): the reload throws after the screen is up
                 case "spotspread": return true;
                 case "routefaillog": return true;  // ON in release (Rodney 2026-11-08): helps triage player reports in early releases
