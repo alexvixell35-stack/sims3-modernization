@@ -2653,7 +2653,7 @@ namespace Ts3Fixes
                 case "ghostspawnargs": return Instantiator.kGhostSpawnArgs;
                 case "moveinpartner": return Instantiator.kMoveInPartner;
                 case "reaperflow": return Instantiator.kReaperFlow;
-                case "petsavechess": return Instantiator.kPetSaveChess;  // docs/2172 (PetSaveChess.cs), EA bug fix, off
+                case "petsavechess": return Instantiator.kPetSaveChess;  // docs/2172 (PetSaveChess.cs), EA bug fix, ON (EA intent, 2026-12-21)
                 case "serviceleave": return Instantiator.kServiceLeave;
                 case "simresetalarms": return Instantiator.kSimResetAlarms;  // EA bug fix, off (SimResetAlarms.cs, docs/357)
                 case "simresetalarmprobe": return Instantiator.kSimResetAlarmProbe;  // diagnostics only, off (SimResetAlarms.cs, docs/357)
