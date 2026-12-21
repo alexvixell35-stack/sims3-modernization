@@ -58,3 +58,11 @@ variant (CLAUDE.md household rule: EA bug fixes apply to all Sims).
   (`cut (UnseenFallback, mask 2)`, deadline 220 ms), not unreachable plates.
 
 **Default ON (2026-12-21).** `boatsamenull`, `daycaresitnull` now default to ON (`kBoatSameNull`, `kDaycareSitNull` True in the tuning XML and in `Instantiator.cs`): each restores EA's own intended behaviour (EA's own release, guard or answer path), so it ships on for every Sim. Set the tuning to False to turn it off.
+
+## Forced repros (2026-12-21)
+
+Queue `tools/harness/queues/force-pr1249-1221.json`, repros `boatsamenull-force` and `daycaresitnull-force`. The agent step
+`nullsim_force` calls EA's `Boat.AreSimsUsingTheSameBoat({ null })` or `DaycareSituation.GetDaycareSituationForSim(null)`
+once per arm and catches the throw inside the step. Off: EA's body throws (would 12354 / 12355). On: the guard answers
+(fixed 12350 / 12352). `NullSimGuardCheck("boatsamenull" | "daycaresitnull")` logs one result line. Built from code, not
+yet run in game.

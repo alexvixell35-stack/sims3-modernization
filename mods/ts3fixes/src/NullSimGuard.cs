@@ -26,7 +26,10 @@ namespace Ts3Fixes
     //
     // Both are null guards with EA's result for valid Sims, so no household variant. Swapped only when the switch is True at
     // load. Counters: [12350] boat lists with a null cleaned, [12351] boatsamenull errors (EA's call kept), [12352] daycare
-    // lookups answered null for a Sim without autonomy, [12353] daycaresitnull errors. Check: tools/selftest/nullsimguard.
+    // lookups answered null for a Sim without autonomy, [12353] daycaresitnull errors, [12354] boatsamenull would (switch
+    // off: a list with a null went to EA's body), [12355] daycaresitnull would (switch off: a Sim without autonomy went to
+    // EA's body). The detection is read-only and the same on and off. NullSimGuardCheck logs one result line per switch.
+    // Check: tools/selftest/nullsimguard; forced repro nullsimguard-force (agent step nullsim_force).
     public static partial class Fixes
     {
         static void ApplyNullSimGuard()
@@ -37,16 +40,32 @@ namespace Ts3Fixes
                 Patch(typeof(DaycareSituation), "GetDaycareSituationForSim", typeof(DaycareSitNullHook), "DaycareHook", "DaycareOrig");
         }
 
+        // Agent check (repro nullsimguard-force): one line per switch, also to ts3native.log.
+        public static string NullSimGuardCheck(string which)
+        {
+            int[] c = PatchCounters();
+            string line;
+            if (which == "boatsamenull")
+                line = "boatsamenull result (switch " + (ShortcutOn("boatsamenull") ? "on" : "off") + "): would 12354=" + c[12354] + ", fixed 12350=" + c[12350] + ", errors 12351=" + c[12351];
+            else if (which == "daycaresitnull")
+                line = "daycaresitnull result (switch " + (ShortcutOn("daycaresitnull") ? "on" : "off") + "): would 12355=" + c[12355] + ", fixed 12352=" + c[12352] + ", errors 12353=" + c[12353];
+            else return "nullsimguard <boatsamenull|daycaresitnull>";
+            DiagLine(line);
+            return line;
+        }
+
         public class BoatSameNullHook
         {
             public static bool SameBoatHook(IEnumerable<Sim> sims)
             {
-                if (ShortcutOn("boatsamenull"))
+                List<Sim> kept = null;
+                try { kept = NullSimGuardCore.WithoutNulls(sims); }
+                catch (Exception) { PatchCounters()[12351]++; }
+                if (kept != null)
                 {
-                    List<Sim> kept = null;
-                    try { kept = NullSimGuardCore.WithoutNulls(sims); }
-                    catch (Exception) { PatchCounters()[12351]++; }
-                    if (kept != null) { PatchCounters()[12350]++; return SameBoatOrig(kept); }
+                    if (!ShortcutOn("boatsamenull")) { PatchCounters()[12354]++; return SameBoatOrig(sims); }  // EA's body meets the null
+                    PatchCounters()[12350]++;
+                    return SameBoatOrig(kept);
                 }
                 return SameBoatOrig(sims);
             }
@@ -57,12 +76,14 @@ namespace Ts3Fixes
         {
             public static DaycareSituation DaycareHook(Sim sim)
             {
-                if (ShortcutOn("daycaresitnull"))
+                bool none = false;
+                try { none = sim == null || sim.Autonomy == null || sim.Autonomy.SituationComponent == null; }
+                catch (Exception) { PatchCounters()[12353]++; }
+                if (none)
                 {
-                    bool none = false;
-                    try { none = sim == null || sim.Autonomy == null || sim.Autonomy.SituationComponent == null; }
-                    catch (Exception) { PatchCounters()[12353]++; }
-                    if (none) { PatchCounters()[12352]++; return null; }
+                    if (!ShortcutOn("daycaresitnull")) { PatchCounters()[12355]++; return DaycareOrig(sim); }  // EA's body meets the null
+                    PatchCounters()[12352]++;
+                    return null;
                 }
                 return DaycareOrig(sim);
             }
