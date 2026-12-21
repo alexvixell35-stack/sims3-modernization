@@ -39,6 +39,8 @@ namespace Ts3Agent
         static GameObject sSdmFiller;
         static int[] sSdmBase, sSdmAfter;
         const int kSdmWould = 24000, kSdmNpc = 24001, kSdmHh = 24002, kSdmErr = 24003;
+        // EA's private hooked CheckForDanceWinners called like the game calls it, so the swapped hook runs
+        delegate void SdmVoidFn();
         static readonly FieldInfo sSdmDancers = typeof(SpringDanceFloor).GetField("SimDancers", BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public);
 
         static int[] SdmCounters()
@@ -99,8 +101,9 @@ namespace Ts3Agent
                 MethodInfo check = typeof(SpringDanceFloor).GetMethod("CheckForDanceWinners", BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public);
                 if (check == null) throw new McpException("springdancemail_force: CheckForDanceWinners not found");
                 sSdmBase = (int[])SdmCounters().Clone(); // deltas of this one synchronous call only
-                try { check.Invoke(sSdmFloor, null); }
-                catch (TargetInvocationException e) { throw new McpException("springdancemail_force: CheckForDanceWinners threw " + (e.InnerException != null ? e.InnerException.GetType().Name + ": " + e.InnerException.Message : e.Message)); }
+                SdmVoidFn checkFn = (SdmVoidFn)Delegate.CreateDelegate(typeof(SdmVoidFn), sSdmFloor, check);  // bind-ok: private concrete method; MethodInfo.Invoke on the swapped body throws TargetException
+                try { checkFn(); }
+                catch (Exception e) { throw new McpException("springdancemail_force: CheckForDanceWinners threw " + e.GetType().Name + ": " + e.Message); }  // a delegate call throws the inner exception unwrapped
                 sSdmAfter = (int[])SdmCounters().Clone();
                 sSdmMail1 = SdmMailCount();
                 Dictionary<string, object> t = Util.Obj();
