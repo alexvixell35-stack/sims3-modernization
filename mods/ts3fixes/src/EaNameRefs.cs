@@ -19,7 +19,8 @@ namespace Ts3Fixes
     // package turns the switch on (ApplyTuned).
     //
     // Counters: [12000] Eiffel Tower woohoo effects started with the real name, [12001] future cooking class sounds
-    // started with the real name, [12002] errors (EA's body ran instead).
+    // started with the real name, [12002] errors (EA's body ran instead), [16251] would (switch off: EA starts the effect
+    // or the future class sound by its dead name).
     // Check: tools/selftest/eanamerefs (offline rule).
     public static partial class Fixes
     {
@@ -55,11 +56,25 @@ namespace Ts3Fixes
             catch (Exception) { PatchCounters()[12002]++; return false; }
         }
 
+        // Switch off: count the call EA makes with its dead name (read-only, EA's body runs as before).
+        // tower: the Eiffel Tower whose effect EA starts (dead name unless already on); null: the cooking class sound (dead
+        // name in a future world).
+        static void EanWould(object tower)
+        {
+            try
+            {
+                bool dead = tower != null ? sEanWooHooField != null && sEanWooHooField.GetValue(tower) == null : GameUtils.IsFutureWorld();
+                if (dead) PatchCounters()[16251]++;
+            }
+            catch (Exception) { PatchCounters()[12002]++; }
+        }
+
         public class EanEiffelHook
         {
             public void OnHook()
             {
-                if (ShortcutOn("eanamerefs") && EanEiffelOn((EiffelTower)(object)this)) return;
+                if (ShortcutOn("eanamerefs")) { if (EanEiffelOn((EiffelTower)(object)this)) return; }
+                else EanWould(this);  // EA starts the dead name
                 OnOrig();
             }
             public void OnOrig() { } // receives EiffelTower.TurnOnWooHooEffect's original body
@@ -84,6 +99,7 @@ namespace Ts3Fixes
                     }
                     catch (Exception) { PatchCounters()[12002]++; }
                 }
+                else EanWould(null);  // EA plays the name with the trailing space
                 SoundsOrig(targetGuid, ref classSound1, ref classSound2);
             }
             public void SoundsOrig(ObjectGuid targetGuid, ref ObjectSound classSound1, ref ObjectSound classSound2) { } // receives Cooking.SetupAmbientRabbitholeSkillClassSounds' original body
