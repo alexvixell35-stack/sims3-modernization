@@ -1088,7 +1088,7 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kWeddingCleanup value="True" />
     <kHsGradKeep value="True" />
     <kUniGradKeep value="False" />
-    <kInvPutDownFloor value="False" />
+    <kInvPutDownFloor value="True" />
     <kBsRefund value="False" />
     <kComboProtest value="True" />
     <kComboVenue value="False" />
