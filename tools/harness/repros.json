@@ -1,5 +1,134 @@
 [
   {
+    "id": "adoptexit-forced",
+    "bug": "docs/2093: ImprovedProtestSituation+ProtestOutcomeBrokenUpByPolice.Init calls Exit() when the organizer Sim is gone but has no return, then calls ShowTNSIfSelectable on the null Sim (NullReferenceException); SocialWorkerAdoptionSituation+RouteToLot.OnRoute has the same missing return in its fire branch",
+    "fix": "ts3fixes AdoptExit.cs: adoptexit returns after EA's early-exit branch in both steps",
+    "save": "Baseline-BP (any world: the protest situation is built by script, no lot content needed)",
+    "note": "Forced, protest half (the adoption fire half needs the adoption phone call plus a fire at the arrival and is left to adoptexit-check). Agent step repro_adoptexit (ReproAdoptExitHandlers.cs) builds a real ImprovedProtestSituation with EA's constructor, clears mProtestOrganizer so OrganizerAsSim() returns null, then runs EA's own state change SetState(new ProtestOutcomeBrokenUpByPolice(parent)). Trace (decompiled): Situation.SetState -> mChild.Initialize(this) -> ChildSituation<T>.Initialize -> ProtestOutcomeBrokenUpByPolice.Init(parent), the hooked method; there OrganizerAsSim() == null so AdoptExitCore.Decide(off, true) = kWould (9982++) and EA's body exits then throws NullReferenceException on sim.ShowTNSIfSelectable (the step catches it and reports ea_threw); on, Decide(on, true) = kStop: step.Exit() and return (9983++).",
+    "expect": "OFF: ea_threw=NullReferenceException, adoptexit_would +1. ON: ea_threw=none, exited=true, adoptexit_protest +1, adoptexit_errors 0. 0 script errors.",
+    "fixesRequire": "adoptexit_would>=1,adoptexit_protest>=1,adoptexit_errors<1",
+    "regexCases": {
+      "\"adoptexit\":false": {
+        "match": [
+          "{\"applied\":\"x\",\"adoptexit\":false,\"adoptexit_would\":0,\"adoptexit_protest\":0,\"adoptexit_errors\":0}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"x\",\"adoptexit\":true,\"adoptexit_would\":0,\"adoptexit_protest\":0,\"adoptexit_errors\":0}"
+        ]
+      },
+      "\"adoptexit_would\":[1-9]": {
+        "match": [
+          "{\"applied\":\"x\",\"adoptexit\":false,\"adoptexit_would\":1,\"adoptexit_protest\":0,\"adoptexit_errors\":0}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"x\",\"adoptexit\":false,\"adoptexit_would\":0,\"adoptexit_protest\":0,\"adoptexit_errors\":0}"
+        ]
+      },
+      "\"adoptexit\":true": {
+        "match": [
+          "{\"applied\":\"x\",\"adoptexit\":true,\"adoptexit_would\":1,\"adoptexit_protest\":0,\"adoptexit_errors\":0}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"x\",\"adoptexit\":false,\"adoptexit_would\":1,\"adoptexit_protest\":0,\"adoptexit_errors\":0}"
+        ]
+      },
+      "\"adoptexit_protest\":[1-9]": {
+        "match": [
+          "{\"applied\":\"x\",\"adoptexit\":true,\"adoptexit_would\":1,\"adoptexit_protest\":2,\"adoptexit_errors\":0}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"x\",\"adoptexit\":true,\"adoptexit_would\":1,\"adoptexit_protest\":0,\"adoptexit_errors\":0}"
+        ]
+      },
+      "\"adoptexit_errors\":0[,}]": {
+        "match": [
+          "{\"applied\":\"x\",\"adoptexit\":true,\"adoptexit_would\":1,\"adoptexit_protest\":1,\"adoptexit_errors\":0}",
+          "{\"adoptexit_errors\":0}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"x\",\"adoptexit\":true,\"adoptexit_would\":1,\"adoptexit_protest\":1,\"adoptexit_errors\":3}",
+          "{\"applied\":\"x\",\"adoptexit\":true,\"adoptexit_would\":1,\"adoptexit_protest\":1,\"adoptexit_errors\":10}"
+        ]
+      },
+      "ea_threw=NullReferenceException": {
+        "match": [
+          "{\"organizer\":\"A B\",\"lot\":\"L\",\"ea_threw\":\"NullReferenceException\",\"exited\":true,\"line\":\"adoptexit force: police step with no organizer, ea_threw=NullReferenceException, exited=true\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"adoptexit force: police step with no organizer, ea_threw=none, exited=true\"}"
+        ]
+      },
+      "ea_threw=none, exited=true": {
+        "match": [
+          "{\"organizer\":\"A B\",\"lot\":\"L\",\"ea_threw\":\"none\",\"exited\":true,\"line\":\"adoptexit force: police step with no organizer, ea_threw=none, exited=true\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"adoptexit force: police step with no organizer, ea_threw=NullReferenceException, exited=true\"}",
+          "{\"line\":\"adoptexit force: police step with no organizer, ea_threw=none, exited=false\"}"
+        ]
+      }
+    },
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "adoptexit": false
+        },
+        "mustMatch": "\"adoptexit\":false",
+        "note": "OFF arm: switch read-back",
+        "waitS": 1
+      },
+      {
+        "cmd": "repro_adoptexit",
+        "args": {},
+        "mustMatch": "ea_threw=NullReferenceException",
+        "note": "OFF: EA's Init exits and then throws on the null organizer"
+      },
+      {
+        "cmd": "patches",
+        "args": {},
+        "mustMatch": "\"adoptexit_would\":[1-9]",
+        "note": "OFF: would-fix counted"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "adoptexit": true
+        },
+        "mustMatch": "\"adoptexit\":true",
+        "note": "ON arm: switch read-back",
+        "waitS": 1
+      },
+      {
+        "cmd": "repro_adoptexit",
+        "args": {},
+        "mustMatch": "ea_threw=none, exited=true",
+        "note": "ON: the step stops after Exit"
+      },
+      {
+        "cmd": "patches",
+        "args": {},
+        "mustMatch": "\"adoptexit_protest\":[1-9]",
+        "note": "ON: fixed counted"
+      },
+      {
+        "cmd": "patches",
+        "args": {},
+        "mustMatch": "\"adoptexit_errors\":0[,}]",
+        "note": "ON: errors 0"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "adoptexit": true
+        }
+      }
+    ]
+  },
+
+  {
     "id": "rewind-s1-smoke-sv",
     "bug": "docs/270 §43 two-level snapshots: S1 = Sunset Valley first-visit load after Play (no skip list, born clouds no lot)",
     "fix": "harness only (queue.ts rewindAt S1)",
