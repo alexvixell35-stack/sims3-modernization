@@ -14141,6 +14141,16 @@
       "what": "npcloopexit / npcstallend why / posturecastguard, docs/719",
       "at": "2026-12-09T14:00:00.000Z",
       "worktree": "/home/<user>/dev/s3m-npcloopexit"
+    },
+    {
+      "id": "fixes-24280",
+      "kind": "fixes",
+      "from": 24280,
+      "to": 24319,
+      "by": "svc-build-1221",
+      "what": "botmovechip 24280-24283 (would / ghosts emptied / adds skipped / errors), brokeemotionmode 24284-24286 (would / fixed / errors), 24287-24319 spare",
+      "at": "2026-12-21T12:00:00.000Z",
+      "worktree": "<worktree>"
     }
   ]
 }

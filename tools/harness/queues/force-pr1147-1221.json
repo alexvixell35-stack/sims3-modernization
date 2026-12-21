@@ -1,0 +1,133 @@
+{
+  "note": "Forced repros for PR 1147 (docs/2058, 2026-12-21): botmovechip-force, brokeemotionmode-force; each switch off then on at runtime (default on, hooks always in). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-botmovechip",
+      "note": "[est 8 min] botmovechip off then on (runtime switch, default on): a fresh NPC plumbot with one Ability To Learn chip installed and an open slot; off = would 24280, on = fixed 24282.",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "botmovechip-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: botmovechip result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: botmovechip result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: botmovechip result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: botmovechip result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: botmovechip result (switch off): would 24280=1, fixed 24282=0, ghosts emptied 24281=0, errors 24283=0"
+          ],
+          "noMatch": [
+            "ts3fixes: botmovechip result (switch off): would 24280=0, fixed 24282=0, ghosts emptied 24281=0, errors 24283=0",
+            "ts3fixes: botmovechip result (switch on): would 24280=1, fixed 24282=1, ghosts emptied 24281=0, errors 24283=0",
+            "botmovechip result (switch off): would 24280=1, fixed 24282=0, ghosts emptied 24281=0, errors 24283=0"
+          ]
+        },
+        "^ts3fixes: botmovechip result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: botmovechip result (switch on): would 24280=1, fixed 24282=1, ghosts emptied 24281=0, errors 24283=0"
+          ],
+          "noMatch": [
+            "ts3fixes: botmovechip result (switch on): would 24280=1, fixed 24282=0, ghosts emptied 24281=0, errors 24283=0",
+            "ts3fixes: botmovechip result (switch off): would 24280=1, fixed 24282=0, ghosts emptied 24281=0, errors 24283=0",
+            "botmovechip result (switch on): would 24280=1, fixed 24282=1, ghosts emptied 24281=0, errors 24283=0"
+          ]
+        },
+        "^ts3fixes: botmovechip result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: botmovechip result (switch on): would 24280=1, fixed 24282=1, ghosts emptied 24281=0, errors 24283=2"
+          ],
+          "noMatch": [
+            "ts3fixes: botmovechip result (switch on): would 24280=1, fixed 24282=1, ghosts emptied 24281=0, errors 24283=0",
+            "ts3fixes: botmovechip result (switch off): would 24280=1, fixed 24282=0, ghosts emptied 24281=0, errors 24283=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    },
+    {
+      "id": "force-brokeemotionmode",
+      "note": "[est 8 min] brokeemotionmode off then on (runtime switch, default on): a fresh NPC plumbot with Bot Happy Mode Hidden Trait; off = would 24284, on = fixed 24285.",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "brokeemotionmode-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: brokeemotionmode result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: brokeemotionmode result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: brokeemotionmode result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: brokeemotionmode result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: brokeemotionmode result (switch off): would 24284=1, fixed 24285=0, errors 24286=0"
+          ],
+          "noMatch": [
+            "ts3fixes: brokeemotionmode result (switch off): would 24284=0, fixed 24285=0, errors 24286=0",
+            "ts3fixes: brokeemotionmode result (switch on): would 24284=1, fixed 24285=1, errors 24286=0",
+            "brokeemotionmode result (switch off): would 24284=1, fixed 24285=0, errors 24286=0"
+          ]
+        },
+        "^ts3fixes: brokeemotionmode result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: brokeemotionmode result (switch on): would 24284=1, fixed 24285=1, errors 24286=0"
+          ],
+          "noMatch": [
+            "ts3fixes: brokeemotionmode result (switch on): would 24284=1, fixed 24285=0, errors 24286=0",
+            "ts3fixes: brokeemotionmode result (switch off): would 24284=1, fixed 24285=0, errors 24286=0",
+            "brokeemotionmode result (switch on): would 24284=1, fixed 24285=1, errors 24286=0"
+          ]
+        },
+        "^ts3fixes: brokeemotionmode result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: brokeemotionmode result (switch on): would 24284=1, fixed 24285=1, errors 24286=2"
+          ],
+          "noMatch": [
+            "ts3fixes: brokeemotionmode result (switch on): would 24284=1, fixed 24285=1, errors 24286=0",
+            "ts3fixes: brokeemotionmode result (switch off): would 24284=1, fixed 24285=0, errors 24286=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}
