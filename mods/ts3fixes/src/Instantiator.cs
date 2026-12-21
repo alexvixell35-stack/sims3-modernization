@@ -1321,6 +1321,9 @@ namespace Ts3Fixes
         [Tunable] public static bool kMermaidDehydrateLook = true;    // mermaiddehydratelook (docs/587 EP3 §8.8): a mermaid's look-ats come back after Dehydrate
         [Tunable] public static bool kMeteorMagnetOrphan = true;    // meteormagnetorphan (docs/587 EP3 §8.9): a cancelled meteor-magnet attract destroys its out-of-world fragment
         [Tunable] public static bool kDaycareLateAlarm = true;    // daycarelatealarm (docs/587 EP3 §8.10): a late-parent daycare alarm for a child who already left is skipped instead of throwing
+        [Tunable] public static bool kWardrobeWooHooShow = false;    // wardrobewoohooshow (docs/2368): WooHooInWardrobeB's partner-abandoned exit makes the Sim visible again, as Wardrobe A and the caravan do
+        [Tunable] public static bool kKillRoommateBot = false;    // killroommatebot (docs/2368): story progression's KillRoommate.CanKillSim refuses a plumbot, as KillSim.CanKillSim does
+        [Tunable] public static bool kStipendFutureHh = false;    // stipendfuturehh (docs/2368): the self-employed weekly stipend skips the future world unless the career is available there, as ActiveCareer's does (household)
         [Tunable] public static bool kBoxOfMysteryWooHoo = true;    // boxofmysterywoohoo (docs/587 EP3 §8.11): Try for Baby in the Box of Mystery rolls pregnancy only after a woohoo that happened
         [Tunable] public static bool kBodySculptorWeight = true;    // bodysculptorweight (docs/587 EP3 §8.12): the body sculptor no longer mirrors thin weights (Thin makes thin Sims thinner)
         [Tunable] public static bool kNectarConsignValue = true;    // nectarconsignvalue (docs/587 EP3 §8.13): consignment-shop nectar bottles roll their value over the tuned range, not its minimum
