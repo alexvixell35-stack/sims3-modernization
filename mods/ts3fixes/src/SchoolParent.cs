@@ -19,8 +19,15 @@ namespace Ts3Fixes
     // School and parenting fixes (docs/2046). Six EA defects, each behind a base switch (default on, never a household,
     // selected or unknown-scope Sim) and an `...hh` switch (default on: each is an EA bug and the fix keeps EA's own path)
     // that widens it to those Sims. simler90's core has the same code in every place [verified, decompiled]. Rules:
-    // SchoolParentCore.cs, tools/selftest/schoolparent. No counters, nothing saved; the numbers are statics read by
-    // SchoolParentCheck.
+    // SchoolParentCore.cs, tools/selftest/schoolparent. Nothing saved. Counters (PatchCounters, block 23240-23279; would =
+    // the bug case seen with the switch or hh twin off and EA's code run, every detection read-only and the same on and off):
+    // [23240] boardingtraitswap would (offensive trait on, slots full, EA's list empty) [23241] fixed (swap made) [23242]
+    // errors [23243] put back; [23244] forgivedecay would [23245] fixed [23246] errors; [23247] recitalreoffer would (EA
+    // offers an offered recital again) [23248] fixed (re-offer skipped) [23249] errors; [23250] playdatepair would (child
+    // check answer differs from EA's) [23251] fixed [23252] errors [23253] copy runs past the roll [23254] pet "children"
+    // skipped [23255] pet child would (off); [23256] schoolwarnreset would [23257] failing flag re-armed [23258] honor-roll
+    // flag re-armed [23259] errors; [23260] dreammanagerfirst would [23261] fixed [23262] errors; 23263-23279 spare.
+    // SchoolParentCheck status / result <switch> reads them.
     //
     // 1. boardingtraitswap: BoardingSchoolInfo.AlarmCallbackSchoolUpdates filters the school traits with CanAddTrait while
     //    the offensive trait is still on the Sim: a child (3) or teen (4) with every slot full gets an empty list and is
@@ -58,7 +65,10 @@ namespace Ts3Fixes
         static readonly FieldInfo sScpPdVisitors = typeof(PlayDateManager).GetField("mPlayDateVisitors", kStaticAll);
         static readonly FieldInfo sScpFailWarned = typeof(School).GetField("mReceivedFailingWarning", kInstAll);
         static readonly FieldInfo sScpHonorShown = typeof(School).GetField("mReceivedHonorRollTNS", kInstAll);
-        static int sScpBoarding, sScpBoardingBack, sScpForgive, sScpRecital, sScpPlayDateRuns, sScpPlayDate, sScpPlayDatePet, sScpWarnFail, sScpWarnHonor, sScpDream, sScpErrors;
+        const int kScpBsWould = 23240, kScpBsFixed = 23241, kScpBsErr = 23242, kScpBsBack = 23243, kScpFgWould = 23244, kScpFgFixed = 23245,
+            kScpFgErr = 23246, kScpRcWould = 23247, kScpRcFixed = 23248, kScpRcErr = 23249, kScpPdWould = 23250, kScpPdFixed = 23251,
+            kScpPdErr = 23252, kScpPdRuns = 23253, kScpPdPet = 23254, kScpPdPetWould = 23255, kScpWrWould = 23256, kScpWrFail = 23257,
+            kScpWrHonor = 23258, kScpWrErr = 23259, kScpDrWould = 23260, kScpDrFixed = 23261, kScpDrErr = 23262;
 
         static void ApplySchoolParent()
         {
@@ -77,14 +87,35 @@ namespace Ts3Fixes
         }
 
         // ---- 1. boardingtraitswap ----------------------------------------------------------------------------------
+        // Read-only. Switch or hh twin off: counts would when EA's trait step cannot swap (an offensive trait on, under the
+        // cap, slots full and no school trait addable while it is on), then EA's method runs.
         static bool ScpBoardingOwns(BoardingSchool.BoardingSchoolInfo info)
         {
-            if (info == null || sScpBsChance == null || sScpBsGained == null || sScpBsLost == null || !ShortcutOn("boardingtraitswap")) return false;
+            if (info == null || sScpBsChance == null || sScpBsGained == null || sScpBsLost == null) return false;
             if (BoardingSchool.BoardingSchoolData.sBoardingSchoolDataList == null) return false;
             SimDescription sd = SimDescription.Find(info.StudentID);
             BoardingSchool.BoardingSchoolData data = null;
             if (sd == null || sd.TraitManager == null || !BoardingSchool.BoardingSchoolData.sBoardingSchoolDataList.TryGetValue(info.CurrentSchoolType, out data) || data == null) return false;  // EA returns at once
-            return SchoolParentCore.Applies(ShortcutOn("boardingtraitswap"), ShortcutOn("boardingtraitswaphh"), IsPlayerDesc(sd));
+            if (SchoolParentCore.Applies(ShortcutOn("boardingtraitswap"), ShortcutOn("boardingtraitswaphh"), IsPlayerDesc(sd))) return true;
+            if (ScpBoardingStuck(info, sd, data)) PatchCounters()[kScpBsWould]++;
+            return false;
+        }
+
+        public static bool ScpBoardingStuck(BoardingSchool.BoardingSchoolInfo info, SimDescription sd, BoardingSchool.BoardingSchoolData data)
+        {
+            bool offensive = false;
+            foreach (TraitNames t in data.OffensiveTraits)
+            {
+                if (sd.HasTrait((ulong)t)) { offensive = true; break; }
+            }
+            if (!offensive || sd.TraitManager.CountVisibleTraits() < sd.TraitManager.NumTraitsForAge()) return false;
+            List<TraitNames> gained = sScpBsGained.GetValue(info) as List<TraitNames>;
+            if (!SchoolParentCore.BoardingUnderCap(gained == null, gained == null ? 0 : gained.Count, sd.Child ? data.MaxTraitsReplacedChild : data.MaxTraitsReplacedTeen)) return false;
+            foreach (TraitNames t in data.SchoolTraits)
+            {
+                if (sd.TraitManager.CanAddTrait((ulong)t)) return false;
+            }
+            return true;
         }
 
         // EA's trait step (BoardingSchool.cs:177-199) with the offensive trait taken off before the school traits are filtered.
@@ -123,12 +154,12 @@ namespace Ts3Fixes
             }
             finally
             {
-                if (putBack) { sd.TraitManager.AddElement(removed); sScpBoardingBack++; }  // EA's else branch (also after an exception)
+                if (putBack) { sd.TraitManager.AddElement(removed); PatchCounters()[kScpBsBack]++; }  // EA's else branch (also after an exception)
             }
             if (putBack) return;
             info.AddTraitGained(pick);
             sScpBsLost.Invoke(info, new object[] { removed });
-            sScpBoarding++;
+            PatchCounters()[kScpBsFixed]++;
         }
 
         public class ScpBoardingHook
@@ -138,9 +169,13 @@ namespace Ts3Fixes
                 BoardingSchool.BoardingSchoolInfo info = (BoardingSchool.BoardingSchoolInfo)(object)this;
                 bool own = false;
                 int chance = 0;
-                try { own = ScpBoardingOwns(info); if (own) chance = (int)sScpBsChance.GetValue(null); } catch (Exception) { sScpErrors++; own = false; }
+                try { own = ScpBoardingOwns(info); if (own) chance = (int)sScpBsChance.GetValue(null); }
+                catch (ResetException) { throw; }
+                catch (Exception) { PatchCounters()[kScpBsErr]++; own = false; }
                 if (!own) { UpdatesOrig(); return; }
-                try { ScpBoardingStep(info, chance); } catch (Exception) { sScpErrors++; }
+                try { ScpBoardingStep(info, chance); }
+                catch (ResetException) { throw; }
+                catch (Exception) { PatchCounters()[kScpBsErr]++; }
                 try { sScpBsChance.SetValue(null, 0); UpdatesOrig(); }  // EA's trait step ran above; its skill steps run here
                 finally { sScpBsChance.SetValue(null, chance); }
             }
@@ -150,15 +185,15 @@ namespace Ts3Fixes
         // ---- 2. forgivedecay ---------------------------------------------------------------------------------------
         static void ScpForgiveAfter(Sim actor)
         {
-            if (actor == null || sScpTrouble == null || sScpDecayAt == null || !ShortcutOn("forgivedecay")) return;
+            if (actor == null || sScpTrouble == null || sScpDecayAt == null) return;
             Punishment p = actor.Punishment;  // not GetPunishmentManagerFromSim: never make one
             if (p == null) return;
             float left = (float)sScpTrouble.GetValue(p);
             DateAndTime at = (DateAndTime)sScpDecayAt.GetValue(p);
             if (!SchoolParentCore.ForgiveStamp(left, at.Ticks)) return;
-            if (!SchoolParentCore.Applies(ShortcutOn("forgivedecay"), ShortcutOn("forgivedecayhh"), IsPlayerSim(actor))) return;
+            if (!SchoolParentCore.Applies(ShortcutOn("forgivedecay"), ShortcutOn("forgivedecayhh"), IsPlayerSim(actor))) { PatchCounters()[kScpFgWould]++; return; }  // read-only up to here
             sScpDecayAt.SetValue(p, SimClock.CurrentTime());  // the stamp ApplyTroublePoints had just set, before ClearPunishment's 0
-            sScpForgive++;
+            PatchCounters()[kScpFgFixed]++;
         }
 
         public class ScpForgiveHook
@@ -166,7 +201,9 @@ namespace Ts3Fixes
             public static void ForgiveHook(Sim actor, float pointsToRemove)
             {
                 ForgiveOrig(actor, pointsToRemove);
-                try { ScpForgiveAfter(actor); } catch (Exception) { sScpErrors++; }
+                try { ScpForgiveAfter(actor); }
+                catch (ResetException) { throw; }
+                catch (Exception) { PatchCounters()[kScpFgErr]++; }
             }
             public static void ForgiveOrig(Sim actor, float pointsToRemove) { } // receives Punishment.ForgiveSim's original header
         }
@@ -175,9 +212,10 @@ namespace Ts3Fixes
         static bool ScpOffered(AfterschoolActivity a) { return (bool)sScpRecitalFlag.GetValue(a); }
 
         // A teen's own flag already guards both branches; a child with no recital offered yet gets EA's answer from EA.
+        // Switch or hh twin off: counts would when EA's loop is about to offer an already offered recital (read-only).
         static bool ScpRecitalOwns(Sim actor)
         {
-            if (actor == null || sScpRecitalFlag == null || sScpAuditionFlag == null || !ShortcutOn("recitalreoffer")) return false;
+            if (actor == null || sScpRecitalFlag == null || sScpAuditionFlag == null) return false;
             SimDescription sd = actor.SimDescription;
             if (sd == null || !sd.Child || actor.School == null || actor.School.AfterschoolActivities == null) return false;
             bool any = false;
@@ -186,7 +224,30 @@ namespace Ts3Fixes
                 if (a != null && ScpOffered(a)) { any = true; break; }
             }
             if (!any) return false;
-            return SchoolParentCore.Applies(ShortcutOn("recitalreoffer"), ShortcutOn("recitalreofferhh"), IsPlayerSim(actor));
+            if (SchoolParentCore.Applies(ShortcutOn("recitalreoffer"), ShortcutOn("recitalreofferhh"), IsPlayerSim(actor))) return true;
+            if (ScpRecitalWould(actor)) PatchCounters()[kScpRcWould]++;
+            return false;
+        }
+
+        // EA's child path of CheckForSpecialEvent up to its first recital offer, read-only: true when that offer is for an
+        // activity whose recital was already offered.
+        static bool ScpRecitalWould(Sim actor)
+        {
+            OpportunityManager om = actor.OpportunityManager;
+            if (om == null || om.GetActiveOpportunity(OpportunityCategory.Special) != null) return false;
+            SimDescription sd = actor.SimDescription;
+            AgingManager ag = AgingManager.Singleton;
+            foreach (AfterschoolActivity a in actor.School.AfterschoolActivities)
+            {
+                if (a == null || a.ActivitySkillNameList == null || a.ActivitySkillNameList.Count == 0) continue;
+                Skill element = actor.SkillManager.GetElement(a.ActivitySkillNameList[0]);
+                if (element == null || a.CurrentActivityType == AfterschoolActivityType.StudyClub) continue;
+                float num = ag.AgingYearsToSimDays(ag.GetCurrentAgingStageLength(sd));
+                float left = num - ag.AgingYearsToSimDays(sd.AgingYearsSinceLastAgeTransition);
+                if (SchoolParentCore.RecitalAtMaxSkill(false, true, false, element.SkillLevel, element.MaxSkillLevel)
+                    || SchoolParentCore.RecitalBeforeAgeUp(false, false, ag.Enabled, left, AfterschoolActivity.kDaysBeforeAgingTrigger)) return ScpOffered(a);
+            }
+            return false;
         }
 
         // EA's AfterschoolActivity.CheckForSpecialEvent (AfterschoolActivity.cs:975-1054), line for line, with the
@@ -235,7 +296,7 @@ namespace Ts3Fixes
                     break;
                 }
                 if (offered && (SchoolParentCore.RecitalAtMaxSkill(flag, child, false, element.SkillLevel, element.MaxSkillLevel)
-                    || SchoolParentCore.RecitalBeforeAgeUp(flag, false, enabled, num3, AfterschoolActivity.kDaysBeforeAgingTrigger))) sScpRecital++;  // EA would offer it again here
+                    || SchoolParentCore.RecitalBeforeAgeUp(flag, false, enabled, num3, AfterschoolActivity.kDaysBeforeAgingTrigger))) PatchCounters()[kScpRcFixed]++;  // EA would offer it again here
                 if ((bool)sScpAuditionFlag.GetValue(item2)) continue;
                 if ((!child) ? (!flag && enabled && num4 >= AfterschoolActivity.kPercentageOfAgeForTeenAudition) : (!ScpOffered(item2) && element.SkillLevel >= AfterschoolActivity.kChildSkillLevelRequiredForAudition))
                 {
@@ -251,9 +312,13 @@ namespace Ts3Fixes
             public static void RecitalHook(Sim actor)
             {
                 bool copy = false;
-                try { copy = ScpRecitalOwns(actor); } catch (Exception) { sScpErrors++; copy = false; }
+                try { copy = ScpRecitalOwns(actor); }
+                catch (ResetException) { throw; }
+                catch (Exception) { PatchCounters()[kScpRcErr]++; copy = false; }
                 if (!copy) { RecitalOrig(actor); return; }
-                try { ScpRecitalRun(actor); } catch (Exception) { sScpErrors++; throw; }  // EA's own code: its exceptions stay
+                try { ScpRecitalRun(actor); }
+                catch (ResetException) { throw; }
+                catch (Exception) { PatchCounters()[kScpRcErr]++; throw; }  // EA's own code: its exceptions stay
             }
             public static void RecitalOrig(Sim actor) { } // receives AfterschoolActivity.CheckForSpecialEvent's original header
         }
@@ -261,8 +326,48 @@ namespace Ts3Fixes
         // ---- 4. playdatepair ---------------------------------------------------------------------------------------
         static bool ScpPlayDateOwns()
         {
-            if (sScpPdRemove == null || sScpPdNext == null || sScpPdLot == null || sScpPdVisitors == null || !ShortcutOn("playdatepair")) return false;
-            return SchoolParentCore.Applies(ShortcutOn("playdatepair"), ShortcutOn("playdatepairhh"), true);  // every pair starts from an active-household child
+            if (sScpPdRemove == null || sScpPdNext == null || sScpPdLot == null || sScpPdVisitors == null) return false;
+            if (SchoolParentCore.Applies(ShortcutOn("playdatepair"), ShortcutOn("playdatepairhh"), true)) return true;  // every pair starts from an active-household child
+            ScpPlayDateScan();
+            return false;
+        }
+
+        // Switch or hh twin off, before EA's alarm (read-only, the copy's loops without the roll or the list): would = a
+        // second-branch child whose check on the other child answers other than EA's check on the other parent; pet would =
+        // a liked puppy, kitten or foal EA's first branch takes as the other child.
+        static void ScpPlayDateScan()
+        {
+            Household ah = Household.ActiveHousehold;
+            if (ah == null) return;
+            int[] c = PatchCounters();
+            foreach (Sim sim3 in ah.Sims)
+            {
+                SimDescription sd = sim3.SimDescription;
+                if (sd == null || !sd.Child) continue;
+                foreach (Relationship r in Relationship.GetRelationships(sd))
+                {
+                    SimDescription o = r.GetOtherSimDescription(sd);
+                    Household h = o == null ? null : o.Household;
+                    if (o == null || !o.Child || h == null || h == Household.NpcHousehold || h == sd.Household || o.IsDead) continue;
+                    if (!SchoolParentCore.PlayDateChild(o.Child, o.IsHuman) && r.LTR.Liking >= PlayDateManager.kChildLikingMinimumThreshold) c[kScpPdPetWould]++;
+                }
+                foreach (Genealogy p in sim3.Genealogy.Parents)
+                {
+                    SimDescription par = p.SimDescription;
+                    if (par == null || par.IsDead || par.Household != sim3.Household) continue;
+                    foreach (Relationship r3 in Relationship.GetRelationships(par))
+                    {
+                        SimDescription op = r3.GetOtherSimDescription(par);
+                        Household h2 = op == null ? null : op.Household;
+                        if (h2 == null || h2 == Household.NpcHousehold || h2 == par.Household) continue;
+                        foreach (SimDescription kid in h2.CurrentMembers.SimDescriptionList)
+                        {
+                            if (kid == op || !kid.Child || !kid.Genealogy.Parents.Contains(op.Genealogy) || op.IsDead || r3.LTR.Liking < PlayDateManager.kParentalLikingMinimumThreshold) continue;
+                            if (ScpKidOk(sim3, kid) != ScpKidOk(sim3, op)) c[kScpPdWould]++;
+                        }
+                    }
+                }
+            }
         }
 
         static bool ScpKidOk(Sim sim, SimDescription other)
@@ -280,7 +385,7 @@ namespace Ts3Fixes
             sScpPdRemove.Invoke(null, null);
             sScpPdNext.Invoke(null, null);
             if (!RandomUtil.RandomChance01(PlayDateManager.kChanceOfPlayDate)) return;
-            sScpPlayDateRuns++;
+            PatchCounters()[kScpPdRuns]++;
             foreach (Sim sim3 in Household.ActiveHousehold.Sims)
             {
                 SimDescription simDescription = sim3.SimDescription;
@@ -291,7 +396,7 @@ namespace Ts3Fixes
                     SimDescription otherSimDescription = relationship.GetOtherSimDescription(simDescription);
                     Household household = otherSimDescription.Household;
                     if (!otherSimDescription.Child || household == null || household == Household.NpcHousehold || household == simDescription.Household || otherSimDescription.IsDead) continue;
-                    if (!SchoolParentCore.PlayDateChild(otherSimDescription.Child, otherSimDescription.IsHuman)) { sScpPlayDatePet++; continue; }  // EA pairs a puppy, kitten or foal here
+                    if (!SchoolParentCore.PlayDateChild(otherSimDescription.Child, otherSimDescription.IsHuman)) { PatchCounters()[kScpPdPet]++; continue; }  // EA pairs a puppy, kitten or foal here
                     foreach (Genealogy parent in otherSimDescription.Genealogy.Parents)
                     {
                         SimDescription simDescription2 = parent.SimDescription;
@@ -323,7 +428,7 @@ namespace Ts3Fixes
                         {
                             if (simDescription6 == otherSimDescription2 || !simDescription6.Child || !simDescription6.Genealogy.Parents.Contains(otherSimDescription2.Genealogy) || otherSimDescription2.IsDead || relationship3.LTR.Liking < PlayDateManager.kParentalLikingMinimumThreshold) continue;
                             bool kidOk = ScpKidOk(sim3, simDescription6);
-                            if (kidOk != ScpKidOk(sim3, otherSimDescription2)) sScpPlayDate++;  // EA's answer (the other parent) differs
+                            if (kidOk != ScpKidOk(sim3, otherSimDescription2)) PatchCounters()[kScpPdFixed]++;  // EA's answer (the other parent) differs
                             if (kidOk)
                             {
                                 Pair<SimDescription, SimDescription> item2 = new Pair<SimDescription, SimDescription>(otherSimDescription2, simDescription4);
@@ -364,9 +469,13 @@ namespace Ts3Fixes
             public static void AlarmHook()
             {
                 bool copy = false;
-                try { copy = ScpPlayDateOwns(); } catch (Exception) { sScpErrors++; copy = false; }
+                try { copy = ScpPlayDateOwns(); }
+                catch (ResetException) { throw; }
+                catch (Exception) { PatchCounters()[kScpPdErr]++; copy = false; }
                 if (!copy) { AlarmOrig(); return; }
-                try { ScpPlayDateRun(); } catch (Exception) { sScpErrors++; throw; }  // EA's own code: its exceptions stay
+                try { ScpPlayDateRun(); }
+                catch (ResetException) { throw; }
+                catch (Exception) { PatchCounters()[kScpPdErr]++; throw; }  // EA's own code: its exceptions stay
             }
             public static void AlarmOrig() { } // receives PlayDateManager.OnDailyPlayDateCheckAlarm's original header
         }
@@ -374,7 +483,7 @@ namespace Ts3Fixes
         // ---- 5. schoolwarnreset ------------------------------------------------------------------------------------
         static void ScpWarnAfter(School s)
         {
-            if (s == null || sScpFailWarned == null || sScpHonorShown == null || !ShortcutOn("schoolwarnreset")) return;
+            if (s == null || sScpFailWarned == null || sScpHonorShown == null) return;
             SimDescription d = s.OwnerDescription;
             Sim sim = d == null ? null : d.CreatedSim;
             if (sim == null || sim.CareerManager == null || sim.CareerManager.School == null) return;  // EA's handler returned before its notices
@@ -383,9 +492,10 @@ namespace Ts3Fixes
             bool fail = SchoolParentCore.RearmFailing((bool)sScpFailWarned.GetValue(s), s.Performance, t.GradeThresholdF);
             bool honor = SchoolParentCore.RearmHonor((bool)sScpHonorShown.GetValue(s), s.ConsecutiveDaysWithA, t.DaysWithAForHonorRoll);
             if (!fail && !honor) return;
-            if (!SchoolParentCore.Applies(ShortcutOn("schoolwarnreset"), ShortcutOn("schoolwarnresethh"), IsPlayerDesc(d))) return;
-            if (fail) { sScpFailWarned.SetValue(s, false); sScpWarnFail++; }
-            if (honor) { sScpHonorShown.SetValue(s, false); sScpWarnHonor++; }
+            int[] c = PatchCounters();
+            if (!SchoolParentCore.Applies(ShortcutOn("schoolwarnreset"), ShortcutOn("schoolwarnresethh"), IsPlayerDesc(d))) { c[kScpWrWould]++; return; }  // read-only up to here
+            if (fail) { sScpFailWarned.SetValue(s, false); c[kScpWrFail]++; }
+            if (honor) { sScpHonorShown.SetValue(s, false); c[kScpWrHonor]++; }
         }
 
         public class ScpWarnHook
@@ -393,7 +503,9 @@ namespace Ts3Fixes
             public void EndHook()
             {
                 EndOrig();
-                try { ScpWarnAfter((School)(object)this); } catch (Exception) { sScpErrors++; }
+                try { ScpWarnAfter((School)(object)this); }
+                catch (ResetException) { throw; }
+                catch (Exception) { PatchCounters()[kScpWrErr]++; }
             }
             public void EndOrig() { } // receives School.RegularWorkDayEndAlarmHandler's original header
         }
@@ -401,11 +513,11 @@ namespace Ts3Fixes
         // ---- 6. dreammanagerfirst ----------------------------------------------------------------------------------
         static SleepDreamManager ScpDreamNew(Sim sim, SleepDreamManager ea, bool hadBefore)
         {
-            if (sim == null || !ShortcutOn("dreammanagerfirst")) return ea;
+            if (sim == null) return ea;
             SleepDreamManager now = sim.SleepDreamManager;
             if (!SchoolParentCore.DreamUseNew(ea == null, hadBefore, now != null)) return ea;
-            if (!SchoolParentCore.Applies(ShortcutOn("dreammanagerfirst"), ShortcutOn("dreammanagerfirsthh"), IsPlayerSim(sim))) return ea;
-            sScpDream++;
+            if (!SchoolParentCore.Applies(ShortcutOn("dreammanagerfirst"), ShortcutOn("dreammanagerfirsthh"), IsPlayerSim(sim))) { PatchCounters()[kScpDrWould]++; return ea; }
+            PatchCounters()[kScpDrFixed]++;
             return now;
         }
 
@@ -414,10 +526,14 @@ namespace Ts3Fixes
             public static SleepDreamManager DreamHook(Sim sim)
             {
                 bool had = true;
-                try { had = sim == null || sim.SleepDreamManager != null; } catch (Exception) { sScpErrors++; had = true; }
+                try { had = sim == null || sim.SleepDreamManager != null; }
+                catch (ResetException) { throw; }
+                catch (Exception) { PatchCounters()[kScpDrErr]++; had = true; }
                 SleepDreamManager ea = DreamOrig(sim);
                 if (ea != null || had) return ea;
-                try { return ScpDreamNew(sim, ea, had); } catch (Exception) { sScpErrors++; return ea; }
+                try { return ScpDreamNew(sim, ea, had); }
+                catch (ResetException) { throw; }
+                catch (Exception) { PatchCounters()[kScpDrErr]++; return ea; }
             }
             public static SleepDreamManager DreamOrig(Sim sim) { return null; } // receives SleepDreamManager.GetSleepDreamManagerForSim's original header
         }
@@ -425,12 +541,31 @@ namespace Ts3Fixes
         // ---- check -------------------------------------------------------------------------------------------------
         static string ScpSw(string name) { return (ShortcutOn(name) ? "1" : "0") + (ShortcutOn(name + "hh") ? "1" : "0"); }
 
+        static string ScpResult(string sw, int would, int fixedSlot, int err, string extra)
+        {
+            int[] c = PatchCounters();
+            string line = sw + " result (switch " + (ShortcutOn(sw) ? "on" : "off") + "): would " + would + "=" + c[would] + ", fixed "
+                + fixedSlot + "=" + c[fixedSlot] + ", errors " + err + "=" + c[err] + extra;
+            DiagLine(line);
+            return line;
+        }
+
         // 'status': hooks in place (6 on a full install) and, per fix, how often it acted this session: boarding-school
         // swaps made (and trait put back), forgiveness stamps, recital re-offers skipped, play-date alarms run as the copy
         // (and child checks whose answer differs from EA's, and pet "children" skipped in the first branch), failing / honor-roll notices re-armed, dream managers returned.
+        // 'result <switch>': one line "<sw> result (switch on|off): would <slot>=n, fixed <slot>=n, errors <slot>=n[, ...]",
+        // also written to ts3native.log (queue logRequire).
         public static string SchoolParentCheck(string op)
         {
-            if (op != "status") return "schoolparent <status>";
+            int[] c = PatchCounters();
+            if (op == "result boardingtraitswap") return ScpResult("boardingtraitswap", kScpBsWould, kScpBsFixed, kScpBsErr, ", put back " + kScpBsBack + "=" + c[kScpBsBack]);
+            if (op == "result forgivedecay") return ScpResult("forgivedecay", kScpFgWould, kScpFgFixed, kScpFgErr, "");
+            if (op == "result recitalreoffer") return ScpResult("recitalreoffer", kScpRcWould, kScpRcFixed, kScpRcErr, "");
+            if (op == "result playdatepair") return ScpResult("playdatepair", kScpPdWould, kScpPdFixed, kScpPdErr, ", runs " + kScpPdRuns + "=" + c[kScpPdRuns]
+                + ", pet would " + kScpPdPetWould + "=" + c[kScpPdPetWould] + ", pet skipped " + kScpPdPet + "=" + c[kScpPdPet]);
+            if (op == "result schoolwarnreset") return ScpResult("schoolwarnreset", kScpWrWould, kScpWrFail, kScpWrErr, ", honor " + kScpWrHonor + "=" + c[kScpWrHonor]);
+            if (op == "result dreammanagerfirst") return ScpResult("dreammanagerfirst", kScpDrWould, kScpDrFixed, kScpDrErr, "");
+            if (op != "status") return "schoolparent <status|result boardingtraitswap|result forgivedecay|result recitalreoffer|result playdatepair|result schoolwarnreset|result dreammanagerfirst>";
             int hooks = EpSwapCount(typeof(ScpBoardingHook)) + EpSwapCount(typeof(ScpForgiveHook)) + EpSwapCount(typeof(ScpRecitalHook))
                 + EpSwapCount(typeof(ScpPlayDateHook)) + EpSwapCount(typeof(ScpWarnHook)) + EpSwapCount(typeof(ScpDreamHook));
             string missing = (sScpBsChance == null ? " kDailyChanceTraitChange" : "") + (sScpBsGained == null ? " mTraitsGained" : "") + (sScpBsLost == null ? " AddTraitLost" : "")
@@ -439,9 +574,10 @@ namespace Ts3Fixes
                 + (sScpPdRemove == null ? " RemoveDailyPlayDateCheckAlarm" : "") + (sScpPdNext == null ? " SetPlayDateAlarmForNextNonWeekday" : "")
                 + (sScpPdLot == null ? " mPlayDateLot" : "") + (sScpPdVisitors == null ? " mPlayDateVisitors" : "")
                 + (sScpFailWarned == null ? " mReceivedFailingWarning" : "") + (sScpHonorShown == null ? " mReceivedHonorRollTNS" : "");
-            return "schoolparent: status hooks=" + hooks + "/6 boardingtraitswap=" + sScpBoarding + " put-back=" + sScpBoardingBack + " forgivedecay=" + sScpForgive
-                + " recitalreoffer=" + sScpRecital + " playdate-runs=" + sScpPlayDateRuns + " playdatepair=" + sScpPlayDate + " pet-skipped=" + sScpPlayDatePet
-                + " schoolwarnreset=" + sScpWarnFail + "/" + sScpWarnHonor + " dreammanagerfirst=" + sScpDream + " errors=" + sScpErrors
+            int errors = c[kScpBsErr] + c[kScpFgErr] + c[kScpRcErr] + c[kScpPdErr] + c[kScpWrErr] + c[kScpDrErr];
+            return "schoolparent: status hooks=" + hooks + "/6 boardingtraitswap=" + c[kScpBsFixed] + " put-back=" + c[kScpBsBack] + " forgivedecay=" + c[kScpFgFixed]
+                + " recitalreoffer=" + c[kScpRcFixed] + " playdate-runs=" + c[kScpPdRuns] + " playdatepair=" + c[kScpPdFixed] + " pet-skipped=" + c[kScpPdPet]
+                + " schoolwarnreset=" + c[kScpWrFail] + "/" + c[kScpWrHonor] + " dreammanagerfirst=" + c[kScpDrFixed] + " errors=" + errors
                 + " not-found=" + (missing.Length == 0 ? "none" : missing.Trim())
                 + " switches=" + ScpSw("boardingtraitswap") + ScpSw("forgivedecay") + ScpSw("recitalreoffer") + ScpSw("playdatepair")
                 + ScpSw("schoolwarnreset") + ScpSw("dreammanagerfirst");

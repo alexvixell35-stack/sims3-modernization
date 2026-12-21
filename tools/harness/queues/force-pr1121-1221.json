@@ -1,0 +1,385 @@
+{
+  "note": "Forced repros of PR 1121 (docs/2046, 2026-12-21): boardingtraitswap, forgivedecay, recitalreoffer, playdatepair, schoolwarnreset, dreammanagerfirst off then on (runtime switches, default on; hh twins on). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-boardingtraitswap",
+      "note": "[est 8 min] boardingtraitswap off then on (runtime switch, default on): offensive trait kept (would 23240); on = swapped for a school trait (fixed 23241).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "boardingtraitswap-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: boardingtraitswap result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: boardingtraitswap result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: boardingtraitswap result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: boardingtraitswap result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: boardingtraitswap result (switch off): would 23240=1, fixed 23241=0, errors 23242=0, put back 23243=0"
+          ],
+          "noMatch": [
+            "ts3fixes: boardingtraitswap result (switch off): would 23240=0, fixed 23241=0, errors 23242=0, put back 23243=0",
+            "ts3fixes: boardingtraitswap result (switch on): would 23240=1, fixed 23241=1, errors 23242=0, put back 23243=0",
+            "boardingtraitswap result (switch off): would 23240=1, fixed 23241=0, errors 23242=0, put back 23243=0"
+          ]
+        },
+        "^ts3fixes: boardingtraitswap result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: boardingtraitswap result (switch on): would 23240=1, fixed 23241=1, errors 23242=0, put back 23243=0"
+          ],
+          "noMatch": [
+            "ts3fixes: boardingtraitswap result (switch on): would 23240=1, fixed 23241=0, errors 23242=0, put back 23243=0",
+            "ts3fixes: boardingtraitswap result (switch off): would 23240=1, fixed 23241=0, errors 23242=0, put back 23243=0",
+            "boardingtraitswap result (switch on): would 23240=1, fixed 23241=1, errors 23242=0, put back 23243=0"
+          ]
+        },
+        "^ts3fixes: boardingtraitswap result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: boardingtraitswap result (switch on): would 23240=1, fixed 23241=1, errors 23242=2, put back 23243=0"
+          ],
+          "noMatch": [
+            "ts3fixes: boardingtraitswap result (switch on): would 23240=1, fixed 23241=1, errors 23242=0, put back 23243=0",
+            "ts3fixes: boardingtraitswap result (switch off): would 23240=1, fixed 23241=0, errors 23242=0, put back 23243=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    },
+    {
+      "id": "force-forgivedecay",
+      "note": "[est 8 min] forgivedecay off then on (runtime switch, default on): points left read 0 (would 23244); on = 30 left, stamp set to now (fixed 23245).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "forgivedecay-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: forgivedecay result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: forgivedecay result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: forgivedecay result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: forgivedecay result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: forgivedecay result (switch off): would 23244=1, fixed 23245=0, errors 23246=0"
+          ],
+          "noMatch": [
+            "ts3fixes: forgivedecay result (switch off): would 23244=0, fixed 23245=0, errors 23246=0",
+            "ts3fixes: forgivedecay result (switch on): would 23244=1, fixed 23245=1, errors 23246=0",
+            "forgivedecay result (switch off): would 23244=1, fixed 23245=0, errors 23246=0"
+          ]
+        },
+        "^ts3fixes: forgivedecay result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: forgivedecay result (switch on): would 23244=1, fixed 23245=1, errors 23246=0"
+          ],
+          "noMatch": [
+            "ts3fixes: forgivedecay result (switch on): would 23244=1, fixed 23245=0, errors 23246=0",
+            "ts3fixes: forgivedecay result (switch off): would 23244=1, fixed 23245=0, errors 23246=0",
+            "forgivedecay result (switch on): would 23244=1, fixed 23245=1, errors 23246=0"
+          ]
+        },
+        "^ts3fixes: forgivedecay result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: forgivedecay result (switch on): would 23244=1, fixed 23245=1, errors 23246=2"
+          ],
+          "noMatch": [
+            "ts3fixes: forgivedecay result (switch on): would 23244=1, fixed 23245=1, errors 23246=0",
+            "ts3fixes: forgivedecay result (switch off): would 23244=1, fixed 23245=0, errors 23246=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    },
+    {
+      "id": "force-recitalreoffer",
+      "note": "[est 8 min] recitalreoffer off then on (runtime switch, default on): EA offers the offered recital again (would 23247); on = no re-offer (fixed 23248).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "recitalreoffer-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: recitalreoffer result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: recitalreoffer result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: recitalreoffer result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: recitalreoffer result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: recitalreoffer result (switch off): would 23247=1, fixed 23248=0, errors 23249=0"
+          ],
+          "noMatch": [
+            "ts3fixes: recitalreoffer result (switch off): would 23247=0, fixed 23248=0, errors 23249=0",
+            "ts3fixes: recitalreoffer result (switch on): would 23247=1, fixed 23248=1, errors 23249=0",
+            "recitalreoffer result (switch off): would 23247=1, fixed 23248=0, errors 23249=0"
+          ]
+        },
+        "^ts3fixes: recitalreoffer result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: recitalreoffer result (switch on): would 23247=1, fixed 23248=1, errors 23249=0"
+          ],
+          "noMatch": [
+            "ts3fixes: recitalreoffer result (switch on): would 23247=1, fixed 23248=0, errors 23249=0",
+            "ts3fixes: recitalreoffer result (switch off): would 23247=1, fixed 23248=0, errors 23249=0",
+            "recitalreoffer result (switch on): would 23247=1, fixed 23248=1, errors 23249=0"
+          ]
+        },
+        "^ts3fixes: recitalreoffer result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: recitalreoffer result (switch on): would 23247=1, fixed 23248=1, errors 23249=2"
+          ],
+          "noMatch": [
+            "ts3fixes: recitalreoffer result (switch on): would 23247=1, fixed 23248=1, errors 23249=0",
+            "ts3fixes: recitalreoffer result (switch off): would 23247=1, fixed 23248=0, errors 23249=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    },
+    {
+      "id": "force-playdatepair",
+      "note": "[est 8 min] playdatepair off then on (runtime switch, default on): EA's check on the other parent pairs the families (would 23250); on = the other child is checked, no pair (fixed 23251).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "playdatepair-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: playdatepair result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: playdatepair result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: playdatepair result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: playdatepair result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: playdatepair result (switch off): would 23250=1, fixed 23251=0, errors 23252=0, runs 23253=0, pet would 23255=0, pet skipped 23254=0"
+          ],
+          "noMatch": [
+            "ts3fixes: playdatepair result (switch off): would 23250=0, fixed 23251=0, errors 23252=0, runs 23253=0, pet would 23255=0, pet skipped 23254=0",
+            "ts3fixes: playdatepair result (switch on): would 23250=1, fixed 23251=1, errors 23252=0, runs 23253=1, pet would 23255=0, pet skipped 23254=0",
+            "playdatepair result (switch off): would 23250=1, fixed 23251=0, errors 23252=0, runs 23253=0, pet would 23255=0, pet skipped 23254=0"
+          ]
+        },
+        "^ts3fixes: playdatepair result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: playdatepair result (switch on): would 23250=1, fixed 23251=1, errors 23252=0, runs 23253=1, pet would 23255=0, pet skipped 23254=0"
+          ],
+          "noMatch": [
+            "ts3fixes: playdatepair result (switch on): would 23250=1, fixed 23251=0, errors 23252=0, runs 23253=0, pet would 23255=0, pet skipped 23254=0",
+            "ts3fixes: playdatepair result (switch off): would 23250=1, fixed 23251=0, errors 23252=0, runs 23253=0, pet would 23255=0, pet skipped 23254=0",
+            "playdatepair result (switch on): would 23250=1, fixed 23251=1, errors 23252=0, runs 23253=1, pet would 23255=0, pet skipped 23254=0"
+          ]
+        },
+        "^ts3fixes: playdatepair result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: playdatepair result (switch on): would 23250=1, fixed 23251=1, errors 23252=2, runs 23253=1, pet would 23255=0, pet skipped 23254=0"
+          ],
+          "noMatch": [
+            "ts3fixes: playdatepair result (switch on): would 23250=1, fixed 23251=1, errors 23252=0, runs 23253=1, pet would 23255=0, pet skipped 23254=0",
+            "ts3fixes: playdatepair result (switch off): would 23250=1, fixed 23251=0, errors 23252=0, runs 23253=0, pet would 23255=0, pet skipped 23254=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    },
+    {
+      "id": "force-schoolwarnreset",
+      "note": "[est 8 min] schoolwarnreset off then on (runtime switch, default on): both flags stay set (would 23256); on = re-armed (fixed 23257, honor 23258).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "schoolwarnreset-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: schoolwarnreset result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: schoolwarnreset result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: schoolwarnreset result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: schoolwarnreset result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: schoolwarnreset result (switch off): would 23256=1, fixed 23257=0, errors 23259=0, honor 23258=0"
+          ],
+          "noMatch": [
+            "ts3fixes: schoolwarnreset result (switch off): would 23256=0, fixed 23257=0, errors 23259=0, honor 23258=0",
+            "ts3fixes: schoolwarnreset result (switch on): would 23256=1, fixed 23257=1, errors 23259=0, honor 23258=1",
+            "schoolwarnreset result (switch off): would 23256=1, fixed 23257=0, errors 23259=0, honor 23258=0"
+          ]
+        },
+        "^ts3fixes: schoolwarnreset result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: schoolwarnreset result (switch on): would 23256=1, fixed 23257=1, errors 23259=0, honor 23258=1"
+          ],
+          "noMatch": [
+            "ts3fixes: schoolwarnreset result (switch on): would 23256=1, fixed 23257=0, errors 23259=0, honor 23258=0",
+            "ts3fixes: schoolwarnreset result (switch off): would 23256=1, fixed 23257=0, errors 23259=0, honor 23258=0",
+            "schoolwarnreset result (switch on): would 23256=1, fixed 23257=1, errors 23259=0, honor 23258=1"
+          ]
+        },
+        "^ts3fixes: schoolwarnreset result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: schoolwarnreset result (switch on): would 23256=1, fixed 23257=1, errors 23259=2, honor 23258=1"
+          ],
+          "noMatch": [
+            "ts3fixes: schoolwarnreset result (switch on): would 23256=1, fixed 23257=1, errors 23259=0, honor 23258=1",
+            "ts3fixes: schoolwarnreset result (switch off): would 23256=1, fixed 23257=0, errors 23259=0, honor 23258=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    },
+    {
+      "id": "force-dreammanagerfirst",
+      "note": "[est 8 min] dreammanagerfirst off then on (runtime switch, default on): null returned (would 23260); on = the new manager returned (fixed 23261).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "dreammanagerfirst-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: dreammanagerfirst result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: dreammanagerfirst result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: dreammanagerfirst result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: dreammanagerfirst result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: dreammanagerfirst result (switch off): would 23260=1, fixed 23261=0, errors 23262=0"
+          ],
+          "noMatch": [
+            "ts3fixes: dreammanagerfirst result (switch off): would 23260=0, fixed 23261=0, errors 23262=0",
+            "ts3fixes: dreammanagerfirst result (switch on): would 23260=1, fixed 23261=1, errors 23262=0",
+            "dreammanagerfirst result (switch off): would 23260=1, fixed 23261=0, errors 23262=0"
+          ]
+        },
+        "^ts3fixes: dreammanagerfirst result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: dreammanagerfirst result (switch on): would 23260=1, fixed 23261=1, errors 23262=0"
+          ],
+          "noMatch": [
+            "ts3fixes: dreammanagerfirst result (switch on): would 23260=1, fixed 23261=0, errors 23262=0",
+            "ts3fixes: dreammanagerfirst result (switch off): would 23260=1, fixed 23261=0, errors 23262=0",
+            "dreammanagerfirst result (switch on): would 23260=1, fixed 23261=1, errors 23262=0"
+          ]
+        },
+        "^ts3fixes: dreammanagerfirst result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: dreammanagerfirst result (switch on): would 23260=1, fixed 23261=1, errors 23262=2"
+          ],
+          "noMatch": [
+            "ts3fixes: dreammanagerfirst result (switch on): would 23260=1, fixed 23261=1, errors 23262=0",
+            "ts3fixes: dreammanagerfirst result (switch off): would 23260=1, fixed 23261=0, errors 23262=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

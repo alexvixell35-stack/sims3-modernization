@@ -10,7 +10,7 @@ selected or unknown-scope Sim is involved; the `hh` switch widens it to them (ea
 own path). Most of these code paths only ever see household Sims (boarding-school students, selectable students, the
 active household's children), so in practice the `hh` switch is the one that matters. Code:
 `mods/ts3fixes/src/SchoolParent.cs`, rules in `SchoolParentCore.cs`, self-check `tools/selftest/schoolparent`
-(47 rows), repro `schoolparent-check`, status op `SchoolParentCheck`. No counters, nothing saved.
+(47 rows), repro `schoolparent-check`, status op `SchoolParentCheck`. Counters 23240-23262 (would / fixed / errors per fix), nothing saved.
 
 Numbers below are the shipped tuning (the C# defaults differ for some of them).
 
@@ -121,3 +121,11 @@ Numbers below are the shipped tuning (the C# defaults differ for some of them).
   points left vanish; five recital offers in five days; the play date pairs; one notice for two spells; a puppy paired as the play-date child).
 - In game: repro `schoolparent-check` arms the six pairs and reads `SchoolParentCheck status` (hooks=6/6, errors=0,
   not-found=none). No step forces a case.
+
+## Proof status
+
+Forced repros `boardingtraitswap-force`, `forgivedecay-force`, `recitalreoffer-force`, `playdatepair-force`,
+`schoolwarnreset-force` and `dreammanagerfirst-force`, one queue `tools/harness/queues/force-pr1121-1221.json`. Agent steps
+`<switch>_force` (ForceSchoolParentHandlers.cs) build each case, run EA's method off and then on, and read a verdict.
+Off must count `would` (23240 / 23244 / 23247 / 23250 / 23256 / 23260), on `fixed` (23241 / 23245 / 23248 / 23251 / 23257 /
+23261), and errors stay 0. `SchoolParentCheck "result <switch>"` writes that line to the log. Built from code, not yet run in game.
