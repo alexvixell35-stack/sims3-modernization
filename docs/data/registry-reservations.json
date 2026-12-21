@@ -14151,6 +14151,26 @@
       "what": "usage, build and test plan 12-17",
       "at": "2026-12-17T06:10:24.127Z",
       "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization"
+    },
+    {
+      "id": "doc-2511",
+      "kind": "doc",
+      "from": 2511,
+      "to": 2511,
+      "by": "svc-build-1221",
+      "what": "maidmoveoutreq: a household that moves out without EA's MovingSituation step leaves no service request on the empty lot (EA's Services.ClearServicesForLot)",
+      "at": "2026-12-21T23:30:00.000Z",
+      "worktree": "<worktree>"
+    },
+    {
+      "id": "fixes-13250",
+      "kind": "fixes",
+      "from": 13250,
+      "to": 13259,
+      "by": "svc-build-1221",
+      "what": "maidmoveoutreq 13250-13259 (cleared at move-out / cleared at move-in after Edit Town / maid requests dropped at load / errors; 13254-13259 spare)",
+      "at": "2026-12-21T23:30:00.000Z",
+      "worktree": "<worktree>"
     }
   ]
 }

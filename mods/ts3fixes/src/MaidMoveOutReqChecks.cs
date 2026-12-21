@@ -1,0 +1,43 @@
+using System.Collections;
+using Sims3.Gameplay.Core;
+using Sims3.Gameplay.Services;
+
+namespace Ts3Fixes
+{
+    // maidmoveoutreq harness check (docs/2511).
+    public static partial class Fixes
+    {
+        // MaidMoveOutReqCheck run: rows for the empty-lot and move-in rules; live: maid requests now and how many sit on
+        //   lots nobody lives on.
+        //   sweep   runs the world-load sweep now (drops those maid requests), then the live line
+        //   result  counters 13250-13253
+        public static object MaidMoveOutReqCheck(string what)
+        {
+            int[] c = PatchCounters();
+            string counters = "maidmoveoutreq: cleared at move-out 13250=" + c[13250] + ", cleared at move-in 13251=" + c[13251]
+                + ", dropped at load 13252=" + c[13252] + ", errors 13253=" + c[13253];
+            if (what == "result") return counters;
+            if (what != "run" && what != "sweep") return "maidmoveoutreq <run|sweep|result>";
+            bool on = ShortcutOn("maidmoveoutreq");
+            int swept = what == "sweep" ? MmrSweep() : 0;
+            bool rows = MmrEmpty(false, 0, false, false) && !MmrEmpty(true, 0, false, false) && !MmrEmpty(false, 1, false, false)
+                && !MmrEmpty(false, 0, true, false) && !MmrEmpty(false, 0, false, true)
+                && MmrClearAtMoveIn(true, false, true, false) && !MmrClearAtMoveIn(true, true, true, false)
+                && !MmrClearAtMoveIn(false, false, true, false) && !MmrClearAtMoveIn(true, false, false, false) && !MmrClearAtMoveIn(true, false, true, true);
+            int requested = 0, empty = 0;
+            Maid maid = Maid.Instance;
+            IDictionary req = maid != null && sMmrRequests != null ? sMmrRequests.GetValue(maid) as IDictionary : null;
+            if (req != null)
+                foreach (object k in req.Keys)
+                {
+                    Lot lot = LotManager.GetLot((ulong)k);
+                    if (lot == null || !maid.IsServiceRequested(lot)) continue;
+                    requested++;
+                    if (MmrLotEmpty(lot)) empty++;
+                }
+            string verdict = !rows ? "UNEXPECTED" : empty > 0 ? "BROKEN" : on ? "FIXED" : "OK";
+            return "maidmoveoutreq check (switch " + (on ? "on" : "off") + "): rows=" + rows + (what == "sweep" ? "; swept " + swept : "")
+                + "; live: " + requested + " maid requests, " + empty + " on empty lots; verdict: " + verdict + "; " + counters;
+        }
+    }
+}
