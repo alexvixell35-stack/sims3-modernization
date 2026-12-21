@@ -1,0 +1,22 @@
+{
+  "note": "Forced repro(s) of #1037: houseboatwait-check; queue added 2026-12-21 for the in-game proof (the repros were already on the branch). Verdict lines come from the repro steps' mustMatch.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-houseboatwait-check",
+      "note": "[est 6 min] houseboatwait-check: 'houseboatwait check (switch on' and 'controls ok=True' and 'verdict: FIXED'; with houseboatwaitlog the long waits print a houseboatwait: line.",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-IP",
+      "run": {
+        "repro": "houseboatwait-check"
+      },
+      "timeoutMin": 20
+    }
+  ]
+}
