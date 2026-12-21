@@ -1107,7 +1107,7 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kSarcMummyNpc value="True" />
     <kVehPick value="True" />
     <kVehPickHh value="True" />
-    <kLimoLeak value="True" />
+    <kLimoLeak value="False" />
   </Current_Tuning>
 </base>
 `;
