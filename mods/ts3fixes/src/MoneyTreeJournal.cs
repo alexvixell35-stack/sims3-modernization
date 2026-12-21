@@ -22,10 +22,11 @@ namespace Ts3Fixes
     // EA's money column: EAText.GetMoneyString(mMoneyBagLargestValue), sorted by that value, with the plant's tooltip.
     // A row whose translated name is the English literal is left as EA built it. Display only: no Sim, household or saved
     // data changes. Fields missing (another game version) or an unexpected row count: EA's list is returned as built.
-    // Counters 12150-12152: rows fixed / rows EA already got right / errors.
+    // Counters 12150-12152: rows fixed / rows EA already got right / errors; 16252 would (switch off: the same row found
+    // wrong and left as EA built it).
     public static partial class Fixes
     {
-        const int kMtjFixed = 12150, kMtjAlready = 12151, kMtjErrors = 12152;
+        const int kMtjFixed = 12150, kMtjAlready = 12151, kMtjErrors = 12152, kMtjWould = 16252;
         static FieldInfo sMtjCounts, sMtjLargest;
         static bool sMtjPatched;
 
@@ -43,7 +44,7 @@ namespace Ts3Fixes
             sMtjPatched = Patch(typeof(Gardening), "get_SecondaryTabs", Type.EmptyTypes, typeof(MtjHook), "TabsHook", "TabsOrig");
         }
 
-        static void MtjFix(Gardening g, List<ObjectPicker.TabInfo> tabs)
+        static void MtjFix(Gardening g, List<ObjectPicker.TabInfo> tabs, bool apply)
         {
             if (tabs == null || tabs.Count == 0 || tabs[0] == null || tabs[0].RowInfo == null) return;
             System.Collections.IDictionary counts = sMtjCounts.GetValue(g) as System.Collections.IDictionary;
@@ -64,6 +65,7 @@ namespace Ts3Fixes
             ObjectPicker.RowInfo r = rows[row];
             if (def == null || r == null || r.ColumnInfo == null || r.ColumnInfo.Count < 3) { PatchCounters()[kMtjErrors]++; return; }
             if (!MoneyTreeJournalCore.Needed(def.Name)) { PatchCounters()[kMtjAlready]++; return; }
+            if (!apply) { PatchCounters()[kMtjWould]++; return; }  // switch off: EA's row kept, counted only
             int value = (int)sMtjLargest.GetValue(g);
             ObjectPicker.TextColumn c = new ObjectPicker.TextColumn(EAText.GetMoneyString(value));
             c.SortValue = value;
@@ -77,8 +79,7 @@ namespace Ts3Fixes
             public List<ObjectPicker.TabInfo> TabsHook()
             {
                 List<ObjectPicker.TabInfo> tabs = TabsOrig();
-                if (!ShortcutOn("moneytreejournal")) return tabs;
-                try { MtjFix((Gardening)(object)this, tabs); }
+                try { MtjFix((Gardening)(object)this, tabs, ShortcutOn("moneytreejournal")); }
                 catch (Exception) { PatchCounters()[kMtjErrors]++; }
                 return tabs;
             }

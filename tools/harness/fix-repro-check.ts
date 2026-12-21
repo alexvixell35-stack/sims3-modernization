@@ -27,7 +27,7 @@ const DEADSIM = 'opt-in, Dalexlol leak stress (#40, al342-al358)';
 export const EXEMPT: Record<string, string> = {
   stalelevel: 'built from code (player log 1210c): the engine pins a Sim\'s level when a route sets it (TS3W FUN_00C8A0E0, flag 0x80) and only a changed position unpins it; no script call reproduces a route leaving the pin on a wrong level, so no forced repro; rule StaleLevelCore.WantsRefresh in tools/selftest/stalelevel, judged by stalelevellog lines in natural play',
   stalelevelhh: 'household scope of stalelevel (same reason; rule in tools/selftest/stalelevel)',
-  moneytreejournal: 'built from code (docs/2223): the effect is one text column of the Gardening skill journal in a non-English game; no harness repro opens the journal, judged by counter 12150; rule MoneyTreeJournalCore with tools/selftest/moneytreejournal rows',
+  moneytreejournal: 'built from code (docs/2223): the wrong Money Tree row needs a game language other than English (EA compares the translated plant name with the English literal); the test installs are English, where EA\'s row is right (counted as already 12151), and a fake translation would fake the case; in play on a non-English game the counters show it: would 16252 (switch off), fixed 12150, errors 12152; offline rule check tools/selftest/moneytreejournal',
   stalelevellog: DIAG + ' (log only: which copy of a Sim\'s level / room is stale on a no-goal plan, and the last build edit near it)',
   watchdogfailcap: 'PR #584: third route-failing reset refused, pure rule H4Core.WdFailCapRefuses with h4core selftest rows; no forced repro yet',
   watchdogocean: 'PR #584: idle-watchdog ocean-loop skip, judged by Isla Paradiso job counts of [46] resets (13/12/18 before, 0-2 after, local build); no forced repro yet',
