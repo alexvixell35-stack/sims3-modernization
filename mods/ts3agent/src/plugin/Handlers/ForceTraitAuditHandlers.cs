@@ -26,6 +26,8 @@ namespace Ts3Agent
     // NPC Sims (not selectable, in a household that is not the active one) unless the fix needs a pet.
     public static partial class Handlers
     {
+        // EA's internal hooked TraitManager.MakeOpposite called like the game calls it, so the swapped hook runs
+        delegate void TfVoidFn();
         static readonly string[] kTfSwitches = { "traitcommodityload", "traitneuroticstale", "traitmarkerinherit", "traitoppositeself", "traittempswap",
             "traitcasrebind", "traitcaskeep", "traithatesjump", "traitcluelesspet", "traitdelusional", "traitsocialeff", "traitfestivaltickets" };
         const int kTfBase = 21840, kTfLast = 21879;
@@ -499,7 +501,7 @@ namespace Ts3Agent
                     if (m == null) throw new McpException("TraitManager.MakeOpposite not found");
                     List<ulong> before = new List<ulong>();
                     foreach (Trait t in copy.List) if (t != null) before.Add((ulong)t.Guid);
-                    m.Invoke(copy, null);
+                    ((TfVoidFn)Delegate.CreateDelegate(typeof(TfVoidFn), copy, m))();  // bind-ok: internal concrete method; MethodInfo.Invoke on the swapped body throws TargetException
                     int same = 0;
                     foreach (Trait t in copy.List) if (t != null && before.Contains((ulong)t.Guid)) same++;
                     int[] c = TfCounters();
