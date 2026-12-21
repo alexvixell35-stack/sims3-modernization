@@ -1,0 +1,22 @@
+{
+  "note": "Forced repro(s) of #1050: lineswitch-force; queue added 2026-12-21 for the in-game proof (the repros were already on the branch). Verdict lines come from the repro steps' mustMatch.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-lineswitch-force",
+      "note": "[est 6 min] lineswitch-force: off: LineSwitchCheck 'would 1', Judy waits in line until Lisa is done; on: 'switched 1' and a 'lineswitch: switched' line, Judy uses ToiletModerate; errors 0.",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-SV-Spring",
+      "run": {
+        "repro": "lineswitch-force"
+      },
+      "timeoutMin": 20
+    }
+  ]
+}
