@@ -1,0 +1,22 @@
+{
+  "note": "Forced repro(s) of #1049: vhomefadewalk-force; queue added 2026-12-21 for the in-game proof (the repros were already on the branch). Verdict lines come from the repro steps' mustMatch.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-vhomefadewalk-force",
+      "note": "[est 6 min] vhomefadewalk-force: off: the Sim is gone within 20 s, would 8501 up, moved ~0 m. on: the Sim walks (moved > 3 m after 10 s), walked 8500 up, then it fades off screen; errors 0.",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP",
+      "run": {
+        "repro": "vhomefadewalk-force"
+      },
+      "timeoutMin": 20
+    }
+  ]
+}
